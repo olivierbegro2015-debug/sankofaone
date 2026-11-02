@@ -1,0 +1,320 @@
+// @ts-nocheck -- ported from the original codebase, which used a looser TypeScript config
+// Server-side business rules for Sankofa One, ported from the original Express API.
+// Every call is scoped to a verified user; membership is checked before any read or write.
+import type { SupabaseClient } from '@supabase/supabase-js';
+import type { AuditItem, Business, Connector, DocumentItem, LedgerEntry, LedgerLine, RecordItem, ResourceKind, Session } from './types';
+
+type Data = Record<string, string | number | boolean>;
+type Row = any;
+export type Actor = { id: string; name: string; email: string };
+
+const MAX_FILE_SIZE = 5 * 1024 * 1024;
+const kinds = new Set<ResourceKind>(['formalizations', 'invoices', 'contracts', 'obligations', 'financing', 'opportunities', 'tickets', 'permits']);
+const officialStatuses = new Set(['CERTIFIED', 'PAID', 'REGISTERED', 'SIGNED', 'SUBMITTED', 'CONFIRMED', 'TRANSMITTED', 'LEGAL', 'REGISTERED_VERIFIED', 'CERTIFIED_VERIFIED', 'SIGNED_PROOF', 'AUTHORIZED', 'GRANTED']);
+const LEGAL_FORMS = ['EI', 'SARLU', 'SARL', 'SAS', 'SASU'];
+export const connectors: Connector[] = [
+  { id: 'cepici', name: 'CEPICI / RCCM', description: 'Dépôt assisté et suivi de la formalisation.', status: 'BLOCKED', requirement: 'Convention, mandat et preuve de dépôt par un canal habilité.' },
+  { id: 'fne', name: 'DGI · FNE', description: 'Circuit de certification fiscale des factures.', status: 'BLOCKED', requirement: 'Profil fiscal validé, autorisation DGI et recette sandbox.' },
+  { id: 'payment', name: 'PAY · Mobile Money', description: 'Encaissements via un prestataire de paiement.', status: 'BLOCKED', requirement: 'Contrat PSP, webhook signé et rapprochement vérifié.' },
+  { id: 'signature', name: 'Signature électronique', description: 'Signature avec identité, habilitation et dossier de preuve.', status: 'BLOCKED', requirement: 'Prestataire qualifié, mandat et contrôle du cadre national.' },
+  { id: 'whatsapp', name: 'WhatsApp Business', description: 'Notifications et accompagnement sur consentement.', status: 'BLOCKED', requirement: 'Compte Meta, modèles approuvés, consentement et webhook officiel.' },
+];
+
+export class ApiError extends Error { constructor(public status: number, public code: string, message: string) { super(message); } }
+const fail = (status: number, code: string, message: string): never => { throw new ApiError(status, code, message); };
+const now = () => new Date().toISOString();
+const hex = (buf: ArrayBuffer) => Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
+export const sha = async (input: string | Uint8Array) => hex(await crypto.subtle.digest('SHA-256', typeof input === 'string' ? new TextEncoder().encode(input) : input));
+
+function object(value: unknown, label = "Données"): any {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) fail(400, 'INVALID_INPUT', `${label} invalides.`);
+  return value as any;
+}
+function text(value: unknown, label: string, max = 200, required = true): string {
+  if (value === undefined && !required) return '';
+  if (typeof value !== 'string' || value.trim().length > max || (required && !value.trim())) fail(400, 'INVALID_INPUT', `${label} doit contenir de 1 à ${max} caractères.`);
+  return (value as string).trim();
+}
+function data(value: unknown): Data {
+  const raw = object(value ?? {});
+  if (Object.keys(raw).length > 40) fail(400, 'INVALID_INPUT', 'Trop de champs.');
+  const result: Data = {};
+  for (const [key, val] of Object.entries(raw)) {
+    if (!/^[A-Za-z][A-Za-z0-9_]{0,49}$/.test(key) || ['businessId', 'tenantId', 'status', 'officialProof', 'officialId', 'checksum', 'signedAt', 'paidAt', 'certifiedAt'].includes(key)) fail(400, 'INVALID_INPUT', 'Champ réservé ou inconnu.');
+    if (typeof val === 'string') result[key] = text(val, key, 4000, false);
+    else if (typeof val === 'number' && Number.isFinite(val) && Math.abs(val) <= 1e12) result[key] = val;
+    else if (typeof val === 'boolean') result[key] = val;
+    else fail(400, 'INVALID_INPUT', `Valeur invalide : ${key}.`);
+  }
+  return result;
+}
+export function positiveInteger(value: unknown, label: string, allowZero = false): number {
+  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < (allowZero ? 0 : 1) || value > 1e12) fail(400, 'INVALID_INPUT', `${label} doit être un nombre entier ${allowZero ? 'positif ou nul' : 'strictement positif'}.`);
+  return value as number;
+}
+const validDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinite(new Date(`${v}T12:00:00Z`).getTime()) && new Date(`${v}T12:00:00Z`).toISOString().slice(0, 10) === v;
+
+export function validateData(kind: ResourceKind, raw: unknown, previous?: Data): Data {
+  const incoming = data(raw);
+  if (kind === 'invoices') {
+    if (Object.keys(incoming).some(key => /tax|vat|tva|certif|paid|payment|fne|rccm/i.test(key))) fail(400, 'UNVERIFIED_TAX_RULE', 'Une règle fiscale validée est nécessaire. Aucune taxe ni certification ne peut être saisie manuellement.');
+    if ('reference' in incoming) fail(400, 'SERVER_CALCULATED', 'La référence est calculée côté serveur.');
+  }
+  const result = { ...previous, ...incoming };
+  if (kind === 'invoices') {
+    text(result.client, 'Client');
+    const amount = positiveInteger(result.quantity, 'Quantité') * positiveInteger(result.unitPrice, 'Prix unitaire');
+    if (!Number.isSafeInteger(amount) || amount > 1e12) fail(400, 'INVALID_INPUT', 'Montant trop élevé.');
+    if (result.currency && result.currency !== 'XOF') fail(400, 'INVALID_INPUT', 'Le pilote utilise uniquement XOF.');
+    result.amount = amount; result.currency = 'XOF'; result.taxStatus = 'NOT_CONFIGURED';
+  }
+  if (['financing', 'opportunities'].includes(kind) && 'amount' in result) positiveInteger(result.amount, 'Montant', kind === 'opportunities');
+  for (const key of ['dueDate', 'expiryDate']) if (result[key] && !validDate(String(result[key]))) fail(400, 'INVALID_INPUT', 'Date d’échéance invalide.');
+  if (kind === 'formalizations' && result.legalForm && !LEGAL_FORMS.includes(String(result.legalForm))) fail(400, 'INVALID_INPUT', 'Forme juridique non prise en charge par le pilote.');
+  if ('consent' in result && typeof result.consent !== 'boolean') fail(400, 'INVALID_INPUT', 'Le consentement doit être explicite.');
+  return result;
+}
+
+export function validateLedger(body: any): { label: string; date: string; documentId: string; lines: LedgerLine[] } {
+  if (Object.keys(body).some(key => !['label', 'date', 'lines', 'documentId'].includes(key))) fail(400, 'INVALID_INPUT', 'Champ de journal inconnu.');
+  const label = text(body.label, 'Libellé de l’écriture', 200);
+  const date = text(body.date, 'Date comptable', 10);
+  if (!validDate(date)) fail(400, 'INVALID_INPUT', 'Date comptable invalide.');
+  const documentId = text(body.documentId, 'Justificatif', 80);
+  if (!Array.isArray(body.lines) || body.lines.length < 2 || body.lines.length > 100) fail(400, 'INVALID_LEDGER', 'Une écriture doit contenir entre 2 et 100 lignes.');
+  const lines = (body.lines as unknown[]).map(raw => {
+    const line = object(raw, 'Ligne');
+    if (Object.keys(line).some(key => !['account', 'label', 'debit', 'credit'].includes(key))) fail(400, 'INVALID_LEDGER', 'Champ de ligne inconnu.');
+    const account = text(line.account, 'Compte', 8);
+    if (!/^\d{3,8}$/.test(account)) fail(400, 'INVALID_LEDGER', 'Le compte doit comporter de 3 à 8 chiffres ; validation du plan comptable requise.');
+    const lineLabel = text(line.label, 'Libellé de ligne', 200);
+    const debit = positiveInteger(line.debit, 'Débit XOF', true);
+    const credit = positiveInteger(line.credit, 'Crédit XOF', true);
+    if ((debit > 0) === (credit > 0)) fail(400, 'INVALID_LEDGER', 'Chaque ligne contient un débit OU un crédit strictement positif.');
+    return { account, label: lineLabel, debit, credit };
+  });
+  const debit = lines.reduce((s, l) => s + l.debit, 0), credit = lines.reduce((s, l) => s + l.credit, 0);
+  if (!Number.isSafeInteger(debit) || !Number.isSafeInteger(credit) || debit !== credit) fail(400, 'UNBALANCED_LEDGER', 'Le total des débits doit être égal au total des crédits en XOF.');
+  return { label, date, documentId, lines };
+}
+
+const recordTransitions: Record<ResourceKind, Record<string, string[]>> = {
+  invoices: { DRAFT: ['IN_REVIEW'], IN_REVIEW: ['DRAFT', 'APPROVED'] },
+  contracts: { DRAFT: ['IN_REVIEW'], IN_REVIEW: ['DRAFT', 'APPROVED'] },
+  formalizations: { DRAFT: ['IN_REVIEW'], IN_REVIEW: ['DRAFT', 'APPROVED'] },
+  financing: { DRAFT: ['PREPARED'] },
+  opportunities: { DRAFT: ['IN_PROGRESS'], IN_PROGRESS: ['WON', 'LOST', 'DRAFT'] },
+  obligations: { OPEN: ['IN_PROGRESS', 'CLOSED'], IN_PROGRESS: ['CLOSED', 'OPEN'] },
+  tickets: { OPEN: ['IN_PROGRESS', 'CLOSED'], IN_PROGRESS: ['CLOSED', 'OPEN'] },
+  permits: { DRAFT: ['IN_REVIEW'], IN_REVIEW: ['DRAFT'] },
+};
+export const canTransition = (kind: ResourceKind, from: string, to: string) => Boolean(recordTransitions[kind][from]?.includes(to));
+export const ownerOnlyStatus = (status: string) => ['APPROVED', 'PREPARED', 'CLOSED', 'WON'].includes(status);
+
+const toBusiness = (b: Row, role: string): Business => ({ id: b.id, name: b.name, legalForm: b.legal_form, country: b.country, activity: b.activity, city: b.city, status: b.status, role: role as Business['role'] });
+const toRecord = (r: Row): RecordItem => ({ id: r.id, businessId: r.business_id, kind: r.kind, title: r.title, status: r.status, data: r.data ?? {}, createdAt: r.created_at, updatedAt: r.updated_at });
+const toDoc = (d: Row): DocumentItem => ({ id: d.id, businessId: d.business_id, name: d.name, category: d.category, mimeType: d.mime_type, size: d.size, checksum: d.checksum, version: d.version, createdAt: d.created_at });
+const toLedger = (j: Row): LedgerEntry => ({ id: j.id, businessId: j.business_id, label: j.label, date: j.date, lines: j.lines, documentId: j.document_id, status: j.status, createdAt: j.created_at });
+const toAudit = (a: Row): AuditItem => ({ id: a.id, businessId: a.business_id, actor: a.actor, action: a.action, targetId: a.target_id, createdAt: a.created_at, hash: a.hash });
+
+function b64decode(s: string): Uint8Array { const bin = atob(s); const out = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; }
+function b64encode(bytes: Uint8Array): string { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s); }
+
+export function createEngine(db: SupabaseClient<any>, actor: Actor) {
+  const q = async <T>(p: PromiseLike<{ data: T; error: any }>): Promise<T> => { const { data, error } = await p; if (error) { console.error('db error', error.message); fail(500, 'INTERNAL_ERROR', 'Une erreur interne empêche cette opération.'); } return data; };
+  const audit = async (businessId: string, action: string, targetId: string) => {
+    const prev = await q(db.from('audit').select('hash').eq('business_id', businessId).order('seq', { ascending: false }).limit(1).maybeSingle());
+    const event = { id: crypto.randomUUID(), businessId, actor: actor.name, action, targetId, createdAt: now() };
+    const previousHash = String((prev as Row | null)?.hash ?? 'GENESIS');
+    const hash = await sha(JSON.stringify({ ...event, previousHash }));
+    await q(db.from('audit').insert({ id: event.id, business_id: businessId, actor: actor.name, action, target_id: targetId, created_at: event.createdAt, previous_hash: previousHash, hash }));
+  };
+  const businessesFor = async (): Promise<Business[]> => {
+    const rows = await q(db.from('memberships').select('role, businesses(*)').eq('user_id', actor.id)) as Row[];
+    return rows.filter(r => r.businesses).map(r => toBusiness(r.businesses, r.role)).sort((a, b) => a.name.localeCompare(b.name));
+  };
+  const businessFor = async (businessId: string): Promise<Business> => {
+    if (!/^[0-9a-f-]{36}$/i.test(businessId)) fail(403, 'FORBIDDEN', 'Cette entreprise ne fait pas partie de vos accès actifs.');
+    const row = await q(db.from('memberships').select('role, businesses(*)').eq('user_id', actor.id).eq('business_id', businessId).maybeSingle()) as Row | null;
+    if (!row?.businesses) fail(403, 'FORBIDDEN', 'Cette entreprise ne fait pas partie de vos accès actifs.');
+    return toBusiness(row!.businesses, row!.role);
+  };
+  const owner = (b: Business) => { if (b.role !== 'OWNER') fail(403, 'FORBIDDEN', 'Cette action nécessite le rôle dirigeant.'); };
+  const findRecord = async (bid: string, kind: ResourceKind, id: string) => {
+    const row = await q(db.from('records').select('*').eq('id', id).eq('business_id', bid).eq('kind', kind).maybeSingle());
+    if (!row) fail(404, 'NOT_FOUND', 'Élément introuvable dans cette entreprise.');
+    return toRecord(row as Row);
+  };
+  const hasDocument = async (bid: string, documentId: unknown) => typeof documentId === 'string' && /^[0-9a-f-]{36}$/i.test(documentId) && Boolean(await q(db.from('documents').select('id').eq('id', documentId).eq('business_id', bid).maybeSingle()));
+  const anyDocument = async (bid: string) => Boolean(await q(db.from('documents').select('id').eq('business_id', bid).limit(1).maybeSingle()));
+  const assertLinks = async (bid: string, f: Data) => { if (f.proofDocumentId && !(await hasDocument(bid, f.proofDocumentId))) fail(400, 'INVALID_PROOF', 'Le justificatif doit appartenir à cette entreprise.'); };
+
+  async function session(): Promise<Session> { return { user: actor, businesses: await businessesFor(), mode: 'development' }; }
+
+  async function handle(method: string, path: string, rawBody: unknown): Promise<unknown> {
+    const parts = path.replace(/^\/v2\/?/, '').split('/').filter(Boolean);
+    const body = rawBody === undefined ? {} : rawBody;
+    if (parts[0] === 'session' && method === 'GET') return session();
+    if (parts[0] !== 'businesses') fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
+    if (parts.length === 1) {
+      if (method === 'GET') return businessesFor();
+      if (method !== 'POST') fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
+      const b = object(body);
+      const name = text(b.name, 'Dénomination', 120);
+      const legalForm = text(b.legalForm, 'Forme juridique', 20);
+      if (!LEGAL_FORMS.includes(legalForm)) fail(400, 'INVALID_INPUT', 'Forme juridique non prise en charge.');
+      const activity = text(b.activity, 'Activité', 400), city = text(b.city, 'Ville', 120);
+      const id = crypto.randomUUID();
+      await q(db.from('businesses').insert({ id, name, legal_form: legalForm, country: 'CI', activity, city, status: 'DRAFT' }));
+      await q(db.from('memberships').insert({ user_id: actor.id, business_id: id, role: 'OWNER' }));
+      await audit(id, 'BUSINESS_CREATED_DRAFT', id);
+      return businessFor(id);
+    }
+    const business = await businessFor(parts[1]!);
+    const bid = business.id;
+    const [, , a, b2, c] = parts;
+    if (a === 'workspace' && method === 'GET') {
+      const [records, journal, documents, events] = await Promise.all([
+        q(db.from('records').select('*').eq('business_id', bid).order('updated_at', { ascending: false })),
+        q(db.from('journal').select('*').eq('business_id', bid).order('date', { ascending: false }).order('created_at', { ascending: false })),
+        q(db.from('documents').select('*').eq('business_id', bid).order('created_at', { ascending: false })),
+        q(db.from('audit').select('*').eq('business_id', bid).order('seq', { ascending: false }).limit(200)),
+      ]);
+      return { business, records: (records as Row[]).map(toRecord), journal: (journal as Row[]).map(toLedger), documents: (documents as Row[]).map(toDoc), audit: (events as Row[]).map(toAudit), connectors };
+    }
+    if (a === 'export' && method === 'GET') {
+      owner(business);
+      const exportedAt = now();
+      await audit(bid, 'EVIDENCE_MANIFEST_EXPORTED', bid);
+      const [records, journal, documents, events] = await Promise.all([
+        q(db.from('records').select('*').eq('business_id', bid).order('id')),
+        q(db.from('journal').select('*').eq('business_id', bid).order('id')),
+        q(db.from('documents').select('*').eq('business_id', bid).order('id')),
+        q(db.from('audit').select('*').eq('business_id', bid).order('seq')),
+      ]);
+      const payload = { business, records: (records as Row[]).map(toRecord), journal: (journal as Row[]).map(toLedger), documents: (documents as Row[]).map(toDoc), audit: (events as Row[]).map(toAudit) };
+      return { schemaVersion: 'sankofa-one-export/1', exportedAt, ...payload, integrity: { algorithm: 'SHA-256', payloadChecksum: await sha(JSON.stringify(payload)) }, includesDocumentBytes: false };
+    }
+    if (a === 'documents' && !b2 && method === 'POST') {
+      const o = object(body);
+      const name = text(o.name, 'Nom du document', 180);
+      if (/[\r\n\x00-\x1f]/.test(name)) fail(400, 'INVALID_INPUT', 'Nom de document invalide.');
+      const category = text(o.category, 'Catégorie', 80);
+      const mimeType = text(o.mimeType, 'Type de fichier', 80);
+      if (!['application/pdf', 'image/png', 'image/jpeg', 'text/plain'].includes(mimeType)) fail(400, 'INVALID_FILE', 'Formats acceptés : PDF, PNG, JPEG et TXT.');
+      const b64 = o.contentBase64;
+      if (typeof b64 !== 'string' || b64.length > Math.ceil(MAX_FILE_SIZE / 3) * 4 || b64.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(b64)) fail(400, 'INVALID_FILE', 'Contenu du fichier invalide ou supérieur à 5 Mo.');
+      const content = b64decode(b64 as string);
+      if (!content.length || content.length > MAX_FILE_SIZE) fail(400, 'INVALID_FILE', 'Le fichier doit contenir entre 1 octet et 5 Mo, encodé en base64 valide.');
+      const pdf = [37, 80, 68, 70, 45], png = [137, 80, 78, 71, 13, 10, 26, 10];
+      const starts = (sig: number[]) => sig.every((v, i) => content[i] === v);
+      let matches = false;
+      if (mimeType === 'application/pdf') matches = starts(pdf);
+      else if (mimeType === 'image/png') matches = starts(png);
+      else if (mimeType === 'image/jpeg') matches = starts([255, 216, 255]);
+      else { try { new TextDecoder('utf-8', { fatal: true }).decode(content); matches = !content.includes(0); } catch { matches = false; } }
+      if (!matches) fail(400, 'INVALID_FILE', 'Le contenu ne correspond pas au type de fichier annoncé.');
+      const checksum = await sha(content);
+      const existing = await q(db.from('documents').select('*').eq('business_id', bid).eq('checksum', checksum).maybeSingle()) as Row | null;
+      if (existing) { await audit(bid, 'DOCUMENT_DUPLICATE_REUSED', existing.id); return toDoc(existing); }
+      const last = await q(db.from('documents').select('version').eq('business_id', bid).eq('name', name).order('version', { ascending: false }).limit(1).maybeSingle()) as Row | null;
+      const id = crypto.randomUUID();
+      const storagePath = `${bid}/${id}`;
+      const up = await db.storage.from('documents').upload(storagePath, content, { contentType: mimeType, upsert: false });
+      if (up.error) { console.error('storage', up.error.message); fail(500, 'INTERNAL_ERROR', 'Le document n’a pas pu être enregistré.'); }
+      const row = await q(db.from('documents').insert({ id, business_id: bid, name, category, mime_type: mimeType, size: content.length, checksum, version: Number(last?.version ?? 0) + 1, storage_path: storagePath }).select('*').single());
+      await audit(bid, 'DOCUMENT_STORED', id);
+      return toDoc(row as Row);
+    }
+    if (a === 'documents' && b2 && c === 'download' && method === 'GET') {
+      const row = await q(db.from('documents').select('*').eq('id', b2).eq('business_id', bid).maybeSingle()) as Row | null;
+      if (!row) fail(404, 'NOT_FOUND', 'Document introuvable dans cette entreprise.');
+      const dl = await db.storage.from('documents').download(row!.storage_path);
+      if (dl.error || !dl.data) fail(500, 'INTERNAL_ERROR', 'Le document n’est pas disponible.');
+      const bytes = new Uint8Array(await dl.data!.arrayBuffer());
+      if ((await sha(bytes)) !== row!.checksum) fail(500, 'INTEGRITY_ERROR', 'Le contrôle d’intégrité du document a échoué.');
+      await audit(bid, 'DOCUMENT_DOWNLOADED', row!.id);
+      return { name: row!.name, mimeType: row!.mime_type, contentBase64: b64encode(bytes) };
+    }
+    if (a === 'journal' && !b2 && method === 'POST') {
+      const v = validateLedger(object(body));
+      if (!(await hasDocument(bid, v.documentId))) fail(400, 'INVALID_PROOF', 'Une pièce source de cette entreprise est obligatoire.');
+      const id = crypto.randomUUID();
+      const row = await q(db.from('journal').insert({ id, business_id: bid, label: v.label, date: v.date, lines: v.lines, document_id: v.documentId, status: 'DRAFT' }).select('*').single());
+      await audit(bid, 'JOURNAL_DRAFT_CREATED', id);
+      return toLedger(row as Row);
+    }
+    if (a === 'journal' && b2 && method === 'PATCH') {
+      const o = object(body);
+      if (Object.keys(o).length !== 1 || !('status' in o)) fail(400, 'INVALID_INPUT', 'Seule la transition de statut est autorisée ; créez un nouveau brouillon pour modifier les lignes.');
+      const row = await q(db.from('journal').select('*').eq('id', b2).eq('business_id', bid).maybeSingle()) as Row | null;
+      if (!row) fail(404, 'NOT_FOUND', 'Écriture introuvable dans cette entreprise.');
+      if (row!.status === 'APPROVED') fail(409, 'IMMUTABLE', 'Une écriture validée est figée. Préparez une nouvelle écriture de correction avec justificatif.');
+      const status = text(o.status, 'Statut', 40);
+      const t: Record<string, string[]> = { DRAFT: ['IN_REVIEW'], IN_REVIEW: ['DRAFT', 'APPROVED'] };
+      if (!t[row!.status]?.includes(status)) fail(409, 'INVALID_TRANSITION', 'Cette transition de statut comptable n’est pas autorisée.');
+      if (status === 'APPROVED') owner(business);
+      const updated = await q(db.from('journal').update({ status }).eq('id', row!.id).eq('business_id', bid).select('*').single());
+      await audit(bid, `JOURNAL_${status}`, row!.id);
+      return toLedger(updated as Row);
+    }
+    const kind = a as ResourceKind;
+    if (!kinds.has(kind)) fail(404, 'NOT_FOUND', 'Ressource inconnue.');
+    if (b2 && c && ['submit', 'certify', 'sign', 'pay', 'share'].includes(c) && method === 'POST') {
+      await findRecord(bid, kind, b2); owner(business);
+      await audit(bid, `GATE_BLOCKED_${c.toUpperCase()}`, b2);
+      fail(409, 'GATE_CLOSED', 'Cette opération externe est désactivée : habilitation, prestataire et preuve authentique requis.');
+    }
+    if (!b2 && method === 'POST') {
+      const o = object(body);
+      if ('status' in o) fail(400, 'INVALID_INPUT', 'Un nouvel élément commence en brouillon.');
+      const title = text(o.title, 'Titre', 160); const fields = validateData(kind, o.data);
+      await assertLinks(bid, fields);
+      if (fields.consent === true) owner(business);
+      const id = crypto.randomUUID(); const at = now(); const status = ['obligations', 'tickets'].includes(kind) ? 'OPEN' : 'DRAFT';
+      if (kind === 'invoices') fields.reference = `FAC-${new Date().getUTCFullYear()}-${id.slice(0, 8).toUpperCase()}`;
+      if (kind === 'financing' && fields.consent === true) { fields.consentAt = at; fields.consentScope = 'LOCAL_PREPARATION_ONLY'; }
+      const row = await q(db.from('records').insert({ id, business_id: bid, kind, title, status, data: fields, created_at: at, updated_at: at }).select('*').single());
+      await audit(bid, `${kind.toUpperCase()}_CREATED`, id);
+      return toRecord(row as Row);
+    }
+    if (b2 && !c && method === 'PATCH') {
+      const current = await findRecord(bid, kind, b2);
+      const o = object(body);
+      if (!Object.keys(o).length || Object.keys(o).some(k => !['title', 'data', 'status'].includes(k))) fail(400, 'INVALID_INPUT', 'Modification invalide.');
+      const nextStatus = o.status === undefined ? current.status : text(o.status, 'Statut', 40);
+      if (officialStatuses.has(nextStatus)) fail(409, 'GATE_CLOSED', 'Ce statut exige une preuve authentique provenant d’un prestataire habilité.');
+      const immutable = ['APPROVED', 'PREPARED', 'REVOKED', 'CLOSED', 'WON', 'LOST'].includes(current.status);
+      const d = object(o.data ?? {});
+      const isRevocation = kind === 'financing' && current.data.consent === true && d.consent === false && Object.keys(d).length === 1 && o.status === undefined && o.title === undefined;
+      if (immutable && !isRevocation) fail(409, 'IMMUTABLE', 'Cet élément est figé. Créez un nouveau brouillon pour le modifier.');
+      if (current.status === 'IN_REVIEW' && o.data !== undefined) fail(409, 'IMMUTABLE', 'Repassez en brouillon avant de modifier cet élément.');
+      const title = o.title === undefined ? current.title : text(o.title, 'Titre', 160);
+      const fields = o.data === undefined ? current.data : validateData(kind, o.data, current.data);
+      await assertLinks(bid, fields);
+      const status = nextStatus;
+      if (isRevocation) { owner(business); fields.consentRevokedAt = now(); }
+      if (status !== current.status) {
+        if (!canTransition(kind, current.status, status)) fail(409, 'INVALID_TRANSITION', 'Cette transition de statut n’est pas autorisée.');
+        if (ownerOnlyStatus(status)) owner(business);
+        if (kind === 'formalizations' && status === 'IN_REVIEW') {
+          for (const [key, label] of [['companyName', 'Dénomination'], ['legalForm', 'Forme juridique'], ['activity', 'Activité'], ['address', 'Adresse']] as const) {
+            if (typeof fields[key] !== 'string' || !String(fields[key]).trim()) fail(409, 'INCOMPLETE_RECORD', `${label} : complétez ce champ avant la revue.`);
+          }
+          if (!(await anyDocument(bid))) fail(409, 'MISSING_DOCUMENT', 'Ajoutez les pièces du dossier avant la revue.');
+        }
+        if (kind === 'obligations' && status === 'CLOSED' && !(await hasDocument(bid, fields.proofDocumentId))) fail(409, 'MISSING_PROOF', 'Un justificatif de cette entreprise est requis pour clôturer l’obligation.');
+        if (kind === 'financing' && status === 'PREPARED') {
+          positiveInteger(fields.amount, 'Montant du financement'); text(fields.purpose, 'Objet du financement');
+          if (!(await anyDocument(bid))) fail(409, 'MISSING_DOCUMENT', 'Ajoutez au moins un document source pour préparer le dossier.');
+        }
+      }
+      if (kind === 'financing' && o.data && d.consent === true && current.data.consent !== true) { owner(business); fields.consentAt = now(); fields.consentScope = 'LOCAL_PREPARATION_ONLY'; }
+      const row = await q(db.from('records').update({ title, status, data: fields, updated_at: now() }).eq('id', current.id).eq('business_id', bid).select('*').single());
+      await audit(bid, isRevocation ? 'FINANCING_CONSENT_REVOKED' : `${kind.toUpperCase()}_${status !== current.status ? status : 'UPDATED'}`, current.id);
+      return toRecord(row as Row);
+    }
+    return fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
+  }
+  return { handle };
+}

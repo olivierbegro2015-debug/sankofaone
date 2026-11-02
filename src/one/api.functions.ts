@@ -1,0 +1,26 @@
+import { createServerFn } from '@tanstack/react-start';
+import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
+
+type Input = { method: string; path: string; body?: unknown };
+
+export const sankofaApi = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: Input) => {
+    if (!input || typeof input.method !== 'string' || typeof input.path !== 'string' || input.path.length > 300) throw new Error('Requête invalide.');
+    return input;
+  })
+  .handler(async ({ data, context }) => {
+    const { createEngine, ApiError } = await import('./engine.server');
+    try {
+      const { data: profile } = await context.supabase.from('profiles').select('name,email').eq('id', context.userId).maybeSingle();
+      const email = (profile?.email || (context.claims as { email?: string })?.email || '') as string;
+      const actor = { id: context.userId, name: profile?.name || email.split('@')[0] || 'Utilisateur', email };
+      const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+      const result = await createEngine(supabaseAdmin, actor).handle(data.method, data.path, data.body);
+      return { ok: true as const, result: result as any };
+    } catch (error) {
+      if (error instanceof ApiError) return { ok: false as const, status: error.status, message: error.message };
+      console.error('sankofa api error', error);
+      return { ok: false as const, status: 500, message: 'Une erreur interne empêche cette opération.' };
+    }
+  });

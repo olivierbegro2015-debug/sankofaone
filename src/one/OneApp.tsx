@@ -1,0 +1,191 @@
+// @ts-nocheck -- ported from the original codebase, which used a looser TypeScript config
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowDownToLine, ArrowRight, Bell, BookOpen, BriefcaseBusiness, Building2, CalendarDays, Check, ChevronDown, ChevronRight, CircleHelp, CirclePlus, Clock3, FileCheck2, FileText, FolderClosed, Handshake, LayoutDashboard, Menu, MessageCircle, Plus, Search, ShieldCheck, Sparkles, TrendingUp, Wallet, X } from 'lucide-react';
+import type { Business, RecordItem, ResourceKind, Session, Space, Workspace } from './types';
+import { KIND_LABELS, STATUS_LABELS } from './types';
+import { request } from './api';
+import { supabase } from '@/integrations/supabase/client';
+import { Welcome } from './Welcome';
+import { RecordDialog } from './RecordDialog';
+import { RecordsView } from './RecordsView';
+import { LedgerView } from './LedgerView';
+import { DocumentsView } from './DocumentsView';
+import { ActivityView, SettingsView } from './SettingsView';
+import './one.css';
+
+const spaces = [
+  { id: 'create' as const, title: 'Créer', subtitle: 'Donnez vie à votre projet', description: 'De votre idée à votre dossier de création, avancez étape par étape.', icon: CirclePlus, color: 'orange', tag: 'Formalisation', kind: 'formalizations' as const },
+  { id: 'manage' as const, title: 'Gérer', subtitle: 'Pilotez votre quotidien', description: 'Factures, obligations et suivi de votre activité. Tout au même endroit.', icon: BriefcaseBusiness, color: 'blue', tag: 'My Business · Fiscalis', kind: 'invoices' as const },
+  { id: 'secure' as const, title: 'Sécuriser', subtitle: 'Protégez ce qui compte', description: 'Préparez vos contrats et gardez le cap sur votre conformité.', icon: ShieldCheck, color: 'green', tag: 'Juridique · Veille', kind: 'contracts' as const },
+  { id: 'grow' as const, title: 'Développer', subtitle: 'Ouvrez de nouvelles perspectives', description: 'Structurez votre financement et vos prochaines opportunités.', icon: TrendingUp, color: 'purple', tag: 'Bankability · Business Growth', kind: 'financing' as const },
+];
+const nav = [{ id: 'home' as const, title: 'Vue d’ensemble', icon: LayoutDashboard }, ...spaces];
+const titles: Record<Space, string> = { home: 'Vue d’ensemble', create: 'Créer mon entreprise', manage: 'Gérer mon activité', secure: 'Sécuriser mon entreprise', grow: 'Développer mon entreprise', documents: 'Mes documents', activity: 'Journal d’activité', settings: 'Mon compte & paramètres', support: 'Mon assistance' };
+const spaceForKind: Record<ResourceKind, Space> = { formalizations: 'create', invoices: 'manage', contracts: 'secure', obligations: 'manage', financing: 'grow', opportunities: 'grow', tickets: 'support', permits: 'secure' };
+const money = (value: number) => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(value) + ' FCFA';
+const date = (value: string) => new Intl.DateTimeFormat('fr-CI', { day: 'numeric', month: 'short' }).format(new Date(value));
+
+function initialSpace(): Space {
+  const value = location.hash.slice(1) as Space;
+  return Object.hasOwn(titles, value) ? value : 'home';
+}
+
+export default function OneApp() {
+  const [session, setSession] = useState<Session | null>(null);
+  const [initializing, setInitializing] = useState(true);
+  const [activeId, setActiveId] = useState('');
+  const [workspace, setWorkspace] = useState<Workspace | null>(null);
+  const [space, setSpace] = useState<Space>(initialSpace);
+  const [kind, setKind] = useState<ResourceKind>('formalizations');
+  const [ledgerOpen, setLedgerOpen] = useState(false);
+  const [dialog, setDialog] = useState<{ kind: ResourceKind; item?: RecordItem } | null>(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [search, setSearch] = useState('');
+  const [menu, setMenu] = useState(false);
+  const [notifications, setNotifications] = useState(false);
+  const [assistant, setAssistant] = useState(false);
+  const revision = useRef(0);
+  const activeRef = useRef(activeId);
+  activeRef.current = activeId;
+
+  const loadSession = useCallback(async () => {
+    const data = await request<Session>('/v2/session');
+    setSession(data);
+    setActiveId(previous => data.businesses.some(b => b.id === previous) ? previous : data.businesses[0]?.id || '');
+    return data;
+  }, []);
+  useEffect(() => {
+    const expired = () => { setSession(null); setWorkspace(null); setActiveId(''); setDialog(null); };
+    addEventListener('one:session-expired', expired);
+    return () => removeEventListener('one:session-expired', expired);
+  }, []);
+  useEffect(() => {
+    let live = true;
+    const load = async (signedIn: boolean) => {
+      if (!signedIn) { if (live) { setSession(null); setWorkspace(null); setActiveId(''); setInitializing(false); } return; }
+      try { const data = await request<Session>('/v2/session'); if (live) { setSession(data); setActiveId(p => data.businesses.some(b => b.id === p) ? p : data.businesses[0]?.id || ''); } }
+      catch { if (live) setSession(null); }
+      finally { if (live) setInitializing(false); }
+    };
+    const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
+      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'INITIAL_SESSION') setTimeout(() => void load(Boolean(s)), 0);
+    });
+    return () => { live = false; sub.subscription.unsubscribe(); };
+  }, []);
+  const refresh = useCallback(async () => {
+    if (!activeId) return;
+    const run = ++revision.current;
+    setLoading(true); setError('');
+    try {
+      const data = await request<Workspace>(`/v2/businesses/${activeId}/workspace`);
+      if (activeRef.current === activeId && run === revision.current) setWorkspace(data);
+    } catch (e) {
+      if (activeRef.current === activeId && run === revision.current) setError((e as Error).message);
+    } finally {
+      if (activeRef.current === activeId && run === revision.current) setLoading(false);
+    }
+  }, [activeId]);
+  useEffect(() => { setWorkspace(null); setDialog(null); setSearch(''); void refresh(); }, [refresh]);
+  useEffect(() => {
+    const onHash = () => { const next = initialSpace(); setSpace(next); };
+    addEventListener('hashchange', onHash);
+    return () => removeEventListener('hashchange', onHash);
+  }, []);
+  const go = (next: Space, nextKind?: ResourceKind) => {
+    setSpace(next); setMenu(false); setNotifications(false); setSearch(''); setLedgerOpen(false);
+    location.hash = next;
+    setKind(nextKind || spaces.find(s => s.id === next)?.kind || (next === 'support' ? 'tickets' : kind));
+  };
+  const business = session?.businesses.find(b => b.id === activeId);
+  const current = workspace?.business.id === activeId ? workspace : null;
+  const openNew = (nextKind: ResourceKind) => setDialog({ kind: nextKind });
+  const records = current?.records || [];
+  const tasks = records.filter(r => !['CLOSED', 'WON', 'LOST', 'REVOKED'].includes(r.status));
+  const matches = search.trim() ? records.filter(r => `${r.title} ${KIND_LABELS[r.kind]}`.toLocaleLowerCase('fr').includes(search.toLocaleLowerCase('fr'))) : [];
+
+  async function logout() {
+    try {
+      await supabase.auth.signOut();
+      setSession(null); setWorkspace(null); setActiveId(''); setDialog(null);
+    } catch (e) { setError((e as Error).message); }
+  }
+
+  if (initializing) return <div className="one-boot" role="status"><span className="one-wordmark">SANKOFA <b>one</b></span><p>Ouverture de votre espace…</p></div>;
+  if (!session) return <Welcome />;
+
+  return <div className="one-app">
+    <a className="one-skip" href="#one-content">Aller au contenu</a>
+    {menu && <button className="one-mobile-backdrop" aria-label="Fermer le menu" onClick={() => setMenu(false)} />}
+    <aside className={`one-sidebar ${menu ? 'is-open' : ''}`} aria-label="Navigation principale">
+      <button className="one-brand" onClick={() => go('home')} aria-label="Sankofa One, accueil"><span className="one-wordmark">SANKOFA <b>one</b></span><span className="one-brand-by">PAR LEGALIS AFRICA</span></button>
+      <div className="one-business-select"><span className="one-business-avatar"><Building2 size={19} /></span><div><label htmlFor="one-business">Mon entreprise</label><select id="one-business" value={activeId} onChange={e => { setActiveId(e.target.value); setNotifications(false); }}>{session.businesses.map(b => <option value={b.id} key={b.id}>{b.name}</option>)}</select></div><ChevronDown size={15} aria-hidden="true" /></div>
+      <span className="one-nav-label">VOTRE ESPACE</span>
+      <nav>{nav.map(n => <button key={n.id} className={`one-nav-item ${space === n.id ? 'active' : ''}`} onClick={() => go(n.id)} aria-current={space === n.id ? 'page' : undefined}><n.icon size={19} /><span>{n.title}</span>{space === n.id && <span className="one-nav-dot" />}</button>)}</nav>
+      <div className="one-nav-divider" />
+      <nav><button className={`one-nav-item ${space === 'documents' ? 'active' : ''}`} onClick={() => go('documents')}><FolderClosed size={19} />Mes documents{current && <span className="one-nav-count">{current.documents.length}</span>}</button><button className={`one-nav-item ${space === 'activity' ? 'active' : ''}`} onClick={() => go('activity')}><Clock3 size={19} />Activité</button></nav>
+      <div className="one-sidebar-bottom"><div className="one-help-card"><span className="one-help-icon"><MessageCircle size={19} /></span><strong>On avance ensemble ?</strong><p>Une question, un dossier ?<br />Votre équipe vous accompagne.</p><button onClick={() => go('support')}>Contacter l’assistance <ArrowRight size={14} /></button></div><button className={`one-profile ${space === 'settings' ? 'active' : ''}`} onClick={() => go('settings')}><span className="one-avatar">{session.user.name.split(' ').map(n => n[0]).slice(0, 2).join('')}</span><span><strong>{session.user.name}</strong><small>Mon compte & paramètres</small></span><ChevronRight size={15} /></button></div>
+    </aside>
+    <div className="one-main">
+      <header className="one-topbar"><div className="one-breadcrumb"><button className="one-icon-button one-menu-button" aria-label="Ouvrir le menu" onClick={() => setMenu(true)}><Menu size={22} /></button><span>Mon espace</span><ChevronRight size={13} /><strong>{titles[space]}</strong></div><div className="one-topbar-right"><div className="one-search"><Search size={17} /><input aria-label="Rechercher dans mes dossiers" placeholder="Rechercher un dossier…" value={search} onChange={e => setSearch(e.target.value)} /><span>⌕</span>{search && <div className="one-search-results"><strong>Dans cette entreprise</strong>{matches.length ? matches.slice(0, 7).map(r => <button key={r.id} onClick={() => { go(spaceForKind[r.kind], r.kind); setDialog({ kind: r.kind, item: r }); }}><FileText size={16} /><span>{r.title}<small>{KIND_LABELS[r.kind]}</small></span><ArrowRight size={14} /></button>) : <p>Aucun dossier trouvé.</p>}</div>}</div><span className="one-country"><span>🇨🇮</span> Côte d’Ivoire</span><button className={`one-icon-button ${notifications ? 'selected' : ''}`} aria-label="Afficher les notifications" aria-expanded={notifications} onClick={() => setNotifications(v => !v)}><Bell size={20} />{tasks.length > 0 && <i />}</button></div>{notifications && <section className="one-notification-panel" aria-label="Notifications"><div><strong>À suivre</strong><button className="one-icon-button" aria-label="Fermer les notifications" onClick={() => setNotifications(false)}><X size={17} /></button></div>{tasks.length ? tasks.slice(0, 5).map(r => <button key={r.id} onClick={() => go(spaceForKind[r.kind], r.kind)}><span className="one-note-icon"><Clock3 size={17} /></span><span><strong>{r.title}</strong><small>{STATUS_LABELS[r.status] || r.status} · {date(r.updatedAt)}</small></span><ChevronRight size={16} /></button>) : <p>Aucune action en attente pour cette entreprise.</p>}</section>}</header>
+      <main id="one-content" className="one-content" tabIndex={-1}>
+        <div className="one-context-line"><span><span className="one-live-dot" /> Espace de développement · Données de démonstration</span><span>{new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date())}</span></div>
+        {error && <div className="one-error" role="alert">{error} <button onClick={() => void refresh()}>Réessayer</button></div>}
+        {!business ? <div className="one-panel"><h1>Votre première entreprise</h1><p>Ajoutez votre projet dans les paramètres pour commencer.</p><button className="one-button primary" onClick={() => go('settings')}>Ouvrir les paramètres</button></div> : !current ? <div className="one-loading" role="status">{error ? 'Les données ne sont pas disponibles.' : 'Chargement de votre entreprise…'}</div> : <>
+          {space === 'home' && <>
+            <div className="one-page-heading"><div><span className="one-eyebrow">L’ENTREPRENEURIAT, SIMPLEMENT.</span><h1>Bonjour {session.user.name.split(' ')[0]} <span className="one-greeting">☀</span></h1><p>Une vision claire. Les bonnes actions. Votre entreprise avance.</p></div><button className="one-button primary" onClick={() => openNew('formalizations')}><Plus size={17} />Nouvelle démarche</button></div>
+            <section className="one-hero" aria-label="Votre entreprise"><div className="one-hero-copy"><span className="one-hero-overline"><span className="one-outline-icon"><Building2 size={15} /></span> VOTRE ENTREPRISE, UN SEUL ESPACE</span><h2>{business.name}</h2><p>{business.legalForm} <span>·</span> {business.city || 'Côte d’Ivoire'} <span>·</span> {business.activity || 'Projet entrepreneurial'}</p><div className="one-hero-bottom"><span className="one-hero-status"><span />{business.status === 'DRAFT' ? 'Fiche entreprise · À compléter' : 'Fiche entreprise · Démonstration'}</span><button onClick={() => go('settings')}>Voir ma fiche entreprise <ArrowRight size={15} /></button></div></div><div className="one-hero-art" aria-hidden="true"><div className="one-orbit orbit-one" /><div className="one-orbit orbit-two" /><div className="one-art-paper"><span /><span /><span /><div><Check size={29} /></div></div><div className="one-art-circle"><TrendingUp size={25} /></div><div className="one-art-grid" /><span className="one-art-spark">✦</span></div></section>
+            <section className="one-metrics" aria-label="Indicateurs de mon entreprise"><Metric icon={FileText} label="Dossiers en cours" value={String(records.filter(r => r.kind === 'formalizations' && r.status !== 'CLOSED').length)} sub="Votre parcours de création" onClick={() => go('create')} /><Metric icon={Wallet} label="Factures préparées" value={money(records.filter(r => r.kind === 'invoices').reduce((sum, r) => sum + Number(r.data.amount || 0), 0))} sub="Montants brouillons · hors taxes" onClick={() => go('manage', 'invoices')} /><Metric icon={CalendarDays} label="Obligations à suivre" value={String(records.filter(r => r.kind === 'obligations' && r.status !== 'CLOSED').length)} sub="Gardez une longueur d’avance" onClick={() => go('manage', 'obligations')} /><Metric icon={FolderClosed} label="Documents au coffre" value={String(current.documents.length)} sub="Vos pièces, bien organisées" onClick={() => go('documents')} /></section>
+            <div className="one-section-heading"><div><h2>Quatre espaces. Toutes vos ambitions.</h2><p>Le bon accompagnement, à chaque étape de votre entreprise.</p></div><span className="one-label-neutral">VOTRE PARCOURS ONE</span></div>
+            <section className="one-space-grid" aria-label="Les quatre espaces">{spaces.map((s, i) => <button key={s.id} className={`one-space-card ${s.color}`} onClick={() => go(s.id)}><div className="one-space-top"><span className="one-space-icon"><s.icon size={23} strokeWidth={1.7} /></span><span className="one-space-number">0{i + 1}</span></div><h3>{s.title}<ArrowRight size={19} /></h3><strong>{s.subtitle}</strong><p>{s.description}</p><span className="one-space-tag">{s.tag}</span></button>)}</section>
+            <div className="one-dashboard-lower"><section className="one-panel one-recent"><div className="one-panel-heading"><div><h2>Vos prochaines actions</h2><p>L’essentiel pour continuer à avancer.</p></div><button className="one-text-button" onClick={() => go('activity')}>Toute l’activité <ArrowRight size={14} /></button></div>{tasks.length ? tasks.slice(0, 4).map(r => <button className="one-action-row" key={r.id} onClick={() => go(spaceForKind[r.kind], r.kind)}><span className={`one-action-icon ${spaces.find(s => s.id === spaceForKind[r.kind])?.color || 'blue'}`}><FileText size={18} /></span><span><strong>{r.title}</strong><small>{KIND_LABELS[r.kind]} · Modifié le {date(r.updatedAt)}</small></span><span className="one-status">{STATUS_LABELS[r.status] || r.status}</span><ChevronRight size={16} /></button>) : <div className="one-empty-small"><FileCheck2 size={29} /><strong>Vous partez sur de bonnes bases.</strong><p>Créez une démarche, une facture ou ajoutez votre premier document.</p><button className="one-text-button" onClick={() => openNew('formalizations')}>Commencer <ArrowRight size={15} /></button></div>}</section><section className="one-advice"><span className="one-advice-kicker"><Sparkles size={16} /> LE CONSEIL ONE</span><h2>Un dossier bien préparé,<br />c’est déjà un pas de gagné.</h2><p>Centralisez vos pièces dès maintenant. Vous les retrouverez dans tous vos parcours, sans nouvelle saisie.</p><button onClick={() => go('documents')}>Organiser mes documents <ArrowRight size={16} /></button><span className="one-advice-bottom"><ShieldCheck size={15} /> Votre entreprise reste le fil conducteur.</span></section></div>
+            <section className="one-quick-actions"><span>UN RACCOURCI ?</span><button onClick={() => openNew('invoices')}><Plus size={15} />Une facture</button><button onClick={() => openNew('contracts')}><Plus size={15} />Un contrat</button><button onClick={() => openNew('obligations')}><Plus size={15} />Une obligation</button><button onClick={() => openNew('financing')}><Plus size={15} />Un financement</button></section>
+          </>}
+          {['create', 'manage', 'secure', 'grow', 'support'].includes(space) && <>
+            <div className="one-page-heading"><div><span className="one-eyebrow">{space === 'support' ? 'UNE ÉQUIPE À VOS CÔTÉS' : spaces.find(s => s.id === space)?.tag.toUpperCase()}</span><h1>{titles[space]}</h1><p>{space === 'create' ? 'Un dossier unique, des étapes claires et vos pièces à portée de main.' : space === 'manage' ? 'Préparez vos opérations et suivez vos obligations en toute clarté.' : space === 'secure' ? 'Des contrats préparés avec soin et des échéances suivies.' : space === 'grow' ? 'Préparez les prochaines étapes de votre croissance.' : 'Décrivez votre besoin et retrouvez l’historique de vos demandes.'}</p></div>{!(space === 'manage' && ledgerOpen) && <button className="one-button primary" onClick={() => openNew(kindForSpace(space, kind))}><Plus size={17} />{newLabels[kindForSpace(space, kind)]}</button>}</div>
+            <div className="one-tabs" role="tablist" aria-label="Rubriques">{tabsForSpace(space).map(t => <button key={t.kind} role="tab" aria-selected={!ledgerOpen && kindForSpace(space, kind) === t.kind} className={!ledgerOpen && kindForSpace(space, kind) === t.kind ? 'active' : ''} onClick={() => { setKind(t.kind); setLedgerOpen(false); }}>{t.label}<span>{records.filter(r => r.kind === t.kind).length}</span></button>)}{space === 'manage' && <button role="tab" aria-selected={ledgerOpen} className={ledgerOpen ? 'active' : ''} onClick={() => setLedgerOpen(true)}>Comptabilité<span>{current.journal?.length || 0}</span></button>}</div>
+            {space === 'create' && <div className="one-process-strip">{['Projet & forme juridique', 'Identité & siège', 'Pièces & revue', 'Dépôt assisté'].map((t, i) => <span key={t}><b>{i + 1}</b>{t}{i < 3 && <ChevronRight size={15} />}</span>)}</div>}
+            {space === 'grow' && kindForSpace(space, kind) === 'financing' && <Bankability workspace={current} onDocuments={() => go('documents')} />}
+            {space === 'secure' && <div className="one-info-banner"><ShieldCheck size={20} /><span>Les contrats sont des projets à relire. La signature électronique et les démarches d’agrément nécessitent un prestataire habilité et des règles validées.</span></div>}
+            {space === 'manage' && ledgerOpen ? <LedgerView key={activeId} business={business} entries={current.journal || []} documents={current.documents} onRefresh={() => void refresh()} /> : <RecordsView key={`${activeId}-${kindForSpace(space, kind)}`} kind={kindForSpace(space, kind)} business={business} items={records.filter(r => r.kind === kindForSpace(space, kind))} documents={current.documents} onRefresh={() => void refresh()} onCreate={() => openNew(kindForSpace(space, kind))} onEdit={item => setDialog({ kind: item.kind, item })} />}
+            {space === 'manage' && <div className="one-info-banner"><BookOpen size={20} /><span>Fiscalis : aucun taux ni calendrier fiscal n’est présumé. Vos montants sont préparatoires ; certification DGI, encaissement et comptabilisation nécessitent leurs circuits validés.</span></div>}
+            {space === 'grow' && <div className="one-info-banner"><Handshake size={20} /><span>Le dossier de financement prépare une revue humaine. Aucun crédit n’est promis et aucun document n’est transmis à une banque depuis cet environnement.</span></div>}
+          </>}
+          {space === 'documents' && <><PageHeading title="Vos documents, bien gardés." description="Un coffre par entreprise. Des originaux conservés et une empreinte vérifiable." eyebrow="LE SOCLE DE VOS DÉMARCHES" /><DocumentsView key={activeId} business={business} documents={current.documents} onRefresh={() => void refresh()} /></>}
+          {space === 'activity' && <><PageHeading title="Chaque action laisse une trace." description="Créations, modifications et téléchargements horodatés dans votre entreprise." eyebrow="JOURNAL D’ACTIVITÉ" /><ActivityView key={activeId} items={current.audit} /></>}
+          {space === 'settings' && <><PageHeading title="Un compte, vos entreprises." description="Retrouvez votre contexte et l’état des services connectés." eyebrow="ONE ID & BUSINESS CORE" /><SettingsView key={activeId} session={session} business={business} connectors={current.connectors} onBusinessCreated={async id => { await loadSession(); setActiveId(id); }} onLogout={() => void logout()} /></>}
+          <footer className="one-footer"><span>SANKOFA ONE <span>·</span> Par LEGALIS AFRICA</span><span><ShieldCheck size={13} />Côte d’Ivoire · Country Pack CI préparatoire</span><button onClick={() => go('support')}>Besoin d’aide ? <ArrowRight size={13} /></button></footer>
+        </>}
+      </main>
+      <button className="one-assistant-button" onClick={() => setAssistant(v => !v)} aria-expanded={assistant}><Sparkles size={18} /><span>Le guide ONE</span>{assistant ? <X size={16} /> : <span className="one-assistant-dot" />}</button>
+      {assistant && <section className="one-guide" aria-label="Guide ONE"><div><span className="one-guide-icon"><Sparkles size={20} /></span><h2>Votre prochaine étape ?</h2><button className="one-icon-button" aria-label="Fermer le guide" onClick={() => setAssistant(false)}><X size={18} /></button></div><p>Un guide pour vous orienter dans ONE. Les actes engageants restent soumis à votre validation et aux professionnels habilités.</p>{[{ text: 'Je souhaite créer une entreprise', target: 'create' as Space }, { text: 'Je prépare ma première facture', target: 'manage' as Space }, { text: 'Je cherche à financer mon projet', target: 'grow' as Space }].map(q => <button key={q.text} onClick={() => { go(q.target); setAssistant(false); }}>{q.text}<ArrowRight size={16} /></button>)}<small>Guide de navigation · pas de conseil juridique personnalisé.</small></section>}
+    </div>
+    {dialog && business && <RecordDialog key={`${activeId}-${dialog.kind}-${dialog.item?.id || 'new'}`} kind={dialog.kind} business={business} item={dialog.item} onClose={() => setDialog(null)} onSaved={() => { setDialog(null); void refresh(); }} />}
+    {loading && current && <span className="one-refresh-indicator" role="status">Actualisation…</span>}
+  </div>;
+}
+
+function PageHeading({ title, description, eyebrow }: { title: string; description: string; eyebrow: string }) {
+  return <div className="one-page-heading"><div><span className="one-eyebrow">{eyebrow}</span><h1>{title}</h1><p>{description}</p></div></div>;
+}
+function Metric({ icon: Icon, label, value, sub, onClick }: { icon: typeof FileText; label: string; value: string; sub: string; onClick: () => void }) {
+  return <button className="one-metric" onClick={onClick}><span className="one-metric-label"><Icon size={16} />{label}</span><strong>{value}</strong><small>{sub}</small></button>;
+}
+const newLabels: Record<ResourceKind, string> = { formalizations: 'Nouvelle démarche', invoices: 'Nouvelle facture', contracts: 'Nouveau contrat', obligations: 'Nouvelle obligation', financing: 'Préparer un financement', opportunities: 'Nouvelle opportunité', tickets: 'Nouvelle demande', permits: 'Préparer un agrément' };
+function tabsForSpace(space: Space): { kind: ResourceKind; label: string }[] {
+  if (space === 'create') return [{ kind: 'formalizations', label: 'Mes démarches' }];
+  if (space === 'manage') return [{ kind: 'invoices', label: 'Factures & ventes' }, { kind: 'obligations', label: 'Fiscalis & échéances' }];
+  if (space === 'secure') return [{ kind: 'contracts', label: 'Contrats KORA' }, { kind: 'permits', label: 'Agréments' }, { kind: 'obligations', label: 'Veille & conformité' }];
+  if (space === 'grow') return [{ kind: 'financing', label: 'Dossiers de financement' }, { kind: 'opportunities', label: 'Opportunités & CRM' }];
+  return [{ kind: 'tickets', label: 'Mes demandes' }];
+}
+function kindForSpace(space: Space, selected: ResourceKind): ResourceKind {
+  const tabs = tabsForSpace(space);
+  return tabs.some(t => t.kind === selected) ? selected : tabs[0].kind;
+}
+function Bankability({ workspace, onDocuments }: { workspace: Workspace; onDocuments: () => void }) {
+  const categories = ['Identité', 'Juridique', 'Financier', 'Fiscal'];
+  const met = categories.filter(c => workspace.documents.some(d => c === 'Financier' ? ['Financier', 'Financement', 'Comptabilité'].includes(d.category) : d.category === c));
+  return <section className="one-bankability"><div><span className="one-eyebrow">BANKABILITY · PRÉPARATION DU DOSSIER</span><h2>Rendez votre projet plus lisible.</h2><p>Cette checklist mesure la présence de pièces, sans évaluer leur validité ni votre solvabilité.</p><div className="one-checklist">{categories.map(c => <span key={c} className={met.includes(c) ? 'done' : ''}>{met.includes(c) ? <Check size={14} /> : <span className="one-check-circle" />}{c}</span>)}</div><button className="one-text-button" onClick={onDocuments}>Compléter les pièces <ArrowRight size={15} /></button></div><div className="one-completion"><strong>{met.length}<small>/ 4</small></strong><span>catégories documentées</span><div><i style={{ width: `${met.length * 25}%` }} /></div></div></section>;
+}
+

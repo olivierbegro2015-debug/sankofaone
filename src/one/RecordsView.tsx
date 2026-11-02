@@ -1,0 +1,93 @@
+// @ts-nocheck -- ported from the original codebase, which used a looser TypeScript config
+import { useMemo, useState } from 'react';
+import { ArrowDownToLine, ArrowRight, Check, ChevronDown, ClipboardList, FileText, LoaderCircle, LockKeyhole, Pencil, Plus, Search } from 'lucide-react';
+import { request } from './api';
+import { KIND_LABELS, STATUS_LABELS, type Business, type DocumentItem, type RecordItem, type ResourceKind } from './types';
+import './records.css';
+
+interface Props { kind: ResourceKind; business: Business; items: RecordItem[]; documents: DocumentItem[]; onRefresh: () => void; onCreate: () => void; onEdit: (item: RecordItem) => void; }
+const labels: Record<ResourceKind, { title: string; description: string; add: string; empty: string }> = {
+  formalizations: { title: 'Mes démarches de création', description: 'Préparez votre entreprise, une étape à la fois.', add: 'Nouvelle démarche', empty: 'Votre projet commence ici' },
+  invoices: { title: 'Devis & factures', description: 'Préparez vos factures et suivez leur validation interne.', add: 'Nouvelle facture', empty: 'Votre première facture, en quelques instants' },
+  contracts: { title: 'Contrats & vie juridique', description: 'Centralisez vos projets de contrats et leurs revues.', add: 'Nouveau contrat', empty: 'Donnez un cadre à vos engagements' },
+  permits: { title: 'Mes agréments', description: 'Préparez les autorisations propres à votre activité et suivez les renouvellements.', add: 'Préparer un agrément', empty: 'Identifiez les autorisations de votre métier' },
+  obligations: { title: 'Mes échéances', description: 'Anticipez vos obligations et conservez leurs justificatifs.', add: 'Ajouter une échéance', empty: 'Gardez une longueur d’avance' },
+  financing: { title: 'Mes dossiers de financement', description: 'Structurez votre besoin et préparez les pièces à réunir.', add: 'Préparer un dossier', empty: 'Préparez la prochaine étape de votre croissance' },
+  opportunities: { title: 'Mes opportunités', description: 'Transformez vos échanges en prochaines actions concrètes.', add: 'Nouvelle opportunité', empty: 'Faites grandir votre activité' },
+  tickets: { title: 'Mes demandes d’assistance', description: 'Retrouvez vos échanges et le suivi de vos demandes.', add: 'Nouvelle demande', empty: 'Besoin d’un coup de main ?' },
+};
+const dataLabels: Record<string, string> = { companyName: 'Entreprise', legalForm: 'Forme juridique', activity: 'Activité', address: 'Siège', client: 'Client / prospect', quantity: 'Quantité', unitPrice: 'Prix unitaire (FCFA)', amount: 'Montant (FCFA)', description: 'Description', type: 'Type', counterparty: 'Cocontractant', sector: 'Secteur d’activité', authority: 'Administration', expiryDate: 'Échéance à vérifier', notes: 'Notes', dueDate: 'Échéance', responsible: 'Responsable', source: 'Source à vérifier', proofDocumentId: 'Justificatif', purpose: 'Objet du financement', consent: 'Intention de partage', category: 'Sujet', message: 'Message' };
+const currency = (value: unknown) => `${new Intl.NumberFormat('fr-FR').format(Number(value) || 0)} FCFA`;
+const date = (value: string) => new Date(value).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+const transitions = (kind: ResourceKind, item: RecordItem): { status: string; label: string }[] => {
+  if (kind === 'invoices' || kind === 'contracts') return item.status === 'DRAFT' ? [{ status: 'IN_REVIEW', label: 'Soumettre à la revue' }] : item.status === 'IN_REVIEW' ? [{ status: 'DRAFT', label: 'Reprendre le brouillon' }, { status: 'APPROVED', label: 'Valider en interne' }] : [];
+  if (kind === 'formalizations') return item.status === 'DRAFT' || item.status === 'INCOMPLETE' ? [{ status: 'IN_REVIEW', label: 'Demander la revue' }] : item.status === 'IN_REVIEW' ? [{ status: 'DRAFT', label: 'Reprendre le brouillon' }, { status: 'APPROVED', label: 'Valider en interne' }] : [];
+  if (kind === 'permits') return item.status === 'DRAFT' ? [{ status: 'IN_REVIEW', label: 'Demander la revue' }] : item.status === 'IN_REVIEW' ? [{ status: 'DRAFT', label: 'Reprendre le brouillon' }] : [];
+  if (kind === 'financing') return item.status === 'DRAFT' ? [{ status: 'PREPARED', label: 'Marquer comme préparé' }] : [];
+  if (kind === 'opportunities') return item.status === 'DRAFT' ? [{ status: 'IN_PROGRESS', label: 'Démarrer le suivi' }] : item.status === 'IN_PROGRESS' ? [{ status: 'WON', label: 'Marquer comme gagnée' }, { status: 'LOST', label: 'Marquer comme perdue' }] : [];
+  return item.status === 'OPEN' ? [{ status: 'IN_PROGRESS', label: 'Prendre en charge' }] : item.status === 'IN_PROGRESS' ? [{ status: 'CLOSED', label: 'Clôturer' }] : [];
+};
+const gateNote: Partial<Record<ResourceKind, string>> = {
+  formalizations: 'Dépôt administratif fermé : mandat, pièces contrôlées et canal CEPICI habilité requis. Aucun numéro d’immatriculation ne sera créé sans preuve officielle.',
+  invoices: 'Certification DGI et encaissements désactivés. Un brouillon ou une validation interne ne constitue pas une facture officielle ou un paiement confirmé.',
+  contracts: 'Signature électronique fermée : prestataire habilité, identité et pouvoirs vérifiés, document approuvé et dossier de preuve requis.',
+  permits: 'Dépôt et approbation administratifs fermés. Un agrément ne peut être déclaré obtenu sans autorisation officielle vérifiée. La source, les critères et les dates restent soumis à revue.',
+  financing: 'Transmission bancaire fermée. Un consentement spécifique, un partenaire habilité et une durée d’accès seront requis avant tout partage.',
+};
+
+export function RecordsView({ kind, business, items, documents, onRefresh, onCreate, onEdit }: Props) {
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState('');
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const [pending, setPending] = useState<string | null>(null);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [proof, setProof] = useState<Record<string, string>>({});
+  const copy = labels[kind];
+  const scoped = items.filter((item) => item.kind === kind);
+  const filtered = useMemo(() => scoped.filter((item) => (!filter || item.status === filter) && `${item.title} ${Object.values(item.data).join(' ')} ${item.id}`.toLocaleLowerCase('fr').includes(query.toLocaleLowerCase('fr'))), [scoped, filter, query]);
+  const statuses = [...new Set(scoped.map((item) => item.status))];
+  const update = async (item: RecordItem, status: string, extra?: Record<string, string | boolean>) => {
+    setPending(item.id); setError(''); setNotice('');
+    try {
+      const data = extra ?? (kind === 'obligations' && status === 'CLOSED' && proof[item.id] ? { proofDocumentId: proof[item.id] } : undefined);
+      await request(`/v2/businesses/${business.id}/${kind}/${item.id}`, { method: 'PATCH', body: JSON.stringify({ status, ...(data ? { data } : {}) }) });
+      setNotice(`${item.title} : ${STATUS_LABELS[status] ?? status}.`); onRefresh();
+    } catch (err) { setError(err instanceof Error ? err.message : 'Impossible de mettre à jour ce dossier.'); }
+    finally { setPending(null); }
+  };
+  const revokeConsent = async (item: RecordItem) => {
+    setPending(item.id); setError(''); setNotice('');
+    try {
+      await request(`/v2/businesses/${business.id}/${kind}/${item.id}`, { method: 'PATCH', body: JSON.stringify({ data: { consent: false } }) });
+      setNotice('L’intention de partage a été retirée. Aucun partage externe n’a eu lieu.'); onRefresh();
+    } catch (err) { setError(err instanceof Error ? err.message : 'Impossible de retirer le consentement.'); }
+    finally { setPending(null); }
+  };
+  const exportRecord = (item: RecordItem) => {
+    const payload = JSON.stringify({ notice: 'Document de travail — non officiel, non certifié', business: business.name, reference: item.id, title: item.title, status: STATUS_LABELS[item.status] ?? item.status, data: item.data, updatedAt: item.updatedAt }, null, 2);
+    const url = URL.createObjectURL(new Blob([payload], { type: 'application/json;charset=utf-8' }));
+    const anchor = document.createElement('a'); anchor.href = url; anchor.download = `${kind}-${item.id}.json`; anchor.click(); URL.revokeObjectURL(url);
+  };
+  return <section className="one-r-section" aria-label={copy.title}>
+    <div className="one-r-section-head"><div><h2>{copy.title}</h2><p>{copy.description}</p></div><button className="one-r-btn one-r-primary" onClick={onCreate}><Plus size={17} />{copy.add}</button></div>
+    <div className="one-r-toolbar"><label className="one-r-search"><Search size={17} /><input aria-label="Rechercher dans les dossiers" placeholder="Rechercher un dossier, un client…" value={query} onChange={(e) => setQuery(e.target.value)} /></label><label className="one-r-filter"><span className="one-r-sr">Filtrer par statut</span><select value={filter} onChange={(e) => setFilter(e.target.value)}><option value="">Tous les statuts</option>{statuses.map((status) => <option key={status} value={status}>{STATUS_LABELS[status] ?? status}</option>)}</select></label><span className="one-r-count">{filtered.length} dossier{filtered.length !== 1 ? 's' : ''}</span></div>
+    {error && <div className="one-r-error" role="alert">{error}</div>}{notice && <div className="one-r-success" role="status"><Check size={16} />{notice}</div>}
+    {!filtered.length ? <div className="one-r-empty"><div><ClipboardList size={30} /></div><h3>{query || filter ? 'Aucun dossier ne correspond' : copy.empty}</h3><p>{query || filter ? 'Essayez un autre mot ou réinitialisez les filtres.' : 'Vos dossiers sont enregistrés pour cette entreprise et accessibles depuis votre espace.'}</p><button className="one-r-btn one-r-primary" onClick={query || filter ? () => { setQuery(''); setFilter(''); } : onCreate}>{query || filter ? 'Réinitialiser les filtres' : copy.add}<ArrowRight size={16} /></button></div> : <div className="one-r-records">
+      <div className="one-r-table-head"><span>Dossier</span><span>Dernière mise à jour</span><span>Statut</span><span>Actions</span></div>
+      {filtered.map((item) => {
+        const open = expanded === item.id;
+        const locked = !['DRAFT', 'OPEN', 'INCOMPLETE'].includes(item.status);
+        const actions = transitions(kind, item);
+        return <article className={`one-r-record ${open ? 'one-r-record-open' : ''}`} key={item.id}>
+          <div className="one-r-record-row"><button className="one-r-record-name" aria-expanded={open} aria-controls={`detail-${item.id}`} onClick={() => setExpanded(open ? null : item.id)}><div className="one-r-record-icon"><FileText size={18} /></div><span><strong>{item.title}</strong><small>{kind === 'invoices' || kind === 'opportunities' || kind === 'financing' ? currency(item.data.amount ?? (Number(item.data.quantity) * Number(item.data.unitPrice))) : String(item.data.counterparty || item.data.companyName || item.data.responsible || KIND_LABELS[kind])}</small></span><ChevronDown size={16} className={open ? 'one-r-rotated' : ''} /></button><span className="one-r-record-date">{date(item.updatedAt)}</span><span><span className={`one-r-status one-r-status-${item.status.toLowerCase()}`}>{STATUS_LABELS[item.status] ?? item.status}</span></span><div className="one-r-record-actions">{!locked && <button className="one-r-icon" onClick={() => onEdit(item)} aria-label={`Modifier ${item.title}`}><Pencil size={16} /></button>}<button className="one-r-icon" onClick={() => exportRecord(item)} aria-label={`Exporter le dossier de travail ${item.title}`}><ArrowDownToLine size={16} /></button></div></div>
+          {open && <div className="one-r-detail" id={`detail-${item.id}`}><div className="one-r-detail-grid">{Object.entries(item.data).filter(([key, value]) => dataLabels[key] && value !== '' && value !== undefined).map(([key, value]) => <div key={key}><dt>{dataLabels[key]}</dt><dd>{typeof value === 'boolean' ? value ? 'Oui — aucun partage effectué' : 'Non' : key === 'amount' || key === 'unitPrice' ? currency(value) : String(value)}</dd></div>)}<div><dt>Référence</dt><dd className="one-r-reference">{item.id}</dd></div><div><dt>Création</dt><dd>{date(item.createdAt)}</dd></div></div>
+            {kind === 'obligations' && item.status === 'IN_PROGRESS' && <label className="one-r-field one-r-proof"><span>Justificatif du coffre requis pour clôturer</span><select value={proof[item.id] ?? String(item.data.proofDocumentId ?? '')} onChange={(e) => setProof((current) => ({ ...current, [item.id]: e.target.value }))}><option value="">Choisir une pièce…</option>{documents.map((doc) => <option value={doc.id} key={doc.id}>{doc.name}</option>)}</select></label>}
+            <div className="one-r-detail-foot"><span>{locked ? <><LockKeyhole size={14} /> État conservé dans le journal d’activité</> : 'Les actions sont vérifiées côté serveur.'}</span><div>{actions.map((action) => <button key={action.status} className="one-r-btn one-r-small" disabled={pending === item.id || (action.status === 'APPROVED' && business.role !== 'OWNER')} title={action.status === 'APPROVED' && business.role !== 'OWNER' ? 'Validation réservée au dirigeant' : undefined} onClick={() => update(item, action.status)}>{pending === item.id ? <LoaderCircle size={15} className="one-r-spin" /> : <ArrowRight size={15} />}{action.label}</button>)}{kind === 'financing' && item.data.consent === true && item.status !== 'REVOKED' && <button className="one-r-btn one-r-small" disabled={pending === item.id} onClick={() => revokeConsent(item)}>Retirer l’intention de partage</button>}</div></div>
+          </div>}
+        </article>;
+      })}
+    </div>}
+    {gateNote[kind] && <div className="one-r-gate"><LockKeyhole size={18} /><p>{gateNote[kind]}</p><span>Connexion requise</span></div>}
+  </section>;
+}
