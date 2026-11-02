@@ -8,6 +8,13 @@
       "when": 1793620071165,
       "tag": "0000_sankofa_core",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1793622137474,
+      "tag": "0001_user_roles_and_profile_phone",
+      "breakpoints": true
     }
   ]
 }
