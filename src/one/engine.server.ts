@@ -2,6 +2,7 @@
 // Server-side business rules for Sankofa One, ported from the original Express API.
 // Every call is scoped to a verified user; membership is checked before any read or write.
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { generateFormalizationDossier } from './documents.server';
 import type { AuditItem, Business, Connector, DocumentItem, LedgerEntry, LedgerLine, RecordItem, ResourceKind, Session } from './types';
 
 type Data = Record<string, string | number | boolean>;
