@@ -14,13 +14,272 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      audit: {
+        Row: {
+          action: string
+          actor: string
+          business_id: string
+          created_at: string
+          hash: string
+          id: string
+          previous_hash: string
+          seq: number
+          target_id: string
+        }
+        Insert: {
+          action: string
+          actor: string
+          business_id: string
+          created_at?: string
+          hash: string
+          id?: string
+          previous_hash: string
+          seq?: number
+          target_id: string
+        }
+        Update: {
+          action?: string
+          actor?: string
+          business_id?: string
+          created_at?: string
+          hash?: string
+          id?: string
+          previous_hash?: string
+          seq?: number
+          target_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "audit_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      businesses: {
+        Row: {
+          activity: string
+          city: string
+          country: string
+          created_at: string
+          id: string
+          legal_form: string
+          name: string
+          status: string
+        }
+        Insert: {
+          activity: string
+          city: string
+          country?: string
+          created_at?: string
+          id?: string
+          legal_form: string
+          name: string
+          status?: string
+        }
+        Update: {
+          activity?: string
+          city?: string
+          country?: string
+          created_at?: string
+          id?: string
+          legal_form?: string
+          name?: string
+          status?: string
+        }
+        Relationships: []
+      }
+      documents: {
+        Row: {
+          business_id: string
+          category: string
+          checksum: string
+          created_at: string
+          id: string
+          mime_type: string
+          name: string
+          size: number
+          storage_path: string
+          version: number
+        }
+        Insert: {
+          business_id: string
+          category: string
+          checksum: string
+          created_at?: string
+          id?: string
+          mime_type: string
+          name: string
+          size: number
+          storage_path: string
+          version: number
+        }
+        Update: {
+          business_id?: string
+          category?: string
+          checksum?: string
+          created_at?: string
+          id?: string
+          mime_type?: string
+          name?: string
+          size?: number
+          storage_path?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "documents_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      journal: {
+        Row: {
+          business_id: string
+          created_at: string
+          date: string
+          document_id: string
+          id: string
+          label: string
+          lines: Json
+          status: string
+        }
+        Insert: {
+          business_id: string
+          created_at?: string
+          date: string
+          document_id: string
+          id?: string
+          label: string
+          lines: Json
+          status?: string
+        }
+        Update: {
+          business_id?: string
+          created_at?: string
+          date?: string
+          document_id?: string
+          id?: string
+          label?: string
+          lines?: Json
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "journal_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "journal_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      memberships: {
+        Row: {
+          business_id: string
+          role: string
+          user_id: string
+        }
+        Insert: {
+          business_id: string
+          role: string
+          user_id: string
+        }
+        Update: {
+          business_id?: string
+          role?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "memberships_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          email: string
+          id: string
+          name: string
+        }
+        Insert: {
+          created_at?: string
+          email?: string
+          id: string
+          name?: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: string
+          name?: string
+        }
+        Relationships: []
+      }
+      records: {
+        Row: {
+          business_id: string
+          created_at: string
+          data: Json
+          id: string
+          kind: string
+          status: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          business_id: string
+          created_at?: string
+          data?: Json
+          id?: string
+          kind: string
+          status: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          business_id?: string
+          created_at?: string
+          data?: Json
+          id?: string
+          kind?: string
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "records_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      is_member: { Args: { _business: string }; Returns: boolean }
     }
     Enums: {
       [_ in never]: never
