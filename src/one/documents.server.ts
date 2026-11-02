@@ -1,0 +1,178 @@
+// Server-only: automatic document generation for Sankofa One.
+// Generates the formalization dossier PDF as soon as a client submits their form for review.
+import { PDFDocument, StandardFonts, rgb, type PDFPage } from 'pdf-lib';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Business, RecordItem } from './types';
+
+const INK = rgb(0.13, 0.11, 0.1);
+const MUTED = rgb(0.45, 0.42, 0.38);
+const ACCENT = rgb(0.75, 0.35, 0.08);
+const LINE = rgb(0.88, 0.85, 0.8);
+
+const FIELD_LABELS: Record<string, string> = {
+  companyName: 'Dénomination sociale',
+  legalForm: 'Forme juridique',
+  activity: 'Activité principale',
+  address: 'Adresse du siège',
+  city: 'Ville',
+  capital: 'Capital social (XOF)',
+  manager: 'Dirigeant(e)',
+  managerId: 'Pièce d’identité du dirigeant',
+  associates: 'Associés',
+  duration: 'Durée de la société',
+  fiscalId: 'Identifiant fiscal',
+  phone: 'Téléphone',
+  email: 'E-mail professionnel',
+};
+
+const hex = (buf: ArrayBuffer) => Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
+const sha = async (input: Uint8Array) => hex(await crypto.subtle.digest('SHA-256', input as unknown as BufferSource));
+
+function labelFor(key: string): string {
+  return FIELD_LABELS[key] ?? key.replace(/([A-Z])/g, ' $1').replace(/^./, c => c.toUpperCase());
+}
+
+export async function generateFormalizationDossier(
+  db: SupabaseClient<any>,
+  business: Business,
+  record: RecordItem,
+  actorName: string,
+): Promise<string> {
+  const pdf = await PDFDocument.create();
+  pdf.setTitle(`Dossier de formalisation — ${record.title}`);
+  pdf.setAuthor('Sankofa One · Legalis Africa');
+  pdf.setCreator('Sankofa One — génération automatique');
+
+  const font = await pdf.embedFont(StandardFonts.Helvetica);
+  const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const W = 595.28, H = 841.89, M = 56;
+  let page: PDFPage = pdf.addPage([W, H]);
+  let y = H - M;
+
+  const newPageIfNeeded = (needed: number) => {
+    if (y - needed < M + 40) {
+      page = pdf.addPage([W, H]);
+      y = H - M;
+    }
+  };
+  const text = (value: string, size: number, usedFont = font, color = INK, indent = 0) => {
+    const maxWidth = W - M * 2 - indent;
+    const words = value.split(/\s+/);
+    let line = '';
+    const lines: string[] = [];
+    for (const word of words) {
+      const candidate = line ? `${line} ${word}` : word;
+      if (usedFont.widthOfTextAtSize(candidate, size) > maxWidth && line) { lines.push(line); line = word; }
+      else line = candidate;
+    }
+    if (line) lines.push(line);
+    for (const l of lines) {
+      newPageIfNeeded(size + 6);
+      page.drawText(l, { x: M + indent, y, size, font: usedFont, color });
+      y -= size + 5;
+    }
+  };
+  const gap = (n: number) => { y -= n; };
+  const rule = () => { newPageIfNeeded(12); page.drawLine({ start: { x: M, y }, end: { x: W - M, y }, thickness: 0.7, color: LINE }); gap(14); };
+
+  // Header
+  page.drawText('SANKOFA ONE', { x: M, y, size: 15, font: bold, color: INK });
+  page.drawText('PAR LEGALIS AFRICA', { x: M, y: y - 15, size: 7.5, font, color: MUTED });
+  page.drawText('DOSSIER DE FORMALISATION', { x: W - M - bold.widthOfTextAtSize('DOSSIER DE FORMALISATION', 10), y, size: 10, font: bold, color: ACCENT });
+  y -= 42;
+  rule();
+
+  // Title block
+  text(record.title, 17, bold);
+  gap(2);
+  text(`Référence du dossier : ${record.id}`, 9, font, MUTED);
+  text(`Soumis pour revue le ${new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date())}`, 9, font, MUTED);
+  gap(10);
+  rule();
+
+  // Business identity
+  text('1. Identité de l’entreprise', 12, bold, ACCENT);
+  gap(4);
+  const identity: [string, string][] = [
+    ['Entreprise', business.name],
+    ['Forme juridique', business.legalForm],
+    ['Activité', business.activity || '—'],
+    ['Ville', business.city || '—'],
+    ['Pays', business.country === 'CI' ? 'Côte d’Ivoire' : business.country],
+  ];
+  for (const [k, v] of identity) {
+    newPageIfNeeded(16);
+    page.drawText(k, { x: M, y, size: 9.5, font: bold, color: MUTED });
+    page.drawText(String(v).slice(0, 90), { x: M + 170, y, size: 9.5, font, color: INK });
+    y -= 16;
+  }
+  gap(8);
+  rule();
+
+  // Form data
+  text('2. Informations déclarées', 12, bold, ACCENT);
+  gap(4);
+  const entries = Object.entries(record.data).filter(([, v]) => v !== '' && v !== false);
+  if (!entries.length) text('Aucune information complémentaire saisie.', 9.5, font, MUTED);
+  for (const [key, value] of entries) {
+    newPageIfNeeded(30);
+    page.drawText(labelFor(key), { x: M, y, size: 9.5, font: bold, color: MUTED });
+    y -= 13;
+    text(String(value === true ? 'Oui' : value), 9.5, font, INK, 12);
+    gap(4);
+  }
+  gap(6);
+  rule();
+
+  // Legal notice
+  text('3. Cadre et avertissements', 12, bold, ACCENT);
+  gap(4);
+  text('Ce dossier est généré automatiquement à partir des informations déclarées par le client sur Sankofa One. Il constitue une préparation administrative : le dépôt officiel auprès du CEPICI / RCCM et toute inscription au registre de commerce restent soumis à la revue d’un professionnel habilité et aux procédures OHADA en vigueur.', 9.5);
+  gap(4);
+  text('Les informations reproduites n’ont pas fait l’objet d’une vérification d’authenticité à ce stade.', 9.5, font, MUTED);
+  gap(14);
+  rule();
+
+  // Signature block
+  newPageIfNeeded(90);
+  text('Déclarant', 10, bold);
+  gap(2);
+  text(`Nom : ${actorName}`, 9.5);
+  text(`Date : ${new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date())}`, 9.5);
+  gap(24);
+  page.drawLine({ start: { x: M, y }, end: { x: M + 180, y }, thickness: 0.7, color: INK });
+  y -= 12;
+  text('Signature (précédée de la mention « lu et approuvé »)', 8, font, MUTED);
+
+  // Footer on every page
+  const pages = pdf.getPages();
+  pages.forEach((p, i) => {
+    p.drawText(`Sankofa One · Legalis Africa — Document généré automatiquement · Version pilote, sans valeur officielle`, { x: M, y: 30, size: 7.5, font, color: MUTED });
+    p.drawText(`Page ${i + 1} / ${pages.length}`, { x: W - M - 50, y: 30, size: 7.5, font, color: MUTED });
+  });
+
+  const bytes = await pdf.save();
+  const content = new Uint8Array(bytes);
+  const checksum = await sha(content);
+  const name = `Dossier de formalisation — ${record.title}`.slice(0, 170) + '.pdf';
+  const id = crypto.randomUUID();
+  const storagePath = `${business.id}/${id}`;
+
+  const up = await db.storage.from('documents').upload(storagePath, content, { contentType: 'application/pdf', upsert: false });
+  if (up.error) throw new Error(`storage: ${up.error.message}`);
+
+  const { data: last } = await db.from('documents').select('version').eq('business_id', business.id).eq('name', name).order('version', { ascending: false }).limit(1).maybeSingle();
+  const { error } = await db.from('documents').insert({
+    id,
+    business_id: business.id,
+    name,
+    category: 'Formalisation',
+    mime_type: 'application/pdf',
+    size: content.length,
+    checksum,
+    version: Number((last as any)?.version ?? 0) + 1,
+    storage_path: storagePath,
+  });
+  if (error) throw new Error(`documents: ${error.message}`);
+  return id;
+}
