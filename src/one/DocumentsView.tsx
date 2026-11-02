@@ -1,0 +1,93 @@
+import { useRef, useState } from 'react';
+import { CheckCircle2, Download, File, FileImage, FileText, FolderOpen, Search, ShieldCheck, UploadCloud, X } from 'lucide-react';
+import { request } from './api';
+import type { Business, DocumentItem } from './types';
+import './auxiliary.css';
+
+const CATEGORIES = ['Identité', 'Entreprise', 'Comptabilité', 'Juridique', 'Financier', 'Fiscal', 'Financement', 'Autre'];
+const LIMIT = 5 * 1024 * 1024;
+const MIMES: Record<string, string> = { pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', txt: 'text/plain' };
+const sizeLabel = (size: number) => size < 1024 * 1024 ? `${Math.max(1, Math.round(size / 1024))} Ko` : `${(size / 1024 / 1024).toFixed(1)} Mo`;
+const dateLabel = (date: string) => new Date(date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+
+function fileBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('La lecture du fichier a échoué. Réessayez avec un autre fichier.'));
+    reader.onload = () => resolve(String(reader.result).split(',')[1] || '');
+    reader.readAsDataURL(file);
+  });
+}
+
+export function DocumentsView({ business, documents, onRefresh }: { business: Business; documents: DocumentItem[]; onRefresh: () => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [search, setSearch] = useState('');
+  const [category, setCategory] = useState('Tous');
+  const [uploadCategory, setUploadCategory] = useState('Entreprise');
+  const [uploading, setUploading] = useState(false);
+  const [downloading, setDownloading] = useState<string | null>(null);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const filtered = documents.filter((document) => (category === 'Tous' || document.category === category) && `${document.name} ${document.category}`.toLocaleLowerCase('fr').includes(search.toLocaleLowerCase('fr')));
+
+  async function upload(file?: File) {
+    if (!file || uploading) return;
+    setError(''); setSuccess('');
+    const extension = file.name.split('.').pop()?.toLowerCase() || '';
+    const mimeType = file.type || MIMES[extension];
+    if (!Object.values(MIMES).includes(mimeType)) { setError('Choisissez un document PDF, PNG, JPEG ou texte.'); return; }
+    if (!file.size || file.size > LIMIT) { setError('Le fichier doit contenir des données et ne pas dépasser 5 Mo.'); return; }
+    setUploading(true);
+    try {
+      await request(`/v2/businesses/${business.id}/documents`, { method: 'POST', body: JSON.stringify({ name: file.name, category: uploadCategory, mimeType, contentBase64: await fileBase64(file) }) });
+      setSuccess(`${file.name} a été ajouté au coffre. L’ajout d’une pièce ne constitue pas une validation officielle.`);
+      onRefresh();
+    } catch (failure) { setError(failure instanceof Error ? failure.message : 'Le document n’a pas pu être enregistré.'); }
+    finally { setUploading(false); if (input.current) input.current.value = ''; }
+  }
+
+  async function download(document: DocumentItem) {
+    setDownloading(document.id); setError(''); setSuccess('');
+    try {
+      const response = await fetch(`/v2/businesses/${business.id}/documents/${document.id}/download`, { credentials: 'same-origin' });
+      if (!response.ok) {
+        const body = await response.json().catch(() => null);
+        throw new Error(body?.error?.message || 'Le téléchargement n’est pas disponible.');
+      }
+      const blob = await response.blob();
+      if (!globalThis.crypto?.subtle) throw new Error('La vérification du document nécessite une connexion sécurisée à l’application.');
+      const digest = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer());
+      const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+      if (hash !== document.checksum) throw new Error('L’empreinte du document ne correspond pas. Le téléchargement a été interrompu.');
+      const url = URL.createObjectURL(blob);
+      const link = window.document.createElement('a');
+      link.href = url; link.download = document.name;
+      window.document.body.appendChild(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setSuccess(`Intégrité vérifiée : ${document.name}.`);
+    } catch (failure) { setError(failure instanceof Error ? failure.message : 'Le téléchargement a échoué.'); }
+    finally { setDownloading(null); }
+  }
+
+  return <section className="aux-documents">
+    <div className="aux-heading"><div><span className="aux-eyebrow">DOCUMENTS · {business.name}</span><h2>Votre coffre documentaire</h2><p>Les pièces de votre entreprise, réunies au même endroit.</p></div><span className="aux-count"><FolderOpen size={16} />{documents.length} document{documents.length > 1 ? 's' : ''}</span></div>
+    <div className={`aux-upload ${dragging ? 'is-dragging' : ''}`} onDragOver={event => { event.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={event => { event.preventDefault(); setDragging(false); if (!uploading) void upload(event.dataTransfer.files[0]); }}>
+      <div className="aux-upload-icon"><UploadCloud size={25} /></div>
+      <div className="aux-upload-copy"><h3>{uploading ? 'Enregistrement en cours…' : 'Ajoutez une pièce à votre coffre'}</h3><p>Glissez un fichier ici ou sélectionnez-le sur votre appareil.</p><small>PDF, PNG, JPEG ou TXT · 5 Mo maximum · Version originale conservée</small></div>
+      <div className="aux-upload-actions"><label htmlFor="document-category">Classer dans</label><select id="document-category" value={uploadCategory} onChange={event => setUploadCategory(event.target.value)} disabled={uploading}>{CATEGORIES.map(value => <option key={value}>{value}</option>)}</select><button className="aux-button aux-primary" onClick={() => input.current?.click()} disabled={uploading}><UploadCloud size={16} />{uploading ? 'Envoi…' : 'Choisir un fichier'}</button></div>
+      <input ref={input} type="file" accept=".pdf,.png,.jpg,.jpeg,.txt" className="aux-visually-hidden" onChange={event => void upload(event.target.files?.[0])} aria-label="Importer un document" disabled={uploading} />
+    </div>
+    {error && <div role="alert" className="aux-feedback aux-error">{error}<button onClick={() => setError('')} aria-label="Fermer le message"><X size={15} /></button></div>}
+    {success && <div role="status" className="aux-feedback aux-success"><CheckCircle2 size={17} /><span>{success}</span></div>}
+    <div className="aux-panel">
+      <div className="aux-toolbar"><label className="aux-search"><Search size={17} /><input placeholder="Rechercher un document…" value={search} onChange={event => setSearch(event.target.value)} aria-label="Rechercher un document" /></label><select className="aux-filter" value={category} onChange={event => setCategory(event.target.value)} aria-label="Filtrer par catégorie"><option value="Tous">Toutes les catégories</option>{CATEGORIES.map(value => <option key={value}>{value}</option>)}</select></div>
+      {filtered.length ? <div className="aux-file-list">{filtered.map(document => {
+        const Icon = document.mimeType.startsWith('image/') ? FileImage : document.mimeType === 'application/pdf' ? FileText : File;
+        return <article key={document.id} className="aux-file"><div className="aux-file-row"><div className={`aux-file-icon ${document.mimeType === 'application/pdf' ? 'is-pdf' : ''}`}><Icon size={22} /></div><div className="aux-file-info"><button className="aux-text-button aux-file-name" onClick={() => setExpanded(expanded === document.id ? null : document.id)} aria-expanded={expanded === document.id}>{document.name}</button><span>{document.category} <b>·</b> {sizeLabel(document.size)} <b>·</b> Ajouté le {dateLabel(document.createdAt)}</span></div><span className="aux-version">v{document.version}</span><button className="aux-icon-button" title="Télécharger avec vérification d’intégrité" aria-label={`Télécharger ${document.name}`} disabled={downloading !== null} onClick={() => void download(document)}><Download size={18} /></button></div>{expanded === document.id && <div className="aux-file-details"><div><ShieldCheck size={15} /><strong>Empreinte SHA-256</strong></div><code>{document.checksum}</code><p>Cette empreinte identifie le contenu conservé. Elle est comparée au fichier à chaque téléchargement. Aucun statut de validité juridique n’est déduit de l’ajout.</p></div>}</article>;
+      })}</div> : <div className="aux-empty"><FolderOpen size={33} /><h3>{documents.length ? 'Aucun document correspondant' : 'Votre coffre attend ses premières pièces'}</h3><p>{documents.length ? 'Essayez un autre terme ou une autre catégorie.' : 'Ajoutez vos justificatifs pour préparer vos démarches et votre dossier financier.'}</p>{!documents.length && <button className="aux-button" onClick={() => input.current?.click()} disabled={uploading}>Ajouter un document</button>}</div>}
+      <div className="aux-panel-foot"><ShieldCheck size={15} /><span>Documents rattachés à l’entreprise active. Les accès et téléchargements sont journalisés.</span></div>
+    </div>
+  </section>;
+}

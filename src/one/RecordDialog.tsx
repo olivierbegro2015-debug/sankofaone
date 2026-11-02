@@ -1,0 +1,103 @@
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { ArrowRight, Check, FileText, LoaderCircle, ShieldCheck, X } from 'lucide-react';
+import { request } from './api';
+import { KIND_LABELS, type Business, type RecordItem, type ResourceKind } from './types';
+import './records.css';
+
+interface Props { kind: ResourceKind; business: Business; item?: RecordItem; onClose: () => void; onSaved: () => void; }
+type Values = Record<string, string | number | boolean>;
+const heading: Record<ResourceKind, string> = { formalizations: 'Préparer une création', invoices: 'Créer une facture brouillon', contracts: 'Préparer un contrat', permits: 'Préparer un agrément', obligations: 'Ajouter une échéance', financing: 'Préparer un financement', opportunities: 'Ajouter une opportunité', tickets: 'Contacter l’assistance' };
+const initial: Record<ResourceKind, Values> = {
+  formalizations: { companyName: '', legalForm: 'SARLU', activity: '', address: '', mandate: false },
+  invoices: { client: '', quantity: 1, unitPrice: '', description: '' },
+  contracts: { type: 'Prestation de services', counterparty: '', notes: '' },
+  permits: { sector: '', authority: '', source: '', expiryDate: '', notes: '' },
+  obligations: { dueDate: '', responsible: '', source: '', proofDocumentId: '' },
+  financing: { amount: '', purpose: '', consent: false },
+  opportunities: { client: '', amount: '', notes: '' },
+  tickets: { category: 'Accompagnement', message: '' },
+};
+
+export function RecordDialog({ kind, business, item, onClose, onSaved }: Props) {
+  const [title, setTitle] = useState(item?.title ?? '');
+  const [values, setValues] = useState<Values>(() => Object.fromEntries(Object.entries({ ...initial[kind], ...(kind === 'formalizations' ? { companyName: business.name, activity: business.activity } : {}) }).map(([key, value]) => [key, item?.data[key] ?? value])));
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
+  const dialog = useRef<HTMLDivElement>(null);
+  const closing = useRef({ onClose, pending });
+  closing.current = { onClose, pending };
+  const titleId = useId();
+  const fieldId = useId();
+  useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null;
+    const oldOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    dialog.current?.querySelector<HTMLInputElement>('input')?.focus();
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !closing.current.pending) closing.current.onClose();
+      if (event.key !== 'Tab') return;
+      const focusable = dialog.current?.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex="0"]');
+      if (!focusable?.length) return;
+      const first = focusable[0], last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    };
+    document.addEventListener('keydown', handleKey);
+    return () => { document.body.style.overflow = oldOverflow; document.removeEventListener('keydown', handleKey); previous?.focus(); };
+  }, []);
+  const set = (key: string, value: string | boolean) => setValues((current) => ({ ...current, [key]: value }));
+  const input = (key: string, label: string, opts: { type?: string; placeholder?: string; required?: boolean; min?: number; full?: boolean } = {}) => (
+    <label className={`one-r-field ${opts.full ? 'one-r-full' : ''}`} htmlFor={`${fieldId}-${key}`}>
+      <span>{label}{opts.required !== false && <span aria-hidden="true"> *</span>}</span>
+      <input id={`${fieldId}-${key}`} type={opts.type ?? 'text'} value={String(values[key] ?? '')} onChange={(e) => set(key, e.target.value)} required={opts.required !== false} placeholder={opts.placeholder} min={opts.min} step={opts.type === 'number' ? 1 : undefined} maxLength={500} disabled={pending} />
+    </label>
+  );
+  const area = (key: string, label: string, placeholder = '', required = true) => (
+    <label className="one-r-field one-r-full" htmlFor={`${fieldId}-${key}`}><span>{label}{required && ' *'}</span><textarea id={`${fieldId}-${key}`} value={String(values[key] ?? '')} onChange={(e) => set(key, e.target.value)} placeholder={placeholder} required={required} maxLength={4000} rows={3} disabled={pending} /></label>
+  );
+  const submit = async (event: FormEvent) => {
+    event.preventDefault(); setError('');
+    if (!title.trim()) return setError('Donnez un nom à ce dossier.');
+    const data: Values = { ...values };
+    for (const key of kind === 'invoices' ? ['quantity', 'unitPrice'] : kind === 'financing' || kind === 'opportunities' ? ['amount'] : []) {
+      const number = Number(data[key]);
+      if (!Number.isSafeInteger(number) || number < 1) return setError('Saisissez des montants entiers positifs en FCFA et une quantité positive.');
+      data[key] = number;
+    }
+    if (kind === 'invoices') {
+      delete data.amount;
+      if (!Number.isSafeInteger(Number(data.quantity) * Number(data.unitPrice))) return setError('Ce montant dépasse la limite autorisée.');
+    }
+    setPending(true);
+    try {
+      await request(`/v2/businesses/${business.id}/${kind}${item ? `/${item.id}` : ''}`, { method: item ? 'PATCH' : 'POST', body: JSON.stringify({ title: title.trim(), data }) });
+      onSaved();
+    } catch (err) { setError(err instanceof Error ? err.message : 'Impossible d’enregistrer. Réessayez.'); }
+    finally { setPending(false); }
+  };
+  return <div className="one-r-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget && !pending) onClose(); }}>
+    <div className="one-r-dialog" ref={dialog} role="dialog" aria-modal="true" aria-labelledby={titleId}>
+      <header className="one-r-dialog-head"><div className="one-r-dialog-icon"><FileText size={22} /></div><button className="one-r-icon" type="button" onClick={onClose} disabled={pending} aria-label="Fermer"><X size={20} /></button></header>
+      <div className="one-r-dialog-title"><p className="one-r-kicker">{KIND_LABELS[kind]} · {business.name}</p><h2 id={titleId}>{item ? `Modifier : ${item.title}` : heading[kind]}</h2><p>Enregistrez votre travail et retrouvez-le à tout moment.</p></div>
+      <form onSubmit={submit}>
+        <div className="one-r-form-grid"><label className="one-r-field one-r-full" htmlFor={`${fieldId}-title`}><span>Nom du dossier *</span><input id={`${fieldId}-title`} value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={160} placeholder={kind === 'invoices' ? 'Ex. Prestations de novembre' : kind === 'formalizations' ? 'Ex. Création de ma SARLU' : 'Un nom pour retrouver facilement ce dossier'} disabled={pending} /></label>
+          {kind === 'formalizations' && <>
+            {input('companyName', 'Dénomination de l’entreprise')}
+            <label className="one-r-field" htmlFor={`${fieldId}-form`}><span>Forme juridique *</span><select id={`${fieldId}-form`} value={String(values.legalForm)} onChange={(e) => set('legalForm', e.target.value)} disabled={pending}>{['EI', 'SARLU', 'SARL', 'SASU', 'SAS'].map((form) => <option key={form}>{form}</option>)}</select></label>
+            {area('activity', 'Activité principale', 'Décrivez votre activité réelle')}{input('address', 'Adresse du siège', { full: true, placeholder: 'Commune, quartier, rue et repère' })}
+            <div className="one-r-note one-r-full"><ShieldCheck size={17} /><span>Pays pilote : Côte d’Ivoire. Les pièces, le mandat et les modèles seront contrôlés avant toute démarche. Honoraires et frais officiels restent à chiffrer et à valider.</span></div>
+          </>}
+          {kind === 'invoices' && <>{input('client', 'Nom du client', { full: true })}{area('description', 'Description de la prestation', 'Nature des biens ou services', false)}{input('quantity', 'Quantité', { type: 'number', min: 1 })}{input('unitPrice', 'Prix unitaire (FCFA)', { type: 'number', min: 1 })}<div className="one-r-total one-r-full"><span>Montant du brouillon</span><strong>{new Intl.NumberFormat('fr-FR').format(Number(values.quantity || 0) * Number(values.unitPrice || 0))} <small>FCFA</small></strong></div><div className="one-r-note one-r-full"><ShieldCheck size={17} /><span>Aucune taxe n’est présumée. Ce brouillon n’est pas une facture certifiée. Profil fiscal et circuit DGI doivent être validés avant émission officielle.</span></div></>}
+          {kind === 'contracts' && <>{input('type', 'Type de contrat')}{input('counterparty', 'Cocontractant')}{area('notes', 'Objet et conditions à examiner', 'Décrivez les engagements envisagés')}<div className="one-r-note one-r-full"><ShieldCheck size={17} /><span>Projet préparatoire à relire par un juriste. La validation interne ne constitue ni une signature ni une garantie de validité juridique.</span></div></>}
+          {kind === 'permits' && <>{input('sector', 'Secteur d’activité')}{input('authority', 'Administration compétente')}{input('source', 'Source officielle à vérifier', { full: true, placeholder: 'Lien ou référence du texte applicable' })}{input('expiryDate', 'Échéance ou renouvellement', { type: 'date', required: false, full: true })}{area('notes', 'Démarche et pièces à réunir', 'Critères, pièces requises et points à faire confirmer par un expert', false)}<div className="one-r-note one-r-full"><ShieldCheck size={17} /><span>Ajoutez les pièces sources dans le coffre avant la revue. Le besoin d’agrément, les conditions et les dates doivent être vérifiés par un expert. La préparation du dossier ne constitue pas une autorisation d’exercer.</span></div></>}
+          {kind === 'obligations' && <>{input('dueDate', 'Date de l’échéance', { type: 'date' })}{input('responsible', 'Responsable')}{input('source', 'Source ou référence à vérifier', { full: true, placeholder: 'Texte, contrat ou lien officiel' })}{input('proofDocumentId', 'Identifiant du justificatif', { full: true, required: false, placeholder: 'À ajouter depuis le coffre documentaire avant clôture' })}<p className="one-r-help one-r-full">Échéance saisie par vos soins. Elle doit être vérifiée selon le profil fiscal et juridique réel de l’entreprise.</p></>}
+          {kind === 'financing' && <>{input('amount', 'Besoin de financement (FCFA)', { type: 'number', min: 1, full: true })}{area('purpose', 'Utilisation du financement', 'Investissement, trésorerie, développement…')}<label className="one-r-check one-r-full"><input type="checkbox" checked={values.consent === true} onChange={(e) => set('consent', e.target.checked)} disabled={pending} /><span>Je souhaite préparer un futur partage avec un partenaire. Aucun document n’est transmis à ce stade ; le destinataire, la durée et le consentement spécifique devront être confirmés.</span></label><div className="one-r-note one-r-full"><ShieldCheck size={17} /><span>Ce dossier décrit votre besoin. Il ne constitue ni une demande transmise à une banque ni une décision de crédit.</span></div></>}
+          {kind === 'opportunities' && <>{input('client', 'Prospect ou client')}{input('amount', 'Valeur estimée (FCFA)', { type: 'number', min: 1 })}{area('notes', 'Prochaine action', 'Décrivez le besoin et la prochaine étape', false)}<p className="one-r-help one-r-full">La valeur reste une estimation commerciale ; elle ne s’ajoute pas à votre chiffre d’affaires.</p></>}
+          {kind === 'tickets' && <>{input('category', 'Sujet', { full: true })}{area('message', 'Votre message', 'Décrivez votre demande, sans transmettre de mot de passe ni de donnée sensible.')}</>}
+        </div>
+        {error && <div className="one-r-error" role="alert">{error}</div>}
+        <footer className="one-r-dialog-foot"><span><Check size={14} /> Sauvegarde côté serveur</span><div><button className="one-r-btn" type="button" onClick={onClose} disabled={pending}>Annuler</button><button className="one-r-btn one-r-primary" type="submit" disabled={pending}>{pending ? <LoaderCircle size={16} className="one-r-spin" /> : <ArrowRight size={16} />}{pending ? 'Enregistrement…' : 'Enregistrer'}</button></div></footer>
+      </form>
+    </div>
+  </div>;
+}
