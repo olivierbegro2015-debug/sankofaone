@@ -2,6 +2,7 @@
 // Server-side business rules for Sankofa One, ported from the original Express API.
 // Every call is scoped to a verified user; membership is checked before any read or write.
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { generateFormalizationDossier } from './documents.server';
 import type { AuditItem, Business, Connector, DocumentItem, LedgerEntry, LedgerLine, RecordItem, ResourceKind, Session } from './types';
 
 type Data = Record<string, string | number | boolean>;
@@ -312,6 +313,10 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       if (kind === 'financing' && o.data && d.consent === true && current.data.consent !== true) { owner(business); fields.consentAt = now(); fields.consentScope = 'LOCAL_PREPARATION_ONLY'; }
       const row = await q(db.from('records').update({ title, status, data: fields, updated_at: now() }).eq('id', current.id).eq('business_id', bid).select('*').single());
       await audit(bid, isRevocation ? 'FINANCING_CONSENT_REVOKED' : `${kind.toUpperCase()}_${status !== current.status ? status : 'UPDATED'}`, current.id);
+      if (kind === 'formalizations' && status === 'IN_REVIEW' && current.status !== 'IN_REVIEW') {
+        const docId = await generateFormalizationDossier(db, business, toRecord(row as Row), actor.name);
+        await audit(bid, 'FORMALIZATION_DOSSIER_GENERATED', docId);
+      }
       return toRecord(row as Row);
     }
     return fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
