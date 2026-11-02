@@ -1,0 +1,10 @@
+[
+ {"capability":"V2 workspace app (4 spaces, records, documents, ledger, activity, settings)","source":"src/one + server/index.ts","outcome":"migrate","status":"verified","next_action":null},
+ {"capability":"Database schema","source":"node:sqlite","outcome":"migrate to Lovable Cloud","status":"verified","next_action":null},
+ {"capability":"Records","source":"local sqlite file","outcome":"none exported; source only had demo seed data","status":"pending","next_action":"user may export real records if any exist"},
+ {"capability":"Auth","source":"demo persona picker","outcome":"replaced by email/password accounts","status":"verified","next_action":null},
+ {"capability":"Document bytes","source":"sqlite BLOB","outcome":"private file storage","status":"verified","next_action":null},
+ {"capability":"Legacy demo (/legacy)","source":"src/App.tsx","outcome":"not migrated","status":"pending","next_action":"ask user"},
+ {"capability":"Next.js espace-client","source":"espace-client/","outcome":"not migrated (mock data app)","status":"pending","next_action":"ask user"},
+ {"capability":"External connectors (CEPICI, DGI, payments, signature, WhatsApp)","source":"blocked in source","outcome":"kept blocked","status":"verified","next_action":null}
+]

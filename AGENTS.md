@@ -8,3 +8,7 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+## Sankofa One
+- All business writes go through the single `sankofaApi` server function (src/one/api.functions.ts → engine.server.ts), which checks membership/role before using the admin client; tables only allow member SELECT via RLS. Why: keeps the original server-side validation rules un-bypassable.
+- Audit rows and stored documents are immutable (DB triggers). Why: hash-chained evidence trail from the source app.
