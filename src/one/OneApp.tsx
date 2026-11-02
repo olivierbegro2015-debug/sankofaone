@@ -3,6 +3,8 @@ import { ArrowDownToLine, ArrowRight, Bell, BookOpen, BriefcaseBusiness, Buildin
 import type { Business, RecordItem, ResourceKind, Session, Space, Workspace } from './types';
 import { KIND_LABELS, STATUS_LABELS } from './types';
 import { request } from './api';
+import { supabase } from '@/integrations/supabase/client';
+import { Welcome } from './Welcome';
 import { RecordDialog } from './RecordDialog';
 import { RecordsView } from './RecordsView';
 import { LedgerView } from './LedgerView';
@@ -59,10 +61,16 @@ export default function OneApp() {
   }, []);
   useEffect(() => {
     let live = true;
-    request<Session>('/v2/session').then(data => {
-      if (live) { setSession(data); setActiveId(data.businesses[0]?.id || ''); }
-    }).catch(() => {}).finally(() => { if (live) setInitializing(false); });
-    return () => { live = false; };
+    const load = async (signedIn: boolean) => {
+      if (!signedIn) { if (live) { setSession(null); setWorkspace(null); setActiveId(''); setInitializing(false); } return; }
+      try { const data = await request<Session>('/v2/session'); if (live) { setSession(data); setActiveId(p => data.businesses.some(b => b.id === p) ? p : data.businesses[0]?.id || ''); } }
+      catch { if (live) setSession(null); }
+      finally { if (live) setInitializing(false); }
+    };
+    const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
+      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'INITIAL_SESSION') setTimeout(() => void load(Boolean(s)), 0);
+    });
+    return () => { live = false; sub.subscription.unsubscribe(); };
   }, []);
   const refresh = useCallback(async () => {
     if (!activeId) return;
@@ -97,13 +105,13 @@ export default function OneApp() {
 
   async function logout() {
     try {
-      await request('/v2/session', { method: 'DELETE' });
+      await supabase.auth.signOut();
       setSession(null); setWorkspace(null); setActiveId(''); setDialog(null);
     } catch (e) { setError((e as Error).message); }
   }
 
   if (initializing) return <div className="one-boot" role="status"><span className="one-wordmark">SANKOFA <b>one</b></span><p>Ouverture de votre espace…</p></div>;
-  if (!session) return <Welcome onSession={data => { setSession(data); setActiveId(data.businesses[0]?.id || ''); }} />;
+  if (!session) return <Welcome />;
 
   return <div className="one-app">
     <a className="one-skip" href="#one-content">Aller au contenu</a>
@@ -180,15 +188,3 @@ function Bankability({ workspace, onDocuments }: { workspace: Workspace; onDocum
   return <section className="one-bankability"><div><span className="one-eyebrow">BANKABILITY · PRÉPARATION DU DOSSIER</span><h2>Rendez votre projet plus lisible.</h2><p>Cette checklist mesure la présence de pièces, sans évaluer leur validité ni votre solvabilité.</p><div className="one-checklist">{categories.map(c => <span key={c} className={met.includes(c) ? 'done' : ''}>{met.includes(c) ? <Check size={14} /> : <span className="one-check-circle" />}{c}</span>)}</div><button className="one-text-button" onClick={onDocuments}>Compléter les pièces <ArrowRight size={15} /></button></div><div className="one-completion"><strong>{met.length}<small>/ 4</small></strong><span>catégories documentées</span><div><i style={{ width: `${met.length * 25}%` }} /></div></div></section>;
 }
 
-function Welcome({ onSession }: { onSession: (data: Session) => void }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const [persona, setPersona] = useState('owner');
-  async function enter() {
-    setBusy(true); setError('');
-    try { onSession(await request<Session>('/v2/session/demo', { method: 'POST', body: JSON.stringify({ persona }) })); }
-    catch (e) { setError((e as Error).message); }
-    finally { setBusy(false); }
-  }
-  return <div className="one-welcome"><section className="one-welcome-story"><div className="one-wordmark">SANKOFA <b>one</b><small>PAR LEGALIS AFRICA</small></div><span className="one-welcome-label">VOTRE ENTREPRISE. TOUT SIMPLEMENT.</span><h1>Vos ambitions.<br />Notre engagement.<br /><em>Un seul espace.</em></h1><p>De la première idée à votre prochaine étape de croissance, avancez avec clarté.</p><div className="one-welcome-spaces">{spaces.map(s => <span key={s.id}><s.icon size={20} />{s.title}</span>)}</div><footer>CÔTE D’IVOIRE <span>·</span> CONÇU POUR LES ENTREPRENEURS</footer></section><section className="one-welcome-form"><span className="one-welcome-country">🇨🇮 &nbsp; Pays pilote · Côte d’Ivoire</span><div className="one-welcome-form-inner"><span className="one-eyebrow">BIENVENUE SUR SANKOFA ONE V2</span><h2>Votre prochain chapitre<br />commence ici.</h2><p>Explorez les quatre espaces et préparez vos premiers dossiers.</p><div className="one-demo-note"><ShieldCheck size={21} /><div><strong>Environnement de développement</strong><p>Comptes et données de démonstration. Aucune opération officielle ni transaction réelle. N’ajoutez pas de données personnelles sensibles.</p></div></div><label htmlFor="persona">Ouvrir une session de démonstration</label><select id="persona" value={persona} onChange={e => setPersona(e.target.value)}><option value="owner">Awa Koné · Dirigeante · 2 entreprises</option><option value="assistant">Assistant · Préparation uniquement · 1 entreprise</option></select>{error && <div className="one-error" role="alert">{error}</div>}<button className="one-button primary" disabled={busy} onClick={() => void enter()}>{busy ? 'Ouverture de votre session…' : 'Découvrir mon espace'}<ArrowRight size={18} /></button><small>La connexion de production par ONE ID / MFA reste à configurer.</small><div className="one-welcome-trust"><Check size={14} />Données persistantes <span>·</span><Check size={14} />Accès par entreprise</div></div><span className="one-welcome-help">SANKOFA ONE · LEGALIS AFRICA · Version de développement</span></section></div>;
-}

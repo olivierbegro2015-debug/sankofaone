@@ -51,12 +51,9 @@ export function DocumentsView({ business, documents, onRefresh }: { business: Bu
   async function download(document: DocumentItem) {
     setDownloading(document.id); setError(''); setSuccess('');
     try {
-      const response = await fetch(`/v2/businesses/${business.id}/documents/${document.id}/download`, { credentials: 'same-origin' });
-      if (!response.ok) {
-        const body = await response.json().catch(() => null);
-        throw new Error(body?.error?.message || 'Le téléchargement n’est pas disponible.');
-      }
-      const blob = await response.blob();
+      const file = await request<{ contentBase64: string; mimeType: string }>(`/v2/businesses/${business.id}/documents/${document.id}/download`);
+      const binary = atob(file.contentBase64); const bytes = new Uint8Array(binary.length); for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      const blob = new Blob([bytes], { type: file.mimeType });
       if (!globalThis.crypto?.subtle) throw new Error('La vérification du document nécessite une connexion sécurisée à l’application.');
       const digest = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer());
       const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
