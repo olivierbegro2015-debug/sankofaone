@@ -10,14 +10,29 @@ const spaces = [
   { id: 'grow', title: 'Développer', icon: TrendingUp },
 ];
 
+type Mode = 'signin' | 'signup' | 'reset' | 'otp';
+
 export function Welcome() {
-  const [mode, setMode] = useState<'signin' | 'signup' | 'reset'>('signin');
+  const [mode, setMode] = useState<Mode>('signin');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [code, setCode] = useState('');
+  const [otpSent, setOtpSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
+
+  function switchMode(next: Mode) {
+    setMode(next); setError(''); setInfo(''); setOtpSent(false); setCode('');
+  }
+
+  async function sendOtp() {
+    const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
+    if (error) throw new Error(/signups not allowed|user not found/i.test(error.message) ? 'Aucun compte ne correspond à cette adresse. Créez d’abord votre compte.' : error.message);
+    setOtpSent(true);
+    setInfo('Un code à 6 chiffres vient d’être envoyé à votre adresse e-mail. Il est valable quelques minutes.');
+  }
 
   async function submit(event: FormEvent) {
     event.preventDefault(); setBusy(true); setError(''); setInfo('');
@@ -30,6 +45,13 @@ export function Welcome() {
         const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { name: name.trim() }, emailRedirectTo: window.location.origin } });
         if (error) throw new Error(error.message);
         if (!data.session) setInfo('Vérifiez votre boîte e-mail pour confirmer votre compte, puis connectez-vous.');
+      } else if (mode === 'otp') {
+        if (!otpSent) {
+          await sendOtp();
+        } else {
+          const { error } = await supabase.auth.verifyOtp({ email, token: code.trim(), type: 'email' });
+          if (error) throw new Error('Code incorrect ou expiré. Demandez un nouveau code.');
+        }
       } else {
         const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` });
         if (error) throw new Error(error.message);
@@ -39,21 +61,38 @@ export function Welcome() {
     finally { setBusy(false); }
   }
 
+  const heading = mode === 'signup' ? <>Créez votre<br />espace entreprise.</>
+    : mode === 'reset' ? <>Mot de passe<br />oublié ?</>
+    : mode === 'otp' ? <>Connexion<br />par code.</>
+    : <>Votre prochain chapitre<br />commence ici.</>;
+  const subheading = mode === 'signup' ? 'Un compte, toutes vos entreprises.'
+    : mode === 'reset' ? 'Recevez un lien pour choisir un nouveau mot de passe.'
+    : mode === 'otp' ? 'Recevez un code à usage unique par e-mail, sans mot de passe.'
+    : 'Connectez-vous pour retrouver vos dossiers.';
+  const submitLabel = busy ? 'Un instant…'
+    : mode === 'signup' ? 'Créer mon compte'
+    : mode === 'reset' ? 'Envoyer le lien'
+    : mode === 'otp' ? (otpSent ? 'Vérifier le code' : 'Recevoir mon code')
+    : 'Se connecter';
+
   return <div className="one-welcome"><section className="one-welcome-story"><div className="one-wordmark">SANKOFA <b>one</b><small>PAR LEGALIS AFRICA</small></div><span className="one-welcome-label">VOTRE ENTREPRISE. TOUT SIMPLEMENT.</span><h1>Vos ambitions.<br />Notre engagement.<br /><em>Un seul espace.</em></h1><p>De la première idée à votre prochaine étape de croissance, avancez avec clarté.</p><div className="one-welcome-spaces">{spaces.map(s => <span key={s.id}><s.icon size={20} />{s.title}</span>)}</div><footer>CÔTE D’IVOIRE <span>·</span> CONÇU POUR LES ENTREPRENEURS</footer></section>
     <section className="one-welcome-form"><span className="one-welcome-country">🇨🇮 &nbsp; Pays pilote · Côte d’Ivoire</span>
       <form className="one-welcome-form-inner" onSubmit={submit}>
         <span className="one-eyebrow">BIENVENUE SUR SANKOFA ONE</span>
-        <h2>{mode === 'signup' ? <>Créez votre<br />espace entreprise.</> : mode === 'reset' ? <>Mot de passe<br />oublié ?</> : <>Votre prochain chapitre<br />commence ici.</>}</h2>
-        <p>{mode === 'signup' ? 'Un compte, toutes vos entreprises.' : mode === 'reset' ? 'Recevez un lien pour choisir un nouveau mot de passe.' : 'Connectez-vous pour retrouver vos dossiers.'}</p>
+        <h2>{heading}</h2>
+        <p>{subheading}</p>
         <div className="one-demo-note"><ShieldCheck size={21} /><div><strong>Version pilote</strong><p>Aucune opération officielle ni transaction réelle. N’ajoutez pas de données personnelles sensibles.</p></div></div>
         {mode === 'signup' && <><label htmlFor="w-name">Nom complet</label><input id="w-name" value={name} onChange={e => setName(e.target.value)} required maxLength={120} autoComplete="name" /></>}
-        <label htmlFor="w-email">Adresse e-mail</label><input id="w-email" type="email" value={email} onChange={e => setEmail(e.target.value)} required autoComplete="email" />
-        {mode !== 'reset' && <><label htmlFor="w-pass">Mot de passe</label><input id="w-pass" type="password" value={password} onChange={e => setPassword(e.target.value)} required minLength={mode === 'signup' ? 8 : 1} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} /></>}
+        <label htmlFor="w-email">Adresse e-mail</label><input id="w-email" type="email" value={email} onChange={e => setEmail(e.target.value)} required autoComplete="email" disabled={mode === 'otp' && otpSent} />
+        {(mode === 'signin' || mode === 'signup') && <><label htmlFor="w-pass">Mot de passe</label><input id="w-pass" type="password" value={password} onChange={e => setPassword(e.target.value)} required minLength={mode === 'signup' ? 8 : 1} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} /></>}
+        {mode === 'otp' && otpSent && <><label htmlFor="w-code">Code reçu par e-mail</label><input id="w-code" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} required inputMode="numeric" pattern="\d{6}" maxLength={6} autoComplete="one-time-code" placeholder="••••••" style={{ letterSpacing: '0.5em', textAlign: 'center', fontSize: '1.2rem' }} /></>}
         {error && <div className="one-error" role="alert">{error}</div>}
         {info && <div className="one-demo-note" role="status"><Check size={18} /><div><p>{info}</p></div></div>}
-        <button className="one-button primary" type="submit" disabled={busy}>{busy ? 'Un instant…' : mode === 'signup' ? 'Créer mon compte' : mode === 'reset' ? 'Envoyer le lien' : 'Se connecter'}<ArrowRight size={18} /></button>
+        <button className="one-button primary" type="submit" disabled={busy}>{submitLabel}<ArrowRight size={18} /></button>
         <small>
-          {mode === 'signin' ? <><button type="button" className="one-text-button" onClick={() => setMode('signup')}>Créer un compte</button> · <button type="button" className="one-text-button" onClick={() => setMode('reset')}>Mot de passe oublié</button></> : <button type="button" className="one-text-button" onClick={() => setMode('signin')}>J’ai déjà un compte</button>}
+          {mode === 'signin' && <><button type="button" className="one-text-button" onClick={() => switchMode('otp')}>Connexion par code</button> · <button type="button" className="one-text-button" onClick={() => switchMode('signup')}>Créer un compte</button> · <button type="button" className="one-text-button" onClick={() => switchMode('reset')}>Mot de passe oublié</button></>}
+          {mode === 'otp' && <>{otpSent && <><button type="button" className="one-text-button" onClick={() => { setError(''); setInfo(''); void sendOtp().catch(e => setError((e as Error).message)); }}>Renvoyer un code</button> · </>}<button type="button" className="one-text-button" onClick={() => switchMode('signin')}>Connexion classique</button></>}
+          {(mode === 'signup' || mode === 'reset') && <button type="button" className="one-text-button" onClick={() => switchMode('signin')}>J’ai déjà un compte</button>}
         </small>
         <div className="one-welcome-trust"><Check size={14} />Données persistantes <span>·</span><Check size={14} />Accès par entreprise</div>
       </form>
