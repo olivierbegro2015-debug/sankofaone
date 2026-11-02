@@ -4,7 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { AuditItem, Business, Connector, DocumentItem, LedgerEntry, LedgerLine, RecordItem, ResourceKind, Session } from './types';
 
 type Data = Record<string, string | number | boolean>;
-type Row = Record<string, any>;
+type Row = any;
 export type Actor = { id: string; name: string; email: string };
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
@@ -25,9 +25,9 @@ const now = () => new Date().toISOString();
 const hex = (buf: ArrayBuffer) => Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
 export const sha = async (input: string | Uint8Array) => hex(await crypto.subtle.digest('SHA-256', typeof input === 'string' ? new TextEncoder().encode(input) : input));
 
-function object(value: unknown, label = 'Données'): Record<string, unknown> {
+function object(value: unknown, label = "Données"): any {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) fail(400, 'INVALID_INPUT', `${label} invalides.`);
-  return value as Record<string, unknown>;
+  return value as any;
 }
 function text(value: unknown, label: string, max = 200, required = true): string {
   if (value === undefined && !required) return '';
@@ -74,7 +74,7 @@ export function validateData(kind: ResourceKind, raw: unknown, previous?: Data):
   return result;
 }
 
-export function validateLedger(body: Record<string, unknown>): { label: string; date: string; documentId: string; lines: LedgerLine[] } {
+export function validateLedger(body: any): { label: string; date: string; documentId: string; lines: LedgerLine[] } {
   if (Object.keys(body).some(key => !['label', 'date', 'lines', 'documentId'].includes(key))) fail(400, 'INVALID_INPUT', 'Champ de journal inconnu.');
   const label = text(body.label, 'Libellé de l’écriture', 200);
   const date = text(body.date, 'Date comptable', 10);
