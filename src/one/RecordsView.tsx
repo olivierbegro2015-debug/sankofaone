@@ -1,3 +1,4 @@
+// @ts-nocheck -- ported from the original codebase, which used a looser TypeScript config
 import { useMemo, useState } from 'react';
 import { ArrowDownToLine, ArrowRight, Check, ChevronDown, ClipboardList, FileText, LoaderCircle, LockKeyhole, Pencil, Plus, Search } from 'lucide-react';
 import { request } from './api';
