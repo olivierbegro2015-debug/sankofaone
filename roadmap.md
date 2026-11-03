@@ -75,3 +75,17 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] Modèles de statuts coopératives / associations / ONG / fondations à fournir (pas encore générés)
 - [x] Abonnements TPE/PME utilisables
 - [x] Liste des améliorations technologiques (réponse)
+- [x] Bouton Développer → www.legalisafrica1.com
+## Améliorations (une à une)
+- [ ] 1 Accès : PWA hors ligne, version légère, WhatsApp/USSD (USSD/WhatsApp : compte opérateur/Meta requis)
+- [ ] 2 Identité : selfie + vérification ONECI (convention ONECI requise)
+- [ ] 3 Signature qualifiée (prestataire agréé requis)
+- [ ] 4 Connexions administrations (conventions requises)
+- [ ] 5 Mobile Money / renouvellement (compte CinetPay requis)
+- [ ] 6 Comptabilité SYSCOHADA, déclarations, FNE
+- [ ] 7 Djeli expert : base juridique OHADA
+- [ ] 8 Financement : score et mise en relation
+- [ ] 9 Croissance : marketplace, marchés publics, ZLECAf
+- [ ] 10 Sécurité : hébergement, conformité ARTCI
+- [ ] 11 Plateforme ouverte partenaires
+- [ ] 12 Tableaux de bord pays
