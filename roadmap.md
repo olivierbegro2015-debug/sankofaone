@@ -42,3 +42,12 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] App Store et Play Store — bloqué : comptes développeur absents ; application mobile distincte et examen des boutiques nécessaires
 - [x] Vérification de l’écran de connexion sur ordinateur et téléphone : aucun débordement horizontal
 - [x] Suivi connecté ivoirien vérifié sur ordinateur et téléphone, sans débordement horizontal
+
+## Phase 6 — Automatisation, IA et offre commerciale
+- [x] Simulateur juridique public en 7 questions + estimation (frais CEPICI séparés des 20 000 FCFA d’honoraires)
+- [x] Assistante IA « Nana » multilingue (français, dioula/bambara, baoulé, bété, wolof, mooré, fon, éwé, haoussa)
+- [x] Charte graphique Sankofa One (bleu nuit + or, logo officiel)
+- [ ] Paiements en ligne honoraires + abonnements (TPE 5 000, PME 15 000, sur devis)
+- [ ] Kora : contrats automatisés OHADA / droit ivoirien dans « Sécuriser »
+- [ ] Automatisation back-office documents CEPICI (CDC V2) et fiche honoraires SAS/SA/notaire
+- [ ] Canal WhatsApp (nécessite compte WhatsApp Business / Meta)
