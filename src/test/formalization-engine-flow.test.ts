@@ -10,7 +10,7 @@ let checksum: string;
 function database(admin: boolean) {
   return {
     rpc: async () => ({ data: admin, error: null }),
-    storage: { from: () => ({ download: async () => ({ data: new Blob([content]), error: null }) }) },
+    storage: { from: () => ({ download: async () => ({ data: { arrayBuffer: async () => content.buffer }, error: null }) }) },
     from(table: string) {
       const filters: ((row: any) => boolean)[] = [];
       let update: any;
