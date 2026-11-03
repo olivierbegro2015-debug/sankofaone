@@ -10,12 +10,14 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AnnuaireRouteImport } from './routes/annuaire'
 import { Route as CguRouteImport } from './routes/cgu'
 import { Route as CgvRouteImport } from './routes/cgv'
 import { Route as DjeliRouteImport } from './routes/djeli'
 import { Route as MentionsLegalesRouteImport } from './routes/mentions-legales'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SimulateurRouteImport } from './routes/simulateur'
+import { Route as EntrepriseIdRouteImport } from './routes/entreprise.$id'
 import { Route as PaysCodeRouteImport } from './routes/pays.$code'
 import { Route as ApiPublicCinetpayNotifyRouteImport } from './routes/api/public/cinetpay-notify'
 import { Route as ApiPublicJobsFiscalCalendarRouteImport } from './routes/api/public/jobs/fiscal-calendar'
@@ -23,6 +25,11 @@ import { Route as ApiPublicJobsFiscalCalendarRouteImport } from './routes/api/pu
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AnnuaireRoute = AnnuaireRouteImport.update({
+  id: '/annuaire',
+  path: '/annuaire',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CguRoute = CguRouteImport.update({
@@ -55,6 +62,11 @@ const SimulateurRoute = SimulateurRouteImport.update({
   path: '/simulateur',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EntrepriseIdRoute = EntrepriseIdRouteImport.update({
+  id: '/entreprise/$id',
+  path: '/entreprise/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PaysCodeRoute = PaysCodeRouteImport.update({
   id: '/pays/$code',
   path: '/pays/$code',
@@ -74,24 +86,28 @@ const ApiPublicJobsFiscalCalendarRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/annuaire': typeof AnnuaireRoute
   '/cgu': typeof CguRoute
   '/cgv': typeof CgvRoute
   '/djeli': typeof DjeliRoute
   '/mentions-legales': typeof MentionsLegalesRoute
   '/reset-password': typeof ResetPasswordRoute
   '/simulateur': typeof SimulateurRoute
+  '/entreprise/$id': typeof EntrepriseIdRoute
   '/pays/$code': typeof PaysCodeRoute
   '/api/public/cinetpay-notify': typeof ApiPublicCinetpayNotifyRoute
   '/api/public/jobs/fiscal-calendar': typeof ApiPublicJobsFiscalCalendarRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/annuaire': typeof AnnuaireRoute
   '/cgu': typeof CguRoute
   '/cgv': typeof CgvRoute
   '/djeli': typeof DjeliRoute
   '/mentions-legales': typeof MentionsLegalesRoute
   '/reset-password': typeof ResetPasswordRoute
   '/simulateur': typeof SimulateurRoute
+  '/entreprise/$id': typeof EntrepriseIdRoute
   '/pays/$code': typeof PaysCodeRoute
   '/api/public/cinetpay-notify': typeof ApiPublicCinetpayNotifyRoute
   '/api/public/jobs/fiscal-calendar': typeof ApiPublicJobsFiscalCalendarRoute
@@ -99,12 +115,14 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/annuaire': typeof AnnuaireRoute
   '/cgu': typeof CguRoute
   '/cgv': typeof CgvRoute
   '/djeli': typeof DjeliRoute
   '/mentions-legales': typeof MentionsLegalesRoute
   '/reset-password': typeof ResetPasswordRoute
   '/simulateur': typeof SimulateurRoute
+  '/entreprise/$id': typeof EntrepriseIdRoute
   '/pays/$code': typeof PaysCodeRoute
   '/api/public/cinetpay-notify': typeof ApiPublicCinetpayNotifyRoute
   '/api/public/jobs/fiscal-calendar': typeof ApiPublicJobsFiscalCalendarRoute
@@ -113,36 +131,42 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/annuaire'
     | '/cgu'
     | '/cgv'
     | '/djeli'
     | '/mentions-legales'
     | '/reset-password'
     | '/simulateur'
+    | '/entreprise/$id'
     | '/pays/$code'
     | '/api/public/cinetpay-notify'
     | '/api/public/jobs/fiscal-calendar'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/annuaire'
     | '/cgu'
     | '/cgv'
     | '/djeli'
     | '/mentions-legales'
     | '/reset-password'
     | '/simulateur'
+    | '/entreprise/$id'
     | '/pays/$code'
     | '/api/public/cinetpay-notify'
     | '/api/public/jobs/fiscal-calendar'
   id:
     | '__root__'
     | '/'
+    | '/annuaire'
     | '/cgu'
     | '/cgv'
     | '/djeli'
     | '/mentions-legales'
     | '/reset-password'
     | '/simulateur'
+    | '/entreprise/$id'
     | '/pays/$code'
     | '/api/public/cinetpay-notify'
     | '/api/public/jobs/fiscal-calendar'
@@ -150,12 +174,14 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AnnuaireRoute: typeof AnnuaireRoute
   CguRoute: typeof CguRoute
   CgvRoute: typeof CgvRoute
   DjeliRoute: typeof DjeliRoute
   MentionsLegalesRoute: typeof MentionsLegalesRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SimulateurRoute: typeof SimulateurRoute
+  EntrepriseIdRoute: typeof EntrepriseIdRoute
   PaysCodeRoute: typeof PaysCodeRoute
   ApiPublicCinetpayNotifyRoute: typeof ApiPublicCinetpayNotifyRoute
   ApiPublicJobsFiscalCalendarRoute: typeof ApiPublicJobsFiscalCalendarRoute
@@ -168,6 +194,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/annuaire': {
+      id: '/annuaire'
+      path: '/annuaire'
+      fullPath: '/annuaire'
+      preLoaderRoute: typeof AnnuaireRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/cgu': {
@@ -212,6 +245,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SimulateurRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/entreprise/$id': {
+      id: '/entreprise/$id'
+      path: '/entreprise/$id'
+      fullPath: '/entreprise/$id'
+      preLoaderRoute: typeof EntrepriseIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/pays/$code': {
       id: '/pays/$code'
       path: '/pays/$code'
@@ -238,12 +278,14 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AnnuaireRoute: AnnuaireRoute,
   CguRoute: CguRoute,
   CgvRoute: CgvRoute,
   DjeliRoute: DjeliRoute,
   MentionsLegalesRoute: MentionsLegalesRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SimulateurRoute: SimulateurRoute,
+  EntrepriseIdRoute: EntrepriseIdRoute,
   PaysCodeRoute: PaysCodeRoute,
   ApiPublicCinetpayNotifyRoute: ApiPublicCinetpayNotifyRoute,
   ApiPublicJobsFiscalCalendarRoute: ApiPublicJobsFiscalCalendarRoute,
