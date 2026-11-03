@@ -16,7 +16,7 @@ export function DjeliChat() {
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
   const end = useRef<HTMLDivElement>(null);
-  useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); if (!busy) input.current?.focus(); }, [msgs, busy]);
+  useEffect(() => { { const box = end.current?.parentElement; if (box) box.scrollTop = box.scrollHeight; } if (!busy) input.current?.focus({ preventScroll: true }); }, [msgs, busy]);
   async function send() {
     const t = text.trim(); if (!t || busy) return;
     const next = [...msgs, { role: 'user' as const, content: t }];
