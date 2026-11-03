@@ -1,3 +1,4 @@
+import { L, appLocale } from './appI18n';
 // @ts-nocheck -- ported from the original codebase, which used a looser TypeScript config
 import { useCallback, useEffect, useState } from 'react';
 import { ArrowRight, Building2, Check, ChevronDown, FileCheck2, FileText, LoaderCircle, RotateCcw, ShieldCheck, Users } from 'lucide-react';
@@ -6,7 +7,7 @@ import { KIND_LABELS, STATUS_LABELS, type AdminOverview, type AdminReviewItem } 
 import './records.css';
 import { StaffFormalization } from './StaffFormalization';
 
-const date = (value: string) => new Date(value).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+const date = (value: string) => new Date(value).toLocaleDateString(appLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
 
 export function AdminView() {
   const [overview, setOverview] = useState<AdminOverview | null>(null);

@@ -4,11 +4,24 @@ import type { UiLang } from './i18n';
 let current: UiLang = 'fr';
 export const setAppLang = (l: UiLang) => { current = l; };
 /** Translate a French interface string into the client's chosen language. */
+/** Locale for dates and numbers in the chosen language. */
+export const appLocale = (): string => ({ fr: 'fr-FR', en: 'en-GB', pt: 'pt-PT', es: 'es-ES', ar: 'ar-EG' } as Record<UiLang, string>)[current] ?? 'fr-FR';
 export const L = (fr: string): string => (current === 'fr' ? fr : T[fr]?.[current] ?? fr);
 
 type Row = Record<Exclude<UiLang, 'fr'>, string>;
 const r = (en: string, pt: string, es: string, ar: string): Row => ({ en, pt, es, ar });
 const T: Record<string, Row> = {
+  'Identité': r('Identity', 'Identidade', 'Identidad', 'الهوية'),
+  'Entreprise': r('Company', 'Empresa', 'Empresa', 'الشركة'),
+  'Comptabilité': r('Accounting', 'Contabilidade', 'Contabilidad', 'المحاسبة'),
+  'Juridique': r('Legal', 'Jurídico', 'Jurídico', 'قانوني'),
+  'Financier': r('Financial', 'Financeiro', 'Financiero', 'مالي'),
+  'Fiscal': r('Tax', 'Fiscal', 'Fiscal', 'ضريبي'),
+  'Autre': r('Other', 'Outro', 'Otro', 'أخرى'),
+  'Tous': r('All', 'Todos', 'Todos', 'الكل'),
+  'Signés': r('Signed', 'Assinados', 'Firmados', 'موقّعة'),
+  'Par LEGALIS AFRICA': r('By LEGALIS AFRICA', 'Por LEGALIS AFRICA', 'Por LEGALIS AFRICA', 'من LEGALIS AFRICA'),
+  'Contexte préparatoire': r('Preparatory context', 'Contexto preparatório', 'Contexto preparatorio', 'سياق تحضيري'),
   'Créer': r('Create', 'Criar', 'Crear', 'إنشاء'),
   'Gérer': r('Manage', 'Gerir', 'Gestionar', 'إدارة'),
   'Sécuriser': r('Secure', 'Proteger', 'Proteger', 'تأمين'),
