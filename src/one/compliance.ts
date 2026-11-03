@@ -14,10 +14,10 @@ export function dossierChecks(business: Business, record: RecordItem, documents:
   return [
     { key: 'country', label: `Pays : ${countryName(business.country)}`, ok: Boolean(countryPack(business.country)) },
     { key: 'identity', label: 'Dénomination, activité, siège et dirigeant déclarés', ok: ['companyName', 'activity', 'address', 'manager'].every(key => typeof fields[key] === 'string' && String(fields[key]).trim().length > 0) },
-    { key: 'form', label: 'Forme juridique cohérente avec l’entreprise', ok: fields.legalForm === business.legalForm },
+    { key: 'form', label: 'Forme juridique cohérente avec l’entreprise', ok: fields['legalForm'] === business.legalForm },
     { key: 'identityDocumentId', label: 'Pièce d’identité liée au dossier', ok: linked('identityDocumentId') },
     { key: 'seatDocumentId', label: 'Justificatif du siège lié au dossier', ok: linked('seatDocumentId') },
-    ...(fields.legalForm === 'EI' ? [] : [{ key: 'constitutionDocumentId', label: 'Projet de statuts / acte constitutif lié au dossier', ok: linked('constitutionDocumentId') }]),
+    ...(fields['legalForm'] === 'EI' ? [] : [{ key: 'constitutionDocumentId', label: 'Projet de statuts / acte constitutif lié au dossier', ok: linked('constitutionDocumentId') }]),
   ];
 }
 export function formalizationNextAction(status: string) {
@@ -28,7 +28,7 @@ export function formalizationNextAction(status: string) {
 export function evidenceError(status: string, action: string, input: Record<string, unknown>, hasDocument: boolean) {
   if (formalizationNextAction(status) !== action) return 'Étape non autorisée. La revue puis le dépôt documenté sont obligatoires.';
   if (!hasDocument) return 'Choisissez une pièce originale appartenant à cette entreprise, différente du PDF préparatoire.';
-  if (action === 'DEPOSIT_REPORTED' && input.mandateConfirmed !== true) return 'Le mandat et l’habilitation du déposant doivent être contrôlés humainement.';
-  if (action === 'OFFICIAL_PROOF_RECORDED' && input.authenticityConfirmed !== true) return 'Le contrôle humain auprès de l’autorité émettrice est obligatoire.';
+  if (action === 'DEPOSIT_REPORTED' && input['mandateConfirmed'] !== true) return 'Le mandat et l’habilitation du déposant doivent être contrôlés humainement.';
+  if (action === 'OFFICIAL_PROOF_RECORDED' && input['authenticityConfirmed'] !== true) return 'Le contrôle humain auprès de l’autorité émettrice est obligatoire.';
   return '';
 }

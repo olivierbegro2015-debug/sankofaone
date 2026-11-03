@@ -22,12 +22,12 @@ describe('Formalization preparation and external evidence', () => {
     expect(dossierChecks(business, { ...record, data: { ...record.data, legalForm: 'SAS' } }, documents).find(check => check.key === 'form')?.ok).toBe(false);
   });
   it.each(COUNTRIES)('has an explicit national context for $code', country => {
-    expect(NATIONAL_FORMALIZATION[country.code].authority.length).toBeGreaterThan(0);
-    expect(dossierChecks({ ...business, country: country.code }, record, documents)[0].ok).toBe(true);
+    expect(NATIONAL_FORMALIZATION[country.code]?.authority.length).toBeGreaterThan(0);
+    expect(dossierChecks({ ...business, country: country.code }, record, documents)[0]?.ok).toBe(true);
   });
   it('leaves Guinea-Bissau national authority unconfirmed', () => {
-    expect(NATIONAL_FORMALIZATION.GW.confirmed).toBe(false);
-    expect(NATIONAL_FORMALIZATION.GW.source).toBe('');
+    expect(NATIONAL_FORMALIZATION['GW']?.confirmed).toBe(false);
+    expect(NATIONAL_FORMALIZATION['GW']?.source).toBe('');
   });
   it('cannot skip review and deposit to record an official proof', () => {
     expect(evidenceError('DRAFT', 'OFFICIAL_PROOF_RECORDED', { authenticityConfirmed: true }, true)).not.toBe('');
