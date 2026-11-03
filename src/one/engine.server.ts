@@ -375,9 +375,13 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       if (kind === 'financing' && o.data && d.consent === true && current.data.consent !== true) { owner(business); fields.consentAt = now(); fields.consentScope = 'LOCAL_PREPARATION_ONLY'; }
       const row = await q(db.from('records').update({ title, status, data: fields, updated_at: now() }).eq('id', current.id).eq('business_id', bid).select('*').single());
       await audit(bid, isRevocation ? 'FINANCING_CONSENT_REVOKED' : `${kind.toUpperCase()}_${status !== current.status ? status : 'UPDATED'}`, current.id);
+      if (status !== current.status && status !== 'DRAFT') {
+        await notifyOwners(bid, `« ${title} » : ${statusFr[status] ?? status}`, `Le statut de votre dossier a été mis à jour dans votre espace Sankofa One.`);
+      }
       if (kind === 'formalizations' && status === 'IN_REVIEW' && current.status !== 'IN_REVIEW') {
         const docId = await generateFormalizationDossier(db, business, toRecord(row as Row), actor.name);
         await audit(bid, 'FORMALIZATION_DOSSIER_GENERATED', docId);
+        await notifyOwners(bid, 'Votre dossier de formalisation est prêt', 'Le dossier PDF généré automatiquement est disponible dans votre coffre de documents.');
       }
       return toRecord(row as Row);
     }
