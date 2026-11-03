@@ -198,7 +198,7 @@
 body { font-family: 'Montserrat', system-ui, sans-serif; }
 h1, h2, h3 { font-family: 'Playfair Display', Georgia, serif; }
 .wl-top, .sim-top, .one-topbar { position: relative; }
-.wl-top::after, .sim-top::after { content: ''; position: absolute; left: 0; right: 0; bottom: -20px; height: 14px; background: var(--one-bogolan) repeat-x center / auto 14px; opacity: .9; pointer-events: none; }
+.wl-top::after, .sim-top::after { content: ''; position: absolute; left: 0; right: 0; bottom: -26px; height: 22px; background: var(--one-bogolan) repeat-x center / auto 22px; opacity: .9; pointer-events: none; }
 .wl-foot, .one-footer { background-image: linear-gradient(color-mix(in oklab, var(--one-earth) 85%, transparent), color-mix(in oklab, var(--one-earth) 85%, transparent)), var(--one-bogolan); background-size: auto, auto 48px; color: var(--one-cream) !important; }
 .wl-price { background: var(--one-coral); }
 .wl-price > * { background-image: linear-gradient(color-mix(in oklab, var(--one-navy-deep) 92%, transparent), color-mix(in oklab, var(--one-navy-deep) 92%, transparent)), var(--one-bogolan); background-size: auto, auto 48px; }
