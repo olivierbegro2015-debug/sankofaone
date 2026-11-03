@@ -60,7 +60,11 @@ export function cepiciBaseFee(form: string, taxablePv = false) {
   if (form === 'EI') return 10_000;
   return 15_000 + (taxablePv ? 25_000 : 0);
 }
-export function quote(form: string, opts: { monthlyRent?: number; leaseMonths?: number; leasePages?: number; taxablePv?: boolean; importExport?: boolean } = {}) {
+/** Domiciliation d'entreprise (option) : 25 000 FCFA par mois, sur 3, 6 ou 12 mois. */
+export const DOMICILIATION_MONTHLY = 25_000;
+export const DOMICILIATION_DURATIONS = [3, 6, 12] as const;
+export const EDFE_URL = 'https://e-impots.gouv.ci';
+export function quote(form: string, opts: { domiciliationMonths?: number; monthlyRent?: number; leaseMonths?: number; leasePages?: number; taxablePv?: boolean; importExport?: boolean } = {}) {
   const lines: { label: string; amount: number; kind: 'REGLEMENTAIRE' | 'HONORAIRES' | 'CONDITIONNEL' }[] = [
     { label: `Frais CEPICI de base (${form})`, amount: form === 'EI' ? 10_000 : 15_000, kind: 'REGLEMENTAIRE' },
   ];
@@ -69,6 +73,7 @@ export function quote(form: string, opts: { monthlyRent?: number; leaseMonths?: 
   const annualRent = (opts.monthlyRent ?? 0) * 12;
   lines.push({ label: 'Enregistrement du bail (2,5 % des loyers annuels)', amount: Math.round(annualRent * 0.025), kind: 'REGLEMENTAIRE' });
   lines.push({ label: 'Timbres du bail', amount: 500 * (opts.leasePages ?? 4) * 4, kind: 'REGLEMENTAIRE' });
+  if (opts.domiciliationMonths && (DOMICILIATION_DURATIONS as readonly number[]).includes(opts.domiciliationMonths)) lines.push({ label: `Domiciliation d’entreprise (25 000 FCFA × ${opts.domiciliationMonths} mois)`, amount: DOMICILIATION_MONTHLY * opts.domiciliationMonths, kind: 'HONORAIRES' });
   if (opts.importExport) lines.push({ label: 'Code import-export', amount: 30_000, kind: 'CONDITIONNEL' });
   lines.push({ label: 'Honoraires Sankofa (hors frais réglementaires)', amount: SANKOFA_FORMALIZATION_FEE, kind: 'HONORAIRES' });
   return { lines, total: lines.reduce((s, l) => s + l.amount, 0) };

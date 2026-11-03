@@ -60,7 +60,7 @@ const validDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinit
 
 const KORA_KEYS = ['template', ...new Set(KORA_TEMPLATES.flatMap(t => t.fields.map(f => f.key)))];
 const ALLOWED_FIELDS: Record<string, readonly string[]> = {
-  formalizations: ['companyName', 'legalForm', 'manager', 'activity', 'address', 'mandate', ...EVIDENCE_FIELDS, 'idDocumentType', 'idNumber', 'idSurname', 'idGivenNames', 'idBirthDate', 'idExpiryDate', 'idNationality'],
+  formalizations: ['companyName', 'legalForm', 'manager', 'activity', 'address', 'mandate', ...EVIDENCE_FIELDS, 'idDocumentType', 'idNumber', 'idSurname', 'idGivenNames', 'idBirthDate', 'idExpiryDate', 'idNationality', 'domiciliationMonths', 'dfeRequested'],
   invoices: ['client', 'description', 'quantity', 'unitPrice', 'currency'],
   contracts: KORA_KEYS,
   permits: ['sector', 'authority', 'source', 'expiryDate', 'notes'],
@@ -87,6 +87,8 @@ export function validateData(kind: ResourceKind, raw: unknown, previous?: Data):
   }
   if (['financing', 'opportunities'].includes(kind) && 'amount' in result) positiveInteger(result.amount, 'Montant', kind === 'opportunities');
   for (const key of ['dueDate', 'expiryDate']) if (result[key] && !validDate(String(result[key]))) fail(400, 'INVALID_INPUT', 'Date d’échéance invalide.');
+  if (kind === 'formalizations' && result.domiciliationMonths !== undefined && !['', '0', '3', '6', '12'].includes(String(result.domiciliationMonths))) fail(400, 'INVALID_INPUT', 'Durée de domiciliation invalide (3, 6 ou 12 mois).');
+  if (kind === 'formalizations' && result.dfeRequested !== undefined && !['', 'oui', 'non'].includes(String(result.dfeRequested))) fail(400, 'INVALID_INPUT', 'Choix DFE invalide.');
   if (kind === 'formalizations' && result.legalForm && !LEGAL_FORMS.includes(String(result.legalForm))) fail(400, 'INVALID_INPUT', 'Forme juridique non prise en charge.');
   if ('consent' in result && typeof result.consent !== 'boolean') fail(400, 'INVALID_INPUT', 'Le consentement doit être explicite.');
   return result;

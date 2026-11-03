@@ -67,3 +67,15 @@
 
 .wl-country-select{font:inherit;font-size:1.05rem;padding:.8rem 1rem;min-width:min(420px,100%);border-radius:14px;border:2px solid var(--one-gold);background:var(--card);color:var(--foreground);cursor:pointer}
 .wl-price ul{list-style:none;padding:0;margin:.5rem 0 0;text-align:left;font-size:.8rem;display:grid;gap:.25rem;opacity:.92}
+/* Tarifs clairs, charte Akan : cartes sable, bande kente, prix en grand */
+.wl-price{max-width:1200px;margin:2.5rem auto;padding:0 1.25rem;gap:1rem;background:none !important}
+.wl-price>*{background:var(--card) !important;color:var(--one-navy-deep) !important;border:1px solid var(--one-gold);border-radius:18px;padding:1.4rem 1.2rem 1.2rem !important;text-align:left !important;position:relative;overflow:hidden;box-shadow:var(--one-shadow);align-items:flex-start}
+.wl-price>*::before{content:'';position:absolute;inset:0 0 auto 0;height:12px;background:var(--one-bogolan) repeat-x left/auto 12px}
+.wl-price>*:hover{transform:translateY(-3px);border-color:var(--one-coral)}
+.wl-price strong{color:var(--one-navy-deep) !important;font-family:'Playfair Display',Georgia,serif;font-size:1.7rem !important;margin-top:.4rem}
+.wl-price span{font-weight:700;color:var(--one-coral);opacity:1 !important}
+.wl-price ul{opacity:1 !important;color:var(--foreground);font-size:.85rem !important}
+.wl-price em{margin-top:auto !important;padding:.55rem 1rem;border-radius:999px;background:var(--one-navy-deep);color:var(--one-gold) !important;font-weight:700;font-size:.85rem !important}
+.sim-option{margin-top:.8rem}.sim-option select{font:inherit;padding:.6rem;border-radius:10px;border:1px solid var(--one-gold);background:var(--card);width:100%}
+.sim-edfe{display:inline-block;margin-top:.4rem;padding:.5rem 1rem;border-radius:999px;background:var(--one-navy-deep);color:var(--one-gold);font-weight:700;text-decoration:none}
+.wl-price strong{font-size:1.45rem !important;white-space:nowrap}
