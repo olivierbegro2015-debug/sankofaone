@@ -97,7 +97,8 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] 2. Retirer « Kora » de tout ce que voit le client
 - [x] 1a. Connexion traduite (5 langues)
 - [x] 1b. Simulateur traduit (questions et interface)
-- [ ] 1c. Traduire l’espace client
+- [x] 1c. Espace client : menu, accueil, onglets traduits + sélecteur de langue
+- [ ] 1d. Espace client : écrans intérieurs (formulaires, documents, paramètres, conseils)
 - [ ] 3. Prix indicatifs en monnaie locale (taux à valider)
 - [ ] 4. Guide animé des 3 étapes sur l’accueil
 - [ ] 5. Avis clients et logos partenaires (contenus réels à fournir)
