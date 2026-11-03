@@ -35,7 +35,7 @@ export function Welcome() {
 
   async function sendOtp() {
     const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
-    if (error) throw new Error(/signups not allowed|user not found/i.test(error.message) ? 'Aucun compte ne correspond à cette adresse. Créez d’abord votre compte.' : error.message);
+    if (error) throw new Error(frenchAuthError(error.message));
     setOtpSent(true);
     setInfo('Un code à 6 chiffres vient d’être envoyé à votre adresse e-mail. Il est valable quelques minutes.');
   }
