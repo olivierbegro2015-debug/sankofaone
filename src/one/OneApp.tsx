@@ -13,6 +13,7 @@ import { LedgerView } from './LedgerView';
 import { DocumentsView } from './DocumentsView';
 import { ActivityView, SettingsView } from './SettingsView';
 import { AdminView } from './AdminView';
+import { DjeliChat } from './Djeli';
 import './one.css';
 import './africa.css';
 import { countryName, countryPack } from './countries';
@@ -171,7 +172,7 @@ export default function OneApp() {
           <footer className="one-footer"><span>SANKOFA ONE <span>·</span> Par LEGALIS AFRICA</span><span><ShieldCheck size={13} />{countryName(business.country)} · Contexte préparatoire</span><button onClick={() => go('support')}>Besoin d’aide ? <ArrowRight size={13} /></button></footer>
         </>}
       </main>
-      <button className="one-assistant-button" onClick={() => setAssistant(v => !v)} aria-expanded={assistant}><Sparkles size={18} /><span>Le guide ONE</span>{assistant ? <X size={16} /> : <span className="one-assistant-dot" />}</button>
+      <button className="one-assistant-button" onClick={() => setAssistant(v => !v)} aria-expanded={assistant}><Sparkles size={18} /><span>Djeli, votre IA</span>{assistant ? <X size={16} /> : <span className="one-assistant-dot" />}</button>
       {assistant && <section className="one-guide" aria-label="Guide ONE"><div><span className="one-guide-icon"><Sparkles size={20} /></span><h2>Votre prochaine étape ?</h2><button className="one-icon-button" aria-label="Fermer le guide" onClick={() => setAssistant(false)}><X size={18} /></button></div><p>Un guide pour vous orienter dans ONE. Les actes engageants restent soumis à votre validation et aux professionnels habilités.</p>{[{ text: 'Je souhaite créer une entreprise', target: 'create' as Space }, { text: 'Je prépare ma première facture', target: 'manage' as Space }, { text: 'Je cherche à financer mon projet', target: 'grow' as Space }].map(q => <button key={q.text} onClick={() => { go(q.target); setAssistant(false); }}>{q.text}<ArrowRight size={16} /></button>)}<small>Guide de navigation · pas de conseil juridique personnalisé.</small></section>}
     </div>
     {dialog && business && <RecordDialog key={`${activeId}-${dialog.kind}-${dialog.item?.id || 'new'}`} kind={dialog.kind} business={business} item={dialog.item} onClose={() => setDialog(null)} onSaved={() => { setDialog(null); void refresh(); }} />}
