@@ -78,15 +78,15 @@ export function Welcome({ country }: { country?: string } = {}) {
     finally { setBusy(false); }
   }
 
-  const subheading = mode === 'signup' ? 'Un compte, toutes vos entreprises.'
-    : mode === 'reset' ? 'Recevez un lien pour choisir un nouveau mot de passe.'
-    : mode === 'otp' ? 'Recevez un code à usage unique par e-mail, sans mot de passe.'
-    : 'Connectez-vous pour retrouver vos dossiers.';
-  const submitLabel = busy ? 'Un instant…'
-    : mode === 'signup' ? 'Créer mon compte'
-    : mode === 'reset' ? 'Envoyer le lien'
-    : mode === 'otp' ? (otpSent ? 'Vérifier le code' : 'Recevoir mon code')
-    : 'Se connecter';
+  const subheading = mode === 'signup' ? w.subSignup
+    : mode === 'reset' ? w.subReset
+    : mode === 'otp' ? w.subOtp
+    : w.subSignin;
+  const submitLabel = busy ? w.wait
+    : mode === 'signup' ? w.bSignup
+    : mode === 'reset' ? w.bReset
+    : mode === 'otp' ? (otpSent ? w.bVerify : w.bCode)
+    : w.bSignin;
 
   const tabs: { id: Mode; label: string }[] = [{ id: 'signin', label: w.signin }, { id: 'signup', label: w.signup }, { id: 'otp', label: w.otp }];
 
@@ -119,20 +119,20 @@ export function Welcome({ country }: { country?: string } = {}) {
       <section className="wl-card" id="acces">
         <div className="wl-tabs" role="tablist">{tabs.map(t => <button key={t.id} type="button" role="tab" aria-selected={mode === t.id} className={mode === t.id ? 'on' : ''} onClick={() => switchMode(t.id)}>{t.label}</button>)}</div>
         <form onSubmit={submit} className="wl-form">
-          <h2>{mode === 'signup' ? 'Créez votre compte' : mode === 'reset' ? 'Mot de passe oublié' : mode === 'otp' ? 'Connexion sans mot de passe' : 'Bon retour parmi nous'}</h2>
+          <h2>{mode === 'signup' ? w.hSignup : mode === 'reset' ? w.hReset : mode === 'otp' ? w.hOtp : w.hSignin}</h2>
           <p className="wl-sub">{subheading}</p>
           {mode === 'signup' && <><label htmlFor="w-name">{w.name}</label><input id="w-name" value={name} onChange={e => setName(e.target.value)} required maxLength={120} autoComplete="name" /></>}
           <label htmlFor="w-email">{w.email}</label><input id="w-email" type="email" value={email} onChange={e => setEmail(e.target.value)} required autoComplete="email" disabled={mode === 'otp' && otpSent} placeholder="vous@exemple.ci" />
           {(mode === 'signin' || mode === 'signup') && <><label htmlFor="w-pass">{w.pass}</label><input id="w-pass" type="password" value={password} onChange={e => setPassword(e.target.value)} required minLength={mode === 'signup' ? 8 : 1} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} /></>}
-          {mode === 'otp' && otpSent && <><label htmlFor="w-code">Code reçu par e-mail</label><input id="w-code" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} required inputMode="numeric" pattern="\d{6}" maxLength={6} autoComplete="one-time-code" placeholder="••••••" className="wl-code" /></>}
+          {mode === 'otp' && otpSent && <><label htmlFor="w-code">{w.codeLbl}</label><input id="w-code" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} required inputMode="numeric" pattern="\d{6}" maxLength={6} autoComplete="one-time-code" placeholder="••••••" className="wl-code" /></>}
           {error && <div className="one-error" role="alert">{error}</div>}
           {info && <div className="wl-info" role="status"><Check size={16} />{info}</div>}
           <button className="wl-btn wl-btn-navy wl-submit" type="submit" disabled={busy}>{submitLabel}<ArrowRight size={18} /></button>
           <div className="wl-links">
-            {mode === 'signin' && <button type="button" onClick={() => switchMode('reset')}>Mot de passe oublié ?</button>}
-            {mode === 'otp' && otpSent && <button type="button" onClick={() => { setError(''); setInfo(''); void sendOtp().catch(e => setError((e as Error).message)); }}>Renvoyer un code</button>}
-            {mode === 'reset' && <button type="button" onClick={() => switchMode('signin')}>Retour à la connexion</button>}
-            <span className="wl-sms">Code SMS · bientôt</span>
+            {mode === 'signin' && <button type="button" onClick={() => switchMode('reset')}>{w.forgot}</button>}
+            {mode === 'otp' && otpSent && <button type="button" onClick={() => { setError(''); setInfo(''); void sendOtp().catch(e => setError((e as Error).message)); }}>{w.resend}</button>}
+            {mode === 'reset' && <button type="button" onClick={() => switchMode('signin')}>{w.backSignin}</button>}
+            <span className="wl-sms">{w.sms}</span>
           </div>
         </form>
       </section>
