@@ -78,3 +78,4 @@
 .wl-price em{margin-top:auto !important;padding:.55rem 1rem;border-radius:999px;background:var(--one-navy-deep);color:var(--one-gold) !important;font-weight:700;font-size:.85rem !important}
 .sim-option{margin-top:.8rem}.sim-option select{font:inherit;padding:.6rem;border-radius:10px;border:1px solid var(--one-gold);background:var(--card);width:100%}
 .sim-edfe{display:inline-block;margin-top:.4rem;padding:.5rem 1rem;border-radius:999px;background:var(--one-navy-deep);color:var(--one-gold);font-weight:700;text-decoration:none}
+.wl-price strong{font-size:1.45rem !important;white-space:nowrap}

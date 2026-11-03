@@ -144,10 +144,10 @@ export function Welcome() {
     </section>
 
     <section className="wl-price">
-      <Link to="/simulateur"><strong>20 000 FCFA</strong><span>{t.feeF}</span><em>Simuler ma création →</em></Link>
+      <Link to="/simulateur"><strong>20 000 FCFA</strong><span>{t.feeF}</span><ul>{['RCCM et IDU', 'Statuts et contrat de bail', 'Avis de constitution', 'Option domiciliation : 25 000 FCFA / mois'].map(f => <li key={f}>✓ {f}</li>)}</ul><em>Simuler ma création →</em></Link>
       <a href="/?offre=TPE&mode=signup#acces" onClick={() => switchMode('signup')}><strong>5 000 FCFA / mois</strong><span>{t.tpe}</span><ul>{PLANS[0].features.map(f => <li key={f}>✓ {f}</li>)}</ul><em>Souscrire à l’offre TPE →</em></a>
       <a href="/?offre=PME&mode=signup#acces" onClick={() => switchMode('signup')}><strong>15 000 FCFA / mois</strong><span>{t.pme}</span><ul>{PLANS[1].features.map(f => <li key={f}>✓ {f}</li>)}</ul><em>Souscrire à l’offre PME →</em></a>
-      <a href="#acces" onClick={() => switchMode('signup')}><strong>{t.quote}</strong><span>{t.ge}</span><em>Demander un devis →</em></a>
+      <a href="#acces" onClick={() => switchMode('signup')}><strong>{t.quote}</strong><span>{t.ge}</span><ul>{['Tout ce qui est inclus dans l’offre PME', 'Plusieurs entités et pays', 'Accompagnement juridique, fiscal et comptable dédié'].map(f => <li key={f}>✓ {f}</li>)}</ul><em>Demander un devis →</em></a>
     </section>
 
     <footer className="wl-foot">SANKOFA ONE · LEGALIS AFRICA · Conçu pour les entrepreneurs africains</footer>
