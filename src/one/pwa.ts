@@ -2,7 +2,7 @@
 export async function registerOfflineApp() {
   if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
   const host = window.location.hostname.toLowerCase();
-  const first = host.split('.')[0];
+  const first = host.split('.')[0] ?? '';
   const preview =
     !import.meta.env.PROD ||
     window.self !== window.top ||
