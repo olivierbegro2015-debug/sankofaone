@@ -90,4 +90,4 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] 11 Plateforme ouverte partenaires
 - [ ] 12 Tableaux de bord pays
 - [x] Djeli aigle blanc et or
-- [ ] Appliquer la charte africaine choisie avec le vrai logo (attente du choix)
+- [x] Appliquer la charte Akan (kente, adinkra) avec le vrai logo
