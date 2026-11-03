@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SimulateurRouteImport } from './routes/simulateur'
+import { Route as ApiPublicCinetpayNotifyRouteImport } from './routes/api/public/cinetpay-notify'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -28,35 +29,50 @@ const SimulateurRoute = SimulateurRouteImport.update({
   path: '/simulateur',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicCinetpayNotifyRoute = ApiPublicCinetpayNotifyRouteImport.update({
+  id: '/api/public/cinetpay-notify',
+  path: '/api/public/cinetpay-notify',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/reset-password': typeof ResetPasswordRoute
   '/simulateur': typeof SimulateurRoute
+  '/api/public/cinetpay-notify': typeof ApiPublicCinetpayNotifyRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/reset-password': typeof ResetPasswordRoute
   '/simulateur': typeof SimulateurRoute
+  '/api/public/cinetpay-notify': typeof ApiPublicCinetpayNotifyRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/reset-password': typeof ResetPasswordRoute
   '/simulateur': typeof SimulateurRoute
+  '/api/public/cinetpay-notify': typeof ApiPublicCinetpayNotifyRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/reset-password' | '/simulateur'
+  fullPaths:
+    '/' | '/reset-password' | '/simulateur' | '/api/public/cinetpay-notify'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/reset-password' | '/simulateur'
-  id: '__root__' | '/' | '/reset-password' | '/simulateur'
+  to: '/' | '/reset-password' | '/simulateur' | '/api/public/cinetpay-notify'
+  id:
+    | '__root__'
+    | '/'
+    | '/reset-password'
+    | '/simulateur'
+    | '/api/public/cinetpay-notify'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SimulateurRoute: typeof SimulateurRoute
+  ApiPublicCinetpayNotifyRoute: typeof ApiPublicCinetpayNotifyRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -82,6 +98,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SimulateurRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/cinetpay-notify': {
+      id: '/api/public/cinetpay-notify'
+      path: '/api/public/cinetpay-notify'
+      fullPath: '/api/public/cinetpay-notify'
+      preLoaderRoute: typeof ApiPublicCinetpayNotifyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -89,6 +112,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SimulateurRoute: SimulateurRoute,
+  ApiPublicCinetpayNotifyRoute: ApiPublicCinetpayNotifyRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

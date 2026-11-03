@@ -47,7 +47,7 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Simulateur juridique public en 7 questions + estimation (frais CEPICI séparés des 20 000 FCFA d’honoraires)
 - [x] Assistante IA « Nana » multilingue (français, dioula/bambara, baoulé, bété, wolof, mooré, fon, éwé, haoussa)
 - [x] Charte graphique Sankofa One (bleu nuit + or, logo officiel)
-- [ ] Paiements en ligne honoraires + abonnements — en attente du choix du prestataire (Paddle refusé)
+- [ ] Paiements Mobile Money CinetPay — prêts côté application ; bloqué : compte marchand CinetPay à ouvrir (clés API + identifiant du site)
 - [ ] Kora : contrats automatisés OHADA / droit ivoirien dans « Sécuriser »
 - [ ] Automatisation back-office documents CEPICI (CDC V2) et fiche honoraires SAS/SA/notaire
 - [ ] Canal WhatsApp (nécessite compte WhatsApp Business / Meta)

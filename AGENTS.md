@@ -16,3 +16,5 @@
 - Formalization, contract and invoice approvals go exclusively through the staff review endpoint. Why: clients cannot self-approve professional review.
 - The African visual layer is imported after the legacy layout CSS and uses semantic tokens from global styles; generated imagery is bundled locally. Why: preserve working workflows while consistently theming the existing interfaces.
 - Formalization uses shared preparatory checks and server-owned review/deposit/evidence fields; external proofs are recorded only by staff after documented human checks, never generated as official registrations. Why: distinguish official source documents from internal preparation and preserve the evidence trail.
+- Payments go through CinetPay: amounts come only from the server price list in src/one/payments.ts, and payment status changes only after the notify route re-checks the transaction with CinetPay. Why: client or webhook bodies cannot be trusted for amounts or status.
+- The public legal simulator is deterministic (src/one/simulator.ts) and versioned; the AI assistant only explains. Why: legal recommendations must be reproducible and reviewable.

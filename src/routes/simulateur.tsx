@@ -6,6 +6,7 @@ import { ArrowLeft, RotateCcw, Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import logo from '@/assets/sankofa-one-logo.jpg.asset.json';
 import { askAssistant } from '@/one/assistant.functions';
+import { startPayment } from '@/one/payments.functions';
 import { QUESTIONS, SUBSCRIPTIONS, LANGUAGES, simulate, quote, fcfa, type Answers } from '@/one/simulator';
 import '@/one/simulator.css';
 
@@ -56,7 +57,7 @@ function Simulator() {
             <div style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap' }}><Button asChild><Link to="/">Sauvegarder et poursuivre</Link></Button><Button variant="outline" onClick={() => setAnswers({})}><RotateCcw />Recommencer</Button></div>
           </div>}
         </section>
-        <section className="sim-card"><h2>Abonnements</h2><div className="sim-plans">{SUBSCRIPTIONS.map(s => <div key={s.code}><span>{s.label}</span><b>{s.monthly ? `${fcfa(s.monthly)}/mois` : 'Sur devis'}</b></div>)}</div><p className="sim-note">Formalisation : 20 000 FCFA d’honoraires Sankofa, hors frais réglementaires CEPICI.</p></section>
+        <section className="sim-card"><h2>Abonnements</h2><div className="sim-plans">{SUBSCRIPTIONS.map(s => <div key={s.code}><span>{s.label}</span><b>{s.monthly ? `${fcfa(s.monthly)}/mois` : 'Sur devis'}</b>{s.code !== 'GE' && <PayButton product={s.code as 'TPE' | 'PME'} label="S’abonner" />}</div>)}</div><PayButton product="FORMALISATION" label="Payer les honoraires de formalisation (20 000 FCFA)" /><p className="sim-note">Formalisation : 20 000 FCFA d’honoraires Sankofa, hors frais réglementaires CEPICI.</p></section>
       </div>
       <Assistant />
     </main>
@@ -88,4 +89,16 @@ function Assistant() {
     <form className="sim-compose" onSubmit={e => { e.preventDefault(); void send(); }}><textarea ref={input} rows={2} value={text} maxLength={4000} placeholder="Écrivez votre question…" onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send(); } }} /><Button type="submit" size="icon" disabled={busy || !text.trim()} aria-label="Envoyer"><Send /></Button></form>
     <p className="sim-note">Les langues locales sont en cours de validation par des locuteurs natifs. Ne partagez pas de pièce d’identité ici.</p>
   </section>;
+}
+
+function PayButton({ product, label }: { product: 'FORMALISATION' | 'TPE' | 'PME'; label: string }) {
+  const pay = useServerFn(startPayment);
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  return <div style={{ marginTop: '.5rem' }}><Button size="sm" variant="outline" disabled={busy} onClick={async () => {
+    setBusy(true); setMsg('');
+    try { const r = await pay({ data: { product, origin: window.location.origin } }); if (r.ok) window.location.href = r.url; else setMsg(r.message); }
+    catch { setMsg('Connectez-vous à votre espace pour payer (Orange, MTN, Moov, Wave ou carte).'); }
+    finally { setBusy(false); }
+  }}>{label}</Button>{msg && <p className="sim-note" role="status">{msg}</p>}</div>;
 }
