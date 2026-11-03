@@ -17,6 +17,7 @@ import { DjeliChat } from './Djeli';
 import './one.css';
 import './africa.css';
 import { countryName, countryPack } from './countries';
+import { flagBand } from './flags';
 import atelierImage from '@/assets/sankofa-african-atelier.jpg';
 
 const spaces = [
@@ -111,6 +112,7 @@ export default function OneApp() {
     setKind(nextKind || spaces.find(s => s.id === next)?.kind || (next === 'support' ? 'tickets' : kind));
   };
   const business = session?.businesses.find(b => b.id === activeId);
+  useEffect(() => { const root = document.documentElement; root.style.setProperty('--one-kente', flagBand(business?.country ?? 'CI')); return () => { root.style.removeProperty('--one-kente'); }; }, [business?.country]);
   const current = workspace?.business.id === activeId ? workspace : null;
   const openNew = (nextKind: ResourceKind) => setDialog({ kind: nextKind });
   const records = current?.records || [];
