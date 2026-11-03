@@ -82,7 +82,7 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] 3 Signature qualifiée (prestataire agréé requis)
 - [ ] 4 Connexions administrations (conventions requises)
 - [ ] 5 Mobile Money / renouvellement (compte CinetPay requis)
-- [ ] 6 Comptabilité SYSCOHADA, déclarations, FNE
+- [x] 6 Comptabilité SYSCOHADA simplifiée (saisie, résultat, bilan, TVA, export) — FNE en attente d’accès DGI
 - [ ] 7 Djeli expert : base juridique OHADA
 - [ ] 8 Financement : score et mise en relation
 - [ ] 9 Croissance : marketplace, marchés publics, ZLECAf
@@ -107,7 +107,7 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] 5. Avis clients et logos partenaires (contenus réels à fournir)
 - [ ] 6. Alertes WhatsApp — bloqué : compte WhatsApp Business
 - [ ] 7. Mobile Money — bloqué : compte marchand CinetPay
-- [ ] 8. Comptabilité SYSCOHADA simplifiée
+- [x] 8. Comptabilité SYSCOHADA simplifiée
 - [ ] 9. Factures FNE — bloqué : accès DGI
 - [ ] 10. Suivi visuel du dossier
 - [ ] 11. Parrainage
