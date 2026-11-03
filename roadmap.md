@@ -22,7 +22,7 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 ## Phase 4 — Back-office Legalis Africa
 - [x] Console admin : vue d'ensemble (entreprises, comptes, dossiers en revue, PDF générés)
 - [x] File de revue : valider ou renvoyer un dossier, avec notification automatique au client
-- [ ] Vérification de bout en bout dans le navigateur
+- [x] Vérification de bout en bout dans le navigateur (validation d'un dossier + notification client)
 
 ## Phase 5 — Conformité & durcissement
 - [ ] Contrôles OHADA / législation ivoirienne dans les workflows
