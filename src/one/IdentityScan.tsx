@@ -8,7 +8,7 @@ import type { DocumentItem } from './types';
 import { L } from './appI18n';
 
 const LABELS: [keyof IdentityOcr, string][] = [['surname', 'Nom'], ['givenNames', 'Prénoms'], ['birthDate', 'Date de naissance'], ['documentNumber', 'Numéro de la pièce'], ['expiryDate', 'Date d’expiration'], ['nationality', 'Nationalité']];
-const toB64 = (f: File) => {L("new Promise")}<string>((ok, ko) => { const r = new FileReader(); r.onerror = () => ko(new Error('Lecture du fichier impossible.')); r.onload = () => ok(String(r.result).split(',')[1] ?? ''); r.readAsDataURL(f); });
+const toB64 = (f: File) => new Promise<string>((ok, ko) => { const r = new FileReader(); r.onerror = () => ko(new Error('Lecture du fichier impossible.')); r.onload = () => ok(String(r.result).split(',')[1] ?? ''); r.readAsDataURL(f); });
 
 /** Reads a national ID card or passport photo, lets the client correct the values, then files it in the vault and links it. */
 export function IdentityScan({ businessId, recordId, onDone }: { businessId: string; recordId: string; onDone: () => void }) {
