@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { flushQueue, pendingCount } from './api';
+import { L } from './appI18n';
 
 /** Bandeau hors ligne + synchronisation automatique au retour de la connexion. */
 export function OfflineBar({ onSynced }: { onSynced?: () => void }) {

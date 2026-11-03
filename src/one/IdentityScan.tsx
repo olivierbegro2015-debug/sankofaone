@@ -29,7 +29,7 @@ export function IdentityScan({ businessId, recordId, onDone }: { businessId: str
       if (!r.ok) setError(r.message);
       else if (!r.result.readable) setError('Pièce illisible. Reprenez la photo à plat, bien éclairée, sans reflet.');
       else setOcr(r.result);
-    } catch (e) { setError(e instanceof Error ? e.message : 'Lecture impossible.'); }
+    } catch (e) { setError(e instanceof Error ? e.message : L("Lecture impossible.")); }
     finally { setBusy(false); }
   }
   async function confirm() {
@@ -38,14 +38,14 @@ export function IdentityScan({ businessId, recordId, onDone }: { businessId: str
       const doc = await request<DocumentItem>(`/v2/businesses/${businessId}/documents`, { method: 'POST', body: JSON.stringify({ name: `${ocr.documentType === 'PASSEPORT' ? 'Passeport' : 'CNI'} — ${ocr.surname} ${ocr.givenNames}`.trim().slice(0, 170), category: 'Identité', mimeType: file.mime, contentBase64: file.b64 }) });
       await request(`/v2/businesses/${businessId}/formalizations/${recordId}`, { method: 'PATCH', body: JSON.stringify({ data: { identityDocumentId: doc.id, idDocumentType: ocr.documentType, idSurname: ocr.surname, idGivenNames: ocr.givenNames, idBirthDate: ocr.birthDate, idNumber: ocr.documentNumber, idExpiryDate: ocr.expiryDate, idNationality: ocr.nationality } }) });
       setOcr(null); setFile(null); onDone();
-    } catch (e) { setError(e instanceof Error ? e.message : 'Enregistrement impossible.'); }
+    } catch (e) { setError(e instanceof Error ? e.message : L("Enregistrement impossible.")); }
     finally { setBusy(false); }
   }
   return <div className="one-journey-fields">
     <label>Lire ma CNI ou mon passeport (photo)<input type="file" accept="image/jpeg,image/png" capture="environment" disabled={busy} onChange={e => void pick(e.target.files?.[0])} /></label>
     {busy && <p role="status"><Camera size={16} /> {L("Lecture en cours…")}</p>}
     {ocr && <>
-      <p><strong>{ocr.documentType === 'PASSEPORT' ? 'Passeport' : ocr.documentType === 'CNI' ? 'Carte nationale d’identité' : 'Pièce'} lue.</strong> {L("Vérifiez et corrigez si besoin :")}</p>
+      <p><strong>{ocr.documentType === 'PASSEPORT' ? L("Passeport") : ocr.documentType === 'CNI' ? L("Carte nationale d’identité") : L("Pièce")} lue.</strong> {L("Vérifiez et corrigez si besoin :")}</p>
       {LABELS.map(([k, l]) => <label key={k}>{l}<input value={String(ocr[k] ?? '')} onChange={e => setOcr({ ...ocr, [k]: e.target.value })} maxLength={80} /></label>)}
       {ocr.expired && <p role="alert" className="one-r-error">{L("Cette pièce semble expirée : une pièce en cours de validité est obligatoire.")}</p>}
       <Button disabled={busy || ocr.expired || !ocr.surname || !ocr.documentNumber} onClick={() => void confirm()}><Check />{L("Confirmer et rattacher au dossier")}</Button>

@@ -100,7 +100,8 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] 1c. Espace client : menu, accueil, onglets traduits + sélecteur de langue
 - [x] 1d. Accueil espace client entièrement traduit (compteurs, conseils, aide)
 - [x] 1e. Écrans intérieurs traduits (textes fixes, ~140 libellés)
-- [ ] 1f. Derniers textes variables (titres de pages, statuts, messages, dates)
+- [x] 1f. Titres, boutons, statuts et messages traduits (~150 libellés)
+- [ ] 1g. Dates, catégories enregistrées, bandeau bas, noms de documents (restent en français)
 - [ ] 3. Prix indicatifs en monnaie locale (taux à valider)
 - [ ] 4. Guide animé des 3 étapes sur l’accueil
 - [ ] 5. Avis clients et logos partenaires (contenus réels à fournir)

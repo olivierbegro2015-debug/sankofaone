@@ -23,7 +23,7 @@ export function FormalizationJourney({ business, item, documents, onRefresh }: P
     try {
       await request(`/v2/businesses/${business.id}/formalizations/${item.id}`, { method: 'PATCH', body: JSON.stringify({ data: links }) });
       setLinks({}); setNotice('Pièces rattachées au dossier.'); onRefresh();
-    } catch (e) { setError(e instanceof Error ? e.message : 'Enregistrement impossible.'); }
+    } catch (e) { setError(e instanceof Error ? e.message : L("Enregistrement impossible.")); }
     finally { setBusy(false); }
   }
   async function download(documentId: string) {
@@ -33,7 +33,7 @@ export function FormalizationJourney({ business, item, documents, onRefresh }: P
       const bytes = Uint8Array.from(atob(file.contentBase64), character => character.charCodeAt(0));
       const url = URL.createObjectURL(new Blob([bytes], { type: file.mimeType }));
       const anchor = document.createElement('a'); anchor.href = url; anchor.download = file.name; anchor.click(); URL.revokeObjectURL(url);
-    } catch (e) { setError(e instanceof Error ? e.message : 'Document indisponible.'); }
+    } catch (e) { setError(e instanceof Error ? e.message : L("Document indisponible.")); }
     finally { setBusy(false); }
   }
   return <section className="one-journey" aria-label={`Parcours de ${item.title}`}>
