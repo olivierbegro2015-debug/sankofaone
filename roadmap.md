@@ -77,7 +77,7 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Liste des améliorations technologiques (réponse)
 - [x] Bouton Développer → www.legalisafrica1.com
 ## Améliorations (une à une)
-- [ ] 1 Accès : PWA hors ligne, version légère, WhatsApp/USSD (USSD/WhatsApp : compte opérateur/Meta requis)
+- [x] 1a Installable sur téléphone ; [ ] 1b hors ligne, version légère, WhatsApp/USSD (USSD/WhatsApp : compte opérateur/Meta requis)
 - [ ] 2 Identité : selfie + vérification ONECI (convention ONECI requise)
 - [ ] 3 Signature qualifiée (prestataire agréé requis)
 - [ ] 4 Connexions administrations (conventions requises)
