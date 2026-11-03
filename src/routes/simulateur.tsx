@@ -1,3 +1,4 @@
+import { SiteFooter } from '@/one/SiteFooter';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { ArrowLeft, Building2, RotateCcw } from 'lucide-react';
@@ -84,5 +85,6 @@ function Simulator() {
         <div className="sim-forms">{OTHER_STRUCTURES.map(f => <article key={f.code}><b>{f.code}</b><h3>{f.name}</h3><p>{f.who}</p><p>{f.law}</p><Button asChild size="sm" variant="outline"><a href={`${CREATE_URL.split('#')[0]}&structure=${f.code}#acces`}>Créer</a></Button></article>)}</div>
       </section>}
     </main>
+  <SiteFooter />
   </div>;
 }

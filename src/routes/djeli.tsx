@@ -1,3 +1,4 @@
+import { SiteFooter } from '@/one/SiteFooter';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import logoImage from '@/assets/sankofa-one-logo-deep.png';
 import eagle from '@/assets/djeli-aigle.png';
@@ -33,5 +34,6 @@ function DjeliPage() {
       </div>
     </section>
     <main className="sim-main sim-solo djeli-chat-wrap"><DjeliChat /></main>
+  <SiteFooter />
   </div>;
 }

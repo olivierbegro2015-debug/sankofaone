@@ -1,3 +1,4 @@
+import { SiteFooter } from '@/one/SiteFooter';
 import { createFileRoute, Link, notFound } from '@tanstack/react-router';
 import { ArrowLeft, ArrowRight, Sparkles } from 'lucide-react';
 import { COUNTRIES, NATIONAL_FORMALIZATION } from '@/one/countries';
@@ -59,5 +60,6 @@ function CountryPage() {
       </div>
       <p className="sim-note">{t.other}</p>
     </main>
+  <SiteFooter />
   </div>;
 }
