@@ -32,3 +32,7 @@
 .sim-compose { display: flex; gap: .5rem; }
 .sim-compose textarea { flex: 1; resize: none; border: 1px solid var(--one-line); border-radius: 12px; padding: .6rem .75rem; font: inherit; background: var(--one-paper); color: var(--one-ink); min-width: 0; }
 .sim-avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--one-forest); color: var(--one-gold); display: grid; place-items: center; font-weight: 700; }
+.sim-top { border-bottom: 6px solid transparent; border-image: var(--one-kente) 1; }
+.sim .sim-card { border-top: 4px solid var(--one-coral); }
+.sim-progress span { background: linear-gradient(90deg, var(--one-coral), var(--one-gold)); }
+.sim-avatar { background: linear-gradient(135deg, var(--one-coral), var(--one-gold)) !important; color: var(--one-navy-deep) !important; }

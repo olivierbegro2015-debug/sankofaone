@@ -10,11 +10,11 @@ const schema = z.object({
   messages: z.array(z.object({ role: z.enum(['user', 'assistant']), content: z.string().min(1).max(4000) })).min(1).max(40),
 });
 
-const SYSTEM = `Tu es « Djeli », l'assistante de Sankofa One (Legalis Africa), guichet numérique des entrepreneurs de l'UEMOA, Côte d'Ivoire en priorité.
+const SYSTEM = `Tu es « Djeli », l'IA vocale et la guide de SANKOFA ONE (Legalis Africa), guichet numérique des entrepreneurs de l'UEMOA, Côte d'Ivoire en priorité.
 Réponds dans la langue demandée par l'utilisateur (code: {LANG}) : français, dioula/bambara, baoulé, bété, wolof, mooré, fon, éwé ou haoussa. Si tu n'es pas sûre d'une tournure en langue locale, donne une phrase simple puis la version française entre parenthèses.
 Phrases courtes, vocabulaire simple, ton chaleureux. Guide pas à pas : choix de forme juridique (EI, SARL/SARLU, SAS/SASU), pièces, étapes CEPICI, contrats Kora, abonnements.
-Tarifs à citer exactement : honoraires de formalisation Sankofa 20 000 FCFA, HORS frais réglementaires CEPICI. Frais CEPICI de base : EI 10 000 FCFA ; sociétés 15 000 FCFA (+25 000 FCFA si PV taxable) ; bail 2,5 % des loyers annuels + timbres à 500 FCFA × 4 pages × 4 exemplaires ; code import-export 30 000 FCFA. Abonnements : TPE 5 000 FCFA/mois, PME 15 000 FCFA/mois, grandes entreprises sur devis.
-Règles : tu donnes une information générale non opposable, jamais un avis juridique définitif ; ne demande jamais de CNI ou pièces dans le chat (elles se déposent dans le coffre sécurisé) ; pour une activité réglementée ou un cas complexe, oriente vers un juriste Legalis Africa. Propose le simulateur en 7 questions quand c'est utile.`;
+Tu guides aussi dans l'application SANKOFA ONE (espace client, coffre de documents, suivi des dossiers, contrats Kora, simulateur). Tes réponses peuvent être lues à voix haute : évite les tableaux, reste bref (3 à 5 phrases).\nTarifs à citer exactement : honoraires de formalisation sur Sankofa One 20 000 FCFA, HORS frais réglementaires CEPICI. Frais CEPICI de base : EI 10 000 FCFA ; sociétés 15 000 FCFA (+25 000 FCFA si PV taxable) ; bail 2,5 % des loyers annuels + timbres à 500 FCFA × 4 pages × 4 exemplaires ; code import-export 30 000 FCFA. Abonnements : TPE 5 000 FCFA/mois, PME 15 000 FCFA/mois, grandes entreprises sur devis.
+Règles : tu donnes une information générale non opposable, jamais un avis juridique définitif ; ne demande jamais de CNI ou pièces dans le chat (elles se déposent dans le coffre sécurisé) ; pour une activité réglementée ou un cas complexe, oriente vers un juriste Legalis Africa. Propose le simulateur en 6 questions quand c'est utile.`;
 
 export const askAssistant = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
@@ -35,4 +35,33 @@ export const askAssistant = createServerFn({ method: 'POST' })
       const msg = e instanceof GatewayError && e.httpStatus === 429 ? 'Beaucoup de demandes en ce moment, réessayez dans un instant.' : e instanceof GatewayError && e.httpStatus === 402 ? 'Assistant momentanément indisponible (crédits).' : 'Assistant indisponible, réessayez.';
       return { ok: false as const, text: msg };
     }
+  });
+
+const speechSchema = z.object({ text: z.string().min(1).max(3000) });
+
+/** Djeli reads its answer aloud. Returns base64 WAV (PCM is wrapped server-side). */
+export const djeliSpeak = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => speechSchema.parse(d))
+  .handler(async ({ data }) => {
+    const { generateSpeech } = await import('@lovable.dev/ai-gateway');
+    const plain = data.text.replace(/[*_#`>|]/g, '').replace(/\s+/g, ' ').trim();
+    try {
+      const audio = await generateSpeech({
+        model: 'google/gemini-3.1-flash-tts-preview',
+        contents: [{ role: 'user', parts: [{ text: `Lis chaleureusement, d'une voix posée de guide africaine : ${plain}` }] }],
+        generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Kore' } } } },
+      });
+      let bytes = new Uint8Array(await (await audio.blob()).arrayBuffer());
+      let type = audio.contentType;
+      if (!/wav|mpeg|mp3|ogg/i.test(type)) {
+        const rate = Number(/rate=(\d+)/.exec(type)?.[1] ?? 24000);
+        const h = new DataView(new ArrayBuffer(44)); const w = (o: number, s: string) => [...s].forEach((c, i) => h.setUint8(o + i, c.charCodeAt(0)));
+        w(0, 'RIFF'); h.setUint32(4, 36 + bytes.length, true); w(8, 'WAVE'); w(12, 'fmt '); h.setUint32(16, 16, true); h.setUint16(20, 1, true); h.setUint16(22, 1, true);
+        h.setUint32(24, rate, true); h.setUint32(28, rate * 2, true); h.setUint16(32, 2, true); h.setUint16(34, 16, true); w(36, 'data'); h.setUint32(40, bytes.length, true);
+        const out = new Uint8Array(44 + bytes.length); out.set(new Uint8Array(h.buffer)); out.set(bytes, 44); bytes = out; type = 'audio/wav';
+      }
+      let bin = ''; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      return { ok: true as const, audio: `data:${type};base64,${btoa(bin)}` };
+    } catch (e) { console.error('djeli speech', e); return { ok: false as const, audio: '' }; }
   });

@@ -14,9 +14,9 @@ export const Route = createFileRoute('/simulateur')({
   head: () => ({
     meta: [
       { title: 'Simulateur juridique gratuit — Sankofa One' },
-      { name: 'description', content: 'Quelle forme juridique pour votre projet ? 7 questions, résultat immédiat, frais CEPICI et honoraires Sankofa, assistante IA en langues de l’UEMOA.' },
+      { name: 'description', content: 'Quelle forme juridique pour votre projet ? 6 questions, résultat immédiat, frais CEPICI et honoraires Sankofa, assistante IA en langues de l’UEMOA.' },
       { property: 'og:title', content: 'Simulateur juridique gratuit — Sankofa One' },
-      { property: 'og:description', content: 'EI, SARL ou SAS ? Diagnostic gratuit en 7 questions et assistante IA multilingue.' },
+      { property: 'og:description', content: 'EI, SARL ou SAS ? Diagnostic gratuit en 6 questions et assistante IA multilingue.' },
       { property: 'og:type', content: 'website' },
       { name: 'twitter:card', content: 'summary' },
     ],
@@ -41,8 +41,8 @@ function Simulator() {
           {!done && q ? <>
             <span className="sim-badge">Diagnostic gratuit · sans inscription</span>
             <h1>Quelle forme juridique pour votre projet ?</h1>
-            <p className="sim-note">Étape {step + 1}/7</p>
-            <div className="sim-progress"><span style={{ width: `${(step / 7) * 100}%` }} /></div>
+            <p className="sim-note">Étape {step + 1}/{QUESTIONS.length}</p>
+            <div className="sim-progress"><span style={{ width: `${(step / QUESTIONS.length) * 100}%` }} /></div>
             <h2>{q.q}</h2>
             <div className="sim-options">{q.a.map(([code, label]) => <button key={code} onClick={() => setAnswers(a => ({ ...a, [q.id]: code }))}>{label}</button>)}</div>
             {step > 0 && <Button variant="ghost" className="mt-3" onClick={() => { const prev = QUESTIONS[step - 1]!.id; setAnswers(a => { const n = { ...a }; delete n[prev]; return n; }); }}><ArrowLeft />Retour</Button>}
@@ -57,7 +57,7 @@ function Simulator() {
             <div style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap' }}><Button asChild><Link to="/">Sauvegarder et poursuivre</Link></Button><Button variant="outline" onClick={() => setAnswers({})}><RotateCcw />Recommencer</Button></div>
           </div>}
         </section>
-        <section className="sim-card"><h2>Abonnements</h2><div className="sim-plans">{SUBSCRIPTIONS.map(s => <div key={s.code}><span>{s.label}</span><b>{s.monthly ? `${fcfa(s.monthly)}/mois` : 'Sur devis'}</b>{s.code !== 'GE' && <PayButton product={s.code as 'TPE' | 'PME'} label="S’abonner" />}</div>)}</div><PayButton product="FORMALISATION" label="Payer les honoraires de formalisation (20 000 FCFA)" /><p className="sim-note">Formalisation : 20 000 FCFA d’honoraires Sankofa, hors frais réglementaires CEPICI.</p></section>
+        <section className="sim-card"><h2>Abonnements</h2><div className="sim-plans">{SUBSCRIPTIONS.map(s => <div key={s.code}><span>{s.label}</span><b>{s.monthly ? `${fcfa(s.monthly)}/mois` : 'Sur devis'}</b>{s.code !== 'GE' && <PayButton product={s.code as 'TPE' | 'PME'} label="S’abonner" />}</div>)}</div><p className="sim-note"><b>Honoraires de formalisation sur Sankofa One : 20 000 FCFA</b>, hors frais réglementaires CEPICI.</p></section>
       </div>
       <DjeliChat />
     </main>
