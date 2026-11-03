@@ -16,7 +16,7 @@ export const FLAG_COLORS: Record<string, string[]> = {
   MU: ['#EA2839', '#1A206D', '#FFD500', '#00A551'], SC: ['#003F87', '#FCD856', '#D62828', '#007A3D'],
 };
 export function flagBand(code: string): string {
-  const c = FLAG_COLORS[code] ?? FLAG_COLORS.CI!;
+  const c = FLAG_COLORS[code] ?? FLAG_COLORS['CI']!;
   const w = 100 / c.length;
   return `linear-gradient(90deg, ${c.map((col, i) => `${col} ${(i * w).toFixed(2)}% ${((i + 1) * w).toFixed(2)}%`).join(', ')})`;
 }
