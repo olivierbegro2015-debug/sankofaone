@@ -52,7 +52,6 @@ function CountryPage() {
         <dt>{t.currency}</dt><dd>{c.currency}</dd>
         <dt>{t.langs}</dt><dd className="cp-langs">{langs.map(l => <span key={l}>{languageName(l)}</span>)}</dd>
       </dl>
-      <p className="wl-pilot">{t.pilot}</p>
       <div className="wl-ctas">
         <Link to="/simulateur" className="wl-btn wl-btn-gold"><Sparkles size={18} />{t.ctaSim}</Link>
         <a href="/?mode=signup#acces" className="wl-btn wl-btn-ghost">{t.start}<ArrowRight size={18} /></a>

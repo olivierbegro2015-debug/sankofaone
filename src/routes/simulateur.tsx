@@ -1,8 +1,8 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useState } from 'react';
-import { ArrowLeft, Building2, MessageCircle, RotateCcw } from 'lucide-react';
+import { ArrowLeft, Building2, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import logo from '@/assets/sankofa-one-logo.jpg.asset.json';
+import logoImage from '@/assets/sankofa-one-logo-deep.png';
 import { QUESTIONS, LEGAL_FORMS, simulate, quote, fcfa, type Answers } from '@/one/simulator';
 import '@/one/simulator.css';
 
@@ -31,7 +31,7 @@ function Simulator() {
   const q = QUESTIONS[step];
   const est = result ? quote(result.recommended, { monthlyRent: rent }) : null;
   return <div className="sim">
-    <header className="sim-top"><Link to="/"><img src={logo.url} alt="Sankofa One by Legalis Africa" /></Link><nav className="sim-auth"><Link to="/djeli"><MessageCircle size={16} /> Djeli</Link><a href="/?mode=signin#acces">Se connecter</a><a href={CREATE_URL}>Créer mon compte</a></nav></header>
+    <header className="sim-top sim-top-light"><Link to="/"><img src={logoImage} alt="Sankofa One by Legalis Africa" width={1146} height={226} /></Link></header>
     <section className="sim-pitch"><b>Simulateur juridique</b> — 5 questions, moins de 60 secondes, sans inscription.</section>
     <main className="sim-main sim-solo">
       <section className="sim-card" aria-live="polite">
@@ -60,12 +60,12 @@ function Simulator() {
           <div style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap' }}><Button asChild size="lg"><a href={CREATE_URL}><Building2 />Créer mon entreprise</a></Button><Button variant="outline" onClick={() => setAnswers({})}><RotateCcw />Recommencer</Button></div>
         </div>}
       </section>
-      <section className="sim-card" aria-labelledby="forms-title">
-        <h2 id="forms-title">Les formes juridiques en bref</h2>
+      {result && <section className="sim-card" aria-labelledby="forms-title">
+        <h2 id="forms-title">Les autres formes juridiques</h2>
         <div className="sim-forms">{LEGAL_FORMS.map(f => <article key={f.code} className={result?.recommended === f.code ? 'on' : ''}><b>{f.code}</b><h3>{f.name}</h3><p className="sim-note">{f.who}</p><p>✓ {f.pros}</p><p>⚠ {f.cons}</p></article>)}</div>
         <p className="sim-note">Orientation générale, non un avis juridique. Une activité réglementée demande une vérification complémentaire.</p>
         <Button asChild><a href={CREATE_URL}><Building2 />Créer mon entreprise</a></Button>
-      </section>
+      </section>}
     </main>
   </div>;
 }

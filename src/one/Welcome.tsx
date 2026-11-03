@@ -129,7 +129,6 @@ export function Welcome() {
             <span className="wl-sms">Code SMS · bientôt</span>
           </div>
         </form>
-        <p className="wl-pilot"><ShieldCheck size={15} />Version pilote : aucune démarche officielle n’est déposée sans validation humaine.</p>
       </section>
     </main>
 
