@@ -162,7 +162,7 @@ export function Welcome({ country }: { country?: string } = {}) {
     </section>
 
     <section className="wl-price">
-      <Link to="/simulateur"><strong>20 000 FCFA</strong><span>{t.feeF}</span><ul>{['RCCM et IDU', 'Statuts et contrat de bail', 'Avis de constitution', 'Option domiciliation : 25 000 FCFA {w.month}'].map(f => <li key={f}>✓ {f}</li>)}</ul><em>{w.simC}</em></Link>
+      <Link to="/simulateur"><strong>20 000 FCFA</strong><span>{t.feeF}</span><ul>{['RCCM et IDU', 'Statuts et contrat de bail', 'Avis de constitution', `Option domiciliation : 25 000 FCFA ${w.month}`, 'Option rattachement impôts et DFE', 'Option rattachement et numéro employeur CNPS'].map(f => <li key={f}>✓ {f}</li>)}</ul><em>{w.simC}</em></Link>
       <a href="/?offre=TPE&mode=signup#acces" onClick={() => switchMode('signup')}><strong>5 000 FCFA {w.month}</strong><span>{t.tpe}</span><ul>{PLANS[0].features.map(f => <li key={f}>✓ {f}</li>)}</ul><em>{w.sub}</em></a>
       <a href="/?offre=PME&mode=signup#acces" onClick={() => switchMode('signup')}><strong>15 000 FCFA {w.month}</strong><span>{t.pme}</span><ul>{PLANS[1].features.map(f => <li key={f}>✓ {f}</li>)}</ul><em>{w.sub}</em></a>
       <a href="#acces" onClick={() => switchMode('signup')}><strong>{t.quote}</strong><span>{t.ge}</span><ul>{['Tout ce qui est inclus dans l’offre PME', 'Plusieurs entités et pays', 'Accompagnement juridique, fiscal et comptable dédié'].map(f => <li key={f}>✓ {f}</li>)}</ul><em>{w.devis}</em></a>

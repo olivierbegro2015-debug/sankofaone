@@ -19,8 +19,8 @@ export function SiteFooter() {
   return <footer className="sf">
     <div className="sf-grid">
       <section><h3>Contact</h3>
-        <a href={COMPANY.phoneHref}><Phone size={16} />{COMPANY.phone}</a>
-        <a href={COMPANY.whatsapp} target="_blank" rel="noopener noreferrer"><MessageCircle size={16} />WhatsApp</a>
+        <a href={COMPANY.phoneHref}><Phone size={16} />Téléphone et WhatsApp : {COMPANY.phone}</a>
+        <a href={COMPANY.whatsapp} target="_blank" rel="noopener noreferrer"><MessageCircle size={16} />Écrire sur WhatsApp</a>
         <a href={`mailto:${COMPANY.email}`}><Mail size={16} />{COMPANY.email}</a>
         <p>{COMPANY.seat}</p>
       </section>

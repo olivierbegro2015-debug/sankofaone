@@ -3,7 +3,7 @@ export type UiLang = 'fr' | 'en' | 'pt' | 'es' | 'ar';
 export const UI_LANGS: [UiLang, string][] = [['fr', 'Français'], ['en', 'English'], ['pt', 'Português'], ['es', 'Español'], ['ar', 'العربية']];
 const fr = {
   sim: 'Simulateur', signin: 'Se connecter', signup: 'Créer mon compte', chip: 'Côte d’Ivoire · 54 pays africains',
-  h1: 'Le guichet numérique de l’entrepreneur africain.', lead: 'De la formalisation à la croissance : créez, gérez et développez votre entreprise depuis un seul endroit, guidé par Djeli, notre IA.',
+  h1: 'Le guichet numérique de l’entrepreneur africain.', lead: 'Créez, gérez et développez votre entreprise depuis le guichet numérique Sankofa One.',
   ctaSim: 'Simuler ma création gratuitement', ctaDjeli: 'Parler à Djeli', s1: 'Répondez à 5 questions simples', s2: 'Recevez vos documents prêts', s3: 'Suivez votre dossier en ligne',
   countries: 'Choisissez votre pays', countriesSub: 'Cliquez sur un drapeau pour voir Sankofa One dans votre pays.',
   create: 'Créer', manage: 'Gérer', secure: 'Sécuriser', grow: 'Développer',
@@ -16,7 +16,7 @@ const fr = {
 type Dict = typeof fr;
 const en: Dict = {
   sim: 'Simulator', signin: 'Sign in', signup: 'Create my account', chip: 'Côte d’Ivoire · 54 African countries',
-  h1: 'The digital one-stop shop for African entrepreneurs.', lead: 'From formalization to growth: create, manage and grow your business from one place, guided by Djeli, our AI.',
+  h1: 'The digital one-stop shop for African entrepreneurs.', lead: 'Create, manage and grow your business from the Sankofa One digital one-stop shop.',
   ctaSim: 'Simulate my company for free', ctaDjeli: 'Talk to Djeli', s1: 'Answer 5 simple questions', s2: 'Get your documents ready', s3: 'Track your file online',
   countries: 'Choose your country', countriesSub: 'Click a flag to see Sankofa One in your country.',
   create: 'Create', manage: 'Manage', secure: 'Secure', grow: 'Grow',
@@ -28,7 +28,7 @@ const en: Dict = {
 };
 const pt: Dict = {
   sim: 'Simulador', signin: 'Entrar', signup: 'Criar a minha conta', chip: 'Costa do Marfim · 54 países africanos',
-  h1: 'O balcão digital do empreendedor africano.', lead: 'Da formalização ao crescimento: crie, gira e desenvolva a sua empresa num só lugar, guiado pela Djeli, a nossa IA.',
+  h1: 'O balcão digital do empreendedor africano.', lead: 'Crie, gira e desenvolva a sua empresa a partir do balcão digital Sankofa One.',
   ctaSim: 'Simular a minha empresa grátis', ctaDjeli: 'Falar com a Djeli', s1: 'Responda a 5 perguntas simples', s2: 'Receba os seus documentos prontos', s3: 'Acompanhe o seu processo online',
   countries: 'Escolha o seu país', countriesSub: 'Clique numa bandeira para ver a Sankofa One no seu país.',
   create: 'Criar', manage: 'Gerir', secure: 'Proteger', grow: 'Crescer',
@@ -40,7 +40,7 @@ const pt: Dict = {
 };
 const es: Dict = {
   sim: 'Simulador', signin: 'Iniciar sesión', signup: 'Crear mi cuenta', chip: 'Costa de Marfil · 54 países africanos',
-  h1: 'La ventanilla digital del emprendedor africano.', lead: 'De la formalización al crecimiento: cree, gestione y desarrolle su empresa desde un solo lugar, guiado por Djeli, nuestra IA.',
+  h1: 'La ventanilla digital del emprendedor africano.', lead: 'Cree, gestione y desarrolle su empresa desde la ventanilla digital Sankofa One.',
   ctaSim: 'Simular mi empresa gratis', ctaDjeli: 'Hablar con Djeli', s1: 'Responda 5 preguntas sencillas', s2: 'Reciba sus documentos listos', s3: 'Siga su expediente en línea',
   countries: 'Elija su país', countriesSub: 'Haga clic en una bandera para ver Sankofa One en su país.',
   create: 'Crear', manage: 'Gestionar', secure: 'Proteger', grow: 'Crecer',
@@ -52,7 +52,7 @@ const es: Dict = {
 };
 const ar: Dict = {
   sim: 'المحاكي', signin: 'تسجيل الدخول', signup: 'إنشاء حسابي', chip: 'كوت ديفوار · 54 دولة أفريقية',
-  h1: 'الشباك الرقمي لرائد الأعمال الأفريقي.', lead: 'من التأسيس إلى النمو: أنشئ شركتك وأدرها وطوّرها من مكان واحد، بمرافقة جيلي، ذكائنا الاصطناعي.',
+  h1: 'الشباك الرقمي لرائد الأعمال الأفريقي.', lead: 'أنشئ شركتك وأدرها وطوّرها من الشباك الرقمي سانكوفا وان.',
   ctaSim: 'محاكاة تأسيس شركتي مجانًا', ctaDjeli: 'تحدث إلى جيلي', s1: 'أجب عن 5 أسئلة بسيطة', s2: 'احصل على وثائقك جاهزة', s3: 'تابع ملفك عبر الإنترنت',
   countries: 'اختر بلدك', countriesSub: 'انقر على علم لرؤية سانكوفا ون في بلدك.',
   create: 'إنشاء', manage: 'إدارة', secure: 'حماية', grow: 'تطوير',
