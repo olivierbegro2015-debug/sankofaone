@@ -5,7 +5,7 @@ import { PAYABLE } from './payments';
 
 export const startPayment = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ product: z.enum(['FORMALISATION', 'TPE', 'PME']), origin: z.string().url().max(200) }).parse(d))
+  .inputValidator((d: unknown) => z.object({ product: z.enum(['FORMALISATION', 'TPE', 'PME']) }).parse(d))
   .handler(async ({ data, context }) => {
     const apikey = process.env['CINETPAY_APIKEY'];
     const siteId = process.env['CINETPAY_SITE_ID'];
@@ -15,7 +15,7 @@ export const startPayment = createServerFn({ method: 'POST' })
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
     const { error } = await supabaseAdmin.from('payments').insert({ user_id: context.userId, product: data.product, amount: item.amount, transaction_id: transactionId });
     if (error) { console.error('payment insert', error); return { ok: false as const, message: 'Paiement impossible pour le moment.' }; }
-    const base = new URL(data.origin).origin;
+    const base = process.env['PUBLIC_APP_URL'] ?? 'https://id-preview--72e23f07-de26-4e44-904f-dfe89b308c22.lovable.app';
     const res = await fetch('https://api-checkout.cinetpay.com/v2/payment', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ apikey, site_id: siteId, transaction_id: transactionId, amount: item.amount, currency: 'XOF', description: item.label, channels: 'ALL', notify_url: `${base}/api/public/cinetpay-notify`, return_url: `${base}/?paiement=${transactionId}` }),

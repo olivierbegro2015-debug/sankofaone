@@ -3,7 +3,7 @@
 // Every call is scoped to a verified user; membership is checked before any read or write.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { generateFormalizationDossier, generateKoraContract, generateCepiciPack } from './documents.server';
-import { koraTemplate, koraMissing } from './kora';
+import { koraTemplate, koraMissing, KORA_TEMPLATES } from './kora';
 import { countryPack, requiresStaffReview } from './countries';
 import { dossierChecks, EVIDENCE_FIELDS, WORKFLOW_FIELDS, evidenceError } from './compliance';
 import type { AuditItem, Business, Connector, DocumentItem, LedgerEntry, LedgerLine, RecordItem, ResourceKind, Session } from './types';

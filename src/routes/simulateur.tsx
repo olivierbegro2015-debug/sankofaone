@@ -97,7 +97,7 @@ function PayButton({ product, label }: { product: 'FORMALISATION' | 'TPE' | 'PME
   const [busy, setBusy] = useState(false);
   return <div style={{ marginTop: '.5rem' }}><Button size="sm" variant="outline" disabled={busy} onClick={async () => {
     setBusy(true); setMsg('');
-    try { const r = await pay({ data: { product, origin: window.location.origin } }); if (r.ok) window.location.href = r.url; else setMsg(r.message); }
+    try { const r = await pay({ data: { product } }); if (r.ok) window.location.href = r.url; else setMsg(r.message); }
     catch { setMsg('Connectez-vous à votre espace pour payer (Orange, MTN, Moov, Wave ou carte).'); }
     finally { setBusy(false); }
   }}>{label}</Button>{msg && <p className="sim-note" role="status">{msg}</p>}</div>;
