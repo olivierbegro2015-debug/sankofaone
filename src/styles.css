@@ -188,3 +188,5 @@
 
 /* Guidance notes in small grey type are removed from every screen. */
 .sim-note, .one-journey-note, .wl-pilot, .aux-panel-foot, .one-ledger-note, .one-r-note { display: none !important; }
+.sim-lease-help { color: var(--foreground) !important; font-size: .95rem !important; }
+.wl-sms { display: none !important; }
