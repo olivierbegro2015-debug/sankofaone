@@ -94,3 +94,11 @@
   .one-welcome-form-inner { animation: one-arrive .35s ease-out; }
   @keyframes one-arrive { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 }
+
+.one-welcome-brand{margin:18px 0 0;position:relative;z-index:1}
+.one-welcome-logo{display:block;width:min(300px,72%);height:auto;border-radius:10px;box-shadow:0 10px 26px rgba(0,0,0,.28)}
+.one-welcome-links{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px;position:relative;z-index:1}
+.one-welcome-links a{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:8px;border:1px solid rgba(212,175,122,.45);color:#e6c37a;font-size:11px;font-weight:600;letter-spacing:.04em;text-decoration:none;background:rgba(255,255,255,.05);transition:background .15s,border-color .15s}
+.one-welcome-links a:hover{background:rgba(230,195,122,.14);border-color:#e6c37a;color:#f0d49a}
+.one-welcome-links a svg{stroke-width:2}
+@media (max-width:760px){.one-welcome-logo{width:min(220px,66%)}.one-welcome-links{gap:9px}.one-welcome-links a{padding:9px 14px;font-size:10px}}
