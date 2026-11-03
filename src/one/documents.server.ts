@@ -186,7 +186,7 @@ async function storeDraftPdf(db: SupabaseClient<any>, business: Business, o: { h
   pdf.setTitle(`${o.heading} — ${o.title}`); pdf.setAuthor('Sankofa One · Legalis Africa'); pdf.setCreator(o.version);
   const font = await pdf.embedFont(StandardFonts.Helvetica), bold = await pdf.embedFont(StandardFonts.HelveticaBold);
   const W = 595.28, H = 841.89, M = 56; let page = pdf.addPage([W, H]); let y = H - M;
-  const clean = (x: string) => x.replace(/[’‘]/g, "'").replace(/[«»“”]/g, '"').replace(/[\u202f\u00a0]/g, ' ').replace(/[–—]/g, '-').replace(/[^\x20-\x7E\u00A0-\u00FF]/g, '');
+  const clean = (x: string) => x.replace(/[’‘]/g, "'").replace(/[«»“”]/g, '"').replace(/[\u202f\u00a0]/g, ' ').replace(/[–—]/g, '-').replace(/…/g, '...').replace(/[^\x20-\x7E\u00A0-\u00FF]/g, '');
   const write = (value: string, size: number, f = font, color = INK) => {
     let line = ''; const lines: string[] = [];
     for (const w of clean(value).split(/\s+/)) { const c = line ? `${line} ${w}` : w; if (f.widthOfTextAtSize(c, size) > W - 2 * M && line) { lines.push(line); line = w; } else line = c; }

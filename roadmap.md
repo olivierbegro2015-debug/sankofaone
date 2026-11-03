@@ -50,5 +50,6 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] Paiements Mobile Money CinetPay — prêts côté application ; bloqué : compte marchand CinetPay à ouvrir (clés API + identifiant du site)
 - [x] Kora : 5 modèles (prestation, bail professionnel, travail, confidentialité, vente) générés en PDF à la soumission ; tests réussis
 - [ ] Kora : validation des modèles par un juriste habilité et signature électronique (prestataire à choisir)
-- [ ] Automatisation back-office documents CEPICI (CDC V2) et fiche honoraires SAS/SA/notaire
+- [x] Pack CEPICI auto à la soumission : déclaration sur l’honneur + projet de statuts SARL/SAS (EI : déclaration seule)
+- [ ] Pack CEPICI phase 2 : DSV/DNSV, liste des dirigeants, formulaires PP/PM, archive ZIP — modèles officiels CEPICI à fournir
 - [ ] Canal WhatsApp (nécessite compte WhatsApp Business / Meta)
