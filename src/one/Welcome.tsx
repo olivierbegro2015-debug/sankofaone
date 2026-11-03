@@ -20,7 +20,7 @@ type Mode = 'signin' | 'signup' | 'reset' | 'otp';
 export function Welcome() {
   const [mode, setMode] = useState<Mode>('signin');
   // Arrivée depuis le simulateur : /?mode=signup ou /?mode=otp ouvre directement le bon formulaire.
-  useEffect(() => { const m = new URLSearchParams(window.location.search).get('mode'); if (m === 'signup' || m === 'otp' || m === 'signin') setMode(m); if (m || window.location.hash === '#acces') setTimeout(() => document.getElementById('acces')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150); }, []);
+  useEffect(() => { const m = new URLSearchParams(window.location.search).get('mode'); if (m === 'signup' || m === 'otp' || m === 'signin') setMode(m); if (m || window.location.hash === '#acces') setTimeout(() => document.getElementById('acces')?.scrollIntoView({ block: 'start' }), 400); }, []);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
