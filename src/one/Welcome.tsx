@@ -1,9 +1,11 @@
 import { useState, type FormEvent } from 'react';
-import { ArrowRight, BriefcaseBusiness, Check, CirclePlus, ShieldCheck, TrendingUp } from 'lucide-react';
+import { Link } from '@tanstack/react-router';
+import { ArrowRight, BriefcaseBusiness, Check, CirclePlus, ShieldCheck, Sparkles, TrendingUp } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import './one.css';
 import './africa.css';
 import atelierImage from '@/assets/sankofa-african-atelier.jpg';
+import logoAsset from '@/assets/sankofa-one-logo.jpg.asset.json';
 
 const spaces = [
   { id: 'create', title: 'Créer', icon: CirclePlus },
