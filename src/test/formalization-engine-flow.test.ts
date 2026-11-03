@@ -1,0 +1,78 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createEngine, sha, validateData } from '../one/engine.server';
+
+vi.mock('../one/documents.server', () => ({ generateFormalizationDossier: vi.fn(async () => 'generated-pdf') }));
+const bid = '11111111-1111-4111-8111-111111111111';
+const docIds = ['22222222-2222-4222-8222-222222222222', '33333333-3333-4333-8333-333333333333', '44444444-4444-4444-8444-444444444444'];
+const content = new TextEncoder().encode('TEST ONLY - no official value');
+let tables: Record<string, any[]>;
+let checksum: string;
+function database(admin: boolean) {
+  return {
+    rpc: async () => ({ data: admin, error: null }),
+    storage: { from: () => ({ download: async () => ({ data: { arrayBuffer: async () => content.buffer }, error: null }) }) },
+    from(table: string) {
+      const filters: ((row: any) => boolean)[] = [];
+      let update: any;
+      let inserted: any;
+      const query: any = {
+        select: () => query, order: () => query, limit: () => query,
+        eq: (key: string, value: unknown) => { filters.push(row => row[key] === value); return query; },
+        insert: (rows: any) => { inserted = Array.isArray(rows) ? rows : [rows]; return query; },
+        update: (value: any) => { update = value; return query; },
+        single: async () => ({ data: run()[0], error: null }),
+        maybeSingle: async () => ({ data: run()[0] ?? null, error: null }),
+        then: (resolve: (value: unknown) => void) => Promise.resolve({ data: run(), error: null }).then(resolve),
+      };
+      function run() {
+        tables[table] ??= [];
+        if (inserted) { tables[table].push(...inserted); const result = inserted; inserted = undefined; return result; }
+        const rows = tables[table].filter(row => filters.every(filter => filter(row)));
+        if (update) rows.forEach(row => Object.assign(row, update));
+        return rows;
+      }
+      return query;
+    },
+  };
+}
+const actor = { id: 'owner', name: 'Test owner', email: 'test@example.com' };
+const path = `/v2/businesses/${bid}/formalizations`;
+beforeEach(async () => {
+  checksum = await sha(content);
+  const business = { id: bid, name: 'TEST', country: 'CI', legal_form: 'SARL', activity: 'Conseil', city: 'Abidjan' };
+  tables = {
+    businesses: [business], memberships: [{ user_id: actor.id, business_id: bid, role: 'OWNER', businesses: business }],
+    documents: docIds.map(id => ({ id, business_id: bid, category: 'Entreprise', checksum, storage_path: id })),
+    records: [], audit: [], notifications: [],
+  };
+});
+describe('Ivorian engine flow with explicitly fictional evidence', () => {
+  it('runs draft, submission, motivated review, deposit and human evidence recording, then reads the result', async () => {
+    const client = createEngine(database(false) as never, actor);
+    const staff = createEngine(database(true) as never, { ...actor, name: 'Staff test' });
+    const created = await client.handle('POST', path, { title: 'TEST parcours', data: { companyName: 'TEST', legalForm: 'SARL', activity: 'Conseil', address: 'Abidjan', manager: 'TEST', identityDocumentId: docIds[0], seatDocumentId: docIds[1], constitutionDocumentId: docIds[2] } }) as any;
+    expect(created.status).toBe('DRAFT');
+    const submitted = await client.handle('PATCH', `${path}/${created.id}`, { status: 'IN_REVIEW' }) as any;
+    expect(submitted.status).toBe('IN_REVIEW');
+    const review = { businessId: bid, kind: 'formalizations', id: created.id, action: 'APPROVED', note: 'TEST revue - aucune validation réelle', source: 'https://www.cepici.gouv.ci/creation_entreprise' };
+    await expect(staff.handle('POST', '/v2/admin/review', review)).rejects.toMatchObject({ code: 'HUMAN_VALIDATION_REQUIRED' });
+    const approved = await staff.handle('POST', '/v2/admin/review', { ...review, nationalValidation: true }) as any;
+    expect(approved.status).toBe('APPROVED');
+    expect(approved.data.reviewedBy).toBe('Staff test');
+    const evidence = { businessId: bid, id: created.id, action: 'DEPOSIT_REPORTED', documentId: docIds[0], reference: 'TEST-DEPOT-NON-OFFICIEL', date: '2026-11-03', authority: 'TEST autorité fictive', note: 'TEST uniquement', mandateConfirmed: true };
+    await expect(client.handle('POST', '/v2/admin/dossier', evidence)).rejects.toMatchObject({ status: 403 });
+    const deposited = await staff.handle('POST', '/v2/admin/dossier', evidence) as any;
+    expect(deposited.status).toBe('DEPOSIT_REPORTED');
+    const proof = await staff.handle('POST', '/v2/admin/dossier', { ...evidence, action: 'OFFICIAL_PROOF_RECORDED', reference: 'TEST-PREUVE-FICTIVE', authenticityConfirmed: true, source: 'https://www.cepici.gouv.ci/creation_entreprise' }) as any;
+    expect(proof.status).toBe('OFFICIAL_PROOF_RECORDED');
+    expect(proof.data.officialChecksum).toBe(checksum);
+    const readBack = await client.handle('GET', `/v2/businesses/${bid}/workspace`, {}) as any;
+    expect(readBack.records[0].data.officialReference).toBe('TEST-PREUVE-FICTIVE');
+    expect(tables['audit']?.some(row => row.action === 'FORMALIZATION_OFFICIAL_PROOF_RECORDED')).toBe(true);
+    expect(tables['notifications']?.length).toBeGreaterThan(0);
+    await expect(client.handle('PATCH', `${path}/${created.id}`, { data: { manager: 'Changed' } })).rejects.toMatchObject({ code: 'IMMUTABLE' });
+  });
+  it.each(['officialReference','depositDocumentId','reviewedBy','nationalValidation'])('rejects client injection of %s', field => {
+    expect(() => validateData('formalizations', { [field]: 'forged' })).toThrow();
+  });
+});
