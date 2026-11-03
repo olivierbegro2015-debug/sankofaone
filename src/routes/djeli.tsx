@@ -1,6 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { Sparkles } from 'lucide-react';
-import logo from '@/assets/sankofa-one-logo.jpg.asset.json';
+import logoImage from '@/assets/sankofa-one-logo-deep.png';
 import { DjeliChat } from '@/one/Djeli';
 import '@/one/simulator.css';
 
@@ -20,7 +19,7 @@ export const Route = createFileRoute('/djeli')({
 
 function DjeliPage() {
   return <div className="sim">
-    <header className="sim-top"><Link to="/"><img src={logo.url} alt="Sankofa One by Legalis Africa" /></Link><nav className="sim-auth"><Link to="/simulateur"><Sparkles size={16} /> Simulateur</Link><a href="/?mode=signin#acces">Se connecter</a><a href="/?mode=signup#acces">Créer mon compte</a></nav></header>
+    <header className="sim-top sim-top-light"><Link to="/"><img src={logoImage} alt="Sankofa One by Legalis Africa" width={1146} height={226} /></Link></header>
     <section className="sim-pitch"><b>Djeli</b>, votre IA vocale et guide Sankofa One — dans votre langue.</section>
     <main className="sim-main sim-solo"><DjeliChat /></main>
   </div>;

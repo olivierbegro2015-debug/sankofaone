@@ -87,7 +87,7 @@ export function validateData(kind: ResourceKind, raw: unknown, previous?: Data):
   }
   if (['financing', 'opportunities'].includes(kind) && 'amount' in result) positiveInteger(result.amount, 'Montant', kind === 'opportunities');
   for (const key of ['dueDate', 'expiryDate']) if (result[key] && !validDate(String(result[key]))) fail(400, 'INVALID_INPUT', 'Date d’échéance invalide.');
-  if (kind === 'formalizations' && result.legalForm && !LEGAL_FORMS.includes(String(result.legalForm))) fail(400, 'INVALID_INPUT', 'Forme juridique non prise en charge par le pilote.');
+  if (kind === 'formalizations' && result.legalForm && !LEGAL_FORMS.includes(String(result.legalForm))) fail(400, 'INVALID_INPUT', 'Forme juridique non prise en charge.');
   if ('consent' in result && typeof result.consent !== 'boolean') fail(400, 'INVALID_INPUT', 'Le consentement doit être explicite.');
   return result;
 }
