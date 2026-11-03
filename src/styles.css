@@ -142,3 +142,32 @@
     color: var(--color-foreground);
   }
 }
+
+/* Sankofa contemporary African identity: shared roles, not country certification. */
+:root {
+  --one-ink: oklch(0.28 0.036 163);
+  --one-muted: oklch(0.49 0.022 163);
+  --one-paper: oklch(0.99 0.003 150);
+  --one-surface: oklch(0.97 0.009 150);
+  --one-line: oklch(0.88 0.017 155);
+  --one-forest: oklch(0.37 0.075 163);
+  --one-coral: oklch(0.58 0.17 28);
+  --one-gold: oklch(0.83 0.12 85);
+  --one-contrast: oklch(0.99 0.005 90);
+  --one-wash: oklch(0.94 0.032 160);
+  --one-overlay: oklch(0.22 0.035 163 / 72%);
+  --one-shadow: 0 10px 28px oklch(0.25 0.03 160 / 8%);
+  --primary: var(--one-forest);
+  --primary-foreground: var(--one-contrast);
+  --foreground: var(--one-ink);
+  --background: var(--one-paper);
+  --ring: var(--one-coral);
+}
+.dark {
+  --one-ink: oklch(0.94 0.015 150);
+  --one-muted: oklch(0.76 0.02 150);
+  --one-paper: oklch(0.22 0.025 160);
+  --one-surface: oklch(0.27 0.035 160);
+  --one-line: oklch(0.4 0.025 160);
+  --one-wash: oklch(0.32 0.05 160);
+}
