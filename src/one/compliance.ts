@@ -1,13 +1,23 @@
 import { countryName, countryPack } from './countries';
 import type { Business, DocumentItem, RecordItem } from './types';
 
-export const EVIDENCE_FIELDS = ['identityDocumentId', 'seatDocumentId', 'constitutionDocumentId'] as const;
-export const WORKFLOW_FIELDS = ['reviewNote', 'reviewedBy', 'reviewedAt', 'nationalSource', 'nationalValidation', 'depositReference', 'depositDate', 'depositAuthority', 'depositDocumentId', 'depositRecordedBy', 'depositRecordedAt', 'officialReference', 'officialDocumentId', 'officialSource', 'officialDate', 'officialRecordedBy', 'officialRecordedAt', 'officialChecksum', 'officialVerificationNote'];
-export const FORMALIZATION_STAGES = ['DRAFT', 'IN_REVIEW', 'APPROVED', 'DEPOSIT_REPORTED', 'OFFICIAL_PROOF_RECORDED'] as const;
-export const formalizationStageLabels: Record<string, string> = {
-  DRAFT: 'Demande préparée', IN_REVIEW: 'Revue humaine', APPROVED: 'Revue interne validée',
-  DEPOSIT_REPORTED: 'Dépôt renseigné par l’équipe', OFFICIAL_PROOF_RECORDED: 'Preuve externe contrôlée humainement',
+export const EVIDENCE_FIELDS = ['identityDocumentId', 'seatDocumentId', 'constitutionDocumentId', 'criminalRecordDocumentId', 'residenceDocumentId'] as const;
+// Only the client's national ID card is mandatory. Other pieces can be prepared by Sankofa,
+// which lengthens the submission delay: non-personal pieces (seat, statutes) vs personal ones.
+export const NON_PERSONAL_FIELDS = ['seatDocumentId', 'constitutionDocumentId'] as const;
+export const PERSONAL_FIELDS = ['criminalRecordDocumentId', 'residenceDocumentId'] as const;
+export const evidenceLabels: Record<string, string> = {
+  identityDocumentId: 'Carte nationale d’identité (obligatoire)', seatDocumentId: 'Justificatif du siège / bail',
+  constitutionDocumentId: 'Statuts / acte constitutif', criminalRecordDocumentId: 'Extrait de casier judiciaire', residenceDocumentId: 'Certificat de résidence',
 };
+export function submissionDelay(data: Record<string, unknown>) {
+  const required = (key: string) => key !== 'constitutionDocumentId' || data['legalForm'] !== 'EI';
+  const missingPersonal = PERSONAL_FIELDS.filter(key => !data[key]);
+  const missingOther = NON_PERSONAL_FIELDS.filter(key => required(key) && !data[key]);
+  if (missingPersonal.length) return { hours: 72, label: '3 jours maximum', missing: [...missingPersonal, ...missingOther] };
+  if (missingOther.length) return { hours: 24, label: '1 jour', missing: missingOther };
+  return { hours: 12, label: '12 heures', missing: [] as string[] };
+}
 export function dossierChecks(business: Business, record: RecordItem, documents: DocumentItem[]) {
   const fields = record.data;
   const linked = (key: string) => documents.some(document => document.id === fields[key] && document.category !== 'Formalisation');
@@ -15,9 +25,7 @@ export function dossierChecks(business: Business, record: RecordItem, documents:
     { key: 'country', label: `Pays : ${countryName(business.country)}`, ok: Boolean(countryPack(business.country)) },
     { key: 'identity', label: 'Dénomination, activité, siège et dirigeant déclarés', ok: ['companyName', 'activity', 'address', 'manager'].every(key => typeof fields[key] === 'string' && String(fields[key]).trim().length > 0) },
     { key: 'form', label: 'Forme juridique cohérente avec l’entreprise', ok: fields['legalForm'] === business.legalForm },
-    { key: 'identityDocumentId', label: 'Pièce d’identité liée au dossier', ok: linked('identityDocumentId') },
-    { key: 'seatDocumentId', label: 'Justificatif du siège lié au dossier', ok: linked('seatDocumentId') },
-    ...(fields['legalForm'] === 'EI' ? [] : [{ key: 'constitutionDocumentId', label: 'Projet de statuts / acte constitutif lié au dossier', ok: linked('constitutionDocumentId') }]),
+    { key: 'identityDocumentId', label: 'Carte nationale d’identité du client liée au dossier', ok: linked('identityDocumentId') },
   ];
 }
 export function formalizationNextAction(status: string) {
