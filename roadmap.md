@@ -122,3 +122,12 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] 20. ARTCI et politique de confidentialité
 - [x] 21. Tableau de bord dirigeant
 - [x] Accueil : nouvelle phrase, téléphone = WhatsApp, options DFE et CNPS sur la carte formalisation
+
+## Demande du 3 nov. 23:26
+- [ ] Parrainage (item 11)
+- [ ] Accueil : boutons sur Créer/Gérer/Sécuriser/Développer (Créer → simulateur, autres → abonnements)
+- [ ] Accueil : « Cliquez ci-dessous pour voir Sankofa One dans votre pays », retirer « Choisissez votre pays » du menu
+- [ ] Pied de page : numéro sous « Téléphone et WhatsApp »
+- [ ] Photo d’accueil : entrepreneurs de toutes les régions d’Afrique (nord arabe, est, ouest, centre, sud)
+- [ ] Protection contre la copie (robots IA, iframes, scraping)
+- [ ] Contrôle de sécurité page par page
