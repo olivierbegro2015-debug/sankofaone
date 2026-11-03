@@ -106,9 +106,9 @@
 .one-welcome-top{display:flex;justify-content:center;padding:22px 24px 18px;background:var(--one-paper);border-bottom:1px solid var(--one-line)}
 .one-welcome-top .one-welcome-logo{width:min(340px,78%);height:auto;border-radius:0;box-shadow:none;filter:drop-shadow(0 1px 0 oklch(0.24 0.07 265 / 55%)) drop-shadow(0 2px 6px oklch(0.24 0.07 265 / 18%))}
 .one-welcome-story h1.one-welcome-brand{font-size:40px;color:var(--one-gold);margin:10px 0 4px}
-.one-guide{max-height:min(640px,calc(100vh - 110px));overflow:auto}
+.one-guide{max-height:calc(100vh - 100px);overflow:auto}
 .one-guide .sim-chat{margin-top:14px;box-shadow:none}
 .one-guide .sim-chat-head{position:static;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center}
 .one-guide .sim-chat *{font-size:13px;line-height:1.55}
 .one-guide .sim-chat strong,.one-guide .sim-chat b{font-weight:700}
-.one-guide .sim-msgs{max-height:300px;overflow:auto}
+.one-guide .sim-msgs{max-height:min(260px,32vh);overflow:auto}
