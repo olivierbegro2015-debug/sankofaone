@@ -179,3 +179,5 @@
   --one-line: oklch(0.36 0.05 265);
   --one-wash: oklch(0.28 0.06 265);
 }
+.sim-top, .one-welcome-top, .one-header { border-bottom: 6px solid transparent; border-image: var(--one-kente) 1; }
+.sim .sim-card { border-top: 4px solid var(--one-coral); }
