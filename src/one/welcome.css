@@ -79,3 +79,7 @@
 .sim-option{margin-top:.8rem}.sim-option select{font:inherit;padding:.6rem;border-radius:10px;border:1px solid var(--one-gold);background:var(--card);width:100%}
 .sim-edfe{display:inline-block;margin-top:.4rem;padding:.5rem 1rem;border-radius:999px;background:var(--one-navy-deep);color:var(--one-gold);font-weight:700;text-decoration:none}
 .wl-price strong{font-size:1.45rem !important;white-space:nowrap}
+.cp-local { margin-top: 1rem; text-align: start; }
+.cp-local h3 { margin: 1rem 0 .4rem; }
+.cp-local ul { list-style: none; padding: 0; display: grid; gap: .25rem; }
+.cp-local ol { padding-inline-start: 1.2rem; display: grid; gap: .25rem; }
