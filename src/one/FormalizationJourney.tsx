@@ -23,7 +23,7 @@ export function FormalizationJourney({ business, item, documents, onRefresh }: P
     try {
       await request(`/v2/businesses/${business.id}/formalizations/${item.id}`, { method: 'PATCH', body: JSON.stringify({ data: links }) });
       setLinks({}); setNotice('Pièces rattachées au dossier.'); onRefresh();
-    } catch (e) { setError(e instanceof Error ? e.message : 'Enregistrement impossible.'); }
+    } catch (e) { setError(e instanceof Error ? e.message : L("Enregistrement impossible.")); }
     finally { setBusy(false); }
   }
   async function download(documentId: string) {
@@ -33,12 +33,12 @@ export function FormalizationJourney({ business, item, documents, onRefresh }: P
       const bytes = Uint8Array.from(atob(file.contentBase64), character => character.charCodeAt(0));
       const url = URL.createObjectURL(new Blob([bytes], { type: file.mimeType }));
       const anchor = document.createElement('a'); anchor.href = url; anchor.download = file.name; anchor.click(); URL.revokeObjectURL(url);
-    } catch (e) { setError(e instanceof Error ? e.message : 'Document indisponible.'); }
+    } catch (e) { setError(e instanceof Error ? e.message : L("Document indisponible.")); }
     finally { setBusy(false); }
   }
   return <section className="one-journey" aria-label={`Parcours de ${item.title}`}>
     <h3>Parcours de formalisation · {countryName(business.country)}</h3>
-    <ol className="one-journey-stages">{FORMALIZATION_STAGES.map((stage, index) => <li key={stage} aria-current={item.status === stage ? 'step' : undefined}><span>{index + 1}</span>{formalizationStageLabels[stage]}</li>)}</ol>
+    <ol className="one-journey-stages">{FORMALIZATION_STAGES.map((stage, index) => <li key={stage} aria-current={item.status === stage ? L("step") : undefined}><span>{index + 1}</span>{formalizationStageLabels[stage]}</li>)}</ol>
     <p className="one-journey-note">{L("Contrôles de préparation Sankofa One, non exhaustifs. Le droit OHADA commun ne remplace pas les exigences nationales, sectorielles ou liées à votre situation.")}</p>
     <ul className="one-journey-checks">{checks.map(check => <li key={check.key}>{check.ok ? <Check size={16} /> : <Circle size={16} />}<span>{check.label}</span></li>)}</ul>
     <p><strong>Délai de dépôt estimé : {delay.label}.</strong> Seule la CNI ou le passeport est obligatoire ; Sankofa prépare les autres pièces manquantes (12 h si tout est fourni, 1 jour s’il manque des pièces non personnelles, 3 jours maximum s’il manque des pièces personnelles).{delay.missing.length > 0 && <> À préparer par Sankofa : {delay.missing.map(key => evidenceLabels[key]).join(', ')}.</>}</p>

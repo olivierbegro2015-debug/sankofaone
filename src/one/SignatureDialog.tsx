@@ -29,7 +29,7 @@ export function SignatureDialog({ businessId, document, defaultName, onClose, on
       const png = canvas.current.toDataURL('image/png').split(',')[1] ?? '';
       const signed = await request<DocumentItem>(`/v2/businesses/${businessId}/documents/${document.id}/sign`, { method: 'POST', body: JSON.stringify({ signerName: name, consent, signaturePng: png }) });
       onSigned(signed);
-    } catch (e) { setError(e instanceof Error ? e.message : 'Signature impossible.'); }
+    } catch (e) { setError(e instanceof Error ? e.message : L("Signature impossible.")); }
     finally { setBusy(false); }
   }
   return <Dialog open={Boolean(document)} onOpenChange={open => { if (!open) onClose(); }}>
@@ -41,7 +41,7 @@ export function SignatureDialog({ businessId, document, defaultName, onClose, on
       <Button type="button" variant="ghost" size="sm" onClick={clear}><RotateCcw />{L("Effacer")}</Button>
       <label className="flex gap-2 text-sm"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} /><span>J’ai lu ce document et je consens à le signer électroniquement. Un certificat (date, heure, identité ONE ID, empreinte du document) sera ajouté.</span></label>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-      <Button disabled={busy || !drawn || !consent || !name.trim()} onClick={() => void sign()}><PenLine />{busy ? 'Signature…' : 'Signer le document'}</Button>
+      <Button disabled={busy || !drawn || !consent || !name.trim()} onClick={() => void sign()}><PenLine />{busy ? L("Signature…") : L("Signer le document")}</Button>
     </DialogContent>
   </Dialog>;
 }
