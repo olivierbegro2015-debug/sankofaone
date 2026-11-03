@@ -11,8 +11,8 @@ export interface LedgerEntry { id: string; businessId: string; label: string; da
 export interface Workspace { business: Business; records: RecordItem[]; documents: DocumentItem[]; audit: AuditItem[]; connectors: Connector[]; journal: LedgerEntry[]; }
 export interface Session { user: User; businesses: Business[]; mode: 'development'; isAdmin?: boolean; }
 export interface NotificationItem { id: string; businessId: string | null; title: string; body: string; readAt: string | null; createdAt: string; }
-export interface AdminReviewItem extends RecordItem { businessName: string; }
+export interface AdminReviewItem extends RecordItem { businessName: string; business?: Business; }
 export interface AdminOverview { businesses: number; users: number; inReview: number; generated: number; }
 export interface CreateInput { title: string; data: Record<string, string | number | boolean>; }
 export const KIND_LABELS: Record<ResourceKind, string> = { formalizations: 'Formalisation', invoices: 'Facture', contracts: 'Contrat', obligations: 'Obligation', financing: 'Financement', opportunities: 'Opportunité', tickets: 'Assistance', permits: 'Agrément' };
-export const STATUS_LABELS: Record<string, string> = { DRAFT: 'Brouillon', INCOMPLETE: 'À compléter', IN_REVIEW: 'En revue', APPROVED: 'Validé en interne', PREPARED: 'Dossier préparé', OPEN: 'Ouvert', IN_PROGRESS: 'En cours', WON: 'Gagnée', LOST: 'Perdue', CLOSED: 'Clôturé', REVOKED: 'Consentement révoqué' };
+export const STATUS_LABELS: Record<string, string> = { DEPOSIT_REPORTED: 'Dépôt renseigné', OFFICIAL_PROOF_RECORDED: 'Preuve externe contrôlée humainement', DRAFT: 'Brouillon', INCOMPLETE: 'À compléter', IN_REVIEW: 'En revue', APPROVED: 'Validé en interne', PREPARED: 'Dossier préparé', OPEN: 'Ouvert', IN_PROGRESS: 'En cours', WON: 'Gagnée', LOST: 'Perdue', CLOSED: 'Clôturé', REVOKED: 'Consentement révoqué' };
