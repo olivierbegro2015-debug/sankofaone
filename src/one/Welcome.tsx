@@ -5,7 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import './one.css';
 import './africa.css';
 import './welcome.css';
-import atelierImage from '@/assets/sankofa-entreprises-africaines.jpg';
+import atelierImage from '@/assets/entrepreneurs-afrique.jpg';
 import logoImage from '@/assets/sankofa-one-logo-deep.png';
 import { COUNTRIES, NATIONAL_FORMALIZATION } from './countries';
 import { flagBand } from './flags';
@@ -109,7 +109,7 @@ export function Welcome({ country }: { country?: string } = {}) {
           <Link to="/djeli" className="wl-btn wl-btn-ghost"><MessageCircle size={18} />{t.ctaDjeli}</Link>
         </div>
         <GuidedTour steps={[t.s1, t.s3, t.s2]} />
-        <div className="wl-photo"><img src={atelierImage} alt="Plusieurs entreprises africaines : couture, téléphonie, coiffure, maquis, marché et jeunes entrepreneurs" width={1536} height={1024} /></div>
+        <div className="wl-photo"><img src={atelierImage} alt="Entrepreneurs d’Afrique du Nord, de l’Est, de l’Ouest, du Centre et du Sud réunis" width={1536} height={1024} /></div>
       </section>
 
       <section className="wl-card" id="acces">
