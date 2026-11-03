@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from '@tanstack/react-router';
+import { createFileRoute } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { useServerFn } from '@tanstack/react-start';
@@ -35,7 +35,8 @@ function Simulator() {
   const isForm = ['EI', 'SARL', 'SARLU', 'SAS', 'SASU'].includes(form);
   const est = isForm ? quote(form, { monthlyRent: rent }) : null;
   return <div className="sim">
-    <header className="sim-top"><img src={logo.url} alt="Sankofa One by Legalis Africa" /><Link to="/">Mon espace →</Link></header>
+    <header className="sim-top"><img src={logo.url} alt="Sankofa One by Legalis Africa" /><nav className="sim-auth"><a href="/?mode=signup">Créer mon compte</a><a href="/?mode=otp">Connexion par code e-mail</a><span title="Disponible dès l’activation du service SMS">Code SMS · bientôt</span><a href="/?mode=signin">Se connecter</a></nav></header>
+    <section className="sim-pitch"><b>Sankofa One</b>, le guichet numérique de l’entrepreneur africain — de la formalisation à la croissance.</section>
     <main className="sim-main">
       <div style={{ display: 'grid', gap: '1.5rem', minWidth: 0 }}>
         <section className="sim-card" aria-live="polite">
@@ -55,7 +56,7 @@ function Simulator() {
             {result.requiresHumanReview && <p className="sim-note">Un juriste Legalis Africa vérifiera votre cas avant toute démarche.</p>}
             {est && <><h2>Estimation des frais</h2><label className="sim-note" style={{ display: 'grid', gap: '.25rem', marginBottom: '.5rem' }}>Loyer mensuel du local (bail obligatoire)<input type="number" min={0} step={1000} value={rent || ''} placeholder="Ex. 100000" onChange={e => setRent(Math.max(0, Number(e.target.value) || 0))} style={{ padding: '.5rem', border: '1px solid var(--one-line)', borderRadius: 8 }} /></label><p className="sim-note">Loyers annuels (12 mois) : <b>{fcfa(rent * 12)}</b></p><table className="sim-table"><tbody>{est.lines.map(l => <tr key={l.label}><td>{l.label}</td><td>{fcfa(l.amount)}</td></tr>)}<tr className="total"><td>Total indicatif</td><td>{fcfa(est.total)}</td></tr></tbody></table>
               </>}
-            <div style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap' }}><Button asChild><Link to="/">Sauvegarder et poursuivre</Link></Button><Button variant="outline" onClick={() => setAnswers({})}><RotateCcw />Recommencer</Button></div>
+            <div style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap' }}><Button asChild><a href="/?mode=signup">Sauvegarder et poursuivre</a></Button><Button variant="outline" onClick={() => setAnswers({})}><RotateCcw />Recommencer</Button></div>
           </div>}
         </section>
         <section className="sim-card"><h2>Abonnements</h2><div className="sim-plans">{SUBSCRIPTIONS.map(s => <div key={s.code}><span>{s.label}</span><b>{s.monthly ? `${fcfa(s.monthly)}/mois` : 'Sur devis'}</b>{s.code !== 'GE' && <PayButton product={s.code as 'TPE' | 'PME'} label="S’abonner" />}</div>)}</div><p className="sim-note"><b>Honoraires de formalisation sur Sankofa One : 20 000 FCFA</b>, hors frais réglementaires CEPICI.</p></section>
