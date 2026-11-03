@@ -43,6 +43,13 @@
       "when": 1793743952538,
       "tag": "0005_newsletter_subscribers",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1793747702017,
+      "tag": "0006_public_business_profile",
+      "breakpoints": true
     }
   ]
 }
