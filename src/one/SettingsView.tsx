@@ -39,7 +39,7 @@ export function SettingsView({ session, business, connectors, onBusinessCreated,
 
 const ACTION_LABELS: Record<string, string> = { DEMO_INITIALIZED: 'Espace de démonstration initialisé', BUSINESS_CREATED: 'Profil entreprise créé', DOCUMENT_UPLOADED: 'Document ajouté', DOCUMENT_DOWNLOADED: 'Document téléchargé', DOCUMENT_DEDUPLICATED: 'Document déjà conservé', EVIDENCE_EXPORTED: 'Dossier exporté', FINANCING_CONSENT_REVOKED: L("Intention de partage retirée") };
 function actionLabel(action: string) {
-  if (ACTION_LABELS[action]) return ACTION_LABELS[action];
+  if (ACTION_LABELS[action]) return L(ACTION_LABELS[action]);
   const domain: Record<string, string> = { FORMALIZATIONS: 'Dossier de création', INVOICES: 'Facture brouillon', CONTRACTS: 'Contrat', OBLIGATIONS: 'Obligation', FINANCING: 'Dossier de financement', OPPORTUNITIES: 'Opportunité', TICKETS: 'Demande d’assistance', PERMITS: 'Dossier d’agrément', JOURNAL: L("Écriture comptable") };
   const state: Record<string, string> = { CREATED: 'créé', UPDATED: 'modifié', IN_REVIEW: 'en revue', APPROVED: 'validé en interne', PREPARED: 'préparé', DRAFT: 'repris en brouillon', CLOSED: 'clôturé', IN_PROGRESS: 'en cours', WON: 'gagnée', LOST: 'perdue' };
   for (const [prefix, label] of Object.entries(domain)) if (action.startsWith(prefix + '_')) return `${label} · ${state[action.slice(prefix.length + 1)] || 'mis à jour'}`;
