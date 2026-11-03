@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { request } from './api';
 import type { DocumentItem } from './types';
+import { L } from './appI18n';
 
 type Props = { businessId: string; document: DocumentItem | null; defaultName: string; onClose: () => void; onSigned: (d: DocumentItem) => void };
 
@@ -33,11 +34,11 @@ export function SignatureDialog({ businessId, document, defaultName, onClose, on
   }
   return <Dialog open={Boolean(document)} onOpenChange={open => { if (!open) onClose(); }}>
     <DialogContent>
-      <DialogHeader><DialogTitle>Signer électroniquement</DialogTitle><DialogDescription>{document?.name}</DialogDescription></DialogHeader>
-      <label className="grid gap-1 text-sm">Nom du signataire<input className="rounded-md border border-input bg-background px-3 py-2" value={name} onChange={e => setName(e.target.value)} maxLength={120} /></label>
-      <p className="text-sm">Tracez votre signature avec le doigt ou la souris :</p>
-      <canvas ref={canvas} width={600} height={200} aria-label="Zone de signature" className="w-full touch-none rounded-md border border-input bg-background" onPointerDown={down} onPointerMove={move} onPointerUp={() => { drawing.current = false; }} onPointerLeave={() => { drawing.current = false; }} />
-      <Button type="button" variant="ghost" size="sm" onClick={clear}><RotateCcw />Effacer</Button>
+      <DialogHeader><DialogTitle>{L("Signer électroniquement")}</DialogTitle><DialogDescription>{document?.name}</DialogDescription></DialogHeader>
+      <label className="grid gap-1 text-sm">{L("Nom du signataire")}<input className="rounded-md border border-input bg-background px-3 py-2" value={name} onChange={e => setName(e.target.value)} maxLength={120} /></label>
+      <p className="text-sm">{L("Tracez votre signature avec le doigt ou la souris :")}</p>
+      <canvas ref={canvas} width={600} height={200} aria-label={L("Zone de signature")} className="w-full touch-none rounded-md border border-input bg-background" onPointerDown={down} onPointerMove={move} onPointerUp={() => { drawing.current = false; }} onPointerLeave={() => { drawing.current = false; }} />
+      <Button type="button" variant="ghost" size="sm" onClick={clear}><RotateCcw />{L("Effacer")}</Button>
       <label className="flex gap-2 text-sm"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} /><span>J’ai lu ce document et je consens à le signer électroniquement. Un certificat (date, heure, identité ONE ID, empreinte du document) sera ajouté.</span></label>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       <Button disabled={busy || !drawn || !consent || !name.trim()} onClick={() => void sign()}><PenLine />{busy ? 'Signature…' : 'Signer le document'}</Button>
