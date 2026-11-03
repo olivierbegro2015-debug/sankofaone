@@ -79,7 +79,7 @@ export function Welcome() {
     : mode === 'otp' ? (otpSent ? 'Vérifier le code' : 'Recevoir mon code')
     : 'Se connecter';
 
-  return <div className="one-welcome"><section className="one-welcome-story"><img className="one-africa-image" src={atelierImage} alt="" width={1536} height={1024} /><span className="one-welcome-label">VOTRE ENTREPRISE. TOUT SIMPLEMENT.</span><h1>Sankofa One</h1><p>Vos ambitions prennent racine. Votre entreprise avance.</p><div className="one-welcome-spaces">{spaces.map(s => <span key={s.id}><s.icon size={20} />{s.title}</span>)}</div><footer>CÔTE D’IVOIRE <span>·</span> CONÇU POUR LES ENTREPRENEURS</footer></section>
+  return <div className="one-welcome"><section className="one-welcome-story"><img className="one-africa-image" src={atelierImage} alt="" width={1536} height={1024} /><span className="one-welcome-label">VOTRE ENTREPRISE. TOUT SIMPLEMENT.</span><h1 className="one-welcome-brand"><img className="one-welcome-logo" src={logoAsset.url} alt="Sankofa One, par Legalis Africa" width={480} height={210} /></h1><p>Vos ambitions prennent racine. Votre entreprise avance.</p><div className="one-welcome-spaces">{spaces.map(s => <span key={s.id}><s.icon size={20} />{s.title}</span>)}</div><div className="one-welcome-links"><Link to="/simulateur"><Sparkles size={16} />Simulateur juridique</Link><Link to="/simulateur"><ArrowRight size={16} />Parler à Djeli, notre IA</Link></div><footer>CÔTE D’IVOIRE <span>·</span> CONÇU POUR LES ENTREPRENEURS</footer></section>
     <section className="one-welcome-form"><span className="one-welcome-country">🇨🇮 &nbsp; Pays pilote · Côte d’Ivoire</span>
       <form className="one-welcome-form-inner" onSubmit={submit}>
         <span className="one-eyebrow">BIENVENUE SUR SANKOFA ONE</span>
