@@ -5,7 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import './one.css';
 import './africa.css';
 import atelierImage from '@/assets/sankofa-african-atelier.jpg';
-import logoImage from '@/assets/sankofa-one-logo-gold.png';
+import logoImage from '@/assets/sankofa-one-logo-deep.png';
 
 const spaces = [
   { id: 'create', title: 'Créer', icon: CirclePlus },
