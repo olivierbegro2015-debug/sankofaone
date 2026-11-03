@@ -42,3 +42,8 @@
 .sim-auth span { color: var(--one-contrast); opacity: .6; font-size: .8rem; }
 .sim-pitch { text-align: center; padding: .9rem 1rem; background: var(--one-wash); color: var(--one-forest); font-size: 1.05rem; }
 .sim-pitch b { color: var(--one-coral); }
+.sim-lease { display: grid; gap: .4rem; margin: .5rem 0 .75rem; padding: .8rem .9rem; border: 1px solid var(--one-line); border-radius: 12px; background: var(--one-paper); }
+.sim-lease label { font-weight: 600; font-size: .92rem; }
+.sim-lease input { padding: .55rem .75rem; border: 1px solid var(--one-line); border-radius: 8px; background: var(--one-surface); color: var(--one-ink); font: inherit; width: 100%; box-sizing: border-box; }
+.sim-lease-help { margin: 0; font-size: .84rem; color: var(--one-muted); line-height: 1.6; }
+.sim-lease-help b { color: var(--one-ink); }

@@ -54,8 +54,16 @@ function Simulator() {
             {result.alternative && <p>Alternative : <b>{result.alternative}</b></p>}
             <ul>{result.reasons.map(r => <li key={r}>{r}</li>)}</ul>
             {result.requiresHumanReview && <p className="sim-note">Un juriste Legalis Africa vérifiera votre cas avant toute démarche.</p>}
-            {est && <><h2>Estimation des frais</h2><label className="sim-note" style={{ display: 'grid', gap: '.25rem', marginBottom: '.5rem' }}>Loyer mensuel du local (bail obligatoire)<input type="number" min={0} step={1000} value={rent || ''} placeholder="Ex. 100000" onChange={e => setRent(Math.max(0, Number(e.target.value) || 0))} style={{ padding: '.5rem', border: '1px solid var(--one-line)', borderRadius: 8 }} /></label><p className="sim-note">Loyers annuels (12 mois) : <b>{fcfa(rent * 12)}</b></p><table className="sim-table"><tbody>{est.lines.map(l => <tr key={l.label}><td>{l.label}</td><td>{fcfa(l.amount)}</td></tr>)}<tr className="total"><td>Total indicatif</td><td>{fcfa(est.total)}</td></tr></tbody></table>
-              </>}
+            {est && <><h2>Estimation des frais</h2>
+              <div className="sim-lease">
+                <label htmlFor="sim-rent">Loyer mensuel du local</label>
+                <input id="sim-rent" type="number" min={0} step={1000} value={rent || ''} placeholder="Ex. 100 000" onChange={e => setRent(Math.max(0, Number(e.target.value) || 0))} />
+                <p className="sim-lease-help"><b>Le bail est obligatoire.</b> Il crée deux frais :<br />
+                  1. Enregistrement : 2,5 % des loyers d’un an — {fcfa(rent)} × 12 = <b>{fcfa(rent * 12)}</b>, soit <b>{fcfa(Math.round(rent * 12 * 0.025))}</b>.<br />
+                  2. Timbres : 8 000 FCFA fixes, quel que soit le loyer.</p>
+              </div>
+              <table className="sim-table"><tbody>{est.lines.map(l => <tr key={l.label}><td>{l.label}</td><td>{fcfa(l.amount)}</td></tr>)}<tr className="total"><td>Total indicatif</td><td>{fcfa(est.total)}</td></tr></tbody></table>
+            </>}
             <div style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap' }}><Button asChild><a href="/?mode=signup#acces">Sauvegarder et poursuivre</a></Button><Button variant="outline" onClick={() => setAnswers({})}><RotateCcw />Recommencer</Button></div>
           </div>}
         </section>
