@@ -44,7 +44,7 @@ function Simulator() {
             <div className="sim-progress"><span style={{ width: `${(step / 7) * 100}%` }} /></div>
             <h2>{q.q}</h2>
             <div className="sim-options">{q.a.map(([code, label]) => <button key={code} onClick={() => setAnswers(a => ({ ...a, [q.id]: code }))}>{label}</button>)}</div>
-            {step > 0 && <Button variant="ghost" className="mt-3" onClick={() => { const prev = QUESTIONS[step - 1].id; setAnswers(a => { const n = { ...a }; delete n[prev]; return n; }); }}><ArrowLeft />Retour</Button>}
+            {step > 0 && <Button variant="ghost" className="mt-3" onClick={() => { const prev = QUESTIONS[step - 1]!.id; setAnswers(a => { const n = { ...a }; delete n[prev]; return n; }); }}><ArrowLeft />Retour</Button>}
           </> : result && <div className="sim-result">
             <span className="sim-badge">Pré-diagnostic non opposable · {result.rulesetVersion}</span>
             <p>Piste recommandée</p><strong>{result.recommended}</strong>
