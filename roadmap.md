@@ -92,3 +92,26 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Djeli aigle blanc et or
 - [x] Appliquer la charte Akan (kente, adinkra) avec le vrai logo
 - [x] CGU, CGV, mentions légales, newsletter, contacts, réseaux sociaux
+
+## Améliorations (liste du 3 novembre 2026, pas à pas)
+- [x] 2. Retirer « Kora » de tout ce que voit le client
+- [ ] 1. Traduire espace client, simulateur et connexion
+- [ ] 3. Prix indicatifs en monnaie locale (taux à valider)
+- [ ] 4. Guide animé des 3 étapes sur l’accueil
+- [ ] 5. Avis clients et logos partenaires (contenus réels à fournir)
+- [ ] 6. Alertes WhatsApp — bloqué : compte WhatsApp Business
+- [ ] 7. Mobile Money — bloqué : compte marchand CinetPay
+- [ ] 8. Comptabilité SYSCOHADA simplifiée
+- [ ] 9. Factures FNE — bloqué : accès DGI
+- [ ] 10. Suivi visuel du dossier
+- [ ] 11. Parrainage
+- [ ] 12. Djeli vocal en langues locales — validation locuteurs natifs
+- [ ] 13. Annuaire des entreprises vérifiées (QR code)
+- [ ] 14. Alertes marchés publics
+- [ ] 15. Formations
+- [ ] 16. Score de crédit et banques — partenaires requis
+- [ ] 17. Espace partenaires comptables/juristes
+- [ ] 18. SMS à la connexion — bloqué : fournisseur SMS refusé
+- [ ] 19. Signature qualifiée — bloqué : prestataire agréé
+- [ ] 20. ARTCI et politique de confidentialité
+- [ ] 21. Tableau de bord dirigeant
