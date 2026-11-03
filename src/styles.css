@@ -185,3 +185,6 @@
 }
 .sim-top, .one-welcome-top, .one-header { border-bottom: 6px solid transparent; border-image: var(--one-kente) 1; }
 .sim .sim-card { border-top: 4px solid var(--one-coral); }
+
+/* Guidance notes in small grey type are removed from every screen. */
+.sim-note, .one-journey-note, .wl-pilot, .aux-panel-foot, .one-ledger-note, .one-r-note { display: none !important; }
