@@ -17,7 +17,6 @@ const T: Record<string, Row> = {
   'Juridique': r('Legal', 'Jurídico', 'Jurídico', 'قانوني'),
   'Financier': r('Financial', 'Financeiro', 'Financiero', 'مالي'),
   'Fiscal': r('Tax', 'Fiscal', 'Fiscal', 'ضريبي'),
-  'Financement': r('Financing', 'Financiamento', 'Financiación', 'التمويل'),
   'Autre': r('Other', 'Outro', 'Otro', 'أخرى'),
   'Tous': r('All', 'Todos', 'Todos', 'الكل'),
   'Signés': r('Signed', 'Assinados', 'Firmados', 'موقّعة'),
