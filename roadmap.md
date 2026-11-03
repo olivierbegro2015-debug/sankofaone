@@ -73,3 +73,5 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Coopératives, associations, ONG, fondations après le simulateur
 - [x] Photo accueil multi-entreprises, bande = drapeau du pays, notes grises supprimées
 - [ ] Modèles de statuts coopératives / associations / ONG / fondations à fournir (pas encore générés)
+- [x] Abonnements TPE/PME utilisables
+- [x] Liste des améliorations technologiques (réponse)

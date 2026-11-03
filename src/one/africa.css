@@ -136,3 +136,10 @@
 .one-button { background: linear-gradient(135deg, var(--one-forest), var(--one-navy-deep)); }
 .one-hero { border-bottom: 7px solid transparent !important; border-image: var(--one-kente) 1 !important; }
 .one-space-card .one-space-icon { background: linear-gradient(135deg, var(--one-coral), var(--one-gold)) !important; color: var(--one-navy-deep) !important; }
+.one-plans{margin:1.5rem 0}.one-plans h2{margin:0 0 .3rem;color:var(--one-navy)}
+.one-plans-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem;margin-top:1rem}
+.one-plans article{border:1px solid var(--border);border-top:5px solid var(--one-gold);border-radius:16px;padding:1.2rem;background:var(--card);display:flex;flex-direction:column;gap:.5rem}
+.one-plans article.on{border-color:var(--one-gold);box-shadow:0 0 0 2px var(--one-gold)}
+.one-plans header{display:flex;justify-content:space-between;align-items:baseline}.one-plans header strong{font-size:1.3rem;color:var(--one-navy)}.one-plans header span{font-weight:700;color:var(--one-navy)}
+.one-plans em{font-style:normal;font-weight:600;color:var(--one-gold)}.one-plans p{margin:0}
+.one-plans ul{list-style:none;padding:0;margin:.3rem 0 .8rem;display:grid;gap:.4rem;flex:1}.one-plans li{display:flex;gap:.4rem;align-items:flex-start}.one-plans li svg{flex:none;margin-top:3px;color:var(--one-kente-green)}

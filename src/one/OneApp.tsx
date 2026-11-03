@@ -18,6 +18,7 @@ import './one.css';
 import './africa.css';
 import { countryName, countryPack } from './countries';
 import { flagBand } from './flags';
+import { Subscriptions } from './Subscriptions';
 import atelierImage from '@/assets/sankofa-african-atelier.jpg';
 
 const spaces = [
@@ -112,6 +113,7 @@ export default function OneApp() {
     setKind(nextKind || spaces.find(s => s.id === next)?.kind || (next === 'support' ? 'tickets' : kind));
   };
   const business = session?.businesses.find(b => b.id === activeId);
+  useEffect(() => { if (session && new URLSearchParams(window.location.search).get('offre')) { go('settings'); setTimeout(() => document.getElementById('abonnement')?.scrollIntoView({ block: 'start' }), 300); } }, [!!session]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const root = document.documentElement; root.style.setProperty('--one-kente', flagBand(business?.country ?? 'CI')); return () => { root.style.removeProperty('--one-kente'); }; }, [business?.country]);
   const current = workspace?.business.id === activeId ? workspace : null;
   const openNew = (nextKind: ResourceKind) => setDialog({ kind: nextKind });
@@ -169,7 +171,7 @@ export default function OneApp() {
           </>}
           {space === 'documents' && <><PageHeading title="Vos documents, bien gardés." description="Un coffre par entreprise. Des originaux conservés et une empreinte vérifiable." eyebrow="LE SOCLE DE VOS DÉMARCHES" /><DocumentsView key={activeId} business={business} documents={current.documents} onRefresh={() => void refresh()} /></>}
           {space === 'activity' && <><PageHeading title="Chaque action laisse une trace." description="Créations, modifications et téléchargements horodatés dans votre entreprise." eyebrow="JOURNAL D’ACTIVITÉ" /><ActivityView key={activeId} items={current.audit} /></>}
-          {space === 'settings' && <><PageHeading title="Un compte, vos entreprises." description="Retrouvez votre contexte et l’état des services connectés." eyebrow="ONE ID & BUSINESS CORE" /><SettingsView key={activeId} session={session} business={business} connectors={current.connectors} onBusinessCreated={async id => { await loadSession(); setActiveId(id); }} onLogout={() => void logout()} /></>}
+          {space === 'settings' && <><PageHeading title="Un compte, vos entreprises." description="Retrouvez votre contexte et l’état des services connectés." eyebrow="ONE ID & BUSINESS CORE" /><Subscriptions /><SettingsView key={activeId} session={session} business={business} connectors={current.connectors} onBusinessCreated={async id => { await loadSession(); setActiveId(id); }} onLogout={() => void logout()} /></>}
           {space === 'admin' && session.isAdmin && <><PageHeading title="La plateforme, en un coup d’œil." description="Suivi des dossiers, revue des documents générés et supervision des opérations." eyebrow="BACK-OFFICE LEGALIS AFRICA" /><AdminView /></>}
           <footer className="one-footer"><span>SANKOFA ONE <span>·</span> Par LEGALIS AFRICA</span><span><ShieldCheck size={13} />{countryName(business.country)} · Contexte préparatoire</span><button onClick={() => go('support')}>Besoin d’aide ? <ArrowRight size={13} /></button></footer>
         </>}
