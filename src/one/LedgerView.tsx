@@ -28,7 +28,7 @@ export function LedgerView({ business, entries, documents, onRefresh }: Props) {
   const difference = totals.debit - totals.credit;
   const balanced = totals.debit > 0 && Number.isSafeInteger(difference) && difference === 0;
   const filtered = entries.filter((entry) => `${entry.label} ${entry.date} ${entry.lines.map((line) => `${line.account} ${line.label}`).join(' ')}`.toLocaleLowerCase('fr').includes(query.toLocaleLowerCase('fr')));
-  const updateLine = (key: string, field: L("account") | 'label' | 'debit' | 'credit', value: string) => setLines((previous) => previous.map((line) => line.key !== key ? line : { ...line, [field]: value }));
+  const updateLine = (key: string, field: 'account' | 'label' | 'debit' | 'credit', value: string) => setLines((previous) => previous.map((line) => line.key !== key ? line : { ...line, [field]: value }));
 
   const save = async (event: FormEvent) => {
     event.preventDefault(); setError(''); setNotice('');

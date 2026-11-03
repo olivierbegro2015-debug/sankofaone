@@ -13,7 +13,7 @@ const toB64 = (f: File) => new Promise<string>((ok, ko) => { const r = new FileR
 /** Reads a national ID card or passport photo, lets the client correct the values, then files it in the vault and links it. */
 export function IdentityScan({ businessId, recordId, onDone }: { businessId: string; recordId: string; onDone: () => void }) {
   const read = useServerFn(readIdentityDocument);
-  const [file, setFile] = useState<{ f: File; b64: string; mime: L("image/jpeg") | 'image/png' } | null>(null);
+  const [file, setFile] = useState<{ f: File; b64: string; mime: 'image/jpeg' | 'image/png' } | null>(null);
   const [ocr, setOcr] = useState<IdentityOcr | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
