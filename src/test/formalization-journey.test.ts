@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest';
+import { dossierChecks, evidenceError, formalizationNextAction } from '../one/compliance';
+import { COUNTRIES, NATIONAL_FORMALIZATION } from '../one/countries';
+import type { Business, DocumentItem, RecordItem } from '../one/types';
+const business: Business = { id: 'b', name: 'Entreprise', legalForm: 'SARL', country: 'CI', activity: 'Conseil', city: 'Abidjan', status: 'DRAFT', role: 'OWNER' };
+const record: RecordItem = { id: 'r', businessId: 'b', kind: 'formalizations', title: 'Création', status: 'DRAFT', createdAt: '', updatedAt: '', data: { companyName: 'Entreprise', legalForm: 'SARL', activity: 'Conseil', address: 'Abidjan', manager: 'Dirigeant', identityDocumentId: 'id', seatDocumentId: 'seat', constitutionDocumentId: 'statuts' } };
+const documents = ['id', 'seat', 'statuts'].map(id => ({ id, category: 'Entreprise' } as DocumentItem));
+describe('Formalization preparation and external evidence', () => {
+  it('requires dossier-linked supporting pieces rather than any business document', () => {
+    expect(dossierChecks(business, record, documents).every(check => check.ok)).toBe(true);
+    expect(dossierChecks(business, record, []).filter(check => !check.ok).map(check => check.key)).toEqual(['identityDocumentId', 'seatDocumentId', 'constitutionDocumentId']);
+  });
+  it('does not treat a generated dossier as a source supporting piece', () => {
+    expect(dossierChecks(business, record, documents.map(document => ({ ...document, category: 'Formalisation' }))).find(check => check.key === 'identityDocumentId')?.ok).toBe(false);
+  });
+  it('does not require company statutes for an individual enterprise', () => {
+    const checks = dossierChecks({ ...business, legalForm: 'EI' }, { ...record, data: { ...record.data, legalForm: 'EI' } }, documents.slice(0, 2));
+    expect(checks.every(check => check.ok)).toBe(true);
+    expect(checks.some(check => check.key === 'constitutionDocumentId')).toBe(false);
+  });
+  it('rejects a legal form different from the business profile', () => {
+    expect(dossierChecks(business, { ...record, data: { ...record.data, legalForm: 'SAS' } }, documents).find(check => check.key === 'form')?.ok).toBe(false);
+  });
+  it.each(COUNTRIES)('has an explicit national context for $code', country => {
+    expect(NATIONAL_FORMALIZATION[country.code].authority.length).toBeGreaterThan(0);
+    expect(dossierChecks({ ...business, country: country.code }, record, documents)[0].ok).toBe(true);
+  });
+  it('leaves Guinea-Bissau national authority unconfirmed', () => {
+    expect(NATIONAL_FORMALIZATION.GW.confirmed).toBe(false);
+    expect(NATIONAL_FORMALIZATION.GW.source).toBe('');
+  });
+  it('cannot skip review and deposit to record an official proof', () => {
+    expect(evidenceError('DRAFT', 'OFFICIAL_PROOF_RECORDED', { authenticityConfirmed: true }, true)).not.toBe('');
+    expect(evidenceError('APPROVED', 'OFFICIAL_PROOF_RECORDED', { authenticityConfirmed: true }, true)).not.toBe('');
+    expect(formalizationNextAction('OFFICIAL_PROOF_RECORDED')).toBeNull();
+  });
+  it('requires mandate and depositor review to record a deposit', () => {
+    expect(evidenceError('APPROVED', 'DEPOSIT_REPORTED', {}, true)).not.toBe('');
+    expect(evidenceError('APPROVED', 'DEPOSIT_REPORTED', { mandateConfirmed: true }, true)).toBe('');
+  });
+  it('requires external source evidence and human authenticity review', () => {
+    expect(evidenceError('DEPOSIT_REPORTED', 'OFFICIAL_PROOF_RECORDED', {}, true)).not.toBe('');
+    expect(evidenceError('DEPOSIT_REPORTED', 'OFFICIAL_PROOF_RECORDED', { authenticityConfirmed: true }, false)).not.toBe('');
+    expect(evidenceError('DEPOSIT_REPORTED', 'OFFICIAL_PROOF_RECORDED', { authenticityConfirmed: true }, true)).toBe('');
+  });
+});
