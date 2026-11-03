@@ -4,6 +4,7 @@ import { COUNTRIES, NATIONAL_FORMALIZATION } from '@/one/countries';
 import { COUNTRY_LANGUAGES, INTERNATIONAL_LANGS, languageName } from '@/one/simulator';
 import { UI_LANGS, isUiLang } from '@/one/i18n';
 import { useUiLang } from '@/one/useUiLang';
+import { flagBand } from '@/one/flags';
 import logoImage from '@/assets/sankofa-one-logo-deep.png';
 import '@/one/one.css';
 import '@/one/africa.css';
@@ -31,7 +32,7 @@ function CountryPage() {
   const c = COUNTRIES.find(x => x.code === code)!;
   const pack = NATIONAL_FORMALIZATION[code];
   const langs = [...INTERNATIONAL_LANGS, ...(COUNTRY_LANGUAGES[code] ?? [])].filter((v, i, a) => a.indexOf(v) === i);
-  return <div className="one-welcome wl">
+  return <div className="one-welcome wl" style={{ ['--one-kente' as string]: flagBand(code) }}>
     <header className="wl-top">
       <Link to="/"><img className="wl-logo" src={logoImage} alt="Sankofa One" width={1146} height={226} /></Link>
       <nav className="wl-nav">

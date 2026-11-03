@@ -15,7 +15,7 @@ export type Actor = { id: string; name: string; email: string };
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 const kinds = new Set<ResourceKind>(['formalizations', 'invoices', 'contracts', 'obligations', 'financing', 'opportunities', 'tickets', 'permits']);
 const officialStatuses = new Set(['CERTIFIED', 'PAID', 'REGISTERED', 'SIGNED', 'SUBMITTED', 'CONFIRMED', 'TRANSMITTED', 'LEGAL', 'REGISTERED_VERIFIED', 'CERTIFIED_VERIFIED', 'SIGNED_PROOF', 'AUTHORIZED', 'GRANTED']);
-const LEGAL_FORMS = ['EI', 'SARLU', 'SARL', 'SAS', 'SASU'];
+const LEGAL_FORMS = ['EI', 'SARLU', 'SARL', 'SAS', 'SASU', 'SCOOPS', 'COOP-CA', 'ASSOCIATION', 'ONG', 'FONDATION'];
 export const connectors: Connector[] = [
   { id: 'cepici', name: 'CEPICI / RCCM', description: 'Dépôt assisté et suivi de la formalisation.', status: 'BLOCKED', requirement: 'Convention, mandat et preuve de dépôt par un canal habilité.' },
   { id: 'fne', name: 'DGI · FNE', description: 'Circuit de certification fiscale des factures.', status: 'BLOCKED', requirement: 'Profil fiscal validé, autorisation DGI et recette sandbox.' },

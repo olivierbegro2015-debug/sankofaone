@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { ArrowLeft, Building2, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import logoImage from '@/assets/sankofa-one-logo-deep.png';
-import { QUESTIONS, LEGAL_FORMS, simulate, quote, fcfa, type Answers } from '@/one/simulator';
+import { QUESTIONS, LEGAL_FORMS, OTHER_STRUCTURES, simulate, quote, fcfa, type Answers } from '@/one/simulator';
 import '@/one/simulator.css';
 
 export const Route = createFileRoute('/simulateur')({
@@ -63,8 +63,11 @@ function Simulator() {
       {result && <section className="sim-card" aria-labelledby="forms-title">
         <h2 id="forms-title">Les autres formes juridiques</h2>
         <div className="sim-forms">{LEGAL_FORMS.map(f => <article key={f.code} className={result?.recommended === f.code ? 'on' : ''}><b>{f.code}</b><h3>{f.name}</h3><p className="sim-note">{f.who}</p><p>✓ {f.pros}</p><p>⚠ {f.cons}</p></article>)}</div>
-        <p className="sim-note">Orientation générale, non un avis juridique. Une activité réglementée demande une vérification complémentaire.</p>
         <Button asChild><a href={CREATE_URL}><Building2 />Créer mon entreprise</a></Button>
+      </section>}
+      {result && <section className="sim-card" aria-labelledby="other-title">
+        <h2 id="other-title">Coopératives, associations, ONG et fondations</h2>
+        <div className="sim-forms">{OTHER_STRUCTURES.map(f => <article key={f.code}><b>{f.code}</b><h3>{f.name}</h3><p>{f.who}</p><p>{f.law}</p><Button asChild size="sm" variant="outline"><a href={`${CREATE_URL.split('#')[0]}&structure=${f.code}#acces`}>Créer</a></Button></article>)}</div>
       </section>}
     </main>
   </div>;

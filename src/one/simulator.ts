@@ -27,6 +27,15 @@ export const LEGAL_FORMS = [
   { code: 'SAS', name: 'SAS', who: 'Associés et investisseurs', pros: 'Grande souplesse, entrée d’investisseurs facilitée.', cons: 'Rédaction des statuts plus exigeante.' },
 ] as const;
 
+/** Non-commercial and cooperative structures offered after the simulator (distinct legal regimes, human review). */
+export const OTHER_STRUCTURES = [
+  { code: 'SCOOPS', name: 'Société coopérative simplifiée (SCOOPS)', who: 'Au moins 5 membres : agriculture, artisanat, commerce', law: 'Acte uniforme OHADA relatif aux sociétés coopératives (2010)' },
+  { code: 'COOP-CA', name: 'Coopérative avec conseil d’administration (COOP-CA)', who: 'Au moins 15 membres, organisation plus structurée', law: 'Acte uniforme OHADA relatif aux sociétés coopératives (2010)' },
+  { code: 'ASSOCIATION', name: 'Association', who: 'Projet sans but lucratif : culture, sport, quartier', law: 'Loi ivoirienne n° 60-315 du 21 septembre 1960 relative aux associations' },
+  { code: 'ONG', name: 'ONG', who: 'Association à but humanitaire ou de développement', law: 'Loi n° 60-315 et agrément du ministère de l’Intérieur' },
+  { code: 'FONDATION', name: 'Fondation', who: 'Affecter un patrimoine à une œuvre d’intérêt général', law: 'Régime national des fondations (reconnaissance par l’État)' },
+] as const;
+
 export function simulate(a: Answers): SimResult {
   const base = { rulesetVersion: RULESET_VERSION, status: 'PRE_DIAGNOSTIC_NON_OPPOSABLE' as const };
   const solo = a.team !== 'MANY';
