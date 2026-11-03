@@ -7,7 +7,7 @@ export const EVIDENCE_FIELDS = ['identityDocumentId', 'seatDocumentId', 'constit
 export const NON_PERSONAL_FIELDS = ['seatDocumentId', 'constitutionDocumentId'] as const;
 export const PERSONAL_FIELDS = ['criminalRecordDocumentId', 'residenceDocumentId'] as const;
 export const evidenceLabels: Record<string, string> = {
-  identityDocumentId: 'Carte nationale d’identité (obligatoire)', seatDocumentId: 'Justificatif du siège / bail',
+  identityDocumentId: 'CNI ou passeport (obligatoire)', seatDocumentId: 'Justificatif du siège / bail',
   constitutionDocumentId: 'Statuts / acte constitutif', criminalRecordDocumentId: 'Extrait de casier judiciaire', residenceDocumentId: 'Certificat de résidence',
 };
 export function submissionDelay(data: Record<string, unknown>) {
@@ -25,7 +25,7 @@ export function dossierChecks(business: Business, record: RecordItem, documents:
     { key: 'country', label: `Pays : ${countryName(business.country)}`, ok: Boolean(countryPack(business.country)) },
     { key: 'identity', label: 'Dénomination, activité, siège et dirigeant déclarés', ok: ['companyName', 'activity', 'address', 'manager'].every(key => typeof fields[key] === 'string' && String(fields[key]).trim().length > 0) },
     { key: 'form', label: 'Forme juridique cohérente avec l’entreprise', ok: fields['legalForm'] === business.legalForm },
-    { key: 'identityDocumentId', label: 'Carte nationale d’identité du client liée au dossier', ok: linked('identityDocumentId') },
+    { key: 'identityDocumentId', label: 'CNI ou passeport du client lié au dossier', ok: linked('identityDocumentId') },
   ];
 }
 export function formalizationNextAction(status: string) {
