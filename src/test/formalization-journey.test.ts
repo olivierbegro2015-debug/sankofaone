@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dossierChecks, evidenceError, formalizationNextAction } from '../one/compliance';
+import { dossierChecks, evidenceError, formalizationNextAction , submissionDelay } from '../one/compliance';
 import { COUNTRIES, NATIONAL_FORMALIZATION } from '../one/countries';
 import type { Business, DocumentItem, RecordItem } from '../one/types';
 const business: Business = { id: 'b', name: 'Entreprise', legalForm: 'SARL', country: 'CI', activity: 'Conseil', city: 'Abidjan', status: 'DRAFT', role: 'OWNER' };
@@ -8,7 +8,7 @@ const documents = ['id', 'seat', 'statuts'].map(id => ({ id, category: 'Entrepri
 describe('Formalization preparation and external evidence', () => {
   it('requires dossier-linked supporting pieces rather than any business document', () => {
     expect(dossierChecks(business, record, documents).every(check => check.ok)).toBe(true);
-    expect(dossierChecks(business, record, []).filter(check => !check.ok).map(check => check.key)).toEqual(['identityDocumentId', 'seatDocumentId', 'constitutionDocumentId']);
+    expect(dossierChecks(business, record, []).filter(check => !check.ok).map(check => check.key)).toEqual(['identityDocumentId']);
   });
   it('does not treat a generated dossier as a source supporting piece', () => {
     expect(dossierChecks(business, record, documents.map(document => ({ ...document, category: 'Formalisation' }))).find(check => check.key === 'identityDocumentId')?.ok).toBe(false);
@@ -17,6 +17,12 @@ describe('Formalization preparation and external evidence', () => {
     const checks = dossierChecks({ ...business, legalForm: 'EI' }, { ...record, data: { ...record.data, legalForm: 'EI' } }, documents.slice(0, 2));
     expect(checks.every(check => check.ok)).toBe(true);
     expect(checks.some(check => check.key === 'constitutionDocumentId')).toBe(false);
+  });
+  it('delais de depot selon pieces manquantes', () => {
+    const base = { legalForm: 'SARL', identityDocumentId: 'i' };
+    expect(submissionDelay({ ...base, seatDocumentId: 's', constitutionDocumentId: 'c', criminalRecordDocumentId: 'r', residenceDocumentId: 'd' }).hours).toBe(12);
+    expect(submissionDelay({ ...base, criminalRecordDocumentId: 'r', residenceDocumentId: 'd' }).hours).toBe(24);
+    expect(submissionDelay(base).hours).toBe(72);
   });
   it('rejects a legal form different from the business profile', () => {
     expect(dossierChecks(business, { ...record, data: { ...record.data, legalForm: 'SAS' } }, documents).find(check => check.key === 'form')?.ok).toBe(false);

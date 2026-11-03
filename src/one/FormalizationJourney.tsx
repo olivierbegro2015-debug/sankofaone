@@ -3,18 +3,18 @@ import { Check, Circle, Download, LockKeyhole, Save } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { request } from './api';
 import { countryName } from './countries';
-import { dossierChecks, EVIDENCE_FIELDS, FORMALIZATION_STAGES, formalizationStageLabels } from './compliance';
+import { dossierChecks, EVIDENCE_FIELDS, evidenceLabels, FORMALIZATION_STAGES, formalizationStageLabels, submissionDelay } from './compliance';
 import type { Business, DocumentItem, RecordItem } from './types';
 import { PartnerLinks } from './PartnerLinks';
 
 type Props = { business: Business; item: RecordItem; documents: DocumentItem[]; onRefresh: () => void };
-const documentLabels = { identityDocumentId: 'Identité du dirigeant', seatDocumentId: 'Justificatif du siège', constitutionDocumentId: 'Statuts / acte constitutif' };
 export function FormalizationJourney({ business, item, documents, onRefresh }: Props) {
   const [links, setLinks] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const checks = dossierChecks(business, item, documents);
+  const delay = submissionDelay({ ...item.data, ...links });
   async function save() {
     setBusy(true); setError(''); setNotice('');
     try {
@@ -38,7 +38,8 @@ export function FormalizationJourney({ business, item, documents, onRefresh }: P
     <ol className="one-journey-stages">{FORMALIZATION_STAGES.map((stage, index) => <li key={stage} aria-current={item.status === stage ? 'step' : undefined}><span>{index + 1}</span>{formalizationStageLabels[stage]}</li>)}</ol>
     <p className="one-journey-note">Contrôles de préparation Sankofa One, non exhaustifs. Le droit OHADA commun ne remplace pas les exigences nationales, sectorielles ou liées à votre situation.</p>
     <ul className="one-journey-checks">{checks.map(check => <li key={check.key}>{check.ok ? <Check size={16} /> : <Circle size={16} />}<span>{check.label}</span></li>)}</ul>
-    {item.status === 'DRAFT' && <><div className="one-journey-fields">{EVIDENCE_FIELDS.filter(key => key !== 'constitutionDocumentId' || item.data['legalForm'] !== 'EI').map(key => <label key={key}>{documentLabels[key]}<select value={links[key] ?? String(item.data[key] ?? '')} onChange={e => setLinks(previous => ({ ...previous, [key]: e.target.value }))}><option value="">Choisir une pièce du coffre</option>{documents.filter(document => document.category !== 'Formalisation').map(document => <option key={document.id} value={document.id}>{document.name}</option>)}</select></label>)}</div><Button variant="outline" disabled={busy || !Object.keys(links).length} onClick={() => void save()}><Save />Rattacher les pièces</Button></>}
+    <p className="one-journey-note"><strong>Délai de dépôt estimé : {delay.label}.</strong> Seule la CNI ou le passeport est obligatoire ; Sankofa prépare les autres pièces manquantes (12 h si tout est fourni, 1 jour s’il manque des pièces non personnelles, 3 jours maximum s’il manque des pièces personnelles).{delay.missing.length > 0 && <> À préparer par Sankofa : {delay.missing.map(key => evidenceLabels[key]).join(', ')}.</>}</p>
+    {item.status === 'DRAFT' && <><div className="one-journey-fields">{EVIDENCE_FIELDS.filter(key => key !== 'constitutionDocumentId' || item.data['legalForm'] !== 'EI').map(key => <label key={key}>{evidenceLabels[key]}<select value={links[key] ?? String(item.data[key] ?? '')} onChange={e => setLinks(previous => ({ ...previous, [key]: e.target.value }))}><option value="">Choisir une pièce du coffre</option>{documents.filter(document => document.category !== 'Formalisation').map(document => <option key={document.id} value={document.id}>{document.name}</option>)}</select></label>)}</div><Button variant="outline" disabled={busy || !Object.keys(links).length} onClick={() => void save()}><Save />Rattacher les pièces</Button></>}
     {item.data['reviewNote'] && <p><strong>Revue Legalis Africa :</strong> {item.data['reviewNote']}</p>}
     {item.data['nationalSource'] && <p><strong>Source nationale examinée :</strong> {item.data['nationalSource']}</p>}
     {item.data['depositReference'] ? <p><strong>Dépôt renseigné :</strong> {item.data['depositReference']} · {item.data['depositAuthority']} · {item.data['depositDate']}</p> : <p className="one-journey-note"><LockKeyhole size={16} />Dépôt à effectuer hors plateforme par un déposant habilité, après mandat et validation humaine. Aucune connexion administrative active.</p>}
