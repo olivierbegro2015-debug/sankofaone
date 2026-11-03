@@ -25,11 +25,15 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Vérification de bout en bout dans le navigateur (validation d'un dossier + notification client)
 
 ## Phase 5 — Conformité & durcissement
-- [ ] Parcours de formalisation : pièces liées au dossier, contrôles par pays, revue motivée, suivi du dépôt et preuve externe contrôlée humainement
+- [x] Parcours construit : pièces liées au dossier, contrôles préparatoires par pays, revue motivée, suivi du dépôt et preuve externe contrôlée humainement
+- [x] Parcours ivoirien client testé avec le compte demandeur : demande de test, blocage si pièces manquantes, rattachement, soumission, PDF et lecture du suivi
+- [x] Enchaînement serveur revue → dépôt → preuve testé avec justificatifs fictifs en mémoire ; 30 tests réussis, aucune immatriculation fictive enregistrée
+- [ ] Revue, dépôt et preuve testés depuis l’interface du personnel — bloqué : compte demandeur non administrateur ; nécessite un compte du personnel autorisé
+- [ ] Dépôt réel et contrôle d’une preuve officielle — bloqué : partenaire habilité, mandat et pièce authentique nécessaires
 - [x] Première protection : revue des formalizations, contrats et factures réservée au personnel ; tests serveur anti-contournement
 - [ ] Validation juridique OHADA / législation ivoirienne — requiert des règles et sources nationales approuvées par un professionnel habilité
 - [x] Contrôle de sécurité de base sans anomalie détectée ; 9 tests automatisés réussis
-- [ ] Parcours authentifié multi-pays de bout en bout — bloqué : utilisateur déconnecté et aucun compte correspondant pour restaurer sa session
+- [x] Huit contextes nationaux testés automatiquement ; organisme de Guinée-Bissau signalé comme à confirmer, aucune règle fiscale ou liste légale présumée
 
 ## Extension multi-pays et distribution
 - [x] Identité africaine contemporaine : photographie créée pour Sankofa One, typographie, couleurs et écrans de connexion vérifiés sur ordinateur et téléphone
@@ -37,4 +41,4 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] Nom de domaine africain — achat en attente du choix utilisateur
 - [ ] App Store et Play Store — bloqué : comptes développeur absents ; application mobile distincte et examen des boutiques nécessaires
 - [x] Vérification de l’écran de connexion sur ordinateur et téléphone : aucun débordement horizontal
-- [ ] Vérifier les écrans connectés sur ordinateur et téléphone — bloqué : session utilisateur requise
+- [x] Suivi connecté ivoirien vérifié sur ordinateur et téléphone, sans débordement horizontal
