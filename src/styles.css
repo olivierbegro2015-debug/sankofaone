@@ -150,9 +150,11 @@
   --one-paper: oklch(0.99 0.003 150);
   --one-surface: oklch(0.97 0.009 150);
   --one-line: oklch(0.88 0.017 155);
-  --one-forest: oklch(0.37 0.075 163);
-  --one-coral: oklch(0.58 0.17 28);
-  --one-gold: oklch(0.83 0.12 85);
+  /* Charte Sankofa One : bleu nuit + or (logo officiel) */
+  --one-forest: oklch(0.3 0.09 265);
+  --one-coral: oklch(0.7 0.13 75);
+  --one-gold: oklch(0.78 0.12 80);
+  --one-navy-deep: oklch(0.24 0.07 265);
   --one-contrast: oklch(0.99 0.005 90);
   --one-wash: oklch(0.94 0.032 160);
   --one-overlay: oklch(0.22 0.035 163 / 72%);

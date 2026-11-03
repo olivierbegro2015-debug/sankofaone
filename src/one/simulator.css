@@ -1,0 +1,34 @@
+.sim { min-height: 100vh; background: var(--one-paper); color: var(--one-ink); font-family: inherit; }
+.sim-top { background: linear-gradient(120deg, var(--one-navy-deep), var(--one-forest)); padding: 1rem 1.25rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.sim-top img { height: 84px; width: auto; border-radius: 6px; }
+.sim-top a { color: var(--one-gold); font-weight: 600; text-decoration: none; }
+.sim-main { max-width: 1100px; margin: 0 auto; padding: 1.5rem 1rem 4rem; display: grid; gap: 1.5rem; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+@media (max-width: 860px) { .sim-main { grid-template-columns: minmax(0, 1fr); } }
+.sim-card { background: var(--one-surface); border: 1px solid var(--one-line); border-radius: 16px; padding: 1.25rem; box-shadow: var(--one-shadow); min-width: 0; }
+.sim-card h1, .sim-card h2 { margin: 0 0 .5rem; color: var(--one-forest); }
+.sim-progress { height: 6px; background: var(--one-line); border-radius: 99px; overflow: hidden; margin: .75rem 0 1rem; }
+.sim-progress span { display: block; height: 100%; background: var(--one-gold); transition: width .3s; }
+.sim-options { display: grid; gap: .6rem; }
+.sim-options button { text-align: left; padding: .9rem 1rem; border-radius: 12px; border: 1px solid var(--one-line); background: var(--one-paper); color: var(--one-ink); font-size: 1rem; cursor: pointer; }
+.sim-options button:hover, .sim-options button:focus-visible { border-color: var(--one-gold); outline: none; }
+.sim-result strong { font-size: 1.6rem; color: var(--one-forest); }
+.sim-badge { display: inline-block; font-size: .75rem; padding: .2rem .55rem; border-radius: 99px; background: var(--one-wash); color: var(--one-forest); }
+.sim-table { width: 100%; border-collapse: collapse; margin: .75rem 0; font-size: .92rem; }
+.sim-table td { padding: .4rem 0; border-bottom: 1px solid var(--one-line); }
+.sim-table td:last-child { text-align: right; white-space: nowrap; }
+.sim-table tr.total td { font-weight: 700; border-bottom: none; color: var(--one-forest); }
+.sim-note { font-size: .82rem; color: var(--one-muted); }
+.sim-plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: .6rem; }
+.sim-plans div { border: 1px solid var(--one-line); border-radius: 12px; padding: .75rem; background: var(--one-paper); }
+.sim-plans b { display: block; color: var(--one-forest); font-size: 1.1rem; }
+.sim-chat { display: flex; flex-direction: column; height: min(640px, 80vh); }
+.sim-chat-head { display: flex; gap: .5rem; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.sim-chat-head select { padding: .35rem .5rem; border-radius: 8px; border: 1px solid var(--one-line); background: var(--one-paper); color: var(--one-ink); }
+.sim-msgs { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: .6rem; padding: .75rem 0; }
+.sim-msg { max-width: 92%; line-height: 1.45; font-size: .95rem; overflow-wrap: anywhere; }
+.sim-msg p { margin: 0 0 .4rem; }
+.sim-msg.user { align-self: flex-end; background: var(--one-forest); color: var(--one-contrast); padding: .55rem .8rem; border-radius: 14px 14px 4px 14px; }
+.sim-msg.assistant { align-self: flex-start; }
+.sim-compose { display: flex; gap: .5rem; }
+.sim-compose textarea { flex: 1; resize: none; border: 1px solid var(--one-line); border-radius: 12px; padding: .6rem .75rem; font: inherit; background: var(--one-paper); color: var(--one-ink); min-width: 0; }
+.sim-avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--one-forest); color: var(--one-gold); display: grid; place-items: center; font-weight: 700; }
