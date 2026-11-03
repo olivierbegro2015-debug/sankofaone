@@ -5,13 +5,13 @@ import { request } from './api';
 import type { Business, DocumentItem } from './types';
 import './auxiliary.css';
 import { SignatureDialog } from './SignatureDialog';
-import { L } from './appI18n';
+import { L, appLocale } from './appI18n';
 
 const CATEGORIES = ['Identité', 'Entreprise', 'Comptabilité', 'Juridique', 'Financier', 'Fiscal', 'Financement', 'Autre'];
 const LIMIT = 5 * 1024 * 1024;
 const MIMES: Record<string, string> = { pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', txt: 'text/plain' };
 const sizeLabel = (size: number) => size < 1024 * 1024 ? `${Math.max(1, Math.round(size / 1024))} Ko` : `${(size / 1024 / 1024).toFixed(1)} Mo`;
-const dateLabel = (date: string) => new Date(date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+const dateLabel = (date: string) => new Date(date).toLocaleDateString(appLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
 
 function fileBase64(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -34,7 +34,7 @@ export function DocumentsView({ business, documents, onRefresh }: { business: Bu
   const [success, setSuccess] = useState('');
   const [expanded, setExpanded] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
-  const filtered = documents.filter((document) => (category === 'Tous' || document.category === category) && `${document.name} ${document.category}`.toLocaleLowerCase('fr').includes(search.toLocaleLowerCase('fr')));
+  const filtered = documents.filter((document) => (category === 'Tous' || document.category === category) && `${document.name} ${L(document.category)}`.toLocaleLowerCase('fr').includes(search.toLocaleLowerCase('fr')));
 
   async function upload(file?: File) {
     if (!file || uploading) return;
@@ -86,7 +86,7 @@ export function DocumentsView({ business, documents, onRefresh }: { business: Bu
       <div className="aux-toolbar"><label className="aux-search"><Search size={17} /><input placeholder={L("Rechercher un document…")} value={search} onChange={event => setSearch(event.target.value)} aria-label={L("Rechercher un document")} /></label><select className="aux-filter" value={category} onChange={event => setCategory(event.target.value)} aria-label={L("Filtrer par catégorie")}><option value="Tous">{L("Toutes les catégories")}</option>{CATEGORIES.map(value => <option key={value}>{value}</option>)}</select></div>
       {filtered.length ? <div className="aux-file-list">{filtered.map(document => {
         const Icon = document.mimeType.startsWith('image/') ? FileImage : document.mimeType === 'application/pdf' ? FileText : File;
-        return <article key={document.id} className="aux-file"><div className="aux-file-row"><div className={`aux-file-icon ${document.mimeType === 'application/pdf' ? 'is-pdf' : ''}`}><Icon size={22} /></div><div className="aux-file-info"><button className="aux-text-button aux-file-name" onClick={() => setExpanded(expanded === document.id ? null : document.id)} aria-expanded={expanded === document.id}>{document.name}</button><span>{document.category} <b>·</b> {sizeLabel(document.size)} <b>·</b> Ajouté le {dateLabel(document.createdAt)}</span></div><span className="aux-version">v{document.version}</span><button className="aux-icon-button" title={L("Télécharger avec vérification d’intégrité")} aria-label={`Télécharger ${document.name}`} disabled={downloading !== null} onClick={() => void download(document)}><Download size={18} /></button>{document.mimeType === 'application/pdf' && document.category !== 'Signés' && <button className="aux-icon-button" title={L("Signer électroniquement")} aria-label={`Signer ${document.name}`} onClick={() => setSigning(document)}><PenLine size={18} /></button>}</div>{expanded === document.id && <div className="aux-file-details"><div><ShieldCheck size={15} /><strong>{L("Empreinte SHA-256")}</strong></div><code>{document.checksum}</code><p>{L("Cette empreinte identifie le contenu conservé. Elle est comparée au fichier à chaque téléchargement. Aucun statut de validité juridique n’est déduit de l’ajout.")}</p></div>}</article>;
+        return <article key={document.id} className="aux-file"><div className="aux-file-row"><div className={`aux-file-icon ${document.mimeType === 'application/pdf' ? 'is-pdf' : ''}`}><Icon size={22} /></div><div className="aux-file-info"><button className="aux-text-button aux-file-name" onClick={() => setExpanded(expanded === document.id ? null : document.id)} aria-expanded={expanded === document.id}>{document.name}</button><span>{L(document.category)} <b>·</b> {sizeLabel(document.size)} <b>·</b> Ajouté le {dateLabel(document.createdAt)}</span></div><span className="aux-version">v{document.version}</span><button className="aux-icon-button" title={L("Télécharger avec vérification d’intégrité")} aria-label={`Télécharger ${document.name}`} disabled={downloading !== null} onClick={() => void download(document)}><Download size={18} /></button>{document.mimeType === 'application/pdf' && document.category !== 'Signés' && <button className="aux-icon-button" title={L("Signer électroniquement")} aria-label={`Signer ${document.name}`} onClick={() => setSigning(document)}><PenLine size={18} /></button>}</div>{expanded === document.id && <div className="aux-file-details"><div><ShieldCheck size={15} /><strong>{L("Empreinte SHA-256")}</strong></div><code>{document.checksum}</code><p>{L("Cette empreinte identifie le contenu conservé. Elle est comparée au fichier à chaque téléchargement. Aucun statut de validité juridique n’est déduit de l’ajout.")}</p></div>}</article>;
       })}</div> : <div className="aux-empty"><FolderOpen size={33} /><h3>{documents.length ? L("Aucun document correspondant") : L("Votre coffre attend ses premières pièces")}</h3><p>{documents.length ? L("Essayez un autre terme ou une autre catégorie.") : L("Ajoutez vos justificatifs pour préparer vos démarches et votre dossier financier.")}</p>{!documents.length && <button className="aux-button" onClick={() => input.current?.click()} disabled={uploading}>{L("Ajouter un document")}</button>}</div>}
       <div className="aux-panel-foot"><ShieldCheck size={15} /><span>{L("Documents rattachés à l’entreprise active. Les accès et téléchargements sont journalisés.")}</span></div>
     </div>

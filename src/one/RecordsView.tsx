@@ -5,7 +5,7 @@ import { request } from './api';
 import { KIND_LABELS, STATUS_LABELS, type Business, type DocumentItem, type RecordItem, type ResourceKind } from './types';
 import './records.css';
 import { FormalizationJourney } from './FormalizationJourney';
-import { L } from './appI18n';
+import { L, appLocale } from './appI18n';
 
 interface Props { kind: ResourceKind; business: Business; items: RecordItem[]; documents: DocumentItem[]; onRefresh: () => void; onCreate: () => void; onEdit: (item: RecordItem) => void; }
 const labels: Record<ResourceKind, { title: string; description: string; add: string; empty: string }> = {
@@ -19,8 +19,8 @@ const labels: Record<ResourceKind, { title: string; description: string; add: st
   tickets: { title: 'Mes demandes d’assistance', description: 'Retrouvez vos échanges et le suivi de vos demandes.', add: 'Nouvelle demande', empty: "Besoin d’un coup de main ?" },
 };
 const dataLabels: Record<string, string> = { companyName: 'Entreprise', legalForm: 'Forme juridique', activity: 'Activité', address: 'Siège', client: 'Client / prospect', quantity: 'Quantité', unitPrice: 'Prix unitaire (FCFA)', amount: 'Montant (FCFA)', description: 'Description', type: 'Type', counterparty: 'Cocontractant', sector: 'Secteur d’activité', authority: 'Administration', expiryDate: 'Échéance à vérifier', notes: 'Notes', dueDate: 'Échéance', responsible: 'Responsable', source: 'Source à vérifier', proofDocumentId: 'Justificatif', purpose: 'Objet du financement', consent: 'Intention de partage', category: 'Sujet', message: L("Message") };
-const currency = (value: unknown) => `${new Intl.NumberFormat('fr-FR').format(Number(value) || 0)} FCFA`;
-const date = (value: string) => new Date(value).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+const currency = (value: unknown) => `${new Intl.NumberFormat(appLocale()).format(Number(value) || 0)} FCFA`;
+const date = (value: string) => new Date(value).toLocaleDateString(appLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
 const transitions = (kind: ResourceKind, item: RecordItem): { status: string; label: string }[] => {
   if (kind === 'invoices' || kind === 'contracts') return item.status === 'DRAFT' ? [{ status: 'IN_REVIEW', label: L("Soumettre à la revue") }] : item.status === 'IN_REVIEW' ? [{ status: 'DRAFT', label: L("Reprendre le brouillon") }] : [];
   if (kind === 'formalizations') return item.status === 'DRAFT' ? [{ status: 'IN_REVIEW', label: L("Demander la revue") }] : item.status === 'IN_REVIEW' ? [{ status: 'DRAFT', label: L("Reprendre le brouillon") }] : [];

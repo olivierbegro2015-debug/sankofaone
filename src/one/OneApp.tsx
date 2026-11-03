@@ -6,7 +6,7 @@ import { KIND_LABELS, STATUS_LABELS } from './types';
 import { request } from './api';
 import { supabase } from '@/integrations/supabase/client';
 import { Welcome } from './Welcome';
-import { L, setAppLang } from './appI18n';
+import { L, setAppLang, appLocale } from './appI18n';
 import { useUiLang } from './useUiLang';
 import { UI_LANGS, isUiLang } from './i18n';
 import { FirstBusiness } from './FirstBusiness';
@@ -35,7 +35,7 @@ const spaces = [
 const nav = [{ id: 'home' as const, title: 'Vue d’ensemble', icon: LayoutDashboard }, ...spaces];
 const titles: Record<Space, string> = { home: 'Vue d’ensemble', create: 'Créer mon entreprise', manage: 'Gérer mon activité', secure: 'Sécuriser mon entreprise', grow: 'Développer mon entreprise', documents: 'Mes documents', activity: 'Journal d’activité', settings: 'Mon compte & paramètres', support: 'Mon assistance', admin: L("Administration") };
 const spaceForKind: Record<ResourceKind, Space> = { formalizations: 'create', invoices: 'manage', contracts: 'secure', obligations: 'manage', financing: 'grow', opportunities: 'grow', tickets: 'support', permits: 'secure' };
-const money = (value: number) => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(value) + ' FCFA';
+const money = (value: number) => new Intl.NumberFormat(appLocale(), { maximumFractionDigits: 0 }).format(value) + ' FCFA';
 const date = (value: string) => new Intl.DateTimeFormat('fr-CI', { day: 'numeric', month: 'short' }).format(new Date(value));
 
 function initialSpace(): Space {
@@ -183,7 +183,7 @@ export default function OneApp() {
           {space === 'activity' && <><PageHeading title={L("Chaque action laisse une trace.")} description={L("Créations, modifications et téléchargements horodatés dans votre entreprise.")} eyebrow="JOURNAL D’ACTIVITÉ" /><ActivityView key={activeId} items={current.audit} /></>}
           {space === 'settings' && <><PageHeading title={L("Un compte, vos entreprises.")} description={L("Retrouvez votre contexte et l’état des services connectés.")} eyebrow="ONE ID & BUSINESS CORE" /><Subscriptions /><SettingsView key={activeId} session={session} business={business} connectors={current.connectors} onBusinessCreated={async id => { await loadSession(); setActiveId(id); }} onLogout={() => void logout()} /></>}
           {space === 'admin' && session.isAdmin && <><PageHeading title={L("La plateforme, en un coup d’œil.")} description={L("Suivi des dossiers, revue des documents générés et supervision des opérations.")} eyebrow="BACK-OFFICE LEGALIS AFRICA" /><AdminView /></>}
-          <footer className="one-footer"><span>SANKOFA ONE <span>·</span> Par LEGALIS AFRICA</span><span><ShieldCheck size={13} />{countryName(business.country)} · Contexte préparatoire</span><button onClick={() => go('support')}>{L("Besoin d’aide ?")} <ArrowRight size={13} /></button></footer>
+          <footer className="one-footer"><span>SANKOFA ONE <span>·</span> {L('Par LEGALIS AFRICA')}</span><span><ShieldCheck size={13} />{countryName(business.country)} · {L('Contexte préparatoire')}</span><button onClick={() => go('support')}>{L("Besoin d’aide ?")} <ArrowRight size={13} /></button></footer>
         </>}
       </main>
       <button className="one-assistant-button" onClick={() => setAssistant(v => !v)} aria-expanded={assistant}><Sparkles size={18} /><span>{L('Djeli, votre IA')}</span>{assistant ? <X size={16} /> : <span className="one-assistant-dot" />}</button>
