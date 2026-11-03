@@ -62,3 +62,5 @@
 .cp{max-width:900px;margin:0 auto;padding:1.5rem 1.25rem 3rem}.cp-flag{font-size:4rem;line-height:1}.cp h1{color:var(--one-forest);margin:.4rem 0}
 .cp dl{display:grid;grid-template-columns:minmax(140px,auto) 1fr;gap:.6rem 1rem;margin:1.5rem 0}.cp dt{font-weight:700}.cp dd{margin:0}
 .cp-langs{display:flex;flex-wrap:wrap;gap:.4rem}.cp-langs span{padding:.2rem .6rem;border-radius:999px;background:var(--muted);font-size:.85rem}
+.cp>a:first-child{display:inline-flex;align-items:center;gap:.4rem;color:var(--one-forest)}
+.wl .cp h1{font-size:clamp(2rem,4vw,3rem);font-weight:800}
