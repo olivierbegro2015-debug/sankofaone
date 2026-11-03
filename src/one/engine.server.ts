@@ -461,7 +461,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         }
         if (kind === 'contracts' && status === 'IN_REVIEW') {
           const tpl = koraTemplate(fields.template);
-          if (!tpl) fail(400, 'INVALID_INPUT', 'Choisissez un modèle de contrat Kora.');
+          if (!tpl) fail(400, 'INVALID_INPUT', 'Choisissez un modèle de contrat.');
           const missing = koraMissing(tpl!, fields);
           if (missing.length) fail(409, 'MISSING_FIELDS', `Complétez avant soumission : ${missing.join(', ')}.`);
         }
@@ -480,7 +480,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       if (kind === 'contracts' && status === 'IN_REVIEW' && current.status !== 'IN_REVIEW') {
         const docId = await generateKoraContract(db, business, toRecord(row as Row));
         await audit(bid, 'KORA_CONTRACT_GENERATED', docId);
-        await notifyOwners(bid, 'Votre contrat Kora est rédigé', 'Le projet de contrat PDF est disponible dans votre coffre ; Legalis Africa le relit avant signature.');
+        await notifyOwners(bid, 'Votre contrat est rédigé', 'Le projet de contrat PDF est disponible dans votre coffre ; Legalis Africa le relit avant signature.');
       }
       if (kind === 'formalizations' && status === 'IN_REVIEW' && current.status !== 'IN_REVIEW') {
         const docId = await generateFormalizationDossier(db, business, toRecord(row as Row), actor.name);
