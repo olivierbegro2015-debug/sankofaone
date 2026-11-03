@@ -6,6 +6,7 @@ import { KIND_LABELS, STATUS_LABELS } from './types';
 import { request } from './api';
 import { supabase } from '@/integrations/supabase/client';
 import { Welcome } from './Welcome';
+import { FirstBusiness } from './FirstBusiness';
 import { RecordDialog } from './RecordDialog';
 import { RecordsView } from './RecordsView';
 import { LedgerView } from './LedgerView';
@@ -143,7 +144,7 @@ export default function OneApp() {
       <main id="one-content" className="one-content" tabIndex={-1}>
         <div className="one-context-line"><span><span className="one-live-dot" /> Espace de développement · Données de démonstration</span><span>{new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date())}</span></div>
         {error && <div className="one-error" role="alert">{error} <button onClick={() => void refresh()}>Réessayer</button></div>}
-        {!business ? <div className="one-panel"><h1>Votre première entreprise</h1><p>Ajoutez votre projet dans les paramètres pour commencer.</p><button className="one-button primary" onClick={() => go('settings')}>Ouvrir les paramètres</button></div> : !current ? <div className="one-loading" role="status">{error ? 'Les données ne sont pas disponibles.' : 'Chargement de votre entreprise…'}</div> : <>
+        {!business ? <FirstBusiness onCreated={async id => { await loadSession(); setActiveId(id); go('home'); }} /> : !current ? <div className="one-loading" role="status">{error ? 'Les données ne sont pas disponibles.' : 'Chargement de votre entreprise…'}</div> : <>
           {space === 'home' && <>
             <div className="one-page-heading"><div><span className="one-eyebrow">L’ENTREPRENEURIAT, SIMPLEMENT.</span><h1>Bonjour {session.user.name.split(' ')[0]} <span className="one-greeting">☀</span></h1><p>Une vision claire. Les bonnes actions. Votre entreprise avance.</p></div><button className="one-button primary" onClick={() => openNew('formalizations')}><Plus size={17} />Nouvelle démarche</button></div>
             <section className="one-hero" aria-label="Votre entreprise"><img className="one-africa-image" src={atelierImage} alt="" width={1536} height={1024} /><div className="one-hero-copy"><span className="one-hero-overline"><span className="one-outline-icon"><Building2 size={15} /></span> VOTRE ENTREPRISE, UN SEUL ESPACE</span><h2>{business.name}</h2><p>{business.legalForm} <span>·</span> {business.city || countryName(business.country)} <span>·</span> {business.activity || 'Projet entrepreneurial'}</p><div className="one-hero-bottom"><span className="one-hero-status"><span />{business.status === 'DRAFT' ? 'Fiche entreprise · À compléter' : 'Fiche entreprise · Démonstration'}</span><button onClick={() => go('settings')}>Voir ma fiche entreprise <ArrowRight size={15} /></button></div></div></section>
