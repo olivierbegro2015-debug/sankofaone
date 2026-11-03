@@ -4,6 +4,7 @@ import { PDFDocument, StandardFonts, rgb, type PDFPage } from 'pdf-lib';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Business, RecordItem } from './types';
 import { countryName } from './countries';
+import { KORA_VERSION, koraTemplate } from './kora';
 
 const INK = rgb(0.13, 0.11, 0.1);
 const MUTED = rgb(0.45, 0.42, 0.38);
@@ -174,6 +175,40 @@ export async function generateFormalizationDossier(
     version: Number((last as any)?.version ?? 0) + 1,
     storage_path: storagePath,
   });
+  if (error) throw new Error(`documents: ${error.message}`);
+  return id;
+}
+
+/** Kora: generates the contract draft PDF from the chosen OHADA / Ivorian-law template. */
+export async function generateKoraContract(db: SupabaseClient<any>, business: Business, record: RecordItem): Promise<string> {
+  const t = koraTemplate(record.data['template']);
+  if (!t) throw new Error('kora: unknown template');
+  const pdf = await PDFDocument.create();
+  pdf.setTitle(`${t.label} — ${record.title}`); pdf.setAuthor('Sankofa One · Kora'); pdf.setCreator(`Kora ${KORA_VERSION}`);
+  const font = await pdf.embedFont(StandardFonts.Helvetica), bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const W = 595.28, H = 841.89, M = 56; let page = pdf.addPage([W, H]); let y = H - M;
+  const clean = (x: string) => x.replace(/[’‘]/g, "'").replace(/[«»“”]/g, '"').replace(/[\u202f\u00a0]/g, ' ').replace(/[–—]/g, '-').replace(/[^\x20-\x7E\u00A0-\u00FF]/g, '');
+  const write = (value: string, size: number, f = font, color = INK) => {
+    let line = ''; const lines: string[] = [];
+    for (const w of clean(value).split(/\s+/)) { const c = line ? `${line} ${w}` : w; if (f.widthOfTextAtSize(c, size) > W - 2 * M && line) { lines.push(line); line = w; } else line = c; }
+    if (line) lines.push(line);
+    for (const l of lines) { if (y < M + 50) { page = pdf.addPage([W, H]); y = H - M; } page.drawText(l, { x: M, y, size, font: f, color }); y -= size + 5; }
+  };
+  page.drawText('SANKOFA ONE  ·  KORA', { x: M, y, size: 13, font: bold, color: INK }); y -= 30;
+  write(t.label.toUpperCase(), 15, bold, ACCENT); write(record.title, 10, font, MUTED);
+  write(`Projet généré le ${new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long' }).format(new Date())} · Modèle ${KORA_VERSION}`, 8.5, font, MUTED); y -= 8;
+  write(`Références : ${t.legal.join(' ; ')}.`, 8.5, font, MUTED); y -= 10;
+  t.clauses({ business: { name: business.name, legalForm: business.legalForm, city: business.city, activity: business.activity }, d: record.data }).forEach(([h, body], i) => { y -= 4; write(`Article ${i + 1} - ${h}`, 10.5, bold); write(body, 9.5); });
+  y -= 24; write(`Fait à ${business.city || 'Abidjan'}, le ____________`, 9.5); y -= 30;
+  page.drawText(clean('Pour ' + business.name), { x: M, y, size: 9, font: bold, color: INK }); page.drawText(clean('Pour ' + String(record.data['counterparty'] ?? 'le cocontractant')), { x: W / 2, y, size: 9, font: bold, color: INK });
+  const pages = pdf.getPages();
+  pages.forEach((p, i) => p.drawText(clean(`Projet Kora - à relire par un juriste avant signature - page ${i + 1}/${pages.length}`), { x: M, y: 30, size: 7.5, font, color: MUTED }));
+  const content = new Uint8Array(await pdf.save()); const checksum = await sha(content);
+  const name = `${t.label} — ${record.title}`.slice(0, 170) + '.pdf'; const id = crypto.randomUUID(); const storagePath = `${business.id}/${id}`;
+  const up = await db.storage.from('documents').upload(storagePath, content, { contentType: 'application/pdf', upsert: false });
+  if (up.error) throw new Error(`storage: ${up.error.message}`);
+  const { data: last } = await db.from('documents').select('version').eq('business_id', business.id).eq('name', name).order('version', { ascending: false }).limit(1).maybeSingle();
+  const { error } = await db.from('documents').insert({ id, business_id: business.id, name, category: 'Contrats', mime_type: 'application/pdf', size: content.length, checksum, version: Number((last as any)?.version ?? 0) + 1, storage_path: storagePath });
   if (error) throw new Error(`documents: ${error.message}`);
   return id;
 }

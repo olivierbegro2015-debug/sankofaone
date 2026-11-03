@@ -2,7 +2,8 @@
 // Server-side business rules for Sankofa One, ported from the original Express API.
 // Every call is scoped to a verified user; membership is checked before any read or write.
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { generateFormalizationDossier } from './documents.server';
+import { generateFormalizationDossier, generateKoraContract } from './documents.server';
+import { koraTemplate, koraMissing } from './kora';
 import { countryPack, requiresStaffReview } from './countries';
 import { dossierChecks, EVIDENCE_FIELDS, WORKFLOW_FIELDS, evidenceError } from './compliance';
 import type { AuditItem, Business, Connector, DocumentItem, LedgerEntry, LedgerLine, RecordItem, ResourceKind, Session } from './types';
@@ -420,6 +421,12 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         if (kind === 'formalizations' && status === 'IN_REVIEW') {
           await checkDossier(business, { ...current, data: fields });
         }
+        if (kind === 'contracts' && status === 'IN_REVIEW') {
+          const tpl = koraTemplate(fields.template);
+          if (!tpl) fail(400, 'INVALID_INPUT', 'Choisissez un modèle de contrat Kora.');
+          const missing = koraMissing(tpl!, fields);
+          if (missing.length) fail(409, 'MISSING_FIELDS', `Complétez avant soumission : ${missing.join(', ')}.`);
+        }
         if (kind === 'obligations' && status === 'CLOSED' && !(await hasDocument(bid, fields.proofDocumentId))) fail(409, 'MISSING_PROOF', 'Un justificatif de cette entreprise est requis pour clôturer l’obligation.');
         if (kind === 'financing' && status === 'PREPARED') {
           positiveInteger(fields.amount, 'Montant du financement'); text(fields.purpose, 'Objet du financement');
@@ -431,6 +438,11 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       await audit(bid, isRevocation ? 'FINANCING_CONSENT_REVOKED' : `${kind.toUpperCase()}_${status !== current.status ? status : 'UPDATED'}`, current.id);
       if (status !== current.status && status !== 'DRAFT') {
         await notifyOwners(bid, `« ${title} » : ${statusFr[status] ?? status}`, `Le statut de votre dossier a été mis à jour dans votre espace Sankofa One.`);
+      }
+      if (kind === 'contracts' && status === 'IN_REVIEW' && current.status !== 'IN_REVIEW') {
+        const docId = await generateKoraContract(db, business, toRecord(row as Row));
+        await audit(bid, 'KORA_CONTRACT_GENERATED', docId);
+        await notifyOwners(bid, 'Votre contrat Kora est rédigé', 'Le projet de contrat PDF est disponible dans votre coffre ; Legalis Africa le relit avant signature.');
       }
       if (kind === 'formalizations' && status === 'IN_REVIEW' && current.status !== 'IN_REVIEW') {
         const docId = await generateFormalizationDossier(db, business, toRecord(row as Row), actor.name);
