@@ -9,19 +9,20 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] OTP par SMS (2e facteur) — BLOQUÉ : connexion Twilio refusée par l'utilisateur, à relancer quand il le souhaite
 - [ ] Inscription du numéro de téléphone dans les paramètres (avec le SMS)
 
-## Phase 2 — Génération automatique de documents (en cours)
+## Phase 2 — Génération automatique de documents
 - [x] Dossier de formalisation (PDF) généré dès la soumission du formulaire (transition vers la revue)
 - [x] Disponibilité immédiate dans le coffre de documents du client
-- [ ] Vérification de bout en bout dans le navigateur
+- [x] Vérification de bout en bout dans le navigateur (PDF visible dans le coffre)
 
 ## Phase 3 — Workflows de bout en bout
-- [ ] Déclenchement automatique : génération, notifications, changements de statut
-- [ ] Notifications e-mail au client à chaque étape
+- [x] Déclenchement automatique : génération, notifications, changements de statut
+- [x] Notifications dans l'application (cloche) à chaque étape
+- [ ] Notifications e-mail au client — nécessite un domaine d'envoi vérifié (action utilisateur)
 
 ## Phase 4 — Back-office Legalis Africa
-- [ ] Console admin : suivi des dossiers, revue des documents générés
-- [ ] Validation des opérations sensibles, gestion des exceptions
-- [ ] Supervision en temps réel
+- [x] Console admin : vue d'ensemble (entreprises, comptes, dossiers en revue, PDF générés)
+- [x] File de revue : valider ou renvoyer un dossier, avec notification automatique au client
+- [x] Vérification de bout en bout dans le navigateur (validation d'un dossier + notification client)
 
 ## Phase 5 — Conformité & durcissement
 - [ ] Contrôles OHADA / législation ivoirienne dans les workflows
