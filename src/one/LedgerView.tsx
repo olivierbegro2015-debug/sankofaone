@@ -3,6 +3,7 @@ import { ArrowDownToLine, ArrowRight, BookOpen, CheckCircle2, ChevronDown, FileT
 import { request } from './api';
 import { STATUS_LABELS, type Business, type DocumentItem, type LedgerEntry, type LedgerLine } from './types';
 import './ledger.css';
+import { SimpleAccounting } from './SimpleAccounting';
 import { L, appLocale } from './appI18n';
 
 type Props = { business: Business; entries: LedgerEntry[]; documents: DocumentItem[]; onRefresh: () => void };
@@ -59,6 +60,7 @@ export function LedgerView({ business, entries, documents, onRefresh }: Props) {
   return <section className="one-ledger" aria-label={L("Comptabilité et journal")}>
     <header className="one-ledger-heading"><div><span className="one-ledger-eyebrow">MY BUSINESS · COMPTABILITÉ</span><h2>{L("Journal comptable")}</h2><p>{L("Préparez vos écritures et associez chaque opération à sa pièce source.")}</p></div><button className="one-ledger-button one-ledger-primary" onClick={() => { setCreating(!creating); setError(''); }} disabled={pending === 'create'}>{creating ? <X size={16} /> : <Plus size={16} />}{creating ? L("Fermer le formulaire") : L("Nouvelle écriture")}</button></header>
     <div className="one-ledger-note"><ShieldCheck size={18} /><p>{L("Les écritures sont des propositions internes. Un expert doit vérifier les comptes et leur adéquation au SYSCOHADA applicable à votre entreprise. Aucun plan de comptes validé ni certification comptable n’est fourni automatiquement.")}</p></div>
+    <SimpleAccounting business={business} entries={entries} documents={documents} onRefresh={onRefresh} />
     {error && <p className="one-ledger-feedback one-ledger-error" role="alert">{error}</p>}{notice && <p className="one-ledger-feedback one-ledger-success" role="status"><CheckCircle2 size={17} />{notice}</p>}
     {creating && <form className="one-ledger-form" onSubmit={save}>
       <div className="one-ledger-form-title"><span><BookOpen size={19} />{L("Nouvelle écriture")}</span><small>Brouillon · {business.name}</small></div>
