@@ -57,3 +57,4 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Échéances fiscales automatiques (CI, SN, OHADA) + rappels J-7/J-1 quotidiens
 - [x] 54 pays africains sélectionnables (contextes non confirmés hors UEMOA pilotes)
 - [ ] Règles fiscales à valider par un fiscaliste ; calendriers des pays non-OHADA à fournir
+- [x] Refonte page d'accueil + Sauvegarder → inscription
