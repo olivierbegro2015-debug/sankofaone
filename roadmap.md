@@ -31,6 +31,7 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] Parcours authentifié multi-pays de bout en bout — bloqué : utilisateur déconnecté et aucun compte correspondant pour restaurer sa session
 
 ## Extension multi-pays et distribution
+- [x] Identité africaine contemporaine : photographie créée pour Sankofa One, typographie, couleurs et écrans de connexion vérifiés sur ordinateur et téléphone
 - [x] Contextes pays configurables avec Côte d’Ivoire prioritaire ; huit pays XOF en préparation, sans certification présumée
 - [ ] Nom de domaine africain — achat en attente du choix utilisateur
 - [ ] App Store et Play Store — bloqué : comptes développeur absents ; application mobile distincte et examen des boutiques nécessaires
