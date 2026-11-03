@@ -6,6 +6,7 @@ import { countryName } from './countries';
 import { dossierChecks, EVIDENCE_FIELDS, evidenceLabels, FORMALIZATION_STAGES, formalizationStageLabels, submissionDelay } from './compliance';
 import type { Business, DocumentItem, RecordItem } from './types';
 import { PartnerLinks } from './PartnerLinks';
+import { IdentityScan } from './IdentityScan';
 
 type Props = { business: Business; item: RecordItem; documents: DocumentItem[]; onRefresh: () => void };
 export function FormalizationJourney({ business, item, documents, onRefresh }: Props) {
@@ -39,6 +40,7 @@ export function FormalizationJourney({ business, item, documents, onRefresh }: P
     <p className="one-journey-note">Contrôles de préparation Sankofa One, non exhaustifs. Le droit OHADA commun ne remplace pas les exigences nationales, sectorielles ou liées à votre situation.</p>
     <ul className="one-journey-checks">{checks.map(check => <li key={check.key}>{check.ok ? <Check size={16} /> : <Circle size={16} />}<span>{check.label}</span></li>)}</ul>
     <p className="one-journey-note"><strong>Délai de dépôt estimé : {delay.label}.</strong> Seule la CNI ou le passeport est obligatoire ; Sankofa prépare les autres pièces manquantes (12 h si tout est fourni, 1 jour s’il manque des pièces non personnelles, 3 jours maximum s’il manque des pièces personnelles).{delay.missing.length > 0 && <> À préparer par Sankofa : {delay.missing.map(key => evidenceLabels[key]).join(', ')}.</>}</p>
+    {item.status === 'DRAFT' && (item.data['idNumber'] ? <p><Check size={16} /> Pièce lue : {String(item.data['idSurname'] ?? '')} {String(item.data['idGivenNames'] ?? '')} · n° {String(item.data['idNumber'])}</p> : <IdentityScan businessId={business.id} recordId={item.id} onDone={onRefresh} />)}
     {item.status === 'DRAFT' && <><div className="one-journey-fields">{EVIDENCE_FIELDS.filter(key => key !== 'constitutionDocumentId' || item.data['legalForm'] !== 'EI').map(key => <label key={key}>{evidenceLabels[key]}<select value={links[key] ?? String(item.data[key] ?? '')} onChange={e => setLinks(previous => ({ ...previous, [key]: e.target.value }))}><option value="">Choisir une pièce du coffre</option>{documents.filter(document => document.category !== 'Formalisation').map(document => <option key={document.id} value={document.id}>{document.name}</option>)}</select></label>)}</div><Button variant="outline" disabled={busy || !Object.keys(links).length} onClick={() => void save()}><Save />Rattacher les pièces</Button></>}
     {item.data['reviewNote'] && <p><strong>Revue Legalis Africa :</strong> {item.data['reviewNote']}</p>}
     {item.data['nationalSource'] && <p><strong>Source nationale examinée :</strong> {item.data['nationalSource']}</p>}

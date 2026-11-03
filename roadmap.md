@@ -65,3 +65,8 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Djeli : anglais, portugais, espagnol, arabe + langues traditionnelles par pays
 - [x] Pages publiques (accueil, pays) en FR/EN/PT/ES/AR
 - [ ] Traduction de l'espace client, du simulateur et des documents en EN/PT/ES/AR — à faire par étapes
+- [x] Simulateur : logo hors cadre, sans liens, formes juridiques après le résultat
+- [x] Retirer toutes les mentions « version pilote »
+- [x] OCR CNI / passeport (lecture et pré-remplissage)
+- [x] Signature électronique simple des contrats et documents de création
+- [ ] Signature électronique qualifiée (prestataire certifié ARTCI) — à choisir

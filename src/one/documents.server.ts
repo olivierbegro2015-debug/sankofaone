@@ -149,7 +149,7 @@ export async function generateFormalizationDossier(
   // Footer on every page
   const pages = pdf.getPages();
   pages.forEach((p, i) => {
-    p.drawText(`Sankofa One · Legalis Africa — Document généré automatiquement · Version pilote, sans valeur officielle`, { x: M, y: 30, size: 7.5, font, color: MUTED });
+    p.drawText(`Sankofa One · Legalis Africa — Document généré automatiquement`, { x: M, y: 30, size: 7.5, font, color: MUTED });
     p.drawText(`Page ${i + 1} / ${pages.length}`, { x: W - M - 50, y: 30, size: 7.5, font, color: MUTED });
   });
 
@@ -245,4 +245,45 @@ export async function generateCepiciPack(db: SupabaseClient<any>, business: Busi
       ] }));
   }
   return ids;
+}
+
+/**
+ * Simple electronic signature (loi ivoirienne n° 2013-546 sur les transactions électroniques ; AUDCG art. 82 et s.).
+ * Appends a signature certificate page with the handwritten signature image, signer identity, timestamp and the
+ * SHA-256 of the original, then stores the result as a new immutable document.
+ */
+export async function signPdf(db: SupabaseClient<any>, business: Business, o: { original: Uint8Array; originalName: string; originalChecksum: string; signaturePng: Uint8Array; signerName: string; signerEmail: string; signerId: string; ip: string }): Promise<{ id: string; checksum: string; signedAt: string }> {
+  const pdf = await PDFDocument.load(o.original, { updateMetadata: false });
+  const font = await pdf.embedFont(StandardFonts.Helvetica), bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const img = await pdf.embedPng(o.signaturePng);
+  const clean = (x: string) => x.replace(/[’‘]/g, "'").replace(/[–—]/g, '-').replace(/[^\x20-\x7E\u00A0-\u00FF]/g, '');
+  const signedAt = new Date().toISOString();
+  const W = 595.28, H = 841.89, M = 56; const page = pdf.addPage([W, H]); let y = H - M;
+  const line = (t: string, size = 10, f = font, color = INK) => { page.drawText(clean(t), { x: M, y, size, font: f, color }); y -= size + 8; };
+  line('SANKOFA ONE', 13, bold); y -= 10;
+  line('CERTIFICAT DE SIGNATURE ELECTRONIQUE', 15, bold, ACCENT); y -= 6;
+  line(`Document : ${o.originalName}`.slice(0, 110), 9.5);
+  line(`Empreinte SHA-256 du document original : ${o.originalChecksum.slice(0, 32)}`, 8.5, font, MUTED);
+  line(`${o.originalChecksum.slice(32)}`, 8.5, font, MUTED); y -= 8;
+  line(`Signataire : ${o.signerName}`, 10.5, bold);
+  line(`Compte ONE ID : ${o.signerEmail} (${o.signerId.slice(0, 8)})`, 9.5);
+  line(`Entreprise : ${business.name}`, 9.5);
+  line(`Date et heure (UTC) : ${signedAt.replace('T', ' ').slice(0, 19)}`, 9.5);
+  line(`Adresse réseau : ${o.ip || 'non communiquée'}`, 9.5); y -= 10;
+  const dims = img.scaleToFit(260, 110);
+  page.drawRectangle({ x: M, y: y - dims.height - 10, width: dims.width + 20, height: dims.height + 20, borderColor: LINE, borderWidth: 1 });
+  page.drawImage(img, { x: M + 10, y: y - dims.height, width: dims.width, height: dims.height }); y -= dims.height + 40;
+  line('Le signataire, authentifié par son compte ONE ID, a lu le document et consenti à le signer.', 9);
+  line('Signature électronique simple - loi n° 2013-546 du 30 juillet 2013 relative aux transactions', 8.5, font, MUTED);
+  line('électroniques (Côte d’Ivoire). Toute modification du document après signature est détectable.', 8.5, font, MUTED);
+  pdf.setModificationDate(new Date(signedAt));
+  const content = new Uint8Array(await pdf.save()); const checksum = await sha(content);
+  const base = o.originalName.replace(/\.pdf$/i, '');
+  const name = `${base} — signé par ${o.signerName}`.slice(0, 170) + '.pdf';
+  const id = crypto.randomUUID(); const storagePath = `${business.id}/${id}`;
+  const up = await db.storage.from('documents').upload(storagePath, content, { contentType: 'application/pdf', upsert: false });
+  if (up.error) throw new Error(`storage: ${up.error.message}`);
+  const { error } = await db.from('documents').insert({ id, business_id: business.id, name, category: 'Signés', mime_type: 'application/pdf', size: content.length, checksum, version: 1, storage_path: storagePath });
+  if (error) throw new Error(`documents: ${error.message}`);
+  return { id, checksum, signedAt };
 }

@@ -52,3 +52,5 @@
 .sim-forms article{border:1px solid var(--border);border-radius:14px;padding:1rem;background:var(--card)}
 .sim-forms article.on{border-color:var(--one-gold);box-shadow:0 0 0 2px var(--one-gold)}
 .sim-forms article>b{color:var(--one-gold);font-size:1.1rem}.sim-forms h3{margin:.2rem 0;font-size:1rem}.sim-forms p{margin:.3rem 0;font-size:.9rem}
+.sim-top.sim-top-light{background:var(--background);justify-content:center}
+.sim-top.sim-top-light img{height:56px;width:auto;background:none;border:0;box-shadow:none;padding:0}

@@ -57,7 +57,7 @@ export function LedgerView({ business, entries, documents, onRefresh }: Props) {
   };
   return <section className="one-ledger" aria-label="Comptabilité et journal">
     <header className="one-ledger-heading"><div><span className="one-ledger-eyebrow">MY BUSINESS · COMPTABILITÉ</span><h2>Journal comptable</h2><p>Préparez vos écritures et associez chaque opération à sa pièce source.</p></div><button className="one-ledger-button one-ledger-primary" onClick={() => { setCreating(!creating); setError(''); }} disabled={pending === 'create'}>{creating ? <X size={16} /> : <Plus size={16} />}{creating ? 'Fermer le formulaire' : 'Nouvelle écriture'}</button></header>
-    <div className="one-ledger-note"><ShieldCheck size={18} /><p>Les écritures sont des propositions internes. Un expert doit vérifier les comptes et leur adéquation au SYSCOHADA applicable à votre entreprise. Aucun plan de comptes validé ni certification comptable n’est fourni par ce pilote.</p></div>
+    <div className="one-ledger-note"><ShieldCheck size={18} /><p>Les écritures sont des propositions internes. Un expert doit vérifier les comptes et leur adéquation au SYSCOHADA applicable à votre entreprise. Aucun plan de comptes validé ni certification comptable n’est fourni automatiquement.</p></div>
     {error && <p className="one-ledger-feedback one-ledger-error" role="alert">{error}</p>}{notice && <p className="one-ledger-feedback one-ledger-success" role="status"><CheckCircle2 size={17} />{notice}</p>}
     {creating && <form className="one-ledger-form" onSubmit={save}>
       <div className="one-ledger-form-title"><span><BookOpen size={19} />Nouvelle écriture</span><small>Brouillon · {business.name}</small></div>
