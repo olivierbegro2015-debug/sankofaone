@@ -67,6 +67,9 @@ export type Database = {
           id: string
           legal_form: string
           name: string
+          public_description: string
+          public_phone: string
+          public_profile: boolean
           status: string
         }
         Insert: {
@@ -77,6 +80,9 @@ export type Database = {
           id?: string
           legal_form: string
           name: string
+          public_description?: string
+          public_phone?: string
+          public_profile?: boolean
           status?: string
         }
         Update: {
@@ -87,6 +93,9 @@ export type Database = {
           id?: string
           legal_form?: string
           name?: string
+          public_description?: string
+          public_phone?: string
+          public_profile?: boolean
           status?: string
         }
         Relationships: []

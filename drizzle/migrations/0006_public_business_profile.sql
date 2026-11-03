@@ -1,0 +1,1 @@
+ALTER TABLE public.businesses ADD COLUMN IF NOT EXISTS public_profile boolean NOT NULL DEFAULT false, ADD COLUMN IF NOT EXISTS public_description text NOT NULL DEFAULT '', ADD COLUMN IF NOT EXISTS public_phone text NOT NULL DEFAULT '';

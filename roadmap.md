@@ -112,7 +112,7 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] 10. Suivi visuel du dossier
 - [ ] 11. Parrainage
 - [ ] 12. Djeli vocal en langues locales — validation locuteurs natifs
-- [ ] 13. Annuaire des entreprises vérifiées (QR code)
+- [x] 13. Annuaire des entreprises vérifiées (QR code)
 - [ ] 14. Alertes marchés publics
 - [ ] 15. Formations
 - [ ] 16. Score de crédit et banques — partenaires requis

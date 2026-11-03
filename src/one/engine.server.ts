@@ -130,7 +130,7 @@ const recordTransitions: Record<ResourceKind, Record<string, string[]>> = {
 export const canTransition = (kind: ResourceKind, from: string, to: string) => Boolean(recordTransitions[kind][from]?.includes(to));
 export const ownerOnlyStatus = (status: string) => ['APPROVED', 'PREPARED', 'CLOSED', 'WON'].includes(status);
 
-const toBusiness = (b: Row, role: string): Business => ({ id: b.id, name: b.name, legalForm: b.legal_form, country: b.country, activity: b.activity, city: b.city, status: b.status, role: role as Business['role'] });
+const toBusiness = (b: Row, role: string): Business => ({ id: b.id, name: b.name, legalForm: b.legal_form, country: b.country, activity: b.activity, city: b.city, status: b.status, role: role as Business['role'], publicProfile: Boolean(b.public_profile), publicDescription: b.public_description ?? '', publicPhone: b.public_phone ?? '' });
 const toRecord = (r: Row): RecordItem => ({ id: r.id, businessId: r.business_id, kind: r.kind, title: r.title, status: r.status, data: r.data ?? {}, createdAt: r.created_at, updatedAt: r.updated_at });
 const toDoc = (d: Row): DocumentItem => ({ id: d.id, businessId: d.business_id, name: d.name, category: d.category, mimeType: d.mime_type, size: d.size, checksum: d.checksum, version: d.version, createdAt: d.created_at });
 const toLedger = (j: Row): LedgerEntry => ({ id: j.id, businessId: j.business_id, label: j.label, date: j.date, lines: j.lines, documentId: j.document_id, status: j.status, createdAt: j.created_at });
@@ -317,6 +317,17 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         q(db.from('audit').select('*').eq('business_id', bid).order('seq', { ascending: false }).limit(200)),
       ]);
       return { business, records: (records as Row[]).map(toRecord), journal: (journal as Row[]).map(toLedger), documents: (documents as Row[]).map(toDoc), audit: (events as Row[]).map(toAudit), connectors };
+    }
+    if (a === 'public' && !b2 && method === 'PATCH') {
+      owner(business);
+      const o = object(body);
+      if (typeof o.publicProfile !== 'boolean') fail(400, 'INVALID_INPUT', 'Choix de publication invalide.');
+      const description = o.publicDescription === undefined || o.publicDescription === '' ? '' : text(o.publicDescription, 'Présentation', 600);
+      const phone = o.publicPhone === undefined || o.publicPhone === '' ? '' : text(o.publicPhone, 'Téléphone', 30);
+      if (phone && !/^[+0-9 ().-]{6,30}$/.test(phone)) fail(400, 'INVALID_INPUT', 'Téléphone invalide.');
+      const row = await q(db.from('businesses').update({ public_profile: o.publicProfile, public_description: description, public_phone: phone }).eq('id', bid).select('*').single());
+      await audit(bid, o.publicProfile ? 'PUBLIC_PROFILE_PUBLISHED' : 'PUBLIC_PROFILE_HIDDEN', bid);
+      return toBusiness(row as Row, business.role);
     }
     if (a === 'export' && method === 'GET') {
       owner(business);
