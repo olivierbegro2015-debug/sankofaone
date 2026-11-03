@@ -120,5 +120,5 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] 18. SMS à la connexion — bloqué : fournisseur SMS refusé
 - [ ] 19. Signature qualifiée — bloqué : prestataire agréé
 - [ ] 20. ARTCI et politique de confidentialité
-- [ ] 21. Tableau de bord dirigeant
+- [x] 21. Tableau de bord dirigeant
 - [x] Accueil : nouvelle phrase, téléphone = WhatsApp, options DFE et CNPS sur la carte formalisation
