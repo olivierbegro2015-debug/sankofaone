@@ -157,7 +157,7 @@ export function Welcome({ country }: { country?: string } = {}) {
       <h2 id="wl-flags-title">{t.countries}</h2><p>{t.countriesSub}</p>
       <select className="wl-country-select" aria-label={t.countries} value={c ? c.code.toLowerCase() : ""} onChange={e => { if (e.target.value) void navigate({ to: '/pays/$code', params: { code: e.target.value } }); }}>
         <option value="" disabled>🌍 {w.pick}</option>
-        {COUNTRIES.map(c => <option key={c.code} value={c.code.toLowerCase()}>{c.flag} {c.name}</option>)}
+        {[...COUNTRIES].sort((a, b) => a.name.localeCompare(b.name, 'fr')).map(c => <option key={c.code} value={c.code.toLowerCase()}>{c.flag} {c.name}</option>)}
       </select>
     </section>
 
