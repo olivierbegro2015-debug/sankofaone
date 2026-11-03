@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SimulateurRouteImport } from './routes/simulateur'
+import { Route as PaysCodeRouteImport } from './routes/pays.$code'
 import { Route as ApiPublicCinetpayNotifyRouteImport } from './routes/api/public/cinetpay-notify'
 import { Route as ApiPublicJobsFiscalCalendarRouteImport } from './routes/api/public/jobs/fiscal-calendar'
 
@@ -30,6 +31,11 @@ const SimulateurRoute = SimulateurRouteImport.update({
   path: '/simulateur',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PaysCodeRoute = PaysCodeRouteImport.update({
+  id: '/pays/$code',
+  path: '/pays/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicCinetpayNotifyRoute = ApiPublicCinetpayNotifyRouteImport.update({
   id: '/api/public/cinetpay-notify',
   path: '/api/public/cinetpay-notify',
@@ -46,6 +52,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/reset-password': typeof ResetPasswordRoute
   '/simulateur': typeof SimulateurRoute
+  '/pays/$code': typeof PaysCodeRoute
   '/api/public/cinetpay-notify': typeof ApiPublicCinetpayNotifyRoute
   '/api/public/jobs/fiscal-calendar': typeof ApiPublicJobsFiscalCalendarRoute
 }
@@ -53,6 +60,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/reset-password': typeof ResetPasswordRoute
   '/simulateur': typeof SimulateurRoute
+  '/pays/$code': typeof PaysCodeRoute
   '/api/public/cinetpay-notify': typeof ApiPublicCinetpayNotifyRoute
   '/api/public/jobs/fiscal-calendar': typeof ApiPublicJobsFiscalCalendarRoute
 }
@@ -61,6 +69,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/reset-password': typeof ResetPasswordRoute
   '/simulateur': typeof SimulateurRoute
+  '/pays/$code': typeof PaysCodeRoute
   '/api/public/cinetpay-notify': typeof ApiPublicCinetpayNotifyRoute
   '/api/public/jobs/fiscal-calendar': typeof ApiPublicJobsFiscalCalendarRoute
 }
@@ -70,6 +79,7 @@ export interface FileRouteTypes {
     | '/'
     | '/reset-password'
     | '/simulateur'
+    | '/pays/$code'
     | '/api/public/cinetpay-notify'
     | '/api/public/jobs/fiscal-calendar'
   fileRoutesByTo: FileRoutesByTo
@@ -77,6 +87,7 @@ export interface FileRouteTypes {
     | '/'
     | '/reset-password'
     | '/simulateur'
+    | '/pays/$code'
     | '/api/public/cinetpay-notify'
     | '/api/public/jobs/fiscal-calendar'
   id:
@@ -84,6 +95,7 @@ export interface FileRouteTypes {
     | '/'
     | '/reset-password'
     | '/simulateur'
+    | '/pays/$code'
     | '/api/public/cinetpay-notify'
     | '/api/public/jobs/fiscal-calendar'
   fileRoutesById: FileRoutesById
@@ -92,6 +104,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SimulateurRoute: typeof SimulateurRoute
+  PaysCodeRoute: typeof PaysCodeRoute
   ApiPublicCinetpayNotifyRoute: typeof ApiPublicCinetpayNotifyRoute
   ApiPublicJobsFiscalCalendarRoute: typeof ApiPublicJobsFiscalCalendarRoute
 }
@@ -119,6 +132,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SimulateurRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/pays/$code': {
+      id: '/pays/$code'
+      path: '/pays/$code'
+      fullPath: '/pays/$code'
+      preLoaderRoute: typeof PaysCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/cinetpay-notify': {
       id: '/api/public/cinetpay-notify'
       path: '/api/public/cinetpay-notify'
@@ -140,6 +160,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SimulateurRoute: SimulateurRoute,
+  PaysCodeRoute: PaysCodeRoute,
   ApiPublicCinetpayNotifyRoute: ApiPublicCinetpayNotifyRoute,
   ApiPublicJobsFiscalCalendarRoute: ApiPublicJobsFiscalCalendarRoute,
 }
