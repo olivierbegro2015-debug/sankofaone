@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { ArrowRight, BriefcaseBusiness, Check, CirclePlus, MessageCircle, ShieldCheck, Sparkles, TrendingUp } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import './one.css';
@@ -20,6 +20,7 @@ type Mode = 'signin' | 'signup' | 'reset' | 'otp';
 export function Welcome() {
   const [mode, setMode] = useState<Mode>('signin');
   const { lang, setLang, t } = useUiLang();
+  const navigate = useNavigate();
   // Arrivée depuis le simulateur : /?mode=signup ou /?mode=otp ouvre directement le bon formulaire.
   useEffect(() => { const m = new URLSearchParams(window.location.search).get('mode'); if (m === 'signup' || m === 'otp' || m === 'signin') setMode(m); if (m || window.location.hash === '#acces') setTimeout(() => document.getElementById('acces')?.scrollIntoView({ block: 'start' }), 400); }, []);
   const [name, setName] = useState('');
@@ -86,9 +87,6 @@ export function Welcome() {
       <img className="wl-logo" src={logoImage} alt="Sankofa One, par Legalis Africa" width={1146} height={226} />
       <nav className="wl-nav">
         <select className="wl-lang" aria-label="Langue / Language" value={lang} onChange={e => { if (isUiLang(e.target.value)) setLang(e.target.value); }}>{UI_LANGS.map(([c, l]) => <option key={c} value={c}>{l}</option>)}</select>
-        <Link to="/simulateur">{t.sim}</Link>
-        <a href="#acces" onClick={() => switchMode('signin')}>{t.signin}</a>
-        <a href="#acces" className="wl-nav-cta" onClick={() => switchMode('signup')}>{t.signup}</a>
       </nav>
     </header>
     <div className="wl-kente" aria-hidden />
@@ -104,8 +102,8 @@ export function Welcome() {
         </div>
         <ol className="wl-steps">
           <li><b>1</b><span>{t.s1}</span></li>
-          <li><b>2</b><span>{t.s2}</span></li>
-          <li><b>3</b><span>{t.s3}</span></li>
+          <li><b>2</b><span>{t.s3}</span></li>
+          <li><b>3</b><span>{t.s2}</span></li>
         </ol>
         <div className="wl-photo"><img src={atelierImage} alt="Plusieurs entreprises africaines : couture, téléphonie, coiffure, maquis, marché et jeunes entrepreneurs" width={1536} height={1024} /></div>
       </section>
@@ -138,14 +136,17 @@ export function Welcome() {
 
     <section className="wl-flags" aria-labelledby="wl-flags-title">
       <h2 id="wl-flags-title">{t.countries}</h2><p>{t.countriesSub}</p>
-      <ul>{COUNTRIES.map(c => <li key={c.code}><Link to="/pays/$code" params={{ code: c.code.toLowerCase() }} title={c.name} aria-label={c.name}><span aria-hidden="true">{c.flag}</span><small>{c.name}</small></Link></li>)}</ul>
+      <select className="wl-country-select" aria-label={t.countries} defaultValue="" onChange={e => { if (e.target.value) void navigate({ to: '/pays/$code', params: { code: e.target.value } }); }}>
+        <option value="" disabled>🌍 Choisissez votre pays</option>
+        {COUNTRIES.map(c => <option key={c.code} value={c.code.toLowerCase()}>{c.flag} {c.name}</option>)}
+      </select>
     </section>
 
     <section className="wl-price">
-      <div><strong>20 000 FCFA</strong><span>{t.feeF}</span></div>
-      <div><strong>5 000 FCFA</strong><span>{t.tpe}</span></div>
-      <div><strong>15 000 FCFA</strong><span>{t.pme}</span></div>
-      <div><strong>{t.quote}</strong><span>{t.ge}</span></div>
+      <Link to="/simulateur"><strong>20 000 FCFA</strong><span>{t.feeF}</span><em>Simuler ma création →</em></Link>
+      <a href="#acces" onClick={() => switchMode('signup')}><strong>5 000 FCFA</strong><span>{t.tpe}</span><em>Espace Gérer →</em></a>
+      <a href="#acces" onClick={() => switchMode('signup')}><strong>15 000 FCFA</strong><span>{t.pme}</span><em>Gérer · Développer · Sécuriser →</em></a>
+      <a href="#acces" onClick={() => switchMode('signup')}><strong>{t.quote}</strong><span>{t.ge}</span><em>Demander un devis →</em></a>
     </section>
 
     <footer className="wl-foot">SANKOFA ONE · LEGALIS AFRICA · Conçu pour les entrepreneurs africains</footer>
