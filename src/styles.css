@@ -160,7 +160,11 @@
   --one-wash: oklch(0.93 0.07 80);
   --one-overlay: oklch(0.2 0.1 268 / 72%);
   --one-shadow: 0 12px 30px oklch(0.32 0.14 265 / 16%);
-  --one-kente: repeating-linear-gradient(90deg, var(--one-gold) 0 28px, var(--one-coral) 28px 40px, var(--one-navy-deep) 40px 52px, var(--one-kente-green) 52px 64px, var(--one-gold) 64px 76px);
+  /* Band = national flag (Côte d’Ivoire by default: orange, white, green). */
+  --one-flag-ci-orange: oklch(0.72 0.18 55);
+  --one-flag-ci-white: oklch(0.99 0 0);
+  --one-flag-ci-green: oklch(0.6 0.16 150);
+  --one-kente: linear-gradient(90deg, var(--one-flag-ci-orange) 0 33.34%, var(--one-flag-ci-white) 33.34% 66.67%, var(--one-flag-ci-green) 66.67% 100%);
   --primary: var(--one-forest);
   --primary-foreground: var(--one-contrast);
   --foreground: var(--one-ink);
