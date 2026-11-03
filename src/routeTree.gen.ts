@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as DjeliRouteImport } from './routes/djeli'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SimulateurRouteImport } from './routes/simulateur'
 import { Route as PaysCodeRouteImport } from './routes/pays.$code'
@@ -19,6 +20,11 @@ import { Route as ApiPublicJobsFiscalCalendarRouteImport } from './routes/api/pu
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DjeliRoute = DjeliRouteImport.update({
+  id: '/djeli',
+  path: '/djeli',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
@@ -50,6 +56,7 @@ const ApiPublicJobsFiscalCalendarRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/djeli': typeof DjeliRoute
   '/reset-password': typeof ResetPasswordRoute
   '/simulateur': typeof SimulateurRoute
   '/pays/$code': typeof PaysCodeRoute
@@ -58,6 +65,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/djeli': typeof DjeliRoute
   '/reset-password': typeof ResetPasswordRoute
   '/simulateur': typeof SimulateurRoute
   '/pays/$code': typeof PaysCodeRoute
@@ -67,6 +75,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/djeli': typeof DjeliRoute
   '/reset-password': typeof ResetPasswordRoute
   '/simulateur': typeof SimulateurRoute
   '/pays/$code': typeof PaysCodeRoute
@@ -77,6 +86,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/djeli'
     | '/reset-password'
     | '/simulateur'
     | '/pays/$code'
@@ -85,6 +95,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/djeli'
     | '/reset-password'
     | '/simulateur'
     | '/pays/$code'
@@ -93,6 +104,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/djeli'
     | '/reset-password'
     | '/simulateur'
     | '/pays/$code'
@@ -102,6 +114,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  DjeliRoute: typeof DjeliRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SimulateurRoute: typeof SimulateurRoute
   PaysCodeRoute: typeof PaysCodeRoute
@@ -116,6 +129,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/djeli': {
+      id: '/djeli'
+      path: '/djeli'
+      fullPath: '/djeli'
+      preLoaderRoute: typeof DjeliRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password': {
@@ -158,6 +178,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  DjeliRoute: DjeliRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SimulateurRoute: SimulateurRoute,
   PaysCodeRoute: PaysCodeRoute,
