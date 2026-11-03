@@ -1,4 +1,4 @@
-export type Space = 'home' | 'create' | 'manage' | 'secure' | 'grow' | 'documents' | 'activity' | 'settings' | 'support';
+export type Space = 'home' | 'create' | 'manage' | 'secure' | 'grow' | 'documents' | 'activity' | 'settings' | 'support' | 'admin';
 export type ResourceKind = 'formalizations' | 'invoices' | 'contracts' | 'obligations' | 'financing' | 'opportunities' | 'tickets' | 'permits';
 export interface Business { id: string; name: string; legalForm: string; country: string; activity: string; city: string; status: string; role: 'OWNER' | 'ASSISTANT'; }
 export interface User { id: string; name: string; email: string; }
