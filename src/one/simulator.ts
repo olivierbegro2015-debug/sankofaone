@@ -22,9 +22,10 @@ export type SimResult = { recommended: string; alternative: string | null; reaso
 export const LEGAL_FORMS = [
   { code: 'EI', name: 'Entreprise individuelle', who: 'Seul(e), pour démarrer vite', pros: 'Formalités et coûts les plus légers, pas de capital.', cons: 'Vos biens personnels ne sont pas séparés de ceux de l’entreprise.' },
   { code: 'SARLU', name: 'SARL unipersonnelle', who: 'Seul(e), avec protection', pros: 'Responsabilité limitée aux apports, cadre rassurant pour les banques.', cons: 'Statuts et règles de gestion à respecter.' },
-  { code: 'SARL', name: 'SARL', who: 'À plusieurs associés', pros: 'Forme la plus courante en OHADA, responsabilité limitée.', cons: 'Entrée de nouveaux associés plus encadrée.' },
+  { code: 'SARL', name: 'SARL pluripersonnelle', who: 'À plusieurs associés', pros: 'Forme la plus courante en OHADA, responsabilité limitée.', cons: 'Entrée de nouveaux associés plus encadrée.' },
   { code: 'SASU', name: 'SAS unipersonnelle', who: 'Seul(e), projet évolutif', pros: 'Statuts très libres, idéale pour accueillir des investisseurs plus tard.', cons: 'Statuts à rédiger avec soin.' },
-  { code: 'SAS', name: 'SAS', who: 'Associés et investisseurs', pros: 'Grande souplesse, entrée d’investisseurs facilitée.', cons: 'Rédaction des statuts plus exigeante.' },
+  { code: 'SAS', name: 'SAS pluripersonnelle', who: 'Associés et investisseurs', pros: 'Grande souplesse, entrée d’investisseurs facilitée.', cons: 'Rédaction des statuts plus exigeante.' },
+  { code: 'SA', name: 'Société anonyme (SA)', who: 'Grands projets, levées de fonds importantes', pros: 'Crédibilité forte, accès aux marchés financiers (BRVM), capital ouvert.', cons: 'Capital minimum de 10 000 000 FCFA (AUSCGIE art. 387), conseil d’administration et commissaire aux comptes obligatoires.' },
 ] as const;
 
 /** Non-commercial and cooperative structures offered after the simulator (distinct legal regimes, human review). */
