@@ -102,3 +102,9 @@
 .one-welcome-links a:hover{background:rgba(230,195,122,.14);border-color:#e6c37a;color:#f0d49a}
 .one-welcome-links a svg{stroke-width:2}
 @media (max-width:760px){.one-welcome-logo{width:min(220px,66%)}.one-welcome-links{gap:9px}.one-welcome-links a{padding:9px 14px;font-size:10px}}
+/* Logo officiel hors du bandeau bleu, sur fond crème */
+.one-welcome-top{display:flex;justify-content:center;padding:22px 24px 18px;background:var(--one-paper);border-bottom:1px solid var(--one-line)}
+.one-welcome-top .one-welcome-logo{width:min(340px,78%);height:auto;border-radius:0;box-shadow:none;filter:drop-shadow(0 1px 1px oklch(0.24 0.07 265 / 35%))}
+.one-welcome-story h1.one-welcome-brand{font-size:40px;color:var(--one-gold);margin:10px 0 4px}
+.one-guide{max-height:min(640px,calc(100vh - 110px));overflow:auto}
+.one-guide .sim-chat{margin-top:14px;box-shadow:none}
