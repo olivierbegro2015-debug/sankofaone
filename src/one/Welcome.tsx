@@ -108,11 +108,7 @@ export function Welcome({ country }: { country?: string } = {}) {
           <Link to="/simulateur" className="wl-btn wl-btn-gold"><Sparkles size={18} />{t.ctaSim}</Link>
           <Link to="/djeli" className="wl-btn wl-btn-ghost"><MessageCircle size={18} />{t.ctaDjeli}</Link>
         </div>
-        <ol className="wl-steps">
-          <li><b>1</b><span>{t.s1}</span></li>
-          <li><b>2</b><span>{t.s3}</span></li>
-          <li><b>3</b><span>{t.s2}</span></li>
-        </ol>
+        <GuidedTour steps={[t.s1, t.s3, t.s2]} />
         <div className="wl-photo"><img src={atelierImage} alt="Plusieurs entreprises africaines : couture, téléphonie, coiffure, maquis, marché et jeunes entrepreneurs" width={1536} height={1024} /></div>
       </section>
 
@@ -184,4 +180,23 @@ function frenchAuthError(m: string): string {
   if (/could not be delivered|suppress|bounce/i.test(m)) return 'Les e-mails vers cette adresse ne sont pas distribuables. Vérifiez l’adresse ou utilisez-en une autre.';
   if (/invalid.*email|email.*invalid/i.test(m)) return 'Adresse e-mail invalide.';
   return m;
+}
+
+/** Animated 3-step tour: each step lights up in turn (about 30 seconds per loop); clicking a step pauses on it. */
+function GuidedTour({ steps }: { steps: string[] }) {
+  const [active, setActive] = useState(0);
+  const [paused, setPaused] = useState(false);
+  useEffect(() => {
+    if (paused) return;
+    const id = window.setInterval(() => setActive(a => (a + 1) % steps.length), 10000);
+    return () => window.clearInterval(id);
+  }, [paused, steps.length]);
+  return <ol className="wl-steps wl-tour" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
+    {steps.map((label, i) => <li key={i} className={i === active ? 'on' : ''}>
+      <button type="button" onClick={() => { setActive(i); setPaused(true); }} aria-current={i === active ? 'step' : undefined}>
+        <b>{i + 1}</b><span>{label}</span>
+        {i === active && !paused && <i className="wl-tour-bar" key={active} />}
+      </button>
+    </li>)}
+  </ol>;
 }

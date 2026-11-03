@@ -83,3 +83,12 @@
 .cp-local h3 { margin: 1rem 0 .4rem; }
 .cp-local ul { list-style: none; padding: 0; display: grid; gap: .25rem; }
 .cp-local ol { padding-inline-start: 1.2rem; display: grid; gap: .25rem; }
+
+.wl-tour li { padding: 0; }
+.wl-tour li button { all: unset; box-sizing: border-box; cursor: pointer; display: flex; gap: .6rem; align-items: center; width: 100%; padding: .6rem .75rem; border-radius: .75rem; position: relative; overflow: hidden; border: 1px solid transparent; transition: background .4s, border-color .4s, transform .4s; }
+.wl-tour li.on button { background: color-mix(in oklch, var(--one-gold) 18%, transparent); border-color: var(--one-gold); transform: translateX(4px); }
+.wl-tour li.on b { animation: wl-pulse 1.6s ease-in-out infinite; }
+.wl-tour-bar { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: var(--one-gold); transform-origin: left; animation: wl-fill 10s linear forwards; }
+@keyframes wl-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes wl-pulse { 50% { transform: scale(1.12); } }
+@media (prefers-reduced-motion: reduce) { .wl-tour-bar, .wl-tour li.on b { animation: none; } }
