@@ -89,3 +89,4 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] 10 Sécurité : hébergement, conformité ARTCI
 - [ ] 11 Plateforme ouverte partenaires
 - [ ] 12 Tableaux de bord pays
+- [x] Djeli aigle blanc et or
