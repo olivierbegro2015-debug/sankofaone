@@ -24,7 +24,7 @@ export function DjeliChat() {
     const W = window as unknown as { SpeechRecognition?: new () => any; webkitSpeechRecognition?: new () => any };
     const SR = W.SpeechRecognition ?? W.webkitSpeechRecognition;
     if (!SR) { setMsgs(m => [...m, { role: 'assistant', content: 'La dictée vocale n’est pas disponible sur ce navigateur. Essayez Chrome, ou écrivez votre question.' }]); return; }
-    const r = new SR(); r.lang = 'fr-FR'; r.interimResults = false;
+    const r = new SR(); r.lang = ({ en: 'en-US', pt: 'pt-PT', es: 'es-ES', ar: 'ar-SA', sw: 'sw-KE', am: 'am-ET', zu: 'zu-ZA', yo: 'yo-NG', ha: 'ha-NG' } as Record<string, string>)[lang] ?? 'fr-FR'; r.interimResults = false;
     r.onresult = (e: any) => { const said = String(e.results[0][0].transcript ?? ''); void send(said); };
     r.onend = () => setListening(false); r.onerror = () => setListening(false);
     rec.current = r; setListening(true); r.start();
@@ -46,10 +46,10 @@ export function DjeliChat() {
   }
   return <section className="sim-card sim-chat" aria-label="Assistante Djeli">
     <div className="sim-chat-head"><div style={{ display: 'flex', gap: '.5rem', alignItems: 'center' }}><span className="sim-avatar" aria-hidden>D</span><div><b>Djeli</b><div className="sim-note">IA vocale et guide SANKOFA ONE</div></div></div>
-      <div style={{ display: 'flex', gap: '.25rem', alignItems: 'center' }}><Button type="button" size="icon" variant="ghost" aria-label={voice ? 'Couper la voix de Djeli' : 'Activer la voix de Djeli'} onClick={() => { setVoice(v => !v); player.current?.pause(); }}>{voice ? <Volume2 /> : <VolumeX />}</Button><select aria-label="Langue" value={lang} onChange={e => setLang(e.target.value)}>{LANGUAGES.map(([c, l]) => <option key={c} value={c}>{l}</option>)}</select></div></div>
+      <div style={{ display: 'flex', gap: '.25rem', alignItems: 'center' }}><Button type="button" size="icon" variant="ghost" aria-label={voice ? 'Couper la voix de Djeli' : 'Activer la voix de Djeli'} onClick={() => { setVoice(v => !v); player.current?.pause(); }}>{voice ? <Volume2 /> : <VolumeX />}</Button><select aria-label="Langue" value={lang} onChange={e => setLang(e.target.value)}><optgroup label="Langues internationales">{LANGUAGES.slice(0, 5).map(([c, l]) => <option key={c} value={c}>{l}</option>)}</optgroup><optgroup label="Langues traditionnelles africaines">{LANGUAGES.slice(5).map(([c, l]) => <option key={c} value={c}>{l}</option>)}</optgroup></select></div></div>
     <div className="sim-msgs">{msgs.map((m, i) => <div key={i} className={`sim-msg ${m.role}`}>{m.role === 'assistant' ? <ReactMarkdown>{m.content}</ReactMarkdown> : m.content}</div>)}{busy && <div className="sim-msg assistant sim-note">Djeli écrit…</div>}<div ref={end} /></div>
     <form className="sim-compose" onSubmit={e => { e.preventDefault(); void send(); }}><textarea ref={input} rows={2} value={text} maxLength={4000} placeholder={listening ? 'Djeli vous écoute…' : 'Écrivez ou appuyez sur le micro…'} onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send(); } }} /><Button type="button" size="icon" variant={listening ? 'default' : 'outline'} aria-label={listening ? 'Arrêter l’écoute' : 'Parler à Djeli'} disabled={busy} onClick={listen}>{listening ? <MicOff /> : <Mic />}</Button><Button type="submit" size="icon" disabled={busy || !text.trim()} aria-label="Envoyer"><Send /></Button></form>
-    <p className="sim-note">Les langues locales sont en cours de validation par des locuteurs natifs. Ne partagez pas de pièce d’identité ici.</p>
+    <p className="sim-note">Les langues traditionnelles sont en cours de validation par des locuteurs natifs. Ne partagez pas de pièce d’identité ici.</p>
   </section>;
 }
 
