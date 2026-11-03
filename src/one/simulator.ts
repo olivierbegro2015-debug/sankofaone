@@ -45,8 +45,8 @@ export function quote(form: string, opts: { monthlyRent?: number; leaseMonths?: 
   if (opts.taxablePv && form !== 'EI') lines.push({ label: 'Procès-verbal au droit fixe', amount: 25_000, kind: 'CONDITIONNEL' });
   // Le bail est obligatoire : enregistrement sur les loyers annuels (12 mois) + timbres.
   const annualRent = (opts.monthlyRent ?? 0) * 12;
-  lines.push({ label: `Enregistrement du bail (2,5 % de ${annualRent.toLocaleString('fr-FR')} FCFA de loyers annuels sur 12 mois)`, amount: Math.round(annualRent * 0.025), kind: 'REGLEMENTAIRE' });
-  lines.push({ label: 'Timbres du bail (500 FCFA × 4 pages × 4 exemplaires)', amount: 500 * (opts.leasePages ?? 4) * 4, kind: 'REGLEMENTAIRE' });
+  lines.push({ label: 'Enregistrement du bail (2,5 % des loyers annuels)', amount: Math.round(annualRent * 0.025), kind: 'REGLEMENTAIRE' });
+  lines.push({ label: 'Timbres du bail', amount: 500 * (opts.leasePages ?? 4) * 4, kind: 'REGLEMENTAIRE' });
   if (opts.importExport) lines.push({ label: 'Code import-export', amount: 30_000, kind: 'CONDITIONNEL' });
   lines.push({ label: 'Honoraires Sankofa (hors frais réglementaires)', amount: SANKOFA_FORMALIZATION_FEE, kind: 'HONORAIRES' });
   return { lines, total: lines.reduce((s, l) => s + l.amount, 0) };
