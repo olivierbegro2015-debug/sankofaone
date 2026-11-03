@@ -58,3 +58,10 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] 54 pays africains sélectionnables (contextes non confirmés hors UEMOA pilotes)
 - [ ] Règles fiscales à valider par un fiscaliste ; calendriers des pays non-OHADA à fournir
 - [x] Refonte page d'accueil + Sauvegarder → inscription
+
+## Phase 7 — International
+- [x] Délai de dépôt 12 h / 1 j / 3 j max selon pièces jointes (CNI ou passeport seul obligatoire)
+- [x] Drapeaux des 54 pays sur l'accueil → page de chaque pays
+- [x] Djeli : anglais, portugais, espagnol, arabe + langues traditionnelles par pays
+- [x] Pages publiques (accueil, pays) en FR/EN/PT/ES/AR
+- [ ] Traduction de l'espace client, du simulateur et des documents en EN/PT/ES/AR — à faire par étapes

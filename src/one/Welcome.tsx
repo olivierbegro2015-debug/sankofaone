@@ -7,18 +7,19 @@ import './africa.css';
 import './welcome.css';
 import atelierImage from '@/assets/sankofa-african-atelier.jpg';
 import logoImage from '@/assets/sankofa-one-logo-deep.png';
+import { COUNTRIES } from './countries';
+import { UI_LANGS, isUiLang } from './i18n';
+import { useUiLang } from './useUiLang';
 
 const spaces = [
-  { id: 'create', title: 'Créer', icon: CirclePlus, text: 'Formalisez votre entreprise : statuts, CEPICI, bail.' },
-  { id: 'manage', title: 'Gérer', icon: BriefcaseBusiness, text: 'Échéances fiscales automatiques et documents.' },
-  { id: 'secure', title: 'Sécuriser', icon: ShieldCheck, text: 'Contrats Kora conformes OHADA et droit ivoirien.' },
-  { id: 'grow', title: 'Développer', icon: TrendingUp, text: 'Accompagnement et outils pour grandir.' },
-];
+  { id: 'create', icon: CirclePlus }, { id: 'manage', icon: BriefcaseBusiness }, { id: 'secure', icon: ShieldCheck }, { id: 'grow', icon: TrendingUp },
+] as const;
 
 type Mode = 'signin' | 'signup' | 'reset' | 'otp';
 
 export function Welcome() {
   const [mode, setMode] = useState<Mode>('signin');
+  const { lang, setLang, t } = useUiLang();
   // Arrivée depuis le simulateur : /?mode=signup ou /?mode=otp ouvre directement le bon formulaire.
   useEffect(() => { const m = new URLSearchParams(window.location.search).get('mode'); if (m === 'signup' || m === 'otp' || m === 'signin') setMode(m); if (m || window.location.hash === '#acces') setTimeout(() => document.getElementById('acces')?.scrollIntoView({ block: 'start' }), 400); }, []);
   const [name, setName] = useState('');
@@ -84,26 +85,27 @@ export function Welcome() {
     <header className="wl-top">
       <img className="wl-logo" src={logoImage} alt="Sankofa One, par Legalis Africa" width={1146} height={226} />
       <nav className="wl-nav">
-        <Link to="/simulateur">Simulateur</Link>
-        <a href="#acces" onClick={() => switchMode('signin')}>Se connecter</a>
-        <a href="#acces" className="wl-nav-cta" onClick={() => switchMode('signup')}>Créer mon compte</a>
+        <select className="wl-lang" aria-label="Langue / Language" value={lang} onChange={e => { if (isUiLang(e.target.value)) setLang(e.target.value); }}>{UI_LANGS.map(([c, l]) => <option key={c} value={c}>{l}</option>)}</select>
+        <Link to="/simulateur">{t.sim}</Link>
+        <a href="#acces" onClick={() => switchMode('signin')}>{t.signin}</a>
+        <a href="#acces" className="wl-nav-cta" onClick={() => switchMode('signup')}>{t.signup}</a>
       </nav>
     </header>
     <div className="wl-kente" aria-hidden />
 
     <main className="wl-hero">
       <section className="wl-pitch">
-        <span className="wl-chip">🇨🇮 Côte d’Ivoire · 54 pays africains</span>
-        <h1>Le guichet numérique de l’entrepreneur africain.</h1>
-        <p className="wl-lead">De la formalisation à la croissance : créez, gérez et développez votre entreprise depuis un seul endroit, guidé par Djeli, notre IA.</p>
+        <span className="wl-chip">🇨🇮 {t.chip}</span>
+        <h1>{t.h1}</h1>
+        <p className="wl-lead">{t.lead}</p>
         <div className="wl-ctas">
-          <Link to="/simulateur" className="wl-btn wl-btn-gold"><Sparkles size={18} />Simuler ma création gratuitement</Link>
-          <Link to="/simulateur" className="wl-btn wl-btn-ghost"><MessageCircle size={18} />Parler à Djeli</Link>
+          <Link to="/simulateur" className="wl-btn wl-btn-gold"><Sparkles size={18} />{t.ctaSim}</Link>
+          <Link to="/simulateur" className="wl-btn wl-btn-ghost"><MessageCircle size={18} />{t.ctaDjeli}</Link>
         </div>
         <ol className="wl-steps">
-          <li><b>1</b><span>Répondez à 6 questions simples</span></li>
-          <li><b>2</b><span>Recevez vos documents prêts</span></li>
-          <li><b>3</b><span>Suivez votre dossier en ligne</span></li>
+          <li><b>1</b><span>{t.s1}</span></li>
+          <li><b>2</b><span>{t.s2}</span></li>
+          <li><b>3</b><span>{t.s3}</span></li>
         </ol>
         <div className="wl-photo"><img src={atelierImage} alt="Entrepreneurs ivoiriens dans leur atelier" width={1536} height={1024} /></div>
       </section>
@@ -132,14 +134,19 @@ export function Welcome() {
     </main>
 
     <section className="wl-spaces">
-      {spaces.map(s => <article key={s.id}><span className="wl-ico"><s.icon size={22} /></span><h3>{s.title}</h3><p>{s.text}</p></article>)}
+      {spaces.map(s => <article key={s.id}><span className="wl-ico"><s.icon size={22} /></span><h3>{t[s.id]}</h3><p>{t[`${s.id}T`]}</p></article>)}
+    </section>
+
+    <section className="wl-flags" aria-labelledby="wl-flags-title">
+      <h2 id="wl-flags-title">{t.countries}</h2><p>{t.countriesSub}</p>
+      <ul>{COUNTRIES.map(c => <li key={c.code}><Link to="/pays/$code" params={{ code: c.code.toLowerCase() }} title={c.name} aria-label={c.name}><span aria-hidden="true">{c.flag}</span><small>{c.name}</small></Link></li>)}</ul>
     </section>
 
     <section className="wl-price">
-      <div><strong>20 000 FCFA</strong><span>Honoraires de formalisation, hors frais CEPICI</span></div>
-      <div><strong>5 000 FCFA</strong><span>Abonnement TPE / mois</span></div>
-      <div><strong>15 000 FCFA</strong><span>Abonnement PME / mois</span></div>
-      <div><strong>Sur devis</strong><span>Grandes entreprises</span></div>
+      <div><strong>20 000 FCFA</strong><span>{t.feeF}</span></div>
+      <div><strong>5 000 FCFA</strong><span>{t.tpe}</span></div>
+      <div><strong>15 000 FCFA</strong><span>{t.pme}</span></div>
+      <div><strong>{t.quote}</strong><span>{t.ge}</span></div>
     </section>
 
     <footer className="wl-foot">SANKOFA ONE · LEGALIS AFRICA · Conçu pour les entrepreneurs africains</footer>

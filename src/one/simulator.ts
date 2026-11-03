@@ -54,5 +54,20 @@ export function quote(form: string, opts: { monthlyRent?: number; leaseMonths?: 
 export const fcfa = (n: number) => `${n.toLocaleString('fr-FR')} FCFA`;
 
 export const LANGUAGES = [
-  ['fr', 'Français'], ['dyu', 'Dioula / Bambara'], ['bci', 'Baoulé'], ['bet', 'Bété'], ['wo', 'Wolof'], ['mos', 'Mooré'], ['fon', 'Fon'], ['ee', 'Éwé'], ['ha', 'Haoussa'],
+  ['fr', 'Français'], ['en', 'English'], ['pt', 'Português'], ['es', 'Español'], ['ar', 'العربية'],
+  ['dyu', 'Dioula / Bambara'], ['bci', 'Baoulé'], ['bet', 'Bété'], ['sef', 'Sénoufo'], ['wo', 'Wolof'], ['ff', 'Peul / Fulfulde'], ['mos', 'Mooré'], ['fon', 'Fon'], ['ee', 'Éwé'], ['ha', 'Haoussa'],
+  ['yo', 'Yoruba'], ['ig', 'Igbo'], ['tw', 'Akan / Twi'], ['ln', 'Lingala'], ['kg', 'Kikongo'], ['sw', 'Swahili'], ['sg', 'Sango'], ['ewo', 'Ewondo'],
+  ['rw', 'Kinyarwanda'], ['rn', 'Kirundi'], ['am', 'Amharique'], ['om', 'Oromo'], ['so', 'Somali'], ['ti', 'Tigrigna'], ['ber', 'Amazigh / Berbère'],
+  ['mg', 'Malgache'], ['zu', 'Zoulou'], ['xh', 'Xhosa'], ['sn', 'Shona'], ['ny', 'Chichewa'], ['st', 'Sesotho'], ['tn', 'Setswana'], ['ss', 'Swati'], ['kea', 'Créole cap-verdien'], ['mfe', 'Créole mauricien'], ['crs', 'Créole seychellois'], ['umb', 'Umbundu'], ['kmb', 'Kimbundu'], ['zdj', 'Comorien'], ['kri', 'Krio'],
 ] as const;
+/** Traditional languages most spoken per country (in addition to French, English, Portuguese, Spanish, Arabic). */
+export const COUNTRY_LANGUAGES: Record<string, string[]> = {
+  CI: ['dyu', 'bci', 'bet', 'sef'], SN: ['wo', 'ff'], ML: ['dyu', 'ff'], BF: ['mos', 'dyu', 'ff'], NE: ['ha', 'ff'], BJ: ['fon', 'yo'], TG: ['ee'], GW: ['ff'],
+  GN: ['ff', 'dyu'], CM: ['ewo', 'ff'], CD: ['ln', 'sw', 'kg'], CG: ['ln', 'kg'], CF: ['sg'], TD: ['ar'], GA: [], GQ: ['es'], KM: ['zdj'],
+  NG: ['ha', 'yo', 'ig'], GH: ['tw', 'ee'], LR: [], SL: ['kri'], GM: ['wo', 'ff'], MR: ['ar', 'ff', 'wo'], CV: ['kea'], ST: ['pt'],
+  MA: ['ber'], DZ: ['ber'], TN: [], LY: ['ber'], EG: [], SD: [], SS: [],
+  KE: ['sw'], TZ: ['sw'], UG: ['sw'], RW: ['rw', 'sw'], BI: ['rn'], ET: ['am', 'om', 'so', 'ti'], ER: ['ti'], DJ: ['so'], SO: ['so'],
+  AO: ['umb', 'kmb'], MZ: ['sw'], ZM: ['ny'], ZW: ['sn'], MW: ['ny'], NA: [], BW: ['tn'], ZA: ['zu', 'xh', 'st', 'tn'], LS: ['st'], SZ: ['ss'], MG: ['mg'], MU: ['mfe'], SC: ['crs'],
+};
+export const INTERNATIONAL_LANGS = ['fr', 'en', 'pt', 'es', 'ar'];
+export const languageName = (code: string) => LANGUAGES.find(([c]) => c === code)?.[1] ?? code;
