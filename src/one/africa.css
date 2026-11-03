@@ -114,7 +114,7 @@
 .one-guide .sim-msgs{max-height:min(260px,32vh);overflow:auto}
 
 @media (max-width: 640px) {
-  .one-guide { position: fixed !important; inset: auto 0 0 0 !important; width: 100% !important; max-width: 100% !important; height: calc(100dvh - 64px) !important; max-height: none !important; border-radius: 18px 18px 0 0 !important; display: flex !important; flex-direction: column; overflow: hidden !important; padding: 14px !important; z-index: 60; }
+  .one-guide { position: fixed !important; inset: auto 8px 76px 8px !important; width: auto !important; max-width: none !important; height: calc(100dvh - 150px) !important; max-height: none !important; border-radius: 18px !important; display: flex !important; flex-direction: column; overflow: hidden !important; padding: 14px !important; z-index: 60; }
   .one-guide > *:not(.sim-chat) { display: none !important; }
   .one-guide .sim-chat { flex: 1; min-height: 0; display: flex; flex-direction: column; margin: 0 !important; }
   .one-guide .sim-msgs { flex: 1; min-height: 0; max-height: none !important; overflow-y: auto; overscroll-behavior: contain; }
