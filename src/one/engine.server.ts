@@ -217,6 +217,30 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
           generated: await count('documents', x => x.eq('category', 'Formalisation')),
         };
       }
+      if (parts[1] === 'dashboard' && method === 'GET') {
+        const [profiles, businesses, records, payments] = await Promise.all([
+          q(db.from('profiles').select('created_at')),
+          q(db.from('businesses').select('country, created_at')),
+          q(db.from('records').select('kind, status, business_id').eq('kind', 'formalizations')),
+          q(db.from('payments').select('amount, product, status, created_at')),
+        ]) as [Row[], Row[], Row[], Row[]];
+        const since = (days: number) => Date.now() - days * 864e5;
+        const paid = payments.filter(p => p.status === 'PAID');
+        const tally = (rows: Row[], key: (r: Row) => string) => Object.entries(rows.reduce<Record<string, number>>((a, r) => { const k = key(r); a[k] = (a[k] ?? 0) + 1; return a; }, {})).map(([k, n]) => ({ key: k, count: n })).sort((a, b) => b.count - a.count);
+        const months: { month: string; clients: number; revenue: number }[] = [];
+        for (let i = 5; i >= 0; i--) { const d = new Date(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - i); const m = d.toISOString().slice(0, 7); months.push({ month: m, clients: profiles.filter(p => String(p.created_at).startsWith(m)).length, revenue: paid.filter(p => String(p.created_at).startsWith(m)).reduce((t, p) => t + Number(p.amount), 0) }); }
+        const bizCountry = new Map((await q(db.from('businesses').select('id, country')) as Row[]).map(b => [b.id, b.country]));
+        return {
+          clients: { total: profiles.length, last30: profiles.filter(p => Date.parse(p.created_at) >= since(30)).length },
+          businesses: businesses.length,
+          revenue: { total: paid.reduce((t, p) => t + Number(p.amount), 0), last30: paid.filter(p => Date.parse(p.created_at) >= since(30)).reduce((t, p) => t + Number(p.amount), 0), pending: payments.filter(p => p.status === 'PENDING').length },
+          months,
+          businessesByCountry: tally(businesses, b => b.country),
+          dossiersByCountry: tally(records, r => bizCountry.get(r.business_id) ?? '??'),
+          dossiersByStatus: tally(records, r => r.status),
+          offers: Object.entries(paid.reduce<Record<string, { count: number; amount: number }>>((a, p) => { const x = a[p.product] ??= { count: 0, amount: 0 }; x.count++; x.amount += Number(p.amount); return a; }, {})).map(([product, v]) => ({ product, ...v })).sort((a, b) => b.count - a.count),
+        };
+      }
       if (parts[1] === 'review' && method === 'GET') {
         const rows = await q(db.from('records').select('*, businesses(*)').in('status', ['IN_REVIEW', 'APPROVED', 'DEPOSIT_REPORTED', 'OFFICIAL_PROOF_RECORDED']).order('updated_at', { ascending: false }).limit(100)) as Row[];
         return rows.filter(r => r.status === 'IN_REVIEW' || r.kind === 'formalizations').map(r => ({ ...toRecord(r), businessName: r.businesses?.name ?? '', business: toBusiness(r.businesses, 'OWNER') }));
