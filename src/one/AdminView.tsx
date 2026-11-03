@@ -4,6 +4,7 @@ import { ArrowRight, Building2, Check, ChevronDown, FileCheck2, FileText, Loader
 import { request } from './api';
 import { KIND_LABELS, STATUS_LABELS, type AdminOverview, type AdminReviewItem } from './types';
 import './records.css';
+import { StaffFormalization } from './StaffFormalization';
 
 const date = (value: string) => new Date(value).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -14,6 +15,7 @@ export function AdminView() {
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
     setError('');
@@ -30,7 +32,7 @@ export function AdminView() {
   const decide = async (item: AdminReviewItem, action: 'APPROVED' | 'DRAFT') => {
     setPending(item.id); setError(''); setNotice('');
     try {
-      await request('/v2/admin/review', { method: 'POST', body: JSON.stringify({ businessId: item.businessId, kind: item.kind, id: item.id, action }) });
+      await request('/v2/admin/review', { method: 'POST', body: JSON.stringify({ businessId: item.businessId, kind: item.kind, id: item.id, action, note: reviewNotes[item.id] ?? '' }) });
       setNotice(action === 'APPROVED' ? `« ${item.title} » validé. Le client a été notifié.` : `« ${item.title} » renvoyé en brouillon. Le client a été notifié.`);
       await load();
     } catch (e) { setError((e as Error).message); }
@@ -57,14 +59,14 @@ export function AdminView() {
             <button className="one-r-record-name" aria-expanded={open} onClick={() => setExpanded(open ? null : item.id)}><div className="one-r-record-icon"><FileText size={18} /></div><span><strong>{item.title}</strong><small>{KIND_LABELS[item.kind]}</small></span><ChevronDown size={16} className={open ? 'one-r-rotated' : ''} /></button>
             <span className="one-r-record-date">{item.businessName}</span>
             <span className="one-r-record-date">{date(item.updatedAt)}</span>
-            <div className="one-r-record-actions">
+            <div className="one-r-record-actions">{item.kind !== 'formalizations' && <>
               <button className="one-r-btn one-r-small" disabled={pending === item.id} onClick={() => decide(item, 'APPROVED')}>{pending === item.id ? <LoaderCircle size={15} className="one-r-spin" /> : <Check size={15} />}Valider</button>
               <button className="one-r-btn one-r-small" disabled={pending === item.id} onClick={() => decide(item, 'DRAFT')}><RotateCcw size={15} />Renvoyer</button>
-            </div>
+            </>} </div>
           </div>
-          {open && <div className="one-r-detail"><div className="one-r-detail-grid">{Object.entries(item.data).filter(([, v]) => v !== '' && v !== undefined).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{typeof v === 'boolean' ? (v ? 'Oui' : 'Non') : String(v)}</dd></div>)}<div><dt>Statut</dt><dd>{STATUS_LABELS[item.status] ?? item.status}</dd></div><div><dt>Référence</dt><dd className="one-r-reference">{item.id}</dd></div></div>
+          {open && <div className="one-r-detail">{item.kind === 'formalizations' ? <StaffFormalization item={item} onRefresh={() => void load()} /> : <><label className="one-r-field">Motif de la décision<textarea value={reviewNotes[item.id] ?? ''} onChange={e => setReviewNotes(previous => ({ ...previous, [item.id]: e.target.value }))} /></label><div className="one-r-detail-grid">{Object.entries(item.data).filter(([, v]) => v !== '' && v !== undefined).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{typeof v === 'boolean' ? (v ? 'Oui' : 'Non') : String(v)}</dd></div>)}<div><dt>Statut</dt><dd>{STATUS_LABELS[item.status] ?? item.status}</dd></div><div><dt>Référence</dt><dd className="one-r-reference">{item.id}</dd></div></div>
             <div className="one-r-detail-foot"><span><ShieldCheck size={14} /> Chaque décision est journalisée et notifiée au client.</span><div><button className="one-r-btn one-r-small" onClick={() => decide(item, 'APPROVED')} disabled={pending === item.id}>Valider le dossier <ArrowRight size={14} /></button></div></div>
-          </div>}
+          </>}</div>}
         </article>;
       })}
     </div>}

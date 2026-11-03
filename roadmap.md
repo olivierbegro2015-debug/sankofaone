@@ -25,6 +25,7 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Vérification de bout en bout dans le navigateur (validation d'un dossier + notification client)
 
 ## Phase 5 — Conformité & durcissement
+- [ ] Parcours de formalisation : pièces liées au dossier, contrôles par pays, revue motivée, suivi du dépôt et preuve externe contrôlée humainement
 - [x] Première protection : revue des formalizations, contrats et factures réservée au personnel ; tests serveur anti-contournement
 - [ ] Validation juridique OHADA / législation ivoirienne — requiert des règles et sources nationales approuvées par un professionnel habilité
 - [x] Contrôle de sécurité de base sans anomalie détectée ; 9 tests automatisés réussis

@@ -4,6 +4,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { generateFormalizationDossier } from './documents.server';
 import { countryPack, requiresStaffReview } from './countries';
+import { dossierChecks, EVIDENCE_FIELDS, WORKFLOW_FIELDS, evidenceError } from './compliance';
 import type { AuditItem, Business, Connector, DocumentItem, LedgerEntry, LedgerLine, RecordItem, ResourceKind, Session } from './types';
 
 type Data = Record<string, string | number | boolean>;
@@ -42,7 +43,7 @@ function data(value: unknown): Data {
   if (Object.keys(raw).length > 40) fail(400, 'INVALID_INPUT', 'Trop de champs.');
   const result: Data = {};
   for (const [key, val] of Object.entries(raw)) {
-    if (!/^[A-Za-z][A-Za-z0-9_]{0,49}$/.test(key) || ['businessId', 'tenantId', 'status', 'officialProof', 'officialId', 'checksum', 'signedAt', 'paidAt', 'certifiedAt'].includes(key)) fail(400, 'INVALID_INPUT', 'Champ réservé ou inconnu.');
+    if (!/^[A-Za-z][A-Za-z0-9_]{0,49}$/.test(key) || [...WORKFLOW_FIELDS, 'depositNote', 'businessId', 'tenantId', 'status', 'officialProof', 'officialId', 'checksum', 'signedAt', 'paidAt', 'certifiedAt'].includes(key)) fail(400, 'INVALID_INPUT', 'Champ réservé ou inconnu.');
     if (typeof val === 'string') result[key] = text(val, key, 4000, false);
     else if (typeof val === 'number' && Number.isFinite(val) && Math.abs(val) <= 1e12) result[key] = val;
     else if (typeof val === 'boolean') result[key] = val;
@@ -149,7 +150,12 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
   };
   const hasDocument = async (bid: string, documentId: unknown) => typeof documentId === 'string' && /^[0-9a-f-]{36}$/i.test(documentId) && Boolean(await q(db.from('documents').select('id').eq('id', documentId).eq('business_id', bid).maybeSingle()));
   const anyDocument = async (bid: string) => Boolean(await q(db.from('documents').select('id').eq('business_id', bid).limit(1).maybeSingle()));
-  const assertLinks = async (bid: string, f: Data) => { if (f.proofDocumentId && !(await hasDocument(bid, f.proofDocumentId))) fail(400, 'INVALID_PROOF', 'Le justificatif doit appartenir à cette entreprise.'); };
+  const assertLinks = async (bid: string, f: Data) => { for (const key of ['proofDocumentId', ...EVIDENCE_FIELDS]) if (f[key] && !(await hasDocument(bid, f[key]))) fail(400, 'INVALID_PROOF', 'Le justificatif doit appartenir à cette entreprise.'); };
+  const checkDossier = async (business: Business, record: RecordItem) => {
+    const documents = await q(db.from('documents').select('*').eq('business_id', business.id)) as Row[];
+    const missing = dossierChecks(business, record, documents.map(toDoc)).filter(check => !check.ok);
+    if (missing.length) fail(409, 'INCOMPLETE_RECORD', missing.map(check => check.label).join(' ; '));
+  };
 
   async function session(): Promise<Session> {
     const { data: isAdmin } = await db.rpc('has_role', { _user_id: actor.id, _role: 'admin' });
@@ -196,8 +202,43 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         };
       }
       if (parts[1] === 'review' && method === 'GET') {
-        const rows = await q(db.from('records').select('*, businesses(name)').eq('status', 'IN_REVIEW').order('updated_at', { ascending: false }).limit(100)) as Row[];
-        return rows.map(r => ({ ...toRecord(r), businessName: r.businesses?.name ?? '' }));
+        const rows = await q(db.from('records').select('*, businesses(*)').in('status', ['IN_REVIEW', 'APPROVED', 'DEPOSIT_REPORTED', 'OFFICIAL_PROOF_RECORDED']).order('updated_at', { ascending: false }).limit(100)) as Row[];
+        return rows.filter(r => r.status === 'IN_REVIEW' || r.kind === 'formalizations').map(r => ({ ...toRecord(r), businessName: r.businesses?.name ?? '', business: toBusiness(r.businesses, 'OWNER') }));
+      }
+      if (parts[1] === 'dossier' && method === 'POST') {
+        const o = object(body);
+        const businessId = text(o.businessId, 'Entreprise', 40);
+        const current = await findRecord(businessId, 'formalizations', text(o.id, 'Dossier', 40));
+        const action = text(o.action, 'Étape', 40);
+        const documentId = text(o.documentId, 'Pièce source', 40);
+        const doc = await q(db.from('documents').select('*').eq('id', documentId).eq('business_id', businessId).maybeSingle()) as Row | null;
+        const error = evidenceError(current.status, action, o, Boolean(doc && doc.category !== 'Formalisation'));
+        if (error) fail(409, 'INVALID_EVIDENCE', error);
+        const reference = text(o.reference, 'Référence émise', 160);
+        const date = text(o.date, 'Date de la pièce', 10);
+        if (!validDate(date) || date > now().slice(0, 10)) fail(400, 'INVALID_DATE', 'Date de preuve invalide ou future.');
+        const authority = text(o.authority, 'Autorité émettrice', 200);
+        const note = text(o.note, 'Compte rendu du contrôle', 2000);
+        let patch: Data;
+        if (action === 'DEPOSIT_REPORTED') patch = { depositReference: reference, depositDate: date, depositAuthority: authority, depositDocumentId: documentId, depositRecordedBy: actor.name, depositRecordedAt: now(), depositNote: note };
+        else {
+          const source = text(o.source, 'Source du contrôle', 1000);
+          let url;
+          try { url = new URL(source); } catch { fail(400, 'INVALID_SOURCE', 'Une source HTTPS est requise.'); }
+          if (url.protocol !== 'https:') fail(400, 'INVALID_SOURCE', 'Une source HTTPS est requise.');
+          const download = await db.storage.from('documents').download(doc.storage_path);
+          if (download.error || !download.data || await sha(new Uint8Array(await download.data.arrayBuffer())) !== doc.checksum) fail(409, 'INVALID_EVIDENCE', 'L’intégrité de la pièce source ne peut pas être confirmée.');
+          patch = { officialReference: reference, officialDate: date, officialDocumentId: documentId, officialSource: source, officialRecordedBy: actor.name, officialRecordedAt: now(), officialChecksum: doc.checksum, officialVerificationNote: note };
+        }
+        const row = await q(db.from('records').update({ status: action, data: { ...current.data, ...patch }, updated_at: now() }).eq('id', current.id).eq('business_id', businessId).eq('status', current.status).select('*').single());
+        await audit(businessId, `FORMALIZATION_${action}`, current.id);
+        await notifyOwners(businessId, action === 'DEPOSIT_REPORTED' ? 'Dépôt documenté par Legalis Africa' : 'Preuve externe contrôlée par Legalis Africa', 'Le suivi et la pièce source sont disponibles dans votre dossier. Contrôle humain, sans certification automatique.');
+        return toRecord(row as Row);
+      }
+      if (parts[1] === 'dossier-documents' && method === 'GET') {
+        const businessId = text(parts[2], 'Entreprise', 40);
+        const rows = await q(db.from('documents').select('*').eq('business_id', businessId)) as Row[];
+        return rows.map(toDoc);
       }
       if (parts[1] === 'review' && method === 'POST') {
         const o = object(body);
@@ -210,11 +251,23 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         const current = await findRecord(adminBusinessId, adminKind, adminRecordId);
         if (current.status !== 'IN_REVIEW') fail(409, 'INVALID_TRANSITION', 'Ce dossier n’est plus en revue.');
         if (!canTransition(adminKind, 'IN_REVIEW', action)) fail(409, 'INVALID_TRANSITION', 'Transition non autorisée pour ce type de dossier.');
-        const row = await q(db.from('records').update({ status: action, updated_at: now() }).eq('id', adminRecordId).eq('business_id', adminBusinessId).select('*').single());
+        const reviewNote = text(o.note, 'Motif de la décision', 2000);
+        const fields = { ...current.data, reviewNote, reviewedBy: actor.name, reviewedAt: now() };
+        if (adminKind === 'formalizations' && action === 'APPROVED') {
+          const businessRow = await q(db.from('businesses').select('*').eq('id', adminBusinessId).single());
+          await checkDossier(toBusiness(businessRow, 'OWNER'), current);
+          if (o.nationalValidation !== true) fail(409, 'HUMAN_VALIDATION_REQUIRED', 'Confirmez la revue des exigences nationales et de la situation du déclarant.');
+          const source = text(o.source, 'Source nationale examinée', 1000);
+          let url;
+          try { url = new URL(source); } catch { fail(400, 'INVALID_SOURCE', 'Indiquez une source nationale HTTPS.'); }
+          if (url.protocol !== 'https:') fail(400, 'INVALID_SOURCE', 'Indiquez une source nationale HTTPS.');
+          fields.nationalSource = source; fields.nationalValidation = true;
+        }
+        const row = await q(db.from('records').update({ status: action, data: fields, updated_at: now() }).eq('id', adminRecordId).eq('business_id', adminBusinessId).eq('status', 'IN_REVIEW').select('*').single());
         await audit(adminBusinessId, action === 'APPROVED' ? 'ADMIN_REVIEW_APPROVED' : 'ADMIN_REVIEW_RETURNED', adminRecordId);
         await notifyOwners(adminBusinessId,
           action === 'APPROVED' ? `« ${current.title} » validé par Legalis Africa` : `« ${current.title} » renvoyé pour compléments`,
-          action === 'APPROVED' ? 'Votre dossier a passé la revue interne de votre équipe Legalis Africa.' : 'Votre dossier nécessite des ajustements. Complétez-le puis soumettez-le à nouveau.');
+          action === 'APPROVED' ? 'Votre dossier a passé la revue interne de votre équipe Legalis Africa.' : `Compléments demandés : ${reviewNote}`);
         return toRecord(row as Row);
       }
       fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
@@ -350,7 +403,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       if (!Object.keys(o).length || Object.keys(o).some(k => !['title', 'data', 'status'].includes(k))) fail(400, 'INVALID_INPUT', 'Modification invalide.');
       const nextStatus = o.status === undefined ? current.status : text(o.status, 'Statut', 40);
       if (officialStatuses.has(nextStatus)) fail(409, 'GATE_CLOSED', 'Ce statut exige une preuve authentique provenant d’un prestataire habilité.');
-      const immutable = ['APPROVED', 'PREPARED', 'REVOKED', 'CLOSED', 'WON', 'LOST'].includes(current.status);
+      const immutable = ['APPROVED', 'DEPOSIT_REPORTED', 'OFFICIAL_PROOF_RECORDED', 'PREPARED', 'REVOKED', 'CLOSED', 'WON', 'LOST'].includes(current.status);
       const d = object(o.data ?? {});
       const isRevocation = kind === 'financing' && current.data.consent === true && d.consent === false && Object.keys(d).length === 1 && o.status === undefined && o.title === undefined;
       if (immutable && !isRevocation) fail(409, 'IMMUTABLE', 'Cet élément est figé. Créez un nouveau brouillon pour le modifier.');
@@ -365,10 +418,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         if (requiresStaffReview(kind, status)) fail(403, 'STAFF_REVIEW_REQUIRED', 'La validation interne est réservée à l’équipe Legalis Africa depuis son espace de revue.');
         if (ownerOnlyStatus(status)) owner(business);
         if (kind === 'formalizations' && status === 'IN_REVIEW') {
-          for (const [key, label] of [['companyName', 'Dénomination'], ['legalForm', 'Forme juridique'], ['activity', 'Activité'], ['address', 'Adresse']] as const) {
-            if (typeof fields[key] !== 'string' || !String(fields[key]).trim()) fail(409, 'INCOMPLETE_RECORD', `${label} : complétez ce champ avant la revue.`);
-          }
-          if (!(await anyDocument(bid))) fail(409, 'MISSING_DOCUMENT', 'Ajoutez les pièces du dossier avant la revue.');
+          await checkDossier(business, { ...current, data: fields });
         }
         if (kind === 'obligations' && status === 'CLOSED' && !(await hasDocument(bid, fields.proofDocumentId))) fail(409, 'MISSING_PROOF', 'Un justificatif de cette entreprise est requis pour clôturer l’obligation.');
         if (kind === 'financing' && status === 'PREPARED') {

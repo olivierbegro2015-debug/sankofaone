@@ -56,6 +56,27 @@
 .one-demo-note { background: var(--one-surface); border-color: var(--one-line); color: var(--one-muted); }
 .one-demo-note strong,.one-demo-note p { color: var(--one-muted); }
 .one-welcome-help,.one-welcome-trust { color: var(--one-muted); }
+.one-journey { margin: 20px 0; padding: 20px 0; border-block: 1px solid var(--one-line); color: var(--one-ink); }
+.one-journey h3 { margin-bottom: 12px; font-size: 16px; }
+.one-journey p { margin: 12px 0; overflow-wrap: anywhere; }
+.one-journey-note { color: var(--one-muted); font-size: 12px; line-height: 1.7; }
+.one-journey-note svg { display: inline; vertical-align: middle; margin-right: 6px; }
+.one-journey a { color: var(--one-forest); text-decoration: underline; }
+.one-journey-stages { padding: 0; list-style: none; display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 12px; margin-bottom: 20px; }
+.one-journey-stages li { font-size: 11px; color: var(--one-muted); border-top: 2px solid var(--one-line); padding-top: 8px; }
+.one-journey-stages li[aria-current] { color: var(--one-forest); border-color: var(--one-coral); font-weight: 700; }
+.one-journey-stages span { display: block; margin-bottom: 6px; }
+.one-journey-checks { list-style: none; padding: 0; display: grid; gap: 8px; margin: 16px 0; font-size: 12px; }
+.one-journey-checks li { display: flex; gap: 8px; align-items: center; }
+.one-journey-checks svg { flex-shrink: 0; color: var(--one-forest); }
+.one-journey-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin-block: 16px; }
+.one-journey-fields label { display: grid; gap: 6px; min-width: 0; font-size: 12px; }
+.one-journey-fields input,.one-journey-fields select,.one-journey-fields textarea { width: 100%; min-width: 0; border: 1px solid var(--one-line); background: var(--one-paper); color: var(--one-ink); border-radius: 6px; padding: 10px; font: inherit; }
+.one-journey-confirm { display: flex; align-items: flex-start; gap: 10px; font-size: 12px; margin: 16px 0; }
+.one-journey-confirm input { flex-shrink: 0; margin-top: 3px; }
+.one-journey-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.one-journey-actions button { white-space: normal; height: auto; min-height: 40px; }
+@media(max-width:760px) { .one-journey-fields { grid-template-columns: 1fr; } .one-journey-stages { grid-template-columns: 1fr; gap: 8px; } .one-journey-stages li { display: flex; gap: 10px; } }
 @media(max-width:760px) {
   .one-welcome-story { min-height: 225px; padding: 22px 24px; }
   .one-welcome-story h1 { font-size: 32px; }
