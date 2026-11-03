@@ -7,9 +7,9 @@ describe('pricing', () => {
     const q = quote('SARL');
     expect(q.lines.find(l => l.kind === 'HONORAIRES')?.amount).toBe(20_000);
     expect(q.lines.find(l => l.kind === 'REGLEMENTAIRE')?.amount).toBe(15_000);
-    expect(q.total).toBe(35_000);
+    expect(q.total).toBe(43_000); // bail obligatoire : timbres 8 000 même sans loyer saisi
   });
-  it('EI CEPICI base fee is 10 000 FCFA', () => expect(quote('EI').total).toBe(30_000));
+  it('EI CEPICI base fee is 10 000 FCFA', () => expect(quote('EI').total).toBe(38_000));
   it('subscriptions: TPE 5 000, PME 15 000, large on quote', () => {
     expect(SUBSCRIPTIONS.map(s => s.monthly)).toEqual([5_000, 15_000, null]);
   });
@@ -26,4 +26,11 @@ describe('simulator rules', () => {
   it('solo + simple + no investors -> EI', () => expect(simulate({ stage: 'NEW', purpose: 'PROFIT', founders: 'ONE', liability: 'SIMPLE', investment: 'NO', regulated: 'NO' }).recommended).toBe('EI'));
   it('investors -> SAS', () => expect(simulate({ stage: 'NEW', purpose: 'PROFIT', founders: 'MANY', liability: 'PROTECTION', investment: 'YES', regulated: 'NO' }).recommended).toBe('SAS'));
   it('regulated activity requires human review', () => expect(simulate({ stage: 'NEW', purpose: 'PROFIT', founders: 'MANY', liability: 'PROTECTION', investment: 'NO', regulated: 'UNSURE' }).requiresHumanReview).toBe(true));
+});
+describe('bail obligatoire', () => {
+  it('loyers annuels sur 12 mois : 100 000/mois → 1 200 000, enregistrement 30 000', () => {
+    const q = quote('SARL', { monthlyRent: 100_000 });
+    expect(q.lines.find(l => l.label.startsWith('Enregistrement du bail'))?.amount).toBe(30_000);
+    expect(q.total).toBe(15_000 + 30_000 + 8_000 + 20_000);
+  });
 });
