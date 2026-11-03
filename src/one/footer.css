@@ -1,0 +1,11 @@
+.sf{margin-top:3rem;color:var(--one-cream);background-image:linear-gradient(color-mix(in oklab,var(--one-navy-deep) 94%,transparent),color-mix(in oklab,var(--one-navy-deep) 94%,transparent)),var(--one-bogolan);background-size:auto,auto 48px;border-top:12px solid transparent;border-image:var(--one-bogolan) 12 repeat}
+.sf-grid{max-width:1200px;margin:0 auto;padding:2.2rem 1.25rem 1rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1.6rem}
+.sf h3{color:var(--one-gold);font-size:1.05rem;margin:0 0 .7rem}
+.sf section>a{display:flex;align-items:center;gap:.45rem;color:var(--one-cream);text-decoration:none;margin:.3rem 0}.sf a:hover{color:var(--one-gold)}
+.sf p{margin:.4rem 0;font-size:.85rem;opacity:.9}
+.sf-social{display:flex;gap:.6rem}.sf-social a{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;border:1px solid var(--one-gold);color:var(--one-gold)}
+.sf form{display:grid;gap:.5rem}.sf form input[type=email]{font:inherit;padding:.6rem .8rem;border-radius:10px;border:1px solid var(--one-gold);background:var(--card);color:var(--foreground)}
+.sf-consent{display:flex;gap:.4rem;font-size:.8rem;align-items:flex-start}
+.sf form button{font:inherit;font-weight:700;padding:.6rem;border:0;border-radius:999px;background:var(--one-gold);color:var(--one-navy-deep);cursor:pointer}
+.sf-bottom{text-align:center;padding:.8rem;border-top:1px solid color-mix(in oklab,var(--one-gold) 40%,transparent);margin:0 !important}
+.legal-page{max-width:860px;margin:0 auto;padding:2rem 1.25rem;line-height:1.65}.legal-page h1{color:var(--one-navy-deep)}.legal-page h2{color:var(--one-navy-deep);margin-top:1.6rem;font-size:1.2rem}

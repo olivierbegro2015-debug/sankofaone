@@ -36,6 +36,13 @@
       "when": 1793728099145,
       "tag": "0004_harden_access_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1793743952538,
+      "tag": "0005_newsletter_subscribers",
+      "breakpoints": true
     }
   ]
 }

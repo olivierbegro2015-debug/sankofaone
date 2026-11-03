@@ -9,6 +9,7 @@ import atelierImage from '@/assets/sankofa-entreprises-africaines.jpg';
 import logoImage from '@/assets/sankofa-one-logo-deep.png';
 import { COUNTRIES } from './countries';
 import { PLANS } from './payments';
+import { SiteFooter } from './SiteFooter';
 import { UI_LANGS, isUiLang } from './i18n';
 import { useUiLang } from './useUiLang';
 
@@ -150,7 +151,7 @@ export function Welcome() {
       <a href="#acces" onClick={() => switchMode('signup')}><strong>{t.quote}</strong><span>{t.ge}</span><ul>{['Tout ce qui est inclus dans l’offre PME', 'Plusieurs entités et pays', 'Accompagnement juridique, fiscal et comptable dédié'].map(f => <li key={f}>✓ {f}</li>)}</ul><em>Demander un devis →</em></a>
     </section>
 
-    <footer className="wl-foot">SANKOFA ONE · LEGALIS AFRICA · Conçu pour les entrepreneurs africains</footer>
+    <SiteFooter />
   </div>;
 }
 

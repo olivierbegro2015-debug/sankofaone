@@ -1,0 +1,29 @@
+import { createFileRoute } from '@tanstack/react-router';
+import { LegalPage } from '@/one/LegalPage';
+import { COMPANY } from '@/one/legal';
+
+export const Route = createFileRoute('/cgv')({
+  head: () => ({ meta: [
+    { title: 'Conditions générales de vente · Sankofa One' },
+    { name: 'description', content: 'Tarifs, paiement, abonnements et domiciliation des services Sankofa One.' },
+    { property: 'og:title', content: 'CGV · Sankofa One' },
+    { property: 'og:description', content: 'Conditions générales de vente des services Sankofa One.' },
+    { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary' },
+  ] }),
+  component: () => <LegalPage title="Conditions générales de vente" updated="3 novembre 2026">
+    <h2>1. Prestataire</h2><p>{COMPANY.name}, {COMPANY.form}, RCCM {COMPANY.rccm}, {COMPANY.seat}. Contact : {COMPANY.phone} · {COMPANY.email}.</p>
+    <h2>2. Services et prix</h2><ul>
+      <li><b>Formalisation :</b> 20 000 FCFA d’honoraires Sankofa, <b>hors frais réglementaires</b> (CEPICI, enregistrement du bail, timbres, notaire le cas échéant), qui sont refacturés à l’identique.</li>
+      <li><b>Domiciliation d’entreprise (option) :</b> 25 000 FCFA par mois, pour une durée de 3, 6 ou 12 mois au choix du client, payable d’avance.</li>
+      <li><b>Abonnement TPE :</b> 5 000 FCFA par mois (espace Gérer).</li>
+      <li><b>Abonnement PME :</b> 15 000 FCFA par mois (espaces Gérer, Sécuriser, Développer).</li>
+      <li><b>Grandes entreprises :</b> sur devis.</li>
+    </ul><p>Les prix sont exprimés en francs CFA (XOF).</p>
+    <h2>3. Commande et paiement</h2><p>Le paiement s’effectue en ligne par Mobile Money ou carte via notre prestataire de paiement. La commande est confirmée après validation du paiement par ce prestataire.</p>
+    <h2>4. Durée des abonnements</h2><p>Chaque abonnement couvre 30 jours à compter du paiement, sans engagement. Il peut être renouvelé à tout moment ; à défaut, l’accès aux fonctions concernées est suspendu à l’échéance.</p>
+    <h2>5. Exécution de la formalisation</h2><p>La CNI ou le passeport est la seule pièce obligatoire. Le dépôt est réalisé sous 12 heures si toutes les pièces sont fournies, 1 jour s’il manque des pièces non personnelles, 3 jours maximum s’il manque des pièces personnelles. Les délais de l’administration ne dépendent pas de {COMPANY.name}.</p>
+    <h2>6. Annulation et remboursement</h2><p>Avant le début du traitement du dossier, le client peut annuler et être remboursé des honoraires. Une fois le dossier déposé, les honoraires et les frais réglementaires engagés restent dus.</p>
+    <h2>7. Responsabilité</h2><p>{COMPANY.name} est tenue d’une obligation de moyens. Elle ne répond pas des décisions des administrations ni des conséquences d’informations inexactes fournies par le client.</p>
+    <h2>8. Réclamations et droit applicable</h2><p>Toute réclamation est à adresser à {COMPANY.email}. Les présentes conditions sont régies par le droit ivoirien ; à défaut d’accord amiable, les juridictions compétentes de Côte d’Ivoire seront saisies.</p>
+  </LegalPage>,
+});
