@@ -5,6 +5,7 @@ import { request } from './api';
 import { KIND_LABELS, type Business, type RecordItem, type ResourceKind } from './types';
 import './records.css';
 import { countryName } from './countries';
+import { KORA_TEMPLATES, koraTemplate } from './kora';
 
 interface Props { kind: ResourceKind; business: Business; item?: RecordItem; onClose: () => void; onSaved: () => void; }
 type Values = Record<string, string | number | boolean>;
@@ -12,7 +13,7 @@ const heading: Record<ResourceKind, string> = { formalizations: 'Préparer une c
 const initial: Record<ResourceKind, Values> = {
   formalizations: { companyName: '', legalForm: 'SARLU', activity: '', address: '', mandate: false },
   invoices: { client: '', quantity: 1, unitPrice: '', description: '' },
-  contracts: { type: 'Prestation de services', counterparty: '', notes: '' },
+  contracts: { template: 'SERVICES', counterparty: '' },
   permits: { sector: '', authority: '', source: '', expiryDate: '', notes: '' },
   obligations: { dueDate: '', responsible: '', source: '', proofDocumentId: '' },
   financing: { amount: '', purpose: '', consent: false },
@@ -61,6 +62,7 @@ export function RecordDialog({ kind, business, item, onClose, onSaved }: Props) 
     event.preventDefault(); setError('');
     if (!title.trim()) return setError('Donnez un nom à ce dossier.');
     const data: Values = { ...values };
+    if (kind === 'contracts') { for (const f of (koraTemplate(data.template)?.fields ?? [])) if (f.type === 'number' && data[f.key] !== '' && data[f.key] !== undefined) data[f.key] = Number(data[f.key]); }
     for (const key of kind === 'invoices' ? ['quantity', 'unitPrice'] : kind === 'financing' || kind === 'opportunities' ? ['amount'] : []) {
       const number = Number(data[key]);
       if (!Number.isSafeInteger(number) || number < 1) return setError('Saisissez des montants entiers positifs en FCFA et une quantité positive.');
@@ -90,7 +92,11 @@ export function RecordDialog({ kind, business, item, onClose, onSaved }: Props) 
             <div className="one-r-note one-r-full"><ShieldCheck size={17} /><span>Pays : {countryName(business.country)}. Pièces et règles nationales à contrôler humainement ; rattachez vos pièces au dossier après sa création. Honoraires et frais officiels restent à chiffrer et à valider.</span></div>
           </>}
           {kind === 'invoices' && <>{input('client', 'Nom du client', { full: true })}{area('description', 'Description de la prestation', 'Nature des biens ou services', false)}{input('quantity', 'Quantité', { type: 'number', min: 1 })}{input('unitPrice', 'Prix unitaire (FCFA)', { type: 'number', min: 1 })}<div className="one-r-total one-r-full"><span>Montant du brouillon</span><strong>{new Intl.NumberFormat('fr-FR').format(Number(values.quantity || 0) * Number(values.unitPrice || 0))} <small>FCFA</small></strong></div><div className="one-r-note one-r-full"><ShieldCheck size={17} /><span>Aucune taxe n’est présumée. Ce brouillon n’est pas une facture certifiée. Profil fiscal et circuit DGI doivent être validés avant émission officielle.</span></div></>}
-          {kind === 'contracts' && <>{input('type', 'Type de contrat')}{input('counterparty', 'Cocontractant')}{area('notes', 'Objet et conditions à examiner', 'Décrivez les engagements envisagés')}<div className="one-r-note one-r-full"><ShieldCheck size={17} /><span>Projet préparatoire à relire par un juriste. La validation interne ne constitue ni une signature ni une garantie de validité juridique.</span></div></>}
+          {kind === 'contracts' && <>
+            <label className="one-r-field one-r-full" htmlFor={`${fieldId}-tpl`}><span>Modèle Kora *</span><select id={`${fieldId}-tpl`} value={String(values.template ?? 'SERVICES')} onChange={(e) => set('template', e.target.value)} disabled={pending}>{KORA_TEMPLATES.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}</select></label>
+            {(koraTemplate(values.template) ?? KORA_TEMPLATES[0]).fields.map(f => f.type === 'area' ? <span key={f.key} className="one-r-full">{area(f.key, f.label)}</span> : <span key={f.key}>{input(f.key, f.label, { type: f.type ?? 'text', min: f.type === 'number' ? 0 : undefined })}</span>)}
+            <div className="one-r-note one-r-full"><ShieldCheck size={17} /><span>Kora rédige automatiquement le contrat selon l’OHADA et le droit ivoirien dès la soumission ; le PDF arrive dans votre coffre. Relecture Legalis Africa avant signature.</span></div>
+          </>}
           {kind === 'permits' && <>{input('sector', 'Secteur d’activité')}{input('authority', 'Administration compétente')}{input('source', 'Source officielle à vérifier', { full: true, placeholder: 'Lien ou référence du texte applicable' })}{input('expiryDate', 'Échéance ou renouvellement', { type: 'date', required: false, full: true })}{area('notes', 'Démarche et pièces à réunir', 'Critères, pièces requises et points à faire confirmer par un expert', false)}<div className="one-r-note one-r-full"><ShieldCheck size={17} /><span>Ajoutez les pièces sources dans le coffre avant la revue. Le besoin d’agrément, les conditions et les dates doivent être vérifiés par un expert. La préparation du dossier ne constitue pas une autorisation d’exercer.</span></div></>}
           {kind === 'obligations' && <>{input('dueDate', 'Date de l’échéance', { type: 'date' })}{input('responsible', 'Responsable')}{input('source', 'Source ou référence à vérifier', { full: true, placeholder: 'Texte, contrat ou lien officiel' })}{input('proofDocumentId', 'Identifiant du justificatif', { full: true, required: false, placeholder: 'À ajouter depuis le coffre documentaire avant clôture' })}<p className="one-r-help one-r-full">Échéance saisie par vos soins. Elle doit être vérifiée selon le profil fiscal et juridique réel de l’entreprise.</p></>}
           {kind === 'financing' && <>{input('amount', 'Besoin de financement (FCFA)', { type: 'number', min: 1, full: true })}{area('purpose', 'Utilisation du financement', 'Investissement, trésorerie, développement…')}<label className="one-r-check one-r-full"><input type="checkbox" checked={values.consent === true} onChange={(e) => set('consent', e.target.checked)} disabled={pending} /><span>Je souhaite préparer un futur partage avec un partenaire. Aucun document n’est transmis à ce stade ; le destinataire, la durée et le consentement spécifique devront être confirmés.</span></label><div className="one-r-note one-r-full"><ShieldCheck size={17} /><span>Ce dossier décrit votre besoin. Il ne constitue ni une demande transmise à une banque ni une décision de crédit.</span></div></>}
