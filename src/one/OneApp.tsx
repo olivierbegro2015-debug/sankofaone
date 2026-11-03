@@ -1,3 +1,4 @@
+import { PublicProfileCard } from './PublicProfileCard';
 // @ts-nocheck -- ported from the original codebase, which used a looser TypeScript config
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowDownToLine, ArrowRight, Bell, BookOpen, BriefcaseBusiness, Building2, CalendarDays, Check, ChevronDown, ChevronRight, CircleHelp, CirclePlus, Clock3, FileCheck2, FileText, FolderClosed, Handshake, LayoutDashboard, Menu, MessageCircle, Plus, Search, ShieldCheck, Sparkles, TrendingUp, Wallet, X } from 'lucide-react';
@@ -181,7 +182,7 @@ export default function OneApp() {
           </>}
           {space === 'documents' && <><PageHeading title={L("Vos documents, bien gardés.")} description={L("Un coffre par entreprise. Des originaux conservés et une empreinte vérifiable.")} eyebrow="LE SOCLE DE VOS DÉMARCHES" /><DocumentsView key={activeId} business={business} documents={current.documents} onRefresh={() => void refresh()} /></>}
           {space === 'activity' && <><PageHeading title={L("Chaque action laisse une trace.")} description={L("Créations, modifications et téléchargements horodatés dans votre entreprise.")} eyebrow="JOURNAL D’ACTIVITÉ" /><ActivityView key={activeId} items={current.audit} /></>}
-          {space === 'settings' && <><PageHeading title={L("Un compte, vos entreprises.")} description={L("Retrouvez votre contexte et l’état des services connectés.")} eyebrow="ONE ID & BUSINESS CORE" /><Subscriptions /><SettingsView key={activeId} session={session} business={business} connectors={current.connectors} onBusinessCreated={async id => { await loadSession(); setActiveId(id); }} onLogout={() => void logout()} /></>}
+          {space === 'settings' && <><PageHeading title={L("Un compte, vos entreprises.")} description={L("Retrouvez votre contexte et l’état des services connectés.")} eyebrow="ONE ID & BUSINESS CORE" /><Subscriptions /><PublicProfileCard key={'pp'+business.id} business={business} /><SettingsView key={activeId} session={session} business={business} connectors={current.connectors} onBusinessCreated={async id => { await loadSession(); setActiveId(id); }} onLogout={() => void logout()} /></>}
           {space === 'admin' && session.isAdmin && <><PageHeading title={L("La plateforme, en un coup d’œil.")} description={L("Suivi des dossiers, revue des documents générés et supervision des opérations.")} eyebrow="BACK-OFFICE LEGALIS AFRICA" /><AdminView /></>}
           <footer className="one-footer"><span>SANKOFA ONE <span>·</span> {L('Par LEGALIS AFRICA')}</span><span><ShieldCheck size={13} />{countryName(business.country)} · {L('Contexte préparatoire')}</span><button onClick={() => go('support')}>{L("Besoin d’aide ?")} <ArrowRight size={13} /></button></footer>
         </>}
