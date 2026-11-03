@@ -96,7 +96,8 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 ## Améliorations (liste du 3 novembre 2026, pas à pas)
 - [x] 2. Retirer « Kora » de tout ce que voit le client
 - [x] 1a. Connexion traduite (5 langues)
-- [ ] 1b. Traduire simulateur et espace client
+- [x] 1b. Simulateur traduit (questions et interface)
+- [ ] 1c. Traduire l’espace client
 - [ ] 3. Prix indicatifs en monnaie locale (taux à valider)
 - [ ] 4. Guide animé des 3 étapes sur l’accueil
 - [ ] 5. Avis clients et logos partenaires (contenus réels à fournir)
