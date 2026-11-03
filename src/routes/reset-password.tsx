@@ -9,6 +9,8 @@ export const Route = createFileRoute('/reset-password')({
     { name: 'description', content: 'Choisissez un nouveau mot de passe pour votre compte Sankofa One.' },
     { property: 'og:title', content: 'Nouveau mot de passe — Sankofa One' },
     { property: 'og:description', content: 'Choisissez un nouveau mot de passe pour votre compte Sankofa One.' },
+    { property: 'og:type', content: 'website' },
+    { name: 'twitter:card', content: 'summary' },
     { name: 'robots', content: 'noindex' },
   ] }),
   component: ResetPassword,

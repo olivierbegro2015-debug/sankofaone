@@ -6,7 +6,7 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Connexion e-mail + mot de passe, récupération de compte (existant)
 - [x] Connexion par code à usage unique (OTP) envoyé par e-mail
 - [x] Table des rôles + fonction de vérification (admin Legalis Africa / client)
-- [ ] OTP par SMS (2e facteur) — BLOQUÉ : connexion Twilio refusée par l'utilisateur, à relancer quand il le souhaite
+- [ ] OTP par SMS (2e facteur) — BLOQUÉ : nouvelle connexion Twilio refusée le 3 novembre 2026 ; ne pas simuler l’envoi
 - [ ] Inscription du numéro de téléphone dans les paramètres (avec le SMS)
 
 ## Phase 2 — Génération automatique de documents
@@ -27,3 +27,9 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 ## Phase 5 — Conformité & durcissement
 - [ ] Contrôles OHADA / législation ivoirienne dans les workflows
 - [ ] Audit de sécurité, tests de bout en bout
+
+## Extension multi-pays et distribution
+- [ ] Contextes pays configurables avec Côte d’Ivoire prioritaire ; autres pays en préparation sans certification présumée
+- [ ] Nom de domaine africain — achat en attente du choix utilisateur
+- [ ] App Store et Play Store — bloqué : comptes développeur absents ; application mobile distincte et examen des boutiques nécessaires
+- [ ] Vérifier les écrans web sur ordinateur et téléphone

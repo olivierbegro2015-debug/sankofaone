@@ -3,6 +3,7 @@
 import { PDFDocument, StandardFonts, rgb, type PDFPage } from 'pdf-lib';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Business, RecordItem } from './types';
+import { countryName } from './countries';
 
 const INK = rgb(0.13, 0.11, 0.1);
 const MUTED = rgb(0.45, 0.42, 0.38);
@@ -98,7 +99,7 @@ export async function generateFormalizationDossier(
     ['Forme juridique', business.legalForm],
     ['Activité', business.activity || '—'],
     ['Ville', business.city || '—'],
-    ['Pays', business.country === 'CI' ? 'Côte d’Ivoire' : business.country],
+    ['Pays', countryName(business.country)],
   ];
   for (const [k, v] of identity) {
     newPageIfNeeded(16);
@@ -127,7 +128,7 @@ export async function generateFormalizationDossier(
   // Legal notice
   text('3. Cadre et avertissements', 12, bold, ACCENT);
   gap(4);
-  text('Ce dossier est généré automatiquement à partir des informations déclarées par le client sur Sankofa One. Il constitue une préparation administrative : le dépôt officiel auprès du CEPICI / RCCM et toute inscription au registre de commerce restent soumis à la revue d’un professionnel habilité et aux procédures OHADA en vigueur.', 9.5);
+  text(`Ce dossier est généré automatiquement à partir des informations déclarées par le client sur Sankofa One pour le pays : ${countryName(business.country)}. Il constitue une préparation administrative : le dépôt officiel ${business.country === 'CI' ? 'auprès du CEPICI / RCCM' : 'auprès des autorités nationales compétentes'} reste soumis à la revue d’un professionnel habilité et à la vérification des règles nationales et OHADA applicables. Aucune certification de conformité n’est délivrée par ce document.`, 9.5);
   gap(4);
   text('Les informations reproduites n’ont pas fait l’objet d’une vérification d’authenticité à ce stade.', 9.5, font, MUTED);
   gap(14);

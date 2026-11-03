@@ -3,6 +3,7 @@
 // Every call is scoped to a verified user; membership is checked before any read or write.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { generateFormalizationDossier } from './documents.server';
+import { countryPack, requiresStaffReview } from './countries';
 import type { AuditItem, Business, Connector, DocumentItem, LedgerEntry, LedgerLine, RecordItem, ResourceKind, Session } from './types';
 
 type Data = Record<string, string | number | boolean>;
@@ -227,8 +228,10 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       const legalForm = text(b.legalForm, 'Forme juridique', 20);
       if (!LEGAL_FORMS.includes(legalForm)) fail(400, 'INVALID_INPUT', 'Forme juridique non prise en charge.');
       const activity = text(b.activity, 'Activité', 400), city = text(b.city, 'Ville', 120);
+      const country = b.country === undefined ? 'CI' : text(b.country, 'Pays', 2);
+      if (!countryPack(country)) fail(400, 'UNSUPPORTED_COUNTRY', 'Ce pays ne dispose pas encore d’un contexte préparatoire.');
       const id = crypto.randomUUID();
-      await q(db.from('businesses').insert({ id, name, legal_form: legalForm, country: 'CI', activity, city, status: 'DRAFT' }));
+      await q(db.from('businesses').insert({ id, name, legal_form: legalForm, country, activity, city, status: 'DRAFT' }));
       await q(db.from('memberships').insert({ user_id: actor.id, business_id: id, role: 'OWNER' }));
       await audit(id, 'BUSINESS_CREATED_DRAFT', id);
       return businessFor(id);
@@ -359,6 +362,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       if (isRevocation) { owner(business); fields.consentRevokedAt = now(); }
       if (status !== current.status) {
         if (!canTransition(kind, current.status, status)) fail(409, 'INVALID_TRANSITION', 'Cette transition de statut n’est pas autorisée.');
+        if (requiresStaffReview(kind, status)) fail(403, 'STAFF_REVIEW_REQUIRED', 'La validation interne est réservée à l’équipe Legalis Africa depuis son espace de revue.');
         if (ownerOnlyStatus(status)) owner(business);
         if (kind === 'formalizations' && status === 'IN_REVIEW') {
           for (const [key, label] of [['companyName', 'Dénomination'], ['legalForm', 'Forme juridique'], ['activity', 'Activité'], ['address', 'Adresse']] as const) {
