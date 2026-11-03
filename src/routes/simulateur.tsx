@@ -26,13 +26,14 @@ export const Route = createFileRoute('/simulateur')({
 
 function Simulator() {
   const [answers, setAnswers] = useState<Answers>({});
+  const [rent, setRent] = useState(0);
   const step = QUESTIONS.findIndex(q => !answers[q.id]);
   const done = step === -1 || (answers.stage === 'EXISTING') || (answers.purpose === 'NONPROFIT');
   const result = done ? simulate(answers) : null;
   const q = QUESTIONS[step];
   const form = result?.recommended ?? '';
   const isForm = ['EI', 'SARL', 'SARLU', 'SAS', 'SASU'].includes(form);
-  const est = isForm ? quote(form) : null;
+  const est = isForm ? quote(form, { monthlyRent: rent }) : null;
   return <div className="sim">
     <header className="sim-top"><img src={logo.url} alt="Sankofa One by Legalis Africa" /><Link to="/">Mon espace →</Link></header>
     <main className="sim-main">
@@ -52,8 +53,8 @@ function Simulator() {
             {result.alternative && <p>Alternative : <b>{result.alternative}</b></p>}
             <ul>{result.reasons.map(r => <li key={r}>{r}</li>)}</ul>
             {result.requiresHumanReview && <p className="sim-note">Un juriste Legalis Africa vérifiera votre cas avant toute démarche.</p>}
-            {est && <><h2>Estimation des frais</h2><table className="sim-table"><tbody>{est.lines.map(l => <tr key={l.label}><td>{l.label}</td><td>{fcfa(l.amount)}</td></tr>)}<tr className="total"><td>Total indicatif</td><td>{fcfa(est.total)}</td></tr></tbody></table>
-              <p className="sim-note">Frais CEPICI de base selon les fiches officielles (29/10/2026). S’ajoutent selon le cas : bail (2,5 % des loyers annuels + timbres à 500 FCFA × 4 pages × 4 exemplaires), PV taxable 25 000 FCFA, code import-export 30 000 FCFA, notaire. Montants à confirmer sur dossier.</p></>}
+            {est && <><h2>Estimation des frais</h2><label className="sim-note" style={{ display: 'grid', gap: '.25rem', marginBottom: '.5rem' }}>Loyer mensuel du local (bail obligatoire)<input type="number" min={0} step={1000} value={rent || ''} placeholder="Ex. 100000" onChange={e => setRent(Math.max(0, Number(e.target.value) || 0))} style={{ padding: '.5rem', border: '1px solid var(--one-line)', borderRadius: 8 }} /></label><p className="sim-note">Loyers annuels (12 mois) : <b>{fcfa(rent * 12)}</b></p><table className="sim-table"><tbody>{est.lines.map(l => <tr key={l.label}><td>{l.label}</td><td>{fcfa(l.amount)}</td></tr>)}<tr className="total"><td>Total indicatif</td><td>{fcfa(est.total)}</td></tr></tbody></table>
+              </>}
             <div style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap' }}><Button asChild><Link to="/">Sauvegarder et poursuivre</Link></Button><Button variant="outline" onClick={() => setAnswers({})}><RotateCcw />Recommencer</Button></div>
           </div>}
         </section>
