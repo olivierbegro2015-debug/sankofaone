@@ -53,7 +53,7 @@ function Simulator() {
             <ul>{result.reasons.map(r => <li key={r}>{r}</li>)}</ul>
             {result.requiresHumanReview && <p className="sim-note">Un juriste Legalis Africa vérifiera votre cas avant toute démarche.</p>}
             {est && <><h2>Estimation des frais</h2><table className="sim-table"><tbody>{est.lines.map(l => <tr key={l.label}><td>{l.label}</td><td>{fcfa(l.amount)}</td></tr>)}<tr className="total"><td>Total indicatif</td><td>{fcfa(est.total)}</td></tr></tbody></table>
-              <p className="sim-note">Frais CEPICI de base selon les fiches officielles (29/10/2026). S’ajoutent selon le cas : bail (2,5 % des loyers + 500 FCFA/page), PV taxable 25 000 FCFA, code import-export 30 000 FCFA, notaire. Montants à confirmer sur dossier.</p></>}
+              <p className="sim-note">Frais CEPICI de base selon les fiches officielles (29/10/2026). S’ajoutent selon le cas : bail (2,5 % des loyers annuels + timbres à 500 FCFA × 4 pages × 4 exemplaires), PV taxable 25 000 FCFA, code import-export 30 000 FCFA, notaire. Montants à confirmer sur dossier.</p></>}
             <div style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap' }}><Button asChild><Link to="/">Sauvegarder et poursuivre</Link></Button><Button variant="outline" onClick={() => setAnswers({})}><RotateCcw />Recommencer</Button></div>
           </div>}
         </section>
