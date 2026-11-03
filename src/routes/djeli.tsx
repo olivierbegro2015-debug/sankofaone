@@ -19,7 +19,7 @@ export const Route = createFileRoute('/djeli')({
   component: DjeliPage,
 });
 
-const topics = ['Créer mon entreprise', 'Factures et caisse', 'Échéances fiscales', 'Contrats Kora', 'Financement', 'Mon abonnement'];
+const topics = ['Créer mon entreprise', 'Factures et caisse', 'Échéances fiscales', 'Contrats', 'Financement', 'Mon abonnement'];
 
 function DjeliPage() {
   return <div className="sim djeli-page">
