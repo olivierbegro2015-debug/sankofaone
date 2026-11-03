@@ -5,9 +5,10 @@ import { Button } from '@/components/ui/button';
 import { request } from './api';
 import { readIdentityDocument, type IdentityOcr } from './identity.functions';
 import type { DocumentItem } from './types';
+import { L } from './appI18n';
 
 const LABELS: [keyof IdentityOcr, string][] = [['surname', 'Nom'], ['givenNames', 'Prénoms'], ['birthDate', 'Date de naissance'], ['documentNumber', 'Numéro de la pièce'], ['expiryDate', 'Date d’expiration'], ['nationality', 'Nationalité']];
-const toB64 = (f: File) => new Promise<string>((ok, ko) => { const r = new FileReader(); r.onerror = () => ko(new Error('Lecture du fichier impossible.')); r.onload = () => ok(String(r.result).split(',')[1] ?? ''); r.readAsDataURL(f); });
+const toB64 = (f: File) => {L("new Promise")}<string>((ok, ko) => { const r = new FileReader(); r.onerror = () => ko(new Error('Lecture du fichier impossible.')); r.onload = () => ok(String(r.result).split(',')[1] ?? ''); r.readAsDataURL(f); });
 
 /** Reads a national ID card or passport photo, lets the client correct the values, then files it in the vault and links it. */
 export function IdentityScan({ businessId, recordId, onDone }: { businessId: string; recordId: string; onDone: () => void }) {
@@ -42,12 +43,12 @@ export function IdentityScan({ businessId, recordId, onDone }: { businessId: str
   }
   return <div className="one-journey-fields">
     <label>Lire ma CNI ou mon passeport (photo)<input type="file" accept="image/jpeg,image/png" capture="environment" disabled={busy} onChange={e => void pick(e.target.files?.[0])} /></label>
-    {busy && <p role="status"><Camera size={16} /> Lecture en cours…</p>}
+    {busy && <p role="status"><Camera size={16} /> {L("Lecture en cours…")}</p>}
     {ocr && <>
-      <p><strong>{ocr.documentType === 'PASSEPORT' ? 'Passeport' : ocr.documentType === 'CNI' ? 'Carte nationale d’identité' : 'Pièce'} lue.</strong> Vérifiez et corrigez si besoin :</p>
+      <p><strong>{ocr.documentType === 'PASSEPORT' ? 'Passeport' : ocr.documentType === 'CNI' ? 'Carte nationale d’identité' : 'Pièce'} lue.</strong> {L("Vérifiez et corrigez si besoin :")}</p>
       {LABELS.map(([k, l]) => <label key={k}>{l}<input value={String(ocr[k] ?? '')} onChange={e => setOcr({ ...ocr, [k]: e.target.value })} maxLength={80} /></label>)}
-      {ocr.expired && <p role="alert" className="one-r-error">Cette pièce semble expirée : une pièce en cours de validité est obligatoire.</p>}
-      <Button disabled={busy || ocr.expired || !ocr.surname || !ocr.documentNumber} onClick={() => void confirm()}><Check />Confirmer et rattacher au dossier</Button>
+      {ocr.expired && <p role="alert" className="one-r-error">{L("Cette pièce semble expirée : une pièce en cours de validité est obligatoire.")}</p>}
+      <Button disabled={busy || ocr.expired || !ocr.surname || !ocr.documentNumber} onClick={() => void confirm()}><Check />{L("Confirmer et rattacher au dossier")}</Button>
     </>}
     {error && <p role="alert" className="one-r-error">{error}</p>}
   </div>;

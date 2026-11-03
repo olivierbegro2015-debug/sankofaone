@@ -4,6 +4,7 @@ import { Check, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { startPayment } from './payments.functions';
 import { PLANS, SUBSCRIPTION_DAYS } from './payments';
+import { L } from './appI18n';
 
 type Pay = { product: string; status: string; created_at: string };
 
@@ -24,10 +25,10 @@ export function Subscriptions() {
   }
 
   return <section className="one-plans" id="abonnement" aria-labelledby="plans-title">
-    <h2 id="plans-title">Mon abonnement</h2>
+    <h2 id="plans-title">{L("Mon abonnement")}</h2>
     <p>{active ? `Abonnement ${active.product} actif jusqu’au ${until}.` : 'Choisissez votre offre. Paiement par Mobile Money ou carte, sans engagement, renouvelable chaque mois.'}</p>
     <div className="one-plans-grid">{PLANS.map(p => <article key={p.id} className={active?.product === p.id ? 'on' : ''}>
-      <header><strong>{p.name}</strong><span>{p.amount.toLocaleString('fr-FR')} FCFA<small> / mois</small></span></header>
+      <header><strong>{p.name}</strong><span>{p.amount.toLocaleString('fr-FR')} FCFA<small> {L("/ mois")}</small></span></header>
       <em>{p.spaces}</em><p>{p.audience}</p>
       <ul>{p.features.map(f => <li key={f}><Check size={15} />{f}</li>)}</ul>
       <button className="one-button primary" disabled={!!busy} onClick={() => void subscribe(p.id)}>{busy === p.id ? <Loader2 size={16} className="spin" /> : null}{active?.product === p.id ? 'Renouveler' : `Souscrire à l’offre ${p.name}`}</button>
