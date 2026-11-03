@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { ArrowRight, BriefcaseBusiness, Check, CirclePlus, ShieldCheck, TrendingUp } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import './one.css';
+import atelierImage from '@/assets/sankofa-african-atelier.jpg';
 
 const spaces = [
   { id: 'create', title: 'Créer', icon: CirclePlus },
@@ -75,7 +76,7 @@ export function Welcome() {
     : mode === 'otp' ? (otpSent ? 'Vérifier le code' : 'Recevoir mon code')
     : 'Se connecter';
 
-  return <div className="one-welcome"><section className="one-welcome-story"><div className="one-wordmark">SANKOFA <b>one</b><small>PAR LEGALIS AFRICA</small></div><span className="one-welcome-label">VOTRE ENTREPRISE. TOUT SIMPLEMENT.</span><h1>Vos ambitions.<br />Notre engagement.<br /><em>Un seul espace.</em></h1><p>De la première idée à votre prochaine étape de croissance, avancez avec clarté.</p><div className="one-welcome-spaces">{spaces.map(s => <span key={s.id}><s.icon size={20} />{s.title}</span>)}</div><footer>CÔTE D’IVOIRE <span>·</span> CONÇU POUR LES ENTREPRENEURS</footer></section>
+  return <div className="one-welcome"><section className="one-welcome-story"><img className="one-africa-image" src={atelierImage} alt="" width={1536} height={1024} /><div className="one-wordmark">SANKOFA <b>one</b><small>PAR LEGALIS AFRICA</small></div><span className="one-welcome-label">VOTRE ENTREPRISE. TOUT SIMPLEMENT.</span><h1>Sankofa One</h1><p>Vos ambitions prennent racine. Votre entreprise avance.</p><div className="one-welcome-spaces">{spaces.map(s => <span key={s.id}><s.icon size={20} />{s.title}</span>)}</div><footer>CÔTE D’IVOIRE <span>·</span> CONÇU POUR LES ENTREPRENEURS</footer></section>
     <section className="one-welcome-form"><span className="one-welcome-country">🇨🇮 &nbsp; Pays pilote · Côte d’Ivoire</span>
       <form className="one-welcome-form-inner" onSubmit={submit}>
         <span className="one-eyebrow">BIENVENUE SUR SANKOFA ONE</span>
