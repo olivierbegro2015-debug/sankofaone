@@ -15,6 +15,13 @@
       "when": 1793622137474,
       "tag": "0001_user_roles_and_profile_phone",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1793681184273,
+      "tag": "0002_notifications",
+      "breakpoints": true
     }
   ]
 }

@@ -150,12 +150,74 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
   const anyDocument = async (bid: string) => Boolean(await q(db.from('documents').select('id').eq('business_id', bid).limit(1).maybeSingle()));
   const assertLinks = async (bid: string, f: Data) => { if (f.proofDocumentId && !(await hasDocument(bid, f.proofDocumentId))) fail(400, 'INVALID_PROOF', 'Le justificatif doit appartenir à cette entreprise.'); };
 
-  async function session(): Promise<Session> { return { user: actor, businesses: await businessesFor(), mode: 'development' }; }
+  async function session(): Promise<Session> {
+    const { data: isAdmin } = await db.rpc('has_role', { _user_id: actor.id, _role: 'admin' });
+    return { user: actor, businesses: await businessesFor(), mode: 'development', isAdmin: Boolean(isAdmin) };
+  }
+
+  const notifyOwners = async (businessId: string, title: string, body: string) => {
+    const owners = await q(db.from('memberships').select('user_id').eq('business_id', businessId).eq('role', 'OWNER')) as Row[];
+    if (!owners.length) return;
+    await q(db.from('notifications').insert(owners.map(o => ({ user_id: o.user_id, business_id: businessId, title, body }))));
+  };
+  const statusFr: Record<string, string> = { DRAFT: 'Brouillon', IN_REVIEW: 'En revue', APPROVED: 'Validé en interne', PREPARED: 'Dossier préparé', OPEN: 'Ouvert', IN_PROGRESS: 'En cours', WON: 'Gagnée', LOST: 'Perdue', CLOSED: 'Clôturé', REVOKED: 'Consentement révoqué' };
 
   async function handle(method: string, path: string, rawBody: unknown): Promise<unknown> {
     const parts = path.replace(/^\/v2\/?/, '').split('/').filter(Boolean);
     const body = rawBody === undefined ? {} : rawBody;
     if (parts[0] === 'session' && method === 'GET') return session();
+    if (parts[0] === 'notifications') {
+      if (method === 'GET') {
+        const rows = await q(db.from('notifications').select('*').eq('user_id', actor.id).order('created_at', { ascending: false }).limit(30)) as Row[];
+        return rows.map(n => ({ id: n.id, businessId: n.business_id, title: n.title, body: n.body, readAt: n.read_at, createdAt: n.created_at }));
+      }
+      if (method === 'POST') {
+        await q(db.from('notifications').update({ read_at: now() }).eq('user_id', actor.id).is('read_at', null));
+        return { ok: true };
+      }
+      fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
+    }
+    if (parts[0] === 'admin') {
+      const { data: isAdmin } = await db.rpc('has_role', { _user_id: actor.id, _role: 'admin' });
+      if (!isAdmin) fail(403, 'FORBIDDEN', 'Accès réservé à l’équipe Legalis Africa.');
+      const count = async (table: string, filter?: (query: any) => any) => {
+        let query = db.from(table).select('id', { count: 'exact', head: true });
+        if (filter) query = filter(query);
+        const { count: total } = await query;
+        return total ?? 0;
+      };
+      if (parts[1] === 'overview' && method === 'GET') {
+        return {
+          businesses: await count('businesses'),
+          users: await count('profiles'),
+          inReview: await count('records', x => x.eq('status', 'IN_REVIEW')),
+          generated: await count('documents', x => x.eq('category', 'Formalisation')),
+        };
+      }
+      if (parts[1] === 'review' && method === 'GET') {
+        const rows = await q(db.from('records').select('*, businesses(name)').eq('status', 'IN_REVIEW').order('updated_at', { ascending: false }).limit(100)) as Row[];
+        return rows.map(r => ({ ...toRecord(r), businessName: r.businesses?.name ?? '' }));
+      }
+      if (parts[1] === 'review' && method === 'POST') {
+        const o = object(body);
+        const adminBusinessId = text(o.businessId, 'Entreprise', 40);
+        const adminKind = text(o.kind, 'Type', 40) as ResourceKind;
+        if (!kinds.has(adminKind)) fail(400, 'INVALID_INPUT', 'Type de dossier inconnu.');
+        const adminRecordId = text(o.id, 'Dossier', 40);
+        const action = text(o.action, 'Action', 20);
+        if (!['APPROVED', 'DRAFT'].includes(action)) fail(400, 'INVALID_INPUT', 'Action inconnue.');
+        const current = await findRecord(adminBusinessId, adminKind, adminRecordId);
+        if (current.status !== 'IN_REVIEW') fail(409, 'INVALID_TRANSITION', 'Ce dossier n’est plus en revue.');
+        if (!canTransition(adminKind, 'IN_REVIEW', action)) fail(409, 'INVALID_TRANSITION', 'Transition non autorisée pour ce type de dossier.');
+        const row = await q(db.from('records').update({ status: action, updated_at: now() }).eq('id', adminRecordId).eq('business_id', adminBusinessId).select('*').single());
+        await audit(adminBusinessId, action === 'APPROVED' ? 'ADMIN_REVIEW_APPROVED' : 'ADMIN_REVIEW_RETURNED', adminRecordId);
+        await notifyOwners(adminBusinessId,
+          action === 'APPROVED' ? `« ${current.title} » validé par Legalis Africa` : `« ${current.title} » renvoyé pour compléments`,
+          action === 'APPROVED' ? 'Votre dossier a passé la revue interne de votre équipe Legalis Africa.' : 'Votre dossier nécessite des ajustements. Complétez-le puis soumettez-le à nouveau.');
+        return toRecord(row as Row);
+      }
+      fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
+    }
     if (parts[0] !== 'businesses') fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
     if (parts.length === 1) {
       if (method === 'GET') return businessesFor();
@@ -313,9 +375,13 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       if (kind === 'financing' && o.data && d.consent === true && current.data.consent !== true) { owner(business); fields.consentAt = now(); fields.consentScope = 'LOCAL_PREPARATION_ONLY'; }
       const row = await q(db.from('records').update({ title, status, data: fields, updated_at: now() }).eq('id', current.id).eq('business_id', bid).select('*').single());
       await audit(bid, isRevocation ? 'FINANCING_CONSENT_REVOKED' : `${kind.toUpperCase()}_${status !== current.status ? status : 'UPDATED'}`, current.id);
+      if (status !== current.status && status !== 'DRAFT') {
+        await notifyOwners(bid, `« ${title} » : ${statusFr[status] ?? status}`, `Le statut de votre dossier a été mis à jour dans votre espace Sankofa One.`);
+      }
       if (kind === 'formalizations' && status === 'IN_REVIEW' && current.status !== 'IN_REVIEW') {
         const docId = await generateFormalizationDossier(db, business, toRecord(row as Row), actor.name);
         await audit(bid, 'FORMALIZATION_DOSSIER_GENERATED', docId);
+        await notifyOwners(bid, 'Votre dossier de formalisation est prêt', 'Le dossier PDF généré automatiquement est disponible dans votre coffre de documents.');
       }
       return toRecord(row as Row);
     }
