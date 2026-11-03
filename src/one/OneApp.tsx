@@ -19,6 +19,8 @@ import './africa.css';
 import { countryName, countryPack } from './countries';
 import { flagBand } from './flags';
 import { Subscriptions } from './Subscriptions';
+import { OfflineBar } from './OfflineBar';
+import { registerOfflineApp } from './pwa';
 import atelierImage from '@/assets/sankofa-african-atelier.jpg';
 
 const spaces = [
@@ -95,6 +97,7 @@ export default function OneApp() {
       if (activeRef.current === activeId && run === revision.current) setLoading(false);
     }
   }, [activeId]);
+  useEffect(() => { void registerOfflineApp(); }, []);
   useEffect(() => { setWorkspace(null); setDialog(null); setSearch(''); void refresh(); }, [refresh]);
   useEffect(() => {
     const onHash = () => { const next = initialSpace(); setSpace(next); };
@@ -148,6 +151,7 @@ export default function OneApp() {
       <header className="one-topbar"><div className="one-breadcrumb"><button className="one-icon-button one-menu-button" aria-label="Ouvrir le menu" onClick={() => setMenu(true)}><Menu size={22} /></button><span>Mon espace</span><ChevronRight size={13} /><strong>{titles[space]}</strong></div><div className="one-topbar-right"><div className="one-search"><Search size={17} /><input aria-label="Rechercher dans mes dossiers" placeholder="Rechercher un dossier…" value={search} onChange={e => setSearch(e.target.value)} /><span>⌕</span>{search && <div className="one-search-results"><strong>Dans cette entreprise</strong>{matches.length ? matches.slice(0, 7).map(r => <button key={r.id} onClick={() => { go(spaceForKind[r.kind], r.kind); setDialog({ kind: r.kind, item: r }); }}><FileText size={16} /><span>{r.title}<small>{KIND_LABELS[r.kind]}</small></span><ArrowRight size={14} /></button>) : <p>Aucun dossier trouvé.</p>}</div>}</div><span className="one-country"><span>{countryPack(business?.country ?? 'CI')?.flag}</span>{countryName(business?.country ?? 'CI')}</span><button className={`one-icon-button ${notifications ? 'selected' : ''}`} aria-label="Afficher les notifications" aria-expanded={notifications} onClick={() => setNotifications(v => !v)}><Bell size={20} />{(tasks.length > 0 || notes.some(n => !n.readAt)) && <i />}</button></div>{notifications && <section className="one-notification-panel" aria-label="Notifications"><div><strong>Notifications</strong><button className="one-icon-button" aria-label="Fermer les notifications" onClick={() => setNotifications(false)}><X size={17} /></button></div>{notes.length > 0 && <>{notes.slice(0, 5).map(n => <div key={n.id} className="one-notification-item"><span className="one-note-icon"><Bell size={16} /></span><span><strong>{n.title}</strong><small>{n.body} · {date(n.createdAt)}</small></span></div>)}</>}{tasks.length ? tasks.slice(0, 5).map(r => <button key={r.id} onClick={() => go(spaceForKind[r.kind], r.kind)}><span className="one-note-icon"><Clock3 size={17} /></span><span><strong>{r.title}</strong><small>{STATUS_LABELS[r.status] || r.status} · {date(r.updatedAt)}</small></span><ChevronRight size={16} /></button>) : !notes.length && <p>Aucune action en attente pour cette entreprise.</p>}</section>}</header>
       <main id="one-content" className="one-content" tabIndex={-1}>
         <div className="one-context-line"><span><span className="one-live-dot" /> Espace de développement · Données de démonstration</span><span>{new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date())}</span></div>
+        <OfflineBar onSynced={refresh} />
         {error && <div className="one-error" role="alert">{error} <button onClick={() => void refresh()}>Réessayer</button></div>}
         {!business ? <FirstBusiness onCreated={async id => { await loadSession(); setActiveId(id); go('home'); }} /> : !current ? <div className="one-loading" role="status">{error ? 'Les données ne sont pas disponibles.' : 'Chargement de votre entreprise…'}</div> : <>
           {space === 'home' && <>

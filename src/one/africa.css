@@ -144,3 +144,4 @@
 .one-plans em{font-style:normal;font-weight:600;color:var(--one-gold)}.one-plans p{margin:0}
 .one-plans ul{list-style:none;padding:0;margin:.3rem 0 .8rem;display:grid;gap:.4rem;flex:1}.one-plans li{display:flex;gap:.4rem;align-items:flex-start}.one-plans li svg{flex:none;margin-top:3px;color:var(--one-kente-green)}
 .one-legalis-link{display:inline-flex;gap:.4rem;align-items:center;margin:0 0 1rem;text-decoration:none}
+.one-offline{margin:0 0 1rem;padding:.7rem 1rem;border-radius:12px;background:color-mix(in oklab,var(--one-gold) 22%,var(--card));border:1px solid var(--one-gold);color:var(--one-navy);font-weight:600}.one-offline.ok{background:color-mix(in oklab,var(--one-kente-green) 15%,var(--card));border-color:var(--one-kente-green)}
