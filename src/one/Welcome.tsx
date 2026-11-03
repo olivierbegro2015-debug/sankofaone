@@ -9,6 +9,7 @@ import atelierImage from '@/assets/sankofa-entreprises-africaines.jpg';
 import logoImage from '@/assets/sankofa-one-logo-deep.png';
 import { COUNTRIES, NATIONAL_FORMALIZATION } from './countries';
 import { flagBand } from './flags';
+import { countryLocal, currencyLabel, WORDS } from './countryLocal';
 import { PLANS } from './payments';
 import { SiteFooter } from './SiteFooter';
 import { UI_LANGS, isUiLang, officialUiLang } from './i18n';
@@ -26,6 +27,8 @@ export function Welcome({ country }: { country?: string } = {}) {
   const [mode, setMode] = useState<Mode>('signin');
   const { lang, setLang, t } = useUiLang(c ? officialUiLang(c.code) : undefined);
   const navigate = useNavigate();
+  const w = WORDS[lang];
+  const local = c ? countryLocal(c.code, lang) : undefined;
   // Arrivée depuis le simulateur : /?mode=signup ou /?mode=otp ouvre directement le bon formulaire.
   useEffect(() => { const m = new URLSearchParams(window.location.search).get('mode'); if (m === 'signup' || m === 'otp' || m === 'signin') setMode(m); if (m || window.location.hash === '#acces') setTimeout(() => document.getElementById('acces')?.scrollIntoView({ block: 'start' }), 400); }, []);
   const [name, setName] = useState('');
@@ -85,7 +88,7 @@ export function Welcome({ country }: { country?: string } = {}) {
     : mode === 'otp' ? (otpSent ? 'Vérifier le code' : 'Recevoir mon code')
     : 'Se connecter';
 
-  const tabs: { id: Mode; label: string }[] = [{ id: 'signin', label: 'Connexion' }, { id: 'signup', label: 'Inscription' }, { id: 'otp', label: 'Code e-mail' }];
+  const tabs: { id: Mode; label: string }[] = [{ id: 'signin', label: w.signin }, { id: 'signup', label: w.signup }, { id: 'otp', label: w.otp }];
 
   return <div className="one-welcome wl" style={c ? { ['--one-kente' as string]: flagBand(c.code) } : undefined}>
     <header className="wl-top">
@@ -118,9 +121,9 @@ export function Welcome({ country }: { country?: string } = {}) {
         <form onSubmit={submit} className="wl-form">
           <h2>{mode === 'signup' ? 'Créez votre compte' : mode === 'reset' ? 'Mot de passe oublié' : mode === 'otp' ? 'Connexion sans mot de passe' : 'Bon retour parmi nous'}</h2>
           <p className="wl-sub">{subheading}</p>
-          {mode === 'signup' && <><label htmlFor="w-name">Nom complet</label><input id="w-name" value={name} onChange={e => setName(e.target.value)} required maxLength={120} autoComplete="name" /></>}
-          <label htmlFor="w-email">Adresse e-mail</label><input id="w-email" type="email" value={email} onChange={e => setEmail(e.target.value)} required autoComplete="email" disabled={mode === 'otp' && otpSent} placeholder="vous@exemple.ci" />
-          {(mode === 'signin' || mode === 'signup') && <><label htmlFor="w-pass">Mot de passe</label><input id="w-pass" type="password" value={password} onChange={e => setPassword(e.target.value)} required minLength={mode === 'signup' ? 8 : 1} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} /></>}
+          {mode === 'signup' && <><label htmlFor="w-name">{w.name}</label><input id="w-name" value={name} onChange={e => setName(e.target.value)} required maxLength={120} autoComplete="name" /></>}
+          <label htmlFor="w-email">{w.email}</label><input id="w-email" type="email" value={email} onChange={e => setEmail(e.target.value)} required autoComplete="email" disabled={mode === 'otp' && otpSent} placeholder="vous@exemple.ci" />
+          {(mode === 'signin' || mode === 'signup') && <><label htmlFor="w-pass">{w.pass}</label><input id="w-pass" type="password" value={password} onChange={e => setPassword(e.target.value)} required minLength={mode === 'signup' ? 8 : 1} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} /></>}
           {mode === 'otp' && otpSent && <><label htmlFor="w-code">Code reçu par e-mail</label><input id="w-code" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} required inputMode="numeric" pattern="\d{6}" maxLength={6} autoComplete="one-time-code" placeholder="••••••" className="wl-code" /></>}
           {error && <div className="one-error" role="alert">{error}</div>}
           {info && <div className="wl-info" role="status"><Check size={16} />{info}</div>}
@@ -145,23 +148,24 @@ export function Welcome({ country }: { country?: string } = {}) {
       <dl>
         <dt>{t.authority}</dt><dd>{pack?.confirmed ? pack.authority : `${pack?.authority ?? ''} — ${t.toConfirm}`}</dd>
         {pack?.source && <><dt>{t.source}</dt><dd><a href={pack.source} target="_blank" rel="noreferrer">{new URL(pack.source).hostname}</a></dd></>}
-        <dt>{t.currency}</dt><dd>{c.currency}</dd>
+        <dt>{t.currency}</dt><dd>{currencyLabel(c.currency)} ({c.currency}) · {w.invoiced}</dd>
       </dl>
+      {local && <div className="cp-local"><h3>{w.forms}</h3><ul>{local.forms.map(f => <li key={f}>✓ {f}</li>)}</ul><h3>{w.steps}</h3><ol>{local.steps.map(f => <li key={f}>{f}</li>)}</ol>{!local.confirmed && <p><em>{w.unconfirmed}</em></p>}</div>}
     </section>}
 
     <section className="wl-flags" aria-labelledby="wl-flags-title">
       <h2 id="wl-flags-title">{t.countries}</h2><p>{t.countriesSub}</p>
       <select className="wl-country-select" aria-label={t.countries} value={c ? c.code.toLowerCase() : ""} onChange={e => { if (e.target.value) void navigate({ to: '/pays/$code', params: { code: e.target.value } }); }}>
-        <option value="" disabled>🌍 Choisissez votre pays</option>
+        <option value="" disabled>🌍 {w.pick}</option>
         {COUNTRIES.map(c => <option key={c.code} value={c.code.toLowerCase()}>{c.flag} {c.name}</option>)}
       </select>
     </section>
 
     <section className="wl-price">
-      <Link to="/simulateur"><strong>20 000 FCFA</strong><span>{t.feeF}</span><ul>{['RCCM et IDU', 'Statuts et contrat de bail', 'Avis de constitution', 'Option domiciliation : 25 000 FCFA / mois'].map(f => <li key={f}>✓ {f}</li>)}</ul><em>Simuler ma création →</em></Link>
-      <a href="/?offre=TPE&mode=signup#acces" onClick={() => switchMode('signup')}><strong>5 000 FCFA / mois</strong><span>{t.tpe}</span><ul>{PLANS[0].features.map(f => <li key={f}>✓ {f}</li>)}</ul><em>Souscrire à l’offre TPE →</em></a>
-      <a href="/?offre=PME&mode=signup#acces" onClick={() => switchMode('signup')}><strong>15 000 FCFA / mois</strong><span>{t.pme}</span><ul>{PLANS[1].features.map(f => <li key={f}>✓ {f}</li>)}</ul><em>Souscrire à l’offre PME →</em></a>
-      <a href="#acces" onClick={() => switchMode('signup')}><strong>{t.quote}</strong><span>{t.ge}</span><ul>{['Tout ce qui est inclus dans l’offre PME', 'Plusieurs entités et pays', 'Accompagnement juridique, fiscal et comptable dédié'].map(f => <li key={f}>✓ {f}</li>)}</ul><em>Demander un devis →</em></a>
+      <Link to="/simulateur"><strong>20 000 FCFA</strong><span>{t.feeF}</span><ul>{['RCCM et IDU', 'Statuts et contrat de bail', 'Avis de constitution', 'Option domiciliation : 25 000 FCFA {w.month}'].map(f => <li key={f}>✓ {f}</li>)}</ul><em>{w.simC}</em></Link>
+      <a href="/?offre=TPE&mode=signup#acces" onClick={() => switchMode('signup')}><strong>5 000 FCFA {w.month}</strong><span>{t.tpe}</span><ul>{PLANS[0].features.map(f => <li key={f}>✓ {f}</li>)}</ul><em>{w.sub}</em></a>
+      <a href="/?offre=PME&mode=signup#acces" onClick={() => switchMode('signup')}><strong>15 000 FCFA {w.month}</strong><span>{t.pme}</span><ul>{PLANS[1].features.map(f => <li key={f}>✓ {f}</li>)}</ul><em>{w.sub}</em></a>
+      <a href="#acces" onClick={() => switchMode('signup')}><strong>{t.quote}</strong><span>{t.ge}</span><ul>{['Tout ce qui est inclus dans l’offre PME', 'Plusieurs entités et pays', 'Accompagnement juridique, fiscal et comptable dédié'].map(f => <li key={f}>✓ {f}</li>)}</ul><em>{w.devis}</em></a>
     </section>
 
     <SiteFooter />
