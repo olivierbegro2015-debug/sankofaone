@@ -100,7 +100,7 @@ export function Welcome() {
         <p className="wl-lead">{t.lead}</p>
         <div className="wl-ctas">
           <Link to="/simulateur" className="wl-btn wl-btn-gold"><Sparkles size={18} />{t.ctaSim}</Link>
-          <Link to="/simulateur" className="wl-btn wl-btn-ghost"><MessageCircle size={18} />{t.ctaDjeli}</Link>
+          <Link to="/djeli" className="wl-btn wl-btn-ghost"><MessageCircle size={18} />{t.ctaDjeli}</Link>
         </div>
         <ol className="wl-steps">
           <li><b>1</b><span>{t.s1}</span></li>
