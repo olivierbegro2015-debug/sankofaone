@@ -37,6 +37,7 @@ export function SiteFooter() {
       </section>
       <section><h3>Informations</h3>
         <Link to="/mentions-legales">Mentions légales</Link>
+        <Link to="/annuaire">Annuaire des entreprises</Link>
         <Link to="/cgu">Conditions générales d’utilisation</Link>
         <Link to="/cgv">Conditions générales de vente</Link>
       </section>
