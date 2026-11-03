@@ -13,8 +13,11 @@ describe('pricing', () => {
   it('subscriptions: TPE 5 000, PME 15 000, large on quote', () => {
     expect(SUBSCRIPTIONS.map(s => s.monthly)).toEqual([5_000, 15_000, null]);
   });
-  it('lease registration is 2.5% of rents', () => {
-    expect(quote('EI', { monthlyRent: 100_000, leaseMonths: 12, leasePages: 4 }).total).toBe(10_000 + 30_000 + 2_000 + 20_000);
+  it('lease registration is 2.5% of annual rents + 500 FCFA x 4 pages x 4 exemplaires', () => {
+    const q = quote('EI', { monthlyRent: 100_000, leaseMonths: 12, leasePages: 4 });
+    expect(q.lines.find(l => l.label.includes('Enregistrement du bail'))?.amount).toBe(30_000); // 100 000 x 12 x 2,5 %
+    expect(q.lines.find(l => l.label.includes('Timbres du bail'))?.amount).toBe(8_000); // 500 x 4 pages x 4 exemplaires
+    expect(q.total).toBe(10_000 + 30_000 + 8_000 + 20_000);
   });
 });
 
