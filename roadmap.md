@@ -48,6 +48,7 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Assistante IA « Nana » multilingue (français, dioula/bambara, baoulé, bété, wolof, mooré, fon, éwé, haoussa)
 - [x] Charte graphique Sankofa One (bleu nuit + or, logo officiel)
 - [ ] Paiements Mobile Money CinetPay — prêts côté application ; bloqué : compte marchand CinetPay à ouvrir (clés API + identifiant du site)
-- [ ] Kora : contrats automatisés OHADA / droit ivoirien dans « Sécuriser »
+- [x] Kora : 5 modèles (prestation, bail professionnel, travail, confidentialité, vente) générés en PDF à la soumission ; tests réussis
+- [ ] Kora : validation des modèles par un juriste habilité et signature électronique (prestataire à choisir)
 - [ ] Automatisation back-office documents CEPICI (CDC V2) et fiche honoraires SAS/SA/notaire
 - [ ] Canal WhatsApp (nécessite compte WhatsApp Business / Meta)
