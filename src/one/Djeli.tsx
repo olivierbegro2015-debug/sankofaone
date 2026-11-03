@@ -30,7 +30,7 @@ export function DjeliChat() {
     rec.current = r; setListening(true); r.start();
   }
   const [lang, setLang] = useState('fr');
-  const [msgs, setMsgs] = useState<Msg[]>([{ role: 'assistant', content: 'Bonjour, je suis **Djeli**. Posez-moi vos questions sur la création de votre entreprise, dans votre langue.' }]);
+  const [msgs, setMsgs] = useState<Msg[]>([{ role: 'assistant', content: 'Bonjour, je suis **Djeli**. Posez-moi vos questions sur la création, la gestion, la sécurisation et le développement de votre entreprise, ou sur l’utilisation de Sankofa One, dans votre langue.' }]);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
