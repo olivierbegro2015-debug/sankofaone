@@ -1,9 +1,10 @@
 // @ts-nocheck -- ported from the original codebase, which used a looser TypeScript config
 import { useRef, useState } from 'react';
-import { CheckCircle2, Download, File, FileImage, FileText, FolderOpen, Search, ShieldCheck, UploadCloud, X } from 'lucide-react';
+import { CheckCircle2, Download, PenLine, File, FileImage, FileText, FolderOpen, Search, ShieldCheck, UploadCloud, X } from 'lucide-react';
 import { request } from './api';
 import type { Business, DocumentItem } from './types';
 import './auxiliary.css';
+import { SignatureDialog } from './SignatureDialog';
 
 const CATEGORIES = ['Identité', 'Entreprise', 'Comptabilité', 'Juridique', 'Financier', 'Fiscal', 'Financement', 'Autre'];
 const LIMIT = 5 * 1024 * 1024;
@@ -28,6 +29,7 @@ export function DocumentsView({ business, documents, onRefresh }: { business: Bu
   const [uploading, setUploading] = useState(false);
   const [downloading, setDownloading] = useState<string | null>(null);
   const [error, setError] = useState('');
+  const [signing, setSigning] = useState<DocumentItem | null>(null);
   const [success, setSuccess] = useState('');
   const [expanded, setExpanded] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -83,9 +85,10 @@ export function DocumentsView({ business, documents, onRefresh }: { business: Bu
       <div className="aux-toolbar"><label className="aux-search"><Search size={17} /><input placeholder="Rechercher un document…" value={search} onChange={event => setSearch(event.target.value)} aria-label="Rechercher un document" /></label><select className="aux-filter" value={category} onChange={event => setCategory(event.target.value)} aria-label="Filtrer par catégorie"><option value="Tous">Toutes les catégories</option>{CATEGORIES.map(value => <option key={value}>{value}</option>)}</select></div>
       {filtered.length ? <div className="aux-file-list">{filtered.map(document => {
         const Icon = document.mimeType.startsWith('image/') ? FileImage : document.mimeType === 'application/pdf' ? FileText : File;
-        return <article key={document.id} className="aux-file"><div className="aux-file-row"><div className={`aux-file-icon ${document.mimeType === 'application/pdf' ? 'is-pdf' : ''}`}><Icon size={22} /></div><div className="aux-file-info"><button className="aux-text-button aux-file-name" onClick={() => setExpanded(expanded === document.id ? null : document.id)} aria-expanded={expanded === document.id}>{document.name}</button><span>{document.category} <b>·</b> {sizeLabel(document.size)} <b>·</b> Ajouté le {dateLabel(document.createdAt)}</span></div><span className="aux-version">v{document.version}</span><button className="aux-icon-button" title="Télécharger avec vérification d’intégrité" aria-label={`Télécharger ${document.name}`} disabled={downloading !== null} onClick={() => void download(document)}><Download size={18} /></button></div>{expanded === document.id && <div className="aux-file-details"><div><ShieldCheck size={15} /><strong>Empreinte SHA-256</strong></div><code>{document.checksum}</code><p>Cette empreinte identifie le contenu conservé. Elle est comparée au fichier à chaque téléchargement. Aucun statut de validité juridique n’est déduit de l’ajout.</p></div>}</article>;
+        return <article key={document.id} className="aux-file"><div className="aux-file-row"><div className={`aux-file-icon ${document.mimeType === 'application/pdf' ? 'is-pdf' : ''}`}><Icon size={22} /></div><div className="aux-file-info"><button className="aux-text-button aux-file-name" onClick={() => setExpanded(expanded === document.id ? null : document.id)} aria-expanded={expanded === document.id}>{document.name}</button><span>{document.category} <b>·</b> {sizeLabel(document.size)} <b>·</b> Ajouté le {dateLabel(document.createdAt)}</span></div><span className="aux-version">v{document.version}</span><button className="aux-icon-button" title="Télécharger avec vérification d’intégrité" aria-label={`Télécharger ${document.name}`} disabled={downloading !== null} onClick={() => void download(document)}><Download size={18} /></button>{document.mimeType === 'application/pdf' && document.category !== 'Signés' && <button className="aux-icon-button" title="Signer électroniquement" aria-label={`Signer ${document.name}`} onClick={() => setSigning(document)}><PenLine size={18} /></button>}</div>{expanded === document.id && <div className="aux-file-details"><div><ShieldCheck size={15} /><strong>Empreinte SHA-256</strong></div><code>{document.checksum}</code><p>Cette empreinte identifie le contenu conservé. Elle est comparée au fichier à chaque téléchargement. Aucun statut de validité juridique n’est déduit de l’ajout.</p></div>}</article>;
       })}</div> : <div className="aux-empty"><FolderOpen size={33} /><h3>{documents.length ? 'Aucun document correspondant' : 'Votre coffre attend ses premières pièces'}</h3><p>{documents.length ? 'Essayez un autre terme ou une autre catégorie.' : 'Ajoutez vos justificatifs pour préparer vos démarches et votre dossier financier.'}</p>{!documents.length && <button className="aux-button" onClick={() => input.current?.click()} disabled={uploading}>Ajouter un document</button>}</div>}
       <div className="aux-panel-foot"><ShieldCheck size={15} /><span>Documents rattachés à l’entreprise active. Les accès et téléchargements sont journalisés.</span></div>
     </div>
+    <SignatureDialog businessId={business.id} document={signing} defaultName="" onClose={() => setSigning(null)} onSigned={d => { setSigning(null); setSuccess(`Document signé : ${d.name}.`); onRefresh(); }} />
   </section>;
 }
