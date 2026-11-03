@@ -44,8 +44,8 @@ export function quote(form: string, opts: { monthlyRent?: number; leaseMonths?: 
     { label: `Frais CEPICI de base (${form})`, amount: form === 'EI' ? 10_000 : 15_000, kind: 'REGLEMENTAIRE' },
   ];
   if (opts.taxablePv && form !== 'EI') lines.push({ label: 'Procès-verbal au droit fixe', amount: 25_000, kind: 'CONDITIONNEL' });
-  if (opts.monthlyRent && opts.leaseMonths) lines.push({ label: 'Enregistrement du bail (2,5 %)', amount: Math.round(opts.monthlyRent * opts.leaseMonths * 0.025), kind: 'CONDITIONNEL' });
-  if (opts.leasePages) lines.push({ label: 'Timbres du bail', amount: opts.leasePages * 500, kind: 'CONDITIONNEL' });
+  if (opts.monthlyRent) lines.push({ label: 'Enregistrement du bail (2,5 % des loyers annuels)', amount: Math.round(opts.monthlyRent * 12 * 0.025), kind: 'CONDITIONNEL' });
+  if (opts.monthlyRent) lines.push({ label: 'Timbres du bail (500 FCFA × 4 pages × 4 exemplaires)', amount: 500 * (opts.leasePages ?? 4) * 4, kind: 'CONDITIONNEL' });
   if (opts.importExport) lines.push({ label: 'Code import-export', amount: 30_000, kind: 'CONDITIONNEL' });
   lines.push({ label: 'Honoraires Sankofa (hors frais réglementaires)', amount: SANKOFA_FORMALIZATION_FEE, kind: 'HONORAIRES' });
   return { lines, total: lines.reduce((s, l) => s + l.amount, 0) };
