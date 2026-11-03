@@ -301,6 +301,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       await q(db.from('businesses').insert({ id, name, legal_form: legalForm, country, activity, city, status: 'DRAFT' }));
       await q(db.from('memberships').insert({ user_id: actor.id, business_id: id, role: 'OWNER' }));
       await audit(id, 'BUSINESS_CREATED_DRAFT', id);
+      { const { syncBusinessFiscal } = await import('./fiscal.server'); await syncBusinessFiscal(db, { id, country, legal_form: legalForm }).catch(e => console.error('fiscal', e)); }
       return businessFor(id);
     }
     const business = await businessFor(parts[1]!);

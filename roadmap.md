@@ -54,3 +54,6 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] Pack CEPICI phase 2 : DSV/DNSV, liste des dirigeants, formulaires PP/PM, archive ZIP — modèles officiels CEPICI à fournir
 - [ ] Canal WhatsApp (nécessite compte WhatsApp Business / Meta)
 - [ ] Pack CEPICI phase 2 : 8 modèles Sankofa reçus (formulaires PP/PM, déclaration de régularité, liste des gérants, procuration, statuts SARL apports en nature, statuts SAS, bail pro) — en attente de leur version complétée par le client avant intégration
+- [x] Échéances fiscales automatiques (CI, SN, OHADA) + rappels J-7/J-1 quotidiens
+- [x] 54 pays africains sélectionnables (contextes non confirmés hors UEMOA pilotes)
+- [ ] Règles fiscales à valider par un fiscaliste ; calendriers des pays non-OHADA à fournir
