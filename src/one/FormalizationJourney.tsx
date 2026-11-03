@@ -1,0 +1,47 @@
+import { useState } from 'react';
+import { Check, Circle, Download, LockKeyhole, Save } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { request } from './api';
+import { countryName } from './countries';
+import { dossierChecks, EVIDENCE_FIELDS, FORMALIZATION_STAGES, formalizationStageLabels } from './compliance';
+import type { Business, DocumentItem, RecordItem } from './types';
+
+type Props = { business: Business; item: RecordItem; documents: DocumentItem[]; onRefresh: () => void };
+const documentLabels = { identityDocumentId: 'Identité du dirigeant', seatDocumentId: 'Justificatif du siège', constitutionDocumentId: 'Statuts / acte constitutif' };
+export function FormalizationJourney({ business, item, documents, onRefresh }: Props) {
+  const [links, setLinks] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const checks = dossierChecks(business, item, documents);
+  async function save() {
+    setBusy(true); setError(''); setNotice('');
+    try {
+      await request(`/v2/businesses/${business.id}/formalizations/${item.id}`, { method: 'PATCH', body: JSON.stringify({ data: links }) });
+      setLinks({}); setNotice('Pièces rattachées au dossier.'); onRefresh();
+    } catch (e) { setError(e instanceof Error ? e.message : 'Enregistrement impossible.'); }
+    finally { setBusy(false); }
+  }
+  async function download(documentId: string) {
+    setError(''); setBusy(true);
+    try {
+      const file = await request<{ name: string; mimeType: string; contentBase64: string }>(`/v2/businesses/${business.id}/documents/${documentId}/download`);
+      const bytes = Uint8Array.from(atob(file.contentBase64), character => character.charCodeAt(0));
+      const url = URL.createObjectURL(new Blob([bytes], { type: file.mimeType }));
+      const anchor = document.createElement('a'); anchor.href = url; anchor.download = file.name; anchor.click(); URL.revokeObjectURL(url);
+    } catch (e) { setError(e instanceof Error ? e.message : 'Document indisponible.'); }
+    finally { setBusy(false); }
+  }
+  return <section className="one-journey" aria-label={`Parcours de ${item.title}`}>
+    <h3>Parcours de formalisation · {countryName(business.country)}</h3>
+    <ol className="one-journey-stages">{FORMALIZATION_STAGES.map((stage, index) => <li key={stage} aria-current={item.status === stage ? 'step' : undefined}><span>{index + 1}</span>{formalizationStageLabels[stage]}</li>)}</ol>
+    <p className="one-journey-note">Contrôles de préparation Sankofa One, non exhaustifs. Le droit OHADA commun ne remplace pas les exigences nationales, sectorielles ou liées à votre situation.</p>
+    <ul className="one-journey-checks">{checks.map(check => <li key={check.key}>{check.ok ? <Check size={16} /> : <Circle size={16} />}<span>{check.label}</span></li>)}</ul>
+    {item.status === 'DRAFT' && <><div className="one-journey-fields">{EVIDENCE_FIELDS.filter(key => key !== 'constitutionDocumentId' || item.data.legalForm !== 'EI').map(key => <label key={key}>{documentLabels[key]}<select value={links[key] ?? String(item.data[key] ?? '')} onChange={e => setLinks(previous => ({ ...previous, [key]: e.target.value }))}><option value="">Choisir une pièce du coffre</option>{documents.filter(document => document.category !== 'Formalisation').map(document => <option key={document.id} value={document.id}>{document.name}</option>)}</select></label>)}</div><Button variant="outline" disabled={busy || !Object.keys(links).length} onClick={() => void save()}><Save />Rattacher les pièces</Button></>}
+    {item.data.reviewNote && <p><strong>Revue Legalis Africa :</strong> {item.data.reviewNote}</p>}
+    {item.data.nationalSource && <p><strong>Source nationale examinée :</strong> {item.data.nationalSource}</p>}
+    {item.data.depositReference ? <p><strong>Dépôt renseigné :</strong> {item.data.depositReference} · {item.data.depositAuthority} · {item.data.depositDate}</p> : <p className="one-journey-note"><LockKeyhole size={16} />Dépôt à effectuer hors plateforme par un déposant habilité, après mandat et validation humaine. Aucune connexion administrative active.</p>}
+    {item.data.officialReference ? <><p><strong>Référence de la preuve externe :</strong> {item.data.officialReference} · {item.data.officialDate}</p><p>Contrôle humain par {item.data.officialRecordedBy} · {item.data.officialVerificationNote}</p><p className="one-journey-note">Cette trace atteste du contrôle effectué par l’équipe, pas d’une certification automatique ni d’une réponse directe du registre.</p><Button variant="outline" disabled={busy} onClick={() => void download(String(item.data.officialDocumentId))}><Download />Télécharger la preuve conservée</Button></> : <p className="one-journey-note">La preuve émise par l’administration devra être conservée au coffre puis contrôlée auprès de l’émetteur.</p>}
+    {error && <p role="alert" className="one-r-error">{error}</p>}{notice && <p role="status">{notice}</p>}
+  </section>;
+}
