@@ -4,6 +4,7 @@ import { ArrowRight, Check, FileText, LoaderCircle, ShieldCheck, X } from 'lucid
 import { request } from './api';
 import { KIND_LABELS, type Business, type RecordItem, type ResourceKind } from './types';
 import './records.css';
+import { countryName } from './countries';
 
 interface Props { kind: ResourceKind; business: Business; item?: RecordItem; onClose: () => void; onSaved: () => void; }
 type Values = Record<string, string | number | boolean>;
@@ -21,7 +22,7 @@ const initial: Record<ResourceKind, Values> = {
 
 export function RecordDialog({ kind, business, item, onClose, onSaved }: Props) {
   const [title, setTitle] = useState(item?.title ?? '');
-  const [values, setValues] = useState<Values>(() => Object.fromEntries(Object.entries({ ...initial[kind], ...(kind === 'formalizations' ? { companyName: business.name, activity: business.activity } : {}) }).map(([key, value]) => [key, item?.data[key] ?? value])));
+  const [values, setValues] = useState<Values>(() => Object.fromEntries(Object.entries({ ...initial[kind], ...(kind === 'formalizations' ? { companyName: business.name, activity: business.activity, legalForm: business.legalForm, manager: '' } : {}) }).map(([key, value]) => [key, item?.data[key] ?? value])));
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const dialog = useRef<HTMLDivElement>(null);
@@ -85,8 +86,8 @@ export function RecordDialog({ kind, business, item, onClose, onSaved }: Props) 
           {kind === 'formalizations' && <>
             {input('companyName', 'Dénomination de l’entreprise')}
             <label className="one-r-field" htmlFor={`${fieldId}-form`}><span>Forme juridique *</span><select id={`${fieldId}-form`} value={String(values.legalForm)} onChange={(e) => set('legalForm', e.target.value)} disabled={pending}>{['EI', 'SARLU', 'SARL', 'SASU', 'SAS'].map((form) => <option key={form}>{form}</option>)}</select></label>
-            {area('activity', 'Activité principale', 'Décrivez votre activité réelle')}{input('address', 'Adresse du siège', { full: true, placeholder: 'Commune, quartier, rue et repère' })}
-            <div className="one-r-note one-r-full"><ShieldCheck size={17} /><span>Pays pilote : Côte d’Ivoire. Les pièces, le mandat et les modèles seront contrôlés avant toute démarche. Honoraires et frais officiels restent à chiffrer et à valider.</span></div>
+            {input('manager', 'Nom du dirigeant')}{area('activity', 'Activité principale', 'Décrivez votre activité réelle')}{input('address', 'Adresse du siège', { full: true, placeholder: 'Commune, quartier, rue et repère' })}
+            <div className="one-r-note one-r-full"><ShieldCheck size={17} /><span>Pays : {countryName(business.country)}. Pièces et règles nationales à contrôler humainement ; rattachez vos pièces au dossier après sa création. Honoraires et frais officiels restent à chiffrer et à valider.</span></div>
           </>}
           {kind === 'invoices' && <>{input('client', 'Nom du client', { full: true })}{area('description', 'Description de la prestation', 'Nature des biens ou services', false)}{input('quantity', 'Quantité', { type: 'number', min: 1 })}{input('unitPrice', 'Prix unitaire (FCFA)', { type: 'number', min: 1 })}<div className="one-r-total one-r-full"><span>Montant du brouillon</span><strong>{new Intl.NumberFormat('fr-FR').format(Number(values.quantity || 0) * Number(values.unitPrice || 0))} <small>FCFA</small></strong></div><div className="one-r-note one-r-full"><ShieldCheck size={17} /><span>Aucune taxe n’est présumée. Ce brouillon n’est pas une facture certifiée. Profil fiscal et circuit DGI doivent être validés avant émission officielle.</span></div></>}
           {kind === 'contracts' && <>{input('type', 'Type de contrat')}{input('counterparty', 'Cocontractant')}{area('notes', 'Objet et conditions à examiner', 'Décrivez les engagements envisagés')}<div className="one-r-note one-r-full"><ShieldCheck size={17} /><span>Projet préparatoire à relire par un juriste. La validation interne ne constitue ni une signature ni une garantie de validité juridique.</span></div></>}
