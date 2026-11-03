@@ -2,6 +2,12 @@ import { countryName, countryPack } from './countries';
 import type { Business, DocumentItem, RecordItem } from './types';
 
 export const EVIDENCE_FIELDS = ['identityDocumentId', 'seatDocumentId', 'constitutionDocumentId', 'criminalRecordDocumentId', 'residenceDocumentId'] as const;
+export const WORKFLOW_FIELDS = ['reviewNote', 'reviewedBy', 'reviewedAt', 'nationalSource', 'nationalValidation', 'depositReference', 'depositDate', 'depositAuthority', 'depositDocumentId', 'depositRecordedBy', 'depositRecordedAt', 'officialReference', 'officialDocumentId', 'officialSource', 'officialDate', 'officialRecordedBy', 'officialRecordedAt', 'officialChecksum', 'officialVerificationNote'];
+export const FORMALIZATION_STAGES = ['DRAFT', 'IN_REVIEW', 'APPROVED', 'DEPOSIT_REPORTED', 'OFFICIAL_PROOF_RECORDED'] as const;
+export const formalizationStageLabels: Record<string, string> = {
+  DRAFT: 'Demande préparée', IN_REVIEW: 'Revue humaine', APPROVED: 'Revue interne validée',
+  DEPOSIT_REPORTED: 'Dépôt renseigné par l’équipe', OFFICIAL_PROOF_RECORDED: 'Preuve externe contrôlée humainement',
+};
 // Only the client's national ID card is mandatory. Other pieces can be prepared by Sankofa,
 // which lengthens the submission delay: non-personal pieces (seat, statutes) vs personal ones.
 export const NON_PERSONAL_FIELDS = ['seatDocumentId', 'constitutionDocumentId'] as const;
