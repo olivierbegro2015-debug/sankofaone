@@ -5,7 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import './one.css';
 import './africa.css';
 import './welcome.css';
-import atelierImage from '@/assets/sankofa-african-atelier.jpg';
+import atelierImage from '@/assets/sankofa-entreprises-africaines.jpg';
 import logoImage from '@/assets/sankofa-one-logo-deep.png';
 import { COUNTRIES } from './countries';
 import { UI_LANGS, isUiLang } from './i18n';
@@ -107,7 +107,7 @@ export function Welcome() {
           <li><b>2</b><span>{t.s2}</span></li>
           <li><b>3</b><span>{t.s3}</span></li>
         </ol>
-        <div className="wl-photo"><img src={atelierImage} alt="Entrepreneurs ivoiriens dans leur atelier" width={1536} height={1024} /></div>
+        <div className="wl-photo"><img src={atelierImage} alt="Plusieurs entreprises africaines : couture, téléphonie, coiffure, maquis, marché et jeunes entrepreneurs" width={1536} height={1024} /></div>
       </section>
 
       <section className="wl-card" id="acces">

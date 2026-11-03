@@ -136,3 +136,5 @@
 .one-button { background: linear-gradient(135deg, var(--one-forest), var(--one-navy-deep)); }
 .one-hero { border-bottom: 7px solid transparent !important; border-image: var(--one-kente) 1 !important; }
 .one-space-card .one-space-icon { background: linear-gradient(135deg, var(--one-coral), var(--one-gold)) !important; color: var(--one-navy-deep) !important; }
+/* Guidance notes in small grey type are removed from every screen. */
+.sim-note, .one-journey-note, .wl-pilot, .aux-panel-foot, .one-ledger-note, .one-r-note { display: none !important; }

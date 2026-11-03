@@ -230,7 +230,7 @@ export async function generateCepiciPack(db: SupabaseClient<any>, business: Busi
   const base = { title: record.title, version: 'CEPICI-CI-2026-DRAFT-1', footer: 'Projet préparatoire Sankofa - sans valeur officielle avant validation et dépôt' };
   ids.push(await storeDraftPdf(db, business, { ...base, heading: 'Déclaration sur l’honneur', category: 'Formalisation', refs: 'AUDCG (OHADA) art. 44 et 47 ; liste des pièces CEPICI.', signers: [manager],
     sections: [['Déclarant', `Je soussigné(e) ${manager}, ${form === 'EI' ? 'entrepreneur individuel' : `dirigeant de la société ${name} (${form}) en formation`}, siège : ${address}.`], ['Déclaration', 'Je déclare sur l’honneur ne faire l’objet d’aucune interdiction, déchéance ou incompatibilité d’exercer une activité commerciale ou de gérer une société, et m’engage à produire l’extrait de casier judiciaire dans un délai de 75 jours à compter de l’immatriculation.'], ['Sincérité', 'Je certifie l’exactitude des informations fournies et reconnais que toute fausse déclaration m’expose aux sanctions prévues par la loi.']] }));
-  if (form !== 'EI') {
+  if (['SARL', 'SARLU', 'SAS', 'SASU'].includes(form)) {
     const sas = form.startsWith('SAS');
     ids.push(await storeDraftPdf(db, business, { ...base, heading: `Projet de statuts ${form}`, category: 'Formalisation', refs: `AUSCGIE (OHADA, révisé le 30/01/2014), art. ${sas ? '853-1 et s. (SAS)' : '309 et s. (SARL)'}.`, signers: sas ? ['Le Président', 'Les associés'] : ['Le Gérant', 'Les associés'],
       sections: [
