@@ -14,7 +14,7 @@ type Dash = {
 };
 const fcfa = (n: number) => `${new Intl.NumberFormat('fr-FR').format(n)} FCFA`;
 const monthLabel = (m: string) => new Date(`${m}-01T00:00:00Z`).toLocaleDateString('fr-FR', { month: 'short', year: '2-digit' });
-const OFFER: Record<string, string> = { FORMALIZATION: 'Formalisation', TPE: 'Abonnement TPE', PME: 'Abonnement PME' };
+const OFFER: Record<string, string> = { FORMALISATION: 'Formalisation', TPE: 'Abonnement TPE', PME: 'Abonnement PME' };
 
 function Bars({ rows, label }: { rows: Tally; label: (k: string) => string }) {
   const max = Math.max(1, ...rows.map(r => r.count));
