@@ -98,7 +98,8 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] 1a. Connexion traduite (5 langues)
 - [x] 1b. Simulateur traduit (questions et interface)
 - [x] 1c. Espace client : menu, accueil, onglets traduits + sélecteur de langue
-- [ ] 1d. Espace client : écrans intérieurs (formulaires, documents, paramètres, conseils)
+- [x] 1d. Accueil espace client entièrement traduit (compteurs, conseils, aide)
+- [ ] 1e. Écrans intérieurs : formulaires, documents, paramètres, activité
 - [ ] 3. Prix indicatifs en monnaie locale (taux à valider)
 - [ ] 4. Guide animé des 3 étapes sur l’accueil
 - [ ] 5. Avis clients et logos partenaires (contenus réels à fournir)
