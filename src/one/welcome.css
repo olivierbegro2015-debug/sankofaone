@@ -92,3 +92,6 @@
 @keyframes wl-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes wl-pulse { 50% { transform: scale(1.12); } }
 @media (prefers-reduced-motion: reduce) { .wl-tour-bar, .wl-tour li.on b { animation: none; } }
+.wl-spaces article { display: flex; flex-direction: column; }
+.wl-space-btn { margin-top: auto; align-self: flex-start; display: inline-flex; gap: 6px; align-items: center; padding: 8px 14px; border-radius: 999px; background: var(--one-gold); color: var(--one-forest); font-weight: 700; font-size: 14px; text-decoration: none; }
+.wl-space-btn:hover { filter: brightness(1.05); transform: translateY(-1px); }

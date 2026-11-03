@@ -5,7 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import './one.css';
 import './africa.css';
 import './welcome.css';
-import atelierImage from '@/assets/sankofa-entreprises-africaines.jpg';
+import atelierImage from '@/assets/entrepreneurs-afrique.jpg';
 import logoImage from '@/assets/sankofa-one-logo-deep.png';
 import { COUNTRIES, NATIONAL_FORMALIZATION } from './countries';
 import { flagBand } from './flags';
@@ -109,7 +109,7 @@ export function Welcome({ country }: { country?: string } = {}) {
           <Link to="/djeli" className="wl-btn wl-btn-ghost"><MessageCircle size={18} />{t.ctaDjeli}</Link>
         </div>
         <GuidedTour steps={[t.s1, t.s3, t.s2]} />
-        <div className="wl-photo"><img src={atelierImage} alt="Plusieurs entreprises africaines : couture, téléphonie, coiffure, maquis, marché et jeunes entrepreneurs" width={1536} height={1024} /></div>
+        <div className="wl-photo"><img src={atelierImage} alt="Entrepreneurs d’Afrique du Nord, de l’Est, de l’Ouest, du Centre et du Sud réunis" width={1536} height={1024} /></div>
       </section>
 
       <section className="wl-card" id="acces">
@@ -135,7 +135,7 @@ export function Welcome({ country }: { country?: string } = {}) {
     </main>
 
     <section className="wl-spaces">
-      {spaces.map(s => <article key={s.id}><span className="wl-ico"><s.icon size={22} /></span><h3>{t[s.id]}</h3><p>{t[`${s.id}T`]}</p></article>)}
+      {spaces.map(s => <article key={s.id}><span className="wl-ico"><s.icon size={22} /></span><h3>{t[s.id]}</h3><p>{t[`${s.id}T`]}</p>{s.id === 'create' ? <Link to="/simulateur" className="wl-space-btn">{t.ctaSim} <ArrowRight size={16} /></Link> : <a href="#offres" className="wl-space-btn">{({ fr: 'Voir les abonnements', en: 'See the plans', pt: 'Ver as assinaturas', es: 'Ver las suscripciones', ar: 'عرض الاشتراكات' } as Record<string, string>)[lang] ?? 'Voir les abonnements'} <ArrowRight size={16} /></a>}</article>)}
     </section>
 
     {c && <section className="wl-flags cp" aria-label={c.name}>
@@ -150,14 +150,14 @@ export function Welcome({ country }: { country?: string } = {}) {
     </section>}
 
     <section className="wl-flags" aria-labelledby="wl-flags-title">
-      <h2 id="wl-flags-title">{t.countries}</h2><p>{t.countriesSub}</p>
+      <h2 id="wl-flags-title">{t.countriesSub}</h2>
       <select className="wl-country-select" aria-label={t.countries} value={c ? c.code.toLowerCase() : ""} onChange={e => { if (e.target.value) void navigate({ to: '/pays/$code', params: { code: e.target.value } }); }}>
-        <option value="" disabled>🌍 {w.pick}</option>
+        <option value="" disabled>🌍</option>
         {[...COUNTRIES].sort((a, b) => a.name.localeCompare(b.name, 'fr')).map(c => <option key={c.code} value={c.code.toLowerCase()}>{c.flag} {c.name}</option>)}
       </select>
     </section>
 
-    <section className="wl-price">
+    <section className="wl-price" id="offres">
       <Link to="/simulateur"><strong>20 000 FCFA</strong><span>{t.feeF}</span><ul>{['RCCM et IDU', 'Statuts et contrat de bail', 'Avis de constitution', `Option domiciliation : 25 000 FCFA ${w.month}`, 'Option rattachement impôts et DFE', 'Option rattachement et numéro employeur CNPS'].map(f => <li key={f}>✓ {f}</li>)}</ul><em>{w.simC}</em></Link>
       <a href="/?offre=TPE&mode=signup#acces" onClick={() => switchMode('signup')}><strong>5 000 FCFA {w.month}</strong><span>{t.tpe}</span><ul>{PLANS[0].features.map(f => <li key={f}>✓ {f}</li>)}</ul><em>{w.sub}</em></a>
       <a href="/?offre=PME&mode=signup#acces" onClick={() => switchMode('signup')}><strong>15 000 FCFA {w.month}</strong><span>{t.pme}</span><ul>{PLANS[1].features.map(f => <li key={f}>✓ {f}</li>)}</ul><em>{w.sub}</em></a>
