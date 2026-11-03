@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { ArrowRight, BriefcaseBusiness, Check, CirclePlus, ShieldCheck, TrendingUp } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import './one.css';
+import './africa.css';
 import atelierImage from '@/assets/sankofa-african-atelier.jpg';
 
 const spaces = [

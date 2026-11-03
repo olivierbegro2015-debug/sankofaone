@@ -13,6 +13,7 @@ import { DocumentsView } from './DocumentsView';
 import { ActivityView, SettingsView } from './SettingsView';
 import { AdminView } from './AdminView';
 import './one.css';
+import './africa.css';
 import { countryName, countryPack } from './countries';
 import atelierImage from '@/assets/sankofa-african-atelier.jpg';
 
