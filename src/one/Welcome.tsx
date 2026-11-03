@@ -7,10 +7,11 @@ import './africa.css';
 import './welcome.css';
 import atelierImage from '@/assets/sankofa-entreprises-africaines.jpg';
 import logoImage from '@/assets/sankofa-one-logo-deep.png';
-import { COUNTRIES } from './countries';
+import { COUNTRIES, NATIONAL_FORMALIZATION } from './countries';
+import { flagBand } from './flags';
 import { PLANS } from './payments';
 import { SiteFooter } from './SiteFooter';
-import { UI_LANGS, isUiLang } from './i18n';
+import { UI_LANGS, isUiLang, officialUiLang } from './i18n';
 import { useUiLang } from './useUiLang';
 
 const spaces = [
@@ -19,9 +20,11 @@ const spaces = [
 
 type Mode = 'signin' | 'signup' | 'reset' | 'otp';
 
-export function Welcome() {
+export function Welcome({ country }: { country?: string } = {}) {
+  const c = country ? COUNTRIES.find(x => x.code === country) : undefined;
+  const pack = c ? NATIONAL_FORMALIZATION[c.code] : undefined;
   const [mode, setMode] = useState<Mode>('signin');
-  const { lang, setLang, t } = useUiLang();
+  const { lang, setLang, t } = useUiLang(c ? officialUiLang(c.code) : undefined);
   const navigate = useNavigate();
   // Arrivée depuis le simulateur : /?mode=signup ou /?mode=otp ouvre directement le bon formulaire.
   useEffect(() => { const m = new URLSearchParams(window.location.search).get('mode'); if (m === 'signup' || m === 'otp' || m === 'signin') setMode(m); if (m || window.location.hash === '#acces') setTimeout(() => document.getElementById('acces')?.scrollIntoView({ block: 'start' }), 400); }, []);
@@ -84,9 +87,9 @@ export function Welcome() {
 
   const tabs: { id: Mode; label: string }[] = [{ id: 'signin', label: 'Connexion' }, { id: 'signup', label: 'Inscription' }, { id: 'otp', label: 'Code e-mail' }];
 
-  return <div className="one-welcome wl">
+  return <div className="one-welcome wl" style={c ? { ['--one-kente' as string]: flagBand(c.code) } : undefined}>
     <header className="wl-top">
-      <img className="wl-logo" src={logoImage} alt="Sankofa One, par Legalis Africa" width={1146} height={226} />
+      <Link to="/"><img className="wl-logo" src={logoImage} alt="Sankofa One, par Legalis Africa" width={1146} height={226} /></Link>
       <nav className="wl-nav">
         <select className="wl-lang" aria-label="Langue / Language" value={lang} onChange={e => { if (isUiLang(e.target.value)) setLang(e.target.value); }}>{UI_LANGS.map(([c, l]) => <option key={c} value={c}>{l}</option>)}</select>
       </nav>
@@ -95,7 +98,7 @@ export function Welcome() {
 
     <main className="wl-hero">
       <section className="wl-pitch">
-        <span className="wl-chip">🇨🇮 {t.chip}</span>
+        <span className="wl-chip">{c ? `${c.flag} ${c.name}` : `🇨🇮 ${t.chip}`}</span>
         <h1>{t.h1}</h1>
         <p className="wl-lead">{t.lead}</p>
         <div className="wl-ctas">
@@ -136,9 +139,19 @@ export function Welcome() {
       {spaces.map(s => <article key={s.id}><span className="wl-ico"><s.icon size={22} /></span><h3>{t[s.id]}</h3><p>{t[`${s.id}T`]}</p></article>)}
     </section>
 
+    {c && <section className="wl-flags cp" aria-label={c.name}>
+      <h2>{c.flag} {c.name}</h2>
+      <p>{c.ohada ? t.ohada : t.notOhada}</p>
+      <dl>
+        <dt>{t.authority}</dt><dd>{pack?.confirmed ? pack.authority : `${pack?.authority ?? ''} — ${t.toConfirm}`}</dd>
+        {pack?.source && <><dt>{t.source}</dt><dd><a href={pack.source} target="_blank" rel="noreferrer">{new URL(pack.source).hostname}</a></dd></>}
+        <dt>{t.currency}</dt><dd>{c.currency}</dd>
+      </dl>
+    </section>}
+
     <section className="wl-flags" aria-labelledby="wl-flags-title">
       <h2 id="wl-flags-title">{t.countries}</h2><p>{t.countriesSub}</p>
-      <select className="wl-country-select" aria-label={t.countries} defaultValue="" onChange={e => { if (e.target.value) void navigate({ to: '/pays/$code', params: { code: e.target.value } }); }}>
+      <select className="wl-country-select" aria-label={t.countries} value={c ? c.code.toLowerCase() : ""} onChange={e => { if (e.target.value) void navigate({ to: '/pays/$code', params: { code: e.target.value } }); }}>
         <option value="" disabled>🌍 Choisissez votre pays</option>
         {COUNTRIES.map(c => <option key={c.code} value={c.code.toLowerCase()}>{c.flag} {c.name}</option>)}
       </select>
