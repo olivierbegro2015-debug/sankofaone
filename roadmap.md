@@ -91,3 +91,4 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] 12 Tableaux de bord pays
 - [x] Djeli aigle blanc et or
 - [x] Appliquer la charte Akan (kente, adinkra) avec le vrai logo
+- [x] CGU, CGV, mentions légales, newsletter, contacts, réseaux sociaux
