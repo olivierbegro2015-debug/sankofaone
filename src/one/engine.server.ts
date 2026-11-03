@@ -2,7 +2,7 @@
 // Server-side business rules for Sankofa One, ported from the original Express API.
 // Every call is scoped to a verified user; membership is checked before any read or write.
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { generateFormalizationDossier, generateKoraContract } from './documents.server';
+import { generateFormalizationDossier, generateKoraContract, generateCepiciPack } from './documents.server';
 import { koraTemplate, koraMissing } from './kora';
 import { countryPack, requiresStaffReview } from './countries';
 import { dossierChecks, EVIDENCE_FIELDS, WORKFLOW_FIELDS, evidenceError } from './compliance';
@@ -447,6 +447,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       if (kind === 'formalizations' && status === 'IN_REVIEW' && current.status !== 'IN_REVIEW') {
         const docId = await generateFormalizationDossier(db, business, toRecord(row as Row), actor.name);
         await audit(bid, 'FORMALIZATION_DOSSIER_GENERATED', docId);
+        for (const packId of await generateCepiciPack(db, business, toRecord(row as Row))) await audit(bid, 'CEPICI_DRAFT_GENERATED', packId);
         await notifyOwners(bid, 'Votre dossier de formalisation est prêt', 'Le dossier PDF généré automatiquement est disponible dans votre coffre de documents.');
       }
       return toRecord(row as Row);

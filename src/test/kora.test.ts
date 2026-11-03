@@ -30,3 +30,12 @@ describe('Kora contracts', () => {
     writeFileSync('/tmp/kora-test.pdf', saved.bytes!);
   });
 });
+
+describe('CEPICI pack', () => {
+  it('EI gets only the sworn statement; SARLU also gets draft statutes', async () => {
+    const { generateCepiciPack } = await import('../one/documents.server');
+    const ei = mockDb(); expect((await generateCepiciPack(ei.db, business, { id: 'r', kind: 'formalizations', title: 'T', status: 'IN_REVIEW', data: { legalForm: 'EI', manager: 'A' } } as never)).length).toBe(1);
+    const sarl = mockDb(); expect((await generateCepiciPack(sarl.db, business, { id: 'r', kind: 'formalizations', title: 'T', status: 'IN_REVIEW', data: { legalForm: 'SARLU', manager: 'A', capital: 1000000 } } as never)).length).toBe(2);
+    writeFileSync('/tmp/statuts.pdf', sarl.saved.bytes!);
+  });
+});
