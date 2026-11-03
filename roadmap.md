@@ -53,3 +53,4 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Pack CEPICI auto à la soumission : déclaration sur l’honneur + projet de statuts SARL/SAS (EI : déclaration seule)
 - [ ] Pack CEPICI phase 2 : DSV/DNSV, liste des dirigeants, formulaires PP/PM, archive ZIP — modèles officiels CEPICI à fournir
 - [ ] Canal WhatsApp (nécessite compte WhatsApp Business / Meta)
+- [ ] Pack CEPICI phase 2 : 8 modèles Sankofa reçus (formulaires PP/PM, déclaration de régularité, liste des gérants, procuration, statuts SARL apports en nature, statuts SAS, bail pro) — en attente de leur version complétée par le client avant intégration
