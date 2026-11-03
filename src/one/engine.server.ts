@@ -377,7 +377,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       const bytes = new Uint8Array(await dl.data!.arrayBuffer());
       if ((await sha(bytes)) !== row!.checksum) fail(500, 'INTEGRITY_ERROR', 'Le contrôle d’intégrité du document a échoué.');
       const { signPdf } = await import('./documents.server');
-      const signed = await signPdf(db, business, { original: bytes, originalName: row!.name, originalChecksum: row!.checksum, signaturePng: png, signerName, signerEmail: actor.email ?? '', signerId: actor.id, ip: typeof o.ip === 'string' ? '' : '' });
+      const signed = await signPdf(db, business, { original: bytes, originalName: row!.name, originalChecksum: row!.checksum, signaturePng: png, signerName, signerEmail: actor.email ?? '', signerId: actor.id, ip: '' });
       await audit(bid, 'DOCUMENT_SIGNED', signed.id);
       const out = await q(db.from('documents').select('*').eq('id', signed.id).single());
       return toDoc(out as Row);
