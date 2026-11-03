@@ -1,3 +1,5 @@
+import { AdminDashboard } from './AdminDashboard';
+import './adminDashboard.css';
 import { L, appLocale } from './appI18n';
 // @ts-nocheck -- ported from the original codebase, which used a looser TypeScript config
 import { useCallback, useEffect, useState } from 'react';
@@ -44,6 +46,7 @@ export function AdminView() {
     <div className="one-r-section-head"><div><h2>Supervision des opérations</h2><p>Vue temps réel de la plateforme et file de revue des dossiers clients.</p></div><span className="one-status"><ShieldCheck size={13} /> Équipe Legalis Africa</span></div>
     {error && <div className="one-r-error" role="alert">{error}</div>}
     {notice && <div className="one-r-success" role="status"><Check size={16} />{notice}</div>}
+    <AdminDashboard />
     {overview && <div className="one-metrics" style={{ marginBottom: 24 }}>
       <div className="one-metric"><span className="one-metric-label"><Building2 size={16} />Entreprises</span><strong>{overview.businesses}</strong><small>Enregistrées sur la plateforme</small></div>
       <div className="one-metric"><span className="one-metric-label"><Users size={16} />Comptes clients</span><strong>{overview.users}</strong><small>Profils créés</small></div>
