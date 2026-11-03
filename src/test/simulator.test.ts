@@ -22,10 +22,11 @@ describe('pricing', () => {
 });
 
 describe('simulator rules', () => {
-  it('existing business goes to legal review', () => expect(simulate({ stage: 'EXISTING' }).handoff).toBe('ESPACE_JURIDIQUE'));
-  it('solo + simple + no investors -> EI', () => expect(simulate({ stage: 'NEW', purpose: 'PROFIT', founders: 'ONE', liability: 'SIMPLE', investment: 'NO', regulated: 'NO' }).recommended).toBe('EI'));
-  it('investors -> SAS', () => expect(simulate({ stage: 'NEW', purpose: 'PROFIT', founders: 'MANY', liability: 'PROTECTION', investment: 'YES', regulated: 'NO' }).recommended).toBe('SAS'));
-  it('regulated activity requires human review', () => expect(simulate({ stage: 'NEW', purpose: 'PROFIT', founders: 'MANY', liability: 'PROTECTION', investment: 'NO', regulated: 'UNSURE' }).requiresHumanReview).toBe(true));
+  it('seul + démarrer simplement -> EI', () => expect(simulate({ activity: 'COMMERCE', team: 'ONE', budget: 'LT500K', goal: 'SIMPLE', country: 'CI' }).recommended).toBe('EI'));
+  it('seul + protéger -> SARLU', () => expect(simulate({ activity: 'SERVICES', team: 'ONE', budget: '500K2M', goal: 'PROTECT', country: 'CI' }).recommended).toBe('SARLU'));
+  it('associés -> SARL', () => expect(simulate({ activity: 'SERVICES', team: 'MANY', budget: 'GT2M', goal: 'PARTNERS', country: 'SN' }).recommended).toBe('SARL'));
+  it('investisseurs à plusieurs -> SAS', () => expect(simulate({ activity: 'SERVICES', team: 'MANY', budget: 'GT2M', goal: 'INVESTORS', country: 'CI' }).recommended).toBe('SAS'));
+  it('autre pays OHADA -> revue humaine', () => expect(simulate({ activity: 'COMMERCE', team: 'ONE', budget: 'UNSURE', goal: 'SIMPLE', country: 'OHADA' }).requiresHumanReview).toBe(true));
 });
 describe('bail obligatoire', () => {
   it('loyers annuels sur 12 mois : 100 000/mois → 1 200 000, enregistrement 30 000', () => {

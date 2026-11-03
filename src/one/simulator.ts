@@ -1,5 +1,5 @@
 // Browser-safe deterministic pre-diagnostic (CDC-SNK-SIM-001). Non-binding; rules await legal approval.
-export const RULESET_VERSION = 'CI-OHADA-2026-DEMO-1';
+export const RULESET_VERSION = 'CI-OHADA-2026-5Q-1';
 export const SANKOFA_FORMALIZATION_FEE = 20_000;
 export const SUBSCRIPTIONS = [
   { code: 'TPE', label: 'TPE', monthly: 5_000 as number | null },
@@ -8,29 +8,41 @@ export const SUBSCRIPTIONS = [
 ];
 
 export const QUESTIONS = [
-  { id: 'stage', q: 'Vous voulez créer une nouvelle entreprise ?', a: [['NEW', 'Oui, je crée'], ['EXISTING', 'Non, elle existe déjà']] },
-  { id: 'purpose', q: 'Voulez-vous gagner de l’argent avec cette activité ?', a: [['PROFIT', 'Oui'], ['NONPROFIT', 'Non (association)']] },
-  { id: 'founders', q: 'Vous êtes seul ou à plusieurs ?', a: [['ONE', 'Seul'], ['MANY', 'À plusieurs']] },
-  { id: 'liability', q: 'Si l’entreprise a des dettes, vos biens personnels (maison, épargne) doivent-ils être protégés ?', a: [['PROTECTION', 'Oui, protégez-les'], ['SIMPLE', 'Non, je veux le plus simple']] },
-  { id: 'investment', q: 'Des investisseurs vont-ils entrer plus tard dans votre entreprise ?', a: [['YES', 'Oui'], ['NO', 'Non']] },
-  { id: 'regulated', q: 'Votre activité demande-t-elle une autorisation (santé, banque, transport…) ?', a: [['YES', 'Oui'], ['NO', 'Non'], ['UNSURE', 'Je ne sais pas']] },
+  { id: 'activity', q: 'Quel type d’activité souhaitez-vous exercer ?', a: [['COMMERCE', 'Commerce / Vente'], ['SERVICES', 'Services / Prestations'], ['AGRI', 'Agriculture / Élevage'], ['CRAFT', 'Artisanat / Production'], ['OTHER', 'Autre activité']] },
+  { id: 'team', q: 'Souhaitez-vous entreprendre seul ou avec d’autres personnes ?', a: [['ONE', 'Seul(e)'], ['MANY', 'Avec des associés'], ['UNSURE', 'Je ne sais pas encore']] },
+  { id: 'budget', q: 'Quel budget prévoyez-vous pour démarrer votre activité ?', a: [['LT500K', 'Moins de 500 000 FCFA'], ['500K2M', '500 000 à 2 millions FCFA'], ['GT2M', 'Plus de 2 millions FCFA'], ['UNSURE', 'Je ne sais pas encore']] },
+  { id: 'goal', q: 'Quel est votre objectif principal ?', a: [['SIMPLE', 'Démarrer simplement'], ['PROTECT', 'Protéger mon patrimoine personnel'], ['PARTNERS', 'Développer une entreprise avec des associés'], ['INVESTORS', 'Accueillir des investisseurs']] },
+  { id: 'country', q: 'Où souhaitez-vous créer votre entreprise ?', a: [['CI', 'Côte d’Ivoire'], ['SN', 'Sénégal'], ['BJ', 'Bénin'], ['TG', 'Togo'], ['OHADA', 'Autre pays OHADA']] },
 ] as const;
 
 export type Answers = Partial<Record<(typeof QUESTIONS)[number]['id'], string>>;
-export type SimResult = { recommended: string; alternative: string | null; reasons: string[]; requiresHumanReview: boolean; handoff: 'FORMALISATION' | 'ESPACE_JURIDIQUE'; rulesetVersion: string; status: 'PRE_DIAGNOSTIC_NON_OPPOSABLE' };
+export type SimResult = { recommended: string; alternative: string | null; reasons: string[]; steps: string[]; requiresHumanReview: boolean; handoff: 'FORMALISATION' | 'ESPACE_JURIDIQUE'; rulesetVersion: string; status: 'PRE_DIAGNOSTIC_NON_OPPOSABLE' };
+
+/** Short presentations of the legal forms shown on the simulator page. */
+export const LEGAL_FORMS = [
+  { code: 'EI', name: 'Entreprise individuelle', who: 'Seul(e), pour démarrer vite', pros: 'Formalités et coûts les plus légers, pas de capital.', cons: 'Vos biens personnels ne sont pas séparés de ceux de l’entreprise.' },
+  { code: 'SARLU', name: 'SARL unipersonnelle', who: 'Seul(e), avec protection', pros: 'Responsabilité limitée aux apports, cadre rassurant pour les banques.', cons: 'Statuts et règles de gestion à respecter.' },
+  { code: 'SARL', name: 'SARL', who: 'À plusieurs associés', pros: 'Forme la plus courante en OHADA, responsabilité limitée.', cons: 'Entrée de nouveaux associés plus encadrée.' },
+  { code: 'SASU', name: 'SAS unipersonnelle', who: 'Seul(e), projet évolutif', pros: 'Statuts très libres, idéale pour accueillir des investisseurs plus tard.', cons: 'Statuts à rédiger avec soin.' },
+  { code: 'SAS', name: 'SAS', who: 'Associés et investisseurs', pros: 'Grande souplesse, entrée d’investisseurs facilitée.', cons: 'Rédaction des statuts plus exigeante.' },
+] as const;
 
 export function simulate(a: Answers): SimResult {
   const base = { rulesetVersion: RULESET_VERSION, status: 'PRE_DIAGNOSTIC_NON_OPPOSABLE' as const };
-  const review = a.regulated === 'YES' || a.regulated === 'UNSURE';
-  if (a.stage === 'EXISTING') return { ...base, recommended: 'Revue Espace juridique', alternative: null, reasons: ['Une entreprise existante se modifie ou se sécurise ; aucune nouvelle création n’est recommandée automatiquement.'], requiresHumanReview: true, handoff: 'ESPACE_JURIDIQUE' };
-  if (a.purpose === 'NONPROFIT') return { ...base, recommended: 'Association (à étudier)', alternative: null, reasons: ['Régime national distinct du RCCM ; pièces et reconnaissance à analyser.'], requiresHumanReview: true, handoff: 'ESPACE_JURIDIQUE' };
+  const solo = a.team !== 'MANY';
+  let recommended: string; let alternative: string;
   const reasons: string[] = [];
-  let recommended: string; let alternative: string | null;
-  if (a.investment === 'YES') { recommended = a.founders === 'ONE' ? 'SASU' : 'SAS'; alternative = a.founders === 'ONE' ? 'SARLU' : 'SARL'; reasons.push('Arrivée d’investisseurs : la SAS offre des statuts flexibles (AUSCGIE).'); }
-  else if (a.founders === 'ONE' && a.liability === 'SIMPLE' && a.investment !== 'YES') { recommended = 'EI'; alternative = 'SARLU'; reasons.push('Seul, priorité à la simplicité, sans investisseurs : l’entreprise individuelle est la plus légère.', 'Attention : le patrimoine personnel n’est pas séparé.'); }
-  else { recommended = a.founders === 'ONE' ? 'SARLU' : 'SARL'; alternative = a.founders === 'ONE' ? 'SASU' : 'SAS'; reasons.push('Protection patrimoniale et structure standard : la SARL limite la responsabilité aux apports.'); }
-  if (review) reasons.push('Activité réglementée ou incertaine : agréments à vérifier avant toute formalisation.');
-  return { ...base, recommended, alternative, reasons, requiresHumanReview: review, handoff: 'FORMALISATION' };
+  if (a.goal === 'INVESTORS') { recommended = solo ? 'SASU' : 'SAS'; alternative = solo ? 'SARLU' : 'SARL'; reasons.push('Vous voulez accueillir des investisseurs : la SAS offre des statuts souples (AUSCGIE).', 'La responsabilité est limitée à vos apports.'); }
+  else if (a.goal === 'SIMPLE' && solo) { recommended = 'EI'; alternative = 'SARLU'; reasons.push('Seul(e) et pour démarrer simplement : l’entreprise individuelle est la plus légère.', 'Attention : vos biens personnels ne sont pas séparés.'); }
+  else if (a.goal === 'PARTNERS' || !solo) { recommended = 'SARL'; alternative = 'SAS'; reasons.push('À plusieurs : la SARL est la forme la plus utilisée dans l’espace OHADA.', 'Chaque associé n’est engagé qu’à hauteur de ses apports.'); }
+  else { recommended = 'SARLU'; alternative = 'SASU'; reasons.push('Vous voulez protéger votre patrimoine : la SARL unipersonnelle limite votre responsabilité.', 'Vous restez seul(e) maître de votre entreprise.'); }
+  if (a.team === 'UNSURE') reasons.push('Vous ne savez pas encore si vous serez seul(e) : une forme évolutive vous laisse le choix plus tard.');
+  else if (a.activity === 'AGRI') reasons.push('Agriculture / élevage : une société coopérative (OHADA) peut aussi être étudiée.');
+  else reasons.push('Le budget seul ne fixe ni la forme ni le capital : il sera confirmé avec vous.');
+  const review = a.country === 'OHADA' || a.activity === 'OTHER';
+  if (review) reasons.push('Votre pays ou votre activité demande une vérification complémentaire par un juriste.');
+  const steps = ['Créer votre ONE ID (inscription par e-mail)', 'Déposer votre CNI ou passeport dans le coffre', 'Nous préparons les statuts, le bail et les formulaires', 'Dépôt au guichet unique après validation humaine'];
+  return { ...base, recommended, alternative, reasons: reasons.slice(0, 4), steps, requiresHumanReview: review, handoff: 'FORMALISATION' };
 }
 
 /** CEPICI base fees (fiches CEPICI au 29/10/2026), excluding lease, stamps, notary, proportional duties. */

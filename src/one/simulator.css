@@ -47,3 +47,8 @@
 .sim-lease input { padding: .55rem .75rem; border: 1px solid var(--one-line); border-radius: 8px; background: var(--one-surface); color: var(--one-ink); font: inherit; width: 100%; box-sizing: border-box; }
 .sim-lease-help { margin: 0; font-size: .84rem; color: var(--one-muted); line-height: 1.6; }
 .sim-lease-help b { color: var(--one-ink); }
+.sim-main.sim-solo{grid-template-columns:minmax(0,1fr);max-width:900px;margin-inline:auto}
+.sim-forms{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.75rem;margin:1rem 0}
+.sim-forms article{border:1px solid var(--border);border-radius:14px;padding:1rem;background:var(--card)}
+.sim-forms article.on{border-color:var(--one-gold);box-shadow:0 0 0 2px var(--one-gold)}
+.sim-forms article>b{color:var(--one-gold);font-size:1.1rem}.sim-forms h3{margin:.2rem 0;font-size:1rem}.sim-forms p{margin:.3rem 0;font-size:.9rem}
