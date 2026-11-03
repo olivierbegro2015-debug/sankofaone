@@ -5,6 +5,7 @@ import { request } from './api';
 import { NATIONAL_FORMALIZATION, countryName } from './countries';
 import { dossierChecks, formalizationNextAction } from './compliance';
 import type { AdminReviewItem, DocumentItem } from './types';
+import { PartnerLinks } from './PartnerLinks';
 
 export function StaffFormalization({ item, onRefresh }: { item: AdminReviewItem; onRefresh: () => void }) {
   const country = item.business?.country ?? 'CI';
@@ -39,6 +40,7 @@ export function StaffFormalization({ item, onRefresh }: { item: AdminReviewItem;
     <h3>{countryName(country)} · {pack?.authority ?? 'Autorité à confirmer'}</h3>
     <p className="one-journey-note">OHADA : <a href="https://www.ohada.org/droit-commercial-general/" target="_blank" rel="noreferrer">AUDCG / RCCM</a> · <a href="https://www.ohada.org/droit-des-societes-commerciales-et-du-gie/" target="_blank" rel="noreferrer">AUSCGIE / sociétés</a>. Sources repérées le 03/11/2026 ; listes nationales, frais et délais non validés automatiquement.</p>
     {pack?.source ? <a href={pack.source} target="_blank" rel="noreferrer">Consulter l’organisme national</a> : <p>Guinée-Bissau : organisme et exigences nationales à confirmer avant toute revue positive.</p>}
+    {country === 'CI' && <PartnerLinks staff />}
     {item.business && <ul className="one-journey-checks">{dossierChecks(item.business, item, documents).map(check => <li key={check.key}><span>{check.ok ? '✓' : '○'}</span>{check.label}</li>)}</ul>}
     {item.status === 'OFFICIAL_PROOF_RECORDED' ? <><p>Référence externe : {item.data['officialReference']}</p><p>Contrôle humain : {item.data['officialVerificationNote']} · {item.data['officialRecordedBy']}</p></> : <form onSubmit={e => { e.preventDefault(); void send(item.status === 'IN_REVIEW' ? 'APPROVED' : next ?? ''); }}>
       <div className="one-journey-fields">

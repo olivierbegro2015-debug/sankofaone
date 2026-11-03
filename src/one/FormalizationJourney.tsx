@@ -5,6 +5,7 @@ import { request } from './api';
 import { countryName } from './countries';
 import { dossierChecks, EVIDENCE_FIELDS, FORMALIZATION_STAGES, formalizationStageLabels } from './compliance';
 import type { Business, DocumentItem, RecordItem } from './types';
+import { PartnerLinks } from './PartnerLinks';
 
 type Props = { business: Business; item: RecordItem; documents: DocumentItem[]; onRefresh: () => void };
 const documentLabels = { identityDocumentId: 'Identité du dirigeant', seatDocumentId: 'Justificatif du siège', constitutionDocumentId: 'Statuts / acte constitutif' };
@@ -42,6 +43,7 @@ export function FormalizationJourney({ business, item, documents, onRefresh }: P
     {item.data['nationalSource'] && <p><strong>Source nationale examinée :</strong> {item.data['nationalSource']}</p>}
     {item.data['depositReference'] ? <p><strong>Dépôt renseigné :</strong> {item.data['depositReference']} · {item.data['depositAuthority']} · {item.data['depositDate']}</p> : <p className="one-journey-note"><LockKeyhole size={16} />Dépôt à effectuer hors plateforme par un déposant habilité, après mandat et validation humaine. Aucune connexion administrative active.</p>}
     {item.data['officialReference'] ? <><p><strong>Référence de la preuve externe :</strong> {item.data['officialReference']} · {item.data['officialDate']}</p><p>Contrôle humain par {item.data['officialRecordedBy']} · {item.data['officialVerificationNote']}</p><p className="one-journey-note">Cette trace atteste du contrôle effectué par l’équipe, pas d’une certification automatique ni d’une réponse directe du registre.</p><Button variant="outline" disabled={busy} onClick={() => void download(String(item.data['officialDocumentId']))}><Download />Télécharger la preuve conservée</Button></> : <p className="one-journey-note">La preuve émise par l’administration devra être conservée au coffre puis contrôlée auprès de l’émetteur.</p>}
+    {business.country === 'CI' && <PartnerLinks />}
     {error && <p role="alert" className="one-r-error">{error}</p>}{notice && <p role="status">{notice}</p>}
   </section>;
 }
