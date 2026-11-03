@@ -1,17 +1,18 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from '@tanstack/react-router';
-import { ArrowRight, BriefcaseBusiness, Check, CirclePlus, ShieldCheck, Sparkles, TrendingUp } from 'lucide-react';
+import { ArrowRight, BriefcaseBusiness, Check, CirclePlus, MessageCircle, ShieldCheck, Sparkles, TrendingUp } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import './one.css';
 import './africa.css';
+import './welcome.css';
 import atelierImage from '@/assets/sankofa-african-atelier.jpg';
 import logoImage from '@/assets/sankofa-one-logo-deep.png';
 
 const spaces = [
-  { id: 'create', title: 'Créer', icon: CirclePlus },
-  { id: 'manage', title: 'Gérer', icon: BriefcaseBusiness },
-  { id: 'secure', title: 'Sécuriser', icon: ShieldCheck },
-  { id: 'grow', title: 'Développer', icon: TrendingUp },
+  { id: 'create', title: 'Créer', icon: CirclePlus, text: 'Formalisez votre entreprise : statuts, CEPICI, bail.' },
+  { id: 'manage', title: 'Gérer', icon: BriefcaseBusiness, text: 'Échéances fiscales automatiques et documents.' },
+  { id: 'secure', title: 'Sécuriser', icon: ShieldCheck, text: 'Contrats Kora conformes OHADA et droit ivoirien.' },
+  { id: 'grow', title: 'Développer', icon: TrendingUp, text: 'Accompagnement et outils pour grandir.' },
 ];
 
 type Mode = 'signin' | 'signup' | 'reset' | 'otp';
@@ -67,10 +68,6 @@ export function Welcome() {
     finally { setBusy(false); }
   }
 
-  const heading = mode === 'signup' ? <>Créez votre<br />espace entreprise.</>
-    : mode === 'reset' ? <>Mot de passe<br />oublié ?</>
-    : mode === 'otp' ? <>Connexion<br />par code.</>
-    : <>Votre prochain chapitre<br />commence ici.</>;
   const subheading = mode === 'signup' ? 'Un compte, toutes vos entreprises.'
     : mode === 'reset' ? 'Recevez un lien pour choisir un nouveau mot de passe.'
     : mode === 'otp' ? 'Recevez un code à usage unique par e-mail, sans mot de passe.'
@@ -81,28 +78,72 @@ export function Welcome() {
     : mode === 'otp' ? (otpSent ? 'Vérifier le code' : 'Recevoir mon code')
     : 'Se connecter';
 
-  return <div className="one-welcome"><header className="one-welcome-top"><img className="one-welcome-logo" src={logoImage} alt="Sankofa One, par Legalis Africa" width={1146} height={226} /></header><section className="one-welcome-story"><img className="one-africa-image" src={atelierImage} alt="" width={1536} height={1024} /><span className="one-welcome-label">VOTRE ENTREPRISE. TOUT SIMPLEMENT.</span><h1 className="one-welcome-brand">Sankofa One</h1><p>Vos ambitions prennent racine. Votre entreprise avance.</p><div className="one-welcome-spaces">{spaces.map(s => <span key={s.id}><s.icon size={20} />{s.title}</span>)}</div><div className="one-welcome-links"><Link to="/simulateur"><Sparkles size={16} />Simulateur juridique</Link><Link to="/simulateur"><ArrowRight size={16} />Parler à Djeli, notre IA</Link></div><footer>CÔTE D’IVOIRE <span>·</span> CONÇU POUR LES ENTREPRENEURS</footer></section>
-    <section className="one-welcome-form"><span className="one-welcome-country">🇨🇮 &nbsp; Pays pilote · Côte d’Ivoire</span>
-      <form className="one-welcome-form-inner" onSubmit={submit}>
-        <span className="one-eyebrow">BIENVENUE SUR SANKOFA ONE</span>
-        <h2>{heading}</h2>
-        <p>{subheading}</p>
-        <div className="one-demo-note"><ShieldCheck size={21} /><div><strong>Version pilote</strong><p>Aucune opération officielle ni transaction réelle. N’ajoutez pas de données personnelles sensibles.</p></div></div>
-        {mode === 'signup' && <><label htmlFor="w-name">Nom complet</label><input id="w-name" value={name} onChange={e => setName(e.target.value)} required maxLength={120} autoComplete="name" /></>}
-        <label htmlFor="w-email">Adresse e-mail</label><input id="w-email" type="email" value={email} onChange={e => setEmail(e.target.value)} required autoComplete="email" disabled={mode === 'otp' && otpSent} />
-        {(mode === 'signin' || mode === 'signup') && <><label htmlFor="w-pass">Mot de passe</label><input id="w-pass" type="password" value={password} onChange={e => setPassword(e.target.value)} required minLength={mode === 'signup' ? 8 : 1} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} /></>}
-        {mode === 'otp' && otpSent && <><label htmlFor="w-code">Code reçu par e-mail</label><input id="w-code" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} required inputMode="numeric" pattern="\d{6}" maxLength={6} autoComplete="one-time-code" placeholder="••••••" style={{ letterSpacing: '0.5em', textAlign: 'center', fontSize: '1.2rem' }} /></>}
-        {error && <div className="one-error" role="alert">{error}</div>}
-        {info && <div className="one-demo-note" role="status"><Check size={18} /><div><p>{info}</p></div></div>}
-        <button className="one-button primary" type="submit" disabled={busy}>{submitLabel}<ArrowRight size={18} /></button>
-        <small>
-          {mode === 'signin' && <><button type="button" className="one-text-button" onClick={() => switchMode('otp')}>Connexion par code</button> · <button type="button" className="one-text-button" onClick={() => switchMode('signup')}>Créer un compte</button> · <button type="button" className="one-text-button" onClick={() => switchMode('reset')}>Mot de passe oublié</button></>}
-          {mode === 'otp' && <>{otpSent && <><button type="button" className="one-text-button" onClick={() => { setError(''); setInfo(''); void sendOtp().catch(e => setError((e as Error).message)); }}>Renvoyer un code</button> · </>}<button type="button" className="one-text-button" onClick={() => switchMode('signin')}>Connexion classique</button></>}
-          {(mode === 'signup' || mode === 'reset') && <button type="button" className="one-text-button" onClick={() => switchMode('signin')}>J’ai déjà un compte</button>}
-        </small>
-        <div className="one-welcome-trust"><Check size={14} />Données persistantes <span>·</span><Check size={14} />Accès par entreprise</div>
-      </form>
-      <span className="one-welcome-help">SANKOFA ONE · LEGALIS AFRICA</span></section></div>;
+  const tabs: { id: Mode; label: string }[] = [{ id: 'signin', label: 'Connexion' }, { id: 'signup', label: 'Inscription' }, { id: 'otp', label: 'Code e-mail' }];
+
+  return <div className="one-welcome wl">
+    <header className="wl-top">
+      <img className="wl-logo" src={logoImage} alt="Sankofa One, par Legalis Africa" width={1146} height={226} />
+      <nav className="wl-nav">
+        <Link to="/simulateur">Simulateur</Link>
+        <a href="#acces" onClick={() => switchMode('signin')}>Se connecter</a>
+        <a href="#acces" className="wl-nav-cta" onClick={() => switchMode('signup')}>Créer mon compte</a>
+      </nav>
+    </header>
+    <div className="wl-kente" aria-hidden />
+
+    <main className="wl-hero">
+      <section className="wl-pitch">
+        <span className="wl-chip">🇨🇮 Côte d’Ivoire · 54 pays africains</span>
+        <h1>Le guichet numérique de l’entrepreneur africain.</h1>
+        <p className="wl-lead">De la formalisation à la croissance : créez, gérez et développez votre entreprise depuis un seul endroit, guidé par Djeli, notre IA.</p>
+        <div className="wl-ctas">
+          <Link to="/simulateur" className="wl-btn wl-btn-gold"><Sparkles size={18} />Simuler ma création gratuitement</Link>
+          <Link to="/simulateur" className="wl-btn wl-btn-ghost"><MessageCircle size={18} />Parler à Djeli</Link>
+        </div>
+        <ol className="wl-steps">
+          <li><b>1</b><span>Répondez à 6 questions simples</span></li>
+          <li><b>2</b><span>Recevez vos documents prêts</span></li>
+          <li><b>3</b><span>Suivez votre dossier en ligne</span></li>
+        </ol>
+        <div className="wl-photo"><img src={atelierImage} alt="Entrepreneurs ivoiriens dans leur atelier" width={1536} height={1024} /></div>
+      </section>
+
+      <section className="wl-card" id="acces">
+        <div className="wl-tabs" role="tablist">{tabs.map(t => <button key={t.id} type="button" role="tab" aria-selected={mode === t.id} className={mode === t.id ? 'on' : ''} onClick={() => switchMode(t.id)}>{t.label}</button>)}</div>
+        <form onSubmit={submit} className="wl-form">
+          <h2>{mode === 'signup' ? 'Créez votre compte' : mode === 'reset' ? 'Mot de passe oublié' : mode === 'otp' ? 'Connexion sans mot de passe' : 'Bon retour parmi nous'}</h2>
+          <p className="wl-sub">{subheading}</p>
+          {mode === 'signup' && <><label htmlFor="w-name">Nom complet</label><input id="w-name" value={name} onChange={e => setName(e.target.value)} required maxLength={120} autoComplete="name" /></>}
+          <label htmlFor="w-email">Adresse e-mail</label><input id="w-email" type="email" value={email} onChange={e => setEmail(e.target.value)} required autoComplete="email" disabled={mode === 'otp' && otpSent} placeholder="vous@exemple.ci" />
+          {(mode === 'signin' || mode === 'signup') && <><label htmlFor="w-pass">Mot de passe</label><input id="w-pass" type="password" value={password} onChange={e => setPassword(e.target.value)} required minLength={mode === 'signup' ? 8 : 1} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} /></>}
+          {mode === 'otp' && otpSent && <><label htmlFor="w-code">Code reçu par e-mail</label><input id="w-code" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} required inputMode="numeric" pattern="\d{6}" maxLength={6} autoComplete="one-time-code" placeholder="••••••" className="wl-code" /></>}
+          {error && <div className="one-error" role="alert">{error}</div>}
+          {info && <div className="wl-info" role="status"><Check size={16} />{info}</div>}
+          <button className="wl-btn wl-btn-navy wl-submit" type="submit" disabled={busy}>{submitLabel}<ArrowRight size={18} /></button>
+          <div className="wl-links">
+            {mode === 'signin' && <button type="button" onClick={() => switchMode('reset')}>Mot de passe oublié ?</button>}
+            {mode === 'otp' && otpSent && <button type="button" onClick={() => { setError(''); setInfo(''); void sendOtp().catch(e => setError((e as Error).message)); }}>Renvoyer un code</button>}
+            {mode === 'reset' && <button type="button" onClick={() => switchMode('signin')}>Retour à la connexion</button>}
+            <span className="wl-sms">Code SMS · bientôt</span>
+          </div>
+        </form>
+        <p className="wl-pilot"><ShieldCheck size={15} />Version pilote : aucune démarche officielle n’est déposée sans validation humaine.</p>
+      </section>
+    </main>
+
+    <section className="wl-spaces">
+      {spaces.map(s => <article key={s.id}><span className="wl-ico"><s.icon size={22} /></span><h3>{s.title}</h3><p>{s.text}</p></article>)}
+    </section>
+
+    <section className="wl-price">
+      <div><strong>20 000 FCFA</strong><span>Honoraires de formalisation, hors frais CEPICI</span></div>
+      <div><strong>5 000 FCFA</strong><span>Abonnement TPE / mois</span></div>
+      <div><strong>15 000 FCFA</strong><span>Abonnement PME / mois</span></div>
+      <div><strong>Sur devis</strong><span>Grandes entreprises</span></div>
+    </section>
+
+    <footer className="wl-foot">SANKOFA ONE · LEGALIS AFRICA · Conçu pour les entrepreneurs africains</footer>
+  </div>;
 }
 
 function frenchAuthError(m: string): string {
