@@ -150,15 +150,17 @@
   --one-paper: oklch(0.985 0.012 85);
   --one-surface: oklch(0.965 0.02 82);
   --one-line: oklch(0.88 0.035 80);
-  /* Charte Sankofa One : bleu nuit + or (logo officiel) */
-  --one-forest: oklch(0.3 0.09 265);
-  --one-coral: oklch(0.7 0.13 75);
-  --one-gold: oklch(0.78 0.12 80);
-  --one-navy-deep: oklch(0.24 0.07 265);
+  /* Charte Sankofa One : bleu nuit + or, rehaussés de terre cuite, indigo et vert kente */
+  --one-forest: oklch(0.32 0.14 265);
+  --one-coral: oklch(0.66 0.19 42);
+  --one-gold: oklch(0.8 0.17 78);
+  --one-kente-green: oklch(0.55 0.15 150);
+  --one-navy-deep: oklch(0.24 0.11 268);
   --one-contrast: oklch(0.99 0.005 90);
-  --one-wash: oklch(0.94 0.04 82);
-  --one-overlay: oklch(0.2 0.07 265 / 74%);
-  --one-shadow: 0 10px 28px oklch(0.24 0.07 265 / 10%);
+  --one-wash: oklch(0.93 0.07 80);
+  --one-overlay: oklch(0.2 0.1 268 / 72%);
+  --one-shadow: 0 12px 30px oklch(0.32 0.14 265 / 16%);
+  --one-kente: repeating-linear-gradient(90deg, var(--one-gold) 0 28px, var(--one-coral) 28px 40px, var(--one-navy-deep) 40px 52px, var(--one-kente-green) 52px 64px, var(--one-gold) 64px 76px);
   --primary: var(--one-forest);
   --primary-foreground: var(--one-contrast);
   --foreground: var(--one-ink);

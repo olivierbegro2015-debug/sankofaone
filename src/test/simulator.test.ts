@@ -23,7 +23,7 @@ describe('pricing', () => {
 
 describe('simulator rules', () => {
   it('existing business goes to legal review', () => expect(simulate({ stage: 'EXISTING' }).handoff).toBe('ESPACE_JURIDIQUE'));
-  it('solo + simple + no investors -> EI', () => expect(simulate({ stage: 'NEW', purpose: 'PROFIT', founders: 'ONE', liability: 'SIMPLE', investment: 'NO', governance: 'STANDARD', regulated: 'NO' }).recommended).toBe('EI'));
-  it('investors + flexible -> SAS', () => expect(simulate({ stage: 'NEW', purpose: 'PROFIT', founders: 'MANY', liability: 'PROTECTION', investment: 'YES', governance: 'FLEX', regulated: 'NO' }).recommended).toBe('SAS'));
-  it('regulated activity requires human review', () => expect(simulate({ stage: 'NEW', purpose: 'PROFIT', founders: 'MANY', liability: 'PROTECTION', investment: 'NO', governance: 'STANDARD', regulated: 'UNSURE' }).requiresHumanReview).toBe(true));
+  it('solo + simple + no investors -> EI', () => expect(simulate({ stage: 'NEW', purpose: 'PROFIT', founders: 'ONE', liability: 'SIMPLE', investment: 'NO', regulated: 'NO' }).recommended).toBe('EI'));
+  it('investors -> SAS', () => expect(simulate({ stage: 'NEW', purpose: 'PROFIT', founders: 'MANY', liability: 'PROTECTION', investment: 'YES', regulated: 'NO' }).recommended).toBe('SAS'));
+  it('regulated activity requires human review', () => expect(simulate({ stage: 'NEW', purpose: 'PROFIT', founders: 'MANY', liability: 'PROTECTION', investment: 'NO', regulated: 'UNSURE' }).requiresHumanReview).toBe(true));
 });

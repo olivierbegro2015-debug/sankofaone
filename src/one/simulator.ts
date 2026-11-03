@@ -8,13 +8,12 @@ export const SUBSCRIPTIONS = [
 ];
 
 export const QUESTIONS = [
-  { id: 'stage', q: 'Votre entreprise existe-t-elle déjà ?', a: [['NEW', 'À créer'], ['EXISTING', 'Déjà existante']] },
-  { id: 'purpose', q: 'Quel est l’objet principal ?', a: [['PROFIT', 'Lucratif'], ['NONPROFIT', 'Non lucratif']] },
-  { id: 'founders', q: 'Combien de porteurs du projet ?', a: [['ONE', 'Une personne'], ['MANY', 'Plusieurs associés']] },
-  { id: 'liability', q: 'Votre priorité ?', a: [['PROTECTION', 'Protéger mon patrimoine'], ['SIMPLE', 'La simplicité']] },
-  { id: 'investment', q: 'Des investisseurs sont-ils envisagés ?', a: [['YES', 'Oui'], ['NO', 'Non']] },
-  { id: 'governance', q: 'Quelle organisation préférez-vous ?', a: [['FLEX', 'Gouvernance adaptable'], ['STANDARD', 'Standard']] },
-  { id: 'regulated', q: 'L’activité est-elle réglementée (santé, finance, transport…) ?', a: [['YES', 'Oui'], ['NO', 'Non'], ['UNSURE', 'Je ne sais pas']] },
+  { id: 'stage', q: 'Vous voulez créer une nouvelle entreprise ?', a: [['NEW', 'Oui, je crée'], ['EXISTING', 'Non, elle existe déjà']] },
+  { id: 'purpose', q: 'Voulez-vous gagner de l’argent avec cette activité ?', a: [['PROFIT', 'Oui'], ['NONPROFIT', 'Non (association)']] },
+  { id: 'founders', q: 'Vous êtes seul ou à plusieurs ?', a: [['ONE', 'Seul'], ['MANY', 'À plusieurs']] },
+  { id: 'liability', q: 'Si l’entreprise a des dettes, vos biens personnels (maison, épargne) doivent-ils être protégés ?', a: [['PROTECTION', 'Oui, protégez-les'], ['SIMPLE', 'Non, je veux le plus simple']] },
+  { id: 'investment', q: 'Des investisseurs vont-ils entrer plus tard dans votre entreprise ?', a: [['YES', 'Oui'], ['NO', 'Non']] },
+  { id: 'regulated', q: 'Votre activité demande-t-elle une autorisation (santé, banque, transport…) ?', a: [['YES', 'Oui'], ['NO', 'Non'], ['UNSURE', 'Je ne sais pas']] },
 ] as const;
 
 export type Answers = Partial<Record<(typeof QUESTIONS)[number]['id'], string>>;
@@ -27,7 +26,7 @@ export function simulate(a: Answers): SimResult {
   if (a.purpose === 'NONPROFIT') return { ...base, recommended: 'Association (à étudier)', alternative: null, reasons: ['Régime national distinct du RCCM ; pièces et reconnaissance à analyser.'], requiresHumanReview: true, handoff: 'ESPACE_JURIDIQUE' };
   const reasons: string[] = [];
   let recommended: string; let alternative: string | null;
-  if (a.investment === 'YES' && a.governance === 'FLEX') { recommended = a.founders === 'ONE' ? 'SASU' : 'SAS'; alternative = a.founders === 'ONE' ? 'SARLU' : 'SARL'; reasons.push('Investisseurs et gouvernance adaptable : la SAS offre des statuts flexibles (AUSCGIE).'); }
+  if (a.investment === 'YES') { recommended = a.founders === 'ONE' ? 'SASU' : 'SAS'; alternative = a.founders === 'ONE' ? 'SARLU' : 'SARL'; reasons.push('Arrivée d’investisseurs : la SAS offre des statuts flexibles (AUSCGIE).'); }
   else if (a.founders === 'ONE' && a.liability === 'SIMPLE' && a.investment !== 'YES') { recommended = 'EI'; alternative = 'SARLU'; reasons.push('Seul, priorité à la simplicité, sans investisseurs : l’entreprise individuelle est la plus légère.', 'Attention : le patrimoine personnel n’est pas séparé.'); }
   else { recommended = a.founders === 'ONE' ? 'SARLU' : 'SARL'; alternative = a.founders === 'ONE' ? 'SASU' : 'SAS'; reasons.push('Protection patrimoniale et structure standard : la SARL limite la responsabilité aux apports.'); }
   if (review) reasons.push('Activité réglementée ou incertaine : agréments à vérifier avant toute formalisation.');
