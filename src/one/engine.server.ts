@@ -60,7 +60,7 @@ const validDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinit
 
 const KORA_KEYS = ['template', ...new Set(KORA_TEMPLATES.flatMap(t => t.fields.map(f => f.key)))];
 const ALLOWED_FIELDS: Record<string, readonly string[]> = {
-  formalizations: ['companyName', 'legalForm', 'manager', 'activity', 'address', 'mandate', ...EVIDENCE_FIELDS],
+  formalizations: ['companyName', 'legalForm', 'manager', 'activity', 'address', 'mandate', ...EVIDENCE_FIELDS, 'idDocumentType', 'idNumber', 'idSurname', 'idGivenNames', 'idBirthDate', 'idExpiryDate', 'idNationality'],
   invoices: ['client', 'description', 'quantity', 'unitPrice', 'currency'],
   contracts: KORA_KEYS,
   permits: ['sector', 'authority', 'source', 'expiryDate', 'notes'],
@@ -82,7 +82,7 @@ export function validateData(kind: ResourceKind, raw: unknown, previous?: Data):
     text(result.client, 'Client');
     const amount = positiveInteger(result.quantity, 'Quantité') * positiveInteger(result.unitPrice, 'Prix unitaire');
     if (!Number.isSafeInteger(amount) || amount > 1e12) fail(400, 'INVALID_INPUT', 'Montant trop élevé.');
-    if (result.currency && result.currency !== 'XOF') fail(400, 'INVALID_INPUT', 'Le pilote utilise uniquement XOF.');
+    if (result.currency && result.currency !== 'XOF') fail(400, 'INVALID_INPUT', 'Seul le XOF est accepté pour le moment.');
     result.amount = amount; result.currency = 'XOF'; result.taxStatus = 'NOT_CONFIGURED';
   }
   if (['financing', 'opportunities'].includes(kind) && 'amount' in result) positiveInteger(result.amount, 'Montant', kind === 'opportunities');
@@ -359,6 +359,28 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       const row = await q(db.from('documents').insert({ id, business_id: bid, name, category, mime_type: mimeType, size: content.length, checksum, version: Number(last?.version ?? 0) + 1, storage_path: storagePath }).select('*').single());
       await audit(bid, 'DOCUMENT_STORED', id);
       return toDoc(row as Row);
+    }
+    if (a === 'documents' && b2 && c === 'sign' && method === 'POST') {
+      owner(business);
+      const o = object(body);
+      if (o.consent !== true) fail(400, 'CONSENT_REQUIRED', 'Cochez la case de consentement pour signer.');
+      const signerName = text(o.signerName, 'Nom du signataire', 120);
+      const sig = o.signaturePng;
+      if (typeof sig !== 'string' || sig.length > 700_000 || sig.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(sig)) fail(400, 'INVALID_SIGNATURE', 'Signature manuscrite invalide.');
+      const png = b64decode(sig as string);
+      if (png.length < 200 || ![137, 80, 78, 71].every((v, i) => png[i] === v)) fail(400, 'INVALID_SIGNATURE', 'Tracez votre signature avant de valider.');
+      const row = await q(db.from('documents').select('*').eq('id', b2).eq('business_id', bid).maybeSingle()) as Row | null;
+      if (!row) fail(404, 'NOT_FOUND', 'Document introuvable dans cette entreprise.');
+      if (row!.mime_type !== 'application/pdf') fail(400, 'INVALID_FILE', 'Seuls les documents PDF peuvent être signés.');
+      const dl = await db.storage.from('documents').download(row!.storage_path);
+      if (dl.error || !dl.data) fail(500, 'INTERNAL_ERROR', 'Le document n’est pas disponible.');
+      const bytes = new Uint8Array(await dl.data!.arrayBuffer());
+      if ((await sha(bytes)) !== row!.checksum) fail(500, 'INTEGRITY_ERROR', 'Le contrôle d’intégrité du document a échoué.');
+      const { signPdf } = await import('./documents.server');
+      const signed = await signPdf(db, business, { original: bytes, originalName: row!.name, originalChecksum: row!.checksum, signaturePng: png, signerName, signerEmail: actor.email ?? '', signerId: actor.id, ip: typeof o.ip === 'string' ? '' : '' });
+      await audit(bid, 'DOCUMENT_SIGNED', signed.id);
+      const out = await q(db.from('documents').select('*').eq('id', signed.id).single());
+      return toDoc(out as Row);
     }
     if (a === 'documents' && b2 && c === 'download' && method === 'GET') {
       const row = await q(db.from('documents').select('*').eq('id', b2).eq('business_id', bid).maybeSingle()) as Row | null;
