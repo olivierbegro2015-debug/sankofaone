@@ -30,7 +30,7 @@ export const KORA_TEMPLATES: KoraTemplate[] = [
   },
   {
     id: 'LEASE', label: 'Bail à usage professionnel',
-    legal: ['AUDCG (OHADA) art. 101 à 134 — bail à usage professionnel', 'Enregistrement : 2,5 % des loyers de la période + timbres (barème CEPICI 2026)'],
+    legal: ['AUDCG (OHADA) art. 101 à 134 — bail à usage professionnel', 'Enregistrement : 2,5 % des loyers annuels + timbres (500 FCFA × 4 pages × 4 exemplaires — barème CEPICI 2026)'],
     fields: [{ key: 'counterparty', label: 'Bailleur' }, { key: 'premises', label: 'Adresse et description des locaux', type: 'area' }, { key: 'rent', label: 'Loyer mensuel (FCFA)', type: 'number' }, { key: 'deposit', label: 'Dépôt de garantie (FCFA)', type: 'number' }, { key: 'startDate', label: 'Date de prise d’effet', type: 'date' }, { key: 'durationMonths', label: 'Durée (mois)', type: 'number' }],
     clauses: c => [
       ['Parties', `${v(c.d, 'counterparty')}, ci-après « le Bailleur », et ${c.business.name}, ${c.business.legalForm}, ci-après « le Preneur ».`],
@@ -38,7 +38,7 @@ export const KORA_TEMPLATES: KoraTemplate[] = [
       ['Durée', `Bail consenti à compter du ${v(c.d, 'startDate')} pour ${v(c.d, 'durationMonths')} mois. Le Preneur bénéficie du droit au renouvellement dans les conditions des articles 123 et suivants de l’AUDCG.`],
       ['Loyer', `Loyer mensuel : ${money(c.d, 'rent')}, payable d’avance. Révision selon l’article 116 de l’AUDCG. Dépôt de garantie : ${money(c.d, 'deposit')}.`],
       ['Obligations', 'Le Bailleur délivre les locaux en bon état et assure les grosses réparations ; le Preneur paie le loyer et exploite les lieux conformément à leur destination.'],
-      ['Enregistrement', `Le bail est enregistré auprès de l’administration fiscale. Droits indicatifs : ${(Number(c.d['rent'] || 0) * Number(c.d['durationMonths'] || 0) * 0.025).toLocaleString('fr-FR')} FCFA (2,5 % des loyers), plus 500 FCFA de timbre par page, à confirmer.`],
+      ['Enregistrement', `Le bail est enregistré auprès de l’administration fiscale. Droits indicatifs : ${(Number(c.d['rent'] || 0) * 12 * 0.025).toLocaleString('fr-FR')} FCFA (2,5 % des loyers annuels), plus 500 FCFA × 4 pages × 4 exemplaires de timbres, à confirmer.`],
       ...common(c),
     ],
   },
