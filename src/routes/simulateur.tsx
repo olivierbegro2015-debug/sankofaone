@@ -79,7 +79,7 @@ function Assistant() {
     const next = [...msgs, { role: 'user' as const, content: t }];
     setMsgs(next); setText(''); setBusy(true);
     try { const r = await ask({ data: { lang, messages: next.slice(1).slice(-30) } }); setMsgs(m => [...m, { role: 'assistant', content: r.text }]); }
-    catch { setMsgs(m => [...m, { role: 'assistant', content: 'Connexion impossible, réessayez.' }]); }
+    catch { setMsgs(m => [...m, { role: 'assistant', content: 'Connectez-vous à votre espace Sankofa One pour discuter avec Nana.' }]); }
     finally { setBusy(false); }
   }
   return <section className="sim-card sim-chat" aria-label="Assistante Nana">
