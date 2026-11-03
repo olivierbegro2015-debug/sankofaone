@@ -120,3 +120,19 @@
   .one-guide .sim-msgs { flex: 1; min-height: 0; max-height: none !important; overflow-y: auto; overscroll-behavior: contain; }
   .one-guide .sim-chat-head { flex-wrap: wrap; gap: 8px; }
 }
+
+/* Charte africaine chatoyante : bande kente, accents terre cuite / or / vert */
+.one-welcome-top, .one-topbar { border-bottom: 6px solid transparent; border-image: var(--one-kente) 1; }
+.one-welcome-story { border-bottom: 7px solid transparent; border-image: var(--one-kente) 1; }
+.one-sidebar { border-top: 6px solid transparent; border-image: var(--one-kente) 1; background: linear-gradient(180deg, var(--one-paper), var(--one-wash)); }
+.one-space-card, .one-panel { border-top: 4px solid var(--one-coral); }
+.one-space-card:nth-child(4n+2) { border-top-color: var(--one-gold); }
+.one-space-card:nth-child(4n+3) { border-top-color: var(--one-kente-green); }
+.one-space-card:nth-child(4n+4) { border-top-color: var(--one-forest); }
+.one-space-icon { background: linear-gradient(135deg, var(--one-coral), var(--one-gold)); color: var(--one-navy-deep); }
+.one-eyebrow { color: var(--one-coral); }
+.one-page-heading h1, .one-section-heading h2 { color: var(--one-forest); }
+.one-info-banner { border-left: 5px solid var(--one-gold); background: var(--one-wash); }
+.one-button { background: linear-gradient(135deg, var(--one-forest), var(--one-navy-deep)); }
+.one-hero { border-bottom: 7px solid transparent !important; border-image: var(--one-kente) 1 !important; }
+.one-space-card .one-space-icon { background: linear-gradient(135deg, var(--one-coral), var(--one-gold)) !important; color: var(--one-navy-deep) !important; }
