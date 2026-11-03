@@ -1,0 +1,613 @@
+DOCUMENT DE SPÉCIFICATIONS • PROTOTYPE EXPLOITABLE
+
+SIMULATEUR
+JURIDIQUE
+INTELLIGENT
+
+SANKOFA ONE V2 × SANKOFA WHATSAPP BUSINESS 360
+
+Un moteur juridique partagé. Deux interfaces d’acquisition. Un dossier
+entreprise unique.
+
+  -----------------------------------------------------------------------
+  RÉFÉRENCE                           SPÉCIFICATION
+  ----------------------------------- -----------------------------------
+  Document                            CDC-SNK-SIM-001 — Version 1.0
+
+  Date                                3 novembre 2026
+
+  Maîtrise d’ouvrage                  LEGALIS AFRICA / SANKOFA
+
+  Pays pilote                         Côte d’Ivoire — règles OHADA +
+                                      règles nationales versionnées
+
+  Canaux                              Web / PWA / WhatsApp Cloud API
+
+  Statut                              Cahier des charges et démonstrateur
+                                      ; validation juridique et
+                                      intégrations requises
+
+  Références produit                  CDC-SANKOFA-ONE-V2-2026
+                                      (30/10/2026) ; WhatsApp 360
+                                      (31/10/2026)
+  -----------------------------------------------------------------------
+
+INTÉGRATION GRAPHIQUE : les fichiers officiels « Sankofa Logo (3).jpeg »
+et « Logo Legalis Africa (4).jpeg » n’étant pas authentifiés dans ce
+livrable, aucun logo de remplacement ni imitation n’a été utilisé. Leur
+insertion est obligatoire avant finalisation de la charte et
+publication.
+
+01. Synthèse exécutive et décision produit
+
+Le simulateur juridique est conçu comme outil d’acquisition de SANKOFA
+ONE : il fournit un pré-diagnostic sans compte, propose une ou plusieurs
+pistes de structure juridique, explique leurs principaux arbitrages,
+puis oriente vers la formalisation ou l’expertise. La logique métier
+réside exclusivement sur un serveur partagé ; WhatsApp et le Web sont
+deux présentations du même service.
+
+1.1 Objectifs mesurables
+
+- Attirer un visiteur anonyme via SEO, réseaux sociaux, QR code,
+  partenaires ou WhatsApp.
+
+- Obtenir le premier résultat sans inscription, en sept questions
+  courtes.
+
+- Offrir une sauvegarde du diagnostic par connexion/inscription ONE ID
+  et OTP, avec consentement explicite.
+
+- Transmettre les réponses et documents du diagnostic à Formalisation /
+  Espace juridique / Agréments sans ressaisie.
+
+- Produire un prospect qualifié mesurable sans collecte prématurée de
+  CNI ou d’informations excessives.
+
+1.2 Positionnement dans les quatre espaces
+
+  -----------------------------------------------------------------------
+  ESPACE SANKOFA ONE                  RÔLE APRÈS LE DIAGNOSTIC
+  ----------------------------------- -----------------------------------
+  CRÉER                               Formalisation EI / SARL / SAS ;
+                                      préparation dossier, checklist,
+                                      documents, suivi
+
+  GÉRER                               Orientation ultérieure vers My
+                                      Business et Fiscalis après création
+
+  SÉCURISER                           Cas existants ou complexes → Espace
+                                      juridique, Agréments, experts
+
+  DÉVELOPPER                          Investisseurs / financement →
+                                      Bankability et Business Growth
+                                      après qualification
+  -----------------------------------------------------------------------
+
+1.3 Périmètre non négociable
+
+Pas de société immatriculée, certificat officiel, montant réglementaire
+certain, avis juridique définitif, paiement exécuté ni document
+engageant sur la seule base du moteur de simulation. Les dossiers et
+authentifications existants ONE ID / business_id restent les systèmes de
+référence. Aucune migration automatique n’est exigée par ce lot.
+
+02. Utilisateurs et parcours
+
+  -----------------------------------------------------------------------
+  PERSONA                 BESOIN                  ISSUE ATTENDUE
+  ----------------------- ----------------------- -----------------------
+  Entrepreneur informel   Choisir entre EI, SARL  Diagnostic rapide +
+                          et SAS                  proposition de
+                                                  formalisation
+
+  Fondateur individuel    Comprendre protection   Comparaison et
+                          et démarches            check-list
+                                                  personnalisée
+
+  Associés / startup      Structurer gouvernance  SAS/SARL à
+                          et financement          approfondir +
+                                                  rendez-vous expert
+
+  Dirigeant déjà          Modifier ou sécuriser   Transfert vers Espace
+  immatriculé             une société             juridique, pas
+                                                  reconstitution fictive
+
+  Utilisateur WhatsApp    Accéder sans            Diagnostic guidé +
+                          téléchargement          liaison ONE ID
+                          d’application           sécurisée
+  -----------------------------------------------------------------------
+
+03. Workflow intégral — deux canaux
+
+3.1 Parcours Web / PWA
+
+  -----------------------------------------------------------------------
+  ÉTAPE                   ACTION UTILISATEUR      TRAITEMENT TECHNIQUE /
+                                                  MÉTIER
+  ----------------------- ----------------------- -----------------------
+  W01 — Acquisition       Ouvre /simulateur       Page indexable, CTA
+                          depuis accueil, login,  clair, session anonyme
+                          publicité ou recherche  éphémère, analytics non
+                                                  nominatifs
+
+  W02 — Questions         Répond à sept questions Validation des valeurs,
+                          conditionnelles         état de session, Retour
+                                                  et Reprendre
+
+  W03 — Résultat          Consulte recommandation Règles déterministes
+                          et alternative          CI/OHADA versionnées +
+                                                  arguments et alertes
+
+  W04 — Comparaison       Voit risques,           Catalogue de formes,
+                          gouvernance, pièces et  barème sourcé, absence
+                          frais validés           de faux chiffrage
+
+  W05 — Conversion        Choisit sauvegarde /    Création/liaison ONE ID
+                          devis / formalisation   et OTP sécurisé
+
+  W06 — Dossier           Confirme et complète    Business Core crée un
+                          les données             brouillon ; pas
+                                                  d’immatriculation
+                                                  déclarée
+
+  W07 — Back-office       Dépose les pièces via   Checklist, modèles
+                          espace authentifié      automatisés,
+                                                  préremplissage,
+                                                  contrôle humain
+
+  W08 — Handoff           Valide et poursuit le   Devis, paiement PSP
+                          service payant          habilité, suivi CEPICI
+                                                  si intégration
+                                                  autorisée
+  -----------------------------------------------------------------------
+
+3.2 Parcours WhatsApp Business 360
+
+  -----------------------------------------------------------------------
+  ÉTAPE                   MESSAGE / ACTION        RÈGLE
+  ----------------------- ----------------------- -----------------------
+  WA01                    « SIMULER » ou entrée   Webhook signé et
+                          par lien WhatsApp       dédoublonné
+
+  WA02                    Information et accord   Consentement de service
+                          explicite               ; STOP en permanence
+
+  WA03                    Question 1/7 à 7/7      Boutons/listes quand
+                                                  disponibles, texte en
+                                                  secours
+
+  WA04                    Restitution synthétique Même moteur et même
+                                                  version de règles que
+                                                  le Web
+
+  WA05                    « Sauvegarder /         Lien court sécurisé,
+                          Poursuivre »            ONE ID + OTP/MFA
+
+  WA06                    Transmission à          Simulation rattachée à
+                          Formalisation           business_id après
+                                                  authentification
+
+  WA07                    Retour d’état / expert  Statuts fondés sur
+                                                  preuves, notifications
+                                                  autorisées
+  -----------------------------------------------------------------------
+
+Commandes transversales : SIMULER, RETOUR, RECOMMENCER, CONSEILLER,
+STOP. En production, prévoir localisation français / anglais, puis les
+langues africaines validées par des locuteurs natifs.
+
+04. Questionnaire juridique commun
+
+Les premières sept questions servent au diagnostic d’acquisition ; des
+questions supplémentaires apparaissent uniquement si l’utilisateur
+poursuit en formalisation.
+
+  -----------------------------------------------------------------------
+  ID                      QUESTION                RÉPONSES / CONDITION
+  ----------------------- ----------------------- -----------------------
+  Q01 stage               Entreprise déjà         À créer / Existante
+                          existante ?             
+
+  Q02 purpose             Objet principal ?       Lucratif / Non lucratif
+
+  Q03 founders            Nombre de porteurs ?    Une personne /
+                                                  Plusieurs associés
+
+  Q04 liability           Priorité ?              Protection patrimoniale
+                                                  / Simplicité
+
+  Q05 investment          Investisseurs envisagés Oui / Non
+                          ?                       
+
+  Q06 governance          Organisation préférée ? Gouvernance adaptable /
+                                                  Standard
+
+  Q07 regulated           Activité réglementée ?  Oui / Non / Incertain
+  -----------------------------------------------------------------------
+
+4.1 Règles indicatives du prototype, à homologuer
+
+  -----------------------------------------------------------------------
+  CONDITIONS              PISTE                   GARDE-FOU
+  ----------------------- ----------------------- -----------------------
+  Projet existant         Revue Espace juridique  Ne pas recommander une
+                                                  nouvelle création
+                                                  automatiquement
+
+  Objet non lucratif      Association à étudier   Régime national /
+                                                  pièces / reconnaissance
+                                                  à analyser
+
+  Seul + simplicité +     EI                      Comparer risques et
+  sans investisseurs                              régime patrimonial, pas
+                                                  de garantie
+
+  Protection souhaitée /  SARL, éventuellement    Contrôler apports,
+  structure standard      unipersonnelle          forme, capacité et
+                                                  statuts
+
+  Investisseurs +         SAS                     Vérifier gouvernance,
+  gouvernance adaptable                           clauses et activité
+                                                  envisagée
+
+  Activité soumise à      Revue obligatoire       Conditionner la
+  agrément ou incertaine                          formalisation aux
+                                                  autorisations requises
+  -----------------------------------------------------------------------
+
+Le moteur n’attribue pas de « probabilité juridique » artificielle : il
+produit une piste argumentée, une éventuelle alternative, les éléments
+manquants, un indicateur de revue humaine et la version du référentiel
+juridique.
+
+4.2 Étape de conversion
+
+Le résultat synthétique est affiché immédiatement. Le rapport complet,
+son historique, le devis et la génération des documents ne sont
+accessibles qu’après liaison sécurisée au ONE ID et confirmation de
+l’intention. Le consentement marketing est distinct du consentement
+nécessaire au service.
+
+05. Exigences fonctionnelles détaillées
+
+  -----------------------------------------------------------------------
+  ID / PRIORITÉ                       EXIGENCE ET CRITÈRE DE RECETTE
+  ----------------------------------- -----------------------------------
+  SIM-001 P0                          Page publique /simulateur
+                                      disponible avant inscription et
+                                      depuis l’écran login/inscription.
+
+  SIM-002 P0                          Réponse sans compte, navigation
+                                      Retour, état étape n/7, progression
+                                      accessible.
+
+  SIM-003 P0                          Réponses strictement typées,
+                                      validées côté serveur ; aucune
+                                      conclusion hors ruleset actif.
+
+  SIM-004 P0                          Moteur unique sous API pour Web/PWA
+                                      et WhatsApp, résultat identique
+                                      pour mêmes réponses.
+
+  SIM-005 P0                          Versions de règles par pays/date ;
+                                      origine des règles et justification
+                                      conservées.
+
+  SIM-006 P0                          Orientation vers EI / SARL / SAS /
+                                      cas spéciaux / revue juridique.
+
+  SIM-007 P0                          Alerte obligatoire pour activité
+                                      réglementée, projet existant et cas
+                                      non lucratif.
+
+  SIM-008 P0                          Aucun tarif administratif calculé
+                                      sans barème daté et sourcé en base.
+
+  SIM-009 P0                          ONE ID / OTP/MFA requis pour
+                                      sauvegarde, édition et accès aux
+                                      données sensibles.
+
+  SIM-010 P0                          Handoff idempotent vers
+                                      Formalisation ou Espace juridique
+                                      avec business_id.
+
+  SIM-011 P0                          Webhook Meta validant signature et
+                                      message ID avant toute mutation.
+
+  SIM-012 P0                          WhatsApp : menus conversationnels,
+                                      reprise, STOP, protection antispam.
+
+  SIM-013 P0                          Journalisation d’audit sans
+                                      collecte inutile d’identifiants
+                                      personnels.
+
+  SIM-014 P0                          Contrôle humain pour activité
+                                      réglementée, société existante,
+                                      montage complexe.
+
+  SIM-015 P1                          Comparateur de formes, avantages /
+                                      inconvénients, frais et documents
+                                      détaillés.
+
+  SIM-016 P1                          Rapport PDF horodaté avec source,
+                                      version de règles, nature
+                                      indicative.
+
+  SIM-017 P1                          Campagnes A/B anonymisées par canal
+                                      / URL / partenaire.
+
+  SIM-018 P1                          Langues FR/EN puis traductions
+                                      locales contrôlées.
+
+  SIM-019 P2                          IA conversationnelle explicative,
+                                      voix et WhatsApp Flows multiécrans.
+
+  SIM-020 P2                          Country Packs OHADA / UEMOA et
+                                      règles nationales isolées.
+  -----------------------------------------------------------------------
+
+06. Maquettes fonctionnelles — interface
+
+Les écrans exécutables sont fournis dans le répertoire public/ du code.
+Les zones suivantes montrent l’enchaînement UX attendu, sans reproduire
+les logos de marque.
+
+  -----------------------------------------------------------------------
+  ÉCRAN 1 : LANDING       ÉCRAN 2 : QUESTIONS     ÉCRAN 3 : RÉSULTAT
+  ----------------------- ----------------------- -----------------------
+  Quelle forme juridique  Étape 3/7               Piste : SARL
+  pour votre projet ?     Combien de personnes ?  Alternative : SAS
+  Diagnostic gratuit      [Seul] [Associés]       Pourquoi / risques /
+  [Commencer]             [Retour]                pièces
+                                                  [Rapport via OTP]
+
+  -----------------------------------------------------------------------
+
+07. Architecture technique de référence
+
+Web / PWA + WhatsApp Cloud API → API Gateway → Simulateur
+(questionnaire + validateur) → moteur de règles versionnées → Business
+Core → ONE ID → Formalisation / Espace juridique / Documents /
+Agréments. Les systèmes institutionnels ne sont sollicités que via
+connecteurs autorisés et selon leur périmètre.
+
+7.1 Contrats API recommandés
+
+  --------------------------------------------------------------------------
+  MÉTHODE / ROUTE            FONCTION                PROTECTION
+  -------------------------- ----------------------- -----------------------
+  GET                        Questions du ruleset    Public, version et
+  /api/simulator/questions   actif et métadonnées    cache contrôlé
+
+  POST                       Résultat, alternative,  Validation serveur +
+  /api/simulator/evaluate    drapeaux de revue       rate limit
+
+  POST                       Consentement versionné  Preuve horodatée /
+  /api/simulator/consent     et finalité             rétention
+
+  POST /api/simulator/save   Liaison ONE ID au       OTP/MFA + contrôle
+                             diagnostic              autorisation
+
+  POST                       Brouillon vers          Idempotency-Key +
+  /api/simulator/handoff     Formalisation           business_id
+
+  GET /api/whatsapp/webhook  Challenge Meta          Verify token
+
+  POST /api/whatsapp/webhook Événements et messages  Signature HMAC +
+                             entrants                idempotence
+
+  POST /api/wa/session/link  Liaison forte du compte OTP usage unique +
+                             WhatsApp                durée limitée
+
+  POST /api/tickets          Demande d’intervention  RBAC + assignation
+                             juriste                 
+  --------------------------------------------------------------------------
+
+7.2 Entités de base de données recommandées
+
+  -----------------------------------------------------------------------
+  ENTITÉ                              CHAMPS ESSENTIELS
+  ----------------------------------- -----------------------------------
+  simulation_sessions                 id, source_channel, locale, state,
+                                      expires_at, consent_id,
+                                      one_id_nullable
+
+  simulation_answers                  session_id, question_id,
+                                      answer_code, collected_at
+
+  legal_rulesets                      id, country, effective_from,
+                                      effective_to, source_uri,
+                                      approved_by, approval_at
+
+  simulation_results                  id, session_id, ruleset_id,
+                                      recommendation, alternatives,
+                                      review_flags
+
+  marketing_attribution               simulation_id, utm_source,
+                                      utm_campaign, anon_session_token
+
+  whatsapp_events                     provider_message_id UNIQUE,
+                                      dedup_status, created_at
+
+  handoff_jobs                        idempotency_key UNIQUE, result_id,
+                                      business_id, target_module, status
+
+  audit_trail                         actor_id, action, object_id,
+                                      timestamp, evidence_hash
+  -----------------------------------------------------------------------
+
+7.3 Exemple de réponse métier
+
+JSON : { "recommended": "SARL", "alternative": "SAS",
+"requires_human_review": false, "ruleset_version":
+"CI-OHADA-2026-DEMO-1", "fees": { "total": null }, "handoff_module":
+"FORMALISATION", "status": "PRE_DIAGNOSTIC_NON_OPPOSABLE" }.
+
+08. Exigences de sécurité, données et conformité
+
+- Respecter la loi ivoirienne n° 2013-450 du 19 juin 2013 sur la
+  protection des données : information, finalités, minimisation, durée
+  de conservation, droits et mesures de sécurité.
+
+- Utiliser TLS pour toute API ; secrets Meta uniquement dans un
+  gestionnaire de secrets ; signatures webhook X-Hub-Signature-256
+  contrôlées sur le corps brut.
+
+- Mettre en place RBAC/ABAC, séparation stricte multi-entreprises,
+  OTP/MFA et impossibilité de lier automatiquement un numéro WhatsApp au
+  représentant légal.
+
+- Ne jamais demander de CNI, extrait, justificatif fiscal ou signature
+  dans le fil de discussion ; utiliser un espace chiffré authentifié à
+  lien court expirant.
+
+- Gérer le droit d’opposition et la commande STOP ; opt-in marketing
+  distinct et modèles WhatsApp approuvés selon les règles Meta en
+  vigueur.
+
+- Stocker les sessions et états en production dans Redis/PostgreSQL
+  chiffrés ; rétention documentée et suppression automatique des
+  sessions anonymes.
+
+- Faire valider le référentiel métier par des juristes avant toute
+  activation ; historiser les modifications et leur effet sur les
+  simulations existantes.
+
+- Ne pas simuler de dépôt CEPICI, d’agrément reçu, de paiement confirmé
+  ni de document officiel sans preuve authentifiée.
+
+8.1 Sources juridiques et techniques de référence
+
+  ------------------------------------------------------------------------------------------------------
+  SOURCE                              URL
+  ----------------------------------- ------------------------------------------------------------------
+  OHADA / sociétés commerciales       https://www.ohada.org/droit-des-societes-commerciales-et-du-gie/
+
+  OHADA / actes en vigueur            https://www.ohada.org/actes-uniformes/
+
+  Loi 2013-450 / Autorité de          https://www.autoritedeprotection.ci/lois/
+  protection CI                       
+
+  Meta / API WhatsApp officielle      https://www.postman.com/meta/whatsapp-business-platform/overview
+  ------------------------------------------------------------------------------------------------------
+
+Les liens de source permettent de bâtir un corpus juridique vérifiable ;
+ils ne constituent pas en eux-mêmes une homologation du raisonnement
+automatisé.
+
+09. Back-office de contrôle juridique LEGALIS AFRICA
+
+- Éditeur de règles avec publication par double validation juridique /
+  technique.
+
+- Historique diff, règles actives et dates d’effet, tests de
+  non-régression par version.
+
+- File « à revoir » : activité réglementée, contradictions, cas
+  spéciaux, faible couverture.
+
+- Tableau de bord conversion : démarrage, complétion, inscription OTP,
+  lead qualifié, formalisation payée.
+
+- Journal des preuves administratives et des validations humaines ; mise
+  à jour du dossier client sans ressaisie.
+
+10. Priorités de réalisation et jalons de recette
+
+  -----------------------------------------------------------------------
+  LOT                     PRIORITÉ                LIVRAISON
+  ----------------------- ----------------------- -----------------------
+  L0 — Préparation        P0                      Valider référentiel
+                                                  juridique CI,
+                                                  dictionnaire de champs,
+                                                  intégrations ONE ID
+
+  L1 — Moteur             P0                      Ruleset, API, tests EI
+                                                  / SARL / SAS, alertes
+                                                  activités réglementées
+
+  L2 — Web / PWA          P0                      Landing publique,
+                                                  wizard, résultat,
+                                                  analytics, conversion
+                                                  OTP
+
+  L3 — WhatsApp           P0                      Cloud API, webhook
+                                                  signé, état de session
+                                                  et STOP, même résultat
+                                                  moteur
+
+  L4 — Back-office        P0/P1                   Rapport, devis,
+                                                  handoff, revue humaine,
+                                                  audit
+
+  L5 — Optimisation       P1/P2                   Country Packs, langues,
+                                                  IA de vulgarisation,
+                                                  Flows / voix
+  -----------------------------------------------------------------------
+
+10.1 Scénarios de recette bloquants (P0)
+
+  -----------------------------------------------------------------------
+  CAS                                 RÉSULTAT ATTENDU
+  ----------------------------------- -----------------------------------
+  T01 — Visiteur anonyme              7 questions et résultat sans
+                                      authentification
+
+  T02 — Même cas sur 2 canaux         Décision strictement identique à
+                                      ruleset égal
+
+  T03 — Seul + simplicité             EI et alternative argumentée, sans
+                                      promesse juridique
+
+  T04 — Investisseurs + gouvernance   SAS suggérée, garde-fous et revue
+                                      si nécessaire
+
+  T05 — Activité réglementée          Signalement obligatoire, pas de
+                                      parcours librement validé
+
+  T06 — Cas existant                  Orientation Espace juridique
+
+  T07 — WhatsApp STOP                 Fin de session / aucune relance
+                                      sans nouvel accord
+
+  T08 — Webhook falsifié              Rejet 403 sans mutation
+
+  T09 — Message WhatsApp doublon      Une seule action métier
+
+  T10 — Accès rapport sans OTP        Refus et absence de fuite de
+                                      données
+
+  T11 — Tarification sans barème      Pas de montant inventé
+
+  T12 — Continuité vers dossier       ID de simulation lié une seule fois
+                                      au business_id
+  -----------------------------------------------------------------------
+
+10.2 Conditions de mise en production
+
+- 0 défaut critique sécurité, confidentialité, droits ou intégrité.
+
+- Homologation écrite du ruleset et du barème juridique/fiscal par
+  LEGALIS AFRICA.
+
+- Intégration réelle ONE ID/OTP, tests de charge, restauration et
+  observabilité.
+
+- Numéro WhatsApp Cloud API vérifié, templates/consentements conformes.
+
+- Insertion des seuls logos originaux autorisés avant livraison
+  graphique.
+
+11. Matériel technique joint
+
+Le ZIP « SANKOFA_ONE_SIMULATEUR_SOURCE_WEB_WHATSAPP.zip » contient un
+démonstrateur exécutable Node.js 20+ sans dépendance externe, un moteur
+déterministe partagé, une interface Web responsive, une simulation
+WhatsApp en navigateur, un point d’entrée webhook Meta avec signature
+HMAC, un README et douze tests unitaires qui passent. Le stockage en
+mémoire, l’OTP, les barèmes et la connexion Meta réelle restent à
+industrialiser avant production.
+
+Démarrage local : npm start ; consultation sur http://localhost:3000 ;
+tests : npm test.
