@@ -11,6 +11,7 @@ import { RecordsView } from './RecordsView';
 import { LedgerView } from './LedgerView';
 import { DocumentsView } from './DocumentsView';
 import { ActivityView, SettingsView } from './SettingsView';
+import { AdminView } from './AdminView';
 import './one.css';
 
 const spaces = [
@@ -20,7 +21,7 @@ const spaces = [
   { id: 'grow' as const, title: 'Développer', subtitle: 'Ouvrez de nouvelles perspectives', description: 'Structurez votre financement et vos prochaines opportunités.', icon: TrendingUp, color: 'purple', tag: 'Bankability · Business Growth', kind: 'financing' as const },
 ];
 const nav = [{ id: 'home' as const, title: 'Vue d’ensemble', icon: LayoutDashboard }, ...spaces];
-const titles: Record<Space, string> = { home: 'Vue d’ensemble', create: 'Créer mon entreprise', manage: 'Gérer mon activité', secure: 'Sécuriser mon entreprise', grow: 'Développer mon entreprise', documents: 'Mes documents', activity: 'Journal d’activité', settings: 'Mon compte & paramètres', support: 'Mon assistance' };
+const titles: Record<Space, string> = { home: 'Vue d’ensemble', create: 'Créer mon entreprise', manage: 'Gérer mon activité', secure: 'Sécuriser mon entreprise', grow: 'Développer mon entreprise', documents: 'Mes documents', activity: 'Journal d’activité', settings: 'Mon compte & paramètres', support: 'Mon assistance', admin: 'Administration' };
 const spaceForKind: Record<ResourceKind, Space> = { formalizations: 'create', invoices: 'manage', contracts: 'secure', obligations: 'manage', financing: 'grow', opportunities: 'grow', tickets: 'support', permits: 'secure' };
 const money = (value: number) => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(value) + ' FCFA';
 const date = (value: string) => new Intl.DateTimeFormat('fr-CI', { day: 'numeric', month: 'short' }).format(new Date(value));
@@ -45,6 +46,7 @@ export default function OneApp() {
   const [menu, setMenu] = useState(false);
   const [notifications, setNotifications] = useState(false);
   const [assistant, setAssistant] = useState(false);
+  const [notes, setNotes] = useState<NotificationItem[]>([]);
   const revision = useRef(0);
   const activeRef = useRef(activeId);
   activeRef.current = activeId;
@@ -92,6 +94,12 @@ export default function OneApp() {
     addEventListener('hashchange', onHash);
     return () => removeEventListener('hashchange', onHash);
   }, []);
+  useEffect(() => { if (session) void request<NotificationItem[]>('/v2/notifications').then(setNotes).catch(() => {}); }, [session]);
+  useEffect(() => {
+    if (!notifications || !session) return;
+    void request<NotificationItem[]>('/v2/notifications').then(setNotes).catch(() => {});
+    void request('/v2/notifications', { method: 'POST' }).then(() => setNotes(current => current.map(n => ({ ...n, readAt: n.readAt ?? new Date().toISOString() })))).catch(() => {});
+  }, [notifications, session]);
   const go = (next: Space, nextKind?: ResourceKind) => {
     setSpace(next); setMenu(false); setNotifications(false); setSearch(''); setLedgerOpen(false);
     location.hash = next;
