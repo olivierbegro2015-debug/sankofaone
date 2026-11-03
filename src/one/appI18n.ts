@@ -11,6 +11,14 @@ export const L = (fr: string): string => (current === 'fr' ? fr : T[fr]?.[curren
 type Row = Record<Exclude<UiLang, 'fr'>, string>;
 const r = (en: string, pt: string, es: string, ar: string): Row => ({ en, pt, es, ar });
 const T: Record<string, Row> = {
+  'Suivi du dossier': r('File tracking', 'Acompanhamento do processo', 'Seguimiento del expediente', 'تتبع الملف'),
+  'Étape en cours': r('Current step', 'Etapa em curso', 'Etapa en curso', 'المرحلة الحالية'),
+  'Prochaine étape': r('Next step', 'Próxima etapa', 'Próxima etapa', 'المرحلة التالية'),
+  'Dossier terminé': r('File completed', 'Processo concluído', 'Expediente terminado', 'اكتمل الملف'),
+  'Demande préparée': r('Request prepared', 'Pedido preparado', 'Solicitud preparada', 'تم إعداد الطلب'),
+  'Revue humaine': r('Human review', 'Revisão humana', 'Revisión humana', 'مراجعة بشرية'),
+  'Revue interne validée': r('Internal review approved', 'Revisão interna validada', 'Revisión interna validada', 'تمت المراجعة الداخلية'),
+  'Dépôt renseigné par l’équipe': r('Filing recorded by the team', 'Depósito registado pela equipa', 'Depósito registrado por el equipo', 'سجّل الفريق الإيداع'),
   'Identité': r('Identity', 'Identidade', 'Identidad', 'الهوية'),
   'Entreprise': r('Company', 'Empresa', 'Empresa', 'الشركة'),
   'Comptabilité': r('Accounting', 'Contabilidade', 'Contabilidad', 'المحاسبة'),

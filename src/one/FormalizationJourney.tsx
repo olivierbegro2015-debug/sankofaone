@@ -38,7 +38,10 @@ export function FormalizationJourney({ business, item, documents, onRefresh }: P
   }
   return <section className="one-journey" aria-label={`Parcours de ${item.title}`}>
     <h3>Parcours de formalisation · {countryName(business.country)}</h3>
-    <ol className="one-journey-stages">{FORMALIZATION_STAGES.map((stage, index) => <li key={stage} aria-current={item.status === stage ? 'step' : undefined}><span>{index + 1}</span>{formalizationStageLabels[stage]}</li>)}</ol>
+    {(() => { const cur = Math.max(0, FORMALIZATION_STAGES.indexOf(item.status as typeof FORMALIZATION_STAGES[number])); return <div className="one-tracker" aria-label={L("Suivi du dossier")}>
+      <ol>{FORMALIZATION_STAGES.map((stage, index) => { const state = index < cur ? 'done' : index === cur ? 'now' : 'next'; return <li key={stage} className={state} aria-current={state === 'now' ? 'step' : undefined}><span className="dot">{state === 'done' ? <Check size={14} /> : index + 1}</span><span className="lbl">{L(formalizationStageLabels[stage])}</span>{state === 'now' && <small>{L("Étape en cours")}</small>}</li>; })}</ol>
+      <p className="one-tracker-pct"><b>{Math.round((cur / (FORMALIZATION_STAGES.length - 1)) * 100)} %</b> {cur < FORMALIZATION_STAGES.length - 1 ? <>· {L("Prochaine étape")} : {L(formalizationStageLabels[FORMALIZATION_STAGES[cur + 1]])}</> : <>· {L("Dossier terminé")}</>}</p>
+    </div>; })()}
     <p className="one-journey-note">{L("Contrôles de préparation Sankofa One, non exhaustifs. Le droit OHADA commun ne remplace pas les exigences nationales, sectorielles ou liées à votre situation.")}</p>
     <ul className="one-journey-checks">{checks.map(check => <li key={check.key}>{check.ok ? <Check size={16} /> : <Circle size={16} />}<span>{check.label}</span></li>)}</ul>
     <p><strong>Délai de dépôt estimé : {delay.label}.</strong> Seule la CNI ou le passeport est obligatoire ; Sankofa prépare les autres pièces manquantes (12 h si tout est fourni, 1 jour s’il manque des pièces non personnelles, 3 jours maximum s’il manque des pièces personnelles).{delay.missing.length > 0 && <> À préparer par Sankofa : {delay.missing.map(key => evidenceLabels[key]).join(', ')}.</>}</p>

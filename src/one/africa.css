@@ -145,3 +145,17 @@
 .one-plans ul{list-style:none;padding:0;margin:.3rem 0 .8rem;display:grid;gap:.4rem;flex:1}.one-plans li{display:flex;gap:.4rem;align-items:flex-start}.one-plans li svg{flex:none;margin-top:3px;color:var(--one-kente-green)}
 .one-legalis-link{display:inline-flex;gap:.4rem;align-items:center;margin:0 0 1rem;text-decoration:none}
 .one-offline{margin:0 0 1rem;padding:.7rem 1rem;border-radius:12px;background:color-mix(in oklab,var(--one-gold) 22%,var(--card));border:1px solid var(--one-gold);color:var(--one-navy);font-weight:600}.one-offline.ok{background:color-mix(in oklab,var(--one-kente-green) 15%,var(--card));border-color:var(--one-kente-green)}
+.one-tracker { margin-bottom: 20px; }
+.one-tracker ol { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); }
+.one-tracker li { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; font-size: 12px; color: var(--one-muted); }
+.one-tracker li::before { content: ""; position: absolute; top: 15px; left: -50%; width: 100%; height: 3px; background: var(--one-line); z-index: 0; }
+.one-tracker li:first-child::before { display: none; }
+.one-tracker li.done::before, .one-tracker li.now::before { background: var(--one-gold); }
+.one-tracker .dot { position: relative; z-index: 1; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; background: var(--one-paper, #fff); border: 2px solid var(--one-line); }
+.one-tracker li.done .dot { background: var(--one-gold); border-color: var(--one-gold); color: var(--one-forest); }
+.one-tracker li.now .dot { border-color: var(--one-gold); color: var(--one-forest); box-shadow: 0 0 0 5px color-mix(in oklch, var(--one-gold) 25%, transparent); animation: wl-pulse 1.6s ease-in-out infinite; }
+.one-tracker li.now .lbl, .one-tracker li.done .lbl { color: var(--one-forest); font-weight: 700; }
+.one-tracker small { color: var(--one-coral); font-weight: 600; }
+.one-tracker-pct { margin-top: 12px; font-size: 13px; color: var(--one-forest); }
+@keyframes wl-pulse { 50% { transform: scale(1.1); } }
+@media(max-width:760px) { .one-tracker ol { grid-template-columns: 1fr; gap: 14px; } .one-tracker li { flex-direction: row; text-align: left; } .one-tracker li::before { top: -14px; left: 15px; width: 3px; height: 14px; } }
