@@ -35,7 +35,7 @@ export function Welcome() {
 
   async function sendOtp() {
     const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
-    if (error) throw new Error(/signups not allowed|user not found/i.test(error.message) ? 'Aucun compte ne correspond à cette adresse. Créez d’abord votre compte.' : error.message);
+    if (error) throw new Error(frenchAuthError(error.message));
     setOtpSent(true);
     setInfo('Un code à 6 chiffres vient d’être envoyé à votre adresse e-mail. Il est valable quelques minutes.');
   }
@@ -45,11 +45,11 @@ export function Welcome() {
     try {
       if (mode === 'signin') {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) throw new Error(error.message === 'Invalid login credentials' ? 'Adresse e-mail ou mot de passe incorrect.' : error.message);
+        if (error) throw new Error(frenchAuthError(error.message));
       } else if (mode === 'signup') {
         if (password.length < 8) throw new Error('Le mot de passe doit contenir au moins 8 caractères.');
         const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { name: name.trim() }, emailRedirectTo: window.location.origin } });
-        if (error) throw new Error(error.message);
+        if (error) throw new Error(frenchAuthError(error.message));
         if (!data.session) setInfo('Vérifiez votre boîte e-mail pour confirmer votre compte, puis connectez-vous.');
       } else if (mode === 'otp') {
         if (!otpSent) {
@@ -60,7 +60,7 @@ export function Welcome() {
         }
       } else {
         const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` });
-        if (error) throw new Error(error.message);
+        if (error) throw new Error(frenchAuthError(error.message));
         setInfo('Si un compte existe pour cette adresse, un lien de réinitialisation vient d’être envoyé.');
       }
     } catch (e) { setError((e as Error).message); }
@@ -103,4 +103,18 @@ export function Welcome() {
         <div className="one-welcome-trust"><Check size={14} />Données persistantes <span>·</span><Check size={14} />Accès par entreprise</div>
       </form>
       <span className="one-welcome-help">SANKOFA ONE · LEGALIS AFRICA</span></section></div>;
+}
+
+function frenchAuthError(m: string): string {
+  const wait = m.match(/after (\d+) seconds?/i);
+  if (wait) return `Par sécurité, patientez ${wait[1]} secondes avant de redemander un code.`;
+  if (/rate limit|too many/i.test(m)) return 'Trop de demandes. Réessayez dans quelques minutes.';
+  if (/signups not allowed|user not found/i.test(m)) return 'Aucun compte ne correspond à cette adresse. Créez d’abord votre compte.';
+  if (/invalid login credentials/i.test(m)) return 'Adresse e-mail ou mot de passe incorrect.';
+  if (/email not confirmed/i.test(m)) return 'Confirmez d’abord votre adresse e-mail via le lien reçu.';
+  if (/already registered|already exists/i.test(m)) return 'Un compte existe déjà avec cette adresse. Connectez-vous.';
+  if (/password/i.test(m) && /(weak|pwned|leaked|short)/i.test(m)) return 'Mot de passe trop faible ou déjà compromis. Choisissez-en un autre.';
+  if (/could not be delivered|suppress|bounce/i.test(m)) return 'Les e-mails vers cette adresse ne sont pas distribuables. Vérifiez l’adresse ou utilisez-en une autre.';
+  if (/invalid.*email|email.*invalid/i.test(m)) return 'Adresse e-mail invalide.';
+  return m;
 }
