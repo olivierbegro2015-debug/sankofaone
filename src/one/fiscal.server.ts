@@ -17,7 +17,6 @@ export async function syncBusinessFiscal(db: Db, business: { id: string; country
   if (!rows.length) return 0;
   const { error } = await db.from('records').insert(rows);
   if (error) throw error;
-  await db.from('audit_events').insert(rows.map(r => ({ business_id: business.id, action: 'FISCAL_OBLIGATION_AUTO_CREATED', target_id: r.id }))).then(() => undefined, () => undefined);
   return rows.length;
 }
 
