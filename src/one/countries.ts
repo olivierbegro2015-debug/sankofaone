@@ -69,5 +69,7 @@ export const NATIONAL_FORMALIZATION: Record<string, { authority: string; source:
   NE: { authority: 'Maison de l’entreprise', source: 'https://mde.ne/', confirmed: true },
   GW: { authority: 'Autorité nationale à confirmer', source: '', confirmed: false },
 };
+// Every other African country gets an explicit, unconfirmed context until a local partner validates it.
+for (const c of COUNTRIES) if (!NATIONAL_FORMALIZATION[c.code]) NATIONAL_FORMALIZATION[c.code] = { authority: c.ohada ? 'Guichet unique / RCCM national à confirmer' : 'Registre national des sociétés à confirmer', source: '', confirmed: false };
 export const requiresStaffReview = (kind: string, status: string) =>
   ['formalizations', 'contracts', 'invoices'].includes(kind) && status === 'APPROVED';
