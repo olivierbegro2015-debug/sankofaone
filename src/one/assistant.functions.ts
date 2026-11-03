@@ -36,3 +36,32 @@ export const askAssistant = createServerFn({ method: 'POST' })
       return { ok: false as const, text: msg };
     }
   });
+
+const speechSchema = z.object({ text: z.string().min(1).max(3000) });
+
+/** Djeli reads its answer aloud. Returns base64 WAV (PCM is wrapped server-side). */
+export const djeliSpeak = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => speechSchema.parse(d))
+  .handler(async ({ data }) => {
+    const { generateSpeech } = await import('@lovable.dev/ai-gateway');
+    const plain = data.text.replace(/[*_#`>|]/g, '').replace(/\s+/g, ' ').trim();
+    try {
+      const audio = await generateSpeech({
+        model: 'google/gemini-3.1-flash-tts-preview',
+        contents: [{ role: 'user', parts: [{ text: `Lis chaleureusement, d'une voix posée de guide africaine : ${plain}` }] }],
+        generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Kore' } } } },
+      });
+      let bytes = new Uint8Array(await (await audio.blob()).arrayBuffer());
+      let type = audio.contentType;
+      if (!/wav|mpeg|mp3|ogg/i.test(type)) {
+        const rate = Number(/rate=(\d+)/.exec(type)?.[1] ?? 24000);
+        const h = new DataView(new ArrayBuffer(44)); const w = (o: number, s: string) => [...s].forEach((c, i) => h.setUint8(o + i, c.charCodeAt(0)));
+        w(0, 'RIFF'); h.setUint32(4, 36 + bytes.length, true); w(8, 'WAVE'); w(12, 'fmt '); h.setUint32(16, 16, true); h.setUint16(20, 1, true); h.setUint16(22, 1, true);
+        h.setUint32(24, rate, true); h.setUint32(28, rate * 2, true); h.setUint16(32, 2, true); h.setUint16(34, 16, true); w(36, 'data'); h.setUint32(40, bytes.length, true);
+        const out = new Uint8Array(44 + bytes.length); out.set(new Uint8Array(h.buffer)); out.set(bytes, 44); bytes = out; type = 'audio/wav';
+      }
+      let bin = ''; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      return { ok: true as const, audio: `data:${type};base64,${btoa(bin)}` };
+    } catch (e) { console.error('djeli speech', e); return { ok: false as const, audio: '' }; }
+  });
