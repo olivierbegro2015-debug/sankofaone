@@ -3,7 +3,7 @@
 // Every call is scoped to a verified user; membership is checked before any read or write.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { generateFormalizationDossier, generateKoraContract, generateCepiciPack } from './documents.server';
-import { koraTemplate, koraMissing } from './kora';
+import { koraTemplate, koraMissing, KORA_TEMPLATES } from './kora';
 import { countryPack, requiresStaffReview } from './countries';
 import { dossierChecks, EVIDENCE_FIELDS, WORKFLOW_FIELDS, evidenceError } from './compliance';
 import type { AuditItem, Business, Connector, DocumentItem, LedgerEntry, LedgerLine, RecordItem, ResourceKind, Session } from './types';
@@ -58,8 +58,21 @@ export function positiveInteger(value: unknown, label: string, allowZero = false
 }
 const validDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinite(new Date(`${v}T12:00:00Z`).getTime()) && new Date(`${v}T12:00:00Z`).toISOString().slice(0, 10) === v;
 
+const KORA_KEYS = ['template', ...new Set(KORA_TEMPLATES.flatMap(t => t.fields.map(f => f.key)))];
+const ALLOWED_FIELDS: Record<string, readonly string[]> = {
+  formalizations: ['companyName', 'legalForm', 'manager', 'activity', 'address', ...EVIDENCE_FIELDS],
+  invoices: ['client', 'description', 'quantity', 'unitPrice', 'currency'],
+  contracts: KORA_KEYS,
+  permits: ['sector', 'authority', 'source', 'expiryDate', 'notes'],
+  obligations: ['dueDate', 'responsible', 'source', 'proofDocumentId'],
+  financing: ['amount', 'purpose', 'consent'],
+  opportunities: ['client', 'amount', 'notes'],
+  tickets: ['category', 'message'],
+};
 export function validateData(kind: ResourceKind, raw: unknown, previous?: Data): Data {
   const incoming = data(raw);
+  const allowed = ALLOWED_FIELDS[kind] ?? [];
+  if (Object.keys(incoming).some(k => !allowed.includes(k))) fail(400, 'INVALID_INPUT', 'Champ non autorisé pour ce type de dossier.');
   if (kind === 'invoices') {
     if (Object.keys(incoming).some(key => /tax|vat|tva|certif|paid|payment|fne|rccm/i.test(key))) fail(400, 'UNVERIFIED_TAX_RULE', 'Une règle fiscale validée est nécessaire. Aucune taxe ni certification ne peut être saisie manuellement.');
     if ('reference' in incoming) fail(400, 'SERVER_CALCULATED', 'La référence est calculée côté serveur.');
