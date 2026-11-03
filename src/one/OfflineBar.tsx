@@ -19,7 +19,7 @@ export function OfflineBar({ onSynced }: { onSynced?: () => void }) {
     return () => { window.removeEventListener('online', sync); window.removeEventListener('offline', off); window.removeEventListener('one:queue', q); window.removeEventListener('one:synced', done); };
   }, [onSynced]);
   if (online && !pending && !note) return null;
-  return <div className={`one-offline ${online ? L("ok") : ''}`} role="status">
+  return <div className={`one-offline ${online ? 'ok' : ''}`} role="status">
     {!online ? `Hors ligne : vous consultez les dernières données enregistrées.${pending ? ` ${pending} action(s) en attente d’envoi.` : ''}` : pending ? `Synchronisation de ${pending} action(s)…` : note}
   </div>;
 }

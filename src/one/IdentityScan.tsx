@@ -19,7 +19,7 @@ export function IdentityScan({ businessId, recordId, onDone }: { businessId: str
   const [error, setError] = useState('');
   async function pick(f?: File) {
     if (!f) return; setError(''); setOcr(null);
-    const mime = f.type === 'image/png' ? L("image/png") : f.type === 'image/jpeg' ? L("image/jpeg") : null;
+    const mime = f.type === 'image/png' ? 'image/png' : f.type === 'image/jpeg' ? 'image/jpeg' : null;
     if (!mime) { setError('Prenez une photo (JPEG ou PNG) de votre CNI ou passeport.'); return; }
     if (f.size > 5 * 1024 * 1024) { setError('Photo trop lourde (5 Mo maximum).'); return; }
     setBusy(true);
