@@ -8,6 +8,7 @@ import './welcome.css';
 import atelierImage from '@/assets/sankofa-entreprises-africaines.jpg';
 import logoImage from '@/assets/sankofa-one-logo-deep.png';
 import { COUNTRIES } from './countries';
+import { PLANS } from './payments';
 import { UI_LANGS, isUiLang } from './i18n';
 import { useUiLang } from './useUiLang';
 
@@ -144,8 +145,8 @@ export function Welcome() {
 
     <section className="wl-price">
       <Link to="/simulateur"><strong>20 000 FCFA</strong><span>{t.feeF}</span><em>Simuler ma création →</em></Link>
-      <a href="#acces" onClick={() => switchMode('signup')}><strong>5 000 FCFA</strong><span>{t.tpe}</span><em>Espace Gérer →</em></a>
-      <a href="#acces" onClick={() => switchMode('signup')}><strong>15 000 FCFA</strong><span>{t.pme}</span><em>Gérer · Développer · Sécuriser →</em></a>
+      <a href="/?offre=TPE&mode=signup#acces" onClick={() => switchMode('signup')}><strong>5 000 FCFA / mois</strong><span>{t.tpe}</span><ul>{PLANS[0].features.map(f => <li key={f}>✓ {f}</li>)}</ul><em>Souscrire à l’offre TPE →</em></a>
+      <a href="/?offre=PME&mode=signup#acces" onClick={() => switchMode('signup')}><strong>15 000 FCFA / mois</strong><span>{t.pme}</span><ul>{PLANS[1].features.map(f => <li key={f}>✓ {f}</li>)}</ul><em>Souscrire à l’offre PME →</em></a>
       <a href="#acces" onClick={() => switchMode('signup')}><strong>{t.quote}</strong><span>{t.ge}</span><em>Demander un devis →</em></a>
     </section>
 
