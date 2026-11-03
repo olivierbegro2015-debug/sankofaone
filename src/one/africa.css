@@ -134,3 +134,5 @@
 .one-page-heading h1, .one-section-heading h2 { color: var(--one-forest); }
 .one-info-banner { border-left: 5px solid var(--one-gold); background: var(--one-wash); }
 .one-button { background: linear-gradient(135deg, var(--one-forest), var(--one-navy-deep)); }
+.one-hero { border-bottom: 7px solid transparent !important; border-image: var(--one-kente) 1 !important; }
+.one-space-card .one-space-icon { background: linear-gradient(135deg, var(--one-coral), var(--one-gold)) !important; color: var(--one-navy-deep) !important; }
