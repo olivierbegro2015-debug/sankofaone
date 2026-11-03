@@ -1,6 +1,6 @@
 .sim { min-height: 100vh; background: var(--one-paper); color: var(--one-ink); font-family: inherit; }
 .sim-top { background: linear-gradient(120deg, var(--one-navy-deep), var(--one-forest)); padding: 1rem 1.25rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
-.sim-top img { height: 56px; width: auto; border-radius: 6px; }
+.sim-top img { height: 84px; width: auto; border-radius: 6px; }
 .sim-top a { color: var(--one-gold); font-weight: 600; text-decoration: none; }
 .sim-main { max-width: 1100px; margin: 0 auto; padding: 1.5rem 1rem 4rem; display: grid; gap: 1.5rem; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
 @media (max-width: 860px) { .sim-main { grid-template-columns: minmax(0, 1fr); } }
