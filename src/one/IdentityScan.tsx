@@ -35,7 +35,7 @@ export function IdentityScan({ businessId, recordId, onDone }: { businessId: str
   async function confirm() {
     if (!file || !ocr) return; setBusy(true); setError('');
     try {
-      const doc = await request<DocumentItem>(`/v2/businesses/${businessId}/documents`, { method: 'POST', body: JSON.stringify({ name: `${ocr.documentType === 'PASSEPORT' ? L("Passeport") : 'CNI'} — ${ocr.surname} ${ocr.givenNames}`.trim().slice(0, 170), category: 'Identité', mimeType: file.mime, contentBase64: file.b64 }) });
+      const doc = await request<DocumentItem>(`/v2/businesses/${businessId}/documents`, { method: 'POST', body: JSON.stringify({ name: `${ocr.documentType === 'PASSEPORT' ? 'Passeport' : 'CNI'} — ${ocr.surname} ${ocr.givenNames}`.trim().slice(0, 170), category: 'Identité', mimeType: file.mime, contentBase64: file.b64 }) });
       await request(`/v2/businesses/${businessId}/formalizations/${recordId}`, { method: 'PATCH', body: JSON.stringify({ data: { identityDocumentId: doc.id, idDocumentType: ocr.documentType, idSurname: ocr.surname, idGivenNames: ocr.givenNames, idBirthDate: ocr.birthDate, idNumber: ocr.documentNumber, idExpiryDate: ocr.expiryDate, idNationality: ocr.nationality } }) });
       setOcr(null); setFile(null); onDone();
     } catch (e) { setError(e instanceof Error ? e.message : L("Enregistrement impossible.")); }

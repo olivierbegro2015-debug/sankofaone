@@ -9,14 +9,14 @@ import { L } from './appI18n';
 
 interface Props { kind: ResourceKind; business: Business; items: RecordItem[]; documents: DocumentItem[]; onRefresh: () => void; onCreate: () => void; onEdit: (item: RecordItem) => void; }
 const labels: Record<ResourceKind, { title: string; description: string; add: string; empty: string }> = {
-  formalizations: { title: 'Mes démarches de création', description: 'Préparez votre entreprise, une étape à la fois.', add: 'Nouvelle démarche', empty: L("Votre projet commence ici") },
-  invoices: { title: 'Devis & factures', description: 'Préparez vos factures et suivez leur validation interne.', add: 'Nouvelle facture', empty: L("Votre première facture, en quelques instants") },
-  contracts: { title: 'Contrats & vie juridique', description: 'Centralisez vos projets de contrats et leurs revues.', add: 'Nouveau contrat', empty: L("Donnez un cadre à vos engagements") },
-  permits: { title: 'Mes agréments', description: 'Préparez les autorisations propres à votre activité et suivez les renouvellements.', add: 'Préparer un agrément', empty: L("Identifiez les autorisations de votre métier") },
-  obligations: { title: 'Mes échéances', description: 'Anticipez vos obligations et conservez leurs justificatifs.', add: 'Ajouter une échéance', empty: L("Gardez une longueur d’avance") },
-  financing: { title: 'Mes dossiers de financement', description: 'Structurez votre besoin et préparez les pièces à réunir.', add: 'Préparer un dossier', empty: L("Préparez la prochaine étape de votre croissance") },
-  opportunities: { title: 'Mes opportunités', description: 'Transformez vos échanges en prochaines actions concrètes.', add: 'Nouvelle opportunité', empty: L("Faites grandir votre activité") },
-  tickets: { title: 'Mes demandes d’assistance', description: 'Retrouvez vos échanges et le suivi de vos demandes.', add: 'Nouvelle demande', empty: L("Besoin d’un coup de main ?") },
+  formalizations: { title: 'Mes démarches de création', description: 'Préparez votre entreprise, une étape à la fois.', add: 'Nouvelle démarche', empty: "Votre projet commence ici" },
+  invoices: { title: 'Devis & factures', description: 'Préparez vos factures et suivez leur validation interne.', add: 'Nouvelle facture', empty: "Votre première facture, en quelques instants" },
+  contracts: { title: 'Contrats & vie juridique', description: 'Centralisez vos projets de contrats et leurs revues.', add: 'Nouveau contrat', empty: "Donnez un cadre à vos engagements" },
+  permits: { title: 'Mes agréments', description: 'Préparez les autorisations propres à votre activité et suivez les renouvellements.', add: 'Préparer un agrément', empty: "Identifiez les autorisations de votre métier" },
+  obligations: { title: 'Mes échéances', description: 'Anticipez vos obligations et conservez leurs justificatifs.', add: 'Ajouter une échéance', empty: "Gardez une longueur d’avance" },
+  financing: { title: 'Mes dossiers de financement', description: 'Structurez votre besoin et préparez les pièces à réunir.', add: 'Préparer un dossier', empty: "Préparez la prochaine étape de votre croissance" },
+  opportunities: { title: 'Mes opportunités', description: 'Transformez vos échanges en prochaines actions concrètes.', add: 'Nouvelle opportunité', empty: "Faites grandir votre activité" },
+  tickets: { title: 'Mes demandes d’assistance', description: 'Retrouvez vos échanges et le suivi de vos demandes.', add: 'Nouvelle demande', empty: "Besoin d’un coup de main ?" },
 };
 const dataLabels: Record<string, string> = { companyName: 'Entreprise', legalForm: 'Forme juridique', activity: 'Activité', address: 'Siège', client: 'Client / prospect', quantity: 'Quantité', unitPrice: 'Prix unitaire (FCFA)', amount: 'Montant (FCFA)', description: 'Description', type: 'Type', counterparty: 'Cocontractant', sector: 'Secteur d’activité', authority: 'Administration', expiryDate: 'Échéance à vérifier', notes: 'Notes', dueDate: 'Échéance', responsible: 'Responsable', source: 'Source à vérifier', proofDocumentId: 'Justificatif', purpose: 'Objet du financement', consent: 'Intention de partage', category: 'Sujet', message: L("Message") };
 const currency = (value: unknown) => `${new Intl.NumberFormat('fr-FR').format(Number(value) || 0)} FCFA`;
