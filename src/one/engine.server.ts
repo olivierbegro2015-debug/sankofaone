@@ -6,6 +6,7 @@ import { generateFormalizationDossier, generateKoraContract, generateCepiciPack 
 import { koraTemplate, contractError, KORA_TEMPLATES } from './kora';
 import { countryPack, requiresStaffReview } from './countries';
 import { adminScope } from './adminScope';
+import { alertFor } from './alerts';
 import { dossierChecks, EVIDENCE_FIELDS, WORKFLOW_FIELDS, evidenceError } from './compliance';
 import type { AuditItem, Business, Connector, DocumentItem, LedgerEntry, LedgerLine, RecordItem, ResourceKind, Session } from './types';
 
@@ -149,6 +150,8 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
     const previousHash = String((prev as Row | null)?.hash ?? 'GENESIS');
     const hash = await sha(JSON.stringify({ ...event, previousHash }));
     await q(db.from('audit').insert({ id: event.id, business_id: businessId, actor: actor.name, action, target_id: targetId, created_at: event.createdAt, previous_hash: previousHash, hash }));
+    const alert = alertFor(action);
+    if (alert) await notifyOwners(businessId, alert.title, alert.body);
   };
   const businessesFor = async (): Promise<Business[]> => {
     const rows = await q(db.from('memberships').select('role, businesses(*)').eq('user_id', actor.id)) as Row[];

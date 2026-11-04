@@ -1,0 +1,23 @@
+/** Alertes client par opération (in-app aujourd'hui ; e-mail, SMS et WhatsApp s'activent quand leurs canaux sont connectés). */
+const KIND_FR: Record<string, string> = { FORMALIZATIONS: 'Formalisation', INVOICES: 'Facture', CONTRACTS: 'Contrat', OBLIGATIONS: 'Échéance', FINANCING: 'Financement', OPPORTUNITIES: 'Opportunité', TICKETS: 'Demande d’assistance', PERMITS: 'Autorisation' };
+const FIXED: Record<string, string> = {
+  BUSINESS_CREATED_DRAFT: 'Entreprise créée dans votre espace',
+  DOCUMENT_STORED: 'Nouveau document ajouté au coffre',
+  DOCUMENT_SIGNED: 'Document signé électroniquement',
+  JOURNAL_DRAFT_CREATED: 'Écriture de caisse enregistrée',
+  JOURNAL_VALIDATED: 'Écriture de caisse validée',
+  PUBLIC_PROFILE_PUBLISHED: 'Profil public publié',
+  PUBLIC_PROFILE_HIDDEN: 'Profil public masqué',
+  FINANCING_CONSENT_REVOKED: 'Consentement de financement retiré',
+};
+export const ALERT_CHANNELS = ['in_app', 'email', 'sms', 'whatsapp'] as const;
+
+export function alertFor(action: string): { title: string; body: string } | null {
+  const body = 'Détail disponible dans votre espace Sankofa One.';
+  if (FIXED[action]) return { title: FIXED[action]!, body };
+  const m = /^([A-Z]+)_(CREATED|UPDATED)$/.exec(action);
+  if (m && KIND_FR[m[1]!]) return { title: `${KIND_FR[m[1]!]} ${m[2] === 'CREATED' ? 'créé(e)' : 'mis(e) à jour'}`, body };
+  const g = /^GATE_BLOCKED_(.+)$/.exec(action);
+  if (g) return { title: 'Action bloquée : contrôle préalable requis', body: 'Complétez les éléments demandés pour poursuivre.' };
+  return null;
+}
