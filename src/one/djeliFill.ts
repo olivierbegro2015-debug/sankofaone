@@ -23,7 +23,7 @@ function setValue(el: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
   Object.getOwnPropertyDescriptor(proto, 'value')?.set?.call(el, value);
   el.dispatchEvent(new Event('input', { bubbles: true }));
   el.dispatchEvent(new Event('change', { bubbles: true }));
-  el.dataset.djeliFilled = 'true';
+  el.dataset['djeliFilled'] = 'true';
   el.closest('form')?.setAttribute('data-djeli-form', 'true');
   return true;
 }
@@ -31,7 +31,7 @@ function setValue(el: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
 function tryFill(values: Record<string, string>): number {
   let n = 0;
   const fields = [...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>('form input:not([type=hidden]):not([type=file]):not([type=password]):not([type=checkbox]):not([type=radio]), form textarea, form select')]
-    .filter(el => !el.disabled && !el.readOnly && !el.dataset.djeliFilled && !el.closest('.sim-compose'));
+    .filter(el => !el.disabled && !(el as HTMLInputElement).readOnly && !el.dataset['djeliFilled'] && !el.closest('.sim-compose'));
   for (const [key, value] of Object.entries(values)) {
     const k = norm(key);
     const el = fields.find(f => fieldNames(f).some(name => name === k || (k.length > 2 && name.startsWith(k))));
@@ -46,10 +46,10 @@ export function startDjeliFill() {
   started = true;
   document.addEventListener('submit', e => {
     const form = e.target as HTMLFormElement;
-    if (form.dataset.djeliForm !== 'true') return;
+    if (form.dataset['djeliForm'] !== 'true') return;
     if (!confirm('Djeli a prérempli ce formulaire. Avez-vous vérifié les informations et confirmez-vous l’envoi ?')) { e.preventDefault(); e.stopImmediatePropagation(); return; }
     form.removeAttribute('data-djeli-form');
-    form.querySelectorAll<HTMLElement>('[data-djeli-filled]').forEach(el => delete el.dataset.djeliFilled);
+    form.querySelectorAll<HTMLElement>('[data-djeli-filled]').forEach(el => el.removeAttribute('data-djeli-filled'));
   }, true);
   const raw = sessionStorage.getItem(KEY);
   if (!raw) return;
