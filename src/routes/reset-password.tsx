@@ -1,3 +1,4 @@
+import { PasswordInput } from '@/one/PasswordInput';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
 import { supabase } from '@/integrations/supabase/client';
@@ -29,7 +30,7 @@ function ResetPassword() {
   }
   return <div className="one-welcome"><section className="one-welcome-form" style={{ gridColumn: '1 / -1' }}><form className="one-welcome-form-inner" onSubmit={submit}>
     <span className="one-eyebrow">SANKOFA ONE</span><h2>Choisissez un nouveau mot de passe</h2>
-    <label htmlFor="np">Nouveau mot de passe</label><input id="np" type="password" minLength={8} required value={password} onChange={e => setPassword(e.target.value)} autoComplete="new-password" />
+    <label htmlFor="np">Nouveau mot de passe</label><PasswordInput id="np" minLength={8} required value={password} onChange={e => setPassword(e.target.value)} autoComplete="new-password" />
     {error && <div className="one-error" role="alert">{error}</div>}
     <button className="one-button primary" disabled={busy}>{busy ? 'Un instant…' : 'Enregistrer'}</button>
   </form></section></div>;
