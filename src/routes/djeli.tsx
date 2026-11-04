@@ -63,7 +63,7 @@ function DjeliPage() {
         <Button type="button" variant="outline" onClick={() => chat.current?.begin(chosen, 'voice')}><Mic size={16} />Discuter à la voix</Button>
       </div>
     </section>
-    <main className="sim-main sim-solo djeli-chat-wrap"><DjeliChat ref={chat} /></main>
+    <main className="sim-main sim-solo djeli-chat-wrap"><DjeliChat ref={chat} preferredLang={chosen} /></main>
   <SiteFooter />
   </div>;
 }

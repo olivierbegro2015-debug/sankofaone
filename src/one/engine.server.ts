@@ -5,6 +5,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { generateFormalizationDossier, generateKoraContract, generateCepiciPack } from './documents.server';
 import { koraTemplate, contractError, KORA_TEMPLATES } from './kora';
 import { countryPack, requiresStaffReview } from './countries';
+import { adminScope } from './adminScope';
 import { dossierChecks, EVIDENCE_FIELDS, WORKFLOW_FIELDS, evidenceError } from './compliance';
 import type { AuditItem, Business, Connector, DocumentItem, LedgerEntry, LedgerLine, RecordItem, ResourceKind, Session } from './types';
 
@@ -204,8 +205,20 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
     if (parts[0] === 'admin') {
       const { data: isAdmin } = await db.rpc('has_role', { _user_id: actor.id, _role: 'admin' });
       if (!isAdmin) fail(403, 'FORBIDDEN', 'Accès réservé à l’équipe Legalis Africa.');
+      const scopeRows = await q(db.from('admin_scopes').select('scope').eq('user_id', actor.id)) as Row[];
+      const scope = adminScope(scopeRows.map(r => String(r.scope)));
+      if (!scope.global && !scope.countries.length) fail(403, 'FORBIDDEN', 'Aucun pays n’est attribué à ce compte administrateur.');
+      const scopedIds = scope.global ? null : (await q(db.from('businesses').select('id').in('country', scope.countries)) as Row[]).map(b => b.id as string);
+      const assertScope = async (businessId: string) => {
+        if (scope.global) return;
+        const b = await q(db.from('businesses').select('country').eq('id', businessId).maybeSingle()) as Row | null;
+        if (!b || !scope.countries.includes(b.country)) fail(403, 'FORBIDDEN', 'Ce dossier relève d’un autre pays.');
+      };
+      const scopedUsers = scopedIds ? [...new Set((await q(db.from('memberships').select('user_id').in('business_id', scopedIds.length ? scopedIds : ['00000000-0000-0000-0000-000000000000'])) as Row[]).map(m => m.user_id as string))] : null;
+      const inIds = (query: any, col: string, ids: string[] | null) => ids ? query.in(col, ids.length ? ids : ['00000000-0000-0000-0000-000000000000']) : query;
       const count = async (table: string, filter?: (query: any) => any) => {
         let query = db.from(table).select('id', { count: 'exact', head: true });
+        query = table === 'businesses' ? inIds(query, 'id', scopedIds) : table === 'profiles' ? inIds(query, 'id', scopedUsers) : inIds(query, 'business_id', scopedIds);
         if (filter) query = filter(query);
         const { count: total } = await query;
         return total ?? 0;
@@ -220,10 +233,10 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       }
       if (parts[1] === 'dashboard' && method === 'GET') {
         const [profiles, businesses, records, payments] = await Promise.all([
-          q(db.from('profiles').select('created_at')),
-          q(db.from('businesses').select('country, created_at')),
-          q(db.from('records').select('kind, status, business_id').eq('kind', 'formalizations')),
-          q(db.from('payments').select('amount, product, status, created_at')),
+          q(inIds(db.from('profiles').select('created_at'), 'id', scopedUsers)),
+          q(inIds(db.from('businesses').select('country, created_at'), 'id', scopedIds)),
+          q(inIds(db.from('records').select('kind, status, business_id').eq('kind', 'formalizations'), 'business_id', scopedIds)),
+          q(inIds(db.from('payments').select('amount, product, status, created_at'), 'business_id', scopedIds)),
         ]) as [Row[], Row[], Row[], Row[]];
         const since = (days: number) => Date.now() - days * 864e5;
         const paid = payments.filter(p => p.status === 'PAID');
@@ -244,11 +257,12 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       }
       if (parts[1] === 'review' && method === 'GET') {
         const rows = await q(db.from('records').select('*, businesses(*)').in('status', ['IN_REVIEW', 'APPROVED', 'DEPOSIT_REPORTED', 'OFFICIAL_PROOF_RECORDED']).order('updated_at', { ascending: false }).limit(100)) as Row[];
-        return rows.filter(r => r.status === 'IN_REVIEW' || r.kind === 'formalizations').map(r => ({ ...toRecord(r), businessName: r.businesses?.name ?? '', business: toBusiness(r.businesses, 'OWNER') }));
+        return rows.filter(r => scope.global || scope.countries.includes(r.businesses?.country)).filter(r => r.status === 'IN_REVIEW' || r.kind === 'formalizations').map(r => ({ ...toRecord(r), businessName: r.businesses?.name ?? '', business: toBusiness(r.businesses, 'OWNER') }));
       }
       if (parts[1] === 'dossier' && method === 'POST') {
         const o = object(body);
         const businessId = text(o.businessId, 'Entreprise', 40);
+        await assertScope(businessId);
         const current = await findRecord(businessId, 'formalizations', text(o.id, 'Dossier', 40));
         const action = text(o.action, 'Étape', 40);
         const documentId = text(o.documentId, 'Pièce source', 40);
@@ -279,12 +293,14 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       }
       if (parts[1] === 'dossier-documents' && method === 'GET') {
         const businessId = text(parts[2], 'Entreprise', 40);
+        await assertScope(businessId);
         const rows = await q(db.from('documents').select('*').eq('business_id', businessId)) as Row[];
         return rows.map(toDoc);
       }
       if (parts[1] === 'review' && method === 'POST') {
         const o = object(body);
         const adminBusinessId = text(o.businessId, 'Entreprise', 40);
+        await assertScope(adminBusinessId);
         const adminKind = text(o.kind, 'Type', 40) as ResourceKind;
         if (!kinds.has(adminKind)) fail(400, 'INVALID_INPUT', 'Type de dossier inconnu.');
         const adminRecordId = text(o.id, 'Dossier', 40);

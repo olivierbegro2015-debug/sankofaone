@@ -41,7 +41,7 @@ beforeEach(async () => {
   checksum = await sha(content);
   const business = { id: bid, name: 'TEST', country: 'CI', legal_form: 'SARL', activity: 'Conseil', city: 'Abidjan' };
   tables = {
-    businesses: [business], memberships: [{ user_id: actor.id, business_id: bid, role: 'OWNER', businesses: business }],
+    businesses: [business], admin_scopes: [{ user_id: actor.id, scope: 'CI' }], memberships: [{ user_id: actor.id, business_id: bid, role: 'OWNER', businesses: business }],
     documents: docIds.map(id => ({ id, business_id: bid, category: 'Entreprise', checksum, storage_path: id })),
     records: [], audit: [], notifications: [],
   };
