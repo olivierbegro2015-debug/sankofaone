@@ -62,4 +62,5 @@
 .djeli-hero ul{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:.4rem}.djeli-hero li{padding:.3rem .7rem;border-radius:999px;border:1px solid var(--one-gold);background:color-mix(in oklab,var(--one-gold) 12%,transparent);font-size:.82rem}
 .djeli-chat-wrap{max-width:1000px;margin:0 auto}
 @media (max-width:640px){.djeli-hero{grid-template-columns:1fr;text-align:center;margin:1rem;padding:1.2rem}.djeli-hero img{width:140px;margin:0 auto}.djeli-hero ul{justify-content:center}.djeli-hero h1{font-size:1.5rem}}
-.djeli-hero img{background:radial-gradient(circle,var(--one-navy) 0 62%,transparent 63%);border-radius:50%;padding:8px}
+.djeli-hero img{background:none;border-radius:0;padding:0;object-fit:contain}
+@media (max-width:640px){.djeli-hero img{width:200px;max-width:100%}}

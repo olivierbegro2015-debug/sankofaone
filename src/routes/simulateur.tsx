@@ -4,11 +4,12 @@ import { useState } from 'react';
 import { ArrowLeft, Building2, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import logoImage from '@/assets/sankofa-one-logo-deep.png';
-import { QUESTIONS, LEGAL_FORMS, OTHER_STRUCTURES, simulate, quote, leaseFees, fcfa, DOMICILIATION_DURATIONS, EDFE_URL, type Answers } from '@/one/simulator';
+import { QUESTIONS, LEGAL_FORMS, OTHER_STRUCTURES, simulate, quote, leaseFees, fcfa, DOMICILIATION_DURATIONS, type Answers } from '@/one/simulator';
 import '@/one/simulator.css';
 import { useUiLang } from '@/one/useUiLang';
 import { UI_LANGS, isUiLang } from '@/one/i18n';
 import { SIM_WORDS, simQ, simA } from '@/one/simulatorI18n';
+import { TaxPortalLinks } from '@/one/TaxPortalLinks';
 
 export const Route = createFileRoute('/simulateur')({
   head: () => ({
@@ -72,8 +73,8 @@ function Simulator() {
             </div>
             <div className="sim-lease sim-option">
               <b>Option : Déclaration fiscale d’existence (DFE)</b>
-              <p className="sim-lease-help">Facultative à la création ; vous pouvez la faire vous-même en ligne sur e-DFE.</p>
-              <a className="sim-edfe" href={EDFE_URL} target="_blank" rel="noopener noreferrer">Aller sur e-DFE →</a>
+              <p className="sim-lease-help">Facultative à la création ; vous pouvez la faire vous-même en ligne sur e-Impôts.</p>
+              <TaxPortalLinks />
             </div>
             <table className="sim-table"><tbody>{est.lines.map(l => <tr key={l.label}><td>{l.label}</td><td>{fcfa(l.amount)}</td></tr>)}<tr className="total"><td>{w.total}</td><td>{fcfa(est.total)}</td></tr></tbody></table>
           </>}
