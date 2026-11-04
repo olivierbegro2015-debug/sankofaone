@@ -26,3 +26,15 @@ Les textes français, visuels de préparation et informations à fournir pour le
 ## État de cette livraison
 
 Projets natifs et icônes préparés. Compilation, installation sur appareils, signature et publication non vérifiées dans cet environnement Linux sans Android SDK ni Xcode.
+
+## Mises à jour communes au web, à Android et à iOS
+
+Les deux projets chargent déjà la même origine HTTPS de production : `https://pixel-perfect-snapshot-6055.lovable.app`. Il n’y a pas de copie distincte des pages à maintenir dans Android ou iOS.
+
+- Après publication d’une amélioration web sur cette origine, les applications pourront charger le nouveau contenu à la prochaine ouverture ou au prochain rechargement en ligne. Une session déjà ouverte ou hors ligne peut conserver l’ancienne version ; il ne s’agit pas d’une mise à jour instantanée forcée.
+- Les changements dans l’éditeur ou la prévisualisation ne sont pas automatiquement publiés. Le site n’est pas encore publié au moment de ce contrôle : cette première publication reste nécessaire.
+- Ne pas forcer de rechargement pendant un formulaire, une signature ou un paiement ; les données saisies ne doivent pas être perdues pour appliquer une mise à jour.
+- Les changements natifs (permissions, plugins, icônes embarquées, identifiant, URL embarquée, exigences système) nécessitent toujours une nouvelle compilation, signature, des tests appareils et une soumission aux boutiques avec vos comptes développeur.
+- Toute évolution du service doit rester conforme aux règles Apple/Google, notamment pour les paiements, la confidentialité et les fonctionnalités examinées. Le site hébergé ne permet pas de contourner leur revue.
+
+Contrôle effectué : les configurations Android et iOS contiennent la même URL que `capacitor.config.ts`. Aucune mise à jour native ni diffusion boutique automatisée n’est configurée ; aucun test de mise à jour sur appareil installé n’a encore été réalisé.
