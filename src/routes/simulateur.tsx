@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import logoImage from '@/assets/sankofa-one-logo-deep.png';
 import { QUESTIONS, LEGAL_FORMS, OTHER_STRUCTURES, simulate, quote, leaseFees, fcfa, DOMICILIATION_DURATIONS, type Answers } from '@/one/simulator';
 import '@/one/simulator.css';
+import '@/one/noir.css';
 import { useUiLang } from '@/one/useUiLang';
 import { UI_LANGS, isUiLang } from '@/one/i18n';
 import { SIM_WORDS, simQ, simA } from '@/one/simulatorI18n';

@@ -7,6 +7,7 @@ import { countryName } from '@/one/countries';
 import { SiteFooter } from '@/one/SiteFooter';
 import logo from '@/assets/sankofa-one-logo-deep.png';
 import '@/one/directory.css';
+import '@/one/noir.css';
 
 export const Route = createFileRoute('/entreprise/$id')({
   loader: async ({ params }) => {

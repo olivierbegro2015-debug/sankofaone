@@ -1,0 +1,137 @@
+/* Charte Sankofa One « noir et or » : noir profond, or royal, vert, terre, sable + motifs africains.
+   Imported last so it themes legacy screens through tokens and scoped overrides. */
+:root {
+  --one-noir: #0b0b0b;
+  --one-noir-2: #15130f;
+  --one-noir-3: #1f1b15;
+  --one-or: #d4af37;
+  --one-vert: #006654;
+  --one-terre: #8b3e0f;
+  --one-sable: #f5e6c8;
+  /* Client space (light content, dark navigation) */
+  --one-forest: var(--one-noir);
+  --one-navy-deep: var(--one-noir);
+  --one-earth: var(--one-noir);
+  --one-gold: var(--one-or);
+  --one-coral: var(--one-terre);
+  --one-kente-green: var(--one-vert);
+  --one-wash: color-mix(in oklab, var(--one-sable) 70%, white);
+  --one-surface: #faf5ea;
+  --one-line: color-mix(in oklab, var(--one-or) 30%, var(--one-sable));
+  --one-overlay: rgb(11 11 11 / 74%);
+  --one-shadow: 0 12px 30px rgb(11 11 11 / 18%);
+  --one-motif: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='28' height='56' viewBox='0 0 28 56'><rect width='28' height='56' fill='%230b0b0b'/><path d='M14 2 26 14 14 26 2 14z' fill='%238b3e0f'/><path d='M14 8 20 14 14 20 8 14z' fill='%23d4af37'/><path d='M14 30 26 42 14 54 2 42z' fill='none' stroke='%23d4af37' stroke-width='2'/><circle cx='14' cy='42' r='3' fill='%23006654'/><path d='M0 28h28' stroke='%23d4af37' stroke-width='1.5'/></svg>");
+  --one-bogolan: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='96' height='48' viewBox='0 0 96 48'><rect width='96' height='48' fill='%23d4af37'/><rect width='96' height='6' fill='%230b0b0b'/><rect width='96' height='4' y='10' fill='%23006654'/><rect width='96' height='4' y='34' fill='%23006654'/><rect width='96' height='6' y='42' fill='%230b0b0b'/><rect y='16' width='24' height='16' fill='%238b3e0f'/><rect x='48' y='16' width='24' height='16' fill='%238b3e0f'/><path d='M24 16h24v16H24zM72 16h24v16H72z' fill='%230b0b0b'/><path d='M30 24l6-5 6 5-6 5zM78 24l6-5 6 5-6 5z' fill='%23d4af37'/></svg>");
+}
+
+/* ---------- Public pages: full black with African motifs ---------- */
+.wl, .sim, .dir-page {
+  --one-paper: var(--one-noir);
+  --one-surface: var(--one-noir-2);
+  --one-ink: var(--one-sable);
+  --one-muted: color-mix(in oklab, var(--one-sable) 72%, transparent);
+  --one-line: color-mix(in oklab, var(--one-or) 28%, transparent);
+  --one-wash: color-mix(in oklab, var(--one-or) 14%, var(--one-noir));
+  --one-forest: var(--one-or);
+  --one-contrast: var(--one-noir);
+  --background: var(--one-noir);
+  --foreground: var(--one-sable);
+  --card: var(--one-noir-2);
+  --card-foreground: var(--one-sable);
+  --popover: var(--one-noir-3);
+  --popover-foreground: var(--one-sable);
+  --primary: var(--one-or);
+  --primary-foreground: var(--one-noir);
+  --secondary: var(--one-noir-3);
+  --secondary-foreground: var(--one-sable);
+  --muted: var(--one-noir-3);
+  --muted-foreground: color-mix(in oklab, var(--one-sable) 70%, transparent);
+  --accent: var(--one-noir-3);
+  --accent-foreground: var(--one-sable);
+  --border: color-mix(in oklab, var(--one-or) 26%, transparent);
+  --input: color-mix(in oklab, var(--one-or) 30%, transparent);
+  background: var(--one-noir) !important;
+  color: var(--one-sable);
+  position: relative;
+  padding-left: 22px !important;
+}
+.wl::before, .sim::before, .dir-page::before {
+  content: ''; position: fixed; inset: 0 auto 0 0; width: 22px; z-index: 30; pointer-events: none;
+  background: var(--one-motif) repeat-y left top / 22px auto;
+  border-right: 1px solid var(--one-or);
+}
+.wl h1, .wl h2, .wl h3, .sim h1, .sim h2, .sim h3, .dir-page h1, .dir-page h2, .dir-page h3,
+.wl-pitch h1 { color: var(--one-sable) !important; }
+.wl-pitch h1 em, .wl-pitch h1 b, .wl-pitch h1 strong { color: var(--one-or) !important; }
+.wl a:not([class*='btn']), .sim a:not([class*='btn']) { color: var(--one-or); }
+.wl-top, .sim-top, .dir-page header:first-child { background: var(--one-noir) !important; border-bottom: 1px solid color-mix(in oklab, var(--one-or) 35%, transparent); }
+.wl-nav a { color: var(--one-sable) !important; }
+.wl-nav a:hover { color: var(--one-or) !important; }
+.wl-btn-gold, .wl-nav-cta, .wl-space-btn { background: var(--one-or) !important; color: var(--one-noir) !important; }
+.wl-btn:not(.wl-btn-gold) { border-color: var(--one-or); color: var(--one-sable); }
+.wl-chip { background: transparent !important; color: var(--one-or) !important; border: 1px solid var(--one-or); letter-spacing: .08em !important; text-transform: uppercase; font-size: .75rem !important; }
+.wl-spaces article, .wl-tour li, .wl-tour > *, .sim-card, .one-plans article, .djeli-hero, .dir-page article {
+  background-color: var(--one-noir-2) !important;
+  border: 1px solid color-mix(in oklab, var(--one-or) 30%, transparent) !important;
+  color: var(--one-sable);
+  border-radius: 14px;
+}
+.wl-spaces article { background-image: linear-gradient(var(--one-noir-2), var(--one-noir-2)), var(--one-bogolan) !important; }
+.wl-foot, .one-footer, footer.site-footer { background-color: var(--one-noir) !important; color: var(--one-sable) !important; border-top: 1px solid var(--one-or); }
+.wl select, .wl input, .wl textarea, .sim select, .sim input, .sim textarea, .dir-page input, .dir-page select {
+  background: var(--one-noir-3) !important; color: var(--one-sable) !important; border-color: color-mix(in oklab, var(--one-or) 35%, transparent) !important;
+}
+.wl option, .sim option { background: var(--one-noir-3); color: var(--one-sable); }
+.wl img[src*='logo'], .sim img[src*='logo'] { filter: none !important; }
+.wl .one-welcome-form, .wl .one-welcome-form-inner { background: transparent; }
+.wl [class*='tab'][aria-selected='true'], .wl [role='tab'][aria-selected='true'] { background: var(--one-or) !important; color: var(--one-noir) !important; }
+@media (max-width: 640px) {
+  .wl, .sim, .dir-page { padding-left: 10px !important; }
+  .wl::before, .sim::before, .dir-page::before { width: 10px; background-size: 10px auto; }
+}
+
+/* ---------- Client space: black navigation, warm sand content (maquette tableau de bord) ---------- */
+.one-app { background: var(--one-surface) !important; }
+.one-app .one-sidebar {
+  background: var(--one-noir) !important; color: var(--one-sable); border-color: var(--one-noir-3) !important;
+  background-image: linear-gradient(rgb(11 11 11 / 94%), rgb(11 11 11 / 94%)), var(--one-motif) !important;
+  background-size: auto, 28px auto !important;
+}
+.one-app .one-sidebar .one-nav-label, .one-app .one-sidebar .one-brand-by { color: var(--one-or) !important; }
+.one-app .one-sidebar .one-nav-item { color: color-mix(in oklab, var(--one-sable) 82%, transparent) !important; background: transparent; }
+.one-app .one-sidebar .one-nav-item:hover, .one-app .one-sidebar .one-nav-item.active { color: var(--one-or) !important; background: var(--one-noir-3) !important; box-shadow: inset 3px 0 var(--one-or) !important; }
+.one-app .one-sidebar .one-business-select, .one-app .one-sidebar .one-help-card, .one-app .one-sidebar .one-profile {
+  background: var(--one-noir-2) !important; border: 1px solid color-mix(in oklab, var(--one-or) 30%, transparent) !important; color: var(--one-sable) !important;
+}
+.one-app .one-sidebar .one-business-select *, .one-app .one-sidebar .one-help-card *, .one-app .one-sidebar .one-profile * { color: var(--one-sable) !important; }
+.one-app .one-sidebar select { background: transparent !important; }
+.one-app .one-sidebar select option { background: var(--one-noir-2); }
+.one-app .one-sidebar .one-avatar, .one-app .one-sidebar .one-business-avatar { background: var(--one-or) !important; color: var(--one-noir) !important; }
+.one-app .one-nav-divider { background: color-mix(in oklab, var(--one-or) 25%, transparent) !important; }
+.one-sidebar-logo { display: block; width: 100%; max-width: 210px; height: auto; }
+.one-app .one-topbar { background: var(--one-noir) !important; color: var(--one-sable); }
+.one-app .one-topbar .one-breadcrumb, .one-app .one-topbar .one-breadcrumb *, .one-app .one-topbar .one-country, .one-app .one-topbar .one-icon-button { color: var(--one-sable) !important; }
+.one-app .one-topbar .one-breadcrumb strong { color: var(--one-or) !important; }
+.one-app .one-topbar .one-search { background: var(--one-noir-3) !important; border-color: color-mix(in oklab, var(--one-or) 30%, transparent) !important; }
+.one-app .one-topbar .one-search input { color: var(--one-sable) !important; background: transparent !important; }
+.one-app .one-topbar .wl-lang { background: var(--one-noir-3); color: var(--one-sable); border: 1px solid color-mix(in oklab, var(--one-or) 35%, transparent); border-radius: 8px; }
+.one-logout-btn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 8px; cursor: pointer;
+  background: transparent; border: 1px solid var(--one-or); color: var(--one-or); font-weight: 600; font-size: 13px; white-space: nowrap;
+}
+.one-logout-btn:hover { background: var(--one-or); color: var(--one-noir); }
+.one-sidebar .one-logout-btn { width: 100%; justify-content: center; margin-top: 10px; }
+.one-app .one-hero { background: var(--one-noir) !important; }
+.one-app .one-button.primary, .one-app .one-assistant-button { background: var(--one-noir) !important; color: var(--one-or) !important; border: 1px solid var(--one-or); }
+.one-app .one-button.primary:hover { background: var(--one-or) !important; color: var(--one-noir) !important; }
+.one-app .one-page-heading h1, .one-app .one-section-heading h2 { color: var(--one-noir) !important; }
+.one-app .one-eyebrow { color: var(--one-terre) !important; letter-spacing: .14em !important; }
+.one-app .one-space-icon { background: var(--one-noir) !important; color: var(--one-or) !important; }
+.one-app .one-space-card, .one-app .one-panel { border-top-color: var(--one-or) !important; }
+@media (max-width: 760px) { .one-topbar .one-logout-btn span { display: none; } }
+.wl .wl-price > * { color: var(--one-sable) !important; background: var(--one-noir-2) !important; }
+.wl .wl-price strong { color: var(--one-or) !important; }
+.wl .wl-price em, .wl .wl-price span:not(strong *) { color: var(--one-or) !important; }
+.one-app .one-sidebar .one-help-card button { background: var(--one-or) !important; color: var(--one-noir) !important; }
+.one-app .one-sidebar .one-help-card button * { color: var(--one-noir) !important; }
+.sim strong, .sim b { color: var(--one-or); }
