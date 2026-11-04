@@ -35,12 +35,20 @@ export function StaffFormalization({ item, onRefresh }: { item: AdminReviewItem;
     } catch (e) { setError(e instanceof Error ? e.message : 'Enregistrement impossible.'); }
     finally { setBusy(false); }
   }
+  async function cepici() {
+    if (!confirm('Transmettre ce dossier validé au CEPICI par API ?')) return;
+    setBusy(true); setError(''); setNotice('');
+    try { await request('/v2/admin/cepici-deposit', { method: 'POST', body: JSON.stringify({ businessId: item.businessId, id: item.id }) }); setNotice('Dossier déposé au CEPICI, client notifié.'); onRefresh(); }
+    catch (e) { setError(e instanceof Error ? e.message : 'Dépôt impossible.'); }
+    finally { setBusy(false); }
+  }
   const next = formalizationNextAction(item.status);
   return <section className="one-journey" aria-label={`Revue de ${item.title}`}>
     <h3>{countryName(country)} · {pack?.authority ?? 'Autorité à confirmer'}</h3>
     <p className="one-journey-note">OHADA : <a href="https://www.ohada.org/droit-commercial-general/" target="_blank" rel="noreferrer">AUDCG / RCCM</a> · <a href="https://www.ohada.org/droit-des-societes-commerciales-et-du-gie/" target="_blank" rel="noreferrer">AUSCGIE / sociétés</a>. Sources repérées le 03/11/2026 ; listes nationales, frais et délais non validés automatiquement.</p>
     {pack?.source ? <a href={pack.source} target="_blank" rel="noreferrer">Consulter l’organisme national</a> : <p>Guinée-Bissau : organisme et exigences nationales à confirmer avant toute revue positive.</p>}
     {country === 'CI' && <PartnerLinks staff />}
+    {country === 'CI' && item.status === 'APPROVED' && <Button type="button" variant="outline" disabled={busy} onClick={() => void cepici()}>Déposer via l’API CEPICI</Button>}
     {item.business && <ul className="one-journey-checks">{dossierChecks(item.business, item, documents).map(check => <li key={check.key}><span>{check.ok ? '✓' : '○'}</span>{check.label}</li>)}</ul>}
     {item.status === 'OFFICIAL_PROOF_RECORDED' ? <><p>Référence externe : {item.data['officialReference']}</p><p>Vérification : {item.data['officialVerificationNote']} · {item.data['officialRecordedBy']}</p></> : <form onSubmit={e => { e.preventDefault(); void send(item.status === 'IN_REVIEW' ? 'APPROVED' : next ?? ''); }}>
       <div className="one-journey-fields">

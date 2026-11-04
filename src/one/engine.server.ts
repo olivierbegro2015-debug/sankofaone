@@ -6,6 +6,7 @@ import { generateFormalizationDossier, generateKoraContract, generateCepiciPack 
 import { koraTemplate, contractError, KORA_TEMPLATES } from './kora';
 import { countryPack, requiresStaffReview } from './countries';
 import { adminScope } from './adminScope';
+import { cepiciConfigured, cepiciSubmit } from './cepici.server';
 import { alertFor } from './alerts';
 import { dossierChecks, EVIDENCE_FIELDS, WORKFLOW_FIELDS, evidenceError } from './compliance';
 import type { AuditItem, Business, Connector, DocumentItem, LedgerEntry, LedgerLine, RecordItem, ResourceKind, Session } from './types';
@@ -261,6 +262,34 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       if (parts[1] === 'review' && method === 'GET') {
         const rows = await q(db.from('records').select('*, businesses(*)').in('status', ['IN_REVIEW', 'APPROVED', 'DEPOSIT_REPORTED', 'OFFICIAL_PROOF_RECORDED']).order('updated_at', { ascending: false }).limit(100)) as Row[];
         return rows.filter(r => scope.global || scope.countries.includes(r.businesses?.country)).filter(r => r.status === 'IN_REVIEW' || r.kind === 'formalizations' || r.data?.spotCheck === true).map(r => ({ ...toRecord(r), businessName: r.businesses?.name ?? '', business: toBusiness(r.businesses, 'OWNER') }));
+      }
+      if (parts[1] === 'cepici-deposit' && method === 'POST') {
+        const o = object(body);
+        const businessId = text(o.businessId, 'Entreprise', 40);
+        await assertScope(businessId);
+        if (!cepiciConfigured()) fail(503, 'CEPICI_INACTIVE', 'API CEPICI non activée : convention et identifiants requis. Dépôt manuel à documenter.');
+        const current = await findRecord(businessId, 'formalizations', text(o.id, 'Dossier', 40));
+        if (current.status !== 'APPROVED') fail(409, 'INVALID_STATUS', 'Seul un dossier validé en interne peut être déposé.');
+        const biz = await q(db.from('businesses').select('*').eq('id', businessId).single()) as Row;
+        const docs = await q(db.from('documents').select('*').eq('business_id', businessId).limit(30)) as Row[];
+        const files = [] as { name: string; checksum: string; base64: string }[];
+        for (const d of docs) {
+          const dl = await db.storage.from('documents').download(d.storage_path);
+          if (dl.error || !dl.data) continue;
+          const bytes = new Uint8Array(await dl.data.arrayBuffer());
+          if (await sha(bytes) !== d.checksum) fail(409, 'INVALID_EVIDENCE', `Intégrité non confirmée : ${d.name}`);
+          let bin = ''; for (const b of bytes) bin += String.fromCharCode(b);
+          files.push({ name: d.name, checksum: d.checksum, base64: btoa(bin) });
+        }
+        let receipt;
+        try { receipt = await cepiciSubmit({ dossierId: current.id, businessName: biz.name, legalForm: biz.legal_form, city: biz.city, activity: biz.activity ?? '', documents: files }); }
+        catch (e) { await audit(businessId, 'FORMALIZATION_CEPICI_API_FAILED', current.id); fail(502, 'CEPICI_ERROR', (e as Error).message); }
+        const patch = { depositReference: receipt.reference, depositDate: receipt.receivedAt.slice(0, 10), depositAuthority: 'CEPICI (API)', depositReceiptUrl: receipt.receiptUrl ?? null, depositRecordedBy: actor.name, depositRecordedAt: now(), depositNote: 'Dépôt transmis par l’API CEPICI ; récépissé électronique reçu.' };
+        const row = await q(db.from('records').update({ status: 'DEPOSIT_REPORTED', data: { ...current.data, ...patch }, updated_at: now() }).eq('id', current.id).eq('business_id', businessId).eq('status', current.status).eq('revision', current.revision).select('*').maybeSingle());
+        if (!row) fail(409, 'CONCURRENT_UPDATE', 'Ce dossier a changé. Actualise avant de réessayer.');
+        await audit(businessId, 'FORMALIZATION_DEPOSIT_REPORTED', current.id);
+        await notifyOwners(businessId, 'Dossier déposé au CEPICI', `Référence de dépôt : ${receipt.reference}.`);
+        return toRecord(row as Row);
       }
       if (parts[1] === 'dossier' && method === 'POST') {
         const o = object(body);
