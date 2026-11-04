@@ -9,12 +9,23 @@ export const NATIONAL_WORDS = {
   ar: { documents: 'الوثائق والمتطلبات الوطنية', pending: 'تُؤكد المتطلبات حسب الشكل القانوني والنشاط ووضع المدير. لا تُنقل المتطلبات الإيفوارية إلى هذا البلد.', tariff: 'السعر المحلي حسب عرض السعر', fees: 'دون الرسوم الإدارية الوطنية', create: 'إعداد الملف وفق المتطلبات الوطنية', secure: 'عقود وفق النماذج والقواعد الوطنية المعتمدة', unknown: 'تُؤكد الجهة والإجراءات لدى السلطات المحلية', small: 'ميزانية بدء محدودة', medium: 'ميزانية بدء متوسطة', large: 'ميزانية بدء كبيرة' },
 } satisfies Record<UiLang, Record<string, string>>;
 
-/** No invented exchange rates: fixed XOF tariffs remain XOF; other currencies require an approved quote. */
-export function localTariff(code: string, xofAmount: number, lang: UiLang) {
+/** Monnaies arrimées à l'euro par traité (taux officiels fixes) : 1 EUR = 655,957 XOF/XAF. */
+export const XOF_PER_EUR = 655.957;
+export const FIXED_PEGS_PER_EUR: Record<string, number> = { XOF: 655.957, XAF: 655.957, KMF: 491.96775, CVE: 110.265, STN: 24.5 };
+export type Rates = { perEur: Record<string, number>; date: string };
+/** Montant en FCFA converti dans la monnaie du pays : taux fixe officiel si arrimage, sinon taux du jour publié (indicatif). */
+export function convertXof(xofAmount: number, currency: string, rates?: Rates | null) {
+  const perEur = FIXED_PEGS_PER_EUR[currency] ?? rates?.perEur[currency];
+  if (!perEur) return null;
+  return { amount: Math.round((xofAmount / XOF_PER_EUR) * perEur), fixed: currency in FIXED_PEGS_PER_EUR };
+}
+export function localTariff(code: string, xofAmount: number, lang: UiLang, rates?: Rates | null) {
   const currency = countryPack(code)?.currency;
-  if (!currency) return NATIONAL_WORDS[lang].tariff;
-  return currency === 'XOF'
-    ? `${xofAmount.toLocaleString('fr-FR')} FCFA (XOF)`
-    : `${NATIONAL_WORDS[lang].tariff} · ${currency}`;
+  const fcfa = `${xofAmount.toLocaleString('fr-FR')} FCFA`;
+  if (!currency || currency === 'XOF') return `${fcfa}${currency ? ' (XOF)' : ''}`;
+  if (currency === 'XAF') return `${fcfa} (XAF)`;
+  const c = convertXof(xofAmount, currency, rates);
+  if (!c) return `${fcfa} · ${currency}`;
+  return `${c.fixed ? '' : '≈ '}${c.amount.toLocaleString('fr-FR')} ${currency} · ${fcfa}`;
 }
 export const canUseIvorianFees = (code: string) => code === 'CI';
