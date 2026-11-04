@@ -15,7 +15,7 @@ import { SiteFooter } from './SiteFooter';
 import { UI_LANGS, isUiLang, officialUiLang } from './i18n';
 import { useUiLang } from './useUiLang';
 import { rememberReferralFromUrl } from './ReferralCard';
-import { signupSchema, normalizePhone } from './signup';
+import { signupSchema } from './signup';
 
 const spaces = [
   { id: 'create', icon: CirclePlus }, { id: 'manage', icon: BriefcaseBusiness }, { id: 'secure', icon: ShieldCheck }, { id: 'grow', icon: TrendingUp },

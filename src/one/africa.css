@@ -159,3 +159,5 @@
 .one-tracker-pct { margin-top: 12px; font-size: 13px; color: var(--one-forest); }
 @keyframes wl-pulse { 50% { transform: scale(1.1); } }
 @media(max-width:760px) { .one-tracker ol { grid-template-columns: 1fr; gap: 14px; } .one-tracker li { flex-direction: row; text-align: left; } .one-tracker li::before { top: -14px; left: 15px; width: 3px; height: 14px; } }
+
+.one-settings-card{margin-bottom:20px}.one-settings-card h3{font-size:18px}.one-settings-card p{font-size:14px;line-height:1.6;margin:10px 0}.one-settings-card input,.one-settings-card textarea{padding:10px 12px;border:1px solid var(--one-line);border-radius:6px;background:var(--one-paper);color:var(--one-ink);font:inherit;max-width:100%;min-width:0}.one-settings-card a{color:var(--one-forest);font-weight:600}.one-settings-card button{min-height:40px}
