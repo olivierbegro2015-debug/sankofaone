@@ -16,7 +16,7 @@ describe('National currency and fee boundaries', () => {
     expect(localTariff('CI', 20000, 'fr')).toMatch(/^20.000 FCFA \(XOF\)$/);
     expect(localTariff('CM', 20000, 'fr')).toContain('(XAF)');
     expect(convertXof(655957, 'CVE')).toEqual({ amount: 110265, fixed: true });
-    expect(convertXof(655957, 'NGN', { perEur: { NGN: 1600 }, date: 'x' })).toEqual({ amount: 1600, fixed: false });
+    expect(convertXof(655957, 'NGN', { perEur: { NGN: 1600 }, date: 'x' })).toEqual({ amount: 1600000, fixed: false });
     expect(convertXof(20000, 'NGN')).toBeNull();
   });
   it('limits CEPICI and lease estimates to Côte d’Ivoire', () => {
