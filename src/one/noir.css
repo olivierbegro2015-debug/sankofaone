@@ -135,3 +135,48 @@
 .one-app .one-sidebar .one-help-card button { background: var(--one-or) !important; color: var(--one-noir) !important; }
 .one-app .one-sidebar .one-help-card button * { color: var(--one-noir) !important; }
 .sim strong, .sim b { color: var(--one-or); }
+
+/* ---------- Harmonized client forms (maquettes 05–10) ---------- */
+.one-app .one-panel, .one-app .aux-panel, .one-app .one-settings-card, .one-app .one-plans article, .one-app [class*='-card']:not(.one-help-card):not(.one-business-select) {
+  border-radius: 16px !important;
+}
+.one-app .one-panel, .one-app .aux-panel { background: #fff !important; border: 1px solid var(--one-line) !important; box-shadow: 0 6px 24px rgb(11 11 11 / 6%); }
+.one-app .one-content label, [role='dialog'] label { font-weight: 600; font-size: 13px; color: var(--one-noir); }
+.one-app .one-content input:not([type='checkbox']):not([type='radio']):not([type='file']),
+.one-app .one-content select, .one-app .one-content textarea,
+[role='dialog'] input:not([type='checkbox']):not([type='radio']):not([type='file']), [role='dialog'] select, [role='dialog'] textarea {
+  min-height: 48px; border-radius: 10px !important; border: 1px solid var(--one-line) !important;
+  background: #fff !important; color: var(--one-noir) !important; padding-inline: 14px !important; font: inherit;
+}
+.one-app .one-content textarea, [role='dialog'] textarea { padding-block: 12px !important; }
+.one-app .one-content input:focus, .one-app .one-content select:focus, .one-app .one-content textarea:focus,
+[role='dialog'] input:focus, [role='dialog'] select:focus, [role='dialog'] textarea:focus {
+  outline: none !important; border-color: var(--one-or) !important; box-shadow: 0 0 0 3px color-mix(in oklab, var(--one-or) 25%, transparent) !important;
+}
+.one-app .one-content button[type='submit'], [role='dialog'] button[type='submit'], .one-app .one-journey-actions button:first-child, .one-app .aux-button:not(.aux-logout) {
+  background: var(--one-or) !important; color: var(--one-noir) !important; border: 0 !important; border-radius: 10px !important; font-weight: 700;
+  box-shadow: 0 8px 20px color-mix(in oklab, var(--one-or) 35%, transparent);
+}
+[role='dialog'] { border-radius: 18px !important; border-top: 4px solid var(--one-or) !important; }
+[role='dialog'] h2 { font-family: var(--one-font-heading); color: var(--one-noir); }
+.one-app .one-tracker li.done .dot { color: var(--one-noir); }
+.one-app .one-metric > strong { color: var(--one-noir) !important; font-family: var(--one-font-heading); }
+.one-app .one-metrics > *:first-child { background: var(--one-noir); }
+.one-app .one-metrics > *:first-child * { color: var(--one-sable) !important; }
+.one-app .one-metrics > *:first-child strong { color: var(--one-or) !important; }
+
+/* ---------- Bottom of home page: offers, countries, footer ---------- */
+.wl .wl-price > * { border-radius: 18px !important; border: 1px solid color-mix(in oklab, var(--one-or) 45%, transparent) !important; }
+.wl .wl-price > *:hover { border-color: var(--one-or) !important; transform: translateY(-3px); transition: transform .2s, border-color .2s; }
+.wl .wl-price ul, .wl .wl-price li { color: var(--one-sable) !important; opacity: 1 !important; }
+.wl .wl-price li::marker { color: var(--one-or); }
+.wl .wl-price > * [class*='cta'], .wl .wl-price > * > span:last-child { background: var(--one-or) !important; color: var(--one-noir) !important; }
+.wl-foot, .one-footer, footer.site-footer, .sim footer, .dir-page footer, .wl footer {
+  background: var(--one-noir) !important; background-image: linear-gradient(rgb(11 11 11 / 92%), rgb(11 11 11 / 92%)), var(--one-motif) !important; background-size: auto, 28px auto !important;
+}
+.wl footer h2, .wl footer h3, .wl footer h4, .sim footer h3, .sim footer h4 { color: var(--one-or) !important; }
+.wl footer p, .wl footer small, .wl footer address, .sim footer p, .sim footer small { color: color-mix(in oklab, var(--one-sable) 80%, transparent) !important; }
+.wl footer button, .sim footer button { background: var(--one-or) !important; color: var(--one-noir) !important; }
+.one-app .one-plans article header strong, .one-app .one-plans article header span { color: var(--one-or) !important; }
+.one-app .one-content button:not([class*='nav']):not([role='tab']):not(.one-icon-button):disabled { background: color-mix(in oklab, var(--one-or) 45%, white) !important; color: var(--one-noir) !important; }
+@media (max-width: 1440px) { .one-topbar .one-logout-btn span { display: none; } .one-topbar .one-logout-btn { padding: 8px; } }
