@@ -1,9 +1,9 @@
 .one-app,.one-welcome,.one-boot {
-  font-family: 'DM Sans', sans-serif; color: var(--one-ink); letter-spacing: 0;
+  font-family: var(--one-font-body); color: var(--one-ink); letter-spacing: 0;
   --one-orange: var(--one-coral); --one-navy: var(--one-forest);
 }
 .one-app *, .one-welcome * { letter-spacing: 0 !important; }
-.one-app h1,.one-app h2,.one-app h3,.one-welcome h1,.one-welcome h2,.one-wordmark { font-family: 'Manrope', sans-serif; }
+.one-app h1,.one-app h2,.one-app h3,.one-welcome h1,.one-welcome h2,.one-wordmark { font-family: var(--one-font-heading); }
 .one-app { background: var(--one-surface); }
 .one-sidebar,.one-topbar,.one-panel,.one-space-card { background: var(--one-paper); border-color: var(--one-line); }
 .one-sidebar { border-top: 5px solid var(--one-coral); }

@@ -19,6 +19,8 @@
  */
 
 @theme inline {
+  --font-sans: var(--one-font-body);
+  --font-serif: var(--one-font-heading);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -62,6 +64,8 @@
 }
 
 :root {
+  --one-font-body: 'Montserrat', 'Noto Sans Arabic', system-ui, sans-serif;
+  --one-font-heading: 'Playfair Display', 'Noto Sans Arabic', Georgia, serif;
   --radius: 0.625rem;
   --background: oklch(1 0 0);
   --foreground: oklch(0.129 0.042 264.695);
@@ -195,8 +199,26 @@
 .wl-sms { display: none !important; }
 
 /* Charte Akan : bandes kente (or, orange, vert, bleu nuit) et esprit adinkra, autour du vrai logo. */
-body { font-family: 'Montserrat', system-ui, sans-serif; }
-h1, h2, h3 { font-family: 'Playfair Display', Georgia, serif; }
+body {
+  font-family: var(--one-font-body);
+  font-size: 16px;
+  line-height: 1.65;
+  letter-spacing: 0;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+h1, h2, h3 {
+  font-family: var(--one-font-heading);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: 0;
+  text-wrap: pretty;
+}
+button, input, select, textarea { font-family: inherit; letter-spacing: 0; }
+[dir='rtl'] {
+  --one-font-body: 'Noto Sans Arabic', 'Montserrat', system-ui, sans-serif;
+  --one-font-heading: 'Noto Sans Arabic', 'Playfair Display', serif;
+}
 .wl-top, .sim-top, .one-topbar { position: relative; }
 .wl-top::after, .sim-top::after { content: ''; position: absolute; left: 0; right: 0; bottom: -26px; height: 22px; background: var(--one-bogolan) repeat-x center / auto 22px; opacity: .9; pointer-events: none; }
 .wl-foot, .one-footer { background-image: linear-gradient(color-mix(in oklab, var(--one-earth) 85%, transparent), color-mix(in oklab, var(--one-earth) 85%, transparent)), var(--one-bogolan); background-size: auto, auto 48px; color: var(--one-cream) !important; }
