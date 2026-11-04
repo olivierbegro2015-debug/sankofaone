@@ -5,6 +5,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { generateFormalizationDossier, generateKoraContract, generateCepiciPack } from './documents.server';
 import { koraTemplate, contractError, KORA_TEMPLATES } from './kora';
 import { countryPack, requiresStaffReview } from './countries';
+import { adminScope } from './adminScope';
 import { dossierChecks, EVIDENCE_FIELDS, WORKFLOW_FIELDS, evidenceError } from './compliance';
 import type { AuditItem, Business, Connector, DocumentItem, LedgerEntry, LedgerLine, RecordItem, ResourceKind, Session } from './types';
 
