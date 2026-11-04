@@ -3,7 +3,7 @@
 Objectif : plateforme complète et prête pour la production (pas de migration /legacy ni espace-client).
 
 ## Informations nationales — 4 novembre
-- [ ] Adapter les pages pays et le simulateur : monnaie, organismes et pièces avec sources et portée explicite.
+- [x] Pages pays et simulateur : codes monétaires nationaux, tarifs non-XOF sur devis sans faux taux, devis CEPICI réservé à CI ; neuf organismes supplémentaires sourcés et premières listes documentaires GH/KE/ZA/CV à portée explicite.
 - [ ] Valider les exigences exhaustives par forme juridique et pays — sources officielles et validation locale nécessaires ; aucune conformité universelle présumée.
 
 ## Versions Android et iOS

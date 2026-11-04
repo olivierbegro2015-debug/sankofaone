@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { COUNTRIES, countryPack } from './countries';
 import { canUseIvorianFees, localTariff } from './countryPresentation';
+import { countryLocal } from './countryLocal';
+import { NATIONAL_DOCUMENTS } from './nationalDocuments';
 
 describe('National currency and fee boundaries', () => {
   it('keeps national currencies distinct from FCFA', () => {
@@ -18,5 +20,11 @@ describe('National currency and fee boundaries', () => {
   it('limits CEPICI and lease estimates to Côte d’Ivoire', () => {
     expect(canUseIvorianFees('CI')).toBe(true);
     for (const c of COUNTRIES.filter(c => c.code !== 'CI')) expect(canUseIvorianFees(c.code)).toBe(false);
+  });
+  it('does not treat a known agency as certified document requirements', () => {
+    expect(countryLocal('SN', 'fr').confirmed).toBe(false);
+    expect(countryLocal('LY', 'ar').forms).toEqual([]);
+    expect(NATIONAL_DOCUMENTS.GH?.authority).toBe('Office of the Registrar of Companies (ORC)');
+    expect(NATIONAL_DOCUMENTS.GH?.documents).toContain('Incorporation forms / Form 3');
   });
 });
