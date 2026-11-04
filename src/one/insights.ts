@@ -11,9 +11,9 @@ export interface Deadline { id: string; title: string; dueDate: string; status: 
 export function deadlines(records: RecordItem[], now = new Date()): Deadline[] {
   const today = dayKey(now);
   return records
-    .filter(r => r.kind === 'obligations' && OPEN(r.status) && typeof r.data.dueDate === 'string' && /^\d{4}-\d{2}-\d{2}/.test(String(r.data.dueDate)))
+    .filter(r => r.kind === 'obligations' && OPEN(r.status) && typeof r.data['dueDate'] === 'string' && /^\d{4}-\d{2}-\d{2}/.test(String(r.data['dueDate'])))
     .map(r => {
-      const due = String(r.data.dueDate).slice(0, 10);
+      const due = String(r.data['dueDate']).slice(0, 10);
       const daysLeft = Math.round((Date.parse(due) - Date.parse(today)) / 86_400_000);
       return { id: r.id, title: r.title, dueDate: due, status: r.status, overdue: daysLeft < 0, daysLeft };
     })
@@ -42,7 +42,7 @@ export function readinessScore(records: RecordItem[], documents: DocumentItem[],
   return { score: parts.reduce((s, p) => s + p.points, 0), parts };
 }
 
-export const invoiceAmount = (r: RecordItem) => Number(r.data.quantity || 0) * Number(r.data.unitPrice || 0) || Number(r.data.amount || 0);
+export const invoiceAmount = (r: RecordItem) => Number(r.data['quantity'] || 0) * Number(r.data['unitPrice'] || 0) || Number(r.data['amount'] || 0);
 
 /** Last 12 months of invoiced amounts (by creation month), oldest first. */
 export function monthlyRevenue(records: RecordItem[], now = new Date()): { month: string; total: number }[] {
