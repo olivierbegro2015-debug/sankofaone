@@ -16,6 +16,7 @@ import { UI_LANGS, isUiLang, officialUiLang } from './i18n';
 import { useUiLang } from './useUiLang';
 import { rememberReferralFromUrl } from './ReferralCard';
 import { signupSchema } from './signup';
+import { CountrySelect } from './CountrySelect';
 
 const spaces = [
   { id: 'create', icon: CirclePlus }, { id: 'manage', icon: BriefcaseBusiness }, { id: 'secure', icon: ShieldCheck }, { id: 'grow', icon: TrendingUp },
@@ -173,10 +174,7 @@ export function Welcome({ country }: { country?: string } = {}) {
 
     <section className="wl-flags" aria-labelledby="wl-flags-title">
       <h2 id="wl-flags-title">{t.countriesSub}</h2>
-      <select className="wl-country-select" aria-label={t.countries} value={c ? c.code.toLowerCase() : ""} onChange={e => { if (e.target.value) void navigate({ to: '/pays/$code', params: { code: e.target.value } }); }}>
-        <option value="" disabled>🌍 {t.countries}</option>
-        {[...COUNTRIES].sort((a, b) => a.name.localeCompare(b.name, 'fr')).map(c => <option key={c.code} value={c.code.toLowerCase()}>{c.flag} {c.name}</option>)}
-      </select>
+      <CountrySelect label={t.countries} value={c?.code.toLowerCase() ?? ''} onChange={code => { void navigate({ to: '/pays/$code', params: { code } }); }} />
     </section>
 
     <section className="wl-price" id="offres">

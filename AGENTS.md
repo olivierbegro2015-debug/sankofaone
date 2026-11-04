@@ -30,4 +30,5 @@
 - Publisher legal info, contacts and social links live in src/one/legal.ts and feed the shared SiteFooter and legal pages. Why: one source for company details.
 - Lease estimates and generated lease clauses use the same browser-safe fee calculation. Why: keep minimums and proportional fees consistent across pages and documents.
 - Public DGI portal buttons share TaxPortalLinks; they never imply active tax certification or API access. Why: keep official destinations consistent across simulator, formalization and management.
+- CountrySelect uses bundled flag graphics in the shared select control rather than emoji-only native options. Why: country flags render consistently across desktop and mobile platforms.
 - Signup contact validation uses a shared Zod schema and a profile-creation trigger; phone-only signup depends on hosted SMS availability. Why: accept contact choices without bypassing verification or trusting metadata for identity.
