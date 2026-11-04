@@ -1,0 +1,81 @@
+import { useMemo, useState } from 'react';
+import { ArrowRight, CheckCircle2, ChevronLeft, ChevronRight, Circle, Clock3 } from 'lucide-react';
+import { deadlines, invoiceAmount, monthGrid, monthlyRevenue, readinessScore } from './insights';
+import { L, appLocale } from './appI18n';
+import { STATUS_LABELS, type Workspace } from './types';
+import './insights.css';
+
+const fmt = (n: number) => new Intl.NumberFormat(appLocale(), { maximumFractionDigits: 0 }).format(n);
+const dayMonth = (iso: string) => { const d = new Date(iso + 'T00:00:00Z'); return { d: d.getUTCDate(), m: new Intl.DateTimeFormat(appLocale(), { month: 'short', timeZone: 'UTC' }).format(d).replace('.', '').toUpperCase() }; };
+
+function Ring({ value, label }: { value: number; label: string }) {
+  return <div className="ins-ring" style={{ ['--v' as string]: value }} role="img" aria-label={`${value} % ${label}`}><div><strong>{value} %</strong><small>{label}</small></div></div>;
+}
+
+/** Tableau de bord : indicateur de préparation, échéances et accès Djeli. */
+export function DashboardInsights({ workspace, onDeadlines, onDjeli }: { workspace: Workspace; onDeadlines: () => void; onDjeli: () => void }) {
+  const { score, parts } = useMemo(() => readinessScore(workspace.records, workspace.documents), [workspace]);
+  const dl = useMemo(() => deadlines(workspace.records).filter(d => d.daysLeft <= 60).slice(0, 3), [workspace]);
+  return <div className="ins-grid">
+    <section className="ins-card">
+      <header><div><h2>{L('Votre activité en un coup d’œil')}</h2><p>{L('Indicateur de préparation interne, non officiel')}</p></div></header>
+      <div className="ins-score"><Ring value={score} label={L('préparation')} />
+        <ul>{parts.map(p => <li key={p.label}>{p.done ? <CheckCircle2 size={20} className="ok" /> : <Circle size={20} className="todo" />}<span><strong>{L(p.label)}</strong><small>{p.points} / {p.max}</small></span></li>)}</ul></div>
+    </section>
+    <section className="ins-card ins-dark">
+      <header><div><h2>{L('Djeli, votre assistant IA')}</h2><p>{L('Disponible 24h/24')}</p></div></header>
+      <p className="ins-quote">« {L('Quelles sont mes prochaines échéances fiscales ?')} »</p>
+      <button className="ins-btn" onClick={onDjeli}>{L('Poser une question')} <ArrowRight size={16} /></button>
+    </section>
+    <section className="ins-card ins-wide">
+      <header><div><h2>{L('Vos prochaines échéances')}</h2></div><button className="ins-link" onClick={onDeadlines}>{L('Voir tout')} <ArrowRight size={14} /></button></header>
+      {dl.length ? <ul className="ins-deadlines">{dl.map(d => { const x = dayMonth(d.dueDate); return <li key={d.id}><span className="ins-date"><b>{x.d}</b>{x.m}</span><span><strong>{d.title}</strong><small>{d.overdue ? L('Échéance dépassée') : `${L('Dans')} ${d.daysLeft} ${L('jours')}`}</small></span><em className={d.overdue ? 'late' : ''}>{L(STATUS_LABELS[d.status] ?? d.status)}</em></li>; })}</ul>
+        : <p className="ins-empty">{L('Aucune échéance dans les 60 prochains jours.')}</p>}
+    </section>
+  </div>;
+}
+
+/** Fiscalis 360 : calendrier mensuel des obligations. */
+export function FiscalCalendar({ workspace }: { workspace: Workspace }) {
+  const now = new Date();
+  const [ym, setYm] = useState({ y: now.getUTCFullYear(), m: now.getUTCMonth() });
+  const all = useMemo(() => deadlines(workspace.records), [workspace]);
+  const cells = monthGrid(ym.y, ym.m, all);
+  const today = now.toISOString().slice(0, 10);
+  const next = all.find(d => !d.overdue);
+  const shift = (k: number) => setYm(p => { const d = new Date(Date.UTC(p.y, p.m + k, 1)); return { y: d.getUTCFullYear(), m: d.getUTCMonth() }; });
+  const title = new Intl.DateTimeFormat(appLocale(), { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(ym.y, ym.m, 1)));
+  return <section className="ins-fiscal">
+    <div className="ins-kpis">
+      <div className="ins-kpi dark"><small>{L('Échéances à suivre')}</small><strong>{all.length}</strong></div>
+      <div className="ins-kpi"><small>{L('Prochaine échéance')}</small><strong>{next ? new Intl.DateTimeFormat(appLocale(), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(next.dueDate + 'T00:00:00Z')) : '—'}</strong>{next && <em>{L('Dans')} {next.daysLeft} {L('jours')}</em>}</div>
+      <div className="ins-kpi"><small>{L('Échéances dépassées')}</small><strong>{all.filter(d => d.overdue).length}</strong></div>
+    </div>
+    <div className="ins-card">
+      <header><h2 className="ins-cap">{title}</h2><div className="ins-nav"><button aria-label={L('Mois précédent')} onClick={() => shift(-1)}><ChevronLeft size={16} /></button><button onClick={() => setYm({ y: now.getUTCFullYear(), m: now.getUTCMonth() })}>{L('Aujourd’hui')}</button><button aria-label={L('Mois suivant')} onClick={() => shift(1)}><ChevronRight size={16} /></button></div></header>
+      <div className="ins-cal">{['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'].map(d => <b key={d}>{L(d)}</b>)}
+        {cells.map(c => <span key={c.date} className={`${c.inMonth ? '' : 'out'} ${c.date === today ? 'today' : ''} ${c.due.length ? 'due' : ''}`} title={c.due.map(d => d.title).join(', ')}>{Number(c.date.slice(8))}{c.due.length > 0 && <i />}</span>)}</div>
+    </div>
+  </section>;
+}
+
+/** My Business : chiffre d’affaires, factures, évolution et factures récentes. */
+export function BusinessPilot({ workspace }: { workspace: Workspace }) {
+  const invoices = workspace.records.filter(r => r.kind === 'invoices');
+  const months = useMemo(() => monthlyRevenue(workspace.records), [workspace]);
+  const total = invoices.reduce((s, r) => s + invoiceAmount(r), 0);
+  const pending = invoices.filter(r => r.status !== 'APPROVED');
+  const max = Math.max(1, ...months.map(m => m.total));
+  return <section className="ins-pilot">
+    <div className="ins-kpis">
+      <div className="ins-kpi dark"><small>{L('Chiffre d’affaires facturé')}</small><strong>{fmt(total)} <sub>FCFA</sub></strong></div>
+      <div className="ins-kpi"><small>{L('Factures émises')}</small><strong>{invoices.length}</strong><em>{invoices.length - pending.length} {L('validées')}</em></div>
+      <div className="ins-kpi"><small>{L('À valider')}</small><strong>{fmt(pending.reduce((s, r) => s + invoiceAmount(r), 0))} <sub>FCFA</sub></strong><em>{pending.length} {L('factures')}</em></div>
+    </div>
+    <div className="ins-card">
+      <header><div><h2>{L('Évolution de votre activité')}</h2><p>{L('Montants facturés sur 12 mois')}</p></div></header>
+      <div className="ins-bars">{months.map(m => <div key={m.month} title={`${m.month} · ${fmt(m.total)} FCFA`}><span style={{ height: `${Math.max(3, (m.total / max) * 100)}%` }} /><small>{new Intl.DateTimeFormat(appLocale(), { month: 'narrow', timeZone: 'UTC' }).format(new Date(m.month + '-01T00:00:00Z'))}</small></div>)}</div>
+    </div>
+    {invoices.length > 0 && <div className="ins-card"><header><h2>{L('Factures récentes')}</h2></header><ul className="ins-invoices">{[...invoices].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 5).map(r => <li key={r.id}><Clock3 size={16} /><strong>{r.title}</strong><span>{String(r.data['client'] || '')}</span><b>{fmt(invoiceAmount(r))} FCFA</b><em className={r.status === 'APPROVED' ? 'ok' : ''}>{L(STATUS_LABELS[r.status] ?? r.status)}</em></li>)}</ul></div>}
+  </section>;
+}
