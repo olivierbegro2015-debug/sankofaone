@@ -1,0 +1,4 @@
+CREATE OR REPLACE FUNCTION public.allocate_document_version() RETURNS trigger LANGUAGE plpgsql SET search_path=public AS $$ BEGIN PERFORM 1 FROM public.businesses WHERE id=NEW.business_id FOR UPDATE; SELECT COALESCE(MAX(version),0)+1 INTO NEW.version FROM public.documents WHERE business_id=NEW.business_id AND name=NEW.name; RETURN NEW; END; $$;
+CREATE TRIGGER documents_version_serial BEFORE INSERT ON public.documents FOR EACH ROW EXECUTE FUNCTION public.allocate_document_version();
+CREATE TRIGGER documents_no_delete BEFORE DELETE ON public.documents FOR EACH ROW EXECUTE FUNCTION public.block_change();
+REVOKE ALL ON FUNCTION public.allocate_document_version() FROM PUBLIC,anon,authenticated;

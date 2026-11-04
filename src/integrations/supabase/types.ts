@@ -373,6 +373,7 @@ export type Database = {
           data: Json
           id: string
           kind: string
+          revision: number
           status: string
           title: string
           updated_at: string
@@ -383,6 +384,7 @@ export type Database = {
           data?: Json
           id?: string
           kind: string
+          revision?: number
           status: string
           title: string
           updated_at?: string
@@ -393,6 +395,7 @@ export type Database = {
           data?: Json
           id?: string
           kind?: string
+          revision?: number
           status?: string
           title?: string
           updated_at?: string
@@ -457,6 +460,16 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      finalize_sankofa_payment: {
+        Args: {
+          p_amount: number
+          p_currency: string
+          p_payload: Json
+          p_status: string
+          p_transaction: string
+        }
+        Returns: boolean
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -465,6 +478,10 @@ export type Database = {
         Returns: boolean
       }
       is_member: { Args: { _business: string }; Returns: boolean }
+      prepare_sankofa_payment: {
+        Args: { p_product: string; p_transaction: string; p_user: string }
+        Returns: Json
+      }
     }
     Enums: {
       app_role: "admin" | "client"

@@ -124,7 +124,7 @@
 /* Charte africaine chatoyante : bande kente, accents terre cuite / or / vert */
 .one-welcome-top, .one-topbar { border-bottom: 6px solid transparent; border-image: var(--one-kente) 1; }
 .one-welcome-story { border-bottom: 7px solid transparent; border-image: var(--one-kente) 1; }
-.one-sidebar { border-top: 6px solid transparent; border-image: var(--one-kente) 1; background: linear-gradient(180deg, var(--one-paper), var(--one-wash)); }
+.one-sidebar { border-top: 6px solid transparent; border-image: var(--one-kente) 1; background: var(--one-paper); }
 .one-space-card, .one-panel { border-top: 4px solid var(--one-coral); }
 .one-space-card:nth-child(4n+2) { border-top-color: var(--one-gold); }
 .one-space-card:nth-child(4n+3) { border-top-color: var(--one-kente-green); }

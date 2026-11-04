@@ -24,7 +24,7 @@ const initial: Record<ResourceKind, Values> = {
 
 export function RecordDialog({ kind, business, item, onClose, onSaved }: Props) {
   const [title, setTitle] = useState(item?.title ?? '');
-  const [values, setValues] = useState<Values>(() => Object.fromEntries(Object.entries({ ...initial[kind], ...(kind === 'formalizations' ? { companyName: business.name, activity: business.activity, legalForm: business.legalForm, manager: '' } : {}) }).map(([key, value]) => [key, item?.data[key] ?? value])));
+  const [values, setValues] = useState<Values>(() => ({ ...initial[kind], ...(kind === 'formalizations' ? { companyName: business.name, activity: business.activity, legalForm: business.legalForm, manager: '' } : {}), ...item?.data }));
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const dialog = useRef<HTMLDivElement>(null);
@@ -90,11 +90,11 @@ export function RecordDialog({ kind, business, item, onClose, onSaved }: Props) 
             {input('companyName', 'Dénomination de l’entreprise')}
             <label className="one-r-field" htmlFor={`${fieldId}-form`}><span>{L("Forme juridique *")}</span><select id={`${fieldId}-form`} value={String(values.legalForm)} onChange={(e) => set('legalForm', e.target.value)} disabled={pending}>{['EI', 'SARLU', 'SARL', 'SASU', 'SAS', 'SA', 'SCOOPS', 'COOP-CA', 'ASSOCIATION', 'ONG', 'FONDATION'].map((form) => <option key={form}>{form}</option>)}</select></label>
             {input('manager', 'Nom du dirigeant')}{area('activity', 'Activité principale', 'Décrivez votre activité réelle')}{input('address', 'Adresse du siège', { full: true, placeholder: L("Commune, quartier, rue et repère") })}
-            <div className="one-r-note one-r-full"><ShieldCheck size={17} /><span>Pays : {countryName(business.country)}. Pièces et règles nationales à contrôler humainement ; rattachez vos pièces au dossier après sa création. Honoraires et frais officiels restent à chiffrer et à valider.</span></div>
+            <div className="one-r-note one-r-full"><ShieldCheck size={17} /><span>Pays : {countryName(business.country)}. Rattachez vos pièces au dossier après sa création pour le contrôle des pièces.</span></div>
           </>}
           {kind === 'invoices' && <>{input('client', 'Nom du client', { full: true })}{area('description', 'Description de la prestation', 'Nature des biens ou services', false)}{input('quantity', 'Quantité', { type: 'number', min: 1 })}{input('unitPrice', 'Prix unitaire (FCFA)', { type: 'number', min: 1 })}<div className="one-r-total one-r-full"><span>{L("Montant du brouillon")}</span><strong>{new Intl.NumberFormat('fr-FR').format(Number(values.quantity || 0) * Number(values.unitPrice || 0))} <small>FCFA</small></strong></div><div className="one-r-note one-r-full"><ShieldCheck size={17} /><span>{L("Aucune taxe n’est présumée. Ce brouillon n’est pas une facture certifiée. Profil fiscal et circuit DGI doivent être validés avant émission officielle.")}</span></div></>}
           {kind === 'contracts' && <>
-            <label className="one-r-field one-r-full" htmlFor={`${fieldId}-tpl`}><span>{L("Modèle de contrat *")}</span><select id={`${fieldId}-tpl`} value={String(values.template ?? 'SERVICES')} onChange={(e) => set('template', e.target.value)} disabled={pending}>{KORA_TEMPLATES.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}</select></label>
+            <label className="one-r-field one-r-full" htmlFor={`${fieldId}-tpl`}><span>{L("Modèle de contrat *")}</span><select id={`${fieldId}-tpl`} value={String(values.template ?? 'SERVICES')} onChange={(e) => setValues({ template: e.target.value, counterparty: String(values.counterparty ?? ''), counterpartyAddress: String(values.counterpartyAddress ?? '') })} disabled={pending}>{KORA_TEMPLATES.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}</select></label>
             {(koraTemplate(values.template) ?? KORA_TEMPLATES[0]).fields.map(f => f.type === 'area' ? <span key={f.key} className="one-r-full">{area(f.key, f.label)}</span> : <span key={f.key}>{input(f.key, f.label, { type: f.type ?? 'text', min: f.type === 'number' ? 0 : undefined })}</span>)}
             <div className="one-r-note one-r-full"><ShieldCheck size={17} /><span>{L("Sankofa One rédige automatiquement le contrat selon l’OHADA et le droit ivoirien dès la soumission ; le PDF arrive dans votre coffre. Relecture Legalis Africa avant signature.")}</span></div>
           </>}

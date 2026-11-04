@@ -13,7 +13,7 @@ export const sankofaApi = createServerFn({ method: 'POST' })
     const { createEngine, ApiError } = await import('./engine.server');
     try {
       const { data: profile } = await context.supabase.from('profiles').select('name,email').eq('id', context.userId).maybeSingle();
-      const email = (profile?.email || (context.claims as { email?: string })?.email || '') as string;
+      const email = ((context.claims as { email?: string })?.email || '') as string;
       const actor = { id: context.userId, name: profile?.name || email.split('@')[0] || 'Utilisateur', email };
       const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
       const result = await createEngine(supabaseAdmin, actor).handle(data.method, data.path, data.body);

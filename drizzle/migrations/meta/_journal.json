@@ -71,6 +71,20 @@
       "when": 1793769976429,
       "tag": "0009_lock_referral_code",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1793774998262,
+      "tag": "0010_secure_accounts_workflows_and_payment_finalization",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1793775305672,
+      "tag": "0011_immutable_document_version_allocation",
+      "breakpoints": true
     }
   ]
 }

@@ -3,7 +3,7 @@
 // Every call is scoped to a verified user; membership is checked before any read or write.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { generateFormalizationDossier, generateKoraContract, generateCepiciPack } from './documents.server';
-import { koraTemplate, koraMissing, KORA_TEMPLATES } from './kora';
+import { koraTemplate, contractError, KORA_TEMPLATES } from './kora';
 import { countryPack, requiresStaffReview } from './countries';
 import { dossierChecks, EVIDENCE_FIELDS, WORKFLOW_FIELDS, evidenceError } from './compliance';
 import type { AuditItem, Business, Connector, DocumentItem, LedgerEntry, LedgerLine, RecordItem, ResourceKind, Session } from './types';
@@ -78,6 +78,7 @@ export function validateData(kind: ResourceKind, raw: unknown, previous?: Data):
     if ('reference' in incoming) fail(400, 'SERVER_CALCULATED', 'La référence est calculée côté serveur.');
   }
   const result = { ...previous, ...incoming };
+  if (kind === 'contracts') { const error = contractError(result); if (error) fail(400, 'INVALID_CONTRACT', error); }
   if (kind === 'invoices') {
     text(result.client, 'Client');
     const amount = positiveInteger(result.quantity, 'Quantité') * positiveInteger(result.unitPrice, 'Prix unitaire');
@@ -131,7 +132,7 @@ export const canTransition = (kind: ResourceKind, from: string, to: string) => B
 export const ownerOnlyStatus = (status: string) => ['APPROVED', 'PREPARED', 'CLOSED', 'WON'].includes(status);
 
 const toBusiness = (b: Row, role: string): Business => ({ id: b.id, name: b.name, legalForm: b.legal_form, country: b.country, activity: b.activity, city: b.city, status: b.status, role: role as Business['role'], publicProfile: Boolean(b.public_profile), publicDescription: b.public_description ?? '', publicPhone: b.public_phone ?? '' });
-const toRecord = (r: Row): RecordItem => ({ id: r.id, businessId: r.business_id, kind: r.kind, title: r.title, status: r.status, data: r.data ?? {}, createdAt: r.created_at, updatedAt: r.updated_at });
+const toRecord = (r: Row): RecordItem => ({ id: r.id, businessId: r.business_id, kind: r.kind, title: r.title, status: r.status, data: r.data ?? {}, createdAt: r.created_at, updatedAt: r.updated_at, revision: r.revision ?? 0 });
 const toDoc = (d: Row): DocumentItem => ({ id: d.id, businessId: d.business_id, name: d.name, category: d.category, mimeType: d.mime_type, size: d.size, checksum: d.checksum, version: d.version, createdAt: d.created_at });
 const toLedger = (j: Row): LedgerEntry => ({ id: j.id, businessId: j.business_id, label: j.label, date: j.date, lines: j.lines, documentId: j.document_id, status: j.status, createdAt: j.created_at });
 const toAudit = (a: Row): AuditItem => ({ id: a.id, businessId: a.business_id, actor: a.actor, action: a.action, targetId: a.target_id, createdAt: a.created_at, hash: a.hash });
@@ -270,9 +271,10 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
           if (download.error || !download.data || await sha(new Uint8Array(await download.data.arrayBuffer())) !== doc.checksum) fail(409, 'INVALID_EVIDENCE', 'L’intégrité de la pièce source ne peut pas être confirmée.');
           patch = { officialReference: reference, officialDate: date, officialDocumentId: documentId, officialSource: source, officialRecordedBy: actor.name, officialRecordedAt: now(), officialChecksum: doc.checksum, officialVerificationNote: note };
         }
-        const row = await q(db.from('records').update({ status: action, data: { ...current.data, ...patch }, updated_at: now() }).eq('id', current.id).eq('business_id', businessId).eq('status', current.status).select('*').single());
+        const row = await q(db.from('records').update({ status: action, data: { ...current.data, ...patch }, updated_at: now() }).eq('id', current.id).eq('business_id', businessId).eq('status', current.status).eq('revision', current.revision).select('*').maybeSingle());
+        if (!row) fail(409, 'CONCURRENT_UPDATE', 'Ce dossier a changé. Actualisez avant de réessayer.');
         await audit(businessId, `FORMALIZATION_${action}`, current.id);
-        await notifyOwners(businessId, action === 'DEPOSIT_REPORTED' ? 'Dépôt documenté par Legalis Africa' : 'Preuve externe contrôlée par Legalis Africa', 'Le suivi et la pièce source sont disponibles dans votre dossier. Contrôle humain, sans certification automatique.');
+        await notifyOwners(businessId, action === 'DEPOSIT_REPORTED' ? 'Dépôt documenté par Legalis Africa' : 'Preuve externe contrôlée par Legalis Africa', 'Le suivi et la pièce source vérifiée sont disponibles dans votre dossier.');
         return toRecord(row as Row);
       }
       if (parts[1] === 'dossier-documents' && method === 'GET') {
@@ -303,7 +305,8 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
           if (url.protocol !== 'https:') fail(400, 'INVALID_SOURCE', 'Indiquez une source nationale HTTPS.');
           fields.nationalSource = source; fields.nationalValidation = true;
         }
-        const row = await q(db.from('records').update({ status: action, data: fields, updated_at: now() }).eq('id', adminRecordId).eq('business_id', adminBusinessId).eq('status', 'IN_REVIEW').select('*').single());
+        const row = await q(db.from('records').update({ status: action, data: fields, updated_at: now() }).eq('id', adminRecordId).eq('business_id', adminBusinessId).eq('status', 'IN_REVIEW').eq('revision', current.revision).select('*').maybeSingle());
+        if (!row) fail(409, 'CONCURRENT_UPDATE', 'Ce dossier a changé. Actualisez avant de réessayer.');
         await audit(adminBusinessId, action === 'APPROVED' ? 'ADMIN_REVIEW_APPROVED' : 'ADMIN_REVIEW_RETURNED', adminRecordId);
         await notifyOwners(adminBusinessId,
           action === 'APPROVED' ? `« ${current.title} » validé par Legalis Africa` : `« ${current.title} » renvoyé pour compléments`,
@@ -447,7 +450,8 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       const t: Record<string, string[]> = { DRAFT: ['IN_REVIEW'], IN_REVIEW: ['DRAFT', 'APPROVED'] };
       if (!t[row!.status]?.includes(status)) fail(409, 'INVALID_TRANSITION', 'Cette transition de statut comptable n’est pas autorisée.');
       if (status === 'APPROVED') owner(business);
-      const updated = await q(db.from('journal').update({ status }).eq('id', row!.id).eq('business_id', bid).select('*').single());
+      const updated = await q(db.from('journal').update({ status }).eq('id', row.id).eq('business_id', bid).eq('status', row.status).select('*').maybeSingle());
+      if (!updated) fail(409, 'CONCURRENT_UPDATE', 'Cette écriture a changé. Actualisez avant de réessayer.');
       await audit(bid, `JOURNAL_${status}`, row!.id);
       return toLedger(updated as Row);
     }
@@ -495,10 +499,9 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
           await checkDossier(business, { ...current, data: fields });
         }
         if (kind === 'contracts' && status === 'IN_REVIEW') {
-          const tpl = koraTemplate(fields.template);
-          if (!tpl) fail(400, 'INVALID_INPUT', 'Choisissez un modèle de contrat.');
-          const missing = koraMissing(tpl!, fields);
-          if (missing.length) fail(409, 'MISSING_FIELDS', `Complétez avant soumission : ${missing.join(', ')}.`);
+          const error = contractError(fields, true);
+          if (error) fail(409, 'MISSING_FIELDS', error);
+          if (business.country !== 'CI') fail(409, 'NATIONAL_CONTRACT_REQUIRED', 'Ces modèles utilisent le droit ivoirien. Une adaptation au droit du pays de votre entreprise est nécessaire.');
         }
         if (kind === 'obligations' && status === 'CLOSED' && !(await hasDocument(bid, fields.proofDocumentId))) fail(409, 'MISSING_PROOF', 'Un justificatif de cette entreprise est requis pour clôturer l’obligation.');
         if (kind === 'financing' && status === 'PREPARED') {
@@ -507,20 +510,28 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         }
       }
       if (kind === 'financing' && o.data && d.consent === true && current.data.consent !== true) { owner(business); fields.consentAt = now(); fields.consentScope = 'LOCAL_PREPARATION_ONLY'; }
-      const row = await q(db.from('records').update({ title, status, data: fields, updated_at: now() }).eq('id', current.id).eq('business_id', bid).select('*').single());
+      // Build documents before locking the record: failures leave an editable draft.
+      const generated: { id: string; action: string }[] = [];
+      const draft = { ...current, title, data: fields, status };
+      if (status === 'IN_REVIEW' && current.status !== 'IN_REVIEW') {
+        if (kind === 'contracts') generated.push({ id: await generateKoraContract(db, business, draft), action: 'CONTRACT_GENERATED' });
+        if (kind === 'formalizations') {
+          generated.push({ id: await generateFormalizationDossier(db, business, draft, actor.name), action: 'FORMALIZATION_DOSSIER_GENERATED' });
+          if (business.country === 'CI') for (const id of await generateCepiciPack(db, business, draft)) generated.push({ id, action: 'CEPICI_DRAFT_GENERATED' });
+        }
+      }
+      const row = await q(db.from('records').update({ title, status, data: fields, updated_at: now() }).eq('id', current.id).eq('business_id', bid).eq('status', current.status).eq('revision', current.revision).select('*').maybeSingle());
+      if (!row) fail(409, 'CONCURRENT_UPDATE', 'Ce dossier a changé. Actualisez avant de réessayer.');
       await audit(bid, isRevocation ? 'FINANCING_CONSENT_REVOKED' : `${kind.toUpperCase()}_${status !== current.status ? status : 'UPDATED'}`, current.id);
       if (status !== current.status && status !== 'DRAFT') {
         await notifyOwners(bid, `« ${title} » : ${statusFr[status] ?? status}`, `Le statut de votre dossier a été mis à jour dans votre espace Sankofa One.`);
       }
       if (kind === 'contracts' && status === 'IN_REVIEW' && current.status !== 'IN_REVIEW') {
-        const docId = await generateKoraContract(db, business, toRecord(row as Row));
-        await audit(bid, 'KORA_CONTRACT_GENERATED', docId);
+        for (const doc of generated) await audit(bid, doc.action, doc.id);
         await notifyOwners(bid, 'Votre contrat est rédigé', 'Le projet de contrat PDF est disponible dans votre coffre ; Legalis Africa le relit avant signature.');
       }
       if (kind === 'formalizations' && status === 'IN_REVIEW' && current.status !== 'IN_REVIEW') {
-        const docId = await generateFormalizationDossier(db, business, toRecord(row as Row), actor.name);
-        await audit(bid, 'FORMALIZATION_DOSSIER_GENERATED', docId);
-        for (const packId of await generateCepiciPack(db, business, toRecord(row as Row))) await audit(bid, 'CEPICI_DRAFT_GENERATED', packId);
+        for (const doc of generated) await audit(bid, doc.action, doc.id);
         await notifyOwners(bid, 'Votre dossier de formalisation est prêt', 'Le dossier PDF généré automatiquement est disponible dans votre coffre de documents.');
       }
       return toRecord(row as Row);

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowDownToLine, ArrowRight, Bell, BookOpen, BriefcaseBusiness, Building2, CalendarDays, Check, ChevronDown, ChevronRight, CircleHelp, CirclePlus, Clock3, FileCheck2, FileText, FolderClosed, Handshake, LayoutDashboard, Menu, MessageCircle, Plus, Search, ShieldCheck, Sparkles, TrendingUp, Wallet, X } from 'lucide-react';
 import type { Business, NotificationItem, RecordItem, ResourceKind, Session, Space, Workspace } from './types';
 import { KIND_LABELS, STATUS_LABELS } from './types';
-import { request } from './api';
+import { request, clearOfflinePrivateData } from './api';
 import { supabase } from '@/integrations/supabase/client';
 import { Welcome } from './Welcome';
 import { L, setAppLang, appLocale } from './appI18n';
@@ -81,7 +81,7 @@ export default function OneApp() {
   useEffect(() => {
     let live = true;
     const load = async (signedIn: boolean) => {
-      if (!signedIn) { if (live) { setSession(null); setWorkspace(null); setActiveId(''); setInitializing(false); } return; }
+      if (!signedIn) { clearOfflinePrivateData(); if (live) { setSession(null); setWorkspace(null); setActiveId(''); setInitializing(false); } return; }
       try { const data = await request<Session>('/v2/session'); if (live) { setSession(data); setActiveId(p => data.businesses.some(b => b.id === p) ? p : data.businesses[0]?.id || ''); } }
       catch { if (live) setSession(null); }
       finally { if (live) setInitializing(false); }
@@ -157,7 +157,7 @@ export default function OneApp() {
     <div className="one-main">
       <header className="one-topbar"><select className="wl-lang" aria-label={L("Langue / Language")} value={lang} onChange={e => { if (isUiLang(e.target.value)) setLang(e.target.value); }}>{UI_LANGS.map(([c, l]) => <option key={c} value={c}>{l}</option>)}</select><div className="one-breadcrumb"><button className="one-icon-button one-menu-button" aria-label={L("Ouvrir le menu")} onClick={() => setMenu(true)}><Menu size={22} /></button><span>{L("Mon espace")}</span><ChevronRight size={13} /><strong>{L(titles[space])}</strong></div><div className="one-topbar-right"><div className="one-search"><Search size={17} /><input aria-label={L("Rechercher dans mes dossiers")} placeholder={L("Rechercher un dossier…")} value={search} onChange={e => setSearch(e.target.value)} /><span>⌕</span>{search && <div className="one-search-results"><strong>{L("Dans cette entreprise")}</strong>{matches.length ? matches.slice(0, 7).map(r => <button key={r.id} onClick={() => { go(spaceForKind[r.kind], r.kind); setDialog({ kind: r.kind, item: r }); }}><FileText size={16} /><span>{r.title}<small>{L(KIND_LABELS[r.kind] ?? String(r.kind))}</small></span><ArrowRight size={14} /></button>) : <p>{L("Aucun dossier trouvé.")}</p>}</div>}</div><span className="one-country"><span>{countryPack(business?.country ?? 'CI')?.flag}</span>{countryName(business?.country ?? 'CI')}</span><button className={`one-icon-button ${notifications ? 'selected' : ''}`} aria-label={L("Afficher les notifications")} aria-expanded={notifications} onClick={() => setNotifications(v => !v)}><Bell size={20} />{(tasks.length > 0 || notes.some(n => !n.readAt)) && <i />}</button></div>{notifications && <section className="one-notification-panel" aria-label={L("Notifications")}><div><strong>{L("Notifications")}</strong><button className="one-icon-button" aria-label={L("Fermer les notifications")} onClick={() => setNotifications(false)}><X size={17} /></button></div>{notes.length > 0 && <>{notes.slice(0, 5).map(n => <div key={n.id} className="one-notification-item"><span className="one-note-icon"><Bell size={16} /></span><span><strong>{n.title}</strong><small>{n.body} · {date(n.createdAt)}</small></span></div>)}</>}{tasks.length ? tasks.slice(0, 5).map(r => <button key={r.id} onClick={() => go(spaceForKind[r.kind], r.kind)}><span className="one-note-icon"><Clock3 size={17} /></span><span><strong>{r.title}</strong><small>{L(STATUS_LABELS[r.status] ?? String(r.status)) || r.status} · {date(r.updatedAt)}</small></span><ChevronRight size={16} /></button>) : !notes.length && <p>{L("Aucune action en attente pour cette entreprise.")}</p>}</section>}</header>
       <main id="one-content" className="one-content" tabIndex={-1}>
-        <div className="one-context-line"><span><span className="one-live-dot" /> {L("Espace de développement · Données de démonstration")}</span><span>{new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date())}</span></div>
+        <div className="one-context-line"><span><span className="one-live-dot" /> {L("Votre espace Sankofa One")}</span><span>{new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date())}</span></div>
         <OfflineBar onSynced={refresh} />
         {error && <div className="one-error" role="alert">{error} <button onClick={() => void refresh()}>{L("Réessayer")}</button></div>}
         {!business ? <FirstBusiness onCreated={async id => { await loadSession(); setActiveId(id); go('home'); }} /> : !current ? <div className="one-loading" role="status">{error ? L("Les données ne sont pas disponibles.") : L("Chargement de votre entreprise…")}</div> : <>

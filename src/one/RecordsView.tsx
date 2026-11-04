@@ -32,7 +32,7 @@ const transitions = (kind: ResourceKind, item: RecordItem): { status: string; la
 const gateNote: Partial<Record<ResourceKind, string>> = {
   formalizations: 'Dépôt administratif fermé : mandat, pièces contrôlées et canal CEPICI habilité requis. Aucun numéro d’immatriculation ne sera créé sans preuve officielle.',
   invoices: 'Certification DGI et encaissements désactivés. Un brouillon ou une validation interne ne constitue pas une facture officielle ou un paiement confirmé.',
-  contracts: 'Signature électronique fermée : prestataire habilité, identité et pouvoirs vérifiés, document approuvé et dossier de preuve requis.',
+  contracts: 'Signature électronique simple disponible dans Mes documents. Les signatures qualifiées et les actes soumis à des formalités particulières nécessitent un prestataire habilité.',
   permits: 'Dépôt et approbation administratifs fermés. Un agrément ne peut être déclaré obtenu sans autorisation officielle vérifiée. La source, les critères et les dates restent soumis à revue.',
   financing: 'Transmission bancaire fermée. Un consentement spécifique, un partenaire habilité et une durée d’accès seront requis avant tout partage.',
 };

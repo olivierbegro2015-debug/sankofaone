@@ -26,7 +26,7 @@ function database(admin: boolean) {
       };
       function run() {
         tables[table] ??= [];
-        if (inserted) { tables[table].push(...inserted); const result = inserted; inserted = undefined; return result; }
+        if (inserted) { if (table === 'records') inserted.forEach((row: any) => { row.revision = 0; }); tables[table].push(...inserted); const result = inserted; inserted = undefined; return result; }
         const rows = tables[table].filter(row => filters.every(filter => filter(row)));
         if (update) rows.forEach(row => Object.assign(row, update));
         return rows;

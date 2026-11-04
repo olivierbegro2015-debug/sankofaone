@@ -2,6 +2,17 @@
 
 Objectif : plateforme complète et prête pour la production (pas de migration /legacy ni espace-client).
 
+## Demande du 4 novembre — corrections et contrats
+- [x] Audit : séparation des comptes hors ligne, protection des profils, révisions concurrentes, preuves d’écriture transactionnelles et chaîne d’audit sérialisée, paiements/parrainages transactionnels, documents immuables et versions sérialisées.
+- [x] Contrats : 13 catégories dont rédaction personnalisée ; champs et dates contrôlés, PDF vérifié depuis le compte demandeur.
+- [x] Retirer le terme « humain » des contrôles de création, sans retirer les vérifications.
+- [x] Fond blanc Akan et bouton « Simuler gratuitement ».
+- [x] Back-office du demandeur ouvert et vérifié avec indicateurs et dossiers chargés.
+- [ ] Vérification d’un paiement réel — compte marchand CinetPay absent.
+- [ ] Certification juridique de toutes les matières et pays — validation spécialisée des modèles et actes réglementés requise.
+- [ ] Vérification d’une restauration de sauvegarde hébergée — accès au dispositif de restauration non disponible dans les outils.
+- [ ] Analyse de sécurité approfondie — résultat en attente ; contrôle de base sans anomalie.
+
 ## Phase 1 — Authentification sécurisée & rôles
 - [x] Connexion e-mail + mot de passe, récupération de compte (existant)
 - [x] Connexion par code à usage unique (OTP) envoyé par e-mail

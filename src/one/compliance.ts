@@ -5,8 +5,8 @@ export const EVIDENCE_FIELDS = ['identityDocumentId', 'seatDocumentId', 'constit
 export const WORKFLOW_FIELDS = ['reviewNote', 'reviewedBy', 'reviewedAt', 'nationalSource', 'nationalValidation', 'depositReference', 'depositDate', 'depositAuthority', 'depositDocumentId', 'depositRecordedBy', 'depositRecordedAt', 'officialReference', 'officialDocumentId', 'officialSource', 'officialDate', 'officialRecordedBy', 'officialRecordedAt', 'officialChecksum', 'officialVerificationNote'];
 export const FORMALIZATION_STAGES = ['DRAFT', 'IN_REVIEW', 'APPROVED', 'DEPOSIT_REPORTED', 'OFFICIAL_PROOF_RECORDED'] as const;
 export const formalizationStageLabels: Record<string, string> = {
-  DRAFT: 'Demande préparée', IN_REVIEW: 'Revue humaine', APPROVED: 'Revue interne validée',
-  DEPOSIT_REPORTED: 'Dépôt renseigné par l’équipe', OFFICIAL_PROOF_RECORDED: 'Preuve externe contrôlée humainement',
+  DRAFT: 'Demande préparée', IN_REVIEW: 'Contrôle des pièces', APPROVED: 'Dossier validé',
+  DEPOSIT_REPORTED: 'Dépôt renseigné', OFFICIAL_PROOF_RECORDED: 'Preuve officielle vérifiée',
 };
 // Only the client's national ID card is mandatory. Other pieces can be prepared by Sankofa,
 // which lengthens the submission delay: non-personal pieces (seat, statutes) vs personal ones.
@@ -42,7 +42,7 @@ export function formalizationNextAction(status: string) {
 export function evidenceError(status: string, action: string, input: Record<string, unknown>, hasDocument: boolean) {
   if (formalizationNextAction(status) !== action) return 'Étape non autorisée. La revue puis le dépôt documenté sont obligatoires.';
   if (!hasDocument) return 'Choisissez une pièce originale appartenant à cette entreprise, différente du PDF préparatoire.';
-  if (action === 'DEPOSIT_REPORTED' && input['mandateConfirmed'] !== true) return 'Le mandat et l’habilitation du déposant doivent être contrôlés humainement.';
-  if (action === 'OFFICIAL_PROOF_RECORDED' && input['authenticityConfirmed'] !== true) return 'Le contrôle humain auprès de l’autorité émettrice est obligatoire.';
+  if (action === 'DEPOSIT_REPORTED' && input['mandateConfirmed'] !== true) return 'Le mandat et l’habilitation du déposant doivent être vérifiés.';
+  if (action === 'OFFICIAL_PROOF_RECORDED' && input['authenticityConfirmed'] !== true) return 'La vérification auprès de l’autorité émettrice est obligatoire.';
   return '';
 }

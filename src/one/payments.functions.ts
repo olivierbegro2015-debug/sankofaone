@@ -2,7 +2,6 @@ import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { PAYABLE } from './payments';
-import { referredPrice } from './referrals';
 
 export const startPayment = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
@@ -17,14 +16,10 @@ export const startPayment = createServerFn({ method: 'POST' })
     const transactionId = `SNK${Date.now()}${Math.floor(Math.random() * 1e6)}`;
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
     // Referral: 10 % off the referred client's first payment only.
-    const [{ data: ref }, { count: paidCount }, { count: discounted }] = await Promise.all([
-      supabaseAdmin.from('referrals').select('id').eq('referred_id', context.userId).eq('status', 'PENDING').maybeSingle(),
-      supabaseAdmin.from('payments').select('id', { count: 'exact', head: true }).eq('user_id', context.userId).eq('status', 'PAID'),
-      supabaseAdmin.from('payments').select('id', { count: 'exact', head: true }).eq('user_id', context.userId).gt('discount', 0).eq('status', 'PAID'),
-    ]);
-    const amount = ref && !paidCount && !discounted ? referredPrice(item.amount) : item.amount;
-    const { error } = await supabaseAdmin.from('payments').insert({ user_id: context.userId, product: data.product, amount, discount: item.amount - amount, transaction_id: transactionId });
+    const { data: reserved, error } = await supabaseAdmin.rpc('prepare_sankofa_payment', { p_user: context.userId, p_product: data.product, p_transaction: transactionId });
     if (error) { console.error('payment insert', error); return { ok: false as const, message: 'Paiement impossible pour le moment.' }; }
+    const amount = Number((reserved as { amount?: number } | null)?.amount);
+    if (!Number.isSafeInteger(amount) || amount <= 0 || amount > item.amount) return { ok: false as const, message: 'Paiement impossible pour le moment.' };
     const res = await fetch('https://api-checkout.cinetpay.com/v2/payment', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ apikey, site_id: siteId, transaction_id: transactionId, amount, currency: 'XOF', description: item.label, channels: 'ALL', notify_url: `${base}/api/public/cinetpay-notify`, return_url: `${base}/?paiement=${transactionId}` }),
