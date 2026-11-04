@@ -5,6 +5,7 @@ Ces projets Capacitor conservent le site TanStack Start hébergé, les comptes e
 ## Préparer le lancement
 
 Le guide détaillé de signature, comptes développeur et soumission est dans `mobile/PUBLICATION.md`.
+Les textes français, visuels de préparation et informations à fournir pour les fiches sont décrits dans `mobile/FICHES-BOUTIQUES.md` ; les captures finales devront provenir des applications installées.
 
 1. Publier d’abord le site à une adresse HTTPS stable. L’adresse configurée par défaut n’est pas encore publiée. Ne pas distribuer les applications avant cette étape.
 2. Si l’adresse change, définir `SANKOFA_MOBILE_URL` avec son origine HTTPS, puis exécuter `bun run mobile:sync`. N’utiliser ni adresse de prévisualisation ni identifiants dans cette variable.
