@@ -203,3 +203,9 @@
 .one-bankability p, .one-bankability small, .one-bankability .one-checklist span, .one-bankability .one-text-button { color: color-mix(in oklab, var(--one-sable) 82%, transparent) !important; }
 .one-bankability .one-completion strong { color: var(--one-or) !important; }
 .one-bankability .one-completion div i { background: var(--one-or) !important; }
+
+.wl-otp { position: relative; width: 100%; max-width: 26rem; }
+.wl-otp-input { position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; opacity: 0; z-index: 2; cursor: text; font-size: 16px !important; }
+.wl-otp-boxes { display: grid; grid-template-columns: repeat(6, 1fr); gap: .5rem; }
+.wl-otp-boxes span { aspect-ratio: 5 / 6; max-height: 4rem; display: grid; place-items: center; border: 1px solid color-mix(in oklab, var(--one-or) 45%, transparent); border-radius: .75rem; background: color-mix(in oklab, var(--one-noir) 85%, var(--one-or)); color: var(--one-sable); font: 700 1.6rem/1 ui-monospace, monospace; }
+.wl-otp:focus-within .wl-otp-boxes span.is-current { border-color: var(--one-or); box-shadow: 0 0 0 3px color-mix(in oklab, var(--one-or) 30%, transparent); }
