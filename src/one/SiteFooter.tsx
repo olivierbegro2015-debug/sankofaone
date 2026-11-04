@@ -17,6 +17,7 @@ export function SiteFooter() {
     catch { setMsg('Adresse e-mail invalide.'); }
   }
   return <footer className="sf">
+    <p className="sf-award" role="note">✦ LEGALIS AFRICA et SANKOFA, parmi les 10 startups primées au PAES 2026 de CDC CAPITAL</p>
     <div className="sf-grid">
       <section><h3>Contact</h3>
         <a href={COMPANY.phoneHref}><Phone size={16} /><span>Téléphone et WhatsApp<br /><b>{COMPANY.phone}</b></span></a>

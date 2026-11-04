@@ -180,3 +180,5 @@
 .one-app .one-plans article header strong, .one-app .one-plans article header span { color: var(--one-or) !important; }
 .one-app .one-content button:not([class*='nav']):not([role='tab']):not(.one-icon-button):disabled { background: color-mix(in oklab, var(--one-or) 45%, white) !important; color: var(--one-noir) !important; }
 @media (max-width: 1440px) { .one-topbar .one-logout-btn span { display: none; } .one-topbar .one-logout-btn { padding: 8px; } }
+
+.sf-award { margin: 0 0 1.25rem; padding: .7rem 1rem; text-align: center; font-weight: 700; letter-spacing: .04em; text-transform: none; color: var(--one-or) !important; border-top: 1px solid var(--one-or); border-bottom: 1px solid var(--one-or); }
