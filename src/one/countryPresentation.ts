@@ -26,6 +26,6 @@ export function localTariff(code: string, xofAmount: number, lang: UiLang, rates
   if (currency === 'XAF') return `${fcfa} (XAF)`;
   const c = convertXof(xofAmount, currency, rates);
   if (!c) return `${fcfa} · ${currency}`;
-  return `${c.fixed ? '' : '≈ '}${c.amount.toLocaleString('fr-FR')} ${currency} · ${fcfa}`;
+  return `${c.fixed ? '' : '≈ '}${c.amount.toLocaleString('fr-FR')} ${currency}`;
 }
 export const canUseIvorianFees = (code: string) => code === 'CI';

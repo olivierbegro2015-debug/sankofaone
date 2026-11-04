@@ -5,7 +5,7 @@ import { BadgeCheck, Phone } from 'lucide-react';
 import { getPublicBusiness } from '@/one/directory.functions';
 import { countryName } from '@/one/countries';
 import { SiteFooter } from '@/one/SiteFooter';
-import logo from '@/assets/sankofa-one-logo-deep.png';
+import logo from '@/assets/sankofa-one-logo-bright.png';
 import '@/one/directory.css';
 import '@/one/noir.css';
 
