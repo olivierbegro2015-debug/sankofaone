@@ -40,7 +40,7 @@ export function Welcome({ country }: { country?: string } = {}) {
   const [phoneEnabled, setPhoneEnabled] = useState(false);
   const [phoneVerification, setPhoneVerification] = useState(false);
   useEffect(() => {
-    void fetch(`${import.meta.env.VITE_SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY } }).then(r => r.ok ? r.json() : null).then(s => setPhoneEnabled(s?.external?.phone === true)).catch(() => setPhoneEnabled(false));
+    void fetch(`${import.meta.env['VITE_SUPABASE_URL']}/auth/v1/settings`, { headers: { apikey: import.meta.env['VITE_SUPABASE_PUBLISHABLE_KEY'] } }).then(r => r.ok ? r.json() : null).then(s => setPhoneEnabled(s?.external?.phone === true)).catch(() => setPhoneEnabled(false));
   }, []);
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');

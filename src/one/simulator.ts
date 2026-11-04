@@ -51,7 +51,7 @@ export function simulate(a: Answers): SimResult {
   else reasons.push('Le budget seul ne fixe ni la forme ni le capital : il sera confirmé avec vous.');
   const review = a.country === 'OHADA' || a.activity === 'OTHER';
   if (review) reasons.push('Votre pays ou votre activité demande une vérification complémentaire par un juriste.');
-  const steps = ['Créer votre ONE ID (inscription par e-mail)', 'Déposer votre CNI ou passeport dans le coffre', 'Nous préparons les statuts, le bail et les formulaires', 'Dépôt au guichet unique après validation humaine'];
+  const steps = ['Créer votre ONE ID', 'Déposer votre CNI ou passeport dans le coffre', 'Nous préparons les statuts, le bail et les formulaires', 'Dépôt au guichet unique après validation du dossier'];
   return { ...base, recommended, alternative, reasons: reasons.slice(0, 4), steps, requiresHumanReview: review, handoff: 'FORMALISATION' };
 }
 
