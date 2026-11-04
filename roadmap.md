@@ -2,6 +2,10 @@
 
 Objectif : plateforme complète et prête pour la production (pas de migration /legacy ni espace-client).
 
+## Informations nationales — 4 novembre
+- [ ] Adapter les pages pays et le simulateur : monnaie, organismes et pièces avec sources et portée explicite.
+- [ ] Valider les exigences exhaustives par forme juridique et pays — sources officielles et validation locale nécessaires ; aucune conformité universelle présumée.
+
 ## Versions Android et iOS
 - [x] Guide de signature et publication préparé, responsabilités Apple/Google et obstacles avant soumission distingués.
 - [x] Checklist opérationnelle ajoutée au guide : préparation ici, signature sur ordinateur, tests appareils et soumissions dans les comptes développeur.
