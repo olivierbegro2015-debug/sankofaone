@@ -68,7 +68,7 @@ export default function OneApp() {
   const [menu, setMenu] = useState(false);
   const [notifications, setNotifications] = useState(false);
   const [plan, setPlan] = useState<ReturnType<typeof activePlan> | undefined>(undefined);
-  useEffect(() => { void supabase.from('payments').select('product,status,created_at').in('product', ['TPE', 'PME']).eq('status', 'PAID').then(({ data }) => setPlan(activePlan(data ?? []))); }, []);
+  useEffect(() => { void supabase.from('payments').select('product,status,created_at').in('product', ['TPE', 'PME']).eq('status', 'PAID').then(({ data }) => setPlan(activePlan(data ?? []))); }, [session?.user?.id ?? session]);
   const [assistant, setAssistant] = useState(false);
   const [notes, setNotes] = useState<NotificationItem[]>([]);
   const revision = useRef(0);
