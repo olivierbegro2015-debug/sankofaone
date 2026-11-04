@@ -286,6 +286,7 @@ export type Database = {
           business_id: string | null
           created_at: string
           currency: string
+          discount: number
           id: string
           product: string
           provider: string
@@ -300,6 +301,7 @@ export type Database = {
           business_id?: string | null
           created_at?: string
           currency?: string
+          discount?: number
           id?: string
           product: string
           provider?: string
@@ -314,6 +316,7 @@ export type Database = {
           business_id?: string | null
           created_at?: string
           currency?: string
+          discount?: number
           id?: string
           product?: string
           provider?: string
@@ -400,6 +403,33 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      referrals: {
+        Row: {
+          created_at: string
+          id: string
+          referred_id: string
+          referrer_id: string
+          rewarded_at: string | null
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          referred_id: string
+          referrer_id: string
+          rewarded_at?: string | null
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          referred_id?: string
+          referrer_id?: string
+          rewarded_at?: string | null
+          status?: string
+        }
+        Relationships: []
       }
       user_roles: {
         Row: {
