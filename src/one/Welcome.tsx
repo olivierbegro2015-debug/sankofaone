@@ -19,6 +19,7 @@ import { useUiLang } from './useUiLang';
 import { rememberReferralFromUrl } from './ReferralCard';
 import { signupSchema } from './signup';
 import { CountrySelect } from './CountrySelect';
+import { COUNTRY_LANGUAGES, languageName } from './simulator';
 import { FIXED_PEGS_PER_EUR, localTariff, NATIONAL_WORDS, type Rates } from './countryPresentation';
 import { getRates } from './exchange.functions';
 import * as Flags from 'country-flag-icons/react/3x2';
@@ -127,6 +128,9 @@ export function Welcome({ country }: { country?: string } = {}) {
     <header className="wl-top">
       <Link to="/"><img className="wl-logo" src={logoImage} alt="Sankofa One, par Legalis Africa" width={1146} height={226} /></Link>
       <nav className="wl-nav">
+        <Link to="/djeli" className="wl-nav-cta wl-djeli-top"><MessageCircle size={16} />{t.djeliTop}</Link>
+        <select className="wl-lang" aria-label={t.tradLangs} value="" onChange={e => { if (e.target.value) window.location.href = `/djeli?lang=${e.target.value}&country=${selectedCountry}`; }}><option value="">{t.tradLangs}</option>{(COUNTRY_LANGUAGES[selectedCountry] ?? []).map(l => <option key={l} value={l}>{languageName(l)}</option>)}</select>
+        {!c && <div className="wl-top-country"><CountrySelect label={t.countriesSub} value="" onChange={code => { void navigate({ to: '/pays/$code', params: { code } }); }} /></div>}
         <select className="wl-lang" aria-label="Langue / Language" value={lang} onChange={e => { if (isUiLang(e.target.value)) setLang(e.target.value); }}>{UI_LANGS.map(([c, l]) => <option key={c} value={c}>{l}</option>)}</select>
       </nav>
     </header>
@@ -152,7 +156,7 @@ export function Welcome({ country }: { country?: string } = {}) {
           <p className="wl-sub">{subheading}</p>
           {mode === 'signup' && <><label htmlFor="w-name">{w.name}</label><input id="w-name" value={name} onChange={e => setName(e.target.value)} required maxLength={120} autoComplete="name" /></>}
           <label htmlFor="w-email">{w.email}</label><input id="w-email" type="email" value={email} onChange={e => setEmail(e.target.value)} required={mode !== 'signup'} maxLength={254} autoComplete="email" disabled={phoneVerification || mode === 'otp' && otpSent} placeholder="vous@exemple.ci" />
-          {mode === 'signup' && <><label htmlFor="w-phone">{({fr:'Numéro de téléphone',en:'Phone number',pt:'Número de telefone',es:'Número de teléfono',ar:'رقم الهاتف'})[lang]}</label><input id="w-phone" type="tel" value={phone} onChange={e => setPhone(e.target.value)} maxLength={30} autoComplete="tel" placeholder="+225 07 00 00 00 00" disabled={phoneVerification} /><p className="wl-contact-note">{phoneEnabled ? 'E-mail, téléphone ou les deux. Le contact utilisé pour créer le compte doit être confirmé.' : 'E-mail et téléphone acceptés ensemble. Téléphone seul : vérification SMS non activée pour le moment.'}</p></>}
+          {mode === 'signup' && <><label htmlFor="w-phone">{({fr:'Numéro de téléphone',en:'Phone number',pt:'Número de telefone',es:'Número de teléfono',ar:'رقم الهاتف'})[lang]}</label><input id="w-phone" type="tel" value={phone} onChange={e => setPhone(e.target.value)} maxLength={30} autoComplete="tel" placeholder="+225 07 00 00 00 00" disabled={phoneVerification} /><p className="wl-contact-note">{phoneEnabled ? t.contactOn : t.contactOff}</p></>}
           {mode === 'signup' && phoneVerification && <><label htmlFor="w-sms-code">Code reçu par SMS</label><input id="w-sms-code" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} pattern="\d{6}" required inputMode="numeric" autoComplete="one-time-code" /></>}
           {(mode === 'signin' || mode === 'signup') && <><label htmlFor="w-pass">{w.pass}</label><PasswordInput id="w-pass" value={password} onChange={e => setPassword(e.target.value)} required minLength={mode === 'signup' ? 8 : 1} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} /></>}
           {mode === 'otp' && otpSent && <><label htmlFor="w-code">{w.codeLbl}</label><div className="wl-otp"><input id="w-code" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} required inputMode="numeric" pattern="\d{6}" maxLength={6} autoComplete="one-time-code" className="wl-otp-input" /><div className="wl-otp-boxes" aria-hidden="true">{Array.from({ length: 6 }, (_, i) => <span key={i} className={i === Math.min(code.length, 5) ? 'is-current' : ''}>{code[i] ?? ''}</span>)}</div></div></>}
@@ -190,16 +194,12 @@ export function Welcome({ country }: { country?: string } = {}) {
       </div>}
     </section>}
 
-    <section className="wl-flags" aria-labelledby="wl-flags-title">
-      <h2 id="wl-flags-title">{t.countriesSub}</h2>
-      <CountrySelect label={t.countries} value={c?.code.toLowerCase() ?? ''} onChange={code => { void navigate({ to: '/pays/$code', params: { code } }); }} />
-    </section>
 
     <section className="wl-price" id="offres">
-      <a href={simHref}><strong>{localTariff(selectedCountry, 20000, lang, rates)}</strong><span>{ivorian ? t.feeF : national.fees}</span><ul>{(ivorian ? ['RCCM et IDU', 'Statuts et contrat de bail', 'Avis de constitution', `Option domiciliation : 25 000 FCFA ${w.month}`, 'Option rattachement impôts et DFE', 'Option rattachement et numéro employeur CNPS'] : [national.create, national.pending]).map(f => <li key={f}>{f}</li>)}</ul><em>{w.simC}</em></a>
+      <a href={simHref}><strong>{localTariff(selectedCountry, 20000, lang, rates)}</strong><span>{ivorian ? t.feeF : national.fees}</span><ul>{(ivorian ? t.feeItems.split('|').map(x => x.replace('{m}', w.month)) : [national.create, national.pending]).map(f => <li key={f}>{f}</li>)}</ul><em>{w.simC}</em></a>
       <a href="/?offre=TPE&mode=signup#acces" onClick={() => switchMode('signup')}><strong>{localTariff(selectedCountry, 5000, lang, rates)} {w.month}</strong><span>{t.tpe}</span><ul>{(ivorian ? PLANS[0].features : [national.create]).map(f => <li key={f}>{f}</li>)}</ul><em>{w.sub}</em></a>
       <a href="/?offre=PME&mode=signup#acces" onClick={() => switchMode('signup')}><strong>{localTariff(selectedCountry, 15000, lang, rates)} {w.month}</strong><span>{t.pme}</span><ul>{(ivorian ? PLANS[1].features : [national.secure]).map(f => <li key={f}>{f}</li>)}</ul><em>{w.sub}</em></a>
-      <a href="#acces" onClick={() => switchMode('signup')}><strong>{t.quote}</strong><span>{t.ge}</span><ul>{['Tout ce qui est inclus dans l’offre PME', 'Plusieurs entités et pays', 'Accompagnement juridique, fiscal et comptable dédié'].map(f => <li key={f}>✓ {f}</li>)}</ul><em>{w.devis}</em></a>
+      <a href="#acces" onClick={() => switchMode('signup')}><strong>{t.quote}</strong><span>{t.ge}</span><ul>{t.geItems.split('|').map(f => <li key={f}>✓ {f}</li>)}</ul><em>{w.devis}</em></a>
     </section>
 
     <SiteFooter />
