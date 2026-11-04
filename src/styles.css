@@ -209,10 +209,12 @@ body {
 }
 h1, h2, h3 {
   font-family: var(--one-font-heading);
-  font-weight: 600;
-  line-height: 1.25;
-  letter-spacing: 0;
-  text-wrap: pretty;
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+  font-variant-ligatures: common-ligatures discretionary-ligatures;
+  font-feature-settings: 'liga' 1, 'dlig' 1, 'kern' 1;
 }
 button, input, select, textarea { font-family: inherit; letter-spacing: 0; }
 [dir='rtl'] {
