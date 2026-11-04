@@ -210,11 +210,11 @@
 .wl-otp-boxes span { aspect-ratio: 5 / 6; max-height: 4rem; display: grid; place-items: center; border: 1px solid color-mix(in oklab, var(--one-or) 45%, transparent); border-radius: .75rem; background: color-mix(in oklab, var(--one-noir) 85%, var(--one-or)); color: var(--one-sable); font: 700 1.6rem/1 ui-monospace, monospace; }
 .wl-otp:focus-within .wl-otp-boxes span.is-current { border-color: var(--one-or); box-shadow: 0 0 0 3px color-mix(in oklab, var(--one-or) 30%, transparent); }
 
-.one-r-steps { list-style: none; margin: 0 0 1rem; padding: .75rem; display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; border: 1px solid color-mix(in oklab, var(--one-or) 30%, transparent); border-radius: 1rem; }
+.one-r-steps { list-style: none; margin: 0 1.7rem 1rem; padding: .75rem; display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; border: 1px solid color-mix(in oklab, var(--one-or) 30%, transparent); border-radius: 1rem; }
 .one-r-steps li { display: flex; gap: .5rem; align-items: center; min-width: 0; }
 .one-r-steps b { flex: none; width: 1.8rem; height: 1.8rem; border-radius: 50%; display: grid; place-items: center; font-size: .8rem; border: 1px solid color-mix(in oklab, var(--one-or) 45%, transparent); }
 .one-r-steps li.done b { background: color-mix(in oklab, var(--one-vert, green) 18%, transparent); border-color: transparent; }
 .one-r-steps li.now b { background: var(--one-or); color: var(--one-noir); border-color: var(--one-or); }
 .one-r-steps span { display: grid; min-width: 0; } .one-r-steps strong { font-size: .8rem; } .one-r-steps small { font-size: .7rem; opacity: .7; }
-.one-r-build-note { display: flex; gap: .5rem; align-items: flex-start; margin: 0 0 1rem; padding: .7rem .9rem; border-radius: .8rem; background: color-mix(in oklab, var(--one-or) 12%, transparent); font-size: .85rem; }
-@media (max-width: 560px) { .one-r-steps { grid-template-columns: repeat(2, 1fr); } }
+.one-r-build-note { display: flex; gap: .5rem; align-items: flex-start; margin: 0 1.7rem 1rem; padding: .7rem .9rem; border-radius: .8rem; background: color-mix(in oklab, var(--one-or) 12%, transparent); font-size: .85rem; }
+@media (max-width: 560px) { .one-r-steps { margin-inline: 1rem; grid-template-columns: repeat(2, 1fr); } }
