@@ -9,7 +9,7 @@ import '@/one/simulator.css';
 
 type Msg = { role: 'user' | 'assistant'; content: string };
 export type DjeliChatHandle = { startTopic: (topic: string, mode: 'text' | 'voice') => void; begin: (lang: string, mode: 'text' | 'voice') => void };
-export function DjeliChat({ ref }: { ref?: Ref<DjeliChatHandle> } = {}) {
+export function DjeliChat({ ref, preferredLang }: { ref?: Ref<DjeliChatHandle>; preferredLang?: string } = {}) {
   const ask = useServerFn(askAssistant);
   const speak = useServerFn(djeliSpeak);
   const [voice, setVoice] = useState(true);
@@ -32,6 +32,7 @@ export function DjeliChat({ ref }: { ref?: Ref<DjeliChatHandle> } = {}) {
     try { r.start(); setListening(true); } catch { setListening(false); setText(topic ? `Je souhaite parler de : ${topic}. ` : ''); }
   }
   const [lang, setLang] = useState('fr');
+  useEffect(() => { if (preferredLang) setLang(preferredLang); }, [preferredLang]);
   const [msgs, setMsgs] = useState<Msg[]>([{ role: 'assistant', content: 'Bonjour, je suis **Djeli**. Posez-moi vos questions sur la création, la gestion, la sécurisation et le développement de votre entreprise, ou sur l’utilisation de Sankofa One, dans votre langue.' }]);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
