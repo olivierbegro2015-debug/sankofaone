@@ -218,3 +218,4 @@
 .one-r-steps span { display: grid; min-width: 0; } .one-r-steps strong { font-size: .8rem; } .one-r-steps small { font-size: .7rem; opacity: .7; }
 .one-r-build-note { display: flex; gap: .5rem; align-items: flex-start; margin: 0 1.7rem 1rem; padding: .7rem .9rem; border-radius: .8rem; background: color-mix(in oklab, var(--one-or) 12%, transparent); font-size: .85rem; }
 @media (max-width: 560px) { .one-r-steps { margin-inline: 1rem; grid-template-columns: repeat(2, 1fr); } }
+.one-r-dialog .one-r-build-note, p.one-r-build-note { margin: 0 1.7rem 1rem !important; }
