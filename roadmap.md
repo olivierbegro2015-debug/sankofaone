@@ -171,3 +171,4 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Contrôle de sécurité page par page
 
 - [x] Appliquer la charte noire à motifs africains aux 13 maquettes (formulaires client, bas de l'accueil)
+- [ ] Harmoniser les écrans selon les 10 maquettes (sans données inventées) et vérifier les parcours principaux

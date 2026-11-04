@@ -29,7 +29,7 @@ describe('simulator rules', () => {
   it('autre pays OHADA -> revue humaine', () => expect(simulate({ activity: 'COMMERCE', team: 'ONE', budget: 'UNSURE', goal: 'SIMPLE', country: 'OHADA' }).requiresHumanReview).toBe(true));
 });
 describe('bail obligatoire', () => {
-  it.each([0, 1000, 25000, 50000])('applies a 25 000 FCFA minimum to total lease fees for rent %s', rent => {
+  it.each([0, 1000, 25000, 50000])('applies the 25 000 FCFA registration minimum for rent %s', rent => {
     expect(leaseFees(rent).registration).toBe(25_000); expect(leaseFees(rent).total).toBe(33_000);
   });
   it('keeps the proportional calculation above the minimum', () => expect(leaseFees(100000).total).toBe(38000));
