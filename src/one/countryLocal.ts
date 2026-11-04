@@ -2,6 +2,7 @@
 // Preparatory only: entries with confirmed=false must be validated by a local partner before any filing.
 import type { UiLang } from './i18n';
 import { COUNTRIES, NATIONAL_FORMALIZATION } from './countries';
+import { NATIONAL_WORDS } from './countryPresentation';
 
 type Local = { forms: string[]; steps: string[]; confirmed: boolean };
 
@@ -40,13 +41,13 @@ const GENERIC: Record<UiLang, Local> = {
 
 export function countryLocal(code: string, lang: UiLang): Local {
   const c = COUNTRIES.find(x => x.code === code);
-  if (NATIONAL[code]) return NATIONAL[code];
+  if (NATIONAL[code]) return { ...NATIONAL[code], steps: [NATIONAL_WORDS[lang].create, NATIONAL_WORDS[lang].pending] };
   if (c?.ohada) {
     const l = lang === 'pt' || lang === 'es' ? lang : 'fr';
     const pack = NATIONAL_FORMALIZATION[code];
-    return { forms: OHADA[l], steps: OHADA_STEPS[l](pack?.authority ?? ''), confirmed: !!pack?.confirmed };
+    return { forms: OHADA[l], steps: code === 'CI' ? OHADA_STEPS[l](pack?.authority ?? '') : [NATIONAL_WORDS[lang].create, NATIONAL_WORDS[lang].pending], confirmed: false };
   }
-  return GENERIC[lang];
+  return { forms: [], steps: [NATIONAL_WORDS[lang].unknown, NATIONAL_WORDS[lang].pending], confirmed: false };
 }
 
 const CURRENCY: Record<string, string> = { XOF: 'FCFA', XAF: 'FCFA' };

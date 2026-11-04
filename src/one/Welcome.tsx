@@ -17,6 +17,8 @@ import { useUiLang } from './useUiLang';
 import { rememberReferralFromUrl } from './ReferralCard';
 import { signupSchema } from './signup';
 import { CountrySelect } from './CountrySelect';
+import { localTariff, NATIONAL_WORDS } from './countryPresentation';
+import { NationalRequirements } from './NationalRequirements';
 
 const spaces = [
   { id: 'create', icon: CirclePlus }, { id: 'manage', icon: BriefcaseBusiness }, { id: 'secure', icon: ShieldCheck }, { id: 'grow', icon: TrendingUp },
@@ -33,6 +35,10 @@ export function Welcome({ country }: { country?: string } = {}) {
   const navigate = useNavigate();
   const w = WORDS[lang];
   const local = c ? countryLocal(c.code, lang) : undefined;
+  const national = NATIONAL_WORDS[lang];
+  const selectedCountry = c?.code ?? 'CI';
+  const ivorian = selectedCountry === 'CI';
+  const simHref = `/simulateur?country=${selectedCountry}`;
   // Arrivée depuis le simulateur : /?mode=signup ou /?mode=otp ouvre directement le bon formulaire.
   useEffect(() => { const m = new URLSearchParams(window.location.search).get('mode'); if (m === 'signup' || m === 'otp' || m === 'signin') setMode(m); if (m || window.location.hash === '#acces') setTimeout(() => document.getElementById('acces')?.scrollIntoView({ block: 'start' }), 400); }, []);
   const [name, setName] = useState('');
@@ -126,7 +132,7 @@ export function Welcome({ country }: { country?: string } = {}) {
         <h1>{t.h1}</h1>
         <p className="wl-lead">{t.lead}</p>
         <div className="wl-ctas">
-          <Link to="/simulateur" className="wl-btn wl-btn-gold"><Sparkles size={18} />{t.ctaSim}</Link>
+          <a href={simHref} className="wl-btn wl-btn-gold"><Sparkles size={18} />{t.ctaSim}</a>
           <Link to="/djeli" className="wl-btn wl-btn-ghost"><MessageCircle size={18} />{t.ctaDjeli}</Link>
         </div>
         <GuidedTour steps={[t.s1, t.s3, t.s2]} />
@@ -158,7 +164,7 @@ export function Welcome({ country }: { country?: string } = {}) {
     </main>
 
     <section className="wl-spaces">
-      {spaces.map(s => <article key={s.id}><span className="wl-ico"><s.icon size={22} /></span><h3>{t[s.id]}</h3><p>{t[`${s.id}T`]}</p>{s.id === 'create' ? <Link to="/simulateur" className="wl-space-btn">{t.ctaSim} <ArrowRight size={16} /></Link> : <a href="#offres" className="wl-space-btn">{({ fr: 'Voir les abonnements', en: 'See the plans', pt: 'Ver as assinaturas', es: 'Ver las suscripciones', ar: 'عرض الاشتراكات' } as Record<string, string>)[lang] ?? 'Voir les abonnements'} <ArrowRight size={16} /></a>}</article>)}
+      {spaces.map(s => <article key={s.id}><span className="wl-ico"><s.icon size={22} /></span><h3>{t[s.id]}</h3><p>{!ivorian && s.id === 'create' ? national.create : !ivorian && s.id === 'secure' ? national.secure : t[`${s.id}T`]}</p>{s.id === 'create' ? <a href={simHref} className="wl-space-btn">{t.ctaSim} <ArrowRight size={16} /></a> : <a href="#offres" className="wl-space-btn">{({ fr: 'Voir les abonnements', en: 'See the plans', pt: 'Ver as assinaturas', es: 'Ver las suscripciones', ar: 'عرض الاشتراكات' } as Record<string, string>)[lang] ?? 'Voir les abonnements'} <ArrowRight size={16} /></a>}</article>)}
     </section>
 
     {c && <section className="wl-flags cp" aria-label={c.name}>
@@ -167,9 +173,9 @@ export function Welcome({ country }: { country?: string } = {}) {
       <dl>
         <dt>{t.authority}</dt><dd>{pack?.confirmed ? pack.authority : `${pack?.authority ?? ''} — ${t.toConfirm}`}</dd>
         {pack?.source && <><dt>{t.source}</dt><dd><a href={pack.source} target="_blank" rel="noreferrer">{new URL(pack.source).hostname}</a></dd></>}
-        <dt>{t.currency}</dt><dd>{currencyLabel(c.currency)} ({c.currency}) · {w.invoiced}</dd>
+        <dt>{t.currency}</dt><dd>{currencyLabel(c.currency)} ({c.currency})</dd>
       </dl>
-      {local && <div className="cp-local"><h3>{w.forms}</h3><ul>{local.forms.map(f => <li key={f}>✓ {f}</li>)}</ul><h3>{w.steps}</h3><ol>{local.steps.map(f => <li key={f}>{f}</li>)}</ol>{!local.confirmed && <p><em>{w.unconfirmed}</em></p>}</div>}
+      {local && <div className="cp-local"><h3>{w.forms}</h3><ul>{local.forms.map(f => <li key={f}>{f}</li>)}</ul><h3>{w.steps}</h3><ol>{local.steps.map(f => <li key={f}>{f}</li>)}</ol><NationalRequirements country={c.code} lang={lang} /></div>}
     </section>}
 
     <section className="wl-flags" aria-labelledby="wl-flags-title">
@@ -178,9 +184,9 @@ export function Welcome({ country }: { country?: string } = {}) {
     </section>
 
     <section className="wl-price" id="offres">
-      <Link to="/simulateur"><strong>20 000 FCFA</strong><span>{t.feeF}</span><ul>{['RCCM et IDU', 'Statuts et contrat de bail', 'Avis de constitution', `Option domiciliation : 25 000 FCFA ${w.month}`, 'Option rattachement impôts et DFE', 'Option rattachement et numéro employeur CNPS'].map(f => <li key={f}>✓ {f}</li>)}</ul><em>{w.simC}</em></Link>
-      <a href="/?offre=TPE&mode=signup#acces" onClick={() => switchMode('signup')}><strong>5 000 FCFA {w.month}</strong><span>{t.tpe}</span><ul>{PLANS[0].features.map(f => <li key={f}>✓ {f}</li>)}</ul><em>{w.sub}</em></a>
-      <a href="/?offre=PME&mode=signup#acces" onClick={() => switchMode('signup')}><strong>15 000 FCFA {w.month}</strong><span>{t.pme}</span><ul>{PLANS[1].features.map(f => <li key={f}>✓ {f}</li>)}</ul><em>{w.sub}</em></a>
+      <a href={simHref}><strong>{localTariff(selectedCountry, 20000, lang)}</strong><span>{ivorian ? t.feeF : national.fees}</span><ul>{(ivorian ? ['RCCM et IDU', 'Statuts et contrat de bail', 'Avis de constitution', `Option domiciliation : 25 000 FCFA ${w.month}`, 'Option rattachement impôts et DFE', 'Option rattachement et numéro employeur CNPS'] : [national.create, national.pending]).map(f => <li key={f}>{f}</li>)}</ul><em>{w.simC}</em></a>
+      <a href="/?offre=TPE&mode=signup#acces" onClick={() => switchMode('signup')}><strong>{localTariff(selectedCountry, 5000, lang)} {w.month}</strong><span>{t.tpe}</span><ul>{(ivorian ? PLANS[0].features : [national.create]).map(f => <li key={f}>{f}</li>)}</ul><em>{w.sub}</em></a>
+      <a href="/?offre=PME&mode=signup#acces" onClick={() => switchMode('signup')}><strong>{localTariff(selectedCountry, 15000, lang)} {w.month}</strong><span>{t.pme}</span><ul>{(ivorian ? PLANS[1].features : [national.secure]).map(f => <li key={f}>{f}</li>)}</ul><em>{w.sub}</em></a>
       <a href="#acces" onClick={() => switchMode('signup')}><strong>{t.quote}</strong><span>{t.ge}</span><ul>{['Tout ce qui est inclus dans l’offre PME', 'Plusieurs entités et pays', 'Accompagnement juridique, fiscal et comptable dédié'].map(f => <li key={f}>✓ {f}</li>)}</ul><em>{w.devis}</em></a>
     </section>
 

@@ -68,6 +68,15 @@ export const NATIONAL_FORMALIZATION: Record<string, { authority: string; source:
   ML: { authority: 'API-Mali · Guichet unique', source: 'https://apimali.gov.ml/formalisation-2/', confirmed: true },
   NE: { authority: 'Maison de l’entreprise', source: 'https://mde.ne/', confirmed: true },
   GW: { authority: 'Autorité nationale à confirmer', source: '', confirmed: false },
+  NG: { authority: 'Corporate Affairs Commission (CAC)', source: 'https://www.cac.gov.ng/services/company-registration', confirmed: true },
+  GH: { authority: 'Office of the Registrar of Companies (ORC)', source: 'https://orc.gov.gh/', confirmed: true },
+  KE: { authority: 'Business Registration Service (BRS)', source: 'https://brs.go.ke/companies-registry/', confirmed: true },
+  ZA: { authority: 'Companies and Intellectual Property Commission (CIPC)', source: 'https://www.cipc.co.za/', confirmed: true },
+  MA: { authority: 'OMPIC · Centres régionaux d’investissement', source: 'https://www.ompic.ma/', confirmed: true },
+  EG: { authority: 'General Authority for Investment and Free Zones (GAFI)', source: 'https://www.gafi.gov.eg/', confirmed: true },
+  AO: { authority: 'Guiché Único da Empresa (GUE)', source: 'https://gue.gov.ao/portal/empresas-e-negocio-constituicao', confirmed: true },
+  MZ: { authority: 'Balcão de Atendimento Único (BAU)', source: 'https://www.bau.gov.mz/', confirmed: true },
+  CV: { authority: 'Empresa Online · Portal do Estado', source: 'https://peo.gov.cv/criacaoempresa', confirmed: true },
 };
 // Every other African country gets an explicit, unconfirmed context until a local partner validates it.
 for (const c of COUNTRIES) if (!NATIONAL_FORMALIZATION[c.code]) NATIONAL_FORMALIZATION[c.code] = { authority: c.ohada ? 'Guichet unique / RCCM national à confirmer' : 'Registre national des sociétés à confirmer', source: '', confirmed: false };
