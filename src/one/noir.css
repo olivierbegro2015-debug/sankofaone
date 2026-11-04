@@ -170,7 +170,7 @@
 .wl .wl-price > *:hover { border-color: var(--one-or) !important; transform: translateY(-3px); transition: transform .2s, border-color .2s; }
 .wl .wl-price ul, .wl .wl-price li { color: var(--one-sable) !important; opacity: 1 !important; }
 .wl .wl-price li::marker { color: var(--one-or); }
-.wl .wl-price a, .wl .wl-price [class*='cta'] { background: var(--one-or) !important; color: var(--one-noir) !important; }
+.wl .wl-price > * [class*='cta'], .wl .wl-price > * > span:last-child { background: var(--one-or) !important; color: var(--one-noir) !important; }
 .wl-foot, .one-footer, footer.site-footer, .sim footer, .dir-page footer, .wl footer {
   background: var(--one-noir) !important; background-image: linear-gradient(rgb(11 11 11 / 92%), rgb(11 11 11 / 92%)), var(--one-motif) !important; background-size: auto, 28px auto !important;
 }
