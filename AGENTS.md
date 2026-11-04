@@ -28,7 +28,7 @@
 - ID card/passport OCR (src/one/identity.functions.ts) only proposes values the client confirms before they are stored. Why: AI reading is not an identity verification.
 - Electronic signatures append a certificate page and are stored as a new immutable "Signés" document via the engine sign endpoint (owner only, consent required). Why: the original stays intact and any change after signing is detectable.
 - Publisher legal info, contacts and social links live in src/one/legal.ts and feed the shared SiteFooter and legal pages. Why: one source for company details.
-- Lease estimates and generated lease clauses use the same browser-safe fee calculation. Why: keep minimums and proportional fees consistent across pages and documents.
+- Lease estimates and lease clauses share one fee calculation. Why: consistent fees.
 - Public DGI portal buttons share TaxPortalLinks; they never imply active tax certification or API access. Why: keep official destinations consistent across simulator, formalization and management.
 - CountrySelect uses bundled flag graphics. Why: emoji flags render inconsistently.
 - Signup contact validation uses a shared Zod schema and a profile-creation trigger; phone-only signup depends on hosted SMS availability. Why: accept contact choices without bypassing verification or trusting metadata for identity.
