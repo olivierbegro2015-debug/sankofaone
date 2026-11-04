@@ -263,3 +263,37 @@
 .pw-field{position:relative;display:block}.pw-field input{width:100%;padding-inline-end:2.8rem!important;box-sizing:border-box}
 .pw-toggle{position:absolute;inset-inline-end:.4rem;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:2.2rem;height:2.2rem;border:0;border-radius:.5rem;background:transparent;color:var(--one-gold);cursor:pointer}
 .pw-toggle:focus-visible{outline:2px solid var(--one-gold)}
+
+/* Djeli: open introduction, clear language choices, focused conversation. */
+.djeli-page .sim-top { justify-content: space-between; padding-inline: max(1rem, calc((100% - 1000px) / 2)); }
+.djeli-page .sim-top img { width: min(340px, 58vw); height: auto; }
+.djeli-page .djeli-hero { background: transparent !important; border: 0 !important; border-radius: 0; padding-block: 1rem; margin-block: 1rem; }
+.djeli-page .djeli-hero p { color: var(--foreground); line-height: 1.7; max-width: 40rem; }
+.djeli-page .djeli-chip { background: transparent; color: var(--primary); padding: 0; border: 0; font-weight: 600; }
+.djeli-topics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; margin-top: 1.2rem; }
+.djeli-topic { display: flex; min-width: 0; border-bottom: 1px solid var(--border); padding-bottom: .35rem; }
+.djeli-topic-text { flex: 1; justify-content: flex-start; white-space: normal; height: auto; min-height: 44px; text-align: start; border: 0; background: transparent; box-shadow: none; padding-inline: .5rem; }
+.djeli-topic > button:last-child { flex: none; width: 44px; height: 44px; color: var(--primary); }
+.djeli-page .djeli-start { max-width: 1000px; margin: 0 auto; padding: 1.5rem; border: 0; border-top: 1px solid var(--border); border-radius: 0; }
+.djeli-page .djeli-start h2 { font-size: 1.4rem; }
+.djeli-start-row button { min-height: 44px; height: auto; white-space: normal; text-align: center; }
+.djeli-page .sim-chat { height: 600px; max-height: none; border-radius: 8px; }
+.djeli-page .sim-chat-head { padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
+.djeli-page .sim-chat-head select { max-width: 230px; min-width: 0; min-height: 44px; }
+.djeli-page .sim-msgs { min-height: 0; padding-block: 1.25rem; gap: 1rem; }
+.djeli-page .sim-msg { line-height: 1.7; }
+.djeli-page .sim-compose { align-items: flex-end; border-top: 1px solid var(--border); padding-top: 1rem; }
+.djeli-page .sim-compose textarea { border-radius: 8px; font-size: 16px; }
+.djeli-page .sim-compose button { width: 44px; height: 44px; flex: none; }
+.djeli-page .sim-note:last-child { margin-block: .75rem 0; line-height: 1.5; }
+@media (max-width: 640px) {
+  .djeli-page .djeli-hero { margin: 0; padding: 1.25rem 1rem; gap: .75rem; }
+  .djeli-page .djeli-hero img { width: 160px; }
+  .djeli-page .djeli-topics { text-align: start; }
+  .djeli-page .djeli-start { padding: 1.25rem 1rem; }
+  .djeli-page .djeli-start-row { gap: .5rem; }
+  .djeli-page .djeli-start-row button { flex: 1 1 auto; }
+  .djeli-page .sim-chat { height: 570px; padding: 1rem; }
+  .djeli-page .sim-chat-head > div { width: 100%; }
+  .djeli-page .sim-chat-head select { flex: 1; max-width: 100%; }
+}

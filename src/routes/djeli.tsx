@@ -6,7 +6,7 @@ import { DjeliChat, type DjeliChatHandle } from '@/one/Djeli';
 import { useEffect, useRef, useState } from 'react';
 import { COUNTRY_LANGUAGES, INTERNATIONAL_LANGS, languageName } from '@/one/simulator';
 import { COUNTRIES } from '@/one/countries';
-import { Mic, MessageCircle } from 'lucide-react';
+import { ArrowLeft, Mic, MessageCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import '@/one/simulator.css';
 import '@/one/noir.css';
@@ -15,7 +15,7 @@ export const Route = createFileRoute('/djeli')({
   head: () => ({
     meta: [
       { title: 'Djeli, le griot IA de Sankofa One' },
-      { name: 'description', content: 'Djeli, l’IA vocale de Sankofa One, te guide pour créer, gérer, sécuriser et développer ton entreprise, dans ton langue.' },
+      { name: 'description', content: 'Djeli, l’IA vocale de Sankofa One, te guide pour créer, gérer, sécuriser et développer ton entreprise, dans ta langue.' },
       { property: 'og:title', content: 'Djeli, le griot IA de Sankofa One' },
       { property: 'og:description', content: 'Pose tes questions à Djeli, à l’écrit ou à la voix, sur toute la vie de ton entreprise.' },
       { property: 'og:type', content: 'website' },
@@ -41,23 +41,23 @@ function DjeliPage() {
   const options = kind === 'fr' ? ['fr'] : kind === 'modern' ? INTERNATIONAL_LANGS.filter(l => l !== 'fr') : trad;
   const chosen = options.includes(lang) ? lang : options[0] ?? 'fr';
   return <div className="sim djeli-page">
-    <header className="sim-top sim-top-light"><Link to="/"><img src={logoImage} alt="Sankofa One by Legalis Africa" width={1146} height={226} /></Link></header>
+    <header className="sim-top sim-top-light"><Link to="/" aria-label="Accueil Sankofa One"><img src={logoImage} alt="Sankofa One by Legalis Africa" width={1146} height={226} /></Link><Button asChild variant="ghost"><Link to="/"><ArrowLeft size={16} />Accueil</Link></Button></header>
     <section className="djeli-hero">
       <img src={griot} alt="Djeli, griot malinké jouant de la kora" width={1024} height={1024} />
       <div>
         <span className="djeli-chip">Ton griot IA · à l’écrit et à la voix</span>
         <h1>Bonjour, je suis <b>Djeli</b>.</h1>
-        <p>À tes côtés pour ton entreprise : je te guide pour la créer, la gérer, la sécuriser et la développer, dans ton langue.</p>
-        <div className="flex flex-wrap gap-2" aria-label="Sujets de discussion">{topics.map(t => <div key={t} className="flex items-center"><Button variant="outline" className="max-w-full whitespace-normal" onClick={() => chat.current?.startTopic(t, 'text')} title={`Discuter par écrit : ${t}`}><MessageCircle size={16} />{t}</Button><Button variant="ghost" size="icon" aria-label={`Parler de ${t}`} title={`Discuter à la voix : ${t}`} onClick={() => chat.current?.startTopic(t, 'voice')}><Mic size={16} /></Button></div>)}</div>
+        <p>Créons, gérons et développons ton entreprise ensemble, dans ta langue.</p>
+        <div className="djeli-topics" aria-label="Sujets de discussion">{topics.map(t => <div key={t} className="djeli-topic"><Button variant="outline" className="djeli-topic-text" onClick={() => chat.current?.startTopic(t, 'text')} title={`Discuter par écrit : ${t}`}><MessageCircle size={16} />{t}</Button><Button variant="ghost" size="icon" aria-label={`Parler de ${t}`} title={`Discuter à la voix : ${t}`} onClick={() => chat.current?.startTopic(t, 'voice')}><Mic size={16} /></Button></div>)}</div>
       </div>
     </section>
     <section id="djeli-start" className="djeli-start" aria-labelledby="djeli-start-title">
-      <h2 id="djeli-start-title">Comment veux-te discuter avec Djeli ?</h2>
-      <div className="djeli-start-row" role="radiogroup" aria-label="Type de langue">
+      <h2 id="djeli-start-title">Comment veux-tu discuter avec Djeli ?</h2>
+      <div className="djeli-start-row" role="group" aria-label="Type de langue">
         {([['fr', 'En français'], ['modern', 'Autre langue moderne'], ['trad', 'Langue traditionnelle']] as const).map(([k, l]) => <Button key={k} type="button" variant={kind === k ? 'default' : 'outline'} aria-pressed={kind === k} onClick={() => setKind(k)}>{l}</Button>)}
       </div>
       {kind === 'trad' && <label className="djeli-start-field">Pays<select value={country} onChange={e => setCountry(e.target.value)}>{[...COUNTRIES].sort((a, b) => a.name.localeCompare(b.name, 'fr')).map(c => <option key={c.code} value={c.code}>{c.name}</option>)}</select></label>}
-      {kind !== 'fr' && <div className="djeli-start-row" role="radiogroup" aria-label="Langue">{options.map(l => <Button key={l} type="button" size="sm" variant={chosen === l ? 'default' : 'outline'} aria-pressed={chosen === l} onClick={() => setLang(l)}>{languageName(l)}</Button>)}</div>}
+      {kind !== 'fr' && <div className="djeli-start-row" role="group" aria-label="Langue">{options.map(l => <Button key={l} type="button" size="sm" variant={chosen === l ? 'default' : 'outline'} aria-pressed={chosen === l} onClick={() => setLang(l)}>{languageName(l)}</Button>)}</div>}
       <div className="djeli-start-row">
         <Button type="button" onClick={() => chat.current?.begin(chosen, 'text')}><MessageCircle size={16} />Discuter par écrit</Button>
         <Button type="button" variant="outline" onClick={() => chat.current?.begin(chosen, 'voice')}><Mic size={16} />Discuter à la voix</Button>
