@@ -260,3 +260,6 @@
 .cpx-body{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1.6rem;text-align:start}.cpx-body h3{font-size:1.15rem;margin:0 0 .8rem}.cpx-body>:last-child{grid-column:1/-1}
 .cpx-chips{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:.5rem}.cpx-chips li{padding:.45rem .9rem;border-radius:999px;border:1px solid var(--one-gold);font-size:.9rem}
 .cpx-steps{list-style:none;padding:0;margin:0;display:grid;gap:.7rem}.cpx-steps li{display:flex;gap:.8rem;align-items:flex-start}.cpx-steps b{flex:none;width:1.9rem;height:1.9rem;border-radius:50%;display:grid;place-items:center;background:var(--one-gold);color:var(--one-ink, var(--foreground));font-size:.85rem}
+.pw-field{position:relative;display:block}.pw-field input{width:100%;padding-inline-end:2.8rem!important;box-sizing:border-box}
+.pw-toggle{position:absolute;inset-inline-end:.4rem;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:2.2rem;height:2.2rem;border:0;border-radius:.5rem;background:transparent;color:var(--one-gold);cursor:pointer}
+.pw-toggle:focus-visible{outline:2px solid var(--one-gold)}
