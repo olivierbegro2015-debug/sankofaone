@@ -10,8 +10,8 @@ describe('insights', () => {
   it('sorts open deadlines and flags overdue ones', () => {
     const d = deadlines([rec({ data: { dueDate: '2026-11-15' } }), rec({ data: { dueDate: '2026-11-01' } }), rec({ status: 'CLOSED', data: { dueDate: '2026-11-02' } })], now);
     expect(d.map(x => x.dueDate)).toEqual(['2026-11-01', '2026-11-15']);
-    expect(d[0].overdue).toBe(true);
-    expect(d[1].daysLeft).toBe(11);
+    expect(d[0]?.overdue).toBe(true);
+    expect(d[1]?.daysLeft).toBe(11);
   });
   it('gives 100 only with identity, official proof, legal documents and no overdue deadline', () => {
     expect(readinessScore([rec({ kind: 'formalizations', status: 'OFFICIAL_PROOF_RECORDED' })], [doc('Identité'), doc('Juridique')], now).score).toBe(100);
@@ -25,7 +25,7 @@ describe('insights', () => {
   });
   it('builds a Monday-first month grid', () => {
     const g = monthGrid(2026, 10, []);
-    expect(g[0].date).toBe('2026-10-26');
+    expect(g[0]?.date).toBe('2026-10-26');
     expect(g.find(c => c.date === '2026-11-15')?.inMonth).toBe(true);
   });
 });
