@@ -4,11 +4,11 @@ import { useServerFn } from '@tanstack/react-start';
 import { Mic, MicOff, Send, Volume2, VolumeX } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { askAssistant, djeliSpeak } from './assistant.functions';
-import { LANGUAGES } from './simulator';
+import { LANGUAGES, languageName } from './simulator';
 import '@/one/simulator.css';
 
 type Msg = { role: 'user' | 'assistant'; content: string };
-export type DjeliChatHandle = { startTopic: (topic: string, mode: 'text' | 'voice') => void };
+export type DjeliChatHandle = { startTopic: (topic: string, mode: 'text' | 'voice') => void; begin: (lang: string, mode: 'text' | 'voice') => void };
 export function DjeliChat({ ref }: { ref?: Ref<DjeliChatHandle> } = {}) {
   const ask = useServerFn(askAssistant);
   const speak = useServerFn(djeliSpeak);
@@ -40,11 +40,11 @@ export function DjeliChat({ ref }: { ref?: Ref<DjeliChatHandle> } = {}) {
   const panel = useRef<HTMLElement>(null);
   useEffect(() => () => { rec.current?.stop(); player.current?.pause(); }, []);
   useEffect(() => { { const box = end.current?.parentElement; if (box) box.scrollTop = box.scrollHeight; } if (!busy) input.current?.focus({ preventScroll: true }); }, [msgs, busy]);
-  async function send(spoken?: string) {
+  async function send(spoken?: string, langOverride?: string) {
     const t = (spoken ?? text).trim(); if (!t || busy) return;
     const next = [...msgs, { role: 'user' as const, content: t }];
     setMsgs(next); setText(''); setBusy(true);
-    try { const r = await ask({ data: { lang, messages: next.slice(1).slice(-30) } }); setMsgs(m => [...m, { role: 'assistant', content: r.text }]); if (r.ok) void say(r.text); }
+    try { const r = await ask({ data: { lang: langOverride ?? lang, messages: next.slice(1).slice(-30) } }); setMsgs(m => [...m, { role: 'assistant', content: r.text }]); if (r.ok) void say(r.text); }
     catch { setMsgs(m => [...m, { role: 'assistant', content: 'Connectez-vous à votre espace Sankofa One pour discuter avec Djeli.' }]); }
     finally { setBusy(false); }
   }
@@ -53,6 +53,12 @@ export function DjeliChat({ ref }: { ref?: Ref<DjeliChatHandle> } = {}) {
     if (busy || listening) return;
     if (mode === 'voice') { setVoice(true); listen(topic); }
     else { void send(`Je souhaite parler de : ${topic}. Guide-moi et pose-moi une première question pour comprendre mon besoin.`); }
+  }, begin(l, mode) {
+    setLang(l);
+    panel.current?.scrollIntoView({ block: 'start', behavior: 'auto' });
+    if (busy || listening) return;
+    if (mode === 'voice') { setVoice(true); listen(); }
+    else { setVoice(false); void send(`Bonjour Djeli, je veux discuter par écrit en ${languageName(l)}. Salue-moi dans cette langue et demande-moi comment tu peux m'aider.`, l); }
   } }));
   return <section ref={panel} className="sim-card sim-chat" aria-label="Assistante Djeli">
     <div className="sim-chat-head"><div style={{ display: 'flex', gap: '.5rem', alignItems: 'center' }}><span className="sim-avatar" aria-hidden>D</span><div><b>Djeli</b><div className="sim-note">IA vocale et guide SANKOFA ONE</div></div></div>
