@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
-import logoImage from '@/assets/sankofa-one-logo-deep.png';
+import logoImage from '@/assets/sankofa-one-logo-bright.png';
 import { SiteFooter } from './SiteFooter';
 import './one.css';
 import './africa.css';

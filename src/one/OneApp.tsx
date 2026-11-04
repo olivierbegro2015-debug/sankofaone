@@ -25,7 +25,7 @@ import './one.css';
 import './africa.css';
 import './noir.css';
 import { BusinessPilot, DashboardInsights, FiscalCalendar } from './Insights';
-import sidebarLogo from '@/assets/sankofa-one-logo-deep.png';
+import sidebarLogo from '@/assets/sankofa-one-logo-bright.png';
 import { useNavigate } from '@tanstack/react-router';
 import { countryName, countryPack } from './countries';
 import { flagBand } from './flags';

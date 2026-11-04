@@ -1,6 +1,6 @@
 import { SiteFooter } from '@/one/SiteFooter';
 import { createFileRoute, Link } from '@tanstack/react-router';
-import logoImage from '@/assets/sankofa-one-logo-deep.png';
+import logoImage from '@/assets/sankofa-one-logo-bright.png';
 import griot from '@/assets/djeli-griot.jpg';
 import { DjeliChat, type DjeliChatHandle } from '@/one/Djeli';
 import { useEffect, useRef, useState } from 'react';

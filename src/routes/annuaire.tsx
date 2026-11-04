@@ -4,7 +4,7 @@ import { BadgeCheck, Search } from 'lucide-react';
 import { listDirectory, type PublicBusiness } from '@/one/directory.functions';
 import { COUNTRIES, countryName } from '@/one/countries';
 import { SiteFooter } from '@/one/SiteFooter';
-import logo from '@/assets/sankofa-one-logo-deep.png';
+import logo from '@/assets/sankofa-one-logo-bright.png';
 import '@/one/directory.css';
 import '@/one/noir.css';
 

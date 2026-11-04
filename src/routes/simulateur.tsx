@@ -3,7 +3,7 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Building2, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import logoImage from '@/assets/sankofa-one-logo-deep.png';
+import logoImage from '@/assets/sankofa-one-logo-bright.png';
 import { QUESTIONS, LEGAL_FORMS, OTHER_STRUCTURES, simulate, quote, leaseFees, fcfa, DOMICILIATION_DURATIONS, type Answers } from '@/one/simulator';
 import '@/one/simulator.css';
 import '@/one/noir.css';
