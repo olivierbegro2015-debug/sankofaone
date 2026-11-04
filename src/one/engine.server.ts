@@ -260,7 +260,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       }
       if (parts[1] === 'review' && method === 'GET') {
         const rows = await q(db.from('records').select('*, businesses(*)').in('status', ['IN_REVIEW', 'APPROVED', 'DEPOSIT_REPORTED', 'OFFICIAL_PROOF_RECORDED']).order('updated_at', { ascending: false }).limit(100)) as Row[];
-        return rows.filter(r => scope.global || scope.countries.includes(r.businesses?.country)).filter(r => r.status === 'IN_REVIEW' || r.kind === 'formalizations').map(r => ({ ...toRecord(r), businessName: r.businesses?.name ?? '', business: toBusiness(r.businesses, 'OWNER') }));
+        return rows.filter(r => scope.global || scope.countries.includes(r.businesses?.country)).filter(r => r.status === 'IN_REVIEW' || r.kind === 'formalizations' || r.data?.spotCheck === true).map(r => ({ ...toRecord(r), businessName: r.businesses?.name ?? '', business: toBusiness(r.businesses, 'OWNER') }));
       }
       if (parts[1] === 'dossier' && method === 'POST') {
         const o = object(body);
@@ -548,15 +548,22 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
           if (business.country === 'CI') for (const id of await generateCepiciPack(db, business, draft)) generated.push({ id, action: 'CEPICI_DRAFT_GENERATED' });
         }
       }
-      const row = await q(db.from('records').update({ title, status, data: fields, updated_at: now() }).eq('id', current.id).eq('business_id', bid).eq('status', current.status).eq('revision', current.revision).select('*').maybeSingle());
+      // Validation automatique (revue humaine minimale) : contrats issus d'un modèle versionné complet et factures contrôlées ; Legalis Africa contrôle a posteriori par sondage.
+      let finalStatus = status;
+      if ((kind === 'contracts' || kind === 'invoices') && status === 'IN_REVIEW' && current.status !== 'IN_REVIEW') {
+        finalStatus = 'APPROVED';
+        Object.assign(fields, { autoValidated: true, reviewedBy: 'Validation automatique Sankofa One', reviewedAt: now(), spotCheck: crypto.getRandomValues(new Uint8Array(1))[0]! < 26 });
+      }
+      const row = await q(db.from('records').update({ title, status: finalStatus, data: fields, updated_at: now() }).eq('id', current.id).eq('business_id', bid).eq('status', current.status).eq('revision', current.revision).select('*').maybeSingle());
       if (!row) fail(409, 'CONCURRENT_UPDATE', 'Ce dossier a changé. Actualisez avant de réessayer.');
       await audit(bid, isRevocation ? 'FINANCING_CONSENT_REVOKED' : `${kind.toUpperCase()}_${status !== current.status ? status : 'UPDATED'}`, current.id);
+      if (finalStatus !== status) await audit(bid, `${kind.toUpperCase()}_AUTO_APPROVED`, current.id);
       if (status !== current.status && status !== 'DRAFT') {
-        await notifyOwners(bid, `« ${title} » : ${statusFr[status] ?? status}`, `Le statut de votre dossier a été mis à jour dans votre espace Sankofa One.`);
+        await notifyOwners(bid, `« ${title} » : ${statusFr[finalStatus] ?? finalStatus}`, `Le statut de votre dossier a été mis à jour dans votre espace Sankofa One.`);
       }
       if (kind === 'contracts' && status === 'IN_REVIEW' && current.status !== 'IN_REVIEW') {
         for (const doc of generated) await audit(bid, doc.action, doc.id);
-        await notifyOwners(bid, 'Votre contrat est rédigé', 'Le projet de contrat PDF est disponible dans votre coffre ; Legalis Africa le relit avant signature.');
+        await notifyOwners(bid, 'Votre contrat est rédigé', 'Le contrat PDF est validé automatiquement et prêt à signer dans votre coffre.');
       }
       if (kind === 'formalizations' && status === 'IN_REVIEW' && current.status !== 'IN_REVIEW') {
         for (const doc of generated) await audit(bid, doc.action, doc.id);
