@@ -197,3 +197,9 @@
 .one-fin-steps span { display: grid; } .one-fin-steps small { opacity: .75; }
 .one-fin-steps li.done b::after { content: " ✓"; }
 .wl-code { font-family: ui-monospace, monospace; font-size: 1.6rem !important; letter-spacing: .9em; text-align: center; padding-left: .9em !important; }
+
+.one-bankability { background: var(--one-noir) !important; color: var(--one-sable) !important; border: 1px solid var(--one-or) !important; }
+.one-bankability h2, .one-bankability strong, .one-bankability .one-completion strong { color: var(--one-sable) !important; }
+.one-bankability p, .one-bankability small, .one-bankability .one-checklist span, .one-bankability .one-text-button { color: color-mix(in oklab, var(--one-sable) 82%, transparent) !important; }
+.one-bankability .one-completion strong { color: var(--one-or) !important; }
+.one-bankability .one-completion div i { background: var(--one-or) !important; }
