@@ -1,6 +1,6 @@
 import { SiteFooter } from '@/one/SiteFooter';
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowLeft, Building2, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import logoImage from '@/assets/sankofa-one-logo-deep.png';
@@ -10,6 +10,10 @@ import { useUiLang } from '@/one/useUiLang';
 import { UI_LANGS, isUiLang } from '@/one/i18n';
 import { SIM_WORDS, simQ, simA } from '@/one/simulatorI18n';
 import { TaxPortalLinks } from '@/one/TaxPortalLinks';
+import { COUNTRIES, countryPack } from '@/one/countries';
+import { CountrySelect } from '@/one/CountrySelect';
+import { canUseIvorianFees, NATIONAL_WORDS } from '@/one/countryPresentation';
+import { countryLocal } from '@/one/countryLocal';
 
 export const Route = createFileRoute('/simulateur')({
   head: () => ({
@@ -33,11 +37,21 @@ function Simulator() {
   const [answers, setAnswers] = useState<Answers>({});
   const [rent, setRent] = useState(0);
   const [domMonths, setDomMonths] = useState(0);
+  const [pageCountry, setPageCountry] = useState('CI');
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get('country')?.toUpperCase();
+    if (code && countryPack(code)) setPageCountry(code);
+  }, []);
+  const selectedCountry = answers.country ?? pageCountry;
+  const national = NATIONAL_WORDS[lang];
+  const local = countryLocal(selectedCountry, lang);
+  const ivorian = canUseIvorianFees(selectedCountry);
+  const ohada = countryPack(selectedCountry)?.ohada === true;
   const step = QUESTIONS.findIndex(q => !answers[q.id]);
   const done = step === -1;
   const result = done ? simulate(answers) : null;
   const q = QUESTIONS[step];
-  const est = result ? quote(result.recommended, { monthlyRent: rent, domiciliationMonths: domMonths }) : null;
+  const est = result && ivorian ? quote(result.recommended, { monthlyRent: rent, domiciliationMonths: domMonths }) : null;
   return <div className="sim">
     <header className="sim-top sim-top-light"><Link to="/"><img src={logoImage} alt="Sankofa One by Legalis Africa" width={1146} height={226} /></Link><select className="wl-lang" aria-label="Langue / Language" value={lang} onChange={e => { if (isUiLang(e.target.value)) setLang(e.target.value); }}>{UI_LANGS.map(([c, l]) => <option key={c} value={c}>{l}</option>)}</select></header>
     <section className="sim-pitch"><b>{w.title}</b> — {w.pitch}</section>
@@ -47,15 +61,17 @@ function Simulator() {
           <span className="sim-badge">{w.question} {step + 1}/{QUESTIONS.length}</span>
           <div className="sim-progress"><span style={{ width: `${(step / QUESTIONS.length) * 100}%` }} /></div>
           <h1>{simQ(lang, q.id, q.q)}</h1>
-          <div className="sim-options">{q.a.map(([code, label]) => <button key={code} onClick={() => setAnswers(a => ({ ...a, [q.id]: code }))}>{simA(lang, q.id, code, label)}</button>)}</div>
-          {step > 0 && <Button variant="ghost" className="mt-3" onClick={() => { const prev = QUESTIONS[step - 1]!.id; setAnswers(a => { const n = { ...a }; delete n[prev]; return n; }); }}><ArrowLeft />{w.prev}</Button>}
+          {q.id === 'country' ? <><CountrySelect label={w.question} value={pageCountry.toLowerCase()} onChange={code => setPageCountry(code.toUpperCase())} /><Button className="mt-3" onClick={() => setAnswers(a => ({ ...a, country: pageCountry }))}>{w.createShort}</Button></> : <div className="sim-options">{q.a.map(([code, label]) => <Button variant="outline" key={code} onClick={() => setAnswers(a => ({ ...a, [q.id]: code }))}>{q.id === 'budget' && countryPack(pageCountry)?.currency !== 'XOF' && code !== 'UNSURE' ? code === 'LT500K' ? national.small : code === '500K2M' ? national.medium : national.large : simA(lang, q.id, code, label)}</Button>)}</div>}
+          {step > 0 && <Button variant="ghost" className="mt-3" onClick={() => { const prev = QUESTIONS[step - 1]?.id; if (!prev) return; setAnswers(a => { const n = { ...a }; delete n[prev]; return n; }); }}><ArrowLeft />{w.prev}</Button>}
         </> : result && <div className="sim-result">
           <span className="sim-badge">Orientation non opposable · {result.rulesetVersion}</span>
-          <p>{w.suggested}</p><strong>{result.recommended}</strong>
-          {result.alternative && <p>{w.alt} : <b>{result.alternative}</b></p>}
-          <ul>{result.reasons.map(r => <li key={r}>{r}</li>)}</ul>
+          <p>{countryPack(selectedCountry)?.name} · {countryPack(selectedCountry)?.currency}</p>
+          <p>{w.suggested}</p><strong>{ohada ? result.recommended : national.create}</strong>
+          {ohada && result.alternative && <p>{w.alt} : <b>{result.alternative}</b></p>}
+          {ohada && <ul>{result.reasons.map(r => <li key={r}>{r}</li>)}</ul>}
           {w.frNote && <p className="sim-lease-help">{w.frNote}</p>}<h2>{w.stepsT}</h2>
-          <ol>{result.steps.map(s => <li key={s}>{s}</li>)}</ol>
+          <ol>{(ivorian ? result.steps : local.steps).map(s => <li key={s}>{s}</li>)}</ol>
+          {!ivorian && <p>{national.pending}</p>}
           {result.requiresHumanReview && <p className="sim-note">Un juriste Legalis Africa vérifiera votre cas avant toute démarche.</p>}
           {est && <><h2>{w.fees}</h2>
             <div className="sim-lease">
@@ -78,15 +94,15 @@ function Simulator() {
             </div>
             <table className="sim-table"><tbody>{est.lines.map(l => <tr key={l.label}><td>{l.label}</td><td>{fcfa(l.amount)}</td></tr>)}<tr className="total"><td>{w.total}</td><td>{fcfa(est.total)}</td></tr></tbody></table>
           </>}
-          <div style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap' }}><Button asChild size="lg"><a href={CREATE_URL}><Building2 />{w.create}</a></Button><Button variant="outline" onClick={() => setAnswers({})}><RotateCcw />{w.restart}</Button></div>
+          <div style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap' }}><Button asChild size="lg"><a href={`/pays/${selectedCountry.toLowerCase()}?mode=signup#acces`}><Building2 />{w.create}</a></Button><Button variant="outline" onClick={() => setAnswers({})}><RotateCcw />{w.restart}</Button></div>
         </div>}
       </section>
-      {result && <section className="sim-card" aria-labelledby="forms-title">
+      {result && ohada && <section className="sim-card" aria-labelledby="forms-title">
         <h2 id="forms-title">{w.others}</h2>
         <div className="sim-forms">{LEGAL_FORMS.map(f => <article key={f.code} className={result?.recommended === f.code ? 'on' : ''}><b>{f.code}</b><h3>{f.name}</h3><p className="sim-note">{f.who}</p><p>✓ {f.pros}</p><p>⚠ {f.cons}</p></article>)}</div>
         <Button asChild><a href={CREATE_URL}><Building2 />{w.create}</a></Button>
       </section>}
-      {result && <section className="sim-card" aria-labelledby="other-title">
+      {result && ivorian && <section className="sim-card" aria-labelledby="other-title">
         <h2 id="other-title">{w.nonprofit}</h2>
         <div className="sim-forms">{OTHER_STRUCTURES.map(f => <article key={f.code}><b>{f.code}</b><h3>{f.name}</h3><p>{f.who}</p><p>{f.law}</p><Button asChild size="sm" variant="outline"><a href={`${CREATE_URL.split('#')[0]}&structure=${f.code}#acces`}>{w.createShort}</a></Button></article>)}</div>
       </section>}
