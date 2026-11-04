@@ -344,6 +344,7 @@ export type Database = {
           name: string
           phone: string
           phone_verified: boolean
+          referral_code: string
         }
         Insert: {
           created_at?: string
@@ -352,6 +353,7 @@ export type Database = {
           name?: string
           phone?: string
           phone_verified?: boolean
+          referral_code?: string
         }
         Update: {
           created_at?: string
@@ -360,6 +362,7 @@ export type Database = {
           name?: string
           phone?: string
           phone_verified?: boolean
+          referral_code?: string
         }
         Relationships: []
       }
