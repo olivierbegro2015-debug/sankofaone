@@ -1,7 +1,7 @@
 /** Adaptateur API CEPICI, prêt mais dormant : il n'appelle rien tant que CEPICI_API_URL et CEPICI_API_KEY ne sont pas fournis après convention signée.
  * Contrat attendu (à ajuster à la spécification officielle) : POST {base}/deposits -> { reference, receivedAt, receiptUrl? }. */
 export type CepiciDeposit = { dossierId: string; businessName: string; legalForm: string; city: string; activity: string; documents: { name: string; checksum: string; base64: string }[] };
-export type CepiciReceipt = { reference: string; receivedAt: string; receiptUrl?: string };
+export type CepiciReceipt = { reference: string; receivedAt: string; receiptUrl?: string | undefined };
 
 export function cepiciConfigured(env: Record<string, string | undefined> = process.env) {
   return Boolean(env['CEPICI_API_URL'] && env['CEPICI_API_KEY']);
