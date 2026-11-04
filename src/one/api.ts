@@ -6,7 +6,7 @@ import { supabase } from '@/integrations/supabase/client';
 // Le serveur reste seul juge : chaque écriture rejouée repasse par les mêmes contrôles.
 const CACHE = 'one-offline-cache:';
 const QUEUE = 'one-offline-queue';
-type Queued = { id: string; userId: string; method: string; path: string; body?: unknown; at: string };
+type Queued = { id: string; userId: string; method: string; path: string; body?: unknown; at: string; uncertain?: boolean };
 
 export class QueuedOffline extends Error { constructor() { super('Pas de connexion : votre action est enregistrée sur cet appareil et sera envoyée dès le retour du réseau.'); } }
 
@@ -74,11 +74,12 @@ export async function flushQueue(): Promise<{ sent: number; failed: string[] }> 
     const userId = await userScope();
     for (const item of readQueue(userId)) {
       if (await userScope() !== userId) break;
+      if (item.uncertain) { failed.push('Vérifiez le résultat de l’action interrompue avant toute nouvelle tentative.'); break; }
       try {
         const r = await call(item.method, item.path, item.body);
         if (!r.ok) { failed.push(r.message || `Action refusée (${r.status})`); break; }
         sent++;
-      } catch (e) { failed.push((e as Error).message); break; }
+      } catch (e) { writeQueue(readQueue(userId).map(q => q.id === item.id ? { ...q, uncertain: true } : q), userId); failed.push((e as Error).message); break; }
       writeQueue(readQueue(userId).filter(q => q.id !== item.id), userId);
     }
   } finally { flushing = false; }

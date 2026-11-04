@@ -44,4 +44,10 @@ describe('mode hors ligne', () => {
     await expect(request('/r', { method: 'POST' })).rejects.toThrow('peut-être');
     expect(pendingCount()).toBe(0);
   });
+  it('does not automatically repeat an interrupted queued action', async () => {
+    setOnline(false); await expect(request('/r', { method: 'POST' })).rejects.toBeInstanceOf(QueuedOffline);
+    setOnline(true); api.mockRejectedValueOnce(new TypeError('lost response'));
+    await flushQueue(); await flushQueue();
+    expect(api).toHaveBeenCalledTimes(1); expect(pendingCount()).toBe(1);
+  });
 });
