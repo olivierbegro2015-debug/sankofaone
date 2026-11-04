@@ -37,6 +37,21 @@ describe('Server compliance boundaries', () => {
       .rejects.toMatchObject({ status: 403, code: 'FORBIDDEN' });
     expect(db.writes).toEqual([]);
   });
+  it.each([
+    ['GET', '/v2/admin/overview'],
+    ['GET', '/v2/admin/dashboard'],
+    ['GET', '/v2/admin/review'],
+    ['POST', '/v2/admin/dossier'],
+  ])('denies non-admin %s %s before reading or writing private data', async (method, path) => {
+    let accessed = false;
+    const db = {
+      rpc: async () => ({ data: false, error: null }),
+      from: () => { accessed = true; throw new Error('Private data must not be accessed'); },
+    };
+    await expect(createEngine(db as never, actor).handle(method, path, {}))
+      .rejects.toMatchObject({ status: 403, code: 'FORBIDDEN' });
+    expect(accessed).toBe(false);
+  });
   it('rejects an unsupported country before creating a business', async () => {
     const db = database();
     await expect(createEngine(db as never, actor).handle('POST', '/v2/businesses', {
