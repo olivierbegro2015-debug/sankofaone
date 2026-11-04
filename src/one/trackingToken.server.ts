@@ -2,7 +2,7 @@
 export const TRACKING_BASE = 'https://pixel-perfect-snapshot-6055.lovable.app/suivi/';
 const b64 = (buf: ArrayBuffer) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 async function sig(id: string) {
-  const secret = process.env.TRACKING_SECRET;
+  const secret = process.env['TRACKING_SECRET'];
   if (!secret) throw new Error('Suivi indisponible');
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   return b64(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`doc:${id}`))).slice(0, 32);
