@@ -14,3 +14,15 @@ export const PLANS = [
     features: ['Tout ce qui est inclus dans l’offre TPE', 'Contrats automatisés (OHADA et droit ivoirien)', 'Suivi des autorisations, licences et échéances juridiques', 'Dossiers de financement et opportunités d’affaires', 'Revue par l’équipe Legalis Africa des contrats soumis'] },
 ] as const;
 export const SUBSCRIPTION_DAYS = 30;
+
+// Accès aux modules selon l'abonnement : TPE = Gérer seulement, PME = Gérer, Sécuriser et Développer.
+export type PlanId = 'TPE' | 'PME';
+export type ModuleId = 'manage' | 'secure' | 'grow';
+export const PLAN_MODULES: Record<PlanId, readonly ModuleId[]> = { TPE: ['manage'], PME: ['manage', 'secure', 'grow'] };
+export const KIND_MODULE: Record<string, ModuleId> = { invoices: 'manage', obligations: 'manage', journal: 'manage', contracts: 'secure', permits: 'secure', financing: 'grow', opportunities: 'grow' };
+export function activePlan(payments: { product: string; status: string; created_at: string }[], now = Date.now()): PlanId | null {
+  const live = payments.filter(p => p.status === 'PAID' && (p.product === 'TPE' || p.product === 'PME') && now - new Date(p.created_at).getTime() < SUBSCRIPTION_DAYS * 864e5);
+  if (live.some(p => p.product === 'PME')) return 'PME';
+  return live.length ? 'TPE' : null;
+}
+export const moduleAllowed = (plan: PlanId | null, module: ModuleId) => Boolean(plan && PLAN_MODULES[plan].includes(module));

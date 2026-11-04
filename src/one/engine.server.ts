@@ -432,7 +432,14 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       await audit(bid, 'DOCUMENT_DOWNLOADED', row!.id);
       return { name: row!.name, mimeType: row!.mime_type, contentBase64: b64encode(bytes) };
     }
+    const requirePlan = async (key: string) => {
+      const { KIND_MODULE, activePlan, moduleAllowed } = await import('./payments');
+      const module = KIND_MODULE[key]; if (!module) return;
+      const pays = await q(db.from('payments').select('product,status,created_at').in('product', ['TPE', 'PME']).eq('status', 'PAID').or(`user_id.eq.${actor.id},business_id.eq.${bid}`)) as { product: string; status: string; created_at: string }[];
+      if (!moduleAllowed(activePlan(pays), module)) fail(402, 'SUBSCRIPTION_REQUIRED', module === 'manage' ? 'Abonnez-vous (TPE 5 000 FCFA ou PME 15 000 FCFA) pour utiliser Gérer.' : 'Ce module est inclus dans l’abonnement PME à 15 000 FCFA.');
+    };
     if (a === 'journal' && !b2 && method === 'POST') {
+      await requirePlan('journal');
       const v = validateLedger(object(body));
       if (!(await hasDocument(bid, v.documentId))) fail(400, 'INVALID_PROOF', 'Une pièce source de cette entreprise est obligatoire.');
       const id = crypto.randomUUID();
@@ -463,6 +470,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       fail(409, 'GATE_CLOSED', 'Cette opération externe est désactivée : habilitation, prestataire et preuve authentique requis.');
     }
     if (!b2 && method === 'POST') {
+      await requirePlan(kind);
       const o = object(body);
       if ('status' in o) fail(400, 'INVALID_INPUT', 'Un nouvel élément commence en brouillon.');
       const title = text(o.title, 'Titre', 160); const fields = validateData(kind, o.data);
