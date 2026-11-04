@@ -26,7 +26,9 @@ export const claimReferral = createServerFn({ method: 'POST' })
     const { data: me } = await supabaseAdmin.from('profiles').select('id, created_at, referral_code').eq('id', context.userId).maybeSingle();
     if (!me) return { ok: false as const, message: 'Profil introuvable.' };
     if (me.referral_code === code) return { ok: false as const, message: 'Vous ne pouvez pas utiliser votre propre code.' };
-    if (Date.now() - Date.parse(me.created_at) > REFERRAL_CLAIM_WINDOW_DAYS * 864e5) return { ok: false as const, message: `Le code doit être saisi dans les ${REFERRAL_CLAIM_WINDOW_DAYS} jours suivant l’inscription.` };
+    const { data: authUser, error: authError } = await supabaseAdmin.auth.admin.getUserById(context.userId);
+    if (authError || !authUser.user) return { ok: false as const, message: 'Compte introuvable.' };
+    if (Date.now() - Date.parse(authUser.user.created_at) > REFERRAL_CLAIM_WINDOW_DAYS * 864e5) return { ok: false as const, message: `Le code doit être saisi dans les ${REFERRAL_CLAIM_WINDOW_DAYS} jours suivant l’inscription.` };
     const { count } = await supabaseAdmin.from('payments').select('id', { count: 'exact', head: true }).eq('user_id', context.userId).eq('status', 'PAID');
     if (count) return { ok: false as const, message: 'Le parrainage s’applique avant le premier paiement.' };
     const { data: referrer } = await supabaseAdmin.from('profiles').select('id').eq('referral_code', code).maybeSingle();
