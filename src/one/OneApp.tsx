@@ -8,6 +8,7 @@ import { KIND_LABELS, STATUS_LABELS } from './types';
 import { request, clearOfflinePrivateData } from './api';
 import { supabase } from '@/integrations/supabase/client';
 import { Welcome } from './Welcome';
+import { startDjeliFill } from './djeliFill';
 import { L, setAppLang, appLocale } from './appI18n';
 import { useUiLang } from './useUiLang';
 import { UI_LANGS, isUiLang } from './i18n';
@@ -112,7 +113,7 @@ export default function OneApp() {
       if (activeRef.current === activeId && run === revision.current) setLoading(false);
     }
   }, [activeId]);
-  useEffect(() => { void registerOfflineApp(); }, []);
+  useEffect(() => { void registerOfflineApp(); startDjeliFill(); }, []);
   useEffect(() => { setWorkspace(null); setDialog(null); setSearch(''); void refresh(); }, [refresh]);
   useEffect(() => {
     const onHash = () => { const next = initialSpace(); setSpace(next); };
