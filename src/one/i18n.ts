@@ -6,7 +6,7 @@ const fr = {
   sim: 'Simulateur', signin: 'Se connecter', signup: 'Créer mon compte', chip: 'Côte d’Ivoire · 54 pays africains',
   h1: 'Le guichet numérique de l’entrepreneur africain.', lead: 'Créez, gérez et développez votre entreprise depuis le guichet numérique Sankofa One.',
   ctaSim: 'Simuler gratuitement', ctaDjeli: 'Parler à Djeli', s1: 'Répondez à 5 questions simples', s2: 'Recevez vos documents prêts', s3: 'Suivez votre dossier en ligne',
-  countries: 'Choisissez votre pays', countriesSub: 'Sankofa One dans votre pays',
+  countries: 'Choisissez votre pays', countriesSub: 'Sankofa One dans ton pays',
   create: 'Créer', manage: 'Gérer', secure: 'Sécuriser', grow: 'Développer',
   createT: 'Formalisez votre entreprise : RCCM, statuts, contrat de bail, IDU, avis de constitution.', manageT: 'Échéances fiscales automatiques et documents.', secureT: 'Contrats de tout type conformes OHADA et droit ivoirien.', growT: 'Accompagnement et outils pour grandir.',
   feeF: 'Honoraires de formalisation, hors frais CEPICI', tpe: 'Abonnement TPE / mois', pme: 'Abonnement PME / mois', quote: 'Sur devis', ge: 'Grandes entreprises',
