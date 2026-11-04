@@ -50,6 +50,27 @@
       "when": 1793747702017,
       "tag": "0006_public_business_profile",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1793769933136,
+      "tag": "0007_referrals",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1793769950232,
+      "tag": "0008_profile_referral_code",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1793769976429,
+      "tag": "0009_lock_referral_code",
+      "breakpoints": true
     }
   ]
 }

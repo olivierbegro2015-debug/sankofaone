@@ -14,6 +14,7 @@ import { PLANS } from './payments';
 import { SiteFooter } from './SiteFooter';
 import { UI_LANGS, isUiLang, officialUiLang } from './i18n';
 import { useUiLang } from './useUiLang';
+import { rememberReferralFromUrl } from './ReferralCard';
 
 const spaces = [
   { id: 'create', icon: CirclePlus }, { id: 'manage', icon: BriefcaseBusiness }, { id: 'secure', icon: ShieldCheck }, { id: 'grow', icon: TrendingUp },
@@ -22,6 +23,7 @@ const spaces = [
 type Mode = 'signin' | 'signup' | 'reset' | 'otp';
 
 export function Welcome({ country }: { country?: string } = {}) {
+  useEffect(() => { rememberReferralFromUrl(); }, []);
   const c = country ? COUNTRIES.find(x => x.code === country) : undefined;
   const pack = c ? NATIONAL_FORMALIZATION[c.code] : undefined;
   const [mode, setMode] = useState<Mode>('signin');

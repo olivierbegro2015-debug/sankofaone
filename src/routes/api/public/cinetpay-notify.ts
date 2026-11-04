@@ -16,13 +16,17 @@ export const Route = createFileRoute('/api/public/cinetpay-notify')({
         const body = await check.json().catch(() => null) as { code?: string; data?: { status?: string; amount?: string; currency?: string } } | null;
         if (!check.ok || !body) { console.error('cinetpay check', check.status, body); return new Response('check failed', { status: 502 }); }
         const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
-        const { data: payment } = await supabaseAdmin.from('payments').select('id,amount,status,user_id').eq('transaction_id', tx).maybeSingle();
+        const { data: payment } = await supabaseAdmin.from('payments').select('id,amount,status,user_id,discount').eq('transaction_id', tx).maybeSingle();
         if (!payment) return new Response('unknown', { status: 404 });
         if (payment.status === 'PAID') return new Response('ok');
         const paid = body.code === '00' && body.data?.status === 'ACCEPTED' && Number(body.data.amount) === payment.amount && body.data.currency === 'XOF';
         const status = paid ? 'PAID' : body.data?.status === 'REFUSED' ? 'FAILED' : 'PENDING';
         await supabaseAdmin.from('payments').update({ status, provider_payload: body as never, updated_at: new Date().toISOString() }).eq('id', payment.id);
         if (paid) await supabaseAdmin.from('notifications').insert({ user_id: payment.user_id, title: 'Paiement reçu', body: `Votre paiement de ${payment.amount.toLocaleString('fr-FR')} FCFA est confirmé.` });
+        if (paid && payment.discount > 0) {
+          const { rewardReferrer } = await import('@/one/referrals.server');
+          await rewardReferrer(supabaseAdmin, payment.user_id);
+        }
         return new Response('ok');
       },
     },

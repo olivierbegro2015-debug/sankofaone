@@ -110,7 +110,7 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] 8. Comptabilité SYSCOHADA simplifiée
 - [ ] 9. Factures FNE — bloqué : accès DGI
 - [ ] 10. Suivi visuel du dossier
-- [ ] 11. Parrainage
+- [x] 11. Parrainage
 - [ ] 12. Djeli vocal en langues locales — validation locuteurs natifs
 - [x] 13. Annuaire des entreprises vérifiées (QR code)
 - [ ] 14. Alertes marchés publics
@@ -124,7 +124,7 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Accueil : nouvelle phrase, téléphone = WhatsApp, options DFE et CNPS sur la carte formalisation
 
 ## Demande du 3 nov. 23:26
-- [ ] Parrainage (item 11) — attend le montant de la récompense
+- [x] Parrainage (item 11)
 - [x] Accueil : boutons sur Créer/Gérer/Sécuriser/Développer (Créer → simulateur, autres → abonnements)
 - [x] Accueil : « Cliquez ci-dessous pour voir Sankofa One dans votre pays », retirer « Choisissez votre pays » du menu
 - [x] Pied de page : numéro sous « Téléphone et WhatsApp »
