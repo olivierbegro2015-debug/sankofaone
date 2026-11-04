@@ -1,5 +1,6 @@
 // Kora — automated contract drafts (browser-safe). Templates are drafts based on OHADA uniform acts
 // and Ivorian law; each carries its legal references and requires professional review before signature.
+import { leaseFees, fcfa } from './simulator';
 export const KORA_VERSION = 'KORA-CI-OHADA-2026-2';
 type Field = { key: string; label: string; type?: 'text' | 'number' | 'date' | 'area'; min?: number };
 type Ctx = { business: { name: string; legalForm: string; city: string; activity: string }; d: Record<string, unknown> };
@@ -38,7 +39,7 @@ export const KORA_TEMPLATES: KoraTemplate[] = [
       ['Durée', `Bail consenti à compter du ${v(c.d, 'startDate')} pour ${v(c.d, 'durationMonths')} mois. Le Preneur bénéficie du droit au renouvellement dans les conditions des articles 123 et suivants de l’AUDCG.`],
       ['Loyer', `Loyer mensuel : ${money(c.d, 'rent')}, payable d’avance. Révision selon l’article 116 de l’AUDCG. Dépôt de garantie : ${money(c.d, 'deposit')}.`],
       ['Obligations', 'Le Bailleur délivre les locaux en bon état et assure les grosses réparations ; le Preneur paie le loyer et exploite les lieux conformément à leur destination.'],
-      ['Enregistrement', `Le bail est enregistré auprès de l’administration fiscale. Droits indicatifs : ${(Number(c.d['rent'] || 0) * 12 * 0.025).toLocaleString('fr-FR')} FCFA (2,5 % des loyers annuels), plus 500 FCFA × 4 pages × 4 exemplaires de timbres, à confirmer.`],
+      ['Enregistrement', `Le bail est enregistré auprès de l’administration fiscale. Estimation Sankofa : ${fcfa(leaseFees(Number(c.d['rent'] || 0)).total)}, comprenant ${fcfa(leaseFees(Number(c.d['rent'] || 0)).registration)} d’enregistrement (2,5 % des loyers annuels) et les timbres (500 FCFA × 4 pages × 4 exemplaires), avec un minimum total de 25 000 FCFA. Le montant applicable est confirmé lors du dépôt.`],
       ...common(c),
     ],
   },

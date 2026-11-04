@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { ArrowLeft, Building2, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import logoImage from '@/assets/sankofa-one-logo-deep.png';
-import { QUESTIONS, LEGAL_FORMS, OTHER_STRUCTURES, simulate, quote, fcfa, DOMICILIATION_DURATIONS, EDFE_URL, type Answers } from '@/one/simulator';
+import { QUESTIONS, LEGAL_FORMS, OTHER_STRUCTURES, simulate, quote, leaseFees, fcfa, DOMICILIATION_DURATIONS, EDFE_URL, type Answers } from '@/one/simulator';
 import '@/one/simulator.css';
 import { useUiLang } from '@/one/useUiLang';
 import { UI_LANGS, isUiLang } from '@/one/i18n';
@@ -59,8 +59,8 @@ function Simulator() {
           {est && <><h2>{w.fees}</h2>
             <div className="sim-lease">
               <label htmlFor="sim-rent">Loyer mensuel du local</label>
-              <input id="sim-rent" type="number" min={0} step={1000} value={rent || ''} placeholder="Ex. 100 000" onChange={e => setRent(Math.max(0, Number(e.target.value) || 0))} />
-              <p className="sim-lease-help"><b>Le bail est obligatoire.</b> Enregistrement : 2,5 % des loyers d’un an ({fcfa(rent)} × 12 = {fcfa(rent * 12)}), soit <b>{fcfa(Math.round(rent * 12 * 0.025))}</b>. Timbres : 8 000 FCFA fixes.</p>
+              <input id="sim-rent" type="number" min={0} max={1e12} step={1000} value={rent || ''} placeholder="Ex. 100 000" onChange={e => setRent(Math.min(1e12, Math.max(0, Number(e.target.value) || 0)))} />
+              <p className="sim-lease-help"><b>Frais du bail : {fcfa(leaseFees(rent).total)}, minimum 25 000 FCFA.</b> Le loyer mensuel × 12 donne les loyers annuels ({fcfa(rent * 12)}). Enregistrement : 2,5 %, soit {fcfa(leaseFees(rent).registration)}, plus 8 000 FCFA de timbres. Si la somme est inférieure à 25 000 FCFA, le minimum s’applique au total des frais, pas au loyer.</p>
             </div>
             <div className="sim-lease sim-option">
               <label htmlFor="sim-dom">Option : domiciliation d’entreprise (si vous n’avez pas de local)</label>

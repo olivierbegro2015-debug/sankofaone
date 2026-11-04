@@ -15,6 +15,7 @@ import { SiteFooter } from './SiteFooter';
 import { UI_LANGS, isUiLang, officialUiLang } from './i18n';
 import { useUiLang } from './useUiLang';
 import { rememberReferralFromUrl } from './ReferralCard';
+import { signupSchema } from './signup';
 
 const spaces = [
   { id: 'create', icon: CirclePlus }, { id: 'manage', icon: BriefcaseBusiness }, { id: 'secure', icon: ShieldCheck }, { id: 'grow', icon: TrendingUp },
@@ -35,6 +36,12 @@ export function Welcome({ country }: { country?: string } = {}) {
   useEffect(() => { const m = new URLSearchParams(window.location.search).get('mode'); if (m === 'signup' || m === 'otp' || m === 'signin') setMode(m); if (m || window.location.hash === '#acces') setTimeout(() => document.getElementById('acces')?.scrollIntoView({ block: 'start' }), 400); }, []);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [phoneEnabled, setPhoneEnabled] = useState(false);
+  const [phoneVerification, setPhoneVerification] = useState(false);
+  useEffect(() => {
+    void fetch(`${import.meta.env['VITE_SUPABASE_URL']}/auth/v1/settings`, { headers: { apikey: import.meta.env['VITE_SUPABASE_PUBLISHABLE_KEY'] } }).then(r => r.ok ? r.json() : null).then(s => setPhoneEnabled(s?.external?.phone === true)).catch(() => setPhoneEnabled(false));
+  }, []);
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
   const [otpSent, setOtpSent] = useState(false);
@@ -43,7 +50,7 @@ export function Welcome({ country }: { country?: string } = {}) {
   const [info, setInfo] = useState('');
 
   function switchMode(next: Mode) {
-    setMode(next); setError(''); setInfo(''); setOtpSent(false); setCode('');
+    setMode(next); setError(''); setInfo(''); setOtpSent(false); setPhoneVerification(false); setCode('');
   }
 
   async function sendOtp() {
@@ -60,10 +67,21 @@ export function Welcome({ country }: { country?: string } = {}) {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw new Error(frenchAuthError(error.message));
       } else if (mode === 'signup') {
-        if (password.length < 8) throw new Error('Le mot de passe doit contenir au moins 8 caractères.');
-        const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { name: name.trim() }, emailRedirectTo: window.location.origin } });
+        const parsed = signupSchema.safeParse({ name, email: email.trim(), phone: phone.trim(), password });
+        if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? 'Vérifiez vos informations.');
+        const values = parsed.data;
+        if (!values.email && !phoneEnabled) throw new Error('L’inscription par téléphone nécessite l’activation du service SMS. Vous pouvez déjà vous inscrire par e-mail et ajouter votre téléphone.');
+        if (phoneVerification) {
+          if (!/^\d{6}$/.test(code)) throw new Error('Indiquez le code SMS à 6 chiffres.');
+          const { error } = await supabase.auth.verifyOtp({ phone: values.phone, token: code, type: 'sms' });
+          if (error) throw new Error('Code incorrect ou expiré.');
+          return;
+        }
+        const credentials = values.email ? { email: values.email } : { phone: values.phone };
+        const { data, error } = await supabase.auth.signUp({ ...credentials, password: values.password, options: { data: { name: values.name, contact_phone: values.phone }, emailRedirectTo: window.location.origin } });
         if (error) throw new Error(frenchAuthError(error.message));
-        if (!data.session) setInfo('Vérifiez votre boîte e-mail pour confirmer votre compte, puis connectez-vous.');
+        if (!data.session && values.email) setInfo('Vérifiez votre boîte e-mail pour confirmer votre compte, puis connectez-vous.');
+        if (!data.session && !values.email) { setPhoneVerification(true); setInfo('Saisissez le code envoyé par SMS pour confirmer votre compte.'); }
       } else if (mode === 'otp') {
         if (!otpSent) {
           await sendOtp();
@@ -120,7 +138,9 @@ export function Welcome({ country }: { country?: string } = {}) {
           <h2>{mode === 'signup' ? w.hSignup : mode === 'reset' ? w.hReset : mode === 'otp' ? w.hOtp : w.hSignin}</h2>
           <p className="wl-sub">{subheading}</p>
           {mode === 'signup' && <><label htmlFor="w-name">{w.name}</label><input id="w-name" value={name} onChange={e => setName(e.target.value)} required maxLength={120} autoComplete="name" /></>}
-          <label htmlFor="w-email">{w.email}</label><input id="w-email" type="email" value={email} onChange={e => setEmail(e.target.value)} required autoComplete="email" disabled={mode === 'otp' && otpSent} placeholder="vous@exemple.ci" />
+          <label htmlFor="w-email">{w.email}</label><input id="w-email" type="email" value={email} onChange={e => setEmail(e.target.value)} required={mode !== 'signup'} maxLength={254} autoComplete="email" disabled={phoneVerification || mode === 'otp' && otpSent} placeholder="vous@exemple.ci" />
+          {mode === 'signup' && <><label htmlFor="w-phone">{({fr:'Numéro de téléphone',en:'Phone number',pt:'Número de telefone',es:'Número de teléfono',ar:'رقم الهاتف'})[lang]}</label><input id="w-phone" type="tel" value={phone} onChange={e => setPhone(e.target.value)} maxLength={30} autoComplete="tel" placeholder="+225 07 00 00 00 00" disabled={phoneVerification} /><p className="wl-contact-note">{phoneEnabled ? 'E-mail, téléphone ou les deux. Le contact utilisé pour créer le compte doit être confirmé.' : 'E-mail et téléphone acceptés ensemble. Téléphone seul : vérification SMS non activée pour le moment.'}</p></>}
+          {mode === 'signup' && phoneVerification && <><label htmlFor="w-sms-code">Code reçu par SMS</label><input id="w-sms-code" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} pattern="\d{6}" required inputMode="numeric" autoComplete="one-time-code" /></>}
           {(mode === 'signin' || mode === 'signup') && <><label htmlFor="w-pass">{w.pass}</label><input id="w-pass" type="password" value={password} onChange={e => setPassword(e.target.value)} required minLength={mode === 'signup' ? 8 : 1} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} /></>}
           {mode === 'otp' && otpSent && <><label htmlFor="w-code">{w.codeLbl}</label><input id="w-code" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} required inputMode="numeric" pattern="\d{6}" maxLength={6} autoComplete="one-time-code" placeholder="••••••" className="wl-code" /></>}
           {error && <div className="one-error" role="alert">{error}</div>}
@@ -154,7 +174,7 @@ export function Welcome({ country }: { country?: string } = {}) {
     <section className="wl-flags" aria-labelledby="wl-flags-title">
       <h2 id="wl-flags-title">{t.countriesSub}</h2>
       <select className="wl-country-select" aria-label={t.countries} value={c ? c.code.toLowerCase() : ""} onChange={e => { if (e.target.value) void navigate({ to: '/pays/$code', params: { code: e.target.value } }); }}>
-        <option value="" disabled>🌍</option>
+        <option value="" disabled>🌍 {t.countries}</option>
         {[...COUNTRIES].sort((a, b) => a.name.localeCompare(b.name, 'fr')).map(c => <option key={c.code} value={c.code.toLowerCase()}>{c.flag} {c.name}</option>)}
       </select>
     </section>

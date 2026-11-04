@@ -10,11 +10,12 @@ export const Route = createFileRoute('/cgv')({
     { property: 'og:description', content: 'Conditions générales de vente des services Sankofa One.' },
     { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary' },
   ] }),
-  component: () => <LegalPage title="Conditions générales de vente" updated="3 novembre 2026">
+  component: () => <LegalPage title="Conditions générales de vente" updated="4 novembre 2026">
     <h2>1. Prestataire</h2><p>{COMPANY.name}, {COMPANY.form}, RCCM {COMPANY.rccm}, {COMPANY.seat}. Contact : {COMPANY.phone} · {COMPANY.email}.</p>
     <h2>2. Services et prix</h2><ul>
       <li><b>Formalisation :</b> 20 000 FCFA d’honoraires Sankofa, <b>hors frais réglementaires</b> (CEPICI, enregistrement du bail, timbres, notaire le cas échéant), qui sont refacturés à l’identique.</li>
       <li><b>Domiciliation d’entreprise (option) :</b> 25 000 FCFA par mois, pour une durée de 3, 6 ou 12 mois au choix du client, payable d’avance.</li>
+      <li><b>Frais du bail :</b> l’estimation Sankofa applique un minimum total de 25 000 FCFA à la somme de l’enregistrement et des timbres, quel que soit le loyer. Les frais réglementaires effectivement exigibles sont confirmés au dépôt.</li>
       <li><b>Abonnement TPE :</b> 5 000 FCFA par mois (espace Gérer).</li>
       <li><b>Abonnement PME :</b> 15 000 FCFA par mois (espaces Gérer, Sécuriser, Développer).</li>
       <li><b>Grandes entreprises :</b> sur devis.</li>
