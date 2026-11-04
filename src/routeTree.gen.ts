@@ -19,6 +19,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SimulateurRouteImport } from './routes/simulateur'
 import { Route as EntrepriseIdRouteImport } from './routes/entreprise.$id'
 import { Route as PaysCodeRouteImport } from './routes/pays.$code'
+import { Route as SuiviTokenRouteImport } from './routes/suivi.$token'
 import { Route as ApiPublicCinetpayNotifyRouteImport } from './routes/api/public/cinetpay-notify'
 import { Route as ApiPublicJobsFiscalCalendarRouteImport } from './routes/api/public/jobs/fiscal-calendar'
 
@@ -72,6 +73,11 @@ const PaysCodeRoute = PaysCodeRouteImport.update({
   path: '/pays/$code',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SuiviTokenRoute = SuiviTokenRouteImport.update({
+  id: '/suivi/$token',
+  path: '/suivi/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicCinetpayNotifyRoute = ApiPublicCinetpayNotifyRouteImport.update({
   id: '/api/public/cinetpay-notify',
   path: '/api/public/cinetpay-notify',
@@ -95,6 +101,7 @@ export interface FileRoutesByFullPath {
   '/simulateur': typeof SimulateurRoute
   '/entreprise/$id': typeof EntrepriseIdRoute
   '/pays/$code': typeof PaysCodeRoute
+  '/suivi/$token': typeof SuiviTokenRoute
   '/api/public/cinetpay-notify': typeof ApiPublicCinetpayNotifyRoute
   '/api/public/jobs/fiscal-calendar': typeof ApiPublicJobsFiscalCalendarRoute
 }
@@ -109,6 +116,7 @@ export interface FileRoutesByTo {
   '/simulateur': typeof SimulateurRoute
   '/entreprise/$id': typeof EntrepriseIdRoute
   '/pays/$code': typeof PaysCodeRoute
+  '/suivi/$token': typeof SuiviTokenRoute
   '/api/public/cinetpay-notify': typeof ApiPublicCinetpayNotifyRoute
   '/api/public/jobs/fiscal-calendar': typeof ApiPublicJobsFiscalCalendarRoute
 }
@@ -124,6 +132,7 @@ export interface FileRoutesById {
   '/simulateur': typeof SimulateurRoute
   '/entreprise/$id': typeof EntrepriseIdRoute
   '/pays/$code': typeof PaysCodeRoute
+  '/suivi/$token': typeof SuiviTokenRoute
   '/api/public/cinetpay-notify': typeof ApiPublicCinetpayNotifyRoute
   '/api/public/jobs/fiscal-calendar': typeof ApiPublicJobsFiscalCalendarRoute
 }
@@ -140,6 +149,7 @@ export interface FileRouteTypes {
     | '/simulateur'
     | '/entreprise/$id'
     | '/pays/$code'
+    | '/suivi/$token'
     | '/api/public/cinetpay-notify'
     | '/api/public/jobs/fiscal-calendar'
   fileRoutesByTo: FileRoutesByTo
@@ -154,6 +164,7 @@ export interface FileRouteTypes {
     | '/simulateur'
     | '/entreprise/$id'
     | '/pays/$code'
+    | '/suivi/$token'
     | '/api/public/cinetpay-notify'
     | '/api/public/jobs/fiscal-calendar'
   id:
@@ -168,6 +179,7 @@ export interface FileRouteTypes {
     | '/simulateur'
     | '/entreprise/$id'
     | '/pays/$code'
+    | '/suivi/$token'
     | '/api/public/cinetpay-notify'
     | '/api/public/jobs/fiscal-calendar'
   fileRoutesById: FileRoutesById
@@ -183,6 +195,7 @@ export interface RootRouteChildren {
   SimulateurRoute: typeof SimulateurRoute
   EntrepriseIdRoute: typeof EntrepriseIdRoute
   PaysCodeRoute: typeof PaysCodeRoute
+  SuiviTokenRoute: typeof SuiviTokenRoute
   ApiPublicCinetpayNotifyRoute: typeof ApiPublicCinetpayNotifyRoute
   ApiPublicJobsFiscalCalendarRoute: typeof ApiPublicJobsFiscalCalendarRoute
 }
@@ -259,6 +272,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PaysCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/suivi/$token': {
+      id: '/suivi/$token'
+      path: '/suivi/$token'
+      fullPath: '/suivi/$token'
+      preLoaderRoute: typeof SuiviTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/cinetpay-notify': {
       id: '/api/public/cinetpay-notify'
       path: '/api/public/cinetpay-notify'
@@ -287,6 +307,7 @@ const rootRouteChildren: RootRouteChildren = {
   SimulateurRoute: SimulateurRoute,
   EntrepriseIdRoute: EntrepriseIdRoute,
   PaysCodeRoute: PaysCodeRoute,
+  SuiviTokenRoute: SuiviTokenRoute,
   ApiPublicCinetpayNotifyRoute: ApiPublicCinetpayNotifyRoute,
   ApiPublicJobsFiscalCalendarRoute: ApiPublicJobsFiscalCalendarRoute,
 }
