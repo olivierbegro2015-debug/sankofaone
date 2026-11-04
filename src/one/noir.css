@@ -182,3 +182,24 @@
 @media (max-width: 1440px) { .one-topbar .one-logout-btn span { display: none; } .one-topbar .one-logout-btn { padding: 8px; } }
 
 .sf-award { margin: 0 0 1.25rem; padding: .7rem 1rem; text-align: center; font-weight: 700; letter-spacing: .04em; text-transform: none; color: var(--one-or) !important; border-top: 1px solid var(--one-or); border-bottom: 1px solid var(--one-or); }
+
+.aux-vault-banner { margin: 0 0 1rem; padding: 1.5rem 1.75rem; border-radius: 1.25rem; background: var(--one-noir); color: var(--one-sable); border: 1px solid var(--one-or); background-image: radial-gradient(circle at 90% 20%, color-mix(in oklab, var(--one-or) 25%, transparent), transparent 45%); }
+.aux-vault-banner span { display: inline-flex; gap: .4rem; align-items: center; color: var(--one-or); font-size: .75rem; font-weight: 700; letter-spacing: .12em; }
+.aux-vault-banner h3 { margin: .5rem 0 .3rem; font-size: clamp(1.3rem, 2.4vw, 1.9rem); color: var(--one-sable); }
+.aux-vault-banner p { margin: 0; opacity: .85; }
+.aux-chips { display: flex; flex-wrap: wrap; gap: .5rem; padding: .25rem 0 .9rem; }
+.aux-chips button { border: 1px solid color-mix(in oklab, var(--one-or) 35%, transparent); background: transparent; border-radius: 999px; padding: .4rem .9rem; font-weight: 600; cursor: pointer; color: inherit; }
+.aux-chips button.is-active { background: var(--one-or); color: var(--one-noir); border-color: var(--one-or); }
+.aux-chips small { opacity: .7; margin-left: .25rem; }
+.one-fin-steps { list-style: none; padding: 0; margin: 1rem 0 0; display: grid; gap: .5rem; }
+.one-fin-steps li { display: flex; gap: .8rem; align-items: center; padding: .6rem 0; border-top: 1px solid color-mix(in oklab, var(--one-or) 25%, transparent); }
+.one-fin-steps b { color: var(--one-or); font-size: 1.1rem; min-width: 2rem; }
+.one-fin-steps span { display: grid; } .one-fin-steps small { opacity: .75; }
+.one-fin-steps li.done b::after { content: " ✓"; }
+.wl-code { font-family: ui-monospace, monospace; font-size: 1.6rem !important; letter-spacing: .9em; text-align: center; padding-left: .9em !important; }
+
+.one-bankability { background: var(--one-noir) !important; color: var(--one-sable) !important; border: 1px solid var(--one-or) !important; }
+.one-bankability h2, .one-bankability strong, .one-bankability .one-completion strong { color: var(--one-sable) !important; }
+.one-bankability p, .one-bankability small, .one-bankability .one-checklist span, .one-bankability .one-text-button { color: color-mix(in oklab, var(--one-sable) 82%, transparent) !important; }
+.one-bankability .one-completion strong { color: var(--one-or) !important; }
+.one-bankability .one-completion div i { background: var(--one-or) !important; }
