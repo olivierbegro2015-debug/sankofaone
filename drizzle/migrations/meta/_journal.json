@@ -64,6 +64,13 @@
       "when": 1793769950232,
       "tag": "0008_profile_referral_code",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1793769976429,
+      "tag": "0009_lock_referral_code",
+      "breakpoints": true
     }
   ]
 }
