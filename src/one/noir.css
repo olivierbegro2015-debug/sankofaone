@@ -245,3 +245,5 @@
 .sim-options button { justify-content: flex-start !important; padding: 1rem 1.25rem !important; min-height: 3.4rem; font-size: 1.02rem !important; }
 .sim-result a[data-slot="button"], .sim-result .bg-primary { color: var(--one-noir) !important; }
 .sim-result h2 { font-family: var(--one-font-heading); }
+.one-plan-lock{display:grid;justify-items:center;gap:.9rem;text-align:center;max-width:36rem;margin:2.5rem auto;padding:2rem;border:1px solid hsl(var(--primary));border-radius:1rem;background:hsl(var(--card))}
+.one-plan-lock svg{color:hsl(var(--primary))}
