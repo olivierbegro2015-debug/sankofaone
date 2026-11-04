@@ -4,7 +4,7 @@ import { PDFDocument, StandardFonts, rgb, type PDFPage } from 'pdf-lib';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Business, RecordItem } from './types';
 import { countryName } from './countries';
-import { KORA_VERSION, koraTemplate } from './kora';
+import { KORA_VERSION, koraTemplate, contractError } from './kora';
 
 const INK = rgb(0.13, 0.11, 0.1);
 const MUTED = rgb(0.45, 0.42, 0.38);
@@ -216,7 +216,9 @@ async function storeDraftPdf(db: SupabaseClient<any>, business: Business, o: { h
 export async function generateKoraContract(db: SupabaseClient<any>, business: Business, record: RecordItem): Promise<string> {
   const t = koraTemplate(record.data['template']);
   if (!t) throw new Error('kora: unknown template');
-  return storeDraftPdf(db, business, { heading: t.label, title: record.title, refs: `${t.legal.join(' ; ')}.`, version: `Modèle ${KORA_VERSION}`, category: 'Contrats', footer: 'Projet Kora - à relire par un juriste avant signature',
+  const error = contractError(record.data, true);
+  if (error) throw new Error(error);
+  return storeDraftPdf(db, business, { heading: t.id === 'CUSTOM' ? String(record.data['contractName']) : t.label, title: record.title, refs: `${t.legal.join(' ; ')}.`, version: `Modèle ${KORA_VERSION}`, category: 'Contrats', footer: 'Projet Sankofa One - validation juridique avant signature',
     sections: t.clauses({ business: { name: business.name, legalForm: business.legalForm, city: business.city, activity: business.activity }, d: record.data }),
     signers: ['Pour ' + business.name, 'Pour ' + String(record.data['counterparty'] ?? 'le cocontractant')] });
 }
