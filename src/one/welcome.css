@@ -51,7 +51,7 @@
 .wl-price>*:hover{background:var(--one-navy)}.wl-price em{font-style:normal;font-size:.8rem;color:var(--one-gold);margin-top:6px}.wl-price span{font-size:.88rem;opacity:.9}
 .wl-foot{text-align:center;padding:18px;font-size:.8rem;color:var(--one-muted);font-weight:600}
 @media (max-width:900px){.wl-hero{grid-template-columns:1fr}.wl-card{position:static}.wl-spaces,.wl-price{grid-template-columns:repeat(2,1fr)}}
-@media (max-width:560px){.wl-nav a:not(.wl-nav-cta){display:none}.wl-logo{height:34px}.wl-steps{grid-template-columns:1fr}.wl-photo img{height:180px}.wl-spaces,.wl-price{grid-template-columns:1fr}.wl-ctas .wl-btn{width:100%}}
+@media (max-width:560px){.wl-nav a:not(.wl-nav-cta){display:none}.wl-logo{height:34px}.wl-steps{grid-template-columns:1fr}.wl-spaces,.wl-price{grid-template-columns:1fr}.wl-ctas .wl-btn{width:100%}}
 .wl-lang{border:1px solid var(--border);border-radius:999px;padding:.35rem .6rem;background:var(--background);color:var(--foreground);font:inherit;font-size:.85rem}
 .wl-flags{max-width:1200px;margin:2.5rem auto;padding:0 1.25rem;text-align:center}
 .wl-flags h2{font-size:1.6rem;color:var(--one-forest);margin:0 0 .3rem}.wl-flags>p{color:var(--muted-foreground);margin:0 0 1.2rem}
