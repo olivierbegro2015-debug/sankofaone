@@ -27,10 +27,10 @@ export function SimpleAccounting({ business, entries, documents, onRefresh }: Pr
 
   const save = async (e: FormEvent) => {
     e.preventDefault(); setMsg('');
-    if (!lines.length) return setMsg(L('Indiquez un montant entier supérieur à zéro.'));
-    if (!doc) return setMsg(L('Choisissez le justificatif (facture, reçu…) dans vos documents.'));
+    if (!lines.length) return setMsg(L('Indique un montant entier supérieur à zéro.'));
+    if (!doc) return setMsg(L('Choisis le justificatif (facture, reçu…) dans tes documents.'));
     setBusy(true);
-    try { await request(`/v2/businesses/${business.id}/journal`, { method: 'POST', body: JSON.stringify({ label: label.trim() || op.label, date, documentId: doc, lines }) }); setAmount(''); setLabel(''); setMsg(L('Enregistré en brouillon. Validez-le dans le journal pour qu’il compte dans les états.')); onRefresh(); }
+    try { await request(`/v2/businesses/${business.id}/journal`, { method: 'POST', body: JSON.stringify({ label: label.trim() || op.label, date, documentId: doc, lines }) }); setAmount(''); setLabel(''); setMsg(L('Enregistré en brouillon. Valide-le dans le journal pour qu’il compte dans les états.')); onRefresh(); }
     catch (err) { setMsg(err instanceof Error ? err.message : L('Enregistrement impossible.')); }
     finally { setBusy(false); }
   };

@@ -180,7 +180,11 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Validation automatique contrats/factures + contrôle par sondage
 - [ ] Alertes WhatsApp/SMS/e-mail — bloqué : connexion WhatsApp, compte SMS, domaine e-mail
 - [ ] Djeli remplit les formulaires
-- [ ] QR code de suivi sur les documents
+- [x] QR code de suivi sur les documents
 - [ ] Lien CEPICI — bloqué : accord officiel
 - [ ] Paiement mobile — bloqué : compte marchand CinetPay
 - [ ] Relecture langues traditionnelles — bloqué : locuteurs natifs
+
+- [x] Bouton « Simule gratuitement ton entreprise »
+- [x] Tutoiement dans tous les textes français
+- [x] QR code de suivi sécurisé sur chaque document

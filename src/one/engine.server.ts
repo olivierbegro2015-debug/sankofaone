@@ -158,9 +158,9 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
     return rows.filter(r => r.businesses).map(r => toBusiness(r.businesses, r.role)).sort((a, b) => a.name.localeCompare(b.name));
   };
   const businessFor = async (businessId: string): Promise<Business> => {
-    if (!/^[0-9a-f-]{36}$/i.test(businessId)) fail(403, 'FORBIDDEN', 'Cette entreprise ne fait pas partie de vos accès actifs.');
+    if (!/^[0-9a-f-]{36}$/i.test(businessId)) fail(403, 'FORBIDDEN', 'Cette entreprise ne fait pas partie de tes accès actifs.');
     const row = await q(db.from('memberships').select('role, businesses(*)').eq('user_id', actor.id).eq('business_id', businessId).maybeSingle()) as Row | null;
-    if (!row?.businesses) fail(403, 'FORBIDDEN', 'Cette entreprise ne fait pas partie de vos accès actifs.');
+    if (!row?.businesses) fail(403, 'FORBIDDEN', 'Cette entreprise ne fait pas partie de tes accès actifs.');
     return toBusiness(row!.businesses, row!.role);
   };
   const owner = (b: Business) => { if (b.role !== 'OWNER') fail(403, 'FORBIDDEN', 'Cette action nécessite le rôle dirigeant.'); };
@@ -289,9 +289,9 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
           patch = { officialReference: reference, officialDate: date, officialDocumentId: documentId, officialSource: source, officialRecordedBy: actor.name, officialRecordedAt: now(), officialChecksum: doc.checksum, officialVerificationNote: note };
         }
         const row = await q(db.from('records').update({ status: action, data: { ...current.data, ...patch }, updated_at: now() }).eq('id', current.id).eq('business_id', businessId).eq('status', current.status).eq('revision', current.revision).select('*').maybeSingle());
-        if (!row) fail(409, 'CONCURRENT_UPDATE', 'Ce dossier a changé. Actualisez avant de réessayer.');
+        if (!row) fail(409, 'CONCURRENT_UPDATE', 'Ce dossier a changé. Actualise avant de réessayer.');
         await audit(businessId, `FORMALIZATION_${action}`, current.id);
-        await notifyOwners(businessId, action === 'DEPOSIT_REPORTED' ? 'Dépôt documenté par Legalis Africa' : 'Preuve externe contrôlée par Legalis Africa', 'Le suivi et la pièce source vérifiée sont disponibles dans votre dossier.');
+        await notifyOwners(businessId, action === 'DEPOSIT_REPORTED' ? 'Dépôt documenté par Legalis Africa' : 'Preuve externe contrôlée par Legalis Africa', 'Le suivi et la pièce source vérifiée sont disponibles dans ton dossier.');
         return toRecord(row as Row);
       }
       if (parts[1] === 'dossier-documents' && method === 'GET') {
@@ -317,19 +317,19 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         if (adminKind === 'formalizations' && action === 'APPROVED') {
           const businessRow = await q(db.from('businesses').select('*').eq('id', adminBusinessId).single());
           await checkDossier(toBusiness(businessRow, 'OWNER'), current);
-          if (o.nationalValidation !== true) fail(409, 'HUMAN_VALIDATION_REQUIRED', 'Confirmez la revue des exigences nationales et de la situation du déclarant.');
+          if (o.nationalValidation !== true) fail(409, 'HUMAN_VALIDATION_REQUIRED', 'Confirme la revue des exigences nationales et de la situation du déclarant.');
           const source = text(o.source, 'Source nationale examinée', 1000);
           let url;
-          try { url = new URL(source); } catch { fail(400, 'INVALID_SOURCE', 'Indiquez une source nationale HTTPS.'); }
-          if (url.protocol !== 'https:') fail(400, 'INVALID_SOURCE', 'Indiquez une source nationale HTTPS.');
+          try { url = new URL(source); } catch { fail(400, 'INVALID_SOURCE', 'Indique une source nationale HTTPS.'); }
+          if (url.protocol !== 'https:') fail(400, 'INVALID_SOURCE', 'Indique une source nationale HTTPS.');
           fields.nationalSource = source; fields.nationalValidation = true;
         }
         const row = await q(db.from('records').update({ status: action, data: fields, updated_at: now() }).eq('id', adminRecordId).eq('business_id', adminBusinessId).eq('status', 'IN_REVIEW').eq('revision', current.revision).select('*').maybeSingle());
-        if (!row) fail(409, 'CONCURRENT_UPDATE', 'Ce dossier a changé. Actualisez avant de réessayer.');
+        if (!row) fail(409, 'CONCURRENT_UPDATE', 'Ce dossier a changé. Actualise avant de réessayer.');
         await audit(adminBusinessId, action === 'APPROVED' ? 'ADMIN_REVIEW_APPROVED' : 'ADMIN_REVIEW_RETURNED', adminRecordId);
         await notifyOwners(adminBusinessId,
           action === 'APPROVED' ? `« ${current.title} » validé par Legalis Africa` : `« ${current.title} » renvoyé pour compléments`,
-          action === 'APPROVED' ? 'Votre dossier a passé la revue interne de votre équipe Legalis Africa.' : `Compléments demandés : ${reviewNote}`);
+          action === 'APPROVED' ? 'Ton dossier a passé la revue interne de ton équipe Legalis Africa.' : `Compléments demandés : ${reviewNote}`);
         return toRecord(row as Row);
       }
       fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
@@ -422,12 +422,12 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
     if (a === 'documents' && b2 && c === 'sign' && method === 'POST') {
       owner(business);
       const o = object(body);
-      if (o.consent !== true) fail(400, 'CONSENT_REQUIRED', 'Cochez la case de consentement pour signer.');
+      if (o.consent !== true) fail(400, 'CONSENT_REQUIRED', 'Coche la case de consentement pour signer.');
       const signerName = text(o.signerName, 'Nom du signataire', 120);
       const sig = o.signaturePng;
       if (typeof sig !== 'string' || sig.length > 700_000 || sig.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(sig)) fail(400, 'INVALID_SIGNATURE', 'Signature manuscrite invalide.');
       const png = b64decode(sig as string);
-      if (png.length < 200 || ![137, 80, 78, 71].every((v, i) => png[i] === v)) fail(400, 'INVALID_SIGNATURE', 'Tracez votre signature avant de valider.');
+      if (png.length < 200 || ![137, 80, 78, 71].every((v, i) => png[i] === v)) fail(400, 'INVALID_SIGNATURE', 'Trace ta signature avant de valider.');
       const row = await q(db.from('documents').select('*').eq('id', b2).eq('business_id', bid).maybeSingle()) as Row | null;
       if (!row) fail(404, 'NOT_FOUND', 'Document introuvable dans cette entreprise.');
       if (row!.mime_type !== 'application/pdf') fail(400, 'INVALID_FILE', 'Seuls les documents PDF peuvent être signés.');
@@ -456,7 +456,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       const module = KIND_MODULE[key]; if (!module) return;
       const { data: staff } = await db.rpc('has_role', { _user_id: actor.id, _role: 'admin' }); if (staff) return; // équipe Legalis Africa : accès sans abonnement
       const pays = await q(db.from('payments').select('product,status,created_at').in('product', ['TPE', 'PME']).eq('status', 'PAID').or(`user_id.eq.${actor.id},business_id.eq.${bid}`)) as { product: string; status: string; created_at: string }[];
-      if (!moduleAllowed(activePlan(pays), module)) fail(402, 'SUBSCRIPTION_REQUIRED', module === 'manage' ? 'Abonnez-vous (TPE 5 000 FCFA ou PME 15 000 FCFA) pour utiliser Gérer.' : 'Ce module est inclus dans l’abonnement PME à 15 000 FCFA.');
+      if (!moduleAllowed(activePlan(pays), module)) fail(402, 'SUBSCRIPTION_REQUIRED', module === 'manage' ? 'Abonne-toi (TPE 5 000 FCFA ou PME 15 000 FCFA) pour utiliser Gérer.' : 'Ce module est inclus dans l’abonnement PME à 15 000 FCFA.');
     };
     if (a === 'journal' && !b2 && method === 'POST') {
       await requirePlan('journal');
@@ -469,16 +469,16 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
     }
     if (a === 'journal' && b2 && method === 'PATCH') {
       const o = object(body);
-      if (Object.keys(o).length !== 1 || !('status' in o)) fail(400, 'INVALID_INPUT', 'Seule la transition de statut est autorisée ; créez un nouveau brouillon pour modifier les lignes.');
+      if (Object.keys(o).length !== 1 || !('status' in o)) fail(400, 'INVALID_INPUT', 'Seule la transition de statut est autorisée ; crée un nouveau brouillon pour modifier les lignes.');
       const row = await q(db.from('journal').select('*').eq('id', b2).eq('business_id', bid).maybeSingle()) as Row | null;
       if (!row) fail(404, 'NOT_FOUND', 'Écriture introuvable dans cette entreprise.');
-      if (row!.status === 'APPROVED') fail(409, 'IMMUTABLE', 'Une écriture validée est figée. Préparez une nouvelle écriture de correction avec justificatif.');
+      if (row!.status === 'APPROVED') fail(409, 'IMMUTABLE', 'Une écriture validée est figée. Prépare une nouvelle écriture de correction avec justificatif.');
       const status = text(o.status, 'Statut', 40);
       const t: Record<string, string[]> = { DRAFT: ['IN_REVIEW'], IN_REVIEW: ['DRAFT', 'APPROVED'] };
       if (!t[row!.status]?.includes(status)) fail(409, 'INVALID_TRANSITION', 'Cette transition de statut comptable n’est pas autorisée.');
       if (status === 'APPROVED') owner(business);
       const updated = await q(db.from('journal').update({ status }).eq('id', row.id).eq('business_id', bid).eq('status', row.status).select('*').maybeSingle());
-      if (!updated) fail(409, 'CONCURRENT_UPDATE', 'Cette écriture a changé. Actualisez avant de réessayer.');
+      if (!updated) fail(409, 'CONCURRENT_UPDATE', 'Cette écriture a changé. Actualise avant de réessayer.');
       await audit(bid, `JOURNAL_${status}`, row!.id);
       return toLedger(updated as Row);
     }
@@ -512,8 +512,8 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       const immutable = ['APPROVED', 'DEPOSIT_REPORTED', 'OFFICIAL_PROOF_RECORDED', 'PREPARED', 'REVOKED', 'CLOSED', 'WON', 'LOST'].includes(current.status);
       const d = object(o.data ?? {});
       const isRevocation = kind === 'financing' && current.data.consent === true && d.consent === false && Object.keys(d).length === 1 && o.status === undefined && o.title === undefined;
-      if (immutable && !isRevocation) fail(409, 'IMMUTABLE', 'Cet élément est figé. Créez un nouveau brouillon pour le modifier.');
-      if (current.status === 'IN_REVIEW' && o.data !== undefined) fail(409, 'IMMUTABLE', 'Repassez en brouillon avant de modifier cet élément.');
+      if (immutable && !isRevocation) fail(409, 'IMMUTABLE', 'Cet élément est figé. Crée un nouveau brouillon pour le modifier.');
+      if (current.status === 'IN_REVIEW' && o.data !== undefined) fail(409, 'IMMUTABLE', 'Repasse en brouillon avant de modifier cet élément.');
       const title = o.title === undefined ? current.title : text(o.title, 'Titre', 160);
       const fields = o.data === undefined ? current.data : validateData(kind, o.data, current.data);
       await assertLinks(bid, fields);
@@ -529,12 +529,12 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         if (kind === 'contracts' && status === 'IN_REVIEW') {
           const error = contractError(fields, true);
           if (error) fail(409, 'MISSING_FIELDS', error);
-          if (business.country !== 'CI') fail(409, 'NATIONAL_CONTRACT_REQUIRED', 'Ces modèles utilisent le droit ivoirien. Une adaptation au droit du pays de votre entreprise est nécessaire.');
+          if (business.country !== 'CI') fail(409, 'NATIONAL_CONTRACT_REQUIRED', 'Ces modèles utilisent le droit ivoirien. Une adaptation au droit du pays de ton entreprise est nécessaire.');
         }
         if (kind === 'obligations' && status === 'CLOSED' && !(await hasDocument(bid, fields.proofDocumentId))) fail(409, 'MISSING_PROOF', 'Un justificatif de cette entreprise est requis pour clôturer l’obligation.');
         if (kind === 'financing' && status === 'PREPARED') {
           positiveInteger(fields.amount, 'Montant du financement'); text(fields.purpose, 'Objet du financement');
-          if (!(await anyDocument(bid))) fail(409, 'MISSING_DOCUMENT', 'Ajoutez au moins un document source pour préparer le dossier.');
+          if (!(await anyDocument(bid))) fail(409, 'MISSING_DOCUMENT', 'Ajoute au moins un document source pour préparer le dossier.');
         }
       }
       if (kind === 'financing' && o.data && d.consent === true && current.data.consent !== true) { owner(business); fields.consentAt = now(); fields.consentScope = 'LOCAL_PREPARATION_ONLY'; }
@@ -555,19 +555,19 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         Object.assign(fields, { autoValidated: true, reviewedBy: 'Validation automatique Sankofa One', reviewedAt: now(), spotCheck: crypto.getRandomValues(new Uint8Array(1))[0]! < 26 });
       }
       const row = await q(db.from('records').update({ title, status: finalStatus, data: fields, updated_at: now() }).eq('id', current.id).eq('business_id', bid).eq('status', current.status).eq('revision', current.revision).select('*').maybeSingle());
-      if (!row) fail(409, 'CONCURRENT_UPDATE', 'Ce dossier a changé. Actualisez avant de réessayer.');
+      if (!row) fail(409, 'CONCURRENT_UPDATE', 'Ce dossier a changé. Actualise avant de réessayer.');
       await audit(bid, isRevocation ? 'FINANCING_CONSENT_REVOKED' : `${kind.toUpperCase()}_${status !== current.status ? status : 'UPDATED'}`, current.id);
       if (finalStatus !== status) await audit(bid, `${kind.toUpperCase()}_AUTO_APPROVED`, current.id);
       if (status !== current.status && status !== 'DRAFT') {
-        await notifyOwners(bid, `« ${title} » : ${statusFr[finalStatus] ?? finalStatus}`, `Le statut de votre dossier a été mis à jour dans votre espace Sankofa One.`);
+        await notifyOwners(bid, `« ${title} » : ${statusFr[finalStatus] ?? finalStatus}`, `Le statut de ton dossier a été mis à jour dans ton espace Sankofa One.`);
       }
       if (kind === 'contracts' && status === 'IN_REVIEW' && current.status !== 'IN_REVIEW') {
         for (const doc of generated) await audit(bid, doc.action, doc.id);
-        await notifyOwners(bid, 'Votre contrat est rédigé', 'Le contrat PDF est validé automatiquement et prêt à signer dans votre coffre.');
+        await notifyOwners(bid, 'Ton contrat est rédigé', 'Le contrat PDF est validé automatiquement et prêt à signer dans ton coffre.');
       }
       if (kind === 'formalizations' && status === 'IN_REVIEW' && current.status !== 'IN_REVIEW') {
         for (const doc of generated) await audit(bid, doc.action, doc.id);
-        await notifyOwners(bid, 'Votre dossier de formalisation est prêt', 'Le dossier PDF généré automatiquement est disponible dans votre coffre de documents.');
+        await notifyOwners(bid, 'Ton dossier de formalisation est prêt', 'Le dossier PDF généré automatiquement est disponible dans ton coffre de documents.');
       }
       return toRecord(row as Row);
     }

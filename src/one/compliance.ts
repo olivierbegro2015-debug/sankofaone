@@ -41,7 +41,7 @@ export function formalizationNextAction(status: string) {
 }
 export function evidenceError(status: string, action: string, input: Record<string, unknown>, hasDocument: boolean) {
   if (formalizationNextAction(status) !== action) return 'Étape non autorisée. La revue puis le dépôt documenté sont obligatoires.';
-  if (!hasDocument) return 'Choisissez une pièce originale appartenant à cette entreprise, différente du PDF préparatoire.';
+  if (!hasDocument) return 'Choisis une pièce originale appartenant à cette entreprise, différente du PDF préparatoire.';
   if (action === 'DEPOSIT_REPORTED' && input['mandateConfirmed'] !== true) return 'Le mandat et l’habilitation du déposant doivent être vérifiés.';
   if (action === 'OFFICIAL_PROOF_RECORDED' && input['authenticityConfirmed'] !== true) return 'La vérification auprès de l’autorité émettrice est obligatoire.';
   return '';

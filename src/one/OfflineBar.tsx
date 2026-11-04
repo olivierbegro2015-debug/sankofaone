@@ -20,6 +20,6 @@ export function OfflineBar({ onSynced }: { onSynced?: () => void }) {
   }, [onSynced]);
   if (online && !pending && !note) return null;
   return <div className={`one-offline ${online ? 'ok' : ''}`} role="status">
-    {!online ? `Hors ligne : vous consultez les dernières données enregistrées.${pending ? ` ${pending} action(s) en attente d’envoi.` : ''}` : pending ? `Synchronisation de ${pending} action(s)…` : note}
+    {!online ? `Hors ligne : tu consultes les dernières données enregistrées.${pending ? ` ${pending} action(s) en attente d’envoi.` : ''}` : pending ? `Synchronisation de ${pending} action(s)…` : note}
   </div>;
 }

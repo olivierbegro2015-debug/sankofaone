@@ -20,14 +20,14 @@ export function IdentityScan({ businessId, recordId, onDone }: { businessId: str
   async function pick(f?: File) {
     if (!f) return; setError(''); setOcr(null);
     const mime = f.type === 'image/png' ? 'image/png' : f.type === 'image/jpeg' ? 'image/jpeg' : null;
-    if (!mime) { setError('Prenez une photo (JPEG ou PNG) de votre CNI ou passeport.'); return; }
+    if (!mime) { setError('Prends une photo (JPEG ou PNG) de ta CNI ou passeport.'); return; }
     if (f.size > 5 * 1024 * 1024) { setError('Photo trop lourde (5 Mo maximum).'); return; }
     setBusy(true);
     try {
       const b64 = await toB64(f); setFile({ f, b64, mime });
       const r = await read({ data: { mimeType: mime, contentBase64: b64 } });
       if (!r.ok) setError(r.message);
-      else if (!r.result.readable) setError('Pièce illisible. Reprenez la photo à plat, bien éclairée, sans reflet.');
+      else if (!r.result.readable) setError('Pièce illisible. Reprends la photo à plat, bien éclairée, sans reflet.');
       else setOcr(r.result);
     } catch (e) { setError(e instanceof Error ? e.message : L("Lecture impossible.")); }
     finally { setBusy(false); }
@@ -45,7 +45,7 @@ export function IdentityScan({ businessId, recordId, onDone }: { businessId: str
     <label>Lire ma CNI ou mon passeport (photo)<input type="file" accept="image/jpeg,image/png" capture="environment" disabled={busy} onChange={e => void pick(e.target.files?.[0])} /></label>
     {busy && <p role="status"><Camera size={16} /> {L("Lecture en cours…")}</p>}
     {ocr && <>
-      <p><strong>{ocr.documentType === 'PASSEPORT' ? L("Passeport") : ocr.documentType === 'CNI' ? L("Carte nationale d’identité") : L("Pièce")} lue.</strong> {L("Vérifiez et corrigez si besoin :")}</p>
+      <p><strong>{ocr.documentType === 'PASSEPORT' ? L("Passeport") : ocr.documentType === 'CNI' ? L("Carte nationale d’identité") : L("Pièce")} lue.</strong> {L("Vérifie et corrige si besoin :")}</p>
       {LABELS.map(([k, l]) => <label key={k}>{l}<input value={String(ocr[k] ?? '')} onChange={e => setOcr({ ...ocr, [k]: e.target.value })} maxLength={80} /></label>)}
       {ocr.expired && <p role="alert" className="one-r-error">{L("Cette pièce semble expirée : une pièce en cours de validité est obligatoire.")}</p>}
       <Button disabled={busy || ocr.expired || !ocr.surname || !ocr.documentNumber} onClick={() => void confirm()}><Check />{L("Confirmer et rattacher au dossier")}</Button>

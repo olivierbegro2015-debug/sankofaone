@@ -5,3 +5,15 @@ describe('parseDjeliActions', () => {
   it('ignores unknown actions', () => expect(parseDjeliActions('x [[action:pay]]').actions).toEqual([]));
   it('keeps at most three actions', () => expect(parseDjeliActions('[[action:create]][[action:manage]][[action:secure]][[action:grow]]').actions).toHaveLength(3));
 });
+
+import { parseDjeliFills } from './djeliActions';
+describe('parseDjeliFills', () => {
+  it('extrait un préremplissage valide et retire la balise', () => {
+    const r = parseDjeliFills('Voici. [[fill:settings|{"Dénomination":"Atelier","Ville":"Abidjan"}]]');
+    expect(r.text).toBe('Voici.');
+    expect(r.fills).toEqual([{ target: 'settings', values: { 'Dénomination': 'Atelier', Ville: 'Abidjan' } }]);
+  });
+  it('ignore un module inconnu ou un JSON invalide', () => {
+    expect(parseDjeliFills('[[fill:pay|{"a":"1"}]] [[fill:manage|{oops}]]').fills).toEqual([]);
+  });
+});

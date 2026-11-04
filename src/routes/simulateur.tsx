@@ -20,9 +20,9 @@ export const Route = createFileRoute('/simulateur')({
   head: () => ({
     meta: [
       { title: 'Simulateur juridique en 5 questions — Sankofa One' },
-      { name: 'description', content: 'EI, SARL ou SAS ? 5 questions simples, résultat en moins de 60 secondes, sans inscription, puis créez votre entreprise avec Sankofa One.' },
+      { name: 'description', content: 'EI, SARL ou SAS ? 5 questions simples, résultat en moins de 60 secondes, sans inscription, puis crée ton entreprise avec Sankofa One.' },
       { property: 'og:title', content: 'Simulateur juridique en 5 questions — Sankofa One' },
-      { property: 'og:description', content: 'Choisissez votre forme juridique en 5 questions et lancez la création de votre entreprise.' },
+      { property: 'og:description', content: 'Choisis ta forme juridique en 5 questions et lance la création de ton entreprise.' },
       { property: 'og:type', content: 'website' },
       { name: 'twitter:card', content: 'summary' },
     ],
@@ -71,14 +71,14 @@ function Simulator() {
           {w.frNote && <p className="sim-note">{w.frNote}</p>}<h2>{w.stepsT}</h2>
           <ol className="sim-steps">{(ivorian ? result.steps : local.steps).map(s => <li key={s}>{s}</li>)}</ol>
           {!ivorian && <NationalRequirements country={selectedCountry} lang={lang} />}
-          {result.requiresHumanReview && <p className="sim-note">Un juriste Legalis Africa vérifiera votre cas avant toute démarche.</p>}
+          {result.requiresHumanReview && <p className="sim-note">Un juriste Legalis Africa vérifiera ton cas avant toute démarche.</p>}
           {est && <><h2>{w.fees}</h2>
             <div className="sim-lease">
               <label htmlFor="sim-rent">Loyer mensuel du local</label>
               <input id="sim-rent" type="number" min={0} max={1e12} step={1000} value={rent || ''} placeholder="Ex. 100 000" onChange={e => setRent(Math.min(1e12, Math.max(0, Number(e.target.value) || 0)))} />
             </div>
             <div className="sim-lease sim-option">
-              <label htmlFor="sim-dom">Option : domiciliation d’entreprise (si vous n’avez pas de local)</label>
+              <label htmlFor="sim-dom">Option : domiciliation d’entreprise (si tu n’as pas de local)</label>
               <select id="sim-dom" value={domMonths} onChange={e => setDomMonths(Number(e.target.value))}>
                 <option value={0}>Pas de domiciliation</option>
                 {DOMICILIATION_DURATIONS.map(m => <option key={m} value={m}>{m} mois · {fcfa(25000 * m)}</option>)}

@@ -15,9 +15,9 @@ export const Route = createFileRoute('/djeli')({
   head: () => ({
     meta: [
       { title: 'Djeli, le griot IA de Sankofa One' },
-      { name: 'description', content: 'Djeli, l’IA vocale de Sankofa One, vous guide pour créer, gérer, sécuriser et développer votre entreprise, dans votre langue.' },
+      { name: 'description', content: 'Djeli, l’IA vocale de Sankofa One, te guide pour créer, gérer, sécuriser et développer ton entreprise, dans ton langue.' },
       { property: 'og:title', content: 'Djeli, le griot IA de Sankofa One' },
-      { property: 'og:description', content: 'Posez vos questions à Djeli, à l’écrit ou à la voix, sur toute la vie de votre entreprise.' },
+      { property: 'og:description', content: 'Pose tes questions à Djeli, à l’écrit ou à la voix, sur toute la vie de ton entreprise.' },
       { property: 'og:type', content: 'website' },
       { name: 'twitter:card', content: 'summary' },
     ],
@@ -45,14 +45,14 @@ function DjeliPage() {
     <section className="djeli-hero">
       <img src={griot} alt="Djeli, griot malinké jouant de la kora" width={1024} height={1024} />
       <div>
-        <span className="djeli-chip">Votre griot IA · à l’écrit et à la voix</span>
+        <span className="djeli-chip">Ton griot IA · à l’écrit et à la voix</span>
         <h1>Bonjour, je suis <b>Djeli</b>.</h1>
-        <p>À vos côtés pour votre entreprise : je vous guide pour la créer, la gérer, la sécuriser et la développer, dans votre langue.</p>
+        <p>À tes côtés pour ton entreprise : je te guide pour la créer, la gérer, la sécuriser et la développer, dans ton langue.</p>
         <div className="flex flex-wrap gap-2" aria-label="Sujets de discussion">{topics.map(t => <div key={t} className="flex items-center"><Button variant="outline" className="max-w-full whitespace-normal" onClick={() => chat.current?.startTopic(t, 'text')} title={`Discuter par écrit : ${t}`}><MessageCircle size={16} />{t}</Button><Button variant="ghost" size="icon" aria-label={`Parler de ${t}`} title={`Discuter à la voix : ${t}`} onClick={() => chat.current?.startTopic(t, 'voice')}><Mic size={16} /></Button></div>)}</div>
       </div>
     </section>
     <section id="djeli-start" className="djeli-start" aria-labelledby="djeli-start-title">
-      <h2 id="djeli-start-title">Comment voulez-vous discuter avec Djeli ?</h2>
+      <h2 id="djeli-start-title">Comment veux-te discuter avec Djeli ?</h2>
       <div className="djeli-start-row" role="radiogroup" aria-label="Type de langue">
         {([['fr', 'En français'], ['modern', 'Autre langue moderne'], ['trad', 'Langue traditionnelle']] as const).map(([k, l]) => <Button key={k} type="button" variant={kind === k ? 'default' : 'outline'} aria-pressed={kind === k} onClick={() => setKind(k)}>{l}</Button>)}
       </div>

@@ -8,7 +8,7 @@ const CACHE = 'one-offline-cache:';
 const QUEUE = 'one-offline-queue';
 type Queued = { id: string; userId: string; method: string; path: string; body?: unknown; at: string; uncertain?: boolean };
 
-export class QueuedOffline extends Error { constructor() { super('Pas de connexion : votre action est enregistrée sur cet appareil et sera envoyée dès le retour du réseau.'); } }
+export class QueuedOffline extends Error { constructor() { super('Pas de connexion : ton action est enregistrée sur cet appareil et sera envoyée dès le retour du réseau.'); } }
 
 const isOffline = (e?: unknown) => (typeof navigator !== 'undefined' && !navigator.onLine) || e instanceof TypeError;
 let activeUser = '';
@@ -20,7 +20,7 @@ async function userScope() {
   activeUser = data.session?.user.id ?? '';
   // Retire legacy unscoped stores: they cannot safely be attributed to an account.
   for (const key of Object.keys(localStorage)) if (key === QUEUE || key.startsWith(CACHE) && !key.startsWith(`${CACHE}user:`)) localStorage.removeItem(key);
-  if (!activeUser) throw new Error('Connectez-vous pour accéder à vos données.');
+  if (!activeUser) throw new Error('Connecte-toi pour accéder à tes données.');
   return activeUser;
 }
 export function clearOfflinePrivateData() {
@@ -51,15 +51,15 @@ export async function request<T>(path: string, options: { method?: string; body?
       if (cached) return JSON.parse(cached) as T;
       throw new Error('Pas de connexion et aucune donnée enregistrée sur cet appareil pour cette page.');
     }
-    if (!startedOffline) throw new Error('La connexion a été interrompue. Vérifiez le résultat avant de réessayer : l’action a peut-être été enregistrée.');
+    if (!startedOffline) throw new Error('La connexion a été interrompue. Vérifie le résultat avant de réessayer : l’action a peut-être été enregistrée.');
     if (path.startsWith('/v2/admin') || path.endsWith('/sign')) throw new Error('Cette opération nécessite une connexion active.');
     try { writeQueue([...readQueue(userId), { id: crypto.randomUUID(), userId, method, path, body, at: new Date().toISOString() }], userId); }
-    catch { throw new Error('Pas de connexion, et cette action est trop volumineuse pour être gardée hors ligne. Réessayez une fois connecté.'); }
+    catch { throw new Error('Pas de connexion, et cette action est trop volumineuse pour être gardée hors ligne. Réessaie une fois connecté.'); }
     throw new QueuedOffline();
   }
   if (!response.ok) {
     if (response.status === 401) window.dispatchEvent(new Event('one:session-expired'));
-    throw new Error(response.message || `La demande a échoué (${response.status}). Réessayez.`);
+    throw new Error(response.message || `La demande a échoué (${response.status}). Réessaie.`);
   }
   if (method === 'GET' && !path.startsWith('/v2/admin') && !path.includes('/download') && await userScope() === userId) { try { localStorage.setItem(cacheKey, JSON.stringify(response.result)); } catch { /* espace plein */ } }
   return response.result as T;
@@ -74,7 +74,7 @@ export async function flushQueue(): Promise<{ sent: number; failed: string[] }> 
     const userId = await userScope();
     for (const item of readQueue(userId)) {
       if (await userScope() !== userId) break;
-      if (item.uncertain) { failed.push('Vérifiez le résultat de l’action interrompue avant toute nouvelle tentative.'); break; }
+      if (item.uncertain) { failed.push('Vérifie le résultat de l’action interrompue avant toute nouvelle tentative.'); break; }
       try {
         const r = await call(item.method, item.path, item.body);
         if (!r.ok) { failed.push(r.message || `Action refusée (${r.status})`); break; }

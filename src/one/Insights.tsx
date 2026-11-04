@@ -18,17 +18,17 @@ export function DashboardInsights({ workspace, onDeadlines, onDjeli }: { workspa
   const dl = useMemo(() => deadlines(workspace.records).filter(d => d.daysLeft <= 60).slice(0, 3), [workspace]);
   return <div className="ins-grid">
     <section className="ins-card">
-      <header><div><h2>{L('Votre activité en un coup d’œil')}</h2><p>{L('Indicateur de préparation interne, non officiel')}</p></div></header>
+      <header><div><h2>{L('Ton activité en un coup d’œil')}</h2><p>{L('Indicateur de préparation interne, non officiel')}</p></div></header>
       <div className="ins-score"><Ring value={score} label={L('préparation')} />
         <ul>{parts.map(p => <li key={p.label}>{p.done ? <CheckCircle2 size={20} className="ok" /> : <Circle size={20} className="todo" />}<span><strong>{L(p.label)}</strong><small>{p.points} / {p.max}</small></span></li>)}</ul></div>
     </section>
     <section className="ins-card ins-dark">
-      <header><div><h2>{L('Djeli, votre assistant IA')}</h2><p>{L('Disponible 24h/24')}</p></div></header>
+      <header><div><h2>{L('Djeli, ton assistant IA')}</h2><p>{L('Disponible 24h/24')}</p></div></header>
       <p className="ins-quote">« {L('Quelles sont mes prochaines échéances fiscales ?')} »</p>
       <button className="ins-btn" onClick={onDjeli}>{L('Poser une question')} <ArrowRight size={16} /></button>
     </section>
     <section className="ins-card ins-wide">
-      <header><div><h2>{L('Vos prochaines échéances')}</h2></div><button className="ins-link" onClick={onDeadlines}>{L('Voir tout')} <ArrowRight size={14} /></button></header>
+      <header><div><h2>{L('Tes prochaines échéances')}</h2></div><button className="ins-link" onClick={onDeadlines}>{L('Voir tout')} <ArrowRight size={14} /></button></header>
       {dl.length ? <ul className="ins-deadlines">{dl.map(d => { const x = dayMonth(d.dueDate); return <li key={d.id}><span className="ins-date"><b>{x.d}</b>{x.m}</span><span><strong>{d.title}</strong><small>{d.overdue ? L('Échéance dépassée') : `${L('Dans')} ${d.daysLeft} ${L('jours')}`}</small></span><em className={d.overdue ? 'late' : ''}>{L(STATUS_LABELS[d.status] ?? d.status)}</em></li>; })}</ul>
         : <p className="ins-empty">{L('Aucune échéance dans les 60 prochains jours.')}</p>}
     </section>
@@ -73,7 +73,7 @@ export function BusinessPilot({ workspace }: { workspace: Workspace }) {
       <div className="ins-kpi"><small>{L('À valider')}</small><strong>{fmt(pending.reduce((s, r) => s + invoiceAmount(r), 0))} <sub>FCFA</sub></strong><em>{pending.length} {L('factures')}</em></div>
     </div>
     <div className="ins-card">
-      <header><div><h2>{L('Évolution de votre activité')}</h2><p>{L('Montants facturés sur 12 mois')}</p></div></header>
+      <header><div><h2>{L('Évolution de ton activité')}</h2><p>{L('Montants facturés sur 12 mois')}</p></div></header>
       <div className="ins-bars">{months.map(m => <div key={m.month} title={`${m.month} · ${fmt(m.total)} FCFA`}><span style={{ height: `${Math.max(3, (m.total / max) * 100)}%` }} /><small>{new Intl.DateTimeFormat(appLocale(), { month: 'narrow', timeZone: 'UTC' }).format(new Date(m.month + '-01T00:00:00Z'))}</small></div>)}</div>
     </div>
     {invoices.length > 0 && <div className="ins-card"><header><h2>{L('Factures récentes')}</h2></header><ul className="ins-invoices">{[...invoices].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 5).map(r => <li key={r.id}><Clock3 size={16} /><strong>{r.title}</strong><span>{String(r.data['client'] || '')}</span><b>{fmt(invoiceAmount(r))} FCFA</b><em className={r.status === 'APPROVED' ? 'ok' : ''}>{L(STATUS_LABELS[r.status] ?? r.status)}</em></li>)}</ul></div>}

@@ -20,13 +20,13 @@ export function Subscriptions() {
   async function subscribe(product: 'TPE' | 'PME') {
     setBusy(product); setMsg('');
     try { const r = await pay({ data: { product } }); if (r.ok) window.location.href = r.url; else setMsg(r.message); }
-    catch { setMsg('Paiement impossible pour le moment. Réessayez.'); }
+    catch { setMsg('Paiement impossible pour le moment. Réessaie.'); }
     finally { setBusy(null); }
   }
 
   return <section className="one-plans" id="abonnement" aria-labelledby="plans-title">
     <h2 id="plans-title">{L("Mon abonnement")}</h2>
-    <p>{active ? `Abonnement ${active.product} actif jusqu’au ${until}.` : L("Choisissez votre offre. Paiement par Mobile Money ou carte, sans engagement, renouvelable chaque mois.")}</p>
+    <p>{active ? `Abonnement ${active.product} actif jusqu’au ${until}.` : L("Choisis ton offre. Paiement par Mobile Money ou carte, sans engagement, renouvelable chaque mois.")}</p>
     <div className="one-plans-grid">{PLANS.map(p => <article key={p.id} className={active?.product === p.id ? 'on' : ''}>
       <header><strong>{p.name}</strong><span>{p.amount.toLocaleString(appLocale())} FCFA<small> {L("/ mois")}</small></span></header>
       <em>{p.spaces}</em><p>{p.audience}</p>

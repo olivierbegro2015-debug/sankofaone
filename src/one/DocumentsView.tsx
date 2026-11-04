@@ -1,10 +1,12 @@
 // @ts-nocheck -- ported from the original codebase, which used a looser TypeScript config
 import { useRef, useState } from 'react';
-import { CheckCircle2, Download, PenLine, File, FileImage, FileText, FolderOpen, Search, ShieldCheck, UploadCloud, X } from 'lucide-react';
+import { QrCode, CheckCircle2, Download, PenLine, File, FileImage, FileText, FolderOpen, Search, ShieldCheck, UploadCloud, X } from 'lucide-react';
 import { request } from './api';
 import type { Business, DocumentItem } from './types';
 import './auxiliary.css';
 import { SignatureDialog } from './SignatureDialog';
+import { getTrackingLink } from './tracking.functions';
+import QRCode from 'qrcode';
 import { L, appLocale } from './appI18n';
 
 const CATEGORIES = ['Identité', 'Entreprise', 'Comptabilité', 'Juridique', 'Financier', 'Fiscal', 'Financement', 'Autre'];
@@ -16,7 +18,7 @@ const dateLabel = (date: string) => new Date(date).toLocaleDateString(appLocale(
 function fileBase64(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onerror = () => reject(new Error('La lecture du fichier a échoué. Réessayez avec un autre fichier.'));
+    reader.onerror = () => reject(new Error('La lecture du fichier a échoué. Réessaie avec un autre fichier.'));
     reader.onload = () => resolve(String(reader.result).split(',')[1] || '');
     reader.readAsDataURL(file);
   });
@@ -29,6 +31,11 @@ export function DocumentsView({ business, documents, onRefresh }: { business: Bu
   const [uploadCategory, setUploadCategory] = useState('Entreprise');
   const [uploading, setUploading] = useState(false);
   const [downloading, setDownloading] = useState<string | null>(null);
+  const [qr, setQr] = useState<{ id: string; url: string; img: string } | null>(null);
+  async function showQr(document: DocumentItem) {
+    if (qr?.id === document.id) { setQr(null); return; }
+    try { const { url } = await getTrackingLink({ data: { documentId: document.id } }); setQr({ id: document.id, url, img: await QRCode.toDataURL(url, { margin: 1, width: 180 }) }); } catch (e) { setError((e as Error).message); }
+  }
   const [error, setError] = useState('');
   const [signing, setSigning] = useState<DocumentItem | null>(null);
   const [success, setSuccess] = useState('');
@@ -41,7 +48,7 @@ export function DocumentsView({ business, documents, onRefresh }: { business: Bu
     setError(''); setSuccess('');
     const extension = file.name.split('.').pop()?.toLowerCase() || '';
     const mimeType = file.type || MIMES[extension];
-    if (!Object.values(MIMES).includes(mimeType)) { setError('Choisissez un document PDF, PNG, JPEG ou texte.'); return; }
+    if (!Object.values(MIMES).includes(mimeType)) { setError('Choisis un document PDF, PNG, JPEG ou texte.'); return; }
     if (!file.size || file.size > LIMIT) { setError('Le fichier doit contenir des données et ne pas dépasser 5 Mo.'); return; }
     setUploading(true);
     try {
@@ -73,11 +80,11 @@ export function DocumentsView({ business, documents, onRefresh }: { business: Bu
   }
 
   return <section className="aux-documents">
-    <div className="aux-heading"><div><span className="aux-eyebrow">DOCUMENTS · {business.name}</span><h2>{L("Votre coffre documentaire")}</h2><p>{L("Les pièces de votre entreprise, réunies au même endroit.")}</p></div><span className="aux-count"><FolderOpen size={16} />{documents.length} document{documents.length > 1 ? 's' : ''}</span></div>
-    <div className="aux-vault-banner"><span><ShieldCheck size={15} />{L("ESPACE SÉCURISÉ")}</span><h3>{L("Vos documents. Disponibles. À tout moment.")}</h3><p>{L("Empreinte SHA-256 vérifiée à chaque téléchargement, versions originales conservées.")}</p></div>
+    <div className="aux-heading"><div><span className="aux-eyebrow">DOCUMENTS · {business.name}</span><h2>{L("Ton coffre documentaire")}</h2><p>{L("Les pièces de ton entreprise, réunies au même endroit.")}</p></div><span className="aux-count"><FolderOpen size={16} />{documents.length} document{documents.length > 1 ? 's' : ''}</span></div>
+    <div className="aux-vault-banner"><span><ShieldCheck size={15} />{L("ESPACE SÉCURISÉ")}</span><h3>{L("Tes documents. Disponibles. À tout moment.")}</h3><p>{L("Empreinte SHA-256 vérifiée à chaque téléchargement, versions originales conservées.")}</p></div>
     <div className={`aux-upload ${dragging ? 'is-dragging' : ''}`} onDragOver={event => { event.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={event => { event.preventDefault(); setDragging(false); if (!uploading) void upload(event.dataTransfer.files[0]); }}>
       <div className="aux-upload-icon"><UploadCloud size={25} /></div>
-      <div className="aux-upload-copy"><h3>{uploading ? L("Enregistrement en cours…") : L("Ajoutez une pièce à votre coffre")}</h3><p>{L("Glissez un fichier ici ou sélectionnez-le sur votre appareil.")}</p><small>{L("PDF, PNG, JPEG ou TXT · 5 Mo maximum · Version originale conservée")}</small></div>
+      <div className="aux-upload-copy"><h3>{uploading ? L("Enregistrement en cours…") : L("Ajoute une pièce à ton coffre")}</h3><p>{L("Glisse un fichier ici ou sélectionne-le sur ton appareil.")}</p><small>{L("PDF, PNG, JPEG ou TXT · 5 Mo maximum · Version originale conservée")}</small></div>
       <div className="aux-upload-actions"><label htmlFor="document-category">{L("Classer dans")}</label><select id="document-category" value={uploadCategory} onChange={event => setUploadCategory(event.target.value)} disabled={uploading}>{CATEGORIES.map(value => <option key={value} value={value}>{L(value)}</option>)}</select><button className="aux-button aux-primary" onClick={() => input.current?.click()} disabled={uploading}><UploadCloud size={16} />{uploading ? L("Envoi…") : L("Choisir un fichier")}</button></div>
       <input ref={input} type="file" accept=".pdf,.png,.jpg,.jpeg,.txt" className="aux-visually-hidden" onChange={event => void upload(event.target.files?.[0])} aria-label={L("Importer un document")} disabled={uploading} />
     </div>
@@ -88,8 +95,8 @@ export function DocumentsView({ business, documents, onRefresh }: { business: Bu
       <div className="aux-chips" role="group" aria-label={L("Filtrer par catégorie")}>{['Tous', ...Array.from(new Set(documents.map(d => d.category))).sort((a, b) => a.localeCompare(b, 'fr'))].map(c => <button key={c} type="button" aria-pressed={category === c} className={category === c ? 'is-active' : ''} onClick={() => setCategory(c)}>{c === 'Tous' ? L("Tous les fichiers") : L(c)} <small>{c === 'Tous' ? documents.length : documents.filter(d => d.category === c).length}</small></button>)}</div>
       {filtered.length ? <div className="aux-file-list">{filtered.map(document => {
         const Icon = document.mimeType.startsWith('image/') ? FileImage : document.mimeType === 'application/pdf' ? FileText : File;
-        return <article key={document.id} className="aux-file"><div className="aux-file-row"><div className={`aux-file-icon ${document.mimeType === 'application/pdf' ? 'is-pdf' : ''}`}><Icon size={22} /></div><div className="aux-file-info"><button className="aux-text-button aux-file-name" onClick={() => setExpanded(expanded === document.id ? null : document.id)} aria-expanded={expanded === document.id}>{document.name}</button><span>{L(document.category)} <b>·</b> {sizeLabel(document.size)} <b>·</b> Ajouté le {dateLabel(document.createdAt)}</span></div><span className="aux-version">v{document.version}</span><button className="aux-icon-button" title={L("Télécharger avec vérification d’intégrité")} aria-label={`Télécharger ${document.name}`} disabled={downloading !== null} onClick={() => void download(document)}><Download size={18} /></button>{document.mimeType === 'application/pdf' && document.category !== 'Signés' && <button className="aux-icon-button" title={L("Signer électroniquement")} aria-label={`Signer ${document.name}`} onClick={() => setSigning(document)}><PenLine size={18} /></button>}</div>{expanded === document.id && <div className="aux-file-details"><div><ShieldCheck size={15} /><strong>{L("Empreinte SHA-256")}</strong></div><code>{document.checksum}</code><p>{L("Cette empreinte identifie le contenu conservé. Elle est comparée au fichier à chaque téléchargement. Aucun statut de validité juridique n’est déduit de l’ajout.")}</p></div>}</article>;
-      })}</div> : <div className="aux-empty"><FolderOpen size={33} /><h3>{documents.length ? L("Aucun document correspondant") : L("Votre coffre attend ses premières pièces")}</h3><p>{documents.length ? L("Essayez un autre terme ou une autre catégorie.") : L("Ajoutez vos justificatifs pour préparer vos démarches et votre dossier financier.")}</p>{!documents.length && <button className="aux-button" onClick={() => input.current?.click()} disabled={uploading}>{L("Ajouter un document")}</button>}</div>}
+        return <article key={document.id} className="aux-file"><div className="aux-file-row"><div className={`aux-file-icon ${document.mimeType === 'application/pdf' ? 'is-pdf' : ''}`}><Icon size={22} /></div><div className="aux-file-info"><button className="aux-text-button aux-file-name" onClick={() => setExpanded(expanded === document.id ? null : document.id)} aria-expanded={expanded === document.id}>{document.name}</button><span>{L(document.category)} <b>·</b> {sizeLabel(document.size)} <b>·</b> Ajouté le {dateLabel(document.createdAt)}</span></div><span className="aux-version">v{document.version}</span><button className="aux-icon-button" title={L("Télécharger avec vérification d’intégrité")} aria-label={`Télécharger ${document.name}`} disabled={downloading !== null} onClick={() => void download(document)}><Download size={18} /></button><button className="aux-icon-button" title={L("QR code de suivi")} aria-label={`QR code de suivi ${document.name}`} onClick={() => void showQr(document)}><QrCode size={18} /></button>{document.mimeType === 'application/pdf' && document.category !== 'Signés' && <button className="aux-icon-button" title={L("Signer électroniquement")} aria-label={`Signer ${document.name}`} onClick={() => setSigning(document)}><PenLine size={18} /></button>}</div>{qr?.id === document.id && <div className="aux-file-details"><img src={qr.img} alt={`QR code de suivi de ${document.name}`} width={180} height={180} /><p>{L("Scanne ce QR code pour voir le statut du dossier. Le lien est signé et ne montre aucune donnée personnelle.")}</p><a href={qr.url} target="_blank" rel="noreferrer">{L("Ouvrir le suivi")}</a></div>}{expanded === document.id && <div className="aux-file-details"><div><ShieldCheck size={15} /><strong>{L("Empreinte SHA-256")}</strong></div><code>{document.checksum}</code><p>{L("Cette empreinte identifie le contenu conservé. Elle est comparée au fichier à chaque téléchargement. Aucun statut de validité juridique n’est déduit de l’ajout.")}</p></div>}</article>;
+      })}</div> : <div className="aux-empty"><FolderOpen size={33} /><h3>{documents.length ? L("Aucun document correspondant") : L("Ton coffre attend ses premières pièces")}</h3><p>{documents.length ? L("Essaie un autre terme ou une autre catégorie.") : L("Ajoute tes justificatifs pour préparer tes démarches et ton dossier financier.")}</p>{!documents.length && <button className="aux-button" onClick={() => input.current?.click()} disabled={uploading}>{L("Ajouter un document")}</button>}</div>}
       <div className="aux-panel-foot"><ShieldCheck size={15} /><span>{L("Documents rattachés à l’entreprise active. Les accès et téléchargements sont journalisés.")}</span></div>
     </div>
     <SignatureDialog businessId={business.id} document={signing} defaultName="" onClose={() => setSigning(null)} onSigned={d => { setSigning(null); setSuccess(`Document signé : ${d.name}.`); onRefresh(); }} />

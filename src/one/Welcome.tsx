@@ -79,7 +79,7 @@ export function Welcome({ country }: { country?: string } = {}) {
     const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
     if (error) throw new Error(frenchAuthError(error.message));
     setOtpSent(true);
-    setInfo('Un code à 6 chiffres vient d’être envoyé à votre adresse e-mail. Il est valable quelques minutes.');
+    setInfo('Un code à 6 chiffres vient d’être envoyé à ton adresse e-mail. Il est valable quelques minutes.');
   }
 
   async function submit(event: FormEvent) {
@@ -90,11 +90,11 @@ export function Welcome({ country }: { country?: string } = {}) {
         if (error) throw new Error(frenchAuthError(error.message));
       } else if (mode === 'signup') {
         const parsed = signupSchema.safeParse({ name, email: email.trim(), phone: phone.trim(), password });
-        if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? 'Vérifiez vos informations.');
+        if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? 'Vérifie tes informations.');
         const values = parsed.data;
-        if (!values.email && !phoneEnabled) throw new Error('L’inscription par téléphone nécessite l’activation du service SMS. Vous pouvez déjà vous inscrire par e-mail et ajouter votre téléphone.');
+        if (!values.email && !phoneEnabled) throw new Error('L’inscription par téléphone nécessite l’activation du service SMS. Tu peux déjà t’inscrire par e-mail et ajouter ton téléphone.');
         if (phoneVerification) {
-          if (!/^\d{6}$/.test(code)) throw new Error('Indiquez le code SMS à 6 chiffres.');
+          if (!/^\d{6}$/.test(code)) throw new Error('Indique le code SMS à 6 chiffres.');
           const { error } = await supabase.auth.verifyOtp({ phone: values.phone, token: code, type: 'sms' });
           if (error) throw new Error('Code incorrect ou expiré.');
           return;
@@ -102,14 +102,14 @@ export function Welcome({ country }: { country?: string } = {}) {
         const credentials = values.email ? { email: values.email } : { phone: values.phone };
         const { data, error } = await supabase.auth.signUp({ ...credentials, password: values.password, options: { data: { name: values.name, contact_phone: values.phone }, emailRedirectTo: window.location.origin } });
         if (error) throw new Error(frenchAuthError(error.message));
-        if (!data.session && values.email) setInfo('Vérifiez votre boîte e-mail pour confirmer votre compte, puis connectez-vous.');
-        if (!data.session && !values.email) { setPhoneVerification(true); setInfo('Saisissez le code envoyé par SMS pour confirmer votre compte.'); }
+        if (!data.session && values.email) setInfo('Vérifie ta boîte e-mail pour confirmer ton compte, puis connecte-toi.');
+        if (!data.session && !values.email) { setPhoneVerification(true); setInfo('Saisis le code envoyé par SMS pour confirmer ton compte.'); }
       } else if (mode === 'otp') {
         if (!otpSent) {
           await sendOtp();
         } else {
           const { error } = await supabase.auth.verifyOtp({ email, token: code.trim(), type: 'email' });
-          if (error) throw new Error('Code incorrect ou expiré. Demandez un nouveau code.');
+          if (error) throw new Error('Code incorrect ou expiré. Demande un nouveau code.');
         }
       } else {
         const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` });
@@ -162,7 +162,7 @@ export function Welcome({ country }: { country?: string } = {}) {
           <h2>{mode === 'signup' ? w.hSignup : mode === 'reset' ? w.hReset : mode === 'otp' ? w.hOtp : w.hSignin}</h2>
           <p className="wl-sub">{subheading}</p>
           {mode === 'signup' && <><label htmlFor="w-name">{w.name}</label><input id="w-name" value={name} onChange={e => setName(e.target.value)} required maxLength={120} autoComplete="name" /></>}
-          <label htmlFor="w-email">{w.email}</label><input id="w-email" type="email" value={email} onChange={e => setEmail(e.target.value)} required={mode !== 'signup'} maxLength={254} autoComplete="email" disabled={phoneVerification || mode === 'otp' && otpSent} placeholder="vous@exemple.ci" />
+          <label htmlFor="w-email">{w.email}</label><input id="w-email" type="email" value={email} onChange={e => setEmail(e.target.value)} required={mode !== 'signup'} maxLength={254} autoComplete="email" disabled={phoneVerification || mode === 'otp' && otpSent} placeholder="tu@exemple.ci" />
           {mode === 'signup' && <><label htmlFor="w-phone">{({fr:'Numéro de téléphone',en:'Phone number',pt:'Número de telefone',es:'Número de teléfono',ar:'رقم الهاتف'})[lang]}</label><input id="w-phone" type="tel" value={phone} onChange={e => setPhone(e.target.value)} maxLength={30} autoComplete="tel" placeholder="+225 07 00 00 00 00" disabled={phoneVerification} /><p className="wl-contact-note">{phoneEnabled ? t.contactOn : t.contactOff}</p></>}
           {mode === 'signup' && phoneVerification && <><label htmlFor="w-sms-code">Code reçu par SMS</label><input id="w-sms-code" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} pattern="\d{6}" required inputMode="numeric" autoComplete="one-time-code" /></>}
           {(mode === 'signin' || mode === 'signup') && <><label htmlFor="w-pass">{w.pass}</label><PasswordInput id="w-pass" value={password} onChange={e => setPassword(e.target.value)} required minLength={mode === 'signup' ? 8 : 1} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} /></>}
@@ -215,14 +215,14 @@ export function Welcome({ country }: { country?: string } = {}) {
 
 function frenchAuthError(m: string): string {
   const wait = m.match(/after (\d+) seconds?/i);
-  if (wait) return `Par sécurité, patientez ${wait[1]} secondes avant de redemander un code.`;
-  if (/rate limit|too many/i.test(m)) return 'Trop de demandes. Réessayez dans quelques minutes.';
-  if (/signups not allowed|user not found/i.test(m)) return 'Aucun compte ne correspond à cette adresse. Créez d’abord votre compte.';
+  if (wait) return `Par sécurité, patiente ${wait[1]} secondes avant de redemander un code.`;
+  if (/rate limit|too many/i.test(m)) return 'Trop de demandes. Réessaie dans quelques minutes.';
+  if (/signups not allowed|user not found/i.test(m)) return 'Aucun compte ne correspond à cette adresse. Crée d’abord ton compte.';
   if (/invalid login credentials/i.test(m)) return 'Adresse e-mail ou mot de passe incorrect.';
-  if (/email not confirmed/i.test(m)) return 'Confirmez d’abord votre adresse e-mail via le lien reçu.';
-  if (/already registered|already exists/i.test(m)) return 'Un compte existe déjà avec cette adresse. Connectez-vous.';
-  if (/password/i.test(m) && /(weak|pwned|leaked|short)/i.test(m)) return 'Mot de passe trop faible ou déjà compromis. Choisissez-en un autre.';
-  if (/could not be delivered|suppress|bounce/i.test(m)) return 'Les e-mails vers cette adresse ne sont pas distribuables. Vérifiez l’adresse ou utilisez-en une autre.';
+  if (/email not confirmed/i.test(m)) return 'Confirme d’abord ton adresse e-mail via le lien reçu.';
+  if (/already registered|already exists/i.test(m)) return 'Un compte existe déjà avec cette adresse. Connecte-toi.';
+  if (/password/i.test(m) && /(weak|pwned|leaked|short)/i.test(m)) return 'Mot de passe trop faible ou déjà compromis. Choisis-en un autre.';
+  if (/could not be delivered|suppress|bounce/i.test(m)) return 'Les e-mails vers cette adresse ne sont pas distribuables. Vérifie l’adresse ou utilise-en une autre.';
   if (/invalid.*email|email.*invalid/i.test(m)) return 'Adresse e-mail invalide.';
   return m;
 }

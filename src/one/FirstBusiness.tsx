@@ -8,7 +8,7 @@ import { L } from './appI18n';
 export function FirstBusiness({ onCreated }: { onCreated: (id: string) => Promise<void> }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  return <section className="one-journey"><h1>Votre première entreprise</h1><form onSubmit={async e => {
+  return <section className="one-journey"><h1>Ta première entreprise</h1><form onSubmit={async e => {
     e.preventDefault(); setBusy(true); setError('');
     const fields = Object.fromEntries(new FormData(e.currentTarget));
     try { const business = await request<Business>('/v2/businesses', { method: 'POST', body: JSON.stringify(fields) }); await onCreated(business.id); }

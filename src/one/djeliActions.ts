@@ -22,3 +22,25 @@ export function parseDjeliActions(text: string): { text: string; actions: DjeliA
   }).trim();
   return { text: clean, actions: actions.slice(0, 3) };
 }
+
+/** Préremplissage proposé par Djeli : valeurs indicatives, jamais envoyées sans confirmation du client. */
+export type DjeliFill = { target: DjeliActionId; values: Record<string, string> };
+
+export function parseDjeliFills(text: string): { text: string; fills: DjeliFill[] } {
+  const fills: DjeliFill[] = [];
+  const clean = text.replace(/\[\[fill:([a-z]+)\|(\{[\s\S]*?\})\]\]/gi, (_, id: string, json: string) => {
+    const k = id.toLowerCase();
+    if (!Object.hasOwn(DJELI_ACTIONS, k) || fills.length >= 2) return '';
+    try {
+      const raw = JSON.parse(json) as unknown;
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return '';
+      const values: Record<string, string> = {};
+      for (const [key, v] of Object.entries(raw).slice(0, 20)) {
+        if ((typeof v === 'string' || typeof v === 'number') && key.length <= 80) values[key.slice(0, 80)] = String(v).slice(0, 1000);
+      }
+      if (Object.keys(values).length) fills.push({ target: k as DjeliActionId, values });
+    } catch { /* balise invalide ignorée */ }
+    return '';
+  }).trim();
+  return { text: clean, fills };
+}
