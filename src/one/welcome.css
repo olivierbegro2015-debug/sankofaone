@@ -101,6 +101,6 @@
 
 .wl-nav{flex-wrap:wrap;justify-content:flex-end}
 .wl-djeli-top{display:inline-flex;align-items:center;gap:6px}
-.wl-top-country{min-width:220px}
+.wl-top-country{min-width:270px}.wl-top-country button{margin:0!important}
 .wl-top-country button{height:38px!important;max-width:260px}
 @media (max-width:560px){.wl-top{flex-wrap:wrap}.wl-nav{width:100%;justify-content:flex-start;gap:8px}.wl-top-country{min-width:0;flex:1 1 100%}.wl-nav a.wl-djeli-top{display:inline-flex}}
