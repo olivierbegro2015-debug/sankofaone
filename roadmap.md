@@ -188,3 +188,4 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Bouton « Simule gratuitement ton entreprise »
 - [x] Tutoiement dans tous les textes français
 - [x] QR code de suivi sécurisé sur chaque document
+- [x] Retirer « Langues traditionnelles » du haut de l’accueil, mettre en avant « Parle avec Djeli dans ta langue »

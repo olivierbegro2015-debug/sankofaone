@@ -137,7 +137,6 @@ export function Welcome({ country }: { country?: string } = {}) {
       <Link to="/"><img className="wl-logo" src={logoImage} alt="Sankofa One, par Legalis Africa" width={1146} height={226} /></Link>
       <nav className="wl-nav">
         <Link to="/djeli" className="wl-nav-cta wl-djeli-top"><MessageCircle size={16} />{t.djeliTop}</Link>
-        <select className="wl-lang" aria-label={t.tradLangs} value="" onChange={e => { if (e.target.value) window.location.href = `/djeli?lang=${e.target.value}&country=${selectedCountry}`; }}><option value="">{t.tradLangs}</option>{(COUNTRY_LANGUAGES[selectedCountry] ?? []).map(l => <option key={l} value={l}>{languageName(l)}</option>)}</select>
         {!c && <div className="wl-top-country"><CountrySelect label={t.countriesSub} value="" onChange={code => { void navigate({ to: '/pays/$code', params: { code } }); }} /></div>}
         <select className="wl-lang" aria-label="Langue / Language" value={lang} onChange={e => { if (isUiLang(e.target.value)) setLang(e.target.value); }}>{UI_LANGS.map(([c, l]) => <option key={c} value={c}>{l}</option>)}</select>
       </nav>
