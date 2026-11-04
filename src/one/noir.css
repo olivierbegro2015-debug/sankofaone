@@ -129,3 +129,8 @@
 .one-app .one-space-icon { background: var(--one-noir) !important; color: var(--one-or) !important; }
 .one-app .one-space-card, .one-app .one-panel { border-top-color: var(--one-or) !important; }
 @media (max-width: 760px) { .one-topbar .one-logout-btn span { display: none; } }
+.wl .wl-price > * { color: var(--one-sable) !important; background: var(--one-noir-2) !important; }
+.wl .wl-price strong { color: var(--one-or) !important; }
+.wl .wl-price em, .wl .wl-price span:not(strong *) { color: var(--one-or) !important; }
+.one-app .one-sidebar .one-help-card button { background: var(--one-or) !important; color: var(--one-noir) !important; }
+.one-app .one-sidebar .one-help-card button * { color: var(--one-noir) !important; }
