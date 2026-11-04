@@ -147,14 +147,14 @@
 :root {
   --one-ink: oklch(0.24 0.06 265);
   --one-muted: oklch(0.48 0.04 262);
-  --one-paper: oklch(0.97 0.025 85); /* sable */
-  --one-surface: oklch(0.965 0.02 82);
+  --one-paper: oklch(1 0 0); /* fond blanc Akan */
+  --one-surface: oklch(1 0 0);
   --one-line: oklch(0.88 0.035 80);
   /* Charte Sankofa One : bleu nuit + or, rehaussés de terre cuite, indigo et vert kente */
   --one-forest: oklch(0.32 0.14 265);
   --one-coral: oklch(0.68 0.19 48); /* orange héritage akan */
   --one-earth: oklch(0.24 0.11 268); /* bleu nuit */
-  --one-cream: oklch(0.94 0.025 80);
+  --one-cream: oklch(1 0 0);
   --one-gold: oklch(0.78 0.13 88); /* or royal */
   --one-kente-green: oklch(0.55 0.15 150);
   --one-navy-deep: oklch(0.24 0.11 268);
@@ -203,4 +203,4 @@ h1, h2, h3 { font-family: 'Playfair Display', Georgia, serif; }
 .wl-price { background: var(--one-coral); }
 .wl-price > * { background-image: linear-gradient(color-mix(in oklab, var(--one-navy-deep) 92%, transparent), color-mix(in oklab, var(--one-navy-deep) 92%, transparent)), var(--one-bogolan); background-size: auto, auto 48px; }
 .wl-spaces article, .one-space-card, .one-plans article, .djeli-hero { background-image: linear-gradient(var(--card), var(--card)), var(--one-bogolan); background-size: auto, auto 10px; background-repeat: no-repeat, repeat-x; background-position: 0 0, bottom; background-clip: padding-box, border-box; }
-.one-sidebar { background: linear-gradient(180deg, var(--one-cream), var(--one-wash)); }
+.one-sidebar { background: var(--one-paper); }

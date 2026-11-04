@@ -2,6 +2,13 @@
 
 Objectif : plateforme complète et prête pour la production (pas de migration /legacy ni espace-client).
 
+## Demande du 4 novembre — corrections et contrats
+- [ ] Auditer les accès, écritures, paiements et sauvegardes ; corriger les erreurs confirmées.
+- [ ] Étendre les contrats automatisés et vérifier la génération PDF depuis le parcours client.
+- [ ] Retirer le terme « humain » des contrôles de création, sans retirer les vérifications.
+- [ ] Fond blanc Akan et bouton « Simuler gratuitement ».
+- [ ] Ouvrir et vérifier le back-office du demandeur.
+
 ## Phase 1 — Authentification sécurisée & rôles
 - [x] Connexion e-mail + mot de passe, récupération de compte (existant)
 - [x] Connexion par code à usage unique (OTP) envoyé par e-mail
