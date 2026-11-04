@@ -14,6 +14,27 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_scopes: {
+        Row: {
+          created_at: string
+          id: string
+          scope: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          scope: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          scope?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       audit: {
         Row: {
           action: string
@@ -335,6 +356,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      pending_admin_grants: {
+        Row: {
+          created_at: string
+          email: string
+          scope: string
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          scope: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          scope?: string
+        }
+        Relationships: []
       }
       profiles: {
         Row: {

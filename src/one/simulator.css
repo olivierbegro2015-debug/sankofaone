@@ -64,3 +64,9 @@
 @media (max-width:640px){.djeli-hero{grid-template-columns:1fr;text-align:center;margin:1rem;padding:1.2rem}.djeli-hero img{width:140px;margin:0 auto}.djeli-hero ul{justify-content:center}.djeli-hero h1{font-size:1.5rem}}
 .djeli-hero img{background:none;border-radius:0;padding:0;object-fit:contain}
 @media (max-width:640px){.djeli-hero img{width:200px;max-width:100%}}
+
+.djeli-start{max-width:860px;margin:0 auto 1.5rem;padding:1.5rem;border:1px solid var(--one-or,currentColor);border-radius:16px;display:grid;gap:1rem}
+.djeli-start h2{font-size:1.5rem;margin:0}
+.djeli-start-row{display:flex;flex-wrap:wrap;gap:.5rem}
+.djeli-start-field{display:grid;gap:.25rem;max-width:320px;font-weight:600}
+.djeli-start-field select{padding:.5rem;border-radius:8px;background:var(--background);color:var(--foreground);border:1px solid var(--border)}
