@@ -71,7 +71,7 @@ function Simulator() {
           <p>{w.suggested}</p><strong>{ohada ? result.recommended : national.create}</strong>
           {ohada && result.alternative && <p>{w.alt} : <b>{result.alternative}</b></p>}
           {ohada && <ul>{result.reasons.map(r => <li key={r}>{r}</li>)}</ul>}
-          {w.frNote &&}<h2>{w.stepsT}</h2>
+          {w.frNote && <p className="sim-note">{w.frNote}</p>}<h2>{w.stepsT}</h2>
           <ol>{(ivorian ? result.steps : local.steps).map(s => <li key={s}>{s}</li>)}</ol>
           {!ivorian && <NationalRequirements country={selectedCountry} lang={lang} />}
           {result.requiresHumanReview && <p className="sim-note">Un juriste Legalis Africa vérifiera votre cas avant toute démarche.</p>}
@@ -79,7 +79,6 @@ function Simulator() {
             <div className="sim-lease">
               <label htmlFor="sim-rent">Loyer mensuel du local</label>
               <input id="sim-rent" type="number" min={0} max={1e12} step={1000} value={rent || ''} placeholder="Ex. 100 000" onChange={e => setRent(Math.min(1e12, Math.max(0, Number(e.target.value) || 0)))} />
-              <p className="sim-lease-help"><b>Frais du bail : {fcfa(leaseFees(rent).total)}, minimum 25 000 FCFA.</b> Le loyer mensuel × 12 donne les loyers annuels ({fcfa(rent * 12)}). Enregistrement : 2,5 %, soit {fcfa(leaseFees(rent).registration)}, plus 8 000 FCFA de timbres. Si la somme est inférieure à 25 000 FCFA, le minimum s’applique au total des frais, pas au loyer.</p>
             </div>
             <div className="sim-lease sim-option">
               <label htmlFor="sim-dom">Option : domiciliation d’entreprise (si vous n’avez pas de local)</label>

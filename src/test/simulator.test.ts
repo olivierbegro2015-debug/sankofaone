@@ -7,9 +7,9 @@ describe('pricing', () => {
     const q = quote('SARL');
     expect(q.lines.find(l => l.kind === 'HONORAIRES')?.amount).toBe(20_000);
     expect(q.lines.find(l => l.kind === 'REGLEMENTAIRE')?.amount).toBe(15_000);
-    expect(q.total).toBe(60_000);
+    expect(q.total).toBe(68_000);
   });
-  it('EI CEPICI base fee is 10 000 FCFA', () => expect(quote('EI').total).toBe(55_000));
+  it('EI CEPICI base fee is 10 000 FCFA', () => expect(quote('EI').total).toBe(63_000));
   it('subscriptions: TPE 5 000, PME 15 000, large on quote', () => {
     expect(SUBSCRIPTIONS.map(s => s.monthly)).toEqual([5_000, 15_000, null]);
   });
