@@ -7,9 +7,9 @@ describe('pricing', () => {
     const q = quote('SARL');
     expect(q.lines.find(l => l.kind === 'HONORAIRES')?.amount).toBe(20_000);
     expect(q.lines.find(l => l.kind === 'REGLEMENTAIRE')?.amount).toBe(15_000);
-    expect(q.total).toBe(60_000);
+    expect(q.total).toBe(68_000);
   });
-  it('EI CEPICI base fee is 10 000 FCFA', () => expect(quote('EI').total).toBe(55_000));
+  it('EI CEPICI base fee is 10 000 FCFA', () => expect(quote('EI').total).toBe(63_000));
   it('subscriptions: TPE 5 000, PME 15 000, large on quote', () => {
     expect(SUBSCRIPTIONS.map(s => s.monthly)).toEqual([5_000, 15_000, null]);
   });
@@ -29,8 +29,8 @@ describe('simulator rules', () => {
   it('autre pays OHADA -> revue humaine', () => expect(simulate({ activity: 'COMMERCE', team: 'ONE', budget: 'UNSURE', goal: 'SIMPLE', country: 'OHADA' }).requiresHumanReview).toBe(true));
 });
 describe('bail obligatoire', () => {
-  it.each([0, 1000, 25000, 50000])('applies a 25 000 FCFA minimum to total lease fees for rent %s', rent => {
-    expect(leaseFees(rent).total).toBe(25_000);
+  it.each([0, 1000, 25000, 50000])('applies the 25 000 FCFA registration minimum for rent %s', rent => {
+    expect(leaseFees(rent).registration).toBe(25_000); expect(leaseFees(rent).total).toBe(33_000);
   });
   it('keeps the proportional calculation above the minimum', () => expect(leaseFees(100000).total).toBe(38000));
   it('loyers annuels sur 12 mois : 100 000/mois → 1 200 000, enregistrement 30 000', () => {
