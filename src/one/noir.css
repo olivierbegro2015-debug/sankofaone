@@ -177,3 +177,6 @@
 .wl footer h2, .wl footer h3, .wl footer h4, .sim footer h3, .sim footer h4 { color: var(--one-or) !important; }
 .wl footer p, .wl footer small, .wl footer address, .sim footer p, .sim footer small { color: color-mix(in oklab, var(--one-sable) 80%, transparent) !important; }
 .wl footer button, .sim footer button { background: var(--one-or) !important; color: var(--one-noir) !important; }
+.one-app .one-plans article header strong, .one-app .one-plans article header span { color: var(--one-or) !important; }
+.one-app .one-content button:not([class*='nav']):not([role='tab']):not(.one-icon-button):disabled { background: color-mix(in oklab, var(--one-or) 45%, white) !important; color: var(--one-noir) !important; }
+@media (max-width: 1440px) { .one-topbar .one-logout-btn span { display: none; } .one-topbar .one-logout-btn { padding: 8px; } }
