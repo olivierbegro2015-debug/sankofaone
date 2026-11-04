@@ -3,10 +3,12 @@
 Objectif : plateforme complète et prête pour la production (pas de migration /legacy ni espace-client).
 
 ## Ajustements du 4 novembre — bail, inscription et pages
-- [ ] Frais du bail : plancher total de 25 000 FCFA, calcul et tests.
-- [ ] Pays : « Sankofa One dans votre pays » et « Choisissez votre pays » dans le menu.
-- [ ] Inscription : e-mail, téléphone ou les deux ; conserver les vérifications et signaler le service SMS indisponible.
-- [ ] Contrôler les pages publiques et les écrans client, corriger les problèmes constatés.
+- [x] Frais du bail : plancher total de 25 000 FCFA, calcul partagé, contrats, CGV et tests ; statut juridique du plancher non certifié.
+- [x] Pays : « Sankofa One dans votre pays » et « Choisissez votre pays » dans le menu, cinq langues.
+- [x] Inscription : champs e-mail/téléphone, validation des trois choix et enregistrement sécurisé du contact ; téléphone seul préparé sans contourner la confirmation.
+- [ ] Activer et tester une inscription réelle par téléphone seul — fournisseur SMS absent et inscription téléphone désactivée dans les réglages hébergés.
+- [x] Contrôle navigateur : dix pages publiques sur téléphone, neuf écrans client sur ordinateur, sans débordement ; corrections formulaire, prix, paramètres et export (manifeste téléchargé et relu).
+- [ ] Traduction exhaustive du contenu juridique et des informations nationales — textes validés en langues locales requis ; les détails français sont encore signalés dans le simulateur.
 
 ## Demande du 4 novembre — corrections et contrats
 - [x] Audit : séparation des comptes hors ligne, protection des profils, révisions concurrentes, preuves d’écriture transactionnelles et chaîne d’audit sérialisée, paiements/parrainages transactionnels, documents immuables et versions sérialisées.
@@ -17,7 +19,7 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] Vérification d’un paiement réel — compte marchand CinetPay absent.
 - [ ] Certification juridique de toutes les matières et pays — validation spécialisée des modèles et actes réglementés requise.
 - [ ] Vérification d’une restauration de sauvegarde hébergée — accès au dispositif de restauration non disponible dans les outils.
-- [ ] Analyse de sécurité approfondie — résultat en attente ; contrôle de base sans anomalie.
+- [x] Analyse de sécurité approfondie terminée : aucune anomalie signalée pour la version analysée ; elle ne couvre pas les modifications ultérieures.
 
 ## Phase 1 — Authentification sécurisée & rôles
 - [x] Connexion e-mail + mot de passe, récupération de compte (existant)
