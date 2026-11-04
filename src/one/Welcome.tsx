@@ -180,7 +180,7 @@ export function Welcome({ country }: { country?: string } = {}) {
     </main>
 
     <section className="wl-spaces">
-      {spaces.map(s => <article key={s.id}><span className="wl-ico"><s.icon size={22} /></span><h3>{t[s.id]}</h3><p>{!ivorian && s.id === 'create' ? national.create : !ivorian && s.id === 'secure' ? national.secure : t[`${s.id}T`]}</p>{s.id === 'create' ? <a href={simHref} className="wl-space-btn">{t.ctaSim} <ArrowRight size={16} /></a> : <a href="#offres" className="wl-space-btn">{({ fr: 'Voir les abonnements', en: 'See the plans', pt: 'Ver as assinaturas', es: 'Ver las suscripciones', ar: 'عرض الاشتراكات' } as Record<string, string>)[lang] ?? 'Voir les abonnements'} <ArrowRight size={16} /></a>}</article>)}
+      {spaces.map(s => <article key={s.id}><span className="wl-ico"><s.icon size={22} /></span><h3>{t[s.id]}</h3><p>{!ivorian && s.id === 'create' ? national.create : !ivorian && s.id === 'secure' ? national.secure : t[`${s.id}T`]}</p>{s.id === 'create' ? <a href={simHref} className="wl-space-btn">{lang === 'fr' ? 'Simule gratuitement' : t.ctaSim} <ArrowRight size={16} /></a> : <a href="#offres" className="wl-space-btn">{({ fr: 'Voir les abonnements', en: 'See the plans', pt: 'Ver as assinaturas', es: 'Ver las suscripciones', ar: 'عرض الاشتراكات' } as Record<string, string>)[lang] ?? 'Voir les abonnements'} <ArrowRight size={16} /></a>}</article>)}
     </section>
 
     {c && <section className="cpx" aria-label={c.name}>
