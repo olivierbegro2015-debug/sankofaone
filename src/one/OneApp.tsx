@@ -2,7 +2,7 @@
 import { PublicProfileCard } from './PublicProfileCard';
 import { ReferralCard } from './ReferralCard';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowDownToLine, ArrowRight, Bell, BookOpen, BriefcaseBusiness, Building2, CalendarDays, Check, ChevronDown, ChevronRight, CircleHelp, CirclePlus, Clock3, FileCheck2, FileText, FolderClosed, Handshake, LayoutDashboard, Menu, MessageCircle, Plus, Search, ShieldCheck, Sparkles, TrendingUp, Wallet, X , LogOut } from 'lucide-react';
+import { LockKeyhole, ArrowDownToLine, ArrowRight, Bell, BookOpen, BriefcaseBusiness, Building2, CalendarDays, Check, ChevronDown, ChevronRight, CircleHelp, CirclePlus, Clock3, FileCheck2, FileText, FolderClosed, Handshake, LayoutDashboard, Menu, MessageCircle, Plus, Search, ShieldCheck, Sparkles, TrendingUp, Wallet, X , LogOut } from 'lucide-react';
 import type { Business, NotificationItem, RecordItem, ResourceKind, Session, Space, Workspace } from './types';
 import { KIND_LABELS, STATUS_LABELS } from './types';
 import { request, clearOfflinePrivateData } from './api';
@@ -29,6 +29,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { countryName, countryPack } from './countries';
 import { flagBand } from './flags';
 import { Subscriptions } from './Subscriptions';
+import { activePlan, moduleAllowed } from './payments';
 import { OfflineBar } from './OfflineBar';
 import { registerOfflineApp } from './pwa';
 import atelierImage from '@/assets/sankofa-african-atelier.jpg';
@@ -66,6 +67,8 @@ export default function OneApp() {
   const [search, setSearch] = useState('');
   const [menu, setMenu] = useState(false);
   const [notifications, setNotifications] = useState(false);
+  const [plan, setPlan] = useState<ReturnType<typeof activePlan> | undefined>(undefined);
+  useEffect(() => { void supabase.from('payments').select('product,status,created_at').in('product', ['TPE', 'PME']).eq('status', 'PAID').then(({ data }) => setPlan(activePlan(data ?? []))); }, [session?.user?.id ?? session]);
   const [assistant, setAssistant] = useState(false);
   const [notes, setNotes] = useState<NotificationItem[]>([]);
   const revision = useRef(0);
@@ -180,7 +183,8 @@ export default function OneApp() {
             <section className="one-quick-actions"><span>{L('UN RACCOURCI ?')}</span><button onClick={() => openNew('invoices')}><Plus size={15} />{L('Une facture')}</button><button onClick={() => openNew('contracts')}><Plus size={15} />{L('Un contrat')}</button><button onClick={() => openNew('obligations')}><Plus size={15} />{L('Une obligation')}</button><button onClick={() => openNew('financing')}><Plus size={15} />{L('Un financement')}</button></section>
           </>}
           {space === 'grow' && <a className="one-button primary one-legalis-link" href="https://www.legalisafrica1.com" target="_blank" rel="noopener noreferrer">{L("Assistance juridique, fiscale et comptable · Legalis Africa")} <ArrowRight size={15} /></a>}
-          {['create', 'manage', 'secure', 'grow', 'support'].includes(space) && <>
+          {['manage', 'secure', 'grow'].includes(space) && plan !== undefined && !moduleAllowed(plan, space) && <section className="one-plan-lock" aria-label={L("Abonnement requis")}><LockKeyhole size={28} /><h1>{L(titles[space])}</h1><p>{space === 'manage' ? L("Abonnez-vous pour utiliser Gérer : TPE 5 000 FCFA / mois (Gérer) ou PME 15 000 FCFA / mois (Gérer, Sécuriser, Développer).") : plan === 'TPE' ? L("Votre abonnement TPE inclut uniquement Gérer. Passez à l’abonnement PME (15 000 FCFA / mois) pour ce module.") : L("Ce module est inclus dans l’abonnement PME à 15 000 FCFA / mois.")}</p><button className="one-button primary" onClick={() => go('settings')}>{L("Voir les abonnements")} <ArrowRight size={16} /></button></section>}
+          {(['create', 'support'].includes(space) || (['manage', 'secure', 'grow'].includes(space) && moduleAllowed(plan ?? null, space))) && <>
             <div className="one-page-heading"><div><span className="one-eyebrow">{space === 'support' ? L("UNE ÉQUIPE À VOS CÔTÉS") : spaces.find(s => s.id === space)?.tag.toUpperCase()}</span><h1>{L(titles[space])}</h1><p>{space === 'create' ? L("Un dossier unique, des étapes claires et vos pièces à portée de main.") : space === 'manage' ? L("Préparez vos opérations et suivez vos obligations en toute clarté.") : space === 'secure' ? L("Des contrats préparés avec soin et des échéances suivies.") : space === 'grow' ? L("Préparez les prochaines étapes de votre croissance.") : L("Décrivez votre besoin et retrouvez l’historique de vos demandes.")}</p></div>{!(space === 'manage' && ledgerOpen) && <button className="one-button primary" onClick={() => openNew(kindForSpace(space, kind))}><Plus size={17} />{L(newLabels[kindForSpace(space, kind)])}</button>}</div>
             <div className="one-tabs" role="tablist" aria-label={L("Rubriques")}>{tabsForSpace(space).map(t0 => ({ ...t0, label: L(t0.label) })).map(t => <button key={t.kind} role="tab" aria-selected={!ledgerOpen && kindForSpace(space, kind) === t.kind} className={!ledgerOpen && kindForSpace(space, kind) === t.kind ? 'active' : ''} onClick={() => { setKind(t.kind); setLedgerOpen(false); }}>{t.label}<span>{records.filter(r => r.kind === t.kind).length}</span></button>)}{space === 'manage' && <button role="tab" aria-selected={ledgerOpen} className={ledgerOpen ? 'active' : ''} onClick={() => setLedgerOpen(true)}>Comptabilité<span>{current.journal?.length || 0}</span></button>}</div>
             {space === 'create' && <div className="one-process-strip">{['Projet & forme juridique', 'Identité & siège', 'Pièces & revue', 'Dépôt assisté'].map((t, i) => <span key={t}><b>{i + 1}</b>{t}{i < 3 && <ChevronRight size={15} />}</span>)}</div>}
