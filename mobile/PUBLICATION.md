@@ -30,7 +30,7 @@ Les applications doivent appartenir à vos comptes ou à ceux de votre société
 4. **Votre compte Google obligatoire :** créer/valider le compte Play Console, choisir le type personnel ou organisation correspondant à l’éditeur réel et terminer les vérifications demandées.
 5. **Votre compte Google obligatoire :** créer l’application « Sankofa One », configurer Play App Signing et déposer l’AAB dans un canal de test. Distinguer la clé d’envoi conservée par l’éditeur de la clé de signature de l’application gérée par Play.
 6. **Votre compte Google obligatoire :** compléter la fiche, les captures d’écran, la catégorie, les coordonnées de support, les pays, la classification, les déclarations de publicité, la rubrique sécurité des données et l’accès fourni aux examinateurs.
-7. **Votre compte Google obligatoire :** remplir les conditions de test affichées pour votre compte avant de demander l’accès à la production. Ne pas confondre un test interne avec la qualification pour la production.
+7. **Votre compte Google obligatoire :** pour un compte personnel créé après le 13 novembre 2023, effectuer un test fermé avec au moins 12 testeurs inscrits continuellement pendant 14 jours, puis demander l’accès à la production. Vérifier les conditions affichées pour votre compte ; un test interne ne remplace pas cette étape.
 8. **Votre compte Google obligatoire :** soumettre la version, répondre aux remarques et choisir une mise à disposition progressive après acceptation.
 
 Le fichier attendu est normalement `android/app/build/outputs/bundle/release/app-release.aab`, selon les variantes configurées. La signature n’est pas configurée dans le dépôt ; aucun secret fictif ne remplace la clé de l’éditeur.
@@ -50,12 +50,26 @@ Le fichier attendu est normalement `android/app/build/outputs/bundle/release/app
 
 - **Site non publié :** la version mobile charge le site hébergé ; une application ne doit pas être distribuée avec une adresse non disponible.
 - **Tests natifs non réalisés :** cet environnement n’a ni SDK Android ni Mac/Xcode. Les tests navigateur ne remplacent pas ceux des applications.
-- **Suppression du compte :** le parcours n’est pas encore implémenté. Prévoir une demande accessible dans l’application et une page web pour Google, en expliquant les obligations légales de conservation ; ne pas supprimer les preuves immuables à l’aveugle.
+- **Suppression du compte :** aucun parcours n’a été identifié lors du contrôle ciblé des paramètres et du moteur. Vérifier et compléter une demande accessible dans l’application et une page web pour Google, en expliquant les obligations légales de conservation ; ne pas supprimer les preuves immuables à l’aveugle.
 - **Abonnements :** vérifier les règles de paiement des boutiques pour les fonctionnalités numériques avant de proposer CinetPay dans les applications. Distinguer honoraires de prestations réelles et abonnements numériques ; ne pas présumer une exemption.
 - **Voix et fichiers :** adapter les accès natifs si nécessaire et déclarer uniquement les permissions réellement utilisées. La voix Web Speech et les téléchargements du navigateur ne sont pas garantis dans les vues natives.
 - **Confidentialité :** les déclarations doivent refléter les données réellement traitées (identité, coordonnées, documents, données d’entreprise, conversations IA et prestataires). Faire valider les textes, durées et bases de conservation.
 - **Valeur mobile :** une simple enveloppe de site peut être refusée, notamment selon la règle Apple 4.2 ; l’approbation n’est jamais garantie.
-- **Dépendances :** le dernier contrôle a signalé des vulnérabilités dans des bibliothèques existantes ; correction et nouvelle vérification requises avant diffusion.
+- **Dépendances :** effectuer un contrôle actualisé des bibliothèques avant diffusion ; leur sécurité n’a pas été réévaluée pendant cette préparation documentaire.
+
+## Frais et règles à confirmer dans vos comptes
+
+- Google Play : inscription à 25 USD, paiement unique selon la documentation officielle consultée.
+- Apple : adhésion payante à renouveler ; confirmer le montant applicable dans l’inscription officielle avant paiement.
+- Google a annoncé une transition de vérification des développeurs Android et d’enregistrement des packages en 2026 : vérifier les actions demandées dans votre Play Console, sans présumer que la création de la fiche suffit.
+- Ces frais sont distincts des honoraires Sankofa One et d’éventuels coûts d’appareils, de Mac ou de prestations de publication.
+
+## Sources officielles
+
+- Apple — [inscription](https://developer.apple.com/programs/enroll/), [D‑U‑N‑S](https://developer.apple.com/help/account/membership/D-U-N-S/), [App Store Connect](https://developer.apple.com/help/app-store-connect/get-started/app-store-connect-workflow/), [règles de revue](https://developer.apple.com/app-store/review/guidelines/), [confidentialité](https://developer.apple.com/app-store/app-privacy-details/).
+- Google — [compte et frais](https://support.google.com/googleplay/android-developer/answer/6112435?hl=fr), [signature](https://support.google.com/googleplay/android-developer/answer/9842756?hl=fr), [tests obligatoires](https://support.google.com/googleplay/android-developer/answer/14151465?hl=fr), [sécurité des données](https://support.google.com/googleplay/android-developer/answer/10787469?hl=fr), [suppression de compte](https://support.google.com/googleplay/android-developer/answer/13327111?hl=fr), [enregistrement des packages](https://support.google.com/googleplay/android-developer/answer/16984799?hl=fr).
+
+Guide préparé le 4 novembre 2026 ; les boutiques peuvent faire évoluer leurs conditions. Les comptes, contrats et statuts de validation de l’éditeur n’ont pas été consultés.
 
 ## Validation finale
 
