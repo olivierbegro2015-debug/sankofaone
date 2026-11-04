@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type ComponentType, type FormEvent } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { ArrowRight, BriefcaseBusiness, Check, CirclePlus, MessageCircle, ShieldCheck, Sparkles, TrendingUp } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
@@ -174,7 +174,7 @@ export function Welcome({ country }: { country?: string } = {}) {
 
     {c && <section className="cpx" aria-label={c.name}>
       <header className="cpx-head">
-        <span className="cpx-flag">{(() => { const F = (Flags as Record<string, React.ComponentType<{ title?: string }>>)[c.code]; return F ? <F title={c.name} /> : c.flag; })()}</span>
+        <span className="cpx-flag">{(() => { const F = (Flags as Record<string, ComponentType<{ title?: string }>>)[c.code]; return F ? <F title={c.name} /> : c.flag; })()}</span>
         <div><span className="cpx-eyebrow">Sankofa One</span><h2>{c.name}</h2><span className={`cpx-badge ${c.ohada ? 'ok' : ''}`}>{c.ohada ? t.ohada : t.notOhada}</span></div>
       </header>
       <div className="cpx-cards">

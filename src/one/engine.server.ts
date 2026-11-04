@@ -435,6 +435,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
     const requirePlan = async (key: string) => {
       const { KIND_MODULE, activePlan, moduleAllowed } = await import('./payments');
       const module = KIND_MODULE[key]; if (!module) return;
+      const { data: staff } = await db.rpc('has_role', { _user_id: actor.id, _role: 'admin' }); if (staff) return; // équipe Legalis Africa : accès sans abonnement
       const pays = await q(db.from('payments').select('product,status,created_at').in('product', ['TPE', 'PME']).eq('status', 'PAID').or(`user_id.eq.${actor.id},business_id.eq.${bid}`)) as { product: string; status: string; created_at: string }[];
       if (!moduleAllowed(activePlan(pays), module)) fail(402, 'SUBSCRIPTION_REQUIRED', module === 'manage' ? 'Abonnez-vous (TPE 5 000 FCFA ou PME 15 000 FCFA) pour utiliser Gérer.' : 'Ce module est inclus dans l’abonnement PME à 15 000 FCFA.');
     };
