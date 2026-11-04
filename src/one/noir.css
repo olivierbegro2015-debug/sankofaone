@@ -225,12 +225,12 @@
 .one-edfe-point:hover { background: color-mix(in oklab, var(--one-or) 15%, transparent); }
 .sim-pitch { text-align: center; padding: 2.5rem 1rem 1rem !important; }
 .sim-pitch-kicker { display: block; color: var(--one-or); font-size: .78rem; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; }
-.sim-pitch-title { margin: .4rem 0 .4rem; font-family: var(--font-heading, inherit); font-size: clamp(2rem, 5vw, 3.2rem); font-weight: 500; letter-spacing: -.01em; }
+.sim-pitch-title { margin: .4rem 0 .4rem; font-family: var(--one-font-heading); font-size: clamp(2rem, 5vw, 3.2rem); font-weight: 500; letter-spacing: -.01em; }
 .sim-pitch p { margin: 0 auto; max-width: 32rem; font-size: 1.05rem; opacity: .85; }
 .sim-reco { margin: 1rem 0; padding: 1.25rem 1.4rem; border-radius: 1rem; background: var(--one-noir); color: var(--one-sable); border: 1px solid var(--one-or); display: grid; gap: .25rem; }
 .sim-reco small { color: var(--one-or); letter-spacing: .1em; text-transform: uppercase; font-size: .72rem; font-weight: 700; }
 .sim-reco p { margin: 0; opacity: .85; }
-.sim-reco strong { font-size: 2.4rem !important; color: var(--one-or) !important; font-family: var(--font-heading, inherit); line-height: 1.1; }
+.sim-reco strong { font-size: 2.4rem !important; color: var(--one-or) !important; font-family: var(--one-font-heading); line-height: 1.1; }
 .sim-alt { opacity: .9; }
 .sim-reasons { list-style: none; padding: 0; margin: 0 0 1.25rem; display: grid; gap: .5rem; }
 .sim-reasons li { position: relative; padding: .6rem .8rem .6rem 2.2rem; border-radius: .7rem; background: color-mix(in oklab, var(--one-or) 10%, transparent); line-height: 1.5; }
@@ -239,3 +239,9 @@
 .sim-steps li { counter-increment: s; display: flex; gap: .75rem; align-items: flex-start; line-height: 1.5; }
 .sim-steps li::before { content: counter(s); flex: none; width: 1.7rem; height: 1.7rem; border-radius: 50%; display: grid; place-items: center; background: var(--one-or); color: var(--one-noir); font-weight: 700; font-size: .85rem; }
 .sim-result h2 { margin-top: 1.25rem !important; font-size: 1.35rem; }
+.sim-pitch-title { font-style: italic; }
+.sim-card h1 { font-family: var(--one-font-heading) !important; font-size: clamp(1.5rem, 3vw, 2rem) !important; margin: .5rem 0 1.25rem !important; line-height: 1.25; }
+.sim-options { gap: .75rem !important; }
+.sim-options button { justify-content: flex-start !important; padding: 1rem 1.25rem !important; min-height: 3.4rem; font-size: 1.02rem !important; }
+.sim-result a[data-slot="button"], .sim-result .bg-primary { color: var(--one-noir) !important; }
+.sim-result h2 { font-family: var(--one-font-heading); }
