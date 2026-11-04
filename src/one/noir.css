@@ -134,3 +134,4 @@
 .wl .wl-price em, .wl .wl-price span:not(strong *) { color: var(--one-or) !important; }
 .one-app .one-sidebar .one-help-card button { background: var(--one-or) !important; color: var(--one-noir) !important; }
 .one-app .one-sidebar .one-help-card button * { color: var(--one-noir) !important; }
+.sim strong, .sim b { color: var(--one-or); }
