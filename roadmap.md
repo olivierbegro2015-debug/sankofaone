@@ -184,3 +184,7 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] Lien CEPICI — bloqué : accord officiel
 - [ ] Paiement mobile — bloqué : compte marchand CinetPay
 - [ ] Relecture langues traditionnelles — bloqué : locuteurs natifs
+
+- [ ] Bouton « Simule gratuitement ton entreprise »
+- [ ] Tutoiement dans tous les textes français
+- [ ] QR code de suivi sécurisé sur chaque document
