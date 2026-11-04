@@ -30,7 +30,7 @@
 - Publisher legal info, contacts and social links live in src/one/legal.ts and feed the shared SiteFooter and legal pages. Why: one source for company details.
 - Lease estimates and generated lease clauses use the same browser-safe fee calculation. Why: keep minimums and proportional fees consistent across pages and documents.
 - Public DGI portal buttons share TaxPortalLinks; they never imply active tax certification or API access. Why: keep official destinations consistent across simulator, formalization and management.
-- CountrySelect uses bundled flag graphics in the shared select control rather than emoji-only native options. Why: country flags render consistently across desktop and mobile platforms.
+- CountrySelect uses bundled flag graphics. Why: emoji flags render inconsistently.
 - Signup contact validation uses a shared Zod schema and a profile-creation trigger; phone-only signup depends on hosted SMS availability. Why: accept contact choices without bypassing verification or trusting metadata for identity.
 - Android/iOS use Capacitor shells loading the hosted HTTPS app; keep SSR and authorization server-side, with no bundled secrets or duplicated backend. Why: preserve existing workflows without pretending the server app is a static native bundle.
 - National presentation separates authority identification from source-scoped document requirements; Ivorian regulatory quotes are CI-only. Sankofa FCFA prices are shown in the national currency via treaty pegs or a dated published daily rate marked indicative (src/one/countryPresentation.ts, exchange.functions.ts). Why: show local amounts without passing off a market rate as an official tariff.
