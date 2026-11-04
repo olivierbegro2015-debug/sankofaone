@@ -21,7 +21,8 @@
     "source-map-js": "^1.2.2",
     "js-yaml": "^4.3.2",
     "seroval": "^1.6.11",
-    "seroval-plugins": "^1.6.11"
+    "seroval-plugins": "^1.6.11",
+    "zod": "4.6.6"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.0",
