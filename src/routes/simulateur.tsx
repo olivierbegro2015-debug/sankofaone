@@ -71,7 +71,7 @@ function Simulator() {
           <p>{w.suggested}</p><strong>{ohada ? result.recommended : national.create}</strong>
           {ohada && result.alternative && <p>{w.alt} : <b>{result.alternative}</b></p>}
           {ohada && <ul>{result.reasons.map(r => <li key={r}>{r}</li>)}</ul>}
-          {w.frNote && <p className="sim-lease-help">{w.frNote}</p>}<h2>{w.stepsT}</h2>
+          {w.frNote &&}<h2>{w.stepsT}</h2>
           <ol>{(ivorian ? result.steps : local.steps).map(s => <li key={s}>{s}</li>)}</ol>
           {!ivorian && <NationalRequirements country={selectedCountry} lang={lang} />}
           {result.requiresHumanReview && <p className="sim-note">Un juriste Legalis Africa vérifiera votre cas avant toute démarche.</p>}
