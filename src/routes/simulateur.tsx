@@ -10,7 +10,6 @@ import '@/one/noir.css';
 import { useUiLang } from '@/one/useUiLang';
 import { UI_LANGS, isUiLang } from '@/one/i18n';
 import { SIM_WORDS, simQ, simA } from '@/one/simulatorI18n';
-import { TaxPortalLinks } from '@/one/TaxPortalLinks';
 import { countryPack } from '@/one/countries';
 import { CountrySelect } from '@/one/CountrySelect';
 import { canUseIvorianFees, NATIONAL_WORDS } from '@/one/countryPresentation';
@@ -56,7 +55,7 @@ function Simulator() {
   const est = result && ivorian ? quote(result.recommended, { monthlyRent: rent, domiciliationMonths: domMonths }) : null;
   return <div className="sim">
     <header className="sim-top sim-top-light"><Link to="/"><img src={logoImage} alt="Sankofa One by Legalis Africa" width={1146} height={226} /></Link><select className="wl-lang" aria-label="Langue / Language" value={lang} onChange={e => { if (isUiLang(e.target.value)) setLang(e.target.value); }}>{UI_LANGS.map(([c, l]) => <option key={c} value={c}>{l}</option>)}</select></header>
-    <section className="sim-pitch"><b>{w.title}</b> — {w.pitch}</section>
+    <section className="sim-pitch"><span className="sim-pitch-kicker">Sankofa One</span><h1 className="sim-pitch-title">{w.title}</h1><p>{w.pitch}</p></section>
     <main className="sim-main sim-solo">
       <section className="sim-card" aria-live="polite">
         {!done && q ? <>
@@ -67,12 +66,10 @@ function Simulator() {
           {step > 0 && <Button variant="ghost" className="mt-3" onClick={() => { const prev = QUESTIONS[step - 1]?.id; if (!prev) return; setAnswers(a => { const n = { ...a }; delete n[prev]; return n; }); }}><ArrowLeft />{w.prev}</Button>}
         </> : result && <div className="sim-result">
           <span className="sim-badge">Orientation non opposable · {result.rulesetVersion}</span>
-          <p>{countryPack(selectedCountry)?.name} · {countryPack(selectedCountry)?.currency}</p>
-          <p>{w.suggested}</p><strong>{ohada ? result.recommended : national.create}</strong>
-          {ohada && result.alternative && <p>{w.alt} : <b>{result.alternative}</b></p>}
-          {ohada && <ul>{result.reasons.map(r => <li key={r}>{r}</li>)}</ul>}
+          <div className="sim-reco"><small>{countryPack(selectedCountry)?.name} · {countryPack(selectedCountry)?.currency}</small><p>{w.suggested}</p><strong>{ohada ? result.recommended : national.create}</strong>{ohada && result.alternative && <span className="sim-alt">{w.alt} : <b>{result.alternative}</b></span>}</div>
+          {ohada && <ul className="sim-reasons">{result.reasons.map(r => <li key={r}>{r}</li>)}</ul>}
           {w.frNote && <p className="sim-note">{w.frNote}</p>}<h2>{w.stepsT}</h2>
-          <ol>{(ivorian ? result.steps : local.steps).map(s => <li key={s}>{s}</li>)}</ol>
+          <ol className="sim-steps">{(ivorian ? result.steps : local.steps).map(s => <li key={s}>{s}</li>)}</ol>
           {!ivorian && <NationalRequirements country={selectedCountry} lang={lang} />}
           {result.requiresHumanReview && <p className="sim-note">Un juriste Legalis Africa vérifiera votre cas avant toute démarche.</p>}
           {est && <><h2>{w.fees}</h2>
@@ -87,11 +84,6 @@ function Simulator() {
                 {DOMICILIATION_DURATIONS.map(m => <option key={m} value={m}>{m} mois · {fcfa(25000 * m)}</option>)}
               </select>
               <p className="sim-lease-help">25 000 FCFA par mois, sur 3, 6 ou 12 mois au choix.</p>
-            </div>
-            <div className="sim-lease sim-option">
-              <b>Option : Déclaration fiscale d’existence (DFE)</b>
-              <p className="sim-lease-help">Facultative à la création ; vous pouvez la faire vous-même en ligne sur e-Impôts.</p>
-              <TaxPortalLinks />
             </div>
             <table className="sim-table"><tbody>{est.lines.map(l => <tr key={l.label}><td>{l.label}</td><td>{fcfa(l.amount)}</td></tr>)}<tr className="total"><td>{w.total}</td><td>{fcfa(est.total)}</td></tr></tbody></table>
           </>}
