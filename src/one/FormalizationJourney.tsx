@@ -1,13 +1,12 @@
 import { useState } from 'react';
-import { Check, Circle, Download, LockKeyhole, Save } from 'lucide-react';
+import { Check, Circle, Download, ExternalLink, LockKeyhole, Save } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { request } from './api';
 import { countryName } from './countries';
 import { dossierChecks, EVIDENCE_FIELDS, evidenceLabels, FORMALIZATION_STAGES, formalizationStageLabels, submissionDelay } from './compliance';
 import type { Business, DocumentItem, RecordItem } from './types';
 import { PartnerLinks } from './PartnerLinks';
-import { DOMICILIATION_DURATIONS } from './simulator';
-import { TaxPortalLinks } from './TaxPortalLinks';
+import { DOMICILIATION_DURATIONS, EDFE_URL } from './simulator';
 import { IdentityScan } from './IdentityScan';
 import { L } from './appI18n';
 import { countryPack, NATIONAL_FORMALIZATION } from './countries';
@@ -48,14 +47,14 @@ export function FormalizationJourney({ business, item, documents, onRefresh }: P
     <p className="one-journey-note">{L("Contrôles de préparation Sankofa One, non exhaustifs. Le droit OHADA commun ne remplace pas les exigences nationales, sectorielles ou liées à votre situation.")}</p>
     <ul className="one-journey-checks">{checks.map(check => <li key={check.key}>{check.ok ? <Check size={16} /> : <Circle size={16} />}<span>{check.label}</span></li>)}</ul>
     <p>Monnaie du pays : {countryPack(business.country)?.currency}. Organisme : {NATIONAL_FORMALIZATION[business.country]?.authority}.</p>
-    <NationalRequirements country={business.country} lang="fr" />
+    {business.country !== 'CI' && <NationalRequirements country={business.country} lang="fr" />}
     {business.country === 'CI' ? <p><strong>Délai de dépôt estimé : {delay.label}.</strong> Pour démarrer la préparation Sankofa, seule la CNI ou le passeport est obligatoire ; les exigences de dépôt officiel sont contrôlées séparément. Sankofa prépare les autres pièces manquantes (12 h si tout est fourni, 1 jour s’il manque des pièces non personnelles, 3 jours maximum s’il manque des pièces personnelles).{delay.missing.length > 0 && <> À préparer par Sankofa : {delay.missing.map(key => evidenceLabels[key]).join(', ')}.</>}</p> : <p>Pièces, intitulés officiels et délai à confirmer selon les exigences nationales et la forme juridique. La pièce d’identité permet de démarrer la préparation ; elle ne constitue pas à elle seule un dossier officiel complet.</p>}
     {item.status === 'DRAFT' && (item.data['idNumber'] ? <p><Check size={16} /> Pièce lue : {String(item.data['idSurname'] ?? '')} {String(item.data['idGivenNames'] ?? '')} · n° {String(item.data['idNumber'])}</p> : <IdentityScan businessId={business.id} recordId={item.id} onDone={onRefresh} />)}
     {item.status === 'DRAFT' && <><div className="one-journey-fields">{EVIDENCE_FIELDS.filter(key => business.country !== 'CI' ? key === 'identityDocumentId' : key !== 'constitutionDocumentId' || item.data['legalForm'] !== 'EI').map(key => <label key={key}>{evidenceLabels[key]}<select value={links[key] ?? String(item.data[key] ?? '')} onChange={e => setLinks(previous => ({ ...previous, [key]: e.target.value }))}><option value="">{L("Choisir une pièce du coffre")}</option>{documents.filter(document => document.category !== 'Formalisation').map(document => <option key={document.id} value={document.id}>{document.name}</option>)}</select></label>)}</div><Button variant="outline" disabled={busy || !Object.keys(links).length} onClick={() => void save()}><Save />{L("Enregistrer pièces et options")}</Button></>}
     {item.status === 'DRAFT' && business.country === 'CI' && <div className="one-journey-fields">
       <label>Option domiciliation d’entreprise (25 000 FCFA / mois)<select value={links['domiciliationMonths'] ?? String(item.data['domiciliationMonths'] ?? '')} onChange={e => setLinks(p => ({ ...p, domiciliationMonths: e.target.value }))}><option value="">Pas de domiciliation (j’ai mon local)</option>{DOMICILIATION_DURATIONS.map(m => <option key={m} value={String(m)}>{m} mois · {(25000 * m).toLocaleString('fr-FR')} FCFA</option>)}</select></label>
       <label>Option Déclaration fiscale d’existence (DFE)<select value={links['dfeRequested'] ?? String(item.data['dfeRequested'] ?? '')} onChange={e => setLinks(p => ({ ...p, dfeRequested: e.target.value }))}><option value="">{L("Je la ferai moi-même")}</option><option value="oui">{L("Oui, à préparer par Sankofa")}</option></select></label>
-      {business.country === 'CI' && <TaxPortalLinks />}
+      <a className="one-edfe-point" href={EDFE_URL} target="_blank" rel="noopener noreferrer">{L("Point e-DFE : faire ma déclaration fiscale d’existence en ligne")} <ExternalLink size={15} /></a>
     </div>}
     {item.data['reviewNote'] && <p><strong>{L("Revue Legalis Africa :")}</strong> {item.data['reviewNote']}</p>}
     {item.data['nationalSource'] && <p><strong>{L("Source nationale examinée :")}</strong> {item.data['nationalSource']}</p>}
