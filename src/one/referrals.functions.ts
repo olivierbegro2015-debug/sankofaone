@@ -25,7 +25,7 @@ export const claimReferral = createServerFn({ method: 'POST' })
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
     const { data: me } = await supabaseAdmin.from('profiles').select('id, created_at, referral_code').eq('id', context.userId).maybeSingle();
     if (!me) return { ok: false as const, message: 'Profil introuvable.' };
-    if (me.referral_code === code) return { ok: false as const, message: 'Vous ne pouvez pas utiliser votre propre code.' };
+    if (me.referral_code === code) return { ok: false as const, message: 'Tu ne peux pas utiliser ton propre code.' };
     const { data: authUser, error: authError } = await supabaseAdmin.auth.admin.getUserById(context.userId);
     if (authError || !authUser.user) return { ok: false as const, message: 'Compte introuvable.' };
     if (Date.now() - Date.parse(authUser.user.created_at) > REFERRAL_CLAIM_WINDOW_DAYS * 864e5) return { ok: false as const, message: `Le code doit être saisi dans les ${REFERRAL_CLAIM_WINDOW_DAYS} jours suivant l’inscription.` };
@@ -34,6 +34,6 @@ export const claimReferral = createServerFn({ method: 'POST' })
     const { data: referrer } = await supabaseAdmin.from('profiles').select('id').eq('referral_code', code).maybeSingle();
     if (!referrer) return { ok: false as const, message: 'Code de parrainage inconnu.' };
     const { error } = await supabaseAdmin.from('referrals').insert({ referrer_id: referrer.id, referred_id: context.userId });
-    if (error) return { ok: false as const, message: error.code === '23505' ? 'Un parrain est déjà enregistré pour votre compte.' : 'Enregistrement impossible.' };
+    if (error) return { ok: false as const, message: error.code === '23505' ? 'Un parrain est déjà enregistré pour ton compte.' : 'Enregistrement impossible.' };
     return { ok: true as const };
   });

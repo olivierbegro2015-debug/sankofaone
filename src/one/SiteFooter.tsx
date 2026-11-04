@@ -13,7 +13,7 @@ export function SiteFooter() {
   const [msg, setMsg] = useState('');
   async function submit(e: FormEvent) {
     e.preventDefault(); setMsg('');
-    try { const r = await subscribe({ data: { email, consent: true } }); setMsg(r.ok ? 'Merci ! Vous êtes inscrit(e) à la newsletter.' : 'Inscription impossible pour le moment.'); if (r.ok) setEmail(''); }
+    try { const r = await subscribe({ data: { email, consent: true } }); setMsg(r.ok ? 'Merci ! Tu es inscrit(e) à la newsletter.' : 'Inscription impossible pour le moment.'); if (r.ok) setEmail(''); }
     catch { setMsg('Adresse e-mail invalide.'); }
   }
   return <footer className="sf">
@@ -25,12 +25,12 @@ export function SiteFooter() {
         <a href={`mailto:${COMPANY.email}`}><Mail size={16} />{COMPANY.email}</a>
         <p>{COMPANY.seat}</p>
       </section>
-      <section><h3>Suivez Sankofa One</h3>
+      <section><h3>Suis Sankofa One</h3>
         <div className="sf-social">{SOCIALS.map(s => <a key={s.href} href={s.href} target="_blank" rel="noopener noreferrer" aria-label={s.label} title={s.label}>{s.id === 'linkedin' ? <Linkedin size={20} /> : <MessageCircle size={20} />}</a>)}</div>
       </section>
       <section><h3>Newsletter</h3>
         <form onSubmit={submit}>
-          <input type="email" required maxLength={254} value={email} onChange={e => setEmail(e.target.value)} placeholder="vous@exemple.ci" aria-label="Adresse e-mail" />
+          <input type="email" required maxLength={254} value={email} onChange={e => setEmail(e.target.value)} placeholder="tu@exemple.ci" aria-label="Adresse e-mail" />
           <label className="sf-consent"><input type="checkbox" required checked={consent} onChange={e => setConsent(e.target.checked)} />J’accepte de recevoir les actualités de Sankofa One.</label>
           <button type="submit">S’inscrire</button>
         </form>

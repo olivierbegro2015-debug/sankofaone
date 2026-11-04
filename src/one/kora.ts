@@ -142,8 +142,8 @@ export function koraMissing(t: KoraTemplate, d: Record<string, unknown>) {
 /** Authoritative value checks; incomplete drafts remain editable until submission. */
 export function contractError(d: Record<string, unknown>, complete = false): string {
   const t = koraTemplate(d['template']);
-  if (!t) return 'Choisissez un modèle de contrat valide.';
-  if (complete) { const missing = koraMissing(t, d); if (missing.length) return `Complétez : ${missing.join(', ')}.`; }
+  if (!t) return 'Choisis un modèle de contrat valide.';
+  if (complete) { const missing = koraMissing(t, d); if (missing.length) return `Compléte : ${missing.join(', ')}.`; }
   for (const f of t.fields) {
     const value = d[f.key];
     if (value === undefined || value === '') continue;
@@ -151,6 +151,6 @@ export function contractError(d: Record<string, unknown>, complete = false): str
     if (f.type === 'date' && (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || !Number.isFinite(Date.parse(value)) || new Date(value).toISOString().slice(0, 10) !== value)) return `${f.label} : date invalide.`;
   }
   if (d['startDate'] && d['endDate'] && String(d['endDate']) < String(d['startDate'])) return 'La date de fin doit suivre la date de début.';
-  if (t.id === 'EMPLOYMENT' && d['contractType'] && !['CDI', 'CDD'].includes(String(d['contractType']))) return 'Choisissez CDI ou CDD.';
+  if (t.id === 'EMPLOYMENT' && d['contractType'] && !['CDI', 'CDD'].includes(String(d['contractType']))) return 'Choisis CDI ou CDD.';
   return '';
 }

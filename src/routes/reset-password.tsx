@@ -7,9 +7,9 @@ import '../one/one.css';
 export const Route = createFileRoute('/reset-password')({
   head: () => ({ meta: [
     { title: 'Nouveau mot de passe — Sankofa One' },
-    { name: 'description', content: 'Choisissez un nouveau mot de passe pour votre compte Sankofa One.' },
+    { name: 'description', content: 'Choisis un nouveau mot de passe pour ton compte Sankofa One.' },
     { property: 'og:title', content: 'Nouveau mot de passe — Sankofa One' },
-    { property: 'og:description', content: 'Choisissez un nouveau mot de passe pour votre compte Sankofa One.' },
+    { property: 'og:description', content: 'Choisis un nouveau mot de passe pour ton compte Sankofa One.' },
     { property: 'og:type', content: 'website' },
     { name: 'twitter:card', content: 'summary' },
     { name: 'robots', content: 'noindex' },
@@ -29,7 +29,7 @@ function ResetPassword() {
     if (error) setError(error.message); else navigate({ to: '/' });
   }
   return <div className="one-welcome"><section className="one-welcome-form" style={{ gridColumn: '1 / -1' }}><form className="one-welcome-form-inner" onSubmit={submit}>
-    <span className="one-eyebrow">SANKOFA ONE</span><h2>Choisissez un nouveau mot de passe</h2>
+    <span className="one-eyebrow">SANKOFA ONE</span><h2>Choisis un nouveau mot de passe</h2>
     <label htmlFor="np">Nouveau mot de passe</label><PasswordInput id="np" minLength={8} required value={password} onChange={e => setPassword(e.target.value)} autoComplete="new-password" />
     {error && <div className="one-error" role="alert">{error}</div>}
     <button className="one-button primary" disabled={busy}>{busy ? 'Un instant…' : 'Enregistrer'}</button>

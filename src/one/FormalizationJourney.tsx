@@ -44,7 +44,7 @@ export function FormalizationJourney({ business, item, documents, onRefresh }: P
       <ol>{FORMALIZATION_STAGES.map((stage, index) => { const state = index < cur ? 'done' : index === cur ? 'now' : 'next'; return <li key={stage} className={state} aria-current={state === 'now' ? 'step' : undefined}><span className="dot">{state === 'done' ? <Check size={14} /> : index + 1}</span><span className="lbl">{L(formalizationStageLabels[stage] ?? stage)}</span>{state === 'now' && <small>{L("Étape en cours")}</small>}</li>; })}</ol>
       <p className="one-tracker-pct"><b>{Math.round((cur / (FORMALIZATION_STAGES.length - 1)) * 100)} %</b> {cur < FORMALIZATION_STAGES.length - 1 ? <>· {L("Prochaine étape")} : {L(formalizationStageLabels[FORMALIZATION_STAGES[cur + 1] ?? ""] ?? "")}</> : <>· {L("Dossier terminé")}</>}</p>
     </div>; })()}
-    <p className="one-journey-note">{L("Contrôles de préparation Sankofa One, non exhaustifs. Le droit OHADA commun ne remplace pas les exigences nationales, sectorielles ou liées à votre situation.")}</p>
+    <p className="one-journey-note">{L("Contrôles de préparation Sankofa One, non exhaustifs. Le droit OHADA commun ne remplace pas les exigences nationales, sectorielles ou liées à ton situation.")}</p>
     <ul className="one-journey-checks">{checks.map(check => <li key={check.key}>{check.ok ? <Check size={16} /> : <Circle size={16} />}<span>{check.label}</span></li>)}</ul>
     <p>Monnaie du pays : {countryPack(business.country)?.currency}. Organisme : {NATIONAL_FORMALIZATION[business.country]?.authority}.</p>
     {business.country !== 'CI' && <NationalRequirements country={business.country} lang="fr" />}

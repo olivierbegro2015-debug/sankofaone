@@ -8,11 +8,11 @@ export const SUBSCRIPTIONS = [
 ];
 
 export const QUESTIONS = [
-  { id: 'activity', q: 'Quel type d’activité souhaitez-vous exercer ?', a: [['COMMERCE', 'Commerce / Vente'], ['SERVICES', 'Services / Prestations'], ['AGRI', 'Agriculture / Élevage'], ['CRAFT', 'Artisanat / Production'], ['OTHER', 'Autre activité']] },
-  { id: 'team', q: 'Souhaitez-vous entreprendre seul ou avec d’autres personnes ?', a: [['ONE', 'Seul(e)'], ['MANY', 'Avec des associés'], ['UNSURE', 'Je ne sais pas encore']] },
-  { id: 'budget', q: 'Quel budget prévoyez-vous pour démarrer votre activité ?', a: [['LT500K', 'Moins de 500 000 FCFA'], ['500K2M', '500 000 à 2 millions FCFA'], ['GT2M', 'Plus de 2 millions FCFA'], ['UNSURE', 'Je ne sais pas encore']] },
-  { id: 'goal', q: 'Quel est votre objectif principal ?', a: [['SIMPLE', 'Démarrer simplement'], ['PROTECT', 'Protéger mon patrimoine personnel'], ['PARTNERS', 'Développer une entreprise avec des associés'], ['INVESTORS', 'Accueillir des investisseurs']] },
-  { id: 'country', q: 'Où souhaitez-vous créer votre entreprise ?', a: [['CI', 'Côte d’Ivoire'], ['SN', 'Sénégal'], ['BJ', 'Bénin'], ['TG', 'Togo'], ['OHADA', 'Autre pays OHADA']] },
+  { id: 'activity', q: 'Quel type d’activité souhaites-t’exercer ?', a: [['COMMERCE', 'Commerce / Vente'], ['SERVICES', 'Services / Prestations'], ['AGRI', 'Agriculture / Élevage'], ['CRAFT', 'Artisanat / Production'], ['OTHER', 'Autre activité']] },
+  { id: 'team', q: 'Souhaites-t’entreprendre seul ou avec d’autres personnes ?', a: [['ONE', 'Seul(e)'], ['MANY', 'Avec des associés'], ['UNSURE', 'Je ne sais pas encore']] },
+  { id: 'budget', q: 'Quel budget prévoye-toi pour démarrer ton activité ?', a: [['LT500K', 'Moins de 500 000 FCFA'], ['500K2M', '500 000 à 2 millions FCFA'], ['GT2M', 'Plus de 2 millions FCFA'], ['UNSURE', 'Je ne sais pas encore']] },
+  { id: 'goal', q: 'Quel est ton objectif principal ?', a: [['SIMPLE', 'Démarrer simplement'], ['PROTECT', 'Protéger mon patrimoine personnel'], ['PARTNERS', 'Développer une entreprise avec des associés'], ['INVESTORS', 'Accueillir des investisseurs']] },
+  { id: 'country', q: 'Où souhaites-te créer ton entreprise ?', a: [['CI', 'Côte d’Ivoire'], ['SN', 'Sénégal'], ['BJ', 'Bénin'], ['TG', 'Togo'], ['OHADA', 'Autre pays OHADA']] },
 ] as const;
 
 export type Answers = Partial<Record<(typeof QUESTIONS)[number]['id'], string>>;
@@ -20,7 +20,7 @@ export type SimResult = { recommended: string; alternative: string | null; reaso
 
 /** Short presentations of the legal forms shown on the simulator page. */
 export const LEGAL_FORMS = [
-  { code: 'EI', name: 'Entreprise individuelle', who: 'Seul(e), pour démarrer vite', pros: 'Formalités et coûts les plus légers, pas de capital.', cons: 'Vos biens personnels ne sont pas séparés de ceux de l’entreprise.' },
+  { code: 'EI', name: 'Entreprise individuelle', who: 'Seul(e), pour démarrer vite', pros: 'Formalités et coûts les plus légers, pas de capital.', cons: 'Tes biens personnels ne sont pas séparés de ceux de l’entreprise.' },
   { code: 'SARLU', name: 'SARL unipersonnelle', who: 'Seul(e), avec protection', pros: 'Responsabilité limitée aux apports, cadre rassurant pour les banques.', cons: 'Statuts et règles de gestion à respecter.' },
   { code: 'SARL', name: 'SARL pluripersonnelle', who: 'À plusieurs associés', pros: 'Forme la plus courante en OHADA, responsabilité limitée.', cons: 'Entrée de nouveaux associés plus encadrée.' },
   { code: 'SASU', name: 'SAS unipersonnelle', who: 'Seul(e), projet évolutif', pros: 'Statuts très libres, idéale pour accueillir des investisseurs plus tard.', cons: 'Statuts à rédiger avec soin.' },
@@ -42,16 +42,16 @@ export function simulate(a: Answers): SimResult {
   const solo = a.team !== 'MANY';
   let recommended: string; let alternative: string;
   const reasons: string[] = [];
-  if (a.goal === 'INVESTORS') { recommended = solo ? 'SASU' : 'SAS'; alternative = solo ? 'SARLU' : 'SARL'; reasons.push('Vous voulez accueillir des investisseurs : la SAS offre des statuts souples (AUSCGIE).', 'La responsabilité est limitée à vos apports.'); }
-  else if (a.goal === 'SIMPLE' && solo) { recommended = 'EI'; alternative = 'SARLU'; reasons.push('Seul(e) et pour démarrer simplement : l’entreprise individuelle est la plus légère.', 'Attention : vos biens personnels ne sont pas séparés.'); }
+  if (a.goal === 'INVESTORS') { recommended = solo ? 'SASU' : 'SAS'; alternative = solo ? 'SARLU' : 'SARL'; reasons.push('Tu veux accueillir des investisseurs : la SAS offre des statuts souples (AUSCGIE).', 'La responsabilité est limitée à tes apports.'); }
+  else if (a.goal === 'SIMPLE' && solo) { recommended = 'EI'; alternative = 'SARLU'; reasons.push('Seul(e) et pour démarrer simplement : l’entreprise individuelle est la plus légère.', 'Attention : tes biens personnels ne sont pas séparés.'); }
   else if (a.goal === 'PARTNERS' || !solo) { recommended = 'SARL'; alternative = 'SAS'; reasons.push('À plusieurs : la SARL est la forme la plus utilisée dans l’espace OHADA.', 'Chaque associé n’est engagé qu’à hauteur de ses apports.'); }
-  else { recommended = 'SARLU'; alternative = 'SASU'; reasons.push('Vous voulez protéger votre patrimoine : la SARL unipersonnelle limite votre responsabilité.', 'Vous restez seul(e) maître de votre entreprise.'); }
-  if (a.team === 'UNSURE') reasons.push('Vous ne savez pas encore si vous serez seul(e) : une forme évolutive vous laisse le choix plus tard.');
+  else { recommended = 'SARLU'; alternative = 'SASU'; reasons.push('Tu veux protéger ton patrimoine : la SARL unipersonnelle limite ton responsabilité.', 'Tu restes seul(e) maître de ton entreprise.'); }
+  if (a.team === 'UNSURE') reasons.push('Tu ne sais pas encore si tu seras seul(e) : une forme évolutive te laisse le choix plus tard.');
   else if (a.activity === 'AGRI') reasons.push('Agriculture / élevage : une société coopérative (OHADA) peut aussi être étudiée.');
-  else reasons.push('Le budget seul ne fixe ni la forme ni le capital : il sera confirmé avec vous.');
+  else reasons.push('Le budget seul ne fixe ni la forme ni le capital : il sera confirmé avec tu.');
   const review = a.country === 'OHADA' || a.activity === 'OTHER';
-  if (review) reasons.push('Votre pays ou votre activité demande une vérification complémentaire par un juriste.');
-  const steps = ['Créer votre ONE ID', 'Déposer votre CNI ou passeport dans le coffre', 'Nous préparons les statuts, le bail et les formulaires', 'Dépôt au guichet unique après validation du dossier'];
+  if (review) reasons.push('Ton pays ou ton activité demande une vérification complémentaire par un juriste.');
+  const steps = ['Créer ton ONE ID', 'Déposer ta CNI ou passeport dans le coffre', 'Nous préparons les statuts, le bail et les formulaires', 'Dépôt au guichet unique après validation du dossier'];
   return { ...base, recommended, alternative, reasons: reasons.slice(0, 4), steps, requiresHumanReview: review, handoff: 'FORMALISATION' };
 }
 

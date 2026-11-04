@@ -34,7 +34,7 @@ export const askAssistant = createServerFn({ method: 'POST' })
       return { ok: true as const, text: text || '…' };
     } catch (e) {
       console.error('assistant', e);
-      const msg = e instanceof GatewayError && e.httpStatus === 429 ? 'Beaucoup de demandes en ce moment, réessayez dans un instant.' : e instanceof GatewayError && e.httpStatus === 402 ? 'Assistant momentanément indisponible (crédits).' : 'Assistant indisponible, réessayez.';
+      const msg = e instanceof GatewayError && e.httpStatus === 429 ? 'Beaucoup de demandes en ce moment, réessaie dans un instant.' : e instanceof GatewayError && e.httpStatus === 402 ? 'Assistant momentanément indisponible (crédits).' : 'Assistant indisponible, réessaie.';
       return { ok: false as const, text: msg };
     }
   });

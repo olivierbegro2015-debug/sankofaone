@@ -11,7 +11,7 @@ import '@/one/noir.css';
 export const Route = createFileRoute('/annuaire')({
   head: () => ({ meta: [
     { title: 'Annuaire des entreprises · Sankofa One' },
-    { name: 'description', content: 'Trouvez les entreprises africaines présentes sur Sankofa One, avec le badge des entreprises vérifiées.' },
+    { name: 'description', content: 'Trouve les entreprises africaines présentes sur Sankofa One, avec le badge des entreprises vérifiées.' },
     { property: 'og:title', content: 'Annuaire des entreprises · Sankofa One' },
     { property: 'og:description', content: 'Les entreprises du guichet numérique Sankofa One, avec badge de vérification.' },
     { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary' },

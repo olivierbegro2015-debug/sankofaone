@@ -41,7 +41,7 @@ function Profile() {
         {b.phone && <p><a href={`tel:${b.phone.replace(/\s/g, '')}`} className="dir-phone"><Phone size={16} /> {b.phone}</a></p>}
         <p className="dir-since">Sur Sankofa One depuis {new Date(b.since).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</p>
       </section>
-      <aside className="dir-qr">{qr && <img src={qr} alt={`QR code du profil ${b.name}`} width={220} height={220} />}<span>Scannez pour ouvrir ce profil</span>{qr && <a href={qr} download={`qr-${b.name}.png`}>Télécharger le QR code</a>}</aside>
+      <aside className="dir-qr">{qr && <img src={qr} alt={`QR code du profil ${b.name}`} width={220} height={220} />}<span>Scanne pour ouvrir ce profil</span>{qr && <a href={qr} download={`qr-${b.name}.png`}>Télécharger le QR code</a>}</aside>
     </main>
     <SiteFooter />
   </div>;

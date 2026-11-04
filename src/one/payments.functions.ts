@@ -25,6 +25,6 @@ export const startPayment = createServerFn({ method: 'POST' })
       body: JSON.stringify({ apikey, site_id: siteId, transaction_id: transactionId, amount, currency: 'XOF', description: item.label, channels: 'ALL', notify_url: `${base}/api/public/cinetpay-notify`, return_url: `${base}/?paiement=${transactionId}` }),
     });
     const body = await res.json().catch(() => null) as { code?: string; message?: string; data?: { payment_url?: string } } | null;
-    if (!res.ok || body?.code !== '201' || !body.data?.payment_url) { console.error('cinetpay init', res.status, body); return { ok: false as const, message: 'Le service de paiement n’a pas répondu. Réessayez.' }; }
+    if (!res.ok || body?.code !== '201' || !body.data?.payment_url) { console.error('cinetpay init', res.status, body); return { ok: false as const, message: 'Le service de paiement n’a pas répondu. Réessaie.' }; }
     return { ok: true as const, url: body.data.payment_url };
   });

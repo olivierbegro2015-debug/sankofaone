@@ -35,7 +35,7 @@ export const readIdentityDocument = createServerFn({ method: 'POST' })
       return { ok: true as const, result };
     } catch (e) {
       console.error('identity-ocr', e);
-      const message = e instanceof GatewayError && e.httpStatus === 429 ? 'Beaucoup de demandes, réessayez dans un instant.' : 'Lecture impossible. Prenez une photo nette, bien éclairée, sans reflet.';
+      const message = e instanceof GatewayError && e.httpStatus === 429 ? 'Beaucoup de demandes, réessaie dans un instant.' : 'Lecture impossible. Prends une photo nette, bien éclairée, sans reflet.';
       return { ok: false as const, message };
     }
   });
