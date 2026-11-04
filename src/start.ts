@@ -29,7 +29,6 @@ const securityMiddleware = createMiddleware().server(async ({ next, request }) =
   if (res instanceof Response) {
     const h = res.headers;
     try {
-      h.set("X-Frame-Options", "SAMEORIGIN");
       h.set("X-Content-Type-Options", "nosniff");
       h.set("Referrer-Policy", "strict-origin-when-cross-origin");
       h.set("Permissions-Policy", "camera=(self), microphone=(self), geolocation=()");
