@@ -143,7 +143,7 @@ export function koraMissing(t: KoraTemplate, d: Record<string, unknown>) {
 export function contractError(d: Record<string, unknown>, complete = false): string {
   const t = koraTemplate(d['template']);
   if (!t) return 'Choisis un modèle de contrat valide.';
-  if (complete) { const missing = koraMissing(t, d); if (missing.length) return `Compléte : ${missing.join(', ')}.`; }
+  if (complete) { const missing = koraMissing(t, d); if (missing.length) return `Complète : ${missing.join(', ')}.`; }
   for (const f of t.fields) {
     const value = d[f.key];
     if (value === undefined || value === '') continue;

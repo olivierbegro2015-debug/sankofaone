@@ -18,6 +18,6 @@ export function alertFor(action: string): { title: string; body: string } | null
   const m = /^([A-Z]+)_(CREATED|UPDATED)$/.exec(action);
   if (m && KIND_FR[m[1]!]) return { title: `${m[2] === 'CREATED' ? 'Nouveau dossier' : 'Dossier mis à jour'} : ${KIND_FR[m[1]!]}`, body };
   const g = /^GATE_BLOCKED_(.+)$/.exec(action);
-  if (g) return { title: 'Action bloquée : contrôle préalable requis', body: 'Compléte les éléments demandés pour poursuivre.' };
+  if (g) return { title: 'Action bloquée : contrôle préalable requis', body: 'Complète les éléments demandés pour poursuivre.' };
   return null;
 }

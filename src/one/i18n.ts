@@ -4,8 +4,8 @@ export const UI_LANGS: [UiLang, string][] = [['fr', 'Français'], ['en', 'Englis
 const fr = {
   djeliTop: "Parler à Djeli, ton IA", tradLangs: "Langues traditionnelles", feeItems: "RCCM et IDU|Statuts et contrat de bail|Avis de constitution|Option domiciliation : 25 000 FCFA {m}|Option rattachement impôts et DFE|Option rattachement et numéro employeur CNPS", geItems: "Tout ce qui est inclus dans l’offre PME|Plusieurs entités et pays|Accompagnement juridique, fiscal et comptable dédié", contactOn: "E-mail, téléphone ou les deux. Le contact utilisé pour créer le compte doit être confirmé.", contactOff: "E-mail et téléphone acceptés ensemble. Téléphone seul : vérification SMS pas encore activée.",
   sim: 'Simulateur', signin: 'Se connecter', signup: 'Créer mon compte', chip: 'Côte d’Ivoire · 54 pays africains',
-  h1: 'Le guichet numérique de l’entrepreneur africain.', lead: 'Crée, gére et développe ton entreprise depuis le guichet numérique Sankofa One.',
-  ctaSim: 'Simuler gratuitement', ctaDjeli: 'Parler à Djeli', s1: 'Réponde à 5 questions simples', s2: 'Reçois tes documents prêts', s3: 'Suis ton dossier en ligne',
+  h1: 'Le guichet numérique de l’entrepreneur africain.', lead: 'Crée, gère et développe ton entreprise depuis le guichet numérique Sankofa One.',
+  ctaSim: 'Simuler gratuitement', ctaDjeli: 'Parler à Djeli', s1: 'Réponds à 5 questions simples', s2: 'Reçois tes documents prêts', s3: 'Suis ton dossier en ligne',
   countries: 'Choisis ton pays', countriesSub: 'Sankofa One dans ton pays',
   create: 'Créer', manage: 'Gérer', secure: 'Sécuriser', grow: 'Développer',
   createT: 'Formalise ton entreprise : RCCM, statuts, contrat de bail, IDU, avis de constitution.', manageT: 'Échéances fiscales automatiques et documents.', secureT: 'Contrats de tout type conformes OHADA et droit ivoirien.', growT: 'Accompagnement et outils pour grandir.',
