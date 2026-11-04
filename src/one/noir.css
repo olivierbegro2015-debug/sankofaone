@@ -88,7 +88,7 @@
 @media (max-width: 640px) {
   .djeli-page .sim-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; padding: 1rem !important; }
   .djeli-page .sim-top > a:first-child { min-width: 0; }
-  .djeli-page .sim-top img { width: 100%; max-width: 290px; }
+  .djeli-page .sim-top.sim-top-light img { width: 100%; max-width: 100%; height: auto; }
   .djeli-page .sim-top > a:last-child { flex-shrink: 0; padding-inline: .5rem; }
   .wl, .sim, .dir-page { padding-left: 10px !important; }
   .wl::before, .sim::before, .dir-page::before { width: 10px; background-size: 10px auto; }
@@ -300,6 +300,9 @@
   .djeli-page .sim-chat { height: min(570px, calc(100dvh - 32px)); min-height: 360px; padding: 1rem; }
   .djeli-page .sim-chat-head > div { width: 100%; }
   .djeli-page .sim-chat-head select { flex: 1; max-width: 100%; }
-  .djeli-page .djeli-topic-text { min-width: 0; overflow-wrap: anywhere; }
+  .djeli-page .djeli-topic-text { min-width: 0; overflow-wrap: normal; }
   .djeli-page .sim-compose { display: grid; grid-template-columns: minmax(0, 1fr) 44px 44px; }
+}
+@media (max-width: 380px) {
+  .djeli-page .djeli-topics { grid-template-columns: minmax(0, 1fr); }
 }
