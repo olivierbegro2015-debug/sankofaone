@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { COUNTRIES, countryPack } from './countries';
-import { canUseIvorianFees, localTariff } from './countryPresentation';
+import { canUseIvorianFees, convertXof, localTariff } from './countryPresentation';
 import { countryLocal } from './countryLocal';
 import { NATIONAL_DOCUMENTS } from './nationalDocuments';
 
@@ -12,10 +12,12 @@ describe('National currency and fee boundaries', () => {
     expect(countryPack('CM')?.currency).toBe('XAF');
     expect(COUNTRIES.every(c => /^[A-Z]{3}$/.test(c.currency))).toBe(true);
   });
-  it('does not relabel XOF amounts as another currency without an approved rate', () => {
-    expect(localTariff('CI', 20000, 'fr')).toContain('20');
-    expect(localTariff('NG', 20000, 'en')).toBe('Local price on quotation · NGN');
-    expect(localTariff('CM', 20000, 'fr')).toBe('Tarif local sur devis · XAF');
+  it('converts FCFA amounts into the national currency', () => {
+    expect(localTariff('CI', 20000, 'fr')).toBe('20 000 FCFA (XOF)'.replace(/ /g, '\u202f').replace('\u202fFCFA', ' FCFA').replace('\u202f(', ' ('));
+    expect(localTariff('CM', 20000, 'fr')).toContain('(XAF)');
+    expect(convertXof(655957, 'CVE')).toEqual({ amount: 110265, fixed: true });
+    expect(convertXof(655957, 'NGN', { perEur: { NGN: 1600 }, date: 'x' })).toEqual({ amount: 1600, fixed: false });
+    expect(convertXof(20000, 'NGN')).toBeNull();
   });
   it('limits CEPICI and lease estimates to Côte d’Ivoire', () => {
     expect(canUseIvorianFees('CI')).toBe(true);
