@@ -176,4 +176,4 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Bouton retour page précédente sur toutes les pages
 - [x] Lien e-DFE dans la création d'entreprise
 - [x] Tester création jusqu'à la validation
-- [ ] Restreindre chaque admin local à son pays (super admin + admin CI : global)
+- [x] Restreindre chaque admin local à son pays (super admin + admin CI : global)
