@@ -1,5 +1,8 @@
 # Sankofa One — Feuille de route
 
+## Djeli mobile — 4 novembre, 20:28
+- [x] Vérifier le texte « dans ta langue », les choix de langue et la saisie sur petits écrans ; supprimer les chevauchements.
+
 Objectif : plateforme complète et prête pour la production (pas de migration /legacy ni espace-client).
 
 ## Informations nationales — 4 novembre
