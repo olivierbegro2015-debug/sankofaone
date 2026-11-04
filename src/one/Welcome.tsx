@@ -151,7 +151,6 @@ export function Welcome({ country }: { country?: string } = {}) {
         <p className="wl-lead">{t.lead}</p>
         <div className="wl-ctas">
           <a href={simHref} className="wl-btn wl-btn-gold"><Sparkles size={18} />{t.ctaSim}</a>
-          <Link to="/djeli" className="wl-btn wl-btn-ghost"><MessageCircle size={18} />{t.ctaDjeli}</Link>
         </div>
         <GuidedTour steps={[t.s1, t.s3, t.s2]} />
         <div className="wl-photo"><img src={atelierImage} alt="Entrepreneurs d’Afrique du Nord, de l’Est, de l’Ouest, du Centre et du Sud réunis" width={1536} height={1024} /></div>
