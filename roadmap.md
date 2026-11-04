@@ -3,7 +3,7 @@
 Objectif : plateforme complète et prête pour la production (pas de migration /legacy ni espace-client).
 
 ## Versions Android et iOS
-- [ ] Générer les projets Capacitor et les icônes Android/iOS.
+- [x] Projets Capacitor Android/iOS générés et synchronisés ; icônes officielles, HTTPS uniquement et sauvegarde Android désactivée.
 - [ ] Compiler, signer et tester sur appareils — SDK Android et Mac/Xcode absents de cet environnement.
 - [ ] Publier le site HTTPS stable et distribuer dans les boutiques — publication web et comptes Apple/Google requis.
 - [ ] Valider les parcours natifs voix, documents, paiements et connexion avant distribution.
