@@ -110,7 +110,7 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] 8. Comptabilité SYSCOHADA simplifiée
 - [ ] 9. Factures FNE — bloqué : accès DGI
 - [ ] 10. Suivi visuel du dossier
-- [ ] 11. Parrainage
+- [x] 11. Parrainage
 - [ ] 12. Djeli vocal en langues locales — validation locuteurs natifs
 - [x] 13. Annuaire des entreprises vérifiées (QR code)
 - [ ] 14. Alertes marchés publics
