@@ -4,6 +4,15 @@ import { PDFDocument, StandardFonts, rgb, type PDFPage } from 'pdf-lib';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Business, RecordItem } from './types';
 import { countryName } from './countries';
+import QRCode from 'qrcode';
+import { trackingToken, TRACKING_BASE } from './trackingToken.server';
+
+/** QR code de suivi dessiné en vecteurs (pas de canvas côté serveur). */
+async function drawTrackingQr(page: PDFPage, id: string, x: number, y: number, size = 64) {
+  const qr = QRCode.create(TRACKING_BASE + await trackingToken(id), { errorCorrectionLevel: 'M' });
+  const n = qr.modules.size, c = size / n;
+  for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (qr.modules.get(r, k)) page.drawRectangle({ x: x + k * c, y: y + size - (r + 1) * c, width: c, height: c, color: rgb(0, 0, 0) });
+}
 import { KORA_VERSION, koraTemplate, contractError } from './kora';
 
 const INK = rgb(0.13, 0.11, 0.1);
@@ -146,6 +155,8 @@ export async function generateFormalizationDossier(
   y -= 12;
   text('Signature (précédée de la mention « lu et approuvé »)', 8, font, MUTED);
 
+  const id = crypto.randomUUID();
+  await drawTrackingQr(pdf.getPages()[0]!, id, W - M - 64, H - M - 110);
   // Footer on every page
   const pages = pdf.getPages();
   pages.forEach((p, i) => {
@@ -157,7 +168,6 @@ export async function generateFormalizationDossier(
   const content = new Uint8Array(bytes);
   const checksum = await sha(content);
   const name = `Dossier de formalisation — ${record.title}`.slice(0, 170) + '.pdf';
-  const id = crypto.randomUUID();
   const storagePath = `${business.id}/${id}`;
 
   const up = await db.storage.from('documents').upload(storagePath, content, { contentType: 'application/pdf', upsert: false });
@@ -200,10 +210,12 @@ async function storeDraftPdf(db: SupabaseClient<any>, business: Business, o: { h
   o.sections.forEach(([h, body], i) => { y -= 4; write(`Article ${i + 1} - ${h}`, 10.5, bold); write(body, 9.5); });
   y -= 24; write(`Fait à ${business.city || 'Abidjan'}, le ____________`, 9.5); y -= 30;
   o.signers.forEach((sgn, i) => { if (y < M + 60) { page = pdf.addPage([W, H]); y = H - M; } page.drawText(clean(sgn), { x: i % 2 ? W / 2 : M, y, size: 9, font: bold, color: INK }); if (i % 2) y -= 50; });
+  const id = crypto.randomUUID();
+  await drawTrackingQr(pdf.getPages()[0]!, id, W - M - 64, H - M - 70);
   const pages = pdf.getPages();
   pages.forEach((p, i) => p.drawText(clean(`${o.footer} - page ${i + 1}/${pages.length}`), { x: M, y: 30, size: 7.5, font, color: MUTED }));
   const content = new Uint8Array(await pdf.save()); const checksum = await sha(content);
-  const name = `${o.heading} — ${o.title}`.slice(0, 170) + '.pdf'; const id = crypto.randomUUID(); const storagePath = `${business.id}/${id}`;
+  const name = `${o.heading} — ${o.title}`.slice(0, 170) + '.pdf'; const storagePath = `${business.id}/${id}`;
   const up = await db.storage.from('documents').upload(storagePath, content, { contentType: 'application/pdf', upsert: false });
   if (up.error) throw new Error(`storage: ${up.error.message}`);
   const { data: last } = await db.from('documents').select('version').eq('business_id', business.id).eq('name', name).order('version', { ascending: false }).limit(1).maybeSingle();
