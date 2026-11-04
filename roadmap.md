@@ -172,7 +172,7 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 
 - [x] Appliquer la charte noire à motifs africains aux 13 maquettes (formulaires client, bas de l'accueil)
 - [x] Harmoniser documents, financement, saisie du code (maquettes) — création et experts déjà alignés, pas de faux profils d’experts
-- [ ] Simulateur : titres/textes plus beaux, réponses mieux agencées, retirer FNE et e-Impôts
-- [ ] Bouton retour page précédente sur toutes les pages
-- [ ] Lien e-DFE dans la création d'entreprise
-- [ ] Tester création jusqu'à la validation
+- [x] Simulateur : titres/textes plus beaux, réponses mieux agencées, retirer FNE et e-Impôts
+- [x] Bouton retour page précédente sur toutes les pages
+- [x] Lien e-DFE dans la création d'entreprise
+- [x] Tester création jusqu'à la validation
