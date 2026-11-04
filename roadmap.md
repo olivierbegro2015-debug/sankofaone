@@ -2,6 +2,12 @@
 
 Objectif : plateforme complète et prête pour la production (pas de migration /legacy ni espace-client).
 
+## Versions Android et iOS
+- [ ] Générer les projets Capacitor et les icônes Android/iOS.
+- [ ] Compiler, signer et tester sur appareils — SDK Android et Mac/Xcode absents de cet environnement.
+- [ ] Publier le site HTTPS stable et distribuer dans les boutiques — publication web et comptes Apple/Google requis.
+- [ ] Valider les parcours natifs voix, documents, paiements et connexion avant distribution.
+
 ## Djeli et accès fiscaux — 4 novembre
 - [x] Mascotte griot malinké jouant de la kora, en blanc et or, remplaçant l’aigle.
 - [x] Libellés de contrôle sans références à une intervention, vérifications conservées.
