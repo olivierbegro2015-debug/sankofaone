@@ -169,3 +169,5 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Photo d’accueil : entrepreneurs de toutes les régions d’Afrique (nord arabe, est, ouest, centre, sud)
 - [x] Protection contre la copie (robots IA, iframes, scraping)
 - [x] Contrôle de sécurité page par page
+
+- [ ] Appliquer la charte noire à motifs africains aux 13 maquettes (formulaires client, bas de l'accueil)

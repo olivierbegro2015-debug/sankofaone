@@ -140,7 +140,7 @@ export default function OneApp() {
     try {
       await supabase.auth.signOut();
       setSession(null); setWorkspace(null); setActiveId(''); setDialog(null);
-      location.hash = '';
+      history.replaceState(null, '', '/');
       void navigate({ to: '/', replace: true });
     } catch (e) { setError((e as Error).message); }
   }
