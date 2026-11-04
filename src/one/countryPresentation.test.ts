@@ -24,7 +24,7 @@ describe('National currency and fee boundaries', () => {
   it('does not treat a known agency as certified document requirements', () => {
     expect(countryLocal('SN', 'fr').confirmed).toBe(false);
     expect(countryLocal('LY', 'ar').forms).toEqual([]);
-    expect(NATIONAL_DOCUMENTS.GH?.authority).toBe('Office of the Registrar of Companies (ORC)');
-    expect(NATIONAL_DOCUMENTS.GH?.documents).toContain('Incorporation forms / Form 3');
+    expect(NATIONAL_DOCUMENTS['GH']?.authority).toBe('Office of the Registrar of Companies (ORC)');
+    expect(NATIONAL_DOCUMENTS['GH']?.documents).toContain('Incorporation forms / Form 3');
   });
 });
