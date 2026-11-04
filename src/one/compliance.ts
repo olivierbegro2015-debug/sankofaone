@@ -6,7 +6,7 @@ export const WORKFLOW_FIELDS = ['reviewNote', 'reviewedBy', 'reviewedAt', 'natio
 export const FORMALIZATION_STAGES = ['DRAFT', 'IN_REVIEW', 'APPROVED', 'DEPOSIT_REPORTED', 'OFFICIAL_PROOF_RECORDED'] as const;
 export const formalizationStageLabels: Record<string, string> = {
   DRAFT: 'Demande préparée', IN_REVIEW: 'Contrôle des pièces', APPROVED: 'Dossier validé',
-  DEPOSIT_REPORTED: 'Dépôt renseigné', OFFICIAL_PROOF_RECORDED: 'Preuve officielle vérifiée',
+  DEPOSIT_REPORTED: 'Dépôt effectué', OFFICIAL_PROOF_RECORDED: 'Immatriculation réalisée',
 };
 // Only the client's national ID card is mandatory. Other pieces can be prepared by Sankofa,
 // which lengthens the submission delay: non-personal pieces (seat, statutes) vs personal ones.
