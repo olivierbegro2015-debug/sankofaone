@@ -24,7 +24,7 @@ const en: Dict = {
   feeF: 'Formalization fees, excluding CEPICI fees', tpe: 'Micro-business plan / month', pme: 'SME plan / month', quote: 'On quote', ge: 'Large companies',
   back: 'Back to home', authority: 'Registration body', source: 'Official website', toConfirm: 'To be confirmed with a local partner',
   ohada: 'OHADA member state: common business law.', notOhada: 'Outside OHADA: specific national rules.', currency: 'Currency', langs: 'Languages offered by Djeli',
-  pilot: 'Preparatory context: no official filing is made without human validation.', start: 'Start in this country', other: 'Translated: public pages. The client space remains in French for now.',
+  pilot: 'Preparatory context: no official filing is made without dossier validation and an authorized channel.', start: 'Start in this country', other: 'Translated: public pages. The client space remains in French for now.',
 };
 const pt: Dict = {
   sim: 'Simulador', signin: 'Entrar', signup: 'Criar a minha conta', chip: 'Costa do Marfim · 54 países africanos',
@@ -36,7 +36,7 @@ const pt: Dict = {
   feeF: 'Honorários de formalização, sem taxas CEPICI', tpe: 'Assinatura microempresa / mês', pme: 'Assinatura PME / mês', quote: 'Sob orçamento', ge: 'Grandes empresas',
   back: 'Voltar ao início', authority: 'Organismo de registo', source: 'Site oficial', toConfirm: 'A confirmar com um parceiro local',
   ohada: 'Estado membro da OHADA: direito comercial comum.', notOhada: 'Fora da OHADA: regras nacionais específicas.', currency: 'Moeda', langs: 'Línguas propostas pela Djeli',
-  pilot: 'Contexto preparatório: nenhum pedido oficial é feito sem validação humana.', start: 'Começar neste país', other: 'Traduzido: páginas públicas. O espaço do cliente continua em francês por agora.',
+  pilot: 'Contexto preparatório: nenhum pedido oficial é feito sem validação do processo e um canal autorizado.', start: 'Começar neste país', other: 'Traduzido: páginas públicas. O espaço do cliente continua em francês por agora.',
 };
 const es: Dict = {
   sim: 'Simulador', signin: 'Iniciar sesión', signup: 'Crear mi cuenta', chip: 'Costa de Marfil · 54 países africanos',
@@ -48,7 +48,7 @@ const es: Dict = {
   feeF: 'Honorarios de formalización, sin tasas CEPICI', tpe: 'Suscripción microempresa / mes', pme: 'Suscripción pyme / mes', quote: 'Bajo presupuesto', ge: 'Grandes empresas',
   back: 'Volver al inicio', authority: 'Organismo de registro', source: 'Sitio oficial', toConfirm: 'Por confirmar con un socio local',
   ohada: 'Estado miembro de la OHADA: derecho mercantil común.', notOhada: 'Fuera de la OHADA: normas nacionales específicas.', currency: 'Moneda', langs: 'Idiomas que ofrece Djeli',
-  pilot: 'Contexto preparatorio: ningún trámite oficial se presenta sin validación humana.', start: 'Empezar en este país', other: 'Traducido: páginas públicas. El espacio cliente sigue en francés por ahora.',
+  pilot: 'Contexto preparatorio: ningún trámite oficial se presenta sin validación del expediente y un canal autorizado.', start: 'Empezar en este país', other: 'Traducido: páginas públicas. El espacio cliente sigue en francés por ahora.',
 };
 const ar: Dict = {
   sim: 'المحاكي', signin: 'تسجيل الدخول', signup: 'إنشاء حسابي', chip: 'كوت ديفوار · 54 دولة أفريقية',
@@ -60,7 +60,7 @@ const ar: Dict = {
   feeF: 'أتعاب التأسيس، دون رسوم CEPICI', tpe: 'اشتراك المقاولة الصغيرة / شهر', pme: 'اشتراك المؤسسات الصغيرة والمتوسطة / شهر', quote: 'حسب العرض', ge: 'الشركات الكبرى',
   back: 'العودة إلى الرئيسية', authority: 'جهة التسجيل', source: 'الموقع الرسمي', toConfirm: 'يُؤكَّد مع شريك محلي',
   ohada: 'دولة عضو في أوهادا: قانون أعمال موحد.', notOhada: 'خارج أوهادا: قواعد وطنية خاصة.', currency: 'العملة', langs: 'اللغات التي تقترحها جيلي',
-  pilot: 'سياق تحضيري: لا يُودَع أي إجراء رسمي دون تحقق بشري.', start: 'ابدأ في هذا البلد', other: 'مترجم: الصفحات العامة. يبقى فضاء العميل بالفرنسية حاليًا.',
+  pilot: 'سياق تحضيري: لا يُودَع أي إجراء رسمي دون اعتماد الملف وقناة مخوّلة.', start: 'ابدأ في هذا البلد', other: 'مترجم: الصفحات العامة. يبقى فضاء العميل بالفرنسية حاليًا.',
 };
 export const DICTS: Record<UiLang, Dict> = { fr, en, pt, es, ar };
 export const isUiLang = (v: unknown): v is UiLang => typeof v === 'string' && v in DICTS;

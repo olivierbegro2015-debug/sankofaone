@@ -2,6 +2,11 @@
 
 Objectif : plateforme complète et prête pour la production (pas de migration /legacy ni espace-client).
 
+## Djeli et accès fiscaux — 4 novembre
+- [x] Mascotte griot malinké jouant de la kora, en blanc et or, remplaçant l’aigle.
+- [x] Libellés de contrôle sans références à une intervention, vérifications conservées.
+- [x] Boutons e-Impôts et FNE vers les portails officiels, sans activation API.
+
 ## Ajustements du 4 novembre — bail, inscription et pages
 - [x] Frais du bail : plancher total de 25 000 FCFA, calcul partagé, contrats, CGV et tests ; statut juridique du plancher non certifié.
 - [x] Pays : « Sankofa One dans votre pays » et « Choisissez votre pays » dans le menu, cinq langues.
@@ -44,7 +49,7 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Vérification de bout en bout dans le navigateur (validation d'un dossier + notification client)
 
 ## Phase 5 — Conformité & durcissement
-- [x] Parcours construit : pièces liées au dossier, contrôles préparatoires par pays, revue motivée, suivi du dépôt et preuve externe contrôlée humainement
+- [x] Parcours construit : pièces liées au dossier, contrôles préparatoires par pays, revue motivée, suivi du dépôt et preuve officielle vérifiée
 - [x] Parcours ivoirien client testé avec le compte demandeur : demande de test, blocage si pièces manquantes, rattachement, soumission, PDF et lecture du suivi
 - [x] Enchaînement serveur revue → dépôt → preuve testé avec justificatifs fictifs en mémoire ; 30 tests réussis, aucune immatriculation fictive enregistrée
 - [ ] Revue, dépôt et preuve testés depuis l’interface du personnel — bloqué : compte demandeur non administrateur ; nécessite un compte du personnel autorisé
@@ -108,7 +113,7 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] 10 Sécurité : hébergement, conformité ARTCI
 - [ ] 11 Plateforme ouverte partenaires
 - [ ] 12 Tableaux de bord pays
-- [x] Djeli aigle blanc et or
+- [x] Djeli griot malinké en blanc et or
 - [x] Appliquer la charte Akan (kente, adinkra) avec le vrai logo
 - [x] CGU, CGV, mentions légales, newsletter, contacts, réseaux sociaux
 

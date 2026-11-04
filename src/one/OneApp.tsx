@@ -19,6 +19,7 @@ import { DocumentsView } from './DocumentsView';
 import { ActivityView, SettingsView } from './SettingsView';
 import { AdminView } from './AdminView';
 import { DjeliChat } from './Djeli';
+import { TaxPortalLinks } from './TaxPortalLinks';
 import './one.css';
 import './africa.css';
 import { countryName, countryPack } from './countries';
@@ -178,8 +179,9 @@ export default function OneApp() {
             {space === 'grow' && kindForSpace(space, kind) === 'financing' && <Bankability workspace={current} onDocuments={() => go('documents')} />}
             {space === 'secure' && <div className="one-info-banner"><ShieldCheck size={20} /><span>Les contrats sont des projets à relire. La signature électronique et les démarches d’agrément nécessitent un prestataire habilité et des règles validées.</span></div>}
             {space === 'manage' && ledgerOpen ? <LedgerView key={activeId} business={business} entries={current.journal || []} documents={current.documents} onRefresh={() => void refresh()} /> : <RecordsView key={`${activeId}-${kindForSpace(space, kind)}`} kind={kindForSpace(space, kind)} business={business} items={records.filter(r => r.kind === kindForSpace(space, kind))} documents={current.documents} onRefresh={() => void refresh()} onCreate={() => openNew(kindForSpace(space, kind))} onEdit={item => setDialog({ kind: item.kind, item })} />}
+            {space === 'manage' && business.country === 'CI' && <TaxPortalLinks />}
             {space === 'manage' && <div className="one-info-banner"><BookOpen size={20} /><span>Fiscalis : aucun taux ni calendrier fiscal n’est présumé. Vos montants sont préparatoires ; certification DGI, encaissement et comptabilisation nécessitent leurs circuits validés.</span></div>}
-            {space === 'grow' && <div className="one-info-banner"><Handshake size={20} /><span>Le dossier de financement prépare une revue humaine. Aucun crédit n’est promis et aucun document n’est transmis à une banque depuis cet environnement.</span></div>}
+            {space === 'grow' && <div className="one-info-banner"><Handshake size={20} /><span>Le dossier de financement prépare une analyse du dossier. Aucun crédit n’est promis et aucun document n’est transmis à une banque depuis cet environnement.</span></div>}
           </>}
           {space === 'documents' && <><PageHeading title={L("Vos documents, bien gardés.")} description={L("Un coffre par entreprise. Des originaux conservés et une empreinte vérifiable.")} eyebrow="LE SOCLE DE VOS DÉMARCHES" /><DocumentsView key={activeId} business={business} documents={current.documents} onRefresh={() => void refresh()} /></>}
           {space === 'activity' && <><PageHeading title={L("Chaque action laisse une trace.")} description={L("Créations, modifications et téléchargements horodatés dans votre entreprise.")} eyebrow="JOURNAL D’ACTIVITÉ" /><ActivityView key={activeId} items={current.audit} /></>}

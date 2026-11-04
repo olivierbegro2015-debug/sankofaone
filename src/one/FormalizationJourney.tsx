@@ -6,7 +6,8 @@ import { countryName } from './countries';
 import { dossierChecks, EVIDENCE_FIELDS, evidenceLabels, FORMALIZATION_STAGES, formalizationStageLabels, submissionDelay } from './compliance';
 import type { Business, DocumentItem, RecordItem } from './types';
 import { PartnerLinks } from './PartnerLinks';
-import { DOMICILIATION_DURATIONS, EDFE_URL } from './simulator';
+import { DOMICILIATION_DURATIONS } from './simulator';
+import { TaxPortalLinks } from './TaxPortalLinks';
 import { IdentityScan } from './IdentityScan';
 import { L } from './appI18n';
 
@@ -50,7 +51,7 @@ export function FormalizationJourney({ business, item, documents, onRefresh }: P
     {item.status === 'DRAFT' && <div className="one-journey-fields">
       <label>Option domiciliation d’entreprise (25 000 FCFA / mois)<select value={links['domiciliationMonths'] ?? String(item.data['domiciliationMonths'] ?? '')} onChange={e => setLinks(p => ({ ...p, domiciliationMonths: e.target.value }))}><option value="">Pas de domiciliation (j’ai mon local)</option>{DOMICILIATION_DURATIONS.map(m => <option key={m} value={String(m)}>{m} mois · {(25000 * m).toLocaleString('fr-FR')} FCFA</option>)}</select></label>
       <label>Option Déclaration fiscale d’existence (DFE)<select value={links['dfeRequested'] ?? String(item.data['dfeRequested'] ?? '')} onChange={e => setLinks(p => ({ ...p, dfeRequested: e.target.value }))}><option value="">{L("Je la ferai moi-même")}</option><option value="oui">{L("Oui, à préparer par Sankofa")}</option></select></label>
-      <a className="one-button" href={EDFE_URL} target="_blank" rel="noopener noreferrer">{L("Aller sur e-DFE →")}</a>
+      {business.country === 'CI' && <TaxPortalLinks />}
     </div>}
     {item.data['reviewNote'] && <p><strong>{L("Revue Legalis Africa :")}</strong> {item.data['reviewNote']}</p>}
     {item.data['nationalSource'] && <p><strong>{L("Source nationale examinée :")}</strong> {item.data['nationalSource']}</p>}
