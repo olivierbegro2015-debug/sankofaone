@@ -7,6 +7,7 @@ import { useRef } from 'react';
 import { Mic, MessageCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import '@/one/simulator.css';
+import '@/one/noir.css';
 
 export const Route = createFileRoute('/djeli')({
   head: () => ({
