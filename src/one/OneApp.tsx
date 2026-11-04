@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowDownToLine, ArrowRight, Bell, BookOpen, BriefcaseBusiness, Building2, CalendarDays, Check, ChevronDown, ChevronRight, CircleHelp, CirclePlus, Clock3, FileCheck2, FileText, FolderClosed, Handshake, LayoutDashboard, Menu, MessageCircle, Plus, Search, ShieldCheck, Sparkles, TrendingUp, Wallet, X } from 'lucide-react';
 import type { Business, NotificationItem, RecordItem, ResourceKind, Session, Space, Workspace } from './types';
 import { KIND_LABELS, STATUS_LABELS } from './types';
-import { request } from './api';
+import { request, clearOfflinePrivateData } from './api';
 import { supabase } from '@/integrations/supabase/client';
 import { Welcome } from './Welcome';
 import { L, setAppLang, appLocale } from './appI18n';
@@ -81,7 +81,7 @@ export default function OneApp() {
   useEffect(() => {
     let live = true;
     const load = async (signedIn: boolean) => {
-      if (!signedIn) { if (live) { setSession(null); setWorkspace(null); setActiveId(''); setInitializing(false); } return; }
+      if (!signedIn) { clearOfflinePrivateData(); if (live) { setSession(null); setWorkspace(null); setActiveId(''); setInitializing(false); } return; }
       try { const data = await request<Session>('/v2/session'); if (live) { setSession(data); setActiveId(p => data.businesses.some(b => b.id === p) ? p : data.businesses[0]?.id || ''); } }
       catch { if (live) setSession(null); }
       finally { if (live) setInitializing(false); }

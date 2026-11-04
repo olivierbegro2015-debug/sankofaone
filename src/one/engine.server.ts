@@ -132,7 +132,7 @@ export const canTransition = (kind: ResourceKind, from: string, to: string) => B
 export const ownerOnlyStatus = (status: string) => ['APPROVED', 'PREPARED', 'CLOSED', 'WON'].includes(status);
 
 const toBusiness = (b: Row, role: string): Business => ({ id: b.id, name: b.name, legalForm: b.legal_form, country: b.country, activity: b.activity, city: b.city, status: b.status, role: role as Business['role'], publicProfile: Boolean(b.public_profile), publicDescription: b.public_description ?? '', publicPhone: b.public_phone ?? '' });
-const toRecord = (r: Row): RecordItem => ({ id: r.id, businessId: r.business_id, kind: r.kind, title: r.title, status: r.status, data: r.data ?? {}, createdAt: r.created_at, updatedAt: r.updated_at });
+const toRecord = (r: Row): RecordItem => ({ id: r.id, businessId: r.business_id, kind: r.kind, title: r.title, status: r.status, data: r.data ?? {}, createdAt: r.created_at, updatedAt: r.updated_at, revision: r.revision ?? 0 });
 const toDoc = (d: Row): DocumentItem => ({ id: d.id, businessId: d.business_id, name: d.name, category: d.category, mimeType: d.mime_type, size: d.size, checksum: d.checksum, version: d.version, createdAt: d.created_at });
 const toLedger = (j: Row): LedgerEntry => ({ id: j.id, businessId: j.business_id, label: j.label, date: j.date, lines: j.lines, documentId: j.document_id, status: j.status, createdAt: j.created_at });
 const toAudit = (a: Row): AuditItem => ({ id: a.id, businessId: a.business_id, actor: a.actor, action: a.action, targetId: a.target_id, createdAt: a.created_at, hash: a.hash });
@@ -271,7 +271,8 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
           if (download.error || !download.data || await sha(new Uint8Array(await download.data.arrayBuffer())) !== doc.checksum) fail(409, 'INVALID_EVIDENCE', 'L’intégrité de la pièce source ne peut pas être confirmée.');
           patch = { officialReference: reference, officialDate: date, officialDocumentId: documentId, officialSource: source, officialRecordedBy: actor.name, officialRecordedAt: now(), officialChecksum: doc.checksum, officialVerificationNote: note };
         }
-        const row = await q(db.from('records').update({ status: action, data: { ...current.data, ...patch }, updated_at: now() }).eq('id', current.id).eq('business_id', businessId).eq('status', current.status).select('*').single());
+        const row = await q(db.from('records').update({ status: action, data: { ...current.data, ...patch }, updated_at: now() }).eq('id', current.id).eq('business_id', businessId).eq('status', current.status).eq('revision', current.revision).select('*').maybeSingle());
+        if (!row) fail(409, 'CONCURRENT_UPDATE', 'Ce dossier a changé. Actualisez avant de réessayer.');
         await audit(businessId, `FORMALIZATION_${action}`, current.id);
         await notifyOwners(businessId, action === 'DEPOSIT_REPORTED' ? 'Dépôt documenté par Legalis Africa' : 'Preuve externe contrôlée par Legalis Africa', 'Le suivi et la pièce source vérifiée sont disponibles dans votre dossier.');
         return toRecord(row as Row);
@@ -304,7 +305,8 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
           if (url.protocol !== 'https:') fail(400, 'INVALID_SOURCE', 'Indiquez une source nationale HTTPS.');
           fields.nationalSource = source; fields.nationalValidation = true;
         }
-        const row = await q(db.from('records').update({ status: action, data: fields, updated_at: now() }).eq('id', adminRecordId).eq('business_id', adminBusinessId).eq('status', 'IN_REVIEW').select('*').single());
+        const row = await q(db.from('records').update({ status: action, data: fields, updated_at: now() }).eq('id', adminRecordId).eq('business_id', adminBusinessId).eq('status', 'IN_REVIEW').eq('revision', current.revision).select('*').maybeSingle());
+        if (!row) fail(409, 'CONCURRENT_UPDATE', 'Ce dossier a changé. Actualisez avant de réessayer.');
         await audit(adminBusinessId, action === 'APPROVED' ? 'ADMIN_REVIEW_APPROVED' : 'ADMIN_REVIEW_RETURNED', adminRecordId);
         await notifyOwners(adminBusinessId,
           action === 'APPROVED' ? `« ${current.title} » validé par Legalis Africa` : `« ${current.title} » renvoyé pour compléments`,
