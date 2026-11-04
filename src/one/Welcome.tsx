@@ -18,6 +18,7 @@ import { rememberReferralFromUrl } from './ReferralCard';
 import { signupSchema } from './signup';
 import { CountrySelect } from './CountrySelect';
 import { localTariff, NATIONAL_WORDS } from './countryPresentation';
+import { NationalRequirements } from './NationalRequirements';
 
 const spaces = [
   { id: 'create', icon: CirclePlus }, { id: 'manage', icon: BriefcaseBusiness }, { id: 'secure', icon: ShieldCheck }, { id: 'grow', icon: TrendingUp },
@@ -174,7 +175,7 @@ export function Welcome({ country }: { country?: string } = {}) {
         {pack?.source && <><dt>{t.source}</dt><dd><a href={pack.source} target="_blank" rel="noreferrer">{new URL(pack.source).hostname}</a></dd></>}
         <dt>{t.currency}</dt><dd>{currencyLabel(c.currency)} ({c.currency})</dd>
       </dl>
-      {local && <div className="cp-local"><h3>{w.forms}</h3><ul>{local.forms.map(f => <li key={f}>{f}</li>)}</ul><h3>{w.steps}</h3><ol>{local.steps.map(f => <li key={f}>{f}</li>)}</ol><h3>{national.documents}</h3><p>{national.pending}</p></div>}
+      {local && <div className="cp-local"><h3>{w.forms}</h3><ul>{local.forms.map(f => <li key={f}>{f}</li>)}</ul><h3>{w.steps}</h3><ol>{local.steps.map(f => <li key={f}>{f}</li>)}</ol><NationalRequirements country={c.code} lang={lang} /></div>}
     </section>}
 
     <section className="wl-flags" aria-labelledby="wl-flags-title">

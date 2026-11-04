@@ -10,10 +10,11 @@ import { useUiLang } from '@/one/useUiLang';
 import { UI_LANGS, isUiLang } from '@/one/i18n';
 import { SIM_WORDS, simQ, simA } from '@/one/simulatorI18n';
 import { TaxPortalLinks } from '@/one/TaxPortalLinks';
-import { COUNTRIES, countryPack } from '@/one/countries';
+import { countryPack } from '@/one/countries';
 import { CountrySelect } from '@/one/CountrySelect';
 import { canUseIvorianFees, NATIONAL_WORDS } from '@/one/countryPresentation';
 import { countryLocal } from '@/one/countryLocal';
+import { NationalRequirements } from '@/one/NationalRequirements';
 
 export const Route = createFileRoute('/simulateur')({
   head: () => ({
@@ -71,7 +72,7 @@ function Simulator() {
           {ohada && <ul>{result.reasons.map(r => <li key={r}>{r}</li>)}</ul>}
           {w.frNote && <p className="sim-lease-help">{w.frNote}</p>}<h2>{w.stepsT}</h2>
           <ol>{(ivorian ? result.steps : local.steps).map(s => <li key={s}>{s}</li>)}</ol>
-          {!ivorian && <p>{national.pending}</p>}
+          {!ivorian && <NationalRequirements country={selectedCountry} lang={lang} />}
           {result.requiresHumanReview && <p className="sim-note">Un juriste Legalis Africa vérifiera votre cas avant toute démarche.</p>}
           {est && <><h2>{w.fees}</h2>
             <div className="sim-lease">
