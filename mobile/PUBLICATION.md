@@ -73,6 +73,8 @@ Guide préparé le 4 novembre 2026 ; les boutiques peuvent faire évoluer leurs 
 
 ## Validation finale
 
+La checklist opérationnelle ci-dessous précise où exécuter chaque action. Une case vide signifie « à réaliser ou à vérifier », pas « déjà livré ».
+
 - [ ] Éditeur légal, identifiant et URL définitifs confirmés.
 - [ ] Comptes développeur créés et vérifiés.
 - [ ] Site publié ; accès administrateur toujours réservé au propriétaire.
@@ -81,3 +83,95 @@ Guide préparé le 4 novembre 2026 ; les boutiques peuvent faire évoluer leurs 
 - [ ] AAB Android et archive iOS signés sans secret dans le dépôt.
 - [ ] Fiches, déclarations, accès examinateur et tests boutiques terminés.
 - [ ] Soumission acceptée puis publication autorisée par l’éditeur.
+
+## Checklist opérationnelle, étape par étape
+
+### Repères
+
+- **ICI** : préparation dans ce projet, sans connexion à vos comptes développeur. Les corrections fonctionnelles indiquées restent à réaliser ; cette checklist ne les implémente pas.
+- **POSTE ANDROID** : votre ordinateur avec Android Studio et un téléphone ; pas de compte Play requis pour compiler et signer localement.
+- **MAC** : votre Mac avec Xcode ; les étapes de distribution exigent aussi votre équipe Apple.
+- **GOOGLE** : votre Play Console, ou un intervenant invité avec les droits nécessaires.
+- **APPLE** : votre Apple Developer / App Store Connect, ou un intervenant invité avec les droits nécessaires.
+
+### 1 — Préparer ici avant toute signature
+
+- [ ] **ICI + décision de l’éditeur** — Confirmer le nom Sankofa One, l’éditeur légal, `com.sankofaone.app`, les pays de lancement et les langues réellement prises en charge. Résultat : identité commune aux projets et aux fiches boutiques.
+- [ ] **ICI + autorisation de publication** — Publier le site à une adresse HTTPS stable et l’ouvrir hors prévisualisation. Mettre cette origine dans `SANKOFA_MOBILE_URL` si nécessaire, puis synchroniser les projets. Résultat : l’application ne dépend plus d’une adresse de prévisualisation.
+- [ ] **ICI** — Préparer titre, descriptions, coordonnées de support, icônes et liste des captures à produire sur appareils. Résultat : dossier de fiche boutique ; les dimensions finales seront celles demandées par chaque portail.
+- [ ] **ICI + validation de l’éditeur** — Préparer l’inventaire des données et prestataires, les liens publics de confidentialité/support et les durées de conservation. Résultat : réponses documentées pour App Privacy et Data safety, sans déclarer à tort « aucune donnée collectée ».
+- [ ] **ICI** — Vérifier et compléter la suppression du compte dans l’application et la demande web pour Google ; tester les droits et préciser les données conservées légalement. Résultat : parcours réellement utilisable avant revue.
+- [ ] **ICI + validation des règles boutiques** — Déterminer quels paiements correspondent à des prestations et lesquels débloquent des fonctionnalités numériques ; adapter le parcours si les achats intégrés sont requis. Résultat : décision documentée, pas de contournement présumé avec CinetPay.
+- [ ] **ICI** — Vérifier les permissions et les parcours natifs à adapter : voix, photos/fichiers, liens de connexion, PDF et paiements. Résultat : aucune permission sans usage et aucun bouton promis mais inopérant.
+- [ ] **ICI** — Refaire les tests pertinents et le contrôle de sécurité après les corrections. Résultat : anomalies bloquantes traitées avant création des versions candidates.
+- [ ] **ICI + éditeur** — Préparer un compte client de revue à données non sensibles et des instructions d’accès fiables, y compris pour les codes de connexion. Transmettre les accès uniquement dans les champs sécurisés des boutiques, jamais les accès administrateur.
+
+### 2 — Android : signer sur votre ordinateur
+
+- [ ] **POSTE ANDROID** — Installer Android Studio, SDK et JDK compatibles ; récupérer les sources sans secrets et ouvrir le projet avec `bun run mobile:android` après synchronisation.
+- [ ] **POSTE ANDROID** — Vérifier l’identifiant, `versionName` et `versionCode` ; augmenter `versionCode` à chaque nouveau dépôt. Vérifier le niveau Android cible exigé par Play au moment de la soumission.
+- [ ] **POSTE ANDROID** — Installer une version de test sur un téléphone et parcourir la grille de tests de la section 4 avant de signer la candidate.
+- [ ] **POSTE ANDROID** — Ouvrir *Build → Generate Signed Bundle / APK → Android App Bundle* ; créer ou sélectionner le keystore et l’alias de clé d’envoi appartenant à l’éditeur.
+- [ ] **POSTE ANDROID** — Sauvegarder le keystore et ses informations de récupération dans un stockage chiffré distinct du dépôt ; contrôler que l’éditeur peut les retrouver. Ne pas envoyer la clé ni son mot de passe dans le chat.
+- [ ] **POSTE ANDROID** — Choisir la variante `release` et produire l’AAB signé. Résultat attendu : `app-release.aab`, avec identifiant et version contrôlés ; un APK de debug ne convient pas à la soumission.
+
+### 3 — Android : tester et soumettre dans Google Play
+
+- [ ] **GOOGLE — titulaire** — Créer le compte, régler l’inscription et terminer les vérifications d’identité/organisation ainsi que les contrats demandés ; inviter les intervenants plutôt que partager le compte.
+- [ ] **GOOGLE** — Créer la fiche avec le nom, la langue principale et la catégorie ; confirmer l’identifiant lors du premier dépôt, avant de figer la publication.
+- [ ] **GOOGLE** — Activer/configurer Play App Signing ; vérifier l’association de la clé d’envoi. Résultat : Play reconnaît l’AAB signé et gère la signature distribuée.
+- [ ] **GOOGLE** — Déposer l’AAB dans le canal de test interne, ajouter les testeurs et leur communiquer le lien d’inscription ; attendre que la version soit disponible.
+- [ ] **GOOGLE + TÉLÉPHONES** — Installer depuis Google Play, et non seulement depuis Android Studio ; exécuter la section 4 et consigner la version, l’appareil et les résultats.
+- [ ] **GOOGLE — si compte personnel concerné** — Pour un compte personnel créé après le 13 novembre 2023 : organiser un test fermé avec au moins 12 testeurs inscrits continuellement pendant 14 jours, puis demander l’accès à la production avec les réponses sur les tests. Confirmer la règle affichée dans votre console.
+- [ ] **GOOGLE** — Compléter captures, description, contact, confidentialité, Data safety, publicité, public cible, classification, accès examinateur et lien web de suppression ; vérifier aussi les démarches de vérification Android demandées.
+- [ ] **GOOGLE** — Lever les erreurs de la console et créer la version de production avec notes et pays de distribution. Si la candidate change, déposer un nouveau `versionCode` et retester les parcours affectés.
+- [ ] **GOOGLE — éditeur autorisé** — Envoyer pour examen ; répondre aux remarques sans promettre une date d’acceptation, puis déclencher la diffusion selon les réglages de publication retenus.
+- [ ] **GOOGLE + TÉLÉPHONE** — Vérifier la fiche publique et installer la version publiée ; tester connexion et documents, puis surveiller les erreurs et avis.
+
+### 4 — Grille commune de tests sur appareils réels
+
+À répéter sur Android depuis Play et sur iPhone depuis TestFlight. Tester iPad aussi si la fiche cible cet appareil. Pour chaque ligne, conserver modèle, système, numéro de compilation et résultat ; les captures ne doivent pas exposer de CNI, de document privé ou de secret.
+
+- [ ] Première ouverture, logo, pays, langues, arabe droite-à-gauche, clavier et défilement : aucun écran vide ni contrôle inaccessible.
+- [ ] Inscription, confirmation et connexion e-mail/OTP, récupération et déconnexion : accès correct au compte et messages compréhensibles. Ne pas annoncer les SMS tant que leur envoi réel n’est pas activé et testé.
+- [ ] Simulateur → sauvegarder/poursuivre → inscription → espace client : données et navigation cohérentes.
+- [ ] Formalisation : ajout de pièce de test, proposition OCR confirmée par le client, soumission, suivi et lecture du document généré ; aucune fausse preuve officielle.
+- [ ] Contrat : génération, signature tactile avec consentement, nouveau PDF signé lisible et original préservé.
+- [ ] Photo/fichier, refus puis autorisation des permissions, téléchargement et partage/ouverture de PDF : résultat accessible sur l’appareil.
+- [ ] Djeli : texte, langue choisie, lecture vocale et microphone si effectivement pris en charge ; refus du microphone géré sans blocage.
+- [ ] Liens officiels et assistance : ouverture correcte, puis retour dans Sankofa One.
+- [ ] Paiement, seulement lorsque le service réel et le parcours boutique sont validés : succès, annulation, retour dans l’app et statut relu ; aucun abonnement attribué sur la seule redirection.
+- [ ] Perte de réseau puis retour, fermeture/réouverture et changement de compte : limites hors ligne explicites, aucune donnée d’un autre utilisateur ni écriture doublonnée.
+- [ ] Suppression du compte : demande accessible, confirmation et traitement conformes aux règles de conservation annoncées.
+
+**Critère de passage :** aucun échec bloquant sur les fonctionnalités proposées à la revue. Une fonctionnalité non disponible doit être corrigée ou exclue de l’offre et des descriptions avant soumission.
+
+### 5 — iOS : configurer et signer avec votre équipe Apple
+
+- [ ] **APPLE — titulaire** — Activer l’adhésion Apple Developer, la double authentification et les contrats ; pour une organisation, terminer la vérification juridique/D‑U‑N‑S demandée. Inviter un intervenant avec les droits nécessaires si besoin.
+- [ ] **APPLE** — Enregistrer le Bundle ID définitif, puis créer la fiche Sankofa One dans App Store Connect avec cet identifiant, un SKU interne unique et la langue principale.
+- [ ] **MAC** — Installer Xcode et synchroniser les sources ; ouvrir `bun run mobile:ios`, vérifier le Bundle ID, la version et le numéro de compilation. Utiliser un nouveau numéro pour chaque candidate déposée.
+- [ ] **MAC + APPLE** — Dans la cible App, ouvrir *Signing & Capabilities*, sélectionner votre équipe et activer la signature automatique, ou fournir des profils valides gérés par l’éditeur. Résultat : aucune erreur de signature et profils adaptés à la distribution.
+- [ ] **MAC** — Tester dans le simulateur puis sur un iPhone réel ; vérifier les permissions et les usages déclarés. Le simulateur seul ne valide ni microphone ni distribution.
+- [ ] **MAC + APPLE** — Sélectionner une destination iOS générique, lancer *Product → Archive*, puis valider l’archive dans Organizer. Corriger les erreurs avant envoi.
+- [ ] **MAC + APPLE** — Choisir *Distribute App → App Store Connect* et téléverser avec un rôle autorisé. Résultat : compilation traitée et visible dans App Store Connect ; aucun certificat privé stocké dans le dépôt.
+
+### 6 — iOS : TestFlight et soumission App Store
+
+- [ ] **APPLE** — Compléter les informations de conformité/chiffrement demandées pour rendre la compilation testable ; ne pas répondre au hasard aux questions de chiffrement.
+- [ ] **APPLE** — Ajouter les testeurs internes éligibles ou constituer un groupe externe TestFlight ; fournir les notes et informations requises pour la revue bêta externe le cas échéant.
+- [ ] **APPLE + IPHONE/IPAD** — Installer via TestFlight et exécuter la section 4. Corriger les échecs, augmenter le numéro de compilation, téléverser et retester si nécessaire.
+- [ ] **APPLE** — Compléter titre, description, mots-clés, captures des appareils ciblés, support, confidentialité, App Privacy, classification, droits sur les contenus, prix et disponibilité.
+- [ ] **APPLE** — Sélectionner la compilation testée, remplir les notes de revue et les accès client dédiés ; expliquer la valeur mobile et les services réels sans prétendre à une validation officielle non obtenue.
+- [ ] **APPLE — éditeur autorisé** — Vérifier tous les champs obligatoires, ajouter la version à la soumission et envoyer à App Review ; répondre aux remarques et resoumettre si demandé.
+- [ ] **APPLE — éditeur autorisé** — Après acceptation, publier manuellement si cette option a été choisie, ou vérifier la publication automatique ; l’envoi à la revue ne signifie pas que l’application est déjà publique.
+- [ ] **APPLE + IPHONE/IPAD** — Ouvrir la fiche publique, installer depuis l’App Store et vérifier connexion, documents et liens ; surveiller les erreurs et préparer les mises à jour.
+
+### 7 — Dossier de clôture à conserver
+
+- [ ] Identifiants définitifs, versions publiées, liens des deux fiches et responsable de publication enregistrés.
+- [ ] Résultats des tests, déclarations de données et décisions de paiement conservés avec la version concernée.
+- [ ] Sauvegarde chiffrée de la clé d’envoi Android et accès de récupération vérifiés par l’éditeur ; échéances Apple suivies, sans secrets dans le projet.
+- [ ] Date de renouvellement Apple et procédure de mise à jour des deux boutiques définies.
+
+**Ce qui reste externe à cet environnement :** la compilation et les tests natifs sur vos équipements, la signature liée à vos clés/équipe, la vérification de vos comptes, les contrats, les dépôts et les décisions d’acceptation Apple/Google. Aucune de ces étapes n’est cochée comme réalisée par la préparation du guide.
