@@ -64,15 +64,24 @@ export function cepiciBaseFee(form: string, taxablePv = false) {
 export const DOMICILIATION_MONTHLY = 25_000;
 export const DOMICILIATION_DURATIONS = [3, 6, 12] as const;
 export const EDFE_URL = 'https://e-impots.gouv.ci';
+export const LEASE_MINIMUM_TOTAL = 25_000;
+export function leaseFees(monthlyRent: number, pages = 4) {
+  if (!Number.isFinite(monthlyRent) || monthlyRent < 0 || monthlyRent > 1e12 || !Number.isSafeInteger(pages) || pages < 1 || pages > 100) throw new Error('Montant du loyer ou nombre de pages invalide.');
+  const registration = Math.round(monthlyRent * 12 * 0.025);
+  const stamps = 500 * pages * 4;
+  const minimumAdjustment = Math.max(0, LEASE_MINIMUM_TOTAL - registration - stamps);
+  return { registration, stamps, minimumAdjustment, total: registration + stamps + minimumAdjustment };
+}
 export function quote(form: string, opts: { domiciliationMonths?: number; monthlyRent?: number; leaseMonths?: number; leasePages?: number; taxablePv?: boolean; importExport?: boolean } = {}) {
   const lines: { label: string; amount: number; kind: 'REGLEMENTAIRE' | 'HONORAIRES' | 'CONDITIONNEL' }[] = [
     { label: `Frais CEPICI de base (${form})`, amount: form === 'EI' ? 10_000 : 15_000, kind: 'REGLEMENTAIRE' },
   ];
   if (opts.taxablePv && form !== 'EI') lines.push({ label: 'Procès-verbal au droit fixe', amount: 25_000, kind: 'CONDITIONNEL' });
   // Le bail est obligatoire : enregistrement sur les loyers annuels (12 mois) + timbres.
-  const annualRent = (opts.monthlyRent ?? 0) * 12;
-  lines.push({ label: 'Enregistrement du bail (2,5 % des loyers annuels)', amount: Math.round(annualRent * 0.025), kind: 'REGLEMENTAIRE' });
-  lines.push({ label: 'Timbres du bail', amount: 500 * (opts.leasePages ?? 4) * 4, kind: 'REGLEMENTAIRE' });
+  const bail = leaseFees(opts.monthlyRent ?? 0, opts.leasePages ?? 4);
+  lines.push({ label: 'Enregistrement du bail (2,5 % des loyers annuels)', amount: bail.registration, kind: 'REGLEMENTAIRE' });
+  lines.push({ label: 'Timbres du bail', amount: bail.stamps, kind: 'REGLEMENTAIRE' });
+  if (bail.minimumAdjustment) lines.push({ label: 'Complément au minimum des frais du bail (25 000 FCFA)', amount: bail.minimumAdjustment, kind: 'CONDITIONNEL' });
   if (opts.domiciliationMonths && (DOMICILIATION_DURATIONS as readonly number[]).includes(opts.domiciliationMonths)) lines.push({ label: `Domiciliation d’entreprise (25 000 FCFA × ${opts.domiciliationMonths} mois)`, amount: DOMICILIATION_MONTHLY * opts.domiciliationMonths, kind: 'HONORAIRES' });
   if (opts.importExport) lines.push({ label: 'Code import-export', amount: 30_000, kind: 'CONDITIONNEL' });
   lines.push({ label: 'Honoraires Sankofa (hors frais réglementaires)', amount: SANKOFA_FORMALIZATION_FEE, kind: 'HONORAIRES' });

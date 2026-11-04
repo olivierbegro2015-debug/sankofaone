@@ -7,7 +7,7 @@
 .wl-kente{height:8px;background:var(--one-kente)}
 .wl-hero{display:grid;grid-template-columns:1.25fr 1fr;gap:clamp(24px,4vw,56px);padding:clamp(24px,5vw,64px) clamp(16px,4vw,48px);max-width:1240px;margin:0 auto;align-items:start}
 .wl-chip{display:inline-block;background:var(--one-wash);color:var(--one-forest);padding:6px 12px;border-radius:999px;font-size:.85rem;font-weight:700}
-.wl-pitch h1{font-size:clamp(2rem,4.4vw,3.4rem);line-height:1.08;margin:16px 0 14px;color:var(--one-navy-deep)}
+.wl-pitch h1{font-size:3rem;line-height:1.12;margin:16px 0 14px;color:var(--one-navy-deep);overflow-wrap:break-word}
 .wl-lead{font-size:1.1rem;line-height:1.55;color:var(--one-muted);max-width:560px;margin:0}
 .wl-ctas{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0}
 .wl-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 20px;border-radius:12px;font-weight:700;text-decoration:none;border:2px solid transparent;cursor:pointer;font-size:1rem}
@@ -22,7 +22,7 @@
 .wl-photo img{display:block;width:100%;height:240px;object-fit:cover}
 .wl-card{background:var(--one-contrast);border:1px solid var(--one-line);border-radius:20px;box-shadow:var(--one-shadow);padding:22px;position:sticky;top:20px}
 .wl-tabs{display:grid;grid-template-columns:repeat(3,1fr);background:var(--one-surface);border-radius:12px;padding:4px;gap:4px}
-.wl-tabs button{border:0;background:transparent;padding:10px 4px;border-radius:9px;font-weight:700;color:var(--one-muted);cursor:pointer}
+.wl-tabs button{border:0;background:transparent;padding:10px 4px;border-radius:8px;font-weight:700;color:var(--one-muted);cursor:pointer;min-width:0;overflow-wrap:anywhere}
 .wl-tabs button.on{background:var(--one-navy-deep);color:var(--one-contrast)}
 .wl-form{display:flex;flex-direction:column;gap:8px;margin-top:18px}
 .wl-form h2{margin:0;font-size:1.45rem;color:var(--one-navy-deep)}
@@ -65,7 +65,7 @@
 .cp>a:first-child{display:inline-flex;align-items:center;gap:.4rem;color:var(--one-forest)}
 .wl .cp h1{font-size:clamp(2rem,4vw,3rem);font-weight:800}
 
-.wl-country-select{font:inherit;font-size:1.05rem;padding:.8rem 1rem;min-width:min(420px,100%);border-radius:14px;border:2px solid var(--one-gold);background:var(--card);color:var(--foreground);cursor:pointer}
+.wl-country-select{font:inherit;font-size:1.05rem;padding:.8rem 1rem;width:min(420px,100%);max-width:100%;border-radius:8px;border:2px solid var(--one-gold);background:var(--card);color:var(--foreground);cursor:pointer}
 .wl-price ul{list-style:none;padding:0;margin:.5rem 0 0;text-align:left;font-size:.8rem;display:grid;gap:.25rem;opacity:.92}
 /* Tarifs clairs, charte Akan : cartes sable, bande kente, prix en grand */
 .wl-price{max-width:1200px;margin:2.5rem auto;padding:0 1.25rem;gap:1rem;background:none !important}
@@ -78,7 +78,10 @@
 .wl-price em{margin-top:auto !important;padding:.55rem 1rem;border-radius:999px;background:var(--one-navy-deep);color:var(--one-gold) !important;font-weight:700;font-size:.85rem !important}
 .sim-option{margin-top:.8rem}.sim-option select{font:inherit;padding:.6rem;border-radius:10px;border:1px solid var(--one-gold);background:var(--card);width:100%}
 .sim-edfe{display:inline-block;margin-top:.4rem;padding:.5rem 1rem;border-radius:999px;background:var(--one-navy-deep);color:var(--one-gold);font-weight:700;text-decoration:none}
-.wl-price strong{font-size:1.45rem !important;white-space:nowrap}
+.wl-price strong{font-size:1.45rem !important;white-space:normal;overflow-wrap:anywhere}
+.wl-contact-note{font-size:.9rem;color:var(--one-ink);line-height:1.5;margin:.5rem 0}
+.wl-hero>*{min-width:0}.wl-form input{min-width:0;width:100%}.cp dd{overflow-wrap:anywhere}
+@media(max-width:560px){.wl-pitch h1{font-size:2rem}.cp dl{grid-template-columns:1fr}.wl-logo{max-width:52%;height:auto}.wl-lang{max-width:45%}.wl-tabs button{font-size:.8rem}}
 .cp-local { margin-top: 1rem; text-align: start; }
 .cp-local h3 { margin: 1rem 0 .4rem; }
 .cp-local ul { list-style: none; padding: 0; display: grid; gap: .25rem; }
