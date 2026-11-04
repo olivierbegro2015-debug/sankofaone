@@ -2,6 +2,12 @@
 
 Objectif : plateforme complète et prête pour la production (pas de migration /legacy ni espace-client).
 
+## Ajustements du 4 novembre — bail, inscription et pages
+- [ ] Frais du bail : plancher total de 25 000 FCFA, calcul et tests.
+- [ ] Pays : « Sankofa One dans votre pays » et « Choisissez votre pays » dans le menu.
+- [ ] Inscription : e-mail, téléphone ou les deux ; conserver les vérifications et signaler le service SMS indisponible.
+- [ ] Contrôler les pages publiques et les écrans client, corriger les problèmes constatés.
+
 ## Demande du 4 novembre — corrections et contrats
 - [x] Audit : séparation des comptes hors ligne, protection des profils, révisions concurrentes, preuves d’écriture transactionnelles et chaîne d’audit sérialisée, paiements/parrainages transactionnels, documents immuables et versions sérialisées.
 - [x] Contrats : 13 catégories dont rédaction personnalisée ; champs et dates contrôlés, PDF vérifié depuis le compte demandeur.
