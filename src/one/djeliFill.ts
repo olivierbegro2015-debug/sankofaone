@@ -47,7 +47,7 @@ export function startDjeliFill() {
   document.addEventListener('submit', e => {
     const form = e.target as HTMLFormElement;
     if (form.dataset['djeliForm'] !== 'true') return;
-    if (!confirm('Djeli a prérempli ce formulaire. As-tu vérifié les informations et confirme-toi l’envoi ?')) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+    if (!confirm('Djeli a prérempli ce formulaire. As-tu vérifié les informations et confirmes-tu l’envoi ?')) { e.preventDefault(); e.stopImmediatePropagation(); return; }
     form.removeAttribute('data-djeli-form');
     form.querySelectorAll<HTMLElement>('[data-djeli-filled]').forEach(el => el.removeAttribute('data-djeli-filled'));
   }, true);
