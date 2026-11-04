@@ -117,3 +117,4 @@
 .wl-top-country{min-width:0}.wl-top-country button{border-color:transparent!important;background:transparent!important;max-width:240px}
 @media (max-width:900px){.wl-top{flex-wrap:wrap;justify-content:center;row-gap:10px}.wl-nav{flex-wrap:wrap;justify-content:center;border-radius:20px}}
 @media (max-width:560px){.wl-logo{width:250px;max-width:80%;height:auto}.wl-nav{width:100%}.wl-top-country{flex:1 1 100%}.wl-top-country button{max-width:none;width:100%}}
+.wl-nav .wl-lang{border-color:transparent!important;background:transparent!important}
