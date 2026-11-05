@@ -19,7 +19,7 @@ export const Route = createFileRoute('/djeli')({
       { title: 'Djeli, le griot IA de Sankofa One' },
       { name: 'description', content: 'Djeli, l’IA vocale de Sankofa One, te guide pour créer, gérer, sécuriser et développer ton entreprise, dans ta langue.' },
       { property: 'og:title', content: 'Djeli, le griot IA de Sankofa One' },
-      { property: 'og:description', content: 'Pose tes questions à Djeli, à l’écrit ou à la voix, sur toute la vie de ton entreprise.' },
+      { property: 'og:description', content: 'Pose tes questions à Djeli, à l’écrit ou vocalement, sur toute la vie de ton entreprise.' },
       { property: 'og:type', content: 'website' },
       { name: 'twitter:card', content: 'summary' },
     ],
@@ -53,7 +53,7 @@ function DjeliPage() {
         <span className="djeli-chip">{t.chip}</span>
         <h1>{t.hello} <b>Djeli</b>.</h1>
         <p>{t.sub}</p>
-        <div className="djeli-topics" aria-label="Sujets de discussion">{topics.map(t => <div key={t} className="djeli-topic"><Button variant="outline" className="djeli-topic-text" onClick={() => chat.current?.startTopic(t, 'text')} title={`Discuter par écrit : ${t}`}><MessageCircle size={16} />{t}</Button><Button variant="ghost" size="icon" aria-label={`Parler de ${t}`} title={`Discuter à la voix : ${t}`} onClick={() => chat.current?.startTopic(t, 'voice')}><Mic size={16} /></Button></div>)}</div>
+        <div className="djeli-topics" aria-label="Sujets de discussion">{topics.map(t => <div key={t} className="djeli-topic"><Button variant="outline" className="djeli-topic-text" onClick={() => chat.current?.startTopic(t, 'text')} title={`Discuter par écrit : ${t}`}><MessageCircle size={16} />{t}</Button><Button variant="ghost" size="icon" aria-label={`Parler de ${t}`} title={`Discuter vocalement : ${t}`} onClick={() => chat.current?.startTopic(t, 'voice')}><Mic size={16} /></Button></div>)}</div>
       </div>
     </section>
     <section id="djeli-start" className="djeli-start" aria-labelledby="djeli-start-title">
