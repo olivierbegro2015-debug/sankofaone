@@ -40,6 +40,7 @@ export function SiteFooter() {
         <Link to="/mentions-legales">Mentions légales</Link>
         <Link to="/annuaire">Annuaire des entreprises</Link>
         <Link to="/partenaires">Devenir partenaire</Link>
+        <Link to="/olivier-begro">Le fondateur, Olivier BEGRO</Link>
         <Link to="/cgu">Conditions générales d’utilisation</Link>
         <Link to="/cgv">Conditions générales de vente</Link>
       </section>
