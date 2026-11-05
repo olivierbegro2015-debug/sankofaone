@@ -82,7 +82,8 @@ const isPositive = (v: unknown) => Number.isSafeInteger(Number(v)) && Number(v) 
 
 /** Returns an error message, or null when the amendment data is complete. */
 export function amendmentError(input: Record<string, unknown>): string | null {
-  const data = input as Record<string, any>;
+  type D = { amendmentType?: unknown; newCapital?: unknown; currentCapital?: unknown; transferor?: unknown; transferee?: unknown; outgoingManager?: unknown; newManager?: unknown; [k: string]: unknown };
+  const data = input as D;
   const spec = AMENDMENTS[String(data.amendmentType) as AmendmentType];
   if (!spec) return 'Type de modification invalide.';
   for (const f of spec.fields) {
