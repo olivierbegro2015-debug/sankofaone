@@ -20,13 +20,14 @@ export const Route = createFileRoute('/osc')({
 });
 
 const lines = (s: string) => s.split('\n').map(x => x.trim()).filter(Boolean);
+type Form = Partial<Record<'denomination' | 'objet' | 'adresse_siege' | 'adresse_postale' | 'telephone' | 'email' | 'date_agc' | 'fondateurs' | 'dirigeants' | 'commissaires' | 'pays' | 'membres' | 'autorite' | 'dotation', string>>;
 const field = 'w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground';
 
 function OscPage() {
   const [cat, setCat] = useState<OscCategory>('association');
-  const [f, setF] = useState<Record<string, string>>({});
+  const [f, setF] = useState<Form>({});
   const [ok, setOk] = useState(false); const [checked, setChecked] = useState(false);
-  const set = (k: string) => (e: { target: { value: string } }) => setF(x => ({ ...x, [k]: e.target.value }));
+  const set = (k: keyof Form) => (e: { target: { value: string } }) => setF(x => ({ ...x, [k]: e.target.value }));
   const docs = useMemo(() => oscDocuments(cat), [cat]);
   const proc = oscProcedure(cat);
   const input: OscInput = {
@@ -36,7 +37,7 @@ function OscPage() {
     dotation_initiale: f.dotation ? Number(f.dotation.replace(/\s/g, '')) : undefined, modele_officiel_statuts_valide: ok,
   };
   const errors = oscErrors(input);
-  const T = (k: string, label: string, area = false, ph = '') => <label className="grid gap-1 text-sm"><span>{label}</span>{area ? <textarea className={field} rows={3} placeholder={ph} value={f[k] ?? ''} onChange={set(k)} /> : <input className={field} type={k === 'date_agc' ? 'date' : k === 'email' ? 'email' : 'text'} value={f[k] ?? ''} onChange={set(k)} />}</label>;
+  const T = (k: keyof Form, label: string, area = false, ph = '') => <label className="grid gap-1 text-sm"><span>{label}</span>{area ? <textarea className={field} rows={3} placeholder={ph} value={f[k] ?? ''} onChange={set(k)} /> : <input className={field} type={k === 'date_agc' ? 'date' : k === 'email' ? 'email' : 'text'} value={f[k] ?? ''} onChange={set(k)} />}</label>;
 
   return <div className="noir-page min-h-screen bg-background text-foreground">
     <header className="mx-auto flex max-w-5xl items-center justify-between p-4"><Link to="/"><img src={logo} alt="Sankofa One" className="h-12 w-auto" /></Link><Link to="/simulateur" className="text-sm underline">Simule ton entreprise</Link></header>

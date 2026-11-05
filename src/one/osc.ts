@@ -11,9 +11,9 @@ export const OSC_CATEGORIES = {
 export type OscCategory = keyof typeof OSC_CATEGORIES;
 export type OscPerson = { nom: string; fonction?: string };
 export type OscInput = {
-  categorie_osc: OscCategory; denomination?: string; objet?: string; adresse_siege?: string; adresse_postale?: string; telephone?: string; email?: string; date_agc?: string;
+  categorie_osc: OscCategory; denomination?: string | undefined; objet?: string | undefined; adresse_siege?: string | undefined; adresse_postale?: string | undefined; telephone?: string | undefined; email?: string | undefined; date_agc?: string | undefined;
   fondateurs?: OscPerson[]; dirigeants?: OscPerson[]; commissaires?: OscPerson[]; pays_intervention?: string[]; organisations_membres?: string[];
-  autorite_spirituelle?: string; dotation_initiale?: number; modele_officiel_statuts_valide?: boolean;
+  autorite_spirituelle?: string | undefined; dotation_initiale?: number | undefined; modele_officiel_statuts_valide?: boolean;
 };
 export const OSC_STATUSES = ['BROUILLON', 'QUESTIONNAIRE_COMPLET', 'DOCUMENTS_GENERES', 'CONTROLE_JURIDIQUE', 'SIGNATURES_EN_COURS', 'DOSSIER_PRET', 'DEPOSE', 'RECEPISSE_DEPOT_RECU', 'INSTRUCTION', 'REGULARISATION', 'RECEPISSE_DECLARATION_RECU', 'PUBLICATION_JO', 'FORMALISE'] as const;
 
