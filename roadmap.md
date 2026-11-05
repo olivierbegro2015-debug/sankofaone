@@ -192,3 +192,11 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Tutoiement dans tous les textes français
 - [x] QR code de suivi sécurisé sur chaque document
 - [x] Retirer « Langues traditionnelles » du haut de l’accueil, mettre en avant « Parle avec Djeli dans ta langue »
+
+## Demande du 5 nov.
+- [ ] Codes e-mail de connexion/inscription — bloqué : domaine e-mail à configurer (les e-mails par défaut contiennent un lien)
+- [ ] Organismes de formalisation des 54 pays (recherche en cours)
+- [x] Djeli parle automatiquement la langue traditionnelle du pays
+- [x] Tableau de bord au nom du client
+- [x] Modules : création terminée puis abonnement
+- [x] Inscription : prénom et nom séparés
