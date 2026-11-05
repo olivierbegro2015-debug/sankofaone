@@ -6,7 +6,7 @@
 - [x] 1. Signature en série : ordre, liens personnels, relance par nouveau lien (envoi e-mail automatique en attente du domaine e-mail).
 - [x] 2. Registre légal : associés, décisions, PV d'assemblée, table de capitalisation.
 - [x] 4. Revue de contrat par Djeli : points d’attention classés, clauses absentes, questions pour l’avocat, sans verdict.
-- [ ] 5. Modifications statutaires en ligne (siège, capital, cession, gérant, dissolution).
+- [x] 5. Modifications statutaires en ligne : siège, capital, cession, gérant, dissolution avec organe, pièces et formalités (préparation interne).
 - [ ] 6. Coffre-fort : recherche plein texte, versions, partage avec partenaire.
 - [ ] 7. Import relevés bancaires / Mobile Money — accès opérateurs et banques requis.
 - [ ] 9. Brouillons de déclarations TVA/IS/patente depuis les factures.
