@@ -564,6 +564,31 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       await audit(bid, 'SIGNATURE_CANCELLED', b2);
       return { ok: true };
     }
+    if (a === 'documents' && b2 && c === 'shares' && method === 'POST') {
+      owner(business);
+      const { shareError } = await import('./vault');
+      const input = object(body);
+      const err = shareError(input); if (err) fail(400, 'INVALID_INPUT', err);
+      const row = await q(db.from('documents').select('id').eq('id', b2).eq('business_id', bid).maybeSingle()) as Row | null;
+      if (!row) fail(404, 'NOT_FOUND', 'Document introuvable dans cette entreprise.');
+      const token = hex(crypto.getRandomValues(new Uint8Array(32)).buffer);
+      const id = crypto.randomUUID();
+      const expiresAt = new Date(Date.now() + Number(input.days) * 86400000).toISOString();
+      await q(db.from('document_shares').insert({ id, business_id: bid, document_id: b2, recipient: String(input.recipient).trim(), token_hash: await sha(token), expires_at: expiresAt, max_downloads: Number(input.maxDownloads), created_by: actor.id }));
+      await audit(bid, 'DOCUMENT_SHARED', b2);
+      return { id, token, expiresAt };
+    }
+    if (a === 'document-shares' && !b2 && method === 'GET') {
+      const rows = await q(db.from('document_shares').select('id, document_id, recipient, expires_at, max_downloads, download_count, revoked_at, last_access_at, created_at').eq('business_id', bid).order('created_at', { ascending: false }).limit(100)) as Row[];
+      return rows.map(r => ({ id: r.id, documentId: r.document_id, recipient: r.recipient, expiresAt: r.expires_at, maxDownloads: r.max_downloads, downloadCount: r.download_count, revokedAt: r.revoked_at, lastAccessAt: r.last_access_at, createdAt: r.created_at }));
+    }
+    if (a === 'document-shares' && b2 && c === 'revoke' && method === 'POST') {
+      owner(business);
+      const upd = await q(db.from('document_shares').update({ revoked_at: now() }).eq('id', b2).eq('business_id', bid).is('revoked_at', null).select('document_id')) as Row[];
+      if (!upd.length) fail(404, 'NOT_FOUND', 'Partage introuvable ou déjà révoqué.');
+      await audit(bid, 'DOCUMENT_SHARE_REVOKED', String(upd[0]!.document_id));
+      return { ok: true };
+    }
     if (a === 'documents' && b2 && c === 'download' && method === 'GET') {
       const row = await q(db.from('documents').select('*').eq('id', b2).eq('business_id', bid).maybeSingle()) as Row | null;
       if (!row) fail(404, 'NOT_FOUND', 'Document introuvable dans cette entreprise.');

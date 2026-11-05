@@ -20,6 +20,7 @@ import { Route as PartenairesRouteImport } from './routes/partenaires'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SimulateurRouteImport } from './routes/simulateur'
 import { Route as EntrepriseIdRouteImport } from './routes/entreprise.$id'
+import { Route as PartageTokenRouteImport } from './routes/partage.$token'
 import { Route as PaysCodeRouteImport } from './routes/pays.$code'
 import { Route as SignerTokenRouteImport } from './routes/signer.$token'
 import { Route as SuiviTokenRouteImport } from './routes/suivi.$token'
@@ -83,6 +84,11 @@ const EntrepriseIdRoute = EntrepriseIdRouteImport.update({
   path: '/entreprise/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PartageTokenRoute = PartageTokenRouteImport.update({
+  id: '/partage/$token',
+  path: '/partage/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PaysCodeRoute = PaysCodeRouteImport.update({
   id: '/pays/$code',
   path: '/pays/$code',
@@ -133,6 +139,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/simulateur': typeof SimulateurRoute
   '/entreprise/$id': typeof EntrepriseIdRoute
+  '/partage/$token': typeof PartageTokenRoute
   '/pays/$code': typeof PaysCodeRoute
   '/signer/$token': typeof SignerTokenRoute
   '/suivi/$token': typeof SuiviTokenRoute
@@ -153,6 +160,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/simulateur': typeof SimulateurRoute
   '/entreprise/$id': typeof EntrepriseIdRoute
+  '/partage/$token': typeof PartageTokenRoute
   '/pays/$code': typeof PaysCodeRoute
   '/signer/$token': typeof SignerTokenRoute
   '/suivi/$token': typeof SuiviTokenRoute
@@ -174,6 +182,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/simulateur': typeof SimulateurRoute
   '/entreprise/$id': typeof EntrepriseIdRoute
+  '/partage/$token': typeof PartageTokenRoute
   '/pays/$code': typeof PaysCodeRoute
   '/signer/$token': typeof SignerTokenRoute
   '/suivi/$token': typeof SuiviTokenRoute
@@ -196,6 +205,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/simulateur'
     | '/entreprise/$id'
+    | '/partage/$token'
     | '/pays/$code'
     | '/signer/$token'
     | '/suivi/$token'
@@ -216,6 +226,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/simulateur'
     | '/entreprise/$id'
+    | '/partage/$token'
     | '/pays/$code'
     | '/signer/$token'
     | '/suivi/$token'
@@ -236,6 +247,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/simulateur'
     | '/entreprise/$id'
+    | '/partage/$token'
     | '/pays/$code'
     | '/signer/$token'
     | '/suivi/$token'
@@ -257,6 +269,7 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   SimulateurRoute: typeof SimulateurRoute
   EntrepriseIdRoute: typeof EntrepriseIdRoute
+  PartageTokenRoute: typeof PartageTokenRoute
   PaysCodeRoute: typeof PaysCodeRoute
   SignerTokenRoute: typeof SignerTokenRoute
   SuiviTokenRoute: typeof SuiviTokenRoute
@@ -345,6 +358,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EntrepriseIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/partage/$token': {
+      id: '/partage/$token'
+      path: '/partage/$token'
+      fullPath: '/partage/$token'
+      preLoaderRoute: typeof PartageTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/pays/$code': {
       id: '/pays/$code'
       path: '/pays/$code'
@@ -409,6 +429,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   SimulateurRoute: SimulateurRoute,
   EntrepriseIdRoute: EntrepriseIdRoute,
+  PartageTokenRoute: PartageTokenRoute,
   PaysCodeRoute: PaysCodeRoute,
   SignerTokenRoute: SignerTokenRoute,
   SuiviTokenRoute: SuiviTokenRoute,

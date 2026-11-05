@@ -48,7 +48,7 @@ export function SettingsView({ session, business, connectors, onBusinessCreated,
   </section>;
 }
 
-const ACTION_LABELS: Record<string, string> = { DEMO_INITIALIZED: 'Espace de démonstration initialisé', BUSINESS_CREATED: 'Profil entreprise créé', DOCUMENT_UPLOADED: 'Document ajouté', DOCUMENT_DOWNLOADED: 'Document téléchargé', DOCUMENT_DEDUPLICATED: 'Document déjà conservé', EVIDENCE_EXPORTED: 'Dossier exporté', FINANCING_CONSENT_REVOKED: L("Intention de partage retirée") };
+const ACTION_LABELS: Record<string, string> = { DEMO_INITIALIZED: 'Espace de démonstration initialisé', BUSINESS_CREATED: 'Profil entreprise créé', DOCUMENT_UPLOADED: 'Document ajouté', DOCUMENT_DOWNLOADED: 'Document téléchargé', DOCUMENT_SHARED: 'Lien de partage créé', DOCUMENT_SHARE_REVOKED: 'Partage révoqué', SHARED_DOCUMENT_DOWNLOADED: 'Document téléchargé via un lien de partage', DOCUMENT_DEDUPLICATED: 'Document déjà conservé', EVIDENCE_EXPORTED: 'Dossier exporté', FINANCING_CONSENT_REVOKED: L("Intention de partage retirée") };
 function actionLabel(action: string) {
   if (ACTION_LABELS[action]) return L(ACTION_LABELS[action]);
   const domain: Record<string, string> = { FORMALIZATIONS: 'Dossier de création', INVOICES: 'Facture brouillon', CONTRACTS: 'Contrat', OBLIGATIONS: 'Obligation', FINANCING: 'Dossier de financement', OPPORTUNITIES: 'Opportunité', TICKETS: 'Demande d’assistance', PERMITS: 'Dossier d’agrément', JOURNAL: L("Écriture comptable") };
