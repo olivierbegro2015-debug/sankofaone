@@ -14,3 +14,10 @@ describe('rendez-vous expert', () => {
   it('autre pays ne peut pas accepter', () => expect(canAccept({ status: 'APPROVED', profession: 'avocat', country: 'SN' }, appt)).toBe(false));
   it('demande déjà confirmée non acceptable', () => expect(canAccept({ status: 'APPROVED', profession: 'avocat', country: 'CI' }, { ...appt, status: 'CONFIRMED' })).toBe(false));
 });
+
+import { bookingFee } from './payments';
+describe('frais de réservation Sankofa', () => {
+  it('10 % de 50 000 FCFA = 5 000 FCFA', () => expect(bookingFee(50000)).toBe(5000));
+  it('arrondi au franc supérieur', () => expect(bookingFee(12345)).toBe(1235));
+  it('aucun frais sans honoraires', () => { expect(bookingFee(null)).toBeNull(); expect(bookingFee(0)).toBeNull(); });
+});

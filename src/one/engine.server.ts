@@ -5,6 +5,7 @@ import { AMENDMENT_KEYS, amendmentError } from './amendments';
 import { steeringStats } from './adminStats';
 import { advisorError, portfolioCounts } from './partnerAccess';
 import { appointmentError, canAccept } from './appointments';
+import { bookingFee } from './payments';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { generateFormalizationDossier, generateKoraContract, generateCepiciPack } from './documents.server';
 import { koraTemplate, contractError, KORA_TEMPLATES } from './kora';
@@ -157,7 +158,7 @@ const toDoc = (d: Row): DocumentItem => ({ id: d.id, businessId: d.business_id, 
 const toLedger = (j: Row): LedgerEntry => ({ id: j.id, businessId: j.business_id, label: j.label, date: j.date, lines: j.lines, documentId: j.document_id, status: j.status, createdAt: j.created_at });
 const toAudit = (a: Row): AuditItem => ({ id: a.id, businessId: a.business_id, actor: a.actor, action: a.action, targetId: a.target_id, createdAt: a.created_at, hash: a.hash });
 
-const toAppt = (r: Row) => ({ id: r.id, businessId: r.business_id, businessName: r.businesses?.name ?? null, businessCity: r.businesses?.city ?? null, profession: r.profession, topic: r.topic, mode: r.mode, slots: r.preferred_slots ?? [], status: r.status, scheduledAt: r.scheduled_at, fee: r.fee_fcfa, partnerNote: r.partner_note, createdAt: r.created_at });
+const toAppt = (r: Row) => ({ id: r.id, businessId: r.business_id, businessName: r.businesses?.name ?? null, businessCity: r.businesses?.city ?? null, profession: r.profession, topic: r.topic, mode: r.mode, slots: r.preferred_slots ?? [], status: r.status, scheduledAt: r.scheduled_at, fee: r.fee_fcfa, bookingFee: r.booking_fee_fcfa ?? null, bookingPaidAt: r.booking_paid_at ?? null, partnerNote: r.partner_note, createdAt: r.created_at });
 function b64decode(s: string): Uint8Array { const bin = atob(s); const out = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; }
 function b64encode(bytes: Uint8Array): string { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s); }
 
@@ -249,7 +250,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
             const fee = o.fee === undefined || o.fee === '' ? null : Number(o.fee);
             if (fee !== null && (!Number.isInteger(fee) || fee < 0 || fee > 100000000)) fail(400, 'INVALID_INPUT', 'Honoraires invalides.');
             const note = o.note ? text(o.note, 'Message', 1000) : null;
-            const updated = await q(db.from('expert_appointments').update({ status: 'CONFIRMED', partner_user_id: actor.id, scheduled_at: slot, fee_fcfa: fee, partner_note: note, updated_at: now() }).eq('id', appt.id).eq('status', 'REQUESTED').select('id')) as Row[];
+            const updated = await q(db.from('expert_appointments').update({ status: 'CONFIRMED', partner_user_id: actor.id, scheduled_at: slot, fee_fcfa: fee, booking_fee_fcfa: bookingFee(fee), partner_note: note, updated_at: now() }).eq('id', appt.id).eq('status', 'REQUESTED').select('id')) as Row[];
             if (!updated.length) fail(409, 'NOT_AVAILABLE', 'Un autre expert vient d’accepter cette demande.');
             await audit(appt.business_id, 'APPOINTMENT_CONFIRMED', appt.id);
             await notifyOwners(appt.business_id, 'Rendez-vous confirmé', `Ton rendez-vous avec un expert est fixé au ${new Date(slot).toLocaleString('fr-FR', { timeZone: 'Africa/Abidjan' })}.`);
