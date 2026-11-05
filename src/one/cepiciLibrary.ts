@@ -597,5 +597,41 @@ export const CEPICI_ARCHIVED: Record<string, { url: string; sha256: string }> = 
  "OFF-024": {
   "url": "/__l5e/assets-v1/1cc0792c-a557-4c6a-ba46-4d3daf8588d5/cepici-1764153521.pdf",
   "sha256": "7895e89d53c1092e0bd04dfbb4cbb89ee03b3b6f1e683968a428780ab1f572bc"
+ },
+ "OFF-025": {
+  "url": "/__l5e/assets-v1/8bfc7c93-da36-4198-9220-1f36abe849c8/cepici-1764153542.pdf",
+  "sha256": "0487f051020ed10d9c0d31899dae67cebbec435a70d20b0707ad67a80684b609"
+ },
+ "OFF-026": {
+  "url": "/__l5e/assets-v1/70e91638-00c6-488f-8a95-61e07c8a0817/cepici-1764153578.docx",
+  "sha256": "331163cfdea3ff021518a3512d7c4573f43822eb5178d5964b25d9ababb93c2f"
+ },
+ "OFF-004": {
+  "url": "/__l5e/assets-v1/efa3115c-628a-4ae4-a6cf-32604c243371/cepici-1767861675.pdf",
+  "sha256": "c5a95450b7d962b97f6af6b556d04ade0a6f8415fcca16476567a7321c8a1d83"
+ },
+ "OFF-005": {
+  "url": "/__l5e/assets-v1/b0be17ce-e571-4d46-9e59-043e8362f00c/cepici-1767861887.pdf",
+  "sha256": "8eeb43ea0943da46270a0fd5a69b3b0b7c7e505be011257a3d78f59d055d7f8d"
+ },
+ "OFF-002": {
+  "url": "/__l5e/assets-v1/835dee65-ed66-4d9f-9664-2dbf36365e99/cepici-1767862894.pdf",
+  "sha256": "54cc19c1dced6545b49938909a034d9745438ae2e5f6df6d292c980bcfeeda31"
+ },
+ "OFF-031": {
+  "url": "/__l5e/assets-v1/f4b6172c-a6d2-4c2a-bcbc-5ac2671bbd11/cepici-1767863809.pdf",
+  "sha256": "946a083ae87e5e4e442ef6a3095f21ff19fc58655d7c3c44b64bc46b6ecffc22"
+ },
+ "OFF-032": {
+  "url": "/__l5e/assets-v1/8107b6c5-7969-4e48-be73-822d4fbd54a8/cepici-1767863845.pdf",
+  "sha256": "6c8652bcdc30cbe3df38e82c52e3416a56dfb8bbe9553283738b487124674baa"
+ },
+ "OFF-014": {
+  "url": "/__l5e/assets-v1/ecf53c80-24a7-4bd3-84e7-8af7f3c75c23/cepici-1767864266.pdf",
+  "sha256": "eed00e50119cacd3572b27613ffb480080a1a4ddef76112b93595f10114ec65b"
+ },
+ "OFF-029": {
+  "url": "/__l5e/assets-v1/3946f1a8-b7e7-4fc8-bc35-a2b144b8bf15/cepici-1767888102.pdf",
+  "sha256": "bdca7013643e5bba02493fb2eb19c7f9b05524c4e78711427ab92eeb79d52834"
  }
 };

@@ -203,3 +203,4 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Automatiser la création/formalisation à partir de la bibliothèque experte
 - [ ] Paiements via JoonaPay (remplace CinetPay)
 - [ ] Intégrer les originaux CEPICI transmis (archivés avec empreinte) au pack par forme
+- [ ] Back office : pack d’originaux CEPICI par dossier
