@@ -5,7 +5,7 @@ import { steeringStats } from './adminStats';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { generateFormalizationDossier, generateKoraContract, generateCepiciPack } from './documents.server';
 import { koraTemplate, contractError, KORA_TEMPLATES } from './kora';
-import { countryPack, requiresStaffReview } from './countries';
+import { countryName, countryPack, requiresStaffReview } from './countries';
 import { adminScope } from './adminScope';
 import { cepiciConfigured, cepiciSubmit } from './cepici.server';
 import { alertFor } from './alerts';
@@ -601,7 +601,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       if (![37, 80, 68, 70].every((v, i) => bytes[i] === v)) fail(400, 'INVALID_FILE', 'Le fichier n’est pas un PDF.');
       const { normalizeReview } = await import('./contractReview');
       const country = countryName(business.country);
-      const ohada = countryPack(business.country)?.ohada !== false;
+      const ohada = Boolean(countryPack(business.country)?.ohada);
       const prompt = `Tu es Djeli, assistant de Sankofa One. Analyse ce contrat pour une entreprise située en ${country}${ohada ? ' (espace OHADA : Actes uniformes, notamment droit commercial général et sociétés)' : ''}. Applique uniquement le droit de ${country} et, le cas échéant, l'OHADA ; ne transpose jamais le droit d'un autre pays.
 Tu signales des points d'attention, tu ne rends AUCUN avis juridique, AUCUN verdict de validité ou de conformité, et tu ne dis jamais que le contrat peut être signé. Ne cite un article de loi que si tu en es certain ; sinon décris le principe sans numéro.
 Repère : clauses déséquilibrées, pénalités ou responsabilités illimitées, résiliation unilatérale, durée et renouvellement tacite, paiement et délais, juridiction et droit applicable, confidentialité, propriété intellectuelle, données personnelles, mentions manquantes.
