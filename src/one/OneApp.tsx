@@ -14,6 +14,7 @@ import { useUiLang } from './useUiLang';
 import { UI_LANGS, isUiLang } from './i18n';
 import { FirstBusiness } from './FirstBusiness';
 import { PartnerView } from './PartnerView';
+import { ExpertAppointments } from './ExpertAppointments';
 import { AdminPartners } from './AdminPartners';
 import { RecordDialog } from './RecordDialog';
 import { RecordsView } from './RecordsView';
@@ -209,6 +210,7 @@ export default function OneApp() {
             {space === 'manage' && <div className="one-info-banner"><BookOpen size={20} /><span>Fiscalis : aucun taux ni calendrier fiscal n’est présumé. Tes montants sont préparatoires ; certification DGI, encaissement et comptabilisation nécessitent leurs circuits validés.</span></div>}
             {space === 'grow' && <div className="one-info-banner"><Handshake size={20} /><span>Le dossier de financement prépare une analyse du dossier. Aucun crédit n’est promis et aucun document n’est transmis à une banque depuis cet environnement.</span></div>}
           </>}
+          {space === 'support' && <ExpertAppointments key={'ap'+activeId} businessId={business.id} isOwner={business.role === 'OWNER'} />}
           {space === 'documents' && <><PageHeading title={L("Tes documents, bien gardés.")} description={L("Un coffre par entreprise. Des originaux conservés et une empreinte vérifiable.")} eyebrow="LE SOCLE DE VOS DÉMARCHES" /><DocumentsView key={activeId} business={business} documents={current.documents} onRefresh={() => void refresh()} /></>}
           {space === 'activity' && <><PageHeading title={L("Chaque action laisse une trace.")} description={L("Créations, modifications et téléchargements horodatés dans ton entreprise.")} eyebrow="JOURNAL D’ACTIVITÉ" /><ActivityView key={activeId} items={current.audit} /></>}
           {space === 'settings' && <><PageHeading title={L("Un compte, tes entreprises.")} description={L("Retrouve ton contexte et l’état des services connectés.")} eyebrow="ONE ID & BUSINESS CORE" /><Subscriptions /><ReferralCard /><PublicProfileCard key={'pp'+business.id} business={business} /><SettingsView key={activeId} session={session} business={business} connectors={current.connectors} onBusinessCreated={async id => { await loadSession(); setActiveId(id); }} onLogout={() => void logout()} /></>}
