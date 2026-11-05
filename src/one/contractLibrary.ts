@@ -31,8 +31,8 @@ export function contractRequestError(m: ContractMeta, r: ContractRequest): strin
     if (t === 'integer' && !(/^\d+$/.test(String(val).replace(/\s/g, '')) && Number(String(val).replace(/\s/g, '')) <= 1e13)) return `${fieldLabel(k)} : montant ou nombre entier positif attendu.`;
     if (t === 'date' && (!/^\d{4}-\d{2}-\d{2}$/.test(String(val)) || Number.isNaN(Date.parse(String(val))))) return `${fieldLabel(k)} : date invalide.`;
   }
-  if (m.id === 'RH02' && !empty(v.date_effet) && !empty(v.date_fin_cdd)) {
-    const start = new Date(String(v.date_effet)), end = new Date(String(v.date_fin_cdd));
+  if (m.id === 'RH02' && !empty(v['date_effet']) && !empty(v['date_fin_cdd'])) {
+    const start = new Date(String(v['date_effet'])), end = new Date(String(v['date_fin_cdd']));
     const limit = new Date(start); limit.setFullYear(limit.getFullYear() + 2);
     if (end <= start || end > limit) return 'CDD à terme précis : dates incohérentes ou durée supérieure à 2 ans, contrôle juridique requis.';
   }

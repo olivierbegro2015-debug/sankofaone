@@ -21,7 +21,7 @@ export function buildContractDocx(m: ContractMeta, r: ContractRequest): { conten
     i++; body.push(p(`ARTICLE ${i} — ${c.titre.toUpperCase()}`, { bold: true, before: 200 }));
     for (const para of fillClause(c.texte, m, r.values, missing).split(/\n+/)) body.push(p(para));
   }
-  body.push(p(`Fait à ${r.values.ville_signature ?? '[[À COMPLÉTER]]'}, en autant d’exemplaires originaux que de parties.`, { before: 240 }));
+  body.push(p(`Fait à ${r.values['ville_signature'] ?? '[[À COMPLÉTER]]'}, en autant d’exemplaires originaux que de parties.`, { before: 240 }));
   body.push(p('Signature Partie A : ______________________          Signature Partie B : ______________________', { before: 240 }));
   body.push(p(`ANNEXES À JOINDRE : ${m.annexes.join(' ; ')}`, { size: 16, before: 240 }));
   if (missing.size) body.push(p(`CHAMPS NON RENSEIGNÉS À VÉRIFIER : ${[...missing].join(', ')}`, { size: 16, color: 'B00020' }));

@@ -823,7 +823,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       const { content, missing } = buildContractDocx(meta!, req);
       const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
       const id = crypto.randomUUID(); const storagePath = `${bid}/${id}`;
-      const name = `Projet — ${meta!.title} — ${String(values.partie_b_nom ?? values.partie_a_nom ?? '').slice(0, 60)}`.replace(/ — $/, '').slice(0, 170) + '.docx';
+      const name = `Projet — ${meta!.title} — ${String(values['partie_b_nom'] ?? values['partie_a_nom'] ?? '').slice(0, 60)}`.replace(/ — $/, '').slice(0, 170) + '.docx';
       const up = await db.storage.from('documents').upload(storagePath, content, { contentType: DOCX, upsert: false });
       if (up.error) fail(500, 'INTERNAL_ERROR', 'Le projet n’a pas pu être enregistré.');
       const { data: last } = await db.from('documents').select('version').eq('business_id', bid).eq('name', name).order('version', { ascending: false }).limit(1).maybeSingle();
