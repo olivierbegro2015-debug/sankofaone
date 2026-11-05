@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { ArrowRight, CheckCircle2, ChevronLeft, ChevronRight, Circle, Clock3 } from 'lucide-react';
-import { deadlines, invoiceAmount, monthGrid, monthlyRevenue, readinessScore } from './insights';
+import { deadlines, invoiceAmount, legalCalendar, monthGrid, monthlyRevenue, readinessScore, receivables } from './insights';
 import { L, appLocale } from './appI18n';
 import { STATUS_LABELS, type Workspace } from './types';
 import './insights.css';
@@ -32,6 +32,7 @@ export function DashboardInsights({ workspace, onDeadlines, onDjeli }: { workspa
       {dl.length ? <ul className="ins-deadlines">{dl.map(d => { const x = dayMonth(d.dueDate); return <li key={d.id}><span className="ins-date"><b>{x.d}</b>{x.m}</span><span><strong>{d.title}</strong><small>{d.overdue ? L('Échéance dépassée') : `${L('Dans')} ${d.daysLeft} ${L('jours')}`}</small></span><em className={d.overdue ? 'late' : ''}>{L(STATUS_LABELS[d.status] ?? d.status)}</em></li>; })}</ul>
         : <p className="ins-empty">{L('Aucune échéance dans les 60 prochains jours.')}</p>}
     </section>
+    <LegalCalendarCard workspace={workspace} />
   </div>;
 }
 
@@ -76,6 +77,27 @@ export function BusinessPilot({ workspace }: { workspace: Workspace }) {
       <header><div><h2>{L('Évolution de ton activité')}</h2><p>{L('Montants facturés sur 12 mois')}</p></div></header>
       <div className="ins-bars">{months.map(m => <div key={m.month} title={`${m.month} · ${fmt(m.total)} FCFA`}><span style={{ height: `${Math.max(3, (m.total / max) * 100)}%` }} /><small>{new Intl.DateTimeFormat(appLocale(), { month: 'narrow', timeZone: 'UTC' }).format(new Date(m.month + '-01T00:00:00Z'))}</small></div>)}</div>
     </div>
+    <ReceivablesCard workspace={workspace} />
     {invoices.length > 0 && <div className="ins-card"><header><h2>{L('Factures récentes')}</h2></header><ul className="ins-invoices">{[...invoices].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 5).map(r => <li key={r.id}><Clock3 size={16} /><strong>{r.title}</strong><span>{String(r.data['client'] || '')}</span><b>{fmt(invoiceAmount(r))} FCFA</b><em className={r.status === 'APPROVED' ? 'ok' : ''}>{L(STATUS_LABELS[r.status] ?? r.status)}</em></li>)}</ul></div>}
   </section>;
+}
+
+/** Calendrier juridique : fins de contrats et vie sociale (rappels indicatifs). */
+function LegalCalendarCard({ workspace }: { workspace: Workspace }) {
+  const ev = useMemo(() => legalCalendar(workspace.records).slice(0, 4), [workspace]);
+  return <section className="ins-card ins-wide">
+    <header><div><h2>{L('Calendrier juridique')}</h2><p>{L('Contrats à renouveler et vie de la société — rappels indicatifs')}</p></div></header>
+    {ev.length ? <ul className="ins-deadlines">{ev.map(e => { const x = dayMonth(e.date); return <li key={e.id}><span className="ins-date"><b>{x.d}</b>{x.m}</span><span><strong>{L(e.title)}</strong><small>{e.daysLeft < 0 ? L('Date passée') : `${L('Dans')} ${e.daysLeft} ${L('jours')}`}</small></span><em>{e.source}</em></li>; })}</ul>
+      : <p className="ins-empty">{L('Aucun renouvellement ni assemblée à prévoir pour le moment.')}</p>}
+  </section>;
+}
+
+/** Créances : factures non soldées et retards de paiement. */
+function ReceivablesCard({ workspace }: { workspace: Workspace }) {
+  const r = useMemo(() => receivables(workspace.records), [workspace]);
+  if (!r.items.length) return null;
+  return <div className="ins-card">
+    <header><div><h2>{L('À encaisser')}</h2><p>{fmt(r.total)} FCFA · {L('dont en retard')} {fmt(r.overdueTotal)} FCFA</p></div></header>
+    <ul className="ins-invoices">{r.items.slice(0, 5).map(i => <li key={i.id}><Clock3 size={16} /><strong>{i.title}</strong><span>{i.client}</span><b>{fmt(i.amount)} FCFA</b><em className={i.overdue ? 'late' : ''}>{i.overdue ? `${L('Retard')} · ${i.ageDays} ${L('jours')}` : `${i.ageDays} ${L('jours')}`}</em></li>)}</ul>
+  </div>;
 }
