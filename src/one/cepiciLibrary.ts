@@ -514,3 +514,20 @@ export const LIBRARY_ROUTES: Record<string, LibraryRoute> = {
   ]
  }
 };
+
+export type Circuit = 'ssp' | 'notarie';
+export type Contribution = 'numeraire' | 'nature' | 'mixte';
+const FORM_ROUTE: Record<string, string> = { EI: 'EI', SASU: 'SASU', SAS: 'SAS', SA: 'SA', SCOOPS: 'SCOOPS', 'COOP-CA': 'COOP_CA', ASSOCIATION: 'ASSOCIATION', ONG: 'ONG', FONDATION: 'FONDATION_ENTREPRISE', SNC: 'SNC', SCS: 'SCS', GIE: 'GIE', SCI: 'SCI' };
+/** Parcours de la bibliothèque selon la forme, le circuit (sous seing privé / notarié) et la nature des apports. */
+export function resolveRoute(legalForm: string, circuit: Circuit = 'ssp', contribution: Contribution = 'numeraire'): string | null {
+  if (legalForm === 'SARL' || legalForm === 'SARLU') {
+    if (legalForm === 'SARL' && circuit === 'notarie') return 'SARL_NOTARIEE';
+    return `${legalForm}_SSP_${contribution.toUpperCase()}`;
+  }
+  return FORM_ROUTE[legalForm] ?? null;
+}
+export const AUTHORITY_LABELS: Record<string, string> = {
+  CEPICI: 'CEPICI (guichet unique)', CEPICI_NOTAIRE: 'CEPICI, actes par notaire', CEPICI_NOTAIRE_SELON_FICHE: 'CEPICI, notaire selon la fiche', CEPICI_SELON_ACTIVITE: 'CEPICI selon l’activité',
+  CEPICI_A_CONFIRMER: 'CEPICI, à confirmer', REGISTRE_COOPERATIVES: 'Registre des sociétés coopératives', DGAT_PREFECTURE: 'DGAT / préfecture', MINISTERE_INTERIEUR_AUTORISATION: 'Ministère de l’Intérieur (autorisation préalable)', GUICHET_COMPETENT_A_CONFIRMER: 'Guichet compétent à confirmer',
+};
+export const templateTitle = (stem: string) => stem.replace(/^\d+_/, '').replace(/_/g, ' ').toLowerCase().replace(/^./, c => c.toUpperCase());
