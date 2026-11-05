@@ -21,6 +21,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SimulateurRouteImport } from './routes/simulateur'
 import { Route as EntrepriseIdRouteImport } from './routes/entreprise.$id'
 import { Route as PaysCodeRouteImport } from './routes/pays.$code'
+import { Route as SignerTokenRouteImport } from './routes/signer.$token'
 import { Route as SuiviTokenRouteImport } from './routes/suivi.$token'
 import { Route as ApiPublicJoonapayWebhookRouteImport } from './routes/api/public/joonapay-webhook'
 import { Route as ApiPublicJobsFiscalCalendarRouteImport } from './routes/api/public/jobs/fiscal-calendar'
@@ -87,6 +88,11 @@ const PaysCodeRoute = PaysCodeRouteImport.update({
   path: '/pays/$code',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SignerTokenRoute = SignerTokenRouteImport.update({
+  id: '/signer/$token',
+  path: '/signer/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SuiviTokenRoute = SuiviTokenRouteImport.update({
   id: '/suivi/$token',
   path: '/suivi/$token',
@@ -128,6 +134,7 @@ export interface FileRoutesByFullPath {
   '/simulateur': typeof SimulateurRoute
   '/entreprise/$id': typeof EntrepriseIdRoute
   '/pays/$code': typeof PaysCodeRoute
+  '/signer/$token': typeof SignerTokenRoute
   '/suivi/$token': typeof SuiviTokenRoute
   '/api/public/joonapay-webhook': typeof ApiPublicJoonapayWebhookRoute
   '/api/public/jobs/fiscal-calendar': typeof ApiPublicJobsFiscalCalendarRoute
@@ -147,6 +154,7 @@ export interface FileRoutesByTo {
   '/simulateur': typeof SimulateurRoute
   '/entreprise/$id': typeof EntrepriseIdRoute
   '/pays/$code': typeof PaysCodeRoute
+  '/signer/$token': typeof SignerTokenRoute
   '/suivi/$token': typeof SuiviTokenRoute
   '/api/public/joonapay-webhook': typeof ApiPublicJoonapayWebhookRoute
   '/api/public/jobs/fiscal-calendar': typeof ApiPublicJobsFiscalCalendarRoute
@@ -167,6 +175,7 @@ export interface FileRoutesById {
   '/simulateur': typeof SimulateurRoute
   '/entreprise/$id': typeof EntrepriseIdRoute
   '/pays/$code': typeof PaysCodeRoute
+  '/signer/$token': typeof SignerTokenRoute
   '/suivi/$token': typeof SuiviTokenRoute
   '/api/public/joonapay-webhook': typeof ApiPublicJoonapayWebhookRoute
   '/api/public/jobs/fiscal-calendar': typeof ApiPublicJobsFiscalCalendarRoute
@@ -188,6 +197,7 @@ export interface FileRouteTypes {
     | '/simulateur'
     | '/entreprise/$id'
     | '/pays/$code'
+    | '/signer/$token'
     | '/suivi/$token'
     | '/api/public/joonapay-webhook'
     | '/api/public/jobs/fiscal-calendar'
@@ -207,6 +217,7 @@ export interface FileRouteTypes {
     | '/simulateur'
     | '/entreprise/$id'
     | '/pays/$code'
+    | '/signer/$token'
     | '/suivi/$token'
     | '/api/public/joonapay-webhook'
     | '/api/public/jobs/fiscal-calendar'
@@ -226,6 +237,7 @@ export interface FileRouteTypes {
     | '/simulateur'
     | '/entreprise/$id'
     | '/pays/$code'
+    | '/signer/$token'
     | '/suivi/$token'
     | '/api/public/joonapay-webhook'
     | '/api/public/jobs/fiscal-calendar'
@@ -246,6 +258,7 @@ export interface RootRouteChildren {
   SimulateurRoute: typeof SimulateurRoute
   EntrepriseIdRoute: typeof EntrepriseIdRoute
   PaysCodeRoute: typeof PaysCodeRoute
+  SignerTokenRoute: typeof SignerTokenRoute
   SuiviTokenRoute: typeof SuiviTokenRoute
   ApiPublicJoonapayWebhookRoute: typeof ApiPublicJoonapayWebhookRoute
   ApiPublicJobsFiscalCalendarRoute: typeof ApiPublicJobsFiscalCalendarRoute
@@ -339,6 +352,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PaysCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/signer/$token': {
+      id: '/signer/$token'
+      path: '/signer/$token'
+      fullPath: '/signer/$token'
+      preLoaderRoute: typeof SignerTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/suivi/$token': {
       id: '/suivi/$token'
       path: '/suivi/$token'
@@ -390,6 +410,7 @@ const rootRouteChildren: RootRouteChildren = {
   SimulateurRoute: SimulateurRoute,
   EntrepriseIdRoute: EntrepriseIdRoute,
   PaysCodeRoute: PaysCodeRoute,
+  SignerTokenRoute: SignerTokenRoute,
   SuiviTokenRoute: SuiviTokenRoute,
   ApiPublicJoonapayWebhookRoute: ApiPublicJoonapayWebhookRoute,
   ApiPublicJobsFiscalCalendarRoute: ApiPublicJobsFiscalCalendarRoute,

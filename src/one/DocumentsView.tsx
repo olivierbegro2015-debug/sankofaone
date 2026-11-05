@@ -40,6 +40,8 @@ export function DocumentsView({ business, documents, onRefresh }: { business: Bu
   }
   const [error, setError] = useState('');
   const [signing, setSigning] = useState<DocumentItem | null>(null);
+  const [series, setSeries] = useState<DocumentItem | null>(null);
+  const [seriesKey, setSeriesKey] = useState(0);
   const [success, setSuccess] = useState('');
   const [expanded, setExpanded] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
