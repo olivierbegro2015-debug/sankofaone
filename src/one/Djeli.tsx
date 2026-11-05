@@ -4,7 +4,7 @@ import { useServerFn } from '@tanstack/react-start';
 import { Mic, MicOff, Send, Volume2, VolumeX } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { askAssistant, djeliSpeak, translateDjeliUi, type DjeliUi } from './assistant.functions';
-import { DJELI_COMPOSE, djeliCompose } from './djeliCopy';
+import { DJELI_COMPOSE, DJELI_EXTRA_FR, djeliCompose } from './djeliCopy';
 import { COUNTRY_LANGUAGES, INTERNATIONAL_LANGS, languageName, officialLang } from './simulator';
 import { DJELI_ACTIONS, parseDjeliActions, parseDjeliFills } from './djeliActions';
 import { savePendingFill } from './djeliFill';
@@ -18,12 +18,27 @@ const GREETING: Record<string, string> = {
   ar: 'مرحبًا، أنا **دجيلي**، الراوي الذكي الخاص بك. لنتحدث عن مشروعك. ما هو مشروعك اليوم؟',
 };
 const greet = (l: string): string => GREETING[l] ?? GREETING['fr'] ?? '';
+// Traductions de l'interface en langue traditionnelle : une seule requête par langue, mémorisée sur l'appareil.
+const tradCache = new Map<string, Promise<DjeliUi | null>>();
+export function useDjeliTradUi(lang: string | undefined): DjeliUi | null {
+  const translate = useServerFn(translateDjeliUi);
+  const [ui, setUi] = useState<Record<string, DjeliUi>>({});
+  useEffect(() => {
+    if (!lang || DJELI_COMPOSE[lang] || ui[lang]) return;
+    const key = `sankofa.djeliUi.v2.${lang}`;
+    try { const c = localStorage.getItem(key); if (c) { setUi(t => ({ ...t, [lang]: JSON.parse(c) as DjeliUi })); return; } } catch { /* stockage indisponible */ }
+    let live = true;
+    if (!tradCache.has(lang)) tradCache.set(lang, translate({ data: { lang } }).catch(() => null).then(r => { if (!r) tradCache.delete(lang); else try { localStorage.setItem(key, JSON.stringify(r)); } catch { /* ignore */ } return r; }));
+    void tradCache.get(lang)!.then(r => { if (r && live) setUi(t => ({ ...t, [lang]: r })); });
+    return () => { live = false; };
+  }, [lang]); // eslint-disable-line react-hooks/exhaustive-deps
+  return lang ? ui[lang] ?? null : null;
+}
 type Msg = { role: 'user' | 'assistant'; content: string };
 export type DjeliChatHandle = { startTopic: (topic: string, mode: 'text' | 'voice') => void; begin: (lang: string, mode: 'text' | 'voice') => void };
 export function DjeliChat({ ref, preferredLang, country }: { ref?: Ref<DjeliChatHandle>; preferredLang?: string; country?: string } = {}) {
   const ask = useServerFn(askAssistant);
   const speak = useServerFn(djeliSpeak);
-  const translateUi = useServerFn(translateDjeliUi);
   const [voice, setVoice] = useState(true);
   const [listening, setListening] = useState(false);
   const rec = useRef<{ stop: () => void } | null>(null);
@@ -36,10 +51,10 @@ export function DjeliChat({ ref, preferredLang, country }: { ref?: Ref<DjeliChat
     if (listening) { rec.current?.stop(); return; }
     const W = window as unknown as { SpeechRecognition?: new () => any; webkitSpeechRecognition?: new () => any };
     const SR = W.SpeechRecognition ?? W.webkitSpeechRecognition;
-    if (!SR) { if (topic) setText(`Je souhaite parler de : ${topic}. `); setMsgs(m => [...m, { role: 'assistant', content: 'La dictée vocale n’est pas disponible sur ce navigateur. Tu peux écrire ta question ci-dessous.' }]); input.current?.focus({ preventScroll: true }); return; }
+    if (!SR) { if (topic) setText(`Je souhaite parler de : ${topic}. `); setMsgs(m => [...m, { role: 'assistant', content: noDictation }]); input.current?.focus({ preventScroll: true }); return; }
     const r = new SR(); r.lang = ({ en: 'en-US', pt: 'pt-PT', es: 'es-ES', ar: 'ar-SA', sw: 'sw-KE', am: 'am-ET', zu: 'zu-ZA', yo: 'yo-NG', ha: 'ha-NG' } as Record<string, string>)[l] ?? 'fr-FR'; r.interimResults = false;
     r.onresult = (e: any) => { const said = String(e.results[0][0].transcript ?? ''); if (said.trim()) void send(topic ? `Sujet : ${topic}. ${said}` : said, l); };
-    r.onend = () => setListening(false); r.onerror = () => { setListening(false); if (topic) setText(`Je souhaite parler de : ${topic}. `); setMsgs(m => [...m, { role: 'assistant', content: 'L’écoute a été interrompue ou le microphone est indisponible. Réessaie ou écris ta question.' }]); };
+    r.onend = () => setListening(false); r.onerror = () => { setListening(false); if (topic) setText(`Je souhaite parler de : ${topic}. `); setMsgs(m => [...m, { role: 'assistant', content: micError }]); };
     rec.current = r;
     try { r.start(); setListening(true); } catch { setListening(false); setText(topic ? `Je souhaite parler de : ${topic}. ` : ''); }
   }
@@ -47,20 +62,14 @@ export function DjeliChat({ ref, preferredLang, country }: { ref?: Ref<DjeliChat
   const tradLangs = COUNTRY_LANGUAGES[country ?? 'CI'] ?? [];
   const [lang, setLang] = useState(preferredLang ?? official);
   useEffect(() => { setLang(preferredLang ?? official); }, [preferredLang, official]);
-  // Textes sous la conversation : langue moderne → dictionnaire ; langue traditionnelle → traduction mémorisée.
-  const [tradUi, setTradUi] = useState<Record<string, DjeliUi>>({});
-  useEffect(() => {
-    if (DJELI_COMPOSE[lang] || tradUi[lang]) return;
-    const key = `sankofa.djeliUi.v1.${lang}`;
-    try { const c = localStorage.getItem(key); if (c) { setTradUi(t => ({ ...t, [lang]: JSON.parse(c) as DjeliUi })); return; } } catch { /* stockage indisponible */ }
-    let live = true;
-    void translateUi({ data: { lang } }).then(r => { if (!r || !live) return; setTradUi(t => ({ ...t, [lang]: r })); try { localStorage.setItem(key, JSON.stringify(r)); } catch { /* ignore */ } }).catch(() => { /* échec : langue officielle */ });
-    return () => { live = false; };
-  }, [lang]); // eslint-disable-line react-hooks/exhaustive-deps
-  const ui = DJELI_COMPOSE[lang] ?? tradUi[lang] ?? djeliCompose(official);
-  const uiRtl = (DJELI_COMPOSE[lang] ? lang : tradUi[lang] ? '' : official) === 'ar';
+  const tu = useDjeliTradUi(lang);
+  const ui = DJELI_COMPOSE[lang] ?? tu ?? djeliCompose(official);
+  const uiRtl = (DJELI_COMPOSE[lang] ? lang : tu ? '' : official) === 'ar';
+  const micError = tu?.micError ?? DJELI_EXTRA_FR.micError, noDictation = tu?.noDictation ?? DJELI_EXTRA_FR.noDictation;
   const [msgs, setMsgs] = useState<Msg[]>([{ role: 'assistant', content: greet(official) }]);
-  useEffect(() => { setMsgs(m => m.length === 1 ? [{ role: 'assistant', content: greet(official) }] : m); }, [official]);
+  // Accueil : langue officielle, puis langue traditionnelle choisie dès que sa traduction est prête.
+  const welcome = tu?.greeting ?? (DJELI_COMPOSE[lang] ? greet(lang) : greet(official));
+  useEffect(() => { setMsgs(m => m.length === 1 ? [{ role: 'assistant', content: welcome }] : m); }, [welcome]);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
