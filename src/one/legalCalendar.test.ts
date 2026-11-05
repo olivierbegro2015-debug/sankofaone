@@ -5,7 +5,7 @@ const now = new Date('2026-11-05T12:00:00Z');
 describe('calendrier juridique', () => {
   it('calcule la fin du bail depuis la date de début et la durée', () => {
     const ev = legalCalendar([rec({ kind: 'contracts', data: { startDate: '2025-12-01', durationMonths: 12 } })] as any, now);
-    expect(ev[0].date).toBe('2026-12-01');
+    expect(ev[0]?.date).toBe('2026-12-01');
   });
   it('rappelle l’approbation des comptes au 30 juin suivant pour une société immatriculée', () => {
     const ev = legalCalendar([rec({ kind: 'formalizations', status: 'OFFICIAL_PROOF_RECORDED' })] as any, now);
