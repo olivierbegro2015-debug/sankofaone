@@ -531,3 +531,47 @@ export const AUTHORITY_LABELS: Record<string, string> = {
   CEPICI_A_CONFIRMER: 'CEPICI, à confirmer', REGISTRE_COOPERATIVES: 'Registre des sociétés coopératives', DGAT_PREFECTURE: 'DGAT / préfecture', MINISTERE_INTERIEUR_AUTORISATION: 'Ministère de l’Intérieur (autorisation préalable)', GUICHET_COMPETENT_A_CONFIRMER: 'Guichet compétent à confirmer',
 };
 export const templateTitle = (stem: string) => stem.replace(/^\d+_/, '').replace(/_/g, ' ').toLowerCase().replace(/^./, c => c.toUpperCase());
+
+/** Originaux CEPICI transmis par Legalis Africa, archivés à l’identique (aucune modification) avec leur empreinte SHA-256. */
+export const CEPICI_ARCHIVED: Record<string, { url: string; sha256: string }> = {
+ "OFF-003": {
+  "url": "/__l5e/assets-v1/f544e0b6-bbf6-4ba9-b1eb-54a833206381/cepici-1752162607.pdf",
+  "sha256": "a55c3a61d8e0b3f609085746841cdac7561df01568947825ed4a32a8593b970d"
+ },
+ "OFF-006": {
+  "url": "/__l5e/assets-v1/ad5d0042-7e27-4b97-afdc-52b77761d095/cepici-1764151978.pdf",
+  "sha256": "7895e89d53c1092e0bd04dfbb4cbb89ee03b3b6f1e683968a428780ab1f572bc"
+ },
+ "OFF-011": {
+  "url": "/__l5e/assets-v1/56569c00-64bb-4454-963f-ef4f9002e38a/cepici-1764152433.pdf",
+  "sha256": "0487f051020ed10d9c0d31899dae67cebbec435a70d20b0707ad67a80684b609"
+ },
+ "OFF-012": {
+  "url": "/__l5e/assets-v1/dbafa55b-10bb-4961-9a38-4ccef3ff2e13/cepici-1764152463.docx",
+  "sha256": "331163cfdea3ff021518a3512d7c4573f43822eb5178d5964b25d9ababb93c2f"
+ },
+ "OFF-013": {
+  "url": "/__l5e/assets-v1/1b01e715-6fe1-43d3-9c64-0400bf5dd90b/cepici-1764152487.docx",
+  "sha256": "da19ebfb84ac297a2a2531217bfe9f65afa357b3aabf4ea07b8bde509fc83e07"
+ },
+ "OFF-028": {
+  "url": "/__l5e/assets-v1/9e312e82-5ce4-489c-96b6-f7268fe84171/cepici-1764152571.pdf",
+  "sha256": "796cf762dccc1de3b93aca8938a6c90db645bc5c9b8f738b134cc82d7ecda275"
+ },
+ "OFF-033": {
+  "url": "/__l5e/assets-v1/c041fdef-9c8a-4011-984b-a0bcf3d751df/cepici-1764152942.docx",
+  "sha256": "2319af6dd5b4c8db0d47a539ee08e93db560072e8d3decf59c3025562554c4d4"
+ },
+ "OFF-034": {
+  "url": "/__l5e/assets-v1/450a4655-14df-4fd0-a91d-4a2bede59ed5/cepici-1764152977.docx",
+  "sha256": "4c1544e7853fc72db58d5d556dd082f6471cc1db666ebced36465b4b639fceb6"
+ },
+ "OFF-035": {
+  "url": "/__l5e/assets-v1/098f65ac-d5fe-4769-a49a-cfc01a5291bb/cepici-1764153050.docx",
+  "sha256": "87e0b06b740556f66a2cb2f874845d5f01651483758900b2c7a862ab8b470d3a"
+ },
+ "OFF-036": {
+  "url": "/__l5e/assets-v1/3335fccc-6c29-44c7-a67f-3a749bf981ea/cepici-1764153075.docx",
+  "sha256": "867bc3fb57527346738fab0accfdad233ed7299b52f7b13b851caa48dff70319"
+ }
+};
