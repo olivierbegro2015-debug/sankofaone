@@ -88,6 +88,15 @@ export async function generateLibraryPack(db: SupabaseClient<any>, business: Bus
     const { error } = await db.from('documents').insert({ id, business_id: business.id, name, category: 'Formalisation', mime_type: DOCX, size: content.length, checksum: await sha(content), version: Number(last?.version ?? 0) + 1, storage_path: storagePath });
     if (error) throw new Error(`documents: ${error.message} (${LIBRARY_VERSION})`);
     ids.push(id);
+    // Version PDF automatique à côté du Word modifiable.
+    const { docxToPdf } = await import('./docxPdf.server');
+    const pdfBytes = await docxToPdf(content, name.replace(/\.docx$/, ''), 'Projet non officiel préparé par Sankofa One — à valider');
+    const pdfId = crypto.randomUUID(); const pdfPath = `${business.id}/${pdfId}`; const pdfName = name.replace(/\.docx$/, '.pdf');
+    const upPdf = await db.storage.from('documents').upload(pdfPath, pdfBytes, { contentType: 'application/pdf', upsert: false });
+    if (upPdf.error) throw new Error(`storage: ${upPdf.error.message}`);
+    const { error: pdfErr } = await db.from('documents').insert({ id: pdfId, business_id: business.id, name: pdfName, category: 'Formalisation', mime_type: 'application/pdf', size: pdfBytes.length, checksum: await sha(pdfBytes), version: Number(last?.version ?? 0) + 1, storage_path: pdfPath });
+    if (pdfErr) throw new Error(`documents: ${pdfErr.message} (${LIBRARY_VERSION})`);
+    ids.push(pdfId);
   }
   return ids;
 }

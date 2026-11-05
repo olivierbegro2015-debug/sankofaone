@@ -829,7 +829,14 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       const { data: last } = await db.from('documents').select('version').eq('business_id', bid).eq('name', name).order('version', { ascending: false }).limit(1).maybeSingle();
       await q(db.from('documents').insert({ id, business_id: bid, name, category: 'Contrats', mime_type: DOCX, size: content.length, checksum: await sha(content), version: Number(last?.version ?? 0) + 1, storage_path: storagePath }));
       await audit(bid, 'CONTRACT_DRAFT_GENERATED', id);
-      return { documentId: id, name, missing, contentBase64: b64encode(content) };
+      // Version PDF automatique, enregistrée à côté du Word modifiable.
+      const { docxToPdf } = await import('./docxPdf.server');
+      const pdfBytes = await docxToPdf(content, name.replace(/\.docx$/, ''));
+      const pdfId = crypto.randomUUID(); const pdfName = name.replace(/\.docx$/, '.pdf');
+      const upPdf = await db.storage.from('documents').upload(`${bid}/${pdfId}`, pdfBytes, { contentType: 'application/pdf', upsert: false });
+      if (upPdf.error) fail(500, 'INTERNAL_ERROR', 'La version PDF n’a pas pu être enregistrée.');
+      await q(db.from('documents').insert({ id: pdfId, business_id: bid, name: pdfName, category: 'Contrats', mime_type: 'application/pdf', size: pdfBytes.length, checksum: await sha(pdfBytes), version: Number(last?.version ?? 0) + 1, storage_path: `${bid}/${pdfId}` }));
+      return { documentId: id, pdfDocumentId: pdfId, name, pdfName, missing, contentBase64: b64encode(content), pdfBase64: b64encode(pdfBytes) };
     }
     if (a === 'contract-review' && !b2 && method === 'POST') {
       await requirePlan('contracts');
