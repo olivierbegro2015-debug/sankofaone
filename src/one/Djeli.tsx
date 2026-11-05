@@ -12,10 +12,10 @@ import { localizePersona, personaName } from './djeliPersona';
 import '@/one/simulator.css';
 
 const GREETING: Record<string, string> = {
-  fr: 'Bonjour, je suis **Djeli**, ton conseiller IA. Parlons de ton entreprise. Quel est ton projet aujourd’hui ?',
-  en: 'Hello, I am **Djeli**, your AI adviser. Let’s talk about your business. What is your project today?',
-  pt: 'Olá, sou o **Djeli**, o teu conselheiro IA. Vamos falar da tua empresa. Qual é o teu projeto hoje?',
-  es: 'Hola, soy **Djeli**, tu consejero IA. Hablemos de tu empresa. ¿Cuál es tu proyecto hoy?',
+  fr: 'Bonjour, je suis **Djeli**, ton griot IA. Parlons de ton entreprise. Quel est ton projet aujourd’hui ?',
+  en: 'Hello, I am **Djeli**, your AI griot. Let’s talk about your business. What is your project today?',
+  pt: 'Olá, sou o **Djeli**, o teu griô IA. Vamos falar da tua empresa. Qual é o teu projeto hoje?',
+  es: 'Hola, soy **Djeli**, tu griot IA. Hablemos de tu empresa. ¿Cuál es tu proyecto hoy?',
   ar: 'مرحبًا، أنا **دجيلي**، الراوي الذكي الخاص بك. لنتحدث عن مشروعك. ما هو مشروعك اليوم؟',
 };
 const greet = (l: string): string => GREETING[l] ?? GREETING['fr'] ?? '';
