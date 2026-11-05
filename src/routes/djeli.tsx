@@ -4,7 +4,7 @@ import logoImage from '@/assets/sankofa-one-logo-bright.png';
 import griot from '@/assets/djeli-griot.jpg';
 import { DjeliChat, type DjeliChatHandle } from '@/one/Djeli';
 import { useEffect, useRef, useState } from 'react';
-import { COUNTRY_LANGUAGES, INTERNATIONAL_LANGS, languageName } from '@/one/simulator';
+import { COUNTRY_LANGUAGES, INTERNATIONAL_LANGS, languageName, officialLang } from '@/one/simulator';
 import { COUNTRIES } from '@/one/countries';
 import { ArrowLeft, Mic, MessageCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -30,15 +30,16 @@ const topics = ['Créer mon entreprise', 'Factures et caisse', 'Échéances fisc
 function DjeliPage() {
   const chat = useRef<DjeliChatHandle>(null);
   const [country, setCountry] = useState('CI');
-  const [kind, setKind] = useState<'fr' | 'modern' | 'trad'>('trad');
-  const [lang, setLang] = useState(COUNTRY_LANGUAGES['CI']?.[0] ?? 'fr');
+  const [kind, setKind] = useState<'fr' | 'modern' | 'trad'>('fr');
+  const [lang, setLang] = useState(officialLang('CI'));
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
-    const c = q.get('country')?.toUpperCase(); if (c && COUNTRY_LANGUAGES[c]) { setCountry(c); setLang(COUNTRY_LANGUAGES[c][0] ?? 'fr'); }
-    const l = q.get('lang'); if (l) { setLang(l); setKind(l === 'fr' ? 'fr' : INTERNATIONAL_LANGS.includes(l) ? 'modern' : 'trad'); setTimeout(() => document.getElementById('djeli-start')?.scrollIntoView({ block: 'start' }), 300); }
+    const c = q.get('country')?.toUpperCase(); if (c && COUNTRY_LANGUAGES[c]) { setCountry(c); setLang(officialLang(c)); }
+    const l = q.get('lang'); if (l) { const off = officialLang(c && COUNTRY_LANGUAGES[c] ? c : 'CI'); setLang(l); setKind(l === off ? 'fr' : INTERNATIONAL_LANGS.includes(l) ? 'modern' : 'trad'); setTimeout(() => document.getElementById('djeli-start')?.scrollIntoView({ block: 'start' }), 300); }
   }, []);
   const trad = COUNTRY_LANGUAGES[country] ?? [];
-  const options = kind === 'fr' ? ['fr'] : kind === 'modern' ? INTERNATIONAL_LANGS.filter(l => l !== 'fr') : trad;
+  const official = officialLang(country);
+  const options = kind === 'fr' ? [official] : kind === 'modern' ? INTERNATIONAL_LANGS.filter(l => l !== official) : trad;
   const chosen = options.includes(lang) ? lang : options[0] ?? 'fr';
   return <div className="sim djeli-page">
     <header className="sim-top sim-top-light"><Link to="/" aria-label="Accueil Sankofa One"><img src={logoImage} alt="Sankofa One by Legalis Africa" width={1146} height={226} /></Link><Button asChild variant="ghost"><Link to="/"><ArrowLeft size={16} />Accueil</Link></Button></header>
@@ -54,16 +55,16 @@ function DjeliPage() {
     <section id="djeli-start" className="djeli-start" aria-labelledby="djeli-start-title">
       <h2 id="djeli-start-title">Comment veux-tu discuter avec Djeli ?</h2>
       <div className="djeli-start-row" role="group" aria-label="Type de langue">
-        {([['fr', 'En français'], ['modern', 'Autre langue moderne'], ['trad', 'Langue traditionnelle']] as const).map(([k, l]) => <Button key={k} type="button" variant={kind === k ? 'default' : 'outline'} aria-pressed={kind === k} onClick={() => setKind(k)}>{l}</Button>)}
+        {([['fr', `Langue officielle (${languageName(official)})`], ['modern', 'Autre langue moderne'], ...(trad.length ? [['trad', 'Langue traditionnelle']] : [])] as ['fr' | 'modern' | 'trad', string][]).map(([k, l]) => <Button key={k} type="button" variant={kind === k ? 'default' : 'outline'} aria-pressed={kind === k} onClick={() => setKind(k)}>{l}</Button>)}
       </div>
-      {kind === 'trad' && <label className="djeli-start-field">Pays<select value={country} onChange={e => setCountry(e.target.value)}>{[...COUNTRIES].sort((a, b) => a.name.localeCompare(b.name, 'fr')).map(c => <option key={c.code} value={c.code}>{c.name}</option>)}</select></label>}
+      {<label className="djeli-start-field">Pays<select value={country} onChange={e => { const c = e.target.value; setCountry(c); setLang(officialLang(c)); if (!(COUNTRY_LANGUAGES[c] ?? []).length && kind === 'trad') setKind('fr'); }}>{[...COUNTRIES].sort((a, b) => a.name.localeCompare(b.name, 'fr')).map(c => <option key={c.code} value={c.code}>{c.name}</option>)}</select></label>}
       {kind !== 'fr' && <div className="djeli-start-row" role="group" aria-label="Langue">{options.map(l => <Button key={l} type="button" size="sm" variant={chosen === l ? 'default' : 'outline'} aria-pressed={chosen === l} onClick={() => setLang(l)}>{languageName(l)}</Button>)}</div>}
       <div className="djeli-start-row">
         <Button type="button" onClick={() => chat.current?.begin(chosen, 'text')}><MessageCircle size={16} />Discuter par écrit</Button>
         <Button type="button" variant="outline" onClick={() => chat.current?.begin(chosen, 'voice')}><Mic size={16} />Discuter à la voix</Button>
       </div>
     </section>
-    <main className="sim-main sim-solo djeli-chat-wrap"><DjeliChat ref={chat} preferredLang={chosen} /></main>
+    <main className="sim-main sim-solo djeli-chat-wrap"><DjeliChat ref={chat} preferredLang={chosen} country={country} /></main>
   <SiteFooter />
   </div>;
 }

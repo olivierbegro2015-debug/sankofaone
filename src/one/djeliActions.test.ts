@@ -17,3 +17,14 @@ describe('parseDjeliFills', () => {
     expect(parseDjeliFills('[[fill:pay|{"a":"1"}]] [[fill:manage|{oops}]]').fills).toEqual([]);
   });
 });
+
+import { officialLang } from './simulator';
+describe('langue officielle de Djeli par pays', () => {
+  it('commence dans la langue officielle moderne du pays', () => {
+    expect(officialLang('CI')).toBe('fr');
+    expect(officialLang('GH')).toBe('en');
+    expect(officialLang('AO')).toBe('pt');
+    expect(officialLang('GQ')).toBe('es');
+    expect(officialLang('MA')).toBe('ar');
+  });
+});
