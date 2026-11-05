@@ -1,3 +1,4 @@
+import { steeringStats } from './adminStats';
 // @ts-nocheck -- ported from the original codebase, which used a looser TypeScript config
 // Server-side business rules for Sankofa One, ported from the original Express API.
 // Every call is scoped to a verified user; membership is checked before any read or write.
@@ -277,8 +278,8 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         const [profiles, businesses, records, payments] = await Promise.all([
           q(inIds(db.from('profiles').select('created_at'), 'id', scopedUsers)),
           q(inIds(db.from('businesses').select('country, created_at'), 'id', scopedIds)),
-          q(inIds(db.from('records').select('kind, status, business_id').eq('kind', 'formalizations'), 'business_id', scopedIds)),
-          q(inIds(db.from('payments').select('amount, product, status, created_at'), 'business_id', scopedIds)),
+          q(inIds(db.from('records').select('id, title, kind, status, business_id, created_at, updated_at').eq('kind', 'formalizations'), 'business_id', scopedIds)),
+          q(inIds(db.from('payments').select('amount, product, status, created_at, business_id'), 'business_id', scopedIds)),
         ]) as [Row[], Row[], Row[], Row[]];
         const since = (days: number) => Date.now() - days * 864e5;
         const paid = payments.filter(p => p.status === 'PAID');
@@ -294,6 +295,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
           businessesByCountry: tally(businesses, b => b.country),
           dossiersByCountry: tally(records, r => bizCountry.get(r.business_id) ?? '??'),
           dossiersByStatus: tally(records, r => r.status),
+          steering: steeringStats(records, payments, bizCountry as Map<string, string>),
           offers: Object.entries(paid.reduce<Record<string, { count: number; amount: number }>>((a, p) => { const x = a[p.product] ??= { count: 0, amount: 0 }; x.count++; x.amount += Number(p.amount); return a; }, {})).map(([product, v]) => ({ product, ...v })).sort((a, b) => b.count - a.count),
         };
       }

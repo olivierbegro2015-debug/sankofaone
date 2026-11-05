@@ -11,6 +11,7 @@ type Dash = {
   months: { month: string; clients: number; revenue: number }[];
   businessesByCountry: Tally; dossiersByCountry: Tally; dossiersByStatus: Tally;
   offers: { product: string; count: number; amount: number }[];
+  steering?: { avgDays: number | null; completionRate: number; stale: { id: string; title: string; status: string; country: string; idleDays: number }[]; revenueByCountry: { key: string; amount: number }[] };
 };
 const fcfa = (n: number) => `${new Intl.NumberFormat('fr-FR').format(n)} FCFA`;
 const monthLabel = (m: string) => new Date(`${m}-01T00:00:00Z`).toLocaleDateString('fr-FR', { month: 'short', year: '2-digit' });
@@ -42,6 +43,9 @@ export function AdminDashboard() {
       <article><h3>Offres les plus vendues</h3>{d.offers.length ? <ul className="adb-offers">{d.offers.map(o => <li key={o.product}><span>{OFFER[o.product] ?? o.product}</span><b>{o.count} vente{o.count > 1 ? 's' : ''}</b><small>{fcfa(o.amount)}</small></li>)}</ul> : <p className="adb-empty">Aucun paiement confirmé pour le moment.</p>}</article>
       <article><h3>Dossiers de création par pays</h3><Bars rows={d.dossiersByCountry} label={countryName} /></article>
       <article><h3>Dossiers par étape</h3><Bars rows={d.dossiersByStatus} label={k => formalizationStageLabels[k] ?? STATUS_LABELS[k] ?? k} /></article>
+      {d.steering && <article><h3>Pilotage des délais</h3><ul className="adb-offers"><li><span>Délai moyen jusqu’à l’immatriculation</span><b>{d.steering.avgDays === null ? '—' : `${d.steering.avgDays} j`}</b></li><li><span>Dossiers aboutis</span><b>{d.steering.completionRate} %</b></li><li><span>Dossiers sans mouvement depuis plus de 7 jours</span><b>{d.steering.stale.length}</b></li></ul></article>}
+      {d.steering && <article><h3>Dossiers bloqués</h3>{d.steering.stale.length ? <ul className="adb-offers">{d.steering.stale.slice(0, 6).map(r => <li key={r.id}><span>{r.title} · {countryName(r.country)}</span><b>{r.idleDays} j</b><small>{formalizationStageLabels[r.status] ?? r.status}</small></li>)}</ul> : <p className="adb-empty">Aucun dossier bloqué.</p>}</article>}
+      {d.steering && <article><h3>Chiffre d’affaires par pays</h3>{d.steering.revenueByCountry.length ? <ul className="adb-offers">{d.steering.revenueByCountry.map(r => <li key={r.key}><span>{countryName(r.key)}</span><b>{fcfa(r.amount)}</b></li>)}</ul> : <p className="adb-empty">Aucun paiement confirmé pour le moment.</p>}</article>}
       <article><h3>Entreprises par pays</h3><Bars rows={d.businessesByCountry} label={countryName} /></article>
     </div>
   </section>;
