@@ -71,3 +71,41 @@ export function monthGrid(year: number, month: number, dl: Deadline[]): { date: 
   }
   return cells;
 }
+
+// ---- Calendrier juridique (contrats et vie sociale) — rappels indicatifs, jamais des délais officiels certifiés ----
+export interface LegalEvent { id: string; title: string; date: string; daysLeft: number; source: string }
+const addMonths = (iso: string, m: number) => { const d = new Date(iso.slice(0, 10) + 'T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() + m); return dayKey(d); };
+const ISO = /^\d{4}-\d{2}-\d{2}/;
+
+export function legalCalendar(records: RecordItem[], now = new Date(), horizonDays = 365): LegalEvent[] {
+  const today = dayKey(now);
+  const left = (iso: string) => Math.round((Date.parse(iso) - Date.parse(today)) / 86_400_000);
+  const out: LegalEvent[] = [];
+  for (const r of records) {
+    if (r.kind !== 'contracts' || !OPEN(r.status)) continue;
+    const end = ISO.test(String(r.data['endDate'] ?? '')) ? String(r.data['endDate']).slice(0, 10)
+      : ISO.test(String(r.data['startDate'] ?? '')) && Number(r.data['durationMonths']) > 0 ? addMonths(String(r.data['startDate']), Number(r.data['durationMonths'])) : null;
+    if (end) out.push({ id: `end-${r.id}`, title: `Fin ou renouvellement : ${r.title}`, date: end, daysLeft: left(end), source: 'Contrat' });
+  }
+  if (records.some(r => r.kind === 'formalizations' && r.status === 'OFFICIAL_PROOF_RECORDED')) {
+    // AUSCGIE : comptes approuvés dans les 6 mois suivant la clôture (exercice supposé clos au 31 décembre).
+    const y = now.getUTCFullYear();
+    const ag = `${today > `${y}-06-30` ? y + 1 : y}-06-30`;
+    out.push({ id: `ag-${ag}`, title: 'Approbation des comptes annuels (si exercice clos au 31 décembre)', date: ag, daysLeft: left(ag), source: 'AUSCGIE' });
+  }
+  return out.filter(e => e.daysLeft >= -30 && e.daysLeft <= horizonDays).sort((a, b) => a.date.localeCompare(b.date));
+}
+
+// ---- Créances : factures non soldées et ancienneté ----
+export interface Receivable { id: string; title: string; client: string; amount: number; ageDays: number; overdue: boolean }
+export function receivables(records: RecordItem[], now = new Date(), termDays = 30): { items: Receivable[]; total: number; overdueTotal: number } {
+  const items = records
+    .filter(r => r.kind === 'invoices' && OPEN(r.status) && r.data['paid'] !== true && r.status !== 'PAID')
+    .map(r => {
+      const ageDays = Math.max(0, Math.floor((now.getTime() - Date.parse(r.createdAt)) / 86_400_000));
+      const term = Number(r.data['paymentDays']) > 0 ? Number(r.data['paymentDays']) : termDays;
+      return { id: r.id, title: r.title, client: String(r.data['client'] ?? ''), amount: invoiceAmount(r), ageDays, overdue: ageDays > term };
+    })
+    .sort((a, b) => b.ageDays - a.ageDays);
+  return { items, total: items.reduce((s, i) => s + i.amount, 0), overdueTotal: items.filter(i => i.overdue).reduce((s, i) => s + i.amount, 0) };
+}

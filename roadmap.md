@@ -1,5 +1,27 @@
 # Sankofa One — Feuille de route
 
+## Améliorations legaltech/taxtech validées — 5 novembre (« tout »)
+- [x] 3. Calendrier juridique : fins de contrats et approbation annuelle des comptes (rappels indicatifs).
+- [x] 8. Suivi des impayés : créances et retards sur la page factures (relances automatiques à venir avec les alertes).
+- [ ] 1. Signature en série multi-signataires avec ordre et relances.
+- [ ] 2. Registre légal : associés, décisions, PV d'assemblée, table de capitalisation.
+- [ ] 4. Revue de contrat reçu par Djeli (signalement de clauses, sans avis définitif).
+- [ ] 5. Modifications statutaires en ligne (siège, capital, cession, gérant, dissolution).
+- [ ] 6. Coffre-fort : recherche plein texte, versions, partage avec partenaire.
+- [ ] 7. Import relevés bancaires / Mobile Money — accès opérateurs et banques requis.
+- [ ] 9. Brouillons de déclarations TVA/IS/patente depuis les factures.
+- [ ] 10. Lecture des reçus par photo avec confirmation.
+- [ ] 11. Tableau et prévisions de trésorerie.
+- [ ] 12. Accès multi-clients pour expert-comptable partenaire.
+- [ ] 13. Suivi pas à pas avec délai estimé par démarche.
+- [ ] 14. Rendez-vous payants avec un expert partenaire.
+- [ ] 15. Place de marché des services partenaires.
+- [ ] 16. Attestation de conformité interne partageable par QR code.
+- [ ] 17. Offre en marque cabinet.
+- [ ] 18. Statistiques du back office (délais, blocages, revenus par pays).
+- [ ] 19. Code SMS en second facteur — service d'envoi SMS requis.
+- [ ] 20. Journal des connexions et appareils.
+
 ## Djeli mobile — 4 novembre, 20:28
 - [x] Vérifier le texte « dans ta langue », les choix de langue et la saisie sur petits écrans ; supprimer les chevauchements.
 
