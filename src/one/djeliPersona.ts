@@ -45,4 +45,4 @@ export const PERSONAS: Record<string, Persona> = {
 };
 export const persona = (country?: string): Persona => PERSONAS[country ?? 'CI'] ?? DJELI;
 /** Nom affiché dans la langue de l'écran (écriture arabe pour les pages en arabe). */
-export const personaName = (country: string | undefined, lang: string): string => { const p = persona(country); return lang === 'ar' && p.nameAr ? p.nameAr : p.name; };
+export const personaName = (country: string | undefined, lang: string): string => { const p = persona(country); return lang === 'ar' && p.nameAr ? `${p.name} (${p.nameAr})` : p.name; };
