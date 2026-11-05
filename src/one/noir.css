@@ -306,3 +306,10 @@
 @media (max-width: 380px) {
   .djeli-page .djeli-topics { grid-template-columns: minmax(0, 1fr); }
 }
+.one-library-pack{margin:18px 0;padding:18px;border:1px solid var(--one-line);border-radius:14px;background:var(--one-paper)}
+.one-library-pack h3{margin:0 0 10px;font-size:1.1rem}
+.one-library-pack h4{margin:0 0 8px;font-size:.95rem;color:var(--one-gold)}
+.one-library-cols{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.one-library-cols ul{margin:0;padding-left:18px;display:grid;gap:6px;font-size:.9rem}
+.one-library-cols a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:760px){.one-library-cols{grid-template-columns:1fr}}
