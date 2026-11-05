@@ -313,3 +313,7 @@
 .one-library-cols ul{margin:0;padding-left:18px;display:grid;gap:6px;font-size:.9rem}
 .one-library-cols a{color:inherit;text-decoration:underline;text-underline-offset:3px}
 @media(max-width:760px){.one-library-cols{grid-template-columns:1fr}}
+.one-cepici-list{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:.9rem}
+.one-cepici-list li{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+.one-cepici-list li>span{flex:1 1 220px}
+.one-cepici-list a{display:inline-flex;gap:4px;align-items:center;color:var(--one-gold);font-weight:600;text-decoration:none}
