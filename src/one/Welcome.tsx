@@ -56,7 +56,8 @@ export function Welcome({ country }: { country?: string } = {}) {
   const simHref = `/simulateur?country=${selectedCountry}`;
   // Arrivée depuis le simulateur : /?mode=signup ou /?mode=otp ouvre directement le bon formulaire.
   useEffect(() => { const m = new URLSearchParams(window.location.search).get('mode'); if (m === 'signup' || m === 'otp' || m === 'signin') setMode(m); if (m || window.location.hash === '#acces') setTimeout(() => document.getElementById('acces')?.scrollIntoView({ block: 'start' }), 400); }, []);
-  const [name, setName] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [phoneEnabled, setPhoneEnabled] = useState(false);
@@ -79,7 +80,7 @@ export function Welcome({ country }: { country?: string } = {}) {
     const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
     if (error) throw new Error(frenchAuthError(error.message));
     setOtpSent(true);
-    setInfo('Un code à 6 chiffres vient d’être envoyé à ton adresse e-mail. Il est valable quelques minutes.');
+    setInfo('E-mail envoyé : clique sur le lien de connexion qu’il contient, ou saisis ici le code s’il y figure (pense aux spams).');
   }
 
   async function submit(event: FormEvent) {
@@ -89,7 +90,7 @@ export function Welcome({ country }: { country?: string } = {}) {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw new Error(frenchAuthError(error.message));
       } else if (mode === 'signup') {
-        const parsed = signupSchema.safeParse({ name, email: email.trim(), phone: phone.trim(), password });
+        const parsed = signupSchema.safeParse({ firstName, lastName, email: email.trim(), phone: phone.trim(), password });
         if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? 'Vérifie tes informations.');
         const values = parsed.data;
         if (!values.email && !phoneEnabled) throw new Error('L’inscription par téléphone nécessite l’activation du service SMS. Tu peux déjà t’inscrire par e-mail et ajouter ton téléphone.');
@@ -100,9 +101,9 @@ export function Welcome({ country }: { country?: string } = {}) {
           return;
         }
         const credentials = values.email ? { email: values.email } : { phone: values.phone };
-        const { data, error } = await supabase.auth.signUp({ ...credentials, password: values.password, options: { data: { name: values.name, contact_phone: values.phone }, emailRedirectTo: window.location.origin } });
+        const { data, error } = await supabase.auth.signUp({ ...credentials, password: values.password, options: { data: { name: `${values.firstName} ${values.lastName}`, first_name: values.firstName, last_name: values.lastName, contact_phone: values.phone }, emailRedirectTo: window.location.origin } });
         if (error) throw new Error(frenchAuthError(error.message));
-        if (!data.session && values.email) setInfo('Vérifie ta boîte e-mail pour confirmer ton compte, puis connecte-toi.');
+        if (!data.session && values.email) setInfo('Un e-mail de confirmation vient de partir : clique sur le lien qu’il contient (pense aux spams), puis connecte-toi.');
         if (!data.session && !values.email) { setPhoneVerification(true); setInfo('Saisis le code envoyé par SMS pour confirmer ton compte.'); }
       } else if (mode === 'otp') {
         if (!otpSent) {
@@ -160,7 +161,7 @@ export function Welcome({ country }: { country?: string } = {}) {
         <form onSubmit={submit} className="wl-form">
           <h2>{mode === 'signup' ? w.hSignup : mode === 'reset' ? w.hReset : mode === 'otp' ? w.hOtp : w.hSignin}</h2>
           <p className="wl-sub">{subheading}</p>
-          {mode === 'signup' && <><label htmlFor="w-name">{w.name}</label><input id="w-name" value={name} onChange={e => setName(e.target.value)} required maxLength={120} autoComplete="name" /></>}
+          {mode === 'signup' && <div className="wl-name-row"><div><label htmlFor="w-first">{({fr:'Prénom',en:'First name',pt:'Nome',es:'Nombre',ar:'الاسم'})[lang]}</label><input id="w-first" value={firstName} onChange={e => setFirstName(e.target.value)} required maxLength={60} autoComplete="given-name" /></div><div><label htmlFor="w-last">{({fr:'Nom',en:'Last name',pt:'Apelido',es:'Apellido',ar:'اللقب'})[lang]}</label><input id="w-last" value={lastName} onChange={e => setLastName(e.target.value)} required maxLength={60} autoComplete="family-name" /></div></div>}
           <label htmlFor="w-email">{w.email}</label><input id="w-email" type="email" value={email} onChange={e => setEmail(e.target.value)} required={mode !== 'signup'} maxLength={254} autoComplete="email" disabled={phoneVerification || mode === 'otp' && otpSent} placeholder="tu@exemple.ci" />
           {mode === 'signup' && <><label htmlFor="w-phone">{({fr:'Numéro de téléphone',en:'Phone number',pt:'Número de telefone',es:'Número de teléfono',ar:'رقم الهاتف'})[lang]}</label><input id="w-phone" type="tel" value={phone} onChange={e => setPhone(e.target.value)} maxLength={30} autoComplete="tel" placeholder="+225 07 00 00 00 00" disabled={phoneVerification} /><p className="wl-contact-note">{phoneEnabled ? t.contactOn : t.contactOff}</p></>}
           {mode === 'signup' && phoneVerification && <><label htmlFor="w-sms-code">Code reçu par SMS</label><input id="w-sms-code" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} pattern="\d{6}" required inputMode="numeric" autoComplete="one-time-code" /></>}

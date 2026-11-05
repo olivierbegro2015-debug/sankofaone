@@ -30,7 +30,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { countryName, countryPack } from './countries';
 import { flagBand } from './flags';
 import { Subscriptions } from './Subscriptions';
-import { activePlan, moduleAllowed } from './payments';
+import { activePlan, moduleAllowed, companyFormed } from './payments';
 import { OfflineBar } from './OfflineBar';
 import { registerOfflineApp } from './pwa';
 import atelierImage from '@/assets/sankofa-african-atelier.jpg';
@@ -137,6 +137,7 @@ export default function OneApp() {
   const current = workspace?.business.id === activeId ? workspace : null;
   const openNew = (nextKind: ResourceKind) => setDialog({ kind: nextKind });
   const records = current?.records || [];
+  const formed = Boolean(session?.isAdmin) || companyFormed(records);
   const tasks = records.filter(r => !['CLOSED', 'WON', 'LOST', 'REVOKED'].includes(r.status));
   const matches = search.trim() ? records.filter(r => `${r.title} ${L(KIND_LABELS[r.kind] ?? String(r.kind))}`.toLocaleLowerCase('fr').includes(search.toLocaleLowerCase('fr'))) : [];
 
@@ -174,7 +175,7 @@ export default function OneApp() {
         {error && <div className="one-error" role="alert">{error} <button onClick={() => void refresh()}>{L("Réessayer")}</button></div>}
         {!business ? <FirstBusiness onCreated={async id => { await loadSession(); setActiveId(id); go('home'); }} /> : !current ? <div className="one-loading" role="status">{error ? L("Les données ne sont pas disponibles.") : L("Chargement de ton entreprise…")}</div> : <>
           {space === 'home' && <>
-            <div className="one-page-heading"><div><span className="one-eyebrow">{L('L’ENTREPRENEURIAT, SIMPLEMENT.')}</span><h1>{L('Bonjour')} {session.user.name.split(' ')[0]} <span className="one-greeting">☀</span></h1><p>{L('Une vision claire. Les bonnes actions. Ton entreprise avance.')}</p></div><button className="one-button primary" onClick={() => openNew('formalizations')}><Plus size={17} />{L('Nouvelle démarche')}</button></div>
+            <div className="one-page-heading"><div><span className="one-eyebrow">{L('Tableau de bord de')} {session.user.name}</span><h1>{L('Bonjour')} {session.user.name} <span className="one-greeting">☀</span></h1><p>{L('Une vision claire. Les bonnes actions. Ton entreprise avance.')}</p></div><button className="one-button primary" onClick={() => openNew('formalizations')}><Plus size={17} />{L('Nouvelle démarche')}</button></div>
             <section className="one-hero" aria-label={L("Ton entreprise")}><img className="one-africa-image" src={atelierImage} alt="" width={1536} height={1024} /><div className="one-hero-copy"><span className="one-hero-overline"><span className="one-outline-icon"><Building2 size={15} /></span> {L("VOTRE ENTREPRISE, UN SEUL ESPACE")}</span><h2>{business.name}</h2><p>{business.legalForm} <span>·</span> {business.city || countryName(business.country)} <span>·</span> {business.activity || 'Projet entrepreneurial'}</p><div className="one-hero-bottom"><span className="one-hero-status"><span />{business.status === 'DRAFT' ? L("Fiche entreprise · À compléter") : L("Fiche entreprise · Démonstration")}</span><button onClick={() => go('settings')}>{L("Voir ma fiche entreprise")} <ArrowRight size={15} /></button></div></div></section>
             <section className="one-metrics" aria-label={L("Indicateurs de mon entreprise")}><Metric icon={FileText} label={L('Dossiers en cours')} value={String(records.filter(r => r.kind === 'formalizations' && r.status !== 'CLOSED').length)} sub={L("Ton parcours de création")} onClick={() => go('create')} /><Metric icon={Wallet} label={L('Factures préparées')} value={money(records.filter(r => r.kind === 'invoices').reduce((sum, r) => sum + Number(r.data.amount || 0), 0))} sub={L("Montants brouillons · hors taxes")} onClick={() => go('manage', 'invoices')} /><Metric icon={CalendarDays} label={L("Obligations à suivre")} value={String(records.filter(r => r.kind === 'obligations' && r.status !== 'CLOSED').length)} sub={L("Garde une longueur d’avance")} onClick={() => go('manage', 'obligations')} /><Metric icon={FolderClosed} label={L("Documents au coffre")} value={String(current.documents.length)} sub={L("Tes pièces, bien organisées")} onClick={() => go('documents')} /></section>
             <DashboardInsights workspace={current} onDeadlines={() => go('manage', 'obligations')} onDjeli={() => setAssistant(true)} />
