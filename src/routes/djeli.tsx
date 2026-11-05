@@ -34,8 +34,8 @@ import '@/one/noir.css';
 
 export const Route = createFileRoute('/djeli')({
   validateSearch: (s: Record<string, unknown>): { country?: string; lang?: string } => ({
-    ...(typeof s.country === 'string' ? { country: s.country.toUpperCase() } : {}),
-    ...(typeof s.lang === 'string' ? { lang: s.lang } : {}),
+    ...(typeof s['country'] === 'string' ? { country: s['country'].toUpperCase() } : {}),
+    ...(typeof s['lang'] === 'string' ? { lang: s['lang'] } : {}),
   }),
   head: ({ match }) => {
     const c = match.search.country && COUNTRIES.some(x => x.code === match.search.country) ? match.search.country : undefined;
