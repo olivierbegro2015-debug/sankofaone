@@ -1,5 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import { Calculator, FileDown, Wallet } from 'lucide-react';
+import { Calculator, Camera, FileDown, Wallet } from 'lucide-react';
+import { readReceipt } from './receipt.functions';
 import { request } from './api';
 import { PAY_MODES, QUICK_OPERATIONS, SYSCOHADA_VERSION, quickLines, statements, type PayMode, type QuickKind } from './syscohada';
 import type { Business, DocumentItem, LedgerEntry } from './types';
@@ -18,6 +19,24 @@ export function SimpleAccounting({ business, entries, documents, onRefresh }: Pr
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [doc, setDoc] = useState('');
   const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false);
+  const [scanning, setScanning] = useState(false);
+  const scan = async (file?: File) => {
+    if (!file) return; setMsg('');
+    if (!['image/jpeg', 'image/png'].includes(file.type) || file.size > 5 * 1024 * 1024) return setMsg(L('Choisis une photo JPEG ou PNG de 5 Mo maximum.'));
+    setScanning(true);
+    try {
+      const contentBase64 = await new Promise<string>((ok, ko) => { const r = new FileReader(); r.onerror = () => ko(new Error('Lecture du fichier impossible.')); r.onload = () => ok(String(r.result).split(',')[1] ?? ''); r.readAsDataURL(file); });
+      const stored = await request<{ id: string }>(`/v2/businesses/${business.id}/documents`, { method: 'POST', body: JSON.stringify({ name: `Reçu ${new Date().toISOString().slice(0, 10)} ${file.name}`.slice(0, 160), category: 'Comptabilité', mimeType: file.type, contentBase64 }) });
+      setDoc(stored.id); onRefresh();
+      const r = await readReceipt({ data: { mimeType: file.type as 'image/jpeg' | 'image/png', contentBase64 } });
+      if (!r.ok) return setMsg(L(r.message) + ' ' + L('Le reçu est rangé dans tes documents ; complète la saisie à la main.'));
+      const p = r.result;
+      if (!p.readable) return setMsg(L('Reçu illisible. Il est rangé dans tes documents ; complète la saisie à la main.'));
+      setKind(p.kind); if (p.amount) setAmount(String(p.amount)); if (p.date) setDate(p.date); if (p.pay) setPay(p.pay); setVat(p.vatIncluded); if (p.merchant) setLabel(p.merchant);
+      setMsg(L('Djeli propose ces valeurs à partir du reçu. Vérifie-les, corrige si besoin, puis clique sur « Enregistrer ».'));
+    } catch (err) { setMsg(err instanceof Error ? err.message : L('Lecture impossible.')); }
+    finally { setScanning(false); }
+  };
   const year = new Date().getFullYear();
   const [from, setFrom] = useState(`${year}-01-01`); const [to, setTo] = useState(`${year}-12-31`);
   const [drafts, setDrafts] = useState(false);
@@ -45,7 +64,7 @@ export function SimpleAccounting({ business, entries, documents, onRefresh }: Pr
 
   return <div className="one-simple-acc">
     <form className="one-ledger-form" onSubmit={save}>
-      <div className="one-ledger-form-title"><span><Wallet size={19} />{L('Saisie simple : recette ou dépense')}</span><small>SYSCOHADA</small></div>
+      <div className="one-ledger-form-title"><span><Wallet size={19} />{L('Saisie simple : recette ou dépense')}</span><label className="one-ledger-button" style={{ cursor: 'pointer' }}><Camera size={16} /> {scanning ? L('Lecture du reçu…') : L('Photographier un reçu')}<input type="file" accept="image/jpeg,image/png" capture="environment" hidden disabled={scanning} onChange={e => { void scan(e.target.files?.[0]); e.target.value = ''; }} /></label></div>
       <div className="one-simple-grid">
         <label>{L('Opération')}<select value={kind} onChange={e => setKind(e.target.value as QuickKind)}>{QUICK_OPERATIONS.map(o => <option key={o.kind} value={o.kind}>{o.income ? '＋ ' : '－ '}{L(o.label)}</option>)}</select></label>
         <label>{L('Montant payé ou reçu (FCFA)')}<input inputMode="numeric" value={amount} onChange={e => setAmount(e.target.value.replace(/\D/g, ''))} placeholder="118000" /></label>
