@@ -70,7 +70,7 @@ export function DjeliChat({ ref, preferredLang, country }: { ref?: Ref<DjeliChat
   // Accueil : langue officielle, puis langue traditionnelle choisie dès que sa traduction est prête.
   const aiName = personaName(country, DJELI_COMPOSE[lang] ? lang : official);
   const ui = localizePersona(DJELI_COMPOSE[lang] ?? tu ?? djeliCompose(official), country, aiName);
-  const welcome = (tu?.greeting ?? (DJELI_COMPOSE[lang] ? greet(lang) : greet(official))).replace(/Djeli|دجيلي/g, aiName);
+  const welcome = localizePersona({ w: tu?.greeting ?? (DJELI_COMPOSE[lang] ? greet(lang) : greet(official)) }, country, aiName).w;
   useEffect(() => { setMsgs(m => m.length === 1 ? [{ role: 'assistant', content: welcome }] : m); }, [welcome]);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
