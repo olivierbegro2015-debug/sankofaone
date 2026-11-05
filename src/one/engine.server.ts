@@ -1,6 +1,7 @@
 // @ts-nocheck -- ported from the original codebase, which used a looser TypeScript config
 // Server-side business rules for Sankofa One, ported from the original Express API.
 // Every call is scoped to a verified user; membership is checked before any read or write.
+import { AMENDMENT_KEYS, amendmentError } from './amendments';
 import { steeringStats } from './adminStats';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { generateFormalizationDossier, generateKoraContract, generateCepiciPack } from './documents.server';
@@ -72,7 +73,7 @@ const ALLOWED_FIELDS: Record<string, readonly string[]> = {
   financing: ['amount', 'purpose', 'consent'],
   opportunities: ['client', 'amount', 'notes'],
   tickets: ['category', 'message'],
-  registry: ['entryType', 'name', 'shares', 'contribution', 'role', 'decisionDate', 'decisionType', 'summary'],
+  registry: ['entryType', 'name', 'shares', 'contribution', 'role', 'decisionDate', 'decisionType', 'summary', ...AMENDMENT_KEYS],
 };
 export function validateData(kind: ResourceKind, raw: unknown, previous?: Data): Data {
   const incoming = data(raw);
@@ -101,9 +102,10 @@ export function validateData(kind: ResourceKind, raw: unknown, previous?: Data):
   if (kind === 'formalizations' && result.importExportRequested !== undefined && !['', 'oui', 'non'].includes(String(result.importExportRequested))) fail(400, 'INVALID_INPUT', 'Choix code import-export invalide.');
   if (kind === 'formalizations' && result.legalForm && !LEGAL_FORMS.includes(String(result.legalForm))) fail(400, 'INVALID_INPUT', 'Forme juridique non prise en charge.');
   if (kind === 'registry') {
-    if (!['ASSOCIATE', 'DECISION'].includes(String(result.entryType))) fail(400, 'INVALID_INPUT', 'Type d’inscription invalide.');
+    if (!['ASSOCIATE', 'DECISION', 'AMENDMENT'].includes(String(result.entryType))) fail(400, 'INVALID_INPUT', 'Type d’inscription invalide.');
     text(result.name, 'Nom ou intitulé');
     if (result.entryType === 'ASSOCIATE') { positiveInteger(result.shares, 'Nombre de parts'); positiveInteger(result.contribution ?? 0, 'Apport', true); }
+    if (result.entryType === 'AMENDMENT') { const err = amendmentError(result); if (err) fail(400, 'INVALID_INPUT', err); }
     if (result.entryType === 'DECISION' && !validDate(String(result.decisionDate ?? ''))) fail(400, 'INVALID_INPUT', 'Date de décision invalide.');
   }
   if ('consent' in result && typeof result.consent !== 'boolean') fail(400, 'INVALID_INPUT', 'Le consentement doit être explicite.');
