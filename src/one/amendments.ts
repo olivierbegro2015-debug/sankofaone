@@ -81,7 +81,8 @@ const isDate = (v: unknown) => /^\d{4}-\d{2}-\d{2}$/.test(String(v ?? '')) && !N
 const isPositive = (v: unknown) => Number.isSafeInteger(Number(v)) && Number(v) > 0 && String(v).trim() !== '';
 
 /** Returns an error message, or null when the amendment data is complete. */
-export function amendmentError(data: Record<string, unknown>): string | null {
+export function amendmentError(input: Record<string, unknown>): string | null {
+  const data = input as Record<string, any>;
   const spec = AMENDMENTS[String(data.amendmentType) as AmendmentType];
   if (!spec) return 'Type de modification invalide.';
   for (const f of spec.fields) {
