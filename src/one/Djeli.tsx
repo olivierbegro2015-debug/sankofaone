@@ -8,7 +8,7 @@ import { DJELI_COMPOSE, DJELI_EXTRA_FR, djeliCompose } from './djeliCopy';
 import { COUNTRY_LANGUAGES, INTERNATIONAL_LANGS, languageName, officialLang } from './simulator';
 import { DJELI_ACTIONS, parseDjeliActions, parseDjeliFills } from './djeliActions';
 import { savePendingFill } from './djeliFill';
-import { personaName } from './djeliPersona';
+import { localizePersona, personaName } from './djeliPersona';
 import '@/one/simulator.css';
 
 const GREETING: Record<string, string> = {
@@ -64,12 +64,12 @@ export function DjeliChat({ ref, preferredLang, country }: { ref?: Ref<DjeliChat
   const [lang, setLang] = useState(preferredLang ?? official);
   useEffect(() => { setLang(preferredLang ?? official); }, [preferredLang, official]);
   const tu = useDjeliTradUi(lang);
-  const ui = DJELI_COMPOSE[lang] ?? tu ?? djeliCompose(official);
   const uiRtl = (DJELI_COMPOSE[lang] ? lang : tu ? '' : official) === 'ar';
   const micError = tu?.micError ?? DJELI_EXTRA_FR.micError, noDictation = tu?.noDictation ?? DJELI_EXTRA_FR.noDictation;
   const [msgs, setMsgs] = useState<Msg[]>([{ role: 'assistant', content: greet(official) }]);
   // Accueil : langue officielle, puis langue traditionnelle choisie dès que sa traduction est prête.
   const aiName = personaName(country, DJELI_COMPOSE[lang] ? lang : official);
+  const ui = localizePersona(DJELI_COMPOSE[lang] ?? tu ?? djeliCompose(official), country, aiName);
   const welcome = (tu?.greeting ?? (DJELI_COMPOSE[lang] ? greet(lang) : greet(official))).replace(/Djeli|دجيلي/g, aiName);
   useEffect(() => { setMsgs(m => m.length === 1 ? [{ role: 'assistant', content: welcome }] : m); }, [welcome]);
   const [text, setText] = useState('');

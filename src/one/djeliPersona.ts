@@ -46,3 +46,13 @@ export const PERSONAS: Record<string, Persona> = {
 export const persona = (country?: string): Persona => PERSONAS[country ?? 'CI'] ?? DJELI;
 /** Nom affiché dans la langue de l'écran (écriture arabe pour les pages en arabe). */
 export const personaName = (country: string | undefined, lang: string): string => { const p = persona(country); return lang === 'ar' && p.nameAr ? `${p.name} (${p.nameAr})` : p.name; };
+
+/** Remplace « Djeli » / « griot » par le nom et le rôle locaux dans des textes d'interface. */
+export const localizePersona = <T,>(obj: T, country: string | undefined, name: string): T => {
+  const mande = persona(country).image === 'mande';
+  const fix = (v: unknown): unknown => typeof v === 'string'
+    ? v.replace(/Djeli|دجيلي/g, name).replace(/\b(griot|griô)\b/gi, m => mande ? m : ({ griot: 'conseiller', 'griô': 'conselheiro', Griot: 'Conseiller' } as Record<string, string>)[m] ?? 'conseiller')
+    : Array.isArray(v) ? v.map(fix) : v;
+  if (!obj || typeof obj !== 'object') return obj;
+  return Object.fromEntries(Object.entries(obj as Record<string, unknown>).map(([k, v]) => [k, fix(v)])) as T;
+};

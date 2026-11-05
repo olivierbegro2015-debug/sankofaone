@@ -19,7 +19,7 @@ import ganda from '@/assets/persona-ganda.jpg';
 import ovambo from '@/assets/persona-ovambo.jpg';
 import makhuwa from '@/assets/persona-makhuwa.jpg';
 import ovimbundu from '@/assets/persona-ovimbundu.jpg';
-import { persona, personaName, type PersonaImage } from '@/one/djeliPersona';
+import { localizePersona, persona, personaName, type PersonaImage } from '@/one/djeliPersona';
 const PERSONA_IMG: Record<PersonaImage, string> = { mande, arab, hausa, akan, fonEwe, fang, kongo, swahili, horn, somali, southern, malagasy, creole, dinka, ganda, ovambo, makhuwa, ovimbundu };
 import { DjeliChat, useDjeliTradUi, type DjeliChatHandle } from '@/one/Djeli';
 import { useEffect, useRef, useState } from 'react';
@@ -60,7 +60,7 @@ function DjeliPage() {
   }, []);
   const trad = COUNTRY_LANGUAGES[country] ?? [];
   const official = officialLang(country);
-  const t = djeliCopy(official);
+  const t = localizePersona(djeliCopy(official), country, personaName(country, official));
   const who = persona(country);
   useEffect(() => { const root = document.documentElement; root.style.setProperty('--one-kente', flagBand(country)); try { sessionStorage.setItem(COUNTRY_KEY, country); } catch { /* ignore */ } return () => { root.style.removeProperty('--one-kente'); }; }, [country]);
   const options = kind === 'fr' ? [official] : kind === 'modern' ? INTERNATIONAL_LANGS.filter(l => l !== official) : trad;
