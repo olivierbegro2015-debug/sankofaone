@@ -9,7 +9,7 @@ import { EmailChangeEmail } from '@/lib/email-templates/email-change'
 import { ReauthenticationEmail } from '@/lib/email-templates/reauthentication'
 
 // Configuration
-const SITE_NAME = "Sankofaone"
+const SITE_NAME = "Sankofa One"
 const SENDER_DOMAIN = "notify.legalisafrica1.com"
 const ROOT_DOMAIN = "legalisafrica1.com"
 const FROM_DOMAIN = "legalisafrica1.com"
