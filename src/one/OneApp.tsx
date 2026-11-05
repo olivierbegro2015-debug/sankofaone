@@ -15,6 +15,7 @@ import { UI_LANGS, isUiLang } from './i18n';
 import { FirstBusiness } from './FirstBusiness';
 import { PartnerView } from './PartnerView';
 import { ExpertAppointments } from './ExpertAppointments';
+import { Marketplace, BusinessShop } from './Marketplace';
 import { AdminPartners } from './AdminPartners';
 import { RecordDialog } from './RecordDialog';
 import { RecordsView } from './RecordsView';
@@ -210,10 +211,10 @@ export default function OneApp() {
             {space === 'manage' && <div className="one-info-banner"><BookOpen size={20} /><span>Fiscalis : aucun taux ni calendrier fiscal n’est présumé. Tes montants sont préparatoires ; certification DGI, encaissement et comptabilisation nécessitent leurs circuits validés.</span></div>}
             {space === 'grow' && <div className="one-info-banner"><Handshake size={20} /><span>Le dossier de financement prépare une analyse du dossier. Aucun crédit n’est promis et aucun document n’est transmis à une banque depuis cet environnement.</span></div>}
           </>}
-          {space === 'support' && <ExpertAppointments key={'ap'+activeId} businessId={business.id} isOwner={business.role === 'OWNER'} />}
+          {space === 'support' && <><ExpertAppointments key={'ap'+activeId} businessId={business.id} isOwner={business.role === 'OWNER'} /><Marketplace key={'mk'+activeId} businessId={business.id} isOwner={business.role === 'OWNER'} /></>}
           {space === 'documents' && <><PageHeading title={L("Tes documents, bien gardés.")} description={L("Un coffre par entreprise. Des originaux conservés et une empreinte vérifiable.")} eyebrow="LE SOCLE DE VOS DÉMARCHES" /><DocumentsView key={activeId} business={business} documents={current.documents} onRefresh={() => void refresh()} /></>}
           {space === 'activity' && <><PageHeading title={L("Chaque action laisse une trace.")} description={L("Créations, modifications et téléchargements horodatés dans ton entreprise.")} eyebrow="JOURNAL D’ACTIVITÉ" /><ActivityView key={activeId} items={current.audit} /></>}
-          {space === 'settings' && <><PageHeading title={L("Un compte, tes entreprises.")} description={L("Retrouve ton contexte et l’état des services connectés.")} eyebrow="ONE ID & BUSINESS CORE" /><Subscriptions /><ReferralCard /><PublicProfileCard key={'pp'+business.id} business={business} /><SettingsView key={activeId} session={session} business={business} connectors={current.connectors} onBusinessCreated={async id => { await loadSession(); setActiveId(id); }} onLogout={() => void logout()} /></>}
+          {space === 'settings' && <><PageHeading title={L("Un compte, tes entreprises.")} description={L("Retrouve ton contexte et l’état des services connectés.")} eyebrow="ONE ID & BUSINESS CORE" /><Subscriptions /><ReferralCard /><PublicProfileCard key={'pp'+business.id} business={business} />{business.role === 'OWNER' && <BusinessShop key={'shop'+business.id} businessId={business.id} />}<SettingsView key={activeId} session={session} business={business} connectors={current.connectors} onBusinessCreated={async id => { await loadSession(); setActiveId(id); }} onLogout={() => void logout()} /></>}
           {space === 'admin' && session.isAdmin && <><PageHeading title={L("La plateforme, en un coup d’œil.")} description={L("Suivi des dossiers, revue des documents générés et supervision des opérations.")} eyebrow="BACK-OFFICE LEGALIS AFRICA" /><AdminView /><AdminPartners /></>}
           <footer className="one-footer"><span>SANKOFA ONE <span>·</span> {L('Par LEGALIS AFRICA')}</span><span><ShieldCheck size={13} />{countryName(business.country)} · {L('Contexte préparatoire')}</span><button onClick={() => go('support')}>{L("Besoin d’aide ?")} <ArrowRight size={13} /></button></footer>
         </>}

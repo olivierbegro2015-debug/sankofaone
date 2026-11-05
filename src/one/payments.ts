@@ -33,3 +33,8 @@ export function moduleAccess(formed: boolean, plan: PlanId | null, module: Modul
   if (!formed) return 'company';
   return moduleAllowed(plan, module) ? 'ok' : 'plan';
 }
+
+// Rendez-vous expert et commandes de la place de marché : frais de réservation Sankofa = 10 % des honoraires
+// annoncés par l'expert (arrondi au franc supérieur). Les honoraires eux-mêmes sont réglés directement à l'expert.
+export const BOOKING_FEE_RATE = 0.10;
+export const bookingFee = (fee: number | null | undefined): number | null => (typeof fee === 'number' && Number.isInteger(fee) && fee > 0 ? Math.ceil(fee * BOOKING_FEE_RATE) : null);

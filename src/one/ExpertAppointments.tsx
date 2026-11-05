@@ -4,8 +4,9 @@ import { request } from './api';
 import { APPOINTMENT_MODES, APPOINTMENT_PROFESSIONS, APPOINTMENT_STATUS } from './appointments';
 import { PROFESSION_LABELS } from './PartnerView';
 import { Button } from '@/components/ui/button';
+import { PayBookingButton } from './Marketplace';
 
-export type Appointment = { id: string; businessName: string | null; businessCity: string | null; profession: string; topic: string; mode: keyof typeof APPOINTMENT_MODES; slots: string[]; status: keyof typeof APPOINTMENT_STATUS; scheduledAt: string | null; fee: number | null; partnerNote: string | null };
+export type Appointment = { id: string; businessName: string | null; businessCity: string | null; profession: string; topic: string; mode: keyof typeof APPOINTMENT_MODES; slots: string[]; status: keyof typeof APPOINTMENT_STATUS; scheduledAt: string | null; fee: number | null; bookingFee: number | null; bookingPaidAt: string | null; partnerNote: string | null };
 const when = (iso: string) => new Date(iso).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const fcfa = (n: number) => `${n.toLocaleString('fr-FR')} FCFA`;
 
@@ -28,11 +29,13 @@ export function ExpertAppointments({ businessId, isOwner }: { businessId: string
   async function cancel(id: string) { if (!confirm('Annuler ce rendez-vous ?')) return; try { await request(`/v2/businesses/${businessId}/appointments/${id}/cancel`, { method: 'POST', body: '{}' }); await load(); } catch (err) { setError(err instanceof Error ? err.message : 'Annulation impossible.'); } }
   return <section className="one-panel pv-box">
     <h3><CalendarClock size={22} /> Rendez-vous avec un expert</h3>
-    <p>Un avocat, notaire, expert-comptable ou autre professionnel partenaire, validé par Legalis Africa et exerçant dans ton pays, choisit l’un de tes créneaux. Ses honoraires éventuels sont indiqués à la confirmation et réglés directement avec lui.</p>
+    <p>Un avocat, notaire, expert-comptable ou autre professionnel partenaire, validé par Legalis Africa et exerçant dans ton pays, choisit l’un de tes créneaux. Ses honoraires sont indiqués à la confirmation et réglés directement avec lui ; Sankofa perçoit des frais de réservation de 10 % de ces honoraires.</p>
     {items === null ? <p><LoaderCircle className="animate-spin" size={16} /> Chargement…</p> : items.length > 0 && <ul style={{ display: 'grid', gap: 10, margin: '12px 0' }}>{items.map(a => <li key={a.id} className="one-panel" style={{ padding: 12 }}>
       <strong>{PROFESSION_LABELS[a.profession]} · {APPOINTMENT_MODES[a.mode]}</strong> — <em>{APPOINTMENT_STATUS[a.status]}</em>
       <p style={{ margin: '4px 0' }}>{a.topic}</p>
       {a.scheduledAt ? <p><CheckCircle2 size={14} /> {when(a.scheduledAt)}{a.fee !== null && ` · Honoraires annoncés : ${fcfa(a.fee)}`}</p> : <p><small>Créneaux proposés : {a.slots.map(when).join(' · ')}</small></p>}
+      {isOwner && a.status === 'CONFIRMED' && a.bookingFee && !a.bookingPaidAt && <PayBookingButton kind="APPOINTMENT" targetId={a.id} amount={a.bookingFee} />}
+      {a.bookingPaidAt && <p><small>Frais de réservation payés.</small></p>}
       {a.partnerNote && <p><small>Message de l’expert : {a.partnerNote}</small></p>}
       {isOwner && (a.status === 'REQUESTED' || a.status === 'CONFIRMED') && <Button size="sm" variant="outline" onClick={() => void cancel(a.id)}><XCircle size={14} />Annuler</Button>}
     </li>)}</ul>}

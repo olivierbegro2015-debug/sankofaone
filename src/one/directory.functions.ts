@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 // Public directory: only companies whose owner chose to publish, with a fixed list of public fields.
 // "Verified" means Legalis Africa recorded a humanly checked official proof for the company.
-export type PublicBusiness = { id: string; name: string; legalForm: string; country: string; city: string; activity: string; description: string; phone: string; verified: boolean; since: string };
+export type PublicBusiness = { id: string; name: string; legalForm: string; country: string; city: string; activity: string; description: string; phone: string; verified: boolean; since: string; products?: { name: string; description: string; price: number | null }[] };
 
 type Row = { id: string; name: string; legal_form: string; country: string; city: string; activity: string; public_description: string; public_phone: string; created_at: string };
 const COLS = 'id, name, legal_form, country, city, activity, public_description, public_phone, created_at';
@@ -36,5 +36,6 @@ export const getPublicBusiness = createServerFn({ method: 'GET' })
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
     const { data: row } = await supabaseAdmin.from('businesses').select(COLS).eq('id', data.id).eq('public_profile', true).maybeSingle();
     if (!row) return null;
-    return map(row as Row, await verifiedIds([data.id]));
+    const { data: products } = await supabaseAdmin.from('business_products').select('name, description, price_fcfa').eq('business_id', data.id).eq('active', true).order('created_at').limit(30);
+    return { ...map(row as Row, await verifiedIds([data.id])), products: (products ?? []).map(p => ({ name: p.name, description: p.description ?? '', price: p.price_fcfa })) };
   });

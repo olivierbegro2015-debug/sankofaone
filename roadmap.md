@@ -15,7 +15,7 @@
 - [x] 12. Accès multi-clients : le dirigeant invite un expert-comptable/cabinet de gestion validé du même pays (3 max, préparation sans validation) ; portefeuille clients côté partenaire.
 - [x] 13. Suivi pas à pas avec délai estimé par démarche.
 - [x] 14. Rendez-vous expert : demande (1-3 créneaux), acceptation par partenaire validé du pays et de la profession, honoraires annoncés réglés hors plateforme, annulation, notifications.
-- [ ] 15. Place de marché des services partenaires.
+- [x] 15. Place de marché : prestations des experts validés par pays, commande, boutiques clients sur le profil public ; frais de réservation Sankofa 10 % via JoonaPay (aussi pour les rendez-vous). Paiement réel non testé (webhook/publication).
 - [ ] 16. Attestation de conformité interne partageable par QR code.
 - [ ] 17. Offre en marque cabinet.
 - [x] 18. Statistiques du back office (délais, blocages, revenus par pays).

@@ -134,6 +134,13 @@
       "when": 1793901244027,
       "tag": "0018_expert_appointments",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1793901547315,
+      "tag": "0019_marketplace_and_booking_fees",
+      "breakpoints": true
     }
   ]
 }
