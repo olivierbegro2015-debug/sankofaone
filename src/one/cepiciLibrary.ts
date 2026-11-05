@@ -573,5 +573,29 @@ export const CEPICI_ARCHIVED: Record<string, { url: string; sha256: string }> = 
  "OFF-036": {
   "url": "/__l5e/assets-v1/3335fccc-6c29-44c7-a67f-3a749bf981ea/cepici-1764153075.docx",
   "sha256": "867bc3fb57527346738fab0accfdad233ed7299b52f7b13b851caa48dff70319"
+ },
+ "OFF-016": {
+  "url": "/__l5e/assets-v1/f99e8576-c21c-49a3-a8c5-bd6c4ecccc84/cepici-1764153151.doc",
+  "sha256": "49016a356b501f58b4a5079a3387ba5bc1806f46d68177b7dccc2eb73f382275"
+ },
+ "OFF-017": {
+  "url": "/__l5e/assets-v1/53c8f003-8bb4-4ed5-b947-e17191212d6e/cepici-1764153182.doc",
+  "sha256": "4be57c914dfe08568d4427713b507e9e0929e3a3ecee8356235fd7ed3b696a0e"
+ },
+ "OFF-018": {
+  "url": "/__l5e/assets-v1/2afe17d4-6aba-453f-9ac6-8a0a5da20d93/cepici-1764153220.doc",
+  "sha256": "d49ad9f9cca592641f8e6e590433dfda15833c0f391f7a9f681561f24a3e4515"
+ },
+ "OFF-019": {
+  "url": "/__l5e/assets-v1/4e3822f4-b804-403d-b62e-435c67625a93/cepici-1764153329.doc",
+  "sha256": "3ae339ff1ace90d9b112f7d02c88696fe0e229042f3cacbe33e03f6dedbe9363"
+ },
+ "OFF-021": {
+  "url": "/__l5e/assets-v1/e388143c-18af-4622-93df-a93fdab99a6e/cepici-1764153379.doc",
+  "sha256": "223e1e665acb7fda426bf0137f5cddb4f3311e1ef6e5195852977a02952f1ea3"
+ },
+ "OFF-024": {
+  "url": "/__l5e/assets-v1/1cc0792c-a557-4c6a-ba46-4d3daf8588d5/cepici-1764153521.pdf",
+  "sha256": "7895e89d53c1092e0bd04dfbb4cbb89ee03b3b6f1e683968a428780ab1f572bc"
  }
 };
