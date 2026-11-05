@@ -120,6 +120,13 @@
       "when": 1793898594059,
       "tag": "0016_signature_signers_column_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1793899577435,
+      "tag": "0017_document_shares",
+      "breakpoints": true
     }
   ]
 }

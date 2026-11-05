@@ -121,6 +121,66 @@ export type Database = {
         }
         Relationships: []
       }
+      document_shares: {
+        Row: {
+          business_id: string
+          created_at: string
+          created_by: string
+          document_id: string
+          download_count: number
+          expires_at: string
+          id: string
+          last_access_at: string | null
+          max_downloads: number
+          recipient: string
+          revoked_at: string | null
+          token_hash: string
+        }
+        Insert: {
+          business_id: string
+          created_at?: string
+          created_by: string
+          document_id: string
+          download_count?: number
+          expires_at: string
+          id?: string
+          last_access_at?: string | null
+          max_downloads?: number
+          recipient: string
+          revoked_at?: string | null
+          token_hash: string
+        }
+        Update: {
+          business_id?: string
+          created_at?: string
+          created_by?: string
+          document_id?: string
+          download_count?: number
+          expires_at?: string
+          id?: string
+          last_access_at?: string | null
+          max_downloads?: number
+          recipient?: string
+          revoked_at?: string | null
+          token_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "document_shares_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "document_shares_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       documents: {
         Row: {
           business_id: string
