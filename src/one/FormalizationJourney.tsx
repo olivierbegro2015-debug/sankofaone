@@ -3,7 +3,7 @@ import { Check, Circle, Download, ExternalLink, LockKeyhole, Save } from 'lucide
 import { Button } from '@/components/ui/button';
 import { request } from './api';
 import { countryName } from './countries';
-import { dossierChecks, EVIDENCE_FIELDS, evidenceLabels, FORMALIZATION_STAGES, formalizationStageLabels, submissionDelay } from './compliance';
+import { dossierChecks, EVIDENCE_FIELDS, evidenceLabels, FORMALIZATION_STAGES, formalizationStageLabels, stageEstimate, submissionDelay } from './compliance';
 import type { Business, DocumentItem, RecordItem } from './types';
 import { PartnerLinks } from './PartnerLinks';
 import { DOMICILIATION_DURATIONS, EDFE_URL } from './simulator';
@@ -43,7 +43,7 @@ export function FormalizationJourney({ business, item, documents, onRefresh }: P
   return <section className="one-journey" aria-label={`Parcours de ${item.title}`}>
     <h3>Parcours de formalisation · {countryName(business.country)}</h3>
     {(() => { const cur = Math.max(0, FORMALIZATION_STAGES.indexOf(item.status as typeof FORMALIZATION_STAGES[number])); return <div className="one-tracker" aria-label={L("Suivi du dossier")}>
-      <ol>{FORMALIZATION_STAGES.map((stage, index) => { const state = index < cur ? 'done' : index === cur ? 'now' : 'next'; return <li key={stage} className={state} aria-current={state === 'now' ? 'step' : undefined}><span className="dot">{state === 'done' ? <Check size={14} /> : index + 1}</span><span className="lbl">{L(formalizationStageLabels[stage] ?? stage)}</span>{state === 'now' && <small>{L("Étape en cours")}</small>}</li>; })}</ol>
+      <ol>{FORMALIZATION_STAGES.map((stage, index) => { const state = index < cur ? 'done' : index === cur ? 'now' : 'next'; return <li key={stage} className={state} aria-current={state === 'now' ? 'step' : undefined}><span className="dot">{state === 'done' ? <Check size={14} /> : index + 1}</span><span className="lbl">{L(formalizationStageLabels[stage] ?? stage)}</span>{state === 'now' && <small>{L("Étape en cours")} · {L(stageEstimate(item.status, item.data))}</small>}</li>; })}</ol>
       <p className="one-tracker-pct"><b>{Math.round((cur / (FORMALIZATION_STAGES.length - 1)) * 100)} %</b> {cur < FORMALIZATION_STAGES.length - 1 ? <>· {L("Prochaine étape")} : {L(formalizationStageLabels[FORMALIZATION_STAGES[cur + 1] ?? ""] ?? "")}</> : <>· {L("Dossier terminé")}</>}</p>
     </div>; })()}
     <p className="one-journey-note">{L("Contrôles de préparation Sankofa One, non exhaustifs. Le droit OHADA commun ne remplace pas les exigences nationales, sectorielles ou liées à ton situation.")}</p>

@@ -29,3 +29,12 @@ describe('trésorerie et registre', () => {
     expect(c.rows.map(r => r.pct)).toEqual([60, 40]);
   });
 });
+import { stageEstimate } from './compliance';
+describe('suivi pas à pas', () => {
+  it('annonce 12 heures quand le dossier est complet', () => {
+    expect(stageEstimate('IN_REVIEW', { seatDocumentId: 'a', constitutionDocumentId: 'b', criminalRecordDocumentId: 'c', residenceDocumentId: 'd' })).toContain('12 heures');
+  });
+  it('annonce 3 jours maximum quand une pièce personnelle manque', () => {
+    expect(stageEstimate('IN_REVIEW', {})).toContain('3 jours maximum');
+  });
+});
