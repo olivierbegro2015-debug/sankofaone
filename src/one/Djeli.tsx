@@ -16,6 +16,7 @@ const GREETING: Record<string, string> = {
   es: 'Hola, soy **Djeli**, tu griot IA. Hablemos de tu empresa. ¿Cuál es tu proyecto hoy?',
   ar: 'مرحبًا، أنا **دجيلي**، الراوي الذكي الخاص بك. لنتحدث عن مشروعك. ما هو مشروعك اليوم؟',
 };
+const greet = (l: string): string => GREETING[l] ?? GREETING['fr'] ?? '';
 type Msg = { role: 'user' | 'assistant'; content: string };
 export type DjeliChatHandle = { startTopic: (topic: string, mode: 'text' | 'voice') => void; begin: (lang: string, mode: 'text' | 'voice') => void };
 export function DjeliChat({ ref, preferredLang, country }: { ref?: Ref<DjeliChatHandle>; preferredLang?: string; country?: string } = {}) {
@@ -44,8 +45,8 @@ export function DjeliChat({ ref, preferredLang, country }: { ref?: Ref<DjeliChat
   const tradLangs = COUNTRY_LANGUAGES[country ?? 'CI'] ?? [];
   const [lang, setLang] = useState(preferredLang ?? official);
   useEffect(() => { setLang(preferredLang ?? official); }, [preferredLang, official]);
-  const [msgs, setMsgs] = useState<Msg[]>([{ role: 'assistant', content: GREETING[official] ?? GREETING.fr }]);
-  useEffect(() => { setMsgs(m => m.length === 1 ? [{ role: 'assistant', content: GREETING[official] ?? GREETING.fr }] : m); }, [official]);
+  const [msgs, setMsgs] = useState<Msg[]>([{ role: 'assistant', content: greet(official) }]);
+  useEffect(() => { setMsgs(m => m.length === 1 ? [{ role: 'assistant', content: greet(official) }] : m); }, [official]);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
