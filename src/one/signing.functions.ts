@@ -1,0 +1,81 @@
+import { createServerFn } from '@tanstack/react-start';
+import { z } from 'zod';
+
+// Page publique de signature en série : le lien personnel (jeton aléatoire, seul son hash est stocké) identifie le signataire.
+const hex = (buf: ArrayBuffer) => Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
+const sha = async (input: string | Uint8Array) => hex(await crypto.subtle.digest('SHA-256', typeof input === 'string' ? new TextEncoder().encode(input) : input));
+const tokenSchema = z.string().regex(/^[0-9a-f]{64}$/);
+
+async function load(token: string) {
+  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+  const db = supabaseAdmin as any;
+  const { data: signer } = await db.from('signature_signers').select('*').eq('token_hash', await sha(token)).maybeSingle();
+  if (!signer) return null;
+  const { data: req } = await db.from('signature_requests').select('*').eq('id', signer.request_id).maybeSingle();
+  if (!req) return null;
+  const { data: all } = await db.from('signature_signers').select('position, name, status, signed_at').eq('request_id', req.id).order('position');
+  const { data: biz } = await db.from('businesses').select('*').eq('id', req.business_id).maybeSingle();
+  return { db, signer, req, all: (all ?? []) as { position: number; name: string; status: 'WAITING' | 'SIGNED'; signed_at: string | null }[], biz };
+}
+
+export const getSigningSession = createServerFn({ method: 'GET' })
+  .inputValidator((d: unknown) => z.object({ token: tokenSchema }).parse(d))
+  .handler(async ({ data }) => {
+    const s = await load(data.token);
+    if (!s) return { ok: false as const };
+    const { isTurn } = await import('./signingFlow');
+    return {
+      ok: true as const, title: s.req.title as string, business: (s.biz?.name ?? '') as string, status: s.req.status as string,
+      me: { name: s.signer.name as string, position: s.signer.position as number, signed: s.signer.status === 'SIGNED' },
+      myTurn: s.req.status === 'PENDING' && s.signer.status === 'WAITING' && isTurn(s.all, s.signer.position),
+      signers: s.all.map(x => ({ position: x.position, name: x.name, signed: x.status === 'SIGNED' })),
+    };
+  });
+
+export const downloadSigningDocument = createServerFn({ method: 'POST' })
+  .inputValidator((d: unknown) => z.object({ token: tokenSchema }).parse(d))
+  .handler(async ({ data }) => {
+    const s = await load(data.token);
+    if (!s || s.req.status === 'CANCELLED') throw new Error('Lien de signature invalide.');
+    const { data: doc } = await s.db.from('documents').select('name, storage_path').eq('id', s.req.current_document_id).maybeSingle();
+    const dl = await s.db.storage.from('documents').download(doc.storage_path);
+    if (dl.error || !dl.data) throw new Error('Document indisponible.');
+    const bytes = new Uint8Array(await dl.data.arrayBuffer());
+    let bin = ''; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return { name: doc.name as string, base64: btoa(bin) };
+  });
+
+export const submitSeriesSignature = createServerFn({ method: 'POST' })
+  .inputValidator((d: unknown) => z.object({ token: tokenSchema, consent: z.literal(true), signaturePng: z.string().max(700_000).regex(/^[A-Za-z0-9+/]*={0,2}$/) }).parse(d))
+  .handler(async ({ data }) => {
+    const s = await load(data.token);
+    if (!s) throw new Error('Lien de signature invalide.');
+    const { isTurn, nextSigner } = await import('./signingFlow');
+    if (s.req.status !== 'PENDING') throw new Error('Cette demande de signature n’est plus en cours.');
+    if (s.signer.status === 'SIGNED') throw new Error('Tu as déjà signé ce document.');
+    if (!isTurn(s.all, s.signer.position)) throw new Error('Ce n’est pas encore ton tour : un signataire précédent doit d’abord signer.');
+    const png = Uint8Array.from(atob(data.signaturePng), c => c.charCodeAt(0));
+    if (png.length < 200 || ![137, 80, 78, 71].every((v, i) => png[i] === v)) throw new Error('Trace ta signature avant de valider.');
+    const { data: doc } = await s.db.from('documents').select('*').eq('id', s.req.current_document_id).maybeSingle();
+    const dl = await s.db.storage.from('documents').download(doc.storage_path);
+    if (dl.error || !dl.data) throw new Error('Document indisponible.');
+    const bytes = new Uint8Array(await dl.data.arrayBuffer());
+    if ((await sha(bytes)) !== doc.checksum) throw new Error('Le contrôle d’intégrité du document a échoué.');
+    const total = s.all.length, done = s.all.filter(x => x.status === 'SIGNED').length + 1;
+    const business = { id: s.biz.id, name: s.biz.name, country: s.biz.country } as any;
+    const { signPdf } = await import('./documents.server');
+    const signed = await signPdf(s.db, business, { original: bytes, originalName: doc.name, originalChecksum: doc.checksum, signaturePng: png, signerName: s.signer.name, signerEmail: s.signer.email, signerId: s.signer.id, ip: '', viaLink: true, outName: `${String(s.req.title).replace(/\.pdf$/i, '')} — signatures ${done}/${total}` });
+    // Mise à jour conditionnelle : empêche une double signature concurrente.
+    const { data: upd } = await s.db.from('signature_signers').update({ status: 'SIGNED', signed_at: signed.signedAt, signed_document_id: signed.id }).eq('id', s.signer.id).eq('status', 'WAITING').select('id');
+    if (!upd?.length) throw new Error('Signature déjà enregistrée.');
+    const remaining = nextSigner(s.all.map(x => x.position === s.signer.position ? { ...x, status: 'SIGNED' as const } : x));
+    await s.db.from('signature_requests').update({ current_document_id: signed.id, status: remaining ? 'PENDING' : 'COMPLETED', updated_at: new Date().toISOString() }).eq('id', s.req.id);
+    // Preuve chaînée + alerte aux dirigeants.
+    const { data: prev } = await s.db.from('audit').select('hash').eq('business_id', s.biz.id).order('seq', { ascending: false }).limit(1).maybeSingle();
+    const event = { id: crypto.randomUUID(), businessId: s.biz.id, actor: `${s.signer.name} (lien de signature)`, action: remaining ? 'DOCUMENT_SIGNED' : 'SIGNATURE_COMPLETED', targetId: signed.id, createdAt: new Date().toISOString() };
+    const previousHash = String(prev?.hash ?? 'GENESIS');
+    await s.db.from('audit').insert({ id: event.id, business_id: event.businessId, actor: event.actor, action: event.action, target_id: event.targetId, created_at: event.createdAt, previous_hash: previousHash, hash: await sha(JSON.stringify({ ...event, previousHash })) });
+    const { data: owners } = await s.db.from('memberships').select('user_id').eq('business_id', s.biz.id).eq('role', 'OWNER');
+    if (owners?.length) await s.db.from('notifications').insert(owners.map((o: { user_id: string }) => ({ user_id: o.user_id, business_id: s.biz.id, title: remaining ? `${s.signer.name} a signé` : 'Toutes les signatures sont réunies', body: remaining ? `Prochain signataire : ${remaining.position}/${total}. Envoie-lui son lien.` : `« ${s.req.title} » est signé par les ${total} signataires et rangé dans « Signés ».` })));
+    return { ok: true, done, total, completed: !remaining };
+  });
