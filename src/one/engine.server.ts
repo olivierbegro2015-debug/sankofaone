@@ -5,7 +5,7 @@ import { steeringStats } from './adminStats';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { generateFormalizationDossier, generateKoraContract, generateCepiciPack } from './documents.server';
 import { koraTemplate, contractError, KORA_TEMPLATES } from './kora';
-import { countryPack, requiresStaffReview } from './countries';
+import { countryName, countryPack, requiresStaffReview } from './countries';
 import { adminScope } from './adminScope';
 import { cepiciConfigured, cepiciSubmit } from './cepici.server';
 import { alertFor } from './alerts';
@@ -581,6 +581,43 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       const pays = await q(db.from('payments').select('product,status,created_at').in('product', ['TPE', 'PME']).eq('status', 'PAID').or(`user_id.eq.${actor.id},business_id.eq.${bid}`)) as { product: string; status: string; created_at: string }[];
       if (!moduleAllowed(activePlan(pays), module)) fail(402, 'SUBSCRIPTION_REQUIRED', module === 'manage' ? 'Abonne-toi (TPE 5 000 FCFA ou PME 15 000 FCFA) pour utiliser Gérer.' : 'Ce module est inclus dans l’abonnement PME à 15 000 FCFA.');
     };
+    if (a === 'contract-review' && !b2 && method === 'POST') {
+      await requirePlan('contracts');
+      const o = object(body);
+      let bytes: Uint8Array, filename = 'contrat.pdf';
+      if (typeof o.documentId === 'string') {
+        const row = await q(db.from('documents').select('*').eq('id', o.documentId).eq('business_id', bid).maybeSingle()) as Row | null;
+        if (!row) fail(404, 'NOT_FOUND', 'Document introuvable dans cette entreprise.');
+        if (row!.mime_type !== 'application/pdf') fail(400, 'INVALID_FILE', 'Seuls les contrats PDF peuvent être analysés.');
+        const dl = await db.storage.from('documents').download(row!.storage_path);
+        if (dl.error || !dl.data) fail(500, 'INTERNAL_ERROR', 'Le document n’est pas disponible.');
+        bytes = new Uint8Array(await dl.data!.arrayBuffer()); filename = row!.name;
+      } else {
+        const b64 = o.contentBase64;
+        if (typeof b64 !== 'string' || b64.length > 7_000_000 || !/^[A-Za-z0-9+/]*={0,2}$/.test(b64)) fail(400, 'INVALID_FILE', 'Fichier PDF invalide (5 Mo maximum).');
+        bytes = b64decode(b64 as string);
+        filename = typeof o.filename === 'string' ? o.filename.slice(0, 120) : filename;
+      }
+      if (![37, 80, 68, 70].every((v, i) => bytes[i] === v)) fail(400, 'INVALID_FILE', 'Le fichier n’est pas un PDF.');
+      const { normalizeReview } = await import('./contractReview');
+      const country = countryName(business.country);
+      const ohada = Boolean(countryPack(business.country)?.ohada);
+      const prompt = `Tu es Djeli, assistant de Sankofa One. Analyse ce contrat pour une entreprise située en ${country}${ohada ? ' (espace OHADA : Actes uniformes, notamment droit commercial général et sociétés)' : ''}. Applique uniquement le droit de ${country} et, le cas échéant, l'OHADA ; ne transpose jamais le droit d'un autre pays.
+Tu signales des points d'attention, tu ne rends AUCUN avis juridique, AUCUN verdict de validité ou de conformité, et tu ne dis jamais que le contrat peut être signé. Ne cite un article de loi que si tu en es certain ; sinon décris le principe sans numéro.
+Repère : clauses déséquilibrées, pénalités ou responsabilités illimitées, résiliation unilatérale, durée et renouvellement tacite, paiement et délais, juridiction et droit applicable, confidentialité, propriété intellectuelle, données personnelles, mentions manquantes.
+Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre en 2 phrases","findings":[{"severity":"ELEVE|MOYEN|FAIBLE","clause":"article ou titre concerné","issue":"le risque, en tutoyant","suggestion":"formulation ou point à négocier"}],"missing":["clause absente utile"],"questions":["question à poser à un avocat ou au cocontractant"]}. Écris en français, tutoiement.`;
+      const { generateResponse, GatewayError } = await import('@lovable.dev/ai-gateway');
+      try {
+        const res = await generateResponse({ model: 'openai/gpt-6-astra', input: [{ role: 'user' as const, content: [{ type: 'input_text' as const, text: prompt }, { type: 'input_file' as const, filename, file_data: `data:application/pdf;base64,${b64encode(bytes)}` }] }] });
+        const out = res.output.flatMap((x: any) => x.type === 'message' ? x.content : []).map((c: any) => c.type === 'output_text' ? c.text : '').join('');
+        const review = normalizeReview(JSON.parse(out.slice(out.indexOf('{'), out.lastIndexOf('}') + 1) || '{}'));
+        await audit(bid, 'CONTRACT_REVIEWED', typeof o.documentId === 'string' ? o.documentId : crypto.randomUUID());
+        return review;
+      } catch (e) {
+        console.error('contract-review', e);
+        fail(e instanceof GatewayError && e.httpStatus === 429 ? 429 : 502, 'AI_UNAVAILABLE', e instanceof GatewayError && e.httpStatus === 429 ? 'Beaucoup de demandes, réessaie dans un instant.' : 'Djeli n’a pas pu lire ce contrat. Vérifie que le PDF contient du texte lisible.');
+      }
+    }
     if (a === 'journal' && !b2 && method === 'POST') {
       await requirePlan('journal');
       const v = validateLedger(object(body));

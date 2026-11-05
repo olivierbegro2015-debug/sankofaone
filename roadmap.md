@@ -5,7 +5,7 @@
 - [x] 8. Suivi des impayés : créances et retards sur la page factures (relances automatiques à venir avec les alertes).
 - [x] 1. Signature en série : ordre, liens personnels, relance par nouveau lien (envoi e-mail automatique en attente du domaine e-mail).
 - [x] 2. Registre légal : associés, décisions, PV d'assemblée, table de capitalisation.
-- [ ] 4. Revue de contrat reçu par Djeli (signalement de clauses, sans avis définitif).
+- [x] 4. Revue de contrat par Djeli : points d’attention classés, clauses absentes, questions pour l’avocat, sans verdict.
 - [ ] 5. Modifications statutaires en ligne (siège, capital, cession, gérant, dissolution).
 - [ ] 6. Coffre-fort : recherche plein texte, versions, partage avec partenaire.
 - [ ] 7. Import relevés bancaires / Mobile Money — accès opérateurs et banques requis.
