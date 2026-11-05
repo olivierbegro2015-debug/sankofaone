@@ -219,7 +219,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         const profession = String(b.profession ?? '');
         if (!PROFESSIONS.includes(profession)) fail(400, 'INVALID_INPUT', 'Profession non prise en charge.');
         const country = String(b.country ?? '').toUpperCase();
-        if (!COUNTRIES.some(c => c.code === country)) fail(400, 'INVALID_INPUT', 'Pays invalide.');
+        if (!countryPack(country)) fail(400, 'INVALID_INPUT', 'Pays invalide.');
         const existing = await q(db.from('partner_applications').select('status').eq('user_id', actor.id).maybeSingle()) as Row | null;
         if (existing?.status === 'APPROVED') fail(409, 'ALREADY_APPROVED', 'Ton accès partenaire est déjà actif.');
         const row = { user_id: actor.id, profession, country, organization: text(b.organization, 'Cabinet ou entreprise', 160), registration_number: text(b.registrationNumber, 'Numéro d’inscription ou d’agrément', 80), phone: text(b.phone, 'Téléphone', 30), message: b.message ? text(b.message, 'Message', 1000, false) : null, status: 'PENDING', review_note: null, reviewed_by: null, reviewed_at: null, updated_at: now() };
