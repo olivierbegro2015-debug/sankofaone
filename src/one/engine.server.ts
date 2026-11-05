@@ -63,7 +63,7 @@ const validDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinit
 
 const KORA_KEYS = ['template', ...new Set(KORA_TEMPLATES.flatMap(t => t.fields.map(f => f.key)))];
 const ALLOWED_FIELDS: Record<string, readonly string[]> = {
-  formalizations: ['companyName', 'legalForm', 'manager', 'activity', 'address', 'mandate', ...EVIDENCE_FIELDS, 'idDocumentType', 'idNumber', 'idSurname', 'idGivenNames', 'idBirthDate', 'idExpiryDate', 'idNationality', 'domiciliationMonths', 'dfeRequested', 'importExportRequested'],
+  formalizations: ['companyName', 'legalForm', 'manager', 'activity', 'address', 'mandate', ...EVIDENCE_FIELDS, 'idDocumentType', 'idNumber', 'idSurname', 'idGivenNames', 'idBirthDate', 'idExpiryDate', 'idNationality', 'domiciliationMonths', 'dfeRequested', 'importExportRequested', 'circuit', 'contributionType', 'capital', 'city'],
   invoices: ['client', 'description', 'quantity', 'unitPrice', 'currency'],
   contracts: KORA_KEYS,
   permits: ['sector', 'authority', 'source', 'expiryDate', 'notes'],
@@ -92,6 +92,9 @@ export function validateData(kind: ResourceKind, raw: unknown, previous?: Data):
   if (['financing', 'opportunities'].includes(kind) && 'amount' in result) positiveInteger(result.amount, 'Montant', kind === 'opportunities');
   for (const key of ['dueDate', 'expiryDate']) if (result[key] && !validDate(String(result[key]))) fail(400, 'INVALID_INPUT', 'Date d’échéance invalide.');
   if (kind === 'formalizations' && result.domiciliationMonths !== undefined && !['', '0', '3', '6', '12'].includes(String(result.domiciliationMonths))) fail(400, 'INVALID_INPUT', 'Durée de domiciliation invalide (3, 6 ou 12 mois).');
+  if (kind === 'formalizations' && result.circuit !== undefined && !['', 'ssp', 'notarie'].includes(String(result.circuit))) fail(400, 'INVALID_INPUT', 'Circuit invalide.');
+  if (kind === 'formalizations' && result.contributionType !== undefined && !['', 'numeraire', 'nature', 'mixte'].includes(String(result.contributionType))) fail(400, 'INVALID_INPUT', 'Nature des apports invalide.');
+  if (kind === 'formalizations' && result.capital !== undefined && String(result.capital) !== '' && !/^\d{1,13}$/.test(String(result.capital))) fail(400, 'INVALID_INPUT', 'Capital invalide.');
   if (kind === 'formalizations' && result.dfeRequested !== undefined && !['', 'oui', 'non'].includes(String(result.dfeRequested))) fail(400, 'INVALID_INPUT', 'Choix DFE invalide.');
   if (kind === 'formalizations' && result.importExportRequested !== undefined && !['', 'oui', 'non'].includes(String(result.importExportRequested))) fail(400, 'INVALID_INPUT', 'Choix code import-export invalide.');
   if (kind === 'formalizations' && result.legalForm && !LEGAL_FORMS.includes(String(result.legalForm))) fail(400, 'INVALID_INPUT', 'Forme juridique non prise en charge.');
@@ -577,7 +580,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         if (kind === 'contracts') generated.push({ id: await generateKoraContract(db, business, draft), action: 'CONTRACT_GENERATED' });
         if (kind === 'formalizations') {
           generated.push({ id: await generateFormalizationDossier(db, business, draft, actor.name), action: 'FORMALIZATION_DOSSIER_GENERATED' });
-          if (business.country === 'CI') for (const id of await generateCepiciPack(db, business, draft)) generated.push({ id, action: 'CEPICI_DRAFT_GENERATED' });
+          if (business.country === 'CI') { for (const id of await generateCepiciPack(db, business, draft)) generated.push({ id, action: 'CEPICI_DRAFT_GENERATED' }); const { generateLibraryPack } = await import('./libraryPack.server'); for (const id of await generateLibraryPack(db, business, draft, actor.name)) generated.push({ id, action: 'LIBRARY_DRAFT_GENERATED' }); }
         }
       }
       // Validation automatique (revue humaine minimale) : contrats issus d'un modèle versionné complet et factures contrôlées ; Legalis Africa contrôle a posteriori par sondage.
