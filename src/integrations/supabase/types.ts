@@ -527,6 +527,94 @@ export type Database = {
         }
         Relationships: []
       }
+      signature_requests: {
+        Row: {
+          business_id: string
+          created_at: string
+          created_by: string
+          current_document_id: string
+          document_id: string
+          id: string
+          status: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          business_id: string
+          created_at?: string
+          created_by: string
+          current_document_id: string
+          document_id: string
+          id?: string
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          business_id?: string
+          created_at?: string
+          created_by?: string
+          current_document_id?: string
+          document_id?: string
+          id?: string
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "signature_requests_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      signature_signers: {
+        Row: {
+          email: string
+          id: string
+          name: string
+          position: number
+          request_id: string
+          signed_at: string | null
+          signed_document_id: string | null
+          status: string
+          token_hash: string
+        }
+        Insert: {
+          email: string
+          id?: string
+          name: string
+          position: number
+          request_id: string
+          signed_at?: string | null
+          signed_document_id?: string | null
+          status?: string
+          token_hash: string
+        }
+        Update: {
+          email?: string
+          id?: string
+          name?: string
+          position?: number
+          request_id?: string
+          signed_at?: string | null
+          signed_document_id?: string | null
+          status?: string
+          token_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "signature_signers_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "signature_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           id: string
