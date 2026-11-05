@@ -195,9 +195,9 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 
 ## Demande du 5 nov.
 - [ ] Codes e-mail de connexion/inscription — bloqué : domaine e-mail à configurer (les e-mails par défaut contiennent un lien)
-- [ ] Organismes de formalisation des 54 pays (recherche en cours)
+- [x] Organismes de formalisation des 54 pays
 - [x] Djeli parle automatiquement la langue traditionnelle du pays
 - [x] Tableau de bord au nom du client
 - [x] Modules : création terminée puis abonnement
 - [x] Inscription : prénom et nom séparés
-- [ ] Automatiser la création/formalisation à partir des documents transmis (modèles CEPICI)
+- [x] Automatiser la création/formalisation à partir de la bibliothèque experte
