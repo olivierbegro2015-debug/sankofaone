@@ -807,6 +807,30 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       const pays = await q(db.from('payments').select('product,status,created_at').in('product', ['TPE', 'PME']).eq('status', 'PAID').or(`user_id.eq.${actor.id},business_id.eq.${bid}`)) as { product: string; status: string; created_at: string }[];
       if (!moduleAllowed(activePlan(pays), module)) fail(402, 'SUBSCRIPTION_REQUIRED', module === 'manage' ? 'Abonne-toi (TPE 5 000 FCFA ou PME 15 000 FCFA) pour utiliser Gérer.' : 'Ce module est inclus dans l’abonnement PME à 15 000 FCFA.');
     };
+    if (a === 'contract-library' && !b2 && method === 'POST') {
+      await requirePlan('contracts');
+      if (business.country !== 'CI') fail(400, 'COUNTRY_UNSUPPORTED', 'Ces modèles relèvent du droit ivoirien et de l’OHADA : ils ne sont pas disponibles pour ce pays.');
+      const o = object(body);
+      const { CONTRACT_CATALOG } = await import('./contractCatalog.data');
+      const { contractRequestError } = await import('./contractLibrary');
+      const meta = CONTRACT_CATALOG.find(x => x.id === o.contractId);
+      if (!meta) fail(404, 'NOT_FOUND', 'Modèle de contrat inconnu.');
+      const values = o.values && typeof o.values === 'object' && !Array.isArray(o.values) ? o.values as Record<string, unknown> : {};
+      const features = o.features && typeof o.features === 'object' && !Array.isArray(o.features) ? Object.fromEntries(Object.entries(o.features as Record<string, unknown>).map(([k, v]) => [k, v === true])) : {};
+      const req = { values, features, acknowledgeFormalities: o.acknowledgeFormalities === true };
+      const err = contractRequestError(meta!, req); if (err) fail(400, 'VALIDATION_ERROR', err);
+      const { buildContractDocx } = await import('./contractLibrary.server');
+      const { content, missing } = buildContractDocx(meta!, req);
+      const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+      const id = crypto.randomUUID(); const storagePath = `${bid}/${id}`;
+      const name = `Projet — ${meta!.title} — ${String(values.partie_b_nom ?? values.partie_a_nom ?? '').slice(0, 60)}`.replace(/ — $/, '').slice(0, 170) + '.docx';
+      const up = await db.storage.from('documents').upload(storagePath, content, { contentType: DOCX, upsert: false });
+      if (up.error) fail(500, 'INTERNAL_ERROR', 'Le projet n’a pas pu être enregistré.');
+      const { data: last } = await db.from('documents').select('version').eq('business_id', bid).eq('name', name).order('version', { ascending: false }).limit(1).maybeSingle();
+      await q(db.from('documents').insert({ id, business_id: bid, name, category: 'Contrats', mime_type: DOCX, size: content.length, checksum: await sha(content), version: Number(last?.version ?? 0) + 1, storage_path: storagePath }));
+      await audit(bid, 'CONTRACT_DRAFT_GENERATED', id);
+      return { documentId: id, name, missing, contentBase64: b64encode(content) };
+    }
     if (a === 'contract-review' && !b2 && method === 'POST') {
       await requirePlan('contracts');
       const o = object(body);
