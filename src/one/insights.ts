@@ -77,7 +77,7 @@ export interface LegalEvent { id: string; title: string; date: string; daysLeft:
 const addMonths = (iso: string, m: number) => { const d = new Date(iso.slice(0, 10) + 'T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() + m); return dayKey(d); };
 const ISO = /^\d{4}-\d{2}-\d{2}/;
 
-export function legalCalendar(records: RecordItem[], now = new Date(), horizonDays = 180): LegalEvent[] {
+export function legalCalendar(records: RecordItem[], now = new Date(), horizonDays = 365): LegalEvent[] {
   const today = dayKey(now);
   const left = (iso: string) => Math.round((Date.parse(iso) - Date.parse(today)) / 86_400_000);
   const out: LegalEvent[] = [];
