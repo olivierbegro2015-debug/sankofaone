@@ -623,7 +623,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       if (!b2 && method === 'GET') return listAdvisors();
       if (!b2 && method === 'POST') {
         const email = text(object(body).email, 'E-mail du partenaire', 200).trim().toLowerCase();
-        const profile = await q(db.from('profiles').select('id').ilike('email', email).maybeSingle()) as Row | null;
+        const profile = await q(db.from('profiles').select('id').ilike('email', email.replace(/[\\%_]/g, m => '\\' + m)).maybeSingle()) as Row | null;
         const candidate = profile ? await q(db.from('partner_applications').select('status, profession, country').eq('user_id', profile.id).maybeSingle()) as Row | null : null;
         const current = await listAdvisors();
         const member = profile ? await q(db.from('memberships').select('role').eq('business_id', bid).eq('user_id', profile.id).maybeSingle()) : null;
