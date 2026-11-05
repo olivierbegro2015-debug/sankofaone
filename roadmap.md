@@ -12,7 +12,7 @@
 - [x] 9. Brouillon de TVA mensuelle (CI 18 %, factures validées − TVA récupérable 445) ; IS et patente non couverts (comptes annuels et barèmes locaux requis).
 - [x] 10. Lecture des reçus par photo : reçu rangé au coffre, valeurs proposées, enregistrement après confirmation.
 - [x] 11. Tableau et prévisions de trésorerie.
-- [ ] 12. Accès multi-clients pour expert-comptable partenaire.
+- [x] 12. Accès multi-clients : le dirigeant invite un expert-comptable/cabinet de gestion validé du même pays (3 max, préparation sans validation) ; portefeuille clients côté partenaire.
 - [x] 13. Suivi pas à pas avec délai estimé par démarche.
 - [ ] 14. Rendez-vous payants avec un expert partenaire.
 - [ ] 15. Place de marché des services partenaires.
