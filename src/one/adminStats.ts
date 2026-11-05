@@ -1,5 +1,5 @@
 // Back-office steering statistics (pure, testable). Delays measured from creation to last update.
-type Row = Record<string, any>;
+type Row = { id?: string; title?: string; status?: string; business_id?: string; created_at?: string; updated_at?: string; amount?: number | string };
 export const STALE_DAYS = 7;
 const OPEN = ['DRAFT', 'IN_REVIEW', 'APPROVED', 'DEPOSIT_REPORTED'];
 const days = (a: string, b: number) => (b - Date.parse(a)) / 864e5;
