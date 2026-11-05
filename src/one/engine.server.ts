@@ -3,6 +3,7 @@
 // Every call is scoped to a verified user; membership is checked before any read or write.
 import { AMENDMENT_KEYS, amendmentError } from './amendments';
 import { steeringStats } from './adminStats';
+import { advisorError, portfolioCounts } from './partnerAccess';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { generateFormalizationDossier, generateKoraContract, generateCepiciPack } from './documents.server';
 import { koraTemplate, contractError, KORA_TEMPLATES } from './kora';
@@ -225,6 +226,18 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       const PROFESSIONS = ['notaire', 'avocat', 'conseiller_juridique', 'commissaire_justice', 'expert_comptable', 'cabinet_gestion', 'marketplace', 'courtier_assurance'];
       const shape = (r: Row | null) => r ? { id: r.id, profession: r.profession, organization: r.organization, country: r.country, registrationNumber: r.registration_number, phone: r.phone, message: r.message, status: r.status, reviewNote: r.review_note, reviewedAt: r.reviewed_at, createdAt: r.created_at } : null;
       if (parts[1] === 'me' && method === 'GET') return shape(await q(db.from('partner_applications').select('*').eq('user_id', actor.id).maybeSingle()) as Row | null);
+      if (parts[1] === 'portfolio' && method === 'GET') {
+        const app = await q(db.from('partner_applications').select('status').eq('user_id', actor.id).maybeSingle()) as Row | null;
+        if (app?.status !== 'APPROVED') fail(403, 'FORBIDDEN', 'Accès partenaire non actif.');
+        const clients = (await businessesFor()).filter(b => b.role === 'ASSISTANT');
+        if (!clients.length) return [];
+        const ids = clients.map(c => c.id);
+        const [records, journal] = await Promise.all([
+          q(db.from('records').select('business_id, kind, status').in('business_id', ids).in('kind', ['obligations', 'invoices'])) as Promise<Row[]>,
+          q(db.from('journal').select('business_id, status').in('business_id', ids)) as Promise<Row[]>,
+        ]);
+        return clients.map(c => ({ id: c.id, name: c.name, legalForm: c.legalForm, country: c.country, city: c.city, ...portfolioCounts({ records: records.filter(r => r.business_id === c.id), journal: journal.filter(j => j.business_id === c.id) }) }));
+      }
       if (parts[1] === 'apply' && method === 'POST') {
         const b = body as Record<string, unknown>;
         const profession = String(b.profession ?? '');
@@ -442,6 +455,40 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         q(db.from('audit').select('*').eq('business_id', bid).order('seq', { ascending: false }).limit(200)),
       ]);
       return { business, records: (records as Row[]).map(toRecord), journal: (journal as Row[]).map(toLedger), documents: (documents as Row[]).map(toDoc), audit: (events as Row[]).map(toAudit), connectors };
+    }
+    if (a === 'advisors') {
+      owner(business);
+      const listAdvisors = async () => {
+        const members = await q(db.from('memberships').select('user_id').eq('business_id', bid).eq('role', 'ASSISTANT')) as Row[];
+        const ids = members.map(m => m.user_id);
+        if (!ids.length) return [];
+        const [profiles, apps] = await Promise.all([
+          q(db.from('profiles').select('id, name, email').in('id', ids)) as Promise<Row[]>,
+          q(db.from('partner_applications').select('user_id, profession, organization').in('user_id', ids)) as Promise<Row[]>,
+        ]);
+        return ids.map(id => { const p = profiles.find(x => x.id === id); const ap = apps.find(x => x.user_id === id); return { userId: id, name: p?.name ?? '', email: p?.email ?? '', profession: ap?.profession ?? null, organization: ap?.organization ?? null }; });
+      };
+      if (!b2 && method === 'GET') return listAdvisors();
+      if (!b2 && method === 'POST') {
+        const email = text(object(body).email, 'E-mail du partenaire', 200).trim().toLowerCase();
+        const profile = await q(db.from('profiles').select('id').ilike('email', email).maybeSingle()) as Row | null;
+        const candidate = profile ? await q(db.from('partner_applications').select('status, profession, country').eq('user_id', profile.id).maybeSingle()) as Row | null : null;
+        const current = await listAdvisors();
+        const member = profile ? await q(db.from('memberships').select('role').eq('business_id', bid).eq('user_id', profile.id).maybeSingle()) : null;
+        const err = advisorError(candidate, business.country, current.length, Boolean(member));
+        if (err) fail(400, 'INVALID_ADVISOR', err);
+        await q(db.from('memberships').insert({ user_id: profile.id, business_id: bid, role: 'ASSISTANT' }));
+        await audit(bid, 'ADVISOR_ACCESS_GRANTED', profile.id);
+        await q(db.from('notifications').insert({ user_id: profile.id, business_id: bid, title: `Nouveau client : ${business.name}`, body: 'Le dirigeant t’a donné un accès de préparation à son entreprise.' }));
+        return listAdvisors();
+      }
+      if (b2 && method === 'DELETE') {
+        if (!/^[0-9a-f-]{36}$/i.test(b2)) fail(400, 'INVALID_INPUT', 'Partenaire invalide.');
+        await q(db.from('memberships').delete().eq('business_id', bid).eq('user_id', b2).eq('role', 'ASSISTANT'));
+        await audit(bid, 'ADVISOR_ACCESS_REVOKED', b2);
+        return listAdvisors();
+      }
+      fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
     }
     if (a === 'public' && !b2 && method === 'PATCH') {
       owner(business);
