@@ -5,7 +5,8 @@ describe('abonnements', () => {
   it('PME 15 000 FCFA', () => { expect(PLANS[1].amount).toBe(15000); expect(PAYABLE.PME.amount).toBe(15000); });
 });
 import { quote } from './simulator';
-describe('domiciliation', () => {
-  it('25 000 FCFA par mois sur 6 mois = 150 000', () => { const l = quote('SARL', { domiciliationMonths: 6 }).lines.find(x => x.label.startsWith('Domiciliation')); expect(l?.amount).toBe(150000); });
-  it('durée hors 3/6/12 ignorée', () => { expect(quote('SARL', { domiciliationMonths: 5 }).lines.some(x => x.label.startsWith('Domiciliation'))).toBe(false); });
+describe('options formalisation', () => {
+  it('le simulateur ne propose plus la domiciliation', () => { expect(quote('SARL', { monthlyRent: 100000 }).lines.some(x => x.label.startsWith('Domiciliation'))).toBe(false); });
+  it('code import-export : 30 000 FCFA sur demande', () => { expect(quote('SARL', { importExport: true }).lines.find(x => x.label === 'Code import-export')?.amount).toBe(30000); });
+  it('pas de code import-export par défaut', () => { expect(quote('SARL', {}).lines.some(x => x.label === 'Code import-export')).toBe(false); });
 });

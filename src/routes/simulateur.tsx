@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { ArrowLeft, Building2, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import logoImage from '@/assets/sankofa-one-logo-bright.png';
-import { QUESTIONS, LEGAL_FORMS, OTHER_STRUCTURES, simulate, quote, leaseFees, fcfa, DOMICILIATION_DURATIONS, type Answers } from '@/one/simulator';
+import { QUESTIONS, LEGAL_FORMS, OTHER_STRUCTURES, simulate, quote, leaseFees, fcfa, type Answers } from '@/one/simulator';
 import '@/one/simulator.css';
 import '@/one/noir.css';
 import { useUiLang } from '@/one/useUiLang';
@@ -37,7 +37,6 @@ function Simulator() {
   const w = SIM_WORDS[lang];
   const [answers, setAnswers] = useState<Answers>({});
   const [rent, setRent] = useState(0);
-  const [domMonths, setDomMonths] = useState(0);
   const [pageCountry, setPageCountry] = useState('CI');
   useEffect(() => {
     const code = new URLSearchParams(window.location.search).get('country')?.toUpperCase();
@@ -52,7 +51,7 @@ function Simulator() {
   const done = step === -1;
   const result = done ? simulate(answers) : null;
   const q = QUESTIONS[step];
-  const est = result && ivorian ? quote(result.recommended, { monthlyRent: rent, domiciliationMonths: domMonths }) : null;
+  const est = result && ivorian ? quote(result.recommended, { monthlyRent: rent }) : null;
   return <div className="sim">
     <header className="sim-top sim-top-light"><Link to="/"><img src={logoImage} alt="Sankofa One by Legalis Africa" width={1146} height={226} /></Link><select className="wl-lang" aria-label="Langue / Language" value={lang} onChange={e => { if (isUiLang(e.target.value)) setLang(e.target.value); }}>{UI_LANGS.map(([c, l]) => <option key={c} value={c}>{l}</option>)}</select></header>
     <section className="sim-pitch"><span className="sim-pitch-kicker">Sankofa One</span><h1 className="sim-pitch-title">{w.title}</h1><p>{w.pitch}</p></section>
@@ -76,14 +75,6 @@ function Simulator() {
             <div className="sim-lease">
               <label htmlFor="sim-rent">Loyer mensuel du local</label>
               <input id="sim-rent" type="number" min={0} max={1e12} step={1000} value={rent || ''} placeholder="Ex. 100 000" onChange={e => setRent(Math.min(1e12, Math.max(0, Number(e.target.value) || 0)))} />
-            </div>
-            <div className="sim-lease sim-option">
-              <label htmlFor="sim-dom">Option : domiciliation d’entreprise (si tu n’as pas de local)</label>
-              <select id="sim-dom" value={domMonths} onChange={e => setDomMonths(Number(e.target.value))}>
-                <option value={0}>Pas de domiciliation</option>
-                {DOMICILIATION_DURATIONS.map(m => <option key={m} value={m}>{m} mois · {fcfa(25000 * m)}</option>)}
-              </select>
-              <p className="sim-lease-help">25 000 FCFA par mois, sur 3, 6 ou 12 mois au choix.</p>
             </div>
             <table className="sim-table"><tbody>{est.lines.map(l => <tr key={l.label}><td>{l.label}</td><td>{fcfa(l.amount)}</td></tr>)}<tr className="total"><td>{w.total}</td><td>{fcfa(est.total)}</td></tr></tbody></table>
           </>}
