@@ -317,3 +317,4 @@
 .one-cepici-list li{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
 .one-cepici-list li>span{flex:1 1 220px}
 .one-cepici-list a{display:inline-flex;gap:4px;align-items:center;color:var(--one-gold);font-weight:600;text-decoration:none}
+.one-app .one-nav-count{background:var(--one-gold-soft,rgba(212,175,55,.18));color:#e9c46a;font-weight:700}
