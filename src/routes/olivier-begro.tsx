@@ -32,7 +32,7 @@ const CAREER = [
   ['2007 – 2008', 'POOLZONE', 'Juriste et concepteur-rédacteur', 'Appui juridique et rédaction de contenus institutionnels et commerciaux.'],
   ['2004 – 2005', 'CNPS', 'Juriste stagiaire, cellule Patrimoine', 'Dossiers patrimoniaux, recherches juridiques et notes.'],
   ['2001 – 2002', 'SIMPLEX CI', 'Assistant administratif et juridique', 'Préparation de documents et suivi des formalités.'],
-];
+] as const;
 
 const ACHIEVEMENTS = [
   ['Groupe AZALAÏ Hotels', ['Levée de fonds avec IFC et documentation juridique associée', 'Financements bancaires sécurisés', 'Transformation digitale juridique du Groupe']],
