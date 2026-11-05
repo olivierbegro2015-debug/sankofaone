@@ -4,6 +4,8 @@ import { capTable, deadlines, invoiceAmount, legalCalendar, monthGrid, monthlyRe
 import { L, appLocale } from './appI18n';
 import { STATUS_LABELS, type Workspace } from './types';
 import './insights.css';
+import { recentMonths, vatDraft } from './taxDrafts';
+import { TaxPortalLinks } from './TaxPortalLinks';
 
 const fmt = (n: number) => new Intl.NumberFormat(appLocale(), { maximumFractionDigits: 0 }).format(n);
 const dayMonth = (iso: string) => { const d = new Date(iso + 'T00:00:00Z'); return { d: d.getUTCDate(), m: new Intl.DateTimeFormat(appLocale(), { month: 'short', timeZone: 'UTC' }).format(d).replace('.', '').toUpperCase() }; };
@@ -116,6 +118,27 @@ export function TreasuryCard({ workspace }: { workspace: Workspace }) {
       <div className="ins-bars">{t.months.map(m => <div key={m.month} title={`${m.month} · ${fmt(m.net)} FCFA`}><span style={{ height: `${Math.max(3, (Math.abs(m.net) / max) * 100)}%`, opacity: m.net < 0 ? 0.45 : 1 }} /><small>{new Intl.DateTimeFormat(appLocale(), { month: 'narrow', timeZone: 'UTC' }).format(new Date(m.month + '-01T00:00:00Z'))}</small></div>)}</div>
     </div>
   </section>;
+}
+
+/** Brouillon de TVA mensuelle à partir des factures validées et des écritures de TVA récupérable. */
+export function VatDraftCard({ workspace }: { workspace: Workspace }) {
+  const months = useMemo(() => recentMonths(), []);
+  const [month, setMonth] = useState(months[0]!);
+  const d = useMemo(() => vatDraft(workspace.records, workspace.journal ?? [], workspace.business.country, month), [workspace, month]);
+  const label = (m: string) => new Intl.DateTimeFormat(appLocale(), { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(m + '-01T00:00:00Z'));
+  return <div className="ins-card"><header><div><h2>{L('Brouillon de déclaration de TVA')}</h2><p>{L('Préparé à partir de tes factures validées et de tes écritures. À vérifier avant de déclarer.')}</p></div>
+    <select value={month} onChange={e => setMonth(e.target.value)} aria-label={L('Mois à déclarer')}>{months.map(m => <option key={m} value={m}>{label(m)}</option>)}</select></header>
+    <ul className="ins-invoices">
+      <li><Circle size={16} /><strong>{L('Chiffre d’affaires hors taxe')}</strong><span>{d.invoices} {L('facture(s) validée(s)')}</span><b>{fmt(d.base)} FCFA</b></li>
+      {d.rate !== null ? <>
+        <li><Circle size={16} /><strong>{L('TVA collectée')}</strong><span>{Math.round(d.rate * 100)} %</span><b>{fmt(d.collected!)} FCFA</b></li>
+        <li><Circle size={16} /><strong>{L('TVA récupérable')}</strong><span>{L('comptes 445')}</span><b>− {fmt(d.deductible)} FCFA</b></li>
+        <li><CheckCircle2 size={16} /><strong>{d.net! >= 0 ? L('TVA à payer (estimation)') : L('Crédit de TVA (estimation)')}</strong><span /><b>{fmt(Math.abs(d.net!))} FCFA</b></li>
+      </> : <li><Circle size={16} /><strong>{L('Aucun taux de TVA validé pour ce pays')}</strong><span>{L('Seul le chiffre d’affaires est préparé.')}</span><b /></li>}
+    </ul>
+    <p className="ins-note">{L('Brouillon interne : vérifie d’abord ton régime fiscal (TVA, impôt synthétique ou autre). Seule la déclaration faite sur le portail officiel compte.')}</p>
+    {workspace.business.country === 'CI' && <TaxPortalLinks />}
+  </div>;
 }
 
 /** Registre légal : répartition du capital entre associés. */
