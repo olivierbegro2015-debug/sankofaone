@@ -1,0 +1,516 @@
+// Généré depuis la Bibliothèque Expert Sankofa 2026 (5 nov. 2026). Navigateur et serveur.
+// Les références OFF-xxx pointent vers les originaux CEPICI (non copiés) ; les modèles privés sont des projets NON OFFICIELS.
+export const LIBRARY_VERSION = 'SANKOFA-BIBLIO-2026-11-05';
+export type OfficialRef = { label: string; url: string; format: string };
+export const CEPICI_OFFICIAL: Record<string, OfficialRef> = {
+ "OFF-001": {
+  "label": "Déclaration sur l’honneur — personne physique",
+  "url": "https://www.cepici.ci/admin/pdf/codeinvestir/1752162577.pdf",
+  "format": "PDF"
+ },
+ "OFF-002": {
+  "label": "Pièces à fournir — entreprise individuelle",
+  "url": "https://www.cepici.ci/admin/pdf/codeinvestir/1767862894.pdf",
+  "format": "PDF"
+ },
+ "OFF-003": {
+  "label": "Formulaire unique personne physique",
+  "url": "https://www.cepici.ci/admin/pdf/codeinvestir/1752162607.pdf",
+  "format": "PDF"
+ },
+ "OFF-004": {
+  "label": "Pièces à fournir — SA capital égal 10 millions",
+  "url": "https://www.cepici.ci/admin/pdf/codeinvestir/1767861675.pdf",
+  "format": "PDF"
+ },
+ "OFF-005": {
+  "label": "Pièces à fournir — SA capital supérieur 10 millions",
+  "url": "https://www.cepici.ci/admin/pdf/codeinvestir/1767861887.pdf",
+  "format": "PDF"
+ },
+ "OFF-006": {
+  "label": "Déclaration sur l’honneur — personne morale",
+  "url": "https://www.cepici.ci/admin/pdf/codeinvestir/1764151978.pdf",
+  "format": "PDF"
+ },
+ "OFF-007": {
+  "label": "Liste dirigeant/gérant — modèle",
+  "url": "https://www.cepici.ci/admin/pdf/codeinvestir/1764152037.docx",
+  "format": "DOCX"
+ },
+ "OFF-008": {
+  "label": "Pièces à fournir — SARL notariée capital inférieur 10 millions",
+  "url": "https://www.cepici.ci/admin/pdf/codeinvestir/1767862485.pdf",
+  "format": "PDF"
+ },
+ "OFF-009": {
+  "label": "Pièces à fournir — SARL notariée capital supérieur 10 millions",
+  "url": "https://www.cepici.ci/admin/pdf/codeinvestir/1767862539.pdf",
+  "format": "PDF"
+ },
+ "OFF-010": {
+  "label": "Déclaration sur l’honneur SARL",
+  "url": "https://www.cepici.ci/admin/pdf/codeinvestir/1764152217.pdf",
+  "format": "PDF"
+ },
+ "OFF-011": {
+  "label": "Formulaire unique personne morale",
+  "url": "https://www.cepici.ci/admin/pdf/codeinvestir/1764152433.pdf",
+  "format": "PDF"
+ },
+ "OFF-012": {
+  "label": "Liste des gérants — modèle SARL",
+  "url": "https://www.cepici.ci/admin/pdf/codeinvestir/1764152463.docx",
+  "format": "DOCX"
+ },
+ "OFF-013": {
+  "label": "Déclaration de souscription et de versement — modèle",
+  "url": "https://www.cepici.ci/admin/pdf/codeinvestir/1764152487.docx",
+  "format": "DOCX"
+ },
+ "OFF-014": {
+  "label": "Pièces — SARL SSP capital inférieur 10 millions",
+  "url": "https://www.cepici.ci/admin/pdf/codeinvestir/1767864266.pdf",
+  "format": "PDF"
+ },
+ "OFF-015": {
+  "label": "Pièces — SARL SSP capital supérieur 10 millions",
+  "url": "https://www.cepici.ci/admin/pdf/codeinvestir/1767888435.pdf",
+  "format": "PDF"
+ },
+ "OFF-016": {
+  "label": "Statuts officiels SARLU — apports numéraire",
+  "url": "https://www.cepici.ci/admin/pdf/codeinvestir/1764153151.doc",
+  "format": "DOC"
+ },
+ "OFF-017": {
+  "label": "Statuts officiels SARLU — apports nature",
+  "url": "https://www.cepici.ci/admin/pdf/codeinvestir/1764153182.doc",
+  "format": "DOC"
+ },
+ "OFF-018": {
+  "label": "Statuts officiels SARLU — apports mixtes",
+  "url": "https://www.cepici.ci/admin/pdf/codeinvestir/1764153220.doc",
+  "format": "DOC"
+ },
+ "OFF-019": {
+  "label": "Statuts officiels SARL pluripersonnelle — apports numéraire",
+  "url": "https://www.cepici.ci/admin/pdf/codeinvestir/1764153329.doc",
+  "format": "DOC"
+ },
+ "OFF-020": {
+  "label": "Statuts officiels SARL pluripersonnelle — apports nature",
+  "url": "https://www.cepici.ci/admin/pdf/codeinvestir/1764153356.doc",
+  "format": "DOC"
+ },
+ "OFF-021": {
+  "label": "Statuts officiels SARL pluripersonnelle — apports mixtes",
+  "url": "https://www.cepici.ci/admin/pdf/codeinvestir/1764153379.doc",
+  "format": "DOC"
+ },
+ "OFF-022": {
+  "label": "Pièces — succursale notariée",
+  "url": "https://www.cepici.ci/admin/pdf/codeinvestir/1767863376.pdf",
+  "format": "PDF"
+ },
+ "OFF-023": {
+  "label": "Pièces — bureau représentation notarié",
+  "url": "https://www.cepici.ci/admin/pdf/codeinvestir/1767863454.pdf",
+  "format": "PDF"
+ },
+ "OFF-024": {
+  "label": "Déclaration sur l’honneur succursale/bureau",
+  "url": "https://www.cepici.ci/admin/pdf/codeinvestir/1764153521.pdf",
+  "format": "PDF"
+ },
+ "OFF-025": {
+  "label": "Formulaire unique personne morale — succursale/bureau",
+  "url": "https://www.cepici.ci/admin/pdf/codeinvestir/1764153542.pdf",
+  "format": "PDF"
+ },
+ "OFF-026": {
+  "label": "Liste dirigeant succursale/bureau",
+  "url": "https://www.cepici.ci/admin/pdf/codeinvestir/1764153578.docx",
+  "format": "DOCX"
+ },
+ "OFF-027": {
+  "label": "Pièces — bureau de représentation SSP",
+  "url": "https://www.cepici.ci/admin/pdf/codeinvestir/1767864448.pdf",
+  "format": "PDF"
+ },
+ "OFF-028": {
+  "label": "Pièces — SNC",
+  "url": "https://www.cepici.ci/admin/pdf/codeinvestir/1764152571.pdf",
+  "format": "PDF"
+ },
+ "OFF-029": {
+  "label": "Pièces — SAS capital inférieur 10 millions",
+  "url": "https://www.cepici.ci/admin/pdf/codeinvestir/1767888102.pdf",
+  "format": "PDF"
+ },
+ "OFF-030": {
+  "label": "Pièces — SAS capital supérieur 10 millions",
+  "url": "https://www.cepici.ci/admin/pdf/codeinvestir/1767888155.pdf",
+  "format": "PDF"
+ },
+ "OFF-031": {
+  "label": "Pièces — SCI commerciale capital inférieur 10 millions",
+  "url": "https://www.cepici.ci/admin/pdf/codeinvestir/1767863809.pdf",
+  "format": "PDF"
+ },
+ "OFF-032": {
+  "label": "Pièces — SCI commerciale capital supérieur 10 millions",
+  "url": "https://www.cepici.ci/admin/pdf/codeinvestir/1767863845.pdf",
+  "format": "PDF"
+ },
+ "OFF-033": {
+  "label": "PV dépôt acte notarié — modèle",
+  "url": "https://www.cepici.ci/admin/pdf/codeinvestir/1764152942.docx",
+  "format": "DOCX"
+ },
+ "OFF-034": {
+  "label": "PV dépôt acte notarié avec PV — modèle",
+  "url": "https://www.cepici.ci/admin/pdf/codeinvestir/1764152977.docx",
+  "format": "DOCX"
+ },
+ "OFF-035": {
+  "label": "PV dépôt acte SSP — modèle",
+  "url": "https://www.cepici.ci/admin/pdf/codeinvestir/1764153050.docx",
+  "format": "DOCX"
+ },
+ "OFF-036": {
+  "label": "PV dépôt acte SSP avec PV — modèle",
+  "url": "https://www.cepici.ci/admin/pdf/codeinvestir/1764153075.docx",
+  "format": "DOCX"
+ }
+};
+export type LibraryRoute = { authority: string; official: string[]; private: string[] };
+export const LIBRARY_ROUTES: Record<string, LibraryRoute> = {
+ "EI": {
+  "authority": "CEPICI",
+  "official": [
+   "OFF-001",
+   "OFF-002",
+   "OFF-003"
+  ],
+  "private": [
+   "01_POUVOIR_SPECIAL_CREATION",
+   "02_ATTESTATION_DOMICILIATION",
+   "03_BAIL_USAGE_PROFESSIONNEL",
+   "04_PLAN_LOCALISATION_VIERGE"
+  ]
+ },
+ "SARLU_SSP_NUMERAIRE": {
+  "authority": "CEPICI",
+  "official": [
+   "OFF-006",
+   "OFF-011",
+   "OFF-012",
+   "OFF-013",
+   "OFF-014",
+   "OFF-016",
+   "OFF-035"
+  ],
+  "private": [
+   "10_DECISION_ASSOCIE_UNIQUE",
+   "05_LISTE_DIRIGEANTS",
+   "09_DSV_PROJET_NON_NOTARIE"
+  ]
+ },
+ "SARLU_SSP_NATURE": {
+  "authority": "CEPICI",
+  "official": [
+   "OFF-006",
+   "OFF-011",
+   "OFF-014",
+   "OFF-017",
+   "OFF-035"
+  ],
+  "private": [
+   "10_DECISION_ASSOCIE_UNIQUE",
+   "05_LISTE_DIRIGEANTS",
+   "14_DRC_PROJET_SOUS_VALIDATION"
+  ]
+ },
+ "SARLU_SSP_MIXTE": {
+  "authority": "CEPICI",
+  "official": [
+   "OFF-006",
+   "OFF-011",
+   "OFF-014",
+   "OFF-018",
+   "OFF-035"
+  ],
+  "private": [
+   "10_DECISION_ASSOCIE_UNIQUE",
+   "05_LISTE_DIRIGEANTS",
+   "09_DSV_PROJET_NON_NOTARIE"
+  ]
+ },
+ "SARL_SSP_NUMERAIRE": {
+  "authority": "CEPICI",
+  "official": [
+   "OFF-006",
+   "OFF-011",
+   "OFF-013",
+   "OFF-014",
+   "OFF-019",
+   "OFF-035"
+  ],
+  "private": [
+   "05_LISTE_DIRIGEANTS",
+   "06_LISTE_ASSOCIES_ACTIONNAIRES",
+   "11_PV_AG_CONSTITUTIVE_SOCIETE"
+  ]
+ },
+ "SARL_SSP_NATURE": {
+  "authority": "CEPICI",
+  "official": [
+   "OFF-006",
+   "OFF-011",
+   "OFF-014",
+   "OFF-020",
+   "OFF-035"
+  ],
+  "private": [
+   "05_LISTE_DIRIGEANTS",
+   "06_LISTE_ASSOCIES_ACTIONNAIRES",
+   "11_PV_AG_CONSTITUTIVE_SOCIETE"
+  ]
+ },
+ "SARL_SSP_MIXTE": {
+  "authority": "CEPICI",
+  "official": [
+   "OFF-006",
+   "OFF-011",
+   "OFF-014",
+   "OFF-021",
+   "OFF-035"
+  ],
+  "private": [
+   "05_LISTE_DIRIGEANTS",
+   "06_LISTE_ASSOCIES_ACTIONNAIRES",
+   "11_PV_AG_CONSTITUTIVE_SOCIETE"
+  ]
+ },
+ "SARL_NOTARIEE": {
+  "authority": "CEPICI_NOTAIRE",
+  "official": [
+   "OFF-006",
+   "OFF-011",
+   "OFF-008",
+   "OFF-009",
+   "OFF-033"
+  ],
+  "private": [
+   "05_LISTE_DIRIGEANTS",
+   "06_LISTE_ASSOCIES_ACTIONNAIRES",
+   "11_PV_AG_CONSTITUTIVE_SOCIETE"
+  ]
+ },
+ "SASU": {
+  "authority": "CEPICI_NOTAIRE_SELON_FICHE",
+  "official": [
+   "OFF-011",
+   "OFF-029",
+   "OFF-030"
+  ],
+  "private": [
+   "STATUTS_SASU_PROJET",
+   "10_DECISION_ASSOCIE_UNIQUE"
+  ]
+ },
+ "SAS": {
+  "authority": "CEPICI_NOTAIRE_SELON_FICHE",
+  "official": [
+   "OFF-011",
+   "OFF-029",
+   "OFF-030"
+  ],
+  "private": [
+   "STATUTS_SAS_PROJET",
+   "11_PV_AG_CONSTITUTIVE_SOCIETE"
+  ]
+ },
+ "SA": {
+  "authority": "CEPICI_NOTAIRE",
+  "official": [
+   "OFF-011",
+   "OFF-004",
+   "OFF-005"
+  ],
+  "private": [
+   "STATUTS_SA_PROJET_NOTAIRE",
+   "07_ETAT_SOUSCRIPTIONS_VERSEMENTS"
+  ]
+ },
+ "SNC": {
+  "authority": "CEPICI",
+  "official": [
+   "OFF-011",
+   "OFF-028"
+  ],
+  "private": [
+   "STATUTS_SNC_PROJET"
+  ]
+ },
+ "SCS": {
+  "authority": "CEPICI_A_CONFIRMER",
+  "official": [
+   "OFF-011"
+  ],
+  "private": [
+   "STATUTS_SCS_PROJET"
+  ]
+ },
+ "GIE": {
+  "authority": "GUICHET_COMPETENT_A_CONFIRMER",
+  "official": [
+   "OFF-011"
+  ],
+  "private": [
+   "CONTRAT_GIE_PROJET"
+  ]
+ },
+ "SCI": {
+  "authority": "CEPICI_SELON_ACTIVITE",
+  "official": [
+   "OFF-011",
+   "OFF-031",
+   "OFF-032"
+  ],
+  "private": [
+   "STATUTS_SCI_PROJET"
+  ]
+ },
+ "SUCCURSALE": {
+  "authority": "CEPICI",
+  "official": [
+   "OFF-022",
+   "OFF-025"
+  ],
+  "private": [
+   "12_DECISION_OUVERTURE_SUCCURSALE"
+  ]
+ },
+ "BUREAU_REPRESENTATION": {
+  "authority": "CEPICI",
+  "official": [
+   "OFF-023",
+   "OFF-025",
+   "OFF-027"
+  ],
+  "private": [
+   "13_DECISION_OUVERTURE_BUREAU_REPRESENTATION"
+  ]
+ },
+ "SCOOPS": {
+  "authority": "REGISTRE_COOPERATIVES",
+  "official": [],
+  "private": [
+   "01_STATUTS_SCOOPS_PROJET",
+   "03_PV_CONSTITUTION_COOPERATIVE",
+   "04_LISTE_COOPERATEURS"
+  ]
+ },
+ "COOP_CA": {
+  "authority": "REGISTRE_COOPERATIVES",
+  "official": [],
+  "private": [
+   "02_STATUTS_COOP_CA_PROJET",
+   "03_PV_CONSTITUTION_COOPERATIVE",
+   "04_LISTE_COOPERATEURS"
+  ]
+ },
+ "ASSOCIATION": {
+  "authority": "DGAT_PREFECTURE",
+  "official": [],
+  "private": [
+   "01_STATUTS_ASSOCIATION",
+   "08_REGLEMENT_INTERIEUR_OSC",
+   "09_PV_AG_CONSTITUTIVE_OSC",
+   "10_LISTE_FONDATEURS_OSC",
+   "11_LISTE_DIRIGEANTS_OSC",
+   "12_LISTE_PRESENCE_OSC",
+   "13_LISTE_COMMISSAIRES_OSC",
+   "14_DECLARATION_PREALABLE_OSC",
+   "15_LETTRE_DEPOT_OSC"
+  ]
+ },
+ "ONG": {
+  "authority": "DGAT_PREFECTURE",
+  "official": [],
+  "private": [
+   "02_STATUTS_ONG",
+   "08_REGLEMENT_INTERIEUR_OSC",
+   "09_PV_AG_CONSTITUTIVE_OSC",
+   "10_LISTE_FONDATEURS_OSC",
+   "11_LISTE_DIRIGEANTS_OSC",
+   "12_LISTE_PRESENCE_OSC",
+   "13_LISTE_COMMISSAIRES_OSC",
+   "14_DECLARATION_PREALABLE_OSC",
+   "15_LETTRE_DEPOT_OSC"
+  ]
+ },
+ "CULTUELLE": {
+  "authority": "DGAT_PREFECTURE",
+  "official": [],
+  "private": [
+   "03_STATUTS_ORGANISATION_CULTUELLE",
+   "08_REGLEMENT_INTERIEUR_OSC",
+   "09_PV_AG_CONSTITUTIVE_OSC",
+   "14_DECLARATION_PREALABLE_OSC"
+  ]
+ },
+ "RESEAU_FEDERATION_OSC": {
+  "authority": "DGAT_PREFECTURE",
+  "official": [],
+  "private": [
+   "04_STATUTS_FEDERATION_OSC",
+   "08_REGLEMENT_INTERIEUR_OSC",
+   "09_PV_AG_CONSTITUTIVE_OSC",
+   "14_DECLARATION_PREALABLE_OSC"
+  ]
+ },
+ "PLATEFORME_CONFEDERATION_OSC": {
+  "authority": "DGAT_PREFECTURE",
+  "official": [],
+  "private": [
+   "05_STATUTS_CONFEDERATION_OSC",
+   "08_REGLEMENT_INTERIEUR_OSC",
+   "09_PV_AG_CONSTITUTIVE_OSC",
+   "14_DECLARATION_PREALABLE_OSC"
+  ]
+ },
+ "REPRESENTATION_OSC_ETRANGERE": {
+  "authority": "DGAT_PREFECTURE",
+  "official": [],
+  "private": [
+   "16_MANDAT_REPRESENTATION_OSC_ETRANGERE",
+   "14_DECLARATION_PREALABLE_OSC",
+   "15_LETTRE_DEPOT_OSC"
+  ]
+ },
+ "FONDATION_UTILITE_PUBLIQUE": {
+  "authority": "MINISTERE_INTERIEUR_AUTORISATION",
+  "official": [],
+  "private": [
+   "06_PROJET_FONDATION_UTILITE_PUBLIQUE_A_VALIDER",
+   "17_NOTE_PROGRAMME_FONDATION",
+   "18_ACTE_DOTATION_FONDATION_PROJET",
+   "19_BUDGET_TRIENNAL_FONDATION",
+   "20_DEMANDE_AUTORISATION_FONDATION"
+  ]
+ },
+ "FONDATION_ENTREPRISE": {
+  "authority": "MINISTERE_INTERIEUR_AUTORISATION",
+  "official": [],
+  "private": [
+   "07_PROJET_FONDATION_ENTREPRISE_A_VALIDER",
+   "17_NOTE_PROGRAMME_FONDATION",
+   "18_ACTE_DOTATION_FONDATION_PROJET",
+   "19_BUDGET_TRIENNAL_FONDATION",
+   "20_DEMANDE_AUTORISATION_FONDATION"
+  ]
+ }
+};
