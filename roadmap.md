@@ -3,7 +3,7 @@
 ## Améliorations legaltech/taxtech validées — 5 novembre (« tout »)
 - [x] 3. Calendrier juridique : fins de contrats et approbation annuelle des comptes (rappels indicatifs).
 - [x] 8. Suivi des impayés : créances et retards sur la page factures (relances automatiques à venir avec les alertes).
-- [ ] 1. Signature en série multi-signataires avec ordre et relances.
+- [x] 1. Signature en série : ordre, liens personnels, relance par nouveau lien (envoi e-mail automatique en attente du domaine e-mail).
 - [x] 2. Registre légal : associés, décisions, PV d'assemblée, table de capitalisation.
 - [ ] 4. Revue de contrat reçu par Djeli (signalement de clauses, sans avis définitif).
 - [ ] 5. Modifications statutaires en ligne (siège, capital, cession, gérant, dissolution).
