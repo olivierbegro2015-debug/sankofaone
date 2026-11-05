@@ -130,4 +130,15 @@ export const COUNTRY_LANGUAGES: Record<string, string[]> = {
   LS: ['st', 'zu', 'xh'], SZ: ['ss', 'zu', 'ts'], MG: ['mg'], MU: ['mfe', 'bho'], SC: ['crs'],
 };
 export const INTERNATIONAL_LANGS = ['fr', 'en', 'pt', 'es', 'ar'];
+// Official modern language Djeli uses first in each country (fr by default).
+const OFFICIAL_BY_LANG: Record<string, string[]> = {
+  en: ['NG', 'GH', 'KE', 'UG', 'TZ', 'ZA', 'ZM', 'ZW', 'MW', 'BW', 'NA', 'LS', 'SZ', 'LR', 'SL', 'GM', 'SS', 'ET', 'ER'],
+  pt: ['AO', 'MZ', 'GW', 'CV', 'ST'],
+  es: ['GQ'],
+  ar: ['MA', 'DZ', 'TN', 'LY', 'EG', 'SD', 'MR', 'SO'],
+};
+export function officialLang(country: string): string {
+  for (const [l, cs] of Object.entries(OFFICIAL_BY_LANG)) if (cs.includes(country)) return l;
+  return 'fr';
+}
 export const languageName = (code: string) => LANGUAGES.find(([c]) => c === code)?.[1] ?? code;
