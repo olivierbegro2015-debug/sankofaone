@@ -4,11 +4,18 @@ import { useServerFn } from '@tanstack/react-start';
 import { Mic, MicOff, Send, Volume2, VolumeX } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { askAssistant, djeliSpeak } from './assistant.functions';
-import { LANGUAGES, languageName } from './simulator';
+import { COUNTRY_LANGUAGES, INTERNATIONAL_LANGS, languageName, officialLang } from './simulator';
 import { DJELI_ACTIONS, parseDjeliActions, parseDjeliFills } from './djeliActions';
 import { savePendingFill } from './djeliFill';
 import '@/one/simulator.css';
 
+const GREETING: Record<string, string> = {
+  fr: 'Bonjour, je suis **Djeli**, ton griot IA. Parlons de ton entreprise. Quel est ton projet aujourd’hui ?',
+  en: 'Hello, I am **Djeli**, your AI griot. Let’s talk about your business. What is your project today?',
+  pt: 'Olá, sou o **Djeli**, o teu griô IA. Vamos falar da tua empresa. Qual é o teu projeto hoje?',
+  es: 'Hola, soy **Djeli**, tu griot IA. Hablemos de tu empresa. ¿Cuál es tu proyecto hoy?',
+  ar: 'مرحبًا، أنا **دجيلي**، الراوي الذكي الخاص بك. لنتحدث عن مشروعك. ما هو مشروعك اليوم؟',
+};
 type Msg = { role: 'user' | 'assistant'; content: string };
 export type DjeliChatHandle = { startTopic: (topic: string, mode: 'text' | 'voice') => void; begin: (lang: string, mode: 'text' | 'voice') => void };
 export function DjeliChat({ ref, preferredLang, country }: { ref?: Ref<DjeliChatHandle>; preferredLang?: string; country?: string } = {}) {
@@ -33,9 +40,12 @@ export function DjeliChat({ ref, preferredLang, country }: { ref?: Ref<DjeliChat
     rec.current = r;
     try { r.start(); setListening(true); } catch { setListening(false); setText(topic ? `Je souhaite parler de : ${topic}. ` : ''); }
   }
-  const [lang, setLang] = useState('fr');
-  useEffect(() => { if (preferredLang) setLang(preferredLang); }, [preferredLang]);
-  const [msgs, setMsgs] = useState<Msg[]>([{ role: 'assistant', content: 'Bonjour, je suis **Djeli**, ton griot IA. Parlons de ton entreprise dans ta langue. Quel est ton projet aujourd’hui ?' }]);
+  const official = officialLang(country ?? 'CI');
+  const tradLangs = COUNTRY_LANGUAGES[country ?? 'CI'] ?? [];
+  const [lang, setLang] = useState(preferredLang ?? official);
+  useEffect(() => { setLang(preferredLang ?? official); }, [preferredLang, official]);
+  const [msgs, setMsgs] = useState<Msg[]>([{ role: 'assistant', content: GREETING[official] ?? GREETING.fr }]);
+  useEffect(() => { setMsgs(m => m.length === 1 ? [{ role: 'assistant', content: GREETING[official] ?? GREETING.fr }] : m); }, [official]);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -65,7 +75,7 @@ export function DjeliChat({ ref, preferredLang, country }: { ref?: Ref<DjeliChat
   } }));
   return <section ref={panel} className="sim-card sim-chat" aria-label="Conversation avec Djeli">
     <div className="sim-chat-head"><div className="flex items-center gap-2"><span className="sim-avatar" aria-hidden>D</span><div><b>Djeli</b><div className="sim-note">IA vocale et guide SANKOFA ONE</div></div></div>
-      <div className="flex min-w-0 items-center gap-1"><Button type="button" size="icon" variant="ghost" aria-label={voice ? 'Couper la voix de Djeli' : 'Activer la voix de Djeli'} onClick={() => { setVoice(v => !v); player.current?.pause(); }}>{voice ? <Volume2 /> : <VolumeX />}</Button><select aria-label="Langue" value={lang} onChange={e => setLang(e.target.value)}><optgroup label="Langues internationales">{LANGUAGES.slice(0, 5).map(([c, l]) => <option key={c} value={c}>{l}</option>)}</optgroup><optgroup label="Langues traditionnelles africaines">{[...LANGUAGES.slice(5)].sort((a, b) => a[1].localeCompare(b[1], 'fr')).map(([c, l]) => <option key={c} value={c}>{l}</option>)}</optgroup></select></div></div>
+      <div className="flex min-w-0 items-center gap-1"><Button type="button" size="icon" variant="ghost" aria-label={voice ? 'Couper la voix de Djeli' : 'Activer la voix de Djeli'} onClick={() => { setVoice(v => !v); player.current?.pause(); }}>{voice ? <Volume2 /> : <VolumeX />}</Button><select aria-label="Langue" value={lang} onChange={e => setLang(e.target.value)}><optgroup label="Langue officielle"><option value={official}>{languageName(official)}</option></optgroup><optgroup label="Autres langues modernes">{INTERNATIONAL_LANGS.filter(c => c !== official).map(c => <option key={c} value={c}>{languageName(c)}</option>)}</optgroup>{tradLangs.length > 0 && <optgroup label="Langues traditionnelles du pays">{tradLangs.map(c => <option key={c} value={c}>{languageName(c)}</option>)}</optgroup>}</select></div></div>
     <div className="sim-msgs" role="log" aria-live="polite" aria-label="Messages">{msgs.map((m, i) => <div key={i} className={`sim-msg ${m.role}`}>{m.role === 'assistant' ? (() => { const f = parseDjeliFills(m.content); const p = parseDjeliActions(f.text); return <><ReactMarkdown>{p.text}</ReactMarkdown>{f.fills.length > 0 && <div className="djeli-actions">{f.fills.map((fl, j) => <Button key={j} type="button" size="sm" onClick={() => { const list = Object.entries(fl.values).map(([k, v]) => `• ${k} : ${v}`).join('\n'); if (confirm(`Djeli va préremplir « ${DJELI_ACTIONS[fl.target].label} » :\n${list}\n\nTu vérifieras et confirmeras avant l’envoi.`)) { savePendingFill(fl.values); location.assign(DJELI_ACTIONS[fl.target].href); } }}>✎ Préremplir : {DJELI_ACTIONS[fl.target].label}</Button>)}</div>}{p.actions.length > 0 && <div className="djeli-actions">{p.actions.map(a => <Button key={a} type="button" size="sm" variant="outline" onClick={() => { if (confirm(`Confirmer : ${DJELI_ACTIONS[a].label} ?`)) location.assign(DJELI_ACTIONS[a].href); }}>✓ {DJELI_ACTIONS[a].label}</Button>)}</div>}</>; })() : m.content}</div>)}{busy && <div className="sim-msg assistant sim-note">Djeli écrit…</div>}<div ref={end} /></div>
     <form className="sim-compose" onSubmit={e => { e.preventDefault(); void send(); }}><textarea ref={input} aria-label="Ton message à Djeli" rows={2} value={text} maxLength={4000} placeholder={listening ? 'Djeli t’écoute…' : 'Écris ton message…'} onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send(); } }} /><Button type="button" size="icon" variant={listening ? 'default' : 'outline'} aria-label={listening ? 'Arrêter l’écoute' : 'Parler à Djeli'} disabled={busy} onClick={() => listen()}>{listening ? <MicOff /> : <Mic />}</Button><Button type="submit" size="icon" disabled={busy || !text.trim()} aria-label="Envoyer"><Send /></Button></form>
     <p className="sim-note">Les langues traditionnelles sont en cours de validation par des locuteurs natifs. Ne partage pas de pièce d’identité ici.</p>
