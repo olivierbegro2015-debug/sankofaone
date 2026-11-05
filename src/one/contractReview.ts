@@ -15,7 +15,7 @@ export function normalizeReview(raw: unknown): ContractReview {
   const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const findings = (Array.isArray(o.findings) ? o.findings : []).map(f => {
     const x = (f && typeof f === 'object' ? f : {}) as Record<string, unknown>;
-    const sev = String(x.severity ?? '').toUpperCase().replace('É', 'E');
+    const sev = String(x.severity ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
     return { severity: (['ELEVE', 'MOYEN', 'FAIBLE'].includes(sev) ? sev : 'MOYEN') as Severity, clause: str(x.clause, 120), issue: str(x.issue, 500), suggestion: str(x.suggestion, 500) };
   }).filter(f => f.issue && !VERDICT.test(f.issue)).sort((a, b) => RANK[a.severity] - RANK[b.severity]).slice(0, 15);
   const summary = str(o.summary, 600);
