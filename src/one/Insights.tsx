@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { ArrowRight, CheckCircle2, ChevronLeft, ChevronRight, Circle, Clock3 } from 'lucide-react';
-import { deadlines, invoiceAmount, legalCalendar, monthGrid, monthlyRevenue, readinessScore, receivables } from './insights';
+import { capTable, deadlines, invoiceAmount, legalCalendar, monthGrid, monthlyRevenue, readinessScore, receivables, treasury } from './insights';
 import { L, appLocale } from './appI18n';
 import { STATUS_LABELS, type Workspace } from './types';
 import './insights.css';
@@ -99,5 +99,30 @@ function ReceivablesCard({ workspace }: { workspace: Workspace }) {
   return <div className="ins-card">
     <header><div><h2>{L('À encaisser')}</h2><p>{fmt(r.total)} FCFA · {L('dont en retard')} {fmt(r.overdueTotal)} FCFA</p></div></header>
     <ul className="ins-invoices">{r.items.slice(0, 5).map(i => <li key={i.id}><Clock3 size={16} /><strong>{i.title}</strong><span>{i.client}</span><b>{fmt(i.amount)} FCFA</b><em className={i.overdue ? 'late' : ''}>{i.overdue ? `${L('Retard')} · ${i.ageDays} ${L('jours')}` : `${i.ageDays} ${L('jours')}`}</em></li>)}</ul>
+  </div>;
+}
+
+/** Trésorerie : solde des comptes de classe 5, encaissements attendus et prévision. */
+export function TreasuryCard({ workspace }: { workspace: Workspace }) {
+  const t = useMemo(() => treasury(workspace.journal ?? [], workspace.records), [workspace]);
+  const max = Math.max(1, ...t.months.map(m => Math.abs(m.net)));
+  return <section className="ins-pilot">
+    <div className="ins-kpis">
+      <div className="ins-kpi dark"><small>{L('Trésorerie disponible')}</small><strong>{fmt(t.balance)} <sub>FCFA</sub></strong></div>
+      <div className="ins-kpi"><small>{L('Encaissements attendus')}</small><strong>{fmt(t.incoming)} <sub>FCFA</sub></strong></div>
+      <div className="ins-kpi"><small>{L('Prévision')}</small><strong>{fmt(t.forecast)} <sub>FCFA</sub></strong>{t.low && <em className="late">{L('Trésorerie basse')}</em>}</div>
+    </div>
+    <div className="ins-card"><header><div><h2>{L('Mouvements de trésorerie')}</h2><p>{L('Banques, Mobile Money et caisse (comptes 5) sur 6 mois')}</p></div></header>
+      <div className="ins-bars">{t.months.map(m => <div key={m.month} title={`${m.month} · ${fmt(m.net)} FCFA`}><span style={{ height: `${Math.max(3, (Math.abs(m.net) / max) * 100)}%`, opacity: m.net < 0 ? 0.45 : 1 }} /><small>{new Intl.DateTimeFormat(appLocale(), { month: 'narrow', timeZone: 'UTC' }).format(new Date(m.month + '-01T00:00:00Z'))}</small></div>)}</div>
+    </div>
+  </section>;
+}
+
+/** Registre légal : répartition du capital entre associés. */
+export function CapTable({ workspace }: { workspace: Workspace }) {
+  const c = useMemo(() => capTable(workspace.records), [workspace]);
+  if (!c.rows.length) return null;
+  return <div className="ins-card"><header><div><h2>{L('Répartition du capital')}</h2><p>{fmt(c.total)} {L('parts')}</p></div></header>
+    <ul className="ins-invoices">{c.rows.map(r => <li key={r.id}><Circle size={16} /><strong>{r.name}</strong><span>{r.role}</span><b>{fmt(r.shares)} {L('parts')}</b><em className="ok">{r.pct} %</em></li>)}</ul>
   </div>;
 }

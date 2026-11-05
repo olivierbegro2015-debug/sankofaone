@@ -62,8 +62,10 @@ export function RecordDialog({ kind, business, item, onClose, onSaved }: Props) 
   );
   const submit = async (event: FormEvent) => {
     event.preventDefault(); setError('');
-    if (!title.trim()) return setError('Donne un nom à ce dossier.');
+    const finalTitle = title.trim() || (kind === 'registry' ? String(values.name ?? '').trim() : '');
+    if (!finalTitle) return setError('Donne un nom à ce dossier.');
     const data: Values = { ...values };
+    if (kind === 'registry') for (const key of ['shares', 'contribution']) { if (data[key] === '' || data[key] === undefined) delete data[key]; else data[key] = Number(data[key]); }
     if (kind === 'contracts') { for (const f of (koraTemplate(data.template)?.fields ?? [])) if (f.type === 'number' && data[f.key] !== '' && data[f.key] !== undefined) data[f.key] = Number(data[f.key]); }
     for (const key of kind === 'invoices' ? ['quantity', 'unitPrice'] : kind === 'financing' || kind === 'opportunities' ? ['amount'] : []) {
       const number = Number(data[key]);
@@ -76,7 +78,7 @@ export function RecordDialog({ kind, business, item, onClose, onSaved }: Props) 
     }
     setPending(true);
     try {
-      await request(`/v2/businesses/${business.id}/${kind}${item ? `/${item.id}` : ''}`, { method: item ? 'PATCH' : 'POST', body: JSON.stringify({ title: title.trim(), data }) });
+      await request(`/v2/businesses/${business.id}/${kind}${item ? `/${item.id}` : ''}`, { method: item ? 'PATCH' : 'POST', body: JSON.stringify({ title: finalTitle, data }) });
       onSaved();
     } catch (err) { setError(err instanceof Error ? err.message : L("Impossible d’enregistrer. Réessaie.")); }
     finally { setPending(false); }
@@ -88,7 +90,7 @@ export function RecordDialog({ kind, business, item, onClose, onSaved }: Props) 
       {kind === 'formalizations' && !item && <ol className="one-r-steps" aria-label={L("Étapes de la création")}>{[['Ton projet', 'Terminé'], ['Informations', 'Étape actuelle'], ['Documents', 'À venir'], ['Validation', 'À venir']].map(([t, s], i) => <li key={t} className={i === 0 ? 'done' : i === 1 ? 'now' : ''}><b>{i === 0 ? <Check size={13} /> : i + 1}</b><span><strong>{L(t)}</strong><small>{L(s)}</small></span></li>)}</ol>}
       {kind === 'formalizations' && !item && <p className="one-r-build-note"><Check size={14} />{L("Ton dossier se construit : les documents juridiques sont préparés dès l’enregistrement, puis contrôlés avant tout dépôt.")}</p>}
       <form onSubmit={submit}>
-        <div className="one-r-form-grid"><label className="one-r-field one-r-full" htmlFor={`${fieldId}-title`}><span>{L("Nom du dossier *")}</span><input id={`${fieldId}-title`} value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={160} placeholder={kind === 'invoices' ? L("Ex. Prestations de novembre") : kind === 'formalizations' ? L("Ex. Création de ma SARLU") : L("Un nom pour retrouver facilement ce dossier")} disabled={pending} /></label>
+        <div className="one-r-form-grid"><label className="one-r-field one-r-full" htmlFor={`${fieldId}-title`}><span>{L("Nom du dossier *")}</span><input id={`${fieldId}-title`} value={title} onChange={(e) => setTitle(e.target.value)} required={kind !== 'registry'} maxLength={160} placeholder={kind === 'invoices' ? L("Ex. Prestations de novembre") : kind === 'formalizations' ? L("Ex. Création de ma SARLU") : L("Un nom pour retrouver facilement ce dossier")} disabled={pending} /></label>
           {kind === 'formalizations' && <>
             {input('companyName', 'Dénomination de l’entreprise')}
             <label className="one-r-field" htmlFor={`${fieldId}-form`}><span>{L("Forme juridique *")}</span><select id={`${fieldId}-form`} value={String(values.legalForm)} onChange={(e) => set('legalForm', e.target.value)} disabled={pending}>{['EI', 'SARLU', 'SARL', 'SASU', 'SAS', 'SA', 'SCOOPS', 'COOP-CA', 'ASSOCIATION', 'ONG', 'FONDATION'].map((form) => <option key={form}>{form}</option>)}</select></label>
