@@ -24,6 +24,8 @@ export const getSharedDocument = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => {
     const s = await load(data.token);
     if (!s) return { ok: false as const };
+    // Lien révoqué, expiré ou épuisé : seul l'état est renvoyé, aucune information sur le document.
+    if (s.state !== 'ACTIVE') return { ok: true as const, state: s.state, name: '', size: 0, version: 0, checksum: '', business: '', recipient: '', expiresAt: '', remaining: 0 };
     return { ok: true as const, state: s.state, name: s.doc.name as string, size: s.doc.size as number, version: s.doc.version as number, checksum: s.doc.checksum as string, business: (s.biz?.name ?? '') as string, recipient: s.share.recipient as string, expiresAt: s.share.expires_at as string, remaining: Math.max(0, s.share.max_downloads - s.share.download_count) as number };
   });
 
