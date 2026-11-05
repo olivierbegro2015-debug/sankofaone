@@ -33,16 +33,27 @@ import '@/one/simulator.css';
 import '@/one/noir.css';
 
 export const Route = createFileRoute('/djeli')({
-  head: () => ({
-    meta: [
-      { title: 'Djeli, le griot IA de Sankofa One' },
-      { name: 'description', content: 'Djeli, l’IA vocale de Sankofa One, te guide pour créer, gérer, sécuriser et développer ton entreprise, dans ta langue.' },
-      { property: 'og:title', content: 'Djeli, le griot IA de Sankofa One' },
-      { property: 'og:description', content: 'Pose tes questions à Djeli, à l’écrit ou vocalement, sur toute la vie de ton entreprise.' },
+  validateSearch: (s: Record<string, unknown>): { country?: string; lang?: string } => ({
+    ...(typeof s.country === 'string' ? { country: s.country.toUpperCase() } : {}),
+    ...(typeof s.lang === 'string' ? { lang: s.lang } : {}),
+  }),
+  head: ({ match }) => {
+    const c = match.search.country && COUNTRIES.some(x => x.code === match.search.country) ? match.search.country : undefined;
+    const p = persona(c);
+    const n = personaName(c, 'fr');
+    const role = p.image === 'mande' ? 'le griot IA' : 'le conseiller IA';
+    const pays = c ? ` (${COUNTRIES.find(x => x.code === c)?.name ?? c})` : '';
+    const title = `${n}, ${role} de Sankofa One${pays}`;
+    return { meta: [
+      { title },
+      { name: 'description', content: `${n}, l’IA vocale de Sankofa One, te guide pour créer, gérer, sécuriser et développer ton entreprise, dans ta langue.` },
+      { property: 'og:title', content: title },
+      { property: 'og:description', content: `Pose tes questions à ${n}, à l’écrit ou vocalement, sur toute la vie de ton entreprise.` },
       { property: 'og:type', content: 'website' },
       { name: 'twitter:card', content: 'summary' },
-    ],
-  }),
+      { name: 'twitter:title', content: title },
+    ] };
+  },
   component: DjeliPage,
 });
 
