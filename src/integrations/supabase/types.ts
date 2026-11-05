@@ -301,6 +301,57 @@ export type Database = {
           },
         ]
       }
+      partner_applications: {
+        Row: {
+          country: string
+          created_at: string
+          id: string
+          message: string | null
+          organization: string
+          phone: string
+          profession: string
+          registration_number: string
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          country: string
+          created_at?: string
+          id?: string
+          message?: string | null
+          organization: string
+          phone: string
+          profession: string
+          registration_number: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          country?: string
+          created_at?: string
+          id?: string
+          message?: string | null
+          organization?: string
+          phone?: string
+          profession?: string
+          registration_number?: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       payments: {
         Row: {
           amount: number
