@@ -14,7 +14,7 @@ import somali from '@/assets/persona-somali.jpg';
 import southern from '@/assets/persona-southern.jpg';
 import malagasy from '@/assets/persona-malagasy.jpg';
 import creole from '@/assets/persona-creole.jpg';
-import { persona, type PersonaImage } from '@/one/djeliPersona';
+import { persona, personaName, type PersonaImage } from '@/one/djeliPersona';
 const PERSONA_IMG: Record<PersonaImage, string> = { mande, arab, hausa, akan, fonEwe, fang, kongo, swahili, horn, somali, southern, malagasy, creole };
 import { DjeliChat, useDjeliTradUi, type DjeliChatHandle } from '@/one/Djeli';
 import { useEffect, useRef, useState } from 'react';
@@ -69,7 +69,7 @@ function DjeliPage() {
       <img src={PERSONA_IMG[who.image]} alt={`${who.name}, ${who.role} (tradition ${who.people})`} width={1024} height={1024} />
       <div lang={official} dir={official === 'ar' ? 'rtl' : undefined}>
         <span className="djeli-chip">{t.chip}</span>
-        <h1>{t.hello} <b>{who.name}</b>.</h1>
+        <h1>{t.hello} <b>{personaName(country, official)}</b>.</h1>
         <p>{t.sub}</p>
         <div className="djeli-topics" aria-label={t.topicsLabel} lang={tu ? chosen : undefined}>{topics.map(x => <div key={x} className="djeli-topic"><Button variant="outline" className="djeli-topic-text" onClick={() => chat.current?.startTopic(x, 'text')} title={`${writeAbout} : ${x}`}><MessageCircle size={16} />{x}</Button><Button variant="ghost" size="icon" aria-label={`${voiceAbout} : ${x}`} title={`${voiceAbout} : ${x}`} onClick={() => chat.current?.startTopic(x, 'voice')}><Mic size={16} /></Button></div>)}</div>
       </div>

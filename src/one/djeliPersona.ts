@@ -5,11 +5,11 @@
  * `review: true` = choix par défaut à faire valider par un locuteur ou un spécialiste du pays.
  */
 export type PersonaImage = 'mande' | 'arab' | 'hausa' | 'akan' | 'fonEwe' | 'fang' | 'kongo' | 'swahili' | 'horn' | 'somali' | 'southern' | 'malagasy' | 'creole';
-export type Persona = { name: string; role: string; people: string; image: PersonaImage; instrument: string; review?: boolean };
+export type Persona = { name: string; nameAr?: string; role: string; people: string; image: PersonaImage; instrument: string; review?: boolean };
 
 const P = (name: string, role: string, people: string, image: PersonaImage, instrument: string, review = false): Persona => ({ name, role, people, image, instrument, review });
 const DJELI = P('Djeli', 'griot', 'malinké, dioula et bambara', 'mande', 'kora');
-const RAWI = P('Rawi', 'conteur (al-rāwī)', 'arabe', 'arab', 'oud');
+const RAWI: Persona = { ...P('Rawi', 'conteur (al-rāwī)', 'arabe', 'arab', 'oud'), nameAr: 'الراوي' };
 const MAROKI = P('Maroki', 'chantre de louanges', 'haoussa', 'hausa', 'kalangu');
 const NZONZI = (review = false) => P('Nzonzi', 'orateur et médiateur des palabres', 'kongo', 'kongo', 'likembe', review);
 const MSHAURI = (people = 'swahili', review = false) => P('Mshauri', 'conseiller', people, 'swahili', 'nyatiti', review);
@@ -44,3 +44,5 @@ export const PERSONAS: Record<string, Persona> = {
   KM: P('Fundi', 'maître et conseiller', 'comorienne', 'creole', 'gambusi', true),
 };
 export const persona = (country?: string): Persona => PERSONAS[country ?? 'CI'] ?? DJELI;
+/** Nom affiché dans la langue de l'écran (écriture arabe pour les pages en arabe). */
+export const personaName = (country: string | undefined, lang: string): string => { const p = persona(country); return lang === 'ar' && p.nameAr ? p.nameAr : p.name; };
