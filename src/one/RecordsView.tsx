@@ -1,7 +1,7 @@
 // @ts-nocheck -- ported from the original codebase, which used a looser TypeScript config
 import { AMENDMENTS } from './amendments';
 import { useMemo, useState } from 'react';
-import { ArrowDownToLine, ArrowRight, Check, ChevronDown, ClipboardList, FileText, LoaderCircle, LockKeyhole, Pencil, Plus, Search } from 'lucide-react';
+import { ArrowDownToLine, ArrowRight, Check, ChevronDown, ClipboardList, FileText, LoaderCircle, LockKeyhole, Pencil, Plus, Search , ShieldCheck } from 'lucide-react';
 import { request } from './api';
 import { KIND_LABELS, STATUS_LABELS, type Business, type DocumentItem, type RecordItem, type ResourceKind } from './types';
 import './records.css';
