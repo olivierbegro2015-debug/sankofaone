@@ -13,11 +13,11 @@ const RANK: Record<Severity, number> = { ELEVE: 0, MOYEN: 1, FAIBLE: 2 };
 
 export function normalizeReview(raw: unknown): ContractReview {
   const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
-  const findings = (Array.isArray(o.findings) ? o.findings : []).map(f => {
+  const findings = (Array.isArray(o['findings']) ? o['findings'] : []).map(f => {
     const x = (f && typeof f === 'object' ? f : {}) as Record<string, unknown>;
-    const sev = String(x.severity ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
-    return { severity: (['ELEVE', 'MOYEN', 'FAIBLE'].includes(sev) ? sev : 'MOYEN') as Severity, clause: str(x.clause, 120), issue: str(x.issue, 500), suggestion: str(x.suggestion, 500) };
+    const sev = String(x['severity'] ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+    return { severity: (['ELEVE', 'MOYEN', 'FAIBLE'].includes(sev) ? sev : 'MOYEN') as Severity, clause: str(x['clause'], 120), issue: str(x['issue'], 500), suggestion: str(x['suggestion'], 500) };
   }).filter(f => f.issue && !VERDICT.test(f.issue)).sort((a, b) => RANK[a.severity] - RANK[b.severity]).slice(0, 15);
-  const summary = str(o.summary, 600);
-  return { version: REVIEW_VERSION, summary: VERDICT.test(summary) ? '' : summary, contractType: str(o.contractType, 80), findings, missing: list(o.missing, 10, 200), questions: list(o.questions, 8, 250), disclaimer: REVIEW_DISCLAIMER };
+  const summary = str(o['summary'], 600);
+  return { version: REVIEW_VERSION, summary: VERDICT.test(summary) ? '' : summary, contractType: str(o['contractType'], 80), findings, missing: list(o['missing'], 10, 200), questions: list(o['questions'], 8, 250), disclaimer: REVIEW_DISCLAIMER };
 }
