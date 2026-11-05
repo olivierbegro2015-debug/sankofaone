@@ -114,6 +114,7 @@ function Profile() {
           <li><MapPin size={18} />Grand-Bassam, Côte d’Ivoire</li>
           <li><Phone size={18} /><a href="tel:+2250777346136">+225 07 77 34 61 36</a></li>
           <li><MessageCircle size={18} /><a href="https://wa.me/2250777346136" target="_blank" rel="noreferrer">WhatsApp</a></li>
+          <li><Mail size={18} /><a href="mailto:olivier.begro@legalisafrica1.com">olivier.begro@legalisafrica1.com</a></li>
           <li><Mail size={18} /><a href="mailto:olivierbegro2015@gmail.com">olivierbegro2015@gmail.com</a></li>
           <li><Linkedin size={18} /><a href="https://ci.linkedin.com/in/olivier-begro-0b3658383" target="_blank" rel="noreferrer">LinkedIn</a> · <a href="https://www.linkedin.com/in/olivier-begro-522b64378/" target="_blank" rel="noreferrer">second profil</a></li>
           <li><Building2 size={18} /><a href="https://www.linkedin.com/company/legalis-africa/" target="_blank" rel="noreferrer">Legalis Africa sur LinkedIn</a></li>

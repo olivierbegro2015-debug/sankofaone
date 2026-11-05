@@ -36,7 +36,7 @@ const BENEFITS = [
 ];
 
 const STEPS = [
-  ['Candidature', 'Tu nous présentes ton cabinet ou ton entreprise et ta zone d’intervention.'],
+  ['Candidature', 'Crée ton compte, puis remplis ta demande dans « Espace partenaire » : profession, cabinet, pays et numéro d’agrément.'],
   ['Vérification', 'Legalis Africa contrôle ton inscription à l’ordre ou ton agrément et tes justificatifs.'],
   ['Convention', 'Nous signons une convention qui fixe ton rôle, tes tarifs et la confidentialité.'],
   ['Activation', 'Ton accès partenaire est ouvert et tu reçois tes premiers dossiers.'],
@@ -50,7 +50,7 @@ function Partners() {
       <span className="pt-kicker">Réseau de partenaires</span>
       <h1>Crée et accompagne des entreprises avec Sankofa One</h1>
       <p>Sankofa One prépare les dossiers, centralise les pièces et suit chaque étape. Toi, tu apportes ton expertise de professionnel du droit, du chiffre, de l’assurance ou du commerce.</p>
-      <div className="pt-cta"><a href={mail} className="pt-btn"><Mail size={18} />Devenir partenaire</a><a href={COMPANY.whatsapp} target="_blank" rel="noreferrer" className="pt-btn pt-ghost"><MessageCircle size={18} />WhatsApp</a></div>
+      <div className="pt-cta"><a href="/?mode=signup#acces" className="pt-btn">Créer mon accès partenaire</a><a href={mail} className="pt-btn pt-ghost"><Mail size={18} />Nous écrire</a><a href={COMPANY.whatsapp} target="_blank" rel="noreferrer" className="pt-btn pt-ghost"><MessageCircle size={18} />WhatsApp</a></div>
     </section>
     <main className="pt-main">
       <h2>Les professionnels que nous accueillons</h2>

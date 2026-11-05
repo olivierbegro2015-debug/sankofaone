@@ -34,8 +34,8 @@ function DjeliPage() {
   const [lang, setLang] = useState(officialLang('CI'));
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
-    const c = q.get('country')?.toUpperCase(); if (c && COUNTRY_LANGUAGES[c]) { setCountry(c); setLang(officialLang(c)); }
-    const l = q.get('lang'); if (l) { const off = officialLang(c && COUNTRY_LANGUAGES[c] ? c : 'CI'); setLang(l); setKind(l === off ? 'fr' : INTERNATIONAL_LANGS.includes(l) ? 'modern' : 'trad'); setTimeout(() => document.getElementById('djeli-start')?.scrollIntoView({ block: 'start' }), 300); }
+    const c = q.get('country')?.toUpperCase(); if (c && COUNTRIES.some(x => x.code === c)) { setCountry(c); setLang(officialLang(c)); }
+    const l = q.get('lang'); if (l) { const off = officialLang(c && COUNTRIES.some(x => x.code === c) ? c : 'CI'); setLang(l); setKind(l === off ? 'fr' : INTERNATIONAL_LANGS.includes(l) ? 'modern' : 'trad'); setTimeout(() => document.getElementById('djeli-start')?.scrollIntoView({ block: 'start' }), 300); }
   }, []);
   const trad = COUNTRY_LANGUAGES[country] ?? [];
   const official = officialLang(country);
