@@ -226,3 +226,4 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] Paiements via JoonaPay (remplace CinetPay)
 - [x] Originaux CEPICI transmis archivés (25 sur 36 ; 11 encore à fournir)
 - [x] Back office : pack d’originaux CEPICI par dossier
+- [ ] Djeli : bandeau aux couleurs du pays connecté ; premier écran en langue officielle du pays.
