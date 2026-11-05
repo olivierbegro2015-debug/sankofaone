@@ -11,7 +11,7 @@ import '@/one/simulator.css';
 
 type Msg = { role: 'user' | 'assistant'; content: string };
 export type DjeliChatHandle = { startTopic: (topic: string, mode: 'text' | 'voice') => void; begin: (lang: string, mode: 'text' | 'voice') => void };
-export function DjeliChat({ ref, preferredLang }: { ref?: Ref<DjeliChatHandle>; preferredLang?: string } = {}) {
+export function DjeliChat({ ref, preferredLang, country }: { ref?: Ref<DjeliChatHandle>; preferredLang?: string; country?: string } = {}) {
   const ask = useServerFn(askAssistant);
   const speak = useServerFn(djeliSpeak);
   const [voice, setVoice] = useState(true);
@@ -47,7 +47,7 @@ export function DjeliChat({ ref, preferredLang }: { ref?: Ref<DjeliChatHandle>; 
     const t = (spoken ?? text).trim(); if (!t || busy) return;
     const next = [...msgs, { role: 'user' as const, content: t }];
     setMsgs(next); setText(''); setBusy(true);
-    try { const r = await ask({ data: { lang: langOverride ?? lang, messages: next.slice(1).slice(-30) } }); setMsgs(m => [...m, { role: 'assistant', content: r.text }]); if (r.ok) void say(parseDjeliActions(parseDjeliFills(r.text).text).text); }
+    try { const r = await ask({ data: { lang: langOverride ?? lang, ...(country ? { country } : {}), messages: next.slice(1).slice(-30) } }); setMsgs(m => [...m, { role: 'assistant', content: r.text }]); if (r.ok) void say(parseDjeliActions(parseDjeliFills(r.text).text).text); }
     catch { setMsgs(m => [...m, { role: 'assistant', content: 'Connecte-toi à ton espace Sankofa One pour discuter avec Djeli.' }]); }
     finally { setBusy(false); }
   }
