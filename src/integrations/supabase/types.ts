@@ -79,6 +79,44 @@ export type Database = {
           },
         ]
       }
+      business_products: {
+        Row: {
+          active: boolean
+          business_id: string
+          created_at: string
+          description: string | null
+          id: string
+          name: string
+          price_fcfa: number | null
+        }
+        Insert: {
+          active?: boolean
+          business_id: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          name: string
+          price_fcfa?: number | null
+        }
+        Update: {
+          active?: boolean
+          business_id?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          name?: string
+          price_fcfa?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "business_products_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       businesses: {
         Row: {
           activity: string
@@ -230,6 +268,8 @@ export type Database = {
       }
       expert_appointments: {
         Row: {
+          booking_fee_fcfa: number | null
+          booking_paid_at: string | null
           business_id: string
           country: string
           created_at: string
@@ -247,6 +287,8 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          booking_fee_fcfa?: number | null
+          booking_paid_at?: string | null
           business_id: string
           country: string
           created_at?: string
@@ -264,6 +306,8 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          booking_fee_fcfa?: number | null
+          booking_paid_at?: string | null
           business_id?: string
           country?: string
           created_at?: string
@@ -474,6 +518,48 @@ export type Database = {
         }
         Relationships: []
       }
+      partner_services: {
+        Row: {
+          active: boolean
+          country: string
+          created_at: string
+          delay_days: number
+          description: string
+          id: string
+          partner_user_id: string
+          price_fcfa: number
+          profession: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          country: string
+          created_at?: string
+          delay_days: number
+          description: string
+          id?: string
+          partner_user_id: string
+          price_fcfa: number
+          profession: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          country?: string
+          created_at?: string
+          delay_days?: number
+          description?: string
+          id?: string
+          partner_user_id?: string
+          price_fcfa?: number
+          profession?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       payments: {
         Row: {
           amount: number
@@ -486,6 +572,7 @@ export type Database = {
           provider: string
           provider_payload: Json
           status: string
+          target_id: string | null
           transaction_id: string
           updated_at: string
           user_id: string
@@ -501,6 +588,7 @@ export type Database = {
           provider?: string
           provider_payload?: Json
           status?: string
+          target_id?: string | null
           transaction_id: string
           updated_at?: string
           user_id: string
@@ -516,6 +604,7 @@ export type Database = {
           provider?: string
           provider_payload?: Json
           status?: string
+          target_id?: string | null
           transaction_id?: string
           updated_at?: string
           user_id?: string
@@ -649,6 +738,69 @@ export type Database = {
         }
         Relationships: []
       }
+      service_orders: {
+        Row: {
+          booking_fee_fcfa: number
+          booking_paid_at: string | null
+          business_id: string
+          created_at: string
+          id: string
+          note: string | null
+          ordered_by: string
+          partner_user_id: string
+          price_fcfa: number
+          service_id: string
+          status: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          booking_fee_fcfa: number
+          booking_paid_at?: string | null
+          business_id: string
+          created_at?: string
+          id?: string
+          note?: string | null
+          ordered_by: string
+          partner_user_id: string
+          price_fcfa: number
+          service_id: string
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          booking_fee_fcfa?: number
+          booking_paid_at?: string | null
+          business_id?: string
+          created_at?: string
+          id?: string
+          note?: string | null
+          ordered_by?: string
+          partner_user_id?: string
+          price_fcfa?: number
+          service_id?: string
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "service_orders_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_orders_service_id_fkey"
+            columns: ["service_id"]
+            isOneToOne: false
+            referencedRelation: "partner_services"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       signature_requests: {
         Row: {
           business_id: string
@@ -778,6 +930,15 @@ export type Database = {
         Returns: boolean
       }
       is_member: { Args: { _business: string }; Returns: boolean }
+      prepare_booking_payment: {
+        Args: {
+          p_kind: string
+          p_target: string
+          p_transaction: string
+          p_user: string
+        }
+        Returns: Json
+      }
       prepare_sankofa_payment: {
         Args: { p_product: string; p_transaction: string; p_user: string }
         Returns: Json
