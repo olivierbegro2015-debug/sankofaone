@@ -55,7 +55,7 @@ function DjeliPage() {
     <section id="djeli-start" className="djeli-start" aria-labelledby="djeli-start-title">
       <h2 id="djeli-start-title">Comment veux-tu discuter avec Djeli ?</h2>
       <div className="djeli-start-row" role="group" aria-label="Type de langue">
-        {([['fr', `Langue officielle (${languageName(official)})`], ['modern', 'Autre langue moderne'], ...(trad.length ? [['trad', 'Langue traditionnelle']] : [])] as const).map(([k, l]) => <Button key={k} type="button" variant={kind === k ? 'default' : 'outline'} aria-pressed={kind === k} onClick={() => setKind(k)}>{l}</Button>)}
+        {([['fr', `Langue officielle (${languageName(official)})`], ['modern', 'Autre langue moderne'], ...(trad.length ? [['trad', 'Langue traditionnelle']] : [])] as ['fr' | 'modern' | 'trad', string][]).map(([k, l]) => <Button key={k} type="button" variant={kind === k ? 'default' : 'outline'} aria-pressed={kind === k} onClick={() => setKind(k)}>{l}</Button>)}
       </div>
       {<label className="djeli-start-field">Pays<select value={country} onChange={e => { const c = e.target.value; setCountry(c); setLang(officialLang(c)); if (!(COUNTRY_LANGUAGES[c] ?? []).length && kind === 'trad') setKind('fr'); }}>{[...COUNTRIES].sort((a, b) => a.name.localeCompare(b.name, 'fr')).map(c => <option key={c.code} value={c.code}>{c.name}</option>)}</select></label>}
       {kind !== 'fr' && <div className="djeli-start-row" role="group" aria-label="Langue">{options.map(l => <Button key={l} type="button" size="sm" variant={chosen === l ? 'default' : 'outline'} aria-pressed={chosen === l} onClick={() => setLang(l)}>{languageName(l)}</Button>)}</div>}
