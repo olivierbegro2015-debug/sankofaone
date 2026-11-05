@@ -3,6 +3,7 @@ import { BadgeCheck, Clock3, LoaderCircle, XCircle } from 'lucide-react';
 import { request } from './api';
 import { COUNTRIES } from './countries';
 import { Button } from '@/components/ui/button';
+import { PartnerPortfolio } from './AdvisorAccess';
 
 export const PROFESSION_LABELS: Record<string, string> = {
   notaire: 'Notaire', avocat: 'Avocat', conseiller_juridique: 'Conseiller juridique agréé', commissaire_justice: 'Commissaire de justice',
@@ -11,7 +12,7 @@ export const PROFESSION_LABELS: Record<string, string> = {
 
 type Application = { profession: string; organization: string; country: string; registrationNumber: string; phone: string; message: string | null; status: 'PENDING' | 'APPROVED' | 'REJECTED'; reviewNote: string | null } | null;
 
-export function PartnerView({ onCreateClient }: { onCreateClient: () => void }) {
+export function PartnerView({ onCreateClient, onOpenClient }: { onCreateClient: () => void; onOpenClient?: (id: string) => void }) {
   const [app, setApp] = useState<Application | undefined>(undefined);
   const [form, setForm] = useState({ profession: 'avocat', organization: '', country: 'CI', registrationNumber: '', phone: '', message: '' });
   const [busy, setBusy] = useState(false);
@@ -26,13 +27,13 @@ export function PartnerView({ onCreateClient }: { onCreateClient: () => void }) 
   }
   if (app === undefined) return <p><LoaderCircle className="animate-spin" size={18} /> Chargement…</p>;
   if (app && !editing) {
-    if (app.status === 'APPROVED') return <section className="one-panel pv-box">
+    if (app.status === 'APPROVED') return <>{onOpenClient && ['expert_comptable', 'cabinet_gestion'].includes(app.profession) && <PartnerPortfolio onOpen={onOpenClient} />}<section className="one-panel pv-box">
       <h3><BadgeCheck size={22} /> Accès partenaire actif</h3>
       <p>{PROFESSION_LABELS[app.profession]} · {app.organization} · {COUNTRIES.find(c => c.code === app.country)?.name}</p>
       <p>Tu peux créer et suivre les entreprises de tes clients. Chaque entreprise a son propre coffre, son parcours de formalisation et son journal d’activité ; tu les retrouves dans le sélecteur « Mon entreprise » en haut du menu.</p>
       <Button onClick={onCreateClient}>Créer une entreprise pour un client</Button>
       <p className="pv-note">Tu restes seul responsable des actes de ta profession. Les étapes de validation Legalis Africa s’appliquent à tous les dossiers.</p>
-    </section>;
+    </section></>;
     return <section className="one-panel pv-box">
       <h3>{app.status === 'PENDING' ? <><Clock3 size={22} /> Candidature en cours de vérification</> : <><XCircle size={22} /> Candidature non retenue</>}</h3>
       <p>{PROFESSION_LABELS[app.profession]} · {app.organization} · n° {app.registrationNumber}</p>
