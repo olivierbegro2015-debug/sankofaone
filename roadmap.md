@@ -200,3 +200,4 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Tableau de bord au nom du client
 - [x] Modules : création terminée puis abonnement
 - [x] Inscription : prénom et nom séparés
+- [ ] Automatiser la création/formalisation à partir des documents transmis (modèles CEPICI)
