@@ -10,3 +10,13 @@ export const DJELI_COPY: Record<string, DjeliCopy> = {
 };
 export const djeliCopy = (lang: string): DjeliCopy => DJELI_COPY[lang] ?? DJELI_COPY['fr']!;
 export const COUNTRY_KEY = 'sankofa.country';
+
+// Zone de saisie de la conversation, dans la langue officielle du pays (repli : français).
+export const DJELI_COMPOSE: Record<string, { placeholder: string; listening: string; label: string; send: string; speak: string; stop: string; typing: string }> = {
+  fr: { placeholder: 'Écris ton message…', listening: 'Djeli t’écoute…', label: 'Ton message à Djeli', send: 'Envoyer', speak: 'Parler à Djeli', stop: 'Arrêter l’écoute', typing: 'Djeli écrit…' },
+  en: { placeholder: 'Type your message…', listening: 'Djeli is listening…', label: 'Your message to Djeli', send: 'Send', speak: 'Speak to Djeli', stop: 'Stop listening', typing: 'Djeli is typing…' },
+  pt: { placeholder: 'Escreve a tua mensagem…', listening: 'O Djeli está a ouvir…', label: 'A tua mensagem para o Djeli', send: 'Enviar', speak: 'Falar com o Djeli', stop: 'Parar de ouvir', typing: 'O Djeli está a escrever…' },
+  es: { placeholder: 'Escribe tu mensaje…', listening: 'Djeli te escucha…', label: 'Tu mensaje para Djeli', send: 'Enviar', speak: 'Hablar con Djeli', stop: 'Dejar de escuchar', typing: 'Djeli está escribiendo…' },
+  ar: { placeholder: 'اكتب رسالتك…', listening: 'دجيلي يستمع إليك…', label: 'رسالتك إلى دجيلي', send: 'إرسال', speak: 'تحدث إلى دجيلي', stop: 'إيقاف الاستماع', typing: 'دجيلي يكتب…' },
+};
+export const djeliCompose = (lang: string) => DJELI_COMPOSE[lang] ?? DJELI_COMPOSE['fr']!;
