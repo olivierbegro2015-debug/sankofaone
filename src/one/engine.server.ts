@@ -922,6 +922,7 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
       const immutable = ['APPROVED', 'DEPOSIT_REPORTED', 'OFFICIAL_PROOF_RECORDED', 'PREPARED', 'REVOKED', 'CLOSED', 'WON', 'LOST'].includes(current.status);
       const d = object(o.data ?? {});
       const isRevocation = kind === 'financing' && current.data.consent === true && d.consent === false && Object.keys(d).length === 1 && o.status === undefined && o.title === undefined;
+      if (!isRevocation) await requirePlan(kind); // retirer un consentement reste toujours possible, même sans abonnement
       if (immutable && !isRevocation) fail(409, 'IMMUTABLE', 'Cet élément est figé. Crée un nouveau brouillon pour le modifier.');
       if (current.status === 'IN_REVIEW' && o.data !== undefined) fail(409, 'IMMUTABLE', 'Repasse en brouillon avant de modifier cet élément.');
       const title = o.title === undefined ? current.title : text(o.title, 'Titre', 160);
