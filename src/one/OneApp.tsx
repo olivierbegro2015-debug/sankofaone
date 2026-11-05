@@ -27,7 +27,7 @@ import './one.css';
 import './africa.css';
 import './noir.css';
 import { ContractReviewPanel } from './ContractReviewPanel';
-import { BusinessPilot, CapTable, DashboardInsights, FiscalCalendar, TreasuryCard } from './Insights';
+import { BusinessPilot, CapTable, DashboardInsights, FiscalCalendar, TreasuryCard, VatDraftCard } from './Insights';
 import sidebarLogo from '@/assets/sankofa-one-logo-bright.png';
 import { useNavigate } from '@tanstack/react-router';
 import { countryName, countryPack } from './countries';
@@ -201,6 +201,7 @@ export default function OneApp() {
             {space === 'manage' && !ledgerOpen && kindForSpace(space, kind) === 'obligations' && <FiscalCalendar workspace={current} />}
             {space === 'manage' && !ledgerOpen && kindForSpace(space, kind) === 'invoices' && <BusinessPilot workspace={current} />}
             {space === 'manage' && ledgerOpen && <TreasuryCard workspace={current} />}
+            {space === 'manage' && ledgerOpen && <VatDraftCard workspace={current} />}
             {space === 'secure' && kindForSpace(space, kind) === 'registry' && <CapTable workspace={current} />}
             {space === 'secure' && kindForSpace(space, kind) === 'contracts' && <ContractReviewPanel business={business} documents={current.documents} />}
             {space === 'manage' && ledgerOpen ? <LedgerView key={activeId} business={business} entries={current.journal || []} documents={current.documents} onRefresh={() => void refresh()} /> : <RecordsView key={`${activeId}-${kindForSpace(space, kind)}`} kind={kindForSpace(space, kind)} business={business} items={records.filter(r => r.kind === kindForSpace(space, kind))} documents={current.documents} onRefresh={() => void refresh()} onCreate={() => openNew(kindForSpace(space, kind))} onEdit={item => setDialog({ kind: item.kind, item })} />}

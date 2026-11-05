@@ -9,7 +9,7 @@
 - [x] 5. Modifications statutaires en ligne : siège, capital, cession, gérant, dissolution avec organe, pièces et formalités (préparation interne).
 - [x] 6. Coffre-fort : recherche (nom, catégorie, mois, sans accents), historique des versions, liens de partage limités et révocables. Recherche dans le contenu des fichiers non incluse.
 - [ ] 7. Import relevés bancaires / Mobile Money — accès opérateurs et banques requis.
-- [ ] 9. Brouillons de déclarations TVA/IS/patente depuis les factures.
+- [x] 9. Brouillon de TVA mensuelle (CI 18 %, factures validées − TVA récupérable 445) ; IS et patente non couverts (comptes annuels et barèmes locaux requis).
 - [ ] 10. Lecture des reçus par photo avec confirmation.
 - [x] 11. Tableau et prévisions de trésorerie.
 - [ ] 12. Accès multi-clients pour expert-comptable partenaire.

@@ -19,7 +19,7 @@ export function vatDraft(records: RecordItem[], journal: LedgerEntry[], country:
   const inMonth = (iso: string) => iso.slice(0, 7) === month;
   const invoices = records.filter(r => r.kind === 'invoices' && r.status === 'APPROVED' && inMonth(r.createdAt));
   const base = invoices.reduce((s, r) => s + invoiceHT(r), 0);
-  const deductible = journal.filter(e => inMonth(e.date) && e.status !== 'REJECTED')
+  const deductible = journal.filter(e => inMonth(e.date))
     .reduce((s, e) => s + e.lines.filter(l => l.account.startsWith('445')).reduce((t, l) => t + l.debit - l.credit, 0), 0);
   const collected = rate === null ? null : Math.round(base * rate);
   return { month, rate, invoices: invoices.length, base, collected, deductible, net: collected === null ? null : collected - deductible };
