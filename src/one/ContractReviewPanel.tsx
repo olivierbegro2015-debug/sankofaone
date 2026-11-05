@@ -26,7 +26,7 @@ export function ContractReviewPanel({ business, documents }: { business: Busines
     <div className="flex flex-wrap items-center gap-2">
       <label className="one-button primary cursor-pointer">{L('Importer un PDF')}<input type="file" accept="application/pdf" className="sr-only" disabled={busy} onChange={e => { void upload(e.target.files?.[0]); e.target.value = ''; }} /></label>
       {pdfs.length > 0 && <><span className="text-sm">{L('ou')}</span><select aria-label={L('Contrat du coffre')} className="rounded-md border border-input bg-background px-2 py-2 text-sm" value={docId} onChange={e => setDocId(e.target.value)} disabled={busy}><option value="">{L('Choisir dans mes documents')}</option>{pdfs.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</select>
-        <button className="one-button" disabled={!docId || busy} onClick={() => void run({ documentId: docId })}>{L('Analyser')}</button></>}
+        <button className="one-button primary" disabled={!docId || busy} onClick={() => void run({ documentId: docId })}>{L('Analyser')}</button></>}
     </div>
     {busy && <p className="mt-3 flex items-center gap-2 text-sm" role="status"><LoaderCircle size={16} className="animate-spin" />{L('Djeli lit ton contrat…')}</p>}
     {err && <p role="alert" className="mt-3 text-sm text-destructive">{err}</p>}

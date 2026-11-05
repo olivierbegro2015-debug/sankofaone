@@ -19,5 +19,5 @@ export function normalizeReview(raw: unknown): ContractReview {
     return { severity: (['ELEVE', 'MOYEN', 'FAIBLE'].includes(sev) ? sev : 'MOYEN') as Severity, clause: str(x['clause'], 120), issue: str(x['issue'], 500), suggestion: str(x['suggestion'], 500) };
   }).filter(f => f.issue && !VERDICT.test(f.issue)).sort((a, b) => RANK[a.severity] - RANK[b.severity]).slice(0, 15);
   const summary = str(o['summary'], 600);
-  return { version: REVIEW_VERSION, summary: VERDICT.test(summary) ? '' : summary, contractType: str(o['contractType'], 80), findings, missing: list(o['missing'], 10, 200), questions: list(o['questions'], 8, 250), disclaimer: REVIEW_DISCLAIMER };
+  return { version: REVIEW_VERSION, summary: VERDICT.test(summary) ? '' : summary, contractType: str(o['contractType'], 160), findings, missing: list(o['missing'], 10, 200), questions: list(o['questions'], 8, 250), disclaimer: REVIEW_DISCLAIMER };
 }
