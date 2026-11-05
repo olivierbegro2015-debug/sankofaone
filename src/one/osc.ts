@@ -9,11 +9,11 @@ export const OSC_CATEGORIES = {
   fondation_rup: 'Fondation reconnue d’utilité publique', fondation_entreprise: 'Fondation d’entreprise',
 } as const;
 export type OscCategory = keyof typeof OSC_CATEGORIES;
-export type OscPerson = { nom: string; fonction?: string };
+export type OscPerson = { nom: string; fonction?: string | undefined };
 export type OscInput = {
   categorie_osc: OscCategory; denomination?: string | undefined; objet?: string | undefined; adresse_siege?: string | undefined; adresse_postale?: string | undefined; telephone?: string | undefined; email?: string | undefined; date_agc?: string | undefined;
-  fondateurs?: OscPerson[]; dirigeants?: OscPerson[]; commissaires?: OscPerson[]; pays_intervention?: string[]; organisations_membres?: string[];
-  autorite_spirituelle?: string | undefined; dotation_initiale?: number | undefined; modele_officiel_statuts_valide?: boolean;
+  fondateurs?: OscPerson[] | undefined; dirigeants?: OscPerson[] | undefined; commissaires?: OscPerson[] | undefined; pays_intervention?: string[] | undefined; organisations_membres?: string[] | undefined;
+  autorite_spirituelle?: string | undefined; dotation_initiale?: number | undefined; modele_officiel_statuts_valide?: boolean | undefined;
 };
 export const OSC_STATUSES = ['BROUILLON', 'QUESTIONNAIRE_COMPLET', 'DOCUMENTS_GENERES', 'CONTROLE_JURIDIQUE', 'SIGNATURES_EN_COURS', 'DOSSIER_PRET', 'DEPOSE', 'RECEPISSE_DEPOT_RECU', 'INSTRUCTION', 'REGULARISATION', 'RECEPISSE_DECLARATION_RECU', 'PUBLICATION_JO', 'FORMALISE'] as const;
 
