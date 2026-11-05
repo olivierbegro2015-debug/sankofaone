@@ -1,6 +1,6 @@
 // Browser-safe, deterministic dashboard insights (maquettes tableau de bord, Fiscalis 360, My Business).
 // The readiness score is an internal indicator, never an official compliance certification.
-import type { DocumentItem, RecordItem } from './types';
+import type { DocumentItem, LedgerEntry, RecordItem } from './types';
 
 export const INSIGHTS_VERSION = 'SANKOFA-INSIGHTS-2026-1';
 const OPEN = (s: string) => !['CLOSED', 'WON', 'LOST', 'REVOKED'].includes(s);
@@ -108,4 +108,24 @@ export function receivables(records: RecordItem[], now = new Date(), termDays = 
     })
     .sort((a, b) => b.ageDays - a.ageDays);
   return { items, total: items.reduce((s, i) => s + i.amount, 0), overdueTotal: items.filter(i => i.overdue).reduce((s, i) => s + i.amount, 0) };
+}
+
+// ---- Trésorerie : comptes de classe 5 SYSCOHADA (banques, Mobile Money, caisse) ----
+export function treasury(journal: LedgerEntry[], records: RecordItem[], now = new Date()) {
+  const cashMove = (e: LedgerEntry) => e.lines.filter(l => l.account.startsWith('5')).reduce((s, l) => s + l.debit - l.credit, 0);
+  const balance = journal.reduce((s, e) => s + cashMove(e), 0);
+  const months: { month: string; net: number }[] = [];
+  for (let i = 5; i >= 0; i--) months.push({ month: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1)).toISOString().slice(0, 7), net: 0 });
+  for (const e of journal) { const m = months.find(x => x.month === e.date.slice(0, 7)); if (m) m.net += cashMove(e); }
+  const incoming = receivables(records, now).total;
+  const forecast = balance + incoming;
+  return { balance, incoming, forecast, months, low: balance < 0 || forecast < 0 };
+}
+
+// ---- Registre légal : table de répartition du capital ----
+export function capTable(records: RecordItem[]) {
+  const rows = records.filter(r => r.kind === 'registry' && r.status === 'OPEN' && r.data['entryType'] === 'ASSOCIATE')
+    .map(r => ({ id: r.id, name: String(r.data['name'] || r.title), shares: Number(r.data['shares']) || 0, contribution: Number(r.data['contribution']) || 0, role: String(r.data['role'] ?? '') }));
+  const total = rows.reduce((s, r) => s + r.shares, 0);
+  return { total, rows: rows.map(r => ({ ...r, pct: total ? Math.round(r.shares / total * 1000) / 10 : 0 })).sort((a, b) => b.shares - a.shares) };
 }

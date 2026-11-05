@@ -16,6 +16,7 @@ const labels: Record<ResourceKind, { title: string; description: string; add: st
   obligations: { title: 'Mes échéances', description: 'Anticipe tes obligations et conserve leurs justificatifs.', add: 'Ajouter une échéance', empty: "Garde une longueur d’avance" },
   financing: { title: 'Mes dossiers de financement', description: 'Structure ton besoin et prépare les pièces à réunir.', add: 'Préparer un dossier', empty: "Prépare la prochaine étape de ton croissance" },
   opportunities: { title: 'Mes opportunités', description: 'Transforme tes échanges en prochaines actions concrètes.', add: 'Nouvelle opportunité', empty: "Faites grandir ton activité" },
+  registry: { title: 'Registre légal', description: 'Associés, répartition du capital et décisions de la société.', add: 'Nouvelle inscription', empty: 'Inscris tes associés et tes décisions' },
   tickets: { title: 'Mes demandes d’assistance', description: 'Retrouve tes échanges et le suivi de tes demandes.', add: 'Nouvelle demande', empty: "Besoin d’un coup de main ?" },
 };
 const dataLabels: Record<string, string> = { companyName: 'Entreprise', legalForm: 'Forme juridique', activity: 'Activité', address: 'Siège', client: 'Client / prospect', quantity: 'Quantité', unitPrice: 'Prix unitaire (FCFA)', amount: 'Montant (FCFA)', description: 'Description', type: 'Type', counterparty: 'Cocontractant', sector: 'Secteur d’activité', authority: 'Administration', expiryDate: 'Échéance à vérifier', notes: 'Notes', dueDate: 'Échéance', responsible: 'Responsable', source: 'Source à vérifier', proofDocumentId: 'Justificatif', purpose: 'Objet du financement', consent: 'Intention de partage', category: 'Sujet', message: L("Message") };
@@ -27,6 +28,7 @@ const transitions = (kind: ResourceKind, item: RecordItem): { status: string; la
   if (kind === 'permits') return item.status === 'DRAFT' ? [{ status: 'IN_REVIEW', label: L("Demander la revue") }] : item.status === 'IN_REVIEW' ? [{ status: 'DRAFT', label: L("Reprendre le brouillon") }] : [];
   if (kind === 'financing') return item.status === 'DRAFT' ? [{ status: 'PREPARED', label: L("Marquer comme préparé") }] : [];
   if (kind === 'opportunities') return item.status === 'DRAFT' ? [{ status: 'IN_PROGRESS', label: L("Démarrer le suivi") }] : item.status === 'IN_PROGRESS' ? [{ status: 'WON', label: L("Marquer comme gagnée") }, { status: 'LOST', label: L("Marquer comme perdue") }] : [];
+  if (kind === 'registry') return item.status === 'OPEN' ? [{ status: 'CLOSED', label: L("Archiver") }] : [];
   return item.status === 'OPEN' ? [{ status: 'IN_PROGRESS', label: L("Prendre en charge") }] : item.status === 'IN_PROGRESS' ? [{ status: 'CLOSED', label: L("Clôturer") }] : [];
 };
 const gateNote: Partial<Record<ResourceKind, string>> = {
@@ -34,6 +36,7 @@ const gateNote: Partial<Record<ResourceKind, string>> = {
   invoices: 'Certification DGI et encaissements désactivés. Un brouillon ou une validation interne ne constitue pas une facture officielle ou un paiement confirmé.',
   contracts: 'Signature électronique simple disponible dans Mes documents. Les signatures qualifiées et les actes soumis à des formalités particulières nécessitent un prestataire habilité.',
   permits: 'Dépôt et approbation administratifs fermés. Un agrément ne peut être déclaré obtenu sans autorisation officielle vérifiée. La source, les critères et les dates restent soumis à revue.',
+  registry: 'Registre interne de préparation. Les cessions de parts et décisions soumises à formalités (enregistrement, publicité au RCCM) doivent être accomplies auprès des autorités compétentes.',
   financing: 'Transmission bancaire fermée. Un consentement spécifique, un partenaire habilité et une durée d’accès seront requis avant tout partage.',
 };
 

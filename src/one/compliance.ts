@@ -24,6 +24,14 @@ export function submissionDelay(data: Record<string, unknown>) {
   if (missingOther.length) return { hours: 24, label: '1 jour', missing: missingOther };
   return { hours: 12, label: '12 heures', missing: [] as string[] };
 }
+/** Indicative time for the current step: Sankofa's own commitments; official bodies set their own delays. */
+export function stageEstimate(status: string, data: Record<string, unknown>): string {
+  if (status === 'DRAFT') return 'Dès que tu demandes le contrôle';
+  if (status === 'IN_REVIEW') return `Dépôt préparé sous ${submissionDelay(data).label}`;
+  if (status === 'APPROVED') return 'Dépôt auprès de l’organisme officiel à planifier';
+  if (status === 'DEPOSIT_REPORTED') return 'Délai fixé par l’organisme officiel';
+  return 'Démarche terminée';
+}
 export function dossierChecks(business: Business, record: RecordItem, documents: DocumentItem[]) {
   const fields = record.data;
   const linked = (key: string) => documents.some(document => document.id === fields[key] && document.category !== 'Formalisation');

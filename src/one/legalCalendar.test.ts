@@ -18,3 +18,23 @@ describe('créances', () => {
     expect(r.overdueTotal).toBe(100000);
   });
 });
+import { capTable, treasury } from './insights';
+describe('trésorerie et registre', () => {
+  it('additionne les comptes de classe 5 et les créances', () => {
+    const t = treasury([{ date: '2026-11-01', lines: [{ account: '521', debit: 50000, credit: 0 }, { account: '701', debit: 0, credit: 50000 }] }] as any, [rec({ kind: 'invoices', data: { amount: 20000 } })] as any, now);
+    expect(t.balance).toBe(50000); expect(t.forecast).toBe(70000);
+  });
+  it('calcule les pourcentages de capital des associés actifs', () => {
+    const c = capTable([rec({ id: 'a', kind: 'registry', status: 'OPEN', data: { entryType: 'ASSOCIATE', name: 'A', shares: 60 } }), rec({ id: 'b', kind: 'registry', status: 'OPEN', data: { entryType: 'ASSOCIATE', name: 'B', shares: 40 } }), rec({ id: 'c', kind: 'registry', status: 'CLOSED', data: { entryType: 'ASSOCIATE', shares: 100 } })] as any);
+    expect(c.rows.map(r => r.pct)).toEqual([60, 40]);
+  });
+});
+import { stageEstimate } from './compliance';
+describe('suivi pas à pas', () => {
+  it('annonce 12 heures quand le dossier est complet', () => {
+    expect(stageEstimate('IN_REVIEW', { seatDocumentId: 'a', constitutionDocumentId: 'b', criminalRecordDocumentId: 'c', residenceDocumentId: 'd' })).toContain('12 heures');
+  });
+  it('annonce 3 jours maximum quand une pièce personnelle manque', () => {
+    expect(stageEstimate('IN_REVIEW', {})).toContain('3 jours maximum');
+  });
+});
