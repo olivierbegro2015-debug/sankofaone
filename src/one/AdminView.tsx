@@ -63,7 +63,7 @@ export function AdminView() {
             <button className="one-r-record-name" aria-expanded={open} onClick={() => setExpanded(open ? null : item.id)}><div className="one-r-record-icon"><FileText size={18} /></div><span><strong>{item.title}</strong><small>{KIND_LABELS[item.kind]}</small></span><ChevronDown size={16} className={open ? 'one-r-rotated' : ''} /></button>
             <span className="one-r-record-date">{item.businessName}</span>
             <span className="one-r-record-date">{date(item.updatedAt)}</span>
-            <div className="one-r-record-actions">{item.kind !== 'formalizations' && <>
+            <div className="one-r-record-actions">{item.kind === 'formalizations' && <button className="one-r-btn one-r-small" onClick={() => setExpanded(open ? null : item.id)}>{open ? 'Fermer' : 'Traiter le dossier'}</button>}{item.kind !== 'formalizations' && <>
               <button className="one-r-btn one-r-small" disabled={pending === item.id} onClick={() => decide(item, 'APPROVED')}>{pending === item.id ? <LoaderCircle size={15} className="one-r-spin" /> : <Check size={15} />}Valider</button>
               <button className="one-r-btn one-r-small" disabled={pending === item.id} onClick={() => decide(item, 'DRAFT')}><RotateCcw size={15} />Renvoyer</button>
             </>} </div>
