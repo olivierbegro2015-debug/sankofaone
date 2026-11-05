@@ -45,3 +45,4 @@
 - Multi-signer signing uses signature_requests/signature_signers; signers sign through personal random links (only SHA-256 hashes stored) via public server functions in src/one/signing.functions.ts, in the order enforced by src/one/signingFlow.ts, each signature appending a certificate to a new immutable PDF version. Why: external co-signers need no account while order and evidence stay server-enforced.
 - Djeli contract review runs through the engine contract-review endpoint (subscription-gated, country-scoped prompt) and AI answers pass normalizeReview (src/one/contractReview.ts), stripping verdicts and appending the not-legal-advice notice. Why: AI flags risks but must never certify a contract.
 - Statutory changes: rules in src/one/amendments.ts. Why: shared.
+- Vault sharing: document_shares rows (hashed token, expiry, download cap) served by src/one/sharing.functions.ts; rules in src/one/vault.ts.
