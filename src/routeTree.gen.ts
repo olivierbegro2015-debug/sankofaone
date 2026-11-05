@@ -15,6 +15,7 @@ import { Route as CguRouteImport } from './routes/cgu'
 import { Route as CgvRouteImport } from './routes/cgv'
 import { Route as DjeliRouteImport } from './routes/djeli'
 import { Route as MentionsLegalesRouteImport } from './routes/mentions-legales'
+import { Route as OlivierBegroRouteImport } from './routes/olivier-begro'
 import { Route as PartenairesRouteImport } from './routes/partenaires'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SimulateurRouteImport } from './routes/simulateur'
@@ -54,6 +55,11 @@ const DjeliRoute = DjeliRouteImport.update({
 const MentionsLegalesRoute = MentionsLegalesRouteImport.update({
   id: '/mentions-legales',
   path: '/mentions-legales',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OlivierBegroRoute = OlivierBegroRouteImport.update({
+  id: '/olivier-begro',
+  path: '/olivier-begro',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PartenairesRoute = PartenairesRouteImport.update({
@@ -116,6 +122,7 @@ export interface FileRoutesByFullPath {
   '/cgv': typeof CgvRoute
   '/djeli': typeof DjeliRoute
   '/mentions-legales': typeof MentionsLegalesRoute
+  '/olivier-begro': typeof OlivierBegroRoute
   '/partenaires': typeof PartenairesRoute
   '/reset-password': typeof ResetPasswordRoute
   '/simulateur': typeof SimulateurRoute
@@ -134,6 +141,7 @@ export interface FileRoutesByTo {
   '/cgv': typeof CgvRoute
   '/djeli': typeof DjeliRoute
   '/mentions-legales': typeof MentionsLegalesRoute
+  '/olivier-begro': typeof OlivierBegroRoute
   '/partenaires': typeof PartenairesRoute
   '/reset-password': typeof ResetPasswordRoute
   '/simulateur': typeof SimulateurRoute
@@ -153,6 +161,7 @@ export interface FileRoutesById {
   '/cgv': typeof CgvRoute
   '/djeli': typeof DjeliRoute
   '/mentions-legales': typeof MentionsLegalesRoute
+  '/olivier-begro': typeof OlivierBegroRoute
   '/partenaires': typeof PartenairesRoute
   '/reset-password': typeof ResetPasswordRoute
   '/simulateur': typeof SimulateurRoute
@@ -173,6 +182,7 @@ export interface FileRouteTypes {
     | '/cgv'
     | '/djeli'
     | '/mentions-legales'
+    | '/olivier-begro'
     | '/partenaires'
     | '/reset-password'
     | '/simulateur'
@@ -191,6 +201,7 @@ export interface FileRouteTypes {
     | '/cgv'
     | '/djeli'
     | '/mentions-legales'
+    | '/olivier-begro'
     | '/partenaires'
     | '/reset-password'
     | '/simulateur'
@@ -209,6 +220,7 @@ export interface FileRouteTypes {
     | '/cgv'
     | '/djeli'
     | '/mentions-legales'
+    | '/olivier-begro'
     | '/partenaires'
     | '/reset-password'
     | '/simulateur'
@@ -228,6 +240,7 @@ export interface RootRouteChildren {
   CgvRoute: typeof CgvRoute
   DjeliRoute: typeof DjeliRoute
   MentionsLegalesRoute: typeof MentionsLegalesRoute
+  OlivierBegroRoute: typeof OlivierBegroRoute
   PartenairesRoute: typeof PartenairesRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SimulateurRoute: typeof SimulateurRoute
@@ -282,6 +295,13 @@ declare module '@tanstack/react-router' {
       path: '/mentions-legales'
       fullPath: '/mentions-legales'
       preLoaderRoute: typeof MentionsLegalesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/olivier-begro': {
+      id: '/olivier-begro'
+      path: '/olivier-begro'
+      fullPath: '/olivier-begro'
+      preLoaderRoute: typeof OlivierBegroRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/partenaires': {
@@ -364,6 +384,7 @@ const rootRouteChildren: RootRouteChildren = {
   CgvRoute: CgvRoute,
   DjeliRoute: DjeliRoute,
   MentionsLegalesRoute: MentionsLegalesRoute,
+  OlivierBegroRoute: OlivierBegroRoute,
   PartenairesRoute: PartenairesRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SimulateurRoute: SimulateurRoute,
