@@ -1,9 +1,8 @@
 import * as React from 'react'
 import { createAuthEmailHandler } from '@lovable.dev/email-js'
 import { createFileRoute } from '@tanstack/react-router'
-import { SignupEmail } from '@/lib/email-templates/signup'
+import { CodeEmail } from '@/lib/email-templates/code-email'
 import { InviteEmail } from '@/lib/email-templates/invite'
-import { MagicLinkEmail } from '@/lib/email-templates/magic-link'
 import { RecoveryEmail } from '@/lib/email-templates/recovery'
 import { EmailChangeEmail } from '@/lib/email-templates/email-change'
 import { ReauthenticationEmail } from '@/lib/email-templates/reauthentication'
@@ -28,12 +27,13 @@ export const Route = createFileRoute("/lovable/email/auth/webhook")({
           sendUrl: process.env['LOVABLE_SEND_URL'],
           emails: {
             signup: {
-              subject: 'Confirm your email',
+              subject: 'Ton code d’inscription Sankofa One',
               render: (data) =>
-                React.createElement(SignupEmail, {
+                React.createElement(CodeEmail, {
                   siteName: SITE_NAME,
-                  siteUrl: SITE_URL,
-                  recipient: data.email,
+                  title: 'Confirme ton inscription',
+                  intro: 'Saisis ce code dans Sankofa One pour activer ton compte :',
+                  token: data.token ?? '',
                   confirmationUrl: data.url,
                 }),
             },
@@ -47,10 +47,13 @@ export const Route = createFileRoute("/lovable/email/auth/webhook")({
                 }),
             },
             magiclink: {
-              subject: 'Your login link',
+              subject: 'Ton code de connexion Sankofa One',
               render: (data) =>
-                React.createElement(MagicLinkEmail, {
+                React.createElement(CodeEmail, {
                   siteName: SITE_NAME,
+                  title: 'Ton code de connexion',
+                  intro: 'Saisis ce code dans Sankofa One pour te connecter :',
+                  token: data.token ?? '',
                   confirmationUrl: data.url,
                 }),
             },
