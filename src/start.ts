@@ -3,7 +3,8 @@ import { createStart, createCsrfMiddleware, createMiddleware } from "@tanstack/r
 import { renderErrorPage } from "./lib/error-page";
 import { attachSupabaseAuth } from "@/integrations/supabase/auth-attacher";
 
-const errorMiddleware = createMiddleware().server(async ({ next }) => {
+const errorMiddleware = createMiddleware().server(async ({ next, request }) => {
+  if (new URL(request.url).pathname.startsWith("/lovable/")) return next();
   try {
     return await next();
   } catch (error) {
@@ -21,6 +22,7 @@ const errorMiddleware = createMiddleware().server(async ({ next }) => {
 // Anti-copy and hardening headers on every response; known AI crawlers and site copiers get 403.
 const BLOCKED_AGENTS = /(GPTBot|ChatGPT-User|OAI-SearchBot|ClaudeBot|Claude-Web|anthropic-ai|PerplexityBot|CCBot|Bytespider|Meta-ExternalAgent|Amazonbot|cohere-ai|Diffbot|ImagesiftBot|HTTrack|Wget|scrapy|python-requests)/i;
 const securityMiddleware = createMiddleware().server(async ({ next, request }) => {
+  if (new URL(request.url).pathname.startsWith("/lovable/")) return next();
   const ua = request.headers.get("user-agent") ?? "";
   const path = new URL(request.url).pathname;
   if (BLOCKED_AGENTS.test(ua) && path !== "/robots.txt") return new Response("Accès refusé.", { status: 403 }) as never;
