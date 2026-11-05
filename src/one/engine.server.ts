@@ -17,7 +17,7 @@ type Row = any;
 export type Actor = { id: string; name: string; email: string };
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
-const kinds = new Set<ResourceKind>(['formalizations', 'invoices', 'contracts', 'obligations', 'financing', 'opportunities', 'tickets', 'permits']);
+const kinds = new Set<ResourceKind>(['formalizations', 'invoices', 'contracts', 'obligations', 'financing', 'opportunities', 'tickets', 'permits', 'registry']);
 const officialStatuses = new Set(['CERTIFIED', 'PAID', 'REGISTERED', 'SIGNED', 'SUBMITTED', 'CONFIRMED', 'TRANSMITTED', 'LEGAL', 'REGISTERED_VERIFIED', 'CERTIFIED_VERIFIED', 'SIGNED_PROOF', 'AUTHORIZED', 'GRANTED']);
 const LEGAL_FORMS = ['EI', 'SARLU', 'SARL', 'SAS', 'SASU', 'SA', 'SCOOPS', 'COOP-CA', 'ASSOCIATION', 'ONG', 'FONDATION'];
 export const connectors: Connector[] = [
@@ -72,6 +72,7 @@ const ALLOWED_FIELDS: Record<string, readonly string[]> = {
   financing: ['amount', 'purpose', 'consent'],
   opportunities: ['client', 'amount', 'notes'],
   tickets: ['category', 'message'],
+  registry: ['entryType', 'name', 'shares', 'contribution', 'role', 'decisionDate', 'decisionType', 'summary'],
 };
 export function validateData(kind: ResourceKind, raw: unknown, previous?: Data): Data {
   const incoming = data(raw);
@@ -99,6 +100,12 @@ export function validateData(kind: ResourceKind, raw: unknown, previous?: Data):
   if (kind === 'formalizations' && result.dfeRequested !== undefined && !['', 'oui', 'non'].includes(String(result.dfeRequested))) fail(400, 'INVALID_INPUT', 'Choix DFE invalide.');
   if (kind === 'formalizations' && result.importExportRequested !== undefined && !['', 'oui', 'non'].includes(String(result.importExportRequested))) fail(400, 'INVALID_INPUT', 'Choix code import-export invalide.');
   if (kind === 'formalizations' && result.legalForm && !LEGAL_FORMS.includes(String(result.legalForm))) fail(400, 'INVALID_INPUT', 'Forme juridique non prise en charge.');
+  if (kind === 'registry') {
+    if (!['ASSOCIATE', 'DECISION'].includes(String(result.entryType))) fail(400, 'INVALID_INPUT', 'Type d’inscription invalide.');
+    text(result.name, 'Nom ou intitulé');
+    if (result.entryType === 'ASSOCIATE') { positiveInteger(result.shares, 'Nombre de parts'); positiveInteger(result.contribution ?? 0, 'Apport', true); }
+    if (result.entryType === 'DECISION' && !validDate(String(result.decisionDate ?? ''))) fail(400, 'INVALID_INPUT', 'Date de décision invalide.');
+  }
   if ('consent' in result && typeof result.consent !== 'boolean') fail(400, 'INVALID_INPUT', 'Le consentement doit être explicite.');
   return result;
 }
@@ -135,6 +142,7 @@ const recordTransitions: Record<ResourceKind, Record<string, string[]>> = {
   obligations: { OPEN: ['IN_PROGRESS', 'CLOSED'], IN_PROGRESS: ['CLOSED', 'OPEN'] },
   tickets: { OPEN: ['IN_PROGRESS', 'CLOSED'], IN_PROGRESS: ['CLOSED', 'OPEN'] },
   permits: { DRAFT: ['IN_REVIEW'], IN_REVIEW: ['DRAFT'] },
+  registry: { OPEN: ['CLOSED'] },
 };
 export const canTransition = (kind: ResourceKind, from: string, to: string) => Boolean(recordTransitions[kind][from]?.includes(to));
 export const ownerOnlyStatus = (status: string) => ['APPROVED', 'PREPARED', 'CLOSED', 'WON'].includes(status);
@@ -567,7 +575,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       const title = text(o.title, 'Titre', 160); const fields = validateData(kind, o.data);
       await assertLinks(bid, fields);
       if (fields.consent === true) owner(business);
-      const id = crypto.randomUUID(); const at = now(); const status = ['obligations', 'tickets'].includes(kind) ? 'OPEN' : 'DRAFT';
+      const id = crypto.randomUUID(); const at = now(); const status = ['obligations', 'tickets', 'registry'].includes(kind) ? 'OPEN' : 'DRAFT';
       if (kind === 'invoices') fields.reference = `FAC-${new Date().getUTCFullYear()}-${id.slice(0, 8).toUpperCase()}`;
       if (kind === 'financing' && fields.consent === true) { fields.consentAt = at; fields.consentScope = 'LOCAL_PREPARATION_ONLY'; }
       const row = await q(db.from('records').insert({ id, business_id: bid, kind, title, status, data: fields, created_at: at, updated_at: at }).select('*').single());

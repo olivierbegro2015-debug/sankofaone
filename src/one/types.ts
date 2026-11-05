@@ -1,5 +1,5 @@
 export type Space = 'home' | 'create' | 'manage' | 'secure' | 'grow' | 'documents' | 'activity' | 'settings' | 'support' | 'admin' | 'partner';
-export type ResourceKind = 'formalizations' | 'invoices' | 'contracts' | 'obligations' | 'financing' | 'opportunities' | 'tickets' | 'permits';
+export type ResourceKind = 'formalizations' | 'invoices' | 'contracts' | 'obligations' | 'financing' | 'opportunities' | 'tickets' | 'permits' | 'registry';
 export interface Business { id: string; name: string; legalForm: string; country: string; activity: string; city: string; status: string; role: 'OWNER' | 'ASSISTANT'; publicProfile?: boolean; publicDescription?: string; publicPhone?: string; }
 export interface User { id: string; name: string; email: string; }
 export interface RecordItem { id: string; businessId: string; kind: ResourceKind; title: string; status: string; createdAt: string; updatedAt: string; data: Record<string, string | number | boolean>; }
@@ -14,5 +14,5 @@ export interface NotificationItem { id: string; businessId: string | null; title
 export interface AdminReviewItem extends RecordItem { businessName: string; business?: Business; }
 export interface AdminOverview { businesses: number; users: number; inReview: number; generated: number; }
 export interface CreateInput { title: string; data: Record<string, string | number | boolean>; }
-export const KIND_LABELS: Record<ResourceKind, string> = { formalizations: 'Formalisation', invoices: 'Facture', contracts: 'Contrat', obligations: 'Obligation', financing: 'Financement', opportunities: 'Opportunité', tickets: 'Assistance', permits: 'Agrément' };
+export const KIND_LABELS: Record<ResourceKind, string> = { formalizations: 'Formalisation', invoices: 'Facture', contracts: 'Contrat', obligations: 'Obligation', financing: 'Financement', opportunities: 'Opportunité', tickets: 'Assistance', permits: 'Agrément', registry: 'Registre légal' };
 export const STATUS_LABELS: Record<string, string> = { DEPOSIT_REPORTED: 'Dépôt effectué', OFFICIAL_PROOF_RECORDED: 'Immatriculation réalisée', DRAFT: 'Brouillon', INCOMPLETE: 'À compléter', IN_REVIEW: 'En revue', APPROVED: 'Validé en interne', PREPARED: 'Dossier préparé', OPEN: 'Ouvert', IN_PROGRESS: 'En cours', WON: 'Gagnée', LOST: 'Perdue', CLOSED: 'Clôturé', REVOKED: 'Consentement révoqué' };

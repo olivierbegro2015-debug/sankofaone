@@ -10,7 +10,7 @@ import { L } from './appI18n';
 
 interface Props { kind: ResourceKind; business: Business; item?: RecordItem; onClose: () => void; onSaved: () => void; }
 type Values = Record<string, string | number | boolean>;
-const heading: Record<ResourceKind, string> = { formalizations: 'Préparer une création', invoices: 'Créer une facture brouillon', contracts: 'Préparer un contrat', permits: 'Préparer un agrément', obligations: 'Ajouter une échéance', financing: 'Préparer un financement', opportunities: 'Ajouter une opportunité', tickets: L("Contacter l’assistance") };
+const heading: Record<ResourceKind, string> = { formalizations: 'Préparer une création', invoices: 'Créer une facture brouillon', contracts: 'Préparer un contrat', permits: 'Préparer un agrément', obligations: 'Ajouter une échéance', financing: 'Préparer un financement', opportunities: 'Ajouter une opportunité', tickets: L("Contacter l’assistance"), registry: 'Inscrire au registre légal' };
 const initial: Record<ResourceKind, Values> = {
   formalizations: { companyName: '', legalForm: 'SARLU', activity: '', address: '', mandate: false },
   invoices: { client: '', quantity: 1, unitPrice: '', description: '' },
@@ -20,6 +20,7 @@ const initial: Record<ResourceKind, Values> = {
   financing: { amount: '', purpose: '', consent: false },
   opportunities: { client: '', amount: '', notes: '' },
   tickets: { category: 'Accompagnement', message: '' },
+  registry: { entryType: 'ASSOCIATE', name: '', shares: '', contribution: '', role: '' },
 };
 
 export function RecordDialog({ kind, business, item, onClose, onSaved }: Props) {
@@ -104,6 +105,9 @@ export function RecordDialog({ kind, business, item, onClose, onSaved }: Props) 
           {kind === 'obligations' && <>{input('dueDate', 'Date de l’échéance', { type: 'date' })}{input('responsible', 'Responsable')}{input('source', 'Source ou référence à vérifier', { full: true, placeholder: L("Texte, contrat ou lien officiel") })}{input('proofDocumentId', 'Identifiant du justificatif', { full: true, required: false, placeholder: L("À ajouter depuis le coffre documentaire avant clôture") })}<p className="one-r-help one-r-full">{L("Échéance saisie par tes soins. Elle doit être vérifiée selon le profil fiscal et juridique réel de l’entreprise.")}</p></>}
           {kind === 'financing' && <>{input('amount', 'Besoin de financement (FCFA)', { type: 'number', min: 1, full: true })}{area('purpose', 'Utilisation du financement', 'Investissement, trésorerie, développement…')}<label className="one-r-check one-r-full"><input type="checkbox" checked={values.consent === true} onChange={(e) => set('consent', e.target.checked)} disabled={pending} /><span>{L("Je souhaite préparer un futur partage avec un partenaire. Aucun document n’est transmis à ce stade ; le destinataire, la durée et le consentement spécifique devront être confirmés.")}</span></label><div className="one-r-note one-r-full"><ShieldCheck size={17} /><span>{L("Ce dossier décrit ton besoin. Il ne constitue ni une demande transmise à une banque ni une décision de crédit.")}</span></div></>}
           {kind === 'opportunities' && <>{input('client', 'Prospect ou client')}{input('amount', 'Valeur estimée (FCFA)', { type: 'number', min: 1 })}{area('notes', 'Prochaine action', 'Décris le besoin et la prochaine étape', false)}<p className="one-r-help one-r-full">{L("La valeur reste une estimation commerciale ; elle ne s’ajoute pas à ton chiffre d’affaires.")}</p></>}
+          {kind === 'registry' && <><label className="one-r-field one-r-full"><span>{L("Type d’inscription *")}</span><select value={String(values.entryType ?? 'ASSOCIATE')} onChange={e => setValues(e.target.value === 'DECISION' ? { entryType: 'DECISION', name: '', decisionDate: '', decisionType: 'AGO', summary: '' } : { entryType: 'ASSOCIATE', name: '', shares: '', contribution: '', role: '' })} disabled={pending}><option value="ASSOCIATE">{L("Associé")}</option><option value="DECISION">{L("Décision / procès-verbal")}</option></select></label>
+            {values.entryType === 'DECISION' ? <>{input('name', 'Intitulé de la décision', { full: true })}{input('decisionDate', 'Date', { type: 'date' })}<label className="one-r-field"><span>{L("Organe")}</span><select value={String(values.decisionType ?? 'AGO')} onChange={e => setValues(v => ({ ...v, decisionType: e.target.value }))} disabled={pending}><option value="AGO">{L("Assemblée générale ordinaire")}</option><option value="AGE">{L("Assemblée générale extraordinaire")}</option><option value="GERANCE">{L("Gérance / direction")}</option><option value="ASSOCIE_UNIQUE">{L("Associé unique")}</option></select></label>{area('summary', 'Résolutions adoptées', 'Texte des résolutions et résultat des votes', false)}</>
+              : <>{input('name', 'Nom de l’associé', { full: true })}{input('shares', 'Nombre de parts', { type: 'number', min: 1 })}{input('contribution', 'Apport (FCFA)', { type: 'number', min: 0, required: false })}{input('role', 'Fonction (gérant, associé…)', { required: false, full: true })}</>}</>}
           {kind === 'tickets' && <>{input('category', 'Sujet', { full: true })}{area('message', 'Ton message', 'Décris ton demande, sans transmettre de mot de passe ni de donnée sensible.')}</>}
         </div>
         {error && <div className="one-r-error" role="alert">{error}</div>}

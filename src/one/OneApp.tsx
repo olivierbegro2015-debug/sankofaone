@@ -26,7 +26,7 @@ import { TaxPortalLinks } from './TaxPortalLinks';
 import './one.css';
 import './africa.css';
 import './noir.css';
-import { BusinessPilot, DashboardInsights, FiscalCalendar } from './Insights';
+import { BusinessPilot, CapTable, DashboardInsights, FiscalCalendar, TreasuryCard } from './Insights';
 import sidebarLogo from '@/assets/sankofa-one-logo-bright.png';
 import { useNavigate } from '@tanstack/react-router';
 import { countryName, countryPack } from './countries';
@@ -45,7 +45,7 @@ const spaces = [
 ];
 const nav = [{ id: 'home' as const, title: 'Vue d’ensemble', icon: LayoutDashboard }, ...spaces];
 const titles: Record<Space, string> = { home: 'Vue d’ensemble', create: 'Créer mon entreprise', manage: 'Gérer mon activité', secure: 'Sécuriser mon entreprise', grow: 'Développer mon entreprise', documents: 'Mes documents', activity: 'Journal d’activité', settings: 'Mon compte & paramètres', support: 'Mon assistance', partner: 'Espace partenaire', admin: L("Administration") };
-const spaceForKind: Record<ResourceKind, Space> = { formalizations: 'create', invoices: 'manage', contracts: 'secure', obligations: 'manage', financing: 'grow', opportunities: 'grow', tickets: 'support', permits: 'secure' };
+const spaceForKind: Record<ResourceKind, Space> = { formalizations: 'create', invoices: 'manage', contracts: 'secure', obligations: 'manage', financing: 'grow', opportunities: 'grow', tickets: 'support', permits: 'secure', registry: 'secure' };
 const money = (value: number) => new Intl.NumberFormat(appLocale(), { maximumFractionDigits: 0 }).format(value) + ' FCFA';
 const date = (value: string) => new Intl.DateTimeFormat('fr-CI', { day: 'numeric', month: 'short' }).format(new Date(value));
 
@@ -199,6 +199,8 @@ export default function OneApp() {
             {space === 'secure' && <div className="one-info-banner"><ShieldCheck size={20} /><span>Les contrats sont des projets à relire. La signature électronique et les démarches d’agrément nécessitent un prestataire habilité et des règles validées.</span></div>}
             {space === 'manage' && !ledgerOpen && kindForSpace(space, kind) === 'obligations' && <FiscalCalendar workspace={current} />}
             {space === 'manage' && !ledgerOpen && kindForSpace(space, kind) === 'invoices' && <BusinessPilot workspace={current} />}
+            {space === 'manage' && ledgerOpen && <TreasuryCard workspace={current} />}
+            {space === 'secure' && kindForSpace(space, kind) === 'registry' && <CapTable workspace={current} />}
             {space === 'manage' && ledgerOpen ? <LedgerView key={activeId} business={business} entries={current.journal || []} documents={current.documents} onRefresh={() => void refresh()} /> : <RecordsView key={`${activeId}-${kindForSpace(space, kind)}`} kind={kindForSpace(space, kind)} business={business} items={records.filter(r => r.kind === kindForSpace(space, kind))} documents={current.documents} onRefresh={() => void refresh()} onCreate={() => openNew(kindForSpace(space, kind))} onEdit={item => setDialog({ kind: item.kind, item })} />}
             {space === 'manage' && business.country === 'CI' && <TaxPortalLinks />}
             {space === 'manage' && <div className="one-info-banner"><BookOpen size={20} /><span>Fiscalis : aucun taux ni calendrier fiscal n’est présumé. Tes montants sont préparatoires ; certification DGI, encaissement et comptabilisation nécessitent leurs circuits validés.</span></div>}
@@ -225,11 +227,11 @@ function PageHeading({ title, description, eyebrow }: { title: string; descripti
 function Metric({ icon: Icon, label, value, sub, onClick }: { icon: typeof FileText; label: string; value: string; sub: string; onClick: () => void }) {
   return <button className="one-metric" onClick={onClick}><span className="one-metric-label"><Icon size={16} />{label}</span><strong>{value}</strong><small>{sub}</small></button>;
 }
-const newLabels: Record<ResourceKind, string> = { formalizations: 'Nouvelle démarche', invoices: 'Nouvelle facture', contracts: 'Nouveau contrat', obligations: 'Nouvelle obligation', financing: 'Préparer un financement', opportunities: 'Nouvelle opportunité', tickets: 'Nouvelle demande', permits: L("Préparer un agrément") };
+const newLabels: Record<ResourceKind, string> = { formalizations: 'Nouvelle démarche', invoices: 'Nouvelle facture', contracts: 'Nouveau contrat', obligations: 'Nouvelle obligation', financing: 'Préparer un financement', opportunities: 'Nouvelle opportunité', tickets: 'Nouvelle demande', permits: L("Préparer un agrément"), registry: L("Nouvelle inscription") };
 function tabsForSpace(space: Space): { kind: ResourceKind; label: string }[] {
   if (space === 'create') return [{ kind: 'formalizations', label: L("Mes démarches") }];
   if (space === 'manage') return [{ kind: 'invoices', label: L("Factures & ventes") }, { kind: 'obligations', label: L("Fiscalis & échéances") }];
-  if (space === 'secure') return [{ kind: 'contracts', label: L("Contrats") }, { kind: 'permits', label: L("Agréments") }, { kind: 'obligations', label: L("Veille & conformité") }];
+  if (space === 'secure') return [{ kind: 'contracts', label: L("Contrats") }, { kind: 'permits', label: L("Agréments") }, { kind: 'registry', label: L("Registre légal") }, { kind: 'obligations', label: L("Veille & conformité") }];
   if (space === 'grow') return [{ kind: 'financing', label: L("Dossiers de financement") }, { kind: 'opportunities', label: L("Opportunités & CRM") }];
   return [{ kind: 'tickets', label: L("Mes demandes") }];
 }
