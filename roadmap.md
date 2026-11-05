@@ -14,7 +14,7 @@
 - [x] 11. Tableau et prévisions de trésorerie.
 - [x] 12. Accès multi-clients : le dirigeant invite un expert-comptable/cabinet de gestion validé du même pays (3 max, préparation sans validation) ; portefeuille clients côté partenaire.
 - [x] 13. Suivi pas à pas avec délai estimé par démarche.
-- [ ] 14. Rendez-vous payants avec un expert partenaire.
+- [x] 14. Rendez-vous expert : demande (1-3 créneaux), acceptation par partenaire validé du pays et de la profession, honoraires annoncés réglés hors plateforme, annulation, notifications.
 - [ ] 15. Place de marché des services partenaires.
 - [ ] 16. Attestation de conformité interne partageable par QR code.
 - [ ] 17. Offre en marque cabinet.
