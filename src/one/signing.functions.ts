@@ -23,6 +23,8 @@ export const getSigningSession = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => {
     const s = await load(data.token);
     if (!s) return { ok: false as const };
+    // Demande annulée : on ne révèle plus ni titre, ni entreprise, ni signataires.
+    if (s.req.status === 'CANCELLED') return { ok: true as const, title: '', business: '', status: 'CANCELLED', me: { name: '', position: 0, signed: false }, myTurn: false, signers: [] };
     const { isTurn } = await import('./signingFlow');
     return {
       ok: true as const, title: s.req.title as string, business: (s.biz?.name ?? '') as string, status: s.req.status as string,
