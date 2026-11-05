@@ -4,7 +4,7 @@
  * ailleurs, le terme traditionnel du conseiller, orateur ou griot de la plus grande ethnie / langue la plus parlée.
  * `review: true` = choix par défaut à faire valider par un locuteur ou un spécialiste du pays.
  */
-export type PersonaImage = 'mande' | 'arab' | 'hausa' | 'akan' | 'fonEwe' | 'fang' | 'kongo' | 'swahili' | 'horn' | 'somali' | 'southern' | 'malagasy' | 'creole';
+export type PersonaImage = 'mande' | 'arab' | 'hausa' | 'akan' | 'fonEwe' | 'fang' | 'kongo' | 'swahili' | 'horn' | 'somali' | 'southern' | 'malagasy' | 'creole' | 'dinka' | 'ganda' | 'ovambo' | 'makhuwa' | 'ovimbundu';
 export type Persona = { name: string; nameAr?: string; role: string; people: string; image: PersonaImage; instrument: string; review?: boolean };
 
 const P = (name: string, role: string, people: string, image: PersonaImage, instrument: string, review = false): Persona => ({ name, role, people, image, instrument, review });
@@ -27,8 +27,8 @@ export const PERSONAS: Record<string, Persona> = {
   BJ: P('Hanjitɔ', 'chanteur-poète', 'fon', 'fonEwe', 'gankogui'),
   TG: P('Heno', 'chanteur-poète et compositeur', 'éwé', 'fonEwe', 'gankogui'),
   CM: MBOM(), GA: MBOM(), GQ: MBOM(),
-  CG: NZONZI(), CD: P('Nkoko', 'ancien et sage', 'lingala', 'kongo', 'likembe'), AO: P('Sekulu', 'ancien et sage', 'umbundu (ovimbundu)', 'kongo', 'bâton'), CF: P('Mbakoro', 'ancien et sage', 'sango', 'kongo', 'likembe'),
-  KE: MSHAURI(), TZ: MSHAURI(), UG: P('Omuwabuzi', 'conseiller', 'ganda', 'swahili', 'endongo'), SS: P('Beny', 'chef et sage', 'dinka', 'swahili', 'bâton'),
+  CG: NZONZI(), CD: P('Nkoko', 'ancien et sage', 'lingala', 'kongo', 'likembe'), AO: P('Sekulu', 'ancien et sage', 'umbundu (ovimbundu)', 'ovimbundu', 'bâton'), CF: P('Mbakoro', 'ancien et sage', 'sango', 'kongo', 'likembe'),
+  KE: MSHAURI(), TZ: MSHAURI(), UG: P('Omuwabuzi', 'conseiller', 'ganda', 'ganda', 'endongo'), SS: P('Beny', 'chef et sage', 'dinka', 'dinka', 'bâton'),
   RW: P('Umujyanama', 'conseiller', 'rwandaise', 'swahili', 'inanga'),
   BI: P('Umujanama', 'conseiller', 'burundaise', 'swahili', 'inanga'),
   ET: P('Hayyuu', 'sage et juriste du système gadaa', 'oromo', 'horn', 'masenqo'),
@@ -38,7 +38,7 @@ export const PERSONAS: Record<string, Persona> = {
   LS: P('Seroki', 'poète de louanges (dithoko)', 'sotho', 'southern', 'bâton'), BW: P('Mmoki', 'poète de louanges', 'tswana', 'southern', 'bâton'),
   ZW: P('Nyanduri', 'poète de louanges', 'shona', 'southern', 'mbira'),
   MW: P('Phungu', 'conseiller', 'chewa', 'southern', 'bâton'), ZM: P('Shikulu', 'ancien et sage', 'bemba', 'southern', 'bâton'),
-  MZ: P('Mwene', 'chef et sage', 'makhuwa', 'southern', 'bâton'), NA: P('Omukulunhu', 'ancien et sage', 'ovambo', 'southern', 'bâton'),
+  MZ: P('Mwene', 'chef et sage', 'makhuwa', 'makhuwa', 'bâton'), NA: P('Omukulunhu', 'ancien et sage', 'ovambo', 'ovambo', 'bâton'),
   MG: P('Mpikabary', 'orateur du kabary', 'malgache', 'malagasy', 'valiha'),
   MU: RAKONTER, SC: RAKONTER, CV: P('Kontador', 'conteur', 'créole cap-verdien', 'creole', 'tambour'), ST: P('Kontador', 'conteur', 'créole santoméen', 'creole', 'tambour'),
   KM: P('Fundi', 'maître et conseiller', 'comorienne', 'creole', 'gambusi'),
