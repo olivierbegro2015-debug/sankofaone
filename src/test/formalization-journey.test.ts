@@ -33,7 +33,7 @@ describe('Formalization preparation and external evidence', () => {
   });
   it('leaves Guinea-Bissau national authority unconfirmed', () => {
     expect(NATIONAL_FORMALIZATION['GW']?.confirmed).toBe(false);
-    expect(NATIONAL_FORMALIZATION['GW']?.source).toBe('');
+    expect(NATIONAL_FORMALIZATION['GW']?.source).toMatch(/^https:\/\//);
   });
   it('cannot skip review and deposit to record an official proof', () => {
     expect(evidenceError('DRAFT', 'OFFICIAL_PROOF_RECORDED', { authenticityConfirmed: true }, true)).not.toBe('');
