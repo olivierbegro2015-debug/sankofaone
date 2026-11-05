@@ -40,7 +40,7 @@ export function ContractLibraryPanel({ business, onGenerated }: { business: Busi
   }
 
   return <section className="ins-card" aria-label="Contrats automatisés" style={{ marginBottom: 16 }}>
-    <header><div><h2><FileSignature size={18} style={{ display: 'inline', marginRight: 6 }} />Contrats automatisés OHADA · Côte d’Ivoire</h2><p>{catalog.length || 64} modèles : commercial, RH, numérique, sociétés, financement, immobilier, logistique. Tu remplis, Sankofa rédige le projet Word.</p></div></header>
+    <header><div><h2><FileSignature size={18} style={{ display: 'inline', marginRight: 6 }} />Contrats automatisés OHADA · Côte d’Ivoire</h2><p>{catalog.length || 64} modèles : commercial, RH, numérique, sociétés, financement, immobilier, logistique. Tu remplis, Sankofa rédige le projet en Word et en PDF.</p></div></header>
     <div className="grid gap-2 sm:grid-cols-[1fr_2fr]">
       <label className="relative"><Search size={14} className="absolute left-2 top-3 text-muted-foreground" /><input aria-label="Rechercher un contrat" className={`${input} pl-7`} placeholder="Rechercher (bail, CDI, NDA…)" value={query} onChange={e => setQuery(e.target.value)} /></label>
       <select aria-label="Modèle de contrat" className={input} value={id} onChange={e => pick(e.target.value)}>
