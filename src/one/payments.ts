@@ -26,3 +26,10 @@ export function activePlan(payments: { product: string; status: string; created_
   return live.length ? 'TPE' : null;
 }
 export const moduleAllowed = (plan: PlanId | null, module: ModuleId) => Boolean(plan && PLAN_MODULES[plan].includes(module));
+// Entreprise créée = un dossier de formalisation arrivé à « Immatriculation réalisée ».
+export const companyFormed = (records: { kind: string; status: string }[]) => records.some(r => r.kind === 'formalizations' && r.status === 'OFFICIAL_PROOF_RECORDED');
+// Ordre imposé : 1) finir la création de l'entreprise, 2) souscrire un abonnement couvrant le module.
+export function moduleAccess(formed: boolean, plan: PlanId | null, module: ModuleId): 'ok' | 'company' | 'plan' {
+  if (!formed) return 'company';
+  return moduleAllowed(plan, module) ? 'ok' : 'plan';
+}
