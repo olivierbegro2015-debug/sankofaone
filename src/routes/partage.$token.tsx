@@ -33,13 +33,13 @@ function Shared() {
   }
   return <main className="mx-auto min-h-screen max-w-xl bg-background p-6 text-foreground">
     <h1 className="mb-1 text-2xl font-bold">Document partagé</h1>
-    <p className="mb-4 text-muted-foreground">{r.business} partage ce document avec {r.recipient}.</p>
+    {r.state === 'ACTIVE' && <><p className="mb-4 text-muted-foreground">{r.business} partage ce document avec {r.recipient}.</p>
     <div className="mb-4 grid gap-1 rounded-lg border border-border p-4 text-sm">
       <strong className="text-base">{r.name}</strong>
       <span>Version {r.version} · {Math.max(1, Math.round(r.size / 1024))} Ko</span>
       <span>Valable jusqu’au {new Date(r.expiresAt).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' })} · {r.remaining} téléchargement{r.remaining > 1 ? 's' : ''} restant{r.remaining > 1 ? 's' : ''}</span>
       <span className="flex items-center gap-1 break-all text-muted-foreground"><ShieldCheck size={14} />Empreinte : {r.checksum.slice(0, 16)}…</span>
-    </div>
+    </div></>}
     {r.state === 'ACTIVE' ? <Button onClick={download} disabled={busy}><Download size={16} />{busy ? 'Téléchargement…' : 'Télécharger'}</Button> : <p role="alert" className="text-destructive">{STATE[r.state]}</p>}
     {msg && <p role="status" className="mt-3 text-sm">{msg}</p>}{err && <p role="alert" className="mt-3 text-sm text-destructive">{err}</p>}
     <p className="mt-6 text-xs text-muted-foreground">Accès confidentiel réservé au destinataire. Ce partage ne vaut ni certification ni validation officielle du document.</p>
