@@ -221,6 +221,16 @@ async function storeDraftPdf(db: SupabaseClient<any>, business: Business, o: { h
   const { data: last } = await db.from('documents').select('version').eq('business_id', business.id).eq('name', name).order('version', { ascending: false }).limit(1).maybeSingle();
   const { error } = await db.from('documents').insert({ id, business_id: business.id, name, category: o.category, mime_type: 'application/pdf', size: content.length, checksum, version: Number((last as any)?.version ?? 0) + 1, storage_path: storagePath });
   if (error) throw new Error(`documents: ${error.message}`);
+  // Version Word modifiable, même contenu, enregistrée à côté du PDF.
+  const { buildDraftDocx } = await import('./draftDocx.server');
+  const docx = buildDraftDocx({ heading: o.heading, title: o.title, meta: [`${o.version} · Références : ${o.refs}`, 'Statut : PROJET — NON VALIDÉ, NON SIGNABLE EN L’ÉTAT'], sections: o.sections,
+    closing: [`Fait à ${business.city || 'Abidjan'}, le ____________`, ...o.signers.map(s => `${s} : ______________________`)], footer: o.footer });
+  const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+  const wid = crypto.randomUUID(); const wname = name.replace(/\.pdf$/, '.docx');
+  const wup = await db.storage.from('documents').upload(`${business.id}/${wid}`, docx, { contentType: DOCX, upsert: false });
+  if (wup.error) throw new Error(`storage: ${wup.error.message}`);
+  const { error: werr } = await db.from('documents').insert({ id: wid, business_id: business.id, name: wname, category: o.category, mime_type: DOCX, size: docx.length, checksum: await sha(docx), version: Number((last as any)?.version ?? 0) + 1, storage_path: `${business.id}/${wid}` });
+  if (werr) throw new Error(`documents: ${werr.message}`);
   return id;
 }
 
