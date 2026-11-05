@@ -20,7 +20,7 @@ import { Route as SimulateurRouteImport } from './routes/simulateur'
 import { Route as EntrepriseIdRouteImport } from './routes/entreprise.$id'
 import { Route as PaysCodeRouteImport } from './routes/pays.$code'
 import { Route as SuiviTokenRouteImport } from './routes/suivi.$token'
-import { Route as ApiPublicCinetpayNotifyRouteImport } from './routes/api/public/cinetpay-notify'
+import { Route as ApiPublicJoonapayWebhookRouteImport } from './routes/api/public/joonapay-webhook'
 import { Route as ApiPublicJobsFiscalCalendarRouteImport } from './routes/api/public/jobs/fiscal-calendar'
 import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
 import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
@@ -80,11 +80,12 @@ const SuiviTokenRoute = SuiviTokenRouteImport.update({
   path: '/suivi/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiPublicCinetpayNotifyRoute = ApiPublicCinetpayNotifyRouteImport.update({
-  id: '/api/public/cinetpay-notify',
-  path: '/api/public/cinetpay-notify',
-  getParentRoute: () => rootRouteImport,
-} as any)
+const ApiPublicJoonapayWebhookRoute =
+  ApiPublicJoonapayWebhookRouteImport.update({
+    id: '/api/public/joonapay-webhook',
+    path: '/api/public/joonapay-webhook',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicJobsFiscalCalendarRoute =
   ApiPublicJobsFiscalCalendarRouteImport.update({
     id: '/api/public/jobs/fiscal-calendar',
@@ -114,7 +115,7 @@ export interface FileRoutesByFullPath {
   '/entreprise/$id': typeof EntrepriseIdRoute
   '/pays/$code': typeof PaysCodeRoute
   '/suivi/$token': typeof SuiviTokenRoute
-  '/api/public/cinetpay-notify': typeof ApiPublicCinetpayNotifyRoute
+  '/api/public/joonapay-webhook': typeof ApiPublicJoonapayWebhookRoute
   '/api/public/jobs/fiscal-calendar': typeof ApiPublicJobsFiscalCalendarRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
@@ -131,7 +132,7 @@ export interface FileRoutesByTo {
   '/entreprise/$id': typeof EntrepriseIdRoute
   '/pays/$code': typeof PaysCodeRoute
   '/suivi/$token': typeof SuiviTokenRoute
-  '/api/public/cinetpay-notify': typeof ApiPublicCinetpayNotifyRoute
+  '/api/public/joonapay-webhook': typeof ApiPublicJoonapayWebhookRoute
   '/api/public/jobs/fiscal-calendar': typeof ApiPublicJobsFiscalCalendarRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
@@ -149,7 +150,7 @@ export interface FileRoutesById {
   '/entreprise/$id': typeof EntrepriseIdRoute
   '/pays/$code': typeof PaysCodeRoute
   '/suivi/$token': typeof SuiviTokenRoute
-  '/api/public/cinetpay-notify': typeof ApiPublicCinetpayNotifyRoute
+  '/api/public/joonapay-webhook': typeof ApiPublicJoonapayWebhookRoute
   '/api/public/jobs/fiscal-calendar': typeof ApiPublicJobsFiscalCalendarRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
@@ -168,7 +169,7 @@ export interface FileRouteTypes {
     | '/entreprise/$id'
     | '/pays/$code'
     | '/suivi/$token'
-    | '/api/public/cinetpay-notify'
+    | '/api/public/joonapay-webhook'
     | '/api/public/jobs/fiscal-calendar'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
@@ -185,7 +186,7 @@ export interface FileRouteTypes {
     | '/entreprise/$id'
     | '/pays/$code'
     | '/suivi/$token'
-    | '/api/public/cinetpay-notify'
+    | '/api/public/joonapay-webhook'
     | '/api/public/jobs/fiscal-calendar'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
@@ -202,7 +203,7 @@ export interface FileRouteTypes {
     | '/entreprise/$id'
     | '/pays/$code'
     | '/suivi/$token'
-    | '/api/public/cinetpay-notify'
+    | '/api/public/joonapay-webhook'
     | '/api/public/jobs/fiscal-calendar'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
@@ -220,7 +221,7 @@ export interface RootRouteChildren {
   EntrepriseIdRoute: typeof EntrepriseIdRoute
   PaysCodeRoute: typeof PaysCodeRoute
   SuiviTokenRoute: typeof SuiviTokenRoute
-  ApiPublicCinetpayNotifyRoute: typeof ApiPublicCinetpayNotifyRoute
+  ApiPublicJoonapayWebhookRoute: typeof ApiPublicJoonapayWebhookRoute
   ApiPublicJobsFiscalCalendarRoute: typeof ApiPublicJobsFiscalCalendarRoute
   LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
   LovableEmailAuthWebhookRoute: typeof LovableEmailAuthWebhookRoute
@@ -305,11 +306,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SuiviTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/cinetpay-notify': {
-      id: '/api/public/cinetpay-notify'
-      path: '/api/public/cinetpay-notify'
-      fullPath: '/api/public/cinetpay-notify'
-      preLoaderRoute: typeof ApiPublicCinetpayNotifyRouteImport
+    '/api/public/joonapay-webhook': {
+      id: '/api/public/joonapay-webhook'
+      path: '/api/public/joonapay-webhook'
+      fullPath: '/api/public/joonapay-webhook'
+      preLoaderRoute: typeof ApiPublicJoonapayWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/jobs/fiscal-calendar': {
@@ -348,7 +349,7 @@ const rootRouteChildren: RootRouteChildren = {
   EntrepriseIdRoute: EntrepriseIdRoute,
   PaysCodeRoute: PaysCodeRoute,
   SuiviTokenRoute: SuiviTokenRoute,
-  ApiPublicCinetpayNotifyRoute: ApiPublicCinetpayNotifyRoute,
+  ApiPublicJoonapayWebhookRoute: ApiPublicJoonapayWebhookRoute,
   ApiPublicJobsFiscalCalendarRoute: ApiPublicJobsFiscalCalendarRoute,
   LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,
   LovableEmailAuthWebhookRoute: LovableEmailAuthWebhookRoute,

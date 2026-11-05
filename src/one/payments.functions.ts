@@ -7,9 +7,9 @@ export const startPayment = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => z.object({ product: z.enum(['FORMALISATION', 'TPE', 'PME']) }).parse(d))
   .handler(async ({ data, context }) => {
-    const apikey = process.env['CINETPAY_APIKEY'];
-    const siteId = process.env['CINETPAY_SITE_ID'];
-    if (!apikey || !siteId) return { ok: false as const, message: 'Le paiement Mobile Money sera activé dès l’ouverture du compte marchand CinetPay.' };
+    const { joonapayConfig } = await import('./joonapay.server');
+    const cfg = joonapayConfig();
+    if (!cfg) return { ok: false as const, message: 'Le paiement Mobile Money sera activé dès la configuration du compte JoonaPay.' };
     const base = process.env['PUBLIC_APP_URL'];
     if (!base || !/^https:\/\/[a-z0-9.-]+$/i.test(base)) return { ok: false as const, message: 'Le paiement Mobile Money sera activé dès la configuration de l’adresse publique du site.' };
     const item = PAYABLE[data.product];
@@ -20,11 +20,14 @@ export const startPayment = createServerFn({ method: 'POST' })
     if (error) { console.error('payment insert', error); return { ok: false as const, message: 'Paiement impossible pour le moment.' }; }
     const amount = Number((reserved as { amount?: number } | null)?.amount);
     if (!Number.isSafeInteger(amount) || amount <= 0 || amount > item.amount) return { ok: false as const, message: 'Paiement impossible pour le moment.' };
-    const res = await fetch('https://api-checkout.cinetpay.com/v2/payment', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ apikey, site_id: siteId, transaction_id: transactionId, amount, currency: 'XOF', description: item.label, channels: 'ALL', notify_url: `${base}/api/public/cinetpay-notify`, return_url: `${base}/?paiement=${transactionId}` }),
+    const due = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
+    const country = process.env['JOONAPAY_COUNTRY_UUID'];
+    const res = await fetch(`${cfg.base}/payments`, {
+      method: 'POST', headers: cfg.headers,
+      body: JSON.stringify({ amount, currency: 'XOF', ...(country ? { country_uuid: country } : {}), due_date: due, description: item.label, merchant_transaction_id: transactionId, webhook_url: `${base}/api/public/joonapay-webhook`, success_url: `${base}/?paiement=${transactionId}`, cancel_url: `${base}/?paiement=annule`, failure_url: `${base}/?paiement=echec` }),
     });
-    const body = await res.json().catch(() => null) as { code?: string; message?: string; data?: { payment_url?: string } } | null;
-    if (!res.ok || body?.code !== '201' || !body.data?.payment_url) { console.error('cinetpay init', res.status, body); return { ok: false as const, message: 'Le service de paiement n’a pas répondu. Réessaie.' }; }
-    return { ok: true as const, url: body.data.payment_url };
+    const body = await res.json().catch(() => null) as { success?: boolean; data?: { payment_link?: string; payment_request?: { payment_link?: string } } } | null;
+    const url = body?.data?.payment_link ?? body?.data?.payment_request?.payment_link;
+    if (!res.ok || !url || !url.startsWith('https://')) { console.error('joonapay init', res.status); return { ok: false as const, message: 'Le service de paiement n’a pas répondu. Réessaie.' }; }
+    return { ok: true as const, url };
   });
