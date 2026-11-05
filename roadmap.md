@@ -201,3 +201,4 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Modules : création terminée puis abonnement
 - [x] Inscription : prénom et nom séparés
 - [x] Automatiser la création/formalisation à partir de la bibliothèque experte
+- [ ] Paiements via JoonaPay (remplace CinetPay)
