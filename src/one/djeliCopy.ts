@@ -20,3 +20,10 @@ export const DJELI_COMPOSE: Record<string, { placeholder: string; listening: str
   ar: { placeholder: 'اكتب رسالتك…', listening: 'دجيلي يستمع إليك…', label: 'رسالتك إلى دجيلي', send: 'إرسال', speak: 'تحدث إلى دجيلي', stop: 'إيقاف الاستماع', typing: 'دجيلي يكتب…', note: "اللغات التقليدية قيد المراجعة من قبل متحدثين أصليين. لا تشارك وثائق الهوية هنا." },
 };
 export const djeliCompose = (lang: string) => DJELI_COMPOSE[lang] ?? DJELI_COMPOSE['fr']!;
+
+/** Textes français traduits automatiquement vers la langue traditionnelle choisie (accueil, erreurs micro). */
+export const DJELI_EXTRA_FR = {
+  greeting: 'Bonjour, je suis **Djeli**, ton griot IA. Parlons de ton entreprise. Quel est ton projet aujourd’hui ?',
+  micError: 'L’écoute a été interrompue ou le microphone est indisponible. Réessaie ou écris ta question.',
+  noDictation: 'La dictée vocale n’est pas disponible sur ce navigateur. Tu peux écrire ta question ci-dessous.',
+};

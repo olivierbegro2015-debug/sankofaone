@@ -2,7 +2,7 @@ import { SiteFooter } from '@/one/SiteFooter';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import logoImage from '@/assets/sankofa-one-logo-bright.png';
 import griot from '@/assets/djeli-griot.jpg';
-import { DjeliChat, type DjeliChatHandle } from '@/one/Djeli';
+import { DjeliChat, useDjeliTradUi, type DjeliChatHandle } from '@/one/Djeli';
 import { useEffect, useRef, useState } from 'react';
 import { djeliCopy, COUNTRY_KEY } from '@/one/djeliCopy';
 import { flagBand } from '@/one/flags';
@@ -42,10 +42,12 @@ function DjeliPage() {
   const trad = COUNTRY_LANGUAGES[country] ?? [];
   const official = officialLang(country);
   const t = djeliCopy(official);
-  const topics = t.topics;
   useEffect(() => { const root = document.documentElement; root.style.setProperty('--one-kente', flagBand(country)); try { sessionStorage.setItem(COUNTRY_KEY, country); } catch { /* ignore */ } return () => { root.style.removeProperty('--one-kente'); }; }, [country]);
   const options = kind === 'fr' ? [official] : kind === 'modern' ? INTERNATIONAL_LANGS.filter(l => l !== official) : trad;
   const chosen = options.includes(lang) ? lang : options[0] ?? 'fr';
+  const tu = useDjeliTradUi(kind === 'trad' ? chosen : undefined);
+  const topics = tu ? [tu.topic1, tu.topic2, tu.topic3, tu.topic4, tu.topic5, tu.topic6] : t.topics;
+  const writeAbout = tu?.writeAbout ?? t.writeAbout, voiceAbout = tu?.voiceAbout ?? t.voiceAbout;
   return <div className="sim djeli-page" style={{ ['--one-kente' as string]: flagBand(country) }}>
     <header className="sim-top sim-top-light"><Link to="/" aria-label="Accueil Sankofa One"><img src={logoImage} alt="Sankofa One by Legalis Africa" width={1146} height={226} /></Link><Button asChild variant="ghost"><Link to="/"><ArrowLeft size={16} />{t.home}</Link></Button></header>
     <section className="djeli-hero">
@@ -54,7 +56,7 @@ function DjeliPage() {
         <span className="djeli-chip">{t.chip}</span>
         <h1>{t.hello} <b>Djeli</b>.</h1>
         <p>{t.sub}</p>
-        <div className="djeli-topics" aria-label={t.topicsLabel}>{topics.map(x => <div key={x} className="djeli-topic"><Button variant="outline" className="djeli-topic-text" onClick={() => chat.current?.startTopic(x, 'text')} title={`${t.writeAbout} : ${x}`}><MessageCircle size={16} />{x}</Button><Button variant="ghost" size="icon" aria-label={`${t.voiceAbout} : ${x}`} title={`${t.voiceAbout} : ${x}`} onClick={() => chat.current?.startTopic(x, 'voice')}><Mic size={16} /></Button></div>)}</div>
+        <div className="djeli-topics" aria-label={t.topicsLabel} lang={tu ? chosen : undefined}>{topics.map(x => <div key={x} className="djeli-topic"><Button variant="outline" className="djeli-topic-text" onClick={() => chat.current?.startTopic(x, 'text')} title={`${writeAbout} : ${x}`}><MessageCircle size={16} />{x}</Button><Button variant="ghost" size="icon" aria-label={`${voiceAbout} : ${x}`} title={`${voiceAbout} : ${x}`} onClick={() => chat.current?.startTopic(x, 'voice')}><Mic size={16} /></Button></div>)}</div>
       </div>
     </section>
     <section id="djeli-start" className="djeli-start" aria-labelledby="djeli-start-title">
