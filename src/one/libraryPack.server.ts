@@ -1,6 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import PizZip from 'pizzip';
-import Docxtemplater from 'docxtemplater';
 import type { Business, RecordItem } from './types';
 import { LIBRARY_ROUTES, LIBRARY_VERSION, resolveRoute, templateTitle, type Circuit, type Contribution } from './cepiciLibrary';
 
@@ -47,15 +46,26 @@ export function resolvePath(data: unknown, path: string): unknown {
   return o;
 }
 
+const xmlEscape = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const xmlUnescape = (v: string) => v.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
+
+/** Remplace les balises {{chemin}} paragraphe par paragraphe (même découpées en plusieurs segments), sans toucher au reste de la mise en page. */
 export function fillDocx(bytes: Uint8Array, data: unknown): { content: Uint8Array; missing: string[] } {
   const missing = new Set<string>();
-  const doc = new Docxtemplater(new PizZip(bytes), {
-    delimiters: { start: '{{', end: '}}' }, paragraphLoop: true, linebreaks: true,
-    parser: (tag: string) => ({ get: (scope: unknown) => { if (tag === '.') return scope; const v = resolvePath(scope, tag); if (v === undefined || v === '') { missing.add(tag.trim()); return BLANK; } return v; } }),
-    nullGetter: () => BLANK,
-  });
-  doc.render(data);
-  return { content: doc.getZip().generate({ type: 'uint8array', compression: 'DEFLATE' }) as Uint8Array, missing: [...missing] };
+  const zip = new PizZip(bytes);
+  const sub = (text: string) => text.replace(/\{\{\s*([^{}]+?)\s*\}\}/g, (_m, path: string) => { const v = resolvePath(data, path); if (v === undefined || v === '') { missing.add(path.trim()); return BLANK; } return String(v); });
+  for (const file of Object.keys(zip.files).filter(f => /^word\/(document|header\d*|footer\d*)\.xml$/.test(f))) {
+    const xml = zip.file(file)!.asText();
+    const out = xml.replace(/<w:p[ >][\s\S]*?<\/w:p>/g, para => {
+      const runs = [...para.matchAll(/(<w:t(?: [^>]*)?>)([\s\S]*?)(<\/w:t>)/g)];
+      const full = runs.map(r => xmlUnescape(r[2]!)).join('');
+      if (!full.includes('{{')) return para;
+      const filled = sub(full); let i = 0;
+      return para.replace(/(<w:t)(?: [^>]*)?(>)([\s\S]*?)(<\/w:t>)/g, () => (i++ === 0 ? `<w:t xml:space="preserve">${xmlEscape(filled)}</w:t>` : '<w:t></w:t>'));
+    });
+    zip.file(file, out);
+  }
+  return { content: zip.generate({ type: 'uint8array', compression: 'DEFLATE' }) as Uint8Array, missing: [...missing] };
 }
 
 async function sha(bytes: Uint8Array) { return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes as BufferSource)), b => b.toString(16).padStart(2, '0')).join(''); }
