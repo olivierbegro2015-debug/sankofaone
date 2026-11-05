@@ -1,7 +1,21 @@
 import { SiteFooter } from '@/one/SiteFooter';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import logoImage from '@/assets/sankofa-one-logo-bright.png';
-import griot from '@/assets/djeli-griot.jpg';
+import mande from '@/assets/djeli-griot.jpg';
+import arab from '@/assets/persona-arab.jpg';
+import hausa from '@/assets/persona-hausa.jpg';
+import akan from '@/assets/persona-akan.jpg';
+import fonEwe from '@/assets/persona-fon-ewe.jpg';
+import fang from '@/assets/persona-fang.jpg';
+import kongo from '@/assets/persona-kongo.jpg';
+import swahili from '@/assets/persona-swahili.jpg';
+import horn from '@/assets/persona-horn.jpg';
+import somali from '@/assets/persona-somali.jpg';
+import southern from '@/assets/persona-southern.jpg';
+import malagasy from '@/assets/persona-malagasy.jpg';
+import creole from '@/assets/persona-creole.jpg';
+import { persona, personaName, type PersonaImage } from '@/one/djeliPersona';
+const PERSONA_IMG: Record<PersonaImage, string> = { mande, arab, hausa, akan, fonEwe, fang, kongo, swahili, horn, somali, southern, malagasy, creole };
 import { DjeliChat, useDjeliTradUi, type DjeliChatHandle } from '@/one/Djeli';
 import { useEffect, useRef, useState } from 'react';
 import { djeliCopy, COUNTRY_KEY } from '@/one/djeliCopy';
@@ -42,6 +56,7 @@ function DjeliPage() {
   const trad = COUNTRY_LANGUAGES[country] ?? [];
   const official = officialLang(country);
   const t = djeliCopy(official);
+  const who = persona(country);
   useEffect(() => { const root = document.documentElement; root.style.setProperty('--one-kente', flagBand(country)); try { sessionStorage.setItem(COUNTRY_KEY, country); } catch { /* ignore */ } return () => { root.style.removeProperty('--one-kente'); }; }, [country]);
   const options = kind === 'fr' ? [official] : kind === 'modern' ? INTERNATIONAL_LANGS.filter(l => l !== official) : trad;
   const chosen = options.includes(lang) ? lang : options[0] ?? 'fr';
@@ -51,10 +66,10 @@ function DjeliPage() {
   return <div className="sim djeli-page" style={{ ['--one-kente' as string]: flagBand(country) }}>
     <header className="sim-top sim-top-light"><Link to="/" aria-label="Accueil Sankofa One"><img src={logoImage} alt="Sankofa One by Legalis Africa" width={1146} height={226} /></Link><Button asChild variant="ghost"><Link to="/"><ArrowLeft size={16} />{t.home}</Link></Button></header>
     <section className="djeli-hero">
-      <img src={griot} alt="Djeli, griot malinké jouant de la kora" width={1024} height={1024} />
+      <img src={PERSONA_IMG[who.image]} alt={`${who.name}, ${who.role} (tradition ${who.people})`} width={1024} height={1024} />
       <div lang={official} dir={official === 'ar' ? 'rtl' : undefined}>
         <span className="djeli-chip">{t.chip}</span>
-        <h1>{t.hello} <b>Djeli</b>.</h1>
+        <h1>{t.hello} <b>{personaName(country, official)}</b>.</h1>
         <p>{t.sub}</p>
         <div className="djeli-topics" aria-label={t.topicsLabel} lang={tu ? chosen : undefined}>{topics.map(x => <div key={x} className="djeli-topic"><Button variant="outline" className="djeli-topic-text" onClick={() => chat.current?.startTopic(x, 'text')} title={`${writeAbout} : ${x}`}><MessageCircle size={16} />{x}</Button><Button variant="ghost" size="icon" aria-label={`${voiceAbout} : ${x}`} title={`${voiceAbout} : ${x}`} onClick={() => chat.current?.startTopic(x, 'voice')}><Mic size={16} /></Button></div>)}</div>
       </div>
