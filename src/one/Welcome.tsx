@@ -41,6 +41,7 @@ const planFeatures = (lang: string, i: 0 | 1): readonly string[] => PLAN_FEATURE
 
 export function Welcome({ country }: { country?: string } = {}) {
   useEffect(() => { rememberReferralFromUrl(); }, []);
+  useEffect(() => { if (country) try { sessionStorage.setItem('sankofa.country', country); } catch { /* ignore */ } }, [country]);
   const c = country ? COUNTRIES.find(x => x.code === country) : undefined;
   const pack = c ? NATIONAL_FORMALIZATION[c.code] : undefined;
   const [mode, setMode] = useState<Mode>('signin');
