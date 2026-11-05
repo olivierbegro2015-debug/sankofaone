@@ -11,6 +11,8 @@ import { IdentityScan } from './IdentityScan';
 import { L } from './appI18n';
 import { countryPack, NATIONAL_FORMALIZATION } from './countries';
 import { NationalRequirements } from './NationalRequirements';
+import { CepiciOfficialList } from './CepiciOfficialList';
+import { AUTHORITY_LABELS, LIBRARY_ROUTES, resolveRoute, templateTitle, type Circuit, type Contribution } from './cepiciLibrary';
 
 type Props = { business: Business; item: RecordItem; documents: DocumentItem[]; onRefresh: () => void };
 export function FormalizationJourney({ business, item, documents, onRefresh }: Props) {
@@ -57,6 +59,29 @@ export function FormalizationJourney({ business, item, documents, onRefresh }: P
       <label>Option code import-export · 30 000 FCFA<select value={links['importExportRequested'] ?? String(item.data['importExportRequested'] ?? '')} onChange={e => setLinks(p => ({ ...p, importExportRequested: e.target.value }))}><option value="">{L("Je le ferai moi-même")}</option><option value="oui">{L("Oui, à préparer par Sankofa")}</option></select></label>
       <a className="one-edfe-point" href={EDFE_URL} target="_blank" rel="noopener noreferrer">{L("Point e-DFE : faire ma déclaration fiscale d’existence en ligne")} <ExternalLink size={15} /></a>
     </div>}
+    {business.country === 'CI' && (() => {
+      const v = (k: string) => links[k] ?? String(item.data[k] ?? '');
+      const form = String(item.data['legalForm'] ?? business.legalForm);
+      const routeId = resolveRoute(form, (v('circuit') || 'ssp') as Circuit, (v('contributionType') || 'numeraire') as Contribution);
+      const route = routeId ? LIBRARY_ROUTES[routeId] : undefined;
+      const society = !['EI', 'ASSOCIATION', 'ONG', 'FONDATION'].includes(form);
+      return <section className="one-library-pack" aria-label={L("Pack de création automatique")}>
+        <h3>{L("Pack de création automatique")}</h3>
+        {item.status === 'DRAFT' && society && <div className="one-journey-fields">
+          {(form === 'SARL' || form === 'SARLU') && <label>{L("Nature des apports")}<select value={v('contributionType')} onChange={e => setLinks(p => ({ ...p, contributionType: e.target.value }))}><option value="">{L("En numéraire (argent)")}</option><option value="nature">{L("En nature (biens)")}</option><option value="mixte">{L("Mixtes")}</option></select></label>}
+          {form === 'SARL' && <label>{L("Circuit des actes")}<select value={v('circuit')} onChange={e => setLinks(p => ({ ...p, circuit: e.target.value }))}><option value="">{L("Sous seing privé")}</option><option value="notarie">{L("Par notaire")}</option></select></label>}
+          <label>{L("Capital social (FCFA)")}<input inputMode="numeric" value={v('capital')} onChange={e => setLinks(p => ({ ...p, capital: e.target.value.replace(/\D/g, '').slice(0, 13) }))} /></label>
+          <label>{L("Ville de signature")}<input value={v('city')} maxLength={80} onChange={e => setLinks(p => ({ ...p, city: e.target.value }))} placeholder="Abidjan" /></label>
+        </div>}
+        {route ? <>
+          <p className="one-journey-note">{L("Autorité :")} {AUTHORITY_LABELS[route.authority] ?? route.authority}. {L("À l’envoi en revue, Sankofa remplit automatiquement les projets ci-dessous avec les données du dossier ; les champs manquants restent à compléter, rien n’est inventé.")}</p>
+          <div className="one-library-cols">
+            <div><h4>{L("Formulaires officiels CEPICI")}</h4><CepiciOfficialList routeId={routeId} /></div>
+            <div><h4>{L("Projets préparés par Sankofa (non officiels)")}</h4><ul>{route.private.map(stem => <li key={stem}>{templateTitle(stem)}{documents.some(d => d.name.includes(templateTitle(stem))) && <Check size={14} />}</li>)}</ul></div>
+          </div>
+        </> : <p className="one-journey-note">{L("Parcours documentaire à confirmer pour cette forme juridique.")}</p>}
+      </section>;
+    })()}
     {item.data['reviewNote'] && <p><strong>{L("Revue Legalis Africa :")}</strong> {item.data['reviewNote']}</p>}
     {item.data['nationalSource'] && <p><strong>{L("Source nationale examinée :")}</strong> {item.data['nationalSource']}</p>}
     {item.data['depositReference'] ? <p><strong>{L("Dépôt effectué :")}</strong> {item.data['depositReference']} · {item.data['depositAuthority']} · {item.data['depositDate']}</p> : <p className="one-journey-note"><LockKeyhole size={16} />{L("Dépôt par un canal habilité, après vérification du mandat et validation du dossier.")}</p>}

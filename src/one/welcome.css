@@ -124,3 +124,4 @@
 .wl-submit:hover{filter:brightness(1.08)}
 @media (max-width:560px){.wl-logo{width:310px;max-width:88%}.wl-pitch,.wl-shell>section{padding-inline:6px}.wl-ctas .wl-btn{justify-content:center;text-align:center}}
 .wl-nav .wl-djeli-top{font-weight:800;padding-inline:1.1rem;box-shadow:0 0 0 2px color-mix(in oklab,var(--one-or,var(--primary)) 35%,transparent),0 0 18px color-mix(in oklab,var(--one-or,var(--primary)) 45%,transparent)}
+.wl-name-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.wl-name-row>div{display:flex;flex-direction:column;min-width:0}@media(max-width:420px){.wl-name-row{grid-template-columns:1fr}}

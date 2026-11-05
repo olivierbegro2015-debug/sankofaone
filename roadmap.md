@@ -192,3 +192,15 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Tutoiement dans tous les textes français
 - [x] QR code de suivi sécurisé sur chaque document
 - [x] Retirer « Langues traditionnelles » du haut de l’accueil, mettre en avant « Parle avec Djeli dans ta langue »
+
+## Demande du 5 nov.
+- [ ] Codes e-mail de connexion/inscription — bloqué : domaine e-mail à configurer (les e-mails par défaut contiennent un lien)
+- [x] Organismes de formalisation des 54 pays
+- [x] Djeli parle automatiquement la langue traditionnelle du pays
+- [x] Tableau de bord au nom du client
+- [x] Modules : création terminée puis abonnement
+- [x] Inscription : prénom et nom séparés
+- [x] Automatiser la création/formalisation à partir de la bibliothèque experte
+- [ ] Paiements via JoonaPay (remplace CinetPay)
+- [x] Originaux CEPICI transmis archivés (25 sur 36 ; 11 encore à fournir)
+- [x] Back office : pack d’originaux CEPICI par dossier

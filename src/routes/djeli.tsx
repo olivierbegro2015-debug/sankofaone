@@ -30,11 +30,11 @@ const topics = ['Créer mon entreprise', 'Factures et caisse', 'Échéances fisc
 function DjeliPage() {
   const chat = useRef<DjeliChatHandle>(null);
   const [country, setCountry] = useState('CI');
-  const [kind, setKind] = useState<'fr' | 'modern' | 'trad'>('fr');
-  const [lang, setLang] = useState('fr');
+  const [kind, setKind] = useState<'fr' | 'modern' | 'trad'>('trad');
+  const [lang, setLang] = useState(COUNTRY_LANGUAGES['CI']?.[0] ?? 'fr');
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
-    const c = q.get('country')?.toUpperCase(); if (c && COUNTRY_LANGUAGES[c]) setCountry(c);
+    const c = q.get('country')?.toUpperCase(); if (c && COUNTRY_LANGUAGES[c]) { setCountry(c); setLang(COUNTRY_LANGUAGES[c][0] ?? 'fr'); }
     const l = q.get('lang'); if (l) { setLang(l); setKind(l === 'fr' ? 'fr' : INTERNATIONAL_LANGS.includes(l) ? 'modern' : 'trad'); setTimeout(() => document.getElementById('djeli-start')?.scrollIntoView({ block: 'start' }), 300); }
   }, []);
   const trad = COUNTRY_LANGUAGES[country] ?? [];

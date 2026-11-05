@@ -20,7 +20,7 @@ export function DjeliChat({ ref, preferredLang }: { ref?: Ref<DjeliChatHandle>; 
   const player = useRef<HTMLAudioElement | null>(null);
   async function say(t: string) {
     if (!voice) return;
-    try { const r = await speak({ data: { text: t.slice(0, 3000) } }); if (r.ok) { player.current?.pause(); player.current = new Audio(r.audio); await player.current.play(); } } catch { /* voix indisponible : le texte reste affiché */ }
+    try { const r = await speak({ data: { text: t.slice(0, 3000), lang } }); if (r.ok) { player.current?.pause(); player.current = new Audio(r.audio); await player.current.play(); } } catch { /* voix indisponible : le texte reste affiché */ }
   }
   function listen(topic?: string, l: string = lang) {
     if (listening) { rec.current?.stop(); return; }
