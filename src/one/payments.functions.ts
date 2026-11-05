@@ -31,3 +31,32 @@ export const startPayment = createServerFn({ method: 'POST' })
     if (!res.ok || !url || !url.startsWith('https://')) { console.error('joonapay init', res.status); return { ok: false as const, message: 'Le service de paiement n’a pas répondu. Réessaie.' }; }
     return { ok: true as const, url };
   });
+
+// Frais de réservation (rendez-vous expert, commande de prestation) : montant calculé en base, jamais par le navigateur.
+export const startBookingPayment = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ kind: z.enum(['APPOINTMENT', 'SERVICE']), targetId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { joonapayConfig } = await import('./joonapay.server');
+    const cfg = joonapayConfig();
+    if (!cfg) return { ok: false as const, message: 'Le paiement Mobile Money sera activé dès la configuration du compte JoonaPay.' };
+    const base = process.env['PUBLIC_APP_URL'];
+    if (!base || !/^https:\/\/[a-z0-9.-]+$/i.test(base)) return { ok: false as const, message: 'Le paiement Mobile Money sera activé dès la configuration de l’adresse publique du site.' };
+    const transactionId = `SNK${Date.now()}${Math.floor(Math.random() * 1e6)}`;
+    const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+    const { data: reserved, error } = await supabaseAdmin.rpc('prepare_booking_payment', { p_user: context.userId, p_kind: data.kind, p_target: data.targetId, p_transaction: transactionId });
+    if (error) { console.error('booking payment', error.message); return { ok: false as const, message: 'Rien à payer pour cette demande, ou elle n’est plus disponible.' }; }
+    const amount = Number((reserved as { amount?: number } | null)?.amount);
+    if (!Number.isSafeInteger(amount) || amount <= 0) return { ok: false as const, message: 'Paiement impossible pour le moment.' };
+    const label = data.kind === 'APPOINTMENT' ? 'Frais de réservation Sankofa — rendez-vous expert' : 'Frais de réservation Sankofa — prestation partenaire';
+    const country = process.env['JOONAPAY_COUNTRY_UUID'];
+    const due = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
+    const res = await fetch(`${cfg.base}/payments`, {
+      method: 'POST', headers: cfg.headers,
+      body: JSON.stringify({ amount, currency: 'XOF', ...(country ? { country_uuid: country } : {}), due_date: due, description: label, merchant_transaction_id: transactionId, webhook_url: `${base}/api/public/joonapay-webhook`, success_url: `${base}/?paiement=${transactionId}#support`, cancel_url: `${base}/?paiement=annule#support`, failure_url: `${base}/?paiement=echec#support` }),
+    });
+    const body = await res.json().catch(() => null) as { data?: { payment_link?: string; payment_request?: { payment_link?: string } } } | null;
+    const url = body?.data?.payment_link ?? body?.data?.payment_request?.payment_link;
+    if (!res.ok || !url || !url.startsWith('https://')) { console.error('joonapay init', res.status); return { ok: false as const, message: 'Le service de paiement n’a pas répondu. Réessaie.' }; }
+    return { ok: true as const, url };
+  });

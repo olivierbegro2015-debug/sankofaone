@@ -6,6 +6,7 @@ import { steeringStats } from './adminStats';
 import { advisorError, portfolioCounts } from './partnerAccess';
 import { appointmentError, canAccept } from './appointments';
 import { bookingFee } from './payments';
+import { serviceError, productError, MAX_SERVICES_PER_PARTNER, MAX_PRODUCTS_PER_BUSINESS } from './marketplace';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { generateFormalizationDossier, generateKoraContract, generateCepiciPack } from './documents.server';
 import { koraTemplate, contractError, KORA_TEMPLATES } from './kora';
@@ -158,6 +159,9 @@ const toDoc = (d: Row): DocumentItem => ({ id: d.id, businessId: d.business_id, 
 const toLedger = (j: Row): LedgerEntry => ({ id: j.id, businessId: j.business_id, label: j.label, date: j.date, lines: j.lines, documentId: j.document_id, status: j.status, createdAt: j.created_at });
 const toAudit = (a: Row): AuditItem => ({ id: a.id, businessId: a.business_id, actor: a.actor, action: a.action, targetId: a.target_id, createdAt: a.created_at, hash: a.hash });
 
+const toService = (r: Row) => ({ id: r.id, title: r.title, description: r.description, price: r.price_fcfa, bookingFee: bookingFee(r.price_fcfa), delayDays: r.delay_days, profession: r.profession, country: r.country, active: r.active });
+const toOrder = (r: Row) => ({ id: r.id, businessName: r.businesses?.name ?? null, businessCity: r.businesses?.city ?? null, title: r.title, price: r.price_fcfa, bookingFee: r.booking_fee_fcfa, note: r.note, status: r.status, createdAt: r.created_at });
+const toProduct = (r: Row) => ({ id: r.id, name: r.name, description: r.description ?? '', price: r.price_fcfa });
 const toAppt = (r: Row) => ({ id: r.id, businessId: r.business_id, businessName: r.businesses?.name ?? null, businessCity: r.businesses?.city ?? null, profession: r.profession, topic: r.topic, mode: r.mode, slots: r.preferred_slots ?? [], status: r.status, scheduledAt: r.scheduled_at, fee: r.fee_fcfa, bookingFee: r.booking_fee_fcfa ?? null, bookingPaidAt: r.booking_paid_at ?? null, partnerNote: r.partner_note, createdAt: r.created_at });
 function b64decode(s: string): Uint8Array { const bin = atob(s); const out = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; }
 function b64encode(bytes: Uint8Array): string { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s); }
@@ -229,6 +233,40 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       const PROFESSIONS = ['notaire', 'avocat', 'conseiller_juridique', 'commissaire_justice', 'expert_comptable', 'cabinet_gestion', 'marketplace', 'courtier_assurance'];
       const shape = (r: Row | null) => r ? { id: r.id, profession: r.profession, organization: r.organization, country: r.country, registrationNumber: r.registration_number, phone: r.phone, message: r.message, status: r.status, reviewNote: r.review_note, reviewedAt: r.reviewed_at, createdAt: r.created_at } : null;
       if (parts[1] === 'me' && method === 'GET') return shape(await q(db.from('partner_applications').select('*').eq('user_id', actor.id).maybeSingle()) as Row | null);
+      if (parts[1] === 'services' || parts[1] === 'orders') {
+        const me = await q(db.from('partner_applications').select('status, profession, country, organization').eq('user_id', actor.id).maybeSingle()) as Row | null;
+        if (me?.status !== 'APPROVED') fail(403, 'FORBIDDEN', 'Accès partenaire non actif.');
+        if (parts[1] === 'services') {
+          if (!parts[2] && method === 'GET') return (await q(db.from('partner_services').select('*').eq('partner_user_id', actor.id).order('created_at', { ascending: false })) as Row[]).map(toService);
+          if (!parts[2] && method === 'POST') {
+            const o = object(body);
+            const err = serviceError({ title: String(o.title ?? ''), description: String(o.description ?? ''), price: Number(o.price), delayDays: Number(o.delayDays) });
+            if (err) fail(400, 'INVALID_INPUT', err);
+            const count = (await q(db.from('partner_services').select('id').eq('partner_user_id', actor.id).eq('active', true)) as Row[]).length;
+            if (count >= MAX_SERVICES_PER_PARTNER) fail(409, 'LIMIT', `Maximum ${MAX_SERVICES_PER_PARTNER} prestations actives.`);
+            return toService(await q(db.from('partner_services').insert({ partner_user_id: actor.id, country: me.country, profession: me.profession, title: String(o.title).trim(), description: String(o.description).trim(), price_fcfa: Number(o.price), delay_days: Number(o.delayDays) }).select('*').single()) as Row);
+          }
+          if (parts[2] && method === 'PATCH') {
+            const active = object(body).active;
+            if (typeof active !== 'boolean') fail(400, 'INVALID_INPUT', 'Choix invalide.');
+            const rows = await q(db.from('partner_services').update({ active, updated_at: now() }).eq('id', parts[2]).eq('partner_user_id', actor.id).select('*')) as Row[];
+            if (!rows.length) fail(404, 'NOT_FOUND', 'Prestation introuvable.');
+            return toService(rows[0]);
+          }
+        }
+        if (parts[1] === 'orders') {
+          if (!parts[2] && method === 'GET') return (await q(db.from('service_orders').select('*, businesses(name, city)').eq('partner_user_id', actor.id).neq('status', 'AWAITING_PAYMENT').order('created_at', { ascending: false }).limit(100)) as Row[]).map(toOrder);
+          if (parts[2] && method === 'POST' && (parts[3] === 'accept' || parts[3] === 'deliver')) {
+            const from = parts[3] === 'accept' ? 'PAID' : 'ACCEPTED', to = parts[3] === 'accept' ? 'ACCEPTED' : 'DELIVERED';
+            const rows = await q(db.from('service_orders').update({ status: to, updated_at: now() }).eq('id', parts[2]).eq('partner_user_id', actor.id).eq('status', from).select('*')) as Row[];
+            if (!rows.length) fail(409, 'INVALID_STATE', 'Cette commande ne peut pas passer à cette étape.');
+            await audit(rows[0].business_id, to === 'ACCEPTED' ? 'SERVICE_ORDER_ACCEPTED' : 'SERVICE_ORDER_DELIVERED', rows[0].id);
+            await notifyOwners(rows[0].business_id, to === 'ACCEPTED' ? 'Commande acceptée' : 'Prestation livrée', `« ${rows[0].title} » : ${to === 'ACCEPTED' ? 'l’expert a accepté ta commande.' : 'l’expert indique avoir livré la prestation.'}`);
+            return toOrder(rows[0]);
+          }
+        }
+        fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
+      }
       if (parts[1] === 'appointments') {
         const me = await q(db.from('partner_applications').select('status, profession, country').eq('user_id', actor.id).maybeSingle()) as Row | null;
         if (me?.status !== 'APPROVED') fail(403, 'FORBIDDEN', 'Accès partenaire non actif.');
@@ -494,6 +532,58 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         q(db.from('audit').select('*').eq('business_id', bid).order('seq', { ascending: false }).limit(200)),
       ]);
       return { business, records: (records as Row[]).map(toRecord), journal: (journal as Row[]).map(toLedger), documents: (documents as Row[]).map(toDoc), audit: (events as Row[]).map(toAudit), connectors };
+    }
+    if (a === 'marketplace' && method === 'GET') {
+      const services = await q(db.from('partner_services').select('*').eq('country', business.country).eq('active', true).order('created_at', { ascending: false }).limit(200)) as Row[];
+      const ids = [...new Set(services.map(x => x.partner_user_id))];
+      const apps = ids.length ? await q(db.from('partner_applications').select('user_id, organization, status').in('user_id', ids)) as Row[] : [];
+      const ok = new Map(apps.filter(x => x.status === 'APPROVED').map(x => [x.user_id, x.organization]));
+      return services.filter(x => ok.has(x.partner_user_id)).map(x => ({ ...toService(x), organization: ok.get(x.partner_user_id) }));
+    }
+    if (a === 'orders') {
+      if (!b2 && method === 'GET') return (await q(db.from('service_orders').select('*').eq('business_id', bid).order('created_at', { ascending: false }).limit(100)) as Row[]).map(toOrder);
+      owner(business);
+      if (!b2 && method === 'POST') {
+        const o = object(body);
+        const sid = String(o.serviceId ?? '');
+        if (!/^[0-9a-f-]{36}$/i.test(sid)) fail(400, 'INVALID_INPUT', 'Prestation invalide.');
+        const svc = await q(db.from('partner_services').select('*').eq('id', sid).eq('active', true).eq('country', business.country).maybeSingle()) as Row | null;
+        const app = svc ? await q(db.from('partner_applications').select('status').eq('user_id', svc.partner_user_id).maybeSingle()) as Row | null : null;
+        if (!svc || app?.status !== 'APPROVED') fail(404, 'NOT_FOUND', 'Cette prestation n’est plus disponible.');
+        if (svc.partner_user_id === actor.id) fail(400, 'INVALID_INPUT', 'Tu ne peux pas commander ta propre prestation.');
+        const note = o.note ? text(o.note, 'Précisions', 1000) : null;
+        const row = await q(db.from('service_orders').insert({ business_id: bid, service_id: svc.id, partner_user_id: svc.partner_user_id, ordered_by: actor.id, title: svc.title, price_fcfa: svc.price_fcfa, booking_fee_fcfa: bookingFee(svc.price_fcfa), note }).select('*').single()) as Row;
+        await audit(bid, 'SERVICE_ORDERED', row.id);
+        return toOrder(row);
+      }
+      if (b2 && c === 'cancel' && method === 'POST') {
+        const rows = await q(db.from('service_orders').update({ status: 'CANCELLED', updated_at: now() }).eq('id', b2).eq('business_id', bid).eq('status', 'AWAITING_PAYMENT').select('*')) as Row[];
+        if (!rows.length) fail(409, 'INVALID_STATE', 'Une commande payée ne peut plus être annulée ici ; contacte l’assistance.');
+        await audit(bid, 'SERVICE_ORDER_CANCELLED', b2);
+        return toOrder(rows[0]);
+      }
+      fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
+    }
+    if (a === 'products') {
+      const list = async () => (await q(db.from('business_products').select('*').eq('business_id', bid).order('created_at')) as Row[]).map(toProduct);
+      if (!b2 && method === 'GET') return list();
+      owner(business);
+      if (!b2 && method === 'POST') {
+        const o = object(body);
+        const price = o.price === undefined || o.price === '' || o.price === null ? null : Number(o.price);
+        const err = productError({ name: String(o.name ?? ''), description: String(o.description ?? ''), price });
+        if (err) fail(400, 'INVALID_INPUT', err);
+        if ((await list()).length >= MAX_PRODUCTS_PER_BUSINESS) fail(409, 'LIMIT', `Maximum ${MAX_PRODUCTS_PER_BUSINESS} produits.`);
+        await q(db.from('business_products').insert({ business_id: bid, name: String(o.name).trim(), description: String(o.description ?? '').trim() || null, price_fcfa: price }));
+        await audit(bid, 'PRODUCT_PUBLISHED', bid);
+        return list();
+      }
+      if (b2 && method === 'DELETE') {
+        await q(db.from('business_products').delete().eq('id', b2).eq('business_id', bid));
+        await audit(bid, 'PRODUCT_REMOVED', b2);
+        return list();
+      }
+      fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
     }
     if (a === 'appointments') {
       if (!b2 && method === 'GET') return (await q(db.from('expert_appointments').select('*').eq('business_id', bid).order('created_at', { ascending: false }).limit(50)) as Row[]).map(toAppt);
