@@ -26,11 +26,15 @@ export function ContractLibraryPanel({ business, onGenerated }: { business: Busi
     const e = contractRequestError(meta, req); if (e) return setErr(e);
     setBusy(true); setErr(''); setDone('');
     try {
-      const r = await request<{ name: string; missing: string[]; contentBase64: string }>(`/v2/businesses/${business.id}/contract-library`, { method: 'POST', body: JSON.stringify({ contractId: meta.id, ...req }) });
-      const bin = atob(r.contentBase64); const bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      const url = URL.createObjectURL(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }));
-      const a = document.createElement('a'); a.href = url; a.download = r.name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 2000);
-      setDone(`Projet enregistré dans tes documents (Contrats)${r.missing.length ? ` — ${r.missing.length} champ(s) facultatif(s) restent à compléter` : ''}.`);
+      const r = await request<{ name: string; pdfName: string; missing: string[]; contentBase64: string; pdfBase64: string }>(`/v2/businesses/${business.id}/contract-library`, { method: 'POST', body: JSON.stringify({ contractId: meta.id, ...req }) });
+      const save = (b64: string, type: string, filename: string) => {
+        const bin = atob(b64); const bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const url = URL.createObjectURL(new Blob([bytes], { type }));
+        const a = document.createElement('a'); a.href = url; a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+      };
+      save(r.contentBase64, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', r.name);
+      setTimeout(() => save(r.pdfBase64, 'application/pdf', r.pdfName), 400);
+      setDone(`Projet Word et PDF enregistrés dans tes documents (Contrats)${r.missing.length ? ` — ${r.missing.length} champ(s) facultatif(s) restent à compléter` : ''}.`);
       onGenerated?.();
     } catch (x) { setErr(x instanceof Error ? x.message : 'Génération impossible.'); } finally { setBusy(false); }
   }

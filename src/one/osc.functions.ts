@@ -33,6 +33,7 @@ export const generateOscPack = createServerFn({ method: 'POST' })
     if (errors.length) return { ok: false as const, errors };
     const { OSC_TEMPLATES } = await import('./oscTemplates.server');
     const { fillDocx, fromBase64 } = await import('./libraryPack.server');
+    const { docxToPdf } = await import('./docxPdf.server');
     const PizZip = (await import('pizzip')).default;
     const lists: Record<string, Record<string, unknown>[]> = {
       fondateurs: data.fondateurs ?? [], dirigeants: data.dirigeants ?? [], commissaires: data.commissaires ?? [],
@@ -54,7 +55,9 @@ export const generateOscPack = createServerFn({ method: 'POST' })
       if (map) lists[map[0]]!.forEach((item, i) => map[1].forEach((col, j) => { rows[`ligne_${i + 1}_${j}`] = col === 'numero' ? i + 1 : item[col]; }));
       const { content, missing } = fillDocx(fromBase64(t.b64), { ...base, ...rows });
       const name = `PROJET_${t.file}`;
-      zip.file(name, content); files.push({ code, name, missing: missing.filter(m => !m.startsWith('ligne_')).length });
+      zip.file(name, content);
+      zip.file(name.replace(/\.docx$/i, '.pdf'), await docxToPdf(content, name.replace(/\.docx$/i, ''), 'Projet privé préparé par Sankofa One — pas un imprimé officiel de la DGAT'));
+      files.push({ code, name, missing: missing.filter(m => !m.startsWith('ligne_')).length });
     }
     zip.file('LISEZ_MOI.txt', 'Projets privés préparés par Sankofa One (kit OSC Côte d’Ivoire 2026). Ce ne sont pas les imprimés originaux de la DGAT.\nLes champs « ____ » restent à compléter. Contrôle juridique, signatures, légalisation de la liste de présence et preuve de paiement restent obligatoires avant dépôt.\nRécépissés, attestations bancaires et décrets proviennent uniquement des autorités.\n');
     const bytes = zip.generate({ type: 'uint8array', compression: 'DEFLATE' }) as Uint8Array;
