@@ -210,6 +210,23 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       }
       fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
     }
+    if (parts[0] === 'partner') {
+      const PROFESSIONS = ['notaire', 'avocat', 'conseiller_juridique', 'commissaire_justice', 'expert_comptable', 'cabinet_gestion', 'marketplace', 'courtier_assurance'];
+      const shape = (r: Row | null) => r ? { id: r.id, profession: r.profession, organization: r.organization, country: r.country, registrationNumber: r.registration_number, phone: r.phone, message: r.message, status: r.status, reviewNote: r.review_note, reviewedAt: r.reviewed_at, createdAt: r.created_at } : null;
+      if (parts[1] === 'me' && method === 'GET') return shape(await q(db.from('partner_applications').select('*').eq('user_id', actor.id).maybeSingle()) as Row | null);
+      if (parts[1] === 'apply' && method === 'POST') {
+        const b = body as Record<string, unknown>;
+        const profession = String(b.profession ?? '');
+        if (!PROFESSIONS.includes(profession)) fail(400, 'INVALID_INPUT', 'Profession non prise en charge.');
+        const country = String(b.country ?? '').toUpperCase();
+        if (!COUNTRIES.some(c => c.code === country)) fail(400, 'INVALID_INPUT', 'Pays invalide.');
+        const existing = await q(db.from('partner_applications').select('status').eq('user_id', actor.id).maybeSingle()) as Row | null;
+        if (existing?.status === 'APPROVED') fail(409, 'ALREADY_APPROVED', 'Ton accès partenaire est déjà actif.');
+        const row = { user_id: actor.id, profession, country, organization: text(b.organization, 'Cabinet ou entreprise', 160), registration_number: text(b.registrationNumber, 'Numéro d’inscription ou d’agrément', 80), phone: text(b.phone, 'Téléphone', 30), message: b.message ? text(b.message, 'Message', 1000, false) : null, status: 'PENDING', review_note: null, reviewed_by: null, reviewed_at: null, updated_at: now() };
+        return shape(await q(db.from('partner_applications').upsert(row, { onConflict: 'user_id' }).select('*').single()) as Row);
+      }
+      fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
+    }
     if (parts[0] === 'admin') {
       const { data: isAdmin } = await db.rpc('has_role', { _user_id: actor.id, _role: 'admin' });
       if (!isAdmin) fail(403, 'FORBIDDEN', 'Accès réservé à l’équipe Legalis Africa.');
@@ -231,6 +248,23 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         const { count: total } = await query;
         return total ?? 0;
       };
+      if (parts[1] === 'partners' && method === 'GET') {
+        if (!scope.global) fail(403, 'FORBIDDEN', 'Réservé aux administrateurs globaux.');
+        const rows = await q(db.from('partner_applications').select('*').order('created_at', { ascending: false }).limit(200)) as Row[];
+        const ids = rows.map(r => r.user_id as string);
+        const profiles = ids.length ? await q(db.from('profiles').select('id, name, email').in('id', ids)) as Row[] : [];
+        return rows.map(r => { const p = profiles.find(x => x.id === r.user_id); return { id: r.id, name: p?.name ?? '', email: p?.email ?? '', profession: r.profession, organization: r.organization, country: r.country, registrationNumber: r.registration_number, phone: r.phone, message: r.message, status: r.status, reviewNote: r.review_note, createdAt: r.created_at }; });
+      }
+      if (parts[1] === 'partners' && parts[2] && method === 'POST') {
+        if (!scope.global) fail(403, 'FORBIDDEN', 'Réservé aux administrateurs globaux.');
+        const b = body as Record<string, unknown>;
+        const decision = String(b.decision ?? '');
+        if (!['APPROVED', 'REJECTED'].includes(decision)) fail(400, 'INVALID_INPUT', 'Décision invalide.');
+        if (b.verified !== true && decision === 'APPROVED') fail(400, 'INVALID_INPUT', 'Confirme avoir vérifié l’inscription à l’ordre ou l’agrément.');
+        const note = b.note ? text(b.note, 'Note', 500, false) : null;
+        await q(db.from('partner_applications').update({ status: decision, review_note: note, reviewed_by: actor.id, reviewed_at: now(), updated_at: now() }).eq('id', text(parts[2], 'Candidature', 40)));
+        return { ok: true };
+      }
       if (parts[1] === 'overview' && method === 'GET') {
         return {
           businesses: await count('businesses'),
