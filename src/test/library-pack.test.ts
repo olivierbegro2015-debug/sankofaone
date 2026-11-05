@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { LIBRARY_TEMPLATES } from '../one/libraryTemplates.server';
 import PizZip from 'pizzip';
-import { fillDocx, libraryData, resolvePath } from '../one/libraryPack.server';
+import { fillDocx, fromBase64, libraryData, resolvePath } from '../one/libraryPack.server';
 import { resolveRoute, LIBRARY_ROUTES, CEPICI_OFFICIAL } from '../one/cepiciLibrary';
 
 const business = { id: 'b', name: 'Chanan Optique', legalForm: 'SARLU', country: 'CI', activity: 'Optique', city: 'Abidjan', status: 'ACTIVE', role: 'OWNER' as const };
@@ -15,7 +15,7 @@ describe('bibliothèque de création', () => {
     for (const r of Object.values(LIBRARY_ROUTES)) for (const id of r.official) expect(CEPICI_OFFICIAL[id]?.url).toMatch(/^https:\/\//);
   });
   it('remplit le pouvoir spécial sans inventer les champs absents', () => {
-    const bytes = new Uint8Array(readFileSync('src/one/library/01_POUVOIR_SPECIAL_CREATION.docx'));
+    const bytes = fromBase64(LIBRARY_TEMPLATES['01_POUVOIR_SPECIAL_CREATION']!);
     const { content, missing } = fillDocx(bytes, libraryData(business, record, 'Staff'));
     const xml = new PizZip(content).file('word/document.xml')!.asText();
     expect(xml).toContain('Awa Koné');

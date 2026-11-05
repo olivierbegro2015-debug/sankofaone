@@ -5,8 +5,6 @@ import { LIBRARY_ROUTES, LIBRARY_VERSION, resolveRoute, templateTitle, type Circ
 
 const BLANK = '____________________';
 const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-// Modèles Word de la bibliothèque (projets NON OFFICIELS), chargés à la demande côté serveur.
-const templates = import.meta.glob('./library/*.docx', { query: '?inline', import: 'default' }) as Record<string, () => Promise<string>>;
 
 const LEGAL_FORM_NAMES: Record<string, string> = { EI: 'Entreprise individuelle', SARLU: 'SARL unipersonnelle', SARL: 'SARL', SASU: 'SAS unipersonnelle', SAS: 'SAS', SA: 'Société anonyme', SCOOPS: 'Société coopérative simplifiée', 'COOP-CA': 'Société coopérative avec conseil d’administration', ASSOCIATION: 'Association', ONG: 'ONG', FONDATION: 'Fondation' };
 
@@ -69,7 +67,7 @@ export function fillDocx(bytes: Uint8Array, data: unknown): { content: Uint8Arra
 }
 
 async function sha(bytes: Uint8Array) { return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes as BufferSource)), b => b.toString(16).padStart(2, '0')).join(''); }
-function fromDataUrl(url: string) { const bin = atob(url.slice(url.indexOf(',') + 1)); const out = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; }
+export function fromBase64(b64: string) { const bin = atob(b64); const out = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; }
 
 /** Génère et archive les projets Word du parcours (non officiels, à valider). Les formulaires officiels CEPICI restent à télécharger depuis l’autorité. */
 export async function generateLibraryPack(db: SupabaseClient<any>, business: Business, record: RecordItem, actorName: string): Promise<string[]> {
@@ -78,9 +76,10 @@ export async function generateLibraryPack(db: SupabaseClient<any>, business: Bus
   const stems = route ? LIBRARY_ROUTES[route]?.private ?? [] : [];
   const data = libraryData(business, record, actorName);
   const ids: string[] = [];
+  const { LIBRARY_TEMPLATES } = await import('./libraryTemplates.server');
   for (const stem of stems) {
-    const load = templates[`./library/${stem}.docx`]; if (!load) continue;
-    const { content } = fillDocx(fromDataUrl(await load()), data);
+    const b64 = LIBRARY_TEMPLATES[stem]; if (!b64) continue;
+    const { content } = fillDocx(fromBase64(b64), data);
     const id = crypto.randomUUID(); const storagePath = `${business.id}/${id}`;
     const name = `Projet non officiel — ${templateTitle(stem)} — ${record.title}`.slice(0, 170) + '.docx';
     const up = await db.storage.from('documents').upload(storagePath, content, { contentType: DOCX, upsert: false });
