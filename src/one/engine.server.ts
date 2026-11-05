@@ -4,6 +4,7 @@
 import { AMENDMENT_KEYS, amendmentError } from './amendments';
 import { steeringStats } from './adminStats';
 import { advisorError, portfolioCounts } from './partnerAccess';
+import { appointmentError, canAccept } from './appointments';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { generateFormalizationDossier, generateKoraContract, generateCepiciPack } from './documents.server';
 import { koraTemplate, contractError, KORA_TEMPLATES } from './kora';
@@ -156,6 +157,7 @@ const toDoc = (d: Row): DocumentItem => ({ id: d.id, businessId: d.business_id, 
 const toLedger = (j: Row): LedgerEntry => ({ id: j.id, businessId: j.business_id, label: j.label, date: j.date, lines: j.lines, documentId: j.document_id, status: j.status, createdAt: j.created_at });
 const toAudit = (a: Row): AuditItem => ({ id: a.id, businessId: a.business_id, actor: a.actor, action: a.action, targetId: a.target_id, createdAt: a.created_at, hash: a.hash });
 
+const toAppt = (r: Row) => ({ id: r.id, businessId: r.business_id, businessName: r.businesses?.name ?? null, businessCity: r.businesses?.city ?? null, profession: r.profession, topic: r.topic, mode: r.mode, slots: r.preferred_slots ?? [], status: r.status, scheduledAt: r.scheduled_at, fee: r.fee_fcfa, partnerNote: r.partner_note, createdAt: r.created_at });
 function b64decode(s: string): Uint8Array { const bin = atob(s); const out = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; }
 function b64encode(bytes: Uint8Array): string { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s); }
 
@@ -226,6 +228,42 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       const PROFESSIONS = ['notaire', 'avocat', 'conseiller_juridique', 'commissaire_justice', 'expert_comptable', 'cabinet_gestion', 'marketplace', 'courtier_assurance'];
       const shape = (r: Row | null) => r ? { id: r.id, profession: r.profession, organization: r.organization, country: r.country, registrationNumber: r.registration_number, phone: r.phone, message: r.message, status: r.status, reviewNote: r.review_note, reviewedAt: r.reviewed_at, createdAt: r.created_at } : null;
       if (parts[1] === 'me' && method === 'GET') return shape(await q(db.from('partner_applications').select('*').eq('user_id', actor.id).maybeSingle()) as Row | null);
+      if (parts[1] === 'appointments') {
+        const me = await q(db.from('partner_applications').select('status, profession, country').eq('user_id', actor.id).maybeSingle()) as Row | null;
+        if (me?.status !== 'APPROVED') fail(403, 'FORBIDDEN', 'Accès partenaire non actif.');
+        if (!parts[2] && method === 'GET') {
+          const [open, mine] = await Promise.all([
+            q(db.from('expert_appointments').select('*, businesses(name, city)').eq('status', 'REQUESTED').eq('country', me.country).eq('profession', me.profession).order('created_at').limit(50)) as Promise<Row[]>,
+            q(db.from('expert_appointments').select('*, businesses(name, city)').eq('partner_user_id', actor.id).order('scheduled_at', { ascending: false }).limit(50)) as Promise<Row[]>,
+          ]);
+          return { open: open.map(toAppt), mine: mine.map(toAppt) };
+        }
+        if (parts[2] && method === 'POST') {
+          const appt = await q(db.from('expert_appointments').select('*').eq('id', parts[2]).maybeSingle()) as Row | null;
+          if (!appt) fail(404, 'NOT_FOUND', 'Rendez-vous introuvable.');
+          const o = object(body);
+          if (parts[3] === 'accept') {
+            if (!canAccept(me, appt)) fail(409, 'NOT_AVAILABLE', 'Cette demande n’est plus disponible pour toi.');
+            const slot = String(o.slot ?? '');
+            if (!(appt.preferred_slots as string[]).includes(slot)) fail(400, 'INVALID_INPUT', 'Choisis un des créneaux proposés.');
+            const fee = o.fee === undefined || o.fee === '' ? null : Number(o.fee);
+            if (fee !== null && (!Number.isInteger(fee) || fee < 0 || fee > 100000000)) fail(400, 'INVALID_INPUT', 'Honoraires invalides.');
+            const note = o.note ? text(o.note, 'Message', 1000) : null;
+            const updated = await q(db.from('expert_appointments').update({ status: 'CONFIRMED', partner_user_id: actor.id, scheduled_at: slot, fee_fcfa: fee, partner_note: note, updated_at: now() }).eq('id', appt.id).eq('status', 'REQUESTED').select('id')) as Row[];
+            if (!updated.length) fail(409, 'NOT_AVAILABLE', 'Un autre expert vient d’accepter cette demande.');
+            await audit(appt.business_id, 'APPOINTMENT_CONFIRMED', appt.id);
+            await notifyOwners(appt.business_id, 'Rendez-vous confirmé', `Ton rendez-vous avec un expert est fixé au ${new Date(slot).toLocaleString('fr-FR', { timeZone: 'Africa/Abidjan' })}.`);
+            return { ok: true };
+          }
+          if (parts[3] === 'done') {
+            if (appt.partner_user_id !== actor.id || appt.status !== 'CONFIRMED') fail(409, 'INVALID_STATE', 'Rendez-vous non confirmé avec toi.');
+            await q(db.from('expert_appointments').update({ status: 'DONE', updated_at: now() }).eq('id', appt.id));
+            await audit(appt.business_id, 'APPOINTMENT_DONE', appt.id);
+            return { ok: true };
+          }
+        }
+        fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
+      }
       if (parts[1] === 'portfolio' && method === 'GET') {
         const app = await q(db.from('partner_applications').select('status').eq('user_id', actor.id).maybeSingle()) as Row | null;
         if (app?.status !== 'APPROVED') fail(403, 'FORBIDDEN', 'Accès partenaire non actif.');
@@ -455,6 +493,29 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         q(db.from('audit').select('*').eq('business_id', bid).order('seq', { ascending: false }).limit(200)),
       ]);
       return { business, records: (records as Row[]).map(toRecord), journal: (journal as Row[]).map(toLedger), documents: (documents as Row[]).map(toDoc), audit: (events as Row[]).map(toAudit), connectors };
+    }
+    if (a === 'appointments') {
+      if (!b2 && method === 'GET') return (await q(db.from('expert_appointments').select('*').eq('business_id', bid).order('created_at', { ascending: false }).limit(50)) as Row[]).map(toAppt);
+      if (!b2 && method === 'POST') {
+        owner(business);
+        const o = object(body);
+        const req = { profession: String(o.profession ?? ''), topic: String(o.topic ?? ''), mode: String(o.mode ?? ''), slots: Array.isArray(o.slots) ? o.slots.map(String) : [] };
+        const err = appointmentError(req, Date.now());
+        if (err) fail(400, 'INVALID_INPUT', err);
+        const slots = req.slots.map(s => new Date(s).toISOString());
+        const row = await q(db.from('expert_appointments').insert({ business_id: bid, requested_by: actor.id, country: business.country, profession: req.profession, topic: req.topic.trim(), mode: req.mode, preferred_slots: slots }).select('*').single()) as Row;
+        await audit(bid, 'APPOINTMENT_REQUESTED', row.id);
+        return toAppt(row);
+      }
+      if (b2 && c === 'cancel' && method === 'POST') {
+        owner(business);
+        const updated = await q(db.from('expert_appointments').update({ status: 'CANCELLED', updated_at: now() }).eq('id', b2).eq('business_id', bid).in('status', ['REQUESTED', 'CONFIRMED']).select('*, partner_user_id')) as Row[];
+        if (!updated.length) fail(409, 'INVALID_STATE', 'Ce rendez-vous ne peut plus être annulé.');
+        await audit(bid, 'APPOINTMENT_CANCELLED', b2);
+        if (updated[0].partner_user_id) await q(db.from('notifications').insert({ user_id: updated[0].partner_user_id, business_id: bid, title: 'Rendez-vous annulé', body: `${business.name} a annulé le rendez-vous.` }));
+        return toAppt(updated[0]);
+      }
+      fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
     }
     if (a === 'advisors') {
       owner(business);

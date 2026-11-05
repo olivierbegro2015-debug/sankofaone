@@ -1,0 +1,78 @@
+import { useEffect, useState } from 'react';
+import { CalendarClock, CheckCircle2, LoaderCircle, XCircle } from 'lucide-react';
+import { request } from './api';
+import { APPOINTMENT_MODES, APPOINTMENT_PROFESSIONS, APPOINTMENT_STATUS } from './appointments';
+import { PROFESSION_LABELS } from './PartnerView';
+import { Button } from '@/components/ui/button';
+
+export type Appointment = { id: string; businessName: string | null; businessCity: string | null; profession: string; topic: string; mode: keyof typeof APPOINTMENT_MODES; slots: string[]; status: keyof typeof APPOINTMENT_STATUS; scheduledAt: string | null; fee: number | null; partnerNote: string | null };
+const when = (iso: string) => new Date(iso).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const fcfa = (n: number) => `${n.toLocaleString('fr-FR')} FCFA`;
+
+/** Côté client : demander et suivre un rendez-vous avec un expert partenaire. */
+export function ExpertAppointments({ businessId, isOwner }: { businessId: string; isOwner: boolean }) {
+  const [items, setItems] = useState<Appointment[] | null>(null);
+  const [form, setForm] = useState({ profession: 'avocat', mode: 'visio', topic: '', slots: ['', '', ''] });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const load = () => request<Appointment[]>(`/v2/businesses/${businessId}/appointments`).then(setItems).catch(() => setItems([]));
+  useEffect(() => { void load(); }, [businessId]);
+  async function submit(e: React.FormEvent) {
+    e.preventDefault(); setBusy(true); setError('');
+    try {
+      const slots = form.slots.filter(Boolean).map(s => new Date(s).toISOString());
+      await request(`/v2/businesses/${businessId}/appointments`, { method: 'POST', body: JSON.stringify({ ...form, slots }) });
+      setForm({ ...form, topic: '', slots: ['', '', ''] }); await load();
+    } catch (err) { setError(err instanceof Error ? err.message : 'Envoi impossible.'); } finally { setBusy(false); }
+  }
+  async function cancel(id: string) { if (!confirm('Annuler ce rendez-vous ?')) return; try { await request(`/v2/businesses/${businessId}/appointments/${id}/cancel`, { method: 'POST', body: '{}' }); await load(); } catch (err) { setError(err instanceof Error ? err.message : 'Annulation impossible.'); } }
+  return <section className="one-panel pv-box">
+    <h3><CalendarClock size={22} /> Rendez-vous avec un expert</h3>
+    <p>Un avocat, notaire, expert-comptable ou autre professionnel partenaire, validé par Legalis Africa et exerçant dans ton pays, choisit l’un de tes créneaux. Ses honoraires éventuels sont indiqués à la confirmation et réglés directement avec lui.</p>
+    {items === null ? <p><LoaderCircle className="animate-spin" size={16} /> Chargement…</p> : items.length > 0 && <ul style={{ display: 'grid', gap: 10, margin: '12px 0' }}>{items.map(a => <li key={a.id} className="one-panel" style={{ padding: 12 }}>
+      <strong>{PROFESSION_LABELS[a.profession]} · {APPOINTMENT_MODES[a.mode]}</strong> — <em>{APPOINTMENT_STATUS[a.status]}</em>
+      <p style={{ margin: '4px 0' }}>{a.topic}</p>
+      {a.scheduledAt ? <p><CheckCircle2 size={14} /> {when(a.scheduledAt)}{a.fee !== null && ` · Honoraires annoncés : ${fcfa(a.fee)}`}</p> : <p><small>Créneaux proposés : {a.slots.map(when).join(' · ')}</small></p>}
+      {a.partnerNote && <p><small>Message de l’expert : {a.partnerNote}</small></p>}
+      {isOwner && (a.status === 'REQUESTED' || a.status === 'CONFIRMED') && <Button size="sm" variant="outline" onClick={() => void cancel(a.id)}><XCircle size={14} />Annuler</Button>}
+    </li>)}</ul>}
+    {isOwner ? <form className="pv-form" onSubmit={submit}>
+      <label>Type d’expert<select value={form.profession} onChange={e => setForm({ ...form, profession: e.target.value })}>{APPOINTMENT_PROFESSIONS.map(p => <option key={p} value={p}>{PROFESSION_LABELS[p]}</option>)}</select></label>
+      <label>Format<select value={form.mode} onChange={e => setForm({ ...form, mode: e.target.value })}>{Object.entries(APPOINTMENT_MODES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+      <label>Ton besoin<textarea required minLength={5} maxLength={1000} rows={3} value={form.topic} onChange={e => setForm({ ...form, topic: e.target.value })} placeholder="Ex. relire mon bail commercial avant signature" /></label>
+      {form.slots.map((s, i) => <label key={i}>Créneau {i + 1}{i > 0 && ' (facultatif)'}<input type="datetime-local" required={i === 0} value={s} onChange={e => { const slots = [...form.slots]; slots[i] = e.target.value; setForm({ ...form, slots }); }} /></label>)}
+      {error && <p role="alert" className="pv-error">{error}</p>}
+      <Button type="submit" disabled={busy}>{busy ? 'Envoi…' : 'Demander un rendez-vous'}</Button>
+    </form> : <p className="pv-note">La demande de rendez-vous est réservée au dirigeant.</p>}
+  </section>;
+}
+
+/** Côté partenaire : demandes ouvertes de son pays et de sa profession, et rendez-vous confirmés. */
+export function PartnerAppointments() {
+  const [data, setData] = useState<{ open: Appointment[]; mine: Appointment[] } | null>(null);
+  const [error, setError] = useState('');
+  const load = () => request<{ open: Appointment[]; mine: Appointment[] }>('/v2/partner/appointments').then(setData).catch(() => setData({ open: [], mine: [] }));
+  useEffect(() => { void load(); }, []);
+  async function act(id: string, action: 'accept' | 'done', body: object = {}) { setError(''); try { await request(`/v2/partner/appointments/${id}/${action}`, { method: 'POST', body: JSON.stringify(body) }); await load(); } catch (err) { setError(err instanceof Error ? err.message : 'Action impossible.'); } }
+  if (!data) return null;
+  return <section className="one-panel pv-box">
+    <h3><CalendarClock size={22} /> Demandes de rendez-vous</h3>
+    {error && <p role="alert" className="pv-error">{error}</p>}
+    {!data.open.length ? <p>Aucune demande en attente dans ton pays et ta profession.</p> : data.open.map(a => <AcceptCard key={a.id} a={a} onAccept={(slot, fee, note) => act(a.id, 'accept', { slot, fee, note })} />)}
+    {data.mine.length > 0 && <><h4>Mes rendez-vous</h4><ul>{data.mine.map(a => <li key={a.id}>{a.businessName} · {a.scheduledAt && when(a.scheduledAt)} · {APPOINTMENT_MODES[a.mode]} — <em>{APPOINTMENT_STATUS[a.status]}</em> {a.status === 'CONFIRMED' && <Button size="sm" variant="outline" onClick={() => void act(a.id, 'done')}>Marquer terminé</Button>}</li>)}</ul></>}
+  </section>;
+}
+
+function AcceptCard({ a, onAccept }: { a: Appointment; onAccept: (slot: string, fee: string, note: string) => void }) {
+  const [slot, setSlot] = useState(a.slots[0] ?? '');
+  const [fee, setFee] = useState('');
+  const [note, setNote] = useState('');
+  return <form className="one-panel pv-form" style={{ padding: 12, marginBottom: 10 }} onSubmit={e => { e.preventDefault(); onAccept(slot, fee, note); }}>
+    <strong>{a.businessName} · {a.businessCity} · {APPOINTMENT_MODES[a.mode]}</strong>
+    <p>{a.topic}</p>
+    <label>Créneau retenu<select value={slot} onChange={e => setSlot(e.target.value)}>{a.slots.map(s => <option key={s} value={s}>{when(s)}</option>)}</select></label>
+    <label>Honoraires annoncés en FCFA (facultatif)<input type="number" min={0} step={1} value={fee} onChange={e => setFee(e.target.value)} /></label>
+    <label>Message au client (facultatif)<input maxLength={1000} value={note} onChange={e => setNote(e.target.value)} /></label>
+    <Button type="submit">Accepter ce rendez-vous</Button>
+  </form>;
+}

@@ -127,6 +127,13 @@
       "when": 1793899577435,
       "tag": "0017_document_shares",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1793901244027,
+      "tag": "0018_expert_appointments",
+      "breakpoints": true
     }
   ]
 }

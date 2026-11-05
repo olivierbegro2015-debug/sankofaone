@@ -228,6 +228,68 @@ export type Database = {
           },
         ]
       }
+      expert_appointments: {
+        Row: {
+          business_id: string
+          country: string
+          created_at: string
+          fee_fcfa: number | null
+          id: string
+          mode: string
+          partner_note: string | null
+          partner_user_id: string | null
+          preferred_slots: Json
+          profession: string
+          requested_by: string
+          scheduled_at: string | null
+          status: string
+          topic: string
+          updated_at: string
+        }
+        Insert: {
+          business_id: string
+          country: string
+          created_at?: string
+          fee_fcfa?: number | null
+          id?: string
+          mode: string
+          partner_note?: string | null
+          partner_user_id?: string | null
+          preferred_slots?: Json
+          profession: string
+          requested_by: string
+          scheduled_at?: string | null
+          status?: string
+          topic: string
+          updated_at?: string
+        }
+        Update: {
+          business_id?: string
+          country?: string
+          created_at?: string
+          fee_fcfa?: number | null
+          id?: string
+          mode?: string
+          partner_note?: string | null
+          partner_user_id?: string | null
+          preferred_slots?: Json
+          profession?: string
+          requested_by?: string
+          scheduled_at?: string | null
+          status?: string
+          topic?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "expert_appointments_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       journal: {
         Row: {
           business_id: string

@@ -31,11 +31,12 @@ export const Route = createFileRoute('/djeli')({
 function DjeliPage() {
   const chat = useRef<DjeliChatHandle>(null);
   const [country, setCountry] = useState('CI');
+  const [fixedCountry, setFixedCountry] = useState(false);
   const [kind, setKind] = useState<'fr' | 'modern' | 'trad'>('fr');
   const [lang, setLang] = useState(officialLang('CI'));
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
-    let c = q.get('country')?.toUpperCase(); if (!c) { try { c = sessionStorage.getItem(COUNTRY_KEY) ?? undefined; } catch { /* stockage indisponible */ } } if (c && COUNTRIES.some(x => x.code === c)) { setCountry(c); setLang(officialLang(c)); }
+    let c = q.get('country')?.toUpperCase(); if (!c) { try { c = sessionStorage.getItem(COUNTRY_KEY) ?? undefined; } catch { /* stockage indisponible */ } } if (c && COUNTRIES.some(x => x.code === c)) { setCountry(c); setLang(officialLang(c)); setFixedCountry(true); }
     const l = q.get('lang'); if (l) { const off = officialLang(c && COUNTRIES.some(x => x.code === c) ? c : 'CI'); setLang(l); setKind(l === off ? 'fr' : INTERNATIONAL_LANGS.includes(l) ? 'modern' : 'trad'); setTimeout(() => document.getElementById('djeli-start')?.scrollIntoView({ block: 'start' }), 300); }
   }, []);
   const trad = COUNTRY_LANGUAGES[country] ?? [];
@@ -61,7 +62,7 @@ function DjeliPage() {
       <div className="djeli-start-row" role="group" aria-label="Type de langue">
         {([['fr', `${t.official} (${languageName(official)})`], ['modern', t.modern], ...(trad.length ? [['trad', t.trad]] : [])] as ['fr' | 'modern' | 'trad', string][]).map(([k, l]) => <Button key={k} type="button" variant={kind === k ? 'default' : 'outline'} aria-pressed={kind === k} onClick={() => setKind(k)}>{l}</Button>)}
       </div>
-      {<label className="djeli-start-field">{t.country}<select value={country} onChange={e => { const c = e.target.value; setCountry(c); setLang(officialLang(c)); if (!(COUNTRY_LANGUAGES[c] ?? []).length && kind === 'trad') setKind('fr'); }}>{[...COUNTRIES].sort((a, b) => a.name.localeCompare(b.name, 'fr')).map(c => <option key={c.code} value={c.code}>{c.name}</option>)}</select></label>}
+      {!fixedCountry && <label className="djeli-start-field">{t.country}<select value={country} onChange={e => { const c = e.target.value; setCountry(c); setLang(officialLang(c)); if (!(COUNTRY_LANGUAGES[c] ?? []).length && kind === 'trad') setKind('fr'); }}>{[...COUNTRIES].sort((a, b) => a.name.localeCompare(b.name, 'fr')).map(c => <option key={c.code} value={c.code}>{c.name}</option>)}</select></label>}
       {kind !== 'fr' && <div className="djeli-start-row" role="group" aria-label="Langue">{options.map(l => <Button key={l} type="button" size="sm" variant={chosen === l ? 'default' : 'outline'} aria-pressed={chosen === l} onClick={() => setLang(l)}>{languageName(l)}</Button>)}</div>}
       <div className="djeli-start-row">
         <Button type="button" onClick={() => chat.current?.begin(chosen, 'text')}><MessageCircle size={16} />{t.write}</Button>

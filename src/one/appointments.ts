@@ -1,0 +1,31 @@
+// Règles partagées des rendez-vous avec un expert partenaire (navigateur et serveur).
+// Le client demande, un partenaire validé du même pays et de la profession choisie confirme un créneau.
+export const APPOINTMENT_PROFESSIONS = ['avocat', 'notaire', 'expert_comptable', 'conseiller_juridique', 'commissaire_justice', 'cabinet_gestion', 'courtier_assurance'] as const;
+export const APPOINTMENT_MODES = { visio: 'Visioconférence', telephone: 'Téléphone', presentiel: 'Au cabinet' } as const;
+export const APPOINTMENT_STATUS = { REQUESTED: 'En attente d’un expert', CONFIRMED: 'Confirmé', CANCELLED: 'Annulé', DONE: 'Terminé' } as const;
+export const MIN_LEAD_HOURS = 2;
+export const MAX_DAYS_AHEAD = 60;
+
+export type AppointmentRequest = { profession: string; topic: string; mode: string; slots: string[] };
+
+export function slotError(iso: string, nowMs: number): string | null {
+  const t = Date.parse(iso);
+  if (!Number.isFinite(t)) return 'Créneau invalide.';
+  if (t < nowMs + MIN_LEAD_HOURS * 3600_000) return `Choisis un créneau au moins ${MIN_LEAD_HOURS} h à l’avance.`;
+  if (t > nowMs + MAX_DAYS_AHEAD * 86400_000) return `Choisis un créneau dans les ${MAX_DAYS_AHEAD} prochains jours.`;
+  return null;
+}
+
+export function appointmentError(r: AppointmentRequest, nowMs: number): string | null {
+  if (!(APPOINTMENT_PROFESSIONS as readonly string[]).includes(r.profession)) return 'Type d’expert invalide.';
+  if (!(r.mode in APPOINTMENT_MODES)) return 'Mode de rendez-vous invalide.';
+  if (typeof r.topic !== 'string' || r.topic.trim().length < 5 || r.topic.trim().length > 1000) return 'Décris ton besoin (5 à 1000 caractères).';
+  if (!Array.isArray(r.slots) || r.slots.length < 1 || r.slots.length > 3) return 'Propose de 1 à 3 créneaux.';
+  for (const s of r.slots) { const e = slotError(s, nowMs); if (e) return e; }
+  return null;
+}
+
+/** Un partenaire peut accepter si validé, même pays, même profession et demande encore ouverte. */
+export function canAccept(partner: { status: string; profession: string; country: string } | null, appt: { status: string; profession: string; country: string }): boolean {
+  return Boolean(partner && partner.status === 'APPROVED' && partner.profession === appt.profession && partner.country === appt.country && appt.status === 'REQUESTED');
+}
