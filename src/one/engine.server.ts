@@ -518,6 +518,50 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       const out = await q(db.from('documents').select('*').eq('id', signed.id).single());
       return toDoc(out as Row);
     }
+    if (a === 'documents' && b2 && c === 'sign-requests' && method === 'POST') {
+      owner(business);
+      const { signersError } = await import('./signingFlow');
+      const list = (object(body).signers ?? []) as { name?: unknown; email?: unknown }[];
+      const err = signersError(list); if (err) fail(400, 'INVALID_INPUT', err);
+      const row = await q(db.from('documents').select('id, name, mime_type').eq('id', b2).eq('business_id', bid).maybeSingle()) as Row | null;
+      if (!row) fail(404, 'NOT_FOUND', 'Document introuvable dans cette entreprise.');
+      if (row!.mime_type !== 'application/pdf') fail(400, 'INVALID_FILE', 'Seuls les documents PDF peuvent être signés.');
+      const reqId = crypto.randomUUID();
+      await q(db.from('signature_requests').insert({ id: reqId, business_id: bid, document_id: row!.id, current_document_id: row!.id, title: String(row!.name).slice(0, 200), created_by: actor.id }));
+      const links: { position: number; name: string; token: string }[] = [];
+      const signerRows = [];
+      for (const [i, sgn] of list.entries()) {
+        const token = hex(crypto.getRandomValues(new Uint8Array(32)).buffer);
+        signerRows.push({ request_id: reqId, position: i + 1, name: String(sgn.name).trim(), email: String(sgn.email).trim().toLowerCase(), token_hash: await sha(token) });
+        links.push({ position: i + 1, name: String(sgn.name).trim(), token });
+      }
+      await q(db.from('signature_signers').insert(signerRows));
+      await audit(bid, 'SIGNATURE_REQUESTED', reqId);
+      return { id: reqId, links };
+    }
+    if (a === 'signature-requests' && !b2 && method === 'GET') {
+      const reqs = await q(db.from('signature_requests').select('*').eq('business_id', bid).order('created_at', { ascending: false }).limit(50)) as Row[];
+      const ids = reqs.map(r => r.id);
+      const signers = ids.length ? await q(db.from('signature_signers').select('id, request_id, position, name, email, status, signed_at').in('request_id', ids).order('position')) as Row[] : [];
+      return reqs.map(r => ({ id: r.id, title: r.title, status: r.status, createdAt: r.created_at, currentDocumentId: r.current_document_id, signers: signers.filter(x => x.request_id === r.id).map(x => ({ position: x.position, name: x.name, email: x.email, status: x.status, signedAt: x.signed_at })) }));
+    }
+    if (a === 'signature-requests' && b2 && c === 'relink' && method === 'POST') {
+      owner(business);
+      const position = Number(object(body).position);
+      const r = await q(db.from('signature_requests').select('status').eq('id', b2).eq('business_id', bid).maybeSingle()) as Row | null;
+      if (!r || r.status !== 'PENDING') fail(409, 'NOT_PENDING', 'Cette demande n’est plus en cours.');
+      const token = hex(crypto.getRandomValues(new Uint8Array(32)).buffer);
+      const upd = await q(db.from('signature_signers').update({ token_hash: await sha(token) }).eq('request_id', b2).eq('position', position).eq('status', 'WAITING').select('name')) as Row[];
+      if (!upd.length) fail(404, 'NOT_FOUND', 'Signataire introuvable ou déjà signé.');
+      return { position, name: upd[0]!.name, token };
+    }
+    if (a === 'signature-requests' && b2 && c === 'cancel' && method === 'POST') {
+      owner(business);
+      const upd = await q(db.from('signature_requests').update({ status: 'CANCELLED', updated_at: now() }).eq('id', b2).eq('business_id', bid).eq('status', 'PENDING').select('id')) as Row[];
+      if (!upd.length) fail(409, 'NOT_PENDING', 'Cette demande n’est plus en cours.');
+      await audit(bid, 'SIGNATURE_CANCELLED', b2);
+      return { ok: true };
+    }
     if (a === 'documents' && b2 && c === 'download' && method === 'GET') {
       const row = await q(db.from('documents').select('*').eq('id', b2).eq('business_id', bid).maybeSingle()) as Row | null;
       if (!row) fail(404, 'NOT_FOUND', 'Document introuvable dans cette entreprise.');
