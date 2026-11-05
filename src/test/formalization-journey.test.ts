@@ -31,9 +31,11 @@ describe('Formalization preparation and external evidence', () => {
     expect(NATIONAL_FORMALIZATION[country.code]?.authority.length).toBeGreaterThan(0);
     expect(dossierChecks({ ...business, country: country.code }, record, documents)[0]?.ok).toBe(true);
   });
-  it('leaves Guinea-Bissau national authority unconfirmed', () => {
-    expect(NATIONAL_FORMALIZATION['GW']?.confirmed).toBe(false);
-    expect(NATIONAL_FORMALIZATION['GW']?.source).toMatch(/^https:\/\//);
+  it('confirms every African country authority with an https source', () => {
+    for (const c of COUNTRIES) {
+      expect(NATIONAL_FORMALIZATION[c.code]?.confirmed, c.code).toBe(true);
+      expect(NATIONAL_FORMALIZATION[c.code]?.source, c.code).toMatch(/^https:\/\//);
+    }
   });
   it('cannot skip review and deposit to record an official proof', () => {
     expect(evidenceError('DRAFT', 'OFFICIAL_PROOF_RECORDED', { authenticityConfirmed: true }, true)).not.toBe('');
