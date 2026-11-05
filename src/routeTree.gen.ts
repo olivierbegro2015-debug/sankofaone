@@ -15,6 +15,7 @@ import { Route as CguRouteImport } from './routes/cgu'
 import { Route as CgvRouteImport } from './routes/cgv'
 import { Route as DjeliRouteImport } from './routes/djeli'
 import { Route as MentionsLegalesRouteImport } from './routes/mentions-legales'
+import { Route as PartenairesRouteImport } from './routes/partenaires'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SimulateurRouteImport } from './routes/simulateur'
 import { Route as EntrepriseIdRouteImport } from './routes/entreprise.$id'
@@ -53,6 +54,11 @@ const DjeliRoute = DjeliRouteImport.update({
 const MentionsLegalesRoute = MentionsLegalesRouteImport.update({
   id: '/mentions-legales',
   path: '/mentions-legales',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PartenairesRoute = PartenairesRouteImport.update({
+  id: '/partenaires',
+  path: '/partenaires',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
@@ -110,6 +116,7 @@ export interface FileRoutesByFullPath {
   '/cgv': typeof CgvRoute
   '/djeli': typeof DjeliRoute
   '/mentions-legales': typeof MentionsLegalesRoute
+  '/partenaires': typeof PartenairesRoute
   '/reset-password': typeof ResetPasswordRoute
   '/simulateur': typeof SimulateurRoute
   '/entreprise/$id': typeof EntrepriseIdRoute
@@ -127,6 +134,7 @@ export interface FileRoutesByTo {
   '/cgv': typeof CgvRoute
   '/djeli': typeof DjeliRoute
   '/mentions-legales': typeof MentionsLegalesRoute
+  '/partenaires': typeof PartenairesRoute
   '/reset-password': typeof ResetPasswordRoute
   '/simulateur': typeof SimulateurRoute
   '/entreprise/$id': typeof EntrepriseIdRoute
@@ -145,6 +153,7 @@ export interface FileRoutesById {
   '/cgv': typeof CgvRoute
   '/djeli': typeof DjeliRoute
   '/mentions-legales': typeof MentionsLegalesRoute
+  '/partenaires': typeof PartenairesRoute
   '/reset-password': typeof ResetPasswordRoute
   '/simulateur': typeof SimulateurRoute
   '/entreprise/$id': typeof EntrepriseIdRoute
@@ -164,6 +173,7 @@ export interface FileRouteTypes {
     | '/cgv'
     | '/djeli'
     | '/mentions-legales'
+    | '/partenaires'
     | '/reset-password'
     | '/simulateur'
     | '/entreprise/$id'
@@ -181,6 +191,7 @@ export interface FileRouteTypes {
     | '/cgv'
     | '/djeli'
     | '/mentions-legales'
+    | '/partenaires'
     | '/reset-password'
     | '/simulateur'
     | '/entreprise/$id'
@@ -198,6 +209,7 @@ export interface FileRouteTypes {
     | '/cgv'
     | '/djeli'
     | '/mentions-legales'
+    | '/partenaires'
     | '/reset-password'
     | '/simulateur'
     | '/entreprise/$id'
@@ -216,6 +228,7 @@ export interface RootRouteChildren {
   CgvRoute: typeof CgvRoute
   DjeliRoute: typeof DjeliRoute
   MentionsLegalesRoute: typeof MentionsLegalesRoute
+  PartenairesRoute: typeof PartenairesRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SimulateurRoute: typeof SimulateurRoute
   EntrepriseIdRoute: typeof EntrepriseIdRoute
@@ -269,6 +282,13 @@ declare module '@tanstack/react-router' {
       path: '/mentions-legales'
       fullPath: '/mentions-legales'
       preLoaderRoute: typeof MentionsLegalesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/partenaires': {
+      id: '/partenaires'
+      path: '/partenaires'
+      fullPath: '/partenaires'
+      preLoaderRoute: typeof PartenairesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password': {
@@ -344,6 +364,7 @@ const rootRouteChildren: RootRouteChildren = {
   CgvRoute: CgvRoute,
   DjeliRoute: DjeliRoute,
   MentionsLegalesRoute: MentionsLegalesRoute,
+  PartenairesRoute: PartenairesRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SimulateurRoute: SimulateurRoute,
   EntrepriseIdRoute: EntrepriseIdRoute,
