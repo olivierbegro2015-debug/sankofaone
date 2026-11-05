@@ -39,7 +39,7 @@ export const askAssistant = createServerFn({ method: 'POST' })
     }
   });
 
-const speechSchema = z.object({ text: z.string().min(1).max(3000) });
+const speechSchema = z.object({ text: z.string().min(1).max(3000), lang: z.enum(LANG_CODES).optional() });
 
 /** Djeli reads its answer aloud. Returns base64 WAV (PCM is wrapped server-side). */
 export const djeliSpeak = createServerFn({ method: 'POST' })
