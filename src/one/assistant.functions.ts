@@ -82,11 +82,15 @@ const UI_KEYS = ['placeholder', 'listening', 'label', 'send', 'speak', 'stop', '
 export type DjeliUi = Record<(typeof UI_KEYS)[number], string>;
 
 /** Traduit les textes fixes de la zone de saisie de Djeli dans une langue traditionnelle choisie. */
+// Public (visiteurs compris) : le texte source est fixé côté serveur, donc pas de traduction libre ; résultat mis en cache par langue.
+const uiCache = new Map<string, DjeliUi>();
 export const translateDjeliUi = createServerFn({ method: 'POST' })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ lang: z.enum(LANG_CODES), source: z.record(z.string(), z.string().max(300)) }).parse(d))
+  .inputValidator((d: unknown) => z.object({ lang: z.enum(LANG_CODES) }).parse(d))
   .handler(async ({ data }): Promise<DjeliUi | null> => {
-    const source = Object.fromEntries(UI_KEYS.map(k => [k, String(data.source[k] ?? '').slice(0, 300)]));
+    const hit = uiCache.get(data.lang); if (hit) return hit;
+    const { DJELI_COMPOSE } = await import('./djeliCopy');
+    const fr = DJELI_COMPOSE['fr'] as Record<string, string>;
+    const source = Object.fromEntries(UI_KEYS.map(k => [k, String(fr[k] ?? '')]));
     const { generateResponse } = await import('@lovable.dev/ai-gateway');
     try {
       const res = await generateResponse({
@@ -97,6 +101,7 @@ export const translateDjeliUi = createServerFn({ method: 'POST' })
       const out = res.output.flatMap(o => o.type === 'message' ? o.content : []).map(c => c.type === 'output_text' ? c.text : '').join('');
       const j = JSON.parse(out.slice(out.indexOf('{'), out.lastIndexOf('}') + 1)) as Record<string, unknown>;
       if (!UI_KEYS.every(k => typeof j[k] === 'string' && (j[k] as string).trim())) return null;
-      return Object.fromEntries(UI_KEYS.map(k => [k, String(j[k]).slice(0, 300)])) as DjeliUi;
+      const ui = Object.fromEntries(UI_KEYS.map(k => [k, String(j[k]).slice(0, 300)])) as DjeliUi;
+      uiCache.set(data.lang, ui); return ui;
     } catch (e) { console.error('djeli ui translate', e); return null; }
   });

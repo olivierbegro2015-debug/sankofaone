@@ -54,7 +54,7 @@ export function DjeliChat({ ref, preferredLang, country }: { ref?: Ref<DjeliChat
     const key = `sankofa.djeliUi.v1.${lang}`;
     try { const c = localStorage.getItem(key); if (c) { setTradUi(t => ({ ...t, [lang]: JSON.parse(c) as DjeliUi })); return; } } catch { /* stockage indisponible */ }
     let live = true;
-    void translateUi({ data: { lang, source: DJELI_COMPOSE['fr']! } }).then(r => { if (!r || !live) return; setTradUi(t => ({ ...t, [lang]: r })); try { localStorage.setItem(key, JSON.stringify(r)); } catch { /* ignore */ } }).catch(() => { /* non connecté : langue officielle */ });
+    void translateUi({ data: { lang } }).then(r => { if (!r || !live) return; setTradUi(t => ({ ...t, [lang]: r })); try { localStorage.setItem(key, JSON.stringify(r)); } catch { /* ignore */ } }).catch(() => { /* échec : langue officielle */ });
     return () => { live = false; };
   }, [lang]); // eslint-disable-line react-hooks/exhaustive-deps
   const ui = DJELI_COMPOSE[lang] ?? tradUi[lang] ?? djeliCompose(official);
