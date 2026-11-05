@@ -38,6 +38,7 @@ function Profile() {
         {b.verified ? <p className="dir-verified"><BadgeCheck size={18} /> Entreprise vérifiée : preuve officielle contrôlée par Legalis Africa</p> : <p className="dir-unverified">Profil déclaré par l’entreprise, non encore vérifié.</p>}
         <h2>Activité</h2><p>{b.activity}</p>
         {b.description && <><h2>Présentation</h2><p>{b.description}</p></>}
+        {b.products && b.products.length > 0 && <><h2>Boutique</h2><ul className="dir-products">{b.products.map((p, i) => <li key={i}><strong>{p.name}</strong>{p.price !== null && ` · ${p.price.toLocaleString('fr-FR')} FCFA`}{p.description && <><br /><small>{p.description}</small></>}</li>)}</ul></>}
         {b.phone && <p><a href={`tel:${b.phone.replace(/\s/g, '')}`} className="dir-phone"><Phone size={16} /> {b.phone}</a></p>}
         <p className="dir-since">Sur Sankofa One depuis {new Date(b.since).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</p>
       </section>
