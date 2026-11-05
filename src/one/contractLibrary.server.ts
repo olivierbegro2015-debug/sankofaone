@@ -1,34 +1,43 @@
 import PizZip from 'pizzip';
-import { fillClause, REVIEW_LABEL, type ContractMeta, type ContractRequest } from './contractLibrary';
+import { fillClause, type ContractMeta, type ContractRequest } from './contractLibrary';
 import { CONTRACT_CATALOG_VERSION, CONTRACT_CATALOG_WARNING } from './contractCatalog.data';
-import { CONTRACT_CLAUSES } from './contractClauses.server';
+import { CONTRACT_BODIES, CONTRACT_SHELL_B64 } from './contractTemplates.server';
+import { fromBase64 } from './libraryPack.server';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const p = (text: string, o: { bold?: boolean; size?: number; center?: boolean; color?: string; before?: number } = {}) =>
-  `<w:p><w:pPr><w:spacing w:before="${o.before ?? 0}" w:after="120"/>${o.center ? '<w:jc w:val="center"/>' : '<w:jc w:val="both"/>'}</w:pPr><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/>${o.bold ? '<w:b/>' : ''}${o.color ? `<w:color w:val="${o.color}"/>` : ''}<w:sz w:val="${o.size ?? 20}"/></w:rPr><w:t xml:space="preserve">${esc(text)}</w:t></w:r></w:p>`;
+const unesc = (s: string) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
+const textOf = (para: string) => [...para.matchAll(/<w:t(?: [^>]*)?>([\s\S]*?)<\/w:t>/g)].map(m => unesc(m[1]!)).join('');
+const setText = (para: string, text: string) => { let i = 0; return para.replace(/<w:t(?: [^>]*)?>[\s\S]*?<\/w:t>/g, () => (i++ === 0 ? `<w:t xml:space="preserve">${esc(text)}</w:t>` : '<w:t></w:t>')); };
+const info = (text: string) => `<w:p><w:pPr><w:pStyle w:val="LegalInfo"/></w:pPr><w:r><w:t xml:space="preserve">${esc(text)}</w:t></w:r></w:p>`;
+const ARTICLE = /^ARTICLE\s+\d+\s+—\s+/;
+const OPTION = /^\[CLAUSE OPTIONNELLE — activer ([a-z0-9_]+)/i;
 
-/** Construit un projet Word (.docx) à partir du modèle versionné. Jamais présenté comme un contrat validé. */
+/** Remplit la mise en page Word fournie (même texte que le catalogue). Jamais présenté comme un contrat validé. */
 export function buildContractDocx(m: ContractMeta, r: ContractRequest): { content: Uint8Array; missing: string[] } {
-  const missing = new Set<string>(); const body: string[] = [];
-  body.push(p('PROJET CONTRACTUEL — NON VALIDÉ, NON SIGNABLE EN L’ÉTAT', { bold: true, center: true, color: 'B8860B', size: 18 }));
-  body.push(p(m.title.toUpperCase(), { bold: true, center: true, size: 30, before: 120 }));
-  body.push(p(`Modèle ${m.id} · ${m.reference}`, { center: true, size: 16, color: '555555' }));
-  body.push(p(`${REVIEW_LABEL[m.review]} · Contrôles : ${m.risks.join(', ')}`, { size: 16, color: '555555' }));
-  if (m.notes) body.push(p(`Note : ${m.notes}`, { size: 16, color: '555555' }));
-  let i = 0;
-  for (const c of CONTRACT_CLAUSES[m.id] ?? []) {
-    if (c.feature && !r.features?.[c.feature]) continue;
-    i++; body.push(p(`ARTICLE ${i} — ${c.titre.toUpperCase()}`, { bold: true, before: 200 }));
-    for (const para of fillClause(c.texte, m, r.values, missing).split(/\n+/)) body.push(p(para));
+  const body = CONTRACT_BODIES[m.id];
+  if (!body) throw new Error(`Modèle Word introuvable : ${m.id}`);
+  const missing = new Set<string>();
+  const start = body.indexOf('<w:body>') + 8; const end = body.lastIndexOf('<w:sectPr');
+  const paras = body.slice(start, end).match(/<w:p[ >][\s\S]*?<\/w:p>|<w:p\/>/g) ?? [];
+
+  // Découpage en sections d'articles pour retirer les clauses optionnelles non retenues.
+  const out: string[] = []; let section: string[] = []; let keep = true; let n = 0;
+  const flush = () => { if (keep) out.push(...section); section = []; keep = true; };
+  for (const para of paras) {
+    const t = textOf(para);
+    if (ARTICLE.test(t)) { flush(); section.push(para); continue; }
+    const opt = t.match(OPTION);
+    if (opt) { if (!r.features?.[opt[1]!]) keep = false; continue; }
+    if (/^Syntaxe des champs\s*:/.test(t)) continue;
+    if (/^Statut\s*:|Statut : PROJET/.test(t) || t.includes('Statut : PROJET')) { section.push(setText(para, t.replace(/Statut : .*$/, 'Statut : PROJET CONTRACTUEL — NON VALIDÉ, NON SIGNABLE EN L’ÉTAT'))); continue; }
+    section.push(t.includes('{{') ? setText(para, fillClause(t, m, r.values, missing)) : para);
   }
-  body.push(p(`Fait à ${r.values['ville_signature'] ?? '[[À COMPLÉTER]]'}, en autant d’exemplaires originaux que de parties.`, { before: 240 }));
-  body.push(p('Signature Partie A : ______________________          Signature Partie B : ______________________', { before: 240 }));
-  body.push(p(`ANNEXES À JOINDRE : ${m.annexes.join(' ; ')}`, { size: 16, before: 240 }));
-  if (missing.size) body.push(p(`CHAMPS NON RENSEIGNÉS À VÉRIFIER : ${[...missing].join(', ')}`, { size: 16, color: 'B00020' }));
-  body.push(p(`${CONTRACT_CATALOG_WARNING} — Bibliothèque ${CONTRACT_CATALOG_VERSION}, générée par Sankofa One.`, { size: 14, color: '777777' }));
-  const zip = new PizZip();
-  zip.file('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
-  zip.file('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
-  zip.file('word/document.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body.join('')}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1250" w:right="1250" w:bottom="1130" w:left="1250" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`);
+  flush();
+  const filled = out.map(p => { const t = textOf(p); return ARTICLE.test(t) ? setText(p, t.replace(/^ARTICLE\s+\d+/, `ARTICLE ${++n}`)) : p; });
+  if (missing.size) filled.push(info(`CHAMPS NON RENSEIGNÉS À VÉRIFIER : ${[...missing].join(', ')}`));
+  filled.push(info(`${CONTRACT_CATALOG_WARNING} — Bibliothèque ${CONTRACT_CATALOG_VERSION}, générée par Sankofa One.`));
+
+  const zip = new PizZip(fromBase64(CONTRACT_SHELL_B64));
+  zip.file('word/document.xml', body.slice(0, start) + filled.join('') + body.slice(end));
   return { content: zip.generate({ type: 'uint8array', compression: 'DEFLATE' }) as Uint8Array, missing: [...missing] };
 }
