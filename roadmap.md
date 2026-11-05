@@ -10,7 +10,7 @@
 - [x] 6. Coffre-fort : recherche (nom, catégorie, mois, sans accents), historique des versions, liens de partage limités et révocables. Recherche dans le contenu des fichiers non incluse.
 - [ ] 7. Import relevés bancaires / Mobile Money — accès opérateurs et banques requis.
 - [x] 9. Brouillon de TVA mensuelle (CI 18 %, factures validées − TVA récupérable 445) ; IS et patente non couverts (comptes annuels et barèmes locaux requis).
-- [ ] 10. Lecture des reçus par photo avec confirmation.
+- [x] 10. Lecture des reçus par photo : reçu rangé au coffre, valeurs proposées, enregistrement après confirmation.
 - [x] 11. Tableau et prévisions de trésorerie.
 - [ ] 12. Accès multi-clients pour expert-comptable partenaire.
 - [x] 13. Suivi pas à pas avec délai estimé par démarche.

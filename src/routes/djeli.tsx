@@ -53,7 +53,7 @@ function DjeliPage() {
         <span className="djeli-chip">{t.chip}</span>
         <h1>{t.hello} <b>Djeli</b>.</h1>
         <p>{t.sub}</p>
-        <div className="djeli-topics" aria-label="Sujets de discussion">{topics.map(t => <div key={t} className="djeli-topic"><Button variant="outline" className="djeli-topic-text" onClick={() => chat.current?.startTopic(t, 'text')} title={`Discuter par écrit : ${t}`}><MessageCircle size={16} />{t}</Button><Button variant="ghost" size="icon" aria-label={`Parler de ${t}`} title={`Discuter vocalement : ${t}`} onClick={() => chat.current?.startTopic(t, 'voice')}><Mic size={16} /></Button></div>)}</div>
+        <div className="djeli-topics" aria-label={t.topicsLabel}>{topics.map(x => <div key={x} className="djeli-topic"><Button variant="outline" className="djeli-topic-text" onClick={() => chat.current?.startTopic(x, 'text')} title={`${t.writeAbout} : ${x}`}><MessageCircle size={16} />{x}</Button><Button variant="ghost" size="icon" aria-label={`${t.voiceAbout} : ${x}`} title={`${t.voiceAbout} : ${x}`} onClick={() => chat.current?.startTopic(x, 'voice')}><Mic size={16} /></Button></div>)}</div>
       </div>
     </section>
     <section id="djeli-start" className="djeli-start" aria-labelledby="djeli-start-title">
