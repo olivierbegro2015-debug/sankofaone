@@ -62,6 +62,7 @@ export default function OneApp() {
   const { lang, setLang } = useUiLang();
   setAppLang(lang);
   const [space, setSpace] = useState<Space>(initialSpace);
+  const [addingBusiness, setAddingBusiness] = useState(false);
   const [kind, setKind] = useState<ResourceKind>('formalizations');
   const [ledgerOpen, setLedgerOpen] = useState(false);
   const [dialog, setDialog] = useState<{ kind: ResourceKind; item?: RecordItem } | null>(null);
