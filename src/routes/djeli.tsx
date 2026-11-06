@@ -87,20 +87,20 @@ function DjeliPage() {
         <span className="djeli-chip">{t.chip}</span>
         <h1>{t.hello} <b>{personaName(country, official)}</b>.</h1>
         <p>{t.sub}</p>
-        <div className="djeli-topics" aria-label={t.topicsLabel} lang={tu ? chosen : undefined}>{topics.map(x => <div key={x} className="djeli-topic"><Button variant="outline" className="djeli-topic-text" onClick={() => chat.current?.startTopic(x, 'text')} title={`${writeAbout} : ${x}`}><MessageCircle size={16} />{x}</Button><Button variant="ghost" size="icon" aria-label={`${voiceAbout} : ${x}`} title={`${voiceAbout} : ${x}`} onClick={() => chat.current?.startTopic(x, 'voice')}><Mic size={16} /></Button></div>)}</div>
       </div>
     </section>
     <section id="djeli-start" className="djeli-start" aria-labelledby="djeli-start-title">
       <h2 id="djeli-start-title">{t.start}</h2>
-      <div className="djeli-start-row" role="group" aria-label="Type de langue">
-        {([['fr', `${t.official} (${languageName(official)})`], ['modern', t.modern], ...(trad.length ? [['trad', t.trad]] : [])] as ['fr' | 'modern' | 'trad', string][]).map(([k, l]) => <Button key={k} type="button" variant={kind === k ? 'default' : 'outline'} aria-pressed={kind === k} onClick={() => setKind(k)}>{l}</Button>)}
+      <div className="djeli-start-row" role="group" aria-label="Langue">
+        {[official, ...trad].map(l => <Button key={l} type="button" variant={chosen === l ? 'default' : 'outline'} aria-pressed={chosen === l} onClick={() => { setLang(l); setKind(l === official ? 'fr' : 'trad'); }}>{languageName(l)}</Button>)}
       </div>
+      <details><summary className="cursor-pointer py-2">{t.modern}</summary><div className="djeli-start-row">{INTERNATIONAL_LANGS.filter(l => l !== official).map(l => <Button key={l} type="button" size="sm" variant={chosen === l ? 'default' : 'outline'} onClick={() => { setLang(l); setKind('modern'); }}>{languageName(l)}</Button>)}</div></details>
       {!fixedCountry && <label className="djeli-start-field">{t.country}<select value={country} onChange={e => { const c = e.target.value; setCountry(c); setLang(officialLang(c)); if (!(COUNTRY_LANGUAGES[c] ?? []).length && kind === 'trad') setKind('fr'); }}>{[...COUNTRIES].sort((a, b) => a.name.localeCompare(b.name, 'fr')).map(c => <option key={c.code} value={c.code}>{c.name}</option>)}</select></label>}
-      {kind !== 'fr' && <div className="djeli-start-row" role="group" aria-label="Langue">{options.map(l => <Button key={l} type="button" size="sm" variant={chosen === l ? 'default' : 'outline'} aria-pressed={chosen === l} onClick={() => setLang(l)}>{languageName(l)}</Button>)}</div>}
       <div className="djeli-start-row">
-        <Button type="button" onClick={() => chat.current?.begin(chosen, 'text')}><MessageCircle size={16} />{t.write}</Button>
-        <Button type="button" variant="outline" onClick={() => chat.current?.begin(chosen, 'voice')}><Mic size={16} />{t.voice}</Button>
+        <Button type="button" className="min-h-14" onClick={() => chat.current?.begin(chosen, 'voice')}><Mic size={24} />{tu?.speak ?? t.voice}</Button>
+        <Button type="button" variant="outline" className="min-h-14" onClick={() => chat.current?.begin(chosen, 'text')}><MessageCircle size={20} />{tu?.writeAbout ?? t.write}</Button>
       </div>
+      <div className="djeli-topics" aria-label={t.topicsLabel} lang={tu ? chosen : undefined}>{topics.map(x => <div key={x} className="djeli-topic"><Button variant="outline" className="djeli-topic-text" onClick={() => chat.current?.startTopic(x, 'text')} title={`${writeAbout} : ${x}`}><MessageCircle size={16} />{x}</Button><Button variant="ghost" size="icon" aria-label={`${voiceAbout} : ${x}`} title={`${voiceAbout} : ${x}`} onClick={() => chat.current?.startTopic(x, 'voice')}><Mic size={16} /></Button></div>)}</div>
     </section>
     <main className="sim-main sim-solo djeli-chat-wrap"><DjeliChat ref={chat} preferredLang={chosen} country={country} /></main>
   <SiteFooter />
