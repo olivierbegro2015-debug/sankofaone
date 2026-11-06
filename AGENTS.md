@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 ## Sankofa One
+- Client record forms use mounted controlled fields in short guided steps with a final review; optional document details stay expandable. Why: reduce cognitive load without changing validation or submission authorization.
 - All business writes go through the single `sankofaApi` server function (src/one/api.functions.ts → engine.server.ts), which checks membership/role before using the admin client; tables only allow member SELECT via RLS. Why: keeps the original server-side validation rules un-bypassable.
 - Audit rows and stored documents are immutable (DB triggers). Why: hash-chained evidence trail from the source app.
 - Country contexts use a shared browser-safe country pack module, and the engine validates country selection; packs are preparatory and cannot authorize external operations. Why: country-specific presentation must not imply regulatory approval.
