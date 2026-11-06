@@ -30,7 +30,7 @@ export function useDjeliTradUi(lang: string | undefined): DjeliUi | null {
     try { const c = localStorage.getItem(key); if (c) { setUi(t => ({ ...t, [lang]: JSON.parse(c) as DjeliUi })); return; } } catch { /* stockage indisponible */ }
     let live = true;
     if (!tradCache.has(lang)) tradCache.set(lang, translate({ data: { lang } }).catch(() => null).then(r => { if (!r) tradCache.delete(lang); else try { localStorage.setItem(key, JSON.stringify(r)); } catch { /* ignore */ } return r; }));
-    void tradCache.get(lang)!.then(r => { if (r && live) setUi(t => ({ ...t, [lang]: r })); });
+    void tradCache.get(lang)?.then(r => { if (r && live) setUi(t => ({ ...t, [lang]: r })); });
     return () => { live = false; };
   }, [lang]); // eslint-disable-line react-hooks/exhaustive-deps
   return lang ? ui[lang] ?? null : null;
@@ -65,7 +65,14 @@ export function DjeliChat({ ref, preferredLang, country }: { ref?: Ref<DjeliChat
   useEffect(() => { setLang(preferredLang ?? official); }, [preferredLang, official]);
   const tu = useDjeliTradUi(lang);
   const uiRtl = (DJELI_COMPOSE[lang] ? lang : tu ? '' : official) === 'ar';
-  const micError = tu?.micError ?? DJELI_EXTRA_FR.micError, noDictation = tu?.noDictation ?? DJELI_EXTRA_FR.noDictation;
+  const errors: Record<string, { micError: string; noDictation: string }> = {
+    fr: DJELI_EXTRA_FR,
+    en: { micError: 'The microphone stopped. Try again or type your question.', noDictation: 'Voice input is unavailable in this browser. You can type your question.' },
+    pt: { micError: 'O microfone parou. Tenta novamente ou escreve a tua pergunta.', noDictation: 'A entrada por voz não está disponível neste navegador. Podes escrever a tua pergunta.' },
+    es: { micError: 'El micrófono se detuvo. Inténtalo otra vez o escribe tu pregunta.', noDictation: 'La entrada de voz no está disponible en este navegador. Puedes escribir tu pregunta.' },
+    ar: { micError: 'توقف الميكروفون. حاول مجددًا أو اكتب سؤالك.', noDictation: 'الإدخال الصوتي غير متاح في هذا المتصفح. يمكنك كتابة سؤالك.' },
+  };
+  const micError = tu?.micError ?? errors[lang]?.micError ?? errors[official]?.micError ?? DJELI_EXTRA_FR.micError, noDictation = tu?.noDictation ?? errors[lang]?.noDictation ?? errors[official]?.noDictation ?? DJELI_EXTRA_FR.noDictation;
   const [msgs, setMsgs] = useState<Msg[]>([{ role: 'assistant', content: greet(official) }]);
   // Accueil : langue officielle, puis langue traditionnelle choisie dès que sa traduction est prête.
   const aiName = personaName(country, DJELI_COMPOSE[lang] ? lang : official);
@@ -101,9 +108,10 @@ export function DjeliChat({ ref, preferredLang, country }: { ref?: Ref<DjeliChat
   } }));
   return <section ref={panel} className="sim-card sim-chat" aria-label={`Conversation avec ${aiName}`}>
     <div className="sim-chat-head"><div className="flex items-center gap-2"><span className="sim-avatar" aria-hidden>D</span><div><b>{aiName}</b><div className="sim-note">IA vocale et guide SANKOFA ONE</div></div></div>
-      <div className="flex min-w-0 items-center gap-1"><Button type="button" size="icon" variant="ghost" aria-label={voice ? `Couper la voix de ${aiName}` : `Activer la voix de ${aiName}`} onClick={() => { setVoice(v => !v); player.current?.pause(); }}>{voice ? <Volume2 /> : <VolumeX />}</Button><select aria-label="Langue" value={lang} onChange={e => setLang(e.target.value)}><optgroup label="Langue officielle"><option value={official}>{languageName(official)}</option></optgroup><optgroup label="Autres langues modernes">{INTERNATIONAL_LANGS.filter(c => c !== official).map(c => <option key={c} value={c}>{languageName(c)}</option>)}</optgroup>{tradLangs.length > 0 && <optgroup label="Langues traditionnelles du pays">{tradLangs.map(c => <option key={c} value={c}>{languageName(c)}</option>)}</optgroup>}</select></div></div>
+      <div className="flex min-w-0 items-center gap-1"><Button type="button" size="icon" variant="ghost" aria-label={voice ? `Couper la voix de ${aiName}` : `Activer la voix de ${aiName}`} onClick={() => { setVoice(v => !v); player.current?.pause(); }}>{voice ? <Volume2 /> : <VolumeX />}</Button><select aria-label="Langue" value={lang} onChange={e => setLang(e.target.value)}><option value={official}>{languageName(official)}</option>{tradLangs.map(c => <option key={c} value={c}>{languageName(c)}</option>)}<optgroup label="Autres langues modernes">{INTERNATIONAL_LANGS.filter(c => c !== official).map(c => <option key={c} value={c}>{languageName(c)}</option>)}</optgroup></select></div></div>
     <div className="sim-msgs" role="log" aria-live="polite" aria-label="Messages">{msgs.map((m, i) => <div key={i} className={`sim-msg ${m.role}`}>{m.role === 'assistant' ? (() => { const f = parseDjeliFills(m.content); const p = parseDjeliActions(f.text); return <><ReactMarkdown>{p.text}</ReactMarkdown>{f.fills.length > 0 && <div className="djeli-actions">{f.fills.map((fl, j) => <Button key={j} type="button" size="sm" onClick={() => { const list = Object.entries(fl.values).map(([k, v]) => `• ${k} : ${v}`).join('\n'); if (confirm(`${aiName} va préremplir « ${DJELI_ACTIONS[fl.target].label} » :\n${list}\n\nTu vérifieras et confirmeras avant l’envoi.`)) { savePendingFill(fl.values); location.assign(DJELI_ACTIONS[fl.target].href); } }}>✎ Préremplir : {DJELI_ACTIONS[fl.target].label}</Button>)}</div>}{p.actions.length > 0 && <div className="djeli-actions">{p.actions.map(a => <Button key={a} type="button" size="sm" variant="outline" onClick={() => { if (confirm(`Confirmer : ${DJELI_ACTIONS[a].label} ?`)) location.assign(DJELI_ACTIONS[a].href); }}>✓ {DJELI_ACTIONS[a].label}</Button>)}</div>}</>; })() : m.content}</div>)}{busy && <div className="sim-msg assistant sim-note">{ui.typing}</div>}<div ref={end} /></div>
-    <form className="sim-compose" onSubmit={e => { e.preventDefault(); void send(); }}><textarea ref={input} aria-label={ui.label} dir={uiRtl ? 'rtl' : undefined} rows={2} value={text} maxLength={4000} placeholder={listening ? ui.listening : ui.placeholder} onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send(); } }} /><Button type="button" size="icon" variant={listening ? 'default' : 'outline'} aria-label={listening ? ui.stop : ui.speak} disabled={busy} onClick={() => listen()}>{listening ? <MicOff /> : <Mic />}</Button><Button type="submit" size="icon" disabled={busy || !text.trim()} aria-label={ui.send}><Send /></Button></form>
+    <Button type="button" className="my-3 min-h-14 w-full whitespace-normal" aria-label={listening ? ui.stop : ui.speak} disabled={busy} onClick={() => listen()}>{listening ? <MicOff size={24} /> : <Mic size={24} />}{listening ? ui.listening : ui.speak}</Button>
+    <form className="sim-compose" onSubmit={e => { e.preventDefault(); void send(); }}><textarea ref={input} aria-label={ui.label} dir={uiRtl ? 'rtl' : undefined} rows={2} value={text} maxLength={4000} placeholder={listening ? ui.listening : ui.placeholder} onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send(); } }} /><Button type="submit" size="icon" disabled={busy || !text.trim()} aria-label={ui.send}><Send /></Button></form>
     <p className="sim-note" dir={uiRtl ? 'rtl' : undefined}>{ui.note}</p>
   </section>;
 }

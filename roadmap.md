@@ -1,5 +1,11 @@
 # Sankofa One — Feuille de route
 
+## Simplicité et accessibilité — 6 novembre
+- [ ] Accueil avec actions concrètes et accès direct à l’assistant local.
+- [ ] Création et saisies guidées en petites étapes ; détails facultatifs repliés.
+- [ ] Langues locales visibles directement et voix mise en avant, sans supprimer les confirmations.
+- [ ] Vérifier les parcours sur téléphone et ordinateur et les tests existants.
+
 ## Améliorations legaltech/taxtech validées — 5 novembre (« tout »)
 - [x] 3. Calendrier juridique : fins de contrats et approbation annuelle des comptes (rappels indicatifs).
 - [x] 8. Suivi des impayés : créances et retards sur la page factures (relances automatiques à venir avec les alertes).

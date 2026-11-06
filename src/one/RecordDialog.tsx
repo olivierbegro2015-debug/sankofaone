@@ -8,6 +8,8 @@ import { countryName } from './countries';
 import { KORA_TEMPLATES, koraTemplate } from './kora';
 import { L } from './appI18n';
 import { AMENDMENTS, amendmentError } from './amendments';
+import { GuidedFields } from './GuidedFields';
+import { Button } from '@/components/ui/button';
 
 interface Props { kind: ResourceKind; business: Business; item?: RecordItem; onClose: () => void; onSaved: () => void; }
 type Values = Record<string, string | number | boolean>;
@@ -25,7 +27,8 @@ const initial: Record<ResourceKind, Values> = {
 };
 
 export function RecordDialog({ kind, business, item, onClose, onSaved }: Props) {
-  const [title, setTitle] = useState(item?.title ?? '');
+  const [title, setTitle] = useState(item?.title ?? (kind === 'formalizations' ? `Création · ${business.name}` : ''));
+  const [ready, setReady] = useState(false);
   const [values, setValues] = useState<Values>(() => ({ ...initial[kind], ...(kind === 'formalizations' ? { companyName: business.name, activity: business.activity, legalForm: business.legalForm, manager: '' } : {}), ...item?.data }));
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
@@ -63,6 +66,7 @@ export function RecordDialog({ kind, business, item, onClose, onSaved }: Props) 
   );
   const submit = async (event: FormEvent) => {
     event.preventDefault(); setError('');
+    if (!ready) return;
     const finalTitle = title.trim() || (kind === 'registry' ? String(values.name ?? '').trim() : '');
     if (!finalTitle) return setError('Donne un nom à ce dossier.');
     const data: Values = { ...values };
@@ -92,9 +96,9 @@ export function RecordDialog({ kind, business, item, onClose, onSaved }: Props) 
       {kind === 'formalizations' && !item && <ol className="one-r-steps" aria-label={L("Étapes de la création")}>{[['Ton projet', 'Terminé'], ['Informations', 'Étape actuelle'], ['Documents', 'À venir'], ['Validation', 'À venir']].map(([t, s], i) => <li key={t} className={i === 0 ? 'done' : i === 1 ? 'now' : ''}><b>{i === 0 ? <Check size={13} /> : i + 1}</b><span><strong>{L(t)}</strong><small>{L(s)}</small></span></li>)}</ol>}
       {kind === 'formalizations' && !item && <p className="one-r-build-note"><Check size={14} />{L("Ton dossier se construit : les documents juridiques sont préparés dès l’enregistrement, puis contrôlés avant tout dépôt.")}</p>}
       <form onSubmit={submit}>
-        <div className="one-r-form-grid"><label className="one-r-field one-r-full" htmlFor={`${fieldId}-title`}><span>{L("Nom du dossier *")}</span><input id={`${fieldId}-title`} value={title} onChange={(e) => setTitle(e.target.value)} required={kind !== 'registry'} maxLength={160} placeholder={kind === 'invoices' ? L("Ex. Prestations de novembre") : kind === 'formalizations' ? L("Ex. Création de ma SARLU") : L("Un nom pour retrouver facilement ce dossier")} disabled={pending} /></label>
+        <GuidedFields key={`${kind}-${String(values.template ?? '')}-${String(values.entryType ?? '')}-${String(values.amendmentType ?? '')}`} onReady={setReady}><label className="one-r-field one-r-full" htmlFor={`${fieldId}-title`}><span>{L("Nom du dossier *")}</span><input id={`${fieldId}-title`} value={title} onChange={(e) => setTitle(e.target.value)} required={kind !== 'registry'} maxLength={160} placeholder={kind === 'invoices' ? L("Ex. Prestations de novembre") : kind === 'formalizations' ? L("Ex. Création de ma SARLU") : L("Un nom pour retrouver facilement ce dossier")} disabled={pending} /></label>
           {kind === 'formalizations' && <>
-            {input('companyName', 'Dénomination de l’entreprise')}
+            {input('companyName', 'Nom de ton activité')}
             <label className="one-r-field" htmlFor={`${fieldId}-form`}><span>{L("Forme juridique *")}</span><select id={`${fieldId}-form`} value={String(values.legalForm)} onChange={(e) => set('legalForm', e.target.value)} disabled={pending}>{['EI', 'SARLU', 'SARL', 'SASU', 'SAS', 'SA', 'SCOOPS', 'COOP-CA', 'ASSOCIATION', 'ONG', 'FONDATION'].map((form) => <option key={form}>{form}</option>)}</select></label>
             {input('manager', 'Nom du dirigeant')}{area('activity', 'Activité principale', 'Décris ton activité réelle')}{input('address', 'Adresse du siège', { full: true, placeholder: L("Commune, quartier, rue et repère") })}
             <div className="one-r-note one-r-full"><ShieldCheck size={17} /><span>Pays : {countryName(business.country)}. Rattache tes pièces au dossier après sa création pour le contrôle des pièces.</span></div>
@@ -117,9 +121,9 @@ export function RecordDialog({ kind, business, item, onClose, onSaved }: Props) 
             </>; })() : values.entryType === 'DECISION' ? <>{input('name', 'Intitulé de la décision', { full: true })}{input('decisionDate', 'Date', { type: 'date' })}<label className="one-r-field"><span>{L("Organe")}</span><select value={String(values.decisionType ?? 'AGO')} onChange={e => setValues(v => ({ ...v, decisionType: e.target.value }))} disabled={pending}><option value="AGO">{L("Assemblée générale ordinaire")}</option><option value="AGE">{L("Assemblée générale extraordinaire")}</option><option value="GERANCE">{L("Gérance / direction")}</option><option value="ASSOCIE_UNIQUE">{L("Associé unique")}</option></select></label>{area('summary', 'Résolutions adoptées', 'Texte des résolutions et résultat des votes', false)}</>
               : <>{input('name', 'Nom de l’associé', { full: true })}{input('shares', 'Nombre de parts', { type: 'number', min: 1 })}{input('contribution', 'Apport (FCFA)', { type: 'number', min: 0, required: false })}{input('role', 'Fonction (gérant, associé…)', { required: false, full: true })}</>}</>}
           {kind === 'tickets' && <>{input('category', 'Sujet', { full: true })}{area('message', 'Ton message', 'Décris ton demande, sans transmettre de mot de passe ni de donnée sensible.')}</>}
-        </div>
+        </GuidedFields>
         {error && <div className="one-r-error" role="alert">{error}</div>}
-        <footer className="one-r-dialog-foot"><span><Check size={14} /> {L("Sauvegarde côté serveur")}</span><div><button className="one-r-btn" type="button" onClick={onClose} disabled={pending}>{L("Annuler")}</button><button className="one-r-btn one-r-primary" type="submit" disabled={pending}>{pending ? <LoaderCircle size={16} className="one-r-spin" /> : <ArrowRight size={16} />}{pending ? L("Enregistrement…") : L("Enregistrer")}</button></div></footer>
+        <footer className="one-r-dialog-foot"><span><Check size={14} /> {L("Ton travail reste privé")}</span><div><Button variant="outline" type="button" onClick={onClose} disabled={pending}>{L("Annuler")}</Button>{ready && <Button type="submit" disabled={pending}>{pending ? <LoaderCircle size={16} className="one-r-spin" /> : <Check size={16} />}{pending ? L("Enregistrement…") : L("Confirmer et enregistrer")}</Button>}</div></footer>
       </form>
     </div>
   </div>;
