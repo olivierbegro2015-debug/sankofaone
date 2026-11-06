@@ -3,6 +3,8 @@ import { AlertTriangle, FileSignature, LoaderCircle, Search } from 'lucide-react
 import { request } from './api';
 import { CONTRACT_GROUPS, FEATURE_LABEL, REVIEW_LABEL, contractRequestError, fieldLabel, type ContractMeta } from './contractLibrary';
 import type { Business } from './types';
+import { Button } from '@/components/ui/button';
+import { GuidedFields } from './GuidedFields';
 
 const input = 'w-full rounded-md border border-input bg-background px-2 py-2 text-sm';
 const LONG = /objet|annexe|clause|description|calendrier|echeancier|conditions|missions|obligations|perimetre|livrables/;
@@ -13,12 +15,13 @@ export function ContractLibraryPanel({ business, onGenerated }: { business: Busi
   const [query, setQuery] = useState(''); const [id, setId] = useState('');
   const [values, setValues] = useState<Record<string, string>>({}); const [features, setFeatures] = useState<Record<string, boolean>>({});
   const [ack, setAck] = useState(false); const [busy, setBusy] = useState(false); const [err, setErr] = useState(''); const [done, setDone] = useState('');
+  const [ready, setReady] = useState(false);
   useEffect(() => { void import('./contractCatalog.data').then(m => { setCatalog(m.CONTRACT_CATALOG); setWarning(m.CONTRACT_CATALOG_WARNING); }); }, []);
   const meta = catalog.find(c => c.id === id);
   const filtered = useMemo(() => { const q = query.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase(); return catalog.filter(c => !q || `${c.id} ${c.title}`.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().includes(q)); }, [catalog, query]);
   if (business.country !== 'CI') return null;
 
-  function pick(next: string) { setId(next); setValues({}); setFeatures({}); setAck(false); setErr(''); setDone(''); }
+  function pick(next: string) { setId(next); setValues({}); setFeatures({}); setAck(false); setReady(false); setErr(''); setDone(''); }
   async function generate() {
     if (!meta) return;
     const clean = Object.fromEntries(Object.entries(values).filter(([, v]) => v.trim() !== ''));
@@ -50,18 +53,20 @@ export function ContractLibraryPanel({ business, onGenerated }: { business: Busi
     </div>
     {meta && <div className="mt-4 grid gap-3">
       <p className="text-xs text-muted-foreground"><b>{REVIEW_LABEL[meta.review]}</b> · {meta.reference}{meta.notes ? ` · ${meta.notes}` : ''}</p>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {[...meta.required_for_generation, ...meta.variables.filter(v => !meta.required_for_generation.includes(v))].map(k => {
+      <GuidedFields key={id} onReady={setReady}>
+        {meta.required_for_generation.map(k => {
           const t = meta.variable_types[k]; const req = meta.required_for_generation.includes(k);
           return <label key={k} className={`grid gap-1 text-sm ${LONG.test(k) ? 'sm:col-span-2' : ''}`}><span>{fieldLabel(k)}{req && <b className="text-destructive"> *</b>}</span>
             {LONG.test(k) && t === 'string' ? <textarea className={input} rows={2} maxLength={2000} value={values[k] ?? ''} onChange={e => setValues(v => ({ ...v, [k]: e.target.value }))} />
-              : <input className={input} type={t === 'date' ? 'date' : 'text'} inputMode={t === 'integer' ? 'numeric' : undefined} maxLength={2000} value={values[k] ?? ''} onChange={e => setValues(v => ({ ...v, [k]: e.target.value }))} />}</label>;
+              : <input required={req} className={input} type={t === 'date' ? 'date' : 'text'} inputMode={t === 'integer' ? 'numeric' : undefined} maxLength={2000} value={values[k] ?? ''} onChange={e => setValues(v => ({ ...v, [k]: e.target.value }))} />}</label>;
         })}
-      </div>
+      </GuidedFields>
+      <details><summary className="cursor-pointer py-3 font-medium">Informations facultatives et clauses</summary><div className="grid gap-3 sm:grid-cols-2">{meta.variables.filter(k => !meta.required_for_generation.includes(k)).map(k => <label key={k} className="grid gap-1 text-sm">{fieldLabel(k)}<input className={input} type={meta.variable_types[k] === 'date' ? 'date' : 'text'} value={values[k] ?? ''} maxLength={2000} onChange={e => setValues(v => ({ ...v, [k]: e.target.value }))} /></label>)}</div>
       {meta.features.map(f => <label key={f} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!features[f]} onChange={e => setFeatures(x => ({ ...x, [f]: e.target.checked }))} />{FEATURE_LABEL[f] ?? f}</label>)}
+      </details>
       {meta.review === 'FORMALITES' && <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={ack} onChange={e => setAck(e.target.checked)} />Je comprends que ce contrat exige des formalités (notaire, enregistrement ou publicité) et que le projet n’est pas signable en l’état.</label>}
       <p className="text-xs text-muted-foreground">Annexes à prévoir : {meta.annexes.join(' ; ')}</p>
-      <div><button className="one-button primary" disabled={busy} onClick={() => void generate()}>{busy ? <LoaderCircle size={16} className="animate-spin" /> : null}Générer le projet Word</button></div>
+      {ready && <div><Button disabled={busy} onClick={() => void generate()}>{busy ? <LoaderCircle size={16} className="animate-spin" /> : null}Confirmer · Word et PDF</Button></div>}
       {err && <p role="alert" className="text-sm text-destructive">{err}</p>}
       {done && <p role="status" className="text-sm">{done}</p>}
       <p className="flex gap-2 rounded-md border border-border bg-muted p-3 text-xs"><AlertTriangle size={16} className="shrink-0" />{warning}</p>
