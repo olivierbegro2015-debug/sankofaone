@@ -20,6 +20,7 @@ import { Route as OscRouteImport } from './routes/osc'
 import { Route as PartenairesRouteImport } from './routes/partenaires'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SimulateurRouteImport } from './routes/simulateur'
+import { Route as WhatsappRouteImport } from './routes/whatsapp'
 import { Route as EntrepriseIdRouteImport } from './routes/entreprise.$id'
 import { Route as PartageTokenRouteImport } from './routes/partage.$token'
 import { Route as PaysIndexRouteImport } from './routes/pays.index'
@@ -84,6 +85,11 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
 const SimulateurRoute = SimulateurRouteImport.update({
   id: '/simulateur',
   path: '/simulateur',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WhatsappRoute = WhatsappRouteImport.update({
+  id: '/whatsapp',
+  path: '/whatsapp',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EntrepriseIdRoute = EntrepriseIdRouteImport.update({
@@ -151,6 +157,7 @@ export interface FileRoutesByFullPath {
   '/partenaires': typeof PartenairesRoute
   '/reset-password': typeof ResetPasswordRoute
   '/simulateur': typeof SimulateurRoute
+  '/whatsapp': typeof WhatsappRoute
   '/entreprise/$id': typeof EntrepriseIdRoute
   '/partage/$token': typeof PartageTokenRoute
   '/pays/$code': typeof PaysCodeRoute
@@ -174,6 +181,7 @@ export interface FileRoutesByTo {
   '/partenaires': typeof PartenairesRoute
   '/reset-password': typeof ResetPasswordRoute
   '/simulateur': typeof SimulateurRoute
+  '/whatsapp': typeof WhatsappRoute
   '/entreprise/$id': typeof EntrepriseIdRoute
   '/partage/$token': typeof PartageTokenRoute
   '/pays/$code': typeof PaysCodeRoute
@@ -198,6 +206,7 @@ export interface FileRoutesById {
   '/partenaires': typeof PartenairesRoute
   '/reset-password': typeof ResetPasswordRoute
   '/simulateur': typeof SimulateurRoute
+  '/whatsapp': typeof WhatsappRoute
   '/entreprise/$id': typeof EntrepriseIdRoute
   '/partage/$token': typeof PartageTokenRoute
   '/pays/$code': typeof PaysCodeRoute
@@ -223,6 +232,7 @@ export interface FileRouteTypes {
     | '/partenaires'
     | '/reset-password'
     | '/simulateur'
+    | '/whatsapp'
     | '/entreprise/$id'
     | '/partage/$token'
     | '/pays/$code'
@@ -246,6 +256,7 @@ export interface FileRouteTypes {
     | '/partenaires'
     | '/reset-password'
     | '/simulateur'
+    | '/whatsapp'
     | '/entreprise/$id'
     | '/partage/$token'
     | '/pays/$code'
@@ -269,6 +280,7 @@ export interface FileRouteTypes {
     | '/partenaires'
     | '/reset-password'
     | '/simulateur'
+    | '/whatsapp'
     | '/entreprise/$id'
     | '/partage/$token'
     | '/pays/$code'
@@ -293,6 +305,7 @@ export interface RootRouteChildren {
   PartenairesRoute: typeof PartenairesRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SimulateurRoute: typeof SimulateurRoute
+  WhatsappRoute: typeof WhatsappRoute
   EntrepriseIdRoute: typeof EntrepriseIdRoute
   PartageTokenRoute: typeof PartageTokenRoute
   PaysCodeRoute: typeof PaysCodeRoute
@@ -384,6 +397,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SimulateurRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/whatsapp': {
+      id: '/whatsapp'
+      path: '/whatsapp'
+      fullPath: '/whatsapp'
+      preLoaderRoute: typeof WhatsappRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/entreprise/$id': {
       id: '/entreprise/$id'
       path: '/entreprise/$id'
@@ -469,6 +489,7 @@ const rootRouteChildren: RootRouteChildren = {
   PartenairesRoute: PartenairesRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SimulateurRoute: SimulateurRoute,
+  WhatsappRoute: WhatsappRoute,
   EntrepriseIdRoute: EntrepriseIdRoute,
   PartageTokenRoute: PartageTokenRoute,
   PaysCodeRoute: PaysCodeRoute,
