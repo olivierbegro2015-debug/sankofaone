@@ -180,7 +180,6 @@ export function Welcome({ country }: { country?: string } = {}) {
     <main className="wl-hero">
       <section className="wl-pitch">
         <ReceiveCard lang={lang} country={selectedCountry} />
-        <div className="wl-photo"><img src={atelierImage} alt="Entrepreneurs d’Afrique du Nord, de l’Est, de l’Ouest, du Centre et du Sud réunis" width={1536} height={1024} loading="lazy" /></div>
       </section>
 
       <section className="wl-card" id="acces">
@@ -226,7 +225,8 @@ export function Welcome({ country }: { country?: string } = {}) {
     </section>}
 
 
-    <section className="wl-price" id="offres">
+    <h2 className="v5p-title v5p-price-title" id="offres">{({ fr: 'Formalisation et abonnements', en: 'Formalization and plans', pt: 'Formalização e assinaturas', es: 'Formalización y suscripciones', ar: 'التأسيس والاشتراكات' } as Record<string, string>)[lang]}</h2>
+    <section className="wl-price">
       <a href={simHref}><strong>{localTariff(selectedCountry, 20000, lang, rates)}</strong><span>{ivorian ? t.feeF : national.fees}</span><ul>{(ivorian ? t.feeItems.split('|').map(x => x.replace('{m}', w.month)) : [national.create, national.pending]).map(f => <li key={f}>{f}</li>)}</ul><em>{w.simC}</em></a>
       <a href="/?offre=TPE&mode=signup#acces" onClick={() => switchMode('signup')}><strong>{localTariff(selectedCountry, 5000, lang, rates)} {w.month}</strong><span>{t.tpe}</span><ul>{(ivorian ? planFeatures(lang, 0) : [national.create]).map(f => <li key={f}>{f}</li>)}</ul><em>{w.sub}</em></a>
       <a href="/?offre=PME&mode=signup#acces" onClick={() => switchMode('signup')}><strong>{localTariff(selectedCountry, 15000, lang, rates)} {w.month}</strong><span>{t.pme}</span><ul>{(ivorian ? planFeatures(lang, 1) : [national.secure]).map(f => <li key={f}>{f}</li>)}</ul><em>{w.sub}</em></a>
