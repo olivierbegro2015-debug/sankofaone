@@ -233,3 +233,8 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Originaux CEPICI transmis archivés (25 sur 36 ; 11 encore à fournir)
 - [x] Back office : pack d’originaux CEPICI par dossier
 - [x] Djeli : bandeau aux couleurs du pays connecté ; premier écran en langue officielle du pays.
+
+## V5 interface (model V3.1 + V5 package)
+- [x] Public home on V5 model (hero, 5 steps, modules, receipts, platforms)
+- [x] Client dashboard V5 + mobile bottom bar (verify signed in)
+- [x] Check other public pages (simulator, Djeli) in light theme

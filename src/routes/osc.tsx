@@ -8,6 +8,7 @@ import { OSC_CATEGORIES, oscDocuments, oscErrors, oscProcedure, type OscCategory
 import { OSC_DATA } from '@/one/osc.data';
 import logo from '@/assets/sankofa-one-logo-bright.png';
 import '@/one/noir.css';
+import '@/one/v5.css';
 import '@/one/partners.css';
 
 export const Route = createFileRoute('/osc')({

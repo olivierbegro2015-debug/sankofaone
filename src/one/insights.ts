@@ -42,6 +42,24 @@ export function readinessScore(records: RecordItem[], documents: DocumentItem[],
   return { score: parts.reduce((s, p) => s + p.points, 0), parts };
 }
 
+export type JourneyStep = 'activity' | 'identity' | 'structure' | 'signature' | 'company';
+const SUBMITTED = ['IN_REVIEW', 'APPROVED', 'PREPARED', 'DEPOSIT_REPORTED', 'OFFICIAL_PROOF_RECORDED'];
+
+/** Five visible formalization steps (V5 model). Step 5 is reached only with a recorded official proof. */
+export function formalizationProgress(records: RecordItem[], documents: DocumentItem[]): { steps: { id: JourneyStep; done: boolean }[]; current: number; complete: boolean } {
+  const forms = records.filter(r => r.kind === 'formalizations');
+  const done: Record<JourneyStep, boolean> = {
+    activity: true,
+    identity: documents.some(d => d.category === 'Identité'),
+    structure: forms.length > 0,
+    signature: forms.some(r => SUBMITTED.includes(r.status)),
+    company: forms.some(r => r.status === 'OFFICIAL_PROOF_RECORDED'),
+  };
+  const steps = (['activity', 'identity', 'structure', 'signature', 'company'] as const).map(id => ({ id, done: done[id] }));
+  const firstOpen = steps.findIndex(s => !s.done);
+  return { steps, current: firstOpen === -1 ? 5 : firstOpen + 1, complete: done.company };
+}
+
 export const invoiceAmount = (r: RecordItem) => Number(r.data['quantity'] || 0) * Number(r.data['unitPrice'] || 0) || Number(r.data['amount'] || 0);
 
 /** Last 12 months of invoiced amounts (by creation month), oldest first. */

@@ -7,6 +7,7 @@ import { SiteFooter } from '@/one/SiteFooter';
 import logo from '@/assets/sankofa-one-logo-bright.png';
 import '@/one/directory.css';
 import '@/one/noir.css';
+import '@/one/v5.css';
 
 export const Route = createFileRoute('/annuaire')({
   head: () => ({ meta: [

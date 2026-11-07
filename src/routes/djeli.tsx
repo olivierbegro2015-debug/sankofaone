@@ -31,6 +31,7 @@ import { ArrowLeft, Mic, MessageCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import '@/one/simulator.css';
 import '@/one/noir.css';
+import '@/one/v5.css';
 
 export const Route = createFileRoute('/djeli')({
   validateSearch: (s: Record<string, unknown>): { country?: string; lang?: string } => ({
