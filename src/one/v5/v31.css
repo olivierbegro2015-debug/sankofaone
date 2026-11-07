@@ -47,7 +47,7 @@
 /* ---------- Hero ---------- */
 .v31-hero { position: relative; overflow: hidden; border-radius: 22px; min-height: 400px; display: grid; align-content: center; background: var(--c5-top); box-shadow: var(--c5-shadow); isolation: isolate; }
 .v31-hero-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 75% 30%; z-index: -2; }
-.v31-hero::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, oklch(0.22 0.06 262 / 96%) 0%, oklch(0.22 0.06 262 / 82%) 40%, oklch(0.22 0.06 262 / 10%) 75%); }
+.v31-hero::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, color-mix(in oklch, var(--c5-top) 96%, transparent) 0%, color-mix(in oklch, var(--c5-top) 82%, transparent) 40%, color-mix(in oklch, var(--c5-top) 8%, transparent) 75%); }
 .v31-hero-copy { padding: 38px 40px 26px; max-width: 620px; color: var(--c5-on-top); }
 .v31-hero-eyebrow { margin: 0 0 10px; font-size: 12px; letter-spacing: 1.4px; text-transform: uppercase; font-weight: 800; color: var(--c5-gold); }
 .v31-hero h1 { margin: 0; font-family: var(--one-font-heading); font-size: clamp(2rem, 4.4vw, 3.1rem); line-height: 1.08; letter-spacing: -0.03em; font-weight: 800; color: var(--c5-on-top); }
@@ -171,7 +171,7 @@
   .c5-body { padding-top: 4px; }
   .c5-side { top: 0; height: 100vh; }
   .v31-hero { min-height: 0; border-radius: 18px; }
-  .v31-hero::before { background: linear-gradient(180deg, oklch(0.22 0.06 262 / 55%) 0%, oklch(0.22 0.06 262 / 92%) 55%); }
+  .v31-hero::before { background: linear-gradient(180deg, color-mix(in oklch, var(--c5-top) 50%, transparent) 0%, color-mix(in oklch, var(--c5-top) 92%, transparent) 55%); }
   .v31-hero-copy { padding: 150px 20px 24px; }
   .v31-hero-tag { font-size: 15px; }
   .v31-cta { width: 100%; justify-content: center; }
@@ -189,6 +189,7 @@
   .v31-audience ul { grid-template-columns: 1fr; }
   /* bottom bar: central « + » */
   .c5-bottom button.c5-bottom-plus { align-self: start; }
+  .c5-bottom button span { font-size: 10.5px; line-height: 1.15; text-align: center; }
   .c5-bottom button.c5-bottom-plus svg { box-sizing: content-box; width: 24px; height: 24px; padding: 12px; margin-top: -22px; border-radius: 50%; background: var(--c5-cta); color: var(--c5-on-accent); box-shadow: 0 8px 18px color-mix(in oklch, var(--c5-accent) 35%, transparent); border: 4px solid var(--c5-paper); }
   .c5-bottom button.c5-bottom-plus.active { color: var(--c5-accent); }
 }
