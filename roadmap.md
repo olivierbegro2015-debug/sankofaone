@@ -290,3 +290,4 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Corriger « CDC-CI Capital »
 - [x] Menu « Découvrir » : même police que « Accueil »
 - [x] « Créer une association / ONG » dans Créer ; retirer le titre Découvrir
+- [x] Page pays dans la langue officielle + traduction automatique des contenus nationaux dans les autres langues
