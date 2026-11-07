@@ -209,7 +209,8 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
 
   async function session(): Promise<Session> {
     const { data: isAdmin } = await db.rpc('has_role', { _user_id: actor.id, _role: 'admin' });
-    return { user: actor, businesses: await businessesFor(), mode: 'development', isAdmin: Boolean(isAdmin) };
+    const partner = await q(db.from('partner_applications').select('status').eq('user_id', actor.id).maybeSingle()) as Row | null;
+    return { user: actor, businesses: await businessesFor(), mode: 'development', isAdmin: Boolean(isAdmin), isPartner: partner?.status === 'APPROVED' };
   }
 
   const notifyOwners = async (businessId: string, title: string, body: string) => {

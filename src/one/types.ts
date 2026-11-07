@@ -9,7 +9,7 @@ export interface Connector { id: string; name: string; description: string; stat
 export interface LedgerLine { account: string; label: string; debit: number; credit: number; }
 export interface LedgerEntry { id: string; businessId: string; label: string; date: string; lines: LedgerLine[]; documentId: string; status: 'DRAFT' | 'IN_REVIEW' | 'APPROVED'; createdAt: string; }
 export interface Workspace { business: Business; records: RecordItem[]; documents: DocumentItem[]; audit: AuditItem[]; connectors: Connector[]; journal: LedgerEntry[]; }
-export interface Session { user: User; businesses: Business[]; mode: 'development'; isAdmin?: boolean; }
+export interface Session { user: User; businesses: Business[]; mode: 'development'; isAdmin?: boolean; isPartner?: boolean; }
 export interface NotificationItem { id: string; businessId: string | null; title: string; body: string; readAt: string | null; createdAt: string; }
 export interface AdminReviewItem extends RecordItem { businessName: string; business?: Business; }
 export interface AdminOverview { businesses: number; users: number; inReview: number; generated: number; }

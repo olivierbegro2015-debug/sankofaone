@@ -177,8 +177,8 @@ export default function OneApp() {
   if (smsGate !== null) return <SmsGate phone={smsGate} onLogout={() => { setSmsGate(null); void supabase.auth.signOut(); }} onDone={() => { setSmsGate(null); setInitializing(true); void loadSession().catch(() => setSession(null)).finally(() => setInitializing(false)); }} />;
   if (!session) return <Welcome />;
 
-  const toNav: Partial<Record<Space, C5Nav>> = { home: 'home', create: 'create', manage: 'manage', secure: 'secure', grow: 'grow', djeli: 'djeli', documents: 'dossiers', countries: 'countries', admin: 'backoffice', settings: 'settings', activity: 'settings', partner: 'settings', support: 'grow' };
-  const fromNav: Record<C5Nav, Space> = { home: 'home', create: 'create', manage: 'manage', secure: 'secure', grow: 'grow', djeli: 'djeli', dossiers: 'documents', countries: 'countries', backoffice: 'admin', settings: 'settings' };
+  const toNav: Partial<Record<Space, C5Nav>> = { home: 'home', create: 'create', manage: 'manage', secure: 'secure', grow: 'grow', djeli: 'djeli', documents: 'dossiers', countries: 'countries', admin: 'backoffice', settings: 'settings', activity: 'settings', partner: 'partner', support: 'grow' };
+  const fromNav: Record<C5Nav, Space> = { home: 'home', create: 'create', manage: 'manage', secure: 'secure', grow: 'grow', djeli: 'djeli', dossiers: 'documents', countries: 'countries', backoffice: 'admin', partner: 'partner', settings: 'settings' };
   const country = business?.country ?? 'CI';
   const formalization = [...records].filter(r => r.kind === 'formalizations').sort((x, y) => (y.updatedAt ?? '').localeCompare(x.updatedAt ?? ''))[0];
   const openTool = (k: ResourceKind | 'ledger') => { if (k === 'ledger') { setLedgerOpen(true); } else { setKind(k); setLedgerOpen(false); } setAdvanced(true); setTimeout(() => document.getElementById('c5-advanced')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60); };
@@ -209,7 +209,7 @@ export default function OneApp() {
   const notificationPanel = notifications && <section className="c5-panel c5-notes" aria-label={L("Notifications")}><div className="c5-panel-head"><h2 className="c5-panel-title">{L("Notifications")}</h2><button className="c5-iconbtn" aria-label={L("Fermer les notifications")} onClick={() => setNotifications(false)}><X size={17} /></button></div><div className="c5-rows">{notes.slice(0, 5).map(n => <div key={n.id} className="c5-row"><span>{n.title}<small>{n.body} · {date(n.createdAt)}</small></span></div>)}{tasks.slice(0, 5).map(r => <button key={r.id} className="c5-row c5-row-btn" onClick={() => go(spaceForKind[r.kind], r.kind)}><span>{r.title}<small>{L(STATUS_LABELS[r.status] ?? String(r.status)) || r.status} · {date(r.updatedAt)}</small></span><ChevronRight size={16} /></button>)}{!notes.length && !tasks.length && <p className="c5-note">{L("Aucune action en attente pour cette entreprise.")}</p>}</div></section>;
   const nextObligation = records.filter(r => r.kind === 'obligations' && !['CLOSED', 'REVOKED'].includes(r.status))[0];
 
-  return <C5Shell appClass="one-app" active={toNav[space] ?? 'home'} country={country} onNav={id => go(fromNav[id])} lang={lang} setLang={setLang} staff={Boolean(session.isAdmin)} signedIn documentsCount={current?.documents.length} business={businessSelect} onLogout={() => void logout()} hasAlerts={alerts} onAlerts={() => setNotifications(v => !v)}>
+  return <C5Shell appClass="one-app" active={toNav[space] ?? 'home'} country={country} onNav={id => go(fromNav[id])} lang={lang} setLang={setLang} staff={Boolean(session.isAdmin)} partner={Boolean(session.isPartner)} signedIn documentsCount={current?.documents.length} business={businessSelect} onLogout={() => void logout()} hasAlerts={alerts} onAlerts={() => setNotifications(v => !v)}>
     <OfflineBar onSynced={refresh} />
     {notificationPanel}
     {error && <div className="one-error" role="alert">{error} <button onClick={() => void refresh()}>{L("Réessayer")}</button></div>}
