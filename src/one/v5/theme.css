@@ -308,7 +308,8 @@
 .c5-card p { margin: 0; }
 
 /* ---------- Djeli (P15) ---------- */
-.c5-djeli-hero { display: grid; grid-template-columns: 150px 1fr; gap: 22px; align-items: center; border-top: 5px solid transparent; border-image: var(--one-kente) 1; }
+.c5-djeli-hero { display: grid; grid-template-columns: 150px 1fr; gap: 22px; align-items: center; position: relative; overflow: hidden; }
+.c5-djeli-hero::before { content: ''; position: absolute; inset: 0 0 auto; height: 5px; background: var(--one-kente); }
 .c5-djeli-hero img { width: 150px; height: 150px; object-fit: cover; border-radius: 18px; }
 .c5-chips-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 10px; }
 .c5 .c5-opt-sm { padding: 9px 14px; font-size: 13px; border-radius: 999px; }
