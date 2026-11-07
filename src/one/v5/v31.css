@@ -181,3 +181,4 @@
   .c5-bottom button.c5-bottom-plus svg { box-sizing: content-box; width: 24px; height: 24px; padding: 12px; margin-top: -22px; border-radius: 50%; background: var(--c5-cta); color: var(--c5-on-accent); box-shadow: 0 8px 18px oklch(0.68 0.19 45 / 35%); border: 4px solid var(--c5-paper); }
   .c5-bottom button.c5-bottom-plus.active { color: var(--c5-accent); }
 }
+.v31-journey li { align-content: center; }
