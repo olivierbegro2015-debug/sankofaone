@@ -355,3 +355,7 @@
   .c5-file { width: 100%; }
 }
 .c5-note-flex { display: flex; gap: 9px; align-items: flex-start; } .c5-note-flex svg { flex: none; margin-top: 2px; }
+/* Djeli: language choice and conversation in one panel */
+.c5-djeli-merged { display: grid; gap: 14px; }
+.c5-djeli-merged .c5-actions { margin-top: 4px; }
+.c5-djeli-merged .sim-chat-embedded { margin: 6px 0 0; border: 1px solid var(--c5-line) !important; border-radius: 16px !important; box-shadow: none !important; background: var(--c5-canvas) !important; }
