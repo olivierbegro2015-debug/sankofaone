@@ -60,7 +60,7 @@ export const COUNTRIES = [
 export const countryPack = (code: string) => COUNTRIES.find(country => country.code === code);
 export const countryName = (code: string) => countryPack(code)?.name ?? code;
 export const NATIONAL_FORMALIZATION: Record<string, { authority: string; source: string; confirmed: boolean }> = {
-  CI: { authority: 'CEPICI / RCCM', source: 'https://www.cepici.gouv.ci/creation_entreprise', confirmed: true },
+  CI: { authority: 'CEPICI', source: 'https://www.cepici.gouv.ci/creation_entreprise', confirmed: true },
   SN: { authority: 'APIX · Bureau de création d’entreprise', source: 'https://investinsenegal.sn/services/creation-dentreprise/', confirmed: true },
   BJ: { authority: 'APIEx · GUFE', source: 'https://monentreprise.bj/', confirmed: true },
   TG: { authority: 'Centre de formalités des entreprises', source: 'https://www.cfetogo.tg/', confirmed: true },

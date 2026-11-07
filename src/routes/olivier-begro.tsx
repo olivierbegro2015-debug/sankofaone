@@ -44,8 +44,8 @@ const ACHIEVEMENTS = [
 const PROJECTS = [
   ['SANKOFA ONE', 'LegalTech et TaxTech : création d’entreprise, conformité, fiscalité et documents juridiques.'],
   ['MARKET LINK', 'GovTech : digitalisation des recettes territoriales et des services publics.'],
-  ['AGORA', 'Gouvernance des conseils d’administration et assemblées générales.'],
-  ['KORA', 'Gestion contractuelle et suivi des obligations.'],
+  ['Registres de gouvernance', 'Gouvernance des conseils d’administration et assemblées générales.'],
+  ['Contrats', 'Gestion contractuelle et suivi des obligations.'],
 ];
 
 const SKILLS = ['Droit des affaires et OHADA', 'Droit public des affaires', 'Fiscalité des entreprises', 'Gouvernance et secrétariat juridique', 'Conformité et gestion des risques', 'Négociation contractuelle', 'Appels d’offres et grands projets', 'LegalTech, TaxTech, RegTech, GovTech'];

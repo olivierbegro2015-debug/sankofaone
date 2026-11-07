@@ -1,13 +1,16 @@
-// V5 shell (CDC-SANKOFA-ONE-V5-2026): white top bar with the official logo and country pill,
+// V5 shell (CDC-SANKOFA-ONE-V5-2026): top bar with the official logo and country menu, colours from the country flag,
 // "Vos espaces" side menu, mobile bottom bar. Navigation only — no business rule here.
 import { useEffect, useState, type ReactNode } from 'react';
-import { ArrowUpRight, Bell, Diamond, FolderOpen, Globe2, Home, LayoutGrid, LogOut, Menu, MonitorCog, Plus, Settings, Sparkles, X } from 'lucide-react';
+import { ArrowUpRight, Bell, Diamond, FolderOpen, Home, LayoutGrid, LogOut, Menu, MonitorCog, Plus, Settings, Sparkles, X } from 'lucide-react';
 import * as Flags from 'country-flag-icons/react/3x2';
 import logo from '@/assets/sankofa-one-logo-bright.png';
 import { L, setAppLang } from '../appI18n';
 import { UI_LANGS, isUiLang, type UiLang } from '../i18n';
-import { countryName } from '../countries';
-import { persona } from '../djeliPersona';
+import { COUNTRIES, countryName } from '../countries';
+import { aiLabel } from '../djeliPersona';
+import { countryTheme } from '../countryTheme';
+import { flagBand } from '../flags';
+import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
 import './strings';
 import './theme.css';
 import './v31.css';
@@ -30,6 +33,22 @@ export function useC5Theme(): [C5Theme, (t: C5Theme) => void] {
 export function CountryFlag({ code, className }: { code: string; className?: string }) {
   const F = (Flags as Record<string, (p: { title?: string; className?: string }) => ReactNode>)[code];
   return F ? <span className={className ?? 'c5-flag'} aria-hidden><F /></span> : null;
+}
+
+/** Top-bar country menu: flag + name; choosing a country opens its page directly. */
+export function CountryMenu({ country }: { country: string }) {
+  const sorted = [...COUNTRIES].sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+  const choose = (code: string) => { try { sessionStorage.setItem('sankofa.country', code); } catch { /* ignore */ } window.location.href = `/pays/${code}`; };
+  return <Select value={country} onValueChange={choose}>
+    <SelectTrigger className="c5-pill c5-country-menu h-auto w-auto gap-2 rounded-full shadow-none" aria-label={`${L('Choisir pays')} : ${countryName(country)}`}>
+      <div className="flex items-center gap-2"><CountryFlag code={country} className="c5-flag-sm" /><span className="c5-pill-name">{countryName(country)}</span></div>
+    </SelectTrigger>
+    <SelectContent className="max-h-80" position="popper" align="end">
+      {sorted.map(c => <SelectItem key={c.code} value={c.code} textValue={c.name}>
+        <span className="flex items-center gap-3"><CountryFlag code={c.code} className="c5-flag-sm" /><span>{c.name}</span></span>
+      </SelectItem>)}
+    </SelectContent>
+  </Select>;
 }
 
 /** Signed-out navigation targets (public pages). */
@@ -68,7 +87,7 @@ export function C5Shell({ active, country, onNav, lang, setLang, children, staff
   setAppLang(lang);
   const [theme] = useC5Theme();
   const [open, setOpen] = useState(false);
-  const djeliName = persona(country).name;
+  const djeliName = aiLabel(country);
   const go = (id: C5Nav) => { setOpen(false); onNav(id); };
   const items: { id: C5Nav; label: string; icon: typeof Home }[] = [
     { id: 'home', label: L('Accueil'), icon: Home },
@@ -78,7 +97,6 @@ export function C5Shell({ active, country, onNav, lang, setLang, children, staff
     { id: 'grow', label: L('Développer'), icon: ArrowUpRight },
     { id: 'djeli', label: djeliName, icon: Sparkles },
     { id: 'dossiers', label: L('Mes dossiers'), icon: FolderOpen },
-    { id: 'countries', label: L('Choisir pays'), icon: Globe2 },
   ];
   if (staff) items.push({ id: 'backoffice', label: L('Back-office'), icon: MonitorCog });
   // V3.1 mobile bar: Accueil, Dossiers, « + » Créer au centre, assistant, profil.
@@ -89,7 +107,7 @@ export function C5Shell({ active, country, onNav, lang, setLang, children, staff
     { id: 'djeli', label: djeliName, icon: Sparkles },
     { id: 'settings', label: L('Profil'), icon: Settings },
   ];
-  return <div className={`c5 c5-shell ${appClass ?? ''}`} data-c5-theme={theme} dir={lang === 'ar' ? 'rtl' : 'ltr'}>
+  return <div className={`c5 c5-shell ${appClass ?? ''}`} data-c5-theme={theme} dir={lang === 'ar' ? 'rtl' : 'ltr'} style={{ ...countryTheme(country), ['--one-kente' as string]: flagBand(country) }}>
     <a className="one-skip" href="#c5-content">{L('Aller au contenu')}</a>
     <header className="c5-top">
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -97,7 +115,7 @@ export function C5Shell({ active, country, onNav, lang, setLang, children, staff
         <button className="c5-brand" onClick={() => go('home')} aria-label={L('Sankofa One, accueil')}><img src={logo} alt="Sankofa One, par Legalis Africa" width={1146} height={226} /></button>
       </div>
       <div className="c5-top-right">
-        <button className="c5-pill" onClick={() => go('countries')} aria-label={`${L('Choisir pays')} : ${countryName(country)}`}><CountryFlag code={country} className="c5-flag-sm" /><span className="c5-pill-name">{countryName(country)}</span></button>
+        <CountryMenu country={country} />
         <select className="c5-select c5-hide-sm" aria-label={L('Langue / Language')} value={lang} onChange={e => { if (isUiLang(e.target.value)) setLang(e.target.value); }}>{UI_LANGS.map(([c, l]) => <option key={c} value={c}>{l}</option>)}</select>
         {topExtra}
         {onAlerts && <button className="c5-iconbtn" aria-label={L('Afficher les notifications')} onClick={onAlerts}><Bell size={17} />{hasAlerts && <i />}</button>}

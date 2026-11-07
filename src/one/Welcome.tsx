@@ -22,20 +22,19 @@ import { FIXED_PEGS_PER_EUR, localTariff, NATIONAL_WORDS, type Rates } from './c
 import { getRates } from './exchange.functions';
 import * as Flags from 'country-flag-icons/react/3x2';
 import { NationalRequirements } from './NationalRequirements';
-import { LayoutGrid, Route } from 'lucide-react';
+import { LayoutGrid } from 'lucide-react';
 import { C5Head, C5Shell, CountryFlag, publicNav, type C5Nav } from './v5/Shell';
-import { AudienceBand, AutomationPanel, CtaLink, HeroV31, JourneyStrip, ModulesGrid, PlatformsPanel, ReceivePanel, SpaceTiles } from './v5/V31';
-import { countryCapability } from './countryCapability';
+import { AudienceBand, CtaLink, HeroV31, JourneyPath, PlatformsPanel, ReceivePanel, SpaceTiles } from './v5/V31';
 import { L } from './appI18n';
 
 
 type Mode = 'signin' | 'signup' | 'reset' | 'otp';
 
 const PLAN_FEATURES: Record<string, [string[], string[]]> = {
-  en: [['Compliant, auto-numbered invoices and quotes', 'Cash book and income / expense tracking', 'Automatic tax calendar with deadline reminders', 'Document vault and e-signature', 'Djeli, the AI assistant, in your language'], ['Everything in the TPE plan', 'Automated contracts (OHADA and Ivorian law)', 'Tracking of permits, licences and legal deadlines', 'Financing files and business opportunities', 'Legalis Africa review of submitted contracts']],
-  pt: [['Faturas e orçamentos conformes, numerados automaticamente', 'Livro de caixa e acompanhamento de receitas / despesas', 'Calendário fiscal automático com lembretes de prazos', 'Cofre de documentos e assinatura eletrónica', 'Djeli, o assistente de IA, na sua língua'], ['Tudo o que inclui a oferta TPE', 'Contratos automatizados (OHADA e direito marfinense)', 'Acompanhamento de autorizações, licenças e prazos jurídicos', 'Dossiês de financiamento e oportunidades de negócio', 'Revisão pela equipa Legalis Africa dos contratos submetidos']],
-  es: [['Facturas y presupuestos conformes, numerados automáticamente', 'Libro de caja y seguimiento de ingresos / gastos', 'Calendario fiscal automático con recordatorios', 'Caja fuerte de documentos y firma electrónica', 'Djeli, el asistente de IA, en su idioma'], ['Todo lo incluido en la oferta TPE', 'Contratos automatizados (OHADA y derecho marfileño)', 'Seguimiento de autorizaciones, licencias y plazos jurídicos', 'Expedientes de financiación y oportunidades de negocio', 'Revisión por el equipo Legalis Africa de los contratos enviados']],
-  ar: [['فواتير وعروض أسعار مطابقة ومرقمة تلقائيًا', 'دفتر الصندوق ومتابعة الإيرادات والمصروفات', 'تقويم ضريبي تلقائي مع تذكير بالمواعيد', 'خزنة المستندات والتوقيع الإلكتروني', 'جيلي، المساعد الذكي، بلغتك'], ['كل ما يشمله عرض TPE', 'عقود آلية (أوهادا والقانون الإيفواري)', 'متابعة التراخيص والرخص والمواعيد القانونية', 'ملفات التمويل وفرص الأعمال', 'مراجعة فريق Legalis Africa للعقود المقدمة']],
+  en: [['Compliant, auto-numbered invoices and quotes', 'Cash book and income / expense tracking', 'Automatic tax calendar with deadline reminders', 'Document vault and e-signature', 'Djeli, the AI assistant, in your language'], ['Everything in the TPE plan', 'Automated contracts, OHADA and Ivorian law', 'Tracking of permits, licences and legal deadlines', 'Financing files and business opportunities', 'Legalis Africa review of submitted contracts']],
+  pt: [['Faturas e orçamentos conformes, numerados automaticamente', 'Livro de caixa e acompanhamento de receitas / despesas', 'Calendário fiscal automático com lembretes de prazos', 'Cofre de documentos e assinatura eletrónica', 'Djeli, o assistente de IA, na sua língua'], ['Tudo o que inclui a oferta TPE', 'Contratos automatizados, OHADA e direito marfinense', 'Acompanhamento de autorizações, licenças e prazos jurídicos', 'Dossiês de financiamento e oportunidades de negócio', 'Revisão pela equipa Legalis Africa dos contratos submetidos']],
+  es: [['Facturas y presupuestos conformes, numerados automáticamente', 'Libro de caja y seguimiento de ingresos / gastos', 'Calendario fiscal automático con recordatorios', 'Caja fuerte de documentos y firma electrónica', 'Djeli, el asistente de IA, en su idioma'], ['Todo lo incluido en la oferta TPE', 'Contratos automatizados, OHADA y derecho marfileño', 'Seguimiento de autorizaciones, licencias y plazos jurídicos', 'Expedientes de financiación y oportunidades de negocio', 'Revisión por el equipo Legalis Africa de los contratos enviados']],
+  ar: [['فواتير وعروض أسعار مطابقة ومرقمة تلقائيًا', 'دفتر الصندوق ومتابعة الإيرادات والمصروفات', 'تقويم ضريبي تلقائي مع تذكير بالمواعيد', 'خزنة المستندات والتوقيع الإلكتروني', 'جيلي، المساعد الذكي، بلغتك'], ['كل ما يشمله عرض TPE', 'عقود آلية وفق أوهادا والقانون الإيفواري', 'متابعة التراخيص والرخص والمواعيد القانونية', 'ملفات التمويل وفرص الأعمال', 'مراجعة فريق Legalis Africa للعقود المقدمة']],
 };
 const planFeatures = (lang: string, i: 0 | 1): readonly string[] => PLAN_FEATURES[lang]?.[i] ?? PLANS[i].features;
 
@@ -139,7 +138,6 @@ export function Welcome({ country }: { country?: string } = {}) {
 
   const tabs: { id: Mode; label: string }[] = [{ id: 'signin', label: w.signin }, { id: 'signup', label: w.signup }, { id: 'otp', label: w.otp }];
 
-  const capability = countryCapability(shellCountry);
   const formTitle = mode === 'signup' ? w.hSignup : mode === 'reset' ? w.hReset : mode === 'otp' ? w.hOtp : w.hSignin;
   const openLogin = (m?: Mode) => { if (m) switchMode(m); setView('login'); try { history.replaceState(null, '', `${window.location.pathname}${window.location.search}#acces`); } catch { /* ignore */ } window.scrollTo({ top: 0 }); };
   const closeLogin = () => { setView('home'); try { history.replaceState(null, '', window.location.pathname); } catch { /* ignore */ } };
@@ -154,7 +152,7 @@ export function Welcome({ country }: { country?: string } = {}) {
     { amount: 15000, title: t.pme, items: ivorian ? planFeatures(lang, 1) : [national.secure], cta: w.sub, href: '/?offre=PME&mode=signup#acces', month: true, mode: 'signup' as Mode },
   ];
 
-  return <C5Shell active="home" country={shellCountry} onNav={nav} lang={lang} setLang={setLang} footer={<><p className="c5-proto">{L('Aucune donnée ni formalité n’est transmise sans ta confirmation · Logo officiel Sankofa One · Périmètre juridique selon le Country Pack validé.')}</p><div className="c5-footer-wrap"><SiteFooter /></div></>}>
+  return <C5Shell active="home" country={shellCountry} onNav={nav} lang={lang} setLang={setLang} footer={<div className="c5-footer-wrap"><SiteFooter /></div>}>
     {view === 'login' ? <>
       <C5Head eyebrow={L('ONE ID · Connexion')} title={L('Un seul compte pour toutes tes activités')} sub={L('Crée ou retrouve ton compte pour conserver ton dossier sur tous tes appareils.')} />
       <section className="c5-panel c5-auth" id="acces">
@@ -188,20 +186,18 @@ export function Welcome({ country }: { country?: string } = {}) {
         title={<>{L('Formalise ton activité')}<br />{L('en')} <em>{L('5 minutes')}</em></>}
         tagline={L('Simple · Rapide · Depuis ton téléphone')}
         actions={<><CtaLink href={simHref}>{L('Je formalise mon activité')}</CtaLink><CtaLink secondary onClick={() => openLogin('signup')}>{L('Créer mon compte')}</CtaLink></>}
-        note={capability?.level === 'PILOT' ? L('Pays pilote : ton dossier est prêt en quelques minutes ; le dépôt officiel suit après contrôle et selon les délais de l’autorité.') : L('Accompagnement assisté : découverte et orientation disponibles ; les démarches locales sont préparées avec un expert après validation du Country Pack.')}
-      ><JourneyStrip compact /></HeroV31>
+      />
 
-      <div className="v31-section-head"><span className="v31-block-icon"><Route size={18} /></span><h2>{L('Parcours de formalisation ultra-simplifié')} <small>{L('(cœur de Sankofa One)')}</small></h2></div>
-      <div className="v31-journey-row"><JourneyStrip /><ReceivePanel ohada={c ? c.ohada : true} /></div>
+      <JourneyPath />
+      <ReceivePanel country={selectedCountry} wide />
 
       <div className="v31-section-head"><span className="v31-block-icon"><LayoutGrid size={18} /></span><h2>{L('Un espace, de la création à la croissance')}</h2></div>
       <SpaceTiles onCreate={() => { window.location.href = simHref; }} onManage={() => openLogin('signin')} onSecure={() => openLogin('signin')} onGrow={() => openLogin('signin')} />
 
-      <div className="v31-duo"><AutomationPanel /><ModulesGrid onOpen={() => openLogin('signin')} /></div>
       <PlatformsPanel />
 
       {c && <section className="c5-panel" aria-label={c.name}>
-        <div className="c5-country-head"><CountryFlag code={c.code} className="c5-flag-lg" /><div><p className="c5-eyebrow">Sankofa One</p><h2>{c.name}</h2></div><span className="c5-badge">{c.ohada ? t.ohada : t.notOhada}</span>{capability && <span className="c5-badge warm">{capability.level === 'PILOT' ? L('Pilote') : L('Assisté')}</span>}</div>
+        <div className="c5-country-head"><CountryFlag code={c.code} className="c5-flag-lg" /><div><p className="c5-eyebrow">Sankofa One</p><h2>{c.name}</h2></div><span className="c5-badge">{c.ohada ? t.ohada : t.notOhada}</span></div>
         <div className="c5-rows">
           <div className="c5-row"><span>{t.authority}<small>{pack?.source && <a href={pack.source} target="_blank" rel="noreferrer">{new URL(pack.source).hostname} ↗</a>}</small></span><span className="c5-badge warm">{pack?.authority ?? '—'}{!pack?.confirmed && ` · ${t.toConfirm}`}</span></div>
           <div className="c5-row"><span>{t.currency}</span><span className="c5-badge">{currencyLabel(c.currency)} · {c.currency}</span></div>

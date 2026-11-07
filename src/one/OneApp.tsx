@@ -38,14 +38,15 @@ import { Subscriptions } from './Subscriptions';
 import { activePlan, moduleAllowed, companyFormed } from './payments';
 import { OfflineBar } from './OfflineBar';
 import { registerOfflineApp } from './pwa';
-import { C5Card, C5Head, C5Shell, useC5Theme, type C5Nav, type C5Theme } from './v5/Shell';
-import { CountryPicker } from './v5/CountryPicker';
+import { C5Card, C5Head, C5Shell, CountryMenu, useC5Theme, type C5Nav, type C5Theme } from './v5/Shell';
 import { DossierSteps, DossierTrack } from './v5/DossierTrack';
 import { DossierExpress } from './v5/DossierExpress';
-import { DossierProgress, HeroV31, CtaLink, JourneyStrip, ModulesGrid, ReceivePanel, SpaceTiles, type ModuleId } from './v5/V31';
+import { DossierProgress, HeroV31, CtaLink, JourneyPath, ReceivePanel, SpaceTiles } from './v5/V31';
 import { journeyStep } from './v5/express';
 import { TRACK_BADGE } from './v5/track';
-import { persona } from './djeliPersona';
+import { aiLabel } from './djeliPersona';
+import { SmsGate } from './SmsSecurity';
+import { smsStatus } from './sms.functions';
 
 const spaces = [
   { id: 'create' as const, title: 'Créer', subtitle: 'Donne vie à ton projet', description: 'De ton idée à ton dossier de création, avance étape par étape.', icon: CirclePlus, color: 'orange', tag: 'Formalisation', kind: 'formalizations' as const },
@@ -68,6 +69,7 @@ function initialSpace(): Space {
 export default function OneApp() {
   const [session, setSession] = useState<Session | null>(null);
   const [initializing, setInitializing] = useState(true);
+  const [smsGate, setSmsGate] = useState<string | null>(null);
   const [activeId, setActiveId] = useState('');
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const { lang, setLang } = useUiLang();
@@ -106,8 +108,12 @@ export default function OneApp() {
   useEffect(() => {
     let live = true;
     const load = async (signedIn: boolean) => {
-      if (!signedIn) { clearOfflinePrivateData(); if (live) { setSession(null); setWorkspace(null); setActiveId(''); setInitializing(false); } return; }
-      try { const data = await request<Session>('/v2/session'); if (live) { setSession(data); setActiveId(p => data.businesses.some(b => b.id === p) ? p : data.businesses[0]?.id || ''); } }
+      if (!signedIn) { clearOfflinePrivateData(); if (live) { setSession(null); setSmsGate(null); setWorkspace(null); setActiveId(''); setInitializing(false); } return; }
+      try {
+        const sms = await smsStatus().catch(() => null);
+        if (sms?.enabled && !sms.sessionVerified) { if (live) { setSmsGate(sms.phone); setInitializing(false); } return; }
+        if (live) setSmsGate(null);
+        const data = await request<Session>('/v2/session'); if (live) { setSession(data); setActiveId(p => data.businesses.some(b => b.id === p) ? p : data.businesses[0]?.id || ''); } }
       catch { if (live) setSession(null); }
       finally { if (live) setInitializing(false); }
     };
@@ -168,6 +174,7 @@ export default function OneApp() {
   }
 
   if (initializing) return <div className="c5 c5-boot" role="status"><img src={sidebarLogo} alt="Sankofa One" width={1146} height={226} /><p>{L('Ouverture de ton espace…')}</p></div>;
+  if (smsGate !== null) return <SmsGate phone={smsGate} onLogout={() => { setSmsGate(null); void supabase.auth.signOut(); }} onDone={() => { setSmsGate(null); setInitializing(true); void loadSession().catch(() => setSession(null)).finally(() => setInitializing(false)); }} />;
   if (!session) return <Welcome />;
 
   const toNav: Partial<Record<Space, C5Nav>> = { home: 'home', create: 'create', manage: 'manage', secure: 'secure', grow: 'grow', djeli: 'djeli', documents: 'dossiers', countries: 'countries', admin: 'backoffice', settings: 'settings', activity: 'settings', partner: 'settings', support: 'grow' };
@@ -177,7 +184,7 @@ export default function OneApp() {
   const openTool = (k: ResourceKind | 'ledger') => { if (k === 'ledger') { setLedgerOpen(true); } else { setKind(k); setLedgerOpen(false); } setAdvanced(true); setTimeout(() => document.getElementById('c5-advanced')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60); };
   const locked = (s: Space) => ['manage', 'secure', 'grow'].includes(s) && (!formed || (plan !== undefined && !moduleAllowed(plan, s)));
   const alerts = tasks.length > 0 || notes.some(n => !n.readAt);
-  const djeliName = persona(country).name;
+  const djeliName = aiLabel(country);
   const intents: Record<'manage' | 'secure' | 'grow', { head: [string, string, string]; cards: { icon: typeof FileText; title: string; text: string; open: () => void }[]; panel: [string, string] }> = {
     manage: { head: [L('Gérer'), L('Pilote ton activité au quotidien'), L('Factures, dépenses et échéances sont rangées par action utile, sans jargon comptable.')], cards: [
       { icon: FileText, title: L('Faire une facture'), text: L('Prépare une facture claire et suis son paiement.'), open: () => { openTool('invoices'); if (!locked('manage')) openNew('invoices'); } },
@@ -186,8 +193,8 @@ export default function OneApp() {
       { icon: Wallet, title: L('Ma trésorerie'), text: L('Vois tes entrées, tes sorties et ton solde.'), open: () => openTool('ledger') },
     ], panel: [L('Fiscalis et SYSCOHADA'), L('Le calcul fiscal reste encadré par les règles nationales validées. Les déclarations officielles ne sont transmises qu’avec ta validation.')] },
     secure: { head: [L('Sécuriser'), L('Protège ton entreprise'), L('Contrats, vie juridique et agréments, avec un niveau de vérification clair pour chaque document.')], cards: [
-      { icon: FileCheck2, title: L('Contrat KORA'), text: L('Prépare un contrat à partir d’un modèle versionné.'), open: () => openTool('contracts') },
-      { icon: BookOpen, title: L('AGORA'), text: L('Registre légal, associés et décisions.'), open: () => openTool('registry') },
+      { icon: FileCheck2, title: L('Contrats'), text: L('Prépare un contrat à partir d’un modèle versionné.'), open: () => openTool('contracts') },
+      { icon: BookOpen, title: L('Registres de gouvernance'), text: L('Registre légal, associés et décisions.'), open: () => openTool('registry') },
       { icon: ShieldCheck, title: L('Agréments'), text: L('Prépare tes demandes d’autorisation.'), open: () => openTool('permits') },
       { icon: Bell, title: L('Mes alertes'), text: L('Veille, conformité et échéances juridiques.'), open: () => openTool('obligations') },
     ], panel: [L('Validation professionnelle'), L('Les modèles sensibles affichent leur statut de validation et la source applicable. Aucun document n’est présenté comme validé sans relecture habilitée.')] },
@@ -206,7 +213,7 @@ export default function OneApp() {
     <OfflineBar onSynced={refresh} />
     {notificationPanel}
     {error && <div className="one-error" role="alert">{error} <button onClick={() => void refresh()}>{L("Réessayer")}</button></div>}
-    {space === 'countries' ? <CountryPicker initial={country} onContinue={code => { try { sessionStorage.setItem('sankofa.country', code); } catch { /* ignore */ } window.location.href = `/pays/${code}`; }} />
+    {space === 'countries' ? <section className="c5-panel"><C5Head eyebrow={L('54 pays africains')} title={L('Dans quel pays souhaites-tu créer ton entreprise ?')} /><div className="c5-actions"><CountryMenu country={country} /></div></section>
     : space === 'djeli' ? <DjeliSpace country={country} name={djeliName} signedIn onIntent={t => go(t)} />
     : space === 'partner' && !addingBusiness ? <><C5Head eyebrow={L('Réseau de partenaires')} title={L("Espace partenaire")} sub={L("Crée et accompagne les entreprises de tes clients avec Sankofa One.")} /><PartnerView onCreateClient={() => setAddingBusiness(true)} onOpenClient={id => { setActiveId(id); go('home'); }} /></>
     : !business || addingBusiness ? <FirstBusiness onCreated={async id => { setAddingBusiness(false); await loadSession(); setActiveId(id); go('create'); }} />
@@ -215,21 +222,17 @@ export default function OneApp() {
         const first = (session.user.name || '').trim().split(/\s+/)[0] || '';
         const step = journeyStep(formalization, current.documents);
         const lockBadge = (s: 'manage' | 'secure' | 'grow') => locked(s) ? <span className="c5-badge warm"><LockKeyhole size={11} />{s === 'manage' ? 'TPE · PME' : 'PME'}</span> : null;
-        const openModule = (id: ModuleId) => {
-          const map: Record<ModuleId, [Space, ResourceKind | 'ledger' | null]> = { invoices: ['manage', 'invoices'], obligations: ['manage', 'obligations'], ledger: ['manage', 'ledger'], contracts: ['secure', 'contracts'], permits: ['secure', 'permits'], registry: ['secure', 'registry'], watch: ['secure', 'obligations'], financing: ['grow', 'financing'], opportunities: ['grow', 'opportunities'], experts: ['support', null] };
-          const [to, tool] = map[id]; go(to); if (tool) setTimeout(() => openTool(tool), 0);
-        };
         return <>
           <header className="v31-greet"><h1>{L('Bonjour')}{first ? ` ${first}` : ''},</h1><p>{L('Que souhaites-tu faire ?')}</p></header>
           {formed ? <>
             <SpaceTiles onCreate={() => go('create')} onManage={() => go('manage')} onSecure={() => go('secure')} onGrow={() => go('grow')} badges={{ manage: lockBadge('manage'), secure: lockBadge('secure'), grow: lockBadge('grow') }} />
             <section className="c5-panel"><div className="c5-panel-head"><div><p className="c5-eyebrow">{L('Ma prochaine action')}</p><h2 className="c5-panel-title">{nextObligation ? nextObligation.title : L('Préparer tes échéances')}</h2></div><span className="c5-badge warm">{nextObligation ? L(STATUS_LABELS[nextObligation.status] ?? nextObligation.status) : L('À configurer')}</span></div><p className="c5-note">{L('Les dates officielles dépendent des règles nationales validées.')}</p><div className="c5-actions"><button className="c5-btn" onClick={() => { go('manage'); setTimeout(() => openTool('obligations'), 0); }}>{L('Voir mes échéances')} →</button></div></section>
-            <ModulesGrid onOpen={openModule} />
           </> : <>
-            <HeroV31 title={<>{L('Formalise ton activité')}<br />{L('en')} <em>{L('5 minutes')}</em></>} tagline={L('Simple · Rapide · Depuis ton téléphone')} actions={<><CtaLink onClick={() => go('create')}>{formalization ? L('Continuer mon dossier') : L('Je formalise mon activité')}</CtaLink><CtaLink secondary onClick={() => go('djeli')}>{L('Parler à')} {djeliName}</CtaLink></>}><JourneyStrip compact current={step} /></HeroV31>
+            <HeroV31 title={<>{L('Formalise ton activité')}<br />{L('en')} <em>{L('5 minutes')}</em></>} tagline={L('Simple · Rapide · Depuis ton téléphone')} actions={<><CtaLink onClick={() => go('create')}>{formalization ? L('Continuer mon dossier') : L('Je formalise mon activité')}</CtaLink><CtaLink secondary onClick={() => go('djeli')}>{L('Parler à')} {djeliName}</CtaLink></>} />
+            <JourneyPath current={step} />
             <SpaceTiles onCreate={() => go('create')} onManage={() => go('manage')} onSecure={() => go('secure')} onGrow={() => go('grow')} badges={{ manage: lockBadge('manage'), secure: lockBadge('secure'), grow: lockBadge('grow') }} />
             <DossierProgress step={step} title={formalization ? L(formalization.status === 'DRAFT' ? 'En cours de formalisation' : TRACK_BADGE[formalization.status] ?? formalization.status) : L('Pas encore commencé')} onOpen={() => go('create')} />
-            <div className="v31-journey-row"><DossierTrack record={formalization} onDocuments={() => go('documents')} onAdvisor={() => go('djeli')} /><ReceivePanel ohada={countryPack(country)?.ohada ?? true} /></div>
+            <div className="v31-journey-row"><DossierTrack record={formalization} onDocuments={() => go('documents')} onAdvisor={() => go('djeli')} /><ReceivePanel country={country} /></div>
           </>}
         </>;
       })()}

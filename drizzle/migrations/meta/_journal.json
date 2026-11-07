@@ -141,6 +141,13 @@
       "when": 1793901547315,
       "tag": "0019_marketplace_and_booking_fees",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1794063485678,
+      "tag": "0020_sms_second_factor",
+      "breakpoints": true
     }
   ]
 }
