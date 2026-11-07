@@ -42,6 +42,9 @@ import { C5Card, C5Head, C5Shell, useC5Theme, type C5Nav, type C5Theme } from '.
 import { CountryPicker } from './v5/CountryPicker';
 import { DossierSteps, DossierTrack } from './v5/DossierTrack';
 import { DossierExpress } from './v5/DossierExpress';
+import { DossierProgress, HeroV31, CtaLink, JourneyStrip, ModulesGrid, ReceivePanel, SpaceTiles, type ModuleId } from './v5/V31';
+import { journeyStep } from './v5/express';
+import { TRACK_BADGE } from './v5/track';
 import { persona } from './djeliPersona';
 
 const spaces = [
@@ -208,27 +211,28 @@ export default function OneApp() {
     : space === 'partner' && !addingBusiness ? <><C5Head eyebrow={L('Réseau de partenaires')} title={L("Espace partenaire")} sub={L("Crée et accompagne les entreprises de tes clients avec Sankofa One.")} /><PartnerView onCreateClient={() => setAddingBusiness(true)} onOpenClient={id => { setActiveId(id); go('home'); }} /></>
     : !business || addingBusiness ? <FirstBusiness onCreated={async id => { setAddingBusiness(false); await loadSession(); setActiveId(id); go('create'); }} />
     : !current ? <div className="c5-panel" role="status">{error ? L("Les données ne sont pas disponibles.") : L("Chargement de ton entreprise…")}</div> : <>
-      {space === 'home' && (formed ? <>
-        <C5Head eyebrow={L('Mon entreprise')} title={<>{L('Bienvenue dans ton espace de gestion')}{business.name ? <>, <em>{business.name}</em></> : null}</>} sub={L('Retrouve les actions essentielles selon ce que tu veux faire maintenant.')} />
-        <section className="c5-panel"><div className="c5-panel-head"><div><p className="c5-eyebrow">{L('Ma prochaine action')}</p><h2 className="c5-panel-title">{nextObligation ? nextObligation.title : L('Préparer tes échéances')}</h2></div><span className="c5-badge warm">{nextObligation ? L(STATUS_LABELS[nextObligation.status] ?? nextObligation.status) : L('À configurer')}</span></div><p className="c5-note">{L('Les dates officielles dépendent des règles nationales validées.')}</p><div className="c5-actions"><button className="c5-btn" onClick={() => { go('manage'); setTimeout(() => openTool('obligations'), 0); }}>{L('Voir mes échéances')} →</button></div></section>
-        <h2 className="c5-section-title">{L('Ce que tu peux faire ensuite')}</h2>
-        <div className="c5-cards">
-          <C5Card icon={FileText} title={L('Faire une facture')} text={L('Prépare et suis tes ventes.')} onOpen={() => { go('manage'); setTimeout(() => openTool('invoices'), 0); }} />
-          <C5Card icon={FileCheck2} title={L('Préparer un contrat')} text={L('Modèles KORA à relire.')} onOpen={() => { go('secure'); setTimeout(() => openTool('contracts'), 0); }} />
-          <C5Card icon={TrendingUp} title={L('Trouver un financement')} text={L('Dossier lisible, sans promesse.')} onOpen={() => { go('grow'); setTimeout(() => openTool('financing'), 0); }} />
-          <C5Card icon={Sparkles} title={L('Parler à')} text={djeliName} cta={L('Ouvrir')} onOpen={() => go('djeli')} />
-        </div>
-      </> : <>
-        <section className="c5-hero" aria-labelledby="c5-home-title"><p className="c5-eyebrow">{L('Sankofa One · Formalisation africaine')}</p><h1 id="c5-home-title">{L('Tu exerces déjà une activité ?')} <em>{L('Donnons-lui un statut officiel.')}</em></h1><p>{L('Commerçant, artisan, agriculteur ou prestataire : commence simplement. Nous te guidons pour préparer ton dossier.')}</p><div className="c5-actions"><button className="c5-btn" onClick={() => go('create')}>{formalization ? L('Continuer mon dossier') : L('Je veux formaliser mon activité')} →</button><button className="c5-btn secondary" onClick={() => go('djeli')}>{L('Parler à')} {djeliName} →</button></div></section>
-        <DossierTrack record={formalization} onDocuments={() => go('documents')} onAdvisor={() => go('djeli')} />
-        <h2 className="c5-section-title">{L('Un espace, de la création à la croissance')}</h2>
-        <div className="c5-cards">
-          <C5Card icon={CirclePlus} title={L('Créer')} text={L('Formalisation, dossiers et documents')} onOpen={() => go('create')} />
-          <C5Card icon={BriefcaseBusiness} title={L('Gérer')} text={L('Comptabilité et fiscalité')} badge={<span className="c5-badge">TPE · PME</span>} onOpen={() => go('manage')} />
-          <C5Card icon={ShieldCheck} title={L('Sécuriser')} text={L('Vie juridique, contrats')} badge={<span className="c5-badge">PME</span>} onOpen={() => go('secure')} />
-          <C5Card icon={TrendingUp} title={L('Développer')} text={L('Financement, experts')} badge={<span className="c5-badge">PME</span>} onOpen={() => go('grow')} />
-        </div>
-      </>)}
+      {space === 'home' && (() => {
+        const first = (session.user.name || '').trim().split(/\s+/)[0] || '';
+        const step = journeyStep(formalization, current.documents);
+        const lockBadge = (s: 'manage' | 'secure' | 'grow') => locked(s) ? <span className="c5-badge warm"><LockKeyhole size={11} />{s === 'manage' ? 'TPE · PME' : 'PME'}</span> : null;
+        const openModule = (id: ModuleId) => {
+          const map: Record<ModuleId, [Space, ResourceKind | 'ledger' | null]> = { invoices: ['manage', 'invoices'], obligations: ['manage', 'obligations'], ledger: ['manage', 'ledger'], contracts: ['secure', 'contracts'], permits: ['secure', 'permits'], registry: ['secure', 'registry'], watch: ['secure', 'obligations'], financing: ['grow', 'financing'], opportunities: ['grow', 'opportunities'], experts: ['support', null] };
+          const [to, tool] = map[id]; go(to); if (tool) setTimeout(() => openTool(tool), 0);
+        };
+        return <>
+          <header className="v31-greet"><h1>{L('Bonjour')}{first ? ` ${first}` : ''},</h1><p>{L('Que souhaites-tu faire ?')}</p></header>
+          {formed ? <>
+            <SpaceTiles onCreate={() => go('create')} onManage={() => go('manage')} onSecure={() => go('secure')} onGrow={() => go('grow')} badges={{ manage: lockBadge('manage'), secure: lockBadge('secure'), grow: lockBadge('grow') }} />
+            <section className="c5-panel"><div className="c5-panel-head"><div><p className="c5-eyebrow">{L('Ma prochaine action')}</p><h2 className="c5-panel-title">{nextObligation ? nextObligation.title : L('Préparer tes échéances')}</h2></div><span className="c5-badge warm">{nextObligation ? L(STATUS_LABELS[nextObligation.status] ?? nextObligation.status) : L('À configurer')}</span></div><p className="c5-note">{L('Les dates officielles dépendent des règles nationales validées.')}</p><div className="c5-actions"><button className="c5-btn" onClick={() => { go('manage'); setTimeout(() => openTool('obligations'), 0); }}>{L('Voir mes échéances')} →</button></div></section>
+            <ModulesGrid onOpen={openModule} />
+          </> : <>
+            <HeroV31 title={<>{L('Formalise ton activité')}<br />{L('en')} <em>{L('5 minutes')}</em></>} tagline={L('Simple · Rapide · Depuis ton téléphone')} actions={<><CtaLink onClick={() => go('create')}>{formalization ? L('Continuer mon dossier') : L('Je formalise mon activité')}</CtaLink><CtaLink secondary onClick={() => go('djeli')}>{L('Parler à')} {djeliName}</CtaLink></>}><JourneyStrip compact current={step} /></HeroV31>
+            <SpaceTiles onCreate={() => go('create')} onManage={() => go('manage')} onSecure={() => go('secure')} onGrow={() => go('grow')} badges={{ manage: lockBadge('manage'), secure: lockBadge('secure'), grow: lockBadge('grow') }} />
+            <DossierProgress step={step} title={formalization ? L(formalization.status === 'DRAFT' ? 'En cours de formalisation' : TRACK_BADGE[formalization.status] ?? formalization.status) : L('Pas encore commencé')} onOpen={() => go('create')} />
+            <div className="v31-journey-row"><DossierTrack record={formalization} onDocuments={() => go('documents')} onAdvisor={() => go('djeli')} /><ReceivePanel ohada={countryPack(country)?.ohada ?? true} /></div>
+          </>}
+        </>;
+      })()}
 
       {space === 'create' && (() => {
         const target = express === 'new' ? undefined : express ? records.find(r => r.id === express) : formalization;
