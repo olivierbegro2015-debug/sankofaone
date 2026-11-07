@@ -287,3 +287,5 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Interfaces V3.1 (accueil public, espace client, barre mobile, couleurs, Montserrat)
 - [ ] Traductions complètes (EN/PT/ES/AR) sur toutes les pages pays
 - [ ] SMS second facteur : connecter Twilio
+- [ ] Corriger « CDC-CI Capital »
+- [ ] Menu « Découvrir » : même police que « Accueil »
