@@ -80,7 +80,7 @@ export function journeyDetails(code = 'CI'): JourneyDetail[] {
     { title: 'Mon activité', sub: 'quelques choix' },
     { title: 'Mes infos', sub: code === 'CI' ? 'CNI ou passeport' : n?.id ?? 'pièce d’identité' },
     { title: 'Ma structure', sub: n ? `${n.statutes} préparés` : ohada ? 'statuts et bail préparés' : 'statuts préparés' },
-    { title: 'Je valide', sub: desk === 'guichet unique' || desk === 'registre national' ? `dépôt au ${desk}` : `dépôt ${desk}` },
+    { title: 'Je valide', sub: `dépôt · ${desk}` },
     { title: 'Mon entreprise', sub: code === 'CI' ? 'RCCM, IDU, avis de constitution' : n ? n.registry : ohada ? `RCCM et ${tax}` : `immatriculation et ${tax}` },
   ];
 }
