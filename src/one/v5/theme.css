@@ -1,7 +1,7 @@
 /* Sankofa One V5 — « Clarté » design system (CDC-SANKOFA-ONE-V5-2026).
    Default theme Clarté; optional themes Tissage and Horizon (never imposed) via data-c5-theme.
    Imported after the legacy layers so the shared --one-* tokens follow the V5 palette. */
-.c5 {
+.c5, .c5.c5-shell {
   --c5-ink: oklch(0.26 0.06 262);
   --c5-muted: oklch(0.55 0.03 255);
   --c5-line: oklch(0.93 0.004 200);
@@ -55,7 +55,7 @@
   color: var(--c5-ink);
   background: var(--c5-canvas);
 }
-.c5[data-c5-theme='tissage'] {
+.c5.c5-shell[data-c5-theme='tissage'], .c5[data-c5-theme='tissage'] {
   --c5-ink: oklch(0.31 0.03 50);
   --c5-muted: oklch(0.53 0.04 55);
   --c5-line: oklch(0.9 0.03 75);
@@ -66,7 +66,7 @@
   --c5-soft: oklch(0.93 0.045 80);
   --c5-glow: oklch(0.92 0.04 110);
 }
-.c5[data-c5-theme='horizon'] {
+.c5.c5-shell[data-c5-theme='horizon'], .c5[data-c5-theme='horizon'] {
   --c5-ink: oklch(0.92 0.01 220);
   --c5-muted: oklch(0.76 0.03 240);
   --c5-line: oklch(0.36 0.04 255);
@@ -80,6 +80,9 @@
 }
 
 /* ---------- Shell ---------- */
+.c5 *, .c5 *::before, .c5 *::after { box-sizing: border-box; }
+.c5 button { font: inherit; }
+.c5.c5-shell { background: var(--c5-canvas) !important; }
 .c5-shell { min-height: 100vh; display: flex; flex-direction: column; background: var(--c5-canvas); }
 .c5-top { position: sticky; top: 0; z-index: 40; height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 26px; background: var(--c5-paper); border-bottom: 1px solid var(--c5-line); }
 .c5-brand { display: flex; align-items: center; gap: 10px; background: none; border: 0; padding: 0; cursor: pointer; }
