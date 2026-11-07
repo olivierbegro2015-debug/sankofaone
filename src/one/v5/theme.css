@@ -354,3 +354,4 @@
   .c5-express-card .c5-btn { width: 100%; }
   .c5-file { width: 100%; }
 }
+.c5-note-flex { display: flex; gap: 9px; align-items: flex-start; } .c5-note-flex svg { flex: none; margin-top: 2px; }

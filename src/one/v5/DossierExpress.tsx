@@ -170,7 +170,7 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
         </div>
         {blockers.length > 0 && <div className="one-r-error" role="alert"><strong>{L('Avant d’envoyer :')}</strong> {blockers.map(L).join(' ')}</div>}
         <label className="c5-check"><input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)} required disabled={busy} /><span>{L('Je confirme que ces informations sont exactes et j’autorise Sankofa One à préparer mon dossier pour le contrôle LEGALIS AFRICA.')}</span></label>
-        <p className="c5-note"><ShieldCheck size={15} /> {L('Confirmer ton dossier n’équivaut ni à un dépôt ni à une immatriculation. Les étapes engageantes sont réalisées seulement par des intervenants habilités.')}</p>
+        <p className="c5-note c5-note-flex"><ShieldCheck size={16} /> {L(Confirmer ton dossier n’équivaut ni à un dépôt ni à une immatriculation. Les étapes engageantes sont réalisées seulement par des intervenants habilités.')}</p>
         <div className="c5-actions"><button className="c5-btn" type="submit" disabled={busy || !confirmed || blockers.length > 0}>{busy ? <LoaderCircle size={16} className="one-r-spin" /> : null}{L('Soumettre pour contrôle')} <ArrowRight size={16} /></button><button type="button" className="c5-btn secondary" disabled={busy} onClick={() => go(1)}>{L('Corriger les informations')} <ArrowRight size={16} /></button></div>
       </form>}
 
