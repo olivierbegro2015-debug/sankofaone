@@ -18,8 +18,11 @@ const THEME_KEY = 'sankofa.c5theme';
 /** Optional V5 themes (Clarté by default, never imposed). Read after hydration. */
 export function useC5Theme(): [C5Theme, (t: C5Theme) => void] {
   const [theme, setTheme] = useState<C5Theme>('clarte');
-  useEffect(() => { try { const t = localStorage.getItem(THEME_KEY); if (t === 'tissage' || t === 'horizon') setTheme(t); } catch { /* ignore */ } }, []);
-  const set = (t: C5Theme) => { setTheme(t); try { localStorage.setItem(THEME_KEY, t); } catch { /* ignore */ } };
+  useEffect(() => {
+    const read = () => { try { const t = localStorage.getItem(THEME_KEY); setTheme(t === 'tissage' || t === 'horizon' ? t : 'clarte'); } catch { /* ignore */ } };
+    read(); addEventListener('c5theme', read); return () => removeEventListener('c5theme', read);
+  }, []);
+  const set = (t: C5Theme) => { try { localStorage.setItem(THEME_KEY, t); } catch { /* ignore */ } setTheme(t); dispatchEvent(new Event('c5theme')); };
   return [theme, set];
 }
 

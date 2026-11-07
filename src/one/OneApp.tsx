@@ -27,7 +27,6 @@ import { DjeliChat } from './Djeli';
 import { TaxPortalLinks } from './TaxPortalLinks';
 import './one.css';
 import './africa.css';
-import './noir.css';
 import { ContractReviewPanel } from './ContractReviewPanel';
 import { ContractLibraryPanel } from './ContractLibraryPanel';
 import { BusinessPilot, CapTable, FiscalCalendar, TreasuryCard, VatDraftCard } from './Insights';
@@ -39,8 +38,10 @@ import { Subscriptions } from './Subscriptions';
 import { activePlan, moduleAllowed, companyFormed } from './payments';
 import { OfflineBar } from './OfflineBar';
 import { registerOfflineApp } from './pwa';
-import { V5Home, V5BottomNav } from './V5Home';
-import './v5.css';
+import { C5Card, C5Head, C5Shell, useC5Theme, type C5Nav, type C5Theme } from './v5/Shell';
+import { CountryPicker } from './v5/CountryPicker';
+import { DossierSteps, DossierTrack, expressStep } from './v5/DossierTrack';
+import { persona } from './djeliPersona';
 
 const spaces = [
   { id: 'create' as const, title: 'Créer', subtitle: 'Donne vie à ton projet', description: 'De ton idée à ton dossier de création, avance étape par étape.', icon: CirclePlus, color: 'orange', tag: 'Formalisation', kind: 'formalizations' as const },
@@ -50,7 +51,7 @@ const spaces = [
 ];
 const NAV_LABELS: Partial<Record<Space, string>> = { home: 'Accueil', create: 'Créer mon entreprise', manage: 'Gérer mon activité' };
 const nav = [{ id: 'home' as const, title: 'Vue d’ensemble', icon: LayoutDashboard }, ...spaces];
-const titles: Record<Space, string> = { home: 'Accueil', create: 'Créer mon entreprise', manage: 'Gérer mon activité', secure: 'Sécuriser mon entreprise', grow: 'Développer mon entreprise', documents: 'Mes documents', activity: 'Journal d’activité', settings: 'Mon compte & paramètres', support: 'Mon assistance', partner: 'Espace partenaire', admin: L("Administration") };
+const titles: Record<Space, string> = { home: 'Accueil', create: 'Créer mon entreprise', manage: 'Gérer mon activité', secure: 'Sécuriser mon entreprise', grow: 'Développer mon entreprise', documents: 'Mes documents', activity: 'Journal d’activité', settings: 'Mon compte & paramètres', support: 'Mon assistance', partner: 'Espace partenaire', admin: L("Administration"), djeli: 'Djeli', countries: 'Choisir pays' };
 const spaceForKind: Record<ResourceKind, Space> = { formalizations: 'create', invoices: 'manage', contracts: 'secure', obligations: 'manage', financing: 'grow', opportunities: 'grow', tickets: 'support', permits: 'secure', registry: 'secure' };
 const money = (value: number) => new Intl.NumberFormat(appLocale(), { maximumFractionDigits: 0 }).format(value) + ' FCFA';
 const date = (value: string) => new Intl.DateTimeFormat('fr-CI', { day: 'numeric', month: 'short' }).format(new Date(value));
@@ -71,6 +72,7 @@ export default function OneApp() {
   const [addingBusiness, setAddingBusiness] = useState(false);
   const [kind, setKind] = useState<ResourceKind>('formalizations');
   const [ledgerOpen, setLedgerOpen] = useState(false);
+  const [advanced, setAdvanced] = useState(false);
   const [dialog, setDialog] = useState<{ kind: ResourceKind; item?: RecordItem } | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -136,7 +138,7 @@ export default function OneApp() {
     void request('/v2/notifications', { method: 'POST' }).then(() => setNotes(current => current.map(n => ({ ...n, readAt: n.readAt ?? new Date().toISOString() })))).catch(() => {});
   }, [notifications, session]);
   const go = (next: Space, nextKind?: ResourceKind) => {
-    setSpace(next); setMenu(false); setNotifications(false); setSearch(''); setLedgerOpen(false);
+    setSpace(next); setMenu(false); setNotifications(false); setSearch(''); setLedgerOpen(false); setAdvanced(false); window.scrollTo({ top: 0 });
     location.hash = next;
     setKind(nextKind || spaces.find(s => s.id === next)?.kind || (next === 'support' ? 'tickets' : kind));
   };
@@ -160,67 +162,134 @@ export default function OneApp() {
     } catch (e) { setError((e as Error).message); }
   }
 
-  if (initializing) return <div className="one-boot" role="status"><span className="one-wordmark">SANKOFA <b>one</b></span><p>Ouverture de ton espace…</p></div>;
+  if (initializing) return <div className="c5 c5-boot" role="status"><img src={sidebarLogo} alt="Sankofa One" width={1146} height={226} /><p>{L('Ouverture de ton espace…')}</p></div>;
   if (!session) return <Welcome />;
 
-  return <div className="one-app">
-    <a className="one-skip" href="#one-content">Aller au contenu</a>
-    {menu && <button className="one-mobile-backdrop" aria-label={L("Fermer le menu")} onClick={() => setMenu(false)} />}
-    <aside className={`one-sidebar ${menu ? 'is-open' : ''}`} aria-label={L("Navigation principale")}>
-      <button className="one-brand" onClick={() => go('home')} aria-label={L("Sankofa One, accueil")}><img className="one-sidebar-logo" src={sidebarLogo} alt="Sankofa One, par Legalis Africa" width={1146} height={226} /></button>
-      <div className="one-business-select"><span className="one-business-avatar"><Building2 size={19} /></span><div><label htmlFor="one-business">Mon entreprise</label><select id="one-business" value={activeId} onChange={e => { setActiveId(e.target.value); setNotifications(false); }}>{session.businesses.map(b => <option value={b.id} key={b.id}>{b.name}</option>)}</select></div><ChevronDown size={15} aria-hidden="true" /></div>
-      <nav>{nav.map(n => <button key={n.id} className={`one-nav-item ${space === n.id ? 'active' : ''}`} onClick={() => go(n.id)} aria-current={space === n.id ? 'page' : undefined}><n.icon size={19} /><span>{L(NAV_LABELS[n.id] ?? n.title)}</span>{space === n.id && <span className="one-nav-dot" />}</button>)}<button className={`one-nav-item ${assistant ? 'active' : ''}`} onClick={() => { setAssistant(true); setMenu(false); }}><Sparkles size={19} /><span>{L('Assistance IA')}</span></button></nav>
-      <div className="one-nav-divider" />
-      <nav><button className={`one-nav-item ${space === 'documents' ? 'active' : ''}`} onClick={() => go('documents')}><FolderClosed size={19} />{L('Mes documents')}{current && current.documents.length > 0 && <span className="one-nav-count">{current.documents.length}</span>}</button><button className={`one-nav-item ${space === 'activity' ? 'active' : ''}`} onClick={() => go('activity')}><Clock3 size={19} />{L('Activité')}</button></nav>
-      <div className="one-nav-divider" /><nav><button className={`one-nav-item ${space === 'partner' ? 'active' : ''}`} onClick={() => go('partner')} aria-current={space === 'partner' ? 'page' : undefined}><Handshake size={19} />{L('Espace partenaire')}</button></nav>
-      {session.isAdmin && <><div className="one-nav-divider" /><nav><button className={`one-nav-item ${space === 'admin' ? 'active' : ''}`} onClick={() => go('admin')} aria-current={space === 'admin' ? 'page' : undefined}><ShieldCheck size={19} />{L('Administration')}{space === 'admin' && <span className="one-nav-dot" />}</button></nav></>}
-      <div className="one-sidebar-bottom"><button className={`one-profile ${space === 'settings' ? 'active' : ''}`} onClick={() => go('settings')}><span className="one-avatar">{session.user.name.split(' ').map(n => n[0]).slice(0, 2).join('')}</span><span><strong>{session.user.name}</strong><small>Mon compte & paramètres</small></span><ChevronRight size={15} /></button><button className="one-logout-btn" onClick={() => void logout()}><LogOut size={16} />{L("Se déconnecter")}</button></div>
-    </aside>
-    <div className="one-main">
-      <header className="one-topbar"><select className="wl-lang" aria-label={L("Langue / Language")} value={lang} onChange={e => { if (isUiLang(e.target.value)) setLang(e.target.value); }}>{UI_LANGS.map(([c, l]) => <option key={c} value={c}>{l}</option>)}</select><div className="one-breadcrumb"><button className="one-icon-button one-menu-button" aria-label={L("Ouvrir le menu")} onClick={() => setMenu(true)}><Menu size={22} /></button><img className="v5-topbar-logo" src={sidebarLogo} alt="Sankofa One" width={1146} height={226} /><span>{L("Mon espace")}</span><ChevronRight size={13} /><strong>{L(titles[space])}</strong></div><div className="one-topbar-right"><div className="one-search"><Search size={17} /><input aria-label={L("Rechercher dans mes dossiers")} placeholder={L("Rechercher un dossier…")} value={search} onChange={e => setSearch(e.target.value)} /><span>⌕</span>{search && <div className="one-search-results"><strong>{L("Dans cette entreprise")}</strong>{matches.length ? matches.slice(0, 7).map(r => <button key={r.id} onClick={() => { go(spaceForKind[r.kind], r.kind); setDialog({ kind: r.kind, item: r }); }}><FileText size={16} /><span>{r.title}<small>{L(KIND_LABELS[r.kind] ?? String(r.kind))}</small></span><ArrowRight size={14} /></button>) : <p>{L("Aucun dossier trouvé.")}</p>}</div>}</div><span className="one-country"><span>{countryPack(business?.country ?? 'CI')?.flag}</span>{countryName(business?.country ?? 'CI')}</span><button className={`one-icon-button ${notifications ? 'selected' : ''}`} aria-label={L("Afficher les notifications")} aria-expanded={notifications} onClick={() => setNotifications(v => !v)}><Bell size={20} />{(tasks.length > 0 || notes.some(n => !n.readAt)) && <i />}</button><button className="one-logout-btn" onClick={() => void logout()} aria-label={L("Se déconnecter")}><LogOut size={16} /><span>{L("Se déconnecter")}</span></button></div>{notifications && <section className="one-notification-panel" aria-label={L("Notifications")}><div><strong>{L("Notifications")}</strong><button className="one-icon-button" aria-label={L("Fermer les notifications")} onClick={() => setNotifications(false)}><X size={17} /></button></div>{notes.length > 0 && <>{notes.slice(0, 5).map(n => <div key={n.id} className="one-notification-item"><span className="one-note-icon"><Bell size={16} /></span><span><strong>{n.title}</strong><small>{n.body} · {date(n.createdAt)}</small></span></div>)}</>}{tasks.length ? tasks.slice(0, 5).map(r => <button key={r.id} onClick={() => go(spaceForKind[r.kind], r.kind)}><span className="one-note-icon"><Clock3 size={17} /></span><span><strong>{r.title}</strong><small>{L(STATUS_LABELS[r.status] ?? String(r.status)) || r.status} · {date(r.updatedAt)}</small></span><ChevronRight size={16} /></button>) : !notes.length && <p>{L("Aucune action en attente pour cette entreprise.")}</p>}</section>}</header>
-      <main id="one-content" className="one-content" tabIndex={-1}>
-        <OfflineBar onSynced={refresh} />
-        {error && <div className="one-error" role="alert">{error} <button onClick={() => void refresh()}>{L("Réessayer")}</button></div>}
-        {space === 'partner' && !addingBusiness ? <><PageHeading title={L("Espace partenaire")} description={L("Crée et accompagne les entreprises de tes clients avec Sankofa One.")} eyebrow="RÉSEAU DE PARTENAIRES" /><PartnerView onCreateClient={() => setAddingBusiness(true)} onOpenClient={id => { setActiveId(id); go('home'); }} /></> : !business || addingBusiness ? <FirstBusiness onCreated={async id => { setAddingBusiness(false); await loadSession(); setActiveId(id); go('home'); }} /> : !current ? <div className="one-loading" role="status">{error ? L("Les données ne sont pas disponibles.") : L("Chargement de ton entreprise…")}</div> : <>
-          {space === 'home' && <>
-            <V5Home lang={lang} userName={session.user.name} workspace={current} country={business.country} go={go} onNewDossier={() => go('create')} onLedger={() => { go('manage'); setLedgerOpen(true); }} />
-          </>}
-          {space === 'grow' && <a className="one-button primary one-legalis-link" href="https://www.legalisafrica1.com" target="_blank" rel="noopener noreferrer">{L("Assistance juridique, fiscale et comptable · Legalis Africa")} <ArrowRight size={15} /></a>}
-          {['manage', 'secure', 'grow'].includes(space) && !formed && <section className="one-plan-lock" aria-label={L("Entreprise à créer")}><LockKeyhole size={28} /><h1>{L(titles[space])}</h1><p>{L("Termine d’abord la création de ton entreprise : ce module s’ouvre dès l’immatriculation réalisée, puis avec un abonnement.")}</p><button className="one-button primary" onClick={() => go('create')}>{L("Continuer ma création")} <ArrowRight size={16} /></button></section>}
-          {['manage', 'secure', 'grow'].includes(space) && formed && plan !== undefined && !moduleAllowed(plan, space) && <section className="one-plan-lock" aria-label={L("Abonnement requis")}><LockKeyhole size={28} /><h1>{L(titles[space])}</h1><p>{space === 'manage' ? L("Abonne-toi pour utiliser Gérer : TPE 5 000 FCFA / mois (Gérer) ou PME 15 000 FCFA / mois (Gérer, Sécuriser, Développer).") : plan === 'TPE' ? L("Ton abonnement TPE inclut uniquement Gérer. Passe à l’abonnement PME (15 000 FCFA / mois) pour ce module.") : L("Ce module est inclus dans l’abonnement PME à 15 000 FCFA / mois.")}</p><button className="one-button primary" onClick={() => go('settings')}>{L("Voir les abonnements")} <ArrowRight size={16} /></button></section>}
-          {(['create', 'support'].includes(space) || (['manage', 'secure', 'grow'].includes(space) && formed && moduleAllowed(plan ?? null, space))) && <>
-            <div className="one-page-heading"><div><span className="one-eyebrow">{space === 'support' ? L("UNE ÉQUIPE À VOS CÔTÉS") : spaces.find(s => s.id === space)?.tag.toUpperCase()}</span><h1>{L(titles[space])}</h1><p>{space === 'create' ? L("Un dossier unique, des étapes claires et tes pièces à portée de main.") : space === 'manage' ? L("Prépare tes opérations et suis tes obligations en toute clarté.") : space === 'secure' ? L("Des contrats préparés avec soin et des échéances suivies.") : space === 'grow' ? L("Prépare les prochaines étapes de ton croissance.") : L("Décris ton besoin et retrouve l’historique de tes demandes.")}</p></div>{!(space === 'manage' && ledgerOpen) && <button className="one-button primary" onClick={() => openNew(kindForSpace(space, kind))}><Plus size={17} />{L(newLabels[kindForSpace(space, kind)])}</button>}</div>
-            <div className="one-tabs" role="tablist" aria-label={L("Rubriques")}>{tabsForSpace(space).map(t0 => ({ ...t0, label: L(t0.label) })).map(t => <button key={t.kind} role="tab" aria-selected={!ledgerOpen && kindForSpace(space, kind) === t.kind} className={!ledgerOpen && kindForSpace(space, kind) === t.kind ? 'active' : ''} onClick={() => { setKind(t.kind); setLedgerOpen(false); }}>{t.label}<span>{records.filter(r => r.kind === t.kind).length}</span></button>)}{space === 'manage' && <button role="tab" aria-selected={ledgerOpen} className={ledgerOpen ? 'active' : ''} onClick={() => setLedgerOpen(true)}>Comptabilité<span>{current.journal?.length || 0}</span></button>}</div>
-            {space === 'create' && <div className="one-process-strip">{['Projet & forme juridique', 'Identité & siège', 'Pièces & revue', 'Dépôt assisté'].map((t, i) => <span key={t}><b>{i + 1}</b>{t}{i < 3 && <ChevronRight size={15} />}</span>)}</div>}
-            {space === 'grow' && kindForSpace(space, kind) === 'financing' && <Bankability workspace={current} onDocuments={() => go('documents')} />}
-            {space === 'secure' && <div className="one-info-banner"><ShieldCheck size={20} /><span>Les contrats sont des projets à relire. La signature électronique et les démarches d’agrément nécessitent un prestataire habilité et des règles validées.</span></div>}
-            {space === 'manage' && !ledgerOpen && kindForSpace(space, kind) === 'obligations' && <FiscalCalendar workspace={current} />}
-            {space === 'manage' && !ledgerOpen && kindForSpace(space, kind) === 'invoices' && <BusinessPilot workspace={current} />}
-            {space === 'manage' && ledgerOpen && <TreasuryCard workspace={current} />}
-            {space === 'manage' && ledgerOpen && <VatDraftCard workspace={current} />}
-            {space === 'secure' && kindForSpace(space, kind) === 'registry' && <CapTable workspace={current} />}
-            {space === 'secure' && kindForSpace(space, kind) === 'contracts' && <ContractLibraryPanel business={business} onGenerated={() => void refresh()} />}
-            {space === 'secure' && kindForSpace(space, kind) === 'contracts' && <ContractReviewPanel business={business} documents={current.documents} />}
-            {space === 'manage' && ledgerOpen ? <LedgerView key={activeId} business={business} entries={current.journal || []} documents={current.documents} onRefresh={() => void refresh()} /> : <RecordsView key={`${activeId}-${kindForSpace(space, kind)}`} kind={kindForSpace(space, kind)} business={business} items={records.filter(r => r.kind === kindForSpace(space, kind))} documents={current.documents} onRefresh={() => void refresh()} onCreate={() => openNew(kindForSpace(space, kind))} onEdit={item => setDialog({ kind: item.kind, item })} />}
-            {space === 'manage' && business.country === 'CI' && <TaxPortalLinks />}
-            {space === 'manage' && <div className="one-info-banner"><BookOpen size={20} /><span>Fiscalis : aucun taux ni calendrier fiscal n’est présumé. Tes montants sont préparatoires ; certification DGI, encaissement et comptabilisation nécessitent leurs circuits validés.</span></div>}
-            {space === 'grow' && <div className="one-info-banner"><Handshake size={20} /><span>Le dossier de financement prépare une analyse du dossier. Aucun crédit n’est promis et aucun document n’est transmis à une banque depuis cet environnement.</span></div>}
-          </>}
-          {space === 'support' && <><ExpertAppointments key={'ap'+activeId} businessId={business.id} isOwner={business.role === 'OWNER'} /><Marketplace key={'mk'+activeId} businessId={business.id} isOwner={business.role === 'OWNER'} /></>}
-          {space === 'documents' && <><PageHeading title={L("Tes documents, bien gardés.")} description={L("Un coffre par entreprise. Des originaux conservés et une empreinte vérifiable.")} eyebrow="LE SOCLE DE VOS DÉMARCHES" /><DocumentsView key={activeId} business={business} documents={current.documents} onRefresh={() => void refresh()} /></>}
-          {space === 'activity' && <><PageHeading title={L("Chaque action laisse une trace.")} description={L("Créations, modifications et téléchargements horodatés dans ton entreprise.")} eyebrow="JOURNAL D’ACTIVITÉ" /><ActivityView key={activeId} items={current.audit} /></>}
-          {space === 'settings' && <><PageHeading title={L("Un compte, tes entreprises.")} description={L("Retrouve ton contexte et l’état des services connectés.")} eyebrow="ONE ID & BUSINESS CORE" /><Subscriptions /><ReferralCard /><PublicProfileCard key={'pp'+business.id} business={business} />{business.role === 'OWNER' && <BusinessShop key={'shop'+business.id} businessId={business.id} />}<SettingsView key={activeId} session={session} business={business} connectors={current.connectors} onBusinessCreated={async id => { await loadSession(); setActiveId(id); }} onLogout={() => void logout()} /></>}
-          {space === 'admin' && session.isAdmin && <><PageHeading title={L("La plateforme, en un coup d’œil.")} description={L("Suivi des dossiers, revue des documents générés et supervision des opérations.")} eyebrow="BACK-OFFICE LEGALIS AFRICA" /><AdminView /><AdminPartners /></>}
-          <footer className="one-footer"><span>SANKOFA ONE <span>·</span> {L('Par LEGALIS AFRICA')}</span><span><ShieldCheck size={13} />{countryName(business.country)} · {L('Contexte préparatoire')}</span><button onClick={() => go('support')}>{L("Besoin d’aide ?")} <ArrowRight size={13} /></button></footer>
-        </>}
-      </main>
-      <button className="one-assistant-button" onClick={() => setAssistant(v => !v)} aria-expanded={assistant}><Sparkles size={18} /><span>{L('Djeli, ton IA')}</span>{assistant ? <X size={16} /> : <span className="one-assistant-dot" />}</button>
-      {assistant && <section className="one-guide" aria-label={L("Guide ONE")}><div><span className="one-guide-icon"><Sparkles size={20} /></span><h2>{L("Ta prochaine étape ?")}</h2><button className="one-icon-button" aria-label={L("Fermer le guide")} onClick={() => setAssistant(false)}><X size={18} /></button></div><p>{L("Un guide pour t’orienter dans ONE. Les actes engageants restent soumis à ta validation et aux professionnels habilités.")}</p>{[{ text: L("Je souhaite créer une entreprise"), target: 'create' as Space }, { text: L("Je prépare ma première facture"), target: 'manage' as Space }, { text: L("Je cherche à financer mon projet"), target: 'grow' as Space }].map(q => <button key={q.text} onClick={() => { go(q.target); setAssistant(false); }}>{q.text}<ArrowRight size={16} /></button>)}<small>{L("Guide de navigation · pas de conseil juridique personnalisé.")}</small><DjeliChat country={business?.country} /></section>}
-    </div>
-    {session && <V5BottomNav lang={lang} space={space} go={go} onNew={() => business ? openNew('formalizations') : go('create')} />}
+  const toNav: Partial<Record<Space, C5Nav>> = { home: 'home', create: 'create', manage: 'manage', secure: 'secure', grow: 'grow', djeli: 'djeli', documents: 'dossiers', countries: 'countries', admin: 'backoffice', settings: 'settings', activity: 'settings', partner: 'settings', support: 'grow' };
+  const fromNav: Record<C5Nav, Space> = { home: 'home', create: 'create', manage: 'manage', secure: 'secure', grow: 'grow', djeli: 'djeli', dossiers: 'documents', countries: 'countries', backoffice: 'admin', settings: 'settings' };
+  const country = business?.country ?? 'CI';
+  const formalization = [...records].filter(r => r.kind === 'formalizations').sort((x, y) => (y.updatedAt ?? '').localeCompare(x.updatedAt ?? ''))[0];
+  const openTool = (k: ResourceKind | 'ledger') => { if (k === 'ledger') { setLedgerOpen(true); } else { setKind(k); setLedgerOpen(false); } setAdvanced(true); setTimeout(() => document.getElementById('c5-advanced')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60); };
+  const locked = (s: Space) => ['manage', 'secure', 'grow'].includes(s) && (!formed || (plan !== undefined && !moduleAllowed(plan, s)));
+  const alerts = tasks.length > 0 || notes.some(n => !n.readAt);
+  const djeliName = persona(country).name;
+  const intents: Record<'manage' | 'secure' | 'grow', { head: [string, string, string]; cards: { icon: typeof FileText; title: string; text: string; open: () => void }[]; panel: [string, string] }> = {
+    manage: { head: [L('Gérer'), L('Pilote ton activité au quotidien'), L('Factures, dépenses et échéances sont rangées par action utile, sans jargon comptable.')], cards: [
+      { icon: FileText, title: L('Faire une facture'), text: L('Prépare une facture claire et suis son paiement.'), open: () => { openTool('invoices'); if (!locked('manage')) openNew('invoices'); } },
+      { icon: ArrowDownToLine, title: L('Enregistrer une dépense'), text: L('Ajoute un reçu et sa pièce justificative.'), open: () => openTool('ledger') },
+      { icon: CalendarDays, title: L('Mes échéances'), text: L('Retrouve tes obligations et leurs dates.'), open: () => openTool('obligations') },
+      { icon: Wallet, title: L('Ma trésorerie'), text: L('Vois tes entrées, tes sorties et ton solde.'), open: () => openTool('ledger') },
+    ], panel: [L('Fiscalis et SYSCOHADA'), L('Le calcul fiscal reste encadré par les règles nationales validées. Les déclarations officielles ne sont transmises qu’avec ta validation.')] },
+    secure: { head: [L('Sécuriser'), L('Protège ton entreprise'), L('Contrats, vie juridique et agréments, avec un niveau de vérification clair pour chaque document.')], cards: [
+      { icon: FileCheck2, title: L('Contrat KORA'), text: L('Prépare un contrat à partir d’un modèle versionné.'), open: () => openTool('contracts') },
+      { icon: BookOpen, title: L('AGORA'), text: L('Registre légal, associés et décisions.'), open: () => openTool('registry') },
+      { icon: ShieldCheck, title: L('Agréments'), text: L('Prépare tes demandes d’autorisation.'), open: () => openTool('permits') },
+      { icon: Bell, title: L('Mes alertes'), text: L('Veille, conformité et échéances juridiques.'), open: () => openTool('obligations') },
+    ], panel: [L('Validation professionnelle'), L('Les modèles sensibles affichent leur statut de validation et la source applicable. Aucun document n’est présenté comme validé sans relecture habilitée.')] },
+    grow: { head: [L('Développer'), L('Fais grandir ton activité'), L('Financement, experts et opportunités, sans promesse de crédit.')], cards: [
+      { icon: TrendingUp, title: L('Financement'), text: L('Prépare un dossier de financement lisible.'), open: () => openTool('financing') },
+      { icon: Handshake, title: L('Experts'), text: L('Prends rendez-vous avec un expert vérifié.'), open: () => go('support') },
+      { icon: BriefcaseBusiness, title: L('Opportunités'), text: L('Suis tes prospects et tes affaires.'), open: () => openTool('opportunities') },
+      { icon: FolderClosed, title: L('Mon dossier'), text: L('Rassemble tes pièces dans ton coffre.'), open: () => go('documents') },
+    ], panel: [L('Accompagnement Legalis Africa'), L('Les dossiers de financement préparent une analyse. Aucun crédit n’est promis et rien n’est transmis à une banque sans ton accord.')] },
+  };
+  const businessSelect = session.businesses.length > 0 && <label className="c5-field c5-biz">{L('Mon entreprise')}<select value={activeId} onChange={e => { setActiveId(e.target.value); setNotifications(false); }}>{session.businesses.map(b => <option value={b.id} key={b.id}>{b.name}</option>)}</select></label>;
+  const notificationPanel = notifications && <section className="c5-panel c5-notes" aria-label={L("Notifications")}><div className="c5-panel-head"><h2 className="c5-panel-title">{L("Notifications")}</h2><button className="c5-iconbtn" aria-label={L("Fermer les notifications")} onClick={() => setNotifications(false)}><X size={17} /></button></div><div className="c5-rows">{notes.slice(0, 5).map(n => <div key={n.id} className="c5-row"><span>{n.title}<small>{n.body} · {date(n.createdAt)}</small></span></div>)}{tasks.slice(0, 5).map(r => <button key={r.id} className="c5-row c5-row-btn" onClick={() => go(spaceForKind[r.kind], r.kind)}><span>{r.title}<small>{L(STATUS_LABELS[r.status] ?? String(r.status)) || r.status} · {date(r.updatedAt)}</small></span><ChevronRight size={16} /></button>)}{!notes.length && !tasks.length && <p className="c5-note">{L("Aucune action en attente pour cette entreprise.")}</p>}</div></section>;
+  const nextObligation = records.filter(r => r.kind === 'obligations' && !['CLOSED', 'REVOKED'].includes(r.status))[0];
+
+  return <C5Shell appClass="one-app" active={toNav[space] ?? 'home'} country={country} onNav={id => go(fromNav[id])} lang={lang} setLang={setLang} staff={Boolean(session.isAdmin)} signedIn documentsCount={current?.documents.length} business={businessSelect} onLogout={() => void logout()} hasAlerts={alerts} onAlerts={() => setNotifications(v => !v)}>
+    <OfflineBar onSynced={refresh} />
+    {notificationPanel}
+    {error && <div className="one-error" role="alert">{error} <button onClick={() => void refresh()}>{L("Réessayer")}</button></div>}
+    {space === 'countries' ? <CountryPicker initial={country} onContinue={code => { try { sessionStorage.setItem('sankofa.country', code); } catch { /* ignore */ } window.location.href = `/pays/${code}`; }} />
+    : space === 'djeli' ? <DjeliSpace country={country} name={djeliName} signedIn onIntent={t => go(t)} />
+    : space === 'partner' && !addingBusiness ? <><C5Head eyebrow={L('Réseau de partenaires')} title={L("Espace partenaire")} sub={L("Crée et accompagne les entreprises de tes clients avec Sankofa One.")} /><PartnerView onCreateClient={() => setAddingBusiness(true)} onOpenClient={id => { setActiveId(id); go('home'); }} /></>
+    : !business || addingBusiness ? <FirstBusiness onCreated={async id => { setAddingBusiness(false); await loadSession(); setActiveId(id); go('create'); }} />
+    : !current ? <div className="c5-panel" role="status">{error ? L("Les données ne sont pas disponibles.") : L("Chargement de ton entreprise…")}</div> : <>
+      {space === 'home' && (formed ? <>
+        <C5Head eyebrow={L('Mon entreprise')} title={<>{L('Bienvenue dans ton espace de gestion')}{business.name ? <>, <em>{business.name}</em></> : null}</>} sub={L('Retrouve les actions essentielles selon ce que tu veux faire maintenant.')} />
+        <section className="c5-panel"><div className="c5-panel-head"><div><p className="c5-eyebrow">{L('Ma prochaine action')}</p><h2 className="c5-panel-title">{nextObligation ? nextObligation.title : L('Préparer tes échéances')}</h2></div><span className="c5-badge warm">{nextObligation ? L(STATUS_LABELS[nextObligation.status] ?? nextObligation.status) : L('À configurer')}</span></div><p className="c5-note">{L('Les dates officielles dépendent des règles nationales validées.')}</p><div className="c5-actions"><button className="c5-btn" onClick={() => { go('manage'); setTimeout(() => openTool('obligations'), 0); }}>{L('Voir mes échéances')} →</button></div></section>
+        <h2 className="c5-section-title">{L('Ce que tu peux faire ensuite')}</h2>
+        <div className="c5-cards">
+          <C5Card icon={FileText} title={L('Faire une facture')} text={L('Prépare et suis tes ventes.')} onOpen={() => { go('manage'); setTimeout(() => openTool('invoices'), 0); }} />
+          <C5Card icon={FileCheck2} title={L('Préparer un contrat')} text={L('Modèles KORA à relire.')} onOpen={() => { go('secure'); setTimeout(() => openTool('contracts'), 0); }} />
+          <C5Card icon={TrendingUp} title={L('Trouver un financement')} text={L('Dossier lisible, sans promesse.')} onOpen={() => { go('grow'); setTimeout(() => openTool('financing'), 0); }} />
+          <C5Card icon={Sparkles} title={L('Parler à')} text={djeliName} cta={L('Ouvrir')} onOpen={() => go('djeli')} />
+        </div>
+      </> : <>
+        <section className="c5-hero" aria-labelledby="c5-home-title"><p className="c5-eyebrow">{L('Sankofa One · Formalisation africaine')}</p><h1 id="c5-home-title">{L('Tu exerces déjà une activité ?')} <em>{L('Donnons-lui un statut officiel.')}</em></h1><p>{L('Commerçant, artisan, agriculteur ou prestataire : commence simplement. Nous te guidons pour préparer ton dossier.')}</p><div className="c5-actions"><button className="c5-btn" onClick={() => go('create')}>{formalization ? L('Continuer mon dossier') : L('Je veux formaliser mon activité')} →</button><button className="c5-btn secondary" onClick={() => go('djeli')}>{L('Parler à')} {djeliName} →</button></div></section>
+        <DossierTrack record={formalization} onDocuments={() => go('documents')} onAdvisor={() => go('djeli')} />
+        <h2 className="c5-section-title">{L('Un espace, de la création à la croissance')}</h2>
+        <div className="c5-cards">
+          <C5Card icon={CirclePlus} title={L('Créer')} text={L('Formalisation, dossiers et documents')} onOpen={() => go('create')} />
+          <C5Card icon={BriefcaseBusiness} title={L('Gérer')} text={L('Comptabilité et fiscalité')} badge={<span className="c5-badge">TPE · PME</span>} onOpen={() => go('manage')} />
+          <C5Card icon={ShieldCheck} title={L('Sécuriser')} text={L('Vie juridique, contrats')} badge={<span className="c5-badge">PME</span>} onOpen={() => go('secure')} />
+          <C5Card icon={TrendingUp} title={L('Développer')} text={L('Financement, experts')} badge={<span className="c5-badge">PME</span>} onOpen={() => go('grow')} />
+        </div>
+      </>)}
+
+      {space === 'create' && <>
+        <C5Head eyebrow={L('Dossier express')} title={formalization && formalization.status !== 'DRAFT' ? L('Ton dossier est envoyé') : L('Prépare ton dossier en 4 étapes')} sub={L('Ton projet, tes informations, tes documents, puis une vérification avant envoi. Ton dossier est sauvegardé à chaque étape.')} />
+        <DossierSteps current={expressStep(formalization)} />
+        <div className="c5-actions">{formalization ? <button className="c5-btn" onClick={() => setDialog({ kind: 'formalizations', item: formalization })}>{formalization.status === 'DRAFT' ? L('Continuer mon dossier') : L('Voir mon dossier')} →</button> : <button className="c5-btn" onClick={() => openNew('formalizations')}>{L('Commencer mon dossier')} →</button>}<button className="c5-btn secondary" onClick={() => go('documents')}>{L('Mes documents')}</button></div>
+        <DossierTrack record={formalization} onDocuments={() => go('documents')} onAdvisor={() => go('djeli')} />
+        <details className="c5-advanced" id="c5-advanced"><summary>{L('Toutes mes démarches')}</summary><RecordsView key={`${activeId}-formalizations`} kind="formalizations" business={business} items={records.filter(r => r.kind === 'formalizations')} documents={current.documents} onRefresh={() => void refresh()} onCreate={() => openNew('formalizations')} onEdit={item => setDialog({ kind: item.kind, item })} /></details>
+      </>}
+
+      {(space === 'manage' || space === 'secure' || space === 'grow') && <>
+        <C5Head eyebrow={intents[space].head[0]} title={intents[space].head[1]} sub={intents[space].head[2]} />
+        <div className="c5-cards">{intents[space].cards.map(c => <C5Card key={c.title} icon={c.icon} title={c.title} text={c.text} onOpen={c.open} />)}</div>
+        <section className="c5-panel"><h2 className="c5-panel-title">{intents[space].panel[0]}</h2><p className="c5-note">{intents[space].panel[1]}</p>{space === 'manage' && business.country === 'CI' && <TaxPortalLinks />}{space === 'grow' && <a className="c5-btn secondary small" href="https://www.legalisafrica1.com" target="_blank" rel="noopener noreferrer">{L("Assistance juridique, fiscale et comptable · Legalis Africa")} ↗</a>}</section>
+        {!formed && <section className="c5-panel c5-lock" aria-label={L("Entreprise à créer")}><LockKeyhole size={24} /><h2 className="c5-panel-title">{L(titles[space])}</h2><p className="c5-note">{L("Termine d’abord la création de ton entreprise : ce module s’ouvre dès l’immatriculation réalisée, puis avec un abonnement.")}</p><button className="c5-btn" onClick={() => go('create')}>{L("Continuer ma création")} →</button></section>}
+        {formed && plan !== undefined && !moduleAllowed(plan, space) && <section className="c5-panel c5-lock" aria-label={L("Abonnement requis")}><LockKeyhole size={24} /><h2 className="c5-panel-title">{L(titles[space])}</h2><p className="c5-note">{space === 'manage' ? L("Abonne-toi pour utiliser Gérer : TPE 5 000 FCFA / mois (Gérer) ou PME 15 000 FCFA / mois (Gérer, Sécuriser, Développer).") : plan === 'TPE' ? L("Ton abonnement TPE inclut uniquement Gérer. Passe à l’abonnement PME (15 000 FCFA / mois) pour ce module.") : L("Ce module est inclus dans l’abonnement PME à 15 000 FCFA / mois.")}</p><button className="c5-btn" onClick={() => go('settings')}>{L("Voir les abonnements")} →</button></section>}
+        {formed && moduleAllowed(plan ?? null, space) && <details className="c5-advanced" id="c5-advanced" open={advanced} onToggle={e => setAdvanced((e.currentTarget as HTMLDetailsElement).open)}><summary>{L('Détail et outils avancés')}</summary>
+          <div className="one-page-heading"><div /><>{!(space === 'manage' && ledgerOpen) && <button className="one-button primary" onClick={() => openNew(kindForSpace(space, kind))}><Plus size={17} />{L(newLabels[kindForSpace(space, kind)])}</button>}</></div>
+          <div className="one-tabs" role="tablist" aria-label={L("Rubriques")}>{tabsForSpace(space).map(t0 => ({ ...t0, label: L(t0.label) })).map(t => <button key={t.kind} role="tab" aria-selected={!ledgerOpen && kindForSpace(space, kind) === t.kind} className={!ledgerOpen && kindForSpace(space, kind) === t.kind ? 'active' : ''} onClick={() => { setKind(t.kind); setLedgerOpen(false); }}>{t.label}<span>{records.filter(r => r.kind === t.kind).length}</span></button>)}{space === 'manage' && <button role="tab" aria-selected={ledgerOpen} className={ledgerOpen ? 'active' : ''} onClick={() => setLedgerOpen(true)}>{L('Comptabilité')}<span>{current.journal?.length || 0}</span></button>}</div>
+          {space === 'grow' && kindForSpace(space, kind) === 'financing' && <Bankability workspace={current} onDocuments={() => go('documents')} />}
+          {space === 'manage' && !ledgerOpen && kindForSpace(space, kind) === 'obligations' && <FiscalCalendar workspace={current} />}
+          {space === 'manage' && !ledgerOpen && kindForSpace(space, kind) === 'invoices' && <BusinessPilot workspace={current} />}
+          {space === 'manage' && ledgerOpen && <TreasuryCard workspace={current} />}
+          {space === 'manage' && ledgerOpen && <VatDraftCard workspace={current} />}
+          {space === 'secure' && kindForSpace(space, kind) === 'registry' && <CapTable workspace={current} />}
+          {space === 'secure' && kindForSpace(space, kind) === 'contracts' && <ContractLibraryPanel business={business} onGenerated={() => void refresh()} />}
+          {space === 'secure' && kindForSpace(space, kind) === 'contracts' && <ContractReviewPanel business={business} documents={current.documents} />}
+          {space === 'manage' && ledgerOpen ? <LedgerView key={activeId} business={business} entries={current.journal || []} documents={current.documents} onRefresh={() => void refresh()} /> : <RecordsView key={`${activeId}-${kindForSpace(space, kind)}`} kind={kindForSpace(space, kind)} business={business} items={records.filter(r => r.kind === kindForSpace(space, kind))} documents={current.documents} onRefresh={() => void refresh()} onCreate={() => openNew(kindForSpace(space, kind))} onEdit={item => setDialog({ kind: item.kind, item })} />}
+        </details>}
+      </>}
+
+      {space === 'support' && <><C5Head eyebrow={L('Développer · Experts')} title={L('Un expert vérifié à tes côtés')} sub={L('Rendez-vous, services et demandes d’assistance.')} /><ExpertAppointments key={'ap'+activeId} businessId={business.id} isOwner={business.role === 'OWNER'} /><Marketplace key={'mk'+activeId} businessId={business.id} isOwner={business.role === 'OWNER'} /><details className="c5-advanced"><summary>{L('Mes demandes')}</summary><RecordsView key={`${activeId}-tickets`} kind="tickets" business={business} items={records.filter(r => r.kind === 'tickets')} documents={current.documents} onRefresh={() => void refresh()} onCreate={() => openNew('tickets')} onEdit={item => setDialog({ kind: item.kind, item })} /></details></>}
+      {space === 'documents' && <><C5Head eyebrow={L('Mes dossiers')} title={L("Tes documents, bien gardés.")} sub={L("Un coffre par entreprise. Des originaux conservés et une empreinte vérifiable.")} />{formalization && <DossierTrack record={formalization} onDocuments={() => document.getElementById('c5-docs')?.scrollIntoView({ behavior: 'smooth' })} onAdvisor={() => go('djeli')} />}<div id="c5-docs"><DocumentsView key={activeId} business={business} documents={current.documents} onRefresh={() => void refresh()} /></div></>}
+      {space === 'activity' && <><C5Head eyebrow={L('Journal d’activité')} title={L("Chaque action laisse une trace.")} sub={L("Créations, modifications et téléchargements horodatés dans ton entreprise.")} /><ActivityView key={activeId} items={current.audit} /></>}
+      {space === 'settings' && <><C5Head eyebrow={L('Aide / paramètres')} title={L("Un compte, tes entreprises.")} sub={L("Retrouve ton contexte et l’état des services connectés.")} />
+        <div className="c5-cards"><C5Card icon={Clock3} title={L('Activité')} text={L('Journal horodaté de ton entreprise.')} onOpen={() => go('activity')} /><C5Card icon={Handshake} title={L('Espace partenaire')} text={L('Accompagne les entreprises de tes clients.')} onOpen={() => go('partner')} /><C5Card icon={CircleHelp} title={L('Assistance')} text={L('Experts, rendez-vous et demandes.')} onOpen={() => go('support')} /><C5Card icon={MessageCircle} title="WhatsApp" text={L('Aperçu du parcours WhatsApp Business.')} onOpen={() => { window.location.href = '/whatsapp'; }} /></div>
+        <ThemePicker />
+        <Subscriptions /><ReferralCard /><PublicProfileCard key={'pp'+business.id} business={business} />{business.role === 'OWNER' && <BusinessShop key={'shop'+business.id} businessId={business.id} />}<SettingsView key={activeId} session={session} business={business} connectors={current.connectors} onBusinessCreated={async id => { await loadSession(); setActiveId(id); }} onLogout={() => void logout()} /></>}
+      {space === 'admin' && session.isAdmin && <><AdminView /><AdminPartners /></>}
+    </>}
     {dialog && business && <RecordDialog key={`${activeId}-${dialog.kind}-${dialog.item?.id || 'new'}`} kind={dialog.kind} business={business} item={dialog.item} onClose={() => setDialog(null)} onSaved={() => { setDialog(null); void refresh(); }} />}
     {loading && current && <span className="one-refresh-indicator" role="status">{L("Actualisation…")}</span>}
-  </div>;
+  </C5Shell>;
+}
+
+function ThemePicker() {
+  const [theme, setTheme] = useC5Theme();
+  const options: [C5Theme, string][] = [['clarte', L('Clarté')], ['tissage', L('Tissage')], ['horizon', L('Horizon')]];
+  return <section className="c5-panel"><h2 className="c5-panel-title">{L('Apparence')}</h2><div className="c5-opts">{options.map(([id, label]) => <button key={id} type="button" className="c5-opt" aria-pressed={theme === id} onClick={() => setTheme(id)}>{label}</button>)}</div></section>;
+}
+
+function DjeliSpace({ country, name, signedIn, onIntent }: { country: string; name: string; signedIn: boolean; onIntent: (s: Space) => void }) {
+  const intents: { title: string; text: string; to: Space }[] = [
+    { title: L('Comprendre une étape'), text: L('Une explication simple de ton parcours.'), to: 'create' },
+    { title: L('Préparer une facture'), text: L('Je t’aide à remplir les informations.'), to: 'manage' },
+    { title: L('Trouver un expert'), text: L('Un humain prend le relais si nécessaire.'), to: 'support' },
+  ];
+  return <>
+    <C5Head eyebrow={`${name} & ${L('assistance')}`} title={L('De quoi as-tu besoin ?')} sub={L('Choisis une intention ; tu peux toujours parler à un conseiller.')} />
+    <div className="c5-opts">{intents.map(i => <button key={i.title} type="button" className="c5-opt" onClick={() => onIntent(i.to)}><span>{i.title}<small>{i.text}</small></span></button>)}</div>
+    <p className="c5-note">{L('L’assistant explique et prépare ; il ne remplace pas une validation juridique ou fiscale.')}</p>
+    <section className="c5-panel c5-djeli-chat"><DjeliChat country={country} /></section>
+    {!signedIn && null}
+  </>;
 }
 
 function PageHeading({ title, description, eyebrow }: { title: string; description: string; eyebrow: string }) {
