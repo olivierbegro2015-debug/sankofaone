@@ -7,7 +7,7 @@ import logo from '@/assets/sankofa-one-logo-bright.png';
 import { L, setAppLang } from '../appI18n';
 import { UI_LANGS, isUiLang, type UiLang } from '../i18n';
 import { countryName } from '../countries';
-import { personaFor } from '../djeliPersona';
+import { persona } from '../djeliPersona';
 import './strings';
 import './theme.css';
 
@@ -62,7 +62,7 @@ export function C5Shell({ active, country, onNav, lang, setLang, children, staff
   setAppLang(lang);
   const [theme] = useC5Theme();
   const [open, setOpen] = useState(false);
-  const djeliName = personaFor(country).name;
+  const djeliName = persona(country).name;
   const go = (id: C5Nav) => { setOpen(false); onNav(id); };
   const items: { id: C5Nav; label: string; icon: typeof Home }[] = [
     { id: 'home', label: L('Accueil'), icon: Home },
