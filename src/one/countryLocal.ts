@@ -48,7 +48,7 @@ export function countryLocal(code: string, lang: UiLang): Local {
   if (NATIONAL[code]) return { ...NATIONAL[code], steps: [NATIONAL_WORDS[lang].create, NATIONAL_WORDS[lang].pending] };
   if (c?.ohada) {
         const pack = NATIONAL_FORMALIZATION[code];
-    return { forms: OHADA[lang] ?? OHADA.fr, steps: code === 'CI' ? (OHADA_STEPS[lang] ?? OHADA_STEPS.fr)(pack?.authority ?? '') : [NATIONAL_WORDS[lang].create, NATIONAL_WORDS[lang].pending], confirmed: false };
+    return { forms: OHADA[lang] ?? OHADA.fr, steps: (OHADA_STEPS[lang] ?? OHADA_STEPS.fr)(pack?.authority ?? ''), confirmed: false };
   }
   return { forms: [], steps: [NATIONAL_WORDS[lang].unknown, NATIONAL_WORDS[lang].pending], confirmed: false };
 }

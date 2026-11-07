@@ -161,7 +161,7 @@ export function Welcome({ country }: { country?: string } = {}) {
     publicNav(id, shellCountry);
   };
   const plans = [
-    { amount: 20000, title: ivorian ? t.feeF : national.fees, items: ivorian ? t.feeItems.split('|').map(x => x.replace('{m}', w.month)) : [national.create, national.pending], cta: w.simC, href: simHref, month: false },
+    { amount: 20000, title: ivorian ? t.feeF : national.fees, items: ivorian ? t.feeItems.split('|').map(x => x.replace('{m}', w.month)) : COUNTRIES.find(c => c.code === selectedCountry)?.ohada ? [national.create] : [national.create, national.pending], cta: w.simC, href: simHref, month: false },
     { amount: 5000, title: t.tpe, items: ivorian ? planFeatures(lang, 0) : [national.create], cta: w.sub, href: '/?offre=TPE&mode=signup#acces', month: true, mode: 'signup' as Mode },
     { amount: 15000, title: t.pme, items: ivorian ? planFeatures(lang, 1) : [national.secure], cta: w.sub, href: '/?offre=PME&mode=signup#acces', month: true, mode: 'signup' as Mode },
   ];
