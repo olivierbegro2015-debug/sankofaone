@@ -56,7 +56,9 @@ export function StaffFormalization({ item, onRefresh }: { item: AdminReviewItem;
   }
   const d = item.data;
   const v = (k: string) => String(d[k] ?? '').trim();
-  const generated = documents.filter(doc => doc.category === 'Formalisation').sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  // Les projets générés portent le titre du dossier ; ceux des autres dossiers de l'entreprise restent hors de cette revue.
+  const linkedIds = new Set(Object.entries(d).filter(([k, val]) => /DocumentId$/.test(k) && typeof val === 'string').map(([, val]) => String(val)));
+  const generated = documents.filter(doc => doc.category === 'Formalisation' && (linkedIds.has(doc.id) || doc.name.includes(`— ${item.title}`))).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const originals = documents.filter(doc => doc.category !== 'Formalisation');
   const point = v('seatLatitude') ? { lat: Number(v('seatLatitude')), lng: Number(v('seatLongitude')) } : null;
   const docRow = (doc: DocumentItem) => <li key={doc.id}><span>{doc.name}<small className="c5-td-sub">{doc.mimeType === 'application/pdf' ? 'PDF' : doc.mimeType.includes('word') ? 'Word' : doc.mimeType.split('/')[1]?.toUpperCase()} · v{doc.version} · {new Date(doc.createdAt).toLocaleDateString('fr-FR')}</small></span><button type="button" className="c5-btn secondary small" onClick={() => void download(doc)} aria-label={`Télécharger ${doc.name}`}><Download size={14} />Ouvrir</button></li>;
