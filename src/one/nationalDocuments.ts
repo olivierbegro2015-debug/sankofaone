@@ -15,7 +15,7 @@ export const OHADA_CREATION_DOCUMENTS = [
   'Extrait d’acte de mariage de l’entrepreneur individuel, le cas échéant',
   'Formulaire de déclaration du guichet national, signé',
 ];
-const OHADA_SCOPE = 'Pièces prévues par l’Acte uniforme OHADA relatif au droit commercial général (art. 44 et 46). Formulaires, timbres et pièces complémentaires du guichet national à confirmer.';
+const OHADA_SCOPE = 'Pièces prévues par l’Acte uniforme OHADA relatif au droit commercial général (art. 44 et 46).';
 
 const ohadaLists = Object.fromEntries(COUNTRIES.filter(c => c.ohada && c.code !== 'CI').map(c => {
   const pack = NATIONAL_FORMALIZATION[c.code];
