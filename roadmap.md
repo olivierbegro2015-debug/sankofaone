@@ -2,7 +2,9 @@
 
 ## Pièces, langue, back office, bail et plan — 7 novembre (3)
 - [x] Listes de pièces : 17 pays OHADA (AUDCG) + 11 pays hors OHADA sourcés.
-- [ ] Listes sourcées pour les 26 autres pays (DZ LY MR LR SL GM ST BI ET ER DJ SO SS SD AO ZM ZW MW MZ NA BW LS SZ MG MU SC) — à poursuivre.
+- [x] Listes sourcées pour les 26 autres pays (DZ LY MR LR SL GM ST BI ET ER DJ SO SS SD AO ZM ZW MW MZ NA BW LS SZ MG MU SC) + vérification d’affichage sur chaque page pays.
+- [ ] Listes à compléter dès qu’une source officielle existe : Soudan (aucune liste en ligne), Libye (étape notariale seule), Algérie (SARL), Botswana (procédure ancienne), Érythrée (source Banque mondiale 2020).
+- [x] Mot « Informations » invisible sur la page d’accueil.
 - [x] Page d’accueil de chaque pays entièrement dans la langue officielle dès l’arrivée.
 - [x] Back office : documents produits automatiquement visibles et téléchargeables pour contrôle.
 - [x] Bail : informations du bail + scan/photo de la pièce du bailleur.
