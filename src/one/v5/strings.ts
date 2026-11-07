@@ -2,6 +2,12 @@
 import { addTranslations } from '../appI18n';
 
 addTranslations({
+  'Choisis ton pays : tu arrives directement sur sa page.': ['Choose your country: you go straight to its page.', 'Escolhe o teu país: vais diretamente para a sua página.', 'Elige tu país: llegas directamente a su página.', 'اختر بلدك: ستنتقل مباشرة إلى صفحته.'],
+  '5 étapes simples, depuis ton téléphone': ['5 simple steps, from your phone', '5 passos simples, a partir do teu telemóvel', '5 pasos sencillos, desde tu teléfono', '5 خطوات بسيطة من هاتفك'],
+  'Registres de gouvernance': ['Governance registers', 'Registos de governação', 'Registros de gobernanza', 'سجلات الحوكمة'],
+  'Opérationnel': ['Operational', 'Operacional', 'Operativo', 'جاهز للتشغيل'],
+  'Sur accompagnement': ['Assisted on request', 'Com acompanhamento', 'Con acompañamiento', 'بمرافقة'],
+  'Mon': ['My', 'O meu', 'Mi', 'رقمي'],
   'Accueil': ['Home', 'Início', 'Inicio', 'الرئيسية'],
   'Créer': ['Create', 'Criar', 'Crear', 'إنشاء'],
   'Gérer': ['Manage', 'Gerir', 'Gestionar', 'إدارة'],
