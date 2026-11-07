@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { createFileRoute } from '@tanstack/react-router';
 import { Download, ShieldCheck } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { C5Head } from '@/one/v5/Shell';
+import { PublicShell } from '@/one/v5/PublicShell';
 import { downloadSharedDocument, getSharedDocument } from '@/one/sharing.functions';
 
 export const Route = createFileRoute('/partage/$token')({
@@ -21,7 +22,7 @@ const STATE: Record<string, string> = { EXPIRED: 'Ce lien a expiré.', REVOKED: 
 function Shared() {
   const r = Route.useLoaderData(); const { token } = Route.useParams();
   const [busy, setBusy] = useState(false); const [msg, setMsg] = useState(''); const [err, setErr] = useState('');
-  if (!r.ok) return <main className="mx-auto min-h-screen max-w-xl bg-background p-6 text-foreground"><h1 className="mb-3 text-2xl font-bold">Document partagé</h1><p role="alert" className="text-destructive">Ce lien de partage n’est pas valide.</p></main>;
+  if (!r.ok) return <PublicShell><C5Head eyebrow="Sankofa One" title="Document partagé" /><section className="c5-panel pg-narrow"><p role="alert" className="pg-error">Ce lien de partage n’est pas valide.</p></section></PublicShell>;
   async function download() {
     setBusy(true); setErr(''); setMsg('');
     try {
@@ -31,17 +32,18 @@ function Shared() {
       setMsg('Téléchargement effectué. L’entreprise voit ce téléchargement dans son journal.');
     } catch (e) { setErr(e instanceof Error ? e.message : 'Téléchargement impossible.'); } finally { setBusy(false); }
   }
-  return <main className="mx-auto min-h-screen max-w-xl bg-background p-6 text-foreground">
-    <h1 className="mb-1 text-2xl font-bold">Document partagé</h1>
-    {r.state === 'ACTIVE' && <><p className="mb-4 text-muted-foreground">{r.business} partage ce document avec {r.recipient}.</p>
-    <div className="mb-4 grid gap-1 rounded-lg border border-border p-4 text-sm">
-      <strong className="text-base">{r.name}</strong>
+  return <PublicShell>
+    <C5Head eyebrow="Sankofa One · Coffre" title="Document partagé" sub={r.state === 'ACTIVE' ? `${r.business} partage ce document avec ${r.recipient}.` : undefined} />
+    <section className="c5-panel pg-narrow" style={{ display: 'grid', gap: 12 }}>
+    {r.state === 'ACTIVE' && <div style={{ display: 'grid', gap: 4, fontSize: 14 }}>
+      <strong style={{ fontSize: 16 }}>{r.name}</strong>
       <span>Version {r.version} · {Math.max(1, Math.round(r.size / 1024))} Ko</span>
       <span>Valable jusqu’au {new Date(r.expiresAt).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' })} · {r.remaining} téléchargement{r.remaining > 1 ? 's' : ''} restant{r.remaining > 1 ? 's' : ''}</span>
-      <span className="flex items-center gap-1 break-all text-muted-foreground"><ShieldCheck size={14} />Empreinte : {r.checksum.slice(0, 16)}…</span>
-    </div></>}
-    {r.state === 'ACTIVE' ? <Button onClick={download} disabled={busy}><Download size={16} />{busy ? 'Téléchargement…' : 'Télécharger'}</Button> : <p role="alert" className="text-destructive">{STATE[r.state]}</p>}
-    {msg && <p role="status" className="mt-3 text-sm">{msg}</p>}{err && <p role="alert" className="mt-3 text-sm text-destructive">{err}</p>}
-    <p className="mt-6 text-xs text-muted-foreground">Accès confidentiel réservé au destinataire. Ce partage ne vaut ni certification ni validation officielle du document.</p>
-  </main>;
+      <span className="c5-note" style={{ display: 'flex', gap: 4, alignItems: 'center', overflowWrap: 'anywhere' }}><ShieldCheck size={14} />Empreinte : {r.checksum.slice(0, 16)}…</span>
+    </div>}
+    {r.state === 'ACTIVE' ? <button className="c5-btn" onClick={() => void download()} disabled={busy}><Download size={16} />{busy ? 'Téléchargement…' : 'Télécharger'}</button> : <p role="alert" className="pg-error">{STATE[r.state]}</p>}
+    {msg && <p role="status" className="pg-check ok">{msg}</p>}{err && <p role="alert" className="pg-error">{err}</p>}
+    <p className="c5-note">Accès confidentiel réservé au destinataire. Ce partage ne vaut ni certification ni validation officielle du document.</p>
+    </section>
+  </PublicShell>;
 }

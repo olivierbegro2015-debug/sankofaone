@@ -1,4 +1,6 @@
-import { createFileRoute, Link } from '@tanstack/react-router';
+import { createFileRoute } from '@tanstack/react-router';
+import { C5Head } from '@/one/v5/Shell';
+import { PublicShell } from '@/one/v5/PublicShell';
 import { getTrackingStatus } from '@/one/tracking.functions';
 
 export const Route = createFileRoute('/suivi/$token')({
@@ -17,17 +19,18 @@ export const Route = createFileRoute('/suivi/$token')({
 function Suivi() {
   const r = Route.useLoaderData();
   const d = (x: string) => new Date(x).toLocaleDateString('fr-FR', { dateStyle: 'long' });
-  return <main className="mx-auto max-w-xl p-6 min-h-screen bg-background text-foreground">
-    <h1 className="text-2xl font-bold mb-4">Suivi de dossier Sankofa One</h1>
-    {!r.ok ? <p role="alert" className="text-destructive">Ce QR code n’est pas valide ou le document n’existe plus.</p> : <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 rounded-lg border border-border p-4">
-      <dt className="font-semibold">Entreprise</dt><dd>{r.business}</dd>
-      <dt className="font-semibold">Document</dt><dd>{r.document} (v{r.version})</dd>
-      <dt className="font-semibold">Catégorie</dt><dd>{r.category}</dd>
-      <dt className="font-semibold">Ajouté le</dt><dd>{d(r.createdAt)}</dd>
-      <dt className="font-semibold">Statut du dossier</dt><dd>{r.status ? `${r.status} (${d(r.statusAt!)})` : 'Aucun dossier de formalisation'}</dd>
-      <dt className="font-semibold">Empreinte</dt><dd><code>{r.checksum}…</code></dd>
+  return <PublicShell>
+    <C5Head eyebrow="Sankofa One · Vérification" title="Suivi de dossier" />
+    <section className="c5-panel pg-narrow" style={{ display: 'grid', gap: 12 }}>
+    {!r.ok ? <p role="alert" className="pg-error">Ce QR code n’est pas valide ou le document n’existe plus.</p> : <dl className="pg-summary">
+      <dt>Entreprise</dt><dd>{r.business}</dd>
+      <dt>Document</dt><dd>{r.document} (v{r.version})</dd>
+      <dt>Catégorie</dt><dd>{r.category}</dd>
+      <dt>Ajouté le</dt><dd>{d(r.createdAt)}</dd>
+      <dt>Statut du dossier</dt><dd>{r.status ? `${r.status} (${d(r.statusAt!)})` : 'Aucun dossier de formalisation'}</dd>
+      <dt>Empreinte</dt><dd><code>{r.checksum}…</code></dd>
     </dl>}
-    <p className="mt-4 text-sm text-muted-foreground">Ce statut est un suivi interne Sankofa One ; il ne remplace pas une attestation officielle.</p>
-    <Link to="/" className="mt-4 inline-block underline">Retour à l’accueil</Link>
-  </main>;
+    <p className="c5-note">Ce statut est un suivi interne Sankofa One ; il ne remplace pas une attestation officielle.</p>
+    </section>
+  </PublicShell>;
 }
