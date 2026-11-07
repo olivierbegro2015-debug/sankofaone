@@ -30,8 +30,9 @@ import { COUNTRIES } from '@/one/countries';
 import { ArrowLeft, Mic, MessageCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import '@/one/simulator.css';
-import '@/one/noir.css';
-import '@/one/v5.css';
+import { C5Shell, publicNav } from '@/one/v5/Shell';
+import { L } from '@/one/appI18n';
+import { useUiLang } from '@/one/useUiLang';
 
 export const Route = createFileRoute('/djeli')({
   validateSearch: (s: Record<string, unknown>): { country?: string; lang?: string } => ({
@@ -61,6 +62,7 @@ export const Route = createFileRoute('/djeli')({
 
 function DjeliPage() {
   const chat = useRef<DjeliChatHandle>(null);
+  const { lang: uiLang, setLang: setUiLang } = useUiLang();
   const [country, setCountry] = useState('CI');
   const [fixedCountry, setFixedCountry] = useState(false);
   const [kind, setKind] = useState<'fr' | 'modern' | 'trad'>('fr');
@@ -80,30 +82,29 @@ function DjeliPage() {
   const tu = useDjeliTradUi(kind === 'trad' ? chosen : undefined);
   const topics = tu ? [tu.topic1, tu.topic2, tu.topic3, tu.topic4, tu.topic5, tu.topic6] : t.topics;
   const writeAbout = tu?.writeAbout ?? t.writeAbout, voiceAbout = tu?.voiceAbout ?? t.voiceAbout;
-  return <div className="sim djeli-page" style={{ ['--one-kente' as string]: flagBand(country) }}>
-    <header className="sim-top sim-top-light"><Link to="/" aria-label="Accueil Sankofa One"><img src={logoImage} alt="Sankofa One by Legalis Africa" width={1146} height={226} /></Link><Button asChild variant="ghost"><Link to="/"><ArrowLeft size={16} />{t.home}</Link></Button></header>
-    <section className="djeli-hero">
+  return <C5Shell active="djeli" country={country} onNav={id => publicNav(id, country)} lang={uiLang} setLang={setUiLang} footer={<div className="c5-footer-wrap"><SiteFooter /></div>}>
+    <section className="c5-panel c5-djeli-hero" style={{ ['--one-kente' as string]: flagBand(country) }}>
       <img src={PERSONA_IMG[who.image]} alt={`${who.name}, ${who.role} (tradition ${who.people})`} width={1024} height={1024} />
       <div lang={official} dir={official === 'ar' ? 'rtl' : undefined}>
-        <span className="djeli-chip">{t.chip}</span>
-        <h1>{t.hello} <b>{personaName(country, official)}</b>.</h1>
-        <p>{t.sub}</p>
+        <p className="c5-eyebrow">{t.chip}</p>
+        <h1 className="c5-headline">{t.hello} <em>{personaName(country, official)}</em>.</h1>
+        <p className="c5-sub">{t.sub}</p>
       </div>
     </section>
-    <section id="djeli-start" className="djeli-start" aria-labelledby="djeli-start-title">
-      <h2 id="djeli-start-title">{t.start}</h2>
-      <div className="djeli-start-row" role="group" aria-label="Langue">
-        {[official, ...trad].map(l => <Button key={l} type="button" variant={chosen === l ? 'default' : 'outline'} aria-pressed={chosen === l} onClick={() => { setLang(l); setKind(l === official ? 'fr' : 'trad'); }}>{languageName(l)}</Button>)}
+    <section id="djeli-start" className="c5-panel" aria-labelledby="djeli-start-title">
+      <h2 id="djeli-start-title" className="c5-panel-title">{t.start}</h2>
+      <div className="c5-chips-row" role="group" aria-label="Langue">
+        {[official, ...trad].map(l => <button key={l} type="button" className="c5-opt c5-opt-sm" aria-pressed={chosen === l} onClick={() => { setLang(l); setKind(l === official ? 'fr' : 'trad'); }}>{languageName(l)}</button>)}
       </div>
-      <details><summary className="cursor-pointer py-2">{t.modern}</summary><div className="djeli-start-row">{INTERNATIONAL_LANGS.filter(l => l !== official).map(l => <Button key={l} type="button" size="sm" variant={chosen === l ? 'default' : 'outline'} onClick={() => { setLang(l); setKind('modern'); }}>{languageName(l)}</Button>)}</div></details>
-      {!fixedCountry && <label className="djeli-start-field">{t.country}<select value={country} onChange={e => { const c = e.target.value; setCountry(c); setLang(officialLang(c)); if (!(COUNTRY_LANGUAGES[c] ?? []).length && kind === 'trad') setKind('fr'); }}>{[...COUNTRIES].sort((a, b) => a.name.localeCompare(b.name, 'fr')).map(c => <option key={c.code} value={c.code}>{c.name}</option>)}</select></label>}
-      <div className="djeli-start-row">
-        <Button type="button" className="min-h-14" onClick={() => chat.current?.begin(chosen, 'voice')}><Mic size={24} />{tu?.speak ?? t.voice}</Button>
-        <Button type="button" variant="outline" className="min-h-14" onClick={() => chat.current?.begin(chosen, 'text')}><MessageCircle size={20} />{tu?.writeAbout ?? t.write}</Button>
+      <details className="c5-more"><summary>{t.modern}</summary><div className="c5-chips-row">{INTERNATIONAL_LANGS.filter(l => l !== official).map(l => <button key={l} type="button" className="c5-opt c5-opt-sm" aria-pressed={chosen === l} onClick={() => { setLang(l); setKind('modern'); }}>{languageName(l)}</button>)}</div></details>
+      {!fixedCountry && <label className="c5-field">{t.country}<select value={country} onChange={e => { const c = e.target.value; setCountry(c); setLang(officialLang(c)); if (!(COUNTRY_LANGUAGES[c] ?? []).length && kind === 'trad') setKind('fr'); }}>{[...COUNTRIES].sort((a, b) => a.name.localeCompare(b.name, 'fr')).map(c => <option key={c.code} value={c.code}>{c.name}</option>)}</select></label>}
+      <div className="c5-actions">
+        <button type="button" className="c5-btn c5-btn-lg" onClick={() => chat.current?.begin(chosen, 'voice')}><Mic size={22} />{tu?.speak ?? t.voice}</button>
+        <button type="button" className="c5-btn secondary c5-btn-lg" onClick={() => chat.current?.begin(chosen, 'text')}><MessageCircle size={19} />{tu?.writeAbout ?? t.write}</button>
       </div>
-      <div className="djeli-topics" aria-label={t.topicsLabel} lang={tu ? chosen : undefined}>{topics.map(x => <div key={x} className="djeli-topic"><Button variant="outline" className="djeli-topic-text" onClick={() => chat.current?.startTopic(x, 'text')} title={`${writeAbout} : ${x}`}><MessageCircle size={16} />{x}</Button><Button variant="ghost" size="icon" aria-label={`${voiceAbout} : ${x}`} title={`${voiceAbout} : ${x}`} onClick={() => chat.current?.startTopic(x, 'voice')}><Mic size={16} /></Button></div>)}</div>
     </section>
-    <main className="sim-main sim-solo djeli-chat-wrap"><DjeliChat ref={chat} preferredLang={chosen} country={country} /></main>
-  <SiteFooter />
-  </div>;
+    <div className="c5-opts c5-topics" aria-label={t.topicsLabel} lang={tu ? chosen : undefined}>{topics.map(x => <div key={x} className="c5-opt c5-topic"><button type="button" className="c5-topic-text" onClick={() => chat.current?.startTopic(x, 'text')} title={`${writeAbout} : ${x}`}><MessageCircle size={16} />{x}</button><button type="button" className="c5-iconbtn" aria-label={`${voiceAbout} : ${x}`} title={`${voiceAbout} : ${x}`} onClick={() => chat.current?.startTopic(x, 'voice')}><Mic size={15} /></button></div>)}</div>
+    <p className="c5-note">{L('L’assistant explique et prépare ; il ne remplace pas une validation juridique ou fiscale.')} <a href="/whatsapp">WhatsApp →</a></p>
+    <section className="c5-panel c5-djeli-chat"><DjeliChat ref={chat} preferredLang={chosen} country={country} /></section>
+  </C5Shell>;
 }

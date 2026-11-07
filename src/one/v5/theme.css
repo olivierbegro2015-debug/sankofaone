@@ -306,3 +306,15 @@
 .c5-row-total { font-weight: 800; }
 .c5-card-on { border: 2px solid var(--c5-accent) !important; background: var(--c5-soft) !important; }
 .c5-card p { margin: 0; }
+
+/* ---------- Djeli (P15) ---------- */
+.c5-djeli-hero { display: grid; grid-template-columns: 150px 1fr; gap: 22px; align-items: center; border-top: 5px solid transparent; border-image: var(--one-kente) 1; }
+.c5-djeli-hero img { width: 150px; height: 150px; object-fit: cover; border-radius: 18px; }
+.c5-chips-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 10px; }
+.c5 .c5-opt-sm { padding: 9px 14px; font-size: 13px; border-radius: 999px; }
+.c5-more > summary { cursor: pointer; font-size: 13px; color: var(--c5-a2); font-weight: 700; padding: 6px 0; }
+.c5-btn-lg { min-height: 54px; padding: 14px 22px; font-size: 15px; }
+.c5-topics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.c5 .c5-topic { padding: 8px 8px 8px 14px; justify-content: space-between; cursor: default; }
+.c5 .c5-topic-text { border: 0; background: none; color: var(--c5-ink); font-weight: 700; font-size: 13.5px; text-align: left; display: flex; gap: 8px; align-items: center; cursor: pointer; padding: 6px 0; flex: 1; }
+@media (max-width: 860px) { .c5-djeli-hero { grid-template-columns: 90px 1fr; } .c5-djeli-hero img { width: 90px; height: 90px; } .c5-topics { grid-template-columns: 1fr; } }
