@@ -41,7 +41,7 @@ export function CountryMenu({ country }: { country: string }) {
   const choose = (code: string) => { try { sessionStorage.setItem('sankofa.country', code); } catch { /* ignore */ } window.location.href = `/pays/${code}`; };
   return <Select value={country} onValueChange={choose}>
     <SelectTrigger className="c5-pill c5-country-menu h-auto w-auto gap-2 rounded-full shadow-none" aria-label={`${L('Choisir pays')} : ${countryName(country)}`}>
-      <span className="flex items-center gap-2"><CountryFlag code={country} className="c5-flag-sm" /><span className="c5-pill-name">{countryName(country)}</span></span>
+      <div className="flex items-center gap-2"><CountryFlag code={country} className="c5-flag-sm" /><span className="c5-pill-name">{countryName(country)}</span></div>
     </SelectTrigger>
     <SelectContent className="max-h-80" position="popper" align="end">
       {sorted.map(c => <SelectItem key={c.code} value={c.code} textValue={c.name}>

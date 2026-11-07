@@ -17,7 +17,7 @@ export function vividFlagColors(code: string): string[] {
 }
 
 /** Light colours (yellow, light blue…) are darkened so white text on buttons stays readable. */
-const readable = (hex: string) => luminance(hex) > 0.18 ? `color-mix(in oklch, ${hex} ${luminance(hex) > 0.45 ? 58 : 74}%, black)` : hex;
+const readable = (hex: string) => luminance(hex) > 0.18 ? `color-mix(in oklch, ${hex} ${luminance(hex) > 0.45 ? 62 : 86}%, black)` : hex;
 
 export function countryTheme(code: string): Record<string, string> {
   const all = FLAG_COLORS[code] ?? FLAG_COLORS['CI']!;
@@ -33,7 +33,7 @@ export function countryTheme(code: string): Record<string, string> {
     '--c5-cta': `linear-gradient(95deg, ${accent}, color-mix(in oklch, ${accent} 76%, black))`,
     '--c5-soft': `color-mix(in oklch, ${main} 11%, white)`,
     '--c5-glow': `color-mix(in oklch, ${second} 13%, white)`,
-    '--c5-top': `color-mix(in oklch, ${main} 24%, oklch(0.17 0.03 262))`,
+    '--c5-top': `color-mix(in oklch, ${main} 26%, oklch(0.16 0 0))`,
     '--c5-pattern': `repeating-linear-gradient(90deg, ${stripes})`,
     '--tone-orange': accent,
     '--tone-orange-bg': `color-mix(in oklch, ${main} 12%, white)`,
