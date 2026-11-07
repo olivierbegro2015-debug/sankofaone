@@ -289,4 +289,4 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] SMS second facteur : connecter Twilio
 - [x] Corriger « CDC-CI Capital »
 - [x] Menu « Découvrir » : même police que « Accueil »
-- [ ] « Créer une association / ONG » dans Créer ; retirer le titre Découvrir
+- [x] « Créer une association / ONG » dans Créer ; retirer le titre Découvrir
