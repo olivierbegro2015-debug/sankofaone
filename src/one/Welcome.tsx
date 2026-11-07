@@ -22,9 +22,9 @@ import { FIXED_PEGS_PER_EUR, localTariff, NATIONAL_WORDS, type Rates } from './c
 import { getRates } from './exchange.functions';
 import * as Flags from 'country-flag-icons/react/3x2';
 import { NationalRequirements } from './NationalRequirements';
-import { LayoutGrid, Route } from 'lucide-react';
+import { LayoutGrid } from 'lucide-react';
 import { C5Head, C5Shell, CountryFlag, publicNav, type C5Nav } from './v5/Shell';
-import { AudienceBand, AutomationPanel, CtaLink, HeroV31, JourneyStrip, ModulesGrid, PlatformsPanel, ReceivePanel, SpaceTiles } from './v5/V31';
+import { AudienceBand, CtaLink, HeroV31, JourneyPath, PlatformsPanel, ReceivePanel, SpaceTiles } from './v5/V31';
 import { countryCapability } from './countryCapability';
 import { L } from './appI18n';
 
@@ -154,7 +154,7 @@ export function Welcome({ country }: { country?: string } = {}) {
     { amount: 15000, title: t.pme, items: ivorian ? planFeatures(lang, 1) : [national.secure], cta: w.sub, href: '/?offre=PME&mode=signup#acces', month: true, mode: 'signup' as Mode },
   ];
 
-  return <C5Shell active="home" country={shellCountry} onNav={nav} lang={lang} setLang={setLang} footer={<><p className="c5-proto">{L('Aucune donnée ni formalité n’est transmise sans ta confirmation · Logo officiel Sankofa One · Périmètre juridique selon le Country Pack validé.')}</p><div className="c5-footer-wrap"><SiteFooter /></div></>}>
+  return <C5Shell active="home" country={shellCountry} onNav={nav} lang={lang} setLang={setLang} footer={<div className="c5-footer-wrap"><SiteFooter /></div>}>
     {view === 'login' ? <>
       <C5Head eyebrow={L('ONE ID · Connexion')} title={L('Un seul compte pour toutes tes activités')} sub={L('Crée ou retrouve ton compte pour conserver ton dossier sur tous tes appareils.')} />
       <section className="c5-panel c5-auth" id="acces">
@@ -188,20 +188,18 @@ export function Welcome({ country }: { country?: string } = {}) {
         title={<>{L('Formalise ton activité')}<br />{L('en')} <em>{L('5 minutes')}</em></>}
         tagline={L('Simple · Rapide · Depuis ton téléphone')}
         actions={<><CtaLink href={simHref}>{L('Je formalise mon activité')}</CtaLink><CtaLink secondary onClick={() => openLogin('signup')}>{L('Créer mon compte')}</CtaLink></>}
-        note={capability?.level === 'PILOT' ? L('Pays pilote : ton dossier est prêt en quelques minutes ; le dépôt officiel suit après contrôle et selon les délais de l’autorité.') : L('Accompagnement assisté : découverte et orientation disponibles ; les démarches locales sont préparées avec un expert après validation du Country Pack.')}
-      ><JourneyStrip compact /></HeroV31>
+      />
 
-      <div className="v31-section-head"><span className="v31-block-icon"><Route size={18} /></span><h2>{L('Parcours de formalisation ultra-simplifié')} <small>{L('(cœur de Sankofa One)')}</small></h2></div>
-      <div className="v31-journey-row"><JourneyStrip /><ReceivePanel ohada={c ? c.ohada : true} /></div>
+      <JourneyPath />
+      <ReceivePanel country={selectedCountry} wide />
 
       <div className="v31-section-head"><span className="v31-block-icon"><LayoutGrid size={18} /></span><h2>{L('Un espace, de la création à la croissance')}</h2></div>
       <SpaceTiles onCreate={() => { window.location.href = simHref; }} onManage={() => openLogin('signin')} onSecure={() => openLogin('signin')} onGrow={() => openLogin('signin')} />
 
-      <div className="v31-duo"><AutomationPanel /><ModulesGrid onOpen={() => openLogin('signin')} /></div>
       <PlatformsPanel />
 
       {c && <section className="c5-panel" aria-label={c.name}>
-        <div className="c5-country-head"><CountryFlag code={c.code} className="c5-flag-lg" /><div><p className="c5-eyebrow">Sankofa One</p><h2>{c.name}</h2></div><span className="c5-badge">{c.ohada ? t.ohada : t.notOhada}</span>{capability && <span className="c5-badge warm">{capability.level === 'PILOT' ? L('Pilote') : L('Assisté')}</span>}</div>
+        <div className="c5-country-head"><CountryFlag code={c.code} className="c5-flag-lg" /><div><p className="c5-eyebrow">Sankofa One</p><h2>{c.name}</h2></div><span className="c5-badge">{c.ohada ? t.ohada : t.notOhada}</span></div>
         <div className="c5-rows">
           <div className="c5-row"><span>{t.authority}<small>{pack?.source && <a href={pack.source} target="_blank" rel="noreferrer">{new URL(pack.source).hostname} ↗</a>}</small></span><span className="c5-badge warm">{pack?.authority ?? '—'}{!pack?.confirmed && ` · ${t.toConfirm}`}</span></div>
           <div className="c5-row"><span>{t.currency}</span><span className="c5-badge">{currencyLabel(c.currency)} · {c.currency}</span></div>
