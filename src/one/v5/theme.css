@@ -321,3 +321,37 @@
 @media (max-width: 860px) { .c5-djeli-hero { grid-template-columns: 90px 1fr; } .c5-djeli-hero img { width: 90px; height: 90px; } .c5-topics { grid-template-columns: 1fr; } }
 .c5 .one-r-btn.one-r-primary { background: var(--c5-accent) !important; color: var(--c5-on-accent) !important; border-color: var(--c5-accent) !important; box-shadow: none !important; }
 .c5 .one-tabs button span { background: var(--c5-soft) !important; color: var(--c5-ink) !important; }
+
+/* ---------- P06–P09 Dossier express ---------- */
+.c5-express > * + * { margin-top: 16px; }
+.c5-express-steps { margin-top: 22px !important; }
+.c5-express-steps li { padding: 0; border: 0; background: none; }
+.c5-express-steps button { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.c5-express-steps button:disabled { cursor: default; opacity: .75; }
+.c5-express-card form { display: grid; gap: 18px; }
+.c5-express-card .c5-panel-title { margin: 0; }
+.c5-express-card .c5-actions { margin-top: 2px; }
+.c5-span { grid-column: 1 / -1; }
+.c5-hint { font-weight: 500; font-size: 11.5px; color: var(--c5-muted); }
+.c5-field input[readonly] { background: var(--c5-canvas); color: var(--c5-muted); }
+.c5-file { position: relative; overflow: hidden; width: fit-content; }
+.c5-file input[type='file'] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.c5-file:focus-within { outline: 3px solid var(--c5-a2); outline-offset: 2px; }
+.c5-scan { display: grid; gap: 14px; }
+.c5-scan-result { display: grid; gap: 14px; padding: 16px; border: 1px solid var(--c5-line); border-radius: 14px; }
+.c5-upload { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.c5-upload .c5-field { flex: 1 1 240px; }
+.c5-more { border: 1px solid var(--c5-line); border-radius: 12px; padding: 12px 16px; }
+.c5-more summary { cursor: pointer; font-weight: 700; font-size: 13.5px; color: var(--c5-ink); }
+.c5-more[open] summary { margin-bottom: 14px; }
+.c5-check { display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; line-height: 1.5; color: var(--c5-ink); }
+.c5-check input { margin-top: 3px; width: 18px; height: 18px; accent-color: var(--c5-accent); flex: none; }
+.c5-note svg { vertical-align: -2px; }
+@media (max-width: 860px) {
+  .c5-express-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .c5-express-steps button { padding: 8px 6px; font-size: 11px; }
+  .c5-express-card .c5-form { grid-template-columns: 1fr; }
+  .c5-express-card .c5-btn { width: 100%; }
+  .c5-file { width: 100%; }
+}
+.c5-note-flex { display: flex; gap: 9px; align-items: flex-start; } .c5-note-flex svg { flex: none; margin-top: 2px; }

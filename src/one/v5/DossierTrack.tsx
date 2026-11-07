@@ -1,7 +1,8 @@
 // P06–P09 step strip and P10 « Suivre mon dossier », rendered from persisted record data only.
 import { FolderOpen, MessageCircle } from 'lucide-react';
 import { L } from '../appI18n';
-import type { RecordItem } from '../types';
+import type { DocumentItem, RecordItem } from '../types';
+import { expressResumeStep } from './express';
 import { TRACK_BADGE, dossierReference, trackStates } from './track';
 
 const EXPRESS = ['1. Ton projet', '2. Informations', '3. Documents', '4. Validation'];
@@ -12,9 +13,8 @@ export function DossierSteps({ current }: { current: number }) {
 }
 
 /** Express step reached by a formalization record, from its persisted fields and status. */
-export function expressStep(record: RecordItem | undefined): number {
-  if (!record) return 0;
-  return record.status === 'DRAFT' ? 1 : 4;
+export function expressStep(record: RecordItem | undefined, documents: DocumentItem[] = []): number {
+  return expressResumeStep(record, documents);
 }
 
 export function DossierTrack({ record, onDocuments, onAdvisor }: { record?: RecordItem; onDocuments: () => void; onAdvisor: () => void }) {

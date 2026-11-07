@@ -249,5 +249,5 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] P15 Djeli (intentions + garde-fous), P19 WhatsApp (aperçu, inactif)
 - [x] P16 centre opérateur (file), P17 traitement dossier, P18 Country Packs (54/17/37)
 - [x] Tests 54/17/37, file opérateur, navigation ; vérification visuelle
-- [ ] Formulaire de dossier (P07–P09) entièrement redessiné écran par écran — le formulaire guidé existant est conservé dans la fenêtre de dossier
+- [x] Formulaire de dossier (P07–P09) redessiné écran par écran dans l’espace Créer (projet, informations, documents, validation) ; l’ancienne fenêtre de création est retirée
 - [ ] Connecteurs CEPICI, WhatsApp Business (Meta), FNE — bloqués sans convention/identifiants

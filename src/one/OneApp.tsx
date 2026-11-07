@@ -40,7 +40,8 @@ import { OfflineBar } from './OfflineBar';
 import { registerOfflineApp } from './pwa';
 import { C5Card, C5Head, C5Shell, useC5Theme, type C5Nav, type C5Theme } from './v5/Shell';
 import { CountryPicker } from './v5/CountryPicker';
-import { DossierSteps, DossierTrack, expressStep } from './v5/DossierTrack';
+import { DossierSteps, DossierTrack } from './v5/DossierTrack';
+import { DossierExpress } from './v5/DossierExpress';
 import { persona } from './djeliPersona';
 
 const spaces = [
@@ -74,6 +75,7 @@ export default function OneApp() {
   const [ledgerOpen, setLedgerOpen] = useState(false);
   const [advanced, setAdvanced] = useState(false);
   const [dialog, setDialog] = useState<{ kind: ResourceKind; item?: RecordItem } | null>(null);
+  const [express, setExpress] = useState<string | null>(null); // 'new', a formalization id, or null = latest dossier
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState('');
@@ -125,7 +127,7 @@ export default function OneApp() {
     }
   }, [activeId]);
   useEffect(() => { void registerOfflineApp(); startDjeliFill(); }, []);
-  useEffect(() => { setWorkspace(null); setDialog(null); setSearch(''); void refresh(); }, [refresh]);
+  useEffect(() => { setWorkspace(null); setDialog(null); setExpress(null); setSearch(''); void refresh(); }, [refresh]);
   useEffect(() => {
     const onHash = () => { const next = initialSpace(); setSpace(next); };
     addEventListener('hashchange', onHash);
@@ -228,13 +230,19 @@ export default function OneApp() {
         </div>
       </>)}
 
-      {space === 'create' && <>
-        <C5Head eyebrow={L('Dossier express')} title={formalization && formalization.status !== 'DRAFT' ? L('Ton dossier est envoyé') : L('Prépare ton dossier en 4 étapes')} sub={L('Ton projet, tes informations, tes documents, puis une vérification avant envoi. Ton dossier est sauvegardé à chaque étape.')} />
-        <DossierSteps current={expressStep(formalization)} />
-        <div className="c5-actions">{formalization ? <button className="c5-btn" onClick={() => setDialog({ kind: 'formalizations', item: formalization })}>{formalization.status === 'DRAFT' ? L('Continuer mon dossier') : L('Voir mon dossier')} →</button> : <button className="c5-btn" onClick={() => openNew('formalizations')}>{L('Commencer mon dossier')} →</button>}<button className="c5-btn secondary" onClick={() => go('documents')}>{L('Mes documents')}</button></div>
-        <DossierTrack record={formalization} onDocuments={() => go('documents')} onAdvisor={() => go('djeli')} />
-        <details className="c5-advanced" id="c5-advanced"><summary>{L('Toutes mes démarches')}</summary><RecordsView key={`${activeId}-formalizations`} kind="formalizations" business={business} items={records.filter(r => r.kind === 'formalizations')} documents={current.documents} onRefresh={() => void refresh()} onCreate={() => openNew('formalizations')} onEdit={item => setDialog({ kind: item.kind, item })} /></details>
-      </>}
+      {space === 'create' && (() => {
+        const target = express === 'new' ? undefined : express ? records.find(r => r.id === express) : formalization;
+        const editing = express === 'new' || !target || target.status === 'DRAFT';
+        return <>
+          {editing ? <DossierExpress key={`${activeId}-${express === 'new' ? 'new' : target?.id ?? 'new'}`} business={business} record={target} documents={current.documents} lang={lang} contactDefault={session.user.email} onRefresh={refresh} onCreated={id => setExpress(id)} />
+          : <>
+            <C5Head eyebrow={L('Dossier express')} title={L('Ton dossier est envoyé')} sub={L('LEGALIS AFRICA contrôle ton dossier. Tu suis chaque étape ici, jusqu’à la preuve officielle.')} />
+            <DossierSteps current={4} />
+            <DossierTrack record={target} onDocuments={() => go('documents')} onAdvisor={() => go('djeli')} />
+          </>}
+          <details className="c5-advanced" id="c5-advanced"><summary>{L('Toutes mes démarches')}</summary><RecordsView key={`${activeId}-formalizations`} kind="formalizations" business={business} items={records.filter(r => r.kind === 'formalizations')} documents={current.documents} onRefresh={() => void refresh()} onCreate={() => { setExpress('new'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} onEdit={item => { setExpress(item.id); window.scrollTo({ top: 0, behavior: 'smooth' }); }} /></details>
+        </>;
+      })()}
 
       {(space === 'manage' || space === 'secure' || space === 'grow') && <>
         <C5Head eyebrow={intents[space].head[0]} title={intents[space].head[1]} sub={intents[space].head[2]} />

@@ -53,7 +53,9 @@ describe('Ivorian engine flow with explicitly fictional evidence', () => {
     const staff = createEngine(database(true) as never, { ...actor, name: 'Staff test' });
     const created = await client.handle('POST', path, { title: 'TEST parcours', data: { companyName: 'TEST', legalForm: 'SARL', activity: 'Conseil', address: 'Abidjan', manager: 'TEST', identityDocumentId: docIds[0], seatDocumentId: docIds[1], constitutionDocumentId: docIds[2] } }) as any;
     expect(created.status).toBe('DRAFT');
-    const submitted = await client.handle('PATCH', `${path}/${created.id}`, { status: 'IN_REVIEW' }) as any;
+    await expect(client.handle('PATCH', `${path}/${created.id}`, { status: 'IN_REVIEW' })).rejects.toMatchObject({ code: 'CONFIRMATION_REQUIRED' });
+    await expect(client.handle('PATCH', `${path}/${created.id}`, { data: { contact: 'demain' } })).rejects.toMatchObject({ code: 'INVALID_INPUT' });
+    const submitted = await client.handle('PATCH', `${path}/${created.id}`, { status: 'IN_REVIEW', data: { mandate: true, contact: '+225 07 07 07 07 07' } }) as any;
     expect(submitted.status).toBe('IN_REVIEW');
     const review = { businessId: bid, kind: 'formalizations', id: created.id, action: 'APPROVED', note: 'TEST revue - aucune validation réelle', source: 'https://www.cepici.gouv.ci/creation_entreprise' };
     await expect(staff.handle('POST', '/v2/admin/review', review)).rejects.toMatchObject({ code: 'HUMAN_VALIDATION_REQUIRED' });

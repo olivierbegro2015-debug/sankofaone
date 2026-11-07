@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest';
+import type { DocumentItem, RecordItem } from '../types';
+import { contactError, expressPieces, expressResumeStep, submitBlockers } from './express';
+
+const doc = (id: string, category = 'Identité'): DocumentItem => ({ id, businessId: 'b', name: id, category, mimeType: 'image/jpeg', size: 1, checksum: 'x', version: 1, createdAt: '' });
+const rec = (data: RecordItem['data'], status = 'DRAFT'): RecordItem => ({ id: 'r', businessId: 'b', kind: 'formalizations', title: 't', status, createdAt: '', updatedAt: '', data });
+const project = { companyName: 'Boutique Awa', activity: 'Commerce', address: 'Cocody', legalForm: 'SARLU' };
+
+describe('dossier express', () => {
+  it('only the ID document is mandatory in Côte d’Ivoire; Sankofa prepares the rest', () => {
+    const pieces = expressPieces('CI', 'SARLU', {}, []);
+    expect(pieces.filter(p => p.status === 'TO_PROVIDE').map(p => p.key)).toEqual(['identityDocumentId']);
+    expect(pieces.find(p => p.key === 'constitutionDocumentId')?.status).toBe('SANKOFA');
+  });
+  it('an EI has no statutes to provide', () => {
+    expect(expressPieces('CI', 'EI', {}, []).some(p => p.key === 'constitutionDocumentId')).toBe(false);
+  });
+  it('a generated Sankofa PDF never counts as the client’s ID document', () => {
+    expect(expressPieces('CI', 'SARLU', { identityDocumentId: 'g' }, [doc('g', 'Formalisation')])[0]!.status).toBe('TO_PROVIDE');
+    expect(expressPieces('CI', 'SARLU', { identityDocumentId: 'i' }, [doc('i')])[0]!.status).toBe('PROVIDED');
+  });
+  it('other countries never get the Ivorian list: national pieces stay to confirm', () => {
+    const pieces = expressPieces('SN', 'SARL', {}, []);
+    expect(pieces.map(p => p.key)).toEqual(['identityDocumentId', 'national']);
+    expect(pieces[1]!.status).toBe('TO_CONFIRM');
+  });
+  it('domiciliation makes the seat proof prepared by Sankofa', () => {
+    expect(expressPieces('CI', 'SARLU', { domiciliationMonths: '6' }, []).find(p => p.key === 'seatDocumentId')?.status).toBe('SANKOFA');
+  });
+  it('resumes at the first incomplete step', () => {
+    expect(expressResumeStep(undefined, [])).toBe(0);
+    expect(expressResumeStep(rec({ companyName: 'A' }), [])).toBe(0);
+    expect(expressResumeStep(rec(project), [])).toBe(1);
+    expect(expressResumeStep(rec({ ...project, manager: 'Awa' }), [])).toBe(2);
+    expect(expressResumeStep(rec({ ...project, manager: 'Awa', identityDocumentId: 'i' }), [doc('i')])).toBe(3);
+    expect(expressResumeStep(rec(project, 'IN_REVIEW'), [])).toBe(4);
+  });
+  it('blocks submission without the ID document or with another legal form', () => {
+    expect(submitBlockers(rec({ ...project, manager: 'Awa' }), 'SARLU', [])).toEqual(['Ajoute ta CNI ou ton passeport.']);
+    expect(submitBlockers(rec({ ...project, manager: 'Awa', identityDocumentId: 'i' }), 'SARL', [doc('i')])).toHaveLength(1);
+    expect(submitBlockers(rec({ ...project, manager: 'Awa', identityDocumentId: 'i' }), 'SARLU', [doc('i')])).toEqual([]);
+  });
+  it('accepts a phone or an e-mail as contact, nothing else', () => {
+    expect(contactError('')).toBe('');
+    expect(contactError('+225 07 07 07 07 07')).toBe('');
+    expect(contactError('awa@exemple.ci')).toBe('');
+    expect(contactError('demain')).not.toBe('');
+    expect(contactError('1234')).not.toBe('');
+  });
+});

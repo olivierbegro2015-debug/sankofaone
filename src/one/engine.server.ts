@@ -15,6 +15,7 @@ import { adminScope } from './adminScope';
 import { cepiciConfigured, cepiciSubmit } from './cepici.server';
 import { alertFor } from './alerts';
 import { dossierChecks, EVIDENCE_FIELDS, WORKFLOW_FIELDS, evidenceError } from './compliance';
+import { contactError } from './v5/express';
 import type { AuditItem, Business, Connector, DocumentItem, LedgerEntry, LedgerLine, RecordItem, ResourceKind, Session } from './types';
 
 type Data = Record<string, string | number | boolean>;
@@ -69,7 +70,7 @@ const validDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinit
 
 const KORA_KEYS = ['template', ...new Set(KORA_TEMPLATES.flatMap(t => t.fields.map(f => f.key)))];
 const ALLOWED_FIELDS: Record<string, readonly string[]> = {
-  formalizations: ['companyName', 'legalForm', 'manager', 'activity', 'address', 'mandate', ...EVIDENCE_FIELDS, 'idDocumentType', 'idNumber', 'idSurname', 'idGivenNames', 'idBirthDate', 'idExpiryDate', 'idNationality', 'domiciliationMonths', 'dfeRequested', 'importExportRequested', 'circuit', 'contributionType', 'capital', 'city'],
+  formalizations: ['companyName', 'legalForm', 'manager', 'contact', 'activity', 'address', 'mandate', ...EVIDENCE_FIELDS, 'idDocumentType', 'idNumber', 'idSurname', 'idGivenNames', 'idBirthDate', 'idExpiryDate', 'idNationality', 'domiciliationMonths', 'dfeRequested', 'importExportRequested', 'circuit', 'contributionType', 'capital', 'city'],
   invoices: ['client', 'description', 'quantity', 'unitPrice', 'currency'],
   contracts: KORA_KEYS,
   permits: ['sector', 'authority', 'source', 'expiryDate', 'notes'],
@@ -105,6 +106,8 @@ export function validateData(kind: ResourceKind, raw: unknown, previous?: Data):
   if (kind === 'formalizations' && result.dfeRequested !== undefined && !['', 'oui', 'non'].includes(String(result.dfeRequested))) fail(400, 'INVALID_INPUT', 'Choix DFE invalide.');
   if (kind === 'formalizations' && result.importExportRequested !== undefined && !['', 'oui', 'non'].includes(String(result.importExportRequested))) fail(400, 'INVALID_INPUT', 'Choix code import-export invalide.');
   if (kind === 'formalizations' && result.legalForm && !LEGAL_FORMS.includes(String(result.legalForm))) fail(400, 'INVALID_INPUT', 'Forme juridique non prise en charge.');
+  if (kind === 'formalizations' && contactError(result.contact)) fail(400, 'INVALID_INPUT', contactError(result.contact));
+  if (kind === 'formalizations' && result.mandate !== undefined && typeof result.mandate !== 'boolean') fail(400, 'INVALID_INPUT', 'La confirmation doit être explicite.');
   if (kind === 'registry') {
     if (!['ASSOCIATE', 'DECISION', 'AMENDMENT'].includes(String(result.entryType))) fail(400, 'INVALID_INPUT', 'Type d’inscription invalide.');
     text(result.name, 'Nom ou intitulé');
@@ -942,6 +945,7 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
         if (requiresStaffReview(kind, status)) fail(403, 'STAFF_REVIEW_REQUIRED', 'La validation interne est réservée à l’équipe Legalis Africa depuis son espace de revue.');
         if (ownerOnlyStatus(status)) owner(business);
         if (kind === 'formalizations' && status === 'IN_REVIEW') {
+          if (fields.mandate !== true) fail(409, 'CONFIRMATION_REQUIRED', 'Confirme l’exactitude de tes informations avant d’envoyer ton dossier.');
           await checkDossier(business, { ...current, data: fields });
         }
         if (kind === 'contracts' && status === 'IN_REVIEW') {

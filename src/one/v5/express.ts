@@ -1,0 +1,65 @@
+// P06–P09 « Dossier express » rules, browser-safe and deterministic.
+// They only describe what the client still has to do; the engine re-checks everything on submission.
+import { evidenceLabels } from '../compliance';
+import type { DocumentItem, RecordItem } from '../types';
+
+export type PieceStatus = 'PROVIDED' | 'TO_PROVIDE' | 'TO_CONFIRM' | 'SANKOFA';
+export type Piece = { key: string; label: string; status: PieceStatus; personal: boolean; uploadable: boolean };
+export const PIECE_BADGE: Record<PieceStatus, string> = {
+  PROVIDED: 'Fournie', TO_PROVIDE: 'À fournir', TO_CONFIRM: 'À confirmer', SANKOFA: 'En préparation par SANKOFA',
+};
+
+export const PROJECT_FIELDS = ['companyName', 'activity', 'address'] as const;
+const filled = (v: unknown) => typeof v === 'string' && v.trim().length > 0;
+
+/** A piece counts as provided only when it links to an original of this business (not a generated draft). */
+export function linkedDocument(data: Record<string, unknown>, key: string, documents: DocumentItem[]) {
+  return documents.find(d => d.id === data[key] && d.category !== 'Formalisation');
+}
+
+/** Pieces shown on P08. Only the ID document is mandatory; Sankofa prepares the rest (CI). */
+export function expressPieces(country: string, legalForm: string, data: Record<string, unknown>, documents: DocumentItem[]): Piece[] {
+  const has = (key: string) => Boolean(linkedDocument(data, key, documents));
+  const pieces: Piece[] = [{ key: 'identityDocumentId', label: 'Pièce d’identité (CNI ou passeport)', status: has('identityDocumentId') ? 'PROVIDED' : 'TO_PROVIDE', personal: true, uploadable: true }];
+  if (country !== 'CI') {
+    pieces.push({ key: 'national', label: 'Autres pièces nationales', status: 'TO_CONFIRM', personal: false, uploadable: false });
+    return pieces;
+  }
+  const domiciled = Number(data['domiciliationMonths'] ?? 0) > 0;
+  pieces.push({ key: 'seatDocumentId', label: 'Justificatif du siège / domiciliation', status: has('seatDocumentId') ? 'PROVIDED' : domiciled ? 'SANKOFA' : 'TO_CONFIRM', personal: false, uploadable: true });
+  if (legalForm !== 'EI') pieces.push({ key: 'constitutionDocumentId', label: 'Statuts et autres actes', status: has('constitutionDocumentId') ? 'PROVIDED' : 'SANKOFA', personal: false, uploadable: true });
+  for (const key of ['criminalRecordDocumentId', 'residenceDocumentId']) pieces.push({ key, label: evidenceLabels[key] ?? key, status: has(key) ? 'PROVIDED' : 'SANKOFA', personal: true, uploadable: true });
+  return pieces;
+}
+
+/** Contact is optional, but when given it must look like a phone number or an e-mail. */
+export function contactError(value: unknown): string {
+  if (value === undefined || value === '') return '';
+  const v = String(value).trim();
+  if (v.length > 120) return 'Contact trop long.';
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) return '';
+  if (/^\+?[0-9 ().-]{8,20}$/.test(v) && v.replace(/\D/g, '').length >= 8) return '';
+  return 'Indique un numéro de téléphone ou une adresse e-mail valide.';
+}
+
+/** Step to resume (0 projet, 1 informations, 2 documents, 3 validation, 4 envoyé). */
+export function expressResumeStep(record: RecordItem | undefined, documents: DocumentItem[]): number {
+  if (!record) return 0;
+  if (record.status !== 'DRAFT') return 4;
+  const d = record.data;
+  if (!PROJECT_FIELDS.every(k => filled(d[k]))) return 0;
+  if (!filled(d['manager'])) return 1;
+  if (!linkedDocument(d, 'identityDocumentId', documents)) return 2;
+  return 3;
+}
+
+/** What still blocks « Soumettre pour contrôle », mirroring the engine's dossier checks. */
+export function submitBlockers(record: RecordItem | undefined, businessLegalForm: string, documents: DocumentItem[]): string[] {
+  if (!record) return ['Enregistre d’abord ton projet.'];
+  const d = record.data, out: string[] = [];
+  if (!PROJECT_FIELDS.every(k => filled(d[k]))) out.push('Complète le nom, l’activité et l’adresse du siège.');
+  if (!filled(d['manager'])) out.push('Indique le nom du dirigeant.');
+  if (d['legalForm'] !== businessLegalForm) out.push('La forme juridique doit être celle de ton entreprise.');
+  if (!linkedDocument(d, 'identityDocumentId', documents)) out.push('Ajoute ta CNI ou ton passeport.');
+  return out;
+}
