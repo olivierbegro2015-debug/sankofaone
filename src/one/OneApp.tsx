@@ -45,6 +45,8 @@ import { DossierProgress, HeroV31, CtaLink, JourneyPath, ReceivePanel, SpaceTile
 import { journeyStep } from './v5/express';
 import { TRACK_BADGE } from './v5/track';
 import { aiLabel } from './djeliPersona';
+import { SmsGate } from './SmsSecurity';
+import { smsStatus } from './sms.functions';
 
 const spaces = [
   { id: 'create' as const, title: 'Créer', subtitle: 'Donne vie à ton projet', description: 'De ton idée à ton dossier de création, avance étape par étape.', icon: CirclePlus, color: 'orange', tag: 'Formalisation', kind: 'formalizations' as const },
@@ -67,6 +69,7 @@ function initialSpace(): Space {
 export default function OneApp() {
   const [session, setSession] = useState<Session | null>(null);
   const [initializing, setInitializing] = useState(true);
+  const [smsGate, setSmsGate] = useState<string | null>(null);
   const [activeId, setActiveId] = useState('');
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const { lang, setLang } = useUiLang();
@@ -106,7 +109,11 @@ export default function OneApp() {
     let live = true;
     const load = async (signedIn: boolean) => {
       if (!signedIn) { clearOfflinePrivateData(); if (live) { setSession(null); setWorkspace(null); setActiveId(''); setInitializing(false); } return; }
-      try { const data = await request<Session>('/v2/session'); if (live) { setSession(data); setActiveId(p => data.businesses.some(b => b.id === p) ? p : data.businesses[0]?.id || ''); } }
+      try {
+        const sms = await smsStatus().catch(() => null);
+        if (sms?.enabled && !sms.sessionVerified) { if (live) { setSmsGate(sms.phone); setInitializing(false); } return; }
+        if (live) setSmsGate(null);
+        const data = await request<Session>('/v2/session'); if (live) { setSession(data); setActiveId(p => data.businesses.some(b => b.id === p) ? p : data.businesses[0]?.id || ''); } }
       catch { if (live) setSession(null); }
       finally { if (live) setInitializing(false); }
     };
@@ -167,6 +174,7 @@ export default function OneApp() {
   }
 
   if (initializing) return <div className="c5 c5-boot" role="status"><img src={sidebarLogo} alt="Sankofa One" width={1146} height={226} /><p>{L('Ouverture de ton espace…')}</p></div>;
+  if (smsGate !== null) return <SmsGate phone={smsGate} onLogout={() => { setSmsGate(null); void supabase.auth.signOut(); }} onDone={() => { setSmsGate(null); setInitializing(true); void loadSession().catch(() => setSession(null)).finally(() => setInitializing(false)); }} />;
   if (!session) return <Welcome />;
 
   const toNav: Partial<Record<Space, C5Nav>> = { home: 'home', create: 'create', manage: 'manage', secure: 'secure', grow: 'grow', djeli: 'djeli', documents: 'dossiers', countries: 'countries', admin: 'backoffice', settings: 'settings', activity: 'settings', partner: 'settings', support: 'grow' };
