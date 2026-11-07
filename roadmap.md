@@ -17,6 +17,8 @@
 - [x] Toutes les pages aux couleurs de la charte (partenaires, fondateur, OSC, annuaire, pages légales, liens de signature/partage/suivi, mot de passe).
 - [x] Prix PAES 2026 mis en avant.
 - [x] Création d’OSC en parcours guidé automatique, comme la création d’entreprise.
+- [x] « À la fin, je reçois » complété (bail enregistré, avis de constitution, IDU, DFE/NCC et import-export en option) et adapté à chaque pays ; phrase « documents officiels délivrés… » retirée.
+- [x] WhatsApp sans « bientôt » ; orange ivoirien à la place du marron foncé ; étapes de création détaillées selon le droit de chaque pays.
 - [x] OSC, Devenir partenaire (parcours spécial) et Le fondateur dans le menu de gauche, retirés de « Informations ».
 
 ## Simplicité et accessibilité — 6 novembre

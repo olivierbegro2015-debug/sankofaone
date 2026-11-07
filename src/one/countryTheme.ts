@@ -19,6 +19,14 @@ export function vividFlagColors(code: string): string[] {
 /** Light colours (yellow, light blue…) are darkened so white text on buttons stays readable. */
 const readable = (hex: string) => luminance(hex) > 0.18 ? `color-mix(in oklch, ${hex} ${luminance(hex) > 0.45 ? 62 : 86}%, black)` : hex;
 
+/** Côte d'Ivoire: the flag orange replaces the dark brown band, hero and audience band; hero buttons turn white for contrast. */
+const IVORIAN_ORANGE: Record<string, string> = {
+  '--c5-top': 'color-mix(in oklch, #F77F00 84%, black)',
+  '--c5-gold': 'oklch(0.95 0.08 92)',
+  '--c5-hero-cta': 'linear-gradient(95deg, #ffffff, oklch(0.96 0.03 80))',
+  '--c5-hero-cta-ink': 'color-mix(in oklch, #F77F00 70%, black)',
+};
+
 export function countryTheme(code: string): Record<string, string> {
   const all = FLAG_COLORS[code] ?? FLAG_COLORS['CI']!;
   const vivid = vividFlagColors(code);
@@ -37,5 +45,6 @@ export function countryTheme(code: string): Record<string, string> {
     '--c5-pattern': `repeating-linear-gradient(90deg, ${stripes})`,
     '--tone-orange': accent,
     '--tone-orange-bg': `color-mix(in oklch, ${main} 12%, white)`,
+    ...(code === 'CI' ? IVORIAN_ORANGE : {}),
   };
 }
