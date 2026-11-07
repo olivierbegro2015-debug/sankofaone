@@ -291,3 +291,5 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Menu « Découvrir » : même police que « Accueil »
 - [x] « Créer une association / ONG » dans Créer ; retirer le titre Découvrir
 - [x] Page pays dans la langue officielle + traduction automatique des contenus nationaux dans les autres langues
+- [ ] Retirer « Liste nationale à confirmer… » et « Formulaires, timbres… à confirmer » pour l'OHADA hors CI
+- [ ] Vérifier/corriger les traductions automatiques de toutes les pages pays
