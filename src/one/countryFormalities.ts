@@ -322,4 +322,4 @@ export const FORMALITIES: Record<string, Formality> = {
     steps: ['Dépôt des actes à la Registration Division', 'Certificate of Incorporation', 'Licence auprès de la SLA', 'Enregistrement à la SRC', 'Numéro employeur SPF'] },
 };
 
-export const formality = (code = 'CI'): Formality => FORMALITIES[code] ?? FORMALITIES.CI!;
+export const formality = (code = 'CI'): Formality => FORMALITIES[code] ?? FORMALITIES['CI']!;
