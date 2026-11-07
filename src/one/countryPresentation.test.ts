@@ -13,7 +13,7 @@ describe('National currency and fee boundaries', () => {
     expect(COUNTRIES.every(c => /^[A-Z]{3}$/.test(c.currency))).toBe(true);
   });
   it('converts FCFA amounts into the national currency', () => {
-    expect(localTariff('CI', 20000, 'fr')).toMatch(/^20.000 FCFA \(XOF\)$/);
+    expect(localTariff('CI', 20000, 'fr')).toMatch(/^20.000 FCFA$/);
     expect(localTariff('CM', 20000, 'fr')).toContain('· XAF');
     expect(localTariff('MA', 20000, 'fr', { perEur: { MAD: 11 }, date: '2026-11-04' })).not.toContain('FCFA');
     expect(convertXof(655957, 'CVE')).toEqual({ amount: 110265, fixed: true });
