@@ -78,7 +78,7 @@ export function receiveDocs(code = 'CI'): ReceiveDoc[] {
     { label: n.registry, sub: authorityShort(code) },
     { label: n.statutes },
     ...(n.extra ? [{ label: n.extra }] : []),
-    { label: `${L('Mon')} ${tax.short}`, sub: L(tax.name) },
+    { label: `${L('Mon')} ${L(tax.short)}`, sub: L(tax.name) },
     ...end,
   ];
   if (countryPack(code)?.ohada) return [
@@ -86,13 +86,13 @@ export function receiveDocs(code = 'CI'): ReceiveDoc[] {
     { label: 'Mes statuts' },
     { label: 'Mon contrat de bail ou ma domiciliation' },
     { label: 'Mon avis de constitution' },
-    { label: `${L('Mon')} ${tax.short}`, sub: L(tax.name) },
+    { label: `${L('Mon')} ${L(tax.short)}`, sub: L(tax.name) },
     ...end,
   ];
   return [
     { label: 'Mon certificat d’immatriculation', sub: authorityShort(code) },
     { label: 'Mes statuts' },
-    { label: `${L('Mon')} ${tax.short}`, sub: L(tax.name) },
+    { label: `${L('Mon')} ${L(tax.short)}`, sub: L(tax.name) },
     ...end,
   ];
 }
