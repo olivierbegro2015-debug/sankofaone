@@ -29,7 +29,7 @@ export function classify(item: QueueInput): QueueBucket {
   if (!cap) return 'TO_QUALIFY';
   if (item.status === 'IN_REVIEW') return cap.level === 'PILOT' ? 'STANDARD_CHECK' : 'LEGAL_EXCEPTION';
   if (item.status === 'APPROVED' || item.status === 'PREPARED') return 'READY_FOR_FILING';
-  if (item.status === 'DEPOSIT_REPORTED') return filled(item.data.officialReference) ? 'PROOF_TO_VERIFY' : 'AWAITING_AUTHORITY';
+  if (item.status === 'DEPOSIT_REPORTED') return filled(item.data['officialReference']) ? 'PROOF_TO_VERIFY' : 'AWAITING_AUTHORITY';
   return 'TO_QUALIFY';
 }
 
@@ -56,7 +56,7 @@ export interface CheckItem { label: string; state: 'done' | 'now' | 'todo' }
 /** P17 checklist. The filing is shown as done only with recorded deposit data. */
 export function operatorChecklist(item: QueueInput): CheckItem[] {
   const reviewed = ['APPROVED', 'PREPARED', 'DEPOSIT_REPORTED', 'OFFICIAL_PROOF_RECORDED'].includes(item.status);
-  const deposited = ['DEPOSIT_REPORTED', 'OFFICIAL_PROOF_RECORDED'].includes(item.status) && (filled(item.data.depositReference) || filled(item.data.depositDate));
+  const deposited = ['DEPOSIT_REPORTED', 'OFFICIAL_PROOF_RECORDED'].includes(item.status) && (filled(item.data['depositReference']) || filled(item.data['depositDate']));
   const proof = item.status === 'OFFICIAL_PROOF_RECORDED';
   const steps: [string, boolean][] = [
     ['Pièce d’identité contrôlée', reviewed],
