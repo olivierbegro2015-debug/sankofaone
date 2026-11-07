@@ -24,11 +24,12 @@ import * as Flags from 'country-flag-icons/react/3x2';
 import { NationalRequirements } from './NationalRequirements';
 import { LayoutGrid } from 'lucide-react';
 import { C5Head, C5Shell, CountryFlag, publicNav, type C5Nav } from './v5/Shell';
-import { AudienceBand, CtaLink, HeroV31, JourneyPath, PlatformsPanel, ReceivePanel, SpaceTiles } from './v5/V31';
+import { AudienceBand, AwardBanner, CtaLink, HeroV31, JourneyPath, PlatformsPanel, ReceivePanel, SpaceTiles } from './v5/V31';
 import { L } from './appI18n';
 
 
 type Mode = 'signin' | 'signup' | 'reset' | 'otp';
+const SAFE_NEXT = ['/partenaires', '/osc'];
 
 const PLAN_FEATURES: Record<string, [string[], string[]]> = {
   en: [['Compliant, auto-numbered invoices and quotes', 'Cash book and income / expense tracking', 'Automatic tax calendar with deadline reminders', 'Document vault and e-signature', 'Djeli, the AI assistant, in your language'], ['Everything in the TPE plan', 'Automated contracts, OHADA and Ivorian law', 'Tracking of permits, licences and legal deadlines', 'Financing files and business opportunities', 'Legalis Africa review of submitted contracts']],
@@ -77,6 +78,12 @@ export function Welcome({ country }: { country?: string } = {}) {
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
 
+  /** Retour vers une page publique d'origine (parcours partenaire, OSC) après connexion. Liste fermée : pas de redirection ouverte. */
+  function goNext() {
+    const n = new URLSearchParams(window.location.search).get('next');
+    if (n && SAFE_NEXT.includes(n)) window.location.href = n;
+  }
+
   function switchMode(next: Mode) {
     setMode(next); setError(''); setInfo(''); setOtpSent(false); setPhoneVerification(false); setCode('');
   }
@@ -94,6 +101,7 @@ export function Welcome({ country }: { country?: string } = {}) {
       if (mode === 'signin') {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw new Error(frenchAuthError(error.message));
+        goNext();
       } else if (mode === 'signup') {
         const parsed = signupSchema.safeParse({ firstName, lastName, email: email.trim(), phone: phone.trim(), password });
         if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? 'Vérifie tes informations.');
@@ -108,6 +116,7 @@ export function Welcome({ country }: { country?: string } = {}) {
         const credentials = values.email ? { email: values.email } : { phone: values.phone };
         const { data, error } = await supabase.auth.signUp({ ...credentials, password: values.password, options: { data: { name: `${values.firstName} ${values.lastName}`, first_name: values.firstName, last_name: values.lastName, contact_phone: values.phone }, emailRedirectTo: window.location.origin } });
         if (error) throw new Error(frenchAuthError(error.message));
+        if (data.session) goNext();
         if (!data.session && values.email) setInfo('Un e-mail de confirmation vient de partir : clique sur le lien qu’il contient (pense aux spams), puis connecte-toi.');
         if (!data.session && !values.email) { setPhoneVerification(true); setInfo('Saisis le code envoyé par SMS pour confirmer ton compte.'); }
       } else if (mode === 'otp') {
@@ -116,6 +125,7 @@ export function Welcome({ country }: { country?: string } = {}) {
         } else {
           const { error } = await supabase.auth.verifyOtp({ email, token: code.trim(), type: 'email' });
           if (error) throw new Error('Code incorrect ou expiré. Demande un nouveau code.');
+          goNext();
         }
       } else {
         const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` });
@@ -187,6 +197,8 @@ export function Welcome({ country }: { country?: string } = {}) {
         tagline={L('Simple · Rapide · Depuis ton téléphone')}
         actions={<><CtaLink href={simHref}>{L('Je formalise mon activité')}</CtaLink><CtaLink secondary onClick={() => openLogin('signup')}>{L('Créer mon compte')}</CtaLink></>}
       />
+
+      <AwardBanner />
 
       <JourneyPath />
       <ReceivePanel country={selectedCountry} wide />

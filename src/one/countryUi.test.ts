@@ -14,10 +14,10 @@ describe('country-specific presentation', () => {
     expect(fiscalId('KE').short).toBe('KRA PIN');
     for (const c of COUNTRIES) expect(fiscalId(c.code).short.length).toBeGreaterThan(1);
   });
-  it('labels the assistant « <local name> Sankofa One IA »', () => {
-    expect(aiLabel('CI')).toBe('Djeli Sankofa One IA');
-    expect(aiLabel('MA')).toBe('Rawi Sankofa One IA');
-    expect(aiLabel('GH')).toBe('Okyeame Sankofa One IA');
+  it('labels the assistant « <local name> IA »', () => {
+    expect(aiLabel('CI')).toBe('Djeli IA');
+    expect(aiLabel('MA')).toBe('Rawi IA');
+    expect(aiLabel('GH')).toBe('Okyeame IA');
   });
   it('derives different accent colours from each flag', () => {
     expect(countryTheme('CI')['--c5-accent']).not.toBe(countryTheme('MA')['--c5-accent']);

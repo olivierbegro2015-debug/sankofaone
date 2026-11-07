@@ -17,7 +17,7 @@ export function SiteFooter() {
     catch { setMsg('Adresse e-mail invalide.'); }
   }
   return <footer className="sf">
-    <p className="sf-award" role="note">✦ LEGALIS AFRICA et SANKOFA, parmi les 10 startups primées au PAES 2026 de CDC CAPITAL</p>
+    <p className="sf-award" role="note"><span className="sf-award-tag">Prix PAES 2026</span> LEGALIS AFRICA et SANKOFA, parmi les 10 startups primées au PAES 2026 de CDC CAPITAL</p>
     <div className="sf-grid">
       <section><h3>Contact</h3>
         <a href={COMPANY.phoneHref}><Phone size={16} /><span>Téléphone et WhatsApp<br /><b>{COMPANY.phone}</b></span></a>
@@ -39,9 +39,6 @@ export function SiteFooter() {
       <section><h3>Informations</h3>
         <Link to="/mentions-legales">Mentions légales</Link>
         <Link to="/annuaire">Annuaire des entreprises</Link>
-        <Link to="/osc">Créer une association, ONG ou fondation</Link>
-        <Link to="/partenaires">Devenir partenaire</Link>
-        <Link to="/olivier-begro">Le fondateur, Olivier BEGRO</Link>
         <Link to="/cgu">Conditions générales d’utilisation</Link>
         <Link to="/cgv">Conditions générales de vente</Link>
       </section>

@@ -2,7 +2,8 @@ import { PasswordInput } from '@/one/PasswordInput';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import '../one/one.css';
+import { C5Head } from '@/one/v5/Shell';
+import { PublicShell } from '@/one/v5/PublicShell';
 
 export const Route = createFileRoute('/reset-password')({
   head: () => ({ meta: [
@@ -28,10 +29,12 @@ function ResetPassword() {
     setBusy(false);
     if (error) setError(error.message); else navigate({ to: '/' });
   }
-  return <div className="one-welcome"><section className="one-welcome-form" style={{ gridColumn: '1 / -1' }}><form className="one-welcome-form-inner" onSubmit={submit}>
-    <span className="one-eyebrow">SANKOFA ONE</span><h2>Choisis un nouveau mot de passe</h2>
-    <label htmlFor="np">Nouveau mot de passe</label><PasswordInput id="np" minLength={8} required value={password} onChange={e => setPassword(e.target.value)} autoComplete="new-password" />
-    {error && <div className="one-error" role="alert">{error}</div>}
-    <button className="one-button primary" disabled={busy}>{busy ? 'Un instant…' : 'Enregistrer'}</button>
-  </form></section></div>;
+  return <PublicShell>
+    <C5Head eyebrow="ONE ID" title="Choisis un nouveau mot de passe" sub="8 caractères minimum." />
+    <form className="c5-panel pg-narrow" style={{ display: 'grid', gap: 14 }} onSubmit={submit}>
+      <label className="c5-field" htmlFor="np">Nouveau mot de passe<PasswordInput id="np" minLength={8} required value={password} onChange={e => setPassword(e.target.value)} autoComplete="new-password" /></label>
+      {error && <p className="pg-error" role="alert">{error}</p>}
+      <div className="c5-actions"><button className="c5-btn" disabled={busy}>{busy ? 'Un instant…' : 'Enregistrer'} →</button></div>
+    </form>
+  </PublicShell>;
 }

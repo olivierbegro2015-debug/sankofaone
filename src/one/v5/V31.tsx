@@ -1,7 +1,7 @@
 // V3.1 visual layer (infographie « Cahier de charges additionnel V3.1 ») over the V5 screens.
 // Presentation only: every action still goes through the existing V5 flows and server checks.
 import type { ReactNode } from 'react';
-import { ArrowRight, BadgeCheck, Building2, Check, Globe2, IdCard, Layers, LineChart, Monitor, PenLine, Rocket, Route, ShieldCheck, Smartphone, Store, Target, TrendingUp, Users, MessageCircle } from 'lucide-react';
+import { ArrowRight, Award, Trophy, BadgeCheck, Building2, Check, Globe2, IdCard, Layers, LineChart, Monitor, PenLine, Rocket, Route, ShieldCheck, Smartphone, Store, Target, TrendingUp, Users, MessageCircle } from 'lucide-react';
 import heroImage from '@/assets/v5-hero-entrepreneure.jpg';
 import { L } from '../appI18n';
 import { countryPack } from '../countries';
@@ -105,6 +105,18 @@ export function AudienceBand() {
   return <section className="v31-audience" aria-label={L('Pour qui ?')}>
     <p><strong>Sankofa One</strong> · {L('La LegalTech africaine de formalisation et de croissance des entrepreneurs')}</p>
     <ul>{items.map(([I, t]) => <li key={t}><span><I size={18} /></span>{L(t)}</li>)}</ul>
+  </section>;
+}
+
+/** Prix PAES 2026 (CDC Capital) — mis en avant sur l'accueil. */
+export function AwardBanner() {
+  return <section className="v31-award" aria-label={L('Prix PAES 2026')}>
+    <span className="v31-award-medal" aria-hidden><Trophy size={30} /></span>
+    <div>
+      <p className="v31-award-kicker">{L('Lauréat')} · PAES 2026 · CDC CAPITAL</p>
+      <h2>{L('LEGALIS AFRICA et SANKOFA, parmi les 10 startups primées au PAES 2026 de CDC CAPITAL')}</h2>
+    </div>
+    <span className="v31-award-badge" aria-hidden><Award size={18} />Top 10</span>
   </section>;
 }
 

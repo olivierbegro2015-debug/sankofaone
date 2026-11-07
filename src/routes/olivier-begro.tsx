@@ -1,14 +1,10 @@
-import { createFileRoute, Link } from '@tanstack/react-router';
-import { Download, Linkedin, Mail, MessageCircle, Phone, MapPin, Building2 } from 'lucide-react';
-import { SiteFooter } from '@/one/SiteFooter';
-import logo from '@/assets/sankofa-one-logo-bright.png';
+import { createFileRoute } from '@tanstack/react-router';
+import { Check, Download, Linkedin, Mail, MessageCircle, Phone, MapPin, Building2 } from 'lucide-react';
+import { L } from '@/one/appI18n';
+import { PublicShell } from '@/one/v5/PublicShell';
 import portrait from '@/assets/olivier-begro-portrait.jpg';
 import cvFr from '@/assets/cv-olivier-begro-fr.pdf.asset.json';
 import cvEn from '@/assets/cv-olivier-begro-en.pdf.asset.json';
-import '@/one/noir.css';
-import '@/one/v5.css';
-import '@/one/partners.css';
-import '@/one/profile.css';
 
 export const Route = createFileRoute('/olivier-begro')({
   head: () => ({ meta: [
@@ -46,7 +42,7 @@ const PROJECTS = [
   ['MARKET LINK', 'GovTech : digitalisation des recettes territoriales et des services publics.'],
   ['Registres de gouvernance', 'Gouvernance des conseils d’administration et assemblées générales.'],
   ['Contrats', 'Gestion contractuelle et suivi des obligations.'],
-];
+] as const;
 
 const SKILLS = ['Droit des affaires et OHADA', 'Droit public des affaires', 'Fiscalité des entreprises', 'Gouvernance et secrétariat juridique', 'Conformité et gestion des risques', 'Négociation contractuelle', 'Appels d’offres et grands projets', 'LegalTech, TaxTech, RegTech, GovTech'];
 
@@ -56,72 +52,64 @@ const EDUCATION = [
   ['2009', 'Certificat IHE Afrique, techniques commerciales'],
   ['2007', 'DEA en fiscalité d’entreprise'],
   ['2004', 'Maîtrise en droit public'],
-];
+] as const;
 
 function Profile() {
-  return <div className="pt-page">
-    <header className="pt-top"><Link to="/"><img src={logo} alt="Sankofa One" height={48} /></Link><Link to="/" className="pt-home">Accueil</Link></header>
-    <section className="pf-hero">
-      <img src={portrait} alt="Portrait d’Olivier BEGRO" width={768} height={1008} className="pf-photo" />
-      <div className="pf-intro">
-        <span className="pt-kicker">Fondateur de Legalis Africa et Sankofa One</span>
-        <h1>Olivier BEGRO</h1>
-        <p className="pf-title">Juriste d’affaires · Directeur juridique, fiscal et conformité</p>
-        <p className="pf-tags">LegalTech · TaxTech · GovTech · Gouvernance · Conformité · Transformation</p>
-        <ul className="pf-facts">
-          <li><strong>20+</strong><span>ans d’expérience</span></li>
-          <li><strong>3 à 5</strong><span>juristes dirigés</span></li>
-          <li><strong>4</strong><span>grands groupes</span></li>
+  return <PublicShell active="founder">
+    <section className="pg-hero pg-founder">
+      <img src={portrait} alt="Portrait d’Olivier BEGRO" width={768} height={1008} />
+      <div>
+        <p className="c5-eyebrow">{L('Fondateur de Legalis Africa et Sankofa One')}</p>
+        <h1>Olivier <em>BEGRO</em></h1>
+        <p><strong>{L('Juriste d’affaires · Directeur juridique, fiscal et conformité')}</strong><br />LegalTech · TaxTech · GovTech · {L('Gouvernance')} · {L('Conformité')} · {L('Transformation')}</p>
+        <ul className="pg-facts">
+          <li><strong>20+</strong><span>{L('ans d’expérience')}</span></li>
+          <li><strong>3 à 5</strong><span>{L('juristes dirigés')}</span></li>
+          <li><strong>4</strong><span>{L('grands groupes')}</span></li>
         </ul>
-        <div className="pt-cta pf-cta">
-          <a href={cvFr.url} download className="pt-btn"><Download size={18} />CV en français</a>
-          <a href={cvEn.url} download className="pt-btn pt-ghost"><Download size={18} />CV in English</a>
+        <div className="v31-hero-actions">
+          <a href={cvFr.url} download className="v31-cta"><Download size={18} />{L('CV en français')}</a>
+          <a href={cvEn.url} download className="v31-cta secondary"><Download size={18} />CV in English</a>
         </div>
       </div>
     </section>
 
-    <main className="pt-main">
-      <section className="pf-block">
-        <h2>Profil</h2>
-        <p className="pf-lead">Juriste d’affaires expérimenté, Olivier BEGRO a dirigé des équipes de 3 à 5 juristes. Il apporte une expertise confirmée en droit des affaires, fiscalité, conformité, gouvernance, structuration OHADA, négociation contractuelle et pilotage de projets complexes. Son parcours associe des fonctions de direction au sein des groupes AZALAÏ Hotels, MAYELIA et SNEDAI, des missions de conseil stratégique et un leadership entrepreneurial avec LEGALIS AFRICA et MECATRONIX. Il transforme les enjeux juridiques en leviers de sécurité, de croissance et de performance.</p>
-        <div className="pf-chips">{SKILLS.map(s => <span key={s}>{s}</span>)}</div>
-      </section>
+    <section className="c5-panel">
+      <h2 className="c5-panel-title">{L('Profil')}</h2>
+      <p className="c5-note" style={{ fontSize: 15, lineHeight: 1.7, color: 'var(--c5-ink)' }}>{L('Juriste d’affaires expérimenté, Olivier BEGRO a dirigé des équipes de 3 à 5 juristes. Il apporte une expertise confirmée en droit des affaires, fiscalité, conformité, gouvernance, structuration OHADA, négociation contractuelle et pilotage de projets complexes. Son parcours associe des fonctions de direction au sein des groupes AZALAÏ Hotels, MAYELIA et SNEDAI, des missions de conseil stratégique et un leadership entrepreneurial avec LEGALIS AFRICA et MECATRONIX. Il transforme les enjeux juridiques en leviers de sécurité, de croissance et de performance.')}</p>
+      <div className="pg-chips">{SKILLS.map(x => <span key={x}>{L(x)}</span>)}</div>
+    </section>
 
-      <section className="pf-block">
-        <h2>Parcours</h2>
-        <ol className="pf-timeline">{CAREER.map(([d, org, role, text]) => <li key={org + d}>
-          <span className="pf-date">{d}</span>
-          <div><strong>{org}</strong><em>{role}</em><p>{text}</p></div>
-        </li>)}</ol>
-      </section>
+    <section className="c5-panel">
+      <h2 className="c5-panel-title">{L('Parcours')}</h2>
+      <ol className="pg-timeline">{CAREER.map(([d, org, role, text]) => <li key={org + d}>
+        <span className="pg-date">{d}</span>
+        <div><strong>{org}</strong><em>{L(role)}</em><p>{L(text)}</p></div>
+      </li>)}</ol>
+    </section>
 
-      <section className="pf-block">
-        <h2>Réalisations marquantes</h2>
-        <div className="pt-grid">{ACHIEVEMENTS.map(([org, items]) => <article key={org} className="pt-card">
-          <Building2 size={24} className="pt-icon" aria-hidden /><h3>{org}</h3>
-          <ul className="pf-bullets">{items.map(i => <li key={i}>{i}</li>)}</ul>
-        </article>)}</div>
-      </section>
+    <h2 className="c5-section-title">{L('Réalisations marquantes')}</h2>
+    <div className="pg-grid">{ACHIEVEMENTS.map(([org, items]) => <article key={org} className="c5-card">
+      <span className="c5-glyph"><Building2 size={22} /></span><h3>{org}</h3>
+      <ul className="pg-list">{items.map(i => <li key={i}><Check size={15} />{L(i)}</li>)}</ul>
+    </article>)}</div>
 
-      <section className="pf-block">
-        <h2>Projets numériques</h2>
-        <div className="pf-projects">{PROJECTS.map(([n, t]) => <div key={n}><strong>{n}</strong><p>{t}</p></div>)}</div>
-      </section>
+    <h2 className="c5-section-title">{L('Projets numériques')}</h2>
+    <div className="pg-grid">{PROJECTS.map(([n, t]) => <article key={n} className="c5-card"><h3>{L(n)}</h3><p>{L(t)}</p></article>)}</div>
 
-      <section className="pt-split">
-        <div><h2>Formation</h2><ul className="pf-edu">{EDUCATION.map(([y, t]) => <li key={y}><span>{y}</span>{t}</li>)}</ul>
-          <p className="pf-lang">Français : excellent · Anglais : professionnel</p></div>
-        <div><h2>Contact</h2><ul className="pf-contact">
-          <li><MapPin size={18} />Grand-Bassam, Côte d’Ivoire</li>
-          <li><Phone size={18} /><a href="tel:+2250777346136">+225 07 77 34 61 36</a></li>
-          <li><MessageCircle size={18} /><a href="https://wa.me/2250777346136" target="_blank" rel="noreferrer">WhatsApp</a></li>
-          <li><Mail size={18} /><a href="mailto:olivier.begro@legalisafrica1.com">olivier.begro@legalisafrica1.com</a></li>
-          <li><Mail size={18} /><a href="mailto:olivierbegro2015@gmail.com">olivierbegro2015@gmail.com</a></li>
-          <li><Linkedin size={18} /><a href="https://ci.linkedin.com/in/olivier-begro-0b3658383" target="_blank" rel="noreferrer">LinkedIn</a> · <a href="https://www.linkedin.com/in/olivier-begro-522b64378/" target="_blank" rel="noreferrer">second profil</a></li>
-          <li><Building2 size={18} /><a href="https://www.linkedin.com/company/legalis-africa/" target="_blank" rel="noreferrer">Legalis Africa sur LinkedIn</a></li>
-        </ul></div>
-      </section>
-    </main>
-    <SiteFooter />
-  </div>;
+    <div className="pg-two">
+      <section className="c5-panel"><h2 className="c5-panel-title">{L('Formation')}</h2>
+        <ol className="pg-timeline">{EDUCATION.map(([y, t]) => <li key={y}><span className="pg-date">{y}</span><div><strong>{L(t)}</strong></div></li>)}</ol>
+        <p className="c5-note">{L('Français : excellent · Anglais : professionnel')}</p></section>
+      <section className="c5-panel"><h2 className="c5-panel-title">{L('Contact')}</h2><ul className="pg-list">
+        <li><MapPin size={18} />Grand-Bassam, Côte d’Ivoire</li>
+        <li><Phone size={18} /><a href="tel:+2250777346136">+225 07 77 34 61 36</a></li>
+        <li><MessageCircle size={18} /><a href="https://wa.me/2250777346136" target="_blank" rel="noreferrer">WhatsApp</a></li>
+        <li><Mail size={18} /><a href="mailto:olivier.begro@legalisafrica1.com">olivier.begro@legalisafrica1.com</a></li>
+        <li><Mail size={18} /><a href="mailto:olivierbegro2015@gmail.com">olivierbegro2015@gmail.com</a></li>
+        <li><Linkedin size={18} /><span><a href="https://ci.linkedin.com/in/olivier-begro-0b3658383" target="_blank" rel="noreferrer">LinkedIn</a> · <a href="https://www.linkedin.com/in/olivier-begro-522b64378/" target="_blank" rel="noreferrer">{L('second profil')}</a></span></li>
+        <li><Building2 size={18} /><a href="https://www.linkedin.com/company/legalis-africa/" target="_blank" rel="noreferrer">{L('Legalis Africa sur LinkedIn')}</a></li>
+      </ul></section>
+    </div>
+  </PublicShell>;
 }

@@ -85,7 +85,7 @@ function DjeliPage() {
       <img src={PERSONA_IMG[who.image]} alt={`${who.name}, ${who.role} (tradition ${who.people})`} width={1024} height={1024} />
       <div lang={official} dir={official === 'ar' ? 'rtl' : undefined}>
         <p className="c5-eyebrow">{t.chip}</p>
-        <h1 className="c5-headline">{t.hello} <em>{personaName(country, official)} Sankofa One IA</em>.</h1>
+        <h1 className="c5-headline">{t.hello} <em>{personaName(country, official)}</em>.</h1>
         <p className="c5-sub">{t.sub}</p>
       </div>
     </section>

@@ -1,13 +1,11 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
-import { BadgeCheck, Search } from 'lucide-react';
+import { BadgeCheck, Building2, Search } from 'lucide-react';
 import { listDirectory, type PublicBusiness } from '@/one/directory.functions';
 import { COUNTRIES, countryName } from '@/one/countries';
-import { SiteFooter } from '@/one/SiteFooter';
-import logo from '@/assets/sankofa-one-logo-bright.png';
-import '@/one/directory.css';
-import '@/one/noir.css';
-import '@/one/v5.css';
+import { L } from '@/one/appI18n';
+import { C5Head } from '@/one/v5/Shell';
+import { PublicShell } from '@/one/v5/PublicShell';
 
 export const Route = createFileRoute('/annuaire')({
   head: () => ({ meta: [
@@ -24,21 +22,17 @@ function Directory() {
   const [q, setQ] = useState(''); const [country, setCountry] = useState('');
   const [list, setList] = useState<PublicBusiness[] | null>(null);
   useEffect(() => { const t = setTimeout(() => { listDirectory({ data: { q: q || undefined, country: country || undefined } }).then(setList).catch(() => setList([])); }, 250); return () => clearTimeout(t); }, [q, country]);
-  return <div className="dir-page">
-    <header className="dir-top"><Link to="/"><img src={logo} alt="Sankofa One" height={44} /></Link></header>
-    <main className="dir-main">
-      <h1>Annuaire des entreprises</h1>
-      <p className="dir-lead">Les entreprises qui ont choisi d’être visibles sur Sankofa One. Le badge doré signale une entreprise dont la preuve officielle a été contrôlée par Legalis Africa.</p>
-      <div className="dir-filters">
-        <label><Search size={16} /><input placeholder="Nom, activité, ville…" value={q} onChange={e => setQ(e.target.value)} /></label>
-        <select value={country} onChange={e => setCountry(e.target.value)}><option value="">Tous les pays</option>{[...COUNTRIES].sort((a, b) => a.name.localeCompare(b.name, 'fr')).map(c => <option key={c.code} value={c.code}>{c.name}</option>)}</select>
-      </div>
-      {list === null ? <p>Chargement…</p> : list.length === 0 ? <p className="dir-empty">Aucune entreprise publiée pour le moment.</p> :
-        <div className="dir-grid">{list.map(b => <Link key={b.id} to="/entreprise/$id" params={{ id: b.id }} className="dir-card">
-          <strong>{b.name} {b.verified && <BadgeCheck size={18} className="dir-badge" aria-label="Vérifiée" />}</strong>
-          <span>{b.legalForm} · {b.city}, {countryName(b.country)}</span><p>{b.activity}</p>
-        </Link>)}</div>}
-    </main>
-    <SiteFooter />
-  </div>;
+  return <PublicShell>
+    <C5Head eyebrow="Sankofa One" title={L('Annuaire des entreprises')} sub={L('Les entreprises qui ont choisi d’être visibles sur Sankofa One. Le badge signale une entreprise dont la preuve officielle a été contrôlée par Legalis Africa.')} />
+    <section className="c5-panel"><div className="c5-form">
+      <label className="c5-field"><span style={{ display: 'flex', gap: 6, alignItems: 'center' }}><Search size={14} />{L('Rechercher')}</span><input placeholder={L('Nom, activité, ville…')} value={q} onChange={e => setQ(e.target.value)} /></label>
+      <label className="c5-field">{L('Pays')}<select value={country} onChange={e => setCountry(e.target.value)}><option value="">{L('Tous les pays')}</option>{[...COUNTRIES].sort((a, b) => a.name.localeCompare(b.name, 'fr')).map(c => <option key={c.code} value={c.code}>{c.name}</option>)}</select></label>
+    </div></section>
+    {list === null ? <p className="c5-note">{L('Chargement…')}</p> : list.length === 0 ? <p className="c5-note">{L('Aucune entreprise publiée pour le moment.')}</p> :
+      <div className="pg-grid">{list.map(b => <Link key={b.id} to="/entreprise/$id" params={{ id: b.id }} className="c5-card pg-dir-card">
+        <span className="c5-glyph"><Building2 size={22} /></span>
+        <strong>{b.name} {b.verified && <BadgeCheck size={18} className="pg-badge" aria-label={L('Vérifiée')} />}</strong>
+        <span className="pg-role">{b.legalForm} · {b.city}, {countryName(b.country)}</span><p>{b.activity}</p>
+      </Link>)}</div>}
+  </PublicShell>;
 }
