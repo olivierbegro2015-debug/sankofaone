@@ -4,7 +4,8 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { ArrowRight, Check, LoaderCircle, Plus, ShieldCheck } from 'lucide-react';
 import { request } from '../api';
 import { L } from '../appI18n';
-import { countryName } from '../countries';
+import { countryName, COUNTRIES } from '../countries';
+import { NATIONAL_WORDS } from '../countryPresentation';
 import { submissionDelay } from '../compliance';
 import { FIXED_PEGS_PER_EUR, localTariff, type Rates } from '../countryPresentation';
 import { countryPack } from '../countries';
@@ -151,7 +152,7 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
           </>}
           <a className="c5-btn secondary small c5-span" href={EDFE_URL} target="_blank" rel="noopener noreferrer">{L('Point e-DFE : faire ma déclaration fiscale d’existence en ligne')} ↗</a>
         </div></details>}
-        {!ci && <details className="c5-more"><summary>{L('Pièces nationales à confirmer')}</summary><NationalRequirements country={business.country} lang={lang} /></details>}
+        {!ci && <details className="c5-more"><summary>{COUNTRIES.find(c => c.code === business.country)?.ohada ? NATIONAL_WORDS[lang].documents : L('Pièces nationales à confirmer')}</summary><NationalRequirements country={business.country} lang={lang} /></details>}
         <div className="c5-actions"><button className="c5-btn" type="submit" disabled={busy}>{busy ? <LoaderCircle size={16} className="one-r-spin" /> : null}{L('Voir le récapitulatif')} <ArrowRight size={16} /></button></div>
       </form>}
 
