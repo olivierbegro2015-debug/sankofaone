@@ -56,7 +56,7 @@ export interface CheckItem { label: string; state: 'done' | 'now' | 'todo' }
 /** P17 checklist. The filing is shown as done only with recorded deposit data. */
 export function operatorChecklist(item: QueueInput): CheckItem[] {
   const reviewed = ['APPROVED', 'PREPARED', 'DEPOSIT_REPORTED', 'OFFICIAL_PROOF_RECORDED'].includes(item.status);
-  const deposited = ['DEPOSIT_REPORTED', 'OFFICIAL_PROOF_RECORDED'].includes(item.status) && (filled(item.data.depositReference) || filled(item.data.depositedAt) || filled(item.data.cepiciDepositId));
+  const deposited = ['DEPOSIT_REPORTED', 'OFFICIAL_PROOF_RECORDED'].includes(item.status) && (filled(item.data.depositReference) || filled(item.data.depositDate));
   const proof = item.status === 'OFFICIAL_PROOF_RECORDED';
   const steps: [string, boolean][] = [
     ['Pièce d’identité contrôlée', reviewed],
