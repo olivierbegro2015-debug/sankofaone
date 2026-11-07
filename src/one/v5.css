@@ -291,3 +291,15 @@
 .v5p-hero .v5-hero-copy { padding-bottom: 76px; }
 .v5-hero-copy > p { margin: 12px 0 22px !important; }
 @media (max-width: 1240px) { .wl-nav-login { display: none; } }
+/* final polish */
+.v5-cta { font-weight: 800 !important; }
+.djeli-page .djeli-hero img { mix-blend-mode: multiply; background: transparent !important; }
+.sim h1, .sim-card h1 { font-style: normal !important; font-weight: 800 !important; }
+.one-app .ins-card.ins-dark { background: var(--v5-navy) !important; background-image: none !important; color: var(--v5-on-dark) !important; border-color: var(--v5-navy) !important; }
+.one-app .ins-card.ins-dark h2 { color: var(--v5-gold) !important; }
+.one-app .ins-card.ins-dark p { color: var(--v5-on-dark) !important; }
+@media (max-width: 900px) {
+  .one-app .one-topbar > .wl-lang, .one-app .one-topbar .one-topbar-right .one-logout-btn, .one-app .one-topbar .one-search, .one-app .one-topbar .one-country { display: none !important; }
+  .v5-topbar-logo { height: 26px; max-width: 52vw; object-fit: contain; }
+  .one-app .one-topbar { gap: 8px; }
+}
