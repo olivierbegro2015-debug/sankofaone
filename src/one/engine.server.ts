@@ -15,6 +15,7 @@ import { adminScope } from './adminScope';
 import { cepiciConfigured, cepiciSubmit } from './cepici.server';
 import { alertFor } from './alerts';
 import { dossierChecks, EVIDENCE_FIELDS, WORKFLOW_FIELDS, evidenceError } from './compliance';
+import { contactError } from './v5/express';
 import type { AuditItem, Business, Connector, DocumentItem, LedgerEntry, LedgerLine, RecordItem, ResourceKind, Session } from './types';
 
 type Data = Record<string, string | number | boolean>;
