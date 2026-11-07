@@ -4,6 +4,8 @@
  * ailleurs, le terme traditionnel du conseiller, orateur ou griot de la plus grande ethnie / langue la plus parlée.
  * `review: true` = choix par défaut à faire valider par un locuteur ou un spécialiste du pays.
  */
+import { currentAppLang } from './appI18n';
+
 export type PersonaImage = 'mande' | 'arab' | 'hausa' | 'akan' | 'fonEwe' | 'fang' | 'kongo' | 'swahili' | 'horn' | 'somali' | 'southern' | 'malagasy' | 'creole' | 'dinka' | 'ganda' | 'ovambo' | 'makhuwa' | 'ovimbundu' | 'bamileke';
 export type Persona = { name: string; nameAr?: string; role: string; people: string; image: PersonaImage; instrument: string; review?: boolean };
 
@@ -47,7 +49,8 @@ export const persona = (country?: string): Persona => PERSONAS[country ?? 'CI'] 
 /** Nom affiché dans la langue de l'écran (écriture arabe pour les pages en arabe). */
 export const personaName = (country: string | undefined, lang: string): string => { const p = persona(country); return lang === 'ar' && p.nameAr ? `${p.name} · ${p.nameAr}` : p.name; };
 /** Libellé affiché partout : « <nom local> IA » (ex. « Djeli IA », « Rawi IA »). Quand l'assistant se présente, il dit seulement son nom. */
-export const aiLabel = (country?: string): string => `${persona(country).name} IA`;
+/** « <nom> IA » ; « AI » only when the interface is in English. */
+export const aiLabel = (country?: string): string => `${persona(country).name} ${currentAppLang() === 'en' ? 'AI' : 'IA'}`;
 
 /** Remplace « Djeli » / « griot » par le nom et le rôle locaux dans des textes d'interface. */
 export const localizePersona = <T,>(obj: T, country: string | undefined, name: string): T => {

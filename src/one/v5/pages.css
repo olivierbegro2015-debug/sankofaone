@@ -80,3 +80,7 @@
 .pg-flow > .c5-actions { margin-top: 4px; }
 .v31-opt { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-style: normal; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; background: oklch(1 0 0 / 18%); vertical-align: 1px; }
 .v31-hero .v31-cta:not(.secondary), .pg-hero .v31-cta:not(.secondary) { background: var(--c5-hero-cta, var(--c5-cta)); color: var(--c5-hero-cta-ink, var(--c5-on-accent)); }
+
+/* Side menu: « Découvrir » links use exactly the same type as « Accueil » and the other spaces. */
+aside a.c5-link, aside button.c5-link { font-family: var(--one-font-body, inherit); font-size: 16px; font-weight: 400; letter-spacing: normal; }
+aside .c5-link > svg { flex-shrink: 0; }
