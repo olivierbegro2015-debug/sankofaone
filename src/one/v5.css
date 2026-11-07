@@ -285,3 +285,9 @@
 .sim-reco { background: var(--v5-navy) !important; color: var(--v5-on-dark) !important; border-color: var(--v5-gold) !important; }
 .sim-reco strong { color: var(--v5-gold) !important; }
 .sim-reco p, .sim-reco span { color: var(--v5-on-dark) !important; }
+.wl-top { gap: 20px; flex-wrap: wrap; }
+.wl-top > a:first-child { flex: none; }
+.wl-top .wl-logo { height: 54px !important; width: auto !important; max-width: 280px; object-fit: contain; }
+.v5p-hero .v5-hero-copy { padding-bottom: 76px; }
+.v5-hero-copy > p { margin: 12px 0 22px !important; }
+@media (max-width: 1240px) { .wl-nav-login { display: none; } }
