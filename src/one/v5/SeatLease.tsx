@@ -124,7 +124,7 @@ export function SeatLease({ business, record, documents, onRefresh }: { business
 
     <div className="c5-seat-block">
       <h4><Receipt size={16} /> {L('Ma facture CIE ou SODECI')}</h4>
-      <p className="c5-hint">{L('Ajoute une facture récente du local : le lot et l’îlot sont lus automatiquement pour situer ton local.')}</p>
+      
       {billDoc && !bill && <p className="c5-note ok"><Check size={15} /> {UTILITY_PROVIDERS[s('utilityProvider')] ? L(UTILITY_PROVIDERS[s('utilityProvider')]!) : L('Facture')} · {[s('seatCommune'), s('seatQuartier'), lotLabel(d)].filter(Boolean).join(' · ') || billDoc.name}</p>}
       {!bill && <div className="c5-actions">
         <label className="c5-btn secondary small c5-file">{busy === 'read' ? <LoaderCircle size={16} className="one-r-spin" /> : <Receipt size={16} />}{busy === 'read' ? L('Lecture en cours…') : billDoc ? L('Changer de facture') : L('Photographier ou ajouter ma facture')}<input type="file" accept="image/jpeg,image/png,application/pdf" capture="environment" disabled={Boolean(busy)} onChange={e => { void pickBill(e.target.files?.[0]); e.target.value = ''; }} /></label>
@@ -142,7 +142,7 @@ export function SeatLease({ business, record, documents, onRefresh }: { business
 
     <div className="c5-seat-block">
       <h4><FileText size={16} /> {L('Mon plan de localisation')}</h4>
-      <p className="c5-hint">{L('Sankofa dessine ton plan « manuscrit » à partir de ta facture et de Google Maps, en PDF et en Word modifiable.')}</p>
+      
       <div className="c5-actions">
         <button type="button" className="c5-btn secondary small" disabled={Boolean(busy)} onClick={useDevice}>{busy === 'gps' ? <LoaderCircle size={16} className="one-r-spin" /> : <LocateFixed size={16} />}{d['seatDeviceLatitude'] !== undefined && d['seatDeviceLatitude'] !== '' ? L('Position du local enregistrée · mettre à jour') : L('Je suis dans mon local : utiliser ma position')}</button>
         <button type="button" className="c5-btn small" disabled={Boolean(busy) || blockers.length > 0} onClick={makePlan}>{spin('plan')}<MapPinned size={16} />{planPdf ? L('Mettre à jour mon plan') : L('Créer mon plan de localisation')}</button>

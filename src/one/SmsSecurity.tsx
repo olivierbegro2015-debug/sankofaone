@@ -66,7 +66,7 @@ export function SmsSettingsCard() {
       <p className="c5-note ok">{L('Activé : un code est demandé à chaque nouvelle connexion, envoyé au')} {status.phone}.</p>
       {step === 'disable' ? <CodeForm purpose="disable" onDone={done} label={L('Recevoir un code pour désactiver')} /> : <button type="button" className="c5-btn secondary" onClick={() => setStep('disable')}>{L('Désactiver le code SMS')}</button>}
     </> : <>
-      <p className="c5-note">{L('Après ton mot de passe, tu confirmes chaque nouvelle connexion avec un code reçu sur ton téléphone.')}</p>
+      
       {!status.serviceReady && <p className="c5-note warn">{L('L’envoi de SMS sera disponible dès l’activation du service par Sankofa One.')}</p>}
       {status.serviceReady && (step === 'enroll' ? <>
         <label className="c5-field">{L('Ton numéro de téléphone')}<input type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="+225 07 00 00 00 00" maxLength={30} autoComplete="tel" /></label>

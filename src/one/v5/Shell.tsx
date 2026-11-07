@@ -16,7 +16,7 @@ import './theme.css';
 import './v31.css';
 import './pages.css';
 
-export type C5Nav = 'home' | 'create' | 'manage' | 'secure' | 'grow' | 'djeli' | 'dossiers' | 'countries' | 'backoffice' | 'settings';
+export type C5Nav = 'home' | 'create' | 'manage' | 'secure' | 'grow' | 'djeli' | 'dossiers' | 'countries' | 'backoffice' | 'partner' | 'settings';
 /** Pages reached from the left menu by direct link (public pages, also open to signed-in users). */
 export type C5Page = 'osc' | 'partners' | 'founder' | 'none';
 const PAGE_LINKS: { id: Exclude<C5Page, 'none'>; label: string; href: string; icon: typeof Home }[] = [
@@ -66,7 +66,7 @@ export function publicNav(id: C5Nav, country?: string) {
   const q = country ? `?country=${country}` : '';
   const to: Record<C5Nav, string> = {
     home: '/', create: `/simulateur${q}`, manage: '/?mode=signin#acces', secure: '/?mode=signin#acces', grow: '/?mode=signin#acces',
-    djeli: `/djeli${q}`, dossiers: '/?mode=signin#acces', countries: '/pays', backoffice: '/?mode=signin#acces', settings: '/?mode=signin#acces',
+    djeli: `/djeli${q}`, dossiers: '/?mode=signin#acces', countries: '/pays', backoffice: '/?mode=signin#acces', partner: '/partenaires', settings: '/?mode=signin#acces',
   };
   window.location.href = to[id];
 }
@@ -79,6 +79,7 @@ interface ShellProps {
   setLang: (l: UiLang) => void;
   children: ReactNode;
   staff?: boolean;
+  partner?: boolean;
   signedIn?: boolean;
   documentsCount?: number;
   /** Optional business selector rendered at the top of the menu. */
@@ -93,7 +94,7 @@ interface ShellProps {
   appClass?: string;
 }
 
-export function C5Shell({ active, country, onNav, lang, setLang, children, staff, signedIn, documentsCount, business, topExtra, onLogout, hasAlerts, onAlerts, footer, appClass }: ShellProps) {
+export function C5Shell({ active, country, onNav, lang, setLang, children, staff, partner, signedIn, documentsCount, business, topExtra, onLogout, hasAlerts, onAlerts, footer, appClass }: ShellProps) {
   setAppLang(lang);
   const [theme] = useC5Theme();
   const [open, setOpen] = useState(false);
@@ -108,6 +109,7 @@ export function C5Shell({ active, country, onNav, lang, setLang, children, staff
     { id: 'djeli', label: djeliName, icon: Sparkles },
     { id: 'dossiers', label: L('Mes dossiers'), icon: FolderOpen },
   ];
+  if (partner) items.push({ id: 'partner', label: L('Espace partenaire'), icon: Handshake });
   if (staff) items.push({ id: 'backoffice', label: L('Back-office'), icon: MonitorCog });
   // V3.1 mobile bar: Accueil, Dossiers, « + » Créer au centre, assistant, profil.
   const bottom: { id: C5Nav; label: string; icon: typeof Home; plus?: boolean }[] = [

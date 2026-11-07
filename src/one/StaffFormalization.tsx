@@ -72,7 +72,7 @@ export function StaffFormalization({ item, onRefresh }: { item: AdminReviewItem;
     {country === 'CI' && item.status === 'APPROVED' && <Button type="button" variant="outline" disabled={busy} onClick={() => void cepici()}>Déposer via l’API CEPICI</Button>}
     <div className="one-library-pack">
       <h4>Documents produits automatiquement · {generated.length}</h4>
-      {generated.length ? <ul className="c5-doclist">{generated.map(docRow)}</ul> : <p className="one-journey-note">Les projets sont générés à l’envoi du dossier en contrôle (statuts, bail, déclarations, plan de localisation…).</p>}
+      {generated.length ? <ul className="c5-doclist">{generated.map(docRow)}</ul> : <p className="one-journey-note">Aucun projet généré.</p>}
       <p className="one-journey-note">Projets non officiels : contrôle chaque document et complète les champs vides avant tout dépôt.</p>
     </div>
     <div className="one-library-pack">
