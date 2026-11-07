@@ -58,6 +58,9 @@ function ownTax(short: string): string {
 }
 
 /** Short name of the national filing desk, without parentheses (« Corporate Affairs Commission (CAC) » → « CAC »). */
+/** Raw national labels (registry, statutes, extra, ID) used by the journey and receive lists. */
+export const nationalJourneyLabels = (code: string): string[] => { const n = NATIONAL[code]; return n ? [n.registry, n.statutes, n.extra, n.id].filter((x): x is string => Boolean(x)) : []; };
+
 export function authorityShort(code: string): string {
   const a = NATIONAL_FORMALIZATION[code]?.authority;
   if (!a) return L('registre national');

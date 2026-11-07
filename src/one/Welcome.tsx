@@ -219,7 +219,7 @@ export function Welcome({ country }: { country?: string } = {}) {
         </div>
         {local && <div className="c5-country-body">
           <div><h3>{w.forms}</h3><ul className="c5-chips">{local.forms.map(f => <li key={f}>{L(f)}</li>)}</ul></div>
-          <div><h3>{w.steps}</h3><ol className="c5-timeline">{local.steps.map((f, k) => <li key={f}><b>{k + 1}</b><div><strong>{f}</strong></div></li>)}</ol></div>
+          <div><h3>{w.steps}</h3><ol className="c5-timeline">{local.steps.map((f, k) => <li key={f}><b>{k + 1}</b><div><strong>{L(f)}</strong></div></li>)}</ol></div>
           <NationalRequirements country={c.code} lang={lang} />
         </div>}
       </section>}

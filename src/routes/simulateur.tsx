@@ -73,7 +73,7 @@ function Simulator() {
           {ohada && result.alternative && <p className="c5-note">{w.alt} : <b>{result.alternative}</b></p>}
           {ohada && <ul className="c5-reasons">{result.reasons.map(r => <li key={r}>{r}</li>)}</ul>}
           <h2 className="c5-panel-title">{w.stepsT}</h2>
-          <ol className="c5-timeline">{(ivorian ? result.steps : local.steps).map((st, i) => <li key={st}><b>{i + 1}</b><div><strong>{st}</strong></div></li>)}</ol>
+          <ol className="c5-timeline">{(ivorian ? result.steps : local.steps).map((st, i) => <li key={st}><b>{i + 1}</b><div><strong>{L(st)}</strong></div></li>)}</ol>
           {!ivorian && <NationalRequirements country={selectedCountry} lang={lang} />}
         </section>
         <aside className="c5-panel">
