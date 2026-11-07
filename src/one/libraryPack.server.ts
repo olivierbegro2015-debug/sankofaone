@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import PizZip from 'pizzip';
 import type { Business, RecordItem } from './types';
 import { LIBRARY_ROUTES, LIBRARY_VERSION, resolveRoute, templateTitle, type Circuit, type Contribution } from './cepiciLibrary';
+import { seatCity } from './seatPlan';
 
 const BLANK = '____________________';
 const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';

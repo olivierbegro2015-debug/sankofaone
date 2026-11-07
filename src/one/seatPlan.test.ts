@@ -69,3 +69,13 @@ describe('pièces de création et langue officielle par pays', () => {
     expect(ng.find(d => d.label === 'My TIN')?.sub).toBe('Taxpayer identification number');
   });
 });
+
+describe('seatCity', () => {
+  it('keeps Abidjan for its communes and uses the commune elsewhere', async () => {
+    const { seatCity } = await import('./seatPlan');
+    expect(seatCity('Port-Bouët', 'Bouaké')).toBe('Abidjan');
+    expect(seatCity('COCODY', undefined)).toBe('Abidjan');
+    expect(seatCity('GRAND-BASSAM', 'Abidjan')).toBe('GRAND-BASSAM');
+    expect(seatCity('', 'Abidjan')).toBe('Abidjan');
+  });
+});
