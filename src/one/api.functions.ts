@@ -16,6 +16,9 @@ export const sankofaApi = createServerFn({ method: 'POST' })
       const email = ((context.claims as { email?: string })?.email || '') as string;
       const actor = { id: context.userId, name: profile?.name || email.split('@')[0] || 'Utilisateur', email };
       const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+      const { smsStepMissing } = await import('./sms.server');
+      const sessionId = (context.claims as { session_id?: string } | undefined)?.session_id;
+      if (await smsStepMissing(supabaseAdmin, context.userId, sessionId)) return { ok: false as const, status: 401, message: 'Confirme d’abord le code reçu par SMS.' };
       const result = await createEngine(supabaseAdmin, actor).handle(data.method, data.path, data.body);
       return { ok: true as const, result: result as any };
     } catch (error) {
