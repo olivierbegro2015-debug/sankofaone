@@ -74,3 +74,5 @@
 .pg-qr { display: grid; justify-items: center; gap: 8px; text-align: center; font-size: 13px; color: var(--c5-muted); }
 .pg-qr a { color: var(--c5-a2); font-weight: 700; }
 .pg-error { color: var(--destructive); font-weight: 700; }
+.c5 .one-skip { position: absolute; left: -9999px; top: 8px; z-index: 100; padding: 10px 14px; border-radius: 10px; background: var(--c5-paper); color: var(--c5-ink); font-weight: 800; }
+.c5 .one-skip:focus { left: 12px; }
