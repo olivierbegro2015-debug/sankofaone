@@ -49,6 +49,14 @@ const NATIONAL: Record<string, { registry: string; statutes: string; extra?: str
   SC: { registry: 'Certificate of Incorporation', statutes: 'Memorandum & Articles of Association', id: 'ID ou passeport' },
 };
 
+/** « Mon NIF », « Ma carte fiscale »… : possessive agreed with the identifier's name, then translated as a whole when possible. */
+const OWN_TAX: Record<string, string> = { 'Carte fiscale': 'Ma carte fiscale', 'Matricule fiscal': 'Mon matricule fiscal', 'Numéro fiscal': 'Mon numéro fiscal', 'Numéro fiscal SARS': 'Mon numéro fiscal SARS' };
+function ownTax(short: string): string {
+  const fr = OWN_TAX[short];
+  if (!fr) return `${L('Mon')} ${short}`;
+  return L(fr);
+}
+
 /** Short name of the national filing desk, without parentheses (« Corporate Affairs Commission (CAC) » → « CAC »). */
 export function authorityShort(code: string): string {
   const a = NATIONAL_FORMALIZATION[code]?.authority;
@@ -78,7 +86,7 @@ export function receiveDocs(code = 'CI'): ReceiveDoc[] {
     { label: n.registry, sub: authorityShort(code) },
     { label: n.statutes },
     ...(n.extra ? [{ label: n.extra }] : []),
-    { label: `${L('Mon')} ${L(tax.short)}`, sub: L(tax.name) },
+    { label: ownTax(tax.short), sub: L(tax.name) },
     ...end,
   ];
   if (countryPack(code)?.ohada) return [
@@ -86,13 +94,13 @@ export function receiveDocs(code = 'CI'): ReceiveDoc[] {
     { label: 'Mes statuts' },
     { label: 'Mon contrat de bail ou ma domiciliation' },
     { label: 'Mon avis de constitution' },
-    { label: `${L('Mon')} ${L(tax.short)}`, sub: L(tax.name) },
+    { label: ownTax(tax.short), sub: L(tax.name) },
     ...end,
   ];
   return [
     { label: 'Mon certificat d’immatriculation', sub: authorityShort(code) },
     { label: 'Mes statuts' },
-    { label: `${L('Mon')} ${L(tax.short)}`, sub: L(tax.name) },
+    { label: ownTax(tax.short), sub: L(tax.name) },
     ...end,
   ];
 }
@@ -106,8 +114,8 @@ export function journeyDetails(code = 'CI'): JourneyDetail[] {
   return [
     { title: 'Mon activité', sub: 'quelques choix' },
     { title: 'Mes infos', sub: L(code === 'CI' ? 'CNI ou passeport' : n?.id ?? 'pièce d’identité') },
-    { title: 'Ma structure', sub: n ? `${n.statutes} · ${L('préparés')}` : L(ohada ? 'statuts et bail préparés' : 'statuts préparés') },
+    { title: 'Ma structure', sub: n ? `${L(n.statutes)} · ${L('préparés')}` : L(ohada ? 'statuts et bail préparés' : 'statuts préparés') },
     { title: 'Je valide', sub: `${L('dépôt')} · ${desk}` },
-    { title: 'Mon entreprise', sub: code === 'CI' ? L('RCCM, IDU, avis de constitution') : n ? n.registry : ohada ? `${L('RCCM et')} ${tax}` : `${L('immatriculation et')} ${tax}` },
+    { title: 'Mon entreprise', sub: code === 'CI' ? L('RCCM, IDU, avis de constitution') : n ? L(n.registry) : ohada ? `${L('RCCM et')} ${tax}` : `${L('immatriculation et')} ${tax}` },
   ];
 }
