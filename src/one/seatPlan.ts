@@ -119,4 +119,12 @@ export function roadOrientation(bounds?: { northeast: GeoPoint; southwest: GeoPo
   return width >= height ? 'EW' : 'NS';
 }
 
+// Communes et sous-préfectures du District autonome d'Abidjan : hors de cette liste, la commune du local est sa propre ville.
+const ABIDJAN = ['abobo', 'adjame', 'attecoube', 'cocody', 'koumassi', 'marcory', 'plateau', 'port-bouet', 'treichville', 'yopougon', 'anyama', 'bingerville', 'songon'];
+const fold = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/\s+/g, '-');
+/** Ville du siège déduite de la commune lue sur la facture ; sinon la ville déclarée. */
+export function seatCity(commune: string | undefined, fallback: string | undefined): string | undefined {
+  if (!commune?.trim()) return fallback;
+  return ABIDJAN.includes(fold(commune)) ? 'Abidjan' : commune.trim();
+}
 export const mapsLink = (p: GeoPoint) => `https://www.google.com/maps/search/?api=1&query=${p.lat.toFixed(6)},${p.lng.toFixed(6)}`;

@@ -26,7 +26,7 @@ export function libraryData(business: Business, record: RecordItem, actorName: s
   return {
     organisation: { denomination: name, forme: LEGAL_FORM_NAMES[form ?? ''] ?? form, objet: s('activity') ?? business.activity, capital_fcfa: capital, sigle: undefined },
     societe: { denomination: name, forme: LEGAL_FORM_NAMES[form ?? ''] ?? form, objet: s('activity') ?? business.activity, capital_fcfa: capital, siege: s('address'), duree: '99 ans' },
-    siege: { adresse_complete: s('address'), commune: s('seatCommune') ?? city, ville: city, quartier: s('seatQuartier'), rue: s('seatStreet'), lot: s('seatLot'), ilot: s('seatIlot'), parcelle: undefined, repere: s('seatLandmark'), latitude: s('seatLatitude'), longitude: s('seatLongitude') },
+    siege: { adresse_complete: s('address'), commune: s('seatCommune') ?? city, ville: seatCity(s('seatCommune'), city), quartier: s('seatQuartier'), rue: s('seatStreet'), lot: s('seatLot'), ilot: s('seatIlot'), parcelle: undefined, repere: s('seatLandmark'), latitude: s('seatLatitude'), longitude: s('seatLongitude') },
     signataire: person,
     mandant: person, associe_unique: person, president: person, gerant: person, dirigeant: person, fondateur: person,
     dirigeants: [person], associes: [{ ...person, nature_personne: 'Personne physique' }],
