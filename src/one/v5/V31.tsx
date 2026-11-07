@@ -16,7 +16,7 @@ export const JOURNEY: { icon: Icon; title: string; sub: string }[] = [
 ];
 
 /** Five-step journey; `current` = step in progress (0–4), 5 = all done, undefined = neutral presentation. */
-export function JourneyStrip({ current, compact, country = 'CI' }: { current?: number | undefined; compact?: boolean; country?: string }) {
+export function JourneyStrip({ current, compact, country = 'CI' }: { current?: number | undefined; compact?: boolean; country?: string | undefined }) {
   const details = journeyDetails(country);
   return <ol className={`v31-journey${compact ? ' compact' : ''}`} aria-label={L('Parcours de formalisation')}>{JOURNEY.map((s, i) => {
     const state = current === undefined ? (i === 4 ? 'goal' : '') : i < current ? 'done' : i === current ? 'now' : '';
@@ -29,7 +29,7 @@ export function JourneyStrip({ current, compact, country = 'CI' }: { current?: n
 }
 
 /** Formalization journey panel: title, connected 5-step path. */
-export function JourneyPath({ current, country }: { current?: number | undefined; country?: string }) {
+export function JourneyPath({ current, country }: { current?: number | undefined; country?: string | undefined }) {
   return <section className="v31-path" aria-labelledby="v31-path-title">
     <div className="v31-path-head">
       <span className="v31-block-icon"><Route size={18} /></span>
