@@ -14,11 +14,7 @@ export function DossierSteps({ current }: { current: number }) {
 /** Express step reached by a formalization record, from its persisted fields and status. */
 export function expressStep(record: RecordItem | undefined): number {
   if (!record) return 0;
-  if (record.status !== 'DRAFT') return 4;
-  const d = record.data ?? {};
-  if (Array.isArray(d.evidenceIds) && d.evidenceIds.length) return 3;
-  if (d.managerName || d.address || d.idNumber) return 2;
-  return 1;
+  return record.status === 'DRAFT' ? 1 : 4;
 }
 
 export function DossierTrack({ record, onDocuments, onAdvisor }: { record?: RecordItem; onDocuments: () => void; onAdvisor: () => void }) {
