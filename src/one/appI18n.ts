@@ -437,3 +437,8 @@ export function addTranslations(rows: Record<string, [string, string, string, st
   for (const [fr, [en, pt, es, ar]] of Object.entries(rows)) if (!T[fr]) T[fr] = r(en, pt, es, ar);
 }
 export const currentAppLang = (): UiLang => current;
+/** Country name in the current interface language (curated French names stay the reference). */
+export function localCountryName(code: string, french: string): string {
+  if (current === 'fr') return french;
+  try { return new Intl.DisplayNames([current], { type: 'region' }).of(code) ?? french; } catch { return french; }
+}

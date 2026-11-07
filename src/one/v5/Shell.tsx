@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { ArrowUpRight, Bell, Diamond, FolderOpen, Handshake, HeartHandshake, Home, LayoutGrid, LogOut, Menu, MonitorCog, Plus, Settings, Sparkles, UserRound, X } from 'lucide-react';
 import * as Flags from 'country-flag-icons/react/3x2';
 import logo from '@/assets/sankofa-one-logo-bright.png';
-import { L, setAppLang } from '../appI18n';
+import { L, localCountryName, setAppLang } from '../appI18n';
 import { UI_LANGS, isUiLang, type UiLang } from '../i18n';
 import { COUNTRIES, countryName } from '../countries';
 import { aiLabel } from '../djeliPersona';
@@ -45,11 +45,13 @@ export function CountryFlag({ code, className }: { code: string; className?: str
 
 /** Top-bar country menu: flag + name; choosing a country opens its page directly. */
 export function CountryMenu({ country }: { country: string }) {
-  const sorted = [...COUNTRIES].sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+  const named = COUNTRIES.map(c => ({ ...c, name: localCountryName(c.code, c.name) }));
+  const sorted = named.sort((a, b) => a.name.localeCompare(b.name));
+  const current = named.find(c => c.code === country)?.name ?? countryName(country);
   const choose = (code: string) => { try { sessionStorage.setItem('sankofa.country', code); } catch { /* ignore */ } window.location.href = `/pays/${code}`; };
   return <Select value={country} onValueChange={choose}>
-    <SelectTrigger className="c5-pill c5-country-menu h-auto w-auto gap-2 rounded-full shadow-none" aria-label={`${L('Choisir pays')} : ${countryName(country)}`}>
-      <div className="flex items-center gap-2"><CountryFlag code={country} className="c5-flag-sm" /><span className="c5-pill-name">{countryName(country)}</span></div>
+    <SelectTrigger className="c5-pill c5-country-menu h-auto w-auto gap-2 rounded-full shadow-none" aria-label={`${L('Choisir pays')} : ${current}`}>
+      <div className="flex items-center gap-2"><CountryFlag code={country} className="c5-flag-sm" /><span className="c5-pill-name">{current}</span></div>
     </SelectTrigger>
     <SelectContent className="max-h-80" position="popper" align="end">
       {sorted.map(c => <SelectItem key={c.code} value={c.code} textValue={c.name}>

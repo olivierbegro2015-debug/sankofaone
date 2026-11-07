@@ -25,7 +25,7 @@ import { NationalRequirements } from './NationalRequirements';
 import { LayoutGrid } from 'lucide-react';
 import { C5Head, C5Shell, CountryFlag, publicNav, type C5Nav } from './v5/Shell';
 import { AudienceBand, AwardBanner, CtaLink, HeroV31, JourneyPath, PlatformsPanel, ReceivePanel, SpaceTiles } from './v5/V31';
-import { L } from './appI18n';
+import { L, localCountryName, setAppLang } from './appI18n';
 
 
 type Mode = 'signin' | 'signup' | 'reset' | 'otp';
@@ -50,6 +50,8 @@ export function Welcome({ country }: { country?: string } = {}) {
   useEffect(() => { try { const s = sessionStorage.getItem('sankofa.country'); if (s && COUNTRIES.some(x => x.code === s)) setStoredCountry(s); } catch { /* ignore */ } }, []);
   useEffect(() => { const sync = () => setView(window.location.hash === '#acces' ? 'login' : 'home'); sync(); window.addEventListener('hashchange', sync); return () => window.removeEventListener('hashchange', sync); }, []);
   const { lang, setLang, t } = useUiLang(c ? officialUiLang(c.code) : undefined);
+  setAppLang(lang); // avant tout texte : la page d’un pays s’affiche d’emblée dans sa langue officielle
+  const cName = c ? localCountryName(c.code, c.name) : '';
   const navigate = useNavigate();
   const w = WORDS[lang];
   const local = c ? countryLocal(c.code, lang) : undefined;
@@ -192,7 +194,7 @@ export function Welcome({ country }: { country?: string } = {}) {
       </section>
     </> : <>
       <HeroV31
-        eyebrow={c ? `Sankofa One · ${c.name}` : L('Sankofa One · Formalisation africaine')}
+        eyebrow={c ? `Sankofa One · ${cName}` : L('Sankofa One · Formalisation africaine')}
         title={<>{L('Formalise ton activité')}<br />{L('en')} <em>{L('5 minutes')}</em></>}
         tagline={L('Simple · Rapide · Depuis ton téléphone')}
         actions={<><CtaLink href={simHref}>{L('Je formalise mon activité')}</CtaLink><CtaLink secondary onClick={() => openLogin('signup')}>{L('Créer mon compte')}</CtaLink></>}
@@ -208,12 +210,12 @@ export function Welcome({ country }: { country?: string } = {}) {
 
       <PlatformsPanel />
 
-      {c && <section className="c5-panel" aria-label={c.name}>
-        <div className="c5-country-head"><CountryFlag code={c.code} className="c5-flag-lg" /><div><p className="c5-eyebrow">Sankofa One</p><h2>{c.name}</h2></div><span className="c5-badge">{c.ohada ? t.ohada : t.notOhada}</span></div>
+      {c && <section className="c5-panel" aria-label={cName}>
+        <div className="c5-country-head"><CountryFlag code={c.code} className="c5-flag-lg" /><div><p className="c5-eyebrow">Sankofa One</p><h2>{cName}</h2></div><span className="c5-badge">{c.ohada ? t.ohada : t.notOhada}</span></div>
         <div className="c5-rows">
           <div className="c5-row"><span>{t.authority}<small>{pack?.source && <a href={pack.source} target="_blank" rel="noreferrer">{new URL(pack.source).hostname} ↗</a>}</small></span><span className="c5-badge warm">{pack?.authority ?? '—'}{!pack?.confirmed && ` · ${t.toConfirm}`}</span></div>
           <div className="c5-row"><span>{t.currency}</span><span className="c5-badge">{currencyLabel(c.currency)} · {c.currency}</span></div>
-          <div className="c5-row"><span>Sankofa<small>{(() => { const R = ({ fr: ['Taux fixe officiel', 'Taux indicatif du', 'Chargement du taux…'], en: ['Official fixed rate', 'Indicative rate of', 'Loading rate…'], pt: ['Taxa fixa oficial', 'Taxa indicativa de', 'A carregar a taxa…'], es: ['Tipo fijo oficial', 'Tipo indicativo del', 'Cargando el tipo…'], ar: ['سعر صرف ثابت رسمي', 'سعر استرشادي بتاريخ', 'جارٍ تحميل السعر…'] } as Record<string, string[]>)[lang] ?? []; return FIXED_PEGS_PER_EUR[c.currency] ? R[0] : rates ? `${R[1]} ${new Date(rates.date).toLocaleDateString(lang)}` : R[2]; })()}</small></span><span className="c5-badge warm">{localTariff(c.code, 20000, lang, rates).split(' · ')[0]}</span></div>
+          <div className="c5-row"><span>{L('Honoraires Sankofa')}<small>{(() => { const R = ({ fr: ['Taux fixe officiel', 'Taux indicatif du', 'Chargement du taux…'], en: ['Official fixed rate', 'Indicative rate of', 'Loading rate…'], pt: ['Taxa fixa oficial', 'Taxa indicativa de', 'A carregar a taxa…'], es: ['Tipo fijo oficial', 'Tipo indicativo del', 'Cargando el tipo…'], ar: ['سعر صرف ثابت رسمي', 'سعر استرشادي بتاريخ', 'جارٍ تحميل السعر…'] } as Record<string, string[]>)[lang] ?? []; return FIXED_PEGS_PER_EUR[c.currency] ? R[0] : rates ? `${R[1]} ${new Date(rates.date).toLocaleDateString(lang)}` : R[2]; })()}</small></span><span className="c5-badge warm">{localTariff(c.code, 20000, lang, rates).split(' · ')[0]}</span></div>
         </div>
         {local && <div className="c5-country-body">
           <div><h3>{w.forms}</h3><ul className="c5-chips">{local.forms.map(f => <li key={f}>{f}</li>)}</ul></div>
