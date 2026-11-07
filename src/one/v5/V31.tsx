@@ -106,13 +106,13 @@ export function AudienceBand() {
   </section>;
 }
 
-/** Prix PAES 2026 (CDC Capital) — mis en avant sur l'accueil. */
+/** Prix PAES 2026 (CDC-CI Capital) — mis en avant sur l'accueil. */
 export function AwardBanner() {
   return <section className="v31-award" aria-label={L('Prix PAES 2026')}>
     <span className="v31-award-medal" aria-hidden><Trophy size={30} /></span>
     <div>
-      <p className="v31-award-kicker">{L('Lauréat')} · PAES 2026 · CDC CAPITAL</p>
-      <h2>{L('LEGALIS AFRICA et SANKOFA, parmi les 10 startups primées au PAES 2026 de CDC CAPITAL')}</h2>
+      <p className="v31-award-kicker">{L('Lauréat')} · PAES 2026 · CDC-CI CAPITAL</p>
+      <h2>{L('LEGALIS AFRICA et SANKOFA, parmi les 10 startups primées au PAES 2026 de CDC-CI CAPITAL')}</h2>
     </div>
     <span className="v31-award-badge" aria-hidden><Award size={18} />Top 10</span>
   </section>;

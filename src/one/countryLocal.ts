@@ -6,12 +6,16 @@ import { NATIONAL_WORDS } from './countryPresentation';
 
 type Local = { forms: string[]; steps: string[]; confirmed: boolean };
 
-const OHADA: Record<'fr' | 'pt' | 'es', string[]> = {
+const OHADA: Record<UiLang, string[]> = {
+  en: ['Sole proprietorship', 'SARL / single-member SARL (limited liability company)', 'SAS / single-member SAS (simplified joint-stock company)', 'Public limited company (SA)', 'Economic interest group (GIE)', 'Cooperative society (SCOOPS)'],
+  ar: ['مؤسسة فردية', 'شركة ذات مسؤولية محدودة / شركة الشخص الواحد (SARL / SARLU)', 'شركة مساهمة مبسطة (SAS / SASU)', 'شركة مساهمة (SA)', 'تجمع ذو منفعة اقتصادية (GIE)', 'شركة تعاونية (SCOOPS)'],
   fr: ['Entreprise individuelle', 'SARL / SARLU', 'SAS / SASU', 'SA', 'GIE', 'Société coopérative (SCOOPS)'],
   pt: ['Empresário em nome individual', 'SARL / SARL unipessoal', 'SAS / SAS unipessoal', 'Sociedade anónima (SA)', 'Agrupamento de interesse económico (AIE)', 'Sociedade cooperativa'],
   es: ['Empresa individual', 'SARL / SARL unipersonal', 'SAS / SAS unipersonal', 'Sociedad anónima (SA)', 'Agrupación de interés económico (AIE)', 'Sociedad cooperativa'],
 };
-const OHADA_STEPS = {
+const OHADA_STEPS: Record<UiLang, (a: string) => string[]> = {
+  en: (a: string) => ['Manager’s ID document', 'Articles of association and lease (or registered address)', `Filing at the one-stop shop: ${a}`, 'RCCM registration and tax identifier', 'Notice of incorporation / legal publication'],
+  ar: (a: string) => ['بطاقة هوية المسير', 'النظام الأساسي وعقد الإيجار (أو التوطين)', `الإيداع لدى الشباك الموحد: ${a}`, 'التسجيل في السجل التجاري (RCCM) والمعرّف الضريبي', 'إعلان التأسيس / النشر القانوني'],
   fr: (a: string) => ['Pièce d’identité du dirigeant', 'Statuts et contrat de bail (ou domiciliation)', `Dépôt au guichet unique : ${a}`, 'Immatriculation au RCCM et identifiant fiscal', 'Avis de constitution / publication légale'],
   pt: (a: string) => ['Documento de identidade do gerente', 'Estatutos e contrato de arrendamento', `Depósito no balcão único: ${a}`, 'Registo no RCCM e número fiscal', 'Publicação legal da constituição'],
   es: (a: string) => ['Documento de identidad del gerente', 'Estatutos y contrato de arrendamiento', `Depósito en la ventanilla única: ${a}`, 'Inscripción en el RCCM y número fiscal', 'Publicación legal de la constitución'],
@@ -43,9 +47,8 @@ export function countryLocal(code: string, lang: UiLang): Local {
   const c = COUNTRIES.find(x => x.code === code);
   if (NATIONAL[code]) return { ...NATIONAL[code], steps: [NATIONAL_WORDS[lang].create, NATIONAL_WORDS[lang].pending] };
   if (c?.ohada) {
-    const l = lang === 'pt' || lang === 'es' ? lang : 'fr';
-    const pack = NATIONAL_FORMALIZATION[code];
-    return { forms: OHADA[l], steps: code === 'CI' ? OHADA_STEPS[l](pack?.authority ?? '') : [NATIONAL_WORDS[lang].create, NATIONAL_WORDS[lang].pending], confirmed: false };
+        const pack = NATIONAL_FORMALIZATION[code];
+    return { forms: OHADA[lang] ?? OHADA.fr, steps: code === 'CI' ? (OHADA_STEPS[lang] ?? OHADA_STEPS.fr)(pack?.authority ?? '') : [NATIONAL_WORDS[lang].create, NATIONAL_WORDS[lang].pending], confirmed: false };
   }
   return { forms: [], steps: [NATIONAL_WORDS[lang].unknown, NATIONAL_WORDS[lang].pending], confirmed: false };
 }
