@@ -63,3 +63,10 @@ export function submitBlockers(record: RecordItem | undefined, businessLegalForm
   if (!linkedDocument(d, 'identityDocumentId', documents)) out.push('Ajoute ta CNI ou ton passeport.');
   return out;
 }
+
+/** V3.1 five-step journey (Mon activité, Mes infos, Ma structure, Je valide, Mon entreprise): index of the step in progress, 5 once the official proof is recorded. */
+export function journeyStep(record: RecordItem | undefined, documents: DocumentItem[]): number {
+  if (!record) return 0;
+  if (record.status === 'DRAFT') return expressResumeStep(record, documents);
+  return record.status === 'OFFICIAL_PROOF_RECORDED' ? 5 : 4;
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DocumentItem, RecordItem } from '../types';
-import { contactError, expressPieces, expressResumeStep, submitBlockers } from './express';
+import { contactError, expressPieces, expressResumeStep, journeyStep, submitBlockers } from './express';
 
 const doc = (id: string, category = 'Identité'): DocumentItem => ({ id, businessId: 'b', name: id, category, mimeType: 'image/jpeg', size: 1, checksum: 'x', version: 1, createdAt: '' });
 const rec = (data: RecordItem['data'], status = 'DRAFT'): RecordItem => ({ id: 'r', businessId: 'b', kind: 'formalizations', title: 't', status, createdAt: '', updatedAt: '', data });
@@ -46,5 +46,12 @@ describe('dossier express', () => {
     expect(contactError('awa@exemple.ci')).toBe('');
     expect(contactError('demain')).not.toBe('');
     expect(contactError('1234')).not.toBe('');
+  });
+  it('the 5-step journey shows « Mon entreprise » done only with the official proof', () => {
+    expect(journeyStep(undefined, [])).toBe(0);
+    expect(journeyStep(rec(project), [])).toBe(1);
+    expect(journeyStep(rec(project, 'IN_REVIEW'), [])).toBe(4);
+    expect(journeyStep(rec(project, 'DEPOSIT_REPORTED'), [])).toBe(4);
+    expect(journeyStep(rec(project, 'OFFICIAL_PROOF_RECORDED'), [])).toBe(5);
   });
 });
