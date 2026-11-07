@@ -3,6 +3,7 @@
 // Official documents are always issued by the national authority; Sankofa prepares and follows the file.
 import { countryPack, NATIONAL_FORMALIZATION } from './countries';
 import { fiscalId } from './fiscalId';
+import { L } from './appI18n';
 
 export type ReceiveDoc = { label: string; sub?: string; option?: boolean };
 export type JourneyDetail = { title: string; sub: string };
@@ -25,11 +26,11 @@ const NATIONAL: Record<string, { registry: string; statutes: string; extra?: str
 /** Short name of the national filing desk, without parentheses (« Corporate Affairs Commission (CAC) » → « CAC »). */
 export function authorityShort(code: string): string {
   const a = NATIONAL_FORMALIZATION[code]?.authority;
-  if (!a) return 'registre national';
+  if (!a) return L('registre national');
   const acronym = a.match(/\(([^)]+)\)/)?.[1];
   if (acronym) return acronym;
   const first = a.split(' · ')[0]!.trim();
-  return first.length > 24 ? 'guichet unique' : first;
+  return first.length > 24 ? L('guichet unique') : first;
 }
 
 /** What the entrepreneur holds at the end, per country. */
@@ -51,7 +52,7 @@ export function receiveDocs(code = 'CI'): ReceiveDoc[] {
     { label: n.registry, sub: authorityShort(code) },
     { label: n.statutes },
     ...(n.extra ? [{ label: n.extra }] : []),
-    { label: `Mon ${tax.short}`, sub: tax.name },
+    { label: `${L('Mon')} ${tax.short}`, sub: L(tax.name) },
     ...end,
   ];
   if (countryPack(code)?.ohada) return [
@@ -59,13 +60,13 @@ export function receiveDocs(code = 'CI'): ReceiveDoc[] {
     { label: 'Mes statuts' },
     { label: 'Mon contrat de bail ou ma domiciliation' },
     { label: 'Mon avis de constitution' },
-    { label: `Mon ${tax.short}`, sub: tax.name },
+    { label: `${L('Mon')} ${tax.short}`, sub: L(tax.name) },
     ...end,
   ];
   return [
     { label: 'Mon certificat d’immatriculation', sub: authorityShort(code) },
     { label: 'Mes statuts' },
-    { label: `Mon ${tax.short}`, sub: tax.name },
+    { label: `${L('Mon')} ${tax.short}`, sub: L(tax.name) },
     ...end,
   ];
 }
@@ -78,9 +79,9 @@ export function journeyDetails(code = 'CI'): JourneyDetail[] {
   const desk = authorityShort(code);
   return [
     { title: 'Mon activité', sub: 'quelques choix' },
-    { title: 'Mes infos', sub: code === 'CI' ? 'CNI ou passeport' : n?.id ?? 'pièce d’identité' },
-    { title: 'Ma structure', sub: n ? `${n.statutes} préparés` : ohada ? 'statuts et bail préparés' : 'statuts préparés' },
-    { title: 'Je valide', sub: `dépôt · ${desk}` },
-    { title: 'Mon entreprise', sub: code === 'CI' ? 'RCCM, IDU, avis de constitution' : n ? n.registry : ohada ? `RCCM et ${tax}` : `immatriculation et ${tax}` },
+    { title: 'Mes infos', sub: L(code === 'CI' ? 'CNI ou passeport' : n?.id ?? 'pièce d’identité') },
+    { title: 'Ma structure', sub: n ? `${n.statutes} · ${L('préparés')}` : L(ohada ? 'statuts et bail préparés' : 'statuts préparés') },
+    { title: 'Je valide', sub: `${L('dépôt')} · ${desk}` },
+    { title: 'Mon entreprise', sub: code === 'CI' ? L('RCCM, IDU, avis de constitution') : n ? n.registry : ohada ? `${L('RCCM et')} ${tax}` : `${L('immatriculation et')} ${tax}` },
   ];
 }
