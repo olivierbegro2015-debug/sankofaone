@@ -19,14 +19,21 @@ export function libraryData(business: Business, record: RecordItem, actorName: s
   const city = s('city') ?? (business.city || undefined);
   const capital = s('capital') ? Number(s('capital')).toLocaleString('fr-FR') : undefined;
   const person = { nom_complet: manager, date_naissance: s('idBirthDate'), nationalite: s('idNationality'), adresse: s('address'), qualite: form === 'EI' ? 'Entrepreneur individuel' : form?.startsWith('SAS') ? 'Président' : 'Gérant' };
+  const amount = (k: string) => (s(k) && /^\d+$/.test(s(k)!) ? Number(s(k)).toLocaleString('fr-FR') : undefined);
+  const day = (k: string) => (s(k) && /^\d{4}-\d{2}-\d{2}$/.test(s(k)!) ? new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${s(k)}T12:00:00Z`)) : undefined);
+  const lot = [s('seatLot') && `Lot ${s('seatLot')}`, s('seatIlot') && `Îlot ${s('seatIlot')}`].filter(Boolean).join(', ') || undefined;
+  const landlord = s('hasLandlord') === 'oui';
   return {
     organisation: { denomination: name, forme: LEGAL_FORM_NAMES[form ?? ''] ?? form, objet: s('activity') ?? business.activity, capital_fcfa: capital, sigle: undefined },
     societe: { denomination: name, forme: LEGAL_FORM_NAMES[form ?? ''] ?? form, objet: s('activity') ?? business.activity, capital_fcfa: capital, siege: s('address'), duree: '99 ans' },
-    siege: { adresse_complete: s('address'), commune: city, ville: city },
+    siege: { adresse_complete: s('address'), commune: s('seatCommune') ?? city, ville: city, quartier: s('seatQuartier'), rue: s('seatStreet'), lot: s('seatLot'), ilot: s('seatIlot'), parcelle: undefined, repere: s('seatLandmark'), latitude: s('seatLatitude'), longitude: s('seatLongitude') },
+    signataire: person,
     mandant: person, associe_unique: person, president: person, gerant: person, dirigeant: person, fondateur: person,
     dirigeants: [person], associes: [{ ...person, nature_personne: 'Personne physique' }],
     preneur: { nom: name, forme: form, representant: manager },
-    local: { activite: s('activity') ?? business.activity, adresse: s('address') },
+    bailleur: landlord ? { nom: s('lessorName'), adresse: s('lessorAddress') } : {},
+    bail: landlord ? { date_effet: day('leaseStart'), duree: s('leaseDurationMonths') ? `${s('leaseDurationMonths')} mois` : undefined, loyer_mensuel_fcfa: amount('monthlyRent'), depot_garantie_fcfa: amount('leaseDeposit') } : {},
+    local: { activite: s('activity') ?? business.activity, adresse: s('address'), lot, superficie: s('premisesArea') },
     signature: { ville: city, date: new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).format(today) },
     preparateur: { nom: actorName },
   };
