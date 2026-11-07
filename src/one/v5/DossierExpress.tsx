@@ -110,11 +110,11 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
         <h2 className="c5-panel-title">{L('Ton projet')}</h2>
         <div className="c5-form">
           <label className="c5-field">{L('Nom de ton activité')}<input value={project.companyName} onChange={e => setProject(p => ({ ...p, companyName: e.target.value }))} required maxLength={160} placeholder={L('Ex. Boutique Awa')} disabled={busy} /></label>
-          <label className="c5-field">{L('Forme juridique')}<input value={legalForm} readOnly aria-describedby="c5-form-hint" /><small id="c5-form-hint" className="c5-hint">{L('Celle de ton entreprise. Pour en changer, refais le diagnostic.')}</small></label>
+          <label className="c5-field">{L('Forme juridique')}<input value={legalForm} readOnly /></label>
           <label className="c5-field c5-span">{L('Activité principale')}<textarea value={project.activity} onChange={e => setProject(p => ({ ...p, activity: e.target.value }))} required maxLength={4000} rows={3} placeholder={L('Ce que tu vends ou fabriques, en une phrase')} disabled={busy} /></label>
           <label className="c5-field c5-span">{L('Adresse du siège')}<input value={project.address} onChange={e => setProject(p => ({ ...p, address: e.target.value }))} required maxLength={500} placeholder={L('Commune, quartier, rue et repère')} disabled={busy} /></label>
         </div>
-        <p className="c5-note">{L('Pays du dossier')} : <strong>{countryName(business.country)}</strong>. {L('Tes documents juridiques sont préparés à partir de ces informations, puis contrôlés avant tout dépôt.')}</p>
+        <p className="c5-note">{L('Pays du dossier')} : <strong>{countryName(business.country)}</strong>.</p>
         <div className="c5-actions"><button className="c5-btn" type="submit" disabled={busy}>{busy ? <LoaderCircle size={16} className="one-r-spin" /> : null}{L('Enregistrer et continuer')} <ArrowRight size={16} /></button></div>
       </form>}
 

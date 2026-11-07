@@ -18,7 +18,7 @@ export function expressStep(record: RecordItem | undefined, documents: DocumentI
 }
 
 export function DossierTrack({ record, onDocuments, onAdvisor }: { record?: RecordItem; onDocuments: () => void; onAdvisor: () => void }) {
-  if (!record) return <section className="c5-panel"><p className="c5-eyebrow">{L('Mon suivi')}</p><h2 className="c5-panel-title">{L('Aucun dossier en cours')}</h2><p className="c5-note">{L('Commence ton dossier express : il sera sauvegardé à chaque étape.')}</p></section>;
+  if (!record) return <section className="c5-panel"><p className="c5-eyebrow">{L('Mon suivi')}</p><h2 className="c5-panel-title">{L('Aucun dossier en cours')}</h2></section>;
   const s = trackStates(record.status);
   const date = (iso?: string) => iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : '';
   const steps = [
