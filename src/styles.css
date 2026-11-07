@@ -64,8 +64,8 @@
 }
 
 :root {
-  --one-font-body: 'DM Sans', 'Noto Sans Arabic', system-ui, sans-serif;
-  --one-font-heading: 'Manrope', 'Noto Sans Arabic', system-ui, sans-serif;
+  --one-font-body: 'Montserrat', 'Noto Sans Arabic', system-ui, sans-serif;
+  --one-font-heading: 'Montserrat', 'Noto Sans Arabic', system-ui, sans-serif;
   --radius: 0.625rem;
   --background: oklch(1 0 0);
   --foreground: oklch(0.129 0.042 264.695);
@@ -218,8 +218,8 @@ h1, h2, h3 {
 }
 button, input, select, textarea { font-family: inherit; letter-spacing: 0; }
 [dir='rtl'] {
-  --one-font-body: 'Noto Sans Arabic', 'DM Sans', system-ui, sans-serif;
-  --one-font-heading: 'Noto Sans Arabic', 'Manrope', sans-serif;
+  --one-font-body: 'Noto Sans Arabic', 'Montserrat', system-ui, sans-serif;
+  --one-font-heading: 'Noto Sans Arabic', 'Montserrat', sans-serif;
 }
 .wl-top, .sim-top, .one-topbar { position: relative; }
 .wl-top::after, .sim-top::after { content: ''; position: absolute; left: 0; right: 0; bottom: -26px; height: 22px; background: var(--one-bogolan) repeat-x center / auto 22px; opacity: .9; pointer-events: none; }

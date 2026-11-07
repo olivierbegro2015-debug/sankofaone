@@ -251,3 +251,6 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Tests 54/17/37, file opérateur, navigation ; vérification visuelle
 - [x] Formulaire de dossier (P07–P09) redessiné écran par écran dans l’espace Créer (projet, informations, documents, validation) ; l’ancienne fenêtre de création est retirée
 - [ ] Connecteurs CEPICI, WhatsApp Business (Meta), FNE — bloqués sans convention/identifiants
+
+- [x] Djeli : « Comment veux-tu discuter » et la conversation réunis dans un seul bloc
+- [x] Interfaces V3.1 (accueil public, espace client, barre mobile, couleurs, Montserrat)

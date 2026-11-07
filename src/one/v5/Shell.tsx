@@ -10,6 +10,7 @@ import { countryName } from '../countries';
 import { persona } from '../djeliPersona';
 import './strings';
 import './theme.css';
+import './v31.css';
 
 export type C5Nav = 'home' | 'create' | 'manage' | 'secure' | 'grow' | 'djeli' | 'dossiers' | 'countries' | 'backoffice' | 'settings';
 export type C5Theme = 'clarte' | 'tissage' | 'horizon';
@@ -80,7 +81,14 @@ export function C5Shell({ active, country, onNav, lang, setLang, children, staff
     { id: 'countries', label: L('Choisir pays'), icon: Globe2 },
   ];
   if (staff) items.push({ id: 'backoffice', label: L('Back-office'), icon: MonitorCog });
-  const bottom = items.slice(0, 5);
+  // V3.1 mobile bar: Accueil, Dossiers, « + » Créer au centre, assistant, profil.
+  const bottom: { id: C5Nav; label: string; icon: typeof Home; plus?: boolean }[] = [
+    { id: 'home', label: L('Accueil'), icon: Home },
+    { id: 'dossiers', label: L('Dossiers'), icon: FolderOpen },
+    { id: 'create', label: L('Créer'), icon: Plus, plus: true },
+    { id: 'djeli', label: djeliName, icon: Sparkles },
+    { id: 'settings', label: L('Profil'), icon: Settings },
+  ];
   return <div className={`c5 c5-shell ${appClass ?? ''}`} data-c5-theme={theme} dir={lang === 'ar' ? 'rtl' : 'ltr'}>
     <a className="one-skip" href="#c5-content">{L('Aller au contenu')}</a>
     <header className="c5-top">
@@ -115,7 +123,7 @@ export function C5Shell({ active, country, onNav, lang, setLang, children, staff
       </main>
     </div>
     <nav className="c5-bottom" aria-label={L('Navigation mobile')}>
-      {bottom.map(n => <button key={n.id} className={active === n.id ? 'active' : ''} aria-current={active === n.id ? 'page' : undefined} onClick={() => go(n.id)}><n.icon size={20} /><span>{n.label}</span></button>)}
+      {bottom.map(n => <button key={n.id} className={`${active === n.id ? 'active' : ''}${n.plus ? ' c5-bottom-plus' : ''}`} aria-current={active === n.id ? 'page' : undefined} onClick={() => go(n.id)}><n.icon size={20} /><span>{n.label}</span></button>)}
     </nav>
   </div>;
 }

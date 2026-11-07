@@ -91,7 +91,7 @@ function DjeliPage() {
         <p className="c5-sub">{t.sub}</p>
       </div>
     </section>
-    <section id="djeli-start" className="c5-panel" aria-labelledby="djeli-start-title">
+    <section id="djeli-start" className="c5-panel c5-djeli-merged" aria-labelledby="djeli-start-title">
       <h2 id="djeli-start-title" className="c5-panel-title">{t.start}</h2>
       <div className="c5-chips-row" role="group" aria-label="Langue">
         {[official, ...trad].map(l => <button key={l} type="button" className="c5-opt c5-opt-sm" aria-pressed={chosen === l} onClick={() => { setLang(l); setKind(l === official ? 'fr' : 'trad'); }}>{languageName(l)}</button>)}
@@ -102,9 +102,9 @@ function DjeliPage() {
         <button type="button" className="c5-btn c5-btn-lg" onClick={() => chat.current?.begin(chosen, 'voice')}><Mic size={22} />{tu?.speak ?? t.voice}</button>
         <button type="button" className="c5-btn secondary c5-btn-lg" onClick={() => chat.current?.begin(chosen, 'text')}><MessageCircle size={19} />{tu?.writeAbout ?? t.write}</button>
       </div>
+      <div className="c5-opts c5-topics" aria-label={t.topicsLabel} lang={tu ? chosen : undefined}>{topics.map(x => <div key={x} className="c5-opt c5-topic"><button type="button" className="c5-topic-text" onClick={() => chat.current?.startTopic(x, 'text')} title={`${writeAbout} : ${x}`}><MessageCircle size={16} />{x}</button><button type="button" className="c5-iconbtn" aria-label={`${voiceAbout} : ${x}`} title={`${voiceAbout} : ${x}`} onClick={() => chat.current?.startTopic(x, 'voice')}><Mic size={15} /></button></div>)}</div>
+      <DjeliChat ref={chat} preferredLang={chosen} country={country} embedded />
     </section>
-    <div className="c5-opts c5-topics" aria-label={t.topicsLabel} lang={tu ? chosen : undefined}>{topics.map(x => <div key={x} className="c5-opt c5-topic"><button type="button" className="c5-topic-text" onClick={() => chat.current?.startTopic(x, 'text')} title={`${writeAbout} : ${x}`}><MessageCircle size={16} />{x}</button><button type="button" className="c5-iconbtn" aria-label={`${voiceAbout} : ${x}`} title={`${voiceAbout} : ${x}`} onClick={() => chat.current?.startTopic(x, 'voice')}><Mic size={15} /></button></div>)}</div>
     <p className="c5-note">{L('L’assistant explique et prépare ; il ne remplace pas une validation juridique ou fiscale.')} <a href="/whatsapp">WhatsApp →</a></p>
-    <section className="c5-panel c5-djeli-chat"><DjeliChat ref={chat} preferredLang={chosen} country={country} /></section>
   </C5Shell>;
 }
