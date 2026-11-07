@@ -236,5 +236,5 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 
 ## V5 interface (model V3.1 + V5 package)
 - [x] Public home on V5 model (hero, 5 steps, modules, receipts, platforms)
-- [ ] Client dashboard V5 + mobile bottom bar (verify signed in)
-- [ ] Check other public pages (simulator, Djeli) in light theme
+- [x] Client dashboard V5 + mobile bottom bar (verify signed in)
+- [x] Check other public pages (simulator, Djeli) in light theme
