@@ -65,7 +65,7 @@ export function AdminView() {
       <div className="c5-cards c5-counters">
         {([['Nouveaux', count.nouveaux, 'TO_QUALIFY'], ['À contrôler', count.aControler, 'STANDARD_CHECK'], ['Exceptions', count.exceptions, 'LEGAL_EXCEPTION'], ['Preuves', count.preuves, 'AWAITING_AUTHORITY']] as const).map(([label, n, b]) => <button key={label} className={`c5-card c5-counter ${filter === b ? 'active' : ''}`} onClick={() => setFilter(filter === b ? 'ALL' : b)}><span>{L(label)}</span><strong>{n}</strong></button>)}
       </div>
-      {!shown.length ? <div className="c5-panel"><h2 className="c5-panel-title">{L('Aucun dossier en attente')}</h2><p className="c5-note">{L('Les dossiers soumis par les clients apparaîtront ici dès leur demande de revue.')}</p></div> : <div className="c5-table-wrap"><table className="c5-table">
+      {!shown.length ? <div className="c5-panel"><h2 className="c5-panel-title">{L('Aucun dossier en attente')}</h2></div> : <div className="c5-table-wrap"><table className="c5-table">
         <thead><tr><th>{L('Dossier')}</th><th>{L('Pays')}</th><th>{L('Statut')}</th><th>{L('Priorité')}</th><th>{L('Action')}</th></tr></thead>
         <tbody>{shown.map(item => {
           const open = expanded === item.id; const bucket = classify(item); const prio = priority(item);
@@ -87,7 +87,6 @@ export function AdminView() {
               <div className="c5-panel">
                 <h2 className="c5-panel-title">{L('Contrôle')}</h2>
                 <ol className="c5-timeline">{operatorChecklist(item).map((c, i) => <li key={c.label} className={c.state}><b>{c.state === 'done' ? '✓' : i + 1}</b><div><strong>{L(c.label)}</strong></div></li>)}</ol>
-                <p className="c5-note"><ShieldCheck size={14} /> {L('Chaque décision est journalisée et notifiée au client. Aucun dépôt automatique sans convention signée.')}</p>
               </div>
             </div>
           </td></tr>}</Fragment>;
@@ -100,7 +99,6 @@ export function AdminView() {
         <thead><tr><th>{L('Pays')}</th><th>{L('Base')}</th><th>{L('Niveau')}</th><th>{L('Modèles')}</th><th>{L('Dépôt automatique')}</th></tr></thead>
         <tbody>{ALL_CAPABILITIES.map(c => <tr key={c.code}><td><span className="c5-td-country"><CountryFlag code={c.code} className="c5-flag-sm" />{c.name}</span><small className="c5-td-sub">{c.authority ?? '—'}{c.authority && !c.authorityConfirmed ? ` · ${L('à confirmer')}` : ''}</small></td><td>{c.legalBase === 'OHADA' ? 'OHADA' : L('National')}</td><td><span className={`c5-badge ${c.level === 'PILOT' ? '' : 'warm'}`}>{c.level === 'PILOT' ? L('Opérationnel') : L('Sur accompagnement')}</span></td><td>{c.templates === 'VERSIONED' ? L('Versionnés') : c.templates === 'UNIFORM_ACTS_ONLY' ? L('Actes uniformes OHADA') : L('Aucun')}</td><td><span className="c5-badge warm">{L('Bloqué')}</span></td></tr>)}</tbody>
       </table></div>
-      <p className="c5-note">{L('Le dépôt automatique reste bloqué sans convention signée et connecteur autorisé. Les 37 pays hors OHADA ne reçoivent aucun modèle OHADA transposé.')}</p>
     </>}
 
     {tab === 'stats' && <>

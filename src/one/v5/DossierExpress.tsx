@@ -127,7 +127,6 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
         {data['idNumber'] && linkedDocument(data, 'identityDocumentId', documents)
           ? <p className="c5-note ok"><Check size={15} /> {L('Pièce lue et rattachée')} : {str('idSurname')} {str('idGivenNames')} · n° {str('idNumber')}</p>
           : <IdentityScan businessId={business.id} recordId={record.id} onDone={names => { setInfo(v => ({ ...v, manager: v.manager.trim() ? v.manager : `${names.givenNames} ${names.surname}`.trim() })); void onRefresh(); setNotice(L('Pièce rattachée à ton dossier.')); }} />}
-        <p className="c5-note">{L('La pièce d’identité ne suffit pas toujours pour constituer un dossier légal complet. Des informations propres à ton pays et à ta forme juridique te seront demandées si besoin.')}</p>
         <div className="c5-actions"><button className="c5-btn" type="submit" disabled={busy}>{busy ? <LoaderCircle size={16} className="one-r-spin" /> : null}{L('Enregistrer et continuer')} <ArrowRight size={16} /></button></div>
       </form>}
 
@@ -153,7 +152,6 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
           <a className="c5-btn secondary small c5-span" href={EDFE_URL} target="_blank" rel="noopener noreferrer">{L('Point e-DFE : faire ma déclaration fiscale d’existence en ligne')} ↗</a>
         </div></details>}
         {!ci && <details className="c5-more"><summary>{L('Pièces nationales à confirmer')}</summary><NationalRequirements country={business.country} lang={lang} /></details>}
-        <p className="c5-note">{L('Aucune exigence juridique n’est inventée : si la liste nationale n’est pas encore validée, un expert prend ton dossier en charge.')}</p>
         <div className="c5-actions"><button className="c5-btn" type="submit" disabled={busy}>{busy ? <LoaderCircle size={16} className="one-r-spin" /> : null}{L('Voir le récapitulatif')} <ArrowRight size={16} /></button></div>
       </form>}
 
