@@ -431,3 +431,9 @@ const T: Record<string, Row> = {
   "Mes agréments": r("My approvals", "As minhas acreditações", "Mis acreditaciones", "اعتماداتي"),
   "Écriture comptable": r("Accounting entry", "Lançamento contabilístico", "Asiento contable", "قيد محاسبي"),
 };
+
+/** Register additional French-keyed rows (used by the V5 screens). Existing keys are kept. */
+export function addTranslations(rows: Record<string, [string, string, string, string]>): void {
+  for (const [fr, [en, pt, es, ar]] of Object.entries(rows)) if (!T[fr]) T[fr] = r(en, pt, es, ar);
+}
+export const currentAppLang = (): UiLang => current;
