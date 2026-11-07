@@ -45,6 +45,7 @@ addTranslations({
   // À la fin, je reçois
   'À la fin, je reçois': ['At the end, I receive', 'No fim, recebo', 'Al final, recibo', 'في النهاية، أستلم'],
   'À la fin, je reçois :': ['At the end, I receive:', 'No fim, recebo:', 'Al final, recibo:', 'في النهاية، أستلم:'],
+  'Mon': ['My', 'O meu', 'Mi', 'رقمي'],
   'option': ['option', 'opção', 'opción', 'اختياري'],
   'Mon RCCM': ['My RCCM', 'O meu RCCM', 'Mi RCCM', 'سجلي التجاري RCCM'],
   'Registre du commerce et du crédit mobilier': ['Trade and personal property credit register', 'Registo do comércio e do crédito mobiliário', 'Registro de comercio y de crédito mobiliario', 'سجل التجارة والائتمان المنقول'],

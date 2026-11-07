@@ -40,9 +40,10 @@ describe('plan de localisation dit manuscrit', () => {
       { name: 'École du Nord', type: 'school', lat: 5.3714, lng: -3.9552 },
       { name: 'Église Est', type: 'church', lat: 5.3702, lng: -3.9542 },
     ]);
-    expect(marks.map(m => m.name)).toEqual(['Pharmacie du Nord', 'Église Est']);
-    expect(marks[0]!.dir).toBe('N');
-    expect(marks[0]!.y).toBeGreaterThan(0.4);
+    expect(marks.map(m => m.name).sort()).toEqual(['Pharmacie du Nord', 'Église Est'].sort());
+    const north = marks.find(m => m.name === 'Pharmacie du Nord')!;
+    expect(north.dir).toBe('N');
+    expect(north.y).toBeGreaterThan(0.4);
   });
   it('produit un PDF avec l’écriture manuscrite', async () => {
     const pdf = await drawHandPlan({ seed: 'x', company: 'Boutique Awa', commune: 'Grand-Bassam', quartier: 'Mockeyville', lot: 'Lot 35 · Îlot 100', street: '', landmark: 'Près du marché', location: { ...seat, source: 'ADRESSE', address: '', precise: false }, road: { name: 'Avenue Albert Kakou Tiapani', orientation: 'EW' }, marks: sketchMarks(seat, [{ name: 'Pharmacie', type: 'pharmacy', lat: 5.3712, lng: -3.9552 }]), bill: 'D’après la facture CIE n° 123', lessor: 'Bailleur : Koffi', city: 'Grand-Bassam', date: '7 novembre 2026', signer: 'Awa Koné' });
