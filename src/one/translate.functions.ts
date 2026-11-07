@@ -22,7 +22,7 @@ export const translateCountryContent = createServerFn({ method: 'POST' })
       });
       const out = res.output.flatMap(o => o.type === 'message' ? o.content : []).map(c => c.type === 'output_text' ? c.text : '').join('');
       const arr = JSON.parse(out.slice(out.indexOf('['), out.lastIndexOf(']') + 1)) as unknown;
-      if (!Array.isArray(arr) || arr.length !== source.length || !arr.every(x => typeof x === 'string' && x.trim())) return {};
+      if (!Array.isArray(arr) || arr.length !== source.length || !arr.every(x => typeof x === 'string' && x.trim())) { console.error('country content translate: unexpected answer', key, source.length, Array.isArray(arr) ? arr.length : typeof arr); return {}; }
       const map = Object.fromEntries(source.map((s, i) => [s, String(arr[i]).slice(0, 400)]));
       cache.set(key, map);
       return map;
