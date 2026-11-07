@@ -147,12 +147,16 @@ export async function drawHandPlan(input: PlanInput): Promise<Uint8Array> {
   for (const m of input.marks) {
     let px = cx + m.x * rx, py = cy - m.y * ry;
     if (Math.abs(px - cx) < 60 && Math.abs(py - cy) < 45) py += py > cy ? 45 : -45;
-    if (ew && Math.abs(py - (cy + 62)) < 22) py += py > cy + 62 ? 24 : -24;
+    const roadX = cx + 82, roadY = cy + 62;
+    if (ew && Math.abs(py - roadY) < 26) py = py > roadY ? roadY + 30 : roadY - 30;
+    if (!ew && Math.abs(px - roadX) < 30) px = px > roadX ? roadX + 34 : roadX - 34;
     px = Math.min(R - 30, Math.max(L + 18, px)); py = Math.min(B - 30, Math.max(T + 22, py));
     sketch(page, r, circle(px, py, 7), 1.2, true, 0.6);
-    const right = px < R - 150;
-    write(page, hand, cut(m.name, 26), right ? px + 11 : px - 11 - hand.widthOfTextAtSize(safe(cut(m.name, 26)), 10.5), py + 4, 10.5);
-    write(page, hand, `≈ ${m.meters} m`.replace('≈', '~'), right ? px + 11 : px - 52, py + 16, 9, { color: GREY });
+    const label = cut(m.name, 26), lw = hand.widthOfTextAtSize(safe(label), 10.5);
+    // Étiquette à droite, sauf si elle déborde du cadre ou traverse la voie principale.
+    const right = px + 11 + lw < R - 6 && (ew || px > roadX || px + 11 + lw < roadX - 16);
+    write(page, hand, label, right ? px + 11 : px - 11 - lw, py + 4, 10.5);
+    write(page, hand, `~ ${m.meters} m`, right ? px + 11 : px - 11 - hand.widthOfTextAtSize(`~ ${m.meters} m`, 9), py + 16, 9, { color: GREY });
   }
   if (input.landmark) write(page, hand, `Repère : ${cut(input.landmark, 40)}`, L + 14, B - 30, 11);
 
@@ -173,7 +177,12 @@ export async function drawHandPlan(input: PlanInput): Promise<Uint8Array> {
     `Nom et signature : ${input.signer || '____________________'}`,
   ].filter(Boolean) as string[];
   let top = 625;
-  for (const line of lines) { write(page, hand, cut(line, 92), L, top, 12.5); top += 22; }
+  for (const line of lines) {
+    // Retour à la ligne sur les mots pour les informations longues.
+    const words = line.split(' '); let cur = '';
+    for (const w of words) { if (hand.widthOfTextAtSize(safe(`${cur} ${w}`.trim()), 12.5) > R - L && cur) { write(page, hand, cur, L, top, 12.5); top += 17; cur = w; } else cur = `${cur} ${w}`.trim(); }
+    write(page, hand, cur, L, top, 12.5); top += 21;
+  }
 
   const foot = 'Plan dit manuscrit, indicatif et non officiel, préparé par Sankofa One d’après la facture fournie et des données Google Maps. À vérifier sur place avant tout dépôt.';
   page.drawText(safe(foot), { x: L, y: 46, size: 7.5, font: small, color: GREY, maxWidth: R - L, lineHeight: 9.5 });
