@@ -19,7 +19,7 @@ import ganda from '@/assets/persona-ganda.jpg';
 import ovambo from '@/assets/persona-ovambo.jpg';
 import makhuwa from '@/assets/persona-makhuwa.jpg';
 import ovimbundu from '@/assets/persona-ovimbundu.jpg';
-import { localizePersona, persona, personaName, type PersonaImage } from '@/one/djeliPersona';
+import { aiLabel, localizePersona, persona, personaName, type PersonaImage } from '@/one/djeliPersona';
 const PERSONA_IMG: Record<PersonaImage, string> = { mande, arab, hausa, akan, fonEwe, fang, kongo, swahili, horn, somali, southern, malagasy, creole, dinka, ganda, ovambo, makhuwa, ovimbundu };
 import { DjeliChat, useDjeliTradUi, type DjeliChatHandle } from '@/one/Djeli';
 import { useEffect, useRef, useState } from 'react';
@@ -41,11 +41,9 @@ export const Route = createFileRoute('/djeli')({
   }),
   head: ({ match }) => {
     const c = match.search.country && COUNTRIES.some(x => x.code === match.search.country) ? match.search.country : undefined;
-    const p = persona(c);
-    const n = personaName(c, 'fr');
-    const role = p.image === 'mande' ? 'le griot IA' : 'le conseiller IA';
-    const pays = c ? ` (${COUNTRIES.find(x => x.code === c)?.name ?? c})` : '';
-    const title = `${n}, ${role} de Sankofa One${pays}`;
+    const n = aiLabel(c);
+    const pays = c ? ` — ${COUNTRIES.find(x => x.code === c)?.name ?? c}` : '';
+    const title = `${n}${pays}`;
     return { meta: [
       { title },
       { name: 'description', content: `${n}, l’IA vocale de Sankofa One, te guide pour créer, gérer, sécuriser et développer ton entreprise, dans ta langue.` },
@@ -87,7 +85,7 @@ function DjeliPage() {
       <img src={PERSONA_IMG[who.image]} alt={`${who.name}, ${who.role} (tradition ${who.people})`} width={1024} height={1024} />
       <div lang={official} dir={official === 'ar' ? 'rtl' : undefined}>
         <p className="c5-eyebrow">{t.chip}</p>
-        <h1 className="c5-headline">{t.hello} <em>{personaName(country, official)}</em>.</h1>
+        <h1 className="c5-headline">{t.hello} <em>{personaName(country, official)} Sankofa One IA</em>.</h1>
         <p className="c5-sub">{t.sub}</p>
       </div>
     </section>
