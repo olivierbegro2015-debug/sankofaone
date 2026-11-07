@@ -1,16 +1,16 @@
 # Sankofa One — Feuille de route
 
 ## Accueil et identité par pays — 7 novembre
-- [ ] Photo d'accueil sans bandeau blanc ni phrase « pilote / accompagnement assisté ».
-- [ ] Retirer les textes entre parenthèses, « Automatisation Back Office » et « Modules complémentaires ».
-- [ ] Parcours de formalisation plus beau.
-- [ ] Nom du document fiscal automatique selon le pays.
-- [ ] Assistant affiché « <Nom local> Sankofa One IA » dans chaque pays.
-- [ ] Menu déroulant pays (drapeau + nom) en haut, redirection directe ; supprimer la grille des pays.
-- [ ] Supprimer « pays pilote », « RCCM » à côté de CEPICI et les mentions de prototype (application en production).
-- [ ] Kora / Agora → « Contrats » et « Registres de gouvernance ».
-- [ ] Couleurs de l'interface selon le pays.
-- [ ] Code SMS en second facteur (envoi via Twilio).
+- [x] Photo d'accueil sans bandeau blanc ni phrase « pilote / accompagnement assisté ».
+- [x] Retirer les textes entre parenthèses, « Automatisation Back Office » et « Modules complémentaires ».
+- [x] Parcours de formalisation plus beau.
+- [x] Nom du document fiscal automatique selon le pays.
+- [x] Assistant affiché « <Nom local> Sankofa One IA » dans chaque pays.
+- [x] Menu déroulant pays (drapeau + nom) en haut, redirection directe ; supprimer la grille des pays.
+- [x] Supprimer « pays pilote », « RCCM » à côté de CEPICI et les mentions de prototype (application en production).
+- [x] Kora / Agora → « Contrats » et « Registres de gouvernance ».
+- [x] Couleurs de l'interface selon le pays.
+- [ ] Code SMS en second facteur — écrans et contrôles prêts ; connexion du compte Twilio requise pour envoyer les SMS.
 
 ## Simplicité et accessibilité — 6 novembre
 - [ ] Accueil avec actions concrètes et accès direct à l’assistant local.
@@ -37,7 +37,7 @@
 - [ ] 16. Attestation de conformité interne partageable par QR code.
 - [ ] 17. Offre en marque cabinet.
 - [x] 18. Statistiques du back office (délais, blocages, revenus par pays).
-- [ ] 19. Code SMS en second facteur — service d'envoi SMS requis.
+- [ ] 19. Code SMS en second facteur — prêt, en attente de la connexion Twilio.
 - [ ] 20. Journal des connexions et appareils.
 
 ## Djeli mobile — 4 novembre, 20:28
