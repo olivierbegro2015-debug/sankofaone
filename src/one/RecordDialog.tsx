@@ -27,9 +27,9 @@ const initial: Record<ResourceKind, Values> = {
 };
 
 export function RecordDialog({ kind, business, item, onClose, onSaved }: Props) {
-  const [title, setTitle] = useState(item?.title ?? (kind === 'formalizations' ? `Création · ${business.name}` : ''));
+  const [title, setTitle] = useState(item?.title ?? '');
   const [ready, setReady] = useState(false);
-  const [values, setValues] = useState<Values>(() => ({ ...initial[kind], ...(kind === 'formalizations' ? { companyName: business.name, activity: business.activity, legalForm: business.legalForm, manager: '' } : {}), ...item?.data }));
+  const [values, setValues] = useState<Values>(() => ({ ...initial[kind], ...item?.data }));
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const dialog = useRef<HTMLDivElement>(null);
@@ -93,16 +93,8 @@ export function RecordDialog({ kind, business, item, onClose, onSaved }: Props) 
     <div className="one-r-dialog" ref={dialog} role="dialog" aria-modal="true" aria-labelledby={titleId}>
       <header className="one-r-dialog-head"><div className="one-r-dialog-icon"><FileText size={22} /></div><button className="one-r-icon" type="button" onClick={onClose} disabled={pending} aria-label={L("Fermer")}><X size={20} /></button></header>
       <div className="one-r-dialog-title"><p className="one-r-kicker">{L(KIND_LABELS[kind] ?? String(kind))} · {business.name}</p><h2 id={titleId}>{item ? `Modifier : ${item.title}` : heading[kind]}</h2><p>{L("Enregistre ton travail et retrouve-le à tout moment.")}</p></div>
-      {kind === 'formalizations' && !item && <ol className="one-r-steps" aria-label={L("Étapes de la création")}>{[['Ton projet', 'Terminé'], ['Informations', 'Étape actuelle'], ['Documents', 'À venir'], ['Validation', 'À venir']].map(([t, s], i) => <li key={t} className={i === 0 ? 'done' : i === 1 ? 'now' : ''}><b>{i === 0 ? <Check size={13} /> : i + 1}</b><span><strong>{L(t)}</strong><small>{L(s)}</small></span></li>)}</ol>}
-      {kind === 'formalizations' && !item && <p className="one-r-build-note"><Check size={14} />{L("Ton dossier se construit : les documents juridiques sont préparés dès l’enregistrement, puis contrôlés avant tout dépôt.")}</p>}
       <form onSubmit={submit}>
-        <GuidedFields key={`${kind}-${String(values.template ?? '')}-${String(values.entryType ?? '')}-${String(values.amendmentType ?? '')}`} onReady={setReady}><label className="one-r-field one-r-full" htmlFor={`${fieldId}-title`}><span>{L("Nom du dossier *")}</span><input id={`${fieldId}-title`} value={title} onChange={(e) => setTitle(e.target.value)} required={kind !== 'registry'} maxLength={160} placeholder={kind === 'invoices' ? L("Ex. Prestations de novembre") : kind === 'formalizations' ? L("Ex. Création de ma SARLU") : L("Un nom pour retrouver facilement ce dossier")} disabled={pending} /></label>
-          {kind === 'formalizations' && <>
-            {input('companyName', 'Nom de ton activité')}
-            <label className="one-r-field" htmlFor={`${fieldId}-form`}><span>{L("Forme juridique *")}</span><select id={`${fieldId}-form`} value={String(values.legalForm)} onChange={(e) => set('legalForm', e.target.value)} disabled={pending}>{['EI', 'SARLU', 'SARL', 'SASU', 'SAS', 'SA', 'SCOOPS', 'COOP-CA', 'ASSOCIATION', 'ONG', 'FONDATION'].map((form) => <option key={form}>{form}</option>)}</select></label>
-            {input('manager', 'Nom du dirigeant')}{area('activity', 'Activité principale', 'Décris ton activité réelle')}{input('address', 'Adresse du siège', { full: true, placeholder: L("Commune, quartier, rue et repère") })}
-            <div className="one-r-note one-r-full"><ShieldCheck size={17} /><span>Pays : {countryName(business.country)}. Rattache tes pièces au dossier après sa création pour le contrôle des pièces.</span></div>
-          </>}
+        <GuidedFields key={`${kind}-${String(values.template ?? '')}-${String(values.entryType ?? '')}-${String(values.amendmentType ?? '')}`} onReady={setReady}><label className="one-r-field one-r-full" htmlFor={`${fieldId}-title`}><span>{L("Nom du dossier *")}</span><input id={`${fieldId}-title`} value={title} onChange={(e) => setTitle(e.target.value)} required={kind !== 'registry'} maxLength={160} placeholder={kind === 'invoices' ? L("Ex. Prestations de novembre") : L("Un nom pour retrouver facilement ce dossier")} disabled={pending} /></label>
           {kind === 'invoices' && <>{input('client', 'Nom du client', { full: true })}{area('description', 'Description de la prestation', 'Nature des biens ou services', false)}{input('quantity', 'Quantité', { type: 'number', min: 1 })}{input('unitPrice', 'Prix unitaire (FCFA)', { type: 'number', min: 1 })}<div className="one-r-total one-r-full"><span>{L("Montant du brouillon")}</span><strong>{new Intl.NumberFormat('fr-FR').format(Number(values.quantity || 0) * Number(values.unitPrice || 0))} <small>FCFA</small></strong></div><div className="one-r-note one-r-full"><ShieldCheck size={17} /><span>{L("Aucune taxe n’est présumée. Ce brouillon n’est pas une facture certifiée. Profil fiscal et circuit DGI doivent être validés avant émission officielle.")}</span></div></>}
           {kind === 'contracts' && <>
             <label className="one-r-field one-r-full" htmlFor={`${fieldId}-tpl`}><span>{L("Modèle de contrat *")}</span><select id={`${fieldId}-tpl`} value={String(values.template ?? 'SERVICES')} onChange={(e) => setValues({ template: e.target.value, counterparty: String(values.counterparty ?? ''), counterpartyAddress: String(values.counterpartyAddress ?? '') })} disabled={pending}>{KORA_TEMPLATES.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}</select></label>
