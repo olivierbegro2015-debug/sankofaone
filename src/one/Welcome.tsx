@@ -24,6 +24,15 @@ import { FIXED_PEGS_PER_EUR, localTariff, NATIONAL_WORDS, type Rates } from './c
 import { getRates } from './exchange.functions';
 import * as Flags from 'country-flag-icons/react/3x2';
 import { NationalRequirements } from './NationalRequirements';
+import heroImage from '@/assets/v5-hero-entrepreneure.jpg';
+import { ModulesGrid, ReceiveCard, StepsBand } from './V5Home';
+import { v5Copy } from './v5Copy';
+import { Building, Globe2, HandHeart, Monitor, Settings2, Smartphone, Store, Users, Zap } from 'lucide-react';
+import './v5.css';
+
+const PRINCIPLE_ICONS = [Zap, Settings2, Smartphone, Users, ShieldCheck];
+const PLATFORM_ICONS = [Monitor, Smartphone, MessageCircle];
+const AUDIENCE_ICONS = [Store, Building, HandHeart, Globe2];
 
 const spaces = [
   { id: 'create', icon: CirclePlus }, { id: 'manage', icon: BriefcaseBusiness }, { id: 'secure', icon: ShieldCheck }, { id: 'grow', icon: TrendingUp },
@@ -48,6 +57,7 @@ export function Welcome({ country }: { country?: string } = {}) {
   const { lang, setLang, t } = useUiLang(c ? officialUiLang(c.code) : undefined);
   const navigate = useNavigate();
   const w = WORDS[lang];
+  const v = v5Copy(lang);
   const local = c ? countryLocal(c.code, lang) : undefined;
   const national = NATIONAL_WORDS[lang];
   const selectedCountry = c?.code ?? 'CI';
@@ -138,6 +148,7 @@ export function Welcome({ country }: { country?: string } = {}) {
     <header className="wl-top">
       <Link to="/"><img className="wl-logo" src={logoImage} alt="Sankofa One, par Legalis Africa" width={1146} height={226} /></Link>
       <nav className="wl-nav">
+        <a href="#acces" className="wl-nav-login">{v.ctaLogin}</a>
         <a href={c ? `/djeli?country=${c.code}` : '/djeli'} className="wl-nav-cta wl-djeli-top"><MessageCircle size={16} />{t.djeliTop}</a>
         {!c && <div className="wl-top-country"><CountrySelect label={t.countriesSub} value="" onChange={code => { void navigate({ to: '/pays/$code', params: { code } }); }} /></div>}
         <select className="wl-lang" aria-label="Langue / Language" value={lang} onChange={e => { if (isUiLang(e.target.value)) setLang(e.target.value); }}>{UI_LANGS.map(([c, l]) => <option key={c} value={c}>{l}</option>)}</select>
@@ -145,16 +156,34 @@ export function Welcome({ country }: { country?: string } = {}) {
     </header>
     <div className="wl-kente" aria-hidden />
 
+    <section className="v5p-hero" aria-label={v.heroA}>
+      <div className="v5-hero">
+        <img src={heroImage} alt="" width={1536} height={864} />
+        <div className="v5-hero-copy">
+          <span className="wl-chip">{c ? `${c.flag} ${c.name}` : `🇨🇮 ${t.chip}`}</span>
+          <h1 className="v5-visually-h1">{v.heroA} <em>{v.heroB}</em></h1>
+          <p>{v.heroTag}</p>
+          <div className="v5p-actions"><a href={simHref} className="v5-cta">{v.cta}<ArrowRight size={20} /></a><a href="#acces" className="v5-ghost">{v.ctaLogin}</a></div>
+        </div>
+      </div>
+    </section>
+    <section className="v5p-band">
+      <StepsBand lang={lang} />
+      <h2 className="v5p-title">{v.journeyTitle} <small>({v.journeySub})</small></h2>
+      <div className="v5p-grid">
+        <div className="v5p-principles"><h3>{v.principlesTitle}</h3><ul>{v.principles.map(([p1, p2], i) => { const I = PRINCIPLE_ICONS[i]!; return <li key={p1}><span><I size={20} /></span><div><strong>{p1}</strong><small>{p2}</small></div></li>; })}</ul></div>
+        <ModulesGrid lang={lang} onOpen={() => document.getElementById('offres')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />
+      </div>
+      <div className="v5p-back">
+        <div className="v5p-card"><h3>{v.backTitle}</h3><ul>{v.back.map(x => <li key={x}><Check size={17} />{x}</li>)}</ul></div>
+        <div className="v5p-card"><h3>{v.platformsTitle}</h3><div className="v5p-platforms">{v.platforms.map(([p1, p2], i) => { const I = PLATFORM_ICONS[i]!; return <div key={p1}><span><I size={30} /></span><strong>{p1}</strong><small>{p2}</small>{i === 2 && <em>{v.soon}</em>}</div>; })}</div></div>
+      </div>
+    </section>
+
     <main className="wl-hero">
       <section className="wl-pitch">
-        <span className="wl-chip">{c ? `${c.flag} ${c.name}` : `🇨🇮 ${t.chip}`}</span>
-        <h1>{t.h1}</h1>
-        <p className="wl-lead">{t.lead}</p>
-        <div className="wl-ctas">
-          <a href={simHref} className="wl-btn wl-btn-gold"><Sparkles size={18} />{t.ctaSim}</a>
-        </div>
-        <GuidedTour steps={[t.s1, t.s3, t.s2]} />
-        <div className="wl-photo"><img src={atelierImage} alt="Entrepreneurs d’Afrique du Nord, de l’Est, de l’Ouest, du Centre et du Sud réunis" width={1536} height={1024} /></div>
+        <ReceiveCard lang={lang} country={selectedCountry} />
+        <div className="wl-photo"><img src={atelierImage} alt="Entrepreneurs d’Afrique du Nord, de l’Est, de l’Ouest, du Centre et du Sud réunis" width={1536} height={1024} loading="lazy" /></div>
       </section>
 
       <section className="wl-card" id="acces">
@@ -181,9 +210,6 @@ export function Welcome({ country }: { country?: string } = {}) {
       </section>
     </main>
 
-    <section className="wl-spaces">
-      {spaces.map(s => <article key={s.id}><span className="wl-ico"><s.icon size={22} /></span><h3>{t[s.id]}</h3><p>{!ivorian && s.id === 'create' ? national.create : !ivorian && s.id === 'secure' ? national.secure : t[`${s.id}T`]}</p>{s.id === 'create' ? <a href={simHref} className="wl-space-btn">{lang === 'fr' ? 'Simule gratuitement' : t.ctaSim} <ArrowRight size={16} /></a> : <a href="#offres" className="wl-space-btn">{({ fr: 'Voir les abonnements', en: 'See the plans', pt: 'Ver as assinaturas', es: 'Ver las suscripciones', ar: 'عرض الاشتراكات' } as Record<string, string>)[lang] ?? 'Voir les abonnements'} <ArrowRight size={16} /></a>}</article>)}
-    </section>
 
     {c && <section className="cpx" aria-label={c.name}>
       <header className="cpx-head">
@@ -210,6 +236,7 @@ export function Welcome({ country }: { country?: string } = {}) {
       <a href="#acces" onClick={() => switchMode('signup')}><strong>{t.quote}</strong><span>{t.ge}</span><ul>{t.geItems.split('|').map(f => <li key={f}>✓ {f}</li>)}</ul><em>{w.devis}</em></a>
     </section>
 
+    <section className="v5p-audiences" aria-label="Sankofa One"><div><img src={logoImage} alt="Sankofa One, par Legalis Africa" width={1146} height={226} loading="lazy" /><ul>{v.audiences.map((x, i) => { const I = AUDIENCE_ICONS[i]!; const href = [simHref, '#offres', '/osc', `/pays/${selectedCountry}`][i]!; return <li key={x}><a href={href}><I size={17} />{x}</a></li>; })}</ul></div></section>
     <SiteFooter />
   </div>;
 }
