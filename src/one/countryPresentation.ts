@@ -22,8 +22,8 @@ export function convertXof(xofAmount: number, currency: string, rates?: Rates | 
 export function localTariff(code: string, xofAmount: number, lang: UiLang, rates?: Rates | null) {
   const currency = countryPack(code)?.currency;
   const fcfa = `${xofAmount.toLocaleString('fr-FR')} FCFA`;
-  if (!currency || currency === 'XOF') return `${fcfa}${currency ? ' (XOF)' : ''}`;
-  if (currency === 'XAF') return `${fcfa} (XAF)`;
+  if (!currency || currency === 'XOF') return fcfa;
+  if (currency === 'XAF') return `${fcfa} · XAF`;
   const c = convertXof(xofAmount, currency, rates);
   if (!c) return `${fcfa} · ${currency}`;
   return `${c.fixed ? '' : '≈ '}${c.amount.toLocaleString('fr-FR')} ${currency}`;
