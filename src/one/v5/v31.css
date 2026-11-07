@@ -39,13 +39,13 @@
 .c5-top .c5-iconbtn i { box-shadow: 0 0 0 2px var(--c5-top); }
 .c5-body { padding-top: 5px; }
 .c5-side { top: 77px; height: calc(100vh - 77px); }
-.c5-link.active { background: var(--c5-cta); color: var(--c5-on-accent); box-shadow: 0 6px 14px oklch(0.68 0.19 45 / 25%); }
+.c5-link.active { background: var(--c5-cta); color: var(--c5-on-accent); box-shadow: 0 6px 14px color-mix(in oklch, var(--c5-accent) 25%, transparent); }
 .c5-link.active .c5-count { background: oklch(1 0 0 / 25%); color: var(--c5-on-accent); }
 .c5-btn:not(.secondary) { background: var(--c5-cta); }
 .c5[data-c5-theme='horizon'] .c5-btn:not(.secondary) { background: var(--c5-accent); }
 
 /* ---------- Hero ---------- */
-.v31-hero { position: relative; overflow: hidden; border-radius: 22px; min-height: 380px; display: grid; align-content: space-between; background: var(--c5-top); box-shadow: var(--c5-shadow); isolation: isolate; }
+.v31-hero { position: relative; overflow: hidden; border-radius: 22px; min-height: 400px; display: grid; align-content: center; background: var(--c5-top); box-shadow: var(--c5-shadow); isolation: isolate; }
 .v31-hero-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 75% 30%; z-index: -2; }
 .v31-hero::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, oklch(0.22 0.06 262 / 96%) 0%, oklch(0.22 0.06 262 / 82%) 40%, oklch(0.22 0.06 262 / 10%) 75%); }
 .v31-hero-copy { padding: 38px 40px 26px; max-width: 620px; color: var(--c5-on-top); }
@@ -55,33 +55,39 @@
 .v31-hero-tag { margin: 14px 0 0; font-size: 17px; font-weight: 600; color: oklch(0.92 0.02 85); }
 .v31-hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
 .v31-hero-note { margin: 16px 0 0; font-size: 12.5px; color: oklch(0.86 0.02 85); max-width: 34rem; line-height: 1.5; }
-.v31-hero-strip { margin: 0 22px 22px; padding: 14px 16px; border-radius: 16px; background: var(--c5-paper); box-shadow: var(--c5-shadow); }
-.v31-cta { display: inline-flex; align-items: center; gap: 10px; border: 0; border-radius: 14px; padding: 15px 24px; background: var(--c5-cta); color: var(--c5-on-accent); font: inherit; font-size: 16px; font-weight: 800; text-decoration: none; cursor: pointer; box-shadow: 0 10px 22px oklch(0.68 0.19 45 / 30%); }
+.v31-cta { display: inline-flex; align-items: center; gap: 10px; border: 0; border-radius: 14px; padding: 15px 24px; background: var(--c5-cta); color: var(--c5-on-accent); font: inherit; font-size: 16px; font-weight: 800; text-decoration: none; cursor: pointer; box-shadow: 0 10px 22px color-mix(in oklch, var(--c5-accent) 30%, transparent); }
 .v31-cta:hover { filter: brightness(1.05); }
 .v31-cta.secondary { background: oklch(1 0 0 / 10%); color: var(--c5-on-top); box-shadow: none; border: 1px solid oklch(1 0 0 / 35%); }
 .v31-cta:focus-visible, .v31-tile:focus-visible, .v31-module:focus-visible, .v31-progress:focus-visible { outline: 3px solid var(--c5-gold); outline-offset: 3px; }
 
 /* ---------- Journey ---------- */
-.v31-journey { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; counter-reset: v31; }
-.v31-journey li { position: relative; display: grid; justify-items: center; text-align: center; gap: 8px; padding: 16px 10px; border-radius: 16px; background: var(--c5-paper); border: 1px solid var(--c5-line); }
-.v31-journey li:not(:last-child)::after { content: '›'; position: absolute; right: -11px; top: 50%; transform: translateY(-50%); font-size: 26px; font-weight: 800; color: var(--c5-accent); z-index: 1; }
-.v31-journey-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; background: var(--tone-orange-bg); color: var(--tone-orange); }
-.v31-journey-text { display: grid; gap: 2px; }
-.v31-journey b { font-size: 18px; font-weight: 800; color: var(--c5-ink); }
-.v31-journey strong { font-size: 14.5px; font-weight: 800; color: var(--c5-ink); }
-.v31-journey small { font-size: 12px; color: var(--c5-muted); }
-.v31-journey li.done { background: var(--c5-glow); border-color: var(--c5-glow); }
-.v31-journey li.done .v31-journey-icon { background: var(--c5-success); color: var(--c5-on-success); border-radius: 50%; }
-.v31-journey li.now { border: 2px solid var(--c5-accent); background: var(--c5-soft); }
-.v31-journey li.goal { background: var(--tone-gold-bg); border-color: var(--tone-gold-bg); }
-.v31-journey li.goal .v31-journey-icon { background: var(--c5-success); color: var(--c5-on-success); border-radius: 50%; }
+.v31-journey { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; position: relative; }
+.v31-journey:not(.compact)::before { content: ''; position: absolute; left: 10%; right: 10%; top: 17px; height: 4px; border-radius: 99px; background: linear-gradient(90deg, var(--c5-accent), var(--c5-a2)); opacity: .55; }
+.v31-journey li { position: relative; display: grid; justify-items: center; align-content: start; text-align: center; gap: 10px; }
+.v31-journey-num { position: relative; z-index: 1; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--c5-cta); color: var(--c5-on-accent); font-weight: 800; font-size: 16px; box-shadow: 0 0 0 5px var(--c5-paper), 0 6px 14px color-mix(in oklch, var(--c5-accent) 30%, transparent); }
+.v31-journey:not(.compact) .v31-journey-icon { display: grid; place-items: center; width: 100%; aspect-ratio: auto; min-height: 64px; border-radius: 18px 18px 6px 6px; background: var(--tone-orange-bg); color: var(--c5-accent); }
+.v31-journey:not(.compact) .v31-journey-text { display: grid; gap: 3px; width: 100%; margin-top: -10px; padding: 14px 10px 16px; border-radius: 6px 6px 18px 18px; background: var(--c5-paper); border: 1px solid var(--c5-line); border-top: 0; box-shadow: var(--c5-shadow); min-height: 76px; align-content: start; transition: transform .15s ease; }
+.v31-journey:not(.compact) li:hover .v31-journey-text { transform: translateY(-2px); }
+.v31-journey strong { font-size: 14.5px; font-weight: 800; color: var(--c5-ink); line-height: 1.25; }
+.v31-journey small { font-size: 12.5px; color: var(--c5-muted); }
+.v31-journey li.goal .v31-journey-num, .v31-journey li.done .v31-journey-num { background: var(--c5-success); color: var(--c5-on-success); }
+.v31-journey:not(.compact) li.goal .v31-journey-icon { background: var(--c5-success); color: var(--c5-on-success); }
+.v31-journey:not(.compact) li.done .v31-journey-icon { background: var(--c5-glow); color: var(--c5-success); }
+.v31-journey:not(.compact) li.now .v31-journey-icon { background: var(--c5-cta); color: var(--c5-on-accent); }
+.v31-journey:not(.compact) li.now .v31-journey-text { border: 2px solid var(--c5-accent); border-top: 0; }
 .v31-journey.compact { gap: 6px; }
-.v31-journey.compact li { padding: 6px 4px; border: 0; background: none; gap: 5px; }
-.v31-journey.compact li:not(:last-child)::after { right: -8px; font-size: 20px; color: var(--c5-muted); }
-.v31-journey.compact .v31-journey-icon { width: 36px; height: 36px; border-radius: 11px; background: var(--tone-blue-bg); color: var(--tone-blue); }
+.v31-journey.compact li { padding: 6px 4px; gap: 5px; }
+.v31-journey.compact .v31-journey-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px; background: var(--tone-blue-bg); color: var(--tone-blue); }
 .v31-journey.compact li.now .v31-journey-icon { background: var(--c5-cta); color: var(--c5-on-accent); }
+.v31-journey.compact .v31-journey-text { display: grid; gap: 2px; }
 .v31-journey.compact strong { font-size: 12.5px; }
 .v31-journey.compact small { font-size: 11px; }
+.v31-path { position: relative; overflow: hidden; margin-top: 30px !important; padding: 24px 26px 28px; border-radius: 22px; background: linear-gradient(160deg, var(--c5-soft), var(--c5-paper) 60%); border: 1px solid var(--c5-line); box-shadow: var(--c5-shadow); }
+.v31-path::after { content: ''; position: absolute; inset: auto 0 0; height: 5px; background: var(--c5-pattern); }
+.v31-path-head { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; }
+.v31-path-head h2 { margin: 0; font-family: var(--one-font-heading); font-size: 20px; font-weight: 800; color: var(--c5-ink); }
+.v31-path-head p { margin: 2px 0 0; font-size: 14px; color: var(--c5-muted); font-weight: 600; }
+.v31-path-head .v31-block-icon { width: 40px; height: 40px; }
 
 /* ---------- Blocks ---------- */
 .v31-section-head { display: flex; align-items: center; gap: 12px; margin: 30px 0 14px !important; }
@@ -93,6 +99,9 @@
 .v31-receive h2 { margin: 0; display: flex; align-items: center; gap: 10px; font-family: var(--one-font-heading); font-size: 19px; font-weight: 800; color: var(--c5-on-success); }
 .v31-receive ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 14.5px; font-weight: 600; }
 .v31-receive li { display: flex; gap: 9px; align-items: flex-start; }
+.v31-receive li small { display: block; font-size: 12px; font-weight: 500; opacity: .85; }
+.v31-receive.wide { margin-top: 16px !important; }
+.v31-receive.wide ul { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px 18px; }
 .v31-receive li svg { flex: none; margin-top: 3px; }
 .v31-receive p { margin: 4px 0 0; font-size: 12px; opacity: .85; line-height: 1.45; }
 .v31-block { padding: 22px 24px; background: var(--c5-paper); border: 1px solid var(--c5-line); border-radius: 18px; box-shadow: var(--c5-shadow); }
@@ -163,14 +172,16 @@
   .c5-side { top: 0; height: 100vh; }
   .v31-hero { min-height: 0; border-radius: 18px; }
   .v31-hero::before { background: linear-gradient(180deg, oklch(0.22 0.06 262 / 55%) 0%, oklch(0.22 0.06 262 / 92%) 55%); }
-  .v31-hero-copy { padding: 120px 20px 20px; }
+  .v31-hero-copy { padding: 150px 20px 24px; }
   .v31-hero-tag { font-size: 15px; }
   .v31-cta { width: 100%; justify-content: center; }
-  .v31-hero-strip { margin: 0 12px 12px; padding: 10px 6px; overflow-x: auto; }
-  .v31-hero-strip .v31-journey { min-width: 460px; }
-  .v31-journey:not(.compact) { grid-template-columns: 1fr; }
-  .v31-journey:not(.compact) li { grid-template-columns: 48px 1fr; justify-items: start; text-align: left; }
-  .v31-journey:not(.compact) li:not(:last-child)::after { content: none; }
+  .v31-path { padding: 20px 16px 24px; }
+  .v31-journey:not(.compact) { grid-template-columns: 1fr; gap: 12px; }
+  .v31-journey:not(.compact)::before { left: 17px; right: auto; top: 20px; bottom: 20px; width: 4px; height: auto; background: linear-gradient(180deg, var(--c5-accent), var(--c5-a2)); }
+  .v31-journey:not(.compact) li { grid-template-columns: 38px 52px 1fr; justify-items: start; align-items: center; text-align: left; gap: 12px; }
+  .v31-journey:not(.compact) .v31-journey-icon { width: 52px; min-height: 52px; border-radius: 14px; }
+  .v31-journey:not(.compact) .v31-journey-text { margin: 0; min-height: 0; padding: 10px 12px; border: 1px solid var(--c5-line); border-radius: 14px; }
+  .v31-journey:not(.compact) li.now .v31-journey-text { border: 2px solid var(--c5-accent); }
   .v31-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .v31-tile { min-height: 130px; padding: 16px 10px; }
   .v31-modules { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -178,7 +189,7 @@
   .v31-audience ul { grid-template-columns: 1fr; }
   /* bottom bar: central « + » */
   .c5-bottom button.c5-bottom-plus { align-self: start; }
-  .c5-bottom button.c5-bottom-plus svg { box-sizing: content-box; width: 24px; height: 24px; padding: 12px; margin-top: -22px; border-radius: 50%; background: var(--c5-cta); color: var(--c5-on-accent); box-shadow: 0 8px 18px oklch(0.68 0.19 45 / 35%); border: 4px solid var(--c5-paper); }
+  .c5-bottom button.c5-bottom-plus svg { box-sizing: content-box; width: 24px; height: 24px; padding: 12px; margin-top: -22px; border-radius: 50%; background: var(--c5-cta); color: var(--c5-on-accent); box-shadow: 0 8px 18px color-mix(in oklch, var(--c5-accent) 35%, transparent); border: 4px solid var(--c5-paper); }
   .c5-bottom button.c5-bottom-plus.active { color: var(--c5-accent); }
 }
 .v31-journey li { align-content: center; }
