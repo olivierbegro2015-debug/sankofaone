@@ -22,6 +22,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SimulateurRouteImport } from './routes/simulateur'
 import { Route as EntrepriseIdRouteImport } from './routes/entreprise.$id'
 import { Route as PartageTokenRouteImport } from './routes/partage.$token'
+import { Route as PaysIndexRouteImport } from './routes/pays.index'
 import { Route as PaysCodeRouteImport } from './routes/pays.$code'
 import { Route as SignerTokenRouteImport } from './routes/signer.$token'
 import { Route as SuiviTokenRouteImport } from './routes/suivi.$token'
@@ -95,6 +96,11 @@ const PartageTokenRoute = PartageTokenRouteImport.update({
   path: '/partage/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PaysIndexRoute = PaysIndexRouteImport.update({
+  id: '/pays/',
+  path: '/pays/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PaysCodeRoute = PaysCodeRouteImport.update({
   id: '/pays/$code',
   path: '/pays/$code',
@@ -150,6 +156,7 @@ export interface FileRoutesByFullPath {
   '/pays/$code': typeof PaysCodeRoute
   '/signer/$token': typeof SignerTokenRoute
   '/suivi/$token': typeof SuiviTokenRoute
+  '/pays/': typeof PaysIndexRoute
   '/api/public/joonapay-webhook': typeof ApiPublicJoonapayWebhookRoute
   '/api/public/jobs/fiscal-calendar': typeof ApiPublicJobsFiscalCalendarRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
@@ -172,6 +179,7 @@ export interface FileRoutesByTo {
   '/pays/$code': typeof PaysCodeRoute
   '/signer/$token': typeof SignerTokenRoute
   '/suivi/$token': typeof SuiviTokenRoute
+  '/pays': typeof PaysIndexRoute
   '/api/public/joonapay-webhook': typeof ApiPublicJoonapayWebhookRoute
   '/api/public/jobs/fiscal-calendar': typeof ApiPublicJobsFiscalCalendarRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
@@ -195,6 +203,7 @@ export interface FileRoutesById {
   '/pays/$code': typeof PaysCodeRoute
   '/signer/$token': typeof SignerTokenRoute
   '/suivi/$token': typeof SuiviTokenRoute
+  '/pays/': typeof PaysIndexRoute
   '/api/public/joonapay-webhook': typeof ApiPublicJoonapayWebhookRoute
   '/api/public/jobs/fiscal-calendar': typeof ApiPublicJobsFiscalCalendarRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
@@ -219,6 +228,7 @@ export interface FileRouteTypes {
     | '/pays/$code'
     | '/signer/$token'
     | '/suivi/$token'
+    | '/pays/'
     | '/api/public/joonapay-webhook'
     | '/api/public/jobs/fiscal-calendar'
     | '/lovable/email/auth/preview'
@@ -241,6 +251,7 @@ export interface FileRouteTypes {
     | '/pays/$code'
     | '/signer/$token'
     | '/suivi/$token'
+    | '/pays'
     | '/api/public/joonapay-webhook'
     | '/api/public/jobs/fiscal-calendar'
     | '/lovable/email/auth/preview'
@@ -263,6 +274,7 @@ export interface FileRouteTypes {
     | '/pays/$code'
     | '/signer/$token'
     | '/suivi/$token'
+    | '/pays/'
     | '/api/public/joonapay-webhook'
     | '/api/public/jobs/fiscal-calendar'
     | '/lovable/email/auth/preview'
@@ -286,6 +298,7 @@ export interface RootRouteChildren {
   PaysCodeRoute: typeof PaysCodeRoute
   SignerTokenRoute: typeof SignerTokenRoute
   SuiviTokenRoute: typeof SuiviTokenRoute
+  PaysIndexRoute: typeof PaysIndexRoute
   ApiPublicJoonapayWebhookRoute: typeof ApiPublicJoonapayWebhookRoute
   ApiPublicJobsFiscalCalendarRoute: typeof ApiPublicJobsFiscalCalendarRoute
   LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
@@ -385,6 +398,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PartageTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/pays/': {
+      id: '/pays/'
+      path: '/pays'
+      fullPath: '/pays/'
+      preLoaderRoute: typeof PaysIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/pays/$code': {
       id: '/pays/$code'
       path: '/pays/$code'
@@ -454,6 +474,7 @@ const rootRouteChildren: RootRouteChildren = {
   PaysCodeRoute: PaysCodeRoute,
   SignerTokenRoute: SignerTokenRoute,
   SuiviTokenRoute: SuiviTokenRoute,
+  PaysIndexRoute: PaysIndexRoute,
   ApiPublicJoonapayWebhookRoute: ApiPublicJoonapayWebhookRoute,
   ApiPublicJobsFiscalCalendarRoute: ApiPublicJobsFiscalCalendarRoute,
   LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,
