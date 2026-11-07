@@ -29,8 +29,8 @@ describe('operator queue', () => {
     expect(priority(base({ updatedAt: '2026-11-09T00:00:00Z' }), now)).toBe('Normale');
   });
   it('the filing step is done only with recorded deposit data', () => {
-    expect(operatorChecklist(base({ status: 'DEPOSIT_REPORTED' }))[3].state).toBe('now');
-    expect(operatorChecklist(base({ status: 'DEPOSIT_REPORTED', data: { depositReference: 'D-1' } }))[3].state).toBe('done');
-    expect(operatorChecklist(base({}))[0].state).toBe('now');
+    expect(operatorChecklist(base({ status: 'DEPOSIT_REPORTED' }))[3]?.state).toBe('now');
+    expect(operatorChecklist(base({ status: 'DEPOSIT_REPORTED', data: { depositReference: 'D-1' } }))[3]?.state).toBe('done');
+    expect(operatorChecklist(base({}))[0]?.state).toBe('now');
   });
 });
