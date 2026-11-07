@@ -1,35 +1,24 @@
 import { useState } from 'react';
-import { Check, Circle, Download, ExternalLink, LockKeyhole, Save } from 'lucide-react';
+import { Check, Circle, Download, LockKeyhole } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { request } from './api';
 import { countryName } from './countries';
-import { dossierChecks, EVIDENCE_FIELDS, evidenceLabels, FORMALIZATION_STAGES, formalizationStageLabels, stageEstimate, submissionDelay } from './compliance';
+import { dossierChecks, evidenceLabels, FORMALIZATION_STAGES, formalizationStageLabels, stageEstimate, submissionDelay } from './compliance';
 import type { Business, DocumentItem, RecordItem } from './types';
 import { PartnerLinks } from './PartnerLinks';
-import { DOMICILIATION_DURATIONS, EDFE_URL } from './simulator';
-import { IdentityScan } from './IdentityScan';
 import { L } from './appI18n';
 import { countryPack, NATIONAL_FORMALIZATION } from './countries';
 import { NationalRequirements } from './NationalRequirements';
 import { CepiciOfficialList } from './CepiciOfficialList';
 import { AUTHORITY_LABELS, LIBRARY_ROUTES, resolveRoute, templateTitle, type Circuit, type Contribution } from './cepiciLibrary';
 
-type Props = { business: Business; item: RecordItem; documents: DocumentItem[]; onRefresh: () => void };
-export function FormalizationJourney({ business, item, documents, onRefresh }: Props) {
-  const [links, setLinks] = useState<Record<string, string>>({});
+type Props = { business: Business; item: RecordItem; documents: DocumentItem[]; onRefresh: () => void; onContinue?: () => void };
+export function FormalizationJourney({ business, item, documents, onContinue }: Props) {
+  const links: Record<string, string> = {};
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
   const checks = dossierChecks(business, item, documents);
   const delay = submissionDelay({ ...item.data, ...links });
-  async function save() {
-    setBusy(true); setError(''); setNotice('');
-    try {
-      await request(`/v2/businesses/${business.id}/formalizations/${item.id}`, { method: 'PATCH', body: JSON.stringify({ data: links }) });
-      setLinks({}); setNotice('Pièces rattachées au dossier.'); onRefresh();
-    } catch (e) { setError(e instanceof Error ? e.message : L("Enregistrement impossible.")); }
-    finally { setBusy(false); }
-  }
   async function download(documentId: string) {
     setError(''); setBusy(true);
     try {
@@ -57,7 +46,6 @@ export function FormalizationJourney({ business, item, documents, onRefresh }: P
       const form = String(item.data['legalForm'] ?? business.legalForm);
       const routeId = resolveRoute(form, (v('circuit') || 'ssp') as Circuit, (v('contributionType') || 'numeraire') as Contribution);
       const route = routeId ? LIBRARY_ROUTES[routeId] : undefined;
-      const society = !['EI', 'ASSOCIATION', 'ONG', 'FONDATION'].includes(form);
       return <section className="one-library-pack" aria-label={L("Pack de création automatique")}>
         <h3>{L("Pack de création automatique")}</h3>
         {route ? <>
@@ -74,6 +62,6 @@ export function FormalizationJourney({ business, item, documents, onRefresh }: P
     {item.data['depositReference'] ? <p><strong>{L("Dépôt effectué :")}</strong> {item.data['depositReference']} · {item.data['depositAuthority']} · {item.data['depositDate']}</p> : <p className="one-journey-note"><LockKeyhole size={16} />{L("Dépôt par un canal habilité, après vérification du mandat et validation du dossier.")}</p>}
     {item.data['officialReference'] ? <><p><strong>{L("Référence de la preuve externe :")}</strong> {item.data['officialReference']} · {item.data['officialDate']}</p><p>Vérification : {item.data['officialRecordedBy']} · {item.data['officialVerificationNote']}</p><p className="one-journey-note">{L("Cette trace atteste du contrôle effectué par l’équipe, pas d’une certification automatique ni d’une réponse directe du registre.")}</p><Button variant="outline" disabled={busy} onClick={() => void download(String(item.data['officialDocumentId']))}><Download />{L("Télécharger la preuve conservée")}</Button></> : <p className="one-journey-note">{L("La preuve émise par l’administration devra être conservée au coffre puis contrôlée auprès de l’émetteur.")}</p>}
     {business.country === 'CI' && <PartnerLinks />}
-    {error && <p role="alert" className="one-r-error">{error}</p>}{notice && <p role="status">{notice}</p>}
+    {error && <p role="alert" className="one-r-error">{error}</p>}
   </section>;
 }
