@@ -238,3 +238,4 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Public home on V5 model (hero, 5 steps, modules, receipts, platforms)
 - [x] Client dashboard V5 + mobile bottom bar (verify signed in)
 - [x] Check other public pages (simulator, Djeli) in light theme
+- [x] Remove previous-app interface blocks; complementary modules = previous app modules; subscriptions kept (V5 spec U24/U27)

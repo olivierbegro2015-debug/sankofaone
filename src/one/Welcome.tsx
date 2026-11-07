@@ -1,13 +1,12 @@
 import { PasswordInput } from '@/one/PasswordInput';
 import { useEffect, useState, type ComponentType, type FormEvent } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { ArrowRight, BriefcaseBusiness, Check, CirclePlus, MessageCircle, ShieldCheck, Sparkles, TrendingUp } from 'lucide-react';
+import { ArrowRight, Check, MessageCircle, ShieldCheck } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import './one.css';
 import './africa.css';
 import './welcome.css';
 import './noir.css';
-import atelierImage from '@/assets/entrepreneurs-afrique.jpg';
 import logoImage from '@/assets/sankofa-one-logo-bright.png';
 import { COUNTRIES, NATIONAL_FORMALIZATION } from './countries';
 import { flagBand } from './flags';
@@ -29,10 +28,6 @@ import { ModulesGrid, ReceiveCard, StepsBand } from './V5Home';
 import { v5Copy } from './v5Copy';
 import { Building, Globe2, HandHeart, Monitor, Settings2, Smartphone, Store, Users, Zap } from 'lucide-react';
 import './v5.css';
-
-const spaces = [
-  { id: 'create', icon: CirclePlus }, { id: 'manage', icon: BriefcaseBusiness }, { id: 'secure', icon: ShieldCheck }, { id: 'grow', icon: TrendingUp },
-] as const;
 
 const PRINCIPLE_ICONS = [Zap, Settings2, Smartphone, Users, ShieldCheck];
 const PLATFORM_ICONS = [Monitor, Smartphone, MessageCircle];
@@ -164,7 +159,7 @@ export function Welcome({ country }: { country?: string } = {}) {
           <span className="wl-chip">{c ? `${c.flag} ${c.name}` : `🇨🇮 ${t.chip}`}</span>
           <h1 className="v5-visually-h1">{v.heroA} <em>{v.heroB}</em></h1>
           <p>{v.heroTag}</p>
-          <div className="v5p-actions"><a href={simHref} className="v5-cta">{v.cta}<ArrowRight size={20} /></a><a href={simHref} className="wl-btn wl-btn-gold"><Sparkles size={18} />{t.ctaSim}</a><a href="#acces" className="v5-ghost">{v.ctaLogin}</a></div>
+          <div className="v5p-actions"><a href={simHref} className="v5-cta">{v.cta}<ArrowRight size={20} /></a><a href="#acces" className="v5-ghost">{v.ctaLogin}</a></div>
         </div>
       </div>
     </section>
@@ -183,11 +178,7 @@ export function Welcome({ country }: { country?: string } = {}) {
 
     <main className="wl-hero">
       <section className="wl-pitch">
-        <h2 className="wl-pitch-title">{t.h1}</h2>
-        <p className="wl-lead">{t.lead}</p>
-        <GuidedTour steps={[t.s1, t.s3, t.s2]} />
         <ReceiveCard lang={lang} country={selectedCountry} />
-        <div className="wl-photo"><img src={atelierImage} alt="Entrepreneurs d’Afrique du Nord, de l’Est, de l’Ouest, du Centre et du Sud réunis" width={1536} height={1024} loading="lazy" /></div>
       </section>
 
       <section className="wl-card" id="acces">
@@ -214,10 +205,6 @@ export function Welcome({ country }: { country?: string } = {}) {
       </section>
     </main>
 
-    <section className="wl-spaces">
-      {spaces.map(s => <article key={s.id}><span className="wl-ico"><s.icon size={22} /></span><h3>{t[s.id]}</h3><p>{!ivorian && s.id === 'create' ? national.create : !ivorian && s.id === 'secure' ? national.secure : t[`${s.id}T`]}</p>{s.id === 'create' ? <a href={simHref} className="wl-space-btn">{lang === 'fr' ? 'Simule gratuitement' : t.ctaSim} <ArrowRight size={16} /></a> : <a href="#offres" className="wl-space-btn">{({ fr: 'Voir les abonnements', en: 'See the plans', pt: 'Ver as assinaturas', es: 'Ver las suscripciones', ar: 'عرض الاشتراكات' } as Record<string, string>)[lang] ?? 'Voir les abonnements'} <ArrowRight size={16} /></a>}</article>)}
-    </section>
-
 
     {c && <section className="cpx" aria-label={c.name}>
       <header className="cpx-head">
@@ -237,7 +224,8 @@ export function Welcome({ country }: { country?: string } = {}) {
     </section>}
 
 
-    <section className="wl-price" id="offres">
+    <h2 className="v5p-title v5p-price-title" id="offres">{({ fr: 'Formalisation et abonnements', en: 'Formalization and plans', pt: 'Formalização e assinaturas', es: 'Formalización y suscripciones', ar: 'التأسيس والاشتراكات' } as Record<string, string>)[lang]}</h2>
+    <section className="wl-price">
       <a href={simHref}><strong>{localTariff(selectedCountry, 20000, lang, rates)}</strong><span>{ivorian ? t.feeF : national.fees}</span><ul>{(ivorian ? t.feeItems.split('|').map(x => x.replace('{m}', w.month)) : [national.create, national.pending]).map(f => <li key={f}>{f}</li>)}</ul><em>{w.simC}</em></a>
       <a href="/?offre=TPE&mode=signup#acces" onClick={() => switchMode('signup')}><strong>{localTariff(selectedCountry, 5000, lang, rates)} {w.month}</strong><span>{t.tpe}</span><ul>{(ivorian ? planFeatures(lang, 0) : [national.create]).map(f => <li key={f}>{f}</li>)}</ul><em>{w.sub}</em></a>
       <a href="/?offre=PME&mode=signup#acces" onClick={() => switchMode('signup')}><strong>{localTariff(selectedCountry, 15000, lang, rates)} {w.month}</strong><span>{t.pme}</span><ul>{(ivorian ? planFeatures(lang, 1) : [national.secure]).map(f => <li key={f}>{f}</li>)}</ul><em>{w.sub}</em></a>
@@ -261,23 +249,4 @@ function frenchAuthError(m: string): string {
   if (/could not be delivered|suppress|bounce/i.test(m)) return 'Les e-mails vers cette adresse ne sont pas distribuables. Vérifie l’adresse ou utilise-en une autre.';
   if (/invalid.*email|email.*invalid/i.test(m)) return 'Adresse e-mail invalide.';
   return m;
-}
-
-/** Animated 3-step tour: each step lights up in turn (about 30 seconds per loop); clicking a step pauses on it. */
-function GuidedTour({ steps }: { steps: string[] }) {
-  const [active, setActive] = useState(0);
-  const [paused, setPaused] = useState(false);
-  useEffect(() => {
-    if (paused) return;
-    const id = window.setInterval(() => setActive(a => (a + 1) % steps.length), 10000);
-    return () => window.clearInterval(id);
-  }, [paused, steps.length]);
-  return <ol className="wl-steps wl-tour" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
-    {steps.map((label, i) => <li key={i} className={i === active ? 'on' : ''}>
-      <button type="button" onClick={() => { setActive(i); setPaused(true); }} aria-current={i === active ? 'step' : undefined}>
-        <b>{i + 1}</b><span>{label}</span>
-        {i === active && !paused && <i className="wl-tour-bar" key={active} />}
-      </button>
-    </li>)}
-  </ol>;
 }
