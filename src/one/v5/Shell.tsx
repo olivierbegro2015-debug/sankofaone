@@ -1,7 +1,7 @@
 // V5 shell (CDC-SANKOFA-ONE-V5-2026): top bar with the official logo and country menu, colours from the country flag,
 // "Vos espaces" side menu, mobile bottom bar. Navigation only — no business rule here.
 import { useEffect, useState, type ReactNode } from 'react';
-import { ArrowUpRight, Bell, Diamond, FolderOpen, Handshake, HeartHandshake, Home, LayoutGrid, LogOut, Menu, MonitorCog, Plus, Settings, Sparkles, UserRound, X } from 'lucide-react';
+import { ArrowUpRight, Bell, Diamond, FolderOpen, Handshake, Home, LayoutGrid, LogOut, Menu, MonitorCog, Plus, Settings, Sparkles, UserRound, X } from 'lucide-react';
 import * as Flags from 'country-flag-icons/react/3x2';
 import logo from '@/assets/sankofa-one-logo-bright.png';
 import { L, localCountryName, setAppLang } from '../appI18n';
@@ -20,7 +20,6 @@ export type C5Nav = 'home' | 'create' | 'manage' | 'secure' | 'grow' | 'djeli' |
 /** Pages reached from the left menu by direct link (public pages, also open to signed-in users). */
 export type C5Page = 'osc' | 'partners' | 'founder' | 'none';
 const PAGE_LINKS: { id: Exclude<C5Page, 'none'>; label: string; href: string; icon: typeof Home }[] = [
-  { id: 'osc', label: 'Créer une association / ONG', href: '/osc', icon: HeartHandshake },
   { id: 'partners', label: 'Devenir partenaire', href: '/partenaires', icon: Handshake },
   { id: 'founder', label: 'Le fondateur', href: '/olivier-begro', icon: UserRound },
 ];
@@ -143,7 +142,7 @@ export function C5Shell({ active, country, onNav, lang, setLang, children, staff
         </div>
         {business}
         {items.map(n => <button key={n.id} className={`c5-link ${active === n.id ? 'active' : ''}`} aria-current={active === n.id ? 'page' : undefined} onClick={() => go(n.id)}><n.icon size={17} />{n.label}{n.id === 'dossiers' && documentsCount ? <span className="c5-count">{documentsCount}</span> : null}</button>)}
-        <span className="c5-side-label c5-side-sep">{L('Découvrir')}</span>
+        <div className="c5-side-sep" aria-hidden />
         {PAGE_LINKS.map(n => <a key={n.id} href={n.href} className={`c5-link ${active === n.id ? 'active' : ''}`} aria-current={active === n.id ? 'page' : undefined}><n.icon size={17} />{L(n.label)}</a>)}
         <div className="c5-side-bottom">
           <button className={`c5-link ${active === 'settings' ? 'active' : ''}`} onClick={() => go('settings')}><Settings size={17} />{L('Aide / paramètres')}</button>

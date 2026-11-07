@@ -76,7 +76,7 @@ function OscPage() {
     ? <textarea rows={3} placeholder={opts.ph ? L(opts.ph) : undefined} value={f[k] ?? ''} onChange={set(k)} maxLength={2000} />
     : <input type={opts.type ?? 'text'} placeholder={opts.ph ? L(opts.ph) : undefined} value={f[k] ?? ''} onChange={set(k)} maxLength={500} />}</label>;
 
-  return <PublicShell active="osc">
+  return <PublicShell active="create">
     <section className="c5-express" aria-labelledby="osc-title">
       <p className="c5-eyebrow">{L('Création d’OSC')} · Côte d’Ivoire · {L('Ordonnance n° 2024-368')} · {step + 1}/4</p>
       <h1 id="osc-title" className="c5-headline">{L(HEAD[step][0])}</h1>
