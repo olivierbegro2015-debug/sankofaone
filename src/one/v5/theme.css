@@ -31,7 +31,7 @@
   --one-kente-green: var(--c5-a2);
   --one-contrast: var(--c5-paper);
   --one-sable: var(--c5-ink);
-  --one-noir: var(--c5-canvas);
+  --one-noir: var(--c5-ink);
   --one-noir-2: var(--c5-paper);
   --one-noir-3: var(--c5-soft);
   --background: var(--c5-canvas);
@@ -319,3 +319,5 @@
 .c5 .c5-topic { padding: 8px 8px 8px 14px; justify-content: space-between; cursor: default; }
 .c5 .c5-topic-text { border: 0; background: none; color: var(--c5-ink); font-weight: 700; font-size: 13.5px; text-align: left; display: flex; gap: 8px; align-items: center; cursor: pointer; padding: 6px 0; flex: 1; }
 @media (max-width: 860px) { .c5-djeli-hero { grid-template-columns: 90px 1fr; } .c5-djeli-hero img { width: 90px; height: 90px; } .c5-topics { grid-template-columns: 1fr; } }
+.c5 .one-r-btn.one-r-primary { background: var(--c5-accent) !important; color: var(--c5-on-accent) !important; border-color: var(--c5-accent) !important; box-shadow: none !important; }
+.c5 .one-tabs button span { background: var(--c5-soft) !important; color: var(--c5-ink) !important; }
