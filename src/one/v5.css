@@ -270,3 +270,18 @@
 .v5-hero-copy .wl-chip { background: oklch(0.99 0.004 85 / 14%) !important; color: var(--v5-on-dark) !important; }
 .wl-pitch { display: grid; gap: 18px; }
 @media (max-width: 560px) { .wl-nav-login { display: none; } }
+/* overrides of the legacy black layer */
+.wl, .sim, .dir-page { background: var(--v5-paper) !important; color: var(--v5-ink) !important; padding-left: 0 !important; }
+.wl h1, .wl h2, .wl h3, .sim h1, .sim h2, .sim h3, .dir-page h1, .dir-page h2, .dir-page h3 { color: var(--v5-navy) !important; }
+.wl .v5-hero-copy .v5-visually-h1 { color: var(--v5-on-dark) !important; font-size: clamp(2rem, 5vw, 3.3rem) !important; font-weight: 800 !important; }
+.wl .v5-receive h2 { color: var(--v5-on-dark) !important; }
+.wl footer h2, .wl footer h3, .wl footer h4, .sim footer h3, .sim footer h4 { color: var(--v5-gold) !important; }
+.wl-nav { border-color: oklch(0.82 0.16 82 / 35%) !important; background: var(--v5-navy-2); }
+.wl-nav a, .wl-nav button, .wl-nav select, .wl-top-country button, .wl-top-country button * { color: var(--v5-on-dark) !important; }
+.wl-nav a.wl-nav-cta, .wl-nav a.wl-nav-cta * { color: var(--v5-navy) !important; }
+.wl-btn:not(.wl-btn-gold) { border-color: var(--v5-navy); }
+.wl-chip { border-color: var(--v5-gold) !important; }
+.sim strong, .sim b { color: var(--v5-navy); }
+.sim-reco { background: var(--v5-navy) !important; color: var(--v5-on-dark) !important; border-color: var(--v5-gold) !important; }
+.sim-reco strong { color: var(--v5-gold) !important; }
+.sim-reco p, .sim-reco span { color: var(--v5-on-dark) !important; }
