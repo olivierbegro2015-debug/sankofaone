@@ -56,9 +56,11 @@ interface ShellProps {
   hasAlerts?: boolean;
   onAlerts?: () => void;
   footer?: ReactNode;
+  /** Extra class on the root (e.g. one-app for legacy inner screens). */
+  appClass?: string;
 }
 
-export function C5Shell({ active, country, onNav, lang, setLang, children, staff, signedIn, documentsCount, business, topExtra, onLogout, hasAlerts, onAlerts, footer }: ShellProps) {
+export function C5Shell({ active, country, onNav, lang, setLang, children, staff, signedIn, documentsCount, business, topExtra, onLogout, hasAlerts, onAlerts, footer, appClass }: ShellProps) {
   setAppLang(lang);
   const [theme] = useC5Theme();
   const [open, setOpen] = useState(false);
@@ -76,7 +78,7 @@ export function C5Shell({ active, country, onNav, lang, setLang, children, staff
   ];
   if (staff) items.push({ id: 'backoffice', label: L('Back-office'), icon: MonitorCog });
   const bottom = items.slice(0, 5);
-  return <div className="c5 c5-shell" data-c5-theme={theme} dir={lang === 'ar' ? 'rtl' : 'ltr'}>
+  return <div className={`c5 c5-shell ${appClass ?? ''}`} data-c5-theme={theme} dir={lang === 'ar' ? 'rtl' : 'ltr'}>
     <a className="one-skip" href="#c5-content">{L('Aller au contenu')}</a>
     <header className="c5-top">
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
