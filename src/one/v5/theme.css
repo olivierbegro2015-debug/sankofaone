@@ -377,8 +377,8 @@
 .c5-doclist li { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 8px 10px; border: 1px solid var(--c5-line); border-radius: 10px; font-size: 13px; }
 .c5-doclist li span { min-width: 0; overflow-wrap: anywhere; }
 /* Pied de page : titres, réseaux et bouton restent lisibles quelle que soit la couleur du pays. */
-.c5 .sf h3 { color: var(--one-cream); letter-spacing: .02em; padding-bottom: .35rem; border-bottom: 2px solid color-mix(in oklab, var(--one-cream) 45%, transparent); display: inline-block; }
-.c5 .sf-social a { color: var(--one-cream); border-color: color-mix(in oklab, var(--one-cream) 70%, transparent); }
-.c5 .sf a:hover { color: var(--one-cream); text-decoration: underline; }
-.c5 .sf form button { background: var(--one-cream); color: var(--c5-top); }
-.c5 .sf form input[type=email] { border-color: color-mix(in oklab, var(--one-cream) 70%, transparent); }
+.c5 .sf h3 { color: var(--one-cream) !important; letter-spacing: .02em !important; padding-bottom: .35rem !important; border-bottom: 2px solid color-mix(in oklab, var(--one-cream) 45%, transparent) !important; display: inline-block !important; }
+.c5 .sf-social a { color: var(--one-cream) !important; border-color: color-mix(in oklab, var(--one-cream) 70%, transparent) !important; }
+.c5 .sf a:hover { color: var(--one-cream) !important; text-decoration: underline !important; }
+.c5 .sf form button { background: var(--one-cream) !important; color: var(--c5-top) !important; }
+.c5 .sf form input[type=email] { border-color: color-mix(in oklab, var(--one-cream) 70%, transparent) !important; }
