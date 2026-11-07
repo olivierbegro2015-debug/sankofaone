@@ -8,6 +8,7 @@ export function BackButton() {
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
   // Djeli has an in-flow home link; a floating return control covers its composer on phones.
-  if (!ready || path === '/' || path === '/djeli') return null;
+  // V5 pages carry their own menu and bottom bar; a floating control would cover them.
+  if (!ready || path === '/' || path === '/djeli' || path === '/simulateur' || path === '/whatsapp' || path === '/pays' || path.startsWith('/pays/')) return null;
   return <button type="button" className="one-back" aria-label="Revenir à la page précédente" onClick={() => { if (window.history.length > 1) window.history.back(); else window.location.assign('/'); }}><ArrowLeft size={16} />Retour</button>;
 }
