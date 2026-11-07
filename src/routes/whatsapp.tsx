@@ -7,7 +7,7 @@ import { COMPANY } from '@/one/legal';
 import { COUNTRIES } from '@/one/countries';
 import { L } from '@/one/appI18n';
 
-const TITLE = 'Sankofa One sur WhatsApp Business — bientôt';
+const TITLE = 'Sankofa One sur WhatsApp Business';
 const DESCRIPTION = 'Aperçu du futur parcours WhatsApp Business de Sankofa One : reprendre ton dossier et retrouver tes documents depuis ton téléphone.';
 
 export const Route = createFileRoute('/whatsapp')({
@@ -30,7 +30,7 @@ function WhatsAppPreview() {
   const [country, setCountry] = useState('CI');
   useEffect(() => { try { const s = sessionStorage.getItem('sankofa.country'); if (s && COUNTRIES.some(c => c.code === s)) setCountry(s); } catch { /* ignore */ } }, []);
   return <C5Shell active="djeli" country={country} onNav={id => publicNav(id, country)} lang={lang} setLang={setLang} footer={<div className="c5-footer-wrap"><SiteFooter /></div>}>
-    <C5Head eyebrow={`WhatsApp Business · ${L('Bientôt')}`} title={L('Reprends ton dossier depuis WhatsApp')} sub={L('Aperçu du futur parcours. Le canal officiel sera activé seulement après validation du compte WhatsApp Business.')} />
+    <C5Head eyebrow="WhatsApp Business" title={L('Reprends ton dossier depuis WhatsApp')} sub={L('Aperçu du futur parcours. Le canal officiel sera activé seulement après validation du compte WhatsApp Business.')} />
     <div className="c5-chat" aria-label={L('Aperçu de conversation')}>
       <span className="c5-badge warm" style={{ justifySelf: 'center' }}>{L('Aperçu — aucun message n’est envoyé')}</span>
       <div className="c5-bubble">{L('Bonjour, je veux reprendre mon dossier.')}</div>

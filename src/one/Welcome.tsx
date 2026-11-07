@@ -200,7 +200,7 @@ export function Welcome({ country }: { country?: string } = {}) {
 
       <AwardBanner />
 
-      <JourneyPath />
+      <JourneyPath country={selectedCountry} />
       <ReceivePanel country={selectedCountry} wide />
 
       <div className="v31-section-head"><span className="v31-block-icon"><LayoutGrid size={18} /></span><h2>{L('Un espace, de la création à la croissance')}</h2></div>

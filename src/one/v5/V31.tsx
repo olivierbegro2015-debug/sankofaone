@@ -4,8 +4,7 @@ import type { ReactNode } from 'react';
 import { ArrowRight, Award, Trophy, BadgeCheck, Building2, Check, Globe2, IdCard, Layers, LineChart, Monitor, PenLine, Rocket, Route, ShieldCheck, Smartphone, Store, Target, TrendingUp, Users, MessageCircle } from 'lucide-react';
 import heroImage from '@/assets/v5-hero-entrepreneure.jpg';
 import { L } from '../appI18n';
-import { countryPack } from '../countries';
-import { fiscalId } from '../fiscalId';
+import { journeyDetails, receiveDocs } from '../countryJourney';
 
 type Icon = typeof Target;
 export const JOURNEY: { icon: Icon; title: string; sub: string }[] = [
@@ -17,25 +16,26 @@ export const JOURNEY: { icon: Icon; title: string; sub: string }[] = [
 ];
 
 /** Five-step journey; `current` = step in progress (0–4), 5 = all done, undefined = neutral presentation. */
-export function JourneyStrip({ current, compact }: { current?: number | undefined; compact?: boolean }) {
+export function JourneyStrip({ current, compact, country = 'CI' }: { current?: number | undefined; compact?: boolean; country?: string }) {
+  const details = journeyDetails(country);
   return <ol className={`v31-journey${compact ? ' compact' : ''}`} aria-label={L('Parcours de formalisation')}>{JOURNEY.map((s, i) => {
     const state = current === undefined ? (i === 4 ? 'goal' : '') : i < current ? 'done' : i === current ? 'now' : '';
     return <li key={s.title} className={state} aria-current={state === 'now' ? 'step' : undefined}>
       {!compact && <span className="v31-journey-num" aria-hidden>{state === 'done' || state === 'goal' ? <Check size={16} /> : i + 1}</span>}
       <span className="v31-journey-icon"><s.icon size={compact ? 18 : 24} /></span>
-      <span className="v31-journey-text"><strong>{L(s.title)}</strong><small>{L(s.sub)}</small></span>
+      <span className="v31-journey-text"><strong>{L(s.title)}</strong><small>{L(details[i]?.sub ?? s.sub)}</small></span>
     </li>;
   })}</ol>;
 }
 
 /** Formalization journey panel: title, connected 5-step path. */
-export function JourneyPath({ current }: { current?: number | undefined }) {
+export function JourneyPath({ current, country }: { current?: number | undefined; country?: string }) {
   return <section className="v31-path" aria-labelledby="v31-path-title">
     <div className="v31-path-head">
       <span className="v31-block-icon"><Route size={18} /></span>
       <div><h2 id="v31-path-title">{L('Parcours de formalisation ultra-simplifié')}</h2><p>{L('5 étapes simples, depuis ton téléphone')}</p></div>
     </div>
-    <JourneyStrip current={current} />
+    <JourneyStrip current={current} country={country} />
   </section>;
 }
 
@@ -57,15 +57,12 @@ export function CtaLink({ href, onClick, children, secondary }: { href?: string;
   return href ? <a className={cls} href={href}>{children} <ArrowRight size={18} /></a> : <button type="button" className={cls} onClick={onClick}>{children} <ArrowRight size={18} /></button>;
 }
 
-/** « À la fin, je reçois » — documents delivered by the competent authority; tax identifier named per country. */
+/** « À la fin, je reçois » — documents listed per country (src/one/countryJourney.ts). */
 export function ReceivePanel({ country = 'CI', wide }: { country?: string; wide?: boolean }) {
-  const ohada = countryPack(country)?.ohada ?? true;
-  const tax = fiscalId(country);
-  const items: [string, string?][] = [[ohada ? L('Mon RCCM / récépissé') : L('Mon immatriculation / récépissé')], [L('Mes statuts / actes')], [`${L('Mon')} ${tax.short}`, L(tax.name)], [L('Mon dossier numérique')], [L('Un accompagnement après la création')]];
+  const items = receiveDocs(country);
   return <section className={`v31-receive${wide ? ' wide' : ''}`} aria-label={L('À la fin, je reçois')}>
     <h2><BadgeCheck size={26} />{L('À la fin, je reçois :')}</h2>
-    <ul>{items.map(([t, sub]) => <li key={t}><Check size={16} /><span>{t}{sub && <small>{sub}</small>}</span></li>)}</ul>
-    <p>{L('Les documents officiels sont délivrés par l’autorité compétente, selon ton pays et tes options.')}</p>
+    <ul>{items.map(d => <li key={d.label}><Check size={16} /><span>{L(d.label)}{d.option && <em className="v31-opt">{L('option')}</em>}{d.sub && <small>{L(d.sub)}</small>}</span></li>)}</ul>
   </section>;
 }
 
@@ -95,7 +92,7 @@ export function PlatformsPanel() {
     <div className="v31-platforms">
       <div><Monitor size={30} /><strong>{L('Ordinateur')}</strong><small>{L('Complet et professionnel')}</small></div>
       <div><Smartphone size={30} /><strong>{L('Mobile')}</strong><small>{L('Android et iOS, fluide et simple')}</small></div>
-      <div><MessageCircle size={30} /><strong>WhatsApp</strong><small>{L('Conversationnel · bientôt')}</small></div>
+      <div><MessageCircle size={30} /><strong>WhatsApp</strong><small>{L('Conversationnel, avec un conseiller')}</small></div>
     </div>
   </section>;
 }
