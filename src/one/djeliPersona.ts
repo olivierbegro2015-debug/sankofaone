@@ -46,8 +46,8 @@ export const PERSONAS: Record<string, Persona> = {
 export const persona = (country?: string): Persona => PERSONAS[country ?? 'CI'] ?? DJELI;
 /** Nom affiché dans la langue de l'écran (écriture arabe pour les pages en arabe). */
 export const personaName = (country: string | undefined, lang: string): string => { const p = persona(country); return lang === 'ar' && p.nameAr ? `${p.name} · ${p.nameAr}` : p.name; };
-/** Libellé affiché partout : « <nom local> Sankofa One IA » (ex. « Djeli Sankofa One IA », « Rawi Sankofa One IA »). */
-export const aiLabel = (country?: string): string => `${persona(country).name} Sankofa One IA`;
+/** Libellé affiché partout : « <nom local> IA » (ex. « Djeli IA », « Rawi IA »). Quand l'assistant se présente, il dit seulement son nom. */
+export const aiLabel = (country?: string): string => `${persona(country).name} IA`;
 
 /** Remplace « Djeli » / « griot » par le nom et le rôle locaux dans des textes d'interface. */
 export const localizePersona = <T,>(obj: T, country: string | undefined, name: string): T => {

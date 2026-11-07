@@ -12,6 +12,13 @@
 - [x] Couleurs de l'interface selon le pays.
 - [ ] Code SMS en second facteur — écrans et contrôles prêts ; connexion du compte Twilio requise pour envoyer les SMS.
 
+## Pages et parcours — 7 novembre (2)
+- [ ] Assistant affiché « <Nom> IA » ; il se présente avec son seul nom.
+- [ ] Toutes les pages aux couleurs de la charte (partenaires, fondateur, OSC, annuaire, pages légales, liens de signature/partage/suivi, mot de passe).
+- [ ] Prix PAES 2026 mis en avant.
+- [ ] Création d’OSC en parcours guidé automatique, comme la création d’entreprise.
+- [ ] OSC, Devenir partenaire (parcours spécial) et Le fondateur dans le menu de gauche, retirés de « Informations ».
+
 ## Simplicité et accessibilité — 6 novembre
 - [ ] Accueil avec actions concrètes et accès direct à l’assistant local.
 - [ ] Création et saisies guidées en petites étapes ; détails facultatifs repliés.
