@@ -1,7 +1,7 @@
 // V5 shell (CDC-SANKOFA-ONE-V5-2026): top bar with the official logo and country menu, colours from the country flag,
 // "Vos espaces" side menu, mobile bottom bar. Navigation only — no business rule here.
 import { useEffect, useState, type ReactNode } from 'react';
-import { ArrowUpRight, Bell, ChevronDown, Diamond, FolderOpen, Home, LayoutGrid, LogOut, Menu, MonitorCog, Plus, Settings, Sparkles, X } from 'lucide-react';
+import { ArrowUpRight, Bell, Diamond, FolderOpen, Home, LayoutGrid, LogOut, Menu, MonitorCog, Plus, Settings, Sparkles, X } from 'lucide-react';
 import * as Flags from 'country-flag-icons/react/3x2';
 import logo from '@/assets/sankofa-one-logo-bright.png';
 import { L, setAppLang } from '../appI18n';
@@ -40,8 +40,8 @@ export function CountryMenu({ country }: { country: string }) {
   const sorted = [...COUNTRIES].sort((a, b) => a.name.localeCompare(b.name, 'fr'));
   const choose = (code: string) => { try { sessionStorage.setItem('sankofa.country', code); } catch { /* ignore */ } window.location.href = `/pays/${code}`; };
   return <Select value={country} onValueChange={choose}>
-    <SelectTrigger className="c5-pill c5-country-menu" aria-label={`${L('Choisir pays')} : ${countryName(country)}`}>
-      <CountryFlag code={country} className="c5-flag-sm" /><span className="c5-pill-name">{countryName(country)}</span><ChevronDown size={14} aria-hidden />
+    <SelectTrigger className="c5-pill c5-country-menu h-auto w-auto gap-2 rounded-full shadow-none" aria-label={`${L('Choisir pays')} : ${countryName(country)}`}>
+      <span className="flex items-center gap-2"><CountryFlag code={country} className="c5-flag-sm" /><span className="c5-pill-name">{countryName(country)}</span></span>
     </SelectTrigger>
     <SelectContent className="max-h-80" position="popper" align="end">
       {sorted.map(c => <SelectItem key={c.code} value={c.code} textValue={c.name}>
