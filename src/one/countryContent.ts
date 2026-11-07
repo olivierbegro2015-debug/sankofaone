@@ -22,10 +22,12 @@ export function countryContentStrings(code: string): string[] {
   return [...new Set(out.filter((x): x is string => Boolean(x && x.trim())))];
 }
 
-/** Curated French-keyed rows win; other texts are written in the country's official language. */
+/** Curated French-keyed rows win; other texts are written in the country's official language (or English). */
 export function needsAutoTranslation(text: string, lang: UiLang, country: string): boolean {
   if (hasCurated(text)) return !hasCurated(text, lang);
-  return lang !== officialLang(country);
+  const official = officialLang(country);
+  // Countries defaulting to French (bilingual RW, MU, SC…) may list texts in English: let the translator decide.
+  return official === 'fr' || lang !== official;
 }
 
 export const autoTranslationTargets = (code: string, lang: UiLang): string[] =>

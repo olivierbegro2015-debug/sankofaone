@@ -17,7 +17,7 @@ export const translateCountryContent = createServerFn({ method: 'POST' })
     try {
       const res = await generateResponse({
         model: 'openai/gpt-6-astra',
-        instructions: `Traduis chaque texte du tableau JSON vers le ${LANG_NAMES[data.lang]}. Ce sont des libellés administratifs de création d'entreprise. Garde tels quels les sigles, noms propres d'organismes, numéros de formulaires et noms de lois ; tu peux ajouter la traduction d'un nom d'organisme entre parenthèses. Ne rajoute aucune information. Réponds uniquement par un tableau JSON de chaînes, dans le même ordre et de même longueur.`,
+        instructions: `Traduis chaque texte du tableau JSON vers le ${LANG_NAMES[data.lang]}. Ce sont des libellés administratifs de création d'entreprise. Garde tels quels les sigles, noms propres d'organismes, numéros de formulaires et noms de lois ; tu peux ajouter la traduction d'un nom d'organisme entre parenthèses. Si un texte est déjà dans cette langue, renvoie-le inchangé. Ne rajoute aucune information. Réponds uniquement par un tableau JSON de chaînes, dans le même ordre et de même longueur.`,
         input: [{ role: 'user' as const, content: JSON.stringify(source) }],
       });
       const out = res.output.flatMap(o => o.type === 'message' ? o.content : []).map(c => c.type === 'output_text' ? c.text : '').join('');
