@@ -1,0 +1,5 @@
+INSERT INTO public.partner_applications (user_id, profession, organization, country, registration_number, phone, message, status, review_note, reviewed_by, reviewed_at)
+VALUES
+ ('5d1337c0-4d02-43a3-b4a0-f66dd87c88f0','conseiller_juridique','Legalis Africa','CI','À compléter','+2250777346136','Accès partenaire du fondateur','APPROVED','Accès fondateur accordé','5d1337c0-4d02-43a3-b4a0-f66dd87c88f0', now()),
+ ('cf8afd38-cc7d-4b76-8245-05fe9f93bf87','conseiller_juridique','Legalis Africa','CI','À compléter','+2250777346136','Accès partenaire du fondateur','APPROVED','Accès fondateur accordé','cf8afd38-cc7d-4b76-8245-05fe9f93bf87', now())
+ON CONFLICT (user_id) DO UPDATE SET status='APPROVED', profession=EXCLUDED.profession, organization=EXCLUDED.organization, review_note=EXCLUDED.review_note, reviewed_by=EXCLUDED.reviewed_by, reviewed_at=now(), updated_at=now();
