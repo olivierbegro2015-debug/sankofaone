@@ -12,7 +12,8 @@ describe('national creation documents', () => {
     for (const [code, entry] of Object.entries(NATIONAL_DOCUMENTS)) {
       expect(entry!.url, code).toMatch(/^https:\/\//);
       expect(entry!.authority.length, code).toBeGreaterThan(3);
-      expect(entry!.documents.length, code).toBeGreaterThanOrEqual(3);
+      // Sudan publishes no list online and Libya only one procedural step: nothing is invented to fill them.
+      expect(entry!.documents.length, code).toBeGreaterThanOrEqual(code === 'SD' ? 0 : code === 'LY' ? 2 : 3);
     }
   });
 });
