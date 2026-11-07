@@ -65,7 +65,7 @@ function Simulator() {
         : <div className="c5-opts">{q.a.map(([code, label]) => <button type="button" className="c5-opt" key={code} onClick={() => setAnswers(a => ({ ...a, [q.id]: code }))}>{q.id === 'budget' && countryPack(pageCountry)?.currency !== 'XOF' && code !== 'UNSURE' ? code === 'LT500K' ? national.small : code === '500K2M' ? national.medium : national.large : simA(lang, q.id, code, label)}</button>)}</div>}
         {step > 0 && <div className="c5-actions"><button className="c5-btn secondary small" onClick={() => { const prev = QUESTIONS[step - 1]?.id; if (!prev) return; setAnswers(a => { const n = { ...a }; delete n[prev]; return n; }); }}><ArrowLeft size={15} />{w.prev}</button></div>}
       </section>
-      {(selectedCountry === 'CI' || pageCountry === 'CI') && <section className="c5-panel c5-panel-head"><div><h2 className="c5-panel-title">{L('Tu crées une association, une ONG ou une fondation ?')}</h2></div><a className="c5-btn secondary small" href="/osc">{L('Créer mon OSC')} →</a></section>}
+      {selectedCountry === 'CI' && <section className="c5-panel c5-panel-head"><div><h2 className="c5-panel-title">{L('Tu crées une association, une ONG ou une fondation ?')}</h2></div><a className="c5-btn secondary small" href="/osc">{L('Créer mon OSC')} →</a></section>}
     </> : result && <>
       <C5Head eyebrow={L('Orientation juridique')} title={<>{w.suggested} <em>{ohada ? result.recommended : national.create}</em></>} sub={`${countryPack(selectedCountry)?.name} · ${countryPack(selectedCountry)?.currency} · ${L('Orientation non opposable')} · ${result.rulesetVersion}`} />
       <div className="c5-split">
