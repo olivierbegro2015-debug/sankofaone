@@ -300,3 +300,9 @@
 .c5-td-detail > td { background: var(--c5-canvas); }
 .c5 .c5-table textarea { min-height: 80px; }
 @media (max-width: 860px) { .c5-counters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.c5-steps-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.c5-steps-5 li { text-align: center; padding: 6px; }
+.c5-reasons { margin: 0 0 14px; padding-left: 18px; display: grid; gap: 6px; font-size: 13.5px; color: var(--c5-ink); }
+.c5-row-total { font-weight: 800; }
+.c5-card-on { border: 2px solid var(--c5-accent) !important; background: var(--c5-soft) !important; }
+.c5-card p { margin: 0; }
