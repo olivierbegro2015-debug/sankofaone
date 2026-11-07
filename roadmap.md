@@ -1,5 +1,17 @@
 # Sankofa One — Feuille de route
 
+## Accueil et identité par pays — 7 novembre
+- [ ] Photo d'accueil sans bandeau blanc ni phrase « pilote / accompagnement assisté ».
+- [ ] Retirer les textes entre parenthèses, « Automatisation Back Office » et « Modules complémentaires ».
+- [ ] Parcours de formalisation plus beau.
+- [ ] Nom du document fiscal automatique selon le pays.
+- [ ] Assistant affiché « <Nom local> Sankofa One IA » dans chaque pays.
+- [ ] Menu déroulant pays (drapeau + nom) en haut, redirection directe ; supprimer la grille des pays.
+- [ ] Supprimer « pays pilote », « RCCM » à côté de CEPICI et les mentions de prototype (application en production).
+- [ ] Kora / Agora → « Contrats » et « Registres de gouvernance ».
+- [ ] Couleurs de l'interface selon le pays.
+- [ ] Code SMS en second facteur (envoi via Twilio).
+
 ## Simplicité et accessibilité — 6 novembre
 - [ ] Accueil avec actions concrètes et accès direct à l’assistant local.
 - [ ] Création et saisies guidées en petites étapes ; détails facultatifs repliés.
