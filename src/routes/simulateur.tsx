@@ -6,8 +6,8 @@ import { Button } from '@/components/ui/button';
 import logoImage from '@/assets/sankofa-one-logo-bright.png';
 import { QUESTIONS, LEGAL_FORMS, OTHER_STRUCTURES, simulate, quote, leaseFees, fcfa, type Answers } from '@/one/simulator';
 import '@/one/simulator.css';
-import '@/one/noir.css';
-import '@/one/v5.css';
+import { C5Head, C5Shell, publicNav, type C5Nav } from '@/one/v5/Shell';
+import { L } from '@/one/appI18n';
 import { useUiLang } from '@/one/useUiLang';
 import { UI_LANGS, isUiLang } from '@/one/i18n';
 import { SIM_WORDS, simQ, simA } from '@/one/simulatorI18n';
@@ -41,7 +41,8 @@ function Simulator() {
   const [pageCountry, setPageCountry] = useState('CI');
   useEffect(() => {
     const code = new URLSearchParams(window.location.search).get('country')?.toUpperCase();
-    if (code && countryPack(code)) setPageCountry(code);
+    if (code && countryPack(code)) { setPageCountry(code); return; }
+    try { const stored = sessionStorage.getItem('sankofa.country'); if (stored && countryPack(stored)) setPageCountry(stored); } catch { /* ignore */ }
   }, []);
   const selectedCountry = answers.country ?? pageCountry;
   const national = NATIONAL_WORDS[lang];
@@ -53,45 +54,42 @@ function Simulator() {
   const result = done ? simulate(answers) : null;
   const q = QUESTIONS[step];
   const est = result && ivorian ? quote(result.recommended, { monthlyRent: rent }) : null;
-  return <div className="sim">
-    <header className="sim-top sim-top-light"><Link to="/"><img src={logoImage} alt="Sankofa One by Legalis Africa" width={1146} height={226} /></Link><select className="wl-lang" aria-label="Langue / Language" value={lang} onChange={e => { if (isUiLang(e.target.value)) setLang(e.target.value); }}>{UI_LANGS.map(([c, l]) => <option key={c} value={c}>{l}</option>)}</select></header>
-    <section className="sim-pitch"><span className="sim-pitch-kicker">Sankofa One</span><h1 className="sim-pitch-title">{w.title}</h1><p>{w.pitch}</p></section>
-    <main className="sim-main sim-solo">
-      <section className="sim-card" aria-live="polite">
-        {!done && q ? <>
-          <span className="sim-badge">{w.question} {step + 1}/{QUESTIONS.length}</span>
-          <div className="sim-progress"><span style={{ width: `${(step / QUESTIONS.length) * 100}%` }} /></div>
-          <h1>{simQ(lang, q.id, q.q)}</h1>
-          {q.id === 'country' ? <><CountrySelect label={w.question} value={pageCountry.toLowerCase()} onChange={code => setPageCountry(code.toUpperCase())} /><Button className="mt-3" onClick={() => setAnswers(a => ({ ...a, country: pageCountry }))}>{w.createShort}</Button></> : <div className="sim-options">{q.a.map(([code, label]) => <Button variant="outline" key={code} onClick={() => setAnswers(a => ({ ...a, [q.id]: code }))}>{q.id === 'budget' && countryPack(pageCountry)?.currency !== 'XOF' && code !== 'UNSURE' ? code === 'LT500K' ? national.small : code === '500K2M' ? national.medium : national.large : simA(lang, q.id, code, label)}</Button>)}</div>}
-          {step > 0 && <Button variant="ghost" className="mt-3" onClick={() => { const prev = QUESTIONS[step - 1]?.id; if (!prev) return; setAnswers(a => { const n = { ...a }; delete n[prev]; return n; }); }}><ArrowLeft />{w.prev}</Button>}
-        </> : result && <div className="sim-result">
-          <span className="sim-badge">Orientation non opposable · {result.rulesetVersion}</span>
-          <div className="sim-reco"><small>{countryPack(selectedCountry)?.name} · {countryPack(selectedCountry)?.currency}</small><p>{w.suggested}</p><strong>{ohada ? result.recommended : national.create}</strong>{ohada && result.alternative && <span className="sim-alt">{w.alt} : <b>{result.alternative}</b></span>}</div>
-          {ohada && <ul className="sim-reasons">{result.reasons.map(r => <li key={r}>{r}</li>)}</ul>}
-          {w.frNote && <p className="sim-note">{w.frNote}</p>}<h2>{w.stepsT}</h2>
-          <ol className="sim-steps">{(ivorian ? result.steps : local.steps).map(s => <li key={s}>{s}</li>)}</ol>
-          {!ivorian && <NationalRequirements country={selectedCountry} lang={lang} />}
-          {result.requiresHumanReview && <p className="sim-note">Un juriste Legalis Africa vérifiera ton cas avant toute démarche.</p>}
-          {est && <><h2>{w.fees}</h2>
-            <div className="sim-lease">
-              <label htmlFor="sim-rent">Loyer mensuel du local</label>
-              <input id="sim-rent" type="number" min={0} max={1e12} step={1000} value={rent || ''} placeholder="Ex. 100 000" onChange={e => setRent(Math.min(1e12, Math.max(0, Number(e.target.value) || 0)))} />
-            </div>
-            <table className="sim-table"><tbody>{est.lines.map(l => <tr key={l.label}><td>{l.label}</td><td>{fcfa(l.amount)}</td></tr>)}<tr className="total"><td>{w.total}</td><td>{fcfa(est.total)}</td></tr></tbody></table>
-          </>}
-          <div style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap' }}><Button asChild size="lg"><a href={`/pays/${selectedCountry.toLowerCase()}?mode=signup#acces`}><Building2 />{w.create}</a></Button><Button variant="outline" onClick={() => setAnswers({})}><RotateCcw />{w.restart}</Button></div>
-        </div>}
+  const nav = (id: C5Nav) => { if (id === 'create') { setAnswers({}); return; } publicNav(id, selectedCountry); };
+  const createHref = `/pays/${selectedCountry.toLowerCase()}?mode=signup#acces`;
+  return <C5Shell active="create" country={selectedCountry} onNav={nav} lang={lang} setLang={setLang} footer={<div className="c5-footer-wrap"><SiteFooter /></div>}>
+    {!done && q ? <>
+      <C5Head eyebrow={`${L('Diagnostic rapide · sans compte')} · ${w.question} ${step + 1}/${QUESTIONS.length}`} title={simQ(lang, q.id, q.q)} sub={w.pitch} />
+      <ol className="c5-steps c5-steps-5" aria-label={L('Progression')}>{QUESTIONS.map((x, i) => <li key={x.id} className={i < step ? 'done' : i === step ? 'now' : ''}>{i + 1}</li>)}</ol>
+      <section className="c5-panel" aria-live="polite">
+        {q.id === 'country' ? <><CountrySelect label={w.question} value={pageCountry.toLowerCase()} onChange={code => setPageCountry(code.toUpperCase())} /><div className="c5-actions"><button className="c5-btn" onClick={() => { try { sessionStorage.setItem('sankofa.country', pageCountry); } catch { /* ignore */ } setAnswers(a => ({ ...a, country: pageCountry })); }}>{L('Continuer')} →</button></div></>
+        : <div className="c5-opts">{q.a.map(([code, label]) => <button type="button" className="c5-opt" key={code} onClick={() => setAnswers(a => ({ ...a, [q.id]: code }))}>{q.id === 'budget' && countryPack(pageCountry)?.currency !== 'XOF' && code !== 'UNSURE' ? code === 'LT500K' ? national.small : code === '500K2M' ? national.medium : national.large : simA(lang, q.id, code, label)}</button>)}</div>}
+        {step > 0 && <div className="c5-actions"><button className="c5-btn secondary small" onClick={() => { const prev = QUESTIONS[step - 1]?.id; if (!prev) return; setAnswers(a => { const n = { ...a }; delete n[prev]; return n; }); }}><ArrowLeft size={15} />{w.prev}</button></div>}
       </section>
-      {result && ohada && <section className="sim-card" aria-labelledby="forms-title">
-        <h2 id="forms-title">{w.others}</h2>
-        <div className="sim-forms">{LEGAL_FORMS.map(f => <article key={f.code} className={result?.recommended === f.code ? 'on' : ''}><b>{f.code}</b><h3>{f.name}</h3><p className="sim-note">{f.who}</p><p>✓ {f.pros}</p><p>⚠ {f.cons}</p></article>)}</div>
-        <Button asChild><a href={CREATE_URL}><Building2 />{w.create}</a></Button>
-      </section>}
-      {result && ivorian && <section className="sim-card" aria-labelledby="other-title">
-        <h2 id="other-title">{w.nonprofit}</h2>
-        <div className="sim-forms">{OTHER_STRUCTURES.map(f => <article key={f.code}><b>{f.code}</b><h3>{f.name}</h3><p>{f.who}</p><p>{f.law}</p><Button asChild size="sm" variant="outline"><a href={`${CREATE_URL.split('#')[0]}&structure=${f.code}#acces`}>{w.createShort}</a></Button></article>)}</div>
-      </section>}
-    </main>
-  <SiteFooter />
-  </div>;
+    </> : result && <>
+      <C5Head eyebrow={L('Orientation juridique')} title={<>{w.suggested} <em>{ohada ? result.recommended : national.create}</em></>} sub={`${countryPack(selectedCountry)?.name} · ${countryPack(selectedCountry)?.currency} · ${L('Orientation non opposable')} · ${result.rulesetVersion}`} />
+      <div className="c5-split">
+        <section className="c5-panel">
+          {ohada && result.alternative && <p className="c5-note">{w.alt} : <b>{result.alternative}</b></p>}
+          {ohada && <ul className="c5-reasons">{result.reasons.map(r => <li key={r}>{r}</li>)}</ul>}
+          <h2 className="c5-panel-title">{w.stepsT}</h2>
+          <ol className="c5-timeline">{(ivorian ? result.steps : local.steps).map((st, i) => <li key={st}><b>{i + 1}</b><div><strong>{st}</strong></div></li>)}</ol>
+          {!ivorian && <NationalRequirements country={selectedCountry} lang={lang} />}
+        </section>
+        <aside className="c5-panel">
+          <h2 className="c5-panel-title">{L('Avant de continuer')}</h2>
+          <p className="c5-note">{result.requiresHumanReview ? L('Un juriste Legalis Africa vérifiera ton cas avant toute démarche.') : L('Cette orientation t’aide à choisir ; elle ne remplace pas une vérification juridique.')}</p>
+          {w.frNote && <p className="c5-note">{w.frNote}</p>}
+          {est && <><h3 className="c5-panel-title">{w.fees}</h3>
+            <label className="c5-field" htmlFor="sim-rent">{L('Loyer mensuel du local')}<input id="sim-rent" type="number" min={0} max={1e12} step={1000} value={rent || ''} placeholder="Ex. 100 000" onChange={e => setRent(Math.min(1e12, Math.max(0, Number(e.target.value) || 0)))} /></label>
+            <div className="c5-rows">{est.lines.map(l => <div className="c5-row" key={l.label}><span>{l.label}</span><span>{fcfa(l.amount)}</span></div>)}<div className="c5-row c5-row-total"><span>{w.total}</span><strong>{fcfa(est.total)}</strong></div></div>
+          </>}
+          <div className="c5-actions"><a className="c5-btn" href={createHref}><Building2 size={16} />{L('Créer mon dossier')}</a><button className="c5-btn secondary" onClick={() => setAnswers({})}><RotateCcw size={15} />{w.restart}</button></div>
+        </aside>
+      </div>
+      {ohada && <><h2 className="c5-section-title">{w.others}</h2>
+        <div className="c5-cards">{LEGAL_FORMS.map(f => <article key={f.code} className={`c5-card ${result?.recommended === f.code ? 'c5-card-on' : ''}`}><span className="c5-badge">{f.code}</span><h3>{f.name}</h3><p>{f.who}</p><p>✓ {f.pros}</p><p>⚠ {f.cons}</p></article>)}</div></>}
+      {ivorian && <><h2 className="c5-section-title">{w.nonprofit}</h2>
+        <div className="c5-cards">{OTHER_STRUCTURES.map(f => <article key={f.code} className="c5-card"><span className="c5-badge">{f.code}</span><h3>{f.name}</h3><p>{f.who}</p><p>{f.law}</p><div className="c5-card-foot"><a className="c5-btn secondary small" href={`${CREATE_URL.split('#')[0]}&structure=${f.code}#acces`}>{w.createShort}</a></div></article>)}</div></>}
+    </>}
+  </C5Shell>;
 }

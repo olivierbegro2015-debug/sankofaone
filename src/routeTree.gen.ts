@@ -20,8 +20,10 @@ import { Route as OscRouteImport } from './routes/osc'
 import { Route as PartenairesRouteImport } from './routes/partenaires'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SimulateurRouteImport } from './routes/simulateur'
+import { Route as WhatsappRouteImport } from './routes/whatsapp'
 import { Route as EntrepriseIdRouteImport } from './routes/entreprise.$id'
 import { Route as PartageTokenRouteImport } from './routes/partage.$token'
+import { Route as PaysIndexRouteImport } from './routes/pays.index'
 import { Route as PaysCodeRouteImport } from './routes/pays.$code'
 import { Route as SignerTokenRouteImport } from './routes/signer.$token'
 import { Route as SuiviTokenRouteImport } from './routes/suivi.$token'
@@ -85,6 +87,11 @@ const SimulateurRoute = SimulateurRouteImport.update({
   path: '/simulateur',
   getParentRoute: () => rootRouteImport,
 } as any)
+const WhatsappRoute = WhatsappRouteImport.update({
+  id: '/whatsapp',
+  path: '/whatsapp',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EntrepriseIdRoute = EntrepriseIdRouteImport.update({
   id: '/entreprise/$id',
   path: '/entreprise/$id',
@@ -93,6 +100,11 @@ const EntrepriseIdRoute = EntrepriseIdRouteImport.update({
 const PartageTokenRoute = PartageTokenRouteImport.update({
   id: '/partage/$token',
   path: '/partage/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PaysIndexRoute = PaysIndexRouteImport.update({
+  id: '/pays/',
+  path: '/pays/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PaysCodeRoute = PaysCodeRouteImport.update({
@@ -145,11 +157,13 @@ export interface FileRoutesByFullPath {
   '/partenaires': typeof PartenairesRoute
   '/reset-password': typeof ResetPasswordRoute
   '/simulateur': typeof SimulateurRoute
+  '/whatsapp': typeof WhatsappRoute
   '/entreprise/$id': typeof EntrepriseIdRoute
   '/partage/$token': typeof PartageTokenRoute
   '/pays/$code': typeof PaysCodeRoute
   '/signer/$token': typeof SignerTokenRoute
   '/suivi/$token': typeof SuiviTokenRoute
+  '/pays/': typeof PaysIndexRoute
   '/api/public/joonapay-webhook': typeof ApiPublicJoonapayWebhookRoute
   '/api/public/jobs/fiscal-calendar': typeof ApiPublicJobsFiscalCalendarRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
@@ -167,11 +181,13 @@ export interface FileRoutesByTo {
   '/partenaires': typeof PartenairesRoute
   '/reset-password': typeof ResetPasswordRoute
   '/simulateur': typeof SimulateurRoute
+  '/whatsapp': typeof WhatsappRoute
   '/entreprise/$id': typeof EntrepriseIdRoute
   '/partage/$token': typeof PartageTokenRoute
   '/pays/$code': typeof PaysCodeRoute
   '/signer/$token': typeof SignerTokenRoute
   '/suivi/$token': typeof SuiviTokenRoute
+  '/pays': typeof PaysIndexRoute
   '/api/public/joonapay-webhook': typeof ApiPublicJoonapayWebhookRoute
   '/api/public/jobs/fiscal-calendar': typeof ApiPublicJobsFiscalCalendarRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
@@ -190,11 +206,13 @@ export interface FileRoutesById {
   '/partenaires': typeof PartenairesRoute
   '/reset-password': typeof ResetPasswordRoute
   '/simulateur': typeof SimulateurRoute
+  '/whatsapp': typeof WhatsappRoute
   '/entreprise/$id': typeof EntrepriseIdRoute
   '/partage/$token': typeof PartageTokenRoute
   '/pays/$code': typeof PaysCodeRoute
   '/signer/$token': typeof SignerTokenRoute
   '/suivi/$token': typeof SuiviTokenRoute
+  '/pays/': typeof PaysIndexRoute
   '/api/public/joonapay-webhook': typeof ApiPublicJoonapayWebhookRoute
   '/api/public/jobs/fiscal-calendar': typeof ApiPublicJobsFiscalCalendarRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
@@ -214,11 +232,13 @@ export interface FileRouteTypes {
     | '/partenaires'
     | '/reset-password'
     | '/simulateur'
+    | '/whatsapp'
     | '/entreprise/$id'
     | '/partage/$token'
     | '/pays/$code'
     | '/signer/$token'
     | '/suivi/$token'
+    | '/pays/'
     | '/api/public/joonapay-webhook'
     | '/api/public/jobs/fiscal-calendar'
     | '/lovable/email/auth/preview'
@@ -236,11 +256,13 @@ export interface FileRouteTypes {
     | '/partenaires'
     | '/reset-password'
     | '/simulateur'
+    | '/whatsapp'
     | '/entreprise/$id'
     | '/partage/$token'
     | '/pays/$code'
     | '/signer/$token'
     | '/suivi/$token'
+    | '/pays'
     | '/api/public/joonapay-webhook'
     | '/api/public/jobs/fiscal-calendar'
     | '/lovable/email/auth/preview'
@@ -258,11 +280,13 @@ export interface FileRouteTypes {
     | '/partenaires'
     | '/reset-password'
     | '/simulateur'
+    | '/whatsapp'
     | '/entreprise/$id'
     | '/partage/$token'
     | '/pays/$code'
     | '/signer/$token'
     | '/suivi/$token'
+    | '/pays/'
     | '/api/public/joonapay-webhook'
     | '/api/public/jobs/fiscal-calendar'
     | '/lovable/email/auth/preview'
@@ -281,11 +305,13 @@ export interface RootRouteChildren {
   PartenairesRoute: typeof PartenairesRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SimulateurRoute: typeof SimulateurRoute
+  WhatsappRoute: typeof WhatsappRoute
   EntrepriseIdRoute: typeof EntrepriseIdRoute
   PartageTokenRoute: typeof PartageTokenRoute
   PaysCodeRoute: typeof PaysCodeRoute
   SignerTokenRoute: typeof SignerTokenRoute
   SuiviTokenRoute: typeof SuiviTokenRoute
+  PaysIndexRoute: typeof PaysIndexRoute
   ApiPublicJoonapayWebhookRoute: typeof ApiPublicJoonapayWebhookRoute
   ApiPublicJobsFiscalCalendarRoute: typeof ApiPublicJobsFiscalCalendarRoute
   LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
@@ -371,6 +397,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SimulateurRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/whatsapp': {
+      id: '/whatsapp'
+      path: '/whatsapp'
+      fullPath: '/whatsapp'
+      preLoaderRoute: typeof WhatsappRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/entreprise/$id': {
       id: '/entreprise/$id'
       path: '/entreprise/$id'
@@ -383,6 +416,13 @@ declare module '@tanstack/react-router' {
       path: '/partage/$token'
       fullPath: '/partage/$token'
       preLoaderRoute: typeof PartageTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pays/': {
+      id: '/pays/'
+      path: '/pays'
+      fullPath: '/pays/'
+      preLoaderRoute: typeof PaysIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/pays/$code': {
@@ -449,11 +489,13 @@ const rootRouteChildren: RootRouteChildren = {
   PartenairesRoute: PartenairesRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SimulateurRoute: SimulateurRoute,
+  WhatsappRoute: WhatsappRoute,
   EntrepriseIdRoute: EntrepriseIdRoute,
   PartageTokenRoute: PartageTokenRoute,
   PaysCodeRoute: PaysCodeRoute,
   SignerTokenRoute: SignerTokenRoute,
   SuiviTokenRoute: SuiviTokenRoute,
+  PaysIndexRoute: PaysIndexRoute,
   ApiPublicJoonapayWebhookRoute: ApiPublicJoonapayWebhookRoute,
   ApiPublicJobsFiscalCalendarRoute: ApiPublicJobsFiscalCalendarRoute,
   LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,

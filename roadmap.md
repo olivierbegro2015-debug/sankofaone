@@ -239,3 +239,13 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Client dashboard V5 + mobile bottom bar (verify signed in)
 - [x] Check other public pages (simulator, Djeli) in light theme
 - [x] Remove previous-app interface blocks; complementary modules = previous app modules; subscriptions kept (V5 spec U24/U27)
+
+## V5 « Clarté » intégrale (CDC-SANKOFA-ONE-V5-2026, P01–P19) — 7 nov.
+- [ ] Thème Clarté (+ Tissage/Horizon optionnels) et coque V5 (barre haute, menu Vos espaces, barre mobile)
+- [ ] P01 accueil public, P02 choix du pays (54), P05 connexion ONE ID
+- [ ] P03/P04 simulateur et orientation
+- [ ] P06–P09 dossier express 4 étapes, P10 suivi
+- [ ] P11 Mon entreprise, P12 Gérer, P13 Sécuriser, P14 Développer (par intention, détail conservé)
+- [ ] P15 Djeli (intentions + garde-fous), P19 WhatsApp (aperçu, inactif)
+- [ ] P16 centre opérateur (file), P17 traitement dossier, P18 Country Packs (54/17/37)
+- [ ] Tests 54/17/37, file opérateur, navigation ; vérification visuelle
