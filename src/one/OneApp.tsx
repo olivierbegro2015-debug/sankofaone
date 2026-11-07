@@ -38,13 +38,13 @@ import { Subscriptions } from './Subscriptions';
 import { activePlan, moduleAllowed, companyFormed } from './payments';
 import { OfflineBar } from './OfflineBar';
 import { registerOfflineApp } from './pwa';
-import { C5Card, C5Head, C5Shell, useC5Theme, type C5Nav, type C5Theme } from './v5/Shell';
+import { C5Card, C5Head, C5Shell, CountryMenu, useC5Theme, type C5Nav, type C5Theme } from './v5/Shell';
 import { DossierSteps, DossierTrack } from './v5/DossierTrack';
 import { DossierExpress } from './v5/DossierExpress';
 import { DossierProgress, HeroV31, CtaLink, JourneyPath, ReceivePanel, SpaceTiles } from './v5/V31';
 import { journeyStep } from './v5/express';
 import { TRACK_BADGE } from './v5/track';
-import { persona } from './djeliPersona';
+import { aiLabel } from './djeliPersona';
 
 const spaces = [
   { id: 'create' as const, title: 'Créer', subtitle: 'Donne vie à ton projet', description: 'De ton idée à ton dossier de création, avance étape par étape.', icon: CirclePlus, color: 'orange', tag: 'Formalisation', kind: 'formalizations' as const },
