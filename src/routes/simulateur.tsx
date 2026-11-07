@@ -7,6 +7,7 @@ import logoImage from '@/assets/sankofa-one-logo-bright.png';
 import { QUESTIONS, LEGAL_FORMS, OTHER_STRUCTURES, simulate, quote, leaseFees, fcfa, type Answers } from '@/one/simulator';
 import '@/one/simulator.css';
 import '@/one/noir.css';
+import '@/one/v5.css';
 import { useUiLang } from '@/one/useUiLang';
 import { UI_LANGS, isUiLang } from '@/one/i18n';
 import { SIM_WORDS, simQ, simA } from '@/one/simulatorI18n';

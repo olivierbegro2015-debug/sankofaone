@@ -1,7 +1,7 @@
 import { PasswordInput } from '@/one/PasswordInput';
 import { useEffect, useState, type ComponentType, type FormEvent } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { ArrowRight, BriefcaseBusiness, Check, CirclePlus, MessageCircle, ShieldCheck, Sparkles, TrendingUp } from 'lucide-react';
+import { ArrowRight, Check, MessageCircle, ShieldCheck } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import './one.css';
 import './africa.css';
@@ -34,9 +34,6 @@ const PRINCIPLE_ICONS = [Zap, Settings2, Smartphone, Users, ShieldCheck];
 const PLATFORM_ICONS = [Monitor, Smartphone, MessageCircle];
 const AUDIENCE_ICONS = [Store, Building, HandHeart, Globe2];
 
-const spaces = [
-  { id: 'create', icon: CirclePlus }, { id: 'manage', icon: BriefcaseBusiness }, { id: 'secure', icon: ShieldCheck }, { id: 'grow', icon: TrendingUp },
-] as const;
 
 type Mode = 'signin' | 'signup' | 'reset' | 'otp';
 
@@ -253,23 +250,4 @@ function frenchAuthError(m: string): string {
   if (/could not be delivered|suppress|bounce/i.test(m)) return 'Les e-mails vers cette adresse ne sont pas distribuables. Vérifie l’adresse ou utilise-en une autre.';
   if (/invalid.*email|email.*invalid/i.test(m)) return 'Adresse e-mail invalide.';
   return m;
-}
-
-/** Animated 3-step tour: each step lights up in turn (about 30 seconds per loop); clicking a step pauses on it. */
-function GuidedTour({ steps }: { steps: string[] }) {
-  const [active, setActive] = useState(0);
-  const [paused, setPaused] = useState(false);
-  useEffect(() => {
-    if (paused) return;
-    const id = window.setInterval(() => setActive(a => (a + 1) % steps.length), 10000);
-    return () => window.clearInterval(id);
-  }, [paused, steps.length]);
-  return <ol className="wl-steps wl-tour" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
-    {steps.map((label, i) => <li key={i} className={i === active ? 'on' : ''}>
-      <button type="button" onClick={() => { setActive(i); setPaused(true); }} aria-current={i === active ? 'step' : undefined}>
-        <b>{i + 1}</b><span>{label}</span>
-        {i === active && !paused && <i className="wl-tour-bar" key={active} />}
-      </button>
-    </li>)}
-  </ol>;
 }

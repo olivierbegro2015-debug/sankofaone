@@ -4,6 +4,7 @@ import { SiteFooter } from '@/one/SiteFooter';
 import { COMPANY } from '@/one/legal';
 import logo from '@/assets/sankofa-one-logo-bright.png';
 import '@/one/noir.css';
+import '@/one/v5.css';
 import '@/one/partners.css';
 
 export const Route = createFileRoute('/partenaires')({

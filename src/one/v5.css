@@ -264,3 +264,9 @@
   .v5p-platforms { grid-template-columns: 1fr; }
   .v5p-actions a { width: 100%; justify-content: center; }
 }
+.wl-nav-login { color: var(--v5-on-dark) !important; font-weight: 700; text-decoration: none; padding: 8px 4px; }
+.v5-hero-copy .v5-visually-h1 { margin: 12px 0 0; color: var(--v5-on-dark) !important; font-size: clamp(2rem, 5vw, 3.3rem); line-height: 1.1; font-weight: 800; }
+.v5-hero-copy .v5-visually-h1 em { display: block; font-style: normal; background: var(--v5-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.v5-hero-copy .wl-chip { background: oklch(0.99 0.004 85 / 14%) !important; color: var(--v5-on-dark) !important; }
+.wl-pitch { display: grid; gap: 18px; }
+@media (max-width: 560px) { .wl-nav-login { display: none; } }

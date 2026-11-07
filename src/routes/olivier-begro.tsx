@@ -6,6 +6,7 @@ import portrait from '@/assets/olivier-begro-portrait.jpg';
 import cvFr from '@/assets/cv-olivier-begro-fr.pdf.asset.json';
 import cvEn from '@/assets/cv-olivier-begro-en.pdf.asset.json';
 import '@/one/noir.css';
+import '@/one/v5.css';
 import '@/one/partners.css';
 import '@/one/profile.css';
 
