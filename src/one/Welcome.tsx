@@ -6,7 +6,6 @@ import { supabase } from '@/integrations/supabase/client';
 import './one.css';
 import './africa.css';
 import './welcome.css';
-import './noir.css';
 import logoImage from '@/assets/sankofa-one-logo-bright.png';
 import { COUNTRIES, NATIONAL_FORMALIZATION } from './countries';
 import { flagBand } from './flags';
@@ -23,15 +22,10 @@ import { FIXED_PEGS_PER_EUR, localTariff, NATIONAL_WORDS, type Rates } from './c
 import { getRates } from './exchange.functions';
 import * as Flags from 'country-flag-icons/react/3x2';
 import { NationalRequirements } from './NationalRequirements';
-import heroImage from '@/assets/v5-hero-entrepreneure.jpg';
-import { ModulesGrid, ReceiveCard, StepsBand } from './V5Home';
-import { v5Copy } from './v5Copy';
-import { Building, Globe2, HandHeart, Monitor, Settings2, Smartphone, Store, Users, Zap } from 'lucide-react';
-import './v5.css';
-
-const PRINCIPLE_ICONS = [Zap, Settings2, Smartphone, Users, ShieldCheck];
-const PLATFORM_ICONS = [Monitor, Smartphone, MessageCircle];
-const AUDIENCE_ICONS = [Store, Building, HandHeart, Globe2];
+import { ArrowUpRight, Diamond, LayoutGrid, Plus } from 'lucide-react';
+import { C5Card, C5Head, C5Shell, CountryFlag, publicNav, type C5Nav } from './v5/Shell';
+import { countryCapability } from './countryCapability';
+import { L } from './appI18n';
 
 
 type Mode = 'signin' | 'signup' | 'reset' | 'otp';
@@ -50,19 +44,23 @@ export function Welcome({ country }: { country?: string } = {}) {
   const c = country ? COUNTRIES.find(x => x.code === country) : undefined;
   const pack = c ? NATIONAL_FORMALIZATION[c.code] : undefined;
   const [mode, setMode] = useState<Mode>('signin');
+  const [view, setView] = useState<'home' | 'login'>('home');
+  const [storedCountry, setStoredCountry] = useState<string | undefined>(undefined);
+  useEffect(() => { try { const s = sessionStorage.getItem('sankofa.country'); if (s && COUNTRIES.some(x => x.code === s)) setStoredCountry(s); } catch { /* ignore */ } }, []);
+  useEffect(() => { const sync = () => setView(window.location.hash === '#acces' ? 'login' : 'home'); sync(); window.addEventListener('hashchange', sync); return () => window.removeEventListener('hashchange', sync); }, []);
   const { lang, setLang, t } = useUiLang(c ? officialUiLang(c.code) : undefined);
   const navigate = useNavigate();
   const w = WORDS[lang];
-  const v = v5Copy(lang);
   const local = c ? countryLocal(c.code, lang) : undefined;
   const national = NATIONAL_WORDS[lang];
   const selectedCountry = c?.code ?? 'CI';
+  const shellCountry = c?.code ?? storedCountry ?? 'CI';
   const [rates, setRates] = useState<Rates | null>(null);
   useEffect(() => { if (c && !FIXED_PEGS_PER_EUR[c.currency]) void getRates().then(setRates).catch(() => {}); }, [c?.code]);
   const ivorian = selectedCountry === 'CI';
   const simHref = `/simulateur?country=${selectedCountry}`;
   // Arrivée depuis le simulateur : /?mode=signup ou /?mode=otp ouvre directement le bon formulaire.
-  useEffect(() => { const m = new URLSearchParams(window.location.search).get('mode'); if (m === 'signup' || m === 'otp' || m === 'signin') setMode(m); if (m || window.location.hash === '#acces') setTimeout(() => document.getElementById('acces')?.scrollIntoView({ block: 'start' }), 400); }, []);
+  useEffect(() => { const m = new URLSearchParams(window.location.search).get('mode'); if (m === 'signup' || m === 'otp' || m === 'signin') { setMode(m); setView('login'); } }, []);
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
@@ -140,101 +138,89 @@ export function Welcome({ country }: { country?: string } = {}) {
 
   const tabs: { id: Mode; label: string }[] = [{ id: 'signin', label: w.signin }, { id: 'signup', label: w.signup }, { id: 'otp', label: w.otp }];
 
-  return <div className="one-welcome wl" style={c ? { ['--one-kente' as string]: flagBand(c.code) } : undefined}>
-    <header className="wl-top">
-      <Link to="/"><img className="wl-logo" src={logoImage} alt="Sankofa One, par Legalis Africa" width={1146} height={226} /></Link>
-      <nav className="wl-nav">
-        <a href="#acces" className="wl-nav-login">{v.ctaLogin}</a>
-        <a href={c ? `/djeli?country=${c.code}` : '/djeli'} className="wl-nav-cta wl-djeli-top"><MessageCircle size={16} />{t.djeliTop}</a>
-        {!c && <div className="wl-top-country"><CountrySelect label={t.countriesSub} value="" onChange={code => { void navigate({ to: '/pays/$code', params: { code } }); }} /></div>}
-        <select className="wl-lang" aria-label="Langue / Language" value={lang} onChange={e => { if (isUiLang(e.target.value)) setLang(e.target.value); }}>{UI_LANGS.map(([c, l]) => <option key={c} value={c}>{l}</option>)}</select>
-      </nav>
-    </header>
-    <div className="wl-kente" aria-hidden />
+  const capability = countryCapability(shellCountry);
+  const formTitle = mode === 'signup' ? w.hSignup : mode === 'reset' ? w.hReset : mode === 'otp' ? w.hOtp : w.hSignin;
+  const openLogin = (m?: Mode) => { if (m) switchMode(m); setView('login'); try { history.replaceState(null, '', `${window.location.pathname}${window.location.search}#acces`); } catch { /* ignore */ } window.scrollTo({ top: 0 }); };
+  const closeLogin = () => { setView('home'); try { history.replaceState(null, '', window.location.pathname); } catch { /* ignore */ } };
+  const nav = (id: C5Nav) => {
+    if (id === 'home') { closeLogin(); if (c) { void navigate({ to: '/' }); } return; }
+    if (['manage', 'secure', 'grow', 'dossiers', 'settings', 'backoffice'].includes(id)) { openLogin('signin'); return; }
+    publicNav(id, shellCountry);
+  };
+  const plans = [
+    { amount: 20000, title: ivorian ? t.feeF : national.fees, items: ivorian ? t.feeItems.split('|').map(x => x.replace('{m}', w.month)) : [national.create, national.pending], cta: w.simC, href: simHref, month: false },
+    { amount: 5000, title: t.tpe, items: ivorian ? planFeatures(lang, 0) : [national.create], cta: w.sub, href: '/?offre=TPE&mode=signup#acces', month: true, mode: 'signup' as Mode },
+    { amount: 15000, title: t.pme, items: ivorian ? planFeatures(lang, 1) : [national.secure], cta: w.sub, href: '/?offre=PME&mode=signup#acces', month: true, mode: 'signup' as Mode },
+  ];
 
-    <section className="v5p-hero" aria-label={v.heroA}>
-      <div className="v5-hero">
-        <img src={heroImage} alt="" width={1536} height={864} />
-        <div className="v5-hero-copy">
-          <span className="wl-chip">{c ? `${c.flag} ${c.name}` : `🇨🇮 ${t.chip}`}</span>
-          <h1 className="v5-visually-h1">{v.heroA} <em>{v.heroB}</em></h1>
-          <p>{v.heroTag}</p>
-          <div className="v5p-actions"><a href={simHref} className="v5-cta">{v.cta}<ArrowRight size={20} /></a><a href="#acces" className="v5-ghost">{v.ctaLogin}</a></div>
-        </div>
-      </div>
-    </section>
-    <section className="v5p-band">
-      <StepsBand lang={lang} />
-      <h2 className="v5p-title">{v.journeyTitle} <small>({v.journeySub})</small></h2>
-      <div className="v5p-grid">
-        <div className="v5p-principles"><h3>{v.principlesTitle}</h3><ul>{v.principles.map(([p1, p2], i) => { const I = PRINCIPLE_ICONS[i]!; return <li key={p1}><span><I size={20} /></span><div><strong>{p1}</strong><small>{p2}</small></div></li>; })}</ul></div>
-        <ModulesGrid lang={lang} onOpen={() => document.getElementById('offres')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />
-      </div>
-      <div className="v5p-back">
-        <div className="v5p-card"><h3>{v.backTitle}</h3><ul>{v.back.map(x => <li key={x}><Check size={17} />{x}</li>)}</ul></div>
-        <div className="v5p-card"><h3>{v.platformsTitle}</h3><div className="v5p-platforms">{v.platforms.map(([p1, p2], i) => { const I = PLATFORM_ICONS[i]!; return <div key={p1}><span><I size={30} /></span><strong>{p1}</strong><small>{p2}</small>{i === 2 && <em>{v.soon}</em>}</div>; })}</div></div>
-      </div>
-    </section>
-
-    <main className="wl-hero">
-      <section className="wl-pitch">
-        <ReceiveCard lang={lang} country={selectedCountry} />
-      </section>
-
-      <section className="wl-card" id="acces">
-        <div className="wl-tabs" role="tablist">{tabs.map(t => <button key={t.id} type="button" role="tab" aria-selected={mode === t.id} className={mode === t.id ? 'on' : ''} onClick={() => switchMode(t.id)}>{t.label}</button>)}</div>
-        <form onSubmit={submit} className="wl-form">
-          <h2>{mode === 'signup' ? w.hSignup : mode === 'reset' ? w.hReset : mode === 'otp' ? w.hOtp : w.hSignin}</h2>
-          <p className="wl-sub">{subheading}</p>
-          {mode === 'signup' && <div className="wl-name-row"><div><label htmlFor="w-first">{({fr:'Prénom',en:'First name',pt:'Nome',es:'Nombre',ar:'الاسم'})[lang]}</label><input id="w-first" value={firstName} onChange={e => setFirstName(e.target.value)} required maxLength={60} autoComplete="given-name" /></div><div><label htmlFor="w-last">{({fr:'Nom',en:'Last name',pt:'Apelido',es:'Apellido',ar:'اللقب'})[lang]}</label><input id="w-last" value={lastName} onChange={e => setLastName(e.target.value)} required maxLength={60} autoComplete="family-name" /></div></div>}
-          <label htmlFor="w-email">{w.email}</label><input id="w-email" type="email" value={email} onChange={e => setEmail(e.target.value)} required={mode !== 'signup'} maxLength={254} autoComplete="email" disabled={phoneVerification || mode === 'otp' && otpSent} placeholder="tu@exemple.ci" />
-          {mode === 'signup' && <><label htmlFor="w-phone">{({fr:'Numéro de téléphone',en:'Phone number',pt:'Número de telefone',es:'Número de teléfono',ar:'رقم الهاتف'})[lang]}</label><input id="w-phone" type="tel" value={phone} onChange={e => setPhone(e.target.value)} maxLength={30} autoComplete="tel" placeholder="+225 07 00 00 00 00" disabled={phoneVerification} /><p className="wl-contact-note">{phoneEnabled ? t.contactOn : t.contactOff}</p></>}
-          {mode === 'signup' && phoneVerification && <><label htmlFor="w-sms-code">Code reçu par SMS</label><input id="w-sms-code" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} pattern="\d{6}" required inputMode="numeric" autoComplete="one-time-code" /></>}
-          {(mode === 'signin' || mode === 'signup') && <><label htmlFor="w-pass">{w.pass}</label><PasswordInput id="w-pass" value={password} onChange={e => setPassword(e.target.value)} required minLength={mode === 'signup' ? 8 : 1} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} /></>}
-          {mode === 'otp' && otpSent && <><label htmlFor="w-code">{w.codeLbl}</label><div className="wl-otp"><input id="w-code" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} required inputMode="numeric" pattern="\d{6}" maxLength={6} autoComplete="one-time-code" className="wl-otp-input" /><div className="wl-otp-boxes" aria-hidden="true">{Array.from({ length: 6 }, (_, i) => <span key={i} className={i === Math.min(code.length, 5) ? 'is-current' : ''}>{code[i] ?? ''}</span>)}</div></div></>}
+  return <C5Shell active="home" country={shellCountry} onNav={nav} lang={lang} setLang={setLang} footer={<><p className="c5-proto">{L('Aucune donnée ni formalité n’est transmise sans ta confirmation · Logo officiel Sankofa One · Périmètre juridique selon le Country Pack validé.')}</p><div className="c5-footer-wrap"><SiteFooter /></div></>}>
+    {view === 'login' ? <>
+      <C5Head eyebrow={L('ONE ID · Connexion')} title={L('Un seul compte pour toutes tes activités')} sub={L('Crée ou retrouve ton compte pour conserver ton dossier sur tous tes appareils.')} />
+      <section className="c5-panel c5-auth" id="acces">
+        <div className="c5-auth-tabs" role="tablist">{tabs.map(t => <button key={t.id} type="button" role="tab" aria-selected={mode === t.id} className={mode === t.id ? 'on' : ''} onClick={() => switchMode(t.id)}>{t.label}</button>)}</div>
+        <form onSubmit={submit} className="c5-auth-form">
+          <h2>{formTitle}</h2>
+          <p className="c5-sub">{subheading}</p>
+          {mode === 'signup' && <div className="c5-form"><label className="c5-field">{({fr:'Prénom',en:'First name',pt:'Nome',es:'Nombre',ar:'الاسم'})[lang]}<input id="w-first" value={firstName} onChange={e => setFirstName(e.target.value)} required maxLength={60} autoComplete="given-name" /></label><label className="c5-field">{({fr:'Nom',en:'Last name',pt:'Apelido',es:'Apellido',ar:'اللقب'})[lang]}<input id="w-last" value={lastName} onChange={e => setLastName(e.target.value)} required maxLength={60} autoComplete="family-name" /></label></div>}
+          <div className="c5-form">
+            <label className="c5-field">{w.email}<input id="w-email" type="email" value={email} onChange={e => setEmail(e.target.value)} required={mode !== 'signup'} maxLength={254} autoComplete="email" disabled={phoneVerification || mode === 'otp' && otpSent} placeholder="tu@exemple.ci" /></label>
+            {mode === 'signup' && <label className="c5-field">{({fr:'Téléphone (si disponible)',en:'Phone (if available)',pt:'Telefone (se disponível)',es:'Teléfono (si disponible)',ar:'الهاتف (إن توفر)'})[lang]}<input id="w-phone" type="tel" value={phone} onChange={e => setPhone(e.target.value)} maxLength={30} autoComplete="tel" placeholder="+225…" disabled={phoneVerification} /></label>}
+            {(mode === 'signin' || mode === 'signup') && <label className="c5-field">{w.pass}<PasswordInput id="w-pass" value={password} onChange={e => setPassword(e.target.value)} required minLength={mode === 'signup' ? 8 : 1} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} /></label>}
+          </div>
+          {mode === 'signup' && phoneVerification && <label className="c5-field">Code reçu par SMS<input id="w-sms-code" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} pattern="\d{6}" required inputMode="numeric" autoComplete="one-time-code" /></label>}
+          {mode === 'otp' && otpSent && <label className="c5-field">{w.codeLbl}<div className="wl-otp"><input id="w-code" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} required inputMode="numeric" pattern="\d{6}" maxLength={6} autoComplete="one-time-code" className="wl-otp-input" /><div className="wl-otp-boxes" aria-hidden="true">{Array.from({ length: 6 }, (_, i) => <span key={i} className={i === Math.min(code.length, 5) ? 'is-current' : ''}>{code[i] ?? ''}</span>)}</div></div></label>}
+          <p className="c5-note">{mode === 'signup' ? (phoneEnabled ? t.contactOn : t.contactOff) : w.sms}</p>
           {error && <div className="one-error" role="alert">{error}</div>}
-          {info && <div className="wl-info" role="status"><Check size={16} />{info}</div>}
-          <button className="wl-btn wl-btn-navy wl-submit" type="submit" disabled={busy}>{submitLabel}<ArrowRight size={18} /></button>
-          <div className="wl-links">
-            {mode === 'signin' && <button type="button" onClick={() => switchMode('reset')}>{w.forgot}</button>}
-            {mode === 'otp' && otpSent && <button type="button" onClick={() => { setError(''); setInfo(''); void sendOtp().catch(e => setError((e as Error).message)); }}>{w.resend}</button>}
-            {mode === 'reset' && <button type="button" onClick={() => switchMode('signin')}>{w.backSignin}</button>}
-            <span className="wl-sms">{w.sms}</span>
+          {info && <p className="c5-note ok" role="status"><Check size={15} /> {info}</p>}
+          <div className="c5-actions">
+            <button className="c5-btn" type="submit" disabled={busy}>{submitLabel} <ArrowRight size={17} /></button>
+            <button className="c5-btn secondary" type="button" onClick={closeLogin}>{L('Retour')} →</button>
+            {mode === 'signin' && <button className="c5-link-inline" type="button" onClick={() => switchMode('reset')}>{w.forgot}</button>}
+            {mode === 'otp' && otpSent && <button className="c5-link-inline" type="button" onClick={() => { setError(''); setInfo(''); void sendOtp().catch(e => setError((e as Error).message)); }}>{w.resend}</button>}
+            {mode === 'reset' && <button className="c5-link-inline" type="button" onClick={() => switchMode('signin')}>{w.backSignin}</button>}
           </div>
         </form>
       </section>
-    </main>
-
-
-    {c && <section className="cpx" aria-label={c.name}>
-      <header className="cpx-head">
-        <span className="cpx-flag">{(() => { const F = (Flags as Record<string, ComponentType<{ title?: string }>>)[c.code]; return F ? <F title={c.name} /> : c.flag; })()}</span>
-        <div><span className="cpx-eyebrow">Sankofa One</span><h2>{c.name}</h2><span className={`cpx-badge ${c.ohada ? 'ok' : ''}`}>{c.ohada ? t.ohada : t.notOhada}</span></div>
-      </header>
-      <div className="cpx-cards">
-        <article><small>{t.authority}</small><strong>{pack?.authority ?? '—'}</strong>{!pack?.confirmed && <em>{t.toConfirm}</em>}{pack?.source && <a href={pack.source} target="_blank" rel="noreferrer">{new URL(pack.source).hostname} ↗</a>}</article>
-        <article><small>{t.currency}</small><strong>{currencyLabel(c.currency)}</strong><em>{c.currency}</em></article>
-        <article><small>Sankofa</small><strong>{localTariff(c.code, 20000, lang, rates).split(' · ')[0]}</strong><em>{(() => { const R = ({ fr: ['Taux fixe officiel', 'Taux indicatif du', 'Chargement du taux…'], en: ['Official fixed rate', 'Indicative rate of', 'Loading rate…'], pt: ['Taxa fixa oficial', 'Taxa indicativa de', 'A carregar a taxa…'], es: ['Tipo fijo oficial', 'Tipo indicativo del', 'Cargando el tipo…'], ar: ['سعر صرف ثابت رسمي', 'سعر استرشادي بتاريخ', 'جارٍ تحميل السعر…'] } as Record<string, string[]>)[lang] ?? []; return FIXED_PEGS_PER_EUR[c.currency] ? R[0] : rates ? `${R[1]} ${new Date(rates.date).toLocaleDateString(lang)}` : R[2]; })()}</em></article>
+    </> : <>
+      <section className="c5-hero" aria-labelledby="c5-hero-title">
+        <p className="c5-eyebrow">{L('Sankofa One · Formalisation africaine')}</p>
+        <h1 id="c5-hero-title">{L('Tu exerces déjà une activité ?')} <em>{L('Donnons-lui un statut officiel.')}</em></h1>
+        <p>{L('Commerçant, artisan, agriculteur ou prestataire : commence simplement. Nous te guidons pour préparer ton dossier.')}</p>
+        <div className="c5-actions">
+          <a className="c5-btn" href={simHref}>{L('Je veux formaliser mon activité')} →</a>
+          <button className="c5-btn secondary" onClick={() => openLogin('signup')}>{L('Je démarre un projet')} →</button>
+        </div>
+        <p className="c5-note c5-hero-note">{capability?.level === 'PILOT' ? L('Pays pilote : préparation de dossiers disponible, dépôt officiel soumis à validation et preuves.') : L('Accompagnement assisté : découverte et orientation disponibles ; les démarches locales sont préparées avec un expert après validation du Country Pack.')}</p>
+      </section>
+      <h2 className="c5-section-title">{L('Un espace, de la création à la croissance')}</h2>
+      <div className="c5-cards">
+        <C5Card icon={Plus} title={L('Créer')} text={L('Formalisation, dossiers et documents')} onOpen={() => { window.location.href = simHref; }} />
+        <C5Card icon={LayoutGrid} title={L('Gérer')} text={L('Comptabilité et fiscalité')} onOpen={() => openLogin('signin')} />
+        <C5Card icon={Diamond} title={L('Sécuriser')} text={L('Vie juridique, contrats')} onOpen={() => openLogin('signin')} />
+        <C5Card icon={ArrowUpRight} title={L('Développer')} text={L('Financement, experts')} onOpen={() => openLogin('signin')} />
       </div>
-      {local && <div className="cpx-body">
-        <div><h3>{w.forms}</h3><ul className="cpx-chips">{local.forms.map(f => <li key={f}>{f}</li>)}</ul></div>
-        <div><h3>{w.steps}</h3><ol className="cpx-steps">{local.steps.map((f, k) => <li key={f}><b>{k + 1}</b><span>{f}</span></li>)}</ol></div>
-        <NationalRequirements country={c.code} lang={lang} />
-      </div>}
-    </section>}
 
+      {c && <section className="c5-panel" aria-label={c.name}>
+        <div className="c5-country-head"><CountryFlag code={c.code} className="c5-flag-lg" /><div><p className="c5-eyebrow">Sankofa One</p><h2>{c.name}</h2></div><span className="c5-badge">{c.ohada ? t.ohada : t.notOhada}</span>{capability && <span className="c5-badge warm">{capability.level === 'PILOT' ? L('Pilote') : L('Assisté')}</span>}</div>
+        <div className="c5-rows">
+          <div className="c5-row"><span>{t.authority}<small>{pack?.source && <a href={pack.source} target="_blank" rel="noreferrer">{new URL(pack.source).hostname} ↗</a>}</small></span><span className="c5-badge warm">{pack?.authority ?? '—'}{!pack?.confirmed && ` · ${t.toConfirm}`}</span></div>
+          <div className="c5-row"><span>{t.currency}</span><span className="c5-badge">{currencyLabel(c.currency)} · {c.currency}</span></div>
+          <div className="c5-row"><span>Sankofa<small>{(() => { const R = ({ fr: ['Taux fixe officiel', 'Taux indicatif du', 'Chargement du taux…'], en: ['Official fixed rate', 'Indicative rate of', 'Loading rate…'], pt: ['Taxa fixa oficial', 'Taxa indicativa de', 'A carregar a taxa…'], es: ['Tipo fijo oficial', 'Tipo indicativo del', 'Cargando el tipo…'], ar: ['سعر صرف ثابت رسمي', 'سعر استرشادي بتاريخ', 'جارٍ تحميل السعر…'] } as Record<string, string[]>)[lang] ?? []; return FIXED_PEGS_PER_EUR[c.currency] ? R[0] : rates ? `${R[1]} ${new Date(rates.date).toLocaleDateString(lang)}` : R[2]; })()}</small></span><span className="c5-badge warm">{localTariff(c.code, 20000, lang, rates).split(' · ')[0]}</span></div>
+        </div>
+        {local && <div className="c5-country-body">
+          <div><h3>{w.forms}</h3><ul className="c5-chips">{local.forms.map(f => <li key={f}>{f}</li>)}</ul></div>
+          <div><h3>{w.steps}</h3><ol className="c5-timeline">{local.steps.map((f, k) => <li key={f}><b>{k + 1}</b><div><strong>{f}</strong></div></li>)}</ol></div>
+          <NationalRequirements country={c.code} lang={lang} />
+        </div>}
+      </section>}
 
-    <h2 className="v5p-title v5p-price-title" id="offres">{({ fr: 'Formalisation et abonnements', en: 'Formalization and plans', pt: 'Formalização e assinaturas', es: 'Formalización y suscripciones', ar: 'التأسيس والاشتراكات' } as Record<string, string>)[lang]}</h2>
-    <section className="wl-price">
-      <a href={simHref}><strong>{localTariff(selectedCountry, 20000, lang, rates)}</strong><span>{ivorian ? t.feeF : national.fees}</span><ul>{(ivorian ? t.feeItems.split('|').map(x => x.replace('{m}', w.month)) : [national.create, national.pending]).map(f => <li key={f}>{f}</li>)}</ul><em>{w.simC}</em></a>
-      <a href="/?offre=TPE&mode=signup#acces" onClick={() => switchMode('signup')}><strong>{localTariff(selectedCountry, 5000, lang, rates)} {w.month}</strong><span>{t.tpe}</span><ul>{(ivorian ? planFeatures(lang, 0) : [national.create]).map(f => <li key={f}>{f}</li>)}</ul><em>{w.sub}</em></a>
-      <a href="/?offre=PME&mode=signup#acces" onClick={() => switchMode('signup')}><strong>{localTariff(selectedCountry, 15000, lang, rates)} {w.month}</strong><span>{t.pme}</span><ul>{(ivorian ? planFeatures(lang, 1) : [national.secure]).map(f => <li key={f}>{f}</li>)}</ul><em>{w.sub}</em></a>
-      <a href="#acces" onClick={() => switchMode('signup')}><strong>{t.quote}</strong><span>{t.ge}</span><ul>{t.geItems.split('|').map(f => <li key={f}>✓ {f}</li>)}</ul><em>{w.devis}</em></a>
-    </section>
-
-    <section className="v5p-audiences" aria-label="Sankofa One"><div><img src={logoImage} alt="Sankofa One, par Legalis Africa" width={1146} height={226} loading="lazy" /><ul>{v.audiences.map((x, i) => { const I = AUDIENCE_ICONS[i]!; const href = [simHref, '#offres', '/osc', `/pays/${selectedCountry}`][i]!; return <li key={x}><a href={href}><I size={17} />{x}</a></li>; })}</ul></div></section>
-    <SiteFooter />
-  </div>;
+      <h2 className="c5-section-title" id="offres">{L('Formalisation et abonnements')}</h2>
+      <div className="c5-cards">
+        {plans.map(p => <article key={p.amount} className="c5-card c5-plan"><h3>{localTariff(selectedCountry, p.amount, lang, rates)}{p.month ? ` ${w.month}` : ''}</h3><p className="c5-plan-title">{p.title}</p><ul>{p.items.map(f => <li key={f}><Check size={14} />{f}</li>)}</ul><div className="c5-card-foot">{p.mode ? <button className="c5-btn small" onClick={() => openLogin(p.mode)}>{p.cta} →</button> : <a className="c5-btn small" href={p.href}>{p.cta} →</a>}</div></article>)}
+        <article className="c5-card c5-plan"><h3>{t.quote}</h3><p className="c5-plan-title">{t.ge}</p><ul>{t.geItems.split('|').map(f => <li key={f}><Check size={14} />{f}</li>)}</ul><div className="c5-card-foot"><button className="c5-btn small secondary" onClick={() => openLogin('signup')}>{w.devis} →</button></div></article>
+      </div>
+    </>}
+  </C5Shell>;
 }
 
 function frenchAuthError(m: string): string {
