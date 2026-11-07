@@ -89,7 +89,7 @@ export function C5Shell({ active, country, onNav, lang, setLang, children, staff
         <button className="c5-brand" onClick={() => go('home')} aria-label={L('Sankofa One, accueil')}><img src={logo} alt="Sankofa One, par Legalis Africa" width={1146} height={226} /></button>
       </div>
       <div className="c5-top-right">
-        <button className="c5-pill" onClick={() => go('countries')} aria-label={`${L('Choisir pays')} : ${countryName(country)}`}><CountryFlag code={country} className="c5-flag-sm" />{countryName(country)}</button>
+        <button className="c5-pill" onClick={() => go('countries')} aria-label={`${L('Choisir pays')} : ${countryName(country)}`}><CountryFlag code={country} className="c5-flag-sm" /><span className="c5-pill-name">{countryName(country)}</span></button>
         <select className="c5-select c5-hide-sm" aria-label={L('Langue / Language')} value={lang} onChange={e => { if (isUiLang(e.target.value)) setLang(e.target.value); }}>{UI_LANGS.map(([c, l]) => <option key={c} value={c}>{l}</option>)}</select>
         {topExtra}
         {onAlerts && <button className="c5-iconbtn" aria-label={L('Afficher les notifications')} onClick={onAlerts}><Bell size={17} />{hasAlerts && <i />}</button>}

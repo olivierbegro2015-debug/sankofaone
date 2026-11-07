@@ -275,3 +275,14 @@
   .c5-sticky-cta { position: sticky; bottom: 76px; z-index: 5; }
   .c5-sticky-cta .c5-btn { width: 100%; box-shadow: var(--c5-shadow); }
 }
+
+/* Legacy `.one-app button { border: 0 }` must not strip V5 outlines. */
+.c5 .c5-btn { border: 1px solid transparent; }
+.c5 .c5-btn.secondary, .c5 .c5-iconbtn, .c5 .c5-pill, .c5 .c5-opt, .c5 .c5-country, .c5 .c5-steps button { border: 1px solid var(--c5-line); }
+.c5 .c5-opt.active, .c5 .c5-opt[aria-pressed='true'], .c5 .c5-country.active { border: 2px solid var(--c5-accent); }
+.c5-pill { white-space: nowrap; }
+@media (max-width: 520px) {
+  .c5-pill .c5-pill-name { display: none; }
+  .c5-pill { padding: 7px 9px; }
+  .c5-top-right { gap: 6px; }
+}
