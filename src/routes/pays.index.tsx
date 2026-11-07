@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
-import { C5Shell, publicNav } from '@/one/v5/Shell';
-import { CountryPicker } from '@/one/v5/CountryPicker';
+import { C5Head, C5Shell, CountryMenu, publicNav } from '@/one/v5/Shell';
+import { L } from '@/one/appI18n';
 import { useUiLang } from '@/one/useUiLang';
 import { SiteFooter } from '@/one/SiteFooter';
 import { COUNTRIES } from '@/one/countries';
@@ -28,6 +28,9 @@ function CountriesPage() {
   const [country, setCountry] = useState('CI');
   useEffect(() => { try { const s = sessionStorage.getItem('sankofa.country'); if (s && COUNTRIES.some(c => c.code === s)) setCountry(s); } catch { /* ignore */ } }, []);
   return <C5Shell active="countries" country={country} onNav={id => publicNav(id, country)} lang={lang} setLang={setLang} footer={<div className="c5-footer-wrap"><SiteFooter /></div>}>
-    <CountryPicker key={country} initial={country} onContinue={code => { try { sessionStorage.setItem('sankofa.country', code); } catch { /* ignore */ } window.location.href = `/pays/${code}`; }} />
+    <section className="c5-panel">
+      <C5Head eyebrow={L('54 pays africains')} title={L('Dans quel pays souhaites-tu créer ton entreprise ?')} sub={L('Choisis ton pays : tu arrives directement sur sa page.')} />
+      <div className="c5-actions"><CountryMenu country={country} /></div>
+    </section>
   </C5Shell>;
 }
