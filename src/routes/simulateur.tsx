@@ -8,6 +8,7 @@ import { QUESTIONS, LEGAL_FORMS, OTHER_STRUCTURES, simulate, quote, leaseFees, f
 import '@/one/simulator.css';
 import { C5Head, C5Shell, publicNav, type C5Nav } from '@/one/v5/Shell';
 import { L } from '@/one/appI18n';
+import { useCountryTranslation } from '@/one/useCountryTranslation';
 import { useUiLang } from '@/one/useUiLang';
 import { UI_LANGS, isUiLang } from '@/one/i18n';
 import { SIM_WORDS, simQ, simA } from '@/one/simulatorI18n';
@@ -45,6 +46,7 @@ function Simulator() {
     try { const stored = sessionStorage.getItem('sankofa.country'); if (stored && countryPack(stored)) setPageCountry(stored); } catch { /* ignore */ }
   }, []);
   const selectedCountry = answers.country ?? pageCountry;
+  useCountryTranslation(selectedCountry, lang);
   const national = NATIONAL_WORDS[lang];
   const local = countryLocal(selectedCountry, lang);
   const ivorian = canUseIvorianFees(selectedCountry);
@@ -73,7 +75,7 @@ function Simulator() {
           {ohada && result.alternative && <p className="c5-note">{w.alt} : <b>{result.alternative}</b></p>}
           {ohada && <ul className="c5-reasons">{result.reasons.map(r => <li key={r}>{r}</li>)}</ul>}
           <h2 className="c5-panel-title">{w.stepsT}</h2>
-          <ol className="c5-timeline">{(ivorian ? result.steps : local.steps).map((st, i) => <li key={st}><b>{i + 1}</b><div><strong>{st}</strong></div></li>)}</ol>
+          <ol className="c5-timeline">{(ivorian ? result.steps : local.steps).map((st, i) => <li key={st}><b>{i + 1}</b><div><strong>{L(st)}</strong></div></li>)}</ol>
           {!ivorian && <NationalRequirements country={selectedCountry} lang={lang} />}
         </section>
         <aside className="c5-panel">
