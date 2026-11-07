@@ -1,6 +1,6 @@
 // « Mon local » (Côte d'Ivoire) : informations du bail, pièce du bailleur, facture CIE / SODECI et plan de localisation dit manuscrit.
 // Les valeurs lues par l'IA sont des propositions que le client confirme ; le plan est un croquis indicatif, jamais un document officiel.
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type KeyboardEvent } from 'react';
 import { useServerFn } from '@tanstack/react-start';
 import { Check, Download, FileText, LoaderCircle, LocateFixed, MapPinned, Receipt } from 'lucide-react';
 import { request } from '../api';
@@ -52,7 +52,7 @@ export function SeatLease({ business, record, documents, onRefresh }: { business
   const browserKey = import.meta.env['VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_BROWSER_KEY'] as string | undefined;
 
   const chooseLandlord = (v: string) => { setLandlord(v); void run('landlord', async () => { await patch({ hasLandlord: v }); await onRefresh(); }); };
-  const saveLease = (e: FormEvent) => { e.preventDefault(); const values = Object.fromEntries(Object.entries(lease).map(([k, v]) => [k, v.trim()])); const err = seatFieldsError(values); if (err) { setError(L(err)); return; } void run('lease', async () => { await patch(values); await onRefresh(); setNotice(L('Informations du bail enregistrées.')); }); };
+  const saveLease = () => { const values = Object.fromEntries(Object.entries(lease).map(([k, v]) => [k, v.trim()])); const err = seatFieldsError(values); if (err) { setError(L(err)); return; } void run('lease', async () => { await patch(values); await onRefresh(); setNotice(L('Informations du bail enregistrées.')); }); };
 
   async function pickBill(f?: File) {
     if (!f) return;
@@ -91,7 +91,9 @@ export function SeatLease({ business, record, documents, onRefresh }: { business
   const makePlan = () => void run('plan', async () => { await request<RecordItem>(`/v2/businesses/${business.id}/formalizations/${record.id}/seat-plan`, { method: 'POST', body: '{}' }); await onRefresh(); setNotice(L('Plan de localisation prêt, en PDF et en Word.')); });
   const spin = (k: string) => busy === k ? <LoaderCircle size={16} className="one-r-spin" /> : null;
 
-  return <div className="c5-seat">
+  // Rendu dans le formulaire « Documents » : la touche Entrée ne doit pas envoyer ce formulaire parent.
+  const keepEnter = (e: KeyboardEvent<HTMLDivElement>) => { if (e.key === 'Enter' && (e.target as HTMLElement).tagName === 'INPUT') e.preventDefault(); };
+  return <div className="c5-seat" onKeyDown={keepEnter}>
     <h3 className="c5-panel-title"><MapPinned size={18} /> {L('Mon local')}</h3>
     <div className="c5-choice" role="radiogroup" aria-label={L('Mon local')}>
       <label className={`c5-check ${landlord === 'oui' ? 'on' : ''}`}><input type="radio" name="landlord" checked={landlord === 'oui'} onChange={() => chooseLandlord('oui')} disabled={Boolean(busy)} /><span>{L('Je loue mon local : j’ai un bailleur')}</span></label>
@@ -99,7 +101,7 @@ export function SeatLease({ business, record, documents, onRefresh }: { business
     </div>
 
     {landlord === 'oui' && <>
-      <form onSubmit={saveLease} className="c5-seat-block">
+      <div className="c5-seat-block">
         <h4>{L('Mon bail')}</h4>
         <div className="c5-form">
           <label className="c5-field">{L('Nom du bailleur')}<input value={lease['lessorName']} maxLength={160} onChange={e => setLease(v => ({ ...v, lessorName: e.target.value }))} /></label>
@@ -111,8 +113,8 @@ export function SeatLease({ business, record, documents, onRefresh }: { business
           <label className="c5-field">{L('Durée (mois)')}<input value={lease['leaseDurationMonths']} inputMode="numeric" onChange={e => setLease(v => ({ ...v, leaseDurationMonths: e.target.value.replace(/\D/g, '').slice(0, 3) }))} /></label>
           <label className="c5-field c5-span">{L('Surface ou description du local')}<input value={lease['premisesArea']} maxLength={160} placeholder={L('Ex. boutique de 20 m²')} onChange={e => setLease(v => ({ ...v, premisesArea: e.target.value }))} /></label>
         </div>
-        <div className="c5-actions"><button className="c5-btn secondary small" type="submit" disabled={Boolean(busy)}>{spin('lease')}{L('Enregistrer le bail')}</button></div>
-      </form>
+        <div className="c5-actions"><button className="c5-btn secondary small" type="button" onClick={saveLease} disabled={Boolean(busy)}>{spin('lease')}{L('Enregistrer le bail')}</button></div>
+      </div>
       <div className="c5-seat-block">
         <h4>{L('Pièce d’identité du bailleur')}</h4>
         {lessorDoc ? <p className="c5-note ok"><Check size={15} /> {L('Pièce du bailleur rattachée')} : {s('lessorName')}{s('lessorIdNumber') ? ` · n° ${s('lessorIdNumber')}` : ''}</p>
