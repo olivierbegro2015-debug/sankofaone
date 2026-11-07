@@ -52,7 +52,7 @@ export function ModulesGrid({ lang, onOpen }: { lang: UiLang; onOpen: (i: number
   </section>;
 }
 
-export function V5Home({ lang, userName, workspace, country, go, onNewDossier }: { lang: UiLang; userName: string; workspace: Workspace; country: string; go: (s: Space, k?: ResourceKind) => void; onNewDossier: () => void }) {
+export function V5Home({ lang, userName, workspace, country, go, onNewDossier, onLedger }: { lang: UiLang; userName: string; workspace: Workspace; country: string; go: (s: Space, k?: ResourceKind) => void; onNewDossier: () => void; onLedger: () => void }) {
   const c = v5Copy(lang);
   const p = formalizationProgress(workspace.records, workspace.documents);
   const first = userName.split(' ')[0] || userName;
