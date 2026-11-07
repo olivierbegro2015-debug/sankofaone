@@ -3,6 +3,7 @@
 // Official documents are always issued by the national authority; Sankofa prepares and follows the file.
 import { countryPack, NATIONAL_FORMALIZATION } from './countries';
 import { fiscalId } from './fiscalId';
+import { L } from './appI18n';
 
 export type ReceiveDoc = { label: string; sub?: string; option?: boolean };
 export type JourneyDetail = { title: string; sub: string };
@@ -20,16 +21,50 @@ const NATIONAL: Record<string, { registry: string; statutes: string; extra?: str
   AO: { registry: 'Certidão do registo comercial', statutes: 'Estatutos', extra: 'Publicação no Diário da República' },
   MZ: { registry: 'Certidão do registo', statutes: 'Estatutos', extra: 'Publicação no Boletim da República' },
   CV: { registry: 'Registo comercial', statutes: 'Estatutos' },
+  ST: { registry: 'Certidão do registo comercial', statutes: 'Estatutos' },
+  LY: { registry: 'Extrait du registre de commerce', statutes: 'Statuts' },
+  MR: { registry: 'Extrait du registre du commerce', statutes: 'Statuts' },
+  DJ: { registry: 'Extrait du registre du commerce et des sociétés', statutes: 'Statuts' },
+  BI: { registry: 'Extrait du registre de commerce et des sociétés', statutes: 'Statuts' },
+  MG: { registry: 'Extrait du registre du commerce et des sociétés', statutes: 'Statuts', extra: 'Carte statistique' },
+  LR: { registry: 'Business Registration Certificate', statutes: 'Articles of Incorporation', id: 'ID ou passeport' },
+  SL: { registry: 'Certificate of Incorporation', statutes: 'Memorandum & Articles of Association', id: 'ID ou passeport' },
+  GM: { registry: 'Certificate of Incorporation', statutes: 'Memorandum & Articles of Association', id: 'ID ou passeport' },
+  TZ: { registry: 'Certificate of Incorporation', statutes: 'Memorandum & Articles of Association', id: 'NIDA ou passeport' },
+  UG: { registry: 'Certificate of Incorporation', statutes: 'Memorandum & Articles of Association', id: 'National ID ou passeport' },
+  RW: { registry: 'Certificate of Domestic Company Registration', statutes: 'Articles of Association', id: 'ID ou passeport' },
+  ET: { registry: 'Commercial Registration Certificate', statutes: 'Memorandum & Articles of Association', extra: 'Trade licence', id: 'ID ou passeport' },
+  ER: { registry: 'Business licence', statutes: 'Memorandum & Articles of Association', id: 'ID ou passeport' },
+  SO: { registry: 'Certificate of Incorporation', statutes: 'Memorandum & Articles of Association', id: 'ID ou passeport' },
+  SS: { registry: 'Certificate of Incorporation', statutes: 'Memorandum & Articles of Association', id: 'ID ou passeport' },
+  SD: { registry: 'Certificate of Incorporation', statutes: 'Memorandum & Articles of Association', id: 'ID ou passeport' },
+  ZM: { registry: 'Certificate of Incorporation', statutes: 'Articles of Association', id: 'NRC ou passeport' },
+  ZW: { registry: 'Certificate of Incorporation', statutes: 'Articles of Association', id: 'ID ou passeport' },
+  MW: { registry: 'Certificate of Incorporation', statutes: 'Company constitution', id: 'ID ou passeport' },
+  NA: { registry: 'Certificate of Incorporation', statutes: 'Memorandum & Articles of Association', id: 'ID ou passeport' },
+  BW: { registry: 'Certificate of Incorporation', statutes: 'Company constitution', id: 'Omang ou passeport' },
+  LS: { registry: 'Certificate of Incorporation', statutes: 'Articles of Incorporation', id: 'ID ou passeport' },
+  SZ: { registry: 'Certificate of Incorporation', statutes: 'Memorandum & Articles of Association', id: 'ID ou passeport' },
+  MU: { registry: 'Certificate of Incorporation', statutes: 'Company constitution', extra: 'Business Registration Number', id: 'ID ou passeport' },
+  SC: { registry: 'Certificate of Incorporation', statutes: 'Memorandum & Articles of Association', id: 'ID ou passeport' },
 };
+
+/** « Mon NIF », « Ma carte fiscale »… : possessive agreed with the identifier's name, then translated as a whole when possible. */
+const OWN_TAX: Record<string, string> = { 'Carte fiscale': 'Ma carte fiscale', 'Matricule fiscal': 'Mon matricule fiscal', 'Numéro fiscal': 'Mon numéro fiscal', 'Numéro fiscal SARS': 'Mon numéro fiscal SARS' };
+function ownTax(short: string): string {
+  const fr = OWN_TAX[short];
+  if (!fr) return `${L('Mon')} ${short}`;
+  return L(fr);
+}
 
 /** Short name of the national filing desk, without parentheses (« Corporate Affairs Commission (CAC) » → « CAC »). */
 export function authorityShort(code: string): string {
   const a = NATIONAL_FORMALIZATION[code]?.authority;
-  if (!a) return 'registre national';
+  if (!a) return L('registre national');
   const acronym = a.match(/\(([^)]+)\)/)?.[1];
   if (acronym) return acronym;
   const first = a.split(' · ')[0]!.trim();
-  return first.length > 24 ? 'guichet unique' : first;
+  return first.length > 24 ? L('guichet unique') : first;
 }
 
 /** What the entrepreneur holds at the end, per country. */
@@ -51,7 +86,7 @@ export function receiveDocs(code = 'CI'): ReceiveDoc[] {
     { label: n.registry, sub: authorityShort(code) },
     { label: n.statutes },
     ...(n.extra ? [{ label: n.extra }] : []),
-    { label: `Mon ${tax.short}`, sub: tax.name },
+    { label: ownTax(tax.short), sub: L(tax.name) },
     ...end,
   ];
   if (countryPack(code)?.ohada) return [
@@ -59,13 +94,13 @@ export function receiveDocs(code = 'CI'): ReceiveDoc[] {
     { label: 'Mes statuts' },
     { label: 'Mon contrat de bail ou ma domiciliation' },
     { label: 'Mon avis de constitution' },
-    { label: `Mon ${tax.short}`, sub: tax.name },
+    { label: ownTax(tax.short), sub: L(tax.name) },
     ...end,
   ];
   return [
     { label: 'Mon certificat d’immatriculation', sub: authorityShort(code) },
     { label: 'Mes statuts' },
-    { label: `Mon ${tax.short}`, sub: tax.name },
+    { label: ownTax(tax.short), sub: L(tax.name) },
     ...end,
   ];
 }
@@ -78,9 +113,9 @@ export function journeyDetails(code = 'CI'): JourneyDetail[] {
   const desk = authorityShort(code);
   return [
     { title: 'Mon activité', sub: 'quelques choix' },
-    { title: 'Mes infos', sub: code === 'CI' ? 'CNI ou passeport' : n?.id ?? 'pièce d’identité' },
-    { title: 'Ma structure', sub: n ? `${n.statutes} préparés` : ohada ? 'statuts et bail préparés' : 'statuts préparés' },
-    { title: 'Je valide', sub: `dépôt · ${desk}` },
-    { title: 'Mon entreprise', sub: code === 'CI' ? 'RCCM, IDU, avis de constitution' : n ? n.registry : ohada ? `RCCM et ${tax}` : `immatriculation et ${tax}` },
+    { title: 'Mes infos', sub: L(code === 'CI' ? 'CNI ou passeport' : n?.id ?? 'pièce d’identité') },
+    { title: 'Ma structure', sub: n ? `${L(n.statutes)} · ${L('préparés')}` : L(ohada ? 'statuts et bail préparés' : 'statuts préparés') },
+    { title: 'Je valide', sub: `${L('dépôt')} · ${desk}` },
+    { title: 'Mon entreprise', sub: code === 'CI' ? L('RCCM, IDU, avis de constitution') : n ? L(n.registry) : ohada ? `${L('RCCM et')} ${tax}` : `${L('immatriculation et')} ${tax}` },
   ];
 }

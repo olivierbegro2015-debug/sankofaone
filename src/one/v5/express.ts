@@ -29,6 +29,10 @@ export function expressPieces(country: string, legalForm: string, data: Record<s
   pieces.push({ key: 'seatDocumentId', label: 'Justificatif du siège / domiciliation', status: has('seatDocumentId') ? 'PROVIDED' : domiciled ? 'SANKOFA' : 'TO_CONFIRM', personal: false, uploadable: true });
   if (legalForm !== 'EI') pieces.push({ key: 'constitutionDocumentId', label: 'Statuts et autres actes', status: has('constitutionDocumentId') ? 'PROVIDED' : 'SANKOFA', personal: false, uploadable: true });
   for (const key of ['criminalRecordDocumentId', 'residenceDocumentId']) pieces.push({ key, label: evidenceLabels[key] ?? key, status: has(key) ? 'PROVIDED' : 'SANKOFA', personal: true, uploadable: true });
+  // Local loué : pièce du bailleur (non obligatoire, impossible à préparer à sa place).
+  if (data['hasLandlord'] === 'oui') pieces.push({ key: 'lessorIdDocumentId', label: 'Pièce d’identité du bailleur', status: has('lessorIdDocumentId') ? 'PROVIDED' : 'TO_CONFIRM', personal: false, uploadable: true });
+  pieces.push({ key: 'utilityBillDocumentId', label: 'Facture CIE ou SODECI du local', status: has('utilityBillDocumentId') ? 'PROVIDED' : 'TO_CONFIRM', personal: false, uploadable: false });
+  pieces.push({ key: 'seatPlanDocumentId', label: 'Plan de localisation', status: documents.some(d => d.id === data['seatPlanDocumentId']) ? 'PROVIDED' : 'SANKOFA', personal: false, uploadable: false });
   return pieces;
 }
 

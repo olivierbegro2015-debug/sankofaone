@@ -16,6 +16,7 @@ import { cepiciConfigured, cepiciSubmit } from './cepici.server';
 import { alertFor } from './alerts';
 import { dossierChecks, EVIDENCE_FIELDS, WORKFLOW_FIELDS, evidenceError } from './compliance';
 import { contactError } from './v5/express';
+import { LEASE_FIELDS, SEAT_DOC_FIELDS, SEAT_FIELDS, seatFieldsError, seatInputKey, seatPlanBlockers } from './seatPlan';
 import type { AuditItem, Business, Connector, DocumentItem, LedgerEntry, LedgerLine, RecordItem, ResourceKind, Session } from './types';
 
 type Data = Record<string, string | number | boolean>;
@@ -70,7 +71,7 @@ const validDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinit
 
 const KORA_KEYS = ['template', ...new Set(KORA_TEMPLATES.flatMap(t => t.fields.map(f => f.key)))];
 const ALLOWED_FIELDS: Record<string, readonly string[]> = {
-  formalizations: ['companyName', 'legalForm', 'manager', 'contact', 'activity', 'address', 'mandate', ...EVIDENCE_FIELDS, 'idDocumentType', 'idNumber', 'idSurname', 'idGivenNames', 'idBirthDate', 'idExpiryDate', 'idNationality', 'domiciliationMonths', 'dfeRequested', 'importExportRequested', 'circuit', 'contributionType', 'capital', 'city'],
+  formalizations: ['companyName', 'legalForm', 'manager', 'contact', 'activity', 'address', 'mandate', ...EVIDENCE_FIELDS, 'idDocumentType', 'idNumber', 'idSurname', 'idGivenNames', 'idBirthDate', 'idExpiryDate', 'idNationality', 'domiciliationMonths', 'dfeRequested', 'importExportRequested', 'circuit', 'contributionType', 'capital', 'city', ...LEASE_FIELDS, ...SEAT_FIELDS, ...SEAT_DOC_FIELDS],
   invoices: ['client', 'description', 'quantity', 'unitPrice', 'currency'],
   contracts: KORA_KEYS,
   permits: ['sector', 'authority', 'source', 'expiryDate', 'notes'],
@@ -107,6 +108,7 @@ export function validateData(kind: ResourceKind, raw: unknown, previous?: Data):
   if (kind === 'formalizations' && result.importExportRequested !== undefined && !['', 'oui', 'non'].includes(String(result.importExportRequested))) fail(400, 'INVALID_INPUT', 'Choix code import-export invalide.');
   if (kind === 'formalizations' && result.legalForm && !LEGAL_FORMS.includes(String(result.legalForm))) fail(400, 'INVALID_INPUT', 'Forme juridique non prise en charge.');
   if (kind === 'formalizations' && contactError(result.contact)) fail(400, 'INVALID_INPUT', contactError(result.contact));
+  if (kind === 'formalizations' && seatFieldsError(result)) fail(400, 'INVALID_INPUT', seatFieldsError(result));
   if (kind === 'formalizations' && result.mandate !== undefined && typeof result.mandate !== 'boolean') fail(400, 'INVALID_INPUT', 'La confirmation doit être explicite.');
   if (kind === 'registry') {
     if (!['ASSOCIATE', 'DECISION', 'AMENDMENT'].includes(String(result.entryType))) fail(400, 'INVALID_INPUT', 'Type d’inscription invalide.');
@@ -198,7 +200,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
   };
   const hasDocument = async (bid: string, documentId: unknown) => typeof documentId === 'string' && /^[0-9a-f-]{36}$/i.test(documentId) && Boolean(await q(db.from('documents').select('id').eq('id', documentId).eq('business_id', bid).maybeSingle()));
   const anyDocument = async (bid: string) => Boolean(await q(db.from('documents').select('id').eq('business_id', bid).limit(1).maybeSingle()));
-  const assertLinks = async (bid: string, f: Data) => { for (const key of ['proofDocumentId', ...EVIDENCE_FIELDS]) if (f[key] && !(await hasDocument(bid, f[key]))) fail(400, 'INVALID_PROOF', 'Le justificatif doit appartenir à cette entreprise.'); };
+  const assertLinks = async (bid: string, f: Data) => { for (const key of ['proofDocumentId', ...EVIDENCE_FIELDS, ...SEAT_DOC_FIELDS]) if (f[key] && !(await hasDocument(bid, f[key]))) fail(400, 'INVALID_PROOF', 'Le justificatif doit appartenir à cette entreprise.'); };
   const checkDossier = async (business: Business, record: RecordItem) => {
     const documents = await q(db.from('documents').select('*').eq('business_id', business.id)) as Row[];
     const missing = dossierChecks(business, record, documents.map(toDoc)).filter(check => !check.ok);
@@ -465,6 +467,19 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         await audit(businessId, `FORMALIZATION_${action}`, current.id);
         await notifyOwners(businessId, action === 'DEPOSIT_REPORTED' ? 'Dépôt documenté par Legalis Africa' : 'Preuve externe contrôlée par Legalis Africa', 'Le suivi et la pièce source vérifiée sont disponibles dans ton dossier.');
         return toRecord(row as Row);
+      }
+      if (parts[1] === 'dossier-documents' && parts[3] && parts[4] === 'download' && method === 'GET') {
+        // Contrôle par l'équipe : téléchargement des pièces et des documents produits automatiquement, journalisé.
+        const businessId = text(parts[2], 'Entreprise', 40);
+        await assertScope(businessId);
+        const row = await q(db.from('documents').select('*').eq('id', text(parts[3], 'Document', 40)).eq('business_id', businessId).maybeSingle()) as Row | null;
+        if (!row) fail(404, 'NOT_FOUND', 'Document introuvable dans ce dossier.');
+        const dl = await db.storage.from('documents').download(row.storage_path);
+        if (dl.error || !dl.data) fail(500, 'INTERNAL_ERROR', 'Le document n’est pas disponible.');
+        const bytes = new Uint8Array(await dl.data.arrayBuffer());
+        if ((await sha(bytes)) !== row.checksum) fail(500, 'INTEGRITY_ERROR', 'Le contrôle d’intégrité du document a échoué.');
+        await audit(businessId, 'DOCUMENT_REVIEWED_BY_STAFF', row.id);
+        return { name: row.name, mimeType: row.mime_type, contentBase64: b64encode(bytes) };
       }
       if (parts[1] === 'dossier-documents' && method === 'GET') {
         const businessId = text(parts[2], 'Entreprise', 40);
@@ -901,6 +916,25 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
       if (!updated) fail(409, 'CONCURRENT_UPDATE', 'Cette écriture a changé. Actualise avant de réessayer.');
       await audit(bid, `JOURNAL_${status}`, row!.id);
       return toLedger(updated as Row);
+    }
+    if (a === 'formalizations' && b2 && c === 'seat-plan' && method === 'POST') {
+      // Plan de localisation dit manuscrit : position (téléphone ou facture confirmée), repères Google Maps, PDF + Word archivés.
+      owner(business);
+      const current = await findRecord(bid, 'formalizations', b2);
+      if (current.status !== 'DRAFT') fail(409, 'IMMUTABLE', 'Le plan se prépare pendant la constitution du dossier.');
+      if (business.country !== 'CI') fail(409, 'NATIONAL_RULES_REQUIRED', 'Le plan à partir d’une facture CIE ou SODECI concerne la Côte d’Ivoire.');
+      const blockers = seatPlanBlockers(current.data);
+      if (blockers.length) fail(409, 'MISSING_FIELDS', blockers.join(' '));
+      const key = await sha(seatInputKey(current.data));
+      if (current.data.seatPlanInputHash === key && current.data.seatPlanDocumentId) return current; // mêmes informations : aucune nouvelle requête Google Maps
+      const { generateSeatPlan, MapsError } = await import('./seatPlan.server');
+      let patch;
+      try { patch = await generateSeatPlan(db, business, current, actor.name); }
+      catch (e) { if (e instanceof MapsError) fail(502, 'MAPS_ERROR', e.message); console.error('seat-plan', e); fail(500, 'INTERNAL_ERROR', 'Le plan n’a pas pu être préparé. Réessaie.'); }
+      const row = await q(db.from('records').update({ data: { ...current.data, ...patch, seatPlanInputHash: key }, updated_at: now() }).eq('id', current.id).eq('business_id', bid).eq('status', 'DRAFT').eq('revision', current.revision).select('*').maybeSingle());
+      if (!row) fail(409, 'CONCURRENT_UPDATE', 'Ce dossier a changé. Actualise avant de réessayer.');
+      await audit(bid, 'SEAT_PLAN_GENERATED', patch.seatPlanDocumentId);
+      return toRecord(row as Row);
     }
     const kind = a as ResourceKind;
     if (!kinds.has(kind)) fail(404, 'NOT_FOUND', 'Ressource inconnue.');

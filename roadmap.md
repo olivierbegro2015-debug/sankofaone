@@ -1,11 +1,12 @@
 # Sankofa One — Feuille de route
 
 ## Pièces, langue, back office, bail et plan — 7 novembre (3)
-- [ ] Listes de pièces de création par pays (OHADA d’après l’AUDCG + pays hors OHADA sourcés).
-- [ ] Page d’accueil de chaque pays entièrement dans la langue officielle dès l’arrivée.
-- [ ] Back office : documents produits automatiquement visibles et téléchargeables pour contrôle.
-- [ ] Bail : informations du bail + scan/photo de la pièce du bailleur.
-- [ ] Facture CIE / SODECI : lecture du lot et de l’îlot, position sur Maps, plan de localisation « manuscrit » (PDF + Word).
+- [x] Listes de pièces : 17 pays OHADA (AUDCG) + 11 pays hors OHADA sourcés.
+- [ ] Listes sourcées pour les 26 autres pays (DZ LY MR LR SL GM ST BI ET ER DJ SO SS SD AO ZM ZW MW MZ NA BW LS SZ MG MU SC) — à poursuivre.
+- [x] Page d’accueil de chaque pays entièrement dans la langue officielle dès l’arrivée.
+- [x] Back office : documents produits automatiquement visibles et téléchargeables pour contrôle.
+- [x] Bail : informations du bail + scan/photo de la pièce du bailleur.
+- [x] Facture CIE / SODECI : lecture du lot et de l’îlot, position sur Maps, plan de localisation « manuscrit » (PDF + Word).
 
 ## Accueil et identité par pays — 7 novembre
 - [x] Photo d'accueil sans bandeau blanc ni phrase « pilote / accompagnement assisté ».

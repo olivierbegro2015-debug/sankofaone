@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Check, RotateCcw, Save } from 'lucide-react';
+import { Check, Download, MapPinned, RotateCcw, Save } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { request } from './api';
 import { NATIONAL_FORMALIZATION, countryName } from './countries';
@@ -7,6 +7,7 @@ import { dossierChecks, formalizationNextAction } from './compliance';
 import type { AdminReviewItem, DocumentItem } from './types';
 import { PartnerLinks } from './PartnerLinks';
 import { CepiciOfficialList } from './CepiciOfficialList';
+import { lotLabel, mapsLink, UTILITY_PROVIDERS } from './seatPlan';
 import { resolveRoute, LIBRARY_ROUTES, AUTHORITY_LABELS, type Circuit, type Contribution } from './cepiciLibrary';
 
 export function StaffFormalization({ item, onRefresh }: { item: AdminReviewItem; onRefresh: () => void }) {
@@ -44,6 +45,23 @@ export function StaffFormalization({ item, onRefresh }: { item: AdminReviewItem;
     catch (e) { setError(e instanceof Error ? e.message : 'Dépôt impossible.'); }
     finally { setBusy(false); }
   }
+  async function download(doc: DocumentItem) {
+    setError('');
+    try {
+      const file = await request<{ contentBase64: string; mimeType: string }>(`/v2/admin/dossier-documents/${item.businessId}/${doc.id}/download`);
+      const bytes = Uint8Array.from(atob(file.contentBase64), c => c.charCodeAt(0));
+      const url = URL.createObjectURL(new Blob([bytes], { type: file.mimeType }));
+      const a = document.createElement('a'); a.href = url; a.download = doc.name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+    } catch (e) { setError(e instanceof Error ? e.message : 'Téléchargement impossible.'); }
+  }
+  const d = item.data;
+  const v = (k: string) => String(d[k] ?? '').trim();
+  // Les projets générés portent le titre du dossier ; ceux des autres dossiers de l'entreprise restent hors de cette revue.
+  const linkedIds = new Set(Object.entries(d).filter(([k, val]) => /DocumentId$/.test(k) && typeof val === 'string').map(([, val]) => String(val)));
+  const generated = documents.filter(doc => doc.category === 'Formalisation' && (linkedIds.has(doc.id) || doc.name.includes(`— ${item.title}`))).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const originals = documents.filter(doc => doc.category !== 'Formalisation');
+  const point = v('seatLatitude') ? { lat: Number(v('seatLatitude')), lng: Number(v('seatLongitude')) } : null;
+  const docRow = (doc: DocumentItem) => <li key={doc.id}><span>{doc.name}<small className="c5-td-sub">{doc.mimeType === 'application/pdf' ? 'PDF' : doc.mimeType.includes('word') ? 'Word' : doc.mimeType.split('/')[1]?.toUpperCase()} · v{doc.version} · {new Date(doc.createdAt).toLocaleDateString('fr-FR')}</small></span><button type="button" className="c5-btn secondary small" onClick={() => void download(doc)} aria-label={`Télécharger ${doc.name}`}><Download size={14} />Ouvrir</button></li>;
   const next = formalizationNextAction(item.status);
   return <section className="one-journey" aria-label={`Revue de ${item.title}`}>
     <h3>{countryName(country)} · {pack?.authority ?? 'Autorité à confirmer'}</h3>
@@ -52,6 +70,26 @@ export function StaffFormalization({ item, onRefresh }: { item: AdminReviewItem;
     {country === 'CI' && <PartnerLinks staff />}
     {country === 'CI' && (() => { const routeId = resolveRoute(String(item.data['legalForm'] ?? item.business?.legalForm ?? ''), (item.data['circuit'] as Circuit) || 'ssp', (item.data['contributionType'] as Contribution) || 'numeraire'); const r = routeId ? LIBRARY_ROUTES[routeId] : undefined; return <div className="one-library-pack"><h4>Pack CEPICI du dossier · {routeId ?? 'parcours à confirmer'}{r ? ` · ${AUTHORITY_LABELS[r.authority] ?? r.authority}` : ''}</h4><CepiciOfficialList routeId={routeId} /><p className="one-journey-note">Les projets Word non officiels du parcours sont générés automatiquement dans les documents du client à l’envoi en revue ; contrôle et compléter les champs vides avant dépôt.</p></div>; })()}
     {country === 'CI' && item.status === 'APPROVED' && <Button type="button" variant="outline" disabled={busy} onClick={() => void cepici()}>Déposer via l’API CEPICI</Button>}
+    <div className="one-library-pack">
+      <h4>Documents produits automatiquement · {generated.length}</h4>
+      {generated.length ? <ul className="c5-doclist">{generated.map(docRow)}</ul> : <p className="one-journey-note">Les projets sont générés à l’envoi du dossier en contrôle (statuts, bail, déclarations, plan de localisation…).</p>}
+      <p className="one-journey-note">Projets non officiels : contrôle chaque document et complète les champs vides avant tout dépôt.</p>
+    </div>
+    <div className="one-library-pack">
+      <h4>Pièces fournies par le client · {originals.length}</h4>
+      {originals.length ? <ul className="c5-doclist">{originals.map(docRow)}</ul> : <p className="one-journey-note">Aucune pièce fournie.</p>}
+    </div>
+    {(v('hasLandlord') || v('utilityBillDocumentId') || point) && <div className="one-library-pack">
+      <h4><MapPinned size={15} /> Siège et bail</h4>
+      <ul className="one-journey-checks">
+        <li><span>•</span>Local : {v('hasLandlord') === 'oui' ? 'loué' : v('hasLandlord') === 'non' ? 'propriétaire, hébergé ou domiciliation' : 'non précisé'}</li>
+        {v('hasLandlord') === 'oui' && <li><span>{d['lessorIdDocumentId'] ? '✓' : '○'}</span>Bailleur : {v('lessorName') || '—'}{v('lessorIdNumber') ? ` · pièce n° ${v('lessorIdNumber')}` : ''}{v('lessorPhone') ? ` · ${v('lessorPhone')}` : ''}</li>}
+        {v('hasLandlord') === 'oui' && <li><span>•</span>Loyer : {v('monthlyRent') ? `${Number(v('monthlyRent')).toLocaleString('fr-FR')} FCFA / mois` : '—'} · début {v('leaseStart') || '—'} · {v('leaseDurationMonths') ? `${v('leaseDurationMonths')} mois` : 'durée —'}{v('leaseDeposit') ? ` · dépôt ${Number(v('leaseDeposit')).toLocaleString('fr-FR')} FCFA` : ''}</li>}
+        <li><span>{d['utilityBillDocumentId'] ? '✓' : '○'}</span>Facture : {UTILITY_PROVIDERS[v('utilityProvider')] ?? '—'}{v('billContract') ? ` n° ${v('billContract')}` : ''}{v('billHolder') ? ` · ${v('billHolder')}` : ''}</li>
+        <li><span>•</span>{[v('seatCommune'), v('seatQuartier'), lotLabel(d), v('seatStreet'), v('seatLandmark')].filter(Boolean).join(' · ') || 'Adresse du siège non lue'}</li>
+        {point && <li><span>{v('seatLocationSource') === 'GPS' ? '✓' : '○'}</span>GPS {point.lat.toFixed(6)}, {point.lng.toFixed(6)} · {v('seatLocationSource') === 'GPS' ? 'relevé sur place' : 'approximatif (quartier)'} · <a href={mapsLink(point)} target="_blank" rel="noreferrer">Google Maps ↗</a></li>}
+      </ul>
+    </div>}
     {item.business && <ul className="one-journey-checks">{dossierChecks(item.business, item, documents).map(check => <li key={check.key}><span>{check.ok ? '✓' : '○'}</span>{check.label}</li>)}</ul>}
     {item.status === 'OFFICIAL_PROOF_RECORDED' ? <><p>Référence externe : {item.data['officialReference']}</p><p>Vérification : {item.data['officialVerificationNote']} · {item.data['officialRecordedBy']}</p></> : <form onSubmit={e => { e.preventDefault(); void send(item.status === 'IN_REVIEW' ? 'APPROVED' : next ?? ''); }}>
       <div className="one-journey-fields">

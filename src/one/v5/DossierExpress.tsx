@@ -14,6 +14,7 @@ import { NationalRequirements } from '../NationalRequirements';
 import { DOMICILIATION_DURATIONS, EDFE_URL, SANKOFA_FORMALIZATION_FEE } from '../simulator';
 import type { UiLang } from '../i18n';
 import type { Business, DocumentItem, RecordItem } from '../types';
+import { SeatLease } from './SeatLease';
 import { contactError, expressPieces, expressResumeStep, linkedDocument, PIECE_BADGE, submitBlockers, type PieceStatus } from './express';
 
 const STEPS = ['Ton projet', 'Informations', 'Documents', 'Validation'];
@@ -137,6 +138,7 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
           <label className="c5-field">{L('Pour quelle pièce ?')}<select value={target} onChange={e => setTarget(e.target.value)} disabled={busy}>{pieces.filter(p => p.uploadable).map(p => <option key={p.key} value={p.key}>{L(p.label)}</option>)}</select></label>
           <label className="c5-btn secondary c5-file">{busy ? <LoaderCircle size={16} className="one-r-spin" /> : <Plus size={16} />}{L('Ajouter une photo ou un fichier')}<input type="file" accept="image/jpeg,image/png,application/pdf" capture="environment" disabled={busy} onChange={e => { upload(e.target.files?.[0]); e.target.value = ''; }} /></label>
         </div>
+        {ci && <SeatLease business={business} record={record} documents={documents} onRefresh={onRefresh} />}
         {vault.length > 0 && <details className="c5-more"><summary>{L('Utiliser un document déjà dans mon coffre')}</summary><div className="c5-form">{pieces.filter(p => p.uploadable).map(p => <label key={p.key} className="c5-field">{L(p.label)}<select value={opt(p.key)} onChange={e => setOptions(o => ({ ...o, [p.key]: e.target.value }))} disabled={busy}><option value="">{L('Aucun document choisi')}</option>{vault.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</select></label>)}</div></details>}
         {ci && <details className="c5-more"><summary>{L('Options et détails (facultatif)')}</summary><div className="c5-form">
           <label className="c5-field">{L('Domiciliation d’entreprise (25 000 FCFA / mois)')}<select value={opt('domiciliationMonths')} onChange={e => setOptions(o => ({ ...o, domiciliationMonths: e.target.value }))} disabled={busy}><option value="">{L('Pas de domiciliation (j’ai mon local)')}</option>{DOMICILIATION_DURATIONS.map(m => <option key={m} value={String(m)}>{m} {L('mois')} · {money(25_000 * m)}</option>)}</select></label>

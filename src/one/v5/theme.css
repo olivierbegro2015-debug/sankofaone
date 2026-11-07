@@ -362,3 +362,17 @@
 
 /* Footer follows the selected country's colours instead of the fixed navy. */
 .c5 .sf { background-image: linear-gradient(color-mix(in oklab, var(--c5-top) 94%, transparent), color-mix(in oklab, var(--c5-top) 94%, transparent)), var(--one-bogolan); border-image: var(--c5-pattern) 12 stretch; }
+
+/* « Mon local » : bail, pièce du bailleur, facture CIE / SODECI et plan de localisation */
+.c5-seat { display: grid; gap: 14px; padding: 16px; border: 1px solid var(--c5-line); border-radius: 14px; background: var(--c5-canvas); }
+.c5-seat .c5-panel-title { display: flex; gap: 8px; align-items: center; }
+.c5-seat-block { display: grid; gap: 10px; padding-top: 12px; border-top: 1px dashed var(--c5-line); }
+.c5-seat-block h4 { margin: 0; display: flex; gap: 7px; align-items: center; font-size: 14px; font-weight: 800; color: var(--c5-ink); }
+.c5-choice { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+.c5-choice .c5-check { padding: 12px 14px; border: 1px solid var(--c5-line); border-radius: 12px; background: var(--c5-surface, var(--c5-canvas)); cursor: pointer; }
+.c5-choice .c5-check.on { border-color: var(--c5-accent); background: var(--c5-soft); }
+.c5-seat-map { width: 100%; height: 260px; border: 0; border-radius: 12px; }
+.c5-link-inline:disabled { opacity: .6; }
+.c5-doclist { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.c5-doclist li { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 8px 10px; border: 1px solid var(--c5-line); border-radius: 10px; font-size: 13px; }
+.c5-doclist li span { min-width: 0; overflow-wrap: anywhere; }
