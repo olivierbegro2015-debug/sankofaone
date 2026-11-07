@@ -6,7 +6,7 @@ import { SMS_CODE_LENGTH, SMS_CODE_TTL_MS, SMS_MAX_ATTEMPTS, SMS_SEND_WINDOW_MS,
 // SMS second factor: the user enrolls a phone, then every new session must confirm a code sent by SMS
 // before the business API accepts requests (checked in api.functions.ts).
 
-type Result<T = Record<string, never>> = ({ ok: true } & T) | { ok: false; message: string };
+type Result<T = object> = ({ ok: true } & T) | { ok: false; message: string };
 const sessionOf = (claims: unknown) => { const s = (claims as { session_id?: unknown } | undefined)?.session_id; return typeof s === 'string' ? s : undefined; };
 
 export const smsStatus = createServerFn({ method: 'POST' })
