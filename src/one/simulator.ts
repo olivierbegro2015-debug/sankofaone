@@ -94,7 +94,7 @@ export const LANGUAGES = [
   ['bm', 'Bambara'], ['wo', 'Wolof'], ['ff', 'Peul / Fulfulde'], ['srr', 'Sérère'], ['dyo', 'Diola / Jola'], ['snk', 'Soninké'], ['son', 'Songhaï'], ['tmh', 'Tamasheq'],
   ['mos', 'Mooré'], ['gux', 'Gourmantché'], ['ha', 'Haoussa'], ['dje', 'Zarma'], ['kr', 'Kanouri'], ['fon', 'Fon'], ['yo', 'Yoruba'], ['bba', 'Bariba'], ['ddn', 'Dendi'],
   ['ee', 'Éwé'], ['kbp', 'Kabiyè'], ['gej', 'Mina / Gen'], ['kdh', 'Tem'], ['pov', 'Kriol bissau-guinéen'], ['bjt', 'Balante'], ['mnk', 'Mandingue'], ['mfv', 'Manjaque'],
-  ['emk', 'Malinké'], ['sus', 'Soussou'], ['kpe', 'Kpellé'], ['kss', 'Kissi'], ['ewo', 'Ewondo'], ['bas', 'Bassa'], ['dua', 'Douala'], ['bum', 'Boulou'],
+  ['emk', 'Malinké'], ['sus', 'Soussou'], ['kpe', 'Kpellé'], ['kss', 'Kissi'], ['ewo', 'Ewondo'], ['bas', 'Bassa'], ['dua', 'Douala'], ['bai', 'Bamiléké'],
   ['ln', 'Lingala'], ['sw', 'Swahili'], ['kg', 'Kikongo'], ['lua', 'Tshiluba'], ['zne', 'Zandé'], ['ktu', 'Kituba'], ['tek', 'Téké'], ['vif', 'Vili'],
   ['sg', 'Sango'], ['gba', 'Gbaya'], ['bjo', 'Banda'], ['shu', 'Arabe tchadien'], ['sba', 'Ngambay'], ['mde', 'Maba'],
   ['fan', 'Fang'], ['mye', 'Myènè'], ['puu', 'Punu'], ['nzb', 'Nzébi'], ['bvb', 'Bubi'], ['fab', 'Annobonais'], ['fpe', 'Pichi'], ['bnm', 'Benga'],
@@ -117,7 +117,7 @@ export const LANGUAGES = [
 export const COUNTRY_LANGUAGES: Record<string, string[]> = {
   CI: ['dyu', 'sef', 'bet', 'bci', 'any'], SN: ['wo', 'ff', 'srr', 'dyo', 'snk'], ML: ['bm', 'ff', 'snk', 'son', 'tmh'], BF: ['mos', 'dyu', 'ff', 'gux', 'son'],
   NE: ['ha', 'dje', 'ff', 'tmh', 'kr'], BJ: ['fon', 'yo', 'bba', 'ddn', 'ff'], TG: ['ee', 'kbp', 'gej', 'kdh', 'ff'], GW: ['pov', 'ff', 'bjt', 'mnk', 'mfv'],
-  GN: ['ff', 'emk', 'sus', 'kpe', 'kss'], CM: ['ewo', 'ff', 'bas', 'dua', 'bum'], CD: ['ln', 'sw', 'kg', 'lua', 'zne'], CG: ['ln', 'kg', 'ktu', 'tek', 'vif'],
+  GN: ['ff', 'emk', 'sus', 'kpe', 'kss'], CM: ['bai', 'ewo', 'ff', 'bas', 'dua'], CD: ['ln', 'sw', 'kg', 'lua', 'zne'], CG: ['ln', 'kg', 'ktu', 'tek', 'vif'],
   CF: ['sg', 'gba', 'bjo', 'zne', 'ff'], TD: ['shu', 'sba', 'kr', 'mde', 'ff'], GA: ['fan', 'mye', 'puu', 'nzb', 'tek'], GQ: ['fan', 'bvb', 'fab', 'fpe', 'bnm'],
   KM: ['zdj', 'wni', 'wlc', 'swb', 'sw'], NG: ['ha', 'yo', 'ig', 'ff', 'pcm'], GH: ['tw', 'ee', 'dag', 'gaa', 'fat'], LR: ['kpe', 'bsq', 'kro', 'vai', 'lir'],
   SL: ['kri', 'men', 'tem', 'lia', 'kss'], GM: ['mnk', 'wo', 'ff', 'dyo', 'snk'], MR: ['mey', 'ff', 'snk', 'wo', 'ber'], CV: ['kea'], ST: ['cri', 'aoa', 'pre', 'kea'],

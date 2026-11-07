@@ -359,3 +359,6 @@
 .c5-djeli-merged { display: grid; gap: 14px; }
 .c5-djeli-merged .c5-actions { margin-top: 4px; }
 .c5-djeli-merged .sim-chat-embedded { margin: 6px 0 0; border: 1px solid var(--c5-line) !important; border-radius: 16px !important; box-shadow: none !important; background: var(--c5-canvas) !important; }
+
+/* Footer follows the selected country's colours instead of the fixed navy. */
+.c5 .sf { background-image: linear-gradient(color-mix(in oklab, var(--c5-top) 94%, transparent), color-mix(in oklab, var(--c5-top) 94%, transparent)), var(--one-bogolan); }
