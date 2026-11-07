@@ -154,7 +154,8 @@ export async function drawHandPlan(input: PlanInput): Promise<Uint8Array> {
     sketch(page, r, circle(px, py, 7), 1.2, true, 0.6);
     const label = cut(m.name, 26), lw = hand.widthOfTextAtSize(safe(label), 10.5);
     // Étiquette à droite, sauf si elle déborde du cadre ou traverse la voie principale.
-    const right = px + 11 + lw < R - 6 && (ew || px > roadX || px + 11 + lw < roadX - 16);
+    const hitsSite = py > sy - 26 && py < sy + sh + 24 && px < sx && px + 11 + lw > sx - 4;
+    const right = !hitsSite && px + 11 + lw < R - 6 && (ew || px > roadX || px + 11 + lw < roadX - 16);
     write(page, hand, label, right ? px + 11 : px - 11 - lw, py + 4, 10.5);
     write(page, hand, `~ ${m.meters} m`, right ? px + 11 : px - 11 - hand.widthOfTextAtSize(`~ ${m.meters} m`, 9), py + 16, 9, { color: GREY });
   }
