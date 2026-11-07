@@ -1,33 +1,34 @@
-import { createFileRoute, Link } from '@tanstack/react-router';
-import { Scale, Landmark, Gavel, Calculator, Briefcase, ShieldCheck, Store, FileSignature, CheckCircle2, MessageCircle, Mail } from 'lucide-react';
-import { SiteFooter } from '@/one/SiteFooter';
+import { createFileRoute } from '@tanstack/react-router';
+import { useEffect, useState } from 'react';
+import { AlertTriangle, BadgeCheck, Briefcase, Calculator, Check, CheckCircle2, Clock3, FileSignature, Gavel, Landmark, Mail, MessageCircle, Scale, ShieldCheck, Store, XCircle } from 'lucide-react';
 import { COMPANY } from '@/one/legal';
-import logo from '@/assets/sankofa-one-logo-bright.png';
-import '@/one/noir.css';
-import '@/one/v5.css';
-import '@/one/partners.css';
+import { COUNTRIES, countryName } from '@/one/countries';
+import { request } from '@/one/api';
+import { L } from '@/one/appI18n';
+import { PARTNER_STEPS, PROFESSION_LABELS, partnerDraftErrors, type PartnerDraft } from '@/one/partnerProfessions';
+import { PublicShell, usePublicCountry, useSignedIn } from '@/one/v5/PublicShell';
 
 export const Route = createFileRoute('/partenaires')({
   head: () => ({ meta: [
-    { title: 'Partenaires professionnels · Sankofa One' },
-    { name: 'description', content: 'Notaires, avocats, experts-comptables, commissaires de justice, courtiers et marketplaces : crée et accompagne des entreprises avec Sankofa One.' },
+    { title: 'Devenir partenaire · Sankofa One' },
+    { name: 'description', content: 'Notaires, avocats, experts-comptables, commissaires de justice, courtiers et marketplaces : rejoins Sankofa One en 5 étapes guidées.' },
     { property: 'og:title', content: 'Deviens partenaire de Sankofa One' },
-    { property: 'og:description', content: 'Le guichet numérique de l’entrepreneur africain, ouvert aux professions du droit, du chiffre, de l’assurance et du commerce.' },
+    { property: 'og:description', content: 'Parcours partenaire guidé : compte, profession, cabinet, envoi, vérification par Legalis Africa.' },
     { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary' },
   ] }),
   component: Partners,
 });
 
 const PROFILES = [
-  { icon: FileSignature, title: 'Notaires', role: 'Actes authentiques', text: 'Statuts notariés, déclarations de souscription et de versement, cessions de parts : reçois des dossiers déjà préparés et complets.' },
-  { icon: Scale, title: 'Avocats', role: 'Conseil et contentieux', text: 'Conseil sur la forme juridique, pactes d’associés, contrats OHADA : propose tes services aux entrepreneurs suivis sur la plateforme.' },
-  { icon: Briefcase, title: 'Conseillers juridiques agréés', role: 'Formalités et conformité', text: 'Prends en charge des créations et modifications d’entreprises avec les modèles, contrôles et suivis Sankofa One.' },
-  { icon: Gavel, title: 'Commissaires de justice', role: 'Constats et significations', text: 'Constats, significations et recouvrement pour les entreprises clientes, à partir de pièces centralisées et horodatées.' },
-  { icon: Calculator, title: 'Experts-comptables', role: 'Comptabilité et fiscalité', text: 'Tenue comptable, déclarations fiscales et sociales, états financiers : retrouve factures et échéances de tes clients au même endroit.' },
-  { icon: Landmark, title: 'Cabinets de gestion agréés', role: 'Gestion des TPE et PME', text: 'Accompagne les petites entreprises dans leur gestion courante, avec le tableau de bord et le calendrier fiscal de chaque client.' },
-  { icon: Store, title: 'Marketplaces', role: 'Points de vente', text: 'Offre aux entreprises créées sur Sankofa One un lieu pour vendre leurs produits et services, en ligne ou en boutique.' },
-  { icon: ShieldCheck, title: 'Courtiers en assurance', role: 'Protection de l’activité', text: 'Responsabilité civile, multirisque, santé des salariés : propose des garanties adaptées dès la création de l’entreprise.' },
-];
+  { key: 'notaire', icon: FileSignature, role: 'Actes authentiques', text: 'Statuts notariés, déclarations de souscription et de versement, cessions de parts : reçois des dossiers déjà préparés.' },
+  { key: 'avocat', icon: Scale, role: 'Conseil et contentieux', text: 'Forme juridique, pactes d’associés, contrats OHADA : propose tes services aux entrepreneurs suivis.' },
+  { key: 'conseiller_juridique', icon: Briefcase, role: 'Formalités et conformité', text: 'Créations et modifications d’entreprises avec les modèles et contrôles Sankofa One.' },
+  { key: 'commissaire_justice', icon: Gavel, role: 'Constats et significations', text: 'Constats, significations et recouvrement à partir de pièces centralisées et horodatées.' },
+  { key: 'expert_comptable', icon: Calculator, role: 'Comptabilité et fiscalité', text: 'Tenue comptable, déclarations fiscales et sociales : factures et échéances de tes clients au même endroit.' },
+  { key: 'cabinet_gestion', icon: Landmark, role: 'Gestion des TPE et PME', text: 'Accompagne la gestion courante des petites entreprises avec leur tableau de bord.' },
+  { key: 'marketplace', icon: Store, role: 'Points de vente', text: 'Offre aux entreprises créées un lieu pour vendre leurs produits et services.' },
+  { key: 'courtier_assurance', icon: ShieldCheck, role: 'Protection de l’activité', text: 'Responsabilité civile, multirisque, santé : des garanties dès la création.' },
+] as const;
 
 const BENEFITS = [
   'Des dossiers clients préparés et vérifiés avant de t’arriver',
@@ -36,37 +37,115 @@ const BENEFITS = [
   'Une visibilité auprès des entrepreneurs de 54 pays africains',
 ];
 
-const STEPS = [
-  ['Candidature', 'Crée ton compte, puis remplis ta demande dans « Espace partenaire » : profession, cabinet, pays et numéro d’agrément.'],
-  ['Vérification', 'Legalis Africa contrôle ton inscription à l’ordre ou ton agrément et tes justificatifs.'],
-  ['Convention', 'Nous signons une convention qui fixe ton rôle, tes tarifs et la confidentialité.'],
-  ['Activation', 'Ton accès partenaire est ouvert et tu reçois tes premiers dossiers.'],
-];
+type Application = (PartnerDraft & { message: string | null; status: 'PENDING' | 'APPROVED' | 'REJECTED'; reviewNote: string | null }) | null;
 
 function Partners() {
+  const country = usePublicCountry();
+  const signedIn = useSignedIn();
+  const [app, setApp] = useState<Application | undefined>(undefined);
+  const [step, setStep] = useState(1);
+  const [d, setD] = useState<PartnerDraft>({ profession: '', organization: '', country: 'CI', registrationNumber: '', phone: '', message: '' });
+  const [certified, setCertified] = useState(false);
+  const [errors, setErrors] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { setD(x => x.organization ? x : { ...x, country }); }, [country]);
+  useEffect(() => {
+    if (!signedIn) { if (signedIn === false) setApp(null); setStep(0); return; }
+    request<Application>('/v2/partner/me').then(a => { setApp(a); setStep(a ? 4 : 1); }).catch(() => { setApp(null); setStep(1); });
+  }, [signedIn]);
+  const set = (k: keyof PartnerDraft) => (e: { target: { value: string } }) => setD(x => ({ ...x, [k]: e.target.value }));
+  const next = (kind: 'profession' | 'cabinet') => { const e = partnerDraftErrors(d, kind); setErrors(e); if (!e.length) setStep(s => s + 1); };
+  async function send() {
+    const e = partnerDraftErrors(d, 'envoi', certified); setErrors(e); if (e.length) return;
+    setBusy(true);
+    try { setApp(await request<Application>('/v2/partner/apply', { method: 'POST', body: JSON.stringify(d) })); setStep(4); }
+    catch (err) { setErrors([err instanceof Error ? err.message : 'Envoi impossible.']); }
+    finally { setBusy(false); }
+  }
   const mail = `mailto:${COMPANY.email}?subject=${encodeURIComponent('Candidature partenaire Sankofa One')}`;
-  return <div className="pt-page">
-    <header className="pt-top"><Link to="/"><img src={logo} alt="Sankofa One" height={48} /></Link><Link to="/" className="pt-home">Accueil</Link></header>
-    <section className="pt-hero">
-      <span className="pt-kicker">Réseau de partenaires</span>
-      <h1>Crée et accompagne des entreprises avec Sankofa One</h1>
-      <p>Sankofa One prépare les dossiers, centralise les pièces et suit chaque étape. Toi, tu apportes ton expertise de professionnel du droit, du chiffre, de l’assurance ou du commerce.</p>
-      <div className="pt-cta"><a href="/?mode=signup#acces" className="pt-btn">Créer mon accès partenaire</a><a href={mail} className="pt-btn pt-ghost"><Mail size={18} />Nous écrire</a><a href={COMPANY.whatsapp} target="_blank" rel="noreferrer" className="pt-btn pt-ghost"><MessageCircle size={18} />WhatsApp</a></div>
+  const furthest = app ? 4 : signedIn ? 3 : 0;
+
+  return <PublicShell active="partners">
+    <section className="pg-hero">
+      <p className="c5-eyebrow">{L('Réseau de partenaires')}</p>
+      <h1>{L('Deviens')} <em>{L('partenaire')}</em> {L('de Sankofa One')}</h1>
+      <p>{L('Un parcours réservé aux professionnels, distinct de celui des clients : ton compte, ta profession, ton cabinet, puis la vérification de ton agrément par Legalis Africa.')}</p>
+      <div className="v31-hero-actions"><a href={mail} className="v31-cta secondary"><Mail size={18} />{L('Nous écrire')}</a><a href={COMPANY.whatsapp} target="_blank" rel="noreferrer" className="v31-cta secondary"><MessageCircle size={18} />WhatsApp</a></div>
     </section>
-    <main className="pt-main">
-      <h2>Les professionnels que nous accueillons</h2>
-      <div className="pt-grid">{PROFILES.map(p => <article key={p.title} className="pt-card">
-        <p.icon size={26} className="pt-icon" aria-hidden />
-        <h3>{p.title}</h3><span className="pt-role">{p.role}</span><p>{p.text}</p>
-      </article>)}</div>
 
-      <section className="pt-split">
-        <div><h2>Ce que tu y gagnes</h2><ul className="pt-list">{BENEFITS.map(b => <li key={b}><CheckCircle2 size={18} aria-hidden />{b}</li>)}</ul></div>
-        <div><h2>Comment rejoindre le réseau</h2><ol className="pt-steps">{STEPS.map(([t, d], i) => <li key={t}><span>{i + 1}</span><div><strong>{t}</strong><p>{d}</p></div></li>)}</ol></div>
-      </section>
+    <section className="c5-express" aria-labelledby="pt-flow">
+      <p className="c5-eyebrow">{L('Parcours partenaire')} · {Math.min(step, 4) + 1}/5</p>
+      <h2 id="pt-flow" className="c5-panel-title">{L(PARTNER_STEPS[Math.min(step, 4)]!)}</h2>
+      <ol className="c5-steps c5-steps-5 c5-express-steps" aria-label={L('Étapes du parcours partenaire')}>{PARTNER_STEPS.map((s, i) => {
+        const state = i === step ? 'now' : i < step || (i <= furthest && i < step) ? 'done' : '';
+        return <li key={s} className={state} aria-current={i === step ? 'step' : undefined}><button type="button" className={state} disabled={busy || !(i >= 1 && i <= 3 && signedIn && !app && i <= step)} onClick={() => { setErrors([]); setStep(i); }}>{state === 'done' && <Check size={13} />}{L(s)}</button></li>;
+      })}</ol>
 
-      <p className="pt-note">Chaque partenaire reste seul responsable des actes de sa profession. Les professions réglementées doivent justifier de leur inscription à l’ordre ou de leur agrément en cours de validité. Sankofa One ne délivre aucun agrément officiel.</p>
-    </main>
-    <SiteFooter />
-  </div>;
+      <div className="c5-panel c5-express-card">
+        {signedIn === undefined || (signedIn && app === undefined) ? <p className="c5-note">{L('Chargement…')}</p>
+
+        : step === 0 ? <>
+          <p className="c5-note">{L('Ton accès partenaire est rattaché à ton compte personnel Sankofa One. Crée-le ou connecte-toi : tu reviens ensuite directement ici.')}</p>
+          <div className="c5-actions"><a className="c5-btn" href="/?mode=signup&next=/partenaires#acces">{L('Créer mon compte partenaire')} →</a><a className="c5-btn secondary" href="/?mode=signin&next=/partenaires#acces">{L('J’ai déjà un compte')}</a></div>
+        </>
+
+        : step === 1 ? <>
+          <p className="c5-note">{L('Choisis ta profession.')}</p>
+          <div className="pg-opts">{PROFILES.map(p => <button key={p.key} type="button" className="c5-opt" aria-pressed={d.profession === p.key} onClick={() => { setD(x => ({ ...x, profession: p.key })); setErrors([]); }}><p.icon size={20} /><span>{L(PROFESSION_LABELS[p.key]!)}<small>{L(p.role)}</small></span></button>)}</div>
+          <Errors list={errors} />
+          <div className="c5-actions"><button className="c5-btn" onClick={() => next('profession')}>{L('Continuer')} →</button></div>
+        </>
+
+        : step === 2 ? <>
+          <div className="c5-form">
+            <label className="c5-field">{L('Cabinet ou entreprise')}<input value={d.organization} onChange={set('organization')} maxLength={160} required /></label>
+            <label className="c5-field">{L('Pays d’exercice')}<select value={d.country} onChange={set('country')}>{[...COUNTRIES].sort((a, b) => a.name.localeCompare(b.name, 'fr')).map(c => <option key={c.code} value={c.code}>{c.name}</option>)}</select></label>
+            <label className="c5-field">{L('Numéro d’inscription à l’ordre ou d’agrément')}<input value={d.registrationNumber} onChange={set('registrationNumber')} maxLength={80} required /></label>
+            <label className="c5-field">{L('Téléphone')}<input type="tel" value={d.phone} onChange={set('phone')} maxLength={30} required autoComplete="tel" /></label>
+            <label className="c5-field c5-span">{L('Message (facultatif)')}<textarea rows={3} maxLength={1000} value={d.message} onChange={set('message')} /></label>
+          </div>
+          <Errors list={errors} />
+          <div className="c5-actions"><button className="c5-btn" onClick={() => next('cabinet')}>{L('Continuer')} →</button><button className="c5-btn secondary" onClick={() => setStep(1)}>{L('Retour')}</button></div>
+        </>
+
+        : step === 3 ? <>
+          <dl className="pg-summary">
+            <dt>{L('Profession')}</dt><dd>{L(PROFESSION_LABELS[d.profession] ?? '—')}</dd>
+            <dt>{L('Cabinet')}</dt><dd>{d.organization}</dd>
+            <dt>{L('Pays')}</dt><dd>{countryName(d.country)}</dd>
+            <dt>{L('N° d’agrément')}</dt><dd>{d.registrationNumber}</dd>
+            <dt>{L('Téléphone')}</dt><dd>{d.phone}</dd>
+          </dl>
+          <label className="c5-check"><input type="checkbox" checked={certified} onChange={e => setCertified(e.target.checked)} /><span>{L('Je certifie l’exactitude de ces informations et j’accepte que Legalis Africa vérifie mon inscription à l’ordre ou mon agrément avant toute activation.')}</span></label>
+          <Errors list={errors} />
+          <div className="c5-actions"><button className="c5-btn" disabled={busy} onClick={() => void send()}>{busy ? L('Envoi…') : L('Envoyer ma candidature')} →</button><button className="c5-btn secondary" onClick={() => setStep(2)}>{L('Retour')}</button></div>
+        </>
+
+        : app ? <>
+          <p className="pg-check ok" style={{ fontSize: 16, fontWeight: 800 }}>{app.status === 'APPROVED' ? <BadgeCheck size={22} /> : app.status === 'PENDING' ? <Clock3 size={22} /> : <XCircle size={22} />}
+            {app.status === 'APPROVED' ? L('Accès partenaire actif') : app.status === 'PENDING' ? L('Candidature en cours de vérification') : L('Candidature non retenue')}</p>
+          <p className="c5-note">{L(PROFESSION_LABELS[app.profession] ?? app.profession)} · {app.organization} · {countryName(app.country)}</p>
+          <p className="c5-note">{app.status === 'APPROVED' ? L('Retrouve tes clients, rendez-vous et prestations dans ton espace, rubrique « Espace partenaire ».') : app.status === 'PENDING' ? L('Legalis Africa vérifie ton inscription à l’ordre ou ton agrément. Tu es activé dès la validation, puis une convention fixe ton rôle et la confidentialité.') : (app.reviewNote || L('Contacte Legalis Africa pour en savoir plus.'))}</p>
+          <div className="c5-actions"><a className="c5-btn" href="/">{L('Ouvrir mon espace')} →</a>{app.status !== 'APPROVED' && <button className="c5-btn secondary" onClick={() => { setD({ profession: app.profession, organization: app.organization, country: app.country, registrationNumber: app.registrationNumber, phone: app.phone, message: app.message ?? '' }); setCertified(false); setApp(null); setStep(1); }}>{L('Modifier ma candidature')}</button>}</div>
+        </> : null}
+      </div>
+    </section>
+
+    <h2 className="c5-section-title">{L('Les professionnels que nous accueillons')}</h2>
+    <div className="pg-grid">{PROFILES.map(p => <article key={p.key} className="c5-card">
+      <span className="c5-glyph"><p.icon size={22} /></span>
+      <h3>{L(PROFESSION_LABELS[p.key]!)}</h3><span className="pg-role">{L(p.role)}</span><p>{L(p.text)}</p>
+    </article>)}</div>
+
+    <section className="c5-panel">
+      <h2 className="c5-panel-title">{L('Ce que tu y gagnes')}</h2>
+      <ul className="pg-list">{BENEFITS.map(b => <li key={b}><CheckCircle2 size={18} aria-hidden />{L(b)}</li>)}</ul>
+      <p className="c5-note" style={{ marginTop: 16 }}>{L('Chaque partenaire reste seul responsable des actes de sa profession. Les professions réglementées justifient de leur inscription à l’ordre ou de leur agrément en cours de validité. Sankofa One ne délivre aucun agrément officiel.')}</p>
+    </section>
+  </PublicShell>;
+}
+
+function Errors({ list }: { list: string[] }) {
+  if (!list.length) return null;
+  return <ul role="alert" className="pg-list">{list.map(x => <li key={x} className="pg-check ko"><AlertTriangle size={16} />{L(x)}</li>)}</ul>;
 }
