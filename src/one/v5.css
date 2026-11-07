@@ -299,7 +299,28 @@
 .one-app .ins-card.ins-dark h2 { color: var(--v5-gold) !important; }
 .one-app .ins-card.ins-dark p { color: var(--v5-on-dark) !important; }
 @media (max-width: 900px) {
-  .one-app .one-topbar > .wl-lang, .one-app .one-topbar .one-topbar-right .one-logout-btn, .one-app .one-topbar .one-search, .one-app .one-topbar .one-country { display: none !important; }
-  .v5-topbar-logo { height: 26px; max-width: 52vw; object-fit: contain; }
+  .one-app .one-topbar .one-search, .one-app .one-topbar .one-country, .one-app .one-topbar .one-breadcrumb > span, .one-app .one-topbar .one-breadcrumb > strong, .one-app .one-topbar .one-breadcrumb > svg { display: none !important; }
+  .one-app .one-topbar .one-logout-btn span { display: none; }
+  .one-app .one-topbar > .wl-lang { max-width: 86px; font-size: 12px; }
+  .v5-topbar-logo { height: 22px; max-width: 34vw; object-fit: contain; }
   .one-app .one-topbar { gap: 8px; }
 }
+
+/* previous elements restored inside V5 */
+.wl .wl-pitch-title { font-size: clamp(1.5rem, 3vw, 2.1rem) !important; margin: 0 0 8px; line-height: 1.2; }
+.wl .wl-lead { color: var(--v5-muted) !important; margin: 0 0 18px; }
+.wl .wl-tour li { background: var(--v5-card) !important; border: 1px solid var(--v5-line) !important; }
+.wl .wl-tour li.on { border-color: var(--v5-orange) !important; }
+.wl .wl-tour b { background: var(--v5-orange) !important; color: var(--v5-on-dark) !important; }
+.wl .wl-tour span { color: var(--v5-ink) !important; }
+.wl .wl-tour-bar { background: var(--v5-orange) !important; }
+.wl .wl-spaces { padding: 8px 20px 40px; }
+.wl .wl-spaces article { background: var(--v5-card) !important; color: var(--v5-ink) !important; border-color: var(--v5-line) !important; border-top: 5px solid var(--v5-orange) !important; }
+.wl .wl-spaces article p { color: var(--v5-muted) !important; }
+.wl .wl-ico { color: var(--v5-orange) !important; }
+.wl .wl-space-btn { color: var(--v5-orange) !important; font-weight: 700; }
+.v5p-actions { flex-wrap: wrap; }
+.v5p-actions .wl-btn-gold { border-radius: 12px; }
+.v5-heading-actions { margin-bottom: -8px; }
+.v5-heading-actions p { color: var(--v5-muted); margin: 4px 0 0; }
+.one-app .one-hero { margin-top: 4px; }
