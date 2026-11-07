@@ -42,7 +42,7 @@ const PROJECTS = [
   ['MARKET LINK', 'GovTech : digitalisation des recettes territoriales et des services publics.'],
   ['Registres de gouvernance', 'Gouvernance des conseils d’administration et assemblées générales.'],
   ['Contrats', 'Gestion contractuelle et suivi des obligations.'],
-];
+] as const;
 
 const SKILLS = ['Droit des affaires et OHADA', 'Droit public des affaires', 'Fiscalité des entreprises', 'Gouvernance et secrétariat juridique', 'Conformité et gestion des risques', 'Négociation contractuelle', 'Appels d’offres et grands projets', 'LegalTech, TaxTech, RegTech, GovTech'];
 
@@ -52,7 +52,7 @@ const EDUCATION = [
   ['2009', 'Certificat IHE Afrique, techniques commerciales'],
   ['2007', 'DEA en fiscalité d’entreprise'],
   ['2004', 'Maîtrise en droit public'],
-];
+] as const;
 
 function Profile() {
   return <PublicShell active="founder">
