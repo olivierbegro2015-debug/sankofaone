@@ -26,6 +26,7 @@ import { LayoutGrid } from 'lucide-react';
 import { C5Head, C5Shell, CountryFlag, publicNav, type C5Nav } from './v5/Shell';
 import { AudienceBand, AwardBanner, CtaLink, HeroV31, JourneyPath, PlatformsPanel, ReceivePanel, SpaceTiles } from './v5/V31';
 import { L, localCountryName, setAppLang } from './appI18n';
+import { useCountryTranslation } from './useCountryTranslation';
 
 
 type Mode = 'signin' | 'signup' | 'reset' | 'otp';
@@ -51,6 +52,7 @@ export function Welcome({ country }: { country?: string } = {}) {
   useEffect(() => { const sync = () => setView(window.location.hash === '#acces' ? 'login' : 'home'); sync(); window.addEventListener('hashchange', sync); return () => window.removeEventListener('hashchange', sync); }, []);
   const { lang, setLang, t } = useUiLang(c ? officialUiLang(c.code) : undefined);
   setAppLang(lang); // avant tout texte : la page d’un pays s’affiche d’emblée dans sa langue officielle
+  useCountryTranslation(c?.code, lang);
   const cName = c ? localCountryName(c.code, c.name) : '';
   const navigate = useNavigate();
   const w = WORDS[lang];
