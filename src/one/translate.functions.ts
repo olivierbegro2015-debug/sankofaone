@@ -1,0 +1,30 @@
+import { createServerFn } from '@tanstack/react-start';
+import { z } from 'zod';
+
+const LANG_NAMES = { fr: 'français', en: 'anglais', pt: 'portugais', es: 'espagnol', ar: 'arabe' } as const;
+
+// Public (visitors included): only the server-side list of the country's own texts is translated, never free text.
+const cache = new Map<string, Record<string, string>>();
+export const translateCountryContent = createServerFn({ method: 'POST' })
+  .inputValidator((d: unknown) => z.object({ country: z.string().regex(/^[A-Z]{2}$/), lang: z.enum(['fr', 'en', 'pt', 'es', 'ar']) }).parse(d))
+  .handler(async ({ data }): Promise<Record<string, string>> => {
+    const key = `${data.country}:${data.lang}`;
+    const hit = cache.get(key); if (hit) return hit;
+    const { autoTranslationTargets } = await import('./countryContent');
+    const source = autoTranslationTargets(data.country, data.lang).slice(0, 80);
+    if (!source.length) { cache.set(key, {}); return {}; }
+    const { generateResponse } = await import('@lovable.dev/ai-gateway');
+    try {
+      const res = await generateResponse({
+        model: 'openai/gpt-6-astra',
+        instructions: `Traduis chaque texte du tableau JSON vers le ${LANG_NAMES[data.lang]}. Ce sont des libellés administratifs de création d'entreprise. Garde tels quels les sigles, noms propres d'organismes, numéros de formulaires et noms de lois ; tu peux ajouter la traduction d'un nom d'organisme entre parenthèses. Ne rajoute aucune information. Réponds uniquement par un tableau JSON de chaînes, dans le même ordre et de même longueur.`,
+        input: [{ role: 'user' as const, content: JSON.stringify(source) }],
+      });
+      const out = res.output.flatMap(o => o.type === 'message' ? o.content : []).map(c => c.type === 'output_text' ? c.text : '').join('');
+      const arr = JSON.parse(out.slice(out.indexOf('['), out.lastIndexOf(']') + 1)) as unknown;
+      if (!Array.isArray(arr) || arr.length !== source.length || !arr.every(x => typeof x === 'string' && x.trim())) return {};
+      const map = Object.fromEntries(source.map((s, i) => [s, String(arr[i]).slice(0, 400)]));
+      cache.set(key, map);
+      return map;
+    } catch (e) { console.error('country content translate', e); return {}; }
+  });
