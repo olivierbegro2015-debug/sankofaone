@@ -2,12 +2,18 @@ import { AdminDashboard } from './AdminDashboard';
 import './adminDashboard.css';
 import { L, appLocale } from './appI18n';
 // @ts-nocheck -- ported from the original codebase, which used a looser TypeScript config
-import { useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
 import { ArrowRight, Building2, Check, ChevronDown, FileCheck2, FileText, LoaderCircle, RotateCcw, ShieldCheck, Users } from 'lucide-react';
 import { request } from './api';
 import { KIND_LABELS, STATUS_LABELS, type AdminOverview, type AdminReviewItem } from './types';
 import './records.css';
 import { StaffFormalization } from './StaffFormalization';
+import { AdminPartners } from './AdminPartners';
+import { C5Head, CountryFlag } from './v5/Shell';
+import { dossierReference } from './v5/track';
+import { BUCKET_LABEL, classify, counters, operatorChecklist, priority, type QueueBucket } from './operatorQueue';
+import { ALL_CAPABILITIES } from './countryCapability';
+import { countryName } from './countries';
 
 const date = (value: string) => new Date(value).toLocaleDateString(appLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -42,37 +48,71 @@ export function AdminView() {
     finally { setPending(null); }
   };
 
-  return <section className="one-r-section" aria-label="Administration Legalis Africa">
-    <div className="one-r-section-head"><div><h2>Supervision des opérations</h2><p>Vue temps réel de la plateforme et file de revue des dossiers clients.</p></div><span className="one-status"><ShieldCheck size={13} /> Équipe Legalis Africa</span></div>
+  const [tab, setTab] = useState<'queue' | 'packs' | 'stats' | 'partners'>('queue');
+  const [filter, setFilter] = useState<QueueBucket | 'ALL'>('ALL');
+  const active = queue.filter(i => classify(i) !== 'DONE');
+  const count = counters(queue);
+  const shown = (filter === 'ALL' ? active : queue.filter(i => classify(i) === filter));
+  const tabs = [['queue', 'File des dossiers'], ['packs', 'Country Packs'], ['stats', 'Statistiques'], ['partners', 'Partenaires']] as const;
+
+  return <section className="c5-bo" aria-label="Administration Legalis Africa">
+    <C5Head eyebrow={L('Back-office · Legalis Africa')} title={tab === 'packs' ? L('Country Packs — 54 pays') : L('Centre opérateur')} sub={tab === 'packs' ? L('Les règles nationales sont activées seulement après validation juridique, sources officielles et version datée.') : L('Les dossiers sont classés par priorité, pays et niveau de vérification.')} />
+    <div className="c5-auth-tabs" role="tablist" aria-label={L('Rubriques')}>{tabs.map(([id, label]) => <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{L(label)}</button>)}</div>
     {error && <div className="one-r-error" role="alert">{error}</div>}
     {notice && <div className="one-r-success" role="status"><Check size={16} />{notice}</div>}
-    <AdminDashboard />
-    {overview && <div className="one-metrics" style={{ marginBottom: 24 }}>
-      <div className="one-metric"><span className="one-metric-label"><Building2 size={16} />Entreprises</span><strong>{overview.businesses}</strong><small>Enregistrées sur la plateforme</small></div>
-      <div className="one-metric"><span className="one-metric-label"><Users size={16} />Comptes clients</span><strong>{overview.users}</strong><small>Profils créés</small></div>
-      <div className="one-metric"><span className="one-metric-label"><FileText size={16} />Dossiers en revue</span><strong>{overview.inReview}</strong><small>En attente d’une décision</small></div>
-      <div className="one-metric"><span className="one-metric-label"><FileCheck2 size={16} />Dossiers générés</span><strong>{overview.generated}</strong><small>PDF de formalisation produits</small></div>
-    </div>}
-    <div className="one-r-section-head"><div><h2>File de revue</h2><p>Dossiers soumis par les clients, à valider ou à renvoyer.</p></div><span className="one-r-count">{queue.length} dossier{queue.length !== 1 ? 's' : ''}</span></div>
-    {!queue.length ? <div className="one-r-empty"><div><FileCheck2 size={30} /></div><h3>Aucun dossier en attente</h3><p>Les dossiers soumis par les clients apparaîtront ici dès leur demande de revue.</p></div> : <div className="one-r-records">
-      <div className="one-r-table-head"><span>Dossier</span><span>Entreprise</span><span>Soumis le</span><span>Décision</span></div>
-      {queue.map(item => {
-        const open = expanded === item.id;
-        return <article className={`one-r-record ${open ? 'one-r-record-open' : ''}`} key={item.id}>
-          <div className="one-r-record-row">
-            <button className="one-r-record-name" aria-expanded={open} onClick={() => setExpanded(open ? null : item.id)}><div className="one-r-record-icon"><FileText size={18} /></div><span><strong>{item.title}</strong><small>{KIND_LABELS[item.kind]}</small></span><ChevronDown size={16} className={open ? 'one-r-rotated' : ''} /></button>
-            <span className="one-r-record-date">{item.businessName}</span>
-            <span className="one-r-record-date">{date(item.updatedAt)}</span>
-            <div className="one-r-record-actions">{item.kind === 'formalizations' && <button className="one-r-btn one-r-small" onClick={() => setExpanded(open ? null : item.id)}>{open ? 'Fermer' : 'Traiter le dossier'}</button>}{item.kind !== 'formalizations' && <>
-              <button className="one-r-btn one-r-small" disabled={pending === item.id} onClick={() => decide(item, 'APPROVED')}>{pending === item.id ? <LoaderCircle size={15} className="one-r-spin" /> : <Check size={15} />}Valider</button>
-              <button className="one-r-btn one-r-small" disabled={pending === item.id} onClick={() => decide(item, 'DRAFT')}><RotateCcw size={15} />Renvoyer</button>
-            </>} </div>
-          </div>
-          {open && <div className="one-r-detail">{item.kind === 'formalizations' ? <StaffFormalization item={item} onRefresh={() => void load()} /> : <><label className="one-r-field">Motif de la décision<textarea value={reviewNotes[item.id] ?? ''} onChange={e => setReviewNotes(previous => ({ ...previous, [item.id]: e.target.value }))} /></label><div className="one-r-detail-grid">{Object.entries(item.data).filter(([, v]) => v !== '' && v !== undefined).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{typeof v === 'boolean' ? (v ? 'Oui' : 'Non') : String(v)}</dd></div>)}<div><dt>Statut</dt><dd>{STATUS_LABELS[item.status] ?? item.status}</dd></div><div><dt>Référence</dt><dd className="one-r-reference">{item.id}</dd></div></div>
-            <div className="one-r-detail-foot"><span><ShieldCheck size={14} /> Chaque décision est journalisée et notifiée au client.</span><div><button className="one-r-btn one-r-small" onClick={() => decide(item, 'APPROVED')} disabled={pending === item.id}>Valider le dossier <ArrowRight size={14} /></button></div></div>
-          </>}</div>}
-        </article>;
-      })}
-    </div>}
+
+    {tab === 'queue' && <>
+      <div className="c5-cards c5-counters">
+        {([['Nouveaux', count.nouveaux, 'TO_QUALIFY'], ['À contrôler', count.aControler, 'STANDARD_CHECK'], ['Exceptions', count.exceptions, 'LEGAL_EXCEPTION'], ['Preuves', count.preuves, 'AWAITING_AUTHORITY']] as const).map(([label, n, b]) => <button key={label} className={`c5-card c5-counter ${filter === b ? 'active' : ''}`} onClick={() => setFilter(filter === b ? 'ALL' : b)}><span>{L(label)}</span><strong>{n}</strong></button>)}
+      </div>
+      {!shown.length ? <div className="c5-panel"><h2 className="c5-panel-title">{L('Aucun dossier en attente')}</h2><p className="c5-note">{L('Les dossiers soumis par les clients apparaîtront ici dès leur demande de revue.')}</p></div> : <div className="c5-table-wrap"><table className="c5-table">
+        <thead><tr><th>{L('Dossier')}</th><th>{L('Pays')}</th><th>{L('Statut')}</th><th>{L('Priorité')}</th><th>{L('Action')}</th></tr></thead>
+        <tbody>{shown.map(item => {
+          const open = expanded === item.id; const bucket = classify(item); const prio = priority(item);
+          return <Fragment key={item.id}><tr>
+            <td><strong>{dossierReference(item.id)}</strong><small className="c5-td-sub">{item.title} · {item.businessName} · {date(item.updatedAt)}</small></td>
+            <td>{item.business?.country ? <span className="c5-td-country"><CountryFlag code={item.business.country} className="c5-flag-sm" />{countryName(item.business.country)}</span> : L('À qualifier')}</td>
+            <td><span className={`c5-badge ${bucket === 'LEGAL_EXCEPTION' || bucket === 'TO_QUALIFY' ? 'warm' : ''}`}>{L(BUCKET_LABEL[bucket])}</span></td>
+            <td><span className={prio === 'Haute' ? 'c5-prio-high' : ''}>{L(prio)}</span></td>
+            <td><button className="c5-btn small secondary" aria-expanded={open} onClick={() => setExpanded(open ? null : item.id)}>{open ? L('Fermer') : bucket === 'PROOF_TO_VERIFY' || bucket === 'AWAITING_AUTHORITY' ? L('Vérifier') : L('Traiter')}</button></td>
+          </tr>
+          {open && <tr className="c5-td-detail"><td colSpan={5}>
+            <div className="c5-split">
+              <div className="c5-panel">
+                <p className="c5-eyebrow">{L('Traitement dossier')} · {dossierReference(item.id)}</p>
+                <h2 className="c5-panel-title">{item.title}</h2>
+                {item.kind === 'formalizations' ? <StaffFormalization item={item} onRefresh={() => void load()} /> : <><label className="c5-field">{L('Motif de la décision')}<textarea value={reviewNotes[item.id] ?? ''} onChange={e => setReviewNotes(previous => ({ ...previous, [item.id]: e.target.value }))} /></label><div className="one-r-detail-grid">{Object.entries(item.data).filter(([, v]) => v !== '' && v !== undefined).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{typeof v === 'boolean' ? (v ? 'Oui' : 'Non') : String(v)}</dd></div>)}<div><dt>Statut</dt><dd>{STATUS_LABELS[item.status] ?? item.status}</dd></div></div>
+                  <div className="c5-actions"><button className="c5-btn" disabled={pending === item.id} onClick={() => decide(item, 'APPROVED')}>{pending === item.id ? <LoaderCircle size={15} className="one-r-spin" /> : <Check size={15} />}{L('Valider')}</button><button className="c5-btn secondary" disabled={pending === item.id} onClick={() => decide(item, 'DRAFT')}><RotateCcw size={15} />{L('Renvoyer')}</button></div></>}
+              </div>
+              <div className="c5-panel">
+                <h2 className="c5-panel-title">{L('Contrôle')}</h2>
+                <ol className="c5-timeline">{operatorChecklist(item).map((c, i) => <li key={c.label} className={c.state}><b>{c.state === 'done' ? '✓' : i + 1}</b><div><strong>{L(c.label)}</strong></div></li>)}</ol>
+                <p className="c5-note"><ShieldCheck size={14} /> {L('Chaque décision est journalisée et notifiée au client. Aucun dépôt automatique sans convention signée.')}</p>
+              </div>
+            </div>
+          </td></tr>}</Fragment>;
+        })}</tbody>
+      </table></div>}
+    </>}
+
+    {tab === 'packs' && <>
+      <div className="c5-table-wrap"><table className="c5-table">
+        <thead><tr><th>{L('Pays')}</th><th>{L('Base')}</th><th>{L('Niveau')}</th><th>{L('Modèles')}</th><th>{L('Dépôt automatique')}</th></tr></thead>
+        <tbody>{ALL_CAPABILITIES.map(c => <tr key={c.code}><td><span className="c5-td-country"><CountryFlag code={c.code} className="c5-flag-sm" />{c.name}</span><small className="c5-td-sub">{c.authority ?? '—'}{c.authority && !c.authorityConfirmed ? ` · ${L('à confirmer')}` : ''}</small></td><td>{c.legalBase === 'OHADA' ? 'OHADA' : L('National')}</td><td><span className={`c5-badge ${c.level === 'PILOT' ? '' : 'warm'}`}>{c.level === 'PILOT' ? L('Pilote') : L('Assisté')}</span></td><td>{c.templates === 'VERSIONED' ? L('Versionnés') : c.templates === 'UNIFORM_ACTS_ONLY' ? L('Actes uniformes OHADA') : L('Aucun')}</td><td><span className="c5-badge warm">{L('Bloqué')}</span></td></tr>)}</tbody>
+      </table></div>
+      <p className="c5-note">{L('Le dépôt automatique reste bloqué sans convention signée et connecteur autorisé. Les 37 pays hors OHADA ne reçoivent aucun modèle OHADA transposé.')}</p>
+    </>}
+
+    {tab === 'stats' && <>
+      <AdminDashboard />
+      {overview && <div className="c5-cards c5-counters">
+        <div className="c5-card c5-counter"><span><Building2 size={15} /> {L('Entreprises')}</span><strong>{overview.businesses}</strong></div>
+        <div className="c5-card c5-counter"><span><Users size={15} /> {L('Comptes clients')}</span><strong>{overview.users}</strong></div>
+        <div className="c5-card c5-counter"><span><FileText size={15} /> {L('Dossiers en revue')}</span><strong>{overview.inReview}</strong></div>
+        <div className="c5-card c5-counter"><span><FileCheck2 size={15} /> {L('Dossiers générés')}</span><strong>{overview.generated}</strong></div>
+      </div>}
+    </>}
+
+    {tab === 'partners' && <AdminPartners />}
   </section>;
 }

@@ -286,3 +286,17 @@
   .c5-pill { padding: 7px 9px; }
   .c5-top-right { gap: 6px; }
 }
+
+/* ---------- Back-office (P16–P18) ---------- */
+.c5-bo > * + * { margin-top: 18px; }
+.c5-counters { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.c5 .c5-counter { display: grid; gap: 6px; text-align: left; font: inherit; cursor: pointer; border: 1px solid var(--c5-line); }
+.c5 .c5-counter span { font-size: 12.5px; color: var(--c5-muted); font-weight: 700; display: inline-flex; gap: 6px; align-items: center; }
+.c5 .c5-counter strong { font-size: 28px; font-family: var(--one-font-heading); color: var(--c5-ink); }
+.c5 .c5-counter.active { border: 2px solid var(--c5-accent); background: var(--c5-soft); }
+.c5-td-sub { display: block; color: var(--c5-muted); font-size: 12px; margin-top: 3px; }
+.c5-td-country { display: inline-flex; gap: 7px; align-items: center; white-space: nowrap; }
+.c5-prio-high { color: var(--c5-accent); font-weight: 800; }
+.c5-td-detail > td { background: var(--c5-canvas); }
+.c5 .c5-table textarea { min-height: 80px; }
+@media (max-width: 860px) { .c5-counters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
