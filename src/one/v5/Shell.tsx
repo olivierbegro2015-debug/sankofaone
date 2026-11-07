@@ -101,7 +101,6 @@ export function C5Shell({ active, country, onNav, lang, setLang, children, staff
         {business}
         {items.map(n => <button key={n.id} className={`c5-link ${active === n.id ? 'active' : ''}`} aria-current={active === n.id ? 'page' : undefined} onClick={() => go(n.id)}><n.icon size={17} />{n.label}{n.id === 'dossiers' && documentsCount ? <span className="c5-count">{documentsCount}</span> : null}</button>)}
         <div className="c5-side-bottom">
-          <select className="c5-select" style={{ display: 'none' }} aria-hidden tabIndex={-1} />
           <button className={`c5-link ${active === 'settings' ? 'active' : ''}`} onClick={() => go('settings')}><Settings size={17} />{L('Aide / paramètres')}</button>
         </div>
       </aside>
