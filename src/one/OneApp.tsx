@@ -108,7 +108,7 @@ export default function OneApp() {
   useEffect(() => {
     let live = true;
     const load = async (signedIn: boolean) => {
-      if (!signedIn) { clearOfflinePrivateData(); if (live) { setSession(null); setWorkspace(null); setActiveId(''); setInitializing(false); } return; }
+      if (!signedIn) { clearOfflinePrivateData(); if (live) { setSession(null); setSmsGate(null); setWorkspace(null); setActiveId(''); setInitializing(false); } return; }
       try {
         const sms = await smsStatus().catch(() => null);
         if (sms?.enabled && !sms.sessionVerified) { if (live) { setSmsGate(sms.phone); setInitializing(false); } return; }
