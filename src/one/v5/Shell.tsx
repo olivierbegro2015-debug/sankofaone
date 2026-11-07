@@ -14,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/u
 import './strings';
 import './theme.css';
 import './v31.css';
+import './pages.css';
 
 export type C5Nav = 'home' | 'create' | 'manage' | 'secure' | 'grow' | 'djeli' | 'dossiers' | 'countries' | 'backoffice' | 'settings';
 /** Pages reached from the left menu by direct link (public pages, also open to signed-in users). */

@@ -1,0 +1,23 @@
+// Browser-safe list of partner professions (keys match the engine's partner_applications.profession values).
+export const PROFESSION_LABELS: Record<string, string> = {
+  notaire: 'Notaire', avocat: 'Avocat', conseiller_juridique: 'Conseiller juridique agréé', commissaire_justice: 'Commissaire de justice',
+  expert_comptable: 'Expert-comptable', cabinet_gestion: 'Cabinet de gestion agréé', marketplace: 'Marketplace', courtier_assurance: 'Courtier en assurance',
+};
+
+/** Partner journey shown on /partenaires — separate from the Sankofa One client journey. */
+export const PARTNER_STEPS = ['Mon compte', 'Ma profession', 'Mon cabinet', 'Envoi', 'Vérification'] as const;
+
+export type PartnerDraft = { profession: string; organization: string; country: string; registrationNumber: string; phone: string; message: string };
+
+/** Step-by-step checks; the engine re-validates on submission. */
+export function partnerDraftErrors(d: PartnerDraft, step: 'profession' | 'cabinet' | 'envoi', certified = false): string[] {
+  const e: string[] = [];
+  if (!(d.profession in PROFESSION_LABELS)) e.push('Choisis ta profession.');
+  if (step === 'profession') return e;
+  if (d.organization.trim().length < 2) e.push('Indique le nom de ton cabinet ou de ton entreprise.');
+  if (d.registrationNumber.trim().length < 2) e.push('Indique ton numéro d’inscription à l’ordre, d’agrément ou d’immatriculation.');
+  if (d.phone.replace(/[^\d]/g, '').length < 6) e.push('Indique un numéro de téléphone joignable.');
+  if (!/^[A-Z]{2}$/.test(d.country)) e.push('Choisis ton pays d’exercice.');
+  if (step === 'envoi' && !certified) e.push('Confirme l’exactitude de tes informations et accepte leur vérification.');
+  return e;
+}

@@ -7,10 +7,8 @@ import { PartnerPortfolio } from './AdvisorAccess';
 import { PartnerAppointments } from './ExpertAppointments';
 import { PartnerServices } from './Marketplace';
 
-export const PROFESSION_LABELS: Record<string, string> = {
-  notaire: 'Notaire', avocat: 'Avocat', conseiller_juridique: 'Conseiller juridique agréé', commissaire_justice: 'Commissaire de justice',
-  expert_comptable: 'Expert-comptable', cabinet_gestion: 'Cabinet de gestion agréé', marketplace: 'Marketplace', courtier_assurance: 'Courtier en assurance',
-};
+import { PROFESSION_LABELS } from './partnerProfessions';
+export { PROFESSION_LABELS };
 
 type Application = { profession: string; organization: string; country: string; registrationNumber: string; phone: string; message: string | null; status: 'PENDING' | 'APPROVED' | 'REJECTED'; reviewNote: string | null } | null;
 
