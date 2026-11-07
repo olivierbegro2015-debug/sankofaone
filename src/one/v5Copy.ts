@@ -10,7 +10,7 @@ export interface V5Copy {
   receiveTitle: string; receiveOhada: string[]; receiveOther: string[]; receiveNote: string;
   tiles: [string, string][];
   dossier: string; dossierRunning: string; dossierDone: string; stepOf: (n: number) => string;
-  modulesTitle: string; modulesSub: string; modules: [string, string][];
+  modulesTitle: string; modulesSub: string; modules: [string, string][]; plansLabel: string;
   platformsTitle: string; platforms: [string, string][]; soon: string;
   backTitle: string; back: string[];
   audiences: string[];
@@ -31,7 +31,8 @@ const fr: V5Copy = {
   tiles: [['Formaliser', 'mon activité'], ['Gérer', 'mon entreprise'], ['Sécuriser', 'juridique'], ['Développer', 'financement']],
   dossier: 'Mon dossier', dossierRunning: 'En cours de formalisation', dossierDone: 'Entreprise formalisée', stepOf: n => `Étape ${n} sur 5`,
   modulesTitle: 'Modules complémentaires', modulesSub: 'simples et performants',
-  modules: [['My Business', 'Gestion et compta simplifiée'], ['Fiscalis', 'Mes obligations fiscales'], ['Juridique', 'Contrats et actes automatisés'], ['Agora', 'Registre, CA / AG'], ['Financement', 'Accès et dossier bancable'], ['Réseau', 'Experts et partenaires'], ['Agréments', 'Autorisations et licences'], ['Croissance', 'Marchés, opportunités']],
+  modules: [['Factures & ventes', 'Gérer · My Business'], ['Fiscalis & échéances', 'Gérer · obligations fiscales'], ['Comptabilité', 'Gérer · trésorerie et TVA'], ['Contrats', 'Sécuriser · bibliothèque et revue'], ['Agréments', 'Sécuriser · autorisations et licences'], ['Registre légal', 'Sécuriser · associés et décisions'], ['Veille & conformité', 'Sécuriser · échéances juridiques'], ['Dossiers de financement', 'Développer · Bankability'], ['Opportunités & CRM', 'Développer · Business Growth'], ['Experts & marketplace', 'Rendez-vous et services']],
+  plansLabel: 'Abonnement',
   platformsTitle: 'Disponible partout', platforms: [['Ordinateur', 'Complet et professionnel'], ['Mobile', 'Android et iOS, fluide'], ['WhatsApp', 'Conversationnel']], soon: 'Bientôt',
   backTitle: 'Automatisation back-office', back: ['Génération automatique des documents (statuts, formulaires, PV)', 'Contrôles de conformité (OHADA et droit national)', 'Suivi du dépôt et des preuves officielles', 'Notifications automatiques (SMS, e-mail)', 'Archivage sécurisé et traçabilité'],
   audiences: ['Pour les entrepreneurs du secteur informel', 'Pour les TPE, PME et start-up', 'Pour les OSC et associations', 'En Côte d’Ivoire et dans 54 pays'],
@@ -52,7 +53,8 @@ const en: V5Copy = {
   tiles: [['Formalize', 'my activity'], ['Manage', 'my company'], ['Secure', 'legal'], ['Grow', 'financing']],
   dossier: 'My file', dossierRunning: 'Formalization in progress', dossierDone: 'Company formalized', stepOf: n => `Step ${n} of 5`,
   modulesTitle: 'Additional modules', modulesSub: 'simple and powerful',
-  modules: [['My Business', 'Simple management & accounting'], ['Fiscalis', 'My tax obligations'], ['Legal', 'Automated contracts & deeds'], ['Agora', 'Register, board / AGM'], ['Financing', 'Bankable file'], ['Network', 'Experts & partners'], ['Permits', 'Authorizations & licences'], ['Growth', 'Markets, opportunities']],
+  modules: [['Invoices & sales', 'Manage · My Business'], ['Fiscalis & deadlines', 'Manage · tax obligations'], ['Accounting', 'Manage · cash & VAT'], ['Contracts', 'Secure · library & review'], ['Permits', 'Secure · authorizations & licences'], ['Legal register', 'Secure · partners & decisions'], ['Monitoring & compliance', 'Secure · legal deadlines'], ['Financing files', 'Grow · Bankability'], ['Opportunities & CRM', 'Grow · Business Growth'], ['Experts & marketplace', 'Appointments & services']],
+  plansLabel: 'Plan',
   platformsTitle: 'Available everywhere', platforms: [['Computer', 'Complete and professional'], ['Mobile', 'Android and iOS'], ['WhatsApp', 'Conversational']], soon: 'Soon',
   backTitle: 'Back-office automation', back: ['Automatic document generation (articles, forms, minutes)', 'Compliance checks (OHADA and national law)', 'Filing and official proof tracking', 'Automatic notifications (SMS, email)', 'Secure archiving and traceability'],
   audiences: ['For informal-sector entrepreneurs', 'For micro, small businesses & start-ups', 'For NGOs and associations', 'In Côte d’Ivoire and 54 countries'],
@@ -74,6 +76,8 @@ const pt: V5Copy = {
   tiles: [['Formalizar', 'a minha atividade'], ['Gerir', 'a minha empresa'], ['Proteger', 'jurídico'], ['Desenvolver', 'financiamento']],
   dossier: 'O meu dossiê', dossierRunning: 'Formalização em curso', dossierDone: 'Empresa formalizada', stepOf: n => `Etapa ${n} de 5`,
   modulesTitle: 'Módulos complementares', modulesSub: 'simples e eficazes',
+  modules: [['Faturas e vendas', 'Gerir · My Business'], ['Fiscalis e prazos', 'Gerir · obrigações fiscais'], ['Contabilidade', 'Gerir · tesouraria e IVA'], ['Contratos', 'Proteger · biblioteca e revisão'], ['Licenças', 'Proteger · autorizações e licenças'], ['Registo legal', 'Proteger · sócios e decisões'], ['Vigilância e conformidade', 'Proteger · prazos jurídicos'], ['Dossiês de financiamento', 'Desenvolver · Bankability'], ['Oportunidades e CRM', 'Desenvolver · Business Growth'], ['Especialistas e marketplace', 'Consultas e serviços']],
+  plansLabel: 'Assinatura',
   platformsTitle: 'Disponível em todo o lado', soon: 'Em breve',
   nav: ['Início', 'Dossiês', 'Novo', 'Ajuda', 'Perfil'],
 };
@@ -92,6 +96,8 @@ const es: V5Copy = {
   tiles: [['Formalizar', 'mi actividad'], ['Gestionar', 'mi empresa'], ['Proteger', 'jurídico'], ['Desarrollar', 'financiación']],
   dossier: 'Mi expediente', dossierRunning: 'Formalización en curso', dossierDone: 'Empresa formalizada', stepOf: n => `Etapa ${n} de 5`,
   modulesTitle: 'Módulos complementarios', modulesSub: 'sencillos y eficaces',
+  modules: [['Facturas y ventas', 'Gestionar · My Business'], ['Fiscalis y plazos', 'Gestionar · obligaciones fiscales'], ['Contabilidad', 'Gestionar · tesorería e IVA'], ['Contratos', 'Proteger · biblioteca y revisión'], ['Licencias', 'Proteger · autorizaciones y licencias'], ['Registro legal', 'Proteger · socios y decisiones'], ['Vigilancia y cumplimiento', 'Proteger · plazos jurídicos'], ['Expedientes de financiación', 'Desarrollar · Bankability'], ['Oportunidades y CRM', 'Desarrollar · Business Growth'], ['Expertos y marketplace', 'Citas y servicios']],
+  plansLabel: 'Suscripción',
   platformsTitle: 'Disponible en todas partes', soon: 'Pronto',
   nav: ['Inicio', 'Expedientes', 'Nuevo', 'Ayuda', 'Perfil'],
 };
@@ -110,6 +116,8 @@ const ar: V5Copy = {
   tiles: [['تقنين', 'نشاطي'], ['إدارة', 'شركتي'], ['حماية', 'قانونية'], ['تطوير', 'التمويل']],
   dossier: 'ملفي', dossierRunning: 'التقنين قيد التنفيذ', dossierDone: 'الشركة مسجّلة', stepOf: n => `المرحلة ${n} من 5`,
   modulesTitle: 'وحدات إضافية', modulesSub: 'بسيطة وفعّالة',
+  modules: [['الفواتير والمبيعات', 'إدارة · My Business'], ['Fiscalis والمواعيد', 'إدارة · الالتزامات الضريبية'], ['المحاسبة', 'إدارة · الخزينة والضريبة'], ['العقود', 'تأمين · المكتبة والمراجعة'], ['التراخيص', 'تأمين · التصاريح والرخص'], ['السجل القانوني', 'تأمين · الشركاء والقرارات'], ['اليقظة والامتثال', 'تأمين · المواعيد القانونية'], ['ملفات التمويل', 'تطوير · Bankability'], ['الفرص وإدارة العملاء', 'تطوير · Business Growth'], ['الخبراء والسوق', 'المواعيد والخدمات']],
+  plansLabel: 'الاشتراك',
   platformsTitle: 'متاح في كل مكان', soon: 'قريبًا',
   nav: ['الرئيسية', 'الملفات', 'جديد', 'مساعدة', 'حسابي'],
 };

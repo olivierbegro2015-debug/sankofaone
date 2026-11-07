@@ -1,6 +1,6 @@
 // V5 dashboard (model "Cahier de charges V3.1"): hero + 5 visible steps, four intent tiles,
 // dossier progress, receipts and complementary modules. Navigation only; no business rule here.
-import { ArrowRight, Award, BadgeCheck, BarChart3, Calculator, Check, ChevronRight, Coins, FilePen, Fingerprint, Folder, Headphones, Home, Layers, LineChart, MonitorSmartphone, Plus, Rocket, Scale, ShieldCheck, Target, TrendingUp, User, Users, Network } from 'lucide-react';
+import { ArrowRight, Award, BadgeCheck, BarChart3, Calculator, Check, ChevronRight, Coins, FilePen, Fingerprint, Folder, Headphones, Home, Layers, LineChart, MonitorSmartphone, Plus, Rocket, Scale, ShieldCheck, Target, TrendingUp, User, Users, Network, Wallet, BookOpen, Eye } from 'lucide-react';
 import heroImage from '@/assets/v5-hero-entrepreneure.jpg';
 import type { ResourceKind, Space, Workspace } from './types';
 import { formalizationProgress } from './insights';
@@ -12,8 +12,11 @@ import './v5.css';
 export const STEP_ICONS = [Target, Fingerprint, Layers, FilePen, BadgeCheck];
 const TILE_ICONS = [Rocket, BarChart3, ShieldCheck, TrendingUp];
 const TILE_TARGETS: Space[] = ['create', 'manage', 'secure', 'grow'];
-export const MODULE_ICONS = [MonitorSmartphone, Calculator, Scale, Users, Coins, Network, Award, LineChart];
-const MODULE_TARGETS: [Space, ResourceKind | undefined][] = [['manage', 'invoices'], ['manage', 'obligations'], ['secure', 'contracts'], ['secure', 'registry'], ['grow', 'financing'], ['support', undefined], ['secure', 'permits'], ['grow', 'opportunities']];
+// Same modules as the previous app's tabs (Gérer / Sécuriser / Développer / Assistance); 'ledger' opens Comptabilité.
+export const MODULE_ICONS = [MonitorSmartphone, Calculator, Wallet, Scale, Award, BookOpen, Eye, Coins, LineChart, Network];
+const MODULE_TARGETS: ([Space, ResourceKind | undefined] | 'ledger')[] = [['manage', 'invoices'], ['manage', 'obligations'], 'ledger', ['secure', 'contracts'], ['secure', 'permits'], ['secure', 'registry'], ['secure', 'obligations'], ['grow', 'financing'], ['grow', 'opportunities'], ['support', undefined]];
+/** Subscription giving access (shared rules in payments.ts: TPE = Gérer, PME = Gérer + Sécuriser + Développer). */
+const MODULE_PLANS = ['TPE · PME', 'TPE · PME', 'TPE · PME', 'PME', 'PME', 'PME', 'PME', 'PME', 'PME', ''];
 
 export function StepsBand({ lang, current, doneFlags, onStep }: { lang: UiLang; current?: number; doneFlags?: boolean[]; onStep?: () => void }) {
   const c = v5Copy(lang);
@@ -45,7 +48,7 @@ export function ModulesGrid({ lang, onOpen }: { lang: UiLang; onOpen: (i: number
   const c = v5Copy(lang);
   return <section className="v5-modules" aria-label={c.modulesTitle}>
     <h2>{c.modulesTitle} <small>({c.modulesSub})</small></h2>
-    <div>{c.modules.map(([t, s], i) => { const Icon = MODULE_ICONS[i]!; return <button type="button" key={t} onClick={() => onOpen(i)} className={`m${i}`}><span><Icon size={24} /></span><strong>{t}</strong><small>{s}</small></button>; })}</div>
+    <div>{c.modules.map(([t, s], i) => { const Icon = MODULE_ICONS[i]!; return <button type="button" key={t} onClick={() => onOpen(i)} className={`m${i}`}><span><Icon size={24} /></span><strong>{t}</strong><small>{s}</small>{MODULE_PLANS[i] && <em className="v5-plan">{c.plansLabel} {MODULE_PLANS[i]}</em>}</button>; })}</div>
   </section>;
 }
 
@@ -75,7 +78,7 @@ export function V5Home({ lang, userName, workspace, country, go, onNewDossier }:
         <ReceiveCard lang={lang} country={country} />
       </div>
     </div>
-    <ModulesGrid lang={lang} onOpen={i => { const [s, k] = MODULE_TARGETS[i]!; go(s, k); }} />
+    <ModulesGrid lang={lang} onOpen={i => { const t = MODULE_TARGETS[i]!; if (t === 'ledger') onLedger(); else go(t[0], t[1]); }} />
     {!p.complete && <button type="button" className="v5-new" onClick={onNewDossier}><Plus size={18} />{c.cta}</button>}
   </div>;
 }
