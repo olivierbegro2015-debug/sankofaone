@@ -63,7 +63,6 @@ function Partners() {
     finally { setBusy(false); }
   }
   const mail = `mailto:${COMPANY.email}?subject=${encodeURIComponent('Candidature partenaire Sankofa One')}`;
-  const furthest = app ? 4 : signedIn ? 3 : 0;
 
   return <PublicShell active="partners">
     <section className="pg-hero">
@@ -77,7 +76,7 @@ function Partners() {
       <p className="c5-eyebrow">{L('Parcours partenaire')} · {Math.min(step, 4) + 1}/5</p>
       <h2 id="pt-flow" className="c5-panel-title">{L(PARTNER_STEPS[Math.min(step, 4)]!)}</h2>
       <ol className="c5-steps c5-steps-5 c5-express-steps" aria-label={L('Étapes du parcours partenaire')}>{PARTNER_STEPS.map((s, i) => {
-        const state = i === step ? 'now' : i < step || (i <= furthest && i < step) ? 'done' : '';
+        const state = i === step ? 'now' : i < step ? 'done' : '';
         return <li key={s} className={state} aria-current={i === step ? 'step' : undefined}><button type="button" className={state} disabled={busy || !(i >= 1 && i <= 3 && signedIn && !app && i <= step)} onClick={() => { setErrors([]); setStep(i); }}>{state === 'done' && <Check size={13} />}{L(s)}</button></li>;
       })}</ol>
 
