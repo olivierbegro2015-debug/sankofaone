@@ -88,7 +88,7 @@ function OscPage() {
 
       {signedIn === false && step === 0 && <p className="c5-note"><a className="c5-link-inline" href="/?mode=signin&next=/osc#acces">{L('Connecte-toi d’abord')}</a> {L('pour recevoir tes documents à la fin du parcours.')}</p>}
 
-      <div className="c5-panel c5-express-card">
+      <div className="c5-panel c5-express-card pg-flow">
         {step === 0 && <div className="pg-opts">{(Object.keys(OSC_CATEGORIES) as OscCategory[]).map(k => { const I = ICON[k]; return <button key={k} type="button" className="c5-opt" aria-pressed={cat === k} onClick={() => { setCat(k); setErrors([]); }}><I size={20} /><span>{L(OSC_CATEGORIES[k])}</span></button>; })}</div>}
 
         {step === 1 && <div className="c5-form">

@@ -80,7 +80,7 @@ function Partners() {
         return <li key={s} className={state} aria-current={i === step ? 'step' : undefined}><button type="button" className={state} disabled={busy || !(i >= 1 && i <= 3 && signedIn && !app && i <= step)} onClick={() => { setErrors([]); setStep(i); }}>{state === 'done' && <Check size={13} />}{L(s)}</button></li>;
       })}</ol>
 
-      <div className="c5-panel c5-express-card">
+      <div className="c5-panel c5-express-card pg-flow">
         {signedIn === undefined || (signedIn && app === undefined) ? <p className="c5-note">{L('Chargement…')}</p>
 
         : step === 0 ? <>
