@@ -22,8 +22,9 @@ import { FIXED_PEGS_PER_EUR, localTariff, NATIONAL_WORDS, type Rates } from './c
 import { getRates } from './exchange.functions';
 import * as Flags from 'country-flag-icons/react/3x2';
 import { NationalRequirements } from './NationalRequirements';
-import { ArrowUpRight, Diamond, LayoutGrid, Plus } from 'lucide-react';
-import { C5Card, C5Head, C5Shell, CountryFlag, publicNav, type C5Nav } from './v5/Shell';
+import { LayoutGrid, Route } from 'lucide-react';
+import { C5Head, C5Shell, CountryFlag, publicNav, type C5Nav } from './v5/Shell';
+import { AudienceBand, AutomationPanel, CtaLink, HeroV31, JourneyStrip, ModulesGrid, PlatformsPanel, ReceivePanel, SpaceTiles } from './v5/V31';
 import { countryCapability } from './countryCapability';
 import { L } from './appI18n';
 
@@ -182,23 +183,22 @@ export function Welcome({ country }: { country?: string } = {}) {
         </form>
       </section>
     </> : <>
-      <section className="c5-hero" aria-labelledby="c5-hero-title">
-        <p className="c5-eyebrow">{L('Sankofa One · Formalisation africaine')}</p>
-        <h1 id="c5-hero-title">{L('Tu exerces déjà une activité ?')} <em>{L('Donnons-lui un statut officiel.')}</em></h1>
-        <p>{L('Commerçant, artisan, agriculteur ou prestataire : commence simplement. Nous te guidons pour préparer ton dossier.')}</p>
-        <div className="c5-actions">
-          <a className="c5-btn" href={simHref}>{L('Je veux formaliser mon activité')} →</a>
-          <button className="c5-btn secondary" onClick={() => openLogin('signup')}>{L('Je démarre un projet')} →</button>
-        </div>
-        <p className="c5-note c5-hero-note">{capability?.level === 'PILOT' ? L('Pays pilote : préparation de dossiers disponible, dépôt officiel soumis à validation et preuves.') : L('Accompagnement assisté : découverte et orientation disponibles ; les démarches locales sont préparées avec un expert après validation du Country Pack.')}</p>
-      </section>
-      <h2 className="c5-section-title">{L('Un espace, de la création à la croissance')}</h2>
-      <div className="c5-cards">
-        <C5Card icon={Plus} title={L('Créer')} text={L('Formalisation, dossiers et documents')} onOpen={() => { window.location.href = simHref; }} />
-        <C5Card icon={LayoutGrid} title={L('Gérer')} text={L('Comptabilité et fiscalité')} onOpen={() => openLogin('signin')} />
-        <C5Card icon={Diamond} title={L('Sécuriser')} text={L('Vie juridique, contrats')} onOpen={() => openLogin('signin')} />
-        <C5Card icon={ArrowUpRight} title={L('Développer')} text={L('Financement, experts')} onOpen={() => openLogin('signin')} />
-      </div>
+      <HeroV31
+        eyebrow={c ? `Sankofa One · ${c.name}` : L('Sankofa One · Formalisation africaine')}
+        title={<>{L('Formalise ton activité')}<br />{L('en')} <em>{L('5 minutes')}</em></>}
+        tagline={L('Simple · Rapide · Depuis ton téléphone')}
+        actions={<><CtaLink href={simHref}>{L('Je formalise mon activité')}</CtaLink><CtaLink secondary onClick={() => openLogin('signup')}>{L('Créer mon compte')}</CtaLink></>}
+        note={capability?.level === 'PILOT' ? L('Pays pilote : ton dossier est prêt en quelques minutes ; le dépôt officiel suit après contrôle et selon les délais de l’autorité.') : L('Accompagnement assisté : découverte et orientation disponibles ; les démarches locales sont préparées avec un expert après validation du Country Pack.')}
+      ><JourneyStrip compact /></HeroV31>
+
+      <div className="v31-section-head"><span className="v31-block-icon"><Route size={18} /></span><h2>{L('Parcours de formalisation ultra-simplifié')} <small>{L('(cœur de Sankofa One)')}</small></h2></div>
+      <div className="v31-journey-row"><JourneyStrip /><ReceivePanel ohada={c ? c.ohada : true} /></div>
+
+      <div className="v31-section-head"><span className="v31-block-icon"><LayoutGrid size={18} /></span><h2>{L('Un espace, de la création à la croissance')}</h2></div>
+      <SpaceTiles onCreate={() => { window.location.href = simHref; }} onManage={() => openLogin('signin')} onSecure={() => openLogin('signin')} onGrow={() => openLogin('signin')} />
+
+      <div className="v31-duo"><AutomationPanel /><ModulesGrid onOpen={() => openLogin('signin')} /></div>
+      <PlatformsPanel />
 
       {c && <section className="c5-panel" aria-label={c.name}>
         <div className="c5-country-head"><CountryFlag code={c.code} className="c5-flag-lg" /><div><p className="c5-eyebrow">Sankofa One</p><h2>{c.name}</h2></div><span className="c5-badge">{c.ohada ? t.ohada : t.notOhada}</span>{capability && <span className="c5-badge warm">{capability.level === 'PILOT' ? L('Pilote') : L('Assisté')}</span>}</div>
@@ -219,6 +219,7 @@ export function Welcome({ country }: { country?: string } = {}) {
         {plans.map(p => <article key={p.amount} className="c5-card c5-plan"><h3>{localTariff(selectedCountry, p.amount, lang, rates)}{p.month ? ` ${w.month}` : ''}</h3><p className="c5-plan-title">{p.title}</p><ul>{p.items.map(f => <li key={f}><Check size={14} />{f}</li>)}</ul><div className="c5-card-foot">{p.mode ? <button className="c5-btn small" onClick={() => openLogin(p.mode)}>{p.cta}</button> : <a className="c5-btn small" href={p.href}>{p.cta}</a>}</div></article>)}
         <article className="c5-card c5-plan"><h3>{t.quote}</h3><p className="c5-plan-title">{t.ge}</p><ul>{t.geItems.split('|').map(f => <li key={f}><Check size={14} />{f}</li>)}</ul><div className="c5-card-foot"><button className="c5-btn small secondary" onClick={() => openLogin('signup')}>{w.devis}</button></div></article>
       </div>
+      <AudienceBand />
     </>}
   </C5Shell>;
 }
