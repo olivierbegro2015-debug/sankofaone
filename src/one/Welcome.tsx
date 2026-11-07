@@ -7,7 +7,6 @@ import './one.css';
 import './africa.css';
 import './welcome.css';
 import './noir.css';
-import atelierImage from '@/assets/entrepreneurs-afrique.jpg';
 import logoImage from '@/assets/sankofa-one-logo-bright.png';
 import { COUNTRIES, NATIONAL_FORMALIZATION } from './countries';
 import { flagBand } from './flags';
