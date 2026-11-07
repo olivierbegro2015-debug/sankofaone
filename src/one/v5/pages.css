@@ -83,3 +83,4 @@
 
 /* Side menu: « Découvrir » links use exactly the same type as « Accueil » and the other spaces. */
 aside a.c5-link, aside button.c5-link { font-family: var(--one-font-body, inherit); font-size: 16px; font-weight: 400; letter-spacing: normal; }
+aside .c5-link > svg { flex-shrink: 0; }
