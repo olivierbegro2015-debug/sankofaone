@@ -9,7 +9,15 @@
 - [x] Lot 3 : écrans connexion (étape WhatsApp), Mon compte → Sécurité (numéro, changement renforcé, désactivation, historique, déconnexion de tous les appareils).
 - [x] Back-office : réglages du canal (activation, pays, durée, plafonds, mode test) et suivi des envois.
 - [ ] Bloqué (externe) : compte Meta vérifié, modèle d'authentification approuvé, secrets WhatsApp ; pilote opérateurs Orange/MTN/Moov.
-- [ ] Plus tard : inscription et connexion par numéro WhatsApp seul (parcours primaire dédié), TOTP/passkey.
+- [x] Inscription et connexion avec un seul numéro WhatsApp (code WhatsApp, compte lié au numéro) — s'active dès que les secrets Meta et le modèle approuvé sont en place.
+- [x] Niveau de service par pays (information / accompagnement / exécution) sur les pages pays.
+- [x] Statut juridique visible de chaque document dans Mes dossiers.
+- [x] Prochaine action utile justifiée sur le tableau de bord.
+- [x] Profil « Mon activité en cours de formalisation » jusqu'à la preuve officielle.
+- [x] Passeport de confiance (déclaré / justificatif / vérifié / officiel), indicateur interne.
+- [x] Back-office → Supervision : intégrations, versions des règles, règles nationales et traductions automatiques à relire.
+- [x] Retrait de l'adresse d'un autre projet dans les liens de suivi et les applis mobiles (adresse publique explicite).
+- [ ] Bloqué (externe) : SANKOFA_PUBLIC_URL / SANKOFA_MOBILE_URL à renseigner après publication ; TOTP/passkey plus tard.
 ### Cahier additionnel consolidé (sécurité, conformité, accompagnement)
 - [x] Politique de confidentialité + espace « Mes données » (consentements, export, suppression).
 - [ ] Niveaux de service par pays : Information / Accompagnement / Exécution, affichés au choix du pays.
