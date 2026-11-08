@@ -85,3 +85,13 @@ export async function securityEvent(db: Db, e: { userId?: string | null; subject
   const { error } = await db.from('auth_security_events').insert({ user_id: e.userId ?? null, subject_hash: e.subject ? (await sha256Hex(`subject:${e.subject}`)).slice(0, 32) : null, event: e.event.slice(0, 40), result: e.result, error_category: e.error?.slice(0, 60) ?? null, flags: e.flags ?? {} });
   if (error) console.error('security event insert', error.code);
 }
+
+/** Daily retention: sent codes after 30 days, security journal after 12 months (see DATA_REGISTER in privacy.ts). */
+export async function purgeSecurityData(db: Db): Promise<{ purged: true }> {
+  const days = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
+  for (const [table, before] of [['auth_challenges', days(30)], ['sms_codes', days(30)], ['whatsapp_link_codes', days(30)], ['auth_security_events', days(365)]] as const) {
+    const { error } = await db.from(table).delete().lt('created_at', before);
+    if (error) console.error(`purge ${table} failed: ${error.code}`);
+  }
+  return { purged: true };
+}
