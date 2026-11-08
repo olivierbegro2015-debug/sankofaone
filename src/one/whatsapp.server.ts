@@ -181,6 +181,19 @@ async function handleMessage(db: Db, m: IncomingMessage) {
 
 type WebhookPayload = { object?: unknown; entry?: { changes?: { field?: unknown; value?: { metadata?: { phone_number_id?: unknown }; messages?: IncomingMessage[]; statuses?: { id?: unknown; status?: unknown; errors?: { code?: unknown }[] }[]; errors?: { code?: unknown }[] } }[] }[] };
 
+/** Delivery status of a security-code message: informative only, it never validates a code. */
+async function trackOtpDelivery(db: Db, messageId: string, status: string, errorCode: string | null): Promise<void> {
+  const { nextDeliveryStatus } = await import('./authOtp');
+  const { data: ch, error } = await db.from('auth_challenges').select('id,delivery_status,country').eq('provider_message_id', messageId.slice(0, 200)).maybeSingle();
+  if (error) throw new Error(`otp status lookup failed: ${error.code}`);
+  if (!ch) return; // not a security code
+  const next = nextDeliveryStatus(ch.delivery_status, status);
+  if (next === ch.delivery_status) return;
+  const { error: upd } = await db.from('auth_challenges').update({ delivery_status: next, ...(next === 'failed' ? { delivery_error: errorCode } : {}) }).eq('id', ch.id);
+  if (upd) throw new Error(`otp status update failed: ${upd.code}`);
+  if (next === 'delivered' || next === 'failed') await db.rpc('bump_message_usage', { p_country: ch.country ?? '??', p_provider: 'whatsapp', p_category: 'authentication', p_field: next });
+}
+
 /** Processes one verified Meta delivery. Throws on database failures so Meta retries the delivery. */
 export async function processWebhook(db: Db, payload: WebhookPayload): Promise<void> {
   if (payload.object !== 'whatsapp_business_account' || !Array.isArray(payload.entry)) return;
@@ -194,7 +207,10 @@ export async function processWebhook(db: Db, payload: WebhookPayload): Promise<v
       for (const s of (v.statuses ?? []).slice(0, 100)) {
         if (typeof s.id !== 'string' || typeof s.status !== 'string') continue;
         const key = `${s.id}:${s.status}`;
-        if (await claimEvent(db, 'status', key, s.status)) await finishEvent(db, 'status', key, 'logged', s.errors?.[0]?.code != null ? String(s.errors[0].code) : null);
+        if (await claimEvent(db, 'status', key, s.status)) {
+          await trackOtpDelivery(db, s.id, s.status, s.errors?.[0]?.code != null ? String(s.errors[0].code) : null);
+          await finishEvent(db, 'status', key, 'logged', s.errors?.[0]?.code != null ? String(s.errors[0].code) : null);
+        }
       }
       for (const e of (v.errors ?? []).slice(0, 20)) {
         const key = `${String(e.code ?? 'unknown')}:${new Date().toISOString().slice(0, 13)}`;

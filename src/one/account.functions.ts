@@ -21,8 +21,11 @@ export const deleteMyAccount = createServerFn({ method: 'POST' })
     if (await secondStepMissing(supabaseAdmin, userId, sessionOf(context.claims))) return { ok: false, message: 'Confirme d’abord ton code de connexion.' };
     const steps: [string, string][] = [
       ['whatsapp_link_codes', 'user_id'], ['whatsapp_contacts', 'user_id'], ['notifications', 'user_id'],
-      ['sms_codes', 'user_id'], ['sms_verified_sessions', 'user_id'], ['sms_second_factors', 'user_id'], ['memberships', 'user_id'],
+      ['sms_codes', 'user_id'], ['sms_verified_sessions', 'user_id'], ['sms_second_factors', 'user_id'],
+      ['auth_challenges', 'user_id'], ['auth_factors', 'user_id'], ['memberships', 'user_id'],
     ];
+    // The pseudonymised security journal is kept but detached from the deleted account.
+    await supabaseAdmin.from('auth_security_events').update({ user_id: null }).eq('user_id', userId);
     for (const [table, column] of steps) {
       const { error } = await supabaseAdmin.from(table as 'notifications').delete().eq(column, userId);
       if (error) { console.error(`account deletion failed on ${table}: ${error.code}`); return { ok: false, message: 'La suppression n’a pas pu aboutir. Réessaie ou écris à Legalis Africa.' }; }
