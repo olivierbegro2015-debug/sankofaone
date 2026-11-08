@@ -1252,6 +1252,93 @@ export type Database = {
         }
         Relationships: []
       }
+      wa_identities: {
+        Row: {
+          country: string | null
+          created_at: string
+          last_login_at: string | null
+          phone_e164: string
+          phone_hash: string
+          user_id: string
+        }
+        Insert: {
+          country?: string | null
+          created_at?: string
+          last_login_at?: string | null
+          phone_e164: string
+          phone_hash: string
+          user_id: string
+        }
+        Update: {
+          country?: string | null
+          created_at?: string
+          last_login_at?: string | null
+          phone_e164?: string
+          phone_hash?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      wa_login_challenges: {
+        Row: {
+          attempts: number
+          code_hash: string
+          completed_at: string | null
+          consumed_at: string | null
+          country: string | null
+          created_at: string
+          delivery_error: string | null
+          delivery_status: string
+          expires_at: string
+          id: string
+          ip_hash: string | null
+          max_attempts: number
+          nonce_hash: string
+          phone_e164: string
+          phone_hash: string
+          provider_message_id: string | null
+          verified_at: string | null
+        }
+        Insert: {
+          attempts?: number
+          code_hash: string
+          completed_at?: string | null
+          consumed_at?: string | null
+          country?: string | null
+          created_at?: string
+          delivery_error?: string | null
+          delivery_status?: string
+          expires_at: string
+          id?: string
+          ip_hash?: string | null
+          max_attempts?: number
+          nonce_hash: string
+          phone_e164: string
+          phone_hash: string
+          provider_message_id?: string | null
+          verified_at?: string | null
+        }
+        Update: {
+          attempts?: number
+          code_hash?: string
+          completed_at?: string | null
+          consumed_at?: string | null
+          country?: string | null
+          created_at?: string
+          delivery_error?: string | null
+          delivery_status?: string
+          expires_at?: string
+          id?: string
+          ip_hash?: string | null
+          max_attempts?: number
+          nonce_hash?: string
+          phone_e164?: string
+          phone_hash?: string
+          provider_message_id?: string | null
+          verified_at?: string | null
+        }
+        Relationships: []
+      }
       whatsapp_contacts: {
         Row: {
           answers: Json
@@ -1371,8 +1458,24 @@ export type Database = {
         }
         Returns: undefined
       }
+      claim_wa_login_completion: {
+        Args: { p_id: string; p_nonce_hash: string }
+        Returns: {
+          country: string
+          phone_e164: string
+          phone_hash: string
+        }[]
+      }
       consume_auth_challenge: {
         Args: { p_hash: string; p_id: string; p_user: string }
+        Returns: {
+          attempts: number
+          exhausted: boolean
+          ok: boolean
+        }[]
+      }
+      consume_wa_login_challenge: {
+        Args: { p_hash: string; p_id: string; p_nonce_hash: string }
         Returns: {
           attempts: number
           exhausted: boolean
