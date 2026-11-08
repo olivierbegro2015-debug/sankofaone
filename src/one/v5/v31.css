@@ -225,3 +225,10 @@
 .pg-table-wrap { overflow-x: auto; }
 .c5-danger { border-color: var(--destructive); }
 .c5-btn.c5-btn-danger { background: var(--destructive); color: var(--destructive-foreground, var(--background)); display: inline-flex; align-items: center; gap: 8px; }
+
+/* Connexion par numéro WhatsApp */
+.c5-wa-login { display: grid; gap: 10px; margin-bottom: 8px; }
+.c5-wa-login > .c5-btn-wa { width: 100%; }
+.c5-otp-single { font-size: 1.6rem; letter-spacing: .5em; text-align: center; font-weight: 700; }
+.c5-or { display: flex; align-items: center; gap: 10px; color: var(--muted-foreground); font-size: .9rem; margin: 6px 0 0; }
+.c5-or::before, .c5-or::after { content: ''; flex: 1; height: 1px; background: var(--c5-line); }
