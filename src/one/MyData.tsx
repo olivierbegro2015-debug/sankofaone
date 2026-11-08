@@ -30,7 +30,7 @@ export function MyDataPanel() {
     try {
       const r = await exportMyData();
       if (!r.ok) { setError(r.message); return; }
-      const url = URL.createObjectURL(new Blob([JSON.stringify(r.data, null, 2)], { type: 'application/json' }));
+      const url = URL.createObjectURL(new Blob([r.json], { type: 'application/json' }));
       const a = document.createElement('a'); a.href = url; a.download = `sankofa-one-mes-donnees-${new Date().toISOString().slice(0, 10)}.json`; a.click(); URL.revokeObjectURL(url);
       setNotice(L('Export téléchargé.'));
     } catch { setError(L('L’export n’a pas pu être préparé. Réessaie.')); }

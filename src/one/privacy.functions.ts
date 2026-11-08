@@ -68,7 +68,7 @@ export const setConsent = createServerFn({ method: 'POST' })
 /** Everything Sankofa One holds about the user, as JSON. Business data only for companies the user owns. */
 export const exportMyData = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }): Promise<Result<{ data: unknown }>> => {
+  .handler(async ({ context }): Promise<Result<{ json: string }>> => {
     const db = await admin();
     const uid = context.userId;
     const { secondStepMissing } = await import('./authOtp.server');
@@ -105,7 +105,7 @@ export const exportMyData = createServerFn({ method: 'POST' })
         consents, consentHistory, securityFactors: factors, securityHistory: security, whatsapp, signatureRequests: signatures, documentShares: shares, referrals, newsletter,
       });
       await db.from('auth_security_events').insert({ user_id: uid, event: 'data_export', result: 'ok' });
-      return { ok: true, data };
+      return { ok: true, json: JSON.stringify(data, null, 2) };
     } catch (e) {
       console.error('data export failed', (e as Error).message);
       return { ok: false, message: 'L’export n’a pas pu être préparé. Réessaie.' };
