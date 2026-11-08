@@ -16,7 +16,7 @@ export const Route = createFileRoute('/mentions-legales')({
     <h2>Directeur de la publication</h2><p>{COMPANY.publisher}.</p>
     <h2>Hébergement</h2><p>L’application est hébergée par Lovable (Lovable Labs Incorporated) sur une infrastructure Cloudflare, Inc. (101 Townsend St, San Francisco, CA 94107, États-Unis). Les données sont stockées par l’infrastructure Lovable Cloud.</p>
     <h2>Propriété intellectuelle</h2><p>La marque Sankofa One, son logo, ses textes, modèles de documents et illustrations sont la propriété de {COMPANY.name}. Toute reproduction sans autorisation écrite est interdite.</p>
-    <h2>Données personnelles</h2><p>Les données sont traitées conformément à la loi ivoirienne n° 2013-450 du 19 juin 2013 relative à la protection des données à caractère personnel, sous le contrôle de l’ARTCI. Tu disposes d’un droit d’accès, de rectification, d’opposition et de suppression en écrivant à <a href={`mailto:${COMPANY.email}`}>{COMPANY.email}</a>.</p>
+    <h2>Données personnelles</h2><p>Les données sont traitées conformément à la loi ivoirienne n° 2013-450 du 19 juin 2013 relative à la protection des données à caractère personnel, sous le contrôle de l’ARTCI. Tu disposes d’un droit d’accès, de rectification, d’opposition et de suppression en écrivant à <a href={`mailto:${COMPANY.email}`}>{COMPANY.email}</a>, ou directement depuis Paramètres → Mes données. Voir la <a href="/confidentialite">politique de confidentialité</a>.</p>
     <h2>Nature du service</h2><p>Sankofa One prépare tes démarches et documents. Les immatriculations et actes officiels sont délivrés par les administrations compétentes (CEPICI, greffes, DGI…). Les résultats du simulateur et les réponses de Djeli sont indicatifs.</p>
   </LegalPage>,
 });
