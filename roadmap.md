@@ -11,7 +11,7 @@
 - [ ] Bloqué (externe) : compte Meta vérifié, modèle d'authentification approuvé, secrets WhatsApp ; pilote opérateurs Orange/MTN/Moov.
 - [ ] Plus tard : inscription et connexion par numéro WhatsApp seul (parcours primaire dédié), TOTP/passkey.
 ### Cahier additionnel consolidé (sécurité, conformité, accompagnement)
-- [ ] Politique de confidentialité + espace « Mes données » (consentements, export, suppression).
+- [x] Politique de confidentialité + espace « Mes données » (consentements, export, suppression).
 - [ ] Niveaux de service par pays : Information / Accompagnement / Exécution, affichés au choix du pays.
 - [ ] Qualification juridique visible des documents (en préparation → preuve officielle vérifiée).
 - [ ] Prochaine action utile (Next Best Action) justifiée sur le tableau de bord.
