@@ -89,7 +89,7 @@ export async function securityEvent(db: Db, e: { userId?: string | null; subject
 /** Daily retention: sent codes after 30 days, security journal after 12 months (see DATA_REGISTER in privacy.ts). */
 export async function purgeSecurityData(db: Db): Promise<{ purged: true }> {
   const days = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
-  for (const [table, before] of [['auth_challenges', days(30)], ['sms_codes', days(30)], ['whatsapp_link_codes', days(30)], ['auth_security_events', days(365)]] as const) {
+  for (const [table, before] of [['auth_challenges', days(30)], ['sms_codes', days(30)], ['whatsapp_link_codes', days(30)], ['wa_login_challenges', days(30)], ['auth_security_events', days(365)]] as const) {
     const { error } = await db.from(table).delete().lt('created_at', before);
     if (error) console.error(`purge ${table} failed: ${error.code}`);
   }
