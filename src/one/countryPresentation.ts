@@ -50,6 +50,6 @@ export function localThreshold(code: string, xofAmount: number, lang: UiLang, ra
 /** Currency name in the reader's language (« cedi ghanéen »), FCFA for the CFA franc zones. */
 export function currencyName(iso: string, lang: UiLang): string {
   if (isCfa(iso)) return 'FCFA';
-  try { return new Intl.DisplayNames([NUM_LOCALE[lang] === 'fr-FR' && lang === 'ar' ? 'ar' : NUM_LOCALE[lang] ?? 'fr'], { type: 'currency' }).of(iso) ?? iso; } catch { return iso; }
+  try { return new Intl.DisplayNames([lang === 'ar' ? 'ar' : NUM_LOCALE[lang] ?? 'fr-FR'], { type: 'currency' }).of(iso) ?? iso; } catch { return iso; }
 }
 export const canUseIvorianFees = (code: string) => code === 'CI';
