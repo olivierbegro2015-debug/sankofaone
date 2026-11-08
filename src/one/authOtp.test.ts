@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CHANNEL_DEFAULTS, DIAL_CODES, countryOfPhone, nextDeliveryStatus, otpSendAllowed, toE164, whatsappAvailability } from './authOtp';
+import { CHANNEL_DEFAULTS, DIAL_CODES, isWaEmail, waEmail, countryOfPhone, nextDeliveryStatus, otpSendAllowed, toE164, whatsappAvailability } from './authOtp';
 import { COUNTRIES } from './countries';
 
 const ready = { ...CHANNEL_DEFAULTS, enabled: true, countries: ['CI'], testMode: false };
@@ -48,5 +48,10 @@ describe('WhatsApp security code rules', () => {
     expect(nextDeliveryStatus('delivered', 'sent')).toBe('delivered');
     expect(nextDeliveryStatus('accepted', 'read')).toBe('read');
     expect(nextDeliveryStatus('failed', 'delivered')).toBe('failed');
+  });
+  it('number-only accounts get an unreachable reserved address that is recognised and hidden', () => {
+    expect(waEmail('+2250707123456')).toBe('wa-2250707123456@whatsapp.sankofa-one.invalid');
+    expect(isWaEmail('wa-2250707123456@whatsapp.sankofa-one.invalid')).toBe(true);
+    expect(isWaEmail('olivier@legalisafrica1.com')).toBe(false);
   });
 });
