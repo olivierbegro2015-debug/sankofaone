@@ -43,7 +43,7 @@ function OscPage() {
   const [cat, setCat] = useState<OscCategory | ''>('');
   const [f, setF] = useState<Form>({});
   const [ok, setOk] = useState(false);
- const [errors, setErrors] = useState<string[]>([]);
+  const [errors, setErrors] = useState<string[]>([]);
   const [pays, setPays] = useState('CI');
   useEffect(() => { try { const q = new URLSearchParams(window.location.search).get('pays')?.toUpperCase(); const c = q || sessionStorage.getItem('sankofa.country'); if (c && autoActsCountry(c)) setPays(c); } catch { /* ignore */ } }, []);
   const ci = pays === 'CI'; const countryName = NATIONAL_LAW[pays]?.name ?? 'Côte d’Ivoire';
