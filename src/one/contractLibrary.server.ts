@@ -3,6 +3,8 @@ import { fillClause, type ContractMeta, type ContractRequest } from './contractL
 import { CONTRACT_CATALOG_VERSION, CONTRACT_CATALOG_WARNING } from './contractCatalog.data';
 import { CONTRACT_BODIES, CONTRACT_SHELL_B64 } from './contractTemplates.server';
 import { fromBase64 } from './libraryPack.server';
+import { localizeDocx, localizeXml } from './nationalLaw.server';
+import { residualIvorian } from './nationalLaw';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const unesc = (s: string) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
@@ -13,9 +15,13 @@ const ARTICLE = /^ARTICLE\s+\d+\s+—\s+/;
 const OPTION = /^\[CLAUSE OPTIONNELLE — activer ([a-z0-9_]+)/i;
 
 /** Remplit la mise en page Word fournie (même texte que le catalogue). Jamais présenté comme un contrat validé. */
-export function buildContractDocx(m: ContractMeta, r: ContractRequest): { content: Uint8Array; missing: string[] } {
-  const body = CONTRACT_BODIES[m.id];
-  if (!body) throw new Error(`Modèle Word introuvable : ${m.id}`);
+export function buildContractDocx(m: ContractMeta, r: ContractRequest, country = 'CI'): { content: Uint8Array; missing: string[] } {
+  const source = CONTRACT_BODIES[m.id];
+  if (!source) throw new Error(`Modèle Word introuvable : ${m.id}`);
+  // Adaptation nationale (OHADA) du modèle avant tout remplissage : les valeurs du client ne sont jamais réécrites.
+  const localized = localizeXml(source, country);
+  if (residualIvorian(localized.text, country).length) throw new Error(`NATIONAL_ADAPTATION_UNAVAILABLE:${m.id}`);
+  const body = localized.xml;
   const missing = new Set<string>();
   const start = body.indexOf('<w:body>') + 8; const end = body.lastIndexOf('<w:sectPr');
   const paras = body.slice(start, end).match(/<w:p[ >][\s\S]*?<\/w:p>|<w:p\/>/g) ?? [];
@@ -37,7 +43,7 @@ export function buildContractDocx(m: ContractMeta, r: ContractRequest): { conten
   if (missing.size) filled.push(info(`CHAMPS NON RENSEIGNÉS À VÉRIFIER : ${[...missing].join(', ')}`));
   filled.push(info(`${CONTRACT_CATALOG_WARNING} — Bibliothèque ${CONTRACT_CATALOG_VERSION}, générée par Sankofa One.`));
 
-  const zip = new PizZip(fromBase64(CONTRACT_SHELL_B64));
+  const zip = new PizZip(localizeDocx(fromBase64(CONTRACT_SHELL_B64), country).content);
   zip.file('word/document.xml', body.slice(0, start) + filled.join('') + body.slice(end));
   return { content: zip.generate({ type: 'uint8array', compression: 'DEFLATE' }) as Uint8Array, missing: [...missing] };
 }

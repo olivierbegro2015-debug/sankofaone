@@ -1,9 +1,10 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useServerFn } from '@tanstack/react-start';
 import { AlertTriangle, Building, Check, CheckCircle2, Church, FileText, FolderInput, Globe2, HeartHandshake, Landmark, Network } from 'lucide-react';
 import { generateOscPack } from '@/one/osc.functions';
-import { OSC_CATEGORIES, oscDocuments, oscProcedure, type OscCategory, type OscInput } from '@/one/osc';
+import { OSC_CATEGORIES, oscCategoryOffered, oscDocuments, oscProcedure, type OscCategory, type OscInput } from '@/one/osc';
+import { NATIONAL_LAW, autoActsCountry, oscTemplateAvailable } from '@/one/nationalLaw';
 import { OSC_STEPS, oscStepErrors, type OscStep } from '@/one/oscExpress';
 import { OSC_DATA } from '@/one/osc.data';
 import { L } from '@/one/appI18n';
@@ -12,7 +13,7 @@ import { PublicShell, useSignedIn } from '@/one/v5/PublicShell';
 export const Route = createFileRoute('/osc')({
   head: () => ({ meta: [
     { title: 'Créer une association, ONG ou fondation · Sankofa One' },
-    { name: 'description', content: 'Parcours guidé en 4 étapes pour créer ton OSC en Côte d’Ivoire : contrôles automatiques de l’ordonnance 2024-368 et dossier Word et PDF généré.' },
+    { name: 'description', content: 'Parcours guidé en 4 étapes pour créer ton association ou ton ONG dans les pays de l’OHADA : contrôles automatiques et dossier Word et PDF adapté à ton pays.' },
     { property: 'og:title', content: 'Association, ONG, fondation : ton dossier OSC automatique' },
     { property: 'og:description', content: 'Choisis ton organisation, remplis tes infos et tes membres : Sankofa vérifie et prépare ton dossier.' },
     { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary' },
@@ -43,15 +44,18 @@ function OscPage() {
   const [f, setF] = useState<Form>({});
   const [ok, setOk] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
+  const [pays, setPays] = useState('CI');
+  useEffect(() => { try { const q = new URLSearchParams(window.location.search).get('pays')?.toUpperCase(); const c = q || sessionStorage.getItem('sankofa.country'); if (c && autoActsCountry(c)) setPays(c); } catch { /* ignore */ } }, []);
+  const ci = pays === 'CI'; const countryName = NATIONAL_LAW[pays]?.name ?? 'Côte d’Ivoire';
   const set = (k: Key) => (e: { target: { value: string } }) => setF(x => ({ ...x, [k]: e.target.value }));
   const c: OscCategory = cat || 'association';
-  const docs = useMemo(() => oscDocuments(c), [c]);
-  const proc = oscProcedure(c);
+  const docs = useMemo(() => { const d = oscDocuments(c); return { ...d, generate: d.generate.filter(x => oscTemplateAvailable(x.code, pays)) }; }, [c, pays]);
+  const proc = oscProcedure(c, pays);
   const input: OscInput = {
     categorie_osc: (cat || 'invalide') as OscCategory, denomination: f.denomination, objet: f.objet, adresse_siege: f.adresse_siege, adresse_postale: f.adresse_postale, telephone: f.telephone, email: f.email, date_agc: f.date_agc,
     fondateurs: lines(f.fondateurs ?? '').map(nom => ({ nom })), dirigeants: lines(f.dirigeants ?? '').map(l => { const [nom, fonction] = l.split(';').map(x => x.trim()); return fonction ? { nom: nom ?? '', fonction } : { nom: nom ?? '' }; }), commissaires: lines(f.commissaires ?? '').map(nom => ({ nom })),
     pays_intervention: lines(f.pays ?? ''), organisations_membres: lines(f.membres ?? ''), autorite_spirituelle: f.autorite,
-    dotation_initiale: f.dotation ? Number(f.dotation.replace(/\s/g, '')) : undefined, modele_officiel_statuts_valide: ok,
+    dotation_initiale: f.dotation ? Number(f.dotation.replace(/\s/g, '')) : undefined, modele_officiel_statuts_valide: ok, pays,
   };
   const finalErrors = cat ? oscStepErrors(input, 3) : [];
   const go = (s: OscStep) => { setErrors([]); setStep(s); setFurthest(x => (s > x ? s : x)); window.scrollTo({ top: 0, behavior: 'smooth' }); };
@@ -78,7 +82,7 @@ function OscPage() {
 
   return <PublicShell active="create">
     <section className="c5-express" aria-labelledby="osc-title">
-      <p className="c5-eyebrow">{L('Création d’OSC')} · Côte d’Ivoire · {L('Ordonnance n° 2024-368')} · {step + 1}/4</p>
+      <p className="c5-eyebrow">{L('Création d’OSC')} · {L(countryName)}{ci ? <> · {L('Ordonnance n° 2024-368')}</> : <> · OHADA</>} · {step + 1}/4</p>
       <h1 id="osc-title" className="c5-headline">{L(HEAD[step][0])}</h1>
       <p className="c5-sub">{L(HEAD[step][1])}</p>
       <ol className="c5-steps c5-express-steps" aria-label={L('Étapes de création de l’OSC')}>{OSC_STEPS.map((s, i) => {
@@ -89,7 +93,7 @@ function OscPage() {
       {signedIn === false && step === 0 && <p className="c5-note"><a className="c5-link-inline" href="/?mode=signin&next=/osc#acces">{L('Connecte-toi d’abord')}</a> {L('pour recevoir tes documents à la fin du parcours.')}</p>}
 
       <div className="c5-panel c5-express-card pg-flow">
-        {step === 0 && <div className="pg-opts">{(Object.keys(OSC_CATEGORIES) as OscCategory[]).map(k => { const I = ICON[k]; return <button key={k} type="button" className="c5-opt" aria-pressed={cat === k} onClick={() => { setCat(k); setErrors([]); }}><I size={20} /><span>{L(OSC_CATEGORIES[k])}</span></button>; })}</div>}
+        {step === 0 && <div className="pg-opts">{(Object.keys(OSC_CATEGORIES) as OscCategory[]).filter(k => oscCategoryOffered(k, pays)).map(k => { const I = ICON[k]; return <button key={k} type="button" className="c5-opt" aria-pressed={cat === k} onClick={() => { setCat(k); setErrors([]); }}><I size={20} /><span>{L(OSC_CATEGORIES[k])}</span></button>; })}</div>}
 
         {step === 1 && <div className="c5-form">
           {T('denomination', 'Nom de l’organisation')}{T('sigle', 'Sigle (facultatif)')}
@@ -101,7 +105,7 @@ function OscPage() {
 
         {step === 2 && <div className="c5-form">
           {T('fondateurs', 'Fondateurs', { area: true, ph: 'Un nom par ligne' })}
-          {T('dirigeants', 'Bureau / organe exécutif', { area: true, ph: 'Nom ; Fonction — un par ligne (2 minimum)' })}
+          {T('dirigeants', 'Bureau / organe exécutif', { area: true, ph: ci ? 'Nom ; Fonction — un par ligne (2 minimum)' : 'Nom ; Fonction — un par ligne' })}
           {T('commissaires', 'Organe de contrôle', { area: true, ph: 'Un nom par ligne' })}
           {(c === 'ong_nationale' || c === 'representation_etrangere') && T('pays', 'Pays d’intervention', { area: true, ph: 'Un pays par ligne (2 minimum)' })}
           {['reseau', 'federation', 'plateforme', 'confederation'].includes(c) && T('membres', 'Organisations membres', { area: true, ph: 'Une organisation par ligne (5 minimum)' })}
@@ -111,7 +115,7 @@ function OscPage() {
 
         {step === 3 && <>
           {finalErrors.length ? <ul role="alert" className="pg-list">{finalErrors.map(x => <li key={x} className="pg-check ko"><AlertTriangle size={16} />{L(x)}</li>)}</ul>
-            : <p role="status" className="pg-check ok" style={{ fontWeight: 800 }}><CheckCircle2 size={18} />{L('Vérification automatique réussie : toutes les règles de l’ordonnance sont respectées.')}</p>}
+            : <p role="status" className="pg-check ok" style={{ fontWeight: 800 }}><CheckCircle2 size={18} />{ci ? L('Vérification automatique réussie : toutes les règles de l’ordonnance sont respectées.') : L('Vérification automatique réussie.')}</p>}
           <dl className="pg-summary">
             <dt>{L('Organisation')}</dt><dd>{L(OSC_CATEGORIES[c])}</dd>
             <dt>{L('Nom')}</dt><dd>{f.denomination}{f.sigle ? ` · ${f.sigle}` : ''}</dd>
@@ -144,6 +148,6 @@ function OscPage() {
       </div>
     </section>
 
-    <p className="c5-note"><AlertTriangle size={14} style={{ display: 'inline', verticalAlign: '-2px' }} /> {L('Documents préparatoires privés, pas les imprimés originaux de la DGAT. Récépissés, légalisations, attestations bancaires et décrets proviennent uniquement des autorités. Les droits de dépôt sont à confirmer dans les décrets d’application publiés.')} {L('Sources')} : {OSC_DATA.sources.map((s, i) => <a key={s} href={s} target="_blank" rel="noreferrer" className="c5-link-inline">[{i + 1}]</a>)}</p>
+    <p className="c5-note"><AlertTriangle size={14} style={{ display: 'inline', verticalAlign: '-2px' }} /> {ci ? <>{L('Documents préparatoires privés, pas les imprimés originaux de la DGAT. Récépissés, légalisations, attestations bancaires et décrets proviennent uniquement des autorités. Les droits de dépôt sont à confirmer dans les décrets d’application publiés.')} {L('Sources')} : {OSC_DATA.sources.map((s, i) => <a key={s} href={s} target="_blank" rel="noreferrer" className="c5-link-inline">[{i + 1}]</a>)}</> : L('Documents préparatoires privés adaptés à ton pays, pas les imprimés originaux de l’administration. La demande de déclaration, les récépissés et les légalisations proviennent uniquement de l’autorité nationale compétente.')}</p>
   </PublicShell>;
 }

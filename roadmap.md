@@ -17,6 +17,8 @@
 - [x] Passeport de confiance (déclaré / justificatif / vérifié / officiel), indicateur interne.
 - [x] Back-office → Supervision : intégrations, versions des règles, règles nationales et traductions automatiques à relire.
 - [x] Retrait de l'adresse d'un autre projet dans les liens de suivi et les applis mobiles (adresse publique explicite).
+- [x] Actes juridiques automatiques (création, contrats, associations/ONG) adaptés aux 17 pays OHADA.
+- [ ] Phase 2 : actes automatiques des 37 pays hors OHADA (droit national propre à chaque pays).
 - [ ] Bloqué (externe) : SANKOFA_PUBLIC_URL / SANKOFA_MOBILE_URL à renseigner après publication ; TOTP/passkey plus tard.
 ### Cahier additionnel consolidé (sécurité, conformité, accompagnement)
 - [x] Politique de confidentialité + espace « Mes données » (consentements, export, suppression).

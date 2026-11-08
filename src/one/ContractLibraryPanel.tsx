@@ -5,11 +5,12 @@ import { CONTRACT_GROUPS, FEATURE_LABEL, REVIEW_LABEL, contractRequestError, fie
 import type { Business } from './types';
 import { Button } from '@/components/ui/button';
 import { GuidedFields } from './GuidedFields';
+import { NATIONAL_LAW, autoActsCountry, contractAvailable, localizeLegalText } from './nationalLaw';
 
 const input = 'w-full rounded-md border border-input bg-background px-2 py-2 text-sm';
 const LONG = /objet|annexe|clause|description|calendrier|echeancier|conditions|missions|obligations|perimetre|livrables/;
 
-/** Bibliothèque de contrats automatisés (OHADA / droit ivoirien) : génère des projets Word archivés, jamais des contrats validés. */
+/** Bibliothèque de contrats automatisés (OHADA, adaptée au droit national du pays de l’entreprise) : génère des projets Word archivés, jamais des contrats validés. */
 export function ContractLibraryPanel({ business, onGenerated }: { business: Business; onGenerated?: () => void }) {
   const [catalog, setCatalog] = useState<ContractMeta[]>([]); const [warning, setWarning] = useState('');
   const [query, setQuery] = useState(''); const [id, setId] = useState('');
@@ -18,8 +19,8 @@ export function ContractLibraryPanel({ business, onGenerated }: { business: Busi
   const [ready, setReady] = useState(false);
   useEffect(() => { void import('./contractCatalog.data').then(m => { setCatalog(m.CONTRACT_CATALOG); setWarning(m.CONTRACT_CATALOG_WARNING); }); }, []);
   const meta = catalog.find(c => c.id === id);
-  const filtered = useMemo(() => { const q = query.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase(); return catalog.filter(c => !q || `${c.id} ${c.title}`.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().includes(q)); }, [catalog, query]);
-  if (business.country !== 'CI') return null;
+  const filtered = useMemo(() => { const q = query.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase(); return catalog.filter(c => contractAvailable(c.id, business.country)).filter(c => !q || `${c.id} ${c.title}`.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().includes(q)); }, [catalog, query, business.country]);
+  if (!autoActsCountry(business.country)) return null;
 
   function pick(next: string) { setId(next); setValues({}); setFeatures({}); setAck(false); setReady(false); setErr(''); setDone(''); }
   async function generate() {
@@ -43,7 +44,7 @@ export function ContractLibraryPanel({ business, onGenerated }: { business: Busi
   }
 
   return <section className="ins-card" aria-label="Contrats automatisés" style={{ marginBottom: 16 }}>
-    <header><div><h2><FileSignature size={18} style={{ display: 'inline', marginRight: 6 }} />Contrats automatisés OHADA · Côte d’Ivoire</h2><p>{catalog.length || 64} modèles : commercial, RH, numérique, sociétés, financement, immobilier, logistique. Tu remplis, Sankofa rédige le projet en Word et en PDF.</p></div></header>
+    <header><div><h2><FileSignature size={18} style={{ display: 'inline', marginRight: 6 }} />Contrats automatisés OHADA · {NATIONAL_LAW[business.country]?.name}</h2><p>{catalog.filter(c => contractAvailable(c.id, business.country)).length || 64} modèles : commercial, RH, numérique, sociétés, financement, immobilier, logistique. Tu remplis, Sankofa rédige le projet en Word et en PDF.</p></div></header>
     <div className="grid gap-2 sm:grid-cols-[1fr_2fr]">
       <label className="relative"><Search size={14} className="absolute left-2 top-3 text-muted-foreground" /><input aria-label="Rechercher un contrat" className={`${input} pl-7`} placeholder="Rechercher (bail, CDI, NDA…)" value={query} onChange={e => setQuery(e.target.value)} /></label>
       <select aria-label="Modèle de contrat" className={input} value={id} onChange={e => pick(e.target.value)}>
@@ -52,7 +53,7 @@ export function ContractLibraryPanel({ business, onGenerated }: { business: Busi
       </select>
     </div>
     {meta && <div className="mt-4 grid gap-3">
-      <p className="text-xs text-muted-foreground"><b>{REVIEW_LABEL[meta.review]}</b> · {meta.reference}{meta.notes ? ` · ${meta.notes}` : ''}</p>
+      <p className="text-xs text-muted-foreground"><b>{REVIEW_LABEL[meta.review]}</b> · {localizeLegalText(meta.reference, business.country)}{meta.notes ? ` · ${localizeLegalText(meta.notes, business.country)}` : ''}</p>
       <GuidedFields key={id} onReady={setReady}>
         {meta.required_for_generation.map(k => {
           const t = meta.variable_types[k]; const req = meta.required_for_generation.includes(k);

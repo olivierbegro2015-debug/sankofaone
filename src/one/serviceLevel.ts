@@ -4,6 +4,7 @@
 import { countryCapability } from './countryCapability';
 import { NATIONAL_DOCUMENTS } from './nationalDocuments';
 import { addTranslations } from './appI18n';
+import { autoActsCountry } from './nationalLaw';
 
 export const SERVICE_LEVEL_VERSION = '2026-11-08';
 export type ServiceTier = 'EXECUTION' | 'ACCOMPAGNEMENT' | 'INFORMATION';
@@ -25,7 +26,7 @@ export function serviceLevel(code: string): ServiceLevelInfo {
   if (cap?.authorityConfirmed && listed) return {
     tier: 'ACCOMPAGNEMENT', label: 'Accompagnement',
     summary: 'Sankofa One te guide pas à pas, prépare ton dossier et en assure le dépôt.',
-    does: ['Liste officielle des pièces du pays', 'Simulateur et assistant IA dans ta langue', 'Préparation et suivi de ton dossier', 'Dépôt physique ou numérique assuré par Sankofa One', 'Actes juridiques locaux générés automatiquement'],
+    does: ['Liste officielle des pièces du pays', 'Simulateur et assistant IA dans ta langue', 'Préparation et suivi de ton dossier', 'Dépôt physique ou numérique assuré par Sankofa One', ...(autoActsCountry(code) ? ['Actes juridiques locaux générés automatiquement'] : [])],
     doesNot: [],
   };
   return {
