@@ -238,3 +238,9 @@
 .c5-service-level.tier-execution { border-color: var(--c5-accent); }
 .c5-sl-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: .92rem; }
 .c5-sl-list .no { color: var(--muted-foreground); }
+
+/* Statut juridique des documents */
+.aux-doc-status { display: inline-block; margin-top: 4px; padding: 2px 8px; border-radius: 999px; font-size: .78rem; font-weight: 600; border: 1px solid var(--c5-line); }
+.aux-doc-status.st-official_verified { border-color: var(--c5-accent); color: var(--foreground); background: color-mix(in oklch, var(--c5-accent) 18%, transparent); }
+.aux-doc-status.st-signed { background: color-mix(in oklch, var(--c5-accent) 10%, transparent); }
+.aux-doc-status.st-sankofa_draft, .aux-doc-status.st-client_upload { color: var(--muted-foreground); }
