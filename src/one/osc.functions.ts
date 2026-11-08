@@ -12,6 +12,7 @@ const schema = z.object({
   fondateurs: z.array(person).max(60).optional(), dirigeants: z.array(person).max(60).optional(), commissaires: z.array(person).max(60).optional(),
   pays_intervention: z.array(z.string().max(80)).max(60).optional(), organisations_membres: z.array(z.string().max(200)).max(200).optional(),
   autorite_spirituelle: str, dotation_initiale: z.number().int().nonnegative().optional(), modele_officiel_statuts_valide: z.boolean().optional(),
+  pays: z.string().regex(/^[A-Z]{2}$/).optional(),
 });
 
 // Tableaux des listes : mêmes colonnes que le générateur du kit (ligne_<n>_<colonne>).
@@ -29,8 +30,13 @@ export const generateOscPack = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => schema.parse(d))
   .handler(async ({ data }) => {
+    const pays = data.pays ?? 'CI';
+    const { NATIONAL_LAW, autoActsCountry, oscTemplateAvailable } = await import('./nationalLaw');
+    if (!autoActsCountry(pays)) return { ok: false as const, errors: ['Les actes automatiques des OSC de ce pays sont en préparation.'] };
     const errors = oscErrors(data);
     if (errors.length) return { ok: false as const, errors };
+    const { localizeDocx } = await import('./nationalLaw.server');
+    const ci = pays === 'CI'; const countryName = NATIONAL_LAW[pays]!.name;
     const { OSC_TEMPLATES } = await import('./oscTemplates.server');
     const { fillDocx, fromBase64 } = await import('./libraryPack.server');
     const { docxToPdf } = await import('./docxPdf.server');
@@ -49,14 +55,16 @@ export const generateOscPack = createServerFn({ method: 'POST' })
     };
     const zip = new PizZip(); const files: { code: string; name: string; missing: number }[] = [];
     for (const { code } of oscDocuments(data.categorie_osc).generate) {
-      const t = OSC_TEMPLATES[code]; if (!t) continue;
+      const t = OSC_TEMPLATES[code]; if (!t || !oscTemplateAvailable(code, pays)) continue;
+      // Adaptation nationale (OHADA) avant remplissage ; un modèle encore propre au droit ivoirien n'est pas produit.
+      const local = localizeDocx(fromBase64(t.b64), pays); if (local.residual.length) continue;
       const rows: Record<string, unknown> = {};
       const map = ROWS[code];
       if (map) lists[map[0]]!.forEach((item, i) => map[1].forEach((col, j) => { rows[`ligne_${i + 1}_${j}`] = col === 'numero' ? i + 1 : item[col]; }));
-      const { content, missing } = fillDocx(fromBase64(t.b64), { ...base, ...rows });
+      const { content, missing } = fillDocx(local.content, { ...base, ...rows });
       const name = `PROJET_${t.file}`;
       zip.file(name, content);
-      zip.file(name.replace(/\.docx$/i, '.pdf'), await docxToPdf(content, name.replace(/\.docx$/i, ''), 'Projet privé préparé par Sankofa One — pas un imprimé officiel de la DGAT'));
+      zip.file(name.replace(/\.docx$/i, '.pdf'), await docxToPdf(content, name.replace(/\.docx$/i, ''), ci ? 'Projet privé préparé par Sankofa One — pas un imprimé officiel de la DGAT' : 'Projet privé préparé par Sankofa One — pas un imprimé officiel de l’administration'));
       files.push({ code, name, missing: missing.filter(m => !m.startsWith('ligne_')).length });
     }
     zip.file('LISEZ_MOI.txt', 'Projets privés préparés par Sankofa One (kit OSC Côte d’Ivoire 2026). Ce ne sont pas les imprimés originaux de la DGAT.\nLes champs « ____ » restent à compléter. Contrôle juridique, signatures, légalisation de la liste de présence et preuve de paiement restent obligatoires avant dépôt.\nRécépissés, attestations bancaires et décrets proviennent uniquement des autorités.\n');
