@@ -58,7 +58,6 @@ export function Welcome({ country }: { country?: string } = {}) {
   const navigate = useNavigate();
   const w = WORDS[lang];
   const local = c ? countryLocal(c.code, lang) : undefined;
-  const national = NATIONAL_WORDS[lang];
   const selectedCountry = c?.code ?? 'CI';
   const shellCountry = c?.code ?? storedCountry ?? 'CI';
   const [rates, setRates] = useState<Rates | null>(null);
