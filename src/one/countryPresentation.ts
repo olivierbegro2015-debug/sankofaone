@@ -19,13 +19,37 @@ export function convertXof(xofAmount: number, currency: string, rates?: Rates | 
   if (!perEur) return null;
   return { amount: Math.round((xofAmount / XOF_PER_EUR) * perEur), fixed: currency in FIXED_PEGS_PER_EUR };
 }
+const NUM_LOCALE: Record<UiLang, string> = { fr: 'fr-FR', en: 'en-GB', pt: 'pt-PT', es: 'es-ES', ar: 'fr-FR' };
+const num = (n: number, lang: UiLang) => n.toLocaleString(NUM_LOCALE[lang] ?? 'fr-FR');
+/** FCFA covers both XOF (UEMOA) and XAF (CEMAC) at the same treaty parity. */
+const isCfa = (currency?: string) => !currency || currency === 'XOF' || currency === 'XAF';
+
+/** Sankofa amount (set in FCFA) shown in the country's own currency; « … » until the daily rate is loaded. */
 export function localTariff(code: string, xofAmount: number, lang: UiLang, rates?: Rates | null) {
   const currency = countryPack(code)?.currency;
-  const fcfa = `${xofAmount.toLocaleString('fr-FR')} FCFA`;
-  if (!currency || currency === 'XOF') return fcfa;
-  if (currency === 'XAF') return `${fcfa} · XAF`;
-  const c = convertXof(xofAmount, currency, rates);
-  if (!c) return `${fcfa} · ${currency}`;
-  return `${c.fixed ? '' : '≈ '}${c.amount.toLocaleString('fr-FR')} ${currency}`;
+  if (isCfa(currency)) return `${num(xofAmount, lang)} FCFA`;
+  const c = convertXof(xofAmount, currency!, rates);
+  if (!c) return `… ${currency}`;
+  return `${c.fixed ? '' : '≈ '}${num(c.amount, lang)} ${currency}`;
+}
+
+/** Rounded to two significant digits, for thresholds (budgets) rather than prices. */
+export function roundNice(n: number): number {
+  if (n < 100) return Math.round(n);
+  const p = 10 ** (Math.floor(Math.log10(n)) - 1);
+  return Math.round(n / p) * p;
+}
+/** A FCFA threshold in the country's currency, or null while the rate is unknown. */
+export function localThreshold(code: string, xofAmount: number, lang: UiLang, rates?: Rates | null): string | null {
+  const currency = countryPack(code)?.currency;
+  if (isCfa(currency)) return `${num(xofAmount, lang)} FCFA`;
+  const c = convertXof(xofAmount, currency!, rates);
+  return c ? `${c.fixed ? '' : '≈ '}${num(roundNice(c.amount), lang)} ${currency}` : null;
+}
+
+/** Currency name in the reader's language (« cedi ghanéen »), FCFA for the CFA franc zones. */
+export function currencyName(iso: string, lang: UiLang): string {
+  if (isCfa(iso)) return 'FCFA';
+  try { return new Intl.DisplayNames([NUM_LOCALE[lang] === 'fr-FR' && lang === 'ar' ? 'ar' : NUM_LOCALE[lang] ?? 'fr'], { type: 'currency' }).of(iso) ?? iso; } catch { return iso; }
 }
 export const canUseIvorianFees = (code: string) => code === 'CI';
