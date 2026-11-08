@@ -28,7 +28,7 @@ export async function verifyMetaSignature(rawBody: Uint8Array, header: string | 
   const m = /^sha256=([0-9a-f]{64})$/i.exec(header.trim());
   if (!m) return false;
   const key = await crypto.subtle.importKey('raw', enc.encode(appSecret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  const expected = toHex(await crypto.subtle.sign('HMAC', key, rawBody));
+  const expected = toHex(await crypto.subtle.sign('HMAC', key, new Uint8Array(rawBody) as Uint8Array<ArrayBuffer>));
   return safeEqual(expected, m[1]!.toLowerCase());
 }
 
