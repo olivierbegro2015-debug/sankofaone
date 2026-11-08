@@ -48,6 +48,8 @@ import { aiLabel } from './djeliPersona';
 import { SmsGate } from './SmsSecurity';
 import { smsStatus } from './sms.functions';
 import { WhatsAppGate } from './WhatsAppSecurity';
+import { ActivityStatusBadge, NextActionPanel, TrustPassport } from './HomeGuidance';
+import type { NextAction } from './guidance';
 import { authSecurityStatus } from './authOtp.functions';
 
 const spaces = [
@@ -212,7 +214,7 @@ export default function OneApp() {
   };
   const businessSelect = session.businesses.length > 0 && <label className="c5-field c5-biz">{L('Mon entreprise')}<select value={activeId} onChange={e => { setActiveId(e.target.value); setNotifications(false); }}>{session.businesses.map(b => <option value={b.id} key={b.id}>{b.name}</option>)}</select></label>;
   const notificationPanel = notifications && <section className="c5-panel c5-notes" aria-label={L("Notifications")}><div className="c5-panel-head"><h2 className="c5-panel-title">{L("Notifications")}</h2><button className="c5-iconbtn" aria-label={L("Fermer les notifications")} onClick={() => setNotifications(false)}><X size={17} /></button></div><div className="c5-rows">{notes.slice(0, 5).map(n => <div key={n.id} className="c5-row"><span>{n.title}<small>{n.body} · {date(n.createdAt)}</small></span></div>)}{tasks.slice(0, 5).map(r => <button key={r.id} className="c5-row c5-row-btn" onClick={() => go(spaceForKind[r.kind], r.kind)}><span>{r.title}<small>{L(STATUS_LABELS[r.status] ?? String(r.status)) || r.status} · {date(r.updatedAt)}</small></span><ChevronRight size={16} /></button>)}{!notes.length && !tasks.length && <p className="c5-note">{L("Aucune action en attente pour cette entreprise.")}</p>}</div></section>;
-  const nextObligation = records.filter(r => r.kind === 'obligations' && !['CLOSED', 'REVOKED'].includes(r.status))[0];
+  const openAction = (a: NextAction) => { go(a.target); if (a.tool) setTimeout(() => openTool(a.tool!), 0); };
 
   return <C5Shell appClass="one-app" active={toNav[space] ?? 'home'} country={country} onNav={id => go(fromNav[id])} lang={lang} setLang={setLang} staff={Boolean(session.isAdmin)} partner={Boolean(session.isPartner)} signedIn documentsCount={current?.documents.length} business={businessSelect} onLogout={() => void logout()} hasAlerts={alerts} onAlerts={() => setNotifications(v => !v)}>
     <OfflineBar onSynced={refresh} />
@@ -228,15 +230,16 @@ export default function OneApp() {
         const step = journeyStep(formalization, current.documents);
         const lockBadge = (s: 'manage' | 'secure' | 'grow') => locked(s) ? <span className="c5-badge warm"><LockKeyhole size={11} />{s === 'manage' ? 'TPE · PME' : 'PME'}</span> : null;
         return <>
-          <header className="v31-greet"><h1>{L('Bonjour')}{first ? ` ${first}` : ''},</h1><p>{L('Que souhaites-tu faire ?')}</p></header>
+          <header className="v31-greet"><h1>{L('Bonjour')}{first ? ` ${first}` : ''},</h1><p>{L('Que souhaites-tu faire ?')} <ActivityStatusBadge records={records} /></p></header>
           {formed ? <>
             <SpaceTiles onCreate={() => go('create')} onManage={() => go('manage')} onSecure={() => go('secure')} onGrow={() => go('grow')} badges={{ manage: lockBadge('manage'), secure: lockBadge('secure'), grow: lockBadge('grow') }} />
-            <section className="c5-panel"><div className="c5-panel-head"><div><p className="c5-eyebrow">{L('Ma prochaine action')}</p><h2 className="c5-panel-title">{nextObligation ? nextObligation.title : L('Préparer tes échéances')}</h2></div><span className="c5-badge warm">{nextObligation ? L(STATUS_LABELS[nextObligation.status] ?? nextObligation.status) : L('À configurer')}</span></div><p className="c5-note">{L('Les dates officielles dépendent des règles nationales validées.')}</p><div className="c5-actions"><button className="c5-btn" onClick={() => { go('manage'); setTimeout(() => openTool('obligations'), 0); }}>{L('Voir mes échéances')} →</button></div></section>
+            <div className="c5-guidance-row"><NextActionPanel records={records} documents={current.documents} onOpen={openAction} /><TrustPassport records={records} documents={current.documents} /></div>
           </> : <>
             <HeroV31 title={<>{L('Formalise ton activité')}<br />{L('en')} <em>{L('5 minutes')}</em></>} tagline={L('Simple · Rapide · Depuis ton téléphone')} actions={<><CtaLink onClick={() => go('create')}>{formalization ? L('Continuer mon dossier') : L('Je formalise mon activité')}</CtaLink><CtaLink secondary onClick={() => go('djeli')}>{L('Parler à')} {djeliName}</CtaLink></>} />
             <JourneyPath current={step} country={country} />
             <SpaceTiles onCreate={() => go('create')} onManage={() => go('manage')} onSecure={() => go('secure')} onGrow={() => go('grow')} badges={{ manage: lockBadge('manage'), secure: lockBadge('secure'), grow: lockBadge('grow') }} />
             <DossierProgress step={step} title={formalization ? L(formalization.status === 'DRAFT' ? 'En cours de formalisation' : TRACK_BADGE[formalization.status] ?? formalization.status) : L('Pas encore commencé')} onOpen={() => go('create')} />
+            <div className="c5-guidance-row"><NextActionPanel records={records} documents={current.documents} onOpen={openAction} /><TrustPassport records={records} documents={current.documents} /></div>
             <div className="v31-journey-row"><DossierTrack record={formalization} onDocuments={() => go('documents')} onAdvisor={() => go('djeli')} /><ReceivePanel country={country} /></div>
           </>}
         </>;
