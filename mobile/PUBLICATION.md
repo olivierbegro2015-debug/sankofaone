@@ -97,7 +97,7 @@ La checklist opérationnelle ci-dessous précise où exécuter chaque action. Un
 ### 1 — Préparer ici avant toute signature
 
 - [ ] **ICI + décision de l’éditeur** — Confirmer le nom Sankofa One, l’éditeur légal, `com.sankofaone.app`, les pays de lancement et les langues réellement prises en charge. Résultat : identité commune aux projets et aux fiches boutiques.
-- [ ] **ICI + autorisation de publication** — Publier le site à une adresse HTTPS stable et l’ouvrir hors prévisualisation. Mettre cette origine dans `SANKOFA_MOBILE_URL` si nécessaire, puis synchroniser les projets. Résultat : l’application ne dépend plus d’une adresse de prévisualisation.
+- [ ] **ICI + autorisation de publication** — Publier le site à une adresse HTTPS stable et l’ouvrir hors prévisualisation. Mettre cette origine dans `SANKOFA_MOBILE_URL` (obligatoire), puis synchroniser les projets. Résultat : l’application ne dépend plus d’une adresse de prévisualisation.
 - [ ] **ICI** — Préparer titre, descriptions, coordonnées de support, icônes et liste des captures à produire sur appareils. Résultat : dossier de fiche boutique ; les dimensions finales seront celles demandées par chaque portail.
 - [ ] **ICI + validation de l’éditeur** — Préparer l’inventaire des données et prestataires, les liens publics de confidentialité/support et les durées de conservation. Résultat : réponses documentées pour App Privacy et Data safety, sans déclarer à tort « aucune donnée collectée ».
 - [ ] **ICI** — Vérifier et compléter la suppression du compte dans l’application et la demande web pour Google ; tester les droits et préciser les données conservées légalement. Résultat : parcours réellement utilisable avant revue.
