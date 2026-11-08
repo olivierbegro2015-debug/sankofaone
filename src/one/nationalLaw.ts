@@ -56,6 +56,10 @@ export function localizeLegalText(text: string, code: string): string {
     .replace(/loi n° 2013-450 relative aux données personnelles/g, `législation ${f} relative à la protection des données personnelles`)
     .replace(/loi ivoirienne n° 2016-555 sur le droit d’auteur/g, `législation ${f} sur le droit d’auteur`)
     .replace(/l[’']ordonnance n° 2024-368(?: du 12 juin 2024)?(?! relative)/g, `la législation ${f} applicable aux organisations de la société civile`)
+    // Ivorian authority named in a generic role → the competent national administration.
+    .replace(/\b(de|par|auprès de) la DGAT\b/g, '$1 l’administration compétente')
+    .replace(/(?<!approuvé par le )ministère chargé de l’Administration du Territoire/g, 'l’administration chargée des associations')
+    .replace(/du l’administration chargée/g, 'de l’administration chargée')
     .replace(new RegExp(`la République de ${CI_}`, 'g'), n.republic)
     .replace(new RegExp(`en ${CI_}`, 'g'), n.inCountry)
     .replace(new RegExp(`de (?:la )?${CI_}`, 'g'), n.ofCountry)
