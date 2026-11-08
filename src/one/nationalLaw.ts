@@ -87,3 +87,22 @@ export function residualIvorian(text: string, code: string): string[] {
   if (!NATIONAL_LAW[k]?.oapi) pats.push([/OAPI|Bangui/, 'OAPI']);
   return pats.filter(([re]) => re.test(t)).map(([, why]) => why);
 }
+
+/** Models withheld outside Côte d'Ivoire because they rest on Ivorian-only rules (kept in sync with
+ *  residualIvorian by nationalLaw.test.ts over the real Word models). */
+export const WITHHELD = {
+  contracts: ['RH02'], // indemnité de fin de CDD fixée par le Code du travail ivoirien
+  contractsNoOapi: ['DIG08'], // licence de marque OAPI : la RD Congo n'est pas membre de l'OAPI
+  library: ['21_DEMANDE_PUBLICATION_JO_OSC'],
+  osc: ['OSC-001', 'OSC-050', 'OSC-051', 'OSC-052', 'OSC-053', 'OSC-073', 'OSC-074'],
+} as const;
+
+export function contractAvailable(id: string, code: string): boolean {
+  const k = code.toUpperCase();
+  if (k === 'CI') return true;
+  if (!autoActsCountry(k)) return false;
+  if ((WITHHELD.contracts as readonly string[]).includes(id)) return false;
+  return !(NATIONAL_LAW[k]!.oapi === false && (WITHHELD.contractsNoOapi as readonly string[]).includes(id));
+}
+export const libraryTemplateAvailable = (stem: string, code: string) => code.toUpperCase() === 'CI' || (autoActsCountry(code) && !(WITHHELD.library as readonly string[]).includes(stem));
+export const oscTemplateAvailable = (osc: string, code: string) => code.toUpperCase() === 'CI' || (autoActsCountry(code) && !(WITHHELD.osc as readonly string[]).includes(osc));

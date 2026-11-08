@@ -85,9 +85,14 @@ export async function generateLibraryPack(db: SupabaseClient<any>, business: Bus
   const data = libraryData(business, record, actorName);
   const ids: string[] = [];
   const { LIBRARY_TEMPLATES } = await import('./libraryTemplates.server');
+  const { libraryTemplateAvailable } = await import('./nationalLaw');
+  const { localizeDocx } = await import('./nationalLaw.server');
   for (const stem of stems) {
-    const b64 = LIBRARY_TEMPLATES[stem]; if (!b64) continue;
-    const { content } = fillDocx(fromBase64(b64), data);
+    const b64 = LIBRARY_TEMPLATES[stem]; if (!b64 || !libraryTemplateAvailable(stem, business.country)) continue;
+    // Adaptation nationale (OHADA) du modèle avant remplissage ; un modèle encore propre au droit ivoirien n'est pas produit.
+    const local = localizeDocx(fromBase64(b64), business.country);
+    if (local.residual.length) continue;
+    const { content } = fillDocx(local.content, data);
     const id = crypto.randomUUID(); const storagePath = `${business.id}/${id}`;
     const name = `Projet non officiel — ${templateTitle(stem)} — ${record.title}`.slice(0, 170) + '.docx';
     const up = await db.storage.from('documents').upload(storagePath, content, { contentType: DOCX, upsert: false });

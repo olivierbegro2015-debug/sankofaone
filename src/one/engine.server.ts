@@ -828,18 +828,20 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
     };
     if (a === 'contract-library' && !b2 && method === 'POST') {
       await requirePlan('contracts');
-      if (business.country !== 'CI') fail(400, 'COUNTRY_UNSUPPORTED', 'Ces modèles relèvent du droit ivoirien et de l’OHADA : ils ne sont pas disponibles pour ce pays.');
+      const { autoActsCountry, contractAvailable } = await import('./nationalLaw');
+      if (!autoActsCountry(business.country)) fail(400, 'COUNTRY_UNSUPPORTED', 'Les actes automatiques de ce pays sont en préparation : la bibliothèque couvre aujourd’hui les pays de l’OHADA.');
       const o = object(body);
       const { CONTRACT_CATALOG } = await import('./contractCatalog.data');
       const { contractRequestError } = await import('./contractLibrary');
       const meta = CONTRACT_CATALOG.find(x => x.id === o.contractId);
       if (!meta) fail(404, 'NOT_FOUND', 'Modèle de contrat inconnu.');
+      if (!contractAvailable(meta!.id, business.country)) fail(400, 'COUNTRY_UNSUPPORTED', 'Ce modèle repose sur des règles propres à la Côte d’Ivoire : il n’est pas proposé pour ce pays.');
       const values = o.values && typeof o.values === 'object' && !Array.isArray(o.values) ? o.values as Record<string, unknown> : {};
       const features = o.features && typeof o.features === 'object' && !Array.isArray(o.features) ? Object.fromEntries(Object.entries(o.features as Record<string, unknown>).map(([k, v]) => [k, v === true])) : {};
       const req = { values, features, acknowledgeFormalities: o.acknowledgeFormalities === true };
       const err = contractRequestError(meta!, req); if (err) fail(400, 'VALIDATION_ERROR', err);
       const { buildContractDocx } = await import('./contractLibrary.server');
-      const { content, missing } = buildContractDocx(meta!, req);
+      const { content, missing } = buildContractDocx(meta!, req, business.country);
       const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
       const id = crypto.randomUUID(); const storagePath = `${bid}/${id}`;
       const name = `Projet — ${meta!.title} — ${String(values['partie_b_nom'] ?? values['partie_a_nom'] ?? '').slice(0, 60)}`.replace(/ — $/, '').slice(0, 170) + '.docx';
@@ -1002,7 +1004,9 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
         if (kind === 'contracts') generated.push({ id: await generateKoraContract(db, business, draft), action: 'CONTRACT_GENERATED' });
         if (kind === 'formalizations') {
           generated.push({ id: await generateFormalizationDossier(db, business, draft, actor.name), action: 'FORMALIZATION_DOSSIER_GENERATED' });
-          if (business.country === 'CI') { for (const id of await generateCepiciPack(db, business, draft)) generated.push({ id, action: 'CEPICI_DRAFT_GENERATED' }); const { generateLibraryPack } = await import('./libraryPack.server'); for (const id of await generateLibraryPack(db, business, draft, actor.name)) generated.push({ id, action: 'LIBRARY_DRAFT_GENERATED' }); }
+          if (business.country === 'CI') for (const id of await generateCepiciPack(db, business, draft)) generated.push({ id, action: 'CEPICI_DRAFT_GENERATED' });
+          const { autoActsCountry } = await import('./nationalLaw');
+          if (autoActsCountry(business.country)) { const { generateLibraryPack } = await import('./libraryPack.server'); for (const id of await generateLibraryPack(db, business, draft, actor.name)) generated.push({ id, action: 'LIBRARY_DRAFT_GENERATED' }); }
         }
       }
       // Validation automatique (revue humaine minimale) : contrats issus d'un modèle versionné complet et factures contrôlées ; Legalis Africa contrôle a posteriori par sondage.
