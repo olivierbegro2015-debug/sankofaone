@@ -30,7 +30,7 @@ export type NextAction = { id: string; title: string; reason: string; target: 'c
 export function nextBestAction(records: RecordItem[], documents: DocumentItem[], now = new Date()): NextAction {
   const dl = deadlines(records, now);
   const overdue = dl.find(d => d.overdue);
-  if (overdue) return { id: 'overdue', title: `${'Régulariser'} : ${overdue.title}`, reason: `Échéance dépassée depuis ${-overdue.daysLeft} jour(s).`, target: 'manage', tool: 'obligations' };
+  if (overdue) return { id: 'overdue', title: `Régulariser : ${overdue.title}`, reason: `Échéance dépassée depuis ${-overdue.daysLeft} jour(s).`, target: 'manage', tool: 'obligations' };
   const form = latestForm(records);
   if (!hasIdentity(documents) && (!form || !REVIEWED.includes(form.status))) return { id: 'identity', title: 'Ajouter ta pièce d’identité', reason: 'C’est la seule pièce indispensable pour préparer ton dossier.', target: 'documents' };
   if (!form) return { id: 'start', title: 'Commencer ton dossier de création', reason: 'Ton activité n’a pas encore de dossier de formalisation.', target: 'create' };
