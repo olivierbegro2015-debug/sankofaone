@@ -254,3 +254,6 @@
 .c5-trust-list .lvl-missing .c5-trust-level { color: var(--muted-foreground); }
 .c5-trust-list .lvl-verified, .c5-trust-list .lvl-official { border-color: var(--c5-accent); }
 .c5-guidance-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.c5-supervision { display: grid; gap: 16px; }
+.c5-supervision svg.ok { color: var(--c5-accent); vertical-align: -2px; }
+.c5-supervision svg.warn { color: var(--destructive); vertical-align: -2px; }
