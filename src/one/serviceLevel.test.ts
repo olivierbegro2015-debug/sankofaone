@@ -13,7 +13,9 @@ describe('service level per country', () => {
   it('countries whose national list has no official source stay at information', () => {
     for (const c of ['SD', 'LY', 'DZ', 'BW', 'ER']) expect(serviceLevel(c).tier).toBe('INFORMATION');
   });
-  it('never promises filing by Sankofa outside execution level', () => {
-    expect(serviceLevel('NG').doesNot).toContain('Pas de dépôt par Sankofa One');
+  it('Sankofa One handles physical or digital filing and no longer lists expert appointments', () => {
+    expect(serviceLevel('SN').does).toContain('Dépôt physique ou numérique assuré par Sankofa One');
+    expect(serviceLevel('SN').does).toContain('Actes juridiques locaux générés automatiquement');
+    expect(serviceLevel('SN').does.join(' ')).not.toMatch(/Rendez-vous/);
   });
 });
