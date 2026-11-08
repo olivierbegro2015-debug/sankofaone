@@ -17,9 +17,8 @@ const errText = (e: unknown, fallback: string) => (e instanceof Error && e.messa
 function CodeBoxes({ value, onChange, disabled }: { value: string; onChange: (v: string) => void; disabled?: boolean }) {
   const refs = useRef<(HTMLInputElement | null)[]>([]);
   const set = (i: number, d: string) => {
-    const chars = value.padEnd(OTP_LENGTH, ' ').split('');
-    chars[i] = d || ' ';
-    onChange(chars.join('').replace(/\s+$/, '').replace(/\s/g, ''));
+    const at = Math.min(i, value.length); // digits stay contiguous
+    onChange((value.slice(0, at) + d + value.slice(at + 1)).slice(0, OTP_LENGTH));
   };
   const paste = (e: ClipboardEvent<HTMLInputElement>) => {
     const digits = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, OTP_LENGTH);
