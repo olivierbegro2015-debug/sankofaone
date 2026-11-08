@@ -9,7 +9,8 @@ import './welcome.css';
 import logoImage from '@/assets/sankofa-one-logo-bright.png';
 import { COUNTRIES, NATIONAL_FORMALIZATION } from './countries';
 import { flagBand } from './flags';
-import { countryLocal, currencyLabel, WORDS } from './countryLocal';
+import { countryLocal, WORDS } from './countryLocal';
+import { countryOffer } from './countryOffer';
 import { PLANS } from './payments';
 import { SiteFooter } from './SiteFooter';
 import { UI_LANGS, isUiLang, officialUiLang } from './i18n';
@@ -18,7 +19,7 @@ import { rememberReferralFromUrl } from './ReferralCard';
 import { signupSchema } from './signup';
 import { CountrySelect } from './CountrySelect';
 import { COUNTRY_LANGUAGES, languageName } from './simulator';
-import { FIXED_PEGS_PER_EUR, localTariff, NATIONAL_WORDS, type Rates } from './countryPresentation';
+import { currencyName, FIXED_PEGS_PER_EUR, localTariff, type Rates } from './countryPresentation';
 import { getRates } from './exchange.functions';
 import * as Flags from 'country-flag-icons/react/3x2';
 import { NationalRequirements } from './NationalRequirements';
@@ -57,7 +58,6 @@ export function Welcome({ country }: { country?: string } = {}) {
   const navigate = useNavigate();
   const w = WORDS[lang];
   const local = c ? countryLocal(c.code, lang) : undefined;
-  const national = NATIONAL_WORDS[lang];
   const selectedCountry = c?.code ?? 'CI';
   const shellCountry = c?.code ?? storedCountry ?? 'CI';
   const [rates, setRates] = useState<Rates | null>(null);
@@ -160,11 +160,13 @@ export function Welcome({ country }: { country?: string } = {}) {
     if (['manage', 'secure', 'grow', 'dossiers', 'settings', 'backoffice'].includes(id)) { openLogin('signin'); return; }
     publicNav(id, shellCountry);
   };
+  const offer = ivorian ? null : countryOffer(selectedCountry, lang);
   const plans = [
-    { amount: 20000, title: ivorian ? t.feeF : national.fees, items: ivorian ? t.feeItems.split('|').map(x => x.replace('{m}', w.month)) : COUNTRIES.find(c => c.code === selectedCountry)?.ohada ? [national.create] : [national.create, national.pending], cta: w.simC, href: simHref, month: false },
-    { amount: 5000, title: t.tpe, items: ivorian ? planFeatures(lang, 0) : [national.create], cta: w.sub, href: '/?offre=TPE&mode=signup#acces', month: true, mode: 'signup' as Mode },
-    { amount: 15000, title: t.pme, items: ivorian ? planFeatures(lang, 1) : [national.secure], cta: w.sub, href: '/?offre=PME&mode=signup#acces', month: true, mode: 'signup' as Mode },
+    { amount: 20000, title: offer ? offer.feeTitle : t.feeF, items: offer ? offer.fee : t.feeItems.split('|').map(x => x.replace('{m}', w.month)), cta: w.simC, href: simHref, month: false },
+    { amount: 5000, title: t.tpe, items: offer ? offer.tpe : planFeatures(lang, 0), cta: w.sub, href: '/?offre=TPE&mode=signup#acces', month: true, mode: 'signup' as Mode },
+    { amount: 15000, title: t.pme, items: offer ? offer.pme : planFeatures(lang, 1), cta: w.sub, href: '/?offre=PME&mode=signup#acces', month: true, mode: 'signup' as Mode },
   ];
+  const geItems = offer ? offer.ge : t.geItems.split('|');
 
   return <C5Shell active="home" country={shellCountry} onNav={nav} lang={lang} setLang={setLang} footer={<div className="c5-footer-wrap"><SiteFooter /></div>}>
     {view === 'login' ? <>
@@ -216,7 +218,7 @@ export function Welcome({ country }: { country?: string } = {}) {
         <div className="c5-country-head"><CountryFlag code={c.code} className="c5-flag-lg" /><div><p className="c5-eyebrow">Sankofa One</p><h2>{cName}</h2></div><span className="c5-badge">{c.ohada ? t.ohada : t.notOhada}</span></div>
         <div className="c5-rows">
           <div className="c5-row"><span>{t.authority}<small>{pack?.source && <a href={pack.source} target="_blank" rel="noreferrer">{new URL(pack.source).hostname} ↗</a>}</small></span><span className="c5-badge warm">{pack?.authority ? L(pack.authority) : '—'}{!pack?.confirmed && ` · ${t.toConfirm}`}</span></div>
-          <div className="c5-row"><span>{t.currency}</span><span className="c5-badge">{currencyLabel(c.currency)} · {c.currency}</span></div>
+          <div className="c5-row"><span>{t.currency}</span><span className="c5-badge">{currencyName(c.currency, lang)} · {c.currency}</span></div>
           <div className="c5-row"><span>Sankofa<small>{(() => { const R = ({ fr: ['Taux fixe officiel', 'Taux indicatif du', 'Chargement du taux…'], en: ['Official fixed rate', 'Indicative rate of', 'Loading rate…'], pt: ['Taxa fixa oficial', 'Taxa indicativa de', 'A carregar a taxa…'], es: ['Tipo fijo oficial', 'Tipo indicativo del', 'Cargando el tipo…'], ar: ['سعر صرف ثابت رسمي', 'سعر استرشادي بتاريخ', 'جارٍ تحميل السعر…'] } as Record<string, string[]>)[lang] ?? []; return FIXED_PEGS_PER_EUR[c.currency] ? R[0] : rates ? `${R[1]} ${new Date(rates.date).toLocaleDateString(lang)}` : R[2]; })()}</small></span><span className="c5-badge warm">{localTariff(c.code, 20000, lang, rates).split(' · ')[0]}</span></div>
         </div>
         {local && <div className="c5-country-body">
@@ -229,7 +231,7 @@ export function Welcome({ country }: { country?: string } = {}) {
       <h2 className="c5-section-title" id="offres">{L('Formalisation et abonnements')}</h2>
       <div className="c5-cards">
         {plans.map(p => <article key={p.amount} className="c5-card c5-plan"><h3>{localTariff(selectedCountry, p.amount, lang, rates)}{p.month ? ` ${w.month}` : ''}</h3><p className="c5-plan-title">{p.title}</p><ul>{p.items.map(f => <li key={f}><Check size={14} />{f}</li>)}</ul><div className="c5-card-foot">{p.mode ? <button className="c5-btn small" onClick={() => openLogin(p.mode)}>{p.cta}</button> : <a className="c5-btn small" href={p.href}>{p.cta}</a>}</div></article>)}
-        <article className="c5-card c5-plan"><h3>{t.quote}</h3><p className="c5-plan-title">{t.ge}</p><ul>{t.geItems.split('|').map(f => <li key={f}><Check size={14} />{f}</li>)}</ul><div className="c5-card-foot"><button className="c5-btn small secondary" onClick={() => openLogin('signup')}>{w.devis}</button></div></article>
+        <article className="c5-card c5-plan"><h3>{t.quote}</h3><p className="c5-plan-title">{t.ge}</p><ul>{geItems.map(f => <li key={f}><Check size={14} />{f}</li>)}</ul><div className="c5-card-foot"><button className="c5-btn small secondary" onClick={() => openLogin('signup')}>{w.devis}</button></div></article>
       </div>
       <AudienceBand />
     </>}

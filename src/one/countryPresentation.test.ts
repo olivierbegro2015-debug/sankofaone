@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { COUNTRIES, countryPack } from './countries';
-import { canUseIvorianFees, convertXof, localTariff } from './countryPresentation';
+import { canUseIvorianFees, convertXof, localTariff, localThreshold } from './countryPresentation';
+import { countryOffer } from './countryOffer';
 import { countryLocal } from './countryLocal';
 import { NATIONAL_DOCUMENTS } from './nationalDocuments';
 
@@ -14,11 +15,29 @@ describe('National currency and fee boundaries', () => {
   });
   it('converts FCFA amounts into the national currency', () => {
     expect(localTariff('CI', 20000, 'fr')).toMatch(/^20.000 FCFA$/);
-    expect(localTariff('CM', 20000, 'fr')).toContain('· XAF');
+    expect(localTariff('CM', 20000, 'fr')).toMatch(/^20.000 FCFA$/);
+    expect(localTariff('GH', 20000, 'en')).toBe('… GHS');
+    expect(localTariff('GH', 20000, 'en', { perEur: { GHS: 13 }, date: 'x' })).toBe('≈ 396 GHS');
+    expect(localThreshold('GH', 500000, 'en', { perEur: { GHS: 13 }, date: 'x' })).toBe('≈ 9,900 GHS');
+    expect(localThreshold('SN', 500000, 'fr')).toMatch(/^500.000 FCFA$/);
     expect(localTariff('MA', 20000, 'fr', { perEur: { MAD: 11 }, date: '2026-11-04' })).not.toContain('FCFA');
     expect(convertXof(655957, 'CVE')).toEqual({ amount: 110265, fixed: true });
     expect(convertXof(655957, 'NGN', { perEur: { NGN: 1600 }, date: 'x' })).toEqual({ amount: 1600000, fixed: false });
     expect(convertXof(20000, 'NGN')).toBeNull();
+  });
+  it('lists country-specific lines under each amount outside Côte d’Ivoire', () => {
+    const gh = countryOffer('GH', 'en');
+    expect(gh.feeTitle).toBe('Formalization fees, excluding ORC fees');
+    expect(gh.fee).toContain('Certificate of Incorporation');
+    expect(gh.pme.join(' ')).toContain('under national law');
+    expect(gh.tpe.join(' ')).not.toMatch(/tax calendar/);
+    const sn = countryOffer('SN', 'fr');
+    expect(sn.pme.join(' ')).toContain('droit OHADA');
+    expect(sn.tpe).toContain('Calendrier fiscal automatique avec rappels d’échéances');
+    for (const c of COUNTRIES.filter(c => c.code !== 'CI')) {
+      const o = countryOffer(c.code, 'fr');
+      expect([o.feeTitle, ...o.fee, ...o.tpe, ...o.pme].join(' ')).not.toMatch(/CEPICI|ivoirien|Legalis|à confirmer/);
+    }
   });
   it('limits CEPICI and lease estimates to Côte d’Ivoire', () => {
     expect(canUseIvorianFees('CI')).toBe(true);

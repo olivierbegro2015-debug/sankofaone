@@ -14,7 +14,8 @@ import { UI_LANGS, isUiLang } from '@/one/i18n';
 import { SIM_WORDS, simQ, simA } from '@/one/simulatorI18n';
 import { countryPack } from '@/one/countries';
 import { CountrySelect } from '@/one/CountrySelect';
-import { canUseIvorianFees, NATIONAL_WORDS } from '@/one/countryPresentation';
+import { canUseIvorianFees, FIXED_PEGS_PER_EUR, localThreshold, NATIONAL_WORDS, type Rates } from '@/one/countryPresentation';
+import { getRates } from '@/one/exchange.functions';
 import { countryLocal } from '@/one/countryLocal';
 import { NationalRequirements } from '@/one/NationalRequirements';
 
@@ -58,13 +59,23 @@ function Simulator() {
   const est = result && ivorian ? quote(result.recommended, { monthlyRent: rent }) : null;
   const nav = (id: C5Nav) => { if (id === 'create') { setAnswers({}); return; } publicNav(id, selectedCountry); };
   const createHref = `/pays/${selectedCountry.toLowerCase()}?mode=signup#acces`;
+  const [rates, setRates] = useState<Rates | null>(null);
+  const cur = countryPack(pageCountry)?.currency ?? 'XOF';
+  useEffect(() => { if (!FIXED_PEGS_PER_EUR[cur]) void getRates().then(setRates).catch(() => {}); }, [cur]);
+  /** Budget thresholds (500 000 / 2 000 000 FCFA) in the country's currency; generic wording until the rate loads. */
+  const budgetLabel = (code: string) => {
+    const lo = localThreshold(pageCountry, 500_000, lang, rates), hi = localThreshold(pageCountry, 2_000_000, lang, rates);
+    if (!lo || !hi) return code === 'LT500K' ? national.small : code === '500K2M' ? national.medium : national.large;
+    const B = ({ fr: ['Moins de {a}', '{a} à {b}', 'Plus de {b}'], en: ['Less than {a}', '{a} to {b}', 'More than {b}'], pt: ['Menos de {a}', '{a} a {b}', 'Mais de {b}'], es: ['Menos de {a}', '{a} a {b}', 'Más de {b}'], ar: ['أقل من {a}', 'من {a} إلى {b}', 'أكثر من {b}'] } as Record<string, string[]>)[lang] ?? [];
+    return (B[code === 'LT500K' ? 0 : code === '500K2M' ? 1 : 2] ?? '').replace('{a}', lo).replace('{b}', hi);
+  };
   return <C5Shell active="create" country={selectedCountry} onNav={nav} lang={lang} setLang={setLang} footer={<div className="c5-footer-wrap"><SiteFooter /></div>}>
     {!done && q ? <>
       <C5Head eyebrow={`${L('Diagnostic rapide · sans compte')} · ${w.question} ${step + 1}/${QUESTIONS.length}`} title={simQ(lang, q.id, q.q)} sub={w.pitch} />
       <ol className="c5-steps c5-steps-5" aria-label={L('Progression')}>{QUESTIONS.map((x, i) => <li key={x.id} className={i < step ? 'done' : i === step ? 'now' : ''}>{i + 1}</li>)}</ol>
       <section className="c5-panel" aria-live="polite">
         {q.id === 'country' ? <><CountrySelect label={w.question} value={pageCountry.toLowerCase()} onChange={code => setPageCountry(code.toUpperCase())} /><div className="c5-actions"><button className="c5-btn" onClick={() => { try { sessionStorage.setItem('sankofa.country', pageCountry); } catch { /* ignore */ } setAnswers(a => ({ ...a, country: pageCountry })); }}>{L('Continuer')} →</button></div></>
-        : <div className="c5-opts">{q.a.map(([code, label]) => <button type="button" className="c5-opt" key={code} onClick={() => setAnswers(a => ({ ...a, [q.id]: code }))}>{q.id === 'budget' && countryPack(pageCountry)?.currency !== 'XOF' && code !== 'UNSURE' ? code === 'LT500K' ? national.small : code === '500K2M' ? national.medium : national.large : simA(lang, q.id, code, label)}</button>)}</div>}
+        : <div className="c5-opts">{q.a.map(([code, label]) => <button type="button" className="c5-opt" key={code} onClick={() => setAnswers(a => ({ ...a, [q.id]: code }))}>{q.id === 'budget' && countryPack(pageCountry)?.currency !== 'XOF' && code !== 'UNSURE' ? budgetLabel(code) : simA(lang, q.id, code, label)}</button>)}</div>}
         {step > 0 && <div className="c5-actions"><button className="c5-btn secondary small" onClick={() => { const prev = QUESTIONS[step - 1]?.id; if (!prev) return; setAnswers(a => { const n = { ...a }; delete n[prev]; return n; }); }}><ArrowLeft size={15} />{w.prev}</button></div>}
       </section>
       {selectedCountry === 'CI' && <section className="c5-panel c5-panel-head"><div><h2 className="c5-panel-title">{L('Tu crées une association, une ONG ou une fondation ?')}</h2></div><a className="c5-btn secondary small" href="/osc">{L('Créer mon OSC')} →</a></section>}

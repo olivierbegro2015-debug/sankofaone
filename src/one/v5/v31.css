@@ -203,3 +203,16 @@
 .c5-sms-form { display: grid; gap: 12px; }
 .c5-sms-card { display: grid; gap: 12px; align-content: start; }
 .c5-country-menu { cursor: pointer; }
+
+/* WhatsApp security code */
+.c5-otp-boxes { display: flex; gap: 8px; justify-content: center; }
+.c5-otp-boxes input { width: 44px; height: 54px; text-align: center; font-size: 1.5rem; font-weight: 700; border: 2px solid var(--c5-line); border-radius: 10px; background: var(--background); color: var(--foreground); }
+.c5-otp-boxes input:focus { outline: none; border-color: var(--c5-accent); }
+.c5-btn.c5-btn-wa { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.c5-sec-history summary { cursor: pointer; display: flex; align-items: center; gap: 6px; font-weight: 600; }
+.c5-sec-history ul { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; font-size: .88rem; }
+.c5-sec-history li { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; }
+.c5-check { display: flex; align-items: center; gap: 8px; }
+.c5-country-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 4px 12px; max-height: 240px; overflow: auto; border: 1px solid var(--c5-line); border-radius: 10px; padding: 10px; }
+.c5-usage { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.c5-usage th, .c5-usage td { text-align: left; padding: 6px; border-bottom: 1px solid var(--c5-line); }

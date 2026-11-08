@@ -79,6 +79,180 @@ export type Database = {
           },
         ]
       }
+      auth_challenges: {
+        Row: {
+          attempts: number
+          channel: string
+          code_hash: string
+          consumed_at: string | null
+          country: string | null
+          created_at: string
+          delivery_error: string | null
+          delivery_status: string
+          expires_at: string
+          id: string
+          ip_hash: string | null
+          max_attempts: number
+          operation: string
+          phone_e164: string
+          phone_hash: string
+          provider_message_id: string | null
+          session_id: string | null
+          user_id: string
+        }
+        Insert: {
+          attempts?: number
+          channel?: string
+          code_hash: string
+          consumed_at?: string | null
+          country?: string | null
+          created_at?: string
+          delivery_error?: string | null
+          delivery_status?: string
+          expires_at: string
+          id?: string
+          ip_hash?: string | null
+          max_attempts?: number
+          operation: string
+          phone_e164: string
+          phone_hash: string
+          provider_message_id?: string | null
+          session_id?: string | null
+          user_id: string
+        }
+        Update: {
+          attempts?: number
+          channel?: string
+          code_hash?: string
+          consumed_at?: string | null
+          country?: string | null
+          created_at?: string
+          delivery_error?: string | null
+          delivery_status?: string
+          expires_at?: string
+          id?: string
+          ip_hash?: string | null
+          max_attempts?: number
+          operation?: string
+          phone_e164?: string
+          phone_hash?: string
+          provider_message_id?: string | null
+          session_id?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      auth_channel_settings: {
+        Row: {
+          channel: string
+          code_ttl_seconds: number
+          countries: string[]
+          enabled: boolean
+          max_attempts: number
+          monthly_message_cap: number
+          test_mode: boolean
+          test_numbers: string[]
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          channel: string
+          code_ttl_seconds?: number
+          countries?: string[]
+          enabled?: boolean
+          max_attempts?: number
+          monthly_message_cap?: number
+          test_mode?: boolean
+          test_numbers?: string[]
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          channel?: string
+          code_ttl_seconds?: number
+          countries?: string[]
+          enabled?: boolean
+          max_attempts?: number
+          monthly_message_cap?: number
+          test_mode?: boolean
+          test_numbers?: string[]
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      auth_factors: {
+        Row: {
+          country: string | null
+          created_at: string
+          id: string
+          kind: string
+          phone_e164: string | null
+          phone_hash: string | null
+          revoked_at: string | null
+          status: string
+          user_id: string
+          verified_at: string
+        }
+        Insert: {
+          country?: string | null
+          created_at?: string
+          id?: string
+          kind: string
+          phone_e164?: string | null
+          phone_hash?: string | null
+          revoked_at?: string | null
+          status?: string
+          user_id: string
+          verified_at?: string
+        }
+        Update: {
+          country?: string | null
+          created_at?: string
+          id?: string
+          kind?: string
+          phone_e164?: string | null
+          phone_hash?: string | null
+          revoked_at?: string | null
+          status?: string
+          user_id?: string
+          verified_at?: string
+        }
+        Relationships: []
+      }
+      auth_security_events: {
+        Row: {
+          created_at: string
+          error_category: string | null
+          event: string
+          flags: Json
+          id: number
+          result: string
+          subject_hash: string | null
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          error_category?: string | null
+          event: string
+          flags?: Json
+          id?: never
+          result: string
+          subject_hash?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          error_category?: string | null
+          event?: string
+          flags?: Json
+          id?: never
+          result?: string
+          subject_hash?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       business_products: {
         Row: {
           active: boolean
@@ -407,6 +581,42 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      message_usage: {
+        Row: {
+          category: string
+          cost_estimate: number | null
+          country: string
+          delivered: number
+          failed: number
+          id: number
+          period: string
+          provider: string
+          sent: number
+        }
+        Insert: {
+          category: string
+          cost_estimate?: number | null
+          country: string
+          delivered?: number
+          failed?: number
+          id?: never
+          period: string
+          provider: string
+          sent?: number
+        }
+        Update: {
+          category?: string
+          cost_estimate?: number | null
+          country?: string
+          delivered?: number
+          failed?: number
+          id?: never
+          period?: string
+          provider?: string
+          sent?: number
+        }
+        Relationships: []
       }
       newsletter_subscribers: {
         Row: {
@@ -951,16 +1161,19 @@ export type Database = {
       }
       sms_verified_sessions: {
         Row: {
+          channel: string
           session_id: string
           user_id: string
           verified_at: string
         }
         Insert: {
+          channel?: string
           session_id: string
           user_id: string
           verified_at?: string
         }
         Update: {
+          channel?: string
           session_id?: string
           user_id?: string
           verified_at?: string
@@ -1095,6 +1308,23 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      bump_message_usage: {
+        Args: {
+          p_category: string
+          p_country: string
+          p_field: string
+          p_provider: string
+        }
+        Returns: undefined
+      }
+      consume_auth_challenge: {
+        Args: { p_hash: string; p_id: string; p_user: string }
+        Returns: {
+          attempts: number
+          exhausted: boolean
+          ok: boolean
+        }[]
+      }
       finalize_sankofa_payment: {
         Args: {
           p_amount: number

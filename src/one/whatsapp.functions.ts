@@ -25,8 +25,8 @@ export const whatsappCreateLinkCode = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<{ ok: true; code: string; expiresAt: string } | { ok: false; message: string }> => {
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
-    const { smsStepMissing } = await import('./sms.server');
-    if (await smsStepMissing(supabaseAdmin, context.userId, sessionOf(context.claims))) return { ok: false, message: 'Confirme d’abord le code reçu par SMS.' };
+    const { secondStepMissing } = await import('./authOtp.server');
+    if (await secondStepMissing(supabaseAdmin, context.userId, sessionOf(context.claims))) return { ok: false, message: 'Confirme d’abord ton code de connexion.' };
     const { sha256Hex } = await import('./whatsapp.server');
     const bytes = crypto.getRandomValues(new Uint8Array(LINK_CODE_LENGTH));
     const code = Array.from(bytes, b => LINK_CODE_ALPHABET[b % LINK_CODE_ALPHABET.length]).join('');

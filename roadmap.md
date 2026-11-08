@@ -1,5 +1,25 @@
 # Sankofa One — Feuille de route
 
+## Cahiers des charges V5 additionnels — 8 novembre
+### Prix par pays
+- [x] Montants convertis dans la monnaie locale sur chaque page pays (taux fixe ou taux du jour indicatif) et dans le simulateur (budgets).
+- [x] Lignes sous chaque montant propres au pays (pièces nationales, guichet, identifiant fiscal, rappels disponibles, droit applicable, experts locaux).
+### Authentification WhatsApp First (SANKOFA-ONE-AUTH-WA-001)
+- [x] Lot 1-2 : moteur de codes WhatsApp (facteurs, challenges, journal sécurité, usage messages, réglages par pays, limites, consommation atomique).
+- [x] Lot 3 : écrans connexion (étape WhatsApp), Mon compte → Sécurité (numéro, changement renforcé, désactivation, historique, déconnexion de tous les appareils).
+- [x] Back-office : réglages du canal (activation, pays, durée, plafonds, mode test) et suivi des envois.
+- [ ] Bloqué (externe) : compte Meta vérifié, modèle d'authentification approuvé, secrets WhatsApp ; pilote opérateurs Orange/MTN/Moov.
+- [ ] Plus tard : inscription et connexion par numéro WhatsApp seul (parcours primaire dédié), TOTP/passkey.
+### Cahier additionnel consolidé (sécurité, conformité, accompagnement)
+- [ ] Politique de confidentialité + espace « Mes données » (consentements, export, suppression).
+- [ ] Niveaux de service par pays : Information / Accompagnement / Exécution, affichés au choix du pays.
+- [ ] Qualification juridique visible des documents (en préparation → preuve officielle vérifiée).
+- [ ] Prochaine action utile (Next Best Action) justifiée sur le tableau de bord.
+- [ ] Profil « Mon activité en cours de formalisation » pour l'informel.
+- [ ] Passeport de confiance (déclarée / documentée / vérifiée / confirmée officiellement).
+- [ ] Back-office : supervision réglementaire (règles non validées, traductions à contrôler, intégrations indisponibles).
+- [ ] Liens de suivi/QR et applis mobiles : retirer l'adresse étrangère codée en dur.
+
 ## Pièces, langue, back office, bail et plan — 7 novembre (3)
 - [x] Listes de pièces : 17 pays OHADA (AUDCG) + 11 pays hors OHADA sourcés.
 - [x] Listes sourcées pour les 26 autres pays (DZ LY MR LR SL GM ST BI ET ER DJ SO SS SD AO ZM ZW MW MZ NA BW LS SZ MG MU SC) + vérification d’affichage sur chaque page pays.
