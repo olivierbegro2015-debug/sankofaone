@@ -8,6 +8,7 @@ import { NATIONAL_FORMALIZATION } from './countries';
 import { countryLocal } from './countryLocal';
 import { nationalJourneyLabels, receiveDocs } from './countryJourney';
 import { officialLang } from './simulator';
+import { serviceLevel } from './serviceLevel';
 
 export function countryContentStrings(code: string): string[] {
   const d = NATIONAL_DOCUMENTS[code];
@@ -18,6 +19,7 @@ export function countryContentStrings(code: string): string[] {
     ...local.forms, ...local.steps,
     ...nationalJourneyLabels(code),
     ...receiveDocs(code).flatMap(r => [r.label, r.sub]),
+    ...(() => { const s = serviceLevel(code); return ['Niveau de service', s.label, s.summary, ...s.does, ...s.doesNot]; })(),
   ];
   return [...new Set(out.filter((x): x is string => Boolean(x && x.trim())))];
 }

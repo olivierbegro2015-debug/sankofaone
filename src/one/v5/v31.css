@@ -232,3 +232,9 @@
 .c5-otp-single { font-size: 1.6rem; letter-spacing: .5em; text-align: center; font-weight: 700; }
 .c5-or { display: flex; align-items: center; gap: 10px; color: var(--muted-foreground); font-size: .9rem; margin: 6px 0 0; }
 .c5-or::before, .c5-or::after { content: ''; flex: 1; height: 1px; background: var(--c5-line); }
+
+/* Niveau de service par pays */
+.c5-service-level { display: grid; gap: 6px; margin: 12px 0; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--c5-line); }
+.c5-service-level.tier-execution { border-color: var(--c5-accent); }
+.c5-sl-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: .92rem; }
+.c5-sl-list .no { color: var(--muted-foreground); }
