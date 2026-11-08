@@ -5,9 +5,9 @@
 - [x] Montants convertis dans la monnaie locale sur chaque page pays (taux fixe ou taux du jour indicatif) et dans le simulateur (budgets).
 - [x] Lignes sous chaque montant propres au pays (pièces nationales, guichet, identifiant fiscal, rappels disponibles, droit applicable, experts locaux).
 ### Authentification WhatsApp First (SANKOFA-ONE-AUTH-WA-001)
-- [ ] Lot 1-2 : moteur de codes WhatsApp (facteurs, challenges, journal sécurité, usage messages, réglages par pays, limites, consommation atomique).
-- [ ] Lot 3 : écrans connexion (étape WhatsApp), Mon compte → Sécurité (numéro, changement renforcé, désactivation, historique, déconnexion de tous les appareils).
-- [ ] Back-office : réglages du canal (activation, pays, durée, plafonds, mode test) et suivi des envois.
+- [x] Lot 1-2 : moteur de codes WhatsApp (facteurs, challenges, journal sécurité, usage messages, réglages par pays, limites, consommation atomique).
+- [x] Lot 3 : écrans connexion (étape WhatsApp), Mon compte → Sécurité (numéro, changement renforcé, désactivation, historique, déconnexion de tous les appareils).
+- [x] Back-office : réglages du canal (activation, pays, durée, plafonds, mode test) et suivi des envois.
 - [ ] Bloqué (externe) : compte Meta vérifié, modèle d'authentification approuvé, secrets WhatsApp ; pilote opérateurs Orange/MTN/Moov.
 - [ ] Plus tard : inscription et connexion par numéro WhatsApp seul (parcours primaire dédié), TOTP/passkey.
 ### Cahier additionnel consolidé (sécurité, conformité, accompagnement)
