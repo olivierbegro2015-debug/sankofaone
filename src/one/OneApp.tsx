@@ -256,7 +256,7 @@ export default function OneApp() {
             <DossierSteps current={4} />
             <DossierTrack record={target} onDocuments={() => go('documents')} onAdvisor={() => go('djeli')} />
           </>}
-          {autoActsCountry(business.country) && <section className="c5-panel c5-panel-head"><div><h2 className="c5-panel-title">{L(business.country === 'CI' ? 'Tu crées une association, une ONG ou une fondation ?' : 'Tu crées une association ou une ONG ?')}</h2></div><a className="c5-btn secondary small" href="/osc">{L('Créer mon OSC')} →</a></section>}
+          {autoActsCountry(business.country) && <section className="c5-panel c5-panel-head"><div><h2 className="c5-panel-title">{L(business.country === 'CI' ? 'Tu crées une association, une ONG ou une fondation ?' : 'Tu crées une association ou une ONG ?')}</h2></div><a className="c5-btn secondary small" href={`/osc?pays=${business.country}`}>{L('Créer mon OSC')} →</a></section>}
           <details className="c5-advanced" id="c5-advanced"><summary>{L('Toutes mes démarches')}</summary><RecordsView key={`${activeId}-formalizations`} kind="formalizations" business={business} items={records.filter(r => r.kind === 'formalizations')} documents={current.documents} onRefresh={() => void refresh()} onCreate={() => { setExpress('new'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} onEdit={item => { setExpress(item.id); window.scrollTo({ top: 0, behavior: 'smooth' }); }} /></details>
         </>;
       })()}
