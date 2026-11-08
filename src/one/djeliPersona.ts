@@ -28,7 +28,7 @@ export const PERSONAS: Record<string, Persona> = {
   GH: P('Okyeame', 'porte-parole et conseiller du chef', 'akan', 'akan', 'canne d’okyeame'),
   BJ: P('Hanjitɔ', 'chanteur-poète', 'fon', 'fonEwe', 'gankogui'),
   TG: P('Heno', 'chanteur-poète et compositeur', 'éwé', 'fonEwe', 'gankogui'),
-  CM: P('Nkem', 'notable et conseiller de la chefferie', 'bamiléké', 'bamileke', 'tam-tam', true), GA: MBOM(), GQ: MBOM(),
+  CM: P('Nkem', 'notable et conseiller de la chefferie', 'bamiléké', 'bamileke', 'tam-tam'), GA: MBOM(), GQ: MBOM(),
   CG: NZONZI(), CD: P('Nkoko', 'ancien et sage', 'lingala', 'kongo', 'likembe'), AO: P('Sekulu', 'ancien et sage', 'umbundu (ovimbundu)', 'ovimbundu', 'bâton'), CF: P('Mbakoro', 'ancien et sage', 'sango', 'kongo', 'likembe'),
   KE: MSHAURI(), TZ: MSHAURI(), UG: P('Omuwabuzi', 'conseiller', 'ganda', 'ganda', 'endongo'), SS: P('Beny', 'chef et sage', 'dinka', 'dinka', 'bâton'),
   RW: P('Umujyanama', 'conseiller', 'rwandaise', 'swahili', 'inanga'),
