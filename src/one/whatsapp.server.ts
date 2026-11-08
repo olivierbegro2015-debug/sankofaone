@@ -1,0 +1,205 @@
+// Server-only WhatsApp Business Cloud API channel: Meta signature check, idempotent processing, replies.
+// Secrets are read inside functions (per-request env on Workers) and never logged or returned.
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { botTurn, maskWa, normalizeState, trackingText, LINK_LOCK_MS, LINK_MAX_ATTEMPTS, type BotTurn } from './whatsappBot';
+import { publicBaseUrl } from './publicUrl';
+
+type Db = SupabaseClient<any>;
+const DEFAULT_GRAPH_VERSION = 'v25.0';
+export const MAX_WEBHOOK_BYTES = 1024 * 1024;
+
+export function whatsappConfigured(): boolean {
+  return Boolean(process.env['WHATSAPP_APP_SECRET'] && process.env['WHATSAPP_VERIFY_TOKEN'] && process.env['WHATSAPP_ACCESS_TOKEN'] && process.env['WHATSAPP_PHONE_NUMBER_ID']);
+}
+
+const enc = new TextEncoder();
+const toHex = (buf: ArrayBuffer) => Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
+
+export function safeEqual(a: string, b: string): boolean {
+  const x = enc.encode(a); const y = enc.encode(b);
+  let diff = x.length ^ y.length;
+  for (let i = 0; i < Math.max(x.length, y.length); i++) diff |= (x[i] ?? 0) ^ (y[i] ?? 0);
+  return diff === 0;
+}
+
+/** Meta signs the exact raw body: X-Hub-Signature-256 = "sha256=" + hex(HMAC-SHA256(app secret, body)). */
+export async function verifyMetaSignature(rawBody: Uint8Array, header: string | null, appSecret: string): Promise<boolean> {
+  if (!header || !appSecret) return false;
+  const m = /^sha256=([0-9a-f]{64})$/i.exec(header.trim());
+  if (!m) return false;
+  const key = await crypto.subtle.importKey('raw', enc.encode(appSecret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const expected = toHex(await crypto.subtle.sign('HMAC', key, rawBody));
+  return safeEqual(expected, m[1]!.toLowerCase());
+}
+
+export async function sha256Hex(value: string): Promise<string> {
+  return toHex(await crypto.subtle.digest('SHA-256', enc.encode(value)));
+}
+
+type SendResult = { sent: true } | { sent: false; code: string };
+
+export async function sendWhatsAppText(to: string, body: string): Promise<SendResult> {
+  const token = process.env['WHATSAPP_ACCESS_TOKEN'];
+  const phoneId = process.env['WHATSAPP_PHONE_NUMBER_ID'];
+  if (!token || !phoneId) return { sent: false, code: 'NOT_CONFIGURED' };
+  if (!/^[0-9]{6,20}$/.test(to) || !/^[0-9]{5,30}$/.test(phoneId)) return { sent: false, code: 'INVALID_RECIPIENT' };
+  const version = /^v\d{1,3}\.\d$/.test(process.env['WHATSAPP_GRAPH_VERSION'] ?? '') ? process.env['WHATSAPP_GRAPH_VERSION']! : DEFAULT_GRAPH_VERSION;
+  try {
+    const res = await fetch(`https://graph.facebook.com/${version}/${phoneId}/messages`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messaging_product: 'whatsapp', recipient_type: 'individual', to, type: 'text', text: { preview_url: false, body: body.slice(0, 4000) } }),
+    });
+    if (!res.ok) {
+      const text = await res.text();
+      let code = `HTTP_${res.status}`;
+      try { const e = (JSON.parse(text) as { error?: { code?: number } }).error; if (e?.code) code += `_${e.code}`; } catch { /* keep HTTP code */ }
+      console.error(`WhatsApp send failed [${res.status}]`); // provider body may contain the recipient: not logged
+      return { sent: false, code };
+    }
+    return { sent: true };
+  } catch {
+    return { sent: false, code: 'NETWORK' };
+  }
+}
+
+/** Inserts the technical log row once; returns false when this message id was already fully processed. */
+async function claimEvent(db: Db, kind: 'message' | 'status' | 'error', externalId: string, eventType: string): Promise<boolean> {
+  const { error } = await db.from('whatsapp_events').insert({ kind, external_id: externalId.slice(0, 200), event_type: eventType.slice(0, 40) });
+  if (!error) return true;
+  if (error.code !== '23505') throw new Error(`whatsapp log insert failed: ${error.code}`);
+  const { data, error: readError } = await db.from('whatsapp_events').select('processed_at').eq('kind', kind).eq('external_id', externalId.slice(0, 200)).maybeSingle();
+  if (readError) throw new Error(`whatsapp log read failed: ${readError.code}`);
+  return !data?.processed_at;
+}
+
+async function finishEvent(db: Db, kind: string, externalId: string, outcome: string, errorCode: string | null = null) {
+  const { error } = await db.from('whatsapp_events').update({ processed_at: new Date().toISOString(), outcome: outcome.slice(0, 40), error_code: errorCode?.slice(0, 40) ?? null }).eq('kind', kind).eq('external_id', externalId.slice(0, 200));
+  if (error) throw new Error(`whatsapp log update failed: ${error.code}`);
+}
+
+type Contact = { wa_id: string; user_id: string | null; step: string; country: string | null; answers: unknown; handoff_at: string | null; opted_out_at: string | null; link_attempts: number; link_locked_until: string | null };
+
+async function loadContact(db: Db, wa: string): Promise<Contact> {
+  const { data, error } = await db.from('whatsapp_contacts').select('wa_id,user_id,step,country,answers,handoff_at,opted_out_at,link_attempts,link_locked_until').eq('wa_id', wa).maybeSingle();
+  if (error) throw new Error(`whatsapp contact read failed: ${error.code}`);
+  if (data) return data as Contact;
+  const { data: created, error: insertError } = await db.from('whatsapp_contacts').upsert({ wa_id: wa }, { onConflict: 'wa_id' }).select('wa_id,user_id,step,country,answers,handoff_at,opted_out_at,link_attempts,link_locked_until').single();
+  if (insertError) throw new Error(`whatsapp contact create failed: ${insertError.code}`);
+  return created as Contact;
+}
+
+async function saveContact(db: Db, wa: string, patch: Record<string, unknown>) {
+  const { error } = await db.from('whatsapp_contacts').update({ ...patch, updated_at: new Date().toISOString() }).eq('wa_id', wa);
+  if (error) throw new Error(`whatsapp contact update failed: ${error.code}`);
+}
+
+async function linkAccount(db: Db, contact: Contact, code: string): Promise<string> {
+  const nowMs = Date.now();
+  if (contact.link_locked_until && Date.parse(contact.link_locked_until) > nowMs) return 'Trop d’essais. Réessaie dans une heure avec un nouveau code.';
+  const hash = await sha256Hex(`wa-link:${code}`);
+  const { data: row, error } = await db.from('whatsapp_link_codes').select('id,user_id,expires_at,consumed_at').eq('code_hash', hash).maybeSingle();
+  if (error) throw new Error(`whatsapp link read failed: ${error.code}`);
+  if (!row || row.consumed_at || Date.parse(row.expires_at) <= nowMs) {
+    const attempts = contact.link_attempts + 1;
+    await saveContact(db, contact.wa_id, attempts >= LINK_MAX_ATTEMPTS ? { link_attempts: 0, link_locked_until: new Date(nowMs + LINK_LOCK_MS).toISOString() } : { link_attempts: attempts });
+    return 'Ce code est invalide ou expiré. Demande un nouveau code dans Sankofa One › Paramètres › WhatsApp.';
+  }
+  const { data: consumed, error: consumeError } = await db.from('whatsapp_link_codes').update({ consumed_at: new Date().toISOString() }).eq('id', row.id).is('consumed_at', null).select('id');
+  if (consumeError) throw new Error(`whatsapp link consume failed: ${consumeError.code}`);
+  if (!consumed?.length) return 'Ce code a déjà été utilisé. Demande un nouveau code.';
+  const { error: unlinkError } = await db.from('whatsapp_contacts').update({ user_id: null, linked_at: null }).eq('user_id', row.user_id).neq('wa_id', contact.wa_id);
+  if (unlinkError) throw new Error(`whatsapp unlink failed: ${unlinkError.code}`);
+  await saveContact(db, contact.wa_id, { user_id: row.user_id, linked_at: new Date().toISOString(), link_attempts: 0, link_locked_until: null });
+  return 'Ton numéro WhatsApp est maintenant lié à ton compte Sankofa One. Écris 2 pour suivre tes dossiers.';
+}
+
+async function trackFor(db: Db, userId: string | null): Promise<string> {
+  if (!userId) return 'Pour voir tes dossiers, lie d’abord ce numéro à ton compte : ouvre Sankofa One › Paramètres › WhatsApp, puis envoie ici « LIER » suivi du code.';
+  const { data: members, error } = await db.from('memberships').select('business_id').eq('user_id', userId).limit(20);
+  if (error) throw new Error(`whatsapp memberships read failed: ${error.code}`);
+  const ids = (members ?? []).map(m => m.business_id);
+  if (!ids.length) return trackingText([]);
+  const { data: businesses, error: bError } = await db.from('businesses').select('name,status,created_at').in('id', ids).order('created_at', { ascending: false }).limit(5);
+  if (bError) throw new Error(`whatsapp businesses read failed: ${bError.code}`);
+  return trackingText((businesses ?? []).map(b => ({ name: b.name, status: b.status })));
+}
+
+async function notifyAdvisors(db: Db, wa: string, linked: boolean) {
+  const { data: admins, error } = await db.from('user_roles').select('user_id').eq('role', 'admin').limit(20);
+  if (error) throw new Error(`whatsapp admins read failed: ${error.code}`);
+  if (!admins?.length) return;
+  const rows = admins.map(a => ({ user_id: a.user_id, title: 'Demande de conseiller sur WhatsApp', body: `Un ${linked ? 'client' : 'visiteur'} (numéro ${maskWa(wa)}) demande à parler à un conseiller. Réponds depuis le compte WhatsApp Business de Sankofa One.` }));
+  const { error: insertError } = await db.from('notifications').insert(rows);
+  if (insertError) throw new Error(`whatsapp notify failed: ${insertError.code}`);
+}
+
+type IncomingMessage = { id?: unknown; from?: unknown; type?: unknown; text?: { body?: unknown }; button?: { text?: unknown }; interactive?: { button_reply?: { id?: unknown; title?: unknown }; list_reply?: { id?: unknown; title?: unknown } } };
+
+export function messageText(m: IncomingMessage): string | null {
+  const pick = (v: unknown) => (typeof v === 'string' && v.trim() ? v : null);
+  if (m.type === 'text') return pick(m.text?.body);
+  if (m.type === 'button') return pick(m.button?.text);
+  if (m.type === 'interactive') return pick(m.interactive?.button_reply?.id) ?? pick(m.interactive?.list_reply?.id) ?? pick(m.interactive?.button_reply?.title) ?? pick(m.interactive?.list_reply?.title);
+  return null;
+}
+
+async function handleMessage(db: Db, m: IncomingMessage) {
+  const id = typeof m.id === 'string' ? m.id : null;
+  const wa = typeof m.from === 'string' && /^[0-9]{6,20}$/.test(m.from) ? m.from : null;
+  if (!id || !wa) return;
+  if (!(await claimEvent(db, 'message', id, String(m.type ?? 'unknown')))) return;
+  const contact = await loadContact(db, wa);
+  const input = messageText(m);
+  let turn: BotTurn;
+  if (input === null) turn = { state: normalizeState(contact), replies: ['Je comprends seulement les messages écrits pour le moment. Écris MENU.'], action: 'none' };
+  else turn = botTurn(normalizeState(contact), input, publicBaseUrl());
+
+  const optedOut = Boolean(contact.opted_out_at);
+  if (optedOut && turn.action !== 'optin') { await finishEvent(db, 'message', id, 'ignored_opted_out'); return; }
+  if (contact.handoff_at && !(input && /^\s*(menu|start)\s*$/i.test(input)) && turn.action !== 'optout') { await finishEvent(db, 'message', id, 'handoff_pending'); return; }
+
+  const replies = [...turn.replies];
+  const patch: Record<string, unknown> = { step: turn.state.step, country: turn.state.country, answers: turn.state.answers, handoff_at: null };
+  if (turn.action === 'optout') patch['opted_out_at'] = new Date().toISOString();
+  if (turn.action === 'optin') patch['opted_out_at'] = null;
+  if (turn.action === 'link' && turn.linkCode) replies.push(await linkAccount(db, contact, turn.linkCode));
+  if (turn.action === 'track') replies.push(await trackFor(db, contact.user_id));
+  if (turn.action === 'handoff') {
+    await notifyAdvisors(db, wa, Boolean(contact.user_id));
+    patch['handoff_at'] = new Date().toISOString();
+    replies.push('Un conseiller Legalis Africa va te répondre ici, aux heures ouvrables. Écris MENU pour revenir à l’assistant.');
+  }
+  await saveContact(db, wa, patch);
+  // Marked processed before sending: a retry never re-applies the turn nor sends a duplicate reply.
+  await finishEvent(db, 'message', id, 'reply_pending');
+  const body = replies.filter(Boolean).join('\n\n');
+  if (!body) return;
+  const sent = await sendWhatsAppText(wa, body);
+  await finishEvent(db, 'message', id, sent.sent ? 'replied' : 'reply_not_sent', sent.sent ? null : sent.code).catch(() => {});
+}
+
+type WebhookPayload = { object?: unknown; entry?: { changes?: { field?: unknown; value?: { metadata?: { phone_number_id?: unknown }; messages?: IncomingMessage[]; statuses?: { id?: unknown; status?: unknown; errors?: { code?: unknown }[] }[]; errors?: { code?: unknown }[] } }[] }[] };
+
+/** Processes one verified Meta delivery. Throws on database failures so Meta retries the delivery. */
+export async function processWebhook(db: Db, payload: WebhookPayload): Promise<void> {
+  if (payload.object !== 'whatsapp_business_account' || !Array.isArray(payload.entry)) return;
+  const ownPhone = process.env['WHATSAPP_PHONE_NUMBER_ID'];
+  for (const entry of payload.entry.slice(0, 20)) {
+    for (const change of (entry.changes ?? []).slice(0, 20)) {
+      if (change.field !== 'messages' || !change.value) continue;
+      const v = change.value;
+      if (ownPhone && v.metadata?.phone_number_id !== ownPhone) continue;
+      for (const m of (v.messages ?? []).slice(0, 50)) await handleMessage(db, m);
+      for (const s of (v.statuses ?? []).slice(0, 100)) {
+        if (typeof s.id !== 'string' || typeof s.status !== 'string') continue;
+        const key = `${s.id}:${s.status}`;
+        if (await claimEvent(db, 'status', key, s.status)) await finishEvent(db, 'status', key, 'logged', s.errors?.[0]?.code != null ? String(s.errors[0].code) : null);
+      }
+      for (const e of (v.errors ?? []).slice(0, 20)) {
+        const key = `${String(e.code ?? 'unknown')}:${new Date().toISOString().slice(0, 13)}`;
+        if (await claimEvent(db, 'error', key, 'account_error')) await finishEvent(db, 'error', key, 'logged', String(e.code ?? ''));
+      }
+    }
+  }
+}

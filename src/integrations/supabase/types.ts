@@ -985,6 +985,111 @@ export type Database = {
         }
         Relationships: []
       }
+      whatsapp_contacts: {
+        Row: {
+          answers: Json
+          country: string | null
+          created_at: string
+          handoff_at: string | null
+          link_attempts: number
+          link_locked_until: string | null
+          linked_at: string | null
+          opted_out_at: string | null
+          step: string
+          updated_at: string
+          user_id: string | null
+          wa_id: string
+        }
+        Insert: {
+          answers?: Json
+          country?: string | null
+          created_at?: string
+          handoff_at?: string | null
+          link_attempts?: number
+          link_locked_until?: string | null
+          linked_at?: string | null
+          opted_out_at?: string | null
+          step?: string
+          updated_at?: string
+          user_id?: string | null
+          wa_id: string
+        }
+        Update: {
+          answers?: Json
+          country?: string | null
+          created_at?: string
+          handoff_at?: string | null
+          link_attempts?: number
+          link_locked_until?: string | null
+          linked_at?: string | null
+          opted_out_at?: string | null
+          step?: string
+          updated_at?: string
+          user_id?: string | null
+          wa_id?: string
+        }
+        Relationships: []
+      }
+      whatsapp_events: {
+        Row: {
+          error_code: string | null
+          event_type: string
+          external_id: string
+          id: string
+          kind: string
+          outcome: string | null
+          processed_at: string | null
+          received_at: string
+        }
+        Insert: {
+          error_code?: string | null
+          event_type?: string
+          external_id: string
+          id?: string
+          kind: string
+          outcome?: string | null
+          processed_at?: string | null
+          received_at?: string
+        }
+        Update: {
+          error_code?: string | null
+          event_type?: string
+          external_id?: string
+          id?: string
+          kind?: string
+          outcome?: string | null
+          processed_at?: string | null
+          received_at?: string
+        }
+        Relationships: []
+      }
+      whatsapp_link_codes: {
+        Row: {
+          code_hash: string
+          consumed_at: string | null
+          created_at: string
+          expires_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          code_hash: string
+          consumed_at?: string | null
+          created_at?: string
+          expires_at: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          code_hash?: string
+          consumed_at?: string | null
+          created_at?: string
+          expires_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
