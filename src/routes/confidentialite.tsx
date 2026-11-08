@@ -42,7 +42,7 @@ function Privacy() {
     <p>Accès contrôlés côté serveur selon l’entreprise et le rôle, codes de connexion par WhatsApp ou SMS, documents et journaux d’actions non modifiables, codes stockés uniquement sous forme d’empreinte.</p>
 
     <h2>8. Tes droits</h2>
-    <p>Tu peux à tout moment accéder à tes données, les corriger, les télécharger, retirer un consentement, t’opposer à un usage facultatif ou supprimer ton compte. Depuis ton espace : <b>Paramètres → Mes données</b>. Tu peux aussi écrire à <a href={`mailto:${COMPANY.email}`}>{COMPANY.email}</a> ; une réponse est apportée dans un délai d’un mois. En cas de désaccord, tu peux saisir l’ARTCI ou l’autorité de protection des données de ton pays.</p>
+    <p>Tu peux à tout moment accéder à tes données, les corriger, les télécharger, retirer un consentement, t’opposer à un usage facultatif ou supprimer ton compte. Depuis ton espace : <b>Paramètres → Mes données</b>. Tu peux aussi écrire à <a href={`mailto:${COMPANY.email}`}>{COMPANY.email}</a> et préciser ta demande. En cas de désaccord, tu peux saisir l’ARTCI ou l’autorité de protection des données de ton pays.</p>
 
     <h2>9. Suppression du compte</h2>
     <p>Ton compte, tes accès, tes numéros de sécurité et tes choix sont effacés. Les dossiers d’entreprise, documents signés, journaux d’actions et paiements restent archivés le temps imposé par la loi, notamment 10 ans pour les pièces comptables (Acte uniforme OHADA relatif au droit comptable, art. 24), sans accès possible depuis ton compte.</p>
