@@ -1,8 +1,11 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 // SSR stays hosted: mobile shells load the same authenticated HTTPS application.
-const appUrl = process.env['SANKOFA_MOBILE_URL'] ?? 'https://pixel-perfect-snapshot-6055.lovable.app';
+// No default: the published HTTPS address must be given explicitly (never a preview or another project).
+const appUrl = process.env['SANKOFA_MOBILE_URL'];
+if (!appUrl) throw new Error('Set SANKOFA_MOBILE_URL to the published HTTPS address of Sankofa One before running Capacitor.');
 const parsed = new URL(appUrl);
+if (/lovableproject|id-preview--|preview--/.test(parsed.hostname)) throw new Error('SANKOFA_MOBILE_URL must not be a preview address.');
 if (parsed.protocol !== 'https:' || parsed.username || parsed.password) {
   throw new Error('SANKOFA_MOBILE_URL must be an HTTPS application URL without credentials.');
 }

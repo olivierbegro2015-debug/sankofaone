@@ -1,5 +1,7 @@
 /** Jeton de suivi signé : identifiant du document + HMAC serveur, impossible à fabriquer sans le secret. */
-export const TRACKING_BASE = 'https://pixel-perfect-snapshot-6055.lovable.app/suivi/';
+import { publicBaseUrl } from './publicUrl';
+/** Public tracking address, from SANKOFA_PUBLIC_URL (never a preview or another project's host). */
+export const trackingBase = () => `${publicBaseUrl()}/suivi/`;
 const b64 = (buf: ArrayBuffer) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 async function sig(id: string) {
   const secret = process.env['TRACKING_SECRET'];
