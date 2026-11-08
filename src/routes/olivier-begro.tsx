@@ -102,7 +102,7 @@ function Profile() {
         <ol className="pg-timeline">{EDUCATION.map(([y, t]) => <li key={y}><span className="pg-date">{y}</span><div><strong>{L(t)}</strong></div></li>)}</ol>
         <p className="c5-note">{L('Français : excellent · Anglais : professionnel')}</p></section>
       <section className="c5-panel"><h2 className="c5-panel-title">{L('Contact')}</h2><ul className="pg-list">
-        <li><MapPin size={18} />Grand-Bassam, Côte d’Ivoire</li>
+        <li><MapPin size={18} />{L('Grand-Bassam, Côte d’Ivoire')}</li>
         <li><Phone size={18} /><a href="tel:+2250777346136">+225 07 77 34 61 36</a></li>
         <li><MessageCircle size={18} /><a href="https://wa.me/2250777346136" target="_blank" rel="noreferrer">WhatsApp</a></li>
         <li><Mail size={18} /><a href="mailto:olivier.begro@legalisafrica1.com">olivier.begro@legalisafrica1.com</a></li>
