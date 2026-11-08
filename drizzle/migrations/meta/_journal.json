@@ -162,6 +162,13 @@
       "when": 1794112800587,
       "tag": "0022_whatsapp_channel",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1794156057831,
+      "tag": "0023_whatsapp_otp_auth",
+      "breakpoints": true
     }
   ]
 }
