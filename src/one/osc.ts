@@ -14,6 +14,8 @@ export type OscInput = {
   categorie_osc: OscCategory; denomination?: string | undefined; objet?: string | undefined; adresse_siege?: string | undefined; adresse_postale?: string | undefined; telephone?: string | undefined; email?: string | undefined; date_agc?: string | undefined;
   fondateurs?: OscPerson[] | undefined; dirigeants?: OscPerson[] | undefined; commissaires?: OscPerson[] | undefined; pays_intervention?: string[] | undefined; organisations_membres?: string[] | undefined;
   autorite_spirituelle?: string | undefined; dotation_initiale?: number | undefined; modele_officiel_statuts_valide?: boolean | undefined;
+  /** Pays de l’OSC (OHADA) ; Côte d’Ivoire par défaut. */
+  pays?: string | undefined;
 };
 export const OSC_STATUSES = ['BROUILLON', 'QUESTIONNAIRE_COMPLET', 'DOCUMENTS_GENERES', 'CONTROLE_JURIDIQUE', 'SIGNATURES_EN_COURS', 'DOSSIER_PRET', 'DEPOSE', 'RECEPISSE_DEPOT_RECU', 'INSTRUCTION', 'REGULARISATION', 'RECEPISSE_DECLARATION_RECU', 'PUBLICATION_JO', 'FORMALISE'] as const;
 
@@ -40,16 +42,21 @@ export function oscDocuments(c: OscCategory) {
   return { generate: gen.map(code => ({ code, title: cat[code]?.title ?? code })), collect: collect.map(k => ({ key: k, title: COLLECT_LABEL[k] ?? k })) };
 }
 
+/** Catégories proposées : les fondations suivent un modèle ministériel ivoirien, elles restent réservées à la Côte d’Ivoire. */
+export const oscCategoryOffered = (c: OscCategory, pays?: string) => (pays ?? 'CI').toUpperCase() === 'CI' || !c.startsWith('fondation_');
+
 /** Contrôles bloquants. Renvoie la liste des erreurs (vide = questionnaire complet). */
 export function oscErrors(d: OscInput): string[] {
-  const e: string[] = []; const c = d.categorie_osc;
-  if (!(c in OSC_CATEGORIES)) return ['Choisis la nature juridique de l’OSC.'];
+  const e: string[] = []; const c = d.categorie_osc; const ci = (d.pays ?? 'CI').toUpperCase() === 'CI';
+  if (!(c in OSC_CATEGORIES) || (!ci && !oscCategoryOffered(c, d.pays))) return ['Choisis la nature juridique de l’OSC.'];
   for (const [k, l] of [['denomination', 'Dénomination'], ['objet', 'Objet non lucratif'], ['adresse_siege', 'Adresse du siège'], ['adresse_postale', 'Adresse postale'], ['telephone', 'Téléphone'], ['email', 'E-mail'], ['date_agc', 'Date de l’AG constitutive']] as const)
     if (blank(d[k])) e.push(`${l} obligatoire.`);
   if (!blank(d.email) && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email!)) e.push('E-mail invalide.');
   if (!blank(d.date_agc) && (!/^\d{4}-\d{2}-\d{2}$/.test(d.date_agc!) || Number.isNaN(Date.parse(d.date_agc!)))) e.push('Date de l’AG constitutive invalide.');
   const dir = (d.dirigeants ?? []).filter(p => !blank(p.nom)), ctl = (d.commissaires ?? []).filter(p => !blank(p.nom));
   if (!(d.fondateurs ?? []).some(p => !blank(p.nom))) e.push('Indique au moins un fondateur.');
+  // Hors Côte d’Ivoire, seules les règles de forme s’appliquent : les seuils chiffrés ci-dessous viennent de l’ordonnance ivoirienne n° 2024-368.
+  if (!ci) { if (!(d.dirigeants ?? []).some(p => !blank(p.nom))) e.push('Indique au moins un membre du bureau.'); return e; }
   if (!ctl.length) e.push('Indique au moins un membre de l’organe de contrôle.');
   if (!isFoundation(c) && dir.length < 2) e.push('L’organe exécutif compte au moins deux membres (art. 29).');
   const dn = new Set(dir.map(p => norm(p.nom)));
