@@ -5,7 +5,7 @@ import { CONTRACT_GROUPS, FEATURE_LABEL, REVIEW_LABEL, contractRequestError, fie
 import type { Business } from './types';
 import { Button } from '@/components/ui/button';
 import { GuidedFields } from './GuidedFields';
-import { autoActsCountry, contractAvailable, localizeLegalText } from './nationalLaw';
+import { NATIONAL_LAW, autoActsCountry, contractAvailable, localizeLegalText } from './nationalLaw';
 
 const input = 'w-full rounded-md border border-input bg-background px-2 py-2 text-sm';
 const LONG = /objet|annexe|clause|description|calendrier|echeancier|conditions|missions|obligations|perimetre|livrables/;
@@ -44,7 +44,7 @@ export function ContractLibraryPanel({ business, onGenerated }: { business: Busi
   }
 
   return <section className="ins-card" aria-label="Contrats automatisés" style={{ marginBottom: 16 }}>
-    <header><div><h2><FileSignature size={18} style={{ display: 'inline', marginRight: 6 }} />Contrats automatisés OHADA · Côte d’Ivoire</h2><p>{catalog.length || 64} modèles : commercial, RH, numérique, sociétés, financement, immobilier, logistique. Tu remplis, Sankofa rédige le projet en Word et en PDF.</p></div></header>
+    <header><div><h2><FileSignature size={18} style={{ display: 'inline', marginRight: 6 }} />Contrats automatisés OHADA · {NATIONAL_LAW[business.country]?.name}</h2><p>{catalog.filter(c => contractAvailable(c.id, business.country)).length || 64} modèles : commercial, RH, numérique, sociétés, financement, immobilier, logistique. Tu remplis, Sankofa rédige le projet en Word et en PDF.</p></div></header>
     <div className="grid gap-2 sm:grid-cols-[1fr_2fr]">
       <label className="relative"><Search size={14} className="absolute left-2 top-3 text-muted-foreground" /><input aria-label="Rechercher un contrat" className={`${input} pl-7`} placeholder="Rechercher (bail, CDI, NDA…)" value={query} onChange={e => setQuery(e.target.value)} /></label>
       <select aria-label="Modèle de contrat" className={input} value={id} onChange={e => pick(e.target.value)}>
