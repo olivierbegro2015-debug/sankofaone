@@ -18,6 +18,7 @@ import { canUseIvorianFees, FIXED_PEGS_PER_EUR, localThreshold, NATIONAL_WORDS, 
 import { getRates } from '@/one/exchange.functions';
 import { countryLocal } from '@/one/countryLocal';
 import { NationalRequirements } from '@/one/NationalRequirements';
+import { autoActsCountry } from '@/one/nationalLaw';
 
 export const Route = createFileRoute('/simulateur')({
   head: () => ({
