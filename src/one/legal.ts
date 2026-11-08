@@ -1,4 +1,5 @@
 // Informations légales et contacts de l'éditeur (fournis par Legalis Africa).
+import { addTranslations } from './appI18n';
 export const COMPANY = {
   name: 'LEGALIS AFRICA', form: 'Société à Responsabilité Limitée (SARL)', capital: '1 000 000 FCFA',
   rccm: 'CI-GRDBSM-2022-B-8119', registeredOn: '6 septembre 2022',
@@ -12,3 +13,10 @@ export const SOCIALS = [
   { id: 'linkedin', label: 'LinkedIn Sankofa One', href: 'https://www.linkedin.com/company/sankofa-sankofa-by-legalis-africa' },
   { id: 'linkedin', label: 'LinkedIn Legalis Africa', href: 'https://www.linkedin.com/company/legalis-africa' },
 ] as const;
+
+// The publisher's address follows the interface language (country's modern official language by default).
+addTranslations({
+  'Grand-Bassam, quartier Mockeyville, Îlot 100, Lot 35, Côte d’Ivoire': ['Grand-Bassam, Mockeyville district, Block 100, Lot 35, Côte d’Ivoire', 'Grand-Bassam, bairro Mockeyville, Quarteirão 100, Lote 35, Costa do Marfim', 'Grand-Bassam, barrio Mockeyville, Manzana 100, Lote 35, Costa de Marfil', 'غران بسام، حي موكيفيل، المربع 100، القطعة 35، كوت ديفوار'],
+  '01 BP 4024 Abidjan 01, Côte d’Ivoire': ['01 BP 4024 Abidjan 01, Côte d’Ivoire', '01 BP 4024 Abidjan 01, Costa do Marfim', '01 BP 4024 Abidjan 01, Costa de Marfil', '01 BP 4024 أبيدجان 01، كوت ديفوار'],
+  'Grand-Bassam, Côte d’Ivoire': ['Grand-Bassam, Côte d’Ivoire', 'Grand-Bassam, Costa do Marfim', 'Grand-Bassam, Costa de Marfil', 'غران بسام، كوت ديفوار'],
+});

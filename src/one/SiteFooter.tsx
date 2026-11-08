@@ -23,7 +23,7 @@ export function SiteFooter() {
         <a href={COMPANY.phoneHref}><Phone size={16} /><span>{L('Téléphone et WhatsApp')}<br /><b>{COMPANY.phone}</b></span></a>
         <a href={COMPANY.whatsapp} target="_blank" rel="noopener noreferrer"><MessageCircle size={16} />{L('Écrire sur WhatsApp')}</a>
         <a href={`mailto:${COMPANY.email}`}><Mail size={16} />{COMPANY.email}</a>
-        <p>{COMPANY.seat}</p>
+        <p>{L(COMPANY.seat)}</p>
       </section>
       <section><h3>{L('Suis Sankofa One')}</h3>
         <div className="sf-social">{SOCIALS.map(s => <a key={s.href} href={s.href} target="_blank" rel="noopener noreferrer" aria-label={s.label} title={s.label}>{s.id === 'linkedin' ? <Linkedin size={20} /> : <MessageCircle size={20} />}</a>)}</div>
