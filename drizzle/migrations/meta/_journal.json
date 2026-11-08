@@ -169,6 +169,13 @@
       "when": 1794156057831,
       "tag": "0023_whatsapp_otp_auth",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1794156598354,
+      "tag": "0024_privacy_consents",
+      "breakpoints": true
     }
   ]
 }

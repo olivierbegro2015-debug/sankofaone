@@ -41,6 +41,7 @@ export function SiteFooter() {
         <Link to="/annuaire">{L('Annuaire des entreprises')}</Link>
         <Link to="/cgu">{L('Conditions générales d’utilisation')}</Link>
         <Link to="/cgv">{L('Conditions générales de vente')}</Link>
+        <Link to="/confidentialite">{L('Politique de confidentialité')}</Link>
       </section>
     </div>
     <p className="sf-bottom">SANKOFA ONE · {COMPANY.name} · © {new Date().getFullYear()}</p>

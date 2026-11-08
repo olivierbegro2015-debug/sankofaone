@@ -1,0 +1,48 @@
+// Browser-safe privacy rules shared by the policy page (/confidentialite) and « Mes données »:
+// policy version, consent purposes, data register and export redaction.
+
+export const PRIVACY_VERSION = '2026-11-08';
+export const PRIVACY_UPDATED = '8 novembre 2026';
+
+export type ConsentPurpose = 'marketing_email' | 'whatsapp_updates' | 'product_research';
+/** Optional uses only; everything needed to run the service is covered by the contract, not by consent. */
+export const CONSENTS: { id: ConsentPurpose; title: string; detail: string }[] = [
+  { id: 'marketing_email', title: 'Actualités par e-mail', detail: 'Lettre d’information et nouveautés de Sankofa One.' },
+  { id: 'whatsapp_updates', title: 'Messages WhatsApp', detail: 'Suivi de dossier et réponses sur ton numéro WhatsApp relié. Tu peux aussi écrire STOP sur WhatsApp.' },
+  { id: 'product_research', title: 'Améliorer Sankofa One', detail: 'L’équipe peut te contacter pour un avis ou un court entretien.' },
+];
+export const isConsentPurpose = (v: string): v is ConsentPurpose => CONSENTS.some(c => c.id === v);
+
+/** What is kept, why, on which basis and for how long. Shown on the policy page and in « Mes données ». */
+export const DATA_REGISTER: { data: string; purpose: string; basis: string; retention: string }[] = [
+  { data: 'Compte : nom, e-mail, téléphone', purpose: 'Te connecter et te joindre', basis: 'Contrat', retention: 'Tant que le compte existe' },
+  { data: 'Pièce d’identité et informations des associés', purpose: 'Préparer les statuts et les dossiers de création', basis: 'Contrat et obligations légales', retention: 'Durée du dossier, puis archivage légal' },
+  { data: 'Dossiers, documents et signatures', purpose: 'Créer, gérer et prouver les actes de ton entreprise', basis: 'Contrat et obligations légales', retention: '10 ans pour les pièces comptables (OHADA, AUDCIF art. 24) ; documents signés conservés intacts' },
+  { data: 'Paiements', purpose: 'Facturer les services Sankofa One', basis: 'Contrat et obligations comptables', retention: '10 ans (OHADA, AUDCIF art. 24)' },
+  { data: 'Numéro WhatsApp ou SMS de sécurité', purpose: 'Envoyer le code de connexion', basis: 'Sécurité du compte', retention: 'Tant que le code est activé ; codes envoyés effacés après 30 jours' },
+  { data: 'Journal de sécurité (sans code ni numéro complet)', purpose: 'Détecter les fraudes et prouver les accès', basis: 'Intérêt légitime : sécurité', retention: '12 mois' },
+  { data: 'Questions posées à l’assistant IA', purpose: 'Répondre à ta question', basis: 'Contrat', retention: 'Non enregistrées dans ton espace ; transmises au fournisseur d’IA le temps de produire la réponse' },
+  { data: 'Consentements', purpose: 'Prouver tes choix', basis: 'Obligation légale', retention: 'Tant que le compte existe' },
+];
+
+/** Service providers that receive data to run the service. */
+export const PROCESSORS: { name: string; role: string }[] = [
+  { name: 'Lovable Cloud et Cloudflare', role: 'Hébergement de l’application et des données (serveurs pouvant être hors d’Afrique)' },
+  { name: 'Lovable AI Gateway', role: 'Réponses de l’assistant IA et lecture des pièces que tu choisis de scanner' },
+  { name: 'Meta (WhatsApp Business)', role: 'Messages et codes WhatsApp, lorsque tu les actives' },
+  { name: 'Twilio', role: 'Codes SMS, lorsque tu les actives' },
+  { name: 'JoonaPay', role: 'Paiement des services' },
+  { name: 'Google Maps', role: 'Plan de localisation du siège, lorsque tu le demandes' },
+];
+
+const SECRET_KEY = /(^|_)(hash|token|secret|password|storage_path|code_hash|ip_hash|provider_payload)($|_)/i;
+/** Removes secrets, hashes and internal storage paths from an export, recursively. */
+export function redactExport<T>(value: T): T {
+  if (Array.isArray(value)) return value.map(v => redactExport(v)) as T;
+  if (value && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) if (!SECRET_KEY.test(k)) out[k] = redactExport(v);
+    return out as T;
+  }
+  return value;
+}

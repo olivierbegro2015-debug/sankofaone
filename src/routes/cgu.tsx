@@ -18,7 +18,7 @@ export const Route = createFileRoute('/cgu')({
     <h2>5. Djeli et simulateur</h2><p>Djeli, l’assistant IA, et le simulateur juridique fournissent des informations indicatives. Ils ne remplacent pas le conseil d’un professionnel ; les dossiers sont revus par l’équipe Legalis Africa avant dépôt.</p>
     <h2>6. Engagements de l’utilisateur</h2><p>Tu t’engages à ne déposer que des documents authentiques, à ne pas porter atteinte au fonctionnement de la plateforme et à respecter les droits des tiers.</p>
     <h2>7. Disponibilité</h2><p>{COMPANY.name} s’efforce d’assurer l’accès continu au service, sans garantie d’absence d’interruption, notamment pour maintenance.</p>
-    <h2>8. Données personnelles</h2><p>Voir les <a href="/mentions-legales">mentions légales</a>. Tes documents sont conservés dans un coffre sécurisé et leur intégrité est tracée.</p>
+    <h2>8. Données personnelles</h2><p>Voir la <a href="/confidentialite">politique de confidentialité</a> et les <a href="/mentions-legales">mentions légales</a>. Tes documents sont conservés dans un coffre sécurisé et leur intégrité est tracée.</p>
     <h2>9. Droit applicable</h2><p>Les présentes conditions sont soumises au droit ivoirien et aux Actes uniformes OHADA. À défaut d’accord amiable, les juridictions compétentes de Côte d’Ivoire seront saisies.</p>
   </LegalPage>,
 });

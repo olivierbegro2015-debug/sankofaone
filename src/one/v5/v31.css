@@ -216,3 +216,12 @@
 .c5-country-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 4px 12px; max-height: 240px; overflow: auto; border: 1px solid var(--c5-line); border-radius: 10px; padding: 10px; }
 .c5-usage { width: 100%; border-collapse: collapse; font-size: .9rem; }
 .c5-usage th, .c5-usage td { text-align: left; padding: 6px; border-bottom: 1px solid var(--c5-line); }
+
+/* Mes données */
+.c5-mydata { display: grid; gap: 16px; }
+.c5-consents { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.c5-consents .c5-note { margin: 2px 0 0 26px; }
+.c5-mydata .c5-usage td, .pg-legal .c5-usage td { vertical-align: top; }
+.pg-table-wrap { overflow-x: auto; }
+.c5-danger { border-color: var(--destructive); }
+.c5-btn.c5-btn-danger { background: var(--destructive); color: var(--destructive-foreground, var(--background)); display: inline-flex; align-items: center; gap: 8px; }
