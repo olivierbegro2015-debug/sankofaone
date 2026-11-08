@@ -17,8 +17,8 @@ export const deleteMyAccount = createServerFn({ method: 'POST' })
     if (roleError) return { ok: false, message: 'Vérification impossible pour le moment.' };
     if (isAdmin) return { ok: false, message: 'Un compte administrateur ne peut pas être supprimé depuis l’application. Retire d’abord ses droits.' };
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
-    const { smsStepMissing } = await import('./sms.server');
-    if (await smsStepMissing(supabaseAdmin, userId, sessionOf(context.claims))) return { ok: false, message: 'Confirme d’abord le code reçu par SMS.' };
+    const { secondStepMissing } = await import('./authOtp.server');
+    if (await secondStepMissing(supabaseAdmin, userId, sessionOf(context.claims))) return { ok: false, message: 'Confirme d’abord ton code de connexion.' };
     const steps: [string, string][] = [
       ['whatsapp_link_codes', 'user_id'], ['whatsapp_contacts', 'user_id'], ['notifications', 'user_id'],
       ['sms_codes', 'user_id'], ['sms_verified_sessions', 'user_id'], ['sms_second_factors', 'user_id'], ['memberships', 'user_id'],

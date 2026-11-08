@@ -84,7 +84,7 @@ export const startWhatsAppChallenge = createServerFn({ method: 'POST' })
     }
 
     const settings = await loadChannelSettings(db);
-    const avail = whatsappAvailability(settings, { configured: whatsappOtpConfigured(), phone, sentThisMonth: await sentThisMonth(db) });
+    const avail = whatsappAvailability(settings, { configured: whatsappOtpConfigured(), phone, sentThisMonth: await sentThisMonth(db), essential: op !== 'enroll' && op !== 'change_new' });
     if (!avail.ok) { await securityEvent(db, { userId, event: `${op}_start`, result: 'refused', error: avail.reason }); return { ok: false, message: UNAVAILABLE[avail.reason] }; }
 
     const { getRequestHeader } = await import('@tanstack/react-start/server');

@@ -50,13 +50,14 @@ export const CHANNEL_DEFAULTS: ChannelSettings = { enabled: false, countries: ['
 
 export type Unavailable = 'not_configured' | 'disabled' | 'country' | 'test_mode' | 'budget';
 /** Whether a WhatsApp code may be sent to this number now; never claims availability without configuration. */
-export function whatsappAvailability(s: ChannelSettings, opts: { configured: boolean; phone: string; sentThisMonth: number }): { ok: true } | { ok: false; reason: Unavailable } {
+/** `essential` (codes for an already active factor) ignores the monthly cap so nobody is locked out by the budget. */
+export function whatsappAvailability(s: ChannelSettings, opts: { configured: boolean; phone: string; sentThisMonth: number; essential?: boolean }): { ok: true } | { ok: false; reason: Unavailable } {
   if (!opts.configured) return { ok: false, reason: 'not_configured' };
   if (!s.enabled) return { ok: false, reason: 'disabled' };
   const country = countryOfPhone(opts.phone);
   if (!country || !s.countries.includes(country)) return { ok: false, reason: 'country' };
   if (s.testMode && !s.testNumbers.includes(opts.phone)) return { ok: false, reason: 'test_mode' };
-  if (opts.sentThisMonth >= s.monthlyMessageCap) return { ok: false, reason: 'budget' };
+  if (!opts.essential && opts.sentThisMonth >= s.monthlyMessageCap) return { ok: false, reason: 'budget' };
   return { ok: true };
 }
 
