@@ -191,7 +191,9 @@ async function trackOtpDelivery(db: Db, messageId: string, status: string, error
   if (next === ch.delivery_status) return;
   const { error: upd } = await db.from('auth_challenges').update({ delivery_status: next, ...(next === 'failed' ? { delivery_error: errorCode } : {}) }).eq('id', ch.id);
   if (upd) throw new Error(`otp status update failed: ${upd.code}`);
-  if (next === 'delivered' || next === 'failed') await db.rpc('bump_message_usage', { p_country: ch.country ?? '??', p_provider: 'whatsapp', p_category: 'authentication', p_field: next });
+  const reached = (s: string) => s === 'delivered' || s === 'read';
+  const field = next === 'failed' ? 'failed' : reached(next) && !reached(ch.delivery_status) ? 'delivered' : null;
+  if (field) await db.rpc('bump_message_usage', { p_country: ch.country ?? '??', p_provider: 'whatsapp', p_category: 'authentication', p_field: field });
 }
 
 /** Processes one verified Meta delivery. Throws on database failures so Meta retries the delivery. */
