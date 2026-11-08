@@ -78,7 +78,7 @@ export function MyDataPanel() {
     <div className="aux-panel aux-padded c5-danger">
       <div className="aux-section-title"><Trash2 size={20} /><h3>{L('Supprimer mon compte')}</h3></div>
       <p className="aux-body-copy">{L('Ton compte, tes accès, tes numéros de sécurité et tes choix sont effacés. Les dossiers d’entreprise, documents signés et paiements restent archivés le temps imposé par la loi, sans accès possible.')}</p>
-      <label className="c5-field">{L('Écris')} <b>{DELETE_CONFIRMATION}</b> {L('pour confirmer')}<input value={confirmText} onChange={e => setConfirmText(e.target.value.toUpperCase())} autoComplete="off" /></label>
+      <label className="c5-field"><span>{L('Écris')} <b>{DELETE_CONFIRMATION}</b> {L('pour confirmer')}</span><input value={confirmText} onChange={e => setConfirmText(e.target.value.toUpperCase())} autoComplete="off" /></label>
       <button type="button" className="c5-btn c5-btn-danger" disabled={busy !== '' || confirmText !== DELETE_CONFIRMATION} onClick={() => void remove()}><Trash2 size={16} /> {busy === 'delete' ? L('Suppression…') : L('Supprimer définitivement mon compte')}</button>
     </div>
   </div>;
