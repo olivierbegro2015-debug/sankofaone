@@ -8,7 +8,7 @@ Le guide détaillé de signature, comptes développeur et soumission est dans `m
 Les textes français, visuels de préparation et informations à fournir pour les fiches sont décrits dans `mobile/FICHES-BOUTIQUES.md` ; les captures finales devront provenir des applications installées.
 
 1. Publier d’abord le site à une adresse HTTPS stable. L’adresse configurée par défaut n’est pas encore publiée. Ne pas distribuer les applications avant cette étape.
-2. Si l’adresse change, définir `SANKOFA_MOBILE_URL` avec son origine HTTPS, puis exécuter `bun run mobile:sync`. N’utiliser ni adresse de prévisualisation ni identifiants dans cette variable.
+2. Définir `SANKOFA_MOBILE_URL` avec son origine HTTPS, puis exécuter `bun run mobile:sync`. N’utiliser ni adresse de prévisualisation ni identifiants dans cette variable.
 3. Confirmer l’identifiant provisoire `com.sankofaone.app` avant d’enregistrer les applications dans les boutiques.
 4. Ouvrir `bun run mobile:android` dans Android Studio (SDK et JDK compatibles requis) ou `bun run mobile:ios` sur un Mac équipé de Xcode.
 5. Configurer la signature avec vos comptes développeur. Ne jamais déposer de clés de signature, certificats, profils de distribution ou mots de passe dans le dépôt.
@@ -29,7 +29,7 @@ Projets natifs et icônes préparés. Compilation, installation sur appareils, s
 
 ## Mises à jour communes au web, à Android et à iOS
 
-Les deux projets chargent déjà la même origine HTTPS de production : `https://pixel-perfect-snapshot-6055.lovable.app`. Il n’y a pas de copie distincte des pages à maintenir dans Android ou iOS.
+Les deux projets chargent l’origine HTTPS indiquée dans `SANKOFA_MOBILE_URL` (obligatoire : aucune adresse par défaut). Il n’y a pas de copie distincte des pages à maintenir dans Android ou iOS.
 
 - Après publication d’une amélioration web sur cette origine, les applications pourront charger le nouveau contenu à la prochaine ouverture ou au prochain rechargement en ligne. Une session déjà ouverte ou hors ligne peut conserver l’ancienne version ; il ne s’agit pas d’une mise à jour instantanée forcée.
 - Les changements dans l’éditeur ou la prévisualisation ne sont pas automatiquement publiés. Le site n’est pas encore publié au moment de ce contrôle : cette première publication reste nécessaire.

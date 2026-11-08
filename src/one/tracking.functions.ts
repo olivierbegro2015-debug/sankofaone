@@ -10,8 +10,8 @@ export const getTrackingLink = createServerFn({ method: 'POST' })
   .handler(async ({ data, context }) => {
     const { data: doc } = await context.supabase.from('documents').select('id').eq('id', data.documentId).maybeSingle();
     if (!doc) throw new Error('Document introuvable');
-    const { trackingToken, TRACKING_BASE } = await import('./trackingToken.server');
-    return { url: TRACKING_BASE + await trackingToken(doc.id) };
+    const { trackingToken, trackingBase } = await import('./trackingToken.server');
+    return { url: trackingBase() + await trackingToken(doc.id) };
   });
 
 /** Statut public minimal : aucune donnée personnelle, uniquement avec un jeton signé valide. */

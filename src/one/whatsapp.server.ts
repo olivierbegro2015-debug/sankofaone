@@ -184,12 +184,14 @@ type WebhookPayload = { object?: unknown; entry?: { changes?: { field?: unknown;
 /** Delivery status of a security-code message: informative only, it never validates a code. */
 async function trackOtpDelivery(db: Db, messageId: string, status: string, errorCode: string | null): Promise<void> {
   const { nextDeliveryStatus } = await import('./authOtp');
-  const { data: ch, error } = await db.from('auth_challenges').select('id,delivery_status,country').eq('provider_message_id', messageId.slice(0, 200)).maybeSingle();
+  let table = 'auth_challenges';
+  let { data: ch, error } = await db.from(table).select('id,delivery_status,country').eq('provider_message_id', messageId.slice(0, 200)).maybeSingle();
+  if (!error && !ch) { table = 'wa_login_challenges'; ({ data: ch, error } = await db.from(table).select('id,delivery_status,country').eq('provider_message_id', messageId.slice(0, 200)).maybeSingle()); }
   if (error) throw new Error(`otp status lookup failed: ${error.code}`);
   if (!ch) return; // not a security code
   const next = nextDeliveryStatus(ch.delivery_status, status);
   if (next === ch.delivery_status) return;
-  const { error: upd } = await db.from('auth_challenges').update({ delivery_status: next, ...(next === 'failed' ? { delivery_error: errorCode } : {}) }).eq('id', ch.id);
+  const { error: upd } = await db.from(table).update({ delivery_status: next, ...(next === 'failed' ? { delivery_error: errorCode } : {}) }).eq('id', ch.id);
   if (upd) throw new Error(`otp status update failed: ${upd.code}`);
   const reached = (s: string) => s === 'delivered' || s === 'read';
   const field = next === 'failed' ? 'failed' : reached(next) && !reached(ch.delivery_status) ? 'delivered' : null;

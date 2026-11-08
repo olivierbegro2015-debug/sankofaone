@@ -5,11 +5,11 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Business, RecordItem } from './types';
 import { countryName } from './countries';
 import QRCode from 'qrcode';
-import { trackingToken, TRACKING_BASE } from './trackingToken.server';
+import { trackingToken, trackingBase } from './trackingToken.server';
 
 /** QR code de suivi dessiné en vecteurs (pas de canvas côté serveur). */
 async function drawTrackingQr(page: PDFPage, id: string, x: number, y: number, size = 64) {
-  const qr = QRCode.create(TRACKING_BASE + await trackingToken(id), { errorCorrectionLevel: 'M' });
+  const qr = QRCode.create(trackingBase() + await trackingToken(id), { errorCorrectionLevel: 'M' });
   const n = qr.modules.size, c = size / n;
   for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (qr.modules.get(r, k)) page.drawRectangle({ x: x + k * c, y: y + size - (r + 1) * c, width: c, height: c, color: rgb(0, 0, 0) });
 }

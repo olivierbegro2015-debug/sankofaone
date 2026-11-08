@@ -8,7 +8,7 @@ import { CONSENTS, PRIVACY_VERSION, redactExport, type ConsentPurpose } from './
 
 type Result<T = object> = ({ ok: true } & T) | { ok: false; message: string };
 const sessionOf = (claims: unknown) => { const s = (claims as { session_id?: unknown } | undefined)?.session_id; return typeof s === 'string' ? s : undefined; };
-const emailOf = (claims: unknown) => String((claims as { email?: unknown } | undefined)?.email ?? '').toLowerCase();
+const emailOf = (claims: unknown) => { const e = String((claims as { email?: unknown } | undefined)?.email ?? '').toLowerCase(); return e.endsWith('@whatsapp.sankofa-one.invalid') ? '' : e; };
 
 async function admin() { return (await import('@/integrations/supabase/client.server')).supabaseAdmin; }
 
@@ -80,7 +80,7 @@ export const exportMyData = createServerFn({ method: 'POST' })
       const owned = memberships.filter(m => m['role'] === 'OWNER').map(m => String(m['business_id']));
       const ids = owned.length ? owned : ['00000000-0000-0000-0000-000000000000'];
       const allIds = memberships.length ? memberships.map(m => String(m['business_id'])) : ids;
-      const [profile, businesses, records, documents, audit, payments, notifications, partner, consents, consentHistory, factors, security, whatsapp, signatures, shares, referrals, newsletter] = await Promise.all([
+      const [profile, businesses, records, documents, audit, payments, notifications, partner, consents, consentHistory, factors, security, whatsapp, waLogin, signatures, shares, referrals, newsletter] = await Promise.all([
         rows(db.from('profiles').select('*').eq('id', uid)),
         rows(db.from('businesses').select('*').in('id', allIds)),
         rows(db.from('records').select('id,business_id,kind,title,status,data,created_at,updated_at').in('business_id', ids)),
@@ -94,6 +94,7 @@ export const exportMyData = createServerFn({ method: 'POST' })
         rows(db.from('auth_factors').select('kind,phone_e164,country,status,verified_at,revoked_at').eq('user_id', uid)),
         rows(db.from('auth_security_events').select('event,result,created_at').eq('user_id', uid).limit(1000)),
         rows(db.from('whatsapp_contacts').select('wa_id,country,linked_at,opted_out_at').eq('user_id', uid)),
+        rows(db.from('wa_identities').select('phone_e164,country,created_at,last_login_at').eq('user_id', uid)),
         rows(db.from('signature_requests').select('id,business_id,title,status,created_at').eq('created_by', uid)),
         rows(db.from('document_shares').select('document_id,recipient,expires_at,download_count,revoked_at,created_at').eq('created_by', uid)),
         rows(db.from('referrals').select('status,created_at,rewarded_at').or(`referrer_id.eq.${uid},referred_id.eq.${uid}`)),
@@ -102,7 +103,7 @@ export const exportMyData = createServerFn({ method: 'POST' })
       const data = redactExport({
         export: { generatedAt: new Date().toISOString(), policyVersion: PRIVACY_VERSION, account: { id: uid, email }, note: 'Les fichiers des documents se téléchargent depuis « Mes dossiers ». Les entreprises dont tu n’es pas dirigeant n’apparaissent qu’avec ton rôle.' },
         profile: profile[0] ?? null, memberships, businesses, records, documents, audit, payments, notifications, partnerApplications: partner,
-        consents, consentHistory, securityFactors: factors, securityHistory: security, whatsapp, signatureRequests: signatures, documentShares: shares, referrals, newsletter,
+        consents, consentHistory, securityFactors: factors, whatsappLogin: waLogin, securityHistory: security, whatsapp, signatureRequests: signatures, documentShares: shares, referrals, newsletter,
       });
       await db.from('auth_security_events').insert({ user_id: uid, event: 'data_export', result: 'ok' });
       return { ok: true, json: JSON.stringify(data, null, 2) };

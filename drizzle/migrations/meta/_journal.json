@@ -176,6 +176,13 @@
       "when": 1794156598354,
       "tag": "0024_privacy_consents",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1794157039553,
+      "tag": "0025_whatsapp_number_login",
+      "breakpoints": true
     }
   ]
 }

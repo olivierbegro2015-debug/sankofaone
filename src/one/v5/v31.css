@@ -225,3 +225,36 @@
 .pg-table-wrap { overflow-x: auto; }
 .c5-danger { border-color: var(--destructive); }
 .c5-btn.c5-btn-danger { background: var(--destructive); color: var(--destructive-foreground, var(--background)); display: inline-flex; align-items: center; gap: 8px; }
+
+/* Connexion par numéro WhatsApp */
+.c5-wa-login { display: grid; gap: 10px; margin-bottom: 8px; }
+.c5-wa-login > .c5-btn-wa { width: 100%; }
+.c5-otp-single { font-size: 1.6rem; letter-spacing: .5em; text-align: center; font-weight: 700; }
+.c5-or { display: flex; align-items: center; gap: 10px; color: var(--muted-foreground); font-size: .9rem; margin: 6px 0 0; }
+.c5-or::before, .c5-or::after { content: ''; flex: 1; height: 1px; background: var(--c5-line); }
+
+/* Niveau de service par pays */
+.c5-service-level { display: grid; gap: 6px; margin: 12px 0; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--c5-line); }
+.c5-service-level.tier-execution { border-color: var(--c5-accent); }
+.c5-sl-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: .92rem; }
+.c5-sl-list .no { color: var(--muted-foreground); }
+
+/* Statut juridique des documents */
+.aux-doc-status { display: inline-block; margin-top: 4px; padding: 2px 8px; border-radius: 999px; font-size: .78rem; font-weight: 600; border: 1px solid var(--c5-line); }
+.aux-doc-status.st-official_verified { border-color: var(--c5-accent); color: var(--foreground); background: color-mix(in oklch, var(--c5-accent) 18%, transparent); }
+.aux-doc-status.st-signed { background: color-mix(in oklch, var(--c5-accent) 10%, transparent); }
+.aux-doc-status.st-sankofa_draft, .aux-doc-status.st-client_upload { color: var(--muted-foreground); }
+
+/* Prochaine action, statut d'activité, passeport de confiance */
+.c5-nba .c5-eyebrow, .c5-trust .c5-eyebrow { display: flex; align-items: center; gap: 6px; }
+.c5-activity-status { margin-left: 8px; vertical-align: middle; font-size: .8rem; }
+.c5-trust-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.c5-trust-list li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 10px; border: 1px solid var(--c5-line); border-radius: 10px; }
+.c5-trust-level { font-weight: 600; font-size: .88rem; }
+.c5-trust-list .lvl-missing .c5-trust-level { color: var(--muted-foreground); }
+.c5-trust-list .lvl-verified, .c5-trust-list .lvl-official { border-color: var(--c5-accent); }
+.c5-guidance-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.c5-supervision { display: grid; gap: 16px; }
+.c5-supervision td svg { display: inline-block; margin-right: 6px; vertical-align: -2px; }
+.c5-supervision svg.ok { color: var(--c5-accent); }
+.c5-supervision svg.warn { color: var(--destructive); }

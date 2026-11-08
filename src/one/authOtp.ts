@@ -81,3 +81,8 @@ export function nextDeliveryStatus(current: string, incoming: string): string {
   if (!(incoming in RANK)) return current;
   return (RANK[incoming] ?? 0) > (RANK[current] ?? 0) ? incoming : current;
 }
+
+/** Accounts created with a WhatsApp number only get an unreachable address under a reserved domain (RFC 2606). */
+export const WA_EMAIL_DOMAIN = 'whatsapp.sankofa-one.invalid';
+export const waEmail = (e164: string) => `wa-${e164.replace(/\D/g, '')}@${WA_EMAIL_DOMAIN}`;
+export const isWaEmail = (email: string | null | undefined) => Boolean(email && email.toLowerCase().endsWith(`@${WA_EMAIL_DOMAIN}`));

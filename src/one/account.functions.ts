@@ -22,10 +22,10 @@ export const deleteMyAccount = createServerFn({ method: 'POST' })
     const steps: [string, string][] = [
       ['whatsapp_link_codes', 'user_id'], ['whatsapp_contacts', 'user_id'], ['notifications', 'user_id'],
       ['sms_codes', 'user_id'], ['sms_verified_sessions', 'user_id'], ['sms_second_factors', 'user_id'],
-      ['auth_challenges', 'user_id'], ['auth_factors', 'user_id'], ['user_consents', 'user_id'], ['consent_events', 'user_id'], ['memberships', 'user_id'],
+      ['auth_challenges', 'user_id'], ['auth_factors', 'user_id'], ['user_consents', 'user_id'], ['wa_identities', 'user_id'], ['consent_events', 'user_id'], ['memberships', 'user_id'],
     ];
     const email = String((context.claims as { email?: unknown } | undefined)?.email ?? '').toLowerCase();
-    if (email) await supabaseAdmin.from('newsletter_subscribers').delete().eq('email', email);
+    if (email && !email.endsWith('@whatsapp.sankofa-one.invalid')) await supabaseAdmin.from('newsletter_subscribers').delete().eq('email', email);
     // The pseudonymised security journal is kept but detached from the deleted account.
     await supabaseAdmin.from('auth_security_events').update({ user_id: null }).eq('user_id', userId);
     for (const [table, column] of steps) {

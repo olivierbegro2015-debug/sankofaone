@@ -1,4 +1,6 @@
 import { PasswordInput } from '@/one/PasswordInput';
+import { WaLogin } from './WaLogin';
+import { serviceLevel } from './serviceLevel';
 import { useEffect, useState, type ComponentType, type FormEvent } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { ArrowRight, Check, MessageCircle, ShieldCheck } from 'lucide-react';
@@ -173,6 +175,7 @@ export function Welcome({ country }: { country?: string } = {}) {
       <C5Head eyebrow={L('ONE ID · Connexion')} title={L('Un seul compte pour toutes tes activités')} sub={L('Crée ou retrouve ton compte pour conserver ton dossier sur tous tes appareils.')} />
       <section className="c5-panel c5-auth" id="acces">
         <div className="c5-auth-tabs" role="tablist">{tabs.map(t => <button key={t.id} type="button" role="tab" aria-selected={mode === t.id} className={mode === t.id ? 'on' : ''} onClick={() => switchMode(t.id)}>{t.label}</button>)}</div>
+        {(mode === 'signin' || mode === 'signup') && <WaLogin country={selectedCountry} />}
         <form onSubmit={submit} className="c5-auth-form">
           <h2>{formTitle}</h2>
           <p className="c5-sub">{subheading}</p>
@@ -221,6 +224,11 @@ export function Welcome({ country }: { country?: string } = {}) {
           <div className="c5-row"><span>{t.currency}</span><span className="c5-badge">{currencyName(c.currency, lang)} · {c.currency}</span></div>
           <div className="c5-row"><span>Sankofa<small>{(() => { const R = ({ fr: ['Taux fixe officiel', 'Taux indicatif du', 'Chargement du taux…'], en: ['Official fixed rate', 'Indicative rate of', 'Loading rate…'], pt: ['Taxa fixa oficial', 'Taxa indicativa de', 'A carregar a taxa…'], es: ['Tipo fijo oficial', 'Tipo indicativo del', 'Cargando el tipo…'], ar: ['سعر صرف ثابت رسمي', 'سعر استرشادي بتاريخ', 'جارٍ تحميل السعر…'] } as Record<string, string[]>)[lang] ?? []; return FIXED_PEGS_PER_EUR[c.currency] ? R[0] : rates ? `${R[1]} ${new Date(rates.date).toLocaleDateString(lang)}` : R[2]; })()}</small></span><span className="c5-badge warm">{localTariff(c.code, 20000, lang, rates).split(' · ')[0]}</span></div>
         </div>
+        {(() => { const sl = serviceLevel(c.code); return <div className={`c5-service-level tier-${sl.tier.toLowerCase()}`}>
+          <div className="c5-row"><span>{L('Niveau de service')}</span><span className="c5-badge">{L(sl.label)}</span></div>
+          <p className="c5-note">{L(sl.summary)}</p>
+          <ul className="c5-sl-list">{sl.does.map(x => <li key={x} className="yes">✓ {L(x)}</li>)}{sl.doesNot.map(x => <li key={x} className="no">— {L(x)}</li>)}</ul>
+        </div>; })()}
         {local && <div className="c5-country-body">
           <div><h3>{w.forms}</h3><ul className="c5-chips">{local.forms.map(f => <li key={f}>{L(f)}</li>)}</ul></div>
           <div><h3>{w.steps}</h3><ol className="c5-timeline">{local.steps.map((f, k) => <li key={f}><b>{k + 1}</b><div><strong>{L(f)}</strong></div></li>)}</ol></div>
