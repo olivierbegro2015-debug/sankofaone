@@ -333,6 +333,36 @@ export type Database = {
         }
         Relationships: []
       }
+      consent_events: {
+        Row: {
+          created_at: string
+          granted: boolean
+          id: number
+          policy_version: string
+          purpose: string
+          source: string
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          granted: boolean
+          id?: never
+          policy_version: string
+          purpose: string
+          source?: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          granted?: boolean
+          id?: never
+          policy_version?: string
+          purpose?: string
+          source?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       document_shares: {
         Row: {
           business_id: string
@@ -1177,6 +1207,30 @@ export type Database = {
           session_id?: string
           user_id?: string
           verified_at?: string
+        }
+        Relationships: []
+      }
+      user_consents: {
+        Row: {
+          granted: boolean
+          policy_version: string
+          purpose: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          granted: boolean
+          policy_version: string
+          purpose: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          granted?: boolean
+          policy_version?: string
+          purpose?: string
+          updated_at?: string
+          user_id?: string
         }
         Relationships: []
       }
