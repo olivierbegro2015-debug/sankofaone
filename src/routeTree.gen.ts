@@ -29,6 +29,7 @@ import { Route as SignerTokenRouteImport } from './routes/signer.$token'
 import { Route as SuiviTokenRouteImport } from './routes/suivi.$token'
 import { Route as ApiPublicJoonapayWebhookRouteImport } from './routes/api/public/joonapay-webhook'
 import { Route as ApiPublicJobsFiscalCalendarRouteImport } from './routes/api/public/jobs/fiscal-calendar'
+import { Route as ApiPublicWhatsappWebhookRouteImport } from './routes/api/public/whatsapp/webhook'
 import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
 import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
 
@@ -134,6 +135,12 @@ const ApiPublicJobsFiscalCalendarRoute =
     path: '/api/public/jobs/fiscal-calendar',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicWhatsappWebhookRoute =
+  ApiPublicWhatsappWebhookRouteImport.update({
+    id: '/api/public/whatsapp/webhook',
+    path: '/api/public/whatsapp/webhook',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const LovableEmailAuthPreviewRoute = LovableEmailAuthPreviewRouteImport.update({
   id: '/lovable/email/auth/preview',
   path: '/lovable/email/auth/preview',
@@ -166,6 +173,7 @@ export interface FileRoutesByFullPath {
   '/pays/': typeof PaysIndexRoute
   '/api/public/joonapay-webhook': typeof ApiPublicJoonapayWebhookRoute
   '/api/public/jobs/fiscal-calendar': typeof ApiPublicJobsFiscalCalendarRoute
+  '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
 }
@@ -190,6 +198,7 @@ export interface FileRoutesByTo {
   '/pays': typeof PaysIndexRoute
   '/api/public/joonapay-webhook': typeof ApiPublicJoonapayWebhookRoute
   '/api/public/jobs/fiscal-calendar': typeof ApiPublicJobsFiscalCalendarRoute
+  '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
 }
@@ -215,6 +224,7 @@ export interface FileRoutesById {
   '/pays/': typeof PaysIndexRoute
   '/api/public/joonapay-webhook': typeof ApiPublicJoonapayWebhookRoute
   '/api/public/jobs/fiscal-calendar': typeof ApiPublicJobsFiscalCalendarRoute
+  '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
 }
@@ -241,6 +251,7 @@ export interface FileRouteTypes {
     | '/pays/'
     | '/api/public/joonapay-webhook'
     | '/api/public/jobs/fiscal-calendar'
+    | '/api/public/whatsapp/webhook'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
   fileRoutesByTo: FileRoutesByTo
@@ -265,6 +276,7 @@ export interface FileRouteTypes {
     | '/pays'
     | '/api/public/joonapay-webhook'
     | '/api/public/jobs/fiscal-calendar'
+    | '/api/public/whatsapp/webhook'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
   id:
@@ -289,6 +301,7 @@ export interface FileRouteTypes {
     | '/pays/'
     | '/api/public/joonapay-webhook'
     | '/api/public/jobs/fiscal-calendar'
+    | '/api/public/whatsapp/webhook'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
   fileRoutesById: FileRoutesById
@@ -314,6 +327,7 @@ export interface RootRouteChildren {
   PaysIndexRoute: typeof PaysIndexRoute
   ApiPublicJoonapayWebhookRoute: typeof ApiPublicJoonapayWebhookRoute
   ApiPublicJobsFiscalCalendarRoute: typeof ApiPublicJobsFiscalCalendarRoute
+  ApiPublicWhatsappWebhookRoute: typeof ApiPublicWhatsappWebhookRoute
   LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
   LovableEmailAuthWebhookRoute: typeof LovableEmailAuthWebhookRoute
 }
@@ -460,6 +474,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicJobsFiscalCalendarRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/whatsapp/webhook': {
+      id: '/api/public/whatsapp/webhook'
+      path: '/api/public/whatsapp/webhook'
+      fullPath: '/api/public/whatsapp/webhook'
+      preLoaderRoute: typeof ApiPublicWhatsappWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/lovable/email/auth/preview': {
       id: '/lovable/email/auth/preview'
       path: '/lovable/email/auth/preview'
@@ -498,6 +519,7 @@ const rootRouteChildren: RootRouteChildren = {
   PaysIndexRoute: PaysIndexRoute,
   ApiPublicJoonapayWebhookRoute: ApiPublicJoonapayWebhookRoute,
   ApiPublicJobsFiscalCalendarRoute: ApiPublicJobsFiscalCalendarRoute,
+  ApiPublicWhatsappWebhookRoute: ApiPublicWhatsappWebhookRoute,
   LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,
   LovableEmailAuthWebhookRoute: LovableEmailAuthWebhookRoute,
 }
