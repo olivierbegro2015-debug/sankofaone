@@ -50,7 +50,7 @@ function OscPage() {
   const set = (k: Key) => (e: { target: { value: string } }) => setF(x => ({ ...x, [k]: e.target.value }));
   const c: OscCategory = cat || 'association';
   const docs = useMemo(() => { const d = oscDocuments(c); return { ...d, generate: d.generate.filter(x => oscTemplateAvailable(x.code, pays)) }; }, [c, pays]);
-  const proc = oscProcedure(c);
+  const proc = oscProcedure(c, pays);
   const input: OscInput = {
     categorie_osc: (cat || 'invalide') as OscCategory, denomination: f.denomination, objet: f.objet, adresse_siege: f.adresse_siege, adresse_postale: f.adresse_postale, telephone: f.telephone, email: f.email, date_agc: f.date_agc,
     fondateurs: lines(f.fondateurs ?? '').map(nom => ({ nom })), dirigeants: lines(f.dirigeants ?? '').map(l => { const [nom, fonction] = l.split(';').map(x => x.trim()); return fonction ? { nom: nom ?? '', fonction } : { nom: nom ?? '' }; }), commissaires: lines(f.commissaires ?? '').map(nom => ({ nom })),

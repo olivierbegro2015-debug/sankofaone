@@ -72,7 +72,8 @@ export function oscErrors(d: OscInput): string[] {
 }
 
 /** Autorité et issue de la procédure, sans montant inventé. */
-export function oscProcedure(c: OscCategory) {
+export function oscProcedure(c: OscCategory, pays = 'CI') {
+  if (pays.toUpperCase() !== 'CI' && !isFoundation(c)) return { regime: 'Déclaration auprès de l’autorité nationale compétente, sur son formulaire', outcome: 'Récépissé de déclaration délivré par l’administration' };
   if (isFoundation(c)) return { regime: c === 'fondation_rup' ? 'Reconnaissance d’utilité publique par décret' : 'Autorisation administrative spécifique', outcome: c === 'fondation_rup' ? 'Décret de reconnaissance' : 'Acte d’autorisation' };
   return { regime: 'Déclaration préalable (DGAT, préfecture ou sous-préfecture), 3 exemplaires (art. 10)', outcome: 'Récépissé de déclaration (art. 14) puis publication au Journal officiel' };
 }
