@@ -13,7 +13,8 @@ export const sankofaApi = createServerFn({ method: 'POST' })
     const { createEngine, ApiError } = await import('./engine.server');
     try {
       const { data: profile } = await context.supabase.from('profiles').select('name,email').eq('id', context.userId).maybeSingle();
-      const email = ((context.claims as { email?: string })?.email || '') as string;
+      const rawEmail = ((context.claims as { email?: string })?.email || '') as string;
+      const email = rawEmail.toLowerCase().endsWith('@whatsapp.sankofa-one.invalid') ? '' : rawEmail; // number-only accounts
       const actor = { id: context.userId, name: profile?.name || email.split('@')[0] || 'Utilisateur', email };
       const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
       const { secondStepMissing } = await import('./authOtp.server');
