@@ -28,7 +28,7 @@ const v = (s: string | undefined) => (s && s.trim() ? s.trim() : BLANK);
 
 /** Article lists per language. Only the verified law, registry, form and (when verified) minimum directors are cited. */
 function constitutionSections(lang: DocLang, l: GlobalLaw, i: Required<Pick<GlobalInput, 'company' | 'activity' | 'address' | 'capital'>> & { currency: string; country: string }): [string, string][] {
-  const cap = i.capital === BLANK ? BLANK : `${i.capital} ${i.currency}`;
+  const cap = `${i.capital} ${i.currency}`;
   if (lang === 'fr') return [
     ['Forme', `Il est constitué entre les associés une ${l.form}, régie par ${l.law} et par les présents statuts.`],
     ['Dénomination', `La société a pour dénomination : ${i.company}.`],
