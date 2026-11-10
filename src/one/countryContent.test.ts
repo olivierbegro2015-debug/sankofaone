@@ -6,7 +6,7 @@ describe('automatic translation of country content', () => {
     expect(countryContentStrings('GH')).toContain('Ghana Card');
   });
   it('translates English-sourced Ghana texts for French, Portuguese, Spanish and Arabic readers', () => {
-    for (const lang of ['fr', 'pt', 'es', 'ar'] as const) expect(needsAutoTranslation('Ghana Card', lang, 'GH')).toBe(true);
+    for (const lang of ['fr', 'pt', 'es', 'ar'] as const) expect(needsAutoTranslation('Proof of registered office address', lang, 'GH')).toBe(true);
   });
   it('keeps Ghana texts as written for English readers', () => {
     expect(autoTranslationTargets('GH', 'en')).not.toContain('Ghana Card');

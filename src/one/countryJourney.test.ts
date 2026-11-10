@@ -22,7 +22,7 @@ describe('creation steps per country', () => {
   it('names the national filing desk without parentheses', () => {
     expect(authorityShort('NG')).toBe('CAC');
     expect(journeyDetails('CI')[3]!.sub).toBe('dépôt · CEPICI');
-    expect(journeyDetails('NG')[4]!.sub).toBe('Certificate of Incorporation');
+    expect(journeyDetails('NG')[4]!.sub).toBe('Certificat de constitution'); // national term translated for French readers
     for (const d of journeyDetails('KE')) expect(d.sub).not.toMatch(/[()]/);
   });
 });
