@@ -4,6 +4,7 @@
 import { countryPack, NATIONAL_FORMALIZATION } from './countries';
 import { fiscalId } from './fiscalId';
 import { L } from './appI18n';
+import './journeyTerms';
 
 export type ReceiveDoc = { label: string; sub?: string; option?: boolean };
 export type JourneyDetail = { title: string; sub: string };
