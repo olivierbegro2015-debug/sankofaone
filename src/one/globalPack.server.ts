@@ -9,7 +9,7 @@ import { COUNTRIES } from './countries';
 const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 const BLANK = '____________________';
 
-export type GlobalInput = { company?: string; activity?: string; address?: string; city?: string; capital?: string; manager?: string; soleTrader?: boolean; preparedBy?: string; date?: Date };
+export type GlobalInput = { company?: string | undefined; activity?: string | undefined; address?: string | undefined; city?: string | undefined; capital?: string | undefined; manager?: string | undefined; soleTrader?: boolean; preparedBy?: string; date?: Date };
 export type GlobalAct = { key: string; title: string; docx: Uint8Array; text: string };
 
 const COPY: Record<DocLang, {
