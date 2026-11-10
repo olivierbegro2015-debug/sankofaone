@@ -1,0 +1,119 @@
+// Browser-only automatic interface translation. The French reference strings of the whole app (pages, menus, forms,
+// footer, dialogs) were machine-translated once into EN / PT / ES / AR (src/one/i18n/ui.*.json, generated from the
+// source code). Curated L() rows always win because they render already translated; this layer only replaces visible
+// French text nodes and a few attributes that still match a reference string. Typed values are never touched.
+import { useEffect } from 'react';
+import type { UiLang } from './i18n';
+import { setStaticTranslations } from './appI18n';
+
+type Raw = { exact: Record<string, string>; patterns: [string, string][] };
+type Dict = { exact: Map<string, string>; pats: { head: string; tail: string; re: RegExp; out: string }[] };
+const LOADERS: Record<Exclude<UiLang, 'fr'>, () => Promise<{ default: Raw }>> = {
+  en: () => import('./i18n/ui.en.json') as Promise<{ default: Raw }>,
+  pt: () => import('./i18n/ui.pt.json') as Promise<{ default: Raw }>,
+  es: () => import('./i18n/ui.es.json') as Promise<{ default: Raw }>,
+  ar: () => import('./i18n/ui.ar.json') as Promise<{ default: Raw }>,
+};
+const cache: Partial<Record<UiLang, Dict>> = {};
+const norm = (s: string) => s.replace(/\s+/g, ' ').trim();
+const escRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** Compiles a raw dictionary: "{0}" placeholders become lazy capture groups. Exported for tests. */
+export function compileDict(raw: Raw): Dict {
+  const pats = raw.patterns.map(([fr, out]) => {
+    const parts = fr.split(/\{\d\}/);
+    const order = [...fr.matchAll(/\{(\d)\}/g)].map(m => Number(m[1]));
+    const re = new RegExp('^' + parts.map(escRe).join('(.+?)') + '$', 's');
+    // Re-number the output to the capture order.
+    const mapped = out.replace(/\{(\d)\}/g, (_m, d) => `{${order.indexOf(Number(d))}}`);
+    return { head: parts[0] ?? '', tail: parts[parts.length - 1] ?? '', re, out: mapped };
+  }).filter(p => p.head.trim().length + p.tail.trim().length >= 3);
+  return { exact: new Map(Object.entries(raw.exact)), pats };
+}
+
+/** Translates one reference string with a compiled dictionary; null when nothing matches. */
+export function translateWith(d: Dict, text: string): string | null {
+  const core = norm(text);
+  if (core.length < 2 || !/\p{L}/u.test(core)) return null;
+  const hit = d.exact.get(core);
+  let out: string | null = hit ?? null;
+  if (out === null) {
+    for (const p of d.pats) {
+      if (!core.startsWith(p.head) || !core.endsWith(p.tail)) continue;
+      const m = p.re.exec(core);
+      if (m) { const g = m.slice(1).map(x => translateWith(d, x) ?? x); out = p.out.replace(/\{(\d)\}/g, (_x, i) => g[Number(i)] ?? ''); break; }
+    }
+  }
+  if (out === null) return null;
+  const lead = text.match(/^\s*/)?.[0] ?? '', trail = text.match(/\s*$/)?.[0] ?? '';
+  return lead + out + trail;
+}
+
+async function load(lang: UiLang): Promise<Dict | null> {
+  if (lang === 'fr') return null;
+  if (cache[lang]) return cache[lang]!;
+  const raw = (await LOADERS[lang]()).default;
+  setStaticTranslations(lang, raw.exact);
+  return (cache[lang] = compileDict(raw));
+}
+
+const ATTRS = ['placeholder', 'title', 'aria-label', 'alt'] as const;
+const ORIG = new WeakMap<Node, string>();
+const MINE = new WeakMap<Node, string>();
+const ORIG_ATTR = new WeakMap<Element, Record<string, string>>();
+const MINE_ATTR = new WeakMap<Element, Record<string, string>>();
+const SKIP = 'script,style,textarea,code,pre,[contenteditable="true"],[translate="no"],.notranslate';
+let active: Dict | null = null;
+let observer: MutationObserver | null = null;
+
+const skipped = (el: Element | null) => !el || Boolean(el.closest(SKIP));
+function doText(n: Text) {
+  const cur = n.nodeValue ?? '';
+  const src = MINE.get(n) === cur ? ORIG.get(n) ?? cur : cur;
+  if (MINE.get(n) !== cur) ORIG.set(n, cur);
+  const next = active && !skipped(n.parentElement) ? translateWith(active, src) : null;
+  const value = next ?? src;
+  if (value !== cur) { MINE.set(n, value); n.nodeValue = value; } else if (next) MINE.set(n, value); else MINE.delete(n);
+}
+function doAttrs(el: Element) {
+  if (skipped(el)) return;
+  const orig = ORIG_ATTR.get(el) ?? {}, mine = MINE_ATTR.get(el) ?? {};
+  for (const a of ATTRS) {
+    const cur = el.getAttribute(a); if (cur === null) continue;
+    const src = mine[a] === cur ? orig[a] ?? cur : cur;
+    if (mine[a] !== cur) orig[a] = cur;
+    const value = (active && translateWith(active, src)) ?? src;
+    mine[a] = value; if (value !== cur) el.setAttribute(a, value);
+  }
+  ORIG_ATTR.set(el, orig); MINE_ATTR.set(el, mine);
+}
+function walk(root: Node) {
+  if (root.nodeType === Node.TEXT_NODE) { doText(root as Text); return; }
+  if (root.nodeType !== Node.ELEMENT_NODE && root.nodeType !== Node.DOCUMENT_FRAGMENT_NODE) return;
+  if (root.nodeType === Node.ELEMENT_NODE) doAttrs(root as Element);
+  const it = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+  for (let n = it.nextNode(); n; n = it.nextNode()) { if (n.nodeType === Node.TEXT_NODE) doText(n as Text); else doAttrs(n as Element); }
+}
+
+/** Applies the automatic interface translation for the chosen language to the whole document (portals included). */
+export function useDomTranslation(lang: UiLang): void {
+  useEffect(() => {
+    let cancelled = false;
+    void load(lang).then(d => {
+      if (cancelled) return;
+      active = d;
+      observer?.disconnect(); observer = null;
+      walk(document.body);
+      if (!d) return;
+      observer = new MutationObserver(list => {
+        for (const m of list) {
+          if (m.type === 'characterData') doText(m.target as Text);
+          else if (m.type === 'attributes') doAttrs(m.target as Element);
+          else m.addedNodes.forEach(walk);
+        }
+      });
+      observer.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: [...ATTRS] });
+    }).catch(() => { /* dictionary unavailable: curated texts stay */ });
+    return () => { cancelled = true; };
+  }, [lang]);
+}

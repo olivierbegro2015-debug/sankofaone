@@ -1,3 +1,4 @@
+import { useDomTranslation } from '../domTranslate';
 // V5 shell (CDC-SANKOFA-ONE-V5-2026): top bar with the official logo and country menu, colours from the country flag,
 // "Vos espaces" side menu, mobile bottom bar. Navigation only — no business rule here.
 import { useEffect, useState, type ReactNode } from 'react';
@@ -95,6 +96,7 @@ interface ShellProps {
 
 export function C5Shell({ active, country, onNav, lang, setLang, children, staff, partner, signedIn, documentsCount, business, topExtra, onLogout, hasAlerts, onAlerts, footer, appClass }: ShellProps) {
   setAppLang(lang);
+  useDomTranslation(lang);
   const [theme] = useC5Theme();
   const [open, setOpen] = useState(false);
   const djeliName = aiLabel(country);

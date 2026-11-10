@@ -4,7 +4,7 @@
 // registry or private company form could not be verified is simply absent: no act is generated there.
 export const GLOBAL_LAW_VERSION = 'GLOBAL-LAW-2026.11';
 
-export type DocLang = 'fr' | 'en' | 'pt';
+export type DocLang = 'fr' | 'en' | 'pt' | 'ar';
 export type GlobalLaw = {
   lang: DocLang;
   law: string; lawSource: string;
@@ -12,6 +12,8 @@ export type GlobalLaw = {
   form: string; constitution: string;
   soleTrader?: string;
   minDirectors?: number;
+  /** Extra check printed in the filing memo when a source is historical or a detail could not be verified. */
+  review?: string;
 };
 
 export const GLOBAL_LAW: Record<string, GlobalLaw> = {
@@ -50,15 +52,16 @@ export const GLOBAL_LAW: Record<string, GlobalLaw> = {
   CV: { lang: 'pt', law: 'Código das Sociedades Comerciais (Decreto-legislativo n.º 2/2019, de 23 de julho)', lawSource: 'https://boe.incv.cv/Bulletins/Details/A2019/S1/BO80/2861', registry: 'Direção Geral dos Registos, Notariado e Identificação (DGRNI)', registrySource: 'https://justica.gov.cv/dgrni', form: 'Sociedade por quotas', constitution: 'Contrato de sociedade' },
   AO: { lang: 'pt', law: 'Lei das Sociedades Comerciais (Lei n.º 1/04, de 13 de Fevereiro), na redação em vigor', lawSource: 'https://gue.gov.ao/portal/perguntas-frequentes', registry: 'Guiché Único da Empresa (GUE)', registrySource: 'https://gue.gov.ao/portal/perguntas-frequentes', form: 'Sociedade por quotas (Lda.)', constitution: 'Contrato de sociedade', soleTrader: 'Comerciante em nome individual' },
   MZ: { lang: 'pt', law: 'Código Comercial (Decreto-Lei n.º 1/2022, de 25 de Maio)', lawSource: 'http://tsrm.gov.mz/wp-content/uploads/2025/10/Dec_Lei_1_2022.pdf', registry: 'Registo de Entidades Legais', registrySource: 'https://central.srn.gov.mz/sirel/', form: 'Sociedade por quota (Limitada)', constitution: 'Contrato de sociedade', soleTrader: 'Empresa de nome individual' },
+  ST: { lang: 'pt', law: 'Direito comercial em vigor em São Tomé e Príncipe', lawSource: 'https://dgrn.gov.st/reg_gue.php', registry: 'Guiché Único para Empresas — Direcção Geral dos Registos e do Notariado', registrySource: 'https://dgrn.gov.st/reg_gue.php', form: 'Sociedade por quotas', constitution: 'Estatuto ou pacto social', review: 'O diploma que regula as sociedades comerciais não foi confirmado numa fonte oficial: o jurista local indica o texto em vigor e completa as referências.' },
+  // Pays arabophones : actes en arabe (Word de droite à gauche + PDF en écriture arabe)
+  EG: { lang: 'ar', law: 'القانون رقم 159 لسنة 1981 بشأن شركات المساهمة وشركات التوصية بالأسهم والشركات ذات المسئولية المحدودة وشركات الشخص الواحد وتعديلاته', lawSource: 'https://gafiadmin.gafi.gov.eg/style-library/ExtractedVirtualLibraries/4084/897801cd5c4144f2a2810019c5f80e88/CompaniesLaw159_AR/CompaniesLaw159_AR.pdf', registry: 'الهيئة العامة للاستثمار والمناطق الحرة — مركز خدمات المستثمرين', registrySource: 'https://gafiadmin.gafi.gov.eg/media/fr0msrqr/isc-guide-gafi-2026-1_compressed.pdf', form: 'شركة ذات مسئولية محدودة', constitution: 'عقد التأسيس', soleTrader: 'المنشأة الفردية', minDirectors: 1 },
+  LY: { lang: 'ar', law: 'القانون رقم 23 لسنة 2010 بشأن النشاط التجاري وتعديلاته', lawSource: 'https://faolex.fao.org/docs/pdf/lib242524.pdf', registry: 'مكتب السجل التجاري المختص', registrySource: 'https://faolex.fao.org/docs/pdf/lib242524.pdf', form: 'شركة ذات مسؤولية محدودة', constitution: 'عقد التأسيس والنظام الأساسي', minDirectors: 1, review: 'لم يُتحقَّق من آخر التعديلات النافذة للقانون رقم 23 لسنة 2010: يؤكدها محامٍ ليبي قبل الإيداع.' },
+  SD: { lang: 'ar', law: 'قانون الشركات لسنة 2015', lawSource: 'https://moj.gov.sd/posts/post/840', registry: 'المسجل التجاري العام — إدارة التسجيلات التجارية، وزارة العدل', registrySource: 'https://moj.gov.sd/posts/post/840', form: 'شركة', constitution: 'العقد واللوائح', review: 'لم يُتحقَّق من تسمية الشكل القانوني للشركة الخاصة في قانون الشركات لسنة 2015: يحدده محامٍ سوداني قبل التوقيع.' },
+  // Érythrée : sources officielles anciennes
+  ER: { lang: 'en', law: 'Provisional Commercial Code of Eritrea (in force since 24 May 1993)', lawSource: 'https://www.wipo.int/wipolex/en/legislation/details/11037', registry: 'Commercial Registry, License Department, Ministry of Trade and Industry', registrySource: 'https://documents1.worldbank.org/curated/en/724481478520483818/pdf/109875-WP-DB17-PUBLIC-Eritrea.pdf', form: 'Private Limited Liability Company', constitution: 'Memorandum and Articles of Association', review: 'The official sources on registration date from 2016 or earlier: a locally qualified lawyer must confirm the current procedure, filing language and any later amendment.' },
 };
 
 /** Countries outside OHADA kept out of automatic acts, with the reason (shown in the back office and the report). */
-export const GLOBAL_LAW_PENDING: Record<string, string> = {
-  EG: 'Actes en arabe : la version PDF en écriture arabe n’est pas encore disponible.',
-  LY: 'Actes en arabe et appellation arabe de la SARL non vérifiée.',
-  SD: 'Forme de société privée et acte constitutif non vérifiés dans le Companies Act 2015.',
-  ST: 'Loi des sociétés commerciales en vigueur non vérifiée.',
-  ER: 'Loi des sociétés et registre compétent non vérifiés.',
-};
+export const GLOBAL_LAW_PENDING: Record<string, string> = {};
 
 export const globalActsCountry = (code: string | undefined): boolean => Boolean(code && GLOBAL_LAW[code.toUpperCase()]);
