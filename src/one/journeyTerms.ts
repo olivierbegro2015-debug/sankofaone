@@ -48,7 +48,7 @@ addSourceTranslations({
   'Omang ou passeport': ['Carte Omang ou passeport', 'Omang or passport', 'Cartão Omang ou passaporte', 'Tarjeta Omang o pasaporte', 'بطاقة أومانغ أو جواز السفر'],
   'National ID ou passeport': ['Carte nationale d’identité ou passeport', 'National ID or passport', 'Bilhete de identidade ou passaporte', 'Documento nacional de identidad o pasaporte', 'البطاقة الوطنية أو جواز السفر'],
   'Carte d’identité ou passeport': ['Carte d’identité ou passeport', 'ID card or passport', 'Bilhete de identidade ou passaporte', 'Documento de identidad o pasaporte', 'بطاقة الهوية أو جواز السفر'],
-  'Ghana Card': ['Carte Ghana Card', 'Ghana Card', 'Cartão Ghana Card', 'Tarjeta Ghana Card', 'بطاقة غانا'],
+  'Ghana Card': ['Ghana Card', 'Ghana Card', 'Ghana Card', 'Ghana Card', 'بطاقة غانا'],
   // Filing desks written in full
   'Ministry of Justice': ['Ministère de la Justice', 'Ministry of Justice', 'Ministério da Justiça', 'Ministerio de Justicia', 'وزارة العدل'],
   'Registrar General': ['Greffe général', 'Registrar General', 'Conservatória geral', 'Registro general', 'المسجل العام'],
