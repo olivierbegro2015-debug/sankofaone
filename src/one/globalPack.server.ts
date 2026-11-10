@@ -22,6 +22,8 @@ const COPY: Record<DocLang, {
     constitution: l => l.constitution, resolution: 'Resolution of the founders appointing the first director(s)', memo: 'Filing memo', sole: 'Business registration declaration (sole proprietor)' },
   pt: { article: 'ARTIGO', draft: 'PROJETO — A VALIDAR POR UM JURISTA LOCAL ANTES DA ASSINATURA E DO DEPÓSITO', footer: 'Projeto não oficial gerado automaticamente pela Sankofa One — a validar por um jurista local', prepared: 'Preparado por', sources: 'Fontes verificadas', date: 'Data',
     constitution: l => l.constitution, resolution: 'Deliberação dos sócios de nomeação da primeira gerência', memo: 'Ficha de depósito', sole: 'Declaração de registo do empresário em nome individual' },
+  ar: { article: 'المادة', draft: 'مشروع — يجب أن يراجعه محامٍ محلي قبل التوقيع والإيداع', footer: 'مشروع غير رسمي أعدّته Sankofa One آلياً — يجب أن يراجعه محامٍ محلي', prepared: 'أعدّه', sources: 'المصادر المُتحقَّق منها', date: 'التاريخ',
+    constitution: l => l.constitution, resolution: 'قرار الشركاء بتعيين المدير الأول', memo: 'بطاقة الإيداع', sole: 'إقرار قيد المنشأة الفردية' },
 };
 
 const v = (s: string | undefined) => (s && s.trim() ? s.trim() : BLANK);
@@ -42,6 +44,20 @@ function constitutionSections(lang: DocLang, l: GlobalLaw, i: Required<Pick<Glob
     ['Exercice social et comptes', `L’exercice social commence le ${BLANK} et se termine le ${BLANK}. Les comptes sont établis et approuvés conformément à la loi.`],
     ['Dissolution', `La dissolution et la liquidation ont lieu dans les cas et selon les modalités prévus par ${l.law}.`],
     ['Immatriculation', `La société jouira de la personnalité morale à compter de son immatriculation auprès de : ${l.registry}.`],
+  ];
+  if (lang === 'ar') return [
+    ['الشكل', `تُؤسَّس بين الشركاء ${l.form} تخضع لأحكام ${l.law} ولهذا العقد.`],
+    ['الاسم', `اسم الشركة: ${i.company}.`],
+    ['الغرض', `غرض الشركة في ${i.country}: ${i.activity}، وكل عمل مشروع يتصل مباشرة بهذا الغرض.`],
+    ['المركز الرئيسي', `يقع المركز الرئيسي للشركة في: ${i.address}. ويجوز نقله وفقاً للقانون.`],
+    ['المدة', `مدة الشركة ${BLANK} سنة تبدأ من تاريخ قيدها، في الحدود التي يقررها القانون.`],
+    ['رأس المال', `رأس مال الشركة ${cap}، مقسَّم إلى ${BLANK} حصة موزعة على الشركاء وفق القائمة المرفقة. ويكون الحد الأدنى لرأس المال، إن وُجد، وطريقة الوفاء به وفقاً للقانون النافذ.`],
+    ['التنازل عن الحصص', `يخضع التنازل عن الحصص للشروط المنصوص عليها في ${l.law}.`],
+    ['الإدارة', l.minDirectors ? `يتولى إدارة الشركة مدير واحد أو أكثر، من الشركاء أو من غيرهم، يعيّنهم الشركاء، وتكون لهم الصلاحيات المقررة في القانون.` : 'يتولى إدارة الشركة العدد من المديرين الذي يقرره القانون، يعيّنهم الشركاء، وتكون لهم الصلاحيات المقررة في القانون.'],
+    ['قرارات الشركاء', 'تُتخذ قرارات الشركاء بالأشكال والأغلبيات المقررة في القانون.'],
+    ['السنة المالية والحسابات', `تبدأ السنة المالية في ${BLANK} وتنتهي في ${BLANK}. وتُعدّ الحسابات وتُعتمد وفقاً للقانون.`],
+    ['الحل والتصفية', `يتم حل الشركة وتصفيتها في الحالات وبالكيفية المنصوص عليها في ${l.law}.`],
+    ['القيد', `تكتسب الشركة الشخصية الاعتبارية من تاريخ قيدها لدى: ${l.registry}.`],
   ];
   if (lang === 'pt') return [
     ['Tipo e lei aplicável', `É constituída uma ${l.form}, regida pelo ${l.law} e pelo presente contrato.`],
@@ -79,18 +95,19 @@ export async function buildGlobalActs(code: string, input: GlobalInput): Promise
   const country = COUNTRIES.find(c => c.code === code.toUpperCase())!;
   const c = COPY[l.lang];
   const { buildDraftDocx } = await import('./draftDocx.server');
-  const locale = { fr: 'fr-FR', en: 'en-GB', pt: 'pt-PT' }[l.lang];
+  const locale = { fr: 'fr-FR', en: 'en-GB', pt: 'pt-PT', ar: 'ar-EG' }[l.lang];
   const today = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(input.date ?? new Date());
   const countryName = new Intl.DisplayNames([l.lang], { type: 'region' }).of(country.code) ?? country.name;
   const i = { company: v(input.company), activity: v(input.activity), address: v([input.address, input.city].filter(Boolean).join(', ')), capital: input.capital && /^\d+$/.test(input.capital) ? Number(input.capital).toLocaleString(locale) : BLANK, currency: country.currency, country: countryName };
   const meta = [`${c.draft}`, `${countryName} · ${l.law}`, `${c.date} : ${today} · ${GLOBAL_LAW_VERSION}`];
-  const sign = { fr: ['Fait à ' + v(input.city) + ', le ' + today, 'Signature des associés / du gérant :', BLANK], en: ['Signed at ' + v(input.city) + ' on ' + today, 'Signature of the founders / director(s):', BLANK], pt: ['Feito em ' + v(input.city) + ', em ' + today, 'Assinatura dos sócios / da gerência:', BLANK] }[l.lang];
+  const sign = { fr: ['Fait à ' + v(input.city) + ', le ' + today, 'Signature des associés / du gérant :', BLANK], en: ['Signed at ' + v(input.city) + ' on ' + today, 'Signature of the founders / director(s):', BLANK], pt: ['Feito em ' + v(input.city) + ', em ' + today, 'Assinatura dos sócios / da gerência:', BLANK], ar: [`حُرِّر في ${v(input.city)} بتاريخ ${today}`, 'توقيع الشركاء / المدير:', BLANK] }[l.lang];
   const acts: { key: string; heading: string; sections: [string, string][]; closing: string[] }[] = [];
   if (input.soleTrader) {
     if (l.soleTrader) acts.push({ key: 'SOLE', heading: c.sole, closing: sign, sections: {
       fr: [['Régime', `Immatriculation au titre de : ${l.soleTrader}.`], ['Déclarant', `Nom : ${v(input.manager)}.`], ['Activité', i.activity], ['Adresse', i.address], ['Autorité', l.registry]],
       en: [['Regime', `Registration as: ${l.soleTrader}.`], ['Applicant', `Name: ${v(input.manager)}.`], ['Business activity', i.activity], ['Business address', i.address], ['Authority', l.registry]],
       pt: [['Regime', `Registo como: ${l.soleTrader}.`], ['Requerente', `Nome: ${v(input.manager)}.`], ['Atividade', i.activity], ['Endereço', i.address], ['Entidade', l.registry]],
+      ar: [['النظام', `القيد بصفة: ${l.soleTrader}.`], ['مقدّم الطلب', `الاسم: ${v(input.manager)}.`], ['النشاط', i.activity], ['العنوان', i.address], ['الجهة', l.registry]],
     }[l.lang] as [string, string][] });
   } else {
     acts.push({ key: 'CONSTITUTION', heading: c.constitution(l), sections: constitutionSections(l.lang, l, i), closing: sign });
@@ -98,15 +115,18 @@ export async function buildGlobalActs(code: string, input: GlobalInput): Promise
       fr: [['Nomination', `Les associés de ${i.company}, ${l.form} en formation, nomment en qualité de premier gérant : ${v(input.manager)}, qui accepte.`], ['Siège', `Le siège est fixé à : ${i.address}.`], ['Pouvoirs', `Tout pouvoir est donné au gérant pour accomplir les formalités d’immatriculation auprès de : ${l.registry}.`]],
       en: [['Appointment', `The founders of ${i.company}, a ${l.form} to be incorporated, appoint ${v(input.manager)} as first director, who consents to act.`], ['Registered office', `The registered office is fixed at ${i.address}.`], ['Authority', `The director is authorised to complete the registration with: ${l.registry}.`]],
       pt: [['Nomeação', `Os sócios da ${i.company}, ${l.form} em constituição, nomeiam gerente: ${v(input.manager)}, que aceita.`], ['Sede', `A sede fica situada em: ${i.address}.`], ['Poderes', `É conferido à gerência o poder de promover o registo junto de: ${l.registry}.`]],
+      ar: [['التعيين', `يعيّن الشركاء في ${i.company}، ${l.form} قيد التأسيس، ${v(input.manager)} مديراً أول، وقد قبل ذلك.`], ['المركز الرئيسي', `يقع المركز الرئيسي في: ${i.address}.`], ['الصلاحيات', `يُخوَّل المدير القيام بإجراءات القيد لدى: ${l.registry}.`]],
     }[l.lang] as [string, string][] });
   }
   acts.push({ key: 'MEMO', heading: c.memo, closing: [`${c.prepared} : ${v(input.preparedBy)}`], sections: {
     fr: [['Autorité de dépôt', l.registry], ['Forme retenue', input.soleTrader ? (l.soleTrader ?? BLANK) : l.form], ['Texte applicable', l.law], [c.sources, `${l.lawSource}\n${l.registrySource}`], ['Contrôle', 'Faire vérifier par un juriste local : texte en vigueur, langue de dépôt, pièces et frais exigés par l’autorité.']],
     en: [['Filing authority', l.registry], ['Chosen form', input.soleTrader ? (l.soleTrader ?? BLANK) : l.form], ['Applicable law', l.law], [c.sources, `${l.lawSource}\n${l.registrySource}`], ['Review', 'Have a locally qualified lawyer confirm: law in force, filing language, documents and fees required by the authority.']],
     pt: [['Entidade de registo', l.registry], ['Tipo escolhido', input.soleTrader ? (l.soleTrader ?? BLANK) : l.form], ['Lei aplicável', l.law], [c.sources, `${l.lawSource}\n${l.registrySource}`], ['Controlo', 'Confirmar com um jurista local: lei em vigor, língua de depósito, documentos e taxas exigidos pela entidade.']],
+    ar: [['جهة الإيداع', l.registry], ['الشكل المختار', input.soleTrader ? (l.soleTrader ?? BLANK) : l.form], ['النص المطبّق', l.law], [c.sources, `${l.lawSource}\n${l.registrySource}`], ['المراجعة', 'يتحقق محامٍ محلي من: النص النافذ، ولغة الإيداع، والمستندات والرسوم التي تطلبها الجهة.']],
   }[l.lang] as [string, string][] });
+  if (l.review) acts[acts.length - 1]!.sections.push([{ fr: 'Point à confirmer', en: 'Point to confirm', pt: 'Ponto a confirmar', ar: 'نقطة يجب تأكيدها' }[l.lang], l.review]);
   return acts.map(a => {
-    const docx = buildDraftDocx({ heading: a.heading, title: i.company, meta, sections: a.sections, closing: a.closing, footer: c.footer, articleWord: c.article });
+    const docx = buildDraftDocx({ heading: a.heading, title: i.company, meta, sections: a.sections, closing: a.closing, footer: c.footer, articleWord: c.article, rtl: l.lang === 'ar' });
     const text = [a.heading, ...meta, ...a.sections.flat(), ...a.closing, c.footer].join('\n');
     return { key: a.key, title: a.heading, docx, text };
   });
