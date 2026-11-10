@@ -13,16 +13,17 @@ const nonOhada = COUNTRIES.filter(c => !c.ohada).map(c => c.code);
 describe('automatic acts outside OHADA', () => {
   afterEach(() => setAppLang('fr'));
 
-  it('covers every non-OHADA country, either with verified rules or an explicit pending reason', () => {
+  it('covers all 37 non-OHADA countries with sourced national rules', () => {
     expect(nonOhada).toHaveLength(37);
-    for (const code of nonOhada) expect(Boolean(GLOBAL_LAW[code]) !== Boolean(GLOBAL_LAW_PENDING[code]), code).toBe(true);
-    expect(Object.keys(GLOBAL_LAW)).toHaveLength(32);
+    for (const code of nonOhada) expect(globalActsCountry(code), code).toBe(true);
+    expect(Object.keys(GLOBAL_LAW_PENDING)).toHaveLength(0);
+    expect(Object.keys(GLOBAL_LAW)).toHaveLength(37);
     for (const code of Object.keys(GLOBAL_LAW)) expect(COUNTRIES.find(c => c.code === code)?.ohada, code).toBe(false);
     for (const l of Object.values(GLOBAL_LAW)) { expect(l.lawSource).toMatch(/^https?:\/\//); expect(l.registrySource).toMatch(/^https?:\/\//); }
   });
 
-  it('never generates where national rules are not verified', async () => {
-    for (const code of ['EG', 'LY', 'SD', 'ST', 'ER', 'CI', 'SN']) {
+  it('never generates outside its scope (OHADA states use the OHADA pack)', async () => {
+    for (const code of ['CI', 'SN', 'XX']) {
       expect(globalActsCountry(code)).toBe(false);
       await expect(buildGlobalActs(code, {})).rejects.toThrow('NATIONAL_ADAPTATION_UNAVAILABLE');
     }
@@ -36,7 +37,7 @@ describe('automatic acts outside OHADA', () => {
       const all = acts.map(a => docText(a.docx)).join(' ');
       expect(all, code).toContain(l.law.split(' ')[0]!);
       expect(all, code).toContain(l.registry.split(' ')[0]!);
-      expect(all, code).toMatch(/juriste local|locally qualified lawyer|jurista local/);
+      expect(all, code).toMatch(/juriste local|locally qualified lawyer|jurista local|محامٍ محلي/);
       expect(all, code).not.toMatch(/ivoir|OHADA|CEPICI|FCFA|Acte uniforme/i);
       expect(all, code).toContain(COUNTRIES.find(c => c.code === code)!.currency);
     }
@@ -61,6 +62,27 @@ describe('automatic acts outside OHADA', () => {
   it('gives a sole proprietor a registration declaration instead of a constitution when the regime is verified', async () => {
     expect((await buildGlobalActs('KE', { soleTrader: true })).map(a => a.key)).toEqual(['SOLE', 'MEMO']);
     expect((await buildGlobalActs('ZA', { soleTrader: true })).map(a => a.key)).toEqual(['MEMO']);
+  });
+
+  it('writes Egyptian, Libyan and Sudanese acts in Arabic, right to left, with an Arabic PDF', async () => {
+    const eg = await buildGlobalActs('EG', { company: 'شركة النيل', manager: 'Ahmed Ali', capital: '50000' });
+    expect(eg[0]!.title).toBe('عقد التأسيس');
+    expect(eg[0]!.text).toContain('القانون رقم 159 لسنة 1981');
+    expect(eg[0]!.text).toContain('EGP');
+    expect(new PizZip(eg[0]!.docx).file('word/document.xml')!.asText()).toContain('<w:bidi/>');
+    const pdf = await docxToPdf(eg[0]!.docx, eg[0]!.title, 'مشروع غير رسمي');
+    expect(new TextDecoder('latin1').decode(pdf)).toContain('NotoNaskhArabic');
+    expect((await buildGlobalActs('LY', {}))[0]!.text).toContain('القانون رقم 23 لسنة 2010');
+    const sd = await buildGlobalActs('SD', {});
+    expect(sd[0]!.title).toBe('العقد واللوائح');
+    expect(sd[sd.length - 1]!.text).toContain('نقطة يجب تأكيدها');
+  });
+
+  it('flags unverified points for São Tomé and Eritrea instead of inventing a reference', async () => {
+    const st = await buildGlobalActs('ST', {});
+    expect(st[0]!.text).toContain('Direito comercial em vigor');
+    expect(st[st.length - 1]!.text).toContain('Ponto a confirmar');
+    expect((await buildGlobalActs('ER', {}))[2]!.text).toContain('Point to confirm');
   });
 
   it('turns every act into a PDF twin', async () => {
