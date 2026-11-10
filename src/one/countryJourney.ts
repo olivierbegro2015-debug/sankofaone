@@ -119,7 +119,7 @@ export function journeyDetails(code = 'CI'): JourneyDetail[] {
     { title: 'Mon activité', sub: 'quelques choix' },
     { title: 'Mes infos', sub: L(code === 'CI' ? 'CNI ou passeport' : n?.id ?? 'pièce d’identité') },
     { title: 'Ma structure', sub: n ? `${L(n.statutes)} · ${L('préparés')}` : L(ohada ? 'statuts et bail préparés' : 'statuts préparés') },
-    { title: 'Je valide', sub: `${L('dépôt')} · ${desk}` },
+    { title: 'Je valide', sub: `${L('dépôt')} · ${L(desk)}` },
     { title: 'Mon entreprise', sub: code === 'CI' ? L('RCCM, IDU, avis de constitution') : n ? L(n.registry) : ohada ? `${L('RCCM et')} ${tax}` : `${L('immatriculation et')} ${tax}` },
   ];
 }
