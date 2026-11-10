@@ -50,40 +50,46 @@ export async function docxToPdf(docx: Uint8Array, title: string, footer = 'Proje
   let page: PDFPage, y = 0;
   const newPage = () => {
     page = pdf.addPage([W, H]); y = H - M;
-    if (header) page.drawText(clean(header, font).slice(0, 110), { x: M, y: H - 32, size: 7, font, color: GREY });
+    if (header && arabic && ARABIC.test(header)) drawRtl(page, unitsOf(header, font), W - M, H - 32, 7, arabic.widthOfTextAtSize(' ', 7), GREY);
+    else if (header) page.drawText(clean(header, font).slice(0, 110), { x: M, y: H - 32, size: 7, font, color: GREY });
   };
   newPage();
   // Right-to-left lines: Arabic words are shaped by fontkit (already in visual order); consecutive Latin words or
   // numbers stay one left-to-right run in Helvetica. Units are laid out from the right margin.
-  const unitsOf = (text: string, f: PDFFont) => {
-    const out: { t: string; f: PDFFont }[] = [];
+  type Unit = { t: string; f: PDFFont; join: boolean };
+  const AR_SPLIT = /([\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]+)/;
+  const unitsOf = (text: string, f: PDFFont): Unit[] => {
+    const out: Unit[] = [];
     for (const w of text.replace(/[\u00a0\u202f]/g, ' ').split(/\s+/).filter(Boolean)) {
-      if (ARABIC.test(w)) out.push({ t: w, f: arabic! });
-      else { const last = out[out.length - 1]; const c = clean(w, f); if (last && last.f !== arabic) last.t += ` ${c}`; else out.push({ t: c, f }); }
+      w.split(AR_SPLIT).filter(Boolean).forEach((seg, k) => {
+        const ar = ARABIC.test(seg); const last = out[out.length - 1];
+        if (!ar && last && last.f !== arabic) last.t += (k ? '' : ' ') + clean(seg, f);
+        else out.push({ t: ar ? seg : clean(seg, f), f: ar ? arabic! : f, join: k > 0 });
+      });
     }
     return out;
   };
+  const widthOf = (l: Unit[], size: number, space: number) => l.reduce((a, u, i) => a + u.f.widthOfTextAtSize(u.t, size) + (i && !u.join ? space : 0), 0);
+  const drawRtl = (p: PDFPage, l: Unit[], x: number, y0: number, size: number, space: number, color: ReturnType<typeof rgb>) => {
+    l.forEach((u, i) => { if (i && !u.join) x -= space; const w = u.f.widthOfTextAtSize(u.t, size); x -= w; p.drawText(u.t, { x, y: y0, size, font: u.f, color }); });
+  };
   const writeRtl = (text: string, size: number, f: PDFFont, color = INK, center = false, before = 0, after = 4) => {
     y -= before;
-    const max = W - 2 * M; const lines: { t: string; f: PDFFont }[][] = []; let line: { t: string; f: PDFFont }[] = []; let width = 0;
+    const max = W - 2 * M; const lines: Unit[][] = []; let line: Unit[] = [];
     const space = arabic!.widthOfTextAtSize(' ', size);
     for (const u of unitsOf(text, f)) {
-      // A long Latin run is split word by word so it can wrap.
-      const parts = u.f === arabic ? [u] : u.t.split(' ').map(t => ({ t, f: u.f }));
+      const parts: Unit[] = u.f === arabic ? [u] : u.t.split(' ').map((t, k) => ({ t, f: u.f, join: k ? false : u.join }));
       for (const pt of parts) {
-        const w = pt.f.widthOfTextAtSize(pt.t, size);
-        if (line.length && width + space + w > max) { lines.push(line); line = []; width = 0; }
-        const last = line[line.length - 1];
-        if (last && last.f !== arabic && pt.f !== arabic) { last.t += ` ${pt.t}`; width += space + w; } else { line.push(pt); width += (line.length > 1 ? space : 0) + w; }
+        if (line.length && !pt.join && widthOf([...line, pt], size, space) > max) { lines.push(line); line = []; }
+        line.push(line.length ? pt : { ...pt, join: false });
       }
     }
     if (line.length) lines.push(line); if (!lines.length) { y -= size * 0.6; return; }
     for (const l of lines) {
       if (y - size < M + 20) newPage();
       y -= size * 1.5;
-      const total = l.reduce((a, u, i) => a + u.f.widthOfTextAtSize(u.t, size) + (i ? space : 0), 0);
-      let x = center ? (W + total) / 2 : W - M;
-      for (const u of l) { const w = u.f.widthOfTextAtSize(u.t, size); x -= w; page!.drawText(u.t, { x, y, size, font: u.f, color }); x -= space; }
+      const total = widthOf(l, size, space);
+      drawRtl(page!, l, center ? (W + total) / 2 : W - M, y, size, space, color);
     }
     y -= after;
   };
@@ -110,8 +116,7 @@ export async function docxToPdf(docx: Uint8Array, title: string, footer = 'Proje
   const pages = pdf.getPages();
   pages.forEach((p, i) => {
     if (arabic && ARABIC.test(footer)) {
-      let x = W - M;
-      for (const u of unitsOf(`${footer} — ${i + 1}/${pages.length}`, font)) { const w = u.f.widthOfTextAtSize(u.t, 7); x -= w; p.drawText(u.t, { x, y: 26, size: 7, font: u.f, color: GREY }); x -= 2; }
+      drawRtl(p, unitsOf(`${footer} — ${i + 1}/${pages.length}`, font), W - M, 26, 7, arabic.widthOfTextAtSize(' ', 7), GREY);
     } else p.drawText(clean(`${footer} — page ${i + 1}/${pages.length}`, font), { x: M, y: 26, size: 7, font, color: GREY });
   });
   return pdf.save();
