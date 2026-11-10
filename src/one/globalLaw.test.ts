@@ -1,0 +1,88 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import PizZip from 'pizzip';
+import { COUNTRIES } from './countries';
+import { GLOBAL_LAW, GLOBAL_LAW_PENDING, globalActsCountry } from './globalLaw';
+import { buildGlobalActs } from './globalPack.server';
+import { docxToPdf } from './docxPdf.server';
+import { setAppLang } from './appI18n';
+import { journeyDetails } from './countryJourney';
+
+const docText = (docx: Uint8Array) => new PizZip(docx).file('word/document.xml')!.asText().replace(/<[^>]+>/g, ' ');
+const nonOhada = COUNTRIES.filter(c => !c.ohada).map(c => c.code);
+
+describe('automatic acts outside OHADA', () => {
+  afterEach(() => setAppLang('fr'));
+
+  it('covers every non-OHADA country, either with verified rules or an explicit pending reason', () => {
+    expect(nonOhada).toHaveLength(37);
+    for (const code of nonOhada) expect(Boolean(GLOBAL_LAW[code]) !== Boolean(GLOBAL_LAW_PENDING[code]), code).toBe(true);
+    expect(Object.keys(GLOBAL_LAW)).toHaveLength(32);
+    for (const code of Object.keys(GLOBAL_LAW)) expect(COUNTRIES.find(c => c.code === code)?.ohada, code).toBe(false);
+    for (const l of Object.values(GLOBAL_LAW)) { expect(l.lawSource).toMatch(/^https?:\/\//); expect(l.registrySource).toMatch(/^https?:\/\//); }
+  });
+
+  it('never generates where national rules are not verified', async () => {
+    for (const code of ['EG', 'LY', 'SD', 'ST', 'ER', 'CI', 'SN']) {
+      expect(globalActsCountry(code)).toBe(false);
+      await expect(buildGlobalActs(code, {})).rejects.toThrow('NATIONAL_ADAPTATION_UNAVAILABLE');
+    }
+  });
+
+  it('produces constitution, appointment and filing memo citing only the national law, marked for local lawyer review', async () => {
+    for (const code of Object.keys(GLOBAL_LAW)) {
+      const l = GLOBAL_LAW[code]!;
+      const acts = await buildGlobalActs(code, { company: 'Kente Services', activity: 'Conseil', address: '12 rue A', city: 'Capitale', capital: '100000', manager: 'Ama Mensah' });
+      expect(acts.map(a => a.key), code).toEqual(['CONSTITUTION', 'RESOLUTION', 'MEMO']);
+      const all = acts.map(a => docText(a.docx)).join(' ');
+      expect(all, code).toContain(l.law.split(' ')[0]!);
+      expect(all, code).toContain(l.registry.split(' ')[0]!);
+      expect(all, code).toMatch(/juriste local|locally qualified lawyer|jurista local/);
+      expect(all, code).not.toMatch(/ivoir|OHADA|CEPICI|FCFA|Acte uniforme/i);
+      expect(all, code).toContain(COUNTRIES.find(c => c.code === code)!.currency);
+    }
+  }, 30_000);
+
+  it('writes Ghana acts in English with the Companies Act 2019 and Mozambique in Portuguese', async () => {
+    const gh = await buildGlobalActs('GH', { company: 'Kente Ltd' });
+    expect(gh[0]!.title).toBe('Constitution');
+    expect(gh[0]!.text).toContain('Companies Act, 2019 (Act 992)');
+    expect(gh[0]!.text).toContain('Office of the Registrar of Companies');
+    const mz = await buildGlobalActs('MZ', { company: 'Machamba Lda' });
+    expect(mz[0]!.title).toBe('Contrato de sociedade');
+    expect(mz[0]!.text).toContain('Decreto-Lei n.º 1/2022');
+    expect(mz[0]!.text).toContain('MZN');
+  });
+
+  it('uses the verified minimum number of directors only where verified (Zambia: 2)', async () => {
+    expect((await buildGlobalActs('ZM', {}))[0]!.text).toContain('at least 2 director(s)');
+    expect((await buildGlobalActs('NA', {}))[0]!.text).not.toMatch(/at least \d+ director/);
+  });
+
+  it('gives a sole proprietor a registration declaration instead of a constitution when the regime is verified', async () => {
+    expect((await buildGlobalActs('KE', { soleTrader: true })).map(a => a.key)).toEqual(['SOLE', 'MEMO']);
+    expect((await buildGlobalActs('ZA', { soleTrader: true })).map(a => a.key)).toEqual(['MEMO']);
+  });
+
+  it('turns every act into a PDF twin', async () => {
+    for (const code of ['MA', 'GH', 'AO']) for (const a of await buildGlobalActs(code, { company: 'X' })) {
+      const pdf = await docxToPdf(a.docx, a.title);
+      expect(new TextDecoder().decode(pdf.slice(0, 5))).toBe('%PDF-');
+    }
+  });
+});
+
+describe('simplified journey follows the chosen language', () => {
+  afterEach(() => setAppLang('fr'));
+  it('translates national terms (Ghana, Sudan) into French, Portuguese and Arabic', () => {
+    setAppLang('fr');
+    expect(journeyDetails('GH')[2]!.sub).toContain('Constitution de la société');
+    expect(journeyDetails('GH')[4]!.sub).toBe('Certificat de constitution');
+    expect(journeyDetails('SD')[3]!.sub).toContain('Ministère de la Justice');
+    setAppLang('pt');
+    expect(journeyDetails('GH')[4]!.sub).toBe('Certidão de constituição');
+    setAppLang('ar');
+    expect(journeyDetails('SD')[2]!.sub).toContain('عقد التأسيس والنظام الأساسي');
+    setAppLang('en');
+    expect(journeyDetails('GH')[2]!.sub).toContain('Company constitution');
+  });
+});

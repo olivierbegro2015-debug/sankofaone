@@ -1007,6 +1007,7 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
           if (business.country === 'CI') for (const id of await generateCepiciPack(db, business, draft)) generated.push({ id, action: 'CEPICI_DRAFT_GENERATED' });
           const { autoActsCountry } = await import('./nationalLaw');
           if (autoActsCountry(business.country)) { const { generateLibraryPack } = await import('./libraryPack.server'); for (const id of await generateLibraryPack(db, business, draft, actor.name)) generated.push({ id, action: 'LIBRARY_DRAFT_GENERATED' }); }
+          else { const { globalActsCountry } = await import('./globalLaw'); if (globalActsCountry(business.country)) { const { generateGlobalPack } = await import('./globalPack.server'); for (const id of await generateGlobalPack(db, business, draft, actor.name)) generated.push({ id, action: 'NATIONAL_DRAFT_GENERATED' }); } }
         }
       }
       // Validation automatique (revue humaine minimale) : contrats issus d'un modèle versionné complet et factures contrôlées ; Legalis Africa contrôle a posteriori par sondage.

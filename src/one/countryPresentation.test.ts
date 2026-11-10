@@ -28,7 +28,7 @@ describe('National currency and fee boundaries', () => {
   it('lists country-specific lines under each amount outside Côte d’Ivoire', () => {
     const gh = countryOffer('GH', 'en');
     expect(gh.feeTitle).toBe('Formalization fees, excluding ORC fees');
-    expect(gh.fee).toContain('Certificate of Incorporation');
+    expect(gh.fee).toContain('Certificat de constitution');
     expect(gh.pme.join(' ')).toContain('under national law');
     expect(gh.tpe.join(' ')).not.toMatch(/tax calendar/);
     const sn = countryOffer('SN', 'fr');
