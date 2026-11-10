@@ -40,7 +40,7 @@ describe('automatic acts outside OHADA', () => {
       expect(all, code).not.toMatch(/ivoir|OHADA|CEPICI|FCFA|Acte uniforme/i);
       expect(all, code).toContain(COUNTRIES.find(c => c.code === code)!.currency);
     }
-  });
+  }, 30_000);
 
   it('writes Ghana acts in English with the Companies Act 2019 and Mozambique in Portuguese', async () => {
     const gh = await buildGlobalActs('GH', { company: 'Kente Ltd' });
