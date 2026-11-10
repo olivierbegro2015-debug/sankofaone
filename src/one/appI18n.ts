@@ -6,7 +6,10 @@ export const setAppLang = (l: UiLang) => { current = l; };
 /** Translate a French interface string into the client's chosen language. */
 /** Locale for dates and numbers in the chosen language. */
 export const appLocale = (): string => ({ fr: 'fr-FR', en: 'en-GB', pt: 'pt-PT', es: 'es-ES', ar: 'ar-EG' } as Record<UiLang, string>)[current] ?? 'fr-FR';
-export const L = (fr: string): string => (current === 'fr' ? SRC[fr]?.fr ?? AUTO.fr?.[fr] ?? fr : T[fr]?.[current] ?? SRC[fr]?.[current] ?? AUTO[current]?.[fr] ?? fr);
+export const L = (fr: string): string => (current === 'fr' ? SRC[fr]?.fr ?? AUTO.fr?.[fr] ?? fr : T[fr]?.[current] ?? SRC[fr]?.[current] ?? AUTO[current]?.[fr] ?? STATIC[current]?.[fr] ?? fr);
+/** Machine translations of the whole interface (src/one/i18n/ui.*.json), loaded on demand by domTranslate.ts; curated rows win. */
+const STATIC: Partial<Record<UiLang, Record<string, string>>> = {};
+export function setStaticTranslations(lang: UiLang, rows: Record<string, string>): void { STATIC[lang] = rows; }
 /** Curated translations of national terms written in the country's own language (English, Portuguese…), in every interface language. They take precedence over machine translations. */
 const SRC: Record<string, Record<UiLang, string>> = {};
 export function addSourceTranslations(rows: Record<string, [fr: string, en: string, pt: string, es: string, ar: string]>): void {
