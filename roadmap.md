@@ -364,3 +364,10 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Reprendre ensuite la revue pays et application
 - [ ] Parcours WhatsApp W01–W06 de l’entreprenant (attend la connexion WhatsApp Business)
 - [ ] Mode B (API e-Entreprenant) : attend une convention écrite et une documentation officielle
+
+## Sources juridiques entreprenant CI + API Sankofa One (11 nov.)
+- [ ] Corriger et sourcer les références juridiques et le lien officiel du parcours entreprenant CI (points incertains signalés)
+- [ ] API entrantes : clés d'accès par application, autorisation du client, catalogue public, webhooks signés, documentation
+- [ ] API sortantes : registre des services (administrations, paiement, comptabilité/banques, partenaires/messagerie) en veille tant qu'aucun accord ni identifiant
+- [ ] Back-office : applications connectées et état des connexions
+- [ ] Tests
