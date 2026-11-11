@@ -1,3 +1,4 @@
+import '@/one/apiTerms';
 import { createFileRoute } from '@tanstack/react-router';
 import { L } from '@/one/appI18n';
 import { API_BASE_PATH, API_SCOPES, API_VERSION, WEBHOOK_EVENTS } from '@/one/apiAccess';

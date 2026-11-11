@@ -1,5 +1,6 @@
 // P06–P09 « Dossier express » : projet, informations, documents, validation.
 // Every step saves the draft through the engine; submission re-checks the dossier server-side.
+import '@/one/apiTerms';
 import { useEffect, useState, type FormEvent } from 'react';
 import { ArrowRight, Check, LoaderCircle, Plus, ShieldCheck } from 'lucide-react';
 import { request } from '../api';

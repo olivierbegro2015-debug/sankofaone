@@ -1,4 +1,5 @@
 // Owner side: allow or withdraw a partner application's access to this business through the Sankofa One API.
+import '@/one/apiTerms';
 import { useEffect, useState } from 'react';
 import { Plug, Trash2 } from 'lucide-react';
 import { request } from './api';

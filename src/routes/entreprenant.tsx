@@ -1,3 +1,4 @@
+import '@/one/apiTerms';
 import '@/one/entreprenantTerms';
 import { createFileRoute } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
