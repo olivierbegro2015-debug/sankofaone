@@ -28,3 +28,16 @@
 .pt-steps li > span { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--one-noir); color: var(--one-or); display: grid; place-items: center; font-weight: 700; }
 .pt-steps p { margin: 4px 0 0; line-height: 1.5; }
 .pt-note { margin-top: 48px; padding: 16px 18px; border-left: 4px solid var(--one-terre); background: color-mix(in oklab, var(--one-sable) 45%, white); font-size: .9rem; line-height: 1.55; }
+
+/* V5.1 partner batches */
+.pb-links { margin-top: 14px; padding: 14px; border-radius: 14px; background: var(--c5-soft, var(--one-soft)); }
+.pb-links h4 { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; }
+.pb-links ul, .pb-batch ul { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 8px; }
+.pb-links li, .pb-batch li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pb-links li > span { font-weight: 700; min-width: 80px; }
+.pb-links code { flex: 1 1 260px; overflow-wrap: anywhere; font-size: 12px; }
+.pb-batches { display: grid; gap: 10px; margin-top: 16px; }
+.pb-batch { border: 1px solid var(--c5-line, var(--one-line)); border-radius: 14px; padding: 12px 14px; }
+.pb-batch summary { cursor: pointer; }
+.pb-batch li > span:first-child { flex: 1 1 200px; }
+.pb-batch small { color: var(--c5-muted, var(--one-muted)); }
