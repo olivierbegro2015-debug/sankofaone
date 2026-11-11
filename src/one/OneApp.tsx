@@ -11,6 +11,7 @@ import { Welcome } from './Welcome';
 import { startDjeliFill } from './djeliFill';
 import { L, setAppLang, appLocale } from './appI18n';
 import { useUiLang } from './useUiLang';
+import { useCountryTranslation } from './useCountryTranslation';
 import { UI_LANGS, isUiLang } from './i18n';
 import { FirstBusiness } from './FirstBusiness';
 import { PartnerView } from './PartnerView';
@@ -164,6 +165,7 @@ export default function OneApp() {
     setKind(nextKind || spaces.find(s => s.id === next)?.kind || (next === 'support' ? 'tickets' : kind));
   };
   const business = session?.businesses.find(b => b.id === activeId);
+  useCountryTranslation(business?.country, lang);
   useEffect(() => { if (session && new URLSearchParams(window.location.search).get('offre')) { go('settings'); setTimeout(() => document.getElementById('abonnement')?.scrollIntoView({ block: 'start' }), 300); } }, [!!session]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const root = document.documentElement; root.style.setProperty('--one-kente', flagBand(business?.country ?? 'CI')); return () => { root.style.removeProperty('--one-kente'); }; }, [business?.country]);
   const current = workspace?.business.id === activeId ? workspace : null;

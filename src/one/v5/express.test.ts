@@ -19,10 +19,13 @@ describe('dossier express', () => {
     expect(expressPieces('CI', 'SARLU', { identityDocumentId: 'g' }, [doc('g', 'Formalisation')])[0]!.status).toBe('TO_PROVIDE');
     expect(expressPieces('CI', 'SARLU', { identityDocumentId: 'i' }, [doc('i')])[0]!.status).toBe('PROVIDED');
   });
-  it('other countries never get the Ivorian list: national pieces stay to confirm', () => {
-    const pieces = expressPieces('SN', 'SARL', {}, []);
-    expect(pieces.map(p => p.key)).toEqual(['identityDocumentId', 'national']);
-    expect(pieces[1]!.status).toBe('TO_CONFIRM');
+  it('other countries never get the Ivorian list: their verified identity document and acts', () => {
+    const pieces = expressPieces('BF', 'SARL', {}, []);
+    expect(pieces.map(p => p.key)).toEqual(['identityDocumentId', 'constitutionDocumentId', 'seatDocumentId']);
+    expect(pieces[0]!.detail).toBe('CNIB ou passeport');
+    expect(pieces[1]!.status).toBe('SANKOFA');
+    expect(pieces.some(p => /CIE|SODECI/.test(p.label))).toBe(false);
+    expect(expressPieces('SN', 'EI', {}, []).map(p => p.key)).toEqual(['identityDocumentId', 'seatDocumentId']);
   });
   it('domiciliation makes the seat proof prepared by Sankofa', () => {
     expect(expressPieces('CI', 'SARLU', { domiciliationMonths: '6' }, []).find(p => p.key === 'seatDocumentId')?.status).toBe('SANKOFA');

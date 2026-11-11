@@ -24,10 +24,14 @@ export function countryContentStrings(code: string): string[] {
   return [...new Set(out.filter((x): x is string => Boolean(x && x.trim())))];
 }
 
+const FRENCH = /[éèêàçù’]|\b(et|ou|du|des|de la|le|les|selon|jours?|préparée?s?|pièce|carte|statuts|numéro)\b/i;
+
 /** Curated French-keyed rows win; other texts are written in the country's official language (or English). */
 export function needsAutoTranslation(text: string, lang: UiLang, country: string): boolean {
   if (hasCurated(text)) return !hasCurated(text, lang);
   const official = officialLang(country);
+  // Verified formalities are written in French around national terms (« Certificate of Incorporation et TIN »).
+  if (lang !== 'fr' && FRENCH.test(text)) return true;
   // Countries defaulting to French (bilingual RW, MU, SC…) may list texts in English: let the translator decide.
   return official === 'fr' || lang !== official;
 }

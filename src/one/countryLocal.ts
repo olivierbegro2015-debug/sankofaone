@@ -3,6 +3,7 @@
 import type { UiLang } from './i18n';
 import { COUNTRIES, NATIONAL_FORMALIZATION } from './countries';
 import { NATIONAL_WORDS } from './countryPresentation';
+import { FORMALITIES } from './countryFormalities';
 
 type Local = { forms: string[]; steps: string[]; confirmed: boolean };
 
@@ -43,7 +44,14 @@ const GENERIC: Record<UiLang, Local> = {
   ar: { forms: ['منشأة فردية', 'شركة ذات مسؤولية محدودة', 'شركة مساهمة', 'جمعية / منظمة غير حكومية'], steps: ['بطاقة هوية المسير', 'النظام الأساسي', 'الإيداع في السجل الوطني', 'الرقم الضريبي', 'شهادة التسجيل'], confirmed: false },
 };
 
+/** Legal forms in the official language; creation steps are the verified national formalities (French source, translated by L()). */
 export function countryLocal(code: string, lang: UiLang): Local {
+  const base = countryLocalBase(code, lang);
+  const f = FORMALITIES[code];
+  return f ? { ...base, steps: f.steps, confirmed: f.confirmed } : base;
+}
+
+function countryLocalBase(code: string, lang: UiLang): Local {
   const c = COUNTRIES.find(x => x.code === code);
   if (NATIONAL[code]) return { ...NATIONAL[code], steps: [NATIONAL_WORDS[lang].create, NATIONAL_WORDS[lang].pending] };
   if (c?.ohada) {
