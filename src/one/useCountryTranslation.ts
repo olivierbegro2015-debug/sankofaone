@@ -5,7 +5,7 @@ import type { UiLang } from './i18n';
 import { addAutoTranslations } from './appI18n';
 import { translateCountryContent } from './translate.functions';
 
-const VERSION = 'v1';
+const VERSION = 'v2'; // bump when the translated source list changes
 const loaded = new Set<string>();
 
 export function useCountryTranslation(country: string | undefined, lang: UiLang): number {

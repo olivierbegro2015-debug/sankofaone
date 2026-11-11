@@ -1,10 +1,11 @@
 // P06–P09 « Dossier express » rules, browser-safe and deterministic.
 // They only describe what the client still has to do; the engine re-checks everything on submission.
 import { evidenceLabels } from '../compliance';
+import { formality } from '../countryFormalities';
 import type { DocumentItem, RecordItem } from '../types';
 
 export type PieceStatus = 'PROVIDED' | 'TO_PROVIDE' | 'TO_CONFIRM' | 'SANKOFA';
-export type Piece = { key: string; label: string; status: PieceStatus; personal: boolean; uploadable: boolean };
+export type Piece = { key: string; label: string; detail?: string; status: PieceStatus; personal: boolean; uploadable: boolean };
 export const PIECE_BADGE: Record<PieceStatus, string> = {
   PROVIDED: 'Fournie', TO_PROVIDE: 'À fournir', TO_CONFIRM: 'À confirmer', SANKOFA: 'En préparation par SANKOFA',
 };
@@ -20,9 +21,12 @@ export function linkedDocument(data: Record<string, unknown>, key: string, docum
 /** Pieces shown on P08. Only the ID document is mandatory; Sankofa prepares the rest (CI). */
 export function expressPieces(country: string, legalForm: string, data: Record<string, unknown>, documents: DocumentItem[]): Piece[] {
   const has = (key: string) => Boolean(linkedDocument(data, key, documents));
-  const pieces: Piece[] = [{ key: 'identityDocumentId', label: 'Pièce d’identité (CNI ou passeport)', status: has('identityDocumentId') ? 'PROVIDED' : 'TO_PROVIDE', personal: true, uploadable: true }];
+  const f = formality(country);
+  const pieces: Piece[] = [{ key: 'identityDocumentId', label: 'Pièce d’identité', detail: f.id, status: has('identityDocumentId') ? 'PROVIDED' : 'TO_PROVIDE', personal: true, uploadable: true }];
   if (country !== 'CI') {
-    pieces.push({ key: 'national', label: 'Autres pièces nationales', status: 'TO_CONFIRM', personal: false, uploadable: false });
+    // Verified national formalities: Sankofa prepares the constitutive acts; the desk may ask for national extras.
+    if (legalForm !== 'EI') pieces.push({ key: 'constitutionDocumentId', label: 'Statuts et autres actes', detail: f.acts, status: has('constitutionDocumentId') ? 'PROVIDED' : 'SANKOFA', personal: false, uploadable: true });
+    pieces.push({ key: 'seatDocumentId', label: 'Justificatif du siège / domiciliation', status: has('seatDocumentId') ? 'PROVIDED' : 'TO_CONFIRM', personal: false, uploadable: true });
     return pieces;
   }
   const domiciled = Number(data['domiciliationMonths'] ?? 0) > 0;

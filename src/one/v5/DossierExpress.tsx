@@ -133,7 +133,7 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
 
       {step === 2 && record && <form onSubmit={saveDocuments}>
         <h2 className="c5-panel-title">{L('Mes pièces')}</h2>
-        <div className="c5-rows">{pieces.map(p => <div key={p.key} className="c5-row"><span>{L(p.label)}{p.key === 'identityDocumentId' && <small>{L('Seule pièce obligatoire')}</small>}{p.status === 'SANKOFA' && <small>{L('Rien à faire : Sankofa la prépare pour toi')}</small>}</span><span className={`c5-badge ${BADGE_TONE[p.status]}`}>{p.status === 'PROVIDED' && <Check size={12} />}{L(PIECE_BADGE[p.status])}</span></div>)}</div>
+        <div className="c5-rows">{pieces.map(p => <div key={p.key} className="c5-row"><span>{L(p.label)}{p.detail && <small>{L(p.detail)}</small>}{p.key === 'identityDocumentId' && <small>{L('Seule pièce obligatoire')}</small>}{p.status === 'SANKOFA' && <small>{L('Rien à faire : Sankofa la prépare pour toi')}</small>}</span><span className={`c5-badge ${BADGE_TONE[p.status]}`}>{p.status === 'PROVIDED' && <Check size={12} />}{L(PIECE_BADGE[p.status])}</span></div>)}</div>
         <div className="c5-upload">
           <label className="c5-field">{L('Pour quelle pièce ?')}<select value={target} onChange={e => setTarget(e.target.value)} disabled={busy}>{pieces.filter(p => p.uploadable).map(p => <option key={p.key} value={p.key}>{L(p.label)}</option>)}</select></label>
           <label className="c5-btn secondary c5-file">{busy ? <LoaderCircle size={16} className="one-r-spin" /> : <Plus size={16} />}{L('Ajouter une photo ou un fichier')}<input type="file" accept="image/jpeg,image/png,application/pdf" capture="environment" disabled={busy} onChange={e => { upload(e.target.files?.[0]); e.target.value = ''; }} /></label>
