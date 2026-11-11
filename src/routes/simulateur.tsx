@@ -1,4 +1,5 @@
 import { SiteFooter } from '@/one/SiteFooter';
+import { entreprenantOffered } from '@/one/entrepreneurStatus';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Building2, RotateCcw } from 'lucide-react';
@@ -112,6 +113,7 @@ function Simulator() {
         : <div className="c5-opts">{q.a.map(([code, label]) => <button type="button" className="c5-opt" key={code} onClick={() => setAnswers(a => ({ ...a, [q.id]: code }))}>{q.id === 'budget' && countryPack(pageCountry)?.currency !== 'XOF' && code !== 'UNSURE' ? budgetLabel(code) : simA(lang, q.id, code, label)}</button>)}</div>}
         <div className="c5-actions"><button className="c5-btn secondary small" onClick={() => { const prev = QUESTIONS[step - 1]?.id; if (!prev) { setStage(intent === 'ALREADY_OPERATING' ? 'partial' : 'intent'); return; } setAnswers(a => { const n = { ...a }; delete n[prev]; return n; }); }}><ArrowLeft size={15} />{w.prev}</button></div>
       </section>
+      {entreprenantOffered(selectedCountry) && <section className="c5-panel c5-panel-head"><div><h2 className="c5-panel-title">{L('Tu travailles seul(e) ? Le statut d’entreprenant, en 5 questions')}</h2><p className="c5-note">{L('Déclaration d’activité sans frais prévue par l’OHADA. Résultat indicatif, vérifié par un juriste.')}</p></div><a className="c5-btn secondary small" href={`/entreprenant?pays=${selectedCountry}`}>{L('Vérifier')} →</a></section>}
       {autoActsCountry(selectedCountry) && <section className="c5-panel c5-panel-head"><div><h2 className="c5-panel-title">{L(selectedCountry === 'CI' ? 'Tu crées une association, une ONG ou une fondation ?' : 'Tu crées une association ou une ONG ?')}</h2></div><a className="c5-btn secondary small" href={`/osc?pays=${selectedCountry}`}>{L('Créer mon OSC')} →</a></section>}
     </> : result && <>
       <C5Head eyebrow={L('Orientation juridique')} title={<>{w.suggested} <em>{ohada ? result.recommended : national.create}</em></>} sub={`${countryPack(selectedCountry)?.name} · ${countryPack(selectedCountry)?.currency} · ${L('Orientation non opposable')} · ${result.rulesetVersion}`} />

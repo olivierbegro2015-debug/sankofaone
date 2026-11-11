@@ -1,0 +1,42 @@
+import { createFileRoute } from '@tanstack/react-router';
+import { useEffect, useState } from 'react';
+import { L } from '@/one/appI18n';
+import { COUNTRIES } from '@/one/countries';
+import { EntreprenantOrientation } from '@/one/EntreprenantOrientation';
+import { NATIONAL_CONFIGS } from '@/one/entrepreneurStatus';
+import { PublicShell, usePublicCountry } from '@/one/v5/PublicShell';
+import { C5Head } from '@/one/v5/Shell';
+
+export const Route = createFileRoute('/entreprenant')({
+  head: () => ({ meta: [
+    { title: 'Statut d’entreprenant en 5 questions · Sankofa One' },
+    { name: 'description', content: 'Vérifie en 5 questions si le statut OHADA d’entreprenant peut convenir à ton activité, puis prépare ta déclaration gratuite avec Sankofa One.' },
+    { property: 'og:title', content: 'Statut d’entreprenant : oriente-toi en 5 questions' },
+    { property: 'og:description', content: 'Une orientation simple et expliquée, sans fausse promesse : la déclaration d’activité OHADA est sans frais.' },
+    { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary' },
+  ] }),
+  component: EntreprenantPage,
+});
+
+function EntreprenantPage() {
+  const publicCountry = usePublicCountry();
+  const [country, setCountry] = useState<string | null>(null);
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get('pays')?.toUpperCase();
+    setCountry(q && COUNTRIES.some(c => c.code === q) ? q : publicCountry || 'CI');
+  }, [publicCountry]);
+  const cfg = NATIONAL_CONFIGS.CI!;
+  return <PublicShell active="create">
+    <C5Head eyebrow={L('Formaliser mon activité')} title={L('Le statut d’entreprenant te convient-il ?')} sub={L('Cinq questions simples, une à la fois. Tes réponses restent sur ton téléphone tant que tu ne crées pas ton compte.')} />
+    {country && <EntreprenantOrientation key={country} initialCountry={country} onPrepare={() => { window.location.href = '/?structure=ENTREPRENANT'; }} />}
+    <section className="c5-panel">
+      <h2 className="c5-panel-title">{L('Bon à savoir')}</h2>
+      <ul className="ent-list">
+        <li>{L('L’entreprenant est une personne physique qui déclare son activité ; ce n’est pas une société.')}</li>
+        <li>{L('La déclaration d’activité de l’entreprenant prévue par l’Acte uniforme OHADA est sans frais. Les prestations d’assistance de SANKOFA ONE, lorsqu’elles sont proposées, sont facultatives, distinctes et tarifées de manière transparente.')}</li>
+        <li>{L('Sankofa One prépare ton dossier et t’oriente ; seule l’autorité compétente délivre ton numéro de déclaration.')}</li>
+      </ul>
+      <p className="c5-note">{L('Sources')} : {cfg.sources.map((src, i) => <span key={src.url}>{i > 0 && ' · '}<a href={src.url} target="_blank" rel="noopener noreferrer">{L(src.label)}</a></span>)}</p>
+    </section>
+  </PublicShell>;
+}
