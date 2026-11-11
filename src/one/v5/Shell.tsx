@@ -13,6 +13,7 @@ import { countryTheme } from '../countryTheme';
 import { flagBand } from '../flags';
 import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
 import './strings';
+import './homeStrings'; // footer, menu and journey rows are needed on every page, not only the home page
 import './theme.css';
 import './v31.css';
 import './pages.css';
