@@ -14,6 +14,7 @@ import { Route as AnnuaireRouteImport } from './routes/annuaire'
 import { Route as CguRouteImport } from './routes/cgu'
 import { Route as CgvRouteImport } from './routes/cgv'
 import { Route as ConfidentialiteRouteImport } from './routes/confidentialite'
+import { Route as DeveloppeursRouteImport } from './routes/developpeurs'
 import { Route as DjeliRouteImport } from './routes/djeli'
 import { Route as EntreprenantRouteImport } from './routes/entreprenant'
 import { Route as MentionsLegalesRouteImport } from './routes/mentions-legales'
@@ -61,6 +62,11 @@ const CgvRoute = CgvRouteImport.update({
 const ConfidentialiteRoute = ConfidentialiteRouteImport.update({
   id: '/confidentialite',
   path: '/confidentialite',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DeveloppeursRoute = DeveloppeursRouteImport.update({
+  id: '/developpeurs',
+  path: '/developpeurs',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DjeliRoute = DjeliRouteImport.update({
@@ -189,6 +195,7 @@ export interface FileRoutesByFullPath {
   '/cgu': typeof CguRoute
   '/cgv': typeof CgvRoute
   '/confidentialite': typeof ConfidentialiteRoute
+  '/developpeurs': typeof DeveloppeursRoute
   '/djeli': typeof DjeliRoute
   '/entreprenant': typeof EntreprenantRoute
   '/mentions-legales': typeof MentionsLegalesRoute
@@ -219,6 +226,7 @@ export interface FileRoutesByTo {
   '/cgu': typeof CguRoute
   '/cgv': typeof CgvRoute
   '/confidentialite': typeof ConfidentialiteRoute
+  '/developpeurs': typeof DeveloppeursRoute
   '/djeli': typeof DjeliRoute
   '/entreprenant': typeof EntreprenantRoute
   '/mentions-legales': typeof MentionsLegalesRoute
@@ -250,6 +258,7 @@ export interface FileRoutesById {
   '/cgu': typeof CguRoute
   '/cgv': typeof CgvRoute
   '/confidentialite': typeof ConfidentialiteRoute
+  '/developpeurs': typeof DeveloppeursRoute
   '/djeli': typeof DjeliRoute
   '/entreprenant': typeof EntreprenantRoute
   '/mentions-legales': typeof MentionsLegalesRoute
@@ -282,6 +291,7 @@ export interface FileRouteTypes {
     | '/cgu'
     | '/cgv'
     | '/confidentialite'
+    | '/developpeurs'
     | '/djeli'
     | '/entreprenant'
     | '/mentions-legales'
@@ -312,6 +322,7 @@ export interface FileRouteTypes {
     | '/cgu'
     | '/cgv'
     | '/confidentialite'
+    | '/developpeurs'
     | '/djeli'
     | '/entreprenant'
     | '/mentions-legales'
@@ -342,6 +353,7 @@ export interface FileRouteTypes {
     | '/cgu'
     | '/cgv'
     | '/confidentialite'
+    | '/developpeurs'
     | '/djeli'
     | '/entreprenant'
     | '/mentions-legales'
@@ -373,6 +385,7 @@ export interface RootRouteChildren {
   CguRoute: typeof CguRoute
   CgvRoute: typeof CgvRoute
   ConfidentialiteRoute: typeof ConfidentialiteRoute
+  DeveloppeursRoute: typeof DeveloppeursRoute
   DjeliRoute: typeof DjeliRoute
   EntreprenantRoute: typeof EntreprenantRoute
   MentionsLegalesRoute: typeof MentionsLegalesRoute
@@ -433,6 +446,13 @@ declare module '@tanstack/react-router' {
       path: '/confidentialite'
       fullPath: '/confidentialite'
       preLoaderRoute: typeof ConfidentialiteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/developpeurs': {
+      id: '/developpeurs'
+      path: '/developpeurs'
+      fullPath: '/developpeurs'
+      preLoaderRoute: typeof DeveloppeursRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/djeli': {
@@ -605,6 +625,7 @@ const rootRouteChildren: RootRouteChildren = {
   CguRoute: CguRoute,
   CgvRoute: CgvRoute,
   ConfidentialiteRoute: ConfidentialiteRoute,
+  DeveloppeursRoute: DeveloppeursRoute,
   DjeliRoute: DjeliRoute,
   EntreprenantRoute: EntreprenantRoute,
   MentionsLegalesRoute: MentionsLegalesRoute,
