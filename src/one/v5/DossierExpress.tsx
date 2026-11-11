@@ -18,7 +18,7 @@ import type { Business, DocumentItem, RecordItem } from '../types';
 import { SeatLease } from './SeatLease';
 import '../formalityTerms';
 import '../entreprenantTerms';
-import { ENTREPRENANT_FORM, type Qualification } from '../entrepreneurStatus';
+import { ENTREPRENANT_FORM, isPhoneNumber, personalPhoneRequired, type Qualification } from '../entrepreneurStatus';
 import { contactError, expressPieces, expressResumeStep, linkedDocument, PIECE_BADGE, submitBlockers, type PieceStatus } from './express';
 
 const STEPS = ['Ton projet', 'Informations', 'Documents', 'Validation'];
@@ -55,6 +55,7 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
 
   const ent = business.legalForm === ENTREPRENANT_FORM;
   const ci = business.country === 'CI' && !ent;
+  const needPhone = ent && personalPhoneRequired(business.country);
   const qual = data['qualification'] as Pick<Qualification, 'outcome' | 'ruleset'> | undefined;
   const legalForm = str('legalForm', business.legalForm);
   const pieces = expressPieces(business.country, legalForm, data, documents);
@@ -160,7 +161,7 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
           </>}
           <a className="c5-btn secondary small c5-span" href={EDFE_URL} target="_blank" rel="noopener noreferrer">{L('Point e-DFE : faire ma déclaration fiscale d’existence en ligne')} ↗</a>
         </div></details>}
-        {ent && <p className="c5-note">{L(ci ? 'Pièces prévues par l’Acte uniforme OHADA (art. 62 et 63) et par le décret ivoirien n° 2017-409 (art. 2). La liste réellement demandée par Côte d’Ivoire PME reste à confirmer ; Sankofa n’en vérifie pas l’authenticité.' : 'Pièces prévues par l’Acte uniforme OHADA (art. 62 et 63). Liste à confirmer auprès de l’autorité compétente ; Sankofa n’en vérifie pas l’authenticité.')}</p>}
+        {ent && <p className="c5-note">{L(business.country === 'CI' ? 'Pièces prévues par l’Acte uniforme OHADA (art. 62 et 63) et par le décret ivoirien n° 2017-409 (art. 2). La liste réellement demandée par Côte d’Ivoire PME reste à confirmer ; Sankofa n’en vérifie pas l’authenticité.' : 'Pièces prévues par l’Acte uniforme OHADA (art. 62 et 63). Liste à confirmer auprès de l’autorité compétente ; Sankofa n’en vérifie pas l’authenticité.')}</p>}
         {!ci && !ent && <details className="c5-more"><summary>{COUNTRIES.find(c => c.code === business.country)?.ohada ? NATIONAL_WORDS[lang].documents : L('Pièces nationales à confirmer')}</summary><NationalRequirements country={business.country} lang={lang} /></details>}
         <div className="c5-actions"><button className="c5-btn" type="submit" disabled={busy}>{busy ? <LoaderCircle size={16} className="one-r-spin" /> : null}{L('Voir le récapitulatif')} <ArrowRight size={16} /></button></div>
       </form>}
