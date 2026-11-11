@@ -1,0 +1,73 @@
+// Browser-safe registry of every external service Sankofa One may connect to (outbound), by family.
+// A service is ACTIVE only when its credentials exist server-side; national administrations stay LINK_ONLY until a
+// signed agreement and official documentation exist. Nothing here calls, simulates or claims an official API.
+import { COUNTRIES } from './countries';
+import { FORMALITIES } from './countryFormalities';
+import { PARTNERS } from './connectors';
+import { NATIONAL_CONFIGS } from './entrepreneurStatus';
+import type { ApiFamily } from './apiAccess';
+
+export type IntegrationState = 'ACTIVE' | 'READY' | 'LINK_ONLY' | 'PLANNED';
+export const INTEGRATION_STATE_LABEL: Record<IntegrationState, string> = {
+  ACTIVE: 'Branché', READY: 'Prêt, identifiants attendus', LINK_ONLY: 'Lien officiel seulement', PLANNED: 'Prévu, accord à signer',
+};
+export type Integration = {
+  id: string; family: Exclude<ApiFamily, 'MOBILE'>; name: string; countries: string[] | 'ALL';
+  purpose: string; url?: string; urlConfirmed: boolean;
+  /** true when Sankofa One already contains the code that talks to this service. */
+  adapter: boolean;
+  /** Server environment variables that must all exist for the service to count as connected. */
+  env: string[];
+  /** What must be signed or opened before activation. */
+  prerequisite: string;
+  /** Data sent to the service; client data only with the client's consent. */
+  data: string;
+};
+
+const ci = ['CI'];
+const STATIC: Integration[] = [
+  // Paiement
+  { id: 'JOONAPAY', family: 'PAYMENT', name: 'JoonaPay', countries: 'ALL', purpose: 'Encaissement des frais Sankofa (formalisation, abonnements, réservations)', adapter: true, urlConfirmed: false, env: ['JOONAPAY_BASE_URL', 'JOONAPAY_CLIENT_KEY', 'JOONAPAY_SECRET_KEY', 'JOONAPAY_WEBHOOK_SECRET'], prerequisite: 'Compte marchand JoonaPay validé', data: 'Montant fixé par le serveur, référence de paiement' },
+  { id: 'ORANGE_MONEY', family: 'PAYMENT', name: 'Orange Money', countries: ['CI', 'SN', 'ML', 'BF', 'GN', 'CM', 'CD', 'MG', 'NE', 'CF', 'BW', 'LR', 'SL', 'GW'], purpose: 'Paiement mobile', url: 'https://developer.orange.com/', urlConfirmed: true, adapter: false, env: ['ORANGE_MONEY_CLIENT_ID', 'ORANGE_MONEY_CLIENT_SECRET', 'ORANGE_MONEY_MERCHANT_KEY'], prerequisite: 'Contrat marchand Orange Money par pays (ou via JoonaPay)', data: 'Montant, référence de paiement' },
+  { id: 'MTN_MOMO', family: 'PAYMENT', name: 'MTN Mobile Money', countries: ['CI', 'CM', 'BJ', 'CG', 'GN', 'GH', 'UG', 'RW', 'ZM', 'ZA', 'LR', 'SZ', 'GW'], purpose: 'Paiement mobile', url: 'https://momodeveloper.mtn.com/', urlConfirmed: true, adapter: false, env: ['MTN_MOMO_SUBSCRIPTION_KEY', 'MTN_MOMO_API_USER', 'MTN_MOMO_API_KEY'], prerequisite: 'Contrat marchand MTN MoMo par pays (ou via JoonaPay)', data: 'Montant, référence de paiement' },
+  { id: 'WAVE', family: 'PAYMENT', name: 'Wave', countries: ['CI', 'SN', 'ML', 'BF', 'UG', 'GM'], purpose: 'Paiement mobile', url: 'https://docs.wave.com/', urlConfirmed: true, adapter: false, env: ['WAVE_API_KEY', 'WAVE_WEBHOOK_SECRET'], prerequisite: 'Compte Wave Business validé', data: 'Montant, référence de paiement' },
+  { id: 'MOOV_MONEY', family: 'PAYMENT', name: 'Moov Money', countries: ['CI', 'BJ', 'TG', 'BF', 'NE', 'ML', 'GA', 'TD', 'CF'], purpose: 'Paiement mobile', urlConfirmed: false, adapter: false, env: ['MOOV_MONEY_API_KEY'], prerequisite: 'Contrat marchand Moov Africa (ou via JoonaPay)', data: 'Montant, référence de paiement' },
+  { id: 'BANK_CARD', family: 'PAYMENT', name: 'Carte bancaire (agrégateur)', countries: 'ALL', purpose: 'Paiement par carte', urlConfirmed: false, adapter: false, env: ['CARD_ACQUIRER_API_KEY'], prerequisite: 'Contrat d’acquisition avec une banque ou un agrégateur', data: 'Montant, référence de paiement' },
+  // Comptabilité, banque, assurance
+  { id: 'ACCOUNTING_EXPORT', family: 'FINANCE', name: 'Logiciels comptables (SYSCOHADA)', countries: 'ALL', purpose: 'Export des factures et du journal de caisse vers le logiciel du comptable', urlConfirmed: false, adapter: false, env: [], prerequisite: 'Accès comptable accordé par le dirigeant (rôle assistant)', data: 'Factures et journal de l’entreprise, avec l’accord du dirigeant' },
+  { id: 'BANKS', family: 'FINANCE', name: 'Banques partenaires', countries: 'ALL', purpose: 'Ouverture de compte, attestation de dépôt du capital, relevés', urlConfirmed: false, adapter: false, env: [], prerequisite: 'Convention bancaire et accord du client pour chaque transmission', data: 'Dossier de l’entreprise, avec l’accord du dirigeant' },
+  { id: 'MICROFINANCE', family: 'FINANCE', name: 'Microfinance et financement', countries: 'ALL', purpose: 'Dossiers de financement', urlConfirmed: false, adapter: false, env: [], prerequisite: 'Convention avec l’institution agréée', data: 'Dossier de financement, avec l’accord du dirigeant' },
+  { id: 'INSURANCE', family: 'FINANCE', name: 'Assurances', countries: 'ALL', purpose: 'Devis multirisque, responsabilité civile, santé', urlConfirmed: false, adapter: false, env: [], prerequisite: 'Mandat de courtage ou convention avec l’assureur', data: 'Informations du devis, avec l’accord du dirigeant' },
+  // Partenaires et messagerie
+  { id: 'WHATSAPP', family: 'MESSAGING', name: 'WhatsApp Business', countries: 'ALL', purpose: 'Assistant, codes de connexion et alertes', adapter: true, urlConfirmed: false, env: ['WHATSAPP_ACCESS_TOKEN', 'WHATSAPP_PHONE_NUMBER_ID', 'WHATSAPP_APP_SECRET', 'WHATSAPP_VERIFY_TOKEN'], prerequisite: 'Numéro WhatsApp Business connecté et modèle d’authentification approuvé', data: 'Numéro et messages de la conversation' },
+  { id: 'SMS', family: 'MESSAGING', name: 'SMS (Twilio)', countries: 'ALL', purpose: 'Codes de sécurité par SMS', adapter: true, urlConfirmed: false, env: ['TWILIO_API_KEY', 'TWILIO_FROM_NUMBER'], prerequisite: 'Compte Twilio et numéro d’envoi', data: 'Numéro de téléphone et code' },
+  { id: 'EMAIL', family: 'MESSAGING', name: 'E-mail', countries: 'ALL', purpose: 'Messages de compte et notifications', adapter: true, urlConfirmed: false, env: ['LOVABLE_SEND_URL'], prerequisite: 'Domaine d’envoi vérifié', data: 'Adresse e-mail et message' },
+  { id: 'MAPS', family: 'PARTNER', name: 'Google Maps', countries: ci, purpose: 'Plan de localisation indicatif du local', adapter: true, urlConfirmed: false, env: ['GOOGLE_MAPS_API_KEY'], prerequisite: 'Clé Google Maps avec facturation', data: 'Adresse du local' },
+  { id: 'PARTNER_FIRMS', family: 'PARTNER', name: 'Notaires, avocats, comptables, courtiers', countries: 'ALL', purpose: 'Applications des cabinets partenaires branchées sur l’API Sankofa One', adapter: true, urlConfirmed: false, env: [], prerequisite: 'Partenaire vérifié, clé d’accès émise par l’équipe et accord de chaque client', data: 'Seulement les entreprises qui ont donné leur accord' },
+  { id: 'MARKETPLACES', family: 'PARTNER', name: 'Places de marché', countries: 'ALL', purpose: 'Publication des offres et commandes', adapter: true, urlConfirmed: false, env: [], prerequisite: 'Clé d’accès émise par l’équipe', data: 'Informations publiques de l’entreprise' },
+];
+
+/** Ivorian administrations already listed with their agreements (CEPICI, e-Justice, ONECI, La Poste). */
+const CI_ADMIN: Integration[] = [
+  ...PARTNERS.map(p => ({ id: `CI_${p.id}`, family: 'ADMINISTRATION' as const, name: p.name, countries: ci, purpose: p.role, url: p.url, urlConfirmed: p.urlConfirmed, adapter: p.id === 'CEPICI', env: [p.envBase, p.envKey], prerequisite: p.agreement, data: p.uses.join(' ; ') })),
+  { id: 'CI_DGI', family: 'ADMINISTRATION', name: 'DGI — e-Impôts et FNE', countries: ci, purpose: 'Déclarations fiscales et facture normalisée électronique', url: 'https://e-impots.gouv.ci', urlConfirmed: true, adapter: false, env: ['DGI_API_URL', 'DGI_API_KEY'], prerequisite: 'Agrément DGI (aucune API publique confirmée)', data: 'Aucune transmission sans agrément' },
+  { id: 'CI_PME', family: 'ADMINISTRATION', name: 'Côte d’Ivoire PME', countries: ci, purpose: 'Déclaration du statut d’entreprenant', url: NATIONAL_CONFIGS['CI']!.officialUrl, urlConfirmed: true, adapter: false, env: ['CIPME_API_URL', 'CIPME_API_KEY'], prerequisite: 'Convention écrite et documentation officielle (aucune API e-Entreprenant confirmée)', data: 'Aucune transmission sans convention et accord du déclarant' },
+];
+
+/** One-stop shops of the other countries, from the verified national formalities (link only). */
+const DESKS: Integration[] = COUNTRIES.filter(c => c.code !== 'CI' && FORMALITIES[c.code]).map(c => {
+  const f = FORMALITIES[c.code]!;
+  return { id: `${c.code}_DESK`, family: 'ADMINISTRATION' as const, name: f.desk, countries: [c.code], purpose: `Création d’entreprise · ${c.name}`, url: f.source, urlConfirmed: f.confirmed, adapter: false, env: [], prerequisite: 'Convention avec le guichet national et documentation officielle', data: 'Aucune transmission automatique' };
+});
+
+export const INTEGRATIONS: Integration[] = [...CI_ADMIN, ...DESKS, ...STATIC];
+
+/** Deterministic state from the presence of credentials (booleans only, never the values). */
+export function integrationState(i: Integration, envPresent: (name: string) => boolean): IntegrationState {
+  const configured = i.env.length > 0 && i.env.every(envPresent);
+  if (i.family === 'ADMINISTRATION') return configured && i.adapter ? 'ACTIVE' : 'LINK_ONLY';
+  if (i.env.length === 0) return i.adapter ? 'ACTIVE' : 'PLANNED';
+  if (configured && i.adapter) return 'ACTIVE';
+  return i.adapter ? 'READY' : 'PLANNED';
+}
+export const integrationsFor = (country: string) => INTEGRATIONS.filter(i => i.countries === 'ALL' || i.countries.includes(country));
