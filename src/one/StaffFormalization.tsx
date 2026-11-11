@@ -9,18 +9,22 @@ import { PartnerLinks } from './PartnerLinks';
 import { CepiciOfficialList } from './CepiciOfficialList';
 import { lotLabel, mapsLink, UTILITY_PROVIDERS } from './seatPlan';
 import { resolveRoute, LIBRARY_ROUTES, AUTHORITY_LABELS, type Circuit, type Contribution } from './cepiciLibrary';
+import { ENTREPRENANT_ORIGIN, NATIONAL_CONFIGS, entreprenantStatus, type Answers } from './entrepreneurStatus';
+import { dossierReference } from './v5/track';
 
 export function StaffFormalization({ item, onRefresh }: { item: AdminReviewItem; onRefresh: () => void }) {
   const country = item.business?.country ?? 'CI';
   const pack = NATIONAL_FORMALIZATION[country];
+  const ent = item.data['origin'] === ENTREPRENANT_ORIGIN;
+  const entCfg = ent ? NATIONAL_CONFIGS[country] : undefined;
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
   const [note, setNote] = useState('');
-  const [source, setSource] = useState(pack?.source ?? '');
+  const [source, setSource] = useState(entCfg?.officialUrl ?? pack?.source ?? '');
   const [confirmed, setConfirmed] = useState(false);
   const [reference, setReference] = useState(String(item.data['claimedReference'] ?? ''));
-  const [authority, setAuthority] = useState(pack?.authority ?? '');
+  const [authority, setAuthority] = useState(entCfg?.authority ?? pack?.authority ?? '');
   const [date, setDate] = useState('');
-  const [documentId, setDocumentId] = useState(String(item.data['claimDocumentId'] ?? ''));
+  const [documentId, setDocumentId] = useState(String(item.data['claimDocumentId'] ?? item.data['receiptDocumentId'] ?? ''));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -69,9 +73,29 @@ export function StaffFormalization({ item, onRefresh }: { item: AdminReviewItem;
     {claim && <p className="one-journey-note"><strong>Entreprise déjà enregistrée</strong> · numéro déclaré : {v('claimedReference')} · déclaré le {v('claimedAt').slice(0, 10)}. Vérifie le certificat auprès de l’autorité émettrice (registre, guichet ou greffe) avant d’enregistrer la preuve ; en cas de doute, demande des compléments.</p>}
     <p className="one-journey-note">OHADA : <a href="https://www.ohada.org/droit-commercial-general/" target="_blank" rel="noreferrer">AUDCG / RCCM</a> · <a href="https://www.ohada.org/droit-des-societes-commerciales-et-du-gie/" target="_blank" rel="noreferrer">AUSCGIE / sociétés</a>. Sources repérées le 03/11/2026 ; listes nationales, frais et délais non validés automatiquement.</p>
     {pack?.source ? <a href={pack.source} target="_blank" rel="noreferrer">Consulter l’organisme national</a> : <p>Guinée-Bissau : organisme et exigences nationales à confirmer avant toute revue positive.</p>}
-    {country === 'CI' && <PartnerLinks staff />}
-    {country === 'CI' && (() => { const routeId = resolveRoute(String(item.data['legalForm'] ?? item.business?.legalForm ?? ''), (item.data['circuit'] as Circuit) || 'ssp', (item.data['contributionType'] as Contribution) || 'numeraire'); const r = routeId ? LIBRARY_ROUTES[routeId] : undefined; return <div className="one-library-pack"><h4>Pack CEPICI du dossier · {routeId ?? 'parcours à confirmer'}{r ? ` · ${AUTHORITY_LABELS[r.authority] ?? r.authority}` : ''}</h4><CepiciOfficialList routeId={routeId} /><p className="one-journey-note">Les projets Word non officiels du parcours sont générés automatiquement dans les documents du client à l’envoi en revue ; contrôle et compléter les champs vides avant dépôt.</p></div>; })()}
-    {country === 'CI' && item.status === 'APPROVED' && <Button type="button" variant="outline" disabled={busy} onClick={() => void cepici()}>Déposer via l’API CEPICI</Button>}
+    {ent && (() => {
+      const st = entreprenantStatus(item.status, item.data);
+      const q = (item.data['qualification'] ?? {}) as { answers?: Answers; outcome?: string; reasons?: string[]; ruleset?: string; at?: string };
+      const solo: Record<string, string> = { ALONE: 'seul(e)', PARTNERS: 'avec associés', UNSURE: 'ne sait pas' };
+      const yn: Record<string, string> = { YES: 'oui', NO: 'non', UNSURE: 'ne sait pas' };
+      return <div className="one-library-pack">
+        <h4>Déclaration d’entreprenant · {dossierReference(item.id)} · mode A (redirection)</h4>
+        <ul className="one-journey-checks">
+          <li><span>•</span>Statut SANKOFA : {st.sankofa}</li>
+          <li><span>•</span>Canal : {st.channel}{v('redirectedAt') ? ` · redirigé le ${v('redirectedAt').slice(0, 10)}` : ''}</li>
+          <li><span>{st.official === 'VERIFIED' ? '✓' : '○'}</span>Statut officiel : {st.officialLabel}{v('receiptReceivedAt') ? ` · reçu le ${v('receiptReceivedAt').slice(0, 10)}` : ''}</li>
+          <li><span>•</span>Dernier événement authentifié : {v('officialRecordedAt') ? `${v('officialRecordedAt').slice(0, 10)} · n° ${v('officialReference')} · vérifié par ${v('officialRecordedBy')}` : 'aucun'}</li>
+          <li><span>•</span>Prochaine action : {st.next}</li>
+          <li><span>•</span>Orientation {q.ruleset ?? '—'} du {String(q.at ?? '').slice(0, 10)} : {q.outcome === 'POTENTIAL' ? 'à confirmer' : 'vérification nécessaire'} · {q.answers ? `${solo[q.answers.solo] ?? ''} · CA ${q.answers.revenue === 'UNKNOWN' ? 'inconnu' : `${Number(q.answers.revenue).toLocaleString('fr-FR')} FCFA`} · autorisation : ${yn[q.answers.regulated] ?? ''}` : ''}</li>
+          {(q.reasons ?? []).map(r => <li key={r}><span>–</span>{r}</li>)}
+          <li><span>•</span>Transmission par LEGALIS AFRICA : {item.data['transmissionConsent'] === true ? `autorisée le ${v('transmissionConsentAt').slice(0, 10)}` : 'refusée : aucune transmission'} · récapitulatif {v('summaryVersion')} · empreinte {v('summaryHash').slice(0, 16)}</li>
+        </ul>
+        <p className="one-journey-note">Juriste référent : valide l’orientation (personne physique seule, activité, autorisation, plafond de CA selon les règles validées). Ne jamais enregistrer de numéro de déclaration sans l’accusé authentique de l’autorité. {entCfg?.note}</p>
+      </div>;
+    })()}
+    {country === 'CI' && !ent && <PartnerLinks staff />}
+    {country === 'CI' && !ent && (() => { const routeId = resolveRoute(String(item.data['legalForm'] ?? item.business?.legalForm ?? ''), (item.data['circuit'] as Circuit) || 'ssp', (item.data['contributionType'] as Contribution) || 'numeraire'); const r = routeId ? LIBRARY_ROUTES[routeId] : undefined; return <div className="one-library-pack"><h4>Pack CEPICI du dossier · {routeId ?? 'parcours à confirmer'}{r ? ` · ${AUTHORITY_LABELS[r.authority] ?? r.authority}` : ''}</h4><CepiciOfficialList routeId={routeId} /><p className="one-journey-note">Les projets Word non officiels du parcours sont générés automatiquement dans les documents du client à l’envoi en revue ; contrôle et compléter les champs vides avant dépôt.</p></div>; })()}
+    {country === 'CI' && !ent && item.status === 'APPROVED' && <Button type="button" variant="outline" disabled={busy} onClick={() => void cepici()}>Déposer via l’API CEPICI</Button>}
     <div className="one-library-pack">
       <h4>Documents produits automatiquement · {generated.length}</h4>
       {generated.length ? <ul className="c5-doclist">{generated.map(docRow)}</ul> : <p className="one-journey-note">Aucun projet généré.</p>}
@@ -99,7 +123,7 @@ export function StaffFormalization({ item, onRefresh }: { item: AdminReviewItem;
         <label>Source nationale / source du contrôle<input type="url" required value={source} onChange={e => setSource(e.target.value)} /></label>
         {next && <><label>Référence émise par l’autorité<input required value={reference} onChange={e => setReference(e.target.value)} maxLength={160} /></label><label>Autorité émettrice<input required value={authority} onChange={e => setAuthority(e.target.value)} maxLength={200} /></label><label>Date de la pièce<input type="date" required value={date} onChange={e => setDate(e.target.value)} /></label><label>Pièce source du coffre<select required value={documentId} onChange={e => setDocumentId(e.target.value)}><option value="">Sélectionner</option>{documents.filter(document => document.category !== 'Formalisation').map(document => <option key={document.id} value={document.id}>{document.name}</option>)}</select></label></>}
       </div>
-      <label className="one-journey-confirm"><input type="checkbox" required checked={confirmed} onChange={e => setConfirmed(e.target.checked)} /><span>{item.status === 'IN_REVIEW' && !claim ? 'J’ai examiné les pièces, les règles nationales actuelles et la situation du déclarant ; validation interne uniquement.' : next === 'DEPOSIT_REPORTED' ? 'J’ai contrôlé le mandat, l’habilitation du déposant et le récépissé d’un dépôt réellement effectué hors plateforme.' : 'J’ai vérifié l’authenticité et la référence auprès de l’autorité émettrice ; cette vérification ne constitue pas une certification automatique.'}</span></label>
+      <label className="one-journey-confirm"><input type="checkbox" required checked={confirmed} onChange={e => setConfirmed(e.target.checked)} /><span>{item.status === 'IN_REVIEW' && !claim ? 'J’ai examiné les pièces, les règles nationales actuelles et la situation du déclarant ; validation interne uniquement.' : ent && next === 'OFFICIAL_PROOF_RECORDED' ? 'J’ai vérifié l’accusé d’enregistrement et le numéro de déclaration d’activité auprès de l’autorité émettrice ; cette vérification ne constitue pas une certification automatique.' : next === 'DEPOSIT_REPORTED' ? 'J’ai contrôlé le mandat, l’habilitation du déposant et le récépissé d’un dépôt réellement effectué hors plateforme.' : 'J’ai vérifié l’authenticité et la référence auprès de l’autorité émettrice ; cette vérification ne constitue pas une certification automatique.'}</span></label>
       <div className="one-journey-actions"><Button disabled={busy || !next && item.status !== 'IN_REVIEW'} type="submit"><Check />{item.status === 'IN_REVIEW' && !claim ? 'Valider la revue interne' : next === 'DEPOSIT_REPORTED' ? 'Enregistrer le dépôt documenté' : 'Conserver le contrôle de preuve'}</Button>{item.status === 'IN_REVIEW' && <Button type="button" variant="outline" disabled={busy || !note.trim()} onClick={() => void send('DRAFT')}><RotateCcw />Demander des compléments</Button>}</div>
     </form>}
     {error && <p role="alert" className="one-r-error">{error}</p>}{notice && <p role="status">{notice}</p>}
