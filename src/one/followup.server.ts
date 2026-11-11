@@ -3,7 +3,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { activeAt, dueMilestones, followupMessage, USEFUL_KINDS, type Milestone } from './followup';
 import { activePlan } from './payments';
 
-type Row = Record<string, any>;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Row = any;
 
 export async function runFollowups(db: SupabaseClient, now = Date.now()) {
   const since = new Date(now - 120 * 864e5).toISOString();
