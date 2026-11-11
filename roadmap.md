@@ -347,3 +347,8 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Vérification des entreprises déjà enregistrées (preuve contrôlée par l'équipe)
 - [x] Abonnements 5 000 / 15 000 FCFA proposés dans les 54 pays, en monnaie locale, activés dès le paiement confirmé
 - [x] Tests + vérification navigateur, sans publier
+
+## Revue pays et application (11 nov.)
+- [ ] Tester le parcours de formalisation sur plusieurs pays (étapes, pièces, traductions)
+- [ ] Corriger les écarts avec les règles vérifiées par pays
+- [ ] Revue complète de l’application (erreurs, sécurité, traductions, pages)
