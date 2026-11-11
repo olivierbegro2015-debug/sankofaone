@@ -94,7 +94,7 @@ function Simulator() {
   return <C5Shell active="create" country={selectedCountry} onNav={nav} lang={lang} setLang={setLang} footer={<div className="c5-footer-wrap"><SiteFooter /></div>}>
     {stage === 'intent' ? <>
       <C5Head eyebrow={L('Diagnostic rapide · sans compte')} title={L('Aujourd’hui, tu veux…')} sub={L('Choisis ta situation : la suite s’adapte, sans pièce d’identité ni paiement.')} />
-      <section className="c5-panel"><div className="c5-opts c5-intents">{INTENTS.map(i => <button type="button" key={i.id} className={`c5-opt ${intent === i.id ? 'on' : ''}`} onClick={() => chooseIntent(i.id)}><span>{L(i.title)}<small>{L(i.text)}</small></span></button>)}</div></section>
+      <section className="c5-panel"><div className="c5-opts c5-intents">{INTENTS.map(i => <button type="button" key={i.id} className={`c5-opt ${intent === i.id ? 'active' : ''}`} onClick={() => chooseIntent(i.id)}><span>{L(i.title)}<small>{L(i.text)}</small></span></button>)}</div></section>
     </> : stage === 'since' || stage === 'partial' ? <>
       <C5Head eyebrow={`${L('J’exerce déjà')} · ${stage === 'since' ? 1 : 2}/2 · ${L('facultatif')}`} title={L(stage === 'since' ? 'Tu exerces déjà depuis ?' : 'As-tu déjà un document officiel ?')} sub={L('Ta réponse aide à préparer ton dossier ; elle ne fixe pas ta situation légale.')} />
       <section className="c5-panel" aria-live="polite">
