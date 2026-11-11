@@ -4,7 +4,7 @@ import { Check, Loader2, Sparkles } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { startPayment } from './payments.functions';
 import { PLANS, SUBSCRIPTION_DAYS } from './payments';
-import { L, appLocale, appLang } from './appI18n';
+import { L, appLocale, currentAppLang } from './appI18n';
 import { countryPack } from './countries';
 import { FIXED_PEGS_PER_EUR, localTariff, type Rates } from './countryPresentation';
 import { getRates } from './exchange.functions';
@@ -51,7 +51,7 @@ export function Subscriptions({ country = 'CI' }: { country?: string }) {
     <p>{active ? `${L('Abonnement')} ${active.product} ${L('actif jusqu’au')} ${until}.` : L("Choisis ton offre. Paiement par Mobile Money ou carte, sans engagement, renouvelable chaque mois.")}</p>
     <p className="one-plans-note">{L('Ton abonnement s’active automatiquement dès que le paiement est confirmé.')}{local ? ` ${L('Montant réglé en FCFA ; l’équivalent dans ta monnaie est indicatif.')}` : ''}</p>
     <div className="one-plans-grid">{PLANS.map(p => <article key={p.id} className={active?.product === p.id ? 'on' : ''}>
-      <header><strong>{p.name}</strong><span>{p.amount.toLocaleString(appLocale())} FCFA<small> {L("/ mois")}</small>{local && <small className="one-plans-local">{localTariff(country, p.amount, appLang(), rates)}</small>}</span></header>
+      <header><strong>{p.name}</strong><span>{p.amount.toLocaleString(appLocale())} FCFA<small> {L("/ mois")}</small>{local && <small className="one-plans-local">{localTariff(country, p.amount, currentAppLang(), rates)}</small>}</span></header>
       <em>{p.spaces}</em><p>{p.audience}</p>
       <ul>{planFeatures(p.features, country).map(f => <li key={f}><Check size={15} />{L(f)}</li>)}</ul>
       <button className="one-button primary" disabled={!!busy} onClick={() => void subscribe(p.id)}>{busy === p.id ? <Loader2 size={16} className="spin" /> : null}{active?.product === p.id ? L("Renouveler") : `Souscrire à l’offre ${p.name}`}</button>
