@@ -1,0 +1,31 @@
+import { describe, expect, it } from 'vitest';
+import { INITIAL_STATE, botTurn, menuText } from './whatsappBot';
+
+describe('WhatsApp formalisation path (V5.1 § 9)', () => {
+  it('offers the three intentions in the menu', () => {
+    expect(menuText()).toContain('1 · Formaliser mon activité');
+    expect(menuText()).toContain('2 · Suivre mon dossier');
+    expect(menuText()).toContain('3 · Parler à un conseiller');
+  });
+  it('asks « Exerces-tu déjà cette activité ? » before the five questions, then the country', () => {
+    const t1 = botTurn(INITIAL_STATE, '1');
+    expect(t1.replies[0]).toContain('Exerces-tu déjà cette activité ?');
+    const t2 = botTurn(t1.state, '1');
+    expect(t2.state.answers.intent).toBe('ALREADY_OPERATING');
+    expect(t2.replies[0]).toContain('Question 1/5');
+  });
+  it('a registered company is sent to its secure space, never asked for an ID in the chat', () => {
+    const t = botTurn(botTurn(INITIAL_STATE, '1').state, '3', 'https://exemple.test');
+    expect(t.replies[0]).toContain('https://exemple.test/simulateur?intention=enregistree');
+    expect(t.replies[0]).toContain('Ne m’envoie pas ta pièce ici');
+    expect(t.state.step).toBe('menu');
+  });
+  it('the result for an operating activity says it does not fix the legal status', () => {
+    let s = botTurn(botTurn(INITIAL_STATE, '1').state, '1').state;
+    s = botTurn(s, 'CI').state;
+    for (const a of ['1', '1', '1']) s = botTurn(s, a).state;
+    const end = botTurn(s, '1', 'https://exemple.test');
+    expect(end.replies[0]).toContain('il ne fixe pas seul ta situation légale');
+    expect(end.replies[0]).toContain('intention=exerce');
+  });
+});
