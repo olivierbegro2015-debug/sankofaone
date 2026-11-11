@@ -18,7 +18,7 @@ function database(admin: boolean) {
         neq: (k: string, v: unknown) => { filters.push(r => r[k] !== v); return query; },
         in: (k: string, v: unknown[]) => { filters.push(r => v.includes(r[k])); return query; },
         is: (k: string, v: unknown) => { filters.push(r => (r[k] ?? null) === v); return query; },
-        insert: (rows: any) => { inserted = (Array.isArray(rows) ? rows : [rows]).map(r => ({ id: r.id ?? crypto.randomUUID(), created_at: new Date().toISOString(), status: r.status, ...r })); return query; },
+        insert: (rows: any) => { inserted = (Array.isArray(rows) ? rows : [rows]).map(r => ({ id: r.id ?? crypto.randomUUID(), created_at: new Date().toISOString(), ...(table === 'partner_batch_items' ? { status: 'INVITED' } : {}), ...r })); return query; },
         upsert: (rows: any) => { inserted = Array.isArray(rows) ? rows : [rows]; upserted = true; return query; },
         update: (value: any) => { update = value; return query; },
         single: async () => ({ data: run()[0], error: null }),
