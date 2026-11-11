@@ -250,7 +250,8 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       // Connected applications: only the owner gives or withdraws access to the business data (Sankofa One API).
       const business = await businessFor(parts[1]); owner(business);
       const { ownerApiGrants } = await import('./apiClients.server');
-      const { result, audit: event } = await ownerApiGrants(db, actor.id, business, method, parts[3], method === 'GET' ? { app: (body as Record<string, unknown>).app } : body as Record<string, unknown>);
+      const preview = method === 'GET' && parts[3] === 'preview';
+      const { result, audit: event } = await ownerApiGrants(db, actor.id, business, method, preview ? undefined : parts[3], preview ? { app: parts[4] ?? '' } : method === 'GET' ? {} : body as Record<string, unknown>);
       if (event) await audit(business.id, event.action, event.target);
       return result;
     }

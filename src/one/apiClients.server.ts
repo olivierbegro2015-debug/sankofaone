@@ -57,7 +57,7 @@ export const toGrant = (g: Row, c?: Row) => ({ id: g.id, scopes: g.scopes, creat
 export async function ownerApiGrants(db: Db, actorId: string, business: { id: string; country: string }, method: string, grantId: string | undefined, body: Row): Promise<{ result: unknown; audit?: { action: string; target: string } }> {
   if (method === 'GET' && !grantId) {
     const appId = typeof body.app === 'string' ? body.app : '';
-    if (appId) { // preview of an application before consent
+    if ('app' in body) { // preview of an application before consent
       if (!PUBLIC_ID_RE.test(appId)) fail(400, 'INVALID_INPUT', 'Identifiant d’application invalide (format app_xxxxxxxxxx).');
       const c = await q<Row | null>(db.from('api_clients').select('*').eq('public_id', appId).maybeSingle());
       if (!c || c.status !== 'ACTIVE') fail(404, 'NOT_FOUND', 'Application inconnue ou désactivée.');
