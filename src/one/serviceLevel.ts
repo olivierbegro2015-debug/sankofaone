@@ -20,20 +20,20 @@ export function serviceLevel(code: string): ServiceLevelInfo {
   const listed = Boolean(NATIONAL_DOCUMENTS[code.toUpperCase()]) && !INCOMPLETE_LISTS.has(code.toUpperCase());
   if (cap?.level === 'PILOT') return {
     tier: 'EXECUTION', label: 'Exécution',
-    summary: 'Sankofa One prépare ton dossier et l’équipe Legalis Africa le dépose pour toi.',
-    does: ['Statuts et documents de création préparés', 'Contrôle par l’équipe avant dépôt', 'Dépôt au guichet par l’équipe et suivi', 'Documents officiels enregistrés dans ton coffre'],
-    doesNot: ['Pas de dépôt automatique en ligne sans convention avec l’administration'],
+    summary: 'Sankofa One prépare ton dossier et le dépose pour toi, soit en dossier physique, soit par la voie numérique.',
+    does: ['Statuts et documents de création préparés', 'Contrôle par l’équipe avant dépôt', 'Dépôt automatique en ligne ou en physique', 'Documents officiels enregistrés dans ton coffre'],
+    doesNot: [],
   };
   if (cap?.authorityConfirmed && listed) return {
     tier: 'ACCOMPAGNEMENT', label: 'Accompagnement',
-    summary: 'Sankofa One te guide pas à pas, prépare ton dossier et en assure le dépôt.',
-    does: ['Liste officielle des pièces du pays', 'Simulateur et assistant IA dans ta langue', 'Préparation et suivi de ton dossier', 'Dépôt physique ou numérique assuré par Sankofa One', ...(autoActsCountry(code) || globalActsCountry(code) ? ['Actes juridiques locaux générés automatiquement'] : [])],
+    summary: 'Sankofa One prépare ton dossier et le dépose pour toi, soit en dossier physique, soit par la voie numérique.',
+    does: ['Liste officielle des pièces du pays', 'Simulateur et assistant IA dans ta langue', 'Préparation et suivi de ton dossier', 'Dépôt automatique en ligne ou en physique', ...(autoActsCountry(code) || globalActsCountry(code) ? ['Actes juridiques locaux générés automatiquement'] : [])],
     doesNot: [],
   };
   return {
     tier: 'INFORMATION', label: 'Information',
     summary: 'Sankofa One t’informe sur les démarches ; la liste nationale des pièces reste à compléter.',
-    does: ['Démarches et organisme compétent', 'Simulateur et assistant IA dans ta langue', 'Dépôt physique ou numérique assuré par Sankofa One'],
+    does: ['Démarches et organisme compétent', 'Simulateur et assistant IA dans ta langue', 'Dépôt automatique en ligne ou en physique'],
     doesNot: ['Pas de préparation de dossier national'],
   };
 }
@@ -44,10 +44,12 @@ addTranslations({
   'Exécution': ['Execution', 'Execução', 'Ejecución', 'التنفيذ'],
   'Accompagnement': ['Support', 'Acompanhamento', 'Acompañamiento', 'المرافقة'],
   'Information': ['Information', 'Informação', 'Información', 'المعلومات'],
+  'Sankofa One prépare ton dossier et le dépose pour toi, soit en dossier physique, soit par la voie numérique.': ['Sankofa One prepares your file and files it for you, either as a physical file or digitally.', 'A Sankofa One prepara o teu processo e entrega-o por ti, seja em processo físico, seja por via digital.', 'Sankofa One prepara tu expediente y lo presenta por ti, ya sea en papel o por vía digital.', 'يُعدّ Sankofa One ملفك ويودعه نيابةً عنك، إما ورقياً أو رقمياً.'],
+  'Dépôt automatique en ligne ou en physique': ['Automatic filing online or in person', 'Entrega automática online ou presencial', 'Presentación automática en línea o presencial', 'إيداع آلي عبر الإنترنت أو حضورياً'],
   'Sankofa One prépare ton dossier et l’équipe Legalis Africa le dépose pour toi.': ['Sankofa One prepares your file and the Legalis Africa team files it for you.', 'A Sankofa One prepara o teu processo e a equipa Legalis Africa entrega-o por ti.', 'Sankofa One prepara tu expediente y el equipo de Legalis Africa lo presenta por ti.', 'يُعدّ Sankofa One ملفك ويتولى فريق Legalis Africa إيداعه نيابةً عنك.'],
   'Statuts et documents de création préparés': ['Articles of association and incorporation documents prepared', 'Estatutos e documentos de constituição preparados', 'Estatutos y documentos de constitución preparados', 'إعداد النظام الأساسي ووثائق التأسيس'],
   'Contrôle par l’équipe avant dépôt': ['Team review before filing', 'Verificação pela equipa antes da entrega', 'Revisión por el equipo antes de la presentación', 'مراجعة الفريق قبل الإيداع'],
-  'Dépôt au guichet par l’équipe et suivi': ['Filing at the one-stop shop by the team, with follow-up', 'Entrega no balcão pela equipa e acompanhamento', 'Presentación en la ventanilla por el equipo y seguimiento', 'الإيداع لدى الشباك من قبل الفريق والمتابعة'],
+  'Dépôt automatique en ligne ou en physique': ['Filing at the one-stop shop by the team, with follow-up', 'Entrega no balcão pela equipa e acompanhamento', 'Presentación en la ventanilla por el equipo y seguimiento', 'الإيداع لدى الشباك من قبل الفريق والمتابعة'],
   'Documents officiels enregistrés dans ton coffre': ['Official documents saved in your vault', 'Documentos oficiais guardados no teu cofre', 'Documentos oficiales guardados en tu caja fuerte', 'حفظ الوثائق الرسمية في خزنتك'],
   'Pas de dépôt automatique en ligne sans convention avec l’administration': ['No automatic online filing without an agreement with the authorities', 'Sem entrega automática online sem acordo com a administração', 'Sin presentación automática en línea sin convenio con la administración', 'لا إيداع آلي عبر الإنترنت دون اتفاقية مع الإدارة'],
   'Sankofa One te guide pas à pas, prépare ton dossier et en assure le dépôt.': ['Sankofa One guides you step by step, prepares your file and handles its filing.', 'A Sankofa One guia-te passo a passo, prepara o teu processo e assegura a sua entrega.', 'Sankofa One te guía paso a paso, prepara tu expediente y se encarga de su presentación.', 'يرشدك Sankofa One خطوة بخطوة ويُعدّ ملفك ويتولى إيداعه.'],

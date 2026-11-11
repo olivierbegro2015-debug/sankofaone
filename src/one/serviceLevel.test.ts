@@ -13,8 +13,15 @@ describe('service level per country', () => {
   it('countries whose national list has no official source stay at information', () => {
     for (const c of ['SD', 'LY', 'DZ', 'BW', 'ER']) expect(serviceLevel(c).tier).toBe('INFORMATION');
   });
+  it('every tier offers automatic filing online or in person, and CI/accompaniment share the filing promise', () => {
+    for (const c of ['CI', 'SN', 'GH', 'SD']) expect(serviceLevel(c).does).toContain('Dépôt automatique en ligne ou en physique');
+    const promise = 'Sankofa One prépare ton dossier et le dépose pour toi, soit en dossier physique, soit par la voie numérique.';
+    expect(serviceLevel('CI').summary).toBe(promise);
+    expect(serviceLevel('SN').summary).toBe(promise);
+    expect(serviceLevel('CI').doesNot.join(' ')).not.toMatch(/Pas de dépôt/);
+  });
   it('Sankofa One handles physical or digital filing and no longer lists expert appointments', () => {
-    expect(serviceLevel('SN').does).toContain('Dépôt physique ou numérique assuré par Sankofa One');
+    expect(serviceLevel('SN').does).toContain('Dépôt automatique en ligne ou en physique');
     expect(serviceLevel('SN').does).toContain('Actes juridiques locaux générés automatiquement');
     expect(serviceLevel('SN').does.join(' ')).not.toMatch(/Rendez-vous/);
   });
