@@ -20,6 +20,8 @@ export const PARTIAL_OPTIONS: [PartialStatus, string][] = [['SOME_DOCUMENT', 'Ou
 export type Intake = {
   correlationId: string; intent?: Intent; partial?: PartialStatus; since?: SinceBucket;
   channel: Channel; campaign?: string; partner?: string; country?: string; ruleset?: string;
+  /** Accepted partner-batch invitation; the engine re-checks it belongs to the signed-in account. */
+  batchItem?: string;
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -32,7 +34,7 @@ const CHANNELS: Channel[] = ['web', 'mobile', 'whatsapp', 'partner'];
 /** Keeps only known, PII-free values; anything else is dropped (never rejected, never guessed). */
 export function sanitizeIntake(raw: unknown): Intake | null {
   if (!raw || typeof raw !== 'object') return null;
-  const r = raw as Partial<Record<'correlationId' | 'intent' | 'partial' | 'since' | 'channel' | 'campaign' | 'partner' | 'country' | 'ruleset', unknown>>;
+  const r = raw as Partial<Record<'correlationId' | 'intent' | 'partial' | 'since' | 'channel' | 'campaign' | 'partner' | 'country' | 'ruleset' | 'batchItem', unknown>>;
   if (typeof r.correlationId !== 'string' || !UUID.test(r.correlationId)) return null;
   const intent = pick(r.intent, INTENT_IDS);
   const out: Intake = { correlationId: r.correlationId.toLowerCase(), channel: pick(r.channel, CHANNELS) ?? 'web' };
@@ -45,6 +47,7 @@ export function sanitizeIntake(raw: unknown): Intake | null {
   if (typeof r.campaign === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(r.campaign)) out.campaign = r.campaign;
   if (typeof r.partner === 'string' && UUID.test(r.partner)) out.partner = r.partner.toLowerCase();
   if (typeof r.country === 'string' && /^[A-Z]{2}$/.test(r.country)) out.country = r.country;
+  if (typeof r.batchItem === 'string' && UUID.test(r.batchItem)) out.batchItem = r.batchItem.toLowerCase();
   if (typeof r.ruleset === 'string' && r.ruleset.length <= 40 && /^[\w.-]+$/.test(r.ruleset)) out.ruleset = r.ruleset;
   return out;
 }

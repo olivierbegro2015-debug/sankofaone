@@ -3,7 +3,7 @@
 // Official documents are always issued by the national authority; Sankofa prepares and follows the file.
 import { countryPack, NATIONAL_FORMALIZATION } from './countries';
 import { fiscalId } from './fiscalId';
-import { L } from './appI18n';
+import { L, currentAppLang } from './appI18n';
 import './journeyTerms';
 
 export type ReceiveDoc = { label: string; sub?: string; option?: boolean };
@@ -62,7 +62,16 @@ function ownTax(short: string): string {
 /** Raw national labels (registry, statutes, extra, ID) used by the journey and receive lists. */
 export const nationalJourneyLabels = (code: string): string[] => { const n = NATIONAL[code]; return n ? [n.registry, n.statutes, n.extra, n.id].filter((x): x is string => Boolean(x)) : []; };
 
+/** Filing desk where the acronym in the authority name is not the desk that registers the company. */
+const DESK: Record<string, string> = {
+  MA: 'CRI', // OMPIC only issues the name certificate; companies are created through the regional investment centres.
+  TG: 'CFE', ER: 'Ministère du Commerce', SO: 'Registre des sociétés',
+};
+/** National steps done BEFORE the constitutive act (shown in « Ma structure »); other extras come at the end. */
+const BEFORE_STATUTES = new Set(['MA']);
+
 export function authorityShort(code: string): string {
+  if (DESK[code]) return L(DESK[code]!);
   const a = NATIONAL_FORMALIZATION[code]?.authority;
   if (!a) return L('registre national');
   const acronym = a.match(/\(([^)]+)\)/)?.[1];
@@ -113,13 +122,22 @@ export function receiveDocs(code = 'CI'): ReceiveDoc[] {
 export function journeyDetails(code = 'CI'): JourneyDetail[] {
   const n = NATIONAL[code];
   const ohada = Boolean(countryPack(code)?.ohada);
-  const tax = fiscalId(code).short;
+  const tax = L(fiscalId(code).short);
   const desk = authorityShort(code);
+  const before = n?.extra && BEFORE_STATUTES.has(code) ? n.extra : null;
+  const after = n?.extra && !BEFORE_STATUTES.has(code) ? n.extra : null;
+  // OHADA (AUDCG art. 44): identity document of the declarant; statutes and proof of the seat.
+  const structure = code === 'CI' ? L('statuts et bail préparés')
+    : n ? [before, n.statutes].filter((x): x is string => Boolean(x)).map(x => L(x)).join(' · ')
+    : L(ohada ? 'statuts et justificatif du siège' : 'statuts préparés');
+  const end = code === 'CI' ? L('RCCM, IDU, avis de constitution')
+    : n ? [n.registry, after].filter((x): x is string => Boolean(x)).map(x => L(x)).concat(tax).join(' · ')
+    : ohada ? `${L('RCCM et')} ${tax}` : `${L('immatriculation et')} ${tax}`;
   return [
     { title: 'Mon activité', sub: 'quelques choix' },
-    { title: 'Mes infos', sub: L(code === 'CI' ? 'CNI ou passeport' : n?.id ?? 'pièce d’identité') },
-    { title: 'Ma structure', sub: n ? `${L(n.statutes)} · ${L('préparés')}` : L(ohada ? 'statuts et bail préparés' : 'statuts préparés') },
+    { title: 'Mes infos', sub: L(code === 'CI' || ohada ? 'CNI ou passeport' : n?.id ?? 'pièce d’identité') },
+    { title: 'Ma structure', sub: n ? `${L('préparation')}${currentAppLang() === 'fr' ? ' : ' : ': '}${structure}` : structure },
     { title: 'Je valide', sub: `${L('dépôt')} · ${L(desk)}` },
-    { title: 'Mon entreprise', sub: code === 'CI' ? L('RCCM, IDU, avis de constitution') : n ? L(n.registry) : ohada ? `${L('RCCM et')} ${tax}` : `${L('immatriculation et')} ${tax}` },
+    { title: 'Mon entreprise', sub: end },
   ];
 }

@@ -51,6 +51,9 @@ import { WhatsAppGate } from './WhatsAppSecurity';
 import { ActivityStatusBadge, NextActionPanel, TrustPassport } from './HomeGuidance';
 import type { NextAction } from './guidance';
 import { autoActsCountry } from './nationalLaw';
+import { RegistrationClaim } from './RegistrationClaim';
+import { isRegistrationClaim } from './existingRegistration';
+import { SubscriptionOffer } from './Subscriptions';
 import { authSecurityStatus } from './authOtp.functions';
 
 const spaces = [
@@ -188,7 +191,7 @@ export default function OneApp() {
   const toNav: Partial<Record<Space, C5Nav>> = { home: 'home', create: 'create', manage: 'manage', secure: 'secure', grow: 'grow', djeli: 'djeli', documents: 'dossiers', countries: 'countries', admin: 'backoffice', settings: 'settings', activity: 'settings', partner: 'partner', support: 'grow' };
   const fromNav: Record<C5Nav, Space> = { home: 'home', create: 'create', manage: 'manage', secure: 'secure', grow: 'grow', djeli: 'djeli', dossiers: 'documents', countries: 'countries', backoffice: 'admin', partner: 'partner', settings: 'settings' };
   const country = business?.country ?? 'CI';
-  const formalization = [...records].filter(r => r.kind === 'formalizations').sort((x, y) => (y.updatedAt ?? '').localeCompare(x.updatedAt ?? ''))[0];
+  const formalization = [...records].filter(r => r.kind === 'formalizations' && !isRegistrationClaim(r)).sort((x, y) => (y.updatedAt ?? '').localeCompare(x.updatedAt ?? ''))[0];
   const openTool = (k: ResourceKind | 'ledger') => { if (k === 'ledger') { setLedgerOpen(true); } else { setKind(k); setLedgerOpen(false); } setAdvanced(true); setTimeout(() => document.getElementById('c5-advanced')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60); };
   const locked = (s: Space) => ['manage', 'secure', 'grow'].includes(s) && (!formed || (plan !== undefined && !moduleAllowed(plan, s)));
   const alerts = tasks.length > 0 || notes.some(n => !n.readAt);
@@ -234,7 +237,12 @@ export default function OneApp() {
           <header className="v31-greet"><h1>{L('Bonjour')}{first ? ` ${first}` : ''},</h1><p>{L('Que souhaites-tu faire ?')} <ActivityStatusBadge records={records} intent={business.initialIntent} /></p></header>
           {formed ? <>
             <SpaceTiles onCreate={() => go('create')} onManage={() => go('manage')} onSecure={() => go('secure')} onGrow={() => go('grow')} badges={{ manage: lockBadge('manage'), secure: lockBadge('secure'), grow: lockBadge('grow') }} />
+            {plan === null && <SubscriptionOffer onOpen={() => go('settings')} />}
             <div className="c5-guidance-row"><NextActionPanel records={records} documents={current.documents} onOpen={openAction} /><TrustPassport records={records} documents={current.documents} /></div>
+          </> : business.initialIntent === 'ALREADY_REGISTERED' && !formalization ? <>
+            <RegistrationClaim business={business} records={records} documents={current.documents} onRefresh={() => void refresh()} onDocuments={() => go('documents')} />
+            <SpaceTiles onCreate={() => go('create')} onManage={() => go('manage')} onSecure={() => go('secure')} onGrow={() => go('grow')} badges={{ manage: lockBadge('manage'), secure: lockBadge('secure'), grow: lockBadge('grow') }} />
+            <div className="c5-guidance-row"><TrustPassport records={records} documents={current.documents} /></div>
           </> : <>
             <HeroV31 title={<>{L('Formalise ton activité')}<br />{L('en')} <em>{L('5 minutes')}</em></>} tagline={L('Simple · Rapide · Depuis ton téléphone')} actions={<><CtaLink onClick={() => go('create')}>{formalization ? L('Continuer mon dossier') : L('Je formalise mon activité')}</CtaLink><CtaLink secondary onClick={() => go('djeli')}>{L('Parler à')} {djeliName}</CtaLink></>} />
             <JourneyPath current={step} country={country} />
@@ -287,7 +295,7 @@ export default function OneApp() {
       {space === 'settings' && <><C5Head eyebrow={L('Aide / paramètres')} title={L("Un compte, tes entreprises.")} sub={L("Retrouve ton contexte et l’état des services connectés.")} />
         <div className="c5-cards"><C5Card icon={Clock3} title={L('Activité')} text={L('Journal horodaté de ton entreprise.')} onOpen={() => go('activity')} /><C5Card icon={Handshake} title={L('Espace partenaire')} text={L('Accompagne les entreprises de tes clients.')} onOpen={() => go('partner')} /><C5Card icon={CircleHelp} title={L('Assistance')} text={L('Experts, rendez-vous et demandes.')} onOpen={() => go('support')} /><C5Card icon={MessageCircle} title="WhatsApp" text={L('Aperçu du parcours WhatsApp Business.')} onOpen={() => { window.location.href = '/whatsapp'; }} /></div>
         <ThemePicker />
-        <Subscriptions /><ReferralCard /><PublicProfileCard key={'pp'+business.id} business={business} />{business.role === 'OWNER' && <BusinessShop key={'shop'+business.id} businessId={business.id} />}<SettingsView key={activeId} session={session} business={business} connectors={current.connectors} onBusinessCreated={async id => { await loadSession(); setActiveId(id); }} onLogout={() => void logout()} /></>}
+        <Subscriptions country={business.country} /><ReferralCard /><PublicProfileCard key={'pp'+business.id} business={business} />{business.role === 'OWNER' && <BusinessShop key={'shop'+business.id} businessId={business.id} />}<SettingsView key={activeId} session={session} business={business} connectors={current.connectors} onBusinessCreated={async id => { await loadSession(); setActiveId(id); }} onLogout={() => void logout()} /></>}
       {space === 'admin' && session.isAdmin && <AdminView />}
     </>}
     {dialog && business && <RecordDialog key={`${activeId}-${dialog.kind}-${dialog.item?.id || 'new'}`} kind={dialog.kind} business={business} item={dialog.item} onClose={() => setDialog(null)} onSaved={() => { setDialog(null); void refresh(); }} />}

@@ -31,6 +31,8 @@ export function classify(item: QueueInput, now = Date.now()): QueueBucket {
   const cap = countryCapability(item.business?.country ?? '');
   if (item.kind !== 'formalizations') return 'STANDARD_CHECK';
   if (!cap) return 'TO_QUALIFY';
+  // Already registered company: the certificate goes straight to proof verification (no filing).
+  if (item.status === 'IN_REVIEW' && item.data['origin'] === 'EXISTING_REGISTRATION') return 'PROOF_TO_VERIFY';
   if (item.status === 'IN_REVIEW') return cap.level === 'PILOT' ? 'STANDARD_CHECK' : 'LEGAL_EXCEPTION';
   if (item.status === 'APPROVED' || item.status === 'PREPARED') return 'READY_FOR_FILING';
   if (item.status === 'DEPOSIT_REPORTED') {

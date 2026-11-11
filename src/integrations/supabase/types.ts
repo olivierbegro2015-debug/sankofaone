@@ -14,6 +14,33 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_export_log: {
+        Row: {
+          created_at: string
+          id: number
+          kind: string
+          row_count: number
+          scope: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: never
+          kind: string
+          row_count: number
+          scope: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: never
+          kind?: string
+          row_count?: number
+          scope?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       admin_scopes: {
         Row: {
           created_at: string
@@ -365,6 +392,38 @@ export type Database = {
           status?: string
         }
         Relationships: []
+      }
+      client_followups: {
+        Row: {
+          active: boolean
+          business_id: string
+          created_at: string
+          id: number
+          milestone: string
+        }
+        Insert: {
+          active: boolean
+          business_id: string
+          created_at?: string
+          id?: never
+          milestone: string
+        }
+        Update: {
+          active?: boolean
+          business_id?: string
+          created_at?: string
+          id?: never
+          milestone?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_followups_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       consent_events: {
         Row: {
@@ -824,6 +883,102 @@ export type Database = {
           status?: string
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      partner_batch_items: {
+        Row: {
+          accepted_at: string | null
+          activity: string
+          batch_id: string
+          business_id: string | null
+          city: string
+          created_at: string
+          expires_at: string
+          first_name: string
+          id: string
+          intent: string
+          mandate_confirmed: boolean
+          status: string
+          token_hash: string
+          user_id: string | null
+        }
+        Insert: {
+          accepted_at?: string | null
+          activity: string
+          batch_id: string
+          business_id?: string | null
+          city: string
+          created_at?: string
+          expires_at: string
+          first_name: string
+          id?: string
+          intent: string
+          mandate_confirmed: boolean
+          status?: string
+          token_hash: string
+          user_id?: string | null
+        }
+        Update: {
+          accepted_at?: string | null
+          activity?: string
+          batch_id?: string
+          business_id?: string | null
+          city?: string
+          created_at?: string
+          expires_at?: string
+          first_name?: string
+          id?: string
+          intent?: string
+          mandate_confirmed?: boolean
+          status?: string
+          token_hash?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partner_batch_items_batch_id_fkey"
+            columns: ["batch_id"]
+            isOneToOne: false
+            referencedRelation: "partner_batches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "partner_batch_items_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      partner_batches: {
+        Row: {
+          billing: string
+          convention_reference: string | null
+          country: string
+          created_at: string
+          id: string
+          label: string
+          partner_user_id: string
+        }
+        Insert: {
+          billing: string
+          convention_reference?: string | null
+          country: string
+          created_at?: string
+          id?: string
+          label: string
+          partner_user_id: string
+        }
+        Update: {
+          billing?: string
+          convention_reference?: string | null
+          country?: string
+          created_at?: string
+          id?: string
+          label?: string
+          partner_user_id?: string
         }
         Relationships: []
       }

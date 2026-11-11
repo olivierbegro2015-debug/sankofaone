@@ -5,7 +5,9 @@ export const FUNNEL_VERSION = 'V51-KPI-2026-11';
 export type FunnelEvent = { correlation_id: string; event: string; channel: string; country: string | null; intent: string | null; is_test: boolean };
 export type FunnelBusiness = { id: string; country: string; initial_intent: string | null; onboarding_channel: string | null; is_test: boolean; created_at: string };
 export type FunnelRecord = { business_id: string; status: string };
-export type FunnelPayment = { business_id: string; product: string; status: string };
+export type FunnelPayment = { business_id: string | null; user_id?: string | null; product: string; status: string };
+export type FunnelMembership = { user_id: string; business_id: string };
+export type FunnelFollowup = { business_id: string; milestone: string; active: boolean };
 
 const SUBMITTED = ['IN_REVIEW', 'APPROVED', 'PREPARED', 'DEPOSIT_REPORTED', 'OFFICIAL_PROOF_RECORDED'];
 const DEPOSITED = ['DEPOSIT_REPORTED', 'OFFICIAL_PROOF_RECORDED'];
@@ -21,7 +23,7 @@ export type FunnelReport = {
   excludedTests: number;
 };
 
-export function funnelReport(input: { events: FunnelEvent[]; businesses: FunnelBusiness[]; formalizations: FunnelRecord[]; payments: FunnelPayment[] }): FunnelReport {
+export function funnelReport(input: { events: FunnelEvent[]; businesses: FunnelBusiness[]; formalizations: FunnelRecord[]; payments: FunnelPayment[]; memberships?: FunnelMembership[]; followups?: FunnelFollowup[] }): FunnelReport {
   const events = input.events.filter(e => !e.is_test);
   const biz = input.businesses.filter(b => !b.is_test);
   const live = new Set(biz.map(b => b.id));
@@ -32,8 +34,15 @@ export function funnelReport(input: { events: FunnelEvent[]; businesses: FunnelB
   const submitted = new Set(forms.filter(r => SUBMITTED.includes(r.status)).map(r => r.business_id));
   const deposited = new Set(forms.filter(r => DEPOSITED.includes(r.status)).map(r => r.business_id));
   const registered = new Set(forms.filter(r => r.status === 'OFFICIAL_PROOF_RECORDED').map(r => r.business_id));
-  const paid = new Set(input.payments.filter(p => p.status === 'PAID' && live.has(p.business_id) && p.product === 'FORMALISATION').map(p => p.business_id));
-  const subscribed = new Set(input.payments.filter(p => p.status === 'PAID' && live.has(p.business_id) && (p.product === 'TPE' || p.product === 'PME')).map(p => p.business_id));
+  // Payments are per account: a paid account counts for the businesses it owns (deduplicated per business).
+  const byUser = new Map<string, string[]>();
+  for (const m of input.memberships ?? []) byUser.set(m.user_id, [...(byUser.get(m.user_id) ?? []), m.business_id]);
+  const paidBusinesses = (f: (p: FunnelPayment) => boolean) => new Set(input.payments.filter(p => p.status === 'PAID' && f(p))
+    .flatMap(p => p.business_id ? [p.business_id] : p.user_id ? byUser.get(p.user_id) ?? [] : []).filter(b => live.has(b)));
+  const paid = paidBusinesses(p => p.product === 'FORMALISATION');
+  const subscribed = paidBusinesses(p => p.product === 'TPE' || p.product === 'PME');
+  const fu = (input.followups ?? []).filter(f => live.has(f.business_id));
+  const d30 = fu.filter(f => f.milestone === 'D30'), d90 = fu.filter(f => f.milestone === 'D90');
   const diagnostics = uniq('diagnostic_completed');
   const accounts = uniq('one_id_created');
   const informal = uniq('diagnostic_completed', e => e.intent === 'ALREADY_OPERATING');
@@ -51,6 +60,8 @@ export function funnelReport(input: { events: FunnelEvent[]; businesses: FunnelB
     { id: 'deposited', label: 'Dossiers déposés', count: deposited.size },
     { id: 'registered', label: 'Immatriculations prouvées', count: registered.size },
     { id: 'subscribed', label: 'Abonnés', count: subscribed.size },
+    { id: 'active30', label: 'Actives à J30 (≥ 1 outil utilisé)', count: d30.filter(f => f.active).length },
+    { id: 'active90', label: 'Actives à J90', count: d90.filter(f => f.active).length },
   ];
   const rates = [
     { id: 'diag_account', label: 'Diagnostic → compte', value: rate(accounts, diagnostics) },
@@ -58,6 +69,8 @@ export function funnelReport(input: { events: FunnelEvent[]; businesses: FunnelB
     { id: 'dossier_paid', label: 'Dossier → payant', value: rate(paid.size, submitted.size) },
     { id: 'proof', label: 'Immatriculation prouvée / dossiers déposés', value: rate(registered.size, deposited.size) },
     { id: 'subscription', label: 'Immatriculées → abonnées', value: rate([...registered].filter(b => subscribed.has(b)).length, registered.size) },
+    { id: 'activation_30d', label: 'Activation à J30', value: rate(d30.filter(f => f.active).length, d30.length) },
+    { id: 'retention_90d', label: 'Rétention à J90', value: rate(d90.filter(f => f.active).length, d90.length) },
   ];
   const countries = new Set([...events.map(e => e.country).filter((c): c is string => Boolean(c)), ...biz.map(b => b.country)]);
   const byCountry = [...countries].map(key => {

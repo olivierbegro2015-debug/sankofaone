@@ -10,9 +10,11 @@ export const Route = createFileRoute('/api/public/jobs/fiscal-calendar')({
         const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
         const { runFiscalAutomation } = await import('@/one/fiscal.server');
         const result = await runFiscalAutomation(supabaseAdmin);
+        const { runFollowups } = await import('@/one/followup.server');
+        const follow = await runFollowups(supabaseAdmin).catch(e => { console.error('followups', e); return { followups: 0 }; });
         const { purgeSecurityData } = await import('@/one/authOtp.server');
         await purgeSecurityData(supabaseAdmin);
-        return Response.json({ success: true, ...result });
+        return Response.json({ success: true, ...result, ...follow });
       },
     },
   },

@@ -21,6 +21,9 @@ describe('operator queue', () => {
     expect(classify(base({ status: 'DEPOSIT_REPORTED', data: { officialReference: 'RCCM-1' } }))).toBe('PROOF_TO_VERIFY');
     expect(classify(base({ status: 'OFFICIAL_PROOF_RECORDED' }))).toBe('DONE');
   });
+  it('an already registered company goes straight to proof verification', () => {
+    expect(classify(base({ data: { origin: 'EXISTING_REGISTRATION' } }))).toBe('PROOF_TO_VERIFY');
+  });
   it('uses the V5.1 queue labels in workflow order', async () => {
     const { BUCKET_LABEL, BUCKET_ORDER } = await import('./operatorQueue');
     expect(BUCKET_ORDER.map(b => BUCKET_LABEL[b])).toEqual(['Nouveau à qualifier', 'Pièces manquantes', 'Contrôle automatique', 'Revue juridique', 'Prêt au dépôt', 'Dépôt déclaré avec preuve', 'Attente autorité', 'Preuve à vérifier', 'Finalisé']);
