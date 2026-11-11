@@ -161,7 +161,7 @@ const recordTransitions: Record<ResourceKind, Record<string, string[]>> = {
 export const canTransition = (kind: ResourceKind, from: string, to: string) => Boolean(recordTransitions[kind][from]?.includes(to));
 export const ownerOnlyStatus = (status: string) => ['APPROVED', 'PREPARED', 'CLOSED', 'WON'].includes(status);
 
-const toBusiness = (b: Row, role: string): Business => ({ id: b.id, name: b.name, legalForm: b.legal_form, country: b.country, activity: b.activity, city: b.city, status: b.status, role: role as Business['role'], publicProfile: Boolean(b.public_profile), publicDescription: b.public_description ?? '', publicPhone: b.public_phone ?? '' });
+const toBusiness = (b: Row, role: string): Business => ({ id: b.id, name: b.name, legalForm: b.legal_form, country: b.country, activity: b.activity, city: b.city, status: b.status, role: role as Business['role'], publicProfile: Boolean(b.public_profile), publicDescription: b.public_description ?? '', publicPhone: b.public_phone ?? '', initialIntent: b.initial_intent ?? null });
 const toRecord = (r: Row): RecordItem => ({ id: r.id, businessId: r.business_id, kind: r.kind, title: r.title, status: r.status, data: r.data ?? {}, createdAt: r.created_at, updatedAt: r.updated_at, revision: r.revision ?? 0 });
 const toDoc = (d: Row): DocumentItem => ({ id: d.id, businessId: d.business_id, name: d.name, category: d.category, mimeType: d.mime_type, size: d.size, checksum: d.checksum, version: d.version, createdAt: d.created_at });
 const toLedger = (j: Row): LedgerEntry => ({ id: j.id, businessId: j.business_id, label: j.label, date: j.date, lines: j.lines, documentId: j.document_id, status: j.status, createdAt: j.created_at });
