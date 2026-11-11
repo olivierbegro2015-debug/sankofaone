@@ -23,6 +23,7 @@ export const DATA_REGISTER: { data: string; purpose: string; basis: string; rete
   { data: 'Journal de sécurité (sans code ni numéro complet)', purpose: 'Détecter les fraudes et prouver les accès', basis: 'Intérêt légitime : sécurité', retention: '12 mois' },
   { data: 'Questions posées à l’assistant IA', purpose: 'Répondre à ta question', basis: 'Contrat', retention: 'Non enregistrées dans ton espace ; transmises au fournisseur d’IA le temps de produire la réponse' },
   { data: 'Consentements', purpose: 'Prouver tes choix', basis: 'Obligation légale', retention: 'Tant que le compte existe' },
+  { data: 'Accès donnés aux applications partenaires', purpose: 'Partager l’état de tes démarches avec l’application que tu as autorisée', basis: 'Consentement, retirable à tout moment', retention: 'Tant que l’accès est actif ; trace du retrait conservée avec le dossier ; journal des appels et alertes effacé après 90 jours' },
 ];
 
 /** Service providers that receive data to run the service. */

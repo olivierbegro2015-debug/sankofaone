@@ -12,9 +12,11 @@ export const Route = createFileRoute('/api/public/jobs/fiscal-calendar')({
         const result = await runFiscalAutomation(supabaseAdmin);
         const { runFollowups } = await import('@/one/followup.server');
         const follow = await runFollowups(supabaseAdmin).catch(e => { console.error('followups', e); return { followups: 0 }; });
+        const { runWebhooks } = await import('@/one/apiClients.server');
+        const hooks = await runWebhooks(supabaseAdmin).catch(e => { console.error('api webhooks', e); return { delivered: 0 }; });
         const { purgeSecurityData } = await import('@/one/authOtp.server');
         await purgeSecurityData(supabaseAdmin);
-        return Response.json({ success: true, ...result, ...follow });
+        return Response.json({ success: true, ...result, ...follow, webhooks: hooks });
       },
     },
   },

@@ -10,6 +10,7 @@ import { CepiciOfficialList } from './CepiciOfficialList';
 import { lotLabel, mapsLink, UTILITY_PROVIDERS } from './seatPlan';
 import { resolveRoute, LIBRARY_ROUTES, AUTHORITY_LABELS, type Circuit, type Contribution } from './cepiciLibrary';
 import { ENTREPRENANT_ORIGIN, NATIONAL_CONFIGS, entreprenantStatus, type Answers } from './entrepreneurStatus';
+import { EntreprenantSources } from './EntreprenantSources';
 import { dossierReference } from './v5/track';
 
 export function StaffFormalization({ item, onRefresh }: { item: AdminReviewItem; onRefresh: () => void }) {
@@ -90,7 +91,8 @@ export function StaffFormalization({ item, onRefresh }: { item: AdminReviewItem;
           {(q.reasons ?? []).map(r => <li key={r}><span>–</span>{r}</li>)}
           <li><span>•</span>Transmission par LEGALIS AFRICA : {item.data['transmissionConsent'] === true ? `autorisée le ${v('transmissionConsentAt').slice(0, 10)}` : 'refusée : aucune transmission'} · récapitulatif {v('summaryVersion')} · empreinte {v('summaryHash').slice(0, 16)}</li>
         </ul>
-        <p className="one-journey-note">Juriste référent : valide l’orientation (personne physique seule, activité, autorisation, plafond de CA selon les règles validées). Ne jamais enregistrer de numéro de déclaration sans l’accusé authentique de l’autorité. {entCfg?.note}</p>
+        <p className="one-journey-note">Juriste référent : valide l’orientation (personne physique seule, activité, autorisation, plafond de CA selon les règles validées). Ne jamais enregistrer de numéro de déclaration sans l’accusé authentique de l’autorité{entCfg ? ` (${entCfg.receiptName})` : ''}. {entCfg?.note}</p>
+        <EntreprenantSources country={country} open />
       </div>;
     })()}
     {country === 'CI' && !ent && <PartnerLinks staff />}

@@ -349,9 +349,9 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Tests + vérification navigateur, sans publier
 
 ## Revue pays et application (11 nov.)
-- [ ] Tester le parcours de formalisation sur plusieurs pays (étapes, pièces, traductions)
-- [ ] Corriger les écarts avec les règles vérifiées par pays
-- [ ] Revue complète de l’application (erreurs, sécurité, traductions, pages)
+- [x] Tester le parcours de formalisation sur plusieurs pays (étapes, pièces, traductions)
+- [x] Corriger les écarts avec les règles vérifiées par pays
+- [x] Revue complète de l’application (erreurs, sécurité, traductions, pages)
 
 ## Cahier SANKOFA ONE × e-Entreprenant (11 nov.) — lot 1, mode A
 - [x] Statut d'entreprenant (personne physique, OHADA) ajouté au choix « Formaliser mon activité », sans retirer EI/SARL/SAS/OSC
@@ -364,3 +364,11 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Reprendre ensuite la revue pays et application
 - [ ] Parcours WhatsApp W01–W06 de l’entreprenant (attend la connexion WhatsApp Business)
 - [ ] Mode B (API e-Entreprenant) : attend une convention écrite et une documentation officielle
+
+## Sources juridiques entreprenant CI + API Sankofa One (11 nov.)
+- [x] Corriger et sourcer les références juridiques et le lien officiel du parcours entreprenant CI (points incertains signalés)
+- [x] API entrantes : clés d'accès par application, autorisation du client, catalogue public, webhooks signés, documentation
+- [x] API sortantes : registre des services (administrations, paiement, comptabilité/banques, partenaires/messagerie) en veille tant qu'aucun accord ni identifiant
+- [x] Back-office : applications connectées et état des connexions
+- [x] Tests
+- [ ] Envoi des alertes partenaires toutes les 5 minutes : à planifier quand la première application partenaire sera signée (sinon envoi quotidien)

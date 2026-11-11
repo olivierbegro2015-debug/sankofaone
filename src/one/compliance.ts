@@ -1,7 +1,7 @@
 import { countryName, countryPack } from './countries';
 import type { Business, DocumentItem, RecordItem } from './types';
 import { CLAIM_FIELDS, EXISTING_ORIGIN } from './existingRegistration';
-import { ENTREPRENANT_FORM, ENTREPRENANT_ORIGIN, authorizationRequired, type Answers } from './entrepreneurStatus';
+import { ENTREPRENANT_FORM, ENTREPRENANT_ORIGIN, authorizationRequired, isPhoneNumber, personalPhoneRequired, type Answers } from './entrepreneurStatus';
 /** Server-written entreprenant fields (qualification, summary hash, consent time, redirection, received receipt). */
 export const ENTREPRENANT_SERVER_FIELDS = ['qualification', 'summaryHash', 'summaryVersion', 'submittedAt', 'transmissionConsentAt', 'redirectedAt', 'redirectUrl', 'receiptDocumentId', 'receiptReceivedAt'] as const;
 /** Client-editable entreprenant fields (art. 62-63 pieces, honour declaration, separate transmission consent). */
@@ -49,6 +49,7 @@ export function dossierChecks(business: Business, record: RecordItem, documents:
     ...(business.legalForm === ENTREPRENANT_FORM ? [
       { key: 'qualification', label: 'Orientation entreprenant enregistrée (5 réponses)', ok: fields['origin'] === ENTREPRENANT_ORIGIN && Boolean(fields['qualification']) },
       ...(authorizationRequired((fields['qualification'] as { answers?: Answers } | undefined)?.answers) ? [{ key: 'authorizationDocumentId', label: 'Autorisation préalable d’exercer liée au dossier', ok: linked('authorizationDocumentId') }] : []),
+      ...(personalPhoneRequired(business.country) ? [{ key: 'contact', label: 'Téléphone personnel du déclarant (décret n° 2017-409, art. 2)', ok: isPhoneNumber(fields['contact']) }] : []),
     ] : []),
   ];
 }

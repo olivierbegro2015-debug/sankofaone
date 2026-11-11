@@ -54,7 +54,7 @@ describe('déclaration d’entreprenant (mode A)', () => {
     await expect(u.handle('POST', '/v2/businesses', { ...body, entreprenant: { ...answers, country: 'SN' } })).rejects.toMatchObject({ code: 'COUNTRY_MISMATCH' });
     const biz = await u.handle('POST', '/v2/businesses', { ...body, entreprenant: answers }) as any; // T01
     const rec = tables['records']!.find(r => r.business_id === biz.id)!;
-    expect(rec).toMatchObject({ kind: 'formalizations', status: 'DRAFT', data: { origin: 'ENTREPRENANT_DECLARATION', legalForm: 'ENTREPRENANT', qualification: { outcome: 'POTENTIAL', ruleset: 'ENT-OHADA-2026-11-11' } } });
+    expect(rec).toMatchObject({ kind: 'formalizations', status: 'DRAFT', data: { origin: 'ENTREPRENANT_DECLARATION', legalForm: 'ENTREPRENANT', qualification: { outcome: 'POTENTIAL', ruleset: 'ENT-OHADA-2026-11-11.2' } } });
     await expect(u.handle('POST', `/v2/businesses/${biz.id}/formalizations`, { title: 'Autre', data: {} })).rejects.toMatchObject({ code: 'ENTREPRENANT_DOSSIER_EXISTS' }); // no duplicate
     // The server-written qualification cannot be overwritten from the browser.
     await expect(u.handle('PATCH', `/v2/businesses/${biz.id}/formalizations/${rec.id}`, { data: { qualification: { outcome: 'POTENTIAL' } } })).rejects.toMatchObject({ status: 400 });
@@ -64,6 +64,10 @@ describe('déclaration d’entreprenant (mode A)', () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
     await expect(u.handle('PATCH', `/v2/businesses/${biz.id}/formalizations/${rec.id}`, { status: 'IN_REVIEW', data: { mandate: true } })).rejects.toMatchObject({ code: 'CONFIRMATION_REQUIRED' });
     await expect(u.handle('POST', `/v2/businesses/${biz.id}/entreprenant/${rec.id}/redirect`, {})).rejects.toMatchObject({ code: 'NOT_READY' });
+    // Décret ivoirien n° 2017-409, art. 2 : un téléphone personnel est exigé avant l'envoi.
+    await expect(u.handle('PATCH', `/v2/businesses/${biz.id}/formalizations/${rec.id}`, { status: 'IN_REVIEW', data: { mandate: true, honourDeclaration: true, transmissionConsent: false } })).rejects.toMatchObject({ status: 409 });
+    expect(rec.status).toBe('DRAFT');
+    await u.handle('PATCH', `/v2/businesses/${biz.id}/formalizations/${rec.id}`, { data: { contact: '+225 07 01 02 03 04' } });
     await u.handle('PATCH', `/v2/businesses/${biz.id}/formalizations/${rec.id}`, { status: 'IN_REVIEW', data: { mandate: true, honourDeclaration: true, transmissionConsent: false } });
     expect(rec.status).toBe('IN_REVIEW');
     expect(rec.data).toMatchObject({ summaryVersion: 'ENT-RECAP-1', transmissionConsent: false, transmissionConsentAt: null });
@@ -95,7 +99,7 @@ describe('déclaration d’entreprenant (mode A)', () => {
     expect(rec.data.qualification.outcome).toBe('REVIEW');
     const doc = '55555555-5555-4555-8555-555555555555';
     tables['documents']!.push({ id: doc, business_id: biz.id, category: 'Identité', name: 'CNI.pdf' });
-    await u.handle('PATCH', `/v2/businesses/${biz.id}/formalizations/${rec.id}`, { data: { address: 'Yopougon', manager: 'Awa Koné', identityDocumentId: doc } });
+    await u.handle('PATCH', `/v2/businesses/${biz.id}/formalizations/${rec.id}`, { data: { address: 'Yopougon', manager: 'Awa Koné', contact: '+225 05 06 07 08 09', identityDocumentId: doc } });
     await expect(u.handle('PATCH', `/v2/businesses/${biz.id}/formalizations/${rec.id}`, { status: 'IN_REVIEW', data: { mandate: true, honourDeclaration: true, transmissionConsent: true } })).rejects.toMatchObject({ code: 'INCOMPLETE_RECORD' });
   });
 });

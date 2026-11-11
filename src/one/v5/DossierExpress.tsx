@@ -1,5 +1,6 @@
 // P06–P09 « Dossier express » : projet, informations, documents, validation.
 // Every step saves the draft through the engine; submission re-checks the dossier server-side.
+import '@/one/apiTerms';
 import { useEffect, useState, type FormEvent } from 'react';
 import { ArrowRight, Check, LoaderCircle, Plus, ShieldCheck } from 'lucide-react';
 import { request } from '../api';
@@ -18,7 +19,7 @@ import type { Business, DocumentItem, RecordItem } from '../types';
 import { SeatLease } from './SeatLease';
 import '../formalityTerms';
 import '../entreprenantTerms';
-import { ENTREPRENANT_FORM, type Qualification } from '../entrepreneurStatus';
+import { ENTREPRENANT_FORM, isPhoneNumber, personalPhoneRequired, type Qualification } from '../entrepreneurStatus';
 import { contactError, expressPieces, expressResumeStep, linkedDocument, PIECE_BADGE, submitBlockers, type PieceStatus } from './express';
 
 const STEPS = ['Ton projet', 'Informations', 'Documents', 'Validation'];
@@ -55,6 +56,7 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
 
   const ent = business.legalForm === ENTREPRENANT_FORM;
   const ci = business.country === 'CI' && !ent;
+  const needPhone = ent && personalPhoneRequired(business.country);
   const qual = data['qualification'] as Pick<Qualification, 'outcome' | 'ruleset'> | undefined;
   const legalForm = str('legalForm', business.legalForm);
   const pieces = expressPieces(business.country, legalForm, data, documents);
@@ -75,7 +77,7 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
     else { const created = await request<RecordItem>(`/v2/businesses/${business.id}/formalizations`, { method: 'POST', body: JSON.stringify({ title: `Création · ${fields.companyName}`, data: { ...fields, legalForm: business.legalForm } }) }); onCreated(created.id); }
     await onRefresh(); go(1);
   }); };
-  const saveInfo = (e: FormEvent) => { e.preventDefault(); const err = contactError(info.contact); if (err) { setError(L(err)); return; } void run(async () => {
+  const saveInfo = (e: FormEvent) => { e.preventDefault(); const err = needPhone && !isPhoneNumber(info.contact) ? 'Indique ton numéro de téléphone personnel, à ton nom.' : contactError(info.contact); if (err) { setError(L(err)); return; } void run(async () => {
     await patch({ data: { manager: info.manager.trim(), contact: info.contact.trim(), ...(ent ? { maritalStatus: info.maritalStatus } : {}) } });
     await onRefresh(); go(2);
   }); };
@@ -130,7 +132,7 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
         <h2 className="c5-panel-title">{L('Ton identité et tes coordonnées')}</h2>
         <div className="c5-form">
           <label className="c5-field">{L('Nom et prénoms')}<input value={info.manager} onChange={e => setInfo(v => ({ ...v, manager: e.target.value }))} required maxLength={160} placeholder={L('Nom complet')} autoComplete="name" disabled={busy} /></label>
-          <label className="c5-field">{L('Contact')}<input value={info.contact} onChange={e => setInfo(v => ({ ...v, contact: e.target.value }))} maxLength={120} placeholder={L('Téléphone ou e-mail')} autoComplete="tel" disabled={busy} /></label>
+          <label className="c5-field">{L(needPhone ? 'Ton téléphone personnel (à ton nom)' : 'Contact')}<input value={info.contact} onChange={e => setInfo(v => ({ ...v, contact: e.target.value }))} maxLength={120} placeholder={L(needPhone ? 'Exemple : +225 07 00 00 00 00' : 'Téléphone ou e-mail')} autoComplete="tel" inputMode={needPhone ? 'tel' : undefined} required={needPhone} disabled={busy} />{needPhone && <small>{L('Exigé par le décret n° 2017-409, art. 2.')}</small>}</label>
           {ent && <label className="c5-field">{L('Situation matrimoniale (facultatif)')}<select value={info.maritalStatus} onChange={e => setInfo(v => ({ ...v, maritalStatus: e.target.value }))} disabled={busy}><option value="">{L('Je préfère ne pas répondre')}</option><option value="SINGLE">{L('Célibataire')}</option><option value="MARRIED">{L('Marié(e)')}</option><option value="OTHER">{L('Autre situation')}</option></select></label>}
         </div>
         {data['idNumber'] && linkedDocument(data, 'identityDocumentId', documents)
@@ -160,7 +162,7 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
           </>}
           <a className="c5-btn secondary small c5-span" href={EDFE_URL} target="_blank" rel="noopener noreferrer">{L('Point e-DFE : faire ma déclaration fiscale d’existence en ligne')} ↗</a>
         </div></details>}
-        {ent && <p className="c5-note">{L('Pièces prévues par l’Acte uniforme OHADA (art. 62 et 63). Liste à confirmer auprès de l’autorité compétente ; Sankofa n’en vérifie pas l’authenticité.')}</p>}
+        {ent && <p className="c5-note">{L(business.country === 'CI' ? 'Pièces prévues par l’Acte uniforme OHADA (art. 62 et 63) et par le décret ivoirien n° 2017-409 (art. 2). La liste réellement demandée par Côte d’Ivoire PME reste à confirmer ; Sankofa n’en vérifie pas l’authenticité.' : 'Pièces prévues par l’Acte uniforme OHADA (art. 62 et 63). Liste à confirmer auprès de l’autorité compétente ; Sankofa n’en vérifie pas l’authenticité.')}</p>}
         {!ci && !ent && <details className="c5-more"><summary>{COUNTRIES.find(c => c.code === business.country)?.ohada ? NATIONAL_WORDS[lang].documents : L('Pièces nationales à confirmer')}</summary><NationalRequirements country={business.country} lang={lang} /></details>}
         <div className="c5-actions"><button className="c5-btn" type="submit" disabled={busy}>{busy ? <LoaderCircle size={16} className="one-r-spin" /> : null}{L('Voir le récapitulatif')} <ArrowRight size={16} /></button></div>
       </form>}

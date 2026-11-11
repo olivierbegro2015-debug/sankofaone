@@ -1,0 +1,87 @@
+// Back-office: state of every external service (outbound) and API keys of partner applications (inbound).
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Copy, KeyRound } from 'lucide-react';
+import { request } from './api';
+import { L } from './appI18n';
+import { COUNTRIES, countryName } from './countries';
+import { INTEGRATIONS, INTEGRATION_STATE_LABEL, type IntegrationState } from './integrations';
+import { API_BASE_PATH, API_FAMILIES, API_SCOPES, scopeLabel } from './apiAccess';
+import { Button } from '@/components/ui/button';
+
+type Client = { id: string; publicId: string; name: string; family: string; contactEmail: string; countries: string[]; scopes: string[]; keyPrefix: string; agreementReference: string; status: string; createdAt: string; lastUsedAt: string | null; grants: number; webhooks: number };
+const FAMILY = Object.fromEntries(API_FAMILIES) as Record<string, string>;
+const TONE: Record<IntegrationState, string> = { ACTIVE: '', READY: 'warm', LINK_ONLY: 'warm', PLANNED: 'warm' };
+
+export function AdminIntegrations() {
+  const [states, setStates] = useState<Record<string, IntegrationState>>({});
+  const [clients, setClients] = useState<Client[] | null>(null);
+  const [family, setFamily] = useState('ALL');
+  const [country, setCountry] = useState('');
+  const [error, setError] = useState('');
+  const [key, setKey] = useState<{ name: string; publicId: string; apiKey: string } | null>(null);
+  const [form, setForm] = useState({ name: '', family: 'PARTNER', contactEmail: '', agreementReference: '', countries: [] as string[], scopes: ['catalog:read'] as string[] });
+  const [busy, setBusy] = useState(false);
+  const load = useCallback(() => {
+    request<{ id: string; state: IntegrationState }[]>('/v2/admin/integrations').then(r => setStates(Object.fromEntries(r.map(x => [x.id, x.state])))).catch(e => setError(e instanceof Error ? e.message : 'Chargement impossible.'));
+    request<Client[]>('/v2/admin/api-clients').then(setClients).catch(() => setClients([]));
+  }, []);
+  useEffect(load, [load]);
+  const shown = useMemo(() => INTEGRATIONS.filter(i => (family === 'ALL' || i.family === family) && (!country || i.countries === 'ALL' || i.countries.includes(country))), [family, country]);
+  async function create(e: React.FormEvent) {
+    e.preventDefault(); setBusy(true); setError('');
+    try { const r = await request<{ client: Client; apiKey: string }>('/v2/admin/api-clients', { method: 'POST', body: JSON.stringify(form) }); setKey({ name: r.client.name, publicId: r.client.publicId, apiKey: r.apiKey }); setForm(f => ({ ...f, name: '', contactEmail: '', agreementReference: '' })); load(); }
+    catch (err) { setError(err instanceof Error ? err.message : 'Création impossible.'); } finally { setBusy(false); }
+  }
+  async function revoke(c: Client) {
+    if (!confirm(`Révoquer la clé de ${c.name} ? L’application ne pourra plus appeler l’API.`)) return;
+    try { await request(`/v2/admin/api-clients/${c.id}`, { method: 'POST', body: JSON.stringify({ action: 'revoke' }) }); load(); } catch (err) { setError(err instanceof Error ? err.message : 'Révocation impossible.'); }
+  }
+  const toggle = (list: string[], v: string) => list.includes(v) ? list.filter(x => x !== v) : [...list, v];
+  return <>
+    {error && <p role="alert" className="c5-error">{error}</p>}
+    <section className="c5-panel">
+      <h2 className="c5-panel-title">{L('Services extérieurs')}</h2>
+      <p className="c5-note">{L('Un service est « Branché » seulement quand ses identifiants sont enregistrés côté serveur. Les administrations restent en lien officiel tant qu’aucune convention ni documentation officielle n’existe. Pays des opérateurs de paiement : indicatifs, à confirmer par contrat.')}</p>
+      <div className="c5-actions">
+        <select value={family} onChange={e => setFamily(e.target.value)} aria-label={L('Famille')}><option value="ALL">{L('Toutes les familles')}</option>{API_FAMILIES.filter(([f]) => f !== 'MOBILE').map(([f, l]) => <option key={f} value={f}>{L(l)}</option>)}</select>
+        <select value={country} onChange={e => setCountry(e.target.value)} aria-label={L('Pays')}><option value="">{L('Tous les pays')}</option>{COUNTRIES.map(c => <option key={c.code} value={c.code}>{c.name}</option>)}</select>
+      </div>
+      <div className="c5-table-wrap"><table className="c5-table">
+        <thead><tr><th>{L('Service')}</th><th>{L('Famille')}</th><th>{L('Pays')}</th><th>{L('Usage')}</th><th>{L('Préalable')}</th><th>{L('État')}</th></tr></thead>
+        <tbody>{shown.map(i => <tr key={i.id}>
+          <td>{i.url ? <a href={i.url} target="_blank" rel="noopener noreferrer">{i.name}</a> : i.name}{i.url && !i.urlConfirmed && <small> · {L('lien à confirmer')}</small>}</td>
+          <td>{L(FAMILY[i.family] ?? i.family)}</td>
+          <td>{i.countries === 'ALL' ? L('Tous') : i.countries.length > 3 ? `${i.countries.length} ${L('pays')}` : i.countries.map(countryName).join(', ')}</td>
+          <td>{L(i.purpose)}<br /><small>{L(i.data)}</small></td>
+          <td><small>{L(i.prerequisite)}</small></td>
+          <td><span className={`c5-badge ${TONE[states[i.id] ?? 'PLANNED']}`}>{L(INTEGRATION_STATE_LABEL[states[i.id] ?? 'PLANNED'])}</span></td>
+        </tr>)}</tbody>
+      </table></div>
+    </section>
+
+    <section className="c5-panel">
+      <h2 className="c5-panel-title">{L('Applications partenaires (API Sankofa One)')}</h2>
+      <p className="c5-note">{L('Adresse de l’API')} : <code>{API_BASE_PATH}</code> · <a href="/developpeurs" target="_blank" rel="noreferrer">{L('documentation')}</a>. {L('Une application ne lit les données d’une entreprise qu’après l’accord de son dirigeant dans « Mon compte › Entreprises ».')}</p>
+      {key && <div className="c5-note ok" role="status"><KeyRound size={15} /> <b>{key.name}</b> · {L('identifiant à donner aux clients')} : <code>{key.publicId}</code><br />{L('Clé secrète, affichée une seule fois : transmets-la par un canal sûr.')} <code style={{ wordBreak: 'break-all' }}>{key.apiKey}</code> <Button size="sm" variant="outline" type="button" onClick={() => void navigator.clipboard?.writeText(key.apiKey)}><Copy size={14} />{L('Copier')}</Button> <Button size="sm" variant="outline" type="button" onClick={() => setKey(null)}>{L('Fermer')}</Button></div>}
+      {clients === null ? <p>{L('Chargement…')}</p> : clients.length === 0 ? <p className="c5-note">{L('Aucune application pour le moment.')}</p> : <div className="c5-table-wrap"><table className="c5-table">
+        <thead><tr><th>{L('Application')}</th><th>{L('Autorisations')}</th><th>{L('Clients')}</th><th>{L('Dernier appel')}</th><th /></tr></thead>
+        <tbody>{clients.map(c => <tr key={c.id}>
+          <td><b>{c.name}</b> · {L(FAMILY[c.family] ?? c.family)}<br /><small><code>{c.publicId}</code> · sk1_{c.keyPrefix}… · {c.countries.length ? c.countries.join(', ') : L('tous pays')}{c.agreementReference ? ` · ${L('convention')} ${c.agreementReference}` : ''}</small></td>
+          <td><small>{c.scopes.join(', ')}</small></td>
+          <td>{c.grants} · {c.webhooks} {L('alerte(s)')}</td>
+          <td>{c.lastUsedAt ? new Date(c.lastUsedAt).toLocaleString('fr-FR') : '—'}</td>
+          <td>{c.status === 'ACTIVE' ? <Button size="sm" variant="outline" onClick={() => void revoke(c)}>{L('Révoquer')}</Button> : <span className="c5-badge warm">{L('Révoquée')}</span>}</td>
+        </tr>)}</tbody>
+      </table></div>}
+      <form className="c5-form" onSubmit={create}>
+        <label className="c5-field">{L('Nom de l’application')}<input required minLength={2} maxLength={120} value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} /></label>
+        <label className="c5-field">{L('Famille')}<select value={form.family} onChange={e => setForm({ ...form, family: e.target.value })}>{API_FAMILIES.map(([f, l]) => <option key={f} value={f}>{L(l)}</option>)}</select></label>
+        <label className="c5-field">{L('E-mail technique')}<input type="email" maxLength={160} value={form.contactEmail} onChange={e => setForm({ ...form, contactEmail: e.target.value })} /></label>
+        <label className="c5-field">{L('Référence de la convention signée')}<input maxLength={160} value={form.agreementReference} onChange={e => setForm({ ...form, agreementReference: e.target.value })} placeholder={L('Obligatoire pour lire des données clients')} /></label>
+        <fieldset className="c5-field c5-span"><legend>{L('Autorisations')}</legend>{API_SCOPES.map(s => <label key={s.id} style={{ display: 'flex', gap: 8 }}><input type="checkbox" checked={form.scopes.includes(s.id)} onChange={() => setForm({ ...form, scopes: toggle(form.scopes, s.id) })} />{s.id} — {L(scopeLabel(s.id))}{s.needsGrant ? ` (${L('avec accord du client')})` : ''}</label>)}</fieldset>
+        <label className="c5-field c5-span">{L('Pays ouverts (aucun = tous)')}<select multiple size={5} value={form.countries} onChange={e => setForm({ ...form, countries: [...e.target.selectedOptions].map(o => o.value) })}>{COUNTRIES.map(c => <option key={c.code} value={c.code}>{c.name}</option>)}</select></label>
+        <div className="c5-actions c5-span"><Button type="submit" disabled={busy || !form.scopes.length}><KeyRound size={16} />{L('Créer la clé d’accès')}</Button></div>
+      </form>
+    </section>
+  </>;
+}
