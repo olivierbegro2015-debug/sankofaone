@@ -14,7 +14,7 @@ import { simulate, QUESTIONS as SIM_QUESTIONS, type Answers as SimAnswers } from
 import { NATIONAL_CONFIGS, entreprenantEnabled, entreprenantOffered, entreprenantStatus, ENTREPRENANT_ORIGIN, qualifyEntreprenant, sanitizeAnswers } from './entrepreneurStatus';
 import { documentStatus, officialDocumentIds } from './documentStatus';
 
-type Row = Record<string, any>;
+type Row = any;
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS', 'Access-Control-Allow-Headers': 'Authorization, X-Api-Key, Content-Type', 'Access-Control-Max-Age': '600' };
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Sankofa-Api-Version': API_VERSION, ...CORS } });
 const fail = (status: number, code: string, message: string): never => { throw new ApiError(status, code, message); };
@@ -33,7 +33,7 @@ export function createPublicApi(db: SupabaseClient<any>, serverUrl: string) {
     const raw = header.toLowerCase().startsWith('bearer ') ? header.slice(7) : request.headers.get('x-api-key');
     const parsed = parseApiKey(raw);
     if (!parsed) fail(401, 'UNAUTHENTICATED', 'Clé d’API absente ou mal formée.');
-    const client = await q<Row | null>(db.from('api_clients').select('*').eq('key_prefix', parsed!.prefix).maybeSingle());
+    const client = await q(db.from('api_clients').select('*').eq('key_prefix', parsed!.prefix).maybeSingle());
     // Constant-shape comparison of SHA-256 hashes; the key itself is never stored.
     const given = await hashKey(String(raw).trim());
     if (!client || client.key_hash.length !== given.length || [...given].reduce((d, ch, i) => d | (ch.charCodeAt(0) ^ client.key_hash.charCodeAt(i)), 0) !== 0) fail(401, 'UNAUTHENTICATED', 'Clé d’API invalide.');
@@ -44,13 +44,13 @@ export function createPublicApi(db: SupabaseClient<any>, serverUrl: string) {
   const countryAllowed = (client: Row, code: string) => !(client.countries as string[]).length || (client.countries as string[]).includes(code);
   const grantFor = async (client: Row, businessId: string, scope: ApiScope) => {
     if (!UUID.test(businessId)) fail(404, 'NOT_FOUND', 'Entreprise introuvable.');
-    const g = await q<Row | null>(db.from('api_grants').select('*').eq('client_id', client.id).eq('business_id', businessId).is('revoked_at', null).maybeSingle());
+    const g = await q(db.from('api_grants').select('*').eq('client_id', client.id).eq('business_id', businessId).is('revoked_at', null).maybeSingle());
     if (!g) fail(404, 'NOT_FOUND', 'Entreprise introuvable ou accès non autorisé par son dirigeant.');
     if (!(g!.scopes as string[]).includes(scope)) fail(403, 'GRANT_SCOPE_REQUIRED', 'Le dirigeant n’a pas autorisé cette information.');
     return g!;
   };
   const businessView = async (b: Row) => {
-    const recs = await q<Row[]>(db.from('records').select('id, kind, status, data, updated_at').eq('business_id', b.id).eq('kind', 'formalizations'));
+    const recs = await q(db.from('records').select('id, kind, status, data, updated_at').eq('business_id', b.id).eq('kind', 'formalizations'));
     return {
       id: b.id, name: b.name, country: b.country, legalForm: b.legal_form, city: b.city ?? null, createdAt: b.created_at,
       formalizations: recs.map(r => {
@@ -94,20 +94,20 @@ export function createPublicApi(db: SupabaseClient<any>, serverUrl: string) {
     if (a === 'businesses' && method === 'GET') {
       need(c, 'dossiers:read');
       if (!b) {
-        const grants = await q<Row[]>(db.from('api_grants').select('business_id, scopes, created_at').eq('client_id', c.id).is('revoked_at', null));
-        const rows = grants.length ? await q<Row[]>(db.from('businesses').select('id, name, country, legal_form, created_at').in('id', grants.map(g => g.business_id))) : [];
+        const grants = await q(db.from('api_grants').select('business_id, scopes, created_at').eq('client_id', c.id).is('revoked_at', null));
+        const rows = grants.length ? await q(db.from('businesses').select('id, name, country, legal_form, created_at').in('id', grants.map(g => g.business_id))) : [];
         return { data: rows.map(r => ({ id: r.id, name: r.name, country: r.country, legalForm: r.legal_form, grantedScopes: grants.find(g => g.business_id === r.id)?.scopes ?? [] })) };
       }
       if (!d) {
         await grantFor(c, b, 'dossiers:read');
-        const biz = await q<Row | null>(db.from('businesses').select('*').eq('id', b).maybeSingle());
+        const biz = await q(db.from('businesses').select('*').eq('id', b).maybeSingle());
         if (!biz) fail(404, 'NOT_FOUND', 'Entreprise introuvable.');
         return { data: await businessView(biz!) };
       }
       if (d === 'documents') {
         need(c, 'documents:read');
         await grantFor(c, b, 'documents:read');
-        const [docs, recs] = await Promise.all([q<Row[]>(db.from('documents').select('id, name, category, mime_type, size, created_at').eq('business_id', b).order('created_at', { ascending: false }).limit(500)), q<Row[]>(db.from('records').select('kind, status, data').eq('business_id', b))]);
+        const [docs, recs] = await Promise.all([q(db.from('documents').select('id, name, category, mime_type, size, created_at').eq('business_id', b).order('created_at', { ascending: false }).limit(500)), q(db.from('records').select('kind, status, data').eq('business_id', b))]);
         const official = officialDocumentIds(recs.map(r => ({ kind: r.kind, status: r.status, data: r.data ?? {} })));
         return { data: docs.map(x => ({ id: x.id, name: x.name, category: x.category, mimeType: x.mime_type, size: x.size, createdAt: x.created_at, legalStatus: documentStatus({ id: x.id, category: x.category }, official) })) };
       }

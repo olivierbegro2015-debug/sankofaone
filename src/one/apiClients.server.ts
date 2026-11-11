@@ -5,7 +5,7 @@ import { ApiError, sha } from './engine.server';
 import { API_FAMILIES, GRANTABLE_SCOPES, PUBLIC_ID_RE, WEBHOOK_EVENTS, WEBHOOK_MAX_ATTEMPTS, eventForAction, retryDelayMs, sanitizeScopes, signWebhook, webhookUrlError, type WebhookEvent } from './apiAccess';
 import { COUNTRIES } from './countries';
 
-type Row = Record<string, any>;
+type Row = any;
 type Db = SupabaseClient<any>;
 const fail = (status: number, code: string, message: string): never => { throw new ApiError(status, code, message); };
 const q = async <T = any>(p: PromiseLike<{ data: T; error: any }>): Promise<T> => { const { data, error } = await p; if (error) { console.error('api db', error.message); fail(500, 'INTERNAL_ERROR', 'Une erreur interne empêche cette opération.'); } return data; };
@@ -20,10 +20,10 @@ export const toClient = (r: Row) => ({ id: r.id, publicId: r.public_id, name: r.
 /** Admin: list, create (key shown once) and revoke API clients. */
 export async function adminApiClients(db: Db, actorId: string, method: string, id: string | undefined, body: Row) {
   if (method === 'GET' && !id) {
-    const rows = await q<Row[]>(db.from('api_clients').select('*').order('created_at', { ascending: false }).limit(200));
+    const rows = await q(db.from('api_clients').select('*').order('created_at', { ascending: false }).limit(200));
     const ids = rows.map(r => r.id);
-    const grants = ids.length ? await q<Row[]>(db.from('api_grants').select('client_id').in('client_id', ids).is('revoked_at', null)) : [];
-    const hooks = ids.length ? await q<Row[]>(db.from('api_webhooks').select('client_id').in('client_id', ids).eq('status', 'ACTIVE')) : [];
+    const grants = ids.length ? await q(db.from('api_grants').select('client_id').in('client_id', ids).is('revoked_at', null)) : [];
+    const hooks = ids.length ? await q(db.from('api_webhooks').select('client_id').in('client_id', ids).eq('status', 'ACTIVE')) : [];
     return rows.map(r => ({ ...toClient(r), grants: grants.filter(g => g.client_id === r.id).length, webhooks: hooks.filter(h => h.client_id === r.id).length }));
   }
   if (method === 'POST' && !id) {
@@ -40,7 +40,7 @@ export async function adminApiClients(db: Db, actorId: string, method: string, i
     if (scopes.some(s => GRANTABLE_SCOPES.includes(s)) && !agreement) fail(400, 'INVALID_INPUT', 'Indique la référence de la convention signée : l’application pourra lire des données de clients (avec leur accord).');
     const prefix = randomChars(8);
     const key = `sk1_${prefix}_${randomSecret(48)}`;
-    const row = await q<Row>(db.from('api_clients').insert({ public_id: `app_${randomChars(10)}`, name, family, contact_email: contact || null, countries, scopes, key_prefix: prefix, key_hash: await hashKey(key), agreement_reference: agreement || null, created_by: actorId }).select('*').single());
+    const row = await q(db.from('api_clients').insert({ public_id: `app_${randomChars(10)}`, name, family, contact_email: contact || null, countries, scopes, key_prefix: prefix, key_hash: await hashKey(key), agreement_reference: agreement || null, created_by: actorId }).select('*').single());
     return { client: toClient(row), apiKey: key };
   }
   if (method === 'POST' && id && body.action === 'revoke') {
@@ -59,30 +59,30 @@ export async function ownerApiGrants(db: Db, actorId: string, business: { id: st
     const appId = typeof body.app === 'string' ? body.app : '';
     if ('app' in body) { // preview of an application before consent
       if (!PUBLIC_ID_RE.test(appId)) fail(400, 'INVALID_INPUT', 'Identifiant d’application invalide (format app_xxxxxxxxxx).');
-      const c = await q<Row | null>(db.from('api_clients').select('*').eq('public_id', appId).maybeSingle());
+      const c = await q(db.from('api_clients').select('*').eq('public_id', appId).maybeSingle());
       if (!c || c.status !== 'ACTIVE') fail(404, 'NOT_FOUND', 'Application inconnue ou désactivée.');
       return { result: { publicId: c!.public_id, name: c!.name, family: c!.family, scopes: (c!.scopes as string[]).filter(s => GRANTABLE_SCOPES.includes(s as never)), countryAllowed: !c!.countries.length || c!.countries.includes(business.country) } };
     }
-    const grants = await q<Row[]>(db.from('api_grants').select('*').eq('business_id', business.id).is('revoked_at', null));
-    const clients = grants.length ? await q<Row[]>(db.from('api_clients').select('*').in('id', grants.map(g => g.client_id))) : [];
+    const grants = await q(db.from('api_grants').select('*').eq('business_id', business.id).is('revoked_at', null));
+    const clients = grants.length ? await q(db.from('api_clients').select('*').in('id', grants.map(g => g.client_id))) : [];
     return { result: grants.map(g => toGrant(g, clients.find(c => c.id === g.client_id))) };
   }
   if (method === 'POST' && !grantId) {
     if (body.consent !== true) fail(400, 'CONSENT_REQUIRED', 'Confirme que tu autorises cette application.');
     const appId = String(body.app ?? '');
     if (!PUBLIC_ID_RE.test(appId)) fail(400, 'INVALID_INPUT', 'Identifiant d’application invalide (format app_xxxxxxxxxx).');
-    const c = await q<Row | null>(db.from('api_clients').select('*').eq('public_id', appId).maybeSingle());
+    const c = await q(db.from('api_clients').select('*').eq('public_id', appId).maybeSingle());
     if (!c || c.status !== 'ACTIVE') fail(404, 'NOT_FOUND', 'Application inconnue ou désactivée.');
     if (c!.countries.length && !c!.countries.includes(business.country)) fail(403, 'COUNTRY_NOT_ALLOWED', 'Cette application n’est pas ouverte pour le pays de ton entreprise.');
     const scopes = sanitizeScopes(body.scopes, (c!.scopes as string[]).filter(s => GRANTABLE_SCOPES.includes(s as never)));
     if (!scopes.length) fail(400, 'INVALID_INPUT', 'Choisis au moins une information à partager.');
-    const existing = await q<Row | null>(db.from('api_grants').select('*').eq('client_id', c!.id).eq('business_id', business.id).is('revoked_at', null).maybeSingle());
+    const existing = await q(db.from('api_grants').select('*').eq('client_id', c!.id).eq('business_id', business.id).is('revoked_at', null).maybeSingle());
     if (existing) await q(db.from('api_grants').update({ revoked_at: now(), revoked_by: actorId }).eq('id', existing.id));
-    const g = await q<Row>(db.from('api_grants').insert({ client_id: c!.id, business_id: business.id, granted_by: actorId, scopes }).select('*').single());
+    const g = await q(db.from('api_grants').insert({ client_id: c!.id, business_id: business.id, granted_by: actorId, scopes }).select('*').single());
     return { result: toGrant(g, c!), audit: { action: 'API_GRANT_GIVEN', target: g.id } };
   }
   if (method === 'DELETE' && grantId) {
-    const g = await q<Row | null>(db.from('api_grants').select('*').eq('id', grantId).eq('business_id', business.id).is('revoked_at', null).maybeSingle());
+    const g = await q(db.from('api_grants').select('*').eq('id', grantId).eq('business_id', business.id).is('revoked_at', null).maybeSingle());
     if (!g) fail(404, 'NOT_FOUND', 'Autorisation introuvable.');
     await q(db.from('api_grants').update({ revoked_at: now(), revoked_by: actorId }).eq('id', grantId));
     return { result: { ok: true }, audit: { action: 'API_GRANT_REVOKED', target: grantId } };
@@ -94,20 +94,20 @@ export async function ownerApiGrants(db: Db, actorId: string, business: { id: st
 /** Webhook management for an authenticated API client. */
 export async function clientWebhooks(db: Db, client: Row, method: string, id: string | undefined, body: Row) {
   const shape = (w: Row) => ({ id: w.id, url: w.url, events: w.events, status: w.status, createdAt: w.created_at });
-  if (method === 'GET' && !id) return (await q<Row[]>(db.from('api_webhooks').select('*').eq('client_id', client.id))).map(shape);
+  if (method === 'GET' && !id) return (await q(db.from('api_webhooks').select('*').eq('client_id', client.id))).map(shape);
   if (method === 'POST' && !id) {
     const err = webhookUrlError(body.url); if (err) fail(400, 'INVALID_URL', err);
     const events = (Array.isArray(body.events) ? body.events : []).filter((e): e is WebhookEvent => WEBHOOK_EVENTS.some(x => x.id === e && (client.scopes as string[]).includes(x.scope)));
     if (!events.length) fail(400, 'INVALID_INPUT', 'Choisis au moins un événement autorisé pour ta clé.');
-    const active = await q<Row[]>(db.from('api_webhooks').select('id').eq('client_id', client.id).eq('status', 'ACTIVE'));
+    const active = await q(db.from('api_webhooks').select('id').eq('client_id', client.id).eq('status', 'ACTIVE'));
     if (active.length >= 5) fail(409, 'LIMIT_REACHED', 'Cinq adresses actives au maximum.');
-    const last = await q<Row | null>(db.from('audit').select('seq').order('seq', { ascending: false }).limit(1).maybeSingle());
+    const last = await q(db.from('audit').select('seq').order('seq', { ascending: false }).limit(1).maybeSingle());
     const secret = randomSecret(48);
-    const w = await q<Row>(db.from('api_webhooks').insert({ client_id: client.id, url: new URL(String(body.url)).toString(), events: [...new Set(events)], secret, last_seq: Number(last?.seq ?? 0) }).select('*').single());
+    const w = await q(db.from('api_webhooks').insert({ client_id: client.id, url: new URL(String(body.url)).toString(), events: [...new Set(events)], secret, last_seq: Number(last?.seq ?? 0) }).select('*').single());
     return { ...shape(w), secret }; // the signing secret is returned once
   }
   if (method === 'DELETE' && id) {
-    const w = await q<Row | null>(db.from('api_webhooks').select('id').eq('id', id).eq('client_id', client.id).maybeSingle());
+    const w = await q(db.from('api_webhooks').select('id').eq('id', id).eq('client_id', client.id).maybeSingle());
     if (!w) fail(404, 'NOT_FOUND', 'Adresse introuvable.');
     await q(db.from('api_webhooks').update({ status: 'DISABLED' }).eq('id', id));
     return { ok: true };
@@ -117,14 +117,14 @@ export async function clientWebhooks(db: Db, client: Row, method: string, id: st
 
 /** Queues thin events from the audit trail for granted businesses, then delivers due ones with signed requests. */
 export async function runWebhooks(db: Db, fetcher: typeof fetch = fetch, limit = 200) {
-  const hooks = await q<Row[]>(db.from('api_webhooks').select('*').eq('status', 'ACTIVE'));
+  const hooks = await q(db.from('api_webhooks').select('*').eq('status', 'ACTIVE'));
   let queued = 0, delivered = 0, failed = 0;
   for (const w of hooks) {
-    const client = await q<Row | null>(db.from('api_clients').select('*').eq('id', w.client_id).maybeSingle());
+    const client = await q(db.from('api_clients').select('*').eq('id', w.client_id).maybeSingle());
     if (!client || client.status !== 'ACTIVE') continue;
-    const grants = await q<Row[]>(db.from('api_grants').select('business_id, scopes, revoked_at').eq('client_id', client.id));
+    const grants = await q(db.from('api_grants').select('business_id, scopes, revoked_at').eq('client_id', client.id));
     if (!grants.length) continue;
-    const rows = await q<Row[]>(db.from('audit').select('seq, business_id, action, target_id, created_at').gt('seq', w.last_seq).in('business_id', [...new Set(grants.map(g => g.business_id))]).order('seq', { ascending: true }).limit(limit));
+    const rows = await q(db.from('audit').select('seq, business_id, action, target_id, created_at').gt('seq', w.last_seq).in('business_id', [...new Set(grants.map(g => g.business_id))]).order('seq', { ascending: true }).limit(limit));
     let cursor = Number(w.last_seq);
     for (const a of rows) {
       cursor = Math.max(cursor, Number(a.seq));
@@ -140,7 +140,7 @@ export async function runWebhooks(db: Db, fetcher: typeof fetch = fetch, limit =
     }
     if (cursor !== Number(w.last_seq)) await q(db.from('api_webhooks').update({ last_seq: cursor }).eq('id', w.id));
   }
-  const due = await q<Row[]>(db.from('api_webhook_deliveries').select('*').eq('status', 'PENDING').lte('next_attempt_at', now()).order('next_attempt_at', { ascending: true }).limit(limit));
+  const due = await q(db.from('api_webhook_deliveries').select('*').eq('status', 'PENDING').lte('next_attempt_at', now()).order('next_attempt_at', { ascending: true }).limit(limit));
   for (const d of due) {
     const w = hooks.find(h => h.id === d.webhook_id);
     if (!w) continue;
