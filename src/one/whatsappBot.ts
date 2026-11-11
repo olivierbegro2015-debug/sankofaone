@@ -74,7 +74,7 @@ export function simulatorCountry(code: string): string | null {
 
 export function resultText(country: string, answers: Record<string, string>, publicUrl: string | null): string {
   const name = COUNTRIES.find(c => c.code === country)?.name ?? country;
-  const link = publicUrl ? `\nContinue en ligne : ${publicUrl}/simulateur?country=${country}${answers.intent === 'ALREADY_OPERATING' ? '&intention=exerce' : ''}` : '';
+  const link = publicUrl ? `\nContinue en ligne : ${publicUrl}/simulateur?country=${country}${answers['intent'] === 'ALREADY_OPERATING' ? '&intention=exerce' : ''}` : '';
   const simCountry = simulatorCountry(country);
   if (!simCountry) {
     return `${name} n’applique pas le droit OHADA : les formes de société relèvent du droit national. Un conseiller vérifie ton projet avant toute recommandation. Écris 3 pour lui parler.${link}\nÉcris MENU pour revenir au menu.`;
@@ -83,7 +83,7 @@ export function resultText(country: string, answers: Record<string, string>, pub
   return [
     `Forme conseillée pour ${name} : ${r.recommended}${r.alternative ? ` (autre choix : ${r.alternative})` : ''}.`,
     ...r.reasons.map(x => `• ${x}`),
-    answers.intent === 'ALREADY_OPERATING' ? 'Tu exerces déjà : ce pré-diagnostic t’oriente vers la formalisation de ton activité ; il ne fixe pas seul ta situation légale.' : '',
+    answers['intent'] === 'ALREADY_OPERATING' ? 'Tu exerces déjà : ce pré-diagnostic t’oriente vers la formalisation de ton activité ; il ne fixe pas seul ta situation légale.' : '',
     r.requiresHumanReview ? 'Un juriste vérifiera ce choix avant toute démarche.' : '',
     `Pré-diagnostic indicatif, non opposable, pas un conseil juridique (règles ${RULESET_VERSION}).`,
     link.trim(),

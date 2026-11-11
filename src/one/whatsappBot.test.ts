@@ -11,7 +11,7 @@ describe('WhatsApp formalisation path (V5.1 § 9)', () => {
     const t1 = botTurn(INITIAL_STATE, '1');
     expect(t1.replies[0]).toContain('Exerces-tu déjà cette activité ?');
     const t2 = botTurn(t1.state, '1');
-    expect(t2.state.answers.intent).toBe('ALREADY_OPERATING');
+    expect(t2.state.answers['intent']).toBe('ALREADY_OPERATING');
     expect(t2.replies[0]).toContain('Question 1/5');
   });
   it('a registered company is sent to its secure space, never asked for an ID in the chat', () => {

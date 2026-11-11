@@ -32,7 +32,7 @@ const CHANNELS: Channel[] = ['web', 'mobile', 'whatsapp', 'partner'];
 /** Keeps only known, PII-free values; anything else is dropped (never rejected, never guessed). */
 export function sanitizeIntake(raw: unknown): Intake | null {
   if (!raw || typeof raw !== 'object') return null;
-  const r = raw as Record<string, unknown>;
+  const r = raw as Partial<Record<'correlationId' | 'intent' | 'partial' | 'since' | 'channel' | 'campaign' | 'partner' | 'country' | 'ruleset', unknown>>;
   if (typeof r.correlationId !== 'string' || !UUID.test(r.correlationId)) return null;
   const intent = pick(r.intent, INTENT_IDS);
   const out: Intake = { correlationId: r.correlationId.toLowerCase(), channel: pick(r.channel, CHANNELS) ?? 'web' };
