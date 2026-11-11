@@ -3,7 +3,7 @@
 import { evidenceLabels } from '../compliance';
 import { formality } from '../countryFormalities';
 import type { DocumentItem, RecordItem } from '../types';
-import { ENTREPRENANT_FORM, authorizationRequired, type Answers } from '../entrepreneurStatus';
+import { ENTREPRENANT_FORM, authorizationRequired, isPhoneNumber, personalPhoneRequired, type Answers } from '../entrepreneurStatus';
 
 export type PieceStatus = 'PROVIDED' | 'TO_PROVIDE' | 'TO_CONFIRM' | 'SANKOFA';
 export type Piece = { key: string; label: string; detail?: string; status: PieceStatus; personal: boolean; uploadable: boolean };
