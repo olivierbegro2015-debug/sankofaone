@@ -5,6 +5,7 @@ import { NATIONAL_FORMALIZATION } from './countries';
 import { FORMALITIES } from './countryFormalities';
 import { L } from './appI18n';
 import './journeyTerms';
+import './formalityTerms';
 
 export type ReceiveDoc = { label: string; sub?: string; option?: boolean };
 export type JourneyDetail = { title: string; sub: string };
