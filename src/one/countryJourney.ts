@@ -3,7 +3,7 @@
 // Official documents are always issued by the national authority; Sankofa prepares and follows the file.
 import { countryPack, NATIONAL_FORMALIZATION } from './countries';
 import { fiscalId } from './fiscalId';
-import { L } from './appI18n';
+import { L, currentAppLang } from './appI18n';
 import './journeyTerms';
 
 export type ReceiveDoc = { label: string; sub?: string; option?: boolean };
@@ -136,7 +136,7 @@ export function journeyDetails(code = 'CI'): JourneyDetail[] {
   return [
     { title: 'Mon activité', sub: 'quelques choix' },
     { title: 'Mes infos', sub: L(code === 'CI' || ohada ? 'CNI ou passeport' : n?.id ?? 'pièce d’identité') },
-    { title: 'Ma structure', sub: n ? `${L('préparation')} : ${structure}` : structure },
+    { title: 'Ma structure', sub: n ? `${L('préparation')}${currentAppLang() === 'fr' ? ' : ' : ': '}${structure}` : structure },
     { title: 'Je valide', sub: `${L('dépôt')} · ${L(desk)}` },
     { title: 'Mon entreprise', sub: end },
   ];
