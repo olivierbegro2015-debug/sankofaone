@@ -15,6 +15,11 @@ export const startPayment = createServerFn({ method: 'POST' })
     const item = PAYABLE[data.product];
     const transactionId = `SNK${Date.now()}${Math.floor(Math.random() * 1e6)}`;
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+    // V5.1 B2B2C: a partner-billed batch already covers the formalisation fee — never charge it twice.
+    if (data.product === 'FORMALISATION') {
+      const { data: covered } = await supabaseAdmin.from('partner_batch_items').select('id, partner_batches!inner(billing)').eq('user_id', context.userId).in('status', ['ACCEPTED', 'LINKED']).eq('partner_batches.billing', 'PARTNER').limit(1);
+      if (covered?.length) return { ok: false as const, message: 'Tes honoraires de formalisation sont pris en charge par ton partenaire : tu n’as rien à payer.' };
+    }
     // Referral: 10 % off the referred client's first payment only.
     const { data: reserved, error } = await supabaseAdmin.rpc('prepare_sankofa_payment', { p_user: context.userId, p_product: data.product, p_transaction: transactionId });
     if (error) { console.error('payment insert', error); return { ok: false as const, message: 'Paiement impossible pour le moment.' }; }

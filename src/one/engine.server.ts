@@ -472,7 +472,8 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
           q(inIds(db.from('client_followups').select('business_id, milestone, active'), 'business_id', scopedIds)),
         ]) as [any[], any[], any[], any[], any[]];
         const owners = [...new Set(memberships.map(m => m.user_id as string))];
-        const payments = owners.length || scopedIds === null ? await q(db.from('payments').select('business_id, user_id, product, status').or(`user_id.in.(${(owners.length ? owners : ['00000000-0000-0000-0000-000000000000']).join(',')}),business_id.not.is.null`).limit(50000)) as any[] : [];
+        const payQuery = db.from('payments').select('business_id, user_id, product, status').limit(50000);
+        const payments = scopedIds === null ? await q(payQuery) as any[] : owners.length ? await q(payQuery.in('user_id', owners)) as any[] : [];
         return funnelReport({ events, businesses, formalizations, payments, memberships, followups });
       };
       const loadMatrix = async () => {
