@@ -108,7 +108,7 @@ export function createPublicApi(db: SupabaseClient<any>, serverUrl: string) {
       if (d === 'documents') {
         need(c, 'documents:read');
         await grantFor(c, b, 'documents:read');
-        const [docs, recs] = await Promise.all([all(db.from('documents').select('id, name, category, mime_type, size, created_at').eq('business_id', b).order('created_at', { ascending: false }).limit(500)), q(db.from('records').select('kind, status, data').eq('business_id', b))]);
+        const [docs, recs] = await Promise.all([all(db.from('documents').select('id, name, category, mime_type, size, created_at').eq('business_id', b).order('created_at', { ascending: false }).limit(500)), all(db.from('records').select('kind, status, data').eq('business_id', b))]);
         const official = officialDocumentIds(recs.map(r => ({ kind: r.kind, status: r.status, data: r.data ?? {} })));
         return { data: docs.map(x => ({ id: x.id, name: x.name, category: x.category, mimeType: x.mime_type, size: x.size, createdAt: x.created_at, legalStatus: documentStatus({ id: x.id, category: x.category }, official) })) };
       }
