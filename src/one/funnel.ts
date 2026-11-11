@@ -32,7 +32,7 @@ export function funnelReport(input: { events: FunnelEvent[]; businesses: FunnelB
   const submitted = new Set(forms.filter(r => SUBMITTED.includes(r.status)).map(r => r.business_id));
   const deposited = new Set(forms.filter(r => DEPOSITED.includes(r.status)).map(r => r.business_id));
   const registered = new Set(forms.filter(r => r.status === 'OFFICIAL_PROOF_RECORDED').map(r => r.business_id));
-  const paid = new Set(input.payments.filter(p => p.status === 'PAID' && live.has(p.business_id) && p.product !== 'TPE' && p.product !== 'PME').map(p => p.business_id));
+  const paid = new Set(input.payments.filter(p => p.status === 'PAID' && live.has(p.business_id) && p.product === 'FORMALISATION').map(p => p.business_id));
   const subscribed = new Set(input.payments.filter(p => p.status === 'PAID' && live.has(p.business_id) && (p.product === 'TPE' || p.product === 'PME')).map(p => p.business_id));
   const diagnostics = uniq('diagnostic_completed');
   const accounts = uniq('one_id_created');
