@@ -7,7 +7,7 @@ import { FEATURES } from './featureFlags';
 export const ENTREPRENANT_FORM = 'ENTREPRENANT';
 /** Server-only `origin` of the formalization record created with an entreprenant business. */
 export const ENTREPRENANT_ORIGIN = 'ENTREPRENANT_DECLARATION';
-export const ENTREPRENANT_RULESET = 'ENT-OHADA-2026-11-11';
+export const ENTREPRENANT_RULESET = 'ENT-OHADA-2026-11-11.2';
 export const ENTREPRENANT_SUMMARY_VERSION = 'ENT-RECAP-1';
 
 export type Solo = 'ALONE' | 'PARTNERS' | 'UNSURE';
@@ -17,34 +17,72 @@ export type Outcome = 'POTENTIAL' | 'REVIEW' | 'OTHER_PATH' | 'NOT_CONFIGURED';
 export type Alternative = { form: string; label: string };
 export type Qualification = { outcome: Outcome; title: string; reasons: string[]; reserves: string[]; alternatives: Alternative[]; ruleset: string; regulatedHint: string | null };
 
+/** A legal reference shown to the client and the back-office. `TO_CONFIRM` = not verified on a primary source. */
+export type LegalRef = { ref: string; summary: string; url: string; source: 'PRIMARY' | 'OFFICIAL_SITE' | 'SECONDARY'; status: 'VERIFIED' | 'TO_CONFIRM' };
 /** National configuration of the pilot. Only listed countries can open an entreprenant dossier. */
 export type NationalConfig = {
   country: string; authority: string; officialUrl: string; officialLabel: string; verifiedAt: string;
-  sources: { label: string; url: string }[];
+  /** Official fallback page when the authority's site is unreachable. */
+  fallbackUrl: string; fallbackLabel: string;
+  /** Name of the document the authority delivers after the declaration. */
+  receiptName: string;
+  legalBasis: LegalRef[];
+  /** Points not confirmed on a primary source: always displayed, never hidden. */
+  uncertainties: string[];
+  /** National reserves added to the orientation result. */
+  reserves: string[];
+  /** The national text requires a personal phone number in the declarant's name. */
+  requiresPersonalPhone: boolean;
+  /** Above this declared revenue (lowest national ceiling) the dossier only goes to human review; nobody is excluded on it. */
+  reviewAboveRevenue: number | null;
   /** No public e-Entreprenant filing portal or API has been confirmed: never claim one. */
   eEntreprenantConfirmed: false;
-  /** Revenue ceilings stay null until LEGALIS AFRICA validates them: no amount is compared before that. */
+  /** Ceilings applied automatically stay null until LEGALIS AFRICA validates which text prevails. */
   revenueThresholds: null;
   legalValidation: 'PENDING' | 'VALIDATED';
   note: string;
 };
+const CI_DECREE = 'https://pme.gouv.ci/static/docs/textesjuridiques/pme/decret_statut_de_l_entreprenant.pdf';
 export const NATIONAL_CONFIGS: Record<string, NationalConfig> = {
   CI: {
     country: 'CI',
-    authority: 'Côte d’Ivoire PME (société d’État, décret n° 2022-262 du 13 avril 2022)',
+    authority: 'Côte d’Ivoire PME (décret n° 2017-409 du 21 juin 2017, art. 3)',
     officialUrl: 'https://cipme.ci/',
     officialLabel: 'Site officiel de Côte d’Ivoire PME',
+    fallbackUrl: 'https://pme.gouv.ci/views/sur-les-pme/',
+    fallbackLabel: 'Textes officiels du Ministère de la Promotion des PME',
+    receiptName: 'attestation de déclaration',
     verifiedAt: '2026-11-11',
-    sources: [
-      { label: 'AUDCG OHADA, art. 30 et 62 à 65', url: 'https://www.ohada.org/droit-commercial-general/' },
-      { label: 'Portail RCCM OHADA : statut de l’entreprenant', url: 'https://rccm.ohada.org/staticPage/index?alias=se' },
-      { label: 'Décret sur le statut de l’entreprenant (Ministère du Commerce)', url: 'https://www.commerce.gouv.ci/decret-sur-le-statut-de-lentreprenant/' },
-      { label: 'Loi n° 2013-450 sur les données personnelles (ARTCI)', url: 'https://www.autoritedeprotection.ci/lois/' },
+    legalBasis: [
+      { ref: 'AUDCG OHADA du 15 décembre 2010, art. 30', summary: 'Définition de l’entreprenant : personne physique, sur simple déclaration ; plafond de chiffre d’affaires par renvoi au système minimal de trésorerie.', url: 'https://rccm.ohada.org/staticPage/index?alias=se', source: 'OFFICIAL_SITE', status: 'VERIFIED' },
+      { ref: 'AUDCG OHADA, art. 62 et 63', summary: 'Déclaration sans frais ; pièces : identité, extrait d’acte de mariage le cas échéant, déclaration sur l’honneur complétée par le casier judiciaire sous 75 jours, certificat de résidence, autorisation le cas échéant.', url: 'https://www.ohada.org/droit-commercial-general/', source: 'OFFICIAL_SITE', status: 'VERIFIED' },
+      { ref: 'Décret n° 2017-409 du 21 juin 2017, art. 2', summary: 'Conditions : 18 ans ou mineur émancipé, activité civile, commerciale, artisanale ou agricole, pièce d’identité à jour, nature et lieu d’exercice de l’activité, téléphone personnel à son nom.', url: CI_DECREE, source: 'PRIMARY', status: 'VERIFIED' },
+      { ref: 'Décret n° 2017-409, art. 3 et 4', summary: 'Déclaration gratuite auprès de Côte d’Ivoire PME, qui délivre une attestation de déclaration ; elle dispense des autres formalités liées à la déclaration de l’activité.', url: CI_DECREE, source: 'PRIMARY', status: 'VERIFIED' },
+      { ref: 'Décret n° 2017-409, art. 5 et 7', summary: 'Statut acquis pour cinq ans, renouvelable ; perdu si le chiffre d’affaires dépasse deux années de suite 30 millions FCFA (négoce), 20 millions (artisanat) ou 10 millions (services).', url: CI_DECREE, source: 'PRIMARY', status: 'VERIFIED' },
+      { ref: 'Décret n° 2017-409, art. 9 à 11', summary: 'Local professionnel ou domiciliation à la résidence ; livre chronologique des recettes et dépenses conservé cinq ans ; registre des achats pour la vente de marchandises.', url: CI_DECREE, source: 'PRIMARY', status: 'VERIFIED' },
+      { ref: 'AUDCIF OHADA du 26 janvier 2017, art. 13', summary: 'Seuils du système minimal de trésorerie : 60 millions FCFA (négoce), 40 millions (artisanat), 30 millions (services).', url: 'https://lexci.ci/codes/ohada/86186f68-fc3d-4a8a-860f-9e0cb35fa758', source: 'SECONDARY', status: 'VERIFIED' },
+      { ref: 'Décret n° 2022-262 du 13 avril 2022', summary: 'Création de la société d’État « Côte d’Ivoire PME ».', url: 'https://cipme.ci/gouvernance/', source: 'OFFICIAL_SITE', status: 'VERIFIED' },
+      { ref: 'Loi n° 2013-450 du 19 juin 2013', summary: 'Protection des données à caractère personnel : transmission des données seulement avec ton accord.', url: 'https://www.autoritedeprotection.ci/lois/', source: 'OFFICIAL_SITE', status: 'VERIFIED' },
+      { ref: 'Décret n° 2024-381 du 12 juin 2024 (carte de commerçant)', summary: 'Viserait aussi l’entreprenant personne physique ; texte original non consulté.', url: 'https://blog.ivoire-juriste.com/2024/07/la-carte-de-commercant-en-cote-d-ivoire-obligatoire-pour-qui.html', source: 'SECONDARY', status: 'TO_CONFIRM' },
     ],
+    uncertainties: [
+      'Le décret de 2017 désigne l’« Agence Côte d’Ivoire PME », devenue la société d’État « Côte d’Ivoire PME » en 2022 : la reprise de cette mission est à confirmer auprès d’elle.',
+      'Aucun dépôt en ligne de la déclaration ni aucune API e-Entreprenant n’est confirmé : le dépôt suit la procédure indiquée par Côte d’Ivoire PME.',
+      'Plafond de chiffre d’affaires : le décret ivoirien (30, 20 ou 10 millions FCFA) et les seuils OHADA du système minimal de trésorerie (60, 40 ou 30 millions) diffèrent. Le seuil applicable doit être validé par un juriste.',
+      'Publication du décret n° 2017-409 au Journal officiel non vérifiée : la copie consultée est celle du Ministère des PME.',
+      'Carte de commerçant (décret n° 2024-381) : obligation éventuelle pour l’entreprenant à vérifier sur le texte officiel.',
+      'Les pièces de l’article 63 de l’Acte uniforme réellement demandées par Côte d’Ivoire PME sont à confirmer.',
+    ],
+    reserves: [
+      'En Côte d’Ivoire, la déclaration est gratuite et se fait auprès de Côte d’Ivoire PME, qui délivre une attestation de déclaration (décret n° 2017-409, art. 3 et 4).',
+      'Le statut est acquis pour cinq ans, renouvelable (décret n° 2017-409, art. 5).',
+    ],
+    requiresPersonalPhone: true,
+    reviewAboveRevenue: 10_000_000,
     eEntreprenantConfirmed: false,
     revenueThresholds: null,
     legalValidation: 'PENDING',
-    note: 'Pilote. Aucun portail e-Entreprenant de dépôt en ligne ni aucune API n’est confirmé : le dépôt suit la procédure indiquée par Côte d’Ivoire PME. Les sites privés d’entreprenants ne sont pas présentés comme officiels.',
+    note: 'Pilote. Sources vérifiées le 11 novembre 2026. Les points marqués « à confirmer » attendent la validation de LEGALIS AFRICA.',
   },
 };
 
@@ -80,7 +118,7 @@ export function regulatedHint(activity: string): string | null {
 const RESERVES = [
   'Cette orientation ne constitue ni une déclaration officielle ni une autorisation d’exercer.',
   'La déclaration d’activité de l’entreprenant prévue par l’Acte uniforme OHADA est sans frais (art. 62).',
-  'Le plafond de chiffre d’affaires (art. 30, système minimal de trésorerie) est vérifié par un juriste : Sankofa One n’applique aucun montant non validé.',
+  'Le plafond de chiffre d’affaires (art. 30, système minimal de trésorerie) est vérifié par un juriste : Sankofa One n’exclut personne sur un montant non validé.',
   'Le régime fiscal est distinct du statut juridique.',
 ];
 
@@ -108,11 +146,16 @@ export function qualifyEntreprenant(a: Answers): Qualification {
   let review = false;
   if (a.solo === 'UNSURE') { review = true; reasons.push('Tu ne sais pas encore si tu auras des associés : un conseiller vérifiera avec toi.'); }
   if (a.revenue === 'UNKNOWN') { review = true; reasons.push('Ton chiffre d’affaires n’est pas connu : le plafond légal sera vérifié avec toi.'); }
+  const cfg = NATIONAL_CONFIGS[a.country];
+  if (typeof a.revenue === 'number' && cfg?.reviewAboveRevenue != null && a.revenue > cfg.reviewAboveRevenue) { review = true; reasons.push('Ton chiffre d’affaires dépasse le plus bas plafond national : selon ton activité, un juriste vérifiera si le statut reste possible.'); }
   if (a.regulated === 'YES') { review = true; reasons.push('Ton activité demande une autorisation : elle devra être jointe, sinon le dossier ne peut pas être déposé.'); }
   else if (a.regulated === 'UNSURE') { review = true; reasons.push('Ton activité pourrait demander une autorisation : un juriste vérifiera.'); }
   else if (base.regulatedHint) { review = true; reasons.push(`Activité souvent encadrée (${base.regulatedHint}) : un juriste vérifiera si une autorisation est nécessaire.`); }
-  return { ...base, outcome: review ? 'REVIEW' : 'POTENTIAL', title: review ? 'Statut d’entreprenant — vérification nécessaire' : 'Statut d’entreprenant — à confirmer', reasons, reserves: RESERVES, alternatives };
+  return { ...base, outcome: review ? 'REVIEW' : 'POTENTIAL', title: review ? 'Statut d’entreprenant — vérification nécessaire' : 'Statut d’entreprenant — à confirmer', reasons, reserves: [...RESERVES, ...(cfg?.reserves ?? [])], alternatives };
 }
+/** A personal phone number (digits, spaces, dots, dashes, parentheses, optional +), required when the national text asks for one. */
+export const isPhoneNumber = (v: unknown) => typeof v === 'string' && /^\+?[0-9 ().-]{8,20}$/.test(v.trim()) && v.replace(/\D/g, '').length >= 8;
+export const personalPhoneRequired = (country: string) => Boolean(NATIONAL_CONFIGS[country]?.requiresPersonalPhone);
 export const canPrepare = (q: Qualification) => q.outcome === 'POTENTIAL' || q.outcome === 'REVIEW';
 /** An authorization piece is mandatory when the person said the activity needs one (RB-08, FR-07). */
 export const authorizationRequired = (a: Pick<Answers, 'regulated'> | undefined) => a?.regulated === 'YES';
