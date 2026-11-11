@@ -3,8 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createEngine, sha } from '../one/engine.server';
 
 vi.mock('../one/fiscal.server', () => ({ syncBusinessFiscal: vi.fn(async () => undefined) }));
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-let tables: any;
+let tables: Record<string, any[]>;
 const content = new TextEncoder().encode('TEST ONLY - fictional certificate');
 function database(admin: boolean) {
   return {
@@ -26,7 +25,7 @@ function database(admin: boolean) {
         maybeSingle: async () => ({ data: run()[0] ?? null, error: null }),
         then: (resolve: (value: unknown) => void) => Promise.resolve({ data: run(), error: null }).then(resolve),
       };
-      const join = (row: any) => table === 'partner_batch_items' ? { ...row, partner_batches: tables.partner_batches!.find(b => b.id === row.batch_id) } : table === 'memberships' ? { ...row, businesses: tables.businesses!.find(b => b.id === row.business_id) } : row;
+      const join = (row: any) => table === 'partner_batch_items' ? { ...row, partner_batches: tables['partner_batches']!.find(b => b.id === row.batch_id) } : table === 'memberships' ? { ...row, businesses: tables['businesses']!.find(b => b.id === row.business_id) } : row;
       function run() {
         tables[table] ??= [];
         if (inserted) { if (table === 'records') inserted.forEach((r: any) => { r.revision = 0; r.updated_at ??= new Date().toISOString(); }); if (!upserted || table !== 'funnel_events') tables[table]!.push(...inserted); const out = inserted; inserted = undefined; return out; }
@@ -52,18 +51,18 @@ describe('partner batch (B2B2C)', () => {
     await expect(p.handle('POST', '/v2/partner/batches', { label: 'Lot test', billing: 'PARTNER', items: [{ firstName: 'Awa', activity: 'Couture', city: 'Abidjan', intent: 'ALREADY_OPERATING', mandateConfirmed: true }] })).rejects.toMatchObject({ code: 'INVALID_INPUT' });
     const created = await p.handle('POST', '/v2/partner/batches', { label: 'Lot test', billing: 'PARTNER', conventionReference: 'CONV-TEST', items: [{ firstName: 'Awa', activity: 'Couture', city: 'Abidjan', intent: 'ALREADY_OPERATING', mandateConfirmed: true }] }) as any;
     const token = created.links[0].token as string;
-    expect(tables.partner_batch_items![0].token_hash).toBe(await sha(token));
-    expect(JSON.stringify(tables.partner_batch_items)).not.toContain(token); // only the hash is stored
+    expect(tables['partner_batch_items']![0].token_hash).toBe(await sha(token));
+    expect(JSON.stringify(tables['partner_batch_items'])).not.toContain(token); // only the hash is stored
     await expect(p.handle('POST', '/v2/partner-invite/accept', { token })).rejects.toMatchObject({ code: 'INVALID_STATE' });
     const accepted = await u.handle('POST', '/v2/partner-invite/accept', { token }) as any;
     expect(accepted).toMatchObject({ intent: 'ALREADY_OPERATING', country: 'CI' });
     const intake = { correlationId: '3f2b8c1e-4d5a-4b6c-9d7e-1a2b3c4d5e6f', batchItem: accepted.itemId, channel: 'web' };
     await expect(u.handle('POST', '/v2/businesses', { name: 'Atelier Awa', legalForm: 'EI', country: 'SN', activity: 'Couture', city: 'Abidjan', intake })).rejects.toMatchObject({ code: 'COUNTRY_MISMATCH' });
     const biz = await u.handle('POST', '/v2/businesses', { name: 'Atelier Awa', legalForm: 'EI', country: 'CI', activity: 'Couture', city: 'Abidjan', intake }) as any;
-    const row = tables.businesses!.find(b => b.id === biz.id)!;
+    const row = tables['businesses']!.find(b => b.id === biz.id)!;
     expect(row).toMatchObject({ referrer_partner_id: 'p1', onboarding_channel: 'partner', initial_intent: 'ALREADY_OPERATING' });
-    expect(tables.partner_batch_items![0]).toMatchObject({ status: 'LINKED', business_id: biz.id });
-    expect(tables.memberships!.filter(m => m.business_id === biz.id).map(m => m.user_id)).toEqual(['u1']); // no partner access to the vault
+    expect(tables['partner_batch_items']![0]).toMatchObject({ status: 'LINKED', business_id: biz.id });
+    expect(tables['memberships']!.filter(m => m.business_id === biz.id).map(m => m.user_id)).toEqual(['u1']); // no partner access to the vault
     const batches = await p.handle('GET', '/v2/partner/batches', undefined) as any[];
     expect(batches[0].items[0]).toEqual({ id: accepted.itemId, firstName: 'Awa', activity: 'Couture', city: 'Abidjan', intent: 'ALREADY_OPERATING', stage: 'ACCOUNT', stageLabel: 'Compte créé' });
     await expect(createEngine(database(false) as never, { id: 'u2', name: 'Other', email: 'o@example.com' }).handle('POST', '/v2/partner-invite/accept', { token })).rejects.toMatchObject({ status: 404 });
@@ -73,9 +72,9 @@ describe('partner batch (B2B2C)', () => {
 describe('already registered company', () => {
   it('goes from the client’s certificate to a staff-verified official proof, never through internal approval', async () => {
     const bid = '11111111-1111-4111-8111-111111111111', doc = '22222222-2222-4222-8222-222222222222';
-    tables.businesses!.push({ id: bid, name: 'TEST SARL', country: 'CI', legal_form: 'SARL', activity: 'Commerce', city: 'Abidjan', initial_intent: 'ALREADY_REGISTERED' });
-    tables.memberships!.push({ user_id: 'u1', business_id: bid, role: 'OWNER' });
-    tables.documents!.push({ id: doc, business_id: bid, category: 'Entreprise', checksum: await sha(content), storage_path: doc, name: 'RCCM test.pdf' });
+    tables['businesses']!.push({ id: bid, name: 'TEST SARL', country: 'CI', legal_form: 'SARL', activity: 'Commerce', city: 'Abidjan', initial_intent: 'ALREADY_REGISTERED' });
+    tables['memberships']!.push({ user_id: 'u1', business_id: bid, role: 'OWNER' });
+    tables['documents']!.push({ id: doc, business_id: bid, category: 'Entreprise', checksum: await sha(content), storage_path: doc, name: 'RCCM test.pdf' });
     const u = createEngine(database(false) as never, entrepreneur);
     const staff = createEngine(database(true) as never, staffActor);
     const claim = await u.handle('POST', `/v2/businesses/${bid}/registration-claim`, { reference: 'CI-ABJ-TEST-B-1', documentId: doc }) as any;
