@@ -1,0 +1,20 @@
+import { createServerFn } from '@tanstack/react-start';
+import { z } from 'zod';
+
+/** Public preview of a partner-batch invitation: only what the link holder needs to decide; no account data. */
+export const getBatchInvite = createServerFn({ method: 'GET' })
+  .inputValidator((d: unknown) => z.object({ token: z.string().min(20).max(80).regex(/^[A-Za-z0-9_-]+$/) }).parse(d))
+  .handler(async ({ data }) => {
+    const { sha } = await import('./engine.server');
+    const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+    const { data: item } = await supabaseAdmin.from('partner_batch_items').select('first_name, activity, city, status, expires_at, partner_batches(partner_user_id, country, billing)').eq('token_hash', await sha(data.token)).maybeSingle();
+    const batch = (item as { partner_batches?: { partner_user_id: string; country: string; billing: string } } | null)?.partner_batches;
+    if (!item || !batch || item.status === 'CANCELLED') return { ok: false as const };
+    const { data: partner } = await supabaseAdmin.from('partner_applications').select('organization, profession, status').eq('user_id', batch.partner_user_id).maybeSingle();
+    if (partner?.status !== 'APPROVED') return { ok: false as const };
+    return {
+      ok: true as const, firstName: item.first_name, activity: item.activity, city: item.city, country: batch.country,
+      organization: partner.organization, profession: partner.profession, partnerBilled: batch.billing === 'PARTNER',
+      expired: item.status === 'INVITED' && Date.parse(item.expires_at) < Date.now(), used: item.status !== 'INVITED',
+    };
+  });
