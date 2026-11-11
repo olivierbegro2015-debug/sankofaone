@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { authorityShort, journeyDetails, receiveDocs } from './countryJourney';
+import './v5/homeStrings';
+import './v5/strings';
 
 const labels = (c: string) => receiveDocs(c).map(d => d.label);
 
