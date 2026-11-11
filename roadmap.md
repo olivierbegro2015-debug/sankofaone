@@ -352,3 +352,13 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] Tester le parcours de formalisation sur plusieurs pays (étapes, pièces, traductions)
 - [ ] Corriger les écarts avec les règles vérifiées par pays
 - [ ] Revue complète de l’application (erreurs, sécurité, traductions, pages)
+
+## Cahier SANKOFA ONE × e-Entreprenant (11 nov.) — lot 1, mode A
+- [ ] Statut d'entreprenant (personne physique, OHADA) ajouté au choix « Formaliser mon activité », sans retirer EI/SARL/SAS/OSC
+- [ ] Orientation en 5 questions (pays, activité, seul/associés, CA indicatif, autorisation) avec « Je ne sais pas », règles datées et versionnées, motifs et réserves
+- [ ] Hors OHADA : pas de statut OHADA ; associés : parcours société ; activité réglementée / CA inconnu : « à vérifier »
+- [ ] Dossier entreprenant : brouillon dans « Mes démarches », pièces conditionnelles, récapitulatif, consentement de transmission distinct, déclaration gratuite séparée des prestations
+- [ ] Mode A : redirection vers le lien officiel vérifié, statut « redirigé » jamais « déposé » ; modes API désactivés côté serveur
+- [ ] Back-office : statut Sankofa / canal / statut officiel / justificatif vérifié séparés, exceptions
+- [ ] Tests des cas T01–T20 applicables au mode A + captures 360 px et ordinateur
+- [ ] Reprendre ensuite la revue pays et application
