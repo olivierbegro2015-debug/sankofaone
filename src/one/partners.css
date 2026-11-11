@@ -41,3 +41,5 @@
 .pb-batch summary { cursor: pointer; }
 .pb-batch li > span:first-child { flex: 1 1 200px; }
 .pb-batch small { color: var(--c5-muted, var(--one-muted)); }
+.pb-mandate { display: flex !important; flex-direction: row !important; align-items: flex-start; gap: 10px; margin: 10px 0; font-weight: 600; }
+.pb-mandate input { width: 18px; height: 18px; margin-top: 2px; flex: none; }

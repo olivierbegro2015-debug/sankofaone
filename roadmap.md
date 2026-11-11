@@ -339,11 +339,11 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Accueil « / » : contenu du pays choisi (pas de CEPICI hors Côte d'Ivoire)
 
 ## Cahier additionnel V5.1 — lot 2 (11 nov.)
-- [ ] Parcours ultra-simplifié conforme par pays (guichet exact, pièces, étapes nationales)
-- [ ] Tableau pays × service × canal (back-office)
-- [ ] Inscription des partenaires par lots (mandats individuels, facturation sans doublon, suivi sans accès aux autres clients)
-- [ ] Suivi client J7 / J30 / J90 + indicateurs activation J30 et rétention J90
-- [ ] Export CSV contrôlé et journalisé
-- [ ] Vérification des entreprises déjà enregistrées (preuve contrôlée par l'équipe)
-- [ ] Abonnements 5 000 / 15 000 FCFA proposés dans les 54 pays, en monnaie locale, activés dès le paiement confirmé
-- [ ] Tests + vérification navigateur, sans publier
+- [x] Parcours ultra-simplifié conforme par pays (guichet exact, pièces, étapes nationales)
+- [x] Tableau pays × service × canal (back-office)
+- [x] Inscription des partenaires par lots (mandats individuels, facturation sans doublon, suivi sans accès aux autres clients)
+- [x] Suivi client J7 / J30 / J90 + indicateurs activation J30 et rétention J90
+- [x] Export CSV contrôlé et journalisé
+- [x] Vérification des entreprises déjà enregistrées (preuve contrôlée par l'équipe)
+- [x] Abonnements 5 000 / 15 000 FCFA proposés dans les 54 pays, en monnaie locale, activés dès le paiement confirmé
+- [x] Tests + vérification navigateur, sans publier
