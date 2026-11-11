@@ -23,6 +23,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SimulateurRouteImport } from './routes/simulateur'
 import { Route as WhatsappRouteImport } from './routes/whatsapp'
 import { Route as EntrepriseIdRouteImport } from './routes/entreprise.$id'
+import { Route as LotTokenRouteImport } from './routes/lot.$token'
 import { Route as PartageTokenRouteImport } from './routes/partage.$token'
 import { Route as PaysIndexRouteImport } from './routes/pays.index'
 import { Route as PaysCodeRouteImport } from './routes/pays.$code'
@@ -104,6 +105,11 @@ const EntrepriseIdRoute = EntrepriseIdRouteImport.update({
   path: '/entreprise/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LotTokenRoute = LotTokenRouteImport.update({
+  id: '/lot/$token',
+  path: '/lot/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PartageTokenRoute = PartageTokenRouteImport.update({
   id: '/partage/$token',
   path: '/partage/$token',
@@ -173,6 +179,7 @@ export interface FileRoutesByFullPath {
   '/simulateur': typeof SimulateurRoute
   '/whatsapp': typeof WhatsappRoute
   '/entreprise/$id': typeof EntrepriseIdRoute
+  '/lot/$token': typeof LotTokenRoute
   '/partage/$token': typeof PartageTokenRoute
   '/pays/$code': typeof PaysCodeRoute
   '/signer/$token': typeof SignerTokenRoute
@@ -199,6 +206,7 @@ export interface FileRoutesByTo {
   '/simulateur': typeof SimulateurRoute
   '/whatsapp': typeof WhatsappRoute
   '/entreprise/$id': typeof EntrepriseIdRoute
+  '/lot/$token': typeof LotTokenRoute
   '/partage/$token': typeof PartageTokenRoute
   '/pays/$code': typeof PaysCodeRoute
   '/signer/$token': typeof SignerTokenRoute
@@ -226,6 +234,7 @@ export interface FileRoutesById {
   '/simulateur': typeof SimulateurRoute
   '/whatsapp': typeof WhatsappRoute
   '/entreprise/$id': typeof EntrepriseIdRoute
+  '/lot/$token': typeof LotTokenRoute
   '/partage/$token': typeof PartageTokenRoute
   '/pays/$code': typeof PaysCodeRoute
   '/signer/$token': typeof SignerTokenRoute
@@ -254,6 +263,7 @@ export interface FileRouteTypes {
     | '/simulateur'
     | '/whatsapp'
     | '/entreprise/$id'
+    | '/lot/$token'
     | '/partage/$token'
     | '/pays/$code'
     | '/signer/$token'
@@ -280,6 +290,7 @@ export interface FileRouteTypes {
     | '/simulateur'
     | '/whatsapp'
     | '/entreprise/$id'
+    | '/lot/$token'
     | '/partage/$token'
     | '/pays/$code'
     | '/signer/$token'
@@ -306,6 +317,7 @@ export interface FileRouteTypes {
     | '/simulateur'
     | '/whatsapp'
     | '/entreprise/$id'
+    | '/lot/$token'
     | '/partage/$token'
     | '/pays/$code'
     | '/signer/$token'
@@ -333,6 +345,7 @@ export interface RootRouteChildren {
   SimulateurRoute: typeof SimulateurRoute
   WhatsappRoute: typeof WhatsappRoute
   EntrepriseIdRoute: typeof EntrepriseIdRoute
+  LotTokenRoute: typeof LotTokenRoute
   PartageTokenRoute: typeof PartageTokenRoute
   PaysCodeRoute: typeof PaysCodeRoute
   SignerTokenRoute: typeof SignerTokenRoute
@@ -445,6 +458,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EntrepriseIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/lot/$token': {
+      id: '/lot/$token'
+      path: '/lot/$token'
+      fullPath: '/lot/$token'
+      preLoaderRoute: typeof LotTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/partage/$token': {
       id: '/partage/$token'
       path: '/partage/$token'
@@ -533,6 +553,7 @@ const rootRouteChildren: RootRouteChildren = {
   SimulateurRoute: SimulateurRoute,
   WhatsappRoute: WhatsappRoute,
   EntrepriseIdRoute: EntrepriseIdRoute,
+  LotTokenRoute: LotTokenRoute,
   PartageTokenRoute: PartageTokenRoute,
   PaysCodeRoute: PaysCodeRoute,
   SignerTokenRoute: SignerTokenRoute,
