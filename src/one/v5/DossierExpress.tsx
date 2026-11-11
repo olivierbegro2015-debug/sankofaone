@@ -17,6 +17,7 @@ import type { UiLang } from '../i18n';
 import type { Business, DocumentItem, RecordItem } from '../types';
 import { SeatLease } from './SeatLease';
 import '../formalityTerms';
+import '../entreprenantTerms';
 import { ENTREPRENANT_FORM, type Qualification } from '../entrepreneurStatus';
 import { contactError, expressPieces, expressResumeStep, linkedDocument, PIECE_BADGE, submitBlockers, type PieceStatus } from './express';
 

@@ -1,5 +1,6 @@
 // CDC e-Entreprenant WEB/MOBILE 05: Sankofa status, channel and official status shown separately (§ 7.1).
 // Mode A: the official site opens in a new tab and the dossier becomes « redirigé », never « déposé ».
+import '../entreprenantTerms';
 import { useState } from 'react';
 import { ExternalLink, LoaderCircle, Upload } from 'lucide-react';
 import { request } from '../api';

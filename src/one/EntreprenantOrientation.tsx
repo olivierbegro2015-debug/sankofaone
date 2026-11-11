@@ -1,5 +1,6 @@
 // CDC e-Entreprenant WEB/MOBILE 02–03: five questions, one at a time, autosaved, with « Je ne sais pas »,
 // then an explainable result that never claims an official status.
+import './entreprenantTerms';
 import { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, MessageCircle, ShieldCheck } from 'lucide-react';
 import { L } from './appI18n';
