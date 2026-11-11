@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createEngine, sha } from '../one/engine.server';
 
 vi.mock('../one/fiscal.server', () => ({ syncBusinessFiscal: vi.fn(async () => undefined) }));
-let tables: Record<string, any[]>;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+let tables: any;
 const content = new TextEncoder().encode('TEST ONLY - fictional certificate');
 function database(admin: boolean) {
   return {
