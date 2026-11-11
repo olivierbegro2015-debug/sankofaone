@@ -45,10 +45,10 @@ export function simulate(a: Answers): SimResult {
   if (a.goal === 'INVESTORS') { recommended = solo ? 'SASU' : 'SAS'; alternative = solo ? 'SARLU' : 'SARL'; reasons.push('Tu veux accueillir des investisseurs : la SAS offre des statuts souples (AUSCGIE).', 'La responsabilité est limitée à tes apports.'); }
   else if (a.goal === 'SIMPLE' && solo) { recommended = 'EI'; alternative = 'SARLU'; reasons.push('Seul(e) et pour démarrer simplement : l’entreprise individuelle est la plus légère.', 'Attention : tes biens personnels ne sont pas séparés.'); }
   else if (a.goal === 'PARTNERS' || !solo) { recommended = 'SARL'; alternative = 'SAS'; reasons.push('À plusieurs : la SARL est la forme la plus utilisée dans l’espace OHADA.', 'Chaque associé n’est engagé qu’à hauteur de ses apports.'); }
-  else { recommended = 'SARLU'; alternative = 'SASU'; reasons.push('Tu veux protéger ton patrimoine : la SARL unipersonnelle limite ton responsabilité.', 'Tu restes seul(e) maître de ton entreprise.'); }
+  else { recommended = 'SARLU'; alternative = 'SASU'; reasons.push('Tu veux protéger ton patrimoine : la SARL unipersonnelle limite ta responsabilité.', 'Tu restes seul(e) maître de ton entreprise.'); }
   if (a.team === 'UNSURE') reasons.push('Tu ne sais pas encore si tu seras seul(e) : une forme évolutive te laisse le choix plus tard.');
   else if (a.activity === 'AGRI') reasons.push('Agriculture / élevage : une société coopérative (OHADA) peut aussi être étudiée.');
-  else reasons.push('Le budget seul ne fixe ni la forme ni le capital : il sera confirmé avec tu.');
+  else reasons.push('Le budget seul ne fixe ni la forme ni le capital : il sera confirmé avec toi.');
   const review = a.country === 'OHADA' || a.activity === 'OTHER';
   if (review) reasons.push('Ton pays ou ton activité demande une vérification complémentaire par un juriste.');
   const steps = ['Créer ton ONE ID', 'Déposer ta CNI ou passeport dans le coffre', 'Nous préparons les statuts, le bail et les formulaires', 'Dépôt au guichet unique après validation du dossier'];
