@@ -62,6 +62,27 @@ export type Database = {
         }
         Relationships: []
       }
+      ai_usage: {
+        Row: {
+          count: number
+          day: string
+          feature: string
+          subject: string
+        }
+        Insert: {
+          count?: number
+          day?: string
+          feature: string
+          subject: string
+        }
+        Update: {
+          count?: number
+          day?: string
+          feature?: string
+          subject?: string
+        }
+        Relationships: []
+      }
       api_clients: {
         Row: {
           agreement_reference: string | null
@@ -192,6 +213,109 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "api_request_log_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "api_clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      api_submission_events: {
+        Row: {
+          actor: string
+          created_at: string
+          detail: string | null
+          event: string
+          id: number
+          submission_id: string
+        }
+        Insert: {
+          actor: string
+          created_at?: string
+          detail?: string | null
+          event: string
+          id?: number
+          submission_id: string
+        }
+        Update: {
+          actor?: string
+          created_at?: string
+          detail?: string | null
+          event?: string
+          id?: number
+          submission_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "api_submission_events_submission_id_fkey"
+            columns: ["submission_id"]
+            isOneToOne: false
+            referencedRelation: "api_submissions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      api_submissions: {
+        Row: {
+          business_id: string | null
+          claim_token_hash: string
+          client_id: string
+          consent: Json
+          country: string
+          created_at: string
+          decided_at: string | null
+          expires_at: string
+          external_ref: string
+          id: string
+          kind: string
+          payload: Json | null
+          payload_hash: string
+          progress_shared: boolean
+          record_id: string | null
+          status: string
+          user_id: string | null
+        }
+        Insert: {
+          business_id?: string | null
+          claim_token_hash: string
+          client_id: string
+          consent: Json
+          country: string
+          created_at?: string
+          decided_at?: string | null
+          expires_at: string
+          external_ref: string
+          id?: string
+          kind: string
+          payload?: Json | null
+          payload_hash: string
+          progress_shared?: boolean
+          record_id?: string | null
+          status?: string
+          user_id?: string | null
+        }
+        Update: {
+          business_id?: string | null
+          claim_token_hash?: string
+          client_id?: string
+          consent?: Json
+          country?: string
+          created_at?: string
+          decided_at?: string | null
+          expires_at?: string
+          external_ref?: string
+          id?: string
+          kind?: string
+          payload?: Json | null
+          payload_hash?: string
+          progress_shared?: boolean
+          record_id?: string | null
+          status?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "api_submissions_client_id_fkey"
             columns: ["client_id"]
             isOneToOne: false
             referencedRelation: "api_clients"
@@ -1600,6 +1724,7 @@ export type Database = {
           id: string
           phone: string
           purpose: string
+          session_id: string | null
           user_id: string
         }
         Insert: {
@@ -1611,6 +1736,7 @@ export type Database = {
           id?: string
           phone: string
           purpose: string
+          session_id?: string | null
           user_id: string
         }
         Update: {
@@ -1622,6 +1748,7 @@ export type Database = {
           id?: string
           phone?: string
           purpose?: string
+          session_id?: string | null
           user_id?: string
         }
         Relationships: []
@@ -1668,6 +1795,24 @@ export type Database = {
           session_id?: string
           user_id?: string
           verified_at?: string
+        }
+        Relationships: []
+      }
+      translation_cache: {
+        Row: {
+          cache_key: string
+          content: Json
+          created_at: string
+        }
+        Insert: {
+          cache_key: string
+          content: Json
+          created_at?: string
+        }
+        Update: {
+          cache_key?: string
+          content?: Json
+          created_at?: string
         }
         Relationships: []
       }
@@ -1935,6 +2080,17 @@ export type Database = {
           ok: boolean
         }[]
       }
+      consume_sms_code: {
+        Args: {
+          _hash: string
+          _id: string
+          _max: number
+          _purpose: string
+          _session: string
+          _user: string
+        }
+        Returns: string
+      }
       consume_wa_login_challenge: {
         Args: { p_hash: string; p_id: string; p_nonce_hash: string }
         Returns: {
@@ -1986,6 +2142,11 @@ export type Database = {
         }
         Returns: undefined
       }
+      reserve_ai_usage: {
+        Args: { _feature: string; _limit: number; _subject: string }
+        Returns: boolean
+      }
+      second_step_ok: { Args: never; Returns: boolean }
     }
     Enums: {
       app_role: "admin" | "client"

@@ -372,3 +372,8 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Back-office : applications connectées et état des connexions
 - [x] Tests
 - [ ] Envoi des alertes partenaires toutes les 5 minutes : à planifier quand la première application partenaire sera signée (sinon envoi quotidien)
+
+## Revue sécurité « niveau militaire » + API d'envoi de prospects/dossiers (11 nov.)
+- [ ] API entrante : prospects et dossiers envoyés par des applications partenaires autorisées (consentement explicite, validation, journal, jamais de dépôt officiel automatique)
+- [ ] Revue complète : sécurité, conformité, automatisations, parcours client
+- [ ] Tests + vérification
