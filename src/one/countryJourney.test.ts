@@ -55,4 +55,3 @@ describe('creation steps per country', () => {
     setAppLang('fr');
   });
 });
-});
