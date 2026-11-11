@@ -54,7 +54,7 @@ describe('déclaration d’entreprenant (mode A)', () => {
     await expect(u.handle('POST', '/v2/businesses', { ...body, entreprenant: { ...answers, country: 'SN' } })).rejects.toMatchObject({ code: 'COUNTRY_MISMATCH' });
     const biz = await u.handle('POST', '/v2/businesses', { ...body, entreprenant: answers }) as any; // T01
     const rec = tables['records']!.find(r => r.business_id === biz.id)!;
-    expect(rec).toMatchObject({ kind: 'formalizations', status: 'DRAFT', data: { origin: 'ENTREPRENANT_DECLARATION', legalForm: 'ENTREPRENANT', qualification: { outcome: 'POTENTIAL', ruleset: 'ENT-OHADA-2026-11-11' } } });
+    expect(rec).toMatchObject({ kind: 'formalizations', status: 'DRAFT', data: { origin: 'ENTREPRENANT_DECLARATION', legalForm: 'ENTREPRENANT', qualification: { outcome: 'POTENTIAL', ruleset: 'ENT-OHADA-2026-11-11.2' } } });
     await expect(u.handle('POST', `/v2/businesses/${biz.id}/formalizations`, { title: 'Autre', data: {} })).rejects.toMatchObject({ code: 'ENTREPRENANT_DOSSIER_EXISTS' }); // no duplicate
     // The server-written qualification cannot be overwritten from the browser.
     await expect(u.handle('PATCH', `/v2/businesses/${biz.id}/formalizations/${rec.id}`, { data: { qualification: { outcome: 'POTENTIAL' } } })).rejects.toMatchObject({ status: 400 });
