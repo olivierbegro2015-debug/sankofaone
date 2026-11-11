@@ -8,14 +8,14 @@ import { COMPANY } from './legal';
 import { QUESTIONS, REGULATED_OPTIONS, SOLO_OPTIONS, canPrepare, qualifyEntreprenant, sanitizeAnswers, type Answers, type Solo, type YesNo } from './entrepreneurStatus';
 
 export const ORIENTATION_KEY = 'sankofa.entreprenant.v1';
-type Draft = { step: number; answers: Partial<Answers> };
+type Draft = { step: number; answers: { [K in keyof Answers]?: Answers[K] | undefined } };
 
 export function readOrientation(): Answers | null {
   try { const d = JSON.parse(localStorage.getItem(ORIENTATION_KEY) ?? 'null') as Draft | null; return d ? sanitizeAnswers(d.answers) : null; } catch { return null; }
 }
 export function clearOrientation() { try { localStorage.removeItem(ORIENTATION_KEY); } catch { /* ignore */ } }
 
-type Props = { initialCountry?: string; onPrepare: (answers: Answers) => void; onChooseForm?: (form: string, answers: Partial<Answers>) => void; prepareLabel?: string };
+type Props = { initialCountry?: string; onPrepare: (answers: Answers) => void; onChooseForm?: (form: string, answers: Draft['answers']) => void; prepareLabel?: string };
 
 export function EntreprenantOrientation({ initialCountry = 'CI', onPrepare, onChooseForm, prepareLabel }: Props) {
   const [draft, setDraft] = useState<Draft>({ step: 0, answers: { country: initialCountry } });
@@ -29,7 +29,7 @@ export function EntreprenantOrientation({ initialCountry = 'CI', onPrepare, onCh
   useEffect(() => { if (loaded) try { localStorage.setItem(ORIENTATION_KEY, JSON.stringify(draft)); } catch { /* ignore */ } }, [draft, loaded]);
 
   const a = draft.answers;
-  const set = (patch: Partial<Answers>, next?: number) => setDraft(d => ({ step: next ?? d.step, answers: { ...d.answers, ...patch } }));
+  const set = (patch: Draft['answers'], next?: number) => setDraft(d => ({ step: next ?? d.step, answers: { ...d.answers, ...patch } }));
   const go = (step: number) => setDraft(d => ({ ...d, step }));
   const complete = sanitizeAnswers(a);
   const result = draft.step >= 5 && complete ? qualifyEntreprenant(complete) : null;
@@ -63,7 +63,7 @@ export function EntreprenantOrientation({ initialCountry = 'CI', onPrepare, onCh
   return <section className="c5-panel ent-orientation" aria-labelledby="ent-q">
     <p className="c5-eyebrow">{L('Question')} {step + 1}/5 · {L('Réponses enregistrées automatiquement')}</p>
     <div className="ent-progress" aria-hidden="true"><span style={{ width: `${(step + 1) * 20}%` }} /></div>
-    <h2 id="ent-q" className="c5-panel-title">{L(QUESTIONS[step])}</h2>
+    <h2 id="ent-q" className="c5-panel-title">{L(QUESTIONS[step] ?? '')}</h2>
     {step === 0 && <label className="c5-field">{L('Pays')}<select value={a.country ?? ''} onChange={e => set({ country: e.target.value })}>{[...COUNTRIES].sort((x, y) => x.name.localeCompare(y.name, 'fr')).map(c => <option key={c.code} value={c.code}>{c.name}</option>)}</select></label>}
     {step === 1 && <label className="c5-field">{L('Ton activité en quelques mots')}<input value={a.activity ?? ''} maxLength={400} onChange={e => set({ activity: e.target.value })} placeholder={L('Ex. vente de pagnes, couture, réparation de téléphones')} /></label>}
     {step === 2 && choice<Solo>(SOLO_OPTIONS, a.solo, v => set({ solo: v }, 3))}

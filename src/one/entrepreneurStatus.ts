@@ -121,7 +121,7 @@ const pick = <T extends string>(v: unknown, list: readonly T[]): T | undefined =
 /** Keeps only the five known answers; returns null when one is missing (never guessed). */
 export function sanitizeAnswers(raw: unknown): Answers | null {
   if (!raw || typeof raw !== 'object') return null;
-  const r = raw as Record<string, unknown>;
+  const r = raw as Partial<Record<'country' | 'activity' | 'solo' | 'regulated' | 'revenue', unknown>>;
   const country = typeof r.country === 'string' && /^[A-Z]{2}$/.test(r.country) ? r.country : undefined;
   const activity = typeof r.activity === 'string' ? r.activity.trim().slice(0, 400) : '';
   const solo = pick(r.solo, ['ALONE', 'PARTNERS', 'UNSURE'] as const);

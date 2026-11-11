@@ -25,7 +25,7 @@ function EntreprenantPage() {
     const q = new URLSearchParams(window.location.search).get('pays')?.toUpperCase();
     setCountry(q && COUNTRIES.some(c => c.code === q) ? q : publicCountry || 'CI');
   }, [publicCountry]);
-  const cfg = NATIONAL_CONFIGS.CI!;
+  const cfg = NATIONAL_CONFIGS['CI']!;
   return <PublicShell active="create">
     <C5Head eyebrow={L('Formaliser mon activité')} title={L('Le statut d’entreprenant te convient-il ?')} sub={L('Cinq questions simples, une à la fois. Tes réponses restent sur ton téléphone tant que tu ne crées pas ton compte.')} />
     {country && <EntreprenantOrientation key={country} initialCountry={country} onPrepare={() => { window.location.href = '/?structure=ENTREPRENANT'; }} />}
