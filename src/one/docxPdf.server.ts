@@ -53,7 +53,6 @@ export async function docxToPdf(docx: Uint8Array, title: string, footer = 'Proje
     if (header && arabic && ARABIC.test(header)) drawRtl(page, unitsOf(header, font), W - M, H - 32, 7, arabic.widthOfTextAtSize(' ', 7), GREY);
     else if (header) page.drawText(clean(header, font).slice(0, 110), { x: M, y: H - 32, size: 7, font, color: GREY });
   };
-  newPage();
   // Right-to-left lines: Arabic words are shaped by fontkit (already in visual order); consecutive Latin words or
   // numbers stay one left-to-right run in Helvetica. Units are laid out from the right margin.
   type Unit = { t: string; f: PDFFont; join: boolean };
@@ -73,6 +72,7 @@ export async function docxToPdf(docx: Uint8Array, title: string, footer = 'Proje
   const drawRtl = (p: PDFPage, l: Unit[], x: number, y0: number, size: number, space: number, color: ReturnType<typeof rgb>) => {
     l.forEach((u, i) => { if (i && !u.join) x -= space; const w = u.f.widthOfTextAtSize(u.t, size); x -= w; p.drawText(u.t, { x, y: y0, size, font: u.f, color }); });
   };
+  newPage(); // after the RTL helpers it uses for Arabic page headers
   const writeRtl = (text: string, size: number, f: PDFFont, color = INK, center = false, before = 0, after = 4) => {
     y -= before;
     const max = W - 2 * M; const lines: Unit[][] = []; let line: Unit[] = [];

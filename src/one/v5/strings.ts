@@ -118,4 +118,8 @@ addTranslations({
   'Clarté': ['Clarity', 'Clareza', 'Claridad', 'وضوح'],
   'Tissage': ['Weave', 'Tecelagem', 'Tejido', 'نسيج'],
   'Horizon': ['Horizon', 'Horizonte', 'Horizonte', 'أفق'],
+  'Pourquoi ?': ['Why?', 'Porquê?', '¿Por qué?', 'لماذا؟'],
+  'Pourquoi': ['Why', 'Porquê', 'Por qué', 'لماذا'],
+  'Données': ['Data', 'Dados', 'Datos', 'البيانات'],
+  'Durée': ['Duration', 'Duração', 'Duración', 'المدة'],
 });

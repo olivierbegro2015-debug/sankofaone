@@ -322,4 +322,8 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] « Créer une association / ONG » dans Créer ; retirer le titre Découvrir
 - [x] Page pays dans la langue officielle + traduction automatique des contenus nationaux dans les autres langues
 - [ ] Retirer « Liste nationale à confirmer… » et « Formulaires, timbres… à confirmer » pour l'OHADA hors CI
-- [ ] Vérifier/corriger les traductions automatiques de toutes les pages pays
+- [x] Vérifier/corriger les traductions automatiques de toutes les pages pays
+
+## Demande du 11 nov.
+- [x] Niveau de service : « Sankofa One prépare ton dossier et le dépose pour toi, soit en dossier physique, soit par la voie numérique » + « Dépôt automatique en ligne ou en physique » sur toutes les pages pays
+- [x] Finaliser toutes les corrections en cours : traduction automatique de l'interface (EN/PT/ES/AR), en-tête des documents générés hors Côte d'Ivoire, tests
