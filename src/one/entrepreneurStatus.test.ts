@@ -1,6 +1,6 @@
 // CDC e-Entreprenant — orientation rules (T01–T05, T16), pieces (T03), statuses (T10, T14), mode A only.
 import { describe, expect, it } from 'vitest';
-import { ENTREPRENANT_RULESET, canPrepare, entreprenantStatus, qualifyEntreprenant, sanitizeAnswers, type Answers } from './entrepreneurStatus';
+import { ENTREPRENANT_RULESET, NATIONAL_CONFIGS, canPrepare, entreprenantStatus, qualifyEntreprenant, sanitizeAnswers, type Answers } from './entrepreneurStatus';
 import { effectiveMode, integrationMode } from './ciEEntreprenant';
 import { entreprenantPieces, submitBlockers } from './v5/express';
 import { formalizationNextAction } from './compliance';
@@ -24,7 +24,7 @@ describe('orientation entreprenant', () => {
   it('T03 · activité réglementée : vérification et autorisation exigée', () => {
     expect(qualifyEntreprenant({ ...base, regulated: 'YES' }).outcome).toBe('REVIEW');
     expect(qualifyEntreprenant({ ...base, activity: 'Pharmacie de quartier' }).outcome).toBe('REVIEW');
-    const data = { qualification: { answers: { ...base, regulated: 'YES' } }, companyName: 'X', activity: 'X', address: 'X', manager: 'X', legalForm: 'ENTREPRENANT', identityDocumentId: 'd1' };
+    const data = { qualification: { answers: { ...base, regulated: 'YES' } }, companyName: 'X', activity: 'X', address: 'X', manager: 'X', contact: '+225 07 00 00 00 00', legalForm: 'ENTREPRENANT', identityDocumentId: 'd1' };
     const docs = [{ id: 'd1', category: 'Identité' }] as never;
     expect(entreprenantPieces(data, docs).find(p => p.key === 'authorizationDocumentId')?.status).toBe('TO_PROVIDE');
     expect(submitBlockers({ status: 'DRAFT', data } as never, 'ENTREPRENANT', docs)).toEqual(['Ajoute l’autorisation d’exercer ton activité.']);
@@ -73,5 +73,32 @@ describe('mode A et statuts séparés', () => {
   it('après validation interne, seule la preuve contrôlée par l’équipe suit (pas de dépôt Sankofa)', () => {
     expect(formalizationNextAction('APPROVED', 'ENTREPRENANT_DECLARATION')).toBe('OFFICIAL_PROOF_RECORDED');
     expect(formalizationNextAction('IN_REVIEW', 'ENTREPRENANT_DECLARATION')).toBeNull();
+  });
+});
+
+describe('sources juridiques Côte d’Ivoire (décret n° 2017-409)', () => {
+  const ci = NATIONAL_CONFIGS['CI']!;
+  it('désigne Côte d’Ivoire PME, son site officiel et l’attestation de déclaration', () => {
+    expect(ci.authority).toContain('décret n° 2017-409');
+    expect(ci.officialUrl).toBe('https://cipme.ci/');
+    expect(ci.receiptName).toBe('attestation de déclaration');
+    expect(ci.legalBasis.map(r => r.url)).not.toContain('https://www.commerce.gouv.ci/decret-sur-le-statut-de-lentreprenant/'); // page disparue (404)
+  });
+  it('cite le décret sur sa source primaire et garde les points incertains signalés', () => {
+    expect(ci.legalBasis.filter(r => r.ref.startsWith('Décret n° 2017-409')).every(r => r.source === 'PRIMARY' && r.url.startsWith('https://pme.gouv.ci/'))).toBe(true);
+    expect(ci.legalBasis.find(r => r.ref.includes('2024-381'))).toMatchObject({ status: 'TO_CONFIRM', source: 'SECONDARY' });
+    expect(ci.uncertainties.some(u => u.includes('30, 20 ou 10 millions') && u.includes('60, 40 ou 30 millions'))).toBe(true);
+    expect(ci.revenueThresholds).toBeNull();
+  });
+  it('au-delà de 10 millions FCFA, vérification seulement, jamais d’exclusion', () => {
+    expect(qualifyEntreprenant({ ...base, revenue: 10_000_000 }).outcome).toBe('POTENTIAL');
+    expect(qualifyEntreprenant({ ...base, revenue: 25_000_000 }).outcome).toBe('REVIEW');
+    expect(canPrepare(qualifyEntreprenant({ ...base, revenue: 80_000_000 }))).toBe(true);
+  });
+  it('exige un téléphone personnel avant l’envoi (art. 2)', () => {
+    const data = { qualification: { answers: base }, companyName: 'X', activity: 'X', address: 'X', manager: 'X', contact: 'awa@example.com', legalForm: 'ENTREPRENANT', identityDocumentId: 'd1' };
+    const docs = [{ id: 'd1', category: 'Identité' }] as never;
+    expect(submitBlockers({ status: 'DRAFT', data } as never, 'ENTREPRENANT', docs)).toEqual(['Indique ton numéro de téléphone personnel, à ton nom.']);
+    expect(submitBlockers({ status: 'DRAFT', data: { ...data, contact: '07 00 00 00 00' } } as never, 'ENTREPRENANT', docs)).toEqual([]);
   });
 });
