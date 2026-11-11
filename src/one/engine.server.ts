@@ -569,7 +569,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
           const mine = again && await q(db.from('memberships').select('business_id').eq('business_id', again.id).eq('user_id', actor.id).maybeSingle());
           if (again && mine) return businessFor(again.id as string);
         }
-        throw inserted.error;
+        console.error('db error', inserted.error.message); fail(500, 'INTERNAL_ERROR', 'Une erreur interne empêche cette opération.');
       }
       await q(db.from('memberships').insert({ user_id: actor.id, business_id: id, role: 'OWNER' }));
       await audit(id, 'BUSINESS_CREATED_DRAFT', id);
