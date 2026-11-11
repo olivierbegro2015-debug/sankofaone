@@ -227,7 +227,8 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
     await q(db.from('notifications').insert(owners.map(o => ({ user_id: o.user_id, business_id: businessId, title, body }))));
   };
   /** Server-side funnel milestone (V5.1 § 11): PII-free, deduplicated per journey and event. */
-  const funnelEvent = async (businessId: string, event: string) => {
+  const funnelEvent = async (businessId: string, event: string) => { try { await funnelEventUnsafe(businessId, event); } catch (e) { console.error('funnel event', (e as Error).message); } };
+  const funnelEventUnsafe = async (businessId: string, event: string) => {
     const b = await db.from('businesses').select('id, intake_correlation_id, onboarding_channel, country, initial_intent, is_test').eq('id', businessId).maybeSingle();
     const r = b.data as Row | null;
     if (!r) return;
