@@ -14,6 +14,11 @@ import { countryName, countryPack, requiresStaffReview } from './countries';
 import { adminScope } from './adminScope';
 import { intakeColumns, sanitizeIntake } from './intake';
 import { funnelReport } from './funnel';
+import { capabilityMatrix, SERVICES, SERVICE_STATE_LABEL, CHANNELS, CHANNEL_STATE_LABEL, MATRIX_VERSION } from './capabilityMatrix';
+import { batchError, INVITE_DAYS, itemStage, ITEM_STAGE_LABEL, type BatchInput } from './partnerBatch';
+import { claimError, EXISTING_ORIGIN, isRegistrationClaim } from './existingRegistration';
+import { FEATURES } from './featureFlags';
+import { toCsv } from './csv';
 import { CAPABILITY_VERSION } from './countryCapability';
 import { cepiciConfigured, cepiciSubmit } from './cepici.server';
 import { alertFor } from './alerts';
@@ -221,6 +226,15 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
     if (!owners.length) return;
     await q(db.from('notifications').insert(owners.map(o => ({ user_id: o.user_id, business_id: businessId, title, body }))));
   };
+  /** Server-side funnel milestone (V5.1 § 11): PII-free, deduplicated per journey and event. */
+  const funnelEvent = async (businessId: string, event: string) => {
+    const b = await db.from('businesses').select('id, intake_correlation_id, onboarding_channel, country, initial_intent, is_test').eq('id', businessId).maybeSingle();
+    const r = b.data as Row | null;
+    if (!r) return;
+    const { error } = await db.from('funnel_events').upsert({ correlation_id: r.intake_correlation_id ?? r.id, event, channel: r.onboarding_channel ?? 'web', country: r.country, intent: r.initial_intent, is_test: r.is_test }, { onConflict: 'correlation_id,event', ignoreDuplicates: true });
+    if (error) console.error('funnel event', error.message);
+  };
+  const newToken = () => { const bytes = crypto.getRandomValues(new Uint8Array(32)); let bin = ''; for (const x of bytes) bin += String.fromCharCode(x); return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
   const statusFr: Record<string, string> = { DRAFT: 'Brouillon', IN_REVIEW: 'En revue', APPROVED: 'Validé en interne', PREPARED: 'Dossier préparé', OPEN: 'Ouvert', IN_PROGRESS: 'En cours', WON: 'Gagnée', LOST: 'Perdue', CLOSED: 'Clôturé', REVOKED: 'Consentement révoqué' };
 
   async function handle(method: string, path: string, rawBody: unknown): Promise<unknown> {
@@ -237,6 +251,19 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         return { ok: true };
       }
       fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
+    }
+    if (parts[0] === 'partner-invite' && parts[1] === 'accept' && method === 'POST') {
+      if (!FEATURES.partner_batch_v51) fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
+      const token = text(object(body).token, 'Invitation', 80);
+      const item = await q(db.from('partner_batch_items').select('*, partner_batches(partner_user_id, country)').eq('token_hash', await sha(token)).maybeSingle()) as Row | null;
+      if (!item || item.status === 'CANCELLED' || item.status === 'LINKED' && item.user_id !== actor.id) fail(404, 'NOT_FOUND', 'Cette invitation n’est pas valide.');
+      if (item.partner_batches?.partner_user_id === actor.id) fail(409, 'INVALID_STATE', 'Ce lien est destiné à l’entrepreneur, pas au partenaire.');
+      if (item.status === 'INVITED') {
+        if (Date.parse(item.expires_at) < Date.now()) fail(410, 'EXPIRED', 'Cette invitation a expiré. Demande un nouveau lien à ton partenaire.');
+        const rows = await q(db.from('partner_batch_items').update({ status: 'ACCEPTED', user_id: actor.id, accepted_at: now() }).eq('id', item.id).eq('status', 'INVITED').select('id')) as Row[];
+        if (!rows.length) fail(409, 'CONCURRENT_UPDATE', 'Invitation déjà utilisée.');
+      } else if (item.user_id !== actor.id) fail(409, 'INVALID_STATE', 'Cette invitation a déjà été acceptée par un autre compte.');
+      return { itemId: item.id, intent: item.intent, country: item.partner_batches?.country, activity: item.activity, city: item.city, linked: item.status === 'LINKED' };
     }
     if (parts[0] === 'partner') {
       const PROFESSIONS = ['notaire', 'avocat', 'conseiller_juridique', 'commissaire_justice', 'expert_comptable', 'cabinet_gestion', 'marketplace', 'courtier_assurance'];
@@ -324,6 +351,57 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         ]);
         return clients.map(c => ({ id: c.id, name: c.name, legalForm: c.legalForm, country: c.country, city: c.city, ...portfolioCounts({ records: records.filter(r => r.business_id === c.id), journal: journal.filter(j => j.business_id === c.id) }) }));
       }
+      if (parts[1] === 'batches') {
+        if (!FEATURES.partner_batch_v51) fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
+        const me = await q(db.from('partner_applications').select('status, country, organization').eq('user_id', actor.id).maybeSingle()) as Row | null;
+        if (me?.status !== 'APPROVED') fail(403, 'FORBIDDEN', 'Accès partenaire non actif.');
+        const ownBatch = async (id: string) => {
+          const r = await q(db.from('partner_batches').select('id').eq('id', text(id, 'Lot', 40)).eq('partner_user_id', actor.id).maybeSingle()) as Row | null;
+          if (!r) fail(404, 'NOT_FOUND', 'Lot introuvable.');
+        };
+        if (!parts[2] && method === 'GET') {
+          const batches = await q(db.from('partner_batches').select('*').eq('partner_user_id', actor.id).order('created_at', { ascending: false }).limit(50)) as Row[];
+          const items = batches.length ? await q(db.from('partner_batch_items').select('id, batch_id, first_name, activity, city, intent, status, expires_at, business_id, created_at').in('batch_id', batches.map(b => b.id))) as Row[] : [];
+          const linked = items.map(i => i.business_id).filter(Boolean) as string[];
+          // Progress only: the partner never reads the entrepreneur's records or documents.
+          const forms = linked.length ? await q(db.from('records').select('business_id, status, updated_at').eq('kind', 'formalizations').in('business_id', linked).order('updated_at', { ascending: false })) as Row[] : [];
+          const latest = new Map<string, string>(); for (const f of forms) if (!latest.has(f.business_id)) latest.set(f.business_id, f.status);
+          return batches.map(b => {
+            const own = items.filter(i => i.batch_id === b.id).map(i => { const stage = itemStage({ status: i.status, expiresAt: i.expires_at, linked: Boolean(i.business_id) }, i.business_id ? latest.get(i.business_id) ?? null : null); return { id: i.id, firstName: i.first_name, activity: i.activity, city: i.city, intent: i.intent, stage, stageLabel: ITEM_STAGE_LABEL[stage] }; });
+            const billable = own.filter(i => ['IN_REVIEW', 'DEPOSITED', 'REGISTERED'].includes(i.stage)).length;
+            return { id: b.id, label: b.label, country: b.country, billing: b.billing, conventionReference: b.convention_reference, createdAt: b.created_at, items: own, billable };
+          });
+        }
+        if (!parts[2] && method === 'POST') {
+          const o = object(body);
+          const input = { label: String(o.label ?? ''), billing: o.billing, conventionReference: o.conventionReference ? String(o.conventionReference) : undefined, items: Array.isArray(o.items) ? o.items : [] } as BatchInput;
+          const err = batchError(input);
+          if (err) fail(400, 'INVALID_INPUT', err);
+          const recent = await q(db.from('partner_batches').select('id').eq('partner_user_id', actor.id).gte('created_at', new Date(Date.now() - 864e5).toISOString())) as Row[];
+          if (recent.length >= 10) fail(429, 'RATE_LIMITED', 'Limite de 10 lots par jour atteinte.');
+          const batch = await q(db.from('partner_batches').insert({ partner_user_id: actor.id, country: me.country, label: input.label.trim(), billing: input.billing, convention_reference: input.billing === 'PARTNER' ? input.conventionReference!.trim() : null }).select('*').single()) as Row;
+          const expires = new Date(Date.now() + INVITE_DAYS * 864e5).toISOString();
+          const links: { firstName: string; token: string }[] = [];
+          const rows = [];
+          for (const it of input.items) { const token = newToken(); links.push({ firstName: it.firstName.trim(), token }); rows.push({ batch_id: batch.id, first_name: it.firstName.trim(), activity: it.activity.trim(), city: it.city.trim(), intent: it.intent, mandate_confirmed: true, token_hash: await sha(token), expires_at: expires }); }
+          await q(db.from('partner_batch_items').insert(rows));
+          return { id: batch.id, links, expiresAt: expires };
+        }
+        if (parts[2] && parts[3] === 'items' && parts[4] && (parts[5] === 'renew' || parts[5] === 'cancel') && method === 'POST') {
+          await ownBatch(parts[2]);
+          const itemId = text(parts[4], 'Entrepreneur', 40);
+          if (parts[5] === 'cancel') {
+            const rows = await q(db.from('partner_batch_items').update({ status: 'CANCELLED' }).eq('id', itemId).eq('batch_id', parts[2]).eq('status', 'INVITED').select('id')) as Row[];
+            if (!rows.length) fail(409, 'INVALID_STATE', 'Seule une invitation non acceptée peut être annulée.');
+            return { ok: true };
+          }
+          const token = newToken();
+          const rows = await q(db.from('partner_batch_items').update({ token_hash: await sha(token), expires_at: new Date(Date.now() + INVITE_DAYS * 864e5).toISOString() }).eq('id', itemId).eq('batch_id', parts[2]).eq('status', 'INVITED').select('first_name')) as Row[];
+          if (!rows.length) fail(409, 'INVALID_STATE', 'Seule une invitation non acceptée peut être renouvelée.');
+          return { firstName: rows[0].first_name, token };
+        }
+        fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
+      }
       if (parts[1] === 'apply' && method === 'POST') {
         const b = body as Record<string, unknown>;
         const profession = String(b.profession ?? '');
@@ -383,16 +461,54 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
           generated: await count('documents', x => x.eq('category', 'Formalisation')),
         };
       }
-      if (parts[1] === 'funnel' && method === 'GET') {
+      const loadFunnel = async () => {
         let ev = db.from('funnel_events').select('correlation_id, event, channel, country, intent, is_test').limit(50000);
         if (!scope.global) ev = ev.in('country', scope.countries);
-        const [events, businesses, formalizations, payments] = await Promise.all([
+        const [events, businesses, formalizations, memberships, followups] = await Promise.all([
           q(ev),
           q(inIds(db.from('businesses').select('id, country, initial_intent, onboarding_channel, is_test, created_at'), 'id', scopedIds)),
           q(inIds(db.from('records').select('business_id, status').eq('kind', 'formalizations'), 'business_id', scopedIds)),
-          q(inIds(db.from('payments').select('business_id, product, status'), 'business_id', scopedIds)),
-        ]) as [any[], any[], any[], any[]];
-        return funnelReport({ events, businesses, formalizations, payments });
+          q(inIds(db.from('memberships').select('user_id, business_id').eq('role', 'OWNER'), 'business_id', scopedIds)),
+          q(inIds(db.from('client_followups').select('business_id, milestone, active'), 'business_id', scopedIds)),
+        ]) as [any[], any[], any[], any[], any[]];
+        const owners = [...new Set(memberships.map(m => m.user_id as string))];
+        const payments = owners.length || scopedIds === null ? await q(db.from('payments').select('business_id, user_id, product, status').or(`user_id.in.(${(owners.length ? owners : ['00000000-0000-0000-0000-000000000000']).join(',')}),business_id.not.is.null`).limit(50000)) as any[] : [];
+        return funnelReport({ events, businesses, formalizations, payments, memberships, followups });
+      };
+      const loadMatrix = async () => {
+        const { whatsappConfigured } = await import('./whatsapp.server');
+        const replied = whatsappConfigured() ? await q(db.from('whatsapp_events').select('id').eq('kind', 'message').eq('outcome', 'replied').gte('received_at', new Date(Date.now() - 30 * 864e5).toISOString()).limit(1)) as Row[] : [];
+        const partners = await q(db.from('partner_applications').select('country').eq('status', 'APPROVED')) as Row[];
+        const partnersByCountry = partners.reduce<Record<string, number>>((a, p) => { a[p.country] = (a[p.country] ?? 0) + 1; return a; }, {});
+        const rows = capabilityMatrix({ whatsappVerified: replied.length > 0, partnersByCountry });
+        return { version: MATRIX_VERSION, rows: scope.global ? rows : rows.filter(r => scope.countries.includes(r.code)) };
+      };
+      if (parts[1] === 'funnel' && method === 'GET') {
+        if (!FEATURES.informal_kpis_v51) fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
+        return loadFunnel();
+      }
+      if (parts[1] === 'matrix' && method === 'GET') return loadMatrix();
+      if (parts[1] === 'export' && (parts[2] === 'funnel' || parts[2] === 'matrix') && method === 'POST') {
+        // Controlled export: admins only, own country scope, every export journaled (append-only).
+        let csv: string, rowCount: number;
+        if (parts[2] === 'funnel') {
+          const r = await loadFunnel();
+          const rows: unknown[][] = [
+            ...r.stages.map(x => ['étape', x.label, x.count, '', '', '', '']),
+            ...r.rates.map(x => ['taux', x.label, x.value === null ? '' : `${x.value} %`, '', '', '', '']),
+            ...r.byCountry.map(x => ['pays', countryName(x.key), x.diagnostics, x.businesses, x.dossiers, x.paid, x.registered]),
+            ...r.byChannel.map(x => ['canal', x.key, x.diagnostics, x.businesses, '', '', '']),
+            ...r.byIntent.map(x => ['intention', x.key, x.selected, x.businesses, '', '', '']),
+          ];
+          csv = toCsv(['type', 'libellé', 'valeur / diagnostics', 'activités', 'dossiers', 'payés', 'immatriculés'], rows);
+          rowCount = rows.length;
+        } else {
+          const m = await loadMatrix();
+          csv = toCsv(['pays', 'code', 'base légale', 'niveau', ...SERVICES.map(s => s[1]), ...CHANNELS.map(c => c[1])], m.rows.map(r => [r.name, r.code, r.legalBase, r.tier, ...SERVICES.map(([k]) => SERVICE_STATE_LABEL[r.services[k]]), ...CHANNELS.map(([k]) => CHANNEL_STATE_LABEL[r.channels[k]])]));
+          rowCount = m.rows.length;
+        }
+        await q(db.from('admin_export_log').insert({ user_id: actor.id, kind: parts[2], scope: scope.global ? 'ALL' : scope.countries.join(','), row_count: rowCount }));
+        return { filename: `sankofa-${parts[2]}-${now().slice(0, 10)}.csv`, csv };
       }
       if (parts[1] === 'dashboard' && method === 'GET') {
         const [profiles, businesses, records, payments] = await Promise.all([
@@ -459,7 +575,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         const action = text(o.action, 'Étape', 40);
         const documentId = text(o.documentId, 'Pièce source', 40);
         const doc = await q(db.from('documents').select('*').eq('id', documentId).eq('business_id', businessId).maybeSingle()) as Row | null;
-        const error = evidenceError(current.status, action, o, Boolean(doc && doc.category !== 'Formalisation'));
+        const error = evidenceError(current.status, action, o, Boolean(doc && doc.category !== 'Formalisation'), current.data['origin']);
         if (error) fail(409, 'INVALID_EVIDENCE', error);
         const reference = text(o.reference, 'Référence émise', 160);
         const date = text(o.date, 'Date de la pièce', 10);
@@ -480,7 +596,8 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         const row = await q(db.from('records').update({ status: action, data: { ...current.data, ...patch }, updated_at: now() }).eq('id', current.id).eq('business_id', businessId).eq('status', current.status).eq('revision', current.revision).select('*').maybeSingle());
         if (!row) fail(409, 'CONCURRENT_UPDATE', 'Ce dossier a changé. Actualise avant de réessayer.');
         await audit(businessId, `FORMALIZATION_${action}`, current.id);
-        await notifyOwners(businessId, action === 'DEPOSIT_REPORTED' ? 'Dépôt documenté par Legalis Africa' : 'Preuve externe contrôlée par Legalis Africa', 'Le suivi et la pièce source vérifiée sont disponibles dans ton dossier.');
+        if (action === 'OFFICIAL_PROOF_RECORDED') await funnelEvent(businessId, 'official_proof_verified');
+        await notifyOwners(businessId, action === 'DEPOSIT_REPORTED' ? 'Dépôt documenté par Legalis Africa' : isRegistrationClaim(current) ? 'Immatriculation confirmée par Legalis Africa' : 'Preuve externe contrôlée par Legalis Africa', isRegistrationClaim(current) ? 'Ton certificat a été vérifié auprès de l’autorité. Tu peux maintenant choisir ton abonnement.' : 'Le suivi et la pièce source vérifiée sont disponibles dans ton dossier.');
         return toRecord(row as Row);
       }
       if (parts[1] === 'dossier-documents' && parts[3] && parts[4] === 'download' && method === 'GET') {
@@ -513,6 +630,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         if (!['APPROVED', 'DRAFT'].includes(action)) fail(400, 'INVALID_INPUT', 'Action inconnue.');
         const current = await findRecord(adminBusinessId, adminKind, adminRecordId);
         if (current.status !== 'IN_REVIEW') fail(409, 'INVALID_TRANSITION', 'Ce dossier n’est plus en revue.');
+        if (action === 'APPROVED' && isRegistrationClaim(current)) fail(409, 'INVALID_TRANSITION', 'Une immatriculation existante se confirme par le contrôle de preuve, pas par une validation interne.');
         if (!canTransition(adminKind, 'IN_REVIEW', action)) fail(409, 'INVALID_TRANSITION', 'Transition non autorisée pour ce type de dossier.');
         const reviewNote = text(o.note, 'Motif de la décision', 2000);
         const fields = { ...current.data, reviewNote, reviewedBy: actor.name, reviewedAt: now() };
@@ -561,6 +679,15 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         const partner = await q(db.from('partner_applications').select('status').eq('user_id', intake.partner).maybeSingle()) as Row | null;
         if (partner?.status !== 'APPROVED') delete intake.partner;
       }
+      // Partner batch: attribution comes only from an invitation this account accepted, never from the browser.
+      let batchItem: Row | null = null;
+      if (intake?.batchItem && FEATURES.partner_batch_v51) {
+        batchItem = await q(db.from('partner_batch_items').select('id, batch_id, intent, partner_batches(partner_user_id, country)').eq('id', intake.batchItem).eq('user_id', actor.id).eq('status', 'ACCEPTED').is('business_id', null).maybeSingle()) as Row | null;
+        if (batchItem) {
+          if (batchItem.partner_batches?.country !== country) fail(409, 'COUNTRY_MISMATCH', 'Ton partenaire t’accompagne dans un autre pays : choisis ce pays.');
+          intake = { ...intake, partner: batchItem.partner_batches.partner_user_id, channel: 'partner', campaign: `lot-${batchItem.batch_id}`, intent: intake.intent ?? batchItem.intent };
+        }
+      }
       const id = crypto.randomUUID();
       const inserted = await db.from('businesses').insert({ id, name, legal_form: legalForm, country, activity, city, status: 'DRAFT', ...intakeColumns(intake, CAPABILITY_VERSION) });
       if (inserted.error) {
@@ -572,6 +699,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         console.error('db error', inserted.error.message); fail(500, 'INTERNAL_ERROR', 'Une erreur interne empêche cette opération.');
       }
       await q(db.from('memberships').insert({ user_id: actor.id, business_id: id, role: 'OWNER' }));
+      if (batchItem) await q(db.from('partner_batch_items').update({ status: 'LINKED', business_id: id }).eq('id', batchItem.id).eq('status', 'ACCEPTED'));
       await audit(id, 'BUSINESS_CREATED_DRAFT', id);
       { const { syncBusinessFiscal } = await import('./fiscal.server'); await syncBusinessFiscal(db, { id, country, legal_form: legalForm }).catch(e => console.error('fiscal', e)); }
       return businessFor(id);
@@ -579,6 +707,26 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
     const business = await businessFor(parts[1]!);
     const bid = business.id;
     const [, , a, b2, c] = parts;
+    if (a === 'registration-claim' && method === 'POST') {
+      // Choice C: the client submits its certificate; the team verifies it before any « immatriculée » status.
+      owner(business);
+      const o = object(body);
+      const reference = text(o.reference, 'Numéro d’immatriculation', 80);
+      const documentId = text(o.documentId, 'Certificat', 40);
+      const doc = await q(db.from('documents').select('id, category').eq('id', documentId).eq('business_id', bid).maybeSingle()) as Row | null;
+      const forms = (await q(db.from('records').select('*').eq('business_id', bid).eq('kind', 'formalizations')) as Row[]).map(toRecord);
+      const claims = forms.filter(isRegistrationClaim);
+      const err = claimError({ intent: business.initialIntent, reference, hasDocument: Boolean(doc && doc.category !== 'Formalisation'), alreadyFormed: forms.some(f => f.status === 'OFFICIAL_PROOF_RECORDED'), pending: claims.some(c => c.status === 'IN_REVIEW') });
+      if (err) fail(409, 'INVALID_CLAIM', err);
+      const data = { origin: EXISTING_ORIGIN, claimedReference: reference, claimDocumentId: documentId, claimedAt: now() };
+      const draft = claims.find(c => c.status === 'DRAFT');
+      const row = draft
+        ? await q(db.from('records').update({ status: 'IN_REVIEW', data: { ...draft.data, ...data }, updated_at: now() }).eq('id', draft.id).eq('business_id', bid).eq('status', 'DRAFT').eq('revision', draft.revision).select('*').maybeSingle())
+        : await q(db.from('records').insert({ id: crypto.randomUUID(), business_id: bid, kind: 'formalizations', title: 'Vérification de mon immatriculation', status: 'IN_REVIEW', data }).select('*').single());
+      if (!row) fail(409, 'CONCURRENT_UPDATE', 'Ta demande a changé. Actualise avant de réessayer.');
+      await audit(bid, 'REGISTRATION_CLAIM_SUBMITTED', (row as Row).id);
+      return toRecord(row as Row);
+    }
     if (a === 'workspace' && method === 'GET') {
       const [records, journal, documents, events] = await Promise.all([
         q(db.from('records').select('*').eq('business_id', bid).order('updated_at', { ascending: false })),
