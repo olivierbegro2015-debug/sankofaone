@@ -197,6 +197,13 @@
       "when": 1794400046168,
       "tag": "0027_v51_lot2_partner_batches_followups_exports",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1794405446087,
+      "tag": "0028_sankofa_api_clients_grants_webhooks",
+      "breakpoints": true
     }
   ]
 }

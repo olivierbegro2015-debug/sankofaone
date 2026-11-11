@@ -62,6 +62,243 @@ export type Database = {
         }
         Relationships: []
       }
+      api_clients: {
+        Row: {
+          agreement_reference: string | null
+          contact_email: string | null
+          countries: string[]
+          created_at: string
+          created_by: string
+          family: string
+          id: string
+          key_hash: string
+          key_prefix: string
+          last_used_at: string | null
+          name: string
+          public_id: string
+          revoked_at: string | null
+          scopes: string[]
+          status: string
+        }
+        Insert: {
+          agreement_reference?: string | null
+          contact_email?: string | null
+          countries?: string[]
+          created_at?: string
+          created_by: string
+          family: string
+          id?: string
+          key_hash: string
+          key_prefix: string
+          last_used_at?: string | null
+          name: string
+          public_id: string
+          revoked_at?: string | null
+          scopes: string[]
+          status?: string
+        }
+        Update: {
+          agreement_reference?: string | null
+          contact_email?: string | null
+          countries?: string[]
+          created_at?: string
+          created_by?: string
+          family?: string
+          id?: string
+          key_hash?: string
+          key_prefix?: string
+          last_used_at?: string | null
+          name?: string
+          public_id?: string
+          revoked_at?: string | null
+          scopes?: string[]
+          status?: string
+        }
+        Relationships: []
+      }
+      api_grants: {
+        Row: {
+          business_id: string
+          client_id: string
+          created_at: string
+          granted_by: string
+          id: string
+          revoked_at: string | null
+          revoked_by: string | null
+          scopes: string[]
+        }
+        Insert: {
+          business_id: string
+          client_id: string
+          created_at?: string
+          granted_by: string
+          id?: string
+          revoked_at?: string | null
+          revoked_by?: string | null
+          scopes: string[]
+        }
+        Update: {
+          business_id?: string
+          client_id?: string
+          created_at?: string
+          granted_by?: string
+          id?: string
+          revoked_at?: string | null
+          revoked_by?: string | null
+          scopes?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "api_grants_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "api_grants_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "api_clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      api_request_log: {
+        Row: {
+          client_id: string
+          created_at: string
+          id: number
+          method: string
+          route: string
+          status: number
+        }
+        Insert: {
+          client_id: string
+          created_at?: string
+          id?: number
+          method: string
+          route: string
+          status: number
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          id?: number
+          method?: string
+          route?: string
+          status?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "api_request_log_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "api_clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      api_webhook_deliveries: {
+        Row: {
+          attempts: number
+          audit_seq: number
+          business_id: string
+          created_at: string
+          delivered_at: string | null
+          event: string
+          id: string
+          last_error: string | null
+          last_status: number | null
+          next_attempt_at: string
+          payload: Json
+          status: string
+          webhook_id: string
+        }
+        Insert: {
+          attempts?: number
+          audit_seq: number
+          business_id: string
+          created_at?: string
+          delivered_at?: string | null
+          event: string
+          id?: string
+          last_error?: string | null
+          last_status?: number | null
+          next_attempt_at?: string
+          payload: Json
+          status?: string
+          webhook_id: string
+        }
+        Update: {
+          attempts?: number
+          audit_seq?: number
+          business_id?: string
+          created_at?: string
+          delivered_at?: string | null
+          event?: string
+          id?: string
+          last_error?: string | null
+          last_status?: number | null
+          next_attempt_at?: string
+          payload?: Json
+          status?: string
+          webhook_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "api_webhook_deliveries_webhook_id_fkey"
+            columns: ["webhook_id"]
+            isOneToOne: false
+            referencedRelation: "api_webhooks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      api_webhooks: {
+        Row: {
+          client_id: string
+          created_at: string
+          events: string[]
+          failures: number
+          id: string
+          last_seq: number
+          secret: string
+          status: string
+          url: string
+        }
+        Insert: {
+          client_id: string
+          created_at?: string
+          events: string[]
+          failures?: number
+          id?: string
+          last_seq?: number
+          secret: string
+          status?: string
+          url: string
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          events?: string[]
+          failures?: number
+          id?: string
+          last_seq?: number
+          secret?: string
+          status?: string
+          url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "api_webhooks_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "api_clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       audit: {
         Row: {
           action: string
