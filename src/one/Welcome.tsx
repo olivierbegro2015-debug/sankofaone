@@ -30,6 +30,8 @@ import { C5Head, C5Shell, CountryFlag, publicNav, type C5Nav } from './v5/Shell'
 import { AudienceBand, AwardBanner, CtaLink, HeroV31, JourneyPath, PlatformsPanel, ReceivePanel, SpaceTiles } from './v5/V31';
 import { L, localCountryName, setAppLang } from './appI18n';
 import { useCountryTranslation } from './useCountryTranslation';
+import { track } from './funnelTrack';
+import { INTENTS } from './intake';
 
 
 type Mode = 'signin' | 'signup' | 'reset' | 'otp';
@@ -66,6 +68,12 @@ export function Welcome({ country }: { country?: string } = {}) {
   useEffect(() => { if (c && !FIXED_PEGS_PER_EUR[c.currency]) void getRates().then(setRates).catch(() => {}); }, [c?.code]);
   const ivorian = selectedCountry === 'CI';
   const simHref = `/simulateur?country=${selectedCountry}`;
+  useEffect(() => { if (view === 'home') track('landing_viewed', { country: selectedCountry }); }, [view, selectedCountry]);
+  // « / » after choosing another country: show that country's page instead of Ivorian content under its flag.
+  useEffect(() => {
+    if (country || !storedCountry || storedCountry === 'CI' || window.location.hash === '#acces' || new URLSearchParams(window.location.search).get('mode')) return;
+    void navigate({ to: '/pays/$code', params: { code: storedCountry.toLowerCase() }, replace: true });
+  }, [storedCountry]);
   // Arrivée depuis le simulateur : /?mode=signup ou /?mode=otp ouvre directement le bon formulaire.
   useEffect(() => { const m = new URLSearchParams(window.location.search).get('mode'); if (m === 'signup' || m === 'otp' || m === 'signin') { setMode(m); setView('login'); } }, []);
   const [firstName, setFirstName] = useState('');
@@ -122,6 +130,7 @@ export function Welcome({ country }: { country?: string } = {}) {
         const credentials = values.email ? { email: values.email } : { phone: values.phone };
         const { data, error } = await supabase.auth.signUp({ ...credentials, password: values.password, options: { data: { name: `${values.firstName} ${values.lastName}`, first_name: values.firstName, last_name: values.lastName, contact_phone: values.phone }, emailRedirectTo: window.location.origin } });
         if (error) throw new Error(frenchAuthError(error.message));
+        track('one_id_created', { country: selectedCountry });
         if (data.session) goNext();
         if (!data.session && values.email) setInfo('Un e-mail de confirmation vient de partir : clique sur le lien qu’il contient (pense aux spams), puis connecte-toi.');
         if (!data.session && !values.email) { setPhoneVerification(true); setInfo('Saisis le code envoyé par SMS pour confirmer ton compte.'); }
@@ -206,6 +215,11 @@ export function Welcome({ country }: { country?: string } = {}) {
         tagline={L('Simple · Rapide · Depuis ton téléphone')}
         actions={<><CtaLink href={simHref}>{L('Je formalise mon activité')}</CtaLink><CtaLink secondary onClick={() => openLogin('signup')}>{L('Créer mon compte')}</CtaLink></>}
       />
+
+      <section className="v31-intents" aria-label={L('Aujourd’hui, tu veux…')}>
+        <h2>{L('Aujourd’hui, tu veux…')}</h2>
+        <div className="v31-intent-grid">{INTENTS.map((i, k) => <a key={i.id} className={`v31-intent ${k === 0 ? 'main' : ''}`} href={`${simHref}&intention=${['exerce', 'creer', 'enregistree'][k]}`}><strong>{L(i.title)}</strong><span>{L(i.text)}</span><ArrowRight size={18} aria-hidden /></a>)}</div>
+      </section>
 
       <AwardBanner />
 
