@@ -6,6 +6,7 @@ import { ExternalLink, LoaderCircle, Upload } from 'lucide-react';
 import { request } from '../api';
 import { L } from '../appI18n';
 import { NATIONAL_CONFIGS, entreprenantStatus } from '../entrepreneurStatus';
+import { EntreprenantSources } from '../EntreprenantSources';
 import type { Business, DocumentItem, RecordItem } from '../types';
 import { dossierReference } from './track';
 
@@ -35,9 +36,10 @@ export function EntreprenantFollowup({ business, record, onRefresh }: { business
       <div className="c5-row"><span>{L('Justificatif officiel')}</span><span className={`c5-badge ${st.official === 'VERIFIED' ? '' : 'warm'}`}>{L(st.officialLabel)}</span></div>
       <div className="c5-row"><span>{L('Prochaine action')}</span><span className="c5-badge">{L(st.next)}</span></div>
     </div>
+    <EntreprenantSources country={business.country} />
     {st.official !== 'VERIFIED' && <p className="c5-note">{L('Ton dossier est prêt dans SANKOFA ONE. Aucune déclaration officielle n’a encore été confirmée par l’autorité compétente.')}</p>}
     {record.status === 'APPROVED' && cfg && <>
-      <p className="c5-note">{L('La déclaration est sans frais. Dépose-la auprès de l’autorité compétente avec ton récapitulatif et tes pièces, puis ajoute ici l’accusé ou la carte reçue.')} {L(cfg.officialLabel)} · {L('lien vérifié le')} {new Date(cfg.verifiedAt).toLocaleDateString('fr-FR')}.</p>
+      <p className="c5-note">{L(business.country === 'CI' ? 'La déclaration est gratuite (décret n° 2017-409, art. 3). Dépose-la auprès de Côte d’Ivoire PME avec ton récapitulatif et tes pièces, puis ajoute ici l’attestation de déclaration reçue.' : 'La déclaration est sans frais. Dépose-la auprès de l’autorité compétente avec ton récapitulatif et tes pièces, puis ajoute ici l’accusé ou la carte reçue.')} {L(cfg.officialLabel)} · {L('lien vérifié le')} {new Date(cfg.verifiedAt).toLocaleDateString('fr-FR')} · {L('si le site ne répond pas')} : <a href={cfg.fallbackUrl} target="_blank" rel="noopener noreferrer">{L(cfg.fallbackLabel)}</a>.</p>
       <div className="c5-actions">
         <a className="c5-btn" href={cfg.officialUrl} target="_blank" rel="noopener noreferrer" onClick={recordRedirect}>{busy ? <LoaderCircle size={16} className="one-r-spin" /> : <ExternalLink size={16} />}{L('Ouvrir le site officiel')}</a>
         {st.official === 'NONE' && <label className="c5-btn secondary c5-file"><Upload size={16} />{L('Ajouter mon justificatif reçu')}<input type="file" accept="image/jpeg,image/png,application/pdf" disabled={busy} onChange={e => { upload(e.target.files?.[0]); e.target.value = ''; }} /></label>}

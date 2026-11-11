@@ -5,6 +5,7 @@ import { L } from '@/one/appI18n';
 import { COUNTRIES } from '@/one/countries';
 import { EntreprenantOrientation } from '@/one/EntreprenantOrientation';
 import { NATIONAL_CONFIGS } from '@/one/entrepreneurStatus';
+import { EntreprenantSources } from '@/one/EntreprenantSources';
 import { PublicShell, usePublicCountry } from '@/one/v5/PublicShell';
 import { C5Head } from '@/one/v5/Shell';
 
@@ -34,10 +35,12 @@ function EntreprenantPage() {
       <h2 className="c5-panel-title">{L('Bon à savoir')}</h2>
       <ul className="ent-list">
         <li>{L('L’entreprenant est une personne physique qui déclare son activité ; ce n’est pas une société.')}</li>
+        <li>{L('En Côte d’Ivoire, la déclaration est gratuite et se fait auprès de Côte d’Ivoire PME, qui délivre une attestation de déclaration (décret n° 2017-409, art. 3 et 4).')}</li>
         <li>{L('La déclaration d’activité de l’entreprenant prévue par l’Acte uniforme OHADA est sans frais. Les prestations d’assistance de SANKOFA ONE, lorsqu’elles sont proposées, sont facultatives, distinctes et tarifées de manière transparente.')}</li>
         <li>{L('Sankofa One prépare ton dossier et t’oriente ; seule l’autorité compétente délivre ton numéro de déclaration.')}</li>
       </ul>
-      <p className="c5-note">{L('Sources')} : {cfg.sources.map((src, i) => <span key={src.url}>{i > 0 && ' · '}<a href={src.url} target="_blank" rel="noopener noreferrer">{L(src.label)}</a></span>)}</p>
+      <p className="c5-note">{L('Site officiel')} : <a href={cfg.officialUrl} target="_blank" rel="noopener noreferrer">{L(cfg.officialLabel)}</a> · {L('si le site ne répond pas')} : <a href={cfg.fallbackUrl} target="_blank" rel="noopener noreferrer">{L(cfg.fallbackLabel)}</a></p>
+      <EntreprenantSources country="CI" />
     </section>
   </PublicShell>;
 }

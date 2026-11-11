@@ -394,3 +394,8 @@
 .ent-reserves li { display: flex; gap: 6px; align-items: flex-start; }
 .ent-orientation .c5-btn, .ent-followup .c5-btn { min-height: 44px; }
 .ent-reserves svg { flex: none; margin-top: 3px; }
+.ent-sources { display: grid; gap: 8px; margin-top: 10px; }
+.ent-sources li { display: grid; gap: 2px; }
+.ent-sources li b { display: inline-flex; align-items: center; gap: 6px; }
+.ent-sources li b svg, .ent-sources .ent-reserves svg { flex: none; }
+.ent-sources .ent-reserves li { display: flex; gap: 8px; }
