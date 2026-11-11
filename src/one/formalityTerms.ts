@@ -3,6 +3,7 @@
 import { addTranslations } from './appI18n';
 
 addTranslations({
+  "certificat négatif OMPIC et statuts préparés": ["OMPIC negative certificate and prepared articles of association", "certificado negativo OMPIC e estatutos preparados", "certificado negativo OMPIC y estatutos preparados", "الشهادة السلبية من OMPIC والنظام الأساسي المُعَدّ"],
   "CEPICI": ["CEPICI", "CEPICI", "CEPICI", "CEPICI"],
   "BCE de l’APIX": ["BCE de l’APIX", "BCE da APIX", "BCE de la APIX", "BCE التابع لـ APIX"],
   "RCCM, NINEA, déclaration d’existence": ["RCCM, NINEA, declaration of existence", "RCCM, NINEA, declaração de início de atividade", "RCCM, NINEA, declaración de existencia", "RCCM، NINEA، التصريح بالوجود"],

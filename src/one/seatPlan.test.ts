@@ -65,8 +65,8 @@ describe('pièces de création et langue officielle par pays', () => {
   it('affiche « À la fin, je reçois » du Nigeria en anglais', () => {
     setAppLang('en');
     const ng = receiveDocs('NG');
-    expect(ng.map(d => d.label)).toContain('My TIN');
-    expect(ng.find(d => d.label === 'My TIN')?.sub).toBe('Taxpayer identification number');
+    expect(ng.map(d => d.label)).toContain('TIN');
+    expect(ng.map(d => d.label)).toContain('Certificate of Incorporation');
   });
 });
 

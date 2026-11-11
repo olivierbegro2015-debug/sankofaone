@@ -16,6 +16,7 @@ import { DOMICILIATION_DURATIONS, EDFE_URL, SANKOFA_FORMALIZATION_FEE } from '..
 import type { UiLang } from '../i18n';
 import type { Business, DocumentItem, RecordItem } from '../types';
 import { SeatLease } from './SeatLease';
+import '../formalityTerms';
 import { contactError, expressPieces, expressResumeStep, linkedDocument, PIECE_BADGE, submitBlockers, type PieceStatus } from './express';
 
 const STEPS = ['Ton projet', 'Informations', 'Documents', 'Validation'];

@@ -147,7 +147,7 @@ export const FORMALITIES: Record<string, Formality> = {
     steps: ['Dépôt du dossier au Bureau de création d’entreprise de l’ANPI', 'Paiement à la caisse et quittance', 'Enregistrement des statuts aux impôts', 'Greffe : RCCM et déclaration de constitution', 'NIF, annonce légale, CNSPS et patente'] },
 
   // ——— Afrique du Nord et Corne ———
-  MA: { desk: 'CRI', id: 'CNIE ou passeport', acts: 'statuts préparés', result: 'registre de commerce, IF, ICE', confirmed: true, source: 'http://www.ompic.ma/fr/content/creation-et-vie-de-lentreprise',
+  MA: { desk: 'CRI', id: 'CNIE ou passeport', acts: 'certificat négatif OMPIC et statuts préparés', result: 'registre de commerce, IF, ICE', confirmed: true, source: 'http://www.ompic.ma/fr/content/creation-et-vie-de-lentreprise',
     docs: [
       { label: 'Certificat négatif', sub: 'OMPIC · porte l’ICE' }, { label: 'Statuts' }, { label: 'Immatriculation au registre de commerce' },
       { label: 'Identifiant fiscal et taxe professionnelle' }, { label: 'ICE', sub: 'Identifiant commun de l’entreprise' },
