@@ -327,3 +327,14 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 ## Demande du 11 nov.
 - [x] Niveau de service : « Sankofa One prépare ton dossier et le dépose pour toi, soit en dossier physique, soit par la voie numérique » + « Dépôt automatique en ligne ou en physique » sur toutes les pages pays
 - [x] Finaliser toutes les corrections en cours : traduction automatique de l'interface (EN/PT/ES/AR), en-tête des documents générés hors Côte d'Ivoire, tests
+
+## Cahier additionnel V5.1 (11 nov.) — lot 1
+- [ ] Photo d'accueil sans voile de couleur, tous pays
+- [ ] Accueil et simulateur : « Aujourd'hui, tu veux… » (j'exerce déjà / créer / déjà enregistrée) + sous-questions, sans données personnelles
+- [ ] Intention reprise à la création du compte/dossier, un seul dossier (anti-doublon)
+- [ ] Événements d'entonnoir sans données personnelles + tableau de bord direction (back-office)
+- [ ] Devis simulateur : frais officiels / honoraires / options séparés, validité, exclusions
+- [ ] WhatsApp : menu « Formaliser mon activité » + « Exerces-tu déjà ? »
+- [ ] File opérateur : libellés V5.1 (Nouveau à qualifier → Finalisé)
+- [ ] Accueil « / » : contenu du pays choisi (pas de CEPICI hors Côte d'Ivoire)
+- [ ] Lot 2 (plus tard) : matrice pays × service × canal, partenaires par lots, J30/J90, export CSV
