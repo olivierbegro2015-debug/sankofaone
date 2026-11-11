@@ -126,7 +126,8 @@ export async function buildGlobalActs(code: string, input: GlobalInput): Promise
   }[l.lang] as [string, string][] });
   if (l.review) acts[acts.length - 1]!.sections.push([{ fr: 'Point à confirmer', en: 'Point to confirm', pt: 'Ponto a confirmar', ar: 'نقطة يجب تأكيدها' }[l.lang], l.review]);
   return acts.map(a => {
-    const docx = buildDraftDocx({ heading: a.heading, title: i.company, meta, sections: a.sections, closing: a.closing, footer: c.footer, articleWord: c.article, rtl: l.lang === 'ar' });
+    const docx = buildDraftDocx({ heading: a.heading, title: i.company, meta, sections: a.sections, closing: a.closing, footer: c.footer, articleWord: c.article, rtl: l.lang === 'ar',
+      pageHeader: `${{ fr: 'BIBLIOTHÈQUE JURIDIQUE', en: 'LEGAL LIBRARY', pt: 'BIBLIOTECA JURÍDICA', ar: 'المكتبة القانونية' }[l.lang]} • ${countryName.toLocaleUpperCase(locale)}`, pageFooter: c.draft });
     const text = [a.heading, ...meta, ...a.sections.flat(), ...a.closing, c.footer].join('\n');
     return { key: a.key, title: a.heading, docx, text };
   });
