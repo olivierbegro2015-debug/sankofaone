@@ -246,6 +246,14 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
     const parts = path.replace(/^\/v2\/?/, '').split('/').filter(Boolean);
     const body = rawBody === undefined ? {} : rawBody;
     if (parts[0] === 'session' && method === 'GET') return session();
+    if (parts[0] === 'businesses' && parts[1] && parts[2] === 'api-grants') {
+      // Connected applications: only the owner gives or withdraws access to the business data (Sankofa One API).
+      const business = await businessFor(parts[1]); owner(business);
+      const { ownerApiGrants } = await import('./apiClients.server');
+      const { result, audit: event } = await ownerApiGrants(db, actor.id, business, method, parts[3], method === 'GET' ? { app: (body as Record<string, unknown>).app } : body as Record<string, unknown>);
+      if (event) await audit(business.id, event.action, event.target);
+      return result;
+    }
     if (parts[0] === 'notifications') {
       if (method === 'GET') {
         const rows = await q(db.from('notifications').select('*').eq('user_id', actor.id).order('created_at', { ascending: false }).limit(30)) as Row[];
@@ -457,6 +465,17 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         const note = b.note ? text(b.note, 'Note', 500, false) : null;
         await q(db.from('partner_applications').update({ status: decision, review_note: note, reviewed_by: actor.id, reviewed_at: now(), updated_at: now() }).eq('id', text(parts[2], 'Candidature', 40)));
         return { ok: true };
+      }
+      if (parts[1] === 'api-clients') {
+        if (!scope.global) fail(403, 'FORBIDDEN', 'Réservé aux administrateurs globaux.');
+        const { adminApiClients } = await import('./apiClients.server');
+        return adminApiClients(db, actor.id, method, parts[2], body as Record<string, unknown>);
+      }
+      if (parts[1] === 'integrations' && method === 'GET') {
+        if (!scope.global) fail(403, 'FORBIDDEN', 'Réservé aux administrateurs globaux.');
+        const { INTEGRATIONS, integrationState } = await import('./integrations');
+        const present = (name: string) => typeof process !== 'undefined' && Boolean(process.env[name]);
+        return INTEGRATIONS.map(i => ({ id: i.id, state: integrationState(i, present) }));
       }
       if (parts[1] === 'overview' && method === 'GET') {
         return {
