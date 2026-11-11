@@ -3,7 +3,7 @@
 import { COUNTRIES } from './countries';
 import { QUESTIONS, RULESET_VERSION, simulate, type Answers } from './simulator';
 
-export type BotStep = 'menu' | 'q_country' | 'q_activity' | 'q_team' | 'q_budget' | 'q_goal';
+export type BotStep = 'menu' | 'q_intent' | 'q_country' | 'q_activity' | 'q_team' | 'q_budget' | 'q_goal';
 export type BotState = { step: BotStep; country: string | null; answers: Record<string, string> };
 export type BotAction = 'none' | 'link' | 'track' | 'handoff' | 'optout' | 'optin';
 export type BotTurn = { state: BotState; replies: string[]; action: BotAction; linkCode?: string };
@@ -29,7 +29,7 @@ export function menuText(): string {
   return [
     'Bonjour, ici l’assistant automatique Sankofa One (Legalis Africa).',
     'Réponds avec un chiffre :',
-    '1 · Créer mon entreprise (5 questions)',
+    '1 · Formaliser mon activité',
     '2 · Suivre mon dossier',
     '3 · Parler à un conseiller',
     'Écris STOP pour ne plus recevoir de messages.',
@@ -60,6 +60,10 @@ function questionText(index: number): string {
   return [`Question ${index + 2}/5 — ${q.q}`, ...q.a.map(([, label], i) => `${i + 1} · ${label}`)].join('\n');
 }
 
+/** V5.1 § 9 — after « Formaliser », the same situation question as the web diagnostic. */
+export const INTENT_ANSWERS = ['ALREADY_OPERATING', 'NEW_ACTIVITY', 'ALREADY_REGISTERED'] as const;
+export const intentQuestion = () => ['Exerces-tu déjà cette activité ?', '1 · Oui, j’exerce déjà', '2 · Non, je veux créer une activité', '3 · Mon entreprise est déjà enregistrée'].join('\n');
+
 const countryQuestion = () => 'Question 1/5 — Dans quel pays veux-tu créer ton entreprise ? Écris son nom (ex. Sénégal) ou son code (ex. SN).';
 
 /** Maps any of the 54 countries onto the simulator's country answer (CI/SN/BJ/TG, other OHADA, or none). */
@@ -70,7 +74,7 @@ export function simulatorCountry(code: string): string | null {
 
 export function resultText(country: string, answers: Record<string, string>, publicUrl: string | null): string {
   const name = COUNTRIES.find(c => c.code === country)?.name ?? country;
-  const link = publicUrl ? `\nContinue en ligne : ${publicUrl}/simulateur?country=${country}` : '';
+  const link = publicUrl ? `\nContinue en ligne : ${publicUrl}/simulateur?country=${country}${answers.intent === 'ALREADY_OPERATING' ? '&intention=exerce' : ''}` : '';
   const simCountry = simulatorCountry(country);
   if (!simCountry) {
     return `${name} n’applique pas le droit OHADA : les formes de société relèvent du droit national. Un conseiller vérifie ton projet avant toute recommandation. Écris 3 pour lui parler.${link}\nÉcris MENU pour revenir au menu.`;
@@ -79,6 +83,7 @@ export function resultText(country: string, answers: Record<string, string>, pub
   return [
     `Forme conseillée pour ${name} : ${r.recommended}${r.alternative ? ` (autre choix : ${r.alternative})` : ''}.`,
     ...r.reasons.map(x => `• ${x}`),
+    answers.intent === 'ALREADY_OPERATING' ? 'Tu exerces déjà : ce pré-diagnostic t’oriente vers la formalisation de ton activité ; il ne fixe pas seul ta situation légale.' : '',
     r.requiresHumanReview ? 'Un juriste vérifiera ce choix avant toute démarche.' : '',
     `Pré-diagnostic indicatif, non opposable, pas un conseil juridique (règles ${RULESET_VERSION}).`,
     link.trim(),
@@ -100,10 +105,21 @@ export function botTurn(prev: BotState, input: string, publicUrl: string | null 
   if (/^\s*(lier|link)\b/i.test(text)) return { state, replies: ['Code invalide. Ouvre Sankofa One › Paramètres › WhatsApp, puis envoie : LIER suivi du code à 8 caractères.'], action: 'none' };
 
   if (state.step === 'menu') {
-    if (word === '1') { state.step = 'q_country'; state.country = null; state.answers = {}; return { state, replies: [countryQuestion()], action: 'none' }; }
+    if (word === '1') { state.step = 'q_intent'; state.country = null; state.answers = {}; return { state, replies: [intentQuestion()], action: 'none' }; }
     if (word === '2' || word === 'suivi') return { state, replies: [], action: 'track' };
     if (word === '3' || word === 'conseiller') return { state, replies: [], action: 'handoff' };
     return { state, replies: [menuText()], action: 'none' };
+  }
+  if (state.step === 'q_intent') {
+    const n = Number(word);
+    if (!Number.isInteger(n) || n < 1 || n > 3) return { state, replies: ['Réponds avec un chiffre de 1 à 3.\n' + intentQuestion()], action: 'none' };
+    const intent = INTENT_ANSWERS[n - 1]!;
+    if (intent === 'ALREADY_REGISTERED') {
+      const link = publicUrl ? ` : ${publicUrl}/simulateur?intention=enregistree` : '';
+      return { state: { ...INITIAL_STATE }, replies: [`Ajoute ton entreprise dans ton espace Sankofa One${link}. L’équipe vérifie ton RCCM ou ton certificat avant de confirmer ton entreprise. Ne m’envoie pas ta pièce ici.\nÉcris MENU pour revenir au menu.`], action: 'none' };
+    }
+    state.answers = { intent }; state.step = 'q_country';
+    return { state, replies: [countryQuestion()], action: 'none' };
   }
   if (word === '3' && state.step === 'q_country') return { state: { ...INITIAL_STATE }, replies: [], action: 'handoff' };
   if (state.step === 'q_country') {
@@ -124,7 +140,7 @@ export function botTurn(prev: BotState, input: string, publicUrl: string | null 
 }
 
 export function normalizeState(raw: { step?: unknown; country?: unknown; answers?: unknown } | null | undefined): BotState {
-  const steps: BotStep[] = ['menu', 'q_country', 'q_activity', 'q_team', 'q_budget', 'q_goal'];
+  const steps: BotStep[] = ['menu', 'q_intent', 'q_country', 'q_activity', 'q_team', 'q_budget', 'q_goal'];
   const step = steps.includes(raw?.step as BotStep) ? raw!.step as BotStep : 'menu';
   const country = typeof raw?.country === 'string' && COUNTRIES.some(c => c.code === raw.country) ? raw.country : null;
   const answers: Record<string, string> = {};
