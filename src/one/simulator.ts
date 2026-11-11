@@ -8,11 +8,11 @@ export const SUBSCRIPTIONS = [
 ];
 
 export const QUESTIONS = [
-  { id: 'activity', q: 'Quel type d’activité souhaites-t’exercer ?', a: [['COMMERCE', 'Commerce / Vente'], ['SERVICES', 'Services / Prestations'], ['AGRI', 'Agriculture / Élevage'], ['CRAFT', 'Artisanat / Production'], ['OTHER', 'Autre activité']] },
-  { id: 'team', q: 'Souhaites-t’entreprendre seul ou avec d’autres personnes ?', a: [['ONE', 'Seul(e)'], ['MANY', 'Avec des associés'], ['UNSURE', 'Je ne sais pas encore']] },
+  { id: 'activity', q: 'Quelle activité exerces-tu ou souhaites-tu exercer ?', a: [['COMMERCE', 'Commerce / Vente'], ['SERVICES', 'Services / Prestations'], ['AGRI', 'Agriculture / Élevage'], ['CRAFT', 'Artisanat / Production'], ['OTHER', 'Autre activité']] },
+  { id: 'team', q: 'Veux-tu entreprendre seul ou avec d’autres personnes ?', a: [['ONE', 'Seul(e)'], ['MANY', 'Avec des associés'], ['UNSURE', 'Je ne sais pas encore']] },
   { id: 'budget', q: 'Quel budget prévois-tu pour démarrer ton activité ?', a: [['LT500K', 'Moins de 500 000 FCFA'], ['500K2M', '500 000 à 2 millions FCFA'], ['GT2M', 'Plus de 2 millions FCFA'], ['UNSURE', 'Je ne sais pas encore']] },
   { id: 'goal', q: 'Quel est ton objectif principal ?', a: [['SIMPLE', 'Démarrer simplement'], ['PROTECT', 'Protéger mon patrimoine personnel'], ['PARTNERS', 'Développer une entreprise avec des associés'], ['INVESTORS', 'Accueillir des investisseurs']] },
-  { id: 'country', q: 'Où souhaites-te créer ton entreprise ?', a: [['CI', 'Côte d’Ivoire'], ['SN', 'Sénégal'], ['BJ', 'Bénin'], ['TG', 'Togo'], ['OHADA', 'Autre pays OHADA']] },
+  { id: 'country', q: 'Dans quel pays veux-tu formaliser ou créer ton activité ?', a: [['CI', 'Côte d’Ivoire'], ['SN', 'Sénégal'], ['BJ', 'Bénin'], ['TG', 'Togo'], ['OHADA', 'Autre pays OHADA']] },
 ] as const;
 
 export type Answers = Partial<Record<(typeof QUESTIONS)[number]['id'], string>>;
