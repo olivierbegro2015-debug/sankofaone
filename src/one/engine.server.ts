@@ -12,6 +12,9 @@ import { generateFormalizationDossier, generateKoraContract, generateCepiciPack 
 import { koraTemplate, contractError, KORA_TEMPLATES } from './kora';
 import { countryName, countryPack, requiresStaffReview } from './countries';
 import { adminScope } from './adminScope';
+import { intakeColumns, sanitizeIntake } from './intake';
+import { funnelReport } from './funnel';
+import { CAPABILITY_VERSION } from './countryCapability';
 import { cepiciConfigured, cepiciSubmit } from './cepici.server';
 import { alertFor } from './alerts';
 import { dossierChecks, EVIDENCE_FIELDS, WORKFLOW_FIELDS, evidenceError } from './compliance';
@@ -380,6 +383,17 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
           generated: await count('documents', x => x.eq('category', 'Formalisation')),
         };
       }
+      if (parts[1] === 'funnel' && method === 'GET') {
+        let ev = db.from('funnel_events').select('correlation_id, event, channel, country, intent, is_test').limit(50000);
+        if (!scope.global) ev = ev.in('country', scope.countries);
+        const [events, businesses, formalizations, payments] = await Promise.all([
+          q(ev),
+          q(inIds(db.from('businesses').select('id, country, initial_intent, onboarding_channel, is_test, created_at'), 'id', scopedIds)),
+          q(inIds(db.from('records').select('business_id, status').eq('kind', 'formalizations'), 'business_id', scopedIds)),
+          q(inIds(db.from('payments').select('business_id, product, status'), 'business_id', scopedIds)),
+        ]) as [any[], any[], any[], any[]];
+        return funnelReport({ events, businesses, formalizations, payments });
+      }
       if (parts[1] === 'dashboard' && method === 'GET') {
         const [profiles, businesses, records, payments] = await Promise.all([
           q(inIds(db.from('profiles').select('created_at'), 'id', scopedUsers)),
@@ -533,8 +547,30 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       const activity = text(b.activity, 'Activité', 400), city = text(b.city, 'Ville', 120);
       const country = b.country === undefined ? 'CI' : text(b.country, 'Pays', 2);
       if (!countryPack(country)) fail(400, 'UNSUPPORTED_COUNTRY', 'Ce pays ne dispose pas encore d’un contexte préparatoire.');
+      // V5.1 intake: PII-free answers from the diagnostic. One journey id = one business (double click, reconnection).
+      let intake = sanitizeIntake(b.intake);
+      if (intake) {
+        const existing = await q(db.from('businesses').select('id').eq('intake_correlation_id', intake.correlationId).maybeSingle()) as Row | null;
+        if (existing) {
+          const mine = await q(db.from('memberships').select('business_id').eq('business_id', existing.id).eq('user_id', actor.id).maybeSingle());
+          if (mine) return businessFor(existing.id as string);
+          intake = null; // another account's journey id: never attach to it
+        }
+      }
+      if (intake?.partner) {
+        const partner = await q(db.from('partner_applications').select('status').eq('user_id', intake.partner).maybeSingle()) as Row | null;
+        if (partner?.status !== 'APPROVED') delete intake.partner;
+      }
       const id = crypto.randomUUID();
-      await q(db.from('businesses').insert({ id, name, legal_form: legalForm, country, activity, city, status: 'DRAFT' }));
+      const inserted = await db.from('businesses').insert({ id, name, legal_form: legalForm, country, activity, city, status: 'DRAFT', ...intakeColumns(intake, CAPABILITY_VERSION) });
+      if (inserted.error) {
+        if (inserted.error.code === '23505' && intake) {
+          const again = await q(db.from('businesses').select('id').eq('intake_correlation_id', intake.correlationId).maybeSingle()) as Row | null;
+          const mine = again && await q(db.from('memberships').select('business_id').eq('business_id', again.id).eq('user_id', actor.id).maybeSingle());
+          if (again && mine) return businessFor(again.id as string);
+        }
+        throw inserted.error;
+      }
       await q(db.from('memberships').insert({ user_id: actor.id, business_id: id, role: 'OWNER' }));
       await audit(id, 'BUSINESS_CREATED_DRAFT', id);
       { const { syncBusinessFiscal } = await import('./fiscal.server'); await syncBusinessFiscal(db, { id, country, legal_form: legalForm }).catch(e => console.error('fiscal', e)); }
