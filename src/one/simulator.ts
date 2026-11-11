@@ -84,8 +84,13 @@ export function quote(form: string, opts: { monthlyRent?: number; leaseMonths?: 
   lines.push({ label: 'Timbres du bail', amount: bail.stamps, kind: 'REGLEMENTAIRE' });
   if (opts.importExport) lines.push({ label: 'Code import-export', amount: 30_000, kind: 'CONDITIONNEL' });
   lines.push({ label: 'Honoraires Sankofa (hors frais réglementaires)', amount: SANKOFA_FORMALIZATION_FEE, kind: 'HONORAIRES' });
-  return { lines, total: lines.reduce((s, l) => s + l.amount, 0) };
+  return { lines, total: lines.reduce((s, l) => s + l.amount, 0), version: QUOTE_VERSION };
 }
+/** V5.1 § 7 — transparent quote: official fees, conditional fees and Sankofa fees are shown apart. */
+export const QUOTE_VERSION = 'CI-QUOTE-2026-11';
+export const QUOTE_VALIDITY_DAYS = 30;
+export const QUOTE_KIND_LABEL = { REGLEMENTAIRE: 'Frais officiels (payés à l’administration)', CONDITIONNEL: 'Frais selon ta situation', HONORAIRES: 'Honoraires Sankofa One' } as const;
+export const QUOTE_EXCLUSIONS = ['Frais de notaire si ta forme l’exige', 'Dépôt du capital en banque', 'Options choisies : domiciliation, DFE, code import-export'];
 export const fcfa = (n: number) => `${n.toLocaleString('fr-FR')} FCFA`;
 
 export const LANGUAGES = [

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { ArrowLeft, Building2, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import logoImage from '@/assets/sankofa-one-logo-bright.png';
-import { QUESTIONS, LEGAL_FORMS, OTHER_STRUCTURES, simulate, quote, leaseFees, fcfa, type Answers } from '@/one/simulator';
+import { QUESTIONS, LEGAL_FORMS, OTHER_STRUCTURES, RULESET_VERSION, QUOTE_KIND_LABEL, QUOTE_EXCLUSIONS, QUOTE_VALIDITY_DAYS, simulate, quote, fcfa, type Answers } from '@/one/simulator';
 import '@/one/simulator.css';
 import { C5Head, C5Shell, publicNav, type C5Nav } from '@/one/v5/Shell';
 import { L } from '@/one/appI18n';
@@ -19,6 +19,11 @@ import { getRates } from '@/one/exchange.functions';
 import { countryLocal } from '@/one/countryLocal';
 import { NationalRequirements } from '@/one/NationalRequirements';
 import { autoActsCountry } from '@/one/nationalLaw';
+import { INTENTS, PARTIAL_OPTIONS, SINCE_OPTIONS, type Intent } from '@/one/intake';
+import { readIntake, track, updateIntake } from '@/one/funnelTrack';
+
+const INTENT_PARAM: Record<string, Intent> = { exerce: 'ALREADY_OPERATING', creer: 'NEW_ACTIVITY', enregistree: 'ALREADY_REGISTERED' };
+type Stage = 'intent' | 'since' | 'partial' | 'registered' | 'questions';
 
 export const Route = createFileRoute('/simulateur')({
   head: () => ({
@@ -42,6 +47,20 @@ function Simulator() {
   const [answers, setAnswers] = useState<Answers>({});
   const [rent, setRent] = useState(0);
   const [pageCountry, setPageCountry] = useState('CI');
+  // V5.1 level 0 — « Aujourd’hui, tu veux… » before the five questions (no personal data, back button kept).
+  const [stage, setStage] = useState<Stage>('intent');
+  const [intent, setIntent] = useState<Intent | undefined>(undefined);
+  const chooseIntent = (i: Intent) => {
+    setIntent(i); updateIntake({ intent: i }); track('intent_selected');
+    if (i === 'ALREADY_OPERATING') setStage('since');
+    else if (i === 'ALREADY_REGISTERED') setStage('registered');
+    else { setStage('questions'); track('diagnostic_started'); }
+  };
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search).get('intention');
+    const fromUrl = p ? INTENT_PARAM[p] : undefined;
+    if (fromUrl) chooseIntent(fromUrl); else setIntent(readIntake().intent);
+  }, []);
   useEffect(() => {
     const code = new URLSearchParams(window.location.search).get('country')?.toUpperCase();
     if (code && countryPack(code)) { setPageCountry(code); return; }
@@ -56,8 +75,10 @@ function Simulator() {
   const step = QUESTIONS.findIndex(q => !answers[q.id]);
   const done = step === -1;
   const result = done ? simulate(answers) : null;
+  useEffect(() => { if (done) track('diagnostic_completed', { country: selectedCountry, ruleset: RULESET_VERSION }); }, [done]);
   const q = QUESTIONS[step];
   const est = result && ivorian ? quote(result.recommended, { monthlyRent: rent }) : null;
+  useEffect(() => { if (est) track('quote_viewed', { country: selectedCountry }); }, [Boolean(est)]);
   const nav = (id: C5Nav) => { if (id === 'create') { setAnswers({}); return; } publicNav(id, selectedCountry); };
   const createHref = `/pays/${selectedCountry.toLowerCase()}?mode=signup#acces`;
   const [rates, setRates] = useState<Rates | null>(null);
@@ -71,13 +92,25 @@ function Simulator() {
     return (B[code === 'LT500K' ? 0 : code === '500K2M' ? 1 : 2] ?? '').replace('{a}', lo).replace('{b}', hi);
   };
   return <C5Shell active="create" country={selectedCountry} onNav={nav} lang={lang} setLang={setLang} footer={<div className="c5-footer-wrap"><SiteFooter /></div>}>
-    {!done && q ? <>
+    {stage === 'intent' ? <>
+      <C5Head eyebrow={L('Diagnostic rapide · sans compte')} title={L('Aujourd’hui, tu veux…')} sub={L('Choisis ta situation : la suite s’adapte, sans pièce d’identité ni paiement.')} />
+      <section className="c5-panel"><div className="c5-opts c5-intents">{INTENTS.map(i => <button type="button" key={i.id} className={`c5-opt ${intent === i.id ? 'on' : ''}`} onClick={() => chooseIntent(i.id)}><span>{L(i.title)}<small>{L(i.text)}</small></span></button>)}</div></section>
+    </> : stage === 'since' || stage === 'partial' ? <>
+      <C5Head eyebrow={`${L('J’exerce déjà')} · ${stage === 'since' ? 1 : 2}/2 · ${L('facultatif')}`} title={L(stage === 'since' ? 'Tu exerces déjà depuis ?' : 'As-tu déjà un document officiel ?')} sub={L('Ta réponse aide à préparer ton dossier ; elle ne fixe pas ta situation légale.')} />
+      <section className="c5-panel" aria-live="polite">
+        <div className="c5-opts">{(stage === 'since' ? SINCE_OPTIONS : PARTIAL_OPTIONS).map(([code, label]) => <button type="button" className="c5-opt" key={code} onClick={() => { if (stage === 'since') { updateIntake({ since: code as never }); setStage('partial'); } else { updateIntake({ partial: code as never }); setStage('questions'); track('diagnostic_started'); } }}>{L(label)}</button>)}</div>
+        <div className="c5-actions"><button className="c5-btn secondary small" onClick={() => setStage(stage === 'since' ? 'intent' : 'since')}><ArrowLeft size={15} />{w.prev}</button><button className="c5-btn secondary small" onClick={() => { if (stage === 'since') setStage('partial'); else { setStage('questions'); track('diagnostic_started'); } }}>{L('Passer')}</button></div>
+      </section>
+    </> : stage === 'registered' ? <>
+      <C5Head eyebrow={L('Entreprise déjà enregistrée')} title={L('Ajoute ton entreprise')} sub={L('Crée ton compte, ajoute ton entreprise puis dépose ton RCCM ou ton certificat : l’équipe le vérifie avant de confirmer ton entreprise.')} />
+      <section className="c5-panel"><div className="c5-actions"><a className="c5-btn" href={createHref}><Building2 size={16} />{L('Ajouter mon entreprise')}</a><button className="c5-btn secondary" onClick={() => setStage('intent')}><ArrowLeft size={15} />{w.prev}</button></div></section>
+    </> : !done && q ? <>
       <C5Head eyebrow={`${L('Diagnostic rapide · sans compte')} · ${w.question} ${step + 1}/${QUESTIONS.length}`} title={simQ(lang, q.id, q.q)} sub={w.pitch} />
       <ol className="c5-steps c5-steps-5" aria-label={L('Progression')}>{QUESTIONS.map((x, i) => <li key={x.id} className={i < step ? 'done' : i === step ? 'now' : ''}>{i + 1}</li>)}</ol>
       <section className="c5-panel" aria-live="polite">
         {q.id === 'country' ? <><CountrySelect label={w.question} value={pageCountry.toLowerCase()} onChange={code => setPageCountry(code.toUpperCase())} /><div className="c5-actions"><button className="c5-btn" onClick={() => { try { sessionStorage.setItem('sankofa.country', pageCountry); } catch { /* ignore */ } setAnswers(a => ({ ...a, country: pageCountry })); }}>{L('Continuer')} →</button></div></>
         : <div className="c5-opts">{q.a.map(([code, label]) => <button type="button" className="c5-opt" key={code} onClick={() => setAnswers(a => ({ ...a, [q.id]: code }))}>{q.id === 'budget' && countryPack(pageCountry)?.currency !== 'XOF' && code !== 'UNSURE' ? budgetLabel(code) : simA(lang, q.id, code, label)}</button>)}</div>}
-        {step > 0 && <div className="c5-actions"><button className="c5-btn secondary small" onClick={() => { const prev = QUESTIONS[step - 1]?.id; if (!prev) return; setAnswers(a => { const n = { ...a }; delete n[prev]; return n; }); }}><ArrowLeft size={15} />{w.prev}</button></div>}
+        <div className="c5-actions"><button className="c5-btn secondary small" onClick={() => { const prev = QUESTIONS[step - 1]?.id; if (!prev) { setStage(intent === 'ALREADY_OPERATING' ? 'partial' : 'intent'); return; } setAnswers(a => { const n = { ...a }; delete n[prev]; return n; }); }}><ArrowLeft size={15} />{w.prev}</button></div>
       </section>
       {autoActsCountry(selectedCountry) && <section className="c5-panel c5-panel-head"><div><h2 className="c5-panel-title">{L(selectedCountry === 'CI' ? 'Tu crées une association, une ONG ou une fondation ?' : 'Tu crées une association ou une ONG ?')}</h2></div><a className="c5-btn secondary small" href={`/osc?pays=${selectedCountry}`}>{L('Créer mon OSC')} →</a></section>}
     </> : result && <>
@@ -92,11 +125,14 @@ function Simulator() {
         </section>
         <aside className="c5-panel">
           <h2 className="c5-panel-title">{L('Avant de continuer')}</h2>
+          {intent === 'ALREADY_OPERATING' && <p className="c5-note">{L('Tu exerces déjà : ce pré-diagnostic t’oriente vers la formalisation de ton activité existante ; il ne détermine pas seul ta situation légale.')}</p>}
           <p className="c5-note">{result.requiresHumanReview ? L('Un juriste Legalis Africa vérifiera ton cas avant toute démarche.') : L('Cette orientation t’aide à choisir ; elle ne remplace pas une vérification juridique.')}</p>
           {w.frNote && <p className="c5-note">{w.frNote}</p>}
           {est && <><h3 className="c5-panel-title">{w.fees}</h3>
             <label className="c5-field" htmlFor="sim-rent">{L('Loyer mensuel du local')}<input id="sim-rent" type="number" min={0} max={1e12} step={1000} value={rent || ''} placeholder="Ex. 100 000" onChange={e => setRent(Math.min(1e12, Math.max(0, Number(e.target.value) || 0)))} /></label>
-            <div className="c5-rows">{est.lines.map(l => <div className="c5-row" key={l.label}><span>{l.label}</span><span>{fcfa(l.amount)}</span></div>)}<div className="c5-row c5-row-total"><span>{w.total}</span><strong>{fcfa(est.total)}</strong></div></div>
+            <div className="c5-rows">{(['REGLEMENTAIRE', 'CONDITIONNEL', 'HONORAIRES'] as const).filter(k => est.lines.some(l => l.kind === k)).map(k => <div key={k} className="c5-quote-group"><p className="c5-quote-kind">{L(QUOTE_KIND_LABEL[k])}</p>{est.lines.filter(l => l.kind === k).map(l => <div className="c5-row" key={l.label}><span>{L(l.label)}</span><span>{fcfa(l.amount)}</span></div>)}</div>)}<div className="c5-row c5-row-total"><span>{w.total}</span><strong>{fcfa(est.total)}</strong></div></div>
+            <p className="c5-note">{L('Estimation indicative en FCFA, valable')} {QUOTE_VALIDITY_DAYS} {L('jours')} · {est.version}</p>
+            <p className="c5-note"><b>{L('Non inclus')} :</b> {QUOTE_EXCLUSIONS.map(x => L(x)).join(' · ')}</p>
           </>}
           <div className="c5-actions"><a className="c5-btn" href={createHref}><Building2 size={16} />{L('Créer mon dossier')}</a><button className="c5-btn secondary" onClick={() => setAnswers({})}><RotateCcw size={15} />{w.restart}</button></div>
         </aside>
