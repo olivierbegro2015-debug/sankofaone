@@ -66,10 +66,10 @@ const REGULATED_HINTS: [RegExp, string][] = [
   [/gardiennage|s[ée]curit[ée] priv|vigile/i, 'sécurité privée'],
   [/transfert d.argent|microfinance|bureau de change|cr[ée]dit|assurance/i, 'finance ou assurance'],
   [/immobili|agence de location/i, 'immobilier'],
-  [/maquis|bar|d[ée]bit de boisson|alcool|cave/i, 'débit de boissons'],
+  [/maquis|\bbar\b|d[ée]bit de boisson|alcool|\bcave\b/i, 'débit de boissons'],
   [/carburant|station[- ]service|gaz butane/i, 'produits pétroliers ou gaz'],
-  [/\bor\b|orpaill|mine|carri[èe]re/i, 'mines ou carrières'],
-  [/armes?|munition|explosif/i, 'armes'],
+  [/\bor\b|orpaill|\bmines?\b|carri[èe]re/i, 'mines ou carrières'],
+  [/\barmes?\b|munition|explosif/i, 'armes'],
   [/v[ée]t[ée]rinaire|abattoir|boucherie/i, 'activités vétérinaires ou viande'],
 ];
 export function regulatedHint(activity: string): string | null {
