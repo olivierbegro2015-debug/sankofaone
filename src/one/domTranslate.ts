@@ -9,10 +9,10 @@ import { setStaticTranslations } from './appI18n';
 type Raw = { exact: Record<string, string>; patterns: [string, string][] };
 type Dict = { exact: Map<string, string>; pats: { head: string; tail: string; re: RegExp; out: string }[] };
 const LOADERS: Record<Exclude<UiLang, 'fr'>, () => Promise<{ default: Raw }>> = {
-  en: () => import('./i18n/ui.en.json') as Promise<{ default: Raw }>,
-  pt: () => import('./i18n/ui.pt.json') as Promise<{ default: Raw }>,
-  es: () => import('./i18n/ui.es.json') as Promise<{ default: Raw }>,
-  ar: () => import('./i18n/ui.ar.json') as Promise<{ default: Raw }>,
+  en: () => import('./i18n/ui.en.json') as unknown as Promise<{ default: Raw }>,
+  pt: () => import('./i18n/ui.pt.json') as unknown as Promise<{ default: Raw }>,
+  es: () => import('./i18n/ui.es.json') as unknown as Promise<{ default: Raw }>,
+  ar: () => import('./i18n/ui.ar.json') as unknown as Promise<{ default: Raw }>,
 };
 const cache: Partial<Record<UiLang, Dict>> = {};
 const norm = (s: string) => s.replace(/\s+/g, ' ').trim();
