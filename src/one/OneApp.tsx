@@ -11,6 +11,7 @@ import { Welcome } from './Welcome';
 import { startDjeliFill } from './djeliFill';
 import { L, setAppLang, appLocale } from './appI18n';
 import { useUiLang } from './useUiLang';
+import { useCountryTranslation } from './useCountryTranslation';
 import { UI_LANGS, isUiLang } from './i18n';
 import { FirstBusiness } from './FirstBusiness';
 import { PartnerView } from './PartnerView';
@@ -82,6 +83,8 @@ export default function OneApp() {
   const [activeId, setActiveId] = useState('');
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const { lang, setLang } = useUiLang();
+  const [ctCountry, setCtCountry] = useState<string | undefined>(undefined);
+  useCountryTranslation(ctCountry, lang);
   setAppLang(lang);
   const [space, setSpace] = useState<Space>(initialSpace);
   const [addingBusiness, setAddingBusiness] = useState(false);
