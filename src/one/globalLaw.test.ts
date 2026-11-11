@@ -108,3 +108,19 @@ describe('simplified journey follows the chosen language', () => {
     expect(journeyDetails('GH')[2]!.sub).toContain('Company constitution');
   });
 });
+
+describe('non-OHADA document page header', () => {
+  it('names the country instead of the Ivorian library, in the document language', async () => {
+    const headerText = (docx: Uint8Array) => new PizZip(docx).file('word/header1.xml')!.asText().replace(/<[^>]+>/g, ' ');
+    const gh = await buildGlobalActs('GH', { company: 'Akwaaba Ltd', activity: 'Trade', manager: 'Kofi Mensah', city: 'Accra' } as any);
+    expect(headerText(gh[0]!.docx)).toContain('LEGAL LIBRARY • GHANA');
+    for (const code of ['GH', 'EG', 'AO', 'KE']) {
+      const acts = await buildGlobalActs(code, { company: 'X', activity: 'Y', manager: 'Z', city: 'W' } as any);
+      for (const a of acts) {
+        const zip = new PizZip(a.docx);
+        expect(headerText(a.docx)).not.toMatch(/C[ÔO]TE D.IVOIRE|OHADA/i);
+        expect(zip.file('word/footer1.xml')!.asText()).not.toMatch(/PROJET DE MODÈLE/);
+      }
+    }
+  });
+});
