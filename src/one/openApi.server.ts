@@ -27,6 +27,7 @@ const countrySummary = (code: string) => {
 
 export function createPublicApi(db: SupabaseClient<any>, serverUrl: string) {
   const q = async (p: PromiseLike<{ data: any; error: any }>): Promise<any> => { const { data, error } = await p; if (error) { console.error('public api db', error.message); fail(500, 'INTERNAL_ERROR', 'Erreur interne.'); } return data; };
+  const all = async (p: PromiseLike<{ data: any; error: any }>): Promise<any[]> => (await q(p)) ?? [];
 
   async function authenticate(request: Request): Promise<Row> {
     const header = request.headers.get('authorization') ?? '';
@@ -50,7 +51,7 @@ export function createPublicApi(db: SupabaseClient<any>, serverUrl: string) {
     return g!;
   };
   const businessView = async (b: Row) => {
-    const recs = await q(db.from('records').select('id, kind, status, data, updated_at').eq('business_id', b.id).eq('kind', 'formalizations'));
+    const recs = await all(db.from('records').select('id, kind, status, data, updated_at').eq('business_id', b.id).eq('kind', 'formalizations'));
     return {
       id: b.id, name: b.name, country: b.country, legalForm: b.legal_form, city: b.city ?? null, createdAt: b.created_at,
       formalizations: recs.map(r => {
@@ -94,8 +95,8 @@ export function createPublicApi(db: SupabaseClient<any>, serverUrl: string) {
     if (a === 'businesses' && method === 'GET') {
       need(c, 'dossiers:read');
       if (!b) {
-        const grants = await q(db.from('api_grants').select('business_id, scopes, created_at').eq('client_id', c.id).is('revoked_at', null));
-        const rows = grants.length ? await q(db.from('businesses').select('id, name, country, legal_form, created_at').in('id', grants.map(g => g.business_id))) : [];
+        const grants = await all(db.from('api_grants').select('business_id, scopes, created_at').eq('client_id', c.id).is('revoked_at', null));
+        const rows = grants.length ? await all(db.from('businesses').select('id, name, country, legal_form, created_at').in('id', grants.map(g => g.business_id))) : [];
         return { data: rows.map(r => ({ id: r.id, name: r.name, country: r.country, legalForm: r.legal_form, grantedScopes: grants.find(g => g.business_id === r.id)?.scopes ?? [] })) };
       }
       if (!d) {
@@ -107,7 +108,7 @@ export function createPublicApi(db: SupabaseClient<any>, serverUrl: string) {
       if (d === 'documents') {
         need(c, 'documents:read');
         await grantFor(c, b, 'documents:read');
-        const [docs, recs] = await Promise.all([q(db.from('documents').select('id, name, category, mime_type, size, created_at').eq('business_id', b).order('created_at', { ascending: false }).limit(500)), q(db.from('records').select('kind, status, data').eq('business_id', b))]);
+        const [docs, recs] = await Promise.all([all(db.from('documents').select('id, name, category, mime_type, size, created_at').eq('business_id', b).order('created_at', { ascending: false }).limit(500)), q(db.from('records').select('kind, status, data').eq('business_id', b))]);
         const official = officialDocumentIds(recs.map(r => ({ kind: r.kind, status: r.status, data: r.data ?? {} })));
         return { data: docs.map(x => ({ id: x.id, name: x.name, category: x.category, mimeType: x.mime_type, size: x.size, createdAt: x.created_at, legalStatus: documentStatus({ id: x.id, category: x.category }, official) })) };
       }
