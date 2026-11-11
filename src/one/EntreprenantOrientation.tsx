@@ -54,7 +54,7 @@ export function EntreprenantOrientation({ initialCountry = 'CI', onPrepare, onCh
         <a className="c5-btn secondary" href={COMPANY.whatsapp} target="_blank" rel="noopener noreferrer"><MessageCircle size={16} />{L('Parler à un conseiller')}</a>
         <button type="button" className="c5-btn secondary" onClick={() => go(0)}><ArrowLeft size={16} />{L('Modifier mes réponses')}</button>
       </div>
-      <p className="c5-note">{L('Règles')} {result.ruleset} · {L('Conseillers LEGALIS AFRICA : du lundi au vendredi, 8 h - 18 h. En dehors de ces horaires, ton brouillon reste enregistré.')}</p>
+      <p className="c5-note">{canPrepare(result) && <>{L('Règles')} {result.ruleset} · </>}{L('Conseillers LEGALIS AFRICA : du lundi au vendredi, 8 h - 18 h. En dehors de ces horaires, ton brouillon reste enregistré.')}</p>
     </section>;
   }
 

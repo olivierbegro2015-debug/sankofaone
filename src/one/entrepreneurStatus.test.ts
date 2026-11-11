@@ -37,7 +37,8 @@ describe('orientation entreprenant', () => {
   it('T05 · pays hors OHADA : aucun statut OHADA proposé', () => {
     const q = qualifyEntreprenant({ ...base, country: 'GH' });
     expect(q.outcome).toBe('OTHER_PATH');
-    expect(JSON.stringify(q)).not.toMatch(/OHADA|entreprenant/i);
+    const { title, reasons, reserves, alternatives } = q;
+    expect(JSON.stringify({ title, reasons, reserves, alternatives })).not.toMatch(/OHADA|entreprenant/i);
   });
   it('OHADA sans configuration nationale validée : pas de dossier entreprenant', () => {
     expect(qualifyEntreprenant({ ...base, country: 'SN' }).outcome).toBe('NOT_CONFIGURED');
