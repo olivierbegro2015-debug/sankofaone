@@ -65,7 +65,7 @@ describe('partner batch (B2B2C)', () => {
     expect(tables.memberships!.filter(m => m.business_id === biz.id).map(m => m.user_id)).toEqual(['u1']); // no partner access to the vault
     const batches = await p.handle('GET', '/v2/partner/batches', undefined) as any[];
     expect(batches[0].items[0]).toEqual({ id: accepted.itemId, firstName: 'Awa', activity: 'Couture', city: 'Abidjan', intent: 'ALREADY_OPERATING', stage: 'ACCOUNT', stageLabel: 'Compte créé' });
-    await expect(createEngine(database(false) as never, { id: 'u2', name: 'Other', email: 'o@example.com' }).handle('POST', '/v2/partner-invite/accept', { token })).rejects.toMatchObject({ status: 404 });
+    await expect(createEngine(database(false) as never, { id: 'u2', name: 'Other', email: 'o@example.com' }).handle('POST', '/v2/partner-invite/accept', { token })).rejects.toThrow('déjà été acceptée');
   });
 });
 
