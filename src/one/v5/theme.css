@@ -382,3 +382,14 @@
 .c5 .sf a:hover { color: var(--one-cream) !important; text-decoration: underline !important; }
 .c5 .sf form button { background: var(--one-cream) !important; color: var(--c5-top) !important; }
 .c5 .sf form input[type=email] { border-color: color-mix(in oklab, var(--one-cream) 70%, transparent) !important; }
+
+/* Entreprenant : orientation en 5 questions et suivi séparé (statut Sankofa / canal / justificatif officiel). */
+.ent-orientation, .ent-followup { display: grid; gap: 12px; }
+.ent-progress { height: 6px; border-radius: 999px; background: var(--c5-line); overflow: hidden; }
+.ent-progress span { display: block; height: 100%; background: var(--c5-accent); transition: width .2s ease; }
+.ent-choice .c5-check { min-height: 48px; font-weight: 700; text-align: left; color: var(--c5-ink); }
+.ent-h { margin: 4px 0 0; font-size: 14px; font-weight: 800; color: var(--c5-ink); }
+.ent-list { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 14px; color: var(--c5-ink); }
+.ent-reserves { list-style: none; padding-left: 0; font-size: 13px; color: var(--c5-muted, var(--c5-ink)); }
+.ent-reserves li { display: flex; gap: 6px; align-items: flex-start; }
+.ent-orientation .c5-btn, .ent-followup .c5-btn { min-height: 44px; }
