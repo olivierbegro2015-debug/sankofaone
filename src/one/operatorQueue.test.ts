@@ -16,9 +16,14 @@ describe('operator queue', () => {
     expect(classify(base({ business: { country: 'XX' } }))).toBe('TO_QUALIFY');
   });
   it('a reported filing waits for the authority until an official reference is recorded', () => {
-    expect(classify(base({ status: 'DEPOSIT_REPORTED' }))).toBe('AWAITING_AUTHORITY');
+    expect(classify(base({ status: 'DEPOSIT_REPORTED' }))).toBe('DEPOSIT_DECLARED');
+    expect(classify(base({ status: 'DEPOSIT_REPORTED', updatedAt: '2026-11-01T00:00:00Z' }), Date.parse('2026-11-04T00:00:00Z'))).toBe('AWAITING_AUTHORITY');
     expect(classify(base({ status: 'DEPOSIT_REPORTED', data: { officialReference: 'RCCM-1' } }))).toBe('PROOF_TO_VERIFY');
     expect(classify(base({ status: 'OFFICIAL_PROOF_RECORDED' }))).toBe('DONE');
+  });
+  it('uses the V5.1 queue labels in workflow order', async () => {
+    const { BUCKET_LABEL, BUCKET_ORDER } = await import('./operatorQueue');
+    expect(BUCKET_ORDER.map(b => BUCKET_LABEL[b])).toEqual(['Nouveau à qualifier', 'Pièces manquantes', 'Contrôle automatique', 'Revue juridique', 'Prêt au dépôt', 'Dépôt déclaré avec preuve', 'Attente autorité', 'Preuve à vérifier', 'Finalisé']);
   });
   it('counts new, to check, exceptions and proofs', () => {
     expect(counters([base({}), base({ business: { country: 'SN' } }), base({ business: null }), base({ status: 'DEPOSIT_REPORTED' })])).toEqual({ nouveaux: 1, aControler: 1, exceptions: 1, preuves: 1 });

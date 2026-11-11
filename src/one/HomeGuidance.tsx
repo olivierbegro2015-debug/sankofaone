@@ -1,12 +1,15 @@
 // Client home: justified next action, activity status and trust passport (rules in guidance.ts).
 import { ArrowRight, BadgeCheck, Lightbulb } from 'lucide-react';
 import { L } from './appI18n';
-import type { DocumentItem, RecordItem } from './types';
+import type { Business, DocumentItem, RecordItem } from './types';
+import { intentBadge } from './intake';
 import { ACTIVITY_STATUS_LABEL, TRUST_LABEL, activityStatus, nextBestAction, trustPassport, type NextAction } from './guidance';
 
-export function ActivityStatusBadge({ records }: { records: RecordItem[] }) {
+export function ActivityStatusBadge({ records, intent }: { records: RecordItem[]; intent?: Business['initialIntent'] }) {
   const s = activityStatus(records);
-  return <span className={`c5-badge ${s === 'REGISTERED' ? '' : 'warm'} c5-activity-status`}>{L(ACTIVITY_STATUS_LABEL[s])}</span>;
+  // P06: the self-declared situation is shown as such; only a recorded official proof says « immatriculée ».
+  const declared = intentBadge(intent, s === 'REGISTERED');
+  return <span className={`c5-badge ${s === 'REGISTERED' ? '' : 'warm'} c5-activity-status`}>{L(declared ?? ACTIVITY_STATUS_LABEL[s])}</span>;
 }
 
 export function NextActionPanel({ records, documents, onOpen }: { records: RecordItem[]; documents: DocumentItem[]; onOpen: (a: NextAction) => void }) {

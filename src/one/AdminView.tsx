@@ -13,7 +13,8 @@ import { AuthChannelAdmin } from './WhatsAppSecurity';
 import { AdminSupervision } from './AdminSupervision';
 import { C5Head, CountryFlag } from './v5/Shell';
 import { dossierReference } from './v5/track';
-import { BUCKET_LABEL, classify, counters, operatorChecklist, priority, type QueueBucket } from './operatorQueue';
+import { BUCKET_LABEL, BUCKET_ORDER, classify, counters, operatorChecklist, priority, type QueueBucket } from './operatorQueue';
+import { AdminFunnel } from './AdminFunnel';
 import { ALL_CAPABILITIES } from './countryCapability';
 import { countryName } from './countries';
 
@@ -50,12 +51,12 @@ export function AdminView() {
     finally { setPending(null); }
   };
 
-  const [tab, setTab] = useState<'queue' | 'packs' | 'stats' | 'partners' | 'security' | 'supervision'>('queue');
+  const [tab, setTab] = useState<'queue' | 'packs' | 'stats' | 'funnel' | 'partners' | 'security' | 'supervision'>('queue');
   const [filter, setFilter] = useState<QueueBucket | 'ALL'>('ALL');
   const active = queue.filter(i => classify(i) !== 'DONE');
   const count = counters(queue);
   const shown = (filter === 'ALL' ? active : queue.filter(i => classify(i) === filter));
-  const tabs = [['queue', 'File des dossiers'], ['packs', 'Country Packs'], ['stats', 'Statistiques'], ['partners', 'Partenaires'], ['supervision', 'Supervision'], ['security', 'Sécurité WhatsApp']] as const;
+  const tabs = [['queue', 'File des dossiers'], ['packs', 'Country Packs'], ['stats', 'Statistiques'], ['funnel', 'Entonnoir'], ['partners', 'Partenaires'], ['supervision', 'Supervision'], ['security', 'Sécurité WhatsApp']] as const;
 
   return <section className="c5-bo" aria-label="Administration Legalis Africa">
     <C5Head eyebrow={L('Back-office · Legalis Africa')} title={tab === 'packs' ? L('Country Packs — 54 pays') : L('Centre opérateur')} sub={tab === 'packs' ? L('Les règles nationales sont activées seulement après validation juridique, sources officielles et version datée.') : L('Les dossiers sont classés par priorité, pays et niveau de vérification.')} />
@@ -66,6 +67,10 @@ export function AdminView() {
     {tab === 'queue' && <>
       <div className="c5-cards c5-counters">
         {([['Nouveaux', count.nouveaux, 'TO_QUALIFY'], ['À contrôler', count.aControler, 'STANDARD_CHECK'], ['Exceptions', count.exceptions, 'LEGAL_EXCEPTION'], ['Preuves', count.preuves, 'AWAITING_AUTHORITY']] as const).map(([label, n, b]) => <button key={label} className={`c5-card c5-counter ${filter === b ? 'active' : ''}`} onClick={() => setFilter(filter === b ? 'ALL' : b)}><span>{L(label)}</span><strong>{n}</strong></button>)}
+      </div>
+      <div className="c5-chips c5-bucket-filter" role="group" aria-label={L('Étapes de la file')}>
+        <button type="button" className={filter === 'ALL' ? 'on' : ''} onClick={() => setFilter('ALL')}>{L('Tous en cours')} · {active.length}</button>
+        {BUCKET_ORDER.map(b => <button type="button" key={b} className={filter === b ? 'on' : ''} onClick={() => setFilter(b)}>{L(BUCKET_LABEL[b])} · {queue.filter(i => classify(i) === b).length}</button>)}
       </div>
       {!shown.length ? <div className="c5-panel"><h2 className="c5-panel-title">{L('Aucun dossier en attente')}</h2></div> : <div className="c5-table-wrap"><table className="c5-table">
         <thead><tr><th>{L('Dossier')}</th><th>{L('Pays')}</th><th>{L('Statut')}</th><th>{L('Priorité')}</th><th>{L('Action')}</th></tr></thead>
@@ -113,6 +118,7 @@ export function AdminView() {
       </div>}
     </>}
 
+    {tab === 'funnel' && <AdminFunnel />}
     {tab === 'partners' && <AdminPartners />}
     {tab === 'security' && <AuthChannelAdmin />}
     {tab === 'supervision' && <AdminSupervision />}

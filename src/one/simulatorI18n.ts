@@ -3,28 +3,28 @@ import type { UiLang } from './i18n';
 
 type Q = Record<string, { q: string; a: Record<string, string> }>;
 const EN: Q = {
-  activity: { q: 'What type of activity do you want to run?', a: { COMMERCE: 'Trade / Sales', SERVICES: 'Services', AGRI: 'Agriculture / Livestock', CRAFT: 'Crafts / Production', OTHER: 'Other activity' } },
+  activity: { q: 'What business do you run, or want to run?', a: { COMMERCE: 'Trade / Sales', SERVICES: 'Services', AGRI: 'Agriculture / Livestock', CRAFT: 'Crafts / Production', OTHER: 'Other activity' } },
   team: { q: 'Do you want to start alone or with other people?', a: { ONE: 'Alone', MANY: 'With partners', UNSURE: 'I don’t know yet' } },
   budget: { q: 'What budget do you plan to start your activity?', a: { LT500K: 'Less than 500,000 FCFA', '500K2M': '500,000 to 2 million FCFA', GT2M: 'More than 2 million FCFA', UNSURE: 'I don’t know yet' } },
   goal: { q: 'What is your main goal?', a: { SIMPLE: 'Start simply', PROTECT: 'Protect my personal assets', PARTNERS: 'Grow a business with partners', INVESTORS: 'Welcome investors' } },
   country: { q: 'Where do you want to create your business?', a: { CI: 'Côte d’Ivoire', SN: 'Senegal', BJ: 'Benin', TG: 'Togo', OHADA: 'Other OHADA country' } },
 };
 const PT: Q = {
-  activity: { q: 'Que tipo de atividade deseja exercer?', a: { COMMERCE: 'Comércio / Venda', SERVICES: 'Serviços', AGRI: 'Agricultura / Pecuária', CRAFT: 'Artesanato / Produção', OTHER: 'Outra atividade' } },
+  activity: { q: 'Que atividade exerces ou queres exercer?', a: { COMMERCE: 'Comércio / Venda', SERVICES: 'Serviços', AGRI: 'Agricultura / Pecuária', CRAFT: 'Artesanato / Produção', OTHER: 'Outra atividade' } },
   team: { q: 'Deseja empreender sozinho ou com outras pessoas?', a: { ONE: 'Sozinho(a)', MANY: 'Com sócios', UNSURE: 'Ainda não sei' } },
   budget: { q: 'Que orçamento prevê para começar a sua atividade?', a: { LT500K: 'Menos de 500 000 FCFA', '500K2M': '500 000 a 2 milhões FCFA', GT2M: 'Mais de 2 milhões FCFA', UNSURE: 'Ainda não sei' } },
   goal: { q: 'Qual é o seu objetivo principal?', a: { SIMPLE: 'Começar de forma simples', PROTECT: 'Proteger o meu património pessoal', PARTNERS: 'Desenvolver uma empresa com sócios', INVESTORS: 'Acolher investidores' } },
   country: { q: 'Onde deseja criar a sua empresa?', a: { CI: 'Costa do Marfim', SN: 'Senegal', BJ: 'Benim', TG: 'Togo', OHADA: 'Outro país OHADA' } },
 };
 const ES: Q = {
-  activity: { q: '¿Qué tipo de actividad desea ejercer?', a: { COMMERCE: 'Comercio / Venta', SERVICES: 'Servicios', AGRI: 'Agricultura / Ganadería', CRAFT: 'Artesanía / Producción', OTHER: 'Otra actividad' } },
+  activity: { q: '¿Qué actividad ejerces o quieres ejercer?', a: { COMMERCE: 'Comercio / Venta', SERVICES: 'Servicios', AGRI: 'Agricultura / Ganadería', CRAFT: 'Artesanía / Producción', OTHER: 'Otra actividad' } },
   team: { q: '¿Desea emprender solo o con otras personas?', a: { ONE: 'Solo(a)', MANY: 'Con socios', UNSURE: 'Aún no lo sé' } },
   budget: { q: '¿Qué presupuesto prevé para empezar su actividad?', a: { LT500K: 'Menos de 500 000 FCFA', '500K2M': '500 000 a 2 millones FCFA', GT2M: 'Más de 2 millones FCFA', UNSURE: 'Aún no lo sé' } },
   goal: { q: '¿Cuál es su objetivo principal?', a: { SIMPLE: 'Empezar de forma sencilla', PROTECT: 'Proteger mi patrimonio personal', PARTNERS: 'Desarrollar una empresa con socios', INVESTORS: 'Recibir inversores' } },
   country: { q: '¿Dónde desea crear su empresa?', a: { CI: 'Costa de Marfil', SN: 'Senegal', BJ: 'Benín', TG: 'Togo', OHADA: 'Otro país OHADA' } },
 };
 const AR: Q = {
-  activity: { q: 'ما نوع النشاط الذي ترغب في ممارسته؟', a: { COMMERCE: 'تجارة / بيع', SERVICES: 'خدمات', AGRI: 'زراعة / تربية مواشي', CRAFT: 'حِرف / إنتاج', OTHER: 'نشاط آخر' } },
+  activity: { q: 'ما النشاط الذي تمارسه أو ترغب في ممارسته؟', a: { COMMERCE: 'تجارة / بيع', SERVICES: 'خدمات', AGRI: 'زراعة / تربية مواشي', CRAFT: 'حِرف / إنتاج', OTHER: 'نشاط آخر' } },
   team: { q: 'هل تريد أن تبدأ بمفردك أم مع أشخاص آخرين؟', a: { ONE: 'بمفردي', MANY: 'مع شركاء', UNSURE: 'لا أعرف بعد' } },
   budget: { q: 'ما الميزانية التي تخططها لبدء نشاطك؟', a: { LT500K: 'أقل من 500 000 فرنك', '500K2M': 'من 500 000 إلى 2 مليون فرنك', GT2M: 'أكثر من 2 مليون فرنك', UNSURE: 'لا أعرف بعد' } },
   goal: { q: 'ما هو هدفك الرئيسي؟', a: { SIMPLE: 'البدء ببساطة', PROTECT: 'حماية ممتلكاتي الشخصية', PARTNERS: 'تطوير شركة مع شركاء', INVESTORS: 'استقبال مستثمرين' } },

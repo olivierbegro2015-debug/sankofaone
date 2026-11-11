@@ -231,7 +231,7 @@ export default function OneApp() {
         const step = journeyStep(formalization, current.documents);
         const lockBadge = (s: 'manage' | 'secure' | 'grow') => locked(s) ? <span className="c5-badge warm"><LockKeyhole size={11} />{s === 'manage' ? 'TPE · PME' : 'PME'}</span> : null;
         return <>
-          <header className="v31-greet"><h1>{L('Bonjour')}{first ? ` ${first}` : ''},</h1><p>{L('Que souhaites-tu faire ?')} <ActivityStatusBadge records={records} /></p></header>
+          <header className="v31-greet"><h1>{L('Bonjour')}{first ? ` ${first}` : ''},</h1><p>{L('Que souhaites-tu faire ?')} <ActivityStatusBadge records={records} intent={business.initialIntent} /></p></header>
           {formed ? <>
             <SpaceTiles onCreate={() => go('create')} onManage={() => go('manage')} onSecure={() => go('secure')} onGrow={() => go('grow')} badges={{ manage: lockBadge('manage'), secure: lockBadge('secure'), grow: lockBadge('grow') }} />
             <div className="c5-guidance-row"><NextActionPanel records={records} documents={current.documents} onOpen={openAction} /><TrustPassport records={records} documents={current.documents} /></div>

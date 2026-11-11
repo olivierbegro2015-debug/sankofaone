@@ -294,41 +294,74 @@ export type Database = {
       businesses: {
         Row: {
           activity: string
+          activity_already_operating: boolean | null
+          campaign_id: string | null
           city: string
           country: string
+          country_capability_version: string | null
           created_at: string
+          diagnostic_ruleset_version: string | null
           id: string
+          initial_intent: string | null
+          intake_correlation_id: string | null
+          is_test: boolean
           legal_form: string
           name: string
+          onboarding_channel: string | null
+          operating_since_bucket: string | null
+          partial_registration_status: string | null
           public_description: string
           public_phone: string
           public_profile: boolean
+          referrer_partner_id: string | null
           status: string
         }
         Insert: {
           activity: string
+          activity_already_operating?: boolean | null
+          campaign_id?: string | null
           city: string
           country?: string
+          country_capability_version?: string | null
           created_at?: string
+          diagnostic_ruleset_version?: string | null
           id?: string
+          initial_intent?: string | null
+          intake_correlation_id?: string | null
+          is_test?: boolean
           legal_form: string
           name: string
+          onboarding_channel?: string | null
+          operating_since_bucket?: string | null
+          partial_registration_status?: string | null
           public_description?: string
           public_phone?: string
           public_profile?: boolean
+          referrer_partner_id?: string | null
           status?: string
         }
         Update: {
           activity?: string
+          activity_already_operating?: boolean | null
+          campaign_id?: string | null
           city?: string
           country?: string
+          country_capability_version?: string | null
           created_at?: string
+          diagnostic_ruleset_version?: string | null
           id?: string
+          initial_intent?: string | null
+          intake_correlation_id?: string | null
+          is_test?: boolean
           legal_form?: string
           name?: string
+          onboarding_channel?: string | null
+          operating_since_bucket?: string | null
+          partial_registration_status?: string | null
           public_description?: string
           public_phone?: string
           public_profile?: boolean
+          referrer_partner_id?: string | null
           status?: string
         }
         Relationships: []
@@ -537,6 +570,42 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      funnel_events: {
+        Row: {
+          channel: string
+          correlation_id: string
+          country: string | null
+          created_at: string
+          event: string
+          id: number
+          intent: string | null
+          is_test: boolean
+          ruleset_version: string | null
+        }
+        Insert: {
+          channel?: string
+          correlation_id: string
+          country?: string | null
+          created_at?: string
+          event: string
+          id?: number
+          intent?: string | null
+          is_test?: boolean
+          ruleset_version?: string | null
+        }
+        Update: {
+          channel?: string
+          correlation_id?: string
+          country?: string | null
+          created_at?: string
+          event?: string
+          id?: number
+          intent?: string | null
+          is_test?: boolean
+          ruleset_version?: string | null
+        }
+        Relationships: []
       }
       journal: {
         Row: {
@@ -1512,6 +1581,18 @@ export type Database = {
       prepare_sankofa_payment: {
         Args: { p_product: string; p_transaction: string; p_user: string }
         Returns: Json
+      }
+      record_funnel_event: {
+        Args: {
+          _channel?: string
+          _correlation_id: string
+          _country?: string
+          _event: string
+          _intent?: string
+          _is_test?: boolean
+          _ruleset_version?: string
+        }
+        Returns: undefined
       }
     }
     Enums: {

@@ -47,7 +47,9 @@
 /* ---------- Hero ---------- */
 .v31-hero { position: relative; overflow: hidden; border-radius: 22px; min-height: 400px; display: grid; align-content: center; background: var(--c5-top); box-shadow: var(--c5-shadow); isolation: isolate; }
 .v31-hero-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 75% 30%; z-index: -2; }
-.v31-hero::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, color-mix(in oklch, var(--c5-top) 96%, transparent) 0%, color-mix(in oklch, var(--c5-top) 82%, transparent) 40%, color-mix(in oklch, var(--c5-top) 8%, transparent) 75%); }
+/* V5.1: the photo keeps its natural colours in every country — only a neutral shade behind the text, no country tint. */
+.v31-hero { --v31-scrim: oklch(0.14 0 0); --c5-on-top: oklch(0.98 0.01 85); background: var(--v31-scrim); }
+.v31-hero::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, color-mix(in oklch, var(--v31-scrim) 78%, transparent) 0%, color-mix(in oklch, var(--v31-scrim) 52%, transparent) 38%, transparent 66%); }
 .v31-hero-copy { padding: 38px 40px 26px; max-width: 620px; color: var(--c5-on-top); }
 .v31-hero-eyebrow { margin: 0 0 10px; font-size: 12px; letter-spacing: 1.4px; text-transform: uppercase; font-weight: 800; color: var(--c5-gold); }
 .v31-hero h1 { margin: 0; font-family: var(--one-font-heading); font-size: clamp(2rem, 4.4vw, 3.1rem); line-height: 1.08; letter-spacing: -0.03em; font-weight: 800; color: var(--c5-on-top); }
@@ -171,7 +173,7 @@
   .c5-body { padding-top: 4px; }
   .c5-side { top: 0; height: 100vh; }
   .v31-hero { min-height: 0; border-radius: 18px; }
-  .v31-hero::before { background: linear-gradient(180deg, color-mix(in oklch, var(--c5-top) 50%, transparent) 0%, color-mix(in oklch, var(--c5-top) 92%, transparent) 55%); }
+  .v31-hero::before { background: linear-gradient(180deg, transparent 0%, transparent 30%, color-mix(in oklch, var(--v31-scrim) 80%, transparent) 62%); }
   .v31-hero-copy { padding: 150px 20px 24px; }
   .v31-hero-tag { font-size: 15px; }
   .v31-cta { width: 100%; justify-content: center; }
@@ -258,3 +260,15 @@
 .c5-supervision td svg { display: inline-block; margin-right: 6px; vertical-align: -2px; }
 .c5-supervision svg.ok { color: var(--c5-accent); }
 .c5-supervision svg.warn { color: var(--destructive); }
+
+/* V5.1 P01 — « Aujourd’hui, tu veux… » : three large thumb-friendly situation cards, formalisation first. */
+.v31-intents h2 { margin: 0 0 12px; font-family: var(--one-font-heading); font-size: 20px; font-weight: 800; color: var(--c5-ink); }
+.v31-intent-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.v31-intent { position: relative; display: grid; gap: 6px; padding: 20px 46px 20px 20px; min-height: 104px; border-radius: 18px; border: 1px solid var(--c5-line); background: var(--c5-paper); color: var(--c5-ink); text-decoration: none; box-shadow: var(--c5-shadow); transition: transform .15s ease; }
+.v31-intent:hover, .v31-intent:focus-visible { transform: translateY(-2px); }
+.v31-intent strong { font-size: 16px; font-weight: 800; line-height: 1.25; }
+.v31-intent span { font-size: 13px; color: var(--c5-muted); }
+.v31-intent svg { position: absolute; right: 18px; top: 50%; transform: translateY(-50%); color: var(--c5-accent); }
+.v31-intent.main { background: var(--c5-cta); border-color: transparent; color: var(--c5-on-accent); }
+.v31-intent.main span, .v31-intent.main svg { color: var(--c5-on-accent); }
+@media (max-width: 760px) { .v31-intent-grid { grid-template-columns: 1fr; } .v31-intent { min-height: 0; } }

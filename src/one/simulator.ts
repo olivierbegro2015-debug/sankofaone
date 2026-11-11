@@ -8,11 +8,11 @@ export const SUBSCRIPTIONS = [
 ];
 
 export const QUESTIONS = [
-  { id: 'activity', q: 'Quel type d’activité souhaites-t’exercer ?', a: [['COMMERCE', 'Commerce / Vente'], ['SERVICES', 'Services / Prestations'], ['AGRI', 'Agriculture / Élevage'], ['CRAFT', 'Artisanat / Production'], ['OTHER', 'Autre activité']] },
-  { id: 'team', q: 'Souhaites-t’entreprendre seul ou avec d’autres personnes ?', a: [['ONE', 'Seul(e)'], ['MANY', 'Avec des associés'], ['UNSURE', 'Je ne sais pas encore']] },
+  { id: 'activity', q: 'Quelle activité exerces-tu ou souhaites-tu exercer ?', a: [['COMMERCE', 'Commerce / Vente'], ['SERVICES', 'Services / Prestations'], ['AGRI', 'Agriculture / Élevage'], ['CRAFT', 'Artisanat / Production'], ['OTHER', 'Autre activité']] },
+  { id: 'team', q: 'Veux-tu entreprendre seul ou avec d’autres personnes ?', a: [['ONE', 'Seul(e)'], ['MANY', 'Avec des associés'], ['UNSURE', 'Je ne sais pas encore']] },
   { id: 'budget', q: 'Quel budget prévois-tu pour démarrer ton activité ?', a: [['LT500K', 'Moins de 500 000 FCFA'], ['500K2M', '500 000 à 2 millions FCFA'], ['GT2M', 'Plus de 2 millions FCFA'], ['UNSURE', 'Je ne sais pas encore']] },
   { id: 'goal', q: 'Quel est ton objectif principal ?', a: [['SIMPLE', 'Démarrer simplement'], ['PROTECT', 'Protéger mon patrimoine personnel'], ['PARTNERS', 'Développer une entreprise avec des associés'], ['INVESTORS', 'Accueillir des investisseurs']] },
-  { id: 'country', q: 'Où souhaites-te créer ton entreprise ?', a: [['CI', 'Côte d’Ivoire'], ['SN', 'Sénégal'], ['BJ', 'Bénin'], ['TG', 'Togo'], ['OHADA', 'Autre pays OHADA']] },
+  { id: 'country', q: 'Dans quel pays veux-tu formaliser ou créer ton activité ?', a: [['CI', 'Côte d’Ivoire'], ['SN', 'Sénégal'], ['BJ', 'Bénin'], ['TG', 'Togo'], ['OHADA', 'Autre pays OHADA']] },
 ] as const;
 
 export type Answers = Partial<Record<(typeof QUESTIONS)[number]['id'], string>>;
@@ -45,10 +45,10 @@ export function simulate(a: Answers): SimResult {
   if (a.goal === 'INVESTORS') { recommended = solo ? 'SASU' : 'SAS'; alternative = solo ? 'SARLU' : 'SARL'; reasons.push('Tu veux accueillir des investisseurs : la SAS offre des statuts souples (AUSCGIE).', 'La responsabilité est limitée à tes apports.'); }
   else if (a.goal === 'SIMPLE' && solo) { recommended = 'EI'; alternative = 'SARLU'; reasons.push('Seul(e) et pour démarrer simplement : l’entreprise individuelle est la plus légère.', 'Attention : tes biens personnels ne sont pas séparés.'); }
   else if (a.goal === 'PARTNERS' || !solo) { recommended = 'SARL'; alternative = 'SAS'; reasons.push('À plusieurs : la SARL est la forme la plus utilisée dans l’espace OHADA.', 'Chaque associé n’est engagé qu’à hauteur de ses apports.'); }
-  else { recommended = 'SARLU'; alternative = 'SASU'; reasons.push('Tu veux protéger ton patrimoine : la SARL unipersonnelle limite ton responsabilité.', 'Tu restes seul(e) maître de ton entreprise.'); }
+  else { recommended = 'SARLU'; alternative = 'SASU'; reasons.push('Tu veux protéger ton patrimoine : la SARL unipersonnelle limite ta responsabilité.', 'Tu restes seul(e) maître de ton entreprise.'); }
   if (a.team === 'UNSURE') reasons.push('Tu ne sais pas encore si tu seras seul(e) : une forme évolutive te laisse le choix plus tard.');
   else if (a.activity === 'AGRI') reasons.push('Agriculture / élevage : une société coopérative (OHADA) peut aussi être étudiée.');
-  else reasons.push('Le budget seul ne fixe ni la forme ni le capital : il sera confirmé avec tu.');
+  else reasons.push('Le budget seul ne fixe ni la forme ni le capital : il sera confirmé avec toi.');
   const review = a.country === 'OHADA' || a.activity === 'OTHER';
   if (review) reasons.push('Ton pays ou ton activité demande une vérification complémentaire par un juriste.');
   const steps = ['Créer ton ONE ID', 'Déposer ta CNI ou passeport dans le coffre', 'Nous préparons les statuts, le bail et les formulaires', 'Dépôt au guichet unique après validation du dossier'];
@@ -84,8 +84,13 @@ export function quote(form: string, opts: { monthlyRent?: number; leaseMonths?: 
   lines.push({ label: 'Timbres du bail', amount: bail.stamps, kind: 'REGLEMENTAIRE' });
   if (opts.importExport) lines.push({ label: 'Code import-export', amount: 30_000, kind: 'CONDITIONNEL' });
   lines.push({ label: 'Honoraires Sankofa (hors frais réglementaires)', amount: SANKOFA_FORMALIZATION_FEE, kind: 'HONORAIRES' });
-  return { lines, total: lines.reduce((s, l) => s + l.amount, 0) };
+  return { lines, total: lines.reduce((s, l) => s + l.amount, 0), version: QUOTE_VERSION };
 }
+/** V5.1 § 7 — transparent quote: official fees, conditional fees and Sankofa fees are shown apart. */
+export const QUOTE_VERSION = 'CI-QUOTE-2026-11';
+export const QUOTE_VALIDITY_DAYS = 30;
+export const QUOTE_KIND_LABEL = { REGLEMENTAIRE: 'Frais officiels (payés à l’administration)', CONDITIONNEL: 'Frais selon ta situation', HONORAIRES: 'Honoraires Sankofa One' } as const;
+export const QUOTE_EXCLUSIONS = ['Frais de notaire si ta forme l’exige', 'Dépôt du capital en banque', 'Options choisies : domiciliation, DFE, code import-export'];
 export const fcfa = (n: number) => `${n.toLocaleString('fr-FR')} FCFA`;
 
 export const LANGUAGES = [

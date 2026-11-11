@@ -84,3 +84,12 @@
 /* Side menu: « Découvrir » links use exactly the same type as « Accueil » and the other spaces. */
 aside a.c5-link, aside button.c5-link { font-family: var(--one-font-body, inherit); font-size: 16px; font-weight: 400; letter-spacing: normal; }
 aside .c5-link > svg { flex-shrink: 0; }
+
+/* V5.1 transparent quote groups */
+.c5-quote-group + .c5-quote-group { margin-top: 6px; }
+.c5-quote-kind { margin: 10px 0 2px; font-size: 11.5px; font-weight: 800; letter-spacing: .4px; text-transform: uppercase; color: var(--c5-muted); }
+.c5-intents { grid-template-columns: 1fr; }
+
+.c5-bucket-filter { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 14px; padding: 0; }
+.c5-bucket-filter button { padding: 7px 12px; border-radius: 999px; border: 1px solid var(--c5-line); background: var(--c5-paper); color: var(--c5-ink); font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.c5-bucket-filter button.on { border-color: var(--c5-accent); background: var(--c5-soft); }
