@@ -17,10 +17,10 @@ export function StaffFormalization({ item, onRefresh }: { item: AdminReviewItem;
   const [note, setNote] = useState('');
   const [source, setSource] = useState(pack?.source ?? '');
   const [confirmed, setConfirmed] = useState(false);
-  const [reference, setReference] = useState('');
+  const [reference, setReference] = useState(String(item.data['claimedReference'] ?? ''));
   const [authority, setAuthority] = useState(pack?.authority ?? '');
   const [date, setDate] = useState('');
-  const [documentId, setDocumentId] = useState('');
+  const [documentId, setDocumentId] = useState(String(item.data['claimDocumentId'] ?? ''));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -92,7 +92,7 @@ export function StaffFormalization({ item, onRefresh }: { item: AdminReviewItem;
         {point && <li><span>{v('seatLocationSource') === 'GPS' ? '✓' : '○'}</span>GPS {point.lat.toFixed(6)}, {point.lng.toFixed(6)} · {v('seatLocationSource') === 'GPS' ? 'relevé sur place' : 'approximatif (quartier)'} · <a href={mapsLink(point)} target="_blank" rel="noreferrer">Google Maps ↗</a></li>}
       </ul>
     </div>}
-    {item.business && <ul className="one-journey-checks">{dossierChecks(item.business, item, documents).map(check => <li key={check.key}><span>{check.ok ? '✓' : '○'}</span>{check.label}</li>)}</ul>}
+    {item.business && item.data['origin'] !== 'EXISTING_REGISTRATION' && <ul className="one-journey-checks">{dossierChecks(item.business, item, documents).map(check => <li key={check.key}><span>{check.ok ? '✓' : '○'}</span>{check.label}</li>)}</ul>}
     {item.status === 'OFFICIAL_PROOF_RECORDED' ? <><p>Référence externe : {item.data['officialReference']}</p><p>Vérification : {item.data['officialVerificationNote']} · {item.data['officialRecordedBy']}</p></> : <form onSubmit={e => { e.preventDefault(); void send(claim ? next ?? '' : item.status === 'IN_REVIEW' ? 'APPROVED' : next ?? ''); }}>
       <div className="one-journey-fields">
         <label>Compte rendu / compléments demandés<textarea required value={note} onChange={e => setNote(e.target.value)} maxLength={2000} rows={3} /></label>
