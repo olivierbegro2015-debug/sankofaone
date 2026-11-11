@@ -96,4 +96,4 @@ aside .c5-link > svg { flex-shrink: 0; }
 
 .c5-badge.muted { background: transparent; color: var(--c5-muted); border: 1px solid var(--c5-line); }
 .c5-matrix td, .c5-matrix th { white-space: nowrap; }
-.c5-input { width: 100%; max-width: 320px; margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--c5-line); background: var(--c5-paper); color: var(--c5-ink); font: inherit; }
+.c5-panel > .c5-input[type=search] { max-width: 320px; margin: 0 0 12px; }
