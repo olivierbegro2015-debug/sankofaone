@@ -83,8 +83,6 @@ export default function OneApp() {
   const [activeId, setActiveId] = useState('');
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const { lang, setLang } = useUiLang();
-  const [ctCountry, setCtCountry] = useState<string | undefined>(undefined);
-  useCountryTranslation(ctCountry, lang);
   setAppLang(lang);
   const [space, setSpace] = useState<Space>(initialSpace);
   const [addingBusiness, setAddingBusiness] = useState(false);
@@ -167,6 +165,7 @@ export default function OneApp() {
     setKind(nextKind || spaces.find(s => s.id === next)?.kind || (next === 'support' ? 'tickets' : kind));
   };
   const business = session?.businesses.find(b => b.id === activeId);
+  useCountryTranslation(business?.country, lang);
   useEffect(() => { if (session && new URLSearchParams(window.location.search).get('offre')) { go('settings'); setTimeout(() => document.getElementById('abonnement')?.scrollIntoView({ block: 'start' }), 300); } }, [!!session]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const root = document.documentElement; root.style.setProperty('--one-kente', flagBand(business?.country ?? 'CI')); return () => { root.style.removeProperty('--one-kente'); }; }, [business?.country]);
   const current = workspace?.business.id === activeId ? workspace : null;
