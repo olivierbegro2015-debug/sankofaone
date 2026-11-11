@@ -5,4 +5,8 @@ export const FEATURES = {
   informal_kpis_v51: true,
   partner_batch_v51: true,
   whatsapp_formalization_v51: true,
+  /** CDC e-Entreprenant: entreprenant pilot in Côte d'Ivoire, mode A (preparation + redirection) only. */
+  formalisation_entreprenant_ci: true,
+  /** Mode B stays off: no official API or written authorization exists. Never enable without both. */
+  eentreprenant_api_ci: false,
 } as const;

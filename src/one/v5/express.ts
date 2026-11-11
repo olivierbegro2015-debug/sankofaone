@@ -3,6 +3,7 @@
 import { evidenceLabels } from '../compliance';
 import { formality } from '../countryFormalities';
 import type { DocumentItem, RecordItem } from '../types';
+import { ENTREPRENANT_FORM, authorizationRequired, type Answers } from '../entrepreneurStatus';
 
 export type PieceStatus = 'PROVIDED' | 'TO_PROVIDE' | 'TO_CONFIRM' | 'SANKOFA';
 export type Piece = { key: string; label: string; detail?: string; status: PieceStatus; personal: boolean; uploadable: boolean };
@@ -21,6 +22,7 @@ export function linkedDocument(data: Record<string, unknown>, key: string, docum
 /** Pieces shown on P08. Only the ID document is mandatory; Sankofa prepares the rest (CI). */
 export function expressPieces(country: string, legalForm: string, data: Record<string, unknown>, documents: DocumentItem[]): Piece[] {
   const has = (key: string) => Boolean(linkedDocument(data, key, documents));
+  if (legalForm === ENTREPRENANT_FORM) return entreprenantPieces(data, documents);
   const f = formality(country);
   const pieces: Piece[] = [{ key: 'identityDocumentId', label: 'Pièce d’identité', detail: f.id, status: has('identityDocumentId') ? 'PROVIDED' : 'TO_PROVIDE', personal: true, uploadable: true }];
   if (country !== 'CI') {
@@ -37,6 +39,24 @@ export function expressPieces(country: string, legalForm: string, data: Record<s
   if (data['hasLandlord'] === 'oui') pieces.push({ key: 'lessorIdDocumentId', label: 'Pièce d’identité du bailleur', status: has('lessorIdDocumentId') ? 'PROVIDED' : 'TO_CONFIRM', personal: false, uploadable: true });
   pieces.push({ key: 'utilityBillDocumentId', label: 'Facture CIE ou SODECI du local', status: has('utilityBillDocumentId') ? 'PROVIDED' : 'TO_CONFIRM', personal: false, uploadable: false });
   pieces.push({ key: 'seatPlanDocumentId', label: 'Plan de localisation', status: documents.some(d => d.id === data['seatPlanDocumentId']) ? 'PROVIDED' : 'SANKOFA', personal: false, uploadable: false });
+  return pieces;
+}
+
+const qualificationAnswers = (data: Record<string, unknown>) => (data['qualification'] as { answers?: Answers } | undefined)?.answers;
+
+/** AUDCG art. 62–63 pieces for the entreprenant declaration. Only the ID (and a required authorization) block submission;
+ * the others are listed as « À joindre au dépôt » because the person files them with the competent authority. */
+export function entreprenantPieces(data: Record<string, unknown>, documents: DocumentItem[]): Piece[] {
+  const has = (key: string) => Boolean(linkedDocument(data, key, documents));
+  const st = (key: string, missing: PieceStatus): PieceStatus => has(key) ? 'PROVIDED' : missing;
+  const pieces: Piece[] = [
+    { key: 'identityDocumentId', label: 'Pièce d’identité', detail: 'CNI, passeport ou document administratif d’identité (art. 62-63)', status: st('identityDocumentId', 'TO_PROVIDE'), personal: true, uploadable: true },
+    { key: 'residenceDocumentId', label: 'Certificat de résidence', detail: 'À joindre au dépôt (art. 63)', status: st('residenceDocumentId', 'TO_CONFIRM'), personal: true, uploadable: true },
+  ];
+  if (data['maritalStatus'] === 'MARRIED') pieces.push({ key: 'marriageDocumentId', label: 'Extrait d’acte de mariage', detail: 'Le cas échéant (art. 63)', status: st('marriageDocumentId', 'TO_CONFIRM'), personal: true, uploadable: true });
+  const answers = qualificationAnswers(data);
+  if (answers && answers.regulated !== 'NO') pieces.push({ key: 'authorizationDocumentId', label: 'Autorisation préalable d’exercer', detail: authorizationRequired(answers) ? 'Obligatoire pour ton activité' : 'À vérifier par un juriste', status: st('authorizationDocumentId', authorizationRequired(answers) ? 'TO_PROVIDE' : 'TO_CONFIRM'), personal: false, uploadable: true });
+  pieces.push({ key: 'criminalRecordDocumentId', label: 'Extrait de casier judiciaire', detail: 'Dans les 75 jours après la déclaration (art. 63)', status: st('criminalRecordDocumentId', 'TO_CONFIRM'), personal: true, uploadable: true });
   return pieces;
 }
 
@@ -69,6 +89,7 @@ export function submitBlockers(record: RecordItem | undefined, businessLegalForm
   if (!filled(d['manager'])) out.push('Indique le nom du dirigeant.');
   if (d['legalForm'] !== businessLegalForm) out.push('La forme juridique doit être celle de ton entreprise.');
   if (!linkedDocument(d, 'identityDocumentId', documents)) out.push('Ajoute ta CNI ou ton passeport.');
+  if (businessLegalForm === ENTREPRENANT_FORM && authorizationRequired(qualificationAnswers(d)) && !linkedDocument(d, 'authorizationDocumentId', documents)) out.push('Ajoute l’autorisation d’exercer ton activité.');
   return out;
 }
 

@@ -1,9 +1,14 @@
 import { countryName, countryPack } from './countries';
 import type { Business, DocumentItem, RecordItem } from './types';
 import { CLAIM_FIELDS, EXISTING_ORIGIN } from './existingRegistration';
+import { ENTREPRENANT_FORM, ENTREPRENANT_ORIGIN, authorizationRequired, type Answers } from './entrepreneurStatus';
+/** Server-written entreprenant fields (qualification, summary hash, consent time, redirection, received receipt). */
+export const ENTREPRENANT_SERVER_FIELDS = ['qualification', 'summaryHash', 'summaryVersion', 'submittedAt', 'transmissionConsentAt', 'redirectedAt', 'redirectUrl', 'receiptDocumentId', 'receiptReceivedAt'] as const;
+/** Client-editable entreprenant fields (art. 62-63 pieces, honour declaration, separate transmission consent). */
+export const ENTREPRENANT_CLIENT_FIELDS = ['maritalStatus', 'marriageDocumentId', 'authorizationDocumentId', 'honourDeclaration', 'transmissionConsent'] as const;
 
 export const EVIDENCE_FIELDS = ['identityDocumentId', 'seatDocumentId', 'constitutionDocumentId', 'criminalRecordDocumentId', 'residenceDocumentId'] as const;
-export const WORKFLOW_FIELDS = ['reviewNote', 'reviewedBy', 'reviewedAt', 'nationalSource', 'nationalValidation', 'depositReference', 'depositDate', 'depositAuthority', 'depositDocumentId', 'depositRecordedBy', 'depositRecordedAt', 'officialReference', 'officialDocumentId', 'officialSource', 'officialDate', 'officialRecordedBy', 'officialRecordedAt', 'officialChecksum', 'officialVerificationNote', ...CLAIM_FIELDS];
+export const WORKFLOW_FIELDS = ['reviewNote', 'reviewedBy', 'reviewedAt', 'nationalSource', 'nationalValidation', 'depositReference', 'depositDate', 'depositAuthority', 'depositDocumentId', 'depositRecordedBy', 'depositRecordedAt', 'officialReference', 'officialDocumentId', 'officialSource', 'officialDate', 'officialRecordedBy', 'officialRecordedAt', 'officialChecksum', 'officialVerificationNote', ...CLAIM_FIELDS, ...ENTREPRENANT_SERVER_FIELDS];
 export const FORMALIZATION_STAGES = ['DRAFT', 'IN_REVIEW', 'APPROVED', 'DEPOSIT_REPORTED', 'OFFICIAL_PROOF_RECORDED'] as const;
 export const formalizationStageLabels: Record<string, string> = {
   DRAFT: 'Demande préparée', IN_REVIEW: 'Contrôle des pièces', APPROVED: 'Dossier validé',
@@ -41,11 +46,17 @@ export function dossierChecks(business: Business, record: RecordItem, documents:
     { key: 'identity', label: 'Dénomination, activité, siège et dirigeant déclarés', ok: ['companyName', 'activity', 'address', 'manager'].every(key => typeof fields[key] === 'string' && String(fields[key]).trim().length > 0) },
     { key: 'form', label: 'Forme juridique cohérente avec l’entreprise', ok: fields['legalForm'] === business.legalForm },
     { key: 'identityDocumentId', label: 'CNI ou passeport du client lié au dossier', ok: linked('identityDocumentId') },
+    ...(business.legalForm === ENTREPRENANT_FORM ? [
+      { key: 'qualification', label: 'Orientation entreprenant enregistrée (5 réponses)', ok: fields['origin'] === ENTREPRENANT_ORIGIN && Boolean(fields['qualification']) },
+      ...(authorizationRequired((fields['qualification'] as { answers?: Answers } | undefined)?.answers) ? [{ key: 'authorizationDocumentId', label: 'Autorisation préalable d’exercer liée au dossier', ok: linked('authorizationDocumentId') }] : []),
+    ] : []),
   ];
 }
 export function formalizationNextAction(status: string, origin?: unknown) {
   // An already registered company: no deposit, the team checks the certificate then records the proof.
   if (origin === EXISTING_ORIGIN) return status === 'IN_REVIEW' ? 'OFFICIAL_PROOF_RECORDED' : null;
+  // Entreprenant, mode A: the person files the free declaration; the team then checks the official receipt.
+  if (origin === ENTREPRENANT_ORIGIN) return status === 'APPROVED' ? 'OFFICIAL_PROOF_RECORDED' : null;
   if (status === 'APPROVED') return 'DEPOSIT_REPORTED';
   if (status === 'DEPOSIT_REPORTED') return 'OFFICIAL_PROOF_RECORDED';
   return null;

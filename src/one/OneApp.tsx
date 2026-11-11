@@ -42,6 +42,8 @@ import { registerOfflineApp } from './pwa';
 import { C5Card, C5Head, C5Shell, CountryMenu, useC5Theme, type C5Nav, type C5Theme } from './v5/Shell';
 import { DossierSteps, DossierTrack } from './v5/DossierTrack';
 import { DossierExpress } from './v5/DossierExpress';
+import { EntreprenantFollowup } from './v5/EntreprenantFollowup';
+import { ENTREPRENANT_ORIGIN } from './entrepreneurStatus';
 import { DossierProgress, HeroV31, CtaLink, JourneyPath, ReceivePanel, SpaceTiles } from './v5/V31';
 import { journeyStep } from './v5/express';
 import { TRACK_BADGE } from './v5/track';
@@ -262,9 +264,10 @@ export default function OneApp() {
         return <>
           {editing ? <DossierExpress key={`${activeId}-${express === 'new' ? 'new' : target?.id ?? 'new'}`} business={business} record={target} documents={current.documents} lang={lang} contactDefault={session.user.email} onRefresh={refresh} onCreated={id => setExpress(id)} />
           : <>
-            <C5Head eyebrow={L('Dossier express')} title={L('Ton dossier est envoyé')} sub={L('LEGALIS AFRICA contrôle ton dossier. Tu suis chaque étape ici, jusqu’à la preuve officielle.')} />
+            <C5Head eyebrow={L('Dossier express')} title={L(target?.data['origin'] === ENTREPRENANT_ORIGIN ? 'Ta déclaration est préparée' : 'Ton dossier est envoyé')} sub={L('LEGALIS AFRICA contrôle ton dossier. Tu suis chaque étape ici, jusqu’à la preuve officielle.')} />
             <DossierSteps current={4} />
             <DossierTrack record={target} onDocuments={() => go('documents')} onAdvisor={() => go('djeli')} />
+            {target?.data['origin'] === ENTREPRENANT_ORIGIN && <EntreprenantFollowup business={business} record={target} onRefresh={refresh} />}
           </>}
           {autoActsCountry(business.country) && <section className="c5-panel c5-panel-head"><div><h2 className="c5-panel-title">{L(business.country === 'CI' ? 'Tu crées une association, une ONG ou une fondation ?' : 'Tu crées une association ou une ONG ?')}</h2></div><a className="c5-btn secondary small" href={`/osc?pays=${business.country}`}>{L('Créer mon OSC')} →</a></section>}
           <details className="c5-advanced" id="c5-advanced"><summary>{L('Toutes mes démarches')}</summary><RecordsView key={`${activeId}-formalizations`} kind="formalizations" business={business} items={records.filter(r => r.kind === 'formalizations')} documents={current.documents} onRefresh={() => void refresh()} onCreate={() => { setExpress('new'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} onEdit={item => { setExpress(item.id); window.scrollTo({ top: 0, behavior: 'smooth' }); }} /></details>

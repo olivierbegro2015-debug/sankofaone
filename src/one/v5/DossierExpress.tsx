@@ -17,6 +17,8 @@ import type { UiLang } from '../i18n';
 import type { Business, DocumentItem, RecordItem } from '../types';
 import { SeatLease } from './SeatLease';
 import '../formalityTerms';
+import '../entreprenantTerms';
+import { ENTREPRENANT_FORM, type Qualification } from '../entrepreneurStatus';
 import { contactError, expressPieces, expressResumeStep, linkedDocument, PIECE_BADGE, submitBlockers, type PieceStatus } from './express';
 
 const STEPS = ['Ton projet', 'Informations', 'Documents', 'Validation'];
@@ -38,7 +40,9 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
   const str = (k: string, fallback = '') => String(data[k] ?? fallback);
   const [step, setStep] = useState(() => Math.min(3, expressResumeStep(record, documents)));
   const [project, setProject] = useState({ companyName: str('companyName', business.name), activity: str('activity', business.activity ?? ''), address: str('address') });
-  const [info, setInfo] = useState({ manager: str('manager'), contact: str('contact', contactDefault ?? '') });
+  const [info, setInfo] = useState({ manager: str('manager'), contact: str('contact', contactDefault ?? ''), maritalStatus: str('maritalStatus') });
+  const [honour, setHonour] = useState(false);
+  const [transmission, setTransmission] = useState(false);
   const [options, setOptions] = useState<Record<string, string>>({});
   const [target, setTarget] = useState('identityDocumentId');
   const [confirmed, setConfirmed] = useState(false);
@@ -49,7 +53,9 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
   const currency = countryPack(business.country)?.currency ?? 'XOF';
   useEffect(() => { if (!FIXED_PEGS_PER_EUR[currency]) void getRates().then(setRates).catch(() => {}); }, [currency]);
 
-  const ci = business.country === 'CI';
+  const ent = business.legalForm === ENTREPRENANT_FORM;
+  const ci = business.country === 'CI' && !ent;
+  const qual = data['qualification'] as Pick<Qualification, 'outcome' | 'ruleset'> | undefined;
   const legalForm = str('legalForm', business.legalForm);
   const pieces = expressPieces(business.country, legalForm, data, documents);
   const opt = (k: string) => options[k] ?? str(k);
@@ -70,7 +76,7 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
     await onRefresh(); go(1);
   }); };
   const saveInfo = (e: FormEvent) => { e.preventDefault(); const err = contactError(info.contact); if (err) { setError(L(err)); return; } void run(async () => {
-    await patch({ data: { manager: info.manager.trim(), contact: info.contact.trim() } });
+    await patch({ data: { manager: info.manager.trim(), contact: info.contact.trim(), ...(ent ? { maritalStatus: info.maritalStatus } : {}) } });
     await onRefresh(); go(2);
   }); };
   const upload = (file?: File) => { if (!file || !record) return; if (!MIMES.includes(file.type)) { setError(L('Choisis une photo (JPEG, PNG) ou un PDF.')); return; } if (file.size > 5 * 1024 * 1024) { setError(L('Fichier trop lourd (5 Mo maximum).')); return; } void run(async () => {
@@ -84,7 +90,7 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
     go(3);
   }); };
   const submit = (e: FormEvent) => { e.preventDefault(); void run(async () => {
-    await patch({ status: 'IN_REVIEW', data: { mandate: true } });
+    await patch({ status: 'IN_REVIEW', data: ent ? { mandate: true, honourDeclaration: true, transmissionConsent: transmission } : { mandate: true } });
     await onRefresh();
   }); };
 
@@ -112,9 +118,9 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
         <h2 className="c5-panel-title">{L('Ton projet')}</h2>
         <div className="c5-form">
           <label className="c5-field">{L('Nom de ton activité')}<input value={project.companyName} onChange={e => setProject(p => ({ ...p, companyName: e.target.value }))} required maxLength={160} placeholder={L('Ex. Boutique Awa')} disabled={busy} /></label>
-          <label className="c5-field">{L('Forme juridique')}<input value={legalForm} readOnly /></label>
+          <label className="c5-field">{L('Forme juridique')}<input value={ent ? L('Entreprenant (personne physique)') : legalForm} readOnly /></label>
           <label className="c5-field c5-span">{L('Activité principale')}<textarea value={project.activity} onChange={e => setProject(p => ({ ...p, activity: e.target.value }))} required maxLength={4000} rows={3} placeholder={L('Ce que tu vends ou fabriques, en une phrase')} disabled={busy} /></label>
-          <label className="c5-field c5-span">{L('Adresse du siège')}<input value={project.address} onChange={e => setProject(p => ({ ...p, address: e.target.value }))} required maxLength={500} placeholder={L('Commune, quartier, rue et repère')} disabled={busy} /></label>
+          <label className="c5-field c5-span">{L(ent ? 'Adresse d’exercice de l’activité' : 'Adresse du siège')}<input value={project.address} onChange={e => setProject(p => ({ ...p, address: e.target.value }))} required maxLength={500} placeholder={L('Commune, quartier, rue et repère')} disabled={busy} /></label>
         </div>
         <p className="c5-note">{L('Pays du dossier')} : <strong>{countryName(business.country)}</strong>.</p>
         <div className="c5-actions"><button className="c5-btn" type="submit" disabled={busy}>{busy ? <LoaderCircle size={16} className="one-r-spin" /> : null}{L('Enregistrer et continuer')} <ArrowRight size={16} /></button></div>
@@ -125,6 +131,7 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
         <div className="c5-form">
           <label className="c5-field">{L('Nom et prénoms')}<input value={info.manager} onChange={e => setInfo(v => ({ ...v, manager: e.target.value }))} required maxLength={160} placeholder={L('Nom complet')} autoComplete="name" disabled={busy} /></label>
           <label className="c5-field">{L('Contact')}<input value={info.contact} onChange={e => setInfo(v => ({ ...v, contact: e.target.value }))} maxLength={120} placeholder={L('Téléphone ou e-mail')} autoComplete="tel" disabled={busy} /></label>
+          {ent && <label className="c5-field">{L('Situation matrimoniale (facultatif)')}<select value={info.maritalStatus} onChange={e => setInfo(v => ({ ...v, maritalStatus: e.target.value }))} disabled={busy}><option value="">{L('Je préfère ne pas répondre')}</option><option value="SINGLE">{L('Célibataire')}</option><option value="MARRIED">{L('Marié(e)')}</option><option value="OTHER">{L('Autre situation')}</option></select></label>}
         </div>
         {data['idNumber'] && linkedDocument(data, 'identityDocumentId', documents)
           ? <p className="c5-note ok"><Check size={15} /> {L('Pièce lue et rattachée')} : {str('idSurname')} {str('idGivenNames')} · n° {str('idNumber')}</p>
@@ -134,7 +141,7 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
 
       {step === 2 && record && <form onSubmit={saveDocuments}>
         <h2 className="c5-panel-title">{L('Mes pièces')}</h2>
-        <div className="c5-rows">{pieces.map(p => <div key={p.key} className="c5-row"><span>{L(p.label)}{p.detail && <small>{L(p.detail)}</small>}{p.key === 'identityDocumentId' && <small>{L('Seule pièce obligatoire')}</small>}{p.status === 'SANKOFA' && <small>{L('Rien à faire : Sankofa la prépare pour toi')}</small>}</span><span className={`c5-badge ${BADGE_TONE[p.status]}`}>{p.status === 'PROVIDED' && <Check size={12} />}{L(PIECE_BADGE[p.status])}</span></div>)}</div>
+        <div className="c5-rows">{pieces.map(p => <div key={p.key} className="c5-row"><span>{L(p.label)}{p.detail && <small>{L(p.detail)}</small>}{p.key === 'identityDocumentId' && <small>{L(ent ? 'Obligatoire' : 'Seule pièce obligatoire')}</small>}{p.status === 'SANKOFA' && <small>{L('Rien à faire : Sankofa la prépare pour toi')}</small>}</span><span className={`c5-badge ${BADGE_TONE[p.status]}`}>{p.status === 'PROVIDED' && <Check size={12} />}{L(PIECE_BADGE[p.status])}</span></div>)}</div>
         <div className="c5-upload">
           <label className="c5-field">{L('Pour quelle pièce ?')}<select value={target} onChange={e => setTarget(e.target.value)} disabled={busy}>{pieces.filter(p => p.uploadable).map(p => <option key={p.key} value={p.key}>{L(p.label)}</option>)}</select></label>
           <label className="c5-btn secondary c5-file">{busy ? <LoaderCircle size={16} className="one-r-spin" /> : <Plus size={16} />}{L('Ajouter une photo ou un fichier')}<input type="file" accept="image/jpeg,image/png,application/pdf" capture="environment" disabled={busy} onChange={e => { upload(e.target.files?.[0]); e.target.value = ''; }} /></label>
@@ -153,7 +160,8 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
           </>}
           <a className="c5-btn secondary small c5-span" href={EDFE_URL} target="_blank" rel="noopener noreferrer">{L('Point e-DFE : faire ma déclaration fiscale d’existence en ligne')} ↗</a>
         </div></details>}
-        {!ci && <details className="c5-more"><summary>{COUNTRIES.find(c => c.code === business.country)?.ohada ? NATIONAL_WORDS[lang].documents : L('Pièces nationales à confirmer')}</summary><NationalRequirements country={business.country} lang={lang} /></details>}
+        {ent && <p className="c5-note">{L('Pièces prévues par l’Acte uniforme OHADA (art. 62 et 63). Liste à confirmer auprès de l’autorité compétente ; Sankofa n’en vérifie pas l’authenticité.')}</p>}
+        {!ci && !ent && <details className="c5-more"><summary>{COUNTRIES.find(c => c.code === business.country)?.ohada ? NATIONAL_WORDS[lang].documents : L('Pièces nationales à confirmer')}</summary><NationalRequirements country={business.country} lang={lang} /></details>}
         <div className="c5-actions"><button className="c5-btn" type="submit" disabled={busy}>{busy ? <LoaderCircle size={16} className="one-r-spin" /> : null}{L('Voir le récapitulatif')} <ArrowRight size={16} /></button></div>
       </form>}
 
@@ -165,15 +173,24 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
           <div className="c5-row"><span>{L('Dirigeant')}<small>{str('manager') || '—'}{str('contact') ? ` · ${str('contact')}` : ''}</small></span><span className={`c5-badge ${str('manager') ? '' : 'warm'}`}>{str('manager') ? L('Renseigné') : L('À compléter')}</span></div>
           <div className="c5-row"><span>{L('Situation du dossier')}</span><span className="c5-badge">{L('Préparation')}</span></div>
           <div className="c5-row"><span>{L('Documents personnels')}</span><span className={`c5-badge ${personalOk ? '' : 'warm'}`}>{personalOk ? L('À vérifier') : L('À fournir')}</span></div>
-          <div className="c5-row"><span>{L('Honoraires SANKOFA')}<small>{L('Hors frais officiels')}</small></span><span className="c5-badge">{localTariff(business.country, SANKOFA_FORMALIZATION_FEE, lang, rates)}</span></div>
+          {ent ? <>
+            <div className="c5-row"><span>{L('Orientation')}<small>{L('Règles')} {qual?.ruleset ?? '—'}</small></span><span className="c5-badge warm">{L(qual?.outcome === 'POTENTIAL' ? 'À confirmer' : 'Vérification nécessaire')}</span></div>
+            <div className="c5-row"><span>{L('Déclaration d’activité')}<small>{L('Acte uniforme OHADA, art. 62')}</small></span><span className="c5-badge">{L('Sans frais')}</span></div>
+            <div className="c5-row"><span>{L('Préparation par Sankofa One')}<small>{L('Récapitulatif et liste des pièces')}</small></span><span className="c5-badge">{L('Non facturée')}</span></div>
+            <div className="c5-row"><span>{L('Prestations facultatives')}<small>{L('Accompagnement, comptabilité, abonnement')}</small></span><span className="c5-badge">{L('Séparées, prix annoncé avant')}</span></div>
+          </> : <div className="c5-row"><span>{L('Honoraires SANKOFA')}<small>{L('Hors frais officiels')}</small></span><span className="c5-badge">{localTariff(business.country, SANKOFA_FORMALIZATION_FEE, lang, rates)}</span></div>}
           {extras.map(([label, amount]) => <div key={label} className="c5-row"><span>{L(label)}<small>{L('Option choisie')}</small></span><span className="c5-badge">{localTariff(business.country, amount, lang, rates)}</span></div>)}
-          <div className="c5-row"><span>{L('Frais officiels')}<small>{ci ? L('Barème CEPICI, payé à part') : L('Selon le barème de l’autorité nationale')}</small></span><span className="c5-badge warm">{L('À confirmer')}</span></div>
+          {!ent && <div className="c5-row"><span>{L('Frais officiels')}<small>{ci ? L('Barème CEPICI, payé à part') : L('Selon le barème de l’autorité nationale')}</small></span><span className="c5-badge warm">{L('À confirmer')}</span></div>}
           {ci && <div className="c5-row"><span>{L('Délai de dépôt estimé')}<small>{L('Indicatif, selon les pièces fournies')}</small></span><span className="c5-badge">{L(submissionDelay(data).label)}</span></div>}
         </div>
         {blockers.length > 0 && <div className="one-r-error" role="alert"><strong>{L('Avant d’envoyer :')}</strong> {blockers.map(L).join(' ')}</div>}
         <label className="c5-check"><input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)} required disabled={busy} /><span>{L('Je confirme que ces informations sont exactes et j’autorise Sankofa One à préparer mon dossier pour le contrôle LEGALIS AFRICA.')}</span></label>
-        <p className="c5-note c5-note-flex"><ShieldCheck size={16} /> {L('Confirmer ton dossier n’équivaut ni à un dépôt ni à une immatriculation. Les étapes engageantes sont réalisées seulement par des intervenants habilités.')}</p>
-        <div className="c5-actions"><button className="c5-btn" type="submit" disabled={busy || !confirmed || blockers.length > 0}>{busy ? <LoaderCircle size={16} className="one-r-spin" /> : null}{L('Soumettre pour contrôle')} <ArrowRight size={16} /></button><button type="button" className="c5-btn secondary" disabled={busy} onClick={() => go(1)}>{L('Corriger les informations')} <ArrowRight size={16} /></button></div>
+        {ent && <>
+          <label className="c5-check"><input type="checkbox" checked={honour} onChange={e => setHonour(e.target.checked)} required disabled={busy} /><span>{L('Déclaration sur l’honneur : je n’ai fait l’objet d’aucune interdiction d’exercer ni d’aucune condamnation visée à l’article 10 de l’Acte uniforme OHADA. Je fournirai mon casier judiciaire dans les 75 jours.')}</span></label>
+          <label className="c5-check"><input type="checkbox" checked={transmission} onChange={e => setTransmission(e.target.checked)} disabled={busy} /><span>{L('Facultatif : j’autorise LEGALIS AFRICA à transmettre mon dossier à l’autorité compétente si un canal autorisé existe. Sans cet accord, rien n’est transmis : je dépose moi-même via le site officiel.')}</span></label>
+        </>}
+        <p className="c5-note c5-note-flex"><ShieldCheck size={16} /> {L(ent ? 'Valider ton dossier n’est pas une déclaration officielle. Seule l’autorité compétente délivre ton numéro de déclaration d’activité. Le statut d’entreprenant n’autorise pas à lui seul une activité réglementée.' : 'Confirmer ton dossier n’équivaut ni à un dépôt ni à une immatriculation. Les étapes engageantes sont réalisées seulement par des intervenants habilités.')}</p>
+        <div className="c5-actions"><button className="c5-btn" type="submit" disabled={busy || !confirmed || (ent && !honour) || blockers.length > 0}>{busy ? <LoaderCircle size={16} className="one-r-spin" /> : null}{L(ent ? 'Valider le dossier' : 'Soumettre pour contrôle')} <ArrowRight size={16} /></button><button type="button" className="c5-btn secondary" disabled={busy} onClick={() => go(1)}>{L('Corriger les informations')} <ArrowRight size={16} /></button></div>
       </form>}
 
       {error && <p className="one-r-error" role="alert">{error}</p>}

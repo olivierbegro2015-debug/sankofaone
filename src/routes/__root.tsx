@@ -1,4 +1,5 @@
 import { BackButton } from '@/one/BackButton';
+import { setAppLang } from '@/one/appI18n';
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -124,6 +125,9 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  // Server render: the interface language is module state; start every request in French so one visitor's
+  // country language (set by a previous render) never leaks into another visitor's page.
+  if (typeof window === 'undefined') setAppLang('fr');
 
   return (
     <QueryClientProvider client={queryClient}>
