@@ -13,9 +13,9 @@ describe('V5.1 intake (informal first)', () => {
     expect(sanitizeIntake({ correlationId: id, intent: 'NEW_ACTIVITY', partial: 'NONE', since: 'LT1Y' })).toEqual({ correlationId: id, channel: 'web', intent: 'NEW_ACTIVITY' });
   });
   it('never infers a legal status: « déjà exercée » is only set from the declaration', () => {
-    expect(intakeColumns(sanitizeIntake({ correlationId: id, intent: 'ALREADY_OPERATING' }), 'v').activity_already_operating).toBe(true);
-    expect(intakeColumns(sanitizeIntake({ correlationId: id, intent: 'NEW_ACTIVITY' }), 'v').activity_already_operating).toBe(false);
-    expect(intakeColumns(sanitizeIntake({ correlationId: id }), 'v').activity_already_operating).toBeNull();
+    expect(intakeColumns(sanitizeIntake({ correlationId: id, intent: 'ALREADY_OPERATING' }), 'v')['activity_already_operating']).toBe(true);
+    expect(intakeColumns(sanitizeIntake({ correlationId: id, intent: 'NEW_ACTIVITY' }), 'v')['activity_already_operating']).toBe(false);
+    expect(intakeColumns(sanitizeIntake({ correlationId: id }), 'v')['activity_already_operating']).toBeNull();
     expect(intakeColumns(null, 'v')).toEqual({});
   });
   it('a self-declared registered company is shown as « preuve à vérifier » until an official proof exists', () => {

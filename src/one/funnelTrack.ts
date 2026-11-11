@@ -30,9 +30,10 @@ export function clearIntake(): void { try { localStorage.removeItem(KEY); } catc
 export function track(event: ClientEvent, extra: { country?: string; ruleset?: string } = {}): void {
   try {
     const i = readIntake();
+    const country = extra.country ?? i.country, ruleset = extra.ruleset ?? i.ruleset;
     void supabase.rpc('record_funnel_event', {
-      _correlation_id: i.correlationId, _event: event, _channel: i.channel,
-      _country: extra.country ?? i.country ?? undefined, _intent: i.intent ?? undefined, _ruleset_version: extra.ruleset ?? i.ruleset ?? undefined, _is_test: isTest(),
+      _correlation_id: i.correlationId, _event: event, _channel: i.channel, _is_test: isTest(),
+      ...(country ? { _country: country } : {}), ...(i.intent ? { _intent: i.intent } : {}), ...(ruleset ? { _ruleset_version: ruleset } : {}),
     }).then(() => {}, () => {});
   } catch { /* never block */ }
 }
