@@ -8,7 +8,7 @@ import { COUNTRIES } from './countries';
 type Row = any;
 type Db = SupabaseClient<any>;
 const fail = (status: number, code: string, message: string): never => { throw new ApiError(status, code, message); };
-const q = async <T = any>(p: PromiseLike<{ data: T; error: any }>): Promise<T> => { const { data, error } = await p; if (error) { console.error('api db', error.message); fail(500, 'INTERNAL_ERROR', 'Une erreur interne empêche cette opération.'); } return data; };
+const q = async (p: PromiseLike<{ data: any; error: any }>): Promise<any> => { const { data, error } = await p; if (error) { console.error('api db', error.message); fail(500, 'INTERNAL_ERROR', 'Une erreur interne empêche cette opération.'); } return data; };
 const now = () => new Date().toISOString();
 const ALNUM = 'abcdefghijklmnopqrstuvwxyz0123456789';
 const randomChars = (n: number, alphabet = ALNUM) => { const b = crypto.getRandomValues(new Uint8Array(n)); return [...b].map(x => alphabet[x % alphabet.length]).join(''); };
@@ -33,7 +33,7 @@ export async function adminApiClients(db: Db, actorId: string, method: string, i
     if (!API_FAMILIES.some(([f]) => f === family)) fail(400, 'INVALID_INPUT', 'Famille d’application invalide.');
     const scopes = sanitizeScopes(body.scopes);
     if (!scopes.length) fail(400, 'INVALID_INPUT', 'Choisis au moins une autorisation.');
-    const countries = (Array.isArray(body.countries) ? body.countries : []).map(c => String(c).toUpperCase()).filter((c, i, a) => COUNTRIES.some(x => x.code === c) && a.indexOf(c) === i);
+    const countries = (Array.isArray(body.countries) ? body.countries as unknown[] : []).map(c => String(c).toUpperCase()).filter((c: string, i: number, a: string[]) => COUNTRIES.some(x => x.code === c) && a.indexOf(c) === i);
     const contact = String(body.contactEmail ?? '').trim();
     if (contact && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contact)) fail(400, 'INVALID_INPUT', 'E-mail de contact invalide.');
     const agreement = String(body.agreementReference ?? '').trim().slice(0, 160);
@@ -48,7 +48,7 @@ export async function adminApiClients(db: Db, actorId: string, method: string, i
     await q(db.from('api_webhooks').update({ status: 'DISABLED' }).eq('client_id', id));
     return { ok: true };
   }
-  fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
+  return fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
 }
 
 export const toGrant = (g: Row, c?: Row) => ({ id: g.id, scopes: g.scopes, createdAt: g.created_at, app: c ? { publicId: c.public_id, name: c.name, family: c.family, status: c.status } : null });
@@ -97,7 +97,7 @@ export async function clientWebhooks(db: Db, client: Row, method: string, id: st
   if (method === 'GET' && !id) return (await q(db.from('api_webhooks').select('*').eq('client_id', client.id))).map(shape);
   if (method === 'POST' && !id) {
     const err = webhookUrlError(body.url); if (err) fail(400, 'INVALID_URL', err);
-    const events = (Array.isArray(body.events) ? body.events : []).filter((e): e is WebhookEvent => WEBHOOK_EVENTS.some(x => x.id === e && (client.scopes as string[]).includes(x.scope)));
+    const events = (Array.isArray(body.events) ? body.events as unknown[] : []).filter((e): e is WebhookEvent => WEBHOOK_EVENTS.some(x => x.id === e && (client.scopes as string[]).includes(x.scope)));
     if (!events.length) fail(400, 'INVALID_INPUT', 'Choisis au moins un événement autorisé pour ta clé.');
     const active = await q(db.from('api_webhooks').select('id').eq('client_id', client.id).eq('status', 'ACTIVE'));
     if (active.length >= 5) fail(409, 'LIMIT_REACHED', 'Cinq adresses actives au maximum.');
@@ -112,7 +112,7 @@ export async function clientWebhooks(db: Db, client: Row, method: string, id: st
     await q(db.from('api_webhooks').update({ status: 'DISABLED' }).eq('id', id));
     return { ok: true };
   }
-  fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
+  return fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
 }
 
 /** Queues thin events from the audit trail for granted businesses, then delivers due ones with signed requests. */

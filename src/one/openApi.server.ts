@@ -26,7 +26,7 @@ const countrySummary = (code: string) => {
 };
 
 export function createPublicApi(db: SupabaseClient<any>, serverUrl: string) {
-  const q = async <T = any>(p: PromiseLike<{ data: T; error: any }>): Promise<T> => { const { data, error } = await p; if (error) { console.error('public api db', error.message); fail(500, 'INTERNAL_ERROR', 'Erreur interne.'); } return data; };
+  const q = async (p: PromiseLike<{ data: any; error: any }>): Promise<any> => { const { data, error } = await p; if (error) { console.error('public api db', error.message); fail(500, 'INTERNAL_ERROR', 'Erreur interne.'); } return data; };
 
   async function authenticate(request: Request): Promise<Row> {
     const header = request.headers.get('authorization') ?? '';
@@ -113,7 +113,7 @@ export function createPublicApi(db: SupabaseClient<any>, serverUrl: string) {
       }
     }
     if (a === 'webhooks') { need(c, 'webhooks:manage'); return { data: await clientWebhooks(db, c, method, b, body) }; }
-    fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
+    return fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
   }
 
   return async function handle(request: Request): Promise<Response> {
