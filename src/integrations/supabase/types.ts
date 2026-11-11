@@ -199,6 +199,109 @@ export type Database = {
           },
         ]
       }
+      api_submission_events: {
+        Row: {
+          actor: string
+          created_at: string
+          detail: string | null
+          event: string
+          id: number
+          submission_id: string
+        }
+        Insert: {
+          actor: string
+          created_at?: string
+          detail?: string | null
+          event: string
+          id?: number
+          submission_id: string
+        }
+        Update: {
+          actor?: string
+          created_at?: string
+          detail?: string | null
+          event?: string
+          id?: number
+          submission_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "api_submission_events_submission_id_fkey"
+            columns: ["submission_id"]
+            isOneToOne: false
+            referencedRelation: "api_submissions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      api_submissions: {
+        Row: {
+          business_id: string | null
+          claim_token_hash: string
+          client_id: string
+          consent: Json
+          country: string
+          created_at: string
+          decided_at: string | null
+          expires_at: string
+          external_ref: string
+          id: string
+          kind: string
+          payload: Json | null
+          payload_hash: string
+          progress_shared: boolean
+          record_id: string | null
+          status: string
+          user_id: string | null
+        }
+        Insert: {
+          business_id?: string | null
+          claim_token_hash: string
+          client_id: string
+          consent: Json
+          country: string
+          created_at?: string
+          decided_at?: string | null
+          expires_at: string
+          external_ref: string
+          id?: string
+          kind: string
+          payload?: Json | null
+          payload_hash: string
+          progress_shared?: boolean
+          record_id?: string | null
+          status?: string
+          user_id?: string | null
+        }
+        Update: {
+          business_id?: string | null
+          claim_token_hash?: string
+          client_id?: string
+          consent?: Json
+          country?: string
+          created_at?: string
+          decided_at?: string | null
+          expires_at?: string
+          external_ref?: string
+          id?: string
+          kind?: string
+          payload?: Json | null
+          payload_hash?: string
+          progress_shared?: boolean
+          record_id?: string | null
+          status?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "api_submissions_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "api_clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       api_webhook_deliveries: {
         Row: {
           attempts: number
