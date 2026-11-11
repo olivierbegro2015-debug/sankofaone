@@ -761,7 +761,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       if (caps.mode !== 'REDIRECT' || !caps.officialUrl) fail(409, 'CHANNEL_UNAVAILABLE', 'Aucun canal officiel vérifié n’est configuré pour ce pays.');
       let patch: Data;
       if (c === 'redirect') {
-        if (current.data['redirectedAt']) return { url: caps.officialUrl, record: toRecord(current as unknown as Row) };
+        if (current.data['redirectedAt']) return { url: caps.officialUrl, record: current };
         patch = { redirectedAt: now(), redirectUrl: caps.officialUrl };
       } else {
         const documentId = text(object(body).documentId, 'Justificatif', 40);

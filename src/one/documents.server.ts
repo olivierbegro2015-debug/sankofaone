@@ -234,6 +234,35 @@ async function storeDraftPdf(db: SupabaseClient<any>, business: Business, o: { h
   return id;
 }
 
+/** Entreprenant (mode A): versioned, non-official recap of the free OHADA activity declaration (AUDCG art. 62-63). */
+export async function generateEntreprenantSummary(db: SupabaseClient<any>, business: Business, record: RecordItem): Promise<string> {
+  const { NATIONAL_CONFIGS, entreprenantStatus } = await import('./entrepreneurStatus');
+  const d = record.data; const s = (k: string) => String(d[k] ?? '').trim() || '—';
+  const q = (d['qualification'] ?? {}) as { outcome?: string; reasons?: string[]; ruleset?: string; at?: string };
+  const cfg = NATIONAL_CONFIGS[business.country];
+  const marital: Record<string, string> = { SINGLE: 'Célibataire', MARRIED: 'Marié(e)', OTHER: 'Autre situation' };
+  const piece = (k: string, label: string) => `${label} : ${d[k] ? 'jointe au dossier Sankofa' : 'à joindre au dépôt'}`;
+  return storeDraftPdf(db, business, {
+    heading: 'Récapitulatif de déclaration d’activité',
+    title: `Entreprenant · ${s('companyName')}`,
+    refs: 'AUDCG OHADA art. 30, 62 et 63',
+    version: `${String(d['summaryVersion'] ?? '')} · empreinte ${String(d['summaryHash'] ?? '').slice(0, 16)}`,
+    category: 'Formalisation',
+    footer: 'Document préparatoire SANKOFA ONE - ce n’est pas une déclaration officielle',
+    signers: ['Le déclarant'],
+    sections: [
+      ['Nature du document', 'Ce récapitulatif prépare ta déclaration d’activité d’entreprenant. Il ne constitue ni une déclaration officielle, ni un numéro de déclaration, ni une autorisation d’exercer. Seule l’autorité compétente délivre l’accusé d’enregistrement et le numéro de déclaration d’activité.'],
+      ['Déclarant', `Nom et prénoms : ${s('manager')}. Contact : ${s('contact')}. Situation matrimoniale : ${marital[String(d['maritalStatus'] ?? '')] ?? 'non précisée'}.`],
+      ['Activité', `Nom commercial : ${s('companyName')}. Description : ${s('activity')}. Adresse d’exercice : ${s('address')}. Pays : ${countryName(business.country)}.`],
+      ['Pièces (art. 62 et 63)', [piece('identityDocumentId', 'Justificatif d’identité'), piece('residenceDocumentId', 'Certificat de résidence'), ...(d['maritalStatus'] === 'MARRIED' ? [piece('marriageDocumentId', 'Extrait d’acte de mariage')] : []), ...(d['authorizationDocumentId'] || (q as { answers?: { regulated?: string } }).answers?.regulated === 'YES' ? [piece('authorizationDocumentId', 'Autorisation préalable d’exercer')] : []), 'Extrait de casier judiciaire : dans les 75 jours suivant la déclaration'].join(' ; ') + '.'],
+      ['Déclaration sur l’honneur', d['honourDeclaration'] === true ? 'Le déclarant atteste n’avoir fait l’objet d’aucune interdiction d’exercer ni d’aucune condamnation visée à l’article 10 de l’AUDCG, et certifie l’exactitude des informations fournies.' : 'Non signée.'],
+      ['Orientation', `Résultat : ${q.outcome === 'POTENTIAL' ? 'statut d’entreprenant à confirmer' : 'vérification nécessaire'} (règles ${q.ruleset ?? '—'}). Motifs : ${(q.reasons ?? []).join(' ')}`],
+      ['Frais', 'La déclaration d’activité de l’entreprenant est sans frais (AUDCG art. 62). La préparation de ce récapitulatif par Sankofa One ne t’est pas facturée. Toute prestation privée facultative est proposée séparément, avec son prix, avant engagement.'],
+      ['Dépôt et consentement', `Canal : ${entreprenantStatus('IN_REVIEW', d).channel}${cfg ? ` - ${cfg.officialLabel} (${cfg.officialUrl}), lien vérifié le ${cfg.verifiedAt}` : ''}. Transmission par LEGALIS AFRICA : ${d['transmissionConsent'] === true ? 'autorisée par le déclarant' : 'refusée, aucune donnée ne sera transmise'}. Aucune déclaration officielle n’est confirmée tant que l’autorité compétente n’a pas délivré son accusé d’enregistrement.`],
+    ],
+  });
+}
+
 /** Kora: generates the contract draft PDF from the chosen OHADA / Ivorian-law template. */
 export async function generateKoraContract(db: SupabaseClient<any>, business: Business, record: RecordItem): Promise<string> {
   const t = koraTemplate(record.data['template']);
