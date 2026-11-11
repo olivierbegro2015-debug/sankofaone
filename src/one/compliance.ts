@@ -1,8 +1,9 @@
 import { countryName, countryPack } from './countries';
 import type { Business, DocumentItem, RecordItem } from './types';
+import { CLAIM_FIELDS, EXISTING_ORIGIN } from './existingRegistration';
 
 export const EVIDENCE_FIELDS = ['identityDocumentId', 'seatDocumentId', 'constitutionDocumentId', 'criminalRecordDocumentId', 'residenceDocumentId'] as const;
-export const WORKFLOW_FIELDS = ['reviewNote', 'reviewedBy', 'reviewedAt', 'nationalSource', 'nationalValidation', 'depositReference', 'depositDate', 'depositAuthority', 'depositDocumentId', 'depositRecordedBy', 'depositRecordedAt', 'officialReference', 'officialDocumentId', 'officialSource', 'officialDate', 'officialRecordedBy', 'officialRecordedAt', 'officialChecksum', 'officialVerificationNote'];
+export const WORKFLOW_FIELDS = ['reviewNote', 'reviewedBy', 'reviewedAt', 'nationalSource', 'nationalValidation', 'depositReference', 'depositDate', 'depositAuthority', 'depositDocumentId', 'depositRecordedBy', 'depositRecordedAt', 'officialReference', 'officialDocumentId', 'officialSource', 'officialDate', 'officialRecordedBy', 'officialRecordedAt', 'officialChecksum', 'officialVerificationNote', ...CLAIM_FIELDS];
 export const FORMALIZATION_STAGES = ['DRAFT', 'IN_REVIEW', 'APPROVED', 'DEPOSIT_REPORTED', 'OFFICIAL_PROOF_RECORDED'] as const;
 export const formalizationStageLabels: Record<string, string> = {
   DRAFT: 'Demande préparée', IN_REVIEW: 'Contrôle des pièces', APPROVED: 'Dossier validé',
@@ -42,13 +43,15 @@ export function dossierChecks(business: Business, record: RecordItem, documents:
     { key: 'identityDocumentId', label: 'CNI ou passeport du client lié au dossier', ok: linked('identityDocumentId') },
   ];
 }
-export function formalizationNextAction(status: string) {
+export function formalizationNextAction(status: string, origin?: unknown) {
+  // An already registered company: no deposit, the team checks the certificate then records the proof.
+  if (origin === EXISTING_ORIGIN) return status === 'IN_REVIEW' ? 'OFFICIAL_PROOF_RECORDED' : null;
   if (status === 'APPROVED') return 'DEPOSIT_REPORTED';
   if (status === 'DEPOSIT_REPORTED') return 'OFFICIAL_PROOF_RECORDED';
   return null;
 }
-export function evidenceError(status: string, action: string, input: Record<string, unknown>, hasDocument: boolean) {
-  if (formalizationNextAction(status) !== action) return 'Étape non autorisée. La revue puis le dépôt documenté sont obligatoires.';
+export function evidenceError(status: string, action: string, input: Record<string, unknown>, hasDocument: boolean, origin?: unknown) {
+  if (formalizationNextAction(status, origin) !== action) return 'Étape non autorisée. La revue puis le dépôt documenté sont obligatoires.';
   if (!hasDocument) return 'Choisis une pièce originale appartenant à cette entreprise, différente du PDF préparatoire.';
   if (action === 'DEPOSIT_REPORTED' && input['mandateConfirmed'] !== true) return 'Le mandat et l’habilitation du déposant doivent être vérifiés.';
   if (action === 'OFFICIAL_PROOF_RECORDED' && input['authenticityConfirmed'] !== true) return 'La vérification auprès de l’autorité émettrice est obligatoire.';
