@@ -31,10 +31,11 @@ describe('creation steps per country', () => {
   it('uses the verified national formalities for every country', async () => {
     const { FORMALITIES } = await import('./countryFormalities');
     const { COUNTRIES } = await import('./countries');
+    const { L } = await import('./appI18n');
     for (const c of COUNTRIES) {
       const f = FORMALITIES[c.code]!;
       expect(f, c.code).toBeDefined();
-      expect(journeyDetails(c.code).map(d => d.sub)).toEqual(['quelques choix', f.id, f.acts, `dépôt · ${f.desk}`, f.result]);
+      expect(journeyDetails(c.code).map(d => d.sub)).toEqual(['quelques choix', L(f.id), L(f.acts), `dépôt · ${L(f.desk)}`, L(f.result)]);
       expect(receiveDocs(c.code).slice(0, -2)).toEqual(f.docs);
       if (c.code !== 'CI') for (const d of receiveDocs(c.code)) expect(d.label, c.code).not.toMatch(/IDU|CEPICI/);
     }
