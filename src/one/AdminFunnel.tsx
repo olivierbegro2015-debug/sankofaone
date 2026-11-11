@@ -1,6 +1,8 @@
 // V5.1 § 12 — management funnel (staff only): informal → formalised → active, per country, channel and intent.
 // Figures come from funnelReport (funnel.ts): tests excluded, PENDING ≠ paid, APPROVED ≠ registered.
 import { useEffect, useState } from 'react';
+import { Download } from 'lucide-react';
+import { downloadCsv } from './downloadCsv';
 import { request } from './api';
 import { L } from './appI18n';
 import { countryName } from './countries';
@@ -17,7 +19,7 @@ export function AdminFunnel() {
   const max = Math.max(1, ...r.stages.map(s => s.count));
   return <>
     <section className="c5-panel">
-      <h2 className="c5-panel-title">{L('Entonnoir informel → formalisé → actif')}</h2>
+      <div className="c5-panel-head"><h2 className="c5-panel-title">{L('Entonnoir informel → formalisé → actif')}</h2><button type="button" className="c5-btn secondary small" onClick={() => void downloadCsv('funnel').catch(e => setErr(e.message))}><Download size={14} />{L('Exporter en CSV')}</button></div>
       <ul className="adb-bars">{r.stages.map(s => <li key={s.id}><span>{L(s.label)}</span><i style={{ width: `${(s.count / max) * 100}%` }} /><b>{s.count}</b></li>)}</ul>
       <p className="c5-note">{L('Données réelles uniquement')} · {r.excludedTests} {L('lignes de test exclues')} · {r.version}</p>
     </section>

@@ -93,3 +93,7 @@ aside .c5-link > svg { flex-shrink: 0; }
 .c5-bucket-filter { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 14px; padding: 0; }
 .c5-bucket-filter button { padding: 7px 12px; border-radius: 999px; border: 1px solid var(--c5-line); background: var(--c5-paper); color: var(--c5-ink); font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
 .c5-bucket-filter button.on { border-color: var(--c5-accent); background: var(--c5-soft); }
+
+.c5-badge.muted { background: transparent; color: var(--c5-muted); border: 1px solid var(--c5-line); }
+.c5-matrix td, .c5-matrix th { white-space: nowrap; }
+.c5-input { width: 100%; max-width: 320px; margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--c5-line); background: var(--c5-paper); color: var(--c5-ink); font: inherit; }

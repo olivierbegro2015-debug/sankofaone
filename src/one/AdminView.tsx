@@ -15,6 +15,7 @@ import { C5Head, CountryFlag } from './v5/Shell';
 import { dossierReference } from './v5/track';
 import { BUCKET_LABEL, BUCKET_ORDER, classify, counters, operatorChecklist, priority, type QueueBucket } from './operatorQueue';
 import { AdminFunnel } from './AdminFunnel';
+import { AdminMatrix } from './AdminMatrix';
 import { ALL_CAPABILITIES } from './countryCapability';
 import { countryName } from './countries';
 
@@ -51,12 +52,12 @@ export function AdminView() {
     finally { setPending(null); }
   };
 
-  const [tab, setTab] = useState<'queue' | 'packs' | 'stats' | 'funnel' | 'partners' | 'security' | 'supervision'>('queue');
+  const [tab, setTab] = useState<'queue' | 'packs' | 'stats' | 'funnel' | 'matrix' | 'partners' | 'security' | 'supervision'>('queue');
   const [filter, setFilter] = useState<QueueBucket | 'ALL'>('ALL');
   const active = queue.filter(i => classify(i) !== 'DONE');
   const count = counters(queue);
   const shown = (filter === 'ALL' ? active : queue.filter(i => classify(i) === filter));
-  const tabs = [['queue', 'File des dossiers'], ['packs', 'Country Packs'], ['stats', 'Statistiques'], ['funnel', 'Entonnoir'], ['partners', 'Partenaires'], ['supervision', 'Supervision'], ['security', 'Sécurité WhatsApp']] as const;
+  const tabs = [['queue', 'File des dossiers'], ['packs', 'Country Packs'], ['stats', 'Statistiques'], ['funnel', 'Entonnoir'], ['matrix', 'Pays × services'], ['partners', 'Partenaires'], ['supervision', 'Supervision'], ['security', 'Sécurité WhatsApp']] as const;
 
   return <section className="c5-bo" aria-label="Administration Legalis Africa">
     <C5Head eyebrow={L('Back-office · Legalis Africa')} title={tab === 'packs' ? L('Country Packs — 54 pays') : L('Centre opérateur')} sub={tab === 'packs' ? L('Les règles nationales sont activées seulement après validation juridique, sources officielles et version datée.') : L('Les dossiers sont classés par priorité, pays et niveau de vérification.')} />
@@ -119,6 +120,7 @@ export function AdminView() {
     </>}
 
     {tab === 'funnel' && <AdminFunnel />}
+    {tab === 'matrix' && <AdminMatrix />}
     {tab === 'partners' && <AdminPartners />}
     {tab === 'security' && <AuthChannelAdmin />}
     {tab === 'supervision' && <AdminSupervision />}
