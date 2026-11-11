@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import PizZip from 'pizzip';
+import { inflateSync } from 'zlib';
 import { COUNTRIES } from './countries';
 import { GLOBAL_LAW, GLOBAL_LAW_PENDING, globalActsCountry } from './globalLaw';
 import { buildGlobalActs } from './globalPack.server';
@@ -8,6 +9,12 @@ import { setAppLang } from './appI18n';
 import { journeyDetails } from './countryJourney';
 
 const docText = (docx: Uint8Array) => new PizZip(docx).file('word/document.xml')!.asText().replace(/<[^>]+>/g, ' ');
+/** PDF bytes with every compressed object stream inflated (pdf-lib stores font dictionaries in object streams). */
+const pdfText = (pdf: Uint8Array) => {
+  const buf = Buffer.from(pdf); const s = buf.toString('latin1'); let out = s;
+  for (const m of s.matchAll(/stream\r?\n/g)) { const st = m.index! + m[0].length; try { out += inflateSync(buf.subarray(st, s.indexOf('endstream', st))).toString('latin1'); } catch { /* not deflated */ } }
+  return out;
+};
 const nonOhada = COUNTRIES.filter(c => !c.ohada).map(c => c.code);
 
 describe('automatic acts outside OHADA', () => {
@@ -71,7 +78,7 @@ describe('automatic acts outside OHADA', () => {
     expect(eg[0]!.text).toContain('EGP');
     expect(new PizZip(eg[0]!.docx).file('word/document.xml')!.asText()).toContain('<w:bidi/>');
     const pdf = await docxToPdf(eg[0]!.docx, eg[0]!.title, 'مشروع غير رسمي');
-    expect(new TextDecoder('latin1').decode(pdf)).toContain('NotoNaskhArabic');
+    expect(pdfText(pdf)).toContain('NotoNaskhArabic');
     expect((await buildGlobalActs('LY', {}))[0]!.text).toContain('القانون رقم 23 لسنة 2010');
     const sd = await buildGlobalActs('SD', {});
     expect(sd[0]!.title).toBe('العقد واللوائح');
