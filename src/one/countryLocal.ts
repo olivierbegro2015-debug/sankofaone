@@ -48,7 +48,8 @@ const GENERIC: Record<UiLang, Local> = {
 export function countryLocal(code: string, lang: UiLang): Local {
   const base = countryLocalBase(code, lang);
   const f = FORMALITIES[code];
-  return f ? { ...base, steps: f.steps, confirmed: f.confirmed } : base;
+  // Official sources describe the steps; national document requirements stay « to be validated » (confirmed from the base).
+  return f ? { ...base, steps: f.steps } : base;
 }
 
 function countryLocalBase(code: string, lang: UiLang): Local {
