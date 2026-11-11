@@ -2,7 +2,7 @@
 // country capabilities and recorded evidence. It never authorizes a filing nor changes a status.
 import { countryCapability } from './countryCapability';
 
-export type QueueBucket = 'TO_QUALIFY' | 'INCOMPLETE' | 'STANDARD_CHECK' | 'LEGAL_EXCEPTION' | 'READY_FOR_FILING' | 'AWAITING_AUTHORITY' | 'PROOF_TO_VERIFY' | 'DONE';
+export type QueueBucket = 'TO_QUALIFY' | 'INCOMPLETE' | 'STANDARD_CHECK' | 'LEGAL_EXCEPTION' | 'READY_FOR_FILING' | 'DEPOSIT_DECLARED' | 'AWAITING_AUTHORITY' | 'PROOF_TO_VERIFY' | 'DONE';
 
 export interface QueueInput {
   id: string;
@@ -13,15 +13,19 @@ export interface QueueInput {
   business?: { country?: string | null } | null;
 }
 
+/** V5.1 § 8 queue labels (operational projections, never persisted statuses), in workflow order. */
 export const BUCKET_LABEL: Record<QueueBucket, string> = {
-  TO_QUALIFY: 'À qualifier', INCOMPLETE: 'Incomplet', STANDARD_CHECK: 'Contrôle standard', LEGAL_EXCEPTION: 'Exception juridique',
-  READY_FOR_FILING: 'Prêt pour dépôt', AWAITING_AUTHORITY: 'En attente autorité', PROOF_TO_VERIFY: 'Preuve à vérifier', DONE: 'Preuve enregistrée',
+  TO_QUALIFY: 'Nouveau à qualifier', INCOMPLETE: 'Pièces manquantes', STANDARD_CHECK: 'Contrôle automatique', LEGAL_EXCEPTION: 'Revue juridique',
+  READY_FOR_FILING: 'Prêt au dépôt', DEPOSIT_DECLARED: 'Dépôt déclaré avec preuve', AWAITING_AUTHORITY: 'Attente autorité', PROOF_TO_VERIFY: 'Preuve à vérifier', DONE: 'Finalisé',
 };
+export const BUCKET_ORDER = Object.keys(BUCKET_LABEL) as QueueBucket[];
+/** A declared filing stays « déclaré » for 48 h (receipt check), then counts as waiting for the authority. */
+const DECLARED_WINDOW_MS = 48 * 3600 * 1000;
 
 const filled = (v: unknown) => typeof v === 'string' ? v.trim() !== '' : v !== undefined && v !== null && v !== false;
 
 /** Queue bucket of a record. A missing or unknown country is never defaulted to Côte d’Ivoire. */
-export function classify(item: QueueInput): QueueBucket {
+export function classify(item: QueueInput, now = Date.now()): QueueBucket {
   if (item.status === 'OFFICIAL_PROOF_RECORDED') return 'DONE';
   if (item.status === 'INCOMPLETE' || item.status === 'DRAFT') return 'INCOMPLETE';
   const cap = countryCapability(item.business?.country ?? '');
@@ -29,7 +33,10 @@ export function classify(item: QueueInput): QueueBucket {
   if (!cap) return 'TO_QUALIFY';
   if (item.status === 'IN_REVIEW') return cap.level === 'PILOT' ? 'STANDARD_CHECK' : 'LEGAL_EXCEPTION';
   if (item.status === 'APPROVED' || item.status === 'PREPARED') return 'READY_FOR_FILING';
-  if (item.status === 'DEPOSIT_REPORTED') return filled(item.data['officialReference']) ? 'PROOF_TO_VERIFY' : 'AWAITING_AUTHORITY';
+  if (item.status === 'DEPOSIT_REPORTED') {
+    if (filled(item.data['officialReference'])) return 'PROOF_TO_VERIFY';
+    return now - new Date(item.updatedAt).getTime() < DECLARED_WINDOW_MS ? 'DEPOSIT_DECLARED' : 'AWAITING_AUTHORITY';
+  }
   return 'TO_QUALIFY';
 }
 
@@ -41,7 +48,7 @@ export function counters(items: QueueInput[]): QueueCounters {
     nouveaux: b.filter(x => x === 'TO_QUALIFY').length,
     aControler: b.filter(x => x === 'STANDARD_CHECK' || x === 'INCOMPLETE').length,
     exceptions: b.filter(x => x === 'LEGAL_EXCEPTION').length,
-    preuves: b.filter(x => x === 'PROOF_TO_VERIFY' || x === 'AWAITING_AUTHORITY').length,
+    preuves: b.filter(x => x === 'PROOF_TO_VERIFY' || x === 'AWAITING_AUTHORITY' || x === 'DEPOSIT_DECLARED').length,
   };
 }
 
