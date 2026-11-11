@@ -123,7 +123,7 @@ export async function runWebhooks(db: Db, fetcher: typeof fetch = fetch, limit =
   for (const w of hooks) {
     const client = await q(db.from('api_clients').select('*').eq('id', w.client_id).maybeSingle());
     if (!client || client.status !== 'ACTIVE') continue;
-    const grants = await all(db.from('api_grants').select('business_id, scopes, revoked_at').eq('client_id', client.id));
+    const grants = await all(db.from('api_grants').select('business_id, scopes, revoked_at, created_at').eq('client_id', client.id));
     if (!grants.length) continue;
     const rows = await all(db.from('audit').select('seq, business_id, action, target_id, created_at').gt('seq', w.last_seq).in('business_id', [...new Set(grants.map(g => g.business_id))]).order('seq', { ascending: true }).limit(limit));
     let cursor = Number(w.last_seq);
@@ -134,7 +134,8 @@ export async function runWebhooks(db: Db, fetcher: typeof fetch = fetch, limit =
       const scope = WEBHOOK_EVENTS.find(e => e.id === event)!.scope;
       const active = grants.find(g => g.business_id === a.business_id && !g.revoked_at);
       // grant.revoked is the only event sent after withdrawal; everything else needs an active grant with the scope.
-      if (event === 'grant.revoked' ? !grants.some(g => g.business_id === a.business_id) : !(active && (active.scopes as string[]).includes(scope))) continue;
+      // Events older than the consent are never sent.
+      if (event === 'grant.revoked' ? !grants.some(g => g.business_id === a.business_id) : !(active && (active.scopes as string[]).includes(scope) && String(a.created_at) >= String(active.created_at))) continue;
       const payload = { event, businessId: a.business_id, targetId: a.target_id, occurredAt: a.created_at, apiVersion: '2026-11-11' };
       const { error } = await db.from('api_webhook_deliveries').insert({ webhook_id: w.id, audit_seq: a.seq, event, business_id: a.business_id, payload });
       if (!error) queued++;

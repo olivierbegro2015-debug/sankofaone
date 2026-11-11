@@ -127,13 +127,13 @@ describe('API Sankofa One pour les applications partenaires', () => {
     const hook = await (await call(apiKey, 'POST', '/webhooks', { url: 'https://hooks.example.com/sankofa', events: ['dossier.updated', 'grant.revoked', 'document.created'] })).json() as any;
     expect(hook.data.events).toEqual(['dossier.updated', 'grant.revoked']); // document.created exige documents:read
     const secret = hook.data.secret as string;
-    tables['audit']!.push({ seq: ++seq, business_id: BIZ, action: 'records_UPDATE_COMMITTED', target_id: 'r1', created_at: '2026-11-11T10:00:00Z' });
+    tables['audit']!.push({ seq: ++seq, business_id: BIZ, action: 'records_UPDATE_COMMITTED', target_id: 'r1', created_at: new Date(Date.now() - 60_000).toISOString() });
     const sent: { url: string; headers: Record<string, string>; body: string }[] = [];
     const fetcher = (async (url: string, init: any) => { sent.push({ url, headers: init.headers, body: init.body }); return new Response('ok'); }) as never;
     expect(await runWebhooks(database(false) as never, fetcher)).toMatchObject({ delivered: 0 }); // aucun accord : rien n'est envoyé
     const ownerEngine = createEngine(database(false) as never, owner);
     const grant = await ownerEngine.handle('POST', `/v2/businesses/${BIZ}/api-grants`, { app: client.publicId, scopes: ['dossiers:read'], consent: true }) as any;
-    tables['audit']!.push({ seq: ++seq, business_id: BIZ, action: 'records_UPDATE_COMMITTED', target_id: 'r2', created_at: '2026-11-11T11:00:00Z' });
+    tables['audit']!.push({ seq: ++seq, business_id: BIZ, action: 'records_UPDATE_COMMITTED', target_id: 'r2', created_at: new Date(Date.now() + 1000).toISOString() });
     await runWebhooks(database(false) as never, fetcher);
     expect(sent).toHaveLength(1);
     const body = JSON.parse(sent[0]!.body);
@@ -143,7 +143,7 @@ describe('API Sankofa One pour les applications partenaires', () => {
     await runWebhooks(database(false) as never, fetcher);
     expect(sent).toHaveLength(1); // pas de doublon
     await ownerEngine.handle('DELETE', `/v2/businesses/${BIZ}/api-grants/${grant.id}`, undefined);
-    tables['audit']!.push({ seq: ++seq, business_id: BIZ, action: 'records_UPDATE_COMMITTED', target_id: 'r3', created_at: '2026-11-11T12:00:00Z' });
+    tables['audit']!.push({ seq: ++seq, business_id: BIZ, action: 'records_UPDATE_COMMITTED', target_id: 'r3', created_at: new Date(Date.now() + 2000).toISOString() });
     await runWebhooks(database(false) as never, fetcher);
     expect(sent.map(s => JSON.parse(s.body).event)).toEqual(['dossier.updated', 'grant.revoked']); // après retrait : seulement l'avis de retrait
   });
