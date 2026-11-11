@@ -18,11 +18,13 @@ import { capabilityMatrix, SERVICES, SERVICE_STATE_LABEL, CHANNELS, CHANNEL_STAT
 import { batchError, INVITE_DAYS, itemStage, ITEM_STAGE_LABEL, type BatchInput } from './partnerBatch';
 import { claimError, EXISTING_ORIGIN, isRegistrationClaim } from './existingRegistration';
 import { FEATURES } from './featureFlags';
+import { ENTREPRENANT_FORM, ENTREPRENANT_ORIGIN, ENTREPRENANT_SUMMARY_VERSION, canPrepare, qualifyEntreprenant, sanitizeAnswers, summaryPayload } from './entrepreneurStatus';
+import { integrationCapabilities } from './ciEEntreprenant';
 import { toCsv } from './csv';
 import { CAPABILITY_VERSION } from './countryCapability';
 import { cepiciConfigured, cepiciSubmit } from './cepici.server';
 import { alertFor } from './alerts';
-import { dossierChecks, EVIDENCE_FIELDS, WORKFLOW_FIELDS, evidenceError } from './compliance';
+import { dossierChecks, ENTREPRENANT_CLIENT_FIELDS, EVIDENCE_FIELDS, WORKFLOW_FIELDS, evidenceError } from './compliance';
 import { contactError } from './v5/express';
 import { LEASE_FIELDS, SEAT_DOC_FIELDS, SEAT_FIELDS, seatFieldsError, seatInputKey, seatPlanBlockers } from './seatPlan';
 import type { AuditItem, Business, Connector, DocumentItem, LedgerEntry, LedgerLine, RecordItem, ResourceKind, Session } from './types';
@@ -34,7 +36,7 @@ export type Actor = { id: string; name: string; email: string };
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 const kinds = new Set<ResourceKind>(['formalizations', 'invoices', 'contracts', 'obligations', 'financing', 'opportunities', 'tickets', 'permits', 'registry']);
 const officialStatuses = new Set(['CERTIFIED', 'PAID', 'REGISTERED', 'SIGNED', 'SUBMITTED', 'CONFIRMED', 'TRANSMITTED', 'LEGAL', 'REGISTERED_VERIFIED', 'CERTIFIED_VERIFIED', 'SIGNED_PROOF', 'AUTHORIZED', 'GRANTED']);
-const LEGAL_FORMS = ['EI', 'SARLU', 'SARL', 'SAS', 'SASU', 'SA', 'SCOOPS', 'COOP-CA', 'ASSOCIATION', 'ONG', 'FONDATION'];
+const LEGAL_FORMS = ['ENTREPRENANT', 'EI', 'SARLU', 'SARL', 'SAS', 'SASU', 'SA', 'SCOOPS', 'COOP-CA', 'ASSOCIATION', 'ONG', 'FONDATION'];
 export const connectors: Connector[] = [
   { id: 'cepici', name: 'CEPICI / RCCM', description: 'Dépôt assisté et suivi de la formalisation.', status: 'BLOCKED', requirement: 'Convention, mandat et preuve de dépôt par un canal habilité.' },
   { id: 'fne', name: 'DGI · FNE', description: 'Circuit de certification fiscale des factures.', status: 'BLOCKED', requirement: 'Profil fiscal validé, autorisation DGI et recette sandbox.' },
@@ -79,7 +81,7 @@ const validDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinit
 
 const KORA_KEYS = ['template', ...new Set(KORA_TEMPLATES.flatMap(t => t.fields.map(f => f.key)))];
 const ALLOWED_FIELDS: Record<string, readonly string[]> = {
-  formalizations: ['companyName', 'legalForm', 'manager', 'contact', 'activity', 'address', 'mandate', ...EVIDENCE_FIELDS, 'idDocumentType', 'idNumber', 'idSurname', 'idGivenNames', 'idBirthDate', 'idExpiryDate', 'idNationality', 'domiciliationMonths', 'dfeRequested', 'importExportRequested', 'circuit', 'contributionType', 'capital', 'city', ...LEASE_FIELDS, ...SEAT_FIELDS, ...SEAT_DOC_FIELDS],
+  formalizations: ['companyName', 'legalForm', 'manager', 'contact', 'activity', 'address', 'mandate', ...EVIDENCE_FIELDS, 'idDocumentType', 'idNumber', 'idSurname', 'idGivenNames', 'idBirthDate', 'idExpiryDate', 'idNationality', 'domiciliationMonths', 'dfeRequested', 'importExportRequested', 'circuit', 'contributionType', 'capital', 'city', ...LEASE_FIELDS, ...SEAT_FIELDS, ...SEAT_DOC_FIELDS, ...ENTREPRENANT_CLIENT_FIELDS],
   invoices: ['client', 'description', 'quantity', 'unitPrice', 'currency'],
   contracts: KORA_KEYS,
   permits: ['sector', 'authority', 'source', 'expiryDate', 'notes'],
@@ -118,6 +120,8 @@ export function validateData(kind: ResourceKind, raw: unknown, previous?: Data):
   if (kind === 'formalizations' && contactError(result.contact)) fail(400, 'INVALID_INPUT', contactError(result.contact));
   if (kind === 'formalizations' && seatFieldsError(result)) fail(400, 'INVALID_INPUT', seatFieldsError(result));
   if (kind === 'formalizations' && result.mandate !== undefined && typeof result.mandate !== 'boolean') fail(400, 'INVALID_INPUT', 'La confirmation doit être explicite.');
+  if (kind === 'formalizations' && result.maritalStatus !== undefined && !['', 'SINGLE', 'MARRIED', 'OTHER'].includes(String(result.maritalStatus))) fail(400, 'INVALID_INPUT', 'Situation matrimoniale invalide.');
+  for (const key of ['honourDeclaration', 'transmissionConsent']) if (kind === 'formalizations' && result[key] !== undefined && typeof result[key] !== 'boolean') fail(400, 'INVALID_INPUT', 'Le consentement doit être explicite.');
   if (kind === 'registry') {
     if (!['ASSOCIATE', 'DECISION', 'AMENDMENT'].includes(String(result.entryType))) fail(400, 'INVALID_INPUT', 'Type d’inscription invalide.');
     text(result.name, 'Nom ou intitulé');
@@ -208,7 +212,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
   };
   const hasDocument = async (bid: string, documentId: unknown) => typeof documentId === 'string' && /^[0-9a-f-]{36}$/i.test(documentId) && Boolean(await q(db.from('documents').select('id').eq('id', documentId).eq('business_id', bid).maybeSingle()));
   const anyDocument = async (bid: string) => Boolean(await q(db.from('documents').select('id').eq('business_id', bid).limit(1).maybeSingle()));
-  const assertLinks = async (bid: string, f: Data) => { for (const key of ['proofDocumentId', ...EVIDENCE_FIELDS, ...SEAT_DOC_FIELDS]) if (f[key] && !(await hasDocument(bid, f[key]))) fail(400, 'INVALID_PROOF', 'Le justificatif doit appartenir à cette entreprise.'); };
+  const assertLinks = async (bid: string, f: Data) => { for (const key of ['proofDocumentId', ...EVIDENCE_FIELDS, ...SEAT_DOC_FIELDS, 'marriageDocumentId', 'authorizationDocumentId']) if (f[key] && !(await hasDocument(bid, f[key]))) fail(400, 'INVALID_PROOF', 'Le justificatif doit appartenir à cette entreprise.'); };
   const checkDossier = async (business: Business, record: RecordItem) => {
     const documents = await q(db.from('documents').select('*').eq('business_id', business.id)) as Row[];
     const missing = dossierChecks(business, record, documents.map(toDoc)).filter(check => !check.ok);
@@ -667,6 +671,16 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       const activity = text(b.activity, 'Activité', 400), city = text(b.city, 'Ville', 120);
       const country = b.country === undefined ? 'CI' : text(b.country, 'Pays', 2);
       if (!countryPack(country)) fail(400, 'UNSUPPORTED_COUNTRY', 'Ce pays ne dispose pas encore d’un contexte préparatoire.');
+      // Entreprenant (OHADA, natural person): the five answers are re-qualified here; companies and other countries take another path.
+      let entreprenant: { answers: ReturnType<typeof sanitizeAnswers>; result: ReturnType<typeof qualifyEntreprenant> } | null = null;
+      if (legalForm === ENTREPRENANT_FORM) {
+        const answers = sanitizeAnswers(b.entreprenant);
+        if (!answers) fail(409, 'QUALIFICATION_REQUIRED', 'Réponds d’abord aux 5 questions d’orientation.');
+        if (answers.country !== country) fail(409, 'COUNTRY_MISMATCH', 'Le pays de ton orientation doit être celui de ton activité.');
+        const result = qualifyEntreprenant(answers);
+        if (!canPrepare(result)) fail(409, 'ENTREPRENANT_NOT_APPLICABLE', result.reasons[0] ?? 'Le statut d’entreprenant ne convient pas à ta situation.');
+        entreprenant = { answers, result };
+      }
       // V5.1 intake: PII-free answers from the diagnostic. One journey id = one business (double click, reconnection).
       let intake = sanitizeIntake(b.intake);
       if (intake) {
@@ -703,6 +717,14 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       await q(db.from('memberships').insert({ user_id: actor.id, business_id: id, role: 'OWNER' }));
       if (batchItem) await q(db.from('partner_batch_items').update({ status: 'LINKED', business_id: id }).eq('id', batchItem.id).eq('status', 'ACCEPTED'));
       await audit(id, 'BUSINESS_CREATED_DRAFT', id);
+      if (entreprenant) {
+        // Draft visible right away in « Mes démarches », with the ruleset applied at qualification time (T16).
+        const { result } = entreprenant;
+        const qualification = { answers: entreprenant.answers, outcome: result.outcome, reasons: result.reasons, ruleset: result.ruleset, at: now() };
+        const rid = crypto.randomUUID();
+        await q(db.from('records').insert({ id: rid, business_id: id, kind: 'formalizations', title: `Déclaration d’entreprenant · ${name}`.slice(0, 160), status: 'DRAFT', data: { companyName: name, activity, legalForm, origin: ENTREPRENANT_ORIGIN, qualification } }));
+        await audit(id, 'ENTREPRENANT_QUALIFIED', rid);
+      }
       { const { syncBusinessFiscal } = await import('./fiscal.server'); await syncBusinessFiscal(db, { id, country, legal_form: legalForm }).catch(e => console.error('fiscal', e)); }
       return businessFor(id);
     }
@@ -728,6 +750,30 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       if (!row) fail(409, 'CONCURRENT_UPDATE', 'Ta demande a changé. Actualise avant de réessayer.');
       await audit(bid, 'REGISTRATION_CLAIM_SUBMITTED', (row as Row).id);
       return toRecord(row as Row);
+    }
+    if (a === 'entreprenant' && b2 && (c === 'redirect' || c === 'receipt') && method === 'POST') {
+      // Mode A: the redirection is recorded as « redirigé », never as « déposé »; a received receipt stays « non vérifié ».
+      owner(business);
+      const current = await findRecord(bid, 'formalizations', b2);
+      if (current.data['origin'] !== ENTREPRENANT_ORIGIN) fail(404, 'NOT_FOUND', 'Dossier d’entreprenant introuvable.');
+      if (current.status !== 'APPROVED') fail(409, 'NOT_READY', 'Ton dossier doit d’abord être vérifié par LEGALIS AFRICA.');
+      const caps = integrationCapabilities(business.country);
+      if (caps.mode !== 'REDIRECT' || !caps.officialUrl) fail(409, 'CHANNEL_UNAVAILABLE', 'Aucun canal officiel vérifié n’est configuré pour ce pays.');
+      let patch: Data;
+      if (c === 'redirect') {
+        if (current.data['redirectedAt']) return { url: caps.officialUrl, record: toRecord(current as unknown as Row) };
+        patch = { redirectedAt: now(), redirectUrl: caps.officialUrl };
+      } else {
+        const documentId = text(object(body).documentId, 'Justificatif', 40);
+        const doc = await q(db.from('documents').select('id, category').eq('id', documentId).eq('business_id', bid).maybeSingle()) as Row | null;
+        if (!doc || doc.category === 'Formalisation') fail(409, 'INVALID_EVIDENCE', 'Choisis le justificatif reçu de l’autorité, pas un document préparé par Sankofa.');
+        patch = { receiptDocumentId: documentId, receiptReceivedAt: now() };
+      }
+      const row = await q(db.from('records').update({ data: { ...current.data, ...patch }, updated_at: now() }).eq('id', current.id).eq('business_id', bid).eq('status', 'APPROVED').eq('revision', current.revision).select('*').maybeSingle());
+      if (!row) fail(409, 'CONCURRENT_UPDATE', 'Ton dossier a changé. Actualise avant de réessayer.');
+      await audit(bid, c === 'redirect' ? 'ENTREPRENANT_REDIRECTED' : 'ENTREPRENANT_RECEIPT_RECEIVED', current.id);
+      if (c === 'receipt') await notifyOwners(bid, 'Justificatif reçu, non vérifié', 'LEGALIS AFRICA va le vérifier auprès de l’autorité. Il ne vaut pas preuve officielle avant cette vérification.');
+      return { url: caps.officialUrl, record: toRecord(row as Row) };
     }
     if (a === 'workspace' && method === 'GET') {
       const [records, journal, documents, events] = await Promise.all([
@@ -1134,6 +1180,7 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
     }
     if (!b2 && method === 'POST') {
       await requirePlan(kind);
+      if (kind === 'formalizations' && business.legalForm === ENTREPRENANT_FORM) fail(409, 'ENTREPRENANT_DOSSIER_EXISTS', 'Ta déclaration d’entreprenant est déjà dans « Mes démarches ». Pour une modification ou une radiation, contacte LEGALIS AFRICA.');
       const o = object(body);
       if ('status' in o) fail(400, 'INVALID_INPUT', 'Un nouvel élément commence en brouillon.');
       const title = text(o.title, 'Titre', 160); const fields = validateData(kind, o.data);
@@ -1169,6 +1216,10 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
         if (ownerOnlyStatus(status)) owner(business);
         if (kind === 'formalizations' && status === 'IN_REVIEW') {
           if (fields.mandate !== true) fail(409, 'CONFIRMATION_REQUIRED', 'Confirme l’exactitude de tes informations avant d’envoyer ton dossier.');
+          if (business.legalForm === ENTREPRENANT_FORM) {
+            if (fields.honourDeclaration !== true) fail(409, 'CONFIRMATION_REQUIRED', 'Signe la déclaration sur l’honneur avant d’envoyer ton dossier.');
+            if (typeof fields.transmissionConsent !== 'boolean') fail(409, 'CONFIRMATION_REQUIRED', 'Indique si tu autorises ou non la transmission de ton dossier.');
+          }
           await checkDossier(business, { ...current, data: fields });
         }
         if (kind === 'contracts' && status === 'IN_REVIEW') {
@@ -1188,7 +1239,13 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
       const draft = { ...current, title, data: fields, status };
       if (status === 'IN_REVIEW' && current.status !== 'IN_REVIEW') {
         if (kind === 'contracts') generated.push({ id: await generateKoraContract(db, business, draft), action: 'CONTRACT_GENERATED' });
-        if (kind === 'formalizations') {
+        if (kind === 'formalizations' && business.legalForm === ENTREPRENANT_FORM) {
+          // Timestamped, versioned recap (FR-09) + separate transmission consent (FR-10). No company act is generated.
+          Object.assign(fields, { submittedAt: now(), summaryVersion: ENTREPRENANT_SUMMARY_VERSION, summaryHash: await sha(summaryPayload(fields, business.country)), transmissionConsentAt: fields.transmissionConsent === true ? now() : null });
+          const { generateEntreprenantSummary } = await import('./documents.server');
+          generated.push({ id: await generateEntreprenantSummary(db, business, { ...draft, data: fields }), action: 'ENTREPRENANT_SUMMARY_GENERATED' });
+          generated.push({ id: current.id, action: fields.transmissionConsent === true ? 'ENTREPRENANT_TRANSMISSION_CONSENT_GIVEN' : 'ENTREPRENANT_TRANSMISSION_CONSENT_REFUSED' });
+        } else if (kind === 'formalizations') {
           generated.push({ id: await generateFormalizationDossier(db, business, draft, actor.name), action: 'FORMALIZATION_DOSSIER_GENERATED' });
           if (business.country === 'CI') for (const id of await generateCepiciPack(db, business, draft)) generated.push({ id, action: 'CEPICI_DRAFT_GENERATED' });
           const { autoActsCountry } = await import('./nationalLaw');
