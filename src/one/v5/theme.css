@@ -393,3 +393,4 @@
 .ent-reserves { list-style: none; padding-left: 0; font-size: 13px; color: var(--c5-muted, var(--c5-ink)); }
 .ent-reserves li { display: flex; gap: 6px; align-items: flex-start; }
 .ent-orientation .c5-btn, .ent-followup .c5-btn { min-height: 44px; }
+.ent-reserves svg { flex: none; margin-top: 3px; }
