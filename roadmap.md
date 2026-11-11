@@ -337,4 +337,4 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] WhatsApp : menu « Formaliser mon activité » + « Exerces-tu déjà ? »
 - [x] File opérateur : libellés V5.1 (Nouveau à qualifier → Finalisé)
 - [x] Accueil « / » : contenu du pays choisi (pas de CEPICI hors Côte d'Ivoire)
-- [x] Lot 2 (plus tard) : matrice pays × service × canal, partenaires par lots, J30/J90, export CSV
+- [ ] Lot 2 (plus tard) : matrice pays × service × canal, partenaires par lots, J30/J90, export CSV
