@@ -1,7 +1,7 @@
 // V5 dashboard (model "Cahier de charges V3.1"): hero + 5 visible steps, four intent tiles,
 // dossier progress, receipts and complementary modules. Navigation only; no business rule here.
 import { ArrowRight, Award, BadgeCheck, BarChart3, Calculator, Check, ChevronRight, Coins, FilePen, Fingerprint, Folder, Headphones, Home, Layers, LineChart, MonitorSmartphone, Plus, Rocket, Scale, ShieldCheck, Target, TrendingUp, User, Users, Network, Wallet, BookOpen, Eye } from 'lucide-react';
-import heroImage from '@/assets/v5-hero-entrepreneure.jpg';
+import heroImage from '@/assets/v5-hero-entrepreneure.webp';
 import type { ResourceKind, Space, Workspace } from './types';
 import { formalizationProgress } from './insights';
 import { COUNTRIES } from './countries';

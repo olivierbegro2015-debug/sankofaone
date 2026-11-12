@@ -2,7 +2,7 @@
 // Presentation only: every action still goes through the existing V5 flows and server checks.
 import type { ReactNode } from 'react';
 import { ArrowRight, Award, Trophy, BadgeCheck, Building2, Check, Globe2, IdCard, Layers, LineChart, Monitor, PenLine, Rocket, Route, ShieldCheck, Smartphone, Store, Target, TrendingUp, Users, MessageCircle } from 'lucide-react';
-import heroImage from '@/assets/v5-hero-entrepreneure.jpg';
+import heroImage from '@/assets/v5-hero-entrepreneure.webp';
 import { L } from '../appI18n';
 import './homeStrings';
 import { journeyDetails, receiveDocs } from '../countryJourney';
