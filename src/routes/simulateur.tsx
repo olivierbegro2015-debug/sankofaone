@@ -43,11 +43,12 @@ export const Route = createFileRoute('/simulateur')({
 const CREATE_URL = '/?mode=signup#acces';
 
 function Simulator() {
-  const { lang, setLang } = useUiLang();
-  const w = SIM_WORDS[lang];
   const [answers, setAnswers] = useState<Answers>({});
   const [rent, setRent] = useState(0);
   const [pageCountry, setPageCountry] = useState('CI');
+  // The simulator follows the selected country's official language unless the visitor picked another one for it.
+  const { lang, setLang } = useUiLang(undefined, answers.country ?? pageCountry);
+  const w = SIM_WORDS[lang];
   // V5.1 level 0 — « Aujourd’hui, tu veux… » before the five questions (no personal data, back button kept).
   const [stage, setStage] = useState<Stage>('intent');
   const [intent, setIntent] = useState<Intent | undefined>(undefined);
