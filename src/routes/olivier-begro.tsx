@@ -104,7 +104,7 @@ function Profile() {
       <section className="c5-panel"><h2 className="c5-panel-title">{L('Contact')}</h2><ul className="pg-list">
         <li><MapPin size={18} />{L('Grand-Bassam, Côte d’Ivoire')}</li>
         <li><Phone size={18} /><a href="tel:+2250777346136">+225 07 77 34 61 36</a></li>
-        <li><MessageCircle size={18} /><a href="https://wa.me/2250777346136" target="_blank" rel="noreferrer">WhatsApp</a></li>
+        <li><MessageCircle size={18} /><a href="https://wa.me/2250701969965" target="_blank" rel="noreferrer">WhatsApp +225 07 01 96 99 65</a></li>
         <li><Mail size={18} /><a href="mailto:olivier.begro@legalisafrica1.com">olivier.begro@legalisafrica1.com</a></li>
         <li><Mail size={18} /><a href="mailto:olivierbegro2015@gmail.com">olivierbegro2015@gmail.com</a></li>
         <li><Linkedin size={18} /><span><a href="https://ci.linkedin.com/in/olivier-begro-0b3658383" target="_blank" rel="noreferrer">LinkedIn</a> · <a href="https://www.linkedin.com/in/olivier-begro-522b64378/" target="_blank" rel="noreferrer">{L('second profil')}</a></span></li>

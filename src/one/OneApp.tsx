@@ -328,7 +328,6 @@ function DjeliSpace({ country, name, signedIn, onIntent }: { country: string; na
   return <>
     <C5Head eyebrow={`${name} & ${L('assistance')}`} title={L('De quoi as-tu besoin ?')} sub={L('Choisis une intention ; tu peux toujours parler à un conseiller.')} />
     <div className="c5-opts">{intents.map(i => <button key={i.title} type="button" className="c5-opt" onClick={() => onIntent(i.to)}><span>{i.title}<small>{i.text}</small></span></button>)}</div>
-    <p className="c5-note">{L('L’assistant explique et prépare ; il ne remplace pas une validation juridique ou fiscale.')}</p>
     <section className="c5-panel c5-djeli-chat"><DjeliChat country={country} /></section>
     {!signedIn && null}
   </>;

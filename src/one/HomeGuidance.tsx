@@ -26,6 +26,5 @@ export function TrustPassport({ records, documents }: { records: RecordItem[]; d
   return <section className="c5-panel c5-trust" aria-label={L('Passeport de confiance')}>
     <div className="c5-panel-head"><div><p className="c5-eyebrow"><BadgeCheck size={13} /> {L('Passeport de confiance')}</p><h2 className="c5-panel-title">{L('Ce qui est prouvé sur ton activité')}</h2></div></div>
     <ul className="c5-trust-list">{items.map(i => <li key={i.id} className={`lvl-${i.level.toLowerCase()}`}><span>{L(i.label)}</span><span className="c5-trust-level">{L(TRUST_LABEL[i.level])}</span></li>)}</ul>
-    <p className="c5-note">{L('Indicateur interne Sankofa One : ce n’est ni une certification, ni une garantie de crédit.')}</p>
   </section>;
 }

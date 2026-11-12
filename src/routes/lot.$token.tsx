@@ -52,7 +52,6 @@ function Invite() {
         <p><Handshake size={18} style={{ display: 'inline', verticalAlign: '-3px' }} /> <strong>{r.organization}</strong> · {L(PROFESSION_LABELS[r.profession] ?? r.profession)} · {countryName(r.country)}</p>
         <dl className="pg-summary"><dt>{L('Activité')}</dt><dd>{r.activity}</dd><dt>{L('Ville')}</dt><dd>{r.city}</dd>
           <dt>{L('Honoraires de formalisation')}</dt><dd>{L(r.partnerBilled ? 'Pris en charge par ton partenaire' : 'Payés par toi, au moment du dossier')}</dd></dl>
-        <p className="c5-note">{L('Tu crées ton propre compte : tes pièces et tes documents restent dans ton coffre. Ton partenaire voit seulement l’avancement de ton dossier.')}</p>
         {signedIn === false && <a className="c5-btn" href={`/?next=${encodeURIComponent(`/lot/${token}`)}#acces`}>{L('Créer mon compte ou me connecter')}</a>}
         {signedIn && <>
           <label className="c5-check"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} /><span>{L('J’accepte que ce partenaire suive l’avancement de mon dossier, conformément au mandat que j’ai signé.')}</span></label>

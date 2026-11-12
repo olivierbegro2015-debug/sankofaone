@@ -104,6 +104,5 @@ function DjeliPage() {
       <div className="c5-opts c5-topics" aria-label={t.topicsLabel} lang={tu ? chosen : undefined}>{topics.map(x => <div key={x} className="c5-opt c5-topic"><button type="button" className="c5-topic-text" onClick={() => chat.current?.startTopic(x, 'text')} title={`${writeAbout} : ${x}`}><MessageCircle size={16} />{x}</button><button type="button" className="c5-iconbtn" aria-label={`${voiceAbout} : ${x}`} title={`${voiceAbout} : ${x}`} onClick={() => chat.current?.startTopic(x, 'voice')}><Mic size={15} /></button></div>)}</div>
       <DjeliChat ref={chat} preferredLang={chosen} country={country} embedded />
     </section>
-    <p className="c5-note">{L('L’assistant explique et prépare ; il ne remplace pas une validation juridique ou fiscale.')} <a href="/whatsapp">WhatsApp →</a></p>
   </C5Shell>;
 }

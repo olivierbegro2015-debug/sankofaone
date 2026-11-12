@@ -77,6 +77,5 @@ export function EntreprenantOrientation({ initialCountry = 'CI', onPrepare, onCh
       {step > 0 && <button type="button" className="c5-btn secondary" onClick={() => go(step - 1)}><ArrowLeft size={16} />{L('Retour')}</button>}
       <button type="button" className="c5-btn" disabled={!canNext} onClick={() => go(step + 1)}>{L(step === 4 ? 'Voir le résultat' : 'Continuer')} <ArrowRight size={16} /></button>
     </div>
-    <p className="c5-note">{L('Aucune donnée personnelle n’est demandée à cette étape.')}</p>
   </section>;
 }

@@ -139,7 +139,6 @@ function Partners() {
     <section className="c5-panel">
       <h2 className="c5-panel-title">{L('Ce que tu y gagnes')}</h2>
       <ul className="pg-list">{BENEFITS.map(b => <li key={b}><CheckCircle2 size={18} aria-hidden />{L(b)}</li>)}</ul>
-      <p className="c5-note" style={{ marginTop: 16 }}>{L('Chaque partenaire reste seul responsable des actes de sa profession. Les professions réglementées justifient de leur inscription à l’ordre ou de leur agrément en cours de validité. Sankofa One ne délivre aucun agrément officiel.')}</p>
     </section>
   </PublicShell>;
 }

@@ -30,7 +30,6 @@ function Suivi() {
       <dt>Statut du dossier</dt><dd>{r.status ? `${r.status} (${d(r.statusAt!)})` : 'Aucun dossier de formalisation'}</dd>
       <dt>Empreinte</dt><dd><code>{r.checksum}…</code></dd>
     </dl>}
-    <p className="c5-note">Ce statut est un suivi interne Sankofa One ; il ne remplace pas une attestation officielle.</p>
     </section>
   </PublicShell>;
 }
