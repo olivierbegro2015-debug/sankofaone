@@ -1,4 +1,5 @@
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
+import { trackUx } from './funnelTrack';
 import ReactMarkdown from 'react-markdown';
 import { useServerFn } from '@tanstack/react-start';
 import { Mic, MicOff, Send, Volume2, VolumeX } from 'lucide-react';
@@ -90,6 +91,7 @@ export function DjeliChat({ ref, preferredLang, country, embedded }: { ref?: Ref
     const t = (spoken ?? text).trim(); if (!t || busy) return;
     const next = [...msgs, { role: 'user' as const, content: t }];
     setMsgs(next); setText(''); setBusy(true);
+    if (next.filter(m => m.role === 'user').length === 1) trackUx('ux_support_requested', country ? { country } : {});
     try { const r = await ask({ data: { lang: langOverride ?? lang, ...(country ? { country } : {}), messages: next.slice(1).slice(-30) } }); setMsgs(m => [...m, { role: 'assistant', content: r.text }]); if (r.ok) void say(parseDjeliActions(parseDjeliFills(r.text).text).text); }
     catch { setMsgs(m => [...m, { role: 'assistant', content: `Connecte-toi à ton espace Sankofa One pour discuter avec ${aiName}.` }]); }
     finally { setBusy(false); }
