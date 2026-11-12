@@ -9,9 +9,9 @@ import { ReauthenticationEmail } from '@/lib/email-templates/reauthentication'
 
 // Configuration
 const SITE_NAME = "Sankofa One"
-const SENDER_DOMAIN = "notify.legalisafrica1.com"
-const ROOT_DOMAIN = "legalisafrica1.com"
-const FROM_DOMAIN = "legalisafrica1.com"
+const SENDER_DOMAIN = "sankofaone.com"
+const ROOT_DOMAIN = "sankofaone.com"
+const FROM_DOMAIN = "sankofaone.com"
 const SITE_URL = `https://${ROOT_DOMAIN}`
 
 // The SDK handler owns verification, dispatch, and retry semantics; this file
