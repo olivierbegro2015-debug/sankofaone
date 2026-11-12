@@ -1,6 +1,6 @@
-// Daily J7 / J30 / J90 follow-up (V5.1 § 4.12). Safe to run twice at the same time: one immutable
-// client_followups row per business and milestone, and notifications only for the rows this run inserted
-// (or, after a failed send, a retry with the same dedupe key). Proofs are scanned page by page.
+// Daily J7 / J30 / J90 follow-up (V5.1 § 4.12). Safe to run twice at the same time: the notification is sent
+// first with a dedupe key per business, milestone and owner (a second run adds nothing), then the immutable
+// client_followups rows are written; a failed send leaves the milestone open for the next run. Proofs are paginated.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { activityWindow, dueMilestones, followupMessage, USEFUL_KINDS, type Milestone } from './followup';
 import { activePlan } from './payments';
@@ -39,12 +39,8 @@ export async function runFollowups(db: SupabaseClient, now = Date.now()) {
       if (!due.length) continue;
       const rows = [];
       for (const m of due) rows.push({ business_id: id, milestone: m, active: await wasActive(db, id, proofAt.get(id)!, m) });
-      const { data: inserted, error: insErr } = await db.from('client_followups').upsert(rows, { onConflict: 'business_id,milestone', ignoreDuplicates: true }).select('milestone, active');
-      if (insErr) throw new Error(insErr.message);
-      const mine = (inserted ?? []) as Row[];
-      if (!mine.length) continue; // another run claimed these milestones
       // Only the latest reached milestone is announced (no backlog of messages after a pause).
-      const last = rows.filter(r => mine.some(x => x.milestone === r.milestone)).pop()!;
+      const last = rows[rows.length - 1]!;
       const { data: owners, error: oErr } = await db.from('memberships').select('user_id').eq('business_id', id).eq('role', 'OWNER');
       if (oErr) throw new Error(oErr.message);
       const own = ((owners ?? []) as Row[]).map(o => String(o.user_id));
@@ -52,6 +48,10 @@ export async function runFollowups(db: SupabaseClient, now = Date.now()) {
       const hasPlan = Boolean(activePlan(((pays ?? []) as Row[]) as { product: string; status: string; created_at: string }[], now));
       const msg = followupMessage(last.milestone as Milestone, last.active, hasPlan);
       await notifyUsers(db, own, { businessId: id, title: msg.title, body: msg.body, dedupeKey: `followup:${id}:${last.milestone}`, alert: { type: 'followup', params: [msg.title], key: `${id}:${last.milestone}` } });
+      const { data: inserted, error: insErr } = await db.from('client_followups').upsert(rows, { onConflict: 'business_id,milestone', ignoreDuplicates: true }).select('milestone, active');
+      if (insErr) throw new Error(insErr.message);
+      const mine = (inserted ?? []) as Row[];
+      if (!mine.length) continue; // another run recorded these milestones
       const { data: b } = await db.from('businesses').select('id, intake_correlation_id, onboarding_channel, country, initial_intent, is_test').eq('id', id).maybeSingle();
       const events = mine.filter(r => r.active && (r.milestone === 'D30' || r.milestone === 'D90')).map(r => ({ correlation_id: (b as Row)?.intake_correlation_id ?? id, event: r.milestone === 'D30' ? 'retention_30d' : 'retention_90d', channel: (b as Row)?.onboarding_channel ?? 'web', country: (b as Row)?.country ?? null, intent: (b as Row)?.initial_intent ?? null, is_test: Boolean((b as Row)?.is_test) }));
       if (events.length) await db.from('funnel_events').upsert(events, { onConflict: 'correlation_id,event', ignoreDuplicates: true });
