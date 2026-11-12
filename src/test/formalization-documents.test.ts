@@ -19,7 +19,7 @@ const BAD = /undefined|NaN|\[object Object\]|\{\{|\}\}/;
 
 const full = {
   companyName: 'Atelier Awa', legalForm: 'SARLU', activity: 'Couture et vente de pagnes', address: 'Cocody Angré, rue des Jardins', city: 'Abidjan', capital: '1000000', manager: 'Awa Koné',
-  idGivenNames: 'Awa', idSurname: 'Koné', idBirthDate: '1990-04-12', idNationality: 'Ivoirienne', seatCommune: 'Cocody', seatQuartier: 'Angré', seatStreet: 'Rue des Jardins', seatLot: '12', seatIlot: '4', seatLandmark: 'Pharmacie',
+  idGivenNames: 'Awa', idSurname: 'Koné', idBirthDate: '1990-04-12', idNationality: 'Malienne', seatCommune: 'Cocody', seatQuartier: 'Angré', seatStreet: 'Rue des Jardins', seatLot: '12', seatIlot: '4', seatLandmark: 'Pharmacie',
   hasLandlord: 'oui', lessorName: 'Koffi Yao', lessorAddress: 'Abidjan', leaseStart: '2026-12-01', leaseDurationMonths: '24', monthlyRent: '150000', leaseDeposit: '300000', premisesArea: '40',
 };
 const business = (country: string, legalForm: string): Business => ({ id: 'b1', name: 'Atelier Awa', legalForm, activity: 'Couture', city: 'Abidjan', country, role: 'OWNER' } as unknown as Business);
