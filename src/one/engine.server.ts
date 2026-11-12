@@ -1142,6 +1142,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
 Tu signales des points d'attention, tu ne rends AUCUN avis juridique, AUCUN verdict de validité ou de conformité, et tu ne dis jamais que le contrat peut être signé. Ne cite un article de loi que si tu en es certain ; sinon décris le principe sans numéro.
 Repère : clauses déséquilibrées, pénalités ou responsabilités illimitées, résiliation unilatérale, durée et renouvellement tacite, paiement et délais, juridiction et droit applicable, confidentialité, propriété intellectuelle, données personnelles, mentions manquantes.
 Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre en 2 phrases","findings":[{"severity":"ELEVE|MOYEN|FAIBLE","clause":"article ou titre concerné","issue":"le risque, en tutoyant","suggestion":"formulation ou point à négocier"}],"missing":["clause absente utile"],"questions":["question à poser à un avocat ou au cocontractant"]}. Écris en français, tutoiement.`;
+      { const { reserveAi, AI_BUDGET_MESSAGE } = await import('./aiBudget.server'); if (!(await reserveAi(db, `u:${actor.id}`, 'contract_review'))) fail(429, 'AI_BUDGET', AI_BUDGET_MESSAGE); }
       const { generateResponse, GatewayError } = await import('@lovable.dev/ai-gateway');
       try {
         const res = await generateResponse({ model: 'openai/gpt-6-astra', input: [{ role: 'user' as const, content: [{ type: 'input_text' as const, text: prompt }, { type: 'input_file' as const, filename, file_data: `data:application/pdf;base64,${b64encode(bytes)}` }] }] });
