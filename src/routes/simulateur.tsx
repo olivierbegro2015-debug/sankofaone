@@ -66,7 +66,7 @@ function Simulator() {
     if (fromUrl) chooseIntent(fromUrl); else setIntent(readIntake().intent);
   }, []);
   useEffect(() => {
-    const code = new URLSearchParams(window.location.search).get('country')?.toUpperCase();
+    const q = new URLSearchParams(window.location.search); const code = (q.get('pays') ?? q.get('country'))?.toUpperCase();
     if (code && countryPack(code)) { setPageCountry(code); return; }
     try { const stored = sessionStorage.getItem('sankofa.country'); if (stored && countryPack(stored)) setPageCountry(stored); } catch { /* ignore */ }
   }, []);
