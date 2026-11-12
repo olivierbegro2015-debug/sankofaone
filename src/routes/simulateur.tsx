@@ -20,6 +20,7 @@ import { getRates } from '@/one/exchange.functions';
 import { countryLocal } from '@/one/countryLocal';
 import { NationalRequirements } from '@/one/NationalRequirements';
 import { autoActsCountry } from '@/one/nationalLaw';
+import { isStructure, structureView, type StructureCode } from '@/one/legalStructures';
 import { INTENTS, PARTIAL_OPTIONS, SINCE_OPTIONS, type Intent } from '@/one/intake';
 import { readIntake, track, updateIntake } from '@/one/funnelTrack';
 
@@ -143,7 +144,9 @@ function Simulator() {
       {ohada && <><h2 className="c5-section-title">{w.others}</h2>
         <div className="c5-cards">{LEGAL_FORMS.map(f => <article key={f.code} className={`c5-card ${result?.recommended === f.code ? 'c5-card-on' : ''}`}><span className="c5-badge">{f.code}</span><h3>{f.name}</h3><p>{f.who}</p><p>✓ {f.pros}</p><p>⚠ {f.cons}</p></article>)}</div></>}
       {ivorian && <><h2 className="c5-section-title">{w.nonprofit}</h2>
-        <div className="c5-cards">{OTHER_STRUCTURES.map(f => <article key={f.code} className="c5-card"><span className="c5-badge">{f.code}</span><h3>{f.name}</h3><p>{f.who}</p><p>{f.law}</p><div className="c5-card-foot"><a className="c5-btn secondary small" href={`${CREATE_URL.split('#')[0]}&structure=${f.code}#acces`}>{w.createShort}</a></div></article>)}</div></>}
+        <div className="c5-cards">{OTHER_STRUCTURES.filter(f => !isStructure(f.code)).map(f => <article key={f.code} className="c5-card"><span className="c5-badge">{f.code}</span><h3>{f.name}</h3><p>{f.who}</p><p>{f.law}</p><div className="c5-card-foot"><a className="c5-btn secondary small" href={`${CREATE_URL.split('#')[0]}&structure=${f.code}#acces`}>{w.createShort}</a></div></article>)}</div></>}
+      {ohada && <><h2 className="c5-section-title">{L('SCI, GIE, succursale, bureau de représentation')}</h2>
+        <div className="c5-cards">{OTHER_STRUCTURES.filter(f => isStructure(f.code)).map(f => { const v = structureView(f.code as StructureCode, selectedCountry); return <article key={f.code} className="c5-card"><span className="c5-badge">{f.code === 'BUREAU_REP' ? L('Bureau') : f.code}</span><h3>{L(f.name)}</h3><p>{L(f.who)}</p><p>{L(v?.legalBasis ?? f.law)}</p><p className="c5-note">{L(v?.status === 'CONFIRMED' ? 'Parcours publié par le guichet' : 'À confirmer avec le guichet')}</p><div className="c5-card-foot"><a className="c5-btn secondary small" href={`/pays/${selectedCountry.toLowerCase()}?mode=signup&structure=${f.code}#acces`}>{w.createShort}</a></div></article>; })}</div></>}
     </>}
   </C5Shell>;
 }

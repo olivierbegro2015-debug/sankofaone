@@ -23,7 +23,7 @@ export function WhatsAppAlertsCard({ businessId }: { businessId: string }) {
     if (!r.ok) setError(L(r.message)); else await refresh();
     setBusy(false);
   };
-  const blocked = s && (!s.linked ? L('Relie d’abord ton numéro WhatsApp (carte ci-dessus).') : s.optedOut || s.consent === false ? L('Tu as arrêté les messages WhatsApp (STOP ou « Mes données »). Réactive-les pour recevoir ces alertes.') : '');
+  const blocked = s && (!s.linked ? L('Relie d’abord ton numéro WhatsApp à ton compte.') : s.optedOut || s.consent === false ? L('Tu as arrêté les messages WhatsApp (STOP ou « Mes données »). Réactive-les pour recevoir ces alertes.') : '');
   return <div className="aux-panel aux-padded">
     <div className="aux-section-title"><BellRing size={20} /><h3>{L('Alertes WhatsApp')}</h3></div>
     <p className="aux-small-copy">{L('Reçois sur WhatsApp les étapes importantes des modules que tu utilises. Tu choisis module par module ; tu peux écrire STOP à tout moment.')}</p>
