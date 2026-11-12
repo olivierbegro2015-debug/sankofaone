@@ -11,17 +11,14 @@ const code = (country?: string) => (country && /^[A-Za-z]{2}$/.test(country) ? c
 
 /**
  * Language to show.
- * - A choice made for a country is always kept for that country (a French- or Arabic-speaking client in an English- or Portuguese-speaking country).
- * - Country pages (`strict`) otherwise open in the country's official language, so every country page is shown in its own language by default.
- * - Elsewhere (client space, general pages) the last choice applies, then the country's official language, then French.
+ * - A page tied to a country (country page, public journeys, client space of a company) opens in that country's official language,
+ *   unless the visitor chose another language for that country (a French- or Arabic-speaking client in an English- or Portuguese-speaking country).
+ * - Pages without a country use the last choice, then French.
  */
-export function resolveUiLang(country: string | undefined, stored: string | null, byCountry: Record<string, string> | null, strict = false): UiLang {
+export function resolveUiLang(country: string | undefined, stored: string | null, byCountry: Record<string, string> | null): UiLang {
   const c = code(country);
-  const chosen = c ? byCountry?.[c] : undefined;
-  if (isUiLang(chosen)) return chosen;
-  if (c && strict) return officialUiLang(c);
-  if (isUiLang(stored)) return stored;
-  return c ? officialUiLang(c) : 'fr';
+  if (c) { const chosen = byCountry?.[c]; return isUiLang(chosen) ? chosen : officialUiLang(c); }
+  return isUiLang(stored) ? stored : 'fr';
 }
 
 function readByCountry(): Record<string, string> {
@@ -34,17 +31,17 @@ function readByCountry(): Record<string, string> {
 
 /**
  * `forced` takes precedence over any stored choice.
- * `country`: the country the page is about; `strict` marks public country pages (official language unless a choice was made for that country).
+ * `country`: the country the page is about (official language unless a choice was made for that country).
  * The translation language is applied before any text of the caller is rendered.
  */
-export function useUiLang(forced?: UiLang, country?: string, strict = false) {
+export function useUiLang(forced?: UiLang, country?: string) {
   const [lang, setLangState] = useState<UiLang>(forced ?? (country ? officialUiLang(country) : 'fr'));
   useEffect(() => {
     if (forced) { setLangState(forced); return; }
     let s: string | null = null;
     try { s = localStorage.getItem(LANG_KEY); } catch { /* storage unavailable */ }
-    setLangState(resolveUiLang(country, s, readByCountry(), strict));
-  }, [forced, country, strict]);
+    setLangState(resolveUiLang(country, s, readByCountry()));
+  }, [forced, country]);
   useEffect(() => {
     if (forced) return;
     const sync = (e: Event) => { const l = (e as CustomEvent<string>).detail; if (isUiLang(l)) setLangState(l); };

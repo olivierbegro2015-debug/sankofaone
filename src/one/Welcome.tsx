@@ -27,6 +27,7 @@ import * as Flags from 'country-flag-icons/react/3x2';
 import { NationalRequirements } from './NationalRequirements';
 import { LayoutGrid } from 'lucide-react';
 import { C5Head, C5Shell, CountryFlag, publicNav, type C5Nav } from './v5/Shell';
+import { getVisitorCountry } from './geo.functions';
 import { AudienceBand, AwardBanner, CtaLink, HeroV31, JourneyPath, PlatformsPanel, ReceivePanel, SpaceTiles } from './v5/V31';
 import { L, localCountryName, setAppLang } from './appI18n';
 import { useCountryTranslation } from './useCountryTranslation';
@@ -55,7 +56,7 @@ export function Welcome({ country }: { country?: string } = {}) {
   const [storedCountry, setStoredCountry] = useState<string | undefined>(undefined);
   useEffect(() => { try { const s = sessionStorage.getItem('sankofa.country'); if (s && COUNTRIES.some(x => x.code === s)) setStoredCountry(s); } catch { /* ignore */ } }, []);
   useEffect(() => { const sync = () => setView(window.location.hash === '#acces' ? 'login' : 'home'); sync(); window.addEventListener('hashchange', sync); return () => window.removeEventListener('hashchange', sync); }, []);
-  const { lang, setLang, t } = useUiLang(undefined, c?.code, true);
+  const { lang, setLang, t } = useUiLang(undefined, c?.code);
   setAppLang(lang); // avant tout texte : langue choisie par le visiteur, sinon langue officielle du pays
   useCountryTranslation(c?.code, lang);
   const cName = c ? localCountryName(c.code, c.name) : '';
@@ -167,10 +168,27 @@ export function Welcome({ country }: { country?: string } = {}) {
   const openLogin = (m?: Mode) => { if (m) switchMode(m); setView('login'); try { history.replaceState(null, '', `${window.location.pathname}${window.location.search}#acces`); } catch { /* ignore */ } window.scrollTo({ top: 0 }); };
   const closeLogin = () => { setView('home'); try { history.replaceState(null, '', window.location.pathname); } catch { /* ignore */ } };
   const nav = (id: C5Nav) => {
-    if (id === 'home') { closeLogin(); if (c) { void navigate({ to: '/' }); } return; }
+    // Logo / Accueil: stay on the current country's page (its official language unless the visitor chose another one for it).
+    if (id === 'home') { closeLogin(); if (c) window.scrollTo({ top: 0, behavior: 'smooth' }); else openCountryHome(); return; }
     if (['manage', 'secure', 'grow', 'dossiers', 'settings', 'backoffice'].includes(id)) { openLogin('signin'); return; }
     publicNav(id, shellCountry);
   };
+  // Home page without a country: open the page of the country the visitor connects from (Côte d’Ivoire when unknown).
+  const openCountryHome = () => {
+    void getVisitorCountry().catch(() => null).then(geo => {
+      let last: string | null = null;
+      try { last = sessionStorage.getItem('sankofa.country'); } catch { /* ignore */ }
+      const code = geo ?? (last && COUNTRIES.some(x => x.code === last) ? last : 'CI');
+      void navigate({ to: '/pays/$code', params: { code: code.toLowerCase() }, replace: true });
+    });
+  };
+  useEffect(() => {
+    if (c) return;
+    const q = new URLSearchParams(window.location.search);
+    if (window.location.hash || q.has('mode') || q.has('offre') || q.has('ref')) return;
+    openCountryHome();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [c?.code]);
   const offer = ivorian ? null : countryOffer(selectedCountry, lang);
   const plans = [
     { amount: 20000, title: offer ? offer.feeTitle : t.feeF, items: offer ? offer.fee : t.feeItems.split('|').map(x => x.replace('{m}', w.month)), cta: w.simC, href: simHref, month: false },
