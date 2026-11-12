@@ -944,6 +944,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         : await q(db.from('records').insert({ id: crypto.randomUUID(), business_id: bid, kind: 'formalizations', title: 'Vérification de mon immatriculation', status: 'IN_REVIEW', data }).select('*').single());
       if (!row) fail(409, 'CONCURRENT_UPDATE', 'Ta demande a changé. Actualise avant de réessayer.');
       await audit(bid, 'REGISTRATION_CLAIM_SUBMITTED', (row as Row).id);
+      { const { sendDossierReceived } = await import('./email/activityEmails.server'); await sendDossierReceived(db, business, { id: (row as Row).id, title: String((row as Row).title), revision: (row as Row).revision ?? 0 }); }
       if (conflict) {
         await audit(bid, 'REGISTRATION_CLAIM_DISPUTED', (row as Row).id);
         const admins = await q(db.from('user_roles').select('user_id').eq('role', 'admin').limit(20)) as Row[];
@@ -1477,6 +1478,7 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
       }
       if (kind === 'formalizations' && status === 'IN_REVIEW' && current.status !== 'IN_REVIEW') {
         for (const doc of generated) await audit(bid, doc.action, doc.id);
+        { const { sendDossierReceived } = await import('./email/activityEmails.server'); await sendDossierReceived(db, business, { id: current.id, title, revision: current.revision }); }
         await notifyOwners(bid, 'Ton dossier de formalisation est prêt', 'Le dossier PDF généré automatiquement est disponible dans ton coffre de documents.', { type: 'documents_ready', params: [title], key: `${current.id}:${current.revision}:pack` });
       }
       return toRecord(row as Row);

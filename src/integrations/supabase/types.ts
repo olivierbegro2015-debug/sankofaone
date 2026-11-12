@@ -1012,6 +1012,66 @@ export type Database = {
           },
         ]
       }
+      email_notification_log: {
+        Row: {
+          business_id: string | null
+          created_at: string
+          dedupe_key: string
+          id: string
+          kind: string
+          lang: string
+          last_error: string | null
+          sent_at: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          business_id?: string | null
+          created_at?: string
+          dedupe_key: string
+          id?: string
+          kind: string
+          lang?: string
+          last_error?: string | null
+          sent_at?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          business_id?: string | null
+          created_at?: string
+          dedupe_key?: string
+          id?: string
+          kind?: string
+          lang?: string
+          last_error?: string | null
+          sent_at?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      email_notification_prefs: {
+        Row: {
+          enabled: boolean
+          kind: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          enabled: boolean
+          kind: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          enabled?: boolean
+          kind?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       etrib_events: {
         Row: {
           delivery_id: string | null
