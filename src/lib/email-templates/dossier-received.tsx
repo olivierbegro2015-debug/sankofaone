@@ -8,5 +8,5 @@ export const template = {
   component: DossierReceivedEmail,
   subject: (d: Record<string, any>) => fill(EMAIL_COPY.dossier_received[asLang(d['lang'])].subject, d),
   displayName: 'Dossier reçu',
-  previewData: { lang: 'fr', company: 'Awa Services SARLU', dossier: 'Création · Awa Services', url: 'https://sankofaone.com/espace-client' },
+  previewData: { lang: 'fr', company: 'Awa Services SARLU', dossier: 'Création · Awa Services', url: 'https://sankofaone.com/' },
 } satisfies TemplateEntry
