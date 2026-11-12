@@ -15,6 +15,8 @@ import { ENTREPRENANT_FORM, canPrepare, entreprenantOffered, qualifyEntreprenant
 import { EntreprenantOrientation, clearOrientation, readOrientation } from './EntreprenantOrientation';
 import { isStructure, structureOffered } from './legalStructures';
 import { StructureGuide } from './StructureGuide';
+import { EEntreprenantGuide } from './EEntreprenantGuide';
+import { redirectOnlyEntreprenant } from './eEntreprenant';
 
 const FORMS: Record<string, string> = { ENTREPRENANT: 'Statut d’entreprenant (personne seule, déclaration gratuite)', EI: 'Activité individuelle (EI)', SARLU: 'Société, seul associé (SARLU)', SARL: 'Société, plusieurs associés (SARL)', SASU: 'Société par actions, seul associé (SASU)', SAS: 'Société par actions (SAS)', SA: 'Société anonyme (SA)', SCOOPS: 'Coopérative simplifiée (SCOOPS)', 'COOP-CA': 'Coopérative avec conseil (COOP-CA)', ASSOCIATION: 'Association', ONG: 'ONG', FONDATION: 'Fondation', SCI: 'Société civile immobilière (SCI)', GIE: 'Groupement d’intérêt économique (GIE)', SUCCURSALE: 'Succursale d’une société', BUREAU_REP: 'Bureau de représentation (société étrangère)' };
 
@@ -40,7 +42,9 @@ export function FirstBusiness({ onCreated }: { onCreated: (id: string) => Promis
   const registered = intent === 'ALREADY_REGISTERED';
   const entOffered = entreprenantOffered(country);
   const entreprenant = legalForm === ENTREPRENANT_FORM && entOffered;
-  const needsOrientation = guide || (entreprenant && (!orientation || orientation.country !== country));
+  // Côte d'Ivoire: no Sankofa dossier for the entreprenant status, only e-Entreprenant + the AI guide.
+  const redirectOnly = entreprenant && redirectOnlyEntreprenant(country) && !guide;
+  const needsOrientation = !redirectOnly && (guide || (entreprenant && (!orientation || orientation.country !== country)));
   const activity = invite.activity ?? orientation?.activity ?? '';
   const forms = Object.entries(FORMS).filter(([v]) => (v !== ENTREPRENANT_FORM || entOffered) && (!isStructure(v) || structureOffered(v, country)));
   // A structure chosen for an OHADA state falls back to SARLU when the country changes to one where it is not offered.
@@ -48,13 +52,16 @@ export function FirstBusiness({ onCreated }: { onCreated: (id: string) => Promis
 
   // The form stays mounted (hidden) while the orientation runs, so typed values are kept.
   const orientationView = needsOrientation && <><C5Head eyebrow={L("Dossier express · 1/4")} title={L('Formaliser mon activité')} sub={L('Cinq questions simples pour savoir si le statut d’entreprenant peut te convenir.')} /><DossierSteps current={0} />
-    <EntreprenantOrientation initialCountry={country} prepareLabel="Préparer mon dossier"
+    <EntreprenantOrientation initialCountry={country} prepareLabel="Continuer vers e-Entreprenant"
       onPrepare={ans => { setOrientation(ans); setCountry(ans.country); setLegalForm(ENTREPRENANT_FORM); setGuide(false); }}
       onChooseForm={(form, ans) => { if (ans.country) setCountry(ans.country); setLegalForm(form); setGuide(false); setOrientation(null); clearOrientation(); }} />
     <div className="c5-actions"><button type="button" className="c5-btn secondary small" onClick={() => { setGuide(false); if (legalForm === ENTREPRENANT_FORM) setLegalForm('EI'); }}>{L('Choisir une autre forme')}</button></div>
   </>;
 
-  return <section className="one-journey c5-journey">{orientationView}<div hidden={Boolean(needsOrientation)}><C5Head eyebrow={L("Dossier express · 1/4")} title={L(registered ? 'Ajoute ton entreprise' : 'Parlons de ton activité')} sub={L("Quelques informations suffisent pour commencer. Ton dossier est sauvegardé à chaque étape.")} /><DossierSteps current={0} /><form className="c5-panel" onSubmit={async e => {
+  const redirectView = redirectOnly && <><C5Head eyebrow={L('Formaliser mon activité')} title={L('Le statut d’entreprenant te convient-il ?')} sub={L('Tu te déclares toi-même, gratuitement, sur e-Entreprenant. Sankofa One t’y emmène et répond à tes questions.')} />
+    <EEntreprenantGuide onOtherForm={() => { clearOrientation(); setOrientation(null); setLegalForm('EI'); }} /></>;
+
+  return <section className="one-journey c5-journey">{orientationView}{redirectView}<div hidden={Boolean(needsOrientation || redirectOnly)}><C5Head eyebrow={L("Dossier express · 1/4")} title={L(registered ? 'Ajoute ton entreprise' : 'Parlons de ton activité')} sub={L("Quelques informations suffisent pour commencer. Ton dossier est sauvegardé à chaque étape.")} /><DossierSteps current={0} /><form className="c5-panel" onSubmit={async e => {
     e.preventDefault(); if (!ready) return; setBusy(true); setError('');
     const fields = Object.fromEntries(new FormData(e.currentTarget));
     // The diagnostic answers (no personal data) travel with the first business; the journey id prevents duplicates.
