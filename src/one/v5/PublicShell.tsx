@@ -27,7 +27,7 @@ export function useSignedIn(): boolean | undefined {
 
 export function PublicShell({ active = 'none', children }: { active?: C5Nav | C5Page; children: ReactNode }) {
   const country = usePublicCountry();
-  const { lang, setLang } = useUiLang(undefined, country, true);
+  const { lang, setLang } = useUiLang(undefined, country);
   const signedIn = useSignedIn();
   const onNav = (id: C5Nav) => { if (signedIn && id !== 'djeli' && id !== 'countries') { window.location.href = '/'; return; } publicNav(id, country); };
   return <C5Shell active={active} country={country} onNav={onNav} lang={lang} setLang={setLang} signedIn={Boolean(signedIn)} footer={<div className="c5-footer-wrap"><SiteFooter /></div>}>
