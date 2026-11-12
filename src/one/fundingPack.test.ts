@@ -38,7 +38,7 @@ describe('financing documents pack', () => {
   it('builds every document as a readable file', async () => {
     const files = await buildFundingPack({ name: 'Repas Bureau', country: 'CI', countryName: 'Côte d’Ivoire', legalForm: 'SARL', activity: 'Restauration', currency: 'XOF' }, { ...base, team: 'Awa — cheffe 🍲 · Koffi' }, ['BUSINESS_PLAN', 'PITCH_DECK', 'TEASER', 'ONE_PAGER'], 'fr', true);
     expect(files.map(f => f.name)).toEqual(['Business plan — Repas Bureau.docx', 'Business plan — Repas Bureau.pdf', 'Pitch deck — Repas Bureau.pdf', 'Teaser — Projet confidentiel.pdf', 'One pager — Repas Bureau.pdf']);
-    const deck = await PDFDocument.load(files[2]!.bytes); expect(deck.getPageCount()).toBe(11);
+    const deck = await PDFDocument.load(files[2]!.bytes); expect(deck.getPageCount()).toBe(10);
     const one = await PDFDocument.load(files[4]!.bytes); expect(one.getPageCount()).toBe(1);
     expect(pdfSafe('a\u202Fb 🍲')).toBe('a b ?');
   });
