@@ -33,6 +33,5 @@ export function procedureStatus(status: string, data: Record<string, unknown>, p
   if (status === 'DEPOSIT_REPORTED' && hasDeposit) return { sankofa: 'SUBMISSION_REQUESTED', authority: 'SUBMITTED_EXTERNAL' };
   if (status === 'IN_REVIEW' || status === 'APPROVED') return { sankofa: 'SUBMISSION_REQUESTED', authority: null };
   if (data['reviewNote']) return { sankofa: 'NEEDS_CORRECTION', authority: null };
-  if (data['exportedAt']) return { sankofa: 'EXPORTED', authority: null };
   return { sankofa: precheckReady ? 'PRECHECK_READY' : 'DRAFT', authority: null };
 }

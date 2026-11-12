@@ -26,6 +26,8 @@ export type Integration = {
 
 const ci = ['CI'];
 const STATIC: Integration[] = [
+  // V5.2: future CEPICI e-GUFE one-stop shop. Mode OFF by default; no interface contract has been published.
+  { id: 'EGUFE', family: 'ADMINISTRATION', name: 'e-GUFE (CEPICI, à venir)', countries: ci, purpose: 'Transmission des dossiers complets et réception des actes, une fois le guichet ouvert', url: 'https://www.cepici.ci/actualite-page-details/278', urlConfirmed: true, adapter: false, env: ['EGUFE_MODE', 'EGUFE_API_URL', 'EGUFE_API_KEY'], prerequisite: 'Convention avec le CEPICI, contrat d’interface officiel et habilitation', data: 'Dossier complet et pièces, avec l’accord du client' },
   // Paiement
   { id: 'JOONAPAY', family: 'PAYMENT', name: 'JoonaPay', countries: 'ALL', purpose: 'Encaissement des frais Sankofa (formalisation, abonnements, réservations)', adapter: true, urlConfirmed: false, env: ['JOONAPAY_BASE_URL', 'JOONAPAY_CLIENT_KEY', 'JOONAPAY_SECRET_KEY', 'JOONAPAY_WEBHOOK_SECRET'], prerequisite: 'Compte marchand JoonaPay validé', data: 'Montant fixé par le serveur, référence de paiement' },
   { id: 'ORANGE_MONEY', family: 'PAYMENT', name: 'Orange Money', countries: ['CI', 'SN', 'ML', 'BF', 'GN', 'CM', 'CD', 'MG', 'NE', 'CF', 'BW', 'LR', 'SL', 'GW'], purpose: 'Paiement mobile', url: 'https://developer.orange.com/', urlConfirmed: true, adapter: false, env: ['ORANGE_MONEY_CLIENT_ID', 'ORANGE_MONEY_CLIENT_SECRET', 'ORANGE_MONEY_MERCHANT_KEY'], prerequisite: 'Contrat marchand Orange Money par pays (ou via JoonaPay)', data: 'Montant, référence de paiement' },
