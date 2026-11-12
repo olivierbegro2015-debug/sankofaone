@@ -127,7 +127,7 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Frais du bail : plancher total de 25 000 FCFA, calcul partagé, contrats, CGV et tests ; statut juridique du plancher non certifié.
 - [x] Pays : « Sankofa One dans votre pays » et « Choisissez votre pays » dans le menu, cinq langues.
 - [x] Inscription : champs e-mail/téléphone, validation des trois choix et enregistrement sécurisé du contact ; téléphone seul préparé sans contourner la confirmation.
-- [ ] Activer et tester une inscription réelle par téléphone seul — fournisseur SMS absent et inscription téléphone désactivée dans les réglages hébergés.
+- [x] Inscription par e-mail seulement (prénom, nom, e-mail) ; le numéro se relie par le code WhatsApp — 12 nov.
 - [x] Contrôle navigateur : dix pages publiques sur téléphone, neuf écrans client sur ordinateur, sans débordement ; corrections formulaire, prix, paramètres et export (manifeste téléchargé et relu).
 - [ ] Traduction exhaustive du contenu juridique et des informations nationales — textes validés en langues locales requis ; les détails français sont encore signalés dans le simulateur.
 
@@ -157,7 +157,7 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 ## Phase 3 — Workflows de bout en bout
 - [x] Déclenchement automatique : génération, notifications, changements de statut
 - [x] Notifications dans l'application (cloche) à chaque étape
-- [ ] Notifications e-mail au client — nécessite un domaine d'envoi vérifié (action utilisateur)
+- [x] Notifications e-mail au client — domaine sankofaone.com actif, envoi vérifié le 12 nov.
 
 ## Phase 4 — Back-office Legalis Africa
 - [x] Console admin : vue d'ensemble (entreprises, comptes, dossiers en revue, PDF générés)
@@ -178,7 +178,7 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 ## Extension multi-pays et distribution
 - [x] Identité africaine contemporaine : photographie créée pour Sankofa One, typographie, couleurs et écrans de connexion vérifiés sur ordinateur et téléphone
 - [x] Contextes pays configurables avec Côte d’Ivoire prioritaire ; huit pays XOF en préparation, sans certification présumée
-- [ ] Nom de domaine africain — achat en attente du choix utilisateur
+- [x] Nom de domaine : sankofaone.com connecté
 - [ ] App Store et Play Store — bloqué : comptes développeur absents ; application mobile distincte et examen des boutiques nécessaires
 - [x] Vérification de l’écran de connexion sur ordinateur et téléphone : aucun débordement horizontal
 - [x] Suivi connecté ivoirien vérifié sur ordinateur et téléphone, sans débordement horizontal
