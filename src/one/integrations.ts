@@ -49,7 +49,7 @@ const STATIC: Integration[] = [
 
 /** Ivorian administrations already listed with their agreements (CEPICI, e-Justice, ONECI, La Poste). */
 const CI_ADMIN: Integration[] = [
-  ...PARTNERS.map(p => ({ id: `CI_${p.id}`, family: 'ADMINISTRATION' as const, name: p.name, countries: ci, purpose: p.role, url: p.url, urlConfirmed: p.urlConfirmed, adapter: p.id === 'CEPICI', env: [p.envBase, p.envKey], prerequisite: p.agreement, data: p.uses.join(' ; ') })),
+  ...PARTNERS.map(p => ({ id: `CI_${p.id}`, family: 'ADMINISTRATION' as const, name: p.name, countries: ci, purpose: p.role, url: p.url, urlConfirmed: p.urlConfirmed, adapter: p.id === 'CEPICI' || p.id === 'ETRIBCOM', env: p.id === 'ETRIBCOM' ? [p.envBase, p.envKey, 'ETRIBCOM_WEBHOOK_SECRET'] : [p.envBase, p.envKey], prerequisite: p.agreement, data: p.uses.join(' ; ') })),
   { id: 'CI_DGI', family: 'ADMINISTRATION', name: 'DGI — e-Impôts et FNE', countries: ci, purpose: 'Déclarations fiscales et facture normalisée électronique', url: 'https://e-impots.gouv.ci', urlConfirmed: true, adapter: false, env: ['DGI_API_URL', 'DGI_API_KEY'], prerequisite: 'Agrément DGI (aucune API publique confirmée)', data: 'Aucune transmission sans agrément' },
   { id: 'CI_PME', family: 'ADMINISTRATION', name: 'Côte d’Ivoire PME', countries: ci, purpose: 'Déclaration du statut d’entreprenant', url: NATIONAL_CONFIGS['CI']!.officialUrl, urlConfirmed: true, adapter: false, env: ['CIPME_API_URL', 'CIPME_API_KEY'], prerequisite: 'Convention écrite et documentation officielle (aucune API e-Entreprenant confirmée)', data: 'Aucune transmission sans convention et accord du déclarant' },
 ];
