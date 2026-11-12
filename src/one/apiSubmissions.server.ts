@@ -130,10 +130,11 @@ export async function claimSubmission(db: Db, token: string, account: { id: stri
     await event(db, row.id, 'REJECTED_INPUT', 'PERSON', 'contact_mismatch');
     fail(403, 'CONTACT_MISMATCH', 'Ce numéro ou cet e-mail ne correspond pas à celui transmis. Indique le contact complet que tu as donné à l’application.');
   }
+  const payload = structuredClone(row.payload); // kept in memory only, to be copied into the person's account
   const done = await all(db.from('api_submissions').update({ status: 'ACCEPTED', payload: null, user_id: account.id, decided_at: now() }).eq('id', row.id).eq('status', 'RECEIVED').select('id'));
   if (!done.length) fail(409, 'INVALID_STATE', 'Cette proposition vient d’être traitée.');
   await event(db, row.id, 'ACCEPTED', 'PERSON');
-  return { row, payload: row.payload, client };
+  return { row, payload, client };
 }
 
 export async function linkSubmission(db: Db, id: string, patch: { business_id?: string; record_id?: string; progress_shared?: boolean }) {

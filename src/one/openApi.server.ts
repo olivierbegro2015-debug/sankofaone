@@ -64,7 +64,14 @@ export function createPublicApi(db: SupabaseClient<any>, serverUrl: string) {
   };
 
   async function route(method: string, parts: string[], request: Request, client: Row | null): Promise<unknown> {
-    const body = method === 'POST' ? await request.json().catch(() => fail(400, 'INVALID_JSON', 'Corps JSON invalide.')) as Row : {};
+    let body: Row = {};
+    if (method === 'POST') {
+      // Bounded body: 64 KB is far above any legitimate request (no files ever pass through the API).
+      const raw = await request.text();
+      if (raw.length > 65_536) fail(413, 'PAYLOAD_TOO_LARGE', 'Corps de requête trop volumineux (64 Ko maximum).');
+      try { body = JSON.parse(raw); } catch { fail(400, 'INVALID_JSON', 'Corps JSON invalide.'); }
+      if (!body || typeof body !== 'object' || Array.isArray(body)) fail(400, 'INVALID_JSON', 'Le corps doit être un objet JSON.');
+    }
     if (!client) fail(401, 'UNAUTHENTICATED', 'Clé d’API requise.');
     const c = client!;
     const [a, b, d] = parts;
@@ -112,6 +119,10 @@ export function createPublicApi(db: SupabaseClient<any>, serverUrl: string) {
         const official = officialDocumentIds(recs.map(r => ({ kind: r.kind, status: r.status, data: r.data ?? {} })));
         return { data: docs.map(x => ({ id: x.id, name: x.name, category: x.category, mimeType: x.mime_type, size: x.size, createdAt: x.created_at, legalStatus: documentStatus({ id: x.id, category: x.category }, official) })) };
       }
+    }
+    if (a === 'submissions') {
+      const { partnerSubmissions } = await import('./apiSubmissions.server');
+      return { data: await partnerSubmissions(db, c, method, b, body, serverUrl) };
     }
     if (a === 'webhooks') { need(c, 'webhooks:manage'); return { data: await clientWebhooks(db, c, method, b, body) }; }
     return fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');

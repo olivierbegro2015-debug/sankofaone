@@ -8,7 +8,7 @@ import { INTEGRATIONS, INTEGRATION_STATE_LABEL, type IntegrationState } from './
 import { API_BASE_PATH, API_FAMILIES, API_SCOPES, scopeLabel } from './apiAccess';
 import { Button } from '@/components/ui/button';
 
-type Client = { id: string; publicId: string; name: string; family: string; contactEmail: string; countries: string[]; scopes: string[]; keyPrefix: string; agreementReference: string; status: string; createdAt: string; lastUsedAt: string | null; grants: number; webhooks: number };
+type Client = { id: string; publicId: string; name: string; family: string; contactEmail: string; countries: string[]; scopes: string[]; keyPrefix: string; agreementReference: string; status: string; createdAt: string; lastUsedAt: string | null; grants: number; webhooks: number; submissions?: Record<string, number> };
 const FAMILY = Object.fromEntries(API_FAMILIES) as Record<string, string>;
 const TONE: Record<IntegrationState, string> = { ACTIVE: '', READY: 'warm', LINK_ONLY: 'warm', PLANNED: 'warm' };
 
@@ -68,7 +68,7 @@ export function AdminIntegrations() {
         <tbody>{clients.map(c => <tr key={c.id}>
           <td><b>{c.name}</b> · {L(FAMILY[c.family] ?? c.family)}<br /><small><code>{c.publicId}</code> · sk1_{c.keyPrefix}… · {c.countries.length ? c.countries.join(', ') : L('tous pays')}{c.agreementReference ? ` · ${L('convention')} ${c.agreementReference}` : ''}</small></td>
           <td><small>{c.scopes.join(', ')}</small></td>
-          <td>{c.grants} · {c.webhooks} {L('alerte(s)')}</td>
+          <td>{c.grants} · {c.webhooks} {L('alerte(s)')}{c.submissions && Object.keys(c.submissions).length ? <><br /><small>{L('Envois (30 j)')} : {Object.values(c.submissions).reduce((x, y) => x + y, 0)} · {L('acceptés')} {c.submissions['ACCEPTED'] ?? 0} · {L('en attente')} {c.submissions['RECEIVED'] ?? 0}</small></> : null}</td>
           <td>{c.lastUsedAt ? new Date(c.lastUsedAt).toLocaleString('fr-FR') : '—'}</td>
           <td>{c.status === 'ACTIVE' ? <Button size="sm" variant="outline" onClick={() => void revoke(c)}>{L('Révoquer')}</Button> : <span className="c5-badge warm">{L('Révoquée')}</span>}</td>
         </tr>)}</tbody>
@@ -77,7 +77,7 @@ export function AdminIntegrations() {
         <label className="c5-field">{L('Nom de l’application')}<input required minLength={2} maxLength={120} value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} /></label>
         <label className="c5-field">{L('Famille')}<select value={form.family} onChange={e => setForm({ ...form, family: e.target.value })}>{API_FAMILIES.map(([f, l]) => <option key={f} value={f}>{L(l)}</option>)}</select></label>
         <label className="c5-field">{L('E-mail technique')}<input type="email" maxLength={160} value={form.contactEmail} onChange={e => setForm({ ...form, contactEmail: e.target.value })} /></label>
-        <label className="c5-field">{L('Référence de la convention signée')}<input maxLength={160} value={form.agreementReference} onChange={e => setForm({ ...form, agreementReference: e.target.value })} placeholder={L('Obligatoire pour lire des données clients')} /></label>
+        <label className="c5-field">{L('Référence de la convention signée')}<input maxLength={160} value={form.agreementReference} onChange={e => setForm({ ...form, agreementReference: e.target.value })} placeholder={L('Obligatoire pour lire ou envoyer des données de personnes')} /></label>
         <fieldset className="c5-field c5-span"><legend>{L('Autorisations')}</legend>{API_SCOPES.map(s => <label key={s.id} style={{ display: 'flex', gap: 8 }}><input type="checkbox" checked={form.scopes.includes(s.id)} onChange={() => setForm({ ...form, scopes: toggle(form.scopes, s.id) })} />{s.id} — {L(scopeLabel(s.id))}{s.needsGrant ? ` (${L('avec accord du client')})` : ''}</label>)}</fieldset>
         <label className="c5-field c5-span">{L('Pays ouverts (aucun = tous)')}<select multiple size={5} value={form.countries} onChange={e => setForm({ ...form, countries: [...e.target.selectedOptions].map(o => o.value) })}>{COUNTRIES.map(c => <option key={c.code} value={c.code}>{c.name}</option>)}</select></label>
         <div className="c5-actions c5-span"><Button type="submit" disabled={busy || !form.scopes.length}><KeyRound size={16} />{L('Créer la clé d’accès')}</Button></div>

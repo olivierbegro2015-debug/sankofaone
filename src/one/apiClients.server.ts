@@ -25,7 +25,9 @@ export async function adminApiClients(db: Db, actorId: string, method: string, i
     const ids = rows.map(r => r.id);
     const grants = ids.length ? await all(db.from('api_grants').select('client_id').in('client_id', ids).is('revoked_at', null)) : [];
     const hooks = ids.length ? await all(db.from('api_webhooks').select('client_id').in('client_id', ids).eq('status', 'ACTIVE')) : [];
-    return rows.map(r => ({ ...toClient(r), grants: grants.filter(g => g.client_id === r.id).length, webhooks: hooks.filter(h => h.client_id === r.id).length }));
+    const { submissionCounts } = await import('./apiSubmissions.server');
+    const subs = await submissionCounts(db, ids);
+    return rows.map(r => ({ ...toClient(r), grants: grants.filter(g => g.client_id === r.id).length, webhooks: hooks.filter(h => h.client_id === r.id).length, submissions: subs[r.id] ?? {} }));
   }
   if (method === 'POST' && !id) {
     const name = String(body.name ?? '').trim();

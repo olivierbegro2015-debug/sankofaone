@@ -24,6 +24,8 @@ export const DATA_REGISTER: { data: string; purpose: string; basis: string; rete
   { data: 'Questions posées à l’assistant IA', purpose: 'Répondre à ta question', basis: 'Contrat', retention: 'Non enregistrées dans ton espace ; transmises au fournisseur d’IA le temps de produire la réponse' },
   { data: 'Consentements', purpose: 'Prouver tes choix', basis: 'Obligation légale', retention: 'Tant que le compte existe' },
   { data: 'Accès donnés aux applications partenaires', purpose: 'Partager l’état de tes démarches avec l’application que tu as autorisée', basis: 'Consentement, retirable à tout moment', retention: 'Tant que l’accès est actif ; trace du retrait conservée avec le dossier ; journal des appels et alertes effacé après 90 jours' },
+  { data: 'Prospects et dossiers envoyés par une application partenaire', purpose: 'Te proposer de continuer avec Sankofa One : rien n’entre dans ton compte sans ton accord', basis: 'Ton consentement, recueilli par l’application puis confirmé par toi dans Sankofa One', retention: 'Effacés dès ton acceptation (copiés dans ton compte), ton refus, le retrait par l’application ou au bout de 30 jours sans réponse ; seul un journal sans données personnelles est conservé' },
+  { data: 'Compteurs d’utilisation des aides automatiques', purpose: 'Limiter l’usage quotidien de l’assistant et des lectures automatiques', basis: 'Intérêt légitime (sécurité et maîtrise des coûts)', retention: '90 jours' },
 ];
 
 /** Service providers that receive data to run the service. */

@@ -13,6 +13,10 @@ export const ENDPOINTS: Endpoint[] = [
   { method: 'GET', path: '/businesses', scope: 'dossiers:read', grant: true, summary: 'Entreprises dont le dirigeant a autorisé ton application' },
   { method: 'GET', path: '/businesses/{id}', scope: 'dossiers:read', grant: true, summary: 'Entreprise et état de ses démarches (statut Sankofa et preuve officielle séparés)' },
   { method: 'GET', path: '/businesses/{id}/documents', scope: 'documents:read', grant: true, summary: 'Liste des documents et leur statut juridique, sans leur contenu' },
+  { method: 'POST', path: '/submissions', scope: 'leads:write', grant: false, summary: 'Envoyer un prospect (kind LEAD, autorisation leads:write) ou un dossier à préparer (kind DOSSIER, autorisation dossiers:write) avec la preuve du consentement de la personne ; renvoie un lien claimUrl à lui transmettre. Rien n’est créé avant son accord, rien n’est déposé automatiquement.', body: '{ kind, externalRef, country, person{firstName,lastName,phone|email}, activity, city, intent?, dossier?{companyName,legalForm,capital?,address?}, consent{given:true,textVersion,collectedAt,method,evidenceRef} }' },
+  { method: 'GET', path: '/submissions', scope: 'leads:write', grant: false, summary: 'Tes 100 derniers envois et leur statut (sans données personnelles)' },
+  { method: 'GET', path: '/submissions/{id}', scope: 'leads:write', grant: false, summary: 'Statut d’un envoi : en attente, accepté, refusé, retiré ou expiré' },
+  { method: 'DELETE', path: '/submissions/{id}', scope: 'leads:write', grant: false, summary: 'Retirer un envoi encore en attente (les données sont effacées)' },
   { method: 'GET', path: '/webhooks', scope: 'webhooks:manage', grant: false, summary: 'Tes adresses de réception d’alertes' },
   { method: 'POST', path: '/webhooks', scope: 'webhooks:manage', grant: false, summary: 'Ajouter une adresse HTTPS ; le secret de signature est renvoyé une seule fois', body: '{ url, events[] }' },
   { method: 'DELETE', path: '/webhooks/{id}', scope: 'webhooks:manage', grant: false, summary: 'Désactiver une adresse' },
@@ -26,7 +30,7 @@ export function openApiDocument(serverUrl: string) {
       summary: e.summary, ...(params.length ? { parameters: params } : {}),
       ...(e.scope ? { security: [{ apiKey: [] }], 'x-sankofa-scope': e.scope, 'x-sankofa-owner-grant': e.grant } : { security: [] }),
       ...(e.body ? { requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', description: e.body } } } } } : {}),
-      responses: { 200: { description: 'OK' }, 401: { description: 'Clé absente ou invalide' }, 403: { description: 'Autorisation ou accord du client manquant' }, 404: { description: 'Introuvable' } },
+      responses: { 200: { description: 'OK' }, 401: { description: 'Clé absente ou invalide' }, 403: { description: 'Autorisation ou accord du client manquant' }, 404: { description: 'Introuvable' }, ...(e.path.startsWith('/submissions') ? { 409: { description: 'Référence déjà utilisée ou envoi déjà traité' }, 422: { description: 'Données invalides ou interdites (pièces, fichiers, décisions de dépôt)' }, 429: { description: 'Limite d’envois par 24 heures atteinte' } } : {}) },
     };
   }
   return {
