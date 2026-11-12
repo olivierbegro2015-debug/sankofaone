@@ -14,6 +14,8 @@ export default defineConfig({
     server: { entry: "server" },
   },
   vite: {
+    // No source maps in production: the published site never exposes the original source files.
+    build: { sourcemap: false },
     plugins: [
       VitePWA({
         strategies: "generateSW",
