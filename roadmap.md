@@ -387,11 +387,14 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] Prochain lot de la revue : rappels fiscaux et suivis J7/J30/J90 sans doublon en cas d'exécution simultanée, traitement par pages ; consentements enregistrés en une seule opération ; export « Mes données » complet (pages, accès partenaires) et limité aux entreprises dont on est dirigeant
 
 ## Lot 12 nov. — traductions, nouvelles formes, e-Trib, API partenaires, alertes WhatsApp, revue générale
-- [ ] Terminer le lot de revue en cours (rappels/suivis sans doublon, consentements en une opération, export « Mes données » complet et limité)
-- [ ] « Aujourd’hui, tu veux… » traduit dans la langue officielle du pays
-- [ ] Formalisation : SCI, bureau de représentation, succursale, GIE — Côte d’Ivoire puis les 16 autres pays OHADA (sources, points à confirmer)
-- [ ] e-Trib (Tribunal de commerce d’Abidjan) : API entrante et sortante pour les modifications d’entreprise (en veille sans convention)
-- [ ] API partenaire visible dans l’espace partenaire
-- [ ] Alertes WhatsApp clients selon les modules utilisés (accord du client, en attente de la connexion WhatsApp Business)
-- [ ] Revue complète et générale de l’application
-- [ ] Tests + vérification
+- [x] Terminer le lot de revue en cours (rappels/suivis sans doublon, consentements en une opération, export « Mes données » complet et limité)
+- [x] « Aujourd’hui, tu veux… » traduit dans la langue officielle du pays
+- [x] Formalisation : SCI, bureau de représentation, succursale, GIE — Côte d’Ivoire puis les 16 autres pays OHADA (sources, points à confirmer)
+- [x] e-Trib (Tribunal de commerce d’Abidjan) : API entrante et sortante pour les modifications d’entreprise (en veille sans convention)
+- [x] API partenaire visible dans l’espace partenaire
+- [x] Alertes WhatsApp clients selon les modules utilisés (accord du client, en attente de la connexion WhatsApp Business)
+- [x] Revue complète et générale de l’application
+- [x] Tests + vérification
+- [ ] Bloqué : envoi réel des alertes WhatsApp (connexion WhatsApp Business + modèles validés par Meta)
+- [ ] Bloqué : transmission directe e-TribCom (convention et identifiants du Tribunal de commerce d’Abidjan)
+- [ ] Bloqué : double confirmation de l’inscription à la newsletter (envoi d’e-mails non configuré)
