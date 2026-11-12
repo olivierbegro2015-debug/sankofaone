@@ -1,5 +1,6 @@
 // P06–P09 « Dossier express » : projet, informations, documents, validation.
 // Every step saves the draft through the engine; submission re-checks the dossier server-side.
+import { PrecheckPanel } from '../v52/PrecheckPanel';
 import '@/one/apiTerms';
 import { useEffect, useState, type FormEvent } from 'react';
 import { ArrowRight, Check, LoaderCircle, Plus, ShieldCheck } from 'lucide-react';
@@ -185,6 +186,7 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
           {!ent && <div className="c5-row"><span>{L('Frais officiels')}<small>{ci ? L('Barème CEPICI, payé à part') : L('Selon le barème de l’autorité nationale')}</small></span><span className="c5-badge warm">{L('À confirmer')}</span></div>}
           {ci && <div className="c5-row"><span>{L('Délai de dépôt estimé')}<small>{L('Indicatif, selon les pièces fournies')}</small></span><span className="c5-badge">{L(submissionDelay(data).label)}</span></div>}
         </div>
+        <PrecheckPanel business={business} record={record} documents={documents} />
         {blockers.length > 0 && <div className="one-r-error" role="alert"><strong>{L('Avant d’envoyer :')}</strong> {blockers.map(L).join(' ')}</div>}
         <label className="c5-check"><input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)} required disabled={busy} /><span>{L('Je confirme que ces informations sont exactes et j’autorise Sankofa One à préparer mon dossier pour le contrôle LEGALIS AFRICA.')}</span></label>
         {ent && <>
