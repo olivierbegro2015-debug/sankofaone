@@ -78,13 +78,15 @@ export function Tile({ icon: I, title, sub, tone, onOpen, badge }: { icon: Icon;
   </button>;
 }
 
-export function SpaceTiles({ onCreate, onManage, onSecure, onGrow, badges }: { onCreate: () => void; onManage: () => void; onSecure: () => void; onGrow: () => void; badges?: Partial<Record<'manage' | 'secure' | 'grow', ReactNode>> }) {
-  return <div className="v31-tiles">
-    <Tile icon={Rocket} tone="orange" title={L('Formaliser mon activité')} sub={L('Créer mon entreprise')} onOpen={onCreate} />
-    <Tile icon={LineChart} tone="blue" title={L('Gérer mon entreprise')} sub={L('Factures, compta, fiscalité')} onOpen={onManage} badge={badges?.manage} />
-    <Tile icon={ShieldCheck} tone="violet" title={L('Sécuriser')} sub={L('Juridique et contrats')} onOpen={onSecure} badge={badges?.secure} />
-    <Tile icon={TrendingUp} tone="green" title={L('Développer')} sub={L('Financement et croissance')} onOpen={onGrow} badge={badges?.grow} />
-  </div>;
+export function SpaceTiles({ onCreate, onManage, onSecure, onGrow, badges, order }: { onCreate: () => void; onManage: () => void; onSecure: () => void; onGrow: () => void; badges?: Partial<Record<'manage' | 'secure' | 'grow', ReactNode>>; /** SANKOFA ADAPT order; all four tiles always render. */ order?: readonly ('create' | 'manage' | 'secure' | 'grow')[] }) {
+  const tiles = {
+    create: <Tile key="create" icon={Rocket} tone="orange" title={L('Formaliser mon activité')} sub={L('Créer mon entreprise')} onOpen={onCreate} />,
+    manage: <Tile key="manage" icon={LineChart} tone="blue" title={L('Gérer mon entreprise')} sub={L('Factures, compta, fiscalité')} onOpen={onManage} badge={badges?.manage} />,
+    secure: <Tile key="secure" icon={ShieldCheck} tone="violet" title={L('Sécuriser')} sub={L('Juridique et contrats')} onOpen={onSecure} badge={badges?.secure} />,
+    grow: <Tile key="grow" icon={TrendingUp} tone="green" title={L('Développer')} sub={L('Financement et croissance')} onOpen={onGrow} badge={badges?.grow} />,
+  };
+  const keys = order && order.length === 4 && new Set(order).size === 4 ? order : (['create', 'manage', 'secure', 'grow'] as const);
+  return <div className="v31-tiles">{keys.map(k => tiles[k])}</div>;
 }
 
 export function PlatformsPanel() {

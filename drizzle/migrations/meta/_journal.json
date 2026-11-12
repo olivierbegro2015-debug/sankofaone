@@ -239,6 +239,13 @@
       "when": 1794499835513,
       "tag": "0033_activity_email_prefs_and_log",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1794501140195,
+      "tag": "0034_v53_personalization_consent_ux_events",
+      "breakpoints": true
     }
   ]
 }

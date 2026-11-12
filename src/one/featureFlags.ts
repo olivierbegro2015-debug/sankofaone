@@ -16,4 +16,11 @@ export const FEATURES = {
   v52_portable_dossier: true,
   /** The e-GUFE mode itself is server-side (EGUFE_MODE, default OFF); this flag only shows its status to admins. */
   v52_egufe_status: true,
+  /** V5.3 (neuromarketing éthique). ADAPT only acts after the user's explicit « personalization » consent. */
+  v53_adapt: true,
+  v53_ux_events: true,
+  v53_existing_demo: true,
+  v53_kpis: true,
+  /** A/B experiments stay off until a protocol is approved (src/one/v53/experiments). */
+  v53_experiments: false,
 } as const;

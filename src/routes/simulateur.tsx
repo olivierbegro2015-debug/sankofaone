@@ -23,7 +23,7 @@ import { NationalRequirements } from '@/one/NationalRequirements';
 import { autoActsCountry } from '@/one/nationalLaw';
 import { isStructure, structureView, type StructureCode } from '@/one/legalStructures';
 import { INTENTS, PARTIAL_OPTIONS, SINCE_OPTIONS, type Intent } from '@/one/intake';
-import { readIntake, track, updateIntake } from '@/one/funnelTrack';
+import { readIntake, track, trackUx, updateIntake } from '@/one/funnelTrack';
 
 const INTENT_PARAM: Record<string, Intent> = { exerce: 'ALREADY_OPERATING', creer: 'NEW_ACTIVITY', enregistree: 'ALREADY_REGISTERED' };
 type Stage = 'intent' | 'since' | 'partial' | 'registered' | 'questions';
@@ -79,7 +79,7 @@ function Simulator() {
   const step = QUESTIONS.findIndex(q => !answers[q.id]);
   const done = step === -1;
   const result = done ? simulate(answers) : null;
-  useEffect(() => { if (done) track('diagnostic_completed', { country: selectedCountry, ruleset: RULESET_VERSION }); }, [done]);
+  useEffect(() => { if (done) { track('diagnostic_completed', { country: selectedCountry, ruleset: RULESET_VERSION }); trackUx('ux_first_value_viewed', { country: selectedCountry, ruleset: RULESET_VERSION }); } }, [done]);
   const q = QUESTIONS[step];
   const est = result && ivorian ? quote(result.recommended, { monthlyRent: rent }) : null;
   useEffect(() => { if (est) track('quote_viewed', { country: selectedCountry }); }, [Boolean(est)]);

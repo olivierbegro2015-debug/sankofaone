@@ -39,7 +39,7 @@ export const myDataSummary = createServerFn({ method: 'POST' })
 
 export const setConsent = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ purpose: z.enum(['marketing_email', 'whatsapp_updates', 'product_research']), granted: z.boolean() }).parse(d))
+  .inputValidator((d: unknown) => z.object({ purpose: z.enum(['marketing_email', 'whatsapp_updates', 'product_research', 'personalization']), granted: z.boolean() }).parse(d))
   .handler(async ({ data, context }): Promise<Result> => {
     const db = await admin();
     const uid = context.userId;

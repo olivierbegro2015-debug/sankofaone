@@ -56,6 +56,8 @@ import { ActivityStatusBadge, NextActionPanel, TrustPassport } from './HomeGuida
 import type { NextAction } from './guidance';
 import { autoActsCountry } from './nationalLaw';
 import { RegistrationClaim } from './RegistrationClaim';
+import { AdaptiveSpaces } from './v53/experience/AdaptHint';
+import { GererDemo } from './v53/experience/GererDemo';
 import { isRegistrationClaim } from './existingRegistration';
 import { SubscriptionOffer } from './Subscriptions';
 import { authSecurityStatus } from './authOtp.functions';
@@ -242,17 +244,18 @@ export default function OneApp() {
         return <>
           <header className="v31-greet"><h1>{L('Bonjour')}{first ? ` ${first}` : ''},</h1><p>{L('Que souhaites-tu faire ?')} <ActivityStatusBadge records={records} intent={business.initialIntent} /></p></header>
           {formed ? <>
-            <SpaceTiles onCreate={() => go('create')} onManage={() => go('manage')} onSecure={() => go('secure')} onGrow={() => go('grow')} badges={{ manage: lockBadge('manage'), secure: lockBadge('secure'), grow: lockBadge('grow') }} />
+            <AdaptiveSpaces userId={session.user.id} business={business} formalization={formalization} onResume={() => go('create')} onSettings={() => go('settings')}>{order => <SpaceTiles order={order} onCreate={() => go('create')} onManage={() => go('manage')} onSecure={() => go('secure')} onGrow={() => go('grow')} badges={{ manage: lockBadge('manage'), secure: lockBadge('secure'), grow: lockBadge('grow') }} />}</AdaptiveSpaces>
             {plan === null && <SubscriptionOffer onOpen={() => go('settings')} />}
             <div className="c5-guidance-row"><NextActionPanel records={records} documents={current.documents} onOpen={openAction} /><TrustPassport records={records} documents={current.documents} /></div>
           </> : business.initialIntent === 'ALREADY_REGISTERED' && !formalization ? <>
             <RegistrationClaim business={business} records={records} documents={current.documents} onRefresh={() => void refresh()} onDocuments={() => go('documents')} />
-            <SpaceTiles onCreate={() => go('create')} onManage={() => go('manage')} onSecure={() => go('secure')} onGrow={() => go('grow')} badges={{ manage: lockBadge('manage'), secure: lockBadge('secure'), grow: lockBadge('grow') }} />
+            <GererDemo country={business.country} />
+            <AdaptiveSpaces userId={session.user.id} business={business} formalization={formalization} onResume={() => go('create')} onSettings={() => go('settings')}>{order => <SpaceTiles order={order} onCreate={() => go('create')} onManage={() => go('manage')} onSecure={() => go('secure')} onGrow={() => go('grow')} badges={{ manage: lockBadge('manage'), secure: lockBadge('secure'), grow: lockBadge('grow') }} />}</AdaptiveSpaces>
             <div className="c5-guidance-row"><TrustPassport records={records} documents={current.documents} /></div>
           </> : <>
             <HeroV31 title={<>{L('Formalise ton activité')}<br />{L('en')} <em>{L('5 minutes')}</em></>} tagline={L('Simple · Rapide · Depuis ton téléphone')} actions={<><CtaLink onClick={() => go('create')}>{formalization ? L('Continuer mon dossier') : L('Je formalise mon activité')}</CtaLink><CtaLink secondary onClick={() => go('djeli')}>{L('Parler à')} {djeliName}</CtaLink></>} />
             <JourneyPath current={step} country={country} />
-            <SpaceTiles onCreate={() => go('create')} onManage={() => go('manage')} onSecure={() => go('secure')} onGrow={() => go('grow')} badges={{ manage: lockBadge('manage'), secure: lockBadge('secure'), grow: lockBadge('grow') }} />
+            <AdaptiveSpaces userId={session.user.id} business={business} formalization={formalization} onResume={() => go('create')} onSettings={() => go('settings')}>{order => <SpaceTiles order={order} onCreate={() => go('create')} onManage={() => go('manage')} onSecure={() => go('secure')} onGrow={() => go('grow')} badges={{ manage: lockBadge('manage'), secure: lockBadge('secure'), grow: lockBadge('grow') }} />}</AdaptiveSpaces>
             <DossierProgress step={step} title={formalization ? L(formalization.status === 'DRAFT' ? 'En cours de formalisation' : TRACK_BADGE[formalization.status] ?? formalization.status) : L('Pas encore commencé')} onOpen={() => go('create')} />
             <div className="c5-guidance-row"><NextActionPanel records={records} documents={current.documents} onOpen={openAction} /><TrustPassport records={records} documents={current.documents} /></div>
             <div className="v31-journey-row"><DossierTrack record={formalization} onDocuments={() => go('documents')} onAdvisor={() => go('djeli')} /><ReceivePanel country={country} /></div>

@@ -1,5 +1,15 @@
 # Sankofa One — Feuille de route
 
+## Cahier V5.3 — Neuromarketing éthique et UX comportementale — 12 novembre
+- [x] Suggestions adaptées (SANKOFA ADAPT) : choix facultatif dans Mes données, affichage standard par défaut, raison visible, reprise de brouillon plafonnée.
+- [x] Aperçu fictif de Gérer pour les entreprises déjà enregistrées, avant vérification.
+- [x] Bibliothèque de messages relus + contrôle automatique des formulations interdites (urgence, fausse preuve sociale, approbation officielle).
+- [x] Mesures de parcours sans données personnelles (premier résultat, PreCheck, offre, aperçu Gérer, aide, reprise).
+- [x] Back-office : indicateurs V5.3 avec numérateur, dénominateur et petits groupes masqués ; registre des tests A/B EXP-01 à EXP-08 (tous arrêtés).
+- [ ] Tests A/B : démarrage après protocole validé (événement principal, durée, règle d’arrêt) et volumes réels.
+- [ ] Lot D (WhatsApp guidé, voix, reprise WhatsApp → web) : bloqué par la connexion WhatsApp Business.
+- [ ] Revue juridique ARTCI (loi 2013-450) des nouveaux traitements avant ouverture large.
+
 ## Cahiers des charges V5 additionnels — 8 novembre
 ### Prix par pays
 - [x] Montants convertis dans la monnaie locale sur chaque page pays (taux fixe ou taux du jour indicatif) et dans le simulateur (budgets).

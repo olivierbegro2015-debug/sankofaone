@@ -7,6 +7,9 @@ import { request } from './api';
 import { L } from './appI18n';
 import { countryName } from './countries';
 import type { FunnelReport } from './funnel';
+import { FEATURES } from './featureFlags';
+import { MIN_GROUP, V53_KPI_VERSION } from './v53/kpis';
+import { EXPERIMENTS } from './v53/experiments/experiments';
 
 const INTENT_LABEL: Record<string, string> = { ALREADY_OPERATING: 'J’exerce déjà', NEW_ACTIVITY: 'Créer une activité', ALREADY_REGISTERED: 'Déjà enregistrée', 'non renseigné': 'Non renseigné' };
 const CHANNEL_LABEL: Record<string, string> = { web: 'Web', mobile: 'Mobile', whatsapp: 'WhatsApp', partner: 'Partenaire', 'non renseigné': 'Non renseigné' };
@@ -36,5 +39,16 @@ export function AdminFunnel() {
         <tbody>{r.byCountry.map(c => <tr key={c.key}><td>{countryName(c.key)}</td><td>{c.diagnostics}</td><td>{c.businesses}</td><td>{c.dossiers}</td><td>{c.paid}</td><td>{c.registered}</td></tr>)}</tbody>
       </table></div>}
     </section>
+    {FEATURES.v53_kpis && r.v53 && <section className="c5-panel"><h2 className="c5-panel-title">{L('Indicateurs V5.3')}</h2>
+      <div className="c5-table-wrap"><table className="c5-table">
+        <thead><tr><th>{L('Indicateur')}</th><th>{L('Définition')}</th><th>{L('Numérateur')}</th><th>{L('Dénominateur')}</th><th>{L('Taux')}</th></tr></thead>
+        <tbody>{r.v53.map(k => <tr key={k.id}><td>{L(k.label)}</td><td>{L(k.definition)}</td>{k.masked ? <td colSpan={3}>{L('Effectif trop faible')} (&lt; {MIN_GROUP})</td> : <><td>{k.numerator}</td><td>{k.denominator}</td><td>{k.value === null ? '—' : `${k.value} %`}</td></>}</tr>)}</tbody>
+      </table></div>
+      <p className="c5-note">{V53_KPI_VERSION} · {L('Cibles à valider par mesure terrain, jamais des résultats promis.')}</p>
+    </section>}
+    {FEATURES.v53_kpis && <section className="c5-panel"><h2 className="c5-panel-title">{L('Tests A/B prévus — tous arrêtés')}</h2>
+      <div className="c5-rows">{EXPERIMENTS.map(x => <div key={x.id} className="c5-row"><span><strong>{x.id}</strong> · {L(x.control)} → {L(x.variant)}<small>{L('Mesure principale')} : {L(x.primary)}</small></span><span className="c5-badge warm">{L('Arrêté')}</span></div>)}</div>
+      <p className="c5-note">{L('Aucun test ne démarre sans protocole validé ni consentement. Un test ne peut changer que le texte, la mise en page ou l’ordre, jamais un prix, un frais public, un statut ou un document juridique.')}</p>
+    </section>}
   </>;
 }

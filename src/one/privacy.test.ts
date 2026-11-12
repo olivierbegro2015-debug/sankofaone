@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { CONSENTS, DATA_REGISTER, isConsentPurpose, redactExport } from './privacy';
 
 describe('privacy rules', () => {
-  it('offers only the three optional consents', () => {
-    expect(CONSENTS.map(c => c.id)).toEqual(['marketing_email', 'whatsapp_updates', 'product_research']);
+  it('offers only the four optional consents', () => {
+    expect(CONSENTS.map(c => c.id)).toEqual(['marketing_email', 'whatsapp_updates', 'product_research', 'personalization']);
     expect(isConsentPurpose('analytics')).toBe(false);
   });
   it('keeps accounting records 10 years (OHADA AUDCIF art. 24) and the security journal 12 months', () => {

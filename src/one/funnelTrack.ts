@@ -2,9 +2,11 @@
 // by the database (one row per journey and event). Failures are silent and never block the user.
 import { supabase } from '@/integrations/supabase/client';
 import { attributionFrom, sanitizeIntake, type Intake } from './intake';
+import { FEATURES } from './featureFlags';
+import { safeExtra, type ClientUxEvent } from './v53/analytics/events';
 
 const KEY = 'sankofa.intake';
-type ClientEvent = 'landing_viewed' | 'intent_selected' | 'diagnostic_started' | 'diagnostic_completed' | 'quote_viewed' | 'one_id_created';
+type ClientEvent = 'landing_viewed' | 'intent_selected' | 'diagnostic_started' | 'diagnostic_completed' | 'quote_viewed' | 'one_id_created' | ClientUxEvent;
 
 const isTest = () => /^(localhost|127\.)|id-preview--|lovableproject\.com$/.test(window.location.hostname);
 const channel = (): Intake['channel'] => ((window as unknown as { Capacitor?: unknown }).Capacitor ? 'mobile' : 'web');
@@ -36,4 +38,10 @@ export function track(event: ClientEvent, extra: { country?: string; ruleset?: s
       ...(country ? { _country: country } : {}), ...(i.intent ? { _intent: i.intent } : {}), ...(ruleset ? { _ruleset_version: ruleset } : {}),
     }).then(() => {}, () => {});
   } catch { /* never block */ }
+}
+
+/** V5.3 UX event (cahier § 9.2): same PII-free pipeline, extra values checked by safeExtra. */
+export function trackUx(event: ClientUxEvent, extra: { country?: string; ruleset?: string } = {}): void {
+  if (!FEATURES.v53_ux_events) return;
+  try { track(event, safeExtra(extra)); } catch { /* a rejected value is simply not sent */ }
 }

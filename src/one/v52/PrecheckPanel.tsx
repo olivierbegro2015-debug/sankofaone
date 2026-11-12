@@ -2,17 +2,19 @@
 // download. The result is recomputed from the dossier on screen; the engine re-runs it on submission and export.
 import '@/one/lot12Terms';
 import '@/one/v52/v52Terms';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CheckCircle2, Download, ShieldCheck, TriangleAlert, UserSearch } from 'lucide-react';
 import { request } from '../api';
 import { L } from '../appI18n';
 import { FEATURES } from '../featureFlags';
+import { trackUx } from '../funnelTrack';
 import { PRECHECK_NOTICE, SEVERITY_LABEL, STATE_LABEL, runPrecheck } from './precheck';
 import type { Business, DocumentItem, RecordItem } from '../types';
 
 export function PrecheckPanel({ business, record, documents }: { business: Business; record: RecordItem; documents: DocumentItem[] }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  useEffect(() => { if (FEATURES.v52_precheck) trackUx('ux_precheck_completed', { country: business.country }); }, [record.id]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!FEATURES.v52_precheck) return null;
   const r = runPrecheck({ record, businessLegalForm: business.legalForm, country: business.country, documents, actorRole: business.role });
   const fix = r.anomalies.filter(a => a.zone === 'FIX'), manual = r.anomalies.filter(a => a.zone === 'MANUAL');

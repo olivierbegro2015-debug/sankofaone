@@ -606,7 +606,10 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         const owners = [...new Set(memberships.map(m => m.user_id as string))];
         const payQuery = db.from('payments').select('business_id, user_id, product, status').limit(50000);
         const payments = scopedIds === null ? await q(payQuery) as any[] : owners.length ? await q(payQuery.in('user_id', owners)) as any[] : [];
-        return funnelReport({ events, businesses, formalizations, payments, memberships, followups });
+        const report = funnelReport({ events, businesses, formalizations, payments, memberships, followups });
+        const prechecks = await q(inIds(db.from('precheck_runs').select('record_id, state, created_at').limit(50000), 'business_id', scopedIds)) as any[];
+        const { v53Kpis } = await import('./v53/kpis');
+        return { ...report, v53: v53Kpis({ events, prechecks, followups }) };
       };
       const loadMatrix = async () => {
         const { whatsappConfigured } = await import('./whatsapp.server');
