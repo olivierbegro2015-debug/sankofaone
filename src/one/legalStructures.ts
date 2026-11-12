@@ -135,7 +135,7 @@ export const OHADA_DESKS: Record<string, DeskInfo> = {
 export const OHADA_STATES = Object.keys(OHADA_DESKS);
 
 /** Is this structure offered for this country? Only the 17 OHADA states. */
-export const structureOffered = (code: StructureCode, country: string) => Boolean(OHADA_DESKS[country.toUpperCase()]) && (STRUCTURES[code].ohadaBasis || true);
+export const structureOffered = (_code: StructureCode, country: string) => Boolean(OHADA_DESKS[country.toUpperCase()]);
 
 export type StructureView = {
   spec: StructureSpec; country: string; desk: DeskInfo; legalBasis: string; status: 'CONFIRMED' | 'TO_CONFIRM';
