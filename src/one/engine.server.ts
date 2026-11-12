@@ -224,6 +224,16 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
     if (missing.length) fail(409, 'INCOMPLETE_RECORD', missing.map(check => check.label).join(' ; '));
   };
 
+  /** V5.2 PreCheck run on the server copy of the dossier, stored for traceability (never an official status). */
+  const storePrecheck = async (business: Business, record: RecordItem, trigger: 'MANUAL' | 'SUBMISSION' | 'EXPORT'): Promise<PrecheckResult> => {
+    const documents = await q(db.from('documents').select('*').eq('business_id', business.id)) as Row[];
+    const result = runPrecheck({ record, businessLegalForm: business.legalForm, country: business.country, documents: documents.map(toDoc), actorRole: business.role });
+    try { await q(db.from('precheck_runs').insert({ business_id: business.id, record_id: record.id, rules_version: result.version, state: result.state, anomalies: result.anomalies.slice(0, 100), trigger, created_by: actor.id })); }
+    catch (e) { console.error('precheck store', (e as Error).message); }
+    return result;
+  };
+  const toTaxProfile = (r: Row | null): TaxProfile => r ? { status: r.status, taxpayerId: r.taxpayer_id, regime: r.tax_regime, center: r.tax_center, effectiveOn: r.effective_on, evidenceDocumentId: r.evidence_document_id, reviewNote: r.review_note, reviewedAt: r.reviewed_at, revision: r.revision } : EMPTY_TAX_PROFILE;
+
   async function session(): Promise<Session> {
     const { data: isAdmin } = await db.rpc('has_role', { _user_id: actor.id, _role: 'admin' });
     const partner = await q(db.from('partner_applications').select('status').eq('user_id', actor.id).maybeSingle()) as Row | null;
@@ -526,6 +536,28 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         const note = b.note ? text(b.note, 'Note', 500, false) : null;
         await q(db.from('partner_applications').update({ status: decision, review_note: note, reviewed_by: actor.id, reviewed_at: now(), updated_at: now() }).eq('id', text(parts[2], 'Candidature', 40)));
         return { ok: true };
+      }
+      if (parts[1] === 'tax-profiles' && FEATURES.v52_tax_profile) {
+        if (method === 'GET' && !parts[2]) {
+          const rows = await q(db.from('tax_profiles').select('*, businesses(name, country)').eq('status', 'IN_PROGRESS').order('submitted_at', { ascending: true }).limit(200)) as Row[];
+          return rows.filter(r => scope.global || scope.countries.includes(r.businesses?.country)).map(r => ({ businessId: r.business_id, businessName: r.businesses?.name ?? '', country: r.country, ...toTaxProfile(r) }));
+        }
+        if (method !== 'POST' || !parts[2]) fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
+        const businessId = text(parts[2], 'Entreprise', 40);
+        await assertScope(businessId);
+        const o = object(body);
+        const row = await q(db.from('tax_profiles').select('*').eq('business_id', businessId).maybeSingle()) as Row | null;
+        if (!row) fail(404, 'NOT_FOUND', 'Profil fiscal introuvable.');
+        const err = taxReviewError(row.status, o);
+        if (err) fail(409, 'INVALID_REVIEW', err);
+        const decision = o.decision as 'VALIDATED' | 'TO_REVIEW';
+        const patch = { status: decision, review_note: String(o.note ?? '').slice(0, 2000) || null, review_source: decision === 'VALIDATED' ? String(o.source).slice(0, 1000) : null, reviewed_by: actor.id, reviewed_at: now(), updated_at: now(), revision: Number(row.revision) + 1 };
+        const saved = await q(db.from('tax_profiles').update(patch).eq('business_id', businessId).eq('revision', row.revision).eq('status', 'IN_PROGRESS').select('*').maybeSingle());
+        if (!saved) fail(409, 'CONCURRENT_UPDATE', 'Ce profil a changé. Actualise avant de réessayer.');
+        await q(db.from('tax_profile_events').insert({ business_id: businessId, status: decision, snapshot: { ...patch, reviewed_by: actor.name }, actor_id: actor.id }));
+        await audit(businessId, `TAX_PROFILE_${decision}`, businessId);
+        await notifyOwners(businessId, decision === 'VALIDATED' ? 'Profil fiscal vérifié' : 'Profil fiscal à revoir', decision === 'VALIDATED' ? 'Ton identifiant fiscal a été vérifié. Tes échéances ne sont plus seulement indicatives.' : `À corriger : ${patch.review_note ?? ''}`);
+        return toTaxProfile(saved as Row);
       }
       if (parts[1] === 'api-requests') {
         if (!scope.global) fail(403, 'FORBIDDEN', 'Réservé aux administrateurs globaux.');
