@@ -439,7 +439,7 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Développer · Bankability : business plan (Word + PDF), pitch deck, teaser, one pager générés depuis les réponses du client
 
 - [ ] WhatsApp Business : connexion bloquée par la limite Meta « nombre maximum d’entreprises » — le propriétaire doit choisir un portefeuille Meta existant (ou en libérer un), puis relancer la connexion.
-- [ ] Rendre Sankofa One public (demande du 12 nov. 18 h 13)
-- [ ] Langue choisie respectée partout : un client francophone ou arabophone dans un pays anglophone/lusophone voit tout dans sa langue (pages pays comprises)
-- [ ] Accélérer le chargement des pages
-- [ ] Protéger le code source au maximum (pas de cartes de code publiées, rien de secret côté navigateur)
+- [x] Rendre Sankofa One public (demande du 12 nov. 18 h 13)
+- [x] Langue choisie respectée partout : un client francophone ou arabophone dans un pays anglophone/lusophone voit tout dans sa langue (pages pays comprises)
+- [x] Accélérer le chargement des pages
+- [x] Protéger le code source au maximum (pas de cartes de code publiées, rien de secret côté navigateur)
