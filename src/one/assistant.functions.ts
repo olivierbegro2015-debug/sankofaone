@@ -34,7 +34,9 @@ function countryContext(code?: string) {
 export const askAssistant = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => schema.parse(d))
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    const { guardAi } = await import('./aiBudget.server');
+    const refused = await guardAi(context, 'assistant'); if (refused) return { ok: false as const, text: refused };
     const { generateResponse, GatewayError } = await import('@lovable.dev/ai-gateway');
     try {
       const res = await generateResponse({
@@ -58,7 +60,9 @@ const speechSchema = z.object({ text: z.string().min(1).max(3000), lang: z.enum(
 export const djeliSpeak = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => speechSchema.parse(d))
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    const { guardAi } = await import('./aiBudget.server');
+    if (await guardAi(context, 'assistant')) return { ok: false as const, audio: '' };
     const { generateSpeech } = await import('@lovable.dev/ai-gateway');
     const plain = data.text.replace(/[*_#`>|]/g, '').replace(/\s+/g, ' ').trim();
     try {

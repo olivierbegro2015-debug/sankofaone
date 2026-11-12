@@ -19,3 +19,25 @@ export async function reserveAi(db: SupabaseClient<any>, subject: string, featur
   return data === true;
 }
 export const AI_BUDGET_MESSAGE = 'Tu as atteint la limite quotidienne de cette aide automatique. Réessaie demain.';
+
+const sessionOf = (claims: unknown) => { const s = (claims as { session_id?: unknown } | undefined)?.session_id; return typeof s === 'string' ? s : undefined; };
+
+/** Signed-in AI helpers: second step completed (when configured) and today's per-account budget. Returns a refusal message or null. */
+export async function guardAi(context: { userId: string; claims?: unknown }, feature: AiFeature): Promise<string | null> {
+  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+  const { secondStepMissing } = await import('./authOtp.server');
+  if (await secondStepMissing(supabaseAdmin, context.userId, sessionOf(context.claims))) return 'Confirme d’abord ton code de connexion.';
+  if (!(await reserveAi(supabaseAdmin, `u:${context.userId}`, feature))) return AI_BUDGET_MESSAGE;
+  return null;
+}
+
+/** Public translations of server-fixed texts: shared persistent cache, then the platform-wide daily budget. */
+export async function sharedTranslation<T>(key: string, produce: () => Promise<T | null>): Promise<T | null> {
+  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+  const { data } = await supabaseAdmin.from('translation_cache').select('content').eq('cache_key', key.slice(0, 100)).maybeSingle();
+  if (data) return data.content as T;
+  if (!(await reserveAi(supabaseAdmin, 'global', 'translate'))) return null;
+  const value = await produce();
+  if (value) { const { error } = await supabaseAdmin.from('translation_cache').upsert({ cache_key: key.slice(0, 100), content: value as never }); if (error) console.error('translation cache', error.code); }
+  return value;
+}
