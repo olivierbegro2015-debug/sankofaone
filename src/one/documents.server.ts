@@ -3,7 +3,9 @@
 import { PDFDocument, StandardFonts, rgb, type PDFPage } from 'pdf-lib';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Business, RecordItem } from './types';
-import { countryName } from './countries';
+import { COUNTRIES, countryName } from './countries';
+import { evidenceLabels } from './compliance';
+const PIECE_LABELS: Record<string, string> = { lessorIdDocumentId: 'Pièce d’identité du bailleur', utilityBillDocumentId: 'Facture d’eau ou d’électricité du local', seatPlanDocumentId: 'Plan de localisation', marriageDocumentId: 'Extrait d’acte de mariage', authorizationDocumentId: 'Autorisation préalable d’exercer', mandateDocumentId: 'Mandat signé' };
 import QRCode from 'qrcode';
 import { trackingToken, trackingBase } from './trackingToken.server';
 
@@ -26,7 +28,7 @@ const FIELD_LABELS: Record<string, string> = {
   activity: 'Activité principale',
   address: 'Adresse du siège',
   city: 'Ville',
-  capital: 'Capital social (XOF)',
+  capital: 'Capital social',
   manager: 'Dirigeant(e)',
   managerId: 'Pièce d’identité du dirigeant',
   associates: 'Associés',
@@ -34,7 +36,69 @@ const FIELD_LABELS: Record<string, string> = {
   fiscalId: 'Identifiant fiscal',
   phone: 'Téléphone',
   email: 'E-mail professionnel',
+  contact: 'Contact',
+  circuit: 'Circuit des actes',
+  contributionType: 'Nature des apports',
+  idGivenNames: 'Prénoms (pièce d’identité)',
+  idSurname: 'Nom (pièce d’identité)',
+  idBirthDate: 'Date de naissance',
+  idNationality: 'Nationalité',
+  idNumber: 'Numéro de la pièce d’identité',
+  maritalStatus: 'Situation matrimoniale',
+  seatCommune: 'Commune du siège',
+  seatQuartier: 'Quartier',
+  seatStreet: 'Rue',
+  seatLot: 'Lot',
+  seatIlot: 'Îlot',
+  seatLandmark: 'Repère',
+  seatGeocodedAddress: 'Adresse localisée',
+  seatLatitude: 'Latitude du siège',
+  seatLongitude: 'Longitude du siège',
+  hasLandlord: 'Local loué à un bailleur',
+  lessorName: 'Nom du bailleur',
+  lessorAddress: 'Adresse du bailleur',
+  lessorPhone: 'Téléphone du bailleur',
+  lessorIdNumber: 'Pièce d’identité du bailleur (numéro)',
+  leaseStart: 'Début du bail',
+  leaseDurationMonths: 'Durée du bail (mois)',
+  monthlyRent: 'Loyer mensuel',
+  leaseDeposit: 'Dépôt de garantie',
+  premisesArea: 'Superficie du local (m²)',
+  domiciliationMonths: 'Domiciliation (mois)',
+  utilityProvider: 'Fournisseur de la facture du local',
+  billHolder: 'Titulaire de la facture',
+  billContract: 'Numéro de contrat de la facture',
+  dfeRequested: 'Déclaration fiscale d’existence demandée',
 };
+
+/** Champs techniques ou internes jamais reproduits dans le dossier du client (identifiants de fichiers, empreintes, notes de l’équipe…). */
+const HIDDEN_FIELD = /(DocumentId|Hash|At|By|Source|Note|Key|Consent)$|^(origin|relation|qualification|conflict|mandate|seatDeviceLatitude|seatDeviceLongitude|officialReference|depositReference|claimedReference|reviewNote|reviewedBy)$/;
+const VALUE_LABELS: Record<string, Record<string, string>> = {
+  circuit: { ssp: 'Sous seing privé', notarie: 'Acte notarié' },
+  contributionType: { numeraire: 'Apports en numéraire', nature: 'Apports en nature', mixte: 'Apports en numéraire et en nature' },
+  maritalStatus: { SINGLE: 'Célibataire', MARRIED: 'Marié(e)', DIVORCED: 'Divorcé(e)', WIDOWED: 'Veuf / veuve' },
+  hasLandlord: { oui: 'Oui', non: 'Non' },
+};
+
+/** Texte compatible avec la police PDF standard : les caractères non pris en charge sont remplacés, jamais une erreur. */
+export function pdfText(value: unknown): string {
+  const raw = value === true ? 'Oui' : value === false ? 'Non' : Array.isArray(value) ? value.filter(v => typeof v !== 'object').join(', ') : value && typeof value === 'object' ? '' : String(value ?? '');
+  return raw.replace(/[\u202f\u00a0\t\r\n]+/g, ' ').replace(/[‐-―]/g, '-').replace(/…/g, '...').replace(/[^\x20-\x7E\u00A0-\u00FF’‘“”«»€œŒŠšŽžŸ•–—]/gu, '?').replace(/\?{2,}/g, '?').trim();
+}
+
+/** Lignes « informations déclarées » du dossier : champs utiles seulement, libellés lisibles, montants formatés. */
+export function declaredEntries(data: Record<string, unknown>, currency: string): [string, string][] {
+  const out: [string, string][] = [];
+  for (const [key, value] of Object.entries(data)) {
+    if (HIDDEN_FIELD.test(key) || value === '' || value === null || value === undefined || value === false) continue;
+    let text = VALUE_LABELS[key]?.[String(value)] ?? pdfText(value);
+    if (!text) continue;
+    if (['capital', 'monthlyRent', 'leaseDeposit'].includes(key) && /^\d+$/.test(text)) text = `${Number(text).toLocaleString('fr-FR').replace(/[\u202f\u00a0]/g, ' ')} ${currency === 'XOF' || currency === 'XAF' ? 'FCFA' : currency}`;
+    out.push([labelFor(key), text]);
+  }
+  return out;
+}
+
 
 const hex = (buf: ArrayBuffer) => Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
 const sha = async (input: Uint8Array) => hex(await crypto.subtle.digest('SHA-256', input as unknown as BufferSource));
@@ -68,7 +132,7 @@ export async function generateFormalizationDossier(
   };
   const text = (value: string, size: number, usedFont = font, color = INK, indent = 0) => {
     const maxWidth = W - M * 2 - indent;
-    const words = value.split(/\s+/);
+    const words = pdfText(value).split(/\s+/);
     let line = '';
     const lines: string[] = [];
     for (const word of words) {
@@ -114,7 +178,7 @@ export async function generateFormalizationDossier(
   for (const [k, v] of identity) {
     newPageIfNeeded(16);
     page.drawText(k, { x: M, y, size: 9.5, font: bold, color: MUTED });
-    page.drawText(String(v).slice(0, 90), { x: M + 170, y, size: 9.5, font, color: INK });
+    page.drawText((pdfText(v) || '—').slice(0, 70), { x: M + 170, y, size: 9.5, font, color: INK });
     y -= 16;
   }
   gap(8);
@@ -123,15 +187,18 @@ export async function generateFormalizationDossier(
   // Form data
   text('2. Informations déclarées', 12, bold, ACCENT);
   gap(4);
-  const entries = Object.entries(record.data).filter(([, v]) => v !== '' && v !== false);
+  const currency = COUNTRIES.find(c => c.code === business.country)?.currency ?? 'XOF';
+  const entries = declaredEntries(record.data as Record<string, unknown>, currency);
   if (!entries.length) text('Aucune information complémentaire saisie.', 9.5, font, MUTED);
-  for (const [key, value] of entries) {
+  for (const [label, value] of entries) {
     newPageIfNeeded(30);
-    page.drawText(labelFor(key), { x: M, y, size: 9.5, font: bold, color: MUTED });
+    page.drawText(pdfText(label), { x: M, y, size: 9.5, font: bold, color: MUTED });
     y -= 13;
-    text(String(value === true ? 'Oui' : value), 9.5, font, INK, 12);
+    text(value, 9.5, font, INK, 12);
     gap(4);
   }
+  const attached = Object.entries(record.data as Record<string, unknown>).filter(([k, v]) => /DocumentId$/.test(k) && typeof v === 'string' && v).map(([k]) => evidenceLabels[k] ?? PIECE_LABELS[k]).filter(Boolean) as string[];
+  if (attached.length) { gap(4); page.drawText('Pièces jointes au dossier', { x: M, y, size: 9.5, font: bold, color: MUTED }); y -= 13; text([...new Set(attached)].join(' · '), 9.5, font, INK, 12); gap(4); }
   gap(6);
   rule();
 
