@@ -35,7 +35,9 @@ function DevelopersPage() {
         <li>{L('Les informations publiques (pays, tarifs, simulateur) sont lisibles dès que ta clé est active.')}</li>
         <li>{L('Pour lire les démarches d’une entreprise, son dirigeant saisit ton identifiant d’application dans « Mon compte › Entreprises » et choisit ce qu’il partage. Il peut retirer l’accès à tout moment.')}</li>
         <li>{L('Tu reçois des alertes signées quand une démarche change, puis tu relis le détail par l’API.')}</li>
+        <li>{L('Pour envoyer un prospect ou un dossier, tu recueilles d’abord le consentement de la personne, puis tu transmets la preuve (version du texte, date, moyen, référence). Sankofa One te renvoie un lien personnel à lui donner : rien n’entre dans Sankofa One avant qu’elle accepte elle-même, en confirmant son numéro ou son e-mail.')}</li>
       </ol>
+      <p className="c5-note">{L('Données refusées par l’API : pièces d’identité, numéros de pièce, fichiers, signatures, paiements et toute décision de dépôt. Un envoi non accepté est effacé au bout de 30 jours ; 200 envois maximum par 24 heures et par application.')}</p>
       <p className="c5-note">{L('L’API ne permet ni de déposer un dossier, ni de signer, ni de payer à la place du client. Le statut SANKOFA ONE n’est pas un acte officiel : seule une preuve vérifiée par l’équipe atteste un enregistrement.')}</p>
     </section>
     <section className="c5-panel">
