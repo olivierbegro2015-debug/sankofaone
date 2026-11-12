@@ -37,6 +37,7 @@ import { INTENTS } from './intake';
 
 type Mode = 'signin' | 'signup' | 'reset' | 'otp';
 const SAFE_NEXT = ['/partenaires', '/osc'];
+const SIGNUP_SENT = 'Si cette adresse n’a pas encore de compte, un e-mail de confirmation vient de partir : clique sur le lien qu’il contient (pense aux spams). Si tu as déjà un compte, connecte-toi ou utilise « Mot de passe oublié ».';
 
 const PLAN_FEATURES: Record<string, [string[], string[]]> = {
   en: [['Compliant, auto-numbered invoices and quotes', 'Cash book and income / expense tracking', 'Automatic tax calendar with deadline reminders', 'Document vault and e-signature', 'Djeli, the AI assistant, in your language'], ['Everything in the TPE plan', 'Automated contracts, OHADA and Ivorian law', 'Tracking of permits, licences and legal deadlines', 'Financing files and business opportunities', 'Legalis Africa review of submitted contracts']],
@@ -102,7 +103,7 @@ export function Welcome({ country }: { country?: string } = {}) {
     setError(''); setInfo('');
     const { error } = await supabase.auth.resend({ type: 'signup', email: email.trim(), options: { emailRedirectTo: window.location.origin } });
     if (error) throw new Error(frenchAuthError(error.message));
-    setInfo(SIGNUP_SENT);
+    setInfo(L(SIGNUP_SENT));
   }
 
   async function sendOtp() {
@@ -129,7 +130,7 @@ export function Welcome({ country }: { country?: string } = {}) {
         if (data.session) { goNext(); return; }
         // Même message que l'adresse ait déjà un compte ou non : on ne révèle pas quels e-mails sont inscrits.
         setSignupSent(true);
-        setInfo(SIGNUP_SENT);
+        setInfo(L(SIGNUP_SENT));
       } else if (mode === 'otp') {
         if (!otpSent) {
           await sendOtp();
