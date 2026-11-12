@@ -1,11 +1,36 @@
 import { useEffect, useState } from 'react';
-import { DICTS, isUiLang, type UiLang } from './i18n';
+import { DICTS, isUiLang, officialUiLang, type UiLang } from './i18n';
+import { setAppLang } from './appI18n';
 
-/** `forced` (a country page's official language) takes precedence over the stored choice. */
-export function useUiLang(forced?: UiLang) {
-  const [lang, setLangState] = useState<UiLang>(forced ?? 'fr');
-  useEffect(() => { if (forced) { setLangState(forced); return; } const s = localStorage.getItem('sankofa-lang'); if (isUiLang(s)) setLangState(s); }, [forced]);
+const LANG_KEY = 'sankofa-lang';
+const LANG_COUNTRY_KEY = 'sankofa-lang-country';
+
+/** Language to show for a country: the visitor's explicit choice made on that same country, otherwise its official language. */
+export function resolveUiLang(country: string | undefined, stored: string | null, storedCountry: string | null): UiLang {
+  const c = country && /^[A-Za-z]{2}$/.test(country) ? country.toUpperCase() : undefined;
+  if (!c) return isUiLang(stored) ? stored : 'fr';
+  if (isUiLang(stored) && storedCountry?.toUpperCase() === c) return stored;
+  return officialUiLang(c);
+}
+
+/**
+ * `forced` (a country page's official language) takes precedence over the stored choice.
+ * `country`: when given, the page follows that country's official language unless the visitor chose another one on that country.
+ * The translation language is applied before any text of the caller is rendered.
+ */
+export function useUiLang(forced?: UiLang, country?: string) {
+  const [lang, setLangState] = useState<UiLang>(forced ?? (country ? officialUiLang(country) : 'fr'));
+  useEffect(() => {
+    if (forced) { setLangState(forced); return; }
+    let s: string | null = null, sc: string | null = null;
+    try { s = localStorage.getItem(LANG_KEY); sc = localStorage.getItem(LANG_COUNTRY_KEY); } catch { /* storage unavailable */ }
+    setLangState(resolveUiLang(country, s, sc));
+  }, [forced, country]);
   useEffect(() => { document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'; }, [lang]);
-  const setLang = (l: UiLang) => { if (!forced) localStorage.setItem('sankofa-lang', l); setLangState(l); };
+  setAppLang(lang);
+  const setLang = (l: UiLang) => {
+    if (!forced) try { localStorage.setItem(LANG_KEY, l); if (country) localStorage.setItem(LANG_COUNTRY_KEY, country.toUpperCase()); else localStorage.removeItem(LANG_COUNTRY_KEY); } catch { /* storage unavailable */ }
+    setAppLang(l); setLangState(l);
+  };
   return { lang, setLang, t: DICTS[lang] };
 }
