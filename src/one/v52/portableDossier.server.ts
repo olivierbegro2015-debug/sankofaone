@@ -6,7 +6,8 @@ import { PRECHECK_NOTICE, SEVERITY_LABEL, STATE_LABEL, type PrecheckResult } fro
 
 export const PORTABLE_SCHEMA = 'sankofa.v5.2';
 export const MAX_EXPORT_BYTES = 25 * 1024 * 1024;
-type Row = Record<string, any>;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Row = any;
 
 const sha256 = async (bytes: Uint8Array) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map(b => b.toString(16).padStart(2, '0')).join('');
 /** pdf-lib standard fonts only encode WinAnsi: keep Latin text, replace the rest. */

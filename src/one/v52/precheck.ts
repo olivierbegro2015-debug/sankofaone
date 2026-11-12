@@ -40,7 +40,7 @@ export function runPrecheck({ record, businessLegalForm, country, documents, act
     if (filled(d[k])) satisfied.push(FIELD_LABEL[k]!);
     else add({ ruleId: `PC-FIELD-${k}`, severity: 'MAJOR', zone: 'FIX', field: k, message: `${FIELD_LABEL[k]} non renseigné.`, fix: `Complète « ${FIELD_LABEL[k]} ».`, missing: true });
   }
-  if (filled(d['manager'])) satisfied.push(FIELD_LABEL.manager!);
+  if (filled(d['manager'])) satisfied.push(FIELD_LABEL['manager']!);
   else add({ ruleId: 'PC-FIELD-manager', severity: 'MAJOR', zone: 'FIX', field: 'manager', message: 'Dirigeant non indiqué.', fix: 'Indique le nom du dirigeant tel qu’il figure sur sa pièce d’identité.', missing: true });
 
   if (d['legalForm'] !== businessLegalForm) add({ ruleId: 'PC-FORM-01', severity: 'MAJOR', zone: 'FIX', field: 'legalForm', message: d['legalForm'] ? 'La forme juridique du dossier diffère de celle de l’entreprise.' : 'Forme juridique du dossier non choisie.', fix: 'Choisis la même forme juridique que celle de ton entreprise.', missing: true });
