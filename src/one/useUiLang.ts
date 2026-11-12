@@ -28,9 +28,6 @@ function readByCountry(): Record<string, string> {
   try {
     const raw = JSON.parse(localStorage.getItem(LANG_BY_COUNTRY_KEY) || '{}') as unknown;
     const map: Record<string, string> = raw && typeof raw === 'object' ? { ...(raw as Record<string, string>) } : {};
-    // Former single-country storage: keep that choice for its country.
-    const old = localStorage.getItem(LANG_COUNTRY_KEY), l = localStorage.getItem(LANG_KEY);
-    if (old && code(old) && isUiLang(l) && !map[old.toUpperCase()]) map[old.toUpperCase()] = l;
     return map;
   } catch { return {}; }
 }
