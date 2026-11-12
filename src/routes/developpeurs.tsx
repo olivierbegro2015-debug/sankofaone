@@ -45,7 +45,7 @@ function DevelopersPage() {
       <p className="c5-note">{L('Base')} : <code>{API_BASE_PATH}</code> · <a href={`${API_BASE_PATH}/openapi.json`} target="_blank" rel="noreferrer">OpenAPI 3.1</a></p>
       <div className="c5-table-wrap"><table className="c5-table">
         <thead><tr><th>{L('Méthode')}</th><th>{L('Chemin')}</th><th>{L('Autorisation')}</th><th>{L('Description')}</th></tr></thead>
-        <tbody>{ENDPOINTS.map(e => <tr key={e.method + e.path}><td><code>{e.method}</code></td><td><code>{e.path}</code>{e.body && <><br /><small><code>{e.body}</code></small></>}</td><td><small>{e.scope ?? L('aucune')}{e.grant ? ` · ${L('accord du dirigeant')}` : ''}</small></td><td>{L(e.summary)}</td></tr>)}</tbody>
+        <tbody>{ENDPOINTS.map(e => <tr key={e.method + e.path}><td><code>{e.method}</code></td><td><code>{e.path}</code>{e.body && <><br /><small><code>{e.body}</code></small></>}</td><td><small>{e.scope ?? L('aucune')}{e.grant ? <> · {L('accord du dirigeant')}</> : null}</small></td><td>{L(e.summary)}</td></tr>)}</tbody>
       </table></div>
       <pre className="c5-code" style={{ overflowX: 'auto' }}><code>{SAMPLE}</code></pre>
     </section>
