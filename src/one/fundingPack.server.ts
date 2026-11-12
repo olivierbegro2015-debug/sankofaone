@@ -115,7 +115,7 @@ export async function buildPitchDeck(b: PackBusiness, v: FundingValues, lang: Fu
   };
   const textSlide = (title: string, blocks: [string, string][]) => {
     const p = slide(title); let y = H - 130;
-    for (const [h, body] of blocks) { if (!body.trim()) continue; if (h) { p.drawText(t(h), { x: 56, y: y - 14, size: 14, font: bold, color: GOLD }); y -= 24; } y = para(p, body, { x: 56, y, width: W - 112, font, size: 15, maxLines: Math.max(2, Math.floor((y - 60) / 21 / blocks.length) + 1) }) - 14; }
+    for (const [h, body] of blocks) { if (!body.trim()) continue; if (h) { p.drawText(t(h), { x: 56, y: y - 14, size: 14, font: bold, color: GOLD }); y -= 24; } y = para(p, body, { x: 56, y, width: W - 112, font, size: 18, maxLines: Math.max(2, Math.floor((y - 60) / 25 / blocks.length) + 1) }) - 14; }
   };
   // Cover
   const cover = pdf.addPage([W, H]); n++;
