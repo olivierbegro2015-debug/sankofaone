@@ -9,9 +9,10 @@ export const Route = createFileRoute('/api/public/jobs/activity-emails')({
         const authFailure = await authenticateCronRequest(request);
         if (authFailure) return authFailure;
         const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
-        const { runAppointmentReminders } = await import('@/one/email/activityEmails.server');
+        const { runAppointmentReminders, purgeEmailLog } = await import('@/one/email/activityEmails.server');
         try {
           const reminders = await runAppointmentReminders(supabaseAdmin);
+          await purgeEmailLog(supabaseAdmin);
           return Response.json({ success: true, reminders });
         } catch (e) {
           console.error('appointment reminders', (e as Error).message);

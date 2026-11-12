@@ -79,3 +79,10 @@ export async function runAppointmentReminders(db: Db, opts: { limit?: number; no
   }
   return counts;
 }
+
+/** Send log kept 12 months (anti-duplicate and support), then deleted. Choices are kept until changed or account deletion. */
+export const EMAIL_LOG_RETENTION_DAYS = 365;
+export async function purgeEmailLog(db: Db, nowMs = Date.now()) {
+  const { error } = await db.from('email_notification_log').delete().lt('created_at', new Date(nowMs - EMAIL_LOG_RETENTION_DAYS * 86400_000).toISOString());
+  if (error) throw new Error(`email log purge failed: ${error.code}`);
+}
