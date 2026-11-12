@@ -72,8 +72,10 @@ describe('e-TribCom (greffe d’Abidjan)', () => {
 });
 
 describe('langue de l’interface par pays', () => {
-  it('suit la langue officielle du pays sauf choix fait sur ce même pays', () => {
-    expect(resolveUiLang('ET', 'fr', 'CI')).toBe('en');
+  it('suit la langue choisie par le client partout, sinon la langue officielle du pays', () => {
+    expect(resolveUiLang('ET', 'fr', 'CI')).toBe('fr');
+    expect(resolveUiLang('AO', 'ar', 'CI')).toBe('ar');
+    expect(resolveUiLang('BW', null, null)).toBe('en');
     expect(resolveUiLang('CV', null, null)).toBe('pt');
     expect(resolveUiLang('ET', 'fr', 'ET')).toBe('fr');
     expect(resolveUiLang(undefined, 'es', null)).toBe('es');

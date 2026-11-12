@@ -5,12 +5,11 @@ import { setAppLang } from './appI18n';
 const LANG_KEY = 'sankofa-lang';
 const LANG_COUNTRY_KEY = 'sankofa-lang-country';
 
-/** Language to show for a country: the visitor's explicit choice made on that same country, otherwise its official language. */
-export function resolveUiLang(country: string | undefined, stored: string | null, storedCountry: string | null): UiLang {
+/** Language to show: the visitor's explicit choice wins everywhere (a French- or Arabic-speaking client may live in an English- or Portuguese-speaking country); without a choice, the country's official language. */
+export function resolveUiLang(country: string | undefined, stored: string | null, _storedCountry?: string | null): UiLang {
+  if (isUiLang(stored)) return stored;
   const c = country && /^[A-Za-z]{2}$/.test(country) ? country.toUpperCase() : undefined;
-  if (!c) return isUiLang(stored) ? stored : 'fr';
-  if (isUiLang(stored) && storedCountry?.toUpperCase() === c) return stored;
-  return officialUiLang(c);
+  return c ? officialUiLang(c) : 'fr';
 }
 
 /**
