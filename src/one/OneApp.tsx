@@ -192,7 +192,7 @@ export default function OneApp() {
     } catch (e) { setError((e as Error).message); }
   }
 
-  if (initializing) return <div className="c5 c5-boot" role="status"><img src={sidebarLogo} alt="Sankofa One" width={1146} height={226} /><p>{L('Ouverture de ton espace…')}</p></div>;
+  if (initializing) return <div className="c5 c5-boot" role="status" aria-label="Sankofa One"><img src={sidebarLogo} alt="Sankofa One" width={1146} height={226} /></div>;
   if (waGate !== null && smsGate === null) return <WhatsAppGate phone={waGate.phone} smsFallback={waGate.sms !== null} onUseSms={() => setSmsGate(waGate.sms)} onLogout={() => { setWaGate(null); void supabase.auth.signOut(); }} onDone={() => { setWaGate(null); setInitializing(true); void loadSession().catch(() => setSession(null)).finally(() => setInitializing(false)); }} />;
   if (smsGate !== null) return <SmsGate phone={smsGate} onLogout={() => { setSmsGate(null); setWaGate(null); void supabase.auth.signOut(); }} onDone={() => { setSmsGate(null); setWaGate(null); setInitializing(true); void loadSession().catch(() => setSession(null)).finally(() => setInitializing(false)); }} />;
   if (!session) return <Welcome />;

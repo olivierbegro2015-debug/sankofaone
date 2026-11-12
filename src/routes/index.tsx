@@ -1,9 +1,13 @@
 import { createFileRoute, ClientOnly } from '@tanstack/react-router';
 import { lazy, Suspense } from 'react';
+import logo from '@/assets/sankofa-one-logo-bright.png';
+import { getVisitorCountry } from '@/one/geo.functions';
 
 const OneApp = lazy(() => import('../one/OneApp'));
 
 export const Route = createFileRoute('/')({
+  // Visitor's country from the edge network (no personal data), so anonymous visitors go straight to their country page.
+  loader: async () => ({ geo: await getVisitorCountry().catch(() => null) }),
   head: () => ({
     meta: [
       { title: 'Sankofa One — Ton entreprise, un seul espace' },
@@ -17,7 +21,23 @@ export const Route = createFileRoute('/')({
   component: Index,
 });
 
-const Boot = () => <div className="one-boot" role="status"><span className="one-wordmark">SANKOFA <b>one</b></span><p>Ouverture de ton espace…</p></div>;
+/**
+ * Runs as soon as the page's HTML is read, before the application loads: a visitor without a session
+ * (and without a link that targets the client space) is sent straight to their country page.
+ * Framed previews keep their session in the editor, so they use the normal in-app flow instead.
+ */
+export function homeRedirectScript(geo: string | null): string {
+  const code = geo && /^[A-Z]{2}$/.test(geo) ? geo : '';
+  return `(function(){try{var l=location;if(window.top!==window||l.pathname!=='/'||l.search||l.hash)return;for(var i=0;i<localStorage.length;i++){if(/^sb-.*-auth-token$/.test(localStorage.key(i)||''))return;}var c=${JSON.stringify(code)};if(!c){try{c=sessionStorage.getItem('sankofa.country')||''}catch(e){}}if(!/^[A-Z]{2}$/.test(c))c='CI';l.replace('/pays/'+c.toLowerCase());}catch(e){}})();`;
+}
+
+function Boot() {
+  const { geo } = Route.useLoaderData();
+  return <div className="c5 c5-boot" role="status" aria-label="Sankofa One" style={{ minHeight: '100vh', display: 'grid', placeContent: 'center' }}>
+    <script dangerouslySetInnerHTML={{ __html: homeRedirectScript(geo) }} />
+    <img src={logo} alt="Sankofa One" width={1146} height={226} style={{ width: 220, height: 'auto' }} />
+  </div>;
+}
 
 function Index() {
   return <ClientOnly fallback={<Boot />}><Suspense fallback={<Boot />}><OneApp /></Suspense></ClientOnly>;
