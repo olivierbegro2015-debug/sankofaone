@@ -58,10 +58,10 @@ export function AdminView() {
   const active = queue.filter(i => classify(i) !== 'DONE');
   const count = counters(queue);
   const shown = (filter === 'ALL' ? active : queue.filter(i => classify(i) === filter));
-  const tabs = [['queue', 'File des dossiers'], ['packs', 'Country Packs'], ['stats', 'Statistiques'], ['funnel', 'Entonnoir'], ['matrix', 'Pays × services'], ['partners', 'Partenaires'], ['supervision', 'Supervision'], ['integrations', 'Connexions & API'], ['security', 'Sécurité WhatsApp']] as const;
+  const tabs = [['queue', 'File des dossiers'], ['packs', 'Packs pays'], ['stats', 'Statistiques'], ['funnel', 'Entonnoir'], ['matrix', 'Pays × services'], ['partners', 'Partenaires'], ['supervision', 'Supervision'], ['integrations', 'Connexions & API'], ['security', 'Sécurité WhatsApp']] as const;
 
   return <section className="c5-bo" aria-label="Administration Legalis Africa">
-    <C5Head eyebrow={L('Back-office · Legalis Africa')} title={tab === 'packs' ? L('Country Packs — 54 pays') : L('Centre opérateur')} sub={tab === 'packs' ? L('Les règles nationales sont activées seulement après validation juridique, sources officielles et version datée.') : L('Les dossiers sont classés par priorité, pays et niveau de vérification.')} />
+    <C5Head eyebrow={L('Back-office · Legalis Africa')} title={tab === 'packs' ? L('Packs pays — 54 pays') : L('Centre opérateur')} sub={tab === 'packs' ? L('Les règles nationales sont activées seulement après validation juridique, sources officielles et version datée.') : L('Les dossiers sont classés par priorité, pays et niveau de vérification.')} />
     <div className="c5-auth-tabs" role="tablist" aria-label={L('Rubriques')}>{tabs.map(([id, label]) => <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{L(label)}</button>)}</div>
     {error && <div className="one-r-error" role="alert">{error}</div>}
     {notice && <div className="one-r-success" role="status"><Check size={16} />{notice}</div>}
