@@ -9,6 +9,8 @@ export const AI_DAILY_LIMITS = {
   receipt_ocr: 40,      // receipt readings per account
   contract_review: 10,  // contract analyses per account
   translate: 400,       // country-text translations, whole platform (cache misses only)
+  eentreprenant_guide_ip: 20,  // public e-Entreprenant guide, per hashed IP
+  eentreprenant_guide: 3000,   // public e-Entreprenant guide, whole platform
 } as const;
 export type AiFeature = keyof typeof AI_DAILY_LIMITS;
 

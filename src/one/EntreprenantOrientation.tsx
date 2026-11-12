@@ -51,7 +51,7 @@ export function EntreprenantOrientation({ initialCountry = 'CI', onPrepare, onCh
           ? <button key={alt.form} type="button" className="c5-btn secondary small" onClick={() => onChooseForm(alt.form, a)}>{L(alt.label)}</button>
           : <a key={alt.form} className="c5-btn secondary small" href={`/simulateur?pays=${complete.country}`}>{L(alt.label)}</a>)}</div></>}
       <div className="c5-actions">
-        {canPrepare(result) && <button type="button" className="c5-btn" onClick={() => onPrepare(complete)}>{L(prepareLabel ?? 'Préparer mon dossier')} <ArrowRight size={16} /></button>}
+        {canPrepare(result) && <button type="button" className="c5-btn" onClick={() => onPrepare(complete)}>{L(prepareLabel ?? 'Continuer vers e-Entreprenant')} <ArrowRight size={16} /></button>}
         <a className="c5-btn secondary" href={COMPANY.whatsapp} target="_blank" rel="noopener noreferrer"><MessageCircle size={16} />{L('Parler à un conseiller')}</a>
         <button type="button" className="c5-btn secondary" onClick={() => go(0)}><ArrowLeft size={16} />{L('Modifier mes réponses')}</button>
       </div>
