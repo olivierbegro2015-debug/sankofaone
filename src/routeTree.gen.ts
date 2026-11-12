@@ -34,6 +34,7 @@ import { Route as SignerTokenRouteImport } from './routes/signer.$token'
 import { Route as SuiviTokenRouteImport } from './routes/suivi.$token'
 import { Route as ApiPublicJoonapayWebhookRouteImport } from './routes/api/public/joonapay-webhook'
 import { Route as ApiPublicEtribcomWebhookRouteImport } from './routes/api/public/etribcom/webhook'
+import { Route as ApiPublicJobsActivityEmailsRouteImport } from './routes/api/public/jobs/activity-emails'
 import { Route as ApiPublicJobsApiWebhooksRouteImport } from './routes/api/public/jobs/api-webhooks'
 import { Route as ApiPublicJobsFiscalCalendarRouteImport } from './routes/api/public/jobs/fiscal-calendar'
 import { Route as ApiPublicV1SplatRouteImport } from './routes/api/public/v1/$'
@@ -169,6 +170,12 @@ const ApiPublicEtribcomWebhookRoute =
     path: '/api/public/etribcom/webhook',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicJobsActivityEmailsRoute =
+  ApiPublicJobsActivityEmailsRouteImport.update({
+    id: '/api/public/jobs/activity-emails',
+    path: '/api/public/jobs/activity-emails',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicJobsApiWebhooksRoute =
   ApiPublicJobsApiWebhooksRouteImport.update({
     id: '/api/public/jobs/api-webhooks',
@@ -235,6 +242,7 @@ export interface FileRoutesByFullPath {
   '/pays/': typeof PaysIndexRoute
   '/api/public/joonapay-webhook': typeof ApiPublicJoonapayWebhookRoute
   '/api/public/etribcom/webhook': typeof ApiPublicEtribcomWebhookRoute
+  '/api/public/jobs/activity-emails': typeof ApiPublicJobsActivityEmailsRoute
   '/api/public/jobs/api-webhooks': typeof ApiPublicJobsApiWebhooksRoute
   '/api/public/jobs/fiscal-calendar': typeof ApiPublicJobsFiscalCalendarRoute
   '/api/public/v1/$': typeof ApiPublicV1SplatRoute
@@ -269,6 +277,7 @@ export interface FileRoutesByTo {
   '/pays': typeof PaysIndexRoute
   '/api/public/joonapay-webhook': typeof ApiPublicJoonapayWebhookRoute
   '/api/public/etribcom/webhook': typeof ApiPublicEtribcomWebhookRoute
+  '/api/public/jobs/activity-emails': typeof ApiPublicJobsActivityEmailsRoute
   '/api/public/jobs/api-webhooks': typeof ApiPublicJobsApiWebhooksRoute
   '/api/public/jobs/fiscal-calendar': typeof ApiPublicJobsFiscalCalendarRoute
   '/api/public/v1/$': typeof ApiPublicV1SplatRoute
@@ -304,6 +313,7 @@ export interface FileRoutesById {
   '/pays/': typeof PaysIndexRoute
   '/api/public/joonapay-webhook': typeof ApiPublicJoonapayWebhookRoute
   '/api/public/etribcom/webhook': typeof ApiPublicEtribcomWebhookRoute
+  '/api/public/jobs/activity-emails': typeof ApiPublicJobsActivityEmailsRoute
   '/api/public/jobs/api-webhooks': typeof ApiPublicJobsApiWebhooksRoute
   '/api/public/jobs/fiscal-calendar': typeof ApiPublicJobsFiscalCalendarRoute
   '/api/public/v1/$': typeof ApiPublicV1SplatRoute
@@ -340,6 +350,7 @@ export interface FileRouteTypes {
     | '/pays/'
     | '/api/public/joonapay-webhook'
     | '/api/public/etribcom/webhook'
+    | '/api/public/jobs/activity-emails'
     | '/api/public/jobs/api-webhooks'
     | '/api/public/jobs/fiscal-calendar'
     | '/api/public/v1/$'
@@ -374,6 +385,7 @@ export interface FileRouteTypes {
     | '/pays'
     | '/api/public/joonapay-webhook'
     | '/api/public/etribcom/webhook'
+    | '/api/public/jobs/activity-emails'
     | '/api/public/jobs/api-webhooks'
     | '/api/public/jobs/fiscal-calendar'
     | '/api/public/v1/$'
@@ -408,6 +420,7 @@ export interface FileRouteTypes {
     | '/pays/'
     | '/api/public/joonapay-webhook'
     | '/api/public/etribcom/webhook'
+    | '/api/public/jobs/activity-emails'
     | '/api/public/jobs/api-webhooks'
     | '/api/public/jobs/fiscal-calendar'
     | '/api/public/v1/$'
@@ -443,6 +456,7 @@ export interface RootRouteChildren {
   PaysIndexRoute: typeof PaysIndexRoute
   ApiPublicJoonapayWebhookRoute: typeof ApiPublicJoonapayWebhookRoute
   ApiPublicEtribcomWebhookRoute: typeof ApiPublicEtribcomWebhookRoute
+  ApiPublicJobsActivityEmailsRoute: typeof ApiPublicJobsActivityEmailsRoute
   ApiPublicJobsApiWebhooksRoute: typeof ApiPublicJobsApiWebhooksRoute
   ApiPublicJobsFiscalCalendarRoute: typeof ApiPublicJobsFiscalCalendarRoute
   ApiPublicV1SplatRoute: typeof ApiPublicV1SplatRoute
@@ -629,6 +643,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicEtribcomWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jobs/activity-emails': {
+      id: '/api/public/jobs/activity-emails'
+      path: '/api/public/jobs/activity-emails'
+      fullPath: '/api/public/jobs/activity-emails'
+      preLoaderRoute: typeof ApiPublicJobsActivityEmailsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/jobs/api-webhooks': {
       id: '/api/public/jobs/api-webhooks'
       path: '/api/public/jobs/api-webhooks'
@@ -707,6 +728,7 @@ const rootRouteChildren: RootRouteChildren = {
   PaysIndexRoute: PaysIndexRoute,
   ApiPublicJoonapayWebhookRoute: ApiPublicJoonapayWebhookRoute,
   ApiPublicEtribcomWebhookRoute: ApiPublicEtribcomWebhookRoute,
+  ApiPublicJobsActivityEmailsRoute: ApiPublicJobsActivityEmailsRoute,
   ApiPublicJobsApiWebhooksRoute: ApiPublicJobsApiWebhooksRoute,
   ApiPublicJobsFiscalCalendarRoute: ApiPublicJobsFiscalCalendarRoute,
   ApiPublicV1SplatRoute: ApiPublicV1SplatRoute,
