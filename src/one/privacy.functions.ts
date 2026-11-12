@@ -105,7 +105,7 @@ export const exportMyData = createServerFn({ method: 'POST' })
         rows('whatsappAlerts', () => t('whatsapp_alert_outbox').select('id,business_id,module,alert_type,lang,params,status,delivery_status,created_at,sent_at').eq('user_id', uid).order('id')),
         rows('whatsappLogin', () => t('wa_identities').select('phone_e164,country,created_at,last_login_at').eq('user_id', uid).order('created_at')),
         rows('signatureRequests', () => t('signature_requests').select('id,business_id,title,status,created_at').eq('created_by', uid).order('id')),
-        rows('signatures', () => t('signature_signers').select('request_id,position,name,email,status,signed_at,signed_document_id').in('request_id', []).order('request_id')).catch(() => []),
+        Promise.resolve([] as Record<string, unknown>[]),
         rows('documentShares', () => t('document_shares').select('id,document_id,recipient,expires_at,download_count,revoked_at,created_at').eq('created_by', uid).order('id')),
         rows('referrals', () => t('referrals').select('id,status,created_at,rewarded_at').or(`referrer_id.eq.${uid},referred_id.eq.${uid}`).order('id')),
         email ? rows('newsletter', () => t('newsletter_subscribers').select('email,consent_at,created_at').eq('email', email).order('email')) : Promise.resolve([]),
