@@ -3,6 +3,7 @@
 import { evidenceLabels } from '../compliance';
 import { formality } from '../countryFormalities';
 import type { DocumentItem, RecordItem } from '../types';
+import { isStructure, structureView } from '../legalStructures';
 import { ENTREPRENANT_FORM, authorizationRequired, isPhoneNumber, personalPhoneRequired, type Answers } from '../entrepreneurStatus';
 
 export type PieceStatus = 'PROVIDED' | 'TO_PROVIDE' | 'TO_CONFIRM' | 'SANKOFA';
@@ -25,6 +26,14 @@ export function expressPieces(country: string, legalForm: string, data: Record<s
   if (legalForm === ENTREPRENANT_FORM) return entreprenantPieces(data, documents, country);
   const f = formality(country);
   const pieces: Piece[] = [{ key: 'identityDocumentId', label: 'Pièce d’identité', detail: f.id, status: has('identityDocumentId') ? 'PROVIDED' : 'TO_PROVIDE', personal: true, uploadable: true }];
+  // SCI, GIE, succursale, bureau de représentation: sourced checklist per country; only the ID blocks the dossier.
+  if (isStructure(legalForm)) {
+    const v = structureView(legalForm, country);
+    pieces.push({ key: 'constitutionDocumentId', label: legalForm === 'GIE' ? 'Contrat constitutif et actes' : legalForm === 'SCI' ? 'Statuts et autres actes' : 'Décision d’ouverture et actes', status: has('constitutionDocumentId') ? 'PROVIDED' : 'SANKOFA', personal: false, uploadable: true });
+    pieces.push({ key: 'seatDocumentId', label: 'Justificatif du siège / domiciliation', status: has('seatDocumentId') ? 'PROVIDED' : 'TO_CONFIRM', personal: false, uploadable: true });
+    (v?.pieces ?? []).slice(1).forEach((label, i) => pieces.push({ key: `structure:${i}`, label, detail: v?.status === 'CONFIRMED' ? 'Liste publiée par le guichet' : 'À confirmer avec le guichet national', status: 'TO_CONFIRM', personal: false, uploadable: false }));
+    return pieces;
+  }
   if (country !== 'CI') {
     // Verified national formalities: Sankofa prepares the constitutive acts; the desk may ask for national extras.
     if (legalForm !== 'EI') pieces.push({ key: 'constitutionDocumentId', label: 'Statuts et autres actes', detail: f.acts, status: has('constitutionDocumentId') ? 'PROVIDED' : 'SANKOFA', personal: false, uploadable: true });
