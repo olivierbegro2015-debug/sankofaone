@@ -206,7 +206,7 @@
   .c5-top { padding: 0 14px; height: 62px; }
   .c5-brand img { height: 34px; max-width: 46vw; }
   .c5-top-right .c5-hide-sm { display: none; }
-  .c5-top-right .c5-lang-sm { display: inline-block; padding: 7px 6px; font-weight: 800; min-width: 0; }
+  .c5-top-right .c5-lang-sm { display: inline-block; appearance: none; -webkit-appearance: none; background-image: none; padding: 8px 10px; min-width: 40px; text-align: center; text-align-last: center; font-weight: 800; font-size: 12.5px; cursor: pointer; }
   .c5-top-right { gap: 6px; min-width: 0; }
   .c5-rows .c5-row { flex-wrap: wrap; }
   .c5-menu-btn { display: grid; }
@@ -423,3 +423,7 @@
 .eent-chat > .c5-btn.secondary { justify-self: start; }
 .eent-msg .c5-link-inline { display: inline-flex; align-items: center; gap: 4px; justify-self: start; }
 .eent-site { align-self: center; font-size: 13px; font-weight: 700; color: var(--c5-muted, var(--c5-ink)); }
+@media (max-width: 400px) {
+  .c5-top { padding: 0 10px; }
+  .c5-brand img { max-width: 38vw; }
+}
