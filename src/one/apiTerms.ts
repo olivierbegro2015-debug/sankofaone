@@ -1004,7 +1004,7 @@ addTranslations({
 "Política de privacidade",
 "Política de privacidad",
 "سياسة الخصوصية"
-]
+],
 "Envoyer des prospects à Sankofa One (la personne accepte elle-même)": ["Send leads to Sankofa One (the person accepts for themselves)",
 "Enviar potenciais clientes para Sankofa One (a própria pessoa aceita)",
 "Enviar clientes potenciales a Sankofa One (la persona acepta por sí misma)",

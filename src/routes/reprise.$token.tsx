@@ -45,7 +45,7 @@ function Reprise() {
     try {
       const a = await request<{ kind: 'LEAD' | 'DOSSIER'; country: string; activity?: string; city?: string; intent?: Intent | null; campaign?: string }>('/v2/api-submissions/accept', { method: 'POST', body: JSON.stringify({ token, consent, contact, shareProgress: share }) });
       if (a.kind === 'LEAD') {
-        updateIntake({ channel: 'partner', campaign: a.campaign, country: a.country, ...(a.intent ? { intent: a.intent } : {}) });
+        updateIntake({ channel: 'partner', country: a.country, ...(a.campaign ? { campaign: a.campaign } : {}), ...(a.intent ? { intent: a.intent } : {}) });
         try { sessionStorage.setItem('sankofa.country', a.country); sessionStorage.setItem('sankofa.invite', JSON.stringify({ activity: a.activity, city: a.city })); } catch { /* ignore */ }
       }
       window.location.href = '/';
