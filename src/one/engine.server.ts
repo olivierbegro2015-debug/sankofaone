@@ -24,6 +24,7 @@ import { toCsv } from './csv';
 import { CAPABILITY_VERSION } from './countryCapability';
 import { cepiciConfigured, cepiciSubmit } from './cepici.server';
 import { alertFor } from './alerts';
+import { notifyUsers, type WaAlert } from './notify.server';
 import { dossierChecks, ENTREPRENANT_CLIENT_FIELDS, EVIDENCE_FIELDS, WORKFLOW_FIELDS, evidenceError } from './compliance';
 import { contactError } from './v5/express';
 import { LEASE_FIELDS, SEAT_DOC_FIELDS, SEAT_FIELDS, seatFieldsError, seatInputKey, seatPlanBlockers } from './seatPlan';
@@ -225,10 +226,12 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
     return { user: actor, businesses: await businessesFor(), mode: 'development', isAdmin: Boolean(isAdmin), isPartner: partner?.status === 'APPROVED' };
   }
 
-  const notifyOwners = async (businessId: string, title: string, body: string) => {
+  /** In-app notification to the owners; with `alert`, also a WhatsApp alert for clients who enabled that module. */
+  const notifyOwners = async (businessId: string, title: string, body: string, alert?: WaAlert) => {
     const owners = await q(db.from('memberships').select('user_id').eq('business_id', businessId).eq('role', 'OWNER')) as Row[];
     if (!owners.length) return;
-    await q(db.from('notifications').insert(owners.map(o => ({ user_id: o.user_id, business_id: businessId, title, body }))));
+    try { await notifyUsers(db, owners.map(o => String(o.user_id)), { businessId, title, body, ...(alert ? { alert } : {}) }); }
+    catch (e) { console.error('notify owners', (e as Error).message); fail(500, 'INTERNAL_ERROR', 'Une erreur interne empêche cette opération.'); }
   };
   /** Server-side funnel milestone (V5.1 § 11): PII-free, deduplicated per journey and event. */
   const funnelEvent = async (businessId: string, event: string) => { try { await funnelEventUnsafe(businessId, event); } catch (e) { console.error('funnel event', (e as Error).message); } };
@@ -343,7 +346,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
             const rows = await q(db.from('service_orders').update({ status: to, updated_at: now() }).eq('id', parts[2]).eq('partner_user_id', actor.id).eq('status', from).select('*')) as Row[];
             if (!rows.length) fail(409, 'INVALID_STATE', 'Cette commande ne peut pas passer à cette étape.');
             await audit(rows[0].business_id, to === 'ACCEPTED' ? 'SERVICE_ORDER_ACCEPTED' : 'SERVICE_ORDER_DELIVERED', rows[0].id);
-            await notifyOwners(rows[0].business_id, to === 'ACCEPTED' ? 'Commande acceptée' : 'Prestation livrée', `« ${rows[0].title} » : ${to === 'ACCEPTED' ? 'l’expert a accepté ta commande.' : 'l’expert indique avoir livré la prestation.'}`);
+            await notifyOwners(rows[0].business_id, to === 'ACCEPTED' ? 'Commande acceptée' : 'Prestation livrée', `« ${rows[0].title} » : ${to === 'ACCEPTED' ? 'l’expert a accepté ta commande.' : 'l’expert indique avoir livré la prestation.'}`, { type: 'order_update', params: [rows[0].title, to === 'ACCEPTED' ? 'acceptée' : 'livrée'], key: `${rows[0].id}:${to}` });
             return toOrder(rows[0]);
           }
         }
@@ -373,7 +376,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
             const updated = await q(db.from('expert_appointments').update({ status: 'CONFIRMED', partner_user_id: actor.id, scheduled_at: slot, fee_fcfa: fee, booking_fee_fcfa: bookingFee(fee), partner_note: note, updated_at: now() }).eq('id', appt.id).eq('status', 'REQUESTED').select('id')) as Row[];
             if (!updated.length) fail(409, 'NOT_AVAILABLE', 'Un autre expert vient d’accepter cette demande.');
             await audit(appt.business_id, 'APPOINTMENT_CONFIRMED', appt.id);
-            await notifyOwners(appt.business_id, 'Rendez-vous confirmé', `Ton rendez-vous avec un expert est fixé au ${new Date(slot).toLocaleString('fr-FR', { timeZone: 'Africa/Abidjan' })}.`);
+            await notifyOwners(appt.business_id, 'Rendez-vous confirmé', `Ton rendez-vous avec un expert est fixé au ${new Date(slot).toLocaleString('fr-FR', { timeZone: 'Africa/Abidjan' })}.`, { type: 'appointment_confirmed', params: [new Date(slot).toLocaleString('fr-FR', { timeZone: 'Africa/Abidjan', dateStyle: 'short', timeStyle: 'short' })], key: `${appt.id}:${slot}` });
             return { ok: true };
           }
           if (parts[3] === 'done') {
@@ -628,7 +631,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         const row = await q(db.from('records').update({ status: 'DEPOSIT_REPORTED', data: { ...current.data, ...patch }, updated_at: now() }).eq('id', current.id).eq('business_id', businessId).eq('status', current.status).eq('revision', current.revision).select('*').maybeSingle());
         if (!row) fail(409, 'CONCURRENT_UPDATE', 'Ce dossier a changé. Actualise avant de réessayer.');
         await audit(businessId, 'FORMALIZATION_DEPOSIT_REPORTED', current.id);
-        await notifyOwners(businessId, 'Dossier déposé au CEPICI', `Référence de dépôt : ${receipt.reference}.`);
+        await notifyOwners(businessId, 'Dossier déposé au CEPICI', `Référence de dépôt : ${receipt.reference}.`, { type: 'dossier_deposited', params: [receipt.reference], key: `${businessId}:${receipt.reference}` });
         return toRecord(row as Row);
       }
       if (parts[1] === 'dossier' && method === 'POST') {
@@ -661,7 +664,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         if (!row) fail(409, 'CONCURRENT_UPDATE', 'Ce dossier a changé. Actualise avant de réessayer.');
         await audit(businessId, `FORMALIZATION_${action}`, current.id);
         if (action === 'OFFICIAL_PROOF_RECORDED') await funnelEvent(businessId, 'official_proof_verified');
-        await notifyOwners(businessId, action === 'DEPOSIT_REPORTED' ? 'Dépôt documenté par Legalis Africa' : isRegistrationClaim(current) ? 'Immatriculation confirmée par Legalis Africa' : 'Preuve externe contrôlée par Legalis Africa', isRegistrationClaim(current) ? 'Ton certificat a été vérifié auprès de l’autorité. Tu peux maintenant choisir ton abonnement.' : 'Le suivi et la pièce source vérifiée sont disponibles dans ton dossier.');
+        await notifyOwners(businessId, action === 'DEPOSIT_REPORTED' ? 'Dépôt documenté par Legalis Africa' : isRegistrationClaim(current) ? 'Immatriculation confirmée par Legalis Africa' : 'Preuve externe contrôlée par Legalis Africa', isRegistrationClaim(current) ? 'Ton certificat a été vérifié auprès de l’autorité. Tu peux maintenant choisir ton abonnement.' : 'Le suivi et la pièce source vérifiée sont disponibles dans ton dossier.', action === 'DEPOSIT_REPORTED' ? { type: 'dossier_deposited', params: [String(current.data['depositReference'] ?? current.title)], key: `${current.id}:deposit` } : { type: 'official_proof', params: [current.title], key: `${current.id}:proof` });
         return toRecord(row as Row);
       }
       if (parts[1] === 'dossier-documents' && parts[3] && parts[4] === 'download' && method === 'GET') {
@@ -1323,15 +1326,15 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
       await audit(bid, isRevocation ? 'FINANCING_CONSENT_REVOKED' : `${kind.toUpperCase()}_${status !== current.status ? status : 'UPDATED'}`, current.id);
       if (finalStatus !== status) await audit(bid, `${kind.toUpperCase()}_AUTO_APPROVED`, current.id);
       if (status !== current.status && status !== 'DRAFT') {
-        await notifyOwners(bid, `« ${title} » : ${statusFr[finalStatus] ?? finalStatus}`, `Le statut de ton dossier a été mis à jour dans ton espace Sankofa One.`);
+        await notifyOwners(bid, `« ${title} » : ${statusFr[finalStatus] ?? finalStatus}`, `Le statut de ton dossier a été mis à jour dans ton espace Sankofa One.`, kind === 'formalizations' ? { type: 'dossier_update', params: [title, statusFr[finalStatus] ?? finalStatus], key: `${bid}:${title}:${finalStatus}` } : undefined);
       }
       if (kind === 'contracts' && status === 'IN_REVIEW' && current.status !== 'IN_REVIEW') {
         for (const doc of generated) await audit(bid, doc.action, doc.id);
-        await notifyOwners(bid, 'Ton contrat est rédigé', 'Le contrat PDF est validé automatiquement et prêt à signer dans ton coffre.');
+        await notifyOwners(bid, 'Ton contrat est rédigé', 'Le contrat PDF est validé automatiquement et prêt à signer dans ton coffre.', { type: 'contract_ready', params: [title], key: `${bid}:${title}:contract` });
       }
       if (kind === 'formalizations' && status === 'IN_REVIEW' && current.status !== 'IN_REVIEW') {
         for (const doc of generated) await audit(bid, doc.action, doc.id);
-        await notifyOwners(bid, 'Ton dossier de formalisation est prêt', 'Le dossier PDF généré automatiquement est disponible dans ton coffre de documents.');
+        await notifyOwners(bid, 'Ton dossier de formalisation est prêt', 'Le dossier PDF généré automatiquement est disponible dans ton coffre de documents.', { type: 'documents_ready', params: [title], key: `${bid}:${title}:pack` });
       }
       return toRecord(row as Row);
     }
