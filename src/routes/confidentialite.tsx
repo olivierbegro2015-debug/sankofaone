@@ -40,7 +40,7 @@ function Privacy() {
     <p>Certains serveurs peuvent se trouver hors d’Afrique. Ces prestataires ne reçoivent que ce qui est nécessaire à leur tâche.</p>
 
     <h2>7. Sécurité</h2>
-    <p>Accès contrôlés côté serveur selon l’entreprise et le rôle, codes de connexion par WhatsApp ou SMS, documents et journaux d’actions non modifiables, codes stockés uniquement sous forme d’empreinte.</p>
+    <p>Accès contrôlés côté serveur selon l’entreprise et le rôle, codes de connexion par WhatsApp ou e-mail, documents et journaux d’actions non modifiables, codes stockés uniquement sous forme d’empreinte.</p>
 
     <h2>8. Tes droits</h2>
     <p>Tu peux à tout moment accéder à tes données, les corriger, les télécharger, retirer un consentement, t’opposer à un usage facultatif ou supprimer ton compte. Depuis ton espace : <b>Paramètres → Mes données</b>. Tu peux aussi écrire à <a href={`mailto:${COMPANY.email}`}>{COMPANY.email}</a> et préciser ta demande. En cas de désaccord, tu peux saisir l’ARTCI ou l’autorité de protection des données de ton pays.</p>

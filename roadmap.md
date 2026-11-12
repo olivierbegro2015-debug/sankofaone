@@ -1,5 +1,11 @@
 # Sankofa One — Feuille de route
 
+## 12 novembre (soir)
+- [x] Plus de SMS nulle part (connexion, paramètres, textes).
+- [x] Version mobile : choix de langue visible sur téléphone, bloc pays sans débordement.
+- [x] « Aujourd’hui, tu veux… » et ses 3 cartes en arabe dans les pays arabophones (corrigé ici ; visible sur sankofaone.com après publication).
+- [ ] Connexion WhatsApp Business : reportée par Olivier.
+
 ## Cahier V5.3 — Neuromarketing éthique et UX comportementale — 12 novembre
 - [x] Suggestions adaptées (SANKOFA ADAPT) : choix facultatif dans Mes données, affichage standard par défaut, raison visible, reprise de brouillon plafonnée.
 - [x] Aperçu fictif de Gérer pour les entreprises déjà enregistrées, avant vérification.
@@ -60,7 +66,7 @@
 - [x] Supprimer « pays pilote », « RCCM » à côté de CEPICI et les mentions de prototype (application en production).
 - [x] Kora / Agora → « Contrats » et « Registres de gouvernance ».
 - [x] Couleurs de l'interface selon le pays.
-- [ ] Code SMS en second facteur — écrans et contrôles prêts ; connexion du compte Twilio requise pour envoyer les SMS.
+- [x] SMS abandonné (12 nov.) : plus de code SMS, codes par WhatsApp ou e-mail seulement.
 
 ## Pages et parcours — 7 novembre (2)
 - [x] Assistant affiché « <Nom> IA » ; il se présente avec son seul nom.
