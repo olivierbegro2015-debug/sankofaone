@@ -41,7 +41,7 @@ export function deliverableEmail(email: string | null | undefined, reservedDomai
 const LOCALE: Record<UiLang, string> = { fr: 'fr-FR', en: 'en-GB', pt: 'pt-PT', es: 'es-ES', ar: 'ar' };
 /** Appointment time written in UTC with its zone, so it is never ambiguous across countries. */
 export function formatWhen(iso: string, lang: UiLang): string {
-  return new Intl.DateTimeFormat(LOCALE[lang], { dateStyle: 'full', timeStyle: 'short', timeZone: 'UTC', timeZoneName: 'short' }).format(new Date(iso));
+  return new Intl.DateTimeFormat(LOCALE[lang], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'UTC', timeZoneName: 'short' }).format(new Date(iso));
 }
 
 const MODE: Record<string, Record<UiLang, string>> = {
