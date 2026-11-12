@@ -131,7 +131,7 @@ export function C5Shell({ active, country, onNav, lang, setLang, children, staff
       <div className="c5-top-right">
         <CountryMenu country={country} />
         <select className="c5-select c5-hide-sm" aria-label={L('Langue / Language')} value={lang} onChange={e => { if (isUiLang(e.target.value)) setLang(e.target.value); }}>{UI_LANGS.map(([c, l]) => <option key={c} value={c}>{l}</option>)}</select>
-        <select className="c5-select c5-lang-sm" aria-label={L('Langue / Language')} value={lang} onChange={e => { if (isUiLang(e.target.value)) setLang(e.target.value); }}>{UI_LANGS.map(([c, l]) => <option key={c} value={c} label={c === 'ar' ? 'ع' : c.toUpperCase()}>{l}</option>)}</select>
+        <select className="c5-select c5-lang-sm" aria-label={L('Langue / Language')} value={lang} onChange={e => { if (isUiLang(e.target.value)) setLang(e.target.value); }}>{UI_LANGS.map(([c, l]) => <option key={c} value={c} label={c === 'ar' ? 'عربي' : c.toUpperCase()}>{l}</option>)}</select>
         {topExtra}
         {onAlerts && <button className="c5-iconbtn" aria-label={L('Afficher les notifications')} onClick={onAlerts}><Bell size={17} />{hasAlerts && <i />}</button>}
         {signedIn && onLogout ? <button className="c5-iconbtn" aria-label={L('Se déconnecter')} onClick={onLogout}><LogOut size={17} /></button> : !signedIn && <a className="c5-pill c5-hide-sm" href="/?mode=signin#acces">{L('Connexion')}</a>}
