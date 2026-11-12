@@ -8,6 +8,7 @@ import { L, appLocale, currentAppLang } from './appI18n';
 import { countryPack } from './countries';
 import { FIXED_PEGS_PER_EUR, localTariff, type Rates } from './countryPresentation';
 import { getRates } from './exchange.functions';
+import { trackUx } from './funnelTrack';
 
 /** Same offers in all 54 countries; only the contract feature follows the country's law (never Ivorian law elsewhere). */
 export function planFeatures(features: readonly string[], country: string): string[] {
@@ -33,6 +34,7 @@ export function Subscriptions({ country = 'CI' }: { country?: string }) {
   const [msg, setMsg] = useState('');
   const [rates, setRates] = useState<Rates | null>(null);
   const currency = countryPack(country)?.currency ?? 'XOF';
+  useEffect(() => { trackUx('ux_offer_viewed', { country }); }, [country]);
   useEffect(() => { if (!FIXED_PEGS_PER_EUR[currency]) void getRates().then(setRates).catch(() => {}); }, [currency]);
   const local = currency !== 'XOF' && currency !== 'XAF';
   useEffect(() => { void supabase.from('payments').select('product,status,created_at').in('product', ['TPE', 'PME']).order('created_at', { ascending: false }).then(({ data }) => setHistory(data ?? [])); }, []);
