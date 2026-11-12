@@ -17,7 +17,7 @@ const labels: Record<ResourceKind, { title: string; description: string; add: st
   permits: { title: 'Mes agréments', description: 'Prépare les autorisations propres à ton activité et suis les renouvellements.', add: 'Préparer un agrément', empty: "Identifie les autorisations de ton métier" },
   obligations: { title: 'Mes échéances', description: 'Anticipe tes obligations et conserve leurs justificatifs.', add: 'Ajouter une échéance', empty: "Garde une longueur d’avance" },
   financing: { title: 'Mes dossiers de financement', description: 'Structure ton besoin et prépare les pièces à réunir.', add: 'Préparer un dossier', empty: "Prépare la prochaine étape de ton croissance" },
-  opportunities: { title: 'Mes opportunités', description: 'Transforme tes échanges en prochaines actions concrètes.', add: 'Nouvelle opportunité', empty: "Faites grandir ton activité" },
+  opportunities: { title: 'Mes opportunités', description: 'Transforme tes échanges en prochaines actions concrètes.', add: 'Nouvelle opportunité', empty: "Fais grandir ton activité" },
   registry: { title: 'Registre légal', description: 'Associés, répartition du capital et décisions de la société.', add: 'Nouvelle inscription', empty: 'Inscris tes associés et tes décisions' },
   tickets: { title: 'Mes demandes d’assistance', description: 'Retrouve tes échanges et le suivi de tes demandes.', add: 'Nouvelle demande', empty: "Besoin d’un coup de main ?" },
 };

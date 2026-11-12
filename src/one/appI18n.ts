@@ -386,7 +386,7 @@ const T: Record<string, Row> = {
   "Aucune action correspondante": r("No matching action", "Nenhuma ação correspondente", "Ninguna acción correspondiente", "لا يوجد إجراء مطابق"),
   "Commune, quartier, rue et repère": r("Municipality, neighborhood, street and landmark", "Município, bairro, rua e ponto de referência", "Municipio, barrio, calle y punto de referencia", "البلدية والحي والشارع وعلامة مميزة"),
   "Démarrer le suivi": r("Start tracking", "Iniciar acompanhamento", "Iniciar seguimiento", "بدء المتابعة"),
-  "Faites grandir ton activité": r("Grow your business", "Faça crescer o seu negócio", "Haga crecer su negocio", "نمّ أعمالك"),
+  "Fais grandir ton activité": r("Grow your business", "Faz crescer o teu negócio", "Haz crecer tu negocio", "نمّ أعمالك"),
   "Mes demandes d’assistance": r("My support requests", "Os meus pedidos de assistência", "Mis solicitudes de asistencia", "طلبات الدعم الخاصة بي"),
   "Écriture équilibrée": r("Balanced entry", "Lançamento equilibrado", "Asiento cuadrado", "قيد متوازن"),
   "Document indisponible.": r("Document unavailable.", "Documento indisponível.", "Documento no disponible.", "المستند غير متوفر."),
