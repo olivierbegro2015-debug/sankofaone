@@ -44,24 +44,13 @@ export const setConsent = createServerFn({ method: 'POST' })
     const db = await admin();
     const uid = context.userId;
     const purpose: ConsentPurpose = data.purpose;
-    const now = new Date().toISOString();
-    // Apply the choice where it takes effect, then record it.
-    if (purpose === 'marketing_email') {
-      const email = emailOf(context.claims);
-      if (!email) return { ok: false, message: 'Aucune adresse e-mail sur ce compte.' };
-      const { error } = data.granted
-        ? await db.from('newsletter_subscribers').upsert({ email, consent_at: now }, { onConflict: 'email' })
-        : await db.from('newsletter_subscribers').delete().eq('email', email);
-      if (error) return { ok: false, message: 'Enregistrement impossible. Réessaie.' };
-    }
-    if (purpose === 'whatsapp_updates') {
-      const { data: rows, error } = await db.from('whatsapp_contacts').update({ opted_out_at: data.granted ? null : now, updated_at: now }).eq('user_id', uid).select('wa_id');
-      if (error) return { ok: false, message: 'Enregistrement impossible. Réessaie.' };
-      if (!rows?.length) return { ok: false, message: 'Relie d’abord ton numéro WhatsApp à ton compte.' };
-    }
-    const { error } = await db.from('user_consents').upsert({ user_id: uid, purpose, granted: data.granted, policy_version: PRIVACY_VERSION, updated_at: now });
+    const email = emailOf(context.claims);
+    // One transaction: the effect (newsletter row, WhatsApp STOP), the current choice and its journal entry.
+    const { data: out, error } = await db.rpc('apply_user_consent', { _user: uid, _purpose: purpose, _granted: data.granted, _version: PRIVACY_VERSION, _email: email, _source: 'app' });
     if (error) return { ok: false, message: 'Enregistrement impossible. Réessaie.' };
-    await db.from('consent_events').insert({ user_id: uid, purpose, granted: data.granted, policy_version: PRIVACY_VERSION, source: 'app' });
+    if (out === 'no_email') return { ok: false, message: 'Aucune adresse e-mail sur ce compte.' };
+    if (out === 'no_whatsapp') return { ok: false, message: 'Relie d’abord ton numéro WhatsApp à ton compte.' };
+    if (out !== 'ok') return { ok: false, message: 'Enregistrement impossible. Réessaie.' };
     return { ok: true };
   });
 
