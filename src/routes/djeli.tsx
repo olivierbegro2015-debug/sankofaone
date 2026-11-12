@@ -83,7 +83,7 @@ function DjeliPage() {
   const writeAbout = tu?.writeAbout ?? t.writeAbout, voiceAbout = tu?.voiceAbout ?? t.voiceAbout;
   return <C5Shell active="djeli" country={country} onNav={id => publicNav(id, country)} lang={uiLang} setLang={setUiLang} footer={<div className="c5-footer-wrap"><SiteFooter /></div>}>
     <section className="c5-panel c5-djeli-hero" style={{ ['--one-kente' as string]: flagBand(country) }}>
-      <img src={PERSONA_IMG[who.image]} alt={`${who.name}, ${who.role} (tradition ${who.people})`} width={1024} height={1024} />
+      <img src={PERSONA_IMG[who.image]} alt={`${who.name}, ${who.role} (tradition ${who.people})`} width={640} height={640} loading="lazy" decoding="async" />
       <div lang={official} dir={official === 'ar' ? 'rtl' : undefined}>
         <p className="c5-eyebrow">{t.chip}</p>
         <h1 className="c5-headline">{t.hello} <em>{personaName(country, official)}</em>.</h1>

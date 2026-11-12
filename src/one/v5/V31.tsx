@@ -43,7 +43,7 @@ export function JourneyPath({ current, country }: { current?: number | undefined
 /** Photo hero of the V3.1 model. */
 export function HeroV31({ eyebrow, title, tagline, actions }: { eyebrow?: string; title: ReactNode; tagline: string; actions: ReactNode }) {
   return <section className="v31-hero" aria-label={L('Présentation')}>
-    <img className="v31-hero-img" src={heroImage} alt="" width={1536} height={864} />
+    <img className="v31-hero-img" src={heroImage} alt="" width={1280} height={720} fetchPriority="high" decoding="async" />
     <div className="v31-hero-copy">
       {eyebrow && <p className="v31-hero-eyebrow">{eyebrow}</p>}
       <h1>{title}</h1>
