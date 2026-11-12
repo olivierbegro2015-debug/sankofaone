@@ -21,6 +21,8 @@ export type FunnelReport = {
   byChannel: { key: string; diagnostics: number; businesses: number }[];
   byIntent: { key: string; selected: number; businesses: number }[];
   excludedTests: number;
+  /** V5.3 § 9.1 KPIs with numerators, denominators and small-group masking (added by the engine). */
+  v53?: import('./v53/kpis').Kpi[];
 };
 
 export function funnelReport(input: { events: FunnelEvent[]; businesses: FunnelBusiness[]; formalizations: FunnelRecord[]; payments: FunnelPayment[]; memberships?: FunnelMembership[]; followups?: FunnelFollowup[] }): FunnelReport {
