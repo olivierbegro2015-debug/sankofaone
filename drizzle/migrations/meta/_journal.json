@@ -225,6 +225,13 @@
       "when": 1794495823080,
       "tag": "0031_notifications_dedupe_consents_whatsapp_alerts_partner_api_etrib",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1794497514540,
+      "tag": "0032_v52_precheck_tax_profiles_claims",
+      "breakpoints": true
     }
   ]
 }
