@@ -437,3 +437,5 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] Propriétaire : relier le numéro +225 07 01 96 99 65 à WhatsApp Business (carte de connexion)
 - [ ] Publier pour mettre en ligne ces changements
 - [x] Développer · Bankability : business plan (Word + PDF), pitch deck, teaser, one pager générés depuis les réponses du client
+
+- [ ] WhatsApp Business : connexion bloquée par la limite Meta « nombre maximum d’entreprises » — le propriétaire doit choisir un portefeuille Meta existant (ou en libérer un), puis relancer la connexion.
