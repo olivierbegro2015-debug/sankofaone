@@ -5,7 +5,7 @@ export const COMPANY = {
   rccm: 'CI-GRDBSM-2022-B-8119', registeredOn: '6 septembre 2022',
   seat: 'Grand-Bassam, quartier Mockeyville, Îlot 100, Lot 35, Côte d’Ivoire', postal: '01 BP 4024 Abidjan 01, Côte d’Ivoire',
   email: 'olivier.begro@legalisafrica1.com', phone: '+225 07 77 34 61 36', phoneHref: 'tel:+2250777346136',
-  whatsapp: 'https://wa.me/2250777346136', manager: 'Olivier BEGRO', publisher: 'Olivier BEGRO, Gérant de LEGALIS AFRICA',
+  whatsappNumber: '+225 07 01 96 99 65', whatsapp: 'https://wa.me/2250701969965', manager: 'Olivier BEGRO', publisher: 'Olivier BEGRO, Gérant de LEGALIS AFRICA',
   site: 'https://www.legalisafrica1.com',
 };
 export const SOCIALS = [

@@ -23,7 +23,6 @@ export function RegistrationClaim({ business, records, documents, onRefresh, onD
   if (claim?.status === 'OFFICIAL_PROOF_RECORDED') return null;
   if (claim?.status === 'IN_REVIEW') return <section className="c5-panel c5-claim" aria-live="polite">
     <h2 className="c5-panel-title"><Clock3 size={18} /> {L('Vérification de ton immatriculation en cours')}</h2>
-    <p className="c5-note">{L('L’équipe vérifie ton certificat auprès de l’autorité qui l’a délivré. Tu seras notifié ; tes modules s’ouvrent ensuite avec un abonnement.')}</p>
     <p className="c5-note">{L('Numéro déclaré')} : <strong>{String(claim.data['claimedReference'] ?? '')}</strong></p>
     {claim.data['conflict'] === true && <p className="c5-note" role="status">{L('Ce numéro est déjà revendiqué par un autre compte. L’équipe peut te demander une preuve supplémentaire avant de confirmer ; aucune délégation n’est ouverte pendant ce temps.')}</p>}
   </section>;

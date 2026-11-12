@@ -427,3 +427,12 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Changements de page préchargés au survol + transition courte
 - [x] Sécurité : un compte ne peut plus vérifier les rôles d'un autre compte
 - [ ] Propriétaire : limiter l'audience du site privé à lui seul (Publier → Invite only) si d'autres membres sont dans l'espace de travail
+
+## 12 nov. (17 h) — accès privé, domaine, contacts, encadrés
+- [x] Domaine sankofaone.com (et www) connecté et principal
+- [x] WhatsApp Business +225 07 01 96 99 65 / téléphone +225 07 77 34 61 36
+- [x] Encadrés explicatifs retirés ; menu « Vos espaces » mis en valeur
+- [x] Adresses externes (paiement, WhatsApp, e-TribCom, tâches programmées, API) joignables malgré le site privé
+- [ ] Propriétaire : Publier → « Qui peut voir ton site ? » → Invite only (aujourd’hui tout l’espace de travail a accès)
+- [ ] Propriétaire : relier le numéro +225 07 01 96 99 65 à WhatsApp Business (carte de connexion)
+- [ ] Publier pour mettre en ligne ces changements

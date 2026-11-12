@@ -22,7 +22,6 @@ export function GererDemo({ country }: { country: string }) {
         <div className="c5-row"><span><strong>{L('Caisse')}</strong><small>{L('Entrées et sorties du jour, au même endroit.')}</small></span></div>
         <div className="c5-row"><span><strong>{L('Obligations')}</strong><small>{L('Échéances indicatives — profil fiscal à confirmer.')}</small></span></div>
       </div>
-      <p className="c5-note">{L('Ces outils s’ouvrent une fois ton certificat vérifié par l’équipe et avec un abonnement TPE ou PME. L’identifiant fiscal n’est demandé que pour les fonctions fiscales.')}</p>
     </details>
   </section>;
 }

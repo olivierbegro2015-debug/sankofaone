@@ -43,7 +43,6 @@ function Shared() {
     </div>}
     {r.state === 'ACTIVE' ? <button className="c5-btn" onClick={() => void download()} disabled={busy}><Download size={16} />{busy ? 'Téléchargement…' : 'Télécharger'}</button> : <p role="alert" className="pg-error">{STATE[r.state]}</p>}
     {msg && <p role="status" className="pg-check ok">{msg}</p>}{err && <p role="alert" className="pg-error">{err}</p>}
-    <p className="c5-note">Accès confidentiel réservé au destinataire. Ce partage ne vaut ni certification ni validation officielle du document.</p>
     </section>
   </PublicShell>;
 }

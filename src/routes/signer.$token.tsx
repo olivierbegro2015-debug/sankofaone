@@ -56,7 +56,6 @@ function Signer() {
         {err && <p role="alert" className="pg-error">{err}</p>}
         <button className="c5-btn" disabled={busy || !drawn || !consent || !read} onClick={() => void sign()}><PenLine size={17} />{busy ? 'Signature…' : 'Signer le document'}</button>
       </div>}
-    <p className="c5-note">Signature électronique simple. Les actes exigeant une forme particulière (acte notarié, signature qualifiée) relèvent d’un professionnel habilité.</p>
     </section>
   </PublicShell>;
 }

@@ -132,7 +132,6 @@ function Simulator() {
         <aside className="c5-panel">
           <h2 className="c5-panel-title">{L('Avant de continuer')}</h2>
           {intent === 'ALREADY_OPERATING' && <p className="c5-note">{L('Tu exerces déjà : ce pré-diagnostic t’oriente vers la formalisation de ton activité existante ; il ne détermine pas seul ta situation légale.')}</p>}
-          <p className="c5-note">{result.requiresHumanReview ? L('Un juriste Legalis Africa vérifiera ton cas avant toute démarche.') : L('Cette orientation t’aide à choisir ; elle ne remplace pas une vérification juridique.')}</p>
           {w.frNote && <p className="c5-note">{w.frNote}</p>}
           {est && <><h3 className="c5-panel-title">{w.fees}</h3>
             <label className="c5-field" htmlFor="sim-rent">{L('Loyer mensuel du local')}<input id="sim-rent" type="number" min={0} max={1e12} step={1000} value={rent || ''} placeholder="Ex. 100 000" onChange={e => setRent(Math.min(1e12, Math.max(0, Number(e.target.value) || 0)))} /></label>
