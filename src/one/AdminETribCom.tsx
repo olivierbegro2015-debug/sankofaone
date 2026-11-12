@@ -1,4 +1,5 @@
 // Back-office: partners' API access requests and e-TribCom (Tribunal de commerce d'Abidjan) modification transmissions.
+import '@/one/lot12Terms';
 import { useCallback, useEffect, useState } from 'react';
 import { request } from './api';
 import { L, appLocale } from './appI18n';

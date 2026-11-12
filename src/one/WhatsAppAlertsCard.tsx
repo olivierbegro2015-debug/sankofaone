@@ -1,4 +1,5 @@
 // Client settings: WhatsApp alerts per module used (Créer, Gérer, Sécuriser, Développer).
+import '@/one/lot12Terms';
 import { useEffect, useState } from 'react';
 import { useServerFn } from '@tanstack/react-start';
 import { BellRing } from 'lucide-react';

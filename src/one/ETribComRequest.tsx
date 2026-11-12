@@ -1,4 +1,5 @@
 // Owner, Côte d'Ivoire: ask Legalis Africa to transmit a recorded statutory modification to the Abidjan registry (e-TribCom).
+import '@/one/lot12Terms';
 import { useEffect, useState } from 'react';
 import { Landmark } from 'lucide-react';
 import { request } from './api';

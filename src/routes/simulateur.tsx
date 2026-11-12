@@ -1,3 +1,4 @@
+import '@/one/lot12Terms';
 import { SiteFooter } from '@/one/SiteFooter';
 import { entreprenantOffered } from '@/one/entrepreneurStatus';
 import { createFileRoute, Link } from '@tanstack/react-router';

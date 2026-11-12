@@ -1,4 +1,5 @@
 // Partner space › API: the approved partner's own applications (status, usage, key rotation) and access requests.
+import '@/one/lot12Terms';
 import '@/one/apiTerms';
 import { useEffect, useState } from 'react';
 import { Copy, KeyRound, Plug } from 'lucide-react';

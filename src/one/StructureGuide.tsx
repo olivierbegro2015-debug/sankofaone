@@ -1,4 +1,5 @@
 // Sourced summary of a SCI, GIE, succursale or bureau de représentation for one country (presentation only).
+import '@/one/lot12Terms';
 import { ExternalLink } from 'lucide-react';
 import { L } from './appI18n';
 import { structureView, type StructureCode } from './legalStructures';

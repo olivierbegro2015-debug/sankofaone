@@ -1,3 +1,4 @@
+import '@/one/lot12Terms';
 import './entreprenantTerms';
 import { useEffect, useState } from 'react';
 import { Plus, Sparkles } from 'lucide-react';
