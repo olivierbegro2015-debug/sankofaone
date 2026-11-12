@@ -1,0 +1,45 @@
+// Server-only: account deletion that can be resumed. The request is recorded first; every step is
+// idempotent, and the daily job finishes any deletion interrupted by an error.
+import type { SupabaseClient } from '@supabase/supabase-js';
+
+type Db = SupabaseClient<any>;
+const STEPS: [string, string][] = [
+  ['whatsapp_link_codes', 'user_id'], ['whatsapp_contacts', 'user_id'], ['whatsapp_alert_prefs', 'user_id'], ['whatsapp_alert_outbox', 'user_id'], ['notifications', 'user_id'],
+  ['sms_codes', 'user_id'], ['sms_verified_sessions', 'user_id'], ['sms_second_factors', 'user_id'],
+  ['auth_challenges', 'user_id'], ['auth_factors', 'user_id'], ['user_consents', 'user_id'], ['wa_identities', 'user_id'], ['consent_events', 'user_id'],
+  ['memberships', 'user_id'],
+];
+
+/** Runs (or resumes) the deletion of one account. Returns null on success, else the failed step. */
+export async function runAccountDeletion(db: Db, userId: string, email: string | null): Promise<string | null> {
+  const { data: row } = await db.from('account_deletions').select('attempts, auth_deleted_at').eq('user_id', userId).maybeSingle();
+  const { error: reqErr } = await db.from('account_deletions').upsert({ user_id: userId, email: email || null, attempts: Number(row?.attempts ?? 0) + 1, last_error: null }, { onConflict: 'user_id' });
+  if (reqErr) return 'request';
+  const failed = async (step: string) => { await db.from('account_deletions').update({ last_error: step.slice(0, 200) }).eq('user_id', userId); return step; };
+  if (email && !email.endsWith('@whatsapp.sankofa-one.invalid')) {
+    const { error } = await db.from('newsletter_subscribers').delete().eq('email', email);
+    if (error) return failed('newsletter_subscribers');
+  }
+  // The pseudonymised security journal is kept but detached from the deleted account.
+  { const { error } = await db.from('auth_security_events').update({ user_id: null }).eq('user_id', userId); if (error) return failed('auth_security_events'); }
+  for (const [table, column] of STEPS) {
+    const { error } = await db.from(table as 'notifications').delete().eq(column, userId);
+    if (error) return failed(table);
+  }
+  if (!row?.auth_deleted_at) {
+    const { error } = await db.auth.admin.deleteUser(userId);
+    if (error && error.status !== 404) return failed('auth_user');
+    await db.from('account_deletions').update({ auth_deleted_at: new Date().toISOString() }).eq('user_id', userId);
+  }
+  await db.from('account_deletions').update({ completed_at: new Date().toISOString(), last_error: null, email: null }).eq('user_id', userId);
+  return null;
+}
+
+/** Daily job: finish interrupted deletions (bounded). */
+export async function resumeAccountDeletions(db: Db) {
+  const { data, error } = await db.from('account_deletions').select('user_id, email').is('completed_at', null).lt('attempts', 20).order('requested_at').limit(50);
+  if (error) throw new Error(error.message);
+  let done = 0, failed = 0;
+  for (const r of data ?? []) { if (await runAccountDeletion(db, r.user_id, r.email)) failed++; else done++; }
+  return { resumed: done, stillFailing: failed };
+}
