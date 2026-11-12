@@ -118,7 +118,7 @@ describe('Dossier portable', () => {
     const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map(b => b.toString(16).padStart(2, '0')).join('');
     const db = {
       from: () => ({ select: () => ({ eq: () => ({ in: async () => ({ data: [{ id: ID, name: 'cni.pdf', category: 'Identité', mime_type: 'application/pdf', size: bytes.length, checksum: hash, version: 1, created_at: '2026-11-01', storage_path: 'p' }] }) }) }) }),
-      storage: { from: () => ({ download: async () => ({ data: new Blob([bytes]) }) }) },
+      storage: { from: () => ({ download: async () => ({ data: { arrayBuffer: async () => bytes.buffer.slice(0) } }) }) },
     };
     const result = runPrecheck({ record: rec(full), businessLegalForm: 'SARLU', country: 'CI', documents: [doc(ID, hash)] });
     const out = await buildPortableDossier(db, { id: 'b', name: 'Awa', country: 'CI', legal_form: 'SARLU' }, { id: 'r1', title: 'Création', status: 'DRAFT', data: full }, result);
