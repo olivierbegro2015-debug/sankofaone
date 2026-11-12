@@ -110,7 +110,7 @@ export function Welcome({ country }: { country?: string } = {}) {
     const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
     if (error) throw new Error(frenchAuthError(error.message));
     setOtpSent(true);
-    setInfo('E-mail envoyé : clique sur le lien de connexion qu’il contient, ou saisis ici le code s’il y figure (pense aux spams).');
+    setInfo(L('E-mail envoyé : saisis ici le code à 6 chiffres qu’il contient (pense aux spams).'));
   }
 
   async function submit(event: FormEvent) {
@@ -207,7 +207,7 @@ export function Welcome({ country }: { country?: string } = {}) {
             <label className="c5-field">{w.email}<input id="w-email" type="email" value={email} onChange={e => setEmail(e.target.value)} required maxLength={254} autoComplete="email" disabled={mode === 'otp' && otpSent} placeholder="tu@exemple.ci" /></label>
             {(mode === 'signin' || mode === 'signup') && <label className="c5-field">{w.pass}<PasswordInput id="w-pass" value={password} onChange={e => setPassword(e.target.value)} required minLength={mode === 'signup' ? 8 : 1} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} /></label>}
           </div>
-          {mode === 'otp' && otpSent && <label className="c5-field">{w.codeLbl}<div className="wl-otp"><input id="w-code" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} required inputMode="numeric" pattern="\d{6}" maxLength={6} autoComplete="one-time-code" className="wl-otp-input" /><div className="wl-otp-boxes" aria-hidden="true">{Array.from({ length: 6 }, (_, i) => <span key={i} className={i === Math.min(code.length, 5) ? 'is-current' : ''}>{code[i] ?? ''}</span>)}</div></div></label>}
+          {mode === 'otp' && otpSent && <label className="c5-field c5-code-field">{w.codeLbl}<input id="w-code" className="c5-code-input" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} required inputMode="numeric" pattern="\d{6}" maxLength={6} autoComplete="one-time-code" placeholder="000000" aria-describedby="w-code-help" /><small id="w-code-help">{L('Code à 6 chiffres reçu par e-mail')}</small></label>}
           {error && <div className="one-error" role="alert">{error}</div>}
           {info && <p className="c5-note ok" role="status"><Check size={15} /> {info}</p>}
           <div className="c5-actions">
