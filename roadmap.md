@@ -384,3 +384,4 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Dépôt CEPICI : Côte d'Ivoire uniquement, seulement les pièces du dossier
 - [x] Textes : contrats (contrôle automatique, pas de relecture promise), factures (monnaie et circuit du pays), dates de sources, traductions abonnements ; délai JoonaPay
 - [x] Tests + vérification
+- [ ] Prochain lot de la revue : rappels fiscaux et suivis J7/J30/J90 sans doublon en cas d'exécution simultanée, traitement par pages ; consentements enregistrés en une seule opération ; export « Mes données » complet (pages, accès partenaires) et limité aux entreprises dont on est dirigeant
