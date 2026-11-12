@@ -32,7 +32,7 @@ describe('financing documents pack', () => {
     expect(f.breakEvenRevenue).toBe(15000000);
   });
   it('splits the use of funds into amounts', () => {
-    expect(parseUseOfFunds(base.useOfFunds!)).toEqual([{ label: 'Équipement de cuisine', amount: 6000000 }, { label: 'Véhicule de livraison', amount: 4000000 }]);
+    expect(parseUseOfFunds(base['useOfFunds']!)).toEqual([{ label: 'Équipement de cuisine', amount: 6000000 }, { label: 'Véhicule de livraison', amount: 4000000 }]);
     expect(parseUseOfFunds('Formation du personnel')).toEqual([{ label: 'Formation du personnel', amount: null }]);
   });
   it('builds every document as a readable file', async () => {

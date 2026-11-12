@@ -32,7 +32,7 @@ function wrap(text: string, font: PDFFont, size: number, width: number): string[
   return out;
 }
 /** Draws wrapped text inside a box and returns the y below it; lines beyond maxLines end with an ellipsis. */
-function para(page: PDFPage, text: string, o: { x: number; y: number; width: number; font: PDFFont; size: number; color?: RGB; maxLines?: number; gap?: number }): number {
+function para(page: PDFPage, text: string, o: { x: number; y: number; width: number; font: PDFFont; size: number; color?: RGB; maxLines?: number | undefined; gap?: number }): number {
   let lines = wrap(text, o.font, o.size, o.width);
   if (o.maxLines && lines.length > o.maxLines) { lines = lines.slice(0, o.maxLines); lines[lines.length - 1] = lines[lines.length - 1]!.replace(/\s*\S*$/, '') + '…'; }
   const lh = o.size * (o.gap ?? 1.35); let y = o.y;
@@ -89,7 +89,7 @@ async function newPdf(title: string) {
 }
 
 /** Bars for the three projected revenue years. */
-function revenueBars(page: PDFPage, v: FundingValues, lang: FundingLang, o: { x: number; y: number; w: number; h: number; font: PDFFont; bold: PDFFont; currency?: string }) {
+function revenueBars(page: PDFPage, v: FundingValues, lang: FundingLang, o: { x: number; y: number; w: number; h: number; font: PDFFont; bold: PDFFont; currency?: string | undefined }) {
   const years = projectFinancials(v).years; const max = Math.max(1, ...years.map(y => y.revenue));
   const bw = o.w / 5;
   years.forEach((y, i) => {
@@ -175,7 +175,7 @@ async function a4(title: string, kicker: string, heading: string, sub: string) {
   para(first, sub, { x: 40, y: H - 118, width: W - 80, font, size: 11, color: rgb(0.88, 0.88, 0.92), maxLines: 2 });
   return { pdf, font, bold, W, H, first, page };
 }
-function box(p: PDFPage, o: { x: number; y: number; w: number; title: string; body: string; font: PDFFont; bold: PDFFont; size?: number; maxLines?: number }): number {
+function box(p: PDFPage, o: { x: number; y: number; w: number; title: string; body: string; font: PDFFont; bold: PDFFont; size?: number; maxLines?: number | undefined }): number {
   p.drawText(t(o.title.toUpperCase()), { x: o.x, y: o.y - 10, size: 9, font: o.bold, color: GOLD });
   p.drawRectangle({ x: o.x, y: o.y - 15, width: 28, height: 2, color: GOLD });
   return para(p, o.body, { x: o.x, y: o.y - 22, width: o.w, font: o.font, size: o.size ?? 10, maxLines: o.maxLines }) - 12;
