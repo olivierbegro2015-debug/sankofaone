@@ -14,7 +14,7 @@ export function AdaptHint({ a, onResume, onSettings, onLater }: { a: AdaptOutput
     <div className="c5-actions">
       {a.resume && <><button type="button" className="c5-btn small" onClick={() => { trackUx('ux_draft_resumed', { ruleset: a.version }); onResume(); }}>{L('Reprendre mon dossier')} <ArrowRight size={15} /></button>
         <button type="button" className="c5-btn secondary small" onClick={onLater}>{L('Plus tard')}</button></>}
-      <button type="button" className="c5-link" onClick={onSettings}>{L('Revenir à l’affichage standard')}</button>
+      <button type="button" className="c5-btn secondary small" onClick={onSettings}>{L('Revenir à l’affichage standard')}</button>
     </div>
   </section>;
 }
