@@ -232,6 +232,13 @@
       "when": 1794497514540,
       "tag": "0032_v52_precheck_tax_profiles_claims",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1794499835513,
+      "tag": "0033_activity_email_prefs_and_log",
+      "breakpoints": true
     }
   ]
 }
