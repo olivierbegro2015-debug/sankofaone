@@ -3,13 +3,14 @@ import { ArrowRight, Sparkles } from 'lucide-react';
 import { L } from '../../appI18n';
 import { trackUx } from '../../funnelTrack';
 import type { ReactNode } from 'react';
-import type { AdaptOutput, AdaptSpace } from '../behavior/adapt';
+import { NEUTRAL_ORDER, type AdaptOutput, type AdaptSpace } from '../behavior/adapt';
 import type { Business, RecordItem } from '../../types';
 import { useAdapt } from './useAdapt';
 import '../v53Terms';
 
 export function AdaptHint({ a, onResume, onSettings, onLater }: { a: AdaptOutput; onResume: () => void; onSettings: () => void; onLater: () => void }) {
-  if (a.mode !== 'ADAPTED' || !a.hint) return null;
+  const reordered = a.order.join() !== NEUTRAL_ORDER.join();
+  if (a.mode !== 'ADAPTED' || !a.hint || (!reordered && !a.resume)) return null;
   return <section className="c5-panel c5-adapt" aria-label={L('Suggestion adaptée')}>
     <p className="c5-eyebrow"><Sparkles size={13} /> {L('Suggestion adaptée')}</p>
     <p><strong>{L(a.hint)}</strong></p>
