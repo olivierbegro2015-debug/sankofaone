@@ -7,6 +7,14 @@ import { SMS_CODE_LENGTH, SMS_CODE_TTL_MS, SMS_MAX_ATTEMPTS, SMS_SEND_WINDOW_MS,
 // before the business API accepts requests (checked in api.functions.ts).
 
 type Result<T = object> = ({ ok: true } & T) | { ok: false; message: string };
+/** An account already protected by WhatsApp must pass that code in this session before adding SMS (no factor bypass). */
+async function otherFactorMissing(userId: string, session: string): Promise<boolean> {
+  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+  const { data: wa } = await supabaseAdmin.from('auth_factors').select('id').eq('user_id', userId).eq('kind', 'whatsapp').eq('status', 'active').maybeSingle();
+  if (!wa) return false;
+  const { data: ok } = await supabaseAdmin.from('sms_verified_sessions').select('session_id').eq('session_id', session).eq('user_id', userId).maybeSingle();
+  return !ok;
+}
 const sessionOf = (claims: unknown) => { const s = (claims as { session_id?: unknown } | undefined)?.session_id; return typeof s === 'string' ? s : undefined; };
 
 export const smsStatus = createServerFn({ method: 'POST' })
@@ -28,6 +36,9 @@ export const smsSendCode = createServerFn({ method: 'POST' })
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
     const { sendSms, smsServiceReady, hashCode, randomCode } = await import('./sms.server');
     if (!smsServiceReady()) return { ok: false, message: 'L’envoi de SMS n’est pas encore activé sur Sankofa One.' };
+    const session = sessionOf(context.claims);
+    if (!session) return { ok: false, message: 'Session invalide. Reconnecte-toi.' };
+    if (data.purpose === 'enroll' && await otherFactorMissing(context.userId, session)) return { ok: false, message: 'Confirme d’abord ton code WhatsApp avant d’ajouter un numéro SMS.' };
     const { data: factor } = await supabaseAdmin.from('sms_second_factors').select('phone,enabled').eq('user_id', context.userId).maybeSingle();
     let phone: string | null;
     if (data.purpose === 'enroll') {
@@ -46,7 +57,7 @@ export const smsSendCode = createServerFn({ method: 'POST' })
     const code = randomCode(SMS_CODE_LENGTH);
     // Older pending codes for this purpose stop working as soon as a new one is issued.
     await supabaseAdmin.from('sms_codes').update({ consumed_at: new Date().toISOString() }).eq('user_id', context.userId).eq('purpose', data.purpose).is('consumed_at', null);
-    const { error } = await supabaseAdmin.from('sms_codes').insert({ id, user_id: context.userId, purpose: data.purpose, phone, code_hash: await hashCode(id, code), expires_at: new Date(Date.now() + SMS_CODE_TTL_MS).toISOString() });
+    const { error } = await supabaseAdmin.from('sms_codes').insert({ id, user_id: context.userId, session_id: session, purpose: data.purpose, phone, code_hash: await hashCode(id, code), expires_at: new Date(Date.now() + SMS_CODE_TTL_MS).toISOString() });
     if (error) { console.error('sms code insert', error); return { ok: false, message: 'Le code n’a pas pu être préparé. Réessaie.' }; }
     try {
       await sendSms(phone, `Sankofa One : ton code de sécurité est ${code}. Il expire dans 10 minutes. Ne le partage avec personne.`);
@@ -69,18 +80,16 @@ export const smsVerifyCode = createServerFn({ method: 'POST' })
     const purpose: SmsPurpose = data.purpose;
     const code = data.code.trim();
     if (!isSmsCode(code)) return { ok: false, message: `Indique le code à ${SMS_CODE_LENGTH} chiffres reçu par SMS.` };
-    const { data: row } = await supabaseAdmin.from('sms_codes').select('id,phone,attempts,expires_at,code_hash').eq('user_id', context.userId).eq('purpose', purpose).is('consumed_at', null).order('created_at', { ascending: false }).limit(1).maybeSingle();
-    if (!row || Date.parse(row.expires_at) < Date.now()) return { ok: false, message: 'Code expiré. Demande un nouveau code.' };
-    if (row.attempts >= SMS_MAX_ATTEMPTS) return { ok: false, message: 'Trop d’essais. Demande un nouveau code.' };
-    if (await hashCode(row.id, code) !== row.code_hash) {
-      const attempts = row.attempts + 1;
-      await supabaseAdmin.from('sms_codes').update({ attempts, ...(attempts >= SMS_MAX_ATTEMPTS ? { consumed_at: new Date().toISOString() } : {}) }).eq('id', row.id);
-      return { ok: false, message: attempts >= SMS_MAX_ATTEMPTS ? 'Trop d’essais. Demande un nouveau code.' : 'Code incorrect.' };
-    }
-    const now = new Date().toISOString();
-    const { data: consumed } = await supabaseAdmin.from('sms_codes').update({ consumed_at: now }).eq('id', row.id).is('consumed_at', null).select('id');
-    if (!consumed?.length) return { ok: false, message: 'Code déjà utilisé. Demande un nouveau code.' };
     const session = sessionOf(context.claims);
+    if (!session) return { ok: false, message: 'Session invalide. Reconnecte-toi.' };
+    if (purpose === 'enroll' && await otherFactorMissing(context.userId, session)) return { ok: false, message: 'Confirme d’abord ton code WhatsApp avant d’ajouter un numéro SMS.' };
+    const { data: row } = await supabaseAdmin.from('sms_codes').select('id,phone').eq('user_id', context.userId).eq('purpose', purpose).is('consumed_at', null).order('created_at', { ascending: false }).limit(1).maybeSingle();
+    if (!row) return { ok: false, message: 'Code expiré. Demande un nouveau code.' };
+    // Expiry, session binding, attempt counting and consumption happen in one locked database step.
+    const { data: verdict, error: consumeError } = await supabaseAdmin.rpc('consume_sms_code', { _id: row.id, _user: context.userId, _purpose: purpose, _session: session, _hash: await hashCode(row.id, code), _max: SMS_MAX_ATTEMPTS });
+    if (consumeError) { console.error('sms consume', consumeError.code); return { ok: false, message: 'Vérification impossible. Réessaie.' }; }
+    if (verdict !== 'ok') return { ok: false, message: verdict === 'wrong' ? 'Code incorrect.' : verdict === 'locked' ? 'Trop d’essais. Demande un nouveau code.' : verdict === 'session' ? 'Ce code a été demandé depuis une autre session. Demande un nouveau code ici.' : 'Code expiré. Demande un nouveau code.' };
+    const now = new Date().toISOString();
     if (purpose === 'disable') {
       await supabaseAdmin.from('sms_second_factors').delete().eq('user_id', context.userId);
       await supabaseAdmin.from('sms_verified_sessions').delete().eq('user_id', context.userId);
