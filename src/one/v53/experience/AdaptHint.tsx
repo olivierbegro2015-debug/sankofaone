@@ -2,7 +2,10 @@
 import { ArrowRight, Sparkles } from 'lucide-react';
 import { L } from '../../appI18n';
 import { trackUx } from '../../funnelTrack';
-import type { AdaptOutput } from '../behavior/adapt';
+import type { ReactNode } from 'react';
+import type { AdaptOutput, AdaptSpace } from '../behavior/adapt';
+import type { Business, RecordItem } from '../../types';
+import { useAdapt } from './useAdapt';
 import '../v53Terms';
 
 export function AdaptHint({ a, onResume, onSettings, onLater }: { a: AdaptOutput; onResume: () => void; onSettings: () => void; onLater: () => void }) {
@@ -17,4 +20,16 @@ export function AdaptHint({ a, onResume, onSettings, onLater }: { a: AdaptOutput
       <button type="button" className="c5-btn secondary small" onClick={onSettings}>{L('Revenir à l’affichage standard')}</button>
     </div>
   </section>;
+}
+
+/** Hint + the four spaces in the ADAPT order. Keeps the hook out of the parent's conditional rendering. */
+export function AdaptiveSpaces({ userId, business, formalization, onResume, onSettings, children }: {
+  userId: string; business: Business; formalization: RecordItem | undefined; onResume: () => void; onSettings: () => void;
+  children: (order: readonly AdaptSpace[]) => ReactNode;
+}) {
+  const a = useAdapt(userId, business, formalization);
+  return <>
+    <AdaptHint a={a} onResume={() => { a.markResumeShown(); onResume(); }} onLater={a.markResumeShown} onSettings={onSettings} />
+    {children(a.order)}
+  </>;
 }
