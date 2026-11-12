@@ -2,7 +2,7 @@
 // Called by the engine after it has checked the caller (admin role or business owner); service-role tables only.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { ApiError, sha } from './engine.server';
-import { API_FAMILIES, GRANTABLE_SCOPES, PUBLIC_ID_RE, WEBHOOK_EVENTS, WEBHOOK_MAX_ATTEMPTS, eventForAction, retryDelayMs, sanitizeScopes, signWebhook, webhookUrlError, type WebhookEvent } from './apiAccess';
+import { AGREEMENT_SCOPES, API_FAMILIES, GRANTABLE_SCOPES, PUBLIC_ID_RE, WEBHOOK_EVENTS, WEBHOOK_MAX_ATTEMPTS, eventForAction, retryDelayMs, sanitizeScopes, signWebhook, webhookUrlError, type WebhookEvent } from './apiAccess';
 import { COUNTRIES } from './countries';
 
 type Row = any;
@@ -38,7 +38,7 @@ export async function adminApiClients(db: Db, actorId: string, method: string, i
     const contact = String(body.contactEmail ?? '').trim();
     if (contact && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contact)) fail(400, 'INVALID_INPUT', 'E-mail de contact invalide.');
     const agreement = String(body.agreementReference ?? '').trim().slice(0, 160);
-    if (scopes.some(s => GRANTABLE_SCOPES.includes(s)) && !agreement) fail(400, 'INVALID_INPUT', 'Indique la référence de la convention signée : l’application pourra lire des données de clients (avec leur accord).');
+    if (scopes.some(s => AGREEMENT_SCOPES.includes(s)) && !agreement) fail(400, 'INVALID_INPUT', 'Indique la référence de la convention signée : l’application pourra lire ou envoyer des données de personnes (avec leur accord).');
     const prefix = randomChars(8);
     const key = `sk1_${prefix}_${randomSecret(48)}`;
     const row = await q(db.from('api_clients').insert({ public_id: `app_${randomChars(10)}`, name, family, contact_email: contact || null, countries, scopes, key_prefix: prefix, key_hash: await hashKey(key), agreement_reference: agreement || null, created_by: actorId }).select('*').single());
