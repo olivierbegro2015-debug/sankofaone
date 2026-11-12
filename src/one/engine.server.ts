@@ -25,6 +25,7 @@ import { CAPABILITY_VERSION } from './countryCapability';
 import { cepiciConfigured, cepiciSubmit } from './cepici.server';
 import { alertFor } from './alerts';
 import { notifyUsers, type WaAlert } from './notify.server';
+import { STRUCTURE_CODES, isStructure, structureOffered } from './legalStructures';
 import { dossierChecks, ENTREPRENANT_CLIENT_FIELDS, EVIDENCE_FIELDS, WORKFLOW_FIELDS, evidenceError } from './compliance';
 import { contactError } from './v5/express';
 import { LEASE_FIELDS, SEAT_DOC_FIELDS, SEAT_FIELDS, seatFieldsError, seatInputKey, seatPlanBlockers } from './seatPlan';
@@ -37,7 +38,7 @@ export type Actor = { id: string; name: string; email: string };
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 const kinds = new Set<ResourceKind>(['formalizations', 'invoices', 'contracts', 'obligations', 'financing', 'opportunities', 'tickets', 'permits', 'registry']);
 const officialStatuses = new Set(['CERTIFIED', 'PAID', 'REGISTERED', 'SIGNED', 'SUBMITTED', 'CONFIRMED', 'TRANSMITTED', 'LEGAL', 'REGISTERED_VERIFIED', 'CERTIFIED_VERIFIED', 'SIGNED_PROOF', 'AUTHORIZED', 'GRANTED']);
-const LEGAL_FORMS = ['ENTREPRENANT', 'EI', 'SARLU', 'SARL', 'SAS', 'SASU', 'SA', 'SCOOPS', 'COOP-CA', 'ASSOCIATION', 'ONG', 'FONDATION'];
+const LEGAL_FORMS = ['ENTREPRENANT', 'EI', 'SARLU', 'SARL', 'SAS', 'SASU', 'SA', 'SCOOPS', 'COOP-CA', 'ASSOCIATION', 'ONG', 'FONDATION', ...STRUCTURE_CODES];
 export const connectors: Connector[] = [
   { id: 'cepici', name: 'CEPICI / RCCM', description: 'Dépôt assisté et suivi de la formalisation.', status: 'BLOCKED', requirement: 'Convention, mandat et preuve de dépôt par un canal habilité.' },
   { id: 'fne', name: 'DGI · FNE', description: 'Circuit de certification fiscale des factures.', status: 'BLOCKED', requirement: 'Profil fiscal validé, autorisation DGI et recette sandbox.' },
@@ -732,6 +733,8 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       const activity = text(b.activity, 'Activité', 400), city = text(b.city, 'Ville', 120);
       const country = b.country === undefined ? 'CI' : text(b.country, 'Pays', 2);
       if (!countryPack(country)) fail(400, 'UNSUPPORTED_COUNTRY', 'Ce pays ne dispose pas encore d’un contexte préparatoire.');
+      // SCI, GIE, succursale, bureau de représentation: offered only in the OHADA states (sourced rules in legalStructures.ts).
+      if (isStructure(legalForm) && !structureOffered(legalForm, country)) fail(400, 'UNSUPPORTED_FORM', 'Cette structure n’est proposée que dans les pays de l’OHADA pour le moment.');
       // Entreprenant (OHADA, natural person): the five answers are re-qualified here; companies and other countries take another path.
       let entreprenant: { answers: ReturnType<typeof sanitizeAnswers>; result: ReturnType<typeof qualifyEntreprenant> } | null = null;
       if (legalForm === ENTREPRENANT_FORM) {
