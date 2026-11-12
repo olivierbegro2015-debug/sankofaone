@@ -2,7 +2,7 @@
 // Called by the engine after it has checked the caller (admin role or business owner); service-role tables only.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { ApiError, sha } from './engine.server';
-import { AGREEMENT_SCOPES, API_FAMILIES, GRANTABLE_SCOPES, PUBLIC_ID_RE, WEBHOOK_EVENTS, WEBHOOK_MAX_ATTEMPTS, eventForAction, retryDelayMs, sanitizeScopes, signWebhook, webhookUrlError, type WebhookEvent } from './apiAccess';
+import { AGREEMENT_SCOPES, API_FAMILIES, GRANTABLE_SCOPES, PUBLIC_ID_RE, WEBHOOK_EVENTS, WEBHOOK_MAX_ATTEMPTS, eventForAction, retryDelayMs, sanitizeScopes, signWebhook, webhookUrlError, isNonPublicIp, type WebhookEvent } from './apiAccess';
 import { COUNTRIES } from './countries';
 
 type Row = any;
@@ -17,6 +17,20 @@ const randomSecret = (n = 48) => randomChars(n, 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcde
 export const hashKey = (key: string) => sha(key);
 
 export const toClient = (r: Row) => ({ id: r.id, publicId: r.public_id, name: r.name, family: r.family, contactEmail: r.contact_email ?? '', countries: r.countries ?? [], scopes: r.scopes ?? [], keyPrefix: r.key_prefix, agreementReference: r.agreement_reference ?? '', status: r.status, createdAt: r.created_at, lastUsedAt: r.last_used_at ?? null, revokedAt: r.revoked_at ?? null });
+
+/** Resolves the webhook host (DNS over HTTPS) right before delivery and refuses any non-public address (DNS rebinding). */
+export async function hostIsPublic(hostname: string, fetcher: typeof fetch = fetch): Promise<boolean> {
+  const answers: string[] = [];
+  for (const type of ['A', 'AAAA']) {
+    try {
+      const res = await fetcher(`https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(hostname)}&type=${type}`, { headers: { accept: 'application/dns-json' }, signal: AbortSignal.timeout(4000) });
+      if (!res.ok) return false;
+      const j = await res.json() as { Answer?: { type: number; data: string }[] };
+      for (const a of j.Answer ?? []) if (a.type === 1 || a.type === 28) answers.push(a.data);
+    } catch { return false; }
+  }
+  return answers.length > 0 && answers.every(ip => !isNonPublicIp(ip));
+}
 
 /** Admin: list, create (key shown once) and revoke API clients. */
 export async function adminApiClients(db: Db, actorId: string, method: string, id: string | undefined, body: Row) {
@@ -168,6 +182,7 @@ export async function runWebhooks(db: Db, fetcher: typeof fetch = fetch, limit =
     const attempts = Number(d.attempts) + 1;
     let status = 0, err = '';
     try {
+      if (!(await hostIsPublic(new URL(String(w.url)).hostname, fetcher))) throw new Error('DESTINATION_NOT_PUBLIC');
       const res = await fetcher(w.url, { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(8000), headers: { 'Content-Type': 'application/json', 'User-Agent': 'SankofaOne-Webhooks/1', 'X-Sankofa-Event': String(d.event), 'X-Sankofa-Delivery': String(d.id), 'X-Sankofa-Timestamp': ts, 'X-Sankofa-Signature': await signWebhook(String(w.secret), ts, body) }, body });
       status = res.status; if (!res.ok) err = `HTTP ${res.status}`;
     } catch (e) { err = (e as Error).message.slice(0, 200); }

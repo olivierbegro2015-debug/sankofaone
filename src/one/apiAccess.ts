@@ -69,6 +69,20 @@ export function webhookUrlError(raw: unknown): string {
   return '';
 }
 
+/** True for loopback, private, link-local, CGNAT, multicast, reserved and unique-local addresses (IPv4 and IPv6). */
+export function isNonPublicIp(ip: string): boolean {
+  const v4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(ip);
+  if (v4) {
+    const [a, b] = [Number(v4[1]), Number(v4[2])];
+    return a === 0 || a === 10 || a === 127 || a >= 224 || (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 192 && b === 0) || (a === 198 && (b === 18 || b === 19));
+  }
+  const h = ip.toLowerCase();
+  if (h === '::' || h === '::1') return true;
+  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(h);
+  if (mapped) return isNonPublicIp(mapped[1]!);
+  return /^(fc|fd|fe8|fe9|fea|feb|ff)/.test(h) || h.startsWith('64:ff9b:') || h.startsWith('2001:db8');
+}
+
 /** Signed payload: HMAC-SHA256 over "<timestamp>.<body>" with the webhook secret, sent as X-Sankofa-Signature: v1=<hex>. */
 export async function signWebhook(secret: string, timestamp: string, body: string): Promise<string> {
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
