@@ -72,13 +72,21 @@ describe('e-TribCom (greffe d’Abidjan)', () => {
 });
 
 describe('langue de l’interface par pays', () => {
-  it('suit la langue choisie par le client partout, sinon la langue officielle du pays', () => {
-    expect(resolveUiLang('ET', 'fr', 'CI')).toBe('fr');
-    expect(resolveUiLang('AO', 'ar', 'CI')).toBe('ar');
-    expect(resolveUiLang('BW', null, null)).toBe('en');
+  it('une page pays s’ouvre dans la langue officielle du pays', () => {
+    expect(resolveUiLang('BW', 'fr', {}, true)).toBe('en');
+    expect(resolveUiLang('AO', 'fr', {}, true)).toBe('pt');
+    expect(resolveUiLang('EG', null, null, true)).toBe('ar');
+  });
+  it('la langue choisie pour un pays est gardée pour ce pays', () => {
+    expect(resolveUiLang('BW', 'en', { BW: 'fr' }, true)).toBe('fr');
+    expect(resolveUiLang('AO', 'fr', { AO: 'ar' }, true)).toBe('ar');
+    expect(resolveUiLang('NG', 'fr', { BW: 'fr' }, true)).toBe('en');
+  });
+  it('l’espace client garde le dernier choix, sinon la langue officielle', () => {
+    expect(resolveUiLang('AO', 'fr', {})).toBe('fr');
     expect(resolveUiLang('CV', null, null)).toBe('pt');
-    expect(resolveUiLang('ET', 'fr', 'ET')).toBe('fr');
     expect(resolveUiLang(undefined, 'es', null)).toBe('es');
+    expect(resolveUiLang(undefined, null, null)).toBe('fr');
   });
 });
 
