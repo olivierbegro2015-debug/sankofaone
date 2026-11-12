@@ -84,7 +84,7 @@ function Reprise() {
           {ok.canShareProgress && <label className="c5-check"><input type="checkbox" checked={share} onChange={e => setShare(e.target.checked)} disabled={busy} /><span>{L('Facultatif : j’autorise cette application à suivre l’avancement de mon dossier (statut seulement). Je peux le retirer à tout moment dans Paramètres.')}</span></label>}
           <button className="c5-btn" disabled={!consent || contact.trim().length < 6 || busy} onClick={() => void accept()}>{busy ? L('Envoi…') : L('Accepter et continuer')}</button>
         </>}
-        <button className="c5-btn c5-btn-ghost" type="button" disabled={busy} onClick={() => void refuse()}>{L('Refuser et effacer ces informations')}</button>
+        <button className="c5-btn secondary" type="button" disabled={busy} onClick={() => void refuse()}>{L('Refuser et effacer ces informations')}</button>
       </>}
       {error && <p role="alert" className="pg-error">{error}</p>}
     </section>
