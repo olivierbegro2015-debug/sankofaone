@@ -43,7 +43,7 @@ export function runPrecheck({ record, businessLegalForm, country, documents, act
   if (filled(d['manager'])) satisfied.push(FIELD_LABEL.manager!);
   else add({ ruleId: 'PC-FIELD-manager', severity: 'MAJOR', zone: 'FIX', field: 'manager', message: 'Dirigeant non indiqué.', fix: 'Indique le nom du dirigeant tel qu’il figure sur sa pièce d’identité.', missing: true });
 
-  if (d['legalForm'] && d['legalForm'] !== businessLegalForm) add({ ruleId: 'PC-FORM-01', severity: 'MAJOR', zone: 'FIX', field: 'legalForm', message: 'La forme juridique du dossier diffère de celle de l’entreprise.', fix: 'Choisis la même forme juridique que celle de ton entreprise.' });
+  if (d['legalForm'] !== businessLegalForm) add({ ruleId: 'PC-FORM-01', severity: 'MAJOR', zone: 'FIX', field: 'legalForm', message: d['legalForm'] ? 'La forme juridique du dossier diffère de celle de l’entreprise.' : 'Forme juridique du dossier non choisie.', fix: 'Choisis la même forme juridique que celle de ton entreprise.', missing: true });
 
   const pieces = expressPieces(country, businessLegalForm, d, documents);
   for (const p of pieces) {
@@ -53,9 +53,8 @@ export function runPrecheck({ record, businessLegalForm, country, documents, act
   }
 
   // Engine submission rules stay the reference: anything they refuse is missing here too.
-  for (const b of submitBlockers(record, businessLegalForm, documents)) {
-    if (!anomalies.some(a => a.missing && b.toLowerCase().includes((FIELD_LABEL[a.field] ?? a.field).toLowerCase().split(' ')[0]!))) add({ ruleId: 'PC-SUBMIT', severity: 'MAJOR', zone: 'FIX', field: 'dossier', message: b, fix: b, missing: true });
-  }
+  // (fields, form and pieces are covered above; the personal phone rule of the entreprenant is added here).
+  for (const b of submitBlockers(record, businessLegalForm, documents)) if (/téléphone/i.test(b)) add({ ruleId: 'PC-PHONE-01', severity: 'MAJOR', zone: 'FIX', field: 'contact', message: b, fix: b, missing: true });
 
   // Identity document validity, when a reading was confirmed.
   const expiry = d['identityExpiryDate'];
