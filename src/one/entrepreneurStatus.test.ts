@@ -78,10 +78,10 @@ describe('mode A et statuts séparés', () => {
 
 describe('sources juridiques Côte d’Ivoire (décret n° 2017-409)', () => {
   const ci = NATIONAL_CONFIGS['CI']!;
-  it('désigne Côte d’Ivoire PME, son site officiel et l’attestation de déclaration', () => {
+  it('désigne Côte d’Ivoire PME, son site officiel et la carte d’entreprenant', () => {
     expect(ci.authority).toContain('décret n° 2017-409');
     expect(ci.officialUrl).toBe('https://cipme.ci/');
-    expect(ci.receiptName).toBe('attestation de déclaration');
+    expect(ci.receiptName).toBe('carte d’entreprenant');
     expect(ci.legalBasis.map(r => r.url)).not.toContain('https://www.commerce.gouv.ci/decret-sur-le-statut-de-lentreprenant/'); // page disparue (404)
   });
   it('cite le décret sur sa source primaire et garde les points incertains signalés', () => {
