@@ -259,6 +259,20 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       if (event) await audit(business.id, event.action, event.target);
       return result;
     }
+    if (parts[0] === 'businesses' && parts[1] && parts[2] === 'etribcom') {
+      // e-TribCom (CI): the owner asks for a statutory modification to be transmitted to the registry, with a mandate.
+      const business = await businessFor(parts[1]); owner(business);
+      const { ownerList, ownerRequest } = await import('./etribcom.server');
+      if (method === 'GET' && !parts[3]) return ownerList(db, business.id);
+      if (method === 'POST' && !parts[3]) {
+        const t = await ownerRequest(db, actor.id, business, object(body));
+        await audit(business.id, 'ETRIBCOM_REQUESTED', t.id);
+        const admins = await q(db.from('user_roles').select('user_id').eq('role', 'admin').limit(20)) as Row[];
+        try { await notifyUsers(db, admins.map(a => String(a.user_id)), { businessId: business.id, title: 'Modification à transmettre au greffe (e-TribCom)', body: `${business.name} · ${t.reference}` }); } catch (e) { console.error('etribcom staff notify', (e as Error).message); }
+        return t;
+      }
+      fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
+    }
     if (parts[0] === 'notifications') {
       if (method === 'GET') {
         const rows = await q(db.from('notifications').select('*').eq('user_id', actor.id).order('created_at', { ascending: false }).limit(30)) as Row[];
@@ -314,6 +328,13 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         if (!rows.length) fail(409, 'CONCURRENT_UPDATE', 'Invitation déjà utilisée.');
       } else if (item.user_id !== actor.id) fail(409, 'INVALID_STATE', 'Cette invitation a déjà été acceptée par un autre compte.');
       return { itemId: item.id, intent: item.intent, country: item.partner_batches?.country, activity: item.activity, city: item.city, linked: item.status === 'LINKED' };
+    }
+    if (parts[0] === 'partner' && parts[1] === 'api') {
+      // Partner API inside the partner space: only an approved partner, for its own applications.
+      const me = await q(db.from('partner_applications').select('status').eq('user_id', actor.id).maybeSingle()) as Row | null;
+      if (me?.status !== 'APPROVED') fail(403, 'FORBIDDEN', 'Accès partenaire non actif.');
+      const { partnerApi } = await import('./apiClients.server');
+      return partnerApi(db, actor.id, method, parts[2], parts[3], method === 'GET' ? {} : object(body));
     }
     if (parts[0] === 'partner') {
       const PROFESSIONS = ['notaire', 'avocat', 'conseiller_juridique', 'commissaire_justice', 'expert_comptable', 'cabinet_gestion', 'marketplace', 'courtier_assurance'];
@@ -502,6 +523,21 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         const note = b.note ? text(b.note, 'Note', 500, false) : null;
         await q(db.from('partner_applications').update({ status: decision, review_note: note, reviewed_by: actor.id, reviewed_at: now(), updated_at: now() }).eq('id', text(parts[2], 'Candidature', 40)));
         return { ok: true };
+      }
+      if (parts[1] === 'api-requests') {
+        if (!scope.global) fail(403, 'FORBIDDEN', 'Réservé aux administrateurs globaux.');
+        const { adminApiRequests } = await import('./apiClients.server');
+        const out = await adminApiRequests(db, actor.id, method, parts[2], body as Record<string, unknown>) as Row;
+        if (out?.partnerUserId) { try { await notifyUsers(db, [out.partnerUserId], { title: 'Accès API partenaire approuvé', body: `Ton application ${out.client.name} est active. Génère ta clé dans ton espace partenaire › API.` }); } catch (e) { console.error('api request notify', (e as Error).message); } }
+        return out;
+      }
+      if (parts[1] === 'etribcom') {
+        if (!scope.global) fail(403, 'FORBIDDEN', 'Réservé aux administrateurs globaux.');
+        const { staffTransmissions } = await import('./etribcom.server');
+        const out = await staffTransmissions(db, actor.id, method, parts[2], method === 'GET' ? {} : object(body));
+        if (out.audit) await audit(out.audit.businessId, out.audit.action, out.audit.target);
+        if (out.notify) await notifyOwners(out.notify.businessId, out.notify.title, out.notify.body);
+        return out.result;
       }
       if (parts[1] === 'api-clients') {
         if (!scope.global) fail(403, 'FORBIDDEN', 'Réservé aux administrateurs globaux.');

@@ -182,3 +182,80 @@ export async function runWebhooks(db: Db, fetcher: typeof fetch = fetch, limit =
   await db.from('api_webhook_deliveries').delete().lt('created_at', cutoff);
   return { queued, delivered, failed };
 }
+
+/** Partner space: the approved partner's own applications, its access requests, and key rotation (key shown once, to the partner only). */
+export async function partnerApi(db: Db, actorId: string, method: string, sub: string | undefined, arg: string | undefined, body: Row) {
+  const shapeReq = (r: Row) => ({ id: r.id, appName: r.app_name, family: r.family, scopes: r.scopes, countries: r.countries, useCase: r.use_case, status: r.status, reviewNote: r.review_note ?? '', createdAt: r.created_at, reviewedAt: r.reviewed_at ?? null });
+  if (method === 'GET' && !sub) {
+    const apps = await all(db.from('api_clients').select('*').eq('partner_user_id', actorId).order('created_at', { ascending: false }));
+    const ids = apps.map(a => a.id);
+    const grants = ids.length ? await all(db.from('api_grants').select('client_id').in('client_id', ids).is('revoked_at', null)) : [];
+    const { submissionCounts } = await import('./apiSubmissions.server');
+    const subs = ids.length ? await submissionCounts(db, ids) : {};
+    const since = new Date(Date.now() - 30 * 864e5).toISOString();
+    const calls = ids.length ? await all(db.from('api_request_log').select('client_id, status').in('client_id', ids).gte('created_at', since).limit(5000)) : [];
+    const requests = await all(db.from('api_access_requests').select('*').eq('user_id', actorId).order('created_at', { ascending: false }).limit(20));
+    return {
+      apps: apps.map(a => ({ ...toClient(a), contactEmail: undefined, grants: grants.filter(g => g.client_id === a.id).length, submissions: (subs as Record<string, unknown>)[a.id] ?? {}, calls30d: calls.filter(c => c.client_id === a.id).length, errors30d: calls.filter(c => c.client_id === a.id && Number(c.status) >= 400).length })),
+      requests: requests.map(shapeReq),
+    };
+  }
+  if (method === 'POST' && sub === 'request') {
+    const name = String(body.appName ?? '').trim();
+    if (name.length < 2 || name.length > 120) fail(400, 'INVALID_INPUT', 'Nom de l’application : 2 à 120 caractères.');
+    const family = String(body.family ?? '');
+    if (!API_FAMILIES.some(([f]) => f === family)) fail(400, 'INVALID_INPUT', 'Famille d’application invalide.');
+    const scopes = sanitizeScopes(body.scopes);
+    if (!scopes.length) fail(400, 'INVALID_INPUT', 'Choisis au moins une autorisation.');
+    const countries = (Array.isArray(body.countries) ? body.countries as unknown[] : []).map(c => String(c).toUpperCase()).filter((c: string, i: number, a: string[]) => COUNTRIES.some(x => x.code === c) && a.indexOf(c) === i);
+    const useCase = String(body.useCase ?? '').trim();
+    if (useCase.length < 10 || useCase.length > 2000) fail(400, 'INVALID_INPUT', 'Décris ton usage en 10 à 2 000 caractères.');
+    const { data, error } = await db.from('api_access_requests').insert({ user_id: actorId, app_name: name, family, scopes, countries, use_case: useCase }).select('*').single();
+    if (error?.code === '23505') fail(409, 'ALREADY_REQUESTED', 'Une demande est déjà en cours d’examen.');
+    if (error) fail(500, 'INTERNAL_ERROR', 'Une erreur interne empêche cette opération.');
+    return shapeReq(data);
+  }
+  if (method === 'POST' && sub === 'requests' && arg && body.action === 'withdraw') {
+    const rows = await all(db.from('api_access_requests').update({ status: 'WITHDRAWN' }).eq('id', arg).eq('user_id', actorId).eq('status', 'PENDING').select('id'));
+    if (!rows.length) fail(404, 'NOT_FOUND', 'Demande introuvable ou déjà traitée.');
+    return { ok: true };
+  }
+  if (method === 'POST' && sub === 'apps' && arg && body.action === 'rotate') {
+    if (!PUBLIC_ID_RE.test(arg)) fail(400, 'INVALID_INPUT', 'Identifiant d’application invalide.');
+    if (body.confirm !== true) fail(400, 'CONFIRM_REQUIRED', 'Confirme : l’ancienne clé cessera de fonctionner immédiatement.');
+    const prefix = randomChars(8);
+    const key = `sk1_${prefix}_${randomSecret(48)}`;
+    const rows = await all(db.from('api_clients').update({ key_prefix: prefix, key_hash: await hashKey(key) }).eq('public_id', arg).eq('partner_user_id', actorId).eq('status', 'ACTIVE').select('*'));
+    if (!rows.length) fail(404, 'NOT_FOUND', 'Application introuvable ou désactivée.');
+    return { client: toClient(rows[0]), apiKey: key };
+  }
+  return fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
+}
+
+/** Admin: review partners' API access requests. Approval creates the application linked to the partner, with no usable key
+ * until the partner generates one in its own space (the secret never goes through the team). */
+export async function adminApiRequests(db: Db, actorId: string, method: string, id: string | undefined, body: Row) {
+  if (method === 'GET' && !id) {
+    const rows = await all(db.from('api_access_requests').select('*').order('created_at', { ascending: false }).limit(200));
+    const ids = [...new Set(rows.map(r => r.user_id))];
+    const partners = ids.length ? await all(db.from('partner_applications').select('user_id, organization, profession, country, status').in('user_id', ids)) : [];
+    return rows.map(r => { const p = partners.find(x => x.user_id === r.user_id); return { id: r.id, appName: r.app_name, family: r.family, scopes: r.scopes, countries: r.countries, useCase: r.use_case, status: r.status, createdAt: r.created_at, partner: p ? { organization: p.organization, profession: p.profession, country: p.country, status: p.status } : null }; });
+  }
+  if (method === 'POST' && id) {
+    const r = await q(db.from('api_access_requests').select('*').eq('id', id).eq('status', 'PENDING').maybeSingle());
+    if (!r) fail(404, 'NOT_FOUND', 'Demande introuvable ou déjà traitée.');
+    const note = String(body.note ?? '').slice(0, 1000) || null;
+    if (body.decision === 'REFUSED') { await q(db.from('api_access_requests').update({ status: 'REFUSED', review_note: note, reviewed_by: actorId, reviewed_at: now() }).eq('id', id).eq('status', 'PENDING')); return { ok: true }; }
+    if (body.decision !== 'APPROVED') fail(400, 'INVALID_INPUT', 'Décision invalide.');
+    const partner = await q(db.from('partner_applications').select('status').eq('user_id', r.user_id).maybeSingle());
+    if (partner?.status !== 'APPROVED') fail(409, 'PARTNER_NOT_APPROVED', 'Le partenaire doit d’abord être vérifié et approuvé.');
+    const scopes = sanitizeScopes(body.scopes ?? r.scopes, r.scopes);
+    const agreement = String(body.agreementReference ?? '').trim().slice(0, 160);
+    if (scopes.some(s => AGREEMENT_SCOPES.includes(s)) && !agreement) fail(400, 'INVALID_INPUT', 'Indique la référence de la convention signée.');
+    const prefix = randomChars(8);
+    const client = await q(db.from('api_clients').insert({ public_id: `app_${randomChars(10)}`, name: r.app_name, family: r.family, countries: r.countries, scopes, key_prefix: prefix, key_hash: await hashKey(`sk1_${prefix}_${randomSecret(48)}`), agreement_reference: agreement || null, created_by: actorId, partner_user_id: r.user_id }).select('*').single());
+    await q(db.from('api_access_requests').update({ status: 'APPROVED', review_note: note, reviewed_by: actorId, reviewed_at: now(), client_id: client.id }).eq('id', id));
+    return { client: toClient(client), partnerUserId: r.user_id };
+  }
+  return fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
+}
