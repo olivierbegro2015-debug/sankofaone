@@ -25,11 +25,18 @@ export function useUiLang(forced?: UiLang, country?: string) {
     try { s = localStorage.getItem(LANG_KEY); sc = localStorage.getItem(LANG_COUNTRY_KEY); } catch { /* storage unavailable */ }
     setLangState(resolveUiLang(country, s, sc));
   }, [forced, country]);
+  useEffect(() => {
+    if (forced) return;
+    const sync = (e: Event) => { const l = (e as CustomEvent<string>).detail; if (isUiLang(l)) setLangState(l); };
+    addEventListener('sankofa-lang-change', sync);
+    return () => removeEventListener('sankofa-lang-change', sync);
+  }, [forced]);
   useEffect(() => { document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'; }, [lang]);
   setAppLang(lang);
   const setLang = (l: UiLang) => {
     if (!forced) try { localStorage.setItem(LANG_KEY, l); if (country) localStorage.setItem(LANG_COUNTRY_KEY, country.toUpperCase()); else localStorage.removeItem(LANG_COUNTRY_KEY); } catch { /* storage unavailable */ }
     setAppLang(l); setLangState(l);
+    if (!forced) dispatchEvent(new CustomEvent('sankofa-lang-change', { detail: l }));
   };
   return { lang, setLang, t: DICTS[lang] };
 }
