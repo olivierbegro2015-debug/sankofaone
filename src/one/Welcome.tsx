@@ -208,7 +208,6 @@ export function Welcome({ country }: { country?: string } = {}) {
             {(mode === 'signin' || mode === 'signup') && <label className="c5-field">{w.pass}<PasswordInput id="w-pass" value={password} onChange={e => setPassword(e.target.value)} required minLength={mode === 'signup' ? 8 : 1} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} /></label>}
           </div>
           {mode === 'otp' && otpSent && <label className="c5-field">{w.codeLbl}<div className="wl-otp"><input id="w-code" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} required inputMode="numeric" pattern="\d{6}" maxLength={6} autoComplete="one-time-code" className="wl-otp-input" /><div className="wl-otp-boxes" aria-hidden="true">{Array.from({ length: 6 }, (_, i) => <span key={i} className={i === Math.min(code.length, 5) ? 'is-current' : ''}>{code[i] ?? ''}</span>)}</div></div></label>}
-          {mode !== 'signup' && <p className="c5-note">{w.sms}</p>}
           {error && <div className="one-error" role="alert">{error}</div>}
           {info && <p className="c5-note ok" role="status"><Check size={15} /> {info}</p>}
           <div className="c5-actions">

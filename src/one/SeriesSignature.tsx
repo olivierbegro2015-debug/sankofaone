@@ -34,7 +34,7 @@ export function SeriesSignDialog({ businessId, document, onClose, onCreated }: {
     <DialogContent>
       <DialogHeader><DialogTitle>{L('Signature en série')}</DialogTitle><DialogDescription>{document?.name}</DialogDescription></DialogHeader>
       {links ? <>
-        <p className="text-sm">{L('Envoie à chaque signataire son lien personnel (WhatsApp, SMS ou e-mail). Chacun signe à son tour, dans cet ordre.')}</p>
+        <p className="text-sm">{L('Envoie à chaque signataire son lien personnel (WhatsApp ou e-mail). Chacun signe à son tour, dans cet ordre.')}</p>
         <ul className="grid gap-2">{links.map(l => <LinkRow key={l.position} l={l} />)}</ul>
         <p className="text-xs text-muted-foreground">{L('Ces liens ne seront plus affichés. Tu pourras en générer un nouveau depuis le suivi des signatures.')}</p>
         <Button onClick={onClose}>{L('Terminé')}</Button>

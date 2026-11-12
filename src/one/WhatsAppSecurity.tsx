@@ -74,7 +74,7 @@ function WhatsAppCode({ operation, phone, country, label, onDone }: { operation:
 }
 
 /** Shown after sign-in when the account uses the WhatsApp code and this session has not confirmed it. */
-export function WhatsAppGate({ phone, smsFallback, onUseSms, onDone, onLogout }: { phone: string; smsFallback: boolean; onUseSms: () => void; onDone: () => void; onLogout: () => void }) {
+export function WhatsAppGate({ phone, onDone, onLogout }: { phone: string; onDone: () => void; onLogout: () => void }) {
   return <div className="c5 c5-boot c5-sms-gate" role="main">
     <img src={logo} alt="Sankofa One" width={1146} height={226} />
     <section className="c5-panel">
@@ -82,7 +82,6 @@ export function WhatsAppGate({ phone, smsFallback, onUseSms, onDone, onLogout }:
       <h1 className="c5-panel-title">{L('Confirme que c’est bien toi')}</h1>
       <p className="c5-sub">{L('Nous envoyons un code à 6 chiffres sur WhatsApp au')} {phone}.</p>
       <WhatsAppCode operation="signin" onDone={onDone} label={L('Recevoir mon code sur WhatsApp')} />
-      {smsFallback && <button type="button" className="c5-link-inline" onClick={onUseSms}>{L('Recevoir plutôt le code par SMS')}</button>}
       <p className="c5-note">{L('Sankofa One ne te demandera jamais ce code par téléphone ou par message.')}</p>
       <button type="button" className="c5-link-inline" onClick={onLogout}>{L('Se déconnecter')}</button>
     </section>
@@ -129,7 +128,7 @@ export function WhatsAppSecurityCard() {
       {step !== 'idle' && <button type="button" className="c5-link-inline" onClick={() => setStep('idle')}>{L('Annuler')}</button>}
     </> : !wa.serviceReady ? <p className="c5-note warn">{L('Le code WhatsApp sera disponible dès l’activation du service par Sankofa One.')}</p> : step === 'enroll' ? <>
       <PhoneFields country={country} setCountry={setCountry} phone={phone} setPhone={setPhone} />
-      {!wa.countries.includes(country) && <p className="c5-note warn">{L('Le code WhatsApp n’est pas encore disponible pour ce pays. Garde le code SMS ou ton mot de passe.')}</p>}
+      {!wa.countries.includes(country) && <p className="c5-note warn">{L('Le code WhatsApp n’est pas encore disponible pour ce pays. Garde ton mot de passe.')}</p>}
       <WhatsAppCode key={`${country}${phone}`} operation="enroll" phone={phone} country={country} label={L('Recevoir le code de vérification')} onDone={() => done('Code WhatsApp activé. Il sera demandé à chaque nouvelle connexion.')} />
       <button type="button" className="c5-link-inline" onClick={() => setStep('idle')}>{L('Annuler')}</button>
     </> : <button type="button" className="c5-btn c5-btn-wa" onClick={() => { setNotice(''); setStep('enroll'); }}><MessageCircle size={17} /> {L('Activer le code WhatsApp')}</button>}
@@ -163,7 +162,7 @@ export function AuthChannelAdmin() {
     <div className="aux-section-title"><MessageCircle size={20} /><h3>{L('Code WhatsApp : réglages')}</h3></div>
     <p className={`c5-note ${data.configured ? 'ok' : 'warn'}`}>{data.configured ? L('Compte WhatsApp et modèle d’authentification configurés.') : L('Non opérationnel : secrets WhatsApp ou modèle d’authentification approuvé manquants.')}</p>
     <label className="c5-check"><input type="checkbox" checked={form.enabled} onChange={e => setForm({ ...form, enabled: e.target.checked })} /> {L('Canal activé')}</label>
-    {!form.enabled && <p className="c5-note">{L('Désactivé, le canal bloque la connexion des comptes qui ont activé le code WhatsApp sans code SMS.')}</p>}
+    {!form.enabled && <p className="c5-note">{L('Désactivé, le canal bloque la connexion des comptes qui ont activé le code WhatsApp.')}</p>}
     <label className="c5-check"><input type="checkbox" checked={form.testMode} onChange={e => setForm({ ...form, testMode: e.target.checked })} /> {L('Mode test : uniquement les numéros ci-dessous')}</label>
     <label className="c5-field">{L('Numéros de test (format +225…)')}<textarea rows={3} value={testNumbers} onChange={e => setTestNumbers(e.target.value)} /></label>
     <div className="c5-actions">
