@@ -29,6 +29,7 @@ import { Route as LotTokenRouteImport } from './routes/lot.$token'
 import { Route as PartageTokenRouteImport } from './routes/partage.$token'
 import { Route as PaysIndexRouteImport } from './routes/pays.index'
 import { Route as PaysCodeRouteImport } from './routes/pays.$code'
+import { Route as RepriseTokenRouteImport } from './routes/reprise.$token'
 import { Route as SignerTokenRouteImport } from './routes/signer.$token'
 import { Route as SuiviTokenRouteImport } from './routes/suivi.$token'
 import { Route as ApiPublicJoonapayWebhookRouteImport } from './routes/api/public/joonapay-webhook'
@@ -139,6 +140,11 @@ const PaysCodeRoute = PaysCodeRouteImport.update({
   path: '/pays/$code',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RepriseTokenRoute = RepriseTokenRouteImport.update({
+  id: '/reprise/$token',
+  path: '/reprise/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SignerTokenRoute = SignerTokenRouteImport.update({
   id: '/signer/$token',
   path: '/signer/$token',
@@ -209,6 +215,7 @@ export interface FileRoutesByFullPath {
   '/lot/$token': typeof LotTokenRoute
   '/partage/$token': typeof PartageTokenRoute
   '/pays/$code': typeof PaysCodeRoute
+  '/reprise/$token': typeof RepriseTokenRoute
   '/signer/$token': typeof SignerTokenRoute
   '/suivi/$token': typeof SuiviTokenRoute
   '/pays/': typeof PaysIndexRoute
@@ -240,6 +247,7 @@ export interface FileRoutesByTo {
   '/lot/$token': typeof LotTokenRoute
   '/partage/$token': typeof PartageTokenRoute
   '/pays/$code': typeof PaysCodeRoute
+  '/reprise/$token': typeof RepriseTokenRoute
   '/signer/$token': typeof SignerTokenRoute
   '/suivi/$token': typeof SuiviTokenRoute
   '/pays': typeof PaysIndexRoute
@@ -272,6 +280,7 @@ export interface FileRoutesById {
   '/lot/$token': typeof LotTokenRoute
   '/partage/$token': typeof PartageTokenRoute
   '/pays/$code': typeof PaysCodeRoute
+  '/reprise/$token': typeof RepriseTokenRoute
   '/signer/$token': typeof SignerTokenRoute
   '/suivi/$token': typeof SuiviTokenRoute
   '/pays/': typeof PaysIndexRoute
@@ -305,6 +314,7 @@ export interface FileRouteTypes {
     | '/lot/$token'
     | '/partage/$token'
     | '/pays/$code'
+    | '/reprise/$token'
     | '/signer/$token'
     | '/suivi/$token'
     | '/pays/'
@@ -336,6 +346,7 @@ export interface FileRouteTypes {
     | '/lot/$token'
     | '/partage/$token'
     | '/pays/$code'
+    | '/reprise/$token'
     | '/signer/$token'
     | '/suivi/$token'
     | '/pays'
@@ -367,6 +378,7 @@ export interface FileRouteTypes {
     | '/lot/$token'
     | '/partage/$token'
     | '/pays/$code'
+    | '/reprise/$token'
     | '/signer/$token'
     | '/suivi/$token'
     | '/pays/'
@@ -399,6 +411,7 @@ export interface RootRouteChildren {
   LotTokenRoute: typeof LotTokenRoute
   PartageTokenRoute: typeof PartageTokenRoute
   PaysCodeRoute: typeof PaysCodeRoute
+  RepriseTokenRoute: typeof RepriseTokenRoute
   SignerTokenRoute: typeof SignerTokenRoute
   SuiviTokenRoute: typeof SuiviTokenRoute
   PaysIndexRoute: typeof PaysIndexRoute
@@ -553,6 +566,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PaysCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/reprise/$token': {
+      id: '/reprise/$token'
+      path: '/reprise/$token'
+      fullPath: '/reprise/$token'
+      preLoaderRoute: typeof RepriseTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/signer/$token': {
       id: '/signer/$token'
       path: '/signer/$token'
@@ -639,6 +659,7 @@ const rootRouteChildren: RootRouteChildren = {
   LotTokenRoute: LotTokenRoute,
   PartageTokenRoute: PartageTokenRoute,
   PaysCodeRoute: PaysCodeRoute,
+  RepriseTokenRoute: RepriseTokenRoute,
   SignerTokenRoute: SignerTokenRoute,
   SuiviTokenRoute: SuiviTokenRoute,
   PaysIndexRoute: PaysIndexRoute,
