@@ -1295,6 +1295,29 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       await q(db.from('documents').insert({ id: pdfId, business_id: bid, name: pdfName, category: 'Contrats', mime_type: 'application/pdf', size: pdfBytes.length, checksum: await sha(pdfBytes), version: Number(last?.version ?? 0) + 1, storage_path: `${bid}/${pdfId}` }));
       return { documentId: id, pdfDocumentId: pdfId, name, pdfName, missing, contentBase64: b64encode(content), pdfBase64: b64encode(pdfBytes) };
     }
+    if (a === 'funding-pack' && !b2 && method === 'POST') {
+      await requirePlan('financing');
+      const o = object(body);
+      const { FUNDING_FIELDS, FUNDING_LANGS, fundingPackError } = await import('./fundingPack');
+      const raw = o.values && typeof o.values === 'object' && !Array.isArray(o.values) ? o.values as Record<string, unknown> : {};
+      const values = Object.fromEntries(FUNDING_FIELDS.map(f => [f.key, typeof raw[f.key] === 'string' || typeof raw[f.key] === 'number' ? String(raw[f.key]).slice(0, 2000) : ''])) as Record<string, string>;
+      const docs = Array.isArray(o.docs) ? [...new Set(o.docs.filter((d: unknown) => typeof d === 'string'))] as any[] : [];
+      const err = fundingPackError(values, docs); if (err) fail(400, 'VALIDATION_ERROR', err);
+      const lang = FUNDING_LANGS.some(([l]) => l === o.lang) ? o.lang as 'fr' : 'fr';
+      const { buildFundingPack } = await import('./fundingPack.server');
+      const files = await buildFundingPack({ name: business.name, country: business.country, countryName: countryName(business.country), legalForm: business.legalForm ?? '', activity: business.activity ?? '', currency: countryPack(business.country)?.currency }, values, docs, lang, o.anonymousTeaser === true);
+      const saved: { documentId: string; name: string; mimeType: string; contentBase64: string }[] = [];
+      for (const f of files) {
+        const id = crypto.randomUUID(); const storagePath = `${bid}/${id}`;
+        const up = await db.storage.from('documents').upload(storagePath, f.bytes, { contentType: f.mimeType, upsert: false });
+        if (up.error) fail(500, 'INTERNAL_ERROR', 'Le document n’a pas pu être enregistré.');
+        const { data: last } = await db.from('documents').select('version').eq('business_id', bid).eq('name', f.name).order('version', { ascending: false }).limit(1).maybeSingle();
+        await q(db.from('documents').insert({ id, business_id: bid, name: f.name, category: 'Financement', mime_type: f.mimeType, size: f.bytes.length, checksum: await sha(f.bytes), version: Number(last?.version ?? 0) + 1, storage_path: storagePath }));
+        await audit(bid, 'FUNDING_DOC_GENERATED', id);
+        saved.push({ documentId: id, name: f.name, mimeType: f.mimeType, contentBase64: b64encode(f.bytes) });
+      }
+      return { files: saved };
+    }
     if (a === 'contract-review' && !b2 && method === 'POST') {
       await requirePlan('contracts');
       const o = object(body);

@@ -61,6 +61,7 @@ import { GererDemo } from './v53/experience/GererDemo';
 import { isRegistrationClaim } from './existingRegistration';
 import { SubscriptionOffer } from './Subscriptions';
 import { authSecurityStatus } from './authOtp.functions';
+import { FundingPackPanel } from './FundingPackPanel';
 
 const spaces = [
   { id: 'create' as const, title: 'Créer', subtitle: 'Donne vie à ton projet', description: 'De ton idée à ton dossier de création, avance étape par étape.', icon: CirclePlus, color: 'orange', tag: 'Formalisation', kind: 'formalizations' as const },
@@ -219,6 +220,7 @@ export default function OneApp() {
     ], panel: [L('Validation professionnelle'), L('Les modèles sensibles affichent leur statut de validation et la source applicable. Aucun document n’est présenté comme validé sans relecture habilitée.')] },
     grow: { head: [L('Développer'), L('Fais grandir ton activité'), L('Financement, experts et opportunités, sans promesse de crédit.')], cards: [
       { icon: TrendingUp, title: L('Financement'), text: L('Prépare un dossier de financement lisible.'), open: () => openTool('financing') },
+      { icon: FileText, title: L('Business plan et pitch'), text: L('Business plan, pitch deck, teaser et one pager.'), open: () => { openTool('financing'); setTimeout(() => document.getElementById('fp-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120); } },
       { icon: Handshake, title: L('Experts'), text: L('Prends rendez-vous avec un expert vérifié.'), open: () => go('support') },
       { icon: BriefcaseBusiness, title: L('Opportunités'), text: L('Suis tes prospects et tes affaires.'), open: () => openTool('opportunities') },
       { icon: FolderClosed, title: L('Mon dossier'), text: L('Rassemble tes pièces dans ton coffre.'), open: () => go('documents') },
@@ -288,6 +290,7 @@ export default function OneApp() {
         {formed && moduleAllowed(plan ?? null, space) && <details className="c5-advanced" id="c5-advanced" open={advanced} onToggle={e => setAdvanced((e.currentTarget as HTMLDetailsElement).open)}><summary>{L('Détail et outils avancés')}</summary>
           <div className="one-tabs" role="tablist" aria-label={L("Rubriques")}>{tabsForSpace(space).map(t0 => ({ ...t0, label: L(t0.label) })).map(t => <button key={t.kind} role="tab" aria-selected={!ledgerOpen && kindForSpace(space, kind) === t.kind} className={!ledgerOpen && kindForSpace(space, kind) === t.kind ? 'active' : ''} onClick={() => { setKind(t.kind); setLedgerOpen(false); }}>{t.label}<span>{records.filter(r => r.kind === t.kind).length}</span></button>)}{space === 'manage' && <button role="tab" aria-selected={ledgerOpen} className={ledgerOpen ? 'active' : ''} onClick={() => setLedgerOpen(true)}>{L('Comptabilité')}<span>{current.journal?.length || 0}</span></button>}</div>
           {space === 'grow' && kindForSpace(space, kind) === 'financing' && <Bankability workspace={current} onDocuments={() => go('documents')} />}
+          {space === 'grow' && kindForSpace(space, kind) === 'financing' && <div id="fp-panel"><FundingPackPanel business={business} userId={session.user.id} onGenerated={() => void refresh()} /></div>}
           {space === 'manage' && !ledgerOpen && kindForSpace(space, kind) === 'obligations' && <><TaxProfileCard business={current.business} documents={current.documents} /><FiscalCalendar workspace={current} /></>}
           {space === 'manage' && !ledgerOpen && kindForSpace(space, kind) === 'invoices' && <BusinessPilot workspace={current} />}
           {space === 'manage' && ledgerOpen && <TreasuryCard workspace={current} />}

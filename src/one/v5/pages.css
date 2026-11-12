@@ -110,3 +110,19 @@ aside .c5-link > svg { box-sizing: content-box; padding: 6px; border-radius: 9px
 aside .c5-link:hover { background: color-mix(in oklch, var(--c5-gold, var(--c5-accent)) 14%, var(--c5-paper)); transform: translateX(2px); }
 aside .c5-link.active > svg { background: oklch(1 0 0 / 22%); color: var(--c5-on-accent); }
 @media (prefers-reduced-motion: reduce) { aside .c5-link:hover { transform: none; } }
+
+/* Développer · documents de financement */
+.fp-panel .c5-panel-title { display: flex; align-items: center; gap: 8px; }
+.fp-docs { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin: 14px 0 6px; }
+.fp-doc { display: flex; gap: 10px; align-items: flex-start; padding: 14px; border: 1px solid var(--c5-line); border-radius: 14px; background: var(--c5-paper); cursor: pointer; transition: border-color .15s ease, box-shadow .15s ease; }
+.fp-doc.on { border: 2px solid var(--c5-accent); box-shadow: 0 6px 18px color-mix(in oklch, var(--c5-accent) 16%, transparent); }
+.fp-doc input { margin-top: 3px; accent-color: var(--c5-accent); }
+.fp-doc span { display: grid; gap: 4px; }
+.fp-doc b { color: var(--c5-ink); font-size: 15px; }
+.fp-doc small { color: var(--c5-muted); font-size: 12.5px; line-height: 1.4; }
+.fp-doc em { font-style: normal; font-size: 11px; font-weight: 700; color: var(--c5-a2); }
+.fp-final { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px; padding-top: 6px; }
+.fp-options { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
+.fp-check { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--c5-ink); }
+.fp-files ul { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 4px; }
+.fp-files button { display: inline-flex; align-items: center; gap: 6px; }

@@ -436,3 +436,4 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] Propriétaire : Publier → « Qui peut voir ton site ? » → Invite only (aujourd’hui tout l’espace de travail a accès)
 - [ ] Propriétaire : relier le numéro +225 07 01 96 99 65 à WhatsApp Business (carte de connexion)
 - [ ] Publier pour mettre en ligne ces changements
+- [x] Développer · Bankability : business plan (Word + PDF), pitch deck, teaser, one pager générés depuis les réponses du client
