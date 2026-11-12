@@ -1,7 +1,7 @@
 // Legal references and open points of a national entreprenant configuration, shown to clients and staff alike.
 import '@/one/apiTerms';
 import { AlertTriangle, BadgeCheck, ExternalLink } from 'lucide-react';
-import { L } from './appI18n';
+import { L, appLocale } from './appI18n';
 import './entreprenantTerms';
 import { NATIONAL_CONFIGS } from './entrepreneurStatus';
 
