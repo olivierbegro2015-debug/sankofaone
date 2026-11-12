@@ -1,15 +1,16 @@
 // Browser-safe privacy rules shared by the policy page (/confidentialite) and « Mes données »:
 // policy version, consent purposes, data register and export redaction.
 
-export const PRIVACY_VERSION = '2026-11-08';
-export const PRIVACY_UPDATED = '8 novembre 2026';
+export const PRIVACY_VERSION = '2026-11-12';
+export const PRIVACY_UPDATED = '12 novembre 2026';
 
-export type ConsentPurpose = 'marketing_email' | 'whatsapp_updates' | 'product_research';
+export type ConsentPurpose = 'marketing_email' | 'whatsapp_updates' | 'product_research' | 'personalization';
 /** Optional uses only; everything needed to run the service is covered by the contract, not by consent. */
 export const CONSENTS: { id: ConsentPurpose; title: string; detail: string }[] = [
   { id: 'marketing_email', title: 'Actualités par e-mail', detail: 'Lettre d’information et nouveautés de Sankofa One.' },
   { id: 'whatsapp_updates', title: 'Messages WhatsApp', detail: 'Suivi de dossier et réponses sur ton numéro WhatsApp relié. Tu peux aussi écrire STOP sur WhatsApp.' },
   { id: 'product_research', title: 'Améliorer Sankofa One', detail: 'L’équipe peut te contacter pour un avis ou un court entretien.' },
+  { id: 'personalization', title: 'Suggestions adaptées à mon parcours', detail: 'Sankofa One met en premier l’espace qui correspond à ton besoin déclaré et te propose de reprendre un brouillon en pause. Seuls ton besoin, ton pays et l’étape de ton dossier sont utilisés, jamais tes pièces ni tes finances. Sans ce choix, l’affichage reste standard.' },
 ];
 export const isConsentPurpose = (v: string): v is ConsentPurpose => CONSENTS.some(c => c.id === v);
 
@@ -30,6 +31,8 @@ export const DATA_REGISTER: { data: string; purpose: string; basis: string; rete
   { data: 'E-mails d’activité : choix (dossier reçu, rappel de rendez-vous) et journal des envois', purpose: 'Confirmer la réception d’un dossier et rappeler un rendez-vous confirmé, une seule fois chacun', basis: 'Contrat ; chaque e-mail peut être coupé dans Paramètres', retention: 'Choix : jusqu’à modification ou suppression du compte ; journal des envois : 12 mois' },
   { data: 'Profil fiscal : identifiant fiscal, régime, centre des impôts, justificatif et historique', purpose: 'Distinguer les échéances indicatives des obligations vérifiées dans Gérer', basis: 'Contrat et obligations légales', retention: 'Durée du dossier, puis archivage légal avec l’entreprise' },
   { data: 'Contrôles PreCheck et qualité déclarée (dirigeant, mandataire) des entreprises existantes', purpose: 'Expliquer les anomalies avant envoi, vérifier les pouvoirs et traiter les litiges sur un même numéro', basis: 'Contrat et intérêt légitime (prévention de la fraude)', retention: 'Durée du dossier, puis archivage légal avec l’entreprise' },
+  { data: 'Suggestions adaptées : ton choix et la règle appliquée (sans donnée personnelle)', purpose: 'Mettre en premier l’espace utile et proposer une reprise de brouillon', basis: 'Ton consentement, retirable à tout moment dans Mes données', retention: 'Choix : jusqu’à modification ou suppression du compte' },
+  { data: 'Mesures de parcours anonymes (étape vue, pays, canal, sans nom ni numéro)', purpose: 'Mesurer si les parcours sont compris et terminés', basis: 'Intérêt légitime (amélioration du service)', retention: 'Tant que le service fonctionne ; seuls des totaux sont consultés, les petits groupes sont masqués' },
   { data: 'Compteurs d’utilisation des aides automatiques', purpose: 'Limiter l’usage quotidien de l’assistant et des lectures automatiques', basis: 'Intérêt légitime (sécurité et maîtrise des coûts)', retention: '90 jours' },
 ];
 
