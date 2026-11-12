@@ -399,3 +399,19 @@
 .ent-sources li b { display: inline-flex; align-items: center; gap: 6px; }
 .ent-sources li b svg, .ent-sources .ent-reserves svg { flex: none; }
 .ent-sources .ent-reserves li { display: flex; gap: 8px; }
+
+/* Entreprenant CI : redirection vers e-Entreprenant + guide IA (aucun dossier Sankofa). */
+.eent { display: grid; gap: 14px; }
+.eent-lead { margin: 0; font-size: 15px; line-height: 1.55; color: var(--c5-ink); }
+.eent .c5-btn { min-height: 46px; }
+.eent-chat { display: grid; gap: 10px; padding-top: 14px; border-top: 1px solid var(--c5-line); }
+.eent-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.eent-chips .c5-check { min-height: 42px; text-align: left; font-weight: 700; color: var(--c5-ink); }
+.eent-msg { display: grid; gap: 4px; max-width: 46rem; padding: 10px 14px; border-radius: 14px; background: var(--c5-soft); color: var(--c5-ink); }
+.eent-msg.user { justify-self: end; background: color-mix(in oklch, var(--c5-accent) 14%, var(--c5-paper)); }
+.eent-msg p { margin: 0; white-space: pre-wrap; line-height: 1.55; font-size: 14.5px; }
+.eent-who { font-size: 12px; font-weight: 800; color: var(--c5-muted, var(--c5-ink)); }
+.eent-typing { font-size: 13px; font-style: italic; }
+.eent-form { display: flex; gap: 8px; }
+.eent-form input { flex: 1; min-height: 46px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--c5-line); background: var(--c5-paper); color: var(--c5-ink); font: inherit; }
+.eent-chat > .c5-btn.secondary { justify-self: start; }
