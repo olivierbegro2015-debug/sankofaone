@@ -13,7 +13,7 @@ const INK = rgb(0.13, 0.16, 0.32), GOLD = rgb(0.83, 0.62, 0.12), MUTED = rgb(0.4
 /** Characters the standard PDF fonts (WinAnsi) can print; anything else becomes a plain equivalent. */
 export function pdfSafe(s: string): string {
   return s.normalize('NFC').replace(/[\u00A0\u202F\u2007\u2009\t]/g, ' ').replace(/[\u2010\u2011\u2012]/g, '-').replace(/\u2032/g, "'")
-    .replace(/[^\n\x20-\x7E\u00A0-\u00FF\u2018\u2019\u201A\u201C\u201D\u201E\u2013\u2014\u2022\u2026\u20AC\u0152\u0153\u0160\u0161\u0178\u017D\u017E]/g, '?');
+    .replace(/[^\n\x20-\x7E\u00A0-\u00FF\u2018\u2019\u201A\u201C\u201D\u201E\u2013\u2014\u2022\u2026\u20AC\u0152\u0153\u0160\u0161\u0178\u017D\u017E]/gu, '?');
 }
 
 function wrap(text: string, font: PDFFont, size: number, width: number): string[] {
