@@ -8,6 +8,7 @@ import { INTEGRATIONS, INTEGRATION_STATE_LABEL, type IntegrationState } from './
 import { API_BASE_PATH, API_FAMILIES, API_SCOPES, scopeLabel } from './apiAccess';
 import { Button } from '@/components/ui/button';
 import { AdminApiRequests, AdminETribCom } from './AdminETribCom';
+import { AdminTaxProfiles } from './v52/TaxProfileCard';
 
 type Client = { id: string; publicId: string; name: string; family: string; contactEmail: string; countries: string[]; scopes: string[]; keyPrefix: string; agreementReference: string; status: string; createdAt: string; lastUsedAt: string | null; grants: number; webhooks: number; submissions?: Record<string, number> };
 const FAMILY = Object.fromEntries(API_FAMILIES) as Record<string, string>;
@@ -86,5 +87,6 @@ export function AdminIntegrations() {
     </section>
     <AdminApiRequests />
     <AdminETribCom />
+    <AdminTaxProfiles />
   </>;
 }
