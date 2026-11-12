@@ -13,7 +13,7 @@ import { getRates } from './exchange.functions';
 export function planFeatures(features: readonly string[], country: string): string[] {
   const ohada = Boolean(countryPack(country)?.ohada);
   return features.map(f => f !== 'Contrats automatisés OHADA et droit ivoirien' || country === 'CI' ? f
-    : ohada ? 'Contrats automatisés OHADA, adaptés à ton pays — projets à faire valider' : 'Contrats préparés selon le droit de ton pays — projets à faire valider par un juriste local');
+    : ohada ? 'Contrats automatisés OHADA, adaptés à ton pays — projets à faire valider' : 'Contrats automatisés : en préparation pour ton pays, pas encore disponibles');
 }
 
 /** Post-proof suggestion (V5.1 V51-012): offered, never imposed, and it never blocks the official proof. */
@@ -42,7 +42,7 @@ export function Subscriptions({ country = 'CI' }: { country?: string }) {
   async function subscribe(product: 'TPE' | 'PME') {
     setBusy(product); setMsg('');
     try { const r = await pay({ data: { product } }); if (r.ok) window.location.href = r.url; else setMsg(r.message); }
-    catch { setMsg('Paiement impossible pour le moment. Réessaie.'); }
+    catch { setMsg(L('Paiement impossible pour le moment. Réessaie.')); }
     finally { setBusy(null); }
   }
 
@@ -54,7 +54,7 @@ export function Subscriptions({ country = 'CI' }: { country?: string }) {
       <header><strong>{p.name}</strong><span>{p.amount.toLocaleString(appLocale())} FCFA<small> {L("/ mois")}</small>{local && <small className="one-plans-local">{localTariff(country, p.amount, currentAppLang(), rates)}</small>}</span></header>
       <em>{p.spaces}</em><p>{p.audience}</p>
       <ul>{planFeatures(p.features, country).map(f => <li key={f}><Check size={15} />{L(f)}</li>)}</ul>
-      <button className="one-button primary" disabled={!!busy} onClick={() => void subscribe(p.id)}>{busy === p.id ? <Loader2 size={16} className="spin" /> : null}{active?.product === p.id ? L("Renouveler") : `Souscrire à l’offre ${p.name}`}</button>
+      <button className="one-button primary" disabled={!!busy} onClick={() => void subscribe(p.id)}>{busy === p.id ? <Loader2 size={16} className="spin" /> : null}{active?.product === p.id ? L("Renouveler") : `${L('Souscrire à l’offre')} ${p.name}`}</button>
     </article>)}</div>
     {msg && <div className="one-error" role="alert">{msg}</div>}
   </section>;

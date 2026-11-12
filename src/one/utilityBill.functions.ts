@@ -21,7 +21,9 @@ const num = (v: unknown) => clean(v, 20).replace(/^(lot|ilot|îlot)\s*/i, '');
 export const readUtilityBill = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => schema.parse(d))
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    const { guardAi } = await import('./aiBudget.server');
+    const refused = await guardAi(context, 'utility_bill'); if (refused) return { ok: false as const, message: refused };
     const { generateResponse, GatewayError } = await import('@lovable.dev/ai-gateway');
     const media = data.mimeType === 'application/pdf'
       ? { type: 'input_file' as const, filename: 'facture.pdf', file_data: `data:application/pdf;base64,${data.contentBase64}` }

@@ -573,11 +573,17 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         const current = await findRecord(businessId, 'formalizations', text(o.id, 'Dossier', 40));
         if (current.status !== 'APPROVED') fail(409, 'INVALID_STATUS', 'Seul un dossier validé en interne peut être déposé.');
         const biz = await q(db.from('businesses').select('*').eq('id', businessId).single()) as Row;
-        const docs = await q(db.from('documents').select('*').eq('business_id', businessId).limit(30)) as Row[];
+        // CEPICI is the Ivorian one-stop shop: never send another country's dossier there.
+        if (biz.country !== 'CI') fail(409, 'COUNTRY_UNSUPPORTED', 'Le dépôt CEPICI est réservé aux dossiers de Côte d’Ivoire.');
+        // Only the pieces linked to this dossier are transmitted, never the rest of the company's vault.
+        const linked = [...new Set(['proofDocumentId', ...EVIDENCE_FIELDS, ...SEAT_DOC_FIELDS, 'marriageDocumentId', 'authorizationDocumentId', 'idDocumentId'].map(k => current.data[k]).filter((v): v is string => typeof v === 'string' && /^[0-9a-f-]{36}$/i.test(v)))];
+        if (!linked.length) fail(409, 'INCOMPLETE_RECORD', 'Aucune pièce rattachée à ce dossier.');
+        const docs = await q(db.from('documents').select('*').eq('business_id', businessId).in('id', linked)) as Row[];
+        if (docs.length !== linked.length) fail(409, 'INCOMPLETE_RECORD', 'Une pièce rattachée au dossier est introuvable.');
         const files = [] as { name: string; checksum: string; base64: string }[];
         for (const d of docs) {
           const dl = await db.storage.from('documents').download(d.storage_path);
-          if (dl.error || !dl.data) continue;
+          if (dl.error || !dl.data) fail(409, 'INVALID_EVIDENCE', `Pièce illisible : ${d.name}`);
           const bytes = new Uint8Array(await dl.data.arrayBuffer());
           if (await sha(bytes) !== d.checksum) fail(409, 'INVALID_EVIDENCE', `Intégrité non confirmée : ${d.name}`);
           let bin = ''; for (const b of bytes) bin += String.fromCharCode(b);
@@ -1136,6 +1142,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
 Tu signales des points d'attention, tu ne rends AUCUN avis juridique, AUCUN verdict de validité ou de conformité, et tu ne dis jamais que le contrat peut être signé. Ne cite un article de loi que si tu en es certain ; sinon décris le principe sans numéro.
 Repère : clauses déséquilibrées, pénalités ou responsabilités illimitées, résiliation unilatérale, durée et renouvellement tacite, paiement et délais, juridiction et droit applicable, confidentialité, propriété intellectuelle, données personnelles, mentions manquantes.
 Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre en 2 phrases","findings":[{"severity":"ELEVE|MOYEN|FAIBLE","clause":"article ou titre concerné","issue":"le risque, en tutoyant","suggestion":"formulation ou point à négocier"}],"missing":["clause absente utile"],"questions":["question à poser à un avocat ou au cocontractant"]}. Écris en français, tutoiement.`;
+      { const { reserveAi, AI_BUDGET_MESSAGE } = await import('./aiBudget.server'); if (!(await reserveAi(db, `u:${actor.id}`, 'contract_review'))) fail(429, 'AI_BUDGET', AI_BUDGET_MESSAGE); }
       const { generateResponse, GatewayError } = await import('@lovable.dev/ai-gateway');
       try {
         const res = await generateResponse({ model: 'openai/gpt-6-astra', input: [{ role: 'user' as const, content: [{ type: 'input_text' as const, text: prompt }, { type: 'input_file' as const, filename, file_data: `data:application/pdf;base64,${b64encode(bytes)}` }] }] });

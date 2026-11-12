@@ -4,14 +4,18 @@
 export const API_VERSION = '2026-11-11';
 export const API_BASE_PATH = '/api/public/v1';
 
-export type ApiScope = 'catalog:read' | 'dossiers:read' | 'documents:read' | 'webhooks:manage';
+export type ApiScope = 'catalog:read' | 'dossiers:read' | 'documents:read' | 'webhooks:manage' | 'leads:write' | 'dossiers:write';
 export const API_SCOPES: { id: ApiScope; label: string; needsGrant: boolean }[] = [
   { id: 'catalog:read', label: 'Lire les informations publiques (pays, tarifs, niveaux de service, simulateur)', needsGrant: false },
   { id: 'dossiers:read', label: 'Lire l’entreprise et l’état de ses démarches', needsGrant: true },
   { id: 'documents:read', label: 'Lire la liste de ses documents (sans leur contenu)', needsGrant: true },
   { id: 'webhooks:manage', label: 'Recevoir des alertes signées quand une démarche change', needsGrant: false },
+  { id: 'leads:write', label: 'Envoyer des prospects à Sankofa One (la personne accepte elle-même)', needsGrant: false },
+  { id: 'dossiers:write', label: 'Envoyer des dossiers à préparer (la personne accepte elle-même ; jamais déposés automatiquement)', needsGrant: false },
 ];
 export const GRANTABLE_SCOPES = API_SCOPES.filter(s => s.needsGrant).map(s => s.id);
+/** Scopes that touch personal data: a key with one of them needs the reference of a signed agreement. */
+export const AGREEMENT_SCOPES: ApiScope[] = [...GRANTABLE_SCOPES, 'leads:write', 'dossiers:write'];
 export const scopeLabel = (s: string) => API_SCOPES.find(x => x.id === s)?.label ?? s;
 
 export type ApiFamily = 'ADMINISTRATION' | 'PAYMENT' | 'FINANCE' | 'PARTNER' | 'MESSAGING' | 'MOBILE';

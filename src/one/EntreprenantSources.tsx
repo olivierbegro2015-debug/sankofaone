@@ -1,7 +1,7 @@
 // Legal references and open points of a national entreprenant configuration, shown to clients and staff alike.
 import '@/one/apiTerms';
 import { AlertTriangle, BadgeCheck, ExternalLink } from 'lucide-react';
-import { L } from './appI18n';
+import { L, appLocale } from './appI18n';
 import './entreprenantTerms';
 import { NATIONAL_CONFIGS } from './entrepreneurStatus';
 
@@ -12,7 +12,7 @@ export function EntreprenantSources({ country, open = false }: { country: string
   if (!cfg) return null;
   return <div className="ent-sources">
     <details className="c5-more" open={open}>
-      <summary>{L('Textes applicables')} · {L('vérifiés le')} {new Date(cfg.verifiedAt).toLocaleDateString('fr-FR')}</summary>
+      <summary>{L('Textes applicables')} · {L('vérifiés le')} {new Date(cfg.verifiedAt).toLocaleDateString(appLocale())}</summary>
       <ul className="ent-list">{cfg.legalBasis.map(r => <li key={r.ref + r.summary}>
         <b>{r.status === 'VERIFIED' ? <BadgeCheck size={14} aria-hidden /> : <AlertTriangle size={14} aria-hidden />} {r.ref}</b>
         <span>{L(r.summary)}</span>

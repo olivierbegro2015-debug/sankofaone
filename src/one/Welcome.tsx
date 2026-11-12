@@ -95,7 +95,7 @@ export function Welcome({ country }: { country?: string } = {}) {
   /** Retour vers une page publique d'origine (parcours partenaire, OSC) après connexion. Liste fermée : pas de redirection ouverte. */
   function goNext() {
     const n = new URLSearchParams(window.location.search).get('next');
-    if (n && (SAFE_NEXT.includes(n) || /^\/lot\/[A-Za-z0-9_-]{20,80}$/.test(n))) window.location.href = n;
+    if (n && (SAFE_NEXT.includes(n) || /^\/(lot|reprise)\/[A-Za-z0-9_-]{20,80}$/.test(n))) window.location.href = n;
   }
 
   function switchMode(next: Mode) {

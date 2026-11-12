@@ -1,0 +1,43 @@
+// Daily AI budgets reserved atomically in the database before any paid model call (reserve_ai_usage, service role).
+// A refused reservation means no model call; the count is kept even if the call fails, so retries stay bounded.
+import type { SupabaseClient } from '@supabase/supabase-js';
+
+export const AI_DAILY_LIMITS = {
+  assistant: 60,        // Djeli messages per account
+  identity_ocr: 15,     // ID card / passport readings per account
+  utility_bill: 15,     // CIE / SODECI bill readings per account
+  receipt_ocr: 40,      // receipt readings per account
+  contract_review: 10,  // contract analyses per account
+  translate: 400,       // country-text translations, whole platform (cache misses only)
+} as const;
+export type AiFeature = keyof typeof AI_DAILY_LIMITS;
+
+/** True when one more call fits in today's budget; fails closed on any database error. */
+export async function reserveAi(db: SupabaseClient<any>, subject: string, feature: AiFeature): Promise<boolean> {
+  const { data, error } = await db.rpc('reserve_ai_usage', { _subject: subject.slice(0, 80), _feature: feature, _limit: AI_DAILY_LIMITS[feature] });
+  if (error) { console.error('ai budget', error.code); return false; }
+  return data === true;
+}
+export const AI_BUDGET_MESSAGE = 'Tu as atteint la limite quotidienne de cette aide automatique. Réessaie demain.';
+
+const sessionOf = (claims: unknown) => { const s = (claims as { session_id?: unknown } | undefined)?.session_id; return typeof s === 'string' ? s : undefined; };
+
+/** Signed-in AI helpers: second step completed (when configured) and today's per-account budget. Returns a refusal message or null. */
+export async function guardAi(context: { userId: string; claims?: unknown }, feature: AiFeature): Promise<string | null> {
+  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+  const { secondStepMissing } = await import('./authOtp.server');
+  if (await secondStepMissing(supabaseAdmin, context.userId, sessionOf(context.claims))) return 'Confirme d’abord ton code de connexion.';
+  if (!(await reserveAi(supabaseAdmin, `u:${context.userId}`, feature))) return AI_BUDGET_MESSAGE;
+  return null;
+}
+
+/** Public translations of server-fixed texts: shared persistent cache, then the platform-wide daily budget. */
+export async function sharedTranslation<T>(key: string, produce: () => Promise<T | null>): Promise<T | null> {
+  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+  const { data } = await supabaseAdmin.from('translation_cache').select('content').eq('cache_key', key.slice(0, 100)).maybeSingle();
+  if (data) return data.content as T;
+  if (!(await reserveAi(supabaseAdmin, 'global', 'translate'))) return null;
+  const value = await produce();
+  if (value) { const { error } = await supabaseAdmin.from('translation_cache').upsert({ cache_key: key.slice(0, 100), content: value as never }); if (error) console.error('translation cache', error.code); }
+  return value;
+}
