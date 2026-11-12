@@ -1603,4 +1603,14 @@ addTranslations({
 "Estás a criar uma SCI, um GIE, uma sucursal ou um escritório de representação?",
 "¿Vas a crear una SCI, un GIE, una sucursal o una oficina de representación?",
 "هل تنشئ SCI أو GIE أو فرعًا أو مكتب تمثيل؟"],
+"Pièces et frais publiés par le CEPICI, avec leurs sources.": [
+"Documents and fees published by CEPICI, with their sources.",
+"Documentos e custos publicados pelo CEPICI, com as respetivas fontes.",
+"Documentos y tasas publicados por el CEPICI, con sus fuentes.",
+"المستندات والرسوم التي نشرها CEPICI، مع مصادرها."],
+"Base OHADA ; pièces et frais du guichet national à confirmer.": [
+"OHADA basis; documents and fees of the national desk to be confirmed.",
+"Base OHADA; documentos e custos do balcão nacional a confirmar.",
+"Base OHADA; documentos y tasas de la ventanilla nacional por confirmar.",
+"أساس OHADA؛ مستندات ورسوم الشباك الوطني قيد التأكيد."],
 });
