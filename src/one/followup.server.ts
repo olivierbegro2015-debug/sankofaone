@@ -1,47 +1,62 @@
-// Daily J7 / J30 / J90 follow-up (V5.1 § 4.12). Idempotent: one immutable client_followups row per business and milestone.
+// Daily J7 / J30 / J90 follow-up (V5.1 § 4.12). Safe to run twice at the same time: one immutable
+// client_followups row per business and milestone, and notifications only for the rows this run inserted
+// (or, after a failed send, a retry with the same dedupe key). Proofs are scanned page by page.
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { activeAt, dueMilestones, followupMessage, USEFUL_KINDS, type Milestone } from './followup';
+import { activityWindow, dueMilestones, followupMessage, USEFUL_KINDS, type Milestone } from './followup';
 import { activePlan } from './payments';
+import { notifyUsers } from './notify.server';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Row = any;
+const PAGE = 300;
+
+async function wasActive(db: SupabaseClient, businessId: string, proofAt: string, m: Milestone): Promise<boolean> {
+  const [from, to] = activityWindow(proofAt, m).map(t => new Date(t).toISOString()) as [string, string];
+  const r = await db.from('records').select('id', { count: 'exact', head: true }).eq('business_id', businessId).in('kind', [...USEFUL_KINDS]).or(`and(created_at.gte.${from},created_at.lte.${to}),and(updated_at.gte.${from},updated_at.lte.${to})`);
+  if (r.error) throw new Error(r.error.message);
+  if ((r.count ?? 0) > 0) return true;
+  const j = await db.from('journal').select('id', { count: 'exact', head: true }).eq('business_id', businessId).gte('created_at', from).lte('created_at', to);
+  if (j.error) throw new Error(j.error.message);
+  return (j.count ?? 0) > 0;
+}
 
 export async function runFollowups(db: SupabaseClient, now = Date.now()) {
   const since = new Date(now - 120 * 864e5).toISOString();
-  const { data: proofs, error } = await db.from('records').select('business_id, data, updated_at').eq('kind', 'formalizations').eq('status', 'OFFICIAL_PROOF_RECORDED').gte('updated_at', since).limit(2000);
-  if (error) throw new Error(error.message);
   const proofAt = new Map<string, string>();
-  for (const p of (proofs ?? []) as Row[]) { const at = String(p.data?.officialRecordedAt ?? p.updated_at); if (!proofAt.has(p.business_id) || at < proofAt.get(p.business_id)!) proofAt.set(p.business_id, at); }
-  const ids = [...proofAt.keys()];
-  if (!ids.length) return { followups: 0 };
-  const [{ data: done }, { data: records }, { data: journal }, { data: owners }, { data: biz }] = await Promise.all([
-    db.from('client_followups').select('business_id, milestone').in('business_id', ids),
-    db.from('records').select('business_id, created_at, updated_at').in('business_id', ids).in('kind', [...USEFUL_KINDS]),
-    db.from('journal').select('business_id, created_at').in('business_id', ids),
-    db.from('memberships').select('user_id, business_id').in('business_id', ids).eq('role', 'OWNER'),
-    db.from('businesses').select('id, intake_correlation_id, onboarding_channel, country, initial_intent, is_test').in('id', ids),
-  ]);
-  const ownerIds = [...new Set(((owners ?? []) as Row[]).map(o => o.user_id))];
-  const { data: pays } = ownerIds.length ? await db.from('payments').select('user_id, product, status, created_at').in('user_id', ownerIds).in('product', ['TPE', 'PME']).eq('status', 'PAID') : { data: [] };
-  let sent = 0;
-  for (const id of ids) {
-    const doneSet = new Set(((done ?? []) as Row[]).filter(d => d.business_id === id).map(d => String(d.milestone)));
-    const due = dueMilestones(proofAt.get(id)!, doneSet, now);
-    if (!due.length) continue;
-    const activity = [...((records ?? []) as Row[]).filter(r => r.business_id === id).flatMap(r => [r.created_at, r.updated_at]), ...((journal ?? []) as Row[]).filter(j => j.business_id === id).map(j => j.created_at)];
-    const rows = due.map(m => ({ business_id: id, milestone: m, active: activeAt(proofAt.get(id)!, m, activity) }));
-    const { error: insErr } = await db.from('client_followups').upsert(rows, { onConflict: 'business_id,milestone', ignoreDuplicates: true });
-    if (insErr) { console.error('followups', insErr.message); continue; }
-    // Only the latest reached milestone is announced (no backlog of messages after a pause).
-    const last = rows[rows.length - 1]!;
-    const own = ((owners ?? []) as Row[]).filter(o => o.business_id === id).map(o => o.user_id as string);
-    const hasPlan = Boolean(activePlan(((pays ?? []) as Row[]).filter(p => own.includes(p.user_id)) as { product: string; status: string; created_at: string }[], now));
-    const msg = followupMessage(last.milestone as Milestone, last.active, hasPlan);
-    if (own.length) await db.from('notifications').insert(own.map(user_id => ({ user_id, business_id: id, title: msg.title, body: msg.body })));
-    const b = ((biz ?? []) as Row[]).find(x => x.id === id);
-    const events = rows.filter(r => r.active && (r.milestone === 'D30' || r.milestone === 'D90')).map(r => ({ correlation_id: b?.intake_correlation_id ?? id, event: r.milestone === 'D30' ? 'retention_30d' : 'retention_90d', channel: b?.onboarding_channel ?? 'web', country: b?.country ?? null, intent: b?.initial_intent ?? null, is_test: Boolean(b?.is_test) }));
-    if (events.length) await db.from('funnel_events').upsert(events, { onConflict: 'correlation_id,event', ignoreDuplicates: true });
-    sent++;
+  for (let after = '00000000-0000-0000-0000-000000000000'; ;) {
+    const { data, error } = await db.from('records').select('id, business_id, data, updated_at').eq('kind', 'formalizations').eq('status', 'OFFICIAL_PROOF_RECORDED').gte('updated_at', since).gt('id', after).order('id', { ascending: true }).limit(PAGE);
+    if (error) throw new Error(error.message);
+    for (const p of (data ?? []) as Row[]) { const at = String(p.data?.officialRecordedAt ?? p.updated_at); if (!proofAt.has(p.business_id) || at < proofAt.get(p.business_id)!) proofAt.set(p.business_id, at); }
+    if (!data || data.length < PAGE) break;
+    after = (data[data.length - 1] as Row).id;
   }
-  return { followups: sent };
+  let sent = 0, errors = 0;
+  for (const id of proofAt.keys()) {
+    try {
+      const { data: done, error: dErr } = await db.from('client_followups').select('milestone').eq('business_id', id);
+      if (dErr) throw new Error(dErr.message);
+      const due = dueMilestones(proofAt.get(id)!, new Set(((done ?? []) as Row[]).map(d => String(d.milestone))), now);
+      if (!due.length) continue;
+      const rows = [];
+      for (const m of due) rows.push({ business_id: id, milestone: m, active: await wasActive(db, id, proofAt.get(id)!, m) });
+      const { data: inserted, error: insErr } = await db.from('client_followups').upsert(rows, { onConflict: 'business_id,milestone', ignoreDuplicates: true }).select('milestone, active');
+      if (insErr) throw new Error(insErr.message);
+      const mine = (inserted ?? []) as Row[];
+      if (!mine.length) continue; // another run claimed these milestones
+      // Only the latest reached milestone is announced (no backlog of messages after a pause).
+      const last = rows.filter(r => mine.some(x => x.milestone === r.milestone)).pop()!;
+      const { data: owners, error: oErr } = await db.from('memberships').select('user_id').eq('business_id', id).eq('role', 'OWNER');
+      if (oErr) throw new Error(oErr.message);
+      const own = ((owners ?? []) as Row[]).map(o => String(o.user_id));
+      const { data: pays } = own.length ? await db.from('payments').select('user_id, product, status, created_at').in('user_id', own).in('product', ['TPE', 'PME']).eq('status', 'PAID') : { data: [] };
+      const hasPlan = Boolean(activePlan(((pays ?? []) as Row[]) as { product: string; status: string; created_at: string }[], now));
+      const msg = followupMessage(last.milestone as Milestone, last.active, hasPlan);
+      await notifyUsers(db, own, { businessId: id, title: msg.title, body: msg.body, dedupeKey: `followup:${id}:${last.milestone}`, alert: { type: 'followup', params: [msg.title], key: `${id}:${last.milestone}` } });
+      const { data: b } = await db.from('businesses').select('id, intake_correlation_id, onboarding_channel, country, initial_intent, is_test').eq('id', id).maybeSingle();
+      const events = mine.filter(r => r.active && (r.milestone === 'D30' || r.milestone === 'D90')).map(r => ({ correlation_id: (b as Row)?.intake_correlation_id ?? id, event: r.milestone === 'D30' ? 'retention_30d' : 'retention_90d', channel: (b as Row)?.onboarding_channel ?? 'web', country: (b as Row)?.country ?? null, intent: (b as Row)?.initial_intent ?? null, is_test: Boolean((b as Row)?.is_test) }));
+      if (events.length) await db.from('funnel_events').upsert(events, { onConflict: 'correlation_id,event', ignoreDuplicates: true });
+      sent++;
+    } catch (e) { errors++; console.error('followup', (e as Error).message); }
+  }
+  return { followups: sent, followupErrors: errors };
 }
