@@ -383,4 +383,4 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Alertes partenaires : accord revérifié avant chaque envoi, aucune perte d'événement
 - [x] Dépôt CEPICI : Côte d'Ivoire uniquement, seulement les pièces du dossier
 - [x] Textes : contrats (contrôle automatique, pas de relecture promise), factures (monnaie et circuit du pays), dates de sources, traductions abonnements ; délai JoonaPay
-- [ ] Tests + vérification
+- [x] Tests + vérification
