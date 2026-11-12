@@ -12,7 +12,7 @@ export function EntreprenantSources({ country, open = false }: { country: string
   if (!cfg) return null;
   return <div className="ent-sources">
     <details className="c5-more" open={open}>
-      <summary>{L('Textes applicables')} · {L('vérifiés le')} {new Date(cfg.verifiedAt).toLocaleDateString('fr-FR')}</summary>
+      <summary>{L('Textes applicables')} · {L('vérifiés le')} {new Date(cfg.verifiedAt).toLocaleDateString(appLocale())}</summary>
       <ul className="ent-list">{cfg.legalBasis.map(r => <li key={r.ref + r.summary}>
         <b>{r.status === 'VERIFIED' ? <BadgeCheck size={14} aria-hidden /> : <AlertTriangle size={14} aria-hidden />} {r.ref}</b>
         <span>{L(r.summary)}</span>

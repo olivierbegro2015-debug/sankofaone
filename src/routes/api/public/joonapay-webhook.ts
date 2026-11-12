@@ -16,7 +16,8 @@ export const Route = createFileRoute('/api/public/joonapay-webhook')({
         const ev = body.data?.payment_request ?? body.data ?? body;
         const uuid = String(ev.uuid ?? '');
         if (!/^[0-9a-f-]{36}$/i.test(uuid)) return new Response('ok'); // not a payment event
-        const check = await fetch(`${cfg.base}/payments/${uuid}`, { headers: cfg.headers });
+        const check = await fetch(`${cfg.base}/payments/${uuid}`, { headers: cfg.headers, signal: AbortSignal.timeout(8000) }).catch(() => null);
+        if (!check) return new Response('check failed', { status: 502 });
         const fresh = await check.json().catch(() => null) as { data?: JoonaPayment & { payment_request?: JoonaPayment } } | null;
         const p = fresh?.data?.payment_request ?? fresh?.data;
         if (!check.ok || !p) { console.error('joonapay check', check.status); return new Response('check failed', { status: 502 }); }
