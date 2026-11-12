@@ -2,15 +2,14 @@
 import { useEffect, useState } from 'react';
 import { useServerFn } from '@tanstack/react-start';
 import { BellRing } from 'lucide-react';
-import { L, appLocale } from './appI18n';
+import { L, appLang, appLocale } from './appI18n';
 import { getWaAlertSettings, setWaAlertPref, type WaAlertSettings } from './whatsappAlerts.functions';
 import { MODULE_LABEL, renderAlert } from './whatsappAlerts';
 import { Switch } from '@/components/ui/switch';
-import type { UiLang } from './i18n';
 
 const STATUS: Record<string, string> = { PENDING: 'En attente', ACCEPTED: 'Envoyée', FAILED: 'Échec', SKIPPED: 'Non envoyée', EXPIRED: 'Expirée' };
 
-export function WhatsAppAlertsCard({ businessId, lang }: { businessId: string; lang: UiLang }) {
+export function WhatsAppAlertsCard({ businessId }: { businessId: string }) {
   const load = useServerFn(getWaAlertSettings);
   const save = useServerFn(setWaAlertPref);
   const [s, setS] = useState<WaAlertSettings | null>(null);
@@ -35,7 +34,7 @@ export function WhatsAppAlertsCard({ businessId, lang }: { businessId: string; l
         <span><strong>{L(MODULE_LABEL[m.id])}</strong><br /><small>{m.inUse ? m.types.map(t => L(t)).join(' · ') : L('Module pas encore utilisé pour cette entreprise.')}</small></span>
         <Switch checked={m.enabled} disabled={busy || !m.inUse || Boolean(blocked)} onCheckedChange={v => void toggle(m.id, v)} aria-label={`${L('Alertes WhatsApp')} · ${L(MODULE_LABEL[m.id])}`} />
       </li>)}</ul>
-      <details><summary>{L('Exemple de message')}</summary><p className="aux-small-copy">{renderAlert('tax_deadline', lang, [L('Déclaration mensuelle'), new Date(Date.now() + 7 * 864e5).toLocaleDateString(appLocale())])}</p></details>
+      <details><summary>{L('Exemple de message')}</summary><p className="aux-small-copy">{renderAlert('tax_deadline', appLang(), [L('Déclaration mensuelle'), new Date(Date.now() + 7 * 864e5).toLocaleDateString(appLocale())])}</p></details>
       {s.recent.length > 0 && <details><summary>{L('Dernières alertes')}</summary><ul className="aux-small-copy">{s.recent.map((r, i) => <li key={i}>{L(r.type)} · {L(STATUS[r.status] ?? r.status)}{r.delivery && r.delivery !== 'accepted' ? ` · ${r.delivery}` : ''} · {new Date(r.createdAt).toLocaleString(appLocale(), { dateStyle: 'short', timeStyle: 'short' })}</li>)}</ul></details>}
     </>}
     {error && <p role="alert" className="aux-feedback aux-error">{error}</p>}
