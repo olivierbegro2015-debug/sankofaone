@@ -102,11 +102,11 @@ aside .c5-link > svg { flex-shrink: 0; }
 .c5 .c5-note:not(.ok):not(.warn), .c5-note:not(.ok):not(.warn) { background: none; padding: 0; border-radius: 0; color: var(--c5-muted); }
 
 /* "Vos espaces" side menu: clearer title and icon chips. */
-.c5-side { background: linear-gradient(180deg, color-mix(in oklch, var(--c5-accent) 7%, var(--c5-paper)), var(--c5-paper) 42%); }
+.c5-side { background: linear-gradient(180deg, color-mix(in oklch, var(--c5-gold, var(--c5-accent)) 10%, var(--c5-paper)), var(--c5-paper) 42%); }
 .c5-side-label { display: flex; align-items: center; gap: 8px; font-size: 13px; letter-spacing: 1.6px; color: var(--c5-ink); font-weight: 800; padding: 6px 12px 12px; }
-.c5-side-label::before { content: ""; width: 4px; height: 18px; border-radius: 4px; background: var(--one-kente, var(--c5-accent)); }
-aside a.c5-link, aside button.c5-link { font-weight: 600; color: var(--c5-ink); padding: 9px 10px; transition: background .15s ease, transform .15s ease; }
-aside .c5-link > svg { box-sizing: content-box; padding: 7px; border-radius: 10px; background: color-mix(in oklch, var(--c5-accent) 14%, var(--c5-paper)); color: var(--c5-a2, var(--c5-accent)); }
-aside .c5-link:hover { background: color-mix(in oklch, var(--c5-accent) 10%, var(--c5-paper)); transform: translateX(2px); }
+.c5-side-label::before { content: ""; width: 4px; height: 18px; border-radius: 4px; background: var(--c5-accent); }
+aside a.c5-link, aside button.c5-link { font-weight: 600; color: var(--c5-ink); padding: 8px 10px; line-height: 1.25; transition: background .15s ease, transform .15s ease; }
+aside .c5-link > svg { box-sizing: content-box; padding: 6px; border-radius: 9px; background: color-mix(in oklch, var(--c5-gold, var(--c5-accent)) 22%, var(--c5-paper)); color: var(--c5-a2, var(--c5-accent)); }
+aside .c5-link:hover { background: color-mix(in oklch, var(--c5-gold, var(--c5-accent)) 14%, var(--c5-paper)); transform: translateX(2px); }
 aside .c5-link.active > svg { background: oklch(1 0 0 / 22%); color: var(--c5-on-accent); }
 @media (prefers-reduced-motion: reduce) { aside .c5-link:hover { transform: none; } }
