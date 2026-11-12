@@ -1326,15 +1326,15 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
       await audit(bid, isRevocation ? 'FINANCING_CONSENT_REVOKED' : `${kind.toUpperCase()}_${status !== current.status ? status : 'UPDATED'}`, current.id);
       if (finalStatus !== status) await audit(bid, `${kind.toUpperCase()}_AUTO_APPROVED`, current.id);
       if (status !== current.status && status !== 'DRAFT') {
-        await notifyOwners(bid, `« ${title} » : ${statusFr[finalStatus] ?? finalStatus}`, `Le statut de ton dossier a été mis à jour dans ton espace Sankofa One.`, kind === 'formalizations' ? { type: 'dossier_update', params: [title, statusFr[finalStatus] ?? finalStatus], key: `${bid}:${title}:${finalStatus}` } : undefined);
+        await notifyOwners(bid, `« ${title} » : ${statusFr[finalStatus] ?? finalStatus}`, `Le statut de ton dossier a été mis à jour dans ton espace Sankofa One.`, kind === 'formalizations' ? { type: 'dossier_update', params: [title, statusFr[finalStatus] ?? finalStatus], key: `${current.id}:${current.revision}:${finalStatus}` } : undefined);
       }
       if (kind === 'contracts' && status === 'IN_REVIEW' && current.status !== 'IN_REVIEW') {
         for (const doc of generated) await audit(bid, doc.action, doc.id);
-        await notifyOwners(bid, 'Ton contrat est rédigé', 'Le contrat PDF est validé automatiquement et prêt à signer dans ton coffre.', { type: 'contract_ready', params: [title], key: `${bid}:${title}:contract` });
+        await notifyOwners(bid, 'Ton contrat est rédigé', 'Le contrat PDF est validé automatiquement et prêt à signer dans ton coffre.', { type: 'contract_ready', params: [title], key: `${current.id}:${current.revision}:contract` });
       }
       if (kind === 'formalizations' && status === 'IN_REVIEW' && current.status !== 'IN_REVIEW') {
         for (const doc of generated) await audit(bid, doc.action, doc.id);
-        await notifyOwners(bid, 'Ton dossier de formalisation est prêt', 'Le dossier PDF généré automatiquement est disponible dans ton coffre de documents.', { type: 'documents_ready', params: [title], key: `${bid}:${title}:pack` });
+        await notifyOwners(bid, 'Ton dossier de formalisation est prêt', 'Le dossier PDF généré automatiquement est disponible dans ton coffre de documents.', { type: 'documents_ready', params: [title], key: `${current.id}:${current.revision}:pack` });
       }
       return toRecord(row as Row);
     }

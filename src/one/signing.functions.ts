@@ -71,13 +71,22 @@ export const submitSeriesSignature = createServerFn({ method: 'POST' })
     const { data: upd } = await s.db.from('signature_signers').update({ status: 'SIGNED', signed_at: signed.signedAt, signed_document_id: signed.id }).eq('id', s.signer.id).eq('status', 'WAITING').select('id');
     if (!upd?.length) throw new Error('Signature déjà enregistrée.');
     const remaining = nextSigner(s.all.map(x => x.position === s.signer.position ? { ...x, status: 'SIGNED' as const } : x));
-    await s.db.from('signature_requests').update({ current_document_id: signed.id, status: remaining ? 'PENDING' : 'COMPLETED', updated_at: new Date().toISOString() }).eq('id', s.req.id);
+    // Only a still-pending request on the expected document version moves forward: a cancellation or another
+    // signature in between wins (no revival of a cancelled request).
+    const { data: moved, error: moveErr } = await s.db.from('signature_requests').update({ current_document_id: signed.id, status: remaining ? 'PENDING' : 'COMPLETED', updated_at: new Date().toISOString() }).eq('id', s.req.id).eq('status', 'PENDING').eq('current_document_id', s.req.current_document_id).select('id');
+    if (moveErr || !moved?.length) {
+      await s.db.from('signature_signers').update({ status: 'WAITING', signed_at: null, signed_document_id: null }).eq('id', s.signer.id).eq('signed_document_id', signed.id);
+      throw new Error('Cette demande de signature a changé (annulée ou déjà signée). Actualise la page.');
+    }
     // Preuve chaînée + alerte aux dirigeants.
     const { data: prev } = await s.db.from('audit').select('hash').eq('business_id', s.biz.id).order('seq', { ascending: false }).limit(1).maybeSingle();
     const event = { id: crypto.randomUUID(), businessId: s.biz.id, actor: `${s.signer.name} (lien de signature)`, action: remaining ? 'DOCUMENT_SIGNED' : 'SIGNATURE_COMPLETED', targetId: signed.id, createdAt: new Date().toISOString() };
     const previousHash = String(prev?.hash ?? 'GENESIS');
     await s.db.from('audit').insert({ id: event.id, business_id: event.businessId, actor: event.actor, action: event.action, target_id: event.targetId, created_at: event.createdAt, previous_hash: previousHash, hash: await sha(JSON.stringify({ ...event, previousHash })) });
-    const { data: owners } = await s.db.from('memberships').select('user_id').eq('business_id', s.biz.id).eq('role', 'OWNER');
-    if (owners?.length) await s.db.from('notifications').insert(owners.map((o: { user_id: string }) => ({ user_id: o.user_id, business_id: s.biz.id, title: remaining ? `${s.signer.name} a signé` : 'Toutes les signatures sont réunies', body: remaining ? `Prochain signataire : ${remaining.position}/${total}. Envoie-lui son lien.` : `« ${s.req.title} » est signé par les ${total} signataires et rangé dans « Signés ».` })));
+    const { notifyUsers, ownersOf } = await import('./notify.server');
+    try {
+      await notifyUsers(s.db, await ownersOf(s.db, s.biz.id), { businessId: s.biz.id, title: remaining ? `${s.signer.name} a signé` : 'Toutes les signatures sont réunies', body: remaining ? `Prochain signataire : ${remaining.position}/${total}. Envoie-lui son lien.` : `« ${s.req.title} » est signé par les ${total} signataires et rangé dans « Signés ».`,
+        alert: { type: 'signature_progress', params: [s.req.title, `${done}/${total}`], key: `${s.req.id}:${done}` } });
+    } catch (e) { console.error('signature notify', (e as Error).message); }
     return { ok: true, done, total, completed: !remaining };
   });
