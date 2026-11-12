@@ -14,10 +14,10 @@ import { C5Head } from '@/one/v5/Shell';
 
 export const Route = createFileRoute('/entreprenant')({
   head: () => ({ meta: [
-    { title: 'Statut d’entreprenant en 5 questions · Sankofa One' },
-    { name: 'description', content: 'Vérifie en 5 questions si le statut OHADA d’entreprenant peut convenir à ton activité, puis déclare-toi gratuitement sur e-Entreprenant, guidé par l’IA Sankofa One.' },
-    { property: 'og:title', content: 'Statut d’entreprenant : oriente-toi en 5 questions' },
-    { property: 'og:description', content: 'Une orientation simple et expliquée, sans fausse promesse : la déclaration d’activité OHADA est sans frais.' },
+    { title: 'Statut d’entreprenant et e-Entreprenant · Sankofa One' },
+    { name: 'description', content: 'Déclare gratuitement ton activité d’entreprenant sur e-Entreprenant, guidé par l’IA Sankofa One.' },
+    { property: 'og:title', content: 'Statut d’entreprenant : déclare-toi sur e-Entreprenant' },
+    { property: 'og:description', content: 'La déclaration est gratuite sur la plateforme de Côte d’Ivoire PME ; l’IA Sankofa One répond à tes questions avant d’y aller.' },
     { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary' },
   ] }),
   component: EntreprenantPage,
