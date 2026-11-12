@@ -5,7 +5,7 @@ import { AI_DAILY_LIMITS } from './aiBudget.server';
 describe('entreprenant Côte d’Ivoire = redirection vers e-Entreprenant, aucun dossier Sankofa', () => {
   it('la Côte d’Ivoire passe uniquement par e-Entreprenant', () => {
     expect(redirectOnlyEntreprenant('CI')).toBe(true);
-    expect(E_ENTREPRENANT.operator).toBe('Côte d’Ivoire PME');
+    expect(E_ENTREPRENANT.url).toBe('https://pde.ci/');
   });
   it('les autres pays ne sont pas redirigés vers la plateforme ivoirienne', () => {
     expect(redirectOnlyEntreprenant('SN')).toBe(false);
