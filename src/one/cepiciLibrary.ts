@@ -539,6 +539,7 @@ export const TEMPLATE_TITLES: Record<string, string> = {
   '05_LISTE_DIRIGEANTS': 'Liste des dirigeants', '05_STATUTS_CONFEDERATION_OSC': 'Statuts de la confédération d’OSC',
   '06_LISTE_ASSOCIES_ACTIONNAIRES': 'Liste des associés ou actionnaires', '06_PROJET_FONDATION_UTILITE_PUBLIQUE_A_VALIDER': 'Projet de statuts de fondation reconnue d’utilité publique',
   '07_ETAT_SOUSCRIPTIONS_VERSEMENTS': 'État des souscriptions et des versements', '07_PROJET_FONDATION_ENTREPRISE_A_VALIDER': 'Projet de statuts de fondation d’entreprise',
+  '08_BORDEREAU_ACTES': 'Bordereau des actes', '15_FICHE_INTERNE_BENEFICIAIRES_EFFECTIFS': 'Fiche interne des bénéficiaires effectifs', '21_DEMANDE_PUBLICATION_JO_OSC': 'Demande de publication au Journal officiel de l’OSC',
   '08_REGLEMENT_INTERIEUR_OSC': 'Règlement intérieur de l’OSC', '09_DSV_PROJET_NON_NOTARIE': 'Déclaration de souscription et de versement (projet non notarié)', '09_PV_AG_CONSTITUTIVE_OSC': 'Procès-verbal de l’assemblée générale constitutive de l’OSC',
   '10_DECISION_ASSOCIE_UNIQUE': 'Décision de l’associé unique', '10_LISTE_FONDATEURS_OSC': 'Liste des fondateurs de l’OSC',
   '11_LISTE_DIRIGEANTS_OSC': 'Liste des dirigeants de l’OSC', '11_PV_AG_CONSTITUTIVE_SOCIETE': 'Procès-verbal de l’assemblée générale constitutive',
