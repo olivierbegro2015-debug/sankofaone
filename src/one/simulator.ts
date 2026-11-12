@@ -35,6 +35,10 @@ export const OTHER_STRUCTURES = [
   { code: 'ASSOCIATION', name: 'Association', who: 'Projet sans but lucratif : culture, sport, quartier', law: 'Loi ivoirienne n° 60-315 du 21 septembre 1960 relative aux associations' },
   { code: 'ONG', name: 'ONG', who: 'Association à but humanitaire ou de développement', law: 'Loi n° 60-315 et agrément du ministère de l’Intérieur' },
   { code: 'FONDATION', name: 'Fondation', who: 'Affecter un patrimoine à une œuvre d’intérêt général', law: 'Régime national des fondations (reconnaissance par l’État)' },
+  { code: 'SCI', name: 'Société civile immobilière (SCI)', who: 'Détenir et gérer à plusieurs un bien immobilier', law: 'Droit civil national (hors AUSCGIE) — à confirmer selon le pays' },
+  { code: 'GIE', name: 'Groupement d’intérêt économique (GIE)', who: 'Mettre en commun des moyens entre entreprises sans fusionner', law: 'AUSCGIE révisé, art. 869 à 885' },
+  { code: 'SUCCURSALE', name: 'Succursale d’une société', who: 'Ouvrir un établissement autonome d’une société existante', law: 'AUSCGIE révisé, art. 116 à 120' },
+  { code: 'BUREAU_REP', name: 'Bureau de représentation', who: 'Prospecter et représenter une société étrangère, sans vendre', law: 'AUSCGIE révisé, art. 120-1 à 120-5' },
 ] as const;
 
 export function simulate(a: Answers): SimResult {
