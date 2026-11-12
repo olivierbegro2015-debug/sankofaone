@@ -20,19 +20,20 @@ export type UxEvent = keyof typeof UX_EVENTS;
 export const CLIENT_UX_EVENTS = ['ux_first_value_viewed', 'ux_draft_resumed', 'ux_precheck_completed', 'ux_offer_viewed', 'ux_existing_demo_viewed', 'ux_support_requested'] as const;
 export type ClientUxEvent = (typeof CLIENT_UX_EVENTS)[number];
 
-const PII = [
-  /[^\s@]+@[^\s@]+\.[a-z]{2,}/i, // e-mail
-  /\+?\d[\d\s.-]{7,}\d/, // phone number
-  /\b[A-Z]{2}-[A-Z]{3}-\d{2,4}-[A-Z]-\d+/i, // OHADA registry number (RCCM style)
-  /\b(rccm|ncc|ninea|ifu|niu|cni|passeport|passport)\b/i,
-];
-/** Extra values allowed beside the event: short codes only, never free text. */
+/** Extra values allowed beside the event: short codes in a fixed shape, never free text. */
+const SHAPE: Record<string, RegExp> = {
+  country: /^[A-Z]{2}$/,
+  // A version code starts with a letter, so a phone number, an e-mail or a registry number cannot pass.
+  ruleset: /^[A-Za-z][A-Za-z0-9._-]{1,39}$/,
+};
+const IDENTIFIER_WORDS = /\b(rccm|ncc|ninea|ifu|niu|cni|passeport|passport)\b/i;
 export function safeExtra(extra: Record<string, string | undefined>): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [k, v] of Object.entries(extra)) {
     if (v === undefined) continue;
-    if (!['country', 'ruleset'].includes(k)) throw new Error(`UX event field not allowed: ${k}`);
-    if (v.length > 40 || PII.some(p => p.test(v))) throw new Error('UX event value looks like personal data');
+    const shape = SHAPE[k];
+    if (!shape) throw new Error(`UX event field not allowed: ${k}`);
+    if (!shape.test(v) || IDENTIFIER_WORDS.test(v)) throw new Error('UX event value looks like personal data');
     out[k] = v;
   }
   return out;
