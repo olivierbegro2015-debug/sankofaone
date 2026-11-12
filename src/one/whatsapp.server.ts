@@ -63,6 +63,35 @@ export async function sendWhatsAppText(to: string, body: string): Promise<SendRe
   }
 }
 
+/** Business-initiated alert through an approved Meta UTILITY template (see whatsappAlerts.ts). Returns the provider message id. */
+export async function sendWhatsAppTemplate(to: string, alertType: string, lang: string, params: string[]): Promise<{ sent: true; id: string } | { sent: false; code: string }> {
+  const token = process.env['WHATSAPP_ACCESS_TOKEN'];
+  const phoneId = process.env['WHATSAPP_PHONE_NUMBER_ID'];
+  if (!token || !phoneId) return { sent: false, code: 'NOT_CONFIGURED' };
+  if (!/^[0-9]{6,20}$/.test(to) || !/^[0-9]{5,30}$/.test(phoneId)) return { sent: false, code: 'INVALID_RECIPIENT' };
+  const { META_LANG, templateName, ALERT_TYPES, cleanParam } = await import('./whatsappAlerts');
+  if (!ALERT_TYPES.includes(alertType as never)) return { sent: false, code: 'UNKNOWN_TEMPLATE' };
+  const version = /^v\d{1,3}\.\d$/.test(process.env['WHATSAPP_GRAPH_VERSION'] ?? '') ? process.env['WHATSAPP_GRAPH_VERSION']! : DEFAULT_GRAPH_VERSION;
+  try {
+    const res = await fetch(`https://graph.facebook.com/${version}/${phoneId}/messages`, {
+      method: 'POST', signal: AbortSignal.timeout(8000),
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messaging_product: 'whatsapp', recipient_type: 'individual', to, type: 'template', template: { name: templateName(alertType as never), language: { code: META_LANG[lang as keyof typeof META_LANG] ?? 'fr' }, components: [{ type: 'body', parameters: params.map(p => ({ type: 'text', text: cleanParam(p) })) }] } }),
+    });
+    const text = await res.text();
+    if (!res.ok) {
+      let code = `HTTP_${res.status}`;
+      try { const e = (JSON.parse(text) as { error?: { code?: number } }).error; if (e?.code) code += `_${e.code}`; } catch { /* keep HTTP code */ }
+      console.error(`WhatsApp template send failed [${res.status}] ${code}`);
+      return { sent: false, code };
+    }
+    const id = (JSON.parse(text) as { messages?: { id?: string }[] }).messages?.[0]?.id;
+    return id ? { sent: true, id } : { sent: false, code: 'NO_MESSAGE_ID' };
+  } catch {
+    return { sent: false, code: 'NETWORK' };
+  }
+}
+
 /** Inserts the technical log row once; returns false when this message id was already fully processed. */
 async function claimEvent(db: Db, kind: 'message' | 'status' | 'error', externalId: string, eventType: string): Promise<boolean> {
   const { error } = await db.from('whatsapp_events').insert({ kind, external_id: externalId.slice(0, 200), event_type: eventType.slice(0, 40) });
@@ -213,6 +242,7 @@ export async function processWebhook(db: Db, payload: WebhookPayload): Promise<v
         const key = `${s.id}:${s.status}`;
         if (await claimEvent(db, 'status', key, s.status)) {
           await trackOtpDelivery(db, s.id, s.status, s.errors?.[0]?.code != null ? String(s.errors[0].code) : null);
+          { const { applyAlertStatus } = await import('./notify.server'); await applyAlertStatus(db, s.id, s.status); }
           await finishEvent(db, 'status', key, 'logged', s.errors?.[0]?.code != null ? String(s.errors[0].code) : null);
         }
       }

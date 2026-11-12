@@ -7,7 +7,7 @@ import { seatCity } from './seatPlan';
 const BLANK = '____________________';
 const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
-const LEGAL_FORM_NAMES: Record<string, string> = { EI: 'Entreprise individuelle', SARLU: 'SARL unipersonnelle', SARL: 'SARL', SASU: 'SAS unipersonnelle', SAS: 'SAS', SA: 'Société anonyme', SCOOPS: 'Société coopérative simplifiée', 'COOP-CA': 'Société coopérative avec conseil d’administration', ASSOCIATION: 'Association', ONG: 'ONG', FONDATION: 'Fondation' };
+const LEGAL_FORM_NAMES: Record<string, string> = { EI: 'Entreprise individuelle', SARLU: 'SARL unipersonnelle', SARL: 'SARL', SASU: 'SAS unipersonnelle', SAS: 'SAS', SA: 'Société anonyme', SCOOPS: 'Société coopérative simplifiée', 'COOP-CA': 'Société coopérative avec conseil d’administration', ASSOCIATION: 'Association', ONG: 'ONG', FONDATION: 'Fondation', SCI: 'Société civile immobilière', GIE: 'Groupement d’intérêt économique', SUCCURSALE: 'Succursale', BUREAU_REP: 'Bureau de représentation' };
 
 /** Données issues uniquement du dossier : aucune valeur n’est inventée, les champs absents restent à compléter. */
 export function libraryData(business: Business, record: RecordItem, actorName: string, today = new Date()) {

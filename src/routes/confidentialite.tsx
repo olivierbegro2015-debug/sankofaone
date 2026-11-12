@@ -1,3 +1,4 @@
+import '@/one/lot12Terms';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { LegalPage } from '@/one/LegalPage';
 import { COMPANY } from '@/one/legal';

@@ -14,6 +14,36 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_deletions: {
+        Row: {
+          attempts: number
+          auth_deleted_at: string | null
+          completed_at: string | null
+          email: string | null
+          last_error: string | null
+          requested_at: string
+          user_id: string
+        }
+        Insert: {
+          attempts?: number
+          auth_deleted_at?: string | null
+          completed_at?: string | null
+          email?: string | null
+          last_error?: string | null
+          requested_at?: string
+          user_id: string
+        }
+        Update: {
+          attempts?: number
+          auth_deleted_at?: string | null
+          completed_at?: string | null
+          email?: string | null
+          last_error?: string | null
+          requested_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       admin_export_log: {
         Row: {
           created_at: string
@@ -83,6 +113,62 @@ export type Database = {
         }
         Relationships: []
       }
+      api_access_requests: {
+        Row: {
+          app_name: string
+          client_id: string | null
+          countries: string[]
+          created_at: string
+          family: string
+          id: string
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          scopes: string[]
+          status: string
+          use_case: string
+          user_id: string
+        }
+        Insert: {
+          app_name: string
+          client_id?: string | null
+          countries?: string[]
+          created_at?: string
+          family: string
+          id?: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          scopes: string[]
+          status?: string
+          use_case: string
+          user_id: string
+        }
+        Update: {
+          app_name?: string
+          client_id?: string | null
+          countries?: string[]
+          created_at?: string
+          family?: string
+          id?: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          scopes?: string[]
+          status?: string
+          use_case?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "api_access_requests_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "api_clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       api_clients: {
         Row: {
           agreement_reference: string | null
@@ -96,6 +182,7 @@ export type Database = {
           key_prefix: string
           last_used_at: string | null
           name: string
+          partner_user_id: string | null
           public_id: string
           revoked_at: string | null
           scopes: string[]
@@ -113,6 +200,7 @@ export type Database = {
           key_prefix: string
           last_used_at?: string | null
           name: string
+          partner_user_id?: string | null
           public_id: string
           revoked_at?: string | null
           scopes: string[]
@@ -130,6 +218,7 @@ export type Database = {
           key_prefix?: string
           last_used_at?: string | null
           name?: string
+          partner_user_id?: string | null
           public_id?: string
           revoked_at?: string | null
           scopes?: string[]
@@ -923,6 +1012,101 @@ export type Database = {
           },
         ]
       }
+      etrib_events: {
+        Row: {
+          delivery_id: string | null
+          direction: string
+          event: string
+          id: number
+          payload: Json
+          received_at: string
+          transmission_id: string | null
+        }
+        Insert: {
+          delivery_id?: string | null
+          direction: string
+          event: string
+          id?: never
+          payload?: Json
+          received_at?: string
+          transmission_id?: string | null
+        }
+        Update: {
+          delivery_id?: string | null
+          direction?: string
+          event?: string
+          id?: never
+          payload?: Json
+          received_at?: string
+          transmission_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "etrib_events_transmission_id_fkey"
+            columns: ["transmission_id"]
+            isOneToOne: false
+            referencedRelation: "etrib_transmissions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      etrib_transmissions: {
+        Row: {
+          amendment_type: string
+          business_id: string
+          channel: string
+          created_at: string
+          external_ref: string | null
+          id: string
+          last_event_at: string | null
+          payload_hash: string
+          prepared_by: string
+          record_id: string
+          reference: string
+          sent_at: string | null
+          status: string
+          updated_at: string
+          verified_at: string | null
+          verified_by: string | null
+        }
+        Insert: {
+          amendment_type: string
+          business_id: string
+          channel?: string
+          created_at?: string
+          external_ref?: string | null
+          id?: string
+          last_event_at?: string | null
+          payload_hash: string
+          prepared_by: string
+          record_id: string
+          reference: string
+          sent_at?: string | null
+          status?: string
+          updated_at?: string
+          verified_at?: string | null
+          verified_by?: string | null
+        }
+        Update: {
+          amendment_type?: string
+          business_id?: string
+          channel?: string
+          created_at?: string
+          external_ref?: string | null
+          id?: string
+          last_event_at?: string | null
+          payload_hash?: string
+          prepared_by?: string
+          record_id?: string
+          reference?: string
+          sent_at?: string | null
+          status?: string
+          updated_at?: string
+          verified_at?: string | null
+          verified_by?: string | null
+        }
+        Relationships: []
+      }
       expert_appointments: {
         Row: {
           booking_fee_fcfa: number | null
@@ -1163,6 +1347,7 @@ export type Database = {
           body: string
           business_id: string | null
           created_at: string
+          dedupe_key: string | null
           id: string
           read_at: string | null
           title: string
@@ -1172,6 +1357,7 @@ export type Database = {
           body?: string
           business_id?: string | null
           created_at?: string
+          dedupe_key?: string | null
           id?: string
           read_at?: string | null
           title: string
@@ -1181,6 +1367,7 @@ export type Database = {
           body?: string
           business_id?: string | null
           created_at?: string
+          dedupe_key?: string | null
           id?: string
           read_at?: string | null
           title?: string
@@ -1945,6 +2132,90 @@ export type Database = {
         }
         Relationships: []
       }
+      whatsapp_alert_outbox: {
+        Row: {
+          alert_type: string
+          attempts: number
+          business_id: string | null
+          created_at: string
+          dedupe_key: string
+          delivery_at: string | null
+          delivery_status: string | null
+          expires_at: string
+          id: string
+          lang: string
+          last_error: string | null
+          module: string
+          next_attempt_at: string
+          params: Json
+          provider_message_id: string | null
+          sent_at: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          alert_type: string
+          attempts?: number
+          business_id?: string | null
+          created_at?: string
+          dedupe_key: string
+          delivery_at?: string | null
+          delivery_status?: string | null
+          expires_at: string
+          id?: string
+          lang?: string
+          last_error?: string | null
+          module: string
+          next_attempt_at?: string
+          params?: Json
+          provider_message_id?: string | null
+          sent_at?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          alert_type?: string
+          attempts?: number
+          business_id?: string | null
+          created_at?: string
+          dedupe_key?: string
+          delivery_at?: string | null
+          delivery_status?: string | null
+          expires_at?: string
+          id?: string
+          lang?: string
+          last_error?: string | null
+          module?: string
+          next_attempt_at?: string
+          params?: Json
+          provider_message_id?: string | null
+          sent_at?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      whatsapp_alert_prefs: {
+        Row: {
+          enabled: boolean
+          module: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          enabled: boolean
+          module: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          enabled?: boolean
+          module?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       whatsapp_contacts: {
         Row: {
           answers: Json
@@ -2055,6 +2326,17 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      apply_user_consent: {
+        Args: {
+          _email: string
+          _granted: boolean
+          _purpose: string
+          _source?: string
+          _user: string
+          _version: string
+        }
+        Returns: string
+      }
       bump_message_usage: {
         Args: {
           p_category: string

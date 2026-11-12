@@ -84,7 +84,8 @@ export default function OneApp() {
   const [waGate, setWaGate] = useState<{ phone: string; sms: string | null } | null>(null);
   const [activeId, setActiveId] = useState('');
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
-  const { lang, setLang } = useUiLang();
+  // Client space: the active company's country decides the default language; an explicit choice for that country wins.
+  const { lang, setLang } = useUiLang(undefined, session?.businesses.find(b => b.id === activeId)?.country);
   setAppLang(lang);
   const [space, setSpace] = useState<Space>(initialSpace);
   const [addingBusiness, setAddingBusiness] = useState(false);

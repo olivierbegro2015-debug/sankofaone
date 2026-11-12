@@ -90,7 +90,7 @@ export async function securityEvent(db: Db, e: { userId?: string | null; subject
 export async function purgeSecurityData(db: Db): Promise<{ purged: boolean; failed: string[] }> {
   const days = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
   const failed: string[] = [];
-  for (const [table, before] of [['auth_challenges', days(30)], ['sms_codes', days(30)], ['whatsapp_link_codes', days(30)], ['wa_login_challenges', days(30)], ['auth_security_events', days(365)], ['ai_usage', days(90)]] as const) {
+  for (const [table, before] of [['auth_challenges', days(30)], ['sms_codes', days(30)], ['whatsapp_link_codes', days(30)], ['wa_login_challenges', days(30)], ['auth_security_events', days(365)], ['ai_usage', days(90)], ['whatsapp_alert_outbox', days(90)]] as const) {
     const { error } = table === 'ai_usage' ? await db.from(table).delete().lt('day', before.slice(0, 10)) : await db.from(table).delete().lt('created_at', before);
     if (error) { console.error(`purge ${table} failed: ${error.code}`); failed.push(table); }
   }

@@ -1,4 +1,5 @@
 // « Mes données » (Mon compte): what is kept, optional consents, JSON export and account deletion.
+import '@/one/lot12Terms';
 import { useEffect, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { Download, FileLock2, ListChecks, Trash2 } from 'lucide-react';

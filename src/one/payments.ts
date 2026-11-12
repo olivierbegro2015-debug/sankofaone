@@ -1,6 +1,6 @@
-// Server-trusted price list (FCFA). Formalization fee excludes CEPICI regulatory fees.
+// Server-trusted price list (FCFA). Formalization fee excludes official fees (CEPICI in Côte d'Ivoire, the national desk elsewhere).
 export const PAYABLE = {
-  FORMALISATION: { amount: 20_000, label: 'Honoraires de formalisation Sankofa (hors frais CEPICI)' },
+  FORMALISATION: { amount: 20_000, label: 'Honoraires de formalisation Sankofa (hors frais officiels du guichet)' },
   TPE: { amount: 5_000, label: 'Abonnement Sankofa One TPE — 1 mois' },
   PME: { amount: 15_000, label: 'Abonnement Sankofa One PME — 1 mois' },
 } as const;

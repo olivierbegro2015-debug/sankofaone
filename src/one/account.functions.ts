@@ -19,20 +19,9 @@ export const deleteMyAccount = createServerFn({ method: 'POST' })
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
     const { secondStepMissing } = await import('./authOtp.server');
     if (await secondStepMissing(supabaseAdmin, userId, sessionOf(context.claims))) return { ok: false, message: 'Confirme d’abord ton code de connexion.' };
-    const steps: [string, string][] = [
-      ['whatsapp_link_codes', 'user_id'], ['whatsapp_contacts', 'user_id'], ['notifications', 'user_id'],
-      ['sms_codes', 'user_id'], ['sms_verified_sessions', 'user_id'], ['sms_second_factors', 'user_id'],
-      ['auth_challenges', 'user_id'], ['auth_factors', 'user_id'], ['user_consents', 'user_id'], ['wa_identities', 'user_id'], ['consent_events', 'user_id'], ['memberships', 'user_id'],
-    ];
     const email = String((context.claims as { email?: unknown } | undefined)?.email ?? '').toLowerCase();
-    if (email && !email.endsWith('@whatsapp.sankofa-one.invalid')) await supabaseAdmin.from('newsletter_subscribers').delete().eq('email', email);
-    // The pseudonymised security journal is kept but detached from the deleted account.
-    await supabaseAdmin.from('auth_security_events').update({ user_id: null }).eq('user_id', userId);
-    for (const [table, column] of steps) {
-      const { error } = await supabaseAdmin.from(table as 'notifications').delete().eq(column, userId);
-      if (error) { console.error(`account deletion failed on ${table}: ${error.code}`); return { ok: false, message: 'La suppression n’a pas pu aboutir. Réessaie ou écris à Legalis Africa.' }; }
-    }
-    const { error } = await supabaseAdmin.auth.admin.deleteUser(userId);
-    if (error) { console.error(`account deletion failed on auth user: ${error.status ?? ''}`); return { ok: false, message: 'La suppression n’a pas pu aboutir. Réessaie ou écris à Legalis Africa.' }; }
+    const { runAccountDeletion } = await import('./accountDeletion.server');
+    const failedStep = await runAccountDeletion(supabaseAdmin, userId, email || null);
+    if (failedStep) { console.error(`account deletion failed on ${failedStep}`); return { ok: false, message: 'La suppression a commencé mais n’est pas terminée ; elle sera achevée automatiquement. Tu peux aussi réessayer ou écrire à Legalis Africa.' }; }
     return { ok: true };
   });

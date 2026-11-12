@@ -129,7 +129,7 @@ describe('API Sankofa One pour les applications partenaires', () => {
     const secret = hook.data.secret as string;
     tables['audit']!.push({ seq: ++seq, business_id: BIZ, action: 'records_UPDATE_COMMITTED', target_id: 'r1', created_at: new Date(Date.now() - 60_000).toISOString() });
     const sent: { url: string; headers: Record<string, string>; body: string }[] = [];
-    const fetcher = (async (url: string, init: any) => { sent.push({ url, headers: init.headers, body: init.body }); return new Response('ok'); }) as never;
+    const fetcher = (async (url: string, init: any) => { if (url.startsWith('https://cloudflare-dns.com/')) return Response.json({ Answer: url.endsWith('type=A') ? [{ type: 1, data: '93.184.215.14' }] : [] }); sent.push({ url, headers: init.headers, body: init.body }); return new Response('ok'); }) as never;
     expect(await runWebhooks(database(false) as never, fetcher)).toMatchObject({ delivered: 0 }); // aucun accord : rien n'est envoyé
     const ownerEngine = createEngine(database(false) as never, owner);
     const grant = await ownerEngine.handle('POST', `/v2/businesses/${BIZ}/api-grants`, { app: client.publicId, scopes: ['dossiers:read'], consent: true }) as any;
@@ -146,5 +146,15 @@ describe('API Sankofa One pour les applications partenaires', () => {
     tables['audit']!.push({ seq: ++seq, business_id: BIZ, action: 'records_UPDATE_COMMITTED', target_id: 'r3', created_at: new Date(Date.now() + 2000).toISOString() });
     await runWebhooks(database(false) as never, fetcher);
     expect(sent.map(s => JSON.parse(s.body).event)).toEqual(['dossier.updated', 'grant.revoked']); // après retrait : seulement l'avis de retrait
+  });
+
+  it('refuse de livrer une alerte vers une adresse qui pointe sur un réseau interne', async () => {
+    const { hostIsPublic } = await import('../one/apiClients.server');
+    const dns = (ip: string) => (async (url: string) => Response.json({ Answer: url.endsWith('type=A') ? [{ type: 1, data: ip }] : [] })) as never;
+    expect(await hostIsPublic('hooks.example.com', dns('93.184.215.14'))).toBe(true);
+    expect(await hostIsPublic('hooks.example.com', dns('10.0.0.5'))).toBe(false);
+    expect(await hostIsPublic('hooks.example.com', dns('169.254.169.254'))).toBe(false);
+    expect(await hostIsPublic('hooks.example.com', dns('127.0.0.1'))).toBe(false);
+    expect(await hostIsPublic('nowhere.example.com', (async () => Response.json({})) as never)).toBe(false);
   });
 });

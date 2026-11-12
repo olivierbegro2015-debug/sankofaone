@@ -517,7 +517,7 @@ export const LIBRARY_ROUTES: Record<string, LibraryRoute> = {
 
 export type Circuit = 'ssp' | 'notarie';
 export type Contribution = 'numeraire' | 'nature' | 'mixte';
-const FORM_ROUTE: Record<string, string> = { EI: 'EI', SASU: 'SASU', SAS: 'SAS', SA: 'SA', SCOOPS: 'SCOOPS', 'COOP-CA': 'COOP_CA', ASSOCIATION: 'ASSOCIATION', ONG: 'ONG', FONDATION: 'FONDATION_ENTREPRISE', SNC: 'SNC', SCS: 'SCS', GIE: 'GIE', SCI: 'SCI' };
+const FORM_ROUTE: Record<string, string> = { EI: 'EI', SASU: 'SASU', SAS: 'SAS', SA: 'SA', SCOOPS: 'SCOOPS', 'COOP-CA': 'COOP_CA', ASSOCIATION: 'ASSOCIATION', ONG: 'ONG', FONDATION: 'FONDATION_ENTREPRISE', SNC: 'SNC', SCS: 'SCS', GIE: 'GIE', SCI: 'SCI', SUCCURSALE: 'SUCCURSALE', BUREAU_REP: 'BUREAU_REPRESENTATION' };
 /** Parcours de la bibliothèque selon la forme, le circuit (sous seing privé / notarié) et la nature des apports. */
 export function resolveRoute(legalForm: string, circuit: Circuit = 'ssp', contribution: Contribution = 'numeraire'): string | null {
   if (legalForm === 'SARL' || legalForm === 'SARLU') {

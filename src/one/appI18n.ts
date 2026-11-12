@@ -3,6 +3,8 @@ import type { UiLang } from './i18n';
 
 let current: UiLang = 'fr';
 export const setAppLang = (l: UiLang) => { current = l; };
+/** Current interface language. */
+export const appLang = (): UiLang => current;
 /** Translate a French interface string into the client's chosen language. */
 /** Locale for dates and numbers in the chosen language. */
 export const appLocale = (): string => ({ fr: 'fr-FR', en: 'en-GB', pt: 'pt-PT', es: 'es-ES', ar: 'ar-EG' } as Record<UiLang, string>)[current] ?? 'fr-FR';

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { BadgeCheck, Clock3, LoaderCircle, XCircle } from 'lucide-react';
 import { request } from './api';
 import { COUNTRIES } from './countries';
+import { PartnerApi } from './PartnerApi';
 import { Button } from '@/components/ui/button';
 import { PartnerPortfolio } from './AdvisorAccess';
 import { PartnerAppointments } from './ExpertAppointments';
@@ -29,7 +30,7 @@ export function PartnerView({ onCreateClient, onOpenClient }: { onCreateClient: 
   }
   if (app === undefined) return <p><LoaderCircle className="animate-spin" size={18} /> Chargement…</p>;
   if (app && !editing) {
-    if (app.status === 'APPROVED') return <>{onOpenClient && ['expert_comptable', 'cabinet_gestion'].includes(app.profession) && <PartnerPortfolio onOpen={onOpenClient} />}{FEATURES.partner_batch_v51 && <PartnerBatches />}{app.profession !== 'marketplace' && <PartnerAppointments />}<PartnerServices /><section className="one-panel pv-box">
+    if (app.status === 'APPROVED') return <>{onOpenClient && ['expert_comptable', 'cabinet_gestion'].includes(app.profession) && <PartnerPortfolio onOpen={onOpenClient} />}{FEATURES.partner_batch_v51 && <PartnerBatches />}{app.profession !== 'marketplace' && <PartnerAppointments />}<PartnerServices /><PartnerApi country={app.country} /><section className="one-panel pv-box">
       <h3><BadgeCheck size={22} /> Accès partenaire actif</h3>
       <p>{PROFESSION_LABELS[app.profession]} · {app.organization} · {COUNTRIES.find(c => c.code === app.country)?.name}</p>
       <p>Tu peux créer et suivre les entreprises de tes clients. Chaque entreprise a son propre coffre, son parcours de formalisation et son journal d’activité ; tu les retrouves dans le sélecteur « Mon entreprise » en haut du menu.</p>

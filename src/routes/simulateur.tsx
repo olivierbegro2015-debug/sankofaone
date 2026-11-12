@@ -1,3 +1,4 @@
+import '@/one/lot12Terms';
 import { SiteFooter } from '@/one/SiteFooter';
 import { entreprenantOffered } from '@/one/entrepreneurStatus';
 import { createFileRoute, Link } from '@tanstack/react-router';
@@ -20,6 +21,7 @@ import { getRates } from '@/one/exchange.functions';
 import { countryLocal } from '@/one/countryLocal';
 import { NationalRequirements } from '@/one/NationalRequirements';
 import { autoActsCountry } from '@/one/nationalLaw';
+import { isStructure, structureView, type StructureCode } from '@/one/legalStructures';
 import { INTENTS, PARTIAL_OPTIONS, SINCE_OPTIONS, type Intent } from '@/one/intake';
 import { readIntake, track, updateIntake } from '@/one/funnelTrack';
 
@@ -43,11 +45,12 @@ export const Route = createFileRoute('/simulateur')({
 const CREATE_URL = '/?mode=signup#acces';
 
 function Simulator() {
-  const { lang, setLang } = useUiLang();
-  const w = SIM_WORDS[lang];
   const [answers, setAnswers] = useState<Answers>({});
   const [rent, setRent] = useState(0);
   const [pageCountry, setPageCountry] = useState('CI');
+  // The simulator follows the selected country's official language unless the visitor picked another one for it.
+  const { lang, setLang } = useUiLang(undefined, answers.country ?? pageCountry);
+  const w = SIM_WORDS[lang];
   // V5.1 level 0 — « Aujourd’hui, tu veux… » before the five questions (no personal data, back button kept).
   const [stage, setStage] = useState<Stage>('intent');
   const [intent, setIntent] = useState<Intent | undefined>(undefined);
@@ -115,6 +118,7 @@ function Simulator() {
       </section>
       {entreprenantOffered(selectedCountry) && <section className="c5-panel c5-panel-head"><div><h2 className="c5-panel-title">{L('Tu travailles seul(e) ? Le statut d’entreprenant, en 5 questions')}</h2><p className="c5-note">{L('Déclaration d’activité sans frais prévue par l’OHADA. Résultat indicatif, vérifié par un juriste.')}</p></div><a className="c5-btn secondary small" href={`/entreprenant?pays=${selectedCountry}`}>{L('Vérifier')} →</a></section>}
       {autoActsCountry(selectedCountry) && <section className="c5-panel c5-panel-head"><div><h2 className="c5-panel-title">{L(selectedCountry === 'CI' ? 'Tu crées une association, une ONG ou une fondation ?' : 'Tu crées une association ou une ONG ?')}</h2></div><a className="c5-btn secondary small" href={`/osc?pays=${selectedCountry}`}>{L('Créer mon OSC')} →</a></section>}
+      {ohada && <section className="c5-panel c5-panel-head"><div><h2 className="c5-panel-title">{L('Tu crées une SCI, un GIE, une succursale ou un bureau de représentation ?')}</h2><p className="c5-note">{L(selectedCountry === 'CI' ? 'Pièces et frais publiés par le CEPICI, avec leurs sources.' : 'Base OHADA ; pièces et frais du guichet national à confirmer.')}</p></div><div className="c5-actions">{OTHER_STRUCTURES.filter(f => isStructure(f.code)).map(f => <a key={f.code} className="c5-btn secondary small" href={`/pays/${selectedCountry.toLowerCase()}?mode=signup&structure=${f.code}#acces`}>{f.code === 'BUREAU_REP' ? L('Bureau de représentation') : f.code === 'SUCCURSALE' ? L('Succursale') : f.code}</a>)}</div></section>}
     </> : result && <>
       <C5Head eyebrow={L('Orientation juridique')} title={<>{w.suggested} <em>{ohada ? result.recommended : national.create}</em></>} sub={`${countryPack(selectedCountry)?.name} · ${countryPack(selectedCountry)?.currency} · ${L('Orientation non opposable')} · ${result.rulesetVersion}`} />
       <div className="c5-split">
@@ -141,8 +145,10 @@ function Simulator() {
       </div>
       {ohada && <><h2 className="c5-section-title">{w.others}</h2>
         <div className="c5-cards">{LEGAL_FORMS.map(f => <article key={f.code} className={`c5-card ${result?.recommended === f.code ? 'c5-card-on' : ''}`}><span className="c5-badge">{f.code}</span><h3>{f.name}</h3><p>{f.who}</p><p>✓ {f.pros}</p><p>⚠ {f.cons}</p></article>)}</div></>}
+      {ohada && <><h2 className="c5-section-title">{L('SCI, GIE, succursale, bureau de représentation')}</h2>
+        <div className="c5-cards">{OTHER_STRUCTURES.filter(f => isStructure(f.code)).map(f => { const v = structureView(f.code as StructureCode, selectedCountry); return <article key={f.code} className="c5-card"><span className="c5-badge">{f.code === 'BUREAU_REP' ? L('Bureau') : f.code}</span><h3>{L(f.name)}</h3><p>{L(f.who)}</p><p>{L(v?.legalBasis ?? f.law)}</p><p className="c5-note">{L(v?.status === 'CONFIRMED' ? 'Parcours publié par le guichet' : 'À confirmer avec le guichet')}</p><div className="c5-card-foot"><a className="c5-btn secondary small" href={`/pays/${selectedCountry.toLowerCase()}?mode=signup&structure=${f.code}#acces`}>{w.createShort}</a></div></article>; })}</div></>}
       {ivorian && <><h2 className="c5-section-title">{w.nonprofit}</h2>
-        <div className="c5-cards">{OTHER_STRUCTURES.map(f => <article key={f.code} className="c5-card"><span className="c5-badge">{f.code}</span><h3>{f.name}</h3><p>{f.who}</p><p>{f.law}</p><div className="c5-card-foot"><a className="c5-btn secondary small" href={`${CREATE_URL.split('#')[0]}&structure=${f.code}#acces`}>{w.createShort}</a></div></article>)}</div></>}
+        <div className="c5-cards">{OTHER_STRUCTURES.filter(f => !isStructure(f.code)).map(f => <article key={f.code} className="c5-card"><span className="c5-badge">{f.code}</span><h3>{f.name}</h3><p>{f.who}</p><p>{f.law}</p><div className="c5-card-foot"><a className="c5-btn secondary small" href={`${CREATE_URL.split('#')[0]}&structure=${f.code}#acces`}>{w.createShort}</a></div></article>)}</div></>}
     </>}
   </C5Shell>;
 }
