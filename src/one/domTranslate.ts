@@ -76,7 +76,8 @@ function doText(n: Text) {
   if (value !== cur) { MINE.set(n, value); n.nodeValue = value; } else if (next) MINE.set(n, value); else MINE.delete(n);
 }
 function doAttrs(el: Element) {
-  if (skipped(el)) return;
+  // A textarea's typed value is never touched, but its placeholder / label attributes are translated.
+  if (el.tagName === 'TEXTAREA' ? skipped(el.parentElement) : skipped(el)) return;
   const orig = ORIG_ATTR.get(el) ?? {}, mine = MINE_ATTR.get(el) ?? {};
   for (const a of ATTRS) {
     const cur = el.getAttribute(a); if (cur === null) continue;

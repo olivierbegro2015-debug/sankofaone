@@ -419,3 +419,11 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Interrupteurs V5.2 ; tests AT ; traductions ; vérification
 - [ ] Google Maps sur le domaine personnalisé : clé Google Cloud propre au domaine (la clé gérée ne marche que sur *.lovable.app) — en attente de la clé du propriétaire
 - [ ] Plus tard (V5.2) : parcours WhatsApp guidé entreprise existante, indicateurs Impact anonymisés, double revue des cas sensibles — dépendent de la connexion WhatsApp Business et d’un arbitrage produit
+
+## Revue générale 12 nov. (soir) — traductions, accès privé, fluidité, sécurité
+- [x] Site publié passé en privé (seul le propriétaire autorise les visiteurs)
+- [x] Lien « API pour les partenaires » retiré du pied de page
+- [x] Textes non traduits complétés (EN/PT/ES/AR), page « introuvable » et page d'erreur traduites, indications des zones de message traduites
+- [x] Changements de page préchargés au survol + transition courte
+- [x] Sécurité : un compte ne peut plus vérifier les rôles d'un autre compte
+- [ ] Propriétaire : limiter l'audience du site privé à lui seul (Publier → Invite only) si d'autres membres sont dans l'espace de travail

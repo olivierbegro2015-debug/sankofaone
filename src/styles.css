@@ -228,3 +228,16 @@ button, input, select, textarea { font-family: inherit; letter-spacing: 0; }
 .wl-price > * { background-image: linear-gradient(color-mix(in oklab, var(--one-navy-deep) 92%, transparent), color-mix(in oklab, var(--one-navy-deep) 92%, transparent)), var(--one-bogolan); background-size: auto, auto 48px; }
 .wl-spaces article, .one-space-card, .one-plans article, .djeli-hero { background-image: linear-gradient(var(--card), var(--card)), var(--one-bogolan); background-size: auto, auto 10px; background-repeat: no-repeat, repeat-x; background-position: 0 0, bottom; background-clip: padding-box, border-box; }
 .one-sidebar { background: var(--one-paper); }
+
+/* Fast, smooth page transitions (router view transitions). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 140ms;
+  animation-timing-function: ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
+}
