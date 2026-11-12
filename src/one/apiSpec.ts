@@ -30,7 +30,7 @@ export function openApiDocument(serverUrl: string) {
       summary: e.summary, ...(params.length ? { parameters: params } : {}),
       ...(e.scope ? { security: [{ apiKey: [] }], 'x-sankofa-scope': e.scope, 'x-sankofa-owner-grant': e.grant } : { security: [] }),
       ...(e.body ? { requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', description: e.body } } } } } : {}),
-      responses: { 200: { description: 'OK' }, 401: { description: 'Clé absente ou invalide' }, 403: { description: 'Autorisation ou accord du client manquant' }, 404: { description: 'Introuvable' } },
+      responses: { 200: { description: 'OK' }, 401: { description: 'Clé absente ou invalide' }, 403: { description: 'Autorisation ou accord du client manquant' }, 404: { description: 'Introuvable' }, ...(e.path.startsWith('/submissions') ? { 409: { description: 'Référence déjà utilisée ou envoi déjà traité' }, 422: { description: 'Données invalides ou interdites (pièces, fichiers, décisions de dépôt)' }, 429: { description: 'Limite d’envois par 24 heures atteinte' } } : {}) },
     };
   }
   return {

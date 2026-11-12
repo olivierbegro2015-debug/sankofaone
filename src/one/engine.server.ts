@@ -266,6 +266,38 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       }
       fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
     }
+    if (parts[0] === 'api-submissions' && parts[1] === 'accept' && method === 'POST') {
+      // A prospect or dossier sent by a partner application enters this account only now, with the person's
+      // explicit consent; a dossier stays a DRAFT that the person completes and sends to review (never filed automatically).
+      const o = object(body);
+      if (o.consent !== true) fail(400, 'CONSENT_REQUIRED', 'Confirme que tu acceptes cette proposition.');
+      const token = text(o.token, 'Lien', 80);
+      const { claimSubmission, linkSubmission } = await import('./apiSubmissions.server');
+      const { row, payload, client } = await claimSubmission(db, token, { id: actor.id, email: actor.email ?? '' }, o.contact);
+      const p = payload as Row; const person = p.person as Row;
+      const campaign = `api-${client.public_id}`.slice(0, 64);
+      if (row.kind === 'LEAD') return { kind: 'LEAD', country: row.country, activity: p.activity, city: p.city, intent: p.intent ?? null, campaign };
+      if (!countryPack(row.country)) fail(400, 'UNSUPPORTED_COUNTRY', 'Ce pays ne dispose pas encore d’un contexte préparatoire.');
+      const d = p.dossier as Row;
+      const id = crypto.randomUUID();
+      const intake = sanitizeIntake({ correlationId: crypto.randomUUID(), intent: p.intent, channel: 'partner', campaign, country: row.country });
+      await q(db.from('businesses').insert({ id, name: d.companyName, legal_form: d.legalForm, country: row.country, activity: p.activity, city: p.city, status: 'DRAFT', ...intakeColumns(intake, CAPABILITY_VERSION) }));
+      await q(db.from('memberships').insert({ user_id: actor.id, business_id: id, role: 'OWNER' }));
+      await audit(id, 'BUSINESS_CREATED_DRAFT', id);
+      const fields = validateData('formalizations', { companyName: d.companyName, legalForm: d.legalForm, activity: p.activity, city: p.city, manager: `${person.firstName} ${person.lastName}`.slice(0, 160), contact: person.phone ?? person.email, ...(d.capital ? { capital: d.capital } : {}), ...(d.address ? { address: d.address } : {}) });
+      const rid = crypto.randomUUID();
+      await q(db.from('records').insert({ id: rid, business_id: id, kind: 'formalizations', title: `Création · ${d.companyName}`.slice(0, 160), status: 'DRAFT', data: fields }));
+      await audit(id, 'API_SUBMISSION_ACCEPTED', rid);
+      // Optional and separate: let the sending application follow the progress (status only, withdrawable in Paramètres).
+      let shared = false;
+      if (o.shareProgress === true && (client.scopes as string[]).includes('dossiers:read') && (!(client.countries as string[]).length || (client.countries as string[]).includes(row.country))) {
+        const g = await q(db.from('api_grants').insert({ client_id: client.id, business_id: id, granted_by: actor.id, scopes: ['dossiers:read'] }).select('id').single()) as Row;
+        await audit(id, 'API_GRANT_GIVEN', g.id); shared = true;
+      }
+      await linkSubmission(db, row.id, { business_id: id, record_id: rid, progress_shared: shared });
+      { const { syncBusinessFiscal } = await import('./fiscal.server'); await syncBusinessFiscal(db, { id, country: row.country, legal_form: d.legalForm }).catch(e => console.error('fiscal', e)); }
+      return { kind: 'DOSSIER', businessId: id, recordId: rid, progressShared: shared };
+    }
     if (parts[0] === 'partner-invite' && parts[1] === 'accept' && method === 'POST') {
       if (!FEATURES.partner_batch_v51) fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
       const token = text(object(body).token, 'Invitation', 80);
