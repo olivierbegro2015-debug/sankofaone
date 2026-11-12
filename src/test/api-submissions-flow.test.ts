@@ -23,7 +23,7 @@ function database(admin: boolean) {
         gt: (k: string, v: any) => { filters.push(r => r[k] > v); return query; },
         lt: (k: string, v: any) => { filters.push(r => r[k] < v); return query; },
         lte: (k: string, v: any) => { filters.push(r => r[k] <= v); return query; },
-        insert: (rows: any) => { inserted = (Array.isArray(rows) ? rows : [rows]).map(r => ({ id: r.id ?? crypto.randomUUID(), created_at: new Date().toISOString(), ...(table === 'api_clients' ? { status: 'ACTIVE' } : {}), ...(table === 'api_webhooks' ? { status: 'ACTIVE', failures: 0 } : {}), ...(table === 'api_webhook_deliveries' ? { status: 'PENDING', attempts: 0, next_attempt_at: new Date(0).toISOString() } : {}), ...(table === 'audit' ? { seq: ++seq } : {}), ...r })); return query; },
+        insert: (rows: any) => { inserted = (Array.isArray(rows) ? rows : [rows]).map(r => ({ id: r.id ?? crypto.randomUUID(), created_at: new Date().toISOString(), ...(table === 'api_clients' ? { status: 'ACTIVE' } : {}), ...(table === 'api_webhooks' ? { status: 'ACTIVE', failures: 0 } : {}), ...(table === 'api_webhook_deliveries' ? { status: 'PENDING', attempts: 0, next_attempt_at: new Date(0).toISOString() } : {}), ...(table === 'audit' ? { seq: ++seq } : {}), ...(table === 'api_submissions' ? { status: 'RECEIVED', progress_shared: false } : {}), ...r })); return query; },
         update: (value: any) => { update = value; return query; },
         delete: () => { remove = true; return query; },
         single: async () => ({ data: run()[0], error: null }),
