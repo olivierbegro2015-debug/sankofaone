@@ -1,5 +1,7 @@
 import { BackButton } from '@/one/BackButton';
 import { setAppLang, L } from '@/one/appI18n';
+import { useUiLang } from '@/one/useUiLang';
+import { useDomTranslation } from '@/one/domTranslate';
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -16,6 +18,8 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
+  const { lang } = useUiLang();
+  useDomTranslation(lang);
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
@@ -39,6 +43,8 @@ function NotFoundComponent() {
 
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
+  const { lang } = useUiLang();
+  useDomTranslation(lang);
   const router = useRouter();
   useEffect(() => {
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
