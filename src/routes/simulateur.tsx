@@ -127,7 +127,7 @@ function Simulator() {
           {ohada && result.alternative && <p className="c5-note">{w.alt} : <b>{result.alternative}</b></p>}
           {ohada && <ul className="c5-reasons">{result.reasons.map(r => <li key={r}>{r}</li>)}</ul>}
           <h2 className="c5-panel-title">{w.stepsT}</h2>
-          <ol className="c5-timeline">{(ivorian ? result.steps : ohada && result.recommended === 'EI' ? soleTraderSteps(selectedCountry) : local.steps).map((st, i) => <li key={st}><b>{i + 1}</b><div>{st.split(' · ').map((part, k) => <strong key={k}>{k > 0 && ' · '}{L(part)}</strong>)}</div></li>)}</ol>
+          <ol className="c5-timeline">{(ivorian ? result.steps : ohada && result.recommended === 'EI' ? soleTraderSteps(selectedCountry) : local.steps).map((st, i) => <li key={st}><b>{i + 1}</b><div><strong>{L(st)}</strong></div></li>)}</ol>
           {!ivorian && <NationalRequirements country={selectedCountry} lang={lang} />}
         </section>
         <aside className="c5-panel">
@@ -156,5 +156,5 @@ function Simulator() {
 /** Entreprise individuelle en zone OHADA (AUDCG, immatriculation d’une personne physique) : ni statuts ni capital ; le guichet national reste celui du pays. */
 function soleTraderSteps(code: string): string[] {
   const desk = FORMALITIES[code]?.desk;
-  return ['Pièce d’identité et justificatif du siège', desk ? `Dépôt de la demande d’immatriculation · ${desk}` : 'Dépôt de la demande d’immatriculation', 'Immatriculation au RCCM en nom propre', 'Formalités fiscales et sociales du guichet'];
+  return [L('Pièce d’identité et justificatif du siège'), desk ? `${L('Dépôt de la demande d’immatriculation')} · ${desk}` : L('Dépôt de la demande d’immatriculation'), L('Immatriculation au RCCM en nom propre'), L('Formalités fiscales et sociales du guichet')];
 }
