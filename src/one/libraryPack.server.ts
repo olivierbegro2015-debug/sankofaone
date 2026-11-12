@@ -66,7 +66,8 @@ export function fillDocx(bytes: Uint8Array, data: unknown): { content: Uint8Arra
       const runs = [...para.matchAll(/(<w:t(?: [^>]*)?>)([\s\S]*?)(<\/w:t>)/g)];
       const full = runs.map(r => xmlUnescape(r[2]!)).join('');
       if (!full.includes('{{')) return para;
-      const filled = sub(full); let i = 0;
+      // Certains modèles fournis ont une accolade ouvrante manquante (« {resolutions.r1}} ») : la balise est réparée avant remplissage.
+      const filled = sub(full.replace(/(^|[^{])\{([A-Za-z_][\w.[\]]*)\}\}/g, '$1{{$2}}')); let i = 0;
       return para.replace(/(<w:t)(?: [^>]*)?(>)([\s\S]*?)(<\/w:t>)/g, () => (i++ === 0 ? `<w:t xml:space="preserve">${xmlEscape(filled)}</w:t>` : '<w:t></w:t>'));
     });
     zip.file(file, out);

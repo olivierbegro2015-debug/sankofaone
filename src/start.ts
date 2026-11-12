@@ -33,9 +33,10 @@ const securityMiddleware = createMiddleware().server(async ({ next, request }) =
     try {
       h.set("X-Content-Type-Options", "nosniff");
       h.set("Referrer-Policy", "strict-origin-when-cross-origin");
-      h.set("Permissions-Policy", "camera=(self), microphone=(self), geolocation=()");
+      h.set("Permissions-Policy", "camera=(self), microphone=(self), geolocation=(self), payment=(), usb=()");
       h.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
       h.set("X-Robots-Tag", "noai, noimageai");
+      h.set("X-Permitted-Cross-Domain-Policies", "none");
       h.set("Content-Security-Policy", "frame-ancestors 'self' https://*.lovable.app https://*.lovable.dev https://lovable.dev; object-src 'none'; base-uri 'self'");
     } catch { /* immutable headers on some responses */ }
   }

@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { Check, Download, Linkedin, Mail, MessageCircle, Phone, MapPin, Building2 } from 'lucide-react';
 import { L } from '@/one/appI18n';
 import { PublicShell } from '@/one/v5/PublicShell';
-import portrait from '@/assets/olivier-begro-portrait.jpg';
+import portrait from '@/assets/olivier-begro-portrait.webp';
 import cvFr from '@/assets/cv-olivier-begro-fr.pdf.asset.json';
 import cvEn from '@/assets/cv-olivier-begro-en.pdf.asset.json';
 

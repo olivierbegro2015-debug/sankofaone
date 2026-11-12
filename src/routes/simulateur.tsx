@@ -1,3 +1,4 @@
+import { FORMALITIES } from '@/one/countryFormalities';
 import '@/one/lot12Terms';
 import { SiteFooter } from '@/one/SiteFooter';
 import { entreprenantOffered } from '@/one/entrepreneurStatus';
@@ -66,7 +67,7 @@ function Simulator() {
     if (fromUrl) chooseIntent(fromUrl); else setIntent(readIntake().intent);
   }, []);
   useEffect(() => {
-    const code = new URLSearchParams(window.location.search).get('country')?.toUpperCase();
+    const q = new URLSearchParams(window.location.search); const code = (q.get('pays') ?? q.get('country'))?.toUpperCase();
     if (code && countryPack(code)) { setPageCountry(code); return; }
     try { const stored = sessionStorage.getItem('sankofa.country'); if (stored && countryPack(stored)) setPageCountry(stored); } catch { /* ignore */ }
   }, []);
@@ -120,13 +121,13 @@ function Simulator() {
       {autoActsCountry(selectedCountry) && <section className="c5-panel c5-panel-head"><div><h2 className="c5-panel-title">{L(selectedCountry === 'CI' ? 'Tu crées une association, une ONG ou une fondation ?' : 'Tu crées une association ou une ONG ?')}</h2></div><a className="c5-btn secondary small" href={`/osc?pays=${selectedCountry}`}>{L('Créer mon OSC')} →</a></section>}
       {ohada && <section className="c5-panel c5-panel-head"><div><h2 className="c5-panel-title">{L('Tu crées une SCI, un GIE, une succursale ou un bureau de représentation ?')}</h2><p className="c5-note">{L(selectedCountry === 'CI' ? 'Pièces et frais publiés par le CEPICI, avec leurs sources.' : 'Base OHADA ; pièces et frais du guichet national à confirmer.')}</p></div><div className="c5-actions">{OTHER_STRUCTURES.filter(f => isStructure(f.code)).map(f => <a key={f.code} className="c5-btn secondary small" href={`/pays/${selectedCountry.toLowerCase()}?mode=signup&structure=${f.code}#acces`}>{f.code === 'BUREAU_REP' ? L('Bureau de représentation') : f.code === 'SUCCURSALE' ? L('Succursale') : f.code}</a>)}</div></section>}
     </> : result && <>
-      <C5Head eyebrow={L('Orientation juridique')} title={<>{w.suggested} <em>{ohada ? result.recommended : national.create}</em></>} sub={`${countryPack(selectedCountry)?.name} · ${countryPack(selectedCountry)?.currency} · ${L('Orientation non opposable')} · ${result.rulesetVersion}`} />
+      <C5Head eyebrow={L('Orientation juridique')} title={<>{w.suggested} <em>{ohada ? result.recommended : national.create}</em></>} sub={`${countryPack(selectedCountry)?.name} · ${countryPack(selectedCountry)?.currency} · ${L('Orientation non opposable')} · ${selectedCountry === 'CI' ? result.rulesetVersion : result.rulesetVersion.replace(/^CI-/, '')}`} />
       <div className="c5-split">
         <section className="c5-panel">
           {ohada && result.alternative && <p className="c5-note">{w.alt} : <b>{result.alternative}</b></p>}
           {ohada && <ul className="c5-reasons">{result.reasons.map(r => <li key={r}>{r}</li>)}</ul>}
           <h2 className="c5-panel-title">{w.stepsT}</h2>
-          <ol className="c5-timeline">{(ivorian ? result.steps : local.steps).map((st, i) => <li key={st}><b>{i + 1}</b><div><strong>{L(st)}</strong></div></li>)}</ol>
+          <ol className="c5-timeline">{(ivorian ? result.steps : ohada && result.recommended === 'EI' ? soleTraderSteps(selectedCountry) : local.steps).map((st, i) => <li key={st}><b>{i + 1}</b><div><strong>{L(st)}</strong></div></li>)}</ol>
           {!ivorian && <NationalRequirements country={selectedCountry} lang={lang} />}
         </section>
         <aside className="c5-panel">
@@ -150,4 +151,10 @@ function Simulator() {
         <div className="c5-cards">{OTHER_STRUCTURES.filter(f => !isStructure(f.code)).map(f => <article key={f.code} className="c5-card"><span className="c5-badge">{f.code}</span><h3>{f.name}</h3><p>{f.who}</p><p>{f.law}</p><div className="c5-card-foot"><a className="c5-btn secondary small" href={`${CREATE_URL.split('#')[0]}&structure=${f.code}#acces`}>{w.createShort}</a></div></article>)}</div></>}
     </>}
   </C5Shell>;
+}
+
+/** Entreprise individuelle en zone OHADA (AUDCG, immatriculation d’une personne physique) : ni statuts ni capital ; le guichet national reste celui du pays. */
+function soleTraderSteps(code: string): string[] {
+  const desk = FORMALITIES[code]?.desk;
+  return [L('Pièce d’identité et justificatif du siège'), desk ? `${L('Dépôt de la demande d’immatriculation')} · ${desk}` : L('Dépôt de la demande d’immatriculation'), L('Immatriculation au RCCM en nom propre'), L('Formalités fiscales et sociales du guichet')];
 }

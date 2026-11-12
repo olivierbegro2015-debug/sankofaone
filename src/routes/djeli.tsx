@@ -1,25 +1,25 @@
 import { SiteFooter } from '@/one/SiteFooter';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import logoImage from '@/assets/sankofa-one-logo-bright.png';
-import mande from '@/assets/djeli-griot.jpg';
-import arab from '@/assets/persona-arab.jpg';
-import hausa from '@/assets/persona-hausa.jpg';
-import akan from '@/assets/persona-akan.jpg';
-import fonEwe from '@/assets/persona-fon-ewe.jpg';
-import fang from '@/assets/persona-fang.jpg';
-import kongo from '@/assets/persona-kongo.jpg';
-import swahili from '@/assets/persona-swahili.jpg';
-import horn from '@/assets/persona-horn.jpg';
-import somali from '@/assets/persona-somali.jpg';
-import southern from '@/assets/persona-southern.jpg';
-import malagasy from '@/assets/persona-malagasy.jpg';
-import creole from '@/assets/persona-creole.jpg';
-import dinka from '@/assets/persona-dinka.jpg';
-import ganda from '@/assets/persona-ganda.jpg';
-import ovambo from '@/assets/persona-ovambo.jpg';
-import makhuwa from '@/assets/persona-makhuwa.jpg';
-import ovimbundu from '@/assets/persona-ovimbundu.jpg';
-import bamileke from '@/assets/persona-bamileke.jpg';
+import mande from '@/assets/djeli-griot.webp';
+import arab from '@/assets/persona-arab.webp';
+import hausa from '@/assets/persona-hausa.webp';
+import akan from '@/assets/persona-akan.webp';
+import fonEwe from '@/assets/persona-fon-ewe.webp';
+import fang from '@/assets/persona-fang.webp';
+import kongo from '@/assets/persona-kongo.webp';
+import swahili from '@/assets/persona-swahili.webp';
+import horn from '@/assets/persona-horn.webp';
+import somali from '@/assets/persona-somali.webp';
+import southern from '@/assets/persona-southern.webp';
+import malagasy from '@/assets/persona-malagasy.webp';
+import creole from '@/assets/persona-creole.webp';
+import dinka from '@/assets/persona-dinka.webp';
+import ganda from '@/assets/persona-ganda.webp';
+import ovambo from '@/assets/persona-ovambo.webp';
+import makhuwa from '@/assets/persona-makhuwa.webp';
+import ovimbundu from '@/assets/persona-ovimbundu.webp';
+import bamileke from '@/assets/persona-bamileke.webp';
 import { aiLabel, localizePersona, persona, personaName, type PersonaImage } from '@/one/djeliPersona';
 const PERSONA_IMG: Record<PersonaImage, string> = { mande, arab, hausa, akan, fonEwe, fang, kongo, swahili, horn, somali, southern, malagasy, creole, dinka, ganda, ovambo, makhuwa, ovimbundu, bamileke };
 import { DjeliChat, useDjeliTradUi, type DjeliChatHandle } from '@/one/Djeli';
@@ -83,7 +83,7 @@ function DjeliPage() {
   const writeAbout = tu?.writeAbout ?? t.writeAbout, voiceAbout = tu?.voiceAbout ?? t.voiceAbout;
   return <C5Shell active="djeli" country={country} onNav={id => publicNav(id, country)} lang={uiLang} setLang={setUiLang} footer={<div className="c5-footer-wrap"><SiteFooter /></div>}>
     <section className="c5-panel c5-djeli-hero" style={{ ['--one-kente' as string]: flagBand(country) }}>
-      <img src={PERSONA_IMG[who.image]} alt={`${who.name}, ${who.role} (tradition ${who.people})`} width={1024} height={1024} />
+      <img src={PERSONA_IMG[who.image]} alt={`${who.name}, ${who.role} (tradition ${who.people})`} width={640} height={640} loading="lazy" decoding="async" />
       <div lang={official} dir={official === 'ar' ? 'rtl' : undefined}>
         <p className="c5-eyebrow">{t.chip}</p>
         <h1 className="c5-headline">{t.hello} <em>{personaName(country, official)}</em>.</h1>

@@ -530,7 +530,29 @@ export const AUTHORITY_LABELS: Record<string, string> = {
   CEPICI: 'CEPICI (guichet unique)', CEPICI_NOTAIRE: 'CEPICI, actes par notaire', CEPICI_NOTAIRE_SELON_FICHE: 'CEPICI, notaire selon la fiche', CEPICI_SELON_ACTIVITE: 'CEPICI selon l’activité',
   CEPICI_A_CONFIRMER: 'CEPICI, à confirmer', REGISTRE_COOPERATIVES: 'Registre des sociétés coopératives', DGAT_PREFECTURE: 'DGAT / préfecture', MINISTERE_INTERIEUR_AUTORISATION: 'Ministère de l’Intérieur (autorisation préalable)', GUICHET_COMPETENT_A_CONFIRMER: 'Guichet compétent à confirmer',
 };
-export const templateTitle = (stem: string) => stem.replace(/^\d+_/, '').replace(/_/g, ' ').toLowerCase().replace(/^./, c => c.toUpperCase());
+/** Titres lisibles (accents, majuscules) des projets Word ; repli automatique pour un modèle ajouté plus tard. */
+export const TEMPLATE_TITLES: Record<string, string> = {
+  '01_POUVOIR_SPECIAL_CREATION': 'Pouvoir spécial pour la création', '01_STATUTS_ASSOCIATION': 'Statuts de l’association', '01_STATUTS_SCOOPS_PROJET': 'Projet de statuts de SCOOPS',
+  '02_ATTESTATION_DOMICILIATION': 'Attestation de domiciliation', '02_STATUTS_COOP_CA_PROJET': 'Projet de statuts de coopérative avec conseil d’administration', '02_STATUTS_ONG': 'Statuts de l’ONG',
+  '03_BAIL_USAGE_PROFESSIONNEL': 'Bail à usage professionnel', '03_PV_CONSTITUTION_COOPERATIVE': 'Procès-verbal de constitution de la coopérative', '03_STATUTS_ORGANISATION_CULTUELLE': 'Statuts de l’organisation cultuelle',
+  '04_LISTE_COOPERATEURS': 'Liste des coopérateurs', '04_PLAN_LOCALISATION_VIERGE': 'Plan de localisation à compléter', '04_STATUTS_FEDERATION_OSC': 'Statuts de la fédération d’OSC',
+  '05_LISTE_DIRIGEANTS': 'Liste des dirigeants', '05_STATUTS_CONFEDERATION_OSC': 'Statuts de la confédération d’OSC',
+  '06_LISTE_ASSOCIES_ACTIONNAIRES': 'Liste des associés ou actionnaires', '06_PROJET_FONDATION_UTILITE_PUBLIQUE_A_VALIDER': 'Projet de statuts de fondation reconnue d’utilité publique',
+  '07_ETAT_SOUSCRIPTIONS_VERSEMENTS': 'État des souscriptions et des versements', '07_PROJET_FONDATION_ENTREPRISE_A_VALIDER': 'Projet de statuts de fondation d’entreprise',
+  CONTRAT_GIE_PROJET: 'Projet de contrat constitutif de GIE', STATUTS_SASU_PROJET: 'Projet de statuts de SASU', STATUTS_SAS_PROJET: 'Projet de statuts de SAS', STATUTS_SA_PROJET_NOTAIRE: 'Projet de statuts de SA (acte notarié)',
+  STATUTS_SCI_PROJET: 'Projet de statuts de SCI', STATUTS_SCS_PROJET: 'Projet de statuts de SCS', STATUTS_SNC_PROJET: 'Projet de statuts de SNC',
+  '08_BORDEREAU_ACTES': 'Bordereau des actes', '15_FICHE_INTERNE_BENEFICIAIRES_EFFECTIFS': 'Fiche interne des bénéficiaires effectifs', '21_DEMANDE_PUBLICATION_JO_OSC': 'Demande de publication au Journal officiel de l’OSC',
+  '08_REGLEMENT_INTERIEUR_OSC': 'Règlement intérieur de l’OSC', '09_DSV_PROJET_NON_NOTARIE': 'Déclaration de souscription et de versement (projet non notarié)', '09_PV_AG_CONSTITUTIVE_OSC': 'Procès-verbal de l’assemblée générale constitutive de l’OSC',
+  '10_DECISION_ASSOCIE_UNIQUE': 'Décision de l’associé unique', '10_LISTE_FONDATEURS_OSC': 'Liste des fondateurs de l’OSC',
+  '11_LISTE_DIRIGEANTS_OSC': 'Liste des dirigeants de l’OSC', '11_PV_AG_CONSTITUTIVE_SOCIETE': 'Procès-verbal de l’assemblée générale constitutive',
+  '12_DECISION_OUVERTURE_SUCCURSALE': 'Décision d’ouverture de la succursale', '12_LISTE_PRESENCE_OSC': 'Liste de présence de l’OSC',
+  '13_DECISION_OUVERTURE_BUREAU_REPRESENTATION': 'Décision d’ouverture du bureau de représentation', '13_LISTE_COMMISSAIRES_OSC': 'Liste des commissaires aux comptes de l’OSC',
+  '14_DECLARATION_PREALABLE_OSC': 'Déclaration préalable de l’OSC', '14_DRC_PROJET_SOUS_VALIDATION': 'Déclaration de régularité et de conformité (projet à valider)',
+  '15_LETTRE_DEPOT_OSC': 'Lettre de dépôt du dossier de l’OSC', '16_MANDAT_REPRESENTATION_OSC_ETRANGERE': 'Mandat de représentation de l’OSC étrangère',
+  '17_NOTE_PROGRAMME_FONDATION': 'Note de programme de la fondation', '18_ACTE_DOTATION_FONDATION_PROJET': 'Projet d’acte de dotation de la fondation',
+  '19_BUDGET_TRIENNAL_FONDATION': 'Budget triennal de la fondation', '20_DEMANDE_AUTORISATION_FONDATION': 'Demande d’autorisation de la fondation',
+};
+export const templateTitle = (stem: string) => TEMPLATE_TITLES[stem] ?? stem.replace(/^\d+_/, '').replace(/_/g, ' ').toLowerCase().replace(/^./, c => c.toUpperCase());
 
 /** Originaux CEPICI transmis par Legalis Africa, archivés à l’identique (aucune modification) avec leur empreinte SHA-256. */
 export const CEPICI_ARCHIVED: Record<string, { url: string; sha256: string }> = {

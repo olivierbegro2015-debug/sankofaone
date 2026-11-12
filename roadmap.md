@@ -426,16 +426,20 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Textes non traduits complétés (EN/PT/ES/AR), page « introuvable » et page d'erreur traduites, indications des zones de message traduites
 - [x] Changements de page préchargés au survol + transition courte
 - [x] Sécurité : un compte ne peut plus vérifier les rôles d'un autre compte
-- [ ] Propriétaire : limiter l'audience du site privé à lui seul (Publier → Invite only) si d'autres membres sont dans l'espace de travail
+- [x] Propriétaire : limiter l'audience du site privé à lui seul (Publier → Invite only) si d'autres membres sont dans l'espace de travail — remplacé : site rendu public à la demande du propriétaire (12 nov.)
 
 ## 12 nov. (17 h) — accès privé, domaine, contacts, encadrés
 - [x] Domaine sankofaone.com (et www) connecté et principal
 - [x] WhatsApp Business +225 07 01 96 99 65 / téléphone +225 07 77 34 61 36
 - [x] Encadrés explicatifs retirés ; menu « Vos espaces » mis en valeur
 - [x] Adresses externes (paiement, WhatsApp, e-TribCom, tâches programmées, API) joignables malgré le site privé
-- [ ] Propriétaire : Publier → « Qui peut voir ton site ? » → Invite only (aujourd’hui tout l’espace de travail a accès)
+- [x] Propriétaire : Publier → « Qui peut voir ton site ? » → Invite only (aujourd’hui tout l’espace de travail a accès) — remplacé : site rendu public à la demande du propriétaire (12 nov.)
 - [ ] Propriétaire : relier le numéro +225 07 01 96 99 65 à WhatsApp Business (carte de connexion)
 - [ ] Publier pour mettre en ligne ces changements
 - [x] Développer · Bankability : business plan (Word + PDF), pitch deck, teaser, one pager générés depuis les réponses du client
 
 - [ ] WhatsApp Business : connexion bloquée par la limite Meta « nombre maximum d’entreprises » — le propriétaire doit choisir un portefeuille Meta existant (ou en libérer un), puis relancer la connexion.
+- [x] Rendre Sankofa One public (demande du 12 nov. 18 h 13)
+- [x] Langue choisie respectée partout : un client francophone ou arabophone dans un pays anglophone/lusophone voit tout dans sa langue (pages pays comprises)
+- [x] Accélérer le chargement des pages
+- [x] Protéger le code source au maximum (pas de cartes de code publiées, rien de secret côté navigateur)
