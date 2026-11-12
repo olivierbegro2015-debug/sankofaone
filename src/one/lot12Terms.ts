@@ -1483,4 +1483,119 @@ addTranslations({
 "Os teus ficheiros originais são guardados separadamente do manifesto exportado.",
 "Tus archivos originales se guardan por separado del manifiesto exportado.",
 "تُحفظ ملفاتك الأصلية بشكل منفصل عن ملف البيان المُصدَّر."],
+"Consentements": [
+"Consents",
+"Consentimentos",
+"Consentimientos",
+"الموافقات"],
+"Prouver tes choix": [
+"Record your choices",
+"Comprovar as tuas escolhas",
+"Demostrar tus decisiones",
+"إثبات اختياراتك"],
+"Obligation légale": [
+"Legal obligation",
+"Obrigação legal",
+"Obligación legal",
+"التزام قانوني"],
+"Tant que le compte existe": [
+"As long as the account exists",
+"Enquanto a conta existir",
+"Mientras exista la cuenta",
+"ما دام الحساب موجودًا"],
+"Accès donnés aux applications partenaires": [
+"Access granted to partner apps",
+"Acessos concedidos às aplicações parceiras",
+"Accesos concedidos a las aplicaciones asociadas",
+"صلاحيات الوصول الممنوحة للتطبيقات الشريكة"],
+"Partager l’état de tes démarches avec l’application que tu as autorisée": [
+"Share the status of your procedures with the app you authorized",
+"Partilhar o estado dos teus procedimentos com a aplicação que autorizaste",
+"Compartir el estado de tus trámites con la aplicación que has autorizado",
+"مشاركة حالة إجراءاتك مع التطبيق الذي سمحت له بذلك"],
+"Consentement, retirable à tout moment": [
+"Consent, which you can withdraw at any time",
+"Consentimento, que podes retirar a qualquer momento",
+"Consentimiento, revocable en cualquier momento",
+"موافقة يمكنك سحبها في أي وقت"],
+"Tant que l’accès est actif ; trace du retrait conservée avec le dossier ; journal des appels et alertes effacé après 90 jours": [
+"As long as access is active; a record of withdrawal is kept with the file; the call and alert log is deleted after 90 days",
+"Enquanto o acesso estiver ativo; registo da retirada conservado com o processo; registo das chamadas e dos alertas apagado após 90 dias",
+"Mientras el acceso esté activo; constancia de la revocación conservada con el expediente; registro de llamadas y alertas eliminado después de 90 días",
+"ما دامت صلاحية الوصول نشطة؛ يُحتفظ بسجل السحب مع الملف؛ ويُحذف سجل الاستدعاءات والتنبيهات بعد 90 يومًا"],
+"Prospects et dossiers envoyés par une application partenaire": [
+"Prospects and files sent by a partner app",
+"Potenciais clientes e processos enviados por uma aplicação parceira",
+"Clientes potenciales y expedientes enviados por una aplicación asociada",
+"العملاء المحتملون والملفات المرسلة من تطبيق شريك"],
+"Te proposer de continuer avec Sankofa One : rien n’entre dans ton compte sans ton accord": [
+"Offer you the option to continue with Sankofa One: nothing enters your account without your agreement",
+"Propor-te continuar com Sankofa One: nada entra na tua conta sem o teu acordo",
+"Proponerte continuar con Sankofa One: nada entra en tu cuenta sin tu consentimiento",
+"اقتراح المتابعة مع Sankofa One: لا يُضاف شيء إلى حسابك دون موافقتك"],
+"Ton consentement, recueilli par l’application puis confirmé par toi dans Sankofa One": [
+"Your consent, collected by the app and then confirmed by you in Sankofa One",
+"O teu consentimento, recolhido pela aplicação e depois confirmado por ti em Sankofa One",
+"Tu consentimiento, recogido por la aplicación y luego confirmado por ti en Sankofa One",
+"موافقتك التي يجمعها التطبيق ثم تؤكدها بنفسك في Sankofa One"],
+"Effacés dès ton acceptation (copiés dans ton compte), ton refus, le retrait par l’application ou au bout de 30 jours sans réponse ; seul un journal sans données personnelles est conservé": [
+"Deleted when you accept (copied to your account), decline, when the app withdraws them, or after 30 days without a response; only a log containing no personal data is kept",
+"Apagados assim que aceitares (copiados para a tua conta), recusares, a aplicação os retirar ou após 30 dias sem resposta; apenas é conservado um registo sem dados pessoais",
+"Eliminados en cuanto aceptes (copiados en tu cuenta), rechaces, la aplicación los retire o tras 30 días sin respuesta; solo se conserva un registro sin datos personales",
+"تُحذف بمجرد قبولك (بعد نسخها إلى حسابك)، أو رفضك، أو سحبها من التطبيق، أو بعد مرور 30 يومًا دون رد؛ ولا يُحتفظ إلا بسجل خالٍ من البيانات الشخصية"],
+"Alertes WhatsApp : module, type d’alerte, statut d’envoi et de remise": [
+"WhatsApp alerts: module, alert type, sending and delivery status",
+"Alertas WhatsApp: módulo, tipo de alerta, estado de envio e de entrega",
+"Alertas de WhatsApp: módulo, tipo de alerta, estado de envío y de entrega",
+"تنبيهات WhatsApp: الوحدة، ونوع التنبيه، وحالة الإرسال والتسليم"],
+"Te prévenir sur WhatsApp de ce qui change dans les modules que tu utilises": [
+"Let you know on WhatsApp about changes in the modules you use",
+"Avisar-te no WhatsApp sobre o que muda nos módulos que utilizas",
+"Avisarte por WhatsApp de los cambios en los módulos que utilizas",
+"إبلاغك عبر WhatsApp بما يتغير في الوحدات التي تستخدمها"],
+"Ton consentement aux messages WhatsApp, retirable à tout moment (STOP, réglages)": [
+"Your consent to WhatsApp messages, which you can withdraw at any time (STOP, settings)",
+"O teu consentimento para mensagens WhatsApp, que podes retirar a qualquer momento (STOP, definições)",
+"Tu consentimiento para los mensajes de WhatsApp, revocable en cualquier momento (STOP, ajustes)",
+"موافقتك على رسائل WhatsApp، ويمكنك سحبها في أي وقت (STOP، الإعدادات)"],
+"90 jours": [
+"90 days",
+"90 dias",
+"90 días",
+"90 يومًا"],
+"Demandes de modification transmises au greffe (e-TribCom, Côte d’Ivoire)": [
+"Amendment requests submitted to the court registry (e-TribCom, Côte d’Ivoire)",
+"Pedidos de alteração transmitidos à secretaria judicial (e-TribCom, Costa do Marfim)",
+"Solicitudes de modificación transmitidas al registro judicial (e-TribCom, Costa de Marfil)",
+"طلبات التعديل المحالة إلى قلم المحكمة (e-TribCom، كوت ديفوار)"],
+"Transmettre ta modification au Tribunal de commerce d’Abidjan sur ton mandat et en suivre la réponse": [
+"Submit your amendment to the Tribunal de commerce d’Abidjan under your mandate and track its response",
+"Transmitir a tua alteração ao Tribunal de commerce d’Abidjan mediante o teu mandato e acompanhar a resposta",
+"Transmitir tu modificación al Tribunal de commerce d’Abidjan por mandato tuyo y hacer seguimiento de su respuesta",
+"إحالة طلب التعديل الخاص بك إلى المحكمة التجارية في أبيدجان بموجب تفويضك ومتابعة الرد عليه"],
+"Contrat et ton mandat explicite": [
+"Contract and your explicit mandate",
+"Contrato e o teu mandato explícito",
+"Contrato y tu mandato explícito",
+"العقد وتفويضك الصريح"],
+"Durée du dossier, puis archivage légal avec le registre de l’entreprise": [
+"For the duration of the file, then legally required archiving with the company register",
+"Duração do processo, seguida de arquivo legal com o registo da empresa",
+"Duración del expediente, seguida del archivo legal junto con el registro de la empresa",
+"مدة الاحتفاظ بالملف، ثم الأرشفة القانونية مع سجل الشركة"],
+"Compteurs d’utilisation des aides automatiques": [
+"Automated assistance usage counters",
+"Contadores de utilização das ajudas automáticas",
+"Contadores de uso de las ayudas automáticas",
+"عدّادات استخدام أدوات المساعدة الآلية"],
+"Limiter l’usage quotidien de l’assistant et des lectures automatiques": [
+"Limit daily use of the assistant and automated reading features",
+"Limitar a utilização diária do assistente e das leituras automáticas",
+"Limitar el uso diario del asistente y de las lecturas automáticas",
+"تحديد الاستخدام اليومي للمساعد وعمليات القراءة الآلية"],
+"Intérêt légitime (sécurité et maîtrise des coûts)": [
+"Legitimate interest (security and cost control)",
+"Interesse legítimo (segurança e controlo dos custos)",
+"Interés legítimo (seguridad y control de costes)",
+"مصلحة مشروعة (الأمان وضبط التكاليف)"],
 });
