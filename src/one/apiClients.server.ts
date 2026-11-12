@@ -129,7 +129,7 @@ export async function runWebhooks(db: Db, fetcher: typeof fetch = fetch, limit =
     let cursor = Number(w.last_seq);
     for (const a of rows) {
       const event = eventForAction(String(a.action));
-      if (!event || !(w.events as string[]).includes(event)) continue;
+      if (!event || !(w.events as string[]).includes(event)) { cursor = Math.max(cursor, Number(a.seq)); continue; }
       const scope = WEBHOOK_EVENTS.find(e => e.id === event)!.scope;
       const active = grants.find(g => g.business_id === a.business_id && !g.revoked_at);
       // grant.revoked is the only event sent after withdrawal; everything else needs an active grant with the scope.
