@@ -7,6 +7,7 @@ import { COUNTRIES, countryName } from './countries';
 import { INTEGRATIONS, INTEGRATION_STATE_LABEL, type IntegrationState } from './integrations';
 import { API_BASE_PATH, API_FAMILIES, API_SCOPES, scopeLabel } from './apiAccess';
 import { Button } from '@/components/ui/button';
+import { AdminApiRequests, AdminETribCom } from './AdminETribCom';
 
 type Client = { id: string; publicId: string; name: string; family: string; contactEmail: string; countries: string[]; scopes: string[]; keyPrefix: string; agreementReference: string; status: string; createdAt: string; lastUsedAt: string | null; grants: number; webhooks: number; submissions?: Record<string, number> };
 const FAMILY = Object.fromEntries(API_FAMILIES) as Record<string, string>;
@@ -83,5 +84,7 @@ export function AdminIntegrations() {
         <div className="c5-actions c5-span"><Button type="submit" disabled={busy || !form.scopes.length}><KeyRound size={16} />{L('Créer la clé d’accès')}</Button></div>
       </form>
     </section>
+    <AdminApiRequests />
+    <AdminETribCom />
   </>;
 }
