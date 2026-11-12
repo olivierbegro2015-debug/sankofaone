@@ -40,8 +40,8 @@ export function EEntreprenantGuide({ onOtherForm }: { onOtherForm?: () => void }
   return <section className="c5-panel eent">
     <p className="c5-eyebrow">{L('Statut d’entreprenant')} · Côte d’Ivoire</p>
     <h2 className="c5-panel-title">{L('Déclare ton activité sur e-Entreprenant')}</h2>
-    <p className="eent-lead">{L('La déclaration est gratuite et se fait directement sur la plateforme de Côte d’Ivoire PME, qui te délivre ton attestation.')}</p>
-    <div className="c5-actions"><EEntreprenantLink />
+    <p className="eent-lead">{L('La déclaration est gratuite. Tu t’inscris toi-même sur pde.ci, la plateforme des entreprenants de Côte d’Ivoire, et tu reçois ta carte d’entreprenant.')}</p>
+    <div className="c5-actions"><EEntreprenantLink /><span className="eent-site">{E_ENTREPRENANT.site}</span>
       {onOtherForm && <button type="button" className="c5-btn secondary" onClick={onOtherForm}>{L('Choisir une autre forme')}</button>}
     </div>
 

@@ -67,7 +67,7 @@ export const NATIONAL_CONFIGS: Record<string, NationalConfig> = {
     ],
     uncertainties: [
       'Le décret de 2017 désigne l’« Agence Côte d’Ivoire PME », devenue la société d’État « Côte d’Ivoire PME » en 2022 : la reprise de cette mission est à confirmer auprès d’elle.',
-      'La plateforme e-Entreprenant de Côte d’Ivoire PME est annoncée officiellement ; son adresse directe et les pièces exactes demandées sont à confirmer auprès de Côte d’Ivoire PME. Aucune API n’est ouverte à Sankofa One.',
+      'L’inscription se fait sur pde.ci, la plateforme des entreprenants de Côte d’Ivoire. Le lien entre la carte d’entreprenant délivrée par pde.ci et l’attestation de déclaration du décret n° 2017-409, ainsi que les pièces exactes demandées, sont à confirmer auprès de Côte d’Ivoire PME. Aucune API n’est ouverte à Sankofa One.',
       'Plafond de chiffre d’affaires : le décret ivoirien (30, 20 ou 10 millions FCFA) et les seuils OHADA du système minimal de trésorerie (60, 40 ou 30 millions) diffèrent. Le seuil applicable doit être validé par un juriste.',
       'Publication du décret n° 2017-409 au Journal officiel non vérifiée : la copie consultée est celle du Ministère des PME.',
       'Carte de commerçant (décret n° 2024-381) : obligation éventuelle pour l’entreprenant à vérifier sur le texte officiel.',
