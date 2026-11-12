@@ -1598,4 +1598,9 @@ addTranslations({
 "Interesse legítimo (segurança e controlo dos custos)",
 "Interés legítimo (seguridad y control de costes)",
 "مصلحة مشروعة (الأمان وضبط التكاليف)"],
+"Tu crées une SCI, un GIE, une succursale ou un bureau de représentation ?": [
+"Are you setting up an SCI, a GIE, a branch or a representative office?",
+"Estás a criar uma SCI, um GIE, uma sucursal ou um escritório de representação?",
+"¿Vas a crear una SCI, un GIE, una sucursal o una oficina de representación?",
+"هل تنشئ SCI أو GIE أو فرعًا أو مكتب تمثيل؟"],
 });
