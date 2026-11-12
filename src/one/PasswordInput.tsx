@@ -1,5 +1,6 @@
 import { useState, type InputHTMLAttributes } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
+import './password.css';
 
 /** Champ mot de passe avec bouton œil pour afficher / masquer la saisie. */
 export function PasswordInput(props: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>) {
