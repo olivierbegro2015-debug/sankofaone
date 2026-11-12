@@ -376,4 +376,11 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 ## Revue sécurité « niveau militaire » + API d'envoi de prospects/dossiers (11 nov.)
 - [ ] API entrante : prospects et dossiers envoyés par des applications partenaires autorisées (consentement explicite, validation, journal, jamais de dépôt officiel automatique)
 - [ ] Revue complète : sécurité, conformité, automatisations, parcours client
+- [x] Lectures directes de la base soumises au second facteur (comme l'application)
+- [ ] Codes SMS liés à la session, consommés d'un coup ; ajout SMS exige le code WhatsApp existant
+- [ ] Réglages des canaux de connexion : second facteur exigé pour l'administration
+- [ ] Budgets quotidiens IA (assistant, lecture de pièces/factures/reçus, traductions partagées, revue de contrat)
+- [ ] Alertes partenaires : accord revérifié avant chaque envoi, aucune perte d'événement
+- [ ] Dépôt CEPICI : Côte d'Ivoire uniquement, seulement les pièces du dossier
+- [ ] Textes : contrats (contrôle automatique, pas de relecture promise), factures (monnaie et circuit du pays), dates de sources, traductions abonnements ; délai JoonaPay
 - [ ] Tests + vérification
