@@ -1649,6 +1649,50 @@ export type Database = {
         }
         Relationships: []
       }
+      precheck_runs: {
+        Row: {
+          anomalies: Json
+          business_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          record_id: string
+          rules_version: string
+          state: string
+          trigger: string
+        }
+        Insert: {
+          anomalies?: Json
+          business_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          record_id: string
+          rules_version: string
+          state: string
+          trigger?: string
+        }
+        Update: {
+          anomalies?: Json
+          business_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          record_id?: string
+          rules_version?: string
+          state?: string
+          trigger?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "precheck_runs_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
@@ -1984,6 +2028,106 @@ export type Database = {
           verified_at?: string
         }
         Relationships: []
+      }
+      tax_profile_events: {
+        Row: {
+          actor_id: string | null
+          business_id: string
+          created_at: string
+          id: number
+          snapshot: Json
+          status: string
+        }
+        Insert: {
+          actor_id?: string | null
+          business_id: string
+          created_at?: string
+          id?: number
+          snapshot: Json
+          status: string
+        }
+        Update: {
+          actor_id?: string | null
+          business_id?: string
+          created_at?: string
+          id?: number
+          snapshot?: Json
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tax_profile_events_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tax_profiles: {
+        Row: {
+          business_id: string
+          country: string
+          effective_on: string | null
+          evidence_document_id: string | null
+          review_note: string | null
+          review_source: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          revision: number
+          status: string
+          submitted_at: string | null
+          submitted_by: string | null
+          tax_center: string | null
+          tax_regime: string | null
+          taxpayer_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          business_id: string
+          country: string
+          effective_on?: string | null
+          evidence_document_id?: string | null
+          review_note?: string | null
+          review_source?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          revision?: number
+          status?: string
+          submitted_at?: string | null
+          submitted_by?: string | null
+          tax_center?: string | null
+          tax_regime?: string | null
+          taxpayer_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          business_id?: string
+          country?: string
+          effective_on?: string | null
+          evidence_document_id?: string | null
+          review_note?: string | null
+          review_source?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          revision?: number
+          status?: string
+          submitted_at?: string | null
+          submitted_by?: string | null
+          tax_center?: string | null
+          tax_regime?: string | null
+          taxpayer_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tax_profiles_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: true
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       translation_cache: {
         Row: {

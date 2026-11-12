@@ -30,6 +30,7 @@ import './one.css';
 import './africa.css';
 import { ContractReviewPanel } from './ContractReviewPanel';
 import { ContractLibraryPanel } from './ContractLibraryPanel';
+import { TaxProfileCard } from './v52/TaxProfileCard';
 import { BusinessPilot, CapTable, FiscalCalendar, TreasuryCard, VatDraftCard } from './Insights';
 import sidebarLogo from '@/assets/sankofa-one-logo-bright.png';
 import { useNavigate } from '@tanstack/react-router';
@@ -284,7 +285,7 @@ export default function OneApp() {
         {formed && moduleAllowed(plan ?? null, space) && <details className="c5-advanced" id="c5-advanced" open={advanced} onToggle={e => setAdvanced((e.currentTarget as HTMLDetailsElement).open)}><summary>{L('Détail et outils avancés')}</summary>
           <div className="one-tabs" role="tablist" aria-label={L("Rubriques")}>{tabsForSpace(space).map(t0 => ({ ...t0, label: L(t0.label) })).map(t => <button key={t.kind} role="tab" aria-selected={!ledgerOpen && kindForSpace(space, kind) === t.kind} className={!ledgerOpen && kindForSpace(space, kind) === t.kind ? 'active' : ''} onClick={() => { setKind(t.kind); setLedgerOpen(false); }}>{t.label}<span>{records.filter(r => r.kind === t.kind).length}</span></button>)}{space === 'manage' && <button role="tab" aria-selected={ledgerOpen} className={ledgerOpen ? 'active' : ''} onClick={() => setLedgerOpen(true)}>{L('Comptabilité')}<span>{current.journal?.length || 0}</span></button>}</div>
           {space === 'grow' && kindForSpace(space, kind) === 'financing' && <Bankability workspace={current} onDocuments={() => go('documents')} />}
-          {space === 'manage' && !ledgerOpen && kindForSpace(space, kind) === 'obligations' && <FiscalCalendar workspace={current} />}
+          {space === 'manage' && !ledgerOpen && kindForSpace(space, kind) === 'obligations' && <><TaxProfileCard business={current.business} documents={current.documents} /><FiscalCalendar workspace={current} /></>}
           {space === 'manage' && !ledgerOpen && kindForSpace(space, kind) === 'invoices' && <BusinessPilot workspace={current} />}
           {space === 'manage' && ledgerOpen && <TreasuryCard workspace={current} />}
           {space === 'manage' && ledgerOpen && <VatDraftCard workspace={current} />}

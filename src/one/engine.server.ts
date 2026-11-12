@@ -18,6 +18,9 @@ import { capabilityMatrix, SERVICES, SERVICE_STATE_LABEL, CHANNELS, CHANNEL_STAT
 import { batchError, INVITE_DAYS, itemStage, ITEM_STAGE_LABEL, type BatchInput } from './partnerBatch';
 import { claimError, EXISTING_ORIGIN, isRegistrationClaim } from './existingRegistration';
 import { FEATURES } from './featureFlags';
+import { runPrecheck, type PrecheckResult } from './v52/precheck';
+import { CONFLICTING_STATUSES, claimProofError, isClaimRelation, referenceKey, relationError } from './v52/existingCompany';
+import { EMPTY_TAX_PROFILE, taxProfileError, taxReviewError, type TaxProfile } from './v52/taxProfile';
 import { ENTREPRENANT_FORM, ENTREPRENANT_ORIGIN, ENTREPRENANT_SUMMARY_VERSION, canPrepare, qualifyEntreprenant, sanitizeAnswers, summaryPayload } from './entrepreneurStatus';
 import { integrationCapabilities } from './ciEEntreprenant';
 import { toCsv } from './csv';
@@ -67,7 +70,7 @@ function data(value: unknown): Data {
   if (Object.keys(raw).length > 40) fail(400, 'INVALID_INPUT', 'Trop de champs.');
   const result: Data = {};
   for (const [key, val] of Object.entries(raw)) {
-    if (!/^[A-Za-z][A-Za-z0-9_]{0,49}$/.test(key) || [...WORKFLOW_FIELDS, 'depositNote', 'businessId', 'tenantId', 'status', 'officialProof', 'officialId', 'checksum', 'signedAt', 'paidAt', 'certifiedAt'].includes(key)) fail(400, 'INVALID_INPUT', 'Champ réservé ou inconnu.');
+    if (!/^[A-Za-z][A-Za-z0-9_]{0,49}$/.test(key) || [...WORKFLOW_FIELDS, 'depositNote', 'businessId', 'tenantId', 'status', 'officialProof', 'officialId', 'checksum', 'signedAt', 'paidAt', 'certifiedAt', 'referenceKey', 'conflict', 'conflictDetectedAt', 'relation', 'mandateDocumentId', 'precheckState', 'precheckVersion'].includes(key)) fail(400, 'INVALID_INPUT', 'Champ réservé ou inconnu.');
     if (typeof val === 'string') result[key] = text(val, key, 4000, false);
     else if (typeof val === 'number' && Number.isFinite(val) && Math.abs(val) <= 1e12) result[key] = val;
     else if (typeof val === 'boolean') result[key] = val;
@@ -220,6 +223,16 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
     const missing = dossierChecks(business, record, documents.map(toDoc)).filter(check => !check.ok);
     if (missing.length) fail(409, 'INCOMPLETE_RECORD', missing.map(check => check.label).join(' ; '));
   };
+
+  /** V5.2 PreCheck run on the server copy of the dossier, stored for traceability (never an official status). */
+  const storePrecheck = async (business: Business, record: RecordItem, trigger: 'MANUAL' | 'SUBMISSION' | 'EXPORT'): Promise<PrecheckResult> => {
+    const documents = await q(db.from('documents').select('*').eq('business_id', business.id)) as Row[];
+    const result = runPrecheck({ record, businessLegalForm: business.legalForm, country: business.country, documents: documents.map(toDoc), actorRole: business.role });
+    try { await q(db.from('precheck_runs').insert({ business_id: business.id, record_id: record.id, rules_version: result.version, state: result.state, anomalies: result.anomalies.slice(0, 100), trigger, created_by: actor.id })); }
+    catch (e) { console.error('precheck store', (e as Error).message); }
+    return result;
+  };
+  const toTaxProfile = (r: Row | null): TaxProfile => r ? { status: r.status, taxpayerId: r.taxpayer_id, regime: r.tax_regime, center: r.tax_center, effectiveOn: r.effective_on, evidenceDocumentId: r.evidence_document_id, reviewNote: r.review_note, reviewedAt: r.reviewed_at, revision: r.revision } : EMPTY_TAX_PROFILE;
 
   async function session(): Promise<Session> {
     const { data: isAdmin } = await db.rpc('has_role', { _user_id: actor.id, _role: 'admin' });
@@ -524,6 +537,28 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         await q(db.from('partner_applications').update({ status: decision, review_note: note, reviewed_by: actor.id, reviewed_at: now(), updated_at: now() }).eq('id', text(parts[2], 'Candidature', 40)));
         return { ok: true };
       }
+      if (parts[1] === 'tax-profiles' && FEATURES.v52_tax_profile) {
+        if (method === 'GET' && !parts[2]) {
+          const rows = await q(db.from('tax_profiles').select('*, businesses(name, country)').eq('status', 'IN_PROGRESS').order('submitted_at', { ascending: true }).limit(200)) as Row[];
+          return rows.filter(r => scope.global || scope.countries.includes(r.businesses?.country)).map(r => ({ businessId: r.business_id, businessName: r.businesses?.name ?? '', country: r.country, ...toTaxProfile(r) }));
+        }
+        if (method !== 'POST' || !parts[2]) fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
+        const businessId = text(parts[2], 'Entreprise', 40);
+        await assertScope(businessId);
+        const o = object(body);
+        const row = await q(db.from('tax_profiles').select('*').eq('business_id', businessId).maybeSingle()) as Row | null;
+        if (!row) fail(404, 'NOT_FOUND', 'Profil fiscal introuvable.');
+        const err = taxReviewError(row.status, o);
+        if (err) fail(409, 'INVALID_REVIEW', err);
+        const decision = o.decision as 'VALIDATED' | 'TO_REVIEW';
+        const patch = { status: decision, review_note: String(o.note ?? '').slice(0, 2000) || null, review_source: decision === 'VALIDATED' ? String(o.source).slice(0, 1000) : null, reviewed_by: actor.id, reviewed_at: now(), updated_at: now(), revision: Number(row.revision) + 1 };
+        const saved = await q(db.from('tax_profiles').update(patch).eq('business_id', businessId).eq('revision', row.revision).eq('status', 'IN_PROGRESS').select('*').maybeSingle());
+        if (!saved) fail(409, 'CONCURRENT_UPDATE', 'Ce profil a changé. Actualise avant de réessayer.');
+        await q(db.from('tax_profile_events').insert({ business_id: businessId, status: decision, snapshot: { ...patch, reviewed_by: actor.name }, actor_id: actor.id }));
+        await audit(businessId, `TAX_PROFILE_${decision}`, businessId);
+        await notifyOwners(businessId, decision === 'VALIDATED' ? 'Profil fiscal vérifié' : 'Profil fiscal à revoir', decision === 'VALIDATED' ? 'Ton identifiant fiscal a été vérifié. Tes échéances ne sont plus seulement indicatives.' : `À corriger : ${patch.review_note ?? ''}`);
+        return toTaxProfile(saved as Row);
+      }
       if (parts[1] === 'api-requests') {
         if (!scope.global) fail(403, 'FORBIDDEN', 'Réservé aux administrateurs globaux.');
         const { adminApiRequests } = await import('./apiClients.server');
@@ -681,6 +716,13 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         const doc = await q(db.from('documents').select('*').eq('id', documentId).eq('business_id', businessId).maybeSingle()) as Row | null;
         const error = evidenceError(current.status, action, o, Boolean(doc && doc.category !== 'Formalisation'), current.data['origin']);
         if (error) fail(409, 'INVALID_EVIDENCE', error);
+        if (isRegistrationClaim(current) && action === 'OFFICIAL_PROOF_RECORDED') {
+          // A dispute discovered after submission also counts (another company may have claimed the number since).
+          const key = current.data['referenceKey'];
+          const live = typeof key === 'string' && (await q(db.from('records').select('id').eq('kind', 'formalizations').eq('data->>referenceKey', key).neq('business_id', businessId).in('status', [...CONFLICTING_STATUSES]).limit(1)) as Row[]).length > 0;
+          const claimErr = claimProofError({ ...current.data, conflict: current.data['conflict'] === true || live }, o);
+          if (claimErr) fail(409, 'CLAIM_DISPUTE', claimErr);
+        }
         const reference = text(o.reference, 'Référence émise', 160);
         const date = text(o.date, 'Date de la pièce', 10);
         if (!validDate(date) || date > now().slice(0, 10)) fail(400, 'INVALID_DATE', 'Date de preuve invalide ou future.');
@@ -831,6 +873,46 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
     const business = await businessFor(parts[1]!);
     const bid = business.id;
     const [, , a, b2, c] = parts;
+    if (a === 'formalizations' && b2 && (c === 'precheck' || c === 'export') && (FEATURES.v52_precheck || FEATURES.v52_portable_dossier)) {
+      // V5.2 PreCheck and portable dossier: internal controls and a download; neither changes the dossier status.
+      const current = await findRecord(bid, 'formalizations', b2);
+      if (c === 'precheck' && method === 'GET') {
+        const runs = await q(db.from('precheck_runs').select('id, rules_version, state, anomalies, trigger, created_at').eq('record_id', current.id).eq('business_id', bid).order('created_at', { ascending: false }).limit(10)) as Row[];
+        return runs.map(r => ({ id: r.id, version: r.rules_version, state: r.state, anomalies: r.anomalies, trigger: r.trigger, createdAt: r.created_at }));
+      }
+      if (method !== 'POST') fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
+      const result = await storePrecheck(business, current, c === 'export' ? 'EXPORT' : 'MANUAL');
+      if (c === 'precheck') return result;
+      if (!FEATURES.v52_portable_dossier) fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
+      owner(business);
+      const { buildPortableDossier } = await import('./v52/portableDossier.server');
+      const raw = await q(db.from('businesses').select('*').eq('id', bid).single()) as Row;
+      let out;
+      try { out = await buildPortableDossier(db, raw, { id: current.id, title: current.title, status: current.status, data: current.data }, result); }
+      catch (e) { const err = e as Error & { code?: string }; fail(409, err.code ?? 'EXPORT_FAILED', err.message); }
+      await audit(bid, 'DOSSIER_EXPORTED', current.id);
+      return out;
+    }
+    if (a === 'tax-profile' && FEATURES.v52_tax_profile) {
+      const row = await q(db.from('tax_profiles').select('*').eq('business_id', bid).maybeSingle()) as Row | null;
+      if (method === 'GET') return toTaxProfile(row);
+      if (method !== 'POST') fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
+      owner(business);
+      const o = object(body);
+      const err = taxProfileError(o);
+      if (err) fail(400, 'INVALID_INPUT', err);
+      const doc = await q(db.from('documents').select('id, category').eq('id', String(o.evidenceDocumentId)).eq('business_id', bid).maybeSingle()) as Row | null;
+      if (!doc || doc.category === 'Formalisation') fail(409, 'INVALID_EVIDENCE', 'Choisis le justificatif reçu de l’administration fiscale, pas un document préparé par Sankofa.');
+      if (row?.status === 'IN_PROGRESS') fail(409, 'ALREADY_IN_REVIEW', 'Ton profil fiscal est déjà en cours de vérification.');
+      const values = { business_id: bid, country: business.country, taxpayer_id: String(o.taxpayerId).trim(), tax_regime: String(o.regime ?? '').trim() || null, tax_center: String(o.center ?? '').trim() || null, effective_on: String(o.effectiveOn ?? '') || null, evidence_document_id: doc.id, status: 'IN_PROGRESS', review_note: null, review_source: null, submitted_by: actor.id, submitted_at: now(), reviewed_by: null, reviewed_at: null, updated_at: now() };
+      const saved = row
+        ? await q(db.from('tax_profiles').update({ ...values, revision: Number(row.revision) + 1 }).eq('business_id', bid).eq('revision', row.revision).select('*').maybeSingle())
+        : await q(db.from('tax_profiles').insert({ ...values, revision: 1 }).select('*').single());
+      if (!saved) fail(409, 'CONCURRENT_UPDATE', 'Ton profil fiscal a changé. Actualise avant de réessayer.');
+      await q(db.from('tax_profile_events').insert({ business_id: bid, status: 'IN_PROGRESS', snapshot: values, actor_id: actor.id }));
+      await audit(bid, 'TAX_PROFILE_SUBMITTED', bid);
+      return toTaxProfile(saved as Row);
+    }
     if (a === 'registration-claim' && method === 'POST') {
       // Choice C: the client submits its certificate; the team verifies it before any « immatriculée » status.
       owner(business);
@@ -842,13 +924,31 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       const claims = forms.filter(isRegistrationClaim);
       const err = claimError({ intent: business.initialIntent, reference, hasDocument: Boolean(doc && doc.category !== 'Formalisation'), alreadyFormed: forms.some(f => f.status === 'OFFICIAL_PROOF_RECORDED'), pending: claims.some(c => c.status === 'IN_REVIEW') });
       if (err) fail(409, 'INVALID_CLAIM', err);
-      const data = { origin: EXISTING_ORIGIN, claimedReference: reference, claimDocumentId: documentId, claimedAt: now() };
+      // V5.2: the claimant states their capacity; a mandate holder attaches the written mandate (checked by the team).
+      const relation = FEATURES.v52_existing_company ? (o.relation ?? 'DIRIGEANT') : 'DIRIGEANT';
+      const mandateDocumentId = relation === 'DIRIGEANT' ? null : (typeof o.mandateDocumentId === 'string' ? o.mandateDocumentId : '');
+      const relErr = relationError(relation, mandateDocumentId);
+      if (relErr || !isClaimRelation(relation)) fail(400, 'INVALID_CLAIM', relErr ?? 'Qualité invalide.');
+      if (mandateDocumentId) {
+        const m = await q(db.from('documents').select('id, category').eq('id', mandateDocumentId).eq('business_id', bid).maybeSingle()) as Row | null;
+        if (!m || m.category === 'Formalisation' || mandateDocumentId === documentId) fail(409, 'INVALID_CLAIM', 'Choisis le mandat signé, différent du certificat.');
+      }
+      // Same number already claimed by another company in this country: dispute circuit (frozen until arbitration).
+      const key = referenceKey(business.country, reference);
+      const others = await q(db.from('records').select('id, business_id, status').eq('kind', 'formalizations').eq('data->>referenceKey', key).neq('business_id', bid).in('status', [...CONFLICTING_STATUSES]).limit(5)) as Row[];
+      const conflict = others.length > 0;
+      const data = { origin: EXISTING_ORIGIN, claimedReference: reference, claimDocumentId: documentId, claimedAt: now(), referenceKey: key, relation, mandateDocumentId, conflict, ...(conflict ? { conflictDetectedAt: now() } : {}) };
       const draft = claims.find(c => c.status === 'DRAFT');
       const row = draft
         ? await q(db.from('records').update({ status: 'IN_REVIEW', data: { ...draft.data, ...data }, updated_at: now() }).eq('id', draft.id).eq('business_id', bid).eq('status', 'DRAFT').eq('revision', draft.revision).select('*').maybeSingle())
         : await q(db.from('records').insert({ id: crypto.randomUUID(), business_id: bid, kind: 'formalizations', title: 'Vérification de mon immatriculation', status: 'IN_REVIEW', data }).select('*').single());
       if (!row) fail(409, 'CONCURRENT_UPDATE', 'Ta demande a changé. Actualise avant de réessayer.');
       await audit(bid, 'REGISTRATION_CLAIM_SUBMITTED', (row as Row).id);
+      if (conflict) {
+        await audit(bid, 'REGISTRATION_CLAIM_DISPUTED', (row as Row).id);
+        const admins = await q(db.from('user_roles').select('user_id').eq('role', 'admin').limit(20)) as Row[];
+        try { await notifyUsers(db, admins.map(x => String(x.user_id)), { businessId: bid, title: 'Litige : numéro d’immatriculation revendiqué deux fois', body: `${business.name} · ${reference}. Arbitrage requis avant toute confirmation.`, dedupeKey: `claim-dispute:${(row as Row).id}` }); } catch (e) { console.error('dispute notify', (e as Error).message); }
+      }
       return toRecord(row as Row);
     }
     if (a === 'entreprenant' && b2 && (c === 'redirect' || c === 'receipt') && method === 'POST') {
@@ -1322,6 +1422,10 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
             if (typeof fields.transmissionConsent !== 'boolean') fail(409, 'CONFIRMATION_REQUIRED', 'Indique si tu autorises ou non la transmission de ton dossier.');
           }
           await checkDossier(business, { ...current, data: fields });
+          if (FEATURES.v52_precheck && !isRegistrationClaim(current)) {
+            const result = await storePrecheck(business, { ...current, data: fields }, 'SUBMISSION');
+            if (result.state === 'BLOCKED') fail(409, 'PRECHECK_BLOCKED', result.anomalies.filter(x => x.severity === 'BLOCKER').map(x => `${x.message} ${x.fix}`).join(' '));
+          }
         }
         if (kind === 'contracts' && status === 'IN_REVIEW') {
           const error = contractError(fields, true);

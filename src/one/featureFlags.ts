@@ -9,4 +9,11 @@ export const FEATURES = {
   formalisation_entreprenant_ci: true,
   /** Mode B stays off: no official API or written authorization exists. Never enable without both. */
   eentreprenant_api_ci: false,
+  /** V5.2 (complément e-GUFE). Switching one off hides its screens and endpoints, never stored data. */
+  v52_precheck: true,
+  v52_existing_company: true,
+  v52_tax_profile: true,
+  v52_portable_dossier: true,
+  /** The e-GUFE mode itself is server-side (EGUFE_MODE, default OFF); this flag only shows its status to admins. */
+  v52_egufe_status: true,
 } as const;

@@ -398,3 +398,13 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] Bloqué : envoi réel des alertes WhatsApp (connexion WhatsApp Business + modèles validés par Meta)
 - [ ] Bloqué : transmission directe e-TribCom (convention et identifiants du Tribunal de commerce d’Abidjan)
 - [ ] Bloqué : double confirmation de l’inscription à la newsletter (envoi d’e-mails non configuré)
+
+## Lot V5.2 (complément e-GUFE) — 12 nov.
+- [x] Retirer les phrases sous « Pièces et documents nationaux » (tous pays)
+- [ ] Entreprise existante : qualité (dirigeant / mandataire), preuve de mandat, litige si même numéro revendiqué deux fois
+- [ ] PreCheck : anomalies (bloquant / majeur / mineur / info), états internes, rapport, historique des contrôles
+- [ ] Dossier portable : archive (manifest, entreprise, personnes, index des pièces + empreintes SHA-256), sans changer le statut
+- [ ] Profil fiscal progressif : non renseigné / en cours / vérifié / à revoir ; échéances indicatives tant que non vérifié
+- [ ] Adaptateur e-GUFE : OFF par défaut, aucun envoi sans habilitation ; statuts Sankofa / autorité séparés
+- [ ] Interrupteurs V5.2 ; tests AT ; traductions ; vérification
+- [ ] Google Maps sur le domaine personnalisé : clé Google Cloud propre au domaine (la clé gérée ne marche que sur *.lovable.app) — en attente de la clé du propriétaire
