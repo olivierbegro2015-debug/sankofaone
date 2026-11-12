@@ -407,3 +407,4 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] Profil fiscal progressif : non renseigné / en cours / vérifié / à revoir ; échéances indicatives tant que non vérifié
 - [ ] Adaptateur e-GUFE : OFF par défaut, aucun envoi sans habilitation ; statuts Sankofa / autorité séparés
 - [ ] Interrupteurs V5.2 ; tests AT ; traductions ; vérification
+- [ ] Google Maps sur le domaine personnalisé : clé Google Cloud propre au domaine (la clé gérée ne marche que sur *.lovable.app) — en attente de la clé du propriétaire

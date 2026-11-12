@@ -26,6 +26,8 @@ export function StaffFormalization({ item, onRefresh }: { item: AdminReviewItem;
   const [authority, setAuthority] = useState(entCfg?.authority ?? pack?.authority ?? '');
   const [date, setDate] = useState('');
   const [documentId, setDocumentId] = useState(String(item.data['claimDocumentId'] ?? item.data['receiptDocumentId'] ?? ''));
+  const [disputeResolved, setDisputeResolved] = useState(false);
+  const [mandateChecked, setMandateChecked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -38,7 +40,7 @@ export function StaffFormalization({ item, onRefresh }: { item: AdminReviewItem;
     setBusy(true); setError(''); setNotice('');
     try {
       if (action === 'APPROVED' || action === 'DRAFT') await request('/v2/admin/review', { method: 'POST', body: JSON.stringify({ businessId: item.businessId, kind: item.kind, id: item.id, action, note, source, nationalValidation: confirmed }) });
-      else await request('/v2/admin/dossier', { method: 'POST', body: JSON.stringify({ businessId: item.businessId, id: item.id, action, documentId, reference, date, authority, note, source, mandateConfirmed: confirmed, authenticityConfirmed: confirmed }) });
+      else await request('/v2/admin/dossier', { method: 'POST', body: JSON.stringify({ businessId: item.businessId, id: item.id, action, documentId, reference, date, authority, note, source, mandateConfirmed: confirmed, authenticityConfirmed: confirmed, conflictResolved: disputeResolved, mandateChecked }) });
       setNotice('Étape enregistrée et client notifié.'); onRefresh();
     } catch (e) { setError(e instanceof Error ? e.message : 'Enregistrement impossible.'); }
     finally { setBusy(false); }
@@ -71,6 +73,8 @@ export function StaffFormalization({ item, onRefresh }: { item: AdminReviewItem;
   const next = formalizationNextAction(item.status, item.data['origin']);
   return <section className="one-journey" aria-label={`Revue de ${item.title}`}>
     <h3>{countryName(country)} · {pack?.authority ?? 'Autorité à confirmer'}</h3>
+    {claim && item.data['conflict'] === true && <p className="one-journey-note" role="alert"><strong>Litige</strong> : ce numéro est revendiqué par une autre entreprise. Demande une preuve supplémentaire et arbitre avant de confirmer. <label><input type="checkbox" checked={disputeResolved} onChange={e => setDisputeResolved(e.target.checked)} /> Litige arbitré, preuve supplémentaire contrôlée</label></p>}
+    {claim && item.data['relation'] && item.data['relation'] !== 'DIRIGEANT' && <p className="one-journey-note"><strong>Demande faite par un {item.data['relation'] === 'MANDATAIRE' ? 'mandataire' : 'salarié délégué'}</strong> : vérifie le mandat joint (pièce {String(item.data['mandateDocumentId'] ?? '').slice(0, 8)}). <label><input type="checkbox" checked={mandateChecked} onChange={e => setMandateChecked(e.target.checked)} /> Mandat vérifié</label></p>}
     {claim && <p className="one-journey-note"><strong>Entreprise déjà enregistrée</strong> · numéro déclaré : {v('claimedReference')} · déclaré le {v('claimedAt').slice(0, 10)}. Vérifie le certificat auprès de l’autorité émettrice (registre, guichet ou greffe) avant d’enregistrer la preuve ; en cas de doute, demande des compléments.</p>}
     <p className="one-journey-note">OHADA : <a href="https://www.ohada.org/droit-commercial-general/" target="_blank" rel="noreferrer">AUDCG / RCCM</a> · <a href="https://www.ohada.org/droit-des-societes-commerciales-et-du-gie/" target="_blank" rel="noreferrer">AUSCGIE / sociétés</a>. Sources repérées le 03/11/2026 ; listes nationales, frais et délais non validés automatiquement.</p>
     {pack?.source ? <a href={pack.source} target="_blank" rel="noreferrer">Consulter l’organisme national</a> : <p>Guinée-Bissau : organisme et exigences nationales à confirmer avant toute revue positive.</p>}
