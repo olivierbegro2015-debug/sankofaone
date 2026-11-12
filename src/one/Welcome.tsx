@@ -80,12 +80,7 @@ export function Welcome({ country }: { country?: string } = {}) {
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
-  const [phoneEnabled, setPhoneEnabled] = useState(false);
-  const [phoneVerification, setPhoneVerification] = useState(false);
-  useEffect(() => {
-    void fetch(`${import.meta.env['VITE_SUPABASE_URL']}/auth/v1/settings`, { headers: { apikey: import.meta.env['VITE_SUPABASE_PUBLISHABLE_KEY'] } }).then(r => r.ok ? r.json() : null).then(s => setPhoneEnabled(s?.external?.phone === true)).catch(() => setPhoneEnabled(false));
-  }, []);
+  const [signupSent, setSignupSent] = useState(false);
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
   const [otpSent, setOtpSent] = useState(false);
@@ -100,7 +95,14 @@ export function Welcome({ country }: { country?: string } = {}) {
   }
 
   function switchMode(next: Mode) {
-    setMode(next); setError(''); setInfo(''); setOtpSent(false); setPhoneVerification(false); setCode('');
+    setMode(next); setError(''); setInfo(''); setOtpSent(false); setSignupSent(false); setCode('');
+  }
+
+  async function resendConfirmation() {
+    setError(''); setInfo('');
+    const { error } = await supabase.auth.resend({ type: 'signup', email: email.trim(), options: { emailRedirectTo: window.location.origin } });
+    if (error) throw new Error(frenchAuthError(error.message));
+    setInfo(SIGNUP_SENT);
   }
 
   async function sendOtp() {
@@ -118,23 +120,16 @@ export function Welcome({ country }: { country?: string } = {}) {
         if (error) throw new Error(frenchAuthError(error.message));
         goNext();
       } else if (mode === 'signup') {
-        const parsed = signupSchema.safeParse({ firstName, lastName, email: email.trim(), phone: phone.trim(), password });
+        const parsed = signupSchema.safeParse({ firstName, lastName, email: email.trim(), password });
         if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? 'Vérifie tes informations.');
         const values = parsed.data;
-        if (!values.email && !phoneEnabled) throw new Error('L’inscription par téléphone nécessite l’activation du service SMS. Tu peux déjà t’inscrire par e-mail et ajouter ton téléphone.');
-        if (phoneVerification) {
-          if (!/^\d{6}$/.test(code)) throw new Error('Indique le code SMS à 6 chiffres.');
-          const { error } = await supabase.auth.verifyOtp({ phone: values.phone, token: code, type: 'sms' });
-          if (error) throw new Error('Code incorrect ou expiré.');
-          return;
-        }
-        const credentials = values.email ? { email: values.email } : { phone: values.phone };
-        const { data, error } = await supabase.auth.signUp({ ...credentials, password: values.password, options: { data: { name: `${values.firstName} ${values.lastName}`, first_name: values.firstName, last_name: values.lastName, contact_phone: values.phone }, emailRedirectTo: window.location.origin } });
+        const { data, error } = await supabase.auth.signUp({ email: values.email, password: values.password, options: { data: { name: `${values.firstName} ${values.lastName}`, first_name: values.firstName, last_name: values.lastName }, emailRedirectTo: window.location.origin } });
         if (error) throw new Error(frenchAuthError(error.message));
         track('one_id_created', { country: selectedCountry });
-        if (data.session) goNext();
-        if (!data.session && values.email) setInfo('Un e-mail de confirmation vient de partir : clique sur le lien qu’il contient (pense aux spams), puis connecte-toi.');
-        if (!data.session && !values.email) { setPhoneVerification(true); setInfo('Saisis le code envoyé par SMS pour confirmer ton compte.'); }
+        if (data.session) { goNext(); return; }
+        // Même message que l'adresse ait déjà un compte ou non : on ne révèle pas quels e-mails sont inscrits.
+        setSignupSent(true);
+        setInfo(SIGNUP_SENT);
       } else if (mode === 'otp') {
         if (!otpSent) {
           await sendOtp();
@@ -208,19 +203,19 @@ export function Welcome({ country }: { country?: string } = {}) {
           <p className="c5-sub">{subheading}</p>
           {mode === 'signup' && <div className="c5-form"><label className="c5-field">{({fr:'Prénom',en:'First name',pt:'Nome',es:'Nombre',ar:'الاسم'})[lang]}<input id="w-first" value={firstName} onChange={e => setFirstName(e.target.value)} required maxLength={60} autoComplete="given-name" /></label><label className="c5-field">{({fr:'Nom',en:'Last name',pt:'Apelido',es:'Apellido',ar:'اللقب'})[lang]}<input id="w-last" value={lastName} onChange={e => setLastName(e.target.value)} required maxLength={60} autoComplete="family-name" /></label></div>}
           <div className="c5-form">
-            <label className="c5-field">{w.email}<input id="w-email" type="email" value={email} onChange={e => setEmail(e.target.value)} required={mode !== 'signup'} maxLength={254} autoComplete="email" disabled={phoneVerification || mode === 'otp' && otpSent} placeholder="tu@exemple.ci" /></label>
-            {mode === 'signup' && <label className="c5-field">{({fr:'Téléphone (si disponible)',en:'Phone (if available)',pt:'Telefone (se disponível)',es:'Teléfono (si disponible)',ar:'الهاتف (إن توفر)'})[lang]}<input id="w-phone" type="tel" value={phone} onChange={e => setPhone(e.target.value)} maxLength={30} autoComplete="tel" placeholder="+225…" disabled={phoneVerification} /></label>}
+            <label className="c5-field">{w.email}<input id="w-email" type="email" value={email} onChange={e => setEmail(e.target.value)} required maxLength={254} autoComplete="email" disabled={mode === 'otp' && otpSent} placeholder="tu@exemple.ci" /></label>
             {(mode === 'signin' || mode === 'signup') && <label className="c5-field">{w.pass}<PasswordInput id="w-pass" value={password} onChange={e => setPassword(e.target.value)} required minLength={mode === 'signup' ? 8 : 1} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} /></label>}
           </div>
-          {mode === 'signup' && phoneVerification && <label className="c5-field">Code reçu par SMS<input id="w-sms-code" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} pattern="\d{6}" required inputMode="numeric" autoComplete="one-time-code" /></label>}
           {mode === 'otp' && otpSent && <label className="c5-field">{w.codeLbl}<div className="wl-otp"><input id="w-code" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} required inputMode="numeric" pattern="\d{6}" maxLength={6} autoComplete="one-time-code" className="wl-otp-input" /><div className="wl-otp-boxes" aria-hidden="true">{Array.from({ length: 6 }, (_, i) => <span key={i} className={i === Math.min(code.length, 5) ? 'is-current' : ''}>{code[i] ?? ''}</span>)}</div></div></label>}
-          <p className="c5-note">{mode === 'signup' ? (phoneEnabled ? t.contactOn : t.contactOff) : w.sms}</p>
+          {mode !== 'signup' && <p className="c5-note">{w.sms}</p>}
           {error && <div className="one-error" role="alert">{error}</div>}
           {info && <p className="c5-note ok" role="status"><Check size={15} /> {info}</p>}
           <div className="c5-actions">
             <button className="c5-btn" type="submit" disabled={busy}>{submitLabel} <ArrowRight size={17} /></button>
             <button className="c5-btn secondary" type="button" onClick={closeLogin}>{L('Retour')} →</button>
             {mode === 'signin' && <button className="c5-link-inline" type="button" onClick={() => switchMode('reset')}>{w.forgot}</button>}
+            {mode === 'signup' && signupSent && <button className="c5-link-inline" type="button" onClick={() => { void resendConfirmation().catch(e => setError((e as Error).message)); }}>{L('Renvoyer l’e-mail de confirmation')}</button>}
+            {mode === 'signup' && signupSent && <button className="c5-link-inline" type="button" onClick={() => switchMode('signin')}>{L('J’ai déjà un compte : me connecter')}</button>}
             {mode === 'otp' && otpSent && <button className="c5-link-inline" type="button" onClick={() => { setError(''); setInfo(''); void sendOtp().catch(e => setError((e as Error).message)); }}>{w.resend}</button>}
             {mode === 'reset' && <button className="c5-link-inline" type="button" onClick={() => switchMode('signin')}>{w.backSignin}</button>}
           </div>
