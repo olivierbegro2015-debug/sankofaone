@@ -128,24 +128,39 @@ export async function runWebhooks(db: Db, fetcher: typeof fetch = fetch, limit =
     const rows = await all(db.from('audit').select('seq, business_id, action, target_id, created_at').gt('seq', w.last_seq).in('business_id', [...new Set(grants.map(g => g.business_id))]).order('seq', { ascending: true }).limit(limit));
     let cursor = Number(w.last_seq);
     for (const a of rows) {
-      cursor = Math.max(cursor, Number(a.seq));
       const event = eventForAction(String(a.action));
       if (!event || !(w.events as string[]).includes(event)) continue;
       const scope = WEBHOOK_EVENTS.find(e => e.id === event)!.scope;
       const active = grants.find(g => g.business_id === a.business_id && !g.revoked_at);
       // grant.revoked is the only event sent after withdrawal; everything else needs an active grant with the scope.
       // Events older than the consent are never sent.
-      if (event === 'grant.revoked' ? !grants.some(g => g.business_id === a.business_id) : !(active && (active.scopes as string[]).includes(scope) && String(a.created_at) >= String(active.created_at))) continue;
+      if (event === 'grant.revoked' ? !grants.some(g => g.business_id === a.business_id) : !(active && (active.scopes as string[]).includes(scope) && String(a.created_at) >= String(active.created_at))) { cursor = Math.max(cursor, Number(a.seq)); continue; }
       const payload = { event, businessId: a.business_id, targetId: a.target_id, occurredAt: a.created_at, apiVersion: '2026-11-11' };
       const { error } = await db.from('api_webhook_deliveries').insert({ webhook_id: w.id, audit_seq: a.seq, event, business_id: a.business_id, payload });
+      // Only an already-queued event (unique conflict) is skipped; any other failure stops here so nothing is lost.
+      if (error && error.code !== '23505') { console.error('webhook queue', error.code); break; }
       if (!error) queued++;
+      cursor = Math.max(cursor, Number(a.seq));
     }
     if (cursor !== Number(w.last_seq)) await q(db.from('api_webhooks').update({ last_seq: cursor }).eq('id', w.id));
   }
   const due = await all(db.from('api_webhook_deliveries').select('*').eq('status', 'PENDING').lte('next_attempt_at', now()).order('next_attempt_at', { ascending: true }).limit(limit));
+  const deadline = Date.now() + 45_000; // bounded run: what is left waits for the next run
   for (const d of due) {
+    if (Date.now() > deadline) break;
     const w = hooks.find(h => h.id === d.webhook_id);
     if (!w) continue;
+    // Lease: one worker per delivery (a concurrent run finds the row already moved forward).
+    const leased = await all(db.from('api_webhook_deliveries').update({ next_attempt_at: new Date(Date.now() + 600_000).toISOString() }).eq('id', d.id).eq('status', 'PENDING').eq('next_attempt_at', d.next_attempt_at).select('id'));
+    if (!leased.length) continue;
+    // Access is checked again at sending time: a withdrawn consent or revoked key stops pending events.
+    const c = await q(db.from('api_clients').select('status').eq('id', w.client_id).maybeSingle());
+    const g = d.event === 'grant.revoked' ? true : await q(db.from('api_grants').select('scopes').eq('client_id', w.client_id).eq('business_id', d.business_id).is('revoked_at', null).maybeSingle());
+    const needScope = WEBHOOK_EVENTS.find(e => e.id === d.event)?.scope;
+    if (c?.status !== 'ACTIVE' || !g || (g !== true && needScope && !(g.scopes as string[]).includes(needScope))) {
+      await q(db.from('api_webhook_deliveries').update({ status: 'FAILED', last_error: 'ACCESS_WITHDRAWN' }).eq('id', d.id));
+      continue;
+    }
     const body = JSON.stringify({ id: d.id, ...d.payload });
     const ts = String(Math.floor(Date.now() / 1000));
     const attempts = Number(d.attempts) + 1;
@@ -162,6 +177,6 @@ export async function runWebhooks(db: Db, fetcher: typeof fetch = fetch, limit =
   // Retention: request log and delivery history kept 90 days.
   const cutoff = new Date(Date.now() - 90 * 864e5).toISOString();
   await db.from('api_request_log').delete().lt('created_at', cutoff);
-  await db.from('api_webhook_deliveries').delete().lt('created_at', cutoff).neq('status', 'PENDING');
+  await db.from('api_webhook_deliveries').delete().lt('created_at', cutoff);
   return { queued, delivered, failed };
 }
