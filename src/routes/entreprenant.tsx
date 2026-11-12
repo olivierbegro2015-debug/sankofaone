@@ -41,7 +41,7 @@ function EntreprenantPage() {
         <li>{L('L’entreprenant est une personne physique qui déclare son activité ; ce n’est pas une société.')}</li>
         <li>{L('En Côte d’Ivoire, la déclaration est gratuite et se fait auprès de Côte d’Ivoire PME, qui délivre une attestation de déclaration (décret n° 2017-409, art. 3 et 4).')}</li>
         <li>{L('La déclaration d’activité de l’entreprenant prévue par l’Acte uniforme OHADA est sans frais. Les prestations d’assistance de SANKOFA ONE, lorsqu’elles sont proposées, sont facultatives, distinctes et tarifées de manière transparente.')}</li>
-        <li>{L('Sankofa One ne prépare pas de dossier pour ce statut : il t’oriente vers e-Entreprenant ; seule Côte d’Ivoire PME délivre ton attestation de déclaration.')}</li>
+        <li>{L('Sankofa One ne prépare pas de dossier pour ce statut : il t’oriente vers e-Entreprenant (pde.ci), qui te délivre ta carte d’entreprenant.')}</li>
       </ul>
       <p className="c5-note">{L('Site officiel')} : <a href={cfg.officialUrl} target="_blank" rel="noopener noreferrer">{L(cfg.officialLabel)}</a> · {L('si le site ne répond pas')} : <a href={cfg.fallbackUrl} target="_blank" rel="noopener noreferrer">{L(cfg.fallbackLabel)}</a></p>
       <EntreprenantSources country="CI" />
