@@ -16,7 +16,9 @@ function cleanLegacyCache() {
   try {
     // Legacy plaintext private caches must not survive V5.4.
     for (const key of Object.keys(localStorage)) {
-      if (key.startsWith('one-offline-cache:')) localStorage.removeItem(key);
+      // FundingPackPanel has its own pre-V5.4 draft store; do not erase unsent user work.
+      // This legacy financial draft store must be migrated to encrypted opt-in storage separately.
+      if (key.startsWith('one-offline-cache:') && !/^one-offline-cache:user:[^:]+:funding:/.test(key)) localStorage.removeItem(key);
     }
     // Legacy offline queues are intentionally preserved for manual recovery only.
     // Their contents must NEVER be automatically replayed (non-idempotent writes).
