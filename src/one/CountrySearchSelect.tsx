@@ -11,6 +11,7 @@ import './countryPicker.css';
 
 addTranslations({
   'Rechercher un pays, un code ou un indicatif': ['Search a country, code or dialling code', 'Pesquisar país, código ou indicativo', 'Buscar país, código o prefijo', 'ابحث عن بلد أو رمز أو مفتاح الاتصال'],
+  'Pays, code ou indicatif': ['Country, code or dialling code', 'País, código ou indicativo', 'País, código o prefijo', 'بلد أو رمز أو مفتاح الاتصال'],
   'Récemment choisis': ['Recently chosen', 'Escolhidos recentemente', 'Elegidos recientemente', 'المختارة مؤخرًا'],
   'Pays OHADA': ['OHADA countries', 'Países OHADA', 'Países OHADA', 'دول منظمة أوهادا'],
   'Autres pays': ['Other countries', 'Outros países', 'Otros países', 'بلدان أخرى'],
@@ -195,7 +196,7 @@ export function CountrySearchSelect(props: Single | Multi) {
     <div className="csp-head">
       <label className="csp-search"><Search size={16} aria-hidden /><span className="csp-sr">{L('Rechercher un pays, un code ou un indicatif')}</span>
         <input ref={inputRef} type="search" role="combobox" aria-expanded aria-controls={listId} aria-autocomplete="list" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="search"
-          aria-activedescendant={items[active]?.id} placeholder={L('Rechercher un pays, un code ou un indicatif')} value={query} onChange={e => setQuery(e.target.value)} onKeyDown={onInputKey} />
+          aria-activedescendant={items[active]?.id} placeholder={L('Pays, code ou indicatif')} value={query} onChange={e => setQuery(e.target.value)} onKeyDown={onInputKey} />
       </label>
       {query && <button type="button" className="csp-icon-btn" aria-label={L('Effacer la recherche')} onClick={() => { setQuery(''); inputRef.current?.focus(); }}><X size={16} /></button>}
       {sheet && <DialogPrimitive.Close className="csp-icon-btn" aria-label={L('Fermer')}><X size={18} /></DialogPrimitive.Close>}
