@@ -459,6 +459,8 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Lot 2 : abonnement rattaché à l'entreprise payée ; entreprenant jamais facturé
 - [x] Lot 3 : libellés honnêtes (contrôle automatique, FNE, contrats non validés)
 - [x] Lot 4 : contrôle de version sur les modifications du dossier express
+- [x] Relecture des contrats tracée, PDF simplifié signalé, échéances indicatives, SYSCOHADA limité à l'OHADA, écrans 320 px
+- [ ] TVA des honoraires Sankofa : taux à fournir par Olivier
 - [ ] Test réel sur un téléphone Samsung (A-series) et Android Go — appareil physique nécessaire
 - [ ] Branche GitHub « sankofa-v5-4-corrections-offline-first » de ChatGPT : non accessible (dépôt privé, accès GitHub refusé)
 - [ ] Publication : sur décision d'Olivier uniquement

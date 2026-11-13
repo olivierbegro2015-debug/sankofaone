@@ -272,3 +272,24 @@
 .v31-intent.main { background: var(--c5-cta); border-color: transparent; color: var(--c5-on-accent); }
 .v31-intent.main span, .v31-intent.main svg { color: var(--c5-on-accent); }
 @media (max-width: 760px) { .v31-intent-grid { grid-template-columns: 1fr; } .v31-intent { min-height: 0; } }
+
+/* V5.4 (REC-039) : très petits écrans (320 px) — rien ne déborde, mêmes styles. */
+@media (max-width: 360px) {
+  .c5-top { gap: 6px; }
+  .c5-top > :first-child { min-width: 0; flex: 1 1 auto; overflow: hidden; }
+  .c5-top > :first-child img { max-width: 100%; height: auto; }
+  .c5-top-right { flex: none; gap: 4px; }
+  .c5-top-right .c5-iconbtn { flex: none; width: 32px; height: 32px; }
+  .c5-top-right .c5-country-menu { padding-left: 8px; padding-right: 8px; }
+  .c5-plan, .c5-plan ul, .c5-plan li { min-width: 0; }
+  .c5-plan li { overflow-wrap: anywhere; }
+  .eent { grid-template-columns: minmax(0, 1fr); }
+  .eent > * { min-width: 0; overflow-wrap: anywhere; }
+  .eent-chat { grid-template-columns: minmax(0, 1fr); }
+  .eent-chat * { min-width: 0; max-width: 100%; }
+  .eent-chips > * { white-space: normal; text-align: left; }
+}
+@media (max-width: 600px) {
+  .aux-settings-tabs { flex-wrap: wrap; width: auto; }
+  .aux-panel .whitespace-nowrap { white-space: normal; height: auto; }
+}

@@ -4,6 +4,7 @@ import { request } from './api';
 import { STATUS_LABELS, type Business, type DocumentItem, type LedgerEntry, type LedgerLine } from './types';
 import './ledger.css';
 import { SimpleAccounting } from './SimpleAccounting';
+import { accountingFramework } from './accountingFramework';
 import { L, appLocale } from './appI18n';
 
 type Props = { business: Business; entries: LedgerEntry[]; documents: DocumentItem[]; onRefresh: () => void };
@@ -57,6 +58,10 @@ export function LedgerView({ business, entries, documents, onRefresh }: Props) {
     } catch (failure) { setError(failure instanceof Error ? failure.message : L("Impossible de modifier le statut de cette écriture.")); }
     finally { setPending(null); }
   };
+  if (accountingFramework(business.country).framework !== 'SYSCOHADA') return <section className="one-ledger" aria-label={L("Comptabilité et journal")}>
+    <header className="one-ledger-heading"><div><span className="one-ledger-eyebrow">MY BUSINESS · COMPTABILITÉ</span><h2>{L("Journal comptable")}</h2><p>{L("Normes comptables nationales — en préparation")}</p></div></header>
+    <div className="one-ledger-note"><ShieldCheck size={18} /><p>{L("Ton pays n’applique pas le SYSCOHADA (réservé aux 17 États OHADA). La comptabilité selon les normes de ton pays est en préparation : en attendant, garde tes pièces dans Mes documents et fais tenir tes comptes par un comptable local.")}</p></div>
+  </section>;
   return <section className="one-ledger" aria-label={L("Comptabilité et journal")}>
     <header className="one-ledger-heading"><div><span className="one-ledger-eyebrow">MY BUSINESS · COMPTABILITÉ</span><h2>{L("Journal comptable")}</h2><p>{L("Prépare tes écritures et associe chaque opération à sa pièce source.")}</p></div><button className="one-ledger-button one-ledger-primary" onClick={() => { setCreating(!creating); setError(''); }} disabled={pending === 'create'}>{creating ? <X size={16} /> : <Plus size={16} />}{creating ? L("Fermer le formulaire") : L("Nouvelle écriture")}</button></header>
     <div className="one-ledger-note"><ShieldCheck size={18} /><p>{L("Les écritures sont des propositions internes. Un expert doit vérifier les comptes et leur adéquation au SYSCOHADA applicable à ton entreprise. Aucun plan de comptes validé ni certification comptable n’est fourni automatiquement.")}</p></div>
