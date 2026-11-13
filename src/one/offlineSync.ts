@@ -58,7 +58,7 @@ export function parseSyncCommand(raw: unknown): SyncCommand | string {
 export const canonicalCommand = (c: SyncCommand) => JSON.stringify([c.operationId, c.userId, c.businessId, c.entity, c.entityId, c.intent, OFFLINE_DRAFT_FIELDS.map(k => c.fields[k] ?? null), c.baseRevision]);
 
 /** Après une réponse : état local suivant. Une erreur réseau ou serveur 5xx = résultat inconnu (jamais rejoué en silence). */
-export function nextSyncState(outcome: { ok: true } | { ok: false; status?: number; code?: string }): SyncState {
+export function nextSyncState(outcome: { ok: true } | { ok: false; status?: number | undefined; code?: string | undefined }): SyncState {
   if (outcome.ok) return 'SYNCED';
   if (outcome.status === 401 || outcome.status === 428 || outcome.status === 429) return 'QUEUED'; // session ou code à refaire : rien n'a été écrit
   if (!outcome.status || outcome.status >= 500 || outcome.status === 408) return 'UNKNOWN_RESULT';
@@ -83,7 +83,7 @@ export function minimizeSnapshot(businesses: unknown[], records: unknown[], now 
   const drafts = (Array.isArray(records) ? records : []).flatMap(r => {
     const o = r as Record<string, unknown>;
     if (!isUuid(o?.id) || !isUuid(o.businessId) || !ids.has(o.businessId) || o.kind !== 'formalizations') return [];
-    return [{ id: o.id, businessId: o.businessId, title: str(o.title, 160), status: str(o.status, 40), revision: Number.isSafeInteger(o.revision) ? o.revision as number : 0, updatedAt: str(o.updatedAt, 40), fields: o.status === 'DRAFT' ? sanitizeDraftFields(o.data) : {} }];
+    return [{ id: o.id, businessId: o.businessId, title: str(o.title, 160), status: str(o.status, 40), revision: Number.isSafeInteger(o.revision) ? o.revision as number : 0, updatedAt: str(o.updatedAt, 40), fields: o.status === 'DRAFT' ? sanitizeDraftFields(o['data']) : {} }];
   }).slice(0, 50);
   return { businesses: bs, drafts, savedAt: now.toISOString() };
 }
