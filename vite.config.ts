@@ -25,12 +25,43 @@ export default defineConfig({
         devOptions: { enabled: false },
         filename: "sw.js",
         workbox: {
-          globPatterns: ["**/*.{js,css,woff2,png,jpg,svg,webmanifest}"],
+          globPatterns: ["**/*.{js,css,woff2,png,jpg,svg,webmanifest,html}"],
           navigateFallback: null,
           maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
           runtimeCaching: [
-            { urlPattern: ({ request, url }) => request.mode === "navigate" && !url.pathname.startsWith("/~oauth"), handler: "NetworkFirst", options: { cacheName: "pages", networkTimeoutSeconds: 4 } },
-            { urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith("/assets/"), handler: "CacheFirst", options: { cacheName: "assets", expiration: { maxEntries: 200 } } },
+            // Cache only static public country/information HTML. Never cache private SSR or auth navigations.
+            {
+              urlPattern: ({ request, url }) => request.mode === "navigate" &&
+                url.origin === self.location.origin &&
+                (/^\\/pays\\/[a-z]{2}\\/?$/i.test(url.pathname) ||
+                  ["/cgu", "/cgv", "/mentions-legales", "/confidentialite"].includes(url.pathname)),
+              handler: "NetworkFirst",
+              options: {
+                cacheName: "public-pages-v54",
+                networkTimeoutSeconds: 2,
+                plugins: [{
+                  cacheWillUpdate: async ({ response }) => response.status === 200 &&
+                    !response.headers.has("set-cookie") &&
+                    !/private|no-store/i.test(response.headers.get("cache-control") || "") ? response : null,
+                  handlerDidError: async () => (await caches.open("sankofa-offline-fallback-v54").then(c => c.match("/offline.html"))) ?? Response.error(),
+                }],
+              },
+            },
+            // All other navigations: network only. The fallback is a standalone opt-in encrypted local vault.
+            {
+              urlPattern: ({ request }) => request.mode === "navigate",
+              handler: "NetworkOnly",
+              options: { plugins: [{
+                handlerDidError: async () => (await caches.open("sankofa-offline-fallback-v54").then(c => c.match("/offline.html"))) ?? Response.error(),
+              }] },
+            },
+            // Only immutable public built assets, no API / auth / document bytes / server functions.
+            {
+              urlPattern: ({ url, sameOrigin }) => sameOrigin &&
+                (url.pathname.startsWith("/assets/") || url.pathname.startsWith("/__l5e/assets-v1/")),
+              handler: "CacheFirst",
+              options: { cacheName: "public-assets-v54", expiration: { maxEntries: 200 } },
+            },
           ],
         },
       }),
