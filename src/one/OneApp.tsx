@@ -143,7 +143,9 @@ export default function OneApp() {
       loadedFor = uid || null;
       setTimeout(() => void load(Boolean(s)), 0);
     });
-    return () => { live = false; sub.subscription.unsubscribe(); };
+    const forget = () => { loadedFor = null; };
+    addEventListener('one:session-expired', forget);
+    return () => { live = false; sub.subscription.unsubscribe(); removeEventListener('one:session-expired', forget); };
   }, []);
   const refresh = useCallback(async () => {
     if (!activeId) return;
