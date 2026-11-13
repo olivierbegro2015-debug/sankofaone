@@ -790,9 +790,9 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
             if (!(REGENERABLE_STATUSES as readonly string[]).includes(record.status)) fail(409, 'INVALID_STATUS', 'Seul un dossier en revue ou validé en interne peut être reproduit.');
             const business = toBusiness(detail!.business, 'OWNER');
             const inputHash = await dossierInputHash(business, record.title, record.data);
-            const upToDate = detail!.jobs.some(j => j.state === 'COMPLETED' && (j as unknown as { inputHash?: string }).inputHash === inputHash);
-            const { data: same } = await db.from('document_generation_jobs').select('id').eq('record_id', record.id).eq('input_hash', inputHash).eq('generator_version', (await import('./dossierDocuments')).GENERATOR_VERSION).eq('state', 'COMPLETED').limit(1);
-            if (upToDate || (same ?? []).length) return { ok: true, unchanged: true, created: 0 };
+            const { GENERATOR_VERSION } = await import('./dossierDocuments');
+            const { data: same } = await db.from('document_generation_jobs').select('id').eq('record_id', record.id).eq('input_hash', inputHash).eq('generator_version', GENERATOR_VERSION).eq('state', 'COMPLETED').limit(1);
+            if ((same ?? []).length) return { ok: true, unchanged: true, created: 0 };
             const produced = await runTrackedGeneration(business, record, 'REGENERATION', inputHash);
             if (produced.reused) return { ok: true, unchanged: true, created: 0 };
             await m.linkGeneratedDocuments(db, business.id, record.id, produced.items);
