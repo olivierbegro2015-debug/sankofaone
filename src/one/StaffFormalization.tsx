@@ -59,14 +59,39 @@ export function StaffFormalization({ item, onRefresh }: { item: AdminReviewItem;
     catch (e) { setError(e instanceof Error ? e.message : 'Suivi impossible.'); }
     finally { setBusy(false); }
   }
+  const fetchFile = async (doc: DocumentItem) => {
+    const file = await request<{ contentBase64: string; mimeType: string }>(`/v2/admin/dossier-documents/${item.businessId}/${doc.id}/download`);
+    return { bytes: Uint8Array.from(atob(file.contentBase64), c => c.charCodeAt(0)), mimeType: file.mimeType };
+  };
+  const save = (blob: Blob, name: string) => { const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 2000); };
   async function download(doc: DocumentItem) {
     setError('');
+    try { const f = await fetchFile(doc); save(new Blob([f.bytes], { type: f.mimeType }), doc.name); }
+    catch (e) { setError(e instanceof Error ? e.message : 'Téléchargement impossible.'); }
+  }
+  const [zipping, setZipping] = useState('');
+  /** Tout le dossier en un seul fichier : téléchargements en parallèle (chacun journalisé côté serveur), puis ZIP. */
+  async function downloadAll(groups: [string, DocumentItem[]][]) {
+    const all = groups.flatMap(([folder, docs]) => docs.map(doc => ({ folder, doc })));
+    if (!all.length) return;
+    setError(''); setNotice(''); setZipping(`0 / ${all.length}`);
     try {
-      const file = await request<{ contentBase64: string; mimeType: string }>(`/v2/admin/dossier-documents/${item.businessId}/${doc.id}/download`);
-      const bytes = Uint8Array.from(atob(file.contentBase64), c => c.charCodeAt(0));
-      const url = URL.createObjectURL(new Blob([bytes], { type: file.mimeType }));
-      const a = document.createElement('a'); a.href = url; a.download = doc.name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+      const { default: PizZip } = await import('pizzip');
+      const zip = new PizZip(); const used = new Set<string>(); let done = 0;
+      const queue = [...all];
+      await Promise.all(Array.from({ length: Math.min(4, queue.length) }, async () => {
+        for (let next = queue.shift(); next; next = queue.shift()) {
+          const f = await fetchFile(next.doc);
+          const clean = next.doc.name.replace(/[\\/:*?"<>|]/g, '-');
+          let path = `${next.folder}/${clean}`;
+          if (used.has(path)) path = `${next.folder}/v${next.doc.version}-${next.doc.id.slice(0, 6)}-${clean}`;
+          used.add(path); zip.file(path, f.bytes); setZipping(`${++done} / ${all.length}`);
+        }
+      }));
+      save(zip.generate({ type: 'blob', compression: 'DEFLATE' }) as Blob, `${dossierReference(item.id)} - ${item.title}.zip`.replace(/[\\/:*?"<>|]/g, '-'));
+      setNotice(`${all.length} document${all.length > 1 ? 's' : ''} réuni${all.length > 1 ? 's' : ''} dans un seul fichier.`);
     } catch (e) { setError(e instanceof Error ? e.message : 'Téléchargement impossible.'); }
+    finally { setZipping(''); }
   }
   const d = item.data;
   const v = (k: string) => String(d[k] ?? '').trim();
@@ -110,6 +135,7 @@ export function StaffFormalization({ item, onRefresh }: { item: AdminReviewItem;
     {country === 'CI' && !ent && (() => { const routeId = resolveRoute(String(item.data['legalForm'] ?? item.business?.legalForm ?? ''), (item.data['circuit'] as Circuit) || 'ssp', (item.data['contributionType'] as Contribution) || 'numeraire'); const r = routeId ? LIBRARY_ROUTES[routeId] : undefined; return <div className="one-library-pack"><h4>Pack CEPICI du dossier · {routeId ?? 'parcours à confirmer'}{r ? ` · ${AUTHORITY_LABELS[r.authority] ?? r.authority}` : ''}</h4><CepiciOfficialList routeId={routeId} /><p className="one-journey-note">Les projets Word non officiels du parcours sont générés automatiquement dans les documents du client à l’envoi en revue ; contrôle et compléter les champs vides avant dépôt.</p></div>; })()}
     {country === 'CI' && !ent && item.status === 'APPROVED' && <Button type="button" variant="outline" disabled={busy} onClick={() => void cepici()}>Déposer via l’API CEPICI</Button>}
     {country === 'CI' && item.data['depositAuthority'] === 'CEPICI (API)' && <Button type="button" variant="outline" disabled={busy} onClick={() => void cepiciFollow()}>Suivre le dépôt CEPICI</Button>}
+    {generated.length + originals.length > 0 && <Button type="button" variant="outline" disabled={Boolean(zipping)} onClick={() => void downloadAll([['Documents produits', generated], ['Pièces du client', originals]])}><Download size={14} />{zipping ? `Préparation ${zipping}…` : `Tout le dossier en un fichier (${generated.length + originals.length})`}</Button>}
     <div className="one-library-pack">
       <h4>Documents produits automatiquement · {generated.length}</h4>
       {generated.length ? <ul className="c5-doclist">{generated.map(docRow)}</ul> : <p className="one-journey-note">Aucun projet généré.</p>}
