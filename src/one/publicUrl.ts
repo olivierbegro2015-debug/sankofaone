@@ -2,7 +2,7 @@
 // Configured with the SANKOFA_PUBLIC_URL server variable; preview hosts are never accepted.
 
 /** Reserved primary address of this project (used only when SANKOFA_PUBLIC_URL is not set). */
-export const PRIMARY_PUBLIC_URL = 'https://sankofaone.lovable.app';
+export const PRIMARY_PUBLIC_URL = 'https://www.sankofaone.com';
 
 const PREVIEW_HOST = /(^|\.)lovableproject(-dev)?\.com$|(^|\.)beta\.lovable\.dev$/;
 const PREVIEW_LABEL = /^(?:id-preview|preview)(?:-[a-z0-9]+)?--|^project--.+-dev$/;
