@@ -113,6 +113,7 @@ export function CountrySearchSelect(props: Single | Multi) {
     for (const v of ['--c5-paper', '--c5-ink', '--c5-line', '--c5-muted', '--c5-accent', '--c5-canvas']) { const x = cs?.getPropertyValue(v).trim(); if (x) vars[v] = x; }
     setThemeVars(vars as CSSProperties);
     setQuery(initial);
+    setActive(0);
     setOpen(true);
     // Start on the current choice in the full list.
     requestAnimationFrame(() => {
@@ -228,6 +229,7 @@ export function CountrySearchSelect(props: Single | Multi) {
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Content className="csp-panel csp-pop" style={themeVars} dir={dir} align={align} sideOffset={6} collisionPadding={12} aria-label={label}
         onOpenAutoFocus={e => { e.preventDefault(); inputRef.current?.focus(); }}
+        onCloseAutoFocus={e => { e.preventDefault(); if (!document.activeElement || document.activeElement === document.body) triggerRef.current?.focus(); }}
         onInteractOutside={e => { if (triggerRef.current?.contains(e.target as Node)) e.preventDefault(); }}>
         {panelBody}
       </PopoverPrimitive.Content>
