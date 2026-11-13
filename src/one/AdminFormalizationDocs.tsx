@@ -27,7 +27,7 @@ const CATEGORIES = ['Formalisation', 'Entreprise', 'Contrats', 'Financement', 'S
 const day = (v: string) => new Date(v).toLocaleDateString(appLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
 const kind = (m: string) => m === 'application/pdf' ? 'PDF' : m.includes('word') ? 'Word' : (m.split('/')[1] ?? '').toUpperCase();
 
-function PageNav({ page, total, onPage }: { page: number; total: number; onPage: (p: number) => void }) {
+export function PageNav({ page, total, onPage }: { page: number; total: number; onPage: (p: number) => void }) {
   const pages = Math.max(1, Math.ceil(total / DOC_PAGE_SIZE));
   if (total <= DOC_PAGE_SIZE) return null;
   return <nav className="one-pager" aria-label={L('Pages de la liste')}>
