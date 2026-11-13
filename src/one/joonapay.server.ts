@@ -9,6 +9,15 @@ export function joonapayConfig() {
   return { base: base.replace(/\/$/, ''), headers: { 'X-Client-Key': client, 'X-Private-Key': secret, 'Content-Type': 'application/json', Accept: 'application/json' } };
 }
 
+/**
+ * A payment may only start when its confirmation can come back: API keys + webhook secret.
+ * Without the secret the webhook answers 503 and a client could pay without the purchase ever being unlocked.
+ */
+export function joonapayCollectionConfig(env: Record<string, string | undefined> = process.env) {
+  if (!env['JOONAPAY_WEBHOOK_SECRET']) return null;
+  return joonapayConfig();
+}
+
 /** Constant-time check of X-Webhook-Signature = hex(HMAC-SHA256(secret, rawBody)), optional "sha256=" prefix. */
 export async function verifyJoonapaySignature(rawBody: string, header: string | null, secret: string) {
   if (!header) return false;
