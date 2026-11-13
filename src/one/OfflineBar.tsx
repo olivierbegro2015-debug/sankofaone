@@ -1,25 +1,29 @@
 import { useEffect, useState } from 'react';
-import { flushQueue, pendingCount } from './api';
+import { currentUserId } from './api';
 import { L } from './appI18n';
+import { pendingSummary } from './offlineVault';
 
-/** Bandeau hors ligne + synchronisation automatique au retour de la connexion. */
+/** Bandeau réseau V5.4 : aucune synchronisation automatique ; les brouillons chiffrés s'envoient depuis « Hors connexion ». */
 export function OfflineBar({ onSynced }: { onSynced?: () => void }) {
   const [online, setOnline] = useState(true);
   const [pending, setPending] = useState(0);
+  const [attention, setAttention] = useState(0);
   const [note, setNote] = useState('');
   useEffect(() => {
-    setOnline(navigator.onLine); setPending(pendingCount());
-    const sync = () => { setOnline(true); void flushQueue(); };
+    let live = true;
+    const count = async () => { const uid = await currentUserId().catch(() => ''); if (!uid || !live) return; const s = await pendingSummary(uid); if (live) { setPending(s.pending); setAttention(s.attention); } };
+    setOnline(navigator.onLine); void count();
+    const on = () => { setOnline(true); void count(); };
     const off = () => setOnline(false);
-    const q = (e: Event) => setPending((e as CustomEvent<number>).detail);
-    const done = (e: Event) => { const d = (e as CustomEvent<{ sent: number; failed: string[] }>).detail; setNote(d.failed.length ? `${d.sent - d.failed.length} action(s) synchronisée(s), ${d.failed.length} refusée(s) : ${d.failed[0]}` : `${d.sent} action(s) synchronisée(s).`); onSynced?.(); setTimeout(() => setNote(''), 8000); };
-    window.addEventListener('online', sync); window.addEventListener('offline', off);
-    window.addEventListener('one:queue', q); window.addEventListener('one:synced', done);
-    if (navigator.onLine) void flushQueue();
-    return () => { window.removeEventListener('online', sync); window.removeEventListener('offline', off); window.removeEventListener('one:queue', q); window.removeEventListener('one:synced', done); };
+    const vault = () => void count();
+    const done = (e: Event) => { const d = (e as CustomEvent<{ sent: number }>).detail; setNote(`${d?.sent ?? 0} ${L('brouillon(s) enregistré(s) sur le serveur.')}`); onSynced?.(); setTimeout(() => live && setNote(''), 8000); };
+    addEventListener('online', on); addEventListener('offline', off); addEventListener('one:vault', vault); addEventListener('one:synced', done);
+    return () => { live = false; removeEventListener('online', on); removeEventListener('offline', off); removeEventListener('one:vault', vault); removeEventListener('one:synced', done); };
   }, [onSynced]);
   if (online && !pending && !note) return null;
+  const goSync = () => { location.hash = 'settings'; setTimeout(() => { location.hash = 'hors-connexion'; location.hash = 'settings'; }, 0); };
   return <div className={`one-offline ${online ? 'ok' : ''}`} role="status">
-    {!online ? `Hors ligne : tu consultes les dernières données enregistrées.${pending ? ` ${pending} action(s) en attente d’envoi.` : ''}` : pending ? `Synchronisation de ${pending} action(s)…` : note}
+    {!online ? `${L('Hors connexion : les pages ont besoin d’Internet ; seuls tes brouillons chiffrés restent disponibles.')}${pending ? ` ${pending} ${L('brouillon(s) local(aux) non transmis.')}` : ''}`
+      : pending ? <>{pending} {L('brouillon(s) local(aux) non transmis')}{attention ? ` (${attention} ${L('à vérifier')})` : ''}. <button type="button" className="one-offline-link" onClick={goSync}>{L('Ouvrir « Hors connexion »')}</button></> : note}
   </div>;
 }
