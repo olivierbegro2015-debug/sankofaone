@@ -1,25 +1,32 @@
 import { useEffect, useState } from 'react';
-import { flushQueue, pendingCount } from './api';
-import { L } from './appI18n';
+import { offlineOwnerHint, offlineStats, unlockedOwner } from './offlineVault';
 
-/** Bandeau hors ligne + synchronisation automatique au retour de la connexion. */
-export function OfflineBar({ onSynced }: { onSynced?: () => void }) {
+/** V5.4: honest network status. No automatic replay of old untrusted localStorage writes. */
+export function OfflineBar({ onSynced: _onSynced }: { onSynced?: () => void }) {
   const [online, setOnline] = useState(true);
   const [pending, setPending] = useState(0);
-  const [note, setNote] = useState('');
+  const [oldest, setOldest] = useState<number | null>(null);
   useEffect(() => {
-    setOnline(navigator.onLine); setPending(pendingCount());
-    const sync = () => { setOnline(true); void flushQueue(); };
-    const off = () => setOnline(false);
-    const q = (e: Event) => setPending((e as CustomEvent<number>).detail);
-    const done = (e: Event) => { const d = (e as CustomEvent<{ sent: number; failed: string[] }>).detail; setNote(d.failed.length ? `${d.sent - d.failed.length} action(s) synchronisée(s), ${d.failed.length} refusée(s) : ${d.failed[0]}` : `${d.sent} action(s) synchronisée(s).`); onSynced?.(); setTimeout(() => setNote(''), 8000); };
-    window.addEventListener('online', sync); window.addEventListener('offline', off);
-    window.addEventListener('one:queue', q); window.addEventListener('one:synced', done);
-    if (navigator.onLine) void flushQueue();
-    return () => { window.removeEventListener('online', sync); window.removeEventListener('offline', off); window.removeEventListener('one:queue', q); window.removeEventListener('one:synced', done); };
-  }, [onSynced]);
-  if (online && !pending && !note) return null;
-  return <div className={`one-offline ${online ? 'ok' : ''}`} role="status">
-    {!online ? `Hors ligne : tu consultes les dernières données enregistrées.${pending ? ` ${pending} action(s) en attente d’envoi.` : ''}` : pending ? `Synchronisation de ${pending} action(s)…` : note}
+    const update = () => {
+      const owner = unlockedOwner() ?? offlineOwnerHint();
+      if (!owner) { setPending(0); setOldest(null); return; }
+      void offlineStats(owner).then(s => { setPending(s.pending); setOldest(s.oldest); }).catch(() => {});
+    };
+    const on = () => { setOnline(true); update(); };
+    const off = () => { setOnline(false); update(); };
+    setOnline(navigator.onLine); update();
+    window.addEventListener('online', on);
+    window.addEventListener('offline', off);
+    window.addEventListener('one:offline-vault', update);
+    return () => {
+      window.removeEventListener('online', on); window.removeEventListener('offline', off);
+      window.removeEventListener('one:offline-vault', update);
+    };
+  }, []);
+  if (online && !pending) return null;
+  return <div className="one-offline" role="status">
+    {online ? `${pending} brouillon(s) chiffré(s) à synchroniser manuellement dans Paramètres.`
+      : `Sans connexion : seuls les résumés autorisés déjà chiffrés sur cet appareil sont consultables. ${pending ? pending + ' brouillon(s) non transmis.' : ''}`}
+    {oldest && !online ? ` Dernière sauvegarde : ${new Date(oldest).toLocaleString('fr-FR')}.` : ''}
   </div>;
 }
