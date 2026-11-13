@@ -11,6 +11,7 @@ import { PartnerBatches } from './PartnerBatches';
 import { FEATURES } from './featureFlags';
 
 import { PROFESSION_LABELS } from './partnerProfessions';
+import { CountrySearchSelect } from './CountrySearchSelect';
 export { PROFESSION_LABELS };
 
 type Application = { profession: string; organization: string; country: string; registrationNumber: string; phone: string; message: string | null; status: 'PENDING' | 'APPROVED' | 'REJECTED'; reviewNote: string | null } | null;
@@ -50,7 +51,7 @@ export function PartnerView({ onCreateClient, onOpenClient }: { onCreateClient: 
     <p>Notaires, avocats, conseillers juridiques agréés, commissaires de justice, experts-comptables, cabinets de gestion agréés, marketplaces et courtiers en assurance.</p>
     <label>Profession<select value={form.profession} onChange={set('profession')}>{Object.entries(PROFESSION_LABELS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
     <label>Cabinet ou entreprise<input required minLength={2} maxLength={160} value={form.organization} onChange={set('organization')} /></label>
-    <label>Pays d’exercice<select value={form.country} onChange={set('country')}>{[...COUNTRIES].sort((a, b) => a.name.localeCompare(b.name, 'fr')).map(c => <option key={c.code} value={c.code}>{c.name}</option>)}</select></label>
+    <label>Pays d’exercice<CountrySearchSelect kind="operating" label="Pays d’exercice" value={form.country} onChange={country => setForm({ ...form, country })} /></label>
     <label>Numéro d’inscription à l’ordre, d’agrément ou RCCM<input required minLength={2} maxLength={80} value={form.registrationNumber} onChange={set('registrationNumber')} /></label>
     <label>Téléphone<input required minLength={6} maxLength={30} type="tel" value={form.phone} onChange={set('phone')} /></label>
     <label>Message (facultatif)<textarea maxLength={1000} rows={3} value={form.message} onChange={set('message')} /></label>

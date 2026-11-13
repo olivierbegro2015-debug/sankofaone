@@ -7,6 +7,7 @@ import { L } from './appI18n';
 import { COUNTRIES } from './countries';
 import { COMPANY } from './legal';
 import { QUESTIONS, REGULATED_OPTIONS, SOLO_OPTIONS, canPrepare, qualifyEntreprenant, sanitizeAnswers, type Answers, type Solo, type YesNo } from './entrepreneurStatus';
+import { CountrySearchSelect } from './CountrySearchSelect';
 
 export const ORIENTATION_KEY = 'sankofa.entreprenant.v1';
 type Draft = { step: number; answers: { [K in keyof Answers]?: Answers[K] | undefined } };
@@ -65,7 +66,7 @@ export function EntreprenantOrientation({ initialCountry = 'CI', onPrepare, onCh
     <p className="c5-eyebrow">{L('Question')} {step + 1}/5 · {L('Réponses enregistrées automatiquement')}</p>
     <div className="ent-progress" aria-hidden="true"><span style={{ width: `${(step + 1) * 20}%` }} /></div>
     <h2 id="ent-q" className="c5-panel-title">{L(QUESTIONS[step] ?? '')}</h2>
-    {step === 0 && <label className="c5-field">{L('Pays')}<select value={a.country ?? ''} onChange={e => set({ country: e.target.value })}>{[...COUNTRIES].sort((x, y) => x.name.localeCompare(y.name, 'fr')).map(c => <option key={c.code} value={c.code}>{c.name}</option>)}</select></label>}
+    {step === 0 && <label className="c5-field">{L('Pays')}<CountrySearchSelect kind="registration" label={L('Pays')} value={a.country ?? ''} onChange={country => set({ country })} /></label>}
     {step === 1 && <label className="c5-field">{L('Ton activité en quelques mots')}<input value={a.activity ?? ''} maxLength={400} onChange={e => set({ activity: e.target.value })} placeholder={L('Ex. vente de pagnes, couture, réparation de téléphones')} /></label>}
     {step === 2 && choice<Solo>(SOLO_OPTIONS, a.solo, v => set({ solo: v }, 3))}
     {step === 3 && <>

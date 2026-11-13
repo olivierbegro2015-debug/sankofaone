@@ -34,6 +34,7 @@ import '@/one/simulator.css';
 import { C5Shell, publicNav } from '@/one/v5/Shell';
 import { L } from '@/one/appI18n';
 import { useUiLang } from '@/one/useUiLang';
+import { CountrySearchSelect } from '@/one/CountrySearchSelect';
 
 export const Route = createFileRoute('/djeli')({
   validateSearch: (s: Record<string, unknown>): { country?: string; lang?: string } => ({
@@ -96,7 +97,7 @@ function DjeliPage() {
         {[official, ...trad].map(l => <button key={l} type="button" className="c5-opt c5-opt-sm" aria-pressed={chosen === l} onClick={() => { setLang(l); setKind(l === official ? 'fr' : 'trad'); }}>{languageName(l)}</button>)}
       </div>
       <details className="c5-more"><summary>{t.modern}</summary><div className="c5-chips-row">{INTERNATIONAL_LANGS.filter(l => l !== official).map(l => <button key={l} type="button" className="c5-opt c5-opt-sm" aria-pressed={chosen === l} onClick={() => { setLang(l); setKind('modern'); }}>{languageName(l)}</button>)}</div></details>
-      {!fixedCountry && <label className="c5-field">{t.country}<select value={country} onChange={e => { const c = e.target.value; setCountry(c); setLang(officialLang(c)); if (!(COUNTRY_LANGUAGES[c] ?? []).length && kind === 'trad') setKind('fr'); }}>{[...COUNTRIES].sort((a, b) => a.name.localeCompare(b.name, 'fr')).map(c => <option key={c.code} value={c.code}>{c.name}</option>)}</select></label>}
+      {!fixedCountry && <label className="c5-field">{t.country}<CountrySearchSelect kind="operating" label={t.country} value={country} onChange={c => { setCountry(c); setLang(officialLang(c)); if (!(COUNTRY_LANGUAGES[c] ?? []).length && kind === 'trad') setKind('fr'); }} /></label>}
       <div className="c5-actions">
         <button type="button" className="c5-btn c5-btn-lg" onClick={() => chat.current?.begin(chosen, 'voice')}><Mic size={22} />{tu?.speak ?? t.voice}</button>
         <button type="button" className="c5-btn secondary c5-btn-lg" onClick={() => chat.current?.begin(chosen, 'text')}><MessageCircle size={19} />{tu?.writeAbout ?? t.write}</button>
