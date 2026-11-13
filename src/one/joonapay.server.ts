@@ -91,3 +91,11 @@ export async function reconcilePendingPayments(db: Db, fetcher: typeof fetch = f
   }
   return out;
 }
+
+/** Stores the JoonaPay uuid (and real provider) on the still-pending payment; never fails the payment start. */
+export async function rememberJoonapayReference(db: Db, transactionId: string, body: unknown) {
+  const uuid = joonapayUuid(body);
+  if (!uuid) return;
+  const { error } = await db.from('payments').update({ provider: 'joonapay', provider_payload: { joonapay_uuid: uuid } }).eq('transaction_id', transactionId).eq('status', 'PENDING');
+  if (error) console.error('joonapay reference', error.code ?? error.message);
+}
