@@ -449,8 +449,8 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Encadrés explicatifs retirés ; menu « Vos espaces » mis en valeur
 - [x] Adresses externes (paiement, WhatsApp, e-TribCom, tâches programmées, API) joignables malgré le site privé
 - [x] Propriétaire : Publier → « Qui peut voir ton site ? » → Invite only (aujourd’hui tout l’espace de travail a accès) — remplacé : site rendu public à la demande du propriétaire (12 nov.)
-- [ ] Propriétaire : relier le numéro +225 07 01 96 99 65 à WhatsApp Business (carte de connexion)
-- [ ] Publier pour mettre en ligne ces changements
+- [x] Propriétaire : relier le numéro +225 07 01 96 99 65 à WhatsApp Business — remplacé par les actions Meta du 13 nov. ci-dessous
+- [x] Publier pour mettre en ligne ces changements
 - [x] Développer · Bankability : business plan (Word + PDF), pitch deck, teaser, one pager générés depuis les réponses du client
 
 - [ ] WhatsApp Business : connexion bloquée par la limite Meta « nombre maximum d’entreprises » — le propriétaire doit choisir un portefeuille Meta existant (ou en libérer un), puis relancer la connexion.
@@ -479,6 +479,8 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] /whatsapp : vrai bouton WhatsApp seulement quand Meta confirme le numéro, sinon page d'information actuelle
 - [ ] Propriétaire : actions Meta (sauvegarde + PIN, place dans le portefeuille, ajout du 2e numéro, jeton permanent, secrets, webhook « messages », modèles) — dépend de Meta
 - [x] Sélecteur de pays avec recherche (5 langues, codes ISO, indicatifs, fautes de frappe, drapeaux, priorités Afrique, récents, clavier, téléphone, hors ligne) dans tous les formulaires et le menu du haut
-- [ ] Publier ces changements — sur accord du propriétaire
+- [x] Publier ces changements — publié le 13 nov.
 - [x] Sélecteur : sections « Pays OHADA » puis « Autres pays »
 - [x] Ouverture de www.sankofaone.com plus rapide : redirection immédiate vers la page pays, drapeaux en images légères, police arabe chargée seulement en arabe
+- [x] Drapeau du Zimbabwe ajouté (seul drapeau manquant) + contrôle automatique des drapeaux
+- [ ] Publier le drapeau du Zimbabwe — bouton Publier
