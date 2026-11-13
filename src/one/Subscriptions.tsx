@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useServerFn } from '@tanstack/react-start';
 import { Check, Loader2, Sparkles } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
+import { request } from './api';
 import { startPayment } from './payments.functions';
-import { PLANS, SUBSCRIPTION_DAYS } from './payments';
+import { PLANS, type PlanId } from './payments';
 import { L, appLocale, currentAppLang } from './appI18n';
 import { countryPack } from './countries';
 import { FIXED_PEGS_PER_EUR, localTariff, type Rates } from './countryPresentation';
@@ -27,9 +27,11 @@ export function SubscriptionOffer({ onOpen }: { onOpen: () => void }) {
 
 type Pay = { product: string; status: string; created_at: string };
 
-export function Subscriptions({ country = 'CI' }: { country?: string }) {
+export function Subscriptions({ country = 'CI', businessId }: { country?: string; businessId: string }) {
   const pay = useServerFn(startPayment);
   const [history, setHistory] = useState<Pay[]>([]);
+  const [plan, setPlan] = useState<PlanId | null>(null);
+  const [until, setUntil] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState('');
   const [rates, setRates] = useState<Rates | null>(null);
@@ -37,9 +39,13 @@ export function Subscriptions({ country = 'CI' }: { country?: string }) {
   useEffect(() => { trackUx('ux_offer_viewed', { country }); }, [country]);
   useEffect(() => { if (!FIXED_PEGS_PER_EUR[currency]) void getRates().then(setRates).catch(() => {}); }, [currency]);
   const local = currency !== 'XOF' && currency !== 'XAF';
-  useEffect(() => { void supabase.from('payments').select('product,status,created_at').in('product', ['TPE', 'PME']).order('created_at', { ascending: false }).then(({ data }) => setHistory(data ?? [])); }, []);
-  const active = history.find(p => p.status === 'PAID' && Date.now() - new Date(p.created_at).getTime() < SUBSCRIPTION_DAYS * 864e5);
-  const until = active && new Date(new Date(active.created_at).getTime() + SUBSCRIPTION_DAYS * 864e5).toLocaleDateString(appLocale());
+  useEffect(() => {
+    let alive = true;
+    void request<{ plan: PlanId | null; until: string | null; history: Pay[] }>(`/v2/businesses/${businessId}/subscription`)
+      .then(data => { if (alive) { setHistory(data.history); setPlan(data.plan); setUntil(data.until); } })
+      .catch(() => { if (alive) { setHistory([]); setPlan(null); setUntil(null); } });
+    return () => { alive = false; };
+  }, [businessId]);
 
   async function subscribe(product: 'TPE' | 'PME') {
     setBusy(product); setMsg('');
@@ -50,13 +56,13 @@ export function Subscriptions({ country = 'CI' }: { country?: string }) {
 
   return <section className="one-plans" id="abonnement" aria-labelledby="plans-title">
     <h2 id="plans-title">{L("Mon abonnement")}</h2>
-    <p>{active ? `${L('Abonnement')} ${active.product} ${L('actif jusqu’au')} ${until}.` : L("Choisis ton offre. Paiement par Mobile Money ou carte, sans engagement, renouvelable chaque mois.")}</p>
+    <p>{plan && until ? `${L('Abonnement')} ${plan} ${L('actif jusqu’au')} ${new Date(until).toLocaleDateString(appLocale())}.` : L("Choisis ton offre. Paiement par Mobile Money ou carte, sans engagement, renouvelable chaque mois.")}</p>
     <p className="one-plans-note">{L('Ton abonnement s’active automatiquement dès que le paiement est confirmé.')}{local ? ` ${L('Montant réglé en FCFA ; l’équivalent dans ta monnaie est indicatif.')}` : ''}</p>
-    <div className="one-plans-grid">{PLANS.map(p => <article key={p.id} className={active?.product === p.id ? 'on' : ''}>
+    <div className="one-plans-grid">{PLANS.map(p => <article key={p.id} className={plan === p.id ? 'on' : ''}>
       <header><strong>{p.name}</strong><span>{p.amount.toLocaleString(appLocale())} FCFA<small> {L("/ mois")}</small>{local && <small className="one-plans-local">{localTariff(country, p.amount, currentAppLang(), rates)}</small>}</span></header>
       <em>{p.spaces}</em><p>{p.audience}</p>
       <ul>{planFeatures(p.features, country).map(f => <li key={f}><Check size={15} />{L(f)}</li>)}</ul>
-      <button className="one-button primary" disabled={!!busy} onClick={() => void subscribe(p.id)}>{busy === p.id ? <Loader2 size={16} className="spin" /> : null}{active?.product === p.id ? L("Renouveler") : `${L('Souscrire à l’offre')} ${p.name}`}</button>
+      <button className="one-button primary" disabled={!!busy} onClick={() => void subscribe(p.id)}>{busy === p.id ? <Loader2 size={16} className="spin" /> : null}{plan === p.id ? L("Renouveler") : `${L('Souscrire à l’offre')} ${p.name}`}</button>
     </article>)}</div>
     {msg && <div className="one-error" role="alert">{msg}</div>}
   </section>;
