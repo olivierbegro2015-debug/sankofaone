@@ -5,7 +5,7 @@ import { request } from './api';
 import {
   eraseOfflineVault, hasOfflineVault, isSafeOfflineEdit, lockOfflineVault,
   offlineOwnerHint, offlineStats, readOfflineQueue, removeOfflineEdit,
-  unlockOfflineVault, unlockedOwner, markEditUncertain,
+  unlockOfflineVault, unlockedOwner, markEditUncertain, type OfflineEdit,
 } from './offlineVault';
 import type { RecordItem, Session, Workspace } from './types';
 
@@ -44,7 +44,7 @@ async function syncDrafts(userId: string, businessId: string): Promise<number> {
     try {
       await request(edit.path, { method: 'PATCH', body: JSON.stringify(edit.body) });
     } catch (error) {
-      if (!navigator.onLine || error instanceof TypeError) {
+      if (!navigator.onLine || error instanceof TypeError || (error instanceof Error && /connexion a été interrompue/i.test(error.message))) {
         await markEditUncertain(userId, edit);
         throw new Error('Envoi interrompu : vérifie le dossier sur le serveur, aucune répétition automatique.');
       }
@@ -65,10 +65,19 @@ export function OfflineCenter({ userId, businessId, onSynced }: {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<Status>(EMPTY);
+  const [drafts, setDrafts] = useState<OfflineEdit[]>([]);
+  const [legacyCount, setLegacyCount] = useState(0);
   const [message, setMessage] = useState('');
   const [unlocked, setUnlocked] = useState(false);
   const update = useCallback(() => {
-    setUnlocked(unlockedOwner() === userId);
+    const isUnlocked = unlockedOwner() === userId;
+    setUnlocked(isUnlocked);
+    setDrafts([]);
+    if (isUnlocked) void readOfflineQueue(userId).then(setDrafts).catch(() => setDrafts([]));
+    try {
+      const previous = JSON.parse(localStorage.getItem(`one-offline-queue:${userId}`) || '[]') as unknown;
+      setLegacyCount(Array.isArray(previous) ? previous.length : 0);
+    } catch { setLegacyCount(0); }
     void hasOfflineVault(userId).then(setEnabled).catch(() => setEnabled(false));
     void offlineStats(userId).then(setStatus).catch(() => setStatus(EMPTY));
   }, [userId]);
@@ -109,6 +118,17 @@ export function OfflineCenter({ userId, businessId, onSynced }: {
       onSynced?.();
     });
   }
+  async function discardDraft(id: string) {
+    if (!window.confirm('Supprimer ce brouillon local non transmis ? Assure-toi que les modifications existent déjà sur le serveur.')) return;
+    await run(async () => { await removeOfflineEdit(userId, id); setMessage('Brouillon local supprimé.'); });
+  }
+  async function discardLegacy() {
+    if (!window.confirm('Supprimer définitivement les anciennes opérations non synchronisées de V5.3 ? Elles ne seront jamais envoyées automatiquement.')) return;
+    await run(async () => {
+      localStorage.removeItem(`one-offline-queue:${userId}`);
+      setMessage('Anciennes opérations locales effacées.');
+    });
+  }
   async function erase() {
     if (!window.confirm('Effacer définitivement les brouillons et les données chiffrées hors connexion de CE compte sur cet appareil ?')) return;
     await run(async () => { await eraseOfflineVault(userId); setMessage('Données locales effacées.'); });
@@ -135,6 +155,19 @@ export function OfflineCenter({ userId, businessId, onSynced }: {
         <button type="button" className="c5-btn" disabled={busy || !online || !status.pending} onClick={() => void sync()}>Synchroniser mes brouillons</button>
       </div>}
       <p className="c5-note">Instantané local : {statusLabel(status.oldest)} · {status.snapshots} résumé(s) · {status.pending} brouillon(s). Après changement d’appareil, aucune récupération sans les données locales.</p>
+      {unlocked && drafts.length > 0 && <div className="c5-panel" style={{ padding: 12 }}>
+        <h3 className="c5-panel-title">Brouillons en attente</h3>
+        {drafts.map(d => <div className="c5-row" key={d.id}>
+          <span>Formalisation · {d.businessId === businessId ? 'Entreprise active' : 'Autre entreprise'} · {new Date(d.at).toLocaleString('fr-FR')}
+            <small>{d.uncertain ? 'Réponse réseau incertaine : vérifier manuellement avant toute action' : 'Non transmis'}</small>
+          </span>
+          <button type="button" className="c5-btn secondary small" disabled={busy} onClick={() => void discardDraft(d.id)}>Supprimer après vérification</button>
+        </div>)}
+      </div>}
+      {legacyCount > 0 && <div role="alert" className="one-error">
+        {legacyCount} ancienne(s) écriture(s) V5.3 sont encore stockées dans le navigateur. Elles sont bloquées et ne seront jamais transmises automatiquement.
+        <button type="button" className="c5-btn secondary small" disabled={busy} onClick={() => void discardLegacy()}>Supprimer après vérification</button>
+      </div>}
       {enabled && <button type="button" className="c5-btn secondary small" disabled={busy} onClick={() => void erase()}>Effacer définitivement mes données locales</button>}
     </>}
     {message && <p role="status" className="c5-note">{message}</p>}
