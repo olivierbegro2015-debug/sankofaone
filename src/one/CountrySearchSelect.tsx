@@ -6,13 +6,14 @@ import * as PopoverPrimitive from '@radix-ui/react-popover';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { Check, ChevronDown, Search, X } from 'lucide-react';
 import { L, addTranslations, currentAppLang } from './appI18n';
-import { SUGGESTED, countryLabel, findCountry, readRecent, rememberCountry, scopeCountries, searchCountries, sortAlpha, toIso2, type CountryScope, type WorldCountry } from './countrySearch';
+import { countryLabel, findCountry, readRecent, rememberCountry, scopeCountries, searchCountries, sortAlpha, toIso2, type CountryScope, type WorldCountry } from './countrySearch';
 import './countryPicker.css';
 
 addTranslations({
   'Rechercher un pays, un code ou un indicatif': ['Search a country, code or dialling code', 'Pesquisar país, código ou indicativo', 'Buscar país, código o prefijo', 'ابحث عن بلد أو رمز أو مفتاح الاتصال'],
   'Récemment choisis': ['Recently chosen', 'Escolhidos recentemente', 'Elegidos recientemente', 'المختارة مؤخرًا'],
-  'Pays prioritaires': ['Priority countries', 'Países prioritários', 'Países prioritarios', 'البلدان ذات الأولوية'],
+  'Pays OHADA': ['OHADA countries', 'Países OHADA', 'Países OHADA', 'دول منظمة أوهادا'],
+  'Autres pays': ['Other countries', 'Outros países', 'Otros países', 'بلدان أخرى'],
   'Tous les pays': ['All countries', 'Todos os países', 'Todos los países', 'كل البلدان'],
   'Résultats': ['Results', 'Resultados', 'Resultados', 'النتائج'],
   'Aucun pays trouvé': ['No country found', 'Nenhum país encontrado', 'Ningún país encontrado', 'لم يتم العثور على أي بلد'],
@@ -85,8 +86,13 @@ export function CountrySearchSelect(props: Single | Multi) {
     if (deferred.trim()) return [{ title: 'Résultats', list: searchCountries(pool, deferred, lang) }];
     const inPool = (c: string) => pool.some(p => p.code === c);
     const rec = recent.filter(inPool).map(c => findCountry(c)!).filter(Boolean);
-    const sug = SUGGESTED.filter(c => inPool(c) && !recent.includes(c)).map(c => findCountry(c)!).filter(Boolean);
-    return [rec.length ? { title: 'Récemment choisis', list: rec } : null, sug.length && pool.length > 12 ? { title: 'Pays prioritaires', list: sug } : null, { title: 'Tous les pays', list: alpha }].filter((g): g is { title: string; list: WorldCountry[] } => Boolean(g));
+    const ohada = alpha.filter(c => c.ohada);
+    const others = alpha.filter(c => !c.ohada);
+    return [
+      rec.length ? { title: 'Récemment choisis', list: rec } : null,
+      ohada.length ? { title: 'Pays OHADA', list: ohada } : null,
+      { title: ohada.length ? 'Autres pays' : 'Tous les pays', list: others },
+    ].filter((g): g is { title: string; list: WorldCountry[] } => Boolean(g && g.list.length));
   }, [open, deferred, pool, lang, recent, alpha]);
 
   const items = useMemo(() => {
@@ -120,7 +126,7 @@ export function CountrySearchSelect(props: Single | Multi) {
       const first = selected[0];
       if (!first || initial) return;
       const list = listRef.current;
-      const el = list?.querySelector<HTMLElement>(`[data-code="${first}"][data-group="last"]`);
+      const el = list?.querySelector<HTMLElement>(`[data-code="${first}"][data-main="true"]`);
       if (el) { el.scrollIntoView({ block: 'center' }); const idx = Number(el.dataset['index']); if (Number.isFinite(idx)) setActive(idx); }
     });
   }
@@ -175,7 +181,7 @@ export function CountrySearchSelect(props: Single | Multi) {
     const i = index;
     const it = items[i];
     const isSel = code ? selected.includes(code) : selected.length === 0;
-    return <div key={it?.id ?? i} id={it?.id} role="option" aria-selected={isSel} data-active={i === active} data-code={code} data-index={i} data-group={isLastGroup ? 'last' : String(groupIdx)}
+    return <div key={it?.id ?? i} id={it?.id} role="option" aria-selected={isSel} data-active={i === active} data-code={code} data-index={i} data-group={isLastGroup ? 'last' : String(groupIdx)} data-main={groups[groupIdx]?.title !== 'Récemment choisis' ? 'true' : undefined}
       className="csp-option" onMouseMove={() => { if (active !== i) setActive(i); }} onMouseDown={e => e.preventDefault()} onClick={() => choose(code)}>
       {code ? <Flag code={code} /> : <span className="csp-flag" aria-hidden />}
       <span className="csp-name">{text}</span>
