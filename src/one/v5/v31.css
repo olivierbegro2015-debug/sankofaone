@@ -285,6 +285,9 @@
   .c5-plan li { overflow-wrap: anywhere; }
   .eent { grid-template-columns: minmax(0, 1fr); }
   .eent > * { min-width: 0; overflow-wrap: anywhere; }
+  .eent-chat { grid-template-columns: minmax(0, 1fr); }
+  .eent-chat * { min-width: 0; max-width: 100%; }
+  .eent-chips > * { white-space: normal; text-align: left; }
 }
 @media (max-width: 600px) {
   .aux-settings-tabs { flex-wrap: wrap; width: auto; }
