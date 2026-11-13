@@ -84,33 +84,29 @@ export async function generateLibraryPack(db: SupabaseClient<any>, business: Bus
   const route = resolveRoute(String(d['legalForm'] ?? business.legalForm), (d['circuit'] as Circuit) || 'ssp', (d['contributionType'] as Contribution) || 'numeraire');
   const stems = route ? LIBRARY_ROUTES[route]?.private ?? [] : [];
   const data = libraryData(business, record, actorName);
-  const ids: string[] = [];
   const { LIBRARY_TEMPLATES } = await import('./libraryTemplates.server');
   const { libraryTemplateAvailable } = await import('./nationalLaw');
   const { localizeDocx } = await import('./nationalLaw.server');
-  for (const stem of stems) {
-    const b64 = LIBRARY_TEMPLATES[stem]; if (!b64 || !libraryTemplateAvailable(stem, business.country)) continue;
+  const { docxToPdf } = await import('./docxPdf.server');
+  // Each model (Word + PDF) is produced at the same time as the others; the version is allocated by the documents trigger.
+  const store = async (name: string, bytes: Uint8Array, mime: string) => {
+    const id = crypto.randomUUID(); const storagePath = `${business.id}/${id}`;
+    const up = await db.storage.from('documents').upload(storagePath, bytes, { contentType: mime, upsert: false });
+    if (up.error) throw new Error(`storage: ${up.error.message}`);
+    const { error } = await db.from('documents').insert({ id, business_id: business.id, name, category: 'Formalisation', mime_type: mime, size: bytes.length, checksum: await sha(bytes), version: 1, storage_path: storagePath });
+    if (error) throw new Error(`documents: ${error.message} (${LIBRARY_VERSION})`);
+    return id;
+  };
+  const groups = await Promise.all(stems.map(async stem => {
+    const b64 = LIBRARY_TEMPLATES[stem]; if (!b64 || !libraryTemplateAvailable(stem, business.country)) return [];
     // Adaptation nationale (OHADA) du modèle avant remplissage ; un modèle encore propre au droit ivoirien n'est pas produit.
     const local = localizeDocx(fromBase64(b64), business.country);
-    if (local.residual.length) continue;
+    if (local.residual.length) return [];
     const { content } = fillDocx(local.content, data);
-    const id = crypto.randomUUID(); const storagePath = `${business.id}/${id}`;
     const name = `Projet non officiel — ${templateTitle(stem)} — ${record.title}`.slice(0, 170) + '.docx';
-    const up = await db.storage.from('documents').upload(storagePath, content, { contentType: DOCX, upsert: false });
-    if (up.error) throw new Error(`storage: ${up.error.message}`);
-    const { data: last } = await db.from('documents').select('version').eq('business_id', business.id).eq('name', name).order('version', { ascending: false }).limit(1).maybeSingle();
-    const { error } = await db.from('documents').insert({ id, business_id: business.id, name, category: 'Formalisation', mime_type: DOCX, size: content.length, checksum: await sha(content), version: Number(last?.version ?? 0) + 1, storage_path: storagePath });
-    if (error) throw new Error(`documents: ${error.message} (${LIBRARY_VERSION})`);
-    ids.push(id);
     // Version PDF automatique à côté du Word modifiable.
-    const { docxToPdf } = await import('./docxPdf.server');
     const pdfBytes = await docxToPdf(content, name.replace(/\.docx$/, ''), 'Projet non officiel préparé par Sankofa One — à valider');
-    const pdfId = crypto.randomUUID(); const pdfPath = `${business.id}/${pdfId}`; const pdfName = name.replace(/\.docx$/, '.pdf');
-    const upPdf = await db.storage.from('documents').upload(pdfPath, pdfBytes, { contentType: 'application/pdf', upsert: false });
-    if (upPdf.error) throw new Error(`storage: ${upPdf.error.message}`);
-    const { error: pdfErr } = await db.from('documents').insert({ id: pdfId, business_id: business.id, name: pdfName, category: 'Formalisation', mime_type: 'application/pdf', size: pdfBytes.length, checksum: await sha(pdfBytes), version: Number(last?.version ?? 0) + 1, storage_path: pdfPath });
-    if (pdfErr) throw new Error(`documents: ${pdfErr.message} (${LIBRARY_VERSION})`);
-    ids.push(pdfId);
-  }
-  return ids;
+    return Promise.all([store(name, content, DOCX), store(name.replace(/\.docx$/, '.pdf'), pdfBytes, 'application/pdf')]);
+  }));
+  return groups.flat();
 }
