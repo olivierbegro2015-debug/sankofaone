@@ -5,7 +5,7 @@ import { request } from './api';
 import {
   eraseOfflineVault, hasOfflineVault, isSafeOfflineEdit, lockOfflineVault,
   offlineOwnerHint, offlineStats, readOfflineQueue, removeOfflineEdit,
-  unlockOfflineVault, unlockedOwner, markEditUncertain, type OfflineEdit,
+  unlockOfflineVault, unlockedOwner, markEditUncertain,
 } from './offlineVault';
 import type { RecordItem, Session, Workspace } from './types';
 
