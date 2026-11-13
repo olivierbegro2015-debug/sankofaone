@@ -115,7 +115,7 @@ export function unlockedOwner(): string | null { return unlocked?.owner ?? null;
 export function offlineOwnerHint(): string | null {
   try { return localStorage.getItem(OWNER_HINT); } catch { return null; }
 }
-export function lockOfflineVault(): void { unlocked = null; window.dispatchEvent(new Event('one:offline-vault')); }
+export function lockOfflineVault(): void { unlocked = null; if (typeof window !== 'undefined') window.dispatchEvent(new Event('one:offline-vault')); }
 export async function hasOfflineVault(userId: string): Promise<boolean> {
   try { return Boolean(await read<VaultMeta>('meta', userId)); } catch { return false; }
 }
@@ -143,9 +143,32 @@ export function snapshotPathAllowed(path: string): boolean {
 export async function storeOfflineSnapshot(userId: string, path: string, data: unknown): Promise<void> {
   if (!snapshotPathAllowed(path) || !unlocked || unlocked.owner !== userId) return;
   // No bytes, API secrets, admin, download or auth responses are stored.
+  // Minimize cached PII: NEVER store full business records, attachments, tokens, identity or financial data.
+  const source = data && typeof data === 'object' ? data as Record<string, unknown> : {};
+  let safe: unknown;
+  if (path === '/v2/session') {
+    const businesses = Array.isArray(source.businesses) ? source.businesses : [];
+    safe = {
+      user: { id: userId, name: 'Entrepreneur (hors ligne)', email: '' },
+      businesses: businesses.map(b => {
+        const obj = b && typeof b === 'object' ? b as Record<string, unknown> : {};
+        return { id: obj.id, name: obj.name, legalForm: obj.legalForm, country: obj.country,
+          activity: obj.activity, city: obj.city, status: obj.status, role: obj.role,
+          initialIntent: obj.initialIntent };
+      }),
+      mode: 'development', isAdmin: false, isPartner: false,
+    };
+  } else {
+    const b = source.business && typeof source.business === 'object' ? source.business as Record<string, unknown> : {};
+    safe = {
+      business: { id: b.id, name: b.name, legalForm: b.legalForm, country: b.country,
+        activity: b.activity, city: b.city, status: b.status, role: b.role, initialIntent: b.initialIntent },
+      records: [], documents: [], audit: [], connectors: [], journal: [],
+    };
+  }
   await write('entries', {
     id: 'snap:' + userId + ':' + path, owner: userId, resource: path, at: Date.now(),
-    cipher: await encrypt(vaultKey(userId), data, userId + ':' + path),
+    cipher: await encrypt(vaultKey(userId), safe, userId + ':' + path),
   });
 }
 export async function readOfflineSnapshot<T>(userId: string, path: string): Promise<{ data: T; at: number } | null> {
