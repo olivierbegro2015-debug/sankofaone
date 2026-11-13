@@ -2,7 +2,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHmac } from 'node:crypto';
 
-type Row = Record<string, unknown>;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Row = { [k: string]: any; kind?: any; external_id?: any; outcome?: any; wa_id?: any; type?: any; status?: any; message_id?: any; text?: any; body?: any; processed_at?: any };
 const tables = new Map<string, Row[]>();
 const rowsOf = (t: string) => { if (!tables.has(t)) tables.set(t, []); return tables.get(t)!; };
 
