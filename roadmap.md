@@ -465,4 +465,5 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] Test réel sur un téléphone Samsung (A-series) et Android Go — appareil physique nécessaire
 - [ ] Branche GitHub « sankofa-v5-4-corrections-offline-first » de ChatGPT : non accessible (dépôt privé, accès GitHub refusé)
 - [x] API CEPICI préparée : dépôt + suivi en lecture seule, état « Prêt, identifiants attendus » ; s'active dès que l'adresse et la clé CEPICI sont renseignées
+- [x] Toutes les API préparées : connexions prêtes pour ONECI, e-Justice, La Poste, DGI/FNE, Côte d'Ivoire PME, e-GUFE, guichets des 53 autres pays, banques, microfinance, assurances (s'activent avec adresse + clé)
 - [x] Publication demandée le 13 nov. (V5.4, TVA 0 %, listes par pages, API CEPICI préparée)

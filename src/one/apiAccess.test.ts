@@ -43,8 +43,9 @@ describe('API Sankofa One — règles partagées', () => {
     expect(integrationState(joona, () => false)).toBe('READY');
     expect(integrationState(joona, n => n !== 'JOONAPAY_WEBHOOK_SECRET')).toBe('READY');
     expect(integrationState(joona, () => true)).toBe('ACTIVE');
-    expect(integrationState(INTEGRATIONS.find(i => i.id === 'CI_PME')!, () => true)).toBe('LINK_ONLY');
-    expect(integrationState(INTEGRATIONS.find(i => i.id === 'SN_DESK')!, () => true)).toBe('LINK_ONLY');
+    expect(integrationState(INTEGRATIONS.find(i => i.id === 'CI_PME')!, () => false)).toBe('READY');
+    expect(integrationState(INTEGRATIONS.find(i => i.id === 'SN_DESK')!, () => false)).toBe('READY');
+    expect(integrationState(INTEGRATIONS.find(i => i.id === 'SN_DESK')!, () => true)).toBe('ACTIVE');
     expect(INTEGRATIONS.filter(i => i.family === 'ADMINISTRATION').length).toBeGreaterThanOrEqual(54);
     expect(new Set(INTEGRATIONS.map(i => i.id)).size).toBe(INTEGRATIONS.length);
   });

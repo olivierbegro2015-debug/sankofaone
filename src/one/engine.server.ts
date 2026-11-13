@@ -579,6 +579,35 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         const { adminApiClients } = await import('./apiClients.server');
         return adminApiClients(db, actor.id, method, parts[2], body as Record<string, unknown>);
       }
+      if (parts[1] === 'integrations' && parts[2] && method === 'POST') {
+        const { OUTBOUND } = await import('./outbound');
+        const { INTEGRATIONS } = await import('./integrations');
+        const adapter = OUTBOUND[parts[2]];
+        const meta = INTEGRATIONS.find(i => i.id === parts[2]);
+        if (!adapter || !meta) fail(404, 'NOT_FOUND', 'Service sans adaptateur préparé.');
+        const { outboundCall, outboundConfigured, outboundPing } = await import('./outbound.server');
+        if (!outboundConfigured(adapter!.id)) fail(503, 'INTEGRATION_INACTIVE', 'Service non activé : adresse et clé d’accès à renseigner.');
+        if (parts[3] === 'test') {
+          if (!scope.global) fail(403, 'FORBIDDEN', 'Réservé aux administrateurs globaux.');
+          try { return await outboundPing(adapter!.id); } catch (e) { fail(502, 'INTEGRATION_ERROR', (e as Error).message); }
+        }
+        if (parts[3] !== 'call') fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
+        const o = object(body);
+        const businessId = text(o.businessId, 'Entreprise', 40);
+        await assertScope(businessId);
+        const operation = adapter!.ops.find(x => x.id === o.op);
+        if (!operation) fail(400, 'INVALID_OPERATION', 'Opération inconnue pour ce service.');
+        const biz = await q(db.from('businesses').select('*').eq('id', businessId).single()) as Row;
+        if (meta!.countries !== 'ALL' && !meta!.countries.includes(biz.country)) fail(409, 'COUNTRY_UNSUPPORTED', 'Ce service ne couvre pas le pays de cette entreprise.');
+        if (operation!.consent && o.consentConfirmed !== true) fail(409, 'CONSENT_REQUIRED', 'Confirme l’accord écrit du client avant toute transmission.');
+        const reference = typeof o.reference === 'string' ? o.reference.trim().slice(0, 160) : undefined;
+        const payload = operation!.method === 'POST' ? { businessId, name: biz.name, legalForm: biz.legal_form, city: biz.city, activity: biz.activity ?? '', country: biz.country, reference: reference ?? null } : undefined;
+        try {
+          const r = await outboundCall(adapter!.id, operation!.id, { reference, payload, idempotencyKey: `${businessId}:${adapter!.id}:${operation!.id}:${reference ?? ''}` });
+          await audit(businessId, `INTEGRATION_${operation!.method === 'POST' ? 'SENT' : 'CHECKED'}`, `${adapter!.id}:${operation!.id}`);
+          return r;
+        } catch (e) { await audit(businessId, 'INTEGRATION_FAILED', `${adapter!.id}:${operation!.id}`); fail(502, 'INTEGRATION_ERROR', (e as Error).message); }
+      }
       if (parts[1] === 'integrations' && method === 'GET') {
         if (!scope.global) fail(403, 'FORBIDDEN', 'Réservé aux administrateurs globaux.');
         const { INTEGRATIONS, integrationState } = await import('./integrations');

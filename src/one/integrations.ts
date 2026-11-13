@@ -6,6 +6,7 @@ import { FORMALITIES } from './countryFormalities';
 import { PARTNERS } from './connectors';
 import { NATIONAL_CONFIGS } from './entrepreneurStatus';
 import type { ApiFamily } from './apiAccess';
+import { OUTBOUND } from './outbound';
 
 export type IntegrationState = 'ACTIVE' | 'READY' | 'LINK_ONLY' | 'PLANNED';
 export const INTEGRATION_STATE_LABEL: Record<IntegrationState, string> = {
@@ -30,10 +31,10 @@ const STATIC: Integration[] = [
   { id: 'EGUFE', family: 'ADMINISTRATION', name: 'e-GUFE (CEPICI, à venir)', countries: ci, purpose: 'Transmission des dossiers complets et réception des actes, une fois le guichet ouvert', url: 'https://www.cepici.ci/actualite-page-details/278', urlConfirmed: true, adapter: false, env: ['EGUFE_MODE', 'EGUFE_API_URL', 'EGUFE_API_KEY'], prerequisite: 'Convention avec le CEPICI, contrat d’interface officiel et habilitation', data: 'Dossier complet et pièces, avec l’accord du client' },
   // Paiement
   { id: 'JOONAPAY', family: 'PAYMENT', name: 'JoonaPay', countries: 'ALL', purpose: 'Encaissement des frais Sankofa (formalisation, abonnements, réservations)', adapter: true, urlConfirmed: false, env: ['JOONAPAY_BASE_URL', 'JOONAPAY_CLIENT_KEY', 'JOONAPAY_SECRET_KEY', 'JOONAPAY_WEBHOOK_SECRET'], prerequisite: 'Compte marchand JoonaPay validé', data: 'Montant fixé par le serveur, référence de paiement' },
-  { id: 'ORANGE_MONEY', family: 'PAYMENT', name: 'Orange Money', countries: ['CI', 'SN', 'ML', 'BF', 'GN', 'CM', 'CD', 'MG', 'NE', 'CF', 'BW', 'LR', 'SL', 'GW'], purpose: 'Paiement mobile', url: 'https://developer.orange.com/', urlConfirmed: true, adapter: false, env: ['ORANGE_MONEY_CLIENT_ID', 'ORANGE_MONEY_CLIENT_SECRET', 'ORANGE_MONEY_MERCHANT_KEY'], prerequisite: 'Contrat marchand Orange Money par pays (ou via JoonaPay)', data: 'Montant, référence de paiement' },
-  { id: 'MTN_MOMO', family: 'PAYMENT', name: 'MTN Mobile Money', countries: ['CI', 'CM', 'BJ', 'CG', 'GN', 'GH', 'UG', 'RW', 'ZM', 'ZA', 'LR', 'SZ', 'GW'], purpose: 'Paiement mobile', url: 'https://momodeveloper.mtn.com/', urlConfirmed: true, adapter: false, env: ['MTN_MOMO_SUBSCRIPTION_KEY', 'MTN_MOMO_API_USER', 'MTN_MOMO_API_KEY'], prerequisite: 'Contrat marchand MTN MoMo par pays (ou via JoonaPay)', data: 'Montant, référence de paiement' },
+  { id: 'ORANGE_MONEY', family: 'PAYMENT', name: 'Orange Money', countries: ['CI', 'SN', 'ML', 'BF', 'GN', 'CM', 'CD', 'MG', 'NE', 'CF', 'BW', 'LR', 'SL', 'GW'], purpose: 'Paiement mobile', url: 'https://developer.orange.com/', urlConfirmed: true, adapter: false, env: ['ORANGE_MONEY_CLIENT_ID', 'ORANGE_MONEY_CLIENT_SECRET', 'ORANGE_MONEY_MERCHANT_KEY'], prerequisite: 'Encaissé dès maintenant via JoonaPay ; branchement direct seulement avec un contrat marchand', data: 'Montant, référence de paiement' },
+  { id: 'MTN_MOMO', family: 'PAYMENT', name: 'MTN Mobile Money', countries: ['CI', 'CM', 'BJ', 'CG', 'GN', 'GH', 'UG', 'RW', 'ZM', 'ZA', 'LR', 'SZ', 'GW'], purpose: 'Paiement mobile', url: 'https://momodeveloper.mtn.com/', urlConfirmed: true, adapter: false, env: ['MTN_MOMO_SUBSCRIPTION_KEY', 'MTN_MOMO_API_USER', 'MTN_MOMO_API_KEY'], prerequisite: 'Encaissé dès maintenant via JoonaPay ; branchement direct seulement avec un contrat marchand', data: 'Montant, référence de paiement' },
   { id: 'WAVE', family: 'PAYMENT', name: 'Wave', countries: ['CI', 'SN', 'ML', 'BF', 'UG', 'GM'], purpose: 'Paiement mobile', url: 'https://docs.wave.com/', urlConfirmed: true, adapter: false, env: ['WAVE_API_KEY', 'WAVE_WEBHOOK_SECRET'], prerequisite: 'Compte Wave Business validé', data: 'Montant, référence de paiement' },
-  { id: 'MOOV_MONEY', family: 'PAYMENT', name: 'Moov Money', countries: ['CI', 'BJ', 'TG', 'BF', 'NE', 'ML', 'GA', 'TD', 'CF'], purpose: 'Paiement mobile', urlConfirmed: false, adapter: false, env: ['MOOV_MONEY_API_KEY'], prerequisite: 'Contrat marchand Moov Africa (ou via JoonaPay)', data: 'Montant, référence de paiement' },
+  { id: 'MOOV_MONEY', family: 'PAYMENT', name: 'Moov Money', countries: ['CI', 'BJ', 'TG', 'BF', 'NE', 'ML', 'GA', 'TD', 'CF'], purpose: 'Paiement mobile', urlConfirmed: false, adapter: false, env: ['MOOV_MONEY_API_KEY'], prerequisite: 'Encaissé dès maintenant via JoonaPay ; branchement direct seulement avec un contrat marchand', data: 'Montant, référence de paiement' },
   { id: 'BANK_CARD', family: 'PAYMENT', name: 'Carte bancaire (agrégateur)', countries: 'ALL', purpose: 'Paiement par carte', urlConfirmed: false, adapter: false, env: ['CARD_ACQUIRER_API_KEY'], prerequisite: 'Contrat d’acquisition avec une banque ou un agrégateur', data: 'Montant, référence de paiement' },
   // Comptabilité, banque, assurance
   { id: 'ACCOUNTING_EXPORT', family: 'FINANCE', name: 'Logiciels comptables (SYSCOHADA)', countries: 'ALL', purpose: 'Export des factures et du journal de caisse vers le logiciel du comptable', urlConfirmed: false, adapter: false, env: [], prerequisite: 'Accès comptable accordé par le dirigeant (rôle assistant)', data: 'Factures et journal de l’entreprise, avec l’accord du dirigeant' },
@@ -61,7 +62,9 @@ const DESKS: Integration[] = COUNTRIES.filter(c => c.code !== 'CI' && FORMALITIE
   return { id: `${c.code}_DESK`, family: 'ADMINISTRATION' as const, name: f.desk, countries: [c.code], purpose: `Création d’entreprise · ${c.name}`, url: f.source, urlConfirmed: f.confirmed, adapter: false, env: [], prerequisite: 'Convention avec le guichet national et documentation officielle', data: 'Aucune transmission automatique' };
 });
 
-export const INTEGRATIONS: Integration[] = [...CI_ADMIN, ...DESKS, ...STATIC];
+/** Services with a prepared outbound adapter (src/one/outbound.ts) use its credentials and count as adapter-ready. */
+const withAdapter = (i: Integration): Integration => { const a = OUTBOUND[i.id]; return a ? { ...i, adapter: true, env: [...a.env], data: a.ops.some(o => o.consent) ? 'Données du dossier, seulement avec l’accord écrit du client' : i.data } : i; };
+export const INTEGRATIONS: Integration[] = [...CI_ADMIN, ...DESKS, ...STATIC].map(withAdapter);
 
 /** Deterministic state from the presence of credentials (booleans only, never the values). */
 export function integrationState(i: Integration, envPresent: (name: string) => boolean): IntegrationState {
