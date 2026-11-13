@@ -1,5 +1,16 @@
 # Sankofa One — Feuille de route
 
+## 13 novembre — Refonte backend V6.0 (prompt maître)
+- [x] Lot P0 : audit (accès, base, stockage, paiements, WhatsApp) + rapport P0–P3.
+- [x] P0 : périmètre CI limité à la Côte d'Ivoire (seul ALL est global).
+- [x] P0 : panneaux WhatsApp, supervision et connecteurs réservés aux admins globaux.
+- [x] P0 : aucun paiement JoonaPay sans secret de confirmation ; supervision honnête.
+- [ ] Secret JOONAPAY_WEBHOOK_SECRET : en attente d'Olivier (JoonaPay).
+- [ ] Lot P1 : documents de formalisation (liaison dossier ↔ document, onglet, file PENDING→COMPLETED, reprises, régénération).
+- [ ] Lot P1 : rapprochement automatique des paiements en attente.
+- [ ] Lot P2 : retrait des droits SQL inutiles table par table, pagination serveur, mesures P50/P95, supervision technique.
+- [ ] Lots P3–P4 : IA, voix, adaptateurs nationaux (après lots P1–P2).
+
 ## 13 novembre — Documents de formalisation (back-office)
 - [ ] Onglet permanent « Documents de formalisation » dans le Centre opérateur (recherche, filtres, compteurs, pagination serveur, tous états).
 - [ ] Liaison persistante dossier ↔ document (nouvelle table, sans effacement) ; section « non attribués à un dossier ».
