@@ -32,8 +32,7 @@ export const Route = createFileRoute("/lovable/email/auth/webhook")({
                 React.createElement(CodeEmail, {
                   siteName: SITE_NAME,
                   title: 'Confirme ton inscription',
-                  intro: 'Saisis ce code dans Sankofa One pour activer ton compte :',
-                  token: data.token ?? '',
+                  intro: 'Clique sur le bouton ci-dessous pour activer ton compte Sankofa One :',
                   confirmationUrl: data.url,
                 }),
             },

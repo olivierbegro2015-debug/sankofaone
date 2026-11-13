@@ -489,3 +489,4 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Ouverture de www.sankofaone.com plus rapide : redirection immédiate vers la page pays, drapeaux en images légères, police arabe chargée seulement en arabe
 - [x] Drapeau du Zimbabwe ajouté (seul drapeau manquant) + contrôle automatique des drapeaux
 - [ ] Publier le drapeau du Zimbabwe — bouton Publier
+- [x] Code de connexion par e-mail à 6 chiffres (au lieu de 8), créé par l'application ; e-mail d'inscription avec bouton d'activation. Envoi réel vers une vraie boîte non testé ; à publier.

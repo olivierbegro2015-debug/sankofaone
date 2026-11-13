@@ -1012,6 +1012,51 @@ export type Database = {
           },
         ]
       }
+      email_login_challenges: {
+        Row: {
+          attempts: number
+          code_hash: string
+          consumed_at: string | null
+          created_at: string
+          email_hash: string
+          expires_at: string
+          id: string
+          ip_hash: string | null
+          max_attempts: number
+          nonce_hash: string
+          user_id: string | null
+          verified_at: string | null
+        }
+        Insert: {
+          attempts?: number
+          code_hash: string
+          consumed_at?: string | null
+          created_at?: string
+          email_hash: string
+          expires_at: string
+          id?: string
+          ip_hash?: string | null
+          max_attempts?: number
+          nonce_hash: string
+          user_id?: string | null
+          verified_at?: string | null
+        }
+        Update: {
+          attempts?: number
+          code_hash?: string
+          consumed_at?: string | null
+          created_at?: string
+          email_hash?: string
+          expires_at?: string
+          id?: string
+          ip_hash?: string | null
+          max_attempts?: number
+          nonce_hash?: string
+          user_id?: string | null
+          verified_at?: string | null
+        }
+        Relationships: []
+      }
       email_notification_log: {
         Row: {
           business_id: string | null
@@ -2592,6 +2637,7 @@ export type Database = {
         }
         Returns: string
       }
+      auth_user_id_by_email: { Args: { p_email: string }; Returns: string }
       bump_message_usage: {
         Args: {
           p_category: string
@@ -2615,6 +2661,14 @@ export type Database = {
           attempts: number
           exhausted: boolean
           ok: boolean
+        }[]
+      }
+      consume_email_login_challenge: {
+        Args: { p_hash: string; p_id: string; p_nonce_hash: string }
+        Returns: {
+          exhausted: boolean
+          ok: boolean
+          user_id: string
         }[]
       }
       consume_sms_code: {

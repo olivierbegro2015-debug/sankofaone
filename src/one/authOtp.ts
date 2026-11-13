@@ -7,6 +7,8 @@ export const OTP_DEFAULT_TTL_S = 300;
 export const OTP_DEFAULT_MAX_ATTEMPTS = 5;
 export const OTP_RESEND_DELAY_MS = 30_000;
 export const OTP_WINDOW_MS = 15 * 60_000;
+/** Lifetime of a 6-digit e-mail sign-in code. */
+export const EMAIL_CODE_TTL_MS = 10 * 60_000;
 /** Sends allowed per window: by account, by phone number, by network address. */
 export const OTP_LIMITS = { user: 5, phone: 5, ip: 20 } as const;
 /** After confirming the current number, the new number must be confirmed within this delay. */
