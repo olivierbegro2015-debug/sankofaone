@@ -12,6 +12,8 @@ import { resolveRoute, LIBRARY_ROUTES, AUTHORITY_LABELS, type Circuit, type Cont
 import { ENTREPRENANT_ORIGIN, NATIONAL_CONFIGS, entreprenantStatus, type Answers } from './entrepreneurStatus';
 import { EntreprenantSources } from './EntreprenantSources';
 import { dossierReference } from './v5/track';
+import type { DossierLink } from './dossierDocuments';
+import { downloadAdminFile, zipAdminFiles } from './adminFiles';
 
 export function StaffFormalization({ item, onRefresh }: { item: AdminReviewItem; onRefresh: () => void }) {
   const country = item.business?.country ?? 'CI';
@@ -19,6 +21,7 @@ export function StaffFormalization({ item, onRefresh }: { item: AdminReviewItem;
   const ent = item.data['origin'] === ENTREPRENANT_ORIGIN;
   const entCfg = ent ? NATIONAL_CONFIGS[country] : undefined;
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
+  const [links, setLinks] = useState<DossierLink[]>([]);
   const [note, setNote] = useState('');
   const [source, setSource] = useState(entCfg?.officialUrl ?? pack?.source ?? '');
   const [confirmed, setConfirmed] = useState(false);
@@ -33,9 +36,10 @@ export function StaffFormalization({ item, onRefresh }: { item: AdminReviewItem;
   const [notice, setNotice] = useState('');
   useEffect(() => {
     let live = true;
-    void request<DocumentItem[]>(`/v2/admin/dossier-documents/${item.businessId}`).then(rows => { if (live) setDocuments(rows); }).catch(e => { if (live) setError(e.message); });
+    // Liens enregistrés dossier ↔ documents (V6.0 P1) + tous les documents de l'entreprise pour choisir une pièce source.
+    void request<{ links: DossierLink[]; documents: DocumentItem[] }>(`/v2/admin/formalization-documents/${item.id}`).then(r => { if (live) { setDocuments(r.documents); setLinks(r.links); } }).catch(e => { if (live) setError(e.message); });
     return () => { live = false; };
-  }, [item.businessId]);
+  }, [item.id]);
   async function send(action: string) {
     setBusy(true); setError(''); setNotice('');
     try {
@@ -59,45 +63,26 @@ export function StaffFormalization({ item, onRefresh }: { item: AdminReviewItem;
     catch (e) { setError(e instanceof Error ? e.message : 'Suivi impossible.'); }
     finally { setBusy(false); }
   }
-  const fetchFile = async (doc: DocumentItem) => {
-    const file = await request<{ contentBase64: string; mimeType: string }>(`/v2/admin/dossier-documents/${item.businessId}/${doc.id}/download`);
-    return { bytes: Uint8Array.from(atob(file.contentBase64), c => c.charCodeAt(0)), mimeType: file.mimeType };
-  };
-  const save = (blob: Blob, name: string) => { const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 2000); };
   async function download(doc: DocumentItem) {
     setError('');
-    try { const f = await fetchFile(doc); save(new Blob([f.bytes], { type: f.mimeType }), doc.name); }
+    try { await downloadAdminFile(doc); }
     catch (e) { setError(e instanceof Error ? e.message : 'Téléchargement impossible.'); }
   }
   const [zipping, setZipping] = useState('');
   /** Tout le dossier en un seul fichier : téléchargements en parallèle (chacun journalisé côté serveur), puis ZIP. */
   async function downloadAll(groups: [string, DocumentItem[]][]) {
-    const all = groups.flatMap(([folder, docs]) => docs.map(doc => ({ folder, doc })));
-    if (!all.length) return;
-    setError(''); setNotice(''); setZipping(`0 / ${all.length}`);
+    setError(''); setNotice('');
     try {
-      const { default: PizZip } = await import('pizzip');
-      const zip = new PizZip(); const used = new Set<string>(); let done = 0;
-      const queue = [...all];
-      await Promise.all(Array.from({ length: Math.min(4, queue.length) }, async () => {
-        for (let next = queue.shift(); next; next = queue.shift()) {
-          const f = await fetchFile(next.doc);
-          const clean = next.doc.name.replace(/[\\/:*?"<>|]/g, '-');
-          let path = `${next.folder}/${clean}`;
-          if (used.has(path)) path = `${next.folder}/v${next.doc.version}-${next.doc.id.slice(0, 6)}-${clean}`;
-          used.add(path); zip.file(path, f.bytes); setZipping(`${++done} / ${all.length}`);
-        }
-      }));
-      save(zip.generate({ type: 'blob', compression: 'DEFLATE' }) as Blob, `${dossierReference(item.id)} - ${item.title}.zip`.replace(/[\\/:*?"<>|]/g, '-'));
-      setNotice(`${all.length} document${all.length > 1 ? 's' : ''} réuni${all.length > 1 ? 's' : ''} dans un seul fichier.`);
+      const n = await zipAdminFiles(groups, `${dossierReference(item.id)} - ${item.title}.zip`, (done, total) => setZipping(`${done} / ${total}`));
+      if (n) setNotice(`${n} document${n > 1 ? 's' : ''} réuni${n > 1 ? 's' : ''} dans un seul fichier.`);
     } catch (e) { setError(e instanceof Error ? e.message : 'Téléchargement impossible.'); }
     finally { setZipping(''); }
   }
   const d = item.data;
   const v = (k: string) => String(d[k] ?? '').trim();
-  // Les projets générés portent le titre du dossier ; ceux des autres dossiers de l'entreprise restent hors de cette revue.
-  const linkedIds = new Set(Object.entries(d).filter(([k, val]) => /DocumentId$/.test(k) && typeof val === 'string').map(([, val]) => String(val)));
-  const generated = documents.filter(doc => doc.category === 'Formalisation' && (linkedIds.has(doc.id) || doc.name.includes(`— ${item.title}`))).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  // Seuls les documents rattachés par un lien enregistré (production, champ du dossier, journal) appartiennent à ce dossier.
+  const generatedIds = new Set(links.filter(l => l.role === 'GENERATED').map(l => l.documentId));
+  const generated = documents.filter(doc => generatedIds.has(doc.id)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const originals = documents.filter(doc => doc.category !== 'Formalisation');
   const point = v('seatLatitude') ? { lat: Number(v('seatLatitude')), lng: Number(v('seatLongitude')) } : null;
   const docRow = (doc: DocumentItem) => <li key={doc.id}><span>{doc.name}<small className="c5-td-sub">{doc.mimeType === 'application/pdf' ? 'PDF' : doc.mimeType.includes('word') ? 'Word' : doc.mimeType.split('/')[1]?.toUpperCase()} · v{doc.version} · {new Date(doc.createdAt).toLocaleDateString('fr-FR')}</small></span><button type="button" className="c5-btn secondary small" onClick={() => void download(doc)} aria-label={`Télécharger ${doc.name}`}><Download size={14} />Ouvrir</button></li>;
