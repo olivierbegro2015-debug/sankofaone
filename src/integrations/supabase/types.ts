@@ -905,6 +905,148 @@ export type Database = {
         }
         Relationships: []
       }
+      document_generation_jobs: {
+        Row: {
+          attempts: number
+          business_id: string
+          created_at: string
+          document_ids: string[]
+          error_code: string | null
+          error_message: string | null
+          finished_at: string | null
+          generator_version: string
+          id: string
+          idempotency_key: string
+          input_hash: string
+          record_id: string
+          record_revision: number
+          requested_by: string | null
+          started_at: string | null
+          state: string
+          trigger: string
+          updated_at: string
+        }
+        Insert: {
+          attempts?: number
+          business_id: string
+          created_at?: string
+          document_ids?: string[]
+          error_code?: string | null
+          error_message?: string | null
+          finished_at?: string | null
+          generator_version: string
+          id?: string
+          idempotency_key: string
+          input_hash: string
+          record_id: string
+          record_revision: number
+          requested_by?: string | null
+          started_at?: string | null
+          state: string
+          trigger: string
+          updated_at?: string
+        }
+        Update: {
+          attempts?: number
+          business_id?: string
+          created_at?: string
+          document_ids?: string[]
+          error_code?: string | null
+          error_message?: string | null
+          finished_at?: string | null
+          generator_version?: string
+          id?: string
+          idempotency_key?: string
+          input_hash?: string
+          record_id?: string
+          record_revision?: number
+          requested_by?: string | null
+          started_at?: string | null
+          state?: string
+          trigger?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "document_generation_jobs_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "document_generation_jobs_record_id_fkey"
+            columns: ["record_id"]
+            isOneToOne: false
+            referencedRelation: "records"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      document_reviews: {
+        Row: {
+          business_id: string
+          comment: string
+          created_at: string
+          decision: string
+          document_checksum: string
+          document_id: string
+          document_version: number
+          id: string
+          record_id: string
+          reviewer_id: string
+          reviewer_name: string
+        }
+        Insert: {
+          business_id: string
+          comment: string
+          created_at?: string
+          decision: string
+          document_checksum: string
+          document_id: string
+          document_version: number
+          id?: string
+          record_id: string
+          reviewer_id: string
+          reviewer_name: string
+        }
+        Update: {
+          business_id?: string
+          comment?: string
+          created_at?: string
+          decision?: string
+          document_checksum?: string
+          document_id?: string
+          document_version?: number
+          id?: string
+          record_id?: string
+          reviewer_id?: string
+          reviewer_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "document_reviews_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "document_reviews_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "document_reviews_record_id_fkey"
+            columns: ["record_id"]
+            isOneToOne: false
+            referencedRelation: "records"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       document_shares: {
         Row: {
           business_id: string
@@ -1837,6 +1979,8 @@ export type Database = {
           generation_action: string | null
           id: string
           link_source: string
+          linked_by: string | null
+          note: string | null
           record_id: string
           role: string
         }
@@ -1848,6 +1992,8 @@ export type Database = {
           generation_action?: string | null
           id?: string
           link_source: string
+          linked_by?: string | null
+          note?: string | null
           record_id: string
           role: string
         }
@@ -1859,6 +2005,8 @@ export type Database = {
           generation_action?: string | null
           id?: string
           link_source?: string
+          linked_by?: string | null
+          note?: string | null
           record_id?: string
           role?: string
         }
