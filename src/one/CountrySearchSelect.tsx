@@ -48,9 +48,9 @@ type Common = {
 type Single = Common & { multiple?: false; value: string; onChange: (code: string) => void };
 type Multi = Common & { multiple: true; value: string[]; onChange: (codes: string[]) => void };
 
-function Flag({ code }: { code: string }) {
+function Flag({ code, className = 'csp-flag' }: { code: string; className?: string }) {
   const F = (Flags as Record<string, (p: { title?: string }) => ReactNode>)[code];
-  return <span className="csp-flag" aria-hidden>{F ? <F /> : null}</span>;
+  return <span className={className} aria-hidden>{F ? <F /> : null}</span>;
 }
 
 type Item = { id: string; code: string; group: number };
@@ -164,7 +164,7 @@ export function CountrySearchSelect(props: Single | Multi) {
     aria-haspopup="dialog" aria-expanded={open} aria-label={`${label} : ${summary}`}
     onClick={() => (open ? setOpen(false) : openPicker())} onKeyDown={onTriggerKey}
   >
-    {!props.multiple && names[0] ? <Flag code={names[0].code} /> : null}
+    {!props.multiple && names[0] ? <Flag code={names[0].code} className={variant === 'pill' ? 'c5-flag-sm' : 'csp-flag'} /> : null}
     {variant === 'pill' ? <span className="c5-pill-name">{summary}</span> : <span className={`csp-value${names.length ? '' : ' csp-placeholder'}`}>{kind === 'phone' && names[0] ? `+${names[0].dial} · ` : ''}{summary}</span>}
     {variant === 'field' && <ChevronDown size={16} className="csp-chev" aria-hidden />}
   </button>;
