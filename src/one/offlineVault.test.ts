@@ -12,9 +12,9 @@ beforeEach(async () => { await __resetVaultForTests(); indexedDB.deleteDatabase(
 describe('chiffrement du coffre', () => {
   it('chiffre et déchiffre, refuse une autre AAD (autre compte)', async () => {
     const key = await deriveKey(PASS, new Uint8Array(16), 1000);
-    const box = await seal(key, { x: 1 }, aad(A, BIZ, 'op:1'));
-    expect(box.ct).not.toContain('x');
-    expect(await open(key, box, aad(A, BIZ, 'op:1'))).toEqual({ x: 1 });
+    const box = await seal(key, { secret: 'Atelier des Lagunes' }, aad(A, BIZ, 'op:1'));
+    expect(atob(box.ct)).not.toContain('Atelier');
+    expect(await open(key, box, aad(A, BIZ, 'op:1'))).toEqual({ secret: 'Atelier des Lagunes' });
     await expect(open(key, box, aad(B, BIZ, 'op:1'))).rejects.toBeTruthy();
   });
 });
