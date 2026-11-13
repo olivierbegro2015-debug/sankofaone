@@ -147,35 +147,35 @@ export async function storeOfflineSnapshot(userId: string, path: string, data: u
   const source = data && typeof data === 'object' ? data as Record<string, unknown> : {};
   let safe: unknown;
   if (path === '/v2/session') {
-    const businesses = Array.isArray(source.businesses) ? source.businesses : [];
+    const businesses = Array.isArray(source['businesses']) ? source['businesses'] : [];
     safe = {
       user: { id: userId, name: 'Entrepreneur (hors ligne)', email: '' },
       businesses: businesses.map(b => {
         const obj = b && typeof b === 'object' ? b as Record<string, unknown> : {};
-        return { id: obj.id, name: obj.name, legalForm: obj.legalForm, country: obj.country,
-          activity: obj.activity, city: obj.city, status: obj.status, role: obj.role,
-          initialIntent: obj.initialIntent };
+        return { id: obj['id'], name: obj['name'], legalForm: obj['legalForm'], country: obj['country'],
+          activity: obj['activity'], city: obj['city'], status: obj['status'], role: obj['role'],
+          initialIntent: obj['initialIntent'] };
       }),
       mode: 'development', isAdmin: false, isPartner: false,
     };
   } else {
-    const b = source.business && typeof source.business === 'object' ? source.business as Record<string, unknown> : {};
+    const b = source['business'] && typeof source['business'] === 'object' ? source['business'] as Record<string, unknown> : {};
     safe = {
-      business: { id: b.id, name: b.name, legalForm: b.legalForm, country: b.country,
-        activity: b.activity, city: b.city, status: b.status, role: b.role, initialIntent: b.initialIntent },
+      business: { id: b['id'], name: b['name'], legalForm: b['legalForm'], country: b['country'],
+        activity: b['activity'], city: b['city'], status: b['status'], role: b['role'], initialIntent: b['initialIntent'] },
       // Only editable non-sensitive draft fields. Never cache personal identity or document content.
-      records: (Array.isArray(source.records) ? source.records : []).filter(r => {
+      records: (Array.isArray(source['records']) ? source['records'] : []).filter(r => {
         const v = r && typeof r === 'object' ? r as Record<string, unknown> : {};
-        return v.kind === 'formalizations' && v.status === 'DRAFT';
+        return v['kind'] === 'formalizations' && v['status'] === 'DRAFT';
       }).map(r => {
         const v = r as Record<string, unknown>;
-        const d = v.data && typeof v.data === 'object' ? v.data as Record<string, unknown> : {};
-        return { id: v.id, businessId: v.businessId, kind: 'formalizations', title: v.title,
-          status: 'DRAFT', createdAt: v.createdAt, updatedAt: v.updatedAt, revision: v.revision,
-          data: { companyName: typeof d.companyName === 'string' ? d.companyName : '',
-            activity: typeof d.activity === 'string' ? d.activity : '',
-            address: typeof d.address === 'string' ? d.address : '',
-            legalForm: typeof d.legalForm === 'string' ? d.legalForm : '' } };
+        const d = v['data'] && typeof v['data'] === 'object' ? v['data'] as Record<string, unknown> : {};
+        return { id: v['id'], businessId: v['business']Id, kind: 'formalizations', title: v['title'],
+          status: 'DRAFT', createdAt: v['createdAt'], updatedAt: v['updatedAt'], revision: v['revision'],
+          data: { companyName: typeof d['companyName'] === 'string' ? d['companyName'] : '',
+            activity: typeof d['activity'] === 'string' ? d['activity'] : '',
+            address: typeof d['address'] === 'string' ? d['address'] : '',
+            legalForm: typeof d['legalForm'] === 'string' ? d['legalForm'] : '' } };
       }),
       documents: [], audit: [], connectors: [], journal: [],
     };
