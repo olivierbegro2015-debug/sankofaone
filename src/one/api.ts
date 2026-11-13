@@ -59,19 +59,22 @@ export function invalidateApiCache() { reads.clear(); }
 /** Appel brut : renvoie statut, code et détails structurés sans lever d'erreur métier. */
 export async function rawCall(method: string, path: string, body?: unknown) {
   await userScope();
-  if (method !== 'GET') reads.clear();
-  return sankofaApi({ data: { method, path, body } }) as Promise<{ ok: true; result: unknown } | { ok: false; status: number; code?: string; message: string; details?: unknown }>;
+  if (method === 'GET') return sankofaApi({ data: { method, path, body } }) as Promise<{ ok: true; result: unknown } | { ok: false; status: number; code?: string; message: string; details?: unknown }>;
+  reads.clear();
+  try { return await (sankofaApi({ data: { method, path, body } }) as Promise<{ ok: true; result: unknown } | { ok: false; status: number; code?: string; message: string; details?: unknown }>); }
+  finally { reads.clear(); }
 }
 
 /** Same call shape as the original app; routes to the secure server function. */
-export async function request<T>(path: string, options: { method?: string; body?: string } = {}): Promise<T> {
+/** `fresh` : ignore la mémoire (lecture après une action faite par un autre canal, ex. signature ou partage). */
+export async function request<T>(path: string, options: { method?: string; body?: string; fresh?: boolean } = {}): Promise<T> {
   const method = options.method ?? 'GET';
   const body = options.body ? JSON.parse(options.body) : undefined;
   const user = await userScope();
   if (user !== readsOwner) { reads.clear(); readsOwner = user; }
-  if (method !== 'GET') reads.clear();
+  if (method !== 'GET') { reads.clear(); try { return await send<T>(method, path, body); } finally { reads.clear(); } }
   if (isCacheableRead(method, path) && !offlineNow()) {
-    const hit = reads.get(path);
+    const hit = options.fresh ? undefined : reads.get(path);
     if (hit?.pending) return hit.pending as Promise<T>;
     if (hit && Date.now() - hit.at < READ_TTL_MS) return hit.value as T;
     const pending = send<T>(method, path, body);
