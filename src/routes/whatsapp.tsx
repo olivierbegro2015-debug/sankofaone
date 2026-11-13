@@ -6,9 +6,10 @@ import { SiteFooter } from '@/one/SiteFooter';
 import { COMPANY } from '@/one/legal';
 import { COUNTRIES } from '@/one/countries';
 import { L } from '@/one/appI18n';
+import { whatsappChannelStatus } from '@/one/whatsapp.functions';
 
 const TITLE = 'Sankofa One sur WhatsApp Business';
-const DESCRIPTION = 'Aperçu du futur parcours WhatsApp Business de Sankofa One : reprendre ton dossier et retrouver tes documents depuis ton téléphone.';
+const DESCRIPTION = 'Sankofa One sur WhatsApp Business : formaliser ton activité, suivre ton dossier et parler à un conseiller depuis ton téléphone.';
 
 export const Route = createFileRoute('/whatsapp')({
   head: () => ({
@@ -24,11 +25,27 @@ export const Route = createFileRoute('/whatsapp')({
   component: WhatsAppPreview,
 });
 
-// P19 — static preview only: no message is sent and no WhatsApp Business API is connected.
+// Real wa.me entry only when Meta confirms the number is live on the Cloud API; otherwise honest preview + fallback.
 function WhatsAppPreview() {
   const { lang, setLang } = useUiLang();
   const [country, setCountry] = useState('CI');
+  const [live, setLive] = useState<{ operational: boolean; number: string } | null>(null);
   useEffect(() => { try { const s = sessionStorage.getItem('sankofa.country'); if (s && COUNTRIES.some(c => c.code === s)) setCountry(s); } catch { /* ignore */ } }, []);
+  useEffect(() => { void whatsappChannelStatus().then(setLive).catch(() => setLive({ operational: false, number: '' })); }, []);
+  if (live?.operational && live.number) {
+    const href = `https://wa.me/${live.number}?text=${encodeURIComponent('Bonjour')}`;
+    return <C5Shell active="djeli" country={country} onNav={id => publicNav(id, country)} lang={lang} setLang={setLang} footer={<div className="c5-footer-wrap"><SiteFooter /></div>}>
+      <C5Head eyebrow="WhatsApp Business" title={L('Sankofa One sur WhatsApp')} sub={L('Écris « bonjour » et réponds avec un chiffre.')} />
+      <div className="c5-chat" aria-label={L('Conversation WhatsApp')}>
+        <div className="c5-bubble">{L('Bonjour')}</div>
+        <div className="c5-bubble me">{L('Réponds avec un chiffre :')}<br />1 · {L('Formaliser mon activité')}<br />2 · {L('Suivre mon dossier')}<br />3 · {L('Parler à un conseiller')}<br /><small>{L('Écris STOP pour ne plus recevoir de messages.')}</small></div>
+      </div>
+      <section className="c5-panel">
+        <div className="c5-actions"><a className="c5-btn" href={href} target="_blank" rel="noopener noreferrer">{L('Ouvrir WhatsApp')} ↗</a><a className="c5-btn secondary" href="/?mode=signin#acces">{L('Reprendre mon dossier en ligne')}</a></div>
+        <p className="c5-note">{L('Pour suivre ton dossier sur WhatsApp, relie d’abord ton numéro dans Paramètres → WhatsApp.')}</p>
+      </section>
+    </C5Shell>;
+  }
   return <C5Shell active="djeli" country={country} onNav={id => publicNav(id, country)} lang={lang} setLang={setLang} footer={<div className="c5-footer-wrap"><SiteFooter /></div>}>
     <C5Head eyebrow="WhatsApp Business" title={L('Reprends ton dossier depuis WhatsApp')} sub={L('Aperçu du futur parcours. Le canal officiel sera activé seulement après validation du compte WhatsApp Business.')} />
     <div className="c5-chat" aria-label={L('Aperçu de conversation')}>
