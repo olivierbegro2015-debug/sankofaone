@@ -11,6 +11,7 @@ import { StaffFormalization } from './StaffFormalization';
 import { AdminPartners } from './AdminPartners';
 import { AuthChannelAdmin } from './WhatsAppSecurity';
 import { AdminIntegrations } from './AdminIntegrations';
+import { AdminWhatsApp } from './AdminWhatsApp';
 import { AdminSupervision } from './AdminSupervision';
 import { C5Head, CountryFlag } from './v5/Shell';
 import { dossierReference } from './v5/track';
@@ -53,12 +54,12 @@ export function AdminView() {
     finally { setPending(null); }
   };
 
-  const [tab, setTab] = useState<'queue' | 'packs' | 'stats' | 'funnel' | 'matrix' | 'partners' | 'security' | 'supervision' | 'integrations'>('queue');
+  const [tab, setTab] = useState<'queue' | 'packs' | 'stats' | 'funnel' | 'matrix' | 'partners' | 'security' | 'supervision' | 'integrations' | 'whatsapp'>('queue');
   const [filter, setFilter] = useState<QueueBucket | 'ALL'>('ALL');
   const active = queue.filter(i => classify(i) !== 'DONE');
   const count = counters(queue);
   const shown = (filter === 'ALL' ? active : queue.filter(i => classify(i) === filter));
-  const tabs = [['queue', 'File des dossiers'], ['packs', 'Packs pays'], ['stats', 'Statistiques'], ['funnel', 'Entonnoir'], ['matrix', 'Pays × services'], ['partners', 'Partenaires'], ['supervision', 'Supervision'], ['integrations', 'Connexions & API'], ['security', 'Sécurité WhatsApp']] as const;
+  const tabs = [['queue', 'File des dossiers'], ['packs', 'Packs pays'], ['stats', 'Statistiques'], ['funnel', 'Entonnoir'], ['matrix', 'Pays × services'], ['partners', 'Partenaires'], ['supervision', 'Supervision'], ['integrations', 'Connexions & API'], ['whatsapp', 'WhatsApp Business'], ['security', 'Sécurité WhatsApp']] as const;
 
   return <section className="c5-bo" aria-label="Administration Legalis Africa">
     <C5Head eyebrow={L('Back-office · Legalis Africa')} title={tab === 'packs' ? L('Packs pays — 54 pays') : L('Centre opérateur')} sub={tab === 'packs' ? L('Les règles nationales sont activées seulement après validation juridique, sources officielles et version datée.') : L('Les dossiers sont classés par priorité, pays et niveau de vérification.')} />
@@ -126,5 +127,6 @@ export function AdminView() {
     {tab === 'security' && <AuthChannelAdmin />}
     {tab === 'supervision' && <AdminSupervision />}
     {tab === 'integrations' && <AdminIntegrations />}
+    {tab === 'whatsapp' && <AdminWhatsApp />}
   </section>;
 }
