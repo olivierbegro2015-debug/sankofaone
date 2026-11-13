@@ -22,6 +22,6 @@ describe('statuts de revue des contrats (REC-024, REC-025)', () => {
   it('brouillon, revue en attente et signature ont chacun leur statut', () => {
     expect(contractReview({ status: 'DRAFT', data: {} }).state).toBe('AUTO_GENERATED_DRAFT');
     expect(contractReview({ status: 'IN_REVIEW', data: {} }).state).toBe('AWAITING_HUMAN_REVIEW');
-    expect(contractReview({ status: 'APPROVED', data: { signedDocumentId: 'd1' } }).state).toBe('SIGNED');
+    expect(contractReview({ status: 'APPROVED', data: { signedAt: '2026-11-13T10:00:00Z' } }).state).toBe('SIGNED');
   });
 });
