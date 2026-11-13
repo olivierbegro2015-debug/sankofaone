@@ -190,15 +190,15 @@ function b64encode(bytes: Uint8Array): string { let s = ''; for (let i = 0; i < 
 
 export function createEngine(db: SupabaseClient<any>, actor: Actor) {
   const q = async <T>(p: PromiseLike<{ data: T; error: any }>): Promise<T> => { const { data, error } = await p; if (error) { console.error('db error', error.message); fail(500, 'INTERNAL_ERROR', 'Une erreur interne empêche cette opération.'); } return data; };
-  const audit = async (businessId: string, action: string, targetId: string) => {
-    const prev = await q(db.from('audit').select('hash').eq('business_id', businessId).order('seq', { ascending: false }).limit(1).maybeSingle());
-    const event = { id: crypto.randomUUID(), businessId, actor: actor.name, action, targetId, createdAt: now() };
-    const previousHash = String((prev as Row | null)?.hash ?? 'GENESIS');
-    const hash = await sha(JSON.stringify({ ...event, previousHash }));
-    await q(db.from('audit').insert({ id: event.id, business_id: businessId, actor: actor.name, action, target_id: targetId, created_at: event.createdAt, previous_hash: previousHash, hash }));
-    const alert = alertFor(action);
-    if (alert) await notifyOwners(businessId, alert.title, alert.body);
+  // The audit_chain_serial trigger locks the business, reads the previous hash and computes the chained hash itself,
+  // so no prior read is needed; several events go in one ordered insert (each row chains onto the previous one).
+  const auditMany = async (businessId: string, events: { action: string; targetId: string }[]) => {
+    if (!events.length) return;
+    const at = Date.now();
+    await q(db.from('audit').insert(events.map((e, i) => ({ id: crypto.randomUUID(), business_id: businessId, actor: actor.name, action: e.action, target_id: e.targetId, created_at: new Date(at + i).toISOString(), previous_hash: 'GENESIS', hash: 'PENDING' }))));
+    for (const e of events) { const alert = alertFor(e.action); if (alert) await notifyOwners(businessId, alert.title, alert.body); }
   };
+  const audit = (businessId: string, action: string, targetId: string) => auditMany(businessId, [{ action, targetId }]);
   const businessesFor = async (): Promise<Business[]> => {
     const rows = await q(db.from('memberships').select('role, businesses(*)').eq('user_id', actor.id)) as Row[];
     return rows.filter(r => r.businesses).map(r => toBusiness(r.businesses, r.role)).sort((a, b) => a.name.localeCompare(b.name));
@@ -235,9 +235,12 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
   const toTaxProfile = (r: Row | null): TaxProfile => r ? { status: r.status, taxpayerId: r.taxpayer_id, regime: r.tax_regime, center: r.tax_center, effectiveOn: r.effective_on, evidenceDocumentId: r.evidence_document_id, reviewNote: r.review_note, reviewedAt: r.reviewed_at, revision: r.revision } : EMPTY_TAX_PROFILE;
 
   async function session(): Promise<Session> {
-    const { data: isAdmin } = await db.rpc('has_role', { _user_id: actor.id, _role: 'admin' });
-    const partner = await q(db.from('partner_applications').select('status').eq('user_id', actor.id).maybeSingle()) as Row | null;
-    return { user: actor, businesses: await businessesFor(), mode: 'development', isAdmin: Boolean(isAdmin), isPartner: partner?.status === 'APPROVED' };
+    const [{ data: isAdmin }, partner, businesses] = await Promise.all([
+      db.rpc('has_role', { _user_id: actor.id, _role: 'admin' }),
+      q(db.from('partner_applications').select('status').eq('user_id', actor.id).maybeSingle()) as Promise<Row | null>,
+      businessesFor(),
+    ]);
+    return { user: actor, businesses, mode: 'development', isAdmin: Boolean(isAdmin), isPartner: partner?.status === 'APPROVED' };
   }
 
   /** In-app notification to the owners; with `alert`, also a WhatsApp alert for clients who enabled that module. */
@@ -502,6 +505,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
     if (parts[0] === 'admin') {
       const { data: isAdmin } = await db.rpc('has_role', { _user_id: actor.id, _role: 'admin' });
       if (!isAdmin) fail(403, 'FORBIDDEN', 'Accès réservé à l’équipe Legalis Africa.');
+      // Rôle vérifié avant toute lecture de table (aucune donnée lue pour un non-administrateur).
       const scopeRows = await q(db.from('admin_scopes').select('scope').eq('user_id', actor.id)) as Row[];
       const scope = adminScope(scopeRows.map(r => String(r.scope)));
       if (!scope.global && !scope.countries.length) fail(403, 'FORBIDDEN', 'Aucun pays n’est attribué à ce compte administrateur.');
@@ -615,12 +619,12 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         return INTEGRATIONS.map(i => ({ id: i.id, state: integrationState(i, present) }));
       }
       if (parts[1] === 'overview' && method === 'GET') {
-        return {
-          businesses: await count('businesses'),
-          users: await count('profiles'),
-          inReview: await count('records', x => x.eq('status', 'IN_REVIEW')),
-          generated: await count('documents', x => x.eq('category', 'Formalisation')),
-        };
+        const [businesses, users, inReview, generated] = await Promise.all([
+          count('businesses'), count('profiles'),
+          count('records', x => x.eq('status', 'IN_REVIEW')),
+          count('documents', x => x.eq('category', 'Formalisation')),
+        ]);
+        return { businesses, users, inReview, generated };
       }
       const loadFunnel = async () => {
         let ev = db.from('funnel_events').select('correlation_id, event, channel, country, intent, is_test').limit(50000);
@@ -1573,11 +1577,18 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
           generated.push({ id: await generateEntreprenantSummary(db, business, { ...draft, data: fields }), action: 'ENTREPRENANT_SUMMARY_GENERATED' });
           generated.push({ id: current.id, action: fields.transmissionConsent === true ? 'ENTREPRENANT_TRANSMISSION_CONSENT_GIVEN' : 'ENTREPRENANT_TRANSMISSION_CONSENT_REFUSED' });
         } else if (kind === 'formalizations') {
-          generated.push({ id: await generateFormalizationDossier(db, business, draft, actor.name), action: 'FORMALIZATION_DOSSIER_GENERATED' });
-          if (business.country === 'CI') for (const id of await generateCepiciPack(db, business, draft)) generated.push({ id, action: 'CEPICI_DRAFT_GENERATED' });
+          // Les trois familles de documents sont produites en même temps (ordre du journal conservé).
           const { autoActsCountry } = await import('./nationalLaw');
-          if (autoActsCountry(business.country)) { const { generateLibraryPack } = await import('./libraryPack.server'); for (const id of await generateLibraryPack(db, business, draft, actor.name)) generated.push({ id, action: 'LIBRARY_DRAFT_GENERATED' }); }
-          else { const { globalActsCountry } = await import('./globalLaw'); if (globalActsCountry(business.country)) { const { generateGlobalPack } = await import('./globalPack.server'); for (const id of await generateGlobalPack(db, business, draft, actor.name)) generated.push({ id, action: 'NATIONAL_DRAFT_GENERATED' }); } }
+          const { globalActsCountry } = await import('./globalLaw');
+          const tag = (action: string) => (ids: string[]) => ids.map(id => ({ id, action }));
+          const groups = await Promise.all([
+            generateFormalizationDossier(db, business, draft, actor.name).then(id => [{ id, action: 'FORMALIZATION_DOSSIER_GENERATED' }]),
+            business.country === 'CI' ? generateCepiciPack(db, business, draft).then(tag('CEPICI_DRAFT_GENERATED')) : Promise.resolve([]),
+            autoActsCountry(business.country) ? import('./libraryPack.server').then(m => m.generateLibraryPack(db, business, draft, actor.name)).then(tag('LIBRARY_DRAFT_GENERATED'))
+              : globalActsCountry(business.country) ? import('./globalPack.server').then(m => m.generateGlobalPack(db, business, draft, actor.name)).then(tag('NATIONAL_DRAFT_GENERATED'))
+              : Promise.resolve([]),
+          ]);
+          generated.push(...groups.flat());
         }
       }
       // Validation automatique (revue humaine minimale) : contrats issus d'un modèle versionné complet et factures contrôlées ; Legalis Africa contrôle a posteriori par sondage.
@@ -1594,13 +1605,16 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
         await notifyOwners(bid, `« ${title} » : ${statusFr[finalStatus] ?? finalStatus}`, `Le statut de ton dossier a été mis à jour dans ton espace Sankofa One.`, kind === 'formalizations' ? { type: 'dossier_update', params: [title, statusFr[finalStatus] ?? finalStatus], key: `${current.id}:${current.revision}:${finalStatus}` } : undefined);
       }
       if (kind === 'contracts' && status === 'IN_REVIEW' && current.status !== 'IN_REVIEW') {
-        for (const doc of generated) await audit(bid, doc.action, doc.id);
+        await auditMany(bid, generated.map(doc => ({ action: doc.action, targetId: doc.id })));
         await notifyOwners(bid, 'Ton contrat est rédigé', 'Le contrat PDF est validé automatiquement et prêt à signer dans ton coffre.', { type: 'contract_ready', params: [title], key: `${current.id}:${current.revision}:contract` });
       }
       if (kind === 'formalizations' && status === 'IN_REVIEW' && current.status !== 'IN_REVIEW') {
-        for (const doc of generated) await audit(bid, doc.action, doc.id);
-        { const { sendDossierReceived } = await import('./email/activityEmails.server'); await sendDossierReceived(db, business, { id: current.id, title, revision: current.revision }); }
-        await notifyOwners(bid, 'Ton dossier de formalisation est prêt', 'Le dossier PDF généré automatiquement est disponible dans ton coffre de documents.', { type: 'documents_ready', params: [title], key: `${current.id}:${current.revision}:pack` });
+        await auditMany(bid, generated.map(doc => ({ action: doc.action, targetId: doc.id })));
+        const { sendDossierReceived } = await import('./email/activityEmails.server');
+        await Promise.all([
+          sendDossierReceived(db, business, { id: current.id, title, revision: current.revision }),
+          notifyOwners(bid, 'Ton dossier de formalisation est prêt', 'Le dossier PDF généré automatiquement est disponible dans ton coffre de documents.', { type: 'documents_ready', params: [title], key: `${current.id}:${current.revision}:pack` }),
+        ]);
       }
       return toRecord(row as Row);
     }

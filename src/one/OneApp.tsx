@@ -1,7 +1,7 @@
 // @ts-nocheck -- ported from the original codebase, which used a looser TypeScript config
 import { PublicProfileCard } from './PublicProfileCard';
 import { ReferralCard } from './ReferralCard';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { LockKeyhole, ArrowDownToLine, ArrowRight, Bell, BookOpen, BriefcaseBusiness, Building2, CalendarDays, Check, ChevronDown, ChevronRight, CircleHelp, CirclePlus, Clock3, FileCheck2, FileText, FolderClosed, Handshake, LayoutDashboard, Menu, MessageCircle, Plus, Search, ShieldCheck, Sparkles, TrendingUp, Wallet, X , LogOut } from 'lucide-react';
 import type { Business, NotificationItem, RecordItem, ResourceKind, Session, Space, Workspace } from './types';
 import { KIND_LABELS, STATUS_LABELS } from './types';
@@ -23,7 +23,9 @@ import { RecordsView } from './RecordsView';
 import { LedgerView } from './LedgerView';
 import { DocumentsView } from './DocumentsView';
 import { ActivityView, SettingsView } from './SettingsView';
-import { AdminView } from './AdminView';
+// Back-office chargé à part (réservé à l'équipe) et préchargé dès qu'un compte staff est reconnu.
+const loadAdminView = () => import('./AdminView');
+const AdminView = lazy(() => loadAdminView().then(m => ({ default: m.AdminView })));
 import { DjeliChat } from './Djeli';
 import { TaxPortalLinks } from './TaxPortalLinks';
 import './one.css';
@@ -124,27 +126,35 @@ export default function OneApp() {
   }, []);
   useEffect(() => {
     let live = true;
+    // INITIAL_SESSION puis SIGNED_IN arrivent souvent ensemble au démarrage : un seul chargement par compte.
+    let loadedFor: string | null = null;
     const load = async (signedIn: boolean) => {
       if (!signedIn) { clearOfflinePrivateData(); lockVault(); if (live) { setSession(null); setWaGate(null); setWorkspace(null); setActiveId(''); setInitializing(false); } return; }
       try {
         const sec = await authSecurityStatus().catch(() => null);
-        if (sec?.whatsapp.active && !sec.sessionVerified) { if (live) { setWaGate({ phone: sec.whatsapp.phone }); setInitializing(false); } return; }
+        if (sec?.whatsapp.active && !sec.sessionVerified) { loadedFor = null; if (live) { setWaGate({ phone: sec.whatsapp.phone }); setInitializing(false); } return; }
         if (live) setWaGate(null);
         const data = await request<Session>('/v2/session'); if (live) { setSession(data); setActiveId(p => data.businesses.some(b => b.id === p) ? p : data.businesses[0]?.id || ''); } }
-      catch { if (live) setSession(null); }
+      catch { loadedFor = null; if (live) setSession(null); }
       finally { if (live) setInitializing(false); }
     };
     const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
-      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'INITIAL_SESSION') setTimeout(() => void load(Boolean(s)), 0);
+      if (event !== 'SIGNED_IN' && event !== 'SIGNED_OUT' && event !== 'INITIAL_SESSION') return;
+      const uid = s?.user.id ?? '';
+      if (uid && uid === loadedFor) return;
+      loadedFor = uid || null;
+      setTimeout(() => void load(Boolean(s)), 0);
     });
-    return () => { live = false; sub.subscription.unsubscribe(); };
+    const forget = () => { loadedFor = null; };
+    addEventListener('one:session-expired', forget);
+    return () => { live = false; sub.subscription.unsubscribe(); removeEventListener('one:session-expired', forget); };
   }, []);
   const refresh = useCallback(async () => {
     if (!activeId) return;
     const run = ++revision.current;
     setLoading(true); setError('');
     try {
-      const data = await request<Workspace>(`/v2/businesses/${activeId}/workspace`);
+      const data = await request<Workspace>(`/v2/businesses/${activeId}/workspace`, { fresh: true });
       if (activeRef.current === activeId && run === revision.current) setWorkspace(data);
     } catch (e) {
       if (activeRef.current === activeId && run === revision.current) setError((e as Error).message);
@@ -160,6 +170,7 @@ export default function OneApp() {
     return () => removeEventListener('hashchange', onHash);
   }, []);
   useEffect(() => { if (session) void request<NotificationItem[]>('/v2/notifications').then(setNotes).catch(() => {}); }, [session]);
+  useEffect(() => { if (session?.isAdmin) void loadAdminView().catch(() => {}); }, [session?.isAdmin]);
   useEffect(() => {
     if (!notifications || !session) return;
     void request<NotificationItem[]>('/v2/notifications').then(setNotes).catch(() => {});
@@ -242,6 +253,7 @@ export default function OneApp() {
     {space === 'countries' ? <section className="c5-panel"><C5Head eyebrow={L('54 pays africains')} title={L('Dans quel pays souhaites-tu créer ton entreprise ?')} /><div className="c5-actions"><CountryMenu country={country} /></div></section>
     : space === 'djeli' ? <DjeliSpace country={country} name={djeliName} signedIn onIntent={t => go(t)} />
     : space === 'partner' && !addingBusiness ? <><C5Head eyebrow={L('Réseau de partenaires')} title={L("Espace partenaire")} sub={L("Crée et accompagne les entreprises de tes clients avec Sankofa One.")} /><PartnerView onCreateClient={() => setAddingBusiness(true)} onOpenClient={id => { setActiveId(id); go('home'); }} /></>
+    : space === 'admin' && session.isAdmin ? <Suspense fallback={<div className="c5-panel" role="status">{L('Chargement du back-office…')}</div>}><AdminView /></Suspense>
     : !business || addingBusiness ? <FirstBusiness onCreated={async id => { setAddingBusiness(false); await loadSession(); setActiveId(id); go('create'); }} />
     : !current ? <div className="c5-panel" role="status">{error ? L("Les données ne sont pas disponibles.") : L("Chargement de ton entreprise…")}</div> : <>
       {space === 'home' && (() => {
@@ -314,7 +326,6 @@ export default function OneApp() {
         <div className="c5-cards"><C5Card icon={Clock3} title={L('Activité')} text={L('Journal horodaté de ton entreprise.')} onOpen={() => go('activity')} /><C5Card icon={Handshake} title={L('Espace partenaire')} text={L('Accompagne les entreprises de tes clients.')} onOpen={() => go('partner')} /><C5Card icon={CircleHelp} title={L('Assistance')} text={L('Experts, rendez-vous et demandes.')} onOpen={() => go('support')} /><C5Card icon={MessageCircle} title="WhatsApp" text={L('Aperçu du parcours WhatsApp Business.')} onOpen={() => { window.location.href = '/whatsapp'; }} /></div>
         <ThemePicker />
         <Subscriptions country={business.country} businessId={business.id} /><ReferralCard /><PublicProfileCard key={'pp'+business.id} business={business} />{business.role === 'OWNER' && <BusinessShop key={'shop'+business.id} businessId={business.id} />}<SettingsView key={activeId} session={session} business={business} connectors={current.connectors} onBusinessCreated={async id => { await loadSession(); setActiveId(id); }} onLogout={() => void logout()} /></>}
-      {space === 'admin' && session.isAdmin && <AdminView />}
     </>}
     {dialog && business && <RecordDialog key={`${activeId}-${dialog.kind}-${dialog.item?.id || 'new'}`} kind={dialog.kind} business={business} item={dialog.item} onClose={() => setDialog(null)} onSaved={() => { setDialog(null); void refresh(); }} />}
     {loading && current && <span className="one-refresh-indicator" role="status">{L("Actualisation…")}</span>}

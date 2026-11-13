@@ -144,20 +144,19 @@ export async function generateGlobalPack(db: SupabaseClient<any>, business: Busi
   const acts = await buildGlobalActs(business.country, { company: s('companyName') ?? business.name, activity: s('activity') ?? business.activity, address: s('address'), city: s('city') ?? (business.city || undefined), capital: s('capital'), manager, soleTrader: form === 'EI', preparedBy: actorName });
   const { docxToPdf } = await import('./docxPdf.server');
   const footer = COPY[GLOBAL_LAW[business.country]!.lang].footer;
-  const ids: string[] = [];
   const store = async (name: string, bytes: Uint8Array, mime: string) => {
     const id = crypto.randomUUID(); const path = `${business.id}/${id}`;
     const up = await db.storage.from('documents').upload(path, bytes, { contentType: mime, upsert: false });
     if (up.error) throw new Error(`storage: ${up.error.message}`);
-    const { data: last } = await db.from('documents').select('version').eq('business_id', business.id).eq('name', name).order('version', { ascending: false }).limit(1).maybeSingle();
-    const { error } = await db.from('documents').insert({ id, business_id: business.id, name, category: 'Formalisation', mime_type: mime, size: bytes.length, checksum: await sha(bytes), version: Number(last?.version ?? 0) + 1, storage_path: path });
+    // Version allocated by the documents_version_serial trigger.
+    const { error } = await db.from('documents').insert({ id, business_id: business.id, name, category: 'Formalisation', mime_type: mime, size: bytes.length, checksum: await sha(bytes), version: 1, storage_path: path });
     if (error) throw new Error(`documents: ${error.message} (${GLOBAL_LAW_VERSION})`);
-    ids.push(id);
+    return id;
   };
-  for (const a of acts) {
+  // All acts (Word + PDF) are produced at the same time; the order of the returned ids is preserved.
+  const groups = await Promise.all(acts.map(async a => {
     const base = `Projet non officiel — ${a.title} — ${record.title}`.slice(0, 170);
-    await store(`${base}.docx`, a.docx, DOCX);
-    await store(`${base}.pdf`, await docxToPdf(a.docx, base, footer), 'application/pdf');
-  }
-  return ids;
+    return Promise.all([store(`${base}.docx`, a.docx, DOCX), docxToPdf(a.docx, base, footer).then(pdf => store(`${base}.pdf`, pdf, 'application/pdf'))]);
+  }));
+  return groups.flat();
 }

@@ -1,5 +1,11 @@
 # Sankofa One — Feuille de route
 
+## 13 novembre — Fluidité et automatisation du back-office
+- [x] Moins d'allers-retours serveur par écran (lectures en parallèle, demandes en double supprimées, mémoire courte).
+- [x] Back-office ouvert sans attendre les données de l'entreprise, chargé à part et préchargé pour l'équipe.
+- [x] Documents de formalisation produits en même temps à l'envoi du dossier, journal en une seule écriture.
+- [x] Back-office : tout le dossier (documents produits + pièces) téléchargé en un seul fichier ZIP.
+
 ## 12 novembre (soir)
 - [x] Plus de SMS nulle part (connexion, paramètres, textes).
 - [x] Version mobile : choix de langue visible sur téléphone, bloc pays sans débordement.

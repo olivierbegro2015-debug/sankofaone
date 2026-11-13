@@ -9,6 +9,8 @@ import { adapt, type AdaptOutput } from '../behavior/adapt';
 import { getUxPreferences } from '../v53.functions';
 
 const capKey = (userId: string) => `sankofa.adapt.resume.${userId}`;
+// Several tiles mount together: one shared read in flight per account instead of one per tile.
+const inflight = new Map<string, Promise<{ personalization: boolean }>>();
 const DAY = 864e5;
 
 export function useAdapt(userId: string, business: Business | undefined, formalization: RecordItem | undefined): AdaptOutput & { markResumeShown: () => void } {
@@ -18,7 +20,9 @@ export function useAdapt(userId: string, business: Business | undefined, formali
   useEffect(() => {
     if (!FEATURES.v53_adapt) return;
     let live = true;
-    void read().then(r => { if (live) setConsent(r.personalization); }).catch(() => {});
+    let p = inflight.get(userId);
+    if (!p) { p = read().finally(() => inflight.delete(userId)); inflight.set(userId, p); }
+    void p.then(r => { if (live) setConsent(r.personalization); }).catch(() => {});
     try { const v = Number(localStorage.getItem(capKey(userId))); if (v) setLastShown(v); } catch { /* private mode */ }
     return () => { live = false; };
   }, [userId]);

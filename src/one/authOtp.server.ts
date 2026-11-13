@@ -70,10 +70,13 @@ export async function sendWhatsAppOtp(toE164: string, code: string, lang: string
 
 /** True when the account has an active WhatsApp second factor and this session has not passed it (SMS codes are no longer offered). */
 export async function secondStepMissing(db: Db, userId: string, sessionId: string | undefined): Promise<boolean> {
-  const { data: wa } = await db.from('auth_factors').select('id').eq('user_id', userId).eq('kind', 'whatsapp').eq('status', 'active').maybeSingle();
+  // Both lookups run together: one round trip instead of two on every request.
+  const [{ data: wa }, verified] = await Promise.all([
+    db.from('auth_factors').select('id').eq('user_id', userId).eq('kind', 'whatsapp').eq('status', 'active').maybeSingle(),
+    sessionId ? db.from('sms_verified_sessions').select('session_id').eq('session_id', sessionId).eq('user_id', userId).maybeSingle().then(r => r.data) : Promise.resolve(null),
+  ]);
   if (!wa) return false;
   if (!sessionId) return true;
-  const { data: verified } = await db.from('sms_verified_sessions').select('session_id').eq('session_id', sessionId).eq('user_id', userId).maybeSingle();
   return !verified;
 }
 
