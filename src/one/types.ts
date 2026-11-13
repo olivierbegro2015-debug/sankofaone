@@ -2,7 +2,7 @@ export type Space = 'home' | 'create' | 'manage' | 'secure' | 'grow' | 'document
 export type ResourceKind = 'formalizations' | 'invoices' | 'contracts' | 'obligations' | 'financing' | 'opportunities' | 'tickets' | 'permits' | 'registry';
 export interface Business { id: string; name: string; legalForm: string; country: string; activity: string; city: string; status: string; role: 'OWNER' | 'ASSISTANT'; publicProfile?: boolean; publicDescription?: string; publicPhone?: string; initialIntent?: 'ALREADY_OPERATING' | 'NEW_ACTIVITY' | 'ALREADY_REGISTERED' | null; }
 export interface User { id: string; name: string; email: string; }
-export interface RecordItem { id: string; businessId: string; kind: ResourceKind; title: string; status: string; createdAt: string; updatedAt: string; data: Record<string, string | number | boolean>; }
+export interface RecordItem { id: string; businessId: string; kind: ResourceKind; title: string; status: string; createdAt: string; updatedAt: string; revision?: number; data: Record<string, string | number | boolean>; }
 export interface DocumentItem { id: string; businessId: string; name: string; category: string; mimeType: string; size: number; checksum: string; version: number; createdAt: string; }
 export interface AuditItem { id: string; businessId: string; actor: string; action: string; targetId: string; createdAt: string; hash: string; }
 export interface Connector { id: string; name: string; description: string; status: 'BLOCKED'; requirement: string; }
