@@ -1,7 +1,7 @@
 // @ts-nocheck -- ported from the original codebase, which used a looser TypeScript config
 import { PublicProfileCard } from './PublicProfileCard';
 import { ReferralCard } from './ReferralCard';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { LockKeyhole, ArrowDownToLine, ArrowRight, Bell, BookOpen, BriefcaseBusiness, Building2, CalendarDays, Check, ChevronDown, ChevronRight, CircleHelp, CirclePlus, Clock3, FileCheck2, FileText, FolderClosed, Handshake, LayoutDashboard, Menu, MessageCircle, Plus, Search, ShieldCheck, Sparkles, TrendingUp, Wallet, X , LogOut } from 'lucide-react';
 import type { Business, NotificationItem, RecordItem, ResourceKind, Session, Space, Workspace } from './types';
 import { KIND_LABELS, STATUS_LABELS } from './types';
@@ -39,6 +39,8 @@ import { flagBand } from './flags';
 import { Subscriptions } from './Subscriptions';
 import { activePlan, moduleAllowed, companyFormed } from './payments';
 import { OfflineBar } from './OfflineBar';
+import { OfflineAccess, OfflineCenter } from './OfflineCenter';
+import { offlineOwnerHint } from './offlineVault';
 import { registerOfflineApp } from './pwa';
 import { C5Card, C5Head, C5Shell, CountryMenu, useC5Theme, type C5Nav, type C5Theme } from './v5/Shell';
 import { DossierSteps, DossierTrack } from './v5/DossierTrack';
@@ -60,6 +62,8 @@ import { isRegistrationClaim } from './existingRegistration';
 import { SubscriptionOffer } from './Subscriptions';
 import { authSecurityStatus } from './authOtp.functions';
 import { FundingPackPanel } from './FundingPackPanel';
+
+const SimpleAccountingView = lazy(() => import('./SimpleAccounting').then(m => ({ default: m.SimpleAccounting })));
 
 const spaces = [
   { id: 'create' as const, title: 'Créer', subtitle: 'Donne vie à ton projet', description: 'De ton idée à ton dossier de création, avance étape par étape.', icon: CirclePlus, color: 'orange', tag: 'Formalisation', kind: 'formalizations' as const },
@@ -92,6 +96,8 @@ export default function OneApp() {
   const [addingBusiness, setAddingBusiness] = useState(false);
   const [kind, setKind] = useState<ResourceKind>('formalizations');
   const [ledgerOpen, setLedgerOpen] = useState(false);
+  const [simpleOpen, setSimpleOpen] = useState(true);
+  const [offlineReadOnly, setOfflineReadOnly] = useState(false);
   const [advanced, setAdvanced] = useState(false);
   const [dialog, setDialog] = useState<{ kind: ResourceKind; item?: RecordItem } | null>(null);
   const [express, setExpress] = useState<string | null>(null); // 'new', a formalization id, or null = latest dossier
@@ -126,7 +132,7 @@ export default function OneApp() {
       try {
         const sec = await authSecurityStatus().catch(() => null);
         if (sec?.whatsapp.active && !sec.sessionVerified) { if (live) { setWaGate({ phone: sec.whatsapp.phone }); setInitializing(false); } return; }
-        if (live) setWaGate(null);
+        if (live) { setWaGate(null); setOfflineReadOnly(false); }
         const data = await request<Session>('/v2/session'); if (live) { setSession(data); setActiveId(p => data.businesses.some(b => b.id === p) ? p : data.businesses[0]?.id || ''); } }
       catch { if (live) setSession(null); }
       finally { if (live) setInitializing(false); }
@@ -174,7 +180,7 @@ export default function OneApp() {
   const current = workspace?.business.id === activeId ? workspace : null;
   const openNew = (nextKind: ResourceKind) => setDialog({ kind: nextKind });
   const records = current?.records || [];
-  const formed = Boolean(session?.isAdmin) || companyFormed(records);
+  const formed = offlineReadOnly ? false : Boolean(session?.isAdmin) || companyFormed(records);
   const tasks = records.filter(r => !['CLOSED', 'WON', 'LOST', 'REVOKED'].includes(r.status));
   const matches = search.trim() ? records.filter(r => `${r.title} ${L(KIND_LABELS[r.kind] ?? String(r.kind))}`.toLocaleLowerCase('fr').includes(search.toLocaleLowerCase('fr'))) : [];
 
@@ -190,7 +196,14 @@ export default function OneApp() {
 
   if (initializing) return <div className="c5 c5-boot" role="status" aria-label="Sankofa One"><img src={sidebarLogo} alt="Sankofa One" width={1146} height={226} /></div>;
   if (waGate !== null) return <WhatsAppGate phone={waGate.phone} onLogout={() => { setWaGate(null); void supabase.auth.signOut(); }} onDone={() => { setWaGate(null); setInitializing(true); void loadSession().catch(() => setSession(null)).finally(() => setInitializing(false)); }} />;
-  if (!session) return <Welcome />;
+  if (!session) return typeof navigator !== 'undefined' && !navigator.onLine && offlineOwnerHint()
+    ? <OfflineAccess onRestore={(saved, snapshot) => {
+        setSession(saved);
+        setActiveId(snapshot?.business.id ?? saved.businesses[0]?.id ?? '');
+        setWorkspace(snapshot);
+        setOfflineReadOnly(true);
+      }} />
+    : <Welcome />;
 
   const toNav: Partial<Record<Space, C5Nav>> = { home: 'home', create: 'create', manage: 'manage', secure: 'secure', grow: 'grow', djeli: 'djeli', documents: 'dossiers', countries: 'countries', admin: 'backoffice', settings: 'settings', activity: 'settings', partner: 'partner', support: 'grow' };
   const fromNav: Record<C5Nav, Space> = { home: 'home', create: 'create', manage: 'manage', secure: 'secure', grow: 'grow', djeli: 'djeli', dossiers: 'documents', countries: 'countries', backoffice: 'admin', partner: 'partner', settings: 'settings' };
@@ -203,9 +216,9 @@ export default function OneApp() {
   const intents: Record<'manage' | 'secure' | 'grow', { head: [string, string, string]; cards: { icon: typeof FileText; title: string; text: string; open: () => void }[]; panel: [string, string] }> = {
     manage: { head: [L('Gérer'), L('Pilote ton activité au quotidien'), L('Factures, dépenses et échéances sont rangées par action utile, sans jargon comptable.')], cards: [
       { icon: FileText, title: L('Faire une facture'), text: L('Prépare une facture claire et suis son paiement.'), open: () => { openTool('invoices'); if (!locked('manage')) openNew('invoices'); } },
-      { icon: ArrowDownToLine, title: L('Enregistrer une dépense'), text: L('Ajoute un reçu et sa pièce justificative.'), open: () => openTool('ledger') },
+      { icon: ArrowDownToLine, title: L('Enregistrer une dépense'), text: L('Ajoute un reçu et sa pièce justificative.'), open: () => { setSimpleOpen(true); openTool('ledger'); } },
       { icon: CalendarDays, title: L('Mes échéances'), text: L('Retrouve tes obligations et leurs dates.'), open: () => openTool('obligations') },
-      { icon: Wallet, title: L('Ma trésorerie'), text: L('Vois tes entrées, tes sorties et ton solde.'), open: () => openTool('ledger') },
+      { icon: Wallet, title: L('Ma trésorerie'), text: L('Vois tes entrées, tes sorties et ton solde.'), open: () => { setSimpleOpen(true); openTool('ledger'); } },
     ], panel: [L('Fiscalis et SYSCOHADA'), L('Le calcul fiscal reste encadré par les règles nationales validées. Les déclarations officielles ne sont transmises qu’avec ta validation.')] },
     secure: { head: [L('Sécuriser'), L('Protège ton entreprise'), L('Contrats, vie juridique et agréments, avec un niveau de vérification clair pour chaque document.')], cards: [
       { icon: FileCheck2, title: L('Contrats'), text: L('Prépare un contrat à partir d’un modèle versionné.'), open: () => openTool('contracts') },
@@ -227,6 +240,7 @@ export default function OneApp() {
 
   return <C5Shell appClass="one-app" active={toNav[space] ?? 'home'} country={country} onNav={id => go(fromNav[id])} lang={lang} setLang={setLang} staff={Boolean(session.isAdmin)} partner={Boolean(session.isPartner)} signedIn documentsCount={current?.documents.length} business={businessSelect} onLogout={() => void logout()} hasAlerts={alerts} onAlerts={() => setNotifications(v => !v)}>
     <OfflineBar onSynced={refresh} />
+    {offlineReadOnly && <div className="one-offline" role="status">Mode hors connexion : aperçu local chiffré. Aucun dépôt, paiement, statut officiel ni validation n’est possible avant reconnexion et vérification du compte.</div>}
     {notificationPanel}
     {error && <div className="one-error" role="alert">{error} <button onClick={() => void refresh()}>{L("Réessayer")}</button></div>}
     {space === 'countries' ? <section className="c5-panel"><C5Head eyebrow={L('54 pays africains')} title={L('Dans quel pays souhaites-tu créer ton entreprise ?')} /><div className="c5-actions"><CountryMenu country={country} /></div></section>
@@ -288,12 +302,19 @@ export default function OneApp() {
           {space === 'grow' && kindForSpace(space, kind) === 'financing' && <div id="fp-panel"><FundingPackPanel business={business} userId={session.user.id} onGenerated={() => void refresh()} /></div>}
           {space === 'manage' && !ledgerOpen && kindForSpace(space, kind) === 'obligations' && <><TaxProfileCard business={current.business} documents={current.documents} /><FiscalCalendar workspace={current} /></>}
           {space === 'manage' && !ledgerOpen && kindForSpace(space, kind) === 'invoices' && <BusinessPilot workspace={current} />}
+          {space === 'manage' && ledgerOpen && <div className="c5-actions" role="group" aria-label="Mode de comptabilité">
+            <button type="button" className={simpleOpen ? 'c5-btn' : 'c5-btn secondary'} onClick={() => setSimpleOpen(true)}>Gestion simplifiée</button>
+            <button type="button" className={!simpleOpen ? 'c5-btn' : 'c5-btn secondary'} onClick={() => setSimpleOpen(false)}>Journal expert</button>
+          </div>}
           {space === 'manage' && ledgerOpen && <TreasuryCard workspace={current} />}
           {space === 'manage' && ledgerOpen && <VatDraftCard workspace={current} />}
           {space === 'secure' && kindForSpace(space, kind) === 'registry' && <CapTable workspace={current} />}
           {space === 'secure' && kindForSpace(space, kind) === 'contracts' && <ContractLibraryPanel business={business} onGenerated={() => void refresh()} />}
           {space === 'secure' && kindForSpace(space, kind) === 'contracts' && <ContractReviewPanel business={business} documents={current.documents} />}
-          {space === 'manage' && ledgerOpen ? <LedgerView key={activeId} business={business} entries={current.journal || []} documents={current.documents} onRefresh={() => void refresh()} /> : <RecordsView key={`${activeId}-${kindForSpace(space, kind)}`} kind={kindForSpace(space, kind)} business={business} items={records.filter(r => r.kind === kindForSpace(space, kind))} documents={current.documents} onRefresh={() => void refresh()} onCreate={() => openNew(kindForSpace(space, kind))} onEdit={item => setDialog({ kind: item.kind, item })} />}
+          {space === 'manage' && ledgerOpen ? (simpleOpen
+            ? <Suspense fallback={<p role="status">Chargement de la gestion simplifiée…</p>}><SimpleAccountingView key={activeId} business={business} entries={current.journal || []} documents={current.documents} onRefresh={() => void refresh()} /></Suspense>
+            : <LedgerView key={activeId} business={business} entries={current.journal || []} documents={current.documents} onRefresh={() => void refresh()} />
+          ) : <RecordsView key={`${activeId}-${kindForSpace(space, kind)}`} kind={kindForSpace(space, kind)} business={business} items={records.filter(r => r.kind === kindForSpace(space, kind))} documents={current.documents} onRefresh={() => void refresh()} onCreate={() => openNew(kindForSpace(space, kind))} onEdit={item => setDialog({ kind: item.kind, item })} />}
         </details>}
       </>}
 
@@ -303,6 +324,7 @@ export default function OneApp() {
       {space === 'settings' && <><C5Head eyebrow={L('Aide / paramètres')} title={L("Un compte, tes entreprises.")} sub={L("Retrouve ton contexte et l’état des services connectés.")} />
         <div className="c5-cards"><C5Card icon={Clock3} title={L('Activité')} text={L('Journal horodaté de ton entreprise.')} onOpen={() => go('activity')} /><C5Card icon={Handshake} title={L('Espace partenaire')} text={L('Accompagne les entreprises de tes clients.')} onOpen={() => go('partner')} /><C5Card icon={CircleHelp} title={L('Assistance')} text={L('Experts, rendez-vous et demandes.')} onOpen={() => go('support')} /><C5Card icon={MessageCircle} title="WhatsApp" text={L('Aperçu du parcours WhatsApp Business.')} onOpen={() => { window.location.href = '/whatsapp'; }} /></div>
         <ThemePicker />
+        <OfflineCenter userId={session.user.id} businessId={activeId} onSynced={() => void refresh()} />
         <Subscriptions country={business.country} /><ReferralCard /><PublicProfileCard key={'pp'+business.id} business={business} />{business.role === 'OWNER' && <BusinessShop key={'shop'+business.id} businessId={business.id} />}<SettingsView key={activeId} session={session} business={business} connectors={current.connectors} onBusinessCreated={async id => { await loadSession(); setActiveId(id); }} onLogout={() => void logout()} /></>}
       {space === 'admin' && session.isAdmin && <AdminView />}
     </>}
