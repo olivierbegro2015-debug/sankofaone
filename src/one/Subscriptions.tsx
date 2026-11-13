@@ -25,11 +25,9 @@ export function SubscriptionOffer({ onOpen }: { onOpen: () => void }) {
   </section>;
 }
 
-type Pay = { product: string; status: string; created_at: string };
 
 export function Subscriptions({ country = 'CI', businessId }: { country?: string; businessId: string }) {
   const pay = useServerFn(startPayment);
-  const [history, setHistory] = useState<Pay[]>([]);
   const [plan, setPlan] = useState<PlanId | null>(null);
   const [until, setUntil] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -41,9 +39,9 @@ export function Subscriptions({ country = 'CI', businessId }: { country?: string
   const local = currency !== 'XOF' && currency !== 'XAF';
   useEffect(() => {
     let alive = true;
-    void request<{ plan: PlanId | null; until: string | null; history: Pay[] }>(`/v2/businesses/${businessId}/subscription`)
-      .then(data => { if (alive) { setHistory(data.history); setPlan(data.plan); setUntil(data.until); } })
-      .catch(() => { if (alive) { setHistory([]); setPlan(null); setUntil(null); } });
+    void request<{ plan: PlanId | null; until: string | null }>(`/v2/businesses/${businessId}/subscription`)
+      .then(data => { if (alive) { setPlan(data.plan); setUntil(data.until); } })
+      .catch(() => { if (alive) { setPlan(null); setUntil(null); } });
     return () => { alive = false; };
   }, [businessId]);
 
