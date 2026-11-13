@@ -18,14 +18,19 @@ Statut : **non déployé**. Appliqué depuis le cahier V5.4 sur le code existant
 | Entreprenant CI | Paiement formalisation techniquement possible | Refusé côté serveur (REC-021) | payments.functions.ts |
 | Libellés | « Validé en interne » pour un contrôle automatique | « Contrôle automatique — non revu par un juriste » ; exports « non certifié FNE » / « non validé par un avocat » (REC-022, 024) | reviewStatus.ts, RecordsView.tsx, Insights.tsx |
 | Paiement hors ligne | Erreur réseau générique | Refus explicite, aucun paiement lancé (REC-017) | Subscriptions.tsx |
+| Revue des contrats | « Validé » sans distinction | Statuts projet / contrôle automatique / en attente / relu (nom, date, version) / signé ; anciennes validations sans trace = contrôle automatique (REC-024, 025) | reviewStatus.ts, RecordsView.tsx, engine.server.ts |
+| Word → PDF | PDF simplifié sans mention | Chaque page porte « Version PDF simplifiée — le fichier Word fait foi » (REC-026) | docxPdf.server.ts |
+| Échéances | Date affichée sans réserve | « Prochaine échéance (indicative, à vérifier) » (REC-027) | Insights.tsx |
+| Comptabilité hors OHADA | SYSCOHADA proposé partout | Réservé aux 17 États OHADA (écran et serveur) ; ailleurs « en préparation » (REC-028) | accountingFramework.ts, LedgerView.tsx, engine.server.ts |
+| Écrans 320 px | Débordements (barre du haut, offres, entreprenant, paramètres) | Corrigés, vérifiés sur 9 écrans (REC-039) | v5/v31.css |
 
 ## Incomplet / dépendances externes
-- REC-025 : identité, date et version de la revue humaine à afficher sur les contrats.
+- Pagination des listes de plus de 200 éléments (§16.1) et ligne « TVA selon régime » des honoraires (§15.3) : à décider avec le propriétaire (taux de TVA non fourni).
 - REC-038/039/040 : tests sur appareils réels (Samsung A-series, Android Go, WebView) — appareil physique nécessaire.
 - WhatsApp Business (Meta), JoonaPay marchand, Google Maps, CEPICI/e-TribCom : en attente côté propriétaire.
 
 ## Tests
-`bunx vitest run` : src/one/offline.test.ts, offlineVault.test.ts (IndexedDB simulée), reviewStatus.test.ts + suite existante.
+`bunx vitest run` : src/one/offline.test.ts, offlineVault.test.ts (IndexedDB simulée), reviewStatus.test.ts, accountingFramework.test.ts, subscriptionRules.test.ts + suite existante (528 tests).
 
 ## Retour arrière
 Remettre la version précédente du projet ; la table `sync_operations` et la fonction `prepare_sankofa_payment(…, p_business)` peuvent rester (inutilisées).
