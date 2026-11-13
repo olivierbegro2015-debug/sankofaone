@@ -205,6 +205,33 @@ export async function removeOfflineEdit(userId: string, id: string): Promise<voi
   await removeEntry('queue:' + id);
   window.dispatchEvent(new Event('one:offline-vault'));
 }
+/** Restricted editable non-sensitive formalization fields, saved locally until online confirmation. */
+export async function saveLocalFormalizationDraft(
+  userId: string, businessId: string, recordId: string, expectedRevision: number,
+  values: { companyName: string; activity: string; address: string }
+): Promise<void> {
+  if (![userId, businessId, recordId].every(v => /^[0-9a-f-]{36}$/i.test(v))) throw new Error('Identifiant invalide.');
+  if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0) throw new Error('Révision serveur inconnue : connecte-toi une fois avant toute préparation hors ligne.');
+  const entries = await readOfflineQueue(userId);
+  for (const old of entries.filter(e => e.recordId === recordId && e.businessId === businessId)) await removeOfflineEdit(userId, old.id);
+  const id = crypto.randomUUID(), path = `/v2/businesses/${businessId}/formalizations/${recordId}`;
+  const data = Object.fromEntries(
+    (['companyName', 'activity', 'address'] as const).map(k => [k, values[k].trim().slice(0, k === 'activity' ? 400 : 150)])
+  ) as Record<string, unknown>;
+  const edit: OfflineEdit = { id, userId, businessId, recordId, method: 'PATCH', path,
+    body: { data, expectedRevision }, at: Date.now() };
+  await saveOfflineEdit(userId, edit);
+}
+export function isSafeOfflineEdit(edit: OfflineEdit, userId: string): boolean {
+  if (edit.userId !== userId || edit.method !== 'PATCH' || !edit.id || edit.uncertain) return false;
+  const allowed = /^\/v2\/businesses\/([0-9a-f-]{36})\/formalizations\/([0-9a-f-]{36})$/i.exec(edit.path);
+  if (!allowed || allowed[1] !== edit.businessId || allowed[2] !== edit.recordId) return false;
+  if (!Number.isSafeInteger(edit.body.expectedRevision) || edit.body.expectedRevision < 0) return false;
+  return Object.keys(edit.body).every(k => ['data', 'expectedRevision'].includes(k))
+    && Object.keys(edit.body.data).every(k => ['companyName', 'activity', 'address'].includes(k))
+    && Object.values(edit.body.data).every(v => typeof v === 'string' && v.length <= 400);
+}
+
 export async function eraseOfflineVault(userId: string): Promise<void> {
   const db = await openDb();
   try {
