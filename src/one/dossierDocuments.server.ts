@@ -4,7 +4,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { DOC_PAGE_SIZE, DOSSIER_STATUSES, ilikeTerm, isGenerationAction, linkCounts, pageRange, referenceRange, type DocQuery, type DossierLink } from './dossierDocuments';
 
 type Db = SupabaseClient<any>;
-type Row = Record<string, any>;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped PostgREST rows with embedded resources
+type Row = any;
 export interface AdminScope { global: boolean; countries: string[] }
 export class ScopeError extends Error {}
 

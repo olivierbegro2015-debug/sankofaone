@@ -30,7 +30,7 @@ export const SOURCE_LABELS: Record<LinkSource, string> = { GENERATION: 'produit 
 export interface DocQuery { page: number; status: string | null; country: string | null; search: string }
 /** Normalises untrusted list filters (server side). */
 export function parseDocQuery(input: unknown): DocQuery {
-  const o = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>;
+  const o = (input && typeof input === 'object' ? input : {}) as { page?: unknown; status?: unknown; country?: unknown; search?: unknown };
   const page = Math.min(10_000, Math.max(1, Math.floor(Number(o.page)) || 1));
   const status = typeof o.status === 'string' && (DOSSIER_STATUSES as readonly string[]).includes(o.status) ? o.status : null;
   const country = typeof o.country === 'string' && /^[A-Z]{2}$/.test(o.country) ? o.country : null;

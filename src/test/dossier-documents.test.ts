@@ -63,8 +63,8 @@ function database(admin: boolean) {
         insert: (rows: any) => { inserted = Array.isArray(rows) ? rows : [rows]; return query; },
         upsert: (rows: any) => { inserted = (Array.isArray(rows) ? rows : [rows]).filter((x: any) => !tables[table]!.some(y => y.record_id === x.record_id && y.document_id === x.document_id && y.field === x.field)); return query; },
         update: () => query,
-        maybeSingle: async () => ({ data: run().data[0] ?? null, error: null }),
-        single: async () => ({ data: run().data[0], error: null }),
+        maybeSingle: async () => ({ data: (run().data ?? [])[0] ?? null, error: null }),
+        single: async () => ({ data: (run().data ?? [])[0], error: null }),
         then: (resolve: (v: unknown) => void) => Promise.resolve(run()).then(resolve),
       };
       function run() {
