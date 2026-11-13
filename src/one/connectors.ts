@@ -7,7 +7,7 @@ export type Partner = {
 };
 export const PARTNERS: Partner[] = [
   { id: 'CEPICI', name: 'CEPICI — Guichet unique', role: 'Création d’entreprise, RCCM, immatriculation', url: 'https://www.cepici.gouv.ci', urlConfirmed: true,
-    uses: ['Dépôt du dossier de création', 'Suivi du statut', 'Récupération du RCCM / IDU'], envBase: 'CEPICI_API_URL', envKey: 'CEPICI_API_KEY', agreement: 'Convention de partenariat CEPICI' },
+    uses: ['Dépôt du dossier de création', 'Suivi du statut', 'Récupération du RCCM / IDU'], envBase: 'CEPICI_API_URL', envKey: 'CEPICI_API_KEY', agreement: 'Adresse et clé d’accès à l’API fournies par le CEPICI' },
   { id: 'ETRIBCOM', name: 'e-TribCom — Tribunal de commerce d’Abidjan', role: 'RCCM : inscriptions modificatives (modification d’entreprise) au greffe', url: 'https://etribcomweb.tcabidjan.ci/', urlConfirmed: true,
     uses: ['Transmission d’une demande de modification préparée (dirigeant, siège, capital, cession, dissolution)', 'Réception des accusés, demandes de compléments et décisions du greffe'], envBase: 'ETRIBCOM_API_URL', envKey: 'ETRIBCOM_API_KEY', agreement: 'Convention avec le Tribunal de commerce d’Abidjan (aucune API publique documentée à ce jour)' },
   { id: 'EJUSTICE', name: 'e-Justice — Ministère de la Justice', role: 'Casier judiciaire, actes du tribunal de commerce', url: 'https://www.justice.gouv.ci', urlConfirmed: false,
