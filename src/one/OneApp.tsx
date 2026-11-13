@@ -124,18 +124,18 @@ export default function OneApp() {
   }, []);
   useEffect(() => {
     let live = true;
+    // INITIAL_SESSION puis SIGNED_IN arrivent souvent ensemble au démarrage : un seul chargement par compte.
+    let loadedFor: string | null = null;
     const load = async (signedIn: boolean) => {
       if (!signedIn) { clearOfflinePrivateData(); lockVault(); if (live) { setSession(null); setWaGate(null); setWorkspace(null); setActiveId(''); setInitializing(false); } return; }
       try {
         const sec = await authSecurityStatus().catch(() => null);
-        if (sec?.whatsapp.active && !sec.sessionVerified) { if (live) { setWaGate({ phone: sec.whatsapp.phone }); setInitializing(false); } return; }
+        if (sec?.whatsapp.active && !sec.sessionVerified) { loadedFor = null; if (live) { setWaGate({ phone: sec.whatsapp.phone }); setInitializing(false); } return; }
         if (live) setWaGate(null);
         const data = await request<Session>('/v2/session'); if (live) { setSession(data); setActiveId(p => data.businesses.some(b => b.id === p) ? p : data.businesses[0]?.id || ''); } }
-      catch { if (live) setSession(null); }
+      catch { loadedFor = null; if (live) setSession(null); }
       finally { if (live) setInitializing(false); }
     };
-    // INITIAL_SESSION puis SIGNED_IN arrivent souvent ensemble au démarrage : un seul chargement par compte.
-    let loadedFor: string | null = null;
     const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
       if (event !== 'SIGNED_IN' && event !== 'SIGNED_OUT' && event !== 'INITIAL_SESSION') return;
       const uid = s?.user.id ?? '';
