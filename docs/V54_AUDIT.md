@@ -25,7 +25,7 @@ Statut : **non déployé**. Appliqué depuis le cahier V5.4 sur le code existant
 | Écrans 320 px | Débordements (barre du haut, offres, entreprenant, paramètres) | Corrigés, vérifiés sur 9 écrans (REC-039) | v5/v31.css |
 
 ## Incomplet / dépendances externes
-- Pagination des listes de plus de 200 éléments (§16.1) et ligne « TVA selon régime » des honoraires (§15.3) : à décider avec le propriétaire (taux de TVA non fourni).
+- Ligne « TVA selon régime » (§15.3) : 0 % sur décision du propriétaire (SANKOFA_VAT_RATE, simulator.ts). Pagination d'affichage (§16.1) : 50 éléments par page (pagination.ts, Pager.tsx) ; le serveur renvoie encore la liste complète de l'espace de travail.
 - REC-038/039/040 : tests sur appareils réels (Samsung A-series, Android Go, WebView) — appareil physique nécessaire.
 - WhatsApp Business (Meta), JoonaPay marchand, Google Maps, CEPICI/e-TribCom : en attente côté propriétaire.
 
