@@ -1,88 +1,70 @@
 import { sankofaApi } from './api.functions';
 import { supabase } from '@/integrations/supabase/client';
 
-// Mode hors ligne : les lectures réussies sont gardées sur l'appareil ; les écritures faites
-// sans connexion sont mises en file d'attente puis envoyées dans l'ordre au retour du réseau.
-// Le serveur reste seul juge : chaque écriture rejouée repasse par les mêmes contrôles.
-const CACHE = 'one-offline-cache:';
-const QUEUE = 'one-offline-queue';
-type Queued = { id: string; userId: string; method: string; path: string; body?: unknown; at: string; uncertain?: boolean };
+// V5.4 : plus aucune copie en clair des réponses sur l'appareil et plus aucun rejeu automatique d'écritures.
+// Le travail hors connexion passe uniquement par le coffre chiffré (offlineVault.ts), activé volontairement,
+// limité aux champs non engageants d'un brouillon, et synchronisé à la demande avec contrôle serveur.
+const LEGACY_CACHE = 'one-offline-cache:';
+const LEGACY_QUEUE = 'one-offline-queue';
+export type LegacyAction = { id: string; userId: string; method: string; path: string; at: string; uncertain?: boolean };
 
-export class QueuedOffline extends Error { constructor() { super('Pas de connexion : ton action est enregistrée sur cet appareil et sera envoyée dès le retour du réseau.'); } }
+export class ApiRequestError extends Error {
+  constructor(message: string, public status: number, public code?: string, public details?: unknown) { super(message); }
+}
+/** Conservé pour compatibilité : n'est plus levé (aucune mise en file automatique). */
+export class QueuedOffline extends Error {}
 
-const isOffline = (e?: unknown) => (typeof navigator !== 'undefined' && !navigator.onLine) || e instanceof TypeError;
+const offlineNow = () => typeof navigator !== 'undefined' && !navigator.onLine;
 let activeUser = '';
-function readQueue(userId = activeUser): Queued[] { if (!userId) return []; try { return (JSON.parse(localStorage.getItem(`${QUEUE}:${userId}`) || '[]') as Queued[]).filter(q => q.userId === userId); } catch { return []; } }
-function writeQueue(q: Queued[], userId: string) { localStorage.setItem(`${QUEUE}:${userId}`, JSON.stringify(q)); window.dispatchEvent(new CustomEvent('one:queue', { detail: activeUser === userId ? q.length : 0 })); }
-export const pendingCount = () => readQueue().length;
+
+/** Retire les anciennes copies en clair (V5.3). Les anciennes actions en attente restent consultables, jamais rejouées. */
+function purgeLegacyCaches() {
+  try { for (const key of Object.keys(localStorage)) if (key.startsWith(LEGACY_CACHE) || key === LEGACY_QUEUE) localStorage.removeItem(key); } catch { /* stockage indisponible */ }
+}
 async function userScope() {
   const { data } = await supabase.auth.getSession();
   activeUser = data.session?.user.id ?? '';
-  // Retire legacy unscoped stores: they cannot safely be attributed to an account.
-  for (const key of Object.keys(localStorage)) if (key === QUEUE || key.startsWith(CACHE) && !key.startsWith(`${CACHE}user:`)) localStorage.removeItem(key);
-  if (!activeUser) throw new Error('Connecte-toi pour accéder à tes données.');
+  purgeLegacyCaches();
+  if (!activeUser) throw new ApiRequestError('Connecte-toi pour accéder à tes données.', 401);
   return activeUser;
 }
-export function clearOfflinePrivateData() {
-  for (const key of Object.keys(localStorage)) if (key.startsWith(CACHE)) localStorage.removeItem(key);
-  activeUser = '';
+export function clearOfflinePrivateData() { purgeLegacyCaches(); activeUser = ''; }
+
+/** Anciennes actions hors ligne V5.3 de ce compte : affichées pour revue, sans leur contenu, jamais renvoyées. */
+export function legacyActions(userId: string): LegacyAction[] {
+  try { return (JSON.parse(localStorage.getItem(`${LEGACY_QUEUE}:${userId}`) || '[]') as (LegacyAction & { body?: unknown })[]).filter(q => q.userId === userId).map(({ id, userId: u, method, path, at, uncertain }) => ({ id, userId: u, method, path, at, uncertain })); } catch { return []; }
+}
+export function deleteLegacyAction(userId: string, id?: string) {
+  const key = `${LEGACY_QUEUE}:${userId}`;
+  try {
+    const rest = id ? (JSON.parse(localStorage.getItem(key) || '[]') as LegacyAction[]).filter(q => q.id !== id) : [];
+    if (rest.length) localStorage.setItem(key, JSON.stringify(rest)); else localStorage.removeItem(key);
+  } catch { localStorage.removeItem(key); }
+  window.dispatchEvent(new Event('one:vault'));
 }
 
-async function call(method: string, path: string, body?: unknown) {
-  return sankofaApi({ data: { method, path, body } });
+/** Appel brut : renvoie statut, code et détails structurés sans lever d'erreur métier. */
+export async function rawCall(method: string, path: string, body?: unknown) {
+  await userScope();
+  return sankofaApi({ data: { method, path, body } }) as Promise<{ ok: true; result: unknown } | { ok: false; status: number; code?: string; message: string; details?: unknown }>;
 }
 
 /** Same call shape as the original app; routes to the secure server function. */
 export async function request<T>(path: string, options: { method?: string; body?: string } = {}): Promise<T> {
   const method = options.method ?? 'GET';
   const body = options.body ? JSON.parse(options.body) : undefined;
-  const userId = await userScope();
-  const cacheKey = `${CACHE}user:${userId}:${path}`;
-  const startedOffline = typeof navigator !== 'undefined' && !navigator.onLine;
+  await userScope();
+  if (offlineNow()) throw new ApiRequestError(method === 'GET' ? 'Pas de connexion : cette page a besoin d’Internet. Tes brouillons chiffrés restent disponibles dans « Hors connexion ».' : 'Pas de connexion : rien n’a été envoyé. Réessaie une fois connecté, ou prépare ton brouillon dans le coffre hors connexion.', 0, 'OFFLINE');
   let response;
-  try {
-    if (method !== 'GET' && isOffline()) throw new TypeError('offline');
-    response = await call(method, path, body);
-  } catch (e) {
-    if (!isOffline(e)) throw e;
-    if (method === 'GET') {
-      if (await userScope() !== userId) throw new Error('Le compte actif a changé.');
-      const cached = !path.startsWith('/v2/admin') && !path.includes('/download') ? localStorage.getItem(cacheKey) : null;
-      if (cached) return JSON.parse(cached) as T;
-      throw new Error('Pas de connexion et aucune donnée enregistrée sur cet appareil pour cette page.');
-    }
-    if (!startedOffline) throw new Error('La connexion a été interrompue. Vérifie le résultat avant de réessayer : l’action a peut-être été enregistrée.');
-    if (path.startsWith('/v2/admin') || path.endsWith('/sign')) throw new Error('Cette opération nécessite une connexion active.');
-    try { writeQueue([...readQueue(userId), { id: crypto.randomUUID(), userId, method, path, body, at: new Date().toISOString() }], userId); }
-    catch { throw new Error('Pas de connexion, et cette action est trop volumineuse pour être gardée hors ligne. Réessaie une fois connecté.'); }
-    throw new QueuedOffline();
+  try { response = await sankofaApi({ data: { method, path, body } }); }
+  catch (e) {
+    if (method === 'GET' || !(e instanceof TypeError)) throw e;
+    throw new ApiRequestError('La connexion a été interrompue. Vérifie le résultat avant de réessayer : l’action a peut-être été enregistrée.', 0, 'UNKNOWN_RESULT');
   }
   if (!response.ok) {
     if (response.status === 401) window.dispatchEvent(new Event('one:session-expired'));
-    throw new Error(response.message || `La demande a échoué (${response.status}). Réessaie.`);
+    const r = response as { status: number; code?: string; message?: string; details?: unknown };
+    throw new ApiRequestError(r.message || `La demande a échoué (${r.status}). Réessaie.`, r.status, r.code, r.details);
   }
-  if (method === 'GET' && !path.startsWith('/v2/admin') && !path.includes('/download') && await userScope() === userId) { try { localStorage.setItem(cacheKey, JSON.stringify(response.result)); } catch { /* espace plein */ } }
   return response.result as T;
-}
-
-let flushing = false;
-/** Rejoue la file d'attente ; renvoie le nombre d'actions envoyées et les erreurs refusées par le serveur. */
-export async function flushQueue(): Promise<{ sent: number; failed: string[] }> {
-  if (flushing || !navigator.onLine) return { sent: 0, failed: [] };
-  flushing = true; let sent = 0; const failed: string[] = [];
-  try {
-    const userId = await userScope();
-    for (const item of readQueue(userId)) {
-      if (await userScope() !== userId) break;
-      if (item.uncertain) { failed.push('Vérifie le résultat de l’action interrompue avant toute nouvelle tentative.'); break; }
-      try {
-        const r = await call(item.method, item.path, item.body);
-        if (!r.ok) { failed.push(r.message || `Action refusée (${r.status})`); break; }
-        sent++;
-      } catch (e) { writeQueue(readQueue(userId).map(q => q.id === item.id ? { ...q, uncertain: true } : q), userId); failed.push((e as Error).message); break; }
-      writeQueue(readQueue(userId).filter(q => q.id !== item.id), userId);
-    }
-  } finally { flushing = false; }
-  if (sent) window.dispatchEvent(new CustomEvent('one:synced', { detail: { sent, failed } }));
-  return { sent, failed };
 }
