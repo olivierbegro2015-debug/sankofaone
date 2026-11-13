@@ -6,7 +6,7 @@ type Item = { status: string; data?: Record<string, unknown> | null };
 export const AUTO_CHECK_LABEL = 'Contrôle automatique — non revu par un juriste';
 
 export function recordStatusLabel(item: Item): string {
-  if (item.status === 'APPROVED' && item.data?.autoValidated === true) return AUTO_CHECK_LABEL;
+  if (item.status === 'APPROVED' && item.data?.['autoValidated'] === true) return AUTO_CHECK_LABEL;
   return STATUS_LABELS[item.status] ?? item.status;
 }
 

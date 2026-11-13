@@ -80,7 +80,7 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
       const uid = await currentUserId();
       if (!uid || !unlockedFor(uid)) throw new Error(L('Pas de connexion. Déverrouille le coffre hors connexion (Paramètres → Hors connexion) pour préparer ce brouillon sur l’appareil.'));
       if (record.status !== 'DRAFT') throw new Error(L('Ce dossier n’est plus un brouillon : il ne peut pas être modifié hors connexion.'));
-      await saveLocalDraft({ userId: uid, businessId: business.id, recordId: record.id, baseRevision: record.revision, fields, title: record.title });
+      await saveLocalDraft({ userId: uid, businessId: business.id, recordId: record.id, baseRevision: record.revision ?? 0, fields, title: record.title });
       setNotice(L('Brouillon local chiffré enregistré sur cet appareil, non transmis. Synchronise-le au retour d’Internet.'));
       return;
     }
