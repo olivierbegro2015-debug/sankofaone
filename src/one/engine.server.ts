@@ -503,11 +503,10 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
     }
     if (parts[0] === 'admin') {
-      const [{ data: isAdmin }, scopeRows] = await Promise.all([
-        db.rpc('has_role', { _user_id: actor.id, _role: 'admin' }),
-        q(db.from('admin_scopes').select('scope').eq('user_id', actor.id)) as Promise<Row[]>,
-      ]);
+      const { data: isAdmin } = await db.rpc('has_role', { _user_id: actor.id, _role: 'admin' });
       if (!isAdmin) fail(403, 'FORBIDDEN', 'Accès réservé à l’équipe Legalis Africa.');
+      // Rôle vérifié avant toute lecture de table (aucune donnée lue pour un non-administrateur).
+      const scopeRows = await q(db.from('admin_scopes').select('scope').eq('user_id', actor.id)) as Row[];
       const scope = adminScope(scopeRows.map(r => String(r.scope)));
       if (!scope.global && !scope.countries.length) fail(403, 'FORBIDDEN', 'Aucun pays n’est attribué à ce compte administrateur.');
       const scopedIds = scope.global ? null : (await q(db.from('businesses').select('id').in('country', scope.countries)) as Row[]).map(b => b.id as string);
