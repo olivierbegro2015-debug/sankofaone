@@ -267,6 +267,13 @@
       "when": 1794566721840,
       "tag": "0037_whatsapp_last_inbound",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1794601343717,
+      "tag": "0038_email_login_codes",
+      "breakpoints": true
     }
   ]
 }
