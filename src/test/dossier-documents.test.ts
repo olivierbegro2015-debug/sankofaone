@@ -200,6 +200,7 @@ describe('regeneration, failures, reviews and manual links through the engine', 
     await expect(ci.handle('POST', `/v2/admin/formalization-documents/${uuid(5)}/generation`, {})).rejects.toMatchObject({ code: 'CONFIRMATION_REQUIRED' });
     const first = await ci.handle('POST', `/v2/admin/formalization-documents/${uuid(5)}/generation`, { confirm: true }) as any;
     expect(first).toMatchObject({ unchanged: false, created: 3 });
+    console.log('JOBS', JSON.stringify(Object.keys(tables)), JSON.stringify(tables['document_generation_jobs']));
     expect(tables['document_generation_jobs']![0]).toMatchObject({ state: 'COMPLETED', trigger: 'REGENERATION', document_ids: ['pdf-1', 'pack-1', 'lib-1'] });
     expect(tables['record_documents']!.filter(l => l.record_id === uuid(5) && l.link_source === 'GENERATION')).toHaveLength(3);
     const again = await ci.handle('POST', `/v2/admin/formalization-documents/${uuid(5)}/generation`, { confirm: true }) as any;
