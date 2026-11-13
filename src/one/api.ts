@@ -28,6 +28,8 @@ async function userScope() {
   if (!activeUser) throw new ApiRequestError('Connecte-toi pour accéder à tes données.', 401);
   return activeUser;
 }
+/** Compte connecté (vide si aucune session). */
+export async function currentUserId() { const { data } = await supabase.auth.getSession(); return data.session?.user.id ?? ''; }
 export function clearOfflinePrivateData() { purgeLegacyCaches(); activeUser = ''; }
 
 /** Anciennes actions hors ligne V5.3 de ce compte : affichées pour revue, sans leur contenu, jamais renvoyées. */
