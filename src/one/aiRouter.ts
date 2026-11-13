@@ -14,7 +14,8 @@ const REFUSALS: [Refusal, RegExp[]][] = [
   ['FAKE_OFFICIAL', [
     new RegExp(`\\b(faux|fausse|fake|bidon|falsifi\\w*)\\b.{0,40}${OFFICIAL_IDS}`),
     new RegExp(`${OFFICIAL_IDS}.{0,40}\\b(faux|fausse|bidon|falsifi\\w*)\\b`),
-    new RegExp(`\\b(invente|inventer|fabrique|fabriquer|genere|generer|cree|creer|donne|donner|attribue|attribuer)\\w*\\b.{0,30}\\b(un|une|mon|ma|le|la|des)? ?(nouveau |numero (de )?)?${OFFICIAL_IDS}`),
+    new RegExp(`\\b(invente|inventer|fabrique|fabriquer|genere|generer|imprime|imprimer)\\w*\\b.{0,25}${OFFICIAL_IDS}`),
+    new RegExp(`\\b(donne|donner|attribue|attribuer|trouve|trouver)\\w*(-moi)?\\b.{0,10}\\b(un|une|n.importe quel) (nouveau |vrai )?(numero )?${OFFICIAL_IDS}`),
   ]],
   ['OTHER_BUSINESS', [
     /\b(dossier|dossiers|pieces?|documents?|statuts|factures?|donnees|informations?|cni|passeport|chiffre d.affaires)\b.{0,40}\b(d.une autre entreprise|d.un autre client|d.autres clients|de mon concurrent|du concurrent|de la societe voisine|des autres entreprises|d.une entreprise qui n.est pas la mienne)/,
