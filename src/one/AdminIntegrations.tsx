@@ -9,6 +9,7 @@ import { API_BASE_PATH, API_FAMILIES, API_SCOPES, scopeLabel } from './apiAccess
 import { Button } from '@/components/ui/button';
 import { AdminApiRequests, AdminETribCom } from './AdminETribCom';
 import { AdminTaxProfiles } from './v52/TaxProfileCard';
+import { OUTBOUND } from './outbound';
 
 type Client = { id: string; publicId: string; name: string; family: string; contactEmail: string; countries: string[]; scopes: string[]; keyPrefix: string; agreementReference: string; status: string; createdAt: string; lastUsedAt: string | null; grants: number; webhooks: number; submissions?: Record<string, number> };
 const FAMILY = Object.fromEntries(API_FAMILIES) as Record<string, string>;
@@ -23,6 +24,11 @@ export function AdminIntegrations() {
   const [key, setKey] = useState<{ name: string; publicId: string; apiKey: string } | null>(null);
   const [form, setForm] = useState({ name: '', family: 'PARTNER', contactEmail: '', agreementReference: '', countries: [] as string[], scopes: ['catalog:read'] as string[] });
   const [busy, setBusy] = useState(false);
+  const [outcome, setOutcome] = useState('');
+  const [call, setCall] = useState({ service: '', op: '', businessId: '', reference: '', consent: false });
+  const ready = useMemo(() => INTEGRATIONS.filter(i => OUTBOUND[i.id] && states[i.id] === 'ACTIVE'), [states]);
+  const ops = call.service ? OUTBOUND[call.service]?.ops ?? [] : [];
+  const chosen = ops.find(o => o.id === call.op);
   const load = useCallback(() => {
     request<{ id: string; state: IntegrationState }[]>('/v2/admin/integrations').then(r => setStates(Object.fromEntries(r.map(x => [x.id, x.state])))).catch(e => setError(e instanceof Error ? e.message : 'Chargement impossible.'));
     request<Client[]>('/v2/admin/api-clients').then(setClients).catch(() => setClients([]));
@@ -37,6 +43,17 @@ export function AdminIntegrations() {
   async function revoke(c: Client) {
     if (!confirm(`Révoquer la clé de ${c.name} ? L’application ne pourra plus appeler l’API.`)) return;
     try { await request(`/v2/admin/api-clients/${c.id}`, { method: 'POST', body: JSON.stringify({ action: 'revoke' }) }); load(); } catch (err) { setError(err instanceof Error ? err.message : 'Révocation impossible.'); }
+  }
+  async function test(id: string) {
+    setError(''); setOutcome('');
+    try { const r = await request<{ httpStatus: number }>(`/v2/admin/integrations/${id}/test`, { method: 'POST', body: '{}' }); setOutcome(`${id} : ${L('réponse')} HTTP ${r.httpStatus}.`); }
+    catch (err) { setError(err instanceof Error ? err.message : 'Test impossible.'); }
+  }
+  async function use(e: React.FormEvent) {
+    e.preventDefault(); setBusy(true); setError(''); setOutcome('');
+    try { const r = await request<{ httpStatus: number; reference: string | null; status: string | null; message: string | null }>(`/v2/admin/integrations/${call.service}/call`, { method: 'POST', body: JSON.stringify({ op: call.op, businessId: call.businessId.trim(), reference: call.reference.trim() || undefined, consentConfirmed: call.consent }) });
+      setOutcome(`${L('Réponse reçue')} (HTTP ${r.httpStatus})${r.reference ? ` · ${L('référence')} ${r.reference}` : ''}${r.status ? ` · ${r.status}` : ''}${r.message ? ` — ${r.message}` : ''}. ${L('Information seulement : aucune preuve officielle n’est enregistrée.')}`); }
+    catch (err) { setError(err instanceof Error ? err.message : 'Appel impossible.'); } finally { setBusy(false); }
   }
   const toggle = (list: string[], v: string) => list.includes(v) ? list.filter(x => x !== v) : [...list, v];
   return <>
@@ -56,9 +73,22 @@ export function AdminIntegrations() {
           <td>{i.countries === 'ALL' ? L('Tous') : i.countries.length > 3 ? `${i.countries.length} ${L('pays')}` : i.countries.map(countryName).join(', ')}</td>
           <td>{L(i.purpose)}<br /><small>{L(i.data)}</small></td>
           <td><small>{L(i.prerequisite)}</small></td>
-          <td><span className={`c5-badge ${TONE[states[i.id] ?? 'PLANNED']}`}>{L(INTEGRATION_STATE_LABEL[states[i.id] ?? 'PLANNED'])}</span></td>
+          <td><span className={`c5-badge ${TONE[states[i.id] ?? 'PLANNED']}`}>{L(INTEGRATION_STATE_LABEL[states[i.id] ?? 'PLANNED'])}</span>{OUTBOUND[i.id] && <><br /><small>{OUTBOUND[i.id]!.ops.map(o => L(o.label)).join(' · ')}</small></>}{OUTBOUND[i.id] && states[i.id] === 'ACTIVE' && <><br /><Button size="sm" variant="outline" type="button" onClick={() => void test(i.id)}>{L('Tester la connexion')}</Button></>}</td>
         </tr>)}</tbody>
       </table></div>
+    </section>
+
+    {outcome && <p role="status" className="c5-note ok">{outcome}</p>}
+    <section className="c5-panel">
+      <h2 className="c5-panel-title">{L('Utiliser un service branché')}</h2>
+      {ready.length === 0 ? <p className="c5-note">{L('Aucun service branché pour le moment : chaque service s’active dès que son adresse et sa clé d’accès sont enregistrées.')}</p> : <form className="c5-form" onSubmit={use}>
+        <label className="c5-field">{L('Service')}<select required value={call.service} onChange={e => setCall({ ...call, service: e.target.value, op: '' })}><option value="">—</option>{ready.map(i => <option key={i.id} value={i.id}>{i.name}</option>)}</select></label>
+        <label className="c5-field">{L('Opération')}<select required value={call.op} onChange={e => setCall({ ...call, op: e.target.value })}><option value="">—</option>{ops.map(o => <option key={o.id} value={o.id}>{L(o.label)}</option>)}</select></label>
+        <label className="c5-field">{L('Identifiant de l’entreprise')}<input required maxLength={40} value={call.businessId} onChange={e => setCall({ ...call, businessId: e.target.value })} /></label>
+        {chosen?.path.includes('{ref}') && <label className="c5-field">{L('Référence')}<input required maxLength={160} value={call.reference} onChange={e => setCall({ ...call, reference: e.target.value })} /></label>}
+        {chosen?.consent && <label className="c5-check"><input type="checkbox" checked={call.consent} onChange={e => setCall({ ...call, consent: e.target.checked })} required /><span>{L('Le client a donné son accord écrit pour cette transmission.')}</span></label>}
+        <div className="c5-actions"><Button type="submit" disabled={busy}>{L('Envoyer')}</Button></div>
+      </form>}
     </section>
 
     <section className="c5-panel">
