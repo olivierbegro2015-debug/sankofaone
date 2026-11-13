@@ -11,11 +11,13 @@ import { CepiciOfficialList } from './CepiciOfficialList';
 import { resolveRoute, type Circuit, type Contribution } from './cepiciLibrary';
 import { ENTREPRENANT_ORIGIN } from './entrepreneurStatus';
 import { dossierChecks } from './compliance';
-import { DOC_PAGE_SIZE, DOSSIER_STATUSES, JOB_LABELS, REGENERABLE_STATUSES, SOURCE_LABELS, fieldLabel, groupDossierDocuments, pairFormats, type DocumentReview, type DossierLink, type GenerationJob, type LinkedDocument } from './dossierDocuments';
+import { DOC_PAGE_SIZE, DOSSIER_STATUSES, JOB_HEALTH_LABELS, JOB_LABELS, SLOW_JOB_MS, type JobHealth, REGENERABLE_STATUSES, SOURCE_LABELS, fieldLabel, groupDossierDocuments, pairFormats, type DocumentReview, type DossierLink, type GenerationJob, type LinkedDocument } from './dossierDocuments';
 import { downloadAdminFile, zipAdminFiles } from './adminFiles';
 
 type ListItem = { id: string; title: string; status: string; updatedAt: string; businessId: string; businessName: string; country: string; legalForm: string; counts: { generated: number; pieces: number; proofs: number } };
-type ListResult = { page: number; total: number; counters: Record<string, number>; failedJobs: number; items: ListItem[] };
+type ListResult = { page: number; total: number; counters: Record<string, number>; failedJobs: number; slowJobs: number; items: ListItem[] };
+type MonitorItem = { id: string; recordId: string; health: JobHealth; state: string; trigger: 'SUBMISSION' | 'REGENERATION'; attempts: number; errorCode: string | null; files: number; durationMs: number | null; createdAt: string; updatedAt: string; title: string; recordStatus: string; businessName: string; country: string };
+type MonitorResult = { page: number; total: number; windowDays: number; truncated: boolean; kpis: { total: number; completed: number; failed: number; resolved: number; stuck: number; slow: number; running: number; p50Ms: number | null; p95Ms: number | null }; items: MonitorItem[] };
 type Unlinked = DocumentItem & { businessName: string; country: string; candidates: { id: string; title: string; status: string }[] };
 type UnlinkedResult = { page: number; total: number; items: Unlinked[] };
 type AllDoc = DocumentItem & { businessName: string; country: string; dossiers: { id: string; title: string; status: string }[] };
@@ -66,6 +68,61 @@ function ActRow({ label, items, reviews, reviewable, recordId, onError, onDone }
       <p className="c5-td-sub">{L('Validation interne nominative, sans valeur d’acte administratif.')}</p>
     </div>}
   </li>;
+}
+
+const seconds = (ms: number | null) => ms === null ? '—' : ms < 1000 ? `${ms} ms` : `${(ms / 1000).toLocaleString(appLocale(), { maximumFractionDigits: 1 })} s`;
+const HEALTH_CLASS: Record<JobHealth, string> = { OK: '', RUNNING: '', RESOLVED: '', SLOW: 'warm', STUCK: 'warm', FAILED: 'warm' };
+
+/** Suivi technique des productions (lecture seule, périmètre pays appliqué par le serveur) ; relance via la production contrôlée. */
+function JobsMonitor({ onOpenDossier }: { onOpenDossier: (recordId: string) => void }) {
+  const [filter, setFilter] = useState<'attention' | 'all'>('attention');
+  const [country, setCountry] = useState('');
+  const [page, setPage] = useState(1);
+  const [data, setData] = useState<MonitorResult | null>(null);
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  useEffect(() => { setPage(1); }, [filter, country]);
+  const load = useCallback(() => request<MonitorResult>('/v2/admin/formalization-documents/jobs', { body: JSON.stringify({ page, filter, country: country || null }) }).then(setData).catch(e => setError((e as Error).message)), [page, filter, country]);
+  useEffect(() => { void load(); }, [load]);
+  const retry = async (j: MonitorItem) => {
+    if (!confirm(L('Relancer la production de ce dossier ? Une nouvelle version est créée seulement si elle n’existe pas déjà.'))) return;
+    setBusy(j.id); setError(''); setNotice('');
+    try { const r = await request<{ unchanged: boolean; created: number }>(`/v2/admin/formalization-documents/${j.recordId}/generation`, { method: 'POST', body: JSON.stringify({ confirm: true }) }); setNotice(r.unchanged ? L('Données inchangées depuis la dernière production : aucune nouvelle version créée.') : `${r.created} ${L('nouveaux fichiers produits et rattachés.')}`); await load(); }
+    catch (e) { setError((e as Error).message); } finally { setBusy(''); }
+  };
+  const k = data?.kpis;
+  return <>
+    <div className="c5-chips-row">
+      <span className="c5-badge">{k?.total ?? '—'} {L('productions sur')} {data?.windowDays ?? 30} {L('jours')}</span>
+      <span className="c5-badge">{k?.completed ?? '—'} {L('terminées')}</span>
+      <span className={`c5-badge ${k?.failed ? 'warm' : ''}`}>{k?.failed ?? '—'} {L('en échec')}</span>
+      <span className={`c5-badge ${k?.stuck ? 'warm' : ''}`}>{k?.stuck ?? '—'} {L('bloquées')}</span>
+      <span className={`c5-badge ${k?.slow ? 'warm' : ''}`}>{k?.slow ?? '—'} {L('lentes')} (&gt; {SLOW_JOB_MS / 1000} s)</span>
+      <span className="c5-badge">{L('Durée médiane')} {seconds(k?.p50Ms ?? null)} · P95 {seconds(k?.p95Ms ?? null)}</span>
+    </div>
+    <div className="c5-docs-filters">
+      <label className="c5-field c5-field-sm">{L('Afficher')}<select value={filter} onChange={e => setFilter(e.target.value as 'attention' | 'all')}><option value="attention">{L('À surveiller')}</option><option value="all">{L('Toutes les productions')}</option></select></label>
+      <CountrySearchSelect kind="filter" label={L('Pays')} allLabel={L('Tous les pays')} value={country} onChange={setCountry} />
+    </div>
+    {error && <div className="one-r-error" role="alert">{error}</div>}
+    {notice && <div className="one-r-success" role="status">{notice}</div>}
+    {data && !data.items.length ? <div className="c5-panel"><h2 className="c5-panel-title">{filter === 'attention' ? L('Aucune production en échec, bloquée ou lente') : L('Aucune production sur la période')}</h2></div> : data && <div className="c5-table-wrap"><table className="c5-table c5-table-stack">
+      <thead><tr><th>{L('Dossier')}</th><th>{L('Pays')}</th><th>{L('État')}</th><th>{L('Durée')}</th><th>{L('Action')}</th></tr></thead>
+      <tbody>{data.items.map(j => <tr key={j.id}>
+        <td><strong>{dossierReference(j.recordId)}</strong><small className="c5-td-sub">{j.title} · {j.businessName} · {j.trigger === 'SUBMISSION' ? L('à l’envoi') : L('nouvelle version')} · {day(j.createdAt)}</small></td>
+        <td>{j.country ? <span className="c5-td-country"><CountryFlag code={j.country} className="c5-flag-sm" />{countryName(j.country)}</span> : '—'}</td>
+        <td><span className={`c5-badge ${HEALTH_CLASS[j.health]}`}>{L(JOB_HEALTH_LABELS[j.health])}</span><small className="c5-td-sub">{L(JOB_LABELS[j.state as keyof typeof JOB_LABELS] ?? j.state)} · {j.attempts} {L(j.attempts > 1 ? 'essais' : 'essai')} · {j.files} {L('fichiers')}{j.errorCode ? ` · ${L('code')} ${j.errorCode}` : ''}</small></td>
+        <td>{seconds(j.durationMs)}</td>
+        <td><div className="c5-actions"><button type="button" className="c5-btn small secondary" onClick={() => onOpenDossier(j.recordId)}>{L('Voir le dossier')}</button>
+          {(j.health === 'FAILED' || j.health === 'STUCK') && ((REGENERABLE_STATUSES as readonly string[]).includes(j.recordStatus)
+            ? <button type="button" className="c5-btn small" disabled={busy === j.id} onClick={() => void retry(j)}>{busy === j.id ? <LoaderCircle size={14} className="one-r-spin" /> : <RefreshCw size={14} />}{L('Relancer')}</button>
+            : <small className="c5-td-sub">{L('Le client doit renvoyer le dossier.')}</small>)}</div></td>
+      </tr>)}</tbody>
+    </table></div>}
+    {data && <PageNav page={data.page} total={data.total} onPage={setPage} />}
+    {data?.truncated && <p className="c5-td-sub">{L('Seules les 2 000 productions les plus récentes sont analysées.')}</p>}
+  </>;
 }
 
 function DossierDetail({ id, onChanged }: { id: string; onChanged: () => void }) {
@@ -140,7 +197,7 @@ export function AdminFormalizationDocs() {
   const [typed, setTyped] = useState('');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
-  const [view, setView] = useState<'dossiers' | 'all' | 'unlinked'>('dossiers');
+  const [view, setView] = useState<'dossiers' | 'all' | 'unlinked' | 'jobs'>('dossiers');
   const [category, setCategory] = useState('');
   const [linked, setLinked] = useState('');
   const [format, setFormat] = useState('');
@@ -176,11 +233,11 @@ export function AdminFormalizationDocs() {
       {DOSSIER_STATUSES.map(s => <button type="button" key={s} className={`c5-card c5-counter ${view === 'dossiers' && status === s ? 'active' : ''}`} onClick={() => { setView('dossiers'); setStatus(status === s ? '' : s); }}><span>{L(STATUS_SHORT[s]!)}</span><strong>{list?.counters[s] ?? '—'}</strong></button>)}
       <button type="button" className={`c5-card c5-counter ${view === 'all' ? 'active' : ''}`} onClick={() => setView('all')}><span>{L('Tous les fichiers')}</span><strong>{all?.kpis.total ?? '—'}</strong></button>
       <button type="button" className={`c5-card c5-counter ${view === 'unlinked' ? 'active' : ''}`} onClick={() => setView('unlinked')}><span>{L('À attribuer')}</span><strong>{unlinked?.total ?? '—'}</strong></button>
-      {(list?.failedJobs ?? 0) > 0 && <div className="c5-card c5-counter active"><span>{L('Productions en échec')}</span><strong>{list!.failedJobs}</strong></div>}
+      <button type="button" className={`c5-card c5-counter ${view === 'jobs' ? 'active' : ''} ${(list?.failedJobs ?? 0) > 0 ? 'c5-counter-alert' : ''}`} onClick={() => setView('jobs')}><span>{L('Productions à surveiller')}</span><strong>{list ? list.failedJobs + list.slowJobs : '—'}</strong></button>
     </div>
     {error && <div className="one-r-error" role="alert">{error}</div>}
     {notice && <div className="one-r-success" role="status">{notice}</div>}
-    {view !== 'unlinked' && <div className="c5-docs-filters">
+    {view !== 'unlinked' && view !== 'jobs' && <div className="c5-docs-filters">
       <label className="c5-field"><span><Search size={14} /> {L('Rechercher')}</span><input type="search" value={typed} onChange={e => setTyped(e.target.value)} placeholder={view === 'all' ? L('Nom du fichier') : L('Référence SNK, dossier ou entreprise')} maxLength={80} /></label>
       <CountrySearchSelect kind="filter" label={L('Pays')} allLabel={L('Tous les pays')} value={country} onChange={setCountry} />
       {view === 'all' && <>
@@ -213,6 +270,8 @@ export function AdminFormalizationDocs() {
       </table></div>}
       <PageNav page={all.page} total={all.total} onPage={setPage} />
     </>}
+
+    {view === 'jobs' && <JobsMonitor onOpenDossier={id => { setView('dossiers'); setStatus(''); setTyped(dossierReference(id)); setOpen(id); }} />}
 
     {view === 'unlinked' && <>
       <p className="one-journey-note">{L('Documents produits par Sankofa qu’aucun lien enregistré ne rattache à un dossier. Ils restent dans le coffre de l’entreprise, rien n’est supprimé. Un rattachement manuel est vérifié et journalisé.')}</p>
