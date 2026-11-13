@@ -755,13 +755,17 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         try {
           if (method === 'GET') {
             if (parts[2] === 'unlinked') return await m.listUnlinkedDocuments(db, scope, parseDocQuery(body).page);
+            if (parts[2] === 'jobs') {
+              const { parseJobMonitorQuery } = await import('./dossierDocuments');
+              return await m.productionMonitor(db, scope, parseJobMonitorQuery(body));
+            }
             if (parts[2]) {
               const detail = await m.dossierDocumentDetail(db, scope, text(parts[2], 'Dossier', 40));
               if (!detail) fail(404, 'NOT_FOUND', 'Dossier introuvable.');
               return { item: { ...toRecord(detail!.record), businessName: detail!.business.name, business: toBusiness(detail!.business, 'OWNER') }, links: detail!.links, documents: detail!.documents, jobs: detail!.jobs, reviews: detail!.reviews };
             }
-            const [list, failedJobs] = await Promise.all([m.listFormalizationDossiers(db, scope, parseDocQuery(body)), m.failedJobCount(db, scope)]);
-            return { ...list, failedJobs };
+            const [list, monitor] = await Promise.all([m.listFormalizationDossiers(db, scope, parseDocQuery(body)), m.productionMonitor(db, scope, { page: 1, filter: 'attention', country: null })]);
+            return { ...list, failedJobs: monitor.kpis.failed + monitor.kpis.stuck, slowJobs: monitor.kpis.slow };
           }
           if (method !== 'POST') fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
           const o = object(body);
@@ -812,6 +816,16 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         const r = await reconcilePendingPayments(db);
         if (r === null) fail(503, 'INTEGRATION_INACTIVE', 'Clés JoonaPay non configurées : aucun rapprochement possible.');
         return r;
+      }
+      if (parts[1] === 'review' && parts[2] === 'queue' && method === 'GET') {
+        // V6.0 P2 : file paginée côté serveur ; compteurs calculés sur tout le périmètre pays, une seule page chargée.
+        const { reviewQueue, QueueScopeError } = await import('./reviewQueue.server');
+        const { parseQueueQuery } = await import('./operatorQueue');
+        try {
+          const r = await reviewQueue(db, scope, parseQueueQuery(body));
+          const { rows: pageRows, ids: _ids, ...rest } = r;
+          return { ...rest, items: pageRows.map(x => ({ ...toRecord(x), businessName: x.businesses?.name ?? '', business: toBusiness(x.businesses, 'OWNER') })) };
+        } catch (e) { if (e instanceof QueueScopeError) fail(403, 'FORBIDDEN', e.message); throw e; }
       }
       if (parts[1] === 'review' && method === 'GET') {
         const rows = await q(db.from('records').select('*, businesses(*)').in('status', ['IN_REVIEW', 'APPROVED', 'DEPOSIT_REPORTED', 'OFFICIAL_PROOF_RECORDED']).order('updated_at', { ascending: false }).limit(100)) as Row[];
