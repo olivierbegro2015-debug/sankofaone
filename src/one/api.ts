@@ -1,88 +1,84 @@
 import { sankofaApi } from './api.functions';
 import { supabase } from '@/integrations/supabase/client';
+import { lockOfflineVault, offlineOwnerHint, readOfflineSnapshot, storeOfflineSnapshot, unlockedOwner } from './offlineVault';
 
-// Mode hors ligne : les lectures réussies sont gardées sur l'appareil ; les écritures faites
-// sans connexion sont mises en file d'attente puis envoyées dans l'ordre au retour du réseau.
-// Le serveur reste seul juge : chaque écriture rejouée repasse par les mêmes contrôles.
-const CACHE = 'one-offline-cache:';
-const QUEUE = 'one-offline-queue';
-type Queued = { id: string; userId: string; method: string; path: string; body?: unknown; at: string; uncertain?: boolean };
-
-export class QueuedOffline extends Error { constructor() { super('Pas de connexion : ton action est enregistrée sur cet appareil et sera envoyée dès le retour du réseau.'); } }
-
-const isOffline = (e?: unknown) => (typeof navigator !== 'undefined' && !navigator.onLine) || e instanceof TypeError;
-let activeUser = '';
-function readQueue(userId = activeUser): Queued[] { if (!userId) return []; try { return (JSON.parse(localStorage.getItem(`${QUEUE}:${userId}`) || '[]') as Queued[]).filter(q => q.userId === userId); } catch { return []; } }
-function writeQueue(q: Queued[], userId: string) { localStorage.setItem(`${QUEUE}:${userId}`, JSON.stringify(q)); window.dispatchEvent(new CustomEvent('one:queue', { detail: activeUser === userId ? q.length : 0 })); }
-export const pendingCount = () => readQueue().length;
-async function userScope() {
-  const { data } = await supabase.auth.getSession();
-  activeUser = data.session?.user.id ?? '';
-  // Retire legacy unscoped stores: they cannot safely be attributed to an account.
-  for (const key of Object.keys(localStorage)) if (key === QUEUE || key.startsWith(CACHE) && !key.startsWith(`${CACHE}user:`)) localStorage.removeItem(key);
-  if (!activeUser) throw new Error('Connecte-toi pour accéder à tes données.');
-  return activeUser;
+/**
+ * V5.4: ONLY deliberately enabled, encrypted, minimal snapshots are readable offline.
+ * All unsafe mutations, confirmations, payments, signatures, uploads, roles and official
+ * operations remain online-only. No automatic legacy queue replay.
+ */
+export class QueuedOffline extends Error {
+  constructor() { super('Action locale en attente : elle n’est pas validée par le serveur.'); }
 }
+let activeUser = '';
+function cleanLegacyCache() {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    // Legacy plaintext private caches must not survive V5.4.
+    for (const key of Object.keys(localStorage)) {
+      if (key.startsWith('one-offline-cache:')) localStorage.removeItem(key);
+    }
+    // Legacy offline queues are intentionally preserved for manual recovery only.
+    // Their contents must NEVER be automatically replayed (non-idempotent writes).
+  } catch { /* browser storage disabled */ }
+}
+export const pendingCount = () => 0; // Legacy writes are blocked; secure vault tracks pending drafts.
 export function clearOfflinePrivateData() {
-  for (const key of Object.keys(localStorage)) if (key.startsWith(CACHE)) localStorage.removeItem(key);
+  cleanLegacyCache();
+  lockOfflineVault(); // key disappears from memory, ciphertext remains for opt-in recovery
   activeUser = '';
 }
-
+async function userScope(): Promise<string> {
+  const { data } = await supabase.auth.getSession();
+  activeUser = data.session?.user.id ?? '';
+  cleanLegacyCache();
+  if (activeUser) return activeUser;
+  const hint = offlineOwnerHint();
+  if (typeof navigator !== 'undefined' && !navigator.onLine && hint && unlockedOwner() === hint) return hint;
+  throw new Error('Connecte-toi pour accéder aux données privées. Hors ligne, déverrouille ton coffre local.');
+}
 async function call(method: string, path: string, body?: unknown) {
   return sankofaApi({ data: { method, path, body } });
 }
-
-/** Same call shape as the original app; routes to the secure server function. */
 export async function request<T>(path: string, options: { method?: string; body?: string } = {}): Promise<T> {
-  const method = options.method ?? 'GET';
-  const body = options.body ? JSON.parse(options.body) : undefined;
+  const method = (options.method ?? 'GET').toUpperCase();
   const userId = await userScope();
-  const cacheKey = `${CACHE}user:${userId}:${path}`;
-  const startedOffline = typeof navigator !== 'undefined' && !navigator.onLine;
-  let response;
+  if (method !== 'GET' && typeof navigator !== 'undefined' && !navigator.onLine) {
+    throw new Error('Cette opération exige une connexion et la vérification des droits. Les brouillons peuvent être sauvegardés dans le coffre hors ligne.');
+  }
+  const body = options.body ? JSON.parse(options.body) : undefined;
+  let response: Awaited<ReturnType<typeof call>>;
   try {
-    if (method !== 'GET' && isOffline()) throw new TypeError('offline');
+    if (typeof navigator !== 'undefined' && !navigator.onLine) throw new TypeError('offline');
     response = await call(method, path, body);
   } catch (e) {
-    if (!isOffline(e)) throw e;
-    if (method === 'GET') {
-      if (await userScope() !== userId) throw new Error('Le compte actif a changé.');
-      const cached = !path.startsWith('/v2/admin') && !path.includes('/download') ? localStorage.getItem(cacheKey) : null;
-      if (cached) return JSON.parse(cached) as T;
-      throw new Error('Pas de connexion et aucune donnée enregistrée sur cet appareil pour cette page.');
+    const networkFailure = e instanceof TypeError || (typeof navigator !== 'undefined' && !navigator.onLine);
+    if (!networkFailure) throw e;
+    if (method !== 'GET') {
+      throw new Error('La connexion a été interrompue. Vérifie le résultat sur le serveur avant de recommencer : aucune répétition automatique.');
     }
-    if (!startedOffline) throw new Error('La connexion a été interrompue. Vérifie le résultat avant de réessayer : l’action a peut-être été enregistrée.');
-    if (path.startsWith('/v2/admin') || path.endsWith('/sign')) throw new Error('Cette opération nécessite une connexion active.');
-    try { writeQueue([...readQueue(userId), { id: crypto.randomUUID(), userId, method, path, body, at: new Date().toISOString() }], userId); }
-    catch { throw new Error('Pas de connexion, et cette action est trop volumineuse pour être gardée hors ligne. Réessaie une fois connecté.'); }
-    throw new QueuedOffline();
+    const local = await readOfflineSnapshot<T>(userId, path);
+    if (local) {
+      window.dispatchEvent(new CustomEvent('one:offline-read', { detail: { at: local.at, path } }));
+      return local.data;
+    }
+    throw new Error('Page non disponible hors connexion : active le coffre sécurisé en ligne pour enregistrer les informations autorisées.');
   }
   if (!response.ok) {
     if (response.status === 401) window.dispatchEvent(new Event('one:session-expired'));
     throw new Error(response.message || `La demande a échoué (${response.status}). Réessaie.`);
   }
-  if (method === 'GET' && !path.startsWith('/v2/admin') && !path.includes('/download') && await userScope() === userId) { try { localStorage.setItem(cacheKey, JSON.stringify(response.result)); } catch { /* espace plein */ } }
+  if (method === 'GET' && activeUser === userId) {
+    void storeOfflineSnapshot(userId, path, response.result).catch(() => {});
+  }
   return response.result as T;
 }
 
-let flushing = false;
-/** Rejoue la file d'attente ; renvoie le nombre d'actions envoyées et les erreurs refusées par le serveur. */
+/**
+ * Deliberately disabled: the V5.3 localStorage queue could replay payments or submit
+ * irreversible forms without idempotency. V5.4 sync happens only in OfflineCenter
+ * after identity, permissions and record revisions have been checked.
+ */
 export async function flushQueue(): Promise<{ sent: number; failed: string[] }> {
-  if (flushing || !navigator.onLine) return { sent: 0, failed: [] };
-  flushing = true; let sent = 0; const failed: string[] = [];
-  try {
-    const userId = await userScope();
-    for (const item of readQueue(userId)) {
-      if (await userScope() !== userId) break;
-      if (item.uncertain) { failed.push('Vérifie le résultat de l’action interrompue avant toute nouvelle tentative.'); break; }
-      try {
-        const r = await call(item.method, item.path, item.body);
-        if (!r.ok) { failed.push(r.message || `Action refusée (${r.status})`); break; }
-        sent++;
-      } catch (e) { writeQueue(readQueue(userId).map(q => q.id === item.id ? { ...q, uncertain: true } : q), userId); failed.push((e as Error).message); break; }
-      writeQueue(readQueue(userId).filter(q => q.id !== item.id), userId);
-    }
-  } finally { flushing = false; }
-  if (sent) window.dispatchEvent(new CustomEvent('one:synced', { detail: { sent, failed } }));
-  return { sent, failed };
+  return { sent: 0, failed: [] };
 }
