@@ -47,3 +47,4 @@
   .c5-table-stack tr td:last-child { padding-bottom: 12px; }
   .c5-table-stack .c5-split { grid-template-columns: 1fr; }
 }
+.c5-counter.c5-counter-alert strong { color: var(--c5-accent); }

@@ -3,7 +3,7 @@ import './adminDashboard.css';
 import { L, appLocale } from './appI18n';
 // @ts-nocheck -- ported from the original codebase, which used a looser TypeScript config
 import { Fragment, useCallback, useEffect, useState } from 'react';
-import { ArrowRight, Building2, Check, ChevronDown, FileCheck2, FileText, LoaderCircle, RotateCcw, Users } from 'lucide-react';
+import { ArrowRight, Building2, Check, ChevronDown, FileCheck2, FileText, LoaderCircle, RotateCcw, Search, Users } from 'lucide-react';
 import { request } from './api';
 import { KIND_LABELS, STATUS_LABELS, type AdminOverview, type AdminReviewItem } from './types';
 import './records.css';
@@ -16,7 +16,9 @@ import { AdminSupervision } from './AdminSupervision';
 import { AdminFormalizationDocs } from './AdminFormalizationDocs';
 import { C5Head, CountryFlag } from './v5/Shell';
 import { dossierReference } from './v5/track';
-import { BUCKET_LABEL, BUCKET_ORDER, classify, counters, operatorChecklist, priority, type QueueBucket } from './operatorQueue';
+import { BUCKET_LABEL, BUCKET_ORDER, classify, operatorChecklist, priority, type QueueBucket, type QueueCounters } from './operatorQueue';
+import { PageNav } from './AdminFormalizationDocs';
+import { CountrySearchSelect } from './CountrySearchSelect';
 import { AdminFunnel } from './AdminFunnel';
 import { AdminMatrix } from './AdminMatrix';
 import { ALL_CAPABILITIES } from './countryCapability';
@@ -27,22 +29,33 @@ const date = (value: string) => new Date(value).toLocaleDateString(appLocale(), 
 export function AdminView() {
   const [overview, setOverview] = useState<AdminOverview | null>(null);
   const [queue, setQueue] = useState<AdminReviewItem[]>([]);
+  const [queueMeta, setQueueMeta] = useState<{ page: number; total: number; active: number; buckets: Record<QueueBucket, number>; counters: QueueCounters; truncated: boolean } | null>(null);
+  const [filter, setFilter] = useState<QueueBucket | 'ALL'>('ALL');
+  const [queuePage, setQueuePage] = useState(1);
+  const [queueCountry, setQueueCountry] = useState('');
+  const [typed, setTyped] = useState('');
+  const [queueSearch, setQueueSearch] = useState('');
+  const [queueLoading, setQueueLoading] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({});
 
+  useEffect(() => { const t = setTimeout(() => setQueueSearch(typed.trim()), 300); return () => clearTimeout(t); }, [typed]);
+  useEffect(() => { setQueuePage(1); }, [filter, queueCountry, queueSearch]);
+  // V6.0 P2 : une page de 20 dossiers ; compteurs et étapes calculés par le serveur sur tout le périmètre.
   const load = useCallback(async () => {
-    setError('');
+    setError(''); setQueueLoading(true);
     try {
       const [o, r] = await Promise.all([
         request<AdminOverview>('/v2/admin/overview'),
-        request<AdminReviewItem[]>('/v2/admin/review'),
+        request<{ page: number; total: number; active: number; buckets: Record<QueueBucket, number>; counters: QueueCounters; truncated: boolean; items: AdminReviewItem[] }>('/v2/admin/review/queue', { body: JSON.stringify({ page: queuePage, filter: filter === 'ALL' ? 'ACTIVE' : filter, country: queueCountry || null, search: queueSearch }) }),
       ]);
-      setOverview(o); setQueue(r);
+      setOverview(o); setQueue(r.items); setQueueMeta(r);
     } catch (e) { setError((e as Error).message); }
-  }, []);
+    finally { setQueueLoading(false); }
+  }, [queuePage, filter, queueCountry, queueSearch]);
   useEffect(() => { void load(); }, [load]);
 
   const decide = async (item: AdminReviewItem, action: 'APPROVED' | 'DRAFT') => {
@@ -56,10 +69,8 @@ export function AdminView() {
   };
 
   const [tab, setTab] = useState<'queue' | 'docs' | 'packs' | 'stats' | 'funnel' | 'matrix' | 'partners' | 'security' | 'supervision' | 'integrations' | 'whatsapp'>('queue');
-  const [filter, setFilter] = useState<QueueBucket | 'ALL'>('ALL');
-  const active = queue.filter(i => classify(i) !== 'DONE');
-  const count = counters(queue);
-  const shown = (filter === 'ALL' ? active : queue.filter(i => classify(i) === filter));
+  const count = queueMeta?.counters ?? { nouveaux: 0, aControler: 0, exceptions: 0, preuves: 0 };
+  const shown = queue;
   const tabs = [['queue', 'File des dossiers'], ['docs', 'Documents de formalisation'], ['packs', 'Packs pays'], ['stats', 'Statistiques'], ['funnel', 'Entonnoir'], ['matrix', 'Pays × services'], ['partners', 'Partenaires'], ['supervision', 'Supervision'], ['integrations', 'Connexions & API'], ['whatsapp', 'WhatsApp Business'], ['security', 'Sécurité WhatsApp']] as const;
 
   return <section className="c5-bo" aria-label="Administration Legalis Africa">
@@ -73,9 +84,15 @@ export function AdminView() {
         {([['Nouveaux', count.nouveaux, 'TO_QUALIFY'], ['À contrôler', count.aControler, 'STANDARD_CHECK'], ['Exceptions', count.exceptions, 'LEGAL_EXCEPTION'], ['Preuves', count.preuves, 'AWAITING_AUTHORITY']] as const).map(([label, n, b]) => <button key={label} className={`c5-card c5-counter ${filter === b ? 'active' : ''}`} onClick={() => setFilter(filter === b ? 'ALL' : b)}><span>{L(label)}</span><strong>{n}</strong></button>)}
       </div>
       <div className="c5-chips c5-bucket-filter" role="group" aria-label={L('Étapes de la file')}>
-        <button type="button" className={filter === 'ALL' ? 'on' : ''} onClick={() => setFilter('ALL')}>{L('Tous en cours')} · {active.length}</button>
-        {BUCKET_ORDER.map(b => <button type="button" key={b} className={filter === b ? 'on' : ''} onClick={() => setFilter(b)}>{L(BUCKET_LABEL[b])} · {queue.filter(i => classify(i) === b).length}</button>)}
+        <button type="button" className={filter === 'ALL' ? 'on' : ''} onClick={() => setFilter('ALL')}>{L('Tous en cours')} · {queueMeta?.active ?? '—'}</button>
+        {BUCKET_ORDER.map(b => <button type="button" key={b} className={filter === b ? 'on' : ''} onClick={() => setFilter(b)}>{L(BUCKET_LABEL[b])} · {queueMeta?.buckets[b] ?? '—'}</button>)}
       </div>
+      <div className="c5-docs-filters">
+        <label className="c5-field"><span><Search size={14} /> {L('Rechercher')}</span><input type="search" value={typed} onChange={e => setTyped(e.target.value)} placeholder={L('Référence SNK, dossier ou entreprise')} maxLength={80} /></label>
+        <CountrySearchSelect kind="filter" label={L('Pays')} allLabel={L('Tous les pays')} value={queueCountry} onChange={setQueueCountry} />
+        {queueLoading && <LoaderCircle size={16} className="one-r-spin" aria-label={L('Chargement…')} />}
+      </div>
+      {queueMeta?.truncated && <p className="c5-td-sub" role="status">{L('File très longue : seuls les 5 000 dossiers les plus récents sont comptés. Affine avec le pays ou la recherche.')}</p>}
       {!shown.length ? <div className="c5-panel"><h2 className="c5-panel-title">{L('Aucun dossier en attente')}</h2></div> : <div className="c5-table-wrap"><table className="c5-table">
         <thead><tr><th>{L('Dossier')}</th><th>{L('Pays')}</th><th>{L('Statut')}</th><th>{L('Priorité')}</th><th>{L('Action')}</th></tr></thead>
         <tbody>{shown.map(item => {
@@ -103,6 +120,7 @@ export function AdminView() {
           </td></tr>}</Fragment>;
         })}</tbody>
       </table></div>}
+      {queueMeta && <PageNav page={queueMeta.page} total={queueMeta.total} onPage={setQueuePage} />}
     </>}
 
     {tab === 'packs' && <>

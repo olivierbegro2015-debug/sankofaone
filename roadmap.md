@@ -10,7 +10,7 @@
 - [x] Lot P1 (partie 2) : file de production PENDING→PROCESSING→GENERATED→VERIFIED→COMPLETED, échecs et reprises, régénération versionnée sans doublon, relecture interne à quatre yeux, rattachement manuel journalisé, Documents 360 (58 fichiers), ZIP avec manifeste et empreintes.
 - [x] Lot P1 : rapprochement automatique des paiements en attente (tâche quotidienne + bouton admin global), référence JoonaPay conservée à la création.
 - [x] Lot P2 (partie 1) : retrait des droits SQL inutiles (anon : aucun ; authenticated : lecture + 2 mises à jour), mesure P50/P95 de l'onglet documents.
-- [ ] Lot P2 (partie 2) : pagination serveur de la file des dossiers (limite 100) et des autres listes admin, supervision technique (jobs en échec, temps de réponse).
+- [x] Lot P2 (partie 2) : file des dossiers paginée côté serveur (20 par page, recherche, pays, compteurs sur tout le périmètre) ; suivi technique des productions (échec, bloquée > 3 min, lente > 30 s, médiane/P95, relance contrôlée).
 - [ ] CDC 01 restant : rôles fins (juriste, agent, comptable, partenaire délégué), affectation des dossiers, bibliothèque de modèles versionnés, manifestes de pièces par forme (EI/SARLU/SARL/SAS/déjà créée), cockpit et pilotage par agent.
 - [ ] CDC 02 (P3 IA) : IA-0 audit → IA-1 socle (sources versionnées, outils lecture, citations) → IA-2 IA documentaire → IA-3 voix FR/EN → IA-4 WhatsApp (bloqué : secrets Meta) → IA-5 langues locales (corpus natifs) → IA-6 production.
 - [ ] Lots P3–P4 : IA, voix, adaptateurs nationaux (après lots P1–P2).
