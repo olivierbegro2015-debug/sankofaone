@@ -7,7 +7,6 @@ type Db = SupabaseClient<any>;
 type Row = Record<string, any>;
 export interface AdminScope { global: boolean; countries: string[] }
 export class ScopeError extends Error {}
-const NONE = '00000000-0000-0000-0000-000000000000';
 
 async function rows<T = Row[]>(p: PromiseLike<{ data: unknown; error: { message: string } | null; count?: number | null }>): Promise<{ data: T; count: number }> {
   const r = await p;
@@ -92,4 +91,3 @@ export async function listUnlinkedDocuments(db: Db, scope: AdminScope, pageNumbe
   const page = await rows(query.order('created_at', { ascending: false }).range(from, to));
   return { page: pageNumber, pageSize: DOC_PAGE_SIZE, total: page.count, items: page.data.map(d => ({ ...toDoc(d), businessName: d.businesses?.name ?? '', country: d.businesses?.country ?? '' })) };
 }
-export { NONE as NO_ID };

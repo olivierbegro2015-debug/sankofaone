@@ -704,6 +704,23 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
           offers: Object.entries(paid.reduce<Record<string, { count: number; amount: number }>>((a, p) => { const x = a[p.product] ??= { count: 0, amount: 0 }; x.count++; x.amount += Number(p.amount); return a; }, {})).map(([product, v]) => ({ product, ...v })).sort((a, b) => b.count - a.count),
         };
       }
+      if (parts[1] === 'formalization-documents' && method === 'GET') {
+        // V6.0 P1 : inventaire des documents de formalisation, par lien enregistré dossier ↔ document, périmètre pays appliqué.
+        const m = await import('./dossierDocuments.server');
+        const { parseDocQuery } = await import('./dossierDocuments');
+        try {
+          if (parts[2] === 'unlinked') return await m.listUnlinkedDocuments(db, scope, parseDocQuery(body).page);
+          if (parts[2]) {
+            const detail = await m.dossierDocumentDetail(db, scope, text(parts[2], 'Dossier', 40));
+            if (!detail) fail(404, 'NOT_FOUND', 'Dossier introuvable.');
+            return { item: { ...toRecord(detail!.record), businessName: detail!.business.name, business: toBusiness(detail!.business, 'OWNER') }, links: detail!.links, documents: detail!.documents };
+          }
+          return await m.listFormalizationDossiers(db, scope, parseDocQuery(body));
+        } catch (e) {
+          if (e instanceof m.ScopeError) fail(403, 'FORBIDDEN', e.message);
+          throw e;
+        }
+      }
       if (parts[1] === 'review' && method === 'GET') {
         const rows = await q(db.from('records').select('*, businesses(*)').in('status', ['IN_REVIEW', 'APPROVED', 'DEPOSIT_REPORTED', 'OFFICIAL_PROOF_RECORDED']).order('updated_at', { ascending: false }).limit(100)) as Row[];
         return rows.filter(r => scope.global || scope.countries.includes(r.businesses?.country)).filter(r => r.status === 'IN_REVIEW' || r.kind === 'formalizations' || r.data?.spotCheck === true).map(r => ({ ...toRecord(r), businessName: r.businesses?.name ?? '', business: toBusiness(r.businesses, 'OWNER') }));
@@ -1610,6 +1627,9 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
       }
       if (kind === 'formalizations' && status === 'IN_REVIEW' && current.status !== 'IN_REVIEW') {
         await auditMany(bid, generated.map(doc => ({ action: doc.action, targetId: doc.id })));
+        // Lien certain dossier ↔ documents produits dans cette même requête (V6.0 P1).
+        const { linkGeneratedDocuments } = await import('./dossierDocuments.server');
+        await linkGeneratedDocuments(db, bid, current.id, generated);
         const { sendDossierReceived } = await import('./email/activityEmails.server');
         await Promise.all([
           sendDossierReceived(db, business, { id: current.id, title, revision: current.revision }),
