@@ -5,6 +5,8 @@ import '@/one/apiTerms';
 import { useEffect, useState, type FormEvent } from 'react';
 import { ArrowRight, Check, LoaderCircle, Plus, ShieldCheck } from 'lucide-react';
 import { request } from '../api';
+import { readOfflineQueue, saveLocalFormalizationDraft, unlockedOwner } from '../offlineVault';
+import { startPayment } from '../payments.functions';
 import { L } from '../appI18n';
 import { countryName, COUNTRIES } from '../countries';
 import { NATIONAL_WORDS } from '../countryPresentation';
@@ -49,6 +51,25 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
   const [target, setTarget] = useState('identityDocumentId');
   const [confirmed, setConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [paying, setPaying] = useState(false);
+  const [localSaved, setLocalSaved] = useState(false);
+  useEffect(() => {
+    const owner = unlockedOwner();
+    if (!owner || !record?.id || record.status !== 'DRAFT') return;
+    let active = true;
+    void readOfflineQueue(owner).then(q => {
+      const draft = q.filter(e => e.recordId === record.id && e.businessId === business.id).at(-1);
+      if (!active || !draft) return;
+      const d = draft.body.data;
+      setProject(previous => ({
+        companyName: typeof d['companyName'] === 'string' ? d['companyName'] : previous.companyName,
+        activity: typeof d['activity'] === 'string' ? d['activity'] : previous.activity,
+        address: typeof d['address'] === 'string' ? d['address'] : previous.address,
+      }));
+      setLocalSaved(true);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [business.id, record?.id, record?.status]);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [rates, setRates] = useState<Rates | null>(null);
@@ -71,6 +92,27 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
   }
   const patch = (body: Record<string, unknown>) => request<RecordItem>(`/v2/businesses/${business.id}/formalizations/${record!.id}`, { method: 'PATCH', body: JSON.stringify(body) });
   const go = (next: number) => { setStep(next); setError(''); setNotice(''); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  async function keepLocalDraft() {
+    const owner = unlockedOwner();
+    if (!owner || !record || record.status !== 'DRAFT') return setError('Active et déverrouille le coffre hors connexion dans Paramètres pour enregistrer ce brouillon.');
+    if (!Number.isSafeInteger(record.revision)) return setError('Révision serveur absente : connecte-toi et actualise ce dossier.');
+    try {
+      await saveLocalFormalizationDraft(owner, business.id, record.id, record.revision!, project);
+      setLocalSaved(true);
+      setNotice('Brouillon chiffré sur cet appareil. Non transmis : synchronise depuis Paramètres après reconnexion.');
+    } catch (e) { setError(e instanceof Error ? e.message : 'Sauvegarde hors connexion impossible.'); }
+  }
+  async function payFormalization() {
+    if (!navigator.onLine) return setError('Connecte-toi pour régler les honoraires de formalisation.');
+    if (!window.confirm('Régler les honoraires SANKOFA de 20 000 FCFA, hors frais administratifs, auprès du prestataire de paiement ?')) return;
+    setPaying(true); setError('');
+    try {
+      const result = await startPayment({ data: { product: 'FORMALISATION' } });
+      if (!result.ok) return setError(result.message);
+      window.location.assign(result.url);
+    } catch { setError('Paiement indisponible pour le moment. Aucun paiement n’est considéré comme confirmé.'); }
+    finally { setPaying(false); }
+  }
 
   const saveProject = (e: FormEvent) => { e.preventDefault(); void run(async () => {
     const fields = { companyName: project.companyName.trim(), activity: project.activity.trim(), address: project.address.trim() };
@@ -168,6 +210,11 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
         <div className="c5-actions"><button className="c5-btn" type="submit" disabled={busy}>{busy ? <LoaderCircle size={16} className="one-r-spin" /> : null}{L('Voir le récapitulatif')} <ArrowRight size={16} /></button></div>
       </form>}
 
+      {step === 0 && record?.status === 'DRAFT' && <div className="c5-actions">
+        <button type="button" className="c5-btn secondary small" onClick={() => void keepLocalDraft()}>Sauvegarder mon brouillon chiffré hors connexion</button>
+        {localSaved && <span className="c5-note">Brouillon local en attente de synchronisation</span>}
+      </div>}
+
       {step === 3 && record && <form onSubmit={submit}>
         <h2 className="c5-panel-title">{L('Récapitulatif')}</h2>
         <div className="c5-rows">
@@ -194,6 +241,12 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
           <label className="c5-check"><input type="checkbox" checked={transmission} onChange={e => setTransmission(e.target.checked)} disabled={busy} /><span>{L('Facultatif : j’autorise LEGALIS AFRICA à transmettre mon dossier à l’autorité compétente si un canal autorisé existe. Sans cet accord, rien n’est transmis : je dépose moi-même via le site officiel.')}</span></label>
         </>}
         <p className="c5-note c5-note-flex"><ShieldCheck size={16} /> {L(ent ? 'Valider ton dossier n’est pas une déclaration officielle. Seule l’autorité compétente délivre ton numéro de déclaration d’activité. Le statut d’entreprenant n’autorise pas à lui seul une activité réglementée.' : 'Confirmer ton dossier n’équivaut ni à un dépôt ni à une immatriculation. Les étapes engageantes sont réalisées seulement par des intervenants habilités.')}</p>
+        {!ent && <div className="c5-panel" style={{ margin: '12px 0' }}>
+          <p className="c5-note">Honoraires SANKOFA : 20 000 FCFA, hors frais officiels. Le règlement ne constitue pas une immatriculation. La confirmation dépend exclusivement du prestataire de paiement.</p>
+          <button type="button" className="c5-btn secondary" disabled={paying || busy} onClick={() => void payFormalization()}>
+            {paying ? 'Ouverture du paiement…' : 'Régler les honoraires SANKOFA'}
+          </button>
+        </div>}
         <div className="c5-actions"><button className="c5-btn" type="submit" disabled={busy || !confirmed || (ent && !honour) || blockers.length > 0}>{busy ? <LoaderCircle size={16} className="one-r-spin" /> : null}{L(ent ? 'Valider le dossier' : 'Soumettre pour contrôle')} <ArrowRight size={16} /></button><button type="button" className="c5-btn secondary" disabled={busy} onClick={() => go(1)}>{L('Corriger les informations')} <ArrowRight size={16} /></button></div>
       </form>}
 

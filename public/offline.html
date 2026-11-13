@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f1d3d"><title>Sankofa One — Hors connexion</title>
+<style>
+:root{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#14243d;background:#f6f6f5}
+*{box-sizing:border-box}body{margin:0}.head{background:#0f1d3d;color:#fff;padding:24px 20px}
+main{max-width:760px;margin:24px auto;padding:0 16px}.card{background:#fff;border:1px solid #dce2e8;border-radius:16px;padding:20px;margin-bottom:16px}
+h1{font-size:22px;margin:0 0 8px}h2{font-size:18px;margin:0 0 16px}h3{font-size:16px}
+p{line-height:1.5;color:#445469}label{display:block;margin:12px 0;font-size:14px;font-weight:600}
+input,textarea{display:block;width:100%;font:inherit;border:1px solid #b8c4d3;border-radius:10px;padding:12px;margin-top:6px;background:#fff}
+textarea{min-height:70px}button,a.action{display:inline-block;background:#0f1d3d;color:#fff;border:0;border-radius:10px;padding:12px 16px;font:inherit;font-weight:650;cursor:pointer;text-decoration:none;margin:5px 4px 0 0}
+button:disabled{opacity:.5;cursor:not-allowed}.hint{font-size:13px;color:#64748b}.hidden{display:none}.success{color:#146c43}
+.warning{color:#a54811} .record{border-top:1px solid #e0e4e9;padding-top:14px;margin-top:14px}
+</style>
+</head><body>
+<header class="head"><h1>SANKOFA ONE</h1><div>Mon espace sécurisé — hors connexion</div></header>
+<main>
+<section class="card"><h2>Continuer sans Internet</h2>
+<p>Tu peux consulter les résumés préparatoires et modifier tes brouillons déjà enregistrés sur cet appareil. Les documents d'identité, opérations de paiement, signatures et actes officiels ne sont jamais traités hors connexion.</p>
+<p class="hint">Les informations restent chiffrées. La phrase secrète n'est jamais transmise à un serveur.</p>
+<form id="unlockForm"><label>Phrase secrète locale<input id="pass" type="password" autocomplete="off" minlength="12" required></label>
+<button type="submit">Déverrouiller mes brouillons</button></form>
+<div id="message" role="status" aria-live="polite"></div>
+</section>
+<section id="content" class="card hidden"><h2>Mes projets locaux</h2><p class="hint">Ces données proviennent de la dernière sauvegarde locale autorisée ; elles ne confirment pas une immatriculation ou un paiement. Les modifications restent sur cet appareil jusqu'à ta prochaine connexion et ta synchronisation volontaire.</p><div id="businesses"></div><button id="lock" type="button">Verrouiller</button></section>
+<section class="card"><h2>Revenir en ligne</h2><a class="action" href="/">Ouvrir SANKOFA ONE</a><p class="hint">Une fois reconnecté, ouvre Paramètres → Mon espace hors connexion → Synchroniser mes brouillons. Ne désinstalle pas l'application et ne vide pas ses données avant la synchronisation.</p></section>
+</main>
+<script>
+(() => {
+'use strict';
+const DB='sankofa-one-offline-v54',HINT='sankofa-offline-owner-v54',ITER=310000,OK='sankofa-one-v54-offline-unlock';
+const form=document.getElementById('unlockForm'),msg=document.getElementById('message'),root=document.getElementById('content'),list=document.getElementById('businesses');
+let owner='',key=null,db=null;
+function notice(t,good=false){msg.textContent=t;msg.className=good?'success':'warning'}
+function get(store,id){return new Promise((resolve,reject)=>{const req=db.transaction(store,'readonly').objectStore(store).get(id);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
+function put(store,item){return new Promise((resolve,reject)=>{const tx=db.transaction(store,'readwrite');tx.objectStore(store).put(item);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)})}
+function byOwner(){return new Promise((resolve,reject)=>{const req=db.transaction('entries','readonly').objectStore('entries').index('owner').getAll(owner);req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(req.error)})}
+function deleteKeys(ids){return new Promise((resolve,reject)=>{const tx=db.transaction('entries','readwrite');for(const id of ids)tx.objectStore('entries').delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)})}
+async function decrypt(c,aad){const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(c.iv),additionalData:new TextEncoder().encode(aad)},key,new Uint8Array(c.bytes));return JSON.parse(new TextDecoder().decode(plain))}
+async function encrypt(obj,aad){const iv=crypto.getRandomValues(new Uint8Array(12));const raw=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:new TextEncoder().encode(aad)},key,new TextEncoder().encode(JSON.stringify(obj)));return{iv:[...iv],bytes:[...new Uint8Array(raw)]}}
+async function readSnap(path){const row=await get('entries','snap:'+owner+':'+path);return row?await decrypt(row.cipher,owner+':'+path):null}
+async function saveDraft(business,record,fields){
+if(!Number.isSafeInteger(record.revision)||record.revision<0)throw Error('Révision du dossier absente. Reconnecte-toi.');
+const pending=(await byOwner()).filter(x=>x.id.startsWith('queue:'));const old=[];
+for(const item of pending){const e=await decrypt(item.cipher,owner+':'+item.id);if(e.businessId===business.id&&e.recordId===record.id)old.push(item.id)}
+const id=crypto.randomUUID(),path='/v2/businesses/'+business.id+'/formalizations/'+record.id,resource='queue:'+id;
+const data={companyName:String(fields.companyName).trim().slice(0,150),activity:String(fields.activity).trim().slice(0,400),address:String(fields.address).trim().slice(0,150)};
+const edit={id,userId:owner,businessId:business.id,recordId:record.id,method:'PATCH',path,body:{data,expectedRevision:record.revision},at:Date.now()};
+await put('entries',{id:resource,owner,resource,at:Date.now(),cipher:await encrypt(edit,owner+':'+resource)});
+await deleteKeys(old);
+}
+async function render() {
+const session=await readSnap('/v2/session');if(!session){notice('Aucun résumé sauvegardé. Connecte-toi une fois en ligne pour activer le coffre.');return;}
+list.textContent='';
+for(const business of session.businesses||[]){
+const section=document.createElement('section');section.className='record';const title=document.createElement('h3');title.textContent=business.name+' · '+business.country;section.append(title);
+const snapshot=await readSnap('/v2/businesses/'+business.id+'/workspace');
+const records=snapshot?.records||[];
+if(!records.length){const p=document.createElement('p');p.textContent='Aucun brouillon local disponible pour cette entreprise.';section.append(p);}
+for(const record of records){
+const article=document.createElement('article');article.className='record';const h=document.createElement('h3');h.textContent=record.title;article.append(h);
+const form=document.createElement('form');const fields={};for(const [field,label] of [['companyName','Nom du projet'],['activity','Activité'],['address','Adresse du siège']]){
+const l=document.createElement('label');l.textContent=label;const input=document.createElement(field==='activity'?'textarea':'input');input.value=record.data?.[field]||'';input.maxLength=field==='activity'?400:150;l.append(input);form.append(l);fields[field]=input;
+}
+const button=document.createElement('button');button.type='submit';button.textContent='Enregistrer ce brouillon localement';form.append(button);
+form.addEventListener('submit',async e=>{e.preventDefault();button.disabled=true;try{await saveDraft(business,record,Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,v.value])));notice('Brouillon chiffré enregistré. Synchronisation requise à la reconnexion.',true)}catch(err){notice(err.message||'Sauvegarde impossible.')}finally{button.disabled=false}});
+article.append(form);section.append(article);
+}list.append(section);
+}
+root.classList.remove('hidden');notice('Coffre hors ligne déverrouillé.',true);
+}
+form.addEventListener('submit',async e=>{
+e.preventDefault();const password=document.getElementById('pass').value;document.getElementById('pass').value='';
+try{
+owner=localStorage.getItem(HINT)||'';if(!owner)throw Error('Aucun compte local. Active d’abord le coffre depuis ton espace connecté.');
+if(!('indexedDB'in window)||!crypto.subtle)throw Error('Le stockage sécurisé n’est pas disponible ici.');
+db=await new Promise((resolve,reject)=>{const req=indexedDB.open(DB,1);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});
+const meta=await get('meta',owner);if(!meta)throw Error('Ce compte ne possède pas encore de coffre chiffré sur cet appareil.');
+const source=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveKey']);
+key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:new Uint8Array(meta.salt),iterations:ITER,hash:'SHA-256'},source,{name:'AES-GCM',length:256},false,['decrypt','encrypt']);
+if(await decrypt(meta.check,owner+':check')!==OK)throw Error('Phrase secrète incorrecte.');
+await render();
+}catch(err){key=null;notice('Impossible de déverrouiller le coffre : '+(err?.message||'réessaie'));}
+});
+document.getElementById('lock').addEventListener('click',()=>{key=null;root.classList.add('hidden');list.textContent='';notice('Coffre verrouillé.',true)});
+})();
+</script>
+</body></html>

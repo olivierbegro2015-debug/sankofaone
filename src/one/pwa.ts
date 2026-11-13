@@ -16,5 +16,14 @@ export async function registerOfflineApp() {
     await Promise.all(regs.filter(r => r.active?.scriptURL.endsWith('/sw.js')).map(r => r.unregister()));
     return;
   }
-  await navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+  try {
+    await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+    // Explicitly prewarm a PUBLIC, anonymous offline shell only (never private HTML).
+    // This CacheStorage item is used exclusively if a navigation has no network.
+    const page = await fetch('/offline.html', { cache: 'reload', credentials: 'omit' });
+    if (page.ok && page.headers.get('content-type')?.includes('text/html')) {
+      const cache = await caches.open('sankofa-offline-fallback-v54');
+      await cache.put('/offline.html', page.clone());
+    }
+  } catch { /* PWA install is optional and must not block the online application. */ }
 }

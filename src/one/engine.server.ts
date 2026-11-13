@@ -876,6 +876,15 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
     const business = await businessFor(parts[1]!);
     const bid = business.id;
     const [, , a, b2, c] = parts;
+    // One server-trusted subscription view for every client screen; never infer access from client state.
+    if (a === 'subscription' && !b2 && method === 'GET') {
+      const { activePlan, SUBSCRIPTION_DAYS } = await import('./payments');
+      const payments = await q(db.from('payments').select('product,status,created_at').in('product', ['TPE', 'PME']).eq('status', 'PAID').or(`user_id.eq.${actor.id},business_id.eq.${bid}`).order('created_at', { ascending: false }).limit(100)) as { product: string; status: string; created_at: string }[];
+      const plan = activePlan(payments);
+      const eligible = payments.filter(p => p.product === plan && p.status === 'PAID' && Date.now() - Date.parse(p.created_at) < SUBSCRIPTION_DAYS * 864e5);
+      const until = eligible.length ? new Date(Math.max(...eligible.map(p => Date.parse(p.created_at))) + SUBSCRIPTION_DAYS * 864e5).toISOString() : null;
+      return { plan, until, history: payments };
+    }
     if (a === 'formalizations' && b2 && (c === 'precheck' || c === 'export') && (FEATURES.v52_precheck || FEATURES.v52_portable_dossier)) {
       // V5.2 PreCheck and portable dossier: internal controls and a download; neither changes the dossier status.
       const current = await findRecord(bid, 'formalizations', b2);
@@ -1424,7 +1433,17 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
     if (b2 && !c && method === 'PATCH') {
       const current = await findRecord(bid, kind, b2);
       const o = object(body);
-      if (!Object.keys(o).length || Object.keys(o).some(k => !['title', 'data', 'status'].includes(k))) fail(400, 'INVALID_INPUT', 'Modification invalide.');
+      if (!Object.keys(o).length || Object.keys(o).some(k => !['title', 'data', 'status', 'expectedRevision'].includes(k))) fail(400, 'INVALID_INPUT', 'Modification invalide.');
+      if (o.expectedRevision !== undefined) {
+        // This path exists solely for encrypted offline draft replay. Never accept arbitrary actions.
+        if (kind !== 'formalizations' || current.status !== 'DRAFT' || o.title !== undefined || o.status !== undefined ||
+            !Number.isSafeInteger(o.expectedRevision) || o.expectedRevision < 0 ||
+            o.expectedRevision !== current.revision ||
+            !o.data || typeof o.data !== 'object' || Array.isArray(o.data) ||
+            Object.keys(o.data as Record<string, unknown>).some(k => !['companyName', 'activity', 'address'].includes(k))) {
+          fail(409, 'OFFLINE_CONFLICT', 'Brouillon hors ligne obsolète ou opération non autorisée. Compare les données avant de réessayer.');
+        }
+      }
       const nextStatus = o.status === undefined ? current.status : text(o.status, 'Statut', 40);
       if (officialStatuses.has(nextStatus)) fail(409, 'GATE_CLOSED', 'Ce statut exige une preuve authentique provenant d’un prestataire habilité.');
       const immutable = ['APPROVED', 'DEPOSIT_REPORTED', 'OFFICIAL_PROOF_RECORDED', 'PREPARED', 'REVOKED', 'CLOSED', 'WON', 'LOST'].includes(current.status);
@@ -1489,7 +1508,7 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
       let finalStatus = status;
       if ((kind === 'contracts' || kind === 'invoices') && status === 'IN_REVIEW' && current.status !== 'IN_REVIEW') {
         finalStatus = 'APPROVED';
-        Object.assign(fields, { autoValidated: true, reviewedBy: 'Validation automatique Sankofa One', reviewedAt: now(), spotCheck: crypto.getRandomValues(new Uint8Array(1))[0]! < 26 });
+        Object.assign(fields, { autoValidated: true, reviewedBy: 'Contrôle technique automatique Sankofa One (non juridique)', reviewedAt: now(), spotCheck: crypto.getRandomValues(new Uint8Array(1))[0]! < 26 });
       }
       const row = await q(db.from('records').update({ title, status: finalStatus, data: fields, updated_at: now() }).eq('id', current.id).eq('business_id', bid).eq('status', current.status).eq('revision', current.revision).select('*').maybeSingle());
       if (!row) fail(409, 'CONCURRENT_UPDATE', 'Ce dossier a changé. Actualise avant de réessayer.');
@@ -1500,7 +1519,7 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
       }
       if (kind === 'contracts' && status === 'IN_REVIEW' && current.status !== 'IN_REVIEW') {
         for (const doc of generated) await audit(bid, doc.action, doc.id);
-        await notifyOwners(bid, 'Ton contrat est rédigé', 'Le contrat PDF est validé automatiquement et prêt à signer dans ton coffre.', { type: 'contract_ready', params: [title], key: `${current.id}:${current.revision}:contract` });
+        await notifyOwners(bid, 'Ton contrat est rédigé', 'Un projet de contrat a passé les contrôles techniques de complétude. Relis-le et sollicite une validation juridique adaptée avant signature.', { type: 'contract_ready', params: [title], key: `${current.id}:${current.revision}:contract` });
       }
       if (kind === 'formalizations' && status === 'IN_REVIEW' && current.status !== 'IN_REVIEW') {
         for (const doc of generated) await audit(bid, doc.action, doc.id);
