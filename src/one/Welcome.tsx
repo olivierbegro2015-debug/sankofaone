@@ -23,7 +23,6 @@ import { CountrySelect } from './CountrySelect';
 import { COUNTRY_LANGUAGES, languageName } from './simulator';
 import { currencyName, FIXED_PEGS_PER_EUR, localTariff, type Rates } from './countryPresentation';
 import { getRates } from './exchange.functions';
-import * as Flags from 'country-flag-icons/react/3x2';
 import { NationalRequirements } from './NationalRequirements';
 import { LayoutGrid } from 'lucide-react';
 import { C5Head, C5Shell, CountryFlag, publicNav, type C5Nav } from './v5/Shell';

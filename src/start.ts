@@ -2,6 +2,7 @@ import { createStart, createCsrfMiddleware, createMiddleware } from "@tanstack/r
 
 import { renderErrorPage } from "./lib/error-page";
 import { botAccess } from "./lib/botAccess";
+import { homeRedirectTarget } from "./lib/homeRedirect";
 import { attachSupabaseAuth } from "@/integrations/supabase/auth-attacher";
 
 const errorMiddleware = createMiddleware().server(async ({ next, request }) => {
@@ -43,6 +44,26 @@ const securityMiddleware = createMiddleware().server(async ({ next, request }) =
   return result;
 });
 
+// Anonymous visitors of "/" go straight to their country page with one fast redirect, instead of loading
+// the app shell first. Signed-in browsers carry the sk_auth hint cookie (set by src/one/fastStart.ts).
+const homeRedirectMiddleware = createMiddleware().server(async ({ next, request }) => {
+  const req = request as Request & { cf?: { country?: string } };
+  const target = homeRedirectTarget({
+    method: request.method, url: request.url, cookie: request.headers.get("cookie"),
+    secFetchDest: request.headers.get("sec-fetch-dest"), accept: request.headers.get("accept"),
+    country: request.headers.get("cf-ipcountry") || req.cf?.country || null,
+  });
+  if (!target) return next();
+  return new Response(null, {
+    status: 302,
+    headers: {
+      Location: target, "Cache-Control": "no-store", Vary: "Cookie",
+      "Set-Cookie": "sk_home=1; Path=/; Max-Age=60; SameSite=Lax; Secure",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains", "X-Content-Type-Options": "nosniff",
+    },
+  }) as never;
+});
+
 // Start installs this automatically when src/start.ts is absent; defining the
 // file opts out, so re-add it explicitly to keep server functions protected
 // from cross-site requests.
@@ -52,5 +73,5 @@ const csrfMiddleware = createCsrfMiddleware({
 
 export const startInstance = createStart(() => ({
   functionMiddleware: [attachSupabaseAuth],
-  requestMiddleware: [errorMiddleware, securityMiddleware, csrfMiddleware],
+  requestMiddleware: [errorMiddleware, securityMiddleware, homeRedirectMiddleware, csrfMiddleware],
 }));

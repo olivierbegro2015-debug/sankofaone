@@ -480,3 +480,5 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] Propriétaire : actions Meta (sauvegarde + PIN, place dans le portefeuille, ajout du 2e numéro, jeton permanent, secrets, webhook « messages », modèles) — dépend de Meta
 - [x] Sélecteur de pays avec recherche (5 langues, codes ISO, indicatifs, fautes de frappe, drapeaux, priorités Afrique, récents, clavier, téléphone, hors ligne) dans tous les formulaires et le menu du haut
 - [ ] Publier ces changements — sur accord du propriétaire
+- [x] Sélecteur : sections « Pays OHADA » puis « Autres pays »
+- [x] Ouverture de www.sankofaone.com plus rapide : redirection immédiate vers la page pays, drapeaux en images légères, police arabe chargée seulement en arabe
