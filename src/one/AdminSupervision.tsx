@@ -1,11 +1,35 @@
 // Back office → Supervision: integrations really configured, rules to validate, machine translations to review.
 import { useEffect, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Languages, PlugZap, RefreshCw, ScrollText } from 'lucide-react';
+import { AlertTriangle, Bot, CheckCircle2, Languages, PlugZap, RefreshCw, ScrollText } from 'lucide-react';
 import { request } from './api';
 import { L } from './appI18n';
 import { RULE_SETS, countryIssues, isStale, machineTranslations } from './supervision';
 import { integrationStatus } from './supervision.functions';
 import type { UiLang } from './i18n';
+
+type AiMonitor = { days: number; truncated: boolean; total: number; outcomes: Record<string, number>; refusals: Record<string, number>; intents: Record<string, number>; sourceCoverage: number | null; uncertain: number; redactions: number; p50Ms: number | null; p95Ms: number | null; tokens: { input: number; output: number }; versions: Record<string, number> };
+const OUTCOME_FR: Record<string, string> = { ANSWERED: 'répondues', REFUSED: 'refusées (règles)', DENIED: 'accès refusé', BUDGET: 'limite quotidienne', ERROR: 'erreurs' };
+const REFUSAL_FR: Record<string, string> = { FAKE_OFFICIAL: 'faux document officiel', OTHER_BUSINESS: 'autre entreprise', INJECTION: 'contournement des règles', SECRET: 'secret technique', ACT_FOR_USER: 'agir à la place du client' };
+const sec = (ms: number | null) => ms === null ? '—' : `${(ms / 1000).toFixed(1)} s`;
+
+/** Assistant IA : trace minimisée sur 30 jours (aucun texte de conversation). */
+function AiPanel() {
+  const [m, setM] = useState<AiMonitor | null>(null);
+  const [err, setErr] = useState('');
+  useEffect(() => { void request<AiMonitor>('/v2/admin/ai-monitor').then(setM).catch(e => setErr(e instanceof Error ? e.message : L('Accès refusé.'))); }, []);
+  const list = (o: Record<string, number>, labels: Record<string, string> = {}) => Object.entries(o).map(([k, n]) => `${L(labels[k] ?? k)} ${n}`).join(' · ') || '—';
+  return <section className="c5-panel"><div className="aux-section-title"><Bot size={20} /><h3>{L('Assistant IA')} · {m?.days ?? 30} {L('jours')}</h3></div>
+    {err ? <p className="one-error" role="alert">{err}</p> : !m ? <p className="c5-note">{L('Chargement…')}</p> : <table className="c5-usage"><tbody>
+      <tr><td>{L('Échanges')}</td><td>{m.total} · {list(m.outcomes, OUTCOME_FR)}</td></tr>
+      <tr><td>{L('Refus automatiques')}</td><td>{list(m.refusals, REFUSAL_FR)}</td></tr>
+      <tr><td>{L('Réponses juridiques, fiscales ou tarifaires avec source ou incertitude')}</td><td>{m.sourceCoverage === null ? '—' : `${m.sourceCoverage} %`} · {m.uncertain} {L('avec mention « à confirmer »')}</td></tr>
+      <tr><td>{L('Numéros officiels non vérifiés retirés')}</td><td>{m.redactions}</td></tr>
+      <tr><td>{L('Temps de réponse')}</td><td>{L('médiane')} {sec(m.p50Ms)} · P95 {sec(m.p95Ms)}</td></tr>
+      <tr><td>{L('Volume traité')}</td><td>{m.tokens.input.toLocaleString()} {L('jetons lus')} · {m.tokens.output.toLocaleString()} {L('jetons écrits')}</td></tr>
+      <tr><td>{L('Versions en service')}</td><td>{list(m.versions)}</td></tr>
+    </tbody></table>}
+  </section>;
+}
 
 export function AdminSupervision() {
   const [integrations, setIntegrations] = useState<Awaited<ReturnType<typeof integrationStatus>> | null>(null);
@@ -31,6 +55,7 @@ export function AdminSupervision() {
       <div className="c5-actions"><button type="button" className="c5-btn secondary small" disabled={reconBusy} onClick={() => void reconcile()}><RefreshCw size={14} />{L('Rapprocher les paiements en attente')}</button></div>
       {recon && <p className="c5-note" role="status">{recon}</p>}
     </section>
+    <AiPanel />
     <section className="c5-panel"><div className="aux-section-title"><ScrollText size={20} /><h3>{L('Versions des règles')}</h3></div>
       <table className="c5-usage"><tbody>{RULE_SETS.map(r => <tr key={r.id}><td>{L(r.label)}</td><td>{r.checkedOn}</td><td>{isStale(r.checkedOn) ? L('À revoir') : L('À jour')}</td></tr>)}</tbody></table>
     </section>
