@@ -49,7 +49,7 @@ type Common = {
 type Single = Common & { multiple?: false; value: string; onChange: (code: string) => void };
 type Multi = Common & { multiple: true; value: string[]; onChange: (codes: string[]) => void };
 
-function Flag({ code, className = 'csp-flag', eager }: { code: string; className?: string; eager?: boolean }) {
+function Flag({ code, className = 'csp-flag', eager }: { code: string; className?: string | undefined; eager?: boolean | undefined }) {
   return <FlagImage code={code} className={className} eager={eager} />;
 }
 
