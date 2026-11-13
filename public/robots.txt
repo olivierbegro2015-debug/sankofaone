@@ -13,10 +13,17 @@ Allow: /
 User-agent: facebookexternalhit
 Allow: /
 
-# Robots d'IA et aspirateurs de sites : interdits
-User-agent: GPTBot
+# Outils de navigation et de recherche ChatGPT : pages publiques seulement
 User-agent: ChatGPT-User
+Allow: /
+Disallow: /api/
+
 User-agent: OAI-SearchBot
+Allow: /
+Disallow: /api/
+
+# Robots d'IA (entraînement) et aspirateurs de sites : interdits
+User-agent: GPTBot
 User-agent: ClaudeBot
 User-agent: Claude-Web
 User-agent: anthropic-ai

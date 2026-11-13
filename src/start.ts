@@ -1,6 +1,7 @@
 import { createStart, createCsrfMiddleware, createMiddleware } from "@tanstack/react-start";
 
 import { renderErrorPage } from "./lib/error-page";
+import { botAccess } from "./lib/botAccess";
 import { attachSupabaseAuth } from "@/integrations/supabase/auth-attacher";
 
 const errorMiddleware = createMiddleware().server(async ({ next, request }) => {
@@ -19,13 +20,12 @@ const errorMiddleware = createMiddleware().server(async ({ next, request }) => {
   }
 });
 
-// Anti-copy and hardening headers on every response; known AI crawlers and site copiers get 403.
-const BLOCKED_AGENTS = /(GPTBot|ChatGPT-User|OAI-SearchBot|ClaudeBot|Claude-Web|anthropic-ai|PerplexityBot|CCBot|Bytespider|Meta-ExternalAgent|Amazonbot|cohere-ai|Diffbot|ImagesiftBot|HTTrack|Wget|scrapy|python-requests)/i;
+// Anti-copy and hardening headers on every response; bot rules live in the pure botAccess() (src/lib/botAccess.ts):
+// training crawlers and site copiers get 403, ChatGPT-User / OAI-SearchBot may only read the listed public pages.
 const securityMiddleware = createMiddleware().server(async ({ next, request }) => {
-  if (new URL(request.url).pathname.startsWith("/lovable/")) return next();
-  const ua = request.headers.get("user-agent") ?? "";
-  const path = new URL(request.url).pathname;
-  if (BLOCKED_AGENTS.test(ua) && path !== "/robots.txt") return new Response("Accès refusé.", { status: 403 }) as never;
+  const url = new URL(request.url);
+  if (botAccess(request.headers.get("user-agent"), request.method, url.pathname) === "deny") return new Response("Accès refusé.", { status: 403 }) as never;
+  if (url.pathname.startsWith("/lovable/")) return next();
   const result = await next();
   const res = (result as { response?: Response }).response ?? (result as unknown as Response);
   if (res instanceof Response) {
