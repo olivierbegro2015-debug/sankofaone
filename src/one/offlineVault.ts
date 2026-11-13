@@ -163,7 +163,21 @@ export async function storeOfflineSnapshot(userId: string, path: string, data: u
     safe = {
       business: { id: b.id, name: b.name, legalForm: b.legalForm, country: b.country,
         activity: b.activity, city: b.city, status: b.status, role: b.role, initialIntent: b.initialIntent },
-      records: [], documents: [], audit: [], connectors: [], journal: [],
+      // Only editable non-sensitive draft fields. Never cache personal identity or document content.
+      records: (Array.isArray(source.records) ? source.records : []).filter(r => {
+        const v = r && typeof r === 'object' ? r as Record<string, unknown> : {};
+        return v.kind === 'formalizations' && v.status === 'DRAFT';
+      }).map(r => {
+        const v = r as Record<string, unknown>;
+        const d = v.data && typeof v.data === 'object' ? v.data as Record<string, unknown> : {};
+        return { id: v.id, businessId: v.businessId, kind: 'formalizations', title: v.title,
+          status: 'DRAFT', createdAt: v.createdAt, updatedAt: v.updatedAt, revision: v.revision,
+          data: { companyName: typeof d.companyName === 'string' ? d.companyName : '',
+            activity: typeof d.activity === 'string' ? d.activity : '',
+            address: typeof d.address === 'string' ? d.address : '',
+            legalForm: typeof d.legalForm === 'string' ? d.legalForm : '' } };
+      }),
+      documents: [], audit: [], connectors: [], journal: [],
     };
   }
   await write('entries', {
