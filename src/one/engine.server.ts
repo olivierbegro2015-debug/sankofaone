@@ -50,8 +50,8 @@ export const connectors: Connector[] = [
   { id: 'whatsapp', name: 'WhatsApp Business', description: 'Notifications et accompagnement sur consentement.', status: 'BLOCKED', requirement: 'Compte Meta, modèles approuvés, consentement et webhook officiel.' },
 ];
 
-export class ApiError extends Error { constructor(public status: number, public code: string, message: string) { super(message); } }
-const fail = (status: number, code: string, message: string): never => { throw new ApiError(status, code, message); };
+export class ApiError extends Error { constructor(public status: number, public code: string, message: string, public details?: unknown) { super(message); } }
+const fail = (status: number, code: string, message: string, details?: unknown): never => { throw new ApiError(status, code, message, details); };
 const now = () => new Date().toISOString();
 const hex = (buf: ArrayBuffer) => Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
 export const sha = async (input: string | Uint8Array) => hex(await crypto.subtle.digest('SHA-256', typeof input === 'string' ? new TextEncoder().encode(input) : input));
@@ -1259,7 +1259,8 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       const { data: staff } = await db.rpc('has_role', { _user_id: actor.id, _role: 'admin' }); if (staff) return; // équipe Legalis Africa : accès sans abonnement
       const forms = await q(db.from('records').select('kind,status').eq('business_id', bid).eq('kind', 'formalizations')) as { kind: string; status: string }[];
       if (!companyFormed(forms)) fail(403, 'COMPANY_NOT_FORMED', 'Termine d’abord la création de ton entreprise (immatriculation réalisée) avant d’utiliser ce module.');
-      const pays = await q(db.from('payments').select('product,status,created_at').in('product', ['TPE', 'PME']).eq('status', 'PAID').or(`user_id.eq.${actor.id},business_id.eq.${bid}`)) as { product: string; status: string; created_at: string }[];
+      // V5.4 : l'abonnement payé pour une entreprise n'ouvre que cette entreprise (REC-020).
+      const pays = await q(db.from('payments').select('product,status,created_at').in('product', ['TPE', 'PME']).eq('status', 'PAID').eq('business_id', bid)) as { product: string; status: string; created_at: string }[];
       if (!moduleAllowed(activePlan(pays), module)) fail(402, 'SUBSCRIPTION_REQUIRED', module === 'manage' ? 'Abonne-toi (TPE 5 000 FCFA ou PME 15 000 FCFA) pour utiliser Gérer.' : 'Ce module est inclus dans l’abonnement PME à 15 000 FCFA.');
     };
     if (a === 'contract-library' && !b2 && method === 'POST') {
@@ -1380,6 +1381,52 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
       await audit(bid, `JOURNAL_${status}`, row!.id);
       return toLedger(updated as Row);
     }
+    if (a === 'subscription' && !b2 && method === 'GET') {
+      // Source de vérité de l'abonnement de CETTE entreprise (jamais d'une autre entreprise du même utilisateur).
+      const { activePlan, SUBSCRIPTION_DAYS } = await import('./payments');
+      const rows = await q(db.from('payments').select('product,status,created_at').in('product', ['TPE', 'PME']).eq('business_id', bid).order('created_at', { ascending: false }).limit(24)) as { product: string; status: string; created_at: string }[];
+      const plan = activePlan(rows);
+      const live = rows.find(p => p.status === 'PAID' && p.product === plan && Date.now() - new Date(p.created_at).getTime() < SUBSCRIPTION_DAYS * 864e5);
+      const { data: staff } = await db.rpc('has_role', { _user_id: actor.id, _role: 'admin' });
+      return { plan, staffAccess: Boolean(staff), expiresAt: live ? new Date(new Date(live.created_at).getTime() + SUBSCRIPTION_DAYS * 864e5).toISOString() : null, history: rows.map(r => ({ product: r.product, status: r.status, createdAt: r.created_at })) };
+    }
+    if (a === 'sync' && b2 === 'commit' && !c && method === 'POST') {
+      // V5.4 offline-first : commande allowlistée, idempotente (operationId unique côté serveur) et conditionnée à la révision.
+      const { parseSyncCommand, canonicalCommand, OFFLINE_DRAFT_FIELDS } = await import('./offlineSync');
+      const cmd = parseSyncCommand(body);
+      if (typeof cmd === 'string') fail(400, 'INVALID_SYNC_COMMAND', cmd);
+      const command = cmd as Exclude<typeof cmd, string>;
+      if (command.userId !== actor.id || command.businessId !== bid) fail(403, 'FORBIDDEN', 'Ce brouillon appartient à un autre compte ou à une autre entreprise.');
+      const hash = await sha(canonicalCommand(command));
+      const key = `${actor.id}:${command.operationId}`;
+      const serverView = (r: RecordItem) => ({ serverRevision: r.revision, serverTitle: r.title, serverFields: Object.fromEntries(OFFLINE_DRAFT_FIELDS.map(k => [k, typeof r.data[k] === 'string' ? r.data[k] : ''])) });
+      const prior = await q(db.from('sync_operations').select('*').eq('idempotency_key', key).maybeSingle()) as Row | null;
+      if (prior) {
+        if (prior.request_hash !== hash) fail(422, 'IDEMPOTENCY_MISMATCH', 'Cette opération a déjà été utilisée avec un autre contenu.');
+        const rec = await findRecord(bid, 'formalizations', command.entityId);
+        if (prior.status === 'DONE') return { replayed: true, record: rec };
+        if (prior.status === 'CONFLICT') fail(409, 'REVISION_CONFLICT', 'Ce dossier a changé sur le serveur depuis ta préparation hors ligne.', serverView(rec));
+        if (prior.status === 'REJECTED') fail(409, 'NOT_DRAFT', 'Ce dossier n’est plus un brouillon : il ne peut plus être modifié hors ligne.');
+        fail(409, 'OPERATION_IN_PROGRESS', 'Cette synchronisation est déjà en cours de traitement. Vérifie à nouveau dans un instant.');
+      }
+      const ins = await db.from('sync_operations').insert({ idempotency_key: key, user_id: actor.id, business_id: bid, entity_type: 'formalizations', entity_id: command.entityId, intent: command.intent, base_revision: command.baseRevision, request_hash: hash });
+      if (ins.error) { if (ins.error.code === '23505') fail(409, 'OPERATION_IN_PROGRESS', 'Cette synchronisation est déjà en cours de traitement.'); throw ins.error; }
+      const finish = (status: string, revision: number | null) => db.from('sync_operations').update({ status, result_revision: revision, completed_at: now() }).eq('idempotency_key', key);
+      let current: RecordItem;
+      try { current = await findRecord(bid, 'formalizations', command.entityId); } catch (e) { await finish('REJECTED', null); throw e; }
+      if (current.status !== 'DRAFT') { await finish('REJECTED', current.revision); fail(409, 'NOT_DRAFT', 'Ce dossier n’est plus un brouillon : il ne peut plus être modifié hors ligne.'); }
+      if (current.revision !== command.baseRevision) { await finish('CONFLICT', current.revision); fail(409, 'REVISION_CONFLICT', 'Ce dossier a changé sur le serveur depuis ta préparation hors ligne.', serverView(current)); }
+      let fields: Data;
+      try { fields = validateData('formalizations', command.fields, current.data); } catch (e) { await finish('REJECTED', current.revision); throw e; }
+      const name = typeof command.fields.companyName === 'string' && command.fields.companyName ? command.fields.companyName : null;
+      const row = await q(db.from('records').update({ ...(name ? { title: `Création · ${name}`.slice(0, 160) } : {}), data: fields, updated_at: now() }).eq('id', current.id).eq('business_id', bid).eq('status', 'DRAFT').eq('revision', command.baseRevision).select('*').maybeSingle());
+      if (!row) { const latest = await findRecord(bid, 'formalizations', current.id); await finish('CONFLICT', latest.revision); fail(409, 'REVISION_CONFLICT', 'Ce dossier a changé sur le serveur depuis ta préparation hors ligne.', serverView(latest)); }
+      const rec = toRecord(row as Row);
+      await finish('DONE', rec.revision);
+      await audit(bid, 'FORMALIZATIONS_OFFLINE_SYNCED', rec.id);
+      await db.from('sync_operations').delete().eq('user_id', actor.id).lt('created_at', new Date(Date.now() - 30 * 864e5).toISOString());
+      return { replayed: false, record: rec };
+    }
     if (a === 'formalizations' && b2 && c === 'seat-plan' && method === 'POST') {
       // Plan de localisation dit manuscrit : position (téléphone ou facture confirmée), repères Google Maps, PDF + Word archivés.
       owner(business);
@@ -1424,7 +1471,12 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
     if (b2 && !c && method === 'PATCH') {
       const current = await findRecord(bid, kind, b2);
       const o = object(body);
-      if (!Object.keys(o).length || Object.keys(o).some(k => !['title', 'data', 'status'].includes(k))) fail(400, 'INVALID_INPUT', 'Modification invalide.');
+      if (!Object.keys(o).filter(k => k !== 'expectedRevision').length || Object.keys(o).some(k => !['title', 'data', 'status', 'expectedRevision'].includes(k))) fail(400, 'INVALID_INPUT', 'Modification invalide.');
+      if (o.expectedRevision !== undefined) {
+        if (!Number.isSafeInteger(o.expectedRevision)) fail(400, 'INVALID_INPUT', 'Révision attendue invalide.');
+        if (o.expectedRevision !== current.revision) fail(409, 'REVISION_CONFLICT', 'Ce dossier a été modifié ailleurs (autre appareil ou autre personne). Actualise pour voir la dernière version avant de continuer.', { serverRevision: current.revision });
+        delete o.expectedRevision;
+      }
       const nextStatus = o.status === undefined ? current.status : text(o.status, 'Statut', 40);
       if (officialStatuses.has(nextStatus)) fail(409, 'GATE_CLOSED', 'Ce statut exige une preuve authentique provenant d’un prestataire habilité.');
       const immutable = ['APPROVED', 'DEPOSIT_REPORTED', 'OFFICIAL_PROOF_RECORDED', 'PREPARED', 'REVOKED', 'CLOSED', 'WON', 'LOST'].includes(current.status);
