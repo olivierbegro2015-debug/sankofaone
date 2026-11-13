@@ -30,7 +30,7 @@ async function userScope() {
 }
 /** Compte connecté (vide si aucune session). */
 export async function currentUserId() { const { data } = await supabase.auth.getSession(); return data.session?.user.id ?? ''; }
-export function clearOfflinePrivateData() { purgeLegacyCaches(); activeUser = ''; }
+export function clearOfflinePrivateData() { purgeLegacyCaches(); activeUser = ''; reads.clear(); }
 
 /** Anciennes actions hors ligne V5.3 de ce compte : affichées pour revue, sans leur contenu, jamais renvoyées. */
 export function legacyActions(userId: string): LegacyAction[] {
@@ -45,9 +45,21 @@ export function deleteLegacyAction(userId: string, id?: string) {
   window.dispatchEvent(new Event('one:vault'));
 }
 
+// Fluidité : lectures fréquentes partagées en mémoire (jamais sur l'appareil) pendant quelques secondes,
+// requêtes identiques simultanées fusionnées, tout vidé à la moindre écriture ou au changement de compte.
+// Les téléchargements et exports (journalisés côté serveur) ne sont jamais mis en mémoire.
+const READ_TTL_MS = 8000;
+const CACHEABLE = /^\/v2\/(session|notifications|businesses\/[0-9a-f-]{36}\/(workspace|subscription)|admin\/(overview|review|dashboard|funnel|matrix|integrations)|admin\/dossier-documents\/[0-9a-f-]{36})$/i;
+const reads = new Map<string, { at: number; value?: unknown; pending?: Promise<unknown> }>();
+let readsOwner = '';
+export function isCacheableRead(method: string, path: string) { return method === 'GET' && CACHEABLE.test(path); }
+/** Vide les lectures en mémoire (après une écriture faite hors de request()). */
+export function invalidateApiCache() { reads.clear(); }
+
 /** Appel brut : renvoie statut, code et détails structurés sans lever d'erreur métier. */
 export async function rawCall(method: string, path: string, body?: unknown) {
   await userScope();
+  if (method !== 'GET') reads.clear();
   return sankofaApi({ data: { method, path, body } }) as Promise<{ ok: true; result: unknown } | { ok: false; status: number; code?: string; message: string; details?: unknown }>;
 }
 
@@ -55,7 +67,23 @@ export async function rawCall(method: string, path: string, body?: unknown) {
 export async function request<T>(path: string, options: { method?: string; body?: string } = {}): Promise<T> {
   const method = options.method ?? 'GET';
   const body = options.body ? JSON.parse(options.body) : undefined;
-  await userScope();
+  const user = await userScope();
+  if (user !== readsOwner) { reads.clear(); readsOwner = user; }
+  if (method !== 'GET') reads.clear();
+  if (isCacheableRead(method, path) && !offlineNow()) {
+    const hit = reads.get(path);
+    if (hit?.pending) return hit.pending as Promise<T>;
+    if (hit && Date.now() - hit.at < READ_TTL_MS) return hit.value as T;
+    const pending = send<T>(method, path, body);
+    const entry: { at: number; value?: unknown; pending?: Promise<unknown> } = { at: Date.now(), pending };
+    reads.set(path, entry);
+    try { const value = await pending; if (reads.get(path) === entry) { entry.value = value; entry.at = Date.now(); delete entry.pending; } return value; }
+    catch (e) { if (reads.get(path) === entry) reads.delete(path); throw e; }
+  }
+  return send<T>(method, path, body);
+}
+
+async function send<T>(method: string, path: string, body: unknown): Promise<T> {
   if (offlineNow()) throw new ApiRequestError(method === 'GET' ? 'Pas de connexion : cette page a besoin d’Internet. Tes brouillons chiffrés restent disponibles dans « Hors connexion ».' : 'Pas de connexion : rien n’a été envoyé. Réessaie une fois connecté, ou prépare ton brouillon dans le coffre hors connexion.', 0, 'OFFLINE');
   let response;
   try { response = await sankofaApi({ data: { method, path, body } }); }
