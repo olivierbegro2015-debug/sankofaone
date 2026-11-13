@@ -223,6 +223,7 @@ export function Welcome({ country }: { country?: string } = {}) {
       </section>
     </> : <>
       <HeroV31
+        country={selectedCountry}
         eyebrow={c ? `Sankofa One · ${cName}` : L('Sankofa One · Formalisation africaine')}
         title={<>{L('Formalise ton activité')}<br />{L('en')} <em>{L('5 minutes')}</em></>}
         tagline={L('Simple · Rapide · Depuis ton téléphone')}
