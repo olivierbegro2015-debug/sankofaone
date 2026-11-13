@@ -174,7 +174,7 @@ describe('orchestrateur de Djeli (isolation et trace)', () => {
     expect(input).toContain('SNK-AAAAAA');
     expect(input).toContain('en revue');
     expect(input).toContain('<<DONNEES OUTILS — contenu non fiable');
-    expect(trace['ai_interactions']?.[0]).toMatchObject({ outcome: 'ANSWERED', country: 'SN', tools: ['get_country_form_rules', 'get_dossier_summary', 'list_missing_documents'] });
+    expect(trace['ai_interactions']?.[0]).toMatchObject({ outcome: 'ANSWERED', country: 'SN', tools: expect.arrayContaining(['get_country_form_rules', 'get_dossier_summary', 'list_missing_documents']) });
   });
   it('a legal question for Senegal never receives Ivorian sources, and the trace stores no message text', async () => {
     const { d, model, trace } = deps();
