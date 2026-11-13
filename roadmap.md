@@ -1,5 +1,12 @@
 # Sankofa One — Feuille de route
 
+## 13 novembre — Documents de formalisation (back-office)
+- [ ] Onglet permanent « Documents de formalisation » dans le Centre opérateur (recherche, filtres, compteurs, pagination serveur, tous états).
+- [ ] Liaison persistante dossier ↔ document (nouvelle table, sans effacement) ; section « non attribués à un dossier ».
+- [ ] Fiche : documents générés / pièces fournies / modèles CEPICI, téléchargement unitaire + ZIP, audit des téléchargements.
+- [ ] Diagnostic des pièces attendues et régénération contrôlée (nouvelle version, sans doublon).
+- [ ] Tests (APPROVED/IN_REVIEW/DRAFT, non attribués, accès refusé hors périmètre, pagination).
+
 ## 13 novembre — Réception WhatsApp (Meta Cloud API)
 - [x] Adresse de réception sécurisée : contrôle Meta (GET), signature HMAC-SHA256, messages, accusés, anti-doublon, accusé de lecture, tests.
 - [ ] Renseigner l'adresse et les secrets WhatsApp dans Meta : en attente d'Olivier (compte Meta).
