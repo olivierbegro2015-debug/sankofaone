@@ -35,3 +35,4 @@
 @media (prefers-reduced-motion: no-preference) { .csp-sheet { animation: csp-up .18s ease-out; } }
 @keyframes csp-up { from { transform: translateY(24px); opacity: .6; } to { transform: none; opacity: 1; } }
 .csp-search input::-webkit-search-cancel-button, .csp-search input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
+.csp-flag img, .c5-flag img, .c5-flag-sm img, .c5-flag-lg img { width: 100%; height: 100%; display: block; object-fit: cover; }

@@ -3,7 +3,7 @@ import { useDomTranslation } from '../domTranslate';
 // "Vos espaces" side menu, mobile bottom bar. Navigation only — no business rule here.
 import { useEffect, useState, type ReactNode } from 'react';
 import { ArrowUpRight, Bell, Diamond, FolderOpen, Handshake, Home, LayoutGrid, LogOut, Menu, MonitorCog, Plus, Settings, Sparkles, UserRound, X } from 'lucide-react';
-import * as Flags from 'country-flag-icons/react/3x2';
+import { FlagImage } from '../FlagImage';
 import logo from '@/assets/sankofa-one-logo-bright.png';
 import { L, setAppLang } from '../appI18n';
 import { UI_LANGS, isUiLang, type UiLang } from '../i18n';
@@ -39,8 +39,7 @@ export function useC5Theme(): [C5Theme, (t: C5Theme) => void] {
 }
 
 export function CountryFlag({ code, className }: { code: string; className?: string }) {
-  const F = (Flags as Record<string, (p: { title?: string; className?: string }) => ReactNode>)[code];
-  return F ? <span className={className ?? 'c5-flag'} aria-hidden><F /></span> : null;
+  return <FlagImage code={code} className={className ?? 'c5-flag'} eager />;
 }
 
 /** Top-bar country menu: flag + name, searchable; choosing a country opens its page directly. */
