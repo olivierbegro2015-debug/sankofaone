@@ -62,9 +62,9 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
       if (!active || !draft) return;
       const d = draft.body.data;
       setProject(previous => ({
-        companyName: typeof d.companyName === 'string' ? d.companyName : previous.companyName,
-        activity: typeof d.activity === 'string' ? d.activity : previous.activity,
-        address: typeof d.address === 'string' ? d.address : previous.address,
+        companyName: typeof d['companyName'] === 'string' ? d['companyName'] : previous.companyName,
+        activity: typeof d['activity'] === 'string' ? d['activity'] : previous.activity,
+        address: typeof d['address'] === 'string' ? d['address'] : previous.address,
       }));
       setLocalSaved(true);
     }).catch(() => {});
