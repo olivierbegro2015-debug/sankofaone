@@ -4,11 +4,13 @@ import { SiteFooter } from '@/one/SiteFooter';
 import { entreprenantOffered } from '@/one/entrepreneurStatus';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Building2, RotateCcw } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Building2, Check, CheckCircle2, Receipt, RotateCcw, ShieldCheck, Sparkles } from 'lucide-react';
+import { FlagImage } from '@/one/FlagImage';
 import { Button } from '@/components/ui/button';
 import logoImage from '@/assets/sankofa-one-logo-bright.png';
 import { QUESTIONS, LEGAL_FORMS, OTHER_STRUCTURES, RULESET_VERSION, QUOTE_KIND_LABEL, QUOTE_EXCLUSIONS, QUOTE_VALIDITY_DAYS, simulate, quote, fcfa, type Answers } from '@/one/simulator';
 import '@/one/simulator.css';
+import '@/one/simulatorResult.css';
 import { C5Head, C5Shell, publicNav, type C5Nav } from '@/one/v5/Shell';
 import { L } from '@/one/appI18n';
 import { useCountryTranslation } from '@/one/useCountryTranslation';
@@ -82,6 +84,7 @@ function Simulator() {
   const result = done ? simulate(answers) : null;
   useEffect(() => { if (done) { track('diagnostic_completed', { country: selectedCountry, ruleset: RULESET_VERSION }); trackUx('ux_first_value_viewed', { country: selectedCountry, ruleset: RULESET_VERSION }); } }, [done]);
   const q = QUESTIONS[step];
+  const recommendedForm = result ? LEGAL_FORMS.find(f => f.code === result.recommended) : undefined;
   const est = result && ivorian ? quote(result.recommended, { monthlyRent: rent }) : null;
   useEffect(() => { if (est) track('quote_viewed', { country: selectedCountry }); }, [Boolean(est)]);
   const nav = (id: C5Nav) => { if (id === 'create') { setAnswers({}); return; } publicNav(id, selectedCountry); };
@@ -121,30 +124,49 @@ function Simulator() {
       {autoActsCountry(selectedCountry) && <section className="c5-panel c5-panel-head"><div><h2 className="c5-panel-title">{L(selectedCountry === 'CI' ? 'Tu crées une association, une ONG ou une fondation ?' : 'Tu crées une association ou une ONG ?')}</h2></div><a className="c5-btn secondary small" href={`/osc?pays=${selectedCountry}`}>{L('Créer mon OSC')} →</a></section>}
       {ohada && <section className="c5-panel c5-panel-head"><div><h2 className="c5-panel-title">{L('Tu crées une SCI, un GIE, une succursale ou un bureau de représentation ?')}</h2><p className="c5-note">{L(selectedCountry === 'CI' ? 'Pièces et frais publiés par le CEPICI, avec leurs sources.' : 'Base OHADA ; pièces et frais du guichet national à confirmer.')}</p></div><div className="c5-actions">{OTHER_STRUCTURES.filter(f => isStructure(f.code)).map(f => <a key={f.code} className="c5-btn secondary small" href={`/pays/${selectedCountry.toLowerCase()}?mode=signup&structure=${f.code}#acces`}>{f.code === 'BUREAU_REP' ? L('Bureau de représentation') : f.code === 'SUCCURSALE' ? L('Succursale') : f.code}</a>)}</div></section>}
     </> : result && <>
-      <C5Head eyebrow={L('Orientation juridique')} title={<>{w.suggested} <em>{ohada ? result.recommended : national.create}</em></>} sub={`${countryPack(selectedCountry)?.name} · ${countryPack(selectedCountry)?.currency} · ${L('Orientation non opposable')} · ${selectedCountry === 'CI' ? result.rulesetVersion : result.rulesetVersion.replace(/^CI-/, '')}`} />
-      <div className="c5-split">
-        <section className="c5-panel">
-          {ohada && result.alternative && <p className="c5-note">{w.alt} : <b>{result.alternative}</b></p>}
-          {ohada && <ul className="c5-reasons">{result.reasons.map(r => <li key={r}>{r}</li>)}</ul>}
+      <section className="sim-verdict" aria-labelledby="sim-verdict-title">
+        <div className="sim-verdict-main">
+          <p className="sim-verdict-eyebrow"><Sparkles size={14} aria-hidden />{L('Orientation juridique')}</p>
+          <h1 id="sim-verdict-title" className="sim-verdict-title">{w.suggested} {ohada ? <em className="sim-code">{result.recommended}</em> : <em>{national.create}</em>}</h1>
+          {ohada && recommendedForm && <p className="sim-verdict-name">{L(recommendedForm.name)} · {L(recommendedForm.who)}</p>}
+          <ul className="sim-verdict-meta">
+            <li><FlagImage code={selectedCountry} className="sim-verdict-flag" eager />{countryPack(selectedCountry)?.name}</li>
+            <li>{countryPack(selectedCountry)?.currency}</li>
+            <li><ShieldCheck size={13} aria-hidden />{L('Orientation non opposable')}</li>
+            <li>{selectedCountry === 'CI' ? result.rulesetVersion : result.rulesetVersion.replace(/^CI-/, '')}</li>
+          </ul>
+        </div>
+        {ohada && <div className="sim-verdict-seal" aria-hidden><span>{result.recommended}</span></div>}
+      </section>
+      <div className="c5-split sim-result">
+        <section className="c5-panel sim-why">
+          {ohada && (result.reasons.length > 0 || result.alternative) && <>
+            <div className="sim-block-head"><h2 className="c5-panel-title">{L('Pourquoi cette forme')}</h2>{result.alternative && <span className="sim-alt">{w.alt} : <b>{result.alternative}</b></span>}</div>
+            <ul className="sim-reasons">{result.reasons.map(r => <li key={r}><CheckCircle2 size={17} aria-hidden /><span>{r}</span></li>)}</ul>
+          </>}
           <h2 className="c5-panel-title">{w.stepsT}</h2>
-          <ol className="c5-timeline">{(ivorian ? result.steps : ohada && result.recommended === 'EI' ? soleTraderSteps(selectedCountry) : local.steps).map((st, i) => <li key={st}><b>{i + 1}</b><div><strong>{L(st)}</strong></div></li>)}</ol>
+          <ol className="sim-steps">{(ivorian ? result.steps : ohada && result.recommended === 'EI' ? soleTraderSteps(selectedCountry) : local.steps).map((st, i) => <li key={st}><b>{i + 1}</b><span>{L(st)}</span></li>)}</ol>
           {!ivorian && <NationalRequirements country={selectedCountry} lang={lang} />}
         </section>
-        <aside className="c5-panel">
-          <h2 className="c5-panel-title">{L('Avant de continuer')}</h2>
-          {intent === 'ALREADY_OPERATING' && <p className="c5-note">{L('Tu exerces déjà : ce pré-diagnostic t’oriente vers la formalisation de ton activité existante ; il ne détermine pas seul ta situation légale.')}</p>}
-          {w.frNote && <p className="c5-note">{w.frNote}</p>}
-          {est && <><h3 className="c5-panel-title">{w.fees}</h3>
-            <label className="c5-field" htmlFor="sim-rent">{L('Loyer mensuel du local')}<input id="sim-rent" type="number" min={0} max={1e12} step={1000} value={rent || ''} placeholder="Ex. 100 000" onChange={e => setRent(Math.min(1e12, Math.max(0, Number(e.target.value) || 0)))} /></label>
-            <div className="c5-rows">{(['REGLEMENTAIRE', 'CONDITIONNEL', 'HONORAIRES'] as const).filter(k => est.lines.some(l => l.kind === k)).map(k => <div key={k} className="c5-quote-group"><p className="c5-quote-kind">{L(QUOTE_KIND_LABEL[k])}</p>{est.lines.filter(l => l.kind === k).map(l => <div className="c5-row" key={l.label}><span>{L(l.label)}</span><span>{fcfa(l.amount)}</span></div>)}</div>)}<div className="c5-row c5-row-total"><span>{w.total}</span><strong>{fcfa(est.total)}</strong></div></div>
-            <p className="c5-note">{L('Estimation indicative en FCFA, valable')} {QUOTE_VALIDITY_DAYS} {L('jours')} · {est.version}</p>
-            <p className="c5-note"><b>{L('Non inclus')} :</b> {QUOTE_EXCLUSIONS.map(x => L(x)).join(' · ')}</p>
+        <aside className="c5-panel sim-fees">
+          {(intent === 'ALREADY_OPERATING' || w.frNote) && <div className="sim-before">
+            <h2 className="c5-panel-title">{L('Avant de continuer')}</h2>
+            {intent === 'ALREADY_OPERATING' && <p className="sim-small">{L('Tu exerces déjà : ce pré-diagnostic t’oriente vers la formalisation de ton activité existante ; il ne détermine pas seul ta situation légale.')}</p>}
+            {w.frNote && <p className="sim-small">{w.frNote}</p>}
+          </div>}
+          {est && <>
+            <h2 className="c5-panel-title sim-fees-title"><Receipt size={18} aria-hidden />{w.fees}</h2>
+            <label className="c5-field sim-rent" htmlFor="sim-rent">{L('Loyer mensuel du local')}<input id="sim-rent" type="number" min={0} max={1e12} step={1000} value={rent || ''} placeholder="Ex. 100 000" onChange={e => setRent(Math.min(1e12, Math.max(0, Number(e.target.value) || 0)))} /></label>
+            <div className="sim-quote">{(['REGLEMENTAIRE', 'CONDITIONNEL', 'HONORAIRES'] as const).filter(k => est.lines.some(l => l.kind === k)).map(k => <div key={k} className="sim-quote-group"><p className="sim-quote-kind">{L(QUOTE_KIND_LABEL[k])}</p>{est.lines.filter(l => l.kind === k).map(l => <div className="sim-quote-row" key={l.label}><span>{L(l.label)}</span><span className="sim-amount">{fcfa(l.amount)}</span></div>)}</div>)}</div>
+            <div className="sim-total"><span>{w.total}</span><strong>{fcfa(est.total)}</strong></div>
+            <p className="sim-small">{L('Estimation indicative en FCFA, valable')} {QUOTE_VALIDITY_DAYS} {L('jours')} · {est.version}</p>
+            <p className="sim-small"><b>{L('Non inclus')} :</b> {QUOTE_EXCLUSIONS.map(x => L(x)).join(' · ')}</p>
           </>}
-          <div className="c5-actions"><a className="c5-btn" href={createHref}><Building2 size={16} />{L('Créer mon dossier')}</a><button className="c5-btn secondary" onClick={() => setAnswers({})}><RotateCcw size={15} />{w.restart}</button></div>
+          <div className="sim-cta"><a className="c5-btn" href={createHref}><Building2 size={16} />{L('Créer mon dossier')}</a><button className="c5-btn secondary" onClick={() => setAnswers({})}><RotateCcw size={15} />{w.restart}</button></div>
         </aside>
       </div>
-      {ohada && <><h2 className="c5-section-title">{w.others}</h2>
-        <div className="c5-cards">{LEGAL_FORMS.map(f => <article key={f.code} className={`c5-card ${result?.recommended === f.code ? 'c5-card-on' : ''}`}><span className="c5-badge">{f.code}</span><h3>{f.name}</h3><p>{f.who}</p><p>✓ {f.pros}</p><p>⚠ {f.cons}</p></article>)}</div></>}
+      {ohada && <><h2 className="c5-section-title sim-section-title">{w.others}</h2>
+        <div className="c5-cards sim-forms-grid">{LEGAL_FORMS.map(f => { const on = result?.recommended === f.code; return <article key={f.code} className={`c5-card sim-form ${on ? 'sim-form-on' : ''}`}>{on && <span className="sim-form-flag"><Sparkles size={12} aria-hidden />{L('Suggérée pour toi')}</span>}<span className="c5-badge">{f.code}</span><h3>{f.name}</h3><p className="sim-form-who">{f.who}</p><p className="sim-pro"><Check size={14} aria-hidden /><span>{f.pros}</span></p><p className="sim-con"><AlertTriangle size={14} aria-hidden /><span>{f.cons}</span></p></article>; })}</div></>}
       {ohada && <><h2 className="c5-section-title">{L('SCI, GIE, succursale, bureau de représentation')}</h2>
         <div className="c5-cards">{OTHER_STRUCTURES.filter(f => isStructure(f.code)).map(f => { const v = structureView(f.code as StructureCode, selectedCountry); return <article key={f.code} className="c5-card"><span className="c5-badge">{f.code === 'BUREAU_REP' ? L('Bureau') : f.code}</span><h3>{L(f.name)}</h3><p>{L(f.who)}</p><p>{L(v?.legalBasis ?? f.law)}</p><p className="c5-note">{L(v?.status === 'CONFIRMED' ? 'Parcours publié par le guichet' : 'À confirmer avec le guichet')}</p><div className="c5-card-foot"><a className="c5-btn secondary small" href={`/pays/${selectedCountry.toLowerCase()}?mode=signup&structure=${f.code}#acces`}>{w.createShort}</a></div></article>; })}</div></>}
       {ivorian && <><h2 className="c5-section-title">{w.nonprofit}</h2>
