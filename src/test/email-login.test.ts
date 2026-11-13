@@ -13,7 +13,7 @@ function query(table: string) {
   let payload: Row = {};
   const rows = () => (table === 'email_login_challenges' ? challenges : []);
   const run = () => {
-    if (op === 'insert') { if (table === 'email_login_challenges') challenges.push({ attempts: 0, max_attempts: 5, consumed_at: null, ...payload }); return { data: [payload], error: null }; }
+    if (op === 'insert') { if (table === 'email_login_challenges') challenges.push({ attempts: 0, max_attempts: 5, consumed_at: null, created_at: new Date().toISOString(), ...payload }); return { data: [payload], error: null }; }
     const matched = rows().filter(r => filters.every(f => f(r)));
     if (op === 'update') matched.forEach(r => Object.assign(r, payload));
     return { data: matched, error: null };
