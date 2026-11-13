@@ -52,7 +52,7 @@ export function FiscalCalendar({ workspace }: { workspace: Workspace }) {
   return <section className="ins-fiscal">
     <div className="ins-kpis">
       <div className="ins-kpi dark"><small>{L('Échéances à suivre')}</small><strong>{all.length}</strong></div>
-      <div className="ins-kpi"><small>{L('Prochaine échéance')}</small><strong>{next ? new Intl.DateTimeFormat(appLocale(), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(next.dueDate + 'T00:00:00Z')) : '—'}</strong>{next && <em>{L('Dans')} {next.daysLeft} {L('jours')}</em>}</div>
+      <div className="ins-kpi"><small>{L('Prochaine échéance (indicative, à vérifier)')}</small><strong>{next ? new Intl.DateTimeFormat(appLocale(), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(next.dueDate + 'T00:00:00Z')) : '—'}</strong>{next && <em>{L('Dans')} {next.daysLeft} {L('jours')}</em>}</div>
       <div className="ins-kpi"><small>{L('Échéances dépassées')}</small><strong>{all.filter(d => d.overdue).length}</strong></div>
     </div>
     <div className="ins-card">
