@@ -39,6 +39,7 @@ import { flagBand } from './flags';
 import { Subscriptions } from './Subscriptions';
 import { activePlan, moduleAllowed, companyFormed } from './payments';
 import { OfflineBar } from './OfflineBar';
+import { lockVault, saveSnapshot, unlockedFor } from './offlineVault';
 import { registerOfflineApp } from './pwa';
 import { C5Card, C5Head, C5Shell, CountryMenu, useC5Theme, type C5Nav, type C5Theme } from './v5/Shell';
 import { DossierSteps, DossierTrack } from './v5/DossierTrack';
@@ -123,7 +124,7 @@ export default function OneApp() {
   useEffect(() => {
     let live = true;
     const load = async (signedIn: boolean) => {
-      if (!signedIn) { clearOfflinePrivateData(); if (live) { setSession(null); setWaGate(null); setWorkspace(null); setActiveId(''); setInitializing(false); } return; }
+      if (!signedIn) { clearOfflinePrivateData(); lockVault(); if (live) { setSession(null); setWaGate(null); setWorkspace(null); setActiveId(''); setInitializing(false); } return; }
       try {
         const sec = await authSecurityStatus().catch(() => null);
         if (sec?.whatsapp.active && !sec.sessionVerified) { if (live) { setWaGate({ phone: sec.whatsapp.phone }); setInitializing(false); } return; }
@@ -173,6 +174,13 @@ export default function OneApp() {
   useEffect(() => { if (session && new URLSearchParams(window.location.search).get('offre')) { go('settings'); setTimeout(() => document.getElementById('abonnement')?.scrollIntoView({ block: 'start' }), 300); } }, [!!session]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const root = document.documentElement; root.style.setProperty('--one-kente', flagBand(business?.country ?? 'CI')); return () => { root.style.removeProperty('--one-kente'); }; }, [business?.country]);
   const current = workspace?.business.id === activeId ? workspace : null;
+  // V5.4 : clé du coffre purgée au changement de compte ; instantané minimisé rafraîchi seulement si le coffre est déverrouillé.
+  useEffect(() => { if (session && !unlockedFor(session.user.id)) lockVault(); }, [session?.user.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!session) return;
+    const snap = () => { if (unlockedFor(session.user.id) && current) void saveSnapshot(session.user.id, session.businesses, current.records).catch(() => {}); };
+    snap(); addEventListener('one:vault-snapshot', snap); return () => removeEventListener('one:vault-snapshot', snap);
+  }, [session, current]);
   const openNew = (nextKind: ResourceKind) => setDialog({ kind: nextKind });
   const records = current?.records || [];
   const formed = Boolean(session?.isAdmin) || companyFormed(records);
