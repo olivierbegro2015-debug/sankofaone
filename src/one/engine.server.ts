@@ -25,7 +25,7 @@ import { ENTREPRENANT_FORM, ENTREPRENANT_ORIGIN, ENTREPRENANT_SUMMARY_VERSION, c
 import { integrationCapabilities } from './ciEEntreprenant';
 import { toCsv } from './csv';
 import { CAPABILITY_VERSION } from './countryCapability';
-import { cepiciConfigured, cepiciSubmit } from './cepici.server';
+import { cepiciConfigured, cepiciStatus, cepiciSubmit } from './cepici.server';
 import { alertFor } from './alerts';
 import { notifyUsers, type WaAlert } from './notify.server';
 import { STRUCTURE_CODES, isStructure, structureOffered } from './legalStructures';
@@ -675,11 +675,22 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         const rows = await q(db.from('records').select('*, businesses(*)').in('status', ['IN_REVIEW', 'APPROVED', 'DEPOSIT_REPORTED', 'OFFICIAL_PROOF_RECORDED']).order('updated_at', { ascending: false }).limit(100)) as Row[];
         return rows.filter(r => scope.global || scope.countries.includes(r.businesses?.country)).filter(r => r.status === 'IN_REVIEW' || r.kind === 'formalizations' || r.data?.spotCheck === true).map(r => ({ ...toRecord(r), businessName: r.businesses?.name ?? '', business: toBusiness(r.businesses, 'OWNER') }));
       }
+      if (parts[1] === 'cepici-status' && method === 'POST') {
+        const o = object(body);
+        const businessId = text(o.businessId, 'Entreprise', 40);
+        await assertScope(businessId);
+        if (!cepiciConfigured()) fail(503, 'CEPICI_INACTIVE', 'API CEPICI non activée : adresse et clé d’accès à renseigner.');
+        const current = await findRecord(businessId, 'formalizations', text(o.id, 'Dossier', 40));
+        const ref = current.data['depositReference'];
+        if (current.data['depositAuthority'] !== 'CEPICI (API)' || typeof ref !== 'string') fail(409, 'NO_API_DEPOSIT', 'Ce dossier n’a pas été déposé par l’API CEPICI.');
+        try { return await cepiciStatus(ref as string); }
+        catch (e) { fail(502, 'CEPICI_ERROR', (e as Error).message); }
+      }
       if (parts[1] === 'cepici-deposit' && method === 'POST') {
         const o = object(body);
         const businessId = text(o.businessId, 'Entreprise', 40);
         await assertScope(businessId);
-        if (!cepiciConfigured()) fail(503, 'CEPICI_INACTIVE', 'API CEPICI non activée : convention et identifiants requis. Dépôt manuel à documenter.');
+        if (!cepiciConfigured()) fail(503, 'CEPICI_INACTIVE', 'API CEPICI non activée : adresse et clé d’accès à renseigner. Dépôt manuel à documenter.');
         const current = await findRecord(businessId, 'formalizations', text(o.id, 'Dossier', 40));
         if (current.status !== 'APPROVED') fail(409, 'INVALID_STATUS', 'Seul un dossier validé en interne peut être déposé.');
         const biz = await q(db.from('businesses').select('*').eq('id', businessId).single()) as Row;

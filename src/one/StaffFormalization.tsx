@@ -52,6 +52,13 @@ export function StaffFormalization({ item, onRefresh }: { item: AdminReviewItem;
     catch (e) { setError(e instanceof Error ? e.message : 'Dépôt impossible.'); }
     finally { setBusy(false); }
   }
+  async function cepiciFollow() {
+    setBusy(true); setError(''); setNotice('');
+    const labels: Record<string, string> = { RECEIVED: 'reçu', IN_PROGRESS: 'en cours de traitement', INCOMPLETE: 'incomplet, compléments demandés', REJECTED: 'refusé', COMPLETED: 'traité — pièce officielle à vérifier avant enregistrement', UNKNOWN: 'statut non reconnu' };
+    try { const r = await request<{ status: string; updatedAt: string | null; message: string | null }>('/v2/admin/cepici-status', { method: 'POST', body: JSON.stringify({ businessId: item.businessId, id: item.id }) }); setNotice(`Suivi CEPICI : ${labels[r.status] ?? r.status}${r.updatedAt ? ` (${r.updatedAt.slice(0, 10)})` : ''}${r.message ? ` — ${r.message}` : ''}. Information seulement, aucun statut modifié.`); }
+    catch (e) { setError(e instanceof Error ? e.message : 'Suivi impossible.'); }
+    finally { setBusy(false); }
+  }
   async function download(doc: DocumentItem) {
     setError('');
     try {
@@ -102,6 +109,7 @@ export function StaffFormalization({ item, onRefresh }: { item: AdminReviewItem;
     {country === 'CI' && !ent && <PartnerLinks staff />}
     {country === 'CI' && !ent && (() => { const routeId = resolveRoute(String(item.data['legalForm'] ?? item.business?.legalForm ?? ''), (item.data['circuit'] as Circuit) || 'ssp', (item.data['contributionType'] as Contribution) || 'numeraire'); const r = routeId ? LIBRARY_ROUTES[routeId] : undefined; return <div className="one-library-pack"><h4>Pack CEPICI du dossier · {routeId ?? 'parcours à confirmer'}{r ? ` · ${AUTHORITY_LABELS[r.authority] ?? r.authority}` : ''}</h4><CepiciOfficialList routeId={routeId} /><p className="one-journey-note">Les projets Word non officiels du parcours sont générés automatiquement dans les documents du client à l’envoi en revue ; contrôle et compléter les champs vides avant dépôt.</p></div>; })()}
     {country === 'CI' && !ent && item.status === 'APPROVED' && <Button type="button" variant="outline" disabled={busy} onClick={() => void cepici()}>Déposer via l’API CEPICI</Button>}
+    {country === 'CI' && item.data['depositAuthority'] === 'CEPICI (API)' && <Button type="button" variant="outline" disabled={busy} onClick={() => void cepiciFollow()}>Suivre le dépôt CEPICI</Button>}
     <div className="one-library-pack">
       <h4>Documents produits automatiquement · {generated.length}</h4>
       {generated.length ? <ul className="c5-doclist">{generated.map(docRow)}</ul> : <p className="one-journey-note">Aucun projet généré.</p>}

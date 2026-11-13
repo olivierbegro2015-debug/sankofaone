@@ -66,7 +66,7 @@ export const INTEGRATIONS: Integration[] = [...CI_ADMIN, ...DESKS, ...STATIC];
 /** Deterministic state from the presence of credentials (booleans only, never the values). */
 export function integrationState(i: Integration, envPresent: (name: string) => boolean): IntegrationState {
   const configured = i.env.length > 0 && i.env.every(envPresent);
-  if (i.family === 'ADMINISTRATION') return configured && i.adapter ? 'ACTIVE' : 'LINK_ONLY';
+  if (i.family === 'ADMINISTRATION') return configured && i.adapter ? 'ACTIVE' : i.adapter ? 'READY' : 'LINK_ONLY';
   if (i.env.length === 0) return i.adapter ? 'ACTIVE' : 'PLANNED';
   if (configured && i.adapter) return 'ACTIVE';
   return i.adapter ? 'READY' : 'PLANNED';
