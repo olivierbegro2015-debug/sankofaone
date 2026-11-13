@@ -12,7 +12,8 @@
 - [x] Lot P2 (partie 1) : retrait des droits SQL inutiles (anon : aucun ; authenticated : lecture + 2 mises à jour), mesure P50/P95 de l'onglet documents.
 - [x] Lot P2 (partie 2) : file des dossiers paginée côté serveur (20 par page, recherche, pays, compteurs sur tout le périmètre) ; suivi technique des productions (échec, bloquée > 3 min, lente > 30 s, médiane/P95, relance contrôlée).
 - [ ] CDC 01 restant : rôles fins (juriste, agent, comptable, partenaire délégué), affectation des dossiers, bibliothèque de modèles versionnés, manifestes de pièces par forme (EI/SARLU/SARL/SAS/déjà créée), cockpit et pilotage par agent.
-- [ ] CDC 02 (P3 IA) : IA-0 audit → IA-1 socle (sources versionnées, outils lecture, citations) → IA-2 IA documentaire → IA-3 voix FR/EN → IA-4 WhatsApp (bloqué : secrets Meta) → IA-5 langues locales (corpus natifs) → IA-6 production.
+- [x] CDC 02 · IA-0 audit (9 usages IA, coûts/latences, écarts) + IA-1 socle (registre de sources daté, routeur avec refus, outils lecture, citations, filtre des numéros officiels, trace minimisée 180 j, indicateurs Supervision, 61 tests).
+- [ ] CDC 02 suite : IA-2 IA documentaire (brouillons + relecture) → IA-3 voix FR/EN en temps réel → IA-4 WhatsApp (bloqué : secrets Meta) → IA-5 langues locales (bloqué : corpus et locuteurs natifs) → IA-6 production (≥100 scénarios, publication).
 - [ ] Lots P3–P4 : IA, voix, adaptateurs nationaux (après lots P1–P2).
 
 ## 13 novembre — Documents de formalisation (back-office)
