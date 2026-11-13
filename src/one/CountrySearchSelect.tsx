@@ -1,6 +1,6 @@
 // Reusable, accessible, searchable country picker (ISO 3166-1 alpha-2). Data is bundled locally: works offline.
 // Desktop: dropdown under the field. Phones: bottom sheet. Combobox + listbox keyboard pattern.
-import { useDeferredValue, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import { useDeferredValue, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { FlagImage } from './FlagImage';
 import * as PopoverPrimitive from '@radix-ui/react-popover';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
