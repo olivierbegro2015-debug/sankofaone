@@ -63,15 +63,14 @@ export function groupDossierDocuments(links: DossierLink[], documents: DocumentI
   for (const l of links) {
     const doc = byId.get(l.documentId);
     if (!doc) continue;
-    for (const role of [l.role]) {
-      const key = `${role === 'GENERATED' ? 'G' : role === 'CLIENT_PIECE' ? 'C' : 'P'}:${doc.id}`;
-      const m = merged.get(key) ?? { role, doc, fields: [], sources: [], fieldCurrent: false, anyField: false };
-      if (rank[role] > rank[m.role]) m.role = role;
-      if (l.field && !m.fields.includes(l.field)) m.fields.push(l.field);
-      if (!m.sources.includes(l.source)) m.sources.push(l.source);
-      if (l.field) { m.anyField = true; if (data[l.field] === doc.id) m.fieldCurrent = true; }
-      merged.set(key, m);
-    }
+    const role = l.role;
+    const key = `${role === 'GENERATED' ? 'G' : role === 'CLIENT_PIECE' ? 'C' : 'P'}:${doc.id}`;
+    const m = merged.get(key) ?? { role, doc, fields: [], sources: [], fieldCurrent: false, anyField: false };
+    if (rank[role] > rank[m.role]) m.role = role;
+    if (l.field && !m.fields.includes(l.field)) m.fields.push(l.field);
+    if (!m.sources.includes(l.source)) m.sources.push(l.source);
+    if (l.field) { m.anyField = true; if (data[l.field] === doc.id) m.fieldCurrent = true; }
+    merged.set(key, m);
   }
   const generatedAll = [...merged.values()].filter(m => m.role === 'GENERATED');
   const newestByName = new Map<string, string>();
