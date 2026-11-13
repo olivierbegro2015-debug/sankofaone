@@ -5,13 +5,11 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { ArrowUpRight, Bell, Diamond, FolderOpen, Handshake, Home, LayoutGrid, LogOut, Menu, MonitorCog, Plus, Settings, Sparkles, UserRound, X } from 'lucide-react';
 import * as Flags from 'country-flag-icons/react/3x2';
 import logo from '@/assets/sankofa-one-logo-bright.png';
-import { L, localCountryName, setAppLang } from '../appI18n';
+import { L, setAppLang } from '../appI18n';
 import { UI_LANGS, isUiLang, type UiLang } from '../i18n';
-import { COUNTRIES, countryName } from '../countries';
 import { aiLabel } from '../djeliPersona';
 import { countryTheme } from '../countryTheme';
 import { flagBand } from '../flags';
-import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
 import './strings';
 import './homeStrings'; // footer, menu and journey rows are needed on every page, not only the home page
 import './theme.css';
