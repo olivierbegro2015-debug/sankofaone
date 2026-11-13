@@ -134,8 +134,14 @@ export default function OneApp() {
       catch { if (live) setSession(null); }
       finally { if (live) setInitializing(false); }
     };
+    // INITIAL_SESSION puis SIGNED_IN arrivent souvent ensemble au démarrage : un seul chargement par compte.
+    let loadedFor: string | null = null;
     const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
-      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'INITIAL_SESSION') setTimeout(() => void load(Boolean(s)), 0);
+      if (event !== 'SIGNED_IN' && event !== 'SIGNED_OUT' && event !== 'INITIAL_SESSION') return;
+      const uid = s?.user.id ?? '';
+      if (uid && uid === loadedFor) return;
+      loadedFor = uid || null;
+      setTimeout(() => void load(Boolean(s)), 0);
     });
     return () => { live = false; sub.subscription.unsubscribe(); };
   }, []);
@@ -144,7 +150,7 @@ export default function OneApp() {
     const run = ++revision.current;
     setLoading(true); setError('');
     try {
-      const data = await request<Workspace>(`/v2/businesses/${activeId}/workspace`);
+      const data = await request<Workspace>(`/v2/businesses/${activeId}/workspace`, { fresh: true });
       if (activeRef.current === activeId && run === revision.current) setWorkspace(data);
     } catch (e) {
       if (activeRef.current === activeId && run === revision.current) setError((e as Error).message);
