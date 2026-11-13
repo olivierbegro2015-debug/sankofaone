@@ -1,0 +1,4 @@
+.one-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin: .75rem 0; font-size: .875rem; color: var(--muted-foreground); }
+.one-pager button { display: inline-flex; align-items: center; gap: .25rem; min-height: 40px; padding: .4rem .8rem; border-radius: .6rem; border: 1px solid var(--border); background: var(--card); color: var(--foreground); font-weight: 600; cursor: pointer; }
+.one-pager button:disabled { opacity: .45; cursor: not-allowed; }
+.one-pager span { flex: 1 1 auto; text-align: center; }

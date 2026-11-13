@@ -460,7 +460,8 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Lot 3 : libellés honnêtes (contrôle automatique, FNE, contrats non validés)
 - [x] Lot 4 : contrôle de version sur les modifications du dossier express
 - [x] Relecture des contrats tracée, PDF simplifié signalé, échéances indicatives, SYSCOHADA limité à l'OHADA, écrans 320 px
-- [ ] TVA des honoraires Sankofa : taux à fournir par Olivier
+- [x] TVA des honoraires Sankofa : 0 % affichée dans le simulateur, le récapitulatif du dossier et les abonnements
+- [x] Listes longues affichées page par page (50 par page) : dossiers, documents, écritures, journal d'activité
 - [ ] Test réel sur un téléphone Samsung (A-series) et Android Go — appareil physique nécessaire
 - [ ] Branche GitHub « sankofa-v5-4-corrections-offline-first » de ChatGPT : non accessible (dépôt privé, accès GitHub refusé)
 - [ ] Publication : sur décision d'Olivier uniquement

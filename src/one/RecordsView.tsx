@@ -7,6 +7,7 @@ import { request } from './api';
 import { KIND_LABELS, STATUS_LABELS, type Business, type DocumentItem, type RecordItem, type ResourceKind } from './types';
 import './records.css';
 import { FormalizationJourney } from './FormalizationJourney';
+import { Pager, usePaged } from './Pager';
 import { L, appLocale } from './appI18n';
 import { contractReview, exportNotice, recordStatusLabel } from './reviewStatus';
 
@@ -56,6 +57,7 @@ export function RecordsView({ kind, business, items, documents, onRefresh, onCre
   const scoped = items.filter((item) => item.kind === kind);
   const filtered = useMemo(() => scoped.filter((item) => (!filter || item.status === filter) && `${item.title} ${Object.values(item.data).join(' ')} ${item.id}`.toLocaleLowerCase('fr').includes(query.toLocaleLowerCase('fr'))), [scoped, filter, query]);
   const statuses = [...new Set(scoped.map((item) => item.status))];
+  const paged = usePaged(filtered, `${kind}|${filter}|${query}`);
   const update = async (item: RecordItem, status: string, extra?: Record<string, string | boolean>) => {
     setPending(item.id); setError(''); setNotice('');
     try {
@@ -84,7 +86,7 @@ export function RecordsView({ kind, business, items, documents, onRefresh, onCre
     {error && <div className="one-r-error" role="alert">{error}</div>}{notice && <div className="one-r-success" role="status"><Check size={16} />{notice}</div>}
     {!filtered.length ? <div className="one-r-empty"><div><ClipboardList size={30} /></div><h3>{query || filter ? L("Aucun dossier ne correspond") : L(copy.empty)}</h3><p>{query || filter ? L("Essaie un autre mot ou réinitialise les filtres.") : L("Tes dossiers sont enregistrés pour cette entreprise et accessibles depuis ton espace.")}</p><button className="one-r-btn one-r-primary" onClick={query || filter ? () => { setQuery(''); setFilter(''); } : onCreate}>{query || filter ? L("Réinitialiser les filtres") : copy.add}<ArrowRight size={16} /></button></div> : <div className="one-r-records">
       <div className="one-r-table-head"><span>{L("Dossier")}</span><span>{L("Dernière mise à jour")}</span><span>{L("Statut")}</span><span>{L("Actions")}</span></div>
-      {filtered.map((item) => {
+      {paged.visible.map((item) => {
         const open = expanded === item.id;
         const locked = !['DRAFT', 'OPEN', 'INCOMPLETE'].includes(item.status);
         const actions = transitions(kind, item);
@@ -99,6 +101,7 @@ export function RecordsView({ kind, business, items, documents, onRefresh, onCre
           </div>}
         </article>;
       })}
+      <Pager page={paged.page} total={paged.total} onPage={paged.setPage} />
     </div>}
     {gateNote[kind] && <div className="one-r-gate"><LockKeyhole size={18} /><p>{gateNote[kind]}</p><span>{L("Connexion requise")}</span></div>}
   </section>;

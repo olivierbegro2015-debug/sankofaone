@@ -9,6 +9,7 @@ import { countryPack } from './countries';
 import { FIXED_PEGS_PER_EUR, localTariff, type Rates } from './countryPresentation';
 import { getRates } from './exchange.functions';
 import { trackUx } from './funnelTrack';
+import { SANKOFA_VAT_RATE } from './simulator';
 
 /** Same offers in all 54 countries; only the contract feature follows the country's law (never Ivorian law elsewhere). */
 export function planFeatures(features: readonly string[], country: string): string[] {
@@ -55,7 +56,7 @@ export function Subscriptions({ country = 'CI', businessId }: { country?: string
   return <section className="one-plans" id="abonnement" aria-labelledby="plans-title">
     <h2 id="plans-title">{L("Mon abonnement")}</h2>
     <p>{active ? `${L('Abonnement')} ${active.product} ${L('actif jusqu’au')} ${until}.` : L("Choisis ton offre. Paiement par Mobile Money ou carte, sans engagement, renouvelable chaque mois.")}</p>
-    <p className="one-plans-note">{L('Ton abonnement s’active automatiquement dès que le paiement est confirmé.')}{local ? ` ${L('Montant réglé en FCFA ; l’équivalent dans ta monnaie est indicatif.')}` : ''}</p>
+    <p className="one-plans-note">{L('Ton abonnement s’active automatiquement dès que le paiement est confirmé.')} {L('TVA')} : {SANKOFA_VAT_RATE * 100} %.{local ? ` ${L('Montant réglé en FCFA ; l’équivalent dans ta monnaie est indicatif.')}` : ''}</p>
     <div className="one-plans-grid">{PLANS.map(p => <article key={p.id} className={active?.product === p.id ? 'on' : ''}>
       <header><strong>{p.name}</strong><span>{p.amount.toLocaleString(appLocale())} FCFA<small> {L("/ mois")}</small>{local && <small className="one-plans-local">{localTariff(country, p.amount, currentAppLang(), rates)}</small>}</span></header>
       <em>{p.spaces}</em><p>{p.audience}</p>

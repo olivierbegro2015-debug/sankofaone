@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { simulate, quote, leaseFees, SANKOFA_FORMALIZATION_FEE, SUBSCRIPTIONS } from '../one/simulator';
+import { simulate, quote, leaseFees, SANKOFA_FORMALIZATION_FEE, SANKOFA_VAT_RATE, sankofaVat, SUBSCRIPTIONS } from '../one/simulator';
 
 describe('pricing', () => {
   it('Sankofa formalization fee is 20 000 FCFA, separate from CEPICI', () => {
@@ -38,4 +38,14 @@ describe('bail obligatoire', () => {
     expect(q.lines.find(l => l.label.startsWith('Enregistrement du bail'))?.amount).toBe(30_000);
     expect(q.total).toBe(15_000 + 30_000 + 8_000 + 20_000);
   });
+});
+
+describe('TVA sur les honoraires Sankofa', () => {
+  it('le taux est de 0 %', () => expect(SANKOFA_VAT_RATE).toBe(0));
+  it('la ligne TVA apparaît dans le devis à 0 FCFA sans changer le total', () => {
+    const q = quote('SARL');
+    expect(q.lines.find(l => l.label.startsWith('TVA'))?.amount).toBe(0);
+    expect(q.total).toBe(68_000);
+  });
+  it('20 000 FCFA d’honoraires donnent 0 FCFA de TVA', () => expect(sankofaVat(20_000)).toBe(0));
 });

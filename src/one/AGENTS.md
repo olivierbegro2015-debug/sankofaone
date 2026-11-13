@@ -50,3 +50,5 @@
 - Accountant access = owner-granted ASSISTANT membership (engine advisors endpoint, src/one/partnerAccess.ts). Why: prepare, never validate.
 - Per-country home hero portraits live in src/assets/heroes/hero-<code>.webp and are chosen by heroImageFor (src/one/v5/V31.tsx, tested in src/test/country-heroes.test.ts); Côte d'Ivoire and unknown codes fall back to the original hero. Why: one lookup shared by public and client home screens.
 - Status and export wording for auto-checked records and prepared invoices/contracts comes from src/one/reviewStatus.ts. Why: an automatic check or a draft must never read as a human review or a certification.
+- Long client lists (records, documents, ledger entries, activity journal) are displayed page by page through src/one/pagination.ts + Pager.tsx (usePaged resets to page 1 when filters change); the workspace endpoint still returns full lists. Why: keep rendering light without changing the server contract.
+- The VAT rate on Sankofa fees is the single constant SANKOFA_VAT_RATE in src/one/simulator.ts, shown as its own line in every fee summary. Why: one source if the rate changes.

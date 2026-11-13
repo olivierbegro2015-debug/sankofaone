@@ -15,7 +15,7 @@ import { countryPack } from '../countries';
 import { getRates } from '../exchange.functions';
 import { IdentityScan } from '../IdentityScan';
 import { NationalRequirements } from '../NationalRequirements';
-import { DOMICILIATION_DURATIONS, EDFE_URL, SANKOFA_FORMALIZATION_FEE } from '../simulator';
+import { DOMICILIATION_DURATIONS, EDFE_URL, SANKOFA_FORMALIZATION_FEE, SANKOFA_VAT_RATE, sankofaVat } from '../simulator';
 import type { UiLang } from '../i18n';
 import type { Business, DocumentItem, RecordItem } from '../types';
 import { SeatLease } from './SeatLease';
@@ -193,6 +193,7 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
             <div className="c5-row"><span>{L('Prestations facultatives')}<small>{L('Accompagnement, comptabilité, abonnement')}</small></span><span className="c5-badge">{L('Séparées, prix annoncé avant')}</span></div>
           </> : <div className="c5-row"><span>{L('Honoraires SANKOFA')}<small>{L('Hors frais officiels')}</small></span><span className="c5-badge">{localTariff(business.country, SANKOFA_FORMALIZATION_FEE, lang, rates)}</span></div>}
           {extras.map(([label, amount]) => <div key={label} className="c5-row"><span>{L(label)}<small>{L('Option choisie')}</small></span><span className="c5-badge">{localTariff(business.country, amount, lang, rates)}</span></div>)}
+          {!ent && <div className="c5-row"><span>{L('TVA sur les honoraires et options Sankofa')}<small>{L('Taux appliqué')} : {SANKOFA_VAT_RATE * 100} %</small></span><span className="c5-badge">{localTariff(business.country, sankofaVat(SANKOFA_FORMALIZATION_FEE + extras.reduce((sum, [, amount]) => sum + amount, 0)), lang, rates)}</span></div>}
           {!ent && <div className="c5-row"><span>{L('Frais officiels')}<small>{ci ? L('Barème CEPICI, payé à part') : L('Selon le barème de l’autorité nationale')}</small></span><span className="c5-badge warm">{L('À confirmer')}</span></div>}
           {ci && <div className="c5-row"><span>{L('Délai de dépôt estimé')}<small>{L('Indicatif, selon les pièces fournies')}</small></span><span className="c5-badge">{L(submissionDelay(data).label)}</span></div>}
         </div>
