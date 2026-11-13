@@ -19,8 +19,8 @@ export type VaultStatus = 'unsupported' | 'off' | 'locked' | 'unlocked';
 export class VaultError extends Error { constructor(public code: 'UNSUPPORTED' | 'WEAK_PASSPHRASE' | 'LOCKED' | 'QUOTA' | 'TOO_LARGE' | 'WRONG_ACCOUNT' | 'CORRUPTED' | 'EXISTS', message: string) { super(message); } }
 
 interface VaultMeta { userId: string; v: 1; salt: string; iterations: number; check: { iv: string; ct: string }; createdAt: string; ttlDays: number; lastSyncedAt?: string }
-interface VaultItem { key: string; userId: string; businessId: string; type: 'snapshot' | 'op'; id: string; iv: string; ct: string; state?: SyncState; updatedAt: string; expiresAt: string }
-export interface LocalOp extends SyncCommand { state: SyncState; message?: string; server?: { fields: Partial<Record<OfflineDraftField, string>>; revision: number; title?: string }; draftTitle?: string }
+interface VaultItem { key: string; userId: string; businessId: string; type: 'snapshot' | 'op'; id: string; iv: string; ct: string; state?: SyncState | undefined; updatedAt: string; expiresAt: string }
+export interface LocalOp extends SyncCommand { state: SyncState; message?: string | undefined; server?: { fields: Partial<Record<OfflineDraftField, string>>; revision: number; title?: string | undefined } | undefined; draftTitle?: string | undefined }
 
 // ---------- encodage + cryptographie (pur, testable) ----------
 const b64 = (u: Uint8Array) => { let s = ''; for (const x of u) s += String.fromCharCode(x); return btoa(s); };
@@ -184,7 +184,7 @@ export async function deleteOp(userId: string, operationId: string) {
 }
 
 /** Prépare localement les champs autorisés d'un brouillon (aucun envoi). Fusionne avec un brouillon local non transmis du même dossier. */
-export async function saveLocalDraft(input: { userId: string; businessId: string; recordId: string; baseRevision: number; fields: Record<string, unknown>; title?: string }) {
+export async function saveLocalDraft(input: { userId: string; businessId: string; recordId: string; baseRevision: number; fields: Record<string, unknown>; title?: string | undefined }) {
   const fields = sanitizeDraftFields(input.fields);
   if (!Object.keys(fields).length) throw new Error('Aucun champ autorisé hors connexion.');
   const existing = (await listOps(input.userId)).find(o => o.entityId === input.recordId && (o.state === 'LOCAL_DRAFT' || o.state === 'QUEUED'));
@@ -196,14 +196,14 @@ export async function saveLocalDraft(input: { userId: string; businessId: string
   return op;
 }
 
-export type SendResult = { ok: true; result?: unknown } | { ok: false; status?: number; code?: string; message?: string; details?: unknown };
+export type SendResult = { ok: true; result?: unknown } | { ok: false; status?: number | undefined; code?: string | undefined; message?: string | undefined; details?: unknown };
 const command = (op: LocalOp): SyncCommand => ({ operationId: op.operationId, userId: op.userId, businessId: op.businessId, entity: op.entity, entityId: op.entityId, intent: op.intent, fields: op.fields, baseRevision: op.baseRevision, createdAt: op.createdAt });
 
 /**
  * Synchronisation manuelle, un seul onglet à la fois (Web Locks). Chaque commande garde son operationId :
  * le serveur la déduplique, donc une vérification d'un résultat inconnu ne peut jamais créer de doublon.
  */
-export async function syncNow(userId: string, send: (cmd: SyncCommand) => Promise<SendResult>, opts: { includeUnknown?: string } = {}): Promise<{ sent: number; busy?: boolean; stopped?: string }> {
+export async function syncNow(userId: string, send: (cmd: SyncCommand) => Promise<SendResult>, opts: { includeUnknown?: string } = {}): Promise<{ sent: number; busy?: boolean; stopped?: string | undefined }> {
   keyFor(userId);
   const run = async () => {
     let sent = 0;
@@ -226,7 +226,7 @@ export async function syncNow(userId: string, send: (cmd: SyncCommand) => Promis
   };
   const locks = typeof navigator !== 'undefined' ? (navigator as Navigator & { locks?: LockManager }).locks : undefined;
   if (!locks) return run();
-  return (await locks.request('sankofa-offline-sync', { ifAvailable: true }, async lock => lock ? run() : { sent: 0, busy: true })) as { sent: number; busy?: boolean; stopped?: string };
+  return (await locks.request('sankofa-offline-sync', { ifAvailable: true }, async lock => lock ? run() : { sent: 0, busy: true })) as { sent: number; busy?: boolean; stopped?: string | undefined };
 }
 
 /** Conflit : repartir de la version serveur avec les seuls champs choisis (nouvelle opération, jamais d'écrasement implicite). */
