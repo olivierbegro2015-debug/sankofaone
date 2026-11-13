@@ -1,5 +1,9 @@
 # Sankofa One — Feuille de route
 
+## 13 novembre — Réception WhatsApp (Meta Cloud API)
+- [x] Adresse de réception sécurisée : contrôle Meta (GET), signature HMAC-SHA256, messages, accusés, anti-doublon, accusé de lecture, tests.
+- [ ] Renseigner l'adresse et les secrets WhatsApp dans Meta : en attente d'Olivier (compte Meta).
+
 ## 13 novembre — Fluidité et automatisation du back-office
 - [x] Moins d'allers-retours serveur par écran (lectures en parallèle, demandes en double supprimées, mémoire courte).
 - [x] Back-office ouvert sans attendre les données de l'entreprise, chargé à part et préchargé pour l'équipe.
