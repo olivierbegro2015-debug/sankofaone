@@ -1,7 +1,7 @@
 // Server-only: reads and writes of the dossier ↔ document links for the back-office (V6.0 lot P1).
 // Callers (engine admin section) have already checked the admin role; every function here applies the country scope.
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { DOC_PAGE_SIZE, DOSSIER_STATUSES, ilikeTerm, isGenerationAction, linkCounts, pageRange, referenceRange, type DocQuery, type DossierLink } from './dossierDocuments';
+import { DOC_PAGE_SIZE, DOSSIER_STATUSES, FORMAT_MIME, GENERATOR_VERSION, ilikeTerm, isGenerationAction, jobDecision, linkCounts, pageRange, referenceRange, reviewError, type DocQuery, type Docs360Query, type DossierLink, type GenerationJob } from './dossierDocuments';
 
 type Db = SupabaseClient<any>;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped PostgREST rows with embedded resources
@@ -76,11 +76,13 @@ export async function dossierDocumentDetail(db: Db, scope: AdminScope, recordId:
   if (!record) return null;
   const { data: business } = await rows<Row | null>(db.from('businesses').select('*').eq('id', record.business_id).maybeSingle());
   if (!business || (!scope.global && !scope.countries.includes(business.country))) throw new ScopeError('Ce dossier relève d’un autre pays.');
-  const [{ data: links }, { data: docs }] = await Promise.all([
+  const [{ data: links }, { data: docs }, { data: jobs }, { data: reviews }] = await Promise.all([
     rows(db.from('record_documents').select('document_id, role, link_source, field, created_at').eq('record_id', recordId)),
     rows(db.from('documents').select('*').eq('business_id', business.id)),
+    rows(db.from('document_generation_jobs').select('*').eq('record_id', recordId).order('created_at', { ascending: false }).limit(20)),
+    rows(db.from('document_reviews').select('document_id, document_version, decision, reviewer_name, comment, created_at').eq('record_id', recordId).order('created_at', { ascending: false }).limit(200)),
   ]);
-  return { record, business, links: links.map(toLink), documents: docs.map(toDoc) };
+  return { record, business, links: links.map(toLink), documents: docs.map(toDoc), jobs: jobs.map(toJob), reviews: reviews.map((r: Row) => ({ documentId: r.document_id, version: r.document_version, decision: r.decision, reviewerName: r.reviewer_name, comment: r.comment, createdAt: r.created_at })) };
 }
 
 /** Formalisation documents of the scope that no recorded link attaches to a dossier. */
@@ -90,5 +92,114 @@ export async function listUnlinkedDocuments(db: Db, scope: AdminScope, pageNumbe
   query = scoped(query, scope, 'businesses.country');
   const [from, to] = pageRange(pageNumber);
   const page = await rows(query.order('created_at', { ascending: false }).range(from, to));
-  return { page: pageNumber, pageSize: DOC_PAGE_SIZE, total: page.count, items: page.data.map(d => ({ ...toDoc(d), businessName: d.businesses?.name ?? '', country: d.businesses?.country ?? '' })) };
+  const bids = [...new Set(page.data.map(d => d.business_id as string))];
+  const { data: dossiers } = bids.length ? await rows(db.from('records').select('id, business_id, title, status').eq('kind', 'formalizations').in('business_id', bids).order('updated_at', { ascending: false }).limit(500)) : { data: [] as Row[] };
+  return { page: pageNumber, pageSize: DOC_PAGE_SIZE, total: page.count, items: page.data.map(d => ({ ...toDoc(d), businessName: d.businesses?.name ?? '', country: d.businesses?.country ?? '', candidates: dossiers.filter(r => r.business_id === d.business_id).map(r => ({ id: r.id, title: r.title, status: r.status })) })) };
+}
+
+const toJob = (j: Row): GenerationJob => ({ id: j.id, trigger: j.trigger, state: j.state, attempts: j.attempts, documentIds: j.document_ids ?? [], errorCode: j.error_code ?? null, createdAt: j.created_at, finishedAt: j.finished_at ?? null, requestedBy: j.requested_by ?? null });
+const nowIso = () => new Date().toISOString();
+
+/**
+ * Starts (or resumes) an idempotent production job. Same key = same dossier, revision, inputs and generator version:
+ * a finished job is reused (no duplicate files), a running one blocks, a failed one is retried with attempts + 1.
+ */
+export async function startGenerationJob(db: Db, o: { businessId: string; recordId: string; revision: number; trigger: 'SUBMISSION' | 'REGENERATION'; inputHash: string; requestedBy: string }) {
+  const key = `${o.trigger}:${o.recordId}:${o.revision}:${o.inputHash}:${GENERATOR_VERSION}`;
+  const { data: existing } = await rows<Row | null>(db.from('document_generation_jobs').select('*').eq('idempotency_key', key).maybeSingle());
+  const decision = jobDecision(existing ? { state: existing.state, updatedAt: existing.updated_at } : null);
+  if (decision === 'REUSE') return { kind: 'REUSE' as const, job: toJob(existing) };
+  if (decision === 'BUSY') return { kind: 'BUSY' as const, job: toJob(existing) };
+  if (decision === 'WAIT') return { kind: 'WAIT' as const, job: toJob(existing) };
+  if (existing) {
+    const { data: job } = await rows<Row | null>(db.from('document_generation_jobs').update({ state: 'PROCESSING', attempts: Number(existing.attempts) + 1, error_code: null, error_message: null, started_at: nowIso(), updated_at: nowIso() }).eq('id', existing.id).eq('state', existing.state).select('*').maybeSingle());
+    if (!job) return { kind: 'BUSY' as const, job: toJob(existing) };
+    return { kind: 'RUN' as const, job: toJob(job) };
+  }
+  const { data: job } = await rows<Row>(db.from('document_generation_jobs').insert({ business_id: o.businessId, record_id: o.recordId, trigger: o.trigger, idempotency_key: key, input_hash: o.inputHash, generator_version: GENERATOR_VERSION, record_revision: o.revision, state: 'PROCESSING', attempts: 1, requested_by: o.requestedBy, started_at: nowIso() }).select('*').single());
+  return { kind: 'RUN' as const, job: toJob(job) };
+}
+export async function jobGenerated(db: Db, jobId: string, documentIds: string[]) {
+  await rows(db.from('document_generation_jobs').update({ state: 'GENERATED', document_ids: documentIds, updated_at: nowIso() }).eq('id', jobId));
+}
+/** Internal error code only: no personal data or provider detail in the job row. */
+export async function jobFailed(db: Db, jobId: string, error: unknown) {
+  const raw = error instanceof Error ? error.message : String(error);
+  const code = (error as { code?: string })?.code ?? (/timeout/i.test(raw) ? 'TIMEOUT' : /storage|upload/i.test(raw) ? 'STORAGE' : 'GENERATION_ERROR');
+  await db.from('document_generation_jobs').update({ state: 'FAILED', error_code: String(code).slice(0, 60), error_message: raw.replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '[e-mail]').slice(0, 300), finished_at: nowIso(), updated_at: nowIso() }).eq('id', jobId);
+}
+/** VERIFIED: every produced file is registered in this business vault with its SHA-256. COMPLETED: links and audit written. */
+export async function jobVerifyAndComplete(db: Db, jobId: string, businessId: string, documentIds: string[]) {
+  const { data: docs } = documentIds.length ? await rows(db.from('documents').select('id, checksum').eq('business_id', businessId).in('id', documentIds)) : { data: [] as Row[] };
+  const ok = docs.length === new Set(documentIds).size && docs.every(d => /^[0-9a-f]{64}$/.test(String(d.checksum)));
+  if (!ok) { await jobFailed(db, jobId, Object.assign(new Error('Fichier produit introuvable ou sans empreinte.'), { code: 'VERIFICATION_FAILED' })); return false; }
+  await rows(db.from('document_generation_jobs').update({ state: 'VERIFIED', updated_at: nowIso() }).eq('id', jobId));
+  await rows(db.from('document_generation_jobs').update({ state: 'COMPLETED', finished_at: nowIso(), updated_at: nowIso() }).eq('id', jobId));
+  return true;
+}
+
+/** Explicit staff attachment of an unassigned document (same business, journaled by the caller). */
+export async function linkDocumentManually(db: Db, scope: AdminScope, o: { documentId: string; recordId: string; note: string; actorId: string }) {
+  const { data: doc } = await rows<Row | null>(db.from('documents').select('id, business_id, category').eq('id', o.documentId).maybeSingle());
+  const { data: record } = await rows<Row | null>(db.from('records').select('id, business_id, kind').eq('id', o.recordId).maybeSingle());
+  if (!doc || !record || record.kind !== 'formalizations') return { error: 'NOT_FOUND' as const };
+  const { data: business } = await rows<Row | null>(db.from('businesses').select('country').eq('id', doc.business_id).maybeSingle());
+  if (!business || (!scope.global && !scope.countries.includes(business.country))) throw new ScopeError('Ce document relève d’un autre pays.');
+  if (record.business_id !== doc.business_id) return { error: 'OTHER_BUSINESS' as const };
+  const { data: already } = await rows(db.from('record_documents').select('id').eq('document_id', o.documentId).limit(1));
+  if (already.length) return { error: 'ALREADY_LINKED' as const };
+  await rows(db.from('record_documents').insert({ business_id: doc.business_id, record_id: record.id, document_id: doc.id, role: doc.category === 'Formalisation' ? 'GENERATED' : 'CLIENT_PIECE', link_source: 'MANUAL', field: '', linked_by: o.actorId, note: o.note }));
+  return { error: null, businessId: doc.business_id as string };
+}
+
+/** Named internal review of a linked Sankofa draft; four-eyes rule against the person who requested its production. */
+export async function reviewDocument(db: Db, scope: AdminScope, o: { recordId: string; documentId: string; decision: unknown; comment: unknown; reviewerId: string; reviewerName: string }) {
+  const detail = await dossierDocumentDetail(db, scope, o.recordId);
+  if (!detail) return { error: 'Dossier introuvable.' };
+  const link = detail.links.find(l => l.documentId === o.documentId && l.role === 'GENERATED');
+  const doc = detail.documents.find(d => d.id === o.documentId);
+  if (!link || !doc) return { error: 'Seuls les projets produits par Sankofa et rattachés à ce dossier se relisent ici.' };
+  const producedBy = detail.jobs.find(j => j.documentIds.includes(o.documentId))?.requestedBy ?? null;
+  const err = reviewError(o.decision, o.comment, o.reviewerId, producedBy);
+  if (err) return { error: err };
+  await rows(db.from('document_reviews').insert({ business_id: detail.business.id, record_id: o.recordId, document_id: doc.id, document_version: doc.version, document_checksum: doc.checksum, reviewer_id: o.reviewerId, reviewer_name: o.reviewerName, decision: o.decision, comment: String(o.comment).trim().slice(0, 2000) }));
+  return { error: null, businessId: detail.business.id as string };
+}
+
+/** Documents 360: every stored file of the scope, paginated, with its dossier links. */
+export async function listAllDocuments(db: Db, scope: AdminScope, q: Docs360Query) {
+  if (q.country && !scope.global && !scope.countries.includes(q.country)) throw new ScopeError('Ce pays ne fait pas partie de ton périmètre.');
+  const embed = q.linked === 'yes' ? 'record_documents!inner(record_id, role)' : 'record_documents(record_id, role)';
+  const filtered = (select: string, opts?: { count: 'exact'; head?: boolean }) => {
+    let query = scoped(db.from('documents').select(select, opts), scope, 'businesses.country');
+    if (q.country) query = query.eq('businesses.country', q.country);
+    return query;
+  };
+  let list = filtered(`id, business_id, name, category, mime_type, size, checksum, version, created_at, businesses!inner(name, country), ${embed}`, { count: 'exact' });
+  if (q.linked === 'no') list = list.is('record_documents', null);
+  if (q.category) list = list.eq('category', q.category);
+  if (q.format) list = list.in('mime_type', FORMAT_MIME[q.format]);
+  const term = ilikeTerm(q.search);
+  if (term) list = list.ilike('name', `%${term}%`);
+  const [from, to] = pageRange(q.page);
+  const [page, total, formalisation, unlinked] = await Promise.all([
+    rows(list.order('created_at', { ascending: false }).range(from, to)),
+    rows(filtered('id, businesses!inner(country)', { count: 'exact', head: true })),
+    rows(filtered('id, businesses!inner(country)', { count: 'exact', head: true }).eq('category', 'Formalisation')),
+    rows(filtered('id, businesses!inner(country), record_documents(id)', { count: 'exact', head: true }).is('record_documents', null)),
+  ]);
+  const recordIds = [...new Set(page.data.flatMap(d => (d.record_documents ?? []).map((l: Row) => l.record_id as string)))];
+  const { data: recs } = recordIds.length ? await rows(db.from('records').select('id, title, status').in('id', recordIds)) : { data: [] as Row[] };
+  return {
+    page: q.page, pageSize: DOC_PAGE_SIZE, total: page.count,
+    kpis: { total: total.count, formalisation: formalisation.count, linked: total.count - unlinked.count, unlinked: unlinked.count },
+    items: page.data.map(d => ({ ...toDoc(d), businessName: d.businesses?.name ?? '', country: d.businesses?.country ?? '', dossiers: [...new Set((d.record_documents ?? []).map((l: Row) => l.record_id as string))].map(id => { const r = recs.find(x => x.id === id); return { id, title: r?.title ?? '', status: r?.status ?? '' }; }) })),
+  };
+}
+
+/** Failed or stalled production jobs of the scope (cockpit counter). */
+export async function failedJobCount(db: Db, scope: AdminScope) {
+  let query = db.from('document_generation_jobs').select('id, businesses!inner(country)', { count: 'exact', head: true }).eq('state', 'FAILED');
+  query = scoped(query, scope, 'businesses.country');
+  return (await rows(query)).count;
 }
