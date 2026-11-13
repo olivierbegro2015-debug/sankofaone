@@ -6,6 +6,7 @@ import { FORMALITIES } from './countryFormalities';
 import { PARTNERS } from './connectors';
 import { NATIONAL_CONFIGS } from './entrepreneurStatus';
 import type { ApiFamily } from './apiAccess';
+import { OUTBOUND } from './outbound';
 
 export type IntegrationState = 'ACTIVE' | 'READY' | 'LINK_ONLY' | 'PLANNED';
 export const INTEGRATION_STATE_LABEL: Record<IntegrationState, string> = {
@@ -61,7 +62,9 @@ const DESKS: Integration[] = COUNTRIES.filter(c => c.code !== 'CI' && FORMALITIE
   return { id: `${c.code}_DESK`, family: 'ADMINISTRATION' as const, name: f.desk, countries: [c.code], purpose: `Création d’entreprise · ${c.name}`, url: f.source, urlConfirmed: f.confirmed, adapter: false, env: [], prerequisite: 'Convention avec le guichet national et documentation officielle', data: 'Aucune transmission automatique' };
 });
 
-export const INTEGRATIONS: Integration[] = [...CI_ADMIN, ...DESKS, ...STATIC];
+/** Services with a prepared outbound adapter (src/one/outbound.ts) use its credentials and count as adapter-ready. */
+const withAdapter = (i: Integration): Integration => { const a = OUTBOUND[i.id]; return a ? { ...i, adapter: true, env: [...a.env], data: a.ops.some(o => o.consent) ? 'Données du dossier, seulement avec l’accord écrit du client' : i.data } : i; };
+export const INTEGRATIONS: Integration[] = [...CI_ADMIN, ...DESKS, ...STATIC].map(withAdapter);
 
 /** Deterministic state from the presence of credentials (booleans only, never the values). */
 export function integrationState(i: Integration, envPresent: (name: string) => boolean): IntegrationState {
