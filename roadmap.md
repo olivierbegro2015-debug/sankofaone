@@ -464,4 +464,5 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Listes longues affichées page par page (50 par page) : dossiers, documents, écritures, journal d'activité
 - [ ] Test réel sur un téléphone Samsung (A-series) et Android Go — appareil physique nécessaire
 - [ ] Branche GitHub « sankofa-v5-4-corrections-offline-first » de ChatGPT : non accessible (dépôt privé, accès GitHub refusé)
-- [ ] Publication : sur décision d'Olivier uniquement
+- [ ] Préparer l'API CEPICI sans attendre de convention (adaptateur prêt, activé par identifiants)
+- [ ] Publication : demandée par Olivier le 13 nov.
