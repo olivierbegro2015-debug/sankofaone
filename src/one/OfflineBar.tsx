@@ -21,7 +21,7 @@ export function OfflineBar({ onSynced }: { onSynced?: () => void }) {
     return () => { live = false; removeEventListener('online', on); removeEventListener('offline', off); removeEventListener('one:vault', vault); removeEventListener('one:synced', done); };
   }, [onSynced]);
   if (online && !pending && !note) return null;
-  const goSync = () => { location.hash = 'settings'; setTimeout(() => { location.hash = 'hors-connexion'; location.hash = 'settings'; }, 0); };
+  const goSync = () => { try { sessionStorage.setItem('one-settings-tab', 'offline'); } catch { /* ignore */ } dispatchEvent(new Event('one:open-offline')); location.hash = 'settings'; };
   return <div className={`one-offline ${online ? 'ok' : ''}`} role="status">
     {!online ? `${L('Hors connexion : les pages ont besoin d’Internet ; seuls tes brouillons chiffrés restent disponibles.')}${pending ? ` ${pending} ${L('brouillon(s) local(aux) non transmis.')}` : ''}`
       : pending ? <>{pending} {L('brouillon(s) local(aux) non transmis')}{attention ? ` (${attention} ${L('à vérifier')})` : ''}. <button type="button" className="one-offline-link" onClick={goSync}>{L('Ouvrir « Hors connexion »')}</button></> : note}

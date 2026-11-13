@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowRight, Building2, CheckCircle2, CircleUserRound, Download, FileLock2, Link2, LockKeyhole, LogOut, Search, ShieldAlert, ShieldCheck, WifiOff } from 'lucide-react';
 import { request } from './api';
 import type { AuditItem, Business, Connector, Session } from './types';
@@ -18,7 +18,12 @@ import { OfflineCenter } from './OfflineCenter';
 type SettingsProps = { session: Session; business: Business; connectors: Connector[]; onBusinessCreated: (id: string) => void; onLogout: () => void };
 
 export function SettingsView({ session, business, connectors, onBusinessCreated, onLogout }: SettingsProps) {
-  const [tab, setTab] = useState<'account' | 'data' | 'offline' | 'businesses' | 'connectors'>(() => typeof location !== 'undefined' && location.hash === '#hors-connexion' ? 'offline' : 'account');
+  const [tab, setTab] = useState<'account' | 'data' | 'offline' | 'businesses' | 'connectors'>('account');
+  useEffect(() => {
+    const open = () => { try { sessionStorage.removeItem('one-settings-tab'); } catch { /* ignore */ } setTab('offline'); };
+    try { if (sessionStorage.getItem('one-settings-tab') === 'offline') open(); } catch { /* ignore */ }
+    addEventListener('one:open-offline', open); return () => removeEventListener('one:open-offline', open);
+  }, []);
   const [name, setName] = useState('');
   const [legalForm, setLegalForm] = useState('SARLU');
   const [activity, setActivity] = useState('');
