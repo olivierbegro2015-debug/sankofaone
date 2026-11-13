@@ -94,7 +94,7 @@ function DjeliPage() {
     <section id="djeli-start" className="c5-panel c5-djeli-merged" aria-labelledby="djeli-start-title">
       <h2 id="djeli-start-title" className="c5-panel-title">{t.start}</h2>
       <div className="c5-chips-row" role="group" aria-label="Langue">
-        {[official, ...trad].map(l => <button key={l} type="button" className="c5-opt c5-opt-sm" aria-pressed={chosen === l} onClick={() => { setLang(l); setKind(l === official ? 'fr' : 'trad'); }}>{languageName(l)}</button>)}
+        {[official, ...trad].map(l => <button key={l} type="button" className="c5-opt c5-opt-sm" aria-pressed={chosen === l} onClick={() => { setLang(l); setKind(l === official ? 'fr' : 'trad'); }}>{languageName(l)}{l !== official ? <small> · pilote</small> : null}</button>)}
       </div>
       <details className="c5-more"><summary>{t.modern}</summary><div className="c5-chips-row">{INTERNATIONAL_LANGS.filter(l => l !== official).map(l => <button key={l} type="button" className="c5-opt c5-opt-sm" aria-pressed={chosen === l} onClick={() => { setLang(l); setKind('modern'); }}>{languageName(l)}</button>)}</div></details>
       {!fixedCountry && <label className="c5-field">{t.country}<CountrySearchSelect kind="operating" label={t.country} value={country} onChange={c => { setCountry(c); setLang(officialLang(c)); if (!(COUNTRY_LANGUAGES[c] ?? []).length && kind === 'trad') setKind('fr'); }} /></label>}

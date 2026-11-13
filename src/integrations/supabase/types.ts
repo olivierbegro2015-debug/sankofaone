@@ -92,6 +92,78 @@ export type Database = {
         }
         Relationships: []
       }
+      ai_interactions: {
+        Row: {
+          business_id: string | null
+          channel: string
+          country: string | null
+          created_at: string
+          duration_ms: number | null
+          feature: string
+          id: string
+          input_tokens: number | null
+          intent: string
+          lang: string | null
+          model: string | null
+          outcome: string
+          output_tokens: number | null
+          prompt_version: string
+          redactions: number
+          refusal: string | null
+          rules_version: string
+          source_ids: string[]
+          tools: string[]
+          uncertainty: boolean
+          user_id: string
+        }
+        Insert: {
+          business_id?: string | null
+          channel?: string
+          country?: string | null
+          created_at?: string
+          duration_ms?: number | null
+          feature?: string
+          id?: string
+          input_tokens?: number | null
+          intent: string
+          lang?: string | null
+          model?: string | null
+          outcome: string
+          output_tokens?: number | null
+          prompt_version: string
+          redactions?: number
+          refusal?: string | null
+          rules_version: string
+          source_ids?: string[]
+          tools?: string[]
+          uncertainty?: boolean
+          user_id: string
+        }
+        Update: {
+          business_id?: string | null
+          channel?: string
+          country?: string | null
+          created_at?: string
+          duration_ms?: number | null
+          feature?: string
+          id?: string
+          input_tokens?: number | null
+          intent?: string
+          lang?: string | null
+          model?: string | null
+          outcome?: string
+          output_tokens?: number | null
+          prompt_version?: string
+          redactions?: number
+          refusal?: string | null
+          rules_version?: string
+          source_ids?: string[]
+          tools?: string[]
+          uncertainty?: boolean
+          user_id?: string
+        }
+        Relationships: []
+      }
       ai_usage: {
         Row: {
           count: number
