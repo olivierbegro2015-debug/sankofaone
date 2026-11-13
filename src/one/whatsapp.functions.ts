@@ -8,10 +8,61 @@ import { LINK_CODE_ALPHABET, LINK_CODE_LENGTH, LINK_CODE_TTL_MS, maskWa } from '
 const sessionOf = (claims: unknown) => { const s = (claims as { session_id?: unknown } | undefined)?.session_id; return typeof s === 'string' ? s : undefined; };
 
 export const whatsappChannelStatus = createServerFn({ method: 'POST' }).handler(async (): Promise<{ operational: boolean; number: string }> => {
-  const { whatsappConfigured } = await import('./whatsapp.server');
-  const number = (process.env['WHATSAPP_PUBLIC_NUMBER'] ?? '').replace(/[^0-9+]/g, '').slice(0, 20);
-  return { operational: whatsappConfigured(), number: whatsappConfigured() ? number : '' };
+  // "Operational" only when Meta itself answers that the number is live on the Cloud API.
+  const { liveWhatsappStatus } = await import('./whatsapp.server');
+  const { waMeDigits } = await import('./whatsappReadiness');
+  const live = await liveWhatsappStatus();
+  if (!live.connected) return { operational: false, number: '' };
+  const number = waMeDigits(process.env['WHATSAPP_PUBLIC_NUMBER'] ?? '') || waMeDigits(live.display);
+  return { operational: Boolean(number), number };
 });
+
+async function requireAdmin(context: { supabase: { rpc: (fn: 'has_role', args: { _user_id: string; _role: 'admin' }) => PromiseLike<{ data: unknown; error: unknown }> }; userId: string; claims: unknown }) {
+  // Role read as the caller (RLS), before any privileged access.
+  const { data: isAdmin, error } = await context.supabase.rpc('has_role', { _user_id: context.userId, _role: 'admin' });
+  if (error || isAdmin !== true) throw new Error('Accès réservé à l’administration.');
+  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+  const { secondStepMissing } = await import('./authOtp.server');
+  if (await secondStepMissing(supabaseAdmin, context.userId, sessionOf(context.claims))) throw new Error('Confirme d’abord ton code de connexion.');
+  return supabaseAdmin;
+}
+
+/** Admin checklist: real Meta answers + our own webhook challenge. Never returns a secret value. */
+export const whatsappAdminDiagnostics = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const db = await requireAdmin(context as never);
+    const { collectWhatsappFacts } = await import('./whatsapp.server');
+    const { waChecklist, waConnected } = await import('./whatsappReadiness');
+    const { publicBaseUrl } = await import('./publicUrl');
+    const facts = await collectWhatsappFacts(db);
+    const { data: own } = await db.from('whatsapp_contacts').select('wa_id,last_inbound_at,opted_out_at').eq('user_id', context.userId).maybeSingle();
+    return {
+      checkedAt: new Date().toISOString(),
+      connected: waConnected(facts),
+      webhookUrl: `${publicBaseUrl()}/api/public/whatsapp/webhook`,
+      checks: waChecklist(facts),
+      secrets: facts.secrets,
+      templates: facts.templates?.ok ? facts.templates.list.slice(0, 60) : [],
+      ownNumber: own ? { masked: maskWa(own.wa_id), lastInboundAt: own.last_inbound_at as string | null, optedOut: Boolean(own.opted_out_at) } : null,
+    };
+  });
+
+/** Free-form test message, only to the admin's own linked number, only inside the 24-hour window, never after STOP. */
+export const whatsappAdminTestSend = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<{ ok: boolean; message: string }> => {
+    const db = await requireAdmin(context as never);
+    const { insideServiceWindow } = await import('./whatsappReadiness');
+    const { data: own, error } = await db.from('whatsapp_contacts').select('wa_id,last_inbound_at,opted_out_at').eq('user_id', context.userId).maybeSingle();
+    if (error) return { ok: false, message: 'Lecture impossible pour le moment.' };
+    if (!own) return { ok: false, message: 'Relie d’abord ton propre numéro (Paramètres → WhatsApp).' };
+    if (own.opted_out_at) return { ok: false, message: 'Ton numéro a écrit STOP : aucun envoi.' };
+    if (!insideServiceWindow(own.last_inbound_at as string | null)) return { ok: false, message: 'Écris d’abord « bonjour » au numéro Sankofa One depuis ton téléphone (fenêtre de 24 h).' };
+    const { sendWhatsAppText } = await import('./whatsapp.server');
+    const sent = await sendWhatsAppText(own.wa_id, 'Test Sankofa One : l’envoi depuis l’application fonctionne. Écris MENU pour utiliser l’assistant.');
+    return sent.sent ? { ok: true, message: `Message envoyé au ${maskWa(own.wa_id)}.` } : { ok: false, message: `Meta a refusé l’envoi (${sent.code}).` };
+  });
 
 export const whatsappLinkStatus = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])

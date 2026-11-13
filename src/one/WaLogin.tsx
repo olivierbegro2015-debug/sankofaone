@@ -3,9 +3,9 @@ import { useEffect, useState } from 'react';
 import { MessageCircle } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { L, appLocale } from './appI18n';
-import { COUNTRIES } from './countries';
 import { OTP_LENGTH, OTP_RESEND_DELAY_MS } from './authOtp';
 import { waLoginAvailability, waLoginComplete, waLoginStart, waLoginVerify } from './waLogin.functions';
+import { CountrySearchSelect } from './CountrySearchSelect';
 
 type Step = 'phone' | 'code' | 'profile';
 
@@ -61,7 +61,7 @@ export function WaLogin({ country: initialCountry }: { country: string }) {
     </> : <div className="c5-form">
       {step === 'phone' && <form onSubmit={e => { e.preventDefault(); void send(); }} className="c5-form">
         <p className="c5-sub">{L('Pas besoin d’e-mail : tu reçois un code sur WhatsApp. Si tu n’as pas encore de compte, il est créé.')}</p>
-        <label className="c5-field">{L('Pays du numéro')}<select value={country} onChange={e => setCountry(e.target.value)}>{[...COUNTRIES].sort((a, b) => a.name.localeCompare(b.name, 'fr')).map(c => <option key={c.code} value={c.code}>{c.name}</option>)}</select></label>
+        <label className="c5-field">{L('Pays du numéro')}<CountrySearchSelect kind="phone" label={L('Pays du numéro')} value={country} onChange={setCountry} /></label>
         {!avail.countries.includes(country) && <p className="c5-note warn">{L('Pas encore ouvert dans ce pays : utilise ton e-mail.')}</p>}
         <label className="c5-field">{L('Ton numéro WhatsApp')}<input type="tel" value={phone} onChange={e => setPhone(e.target.value)} required maxLength={30} autoComplete="tel" placeholder="07 07 00 00 00" /></label>
         <button className="c5-btn c5-btn-wa" type="submit" disabled={busy || !phone.trim()}><MessageCircle size={17} /> {busy ? L('Envoi…') : L('Recevoir mon code sur WhatsApp')}</button>

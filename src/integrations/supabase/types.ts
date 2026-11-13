@@ -2474,6 +2474,7 @@ export type Database = {
           country: string | null
           created_at: string
           handoff_at: string | null
+          last_inbound_at: string | null
           link_attempts: number
           link_locked_until: string | null
           linked_at: string | null
@@ -2488,6 +2489,7 @@ export type Database = {
           country?: string | null
           created_at?: string
           handoff_at?: string | null
+          last_inbound_at?: string | null
           link_attempts?: number
           link_locked_until?: string | null
           linked_at?: string | null
@@ -2502,6 +2504,7 @@ export type Database = {
           country?: string | null
           created_at?: string
           handoff_at?: string | null
+          last_inbound_at?: string | null
           link_attempts?: number
           link_locked_until?: string | null
           linked_at?: string | null

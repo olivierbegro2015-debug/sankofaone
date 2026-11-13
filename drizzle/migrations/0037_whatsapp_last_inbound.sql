@@ -1,0 +1,2 @@
+ALTER TABLE public.whatsapp_contacts ADD COLUMN IF NOT EXISTS last_inbound_at timestamptz;
+COMMENT ON COLUMN public.whatsapp_contacts.last_inbound_at IS 'Time of the last message received from this number; opens the 24-hour customer-service window.';

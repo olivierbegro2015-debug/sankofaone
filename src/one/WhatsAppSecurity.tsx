@@ -8,6 +8,7 @@ import { L, appLocale } from './appI18n';
 import { COUNTRIES } from './countries';
 import { OTP_LENGTH, OTP_RESEND_DELAY_MS, type ChannelSettings, type OtpOperation } from './authOtp';
 import { authChannelAdmin, authSecurityStatus, saveAuthChannelSettings, startWhatsAppChallenge, verifyWhatsAppChallenge } from './authOtp.functions';
+import { CountrySearchSelect } from './CountrySearchSelect';
 
 type Status = Awaited<ReturnType<typeof authSecurityStatus>>;
 const lang = () => appLocale().slice(0, 2);
@@ -97,7 +98,7 @@ const RESULT_LABEL: Record<string, string> = { ok: 'réussi', refused: 'refusé'
 
 function PhoneFields({ country, setCountry, phone, setPhone }: { country: string; setCountry: (c: string) => void; phone: string; setPhone: (p: string) => void }) {
   return <>
-    <label className="c5-field">{L('Pays du numéro')}<select value={country} onChange={e => setCountry(e.target.value)}>{[...COUNTRIES].sort((a, b) => a.name.localeCompare(b.name, 'fr')).map(c => <option key={c.code} value={c.code}>{c.name}</option>)}</select></label>
+    <label className="c5-field">{L('Pays du numéro')}<CountrySearchSelect kind="phone" label={L('Pays du numéro')} value={country} onChange={setCountry} /></label>
     <label className="c5-field">{L('Ton numéro WhatsApp')}<input type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="07 07 00 00 00" maxLength={30} autoComplete="tel" /></label>
   </>;
 }

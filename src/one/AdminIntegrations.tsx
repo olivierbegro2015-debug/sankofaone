@@ -3,13 +3,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Copy, KeyRound } from 'lucide-react';
 import { request } from './api';
 import { L } from './appI18n';
-import { COUNTRIES, countryName } from './countries';
+import { countryName } from './countries';
 import { INTEGRATIONS, INTEGRATION_STATE_LABEL, type IntegrationState } from './integrations';
 import { API_BASE_PATH, API_FAMILIES, API_SCOPES, scopeLabel } from './apiAccess';
 import { Button } from '@/components/ui/button';
 import { AdminApiRequests, AdminETribCom } from './AdminETribCom';
 import { AdminTaxProfiles } from './v52/TaxProfileCard';
 import { OUTBOUND } from './outbound';
+import { CountrySearchSelect } from './CountrySearchSelect';
 
 type Client = { id: string; publicId: string; name: string; family: string; contactEmail: string; countries: string[]; scopes: string[]; keyPrefix: string; agreementReference: string; status: string; createdAt: string; lastUsedAt: string | null; grants: number; webhooks: number; submissions?: Record<string, number> };
 const FAMILY = Object.fromEntries(API_FAMILIES) as Record<string, string>;
@@ -63,7 +64,7 @@ export function AdminIntegrations() {
       <p className="c5-note">{L('Chaque administration et partenaire financier a sa connexion prête. Un service passe « Branché » dès que son adresse et sa clé d’accès sont enregistrées côté serveur ; une réponse reçue n’est jamais une preuve officielle. Mobile Money : encaissé par JoonaPay ; pays des opérateurs indicatifs.')}</p>
       <div className="c5-actions">
         <select value={family} onChange={e => setFamily(e.target.value)} aria-label={L('Famille')}><option value="ALL">{L('Toutes les familles')}</option>{API_FAMILIES.filter(([f]) => f !== 'MOBILE').map(([f, l]) => <option key={f} value={f}>{L(l)}</option>)}</select>
-        <select value={country} onChange={e => setCountry(e.target.value)} aria-label={L('Pays')}><option value="">{L('Tous les pays')}</option>{COUNTRIES.map(c => <option key={c.code} value={c.code}>{c.name}</option>)}</select>
+        <CountrySearchSelect kind="filter" label={L('Pays')} allLabel={L('Tous les pays')} value={country} onChange={setCountry} />
       </div>
       <div className="c5-table-wrap"><table className="c5-table">
         <thead><tr><th>{L('Service')}</th><th>{L('Famille')}</th><th>{L('Pays')}</th><th>{L('Usage')}</th><th>{L('Préalable')}</th><th>{L('État')}</th></tr></thead>
@@ -111,7 +112,7 @@ export function AdminIntegrations() {
         <label className="c5-field">{L('E-mail technique')}<input type="email" maxLength={160} value={form.contactEmail} onChange={e => setForm({ ...form, contactEmail: e.target.value })} /></label>
         <label className="c5-field">{L('Référence de la convention signée')}<input maxLength={160} value={form.agreementReference} onChange={e => setForm({ ...form, agreementReference: e.target.value })} placeholder={L('Obligatoire pour lire ou envoyer des données de personnes')} /></label>
         <fieldset className="c5-field c5-span"><legend>{L('Autorisations')}</legend>{API_SCOPES.map(s => <label key={s.id} style={{ display: 'flex', gap: 8 }}><input type="checkbox" checked={form.scopes.includes(s.id)} onChange={() => setForm({ ...form, scopes: toggle(form.scopes, s.id) })} />{s.id} — {L(scopeLabel(s.id))}{s.needsGrant ? ` (${L('avec accord du client')})` : ''}</label>)}</fieldset>
-        <label className="c5-field c5-span">{L('Pays ouverts (aucun = tous)')}<select multiple size={5} value={form.countries} onChange={e => setForm({ ...form, countries: [...e.target.selectedOptions].map(o => o.value) })}>{COUNTRIES.map(c => <option key={c.code} value={c.code}>{c.name}</option>)}</select></label>
+        <label className="c5-field c5-span">{L('Pays ouverts (aucun = tous)')}<CountrySearchSelect multiple kind="filter" label={L('Pays ouverts (aucun = tous)')} allLabel={L('Tous les pays')} value={form.countries} onChange={countries => setForm({ ...form, countries })} /></label>
         <div className="c5-actions c5-span"><Button type="submit" disabled={busy || !form.scopes.length}><KeyRound size={16} />{L('Créer la clé d’accès')}</Button></div>
       </form>
     </section>

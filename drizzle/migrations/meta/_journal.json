@@ -260,6 +260,13 @@
       "when": 1794562291843,
       "tag": "0036_v54_sync_operations_and_business_subscriptions",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1794566721840,
+      "tag": "0037_whatsapp_last_inbound",
+      "breakpoints": true
     }
   ]
 }

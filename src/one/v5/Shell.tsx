@@ -5,18 +5,17 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { ArrowUpRight, Bell, Diamond, FolderOpen, Handshake, Home, LayoutGrid, LogOut, Menu, MonitorCog, Plus, Settings, Sparkles, UserRound, X } from 'lucide-react';
 import * as Flags from 'country-flag-icons/react/3x2';
 import logo from '@/assets/sankofa-one-logo-bright.png';
-import { L, localCountryName, setAppLang } from '../appI18n';
+import { L, setAppLang } from '../appI18n';
 import { UI_LANGS, isUiLang, type UiLang } from '../i18n';
-import { COUNTRIES, countryName } from '../countries';
 import { aiLabel } from '../djeliPersona';
 import { countryTheme } from '../countryTheme';
 import { flagBand } from '../flags';
-import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
 import './strings';
 import './homeStrings'; // footer, menu and journey rows are needed on every page, not only the home page
 import './theme.css';
 import './v31.css';
 import './pages.css';
+import { CountrySearchSelect } from '../CountrySearchSelect';
 
 export type C5Nav = 'home' | 'create' | 'manage' | 'secure' | 'grow' | 'djeli' | 'dossiers' | 'countries' | 'backoffice' | 'partner' | 'settings';
 /** Pages reached from the left menu by direct link (public pages, also open to signed-in users). */
@@ -44,22 +43,11 @@ export function CountryFlag({ code, className }: { code: string; className?: str
   return F ? <span className={className ?? 'c5-flag'} aria-hidden><F /></span> : null;
 }
 
-/** Top-bar country menu: flag + name; choosing a country opens its page directly. */
+/** Top-bar country menu: flag + name, searchable; choosing a country opens its page directly. */
 export function CountryMenu({ country }: { country: string }) {
-  const named = COUNTRIES.map(c => ({ ...c, name: localCountryName(c.code, c.name) }));
-  const sorted = named.sort((a, b) => a.name.localeCompare(b.name));
-  const current = named.find(c => c.code === country)?.name ?? countryName(country);
-  const choose = (code: string) => { try { sessionStorage.setItem('sankofa.country', code); } catch { /* ignore */ } window.location.href = `/pays/${code}`; };
-  return <Select value={country} onValueChange={choose}>
-    <SelectTrigger className="c5-pill c5-country-menu h-auto w-auto gap-2 rounded-full shadow-none" aria-label={`${L('Choisir pays')} : ${current}`}>
-      <div className="flex items-center gap-2"><CountryFlag code={country} className="c5-flag-sm" /><span className="c5-pill-name">{current}</span></div>
-    </SelectTrigger>
-    <SelectContent className="max-h-80" position="popper" align="end">
-      {sorted.map(c => <SelectItem key={c.code} value={c.code} textValue={c.name}>
-        <span className="flex items-center gap-3"><CountryFlag code={c.code} className="c5-flag-sm" /><span>{c.name}</span></span>
-      </SelectItem>)}
-    </SelectContent>
-  </Select>;
+  const choose = (code: string) => { if (!code) return; try { sessionStorage.setItem('sankofa.country', code); } catch { /* ignore */ } window.location.href = `/pays/${code}`; };
+  return <CountrySearchSelect kind="operating" variant="pill" align="end" label={L('Choisir pays')} value={country} onChange={choose}
+    triggerClassName="c5-pill c5-country-menu inline-flex h-auto w-auto items-center gap-2 rounded-full shadow-none" />;
 }
 
 /** Signed-out navigation targets (public pages). */

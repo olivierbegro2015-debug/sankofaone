@@ -186,10 +186,11 @@ async function handleMessage(db: Db, m: IncomingMessage) {
 
   const optedOut = Boolean(contact.opted_out_at);
   if (optedOut && turn.action !== 'optin') { await finishEvent(db, 'message', id, 'ignored_opted_out'); return; }
+  if (contact.handoff_at) await saveContact(db, wa, { last_inbound_at: new Date().toISOString() });
   if (contact.handoff_at && !(input && /^\s*(menu|start)\s*$/i.test(input)) && turn.action !== 'optout') { await finishEvent(db, 'message', id, 'handoff_pending'); return; }
 
   const replies = [...turn.replies];
-  const patch: Record<string, unknown> = { step: turn.state.step, country: turn.state.country, answers: turn.state.answers, handoff_at: null };
+  const patch: Record<string, unknown> = { step: turn.state.step, country: turn.state.country, answers: turn.state.answers, handoff_at: null, last_inbound_at: new Date().toISOString() };
   if (turn.action === 'optout') patch['opted_out_at'] = new Date().toISOString();
   if (turn.action === 'optin') patch['opted_out_at'] = null;
   if (turn.action === 'link' && turn.linkCode) replies.push(await linkAccount(db, contact, turn.linkCode));
@@ -252,4 +253,94 @@ export async function processWebhook(db: Db, payload: WebhookPayload): Promise<v
       }
     }
   }
+}
+
+// ——— Real connection checks (admin panel and /whatsapp). Values are never returned, only Meta's answers. ———
+type GraphAnswer = { ok: true; json: Record<string, unknown> } | { ok: false; code: string };
+
+function graphVersion(): string {
+  return /^v\d{1,3}\.\d$/.test(process.env['WHATSAPP_GRAPH_VERSION'] ?? '') ? process.env['WHATSAPP_GRAPH_VERSION']! : DEFAULT_GRAPH_VERSION;
+}
+
+async function graphGet(path: string, query: Record<string, string>): Promise<GraphAnswer> {
+  const token = process.env['WHATSAPP_ACCESS_TOKEN'];
+  if (!token) return { ok: false, code: 'NOT_CONFIGURED' };
+  try {
+    const res = await fetch(`https://graph.facebook.com/${graphVersion()}/${path}?${new URLSearchParams(query)}`, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(8000) });
+    const text = await res.text();
+    let json: Record<string, unknown> = {};
+    try { json = JSON.parse(text) as Record<string, unknown>; } catch { /* non-JSON */ }
+    if (!res.ok) {
+      const e = json['error'] as { code?: number; error_subcode?: number } | undefined;
+      return { ok: false, code: `HTTP_${res.status}${e?.code ? `_${e.code}` : ''}${e?.error_subcode ? `_${e.error_subcode}` : ''}` };
+    }
+    return { ok: true, json };
+  } catch { return { ok: false, code: 'NETWORK' }; }
+}
+
+const str = (v: unknown) => (typeof v === 'string' ? v.slice(0, 80) : '');
+
+export async function readPhoneNumber(): Promise<import('./whatsappReadiness').WaFacts['phone']> {
+  const phoneId = process.env['WHATSAPP_PHONE_NUMBER_ID'];
+  if (!process.env['WHATSAPP_ACCESS_TOKEN'] || !phoneId) return null;
+  if (!/^[0-9]{5,30}$/.test(phoneId)) return { ok: false, code: 'INVALID_PHONE_NUMBER_ID' };
+  const base = 'display_phone_number,verified_name,quality_rating,code_verification_status,platform_type,name_status';
+  let a = await graphGet(phoneId, { fields: `${base},status` });
+  if (!a.ok && a.code.includes('_100')) a = await graphGet(phoneId, { fields: base }); // field unknown on this version
+  if (!a.ok) return a;
+  const j = a.json;
+  return { ok: true, displayNumber: str(j['display_phone_number']), verifiedName: str(j['verified_name']), platformType: str(j['platform_type']), status: str(j['status']), codeVerification: str(j['code_verification_status']), quality: str(j['quality_rating']), nameStatus: str(j['name_status']) };
+}
+
+let liveCache: { at: number; connected: boolean; display: string } | null = null;
+/** Live Meta answer cached 10 minutes per worker: drives the public wa.me entry. */
+export async function liveWhatsappStatus(): Promise<{ connected: boolean; display: string }> {
+  if (!whatsappConfigured()) return { connected: false, display: '' };
+  if (liveCache && Date.now() - liveCache.at < 10 * 60_000) return liveCache;
+  const { waConnected, WA_SECRET_NAMES } = await import('./whatsappReadiness');
+  const phone = await readPhoneNumber();
+  const secrets = Object.fromEntries(WA_SECRET_NAMES.map(n => [n, Boolean(process.env[n])])) as Record<(typeof WA_SECRET_NAMES)[number], boolean>;
+  const connected = waConnected({ secrets, phone });
+  liveCache = { at: Date.now(), connected, display: phone?.ok ? phone.displayNumber : '' };
+  return liveCache;
+}
+
+/** Collects every fact the admin checklist needs, by calling Meta and our own published webhook. */
+export async function collectWhatsappFacts(db: Db): Promise<import('./whatsappReadiness').WaFacts> {
+  const { WA_SECRET_NAMES } = await import('./whatsappReadiness');
+  const { ALERT_TYPES, templateName } = await import('./whatsappAlerts');
+  const secrets = Object.fromEntries(WA_SECRET_NAMES.map(n => [n, Boolean(process.env[n])])) as Record<(typeof WA_SECRET_NAMES)[number], boolean>;
+  const waba = process.env['WABA_ID'] ?? '';
+  const verify = process.env['WHATSAPP_VERIFY_TOKEN'];
+  const challenge = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
+  const [phone, deliveries, replies, webhookChallenge] = await Promise.all([
+    readPhoneNumber(),
+    db.from('whatsapp_events').select('received_at').in('kind', ['message', 'status']).order('received_at', { ascending: false }).limit(1),
+    db.from('whatsapp_events').select('processed_at').eq('kind', 'message').eq('outcome', 'replied').order('processed_at', { ascending: false }).limit(1),
+    verify ? (async () => {
+      try {
+        const url = `${publicBaseUrl()}/api/public/whatsapp/webhook?${new URLSearchParams({ 'hub.mode': 'subscribe', 'hub.verify_token': verify, 'hub.challenge': challenge })}`;
+        const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+        const body = (await res.text()).trim();
+        return { ok: res.ok && body === challenge, code: res.ok ? (body === challenge ? 'OK' : 'BODY_MISMATCH') : `HTTP_${res.status}` };
+      } catch { return { ok: false, code: 'NETWORK' }; }
+    })() : Promise.resolve(null),
+  ]);
+  let subscribedApps: import('./whatsappReadiness').WaFacts['subscribedApps'] = null;
+  let templates: import('./whatsappReadiness').WaFacts['templates'] = null;
+  if (phone?.ok && waba) {
+    if (!/^[0-9]{5,30}$/.test(waba)) { subscribedApps = { ok: false, code: 'INVALID_WABA_ID' }; templates = { ok: false, code: 'INVALID_WABA_ID' }; }
+    else {
+      const [subs, tpls] = await Promise.all([graphGet(`${waba}/subscribed_apps`, {}), graphGet(`${waba}/message_templates`, { fields: 'name,status,language', limit: '200' })]);
+      subscribedApps = subs.ok ? { ok: true, count: Array.isArray(subs.json['data']) ? (subs.json['data'] as unknown[]).length : 0 } : subs;
+      templates = tpls.ok ? { ok: true, list: (Array.isArray(tpls.json['data']) ? tpls.json['data'] as Record<string, unknown>[] : []).map(t => ({ name: str(t['name']), status: str(t['status']), language: str(t['language']) })) } : tpls;
+    }
+  }
+  return {
+    secrets, phone, subscribedApps, templates, webhookChallenge,
+    lastDeliveryAt: deliveries.data?.[0]?.received_at ?? null,
+    lastReplyAt: replies.data?.[0]?.processed_at ?? null,
+    authTemplateName: (process.env['WHATSAPP_AUTH_TEMPLATE_NAME'] ?? '').slice(0, 80),
+    alertTemplateNames: ALERT_TYPES.map(t => templateName(t)),
+  };
 }

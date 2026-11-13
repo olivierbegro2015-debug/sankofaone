@@ -473,3 +473,10 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] API CEPICI préparée : dépôt + suivi en lecture seule, état « Prêt, identifiants attendus » ; s'active dès que l'adresse et la clé CEPICI sont renseignées
 - [x] Toutes les API préparées : connexions prêtes pour ONECI, e-Justice, La Poste, DGI/FNE, Côte d'Ivoire PME, e-GUFE, guichets des 53 autres pays, banques, microfinance, assurances (s'activent avec adresse + clé)
 - [x] Publication demandée le 13 nov. (V5.4, TVA 0 %, listes par pages, API CEPICI préparée)
+
+## 13 nov. — WhatsApp Business (Meta direct) et sélecteurs de pays
+- [x] Back-office → onglet « WhatsApp Business » : test réel auprès de Meta, liste de ce qui reste à faire, adresse webhook à copier, essai d'envoi vers son propre numéro (fenêtre 24 h)
+- [x] /whatsapp : vrai bouton WhatsApp seulement quand Meta confirme le numéro, sinon page d'information actuelle
+- [ ] Propriétaire : actions Meta (sauvegarde + PIN, place dans le portefeuille, ajout du 2e numéro, jeton permanent, secrets, webhook « messages », modèles) — dépend de Meta
+- [x] Sélecteur de pays avec recherche (5 langues, codes ISO, indicatifs, fautes de frappe, drapeaux, priorités Afrique, récents, clavier, téléphone, hors ligne) dans tous les formulaires et le menu du haut
+- [ ] Publier ces changements — sur accord du propriétaire

@@ -6,8 +6,8 @@ import { Copy, KeyRound, Plug } from 'lucide-react';
 import { request } from './api';
 import { L, appLocale } from './appI18n';
 import { API_FAMILIES, API_SCOPES, scopeLabel } from './apiAccess';
-import { COUNTRIES } from './countries';
 import { Button } from '@/components/ui/button';
+import { CountrySearchSelect } from './CountrySearchSelect';
 
 type App = { publicId: string; name: string; family: string; countries: string[]; scopes: string[]; keyPrefix: string; status: string; lastUsedAt: string | null; grants: number; calls30d: number; errors30d: number; submissions: Record<string, number> };
 type Req = { id: string; appName: string; family: string; scopes: string[]; status: string; reviewNote: string; createdAt: string };
@@ -46,7 +46,7 @@ export function PartnerApi({ country }: { country: string }) {
         <label>{L('Nom de l’application')}<input required minLength={2} maxLength={120} value={form.appName} onChange={e => setForm({ ...form, appName: e.target.value })} /></label>
         <label>{L('Type d’application')}<select value={form.family} onChange={e => setForm({ ...form, family: e.target.value })}>{API_FAMILIES.filter(([f]) => f !== 'MOBILE' && f !== 'ADMINISTRATION').map(([f, l]) => <option key={f} value={f}>{L(l)}</option>)}</select></label>
         <fieldset><legend>{L('Autorisations demandées')}</legend>{API_SCOPES.map(s => <label key={s.id} style={{ display: 'flex', gap: 8 }}><input type="checkbox" checked={form.scopes.includes(s.id)} onChange={e => setForm({ ...form, scopes: e.target.checked ? [...form.scopes, s.id] : form.scopes.filter(x => x !== s.id) })} />{L(s.label)}</label>)}</fieldset>
-        <label>{L('Pays concernés')}<select multiple value={form.countries} onChange={e => setForm({ ...form, countries: [...e.target.selectedOptions].map(o => o.value) })} size={4}>{[...COUNTRIES].sort((a, b) => a.name.localeCompare(b.name, 'fr')).map(c => <option key={c.code} value={c.code}>{c.name}</option>)}</select></label>
+        <label>{L('Pays concernés')}<CountrySearchSelect multiple kind="filter" label={L('Pays concernés')} value={form.countries} onChange={countries => setForm({ ...form, countries })} /></label>
         <label>{L('Usage prévu')}<textarea required minLength={10} maxLength={2000} rows={3} value={form.useCase} onChange={e => setForm({ ...form, useCase: e.target.value })} placeholder={L('Ex. suivre l’avancement des dossiers des clients de mon cabinet')} /></label>
         <Button type="submit" disabled={busy || !form.scopes.length}>{L('Envoyer la demande')}</Button>
       </form>}

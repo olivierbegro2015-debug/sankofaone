@@ -2,7 +2,8 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { BadgeCheck, Building2, Search } from 'lucide-react';
 import { listDirectory, type PublicBusiness } from '@/one/directory.functions';
-import { COUNTRIES, countryName } from '@/one/countries';
+import { countryName } from '@/one/countries';
+import { CountrySearchSelect } from '@/one/CountrySearchSelect';
 import { L } from '@/one/appI18n';
 import { C5Head } from '@/one/v5/Shell';
 import { PublicShell } from '@/one/v5/PublicShell';
@@ -26,7 +27,7 @@ function Directory() {
     <C5Head eyebrow="Sankofa One" title={L('Annuaire des entreprises')} sub={L('Les entreprises qui ont choisi d’être visibles sur Sankofa One. Le badge signale une entreprise dont la preuve officielle a été contrôlée par Legalis Africa.')} />
     <section className="c5-panel"><div className="c5-form">
       <label className="c5-field"><span style={{ display: 'flex', gap: 6, alignItems: 'center' }}><Search size={14} />{L('Rechercher')}</span><input placeholder={L('Nom, activité, ville…')} value={q} onChange={e => setQ(e.target.value)} /></label>
-      <label className="c5-field">{L('Pays')}<select value={country} onChange={e => setCountry(e.target.value)}><option value="">{L('Tous les pays')}</option>{[...COUNTRIES].sort((a, b) => a.name.localeCompare(b.name, 'fr')).map(c => <option key={c.code} value={c.code}>{c.name}</option>)}</select></label>
+      <label className="c5-field">{L('Pays')}<CountrySearchSelect kind="filter" label={L('Pays')} allLabel={L('Tous les pays')} value={country} onChange={setCountry} /></label>
     </div></section>
     {list === null ? <p className="c5-note">{L('Chargement…')}</p> : list.length === 0 ? <p className="c5-note">{L('Aucune entreprise publiée pour le moment.')}</p> :
       <div className="pg-grid">{list.map(b => <Link key={b.id} to="/entreprise/$id" params={{ id: b.id }} className="c5-card pg-dir-card">
