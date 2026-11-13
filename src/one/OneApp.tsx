@@ -131,10 +131,14 @@ export default function OneApp() {
     const load = async (signedIn: boolean) => {
       if (!signedIn) { clearOfflinePrivateData(); lockVault(); if (live) { setSession(null); setWaGate(null); setWorkspace(null); setActiveId(''); setInitializing(false); } return; }
       try {
+        // Les deux lectures partent ensemble (un aller-retour de moins) : le serveur refuse déjà /v2/session (428)
+        // tant que le second facteur n'est pas validé, donc la réponse de session est ignorée si l'écran WhatsApp s'impose.
+        const sessionRead = request<Session>('/v2/session');
+        sessionRead.catch(() => {});
         const sec = await authSecurityStatus().catch(() => null);
         if (sec?.whatsapp.active && !sec.sessionVerified) { loadedFor = null; if (live) { setWaGate({ phone: sec.whatsapp.phone }); setInitializing(false); } return; }
         if (live) setWaGate(null);
-        const data = await request<Session>('/v2/session'); if (live) { setSession(data); setActiveId(p => data.businesses.some(b => b.id === p) ? p : data.businesses[0]?.id || ''); } }
+        const data = await sessionRead; if (live) { setSession(data); setActiveId(p => data.businesses.some(b => b.id === p) ? p : data.businesses[0]?.id || ''); } }
       catch { loadedFor = null; if (live) setSession(null); }
       finally { if (live) setInitializing(false); }
     };

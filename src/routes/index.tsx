@@ -7,7 +7,8 @@ const OneApp = lazy(() => import('../one/OneApp'));
 
 export const Route = createFileRoute('/')({
   // Visitor's country from the edge network (no personal data), so anonymous visitors go straight to their country page.
-  loader: async () => ({ geo: await getVisitorCountry().catch(() => null) }),
+  // Only the server-rendered HTML uses it (inline redirect script); client navigations (e.g. right after sign-in) skip the round trip.
+  loader: async () => ({ geo: typeof window === 'undefined' ? await getVisitorCountry().catch(() => null) : null }),
   head: () => ({
     meta: [
       { title: 'Sankofa One — Ton entreprise, un seul espace' },

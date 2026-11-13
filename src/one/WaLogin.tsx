@@ -9,7 +9,7 @@ import { CountrySearchSelect } from './CountrySearchSelect';
 
 type Step = 'phone' | 'code' | 'profile';
 
-export function WaLogin({ country: initialCountry }: { country: string }) {
+export function WaLogin({ country: initialCountry, onSignedIn }: { country: string; onSignedIn?: () => void }) {
   const [avail, setAvail] = useState<{ available: boolean; countries: string[] } | null>(null);
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<Step>('phone');
@@ -29,6 +29,7 @@ export function WaLogin({ country: initialCountry }: { country: string }) {
   const finish = async (tokenHash: string) => {
     const { error: e } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: 'email' });
     if (e) throw new Error(L('Connexion impossible pour le moment. Réessaie.'));
+    onSignedIn?.();
   };
   const run = async (fn: () => Promise<void>) => { setBusy(true); setError(''); try { await fn(); } catch (e) { setError(e instanceof Error ? e.message : L('Une erreur est survenue. Réessaie.')); } finally { setBusy(false); } };
 

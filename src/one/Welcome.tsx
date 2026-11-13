@@ -91,8 +91,12 @@ export function Welcome({ country }: { country?: string } = {}) {
   /** Retour vers une page publique d'origine (parcours partenaire, OSC) après connexion. Liste fermée : pas de redirection ouverte. */
   function goNext() {
     const n = new URLSearchParams(window.location.search).get('next');
-    if (n && (SAFE_NEXT.includes(n) || /^\/(lot|reprise)\/[A-Za-z0-9_-]{20,80}$/.test(n))) window.location.href = n;
+    if (n && (SAFE_NEXT.includes(n) || /^\/(lot|reprise)\/[A-Za-z0-9_-]{20,80}$/.test(n))) { window.location.href = n; return; }
+    // Page pays autonome : l'espace client vit sur « / » (sans rechargement, le module est déjà préchargé).
+    if (country) void navigate({ to: '/', replace: true });
   }
+  // Dès que le formulaire de connexion s'affiche, l'espace client se télécharge en arrière-plan.
+  useEffect(() => { if (view === 'login' && country) void import('./OneApp').catch(() => {}); }, [view, country]);
 
   function switchMode(next: Mode) {
     setMode(next); setError(''); setInfo(''); setOtpSent(false); setSignupSent(false); setCode('');
@@ -197,7 +201,7 @@ export function Welcome({ country }: { country?: string } = {}) {
       <C5Head eyebrow={L('ONE ID · Connexion')} title={L('Un seul compte pour toutes tes activités')} sub={L('Crée ou retrouve ton compte pour conserver ton dossier sur tous tes appareils.')} />
       <section className="c5-panel c5-auth" id="acces">
         <div className="c5-auth-tabs" role="tablist">{tabs.map(t => <button key={t.id} type="button" role="tab" aria-selected={mode === t.id} className={mode === t.id ? 'on' : ''} onClick={() => switchMode(t.id)}>{t.label}</button>)}</div>
-        {(mode === 'signin' || mode === 'signup') && <WaLogin country={selectedCountry} />}
+        {(mode === 'signin' || mode === 'signup') && <WaLogin country={selectedCountry} onSignedIn={goNext} />}
         <form onSubmit={submit} className="c5-auth-form">
           <h2>{formTitle}</h2>
           <p className="c5-sub">{subheading}</p>
