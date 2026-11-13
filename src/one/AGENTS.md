@@ -49,3 +49,4 @@
 - Ivorian administrative partners (CEPICI, e-Justice, ONECI, La Poste) live in src/one/connectors.ts; APIs count as active only when their env credentials exist after a signed agreement. Why: no official API is called or simulated without a legal basis.
 - Accountant access = owner-granted ASSISTANT membership (engine advisors endpoint, src/one/partnerAccess.ts). Why: prepare, never validate.
 - Per-country home hero portraits live in src/assets/heroes/hero-<code>.webp and are chosen by heroImageFor (src/one/v5/V31.tsx, tested in src/test/country-heroes.test.ts); Côte d'Ivoire and unknown codes fall back to the original hero. Why: one lookup shared by public and client home screens.
+- Status and export wording for auto-checked records and prepared invoices/contracts comes from src/one/reviewStatus.ts. Why: an automatic check or a draft must never read as a human review or a certification.
