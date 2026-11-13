@@ -33,7 +33,7 @@ export default defineConfig({
             {
               urlPattern: ({ request, url }) => request.mode === "navigate" &&
                 url.origin === self.location.origin &&
-                (/^\\/pays\\/[a-z]{2}\\/?$/i.test(url.pathname) ||
+                (/^\/pays\/[a-z]{2}\/?$/i.test(url.pathname) ||
                   ["/cgu", "/cgv", "/mentions-legales", "/confidentialite"].includes(url.pathname)),
               handler: "NetworkFirst",
               options: {
