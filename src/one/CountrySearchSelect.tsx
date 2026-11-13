@@ -172,7 +172,7 @@ export function CountrySearchSelect(props: Single | Multi) {
   >
     {!props.multiple && names[0] ? <Flag code={names[0].code} className={variant === 'pill' ? 'c5-flag-sm' : 'csp-flag'} eager /> : null}
     {variant === 'pill' ? <span className="c5-pill-name">{summary}</span> : <span className={`csp-value${names.length ? '' : ' csp-placeholder'}`}>{kind === 'phone' && names[0] ? `+${names[0].dial} · ` : ''}{summary}</span>}
-    {variant === 'field' && <ChevronDown size={16} className="csp-chev" aria-hidden />}
+    {variant === 'field' && <ChevronDown size={14} className="csp-chev" aria-hidden />}
   </button>;
 
   let index = -1;
@@ -186,7 +186,7 @@ export function CountrySearchSelect(props: Single | Multi) {
       {code ? <Flag code={code} /> : <span className="csp-flag" aria-hidden />}
       <span className="csp-name">{text}</span>
       {dial && <span className="csp-dial">+{dial}</span>}
-      {isSel ? <Check size={16} className="csp-check" aria-hidden /> : <span style={{ width: 16 }} aria-hidden />}
+      {isSel ? <Check size={14} className="csp-check" aria-hidden /> : <span style={{ width: 14 }} aria-hidden />}
     </div>;
   };
 
@@ -194,12 +194,12 @@ export function CountrySearchSelect(props: Single | Multi) {
   const panelBody = <>
     {sheet && <p className="csp-title">{label}</p>}
     <div className="csp-head">
-      <label className="csp-search"><Search size={16} aria-hidden /><span className="csp-sr">{L('Rechercher un pays, un code ou un indicatif')}</span>
+      <label className="csp-search"><Search size={14} aria-hidden /><span className="csp-sr">{L('Rechercher un pays, un code ou un indicatif')}</span>
         <input ref={inputRef} type="search" role="combobox" aria-expanded aria-controls={listId} aria-autocomplete="list" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="search"
           aria-activedescendant={items[active]?.id} placeholder={L('Pays, code ou indicatif')} value={query} onChange={e => setQuery(e.target.value)} onKeyDown={onInputKey} />
       </label>
-      {query && <button type="button" className="csp-icon-btn" aria-label={L('Effacer la recherche')} onClick={() => { setQuery(''); inputRef.current?.focus(); }}><X size={16} /></button>}
-      {sheet && <DialogPrimitive.Close className="csp-icon-btn" aria-label={L('Fermer')}><X size={18} /></DialogPrimitive.Close>}
+      {query && <button type="button" className="csp-icon-btn" aria-label={L('Effacer la recherche')} onClick={() => { setQuery(''); inputRef.current?.focus(); }}><X size={14} /></button>}
+      {sheet && <DialogPrimitive.Close className="csp-icon-btn" aria-label={L('Fermer')}><X size={16} /></DialogPrimitive.Close>}
     </div>
     <span className="csp-sr" role="status" aria-live="polite">{deferred.trim() ? `${count} ${L('résultats')}` : ''}</span>
     <div ref={listRef} id={listId} role="listbox" aria-label={label} aria-multiselectable={props.multiple || undefined} className="csp-list">
