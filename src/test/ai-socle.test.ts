@@ -105,6 +105,11 @@ describe('contrôles de réponse', () => {
     expect(r.sources.map(s => s.id)).toEqual([srcs[0]!.id]);
     expect(r.uncertainty).toBe(false);
   });
+  it('renumbers citations to match the displayed list', () => {
+    const r = finalizeAnswer('Voir [S3] puis [S1], encore [S3].', legal, srcs);
+    expect(r.text).toBe('Voir [S1] puis [S2], encore [S1].');
+    expect(r.sources.map(s => s.id)).toEqual([srcs[2]!.id, srcs[0]!.id]);
+  });
   it('a legal answer without any official source carries the uncertainty notice', () => {
     const r = finalizeAnswer('Réponse générale.', legal, []);
     expect(r.uncertainty).toBe(true);

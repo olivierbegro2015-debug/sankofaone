@@ -25,9 +25,14 @@ export function finalizeAnswer(raw: string, route: Route, provided: LegalSource[
     redactions++; return REDACTED;
   }).trim();
   // Citations [S1]… : seules celles qui correspondent à une source réellement fournie sont conservées.
-  const cited = new Set<number>();
-  text = text.replace(/\[S(\d{1,2})\]/g, (m, n: string) => { const i = Number(n) - 1; if (provided[i]) { cited.add(i); return m; } return ''; });
-  const used = provided.filter((_, i) => cited.has(i));
+  // Elles sont renumérotées dans l'ordre d'apparition pour correspondre à la liste affichée sous la réponse.
+  const order: number[] = [];
+  text = text.replace(/\[S(\d{1,2})\]/g, (_m, n: string) => {
+    const i = Number(n) - 1; if (!provided[i]) return '';
+    if (!order.includes(i)) order.push(i);
+    return `[S${order.indexOf(i) + 1}]`;
+  }).replace(/ +([.,;:])/g, '$1');
+  const used = order.map(i => provided[i]!);
   const sources = (used.length ? used : route.needsSources ? provided : []).map(s => ({ id: s.id, title: s.title, authority: s.authority, url: s.url, checkedOn: s.checkedOn, status: s.status }));
   const uncertainty = route.needsSources && !sources.some(s => sourceById(s.id)?.official);
   const notice = uncertainty ? UNCERTAINTY_NOTICE : sources.some(s => s.status === 'TO_CONFIRM') ? TO_CONFIRM_NOTICE : null;
