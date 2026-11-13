@@ -101,7 +101,8 @@ export default function OneApp() {
   const [menu, setMenu] = useState(false);
   const [notifications, setNotifications] = useState(false);
   const [plan, setPlan] = useState<ReturnType<typeof activePlan> | undefined>(undefined);
-  useEffect(() => { void supabase.from('payments').select('product,status,created_at').in('product', ['TPE', 'PME']).eq('status', 'PAID').then(({ data }) => setPlan(session?.isAdmin ? 'PME' : activePlan(data ?? []))); }, [session?.user?.id ?? session]);
+  // V5.4 : abonnement propre à l'entreprise active, décidé par le serveur (un paiement pour A n'ouvre rien pour B).
+  useEffect(() => { setPlan(undefined); if (!session || !activeId) return; let live = true; void request<{ plan: 'TPE' | 'PME' | null }>(`/v2/businesses/${activeId}/subscription`).then(r => { if (live) setPlan(session.isAdmin ? 'PME' : r.plan); }).catch(() => { if (live) setPlan(session.isAdmin ? 'PME' : null); }); return () => { live = false; }; }, [session?.user?.id, session?.isAdmin, activeId]); // eslint-disable-line react-hooks/exhaustive-deps
   const [assistant, setAssistant] = useState(false);
   const [notes, setNotes] = useState<NotificationItem[]>([]);
   const revision = useRef(0);
@@ -303,7 +304,7 @@ export default function OneApp() {
       {space === 'settings' && <><C5Head eyebrow={L('Aide / paramètres')} title={L("Un compte, tes entreprises.")} sub={L("Retrouve ton contexte et l’état des services connectés.")} />
         <div className="c5-cards"><C5Card icon={Clock3} title={L('Activité')} text={L('Journal horodaté de ton entreprise.')} onOpen={() => go('activity')} /><C5Card icon={Handshake} title={L('Espace partenaire')} text={L('Accompagne les entreprises de tes clients.')} onOpen={() => go('partner')} /><C5Card icon={CircleHelp} title={L('Assistance')} text={L('Experts, rendez-vous et demandes.')} onOpen={() => go('support')} /><C5Card icon={MessageCircle} title="WhatsApp" text={L('Aperçu du parcours WhatsApp Business.')} onOpen={() => { window.location.href = '/whatsapp'; }} /></div>
         <ThemePicker />
-        <Subscriptions country={business.country} /><ReferralCard /><PublicProfileCard key={'pp'+business.id} business={business} />{business.role === 'OWNER' && <BusinessShop key={'shop'+business.id} businessId={business.id} />}<SettingsView key={activeId} session={session} business={business} connectors={current.connectors} onBusinessCreated={async id => { await loadSession(); setActiveId(id); }} onLogout={() => void logout()} /></>}
+        <Subscriptions country={business.country} businessId={business.id} /><ReferralCard /><PublicProfileCard key={'pp'+business.id} business={business} />{business.role === 'OWNER' && <BusinessShop key={'shop'+business.id} businessId={business.id} />}<SettingsView key={activeId} session={session} business={business} connectors={current.connectors} onBusinessCreated={async id => { await loadSession(); setActiveId(id); }} onLogout={() => void logout()} /></>}
       {space === 'admin' && session.isAdmin && <AdminView />}
     </>}
     {dialog && business && <RecordDialog key={`${activeId}-${dialog.kind}-${dialog.item?.id || 'new'}`} kind={dialog.kind} business={business} item={dialog.item} onClose={() => setDialog(null)} onSaved={() => { setDialog(null); void refresh(); }} />}
