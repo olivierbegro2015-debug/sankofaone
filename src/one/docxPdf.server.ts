@@ -30,6 +30,7 @@ function blocks(xml: string): Block[] {
   return out;
 }
 
+export const SIMPLIFIED_PDF_NOTICE = 'Version PDF simplifiée (texte et mise en page réduite) — le fichier Word fait foi.';
 /** Version PDF fidèle au texte d'un projet Word (mise en page simplifiée). Le Word reste le fichier modifiable. */
 export async function docxToPdf(docx: Uint8Array, title: string, footer = 'Projet préparé par Sankofa One — non validé, à vérifier avant signature'): Promise<Uint8Array> {
   const zip = new PizZip(docx);
@@ -115,6 +116,8 @@ export async function docxToPdf(docx: Uint8Array, title: string, footer = 'Proje
   }
   const pages = pdf.getPages();
   pages.forEach((p, i) => {
+    // V5.4 (REC-026) : rendu texte simplifié, jamais présenté comme une copie fidèle du Word.
+    p.drawText(SIMPLIFIED_PDF_NOTICE, { x: M, y: 36, size: 6.5, font, color: GREY });
     if (arabic && ARABIC.test(footer)) {
       drawRtl(p, unitsOf(`${footer} — ${i + 1}/${pages.length}`, font), W - M, 26, 7, arabic.widthOfTextAtSize(' ', 7), GREY);
     } else p.drawText(clean(`${footer} — page ${i + 1}/${pages.length}`, font), { x: M, y: 26, size: 7, font, color: GREY });

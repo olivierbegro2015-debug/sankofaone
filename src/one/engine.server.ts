@@ -782,7 +782,8 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         if (action === 'APPROVED' && isRegistrationClaim(current)) fail(409, 'INVALID_TRANSITION', 'Une immatriculation existante se confirme par le contrôle de preuve, pas par une validation interne.');
         if (!canTransition(adminKind, 'IN_REVIEW', action)) fail(409, 'INVALID_TRANSITION', 'Transition non autorisée pour ce type de dossier.');
         const reviewNote = text(o.note, 'Motif de la décision', 2000);
-        const fields = { ...current.data, reviewNote, reviewedBy: actor.name, reviewedAt: now() };
+        // V5.4 (REC-025) : revue humaine tracée (personne, date, version relue), distincte du contrôle automatique.
+        const fields = { ...current.data, reviewNote, reviewedBy: actor.name, reviewedAt: now(), reviewType: 'HUMAN', reviewedRevision: current.revision ?? 0, autoValidated: false };
         if (adminKind === 'formalizations' && action === 'APPROVED') {
           const businessRow = await q(db.from('businesses').select('*').eq('id', adminBusinessId).single());
           await checkDossier(toBusiness(businessRow, 'OWNER'), current);
@@ -1359,6 +1360,8 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
     }
     if (a === 'journal' && !b2 && method === 'POST') {
       await requirePlan('journal');
+      // V5.4 (REC-028) : le SYSCOHADA ne s'applique qu'aux 17 États OHADA.
+      { const { accountingFramework } = await import('./accountingFramework'); if (accountingFramework(business.country).framework !== 'SYSCOHADA') fail(409, 'ACCOUNTING_FRAMEWORK_PENDING', 'La comptabilité selon les normes de ce pays est en préparation : le SYSCOHADA ne s’y applique pas.'); }
       const v = validateLedger(object(body));
       if (!(await hasDocument(bid, v.documentId))) fail(400, 'INVALID_PROOF', 'Une pièce source de cette entreprise est obligatoire.');
       const id = crypto.randomUUID();
