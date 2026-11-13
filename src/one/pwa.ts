@@ -17,4 +17,6 @@ export async function registerOfflineApp() {
     return;
   }
   await navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+  // V5.4 : l'ancien cache « pages » (V5.3) pouvait contenir des pages privées en clair.
+  if ('caches' in window) await caches.delete('pages').catch(() => false);
 }

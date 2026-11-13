@@ -4,7 +4,8 @@ import { PrecheckPanel } from '../v52/PrecheckPanel';
 import '@/one/apiTerms';
 import { useEffect, useState, type FormEvent } from 'react';
 import { ArrowRight, Check, LoaderCircle, Plus, ShieldCheck } from 'lucide-react';
-import { request } from '../api';
+import { currentUserId, request } from '../api';
+import { saveLocalDraft, unlockedFor } from '../offlineVault';
 import { L } from '../appI18n';
 import { countryName, COUNTRIES } from '../countries';
 import { NATIONAL_WORDS } from '../countryPresentation';
@@ -74,12 +75,21 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
 
   const saveProject = (e: FormEvent) => { e.preventDefault(); void run(async () => {
     const fields = { companyName: project.companyName.trim(), activity: project.activity.trim(), address: project.address.trim() };
-    if (record) await patch({ title: `Création · ${fields.companyName}`, data: fields });
+    if (record && typeof navigator !== 'undefined' && !navigator.onLine) {
+      // V5.4 : hors connexion, seuls ces 3 champs d'un brouillon existant peuvent être préparés, chiffrés sur l'appareil.
+      const uid = await currentUserId();
+      if (!uid || !unlockedFor(uid)) throw new Error(L('Pas de connexion. Déverrouille le coffre hors connexion (Paramètres → Hors connexion) pour préparer ce brouillon sur l’appareil.'));
+      if (record.status !== 'DRAFT') throw new Error(L('Ce dossier n’est plus un brouillon : il ne peut pas être modifié hors connexion.'));
+      await saveLocalDraft({ userId: uid, businessId: business.id, recordId: record.id, baseRevision: record.revision ?? 0, fields, title: record.title });
+      setNotice(L('Brouillon local chiffré enregistré sur cet appareil, non transmis. Synchronise-le au retour d’Internet.'));
+      return;
+    }
+    if (record) await patch({ title: `Création · ${fields.companyName}`, data: fields, expectedRevision: record.revision });
     else { const created = await request<RecordItem>(`/v2/businesses/${business.id}/formalizations`, { method: 'POST', body: JSON.stringify({ title: `Création · ${fields.companyName}`, data: { ...fields, legalForm: business.legalForm } }) }); onCreated(created.id); }
     await onRefresh(); go(1);
   }); };
   const saveInfo = (e: FormEvent) => { e.preventDefault(); const err = needPhone && !isPhoneNumber(info.contact) ? 'Indique ton numéro de téléphone personnel, à ton nom.' : contactError(info.contact); if (err) { setError(L(err)); return; } void run(async () => {
-    await patch({ data: { manager: info.manager.trim(), contact: info.contact.trim(), ...(ent ? { maritalStatus: info.maritalStatus } : {}) } });
+    await patch({ data: { manager: info.manager.trim(), contact: info.contact.trim(), ...(ent ? { maritalStatus: info.maritalStatus } : {}) }, expectedRevision: record!.revision });
     await onRefresh(); go(2);
   }); };
   const upload = (file?: File) => { if (!file || !record) return; if (!MIMES.includes(file.type)) { setError(L('Choisis une photo (JPEG, PNG) ou un PDF.')); return; } if (file.size > 5 * 1024 * 1024) { setError(L('Fichier trop lourd (5 Mo maximum).')); return; } void run(async () => {
@@ -93,7 +103,7 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
     go(3);
   }); };
   const submit = (e: FormEvent) => { e.preventDefault(); void run(async () => {
-    await patch({ status: 'IN_REVIEW', data: ent ? { mandate: true, honourDeclaration: true, transmissionConsent: transmission } : { mandate: true } });
+    await patch({ status: 'IN_REVIEW', data: ent ? { mandate: true, honourDeclaration: true, transmissionConsent: transmission } : { mandate: true }, expectedRevision: record!.revision });
     await onRefresh();
   }); };
 

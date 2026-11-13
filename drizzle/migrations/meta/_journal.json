@@ -253,6 +253,13 @@
       "when": 1794502562049,
       "tag": "0035_has_role_self_only",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1794562291843,
+      "tag": "0036_v54_sync_operations_and_business_subscriptions",
+      "breakpoints": true
     }
   ]
 }

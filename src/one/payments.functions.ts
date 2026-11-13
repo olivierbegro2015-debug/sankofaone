@@ -5,7 +5,7 @@ import { PAYABLE } from './payments';
 
 export const startPayment = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ product: z.enum(['FORMALISATION', 'TPE', 'PME']) }).parse(d))
+  .inputValidator((d: unknown) => z.object({ product: z.enum(['FORMALISATION', 'TPE', 'PME']), businessId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { joonapayConfig } = await import('./joonapay.server');
     const cfg = joonapayConfig();
@@ -17,12 +17,17 @@ export const startPayment = createServerFn({ method: 'POST' })
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
     // V5.1 B2B2C: a partner-billed batch already covers the formalisation fee — never charge it twice.
     if (data.product === 'FORMALISATION') {
+      // V5.4 (REC-021) : la déclaration d'entreprenant n'est jamais facturée comme une formalisation.
+      const { data: biz } = await supabaseAdmin.from('businesses').select('legal_form').eq('id', data.businessId).maybeSingle();
+      const { ENTREPRENANT_FORM } = await import('./entrepreneurStatus');
+      if (biz?.legal_form === ENTREPRENANT_FORM) return { ok: false as const, message: 'La préparation de ta déclaration d’entreprenant n’est pas facturée : tu n’as rien à payer.' };
       const { data: covered } = await supabaseAdmin.from('partner_batch_items').select('id, partner_batches!inner(billing)').eq('user_id', context.userId).in('status', ['ACCEPTED', 'LINKED']).eq('partner_batches.billing', 'PARTNER').limit(1);
       if (covered?.length) return { ok: false as const, message: 'Tes honoraires de formalisation sont pris en charge par ton partenaire : tu n’as rien à payer.' };
     }
     // Referral: 10 % off the referred client's first payment only.
-    const { data: reserved, error } = await supabaseAdmin.rpc('prepare_sankofa_payment', { p_user: context.userId, p_product: data.product, p_transaction: transactionId });
-    if (error) { console.error('payment insert', error); return { ok: false as const, message: 'Paiement impossible pour le moment.' }; }
+    // V5.4 : chaque paiement est rattaché à l'entreprise dont l'utilisateur est dirigeant (vérifié en base).
+    const { data: reserved, error } = await supabaseAdmin.rpc('prepare_sankofa_payment', { p_user: context.userId, p_product: data.product, p_transaction: transactionId, p_business: data.businessId });
+    if (error) { console.error('payment insert', error.message); return { ok: false as const, message: /business not owned/.test(error.message) ? 'Seul le dirigeant de cette entreprise peut souscrire pour elle.' : 'Paiement impossible pour le moment.' }; }
     const amount = Number((reserved as { amount?: number } | null)?.amount);
     if (!Number.isSafeInteger(amount) || amount <= 0 || amount > item.amount) return { ok: false as const, message: 'Paiement impossible pour le moment.' };
     const due = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);

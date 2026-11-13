@@ -39,6 +39,7 @@ import { flagBand } from './flags';
 import { Subscriptions } from './Subscriptions';
 import { activePlan, moduleAllowed, companyFormed } from './payments';
 import { OfflineBar } from './OfflineBar';
+import { lockVault, saveSnapshot, unlockedFor } from './offlineVault';
 import { registerOfflineApp } from './pwa';
 import { C5Card, C5Head, C5Shell, CountryMenu, useC5Theme, type C5Nav, type C5Theme } from './v5/Shell';
 import { DossierSteps, DossierTrack } from './v5/DossierTrack';
@@ -101,7 +102,8 @@ export default function OneApp() {
   const [menu, setMenu] = useState(false);
   const [notifications, setNotifications] = useState(false);
   const [plan, setPlan] = useState<ReturnType<typeof activePlan> | undefined>(undefined);
-  useEffect(() => { void supabase.from('payments').select('product,status,created_at').in('product', ['TPE', 'PME']).eq('status', 'PAID').then(({ data }) => setPlan(session?.isAdmin ? 'PME' : activePlan(data ?? []))); }, [session?.user?.id ?? session]);
+  // V5.4 : abonnement propre à l'entreprise active, décidé par le serveur (un paiement pour A n'ouvre rien pour B).
+  useEffect(() => { setPlan(undefined); if (!session || !activeId) return; let live = true; void request<{ plan: 'TPE' | 'PME' | null }>(`/v2/businesses/${activeId}/subscription`).then(r => { if (live) setPlan(session.isAdmin ? 'PME' : r.plan); }).catch(() => { if (live) setPlan(session.isAdmin ? 'PME' : null); }); return () => { live = false; }; }, [session?.user?.id, session?.isAdmin, activeId]); // eslint-disable-line react-hooks/exhaustive-deps
   const [assistant, setAssistant] = useState(false);
   const [notes, setNotes] = useState<NotificationItem[]>([]);
   const revision = useRef(0);
@@ -122,7 +124,7 @@ export default function OneApp() {
   useEffect(() => {
     let live = true;
     const load = async (signedIn: boolean) => {
-      if (!signedIn) { clearOfflinePrivateData(); if (live) { setSession(null); setWaGate(null); setWorkspace(null); setActiveId(''); setInitializing(false); } return; }
+      if (!signedIn) { clearOfflinePrivateData(); lockVault(); if (live) { setSession(null); setWaGate(null); setWorkspace(null); setActiveId(''); setInitializing(false); } return; }
       try {
         const sec = await authSecurityStatus().catch(() => null);
         if (sec?.whatsapp.active && !sec.sessionVerified) { if (live) { setWaGate({ phone: sec.whatsapp.phone }); setInitializing(false); } return; }
@@ -172,6 +174,13 @@ export default function OneApp() {
   useEffect(() => { if (session && new URLSearchParams(window.location.search).get('offre')) { go('settings'); setTimeout(() => document.getElementById('abonnement')?.scrollIntoView({ block: 'start' }), 300); } }, [!!session]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const root = document.documentElement; root.style.setProperty('--one-kente', flagBand(business?.country ?? 'CI')); return () => { root.style.removeProperty('--one-kente'); }; }, [business?.country]);
   const current = workspace?.business.id === activeId ? workspace : null;
+  // V5.4 : clé du coffre purgée au changement de compte ; instantané minimisé rafraîchi seulement si le coffre est déverrouillé.
+  useEffect(() => { if (session && !unlockedFor(session.user.id)) lockVault(); }, [session?.user.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!session) return;
+    const snap = () => { if (unlockedFor(session.user.id) && current) void saveSnapshot(session.user.id, session.businesses, current.records).catch(() => {}); };
+    snap(); addEventListener('one:vault-snapshot', snap); return () => removeEventListener('one:vault-snapshot', snap);
+  }, [session, current]);
   const openNew = (nextKind: ResourceKind) => setDialog({ kind: nextKind });
   const records = current?.records || [];
   const formed = Boolean(session?.isAdmin) || companyFormed(records);
@@ -303,7 +312,7 @@ export default function OneApp() {
       {space === 'settings' && <><C5Head eyebrow={L('Aide / paramètres')} title={L("Un compte, tes entreprises.")} sub={L("Retrouve ton contexte et l’état des services connectés.")} />
         <div className="c5-cards"><C5Card icon={Clock3} title={L('Activité')} text={L('Journal horodaté de ton entreprise.')} onOpen={() => go('activity')} /><C5Card icon={Handshake} title={L('Espace partenaire')} text={L('Accompagne les entreprises de tes clients.')} onOpen={() => go('partner')} /><C5Card icon={CircleHelp} title={L('Assistance')} text={L('Experts, rendez-vous et demandes.')} onOpen={() => go('support')} /><C5Card icon={MessageCircle} title="WhatsApp" text={L('Aperçu du parcours WhatsApp Business.')} onOpen={() => { window.location.href = '/whatsapp'; }} /></div>
         <ThemePicker />
-        <Subscriptions country={business.country} /><ReferralCard /><PublicProfileCard key={'pp'+business.id} business={business} />{business.role === 'OWNER' && <BusinessShop key={'shop'+business.id} businessId={business.id} />}<SettingsView key={activeId} session={session} business={business} connectors={current.connectors} onBusinessCreated={async id => { await loadSession(); setActiveId(id); }} onLogout={() => void logout()} /></>}
+        <Subscriptions country={business.country} businessId={business.id} /><ReferralCard /><PublicProfileCard key={'pp'+business.id} business={business} />{business.role === 'OWNER' && <BusinessShop key={'shop'+business.id} businessId={business.id} />}<SettingsView key={activeId} session={session} business={business} connectors={current.connectors} onBusinessCreated={async id => { await loadSession(); setActiveId(id); }} onLogout={() => void logout()} /></>}
       {space === 'admin' && session.isAdmin && <AdminView />}
     </>}
     {dialog && business && <RecordDialog key={`${activeId}-${dialog.kind}-${dialog.item?.id || 'new'}`} kind={dialog.kind} business={business} item={dialog.item} onClose={() => setDialog(null)} onSaved={() => { setDialog(null); void refresh(); }} />}

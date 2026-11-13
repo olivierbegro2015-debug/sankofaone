@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useServerFn } from '@tanstack/react-start';
 import { Check, Loader2, Sparkles } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
+import { request } from './api';
 import { startPayment } from './payments.functions';
 import { PLANS, SUBSCRIPTION_DAYS } from './payments';
 import { L, appLocale, currentAppLang } from './appI18n';
@@ -26,8 +26,9 @@ export function SubscriptionOffer({ onOpen }: { onOpen: () => void }) {
 }
 
 type Pay = { product: string; status: string; created_at: string };
+type SubscriptionState = { plan: 'TPE' | 'PME' | null; expiresAt: string | null; history: { product: string; status: string; createdAt: string }[] };
 
-export function Subscriptions({ country = 'CI' }: { country?: string }) {
+export function Subscriptions({ country = 'CI', businessId }: { country?: string; businessId: string }) {
   const pay = useServerFn(startPayment);
   const [history, setHistory] = useState<Pay[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
@@ -37,13 +38,16 @@ export function Subscriptions({ country = 'CI' }: { country?: string }) {
   useEffect(() => { trackUx('ux_offer_viewed', { country }); }, [country]);
   useEffect(() => { if (!FIXED_PEGS_PER_EUR[currency]) void getRates().then(setRates).catch(() => {}); }, [currency]);
   const local = currency !== 'XOF' && currency !== 'XAF';
-  useEffect(() => { void supabase.from('payments').select('product,status,created_at').in('product', ['TPE', 'PME']).order('created_at', { ascending: false }).then(({ data }) => setHistory(data ?? [])); }, []);
-  const active = history.find(p => p.status === 'PAID' && Date.now() - new Date(p.created_at).getTime() < SUBSCRIPTION_DAYS * 864e5);
-  const until = active && new Date(new Date(active.created_at).getTime() + SUBSCRIPTION_DAYS * 864e5).toLocaleDateString(appLocale());
+  const [state, setState] = useState<SubscriptionState | null>(null);
+  // Abonnement de l'entreprise active uniquement, lu sur le serveur (source de vérité).
+  useEffect(() => { void request<SubscriptionState>(`/v2/businesses/${businessId}/subscription`).then(r => { setState(r); setHistory(r.history.map(h => ({ product: h.product, status: h.status, created_at: h.createdAt }))); }).catch(() => {}); }, [businessId]);
+  const active = state?.plan ? history.find(p => p.status === 'PAID' && p.product === state.plan && Date.now() - new Date(p.created_at).getTime() < SUBSCRIPTION_DAYS * 864e5) : undefined;
+  const until = state?.expiresAt ? new Date(state.expiresAt).toLocaleDateString(appLocale()) : '';
 
   async function subscribe(product: 'TPE' | 'PME') {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) { setMsg(L('Pas de connexion : aucun paiement n’a été lancé. Réessaie une fois connecté.')); return; }
     setBusy(product); setMsg('');
-    try { const r = await pay({ data: { product } }); if (r.ok) window.location.href = r.url; else setMsg(r.message); }
+    try { const r = await pay({ data: { product, businessId } }); if (r.ok) window.location.href = r.url; else setMsg(L(r.message)); }
     catch { setMsg(L('Paiement impossible pour le moment. Réessaie.')); }
     finally { setBusy(null); }
   }
