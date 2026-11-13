@@ -42,5 +42,6 @@
 @media (max-width: 640px) {
   .csp-search { height: 38px; }
   .csp-search input { font-size: 16px; }
+  .csp-search input::placeholder { font-size: 14px; }
   .csp-option { min-height: 40px; font-size: 14px; contain-intrinsic-size: auto 40px; }
 }
