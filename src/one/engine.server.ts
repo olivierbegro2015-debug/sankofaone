@@ -823,8 +823,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         const { parseQueueQuery } = await import('./operatorQueue');
         try {
           const r = await reviewQueue(db, scope, parseQueueQuery(body));
-          const { rows: pageRows, ids: _ids, ...rest } = r;
-          return { ...rest, items: pageRows.map(x => ({ ...toRecord(x), businessName: x.businesses?.name ?? '', business: toBusiness(x.businesses, 'OWNER') })) };
+          return { page: r.page, pageSize: r.pageSize, total: r.total, active: r.active, buckets: r.buckets, counters: r.counters, scanned: r.scanned, truncated: r.truncated, items: r.rows.map(x => ({ ...toRecord(x), businessName: x.businesses?.name ?? '', business: toBusiness(x.businesses, 'OWNER') })) };
         } catch (e) { if (e instanceof QueueScopeError) fail(403, 'FORBIDDEN', e.message); throw e; }
       }
       if (parts[1] === 'review' && method === 'GET') {
