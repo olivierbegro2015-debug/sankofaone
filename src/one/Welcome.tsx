@@ -99,7 +99,7 @@ export function Welcome({ country }: { country?: string } = {}) {
   useEffect(() => { if (view === 'login' && country) void import('./OneApp').catch(() => {}); }, [view, country]);
 
   function switchMode(next: Mode) {
-    setMode(next); setError(''); setInfo(''); setOtpSent(false); setSignupSent(false); setCode('');
+    setMode(next); setError(''); setInfo(''); setOtpSent(false); setSignupSent(false); setCode(''); setChallenge(null);
   }
 
   async function resendConfirmation() {
@@ -110,8 +110,10 @@ export function Welcome({ country }: { country?: string } = {}) {
   }
 
   async function sendOtp() {
-    const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
-    if (error) throw new Error(frenchAuthError(error.message));
+    const res = await emailLoginStart({ data: { email: email.trim() } });
+    if (!res.ok) throw new Error(L(res.message));
+    setChallenge({ id: res.challengeId, nonce: res.nonce });
+    setCode('');
     setOtpSent(true);
     setInfo(L('E-mail envoyé : saisis ici le code à 6 chiffres qu’il contient (pense aux spams).'));
   }
@@ -138,8 +140,11 @@ export function Welcome({ country }: { country?: string } = {}) {
         if (!otpSent) {
           await sendOtp();
         } else {
-          const { error } = await supabase.auth.verifyOtp({ email, token: code.trim(), type: 'email' });
-          if (error) throw new Error('Code incorrect ou expiré. Demande un nouveau code.');
+          if (!challenge) throw new Error(L('Code expiré. Demande un nouveau code.'));
+          const res = await emailLoginVerify({ data: { challengeId: challenge.id, nonce: challenge.nonce, code: code.trim() } });
+          if (!res.ok) throw new Error(L(res.message));
+          const { error } = await supabase.auth.verifyOtp({ token_hash: res.tokenHash, type: 'email' });
+          if (error) throw new Error(L('Code incorrect ou expiré. Demande un nouveau code.'));
           goNext();
         }
       } else {
