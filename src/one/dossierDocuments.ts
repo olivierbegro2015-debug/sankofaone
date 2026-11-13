@@ -159,3 +159,51 @@ export const FORMAT_MIME: Record<'pdf' | 'word' | 'image', string[]> = {
   word: ['application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/msword'],
   image: ['image/jpeg', 'image/png', 'image/webp', 'image/heic'],
 };
+
+// ---- V6.0 lot P2 : suivi technique des productions ----
+/** Une production terminée qui a duré plus longtemps est « lente » (à surveiller, pas une erreur). */
+export const SLOW_JOB_MS = 30_000;
+/** Fenêtre de suivi technique, en jours. */
+export const JOB_MONITOR_DAYS = 30;
+export type JobHealth = 'OK' | 'RUNNING' | 'SLOW' | 'STUCK' | 'FAILED' | 'RESOLVED';
+export const JOB_HEALTH_LABELS: Record<JobHealth, string> = { OK: 'Normale', RUNNING: 'En cours', SLOW: 'Lente', STUCK: 'Bloquée', FAILED: 'En échec', RESOLVED: 'Échec résolu' };
+export interface MonitoredJob { id: string; recordId: string; state: JobState; startedAt: string | null; finishedAt: string | null; updatedAt: string; createdAt: string }
+
+/** Durée réelle d'une production terminée (début → fin), sinon null. */
+export function jobDurationMs(j: Pick<MonitoredJob, 'startedAt' | 'finishedAt'>): number | null {
+  if (!j.startedAt || !j.finishedAt) return null;
+  const d = Date.parse(j.finishedAt) - Date.parse(j.startedAt);
+  return Number.isFinite(d) && d >= 0 ? d : null;
+}
+
+/**
+ * État technique d'une production. Un échec est « résolu » seulement si une production plus récente du même dossier
+ * s'est terminée ; une production restée en cours au-delà de JOB_STALE_MS est « bloquée ».
+ */
+export function jobHealth(j: MonitoredJob, all: MonitoredJob[], now = Date.now()): JobHealth {
+  if (j.state === 'FAILED') return all.some(o => o.recordId === j.recordId && o.state === 'COMPLETED' && o.createdAt > j.createdAt) ? 'RESOLVED' : 'FAILED';
+  if (j.state === 'COMPLETED') { const d = jobDurationMs(j); return d !== null && d > SLOW_JOB_MS ? 'SLOW' : 'OK'; }
+  return now - Date.parse(j.updatedAt) > JOB_STALE_MS ? 'STUCK' : 'RUNNING';
+}
+export const needsAttention = (h: JobHealth) => h === 'FAILED' || h === 'STUCK' || h === 'SLOW';
+
+/** Percentile par rang le plus proche (p entre 0 et 100) ; null sans valeur. */
+export function percentile(values: number[], p: number): number | null {
+  const s = values.filter(Number.isFinite).sort((a, b) => a - b);
+  if (!s.length) return null;
+  return s[Math.min(s.length - 1, Math.max(0, Math.ceil((p / 100) * s.length) - 1))]!;
+}
+
+/** Indicateurs de la fenêtre : volumes par état technique et durées médiane / P95 des productions terminées. */
+export function productionStats(jobs: MonitoredJob[], now = Date.now()) {
+  const health = jobs.map(j => jobHealth(j, jobs, now));
+  const durations = jobs.filter(j => j.state === 'COMPLETED').map(jobDurationMs).filter((d): d is number => d !== null);
+  const n = (h: JobHealth) => health.filter(x => x === h).length;
+  return { total: jobs.length, completed: n('OK') + n('SLOW'), failed: n('FAILED'), resolved: n('RESOLVED'), stuck: n('STUCK'), slow: n('SLOW'), running: n('RUNNING'), p50Ms: percentile(durations, 50), p95Ms: percentile(durations, 95) };
+}
+export type JobMonitorFilter = 'attention' | 'all';
+export const parseJobMonitorQuery = (input: unknown): { page: number; filter: JobMonitorFilter; country: string | null } => {
+  const o = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>;
+  const c = o['country'];
+  return { page: Math.min(10_000, Math.max(1, Math.floor(Number(o['page'])) || 1)), filter: o['filter'] === 'all' ? 'all' : 'attention', country: typeof c === 'string' && /^[A-Z]{2}$/.test(c) ? c : null };
+};
