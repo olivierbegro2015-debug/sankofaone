@@ -20,9 +20,11 @@ export const Route = createFileRoute('/api/public/jobs/fiscal-calendar')({
         const whatsappAlerts = await dispatchAlerts(supabaseAdmin).catch(e => { console.error('wa alerts', e); return { sent: 0, failed: -1 }; });
         const { resumeAccountDeletions } = await import('@/one/accountDeletion.server');
         const deletions = await resumeAccountDeletions(supabaseAdmin).catch(e => { console.error('account deletions', e); return { resumed: 0, stillFailing: -1 }; });
+        const { reconcilePendingPayments } = await import('@/one/joonapay.server');
+        const payments = await reconcilePendingPayments(supabaseAdmin as never).catch(e => { console.error('payment reconciliation', e); return { errors: -1 }; });
         const { purgeSecurityData } = await import('@/one/authOtp.server');
         const purge = await purgeSecurityData(supabaseAdmin);
-        return Response.json({ success: purge.failed.length === 0 && submissions.expired >= 0 && result.fiscalErrors === 0 && follow.followupErrors === 0 && deletions.stillFailing === 0, ...result, ...follow, webhooks: hooks, submissions, whatsappAlerts, deletions, purgeFailed: purge.failed });
+        return Response.json({ success: purge.failed.length === 0 && submissions.expired >= 0 && result.fiscalErrors === 0 && follow.followupErrors === 0 && deletions.stillFailing === 0, ...result, ...follow, webhooks: hooks, submissions, whatsappAlerts, deletions, payments, purgeFailed: purge.failed });
       },
     },
   },

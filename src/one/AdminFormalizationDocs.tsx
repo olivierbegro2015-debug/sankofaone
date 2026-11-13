@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Download, FileText, LoaderCircle, Search } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, FileText, Link2, LoaderCircle, RefreshCw, Search } from 'lucide-react';
 import { L, appLocale } from './appI18n';
 import { request } from './api';
 import { STATUS_LABELS, type AdminReviewItem, type DocumentItem } from './types';
@@ -11,16 +11,19 @@ import { CepiciOfficialList } from './CepiciOfficialList';
 import { resolveRoute, type Circuit, type Contribution } from './cepiciLibrary';
 import { ENTREPRENANT_ORIGIN } from './entrepreneurStatus';
 import { dossierChecks } from './compliance';
-import { DOC_PAGE_SIZE, DOSSIER_STATUSES, SOURCE_LABELS, fieldLabel, groupDossierDocuments, type DossierLink, type LinkedDocument } from './dossierDocuments';
+import { DOC_PAGE_SIZE, DOSSIER_STATUSES, JOB_LABELS, REGENERABLE_STATUSES, SOURCE_LABELS, fieldLabel, groupDossierDocuments, pairFormats, type DocumentReview, type DossierLink, type GenerationJob, type LinkedDocument } from './dossierDocuments';
 import { downloadAdminFile, zipAdminFiles } from './adminFiles';
 
 type ListItem = { id: string; title: string; status: string; updatedAt: string; businessId: string; businessName: string; country: string; legalForm: string; counts: { generated: number; pieces: number; proofs: number } };
-type ListResult = { page: number; pageSize: number; total: number; counters: Record<string, number>; items: ListItem[] };
-type Unlinked = DocumentItem & { businessName: string; country: string };
+type ListResult = { page: number; total: number; counters: Record<string, number>; failedJobs: number; items: ListItem[] };
+type Unlinked = DocumentItem & { businessName: string; country: string; candidates: { id: string; title: string; status: string }[] };
 type UnlinkedResult = { page: number; total: number; items: Unlinked[] };
-type Detail = { item: AdminReviewItem; links: DossierLink[]; documents: DocumentItem[] };
+type AllDoc = DocumentItem & { businessName: string; country: string; dossiers: { id: string; title: string; status: string }[] };
+type AllResult = { page: number; total: number; kpis: { total: number; formalisation: number; linked: number; unlinked: number }; items: AllDoc[] };
+type Detail = { item: AdminReviewItem; links: DossierLink[]; documents: DocumentItem[]; jobs: GenerationJob[]; reviews: DocumentReview[] };
 
 const STATUS_SHORT: Record<string, string> = { DRAFT: 'Brouillons', IN_REVIEW: 'En revue', APPROVED: 'Validés', DEPOSIT_REPORTED: 'Déposés', OFFICIAL_PROOF_RECORDED: 'Immatriculés' };
+const CATEGORIES = ['Formalisation', 'Entreprise', 'Contrats', 'Financement', 'Signés'];
 const day = (v: string) => new Date(v).toLocaleDateString(appLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
 const kind = (m: string) => m === 'application/pdf' ? 'PDF' : m.includes('word') ? 'Word' : (m.split('/')[1] ?? '').toUpperCase();
 
@@ -34,45 +37,101 @@ function PageNav({ page, total, onPage }: { page: number; total: number; onPage:
   </nav>;
 }
 
-function DocRow({ d, onError }: { d: LinkedDocument | { doc: DocumentItem; fields?: string[]; sources?: string[] }; onError: (m: string) => void }) {
+function OpenButton({ doc, onError, label }: { doc: DocumentItem; onError: (m: string) => void; label?: string }) {
   const [busy, setBusy] = useState(false);
-  const extra = [...(d.fields ?? []).map(fieldLabel), ...((d.sources ?? []) as (keyof typeof SOURCE_LABELS)[]).map(s => SOURCE_LABELS[s] ?? s)];
-  return <li><span>{d.doc.name}<small className="c5-td-sub">{kind(d.doc.mimeType)} · v{d.doc.version} · {day(d.doc.createdAt)}{extra.length ? ` · ${extra.join(' · ')}` : ''}</small></span>
-    <button type="button" className="c5-btn secondary small" disabled={busy} aria-label={`${L('Télécharger')} ${d.doc.name}`} onClick={async () => { setBusy(true); try { await downloadAdminFile(d.doc); } catch (e) { onError((e as Error).message); } finally { setBusy(false); } }}>{busy ? <LoaderCircle size={14} className="one-r-spin" /> : <Download size={14} />}{L('Ouvrir')}</button></li>;
+  return <button type="button" className="c5-btn secondary small" disabled={busy} aria-label={`${L('Télécharger')} ${doc.name}`} onClick={async () => { setBusy(true); try { await downloadAdminFile(doc); } catch (e) { onError((e as Error).message); } finally { setBusy(false); } }}>{busy ? <LoaderCircle size={14} className="one-r-spin" /> : <Download size={14} />}{label ?? L('Ouvrir')}</button>;
 }
 
-function DossierDetail({ id }: { id: string }) {
+/** One act: its PDF and Word twins on one line, its links, its last internal review and a review form for drafts. */
+function ActRow({ label, items, reviews, reviewable, recordId, onError, onDone }: { label: string; items: LinkedDocument[]; reviews: DocumentReview[]; reviewable: boolean; recordId: string; onError: (m: string) => void; onDone: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [comment, setComment] = useState('');
+  const [busy, setBusy] = useState(false);
+  const first = items[0]!;
+  const extra = [...new Set(items.flatMap(d => [...d.fields.map(fieldLabel), ...d.sources.map(s => SOURCE_LABELS[s] ?? s)]))];
+  const last = reviews.filter(r => items.some(i => i.doc.id === r.documentId && i.doc.version === r.version)).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+  const decide = async (decision: 'APPROVED_INTERNAL' | 'CHANGES_REQUESTED') => {
+    setBusy(true);
+    try { for (const i of items) await request(`/v2/admin/formalization-documents/${recordId}/review`, { method: 'POST', body: JSON.stringify({ documentId: i.doc.id, decision, comment }) }); setOpen(false); setComment(''); onDone(); }
+    catch (e) { onError((e as Error).message); } finally { setBusy(false); }
+  };
+  return <li className="c5-act">
+    <span>{label}<small className="c5-td-sub">v{first.doc.version} · {day(first.doc.createdAt)}{extra.length ? ` · ${extra.join(' · ')}` : ''}</small>
+      {last && <small className={last.decision === 'APPROVED_INTERNAL' ? 'c5-review-ok' : 'c5-prio-high'}>{last.decision === 'APPROVED_INTERNAL' ? L('Validé en interne') : L('Corrections demandées')} · {last.reviewerName} · {day(last.createdAt)}{last.comment ? ` · « ${last.comment} »` : ''}</small>}
+    </span>
+    <span className="c5-act-actions">{items.map(i => <OpenButton key={i.doc.id} doc={i.doc} onError={onError} label={kind(i.doc.mimeType)} />)}{reviewable && <button type="button" className="c5-btn secondary small" aria-expanded={open} onClick={() => setOpen(!open)}>{L('Relire')}</button>}</span>
+    {open && <div className="c5-act-review">
+      <label className="c5-field">{L('Motif ou réserves de la relecture')}<textarea value={comment} onChange={e => setComment(e.target.value)} maxLength={2000} rows={2} /></label>
+      <div className="c5-actions"><button type="button" className="c5-btn small" disabled={busy || comment.trim().length < 3} onClick={() => void decide('APPROVED_INTERNAL')}>{L('Valider en interne')}</button><button type="button" className="c5-btn secondary small" disabled={busy || comment.trim().length < 3} onClick={() => void decide('CHANGES_REQUESTED')}>{L('Demander une correction')}</button></div>
+      <p className="c5-td-sub">{L('Validation interne nominative, sans valeur d’acte administratif.')}</p>
+    </div>}
+  </li>;
+}
+
+function DossierDetail({ id, onChanged }: { id: string; onChanged: () => void }) {
   const [detail, setDetail] = useState<Detail | null>(null);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [zip, setZip] = useState('');
-  useEffect(() => { let live = true; request<Detail>(`/v2/admin/formalization-documents/${id}`).then(d => { if (live) setDetail(d); }).catch(e => { if (live) setError((e as Error).message); }); return () => { live = false; }; }, [id]);
+  const [regen, setRegen] = useState(false);
+  const load = useCallback(() => request<Detail>(`/v2/admin/formalization-documents/${id}`).then(setDetail).catch(e => setError((e as Error).message)), [id]);
+  useEffect(() => { void load(); }, [load]);
   if (error && !detail) return <p role="alert" className="one-r-error">{error}</p>;
   if (!detail) return <p className="c5-td-sub"><LoaderCircle size={14} className="one-r-spin" /> {L('Chargement…')}</p>;
-  const { item, links, documents } = detail;
+  const { item, links, documents, jobs, reviews } = detail;
   const g = groupDossierDocuments(links, documents, item.data);
   const country = item.business?.country ?? '';
   const ent = item.data['origin'] === ENTREPRENANT_ORIGIN;
   const routeId = country === 'CI' && !ent ? resolveRoute(String(item.data['legalForm'] ?? item.business?.legalForm ?? ''), (item.data['circuit'] as Circuit) || 'ssp', (item.data['contributionType'] as Contribution) || 'numeraire') : null;
   const checks = item.business && item.data['origin'] !== 'EXISTING_REGISTRATION' ? dossierChecks(item.business, item, documents) : [];
   const current = [...g.generated, ...g.clientPieces, ...g.proofs];
-  const section = (title: string, list: LinkedDocument[], empty: string) => <div className="one-library-pack"><h4>{L(title)} · {list.length}</h4>{list.length ? <ul className="c5-doclist">{list.map(d => <DocRow key={d.doc.id + d.fields.join()} d={d} onError={setError} />)}</ul> : <p className="one-journey-note">{L(empty)}</p>}</div>;
+  const canRegen = (REGENERABLE_STATUSES as readonly string[]).includes(item.status);
+  const refresh = () => { void load(); onChanged(); };
+  const regenerate = async () => {
+    if (!confirm(L('Produire une nouvelle version des documents de ce dossier ? Les versions actuelles restent conservées.'))) return;
+    setRegen(true); setError(''); setNotice('');
+    try { const r = await request<{ unchanged: boolean; created: number }>(`/v2/admin/formalization-documents/${id}/generation`, { method: 'POST', body: JSON.stringify({ confirm: true }) }); setNotice(r.unchanged ? L('Données inchangées depuis la dernière production : aucune nouvelle version créée.') : `${r.created} ${L('nouveaux fichiers produits et rattachés.')}`); refresh(); }
+    catch (e) { setError((e as Error).message); refresh(); } finally { setRegen(false); }
+  };
+  const section = (title: string, list: LinkedDocument[], empty: string, reviewable = false) => <div className="one-library-pack"><h4>{L(title)} · {list.length}</h4>{list.length ? <ul className="c5-doclist">{pairFormats(list).map(p => <ActRow key={p.key} label={p.label} items={p.items} reviews={reviews} reviewable={reviewable} recordId={id} onError={setError} onDone={refresh} />)}</ul> : <p className="one-journey-note">{L(empty)}</p>}</div>;
   return <div className="c5-split">
     <div className="c5-panel">
-      <p className="c5-eyebrow">{dossierReference(item.id)} · {STATUS_LABELS[item.status] ?? item.status}</p>
+      <p className="c5-eyebrow">{dossierReference(item.id)} · {L(STATUS_LABELS[item.status] ?? item.status)}</p>
       <h2 className="c5-panel-title">{item.title}</h2>
-      {current.length > 0 && <button type="button" className="c5-btn secondary" disabled={Boolean(zip)} onClick={async () => { setError(''); try { await zipAdminFiles([['Documents produits', g.generated.map(x => x.doc)], ['Pièces du client', g.clientPieces.map(x => x.doc)], ['Preuves', g.proofs.map(x => x.doc)]], `${dossierReference(item.id)} - ${item.title}.zip`, (d, t) => setZip(`${d} / ${t}`)); } catch (e) { setError((e as Error).message); } finally { setZip(''); } }}><Download size={14} />{zip ? `${L('Préparation')} ${zip}…` : `${L('Tout le dossier en un fichier')} (${current.length})`}</button>}
-      {section('Documents produits par Sankofa', g.generated, item.status === 'DRAFT' ? 'Produits automatiquement à l’envoi du dossier.' : 'Aucun document produit rattaché.')}
+      <div className="c5-actions">
+        {current.length > 0 && <button type="button" className="c5-btn secondary" disabled={Boolean(zip)} onClick={async () => { setError(''); try { await zipAdminFiles([['Documents produits', g.generated.map(x => x.doc)], ['Pièces du client', g.clientPieces.map(x => x.doc)], ['Preuves', g.proofs.map(x => x.doc)]], `${dossierReference(item.id)} - ${item.title}.zip`, (d, t) => setZip(`${d} / ${t}`), `${dossierReference(item.id)} ${item.title}`); } catch (e) { setError((e as Error).message); } finally { setZip(''); } }}><Download size={14} />{zip ? `${L('Préparation')} ${zip}…` : `${L('Tout le dossier en un fichier')} (${current.length})`}</button>}
+        {canRegen && <button type="button" className="c5-btn secondary" disabled={regen} onClick={() => void regenerate()}>{regen ? <LoaderCircle size={14} className="one-r-spin" /> : <RefreshCw size={14} />}{L('Produire une nouvelle version')}</button>}
+      </div>
+      {notice && <p role="status" className="one-r-success">{notice}</p>}
+      {error && <p role="alert" className="one-r-error">{error}</p>}
+      {section('Documents produits par Sankofa', g.generated, item.status === 'DRAFT' ? 'Produits automatiquement à l’envoi du dossier.' : 'Aucun document produit rattaché.', true)}
       {section('Pièces fournies par le client', g.clientPieces, 'Aucune pièce rattachée.')}
       {section('Preuves de dépôt et d’immatriculation', g.proofs, 'Aucune preuve enregistrée.')}
-      {g.previous.length > 0 && <details className="one-library-pack"><summary>{L('Versions précédentes conservées')} · {g.previous.length}</summary><ul className="c5-doclist">{g.previous.map(d => <DocRow key={d.doc.id + d.fields.join()} d={d} onError={setError} />)}</ul></details>}
-      {error && <p role="alert" className="one-r-error">{error}</p>}
+      {g.previous.length > 0 && <details className="one-library-pack"><summary>{L('Versions précédentes conservées')} · {g.previous.length}</summary><ul className="c5-doclist">{pairFormats(g.previous).map(p => <ActRow key={p.key} label={p.label} items={p.items} reviews={reviews} reviewable={false} recordId={id} onError={setError} onDone={refresh} />)}</ul></details>}
     </div>
     <div className="c5-panel">
       <h2 className="c5-panel-title">{L('Pièces attendues')}</h2>
       {checks.length ? <ul className="one-journey-checks">{checks.map(c => <li key={c.key}><span>{c.ok ? '✓' : '○'}</span>{c.label}</li>)}</ul> : <p className="one-journey-note">{L('Contrôle du certificat déclaré auprès de l’autorité.')}</p>}
+      <h2 className="c5-panel-title">{L('Historique de production')}</h2>
+      {jobs.length ? <ul className="one-journey-checks">{jobs.map(j => <li key={j.id}><span>{j.state === 'COMPLETED' ? '✓' : j.state === 'FAILED' ? '!' : '○'}</span>{day(j.createdAt)} · {j.trigger === 'SUBMISSION' ? L('envoi du dossier') : L('nouvelle version')} · {L(JOB_LABELS[j.state])} · {j.documentIds.length} {L('fichiers')}{j.attempts > 1 ? ` · ${j.attempts} ${L('tentatives')}` : ''}{j.errorCode ? ` · ${j.errorCode}` : ''}</li>)}</ul> : <p className="c5-td-sub">{L('Aucune production suivie pour l’instant (fichiers antérieurs retrouvés par leurs liens).')}</p>}
+      {jobs[0]?.state === 'FAILED' && canRegen && <button type="button" className="c5-btn small" disabled={regen} onClick={() => void regenerate()}><RefreshCw size={14} />{L('Relancer la production')}</button>}
       {routeId && <div className="one-library-pack"><h4>{L('Modèles officiels CEPICI')} · {routeId}</h4><CepiciOfficialList routeId={routeId} /></div>}
     </div>
   </div>;
+}
+
+function LinkForm({ doc, onDone, onError }: { doc: Unlinked; onDone: () => void; onError: (m: string) => void }) {
+  const [recordId, setRecordId] = useState('');
+  const [note, setNote] = useState('');
+  const [sure, setSure] = useState(false);
+  const [busy, setBusy] = useState(false);
+  if (!doc.candidates.length) return <small className="c5-td-sub">{L('Aucun dossier de cette entreprise')}</small>;
+  return <form className="c5-link-form" onSubmit={async e => { e.preventDefault(); setBusy(true); try { await request(`/v2/admin/formalization-documents/unlinked/${doc.id}/link`, { method: 'POST', body: JSON.stringify({ recordId, note, confirm: sure }) }); onDone(); } catch (x) { onError((x as Error).message); } finally { setBusy(false); } }}>
+    <select required value={recordId} onChange={e => setRecordId(e.target.value)} aria-label={L('Dossier de rattachement')}><option value="">{L('Choisir le dossier')}</option>{doc.candidates.map(c => <option key={c.id} value={c.id}>{dossierReference(c.id)} · {c.title}</option>)}</select>
+    <input required minLength={3} maxLength={500} value={note} onChange={e => setNote(e.target.value)} placeholder={L('Motif (pièce vérifiée…)')} aria-label={L('Motif du rattachement')} />
+    <label className="c5-td-sub"><input type="checkbox" checked={sure} onChange={e => setSure(e.target.checked)} required /> {L('J’ai vérifié que ce document appartient à ce dossier')}</label>
+    <button type="submit" className="c5-btn small" disabled={busy || !recordId || !sure}><Link2 size={14} />{L('Rattacher')}</button>
+  </form>;
 }
 
 export function AdminFormalizationDocs() {
@@ -81,26 +140,33 @@ export function AdminFormalizationDocs() {
   const [typed, setTyped] = useState('');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
-  const [view, setView] = useState<'dossiers' | 'unlinked'>('dossiers');
+  const [view, setView] = useState<'dossiers' | 'all' | 'unlinked'>('dossiers');
+  const [category, setCategory] = useState('');
+  const [linked, setLinked] = useState('');
+  const [format, setFormat] = useState('');
   const [list, setList] = useState<ListResult | null>(null);
+  const [all, setAll] = useState<AllResult | null>(null);
   const [unlinked, setUnlinked] = useState<UnlinkedResult | null>(null);
   const [unlinkedPage, setUnlinkedPage] = useState(1);
   const [open, setOpen] = useState<string | null>(null);
+  const [linking, setLinking] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   useEffect(() => { const t = setTimeout(() => setSearch(typed.trim()), 300); return () => clearTimeout(t); }, [typed]);
-  useEffect(() => { setPage(1); }, [status, country, search]);
+  useEffect(() => { setPage(1); }, [status, country, search, view, category, linked, format]);
   const load = useCallback(async () => {
     setLoading(true); setError('');
     try {
-      const [l, u] = await Promise.all([
-        request<ListResult>('/v2/admin/formalization-documents', { body: JSON.stringify({ page, status: status || null, country: country || null, search }) }),
+      const [l, u, a] = await Promise.all([
+        request<ListResult>('/v2/admin/formalization-documents', { body: JSON.stringify({ page: view === 'dossiers' ? page : 1, status: status || null, country: country || null, search: view === 'dossiers' ? search : '' }) }),
         request<UnlinkedResult>('/v2/admin/formalization-documents/unlinked', { body: JSON.stringify({ page: unlinkedPage }) }),
+        request<AllResult>('/v2/admin/documents', { body: JSON.stringify({ page: view === 'all' ? page : 1, country: country || null, search: view === 'all' ? search : '', category: category || null, linked: linked || null, format: format || null }) }),
       ]);
-      setList(l); setUnlinked(u);
+      setList(l); setUnlinked(u); setAll(a);
     } catch (e) { setError((e as Error).message); }
     finally { setLoading(false); }
-  }, [page, status, country, search, unlinkedPage]);
+  }, [page, status, country, search, unlinkedPage, view, category, linked, format]);
   useEffect(() => { void load(); }, [load]);
   const totalAll = useMemo(() => list ? Object.values(list.counters).reduce((a, b) => a + b, 0) : 0, [list]);
 
@@ -108,16 +174,25 @@ export function AdminFormalizationDocs() {
     <div className="c5-cards c5-counters">
       <button type="button" className={`c5-card c5-counter ${view === 'dossiers' && !status ? 'active' : ''}`} onClick={() => { setView('dossiers'); setStatus(''); }}><span>{L('Tous les dossiers')}</span><strong>{totalAll}</strong></button>
       {DOSSIER_STATUSES.map(s => <button type="button" key={s} className={`c5-card c5-counter ${view === 'dossiers' && status === s ? 'active' : ''}`} onClick={() => { setView('dossiers'); setStatus(status === s ? '' : s); }}><span>{L(STATUS_SHORT[s]!)}</span><strong>{list?.counters[s] ?? '—'}</strong></button>)}
-      <button type="button" className={`c5-card c5-counter ${view === 'unlinked' ? 'active' : ''}`} onClick={() => setView(view === 'unlinked' ? 'dossiers' : 'unlinked')}><span>{L('Non attribués')}</span><strong>{unlinked?.total ?? '—'}</strong></button>
+      <button type="button" className={`c5-card c5-counter ${view === 'all' ? 'active' : ''}`} onClick={() => setView('all')}><span>{L('Tous les fichiers')}</span><strong>{all?.kpis.total ?? '—'}</strong></button>
+      <button type="button" className={`c5-card c5-counter ${view === 'unlinked' ? 'active' : ''}`} onClick={() => setView('unlinked')}><span>{L('À attribuer')}</span><strong>{unlinked?.total ?? '—'}</strong></button>
+      {(list?.failedJobs ?? 0) > 0 && <div className="c5-card c5-counter active"><span>{L('Productions en échec')}</span><strong>{list!.failedJobs}</strong></div>}
     </div>
     {error && <div className="one-r-error" role="alert">{error}</div>}
-    {view === 'dossiers' ? <>
-      <div className="c5-docs-filters">
-        <label className="c5-field"><span><Search size={14} /> {L('Rechercher')}</span><input type="search" value={typed} onChange={e => setTyped(e.target.value)} placeholder={L('Référence SNK, dossier ou entreprise')} maxLength={80} /></label>
-        <CountrySearchSelect kind="filter" label={L('Pays')} allLabel={L('Tous les pays')} value={country} onChange={setCountry} />
-        {loading && <LoaderCircle size={16} className="one-r-spin" aria-label={L('Chargement…')} />}
-      </div>
-      {list && !list.items.length ? <div className="c5-panel"><h2 className="c5-panel-title">{L('Aucun dossier pour ces filtres')}</h2></div> : list && <div className="c5-table-wrap"><table className="c5-table">
+    {notice && <div className="one-r-success" role="status">{notice}</div>}
+    {view !== 'unlinked' && <div className="c5-docs-filters">
+      <label className="c5-field"><span><Search size={14} /> {L('Rechercher')}</span><input type="search" value={typed} onChange={e => setTyped(e.target.value)} placeholder={view === 'all' ? L('Nom du fichier') : L('Référence SNK, dossier ou entreprise')} maxLength={80} /></label>
+      <CountrySearchSelect kind="filter" label={L('Pays')} allLabel={L('Tous les pays')} value={country} onChange={setCountry} />
+      {view === 'all' && <>
+        <label className="c5-field c5-field-sm">{L('Catégorie')}<select value={category} onChange={e => setCategory(e.target.value)}><option value="">{L('Toutes')}</option>{CATEGORIES.map(c => <option key={c} value={c}>{L(c)}</option>)}</select></label>
+        <label className="c5-field c5-field-sm">{L('Dossier')}<select value={linked} onChange={e => setLinked(e.target.value)}><option value="">{L('Tous')}</option><option value="yes">{L('Rattachés')}</option><option value="no">{L('Sans dossier')}</option></select></label>
+        <label className="c5-field c5-field-sm">{L('Format')}<select value={format} onChange={e => setFormat(e.target.value)}><option value="">{L('Tous')}</option><option value="pdf">PDF</option><option value="word">Word</option><option value="image">{L('Image')}</option></select></label>
+      </>}
+      {loading && <LoaderCircle size={16} className="one-r-spin" aria-label={L('Chargement…')} />}
+    </div>}
+
+    {view === 'dossiers' && <>
+      {list && !list.items.length ? <div className="c5-panel"><h2 className="c5-panel-title">{L('Aucun dossier pour ces filtres')}</h2></div> : list && <div className="c5-table-wrap"><table className="c5-table c5-table-stack">
         <thead><tr><th>{L('Dossier')}</th><th>{L('Pays')}</th><th>{L('Statut')}</th><th>{L('Documents')}</th><th>{L('Action')}</th></tr></thead>
         <tbody>{list.items.map(r => <Fragment key={r.id}><tr>
           <td><strong>{dossierReference(r.id)}</strong><small className="c5-td-sub">{r.title} · {r.businessName} · {day(r.updatedAt)}</small></td>
@@ -125,14 +200,26 @@ export function AdminFormalizationDocs() {
           <td><span className={`c5-badge ${r.status === 'DRAFT' ? 'warm' : ''}`}>{L(STATUS_LABELS[r.status] ?? r.status)}</span></td>
           <td><span className="c5-td-sub"><FileText size={13} /> {r.counts.generated} {L('produits')} · {r.counts.pieces} {L('pièces')} · {r.counts.proofs} {L('preuves')}</span>{r.status !== 'DRAFT' && r.counts.generated === 0 && <small className="c5-prio-high"> {L('Aucun document produit rattaché')}</small>}</td>
           <td><button type="button" className="c5-btn small secondary" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? null : r.id)}>{open === r.id ? L('Fermer') : L('Voir')}</button></td>
-        </tr>{open === r.id && <tr className="c5-td-detail"><td colSpan={5}><DossierDetail id={r.id} /></td></tr>}</Fragment>)}</tbody>
+        </tr>{open === r.id && <tr className="c5-td-detail"><td colSpan={5}><DossierDetail id={r.id} onChanged={() => void load()} /></td></tr>}</Fragment>)}</tbody>
       </table></div>}
       {list && <PageNav page={list.page} total={list.total} onPage={setPage} />}
-    </> : <>
-      <p className="one-journey-note">{L('Documents produits par Sankofa qu’aucun lien enregistré ne rattache à un dossier. Ils restent dans le coffre de l’entreprise, rien n’est supprimé.')}</p>
-      {unlinked && !unlinked.items.length ? <div className="c5-panel"><h2 className="c5-panel-title">{L('Aucun document non attribué')}</h2></div> : unlinked && <div className="c5-table-wrap"><table className="c5-table">
+    </>}
+
+    {view === 'all' && all && <>
+      <div className="c5-chips-row"><span className="c5-badge">{all.kpis.formalisation} {L('de formalisation')}</span><span className="c5-badge">{all.kpis.linked} {L('rattachés à un dossier')}</span><span className="c5-badge warm">{all.kpis.unlinked} {L('sans dossier')}</span></div>
+      {!all.items.length ? <div className="c5-panel"><h2 className="c5-panel-title">{L('Aucun fichier pour ces filtres')}</h2></div> : <div className="c5-table-wrap"><table className="c5-table c5-table-stack">
+        <thead><tr><th>{L('Document')}</th><th>{L('Entreprise')}</th><th>{L('Dossier lié')}</th><th>{L('Action')}</th></tr></thead>
+        <tbody>{all.items.map(d => <tr key={d.id}><td><strong>{d.name}</strong><small className="c5-td-sub">{L(d.category)} · {kind(d.mimeType)} · v{d.version} · {day(d.createdAt)}</small></td><td>{d.country && <span className="c5-td-country"><CountryFlag code={d.country} className="c5-flag-sm" />{d.businessName}</span>}</td><td>{d.dossiers.length ? d.dossiers.map(x => <small key={x.id} className="c5-td-sub">{dossierReference(x.id)} · {x.title}</small>) : <small className="c5-td-sub">—</small>}</td><td><OpenButton doc={d} onError={setError} /></td></tr>)}</tbody>
+      </table></div>}
+      <PageNav page={all.page} total={all.total} onPage={setPage} />
+    </>}
+
+    {view === 'unlinked' && <>
+      <p className="one-journey-note">{L('Documents produits par Sankofa qu’aucun lien enregistré ne rattache à un dossier. Ils restent dans le coffre de l’entreprise, rien n’est supprimé. Un rattachement manuel est vérifié et journalisé.')}</p>
+      {unlinked && !unlinked.items.length ? <div className="c5-panel"><h2 className="c5-panel-title">{L('Aucun document à attribuer')}</h2></div> : unlinked && <div className="c5-table-wrap"><table className="c5-table c5-table-stack">
         <thead><tr><th>{L('Document')}</th><th>{L('Entreprise')}</th><th>{L('Action')}</th></tr></thead>
-        <tbody>{unlinked.items.map(d => <tr key={d.id}><td><strong>{d.name}</strong><small className="c5-td-sub">{kind(d.mimeType)} · v{d.version} · {day(d.createdAt)}</small></td><td>{d.country && <span className="c5-td-country"><CountryFlag code={d.country} className="c5-flag-sm" />{d.businessName}</span>}</td><td><ul className="c5-doclist"><DocRow d={{ doc: d }} onError={setError} /></ul></td></tr>)}</tbody>
+        <tbody>{unlinked.items.map(d => <tr key={d.id}><td><strong>{d.name}</strong><small className="c5-td-sub">{kind(d.mimeType)} · v{d.version} · {day(d.createdAt)}</small></td><td>{d.country && <span className="c5-td-country"><CountryFlag code={d.country} className="c5-flag-sm" />{d.businessName}</span>}</td>
+          <td><div className="c5-actions"><OpenButton doc={d} onError={setError} />{linking !== d.id && <button type="button" className="c5-btn small secondary" onClick={() => setLinking(d.id)}><Link2 size={14} />{L('Rattacher')}</button>}</div>{linking === d.id && <LinkForm doc={d} onError={setError} onDone={() => { setLinking(null); setNotice(L('Document rattaché et journalisé.')); void load(); }} />}</td></tr>)}</tbody>
       </table></div>}
       {unlinked && <PageNav page={unlinked.page} total={unlinked.total} onPage={setUnlinkedPage} />}
     </>}

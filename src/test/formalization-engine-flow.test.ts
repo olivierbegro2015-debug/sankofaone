@@ -61,6 +61,7 @@ describe('Ivorian engine flow with explicitly fictional evidence', () => {
     expect(submitted.status).toBe('IN_REVIEW');
     // Documents produits à l'envoi : rattachés à ce dossier par un lien enregistré, pas par leur nom.
     expect(tables['record_documents']?.filter(l => l.record_id === created.id).map(l => l.document_id).sort()).toEqual(['generated-pdf', 'library-docx', 'pack-pdf']);
+    expect(tables['document_generation_jobs']?.[0]).toMatchObject({ trigger: 'SUBMISSION', document_ids: ['generated-pdf', 'pack-pdf', 'library-docx'] });
     const review = { businessId: bid, kind: 'formalizations', id: created.id, action: 'APPROVED', note: 'TEST revue - aucune validation réelle', source: 'https://www.cepici.gouv.ci/creation_entreprise' };
     await expect(staff.handle('POST', '/v2/admin/review', review)).rejects.toMatchObject({ code: 'HUMAN_VALIDATION_REQUIRED' });
     const approved = await staff.handle('POST', '/v2/admin/review', { ...review, nationalValidation: true }) as any;

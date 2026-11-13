@@ -6,11 +6,11 @@
 import type { DocumentItem } from './types';
 
 export type LinkRole = 'GENERATED' | 'CLIENT_PIECE' | 'DEPOSIT_PROOF' | 'OFFICIAL_PROOF';
-export type LinkSource = 'GENERATION' | 'RECORD_FIELD' | 'AUDIT_BACKFILL';
+export type LinkSource = 'GENERATION' | 'RECORD_FIELD' | 'AUDIT_BACKFILL' | 'MANUAL';
 export interface DossierLink { documentId: string; role: LinkRole; source: LinkSource; field: string; createdAt: string }
 
 /** Audit actions that mark a document produced for the dossier being submitted. */
-export const GENERATION_ACTIONS = ['FORMALIZATION_DOSSIER_GENERATED', 'CEPICI_DRAFT_GENERATED', 'LIBRARY_DRAFT_GENERATED', 'NATIONAL_DRAFT_GENERATED', 'ENTREPRENANT_SUMMARY_GENERATED'] as const;
+export const GENERATION_ACTIONS = ['FORMALIZATION_DOSSIER_GENERATED', 'CEPICI_DRAFT_GENERATED', 'LIBRARY_DRAFT_GENERATED', 'NATIONAL_DRAFT_GENERATED', 'ENTREPRENANT_SUMMARY_GENERATED', 'FORMALIZATION_DOCUMENT_REUSED'] as const;
 export const isGenerationAction = (action: string) => (GENERATION_ACTIONS as readonly string[]).includes(action);
 
 /** Every state, drafts included: the tab is an inventory, not the review queue. */
@@ -25,7 +25,7 @@ export const FIELD_LABELS: Record<string, string> = {
   depositDocumentId: 'Récépissé de dépôt', officialDocumentId: 'Preuve officielle',
 };
 export const fieldLabel = (field: string) => FIELD_LABELS[field] ?? field.replace(/DocumentId$/, '');
-export const SOURCE_LABELS: Record<LinkSource, string> = { GENERATION: 'produit à l’envoi du dossier', RECORD_FIELD: 'rattaché dans le dossier', AUDIT_BACKFILL: 'retrouvé dans le journal' };
+export const SOURCE_LABELS: Record<LinkSource, string> = { GENERATION: 'produit pour ce dossier', RECORD_FIELD: 'rattaché dans le dossier', AUDIT_BACKFILL: 'retrouvé dans le journal', MANUAL: 'rattaché par l’équipe' };
 
 export interface DocQuery { page: number; status: string | null; country: string | null; search: string }
 /** Normalises untrusted list filters (server side). */
@@ -94,3 +94,68 @@ export function linkCounts(links: Pick<DossierLink, 'documentId' | 'role'>[]) {
   const seen = (role: LinkRole[]) => new Set(links.filter(l => role.includes(l.role)).map(l => l.documentId)).size;
   return { generated: seen(['GENERATED']), pieces: seen(['CLIENT_PIECE']), proofs: seen(['DEPOSIT_PROOF', 'OFFICIAL_PROOF']) };
 }
+
+/** Bumped when a generator or template changes: same dossier data + same version = nothing to regenerate. */
+export const GENERATOR_VERSION = 'formalisation-2026-11-13';
+export type JobState = 'PENDING' | 'PROCESSING' | 'GENERATED' | 'VERIFIED' | 'COMPLETED' | 'FAILED';
+export const JOB_LABELS: Record<JobState, string> = { PENDING: 'En attente', PROCESSING: 'Production en cours', GENERATED: 'Fichiers produits', VERIFIED: 'Fichiers contrôlés', COMPLETED: 'Terminé', FAILED: 'Échec — à relancer' };
+export interface GenerationJob { id: string; trigger: 'SUBMISSION' | 'REGENERATION'; state: JobState; attempts: number; documentIds: string[]; errorCode: string | null; createdAt: string; finishedAt: string | null; requestedBy: string | null }
+/** A PROCESSING job older than this is considered interrupted and may be retried. */
+export const JOB_STALE_MS = 3 * 60_000;
+/** Manual retry of a failed job: not more often than this (simple backoff). */
+export const JOB_RETRY_MS = 30_000;
+
+/** What to do with an existing job carrying the same idempotency key. */
+export function jobDecision(job: Pick<GenerationJob, 'state'> & { updatedAt: string } | null, now = Date.now()): 'RUN' | 'REUSE' | 'BUSY' | 'WAIT' {
+  if (!job) return 'RUN';
+  if (job.state === 'COMPLETED' || job.state === 'VERIFIED' || job.state === 'GENERATED') return 'REUSE';
+  if (job.state === 'FAILED') return now - Date.parse(job.updatedAt) < JOB_RETRY_MS ? 'WAIT' : 'RUN';
+  return now - Date.parse(job.updatedAt) < JOB_STALE_MS ? 'BUSY' : 'RUN';
+}
+/** Only internal drafts produced by Sankofa can receive an internal review; regeneration only while under review or validated. */
+export const REGENERABLE_STATUSES = ['IN_REVIEW', 'APPROVED'] as const;
+export type ReviewDecision = 'APPROVED_INTERNAL' | 'CHANGES_REQUESTED';
+export interface DocumentReview { documentId: string; version: number; decision: ReviewDecision; reviewerName: string; comment: string; createdAt: string }
+/** Four-eyes rule: whoever requested the production of a draft cannot approve it alone. */
+export function reviewError(decision: unknown, comment: unknown, reviewerId: string, producedBy: string | null) {
+  if (decision !== 'APPROVED_INTERNAL' && decision !== 'CHANGES_REQUESTED') return 'Décision inconnue.';
+  if (typeof comment !== 'string' || comment.trim().length < 3) return 'Indique le motif ou les réserves de ta relecture.';
+  if (decision === 'APPROVED_INTERNAL' && producedBy && producedBy === reviewerId) return 'Tu as demandé cette production : une autre personne habilitée doit la valider.';
+  return null;
+}
+
+/** Groups the Word and PDF twins of the same act (same name without extension) into one line. */
+export function pairFormats<T extends { doc: DocumentItem }>(items: T[]): { key: string; label: string; items: T[] }[] {
+  const out = new Map<string, { key: string; label: string; items: T[] }>();
+  for (const item of items) {
+    const label = item.doc.name.replace(/\.(pdf|docx?)$/i, '');
+    const key = `${label}::${item.doc.version}`;
+    const g = out.get(key) ?? { key, label, items: [] };
+    g.items.push(item);
+    out.set(key, g);
+  }
+  for (const g of out.values()) g.items.sort((a, b) => (a.doc.mimeType === 'application/pdf' ? 0 : 1) - (b.doc.mimeType === 'application/pdf' ? 0 : 1));
+  return [...out.values()];
+}
+
+/** CSV manifest of a ZIP export: one line per file with its SHA-256 fingerprint. */
+export function zipManifest(rows: { folder: string; path: string; doc: DocumentItem }[], dossier: string) {
+  const esc = (v: unknown) => { const s = String(v ?? ''); const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s; return /[";\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe; };
+  const head = ['dossier', 'dossier_fichier', 'nom', 'categorie', 'format', 'version', 'taille_octets', 'sha256', 'date'];
+  return [head.join(';'), ...rows.map(r => [dossier, r.path, r.doc.name, r.doc.category, r.doc.mimeType, r.doc.version, r.doc.size, r.doc.checksum, r.doc.createdAt].map(esc).join(';'))].join('\n') + '\n';
+}
+
+export interface Docs360Query { page: number; category: string | null; linked: 'yes' | 'no' | null; country: string | null; format: 'pdf' | 'word' | 'image' | null; search: string }
+export function parseDocs360Query(input: unknown): Docs360Query {
+  const o = (input && typeof input === 'object' ? input : {}) as { page?: unknown; category?: unknown; linked?: unknown; country?: unknown; format?: unknown; search?: unknown };
+  const base = parseDocQuery({ page: o.page, country: o.country, search: o.search });
+  const category = typeof o.category === 'string' && /^[\p{L} '’-]{2,40}$/u.test(o.category) ? o.category : null;
+  const linked = o.linked === 'yes' || o.linked === 'no' ? o.linked : null;
+  const format = o.format === 'pdf' || o.format === 'word' || o.format === 'image' ? o.format : null;
+  return { page: base.page, country: base.country, search: base.search, category, linked, format };
+}
+export const FORMAT_MIME: Record<'pdf' | 'word' | 'image', string[]> = {
+  pdf: ['application/pdf'],
+  word: ['application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/msword'],
+  image: ['image/jpeg', 'image/png', 'image/webp', 'image/heic'],
+};

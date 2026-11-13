@@ -7,9 +7,12 @@
 - [x] P0 : aucun paiement JoonaPay sans secret de confirmation ; supervision honnête.
 - [ ] Secret JOONAPAY_WEBHOOK_SECRET : en attente d'Olivier (JoonaPay).
 - [x] Lot P1 (partie 1) : liaison fiable dossier ↔ document + onglet « Documents de formalisation » (29/31 documents rattachés, 2 non attribués, aucun fichier touché).
-- [ ] Lot P1 (partie 2) : file de production PENDING→PROCESSING→GENERATED→VERIFIED→COMPLETED, échecs et reprises, régénération versionnée.
-- [ ] Lot P1 : rapprochement automatique des paiements en attente.
-- [ ] Lot P2 : retrait des droits SQL inutiles table par table, pagination serveur, mesures P50/P95, supervision technique.
+- [x] Lot P1 (partie 2) : file de production PENDING→PROCESSING→GENERATED→VERIFIED→COMPLETED, échecs et reprises, régénération versionnée sans doublon, relecture interne à quatre yeux, rattachement manuel journalisé, Documents 360 (58 fichiers), ZIP avec manifeste et empreintes.
+- [x] Lot P1 : rapprochement automatique des paiements en attente (tâche quotidienne + bouton admin global), référence JoonaPay conservée à la création.
+- [x] Lot P2 (partie 1) : retrait des droits SQL inutiles (anon : aucun ; authenticated : lecture + 2 mises à jour), mesure P50/P95 de l'onglet documents.
+- [ ] Lot P2 (partie 2) : pagination serveur de la file des dossiers (limite 100) et des autres listes admin, supervision technique (jobs en échec, temps de réponse).
+- [ ] CDC 01 restant : rôles fins (juriste, agent, comptable, partenaire délégué), affectation des dossiers, bibliothèque de modèles versionnés, manifestes de pièces par forme (EI/SARLU/SARL/SAS/déjà créée), cockpit et pilotage par agent.
+- [ ] CDC 02 (P3 IA) : IA-0 audit → IA-1 socle (sources versionnées, outils lecture, citations) → IA-2 IA documentaire → IA-3 voix FR/EN → IA-4 WhatsApp (bloqué : secrets Meta) → IA-5 langues locales (corpus natifs) → IA-6 production.
 - [ ] Lots P3–P4 : IA, voix, adaptateurs nationaux (après lots P1–P2).
 
 ## 13 novembre — Documents de formalisation (back-office)
@@ -17,8 +20,8 @@
 - [x] Liaison persistante dossier ↔ document (nouvelle table, sans effacement) ; section « non attribués à un dossier ».
 - [x] Fiche : documents générés / pièces fournies / preuves / versions précédentes / modèles CEPICI, téléchargement unitaire + ZIP, audit des téléchargements.
 - [x] Diagnostic des pièces attendues (lecture seule).
-- [ ] Régénération contrôlée (nouvelle version, sans doublon) : avec la file de production (P1 partie 2).
-- [ ] Rattachement manuel des 2 documents non attribués par l'équipe (geste tracé) : à décider par Olivier.
+- [x] Régénération contrôlée (nouvelle version, sans doublon).
+- [x] Rattachement manuel possible (geste vérifié et journalisé) ; les 2 documents « À attribuer » attendent la décision de l'équipe.
 - [x] Tests (APPROVED/IN_REVIEW/DRAFT, non attribués, accès refusé hors périmètre, pagination).
 
 ## 13 novembre — Réception WhatsApp (Meta Cloud API)

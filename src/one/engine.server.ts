@@ -12,6 +12,7 @@ import { generateFormalizationDossier, generateKoraContract, generateCepiciPack 
 import { koraTemplate, contractError, KORA_TEMPLATES } from './kora';
 import { countryName, countryPack, requiresStaffReview } from './countries';
 import { adminScope } from './adminScope';
+import { isGenerationAction } from './dossierDocuments';
 import { intakeColumns, sanitizeIntake } from './intake';
 import { funnelReport } from './funnel';
 import { capabilityMatrix, SERVICES, SERVICE_STATE_LABEL, CHANNELS, CHANNEL_STATE_LABEL, MATRIX_VERSION } from './capabilityMatrix';
@@ -261,6 +262,42 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
   };
   const newToken = () => { const bytes = crypto.getRandomValues(new Uint8Array(32)); let bin = ''; for (const x of bytes) bin += String.fromCharCode(x); return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
   const statusFr: Record<string, string> = { DRAFT: 'Brouillon', IN_REVIEW: 'En revue', APPROVED: 'Validé en interne', PREPARED: 'Dossier préparé', OPEN: 'Ouvert', IN_PROGRESS: 'En cours', WON: 'Gagnée', LOST: 'Perdue', CLOSED: 'Clôturé', REVOKED: 'Consentement révoqué' };
+
+  /** Documents of a formalization dossier: the three families are produced at the same time (journal order kept). */
+  const produceFormalizationDocuments = async (business: Business, draft: RecordItem): Promise<{ id: string; action: string }[]> => {
+    if (business.legalForm === ENTREPRENANT_FORM) {
+      const { generateEntreprenantSummary } = await import('./documents.server');
+      return [{ id: await generateEntreprenantSummary(db, business, draft), action: 'ENTREPRENANT_SUMMARY_GENERATED' }];
+    }
+    const { autoActsCountry } = await import('./nationalLaw');
+    const { globalActsCountry } = await import('./globalLaw');
+    const tag = (action: string) => (ids: string[]) => ids.map(id => ({ id, action }));
+    const groups = await Promise.all([
+      generateFormalizationDossier(db, business, draft, actor.name).then(id => [{ id, action: 'FORMALIZATION_DOSSIER_GENERATED' }]),
+      business.country === 'CI' ? generateCepiciPack(db, business, draft).then(tag('CEPICI_DRAFT_GENERATED')) : Promise.resolve([]),
+      autoActsCountry(business.country) ? import('./libraryPack.server').then(m => m.generateLibraryPack(db, business, draft, actor.name)).then(tag('LIBRARY_DRAFT_GENERATED'))
+        : globalActsCountry(business.country) ? import('./globalPack.server').then(m => m.generateGlobalPack(db, business, draft, actor.name)).then(tag('NATIONAL_DRAFT_GENERATED'))
+        : Promise.resolve([]),
+    ]);
+    return groups.flat();
+  };
+  /** Fingerprint of what the client declared (server-owned review/proof fields excluded) + form and country. */
+  const dossierInputHash = (business: Business, title: string, d: Data) => {
+    const keys = (ALLOWED_FIELDS['formalizations'] ?? []).filter(k => k in d).sort();
+    return sha(JSON.stringify({ country: business.country, legalForm: business.legalForm, title, data: keys.map(k => [k, d[k]]) }));
+  };
+  const runTrackedGeneration = async (business: Business, draft: RecordItem, trigger: 'SUBMISSION' | 'REGENERATION', inputHash: string) => {
+    const jobs = await import('./dossierDocuments.server');
+    const start = await jobs.startGenerationJob(db, { businessId: business.id, recordId: draft.id, revision: draft.revision ?? 0, trigger, inputHash, requestedBy: actor.id });
+    if (start.kind === 'BUSY') fail(409, 'GENERATION_IN_PROGRESS', 'Les documents de ce dossier sont en cours de production. Réessaie dans un instant.');
+    if (start.kind === 'WAIT') fail(429, 'GENERATION_RETRY_LATER', 'Dernière tentative trop récente : réessaie dans 30 secondes.');
+    if (start.kind === 'REUSE') return { jobId: start.job.state === 'COMPLETED' ? null : start.job.id, reused: true, items: start.job.documentIds.map(id => ({ id, action: 'FORMALIZATION_DOCUMENT_REUSED' })) };
+    try {
+      const items = await produceFormalizationDocuments(business, draft);
+      await jobs.jobGenerated(db, start.job.id, items.map(i => i.id));
+      return { jobId: start.job.id, reused: false, items };
+    } catch (e) { await jobs.jobFailed(db, start.job.id, e); throw e; }
+  };
 
   async function handle(method: string, path: string, rawBody: unknown): Promise<unknown> {
     const parts = path.replace(/^\/v2\/?/, '').split('/').filter(Boolean);
@@ -704,22 +741,77 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
           offers: Object.entries(paid.reduce<Record<string, { count: number; amount: number }>>((a, p) => { const x = a[p.product] ??= { count: 0, amount: 0 }; x.count++; x.amount += Number(p.amount); return a; }, {})).map(([product, v]) => ({ product, ...v })).sort((a, b) => b.count - a.count),
         };
       }
-      if (parts[1] === 'formalization-documents' && method === 'GET') {
+      if (parts[1] === 'documents' && method === 'GET') {
+        // Documents 360 : tous les fichiers du périmètre, paginés, avec leurs dossiers liés.
+        const m = await import('./dossierDocuments.server');
+        const { parseDocs360Query } = await import('./dossierDocuments');
+        try { return await m.listAllDocuments(db, scope, parseDocs360Query(body)); }
+        catch (e) { if (e instanceof m.ScopeError) fail(403, 'FORBIDDEN', e.message); throw e; }
+      }
+      if (parts[1] === 'formalization-documents') {
         // V6.0 P1 : inventaire des documents de formalisation, par lien enregistré dossier ↔ document, périmètre pays appliqué.
         const m = await import('./dossierDocuments.server');
-        const { parseDocQuery } = await import('./dossierDocuments');
+        const { parseDocQuery, REGENERABLE_STATUSES } = await import('./dossierDocuments');
         try {
-          if (parts[2] === 'unlinked') return await m.listUnlinkedDocuments(db, scope, parseDocQuery(body).page);
-          if (parts[2]) {
-            const detail = await m.dossierDocumentDetail(db, scope, text(parts[2], 'Dossier', 40));
-            if (!detail) fail(404, 'NOT_FOUND', 'Dossier introuvable.');
-            return { item: { ...toRecord(detail!.record), businessName: detail!.business.name, business: toBusiness(detail!.business, 'OWNER') }, links: detail!.links, documents: detail!.documents };
+          if (method === 'GET') {
+            if (parts[2] === 'unlinked') return await m.listUnlinkedDocuments(db, scope, parseDocQuery(body).page);
+            if (parts[2]) {
+              const detail = await m.dossierDocumentDetail(db, scope, text(parts[2], 'Dossier', 40));
+              if (!detail) fail(404, 'NOT_FOUND', 'Dossier introuvable.');
+              return { item: { ...toRecord(detail!.record), businessName: detail!.business.name, business: toBusiness(detail!.business, 'OWNER') }, links: detail!.links, documents: detail!.documents, jobs: detail!.jobs, reviews: detail!.reviews };
+            }
+            const [list, failedJobs] = await Promise.all([m.listFormalizationDossiers(db, scope, parseDocQuery(body)), m.failedJobCount(db, scope)]);
+            return { ...list, failedJobs };
           }
-          return await m.listFormalizationDossiers(db, scope, parseDocQuery(body));
+          if (method !== 'POST') fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
+          const o = object(body);
+          if (parts[2] === 'unlinked' && parts[3] && parts[4] === 'link') {
+            if (o.confirm !== true) fail(409, 'CONFIRMATION_REQUIRED', 'Confirme que ce document appartient bien à ce dossier.');
+            const r = await m.linkDocumentManually(db, scope, { documentId: text(parts[3], 'Document', 40), recordId: text(o.recordId, 'Dossier', 40), note: text(o.note, 'Motif du rattachement', 500), actorId: actor.id });
+            if (r.error === 'NOT_FOUND') fail(404, 'NOT_FOUND', 'Document ou dossier introuvable.');
+            if (r.error === 'OTHER_BUSINESS') fail(409, 'OTHER_BUSINESS', 'Ce dossier appartient à une autre entreprise : rattachement refusé.');
+            if (r.error === 'ALREADY_LINKED') fail(409, 'ALREADY_LINKED', 'Ce document est déjà rattaché à un dossier.');
+            await audit(r.businessId!, 'DOCUMENT_LINKED_BY_STAFF', text(parts[3], 'Document', 40));
+            return { ok: true };
+          }
+          const recordId = text(parts[2], 'Dossier', 40);
+          if (parts[3] === 'review') {
+            const r = await m.reviewDocument(db, scope, { recordId, documentId: text(o.documentId, 'Document', 40), decision: o.decision, comment: o.comment, reviewerId: actor.id, reviewerName: actor.name });
+            if (r.error) fail(409, 'INVALID_REVIEW', r.error);
+            await audit(r.businessId!, o.decision === 'APPROVED_INTERNAL' ? 'DOCUMENT_APPROVED_INTERNAL' : 'DOCUMENT_CHANGES_REQUESTED', String(o.documentId));
+            return { ok: true };
+          }
+          if (parts[3] === 'generation') {
+            // Régénération contrôlée : nouvelle version, jamais d'écrasement ; mêmes données = aucun doublon.
+            if (o.confirm !== true) fail(409, 'CONFIRMATION_REQUIRED', 'Confirme la production d’une nouvelle version des documents.');
+            const detail = await m.dossierDocumentDetail(db, scope, recordId);
+            if (!detail) fail(404, 'NOT_FOUND', 'Dossier introuvable.');
+            const record = toRecord(detail!.record);
+            if (!(REGENERABLE_STATUSES as readonly string[]).includes(record.status)) fail(409, 'INVALID_STATUS', 'Seul un dossier en revue ou validé en interne peut être reproduit.');
+            const business = toBusiness(detail!.business, 'OWNER');
+            const inputHash = await dossierInputHash(business, record.title, record.data);
+            const { GENERATOR_VERSION } = await import('./dossierDocuments');
+            const { data: same } = await db.from('document_generation_jobs').select('id').eq('record_id', record.id).eq('input_hash', inputHash).eq('generator_version', GENERATOR_VERSION).eq('state', 'COMPLETED').limit(1);
+            if ((same ?? []).length) return { ok: true, unchanged: true, created: 0 };
+            const produced = await runTrackedGeneration(business, record, 'REGENERATION', inputHash);
+            if (produced.reused) return { ok: true, unchanged: true, created: 0 };
+            await m.linkGeneratedDocuments(db, business.id, record.id, produced.items);
+            await auditMany(business.id, [...produced.items.map(doc => ({ action: doc.action, targetId: doc.id })), { action: 'FORMALIZATION_DOCUMENTS_REGENERATED', targetId: record.id }]);
+            if (produced.jobId) await m.jobVerifyAndComplete(db, produced.jobId, business.id, produced.items.map(i => i.id));
+            return { ok: true, unchanged: false, created: produced.items.length };
+          }
+          fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
         } catch (e) {
           if (e instanceof m.ScopeError) fail(403, 'FORBIDDEN', e.message);
           throw e;
         }
+      }
+      if (parts[1] === 'payments' && parts[2] === 'reconcile' && method === 'POST') {
+        if (!scope.global) fail(403, 'FORBIDDEN', 'Réservé aux administrateurs globaux.');
+        const { reconcilePendingPayments } = await import('./joonapay.server');
+        const r = await reconcilePendingPayments(db);
+        if (r === null) fail(503, 'INTEGRATION_INACTIVE', 'Clés JoonaPay non configurées : aucun rapprochement possible.');
+        return r;
       }
       if (parts[1] === 'review' && method === 'GET') {
         const rows = await q(db.from('records').select('*, businesses(*)').in('status', ['IN_REVIEW', 'APPROVED', 'DEPOSIT_REPORTED', 'OFFICIAL_PROOF_RECORDED']).order('updated_at', { ascending: false }).limit(100)) as Row[];
@@ -1584,28 +1676,20 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
       if (kind === 'financing' && o.data && d.consent === true && current.data.consent !== true) { owner(business); fields.consentAt = now(); fields.consentScope = 'LOCAL_PREPARATION_ONLY'; }
       // Build documents before locking the record: failures leave an editable draft.
       const generated: { id: string; action: string }[] = [];
+      let generationJobId: string | null = null;
       const draft = { ...current, title, data: fields, status };
       if (status === 'IN_REVIEW' && current.status !== 'IN_REVIEW') {
         if (kind === 'contracts') generated.push({ id: await generateKoraContract(db, business, draft), action: 'CONTRACT_GENERATED' });
-        if (kind === 'formalizations' && business.legalForm === ENTREPRENANT_FORM) {
+        if (kind === 'formalizations') {
+          // V6.0 P1 : production suivie (job idempotent) ; une nouvelle tentative réutilise les fichiers déjà produits.
+          const entreprenant = business.legalForm === ENTREPRENANT_FORM;
+          const inputHash = await dossierInputHash(business, title, fields);
           // Timestamped, versioned recap (FR-09) + separate transmission consent (FR-10). No company act is generated.
-          Object.assign(fields, { submittedAt: now(), summaryVersion: ENTREPRENANT_SUMMARY_VERSION, summaryHash: await sha(summaryPayload(fields, business.country)), transmissionConsentAt: fields.transmissionConsent === true ? now() : null });
-          const { generateEntreprenantSummary } = await import('./documents.server');
-          generated.push({ id: await generateEntreprenantSummary(db, business, { ...draft, data: fields }), action: 'ENTREPRENANT_SUMMARY_GENERATED' });
-          generated.push({ id: current.id, action: fields.transmissionConsent === true ? 'ENTREPRENANT_TRANSMISSION_CONSENT_GIVEN' : 'ENTREPRENANT_TRANSMISSION_CONSENT_REFUSED' });
-        } else if (kind === 'formalizations') {
-          // Les trois familles de documents sont produites en même temps (ordre du journal conservé).
-          const { autoActsCountry } = await import('./nationalLaw');
-          const { globalActsCountry } = await import('./globalLaw');
-          const tag = (action: string) => (ids: string[]) => ids.map(id => ({ id, action }));
-          const groups = await Promise.all([
-            generateFormalizationDossier(db, business, draft, actor.name).then(id => [{ id, action: 'FORMALIZATION_DOSSIER_GENERATED' }]),
-            business.country === 'CI' ? generateCepiciPack(db, business, draft).then(tag('CEPICI_DRAFT_GENERATED')) : Promise.resolve([]),
-            autoActsCountry(business.country) ? import('./libraryPack.server').then(m => m.generateLibraryPack(db, business, draft, actor.name)).then(tag('LIBRARY_DRAFT_GENERATED'))
-              : globalActsCountry(business.country) ? import('./globalPack.server').then(m => m.generateGlobalPack(db, business, draft, actor.name)).then(tag('NATIONAL_DRAFT_GENERATED'))
-              : Promise.resolve([]),
-          ]);
-          generated.push(...groups.flat());
+          if (entreprenant) Object.assign(fields, { submittedAt: now(), summaryVersion: ENTREPRENANT_SUMMARY_VERSION, summaryHash: await sha(summaryPayload(fields, business.country)), transmissionConsentAt: fields.transmissionConsent === true ? now() : null });
+          const produced = await runTrackedGeneration(business, { ...draft, data: fields }, 'SUBMISSION', inputHash);
+          generationJobId = produced.jobId;
+          generated.push(...produced.items);
+          if (entreprenant) generated.push({ id: current.id, action: fields.transmissionConsent === true ? 'ENTREPRENANT_TRANSMISSION_CONSENT_GIVEN' : 'ENTREPRENANT_TRANSMISSION_CONSENT_REFUSED' });
         }
       }
       // Validation automatique (revue humaine minimale) : contrats issus d'un modèle versionné complet et factures contrôlées ; Legalis Africa contrôle a posteriori par sondage.
@@ -1628,8 +1712,9 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
       if (kind === 'formalizations' && status === 'IN_REVIEW' && current.status !== 'IN_REVIEW') {
         await auditMany(bid, generated.map(doc => ({ action: doc.action, targetId: doc.id })));
         // Lien certain dossier ↔ documents produits dans cette même requête (V6.0 P1).
-        const { linkGeneratedDocuments } = await import('./dossierDocuments.server');
+        const { linkGeneratedDocuments, jobVerifyAndComplete } = await import('./dossierDocuments.server');
         await linkGeneratedDocuments(db, bid, current.id, generated);
+        if (generationJobId) await jobVerifyAndComplete(db, generationJobId, bid, generated.filter(g => isGenerationAction(g.action)).map(g => g.id));
         const { sendDossierReceived } = await import('./email/activityEmails.server');
         await Promise.all([
           sendDossierReceived(db, business, { id: current.id, title, revision: current.revision }),

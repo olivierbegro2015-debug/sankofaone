@@ -281,6 +281,20 @@
       "when": 1794605889046,
       "tag": "0039_record_document_links",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1794606778224,
+      "tag": "0040_document_jobs_reviews_manual_links",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1794606798243,
+      "tag": "0041_least_privilege_public_tables",
+      "breakpoints": true
     }
   ]
 }
