@@ -208,3 +208,26 @@ export async function failedJobCount(db: Db, scope: AdminScope) {
   query = scoped(query, scope, 'businesses.country');
   return (await rows(query)).count;
 }
+
+/** Suivi technique (V6.0 P2) : productions de la fenêtre, état technique, durées, page filtrée. Lecture seule. */
+export async function productionMonitor(db: Db, scope: AdminScope, q: { page: number; filter: 'attention' | 'all'; country: string | null }, now = Date.now()) {
+  const { JOB_MONITOR_DAYS, jobDurationMs, jobHealth, needsAttention, productionStats } = await import('./dossierDocuments');
+  if (q.country && !scope.global && !scope.countries.includes(q.country)) throw new ScopeError('Ce pays ne fait pas partie de ton périmètre.');
+  let query = db.from('document_generation_jobs').select('id, record_id, trigger, state, attempts, error_code, document_ids, requested_by, created_at, started_at, finished_at, updated_at, businesses!inner(name, country), records(title, status)')
+    .gte('created_at', new Date(now - JOB_MONITOR_DAYS * 86_400_000).toISOString());
+  query = scoped(query, scope, 'businesses.country');
+  if (q.country) query = query.eq('businesses.country', q.country);
+  const { data } = await rows(query.order('created_at', { ascending: false }).limit(2000));
+  const jobs = data.map(j => ({ id: j.id as string, recordId: j.record_id as string, state: j.state, startedAt: j.started_at ?? null, finishedAt: j.finished_at ?? null, updatedAt: j.updated_at, createdAt: j.created_at, raw: j }));
+  const items = jobs.map(j => ({ j, health: jobHealth(j, jobs, now) })).filter(x => q.filter === 'all' || needsAttention(x.health));
+  const [from, to] = pageRange(q.page);
+  return {
+    page: q.page, pageSize: DOC_PAGE_SIZE, total: items.length, windowDays: JOB_MONITOR_DAYS, truncated: data.length >= 2000,
+    kpis: productionStats(jobs, now),
+    items: items.slice(from, to + 1).map(({ j, health }) => ({
+      id: j.id, recordId: j.recordId, health, state: j.state, trigger: j.raw.trigger, attempts: j.raw.attempts, errorCode: j.raw.error_code ?? null,
+      files: (j.raw.document_ids ?? []).length, durationMs: jobDurationMs(j), createdAt: j.createdAt, updatedAt: j.updatedAt,
+      title: j.raw.records?.title ?? '', recordStatus: j.raw.records?.status ?? '', businessName: j.raw.businesses?.name ?? '', country: j.raw.businesses?.country ?? '',
+    })),
+  };
+}
