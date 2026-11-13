@@ -6,7 +6,7 @@ import { supabase } from '@/integrations/supabase/client';
 // limité aux champs non engageants d'un brouillon, et synchronisé à la demande avec contrôle serveur.
 const LEGACY_CACHE = 'one-offline-cache:';
 const LEGACY_QUEUE = 'one-offline-queue';
-export type LegacyAction = { id: string; userId: string; method: string; path: string; at: string; uncertain?: boolean };
+export type LegacyAction = { id: string; userId: string; method: string; path: string; at: string; uncertain?: boolean | undefined };
 
 export class ApiRequestError extends Error {
   constructor(message: string, public status: number, public code?: string, public details?: unknown) { super(message); }

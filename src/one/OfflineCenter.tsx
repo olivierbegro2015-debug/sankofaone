@@ -40,7 +40,7 @@ export function OfflineCenter() {
   const enable = (e: FormEvent) => { e.preventDefault(); if (pass !== pass2) { setError(L('Les deux phrases secrètes ne sont pas identiques.')); return; } void act(async () => { await enableVault(userId, pass); setPass(''); setPass2(''); setNotice(L('Coffre activé sur cet appareil. Tes brouillons autorisés seront chiffrés ici.')); window.dispatchEvent(new Event('one:vault-snapshot')); }); };
   const unlock = (e: FormEvent) => { e.preventDefault(); void act(async () => { const ok = await unlockVault(userId, pass); setPass(''); if (!ok) throw new Error(L('Phrase secrète incorrecte.')); window.dispatchEvent(new Event('one:vault-snapshot')); }); };
   const sync = (unknownId?: string) => void act(async () => {
-    const r = await syncNow(userId, sendSync, { includeUnknown: unknownId });
+    const r = await syncNow(userId, sendSync, unknownId ? { includeUnknown: unknownId } : {});
     if (r.busy) { setNotice(L('Une synchronisation est déjà en cours dans un autre onglet.')); return; }
     if (r.sent) window.dispatchEvent(new CustomEvent('one:synced', { detail: { sent: r.sent, failed: [] } }));
     if (r.stopped) setError(L(r.stopped)); else setNotice(r.sent ? `${r.sent} ${L('brouillon(s) enregistré(s) sur le serveur.')}` : L('Rien à synchroniser.'));

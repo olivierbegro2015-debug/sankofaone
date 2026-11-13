@@ -2,6 +2,7 @@
 // Seuls des champs non engageants d'un dossier de création en BROUILLON peuvent être préparés hors ligne.
 // Aucune pièce d'identité, aucun paiement, signature, dépôt, statut ou rôle ne passe par ce canal.
 
+type Loose = Partial<Record<'id' | 'name' | 'country' | 'legalForm' | 'status' | 'role' | 'businessId' | 'kind' | 'title' | 'revision' | 'updatedAt' | 'data' | 'operationId' | 'userId' | 'entity' | 'entityId' | 'intent' | 'fields' | 'baseRevision' | 'createdAt', unknown>>;
 export const SYNC_INTENT = 'PATCH_DRAFT_FIELDS' as const;
 export const SYNC_ENTITY = 'formalization' as const;
 /** Champs autorisés hors ligne (étape 1 « Mon projet »). */
@@ -38,7 +39,7 @@ export function sanitizeDraftFields(raw: unknown): Partial<Record<OfflineDraftFi
 /** Validation stricte côté serveur : renvoie la commande ou un message d'erreur. */
 export function parseSyncCommand(raw: unknown): SyncCommand | string {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return 'Commande de synchronisation invalide.';
-  const o = raw as Record<string, unknown>;
+  const o = raw as Loose;
   const allowed = ['operationId', 'userId', 'businessId', 'entity', 'entityId', 'intent', 'fields', 'baseRevision', 'createdAt'];
   if (Object.keys(o).some(k => !allowed.includes(k))) return 'Champ non autorisé dans la commande.';
   if (o.intent !== SYNC_INTENT || o.entity !== SYNC_ENTITY) return 'Seule la mise à jour d’un brouillon de création est autorisée hors ligne.';
@@ -76,14 +77,14 @@ const str = (v: unknown, max = 200) => (typeof v === 'string' ? v.slice(0, max) 
 /** Ne garde que le strict nécessaire : aucun contact, dirigeant, pièce, numéro d'identité, document ou montant. */
 export function minimizeSnapshot(businesses: unknown[], records: unknown[], now = new Date()): VaultSnapshot {
   const bs = (Array.isArray(businesses) ? businesses : []).slice(0, 20).flatMap(b => {
-    const o = b as Record<string, unknown>;
+    const o = b as Loose;
     return isUuid(o?.id) ? [{ id: o.id, name: str(o.name, 150), country: str(o.country, 2), legalForm: str(o.legalForm, 40), status: str(o.status, 40), role: str(o.role, 20) }] : [];
   });
   const ids = new Set(bs.map(b => b.id));
   const drafts = (Array.isArray(records) ? records : []).flatMap(r => {
-    const o = r as Record<string, unknown>;
+    const o = r as Loose;
     if (!isUuid(o?.id) || !isUuid(o.businessId) || !ids.has(o.businessId) || o.kind !== 'formalizations') return [];
-    return [{ id: o.id, businessId: o.businessId, title: str(o.title, 160), status: str(o.status, 40), revision: Number.isSafeInteger(o.revision) ? o.revision as number : 0, updatedAt: str(o.updatedAt, 40), fields: o.status === 'DRAFT' ? sanitizeDraftFields(o['data']) : {} }];
+    return [{ id: o.id, businessId: o.businessId, title: str(o.title, 160), status: str(o.status, 40), revision: Number.isSafeInteger(o.revision) ? o.revision as number : 0, updatedAt: str(o.updatedAt, 40), fields: o.status === 'DRAFT' ? sanitizeDraftFields(o.data) : {} }];
   }).slice(0, 50);
   return { businesses: bs, drafts, savedAt: now.toISOString() };
 }
