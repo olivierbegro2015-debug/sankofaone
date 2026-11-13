@@ -21,6 +21,9 @@ async function requireAdmin(context: { supabase: { rpc: (fn: 'has_role', args: {
   // Role read as the caller (RLS), before any privileged access.
   const { data: isAdmin, error } = await context.supabase.rpc('has_role', { _user_id: context.userId, _role: 'admin' });
   if (error || isAdmin !== true) throw new Error('Accès réservé à l’administration.');
+  // The WhatsApp number and its templates are shared by every country: global admins only.
+  const { assertGlobalAdmin } = await import('./adminScope');
+  await assertGlobalAdmin(context.supabase as never, context.userId);
   const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
   const { secondStepMissing } = await import('./authOtp.server');
   if (await secondStepMissing(supabaseAdmin, context.userId, sessionOf(context.claims))) throw new Error('Confirme d’abord ton code de connexion.');

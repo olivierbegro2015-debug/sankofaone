@@ -7,8 +7,8 @@ export const startPayment = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => z.object({ product: z.enum(['FORMALISATION', 'TPE', 'PME']), businessId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
-    const { joonapayConfig } = await import('./joonapay.server');
-    const cfg = joonapayConfig();
+    const { joonapayCollectionConfig } = await import('./joonapay.server');
+    const cfg = joonapayCollectionConfig();
     if (!cfg) return { ok: false as const, message: 'Le paiement Mobile Money sera activé dès la configuration du compte JoonaPay.' };
     const base = process.env['PUBLIC_APP_URL'];
     if (!base || !/^https:\/\/[a-z0-9.-]+$/i.test(base)) return { ok: false as const, message: 'Le paiement Mobile Money sera activé dès la configuration de l’adresse publique du site.' };
@@ -47,8 +47,8 @@ export const startBookingPayment = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => z.object({ kind: z.enum(['APPOINTMENT', 'SERVICE']), targetId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
-    const { joonapayConfig } = await import('./joonapay.server');
-    const cfg = joonapayConfig();
+    const { joonapayCollectionConfig } = await import('./joonapay.server');
+    const cfg = joonapayCollectionConfig();
     if (!cfg) return { ok: false as const, message: 'Le paiement Mobile Money sera activé dès la configuration du compte JoonaPay.' };
     const base = process.env['PUBLIC_APP_URL'];
     if (!base || !/^https:\/\/[a-z0-9.-]+$/i.test(base)) return { ok: false as const, message: 'Le paiement Mobile Money sera activé dès la configuration de l’adresse publique du site.' };

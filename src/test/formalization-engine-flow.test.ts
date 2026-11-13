@@ -19,6 +19,7 @@ function database(admin: boolean) {
       const query: any = {
         select: () => query, order: () => query, limit: () => query,
         eq: (key: string, value: unknown) => { filters.push(row => row[key] === value); return query; },
+        in: (key: string, values: unknown[]) => { filters.push(row => values.includes(row[key])); return query; },
         insert: (rows: any) => { inserted = Array.isArray(rows) ? rows : [rows]; return query; },
         update: (value: any) => { update = value; return query; },
         single: async () => ({ data: run()[0], error: null }),
