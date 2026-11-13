@@ -227,14 +227,16 @@ export async function saveLocalFormalizationDraft(
   if (![userId, businessId, recordId].every(v => /^[0-9a-f-]{36}$/i.test(v))) throw new Error('Identifiant invalide.');
   if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0) throw new Error('Révision serveur inconnue : connecte-toi une fois avant toute préparation hors ligne.');
   const entries = await readOfflineQueue(userId);
-  for (const old of entries.filter(e => e.recordId === recordId && e.businessId === businessId)) await removeOfflineEdit(userId, old.id);
+  const superseded = entries.filter(e => e.recordId === recordId && e.businessId === businessId);
   const id = crypto.randomUUID(), path = `/v2/businesses/${businessId}/formalizations/${recordId}`;
   const data = Object.fromEntries(
     (['companyName', 'activity', 'address'] as const).map(k => [k, values[k].trim().slice(0, k === 'activity' ? 400 : 150)])
   ) as Record<string, unknown>;
   const edit: OfflineEdit = { id, userId, businessId, recordId, method: 'PATCH', path,
     body: { data, expectedRevision }, at: Date.now() };
+  // Persist the replacement first: never discard the earlier unsent draft on quota/crypto errors.
   await saveOfflineEdit(userId, edit);
+  for (const old of superseded) await removeOfflineEdit(userId, old.id);
 }
 export function isSafeOfflineEdit(edit: OfflineEdit, userId: string): boolean {
   if (edit.userId !== userId || edit.method !== 'PATCH' || !edit.id || edit.uncertain) return false;
