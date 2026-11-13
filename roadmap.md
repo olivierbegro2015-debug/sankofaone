@@ -452,3 +452,13 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Langue choisie respectée partout : un client francophone ou arabophone dans un pays anglophone/lusophone voit tout dans sa langue (pages pays comprises)
 - [x] Accélérer le chargement des pages
 - [x] Protéger le code source au maximum (pas de cartes de code publiées, rien de secret côté navigateur)
+
+## Cahier V5.4 « Offline-first » (correctif, non publié)
+- [x] Lot 0 : audit de l'existant (docs/V54_AUDIT.md)
+- [x] Lot 1 : plus de pages privées en cache, plus de rejeu automatique, coffre chiffré par compte, écran de secours /offline.html, synchronisation manuelle avec contrôle serveur et conflits
+- [x] Lot 2 : abonnement rattaché à l'entreprise payée ; entreprenant jamais facturé
+- [x] Lot 3 : libellés honnêtes (contrôle automatique, FNE, contrats non validés)
+- [x] Lot 4 : contrôle de version sur les modifications du dossier express
+- [ ] Test réel sur un téléphone Samsung (A-series) et Android Go — appareil physique nécessaire
+- [ ] Branche GitHub « sankofa-v5-4-corrections-offline-first » de ChatGPT : non accessible (dépôt privé, accès GitHub refusé)
+- [ ] Publication : sur décision d'Olivier uniquement
