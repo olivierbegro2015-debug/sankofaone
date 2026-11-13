@@ -5,7 +5,8 @@
 .sim-verdict-main { position: relative; min-width: 0; display: grid; gap: 8px; }
 .sim-verdict-eyebrow { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 11.5px; font-weight: 800; letter-spacing: 1.3px; text-transform: uppercase; opacity: .92; }
 .sim-verdict-title { margin: 0; font-family: var(--one-font-heading); font-size: clamp(1.55rem, 3.2vw, 2.3rem); font-weight: 800; line-height: 1.15; letter-spacing: -.03em; color: inherit; }
-.sim-verdict-title em { font-style: normal; padding: 0 .28em; border-radius: 10px; background: color-mix(in oklab, var(--c5-on-accent) 22%, transparent); }
+.sim-verdict-title em { font-style: normal; }
+.sim-verdict-title em.sim-code { display: inline-block; padding: 0 .28em; border-radius: 10px; background: color-mix(in oklab, var(--c5-on-accent) 22%, transparent); }
 .sim-verdict-name { margin: 0; font-size: 15px; font-weight: 600; opacity: .95; }
 .sim-verdict-meta { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .sim-verdict-meta li { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: color-mix(in oklab, var(--c5-ink) 18%, transparent); border: 1px solid color-mix(in oklab, var(--c5-on-accent) 30%, transparent); }
@@ -60,6 +61,7 @@
 .sim-pro svg { color: var(--c5-a2); }
 .sim-con svg { color: var(--c5-accent); }
 
+@media (min-width: 1081px) { .sim-fees { position: sticky; top: 92px; } }
 @media (prefers-reduced-motion: reduce) { .sim-form { transition: none; } .sim-form:hover { transform: none; } }
 @media (max-width: 640px) {
   .sim-verdict { padding: 22px 20px 28px; border-radius: 18px; gap: 14px; }

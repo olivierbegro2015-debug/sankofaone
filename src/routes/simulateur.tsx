@@ -127,7 +127,7 @@ function Simulator() {
       <section className="sim-verdict" aria-labelledby="sim-verdict-title">
         <div className="sim-verdict-main">
           <p className="sim-verdict-eyebrow"><Sparkles size={14} aria-hidden />{L('Orientation juridique')}</p>
-          <h1 id="sim-verdict-title" className="sim-verdict-title">{w.suggested} <em>{ohada ? result.recommended : national.create}</em></h1>
+          <h1 id="sim-verdict-title" className="sim-verdict-title">{w.suggested} {ohada ? <em className="sim-code">{result.recommended}</em> : <em>{national.create}</em>}</h1>
           {ohada && recommendedForm && <p className="sim-verdict-name">{L(recommendedForm.name)} · {L(recommendedForm.who)}</p>}
           <ul className="sim-verdict-meta">
             <li><FlagImage code={selectedCountry} className="sim-verdict-flag" eager />{countryPack(selectedCountry)?.name}</li>
