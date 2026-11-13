@@ -22,12 +22,16 @@ User-agent: OAI-SearchBot
 Allow: /
 Disallow: /api/
 
+# Gemini (Google) : peut lire et citer les pages publiques
+User-agent: Google-Extended
+Allow: /
+Disallow: /api/
+
 # Robots d'IA (entraînement) et aspirateurs de sites : interdits
 User-agent: GPTBot
 User-agent: ClaudeBot
 User-agent: Claude-Web
 User-agent: anthropic-ai
-User-agent: Google-Extended
 User-agent: Applebot-Extended
 User-agent: PerplexityBot
 User-agent: CCBot
