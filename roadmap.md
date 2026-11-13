@@ -5,6 +5,9 @@
 - [x] Version mobile : choix de langue visible sur téléphone, bloc pays sans débordement.
 - [x] « Aujourd’hui, tu veux… » et ses 3 cartes en arabe dans les pays arabophones (corrigé ici ; visible sur sankofaone.com après publication).
 - [ ] Connexion WhatsApp Business : reportée par Olivier.
+- [ ] Connexion par code e-mail : un seul champ compact à 6 chiffres, plus de « SMS bientôt ».
+- [ ] Image d’accueil propre à chaque pays (personnage originaire du pays), sauf Côte d’Ivoire.
+- [ ] Outils ChatGPT (ChatGPT-User, OAI-SearchBot) : autorisés sur les pages publiques, bloqués sur /api, /lovable et pages privées ; GPTBot reste interdit ; tests ; ne pas publier avant vérification.
 
 ## Cahier V5.3 — Neuromarketing éthique et UX comportementale — 12 novembre
 - [x] Suggestions adaptées (SANKOFA ADAPT) : choix facultatif dans Mes données, affichage standard par défaut, raison visible, reprise de brouillon plafonnée.
