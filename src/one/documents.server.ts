@@ -282,22 +282,21 @@ async function storeDraftPdf(db: SupabaseClient<any>, business: Business, o: { h
   const pages = pdf.getPages();
   pages.forEach((p, i) => p.drawText(clean(`${o.footer} - page ${i + 1}/${pages.length}`), { x: M, y: 30, size: 7.5, font, color: MUTED }));
   const content = new Uint8Array(await pdf.save()); const checksum = await sha(content);
-  const name = `${o.heading} — ${o.title}`.slice(0, 170) + '.pdf'; const storagePath = `${business.id}/${id}`;
-  const up = await db.storage.from('documents').upload(storagePath, content, { contentType: 'application/pdf', upsert: false });
-  if (up.error) throw new Error(`storage: ${up.error.message}`);
-  const { data: last } = await db.from('documents').select('version').eq('business_id', business.id).eq('name', name).order('version', { ascending: false }).limit(1).maybeSingle();
-  const { error } = await db.from('documents').insert({ id, business_id: business.id, name, category: o.category, mime_type: 'application/pdf', size: content.length, checksum, version: Number((last as any)?.version ?? 0) + 1, storage_path: storagePath });
-  if (error) throw new Error(`documents: ${error.message}`);
-  // Version Word modifiable, même contenu, enregistrée à côté du PDF.
+  const name = `${o.heading} — ${o.title}`.slice(0, 170) + '.pdf';
+  // Version Word modifiable, même contenu, enregistrée à côté du PDF ; les deux fichiers partent en même temps.
   const { buildDraftDocx } = await import('./draftDocx.server');
   const docx = buildDraftDocx({ heading: o.heading, title: o.title, meta: [`${o.version} · Références : ${o.refs}`, 'Statut : PROJET — NON VALIDÉ, NON SIGNABLE EN L’ÉTAT'], sections: o.sections,
     closing: [`Fait à ${business.city || 'Abidjan'}, le ____________`, ...o.signers.map(s => `${s} : ______________________`)], footer: o.footer });
   const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
   const wid = crypto.randomUUID(); const wname = name.replace(/\.pdf$/, '.docx');
-  const wup = await db.storage.from('documents').upload(`${business.id}/${wid}`, docx, { contentType: DOCX, upsert: false });
-  if (wup.error) throw new Error(`storage: ${wup.error.message}`);
-  const { error: werr } = await db.from('documents').insert({ id: wid, business_id: business.id, name: wname, category: o.category, mime_type: DOCX, size: docx.length, checksum: await sha(docx), version: Number((last as any)?.version ?? 0) + 1, storage_path: `${business.id}/${wid}` });
-  if (werr) throw new Error(`documents: ${werr.message}`);
+  // version: placeholder, allocated by the documents_version_serial trigger.
+  const store = async (fid: string, fname: string, bytes: Uint8Array, mime: string, sum: string) => {
+    const up = await db.storage.from('documents').upload(`${business.id}/${fid}`, bytes, { contentType: mime, upsert: false });
+    if (up.error) throw new Error(`storage: ${up.error.message}`);
+    const { error } = await db.from('documents').insert({ id: fid, business_id: business.id, name: fname, category: o.category, mime_type: mime, size: bytes.length, checksum: sum, version: 1, storage_path: `${business.id}/${fid}` });
+    if (error) throw new Error(`documents: ${error.message}`);
+  };
+  await Promise.all([store(id, name, content, 'application/pdf', checksum), sha(docx).then(sum => store(wid, wname, docx, DOCX, sum))]);
   return id;
 }
 
