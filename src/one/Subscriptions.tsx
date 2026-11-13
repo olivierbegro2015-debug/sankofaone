@@ -46,6 +46,7 @@ export function Subscriptions({ country = 'CI', businessId }: { country?: string
 
   async function subscribe(product: 'TPE' | 'PME') {
     setBusy(product); setMsg('');
+    if (typeof navigator !== 'undefined' && !navigator.onLine) { setMsg(L('Pas de connexion : aucun paiement n’a été lancé. Réessaie une fois connecté.')); return; }
     try { const r = await pay({ data: { product, businessId } }); if (r.ok) window.location.href = r.url; else setMsg(r.message); }
     catch { setMsg(L('Paiement impossible pour le moment. Réessaie.')); }
     finally { setBusy(null); }
