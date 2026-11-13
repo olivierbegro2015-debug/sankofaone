@@ -170,7 +170,7 @@ export async function storeOfflineSnapshot(userId: string, path: string, data: u
       }).map(r => {
         const v = r as Record<string, unknown>;
         const d = v['data'] && typeof v['data'] === 'object' ? v['data'] as Record<string, unknown> : {};
-        return { id: v['id'], businessId: v['business']Id, kind: 'formalizations', title: v['title'],
+        return { id: v['id'], businessId: v['businessId'], kind: 'formalizations', title: v['title'],
           status: 'DRAFT', createdAt: v['createdAt'], updatedAt: v['updatedAt'], revision: v['revision'],
           data: { companyName: typeof d['companyName'] === 'string' ? d['companyName'] : '',
             activity: typeof d['activity'] === 'string' ? d['activity'] : '',
