@@ -41,7 +41,7 @@ export interface DjeliDeps {
   /** Client service pour la trace uniquement. */
   adminDb: Db;
   guard: () => Promise<string | null>;
-  model: (instructions: string, input: string) => Promise<{ text: string; inputTokens?: number; outputTokens?: number }>;
+  model: (instructions: string, input: string) => Promise<{ text: string; inputTokens?: number | undefined; outputTokens?: number | undefined }>;
   systemPrompt: (lang: string, country: string) => string;
   now?: () => number;
 }
