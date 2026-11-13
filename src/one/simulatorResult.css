@@ -61,7 +61,7 @@
 .sim-pro svg { color: var(--c5-a2); }
 .sim-con svg { color: var(--c5-accent); }
 
-@media (min-width: 1081px) { .sim-fees { position: sticky; top: 92px; } }
+@media (min-width: 1101px) { .sim-fees { position: sticky; top: 92px; } }
 @media (prefers-reduced-motion: reduce) { .sim-form { transition: none; } .sim-form:hover { transform: none; } }
 @media (max-width: 640px) {
   .sim-verdict { padding: 22px 20px 28px; border-radius: 18px; gap: 14px; }
