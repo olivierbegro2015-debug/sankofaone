@@ -194,7 +194,11 @@ describe('production, review and export rules', () => {
 
 describe('regeneration, failures, reviews and manual links through the engine', () => {
   const rec = () => tables['records']!.find(r => r.id === uuid(5))!;
-  beforeEach(() => { Object.assign(rec(), { status: 'IN_REVIEW', revision: 2, data: { companyName: 'TEST', legalForm: 'SARL' } }); });
+  beforeEach(() => {
+    Object.assign(rec(), { status: 'IN_REVIEW', revision: 2, data: { companyName: 'TEST', legalForm: 'SARL' } });
+    // Fichiers que les générateurs simulés « produisent » (ids déterministes), enregistrés avec leur empreinte.
+    for (const n of [1, 2, 3]) for (const [p, name] of [['pdf', 'Dossier — CI 4.pdf'], ['pack', 'Statuts — CI 4.pdf'], ['lib', 'Liste — CI 4.docx']]) tables['documents']!.push({ id: `${p}-${n}`, business_id: 'ci', name, category: 'Formalisation', mime_type: 'application/pdf', version: n + 1, checksum: 'c'.repeat(64), created_at: `2026-11-1${n}` });
+  });
   it('produces a new version once, then refuses to duplicate for unchanged data', async () => {
     const ci = staff('CI');
     await expect(ci.handle('POST', `/v2/admin/formalization-documents/${uuid(5)}/generation`, {})).rejects.toMatchObject({ code: 'CONFIRMATION_REQUIRED' });
@@ -226,7 +230,6 @@ describe('regeneration, failures, reviews and manual links through the engine', 
   });
   it('the regenerating admin cannot approve the draft; a second admin can, with name and version kept', async () => {
     await staff('CI', 'agent').handle('POST', `/v2/admin/formalization-documents/${uuid(5)}/generation`, { confirm: true });
-    tables['documents']!.push({ id: 'pdf-1', business_id: 'ci', name: 'Dossier — CI 4.pdf', category: 'Formalisation', mime_type: 'application/pdf', version: 2, checksum: 'c'.repeat(64), created_at: '2026-11-13' });
     const body = { documentId: 'pdf-1', decision: 'APPROVED_INTERNAL', comment: 'Relu, conforme au modèle' };
     await expect(staff('CI', 'agent').handle('POST', `/v2/admin/formalization-documents/${uuid(5)}/review`, body)).rejects.toMatchObject({ code: 'INVALID_REVIEW' });
     await staff('CI', 'juriste').handle('POST', `/v2/admin/formalization-documents/${uuid(5)}/review`, body);
