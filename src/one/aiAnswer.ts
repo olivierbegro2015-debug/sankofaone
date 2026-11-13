@@ -8,7 +8,7 @@ export const UNCERTAINTY_NOTICE = 'Aucune source officielle enregistrée pour ce
 export const TO_CONFIRM_NOTICE = 'Certaines sources sont marquées « à confirmer » : vérifie les montants et pièces auprès de l’organisme officiel avant d’agir.';
 
 /** Identifiants officiels au format RCCM (CI-ABJ-2026-B-12345, CI-ABJ-03-2026-B12-00123…) ou annoncés comme numéro RCCM / DFE / IDU / NCC. */
-const OFFICIAL_NUMBER = /\b[A-Z]{2}-[A-Z]{2,4}-(?:\d{2}-)?\d{4}-[A-Z]\d{0,2}-?\d{3,6}\b|\b(?:RCCM|DFE|IDU|NCC|compte contribuable)\s*(?:n[°o]\.?|num[ée]ro|:)?\s*[:#]?\s*[A-Z0-9][A-Z0-9 \-/]{4,}[A-Z0-9]/gi;
+const OFFICIAL_NUMBER = /\b[A-Z]{2}-[A-Z]{2,4}-(?:\d{2}-)?\d{4}-[A-Z]\d{0,2}-?\d{3,6}\b|\b(?:RCCM|DFE|IDU|NCC|compte contribuable)\s*(?:n[°o]\.?|num[ée]ro|:)?\s*[:#]?\s*(?=[A-Z\-/]*\d)[A-Z0-9][A-Z0-9\-/]{4,}[A-Z0-9]/gi;
 export const REDACTED = '[numéro non vérifié retiré]';
 
 export interface FinalAnswer { text: string; sources: Pick<LegalSource, 'id' | 'title' | 'authority' | 'url' | 'checkedOn' | 'status'>[]; uncertainty: boolean; redactions: number; notice: string | null }

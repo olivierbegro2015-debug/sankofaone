@@ -36,7 +36,7 @@ const REFUSALS: [Refusal, RegExp[]][] = [
 ];
 
 const INTENTS: [Intent, RegExp[], SourceTopic[]][] = [
-  ['DOSSIER', [/\b(mon|ma|mes|notre) (dossier|demande|formalisation|creation)\b.{0,40}\b(ou en est|avance|statut|etat|suivi|bloque|manque)|\b(suivre|suivi de) (mon|ma) (dossier|demande)\b|\b(pieces?|documents?) (qui )?(manque|manquent|manquantes?)\b/], ['creation']],
+  ['DOSSIER', [/\bou en (est|sont) (mon|ma|mes|notre) (dossier|dossiers|demande|formalisation|creation)\b|\b(mon|ma|mes|notre) (dossier|demande|formalisation|creation)\b.{0,40}\b(ou en est|avance|statut|etat|suivi|bloque|manque)|\b(suivre|suivi de) (mon|ma) (dossier|demande)\b|\b(pieces?|documents?) (qui )?(manque|manquent|manquantes?)\b/], ['creation']],
   ['PRICING', [/\b(prix|tarif|tarifs|combien (ca )?coute|cout|couts|frais|honoraires|abonnement|fcfa|montant a payer)\b/], ['tarifs', 'creation']],
   ['TAX', [/\b(impot|impots|fiscal|fiscale|fiscalite|tva|dgi|dfe|patente|declaration fiscale|taxe|taxes|bic|is\b|tee|e-impots|fne|timbre|timbres|retenue a la source)\b/], ['fiscal']],
   ['ACCOUNTING', [/\b(comptab\w*|syscohada|bilan|etats financiers|grand livre|ecriture comptable|plan comptable|amortissement|ohada comptable)\b/], ['comptable']],
