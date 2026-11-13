@@ -46,7 +46,7 @@ export async function sendWhatsAppText(to: string, body: string): Promise<SendRe
   const version = /^v\d{1,3}\.\d$/.test(process.env['WHATSAPP_GRAPH_VERSION'] ?? '') ? process.env['WHATSAPP_GRAPH_VERSION']! : DEFAULT_GRAPH_VERSION;
   try {
     const res = await fetch(`https://graph.facebook.com/${version}/${phoneId}/messages`, {
-      method: 'POST',
+      method: 'POST', signal: AbortSignal.timeout(8000),
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ messaging_product: 'whatsapp', recipient_type: 'individual', to, type: 'text', text: { preview_url: false, body: body.slice(0, 4000) } }),
     });
@@ -61,6 +61,22 @@ export async function sendWhatsAppText(to: string, body: string): Promise<SendRe
   } catch {
     return { sent: false, code: 'NETWORK' };
   }
+}
+
+/** Read receipt (blue ticks) for an inbound message the assistant answers. Best effort: never blocks the reply. */
+export async function markWhatsAppRead(messageId: string): Promise<boolean> {
+  const token = process.env['WHATSAPP_ACCESS_TOKEN'];
+  const phoneId = process.env['WHATSAPP_PHONE_NUMBER_ID'];
+  if (!token || !phoneId || !/^[0-9]{5,30}$/.test(phoneId) || !/^[A-Za-z0-9._=:-]{1,200}$/.test(messageId)) return false;
+  try {
+    const res = await fetch(`https://graph.facebook.com/${graphVersion()}/${phoneId}/messages`, {
+      method: 'POST', signal: AbortSignal.timeout(5000),
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messaging_product: 'whatsapp', status: 'read', message_id: messageId }),
+    });
+    await res.text();
+    return res.ok;
+  } catch { return false; }
 }
 
 /** Business-initiated alert through an approved Meta UTILITY template (see whatsappAlerts.ts). Returns the provider message id. */
@@ -205,7 +221,7 @@ async function handleMessage(db: Db, m: IncomingMessage) {
   await finishEvent(db, 'message', id, 'reply_pending');
   const body = replies.filter(Boolean).join('\n\n');
   if (!body) return;
-  const sent = await sendWhatsAppText(wa, body);
+  const [sent] = await Promise.all([sendWhatsAppText(wa, body), markWhatsAppRead(id)]);
   await finishEvent(db, 'message', id, sent.sent ? 'replied' : 'reply_not_sent', sent.sent ? null : sent.code).catch(() => {});
 }
 
