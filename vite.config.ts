@@ -25,11 +25,15 @@ export default defineConfig({
         devOptions: { enabled: false },
         filename: "sw.js",
         workbox: {
-          globPatterns: ["**/*.{js,css,woff2,png,jpg,svg,webmanifest}"],
+          globPatterns: ["**/*.{js,css,woff2,png,jpg,svg,webmanifest}", "offline.html"],
+          // V5.4 : supprime les caches des anciennes versions (dont les pages privées mises en cache par la V5.3).
+          cleanupOutdatedCaches: true,
           navigateFallback: null,
           maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
           runtimeCaching: [
-            { urlPattern: ({ request, url }) => request.mode === "navigate" && !url.pathname.startsWith("/~oauth"), handler: "NetworkFirst", options: { cacheName: "pages", networkTimeoutSeconds: 4 } },
+            // V5.4 : aucune page HTML n'est mise en cache (elles peuvent contenir des données privées). Sans réseau,
+            // on affiche l'écran anonyme /offline.html qui ouvre seulement le coffre chiffré.
+            { urlPattern: ({ request, url }) => request.mode === "navigate" && !url.pathname.startsWith("/~oauth"), handler: "NetworkOnly", options: { precacheFallback: { fallbackURL: "/offline.html" } } },
             { urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith("/assets/"), handler: "CacheFirst", options: { cacheName: "assets", expiration: { maxEntries: 200 } } },
           ],
         },
