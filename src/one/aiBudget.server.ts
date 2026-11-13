@@ -33,8 +33,18 @@ export async function guardAi(context: { userId: string; claims?: unknown }, fea
   return null;
 }
 
-/** Public translations of server-fixed texts: shared persistent cache, then the platform-wide daily budget. */
-export async function sharedTranslation<T>(key: string, produce: () => Promise<T | null>): Promise<T | null> {
+const inflight = new Map<string, Promise<unknown>>();
+/** Public translations of server-fixed texts: shared persistent cache, then the platform-wide daily budget.
+ *  Identical simultaneous requests share one model call (IA-0 audit: paired duplicate calls observed). */
+export function sharedTranslation<T>(key: string, produce: () => Promise<T | null>): Promise<T | null> {
+  const k = key.slice(0, 100);
+  const running = inflight.get(k);
+  if (running) return running as Promise<T | null>;
+  const p = sharedTranslationOnce(k, produce).finally(() => inflight.delete(k));
+  inflight.set(k, p);
+  return p;
+}
+async function sharedTranslationOnce<T>(key: string, produce: () => Promise<T | null>): Promise<T | null> {
   const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
   const { data } = await supabaseAdmin.from('translation_cache').select('content').eq('cache_key', key.slice(0, 100)).maybeSingle();
   if (data) return data.content as T;
