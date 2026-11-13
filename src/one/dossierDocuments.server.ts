@@ -14,6 +14,11 @@ async function rows<T = Row[]>(p: PromiseLike<{ data: unknown; error: { message:
   if (r.error) throw new Error(r.error.message);
   return { data: (r.data ?? []) as T, count: Number(r.count ?? 0) };
 }
+async function one(p: PromiseLike<{ data: unknown; error: { message: string } | null }>): Promise<{ data: Row | null }> {
+  const r = await p;
+  if (r.error) throw new Error(r.error.message);
+  return { data: (r.data ?? null) as Row | null };
+}
 const toDoc = (d: Row) => ({ id: d.id, businessId: d.business_id, name: d.name, category: d.category, mimeType: d.mime_type, size: d.size, checksum: d.checksum, version: d.version, createdAt: d.created_at });
 const toLink = (l: Row): DossierLink => ({ documentId: l.document_id, role: l.role, source: l.link_source, field: l.field ?? '', createdAt: l.created_at });
 
@@ -72,9 +77,9 @@ export async function listFormalizationDossiers(db: Db, scope: AdminScope, q: Do
 
 /** One dossier with its business, every link and every document of the business (for pieces still to attach). */
 export async function dossierDocumentDetail(db: Db, scope: AdminScope, recordId: string) {
-  const { data: record } = await rows<Row | null>(db.from('records').select('*').eq('id', recordId).eq('kind', 'formalizations').maybeSingle());
+  const { data: record } = await one(db.from('records').select('*').eq('id', recordId).eq('kind', 'formalizations').maybeSingle());
   if (!record) return null;
-  const { data: business } = await rows<Row | null>(db.from('businesses').select('*').eq('id', record.business_id).maybeSingle());
+  const { data: business } = await one(db.from('businesses').select('*').eq('id', record.business_id).maybeSingle());
   if (!business || (!scope.global && !scope.countries.includes(business.country))) throw new ScopeError('Ce dossier relève d’un autre pays.');
   const [{ data: links }, { data: docs }, { data: jobs }, { data: reviews }] = await Promise.all([
     rows(db.from('record_documents').select('document_id, role, link_source, field, created_at').eq('record_id', recordId)),
@@ -106,17 +111,17 @@ const nowIso = () => new Date().toISOString();
  */
 export async function startGenerationJob(db: Db, o: { businessId: string; recordId: string; revision: number; trigger: 'SUBMISSION' | 'REGENERATION'; inputHash: string; requestedBy: string }) {
   const key = `${o.trigger}:${o.recordId}:${o.revision}:${o.inputHash}:${GENERATOR_VERSION}`;
-  const { data: existing } = await rows<Row | null>(db.from('document_generation_jobs').select('*').eq('idempotency_key', key).maybeSingle());
+  const { data: existing } = await one(db.from('document_generation_jobs').select('*').eq('idempotency_key', key).maybeSingle());
   const decision = jobDecision(existing ? { state: existing.state, updatedAt: existing.updated_at } : null);
   if (decision === 'REUSE') return { kind: 'REUSE' as const, job: toJob(existing) };
   if (decision === 'BUSY') return { kind: 'BUSY' as const, job: toJob(existing) };
   if (decision === 'WAIT') return { kind: 'WAIT' as const, job: toJob(existing) };
   if (existing) {
-    const { data: job } = await rows<Row | null>(db.from('document_generation_jobs').update({ state: 'PROCESSING', attempts: Number(existing.attempts) + 1, error_code: null, error_message: null, started_at: nowIso(), updated_at: nowIso() }).eq('id', existing.id).eq('state', existing.state).select('*').maybeSingle());
+    const { data: job } = await one(db.from('document_generation_jobs').update({ state: 'PROCESSING', attempts: Number(existing.attempts) + 1, error_code: null, error_message: null, started_at: nowIso(), updated_at: nowIso() }).eq('id', existing.id).eq('state', existing.state).select('*').maybeSingle());
     if (!job) return { kind: 'BUSY' as const, job: toJob(existing) };
     return { kind: 'RUN' as const, job: toJob(job) };
   }
-  const { data: job } = await rows<Row>(db.from('document_generation_jobs').insert({ business_id: o.businessId, record_id: o.recordId, trigger: o.trigger, idempotency_key: key, input_hash: o.inputHash, generator_version: GENERATOR_VERSION, record_revision: o.revision, state: 'PROCESSING', attempts: 1, requested_by: o.requestedBy, started_at: nowIso() }).select('*').single());
+  const { data: job } = await one(db.from('document_generation_jobs').insert({ business_id: o.businessId, record_id: o.recordId, trigger: o.trigger, idempotency_key: key, input_hash: o.inputHash, generator_version: GENERATOR_VERSION, record_revision: o.revision, state: 'PROCESSING', attempts: 1, requested_by: o.requestedBy, started_at: nowIso() }).select('*').single());
   return { kind: 'RUN' as const, job: toJob(job) };
 }
 export async function jobGenerated(db: Db, jobId: string, documentIds: string[]) {
@@ -140,10 +145,10 @@ export async function jobVerifyAndComplete(db: Db, jobId: string, businessId: st
 
 /** Explicit staff attachment of an unassigned document (same business, journaled by the caller). */
 export async function linkDocumentManually(db: Db, scope: AdminScope, o: { documentId: string; recordId: string; note: string; actorId: string }) {
-  const { data: doc } = await rows<Row | null>(db.from('documents').select('id, business_id, category').eq('id', o.documentId).maybeSingle());
-  const { data: record } = await rows<Row | null>(db.from('records').select('id, business_id, kind').eq('id', o.recordId).maybeSingle());
+  const { data: doc } = await one(db.from('documents').select('id, business_id, category').eq('id', o.documentId).maybeSingle());
+  const { data: record } = await one(db.from('records').select('id, business_id, kind').eq('id', o.recordId).maybeSingle());
   if (!doc || !record || record.kind !== 'formalizations') return { error: 'NOT_FOUND' as const };
-  const { data: business } = await rows<Row | null>(db.from('businesses').select('country').eq('id', doc.business_id).maybeSingle());
+  const { data: business } = await one(db.from('businesses').select('country').eq('id', doc.business_id).maybeSingle());
   if (!business || (!scope.global && !scope.countries.includes(business.country))) throw new ScopeError('Ce document relève d’un autre pays.');
   if (record.business_id !== doc.business_id) return { error: 'OTHER_BUSINESS' as const };
   const { data: already } = await rows(db.from('record_documents').select('id').eq('document_id', o.documentId).limit(1));

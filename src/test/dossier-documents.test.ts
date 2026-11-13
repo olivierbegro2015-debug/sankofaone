@@ -91,7 +91,7 @@ function database(admin: boolean) {
     },
   };
 }
-const staff = (scope: string, id = 'staff') => { tables['admin_scopes'] = [{ user_id: id, scope }]; return createEngine(database(true) as never, { id, name: `Staff ${id}`, email: 's@example.com' }); };
+const staff = (scope: string, id = 'staff') => { tables['admin_scopes'] = [...(tables['admin_scopes'] ?? []).filter(r => r.user_id !== id), { user_id: id, scope }]; return createEngine(database(true) as never, { id, name: `Staff ${id}`, email: 's@example.com' }); };
 beforeEach(() => {
   tables = {
     businesses: [{ id: 'ci', name: 'TEST CI', country: 'CI', legal_form: 'SARL', city: 'Abidjan', activity: 'Conseil' }, { id: 'sn', name: 'TEST SN', country: 'SN', legal_form: 'SARL' }],
@@ -200,7 +200,6 @@ describe('regeneration, failures, reviews and manual links through the engine', 
     await expect(ci.handle('POST', `/v2/admin/formalization-documents/${uuid(5)}/generation`, {})).rejects.toMatchObject({ code: 'CONFIRMATION_REQUIRED' });
     const first = await ci.handle('POST', `/v2/admin/formalization-documents/${uuid(5)}/generation`, { confirm: true }) as any;
     expect(first).toMatchObject({ unchanged: false, created: 3 });
-    console.log('JOBS', JSON.stringify(Object.keys(tables)), JSON.stringify(tables['document_generation_jobs']));
     expect(tables['document_generation_jobs']![0]).toMatchObject({ state: 'COMPLETED', trigger: 'REGENERATION', document_ids: ['pdf-1', 'pack-1', 'lib-1'] });
     expect(tables['record_documents']!.filter(l => l.record_id === uuid(5) && l.link_source === 'GENERATION')).toHaveLength(3);
     const again = await ci.handle('POST', `/v2/admin/formalization-documents/${uuid(5)}/generation`, { confirm: true }) as any;
@@ -223,7 +222,7 @@ describe('regeneration, failures, reviews and manual links through the engine', 
   it('refuses regeneration of a draft and of another country', async () => {
     rec().status = 'DRAFT';
     await expect(staff('CI').handle('POST', `/v2/admin/formalization-documents/${uuid(5)}/generation`, { confirm: true })).rejects.toMatchObject({ code: 'INVALID_STATUS' });
-    await expect(staff('SN').handle('POST', `/v2/admin/formalization-documents/${uuid(5)}/generation`, { confirm: true })).rejects.toMatchObject({ status: 403 });
+    await expect(staff('SN', 'sn-admin').handle('POST', `/v2/admin/formalization-documents/${uuid(5)}/generation`, { confirm: true })).rejects.toMatchObject({ status: 403 });
   });
   it('the regenerating admin cannot approve the draft; a second admin can, with name and version kept', async () => {
     await staff('CI', 'agent').handle('POST', `/v2/admin/formalization-documents/${uuid(5)}/generation`, { confirm: true });
@@ -239,7 +238,7 @@ describe('regeneration, failures, reviews and manual links through the engine', 
     const path = '/v2/admin/formalization-documents/unlinked/d-free/link';
     await expect(ci.handle('POST', path, { recordId: uuid(1), note: 'vérifié' })).rejects.toMatchObject({ code: 'CONFIRMATION_REQUIRED' });
     await expect(ci.handle('POST', path, { recordId: uuid(99), note: 'vérifié', confirm: true })).rejects.toMatchObject({ code: 'OTHER_BUSINESS' });
-    await expect(staff('SN').handle('POST', path, { recordId: uuid(1), note: 'vérifié', confirm: true })).rejects.toMatchObject({ status: 403 });
+    await expect(staff('SN', 'sn-admin').handle('POST', path, { recordId: uuid(1), note: 'vérifié', confirm: true })).rejects.toMatchObject({ status: 403 });
     await ci.handle('POST', path, { recordId: uuid(1), note: 'Statuts vérifiés avec le client', confirm: true });
     expect(tables['record_documents']!.find(l => l.document_id === 'd-free')).toMatchObject({ link_source: 'MANUAL', linked_by: 'staff', record_id: uuid(1) });
     expect(tables['audit']!.some(a => a.action === 'DOCUMENT_LINKED_BY_STAFF' && a.target_id === 'd-free')).toBe(true);
