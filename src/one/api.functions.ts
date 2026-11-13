@@ -12,14 +12,17 @@ export const sankofaApi = createServerFn({ method: 'POST' })
   .handler(async ({ data, context }) => {
     const { createEngine, ApiError } = await import('./engine.server');
     try {
-      const { data: profile } = await context.supabase.from('profiles').select('name,email').eq('id', context.userId).maybeSingle();
       const rawEmail = ((context.claims as { email?: string })?.email || '') as string;
       const email = rawEmail.toLowerCase().endsWith('@whatsapp.sankofa-one.invalid') ? '' : rawEmail; // number-only accounts
-      const actor = { id: context.userId, name: profile?.name || email.split('@')[0] || 'Utilisateur', email };
-      const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
-      const { secondStepMissing } = await import('./authOtp.server');
+      const [{ supabaseAdmin }, { secondStepMissing }] = await Promise.all([import('@/integrations/supabase/client.server'), import('./authOtp.server')]);
       const sessionId = (context.claims as { session_id?: string } | undefined)?.session_id;
-      if (await secondStepMissing(supabaseAdmin, context.userId, sessionId)) return { ok: false as const, status: 428, message: 'Confirme d’abord ton code de connexion.' };
+      // Profil et contrôle du second facteur lus en parallèle : un seul aller-retour avant le moteur.
+      const [{ data: profile }, missing] = await Promise.all([
+        context.supabase.from('profiles').select('name,email').eq('id', context.userId).maybeSingle(),
+        secondStepMissing(supabaseAdmin, context.userId, sessionId),
+      ]);
+      if (missing) return { ok: false as const, status: 428, message: 'Confirme d’abord ton code de connexion.' };
+      const actor = { id: context.userId, name: profile?.name || email.split('@')[0] || 'Utilisateur', email };
       const result = await createEngine(supabaseAdmin, actor).handle(data.method, data.path, data.body);
       return { ok: true as const, result: result as any };
     } catch (error) {
