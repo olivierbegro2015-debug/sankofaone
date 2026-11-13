@@ -39,6 +39,7 @@ import { flagBand } from './flags';
 import { Subscriptions } from './Subscriptions';
 import { activePlan, moduleAllowed, companyFormed } from './payments';
 import { OfflineBar } from './OfflineBar';
+import { accountingFramework } from './accountingFramework';
 import { lockVault, saveSnapshot, unlockedFor } from './offlineVault';
 import { registerOfflineApp } from './pwa';
 import { C5Card, C5Head, C5Shell, CountryMenu, useC5Theme, type C5Nav, type C5Theme } from './v5/Shell';
@@ -215,7 +216,7 @@ export default function OneApp() {
       { icon: ArrowDownToLine, title: L('Enregistrer une dépense'), text: L('Ajoute un reçu et sa pièce justificative.'), open: () => openTool('ledger') },
       { icon: CalendarDays, title: L('Mes échéances'), text: L('Retrouve tes obligations et leurs dates.'), open: () => openTool('obligations') },
       { icon: Wallet, title: L('Ma trésorerie'), text: L('Vois tes entrées, tes sorties et ton solde.'), open: () => openTool('ledger') },
-    ], panel: [L('Fiscalis et SYSCOHADA'), L('Le calcul fiscal reste encadré par les règles nationales validées. Les déclarations officielles ne sont transmises qu’avec ta validation.')] },
+    ], panel: [L(business && accountingFramework(business.country).framework !== 'SYSCOHADA' ? 'Fiscalis' : 'Fiscalis et SYSCOHADA'), L('Le calcul fiscal reste encadré par les règles nationales validées. Les déclarations officielles ne sont transmises qu’avec ta validation.')] },
     secure: { head: [L('Sécuriser'), L('Protège ton entreprise'), L('Contrats, vie juridique et agréments, avec un niveau de vérification clair pour chaque document.')], cards: [
       { icon: FileCheck2, title: L('Contrats'), text: L('Prépare un contrat à partir d’un modèle versionné.'), open: () => openTool('contracts') },
       { icon: BookOpen, title: L('Registres de gouvernance'), text: L('Registre légal, associés et décisions.'), open: () => openTool('registry') },
