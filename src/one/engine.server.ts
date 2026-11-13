@@ -12,6 +12,7 @@ import { generateFormalizationDossier, generateKoraContract, generateCepiciPack 
 import { koraTemplate, contractError, KORA_TEMPLATES } from './kora';
 import { countryName, countryPack, requiresStaffReview } from './countries';
 import { adminScope } from './adminScope';
+import { isGenerationAction } from './dossierDocuments';
 import { intakeColumns, sanitizeIntake } from './intake';
 import { funnelReport } from './funnel';
 import { capabilityMatrix, SERVICES, SERVICE_STATE_LABEL, CHANNELS, CHANNEL_STATE_LABEL, MATRIX_VERSION } from './capabilityMatrix';
@@ -261,6 +262,42 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
   };
   const newToken = () => { const bytes = crypto.getRandomValues(new Uint8Array(32)); let bin = ''; for (const x of bytes) bin += String.fromCharCode(x); return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
   const statusFr: Record<string, string> = { DRAFT: 'Brouillon', IN_REVIEW: 'En revue', APPROVED: 'Validé en interne', PREPARED: 'Dossier préparé', OPEN: 'Ouvert', IN_PROGRESS: 'En cours', WON: 'Gagnée', LOST: 'Perdue', CLOSED: 'Clôturé', REVOKED: 'Consentement révoqué' };
+
+  /** Documents of a formalization dossier: the three families are produced at the same time (journal order kept). */
+  const produceFormalizationDocuments = async (business: Business, draft: RecordItem): Promise<{ id: string; action: string }[]> => {
+    if (business.legalForm === ENTREPRENANT_FORM) {
+      const { generateEntreprenantSummary } = await import('./documents.server');
+      return [{ id: await generateEntreprenantSummary(db, business, draft), action: 'ENTREPRENANT_SUMMARY_GENERATED' }];
+    }
+    const { autoActsCountry } = await import('./nationalLaw');
+    const { globalActsCountry } = await import('./globalLaw');
+    const tag = (action: string) => (ids: string[]) => ids.map(id => ({ id, action }));
+    const groups = await Promise.all([
+      generateFormalizationDossier(db, business, draft, actor.name).then(id => [{ id, action: 'FORMALIZATION_DOSSIER_GENERATED' }]),
+      business.country === 'CI' ? generateCepiciPack(db, business, draft).then(tag('CEPICI_DRAFT_GENERATED')) : Promise.resolve([]),
+      autoActsCountry(business.country) ? import('./libraryPack.server').then(m => m.generateLibraryPack(db, business, draft, actor.name)).then(tag('LIBRARY_DRAFT_GENERATED'))
+        : globalActsCountry(business.country) ? import('./globalPack.server').then(m => m.generateGlobalPack(db, business, draft, actor.name)).then(tag('NATIONAL_DRAFT_GENERATED'))
+        : Promise.resolve([]),
+    ]);
+    return groups.flat();
+  };
+  /** Fingerprint of what the client declared (server-owned review/proof fields excluded) + form and country. */
+  const dossierInputHash = (business: Business, title: string, d: Data) => {
+    const keys = (ALLOWED_FIELDS['formalizations'] ?? []).filter(k => k in d).sort();
+    return sha(JSON.stringify({ country: business.country, legalForm: business.legalForm, title, data: keys.map(k => [k, d[k]]) }));
+  };
+  const runTrackedGeneration = async (business: Business, draft: RecordItem, trigger: 'SUBMISSION' | 'REGENERATION', inputHash: string) => {
+    const jobs = await import('./dossierDocuments.server');
+    const start = await jobs.startGenerationJob(db, { businessId: business.id, recordId: draft.id, revision: draft.revision ?? 0, trigger, inputHash, requestedBy: actor.id });
+    if (start.kind === 'BUSY') fail(409, 'GENERATION_IN_PROGRESS', 'Les documents de ce dossier sont en cours de production. Réessaie dans un instant.');
+    if (start.kind === 'WAIT') fail(429, 'GENERATION_RETRY_LATER', 'Dernière tentative trop récente : réessaie dans 30 secondes.');
+    if (start.kind === 'REUSE') return { jobId: start.job.state === 'COMPLETED' ? null : start.job.id, reused: true, items: start.job.documentIds.map(id => ({ id, action: 'FORMALIZATION_DOCUMENT_REUSED' })) };
+    try {
+      const items = await produceFormalizationDocuments(business, draft);
+      await jobs.jobGenerated(db, start.job.id, items.map(i => i.id));
+      return { jobId: start.job.id, reused: false, items };
+    } catch (e) { await jobs.jobFailed(db, start.job.id, e); throw e; }
+  };
 
   async function handle(method: string, path: string, rawBody: unknown): Promise<unknown> {
     const parts = path.replace(/^\/v2\/?/, '').split('/').filter(Boolean);
@@ -1584,28 +1621,20 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
       if (kind === 'financing' && o.data && d.consent === true && current.data.consent !== true) { owner(business); fields.consentAt = now(); fields.consentScope = 'LOCAL_PREPARATION_ONLY'; }
       // Build documents before locking the record: failures leave an editable draft.
       const generated: { id: string; action: string }[] = [];
+      let generationJobId: string | null = null;
       const draft = { ...current, title, data: fields, status };
       if (status === 'IN_REVIEW' && current.status !== 'IN_REVIEW') {
         if (kind === 'contracts') generated.push({ id: await generateKoraContract(db, business, draft), action: 'CONTRACT_GENERATED' });
-        if (kind === 'formalizations' && business.legalForm === ENTREPRENANT_FORM) {
+        if (kind === 'formalizations') {
+          // V6.0 P1 : production suivie (job idempotent) ; une nouvelle tentative réutilise les fichiers déjà produits.
+          const entreprenant = business.legalForm === ENTREPRENANT_FORM;
+          const inputHash = await dossierInputHash(business, title, fields);
           // Timestamped, versioned recap (FR-09) + separate transmission consent (FR-10). No company act is generated.
-          Object.assign(fields, { submittedAt: now(), summaryVersion: ENTREPRENANT_SUMMARY_VERSION, summaryHash: await sha(summaryPayload(fields, business.country)), transmissionConsentAt: fields.transmissionConsent === true ? now() : null });
-          const { generateEntreprenantSummary } = await import('./documents.server');
-          generated.push({ id: await generateEntreprenantSummary(db, business, { ...draft, data: fields }), action: 'ENTREPRENANT_SUMMARY_GENERATED' });
-          generated.push({ id: current.id, action: fields.transmissionConsent === true ? 'ENTREPRENANT_TRANSMISSION_CONSENT_GIVEN' : 'ENTREPRENANT_TRANSMISSION_CONSENT_REFUSED' });
-        } else if (kind === 'formalizations') {
-          // Les trois familles de documents sont produites en même temps (ordre du journal conservé).
-          const { autoActsCountry } = await import('./nationalLaw');
-          const { globalActsCountry } = await import('./globalLaw');
-          const tag = (action: string) => (ids: string[]) => ids.map(id => ({ id, action }));
-          const groups = await Promise.all([
-            generateFormalizationDossier(db, business, draft, actor.name).then(id => [{ id, action: 'FORMALIZATION_DOSSIER_GENERATED' }]),
-            business.country === 'CI' ? generateCepiciPack(db, business, draft).then(tag('CEPICI_DRAFT_GENERATED')) : Promise.resolve([]),
-            autoActsCountry(business.country) ? import('./libraryPack.server').then(m => m.generateLibraryPack(db, business, draft, actor.name)).then(tag('LIBRARY_DRAFT_GENERATED'))
-              : globalActsCountry(business.country) ? import('./globalPack.server').then(m => m.generateGlobalPack(db, business, draft, actor.name)).then(tag('NATIONAL_DRAFT_GENERATED'))
-              : Promise.resolve([]),
-          ]);
-          generated.push(...groups.flat());
+          if (entreprenant) Object.assign(fields, { submittedAt: now(), summaryVersion: ENTREPRENANT_SUMMARY_VERSION, summaryHash: await sha(summaryPayload(fields, business.country)), transmissionConsentAt: fields.transmissionConsent === true ? now() : null });
+          const produced = await runTrackedGeneration(business, { ...draft, data: fields }, 'SUBMISSION', inputHash);
+          generationJobId = produced.jobId;
+          generated.push(...produced.items);
+          if (entreprenant) generated.push({ id: current.id, action: fields.transmissionConsent === true ? 'ENTREPRENANT_TRANSMISSION_CONSENT_GIVEN' : 'ENTREPRENANT_TRANSMISSION_CONSENT_REFUSED' });
         }
       }
       // Validation automatique (revue humaine minimale) : contrats issus d'un modèle versionné complet et factures contrôlées ; Legalis Africa contrôle a posteriori par sondage.
@@ -1628,8 +1657,9 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
       if (kind === 'formalizations' && status === 'IN_REVIEW' && current.status !== 'IN_REVIEW') {
         await auditMany(bid, generated.map(doc => ({ action: doc.action, targetId: doc.id })));
         // Lien certain dossier ↔ documents produits dans cette même requête (V6.0 P1).
-        const { linkGeneratedDocuments } = await import('./dossierDocuments.server');
+        const { linkGeneratedDocuments, jobVerifyAndComplete } = await import('./dossierDocuments.server');
         await linkGeneratedDocuments(db, bid, current.id, generated);
+        if (generationJobId) await jobVerifyAndComplete(db, generationJobId, bid, generated.filter(g => isGenerationAction(g.action)).map(g => g.id));
         const { sendDossierReceived } = await import('./email/activityEmails.server');
         await Promise.all([
           sendDossierReceived(db, business, { id: current.id, title, revision: current.revision }),
