@@ -255,7 +255,7 @@ export default function OneApp() {
     {notificationPanel}
     {error && <div className="one-error" role="alert">{error} <button onClick={() => void refresh()}>{L("Réessayer")}</button></div>}
     {space === 'countries' ? <section className="c5-panel"><C5Head eyebrow={L('54 pays africains')} title={L('Dans quel pays souhaites-tu créer ton entreprise ?')} /><div className="c5-actions"><CountryMenu country={country} /></div></section>
-    : space === 'djeli' ? <DjeliSpace country={country} name={djeliName} signedIn onIntent={t => go(t)} />
+    : space === 'djeli' ? <DjeliSpace country={country} businessId={business?.id} name={djeliName} signedIn onIntent={t => go(t)} />
     : space === 'partner' && !addingBusiness ? <><C5Head eyebrow={L('Réseau de partenaires')} title={L("Espace partenaire")} sub={L("Crée et accompagne les entreprises de tes clients avec Sankofa One.")} /><PartnerView onCreateClient={() => setAddingBusiness(true)} onOpenClient={id => { setActiveId(id); go('home'); }} /></>
     : space === 'admin' && session.isAdmin ? <Suspense fallback={<div className="c5-panel" role="status">{L('Chargement du back-office…')}</div>}><AdminView /></Suspense>
     : !business || addingBusiness ? <FirstBusiness onCreated={async id => { setAddingBusiness(false); await loadSession(); setActiveId(id); go('create'); }} />
@@ -342,7 +342,7 @@ function ThemePicker() {
   return <section className="c5-panel"><h2 className="c5-panel-title">{L('Apparence')}</h2><div className="c5-opts">{options.map(([id, label]) => <button key={id} type="button" className="c5-opt" aria-pressed={theme === id} onClick={() => setTheme(id)}>{label}</button>)}</div></section>;
 }
 
-function DjeliSpace({ country, name, signedIn, onIntent }: { country: string; name: string; signedIn: boolean; onIntent: (s: Space) => void }) {
+function DjeliSpace({ country, businessId, name, signedIn, onIntent }: { country: string; businessId?: string; name: string; signedIn: boolean; onIntent: (s: Space) => void }) {
   const intents: { title: string; text: string; to: Space }[] = [
     { title: L('Comprendre une étape'), text: L('Une explication simple de ton parcours.'), to: 'create' },
     { title: L('Préparer une facture'), text: L('Je t’aide à remplir les informations.'), to: 'manage' },
@@ -351,7 +351,7 @@ function DjeliSpace({ country, name, signedIn, onIntent }: { country: string; na
   return <>
     <C5Head eyebrow={`${name} & ${L('assistance')}`} title={L('De quoi as-tu besoin ?')} sub={L('Choisis une intention ; tu peux toujours parler à un conseiller.')} />
     <div className="c5-opts">{intents.map(i => <button key={i.title} type="button" className="c5-opt" onClick={() => onIntent(i.to)}><span>{i.title}<small>{i.text}</small></span></button>)}</div>
-    <section className="c5-panel c5-djeli-chat"><DjeliChat country={country} /></section>
+    <section className="c5-panel c5-djeli-chat"><DjeliChat country={country} businessId={businessId} /></section>
     {!signedIn && null}
   </>;
 }
