@@ -1,0 +1,18 @@
+// Pure rule: should a request for "/" be answered by an immediate redirect to the visitor's country page?
+// Only for anonymous browsers (no session hint cookie), plain "/" with no query, outside editor previews.
+const PLATFORM_COUNTRIES = new Set(['CI', 'SN', 'BJ', 'TG', 'BF', 'ML', 'NE', 'GW', 'CM', 'GA', 'CG', 'CD', 'CF', 'TD', 'GQ', 'GN', 'KM', 'MA', 'DZ', 'TN', 'LY', 'EG', 'MR', 'NG', 'GH', 'LR', 'SL', 'GM', 'CV', 'ST', 'KE', 'TZ', 'UG', 'RW', 'BI', 'ET', 'ER', 'DJ', 'SO', 'SS', 'SD', 'AO', 'ZM', 'ZW', 'MW', 'MZ', 'NA', 'BW', 'ZA', 'LS', 'SZ', 'MG', 'MU', 'SC']);
+export const PLATFORM_COUNTRY_CODES: ReadonlySet<string> = PLATFORM_COUNTRIES;
+
+const PREVIEW_HOST = /(^|\.)lovableproject(-dev)?\.com$|(^|\.)beta\.lovable\.dev$|^(id-preview|preview)(-[a-z0-9]+)?--/;
+
+export function homeRedirectTarget(input: { method: string; url: string; cookie: string | null; secFetchDest: string | null; accept: string | null; country: string | null }): string | null {
+  if (input.method !== 'GET') return null;
+  let url: URL;
+  try { url = new URL(input.url); } catch { return null; }
+  if (url.pathname !== '/' || url.search) return null;
+  if (PREVIEW_HOST.test(url.hostname) || url.hostname === 'localhost' || input.secFetchDest === 'iframe') return null;
+  if (!(input.accept ?? '').includes('text/html')) return null;
+  if (/(?:^|;\s*)sk_auth=1(?:;|$)/.test(input.cookie ?? '')) return null;
+  const c = (input.country ?? '').toUpperCase();
+  return `/pays/${(PLATFORM_COUNTRIES.has(c) ? c : 'CI').toLowerCase()}`;
+}

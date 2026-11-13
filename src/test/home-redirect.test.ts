@@ -1,0 +1,27 @@
+import { describe, expect, it } from 'vitest';
+import { COUNTRIES } from '@/one/countries';
+import { PLATFORM_COUNTRY_CODES, homeRedirectTarget } from '@/lib/homeRedirect';
+
+const base = { method: 'GET', url: 'https://sankofaone.com/', cookie: null, secFetchDest: 'document', accept: 'text/html,application/xhtml+xml', country: 'SN' };
+
+describe('home redirect', () => {
+  it('sends an anonymous visitor of "/" straight to their country page', () => {
+    expect(homeRedirectTarget(base)).toBe('/pays/sn');
+  });
+  it('falls back to Côte d’Ivoire outside the platform countries', () => {
+    expect(homeRedirectTarget({ ...base, country: 'FR' })).toBe('/pays/ci');
+    expect(homeRedirectTarget({ ...base, country: null })).toBe('/pays/ci');
+  });
+  it('never redirects a signed-in browser, a link with parameters, a preview or a non-page request', () => {
+    expect(homeRedirectTarget({ ...base, cookie: 'a=b; sk_auth=1' })).toBeNull();
+    expect(homeRedirectTarget({ ...base, url: 'https://sankofaone.com/?espace=1' })).toBeNull();
+    expect(homeRedirectTarget({ ...base, url: 'https://sankofaone.com/pays/ci' })).toBeNull();
+    expect(homeRedirectTarget({ ...base, secFetchDest: 'iframe' })).toBeNull();
+    expect(homeRedirectTarget({ ...base, url: 'https://id-preview--abc.lovable.app/' })).toBeNull();
+    expect(homeRedirectTarget({ ...base, method: 'POST' })).toBeNull();
+    expect(homeRedirectTarget({ ...base, accept: 'application/json' })).toBeNull();
+  });
+  it('knows the same 54 countries as the app', () => {
+    expect([...PLATFORM_COUNTRY_CODES].sort()).toEqual(COUNTRIES.map(c => c.code).sort());
+  });
+});
