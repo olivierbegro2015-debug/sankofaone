@@ -77,3 +77,60 @@ export function operatorChecklist(item: QueueInput): CheckItem[] {
   const first = steps.findIndex(([, d]) => !d);
   return steps.map(([label, d], i) => ({ label, state: d ? 'done' : i === first ? 'now' : 'todo' }));
 }
+
+// ---- V6.0 lot P2 : file paginée côté serveur ----
+// Le serveur lit une projection légère du périmètre (statut, pays, origine, référence officielle, date),
+// classe chaque dossier avec classify(), calcule les compteurs sur tout le périmètre, puis ne renvoie qu'une page.
+export const QUEUE_PAGE_SIZE = 20;
+/** Au-delà, la file est tronquée (signalée à l'écran) plutôt que de charger un périmètre illimité. */
+export const QUEUE_SCAN_LIMIT = 5000;
+export type QueueFilter = QueueBucket | 'ACTIVE';
+export interface QueueQuery { page: number; filter: QueueFilter; country: string | null; search: string }
+
+/** Normalise les filtres non fiables reçus du navigateur. */
+export function parseQueueQuery(input: unknown): QueueQuery {
+  const o = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>;
+  const page = Math.min(10_000, Math.max(1, Math.floor(Number(o['page'])) || 1));
+  const f = o['filter'];
+  const filter: QueueFilter = typeof f === 'string' && (BUCKET_ORDER as string[]).includes(f) ? f as QueueBucket : 'ACTIVE';
+  const c = o['country'];
+  const country = typeof c === 'string' && /^[A-Z]{2}$/.test(c) ? c : null;
+  const search = typeof o['search'] === 'string' ? (o['search'] as string).trim().slice(0, 80) : '';
+  return { page, filter, country, search };
+}
+
+export type QueueLight = QueueInput & { title: string; businessName: string };
+
+/** Référence, titre ou entreprise contiennent le texte cherché (sans accents ni casse). */
+export function queueMatches(item: Pick<QueueLight, 'id' | 'title' | 'businessName'>, search: string, reference: (id: string) => string) {
+  const norm = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  const term = norm(search.trim());
+  if (!term) return true;
+  return [reference(item.id), item.title, item.businessName].some(v => norm(v).includes(term));
+}
+
+/**
+ * Page de la file : compteurs et étapes calculés sur tout le périmètre (après recherche), tri par date de mise à jour
+ * décroissante puis identifiant, page découpée en dernier. Renvoie seulement les identifiants de la page.
+ */
+export function queuePage(items: QueueLight[], q: QueueQuery, reference: (id: string) => string, now = Date.now()) {
+  const found = items.filter(i => queueMatches(i, q.search, reference));
+  const sorted = [...found].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || a.id.localeCompare(b.id));
+  const withBucket = sorted.map(i => ({ id: i.id, bucket: classify(i, now) }));
+  const buckets = Object.fromEntries(BUCKET_ORDER.map(b => [b, withBucket.filter(x => x.bucket === b).length])) as Record<QueueBucket, number>;
+  const shown = withBucket.filter(x => q.filter === 'ACTIVE' ? x.bucket !== 'DONE' : x.bucket === q.filter);
+  const pages = Math.max(1, Math.ceil(shown.length / QUEUE_PAGE_SIZE));
+  const page = Math.min(q.page, pages);
+  return {
+    page, pageSize: QUEUE_PAGE_SIZE, total: shown.length,
+    active: withBucket.filter(x => x.bucket !== 'DONE').length,
+    buckets,
+    counters: {
+      nouveaux: buckets.TO_QUALIFY,
+      aControler: buckets.STANDARD_CHECK + buckets.INCOMPLETE,
+      exceptions: buckets.LEGAL_EXCEPTION,
+      preuves: buckets.PROOF_TO_VERIFY + buckets.AWAITING_AUTHORITY + buckets.DEPOSIT_DECLARED,
+    } satisfies QueueCounters,
+    ids: shown.slice((page - 1) * QUEUE_PAGE_SIZE, page * QUEUE_PAGE_SIZE).map(x => x.id),
+  };
+}
