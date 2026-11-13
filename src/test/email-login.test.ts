@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-type Row = Record<string, any>;
+type Row = { [k: string]: any; id?: any; nonce_hash?: any; consumed_at?: any; attempts?: any; max_attempts?: any; code_hash?: any; user_id?: any; p_email?: any; p_id?: any; p_nonce_hash?: any; p_hash?: any };
 let challenges: Row[] = [];
 const sent: { to: string; text: string }[] = [];
 const USER_ID = '11111111-1111-4111-8111-111111111111';
