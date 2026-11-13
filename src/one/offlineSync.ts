@@ -60,6 +60,7 @@ export const canonicalCommand = (c: SyncCommand) => JSON.stringify([c.operationI
 /** Après une réponse : état local suivant. Une erreur réseau ou serveur 5xx = résultat inconnu (jamais rejoué en silence). */
 export function nextSyncState(outcome: { ok: true } | { ok: false; status?: number; code?: string }): SyncState {
   if (outcome.ok) return 'SYNCED';
+  if (outcome.status === 401 || outcome.status === 428 || outcome.status === 429) return 'QUEUED'; // session ou code à refaire : rien n'a été écrit
   if (!outcome.status || outcome.status >= 500 || outcome.status === 408) return 'UNKNOWN_RESULT';
   if (outcome.status === 409 && (outcome.code === 'REVISION_CONFLICT')) return 'CONFLICT';
   if (outcome.status === 409 && outcome.code === 'OPERATION_IN_PROGRESS') return 'UNKNOWN_RESULT';
