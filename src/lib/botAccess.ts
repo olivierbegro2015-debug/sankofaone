@@ -33,6 +33,9 @@ export function botAccess(userAgent: string | null | undefined, method: string, 
   const ua = userAgent ?? '';
   const path = normalize(rawPath);
   if (path === '/robots.txt') return 'allow';
+  // Platform callbacks (/lovable/*) keep their previous exemption from the crawler list (their callers' user agents are
+  // not ours to judge); only the ChatGPT reading agents are refused there.
+  if (path === '/lovable' || path.startsWith('/lovable/')) return PUBLIC_READ_AGENTS.test(ua) ? 'deny' : 'allow';
   if (BLOCKED_AGENTS.test(ua)) return 'deny';
   if (PUBLIC_READ_AGENTS.test(ua)) {
     const m = method.toUpperCase();
