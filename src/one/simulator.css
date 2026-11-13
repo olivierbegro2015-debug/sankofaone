@@ -71,3 +71,4 @@
 .djeli-start-field{display:grid;gap:.25rem;max-width:320px;font-weight:600}
 .djeli-start-field select{padding:.5rem;border-radius:8px;background:var(--background);color:var(--foreground);border:1px solid var(--border)}
 .djeli-actions{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.5rem}
+.djeli-sources{margin-top:.5rem;font-size:.82rem;line-height:1.35;border-top:1px solid var(--border);padding-top:.4rem}.djeli-sources ol{margin:.2rem 0 .2rem 1.1rem;list-style:decimal}.djeli-sources a{text-decoration:underline}.djeli-sources small{display:block;opacity:.85}
