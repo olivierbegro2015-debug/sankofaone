@@ -29,7 +29,7 @@ export type CepiciStatus = { reference: string; status: typeof CEPICI_STATUSES[n
 export async function cepiciStatus(reference: string, env: Record<string, string | undefined> = process.env, fetcher: typeof fetch = fetch): Promise<CepiciStatus> {
   const base = env['CEPICI_API_URL'], key = env['CEPICI_API_KEY'];
   if (!base || !key) throw new Error('API CEPICI non activée : adresse et clé d’accès à renseigner.');
-  if (!/^[A-Za-z0-9._/-]{1,160}$/.test(reference)) throw new Error('Référence de dépôt invalide.');
+  if (!/^[A-Za-z0-9][A-Za-z0-9_-]*(\.[A-Za-z0-9_-]+)*$/.test(reference) || reference.length > 160) throw new Error('Référence de dépôt invalide.');
   const url = new URL(`deposits/${encodeURIComponent(reference)}`, base.endsWith('/') ? base : base + '/');
   if (url.protocol !== 'https:') throw new Error('L’API CEPICI doit être en HTTPS.');
   const res = await fetcher(url, { headers: { authorization: `Bearer ${key}`, accept: 'application/json' }, signal: AbortSignal.timeout(15_000) });
