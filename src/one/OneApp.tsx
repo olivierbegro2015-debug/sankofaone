@@ -107,7 +107,16 @@ export default function OneApp() {
   const [menu, setMenu] = useState(false);
   const [notifications, setNotifications] = useState(false);
   const [plan, setPlan] = useState<ReturnType<typeof activePlan> | undefined>(undefined);
-  useEffect(() => { void supabase.from('payments').select('product,status,created_at').in('product', ['TPE', 'PME']).eq('status', 'PAID').then(({ data }) => setPlan(session?.isAdmin ? 'PME' : activePlan(data ?? []))); }, [session?.user?.id ?? session]);
+  useEffect(() => {
+    let active = true;
+    if (!session || !activeId || offlineReadOnly) { setPlan(null); return; }
+    setPlan(undefined);
+    if (session.isAdmin) { setPlan('PME'); return; }
+    void request<{ plan: ReturnType<typeof activePlan> }>(`/v2/businesses/${activeId}/subscription`)
+      .then(result => { if (active) setPlan(result.plan); })
+      .catch(() => { if (active) setPlan(null); });
+    return () => { active = false; };
+  }, [session?.user?.id, session?.isAdmin, activeId, offlineReadOnly]);
   const [assistant, setAssistant] = useState(false);
   const [notes, setNotes] = useState<NotificationItem[]>([]);
   const revision = useRef(0);
@@ -325,7 +334,7 @@ export default function OneApp() {
         <div className="c5-cards"><C5Card icon={Clock3} title={L('Activité')} text={L('Journal horodaté de ton entreprise.')} onOpen={() => go('activity')} /><C5Card icon={Handshake} title={L('Espace partenaire')} text={L('Accompagne les entreprises de tes clients.')} onOpen={() => go('partner')} /><C5Card icon={CircleHelp} title={L('Assistance')} text={L('Experts, rendez-vous et demandes.')} onOpen={() => go('support')} /><C5Card icon={MessageCircle} title="WhatsApp" text={L('Aperçu du parcours WhatsApp Business.')} onOpen={() => { window.location.href = '/whatsapp'; }} /></div>
         <ThemePicker />
         <OfflineCenter userId={session.user.id} businessId={activeId} onSynced={() => void refresh()} />
-        <Subscriptions country={business.country} /><ReferralCard /><PublicProfileCard key={'pp'+business.id} business={business} />{business.role === 'OWNER' && <BusinessShop key={'shop'+business.id} businessId={business.id} />}<SettingsView key={activeId} session={session} business={business} connectors={current.connectors} onBusinessCreated={async id => { await loadSession(); setActiveId(id); }} onLogout={() => void logout()} /></>}
+        <Subscriptions country={business.country} businessId={business.id} /><ReferralCard /><PublicProfileCard key={'pp'+business.id} business={business} />{business.role === 'OWNER' && <BusinessShop key={'shop'+business.id} businessId={business.id} />}<SettingsView key={activeId} session={session} business={business} connectors={current.connectors} onBusinessCreated={async id => { await loadSession(); setActiveId(id); }} onLogout={() => void logout()} /></>}
       {space === 'admin' && session.isAdmin && <AdminView />}
     </>}
     {dialog && business && <RecordDialog key={`${activeId}-${dialog.kind}-${dialog.item?.id || 'new'}`} kind={dialog.kind} business={business} item={dialog.item} onClose={() => setDialog(null)} onSaved={() => { setDialog(null); void refresh(); }} />}
