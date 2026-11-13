@@ -34,3 +34,4 @@
 .csp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (prefers-reduced-motion: no-preference) { .csp-sheet { animation: csp-up .18s ease-out; } }
 @keyframes csp-up { from { transform: translateY(24px); opacity: .6; } to { transform: none; opacity: 1; } }
+.csp-search input::-webkit-search-cancel-button, .csp-search input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
