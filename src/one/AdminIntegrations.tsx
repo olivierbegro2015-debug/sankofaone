@@ -60,7 +60,7 @@ export function AdminIntegrations() {
     {error && <p role="alert" className="c5-error">{error}</p>}
     <section className="c5-panel">
       <h2 className="c5-panel-title">{L('Services extérieurs')}</h2>
-      <p className="c5-note">{L('Un service est « Branché » seulement quand ses identifiants sont enregistrés côté serveur. Les administrations restent en lien officiel tant qu’aucune convention ni documentation officielle n’existe. Pays des opérateurs de paiement : indicatifs, à confirmer par contrat.')}</p>
+      <p className="c5-note">{L('Chaque administration et partenaire financier a sa connexion prête. Un service passe « Branché » dès que son adresse et sa clé d’accès sont enregistrées côté serveur ; une réponse reçue n’est jamais une preuve officielle. Mobile Money : encaissé par JoonaPay ; pays des opérateurs indicatifs.')}</p>
       <div className="c5-actions">
         <select value={family} onChange={e => setFamily(e.target.value)} aria-label={L('Famille')}><option value="ALL">{L('Toutes les familles')}</option>{API_FAMILIES.filter(([f]) => f !== 'MOBILE').map(([f, l]) => <option key={f} value={f}>{L(l)}</option>)}</select>
         <select value={country} onChange={e => setCountry(e.target.value)} aria-label={L('Pays')}><option value="">{L('Tous les pays')}</option>{COUNTRIES.map(c => <option key={c.code} value={c.code}>{c.name}</option>)}</select>
