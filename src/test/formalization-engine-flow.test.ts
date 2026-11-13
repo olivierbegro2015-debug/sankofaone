@@ -21,6 +21,7 @@ function database(admin: boolean) {
         eq: (key: string, value: unknown) => { filters.push(row => row[key] === value); return query; },
         in: (key: string, values: unknown[]) => { filters.push(row => values.includes(row[key])); return query; },
         insert: (rows: any) => { inserted = Array.isArray(rows) ? rows : [rows]; return query; },
+        upsert: (rows: any) => { inserted = Array.isArray(rows) ? rows : [rows]; return query; },
         update: (value: any) => { update = value; return query; },
         single: async () => ({ data: run()[0], error: null }),
         maybeSingle: async () => ({ data: run()[0] ?? null, error: null }),
@@ -58,6 +59,8 @@ describe('Ivorian engine flow with explicitly fictional evidence', () => {
     await expect(client.handle('PATCH', `${path}/${created.id}`, { data: { contact: 'demain' } })).rejects.toMatchObject({ code: 'INVALID_INPUT' });
     const submitted = await client.handle('PATCH', `${path}/${created.id}`, { status: 'IN_REVIEW', data: { mandate: true, contact: '+225 07 07 07 07 07' } }) as any;
     expect(submitted.status).toBe('IN_REVIEW');
+    // Documents produits à l'envoi : rattachés à ce dossier par un lien enregistré, pas par leur nom.
+    expect(tables['record_documents']?.filter(l => l.record_id === created.id).map(l => l.document_id).sort()).toEqual(['generated-pdf', 'library-docx', 'pack-pdf']);
     const review = { businessId: bid, kind: 'formalizations', id: created.id, action: 'APPROVED', note: 'TEST revue - aucune validation réelle', source: 'https://www.cepici.gouv.ci/creation_entreprise' };
     await expect(staff.handle('POST', '/v2/admin/review', review)).rejects.toMatchObject({ code: 'HUMAN_VALIDATION_REQUIRED' });
     const approved = await staff.handle('POST', '/v2/admin/review', { ...review, nationalValidation: true }) as any;

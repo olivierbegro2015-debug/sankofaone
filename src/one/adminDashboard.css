@@ -24,3 +24,8 @@
 .adb-offers li { display: grid; grid-template-columns: 1fr auto; font-size: 14px; }
 .adb-offers small { grid-column: 1 / -1; color: var(--one-muted); }
 .adb-empty { color: var(--one-muted); font-size: 13px; }
+
+/* V6.0 P1 — onglet Documents de formalisation */
+.c5-docs-filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin: 4px 0 14px; }
+.c5-docs-filters > .c5-field { flex: 1 1 260px; margin: 0; }
+.c5-docs-filters > * { min-width: 0; }

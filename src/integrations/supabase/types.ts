@@ -1828,6 +1828,64 @@ export type Database = {
         }
         Relationships: []
       }
+      record_documents: {
+        Row: {
+          business_id: string
+          created_at: string
+          document_id: string
+          field: string
+          generation_action: string | null
+          id: string
+          link_source: string
+          record_id: string
+          role: string
+        }
+        Insert: {
+          business_id: string
+          created_at?: string
+          document_id: string
+          field?: string
+          generation_action?: string | null
+          id?: string
+          link_source: string
+          record_id: string
+          role: string
+        }
+        Update: {
+          business_id?: string
+          created_at?: string
+          document_id?: string
+          field?: string
+          generation_action?: string | null
+          id?: string
+          link_source?: string
+          record_id?: string
+          role?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "record_documents_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "record_documents_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "record_documents_record_id_fkey"
+            columns: ["record_id"]
+            isOneToOne: false
+            referencedRelation: "records"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       records: {
         Row: {
           business_id: string
