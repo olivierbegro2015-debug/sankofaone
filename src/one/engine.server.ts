@@ -810,6 +810,14 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
           throw e;
         }
       }
+      if (parts[1] === 'ai-monitor' && method === 'GET') {
+        // CDC 02 · IA-1 : indicateurs de l'assistant sur 30 jours (trace minimisée, aucun texte de conversation). Plateforme entière.
+        if (!scope.global) fail(403, 'FORBIDDEN', 'Réservé aux administrateurs globaux.');
+        const { aiStats } = await import('./aiMonitor');
+        const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
+        const rows = await q(db.from('ai_interactions').select('created_at, intent, outcome, refusal, source_ids, uncertainty, redactions, duration_ms, input_tokens, output_tokens, prompt_version, model').gte('created_at', since).order('created_at', { ascending: false }).limit(5000)) as Row[];
+        return { days: 30, truncated: rows.length >= 5000, ...aiStats(rows) };
+      }
       if (parts[1] === 'payments' && parts[2] === 'reconcile' && method === 'POST') {
         if (!scope.global) fail(403, 'FORBIDDEN', 'Réservé aux administrateurs globaux.');
         const { reconcilePendingPayments } = await import('./joonapay.server');
