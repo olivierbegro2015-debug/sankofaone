@@ -3,7 +3,7 @@ import { ArrowRight, Building2, CheckCircle2, CircleUserRound, Download, FileLoc
 import { request } from './api';
 import type { AuditItem, Business, Connector, Session } from './types';
 import './auxiliary.css';
-import { COUNTRIES, countryName } from './countries';
+import { countryName } from './countries';
 import { WhatsAppSecurityCard } from './WhatsAppSecurity';
 import { MyDataPanel } from './MyData';
 import { L, appLocale } from './appI18n';

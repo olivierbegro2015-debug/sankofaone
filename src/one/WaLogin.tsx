@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react';
 import { MessageCircle } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { L, appLocale } from './appI18n';
-import { COUNTRIES } from './countries';
 import { OTP_LENGTH, OTP_RESEND_DELAY_MS } from './authOtp';
 import { waLoginAvailability, waLoginComplete, waLoginStart, waLoginVerify } from './waLogin.functions';
 import { CountrySearchSelect } from './CountrySearchSelect';

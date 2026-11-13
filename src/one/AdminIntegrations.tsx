@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Copy, KeyRound } from 'lucide-react';
 import { request } from './api';
 import { L } from './appI18n';
-import { COUNTRIES, countryName } from './countries';
+import { countryName } from './countries';
 import { INTEGRATIONS, INTEGRATION_STATE_LABEL, type IntegrationState } from './integrations';
 import { API_BASE_PATH, API_FAMILIES, API_SCOPES, scopeLabel } from './apiAccess';
 import { Button } from '@/components/ui/button';

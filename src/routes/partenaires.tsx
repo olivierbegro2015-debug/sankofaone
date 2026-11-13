@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { AlertTriangle, BadgeCheck, Briefcase, Calculator, Check, CheckCircle2, Clock3, FileSignature, Gavel, Landmark, Mail, MessageCircle, Scale, ShieldCheck, Store, XCircle } from 'lucide-react';
 import { COMPANY } from '@/one/legal';
-import { COUNTRIES, countryName } from '@/one/countries';
+import { countryName } from '@/one/countries';
 import { request } from '@/one/api';
 import { L } from '@/one/appI18n';
 import { PARTNER_STEPS, PROFESSION_LABELS, partnerDraftErrors, type PartnerDraft } from '@/one/partnerProfessions';

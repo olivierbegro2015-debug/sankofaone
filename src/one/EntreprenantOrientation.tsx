@@ -4,7 +4,6 @@ import './entreprenantTerms';
 import { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, MessageCircle, ShieldCheck } from 'lucide-react';
 import { L } from './appI18n';
-import { COUNTRIES } from './countries';
 import { COMPANY } from './legal';
 import { QUESTIONS, REGULATED_OPTIONS, SOLO_OPTIONS, canPrepare, qualifyEntreprenant, sanitizeAnswers, type Answers, type Solo, type YesNo } from './entrepreneurStatus';
 import { CountrySearchSelect } from './CountrySearchSelect';

@@ -6,7 +6,6 @@ import { Copy, KeyRound, Plug } from 'lucide-react';
 import { request } from './api';
 import { L, appLocale } from './appI18n';
 import { API_FAMILIES, API_SCOPES, scopeLabel } from './apiAccess';
-import { COUNTRIES } from './countries';
 import { Button } from '@/components/ui/button';
 import { CountrySearchSelect } from './CountrySearchSelect';
 
