@@ -23,6 +23,7 @@ import { Route as OscRouteImport } from './routes/osc'
 import { Route as PartenairesRouteImport } from './routes/partenaires'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SimulateurRouteImport } from './routes/simulateur'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as WhatsappRouteImport } from './routes/whatsapp'
 import { Route as EntrepriseIdRouteImport } from './routes/entreprise.$id'
 import { Route as LotTokenRouteImport } from './routes/lot.$token'
@@ -111,6 +112,11 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
 const SimulateurRoute = SimulateurRouteImport.update({
   id: '/simulateur',
   path: '/simulateur',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const WhatsappRoute = WhatsappRouteImport.update({
@@ -231,6 +237,7 @@ export interface FileRoutesByFullPath {
   '/partenaires': typeof PartenairesRoute
   '/reset-password': typeof ResetPasswordRoute
   '/simulateur': typeof SimulateurRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/whatsapp': typeof WhatsappRoute
   '/entreprise/$id': typeof EntrepriseIdRoute
   '/lot/$token': typeof LotTokenRoute
@@ -266,6 +273,7 @@ export interface FileRoutesByTo {
   '/partenaires': typeof PartenairesRoute
   '/reset-password': typeof ResetPasswordRoute
   '/simulateur': typeof SimulateurRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/whatsapp': typeof WhatsappRoute
   '/entreprise/$id': typeof EntrepriseIdRoute
   '/lot/$token': typeof LotTokenRoute
@@ -302,6 +310,7 @@ export interface FileRoutesById {
   '/partenaires': typeof PartenairesRoute
   '/reset-password': typeof ResetPasswordRoute
   '/simulateur': typeof SimulateurRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/whatsapp': typeof WhatsappRoute
   '/entreprise/$id': typeof EntrepriseIdRoute
   '/lot/$token': typeof LotTokenRoute
@@ -339,6 +348,7 @@ export interface FileRouteTypes {
     | '/partenaires'
     | '/reset-password'
     | '/simulateur'
+    | '/sitemap.xml'
     | '/whatsapp'
     | '/entreprise/$id'
     | '/lot/$token'
@@ -374,6 +384,7 @@ export interface FileRouteTypes {
     | '/partenaires'
     | '/reset-password'
     | '/simulateur'
+    | '/sitemap.xml'
     | '/whatsapp'
     | '/entreprise/$id'
     | '/lot/$token'
@@ -409,6 +420,7 @@ export interface FileRouteTypes {
     | '/partenaires'
     | '/reset-password'
     | '/simulateur'
+    | '/sitemap.xml'
     | '/whatsapp'
     | '/entreprise/$id'
     | '/lot/$token'
@@ -445,6 +457,7 @@ export interface RootRouteChildren {
   PartenairesRoute: typeof PartenairesRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SimulateurRoute: typeof SimulateurRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   WhatsappRoute: typeof WhatsappRoute
   EntrepriseIdRoute: typeof EntrepriseIdRoute
   LotTokenRoute: typeof LotTokenRoute
@@ -564,6 +577,13 @@ declare module '@tanstack/react-router' {
       path: '/simulateur'
       fullPath: '/simulateur'
       preLoaderRoute: typeof SimulateurRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/whatsapp': {
@@ -717,6 +737,7 @@ const rootRouteChildren: RootRouteChildren = {
   PartenairesRoute: PartenairesRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SimulateurRoute: SimulateurRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   WhatsappRoute: WhatsappRoute,
   EntrepriseIdRoute: EntrepriseIdRoute,
   LotTokenRoute: LotTokenRoute,
