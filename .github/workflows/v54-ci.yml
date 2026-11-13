@@ -20,6 +20,9 @@ jobs:
       - name: Install locked dependencies
         run: bun install --frozen-lockfile
       - name: V5.4 offline security and existing regression tests
+        # Synthetic CI-only HMAC key. Never use this value or generate real tracking links in production.
+        env:
+          TRACKING_SECRET: CI_V54_TEST_ONLY_9d2fe3b09f8a2c1e5d7f6a43_no_prod
         run: bun run test
       - name: TypeScript compilation
         run: bunx tsc --noEmit
