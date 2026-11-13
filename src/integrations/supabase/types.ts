@@ -2089,6 +2089,54 @@ export type Database = {
         }
         Relationships: []
       }
+      sync_operations: {
+        Row: {
+          base_revision: number
+          business_id: string
+          completed_at: string | null
+          created_at: string
+          entity_id: string
+          entity_type: string
+          id: string
+          idempotency_key: string
+          intent: string
+          request_hash: string
+          result_revision: number | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          base_revision: number
+          business_id: string
+          completed_at?: string | null
+          created_at?: string
+          entity_id: string
+          entity_type: string
+          id?: string
+          idempotency_key: string
+          intent: string
+          request_hash: string
+          result_revision?: number | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          base_revision?: number
+          business_id?: string
+          completed_at?: string | null
+          created_at?: string
+          entity_id?: string
+          entity_type?: string
+          id?: string
+          idempotency_key?: string
+          intent?: string
+          request_hash?: string
+          result_revision?: number | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       tax_profile_events: {
         Row: {
           actor_id: string | null
@@ -2612,10 +2660,20 @@ export type Database = {
         }
         Returns: Json
       }
-      prepare_sankofa_payment: {
-        Args: { p_product: string; p_transaction: string; p_user: string }
-        Returns: Json
-      }
+      prepare_sankofa_payment:
+        | {
+            Args: { p_product: string; p_transaction: string; p_user: string }
+            Returns: Json
+          }
+        | {
+            Args: {
+              p_business: string
+              p_product: string
+              p_transaction: string
+              p_user: string
+            }
+            Returns: Json
+          }
       record_funnel_event: {
         Args: {
           _channel?: string
