@@ -1,6 +1,10 @@
 // Browser-safe deterministic pre-diagnostic (CDC-SNK-SIM-001). Non-binding; rules await legal approval.
 export const RULESET_VERSION = 'CI-OHADA-2026-5Q-1';
 export const SANKOFA_FORMALIZATION_FEE = 20_000;
+/** TVA appliquée aux honoraires et options Sankofa (taux fixé par le propriétaire). */
+export const SANKOFA_VAT_RATE = 0;
+export const sankofaVat = (amount: number) => Math.round(amount * SANKOFA_VAT_RATE);
+export const SANKOFA_VAT_LABEL = `TVA sur les honoraires Sankofa (${SANKOFA_VAT_RATE * 100} %)`;
 export const SUBSCRIPTIONS = [
   { code: 'TPE', label: 'TPE', monthly: 5_000 as number | null },
   { code: 'PME', label: 'PME', monthly: 15_000 as number | null },
@@ -88,6 +92,7 @@ export function quote(form: string, opts: { monthlyRent?: number; leaseMonths?: 
   lines.push({ label: 'Timbres du bail', amount: bail.stamps, kind: 'REGLEMENTAIRE' });
   if (opts.importExport) lines.push({ label: 'Code import-export', amount: 30_000, kind: 'CONDITIONNEL' });
   lines.push({ label: 'Honoraires Sankofa (hors frais réglementaires)', amount: SANKOFA_FORMALIZATION_FEE, kind: 'HONORAIRES' });
+  lines.push({ label: SANKOFA_VAT_LABEL, amount: sankofaVat(SANKOFA_FORMALIZATION_FEE), kind: 'HONORAIRES' });
   return { lines, total: lines.reduce((s, l) => s + l.amount, 0), version: QUOTE_VERSION };
 }
 /** V5.1 § 7 — transparent quote: official fees, conditional fees and Sankofa fees are shown apart. */

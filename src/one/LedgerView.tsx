@@ -5,6 +5,7 @@ import { STATUS_LABELS, type Business, type DocumentItem, type LedgerEntry, type
 import './ledger.css';
 import { SimpleAccounting } from './SimpleAccounting';
 import { accountingFramework } from './accountingFramework';
+import { Pager, usePaged } from './Pager';
 import { L, appLocale } from './appI18n';
 
 type Props = { business: Business; entries: LedgerEntry[]; documents: DocumentItem[]; onRefresh: () => void };
@@ -30,6 +31,7 @@ export function LedgerView({ business, entries, documents, onRefresh }: Props) {
   const difference = totals.debit - totals.credit;
   const balanced = totals.debit > 0 && Number.isSafeInteger(difference) && difference === 0;
   const filtered = entries.filter((entry) => `${entry.label} ${entry.date} ${entry.lines.map((line) => `${line.account} ${line.label}`).join(' ')}`.toLocaleLowerCase('fr').includes(query.toLocaleLowerCase('fr')));
+  const paged = usePaged(filtered, query);
   const updateLine = (key: string, field: 'account' | 'label' | 'debit' | 'credit', value: string) => setLines((previous) => previous.map((line) => line.key !== key ? line : { ...line, [field]: value }));
 
   const save = async (event: FormEvent) => {
@@ -78,7 +80,7 @@ export function LedgerView({ business, entries, documents, onRefresh }: Props) {
       </fieldset>
     </form>}
     <div className="one-ledger-list"><div className="one-ledger-toolbar"><label><Search size={17} /><input aria-label={L("Rechercher une écriture")} value={query} onChange={(event) => setQuery(event.target.value)} placeholder={L("Rechercher un libellé, un compte…")} /></label><span>{filtered.length} écriture{filtered.length !== 1 ? 's' : ''}</span></div>
-      {!filtered.length ? <div className="one-ledger-empty"><BookOpen size={30} /><h3>{entries.length ? L("Aucune écriture correspondante") : L("Un journal clair, des pièces reliées")}</h3><p>{entries.length ? L("Essaie un autre terme de recherche.") : L("Enregistre une première écriture équilibrée pour préparer ta comptabilité avec un expert.")}</p>{!creating && !entries.length && <button className="one-ledger-button" onClick={() => setCreating(true)}><Plus size={16} />{L("Préparer une écriture")}</button>}</div> : filtered.map((entry) => {
+      {!filtered.length ? <div className="one-ledger-empty"><BookOpen size={30} /><h3>{entries.length ? L("Aucune écriture correspondante") : L("Un journal clair, des pièces reliées")}</h3><p>{entries.length ? L("Essaie un autre terme de recherche.") : L("Enregistre une première écriture équilibrée pour préparer ta comptabilité avec un expert.")}</p>{!creating && !entries.length && <button className="one-ledger-button" onClick={() => setCreating(true)}><Plus size={16} />{L("Préparer une écriture")}</button>}</div> : paged.visible.map((entry) => {
         const totals = totalsFor(entry.lines);
         const open = expanded === entry.id;
         const document = documents.find((value) => value.id === entry.documentId);
@@ -86,6 +88,7 @@ export function LedgerView({ business, entries, documents, onRefresh }: Props) {
           {open && <div className="one-ledger-entry-detail" id={`ledger-${entry.id}`}><div className="one-ledger-scroll"><table className="one-ledger-lines one-ledger-read"><caption className="one-ledger-sr">Détail de l’écriture {entry.label}</caption><thead><tr><th>{L("Compte")}</th><th>{L("Libellé")}</th><th>Débit (FCFA)</th><th>Crédit (FCFA)</th></tr></thead><tbody>{entry.lines.map((line, index) => <tr key={index}><td><code>{line.account}</code></td><td>{line.label}</td><td>{line.debit ? money(line.debit) : '—'}</td><td>{line.credit ? money(line.credit) : '—'}</td></tr>)}</tbody><tfoot><tr><td colSpan={2}>{L("Totaux")}</td><td>{money(totals.debit)}</td><td>{money(totals.credit)}</td></tr></tfoot></table></div><div className="one-ledger-entry-source"><FileText size={15} /><span>Pièce source : {document?.name ?? L("Document associé")}</span><a href={`/v2/businesses/${business.id}/documents/${entry.documentId}/download`} download aria-label={`Télécharger le justificatif de ${entry.label}`}><ArrowDownToLine size={14} />{L("Télécharger")}</a></div><footer className="one-ledger-entry-footer"><small><ShieldCheck size={14} />{entry.status === 'APPROVED' ? L("Revue interne validée ; aucune certification officielle") : L("Contrôle requis avant validation interne")}</small><div>{entry.status === 'DRAFT' && <button className="one-ledger-button" onClick={() => changeStatus(entry, 'IN_REVIEW')} disabled={pending === entry.id}>{L("Demander la revue")}<ArrowRight size={15} /></button>}{entry.status === 'IN_REVIEW' && <><button className="one-ledger-button" onClick={() => changeStatus(entry, 'DRAFT')} disabled={pending === entry.id}>{L("Repasser en brouillon")}</button><button className="one-ledger-button one-ledger-primary" onClick={() => changeStatus(entry, 'APPROVED')} disabled={pending === entry.id || business.role !== 'OWNER'} title={business.role !== 'OWNER' ? L("Validation réservée au dirigeant") : L("Confirmer la revue interne")}>{pending === entry.id ? <LoaderCircle size={15} className="one-ledger-spin" /> : <CheckCircle2 size={15} />}Valider en interne</button></>}</div></footer></div>}
         </article>;
       })}
+      <Pager page={paged.page} total={paged.total} onPage={paged.setPage} />
     </div>
   </section>;
 }
