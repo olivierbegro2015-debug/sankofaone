@@ -39,6 +39,7 @@ export const startPayment = createServerFn({ method: 'POST' })
     const body = await res.json().catch(() => null) as { success?: boolean; data?: { payment_link?: string; payment_request?: { payment_link?: string } } } | null;
     const url = body?.data?.payment_link ?? body?.data?.payment_request?.payment_link;
     if (!res.ok || !url || !url.startsWith('https://')) { console.error('joonapay init', res.status); return { ok: false as const, message: 'Le service de paiement n’a pas répondu. Réessaie.' }; }
+    await rememberJoonapayReference(supabaseAdmin, transactionId, body);
     return { ok: true as const, url };
   });
 
@@ -68,5 +69,6 @@ export const startBookingPayment = createServerFn({ method: 'POST' })
     const body = await res.json().catch(() => null) as { data?: { payment_link?: string; payment_request?: { payment_link?: string } } } | null;
     const url = body?.data?.payment_link ?? body?.data?.payment_request?.payment_link;
     if (!res.ok || !url || !url.startsWith('https://')) { console.error('joonapay init', res.status); return { ok: false as const, message: 'Le service de paiement n’a pas répondu. Réessaie.' }; }
+    await rememberJoonapayReference(supabaseAdmin, transactionId, body);
     return { ok: true as const, url };
   });

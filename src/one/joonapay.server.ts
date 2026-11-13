@@ -39,3 +39,55 @@ export function joonapayStatus(p: JoonaPayment, expectedAmount: number): 'PAID' 
   if (['FAILED', 'CANCELLED', 'EXPIRED'].includes(String(p.status))) return 'FAILED';
   return 'PENDING';
 }
+
+/** JoonaPay payment uuid returned at creation (kept server-side so pending payments can be re-checked later). */
+export function joonapayUuid(body: unknown): string | null {
+  const b = body as { data?: { uuid?: unknown; payment_request?: { uuid?: unknown } } } | null;
+  const id = String(b?.data?.payment_request?.uuid ?? b?.data?.uuid ?? '');
+  return /^[0-9a-f-]{36}$/i.test(id) ? id : null;
+}
+
+type Db = { from: (t: string) => any; rpc: (fn: string, args: Record<string, unknown>) => any };
+
+/**
+ * Re-fetches one payment from JoonaPay and applies it through finalize_sankofa_payment (amount, currency and
+ * status from JoonaPay only). Shared by the webhook and the reconciliation job.
+ */
+export async function applyJoonapayPayment(db: Db, cfg: NonNullable<ReturnType<typeof joonapayConfig>>, uuid: string, fetcher: typeof fetch = fetch) {
+  const check = await fetcher(`${cfg.base}/payments/${uuid}`, { headers: cfg.headers, signal: AbortSignal.timeout(8000) }).catch(() => null);
+  if (!check) return 'CHECK_FAILED' as const;
+  const fresh = await check.json().catch(() => null) as { data?: JoonaPayment & { payment_request?: JoonaPayment } } | null;
+  const p = fresh?.data?.payment_request ?? fresh?.data;
+  if (!check.ok || !p) return 'CHECK_FAILED' as const;
+  const tx = String(p.merchant_transaction_id ?? '');
+  if (!/^SNK\d+$/.test(tx)) return 'IGNORED' as const;
+  const { data: payment, error: readError } = await db.from('payments').select('amount').eq('transaction_id', tx).maybeSingle();
+  if (readError) return 'PERSISTENCE_FAILED' as const;
+  if (!payment) return 'IGNORED' as const;
+  const status = joonapayStatus(p, payment.amount);
+  if (status === 'PENDING') return 'PENDING' as const;
+  const { error } = await db.rpc('finalize_sankofa_payment', { p_transaction: tx, p_status: status, p_amount: Number(p.paid_amount ?? p.amount) || 0, p_currency: p.currency ?? '', p_payload: p as never });
+  if (error) { console.error('payment finalization failed', error.code); return 'PERSISTENCE_FAILED' as const; }
+  return status;
+}
+
+/**
+ * V6.0 P1 : rapprochement des paiements restés en attente (créés il y a 10 min à 7 jours) : chacun est revérifié chez
+ * JoonaPay ; seul un statut confirmé par JoonaPay change la base. Null quand les clés JoonaPay manquent.
+ */
+export async function reconcilePendingPayments(db: Db, fetcher: typeof fetch = fetch, nowMs = Date.now()) {
+  const cfg = joonapayConfig();
+  if (!cfg) return null;
+  const { data, error } = await db.from('payments').select('transaction_id, provider_payload, created_at').eq('status', 'PENDING')
+    .gte('created_at', new Date(nowMs - 7 * 864e5).toISOString()).lte('created_at', new Date(nowMs - 10 * 60_000).toISOString()).order('created_at', { ascending: true }).limit(50);
+  if (error) throw new Error(error.message);
+  const out = { checked: 0, paid: 0, failed: 0, stillPending: 0, withoutReference: 0, errors: 0 };
+  for (const row of (data ?? []) as { provider_payload?: { joonapay_uuid?: string } | null }[]) {
+    const uuid = row.provider_payload?.joonapay_uuid;
+    if (!uuid || !/^[0-9a-f-]{36}$/i.test(uuid)) { out.withoutReference++; continue; }
+    out.checked++;
+    const r = await applyJoonapayPayment(db, cfg, uuid, fetcher);
+    if (r === 'PAID') out.paid++; else if (r === 'FAILED') out.failed++; else if (r === 'PENDING' || r === 'IGNORED') out.stillPending++; else out.errors++;
+  }
+  return out;
+}
