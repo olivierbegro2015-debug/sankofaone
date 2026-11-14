@@ -17,7 +17,7 @@ import { DocCorrections } from './AdminDocCorrections';
 
 type ListItem = { id: string; title: string; status: string; updatedAt: string; businessId: string; businessName: string; country: string; legalForm: string; counts: { generated: number; pieces: number; proofs: number } };
 type ListResult = { page: number; total: number; counters: Record<string, number>; failedJobs: number; slowJobs: number; items: ListItem[] };
-type MonitorItem = { id: string; recordId: string; health: JobHealth; state: string; trigger: 'SUBMISSION' | 'REGENERATION'; attempts: number; errorCode: string | null; files: number; durationMs: number | null; createdAt: string; updatedAt: string; title: string; recordStatus: string; businessName: string; country: string };
+type MonitorItem = { id: string; recordId: string; health: JobHealth; state: string; trigger: 'SUBMISSION' | 'REGENERATION' | 'PREPARATION'; attempts: number; errorCode: string | null; files: number; durationMs: number | null; createdAt: string; updatedAt: string; title: string; recordStatus: string; businessName: string; country: string };
 type MonitorResult = { page: number; total: number; windowDays: number; truncated: boolean; kpis: { total: number; completed: number; failed: number; resolved: number; stuck: number; slow: number; running: number; p50Ms: number | null; p95Ms: number | null }; items: MonitorItem[] };
 type Unlinked = DocumentItem & { businessName: string; country: string; candidates: { id: string; title: string; status: string }[] };
 type UnlinkedResult = { page: number; total: number; items: Unlinked[] };

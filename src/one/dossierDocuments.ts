@@ -99,7 +99,9 @@ export function linkCounts(links: Pick<DossierLink, 'documentId' | 'role'>[]) {
 export const GENERATOR_VERSION = 'formalisation-2026-11-14';
 export type JobState = 'PENDING' | 'PROCESSING' | 'GENERATED' | 'VERIFIED' | 'COMPLETED' | 'FAILED';
 export const JOB_LABELS: Record<JobState, string> = { PENDING: 'En attente', PROCESSING: 'Production en cours', GENERATED: 'Fichiers produits', VERIFIED: 'Fichiers contrôlés', COMPLETED: 'Terminé', FAILED: 'Échec — à relancer' };
-export interface GenerationJob { id: string; trigger: 'SUBMISSION' | 'REGENERATION'; state: JobState; attempts: number; documentIds: string[]; errorCode: string | null; createdAt: string; finishedAt: string | null; requestedBy: string | null }
+/** SUBMISSION: dossier sent; REGENERATION: staff new version; PREPARATION: filled on the draft once details + ID card are in. */
+export type GenerationTrigger = 'SUBMISSION' | 'REGENERATION' | 'PREPARATION';
+export interface GenerationJob { id: string; trigger: GenerationTrigger; state: JobState; attempts: number; documentIds: string[]; errorCode: string | null; createdAt: string; finishedAt: string | null; requestedBy: string | null }
 /** A PROCESSING job older than this is considered interrupted and may be retried. */
 export const JOB_STALE_MS = 3 * 60_000;
 /** Manual retry of a failed job: not more often than this (simple backoff). */

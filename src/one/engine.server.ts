@@ -12,7 +12,7 @@ import { generateFormalizationDossier, generateKoraContract, generateCepiciPack 
 import { koraTemplate, contractError, KORA_TEMPLATES } from './kora';
 import { countryName, countryPack, requiresStaffReview } from './countries';
 import { adminScope } from './adminScope';
-import { isGenerationAction } from './dossierDocuments';
+import { isGenerationAction, type GenerationTrigger } from './dossierDocuments';
 import { intakeColumns, sanitizeIntake } from './intake';
 import { funnelReport } from './funnel';
 import { capabilityMatrix, SERVICES, SERVICE_STATE_LABEL, CHANNELS, CHANNEL_STATE_LABEL, MATRIX_VERSION } from './capabilityMatrix';
