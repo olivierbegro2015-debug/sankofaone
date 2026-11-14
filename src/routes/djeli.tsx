@@ -36,6 +36,7 @@ import { C5Shell, publicNav } from '@/one/v5/Shell';
 import { L } from '@/one/appI18n';
 import { useUiLang } from '@/one/useUiLang';
 import { CountrySearchSelect } from '@/one/CountrySearchSelect';
+import { useVisitorPrefs } from '@/one/visitorPrefs';
 
 export const Route = createFileRoute('/djeli')({
   validateSearch: (s: Record<string, unknown>): { country?: string; lang?: string } => ({
@@ -67,7 +68,8 @@ function DjeliPage() {
   const search = Route.useSearch();
   const urlCountry = search.country && COUNTRIES.some(x => x.code === search.country) ? search.country : undefined;
   const start = djeliStart(urlCountry ?? 'CI', search.lang);
-  const [country, setCountry] = useState(urlCountry ?? 'CI');
+  const visitor = useVisitorPrefs();
+  const [country, setCountry] = useState(urlCountry ?? visitor.country ?? 'CI');
   const [fixedCountry, setFixedCountry] = useState(Boolean(urlCountry));
   const [kind, setKind] = useState<'fr' | 'modern' | 'trad'>(start.kind);
   const [lang, setLang] = useState(start.lang);

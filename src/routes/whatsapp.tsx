@@ -8,6 +8,7 @@ import { COUNTRIES } from '@/one/countries';
 import { L } from '@/one/appI18n';
 import { whatsappChannelStatus } from '@/one/whatsapp.functions';
 import { useUrlCountry } from '@/one/useUrlCountry';
+import { useVisitorPrefs } from '@/one/visitorPrefs';
 
 const TITLE = 'Sankofa One sur WhatsApp Business';
 const DESCRIPTION = 'Sankofa One sur WhatsApp Business : formaliser ton activité, suivre ton dossier et parler à un conseiller depuis ton téléphone.';
@@ -30,8 +31,9 @@ export const Route = createFileRoute('/whatsapp')({
 function WhatsAppPreview() {
   // Pays de l'adresse lu dès le rendu serveur, sinon dernier pays consulté : jamais de passage par la Côte d'Ivoire.
   const urlCountry = useUrlCountry();
-  const [country, setCountry] = useState(urlCountry ?? 'CI');
-  const [storedCountry, setStoredCountry] = useState<string | undefined>(undefined);
+  const visitor = useVisitorPrefs();
+  const [country, setCountry] = useState(urlCountry ?? visitor.country ?? 'CI');
+  const [storedCountry, setStoredCountry] = useState<string | undefined>(visitor.country);
   const [live, setLive] = useState<{ operational: boolean; number: string } | null>(null);
   useEffect(() => { if (urlCountry) return; try { const s = sessionStorage.getItem('sankofa.country'); if (s && COUNTRIES.some(c => c.code === s)) { setCountry(s); setStoredCountry(s); } } catch { /* ignore */ } }, []);
   // Pays connu (adresse ou dernier pays consulté) : sa langue officielle, sauf choix fait pour ce pays.

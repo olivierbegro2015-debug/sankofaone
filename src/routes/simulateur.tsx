@@ -28,6 +28,7 @@ import { autoActsCountry } from '@/one/nationalLaw';
 import { isStructure, structureView, type StructureCode } from '@/one/legalStructures';
 import { INTENTS, PARTIAL_OPTIONS, SINCE_OPTIONS, type Intent } from '@/one/intake';
 import { readIntake, track, trackUx, updateIntake } from '@/one/funnelTrack';
+import { useVisitorPrefs } from '@/one/visitorPrefs';
 
 const INTENT_PARAM: Record<string, Intent> = { exerce: 'ALREADY_OPERATING', creer: 'NEW_ACTIVITY', enregistree: 'ALREADY_REGISTERED' };
 type Stage = 'intent' | 'since' | 'partial' | 'registered' | 'questions';
@@ -53,7 +54,8 @@ function Simulator() {
   const [rent, setRent] = useState(0);
   // Country from the address on the very first render (server included): no French flash before the official language.
   const urlCountry = useUrlCountry();
-  const [pageCountry, setPageCountry] = useState(urlCountry && countryPack(urlCountry) ? urlCountry : 'CI');
+  const visitor = useVisitorPrefs();
+  const [pageCountry, setPageCountry] = useState(urlCountry && countryPack(urlCountry) ? urlCountry : visitor.country && countryPack(visitor.country) ? visitor.country : 'CI');
   // The simulator follows the selected country's official language unless the visitor picked another one for it.
   const { lang, setLang } = useUiLang(undefined, answers.country ?? pageCountry);
   const w = SIM_WORDS[lang];

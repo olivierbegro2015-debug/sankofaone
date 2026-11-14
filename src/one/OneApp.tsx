@@ -74,6 +74,7 @@ import { autoActsCountry } from './nationalLaw';
 import { AdaptiveSpaces } from './v53/experience/AdaptHint';
 import { isRegistrationClaim } from './existingRegistration';
 import { authSecurityStatus } from './authOtp.functions';
+import { useVisitorPrefs } from './visitorPrefs';
 
 const spaces = [
   { id: 'create' as const, title: 'Créer', subtitle: 'Donne vie à ton projet', description: 'De ton idée à ton dossier de création, avance étape par étape.', icon: CirclePlus, color: 'orange', tag: 'Formalisation', kind: 'formalizations' as const },
@@ -103,7 +104,8 @@ export default function OneApp() {
   const [session, setSession] = useState<Session | null>(null);
   const [initializing, setInitializing] = useState(true);
   const [waGate, setWaGate] = useState<{ phone: string } | null>(null);
-  const [visitCountry, setVisitCountry] = useState<string | undefined>(undefined);
+  const visitor = useVisitorPrefs();
+  const [visitCountry, setVisitCountry] = useState<string | undefined>(visitor.country);
   useEffect(() => { try { const c = sessionStorage.getItem('sankofa.country')?.toUpperCase(); if (c && COUNTRIES.some(x => x.code === c)) setVisitCountry(c); } catch { /* stockage indisponible */ } }, []);
   const [activeId, setActiveId] = useState('');
   const [workspace, setWorkspace] = useState<Workspace | null>(null);

@@ -33,6 +33,7 @@ import { L, localCountryName, setAppLang } from './appI18n';
 import { useCountryTranslation } from './useCountryTranslation';
 import { track } from './funnelTrack';
 import { INTENTS } from './intake';
+import { useVisitorPrefs } from './visitorPrefs';
 
 
 type Mode = 'signin' | 'signup' | 'reset' | 'otp';
@@ -64,7 +65,8 @@ export function Welcome({ country }: { country?: string } = {}) {
   const askedMode = (() => { const m = new URLSearchParams(useLocation({ select: l => l.searchStr })).get('mode'); return m === 'signup' || m === 'otp' || m === 'signin' ? m as Mode : undefined; })();
   const [mode, setMode] = useState<Mode>(askedMode ?? 'signin');
   const [view, setView] = useState<'home' | 'login'>(askedMode ? 'login' : 'home');
-  const [storedCountry, setStoredCountry] = useState<string | undefined>(undefined);
+  const visitor = useVisitorPrefs();
+  const [storedCountry, setStoredCountry] = useState<string | undefined>(country ? undefined : visitor.country);
   useEffect(() => { try { const s = sessionStorage.getItem('sankofa.country'); if (s && COUNTRIES.some(x => x.code === s)) setStoredCountry(s); } catch { /* ignore */ } }, []);
   useEffect(() => { const sync = () => setView(window.location.hash === '#acces' || (askedMode && !window.location.hash) ? 'login' : 'home'); sync(); window.addEventListener('hashchange', sync); return () => window.removeEventListener('hashchange', sync); }, []);
   const { lang, setLang, t } = useUiLang(undefined, c?.code);
