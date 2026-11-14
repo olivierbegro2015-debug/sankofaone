@@ -96,6 +96,7 @@ export function normalizeAiItems(raw: unknown, paragraphs: string[], facts: DocF
       if (digitsOf(proposal).some(d => !allowed.has(d))) { proposal = null; basis = 'A_COMPLETER'; owner = 'CLIENT'; }
     }
     if (proposal === excerpt) proposal = null;
+    if (basis === 'A_COMPLETER' && proposal === null) owner = 'CLIENT';
     out.push({ origin: 'AI', severity, basis, owner, paragraph, issue, excerpt, proposal });
   }
   return out;
@@ -105,7 +106,9 @@ export function normalizeAiItems(raw: unknown, paragraphs: string[], facts: DocF
 export function mergeFindings(rules: Omit<CorrectionItem, 'n'>[], ai: Omit<CorrectionItem, 'n'>[]): CorrectionItem[] {
   const seen = new Set<string>();
   const order: Record<Severity, number> = { CRITIQUE: 0, MAJEURE: 1, MINEURE: 2 };
-  const all = [...rules, ...ai].filter(i => { const k = `${i.paragraph}:${i.excerpt || i.issue}`; if (seen.has(k)) return false; seen.add(k); return true; });
+  // Un blanc déjà expliqué par l'IA sur le même paragraphe n'est pas listé deux fois.
+  const covered = (r: Omit<CorrectionItem, 'n'>) => r.origin === 'RULE' && r.basis === 'A_COMPLETER' && ai.some(a => a.paragraph === r.paragraph && a.excerpt.includes(r.excerpt));
+  const all = [...rules.filter(r => !covered(r)), ...ai].filter(i => { const k = `${i.paragraph}:${i.excerpt || i.issue}`; if (seen.has(k)) return false; seen.add(k); return true; });
   return all.slice(0, MAX_ITEMS).sort((a, b) => order[a.severity] - order[b.severity] || (a.paragraph ?? 1e9) - (b.paragraph ?? 1e9)).map((i, k) => ({ ...i, n: k + 1 }));
 }
 

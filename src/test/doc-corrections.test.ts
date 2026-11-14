@@ -65,6 +65,12 @@ describe('filtre des propositions IA', () => {
     expect(all.filter(i => i.paragraph === 1 && i.excerpt === '500 000').length).toBe(1);
     expect(all[0]!.severity).toBe('CRITIQUE');
   });
+  it('a blank already explained by the AI on the same paragraph is listed once, for the client', () => {
+    const aiBlank = normalizeAiItems({ items: [{ paragraph: 3, severity: 'MAJEURE', basis: 'A_COMPLETER', issue: 'Adresse du siège manquante.', excerpt: 'établi à [à compléter]', proposal: null }] }, paras, facts);
+    const all = mergeFindings(ruleFindings(paras, facts), aiBlank);
+    expect(all.filter(i => i.paragraph === 3)).toHaveLength(1);
+    expect(all.find(i => i.paragraph === 3)).toMatchObject({ origin: 'AI', owner: 'CLIENT' });
+  });
   it('garbage output yields nothing', () => {
     expect(normalizeAiItems('pas du JSON', paras, facts)).toEqual([]);
   });
