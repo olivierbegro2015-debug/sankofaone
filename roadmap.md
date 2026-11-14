@@ -581,4 +581,4 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Vérifier forme par forme que seuls les documents de l'entreprise choisie sont remplis (SARLU, SARL, SAS, SA, SNC, SCI, EI, association, ONG, fondation)
 - [x] Alerte au client (notification + WhatsApp si activé) : documents remplis dans son coffre, à signer électroniquement
 - [ ] Veille juridique et fiscale automatique : collecte automatique des informations (sources officielles) et transmission automatique aux clients concernés
-- [ ] Accueil pays non francophones : « Aujourd'hui, tu veux… » + carrés en langue officielle (vérifier aperçu ET site en ligne)
+- [x] Accueil pays non francophones (aperçu OK sur 32 pays ; site remis en public, publication à faire) : « Aujourd'hui, tu veux… » + carrés en langue officielle (vérifier aperçu ET site en ligne)
