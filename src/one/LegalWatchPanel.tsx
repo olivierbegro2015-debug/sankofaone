@@ -4,6 +4,7 @@ import { request } from './api';
 import { L, appLang, appLocale } from './appI18n';
 import { WATCH_NOTICE } from './legalWatch';
 import type { Business } from './types';
+import './auxiliary.css';
 
 type Item = { id: string; country: string; url: string; host: string; title: string; summary: Record<string, string>; action: Record<string, string>; category: string; publishedOn: string | null; sentAt: string };
 const CATEGORY: Record<string, string> = { fiscal: 'Fiscal', juridique: 'Juridique', social: 'Social', douane: 'Douane', autre: 'Autre' };

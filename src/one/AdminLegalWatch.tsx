@@ -3,6 +3,7 @@ import { LoaderCircle, Play, Radar } from 'lucide-react';
 import { request } from './api';
 import { scopeName, watchScopes } from './legalWatch';
 import { Button } from '@/components/ui/button';
+import './auxiliary.css';
 
 type Item = { id: string; country: string; url: string; host: string; found_title: string; status: string; title: string | null; summary: Record<string, string>; category: string | null; legal_forms: string[]; confidence: number | null; decision_reason: string | null; error_code: string | null; recipients: number; sent_at: string | null; created_at: string };
 type Data = { items: Item[]; state: { paused_reason: string | null; last_run_at: string | null; last_result: Record<string, unknown> } | null; countries: { country: string; last_collected_at: string | null; last_found: number; last_error: string | null }[]; global: boolean };
