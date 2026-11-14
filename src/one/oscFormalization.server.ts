@@ -21,8 +21,8 @@ export function oscValues(business: Business, record: RecordItem): Record<string
   return {
     denomination: str(d['companyName']) ?? business.name, objet: str(d['activity']) ?? business.activity,
     adresse_siege: str(d['address']), telephone: phone, email,
-    nom_signataire: manager, convocateur: manager,
-    composition_executif: manager, lieu_signature: str(d['city']) ?? business.city,
+    // Only the declarant signs; the bureau, the convener and other roles are left blank until declared.
+    nom_signataire: manager, lieu_signature: str(d['city']) ?? business.city,
   };
 }
 
