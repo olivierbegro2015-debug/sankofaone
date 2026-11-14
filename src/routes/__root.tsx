@@ -98,6 +98,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
+      // Google Search Console ownership (www.sankofaone.com, Olivier BEGRO account).
+      { name: "google-site-verification", content: "-YWf8HMcTO3ptP4FEPiCeh9Bkr0wv4tKZYHcY-4GQjc" },
       { title: "Sankofa One" },
       { name: "description", content: "Sankofa One par Legalis Africa" },
       
