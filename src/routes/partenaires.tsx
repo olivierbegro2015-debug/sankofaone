@@ -8,6 +8,7 @@ import { L } from '@/one/appI18n';
 import { PARTNER_STEPS, PROFESSION_LABELS, REGISTRATION_HINT, partnerDraftErrors, type PartnerDraft } from '@/one/partnerProfessions';
 import { PublicShell, usePublicCountry, useSignedIn } from '@/one/v5/PublicShell';
 import { CountrySearchSelect } from '@/one/CountrySearchSelect';
+import { clearRememberedNext } from '@/one/nextPath';
 
 export const Route = createFileRoute('/partenaires')({
   head: () => ({ meta: [
@@ -64,6 +65,7 @@ function Partners() {
   useEffect(() => { setD(x => x.organization ? x : { ...x, country }); }, [country]);
   useEffect(() => {
     if (!signedIn) { if (signedIn === false) setApp(null); setStep(0); return; }
+    clearRememberedNext();
     request<Application>('/v2/partner/me').then(a => { setApp(a); setStep(a ? 4 : 1); }).catch(() => { setApp(null); setStep(1); });
   }, [signedIn]);
   const set = (k: keyof PartnerDraft) => (e: { target: { value: string } }) => setD(x => ({ ...x, [k]: e.target.value }));
@@ -71,7 +73,7 @@ function Partners() {
   async function send() {
     const e = partnerDraftErrors(d, 'envoi', certified); setErrors(e); if (e.length) return;
     setBusy(true);
-    try { setApp(await request<Application>('/v2/partner/apply', { method: 'POST', body: JSON.stringify(d) })); setStep(4); }
+    try { setApp(await request<Application>('/v2/partner/apply', { method: 'POST', body: JSON.stringify(d) })); setStep(4); window.location.assign('/?espace=1#partner'); }
     catch (err) { setErrors([err instanceof Error ? err.message : 'Envoi impossible.']); }
     finally { setBusy(false); }
   }
@@ -138,7 +140,7 @@ function Partners() {
             {app.status === 'APPROVED' ? L('Accès partenaire actif') : app.status === 'PENDING' ? L('Candidature en cours de vérification') : L('Candidature non retenue')}</p>
           <p className="c5-note">{L(PROFESSION_LABELS[app.profession] ?? app.profession)} · {app.organization} · {countryName(app.country)}</p>
           <p className="c5-note">{app.status === 'APPROVED' ? L('Retrouve tes clients, rendez-vous et prestations dans ton espace partenaire, depuis « Devenir partenaire » dans le menu.') : app.status === 'PENDING' ? L('Legalis Africa vérifie ton inscription à l’ordre ou ton agrément. Tu es activé dès la validation, puis une convention fixe ton rôle et la confidentialité.') : (app.reviewNote || L('Contacte Legalis Africa pour en savoir plus.'))}</p>
-          <div className="c5-actions">{app.status === 'APPROVED' ? <a className="c5-btn" href="/?espace=1#partner">{L('Ouvrir mon espace partenaire')} →</a> : <a className="c5-btn" href="/?espace=1">{L('Ouvrir mon espace')} →</a>}{app.status !== 'APPROVED' && <button className="c5-btn secondary" onClick={() => { setD({ profession: app.profession, organization: app.organization, country: app.country, registrationNumber: app.registrationNumber, phone: app.phone, message: app.message ?? '' }); setCertified(false); setApp(null); setStep(1); }}>{L('Modifier ma candidature')}</button>}</div>
+          <div className="c5-actions"><a className="c5-btn" href="/?espace=1#partner">{L('Ouvrir mon espace partenaire')} →</a>{app.status !== 'APPROVED' && <button className="c5-btn secondary" onClick={() => { setD({ profession: app.profession, organization: app.organization, country: app.country, registrationNumber: app.registrationNumber, phone: app.phone, message: app.message ?? '' }); setCertified(false); setApp(null); setStep(1); }}>{L('Modifier ma candidature')}</button>}</div>
         </> : null}
       </div>
     </section>

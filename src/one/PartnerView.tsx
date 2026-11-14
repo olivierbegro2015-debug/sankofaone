@@ -37,11 +37,29 @@ export function PartnerView({ onCreateClient, onOpenClient }: { onCreateClient: 
   if (app === undefined) return <p><LoaderCircle className="animate-spin" size={18} /> Chargement…</p>;
   if (app && !editing) {
     if (app.status === 'APPROVED') return <PartnerHome app={app} onCreateClient={onCreateClient} {...(onOpenClient ? { onOpenClient } : {})} />;
-    return <section className="one-panel pv-box">
-      <h3>{app.status === 'PENDING' ? <><Clock3 size={22} /> Candidature en cours de vérification</> : <><XCircle size={22} /> Candidature non retenue</>}</h3>
-      <p>{PROFESSION_LABELS[app.profession]} · {app.organization} · n° {app.registrationNumber}</p>
-      {app.status === 'PENDING' ? <p>Legalis Africa vérifie ton inscription à l’ordre ou ton agrément. Tu seras activé dès la validation.</p> : <p>{app.reviewNote || 'Contacte Legalis Africa pour en savoir plus.'}</p>}
-      <Button variant="outline" onClick={() => { setForm({ ...form, ...app, message: app.message ?? '' }); setEditing(true); }}>Modifier ma candidature</Button>
+    const pending = app.status === 'PENDING';
+    const steps = [
+      { title: L('Compte créé'), state: 'done' },
+      { title: L('Candidature envoyée'), state: 'done' },
+      { title: L('Vérification de ton agrément'), state: pending ? 'now' : 'ko' },
+      { title: L('Espace partenaire ouvert'), state: '' },
+    ];
+    return <section className="pw" aria-label={L('Espace partenaire')}>
+      <div className="pw-status">
+        <span className={`pw-icon ${pending ? '' : 'ko'}`}>{pending ? <Clock3 size={24} /> : <XCircle size={24} />}</span>
+        <div><h3>{pending ? L('Candidature en cours de vérification') : L('Candidature non retenue')}</h3>
+          <p>{L(PROFESSION_LABELS[app.profession] ?? app.profession)} · {app.organization} · {COUNTRIES.find(c => c.code === app.country)?.name ?? app.country} · n° {app.registrationNumber}</p></div>
+      </div>
+      <ol className="pw-steps">{steps.map((st, i) => <li key={st.title} className={st.state}><b>{st.state === 'done' ? <BadgeCheck size={15} /> : st.state === 'ko' ? <XCircle size={15} /> : i + 1}</b><span>{st.title}</span></li>)}</ol>
+      <p className="pw-text">{pending ? L('Legalis Africa vérifie ton inscription à l’ordre ou ton agrément. Tu es prévenu dès la validation, puis une convention fixe ton rôle et la confidentialité.') : (app.reviewNote || L('Contacte Legalis Africa pour en savoir plus.'))}</p>
+      <h4 className="pw-sub">{L('Dans ton espace, dès la validation')}</h4>
+      <ul className="pw-tools">
+        <li><Users size={18} /><span>{L('Tes clients')}</span></li>
+        <li><Building2 size={18} /><span>{L('Créer l’entreprise d’un client')}</span></li>
+        <li><CalendarClock size={18} /><span>{L('Rendez-vous')}</span></li>
+        <li><Store size={18} /><span>{L('Prestations')}</span></li>
+      </ul>
+      <div className="c5-actions"><Button variant="outline" onClick={() => { setForm({ ...form, ...app, message: app.message ?? '' }); setEditing(true); }}>{L('Modifier ma candidature')}</Button><a className="c5-btn secondary" href="/partenaires">{L('Voir la page partenaires')}</a></div>
     </section>;
   }
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setForm({ ...form, [k]: e.target.value });

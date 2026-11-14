@@ -245,7 +245,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       q(db.from('partner_applications').select('status').eq('user_id', actor.id).maybeSingle()) as Promise<Row | null>,
       businessesFor(),
     ]);
-    return { user: actor, businesses, mode: 'development', isAdmin: Boolean(isAdmin), isPartner: partner?.status === 'APPROVED' };
+    return { user: actor, businesses, mode: 'development', isAdmin: Boolean(isAdmin), isPartner: partner?.status === 'APPROVED', partnerStatus: partner?.status ?? null };
   }
 
   /** In-app notification to the owners; with `alert`, also a WhatsApp alert for clients who enabled that module. */

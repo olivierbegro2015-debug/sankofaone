@@ -604,3 +604,7 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 ## 14 novembre (23 h 37) — Mes dossiers
 - [x] « Mes dossiers » plus beau et plus simple : étapes du dossier côte à côte, compteurs (documents, à signer, signés, preuves officielles), ajout direct, recherche, liste claire avec menu d'actions.
 - [ ] Publication — attend la validation d'Olivier.
+
+## 14 novembre (23 h 43) — Devenir partenaire
+- [x] « Devenir partenaire » toujours dans le menu ; après la candidature, ouverture directe de l'espace partenaire (en attente puis complet après vérification) ; retour au parcours après création du compte, même via le lien de confirmation e-mail.
+- [ ] Essai complet avec un nouveau compte partenaire — non fait pour ne pas créer de fausse candidature en production.

@@ -80,6 +80,8 @@ interface ShellProps {
   children: ReactNode;
   staff?: boolean;
   partner?: boolean;
+  /** Partner application status of the signed-in user: the « Devenir partenaire » entry then opens the partner space. */
+  partnerStatus?: 'PENDING' | 'APPROVED' | 'REJECTED' | null;
   signedIn?: boolean;
   documentsCount?: number;
   /** Optional business selector rendered at the top of the menu. */
@@ -94,7 +96,7 @@ interface ShellProps {
   appClass?: string;
 }
 
-export function C5Shell({ active, country, onNav, lang, setLang, children, staff, partner, signedIn, documentsCount, business, topExtra, onLogout, hasAlerts, onAlerts, footer, appClass }: ShellProps) {
+export function C5Shell({ active, country, onNav, lang, setLang, children, staff, partner, partnerStatus, signedIn, documentsCount, business, topExtra, onLogout, hasAlerts, onAlerts, footer, appClass }: ShellProps) {
   setAppLang(lang);
   useDomTranslation(lang);
   const [theme] = useC5Theme();
@@ -145,9 +147,9 @@ export function C5Shell({ active, country, onNav, lang, setLang, children, staff
         {business}
         {items.map(n => <button key={n.id} className={`c5-link ${active === n.id ? 'active' : ''}`} aria-current={active === n.id ? 'page' : undefined} onClick={() => go(n.id)}><n.icon size={17} />{n.label}{n.id === 'dossiers' && documentsCount ? <span className="c5-count">{documentsCount}</span> : null}</button>)}
         <div className="c5-side-sep" aria-hidden />
-        {/* « Devenir partenaire » becomes « Espace partenaire » once the partner access is approved (one entry, never two). */}
-        {PAGE_LINKS.map(n => n.id === 'partners' && partner
-          ? <button key={n.id} className={`c5-link ${active === 'partner' ? 'active' : ''}`} aria-current={active === 'partner' ? 'page' : undefined} onClick={() => go('partner')}><n.icon size={17} />{L('Espace partenaire')}</button>
+        {/* One « Devenir partenaire » entry: the guided page before applying, the partner space once an application exists. */}
+        {PAGE_LINKS.map(n => n.id === 'partners' && (partner || partnerStatus)
+          ? <button key={n.id} className={`c5-link ${active === 'partner' ? 'active' : ''}`} aria-current={active === 'partner' ? 'page' : undefined} onClick={() => go('partner')}><n.icon size={17} />{L(n.label)}<span className="c5-count">{L(partner || partnerStatus === 'APPROVED' ? 'Actif' : partnerStatus === 'PENDING' ? 'En attente' : 'À revoir')}</span></button>
           : <a key={n.id} href={n.href} className={`c5-link ${active === n.id ? 'active' : ''}`} aria-current={active === n.id ? 'page' : undefined}><n.icon size={17} />{L(n.label)}</a>)}
         <div className="c5-side-bottom">
           <button className={`c5-link ${active === 'settings' ? 'active' : ''}`} onClick={() => go('settings')}><Settings size={17} />{L('Aide / paramètres')}</button>
