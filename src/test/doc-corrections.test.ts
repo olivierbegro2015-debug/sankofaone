@@ -153,7 +153,7 @@ function fakeBackend(seed: Record<string, Record<string, unknown>[]>, files: Map
     return q;
   };
   const storage = { from: () => ({
-    download: async (p: string) => files.has(p) ? { data: new Blob([files.get(p)! as BlobPart]), error: null } : { data: null, error: { message: 'missing' } },
+    download: async (p: string) => files.has(p) ? { data: { arrayBuffer: async () => files.get(p)!.slice().buffer }, error: null } : { data: null, error: { message: 'missing' } },
     upload: async (p: string, b: Uint8Array) => { files.set(p, b); return { error: null }; },
   }) };
   return { from, storage } as never;
