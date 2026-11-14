@@ -4,6 +4,7 @@ import { setAppLang, L } from '@/one/appI18n';
 import { useUiLang } from '@/one/useUiLang';
 import { officialUiLang } from '@/one/i18n';
 import { useDomTranslation } from '@/one/domTranslate';
+import { readVisitorPrefs, useVisitorPrefs } from '@/one/visitorPrefs';
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -91,6 +92,8 @@ function canonicalLinks(pathname: string) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  // Last country/language of the visitor (cookie), so pages without a country in the address render in that language at once.
+  beforeLoad: async () => ({ visitor: await readVisitorPrefs() }),
   head: ({ matches }) => ({
     meta: [
       { charSet: "utf-8" },
@@ -128,7 +131,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   // Country page (/pays/xx) or ?pays= / ?country=: the page is sent with that country's official language and direction.
-  const lang = useLocation({ select: l => { const q = l.search as Record<string, unknown>; const c = /^\/pays\/([a-z]{2})(?:\/|$)/i.exec(l.pathname)?.[1] ?? q['pays'] ?? q['country']; return typeof c === 'string' && /^[a-z]{2}$/i.test(c) ? officialUiLang(c) : 'fr'; } });
+  const visitor = useVisitorPrefs();
+  const urlCountry = useLocation({ select: l => { const q = l.search as Record<string, unknown>; const c = /^\/pays\/([a-z]{2})(?:\/|$)/i.exec(l.pathname)?.[1] ?? q['pays'] ?? q['country']; return typeof c === 'string' && /^[a-z]{2}$/i.test(c) ? c.toUpperCase() : undefined; } });
+  const lang = urlCountry ? (visitor.country === urlCountry && visitor.lang ? visitor.lang : officialUiLang(urlCountry)) : visitor.lang ?? 'fr';
   return (
     <html lang={lang} dir={lang === 'ar' ? 'rtl' : 'ltr'} suppressHydrationWarning>
       <head>

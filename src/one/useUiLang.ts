@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { DICTS, isUiLang, officialUiLang, type UiLang } from './i18n';
 import { setAppLang } from './appI18n';
+import { useVisitorPrefs, writeVisitorPrefs } from './visitorPrefs';
 
 const LANG_KEY = 'sankofa-lang';
 const LANG_COUNTRY_KEY = 'sankofa-lang-country';
@@ -15,10 +16,11 @@ const code = (country?: string) => (country && /^[A-Za-z]{2}$/.test(country) ? c
  *   unless the visitor chose another language for that country (a French- or Arabic-speaking client in an English- or Portuguese-speaking country).
  * - Pages without a country use the last choice, then French.
  */
-export function resolveUiLang(country: string | undefined, stored: string | null, byCountry: Record<string, string> | null): UiLang {
+export function resolveUiLang(country: string | undefined, stored: string | null, byCountry: Record<string, string> | null, lastShown?: string): UiLang {
   const c = code(country);
   if (c) { const chosen = byCountry?.[c]; return isUiLang(chosen) ? chosen : officialUiLang(c); }
-  return isUiLang(stored) ? stored : 'fr';
+  // No country on the page: the language of the last country page shown (the server knows it too), else the last choice.
+  return isUiLang(lastShown) ? lastShown : isUiLang(stored) ? stored : 'fr';
 }
 
 function readByCountry(): Record<string, string> {
@@ -35,13 +37,18 @@ function readByCountry(): Record<string, string> {
  * The translation language is applied before any text of the caller is rendered.
  */
 export function useUiLang(forced?: UiLang, country?: string) {
-  const [lang, setLangState] = useState<UiLang>(forced ?? (country ? officialUiLang(country) : 'fr'));
+  const visitor = useVisitorPrefs();
+  const c0 = code(country);
+  // First render = what the server sent: the visitor's language for that country (cookie), else its official language.
+  const [lang, setLangState] = useState<UiLang>(forced ?? (c0 ? (visitor.country === c0 && visitor.lang ? visitor.lang : officialUiLang(c0)) : visitor.lang ?? 'fr'));
   useEffect(() => {
     if (forced) { setLangState(forced); return; }
     let s: string | null = null;
     try { s = localStorage.getItem(LANG_KEY); } catch { /* storage unavailable */ }
-    setLangState(resolveUiLang(country, s, readByCountry()));
-  }, [forced, country]);
+    setLangState(resolveUiLang(country, s, readByCountry(), visitor.lang));
+  }, [forced, country]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Remember the country page's language for the next server-rendered page.
+  useEffect(() => { const c = code(country); if (c && !forced) writeVisitorPrefs(c, lang); }, [country, lang, forced]);
   useEffect(() => {
     if (forced) return;
     const sync = (e: Event) => { const l = (e as CustomEvent<string>).detail; if (isUiLang(l)) setLangState(l); };
