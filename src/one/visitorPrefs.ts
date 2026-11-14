@@ -12,7 +12,7 @@ export type VisitorPrefs = { country?: string; lang?: UiLang };
 export function parseVisitorCookie(raw: string | null | undefined): VisitorPrefs {
   const m = /^([A-Z]{2})-([a-z]{2})$/.exec(raw ?? '');
   if (!m || !COUNTRIES.some(c => c.code === m[1]) || !isUiLang(m[2])) return {};
-  return { country: m[1], lang: m[2] };
+  return { country: m[1]!, lang: m[2] };
 }
 
 const fromDocument = () => { try { return document.cookie.split('; ').find(x => x.startsWith(`${VISITOR_COOKIE}=`))?.slice(VISITOR_COOKIE.length + 1); } catch { return undefined; } };
