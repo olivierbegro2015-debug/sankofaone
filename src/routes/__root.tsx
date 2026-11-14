@@ -16,7 +16,7 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { loadArabicFontWhenNeeded, syncHomeHint } from "@/one/fastStart";
 
 import appCss from "../styles.css?url";
@@ -129,11 +129,19 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   errorComponent: ErrorComponent,
 });
 
-function RootShell({ children }: { children: ReactNode }) {
-  // Country page (/pays/xx) or ?pays= / ?country=: the page is sent with that country's official language and direction.
+/**
+ * Language a page is sent in: the country in the address (/pays/xx, ?pays=, ?country=) in the visitor's language for it
+ * (cookie) or its official language; without a country, the language of the visitor's last country page; else French.
+ */
+function usePageLang() {
   const visitor = useVisitorPrefs();
   const urlCountry = useLocation({ select: l => { const q = l.search as Record<string, unknown>; const c = /^\/pays\/([a-z]{2})(?:\/|$)/i.exec(l.pathname)?.[1] ?? q['pays'] ?? q['country']; return typeof c === 'string' && /^[a-z]{2}$/i.test(c) ? c.toUpperCase() : undefined; } });
-  const lang = urlCountry ? (visitor.country === urlCountry && visitor.lang ? visitor.lang : officialUiLang(urlCountry)) : visitor.lang ?? 'fr';
+  return urlCountry ? (visitor.country === urlCountry && visitor.lang ? visitor.lang : officialUiLang(urlCountry)) : visitor.lang ?? 'fr';
+}
+
+function RootShell({ children }: { children: ReactNode }) {
+  // Country page (/pays/xx) or ?pays= / ?country=: the page is sent with that country's official language and direction.
+  const lang = usePageLang();
   return (
     <html lang={lang} dir={lang === 'ar' ? 'rtl' : 'ltr'} suppressHydrationWarning>
       <head>
@@ -150,9 +158,11 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   useEffect(() => { loadArabicFontWhenNeeded(); syncHomeHint(); }, []);
-  // Server render: the interface language is module state; start every request in French so one visitor's
-  // country language (set by a previous render) never leaks into another visitor's page.
-  if (typeof window === 'undefined') setAppLang('fr');
+  // The interface language is module state: every server render starts in this page's language (never a previous
+  // visitor's), and the browser's first render uses the same one so texts appear directly in that language.
+  const pageLang = usePageLang();
+  const first = useRef(true);
+  if (typeof window === 'undefined' || first.current) { setAppLang(pageLang); first.current = false; }
 
   return (
     <QueryClientProvider client={queryClient}>
