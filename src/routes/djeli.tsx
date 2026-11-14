@@ -27,6 +27,7 @@ import { useEffect, useRef, useState } from 'react';
 import { djeliCopy, COUNTRY_KEY } from '@/one/djeliCopy';
 import { flagBand } from '@/one/flags';
 import { COUNTRY_LANGUAGES, INTERNATIONAL_LANGS, languageName, officialLang } from '@/one/simulator';
+import { djeliStart } from '@/one/djeliStart';
 import { COUNTRIES } from '@/one/countries';
 import { ArrowLeft, Mic, MessageCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -63,15 +64,19 @@ export const Route = createFileRoute('/djeli')({
 function DjeliPage() {
   const chat = useRef<DjeliChatHandle>(null);
   const { lang: uiLang, setLang: setUiLang } = useUiLang();
-  const [country, setCountry] = useState('CI');
-  const [fixedCountry, setFixedCountry] = useState(false);
-  const [kind, setKind] = useState<'fr' | 'modern' | 'trad'>('fr');
-  const [lang, setLang] = useState(officialLang('CI'));
+  // Le pays et la langue de l'adresse sont lus au rendu serveur comme dans le navigateur : aucun passage par la Côte d'Ivoire.
+  const search = Route.useSearch();
+  const urlCountry = search.country && COUNTRIES.some(x => x.code === search.country) ? search.country : undefined;
+  const start = djeliStart(urlCountry ?? 'CI', search.lang);
+  const [country, setCountry] = useState(urlCountry ?? 'CI');
+  const [fixedCountry, setFixedCountry] = useState(Boolean(urlCountry));
+  const [kind, setKind] = useState<'fr' | 'modern' | 'trad'>(start.kind);
+  const [lang, setLang] = useState(start.lang);
   useEffect(() => {
-    const q = new URLSearchParams(window.location.search);
-    let c = q.get('country')?.toUpperCase(); if (!c) { try { c = sessionStorage.getItem(COUNTRY_KEY) ?? undefined; } catch { /* stockage indisponible */ } } if (c && COUNTRIES.some(x => x.code === c)) { setCountry(c); setLang(officialLang(c)); setFixedCountry(true); }
-    const l = q.get('lang'); if (l) { const off = officialLang(c && COUNTRIES.some(x => x.code === c) ? c : 'CI'); setLang(l); setKind(l === off ? 'fr' : INTERNATIONAL_LANGS.includes(l) ? 'modern' : 'trad'); setTimeout(() => document.getElementById('djeli-start')?.scrollIntoView({ block: 'start' }), 300); }
-  }, []);
+    // Sans pays dans l'adresse : dernier pays consulté dans cet onglet.
+    if (!urlCountry) { let c: string | undefined; try { c = sessionStorage.getItem(COUNTRY_KEY)?.toUpperCase() ?? undefined; } catch { /* stockage indisponible */ } if (c && c !== 'CI' && COUNTRIES.some(x => x.code === c)) { const st = djeliStart(c, search.lang); setCountry(c); setLang(st.lang); setKind(st.kind); setFixedCountry(true); } }
+    if (search.lang) setTimeout(() => document.getElementById('djeli-start')?.scrollIntoView({ block: 'start' }), 300);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const trad = COUNTRY_LANGUAGES[country] ?? [];
   const official = officialLang(country);
   const t = localizePersona(djeliCopy(official), country, personaName(country, official));
