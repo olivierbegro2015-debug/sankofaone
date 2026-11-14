@@ -20,7 +20,7 @@ function ItemRow({ item, decision, locked, onDecide }: { item: CorrectionItem; d
       <small className="c5-td-sub">{L(BASIS_LABELS[item.basis])} · {item.origin === 'RULE' ? L('règle automatique') : L('proposition IA')}{item.paragraph !== null ? ` · § ${item.paragraph + 1}` : ''}{item.owner === 'CLIENT' ? ` · ${L('à fournir par le client')}` : ''}</small>
     </div>
     <p>{item.issue}</p>
-    {item.excerpt && <p className="c5-fix-diff"><del>{item.excerpt}</del>{item.proposal !== null && <> → <ins>{item.proposal || L('(supprimé)')}</ins></>}</p>}
+    {item.excerpt && <p className="c5-fix-diff">{item.proposal === null ? <q>{item.excerpt}</q> : <><del>{item.excerpt}</del> → <ins>{item.proposal || L('(supprimé)')}</ins></>}</p>}
     {decision && <small className={decision.decision === 'ACCEPTED' ? 'c5-review-ok' : 'c5-td-sub'}>{L(DECISION_LABELS[decision.decision])} · {decision.decided_by_name} · {when(decision.created_at)} · « {decision.comment} »</small>}
     {!locked && <div className="c5-fix-actions">
       <input value={comment} onChange={e => setComment(e.target.value)} maxLength={1000} placeholder={L('Motif de ta décision')} aria-label={`${L('Motif de ta décision')} ${item.n}`} />
