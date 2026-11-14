@@ -22,3 +22,10 @@ describe('canonical addresses for Google', () => {
     expect(graph.map(g => g['@type'])).toEqual(['Organization', 'WebSite']);
   });
 });
+
+import { sitemapPaths } from '@/lib/sitemap';
+describe('sitemap and canonical addresses agree', () => {
+  it('every page listed for Google is its own official address', () => {
+    for (const p of sitemapPaths()) expect(canonicalPath(p)).toBe(p);
+  });
+});
