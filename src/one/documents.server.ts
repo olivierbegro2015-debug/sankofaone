@@ -188,7 +188,10 @@ export async function generateFormalizationDossier(
   text('2. Informations déclarées', 12, bold, ACCENT);
   gap(4);
   const currency = COUNTRIES.find(c => c.code === business.country)?.currency ?? 'XOF';
-  const entries = declaredEntries(record.data as Record<string, unknown>, currency);
+  // Section 1 already shows name, form and activity: identical repeats are left out of section 2.
+  const shown = new Set(identity.map(([, v]) => pdfText(v).toLowerCase()));
+  const entries = declaredEntries(record.data as Record<string, unknown>, currency)
+    .filter(([label, value]) => !(['Dénomination sociale', 'Forme juridique', 'Activité principale'].includes(label) && shown.has(value.toLowerCase())));
   if (!entries.length) text('Aucune information complémentaire saisie.', 9.5, font, MUTED);
   for (const [label, value] of entries) {
     newPageIfNeeded(30);
