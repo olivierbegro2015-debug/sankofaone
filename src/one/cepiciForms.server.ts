@@ -15,7 +15,7 @@ export const CEPICI_FORMS_VERSION = 'CEPICI-OFFICIEL-2026-11-14';
 const FORM_NAMES: Record<string, string> = { EI: 'Entreprise individuelle', SARLU: 'Société à responsabilité limitée unipersonnelle (SARLU)', SARL: 'Société à responsabilité limitée (SARL)', SASU: 'Société par actions simplifiée unipersonnelle (SASU)', SAS: 'Société par actions simplifiée (SAS)', SA: 'Société anonyme (SA)', SNC: 'Société en nom collectif (SNC)', SCS: 'Société en commandite simple (SCS)', SCI: 'Société civile immobilière (SCI)', GIE: 'Groupement d’intérêt économique (GIE)', SUCCURSALE: 'Succursale', BUREAU_REP: 'Bureau de représentation' };
 
 export type FormValues = {
-  denomination?: string | undefined; forme?: string | undefined; formCode: string; objet?: string | undefined; capital?: string | undefined; capitalWords?: string | undefined; cash?: string | undefined; duree: string;
+  denomination?: string | undefined; forme?: string | undefined; formCode: string; objet?: string | undefined; capital?: string | undefined; capitalWords?: string | undefined; capitalFigure?: string | undefined; cash?: string | undefined; duree: string;
   adresse?: string | undefined; ville?: string | undefined; commune?: string | undefined; quartier?: string | undefined; rue?: string | undefined; lot?: string | undefined; ilot?: string | undefined;
   nomComplet?: string | undefined; nom?: string | undefined; prenoms?: string | undefined; naissance?: string | undefined; nationalite?: string | undefined; qualite: string;
   telephone?: string | undefined; email?: string | undefined; pieceType?: string | undefined; pieceNumero?: string | undefined; pieceExpiration?: string | undefined;
@@ -39,7 +39,7 @@ export function formValues(business: Business, record: RecordItem): FormValues {
   const idType = s('idDocumentType');
   return {
     denomination: s('companyName') ?? business.name, forme: FORM_NAMES[formCode] ?? formCode, formCode, objet: s('activity') ?? (business.activity || undefined),
-    capital, capitalWords: capitalN !== undefined ? `${frenchNumber(capitalN)} francs CFA` : undefined, cash: contribution === 'numeraire' ? capital : undefined, duree: '99 ans',
+    capital, capitalWords: capitalN !== undefined ? frenchNumber(capitalN) : undefined, capitalFigure: capitalN !== undefined ? capitalN.toLocaleString('fr-FR').replace(/\u202f|\u00a0/g, ' ') : undefined, cash: contribution === 'numeraire' ? capital : undefined, duree: '99 ans',
     adresse: s('address'), ville: seatCity(s('seatCommune'), city) ?? city, commune: s('seatCommune'), quartier: s('seatQuartier'), rue: s('seatStreet'), lot: s('seatLot'), ilot: s('seatIlot'),
     nomComplet, nom: nom ?? (prenoms ? undefined : nomComplet), prenoms, naissance: day(s('idBirthDate')), nationalite: s('idNationality'),
     qualite: formCode === 'EI' ? 'Entrepreneur individuel' : formCode.startsWith('SAS') ? 'Président' : formCode === 'SA' ? 'Directeur général' : formCode.startsWith('SARL') ? 'Gérant' : 'Dirigeant',
@@ -58,7 +58,14 @@ type Rule = { when: RegExp; blanks?: (string | undefined)[]; sub?: [RegExp, stri
 /** Fills the n-th dotted blanks of a paragraph in order; an undefined value keeps the printed blank. */
 export function fillBlanks(text: string, values: (string | undefined)[]): string {
   let i = 0;
-  return text.replace(BLANK, m => { const v = values[i++]; return v === undefined ? m : ` ${v} `.replace(/^ /, m.startsWith(' ') ? ' ' : '').replace(/ $/, ''); });
+  return text.replace(BLANK, (m, at: number) => {
+    const v = values[i++]; if (v === undefined) return m;
+    if (v === '') return '';
+    const before = at > 0 && !/\s/.test(text[at - 1]!) ? ' ' : '';
+    const nextChar = text[at + m.length];
+    const after = nextChar !== undefined && !/[\s,.;:)]/.test(nextChar) ? ' ' : '';
+    return `${before}${v}${after}`;
+  });
 }
 function applyRule(text: string, r: Rule): string {
   if (r.set !== undefined) return r.set;
@@ -107,14 +114,14 @@ export function docxRules(key: CepiciFormKey, v: FormValues): Rule[] {
   if (key === 'DSV') return [
     { when: /^M… \(indiquer identité et adresse\) M…/, ...(uni ? { set: who(v) } : {}) },
     { when: /^M…\(indiquer identité et adresse\)\.$/, ...(uni && who(v) ? { set: '' } : {}) },
-    { when: /a pour {1,2}dénomination/, blanks: [v.denomination, ''], sub: [[/\s*\(Indiquer {1,2}sa {1,2}dénomination {1,2}et éventuellement son sigle\)/, v.denomination ? '' : undefined]] },
-    { when: /a pour objet {1,2}en {1,2}COTE D’IVOIRE/, blanks: [v.objet] },
+    { when: /a\s+pour\s+dénomination/, blanks: [v.denomination, ''], sub: [[/\s*\(Indiquer\s+sa\s+dénomination\s+et\s+éventuellement\s+son\s+sigle\)/, v.denomination ? '' : undefined]] },
+    { when: /a\s+pour\s+objet\s+en\s+COTE D’IVOIRE/, blanks: [v.objet] },
     { when: /^Le siège social est fixé à/, blanks: [v.adresse], sub: [[/\s*\(Indiquer l’adresse et la\s*$/, v.adresse ? '' : undefined]] },
     { when: /^situation géographique\)\.$/, ...(v.adresse ? { set: '' } : {}) },
-    { when: /^Le capital social est fixé à la somme de F CFA/, blanks: [v.capital?.replace(/ F CFA$/, '')] },
-    { when: /^M…{2,}|^M……/, once: true, ...(uni && v.nomComplet ? { blanks: [` ${v.nomComplet}`] } : {}) },
-    { when: /^La somme correspondante à l’ensemble des souscriptions/, blanks: [v.cash?.replace(/ F CFA$/, '')] },
-    { when: /^Fait {1,2}à A/, blanks: [v.ville] },
+    { when: /^Le capital social est fixé à la somme de F CFA/, blanks: [v.capitalFigure] },
+    { when: /^M…{2,}\.*$/, once: true, ...(uni && v.nomComplet ? { set: `M./Mme ${v.nomComplet}` } : {}) },
+    { when: /^La somme correspondante à l’ensemble des souscriptions/, blanks: [v.cash ? v.capitalFigure : undefined] },
+    { when: /^Fait\s+à\s+A/, blanks: [v.ville] },
   ];
   // Statuts types SARL / SARLU (sous seing privé).
   return [
@@ -123,13 +130,13 @@ export function docxRules(key: CepiciFormKey, v: FormValues): Rule[] {
     { when: /La société a pour dénomination/, blanks: [v.denomination, ''], sub: [[/\s*\(Indiquer sa dénomination et éventuellement son sigle\)/, v.denomination ? '' : undefined]] },
     { when: /^\s*\(Indiquer cet objet\)\s*$/, set: v.objet },
     { when: /Le siège social est fixé à/, blanks: [v.adresse], sub: [[/\s*\(Indiquer l’adresse et la situation géographique\)\.?/, v.adresse ? '.' : undefined]] },
-    { when: /^M…{3,}\s*$|^M……/, once: true, ...(uni && v.nomComplet ? { blanks: [` ${v.nomComplet}`] } : {}) },
-    { when: /^Total des apports en numéraire/, blanks: [v.cash ? v.capitalWords : undefined, v.cash] },
-    { when: /^Les apports en numéraire de/, blanks: [v.cash], sub: [[/\s*\(indiquer le montant en lettre et en chiffre\)/, v.cash && v.capitalWords ? ` (${v.capitalWords})` : undefined]] },
-    { when: /^Le capital social est fixé à la somme de F CFA/, blanks: [v.capital?.replace(/ F CFA$/, '')] },
-    { when: /^A M…/, ...(uni && v.nomComplet ? { blanks: [` ${v.nomComplet}`] } : {}) },
+    { when: /^M…{3,}\.*\s*$/, once: true, ...(uni && v.nomComplet ? { set: `M./Mme ${v.nomComplet}` } : {}) },
+    { when: /^Total des apports en numéraire/, blanks: [v.cash ? v.capitalWords : undefined, v.cash ? `${v.capitalFigure} F CFA` : undefined] },
+    { when: /^Les apports en numéraire de/, blanks: [v.cash ? v.capitalFigure : undefined], sub: [[/\s*\(indiquer le montant en lettre et en chiffre\)/, v.cash && v.capitalWords ? ` (${v.capitalWords} francs CFA)` : undefined]] },
+    { when: /^Le capital social est fixé à la somme de F CFA/, blanks: [v.capitalFigure] },
+    { when: /^A M…[.…]*\s*$/, ...(uni && v.nomComplet ? { set: `A M./Mme ${v.nomComplet}` } : {}) },
     { when: /^Est nommé gérant de la société : M \.\.\. \(nom, prénom, adresse\)/, sub: [[/M \.\.\. \(nom, prénom, adresse\)/, who(v)]] },
-    { when: /^Fait {1,2}à {1,2}A/, blanks: [v.ville] },
+    { when: /^Fait\s+à\s+A/, blanks: [v.ville] },
   ];
 }
 
