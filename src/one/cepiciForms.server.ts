@@ -1,0 +1,222 @@
+// Remplissage automatique des formulaires officiels CEPICI (Côte d’Ivoire) avec les seules données du dossier.
+// Le texte officiel n’est jamais réécrit : seules les zones en pointillés prévues pour le déclarant sont complétées ;
+// les cadres réservés au CEPICI / au greffe, les dates de signature et les champs inconnus restent vierges.
+import type { SupabaseClient } from '@supabase/supabase-js';
+import PizZip from 'pizzip';
+import type { Business, RecordItem } from './types';
+import { resolveRoute, type Circuit, type Contribution } from './cepiciLibrary';
+import { CEPICI_FORM_LABEL, OFFICIAL_FORM_PREFIX, officialFormsForRoute, type CepiciFormKey } from './cepiciForms';
+import { frenchNumber } from './frenchNumber';
+import { seatCity } from './seatPlan';
+
+const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+export const CEPICI_FORMS_VERSION = 'CEPICI-OFFICIEL-2026-11-14';
+
+const FORM_NAMES: Record<string, string> = { EI: 'Entreprise individuelle', SARLU: 'Société à responsabilité limitée unipersonnelle (SARLU)', SARL: 'Société à responsabilité limitée (SARL)', SASU: 'Société par actions simplifiée unipersonnelle (SASU)', SAS: 'Société par actions simplifiée (SAS)', SA: 'Société anonyme (SA)', SNC: 'Société en nom collectif (SNC)', SCS: 'Société en commandite simple (SCS)', SCI: 'Société civile immobilière (SCI)', GIE: 'Groupement d’intérêt économique (GIE)', SUCCURSALE: 'Succursale', BUREAU_REP: 'Bureau de représentation' };
+
+export type FormValues = {
+  denomination?: string | undefined; forme?: string | undefined; formCode: string; objet?: string | undefined; capital?: string | undefined; capitalWords?: string | undefined; cash?: string | undefined; duree: string;
+  adresse?: string | undefined; ville?: string | undefined; commune?: string | undefined; quartier?: string | undefined; rue?: string | undefined; lot?: string | undefined; ilot?: string | undefined;
+  nomComplet?: string | undefined; nom?: string | undefined; prenoms?: string | undefined; naissance?: string | undefined; nationalite?: string | undefined; qualite: string;
+  telephone?: string | undefined; email?: string | undefined; pieceType?: string | undefined; pieceNumero?: string | undefined; pieceExpiration?: string | undefined;
+  unipersonnelle: boolean;
+};
+
+const day = (v?: string) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? `${v.slice(8, 10)}/${v.slice(5, 7)}/${v.slice(0, 4)}` : undefined);
+
+/** Values read only from the dossier; nothing is invented (unknown values stay undefined and the blank stays printed). */
+export function formValues(business: Business, record: RecordItem): FormValues {
+  const d = record.data as Record<string, unknown>;
+  const s = (k: string) => { const v = d[k]; return v === undefined || v === null || String(v).trim() === '' ? undefined : String(v).trim(); };
+  const formCode = s('legalForm') ?? business.legalForm;
+  const nom = s('idSurname'), prenoms = s('idGivenNames');
+  const nomComplet = s('manager') ?? ([prenoms, nom].filter(Boolean).join(' ') || undefined);
+  const capitalN = s('capital') && /^\d+$/.test(s('capital')!) ? Number(s('capital')) : undefined;
+  const capital = capitalN !== undefined ? `${capitalN.toLocaleString('fr-FR').replace(/\u202f|\u00a0/g, ' ')} F CFA` : undefined;
+  const contribution = (s('contributionType') as Contribution | undefined) ?? 'numeraire';
+  const contact = s('contact');
+  const city = s('city') ?? (business.city || undefined);
+  const idType = s('idDocumentType');
+  return {
+    denomination: s('companyName') ?? business.name, forme: FORM_NAMES[formCode] ?? formCode, formCode, objet: s('activity') ?? (business.activity || undefined),
+    capital, capitalWords: capitalN !== undefined ? `${frenchNumber(capitalN)} francs CFA` : undefined, cash: contribution === 'numeraire' ? capital : undefined, duree: '99 ans',
+    adresse: s('address'), ville: seatCity(s('seatCommune'), city) ?? city, commune: s('seatCommune'), quartier: s('seatQuartier'), rue: s('seatStreet'), lot: s('seatLot'), ilot: s('seatIlot'),
+    nomComplet, nom: nom ?? (prenoms ? undefined : nomComplet), prenoms, naissance: day(s('idBirthDate')), nationalite: s('idNationality'),
+    qualite: formCode === 'EI' ? 'Entrepreneur individuel' : formCode.startsWith('SAS') ? 'Président' : formCode === 'SA' ? 'Directeur général' : formCode.startsWith('SARL') ? 'Gérant' : 'Dirigeant',
+    telephone: contact && !contact.includes('@') ? contact : undefined, email: contact?.includes('@') ? contact : undefined,
+    pieceType: idType === 'PASSEPORT' ? 'passeport' : idType === 'CNI' ? 'carte nationale d’identité' : undefined, pieceNumero: s('idNumber'), pieceExpiration: day(s('idExpiryDate')),
+    unipersonnelle: formCode === 'SARLU' || formCode === 'SASU',
+  };
+}
+
+// ---------- Word (.docx) official forms ----------
+
+/** A dotted blank: at least one ellipsis or two dots, possibly spaced (« ………….…… », « .... », « … … »). */
+const BLANK = /(?:…|\.{2,})(?:\s*(?:…|\.))*/g;
+type Rule = { when: RegExp; blanks?: (string | undefined)[]; sub?: [RegExp, string | undefined][]; set?: string | undefined; once?: boolean };
+
+/** Fills the n-th dotted blanks of a paragraph in order; an undefined value keeps the printed blank. */
+export function fillBlanks(text: string, values: (string | undefined)[]): string {
+  let i = 0;
+  return text.replace(BLANK, m => { const v = values[i++]; return v === undefined ? m : ` ${v} `.replace(/^ /, m.startsWith(' ') ? ' ' : '').replace(/ $/, ''); });
+}
+function applyRule(text: string, r: Rule): string {
+  if (r.set !== undefined) return r.set;
+  let out = text;
+  for (const [re, v] of r.sub ?? []) if (v !== undefined) out = out.replace(re, v);
+  if (r.blanks) out = fillBlanks(out, r.blanks);
+  return out;
+}
+
+const xmlEscape = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const xmlUnescape = (v: string) => v.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
+
+/** Applies paragraph rules to the document body; untouched paragraphs keep their exact runs and layout. */
+export function fillOfficialDocx(bytes: Uint8Array, rules: Rule[]): { content: Uint8Array; filled: number } {
+  const zip = new PizZip(bytes);
+  const used = new Set<Rule>(); let filled = 0;
+  const xml = zip.file('word/document.xml')!.asText();
+  const out = xml.replace(/<w:p[ >][\s\S]*?<\/w:p>/g, para => {
+    const runs = [...para.matchAll(/(<w:t(?: [^>]*)?>)([\s\S]*?)(<\/w:t>)/g)];
+    if (!runs.length) return para;
+    const full = runs.map(r => xmlUnescape(r[2]!)).join('');
+    const rule = rules.find(r => r.when.test(full) && !(r.once && used.has(r)));
+    if (!rule) return para;
+    const next = applyRule(full, rule);
+    if (next === full) return para;
+    used.add(rule); filled++;
+    let i = 0;
+    return para.replace(/(<w:t)(?: [^>]*)?(>)([\s\S]*?)(<\/w:t>)/g, () => (i++ === 0 ? `<w:t xml:space="preserve">${xmlEscape(next)}</w:t>` : '<w:t></w:t>'));
+  });
+  zip.file('word/document.xml', out);
+  return { content: zip.generate({ type: 'uint8array', compression: 'DEFLATE' }) as Uint8Array, filled };
+}
+
+const who = (v: FormValues) => (v.nomComplet ? `M./Mme ${v.nomComplet}${v.adresse ? `, demeurant à ${v.adresse}` : ''}` : undefined);
+
+export function docxRules(key: CepiciFormKey, v: FormValues): Rule[] {
+  const uni = v.unipersonnelle;
+  if (key === 'LISTE_DIRIGEANT') return [
+    { when: /^SOCIETE «/, sub: [[/«\s*\.{2,}\s*»/, v.denomination ? `« ${v.denomination} »` : undefined]] },
+    { when: /^COMMUNE DE/, blanks: [v.commune, v.quartier] },
+    { when: /^Monsieur \/ Madame/, blanks: [v.nomComplet] },
+    { when: /^Demeurant à/, blanks: [v.adresse] },
+    { when: /^Né à/, blanks: [undefined, v.naissance, v.nationalite] },
+    { when: /^Titulaire de type de pièce/, sub: [[/type de pièce \(carte d’identité\/ passeport \/ titre de séjour\)/, v.pieceType ? `type de pièce ${v.pieceType}` : undefined]], blanks: [v.pieceNumero, undefined, undefined, v.pieceExpiration] },
+  ];
+  if (key === 'DSV') return [
+    { when: /^M… \(indiquer identité et adresse\) M…/, ...(uni ? { set: who(v) } : {}) },
+    { when: /^M…\(indiquer identité et adresse\)\.$/, ...(uni && who(v) ? { set: '' } : {}) },
+    { when: /a pour {1,2}dénomination/, blanks: [v.denomination, ''], sub: [[/\s*\(Indiquer {1,2}sa {1,2}dénomination {1,2}et éventuellement son sigle\)/, v.denomination ? '' : undefined]] },
+    { when: /a pour objet {1,2}en {1,2}COTE D’IVOIRE/, blanks: [v.objet] },
+    { when: /^Le siège social est fixé à/, blanks: [v.adresse], sub: [[/\s*\(Indiquer l’adresse et la\s*$/, v.adresse ? '' : undefined]] },
+    { when: /^situation géographique\)\.$/, ...(v.adresse ? { set: '' } : {}) },
+    { when: /^Le capital social est fixé à la somme de F CFA/, blanks: [v.capital?.replace(/ F CFA$/, '')] },
+    { when: /^M…{2,}|^M……/, once: true, ...(uni && v.nomComplet ? { blanks: [` ${v.nomComplet}`] } : {}) },
+    { when: /^La somme correspondante à l’ensemble des souscriptions/, blanks: [v.cash?.replace(/ F CFA$/, '')] },
+    { when: /^Fait {1,2}à A/, blanks: [v.ville] },
+  ];
+  // Statuts types SARL / SARLU (sous seing privé).
+  return [
+    { when: /\(indiquer la dénomination \)/, blanks: [v.denomination], sub: [[/\s*\(indiquer la dénomination \)/, v.denomination ? ' »' : undefined]] },
+    { when: /^\s*M… \(indiquer identité et adresse\)\s*$/, ...(uni ? { set: who(v) } : {}) },
+    { when: /La société a pour dénomination/, blanks: [v.denomination, ''], sub: [[/\s*\(Indiquer sa dénomination et éventuellement son sigle\)/, v.denomination ? '' : undefined]] },
+    { when: /^\s*\(Indiquer cet objet\)\s*$/, set: v.objet },
+    { when: /Le siège social est fixé à/, blanks: [v.adresse], sub: [[/\s*\(Indiquer l’adresse et la situation géographique\)\.?/, v.adresse ? '.' : undefined]] },
+    { when: /^M…{3,}\s*$|^M……/, once: true, ...(uni && v.nomComplet ? { blanks: [` ${v.nomComplet}`] } : {}) },
+    { when: /^Total des apports en numéraire/, blanks: [v.cash ? v.capitalWords : undefined, v.cash] },
+    { when: /^Les apports en numéraire de/, blanks: [v.cash], sub: [[/\s*\(indiquer le montant en lettre et en chiffre\)/, v.cash && v.capitalWords ? ` (${v.capitalWords})` : undefined]] },
+    { when: /^Le capital social est fixé à la somme de F CFA/, blanks: [v.capital?.replace(/ F CFA$/, '')] },
+    { when: /^A M…/, ...(uni && v.nomComplet ? { blanks: [` ${v.nomComplet}`] } : {}) },
+    { when: /^Est nommé gérant de la société : M \.\.\. \(nom, prénom, adresse\)/, sub: [[/M \.\.\. \(nom, prénom, adresse\)/, who(v)]] },
+    { when: /^Fait {1,2}à {1,2}A/, blanks: [v.ville] },
+  ];
+}
+
+// ---------- PDF official forms (no form fields: values are written on the dotted lines) ----------
+
+type Spot = { page: number; x: number; y: number; w: number; value: (v: FormValues) => string | undefined };
+const S = (page: number, x: number, y: number, w: number, value: Spot['value']): Spot => ({ page, x, y, w, value });
+const declarant: (p: number, o: { par: [number, number]; qual: [number, number]; adr: [number, number]; mob: [number, number]; mail: [number, number] }) => Spot[] = (p, o) => [
+  S(p, o.par[0], o.par[1], 330, v => v.nomComplet), S(p, o.qual[0], o.qual[1], 330, v => v.qualite), S(p, o.adr[0], o.adr[1], 330, v => v.adresse),
+  S(p, o.mob[0], o.mob[1], 140, v => v.telephone), S(p, o.mail[0], o.mail[1], 190, v => v.email),
+];
+export const PDF_SPOTS: Partial<Record<CepiciFormKey, Spot[]>> = {
+  FU_PM: [
+    ...declarant(0, { par: [205, 326], qual: [194, 307.5], adr: [196, 270.7], mob: [96, 220.1], mail: [339, 220.1] }),
+    S(1, 148, 798.7, 380, v => v.denomination), S(1, 79, 743.4, 440, v => v.duree), S(1, 123, 724.5, 400, v => v.forme),
+    S(1, 135, 706.1, 90, v => v.capital), S(1, 380, 706.1, 150, v => v.cash), S(1, 134, 642.9, 390, v => v.objet),
+    S(1, 80, 497.1, 140, v => v.ville), S(1, 311, 497.1, 200, v => v.commune), S(1, 89, 483.1, 160, v => v.quartier), S(1, 341, 483.1, 180, v => v.rue),
+    S(1, 91, 469.1, 150, v => v.lot), S(1, 284, 469.1, 220, v => v.ilot),
+    S(2, 172, 762.5, 125, v => v.nomComplet), S(2, 172, 715.4, 125, v => v.naissance), S(2, 172, 691.9, 125, v => v.qualite), S(2, 172, 668.4, 125, v => v.adresse),
+  ],
+  FU_PP: [
+    ...declarant(0, { par: [226, 430.2], qual: [215, 411.7], adr: [217, 374.6], mob: [117, 319.2], mail: [360, 319.2] }),
+    S(1, 92, 798, 420, v => v.nom), S(1, 112, 783.9, 400, v => v.prenoms), S(1, 182, 769.5, 340, v => v.naissance), S(1, 112, 755.3, 410, v => v.adresse), S(1, 122, 740.6, 400, v => v.nationalite),
+    S(1, 150, 549.9, 370, v => v.objet), S(1, 150, 387, 370, v => v.denomination), S(1, 165, 349.5, 355, v => v.objet),
+    S(1, 99, 266.7, 70, v => v.ville), S(1, 238, 266.7, 90, v => v.commune), S(1, 381, 266.7, 140, v => v.quartier), S(1, 108, 252.3, 150, v => v.lot), S(1, 298, 252.3, 200, v => v.ilot),
+  ],
+  DSH: [
+    S(0, 110, 608.3, 400, v => v.nom), S(0, 143, 580.7, 380, v => v.prenoms), S(0, 209, 497.9, 300, v => v.naissance), S(0, 163, 470.3, 350, v => v.nationalite),
+    S(0, 141, 442.7, 380, v => v.adresse), S(0, 135, 415.1, 380, v => v.qualite),
+  ],
+};
+
+/** Standard PDF fonts only encode WinAnsi: typographic characters are folded, anything else dropped. */
+export const winAnsi = (t: string) => t.replace(/[’‘]/g, "'").replace(/[“”«»]/g, '"').replace(/[–—]/g, '-').replace(/œ/g, 'oe').replace(/Œ/g, 'OE').replace(/[\u00a0\u202f]/g, ' ').replace(/[^\x20-\x7e\xa0-\xff]/g, '');
+
+export async function fillOfficialPdf(bytes: Uint8Array, spots: Spot[], v: FormValues): Promise<{ content: Uint8Array; filled: number }> {
+  const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
+  const pdf = await PDFDocument.load(bytes);
+  const font = await pdf.embedFont(StandardFonts.Helvetica);
+  const pages = pdf.getPages(); let filled = 0;
+  for (const s of spots) {
+    const raw = s.value(v); const page = pages[s.page];
+    if (!raw || !page) continue;
+    const text = winAnsi(raw);
+    let size = 9.5; while (size > 6 && font.widthOfTextAtSize(text, size) > s.w) size -= 0.5;
+    let t = text; while (t.length > 1 && font.widthOfTextAtSize(t, size) > s.w) t = t.slice(0, -1);
+    // White band over the dotted leader so the value stays readable, then the value in dark ink.
+    page.drawRectangle({ x: s.x - 1, y: s.y - 2.5, width: font.widthOfTextAtSize(t, size) + 2, height: size + 2, color: rgb(1, 1, 1) });
+    page.drawText(t, { x: s.x, y: s.y, size, font, color: rgb(0.05, 0.1, 0.35) });
+    filled++;
+  }
+  return { content: await pdf.save(), filled };
+}
+
+async function sha(bytes: Uint8Array) { return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes as BufferSource)), b => b.toString(16).padStart(2, '0')).join(''); }
+const fromBase64 = (b64: string) => { const bin = atob(b64); const out = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; };
+
+/** Fills one official form (Word stays Word with a PDF twin; PDF forms stay PDF). */
+export async function fillCepiciForm(key: CepiciFormKey, v: FormValues): Promise<{ docx?: Uint8Array; pdf: Uint8Array; filled: number }> {
+  const { CEPICI_FORM_FILES } = await import('./cepiciForms.data.server');
+  const src = fromBase64(CEPICI_FORM_FILES[key]!);
+  const spots = PDF_SPOTS[key];
+  if (spots) { const r = await fillOfficialPdf(src, spots, v); return { pdf: r.content, filled: r.filled }; }
+  const r = fillOfficialDocx(src, docxRules(key, v));
+  const { docxToPdf } = await import('./docxPdf.server');
+  const pdf = await docxToPdf(r.content, `${OFFICIAL_FORM_PREFIX} — ${CEPICI_FORM_LABEL[key]}`, `Formulaire officiel CEPICI rempli par Sankofa One — à signer avant dépôt`);
+  return { docx: r.content, pdf, filled: r.filled };
+}
+
+/** Produces and stores the official CEPICI forms of the dossier's route (category Formalisation, immutable documents). */
+export async function generateCepiciOfficialForms(db: SupabaseClient<any>, business: Business, record: RecordItem): Promise<string[]> {
+  const d = record.data as Record<string, unknown>;
+  const route = resolveRoute(String(d['legalForm'] ?? business.legalForm), (d['circuit'] as Circuit) || 'ssp', (d['contributionType'] as Contribution) || 'numeraire');
+  const keys = officialFormsForRoute(route);
+  const v = formValues(business, record);
+  const store = async (name: string, bytes: Uint8Array, mime: string) => {
+    const id = crypto.randomUUID(); const storagePath = `${business.id}/${id}`;
+    const up = await db.storage.from('documents').upload(storagePath, bytes, { contentType: mime, upsert: false });
+    if (up.error) throw new Error(`storage: ${up.error.message}`);
+    const { error } = await db.from('documents').insert({ id, business_id: business.id, name, category: 'Formalisation', mime_type: mime, size: bytes.length, checksum: await sha(bytes), version: 1, storage_path: storagePath });
+    if (error) throw new Error(`documents: ${error.message} (${CEPICI_FORMS_VERSION})`);
+    return id;
+  };
+  const groups = await Promise.all(keys.map(async key => {
+    const f = await fillCepiciForm(key, v);
+    const base = `${OFFICIAL_FORM_PREFIX} — ${CEPICI_FORM_LABEL[key]} — ${record.title}`.slice(0, 170);
+    return Promise.all([...(f.docx ? [store(`${base}.docx`, f.docx, DOCX)] : []), store(`${base}.pdf`, f.pdf, 'application/pdf')]);
+  }));
+  return groups.flat();
+}
