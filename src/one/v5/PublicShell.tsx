@@ -1,7 +1,7 @@
 // Shared frame for public pages (partners, founder, OSC, directory, legal, links): same C5Shell, country colours and footer
 // as the home page. Presentation only.
 import { useEffect, useState, type ReactNode } from 'react';
-import { useLocation } from '@tanstack/react-router';
+import { useUrlCountry } from '../useUrlCountry';
 import { supabase } from '@/integrations/supabase/client';
 import { COUNTRIES } from '../countries';
 import { SiteFooter } from '../SiteFooter';
@@ -9,12 +9,7 @@ import { useUiLang } from '../useUiLang';
 import { C5Shell, publicNav, type C5Nav, type C5Page } from './Shell';
 import './pages.css';
 
-/** Platform country named in the address (?pays= or ?country=), read identically on the server and in the browser. */
-export function useUrlCountry(): string | undefined {
-  const raw = useLocation({ select: l => { const q = l.search as Record<string, unknown>; return q.pays ?? q.country; } });
-  const code = typeof raw === 'string' ? raw.toUpperCase() : '';
-  return COUNTRIES.some(c => c.code === code) ? code : undefined;
-}
+export { useUrlCountry };
 
 export function usePublicCountry(): string {
   // The country in the address wins from the first render, so the page is sent in that country's official language.

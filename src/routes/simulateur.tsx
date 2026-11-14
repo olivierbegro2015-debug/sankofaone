@@ -3,7 +3,7 @@ import '@/one/lot12Terms';
 import { SiteFooter } from '@/one/SiteFooter';
 import { entreprenantOffered } from '@/one/entrepreneurStatus';
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { useUrlCountry } from '@/one/v5/PublicShell';
+import { useUrlCountry } from '@/one/useUrlCountry';
 import { useEffect, useState } from 'react';
 import { AlertTriangle, ArrowLeft, Building2, Check, CheckCircle2, Receipt, RotateCcw, ShieldCheck, Sparkles } from 'lucide-react';
 import { FlagImage } from '@/one/FlagImage';
