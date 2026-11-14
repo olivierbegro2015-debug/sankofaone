@@ -469,7 +469,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
           const rows = await q(db.from('travel_requests').update({ ...patch, revision: cur!.revision + 1, updated_at: now() }).eq('id', cur!.id).eq('revision', cur!.revision).select('*')) as Row[];
           if (!rows.length) fail(409, 'STALE', 'Une autre agence vient de répondre ou la demande a changé.');
           await audit(cur!.business_id, parts[3] === 'quote' ? 'TRAVEL_QUOTED' : 'TRAVEL_TICKETED', cur!.id);
-          await notifyOwners(cur!.business_id, parts[3] === 'quote' ? 'Devis de billet reçu' : 'Billet émis', parts[3] === 'quote' ? `${me!.organization} propose ${amount(rows[0])} pour ${cur!.origin} → ${cur!.destination}.` : `${me!.organization} a émis ton billet ${cur!.origin} → ${cur!.destination} (référence ${rows[0].ticket_reference}).`);
+          await notifyOwners(cur!.business_id, parts[3] === 'quote' ? 'Devis de billet reçu' : 'Billet émis', parts[3] === 'quote' ? `${me!.organization} propose ${Number(rows[0].quote_amount).toLocaleString('fr-FR')} ${rows[0].quote_currency} pour ${cur!.origin} → ${cur!.destination}.` : `${me!.organization} a émis ton billet ${cur!.origin} → ${cur!.destination} (référence ${rows[0].ticket_reference}).`);
           return { ok: true };
         }
         fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
@@ -1304,38 +1304,6 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       }
       fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
     }
-    if (a === 'travel') {
-      const T = await import('./travel');
-      const today = new Date().toISOString().slice(0, 10);
-      const view = (r: Row) => ({ id: r.id, origin: r.origin, destination: r.destination, departDate: r.depart_date, returnDate: r.return_date, travelers: r.travelers, travelerNames: r.traveler_names, cabin: r.cabin, flexible: r.flexible, purpose: r.purpose, status: r.status, agencyName: r.agency_name, quote: r.quote_amount ? { amount: Number(r.quote_amount), currency: r.quote_currency, validUntil: r.quote_valid_until, note: r.quote_note } : null, ticketReference: r.ticket_reference, revision: r.revision, createdAt: r.created_at });
-      if (!b2 && method === 'GET') return (await q(db.from('travel_requests').select('*').eq('business_id', bid).order('created_at', { ascending: false }).limit(50)) as Row[]).map(view);
-      owner(business);
-      await requirePlan('travel');
-      if (!b2 && method === 'POST') {
-        const o = object(body);
-        const input = { origin: o.origin, destination: o.destination, departDate: o.departDate, returnDate: o.returnDate || undefined, travelers: o.travelers, travelerNames: o.travelerNames, cabin: o.cabin, flexible: o.flexible ?? false, purpose: o.purpose };
-        const err = T.travelRequestError(input, today); if (err) fail(400, 'INVALID_INPUT', err);
-        const row = await q(db.from('travel_requests').insert({ business_id: bid, requested_by: actor.id, requested_by_name: actor.name, country: business.country, origin: String(o.origin).trim(), destination: String(o.destination).trim(), depart_date: o.departDate, return_date: input.returnDate ?? null, travelers: o.travelers, traveler_names: String(o.travelerNames).trim(), cabin: o.cabin, flexible: input.flexible === true, purpose: String(o.purpose).trim() }).select('*').single()) as Row;
-        await audit(bid, 'TRAVEL_REQUESTED', row.id);
-        const agencies = await q(db.from('partner_applications').select('user_id').eq('status', 'APPROVED').eq('profession', T.TRAVEL_PROFESSION).eq('country', business.country).limit(50)) as Row[];
-        if (agencies.length) { try { await notifyUsers(db, agencies.map(x => String(x.user_id)), { title: 'Nouvelle demande de billet', body: `${row.origin} → ${row.destination}, départ le ${row.depart_date} : envoie ton devis depuis ton espace partenaire.` }); } catch (e) { console.error('notify agencies', (e as Error).message); } }
-        return view(row);
-      }
-      if (b2 && (c === 'accept' || c === 'cancel') && method === 'POST') {
-        const cur = await q(db.from('travel_requests').select('*').eq('id', b2).eq('business_id', bid).maybeSingle()) as Row | null;
-        if (!cur) fail(404, 'NOT_FOUND', 'Demande introuvable.');
-        const rev = Number(object(body).revision);
-        if (rev !== cur!.revision) fail(409, 'STALE', 'La demande a changé entre-temps : recharge la page.');
-        if (c === 'accept' && !T.canAccept(cur!, today)) fail(409, 'INVALID_STATE', 'Ce devis ne peut plus être accepté (déjà traité ou expiré).');
-        if (c === 'cancel' && !T.canCancel(cur!)) fail(409, 'INVALID_STATE', 'Cette demande ne peut plus être annulée.');
-        const rows = await q(db.from('travel_requests').update({ status: c === 'accept' ? 'ACCEPTED' : 'CANCELLED', revision: cur!.revision + 1, updated_at: now() }).eq('id', cur!.id).eq('revision', cur!.revision).select('*')) as Row[];
-        if (!rows.length) fail(409, 'STALE', 'La demande a changé entre-temps : recharge la page.');
-        await audit(bid, c === 'accept' ? 'TRAVEL_QUOTE_ACCEPTED' : 'TRAVEL_CANCELLED', cur!.id);
-        if (cur!.agency_user_id) { try { await notifyUsers(db, [String(cur!.agency_user_id)], { title: c === 'accept' ? 'Devis accepté' : 'Demande de billet annulée', body: `${business.name} · ${cur!.origin} → ${cur!.destination} : ${c === 'accept' ? 'émets le billet et indique sa référence.' : 'la demande est annulée.'}` }); } catch (e) { console.error('notify agency', (e as Error).message); } }
-        return view(rows[0]);
-      }
-      fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
-    }
     if (a === 'appointments') {
       if (!b2 && method === 'GET') return (await q(db.from('expert_appointments').select('*').eq('business_id', bid).order('created_at', { ascending: false }).limit(50)) as Row[]).map(toAppt);
       if (!b2 && method === 'POST') {
@@ -1559,6 +1527,38 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       const pays = await q(db.from('payments').select('product,status,created_at').in('product', ['TPE', 'PME']).eq('status', 'PAID').eq('business_id', bid)) as { product: string; status: string; created_at: string }[];
       if (!moduleAllowed(activePlan(pays), module)) fail(402, 'SUBSCRIPTION_REQUIRED', module === 'manage' ? 'Abonne-toi (TPE 5 000 FCFA ou PME 15 000 FCFA) pour utiliser Gérer.' : 'Ce module est inclus dans l’abonnement PME à 15 000 FCFA.');
     };
+    if (a === 'travel') {
+      const T = await import('./travel');
+      const today = new Date().toISOString().slice(0, 10);
+      const view = (r: Row) => ({ id: r.id, origin: r.origin, destination: r.destination, departDate: r.depart_date, returnDate: r.return_date, travelers: r.travelers, travelerNames: r.traveler_names, cabin: r.cabin, flexible: r.flexible, purpose: r.purpose, status: r.status, agencyName: r.agency_name, quote: r.quote_amount ? { amount: Number(r.quote_amount), currency: r.quote_currency, validUntil: r.quote_valid_until, note: r.quote_note } : null, ticketReference: r.ticket_reference, revision: r.revision, createdAt: r.created_at });
+      if (!b2 && method === 'GET') return (await q(db.from('travel_requests').select('*').eq('business_id', bid).order('created_at', { ascending: false }).limit(50)) as Row[]).map(view);
+      owner(business);
+      await requirePlan('travel');
+      if (!b2 && method === 'POST') {
+        const o = object(body);
+        const input = { origin: o.origin, destination: o.destination, departDate: o.departDate, returnDate: o.returnDate || undefined, travelers: o.travelers, travelerNames: o.travelerNames, cabin: o.cabin, flexible: o.flexible ?? false, purpose: o.purpose };
+        const err = T.travelRequestError(input, today); if (err) fail(400, 'INVALID_INPUT', err);
+        const row = await q(db.from('travel_requests').insert({ business_id: bid, requested_by: actor.id, requested_by_name: actor.name, country: business.country, origin: String(o.origin).trim(), destination: String(o.destination).trim(), depart_date: o.departDate, return_date: input.returnDate ?? null, travelers: o.travelers, traveler_names: String(o.travelerNames).trim(), cabin: o.cabin, flexible: input.flexible === true, purpose: String(o.purpose).trim() }).select('*').single()) as Row;
+        await audit(bid, 'TRAVEL_REQUESTED', row.id);
+        const agencies = await q(db.from('partner_applications').select('user_id').eq('status', 'APPROVED').eq('profession', T.TRAVEL_PROFESSION).eq('country', business.country).limit(50)) as Row[];
+        if (agencies.length) { try { await notifyUsers(db, agencies.map(x => String(x.user_id)), { title: 'Nouvelle demande de billet', body: `${row.origin} → ${row.destination}, départ le ${row.depart_date} : envoie ton devis depuis ton espace partenaire.` }); } catch (e) { console.error('notify agencies', (e as Error).message); } }
+        return view(row);
+      }
+      if (b2 && (c === 'accept' || c === 'cancel') && method === 'POST') {
+        const cur = await q(db.from('travel_requests').select('*').eq('id', b2).eq('business_id', bid).maybeSingle()) as Row | null;
+        if (!cur) fail(404, 'NOT_FOUND', 'Demande introuvable.');
+        const rev = Number(object(body).revision);
+        if (rev !== cur!.revision) fail(409, 'STALE', 'La demande a changé entre-temps : recharge la page.');
+        if (c === 'accept' && !T.canAccept(cur!, today)) fail(409, 'INVALID_STATE', 'Ce devis ne peut plus être accepté (déjà traité ou expiré).');
+        if (c === 'cancel' && !T.canCancel(cur!)) fail(409, 'INVALID_STATE', 'Cette demande ne peut plus être annulée.');
+        const rows = await q(db.from('travel_requests').update({ status: c === 'accept' ? 'ACCEPTED' : 'CANCELLED', revision: cur!.revision + 1, updated_at: now() }).eq('id', cur!.id).eq('revision', cur!.revision).select('*')) as Row[];
+        if (!rows.length) fail(409, 'STALE', 'La demande a changé entre-temps : recharge la page.');
+        await audit(bid, c === 'accept' ? 'TRAVEL_QUOTE_ACCEPTED' : 'TRAVEL_CANCELLED', cur!.id);
+        if (cur!.agency_user_id) { try { await notifyUsers(db, [String(cur!.agency_user_id)], { title: c === 'accept' ? 'Devis accepté' : 'Demande de billet annulée', body: `${business.name} · ${cur!.origin} → ${cur!.destination} : ${c === 'accept' ? 'émets le billet et indique sa référence.' : 'la demande est annulée.'}` }); } catch (e) { console.error('notify agency', (e as Error).message); } }
+        return view(rows[0]);
+      }
+      fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
+    }
     if (a === 'contract-library' && !b2 && method === 'POST') {
       await requirePlan('contracts');
       const { autoActsCountry, contractAvailable } = await import('./nationalLaw');

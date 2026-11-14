@@ -19,7 +19,7 @@ export const SUBSCRIPTION_DAYS = 30;
 export type PlanId = 'TPE' | 'PME';
 export type ModuleId = 'manage' | 'secure' | 'grow';
 export const PLAN_MODULES: Record<PlanId, readonly ModuleId[]> = { TPE: ['manage'], PME: ['manage', 'secure', 'grow'] };
-export const KIND_MODULE: Record<string, ModuleId> = { invoices: 'manage', obligations: 'manage', journal: 'manage', contracts: 'secure', permits: 'secure', registry: 'secure', financing: 'grow', opportunities: 'grow' };
+export const KIND_MODULE: Record<string, ModuleId> = { invoices: 'manage', obligations: 'manage', journal: 'manage', travel: 'manage', contracts: 'secure', permits: 'secure', registry: 'secure', financing: 'grow', opportunities: 'grow' };
 export function activePlan(payments: { product: string; status: string; created_at: string }[], now = Date.now()): PlanId | null {
   const live = payments.filter(p => p.status === 'PAID' && (p.product === 'TPE' || p.product === 'PME') && now - new Date(p.created_at).getTime() < SUBSCRIPTION_DAYS * 864e5);
   if (live.some(p => p.product === 'PME')) return 'PME';
