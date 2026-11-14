@@ -571,3 +571,4 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] CEPICI : utiliser les formulaires officiels transmis par Olivier, remplis automatiquement selon la forme juridique, visibles dans le back-office (pas des projets)
 - [ ] WhatsApp alternative : relier le numéro via la connexion WhatsApp Business de Lovable (Olivier demande la mise en place ; carte de connexion à valider)
 - [ ] OSC : utiliser les formulaires OSC transmis par Olivier (associations, ONG, fondations), remplis automatiquement — production, pas projets
+- [ ] Test complet : créer un dossier test (SARLU + OSC), vérifier que les formulaires officiels remplis apparaissent dans le back-office
