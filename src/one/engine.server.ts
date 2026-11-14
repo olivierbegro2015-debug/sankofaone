@@ -53,6 +53,10 @@ export const connectors: Connector[] = [
 
 export class ApiError extends Error { constructor(public status: number, public code: string, message: string, public details?: unknown) { super(message); } }
 const fail = (status: number, code: string, message: string, details?: unknown): never => { throw new ApiError(status, code, message, details); };
+/** IA-2 : erreurs métier de la correction assistée → réponse API ; le reste (dont ScopeError) remonte. */
+async function correctionCall<T>(c: typeof import('./docCorrections.server'), fn: () => Promise<T>): Promise<T> {
+  try { return await fn(); } catch (e) { if (e instanceof c.CorrectionError) fail(e.status, e.code, e.message); throw e; }
+}
 const now = () => new Date().toISOString();
 const hex = (buf: ArrayBuffer) => Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
 export const sha = async (input: string | Uint8Array) => hex(await crypto.subtle.digest('SHA-256', typeof input === 'string' ? new TextEncoder().encode(input) : input));
