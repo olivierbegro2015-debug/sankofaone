@@ -40,7 +40,7 @@ export function TravelRequests({ businessId, isOwner }: { businessId: string; is
   }
   const set = (k: keyof typeof EMPTY) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setForm({ ...form, [k]: e.target.type === 'checkbox' ? (e.target as HTMLInputElement).checked : e.target.value });
   return <section className="c5-panel" id="c5-travel" aria-label={L('Billet d’avion pour une mission')}>
-    <h2 className="c5-panel-title"><Plane size={20} /> {L('Billet d’avion pour une mission')}</h2>
+    <h2 className="c5-panel-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Plane size={20} /> {L('Billet d’avion pour une mission')}</h2>
     <p className="c5-note">{L('Une agence de voyages partenaire, vérifiée par Legalis Africa et installée dans ton pays, t’envoie un devis. Le billet est réglé directement à l’agence.')}</p>
     {items === null ? <p className="c5-note"><LoaderCircle size={14} className="animate-spin" /> {L('Chargement…')}</p> : items.length > 0 && <div className="c5-rows">{items.map(t => <div key={t.id} className="c5-row tr-row">
       <span><b>{route(t)}</b> · {day(t.departDate)}{t.returnDate ? ` – ${day(t.returnDate)}` : ''} · {t.travelers} {L(t.travelers > 1 ? 'voyageurs' : 'voyageur')} · {L(TRAVEL_CABINS[t.cabin])}
