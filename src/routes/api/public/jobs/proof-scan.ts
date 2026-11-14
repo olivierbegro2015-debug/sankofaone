@@ -11,7 +11,7 @@ export const Route = createFileRoute('/api/public/jobs/proof-scan')({
         const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
         const { runProofScans } = await import('@/one/proofScan.server');
         const result = await runProofScans(supabaseAdmin as never);
-        return Response.json({ success: result.ok || ('skipped' in result && result.skipped === 'RUNNING'), ...result });
+        return Response.json({ success: result.ok || (result as { skipped?: string }).skipped === 'RUNNING', ...result });
       },
     },
   },

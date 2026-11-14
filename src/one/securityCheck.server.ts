@@ -9,7 +9,7 @@ type Db = SupabaseClient<any>;
 
 export async function runSecurityCheck(db: Db) {
   const lease = await acquire(db, 'security_check', 120_000);
-  if (!lease.ok) return { ok: false, ...lease };
+  if (!lease.ok) return { ...lease };
   let out: Record<string, unknown> = { ok: true };
   try {
     const { data, error } = await db.rpc('security_self_check');

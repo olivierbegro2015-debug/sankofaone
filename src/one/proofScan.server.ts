@@ -23,7 +23,7 @@ export async function runProofScans(db: Db, opts: { resume?: boolean } = {}) {
   const started = Date.now();
   const out = { ok: true, scanned: 0, recorded: 0, toTeam: 0, errors: 0 } as Record<string, unknown> & { scanned: number; recorded: number; toTeam: number; errors: number; ok: boolean };
   const lease = await acquire(db, 'proof_scan', PROOF_LIMITS.leaseMs, opts.resume);
-  if (!lease.ok) return { ...out, ok: false, ...lease };
+  if (!lease.ok) return { ...out, ...lease };
   let paused: string | null | undefined;
   try {
     const { data, error } = await db.from('records').select('id, business_id, status, data').eq('kind', 'formalizations').in('status', ['IN_REVIEW', 'APPROVED', 'DEPOSIT_REPORTED'])

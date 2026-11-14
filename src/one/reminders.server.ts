@@ -21,7 +21,7 @@ const sinceOf = (r: Row): string => String(
 export async function runReminders(db: Db, nowMs = Date.now()) {
   const out = { ok: true, checked: 0, sent: 0, errors: 0 };
   const lease = await acquire(db, 'reminders', REMINDER_LIMITS.leaseMs);
-  if (!lease.ok) return { ...out, ok: false, ...lease };
+  if (!lease.ok) return { ...out, ...lease };
   const started = Date.now();
   try {
     const since = new Date(nowMs - 40 * 864e5).toISOString();
