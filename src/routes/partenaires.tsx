@@ -35,6 +35,14 @@ const PROFILES = [
   { key: 'ucci', icon: Users, role: 'Union des commerçants', text: 'Accompagne les commerçants membres de l’UCCI vers la formalisation et la gestion de leur entreprise.' },
 ] as const;
 
+/** Compact presentation: three families, one line per profession (full description kept as a tooltip). */
+const FAMILIES = [
+  { title: 'Droit et actes', keys: ['notaire', 'avocat', 'conseiller_juridique', 'commissaire_justice'] },
+  { title: 'Chiffres et gestion', keys: ['expert_comptable', 'cabinet_gestion', 'courtier_assurance', 'banque'] },
+  { title: 'Commerce et services', keys: ['marketplace', 'agence_voyage', 'fenacci', 'ucci'] },
+] as const;
+const SHORT: Partial<Record<string, string>> = { fenacci: 'FENACCI', ucci: 'UCCI' };
+
 const BENEFITS = [
   'Des dossiers clients préparés et vérifiés avant de t’arriver',
   'Les modèles OHADA et les pièces centralisés dans un espace sécurisé',
@@ -136,10 +144,13 @@ function Partners() {
     </section>
 
     <h2 className="c5-section-title">{L('Les professionnels que nous accueillons')}</h2>
-    <div className="pg-grid">{PROFILES.map(p => <article key={p.key} className="c5-card">
-      <span className="c5-glyph"><p.icon size={22} /></span>
-      <h3>{L(PROFESSION_LABELS[p.key]!)}</h3><span className="pg-role">{L(p.role)}</span><p>{L(p.text)}</p>
-    </article>)}</div>
+    <div className="pg-families">{FAMILIES.map(f => <section key={f.title} className="pg-family" aria-labelledby={`pg-f-${f.keys[0]}`}>
+      <h3 id={`pg-f-${f.keys[0]}`}>{L(f.title)}</h3>
+      <ul>{f.keys.map(k => { const p = PROFILES.find(x => x.key === k)!; return <li key={k} title={L(p.text)}>
+        <span className="pg-ico" aria-hidden><p.icon size={17} /></span>
+        <span className="pg-txt"><strong>{SHORT[k] ?? L(PROFESSION_LABELS[k]!)}</strong><small>{L(p.role)}</small></span>
+      </li>; })}</ul>
+    </section>)}</div>
 
     <section className="c5-panel">
       <h2 className="c5-panel-title">{L('Ce que tu y gagnes')}</h2>
