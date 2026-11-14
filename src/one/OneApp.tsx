@@ -166,12 +166,13 @@ export default function OneApp() {
     addEventListener('one:session-expired', forget);
     return () => { live = false; sub.subscription.unsubscribe(); removeEventListener('one:session-expired', forget); };
   }, []);
-  const refresh = useCallback(async () => {
+  const load = useCallback(async (fresh: boolean) => {
     if (!activeId) return;
     const run = ++revision.current;
     setLoading(true); setError('');
     try {
-      const data = await request<Workspace>(`/v2/businesses/${activeId}/workspace`, { fresh: true });
+      // Première ouverture : réutilise la lecture déjà lancée au démarrage (fusion en mémoire) ; après une action : lecture fraîche.
+      const data = await request<Workspace>(`/v2/businesses/${activeId}/workspace`, { fresh });
       if (activeRef.current === activeId && run === revision.current) setWorkspace(data);
     } catch (e) {
       if (activeRef.current === activeId && run === revision.current) setError((e as Error).message);
@@ -179,8 +180,9 @@ export default function OneApp() {
       if (activeRef.current === activeId && run === revision.current) setLoading(false);
     }
   }, [activeId]);
+  const refresh = useCallback(() => load(true), [load]);
   useEffect(() => { void registerOfflineApp(); startDjeliFill(); }, []);
-  useEffect(() => { setWorkspace(null); setDialog(null); setExpress(null); setSearch(''); void refresh(); }, [refresh]);
+  useEffect(() => { setWorkspace(null); setDialog(null); setExpress(null); setSearch(''); void load(false); }, [load]);
   useEffect(() => {
     const onHash = () => { const next = initialSpace(); setSpace(next); };
     addEventListener('hashchange', onHash);
@@ -220,6 +222,11 @@ export default function OneApp() {
   const records = current?.records || [];
   const formed = Boolean(session?.isAdmin) || companyFormed(records);
   const tasks = records.filter(r => !['CLOSED', 'WON', 'LOST', 'REVOKED'].includes(r.status));
+  // V6 : une fois l'accueil affiché, télécharge en tâche de fond les modules que ce compte ouvrira le plus probablement.
+  useEffect(() => {
+    if (!session || (business && !current)) return;
+    prefetchModules(likelyModules({ formed, hasBusiness: Boolean(business), isAdmin: Boolean(session.isAdmin), isPartner: Boolean(session.isPartner), hasPlan: Boolean(plan) }));
+  }, [session?.user.id, business?.id, Boolean(current), formed, Boolean(plan)]); // eslint-disable-line react-hooks/exhaustive-deps
   const matches = search.trim() ? records.filter(r => `${r.title} ${L(KIND_LABELS[r.kind] ?? String(r.kind))}`.toLocaleLowerCase('fr').includes(search.toLocaleLowerCase('fr'))) : [];
 
   const navigate = useNavigate();
