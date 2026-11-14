@@ -1,5 +1,4 @@
 // @ts-nocheck -- ported from the original codebase, which used a looser TypeScript config
-import { COUNTRIES } from './countries';
 import { PublicProfileCard } from './PublicProfileCard';
 import { ReferralCard } from './ReferralCard';
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
@@ -38,7 +37,7 @@ import { TaxProfileCard } from './v52/TaxProfileCard';
 import { BusinessPilot, CapTable, FiscalCalendar, TreasuryCard, VatDraftCard } from './Insights';
 import sidebarLogo from '@/assets/sankofa-one-logo-bright.png';
 import { useNavigate } from '@tanstack/react-router';
-import { countryName, countryPack } from './countries';
+import { COUNTRIES, countryName, countryPack } from './countries';
 import { flagBand } from './flags';
 import { Subscriptions } from './Subscriptions';
 import { activePlan, moduleAllowed, companyFormed } from './payments';
