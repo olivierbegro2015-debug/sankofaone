@@ -13,6 +13,9 @@ export const REGISTRATION_HINT: Record<string, string> = {
   ucci: 'Référence du mandat ou de l’attestation de l’UCCI',
 };
 
+/** Organisations ivoiriennes : leur accès partenaire vaut pour la Côte d'Ivoire seulement. */
+export const CI_ONLY_PROFESSIONS = ['fenacci', 'ucci'];
+
 /** Partner journey shown on /partenaires — separate from the Sankofa One client journey. */
 export const PARTNER_STEPS = ['Mon compte', 'Ma profession', 'Mon cabinet', 'Envoi', 'Vérification'] as const;
 
@@ -27,6 +30,7 @@ export function partnerDraftErrors(d: PartnerDraft, step: 'profession' | 'cabine
   if (d.registrationNumber.trim().length < 2) e.push('Indique ton numéro d’inscription à l’ordre, d’agrément ou d’immatriculation.');
   if (d.phone.replace(/[^\d]/g, '').length < 6) e.push('Indique un numéro de téléphone joignable.');
   if (!/^[A-Z]{2}$/.test(d.country)) e.push('Choisis ton pays d’exercice.');
+  else if (CI_ONLY_PROFESSIONS.includes(d.profession) && d.country !== 'CI') e.push('La FENACCI et l’UCCI exercent en Côte d’Ivoire : choisis la Côte d’Ivoire.');
   if (step === 'envoi' && !certified) e.push('Confirme l’exactitude de tes informations et accepte leur vérification.');
   return e;
 }

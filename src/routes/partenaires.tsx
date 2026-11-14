@@ -5,7 +5,7 @@ import { COMPANY } from '@/one/legal';
 import { countryName } from '@/one/countries';
 import { request } from '@/one/api';
 import { L } from '@/one/appI18n';
-import { PARTNER_STEPS, PROFESSION_LABELS, partnerDraftErrors, type PartnerDraft } from '@/one/partnerProfessions';
+import { PARTNER_STEPS, PROFESSION_LABELS, REGISTRATION_HINT, partnerDraftErrors, type PartnerDraft } from '@/one/partnerProfessions';
 import { PublicShell, usePublicCountry, useSignedIn } from '@/one/v5/PublicShell';
 import { CountrySearchSelect } from '@/one/CountrySearchSelect';
 
@@ -104,7 +104,7 @@ function Partners() {
           <div className="c5-form">
             <label className="c5-field">{L('Cabinet ou entreprise')}<input value={d.organization} onChange={set('organization')} maxLength={160} required /></label>
             <label className="c5-field">{L('Pays d’exercice')}<CountrySearchSelect kind="operating" label={L('Pays d’exercice')} value={d.country} onChange={c => setD(x => ({ ...x, country: c }))} /></label>
-            <label className="c5-field">{L('Numéro d’inscription à l’ordre ou d’agrément')}<input value={d.registrationNumber} onChange={set('registrationNumber')} maxLength={80} required /></label>
+            <label className="c5-field">{L(REGISTRATION_HINT[d.profession] ?? 'Numéro d’inscription à l’ordre ou d’agrément')}<input value={d.registrationNumber} onChange={set('registrationNumber')} maxLength={80} required /></label>
             <label className="c5-field">{L('Téléphone')}<input type="tel" value={d.phone} onChange={set('phone')} maxLength={30} required autoComplete="tel" /></label>
             <label className="c5-field c5-span">{L('Message (facultatif)')}<textarea rows={3} maxLength={1000} value={d.message} onChange={set('message')} /></label>
           </div>
