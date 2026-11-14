@@ -278,7 +278,9 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
     const tag = (action: string) => (ids: string[]) => ids.map(id => ({ id, action }));
     const groups = await Promise.all([
       generateFormalizationDossier(db, business, draft, actor.name).then(id => [{ id, action: 'FORMALIZATION_DOSSIER_GENERATED' }]),
-      business.country === 'CI' ? generateCepiciPack(db, business, draft).then(tag('CEPICI_DRAFT_GENERATED')) : Promise.resolve([]),
+      // Côte d'Ivoire: official CEPICI forms for companies, OSC forms for associations, ONG and foundations.
+      business.country === 'CI' ? import('./cepiciForms.server').then(m => m.generateCepiciOfficialForms(db, business, draft)).then(tag('CEPICI_OFFICIAL_FORM_FILLED')) : Promise.resolve([]),
+      business.country === 'CI' ? import('./oscFormalization.server').then(m => m.generateOscFormalization(db, business, draft)).then(tag('OSC_FORM_FILLED')) : Promise.resolve([]),
       autoActsCountry(business.country) ? import('./libraryPack.server').then(m => m.generateLibraryPack(db, business, draft, actor.name)).then(tag('LIBRARY_DRAFT_GENERATED'))
         : globalActsCountry(business.country) ? import('./globalPack.server').then(m => m.generateGlobalPack(db, business, draft, actor.name)).then(tag('NATIONAL_DRAFT_GENERATED'))
         : Promise.resolve([]),

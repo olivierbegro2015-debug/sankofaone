@@ -78,11 +78,16 @@ export function fillDocx(bytes: Uint8Array, data: unknown): { content: Uint8Arra
 async function sha(bytes: Uint8Array) { return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes as BufferSource)), b => b.toString(16).padStart(2, '0')).join(''); }
 export function fromBase64(b64: string) { const bin = atob(b64); const out = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; }
 
-/** Génère et archive les projets Word du parcours (non officiels, à valider). Les formulaires officiels CEPICI restent à télécharger depuis l’autorité. */
+/** Génère et archive les actes Word du parcours. En Côte d’Ivoire, les formulaires officiels CEPICI couvrent le reste ; ailleurs, projets à valider. */
 export async function generateLibraryPack(db: SupabaseClient<any>, business: Business, record: RecordItem, actorName: string): Promise<string[]> {
   const d = record.data as Record<string, unknown>;
   const route = resolveRoute(String(d['legalForm'] ?? business.legalForm), (d['circuit'] as Circuit) || 'ssp', (d['contributionType'] as Contribution) || 'numeraire');
-  const stems = route ? LIBRARY_ROUTES[route]?.private ?? [] : [];
+  const ci = business.country === 'CI';
+  const { officialFormsForRoute, privateStemsForRoute } = await import('./cepiciForms');
+  const { OSC_CATEGORY_BY_FORM } = await import('./oscFormalization.server');
+  // In Côte d'Ivoire the official CEPICI forms (and the OSC forms for associations) replace the equivalent Sankofa models.
+  const osc = ci && Boolean(OSC_CATEGORY_BY_FORM[String(d['legalForm'] ?? business.legalForm)]);
+  const stems = osc ? [] : ci ? privateStemsForRoute(route, officialFormsForRoute(route)) : route ? LIBRARY_ROUTES[route]?.private ?? [] : [];
   const data = libraryData(business, record, actorName);
   const { LIBRARY_TEMPLATES } = await import('./libraryTemplates.server');
   const { libraryTemplateAvailable } = await import('./nationalLaw');
@@ -103,9 +108,9 @@ export async function generateLibraryPack(db: SupabaseClient<any>, business: Bus
     const local = localizeDocx(fromBase64(b64), business.country);
     if (local.residual.length) return [];
     const { content } = fillDocx(local.content, data);
-    const name = `Projet non officiel — ${templateTitle(stem)} — ${record.title}`.slice(0, 170) + '.docx';
+    const name = `${ci ? PREPARED_ACT_PREFIX : 'Projet non officiel'} — ${templateTitle(stem)} — ${record.title}`.slice(0, 170) + '.docx';
     // Version PDF automatique à côté du Word modifiable.
-    const pdfBytes = await docxToPdf(content, name.replace(/\.docx$/, ''), 'Projet non officiel préparé par Sankofa One — à valider');
+    const pdfBytes = await docxToPdf(content, name.replace(/\.docx$/, ''), ci ? 'Acte préparé par Sankofa One — Legalis Africa · à signer avant dépôt' : 'Projet non officiel préparé par Sankofa One — à valider');
     return Promise.all([store(name, content, DOCX), store(name.replace(/\.docx$/, '.pdf'), pdfBytes, 'application/pdf')]);
   }));
   return groups.flat();
