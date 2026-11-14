@@ -565,3 +565,7 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] WhatsApp : relier la connexion WhatsApp Business (carte de connexion) — en attente du propriétaire (choisir le portefeuille Meta existant de Legalis Africa, pas en créer un nouveau), puis Connecteurs → WhatsApp → Messages entrants = Sankofa One, publier, écrire « bonjour »
 - [x] Espace partenaire rangé dans « Devenir partenaire » (menu, paramètres, page /partenaires)
 - [ ] Publier ces changements — attend la validation du propriétaire
+
+## 14 nov. (nuit)
+- [ ] Traduire les dernières phrases en français des pages partenaires, WhatsApp et choix du pays dans la langue officielle de chaque pays
+- [ ] CEPICI : utiliser les formulaires officiels transmis par Olivier, remplis automatiquement selon la forme juridique, visibles dans le back-office (pas des projets)
