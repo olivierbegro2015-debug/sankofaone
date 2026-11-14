@@ -573,5 +573,5 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] OSC : utiliser les formulaires OSC transmis par Olivier (associations, ONG, fondations), remplis automatiquement — production, pas projets
 - [ ] Test complet : créer un dossier test (SARLU + OSC), vérifier que les formulaires officiels remplis apparaissent dans le back-office
 - [x] Menu : tous les liens (Gérer, Sécuriser, Développer, Dossiers, Paramètres, Back-office, Partenaires…) ouvrent directement la bonne section, connecté ou après connexion — partout
-- [ ] Créer : clic sur une forme juridique → page de connexion directement si pas connecté (pas de retour à la page pays)
+- [x] Créer : clic sur une forme juridique → page de connexion directement si pas connecté (pas de retour à la page pays)
 - [ ] « Aujourd'hui, tu veux… » : plus aucun français dans les pays, et pas d'affichage en français avant la langue officielle au chargement
