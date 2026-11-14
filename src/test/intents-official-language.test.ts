@@ -4,6 +4,7 @@ import { L, setAppLang } from '@/one/appI18n';
 import { COUNTRIES } from '@/one/countries';
 import { officialUiLang } from '@/one/i18n';
 import { INTENTS } from '@/one/intake';
+import { officialLang } from '@/one/simulator';
 
 // « Aujourd’hui, tu veux… » and its three cards (home page and simulator) must appear in each country's official language.
 const BLOCK = ['Aujourd’hui, tu veux…', 'Diagnostic rapide · sans compte', 'Choisis ta situation : la suite s’adapte, sans pièce d’identité ni paiement.', ...INTENTS.flatMap(i => [i.title, i.text])];
@@ -23,6 +24,9 @@ describe('Aujourd’hui, tu veux… in the official language', () => {
     }
     setAppLang('fr');
     expect(missing).toEqual([]);
+  });
+  it('gives Djeli the same default language as the interface in every country', () => {
+    expect(COUNTRIES.filter(c => officialLang(c.code) !== officialUiLang(c.code)).map(c => c.code)).toEqual([]);
   });
   it('shows the three cards in the expected wording', () => {
     setAppLang('en'); expect(L('Aujourd’hui, tu veux…')).toBe('Today, you want to…');

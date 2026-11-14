@@ -146,7 +146,7 @@ export const COUNTRY_LANGUAGES: Record<string, string[]> = {
 export const INTERNATIONAL_LANGS = ['fr', 'en', 'pt', 'es', 'ar'];
 // Official modern language Djeli uses first in each country (fr by default).
 const OFFICIAL_BY_LANG: Record<string, string[]> = {
-  en: ['NG', 'GH', 'KE', 'UG', 'TZ', 'ZA', 'ZM', 'ZW', 'MW', 'BW', 'NA', 'LS', 'SZ', 'LR', 'SL', 'GM', 'SS', 'ET', 'ER'],
+  en: ['NG', 'GH', 'KE', 'UG', 'TZ', 'ZA', 'ZM', 'ZW', 'MW', 'BW', 'NA', 'LS', 'SZ', 'LR', 'SL', 'GM', 'SS', 'ET', 'ER', 'RW', 'MU', 'SC'],
   pt: ['AO', 'MZ', 'GW', 'CV', 'ST'],
   es: ['GQ'],
   ar: ['MA', 'DZ', 'TN', 'LY', 'EG', 'SD', 'MR', 'SO'],
