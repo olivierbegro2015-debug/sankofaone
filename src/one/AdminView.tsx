@@ -69,7 +69,7 @@ export function AdminView() {
     finally { setPending(null); }
   };
 
-  const [tab, setTab] = useState<'queue' | 'docs' | 'packs' | 'stats' | 'funnel' | 'matrix' | 'partners' | 'security' | 'supervision' | 'integrations' | 'whatsapp'>('queue');
+  const [tab, setTab] = useState<'queue' | 'docs' | 'packs' | 'stats' | 'funnel' | 'matrix' | 'partners' | 'security' | 'supervision' | 'integrations' | 'whatsapp' | 'voices'>('queue');
   const count = queueMeta?.counters ?? { nouveaux: 0, aControler: 0, exceptions: 0, preuves: 0 };
   const shown = queue;
   const tabs = [['queue', 'File des dossiers'], ['docs', 'Documents de formalisation'], ['packs', 'Packs pays'], ['stats', 'Statistiques'], ['funnel', 'Entonnoir'], ['matrix', 'Pays × services'], ['partners', 'Partenaires'], ['supervision', 'Supervision'], ['voices', 'Djeli IA · Voix natives'], ['integrations', 'Connexions & API'], ['whatsapp', 'WhatsApp Business'], ['security', 'Sécurité WhatsApp']] as const;
