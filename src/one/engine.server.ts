@@ -1009,6 +1009,24 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         await notifyOwners(businessId, 'Dossier déposé au CEPICI', `Référence de dépôt : ${receipt.reference}.`, { type: 'dossier_deposited', params: [receipt.reference], key: `${businessId}:${receipt.reference}` });
         return toRecord(row as Row);
       }
+      if (parts[1] === 'proof-scan' && method === 'POST') {
+        const o = object(body);
+        const businessId = text(o.businessId, 'Entreprise', 40);
+        await assertScope(businessId);
+        return await scanProof(businessId, text(o.id, 'Dossier', 40), text(o.documentId, 'Pièce source', 40), 'STAFF');
+      }
+      if (parts[1] === 'proof-spot-check' && method === 'POST') {
+        const o = object(body);
+        const businessId = text(o.businessId, 'Entreprise', 40);
+        await assertScope(businessId);
+        const current = await findRecord(businessId, 'formalizations', text(o.id, 'Dossier', 40));
+        if (current.data['proofSpotCheck'] !== 'PENDING') fail(409, 'NOT_READY', 'Aucun contrôle aléatoire en attente pour ce dossier.');
+        const note = text(o.note, 'Compte rendu du contrôle', 2000);
+        const row = await q(db.from('records').update({ data: { ...current.data, proofSpotCheck: 'DONE', proofSpotCheckNote: note, proofSpotCheckBy: actor.name, proofSpotCheckAt: now() }, updated_at: now() }).eq('id', current.id).eq('business_id', businessId).eq('revision', current.revision).select('*').maybeSingle());
+        if (!row) fail(409, 'CONCURRENT_UPDATE', 'Ce dossier a changé. Actualise avant de réessayer.');
+        await audit(businessId, 'FORMALIZATION_PROOF_SPOT_CHECKED', current.id);
+        return toRecord(row as Row);
+      }
       if (parts[1] === 'dossier' && method === 'POST') {
         const o = object(body);
         const businessId = text(o.businessId, 'Entreprise', 40);
@@ -1938,5 +1956,65 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
     }
     return fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
   }
-  return { handle };
+
+  /**
+   * Automatic reading of an official proof (OCR) followed by the deterministic checks of proofScan.ts.
+   * All checks pass → the proof is recorded automatically (1 in 5 also queued for a random team check);
+   * otherwise the reading is kept on the dossier for the team. The AI never decides alone: it only reads.
+   */
+  async function scanProof(businessId: string, recordId: string, documentId: string, trigger: 'CLIENT' | 'STAFF' | 'AUTO') {
+    const P = await import('./proofScan');
+    const { NATIONAL_FORMALIZATION } = await import('./countries');
+    const { NATIONAL_CONFIGS } = await import('./entrepreneurStatus');
+    const current = await findRecord(businessId, 'formalizations', recordId);
+    const origin = current.data['origin'];
+    const flow: 'CREATION' | 'CLAIM' | 'ENTREPRENANT' = origin === EXISTING_ORIGIN ? 'CLAIM' : origin === ENTREPRENANT_ORIGIN ? 'ENTREPRENANT' : 'CREATION';
+    if (formalizationNextAction(current.status, origin) !== 'OFFICIAL_PROOF_RECORDED') fail(409, 'NOT_READY', 'Ce dossier n’attend pas de preuve officielle.');
+    const biz = await q(db.from('businesses').select('id, name, country').eq('id', businessId).single()) as Row;
+    const doc = await q(db.from('documents').select('*').eq('id', documentId).eq('business_id', businessId).maybeSingle()) as Row | null;
+    if (!doc || doc.category === 'Formalisation') fail(409, 'INVALID_EVIDENCE', 'Choisis la pièce reçue de l’autorité, pas un document préparé par Sankofa.');
+    if (!['image/jpeg', 'image/png', 'application/pdf'].includes(doc.mime_type)) fail(415, 'UNSUPPORTED_FILE', 'La pièce doit être une photo (JPEG, PNG) ou un PDF.');
+    const dl = await db.storage.from('documents').download(doc.storage_path);
+    if (dl.error || !dl.data) fail(409, 'INVALID_EVIDENCE', 'Pièce illisible.');
+    const bytes = new Uint8Array(await dl.data.arrayBuffer());
+    if (bytes.length > 6 * 1024 * 1024) fail(413, 'FILE_TOO_LARGE', 'Pièce trop lourde pour la lecture automatique (6 Mo maximum).');
+    if (await sha(bytes) !== doc.checksum) fail(409, 'INVALID_EVIDENCE', 'L’intégrité de la pièce ne peut pas être confirmée.');
+    const b64 = b64encode(bytes);
+    const { generateResponse } = await import('@lovable.dev/ai-gateway');
+    const media = doc.mime_type === 'application/pdf'
+      ? { type: 'input_file' as const, filename: String(doc.name).slice(0, 120), file_data: `data:application/pdf;base64,${b64}` }
+      : { type: 'input_image' as const, detail: 'high' as const, image_url: `data:${doc.mime_type};base64,${b64}` };
+    const res = await generateResponse({ model: P.PROOF_MODEL, input: [{ role: 'user' as const, content: [{ type: 'input_text' as const, text: P.PROOF_PROMPT }, media] }] });
+    const answer = res.output.flatMap(o => o.type === 'message' ? o.content : []).map(c => c.type === 'output_text' ? c.text : '').join('');
+    const ocr = P.parseProofOcr(answer);
+    const key = ocr.reference ? referenceKey(biz.country, ocr.reference) : '';
+    const elsewhere = key ? (await q(db.from('records').select('id').eq('kind', 'formalizations').neq('business_id', businessId).in('status', [...CONFLICTING_STATUSES]).or(`data->>referenceKey.eq.${key},data->>officialReferenceKey.eq.${key}`).limit(1)) as Row[]).length > 0 : false;
+    const claimKey = current.data['referenceKey'];
+    const claimConflict = flow === 'CLAIM' && (current.data['conflict'] === true || (typeof claimKey === 'string' && (await q(db.from('records').select('id').eq('kind', 'formalizations').eq('data->>referenceKey', claimKey).neq('business_id', businessId).in('status', [...CONFLICTING_STATUSES]).limit(1)) as Row[]).length > 0));
+    const ctx = { flow, country: biz.country, businessName: biz.name, referenceUsedElsewhere: elsewhere, today: now().slice(0, 10), conflict: claimConflict,
+      ...(typeof current.data['claimedReference'] === 'string' ? { claimedReference: current.data['claimedReference'] as string } : {}),
+      ...(typeof current.data['depositDate'] === 'string' ? { depositDate: current.data['depositDate'] as string } : {}) };
+    const checks = P.proofChecks(ocr, ctx);
+    const ok = P.autoRecordable(checks);
+    const scan = { documentId, ocr, checks, ok, trigger, model: P.PROOF_MODEL, rulesVersion: P.PROOF_RULES_VERSION, scannedAt: now() };
+    let patch: Data = { proofScan: scan };
+    let status = current.status;
+    if (ok) {
+      const source = flow === 'ENTREPRENANT' ? NATIONAL_CONFIGS[biz.country]?.officialUrl : NATIONAL_FORMALIZATION[biz.country]?.source;
+      const spot = P.spotCheckSelected(current.id);
+      patch = { ...patch, officialReference: ocr.reference, officialReferenceKey: key, officialDate: ocr.issueDate, officialDocumentId: documentId, officialSource: source && source.startsWith('https://') ? source : 'https://www.sankofaone.com/', officialRecordedBy: 'Contrôle automatique Sankofa One (OCR)', officialRecordedAt: now(), officialChecksum: doc.checksum, officialVerificationNote: P.proofNote(ocr, checks), officialAuto: true, proofSpotCheck: spot ? 'PENDING' : 'NONE' };
+      status = 'OFFICIAL_PROOF_RECORDED';
+    }
+    const row = await q(db.from('records').update({ status, data: { ...current.data, ...patch }, updated_at: now() }).eq('id', current.id).eq('business_id', businessId).eq('status', current.status).eq('revision', current.revision).select('*').maybeSingle());
+    if (!row) fail(409, 'CONCURRENT_UPDATE', 'Ce dossier a changé. Actualise avant de réessayer.');
+    await audit(businessId, ok ? 'FORMALIZATION_OFFICIAL_PROOF_RECORDED' : 'FORMALIZATION_PROOF_SCANNED', current.id);
+    if (ok) {
+      await funnelEvent(businessId, 'official_proof_verified');
+      await notifyOwners(businessId, flow === 'CLAIM' ? 'Immatriculation confirmée' : 'Preuve officielle enregistrée', flow === 'CLAIM' ? 'Ton certificat a été lu et contrôlé automatiquement. Tu peux maintenant choisir ton abonnement.' : 'Ta pièce officielle a été lue et contrôlée automatiquement. Ton entreprise est enregistrée dans Sankofa One.', { type: 'official_proof', params: [current.title], key: `${current.id}:proof` });
+    } else if (trigger === 'CLIENT') {
+      await notifyOwners(businessId, 'Pièce reçue', 'Ta pièce a été lue. Un point doit être vérifié par l’équipe ; tu seras prévenu dès que c’est fait.');
+    }
+    return { scan, recorded: ok, record: toRecord(row as Row) };
+  }
+  return { handle, scanProof };
 }
