@@ -600,3 +600,7 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Back-office plus beau et plus simple : rubriques groupées (Au quotidien, Pilotage, Réglages), compteurs, recherche, file lisible sur téléphone.
 - [x] Toutes les preuves enregistrées automatiquement sont revérifiées par l'équipe (au lieu d'une sur cinq) ; pièces douteuses listées dans « Automatique ».
 - [ ] Publication de ces changements — attend la validation d'Olivier.
+
+## 14 novembre (23 h 37) — Mes dossiers
+- [x] « Mes dossiers » plus beau et plus simple : étapes du dossier côte à côte, compteurs (documents, à signer, signés, preuves officielles), ajout direct, recherche, liste claire avec menu d'actions.
+- [ ] Publication — attend la validation d'Olivier.

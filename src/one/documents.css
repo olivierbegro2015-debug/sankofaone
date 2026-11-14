@@ -33,7 +33,7 @@
 .dv-vault { position: relative; display: grid; gap: 14px; padding: 20px; border: 1px solid var(--c5-line); border-radius: var(--c5-radius); background: var(--c5-paper); box-shadow: var(--c5-shadow); }
 .dv-vault-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px; }
 .dv-vault-head > div:first-child { flex: 1 1 280px; min-width: 0; }
-.dv-vault-head h2 { margin: 0; font-family: var(--one-font-heading); font-size: 1.35rem; color: var(--c5-ink); overflow-wrap: anywhere; }
+.dv-vault-head h2 { margin: 0; font-family: var(--one-font-heading); font-weight: 800; font-size: 1.3rem; color: var(--c5-ink); overflow-wrap: anywhere; }
 .dv-trust { display: flex; align-items: center; gap: 6px; margin: 4px 0 0; font-size: 12.5px; color: var(--c5-muted); }
 .dv-trust svg { color: var(--c5-a2); flex: 0 0 auto; }
 .dv-add { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
