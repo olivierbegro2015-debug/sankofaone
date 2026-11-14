@@ -124,3 +124,113 @@ describe('Word : lecture et nouvelle version', () => {
     expect(input.match(/<<FIN DOCUMENT>>/g)).toHaveLength(1);
   });
 });
+
+// ---- Parcours serveur complet avec une base et un coffre simulés (aucune donnée réelle touchée) ----
+import { applyCorrections, decideCorrection, listPrechecks, runPrecheck } from '@/one/docCorrections.server';
+import { reviewDocument } from '@/one/dossierDocuments.server';
+
+const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+function fakeBackend(seed: Record<string, Record<string, unknown>[]>, files: Map<string, Uint8Array>) {
+  const t = (name: string) => (seed[name] ??= []);
+  const from = (table: string) => {
+    const f: ((r: Record<string, unknown>) => boolean)[] = [];
+    let inserted: Record<string, unknown>[] | null = null;
+    const data = () => inserted ?? t(table).filter(r => f.every(fn => fn(r)));
+    const q: Record<string, unknown> = {
+      select: () => q, order: () => q, limit: () => q, range: () => q,
+      eq: (k: string, v: unknown) => { f.push(r => r[k] === v); return q; },
+      in: (k: string, v: unknown[]) => { f.push(r => v.includes(r[k])); return q; },
+      contains: (k: string, v: unknown[]) => { f.push(r => v.every(x => (r[k] as unknown[] | undefined)?.includes(x))); return q; },
+      insert: (rows: Record<string, unknown> | Record<string, unknown>[]) => {
+        const list = (Array.isArray(rows) ? rows : [rows]).map(r => ({ id: crypto.randomUUID(), created_at: new Date(Date.now() + t(table).length).toISOString(), ...r }));
+        if (table === 'documents') for (const r of list) r['version'] = t('documents').filter(d => d['name'] === r['name']).length + 1;
+        t(table).push(...list); inserted = list; return q;
+      },
+      maybeSingle: async () => ({ data: data()[0] ?? null, error: null }),
+      single: async () => ({ data: data()[0] ?? null, error: null }),
+      then: (res: (v: unknown) => unknown) => res({ data: data(), error: null, count: data().length }),
+    };
+    return q;
+  };
+  const storage = { from: () => ({
+    download: async (p: string) => files.has(p) ? { data: new Blob([files.get(p)! as BlobPart]), error: null } : { data: null, error: { message: 'missing' } },
+    upload: async (p: string, b: Uint8Array) => { files.set(p, b); return { error: null }; },
+  }) };
+  return { from, storage } as never;
+}
+
+describe('parcours serveur : précontrôle → décision → version corrigée → relecture à quatre yeux', () => {
+  const B = 'b0000000-0000-4000-8000-000000000001', R = 'r0000000-0000-4000-8000-000000000001', W = 'd0000000-0000-4000-8000-00000000000w';
+  const original = buildDraftDocx({ heading: 'STATUTS', title: 'LEGALIS AFRICA', meta: [], sections: [['Capital', 'Le capital social est fixé à 500 000 FCFA.'], ['Gérance', 'Le gérant est Olivier BEGRO.']], closing: [], footer: 'Projet non validé' });
+  const setup = () => {
+    const files = new Map([[`${B}/${W}`, original]]);
+    const seed: Record<string, Record<string, unknown>[]> = {
+      records: [{ id: R, business_id: B, kind: 'formalizations', status: 'IN_REVIEW', title: 'Création', data: { companyName: 'LEGALIS AFRICA', manager: 'Olivier BEGRO', capital: '1000000', legalForm: 'SARLU' } }],
+      businesses: [{ id: B, name: 'LEGALIS AFRICA', country: 'CI', legal_form: 'SARLU', city: 'Abidjan' }],
+      documents: [{ id: W, business_id: B, name: 'Statuts.docx', category: 'Formalisation', mime_type: DOCX_MIME, size: original.length, checksum: 'a'.repeat(64), version: 1, storage_path: `${B}/${W}`, created_at: '2026-11-01T00:00:00Z' }],
+      record_documents: [{ record_id: R, business_id: B, document_id: W, role: 'GENERATED', link_source: 'GENERATION', field: '', created_at: '2026-11-01T00:00:00Z' }],
+    };
+    return { db: fakeBackend(seed, files), seed, files };
+  };
+  const scopeCI = { global: false, countries: ['CI'] };
+  const staff = { actorId: 'u-staff', actorName: 'Juriste A' };
+
+  it('another country admin cannot run a pre-check on this dossier', async () => {
+    const { db } = setup();
+    await expect(runPrecheck(db, { global: false, countries: ['SN'] }, { recordId: R, documentId: W, ...staff }, { model: null, reserve: async () => true })).rejects.toThrow(/autre pays/);
+  });
+
+  it('end to end: AI output filtered, human decision, new Word + PDF versions, original intact, four-eyes enforced', async () => {
+    const { db, seed, files } = setup();
+    const model = async () => ({ text: JSON.stringify({ items: [{ paragraph: 99, severity: 'CRITIQUE', basis: 'DOSSIER', issue: 'Paragraphe inexistant', excerpt: 'x', proposal: 'y' }] }) });
+    const pc = await runPrecheck(db, scopeCI, { recordId: R, documentId: W, ...staff }, { model, reserve: async () => true });
+    expect(pc.aiStatus).toBe('OK');
+    const cap = pc.items.find(i => i.excerpt === '500 000')!;
+    expect(cap.proposal).toBe('1 000 000');
+    expect(pc.items.some(i => i.issue === 'Paragraphe inexistant')).toBe(false);
+    expect(seed['ai_interactions']?.[0]).toMatchObject({ feature: 'doc_precheck', channel: 'backoffice', outcome: 'ANSWERED' });
+
+    await expect(applyCorrections(db, scopeCI, { recordId: R, precheckId: pc.id, ...staff })).rejects.toThrow(/Aucune proposition acceptée/);
+    await decideCorrection(db, scopeCI, { recordId: R, precheckId: pc.id, item: cap.n, decision: 'ACCEPTED', comment: 'Capital confirmé au dossier', ...staff });
+    const r = await applyCorrections(db, scopeCI, { recordId: R, precheckId: pc.id, ...staff });
+    expect(r.applied).toEqual([cap.n]);
+    const [wordId, pdfId] = r.newDocumentIds;
+    const newWord = seed['documents']!.find(d => d['id'] === wordId)!;
+    expect(newWord).toMatchObject({ name: 'Statuts.docx', version: 2, category: 'Formalisation' });
+    expect(seed['documents']!.find(d => d['id'] === pdfId)).toMatchObject({ name: 'Statuts.pdf', mime_type: 'application/pdf' });
+    expect(docxParagraphs(files.get(`${B}/${wordId}`)!)).toContain('Le capital social est fixé à 1 000 000 FCFA.');
+    expect(docxParagraphs(files.get(`${B}/${W}`)!)).toContain('Le capital social est fixé à 500 000 FCFA.');
+    expect(seed['record_documents']!.filter(l => l['link_source'] === 'CORRECTION').map(l => l['document_id'])).toEqual([wordId, pdfId]);
+
+    // Idempotence : rejouer ne crée rien de plus ; les décisions sont verrouillées après application.
+    const again = await applyCorrections(db, scopeCI, { recordId: R, precheckId: pc.id, ...staff });
+    expect(again.reused).toBe(true);
+    expect(seed['documents']!.length).toBe(3);
+    await expect(decideCorrection(db, scopeCI, { recordId: R, precheckId: pc.id, item: cap.n, decision: 'REJECTED', comment: 'trop tard', ...staff })).rejects.toThrow(/existe déjà/);
+
+    // Quatre yeux : celui qui a appliqué ne peut pas valider seul la version corrigée.
+    const self = await reviewDocument(db, scopeCI, { recordId: R, documentId: wordId!, decision: 'APPROVED_INTERNAL', comment: 'ok pour moi', reviewerId: staff.actorId, reviewerName: staff.actorName });
+    expect(self.error).toMatch(/autre personne/);
+    const other = await reviewDocument(db, scopeCI, { recordId: R, documentId: wordId!, decision: 'APPROVED_INTERNAL', comment: 'relu', reviewerId: 'u-other', reviewerName: 'Juriste B' });
+    expect(other.error).toBeNull();
+
+    const listed = await listPrechecks(db, scopeCI, R);
+    expect(listed[0]).toMatchObject({ id: pc.id, correction: { applied: [cap.n] } });
+  });
+
+  it('AI budget reached: rules still run, nothing sent to the model', async () => {
+    const { db } = setup();
+    let called = false;
+    const pc = await runPrecheck(db, scopeCI, { recordId: R, documentId: W, ...staff }, { model: async () => { called = true; return { text: '{}' }; }, reserve: async () => false });
+    expect(pc.aiStatus).toBe('BUDGET');
+    expect(called).toBe(false);
+    expect(pc.items.some(i => i.origin === 'RULE')).toBe(true);
+  });
+
+  it('a PDF or a client piece cannot be pre-checked', async () => {
+    const { db, seed } = setup();
+    seed['documents']!.push({ id: 'p1', business_id: B, name: 'Statuts.pdf', category: 'Formalisation', mime_type: 'application/pdf', size: 1, checksum: 'b'.repeat(64), version: 1, storage_path: 'x', created_at: '2026-11-01T00:00:00Z' });
+    seed['record_documents']!.push({ record_id: R, business_id: B, document_id: 'p1', role: 'GENERATED', link_source: 'GENERATION', field: '', created_at: '2026-11-01T00:00:00Z' });
+    await expect(runPrecheck(db, scopeCI, { recordId: R, documentId: 'p1', ...staff }, { model: null, reserve: async () => true })).rejects.toThrow(/version Word/);
+  });
+});
