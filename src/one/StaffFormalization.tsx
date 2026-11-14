@@ -117,14 +117,14 @@ export function StaffFormalization({ item, onRefresh }: { item: AdminReviewItem;
       </div>;
     })()}
     {country === 'CI' && !ent && <PartnerLinks staff />}
-    {country === 'CI' && !ent && (() => { const routeId = resolveRoute(String(item.data['legalForm'] ?? item.business?.legalForm ?? ''), (item.data['circuit'] as Circuit) || 'ssp', (item.data['contributionType'] as Contribution) || 'numeraire'); const r = routeId ? LIBRARY_ROUTES[routeId] : undefined; return <div className="one-library-pack"><h4>Pack CEPICI du dossier · {routeId ?? 'parcours à confirmer'}{r ? ` · ${AUTHORITY_LABELS[r.authority] ?? r.authority}` : ''}</h4><CepiciOfficialList routeId={routeId} /><p className="one-journey-note">Les projets Word non officiels du parcours sont générés automatiquement dans les documents du client à l’envoi en revue ; contrôle et compléter les champs vides avant dépôt.</p></div>; })()}
+    {country === 'CI' && !ent && (() => { const routeId = resolveRoute(String(item.data['legalForm'] ?? item.business?.legalForm ?? ''), (item.data['circuit'] as Circuit) || 'ssp', (item.data['contributionType'] as Contribution) || 'numeraire'); const r = routeId ? LIBRARY_ROUTES[routeId] : undefined; return <div className="one-library-pack"><h4>Pack CEPICI du dossier · {routeId ?? 'parcours à confirmer'}{r ? ` · ${AUTHORITY_LABELS[r.authority] ?? r.authority}` : ''}</h4><CepiciOfficialList routeId={routeId} /><p className="one-journey-note">Les formulaires officiels CEPICI (ou OSC) sont remplis automatiquement avec les données du dossier à l’envoi en revue, en Word et en PDF ; contrôle-les et complète les champs restés vides avant signature et dépôt.</p></div>; })()}
     {country === 'CI' && !ent && item.status === 'APPROVED' && <Button type="button" variant="outline" disabled={busy} onClick={() => void cepici()}>Déposer via l’API CEPICI</Button>}
     {country === 'CI' && item.data['depositAuthority'] === 'CEPICI (API)' && <Button type="button" variant="outline" disabled={busy} onClick={() => void cepiciFollow()}>Suivre le dépôt CEPICI</Button>}
     {generated.length + originals.length > 0 && <Button type="button" variant="outline" disabled={Boolean(zipping)} onClick={() => void downloadAll([['Documents produits', generated], ['Pièces du client', originals]])}><Download size={14} />{zipping ? `Préparation ${zipping}…` : `Tout le dossier en un fichier (${generated.length + originals.length})`}</Button>}
     <div className="one-library-pack">
       <h4>Documents produits automatiquement · {generated.length}</h4>
       {generated.length ? <ul className="c5-doclist">{generated.map(docRow)}</ul> : <p className="one-journey-note">Aucun projet généré.</p>}
-      <p className="one-journey-note">Projets non officiels : contrôle chaque document et complète les champs vides avant tout dépôt.</p>
+      <p className="one-journey-note">Contrôle chaque document et complète les champs vides avant signature et dépôt.</p>
     </div>
     <div className="one-library-pack">
       <h4>Pièces fournies par le client · {originals.length}</h4>
