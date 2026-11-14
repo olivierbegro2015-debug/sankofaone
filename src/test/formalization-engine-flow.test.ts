@@ -82,6 +82,24 @@ describe('Ivorian engine flow with explicitly fictional evidence', () => {
     expect(tables['notifications']?.length).toBeGreaterThan(0);
     await expect(client.handle('PATCH', `${path}/${created.id}`, { data: { manager: 'Changed' } })).rejects.toMatchObject({ code: 'IMMUTABLE' });
   });
+  it('fills the documents as soon as the details and the ID card are in, then reuses them when the dossier is sent', async () => {
+    for (const id of ['generated-pdf', 'pack-pdf', 'library-docx']) tables['documents']!.push({ id, business_id: bid, category: 'Formalisation', checksum: 'c'.repeat(64), storage_path: id });
+    const client = createEngine(database(false) as never, actor);
+    const created = await client.handle('POST', path, { title: 'TEST préparation', data: { companyName: 'TEST', legalForm: 'SARL', activity: 'Conseil', address: 'Abidjan', identityDocumentId: docIds[0] } }) as any;
+    const early = await client.handle('POST', `${path}/${created.id}/prepare-documents`, {}) as any;
+    expect(early).toMatchObject({ ready: false, created: 0 });
+    expect(tables['document_generation_jobs'] ?? []).toHaveLength(0);
+    await client.handle('PATCH', `${path}/${created.id}`, { data: { manager: 'TEST dirigeant' } });
+    const ready = await client.handle('POST', `${path}/${created.id}/prepare-documents`, {}) as any;
+    expect(ready).toMatchObject({ ready: true, unchanged: false, created: 3 });
+    expect(tables['document_generation_jobs']![0]).toMatchObject({ trigger: 'PREPARATION', state: 'COMPLETED' });
+    expect(tables['record_documents']!.filter(l => l.record_id === created.id)).toHaveLength(3);
+    expect(tables['notifications']!.some(n => /prêts à signer/.test(n.title))).toBe(true);
+    expect(await client.handle('POST', `${path}/${created.id}/prepare-documents`, {})).toMatchObject({ unchanged: true, created: 0 });
+    const submitted = await client.handle('PATCH', `${path}/${created.id}`, { status: 'IN_REVIEW', data: { mandate: true } }) as any;
+    expect(submitted.status).toBe('IN_REVIEW');
+    expect(tables['document_generation_jobs']).toHaveLength(1);
+  });
   it.each(['officialReference','depositDocumentId','reviewedBy','nationalValidation'])('rejects client injection of %s', field => {
     expect(() => validateData('formalizations', { [field]: 'forged' })).toThrow();
   });
