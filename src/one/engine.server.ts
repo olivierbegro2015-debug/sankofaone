@@ -289,10 +289,13 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
   };
   /** Fingerprint of what the client declared (server-owned review/proof fields excluded) + form and country. */
   const dossierInputHash = (business: Business, title: string, d: Data) => {
-    const keys = (ALLOWED_FIELDS['formalizations'] ?? []).filter(k => k in d).sort();
+    // Consent ticks do not change the documents' content (except the entreprenant summary), so they stay out of the fingerprint:
+    // documents prepared on the draft are reused as-is when the client then sends the dossier.
+    const consents = business.legalForm === ENTREPRENANT_FORM ? [] : ['mandate', 'honourDeclaration', 'transmissionConsent'];
+    const keys = (ALLOWED_FIELDS['formalizations'] ?? []).filter(k => k in d && !consents.includes(k)).sort();
     return sha(JSON.stringify({ country: business.country, legalForm: business.legalForm, title, data: keys.map(k => [k, d[k]]) }));
   };
-  const runTrackedGeneration = async (business: Business, draft: RecordItem, trigger: 'SUBMISSION' | 'REGENERATION', inputHash: string) => {
+  const runTrackedGeneration = async (business: Business, draft: RecordItem, trigger: GenerationTrigger, inputHash: string) => {
     const jobs = await import('./dossierDocuments.server');
     const start = await jobs.startGenerationJob(db, { businessId: business.id, recordId: draft.id, revision: draft.revision ?? 0, trigger, inputHash, requestedBy: actor.id });
     if (start.kind === 'BUSY') fail(409, 'GENERATION_IN_PROGRESS', 'Les documents de ce dossier sont en cours de production. Réessaie dans un instant.');
@@ -303,6 +306,14 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       await jobs.jobGenerated(db, start.job.id, items.map(i => i.id));
       return { jobId: start.job.id, reused: false, items };
     } catch (e) { await jobs.jobFailed(db, start.job.id, e); throw e; }
+  };
+
+  /** Documents already produced for these exact inputs (any trigger), so nothing is produced twice. */
+  const completedJobFor = async (recordId: string, inputHash: string) => {
+    const { GENERATOR_VERSION } = await import('./dossierDocuments');
+    const { data } = await db.from('document_generation_jobs').select('id, document_ids').eq('record_id', recordId).eq('input_hash', inputHash).eq('generator_version', GENERATOR_VERSION).eq('state', 'COMPLETED').order('created_at', { ascending: false }).limit(1);
+    const row = (data ?? [])[0] as Row | undefined;
+    return row ? { id: String(row.id), documentIds: ((row.document_ids as string[] | null) ?? []).map(String) } : null;
   };
 
   async function handle(method: string, path: string, rawBody: unknown): Promise<unknown> {
@@ -1759,6 +1770,26 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
     }
     const kind = a as ResourceKind;
     if (!kinds.has(kind)) fail(404, 'NOT_FOUND', 'Ressource inconnue.');
+    if (kind === 'formalizations' && b2 && c === 'prepare-documents' && method === 'POST') {
+      // Filled as soon as the details and the ID card are in: the client receives the documents in the vault, ready to sign.
+      // Nothing is sent to an authority; review, deposit and official proof keep their own steps.
+      const current = await findRecord(bid, kind, b2); owner(business);
+      if (current.status !== 'DRAFT') return { ready: true, unchanged: true, created: 0 };
+      if (business.legalForm === ENTREPRENANT_FORM || isRegistrationClaim(current)) return { ready: false, created: 0, missing: [] };
+      const documents = await q(db.from('documents').select('*').eq('business_id', bid)) as Row[];
+      const missing = dossierChecks(business, current, documents.map(toDoc)).filter(x => !x.ok).map(x => x.label);
+      if (missing.length) return { ready: false, created: 0, missing };
+      const inputHash = await dossierInputHash(business, current.title, current.data);
+      if (await completedJobFor(current.id, inputHash)) return { ready: true, unchanged: true, created: 0 };
+      const produced = await runTrackedGeneration(business, current, 'PREPARATION', inputHash);
+      if (produced.reused) return { ready: true, unchanged: true, created: 0 };
+      const { linkGeneratedDocuments, jobVerifyAndComplete } = await import('./dossierDocuments.server');
+      await linkGeneratedDocuments(db, bid, current.id, produced.items);
+      await auditMany(bid, [...produced.items.map(doc => ({ action: doc.action, targetId: doc.id })), { action: 'FORMALIZATION_DOCUMENTS_PREPARED', targetId: current.id }]);
+      if (produced.jobId) await jobVerifyAndComplete(db, produced.jobId, bid, produced.items.map(i => i.id));
+      await notifyOwners(bid, 'Tes documents sont remplis', `Les documents de « ${current.title} » sont dans ton coffre, prêts à signer électroniquement.`);
+      return { ready: true, unchanged: false, created: produced.items.length };
+    }
     if (b2 && c && ['submit', 'certify', 'sign', 'pay', 'share'].includes(c) && method === 'POST') {
       await findRecord(bid, kind, b2); owner(business);
       await audit(bid, `GATE_BLOCKED_${c.toUpperCase()}`, b2);
@@ -1841,9 +1872,13 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
           const inputHash = await dossierInputHash(business, title, fields);
           // Timestamped, versioned recap (FR-09) + separate transmission consent (FR-10). No company act is generated.
           if (entreprenant) Object.assign(fields, { submittedAt: now(), summaryVersion: ENTREPRENANT_SUMMARY_VERSION, summaryHash: await sha(summaryPayload(fields, business.country)), transmissionConsentAt: fields.transmissionConsent === true ? now() : null });
-          const produced = await runTrackedGeneration(business, { ...draft, data: fields }, 'SUBMISSION', inputHash);
-          generationJobId = produced.jobId;
-          generated.push(...produced.items);
+          // Documents already filled on the draft (same inputs) are kept: they may already be signed in the vault.
+          const prepared = entreprenant ? null : await completedJobFor(current.id, inputHash);
+          if (!prepared) {
+            const produced = await runTrackedGeneration(business, { ...draft, data: fields }, 'SUBMISSION', inputHash);
+            generationJobId = produced.jobId;
+            generated.push(...produced.items);
+          }
           if (entreprenant) generated.push({ id: current.id, action: fields.transmissionConsent === true ? 'ENTREPRENANT_TRANSMISSION_CONSENT_GIVEN' : 'ENTREPRENANT_TRANSMISSION_CONSENT_REFUSED' });
         }
       }
