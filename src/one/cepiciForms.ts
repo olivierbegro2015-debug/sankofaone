@@ -37,16 +37,18 @@ export const REPLACED_BY_OFFICIAL: Record<string, CepiciFormKey> = { '05_LISTE_D
 export const OFFICIAL_FORM_PREFIX = 'Formulaire officiel CEPICI';
 
 /**
- * Official forms filled for a route, in filing order. The sworn statement (AUDCG art. 47) is due by every
- * person registered at the RCCM, so it is added to every CEPICI route even when the library sheet omits it.
+ * Official forms filled for a route, in filing order. The sworn statement (AUDCG art. 47) is due by every person
+ * registered at the RCCM, so it is added to every CEPICI route. Every SARL route also gets the official list of
+ * managers, and cash contributions (numéraire or mixed, private deed) the official subscription and payment statement.
  */
 export function officialFormsForRoute(route: string | null): CepiciFormKey[] {
   const r = route ? LIBRARY_ROUTES[route] : undefined;
-  if (!r || !r.authority.startsWith('CEPICI')) return [];
-  const keys = r.official.map(ref => OFFICIAL_FILLED[ref]).filter((k): k is CepiciFormKey => Boolean(k));
-  const out: CepiciFormKey[] = [];
-  for (const k of [route === 'EI' ? 'FU_PP' : 'FU_PM', 'DSH', ...keys] as CepiciFormKey[]) if (keys.includes(k) || k === 'DSH' ? !out.includes(k) : false) out.push(k);
-  return out;
+  if (!route || !r || !r.authority.startsWith('CEPICI')) return [];
+  const listed = r.official.map(ref => OFFICIAL_FILLED[ref]).filter((k): k is CepiciFormKey => Boolean(k));
+  const sarl = route.startsWith('SARL');
+  const cash = /^SARLU?_SSP_(NUMERAIRE|MIXTE)$/.test(route);
+  const wanted: CepiciFormKey[] = [route === 'EI' ? 'FU_PP' : 'FU_PM', 'DSH', ...(sarl ? ['LISTE_DIRIGEANT' as const] : []), ...(cash ? ['DSV' as const] : []), ...listed];
+  return wanted.filter((k, i) => wanted.indexOf(k) === i);
 }
 
 /** Sankofa models still produced for a route once the official forms cover the rest. */
