@@ -1,4 +1,5 @@
 // @ts-nocheck -- ported from the original codebase, which used a looser TypeScript config
+import { takeRememberedNext } from './nextPath';
 import { Suspense, lazy, startTransition, useCallback, useEffect, useRef, useState } from 'react';
 import { LockKeyhole, Plane, ArrowDownToLine, ArrowRight, Bell, BookOpen, BriefcaseBusiness, Building2, CalendarDays, Check, ChevronDown, ChevronRight, CircleHelp, CirclePlus, Clock3, FileCheck2, FileText, FolderClosed, Handshake, LayoutDashboard, Menu, MessageCircle, Plus, Search, ShieldCheck, Sparkles, TrendingUp, Wallet, X , LogOut } from 'lucide-react';
 import type { Business, NotificationItem, RecordItem, ResourceKind, Session, Space, Workspace } from './types';
@@ -197,6 +198,8 @@ export default function OneApp() {
     addEventListener('hashchange', onHash);
     return () => removeEventListener('hashchange', onHash);
   }, []);
+  // Sign-up confirmed from the e-mail link on the home page: resume the journey that asked for the account (partner, OSC…).
+  useEffect(() => { if (!session) return; const n = takeRememberedNext(); if (n && location.pathname === '/') location.href = n; }, [session]);
   useEffect(() => { if (session) void request<NotificationItem[]>('/v2/notifications').then(setNotes).catch(() => {}); }, [session]);
   useEffect(() => { if (session?.isAdmin) void loadAdminView().catch(() => {}); }, [session?.isAdmin]);
   useEffect(() => {

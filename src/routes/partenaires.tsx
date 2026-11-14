@@ -8,6 +8,7 @@ import { L } from '@/one/appI18n';
 import { PARTNER_STEPS, PROFESSION_LABELS, REGISTRATION_HINT, partnerDraftErrors, type PartnerDraft } from '@/one/partnerProfessions';
 import { PublicShell, usePublicCountry, useSignedIn } from '@/one/v5/PublicShell';
 import { CountrySearchSelect } from '@/one/CountrySearchSelect';
+import { clearRememberedNext } from '@/one/nextPath';
 
 export const Route = createFileRoute('/partenaires')({
   head: () => ({ meta: [
@@ -64,6 +65,7 @@ function Partners() {
   useEffect(() => { setD(x => x.organization ? x : { ...x, country }); }, [country]);
   useEffect(() => {
     if (!signedIn) { if (signedIn === false) setApp(null); setStep(0); return; }
+    clearRememberedNext();
     request<Application>('/v2/partner/me').then(a => { setApp(a); setStep(a ? 4 : 1); }).catch(() => { setApp(null); setStep(1); });
   }, [signedIn]);
   const set = (k: keyof PartnerDraft) => (e: { target: { value: string } }) => setD(x => ({ ...x, [k]: e.target.value }));
