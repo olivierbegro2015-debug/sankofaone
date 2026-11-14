@@ -586,3 +586,4 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Clic sur un pays dans le menu : OK dans l’aperçu (portugais dès le 1er affichage) ; le site en ligne attend la publication
 - [x] Devenir partenaire : liste des partenaires plus compacte et plus belle
 - [ ] Sankofa One trouvable sur Google : site public + robots.txt + plan du site OK ; reste connexion Search Console (accord d'Olivier) et publication
+- [ ] Search Console : code Google ajouté ; après publication → vérification, ajout du site, envoi du plan du site (jeton déjà obtenu, compte olivier's Google Search Console)
