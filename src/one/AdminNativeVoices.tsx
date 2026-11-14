@@ -17,7 +17,7 @@ type Phrase = { id: string; intent: string; role: keyof typeof PHRASE_ROLES; dia
 type Library = { lang: string; speakers: Speaker[]; phrases: Phrase[]; events: { created_at: string; action: string; actor_name: string }[] };
 
 const when = (v: string) => new Date(v).toLocaleString(appLocale(), { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-const STATE_CLASS: Partial<Record<PhraseState, string>> = { VALIDATED: 'ok', TO_VALIDATE: 'warm', CHANGES_REQUESTED: 'warm', REJECTED: 'warm', CONSENT_WITHDRAWN: 'warm' };
+const STATE_CLASS: Partial<Record<PhraseState, string>> = { VALIDATED: 'accent', TO_VALIDATE: 'warm', CHANGES_REQUESTED: 'warm', REJECTED: 'warm', CONSENT_WITHDRAWN: 'warm' };
 const yes = (b: boolean) => (b ? L('Oui') : L('Non'));
 const base64 = (bytes: Uint8Array) => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s); };
 async function play(path: string) {
@@ -30,9 +30,9 @@ function Dashboard({ rows, active, onPick }: { rows: LanguageDashboard[]; active
     <thead><tr><th>{L('Langue')}</th><th>{L('Voix enregistrée disponible')}</th><th>{L('Transcription disponible')}</th><th>{L('Génération vocale disponible')}</th><th>{L('Validation requise')}</th></tr></thead>
     <tbody>{rows.map(d => <tr key={d.lang} className={d.lang === active ? 'is-active' : ''}>
       <td data-label={L('Langue')}><button type="button" className="nv-link" onClick={() => onPick(d.lang)}><b>{d.name}</b></button><small className="c5-td-sub">{d.activeSpeakers} {L('locuteurs')} · {d.phrases} {L('phrases')}</small></td>
-      <td data-label={L('Voix enregistrée disponible')}><span className={`c5-badge ${d.voiceAvailable ? 'ok' : ''}`}>{d.voiceAvailable ? `${L('Oui')} · ${d.playableInApp}` : L('Non')}</span><small className="c5-td-sub">{d.intentsCovered}/{d.intentsTotal} {L('intentions couvertes par Djeli')}</small></td>
-      <td data-label={L('Transcription disponible')}><span className={`c5-badge ${d.transcriptionAvailable ? 'ok' : ''}`}>{d.transcriptionAvailable ? d.asr : L('Non — aucun moteur autorisé')}</span></td>
-      <td data-label={L('Génération vocale disponible')}><span className={`c5-badge ${d.generationAvailable ? 'ok' : ''}`}>{d.generationAvailable ? d.tts : L('Non — aucun moteur autorisé')}</span></td>
+      <td data-label={L('Voix enregistrée disponible')}><span className={`c5-badge ${d.voiceAvailable ? 'accent' : ''}`}>{d.voiceAvailable ? `${L('Oui')} · ${d.playableInApp}` : L('Non')}</span><small className="c5-td-sub">{d.intentsCovered}/{d.intentsTotal} {L('intentions couvertes par Djeli')}</small></td>
+      <td data-label={L('Transcription disponible')}><span className={`c5-badge ${d.transcriptionAvailable ? 'accent' : ''}`}>{d.transcriptionAvailable ? d.asr : L('Non — aucun moteur autorisé')}</span></td>
+      <td data-label={L('Génération vocale disponible')}><span className={`c5-badge ${d.generationAvailable ? 'accent' : ''}`}>{d.generationAvailable ? d.tts : L('Non — aucun moteur autorisé')}</span></td>
       <td data-label={L('Validation requise')}><span className={`c5-badge ${d.validationRequired + d.changesRequested ? 'warm' : ''}`}>{d.validationRequired} {L('à valider')}{d.changesRequested ? ` · ${d.changesRequested} ${L('à corriger')}` : ''}</span></td>
     </tr>)}</tbody>
   </table></div>;
@@ -192,7 +192,7 @@ function PhraseCard({ p, speakers, onChanged }: { p: Phrase; speakers: Speaker[]
   const retire = async () => { const reason = prompt(L('Motif du retrait de la phrase')); if (!reason) return; try { await request(`/v2/admin/native-voices/phrases/${p.id}/retire`, { method: 'POST', body: JSON.stringify({ reason }) }); onChanged(); } catch (e) { setError((e as Error).message); } };
   const current = p.recordings.find(r => r.id === p.currentRecordingId);
   return <div role="listitem" className="c5-fix">
-    <div className="c5-fix-head"><span className={`c5-badge ${STATE_CLASS[p.state] ?? ''}`}>{L(PHRASE_STATE_LABEL[p.state])}</span><b>{L(intentLabel(p.intent))}</b><small className="c5-td-sub">{L(PHRASE_ROLES[p.role])}{p.dialect ? ` · ${p.dialect}` : ''} · {L('révision')} {p.revision} · {p.createdByName}</small>{p.usableInApp && <span className="c5-badge ok">{L('Jouée par Djeli')}</span>}{p.usableOnWhatsapp && <span className="c5-badge ok">WhatsApp</span>}</div>
+    <div className="c5-fix-head"><span className={`c5-badge ${STATE_CLASS[p.state] ?? ''}`}>{L(PHRASE_STATE_LABEL[p.state])}</span><b>{L(intentLabel(p.intent))}</b><small className="c5-td-sub">{L(PHRASE_ROLES[p.role])}{p.dialect ? ` · ${p.dialect}` : ''} · {L('révision')} {p.revision} · {p.createdByName}</small>{p.usableInApp && <span className="c5-badge accent">{L('Jouée par Djeli')}</span>}{p.usableOnWhatsapp && <span className="c5-badge accent">WhatsApp</span>}</div>
     {edit ? <div className="nv-grid">
       <label className="c5-field">{L('Transcription')}<textarea rows={2} value={draft.transcription} maxLength={500} onChange={e => setDraft({ ...draft, transcription: e.target.value })} /></label>
       <label className="c5-field">{L('Traduction française')}<textarea rows={2} value={draft.translationFr} maxLength={500} onChange={e => setDraft({ ...draft, translationFr: e.target.value })} /></label>
