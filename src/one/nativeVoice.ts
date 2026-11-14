@@ -132,7 +132,7 @@ export function validationError(v: ValidationInput, ctx: { actorId: string; phra
 
 // ——— État d'une phrase ———
 export interface SpeakerRow { id: string; consent_play_app: boolean; consent_whatsapp: boolean; consent_commercial: boolean; withdrawn_at: string | null }
-export interface PhraseRow { id: string; lang: string; intent: string; role: PhraseRole; revision: number; retired_at: string | null; created_by: string }
+export interface PhraseRow { id: string; lang: string; intent: string; role: PhraseRole; revision: number; retired_at: string | null; created_by: string; audience?: 'STAFF' | 'PUBLIC' | null; published_recording_id?: string | null; published_revision?: number | null }
 export interface RecordingRow { id: string; phrase_id: string; speaker_id: string; mime: string; created_at: string; purged_at: string | null; uploaded_by: string }
 export interface ValidationRow { phrase_id: string; phrase_revision: number; recording_id: string; decision: ValidationDecision; created_at: string }
 export type PhraseState = 'RETIRED' | 'NO_AUDIO' | 'CONSENT_WITHDRAWN' | 'TO_VALIDATE' | 'CHANGES_REQUESTED' | 'REJECTED' | 'VALIDATED';
@@ -159,6 +159,65 @@ export function phraseStatus(p: PhraseRow, recordings: RecordingRow[], validatio
   const usableInApp = !blocker;
   return { state: 'VALIDATED', recording: rec, usableInApp, usableOnWhatsapp: usableInApp && sp.consent_whatsapp && WHATSAPP_AUDIO_MIMES.includes(rec.mime), blocker };
 }
+
+// ——— Aperçu équipe puis ouverture aux clients ———
+/**
+ * PUBLIC : jouée à tous les utilisateurs de Djeli. STAFF_PREVIEW : validée, jouée seulement à l'équipe (admins CI ou globaux).
+ * L'ouverture vaut pour l'enregistrement et la révision exacts : un nouveau texte ou un nouveau son repasse en aperçu.
+ */
+export type Exposure = 'PUBLIC' | 'STAFF_PREVIEW' | 'NONE';
+export function phraseExposure(p: PhraseRow, st: PhraseStatus): Exposure {
+  if (!st.usableInApp || !st.recording) return 'NONE';
+  return p.audience === 'PUBLIC' && p.published_recording_id === st.recording.id && p.published_revision === p.revision ? 'PUBLIC' : 'STAFF_PREVIEW';
+}
+export const EXPOSURE_LABEL: Record<Exposure, string> = { PUBLIC: 'Ouverte aux clients', STAFF_PREVIEW: 'Aperçu équipe', NONE: 'Non jouée' };
+/** Ouverture aux clients : administration globale, phrase validée et autorisée, preuve du consentement jointe, écoute confirmée dans Djeli. */
+export function publishError(p: PhraseRow, st: PhraseStatus, ctx: { global: boolean; speakerHasEvidence: boolean; previewHeard: boolean; confirm: unknown }): string | null {
+  if (!ctx.global) return 'Seule l’administration globale peut ouvrir une voix aux clients.';
+  if (!st.usableInApp || !st.recording) return st.blocker ?? 'La phrase doit être validée par une autre personne avant d’être ouverte aux clients.';
+  if (phraseExposure(p, st) === 'PUBLIC') return 'Cette voix est déjà ouverte aux clients.';
+  if (!ctx.speakerHasEvidence) return 'Joins d’abord la preuve du consentement du locuteur (formulaire signé ou accord oral enregistré).';
+  if (!ctx.previewHeard) return 'Écoute d’abord cette voix dans Djeli (aperçu équipe) avant de l’ouvrir aux clients.';
+  if (ctx.confirm !== true) return 'Confirme que tu as écouté la voix dans Djeli et qu’elle peut être jouée aux clients.';
+  return null;
+}
+
+// ——— Parcours de test : une vraie voix consentie, de l'accord à Djeli ———
+export type JourneyStepId = 'consent' | 'evidence' | 'phrase' | 'recording' | 'validation' | 'preview' | 'publish';
+export interface JourneyInput {
+  speakers: { id: string; withdrawnAt: string | null; hasEvidence: boolean; consent: { playApp: boolean; commercial: boolean } }[];
+  phrases: { id: string; role: PhraseRole; retiredAt: string | null; state: PhraseState; currentRecordingId: string | null; currentSpeakerId: string | null; exposure: Exposure; previewHeard: boolean }[];
+}
+export interface JourneyStep { id: JourneyStepId; label: string; done: boolean; hint: string; optional?: boolean }
+export function testJourney(d: JourneyInput): { steps: JourneyStep[]; next: JourneyStepId | null } {
+  const active = d.speakers.filter(s => !s.withdrawnAt);
+  const playable = active.filter(s => s.consent.playApp && s.consent.commercial);
+  const phrases = d.phrases.filter(p => !p.retiredAt && p.role === 'DJELI');
+  const recorded = phrases.filter(p => p.currentRecordingId && playable.some(s => s.id === p.currentSpeakerId));
+  const validated = recorded.filter(p => p.state === 'VALIDATED' && p.exposure !== 'NONE');
+  const proven = validated.filter(p => active.find(s => s.id === p.currentSpeakerId)?.hasEvidence);
+  const heard = validated.filter(p => p.previewHeard);
+  const steps: JourneyStep[] = [
+    { id: 'consent', label: 'Consentement du locuteur', done: playable.length > 0, hint: active.length && !playable.length ? 'Le locuteur enregistré n’a pas autorisé la diffusion dans Sankofa One ou l’exploitation commerciale : sa voix ne pourra pas être jouée.' : 'Le locuteur, majeur, lit ou entend le formulaire dans sa langue puis coche lui-même ses autorisations.' },
+    { id: 'evidence', label: 'Preuve du consentement jointe', done: playable.some(s => s.hasEvidence), hint: 'Photo ou PDF du formulaire signé, ou enregistrement de l’accord oral. Obligatoire avant l’ouverture aux clients.' },
+    { id: 'phrase', label: 'Phrase « Djeli parle » saisie', done: phrases.length > 0, hint: 'Transcription écrite par le locuteur ou le linguiste, traduction française faite par eux. Jamais une traduction automatique.' },
+    { id: 'recording', label: 'Voix enregistrée par ce locuteur', done: recorded.length > 0, hint: 'Au micro du téléphone, dans un endroit calme, ou import d’un fichier WAV ou MP3 enregistré par lui.' },
+    { id: 'validation', label: 'Validée par une autre personne', done: validated.length > 0, hint: 'Un locuteur natif ou un linguiste, avec son propre compte administrateur Côte d’Ivoire, écoute et coche les quatre contrôles.' },
+    { id: 'preview', label: 'Écoutée dans Djeli (aperçu équipe)', done: heard.length > 0, hint: 'Ouvre Djeli, choisis la langue et pose une question liée à l’intention : la voix n’est jouée qu’aux comptes de l’équipe.' },
+    { id: 'publish', label: 'Ouverte aux clients', done: validated.some(p => p.exposure === 'PUBLIC'), optional: true, hint: proven.length ? 'Facultatif. Réservé à l’administration globale ; réversible à tout moment.' : 'Facultatif. Possible seulement avec la preuve du consentement jointe.' },
+  ];
+  return { steps, next: steps.find(s => !s.done && !s.optional)?.id ?? null };
+}
+
+/** Formulaire de consentement imprimable : mêmes autorisations que la saisie, cases laissées vides pour le locuteur. */
+export const CONSENT_FORM_AUTHORISATIONS = [
+  ['consentRecord', 'Enregistrer ma voix'],
+  ['consentStore', 'Conserver mes enregistrements'],
+  ['consentPlayApp', 'Faire entendre ma voix dans Sankofa One'],
+  ['consentWhatsapp', 'Envoyer ma voix sur WhatsApp'],
+  ['consentCommercial', 'Exploitation commerciale par Legalis Africa'],
+  ['consentTraining', 'Entraîner un moteur vocal'],
+] as const;
 
 // ——— Moteurs vocaux (ASR = reconnaissance, TTS = génération) ———
 export type EngineKind = 'ASR' | 'TTS';
@@ -209,19 +268,21 @@ export function extractVoiceTag(text: string, allowed: readonly string[]): { tex
 }
 
 // ——— Tableau de bord par langue ———
-export interface LanguageDashboard { lang: string; name: string; phrases: number; recorded: number; validatedVoices: number; playableInApp: number; intentsCovered: number; intentsTotal: number; validationRequired: number; changesRequested: number; speakers: number; activeSpeakers: number; asr: string | null; tts: string | null; voiceAvailable: boolean; transcriptionAvailable: boolean; generationAvailable: boolean }
+export interface LanguageDashboard { lang: string; name: string; phrases: number; recorded: number; validatedVoices: number; playableInApp: number; staffPreview: number; intentsCovered: number; intentsTotal: number; validationRequired: number; changesRequested: number; speakers: number; activeSpeakers: number; asr: string | null; tts: string | null; voiceAvailable: boolean; transcriptionAvailable: boolean; generationAvailable: boolean }
 export function languageDashboard(lang: string, d: { phrases: PhraseRow[]; recordings: RecordingRow[]; validations: ValidationRow[]; speakers: (SpeakerRow & { lang: string })[]; engines: EngineRow[] }, envPresent: (name: string) => boolean): LanguageDashboard {
   const speakers = d.speakers.filter(s => s.lang === lang);
   const map = new Map(speakers.map(s => [s.id, s]));
   const phrases = d.phrases.filter(p => p.lang === lang && !p.retired_at);
   const st = phrases.map(p => ({ p, s: phraseStatus(p, d.recordings, d.validations, map) }));
-  const playable = st.filter(x => x.s.usableInApp);
+  const playable = st.filter(x => phraseExposure(x.p, x.s) === 'PUBLIC');
+  const preview = st.filter(x => phraseExposure(x.p, x.s) === 'STAFF_PREVIEW');
   const asr = activeEngine(d.engines, lang, 'ASR', envPresent), tts = activeEngine(d.engines, lang, 'TTS', envPresent);
   return {
     lang, name: nativeLangName(lang), phrases: phrases.length,
     recorded: st.filter(x => x.s.recording).length,
     validatedVoices: st.filter(x => x.s.state === 'VALIDATED').length,
     playableInApp: playable.length,
+    staffPreview: preview.length,
     intentsCovered: new Set(playable.filter(x => x.p.role === 'DJELI').map(x => x.p.intent)).size,
     intentsTotal: VOICE_INTENTS.length,
     validationRequired: st.filter(x => x.s.state === 'TO_VALIDATE').length,
