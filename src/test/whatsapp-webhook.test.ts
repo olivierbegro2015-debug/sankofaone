@@ -153,7 +153,7 @@ describe('messages vocaux WhatsApp', () => {
     const notes = rowsOf('whatsapp_voice_messages');
     expect(notes).toHaveLength(1);
     expect(notes[0]).toMatchObject({ message_id: 'wamid.V', media_id: 'media.1', is_voice: true, status: 'UNSUPPORTED' });
-    expect(notes[0]!.wa_hash).not.toContain('2250700000000');
+    expect(notes[0]!['wa_hash']).not.toContain('2250700000000');
     const replies = graphCalls.filter(c => c.body.type === 'text');
     expect(replies).toHaveLength(1);
     expect(String((replies[0]!.body.text as Row).body)).toContain('message vocal');

@@ -29,7 +29,7 @@ export function httpAdapter(row: EngineRow): AsrAdapter & TtsAdapter {
     if (!/^https:\/\/[^\s/]+/.test(base)) throw new Error('endpoint must be https');
     const res = await fetch(`${base.replace(/\/+$/, '')}${path}`, { method: 'POST', signal: AbortSignal.timeout(20_000), headers: { Authorization: `Bearer ${process.env[row.key_env] ?? ''}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     if (!res.ok) throw new Error(`engine ${res.status}`);
-    return await res.json() as Record<string, unknown>;
+    return await res.json() as { text?: unknown; confidence?: unknown; audioBase64?: unknown; mime?: unknown };
   };
   return {
     async transcribe(audio, mime, lang) {

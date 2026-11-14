@@ -165,7 +165,7 @@ describe('parcours serveur : locuteur → phrase → enregistrement → validati
     expect((await djeliCatalog(db, 'bci')).phrases).toHaveLength(0);
     expect(await djeliClip(db, ph.id)).toBeNull();
     expect((await library(db, ci, 'bci')).phrases[0]!.state).toBe('CONSENT_WITHDRAWN');
-    expect(t['native_voice_events']!.map(e => e.action)).toEqual(['SPEAKER_CONSENT_RECORDED', 'PHRASE_CREATED', 'RECORDING_ADDED', 'PHRASE_APPROVED', 'SPEAKER_CONSENT_WITHDRAWN']);
+    expect(t['native_voice_events']!.map(e => e['action'])).toEqual(['SPEAKER_CONSENT_RECORDED', 'PHRASE_CREATED', 'RECORDING_ADDED', 'PHRASE_APPROVED', 'SPEAKER_CONSENT_WITHDRAWN']);
   });
   it('refuses a file that is not WAV or MP3 and an admin outside Côte d’Ivoire', async () => {
     const { db } = fakeBackend();
