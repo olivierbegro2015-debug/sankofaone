@@ -124,7 +124,7 @@ export function docxRules(key: CepiciFormKey, v: FormValues): Rule[] {
     { when: /^Le capital social est fixé à la somme de F CFA/, blanks: [v.capitalFigure] },
     { when: /^M…{2,}\.*$/, once: true, ...(uni && v.nomComplet ? { set: `M./Mme ${v.nomComplet}` } : {}) },
     { when: /^La somme correspondante à l’ensemble des souscriptions/, blanks: [v.cash ? v.capitalFigure : undefined] },
-    { when: /^Fait\s+à\s+A/, blanks: [v.ville] },
+    { when: /^Fait\s+à\s+A\s/, sub: [[/à\s+A\s+(?:…|\.){2,}[.…]*/, v.ville ? `à ${v.ville}` : undefined]] },
   ];
   // Statuts types SARL / SARLU (sous seing privé).
   return [
@@ -139,7 +139,7 @@ export function docxRules(key: CepiciFormKey, v: FormValues): Rule[] {
     { when: /^Le capital social est fixé à la somme de F CFA/, blanks: [v.capitalFigure] },
     { when: /^A M…[.…]*\s*$/, ...(uni && v.nomComplet ? { set: `A M./Mme ${v.nomComplet}` } : {}) },
     { when: /^Est nommé gérant de la société : M \.\.\. \(nom, prénom, adresse\)/, sub: [[/M \.\.\. \(nom, prénom, adresse\)/, who(v)]] },
-    { when: /^Fait\s+à\s+A/, blanks: [v.ville] },
+    { when: /^Fait\s+à\s+A\s/, sub: [[/à\s+A\s+(?:…|\.){2,}[.…]*/, v.ville ? `à ${v.ville}` : undefined]] },
   ];
 }
 
