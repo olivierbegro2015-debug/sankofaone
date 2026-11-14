@@ -126,3 +126,10 @@
   .bo-queue tr.bo-high { box-shadow: inset 3px 0 0 var(--c5-accent); }
   .bo-head .bo-refresh { width: 100%; justify-content: center; }
 }
+@media (max-width: 640px) {
+  .c5 .bo-groups button { flex: 1 0 auto; justify-content: center; padding: 8px 10px; font-size: 12.5px; gap: 6px; }
+  .c5 .bo-queue tbody tr:not(.c5-td-detail) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 14px; }
+  .c5 .bo-queue tbody tr:not(.c5-td-detail) > td { width: auto; padding: 0; }
+  .c5 .bo-queue tbody tr:not(.c5-td-detail) > td:first-child { flex-basis: 100%; padding: 0; }
+  .c5 .bo-queue tbody tr:not(.c5-td-detail) > td.bo-act { margin-left: auto; padding: 0; }
+}
