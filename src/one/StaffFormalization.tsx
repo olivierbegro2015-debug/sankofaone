@@ -49,6 +49,22 @@ export function StaffFormalization({ item, onRefresh }: { item: AdminReviewItem;
     } catch (e) { setError(e instanceof Error ? e.message : 'Enregistrement impossible.'); }
     finally { setBusy(false); }
   }
+  // Lecture automatique (OCR) de la pièce choisie : pré-remplit le formulaire ; si tous les contrôles passent, la preuve est enregistrée seule.
+  const [scan, setScan] = useState<{ ok: boolean; checks: { key: string; label: string; ok: boolean }[]; ocr: { reference: string; issueDate: string; authority: string } } | null>((item.data['proofScan'] as never) ?? null);
+  async function autoRead() {
+    if (!documentId) { setError('Choisis d’abord la pièce source du coffre.'); return; }
+    setBusy(true); setError(''); setNotice('');
+    try {
+      const r = await request<{ recorded: boolean; scan: NonNullable<typeof scan> }>('/v2/admin/proof-scan', { method: 'POST', body: JSON.stringify({ businessId: item.businessId, id: item.id, documentId }) });
+      setScan(r.scan);
+      if (r.scan.ocr.reference) setReference(r.scan.ocr.reference);
+      if (r.scan.ocr.issueDate) setDate(r.scan.ocr.issueDate);
+      if (r.scan.ocr.authority) setAuthority(r.scan.ocr.authority);
+      setNotice(r.recorded ? 'Tous les contrôles sont passés : preuve enregistrée automatiquement et client notifié.' : 'Pièce lue : vérifie les points marqués ✗ avant de conserver le contrôle.');
+      if (r.recorded) onRefresh();
+    } catch (e) { setError(e instanceof Error ? e.message : 'Lecture impossible.'); }
+    finally { setBusy(false); }
+  }
   async function cepici() {
     if (!confirm('Transmettre ce dossier validé au CEPICI par API ?')) return;
     setBusy(true); setError(''); setNotice('');
@@ -142,12 +158,14 @@ export function StaffFormalization({ item, onRefresh }: { item: AdminReviewItem;
       </ul>
     </div>}
     {item.business && item.data['origin'] !== 'EXISTING_REGISTRATION' && <ul className="one-journey-checks">{dossierChecks(item.business, item, documents).map(check => <li key={check.key}><span>{check.ok ? '✓' : '○'}</span>{check.label}</li>)}</ul>}
-    {item.status === 'OFFICIAL_PROOF_RECORDED' ? <><p>Référence externe : {item.data['officialReference']}</p><p>Vérification : {item.data['officialVerificationNote']} · {item.data['officialRecordedBy']}</p></> : <form onSubmit={e => { e.preventDefault(); void send(claim ? next ?? '' : item.status === 'IN_REVIEW' ? 'APPROVED' : next ?? ''); }}>
+    {item.status === 'OFFICIAL_PROOF_RECORDED' ? <><p>Référence externe : {item.data['officialReference']}</p><p>Vérification : {item.data['officialVerificationNote']} · {item.data['officialRecordedBy']}</p>{item.data['officialAuto'] === true && <p className="one-r-note">{item.data['proofSpotCheck'] === 'PENDING' ? 'Enregistrée automatiquement · contrôle aléatoire demandé (onglet « Automatique »).' : item.data['proofSpotCheck'] === 'DONE' ? `Enregistrée automatiquement · contrôle aléatoire fait par ${String(item.data['proofSpotCheckBy'] ?? '')}.` : 'Enregistrée automatiquement après lecture et contrôle.'}</p>}</> : <form onSubmit={e => { e.preventDefault(); void send(claim ? next ?? '' : item.status === 'IN_REVIEW' ? 'APPROVED' : next ?? ''); }}>
       <div className="one-journey-fields">
         <label>Compte rendu / compléments demandés<textarea required value={note} onChange={e => setNote(e.target.value)} maxLength={2000} rows={3} /></label>
         <label>Source nationale / source du contrôle<input type="url" required value={source} onChange={e => setSource(e.target.value)} /></label>
         {next && <><label>Référence émise par l’autorité<input required value={reference} onChange={e => setReference(e.target.value)} maxLength={160} /></label><label>Autorité émettrice<input required value={authority} onChange={e => setAuthority(e.target.value)} maxLength={200} /></label><label>Date de la pièce<input type="date" required value={date} onChange={e => setDate(e.target.value)} /></label><label>Pièce source du coffre<select required value={documentId} onChange={e => setDocumentId(e.target.value)}><option value="">Sélectionner</option>{documents.filter(document => document.category !== 'Formalisation').map(document => <option key={document.id} value={document.id}>{document.name}</option>)}</select></label></>}
       </div>
+      {next === 'OFFICIAL_PROOF_RECORDED' && <div className="one-journey-actions"><Button type="button" variant="outline" disabled={busy || !documentId} onClick={() => void autoRead()}>Lire la pièce automatiquement</Button></div>}
+      {scan?.checks && <ul className="one-journey-checks" aria-label="Contrôles automatiques">{scan.checks.map(c => <li key={c.key}><span>{c.ok ? '✓' : '✗'}</span>{c.label}</li>)}</ul>}
       <label className="one-journey-confirm"><input type="checkbox" required checked={confirmed} onChange={e => setConfirmed(e.target.checked)} /><span>{item.status === 'IN_REVIEW' && !claim ? 'J’ai examiné les pièces, les règles nationales actuelles et la situation du déclarant ; validation interne uniquement.' : ent && next === 'OFFICIAL_PROOF_RECORDED' ? 'J’ai vérifié l’accusé d’enregistrement et le numéro de déclaration d’activité auprès de l’autorité émettrice ; cette vérification ne constitue pas une certification automatique.' : next === 'DEPOSIT_REPORTED' ? 'J’ai contrôlé le mandat, l’habilitation du déposant et le récépissé d’un dépôt réellement effectué hors plateforme.' : 'J’ai vérifié l’authenticité et la référence auprès de l’autorité émettrice ; cette vérification ne constitue pas une certification automatique.'}</span></label>
       <div className="one-journey-actions"><Button disabled={busy || !next && item.status !== 'IN_REVIEW'} type="submit"><Check />{item.status === 'IN_REVIEW' && !claim ? 'Valider la revue interne' : next === 'DEPOSIT_REPORTED' ? 'Enregistrer le dépôt documenté' : 'Conserver le contrôle de preuve'}</Button>{item.status === 'IN_REVIEW' && <Button type="button" variant="outline" disabled={busy || !note.trim()} onClick={() => void send('DRAFT')}><RotateCcw />Demander des compléments</Button>}</div>
     </form>}

@@ -4,16 +4,19 @@
 import type { UiLang } from '../i18n';
 
 export const ACTIVITY_EMAILS_VERSION = 'ACTIVITY-EMAILS-2026-11-12';
-export type EmailKind = 'dossier_received' | 'appointment_reminder';
-export const EMAIL_KINDS: readonly EmailKind[] = ['dossier_received', 'appointment_reminder'];
+export type EmailKind = 'dossier_received' | 'appointment_reminder' | 'action_reminder' | 'security_alert';
+export const EMAIL_KINDS: readonly EmailKind[] = ['dossier_received', 'appointment_reminder', 'action_reminder'];
 export const EMAIL_KIND_LABEL: Record<EmailKind, { label: string; detail: string }> = {
   dossier_received: { label: 'Dossier reçu', detail: 'Un e-mail quand ton dossier de création est bien reçu par l’équipe.' },
   appointment_reminder: { label: 'Rappel de rendez-vous', detail: 'Un e-mail la veille de ton rendez-vous confirmé avec un expert.' },
+  action_reminder: { label: 'Relances', detail: 'Un e-mail quand une étape de ton dossier t’attend (pièces, signature, certificat, abonnement).' },
+  security_alert: { label: 'Alerte de connexion', detail: 'Toujours envoyé : une connexion depuis un nouvel appareil ou un nouveau pays.' },
 };
 export const isEmailKind = (v: unknown): v is EmailKind => typeof v === 'string' && (EMAIL_KINDS as readonly string[]).includes(v);
 
 /** Every activity e-mail is on by default: it answers an action of the client. A saved choice wins. */
 export function emailEnabled(prefs: Partial<Record<EmailKind, boolean>>, kind: EmailKind): boolean {
+  if (kind === 'security_alert') return true; // security alerts cannot be switched off
   return prefs[kind] ?? true;
 }
 
@@ -76,8 +79,22 @@ export const EMAIL_COPY: Record<EmailKind, Record<UiLang, Copy>> = {
     es: { subject: 'Recordatorio: tu cita con un experto', preview: 'Tu cita está prevista para el {when}.', heading: 'Tu cita se acerca', lines: ['Hola:', 'Un breve recordatorio: tu cita con un experto para {company} está prevista para el {when}.', 'Modalidad: {mode}. Tema: {topic}.', 'Prepara los documentos útiles. Si no puedes asistir, avisa al experto desde tu espacio.'], cta: 'Ver mi cita', footer: FOOTER.es },
     ar: { subject: 'تذكير: موعدك مع خبير', preview: 'موعدك مقرر في {when}.', heading: 'موعدك يقترب', lines: ['مرحبًا،', 'تذكير سريع: موعدك مع خبير لصالح {company} مقرر في {when}.', 'الطريقة: {mode}. الموضوع: {topic}.', 'جهّز الوثائق المفيدة. إذا تعذّر عليك الحضور، أخبر الخبير من فضائك.'], cta: 'عرض موعدي', footer: FOOTER.ar },
   },
+  action_reminder: {
+    fr: { subject: '{title}', preview: '{body}', heading: '{title}', lines: ['Bonjour,', '{body}', 'Entreprise : {company}.'], cta: 'Ouvrir Sankofa One', footer: FOOTER.fr },
+    en: { subject: '{title}', preview: '{body}', heading: '{title}', lines: ['Hello,', '{body}', 'Company: {company}.'], cta: 'Open Sankofa One', footer: FOOTER.en },
+    pt: { subject: '{title}', preview: '{body}', heading: '{title}', lines: ['Olá,', '{body}', 'Empresa: {company}.'], cta: 'Abrir o Sankofa One', footer: FOOTER.pt },
+    es: { subject: '{title}', preview: '{body}', heading: '{title}', lines: ['Hola:', '{body}', 'Empresa: {company}.'], cta: 'Abrir Sankofa One', footer: FOOTER.es },
+    ar: { subject: '{title}', preview: '{body}', heading: '{title}', lines: ['مرحبًا،', '{body}', 'الشركة: {company}.'], cta: 'افتح سانكوفا وان', footer: FOOTER.ar },
+  },
+  security_alert: {
+    fr: { subject: 'Nouvelle connexion à ton compte Sankofa One', preview: 'Connexion depuis {device} ({place}).', heading: 'Nouvelle connexion', lines: ['Bonjour,', 'Ton compte Sankofa One vient d’être ouvert depuis {device} ({place}), le {when}.', 'Si c’est toi, tu n’as rien à faire.', 'Si ce n’est pas toi, change ton mot de passe tout de suite et préviens-nous sur WhatsApp au +225 07 01 96 99 65.'], cta: 'Sécuriser mon compte', footer: 'Message de sécurité : il est toujours envoyé et ne peut pas être désactivé.' },
+    en: { subject: 'New sign-in to your Sankofa One account', preview: 'Sign-in from {device} ({place}).', heading: 'New sign-in', lines: ['Hello,', 'Your Sankofa One account was just opened from {device} ({place}) on {when}.', 'If this was you, there is nothing to do.', 'If not, change your password right away and tell us on WhatsApp at +225 07 01 96 99 65.'], cta: 'Secure my account', footer: 'Security message: it is always sent and cannot be turned off.' },
+    pt: { subject: 'Novo início de sessão na tua conta Sankofa One', preview: 'Sessão iniciada a partir de {device} ({place}).', heading: 'Novo início de sessão', lines: ['Olá,', 'A tua conta Sankofa One acabou de ser aberta a partir de {device} ({place}), em {when}.', 'Se foste tu, não tens nada a fazer.', 'Se não foste tu, muda já a tua palavra-passe e avisa-nos no WhatsApp: +225 07 01 96 99 65.'], cta: 'Proteger a minha conta', footer: 'Mensagem de segurança: é sempre enviada e não pode ser desativada.' },
+    es: { subject: 'Nuevo inicio de sesión en tu cuenta Sankofa One', preview: 'Inicio de sesión desde {device} ({place}).', heading: 'Nuevo inicio de sesión', lines: ['Hola:', 'Tu cuenta Sankofa One se acaba de abrir desde {device} ({place}), el {when}.', 'Si fuiste tú, no tienes que hacer nada.', 'Si no, cambia tu contraseña ahora mismo y avísanos por WhatsApp: +225 07 01 96 99 65.'], cta: 'Proteger mi cuenta', footer: 'Mensaje de seguridad: siempre se envía y no se puede desactivar.' },
+    ar: { subject: 'تسجيل دخول جديد إلى حسابك في سانكوفا وان', preview: 'تسجيل دخول من {device} ({place}).', heading: 'تسجيل دخول جديد', lines: ['مرحبًا،', 'تم فتح حسابك في سانكوفا وان للتو من {device} ({place}) بتاريخ {when}.', 'إن كنت أنت، فلا شيء عليك فعله.', 'إن لم تكن أنت، غيّر كلمة المرور فورًا وأخبرنا عبر واتساب: ‎+225 07 01 96 99 65.'], cta: 'تأمين حسابي', footer: 'رسالة أمان: تُرسل دائمًا ولا يمكن إيقافها.' },
+  },
 };
 
-export type EmailVars = Partial<Record<'company' | 'dossier' | 'when' | 'mode' | 'topic', string>>;
-export const fill = (s: string, v: EmailVars) => s.replace(/\{(company|dossier|when|mode|topic)\}/g, (_, k: keyof EmailVars) => (v[k] ?? '').trim() || '—');
+export type EmailVars = Partial<Record<'company' | 'dossier' | 'when' | 'mode' | 'topic' | 'device' | 'place' | 'title' | 'body', string>>;
+export const fill = (s: string, v: EmailVars) => s.replace(/\{(company|dossier|when|mode|topic|device|place|title|body)\}/g, (_, k: keyof EmailVars) => (v[k] ?? '').trim() || '—');
 export const asLang = (v: unknown): UiLang => (v === 'en' || v === 'pt' || v === 'es' || v === 'ar' ? v : 'fr');

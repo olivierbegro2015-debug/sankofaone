@@ -9,7 +9,7 @@ import { deliverableEmail, emailEnabled, formatWhen, modeLabel, receivedKey, rem
 
 type Db = SupabaseClient<any>;
 type Row = any;
-const TEMPLATE: Record<EmailKind, string> = { dossier_received: 'dossier-received', appointment_reminder: 'appointment-reminder' };
+const TEMPLATE: Record<EmailKind, string> = { dossier_received: 'dossier-received', appointment_reminder: 'appointment-reminder', action_reminder: 'action-reminder', security_alert: 'security-alert' };
 
 export async function emailPrefs(db: Db, userId: string): Promise<Partial<Record<EmailKind, boolean>>> {
   const { data, error } = await db.from('email_notification_prefs').select('kind, enabled').eq('user_id', userId);
