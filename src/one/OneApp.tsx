@@ -16,6 +16,7 @@ import { UI_LANGS, isUiLang } from './i18n';
 import { FirstBusiness } from './FirstBusiness';
 import { PartnerView } from './PartnerView';
 import { ExpertAppointments } from './ExpertAppointments';
+import { TravelRequests } from './TravelRequests';
 import { Marketplace, BusinessShop } from './Marketplace';
 import { AdminPartners } from './AdminPartners';
 import { RecordDialog } from './RecordDialog';
@@ -231,6 +232,7 @@ export default function OneApp() {
       { icon: ArrowDownToLine, title: L('Enregistrer une dépense'), text: L('Ajoute un reçu et sa pièce justificative.'), open: () => openTool('ledger') },
       { icon: CalendarDays, title: L('Mes échéances'), text: L('Retrouve tes obligations et leurs dates.'), open: () => openTool('obligations') },
       { icon: Wallet, title: L('Ma trésorerie'), text: L('Vois tes entrées, tes sorties et ton solde.'), open: () => openTool('ledger') },
+      { icon: Plane, title: L('Billet d’avion pour une mission'), text: L('Demande un devis à une agence de voyages partenaire.'), open: () => document.getElementById('c5-travel')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) },
     ], panel: [L(business && accountingFramework(business.country).framework !== 'SYSCOHADA' ? 'Fiscalis' : 'Fiscalis et SYSCOHADA'), L('Le calcul fiscal reste encadré par les règles nationales validées. Les déclarations officielles ne sont transmises qu’avec ta validation.')] },
     secure: { head: [L('Sécuriser'), L('Protège ton entreprise'), L('Contrats, vie juridique et agréments, avec un niveau de vérification clair pour chaque document.')], cards: [
       { icon: FileCheck2, title: L('Contrats'), text: L('Prépare un contrat à partir d’un modèle versionné.'), open: () => openTool('contracts') },
@@ -308,6 +310,7 @@ export default function OneApp() {
         <section className="c5-panel"><h2 className="c5-panel-title">{intents[space].panel[0]}</h2>{space === 'manage' && business.country === 'CI' && <TaxPortalLinks />}{space === 'grow' && <a className="c5-btn secondary small" href="https://www.legalisafrica1.com" target="_blank" rel="noopener noreferrer">{L("Assistance juridique, fiscale et comptable · Legalis Africa")} ↗</a>}</section>
         {!formed && <section className="c5-panel c5-lock" aria-label={L("Entreprise à créer")}><LockKeyhole size={24} /><h2 className="c5-panel-title">{L(titles[space])}</h2><p className="c5-note">{L("Termine d’abord la création de ton entreprise : ce module s’ouvre dès l’immatriculation réalisée, puis avec un abonnement.")}</p><button className="c5-btn" onClick={() => go('create')}>{L("Continuer ma création")} →</button></section>}
         {formed && plan !== undefined && !moduleAllowed(plan, space) && <section className="c5-panel c5-lock" aria-label={L("Abonnement requis")}><LockKeyhole size={24} /><h2 className="c5-panel-title">{L(titles[space])}</h2><p className="c5-note">{space === 'manage' ? L("Abonne-toi pour utiliser Gérer : TPE 5 000 FCFA / mois (Gérer) ou PME 15 000 FCFA / mois (Gérer, Sécuriser, Développer).") : plan === 'TPE' ? L("Ton abonnement TPE inclut uniquement Gérer. Passe à l’abonnement PME (15 000 FCFA / mois) pour ce module.") : L("Ce module est inclus dans l’abonnement PME à 15 000 FCFA / mois.")}</p><button className="c5-btn" onClick={() => go('settings')}>{L("Voir les abonnements")} →</button></section>}
+        {space === 'manage' && formed && moduleAllowed(plan ?? null, space) && <TravelRequests key={'tr'+activeId} businessId={business.id} isOwner={business.role === 'OWNER'} />}
         {formed && moduleAllowed(plan ?? null, space) && <details className="c5-advanced" id="c5-advanced" open={advanced} onToggle={e => setAdvanced((e.currentTarget as HTMLDetailsElement).open)}><summary>{L('Détail et outils avancés')}</summary>
           <div className="one-tabs" role="tablist" aria-label={L("Rubriques")}>{tabsForSpace(space).map(t0 => ({ ...t0, label: L(t0.label) })).map(t => <button key={t.kind} role="tab" aria-selected={!ledgerOpen && kindForSpace(space, kind) === t.kind} className={!ledgerOpen && kindForSpace(space, kind) === t.kind ? 'active' : ''} onClick={() => { setKind(t.kind); setLedgerOpen(false); }}>{t.label}<span>{records.filter(r => r.kind === t.kind).length}</span></button>)}{space === 'manage' && <button role="tab" aria-selected={ledgerOpen} className={ledgerOpen ? 'active' : ''} onClick={() => setLedgerOpen(true)}>{L('Comptabilité')}<span>{current.journal?.length || 0}</span></button>}</div>
           {space === 'grow' && kindForSpace(space, kind) === 'financing' && <Bankability workspace={current} onDocuments={() => go('documents')} />}
