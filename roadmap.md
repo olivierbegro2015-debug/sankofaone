@@ -1,12 +1,14 @@
 # Sankofa One — Feuille de route
 
 ## 14 novembre — Voix natives de Djeli (malinké, sénoufo, bété, agni, baoulé)
-- [ ] Back-office « Djeli IA → Voix natives » : 5 bibliothèques, enregistrement téléphone, import WAV/MP3, transcription + traduction.
-- [ ] Locuteurs : consentements, droits d'exploitation, variantes dialectales ; validation linguistique par une autre personne.
-- [ ] Chaque phrase liée à une intention entrepreneuriale ; phrases validées jouées par Djeli.
-- [ ] Moteurs ASR/TTS par langue branchables (désactivés sans droits commerciaux vérifiés).
-- [ ] Plus de dictée française ni de voix de synthèse « native » pour les langues non prises en charge.
-- [ ] Tableau de bord par langue ; messages vocaux WhatsApp reçus sans perturber le webhook.
+- [x] Back-office « Djeli IA → Voix natives » : 5 bibliothèques, enregistrement téléphone, import WAV/MP3, transcription + traduction.
+- [x] Locuteurs : consentements, droits d'exploitation, variantes dialectales ; validation linguistique par une autre personne.
+- [x] Chaque phrase liée à une intention entrepreneuriale ; phrases validées jouées par Djeli.
+- [x] Moteurs ASR/TTS par langue branchables (désactivés sans droits commerciaux vérifiés).
+- [x] Plus de dictée française ni de voix de synthèse « native » pour les langues non prises en charge.
+- [x] Tableau de bord par langue ; messages vocaux WhatsApp reçus sans perturber le webhook.
+- [ ] Corpus réel : locuteurs natifs consentants et linguistes pour enregistrer et valider les phrases (en attente de l'équipe).
+- [ ] Moteurs ASR/TTS spécialisés : aucun fournisseur avec droits commerciaux vérifiés pour l'instant.
 - [ ] Prompt maître SEO technique (fichier joint le 14 nov.) : à traiter après les voix natives.
 
 ## 13 novembre — Refonte backend V6.0 (prompt maître)
