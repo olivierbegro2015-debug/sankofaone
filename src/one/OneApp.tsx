@@ -91,7 +91,12 @@ const date = (value: string) => new Intl.DateTimeFormat('fr-CI', { day: 'numeric
 
 function initialSpace(): Space {
   const value = location.hash.slice(1) as Space;
-  return Object.hasOwn(titles, value) ? value : 'home';
+  if (Object.hasOwn(titles, value)) return value;
+  // Section chosen in the menu before signing in (« Gérer », « Sécuriser »…): opened directly, once.
+  let asked: string | null = null;
+  try { asked = sessionStorage.getItem(SECTION_KEY); sessionStorage.removeItem(SECTION_KEY); } catch { /* storage unavailable */ }
+  if (asked && Object.hasOwn(titles, asked)) { history.replaceState(null, '', `/#${asked}`); return asked as Space; }
+  return 'home';
 }
 
 export default function OneApp() {

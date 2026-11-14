@@ -6,7 +6,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { COUNTRIES } from '../countries';
 import { SiteFooter } from '../SiteFooter';
 import { useUiLang } from '../useUiLang';
-import { C5Shell, publicNav, type C5Nav, type C5Page } from './Shell';
+import { C5Shell, publicNav, signedInNav, type C5Nav, type C5Page } from './Shell';
 import './pages.css';
 
 export { useUrlCountry };
@@ -34,7 +34,7 @@ export function PublicShell({ active = 'none', children }: { active?: C5Nav | C5
   const country = usePublicCountry();
   const { lang, setLang } = useUiLang(undefined, country);
   const signedIn = useSignedIn();
-  const onNav = (id: C5Nav) => { if (signedIn && id !== 'djeli' && id !== 'countries') { window.location.href = '/'; return; } publicNav(id, country); };
+  const onNav = (id: C5Nav) => { if (signedIn) signedInNav(id, country); else publicNav(id, country); };
   return <C5Shell active={active} country={country} onNav={onNav} lang={lang} setLang={setLang} signedIn={Boolean(signedIn)} footer={<div className="c5-footer-wrap"><SiteFooter /></div>}>
     {children}
   </C5Shell>;
