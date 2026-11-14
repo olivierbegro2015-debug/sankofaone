@@ -215,7 +215,7 @@ function PhraseCard({ p, speakers, canPublish, onChanged }: { p: Phrase; speaker
 
 /** Formulaire vierge à imprimer : rempli et signé par le locuteur, puis joint comme preuve. Aucune donnée pré-remplie. */
 function printConsentForm(lang: string, version: string) {
-  const w = window.open('', '_blank', 'noopener=no,width=820,height=1000');
+  const w = window.open('', '_blank', 'width=820,height=1000');
   if (!w) return;
   const esc = (v: string) => v.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
   const rows = CONSENT_FORM_AUTHORISATIONS.map(([, label]) => `<tr><td>${esc(label)}</td><td class="b">☐ Oui</td><td class="b">☐ Non</td></tr>`).join('');
