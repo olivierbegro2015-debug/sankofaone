@@ -12,6 +12,7 @@ import { getTrackingLink } from './tracking.functions';
 import QRCode from 'qrcode';
 import { L, appLocale } from './appI18n';
 import { groupVersions, matchesSearch } from './vault';
+import { documentsToSign } from './signQueue';
 import { ShareDialog, SharesList } from './VaultShares';
 import { Pager, usePaged } from './Pager';
 import { Link2, History } from 'lucide-react';
@@ -56,6 +57,7 @@ export function DocumentsView({ business, documents, records = [], onRefresh }: 
   const [history, setHistory] = useState<string | null>(null);
   const groups = groupVersions(documents).filter(g => [g.latest, ...g.older].some(d => (category === 'Tous' || d.category === category) && matchesSearch(d, search, L(d.category))));
   const filtered = groups.map(g => g.latest);
+  const toSign = documentsToSign(documents);
   const paged = usePaged(filtered, `${category}|${search}`);
   const olderOf = (id: string) => groups.find(g => g.latest.id === id)?.older ?? [];
 
@@ -106,6 +108,10 @@ export function DocumentsView({ business, documents, records = [], onRefresh }: 
     </div>
     {error && <div role="alert" className="aux-feedback aux-error">{error}<button onClick={() => setError('')} aria-label={L("Fermer le message")}><X size={15} /></button></div>}
     {success && <div role="status" className="aux-feedback aux-success"><CheckCircle2 size={17} /><span>{success}</span></div>}
+    {toSign.length > 0 && <div className="aux-panel aux-to-sign" id="a-signer" aria-labelledby="aux-to-sign-title">
+      <div className="aux-to-sign-head"><PenLine size={18} /><div><h3 id="aux-to-sign-title">{L("À signer")} · {toSign.length}</h3><p>{L("Tes documents de création sont remplis. Relis chacun puis signe-le électroniquement : une copie signée est ajoutée, l’original reste intact.")}</p></div></div>
+      <ul className="aux-to-sign-list">{toSign.map(d => <li key={d.id}><span>{d.name.replace(/\.pdf$/i, '')}</span><span className="aux-to-sign-actions"><button type="button" className="aux-button" disabled={downloading !== null} onClick={() => void download(d)}><Download size={15} />{L("Relire")}</button><button type="button" className="aux-button aux-primary" onClick={() => setSigning(d)}><PenLine size={15} />{L("Signer")}</button></span></li>)}</ul>
+    </div>}
     <div className="aux-panel">
       <div className="aux-toolbar"><label className="aux-search"><Search size={17} /><input placeholder={L("Rechercher par nom, catégorie, mois…")} value={search} onChange={event => setSearch(event.target.value)} aria-label={L("Rechercher un document")} /></label></div>
       <div className="aux-chips" role="group" aria-label={L("Filtrer par catégorie")}>{['Tous', ...Array.from(new Set(documents.map(d => d.category))).sort((a, b) => a.localeCompare(b, 'fr'))].map(c => <button key={c} type="button" aria-pressed={category === c} className={category === c ? 'is-active' : ''} onClick={() => setCategory(c)}>{c === 'Tous' ? L("Tous les fichiers") : L(c)} <small>{c === 'Tous' ? documents.length : documents.filter(d => d.category === c).length}</small></button>)}</div>
