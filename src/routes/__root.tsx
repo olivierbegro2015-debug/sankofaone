@@ -1,6 +1,7 @@
 import { BackButton } from '@/one/BackButton';
 import { setAppLang, L } from '@/one/appI18n';
 import { useUiLang } from '@/one/useUiLang';
+import { officialUiLang } from '@/one/i18n';
 import { useDomTranslation } from '@/one/domTranslate';
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -117,8 +118,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: ReactNode }) {
+  // Country page (/pays/xx) or ?pays= / ?country=: the page is sent with that country's official language and direction.
+  const lang = useLocation({ select: l => { const q = l.search as Record<string, unknown>; const c = /^\/pays\/([a-z]{2})(?:\/|$)/i.exec(l.pathname)?.[1] ?? q.pays ?? q.country; return typeof c === 'string' && /^[a-z]{2}$/i.test(c) ? officialUiLang(c) : 'fr'; } });
   return (
-    <html lang="fr">
+    <html lang={lang} dir={lang === 'ar' ? 'rtl' : 'ltr'} suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>
