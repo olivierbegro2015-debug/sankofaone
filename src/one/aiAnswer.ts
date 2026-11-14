@@ -2,10 +2,11 @@
 // Le modèle propose ; ces règles décident : numéros officiels non vérifiés retirés, sources jointes ou incertitude affichée.
 import { sourceById, type LegalSource } from './aiSources';
 import type { Route } from './aiRouter';
+import { NOTICE_FR } from './djeliMessages.fr';
 
 export const ANSWER_RULES_VERSION = 'DJELI-ANSWER-2026-11-13';
-export const UNCERTAINTY_NOTICE = 'Aucune source officielle enregistrée pour ce point dans ce pays : information à confirmer auprès de l’organisme compétent ou d’un juriste Legalis Africa.';
-export const TO_CONFIRM_NOTICE = 'Certaines sources sont marquées « à confirmer » : vérifie les montants et pièces auprès de l’organisme officiel avant d’agir.';
+export const UNCERTAINTY_NOTICE = NOTICE_FR.UNCERTAINTY;
+export const TO_CONFIRM_NOTICE = NOTICE_FR.TO_CONFIRM;
 
 /** Identifiants officiels au format RCCM (CI-ABJ-2026-B-12345, CI-ABJ-03-2026-B12-00123…) ou annoncés comme numéro RCCM / DFE / IDU / NCC. */
 const OFFICIAL_NUMBER = /\b[A-Z]{2}-[A-Z]{2,4}-(?:\d{2}-)?\d{4}-[A-Z]\d{0,2}-?\d{3,6}\b|\b(?:RCCM|DFE|IDU|NCC|compte contribuable)\s*(?:n[°o]\.?|num[ée]ro|:)?\s*[:#]?\s*(?=[A-Z\-/]*\d)[A-Z0-9][A-Z0-9\-/]{4,}[A-Z0-9]/gi;

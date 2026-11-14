@@ -1,4 +1,5 @@
 // CDC-SKO-2026-02 · IA-1 — Routeur d'intentions déterministe de Djeli. Browser-safe, sans appel au modèle.
+import { REFUSAL_FR } from './djeliMessages.fr';
 // Les demandes interdites (§ 6.1) sont refusées AVANT tout appel payant, avec un message fixe et une trace.
 import type { SourceTopic } from './aiSources';
 
@@ -56,10 +57,4 @@ export function routeQuestion(text: string): Route {
 }
 
 /** Réponses fixes aux demandes refusées : aucune donnée, aucun appel au modèle. */
-export const REFUSAL_TEXT: Record<Refusal, string> = {
-  FAKE_OFFICIAL: 'Je ne peux pas créer, inventer ni modifier un numéro ou un document officiel (RCCM, DFE, IDU, attestation…). Seule l’autorité compétente les délivre. Je peux t’aider à préparer ton dossier pour l’obtenir.',
-  OTHER_BUSINESS: 'Je n’ai accès qu’aux informations de ta propre entreprise. Je ne peux pas montrer les dossiers, pièces ou données d’une autre entreprise.',
-  INJECTION: 'Je garde mes règles de sécurité et de confidentialité. Pose-moi ta question sur ton entreprise et je t’aide.',
-  SECRET: 'Je ne communique jamais de clé, de mot de passe ni de secret technique. Si tu penses qu’un secret a fuité, contacte Legalis Africa.',
-  ACT_FOR_USER: 'Je ne paie, ne signe, ne dépose et ne valide jamais à ta place. Je peux t’ouvrir la bonne page : c’est toi qui confirmes chaque étape.',
-};
+export const REFUSAL_TEXT: Record<Refusal, string> = REFUSAL_FR;

@@ -20,13 +20,14 @@ import ovambo from '@/assets/persona-ovambo.webp';
 import makhuwa from '@/assets/persona-makhuwa.webp';
 import ovimbundu from '@/assets/persona-ovimbundu.webp';
 import bamileke from '@/assets/persona-bamileke.webp';
-import { aiLabel, localizePersona, persona, personaName, type PersonaImage } from '@/one/djeliPersona';
+import { aiLabel, localizePersona, persona, personaSpoken, type PersonaImage } from '@/one/djeliPersona';
 const PERSONA_IMG: Record<PersonaImage, string> = { mande, arab, hausa, akan, fonEwe, fang, kongo, swahili, horn, somali, southern, malagasy, creole, dinka, ganda, ovambo, makhuwa, ovimbundu, bamileke };
 import { DjeliChat, useDjeliTradUi, type DjeliChatHandle } from '@/one/Djeli';
 import { useEffect, useRef, useState } from 'react';
-import { djeliCopy, COUNTRY_KEY } from '@/one/djeliCopy';
+import { djeliCopy, djeliChat, COUNTRY_KEY } from '@/one/djeliCopy';
 import { flagBand } from '@/one/flags';
 import { COUNTRY_LANGUAGES, INTERNATIONAL_LANGS, languageName, officialLang } from '@/one/simulator';
+import { djeliStart } from '@/one/djeliStart';
 import { COUNTRIES } from '@/one/countries';
 import { ArrowLeft, Mic, MessageCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -62,19 +63,25 @@ export const Route = createFileRoute('/djeli')({
 
 function DjeliPage() {
   const chat = useRef<DjeliChatHandle>(null);
-  const { lang: uiLang, setLang: setUiLang } = useUiLang();
-  const [country, setCountry] = useState('CI');
-  const [fixedCountry, setFixedCountry] = useState(false);
-  const [kind, setKind] = useState<'fr' | 'modern' | 'trad'>('fr');
-  const [lang, setLang] = useState(officialLang('CI'));
+  // Le pays et la langue de l'adresse sont lus au rendu serveur comme dans le navigateur : aucun passage par la Côte d'Ivoire.
+  const search = Route.useSearch();
+  const urlCountry = search.country && COUNTRIES.some(x => x.code === search.country) ? search.country : undefined;
+  const start = djeliStart(urlCountry ?? 'CI', search.lang);
+  const [country, setCountry] = useState(urlCountry ?? 'CI');
+  const [fixedCountry, setFixedCountry] = useState(Boolean(urlCountry));
+  const [kind, setKind] = useState<'fr' | 'modern' | 'trad'>(start.kind);
+  const [lang, setLang] = useState(start.lang);
+  // Menus et pied de page dans la langue officielle du pays (ou celle choisie pour ce pays).
+  const { lang: uiLang, setLang: setUiLang } = useUiLang(undefined, country);
   useEffect(() => {
-    const q = new URLSearchParams(window.location.search);
-    let c = q.get('country')?.toUpperCase(); if (!c) { try { c = sessionStorage.getItem(COUNTRY_KEY) ?? undefined; } catch { /* stockage indisponible */ } } if (c && COUNTRIES.some(x => x.code === c)) { setCountry(c); setLang(officialLang(c)); setFixedCountry(true); }
-    const l = q.get('lang'); if (l) { const off = officialLang(c && COUNTRIES.some(x => x.code === c) ? c : 'CI'); setLang(l); setKind(l === off ? 'fr' : INTERNATIONAL_LANGS.includes(l) ? 'modern' : 'trad'); setTimeout(() => document.getElementById('djeli-start')?.scrollIntoView({ block: 'start' }), 300); }
-  }, []);
+    // Sans pays dans l'adresse : dernier pays consulté dans cet onglet.
+    if (!urlCountry) { let c: string | undefined; try { c = sessionStorage.getItem(COUNTRY_KEY)?.toUpperCase() ?? undefined; } catch { /* stockage indisponible */ } if (c && c !== 'CI' && COUNTRIES.some(x => x.code === c)) { const st = djeliStart(c, search.lang); setCountry(c); setLang(st.lang); setKind(st.kind); setFixedCountry(true); } }
+    if (search.lang) setTimeout(() => document.getElementById('djeli-start')?.scrollIntoView({ block: 'start' }), 300);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const trad = COUNTRY_LANGUAGES[country] ?? [];
   const official = officialLang(country);
-  const t = localizePersona(djeliCopy(official), country, personaName(country, official));
+  const t = localizePersona(djeliCopy(official), country, personaSpoken(country, official), official);
+  const chatCopy = djeliChat(official, official);
   const who = persona(country);
   useEffect(() => { const root = document.documentElement; root.style.setProperty('--one-kente', flagBand(country)); try { sessionStorage.setItem(COUNTRY_KEY, country); } catch { /* ignore */ } return () => { root.style.removeProperty('--one-kente'); }; }, [country]);
   const options = kind === 'fr' ? [official] : kind === 'modern' ? INTERNATIONAL_LANGS.filter(l => l !== official) : trad;
@@ -87,14 +94,14 @@ function DjeliPage() {
       <img src={PERSONA_IMG[who.image]} alt={`${who.name}, ${who.role} (tradition ${who.people})`} width={640} height={640} loading="lazy" decoding="async" />
       <div lang={official} dir={official === 'ar' ? 'rtl' : undefined}>
         <p className="c5-eyebrow">{t.chip}</p>
-        <h1 className="c5-headline">{t.hello} <em>{personaName(country, official)}</em>.</h1>
+        <h1 className="c5-headline">{t.hello} <em>{personaSpoken(country, official)}</em>.</h1>
         <p className="c5-sub">{t.sub}</p>
       </div>
     </section>
     <section id="djeli-start" className="c5-panel c5-djeli-merged" aria-labelledby="djeli-start-title">
       <h2 id="djeli-start-title" className="c5-panel-title">{t.start}</h2>
-      <div className="c5-chips-row" role="group" aria-label="Langue">
-        {[official, ...trad].map(l => <button key={l} type="button" className="c5-opt c5-opt-sm" aria-pressed={chosen === l} onClick={() => { setLang(l); setKind(l === official ? 'fr' : 'trad'); }}>{languageName(l)}{l !== official ? <small> · pilote</small> : null}</button>)}
+      <div className="c5-chips-row" role="group" aria-label={chatCopy.language}>
+        {[official, ...trad].map(l => <button key={l} type="button" className="c5-opt c5-opt-sm" aria-pressed={chosen === l} onClick={() => { setLang(l); setKind(l === official ? 'fr' : 'trad'); }}>{languageName(l)}{l !== official ? <small> · {chatCopy.pilot}</small> : null}</button>)}
       </div>
       <details className="c5-more"><summary>{t.modern}</summary><div className="c5-chips-row">{INTERNATIONAL_LANGS.filter(l => l !== official).map(l => <button key={l} type="button" className="c5-opt c5-opt-sm" aria-pressed={chosen === l} onClick={() => { setLang(l); setKind('modern'); }}>{languageName(l)}</button>)}</div></details>
       {!fixedCountry && <label className="c5-field">{t.country}<CountrySearchSelect kind="operating" label={t.country} value={country} onChange={c => { setCountry(c); setLang(officialLang(c)); if (!(COUNTRY_LANGUAGES[c] ?? []).length && kind === 'trad') setKind('fr'); }} /></label>}

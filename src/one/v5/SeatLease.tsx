@@ -7,7 +7,7 @@ import { request } from '../api';
 import { L } from '../appI18n';
 import { IdentityScan } from '../IdentityScan';
 import { readUtilityBill, type BillOcr } from '../utilityBill.functions';
-import { lotLabel, mapsLink, seatFieldsError, seatPlanBlockers, UTILITY_PROVIDERS } from '../seatPlan';
+import { lotLabel, mapsEmbedAllowed, mapsLink, seatFieldsError, seatPlanBlockers, UTILITY_PROVIDERS } from '../seatPlan';
 import type { Business, DocumentItem, RecordItem } from '../types';
 
 const toB64 = (f: File) => new Promise<string>((ok, ko) => { const r = new FileReader(); r.onerror = () => ko(new Error('Lecture du fichier impossible.')); r.onload = () => ok(String(r.result).split(',')[1] ?? ''); r.readAsDataURL(f); });
@@ -35,7 +35,7 @@ export function SeatLease({ business, record, documents, onRefresh }: { business
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [embedOk, setEmbedOk] = useState(false);
-  useEffect(() => { setEmbedOk(!window.location.hostname.includes('-devserver-')); }, []);
+  useEffect(() => { setEmbedOk(mapsEmbedAllowed(window.location.hostname)); }, []);
 
   const patch = (data: Record<string, unknown>) => request<RecordItem>(`/v2/businesses/${business.id}/formalizations/${record.id}`, { method: 'PATCH', body: JSON.stringify({ data }) });
   async function run(key: string, task: () => Promise<void>) {

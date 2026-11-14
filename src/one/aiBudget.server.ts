@@ -21,7 +21,8 @@ export async function reserveAi(db: SupabaseClient<any>, subject: string, featur
   if (error) { console.error('ai budget', error.code); return false; }
   return data === true;
 }
-export const AI_BUDGET_MESSAGE = 'Tu as atteint la limite quotidienne de cette aide automatique. Réessaie demain.';
+export { AI_BUDGET_MESSAGE_FR as AI_BUDGET_MESSAGE } from './djeliMessages.fr';
+import { AI_BUDGET_MESSAGE_FR as AI_BUDGET_MESSAGE } from './djeliMessages.fr';
 
 const sessionOf = (claims: unknown) => { const s = (claims as { session_id?: unknown } | undefined)?.session_id; return typeof s === 'string' ? s : undefined; };
 
