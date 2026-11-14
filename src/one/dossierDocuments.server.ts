@@ -1,7 +1,7 @@
 // Server-only: reads and writes of the dossier ↔ document links for the back-office (V6.0 lot P1).
 // Callers (engine admin section) have already checked the admin role; every function here applies the country scope.
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { DOC_PAGE_SIZE, DOSSIER_STATUSES, FORMAT_MIME, GENERATOR_VERSION, ilikeTerm, isGenerationAction, jobDecision, linkCounts, pageRange, referenceRange, reviewError, type DocQuery, type Docs360Query, type DossierLink, type GenerationJob } from './dossierDocuments';
+import { DOC_PAGE_SIZE, DOSSIER_STATUSES, FORMAT_MIME, GENERATOR_VERSION, ilikeTerm, isGenerationAction, jobDecision, linkCounts, pageRange, referenceRange, reviewError, type DocQuery, type Docs360Query, type DossierLink, type GenerationJob, type GenerationTrigger } from './dossierDocuments';
 
 type Db = SupabaseClient<any>;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped PostgREST rows with embedded resources
