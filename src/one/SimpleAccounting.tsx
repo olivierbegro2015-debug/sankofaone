@@ -5,6 +5,7 @@ import { request } from './api';
 import { PAY_MODES, QUICK_OPERATIONS, SYSCOHADA_VERSION, quickLines, statements, type PayMode, type QuickKind } from './syscohada';
 import type { Business, DocumentItem, LedgerEntry } from './types';
 import { L } from './appI18n';
+import { withAiName } from './djeliPersona';
 
 type Props = { business: Business; entries: LedgerEntry[]; documents: DocumentItem[]; onRefresh: () => void };
 const fcfa = (n: number) => `${new Intl.NumberFormat('fr-FR').format(n)} FCFA`;
@@ -33,7 +34,7 @@ export function SimpleAccounting({ business, entries, documents, onRefresh }: Pr
       const p = r.result;
       if (!p.readable) return setMsg(L('Reçu illisible. Il est rangé dans tes documents ; complète la saisie à la main.'));
       setKind(p.kind); if (p.amount) setAmount(String(p.amount)); if (p.date) setDate(p.date); if (p.pay) setPay(p.pay); setVat(p.vatIncluded); if (p.merchant) setLabel(p.merchant);
-      setMsg(L('Djeli propose ces valeurs à partir du reçu. Vérifie-les, corrige si besoin, puis clique sur « Enregistrer ».'));
+      setMsg(withAiName(L('Djeli propose ces valeurs à partir du reçu. Vérifie-les, corrige si besoin, puis clique sur « Enregistrer ».'), business.country));
     } catch (err) { setMsg(err instanceof Error ? err.message : L('Lecture impossible.')); }
     finally { setScanning(false); }
   };

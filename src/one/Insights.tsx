@@ -7,6 +7,7 @@ import { STATUS_LABELS, type Workspace } from './types';
 import './insights.css';
 import { recentMonths, vatDraft } from './taxDrafts';
 import { TaxPortalLinks } from './TaxPortalLinks';
+import { withAiName } from './djeliPersona';
 
 const fmt = (n: number) => new Intl.NumberFormat(appLocale(), { maximumFractionDigits: 0 }).format(n);
 const dayMonth = (iso: string) => { const d = new Date(iso + 'T00:00:00Z'); return { d: d.getUTCDate(), m: new Intl.DateTimeFormat(appLocale(), { month: 'short', timeZone: 'UTC' }).format(d).replace('.', '').toUpperCase() }; };
@@ -26,7 +27,7 @@ export function DashboardInsights({ workspace, onDeadlines, onDjeli }: { workspa
         <ul>{parts.map(p => <li key={p.label}>{p.done ? <CheckCircle2 size={20} className="ok" /> : <Circle size={20} className="todo" />}<span><strong>{L(p.label)}</strong><small>{p.points} / {p.max}</small></span></li>)}</ul></div>
     </section>
     <section className="ins-card ins-dark">
-      <header><div><h2>{L('Djeli, ton assistant IA')}</h2><p>{L('Disponible 24h/24')}</p></div></header>
+      <header><div><h2>{withAiName(L('Djeli, ton assistant IA'), workspace.business.country)}</h2><p>{L('Disponible 24h/24')}</p></div></header>
       <p className="ins-quote">« {L('Quelles sont mes prochaines échéances fiscales ?')} »</p>
       <button className="ins-btn" onClick={onDjeli}>{L('Poser une question')} <ArrowRight size={16} /></button>
     </section>

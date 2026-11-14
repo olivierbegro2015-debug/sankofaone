@@ -54,6 +54,8 @@ export const aiLabel = (country?: string): string => `${persona(country).name} $
 
 /** Nom employé dans une phrase : écriture arabe seule dans un texte arabe (« أنا الراوي »), sinon le nom local. */
 export const personaSpoken = (country: string | undefined, lang: string): string => { const p = persona(country); return lang === 'ar' && p.nameAr ? p.nameAr : p.name; };
+/** Remplace « Djeli » par le nom de l'IA du pays dans un texte déjà traduit. */
+export const withAiName = (text: string, country: string | undefined): string => text.replace(/Djeli/g, persona(country).name);
 /** Rôle employé hors des pays mandingues, dans la langue du texte (« griot » n'y a pas de sens). */
 const ROLE: Record<string, string> = { fr: 'conseiller', en: 'adviser', es: 'consejero', pt: 'conselheiro' };
 /** Remplace « Djeli » / « griot » par le nom et le rôle locaux dans des textes d'interface écrits en `lang`. */
