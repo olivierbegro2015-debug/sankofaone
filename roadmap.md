@@ -1,6 +1,7 @@
 ## 14 novembre (soir) — demandes d'Olivier en cours
-- [ ] Finaliser Google Maps.
-- [ ] IA des pays : ne plus passer d'abord par la Côte d'Ivoire ; corriger toutes les erreurs des IA de pays.
+- [x] Finaliser Google Maps : recherche d'adresse et repères vérifiés ; carte intégrée seulement là où la clé est acceptée.
+- [ ] Carte Google intégrée sur www.sankofaone.com — attend une clé Google Cloud du propriétaire autorisée pour ce domaine.
+- [x] IA des pays : ne plus passer d'abord par la Côte d'Ivoire ; corriger toutes les erreurs des IA de pays (54 pays contrôlés).
 - [x] Partenaires : banques, agences de voyages, FENACCI, UCCI.
 - [x] Gérer : demande de billet d'avion pour une mission via une agence de voyages partenaire.
 - [x] Preuve que les documents de création automatisés sont visibles par l'admin et les personnes habilitées.
