@@ -7,6 +7,7 @@ import { COMPANY } from '@/one/legal';
 import { COUNTRIES } from '@/one/countries';
 import { L } from '@/one/appI18n';
 import { whatsappChannelStatus } from '@/one/whatsapp.functions';
+import { useUrlCountry } from '@/one/useUrlCountry';
 
 const TITLE = 'Sankofa One sur WhatsApp Business';
 const DESCRIPTION = 'Sankofa One sur WhatsApp Business : formaliser ton activité, suivre ton dossier et parler à un conseiller depuis ton téléphone.';
@@ -28,9 +29,11 @@ export const Route = createFileRoute('/whatsapp')({
 // Real wa.me entry only when Meta confirms the number is live on the Cloud API; otherwise honest preview + fallback.
 function WhatsAppPreview() {
   const { lang, setLang } = useUiLang();
-  const [country, setCountry] = useState('CI');
+  // Pays de l'adresse lu dès le rendu serveur, sinon dernier pays consulté : jamais de passage par la Côte d'Ivoire.
+  const urlCountry = useUrlCountry();
+  const [country, setCountry] = useState(urlCountry ?? 'CI');
   const [live, setLive] = useState<{ operational: boolean; number: string } | null>(null);
-  useEffect(() => { try { const s = sessionStorage.getItem('sankofa.country'); if (s && COUNTRIES.some(c => c.code === s)) setCountry(s); } catch { /* ignore */ } }, []);
+  useEffect(() => { if (urlCountry) return; try { const s = sessionStorage.getItem('sankofa.country'); if (s && COUNTRIES.some(c => c.code === s)) setCountry(s); } catch { /* ignore */ } }, []);
   useEffect(() => { void whatsappChannelStatus().then(setLive).catch(() => setLive({ operational: false, number: '' })); }, []);
   if (live?.operational && live.number) {
     const href = `https://wa.me/${live.number}?text=${encodeURIComponent('Bonjour')}`;
