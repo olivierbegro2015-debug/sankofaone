@@ -1,4 +1,5 @@
 import { BackButton } from '@/one/BackButton';
+import { canonicalUrl } from "@/lib/seo";
 import { setAppLang, L } from '@/one/appI18n';
 import { useUiLang } from '@/one/useUiLang';
 import { officialUiLang } from '@/one/i18n';
@@ -84,8 +85,13 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   );
 }
 
+function canonicalLinks(pathname: string) {
+  const href = canonicalUrl(pathname);
+  return href ? [{ rel: "canonical", href }] : [];
+}
+
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  head: () => ({
+  head: ({ matches }) => ({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
@@ -110,6 +116,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "icon", href: "/favicon.png", type: "image/png" },
       { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "apple-touch-icon", href: "/icon-192.png" },
+      // One address per public page for Google (primary domain, lowercase country); none on private pages.
+      ...canonicalLinks(matches[matches.length - 1]?.pathname ?? "/"),
     ],
   }),
   shellComponent: RootShell,
