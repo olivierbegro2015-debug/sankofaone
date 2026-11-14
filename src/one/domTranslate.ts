@@ -4,7 +4,7 @@
 // French text nodes and a few attributes that still match a reference string. Typed values are never touched.
 import { useEffect } from 'react';
 import type { UiLang } from './i18n';
-import { setStaticTranslations } from './appI18n';
+import { curatedText, setStaticTranslations } from './appI18n';
 
 type Raw = { exact: Record<string, string>; patterns: [string, string][] };
 type Dict = { exact: Map<string, string>; pats: { head: string; tail: string; re: RegExp; out: string }[] };
@@ -32,7 +32,7 @@ export function compileDict(raw: Raw): Dict {
 }
 
 /** Translates one reference string with a compiled dictionary; null when nothing matches. */
-export function translateWith(d: Dict, text: string): string | null {
+export function translateWith(d: Dict, text: string, lang?: UiLang): string | null {
   const core = norm(text);
   if (core.length < 2 || !/\p{L}/u.test(core)) return null;
   const hit = d.exact.get(core);
@@ -41,9 +41,11 @@ export function translateWith(d: Dict, text: string): string | null {
     for (const p of d.pats) {
       if (!core.startsWith(p.head) || !core.endsWith(p.tail)) continue;
       const m = p.re.exec(core);
-      if (m) { const g = m.slice(1).map(x => translateWith(d, x) ?? x); out = p.out.replace(/\{(\d)\}/g, (_x, i) => g[Number(i)] ?? ''); break; }
+      if (m) { const g = m.slice(1).map(x => translateWith(d, x, lang) ?? x); out = p.out.replace(/\{(\d)\}/g, (_x, i) => g[Number(i)] ?? ''); break; }
     }
   }
+  // Curated L() rows registered by page modules (e.g. a page whose text was rendered before its language was known).
+  if (out === null && lang) out = curatedText(lang, core);
   if (out === null) return null;
   const lead = text.match(/^\s*/)?.[0] ?? '', trail = text.match(/\s*$/)?.[0] ?? '';
   return lead + out + trail;
@@ -64,6 +66,7 @@ const ORIG_ATTR = new WeakMap<Element, Record<string, string>>();
 const MINE_ATTR = new WeakMap<Element, Record<string, string>>();
 const SKIP = 'script,style,textarea,code,pre,[contenteditable="true"],[translate="no"],.notranslate';
 let active: Dict | null = null;
+let activeLang: UiLang | undefined;
 let observer: MutationObserver | null = null;
 
 const skipped = (el: Element | null) => !el || Boolean(el.closest(SKIP));
@@ -71,7 +74,7 @@ function doText(n: Text) {
   const cur = n.nodeValue ?? '';
   const src = MINE.get(n) === cur ? ORIG.get(n) ?? cur : cur;
   if (MINE.get(n) !== cur) ORIG.set(n, cur);
-  const next = active && !skipped(n.parentElement) ? translateWith(active, src) : null;
+  const next = active && !skipped(n.parentElement) ? translateWith(active, src, activeLang) : null;
   const value = next ?? src;
   if (value !== cur) { MINE.set(n, value); n.nodeValue = value; } else if (next) MINE.set(n, value); else MINE.delete(n);
 }
@@ -83,7 +86,7 @@ function doAttrs(el: Element) {
     const cur = el.getAttribute(a); if (cur === null) continue;
     const src = mine[a] === cur ? orig[a] ?? cur : cur;
     if (mine[a] !== cur) orig[a] = cur;
-    const value = (active && translateWith(active, src)) ?? src;
+    const value = (active && translateWith(active, src, activeLang)) ?? src;
     mine[a] = value; if (value !== cur) el.setAttribute(a, value);
   }
   ORIG_ATTR.set(el, orig); MINE_ATTR.set(el, mine);
@@ -102,7 +105,7 @@ export function useDomTranslation(lang: UiLang): void {
     let cancelled = false;
     void load(lang).then(d => {
       if (cancelled) return;
-      active = d;
+      active = d; activeLang = d ? lang : undefined;
       observer?.disconnect(); observer = null;
       walk(document.body);
       if (!d) return;

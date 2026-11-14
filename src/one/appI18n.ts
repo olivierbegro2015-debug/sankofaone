@@ -452,6 +452,11 @@ export function addTranslations(rows: Record<string, [string, string, string, st
   for (const [fr, [en, pt, es, ar]] of Object.entries(rows)) if (!T[fr]) T[fr] = r(en, pt, es, ar);
 }
 export const currentAppLang = (): UiLang => current;
+/** Curated translation of a French reference text in `lang`, or null (used by the page-text translation layer). */
+export function curatedText(lang: UiLang, fr: string): string | null {
+  if (lang === 'fr') return null;
+  return T[fr]?.[lang] ?? SRC[fr]?.[lang] ?? null;
+}
 /** Country name in the current interface language (curated French names stay the reference). */
 export function localCountryName(code: string, french: string): string {
   if (current === 'fr') return french;

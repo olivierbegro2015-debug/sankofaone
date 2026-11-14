@@ -25,11 +25,13 @@ export const Route = createFileRoute('/pays/')({
 });
 
 function CountriesPage() {
-  const { lang, setLang } = useUiLang();
   // Pays de l'adresse lu dès le rendu serveur, sinon dernier pays consulté : jamais de passage par la Côte d'Ivoire.
   const urlCountry = useUrlCountry();
   const [country, setCountry] = useState(urlCountry ?? 'CI');
-  useEffect(() => { if (urlCountry) return; try { const s = sessionStorage.getItem('sankofa.country'); if (s && COUNTRIES.some(c => c.code === s)) setCountry(s); } catch { /* ignore */ } }, []);
+  const [storedCountry, setStoredCountry] = useState<string | undefined>(undefined);
+  useEffect(() => { if (urlCountry) return; try { const s = sessionStorage.getItem('sankofa.country'); if (s && COUNTRIES.some(c => c.code === s)) { setCountry(s); setStoredCountry(s); } } catch { /* ignore */ } }, []);
+  // Pays connu (adresse ou dernier pays consulté) : sa langue officielle, sauf choix fait pour ce pays.
+  const { lang, setLang } = useUiLang(undefined, urlCountry ?? storedCountry);
   return <C5Shell active="countries" country={country} onNav={id => publicNav(id, country)} lang={lang} setLang={setLang} footer={<div className="c5-footer-wrap"><SiteFooter /></div>}>
     <section className="c5-panel">
       <C5Head eyebrow={L('54 pays africains')} title={L('Dans quel pays souhaites-tu créer ton entreprise ?')} sub={L('Choisis ton pays : tu arrives directement sur sa page.')} />

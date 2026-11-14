@@ -28,12 +28,14 @@ export const Route = createFileRoute('/whatsapp')({
 
 // Real wa.me entry only when Meta confirms the number is live on the Cloud API; otherwise honest preview + fallback.
 function WhatsAppPreview() {
-  const { lang, setLang } = useUiLang();
   // Pays de l'adresse lu dès le rendu serveur, sinon dernier pays consulté : jamais de passage par la Côte d'Ivoire.
   const urlCountry = useUrlCountry();
   const [country, setCountry] = useState(urlCountry ?? 'CI');
+  const [storedCountry, setStoredCountry] = useState<string | undefined>(undefined);
   const [live, setLive] = useState<{ operational: boolean; number: string } | null>(null);
-  useEffect(() => { if (urlCountry) return; try { const s = sessionStorage.getItem('sankofa.country'); if (s && COUNTRIES.some(c => c.code === s)) setCountry(s); } catch { /* ignore */ } }, []);
+  useEffect(() => { if (urlCountry) return; try { const s = sessionStorage.getItem('sankofa.country'); if (s && COUNTRIES.some(c => c.code === s)) { setCountry(s); setStoredCountry(s); } } catch { /* ignore */ } }, []);
+  // Pays connu (adresse ou dernier pays consulté) : sa langue officielle, sauf choix fait pour ce pays.
+  const { lang, setLang } = useUiLang(undefined, urlCountry ?? storedCountry);
   useEffect(() => { void whatsappChannelStatus().then(setLive).catch(() => setLive({ operational: false, number: '' })); }, []);
   if (live?.operational && live.number) {
     const href = `https://wa.me/${live.number}?text=${encodeURIComponent('Bonjour')}`;
