@@ -948,6 +948,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         // Automatic jobs, security reports, proof re-checks and doubtful proofs: platform-wide, global admins only.
         if (!scope.global) fail(403, 'FORBIDDEN', 'Réservé aux administrateurs globaux.');
         if (method === 'GET' && !parts[2]) {
+          const P = await import('./proofScan');
           const [states, reports, spot, auto, doubtful] = await Promise.all([
             q(db.from('automation_state').select('id, paused_reason, paused_at, last_run_at, last_result')),
             q(db.from('security_reports').select('id, level, findings, rules_version, created_at').order('created_at', { ascending: false }).limit(10)),
