@@ -26,6 +26,11 @@ export const hasCurated = (text: string, lang?: UiLang): boolean => Boolean(SRC[
 type Row = Record<Exclude<UiLang, 'fr'>, string>;
 const r = (en: string, pt: string, es: string, ar: string): Row => ({ en, pt, es, ar });
 const T: Record<string, Row> = {
+  'Deviens': r('Become a', 'Torna-te', 'Hazte', 'كن'),
+  'partenaire': r('partner', 'parceiro', 'socio', 'شريكاً'),
+  'de Sankofa One': r('of Sankofa One', 'da Sankofa One', 'de Sankofa One', 'لـ Sankofa One'),
+  'Informations': r('Information', 'Informações', 'Información', 'معلومات'),
+  'Ordonnance n° 2024-368': r('Ordinance No. 2024-368', 'Decreto-lei n.º 2024-368', 'Ordenanza n.º 2024-368', 'الأمر رقم 2024-368'),
   'Suivi du dossier': r('File tracking', 'Acompanhamento do processo', 'Seguimiento del expediente', 'تتبع الملف'),
   'Étape en cours': r('Current step', 'Etapa em curso', 'Etapa en curso', 'المرحلة الحالية'),
   'Prochaine étape': r('Next step', 'Próxima etapa', 'Próxima etapa', 'المرحلة التالية'),
