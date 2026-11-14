@@ -1,7 +1,36 @@
 // P06–P09 step strip and P10 « Suivre mon dossier », rendered from persisted record data only.
-import { FolderOpen, MessageCircle } from 'lucide-react';
+import { useState } from 'react';
+import { FolderOpen, LoaderCircle, MessageCircle, Upload } from 'lucide-react';
+import { request } from '../api';
 import { L } from '../appI18n';
 import type { DocumentItem, RecordItem } from '../types';
+
+const toB64 = (f: File) => new Promise<string>((ok, ko) => { const r = new FileReader(); r.onerror = () => ko(new Error('Lecture du fichier impossible.')); r.onload = () => ok(String(r.result).split(',')[1] ?? ''); r.readAsDataURL(f); });
+
+/** After the deposit: the client adds the certificate received from the authority; it is read and checked automatically. */
+function CertificateUpload({ record, businessId, onRefresh }: { record: RecordItem; businessId: string; onRefresh?: () => unknown }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const scan = record.data['proofScan'] as { ok?: boolean; documentId?: string } | undefined;
+  const waiting = Boolean(record.data['certificateDocumentId']) && !scan?.ok;
+  async function upload(file?: File) {
+    if (!file) return;
+    if (!['application/pdf', 'image/png', 'image/jpeg'].includes(file.type)) { setError(L('Choisis une photo (JPEG, PNG) ou un PDF.')); return; }
+    if (file.size > 5 * 1024 * 1024) { setError(L('Fichier trop lourd (5 Mo maximum).')); return; }
+    setBusy(true); setError('');
+    try {
+      const doc = await request<DocumentItem>(`/v2/businesses/${businessId}/documents`, { method: 'POST', body: JSON.stringify({ name: file.name.slice(0, 170), category: 'Juridique', mimeType: file.type, contentBase64: await toB64(file) }) });
+      await request(`/v2/businesses/${businessId}/formalizations/${record.id}/certificate`, { method: 'POST', body: JSON.stringify({ documentId: doc.id }) });
+      await onRefresh?.();
+    } catch (e) { setError(e instanceof Error ? e.message : L('Action impossible. Réessaie.')); }
+    finally { setBusy(false); }
+  }
+  return <div className="c5-cert">
+    <p className="c5-note">{waiting ? L('Ton certificat a été lu. Un point est vérifié par l’équipe ; tu seras prévenu dès que c’est fait.') : L('Tu as reçu le certificat de ton entreprise (RCCM) ? Ajoute-le ici : il est lu et contrôlé automatiquement, en quelques secondes.')}</p>
+    <label className="c5-btn c5-file">{busy ? <LoaderCircle size={16} className="one-r-spin" /> : <Upload size={16} />}{busy ? L('Lecture en cours…') : L(waiting ? 'Envoyer une photo plus nette' : 'Ajouter mon certificat')}<input type="file" accept="image/jpeg,image/png,application/pdf" disabled={busy} onChange={e => { void upload(e.target.files?.[0]); e.target.value = ''; }} /></label>
+    {error && <p className="one-r-error" role="alert">{error}</p>}
+  </div>;
+}
 import { expressResumeStep } from './express';
 import { TRACK_BADGE, dossierReference, trackStates } from './track';
 import { ENTREPRENANT_ORIGIN, entreprenantStatus } from '../entrepreneurStatus';
@@ -18,7 +47,7 @@ export function expressStep(record: RecordItem | undefined, documents: DocumentI
   return expressResumeStep(record, documents);
 }
 
-export function DossierTrack({ record, onDocuments, onAdvisor }: { record?: RecordItem; onDocuments: () => void; onAdvisor: () => void }) {
+export function DossierTrack({ record, onDocuments, onAdvisor, businessId, onRefresh }: { record?: RecordItem; onDocuments: () => void; onAdvisor: () => void; businessId?: string; onRefresh?: () => unknown }) {
   if (!record) return <section className="c5-panel"><p className="c5-eyebrow">{L('Mon suivi')}</p><h2 className="c5-panel-title">{L('Aucun dossier en cours')}</h2></section>;
   const s = trackStates(record.status);
   const date = (iso?: string) => iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : '';
@@ -38,6 +67,7 @@ export function DossierTrack({ record, onDocuments, onAdvisor }: { record?: Reco
   return <section className="c5-panel" aria-label={L('Mon suivi')}>
     <div className="c5-panel-head"><div><p className="c5-eyebrow">{L('Mon suivi')}</p><h2 className="c5-panel-title">{L('Ton dossier avance')}</h2></div><span className="c5-badge">{dossierReference(record.id)} · {L(es ? es.sankofa : TRACK_BADGE[record.status] ?? record.status)}</span></div>
     <ol className="c5-timeline">{steps.map((st, i) => <li key={st.id} className={s[st.id]}><b>{s[st.id] === 'done' ? '✓' : i + 1}</b><div><strong>{st.title}</strong><small>{st.sub}</small></div></li>)}</ol>
+    {record.status === 'DEPOSIT_REPORTED' && !record.data['origin'] && businessId && <CertificateUpload record={record} businessId={businessId} {...(onRefresh ? { onRefresh } : {})} />}
     <div className="c5-actions"><button className="c5-btn" onClick={onDocuments}><FolderOpen size={16} />{L('Voir mes documents')}</button><button className="c5-btn secondary" onClick={onAdvisor}><MessageCircle size={16} />{L('Parler à un conseiller')}</button></div>
   </section>;
 }

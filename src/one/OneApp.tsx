@@ -321,7 +321,7 @@ export default function OneApp() {
             <AdaptiveSpaces userId={session.user.id} business={business} formalization={formalization} onResume={() => go('create')} onSettings={() => go('settings')}>{order => <SpaceTiles order={order} onCreate={() => go('create')} onManage={() => go('manage')} onSecure={() => go('secure')} onGrow={() => go('grow')} badges={{ manage: lockBadge('manage'), secure: lockBadge('secure'), grow: lockBadge('grow') }} />}</AdaptiveSpaces>
             <DossierProgress step={step} title={formalization ? L(formalization.status === 'DRAFT' ? 'En cours de formalisation' : TRACK_BADGE[formalization.status] ?? formalization.status) : L('Pas encore commencé')} onOpen={() => go('create')} />
             <div className="c5-guidance-row"><NextActionPanel records={records} documents={current.documents} onOpen={openAction} /><TrustPassport records={records} documents={current.documents} /></div>
-            <div className="v31-journey-row"><DossierTrack record={formalization} onDocuments={() => go('documents')} onAdvisor={() => go('djeli')} /><ReceivePanel country={country} /></div>
+            <div className="v31-journey-row"><DossierTrack record={formalization} businessId={business.id} onRefresh={refresh} onDocuments={() => go('documents')} onAdvisor={() => go('djeli')} /><ReceivePanel country={country} /></div>
           </>}
         </>;
       })()}
@@ -334,7 +334,7 @@ export default function OneApp() {
           : <>
             <C5Head eyebrow={L('Dossier express')} title={L(target?.data['origin'] === ENTREPRENANT_ORIGIN ? 'Ta déclaration est préparée' : 'Ton dossier est envoyé')} sub={L('LEGALIS AFRICA contrôle ton dossier. Tu suis chaque étape ici, jusqu’à la preuve officielle.')} />
             <DossierSteps current={4} />
-            <DossierTrack record={target} onDocuments={() => go('documents')} onAdvisor={() => go('djeli')} />
+            <DossierTrack record={target} businessId={business.id} onRefresh={refresh} onDocuments={() => go('documents')} onAdvisor={() => go('djeli')} />
             {target?.data['origin'] === ENTREPRENANT_ORIGIN && <EntreprenantFollowup business={business} record={target} onRefresh={refresh} />}
           </>}
           {autoActsCountry(business.country) && <section className="c5-panel c5-panel-head"><div><h2 className="c5-panel-title">{L(business.country === 'CI' ? 'Tu crées une association, une ONG ou une fondation ?' : 'Tu crées une association ou une ONG ?')}</h2></div><a className="c5-btn secondary small" href={`/osc?pays=${business.country}`}>{L('Créer mon OSC')} →</a></section>}
