@@ -128,3 +128,17 @@ export function seatCity(commune: string | undefined, fallback: string | undefin
   return ABIDJAN.includes(fold(commune)) ? 'Abidjan' : commune.trim();
 }
 export const mapsLink = (p: GeoPoint) => `https://www.google.com/maps/search/?api=1&query=${p.lat.toFixed(6)},${p.lng.toFixed(6)}`;
+
+/** Domaines où le domaine personnalisé dispose de sa propre clé Google Maps navigateur (vide tant que le propriétaire n'en a pas fourni). */
+export const MAPS_OWN_KEY_HOSTS: readonly string[] = [];
+/**
+ * La carte intégrée n'est affichée que là où la clé navigateur est autorisée : la clé gérée ne fonctionne que sur
+ * *.lovable.app et *.lovableproject.com (hors aperçu protégé « -devserver- », dont l'adresse ne doit jamais être transmise).
+ * Ailleurs, seul le lien « Voir sur Google Maps » est proposé ; le plan PDF/Word reste produit côté serveur.
+ */
+export function mapsEmbedAllowed(hostname: string): boolean {
+  const h = hostname.toLowerCase();
+  if (h.includes('-devserver-')) return false;
+  if (h.endsWith('.lovable.app') || h.endsWith('.lovableproject.com')) return true;
+  return MAPS_OWN_KEY_HOSTS.some(d => h === d || h.endsWith(`.${d}`));
+}
