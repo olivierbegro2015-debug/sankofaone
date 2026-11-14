@@ -580,7 +580,9 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Documents remplis renvoyés au client dans son coffre, prêts pour la signature électronique
 - [x] Vérifier forme par forme que seuls les documents de l'entreprise choisie sont remplis (SARLU, SARL, SAS, SA, SNC, SCI, EI, association, ONG, fondation)
 - [x] Alerte au client (notification + WhatsApp si activé) : documents remplis dans son coffre, à signer électroniquement
-- [ ] Veille juridique et fiscale automatique : collecte automatique des informations (sources officielles) et transmission automatique aux clients concernés
+- [x] Veille juridique et fiscale automatique : collecte automatique des informations (sources officielles) et transmission automatique aux clients concernés
 - [x] Accueil pays non francophones (aperçu OK sur 32 pays ; site remis en public, publication à faire) : « Aujourd'hui, tu veux… » + carrés en langue officielle (vérifier aperçu ET site en ligne)
-- [ ] Veille : envoi sans intervention humaine, encadré par l'IA Sankofa (tri, résumé, ciblage) ; sources officielles uniquement ; lien vers le texte officiel ; mention « information, pas un conseil »
+- [x] Veille : envoi sans intervention humaine, encadré par l'IA Sankofa (tri, résumé, ciblage) ; sources officielles uniquement ; lien vers le texte officiel ; mention « information, pas un conseil »
 - [x] Clic sur un pays dans le menu : OK dans l’aperçu (portugais dès le 1er affichage) ; le site en ligne attend la publication
+- [x] Devenir partenaire : liste des partenaires plus compacte et plus belle
+- [ ] Sankofa One trouvable sur Google : site public + robots.txt + plan du site OK ; reste connexion Search Console (accord d'Olivier) et publication
