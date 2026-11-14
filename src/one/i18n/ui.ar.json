@@ -5409,7 +5409,17 @@
     "Empreinte SHA-256": "بصمة SHA-256",
     "Envoi…": "جارٍ الإرسال…",
     "Signés": "موقّعة",
-    "Dépose ton fichier ici": "أفلت ملفك هنا"
+    "Dépose ton fichier ici": "أفلت ملفك هنا",
+    "Voir la page partenaires": "عرض صفحة الشركاء",
+    "Legalis Africa vérifie ton inscription à l’ordre ou ton agrément. Tu es prévenu dès la validation, puis une convention fixe ton rôle et la confidentialité.": "تتحقق Legalis Africa من تسجيلك في الهيئة المهنية أو من ترخيصك. ستُبلَّغ فور الموافقة، ثم تحدد اتفاقية دورك والسرية.",
+    "Tes clients": "عملاؤك",
+    "Espace partenaire ouvert": "مساحة الشريك مفتوحة",
+    "Dans ton espace, dès la validation": "في مساحتك، فور الموافقة",
+    "Créer l’entreprise d’un client": "إنشاء شركة لعميل",
+    "Prestations": "الخدمات",
+    "Candidature envoyée": "تم إرسال الطلب",
+    "Vérification de ton agrément": "التحقق من ترخيصك",
+    "Ton espace s’ouvre entièrement dès que Legalis Africa a vérifié ton agrément.": "تُفتح مساحتك بالكامل فور تحقق Legalis Africa من ترخيصك."
   },
   "patterns": [
     [

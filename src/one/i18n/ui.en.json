@@ -5063,7 +5063,17 @@
     "Empreinte SHA-256": "SHA-256 fingerprint",
     "Envoi…": "Sending…",
     "Signés": "Signed",
-    "Dépose ton fichier ici": "Drop your file here"
+    "Dépose ton fichier ici": "Drop your file here",
+    "Voir la page partenaires": "See the partners page",
+    "Legalis Africa vérifie ton inscription à l’ordre ou ton agrément. Tu es prévenu dès la validation, puis une convention fixe ton rôle et la confidentialité.": "Legalis Africa is checking your professional registration or licence. You will be notified as soon as it is approved, then an agreement sets your role and confidentiality.",
+    "Tes clients": "Your clients",
+    "Espace partenaire ouvert": "Partner space open",
+    "Dans ton espace, dès la validation": "In your space, once approved",
+    "Créer l’entreprise d’un client": "Create a client’s company",
+    "Prestations": "Services",
+    "Candidature envoyée": "Application sent",
+    "Vérification de ton agrément": "Checking your licence",
+    "Ton espace s’ouvre entièrement dès que Legalis Africa a vérifié ton agrément.": "Your space opens fully as soon as Legalis Africa has checked your licence."
   },
   "patterns": [
     [

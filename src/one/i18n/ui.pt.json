@@ -5243,7 +5243,17 @@
     "Empreinte SHA-256": "Impressão digital SHA-256",
     "Envoi…": "A enviar…",
     "Signés": "Assinados",
-    "Dépose ton fichier ici": "Larga o teu ficheiro aqui"
+    "Dépose ton fichier ici": "Larga o teu ficheiro aqui",
+    "Voir la page partenaires": "Ver a página de parceiros",
+    "Legalis Africa vérifie ton inscription à l’ordre ou ton agrément. Tu es prévenu dès la validation, puis une convention fixe ton rôle et la confidentialité.": "A Legalis Africa verifica a tua inscrição na ordem ou a tua licença. És avisado logo após a validação; depois, uma convenção define o teu papel e a confidencialidade.",
+    "Tes clients": "Os teus clientes",
+    "Espace partenaire ouvert": "Espaço de parceiro aberto",
+    "Dans ton espace, dès la validation": "No teu espaço, logo após a validação",
+    "Créer l’entreprise d’un client": "Criar a empresa de um cliente",
+    "Prestations": "Serviços",
+    "Candidature envoyée": "Candidatura enviada",
+    "Vérification de ton agrément": "Verificação da tua licença",
+    "Ton espace s’ouvre entièrement dès que Legalis Africa a vérifié ton agrément.": "O teu espaço abre-se por completo assim que a Legalis Africa verificar a tua licença."
   },
   "patterns": [
     [
