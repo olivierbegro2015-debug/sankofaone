@@ -88,6 +88,8 @@ export default function OneApp() {
   const [session, setSession] = useState<Session | null>(null);
   const [initializing, setInitializing] = useState(true);
   const [waGate, setWaGate] = useState<{ phone: string } | null>(null);
+  const [visitCountry, setVisitCountry] = useState<string | undefined>(undefined);
+  useEffect(() => { try { const c = sessionStorage.getItem('sankofa.country')?.toUpperCase(); if (c && COUNTRIES.some(x => x.code === c)) setVisitCountry(c); } catch { /* stockage indisponible */ } }, []);
   const [activeId, setActiveId] = useState('');
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   // Client space: the active company's country decides the default language; an explicit choice for that country wins.
