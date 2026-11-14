@@ -142,7 +142,8 @@ function usePageLang() {
 function RootShell({ children }: { children: ReactNode }) {
   // Country page (/pays/xx) or ?pays= / ?country=: the page is sent with that country's official language and direction.
   const lang = usePageLang();
-  const wait = lang !== 'fr' && waitsForDomTranslation(useLocation({ select: l => l.pathname }));
+  const path = useLocation({ select: l => l.pathname });
+  const wait = lang !== 'fr' && waitsForDomTranslation(path);
   return (
     <html lang={lang} dir={lang === 'ar' ? 'rtl' : 'ltr'} {...(wait ? { [TR_WAIT_ATTR]: '' } : {})} suppressHydrationWarning>
       <head>
@@ -160,6 +161,9 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   useEffect(() => { loadArabicFontWhenNeeded(); syncHomeHint(); }, []);
+  // Same safety net after in-app navigation: content hidden while translating is always shown again.
+  const path = useLocation({ select: l => l.pathname });
+  useEffect(() => { const t = setTimeout(() => document.documentElement.removeAttribute(TR_WAIT_ATTR), 2500); return () => clearTimeout(t); }, [path]);
   // The interface language is module state: every server render starts in this page's language (never a previous
   // visitor's), and the browser's first render uses the same one so texts appear directly in that language.
   const pageLang = usePageLang();
