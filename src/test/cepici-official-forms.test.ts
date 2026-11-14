@@ -9,7 +9,7 @@ describe('formulaires officiels CEPICI par type d’entreprise', () => {
     expect(officialFormsForRoute('EI')).toEqual(['FU_PP', 'DSH']);
   });
   it('SARLU en numéraire : formulaire personne morale, DSH, liste des dirigeants, DSV et statuts types', () => {
-    expect(officialFormsForRoute('SARLU_SSP_NUMERAIRE')).toEqual(['FU_PM', 'DSH', 'LISTE_DIRIGEANT', 'DSV', 'STATUTS_SARLU_NUMERAIRE']);
+    expect(officialFormsForRoute('SARLU_SSP_NUMERAIRE')).toEqual(['FU_PM', 'DSH', 'LISTE_DIRIGEANT', 'DSV', 'STATUTS_SARLU_NUMERAIRE', 'PV_DEPOT_SSP']);
   });
   it('les modèles Sankofa remplacés par un formulaire officiel ne sont plus produits', () => {
     const stems = privateStemsForRoute('SARLU_SSP_NUMERAIRE', officialFormsForRoute('SARLU_SSP_NUMERAIRE'));
