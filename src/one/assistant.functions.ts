@@ -1,7 +1,8 @@
 import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
-import { LANGUAGES, languageName } from './simulator';
+import { LANGUAGES, languageName, officialLang } from './simulator';
+import { fixedLang, localizeFixed } from './djeliMessages';
 import { COUNTRIES, NATIONAL_FORMALIZATION } from './countries';
 import { persona } from './djeliPersona';
 
@@ -42,6 +43,8 @@ export const askAssistant = createServerFn({ method: 'POST' })
     const { runDjeliTurn, DJELI_MODEL } = await import('./djeli.server');
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
     const { generateResponse, GatewayError } = await import('@lovable.dev/ai-gateway');
+    // Textes fixes (refus, limites, erreurs) : langue choisie si moderne, sinon langue officielle du pays.
+    const fl = fixedLang(data.lang, officialLang(data.country ?? 'CI'));
     // Voix natives : seules les phrases enregistrées, validées et autorisées peuvent être proposées par le modèle.
     const { isNativeLang, extractVoiceTag } = await import('./nativeVoice');
     const { djeliCatalog, djeliClip } = await import('./nativeVoice.server');
@@ -70,11 +73,11 @@ export const askAssistant = createServerFn({ method: 'POST' })
       const pick = tag.intent ? voice.find(v => v.intent === tag.intent) ?? null : null;
       let nativeVoice: { phraseId: string; intent: string; transcription: string; translationFr: string; dialect: string; url: string; preview: boolean } | null = null;
       if (pick) { try { const c = await djeliClip(supabaseAdmin as never, pick.id, staff); if (c) nativeVoice = { phraseId: pick.id, intent: pick.intent, transcription: pick.transcription, translationFr: pick.translationFr, dialect: pick.dialect, url: c.url, preview: c.preview }; } catch (e) { console.error('native clip', (e as Error).message); } }
-      return { ok: r.ok, text: tag.text, sources: r.sources, notice: r.notice, nativeVoice };
+      return { ok: r.ok, text: localizeFixed(tag.text, fl), sources: r.sources, notice: r.notice ? localizeFixed(r.notice, fl) : null, nativeVoice };
     } catch (e) {
       console.error('assistant', e instanceof GatewayError ? e.httpStatus : (e as Error).name);
       const msg = e instanceof GatewayError && e.httpStatus === 429 ? 'Beaucoup de demandes en ce moment, réessaie dans un instant.' : e instanceof GatewayError && e.httpStatus === 402 ? 'Assistant momentanément indisponible (crédits).' : 'Assistant indisponible, réessaie.';
-      return { ok: false as const, text: msg, sources: [], notice: null, nativeVoice: null };
+      return { ok: false as const, text: localizeFixed(msg, fl), sources: [], notice: null, nativeVoice: null };
     }
   });
 
