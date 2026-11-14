@@ -47,7 +47,7 @@ export function ruleFindings(paragraphs: string[], facts: DocFacts): Omit<Correc
   const whole = fold(paragraphs.join('\n'));
   paragraphs.forEach((p, i) => {
     const off = p.match(OFFICIAL_IN_TEXT);
-    if (off) out.push({ origin: 'RULE', severity: 'CRITIQUE', basis: 'INTERDIT', owner: 'JURISTE', paragraph: i, issue: 'Numéro officiel dans un projet : seul l’acte délivré par l’autorité peut le porter.', excerpt: off[0], proposal: '' });
+    if (off) out.push({ origin: 'RULE', severity: 'CRITIQUE', basis: 'INTERDIT', owner: 'JURISTE', paragraph: i, issue: 'Numéro officiel dans un projet : seul l’acte délivré par l’autorité peut le porter.', excerpt: off[0], proposal: '[à compléter après délivrance par l’autorité]' });
     const ph = p.match(PLACEHOLDER);
     // Les lignes de signature (« Fait à …, le ____ ») restent à remplir à la main.
     if (ph && !/fait (?:a|à)|signature|sign[ée]|: _{4,}\s*$/i.test(fold(p))) out.push({ origin: 'RULE', severity: 'MAJEURE', basis: 'A_COMPLETER', owner: 'CLIENT', paragraph: i, issue: 'Information laissée à compléter.', excerpt: ph[0], proposal: null });
