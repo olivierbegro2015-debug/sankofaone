@@ -44,7 +44,7 @@ export async function recordLicence(db: Db, scope: Scope, actor: Actor, b: Row) 
   if (!CORPUS_VERSION_RE.test(version)) fail(400, 'INVALID_INPUT', 'Version du corpus invalide.');
   if (b.licenceConfirmed !== true || b.noReidentification !== true) fail(400, 'INVALID_INPUT', 'Confirme la licence CC0 et l’engagement de ne pas identifier les locuteurs.');
   const text = typeof b.readmeText === 'string' ? b.readmeText : '';
-  if (text.length < 200 || text.length > 200_000 || !text.includes(version) || !/CC-?0/i.test(text) || !/not to determine the identity of speakers/i.test(text)) fail(400, 'INVALID_FILE', 'Joins le fichier README.md du corpus : il doit indiquer cette version, la licence CC0 et l’engagement de ne pas identifier les locuteurs.');
+  if (text.length < 200 || text.length > 200_000 || !text.includes(version) || !/CC-?0/i.test(text) || !/not determine the identity of speakers/i.test(text)) fail(400, 'INVALID_FILE', 'Joins le fichier README.md du corpus : il doit indiquer cette version, la licence CC0 et l’engagement de ne pas identifier les locuteurs.');
   const existing = await licenceFor(db, lang, version);
   if (existing) return { ...existing, already: true };
   const bytes = new TextEncoder().encode(text);
