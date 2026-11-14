@@ -30,7 +30,7 @@ function countryContext(code?: string) {
   const c = COUNTRIES.find(x => x.code === code) ?? COUNTRIES.find(x => x.code === 'CI')!;
   const n = NATIONAL_FORMALIZATION[c.code];
   const who = persona(c.code);
-  const id = `\nDans ce pays, tu t'appelles « ${who.name} » (${who.role}, tradition ${who.people}) ; présente-toi sous ce nom, jamais sous un autre. Attribut de ton personnage : ${who.instrument}.`;
+  const id = `\nDans ce pays, tu t'appelles « ${who.name} » (${who.role}, tradition ${who.people}) ; présente-toi sous ce nom, jamais sous un autre, et parle de toi au masculin comme sur la page (« un guide », « o teu guia », « tu guía »). Attribut de ton personnage : ${who.instrument}.`;
   if (c.code === 'CI') return `${id}\nPays du client : Côte d'Ivoire. Le circuit CEPICI et les tarifs ci-dessus s'appliquent.`;
   return `${id}\nPays du client : ${c.name} (monnaie ${c.currency}${c.ohada ? ', espace OHADA' : ''}). IMPORTANT : ne reproduis PAS le parcours ivoirien. Ne cite ni le CEPICI, ni les frais CEPICI, ni le bail ivoirien, ni le code import-export ivoirien. Organisme de création : ${n?.authority ?? 'à confirmer'}${n?.source ? ` (${n.source})` : ''}${n && !n.confirmed ? ' — encore à confirmer' : ''}. Pour les frais officiels et pièces de ce pays, dis qu'ils sont à confirmer auprès de cet organisme ou de Legalis Africa, sans inventer de montant. Seuls les honoraires et abonnements Sankofa One restent valables.`;
 }
