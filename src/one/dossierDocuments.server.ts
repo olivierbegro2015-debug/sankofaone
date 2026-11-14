@@ -1,7 +1,7 @@
 // Server-only: reads and writes of the dossier ↔ document links for the back-office (V6.0 lot P1).
 // Callers (engine admin section) have already checked the admin role; every function here applies the country scope.
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { DOC_PAGE_SIZE, DOSSIER_STATUSES, FORMAT_MIME, GENERATOR_VERSION, ilikeTerm, isGenerationAction, jobDecision, linkCounts, pageRange, referenceRange, reviewError, type DocQuery, type Docs360Query, type DossierLink, type GenerationJob } from './dossierDocuments';
+import { DOC_PAGE_SIZE, DOSSIER_STATUSES, FORMAT_MIME, GENERATOR_VERSION, ilikeTerm, isGenerationAction, jobDecision, linkCounts, pageRange, referenceRange, reviewError, type DocQuery, type Docs360Query, type DossierLink, type GenerationJob, type GenerationTrigger } from './dossierDocuments';
 
 type Db = SupabaseClient<any>;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped PostgREST rows with embedded resources
@@ -109,7 +109,7 @@ const nowIso = () => new Date().toISOString();
  * Starts (or resumes) an idempotent production job. Same key = same dossier, revision, inputs and generator version:
  * a finished job is reused (no duplicate files), a running one blocks, a failed one is retried with attempts + 1.
  */
-export async function startGenerationJob(db: Db, o: { businessId: string; recordId: string; revision: number; trigger: 'SUBMISSION' | 'REGENERATION'; inputHash: string; requestedBy: string }) {
+export async function startGenerationJob(db: Db, o: { businessId: string; recordId: string; revision: number; trigger: GenerationTrigger; inputHash: string; requestedBy: string }) {
   const key = `${o.trigger}:${o.recordId}:${o.revision}:${o.inputHash}:${GENERATOR_VERSION}`;
   const { data: existing } = await one(db.from('document_generation_jobs').select('*').eq('idempotency_key', key).maybeSingle());
   const decision = jobDecision(existing ? { state: existing.state, updatedAt: existing.updated_at } : null);

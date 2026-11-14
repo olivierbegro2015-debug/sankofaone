@@ -4,3 +4,13 @@
 
 /* V5.4 : cases à cocher du centre hors connexion (même style que les champs voisins). */
 .aux-form>label.aux-check{flex-direction:row;align-items:flex-start;gap:8px;line-height:1.6}.aux-form .aux-check input{width:auto;margin-top:2px;flex-shrink:0}
+
+/* Documents waiting for the client's electronic signature */
+.aux-to-sign { border: 2px solid var(--one-gold, hsl(var(--primary))); margin-bottom: 18px; padding: 18px; }
+.aux-to-sign-head { display: flex; gap: 12px; align-items: flex-start; }
+.aux-to-sign-head h3 { margin: 0 0 4px; font-size: 1.05rem; }
+.aux-to-sign-head p { margin: 0; opacity: .8; font-size: .9rem; }
+.aux-to-sign-list { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 8px; }
+.aux-to-sign-list li { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding: 10px 12px; border-radius: 10px; background: hsl(var(--muted) / .5); }
+.aux-to-sign-list li > span:first-child { flex: 1 1 260px; font-size: .92rem; }
+.aux-to-sign-actions { display: flex; gap: 8px; }

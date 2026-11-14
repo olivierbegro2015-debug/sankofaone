@@ -22,6 +22,7 @@ import { SeatLease } from './SeatLease';
 import '../formalityTerms';
 import '../entreprenantTerms';
 import { ENTREPRENANT_FORM, isPhoneNumber, personalPhoneRequired, type Qualification } from '../entrepreneurStatus';
+import { documentsToSign } from '../signQueue';
 import { contactError, expressPieces, expressResumeStep, linkedDocument, PIECE_BADGE, submitBlockers, type PieceStatus } from './express';
 
 const STEPS = ['Ton projet', 'Informations', 'Documents', 'Validation'];
@@ -71,6 +72,15 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
     finally { setBusy(false); }
   }
   const patch = (body: Record<string, unknown>) => request<RecordItem>(`/v2/businesses/${business.id}/formalizations/${record!.id}`, { method: 'PATCH', body: JSON.stringify(body) });
+  // Documents are filled as soon as the details and the ID card are in (server decides); runs in the background.
+  const [prep, setPrep] = useState<'idle' | 'running' | 'done' | 'error'>('idle');
+  const prepareDocuments = (recordId = record?.id) => {
+    if (!recordId) return;
+    setPrep('running');
+    void request<{ ready: boolean; created: number }>(`/v2/businesses/${business.id}/formalizations/${recordId}/prepare-documents`, { method: 'POST', body: '{}' })
+      .then(r => { setPrep(r.ready ? 'done' : 'idle'); if (r.ready && r.created > 0) void onRefresh(); })
+      .catch(() => setPrep('error'));
+  };
   const go = (next: number) => { setStep(next); setError(''); setNotice(''); window.scrollTo({ top: 0, behavior: 'smooth' }); };
 
   const saveProject = (e: FormEvent) => { e.preventDefault(); void run(async () => {
@@ -90,17 +100,17 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
   }); };
   const saveInfo = (e: FormEvent) => { e.preventDefault(); const err = needPhone && !isPhoneNumber(info.contact) ? 'Indique ton numéro de téléphone personnel, à ton nom.' : contactError(info.contact); if (err) { setError(L(err)); return; } void run(async () => {
     await patch({ data: { manager: info.manager.trim(), contact: info.contact.trim(), ...(ent ? { maritalStatus: info.maritalStatus } : {}) }, expectedRevision: record!.revision });
-    await onRefresh(); go(2);
+    await onRefresh(); go(2); prepareDocuments();
   }); };
   const upload = (file?: File) => { if (!file || !record) return; if (!MIMES.includes(file.type)) { setError(L('Choisis une photo (JPEG, PNG) ou un PDF.')); return; } if (file.size > 5 * 1024 * 1024) { setError(L('Fichier trop lourd (5 Mo maximum).')); return; } void run(async () => {
     const personal = pieces.find(p => p.key === target)?.personal;
     const doc = await request<DocumentItem>(`/v2/businesses/${business.id}/documents`, { method: 'POST', body: JSON.stringify({ name: file.name.slice(0, 170), category: personal ? 'Identité' : 'Juridique', mimeType: file.type, contentBase64: await toB64(file) }) });
     await patch({ data: { [target]: doc.id } });
-    await onRefresh(); setNotice(L('Pièce ajoutée à ton dossier.'));
+    await onRefresh(); setNotice(L('Pièce ajoutée à ton dossier.')); prepareDocuments();
   }); };
   const saveDocuments = (e: FormEvent) => { e.preventDefault(); void run(async () => {
     if (Object.keys(options).length) { await patch({ data: options }); setOptions({}); await onRefresh(); }
-    go(3);
+    go(3); prepareDocuments();
   }); };
   const submit = (e: FormEvent) => { e.preventDefault(); void run(async () => {
     await patch({ status: 'IN_REVIEW', data: ent ? { mandate: true, honourDeclaration: true, transmissionConsent: transmission } : { mandate: true }, expectedRevision: record!.revision });
@@ -115,6 +125,7 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
     ...(str('dfeRequested') === 'oui' ? [['Déclaration fiscale d’existence (DFE)', 25_000] as [string, number]] : []),
     ...(str('importExportRequested') === 'oui' ? [['Code import-export', 30_000] as [string, number]] : []),
   ] : [];
+  const toSign = record ? documentsToSign(documents).filter(d => d.name.includes(record.title)) : [];
   const personalOk = pieces.filter(p => p.personal).some(p => p.status === 'PROVIDED');
 
   return <section className="c5-express" aria-labelledby="c5-express-title">
@@ -148,7 +159,7 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
         </div>
         {data['idNumber'] && linkedDocument(data, 'identityDocumentId', documents)
           ? <p className="c5-note ok"><Check size={15} /> {L('Pièce lue et rattachée')} : {str('idSurname')} {str('idGivenNames')} · n° {str('idNumber')}</p>
-          : <IdentityScan businessId={business.id} recordId={record.id} onDone={names => { setInfo(v => ({ ...v, manager: v.manager.trim() ? v.manager : `${names.givenNames} ${names.surname}`.trim() })); void onRefresh(); setNotice(L('Pièce rattachée à ton dossier.')); }} />}
+          : <IdentityScan businessId={business.id} recordId={record.id} onDone={names => { setInfo(v => ({ ...v, manager: v.manager.trim() ? v.manager : `${names.givenNames} ${names.surname}`.trim() })); void onRefresh(); setNotice(L('Pièce rattachée à ton dossier.')); prepareDocuments(); }} />}
         <div className="c5-actions"><button className="c5-btn" type="submit" disabled={busy}>{busy ? <LoaderCircle size={16} className="one-r-spin" /> : null}{L('Enregistrer et continuer')} <ArrowRight size={16} /></button></div>
       </form>}
 
@@ -185,6 +196,7 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
           <div className="c5-row"><span>{L('Ton entreprise')}<small>{str('companyName')} · {str('address')}</small></span><span className="c5-badge">{legalForm}</span></div>
           <div className="c5-row"><span>{L('Dirigeant')}<small>{str('manager') || '—'}{str('contact') ? ` · ${str('contact')}` : ''}</small></span><span className={`c5-badge ${str('manager') ? '' : 'warm'}`}>{str('manager') ? L('Renseigné') : L('À compléter')}</span></div>
           <div className="c5-row"><span>{L('Situation du dossier')}</span><span className="c5-badge">{L('Préparation')}</span></div>
+          {!ent && <div className="c5-row"><span>{L('Documents remplis automatiquement')}<small>{prep === 'running' ? L('Remplissage en cours…') : toSign.length ? <a href="#documents">{L('Ouvrir mon coffre pour les signer')}</a> : L('Remplis dès que tes informations et ta CNI sont enregistrées')}</small></span><span className={`c5-badge ${toSign.length ? '' : 'warm'}`}>{prep === 'running' ? L('En cours') : toSign.length ? `${toSign.length} ${L('à signer')}` : prep === 'error' ? L('À relancer') : L('En attente')}</span></div>}
           <div className="c5-row"><span>{L('Documents personnels')}</span><span className={`c5-badge ${personalOk ? '' : 'warm'}`}>{personalOk ? L('À vérifier') : L('À fournir')}</span></div>
           {ent ? <>
             <div className="c5-row"><span>{L('Orientation')}<small>{L('Règles')} {qual?.ruleset ?? '—'}</small></span><span className="c5-badge warm">{L(qual?.outcome === 'POTENTIAL' ? 'À confirmer' : 'Vérification nécessaire')}</span></div>

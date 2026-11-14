@@ -17,7 +17,7 @@ import { DocCorrections } from './AdminDocCorrections';
 
 type ListItem = { id: string; title: string; status: string; updatedAt: string; businessId: string; businessName: string; country: string; legalForm: string; counts: { generated: number; pieces: number; proofs: number } };
 type ListResult = { page: number; total: number; counters: Record<string, number>; failedJobs: number; slowJobs: number; items: ListItem[] };
-type MonitorItem = { id: string; recordId: string; health: JobHealth; state: string; trigger: 'SUBMISSION' | 'REGENERATION'; attempts: number; errorCode: string | null; files: number; durationMs: number | null; createdAt: string; updatedAt: string; title: string; recordStatus: string; businessName: string; country: string };
+type MonitorItem = { id: string; recordId: string; health: JobHealth; state: string; trigger: 'SUBMISSION' | 'REGENERATION' | 'PREPARATION'; attempts: number; errorCode: string | null; files: number; durationMs: number | null; createdAt: string; updatedAt: string; title: string; recordStatus: string; businessName: string; country: string };
 type MonitorResult = { page: number; total: number; windowDays: number; truncated: boolean; kpis: { total: number; completed: number; failed: number; resolved: number; stuck: number; slow: number; running: number; p50Ms: number | null; p95Ms: number | null }; items: MonitorItem[] };
 type Unlinked = DocumentItem & { businessName: string; country: string; candidates: { id: string; title: string; status: string }[] };
 type UnlinkedResult = { page: number; total: number; items: Unlinked[] };
@@ -114,7 +114,7 @@ function JobsMonitor({ onOpenDossier }: { onOpenDossier: (recordId: string) => v
     {data && !data.items.length ? <div className="c5-panel"><h2 className="c5-panel-title">{filter === 'attention' ? L('Aucune production en échec, bloquée ou lente') : L('Aucune production sur la période')}</h2></div> : data && <div className="c5-table-wrap"><table className="c5-table c5-table-stack">
       <thead><tr><th>{L('Dossier')}</th><th>{L('Pays')}</th><th>{L('État')}</th><th>{L('Durée')}</th><th>{L('Action')}</th></tr></thead>
       <tbody>{data.items.map(j => <tr key={j.id}>
-        <td><strong>{dossierReference(j.recordId)}</strong><small className="c5-td-sub">{j.title} · {j.businessName} · {j.trigger === 'SUBMISSION' ? L('à l’envoi') : L('nouvelle version')} · {day(j.createdAt)}</small></td>
+        <td><strong>{dossierReference(j.recordId)}</strong><small className="c5-td-sub">{j.title} · {j.businessName} · {j.trigger === 'SUBMISSION' ? L('à l’envoi') : j.trigger === 'PREPARATION' ? L('dès la CNI') : L('nouvelle version')} · {day(j.createdAt)}</small></td>
         <td>{j.country ? <span className="c5-td-country"><CountryFlag code={j.country} className="c5-flag-sm" />{countryName(j.country)}</span> : '—'}</td>
         <td><span className={`c5-badge ${HEALTH_CLASS[j.health]}`}>{L(JOB_HEALTH_LABELS[j.health])}</span><small className="c5-td-sub">{L(JOB_LABELS[j.state as keyof typeof JOB_LABELS] ?? j.state)} · {j.attempts} {L(j.attempts > 1 ? 'essais' : 'essai')} · {j.files} {L('fichiers')}{j.errorCode ? ` · ${L('code')} ${j.errorCode}` : ''}</small></td>
         <td>{seconds(j.durationMs)}</td>
@@ -174,7 +174,7 @@ function DossierDetail({ id, onChanged }: { id: string; onChanged: () => void })
       <h2 className="c5-panel-title">{L('Pièces attendues')}</h2>
       {checks.length ? <ul className="one-journey-checks">{checks.map(c => <li key={c.key}><span>{c.ok ? '✓' : '○'}</span>{c.label}</li>)}</ul> : <p className="one-journey-note">{L('Contrôle du certificat déclaré auprès de l’autorité.')}</p>}
       <h2 className="c5-panel-title">{L('Historique de production')}</h2>
-      {jobs.length ? <ul className="one-journey-checks">{jobs.map(j => <li key={j.id}><span>{j.state === 'COMPLETED' ? '✓' : j.state === 'FAILED' ? '!' : '○'}</span>{day(j.createdAt)} · {j.trigger === 'SUBMISSION' ? L('envoi du dossier') : L('nouvelle version')} · {L(JOB_LABELS[j.state])} · {j.documentIds.length} {L('fichiers')}{j.attempts > 1 ? ` · ${j.attempts} ${L('tentatives')}` : ''}{j.errorCode ? ` · ${j.errorCode}` : ''}</li>)}</ul> : <p className="c5-td-sub">{L('Aucune production suivie pour l’instant (fichiers antérieurs retrouvés par leurs liens).')}</p>}
+      {jobs.length ? <ul className="one-journey-checks">{jobs.map(j => <li key={j.id}><span>{j.state === 'COMPLETED' ? '✓' : j.state === 'FAILED' ? '!' : '○'}</span>{day(j.createdAt)} · {j.trigger === 'SUBMISSION' ? L('envoi du dossier') : j.trigger === 'PREPARATION' ? L('rempli dès la CNI') : L('nouvelle version')} · {L(JOB_LABELS[j.state])} · {j.documentIds.length} {L('fichiers')}{j.attempts > 1 ? ` · ${j.attempts} ${L('tentatives')}` : ''}{j.errorCode ? ` · ${j.errorCode}` : ''}</li>)}</ul> : <p className="c5-td-sub">{L('Aucune production suivie pour l’instant (fichiers antérieurs retrouvés par leurs liens).')}</p>}
       {jobs[0]?.state === 'FAILED' && canRegen && <button type="button" className="c5-btn small" disabled={regen} onClick={() => void regenerate()}><RefreshCw size={14} />{L('Relancer la production')}</button>}
       {routeId && <div className="one-library-pack"><h4>{L('Modèles officiels CEPICI')} · {routeId}</h4><CepiciOfficialList routeId={routeId} /></div>}
     </div>
