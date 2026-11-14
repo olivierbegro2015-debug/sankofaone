@@ -19,7 +19,7 @@ const GREETING: Record<string, string> = {
   en: 'Hello, I am **Djeli**, your AI griot. Let’s talk about your business. What is your project today?',
   pt: 'Olá, sou o **Djeli**, o teu griô IA. Vamos falar da tua empresa. Qual é o teu projeto hoje?',
   es: 'Hola, soy **Djeli**, tu griot IA. Hablemos de tu empresa. ¿Cuál es tu proyecto hoy?',
-  ar: 'مرحبًا، أنا **دجيلي**، الراوي الذكي الخاص بك. لنتحدث عن مشروعك. ما هو مشروعك اليوم؟',
+  ar: 'مرحبًا، أنا **دجيلي**، مساعدك الذكي. لنتحدث عن مشروعك. ما هو مشروعك اليوم؟',
 };
 const greet = (l: string): string => GREETING[l] ?? GREETING['fr'] ?? '';
 // Traductions de l'interface en langue traditionnelle : une seule requête par langue, mémorisée sur l'appareil.

@@ -52,11 +52,16 @@ export const personaName = (country: string | undefined, lang: string): string =
 /** « <nom> IA » ; « AI » only when the interface is in English. */
 export const aiLabel = (country?: string): string => `${persona(country).name} ${currentAppLang() === 'en' ? 'AI' : 'IA'}`;
 
-/** Remplace « Djeli » / « griot » par le nom et le rôle locaux dans des textes d'interface. */
-export const localizePersona = <T,>(obj: T, country: string | undefined, name: string): T => {
+/** Nom employé dans une phrase : écriture arabe seule dans un texte arabe (« أنا الراوي »), sinon le nom local. */
+export const personaSpoken = (country: string | undefined, lang: string): string => { const p = persona(country); return lang === 'ar' && p.nameAr ? p.nameAr : p.name; };
+/** Rôle employé hors des pays mandingues, dans la langue du texte (« griot » n'y a pas de sens). */
+const ROLE: Record<string, string> = { fr: 'conseiller', en: 'adviser', es: 'consejero', pt: 'conselheiro' };
+/** Remplace « Djeli » / « griot » par le nom et le rôle locaux dans des textes d'interface écrits en `lang`. */
+export const localizePersona = <T,>(obj: T, country: string | undefined, name: string, lang = 'fr'): T => {
   const mande = persona(country).image === 'mande';
+  const role = ROLE[lang];
   const fix = (v: unknown): unknown => typeof v === 'string'
-    ? v.replace(/Djeli|دجيلي/g, name).replace(/\b(griot|griô)\b/gi, m => mande ? m : ({ griot: 'conseiller', 'griô': 'conselheiro', Griot: 'Conseiller' } as Record<string, string>)[m] ?? 'conseiller')
+    ? v.replace(/Djeli|دجيلي/g, name).replace(/(^|[^\p{L}])(griot|griô)(?!\p{L})/giu, (all, pre: string, w: string) => mande || !role ? all : pre + (w[0] === w[0]!.toUpperCase() ? role[0]!.toUpperCase() + role.slice(1) : role))
     : Array.isArray(v) ? v.map(fix) : v;
   if (!obj || typeof obj !== 'object') return obj;
   return Object.fromEntries(Object.entries(obj as Record<string, unknown>).map(([k, v]) => [k, fix(v)])) as T;
