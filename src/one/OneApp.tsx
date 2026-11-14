@@ -221,11 +221,13 @@ export default function OneApp() {
   const toNav: Partial<Record<Space, C5Nav>> = { home: 'home', create: 'create', manage: 'manage', secure: 'secure', grow: 'grow', djeli: 'djeli', documents: 'dossiers', countries: 'countries', admin: 'backoffice', settings: 'settings', activity: 'settings', partner: 'partner', support: 'grow' };
   const fromNav: Record<C5Nav, Space> = { home: 'home', create: 'create', manage: 'manage', secure: 'secure', grow: 'grow', djeli: 'djeli', dossiers: 'documents', countries: 'countries', backoffice: 'admin', partner: 'partner', settings: 'settings' };
   const country = business?.country ?? 'CI';
+  // IA du pays : pays de l'entreprise ouverte, sinon pays consulté par le visiteur (jamais la Côte d'Ivoire par défaut).
+  const aiCountry = business?.country ?? visitCountry ?? 'CI';
   const formalization = [...records].filter(r => r.kind === 'formalizations' && !isRegistrationClaim(r)).sort((x, y) => (y.updatedAt ?? '').localeCompare(x.updatedAt ?? ''))[0];
   const openTool = (k: ResourceKind | 'ledger') => { if (k === 'ledger') { setLedgerOpen(true); } else { setKind(k); setLedgerOpen(false); } setAdvanced(true); setTimeout(() => document.getElementById('c5-advanced')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60); };
   const locked = (s: Space) => ['manage', 'secure', 'grow'].includes(s) && (!formed || (plan !== undefined && !moduleAllowed(plan, s)));
   const alerts = tasks.length > 0 || notes.some(n => !n.readAt);
-  const djeliName = aiLabel(country);
+  const djeliName = aiLabel(aiCountry);
   const intents: Record<'manage' | 'secure' | 'grow', { head: [string, string, string]; cards: { icon: typeof FileText; title: string; text: string; open: () => void }[]; panel: [string, string] }> = {
     manage: { head: [L('Gérer'), L('Pilote ton activité au quotidien'), L('Factures, dépenses et échéances sont rangées par action utile, sans jargon comptable.')], cards: [
       { icon: FileText, title: L('Faire une facture'), text: L('Prépare une facture claire et suis son paiement.'), open: () => { openTool('invoices'); if (!locked('manage')) openNew('invoices'); } },
@@ -257,7 +259,7 @@ export default function OneApp() {
     {notificationPanel}
     {error && <div className="one-error" role="alert">{error} <button onClick={() => void refresh()}>{L("Réessayer")}</button></div>}
     {space === 'countries' ? <section className="c5-panel"><C5Head eyebrow={L('54 pays africains')} title={L('Dans quel pays souhaites-tu créer ton entreprise ?')} /><div className="c5-actions"><CountryMenu country={country} /></div></section>
-    : space === 'djeli' ? <DjeliSpace country={country} businessId={business?.id} name={djeliName} signedIn onIntent={t => go(t)} />
+    : space === 'djeli' ? <DjeliSpace country={aiCountry} businessId={business?.id} name={djeliName} signedIn onIntent={t => go(t)} />
     : space === 'partner' && !addingBusiness ? <><C5Head eyebrow={L('Réseau de partenaires')} title={L("Espace partenaire")} sub={L("Crée et accompagne les entreprises de tes clients avec Sankofa One.")} /><PartnerView onCreateClient={() => setAddingBusiness(true)} onOpenClient={id => { setActiveId(id); go('home'); }} /></>
     : space === 'admin' && session.isAdmin ? <Suspense fallback={<div className="c5-panel" role="status">{L('Chargement du back-office…')}</div>}><AdminView /></Suspense>
     : !business || addingBusiness ? <FirstBusiness onCreated={async id => { setAddingBusiness(false); await loadSession(); setActiveId(id); go('create'); }} />
