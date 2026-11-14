@@ -11,7 +11,7 @@ export const ALERT_MODULES: readonly AlertModule[] = ['CREATE', 'MANAGE', 'SECUR
 export const MODULE_LABEL: Record<AlertModule, string> = { CREATE: 'Créer', MANAGE: 'Gérer', SECURE: 'Sécuriser', GROW: 'Développer' };
 const MODULE_ID: Record<Exclude<AlertModule, 'CREATE'>, ModuleId> = { MANAGE: 'manage', SECURE: 'secure', GROW: 'grow' };
 
-export type AlertType = 'dossier_update' | 'dossier_deposited' | 'official_proof' | 'documents_ready' | 'tax_deadline' | 'followup' | 'contract_ready' | 'signature_progress' | 'appointment_confirmed' | 'order_update' | 'legal_watch';
+export type AlertType = 'dossier_update' | 'dossier_deposited' | 'official_proof' | 'documents_ready' | 'tax_deadline' | 'followup' | 'contract_ready' | 'signature_progress' | 'appointment_confirmed' | 'order_update' | 'legal_watch' | 'security_alert';
 
 type Def = { module: AlertModule; label: string; params: number; ttlHours: number; body: Record<UiLang, string> };
 /** Template bodies, one per interface language. {{n}} are filled in order; the link to the app is never a parameter. */
@@ -46,6 +46,12 @@ export const WA_ALERTS: Record<AlertType, Def> = {
     pt: 'Sankofa One: lembrete de prazo. «{{1}}» deve ser declarado antes de {{2}}. Confirma a data oficial junto da administração fiscal.',
     es: 'Sankofa One: recordatorio de plazo. «{{1}}» debe declararse antes del {{2}}. Verifica la fecha oficial con la administración tributaria.',
     ar: 'سانكوفا وان: تذكير بموعد. يجب التصريح بـ«{{1}}» قبل {{2}}. تحقّق من التاريخ الرسمي لدى الإدارة الضريبية.' } },
+  security_alert: { module: 'SECURE', label: 'Alerte de connexion', params: 2, ttlHours: 24, body: {
+    fr: 'Sankofa One : nouvelle connexion à ton compte depuis {{1}} ({{2}}). Si ce n’est pas toi, change ton mot de passe tout de suite dans ton espace Sankofa One.',
+    en: 'Sankofa One: new sign-in to your account from {{1}} ({{2}}). If this was not you, change your password right away in your Sankofa One space.',
+    pt: 'Sankofa One: novo início de sessão na tua conta a partir de {{1}} ({{2}}). Se não foste tu, muda já a tua palavra-passe no teu espaço Sankofa One.',
+    es: 'Sankofa One: nuevo inicio de sesión en tu cuenta desde {{1}} ({{2}}). Si no fuiste tú, cambia tu contraseña ahora mismo en tu espacio Sankofa One.',
+    ar: 'سانكوفا وان: تسجيل دخول جديد إلى حسابك من {{1}} ({{2}}). إن لم تكن أنت، غيّر كلمة المرور فورًا في فضائك على سانكوفا وان.' } },
   legal_watch: { module: 'MANAGE', label: 'Veille juridique et fiscale', params: 1, ttlHours: 72, body: {
     fr: 'Sankofa One : nouvelle information de veille pour ton entreprise : « {{1}} ». Lis le résumé et le lien vers le texte officiel dans ton espace Sankofa One.',
     en: 'Sankofa One: new legal and tax watch update for your company: “{{1}}”. Read the summary and the link to the official text in your Sankofa One space.',
