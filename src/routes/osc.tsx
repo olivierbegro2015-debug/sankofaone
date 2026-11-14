@@ -8,7 +8,7 @@ import { NATIONAL_LAW, autoActsCountry, oscTemplateAvailable } from '@/one/natio
 import { OSC_STEPS, oscStepErrors, type OscStep } from '@/one/oscExpress';
 import { OSC_DATA } from '@/one/osc.data';
 import { L } from '@/one/appI18n';
-import { PublicShell, useSignedIn } from '@/one/v5/PublicShell';
+import { PublicShell, useSignedIn, useUrlCountry } from '@/one/v5/PublicShell';
 
 export const Route = createFileRoute('/osc')({
   head: () => ({ meta: [
@@ -44,7 +44,8 @@ function OscPage() {
   const [f, setF] = useState<Form>({});
   const [ok, setOk] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
-  const [pays, setPays] = useState('CI');
+  const urlPays = useUrlCountry();
+  const [pays, setPays] = useState(urlPays && autoActsCountry(urlPays) ? urlPays : 'CI');
   useEffect(() => { try { const q = new URLSearchParams(window.location.search).get('pays')?.toUpperCase(); const c = q || sessionStorage.getItem('sankofa.country'); if (c && autoActsCountry(c)) setPays(c); } catch { /* ignore */ } }, []);
   const ci = pays === 'CI'; const countryName = NATIONAL_LAW[pays]?.name ?? 'Côte d’Ivoire';
   const set = (k: Key) => (e: { target: { value: string } }) => setF(x => ({ ...x, [k]: e.target.value }));

@@ -3,6 +3,7 @@ import '@/one/lot12Terms';
 import { SiteFooter } from '@/one/SiteFooter';
 import { entreprenantOffered } from '@/one/entrepreneurStatus';
 import { createFileRoute, Link } from '@tanstack/react-router';
+import { useUrlCountry } from '@/one/useUrlCountry';
 import { useEffect, useState } from 'react';
 import { AlertTriangle, ArrowLeft, Building2, Check, CheckCircle2, Receipt, RotateCcw, ShieldCheck, Sparkles } from 'lucide-react';
 import { FlagImage } from '@/one/FlagImage';
@@ -50,7 +51,9 @@ const CREATE_URL = '/?mode=signup#acces';
 function Simulator() {
   const [answers, setAnswers] = useState<Answers>({});
   const [rent, setRent] = useState(0);
-  const [pageCountry, setPageCountry] = useState('CI');
+  // Country from the address on the very first render (server included): no French flash before the official language.
+  const urlCountry = useUrlCountry();
+  const [pageCountry, setPageCountry] = useState(urlCountry && countryPack(urlCountry) ? urlCountry : 'CI');
   // The simulator follows the selected country's official language unless the visitor picked another one for it.
   const { lang, setLang } = useUiLang(undefined, answers.country ?? pageCountry);
   const w = SIM_WORDS[lang];

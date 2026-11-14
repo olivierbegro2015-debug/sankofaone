@@ -1,3 +1,7 @@
+## 14 novembre (soir) — langue officielle
+- [x] « Aujourd’hui, tu veux… » et ses trois cartes : envoyés directement dans la langue officielle du pays (accueil, simulateur, OSC), langue et sens de lecture de la page, Djeli aligné (Rwanda, Maurice, Seychelles en anglais), test sur les 54 pays.
+- [ ] Prompt maître V6.0 (renvoyé le 14 nov.) : même cahier que les lots P0–P3 déjà livrés ; suite = IA-3 voix FR/EN, puis centre de supervision (phase 9), puis P4.
+
 # Sankofa One — Feuille de route
 
 ## 14 novembre — Voix natives de Djeli (malinké, sénoufo, bété, agni, baoulé)
