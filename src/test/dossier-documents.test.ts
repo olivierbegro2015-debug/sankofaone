@@ -8,6 +8,8 @@ vi.mock('../one/documents.server', () => ({
   generateFormalizationDossier: vi.fn(async () => { gen.calls++; if (gen.fail) throw new Error('storage upload failed'); return `pdf-${gen.calls}`; }),
   generateCepiciPack: vi.fn(async () => [`pack-${gen.calls}`]), generateKoraContract: vi.fn(async () => 'kora'),
 }));
+vi.mock('../one/cepiciForms.server', () => ({ generateCepiciOfficialForms: vi.fn(async () => [`pack-${gen.calls}`]) }));
+vi.mock('../one/oscFormalization.server', () => ({ generateOscFormalization: vi.fn(async () => []) }));
 vi.mock('../one/libraryPack.server', () => ({ generateLibraryPack: vi.fn(async () => [`lib-${gen.calls}`]) }));
 import { DOC_PAGE_SIZE, groupDossierDocuments, ilikeTerm, linkCounts, parseDocQuery, referenceRange, type DossierLink } from '../one/dossierDocuments';
 import { linkGeneratedDocuments } from '../one/dossierDocuments.server';
