@@ -17,7 +17,8 @@ const JOBS: Record<string, { label: string; every: string }> = {
 };
 const LEVEL: Record<Report['level'], string> = { OK: 'Aucun point', WARN: 'À surveiller', ALERT: 'Alerte' };
 const when = (d: string | null) => d ? new Date(d).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : '—';
-const summary = (r: Record<string, unknown>) => Object.entries(r ?? {}).filter(([k, v]) => k !== 'ok' && (typeof v === 'number' || typeof v === 'string')).map(([k, v]) => `${k} : ${v}`).join(' · ') || '—';
+const KEYS: Record<string, string> = { scanned: 'pièces lues', recorded: 'enregistrées', toTeam: 'à l’équipe', errors: 'erreurs', checked: 'dossiers vus', sent: 'relances envoyées', level: 'niveau', findings: 'points', skipped: 'ignoré', error: 'erreur' };
+const summary = (r: Record<string, unknown>) => Object.entries(r ?? {}).filter(([k, v]) => KEYS[k] && (typeof v === 'number' || typeof v === 'string')).map(([k, v]) => `${KEYS[k]} : ${k === 'level' ? LEVEL[v as Report['level']] ?? v : v}`).join(' · ') || '—';
 
 /** Back-office supervision of every automatic task: status, last result, security reports, random proof checks. */
 export function AdminAutomation() {
