@@ -1,6 +1,8 @@
 import type { ComponentType } from 'react'
 import { template as dossierReceived } from './dossier-received'
 import { template as appointmentReminder } from './appointment-reminder'
+import { template as actionReminder } from './action-reminder'
+import { template as securityAlert } from './security-alert'
 
 export interface TemplateEntry {
   component: ComponentType<any>
@@ -22,4 +24,6 @@ export interface TemplateEntry {
 export const TEMPLATES: Record<string, TemplateEntry> = {
   'dossier-received': dossierReceived,
   'appointment-reminder': appointmentReminder,
+  'action-reminder': actionReminder,
+  'security-alert': securityAlert,
 }
