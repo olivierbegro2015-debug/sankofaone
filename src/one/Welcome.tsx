@@ -47,12 +47,12 @@ const PLAN_FEATURES: Record<string, [string[], string[]]> = {
 };
 const planFeatures = (lang: string, i: 0 | 1): readonly string[] => PLAN_FEATURES[lang]?.[i] ?? PLANS[i].features;
 
-/** Legal form / offer chosen before sign-in, carried to the client space. */
+/** Legal form or offer chosen before sign-in → client-space address keeping it ('' when nothing was chosen). */
 function createQuery(q: URLSearchParams): string {
   const keep = new URLSearchParams();
   const st = q.get('structure'); if (st && /^[A-Z_]{2,20}$/.test(st)) keep.set('structure', st);
   const of = q.get('offre'); if (of && /^[A-Z]{2,5}$/.test(of)) keep.set('offre', of);
-  const s = keep.toString(); return s ? `?${s}` : '';
+  const s = keep.toString(); return s ? `/?${s}${keep.has('offre') ? '#settings' : '#create'}` : '';
 }
 
 export function Welcome({ country }: { country?: string } = {}) {
@@ -92,7 +92,7 @@ export function Welcome({ country }: { country?: string } = {}) {
     if (m !== 'signup' && m !== 'otp' && m !== 'signin') return;
     setMode(m); setView('login');
     // Already signed in (e.g. a legal form chosen in Créer): straight to the Créer space, never back to the country page.
-    void supabase.auth.getSession().then(({ data }) => { if (data.session) window.location.href = `/${createQuery(q)}#create`; });
+    void supabase.auth.getSession().then(({ data }) => { if (data.session) window.location.href = createQuery(q) || '/#create'; });
   }, []);
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
@@ -111,7 +111,7 @@ export function Welcome({ country }: { country?: string } = {}) {
     const n = new URLSearchParams(window.location.search).get('next');
     if (n && (SAFE_NEXT.includes(n) || /^\/(lot|reprise)\/[A-Za-z0-9_-]{20,80}$/.test(n))) { window.location.href = n; return; }
     // Page pays autonome : l'espace client vit sur « / » (sans rechargement, le module est déjà préchargé).
-    if (country) { const q = createQuery(new URLSearchParams(window.location.search)); if (q) { window.location.href = `/${q}#create`; return; } void navigate({ to: '/', replace: true }); }
+    if (country) { const q = createQuery(new URLSearchParams(window.location.search)); if (q) { window.location.href = q; return; } void navigate({ to: '/', replace: true }); }
   }
   // Dès que le formulaire de connexion s'affiche, l'espace client se télécharge en arrière-plan.
   useEffect(() => { if (view === 'login' && country) void import('./OneApp').catch(() => {}); }, [view, country]);
