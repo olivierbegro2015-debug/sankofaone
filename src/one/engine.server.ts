@@ -1245,13 +1245,23 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       return { url: caps.officialUrl, record: toRecord(row as Row) };
     }
     if (a === 'workspace' && method === 'GET') {
-      const [records, journal, documents, events] = await Promise.all([
-        q(db.from('records').select('*').eq('business_id', bid).order('updated_at', { ascending: false })),
-        q(db.from('journal').select('*').eq('business_id', bid).order('date', { ascending: false }).order('created_at', { ascending: false })),
-        q(db.from('documents').select('*').eq('business_id', bid).order('created_at', { ascending: false })),
-        q(db.from('audit').select('*').eq('business_id', bid).order('seq', { ascending: false }).limit(200)),
+      // V6 : colonnes utiles seulement ; le journal d'activité n'est plus envoyé ici (lecture page par page via /activity).
+      const { RECORD_COLUMNS, DOCUMENT_COLUMNS, JOURNAL_COLUMNS } = await import('./workspacePaging');
+      const [records, journal, documents] = await Promise.all([
+        q(db.from('records').select(RECORD_COLUMNS).eq('business_id', bid).order('updated_at', { ascending: false })),
+        q(db.from('journal').select(JOURNAL_COLUMNS).eq('business_id', bid).order('date', { ascending: false }).order('created_at', { ascending: false })),
+        q(db.from('documents').select(DOCUMENT_COLUMNS).eq('business_id', bid).order('created_at', { ascending: false })),
       ]);
-      return { business, records: (records as Row[]).map(toRecord), journal: (journal as Row[]).map(toLedger), documents: (documents as Row[]).map(toDoc), audit: (events as Row[]).map(toAudit), connectors };
+      return { business, records: (records as Row[]).map(toRecord), journal: (journal as Row[]).map(toLedger), documents: (documents as Row[]).map(toDoc), audit: [], connectors };
+    }
+    if (a === 'activity' && method === 'GET' && !c) {
+      const { ACTIVITY_PAGE_SIZE, AUDIT_COLUMNS, activityPage, parseBeforeSeq } = await import('./workspacePaging');
+      const before = parseBeforeSeq(b2);
+      if (before === 'invalid') fail(400, 'INVALID_INPUT', 'Page invalide.');
+      let query = db.from('audit').select(AUDIT_COLUMNS).eq('business_id', bid).order('seq', { ascending: false }).limit(ACTIVITY_PAGE_SIZE + 1);
+      if (typeof before === 'number') query = query.lt('seq', before);
+      const rows = await q(query) as Row[];
+      return activityPage(rows.map(r => ({ ...toAudit(r), seq: Number(r.seq) })), ACTIVITY_PAGE_SIZE);
     }
     if (a === 'marketplace' && method === 'GET') {
       const services = await q(db.from('partner_services').select('*').eq('country', business.country).eq('active', true).order('created_at', { ascending: false }).limit(200)) as Row[];

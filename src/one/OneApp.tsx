@@ -1,45 +1,61 @@
 // @ts-nocheck -- ported from the original codebase, which used a looser TypeScript config
-import { PublicProfileCard } from './PublicProfileCard';
-import { ReferralCard } from './ReferralCard';
-import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, startTransition, useCallback, useEffect, useRef, useState } from 'react';
 import { LockKeyhole, Plane, ArrowDownToLine, ArrowRight, Bell, BookOpen, BriefcaseBusiness, Building2, CalendarDays, Check, ChevronDown, ChevronRight, CircleHelp, CirclePlus, Clock3, FileCheck2, FileText, FolderClosed, Handshake, LayoutDashboard, Menu, MessageCircle, Plus, Search, ShieldCheck, Sparkles, TrendingUp, Wallet, X , LogOut } from 'lucide-react';
 import type { Business, NotificationItem, RecordItem, ResourceKind, Session, Space, Workspace } from './types';
 import { KIND_LABELS, STATUS_LABELS } from './types';
 import { request, clearOfflinePrivateData } from './api';
 import { supabase } from '@/integrations/supabase/client';
-import { Welcome } from './Welcome';
 import { startDjeliFill } from './djeliFill';
 import { L, setAppLang, appLocale } from './appI18n';
 import { useUiLang } from './useUiLang';
 import { useCountryTranslation } from './useCountryTranslation';
 import { UI_LANGS, isUiLang } from './i18n';
-import { FirstBusiness } from './FirstBusiness';
-import { PartnerView } from './PartnerView';
-import { ExpertAppointments } from './ExpertAppointments';
-import { TravelRequests } from './TravelRequests';
-import { Marketplace, BusinessShop } from './Marketplace';
-import { AdminPartners } from './AdminPartners';
-import { RecordDialog } from './RecordDialog';
-import { RecordsView } from './RecordsView';
-import { LedgerView } from './LedgerView';
-import { DocumentsView } from './DocumentsView';
-import { ActivityView, SettingsView } from './SettingsView';
 // Back-office chargé à part (réservé à l'équipe) et préchargé dès qu'un compte staff est reconnu.
 const loadAdminView = () => import('./AdminView');
+// V6 : modules métier chargés seulement quand l'écran les affiche (préchargés en tâche de fond selon le parcours probable).
+import { MODULE_LOADERS, prefetchModules, likelyModules, preloadModule, type ModuleKey } from './moduleLoaders';
+const lazyNamed = (load: () => Promise<Record<string, unknown>>, name: string) => lazy(() => load().then(m => ({ default: m[name] })));
+const Welcome = lazyNamed(MODULE_LOADERS.welcome, 'Welcome');
+const FirstBusiness = lazyNamed(MODULE_LOADERS.firstBusiness, 'FirstBusiness');
+const PartnerView = lazyNamed(MODULE_LOADERS.partner, 'PartnerView');
+const ExpertAppointments = lazyNamed(MODULE_LOADERS.experts, 'ExpertAppointments');
+const TravelRequests = lazyNamed(MODULE_LOADERS.travel, 'TravelRequests');
+const Marketplace = lazyNamed(MODULE_LOADERS.marketplace, 'Marketplace');
+const BusinessShop = lazyNamed(MODULE_LOADERS.marketplace, 'BusinessShop');
+const RecordDialog = lazyNamed(MODULE_LOADERS.recordDialog, 'RecordDialog');
+const RecordsView = lazyNamed(MODULE_LOADERS.records, 'RecordsView');
+const LedgerView = lazyNamed(MODULE_LOADERS.ledger, 'LedgerView');
+const DocumentsView = lazyNamed(MODULE_LOADERS.documents, 'DocumentsView');
+const ActivityView = lazyNamed(MODULE_LOADERS.settings, 'ActivityView');
+const SettingsView = lazyNamed(MODULE_LOADERS.settings, 'SettingsView');
+const DjeliChat = lazyNamed(MODULE_LOADERS.djeli, 'DjeliChat');
+const ContractReviewPanel = lazyNamed(MODULE_LOADERS.contractReview, 'ContractReviewPanel');
+const ContractLibraryPanel = lazyNamed(MODULE_LOADERS.contractLibrary, 'ContractLibraryPanel');
+const TaxProfileCard = lazyNamed(MODULE_LOADERS.taxProfile, 'TaxProfileCard');
+const BusinessPilot = lazyNamed(MODULE_LOADERS.insights, 'BusinessPilot');
+const CapTable = lazyNamed(MODULE_LOADERS.insights, 'CapTable');
+const FiscalCalendar = lazyNamed(MODULE_LOADERS.insights, 'FiscalCalendar');
+const TreasuryCard = lazyNamed(MODULE_LOADERS.insights, 'TreasuryCard');
+const VatDraftCard = lazyNamed(MODULE_LOADERS.insights, 'VatDraftCard');
+const Subscriptions = lazyNamed(MODULE_LOADERS.subscriptions, 'Subscriptions');
+const SubscriptionOffer = lazyNamed(MODULE_LOADERS.subscriptions, 'SubscriptionOffer');
+const DossierExpress = lazyNamed(MODULE_LOADERS.express, 'DossierExpress');
+const EntreprenantFollowup = lazyNamed(MODULE_LOADERS.entreprenant, 'EntreprenantFollowup');
+const WhatsAppGate = lazyNamed(MODULE_LOADERS.whatsappGate, 'WhatsAppGate');
+const RegistrationClaim = lazyNamed(MODULE_LOADERS.registrationClaim, 'RegistrationClaim');
+const GererDemo = lazyNamed(MODULE_LOADERS.gererDemo, 'GererDemo');
+const FundingPackPanel = lazyNamed(MODULE_LOADERS.funding, 'FundingPackPanel');
+const PublicProfileCard = lazyNamed(MODULE_LOADERS.publicProfile, 'PublicProfileCard');
+const ReferralCard = lazyNamed(MODULE_LOADERS.referral, 'ReferralCard');
+const sectionFallback = <div className="c5-panel c5-loading" role="status" aria-busy="true" />;
 const AdminView = lazy(() => loadAdminView().then(m => ({ default: m.AdminView })));
-import { DjeliChat } from './Djeli';
 import { TaxPortalLinks } from './TaxPortalLinks';
 import './one.css';
 import './africa.css';
-import { ContractReviewPanel } from './ContractReviewPanel';
-import { ContractLibraryPanel } from './ContractLibraryPanel';
-import { TaxProfileCard } from './v52/TaxProfileCard';
-import { BusinessPilot, CapTable, FiscalCalendar, TreasuryCard, VatDraftCard } from './Insights';
 import sidebarLogo from '@/assets/sankofa-one-logo-bright.png';
 import { useNavigate } from '@tanstack/react-router';
 import { COUNTRIES, countryName, countryPack } from './countries';
 import { flagBand } from './flags';
-import { Subscriptions } from './Subscriptions';
 import { activePlan, moduleAllowed, companyFormed } from './payments';
 import { OfflineBar } from './OfflineBar';
 import { accountingFramework } from './accountingFramework';
@@ -47,24 +63,17 @@ import { lockVault, saveSnapshot, unlockedFor } from './offlineVault';
 import { registerOfflineApp } from './pwa';
 import { C5Card, C5Head, C5Shell, CountryMenu, useC5Theme, type C5Nav, type C5Theme } from './v5/Shell';
 import { DossierSteps, DossierTrack } from './v5/DossierTrack';
-import { DossierExpress } from './v5/DossierExpress';
-import { EntreprenantFollowup } from './v5/EntreprenantFollowup';
 import { ENTREPRENANT_ORIGIN } from './entrepreneurStatus';
 import { DossierProgress, HeroV31, CtaLink, JourneyPath, ReceivePanel, SpaceTiles } from './v5/V31';
 import { journeyStep } from './v5/express';
 import { TRACK_BADGE } from './v5/track';
 import { aiLabel } from './djeliPersona';
-import { WhatsAppGate } from './WhatsAppSecurity';
 import { ActivityStatusBadge, NextActionPanel, TrustPassport } from './HomeGuidance';
 import type { NextAction } from './guidance';
 import { autoActsCountry } from './nationalLaw';
-import { RegistrationClaim } from './RegistrationClaim';
 import { AdaptiveSpaces } from './v53/experience/AdaptHint';
-import { GererDemo } from './v53/experience/GererDemo';
 import { isRegistrationClaim } from './existingRegistration';
-import { SubscriptionOffer } from './Subscriptions';
 import { authSecurityStatus } from './authOtp.functions';
-import { FundingPackPanel } from './FundingPackPanel';
 
 const spaces = [
   { id: 'create' as const, title: 'Créer', subtitle: 'Donne vie à ton projet', description: 'De ton idée à ton dossier de création, avance étape par étape.', icon: CirclePlus, color: 'orange', tag: 'Formalisation', kind: 'formalizations' as const },
@@ -75,6 +84,7 @@ const spaces = [
 const NAV_LABELS: Partial<Record<Space, string>> = { home: 'Accueil', create: 'Créer mon entreprise', manage: 'Gérer mon activité' };
 const nav = [{ id: 'home' as const, title: 'Vue d’ensemble', icon: LayoutDashboard }, ...spaces];
 const titles: Record<Space, string> = { home: 'Accueil', create: 'Créer mon entreprise', manage: 'Gérer mon activité', secure: 'Sécuriser mon entreprise', grow: 'Développer mon entreprise', documents: 'Mes documents', activity: 'Journal d’activité', settings: 'Mon compte & paramètres', support: 'Mon assistance', partner: 'Espace partenaire', admin: L("Administration"), djeli: 'Djeli', countries: 'Choisir pays' };
+const SPACE_MODULES: Partial<Record<Space, ModuleKey[]>> = { create: ['express', 'records'], manage: ['records', 'travel', 'insights', 'taxProfile'], secure: ['records', 'contractLibrary', 'contractReview', 'insights'], grow: ['records', 'funding'], documents: ['documents'], activity: ['settings'], settings: ['settings', 'subscriptions', 'referral', 'publicProfile', 'marketplace'], support: ['experts', 'marketplace', 'records'], partner: ['partner'], djeli: ['djeli'] };
 const spaceForKind: Record<ResourceKind, Space> = { formalizations: 'create', invoices: 'manage', contracts: 'secure', obligations: 'manage', financing: 'grow', opportunities: 'grow', tickets: 'support', permits: 'secure', registry: 'secure' };
 const money = (value: number) => new Intl.NumberFormat(appLocale(), { maximumFractionDigits: 0 }).format(value) + ' FCFA';
 const date = (value: string) => new Intl.DateTimeFormat('fr-CI', { day: 'numeric', month: 'short' }).format(new Date(value));
@@ -156,12 +166,13 @@ export default function OneApp() {
     addEventListener('one:session-expired', forget);
     return () => { live = false; sub.subscription.unsubscribe(); removeEventListener('one:session-expired', forget); };
   }, []);
-  const refresh = useCallback(async () => {
+  const load = useCallback(async (fresh: boolean) => {
     if (!activeId) return;
     const run = ++revision.current;
     setLoading(true); setError('');
     try {
-      const data = await request<Workspace>(`/v2/businesses/${activeId}/workspace`, { fresh: true });
+      // Première ouverture : réutilise la lecture déjà lancée au démarrage (fusion en mémoire) ; après une action : lecture fraîche.
+      const data = await request<Workspace>(`/v2/businesses/${activeId}/workspace`, { fresh });
       if (activeRef.current === activeId && run === revision.current) setWorkspace(data);
     } catch (e) {
       if (activeRef.current === activeId && run === revision.current) setError((e as Error).message);
@@ -169,8 +180,9 @@ export default function OneApp() {
       if (activeRef.current === activeId && run === revision.current) setLoading(false);
     }
   }, [activeId]);
+  const refresh = useCallback(() => load(true), [load]);
   useEffect(() => { void registerOfflineApp(); startDjeliFill(); }, []);
-  useEffect(() => { setWorkspace(null); setDialog(null); setExpress(null); setSearch(''); void refresh(); }, [refresh]);
+  useEffect(() => { setWorkspace(null); setDialog(null); setExpress(null); setSearch(''); void load(false); }, [load]);
   useEffect(() => {
     const onHash = () => { const next = initialSpace(); setSpace(next); };
     addEventListener('hashchange', onHash);
@@ -184,9 +196,15 @@ export default function OneApp() {
     void request('/v2/notifications', { method: 'POST' }).then(() => setNotes(current => current.map(n => ({ ...n, readAt: n.readAt ?? new Date().toISOString() })))).catch(() => {});
   }, [notifications, session]);
   const go = (next: Space, nextKind?: ResourceKind) => {
-    setSpace(next); setMenu(false); setNotifications(false); setSearch(''); setLedgerOpen(false); setAdvanced(false); window.scrollTo({ top: 0 });
+    for (const m of SPACE_MODULES[next] ?? []) preloadModule(m);
+    setMenu(false); setNotifications(false);
+    // V6 : l'écran actuel reste affiché pendant le téléchargement du module suivant (pas d'écran vide).
+    startTransition(() => {
+      setSpace(next); setSearch(''); setLedgerOpen(false); setAdvanced(false);
+      setKind(nextKind || spaces.find(s => s.id === next)?.kind || (next === 'support' ? 'tickets' : kind));
+    });
+    window.scrollTo({ top: 0 });
     location.hash = next;
-    setKind(nextKind || spaces.find(s => s.id === next)?.kind || (next === 'support' ? 'tickets' : kind));
   };
   const business = session?.businesses.find(b => b.id === activeId);
   useCountryTranslation(business?.country, lang);
@@ -204,6 +222,11 @@ export default function OneApp() {
   const records = current?.records || [];
   const formed = Boolean(session?.isAdmin) || companyFormed(records);
   const tasks = records.filter(r => !['CLOSED', 'WON', 'LOST', 'REVOKED'].includes(r.status));
+  // V6 : une fois l'accueil affiché, télécharge en tâche de fond les modules que ce compte ouvrira le plus probablement.
+  useEffect(() => {
+    if (!session || (business && !current)) return;
+    prefetchModules(likelyModules({ formed, hasBusiness: Boolean(business), isAdmin: Boolean(session.isAdmin), isPartner: Boolean(session.isPartner), hasPlan: Boolean(plan) }));
+  }, [session?.user.id, business?.id, Boolean(current), formed, Boolean(plan)]); // eslint-disable-line react-hooks/exhaustive-deps
   const matches = search.trim() ? records.filter(r => `${r.title} ${L(KIND_LABELS[r.kind] ?? String(r.kind))}`.toLocaleLowerCase('fr').includes(search.toLocaleLowerCase('fr'))) : [];
 
   const navigate = useNavigate();
@@ -217,8 +240,8 @@ export default function OneApp() {
   }
 
   if (initializing) return <div className="c5 c5-boot" role="status" aria-label="Sankofa One"><img src={sidebarLogo} alt="Sankofa One" width={1146} height={226} /></div>;
-  if (waGate !== null) return <WhatsAppGate phone={waGate.phone} onLogout={() => { setWaGate(null); void supabase.auth.signOut(); }} onDone={() => { setWaGate(null); setInitializing(true); void loadSession().catch(() => setSession(null)).finally(() => setInitializing(false)); }} />;
-  if (!session) return <Welcome />;
+  if (waGate !== null) return <Suspense fallback={<div className="c5 c5-boot" role="status" aria-label="Sankofa One"><img src={sidebarLogo} alt="Sankofa One" width={1146} height={226} /></div>}><WhatsAppGate phone={waGate.phone} onLogout={() => { setWaGate(null); void supabase.auth.signOut(); }} onDone={() => { setWaGate(null); setInitializing(true); void loadSession().catch(() => setSession(null)).finally(() => setInitializing(false)); }} /></Suspense>;
+  if (!session) return <Suspense fallback={<div className="c5 c5-boot" role="status" aria-label="Sankofa One"><img src={sidebarLogo} alt="Sankofa One" width={1146} height={226} /></div>}><Welcome /></Suspense>;
 
   const toNav: Partial<Record<Space, C5Nav>> = { home: 'home', create: 'create', manage: 'manage', secure: 'secure', grow: 'grow', djeli: 'djeli', documents: 'dossiers', countries: 'countries', admin: 'backoffice', settings: 'settings', activity: 'settings', partner: 'partner', support: 'grow' };
   const fromNav: Record<C5Nav, Space> = { home: 'home', create: 'create', manage: 'manage', secure: 'secure', grow: 'grow', djeli: 'djeli', dossiers: 'documents', countries: 'countries', backoffice: 'admin', partner: 'partner', settings: 'settings' };
@@ -258,6 +281,7 @@ export default function OneApp() {
 
   return <C5Shell appClass="one-app" active={toNav[space] ?? 'home'} country={country} onNav={id => go(fromNav[id])} lang={lang} setLang={setLang} staff={Boolean(session.isAdmin)} partner={Boolean(session.isPartner)} signedIn documentsCount={current?.documents.length} business={businessSelect} onLogout={() => void logout()} hasAlerts={alerts} onAlerts={() => setNotifications(v => !v)}>
     <OfflineBar onSynced={refresh} />
+    <Suspense fallback={sectionFallback}>
     {notificationPanel}
     {error && <div className="one-error" role="alert">{error} <button onClick={() => void refresh()}>{L("Réessayer")}</button></div>}
     {space === 'countries' ? <section className="c5-panel"><C5Head eyebrow={L('54 pays africains')} title={L('Dans quel pays souhaites-tu créer ton entreprise ?')} /><div className="c5-actions"><CountryMenu country={country} /></div></section>
@@ -332,13 +356,14 @@ export default function OneApp() {
 
       {space === 'support' && <><C5Head eyebrow={L('Développer · Experts')} title={L('Un expert vérifié à tes côtés')} sub={L('Rendez-vous, services et demandes d’assistance.')} /><ExpertAppointments key={'ap'+activeId} businessId={business.id} isOwner={business.role === 'OWNER'} /><Marketplace key={'mk'+activeId} businessId={business.id} isOwner={business.role === 'OWNER'} /><details className="c5-advanced"><summary>{L('Mes demandes')}</summary><RecordsView key={`${activeId}-tickets`} kind="tickets" business={business} items={records.filter(r => r.kind === 'tickets')} documents={current.documents} onRefresh={() => void refresh()} onCreate={() => openNew('tickets')} onEdit={item => setDialog({ kind: item.kind, item })} /></details></>}
       {space === 'documents' && <><C5Head eyebrow={L('Mes dossiers')} title={L("Tes documents, bien gardés.")} sub={L("Un coffre par entreprise. Des originaux conservés et une empreinte vérifiable.")} />{formalization && <DossierTrack record={formalization} onDocuments={() => document.getElementById('c5-docs')?.scrollIntoView({ behavior: 'smooth' })} onAdvisor={() => go('djeli')} />}<div id="c5-docs"><DocumentsView key={activeId} business={business} documents={current.documents} records={records} onRefresh={() => void refresh()} /></div></>}
-      {space === 'activity' && <><C5Head eyebrow={L('Journal d’activité')} title={L("Chaque action laisse une trace.")} sub={L("Créations, modifications et téléchargements horodatés dans ton entreprise.")} /><ActivityView key={activeId} items={current.audit} /></>}
+      {space === 'activity' && <><C5Head eyebrow={L('Journal d’activité')} title={L("Chaque action laisse une trace.")} sub={L("Créations, modifications et téléchargements horodatés dans ton entreprise.")} /><ActivityView key={activeId} businessId={business.id} /></>}
       {space === 'settings' && <><C5Head eyebrow={L('Aide / paramètres')} title={L("Un compte, tes entreprises.")} sub={L("Retrouve ton contexte et l’état des services connectés.")} />
         <div className="c5-cards"><C5Card icon={Clock3} title={L('Activité')} text={L('Journal horodaté de ton entreprise.')} onOpen={() => go('activity')} /><C5Card icon={Handshake} title={L('Espace partenaire')} text={L('Accompagne les entreprises de tes clients.')} onOpen={() => go('partner')} /><C5Card icon={CircleHelp} title={L('Assistance')} text={L('Experts, rendez-vous et demandes.')} onOpen={() => go('support')} /><C5Card icon={MessageCircle} title="WhatsApp" text={L('Aperçu du parcours WhatsApp Business.')} onOpen={() => { window.location.href = '/whatsapp'; }} /></div>
         <ThemePicker />
         <Subscriptions country={business.country} businessId={business.id} /><ReferralCard /><PublicProfileCard key={'pp'+business.id} business={business} />{business.role === 'OWNER' && <BusinessShop key={'shop'+business.id} businessId={business.id} />}<SettingsView key={activeId} session={session} business={business} connectors={current.connectors} onBusinessCreated={async id => { await loadSession(); setActiveId(id); }} onLogout={() => void logout()} /></>}
     </>}
     {dialog && business && <RecordDialog key={`${activeId}-${dialog.kind}-${dialog.item?.id || 'new'}`} kind={dialog.kind} business={business} item={dialog.item} onClose={() => setDialog(null)} onSaved={() => { setDialog(null); void refresh(); }} />}
+    </Suspense>
     {loading && current && <span className="one-refresh-indicator" role="status">{L("Actualisation…")}</span>}
   </C5Shell>;
 }

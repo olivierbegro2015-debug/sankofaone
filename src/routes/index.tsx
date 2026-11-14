@@ -1,5 +1,5 @@
 import { createFileRoute, ClientOnly } from '@tanstack/react-router';
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import logo from '@/assets/sankofa-one-logo-bright.png';
 import { getVisitorCountry } from '@/one/geo.functions';
 
@@ -40,6 +40,22 @@ function Boot() {
   </div>;
 }
 
+/**
+ * V6: a returning signed-in visitor's account and first company are requested while the client-space code is still
+ * downloading (same in-memory reads OneApp makes, merged by request(); nothing is stored on the device).
+ */
+function warmClientSpace() {
+  try {
+    if (!Object.keys(localStorage).some(k => /^sb-.*-auth-token$/.test(k))) return;
+  } catch { return; }
+  void import('../one/api').then(async ({ request }) => {
+    const s = await request<{ businesses: { id: string }[] }>('/v2/session');
+    const first = s.businesses[0]?.id;
+    if (first) await request(`/v2/businesses/${first}/workspace`);
+  }).catch(() => { /* OneApp makes its own reads and shows any error */ });
+}
+
 function Index() {
+  useEffect(() => { warmClientSpace(); }, []);
   return <ClientOnly fallback={<Boot />}><Suspense fallback={<Boot />}><OneApp /></Suspense></ClientOnly>;
 }
