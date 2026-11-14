@@ -576,3 +576,5 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Créer : clic sur une forme juridique → page de connexion directement si pas connecté (pas de retour à la page pays)
 - [x] « Aujourd'hui, tu veux… » : plus aucun français dans les pays, et pas d'affichage en français avant la langue officielle au chargement
 - [x] CEPICI + OSC : TOUS les documents requis transmis par Olivier pour la création (pas seulement les formulaires) remplis automatiquement — vérifier la couverture complète
+- [ ] Remplissage automatique des documents dès que le client a renseigné ses informations et ajouté sa CNI (sans attendre l'envoi)
+- [ ] Documents remplis renvoyés au client dans son coffre, prêts pour la signature électronique
