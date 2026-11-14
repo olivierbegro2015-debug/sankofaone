@@ -212,18 +212,21 @@ describe('parcours serveur : locuteur → phrase → enregistrement → validati
 
     const w = await withdrawSpeaker(db, ci, collector, sp.id, { reason: 'Demande du locuteur' });
     expect(w.purged).toBe(1);
-    expect(files.size).toBe(0);
+    // Les voix sont effacées ; la preuve du consentement (et de son retrait) est conservée.
+    expect([...files.keys()].filter(k => k.startsWith('bci/'))).toEqual([]);
+    expect([...files.keys()].every(k => k.startsWith('consents/'))).toBe(true);
     expect((await djeliCatalog(db, 'bci')).phrases).toHaveLength(0);
     expect(await djeliClip(db, ph.id)).toBeNull();
     expect((await library(db, ci, 'bci')).phrases[0]!.state).toBe('CONSENT_WITHDRAWN');
     expect(t['native_voice_events']!.map(e => e['action'])).toEqual(['SPEAKER_CONSENT_RECORDED', 'PHRASE_CREATED', 'RECORDING_ADDED', 'PHRASE_APPROVED', 'DJELI_PREVIEW_PLAYED', 'SPEAKER_EVIDENCE_ADDED', 'PHRASE_PUBLISHED', 'SPEAKER_CONSENT_WITHDRAWN']);
   });
   it('goes back to team preview when the text changes, and can be closed again', async () => {
-    const { db } = fakeBackend();
+    const { db, t } = fakeBackend();
     const global = { global: true, countries: [] };
     const sp = await addSpeaker(db, ci, collector, consent, '2026-11-14');
     await attachEvidence(db, ci, collector, sp.id, { contentBase64: b64(new TextEncoder().encode('%PDF-1.4 x')) });
     const ph = await addPhrase(db, ci, collector, { lang: 'bci', intent: 'goodbye', role: 'DJELI', transcription: 'Ayekoo', translationFr: 'Bravo' });
+    t['native_voice_phrases']![0]!['revision'] = 1; // valeur par défaut de la base
     const rec = await addRecording(db, ci, collector, ph.id, { speakerId: sp.id, source: 'MOBILE', contentBase64: b64(wav(1)) });
     await validatePhrase(db, ci, linguist, ph.id, { recordingId: rec.id, decision: 'APPROVED', reviewerProfile: 'LOCUTEUR_NATIF', comment: 'Juste', audioOk: true, transcriptionOk: true, translationOk: true, intentOk: true });
     await expect(publishPhrase(db, global, collector, ph.id, { confirmListened: true })).rejects.toThrow(/Écoute d’abord/);
