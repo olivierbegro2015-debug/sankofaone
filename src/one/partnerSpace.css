@@ -23,7 +23,7 @@
 .bk-text h2 { margin: 4px 0 6px; font-size: 1.35rem; color: var(--c5-ink); }
 .bk-text p { margin: 0; max-width: 520px; font-size: .88rem; line-height: 1.5; color: var(--c5-muted); }
 .bk-ring { flex: none; display: grid; place-items: center; width: 88px; height: 88px; border-radius: 50%; background: conic-gradient(var(--c5-a2) var(--bk-pct), var(--c5-soft) 0); }
-.bk-ring span { display: grid; place-items: center; width: 68px; height: 68px; border-radius: 50%; background: var(--c5-paper); font-weight: 700; color: var(--c5-muted); }
+.bk-ring span { display: flex; align-items: baseline; justify-content: center; gap: 1px; width: 68px; height: 68px; border-radius: 50%; background: var(--c5-paper); font-weight: 700; color: var(--c5-muted);  align-content: center; flex-wrap: wrap;}
 .bk-ring strong { font-size: 1.6rem; line-height: 1; color: var(--c5-ink); }
 .bk-chips { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0; }
 .bk-chips li { display: inline-flex; align-items: center; gap: 6px; padding: 6px 13px; border-radius: 999px; font-size: .86rem; font-weight: 700; border: 1px solid var(--c5-line); color: var(--c5-muted); }
