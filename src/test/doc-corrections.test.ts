@@ -142,7 +142,7 @@ function fakeBackend(seed: Record<string, Record<string, unknown>[]>, files: Map
       in: (k: string, v: unknown[]) => { f.push(r => v.includes(r[k])); return q; },
       contains: (k: string, v: unknown[]) => { f.push(r => v.every(x => (r[k] as unknown[] | undefined)?.includes(x))); return q; },
       insert: (rows: Record<string, unknown> | Record<string, unknown>[]) => {
-        const list = (Array.isArray(rows) ? rows : [rows]).map(r => ({ id: crypto.randomUUID(), created_at: new Date(Date.now() + t(table).length).toISOString(), ...r }));
+        const list: Record<string, unknown>[] = (Array.isArray(rows) ? rows : [rows]).map(r => ({ id: crypto.randomUUID(), created_at: new Date(Date.now() + t(table).length).toISOString(), ...r }));
         if (table === 'documents') for (const r of list) r['version'] = t('documents').filter(d => d['name'] === r['name']).length + 1;
         t(table).push(...list); inserted = list; return q;
       },
