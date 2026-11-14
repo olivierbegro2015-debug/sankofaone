@@ -329,6 +329,14 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       if (event) await audit(business.id, event.action, event.target);
       return result;
     }
+    if (parts[0] === 'businesses' && parts[1] && parts[2] === 'legal-watch' && method === 'GET') {
+      // Automatic legal & tax watch: only items Sankofa One IA sent for this company's country (and OHADA) and legal form.
+      const business = await businessFor(parts[1]);
+      const { scopesForBusiness, concerns } = await import('./legalWatch');
+      const rows = await q(db.from('legal_watch_items').select('id, country, url, host, title, summary, action, category, legal_forms, published_on, sent_at').eq('status', 'SENT').in('country', scopesForBusiness(business.country)).order('sent_at', { ascending: false }).limit(60)) as Row[];
+      return rows.filter(r => concerns({ country: r.country, legalForms: r.legal_forms ?? [] }, business)).slice(0, 30)
+        .map(r => ({ id: r.id, country: r.country, url: r.url, host: r.host, title: r.title, summary: r.summary ?? {}, action: r.action ?? {}, category: r.category, publishedOn: r.published_on, sentAt: r.sent_at }));
+    }
     if (parts[0] === 'businesses' && parts[1] && parts[2] === 'etribcom') {
       // e-TribCom (CI): the owner asks for a statutory modification to be transmitted to the registry, with a mandate.
       const business = await businessFor(parts[1]); owner(business);
@@ -920,6 +928,21 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
         const rows = await q(db.from('ai_interactions').select('created_at, intent, outcome, refusal, source_ids, uncertainty, redactions, duration_ms, input_tokens, output_tokens, prompt_version, model').gte('created_at', since).order('created_at', { ascending: false }).limit(5000)) as Row[];
         return { days: 30, truncated: rows.length >= 5000, ...aiStats(rows) };
+      }
+      if (parts[1] === 'legal-watch') {
+        // Watch supervision: country admins see their countries (and OHADA), only global admins run or resume it.
+        if (method === 'GET' && !parts[2]) {
+          let query = db.from('legal_watch_items').select('id, country, url, host, found_title, status, title, summary, category, legal_forms, published_on, confidence, decision_reason, error_code, recipients, sent_at, created_at').order('created_at', { ascending: false }).limit(150);
+          if (!scope.global) query = query.in('country', [...scope.countries, 'OHADA']);
+          const [items, state, countries] = await Promise.all([q(query), q(db.from('legal_watch_state').select('paused_reason, paused_at, last_run_at, last_result').eq('id', 'main').maybeSingle()), q(db.from('legal_watch_countries').select('country, last_collected_at, last_found, last_error'))]);
+          return { items, state, countries: (countries as Row[]).filter(c => scope.global || scope.countries.includes(c.country) || c.country === 'OHADA'), global: scope.global };
+        }
+        if (method === 'POST' && parts[2] === 'run') {
+          if (!scope.global) fail(403, 'FORBIDDEN', 'Réservé aux administrateurs globaux.');
+          const { runLegalWatch } = await import('./legalWatch.server');
+          return runLegalWatch(db, { resume: object(body).resume === true });
+        }
+        fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
       }
       if (parts[1] === 'payments' && parts[2] === 'reconcile' && method === 'POST') {
         if (!scope.global) fail(403, 'FORBIDDEN', 'Réservé aux administrateurs globaux.');
