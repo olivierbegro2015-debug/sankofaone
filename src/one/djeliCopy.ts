@@ -97,3 +97,12 @@ export const DJELI_CHAT: Record<'fr' | 'en' | 'pt' | 'es' | 'ar', DjeliChatCopy>
 };
 /** Langue moderne choisie, sinon langue officielle du pays, sinon français. */
 export const djeliChat = (lang: string, official: string): DjeliChatCopy => DJELI_CHAT[lang as 'fr'] ?? DJELI_CHAT[official as 'fr'] ?? DJELI_CHAT.fr;
+
+/** Libellés des boutons d'action proposés par l'IA, par langue moderne (le français reste dans djeliActions.ts). */
+export const DJELI_ACTION_LABELS: Record<'en' | 'pt' | 'es' | 'ar', Record<string, string>> = {
+  en: { create: 'Open “Start my business” (formalisation)', manage: 'Open “Manage” (invoices, cash, deadlines)', secure: 'Open “Secure” (contracts, authorisations)', grow: 'Open “Grow” (financing, opportunities)', documents: 'Open my documents', activity: 'Open the activity log', support: 'Contact Legalis Africa', settings: 'Open my settings', simulator: 'Launch the legal simulator', offers: 'See subscriptions' },
+  pt: { create: 'Abrir «Criar a minha empresa» (formalização)', manage: 'Abrir «Gerir» (faturas, caixa, prazos)', secure: 'Abrir «Proteger» (contratos, autorizações)', grow: 'Abrir «Desenvolver» (financiamento, oportunidades)', documents: 'Abrir os meus documentos', activity: 'Abrir o registo de atividade', support: 'Contactar a Legalis Africa', settings: 'Abrir as minhas definições', simulator: 'Lançar o simulador jurídico', offers: 'Ver as assinaturas' },
+  es: { create: 'Abrir «Crear mi empresa» (formalización)', manage: 'Abrir «Gestionar» (facturas, caja, plazos)', secure: 'Abrir «Proteger» (contratos, autorizaciones)', grow: 'Abrir «Desarrollar» (financiación, oportunidades)', documents: 'Abrir mis documentos', activity: 'Abrir el registro de actividad', support: 'Contactar con Legalis Africa', settings: 'Abrir mis ajustes', simulator: 'Iniciar el simulador jurídico', offers: 'Ver las suscripciones' },
+  ar: { create: 'فتح «إنشاء شركتي» (التأسيس)', manage: 'فتح «الإدارة» (الفواتير، الصندوق، المواعيد)', secure: 'فتح «الحماية» (العقود، التراخيص)', grow: 'فتح «التطوير» (التمويل، الفرص)', documents: 'فتح وثائقي', activity: 'فتح سجل النشاط', support: 'التواصل مع Legalis Africa', settings: 'فتح إعداداتي', simulator: 'تشغيل المحاكي القانوني', offers: 'عرض الاشتراكات' },
+};
+export const djeliActionLabel = (id: string, lang: string, fallback: string): string => DJELI_ACTION_LABELS[lang as 'en']?.[id] ?? fallback;
