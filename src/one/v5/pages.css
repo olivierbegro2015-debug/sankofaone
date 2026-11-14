@@ -109,6 +109,7 @@ aside a.c5-link, aside button.c5-link { font-weight: 600; color: var(--c5-ink); 
 aside .c5-link > svg { box-sizing: content-box; padding: 6px; border-radius: 9px; background: color-mix(in oklch, var(--c5-gold, var(--c5-accent)) 22%, var(--c5-paper)); color: var(--c5-a2, var(--c5-accent)); }
 aside .c5-link:hover { background: color-mix(in oklch, var(--c5-gold, var(--c5-accent)) 14%, var(--c5-paper)); transform: translateX(2px); }
 aside .c5-link.active > svg { background: oklch(1 0 0 / 22%); color: var(--c5-on-accent); }
+aside .c5-link.active:hover { background: var(--c5-cta); }
 @media (prefers-reduced-motion: reduce) { aside .c5-link:hover { transform: none; } }
 
 /* Développer · documents de financement */
