@@ -3,7 +3,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   AUDIO_MAX_BYTES, AUDIO_MAX_MS, AUDIO_MIN_MS, CONSENT_TEXT_VERSION, EVIDENCE_MAX_BYTES, NATIVE_COUNTRY, NATIVE_LANGS, NATIVE_VOICE_VERSION,
-  audioKind, engineError, evidenceKind, isNativeLang, languageDashboard, phraseError, phraseStatus, speakerError, validationError, wavDurationMs,
+  audioKind, engineError, evidenceKind, isNativeLang, languageDashboard, phraseError, phraseExposure, phraseStatus, publishError, speakerError, validationError, wavDurationMs,
   type EngineRow, type PhraseRow, type RecordingRow, type SpeakerRow, type ValidationRow,
 } from './nativeVoice';
 import { envPresent } from './voiceEngines.server';
@@ -70,6 +70,7 @@ export async function library(db: Db, scope: Scope, l: string) {
   const c = await corpus(db, code);
   const speakers = new Map((c.speakers as SpeakerRow[]).map(x => [x.id, x]));
   const events = await q<Row[]>(db.from('native_voice_events').select('created_at, action, actor_name, phrase_id, speaker_id, details').eq('lang', code).order('created_at', { ascending: false }).limit(40));
+  const heard = await previewHeardSet(db, code);
   return {
     lang: code,
     speakers: (c.speakers as Row[]).map(x => ({ id: x.id, pseudonym: x.pseudonym, dialect: x.dialect, region: x.region, consentDate: x.consent_date, consentMethod: x.consent_method, consentVersion: x.consent_version, consent: { record: x.consent_record, store: x.consent_store, playApp: x.consent_play_app, whatsapp: x.consent_whatsapp, commercial: x.consent_commercial, training: x.consent_training }, rightsType: x.rights_type, rightsHolder: x.rights_holder, remuneration: x.remuneration, hasEvidence: Boolean(x.evidence_path), collectedByName: x.collected_by_name, withdrawnAt: x.withdrawn_at, withdrawalReason: x.withdrawal_reason, createdAt: x.created_at })),
@@ -78,7 +79,9 @@ export async function library(db: Db, scope: Scope, l: string) {
       return {
         id: p.id, intent: p.intent, role: p.role, dialect: p.dialect, transcription: p.transcription, translationFr: p.translation_fr, notes: p.notes, revision: p.revision, retiredAt: p.retired_at, createdByName: p.created_by_name, createdBy: p.created_by, createdAt: p.created_at,
         state: st.state, usableInApp: st.usableInApp, usableOnWhatsapp: st.usableOnWhatsapp, blocker: st.blocker,
-        currentRecordingId: st.recording?.id ?? null,
+        currentRecordingId: st.recording?.id ?? null, currentSpeakerId: st.recording?.speaker_id ?? null,
+        exposure: phraseExposure(p as PhraseRow, st), previewHeard: Boolean(st.recording && heard.has(`${p.id}:${st.recording.id}:${p.revision}`)),
+        publishedAt: p.audience === 'PUBLIC' ? p.published_at : null, publishedByName: p.audience === 'PUBLIC' ? p.published_by_name : '',
         recordings: (c.recordings as Row[]).filter(r => r.phrase_id === p.id).sort((a, b) => String(b.created_at).localeCompare(a.created_at)).map(r => ({ id: r.id, speakerId: r.speaker_id, speaker: (c.speakers as Row[]).find(x => x.id === r.speaker_id)?.pseudonym ?? '', mime: r.mime, durationMs: r.duration_ms, sizeBytes: r.size_bytes, source: r.source, uploadedByName: r.uploaded_by_name, uploadedBy: r.uploaded_by, createdAt: r.created_at, purgedAt: r.purged_at, phraseRevision: r.phrase_revision })),
         validations: c.validations.filter(v => v.phrase_id === p.id).sort((a, b) => b.created_at.localeCompare(a.created_at)).map(v => ({ ...(v as Row) })),
       };
@@ -213,6 +216,43 @@ export async function validatePhrase(db: Db, scope: Scope, actor: Actor, phraseI
   return { ok: true };
 }
 
+/** Écoutes d'aperçu par l'équipe dans Djeli, par phrase + enregistrement + révision. */
+async function previewHeardSet(db: Db, code: string) {
+  const rows = await q<Row[]>(db.from('native_voice_events').select('phrase_id, details').eq('lang', code).eq('action', 'DJELI_PREVIEW_PLAYED').order('created_at', { ascending: false }).limit(2000));
+  return new Set(rows.map(r => `${r.phrase_id}:${r.details?.recordingId}:${r.details?.revision}`));
+}
+async function phraseContext(db: Db, p: Row) {
+  const c = await corpus(db, p.lang);
+  const speakers = new Map((c.speakers as SpeakerRow[]).map(x => [x.id, x]));
+  const st = phraseStatus(p as PhraseRow, c.recordings as RecordingRow[], c.validations, speakers);
+  const sp = st.recording ? (c.speakers as Row[]).find(x => x.id === st.recording!.speaker_id) : null;
+  return { st, speakerHasEvidence: Boolean(sp?.evidence_path) };
+}
+/** Ouvre une voix validée aux clients (administration globale) pour l'enregistrement et la révision exacts écoutés en aperçu. */
+export async function publishPhrase(db: Db, scope: Scope, actor: Actor, phraseId: string, b: Row) {
+  assertVoiceScope(scope);
+  const p = await phraseRow(db, id40(phraseId, 'Phrase'));
+  if (p.retired_at) fail(409, 'RETIRED', 'Cette phrase est retirée.');
+  const { st, speakerHasEvidence } = await phraseContext(db, p);
+  const heard = st.recording ? (await previewHeardSet(db, p.lang)).has(`${p.id}:${st.recording.id}:${p.revision}`) : false;
+  const err = publishError(p as PhraseRow, st, { global: scope.global, speakerHasEvidence, previewHeard: heard, confirm: b.confirmListened });
+  if (err) fail(err.startsWith('Seule') ? 403 : 409, err.startsWith('Seule') ? 'FORBIDDEN' : 'NOT_READY', err);
+  const rows = await q<Row[]>(db.from('native_voice_phrases').update({ audience: 'PUBLIC', published_recording_id: st.recording!.id, published_revision: p.revision, published_at: now(), published_by: actor.id, published_by_name: actor.name, updated_at: now() }).eq('id', p.id).eq('revision', p.revision).select('id'));
+  if (!rows.length) fail(409, 'STALE', 'La phrase a changé entre-temps : recharge la page.');
+  await event(db, actor, 'PHRASE_PUBLISHED', { lang: p.lang, phrase_id: p.id, recording_id: st.recording!.id }, { revision: p.revision });
+  return { ok: true };
+}
+/** Remet une voix en aperçu équipe (immédiat ; toute personne du périmètre voix peut le faire). */
+export async function unpublishPhrase(db: Db, scope: Scope, actor: Actor, phraseId: string, b: Row) {
+  assertVoiceScope(scope);
+  const p = await phraseRow(db, id40(phraseId, 'Phrase'));
+  if (p.audience !== 'PUBLIC') fail(409, 'NOT_PUBLIC', 'Cette voix n’est pas ouverte aux clients.');
+  const reason = s(b.reason, 500); if (reason.length < 3) fail(400, 'INVALID_INPUT', 'Indique le motif.');
+  await q(db.from('native_voice_phrases').update({ audience: 'STAFF', updated_at: now() }).eq('id', p.id).select('id'));
+  await event(db, actor, 'PHRASE_UNPUBLISHED', { lang: p.lang, phrase_id: p.id }, { reason });
+  return { ok: true };
+}
+
 export async function signedUrl(db: Db, path: string) {
   const { data, error } = await db.storage.from(BUCKET).createSignedUrl(path, SIGNED_URL_SECONDS);
   if (error || !data?.signedUrl) throw new Error('signed url failed');
@@ -243,28 +283,33 @@ export async function saveEngine(db: Db, scope: Scope, actor: Actor, b: Row) {
 }
 
 // ——— Lecture côté Djeli (utilisateurs connectés) : seulement les phrases validées et autorisées ———
-export async function djeliCatalog(db: Db, l: string, has = envPresent) {
+/** staffPreview : l'appelant est un administrateur CI ou global (vérifié par l'appelant) ; il entend aussi les voix en aperçu. */
+export async function djeliCatalog(db: Db, l: string, has = envPresent, staffPreview = false) {
   if (!isNativeLang(l)) return { lang: l, caps: { asr: false, tts: false, clips: 0 }, phrases: [] as CatalogPhrase[] };
   const [c, engines] = await Promise.all([corpus(db, l), q<EngineRow[]>(db.from('voice_engines').select('*').eq('lang', l).limit(50))]);
   const speakers = new Map((c.speakers as SpeakerRow[]).map(x => [x.id, x]));
   const phrases: CatalogPhrase[] = [];
   for (const p of c.phrases as Row[]) {
     const st = phraseStatus(p as PhraseRow, c.recordings as RecordingRow[], c.validations, speakers);
-    if (st.usableInApp && st.recording) phrases.push({ id: p.id, intent: p.intent, role: p.role, dialect: p.dialect, transcription: p.transcription, translationFr: p.translation_fr, recordingId: st.recording.id });
+    const exposure = phraseExposure(p as PhraseRow, st);
+    if (st.recording && (exposure === 'PUBLIC' || (staffPreview && exposure === 'STAFF_PREVIEW'))) phrases.push({ id: p.id, intent: p.intent, role: p.role, dialect: p.dialect, transcription: p.transcription, translationFr: p.translation_fr, recordingId: st.recording.id, preview: exposure !== 'PUBLIC' });
   }
   const { activeEngine } = await import('./nativeVoice');
   return { lang: l, caps: { asr: Boolean(activeEngine(engines, l, 'ASR', has)), tts: Boolean(activeEngine(engines, l, 'TTS', has)), clips: phrases.length }, phrases };
 }
-export interface CatalogPhrase { id: string; intent: string; role: 'DJELI' | 'USER'; dialect: string; transcription: string; translationFr: string; recordingId: string }
+export interface CatalogPhrase { id: string; intent: string; role: 'DJELI' | 'USER'; dialect: string; transcription: string; translationFr: string; recordingId: string; preview: boolean }
 /** Adresse temporaire d'une phrase validée et autorisée (jamais d'un brouillon ou d'un consentement retiré). */
-export async function djeliClip(db: Db, phraseId: string) {
+export async function djeliClip(db: Db, phraseId: string, staff: Actor | null = null) {
   const p = await q<Row | null>(db.from('native_voice_phrases').select('*').eq('id', id40(phraseId, 'Phrase')).maybeSingle());
   if (!p) return null;
   const c = await corpus(db, p.lang);
   const st = phraseStatus(p as PhraseRow, c.recordings as RecordingRow[], c.validations, new Map((c.speakers as SpeakerRow[]).map(x => [x.id, x])));
-  if (!st.usableInApp || !st.recording) return null;
+  const exposure = phraseExposure(p as PhraseRow, st);
+  if (!st.recording || exposure === 'NONE' || (exposure === 'STAFF_PREVIEW' && !staff)) return null;
   const rec = (c.recordings as Row[]).find(r => r.id === st.recording!.id);
-  return { url: await signedUrl(db, rec.storage_path), mime: rec.mime as string };
+  // Trace de l'écoute d'aperçu : étape « Écoutée dans Djeli » du parcours de test, liée au son et à la révision exacts.
+  if (exposure === 'STAFF_PREVIEW' && staff) await event(db, staff, 'DJELI_PREVIEW_PLAYED', { lang: p.lang, phrase_id: p.id, recording_id: rec.id }, { recordingId: rec.id, revision: p.revision });
+  return { url: await signedUrl(db, rec.storage_path), mime: rec.mime as string, preview: exposure === 'STAFF_PREVIEW' };
 }
 
 /** Routeur des appels engine `admin/native-voices/...`. */
@@ -283,6 +328,8 @@ export async function nativeVoiceAdmin(db: Db, scope: Scope, actor: Actor, metho
   if (method === 'POST' && a === 'phrases' && x && y === 'retire') return retirePhrase(db, scope, actor, x, b);
   if (method === 'POST' && a === 'phrases' && x && y === 'recordings') return addRecording(db, scope, actor, x, b);
   if (method === 'POST' && a === 'phrases' && x && y === 'validate') return validatePhrase(db, scope, actor, x, b);
+  if (method === 'POST' && a === 'phrases' && x && y === 'publish') return publishPhrase(db, scope, actor, x, b);
+  if (method === 'POST' && a === 'phrases' && x && y === 'unpublish') return unpublishPhrase(db, scope, actor, x, b);
   if (method === 'POST' && a === 'engines') return saveEngine(db, scope, actor, b);
   return fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
 }
