@@ -25,7 +25,7 @@ function query(table: string) {
     }
     if (op === 'upsert' && table === 'whatsapp_webhook_events') {
       const r = payload as Row;
-      if (!rows.some(x => x.delivery_id === r.delivery_id)) rows.push({ processed_at: null, attempts: 0, next_attempt_at: new Date(0).toISOString(), ...r });
+      if (!rows.some(x => x['delivery_id'] === r['delivery_id'])) rows.push({ processed_at: null, attempts: 0, next_attempt_at: new Date(0).toISOString(), ...r });
       return { data: null, error: null };
     }
     if (op === 'upsert') {
