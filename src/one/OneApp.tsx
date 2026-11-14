@@ -13,7 +13,7 @@ import { UI_LANGS, isUiLang } from './i18n';
 // Back-office chargé à part (réservé à l'équipe) et préchargé dès qu'un compte staff est reconnu.
 const loadAdminView = () => import('./AdminView');
 // V6 : modules métier chargés seulement quand l'écran les affiche (préchargés en tâche de fond selon le parcours probable).
-import { MODULE_LOADERS, prefetchModules, likelyModules } from './moduleLoaders';
+import { MODULE_LOADERS, prefetchModules, likelyModules, preloadModule, type ModuleKey } from './moduleLoaders';
 const lazyNamed = (load: () => Promise<Record<string, unknown>>, name: string) => lazy(() => load().then(m => ({ default: m[name] })));
 const Welcome = lazyNamed(MODULE_LOADERS.welcome, 'Welcome');
 const FirstBusiness = lazyNamed(MODULE_LOADERS.firstBusiness, 'FirstBusiness');
@@ -84,6 +84,7 @@ const spaces = [
 const NAV_LABELS: Partial<Record<Space, string>> = { home: 'Accueil', create: 'Créer mon entreprise', manage: 'Gérer mon activité' };
 const nav = [{ id: 'home' as const, title: 'Vue d’ensemble', icon: LayoutDashboard }, ...spaces];
 const titles: Record<Space, string> = { home: 'Accueil', create: 'Créer mon entreprise', manage: 'Gérer mon activité', secure: 'Sécuriser mon entreprise', grow: 'Développer mon entreprise', documents: 'Mes documents', activity: 'Journal d’activité', settings: 'Mon compte & paramètres', support: 'Mon assistance', partner: 'Espace partenaire', admin: L("Administration"), djeli: 'Djeli', countries: 'Choisir pays' };
+const SPACE_MODULES: Partial<Record<Space, ModuleKey[]>> = { create: ['express', 'records'], manage: ['records', 'travel', 'insights', 'taxProfile'], secure: ['records', 'contractLibrary', 'contractReview', 'insights'], grow: ['records', 'funding'], documents: ['documents'], activity: ['settings'], settings: ['settings', 'subscriptions', 'referral', 'publicProfile', 'marketplace'], support: ['experts', 'marketplace', 'records'], partner: ['partner'], djeli: ['djeli'] };
 const spaceForKind: Record<ResourceKind, Space> = { formalizations: 'create', invoices: 'manage', contracts: 'secure', obligations: 'manage', financing: 'grow', opportunities: 'grow', tickets: 'support', permits: 'secure', registry: 'secure' };
 const money = (value: number) => new Intl.NumberFormat(appLocale(), { maximumFractionDigits: 0 }).format(value) + ' FCFA';
 const date = (value: string) => new Intl.DateTimeFormat('fr-CI', { day: 'numeric', month: 'short' }).format(new Date(value));
@@ -193,9 +194,15 @@ export default function OneApp() {
     void request('/v2/notifications', { method: 'POST' }).then(() => setNotes(current => current.map(n => ({ ...n, readAt: n.readAt ?? new Date().toISOString() })))).catch(() => {});
   }, [notifications, session]);
   const go = (next: Space, nextKind?: ResourceKind) => {
-    setSpace(next); setMenu(false); setNotifications(false); setSearch(''); setLedgerOpen(false); setAdvanced(false); window.scrollTo({ top: 0 });
+    for (const m of SPACE_MODULES[next] ?? []) preloadModule(m);
+    setMenu(false); setNotifications(false);
+    // V6 : l'écran actuel reste affiché pendant le téléchargement du module suivant (pas d'écran vide).
+    startTransition(() => {
+      setSpace(next); setSearch(''); setLedgerOpen(false); setAdvanced(false);
+      setKind(nextKind || spaces.find(s => s.id === next)?.kind || (next === 'support' ? 'tickets' : kind));
+    });
+    window.scrollTo({ top: 0 });
     location.hash = next;
-    setKind(nextKind || spaces.find(s => s.id === next)?.kind || (next === 'support' ? 'tickets' : kind));
   };
   const business = session?.businesses.find(b => b.id === activeId);
   useCountryTranslation(business?.country, lang);
@@ -226,8 +233,8 @@ export default function OneApp() {
   }
 
   if (initializing) return <div className="c5 c5-boot" role="status" aria-label="Sankofa One"><img src={sidebarLogo} alt="Sankofa One" width={1146} height={226} /></div>;
-  if (waGate !== null) return <WhatsAppGate phone={waGate.phone} onLogout={() => { setWaGate(null); void supabase.auth.signOut(); }} onDone={() => { setWaGate(null); setInitializing(true); void loadSession().catch(() => setSession(null)).finally(() => setInitializing(false)); }} />;
-  if (!session) return <Welcome />;
+  if (waGate !== null) return <Suspense fallback={<div className="c5 c5-boot" role="status" aria-label="Sankofa One"><img src={sidebarLogo} alt="Sankofa One" width={1146} height={226} /></div>}><WhatsAppGate phone={waGate.phone} onLogout={() => { setWaGate(null); void supabase.auth.signOut(); }} onDone={() => { setWaGate(null); setInitializing(true); void loadSession().catch(() => setSession(null)).finally(() => setInitializing(false)); }} /</Suspense>;
+  if (!session) return <Suspense fallback={<div className="c5 c5-boot" role="status" aria-label="Sankofa One"><img src={sidebarLogo} alt="Sankofa One" width={1146} height={226} /></div>}><Welcome /></Suspense>;
 
   const toNav: Partial<Record<Space, C5Nav>> = { home: 'home', create: 'create', manage: 'manage', secure: 'secure', grow: 'grow', djeli: 'djeli', documents: 'dossiers', countries: 'countries', admin: 'backoffice', settings: 'settings', activity: 'settings', partner: 'partner', support: 'grow' };
   const fromNav: Record<C5Nav, Space> = { home: 'home', create: 'create', manage: 'manage', secure: 'secure', grow: 'grow', djeli: 'djeli', dossiers: 'documents', countries: 'countries', backoffice: 'admin', partner: 'partner', settings: 'settings' };
@@ -267,6 +274,7 @@ export default function OneApp() {
 
   return <C5Shell appClass="one-app" active={toNav[space] ?? 'home'} country={country} onNav={id => go(fromNav[id])} lang={lang} setLang={setLang} staff={Boolean(session.isAdmin)} partner={Boolean(session.isPartner)} signedIn documentsCount={current?.documents.length} business={businessSelect} onLogout={() => void logout()} hasAlerts={alerts} onAlerts={() => setNotifications(v => !v)}>
     <OfflineBar onSynced={refresh} />
+    <Suspense fallback={sectionFallback}>
     {notificationPanel}
     {error && <div className="one-error" role="alert">{error} <button onClick={() => void refresh()}>{L("Réessayer")}</button></div>}
     {space === 'countries' ? <section className="c5-panel"><C5Head eyebrow={L('54 pays africains')} title={L('Dans quel pays souhaites-tu créer ton entreprise ?')} /><div className="c5-actions"><CountryMenu country={country} /></div></section>
@@ -348,6 +356,7 @@ export default function OneApp() {
         <Subscriptions country={business.country} businessId={business.id} /><ReferralCard /><PublicProfileCard key={'pp'+business.id} business={business} />{business.role === 'OWNER' && <BusinessShop key={'shop'+business.id} businessId={business.id} />}<SettingsView key={activeId} session={session} business={business} connectors={current.connectors} onBusinessCreated={async id => { await loadSession(); setActiveId(id); }} onLogout={() => void logout()} /></>}
     </>}
     {dialog && business && <RecordDialog key={`${activeId}-${dialog.kind}-${dialog.item?.id || 'new'}`} kind={dialog.kind} business={business} item={dialog.item} onClose={() => setDialog(null)} onSaved={() => { setDialog(null); void refresh(); }} />}
+    </Suspense>
     {loading && current && <span className="one-refresh-indicator" role="status">{L("Actualisation…")}</span>}
   </C5Shell>;
 }
