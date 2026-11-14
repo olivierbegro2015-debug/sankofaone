@@ -587,5 +587,5 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Devenir partenaire : liste des partenaires plus compacte et plus belle
 - [ ] Sankofa One trouvable sur Google : site public + robots.txt + plan du site OK ; reste connexion Search Console (accord d'Olivier) et publication
 - [ ] Search Console : code Google ajouté ; après publication → vérification, ajout du site, envoi du plan du site (jeton déjà obtenu, compte olivier's Google Search Console)
-- [ ] Espace partenaire (Devenir partenaire) et Bankability : forme plus belle et plus compacte
+- [x] Espace partenaire (Devenir partenaire) et Bankability : forme plus belle et plus compacte
 - [ ] « Aujourd'hui, tu veux… » traduit dans tous les pays sur le site en ligne : cause trouvée (traductions retirées du site en ligne), corrigée + test ; reste à publier
