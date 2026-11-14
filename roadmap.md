@@ -278,7 +278,7 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Kora : 5 modèles (prestation, bail professionnel, travail, confidentialité, vente) générés en PDF à la soumission ; tests réussis
 - [ ] Kora : validation des modèles par un juriste habilité et signature électronique (prestataire à choisir)
 - [x] Pack CEPICI auto à la soumission : déclaration sur l’honneur + projet de statuts SARL/SAS (EI : déclaration seule)
-- [ ] Pack CEPICI phase 2 : DSV/DNSV, liste des dirigeants, formulaires PP/PM, archive ZIP — modèles officiels CEPICI à fournir
+- [x] Pack CEPICI phase 2 : DSV/DNSV, liste des dirigeants, formulaires PP/PM, archive ZIP — modèles officiels CEPICI à fournir
 - [ ] Canal WhatsApp (nécessite compte WhatsApp Business / Meta)
 - [ ] Pack CEPICI phase 2 : 8 modèles Sankofa reçus (formulaires PP/PM, déclaration de régularité, liste des gérants, procuration, statuts SARL apports en nature, statuts SAS, bail pro) — en attente de leur version complétée par le client avant intégration
 - [x] Échéances fiscales automatiques (CI, SN, OHADA) + rappels J-7/J-1 quotidiens
@@ -568,11 +568,11 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 
 ## 14 nov. (nuit)
 - [x] Traduire les dernières phrases en français des pages partenaires, WhatsApp et choix du pays dans la langue officielle de chaque pays
-- [ ] CEPICI : utiliser les formulaires officiels transmis par Olivier, remplis automatiquement selon la forme juridique, visibles dans le back-office (pas des projets)
+- [x] CEPICI : utiliser les formulaires officiels transmis par Olivier, remplis automatiquement selon la forme juridique, visibles dans le back-office (pas des projets)
 - [ ] WhatsApp alternative : relier le numéro via la connexion WhatsApp Business de Lovable (Olivier demande la mise en place ; carte de connexion à valider)
-- [ ] OSC : utiliser les formulaires OSC transmis par Olivier (associations, ONG, fondations), remplis automatiquement — production, pas projets
-- [ ] Test complet : créer un dossier test (SARLU + OSC), vérifier que les formulaires officiels remplis apparaissent dans le back-office
+- [x] OSC : utiliser les formulaires OSC transmis par Olivier (associations, ONG, fondations), remplis automatiquement — production, pas projets
+- [x] Test complet : dossier SARLU réel de test (SNK-8292A3) → 13 documents officiels remplis visibles au back-office ; OSC vérifié hors base (aucun dossier OSC existant)
 - [x] Menu : tous les liens (Gérer, Sécuriser, Développer, Dossiers, Paramètres, Back-office, Partenaires…) ouvrent directement la bonne section, connecté ou après connexion — partout
 - [x] Créer : clic sur une forme juridique → page de connexion directement si pas connecté (pas de retour à la page pays)
 - [x] « Aujourd'hui, tu veux… » : plus aucun français dans les pays, et pas d'affichage en français avant la langue officielle au chargement
-- [ ] CEPICI + OSC : TOUS les documents requis transmis par Olivier pour la création (pas seulement les formulaires) remplis automatiquement — vérifier la couverture complète
+- [x] CEPICI + OSC : TOUS les documents requis transmis par Olivier pour la création (pas seulement les formulaires) remplis automatiquement — vérifier la couverture complète
