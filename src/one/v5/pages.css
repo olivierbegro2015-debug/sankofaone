@@ -165,8 +165,8 @@ aside .c5-link.active > svg { background: oklch(1 0 0 / 22%); color: var(--c5-on
 
 /* Partner families: compact list, one line per profession */
 .pg-families { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
-.pg-family { background: var(--c5-surface, hsl(var(--card))); border: 1px solid var(--c5-line, hsl(var(--border))); border-radius: 18px; padding: 16px 16px 10px; position: relative; overflow: hidden; }
-.pg-family::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 4px; background: linear-gradient(90deg, var(--c5-accent), var(--c5-accent-2, var(--c5-accent))); }
+.pg-family { background: var(--c5-paper); border: 1px solid var(--c5-line); border-radius: var(--c5-radius); box-shadow: var(--c5-shadow); padding: 16px 16px 10px; position: relative; overflow: hidden; }
+.pg-family::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 4px; background: linear-gradient(90deg, var(--c5-accent), var(--c5-a2)); }
 .pg-family h3 { margin: 2px 0 8px; font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; color: var(--c5-muted, hsl(var(--muted-foreground))); }
 .pg-family ul { list-style: none; margin: 0; padding: 0; display: grid; }
 .pg-family li { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px dashed var(--c5-line, hsl(var(--border))); }
@@ -174,4 +174,4 @@ aside .c5-link.active > svg { background: oklch(1 0 0 / 22%); color: var(--c5-on
 .pg-ico { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; color: var(--c5-accent); background: color-mix(in oklab, var(--c5-accent) 12%, transparent); }
 .pg-txt { display: grid; line-height: 1.25; min-width: 0; }
 .pg-txt strong { font-size: .98rem; }
-.pg-txt small { font-size: .82rem; font-weight: 600; color: var(--c5-green, hsl(var(--primary))); }
+.pg-txt small { font-size: .82rem; font-weight: 600; color: var(--c5-a2); }
