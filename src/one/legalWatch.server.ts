@@ -1,0 +1,152 @@
+// Server-only automatic legal & tax watch. Runs from the scheduled job (and the back-office « run now » button) with
+// the admin client. Each run is bounded (scopes, items, recipients, time), single-flight (lease row), idempotent
+// (unique url_hash, per-item status, deduplicated notifications) and stops on AI/credit failures (persisted pause).
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { LEGAL_FORMS } from './simulator';
+import { COUNTRIES } from './countries';
+import { WATCH_NOTICE, WATCH_RULES_VERSION, concerns, hostName, isOfficialUrl, nextScope, normalizeUrl, parseDecision, scopeLang, scopeName, searchQueries, sendDecision, watchScopes, type WatchScope } from './legalWatch';
+import { languageName } from './simulator';
+
+type Db = SupabaseClient<any>;
+type Row = any;
+export const WATCH_MODEL = 'openai/gpt-6-astra';
+const GATEWAY = 'https://connector-gateway.lovable.dev/firecrawl/v2';
+const LIMITS = { scopes: 2, classify: 3, dispatch: 2, perSearch: 10, attempts: 3, recipients: 3000, budgetMs: 40_000, leaseMs: 120_000, pageChars: 12_000 };
+const FORM_CODES = LEGAL_FORMS.map(f => f.code);
+
+class Pause extends Error { constructor(public reason: string) { super(reason); } }
+const sha256 = async (s: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
+
+async function firecrawl(path: string, body: unknown): Promise<Row> {
+  const lovable = process.env['LOVABLE_API_KEY']; const key = process.env['FIRECRAWL_API_KEY'];
+  if (!lovable || !key) throw new Pause('Connexion de collecte absente');
+  const res = await fetch(`${GATEWAY}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${lovable}`, 'X-Connection-Api-Key': key }, body: JSON.stringify(body), signal: AbortSignal.timeout(25_000) });
+  if (res.status === 402 || res.status === 403) throw new Pause(`Collecte arrêtée (crédits ou accès, ${res.status})`);
+  if (res.status === 429) throw new Pause('Collecte ralentie (trop de demandes)');
+  if (!res.ok) throw new Error(`firecrawl ${path} ${res.status}: ${(await res.text()).slice(0, 200)}`);
+  return res.json();
+}
+
+/** Collects new official publications for one scope (search restricted to official sites, past week). */
+async function collect(db: Db, scope: WatchScope): Promise<number> {
+  let found = 0; let lastError: string | null = null;
+  for (const query of searchQueries(scope)) {
+    try {
+      const r = await firecrawl('/search', { query, limit: LIMITS.perSearch, tbs: 'qdr:w' });
+      for (const w of (r?.data?.web ?? []) as Row[]) {
+        const url = String(w.url ?? '');
+        if (!isOfficialUrl(scope, url)) continue;
+        const row = { country: scope, url: url.slice(0, 1000), url_hash: await sha256(normalizeUrl(url)), host: hostName(url), found_title: String(w.title ?? '').slice(0, 300), found_snippet: String(w.description ?? '').slice(0, 600) };
+        const { data, error } = await db.from('legal_watch_items').upsert(row, { onConflict: 'url_hash', ignoreDuplicates: true }).select('id');
+        if (error) throw new Error(`watch insert ${error.code}`);
+        found += (data ?? []).length;
+      }
+    } catch (e) { if (e instanceof Pause) throw e; lastError = (e as Error).message.slice(0, 300); }
+  }
+  await db.from('legal_watch_countries').upsert({ country: scope, last_collected_at: new Date().toISOString(), last_found: found, last_error: lastError, updated_at: new Date().toISOString() });
+  return found;
+}
+
+const PROMPT = (scope: WatchScope, lang: string) => `Tu es Sankofa One IA, chargée de la veille juridique et fiscale pour des entrepreneurs (${scopeName(scope)}).
+On te donne une page d'un site officiel. Décide seule, en t'appuyant UNIQUEMENT sur le texte fourni, si elle annonce une information juridique, fiscale, sociale ou douanière NOUVELLE qui change quelque chose pour les entreprises (nouvelle taxe, taux, échéance, prorogation, formalité, loi, décret, arrêté, acte uniforme OHADA…).
+Ce qui n'est PAS pertinent : actualité institutionnelle, nomination, visite, séminaire, statistique de recettes, page d'accueil, offre d'emploi, appel d'offres.
+Règles : n'invente aucun chiffre, date ou obligation absent du texte ; jamais de verdict (« conforme », « certifié », « garanti ») ; ton simple et tutoiement ; si le texte est insuffisant, relevant=false.
+Réponds avec UN objet JSON, sans autre texte :
+{"relevant":bool,"confidence":0..1,"category":"fiscal|juridique|social|douane|autre","title":"titre neutre ≤ 120 caractères en français","summaryFr":"résumé en français, 2 à 4 phrases","summaryLocal":"${lang === 'fr' ? '' : `même résumé en ${languageName(lang)}`}","actionFr":"ce que l'entrepreneur doit vérifier, 1 phrase","actionLocal":"${lang === 'fr' ? '' : `même phrase en ${languageName(lang)}`}","legalForms":[codes concernés parmi ${FORM_CODES.join(', ')}, vide si toutes],"publishedOn":"AAAA-MM-JJ ou null","reason":"pourquoi, 1 phrase"}`;
+
+async function classify(db: Db, item: Row): Promise<string> {
+  await db.from('legal_watch_items').update({ status: 'PROCESSING', attempts: item.attempts + 1, updated_at: new Date().toISOString() }).eq('id', item.id).eq('status', 'COLLECTED');
+  const scope = item.country as WatchScope; const lang = scopeLang(scope);
+  let page = '';
+  try {
+    const r = await firecrawl('/scrape', { url: item.url, formats: ['markdown'], onlyMainContent: true });
+    page = String(r?.data?.markdown ?? '').slice(0, LIMITS.pageChars);
+  } catch (e) { if (e instanceof Pause) { await db.from('legal_watch_items').update({ status: 'COLLECTED' }).eq('id', item.id); throw e; } }
+  if (page.length < 200) page = `${item.found_title}\n${item.found_snippet}\n${page}`;
+  const { generateResponse, GatewayError } = await import('@lovable.dev/ai-gateway');
+  let text = '';
+  try {
+    const res = await generateResponse({ model: WATCH_MODEL, instructions: PROMPT(scope, lang), input: [{ role: 'user' as const, content: `URL : ${item.url}\nTitre trouvé : ${item.found_title}\n\n${page}` }], max_output_tokens: 1200 }, { signal: AbortSignal.timeout(30_000), maxRetries: 1 });
+    text = res.output.flatMap(o => o.type === 'message' ? o.content : []).map(c => c.type === 'output_text' ? c.text : '').join('').trim();
+  } catch (e) {
+    const status = e instanceof GatewayError ? e.httpStatus : null;
+    const back = item.attempts + 1 >= LIMITS.attempts ? 'FAILED' : 'COLLECTED';
+    await db.from('legal_watch_items').update({ status: back, error_code: `AI_${status ?? 'ERR'}`, updated_at: new Date().toISOString() }).eq('id', item.id);
+    if (status === 402 || status === 403) throw new Pause(`IA arrêtée (crédits ou accès, ${status})`);
+    if (status === 429) throw new Pause('IA ralentie (trop de demandes)');
+    return back;
+  }
+  const d = parseDecision(text, FORM_CODES);
+  const verdict = sendDecision(scope, item.url, d);
+  const status = verdict.send ? 'TO_SEND' : 'IGNORED';
+  await db.from('legal_watch_items').update({
+    status, title: d.title || item.found_title, summary: { fr: d.summaryFr, ...(lang !== 'fr' && d.summaryLocal ? { [lang]: d.summaryLocal } : {}) },
+    action: { fr: d.actionFr, ...(lang !== 'fr' && d.actionLocal ? { [lang]: d.actionLocal } : {}) }, category: d.category, legal_forms: d.legalForms,
+    published_on: d.publishedOn, confidence: d.confidence, decision_reason: verdict.reason, ai_model: WATCH_MODEL, rules_version: WATCH_RULES_VERSION, error_code: null, updated_at: new Date().toISOString(),
+  }).eq('id', item.id);
+  return status;
+}
+
+/** Sends one approved item to the owners of the companies it concerns (in-app + WhatsApp for subscribers). */
+async function dispatch(db: Db, item: Row): Promise<number> {
+  const { notifyUsers } = await import('./notify.server');
+  const countries = item.country === 'OHADA' ? COUNTRIES.filter(c => c.ohada).map(c => c.code) : [item.country];
+  const { data: biz, error } = await db.from('businesses').select('id, country, legal_form').in('country', countries).limit(LIMITS.recipients);
+  if (error) throw new Error(`watch businesses ${error.code}`);
+  const targets = ((biz ?? []) as Row[]).filter(b => concerns({ country: item.country, legalForms: item.legal_forms ?? [] }, { country: b.country, legalForm: b.legal_form }));
+  let sent = 0;
+  for (let i = 0; i < targets.length; i += 200) {
+    const ids = targets.slice(i, i + 200).map(b => b.id);
+    const { data: mem } = await db.from('memberships').select('user_id, business_id').in('business_id', ids).eq('role', 'OWNER');
+    const byBiz = new Map<string, string[]>();
+    for (const m of (mem ?? []) as Row[]) byBiz.set(m.business_id, [...(byBiz.get(m.business_id) ?? []), String(m.user_id)]);
+    for (const [bid, users] of byBiz) {
+      const body = `${item.summary?.fr ?? ''}${item.action?.fr ? `\nÀ vérifier : ${item.action.fr}` : ''}\nTexte officiel : ${item.url}\n${WATCH_NOTICE}`;
+      const done = await notifyUsers(db, users, { businessId: bid, title: `Veille : ${item.title}`, body, dedupeKey: `watch:${item.id}`, alert: { type: 'legal_watch', params: [item.title], key: `watch:${item.id}` } });
+      sent += done.length;
+    }
+  }
+  await db.from('legal_watch_items').update({ status: 'SENT', sent_at: new Date().toISOString(), recipients: sent, updated_at: new Date().toISOString() }).eq('id', item.id).eq('status', 'TO_SEND');
+  return sent;
+}
+
+export type WatchRun = { ok: boolean; skipped?: string; collected: number; scopes: string[]; classified: Record<string, number>; dispatched: number; recipients: number; paused?: string | null };
+
+/** One bounded watch run. `resume` lifts a previous pause (back-office button only). */
+export async function runLegalWatch(db: Db, opts: { resume?: boolean } = {}): Promise<WatchRun> {
+  const started = Date.now(); const nowIso = () => new Date().toISOString();
+  const out: WatchRun = { ok: true, collected: 0, scopes: [], classified: {}, dispatched: 0, recipients: 0 };
+  await db.from('legal_watch_state').upsert({ id: 'main' }, { onConflict: 'id', ignoreDuplicates: true });
+  const { data: state } = await db.from('legal_watch_state').select('*').eq('id', 'main').single();
+  if (state?.paused_reason && !opts.resume) return { ...out, ok: false, skipped: 'PAUSED', paused: state.paused_reason };
+  // Single flight: take the lease only if it is free or expired.
+  const { data: lease } = await db.from('legal_watch_state').update({ lease_until: new Date(started + LIMITS.leaseMs).toISOString(), paused_reason: null, paused_at: null, updated_at: nowIso() })
+    .eq('id', 'main').or(`lease_until.is.null,lease_until.lt.${nowIso()}`).select('id');
+  if (!lease?.length) return { ...out, ok: false, skipped: 'RUNNING' };
+  const left = () => LIMITS.budgetMs - (Date.now() - started);
+  try {
+    // 1. Send what the AI already accepted (oldest first), then 2. classify, then 3. collect new scopes.
+    const { data: toSend } = await db.from('legal_watch_items').select('*').eq('status', 'TO_SEND').order('created_at').limit(LIMITS.dispatch);
+    for (const it of (toSend ?? []) as Row[]) { if (left() < 5000) break; out.recipients += await dispatch(db, it); out.dispatched++; }
+    // Items stuck in PROCESSING by an interrupted run go back to the queue.
+    await db.from('legal_watch_items').update({ status: 'COLLECTED' }).eq('status', 'PROCESSING').lt('updated_at', new Date(Date.now() - 10 * 60_000).toISOString());
+    const { data: queue } = await db.from('legal_watch_items').select('*').eq('status', 'COLLECTED').lt('attempts', LIMITS.attempts).order('created_at').limit(LIMITS.classify);
+    for (const it of (queue ?? []) as Row[]) { if (left() < 32_000) break; const s = await classify(db, it); out.classified[s] = (out.classified[s] ?? 0) + 1; }
+    const { data: seen } = await db.from('legal_watch_countries').select('country, last_collected_at');
+    const last: Record<string, string> = Object.fromEntries(((seen ?? []) as Row[]).map(r => [r.country, r.last_collected_at ?? '']));
+    for (let i = 0; i < LIMITS.scopes && left() > 12_000; i++) {
+      const scope = nextScope(last); last[scope] = nowIso(); out.scopes.push(scope);
+      out.collected += await collect(db, scope);
+    }
+  } catch (e) {
+    if (e instanceof Pause) {
+      out.ok = false; out.paused = e.reason;
+      await db.from('legal_watch_state').update({ paused_reason: e.reason, paused_at: nowIso() }).eq('id', 'main');
+    } else { out.ok = false; console.error('legal watch', (e as Error).message); }
+  } finally {
+    await db.from('legal_watch_state').update({ lease_until: null, last_run_at: nowIso(), last_result: out, updated_at: nowIso() }).eq('id', 'main');
+  }
+  return out;
+}
+
+export const WATCH_SCOPES_COUNT = watchScopes().length;
