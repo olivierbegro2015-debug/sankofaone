@@ -41,7 +41,7 @@ export function DocCorrections({ recordId, doc, canApply, onDone }: { recordId: 
   const pc = list?.[0];
   const run = async () => {
     setBusy('run'); setError(''); setNotice('');
-    try { const r = await request<{ items: number; aiStatus: string }>(`/v2/admin/formalization-documents/${recordId}/precheck`, { method: 'POST', body: JSON.stringify({ documentId: doc.id }) }); setNotice(`${r.items} ${L('points relevés')}.`); await load(); }
+    try { const r = await request<{ items: number; aiStatus: string }>(`/v2/admin/formalization-documents/${recordId}/precheck`, { method: 'POST', body: JSON.stringify({ documentId: doc.id }) }); await load(); setNotice(`${r.items} ${L('points relevés')}.`); }
     catch (e) { setError((e as Error).message); } finally { setBusy(''); }
   };
   const decide = async (item: number, decision: Decision, comment: string) => {
