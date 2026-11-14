@@ -1,0 +1,2 @@
+ALTER TABLE public.document_generation_jobs DROP CONSTRAINT IF EXISTS document_generation_jobs_trigger_check;
+ALTER TABLE public.document_generation_jobs ADD CONSTRAINT document_generation_jobs_trigger_check CHECK (trigger IN ('SUBMISSION', 'REGENERATION', 'PREPARATION'));
