@@ -1,7 +1,7 @@
 // Voix natives de Djeli : consentement, validation à quatre yeux, phrases jouées, moteurs sous droits vérifiés.
 import { describe, expect, it } from 'vitest';
 import {
-  audioKind, browserAsrLocale, engineError, engineUsable, extractVoiceTag, languageDashboard, phraseStatus, speakerError, validationError, voicePlan, wavDurationMs,
+  audioKind, browserAsrLocale, engineError, engineUsable, extractVoiceTag, languageDashboard, phraseExposure, phraseStatus, publishError, speakerError, testJourney, validationError, voicePlan, wavDurationMs,
   whatsappAudioPayload, type EngineRow, type PhraseRow, type RecordingRow, type SpeakerRow, type ValidationRow,
 } from '@/one/nativeVoice';
 import { pcmToWav } from '@/one/voiceRecorder';
@@ -62,6 +62,41 @@ describe('état d’une phrase', () => {
   });
 });
 
+describe('aperçu équipe et parcours de test', () => {
+  const p: PhraseRow = { id: 'p', lang: 'bci', intent: 'greeting', role: 'DJELI', revision: 2, retired_at: null, created_by: 'a' };
+  const r: RecordingRow = { id: 'r', phrase_id: 'p', speaker_id: 's', mime: 'audio/wav', created_at: '2026-11-14T10:00:00Z', purged_at: null, uploaded_by: 'b' };
+  const st = { state: 'VALIDATED' as const, recording: r, usableInApp: true, usableOnWhatsapp: false, blocker: null };
+  it('keeps a validated voice for the team until it is opened for that exact recording and revision', () => {
+    expect(phraseExposure(p, st)).toBe('STAFF_PREVIEW');
+    expect(phraseExposure({ ...p, audience: 'PUBLIC', published_recording_id: 'r', published_revision: 2 }, st)).toBe('PUBLIC');
+    expect(phraseExposure({ ...p, audience: 'PUBLIC', published_recording_id: 'r', published_revision: 1 }, st)).toBe('STAFF_PREVIEW');
+    expect(phraseExposure({ ...p, audience: 'PUBLIC', published_recording_id: 'old', published_revision: 2 }, st)).toBe('STAFF_PREVIEW');
+    expect(phraseExposure(p, { ...st, usableInApp: false })).toBe('NONE');
+  });
+  it('opens to clients only for a global admin, with consent evidence and a preview listened in Djeli', () => {
+    const ok = { global: true, speakerHasEvidence: true, previewHeard: true, confirm: true };
+    expect(publishError(p, st, ok)).toBeNull();
+    expect(publishError(p, st, { ...ok, global: false })).toMatch(/administration globale/);
+    expect(publishError(p, st, { ...ok, speakerHasEvidence: false })).toMatch(/preuve/);
+    expect(publishError(p, st, { ...ok, previewHeard: false })).toMatch(/Écoute/);
+    expect(publishError(p, st, { ...ok, confirm: false })).toMatch(/Confirme/);
+  });
+  it('lists the test steps in order and points to the next one', () => {
+    expect(testJourney({ speakers: [], phrases: [] }).next).toBe('consent');
+    const speakers = [{ id: 's', withdrawnAt: null, hasEvidence: false, consent: { playApp: true, commercial: true } }];
+    const phrase = { id: 'p', role: 'DJELI' as const, retiredAt: null, state: 'TO_VALIDATE' as const, currentRecordingId: 'r', currentSpeakerId: 's', exposure: 'NONE' as const, previewHeard: false };
+    expect(testJourney({ speakers, phrases: [phrase] }).next).toBe('evidence');
+    const j = testJourney({ speakers: [{ ...speakers[0]!, hasEvidence: true }], phrases: [phrase] });
+    expect(j.next).toBe('validation');
+    expect(j.steps.map(x => x.id)).toEqual(['consent', 'evidence', 'phrase', 'recording', 'validation', 'preview', 'publish']);
+    expect(testJourney({ speakers: [{ ...speakers[0]!, hasEvidence: true }], phrases: [{ ...phrase, state: 'VALIDATED', exposure: 'STAFF_PREVIEW', previewHeard: true }] }).next).toBeNull();
+  });
+  it('does not count a speaker who refused playback in the app', () => {
+    const j = testJourney({ speakers: [{ id: 's', withdrawnAt: null, hasEvidence: true, consent: { playApp: false, commercial: true } }], phrases: [] });
+    expect(j.steps[0]).toMatchObject({ done: false, hint: expect.stringMatching(/n’a pas autorisé/) });
+  });
+});
+
 describe('moteurs vocaux', () => {
   const base = { lang: 'bci', kind: 'ASR', provider: 'Labo', model: 'bci-asr-1', endpointEnv: 'VOICE_BCI_ASR_URL', keyEnv: 'VOICE_BCI_ASR_KEY', commercialRightsVerified: false, enabled: true };
   it('cannot be enabled without verified commercial rights', () => expect(engineError(base)).toMatch(/droits commerciaux/));
@@ -95,7 +130,7 @@ describe('Djeli à l’oral', () => {
 });
 
 // ---- Parcours serveur complet sur une base et un stockage simulés ----
-import { addPhrase, addRecording, addSpeaker, djeliCatalog, djeliClip, library, overview, saveEngine, validatePhrase, withdrawSpeaker, NativeVoiceError } from '@/one/nativeVoice.server';
+import { addPhrase, addRecording, addSpeaker, attachEvidence, djeliCatalog, djeliClip, library, overview, publishPhrase, saveEngine, unpublishPhrase, updatePhrase, validatePhrase, withdrawSpeaker, NativeVoiceError } from '@/one/nativeVoice.server';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type R = Record<string, any>;
@@ -151,21 +186,60 @@ describe('parcours serveur : locuteur → phrase → enregistrement → validati
 
     await expect(validatePhrase(db, ci, collector, ph.id, { recordingId: rec.id, decision: 'APPROVED', reviewerProfile: 'LOCUTEUR_NATIF', comment: 'Bon', audioOk: true, transcriptionOk: true, translationOk: true, intentOk: true })).rejects.toMatchObject({ code: 'FOUR_EYES' });
     await validatePhrase(db, ci, linguist, ph.id, { recordingId: rec.id, decision: 'APPROVED', reviewerProfile: 'LINGUISTE', comment: 'Conforme', audioOk: true, transcriptionOk: true, translationOk: true, intentOk: true });
-    const cat = await djeliCatalog(db, 'bci');
-    expect(cat.phrases).toEqual([expect.objectContaining({ intent: 'greeting', transcription: 'Akwaba', translationFr: 'Bienvenue' })]);
+    // Validée = aperçu équipe : jamais jouée aux clients avant son ouverture explicite.
+    expect((await djeliCatalog(db, 'bci')).phrases).toHaveLength(0);
+    expect(await djeliClip(db, ph.id)).toBeNull();
+    const cat = await djeliCatalog(db, 'bci', undefined, true);
+    expect(cat.phrases).toEqual([expect.objectContaining({ intent: 'greeting', transcription: 'Akwaba', translationFr: 'Bienvenue', preview: true })]);
     expect(cat.caps).toEqual({ asr: false, tts: false, clips: 1 });
-    expect((await djeliClip(db, ph.id))?.url).toContain('signed.example');
-    const ov = await overview(db, ci, () => false);
-    expect(ov.dashboard.find(d => d.lang === 'bci')).toMatchObject({ voiceAvailable: true, transcriptionAvailable: false, generationAvailable: false, validationRequired: 0, intentsCovered: 1 });
+    expect(await djeliClip(db, ph.id, linguist)).toMatchObject({ preview: true, url: expect.stringContaining('signed.example') });
+    let ov = await overview(db, ci, () => false);
+    expect(ov.dashboard.find(d => d.lang === 'bci')).toMatchObject({ voiceAvailable: false, staffPreview: 1, validationRequired: 0, intentsCovered: 0 });
     expect(ov.canManageEngines).toBe(false);
+    expect((await library(db, ci, 'bci')).phrases[0]).toMatchObject({ exposure: 'STAFF_PREVIEW', previewHeard: true });
+
+    // Ouverture aux clients : administration globale, preuve du consentement jointe, écoute confirmée.
+    const global = { global: true, countries: [] };
+    await expect(publishPhrase(db, ci, collector, ph.id, { confirmListened: true })).rejects.toMatchObject({ status: 403 });
+    await expect(publishPhrase(db, global, collector, ph.id, { confirmListened: true })).rejects.toThrow(/preuve du consentement/);
+    await attachEvidence(db, ci, collector, sp.id, { contentBase64: b64(new TextEncoder().encode('%PDF-1.4 formulaire signé')) });
+    await expect(publishPhrase(db, global, collector, ph.id, {})).rejects.toThrow(/Confirme/);
+    await publishPhrase(db, global, collector, ph.id, { confirmListened: true });
+    expect((await djeliCatalog(db, 'bci')).phrases).toEqual([expect.objectContaining({ id: ph.id, preview: false })]);
+    expect((await djeliClip(db, ph.id))?.url).toContain('signed.example');
+    ov = await overview(db, ci, () => false);
+    expect(ov.dashboard.find(d => d.lang === 'bci')).toMatchObject({ voiceAvailable: true, playableInApp: 1, staffPreview: 0, intentsCovered: 1 });
 
     const w = await withdrawSpeaker(db, ci, collector, sp.id, { reason: 'Demande du locuteur' });
     expect(w.purged).toBe(1);
-    expect(files.size).toBe(0);
+    // Les voix sont effacées ; la preuve du consentement (et de son retrait) est conservée.
+    expect([...files.keys()].filter(k => k.startsWith('bci/'))).toEqual([]);
+    expect([...files.keys()].every(k => k.startsWith('consents/'))).toBe(true);
     expect((await djeliCatalog(db, 'bci')).phrases).toHaveLength(0);
     expect(await djeliClip(db, ph.id)).toBeNull();
     expect((await library(db, ci, 'bci')).phrases[0]!.state).toBe('CONSENT_WITHDRAWN');
-    expect(t['native_voice_events']!.map(e => e['action'])).toEqual(['SPEAKER_CONSENT_RECORDED', 'PHRASE_CREATED', 'RECORDING_ADDED', 'PHRASE_APPROVED', 'SPEAKER_CONSENT_WITHDRAWN']);
+    expect(t['native_voice_events']!.map(e => e['action'])).toEqual(['SPEAKER_CONSENT_RECORDED', 'PHRASE_CREATED', 'RECORDING_ADDED', 'PHRASE_APPROVED', 'DJELI_PREVIEW_PLAYED', 'SPEAKER_EVIDENCE_ADDED', 'PHRASE_PUBLISHED', 'SPEAKER_CONSENT_WITHDRAWN']);
+  });
+  it('goes back to team preview when the text changes, and can be closed again', async () => {
+    const { db, t } = fakeBackend();
+    const global = { global: true, countries: [] };
+    const sp = await addSpeaker(db, ci, collector, consent, '2026-11-14');
+    await attachEvidence(db, ci, collector, sp.id, { contentBase64: b64(new TextEncoder().encode('%PDF-1.4 x')) });
+    const ph = await addPhrase(db, ci, collector, { lang: 'bci', intent: 'goodbye', role: 'DJELI', transcription: 'Ayekoo', translationFr: 'Bravo' });
+    t['native_voice_phrases']![0]!['revision'] = 1; // valeur par défaut de la base
+    const rec = await addRecording(db, ci, collector, ph.id, { speakerId: sp.id, source: 'MOBILE', contentBase64: b64(wav(1)) });
+    await validatePhrase(db, ci, linguist, ph.id, { recordingId: rec.id, decision: 'APPROVED', reviewerProfile: 'LOCUTEUR_NATIF', comment: 'Juste', audioOk: true, transcriptionOk: true, translationOk: true, intentOk: true });
+    await expect(publishPhrase(db, global, collector, ph.id, { confirmListened: true })).rejects.toThrow(/Écoute d’abord/);
+    await djeliClip(db, ph.id, linguist);
+    await publishPhrase(db, global, collector, ph.id, { confirmListened: true });
+    expect((await djeliCatalog(db, 'bci')).phrases).toHaveLength(1);
+    await unpublishPhrase(db, ci, collector, ph.id, { reason: 'Contrôle' });
+    expect((await djeliCatalog(db, 'bci')).phrases).toHaveLength(0);
+    await djeliClip(db, ph.id, linguist);
+    await publishPhrase(db, global, collector, ph.id, { confirmListened: true });
+    await updatePhrase(db, ci, collector, ph.id, { translationFr: 'Bravo à toi', revision: 1 });
+    expect((await djeliCatalog(db, 'bci')).phrases).toHaveLength(0);
+    expect((await djeliCatalog(db, 'bci', undefined, true)).phrases).toHaveLength(0);
   });
   it('refuses a file that is not WAV or MP3 and an admin outside Côte d’Ivoire', async () => {
     const { db } = fakeBackend();

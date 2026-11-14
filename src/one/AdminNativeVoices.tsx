@@ -1,19 +1,20 @@
 // Back-office « Djeli IA → Voix natives » : 5 bibliothèques, locuteurs consentants, enregistrements, validation, moteurs.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Check, Circle, FileUp, LoaderCircle, Mic, Play, Square, Upload, UserPlus, X } from 'lucide-react';
+import { Check, Circle, CircleDashed, ExternalLink, FileUp, LoaderCircle, Mic, Play, Printer, Square, Upload, UserPlus, X } from 'lucide-react';
 import { L, appLocale } from './appI18n';
 import { request } from './api';
 import {
-  CONSENT_METHODS, NATIVE_LANGS, PHRASE_ROLES, PHRASE_STATE_LABEL, REVIEWER_PROFILES, RIGHTS_TYPES, VALIDATION_DECISIONS, VOICE_INTENTS,
-  audioKind, intentLabel, type LanguageDashboard, type PhraseState,
+  CONSENT_FORM_AUTHORISATIONS, CONSENT_METHODS, EXPOSURE_LABEL, NATIVE_LANGS, PHRASE_ROLES, PHRASE_STATE_LABEL, REVIEWER_PROFILES, RIGHTS_TYPES, VALIDATION_DECISIONS, VOICE_INTENTS,
+  audioKind, intentLabel, nativeLangName, testJourney, type Exposure, type LanguageDashboard, type PhraseState,
 } from './nativeVoice';
+import { COMPANY } from './legal';
 
 type Engine = { id: string; lang: string; kind: 'ASR' | 'TTS'; provider: string; model: string; endpointEnv: string; keyEnv: string; licence: string; commercialRightsVerified: boolean; rightsEvidence: string; verifiedByName: string; verifiedAt: string | null; enabled: boolean; secretsPresent: boolean };
 type Overview = { version: string; consentVersion: string; canManageEngines: boolean; dashboard: LanguageDashboard[]; engines: Engine[] };
 type Speaker = { id: string; pseudonym: string; dialect: string; region: string; consentDate: string; consentMethod: keyof typeof CONSENT_METHODS; consentVersion: string; consent: { record: boolean; store: boolean; playApp: boolean; whatsapp: boolean; commercial: boolean; training: boolean }; rightsType: keyof typeof RIGHTS_TYPES; rightsHolder: string; remuneration: string; hasEvidence: boolean; collectedByName: string; withdrawnAt: string | null; withdrawalReason: string | null };
 type Recording = { id: string; speakerId: string; speaker: string; mime: string; durationMs: number | null; sizeBytes: number; source: 'MOBILE' | 'IMPORT'; uploadedByName: string; createdAt: string; purgedAt: string | null; phraseRevision: number };
 type Validation = { decision: keyof typeof VALIDATION_DECISIONS; reviewer_profile: keyof typeof REVIEWER_PROFILES; reviewed_by_name: string; comment: string; created_at: string; phrase_revision: number; recording_id: string };
-type Phrase = { id: string; intent: string; role: keyof typeof PHRASE_ROLES; dialect: string; transcription: string; translationFr: string; notes: string; revision: number; retiredAt: string | null; createdByName: string; state: PhraseState; usableInApp: boolean; usableOnWhatsapp: boolean; blocker: string | null; currentRecordingId: string | null; recordings: Recording[]; validations: Validation[] };
+type Phrase = { id: string; intent: string; role: keyof typeof PHRASE_ROLES; dialect: string; transcription: string; translationFr: string; notes: string; revision: number; retiredAt: string | null; createdByName: string; state: PhraseState; usableInApp: boolean; usableOnWhatsapp: boolean; blocker: string | null; currentRecordingId: string | null; currentSpeakerId: string | null; exposure: Exposure; previewHeard: boolean; publishedAt: string | null; publishedByName: string; recordings: Recording[]; validations: Validation[] };
 type Library = { lang: string; speakers: Speaker[]; phrases: Phrase[]; events: { created_at: string; action: string; actor_name: string }[] };
 
 const when = (v: string) => new Date(v).toLocaleString(appLocale(), { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -30,7 +31,7 @@ function Dashboard({ rows, active, onPick }: { rows: LanguageDashboard[]; active
     <thead><tr><th>{L('Langue')}</th><th>{L('Voix enregistrée disponible')}</th><th>{L('Transcription disponible')}</th><th>{L('Génération vocale disponible')}</th><th>{L('Validation requise')}</th></tr></thead>
     <tbody>{rows.map(d => <tr key={d.lang} className={d.lang === active ? 'is-active' : ''}>
       <td data-label={L('Langue')}><button type="button" className="nv-link" onClick={() => onPick(d.lang)}><b>{d.name}</b></button><small className="c5-td-sub">{d.activeSpeakers} {L('locuteurs')} · {d.phrases} {L('phrases')}</small></td>
-      <td data-label={L('Voix enregistrée disponible')}><span className={`c5-badge ${d.voiceAvailable ? 'accent' : 'muted'}`}>{d.voiceAvailable ? `${L('Oui')} · ${d.playableInApp}` : L('Non')}</span><small className="c5-td-sub">{d.intentsCovered}/{d.intentsTotal} {L('intentions couvertes par Djeli')}</small></td>
+      <td data-label={L('Voix enregistrée disponible')}><span className={`c5-badge ${d.voiceAvailable ? 'accent' : 'muted'}`}>{d.voiceAvailable ? `${L('Oui')} · ${d.playableInApp} ${L('pour les clients')}` : L('Non')}</span>{d.staffPreview > 0 && <span className="c5-badge warm">{d.staffPreview} {L('en aperçu équipe')}</span>}<small className="c5-td-sub">{d.intentsCovered}/{d.intentsTotal} {L('intentions couvertes par Djeli')}</small></td>
       <td data-label={L('Transcription disponible')}><span className={`c5-badge ${d.transcriptionAvailable ? 'accent' : 'muted'}`}>{d.transcriptionAvailable ? d.asr : L('Non — aucun moteur autorisé')}</span></td>
       <td data-label={L('Génération vocale disponible')}><span className={`c5-badge ${d.generationAvailable ? 'accent' : 'muted'}`}>{d.generationAvailable ? d.tts : L('Non — aucun moteur autorisé')}</span></td>
       <td data-label={L('Validation requise')}><span className={`c5-badge ${d.validationRequired + d.changesRequested ? 'warm' : 'muted'}`}>{d.validationRequired} {L('à valider')}{d.changesRequested ? ` · ${d.changesRequested} ${L('à corriger')}` : ''}</span></td>
@@ -184,7 +185,7 @@ function ValidationForm({ phrase, onSaved }: { phrase: Phrase; onSaved: () => vo
   </div>;
 }
 
-function PhraseCard({ p, speakers, onChanged }: { p: Phrase; speakers: Speaker[]; onChanged: () => void }) {
+function PhraseCard({ p, speakers, canPublish, onChanged }: { p: Phrase; speakers: Speaker[]; canPublish: boolean; onChanged: () => void }) {
   const [edit, setEdit] = useState(false);
   const [draft, setDraft] = useState({ transcription: p.transcription, translationFr: p.translationFr, dialect: p.dialect });
   const [error, setError] = useState('');
@@ -192,7 +193,7 @@ function PhraseCard({ p, speakers, onChanged }: { p: Phrase; speakers: Speaker[]
   const retire = async () => { const reason = prompt(L('Motif du retrait de la phrase')); if (!reason) return; try { await request(`/v2/admin/native-voices/phrases/${p.id}/retire`, { method: 'POST', body: JSON.stringify({ reason }) }); onChanged(); } catch (e) { setError((e as Error).message); } };
   const current = p.recordings.find(r => r.id === p.currentRecordingId);
   return <div role="listitem" className="c5-fix">
-    <div className="c5-fix-head"><span className={`c5-badge ${STATE_CLASS[p.state] ?? ''}`}>{L(PHRASE_STATE_LABEL[p.state])}</span><b>{L(intentLabel(p.intent))}</b><small className="c5-td-sub">{L(PHRASE_ROLES[p.role])}{p.dialect ? ` · ${p.dialect}` : ''} · {L('révision')} {p.revision} · {p.createdByName}</small>{p.usableInApp && <span className="c5-badge accent">{L('Jouée par Djeli')}</span>}{p.usableOnWhatsapp && <span className="c5-badge accent">WhatsApp</span>}</div>
+    <div className="c5-fix-head"><span className={`c5-badge ${STATE_CLASS[p.state] ?? ''}`}>{L(PHRASE_STATE_LABEL[p.state])}</span><b>{L(intentLabel(p.intent))}</b><small className="c5-td-sub">{L(PHRASE_ROLES[p.role])}{p.dialect ? ` · ${p.dialect}` : ''} · {L('révision')} {p.revision} · {p.createdByName}</small>{p.exposure !== 'NONE' && <span className={`c5-badge ${p.exposure === 'PUBLIC' ? 'accent' : 'warm'}`}>{L(EXPOSURE_LABEL[p.exposure])}</span>}{p.usableOnWhatsapp && <span className="c5-badge accent">WhatsApp</span>}</div>
     {edit ? <div className="nv-grid">
       <label className="c5-field">{L('Transcription')}<textarea rows={2} value={draft.transcription} maxLength={500} onChange={e => setDraft({ ...draft, transcription: e.target.value })} /></label>
       <label className="c5-field">{L('Traduction française')}<textarea rows={2} value={draft.translationFr} maxLength={500} onChange={e => setDraft({ ...draft, translationFr: e.target.value })} /></label>
@@ -205,13 +206,89 @@ function PhraseCard({ p, speakers, onChanged }: { p: Phrase; speakers: Speaker[]
     {!p.retiredAt && <>
       <RecordControls phrase={p} speakers={speakers} onSaved={onChanged} />
       {current && p.state !== 'VALIDATED' && <ValidationForm phrase={p} onSaved={onChanged} />}
+      <PublishControls p={p} canPublish={canPublish} onChanged={onChanged} />
       <div className="c5-fix-actions">{!edit && <button type="button" className="nv-link" onClick={() => setEdit(true)}>{L('Modifier le texte')}</button>}<button type="button" className="nv-link" onClick={() => void retire()}>{L('Retirer la phrase')}</button></div>
     </>}
     {error && <p role="alert" className="one-r-error">{error}</p>}
   </div>;
 }
 
-function LanguageLibrary({ lang, consentVersion, onChanged }: { lang: string; consentVersion: string; onChanged: () => void }) {
+/** Formulaire vierge à imprimer : rempli et signé par le locuteur, puis joint comme preuve. Aucune donnée pré-remplie. */
+function printConsentForm(lang: string, version: string) {
+  const w = window.open('', '_blank', 'width=820,height=1000');
+  if (!w) return;
+  const esc = (v: string) => v.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+  const rows = CONSENT_FORM_AUTHORISATIONS.map(([, label]) => `<tr><td>${esc(label)}</td><td class="b">☐ Oui</td><td class="b">☐ Non</td></tr>`).join('');
+  w.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Consentement voix · ${esc(nativeLangName(lang))}</title><style>
+    body{font:14px/1.5 system-ui,sans-serif;margin:2rem;color:#111}h1{font-size:1.25rem;margin:0 0 .25rem}small{color:#555}
+    table{width:100%;border-collapse:collapse;margin:.75rem 0}td{border:1px solid #999;padding:.45rem}.b{width:5.5rem;text-align:center}
+    .l{border-bottom:1px solid #999;height:1.6rem;margin:.2rem 0 .7rem}p{margin:.45rem 0}@media print{button{display:none}}
+  </style></head><body>
+  <h1>Consentement à l’enregistrement de ma voix</h1><small>${esc(COMPANY.name)} · Sankofa One · Djeli IA · Voix natives · version ${esc(version)} · langue : ${esc(nativeLangName(lang))}</small>
+  <p>Ce texte m’a été lu ou expliqué dans ma langue. Je suis majeur(e). J’accepte librement que ma voix soit enregistrée pour que Djeli, l’assistant de Sankofa One, fasse entendre des phrases dans ma langue.</p>
+  <p>Je choisis ci-dessous chaque autorisation, une par une :</p>
+  <table>${rows}</table>
+  <p>Je peux retirer mon consentement à tout moment en contactant ${esc(COMPANY.name)} (WhatsApp ${esc(COMPANY.whatsappNumber)}). Le retrait est définitif : mes enregistrements sont alors effacés et ne sont plus jamais joués.</p>
+  <p>Pseudonyme utilisé dans Sankofa One (pas forcément mon vrai nom) :</p><div class="l"></div>
+  <p>Variante parlée / région ou village :</p><div class="l"></div>
+  <p>Type de droits accordés (cession, licence non exclusive, licence exclusive) et titulaire :</p><div class="l"></div>
+  <p>Rémunération ou contrepartie éventuelle :</p><div class="l"></div>
+  <p>Date et lieu :</p><div class="l"></div>
+  <p>Signature ou empreinte du locuteur :</p><div class="l" style="height:3rem"></div>
+  <p>Nom et signature de la personne qui recueille le consentement :</p><div class="l" style="height:3rem"></div>
+  <button onclick="print()">Imprimer</button></body></html>`);
+  w.document.close();
+}
+
+function TestJourney({ lib, consentVersion }: { lib: Library; consentVersion: string }) {
+  const j = testJourney({
+    speakers: lib.speakers.map(x => ({ id: x.id, withdrawnAt: x.withdrawnAt, hasEvidence: x.hasEvidence, consent: { playApp: x.consent.playApp, commercial: x.consent.commercial } })),
+    phrases: lib.phrases.map(p => ({ id: p.id, role: p.role, retiredAt: p.retiredAt, state: p.state, currentRecordingId: p.currentRecordingId, currentSpeakerId: p.currentSpeakerId, exposure: p.exposure, previewHeard: p.previewHeard })),
+  });
+  return <section className="c5-panel nv-journey" aria-label={L('Parcours de test')}>
+    <div className="nv-head"><h3 className="c5-panel-title">{L('Parcours de test : une vraie voix, de l’accord à Djeli')}</h3>
+      <div className="c5-fix-actions">
+        <button type="button" className="c5-btn small secondary" onClick={() => printConsentForm(lib.lang, consentVersion)}><Printer size={14} />{L('Formulaire de consentement à imprimer')}</button>
+        <a className="c5-btn small secondary" href={`/djeli?country=CI&lang=${lib.lang}`} target="_blank" rel="noopener"><ExternalLink size={14} />{L('Ouvrir Djeli dans cette langue')}</a>
+      </div>
+    </div>
+    <ol className="nv-steps">{j.steps.map(st => <li key={st.id} className={st.done ? 'done' : st.id === j.next ? 'now' : ''}>
+      {st.done ? <Check size={16} aria-hidden /> : <CircleDashed size={16} aria-hidden />}
+      <div><b>{L(st.label)}</b><small className="c5-td-sub">{L(st.hint)}</small></div>
+      <span className={`c5-badge ${st.done ? 'accent' : 'muted'}`}>{st.done ? L('Fait') : st.id === j.next ? L('À faire maintenant') : L('À faire')}</span>
+    </li>)}</ol>
+    <details><summary>{L('Avant la séance d’enregistrement')}</summary><ul className="nv-rules">
+      <li>{L('Le locuteur est présent, majeur, et parle cette langue depuis l’enfance.')}</li>
+      <li>{L('Imprime le formulaire, lis-le ou fais-le traduire oralement, laisse le locuteur cocher chaque case lui-même, puis photographie la page signée.')}</li>
+      <li>{L('La transcription et la traduction française sont écrites par le locuteur ou par le linguiste, jamais par une IA ou un traducteur automatique.')}</li>
+      <li>{L('La validation est faite par une autre personne, locutrice native ou linguiste, avec son propre compte administrateur Côte d’Ivoire. Un deuxième compte de la même personne ne compte pas.')}</li>
+      <li>{L('Tant qu’elle n’est pas ouverte aux clients, la voix validée n’est jouée qu’aux comptes de l’équipe dans Djeli.')}</li>
+      <li>{L('Si le locuteur change d’avis, retire son consentement : ses enregistrements sont effacés et ne sont plus joués.')}</li>
+    </ul></details>
+  </section>;
+}
+
+function PublishControls({ p, canPublish, onChanged }: { p: Phrase; canPublish: boolean; onChanged: () => void }) {
+  const [heard, setHeard] = useState(false);
+  const [reason, setReason] = useState('');
+  const [error, setError] = useState('');
+  const call = async (path: string, body: object) => { setError(''); try { await request(`/v2/admin/native-voices/phrases/${p.id}/${path}`, { method: 'POST', body: JSON.stringify(body) }); onChanged(); } catch (e) { setError((e as Error).message); } };
+  if (p.exposure === 'NONE') return null;
+  return <div className="nv-validate">
+    <small className="c5-td-sub">{L(EXPOSURE_LABEL[p.exposure])}{p.exposure === 'PUBLIC' && p.publishedAt ? ` · ${p.publishedByName} · ${when(p.publishedAt)}` : ''}{p.exposure === 'STAFF_PREVIEW' ? ` · ${p.previewHeard ? L('écoutée dans Djeli par l’équipe') : L('pas encore écoutée dans Djeli')}` : ''}</small>
+    {p.exposure === 'STAFF_PREVIEW' && canPublish && <div className="c5-fix-actions">
+      <label className="c5-td-sub"><input type="checkbox" checked={heard} onChange={e => setHeard(e.target.checked)} /> {L('J’ai écouté cette voix dans Djeli et elle peut être jouée aux clients')}</label>
+      <button type="button" className="c5-btn small" disabled={!heard} onClick={() => void call('publish', { confirmListened: true })}><Check size={14} />{L('Ouvrir aux clients')}</button>
+    </div>}
+    {p.exposure === 'PUBLIC' && <div className="c5-fix-actions">
+      <input value={reason} onChange={e => setReason(e.target.value)} maxLength={500} placeholder={L('Motif')} aria-label={L('Motif du retour en aperçu')} />
+      <button type="button" className="c5-btn small secondary" disabled={reason.trim().length < 3} onClick={() => void call('unpublish', { reason })}>{L('Remettre en aperçu équipe')}</button>
+    </div>}
+    {error && <p role="alert" className="one-r-error">{error}</p>}
+  </div>;
+}
+
+function LanguageLibrary({ lang, consentVersion, canPublish, onChanged }: { lang: string; consentVersion: string; canPublish: boolean; onChanged: () => void }) {
   const [lib, setLib] = useState<Library | null>(null);
   const [error, setError] = useState('');
   const [intent, setIntent] = useState('');
@@ -222,6 +299,7 @@ function LanguageLibrary({ lang, consentVersion, onChanged }: { lang: string; co
   if (!lib) return <p className="c5-note"><LoaderCircle size={14} className="animate-spin" /> {L('Chargement…')}</p>;
   const list = lib.phrases.filter(p => !p.retiredAt && (!intent || p.intent === intent));
   return <>
+    <TestJourney lib={lib} consentVersion={consentVersion} />
     <section className="c5-panel"><h3 className="c5-panel-title">{L('Locuteurs et consentements')} · {lib.speakers.length}</h3>
       {lib.speakers.length ? <div role="list" className="c5-fix-list">{lib.speakers.map(s => <SpeakerRow key={s.id} s={s} onChanged={changed} />)}</div> : <p className="c5-note">{L('Aucun locuteur enregistré pour cette langue.')}</p>}
     </section>
@@ -229,7 +307,7 @@ function LanguageLibrary({ lang, consentVersion, onChanged }: { lang: string; co
     <PhraseForm lang={lang} onSaved={changed} />
     <section className="c5-panel"><div className="nv-head"><h3 className="c5-panel-title">{L('Phrases')} · {list.length}</h3>
       <select value={intent} onChange={e => setIntent(e.target.value)} aria-label={L('Filtrer par intention')}><option value="">{L('Toutes les intentions')}</option>{VOICE_INTENTS.map(i => <option key={i.id} value={i.id}>{L(i.label)}</option>)}</select></div>
-      {list.length ? <div role="list" className="c5-fix-list">{list.map(p => <PhraseCard key={p.id} p={p} speakers={lib.speakers} onChanged={changed} />)}</div> : <p className="c5-note">{L('Aucune phrase pour le moment.')}</p>}
+      {list.length ? <div role="list" className="c5-fix-list">{list.map(p => <PhraseCard key={p.id} p={p} speakers={lib.speakers} canPublish={canPublish} onChanged={changed} />)}</div> : <p className="c5-note">{L('Aucune phrase pour le moment.')}</p>}
     </section>
     {lib.events.length > 0 && <details className="c5-panel"><summary>{L('Journal')} · {lib.events.length}</summary><table className="c5-usage"><tbody>{lib.events.map((e, i) => <tr key={i}><td>{when(e.created_at)}</td><td>{e.action}</td><td>{e.actor_name}</td></tr>)}</tbody></table></details>}
   </>;
@@ -274,7 +352,7 @@ export function AdminNativeVoices() {
       <Dashboard rows={data.dashboard} active={lang} onPick={setLang} />
     </section>
     <div className="c5-auth-tabs" role="tablist" aria-label={L('Bibliothèques')}>{NATIVE_LANGS.map(l => <button key={l.code} role="tab" aria-selected={lang === l.code} className={lang === l.code ? 'on' : ''} onClick={() => setLang(l.code)}>{l.name}</button>)}</div>
-    <LanguageLibrary key={lang} lang={lang} consentVersion={data.consentVersion} onChanged={() => void load()} />
+    <LanguageLibrary key={lang} lang={lang} consentVersion={data.consentVersion} canPublish={data.canManageEngines} onChanged={() => void load()} />
     {data.canManageEngines && <EnginesPanel engines={data.engines} onSaved={() => void load()} />}
   </div>;
 }

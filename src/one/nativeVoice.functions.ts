@@ -8,18 +8,23 @@ const LANG = z.string().regex(/^[a-z]{2,3}$/);
 export const nativeVoiceCatalog = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => z.object({ lang: LANG }).parse(d))
-  .handler(async ({ data }) => {
-    const [{ supabaseAdmin }, { djeliCatalog }] = await Promise.all([import('@/integrations/supabase/client.server'), import('./nativeVoice.server')]);
-    try { const c = await djeliCatalog(supabaseAdmin as never, data.lang); return { caps: c.caps, phrases: c.phrases.map(({ recordingId: _r, ...p }) => p) }; }
+  .handler(async ({ data, context }) => {
+    const [{ supabaseAdmin }, { djeliCatalog }, { voicePreviewStaff }] = await Promise.all([import('@/integrations/supabase/client.server'), import('./nativeVoice.server'), import('./nativeVoiceAccess.server')]);
+    try {
+      const { isNativeLang } = await import('./nativeVoice');
+      const staff = isNativeLang(data.lang) ? await voicePreviewStaff(context as never) : null;
+      const c = await djeliCatalog(supabaseAdmin as never, data.lang, undefined, Boolean(staff));
+      return { caps: c.caps, phrases: c.phrases.map(({ recordingId: _r, ...p }) => p) };
+    }
     catch (e) { console.error('native catalog', (e as Error).message); return { caps: { asr: false, tts: false, clips: 0 }, phrases: [] }; }
   });
 
 export const nativeVoiceClip = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => z.object({ phraseId: z.string().uuid() }).parse(d))
-  .handler(async ({ data }) => {
-    const [{ supabaseAdmin }, { djeliClip }] = await Promise.all([import('@/integrations/supabase/client.server'), import('./nativeVoice.server')]);
-    try { const c = await djeliClip(supabaseAdmin as never, data.phraseId); return c ? { ok: true as const, url: c.url } : { ok: false as const, url: '' }; }
+  .handler(async ({ data, context }) => {
+    const [{ supabaseAdmin }, { djeliClip }, { voicePreviewStaff }] = await Promise.all([import('@/integrations/supabase/client.server'), import('./nativeVoice.server'), import('./nativeVoiceAccess.server')]);
+    try { const c = await djeliClip(supabaseAdmin as never, data.phraseId, await voicePreviewStaff(context as never)); return c ? { ok: true as const, url: c.url } : { ok: false as const, url: '' }; }
     catch (e) { console.error('native clip', (e as Error).message); return { ok: false as const, url: '' }; }
   });
 

@@ -1882,6 +1882,7 @@ export type Database = {
       }
       native_voice_phrases: {
         Row: {
+          audience: string
           country: string
           created_at: string
           created_by: string
@@ -1891,6 +1892,11 @@ export type Database = {
           intent: string
           lang: string
           notes: string
+          published_at: string | null
+          published_by: string | null
+          published_by_name: string
+          published_recording_id: string | null
+          published_revision: number | null
           retired_at: string | null
           revision: number
           role: string
@@ -1899,6 +1905,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          audience?: string
           country?: string
           created_at?: string
           created_by: string
@@ -1908,6 +1915,11 @@ export type Database = {
           intent: string
           lang: string
           notes?: string
+          published_at?: string | null
+          published_by?: string | null
+          published_by_name?: string
+          published_recording_id?: string | null
+          published_revision?: number | null
           retired_at?: string | null
           revision?: number
           role: string
@@ -1916,6 +1928,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          audience?: string
           country?: string
           created_at?: string
           created_by?: string
@@ -1925,6 +1938,11 @@ export type Database = {
           intent?: string
           lang?: string
           notes?: string
+          published_at?: string | null
+          published_by?: string | null
+          published_by_name?: string
+          published_recording_id?: string | null
+          published_revision?: number | null
           retired_at?: string | null
           revision?: number
           role?: string
@@ -1932,7 +1950,15 @@ export type Database = {
           translation_fr?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "native_voice_phrases_published_recording_id_fkey"
+            columns: ["published_recording_id"]
+            isOneToOne: false
+            referencedRelation: "native_voice_recordings"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       native_voice_recordings: {
         Row: {
