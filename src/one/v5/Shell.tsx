@@ -98,7 +98,6 @@ export function C5Shell({ active, country, onNav, lang, setLang, children, staff
     { id: 'djeli', label: djeliName, icon: Sparkles },
     { id: 'dossiers', label: L('Mes dossiers'), icon: FolderOpen },
   ];
-  if (partner) items.push({ id: 'partner', label: L('Espace partenaire'), icon: Handshake });
   if (staff) items.push({ id: 'backoffice', label: L('Back-office'), icon: MonitorCog });
   // V3.1 mobile bar: Accueil, Dossiers, « + » Créer au centre, assistant, profil.
   const bottom: { id: C5Nav; label: string; icon: typeof Home; plus?: boolean }[] = [
@@ -134,7 +133,10 @@ export function C5Shell({ active, country, onNav, lang, setLang, children, staff
         {business}
         {items.map(n => <button key={n.id} className={`c5-link ${active === n.id ? 'active' : ''}`} aria-current={active === n.id ? 'page' : undefined} onClick={() => go(n.id)}><n.icon size={17} />{n.label}{n.id === 'dossiers' && documentsCount ? <span className="c5-count">{documentsCount}</span> : null}</button>)}
         <div className="c5-side-sep" aria-hidden />
-        {PAGE_LINKS.map(n => <a key={n.id} href={n.href} className={`c5-link ${active === n.id ? 'active' : ''}`} aria-current={active === n.id ? 'page' : undefined}><n.icon size={17} />{L(n.label)}</a>)}
+        {/* « Devenir partenaire » becomes « Espace partenaire » once the partner access is approved (one entry, never two). */}
+        {PAGE_LINKS.map(n => n.id === 'partners' && partner
+          ? <button key={n.id} className={`c5-link ${active === 'partner' ? 'active' : ''}`} aria-current={active === 'partner' ? 'page' : undefined} onClick={() => go('partner')}><n.icon size={17} />{L('Espace partenaire')}</button>
+          : <a key={n.id} href={n.href} className={`c5-link ${active === n.id ? 'active' : ''}`} aria-current={active === n.id ? 'page' : undefined}><n.icon size={17} />{L(n.label)}</a>)}
         <div className="c5-side-bottom">
           <button className={`c5-link ${active === 'settings' ? 'active' : ''}`} onClick={() => go('settings')}><Settings size={17} />{L('Aide / paramètres')}</button>
         </div>
