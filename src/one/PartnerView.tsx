@@ -11,6 +11,8 @@ import { PartnerBatches } from './PartnerBatches';
 import { FEATURES } from './featureFlags';
 
 import { PROFESSION_LABELS } from './partnerProfessions';
+import { APPOINTMENT_PROFESSIONS } from './appointments';
+import { PartnerTravel } from './TravelRequests';
 import { CountrySearchSelect } from './CountrySearchSelect';
 export { PROFESSION_LABELS };
 
@@ -31,7 +33,7 @@ export function PartnerView({ onCreateClient, onOpenClient }: { onCreateClient: 
   }
   if (app === undefined) return <p><LoaderCircle className="animate-spin" size={18} /> Chargement…</p>;
   if (app && !editing) {
-    if (app.status === 'APPROVED') return <>{onOpenClient && ['expert_comptable', 'cabinet_gestion'].includes(app.profession) && <PartnerPortfolio onOpen={onOpenClient} />}{FEATURES.partner_batch_v51 && <PartnerBatches />}{app.profession !== 'marketplace' && <PartnerAppointments />}<PartnerServices /><PartnerApi country={app.country} /><section className="one-panel pv-box">
+    if (app.status === 'APPROVED') return <>{onOpenClient && ['expert_comptable', 'cabinet_gestion'].includes(app.profession) && <PartnerPortfolio onOpen={onOpenClient} />}{FEATURES.partner_batch_v51 && <PartnerBatches />}{(APPOINTMENT_PROFESSIONS as readonly string[]).includes(app.profession) && <PartnerAppointments />}{app.profession === 'agence_voyage' && <PartnerTravel country={app.country} />}<PartnerServices /><PartnerApi country={app.country} /><section className="one-panel pv-box">
       <h3><BadgeCheck size={22} /> Accès partenaire actif</h3>
       <p>{PROFESSION_LABELS[app.profession]} · {app.organization} · {COUNTRIES.find(c => c.code === app.country)?.name}</p>
       <p>Tu peux créer et suivre les entreprises de tes clients. Chaque entreprise a son propre coffre, son parcours de formalisation et son journal d’activité ; tu les retrouves dans le sélecteur « Mon entreprise » en haut du menu.</p>
@@ -48,7 +50,7 @@ export function PartnerView({ onCreateClient, onOpenClient }: { onCreateClient: 
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setForm({ ...form, [k]: e.target.value });
   return <form className="one-panel pv-box pv-form" onSubmit={submit}>
     <h3>Demander l’accès partenaire</h3>
-    <p>Notaires, avocats, conseillers juridiques agréés, commissaires de justice, experts-comptables, cabinets de gestion agréés, marketplaces et courtiers en assurance.</p>
+    <p>Notaires, avocats, conseillers juridiques agréés, commissaires de justice, experts-comptables, cabinets de gestion agréés, marketplaces, courtiers en assurance, banques, agences de voyages, FENACCI et UCCI.</p>
     <label>Profession<select value={form.profession} onChange={set('profession')}>{Object.entries(PROFESSION_LABELS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
     <label>Cabinet ou entreprise<input required minLength={2} maxLength={160} value={form.organization} onChange={set('organization')} /></label>
     <label>Pays d’exercice<CountrySearchSelect kind="operating" label="Pays d’exercice" value={form.country} onChange={country => setForm({ ...form, country })} /></label>

@@ -10,6 +10,7 @@ export const NATIVE_LANGS = [
   { code: 'bet', name: 'Bété' },
   { code: 'any', name: 'Agni' },
   { code: 'bci', name: 'Baoulé' },
+  { code: 'dyu', name: 'Dioula' },
 ] as const;
 export type NativeLang = (typeof NATIVE_LANGS)[number]['code'];
 export const NATIVE_COUNTRY = 'CI';
@@ -44,6 +45,9 @@ export const PHRASE_ROLES = { DJELI: 'Djeli parle', USER: 'Le client dit' } as c
 export type PhraseRole = keyof typeof PHRASE_ROLES;
 export const RIGHTS_TYPES = { CESSION: 'Cession des droits', LICENCE_NON_EXCLUSIVE: 'Licence non exclusive', LICENCE_EXCLUSIVE: 'Licence exclusive' } as const;
 export const CONSENT_METHODS = { FORM_SIGNED: 'Formulaire signé', ORAL_RECORDED: 'Consentement oral enregistré' } as const;
+/** Libellés d'affichage, y compris les contributeurs d'un corpus public (jamais saisissables à la main). */
+export const CONSENT_METHOD_LABEL: Record<string, string> = { ...CONSENT_METHODS, PUBLIC_LICENCE: 'Licence publique du corpus (CC0)' };
+export const RIGHTS_LABEL: Record<string, string> = { ...RIGHTS_TYPES, CC0: 'Domaine public (CC0)' };
 export const REVIEWER_PROFILES = { LOCUTEUR_NATIF: 'Locuteur natif', LINGUISTE: 'Linguiste' } as const;
 export const VALIDATION_DECISIONS = { APPROVED: 'Validée', CHANGES_REQUESTED: 'À corriger', REJECTED: 'Refusée' } as const;
 export type ValidationDecision = keyof typeof VALIDATION_DECISIONS;

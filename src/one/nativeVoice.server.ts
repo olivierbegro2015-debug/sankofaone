@@ -331,5 +331,6 @@ export async function nativeVoiceAdmin(db: Db, scope: Scope, actor: Actor, metho
   if (method === 'POST' && a === 'phrases' && x && y === 'publish') return publishPhrase(db, scope, actor, x, b);
   if (method === 'POST' && a === 'phrases' && x && y === 'unpublish') return unpublishPhrase(db, scope, actor, x, b);
   if (method === 'POST' && a === 'engines') return saveEngine(db, scope, actor, b);
+  if (a === 'corpus') { const { voiceCorpusAdmin } = await import('./voiceCorpus.server'); return voiceCorpusAdmin(db, scope, actor, method, parts.slice(1), body); }
   return fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
 }

@@ -1,3 +1,13 @@
+## 14 novembre (soir) — demandes d'Olivier en cours
+- [x] Partenaires : banques, agences de voyages, FENACCI, UCCI.
+- [x] Gérer : demande de billet d'avion pour une mission via une agence de voyages partenaire.
+- [x] Preuve que les documents de création automatisés sont visibles par l'admin et les personnes habilitées.
+- [x] Retirer « CI QUOTE » partout.
+- [x] Sixième bibliothèque dioula : 171 clips Common Voice importés (hors Djeli), écran de sélection et traduction par un locuteur natif.
+- [ ] Dioula : sélection et traduction des 171 clips — attend un locuteur natif avec un compte administrateur Côte d'Ivoire, puis une autre personne pour valider.
+- [ ] Billets d'avion : commission Sankofa éventuelle — attend la décision d'Olivier (aujourd'hui aucune).
+- [ ] Billets d'avion : premier essai réel — attend une agence de voyages partenaire validée.
+
 ## 14 novembre (soir) — parcours de test des voix natives
 - [x] Parcours de test guidé dans « Voix natives » (7 étapes calculées sur les vraies données), formulaire de consentement vierge à imprimer, aperçu réservé à l'équipe dans Djeli, ouverture aux clients par l'administration globale après preuve + écoute.
 - [ ] Première vraie séance : un locuteur natif consentant et une autre personne pour valider (en attente de l'équipe).

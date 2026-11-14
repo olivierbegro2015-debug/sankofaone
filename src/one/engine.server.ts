@@ -394,7 +394,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       return partnerApi(db, actor.id, method, parts[2], parts[3], method === 'GET' ? {} : object(body));
     }
     if (parts[0] === 'partner') {
-      const PROFESSIONS = ['notaire', 'avocat', 'conseiller_juridique', 'commissaire_justice', 'expert_comptable', 'cabinet_gestion', 'marketplace', 'courtier_assurance'];
+      const PROFESSIONS = ['notaire', 'avocat', 'conseiller_juridique', 'commissaire_justice', 'expert_comptable', 'cabinet_gestion', 'marketplace', 'courtier_assurance', 'banque', 'agence_voyage', 'fenacci', 'ucci'];
       const shape = (r: Row | null) => r ? { id: r.id, profession: r.profession, organization: r.organization, country: r.country, registrationNumber: r.registration_number, phone: r.phone, message: r.message, status: r.status, reviewNote: r.review_note, reviewedAt: r.reviewed_at, createdAt: r.created_at } : null;
       if (parts[1] === 'me' && method === 'GET') return shape(await q(db.from('partner_applications').select('*').eq('user_id', actor.id).maybeSingle()) as Row | null);
       if (parts[1] === 'services' || parts[1] === 'orders') {
@@ -428,6 +428,49 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
             await notifyOwners(rows[0].business_id, to === 'ACCEPTED' ? 'Commande acceptée' : 'Prestation livrée', `« ${rows[0].title} » : ${to === 'ACCEPTED' ? 'l’expert a accepté ta commande.' : 'l’expert indique avoir livré la prestation.'}`, { type: 'order_update', params: [rows[0].title, to === 'ACCEPTED' ? 'acceptée' : 'livrée'], key: `${rows[0].id}:${to}` });
             return toOrder(rows[0]);
           }
+        }
+        fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
+      }
+      if (parts[1] === 'travel') {
+        const T = await import('./travel');
+        const me = await q(db.from('partner_applications').select('status, profession, country, organization').eq('user_id', actor.id).maybeSingle()) as Row | null;
+        if (!T.isActiveAgency(me)) fail(403, 'FORBIDDEN', 'Réservé aux agences de voyages partenaires validées.');
+        const today = new Date().toISOString().slice(0, 10);
+        const view = async (rows: Row[]) => {
+          const ids = [...new Set(rows.filter(r => r.agency_user_id === actor.id && ['ACCEPTED', 'TICKETED'].includes(r.status)).map(r => r.requested_by as string))];
+          const people = ids.length ? await q(db.from('profiles').select('id, name, email, phone').in('id', ids)) as Row[] : [];
+          return rows.map(r => { const mine = r.agency_user_id === actor.id && ['ACCEPTED', 'TICKETED'].includes(r.status); const p = mine ? people.find(x => x.id === r.requested_by) : null;
+            return { id: r.id, businessName: r.businesses?.name ?? null, businessCity: r.businesses?.city ?? null, origin: r.origin, destination: r.destination, departDate: r.depart_date, returnDate: r.return_date, travelers: r.travelers, cabin: r.cabin, flexible: r.flexible, purpose: r.purpose, status: r.status, quote: r.quote_amount && r.agency_user_id === actor.id ? { amount: Number(r.quote_amount), currency: r.quote_currency, validUntil: r.quote_valid_until, note: r.quote_note } : null, ticketReference: r.ticket_reference, revision: r.revision, createdAt: r.created_at,
+              contact: mine ? { travelerNames: r.traveler_names, name: p?.name ?? r.requested_by_name, email: p?.email ?? null, phone: p?.phone ?? null } : null }; });
+        };
+        if (!parts[2] && method === 'GET') {
+          const [open, mine] = await Promise.all([
+            q(db.from('travel_requests').select('*, businesses(name, city)').eq('status', 'REQUESTED').eq('country', me!.country).gte('depart_date', today).order('depart_date').limit(50)) as Promise<Row[]>,
+            q(db.from('travel_requests').select('*, businesses(name, city)').eq('agency_user_id', actor.id).order('updated_at', { ascending: false }).limit(50)) as Promise<Row[]>,
+          ]);
+          return { open: await view(open), mine: await view(mine) };
+        }
+        if (parts[2] && (parts[3] === 'quote' || parts[3] === 'ticket') && method === 'POST') {
+          const cur = await q(db.from('travel_requests').select('*').eq('id', parts[2]).maybeSingle()) as Row | null;
+          if (!cur) fail(404, 'NOT_FOUND', 'Demande introuvable.');
+          const o = object(body);
+          if (Number(o.revision) !== cur!.revision) fail(409, 'STALE', 'La demande a changé entre-temps : recharge la page.');
+          let patch: Record<string, unknown>;
+          if (parts[3] === 'quote') {
+            if (!T.canQuote(me, cur!, actor.id)) fail(409, 'NOT_AVAILABLE', 'Cette demande n’est plus disponible pour ton agence.');
+            const amount = Number(o.amount), currency = String(o.currency ?? '').toUpperCase();
+            const err = T.travelQuoteError({ amount, currency, validUntil: o.validUntil, note: o.note }, today, cur!.depart_date); if (err) fail(400, 'INVALID_INPUT', err);
+            patch = { status: 'QUOTED', agency_user_id: actor.id, agency_name: me!.organization, quote_amount: amount, quote_currency: currency, quote_valid_until: o.validUntil, quote_note: o.note ? text(o.note, 'Message', 1000) : null };
+          } else {
+            if (!T.canTicket(cur!, actor.id)) fail(409, 'INVALID_STATE', 'Le billet ne peut être indiqué qu’après l’acceptation de ton devis.');
+            const err = T.ticketReferenceError(o.reference); if (err) fail(400, 'INVALID_INPUT', err);
+            patch = { status: 'TICKETED', ticket_reference: String(o.reference).trim().toUpperCase() };
+          }
+          const rows = await q(db.from('travel_requests').update({ ...patch, revision: cur!.revision + 1, updated_at: now() }).eq('id', cur!.id).eq('revision', cur!.revision).select('*')) as Row[];
+          if (!rows.length) fail(409, 'STALE', 'Une autre agence vient de répondre ou la demande a changé.');
+          await audit(cur!.business_id, parts[3] === 'quote' ? 'TRAVEL_QUOTED' : 'TRAVEL_TICKETED', cur!.id);
+          await notifyOwners(cur!.business_id, parts[3] === 'quote' ? 'Devis de billet reçu' : 'Billet émis', parts[3] === 'quote' ? `${me!.organization} propose ${Number(rows[0].quote_amount).toLocaleString('fr-FR')} ${rows[0].quote_currency} pour ${cur!.origin} → ${cur!.destination}.` : `${me!.organization} a émis ton billet ${cur!.origin} → ${cur!.destination} (référence ${rows[0].ticket_reference}).`);
+          return { ok: true };
         }
         fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
       }
@@ -536,6 +579,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         if (!PROFESSIONS.includes(profession)) fail(400, 'INVALID_INPUT', 'Profession non prise en charge.');
         const country = String(b.country ?? '').toUpperCase();
         if (!countryPack(country)) fail(400, 'INVALID_INPUT', 'Pays invalide.');
+        if ((profession === 'fenacci' || profession === 'ucci') && country !== 'CI') fail(400, 'INVALID_INPUT', 'La FENACCI et l’UCCI exercent en Côte d’Ivoire : choisis la Côte d’Ivoire.');
         const existing = await q(db.from('partner_applications').select('status').eq('user_id', actor.id).maybeSingle()) as Row | null;
         if (existing?.status === 'APPROVED') fail(409, 'ALREADY_APPROVED', 'Ton accès partenaire est déjà actif.');
         const row = { user_id: actor.id, profession, country, organization: text(b.organization, 'Cabinet ou entreprise', 160), registration_number: text(b.registrationNumber, 'Numéro d’inscription ou d’agrément', 80), phone: text(b.phone, 'Téléphone', 30), message: b.message ? text(b.message, 'Message', 1000, false) : null, status: 'PENDING', review_note: null, reviewed_by: null, reviewed_at: null, updated_at: now() };
@@ -1484,6 +1528,38 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       const pays = await q(db.from('payments').select('product,status,created_at').in('product', ['TPE', 'PME']).eq('status', 'PAID').eq('business_id', bid)) as { product: string; status: string; created_at: string }[];
       if (!moduleAllowed(activePlan(pays), module)) fail(402, 'SUBSCRIPTION_REQUIRED', module === 'manage' ? 'Abonne-toi (TPE 5 000 FCFA ou PME 15 000 FCFA) pour utiliser Gérer.' : 'Ce module est inclus dans l’abonnement PME à 15 000 FCFA.');
     };
+    if (a === 'travel') {
+      const T = await import('./travel');
+      const today = new Date().toISOString().slice(0, 10);
+      const view = (r: Row) => ({ id: r.id, origin: r.origin, destination: r.destination, departDate: r.depart_date, returnDate: r.return_date, travelers: r.travelers, travelerNames: r.traveler_names, cabin: r.cabin, flexible: r.flexible, purpose: r.purpose, status: r.status, agencyName: r.agency_name, quote: r.quote_amount ? { amount: Number(r.quote_amount), currency: r.quote_currency, validUntil: r.quote_valid_until, note: r.quote_note } : null, ticketReference: r.ticket_reference, revision: r.revision, createdAt: r.created_at });
+      if (!b2 && method === 'GET') return (await q(db.from('travel_requests').select('*').eq('business_id', bid).order('created_at', { ascending: false }).limit(50)) as Row[]).map(view);
+      owner(business);
+      await requirePlan('travel');
+      if (!b2 && method === 'POST') {
+        const o = object(body);
+        const input = { origin: o.origin, destination: o.destination, departDate: o.departDate, returnDate: o.returnDate || undefined, travelers: o.travelers, travelerNames: o.travelerNames, cabin: o.cabin, flexible: o.flexible ?? false, purpose: o.purpose };
+        const err = T.travelRequestError(input, today); if (err) fail(400, 'INVALID_INPUT', err);
+        const row = await q(db.from('travel_requests').insert({ business_id: bid, requested_by: actor.id, requested_by_name: actor.name, country: business.country, origin: String(o.origin).trim(), destination: String(o.destination).trim(), depart_date: o.departDate, return_date: input.returnDate ?? null, travelers: o.travelers, traveler_names: String(o.travelerNames).trim(), cabin: o.cabin, flexible: input.flexible === true, purpose: String(o.purpose).trim() }).select('*').single()) as Row;
+        await audit(bid, 'TRAVEL_REQUESTED', row.id);
+        const agencies = await q(db.from('partner_applications').select('user_id').eq('status', 'APPROVED').eq('profession', T.TRAVEL_PROFESSION).eq('country', business.country).limit(50)) as Row[];
+        if (agencies.length) { try { await notifyUsers(db, agencies.map(x => String(x.user_id)), { title: 'Nouvelle demande de billet', body: `${row.origin} → ${row.destination}, départ le ${row.depart_date} : envoie ton devis depuis ton espace partenaire.` }); } catch (e) { console.error('notify agencies', (e as Error).message); } }
+        return view(row);
+      }
+      if (b2 && (c === 'accept' || c === 'cancel') && method === 'POST') {
+        const cur = await q(db.from('travel_requests').select('*').eq('id', b2).eq('business_id', bid).maybeSingle()) as Row | null;
+        if (!cur) fail(404, 'NOT_FOUND', 'Demande introuvable.');
+        const rev = Number(object(body).revision);
+        if (rev !== cur!.revision) fail(409, 'STALE', 'La demande a changé entre-temps : recharge la page.');
+        if (c === 'accept' && !T.canAccept(cur!, today)) fail(409, 'INVALID_STATE', 'Ce devis ne peut plus être accepté (déjà traité ou expiré).');
+        if (c === 'cancel' && !T.canCancel(cur!)) fail(409, 'INVALID_STATE', 'Cette demande ne peut plus être annulée.');
+        const rows = await q(db.from('travel_requests').update({ status: c === 'accept' ? 'ACCEPTED' : 'CANCELLED', revision: cur!.revision + 1, updated_at: now() }).eq('id', cur!.id).eq('revision', cur!.revision).select('*')) as Row[];
+        if (!rows.length) fail(409, 'STALE', 'La demande a changé entre-temps : recharge la page.');
+        await audit(bid, c === 'accept' ? 'TRAVEL_QUOTE_ACCEPTED' : 'TRAVEL_CANCELLED', cur!.id);
+        if (cur!.agency_user_id) { try { await notifyUsers(db, [String(cur!.agency_user_id)], { title: c === 'accept' ? 'Devis accepté' : 'Demande de billet annulée', body: `${business.name} · ${cur!.origin} → ${cur!.destination} : ${c === 'accept' ? 'émets le billet et indique sa référence.' : 'la demande est annulée.'}` }); } catch (e) { console.error('notify agency', (e as Error).message); } }
+        return view(rows[0]);
+      }
+      fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
+    }
     if (a === 'contract-library' && !b2 && method === 'POST') {
       await requirePlan('contracts');
       const { autoActsCountry, contractAvailable } = await import('./nationalLaw');

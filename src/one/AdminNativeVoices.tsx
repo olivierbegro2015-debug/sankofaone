@@ -1,18 +1,20 @@
-// Back-office « Djeli IA → Voix natives » : 5 bibliothèques, locuteurs consentants, enregistrements, validation, moteurs.
+// Back-office « Djeli IA → Voix natives » : 6 bibliothèques, locuteurs consentants, enregistrements, validation, moteurs.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, Circle, CircleDashed, ExternalLink, FileUp, LoaderCircle, Mic, Play, Printer, Square, Upload, UserPlus, X } from 'lucide-react';
 import { L, appLocale } from './appI18n';
 import { request } from './api';
 import {
-  CONSENT_FORM_AUTHORISATIONS, CONSENT_METHODS, EXPOSURE_LABEL, NATIVE_LANGS, PHRASE_ROLES, PHRASE_STATE_LABEL, REVIEWER_PROFILES, RIGHTS_TYPES, VALIDATION_DECISIONS, VOICE_INTENTS,
+  CONSENT_FORM_AUTHORISATIONS, CONSENT_METHOD_LABEL, CONSENT_METHODS, EXPOSURE_LABEL, RIGHTS_LABEL, NATIVE_LANGS, PHRASE_ROLES, PHRASE_STATE_LABEL, REVIEWER_PROFILES, RIGHTS_TYPES, VALIDATION_DECISIONS, VOICE_INTENTS,
   audioKind, intentLabel, nativeLangName, testJourney, type Exposure, type LanguageDashboard, type PhraseState,
 } from './nativeVoice';
 import { COMPANY } from './legal';
+import { isCorpusLang } from './voiceCorpus';
+import { VoiceCorpusPanel } from './AdminVoiceCorpus';
 
 type Engine = { id: string; lang: string; kind: 'ASR' | 'TTS'; provider: string; model: string; endpointEnv: string; keyEnv: string; licence: string; commercialRightsVerified: boolean; rightsEvidence: string; verifiedByName: string; verifiedAt: string | null; enabled: boolean; secretsPresent: boolean };
 type Overview = { version: string; consentVersion: string; canManageEngines: boolean; dashboard: LanguageDashboard[]; engines: Engine[] };
-type Speaker = { id: string; pseudonym: string; dialect: string; region: string; consentDate: string; consentMethod: keyof typeof CONSENT_METHODS; consentVersion: string; consent: { record: boolean; store: boolean; playApp: boolean; whatsapp: boolean; commercial: boolean; training: boolean }; rightsType: keyof typeof RIGHTS_TYPES; rightsHolder: string; remuneration: string; hasEvidence: boolean; collectedByName: string; withdrawnAt: string | null; withdrawalReason: string | null };
-type Recording = { id: string; speakerId: string; speaker: string; mime: string; durationMs: number | null; sizeBytes: number; source: 'MOBILE' | 'IMPORT'; uploadedByName: string; createdAt: string; purgedAt: string | null; phraseRevision: number };
+type Speaker = { id: string; pseudonym: string; dialect: string; region: string; consentDate: string; consentMethod: string; consentVersion: string; consent: { record: boolean; store: boolean; playApp: boolean; whatsapp: boolean; commercial: boolean; training: boolean }; rightsType: string; rightsHolder: string; remuneration: string; hasEvidence: boolean; collectedByName: string; withdrawnAt: string | null; withdrawalReason: string | null };
+type Recording = { id: string; speakerId: string; speaker: string; mime: string; durationMs: number | null; sizeBytes: number; source: 'MOBILE' | 'IMPORT' | 'CORPUS'; uploadedByName: string; createdAt: string; purgedAt: string | null; phraseRevision: number };
 type Validation = { decision: keyof typeof VALIDATION_DECISIONS; reviewer_profile: keyof typeof REVIEWER_PROFILES; reviewed_by_name: string; comment: string; created_at: string; phrase_revision: number; recording_id: string };
 type Phrase = { id: string; intent: string; role: keyof typeof PHRASE_ROLES; dialect: string; transcription: string; translationFr: string; notes: string; revision: number; retiredAt: string | null; createdByName: string; state: PhraseState; usableInApp: boolean; usableOnWhatsapp: boolean; blocker: string | null; currentRecordingId: string | null; currentSpeakerId: string | null; exposure: Exposure; previewHeard: boolean; publishedAt: string | null; publishedByName: string; recordings: Recording[]; validations: Validation[] };
 type Library = { lang: string; speakers: Speaker[]; phrases: Phrase[]; events: { created_at: string; action: string; actor_name: string }[] };
@@ -87,7 +89,7 @@ function SpeakerRow({ s, onChanged }: { s: Speaker; onChanged: () => void }) {
   const c = s.consent;
   return <div role="listitem" className={`c5-fix ${s.withdrawnAt ? 'c5-fix-critique' : ''}`}>
     <div className="c5-fix-head"><b>{s.pseudonym}</b>{s.dialect && <span className="c5-badge">{s.dialect}</span>}{s.region && <small className="c5-td-sub">{s.region}</small>}{s.withdrawnAt && <span className="c5-badge warm">{L('Consentement retiré')}</span>}</div>
-    <small className="c5-td-sub">{L(CONSENT_METHODS[s.consentMethod])} · {s.consentDate} · {s.consentVersion} · {L(RIGHTS_TYPES[s.rightsType])} → {s.rightsHolder}{s.remuneration ? ` · ${s.remuneration}` : ''} · {L('saisi par')} {s.collectedByName}</small>
+    <small className="c5-td-sub">{L(CONSENT_METHOD_LABEL[s.consentMethod] ?? s.consentMethod)} · {s.consentDate} · {s.consentVersion} · {L(RIGHTS_LABEL[s.rightsType] ?? s.rightsType)} → {s.rightsHolder}{s.remuneration ? ` · ${s.remuneration}` : ''} · {L('saisi par')} {s.collectedByName}</small>
     <small className="c5-td-sub">{L('Application')} {yes(c.playApp)} · WhatsApp {yes(c.whatsapp)} · {L('Commercial')} {yes(c.commercial)} · {L('Entraînement')} {yes(c.training)} · {L('Preuve')} {s.hasEvidence ? <button type="button" className="nv-link" onClick={() => void request<{ url: string }>(`/v2/admin/native-voices/speakers/${s.id}/evidence`, { fresh: true }).then(r => window.open(r.url, '_blank', 'noopener'))}>{L('ouvrir')}</button> : L('non jointe')}</small>
     {s.withdrawnAt ? <small className="c5-td-sub">{when(s.withdrawnAt)} · {s.withdrawalReason}</small> : <div className="c5-fix-actions">
       {!s.hasEvidence && <><input ref={file} type="file" hidden accept="application/pdf,image/jpeg,image/png,audio/wav,audio/mpeg" onChange={e => { const f = e.target.files?.[0]; if (f) void evidence(f); e.target.value = ''; }} /><button type="button" className="c5-btn small secondary" onClick={() => file.current?.click()}><FileUp size={14} />{L('Joindre la preuve signée ou orale')}</button></>}
@@ -201,7 +203,7 @@ function PhraseCard({ p, speakers, canPublish, onChanged }: { p: Phrase; speaker
       <div className="c5-fix-actions"><button type="button" className="c5-btn small" onClick={() => void save()}>{L('Enregistrer (nouvelle révision)')}</button><button type="button" className="c5-btn small secondary" onClick={() => setEdit(false)}>{L('Annuler')}</button></div>
     </div> : <p><b>{p.transcription}</b> — « {p.translationFr} »{p.notes ? <small className="c5-td-sub"> · {p.notes}</small> : null}</p>}
     {p.blocker && <small className="c5-td-sub">{L(p.blocker)}</small>}
-    {p.recordings.filter(r => !r.purgedAt).slice(0, 3).map(r => <small key={r.id} className="c5-td-sub nv-rec"><button type="button" className="nv-link" onClick={() => void play(`/v2/admin/native-voices/recordings/${r.id}/audio`).catch(e => setError((e as Error).message))}><Play size={12} /> {L('Écouter')}</button> {r.speaker} · {r.mime === 'audio/wav' ? 'WAV' : 'MP3'}{r.durationMs ? ` · ${(r.durationMs / 1000).toFixed(1)} s` : ''} · {r.source === 'MOBILE' ? L('micro') : L('import')} · {r.uploadedByName} · {when(r.createdAt)}{r.id === p.currentRecordingId ? ` · ${L('actuel')}` : ''}</small>)}
+    {p.recordings.filter(r => !r.purgedAt).slice(0, 3).map(r => <small key={r.id} className="c5-td-sub nv-rec"><button type="button" className="nv-link" onClick={() => void play(`/v2/admin/native-voices/recordings/${r.id}/audio`).catch(e => setError((e as Error).message))}><Play size={12} /> {L('Écouter')}</button> {r.speaker} · {r.mime === 'audio/wav' ? 'WAV' : 'MP3'}{r.durationMs ? ` · ${(r.durationMs / 1000).toFixed(1)} s` : ''} · {r.source === 'MOBILE' ? L('micro') : r.source === 'CORPUS' ? L('corpus CC0') : L('import')} · {r.uploadedByName} · {when(r.createdAt)}{r.id === p.currentRecordingId ? ` · ${L('actuel')}` : ''}</small>)}
     {p.validations.slice(0, 3).map((v, i) => <small key={i} className={v.decision === 'APPROVED' ? 'c5-review-ok' : 'c5-td-sub'}>{L(VALIDATION_DECISIONS[v.decision])} · {L(REVIEWER_PROFILES[v.reviewer_profile])} {v.reviewed_by_name} · {L('révision')} {v.phrase_revision} · {when(v.created_at)} · « {v.comment} »</small>)}
     {!p.retiredAt && <>
       <RecordControls phrase={p} speakers={speakers} onSaved={onChanged} />
@@ -300,6 +302,7 @@ function LanguageLibrary({ lang, consentVersion, canPublish, onChanged }: { lang
   const list = lib.phrases.filter(p => !p.retiredAt && (!intent || p.intent === intent));
   return <>
     <TestJourney lib={lib} consentVersion={consentVersion} />
+    {isCorpusLang(lang) && <VoiceCorpusPanel lang={lang} onChanged={changed} />}
     <section className="c5-panel"><h3 className="c5-panel-title">{L('Locuteurs et consentements')} · {lib.speakers.length}</h3>
       {lib.speakers.length ? <div role="list" className="c5-fix-list">{lib.speakers.map(s => <SpeakerRow key={s.id} s={s} onChanged={changed} />)}</div> : <p className="c5-note">{L('Aucun locuteur enregistré pour cette langue.')}</p>}
     </section>

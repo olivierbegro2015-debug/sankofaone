@@ -154,6 +154,7 @@ function fakeBackend() {
     const q: R = {
       select: () => q, order: () => q, limit: () => q,
       eq: (k: string, v: unknown) => { f.push(r => r[k] === v); return q; },
+      in: (k: string, vs: unknown[]) => { f.push(r => vs.includes(r[k])); return q; },
       is: (k: string, v: unknown) => { f.push(r => (r[k] ?? null) === v); return q; },
       insert: (p: R) => { op = 'insert'; payload = p; return q; },
       update: (p: R) => { op = 'update'; payload = p; return q; },
@@ -167,6 +168,7 @@ function fakeBackend() {
   const storage = { from: () => ({
     upload: async (p: string, b: Uint8Array) => { files.set(p, b); return { error: null }; },
     remove: async (ps: string[]) => { ps.forEach(p => files.delete(p)); return { error: null }; },
+    download: async (p: string) => (files.has(p) ? { data: { arrayBuffer: async () => files.get(p)!.slice().buffer }, error: null } : { data: null, error: { message: 'missing' } }),
     createSignedUrl: async (p: string) => (files.has(p) ? { data: { signedUrl: `https://signed.example/${p}` }, error: null } : { data: null, error: { message: 'missing' } }),
   }) };
   return { db: { from, storage } as never, t, files };
@@ -255,5 +257,55 @@ describe('parcours serveur : locuteur → phrase → enregistrement → validati
     await expect(saveEngine(db, { global: true, countries: [] }, collector, engine)).rejects.toMatchObject({ status: 400 });
     await saveEngine(db, { global: true, countries: [] }, collector, { ...engine, enabled: false });
     expect((await djeliCatalog(db, 'bci')).caps.asr).toBe(false);
+  });
+});
+
+// ---- Sixième bibliothèque : corpus Common Voice en dioula, jamais joué avant sélection, traduction et validation ----
+import { importClip, recordLicence, reviewClip, corpusOverview } from '@/one/voiceCorpus.server';
+describe('parcours serveur : corpus dioula importé → sélection par un locuteur natif → validation par une autre personne', () => {
+  const ci = { global: false, countries: ['CI'] };
+  const importer = { id: 'u-olivier', name: 'Olivier' }, native = { id: 'u-native', name: 'Locutrice dioula' }, reviewer = { id: 'u-ling', name: 'Linguiste' };
+  const version = 'cv-corpus-27.0-2026-09-11';
+  const readme = `# Dioula ${version}\n${'x'.repeat(300)}\n## Licence\nThis dataset is released under the Creative Commons Zero (CC-0) licence. By downloading this data you agree to not determine the identity of speakers in the dataset.`;
+  const mp3 = new Uint8Array([0x49, 0x44, 0x33, 3, 0, 0, 0, 0, 0, 0, 0xff, 0xfb, 0x90, 0x64, ...new Array(200).fill(0)]);
+  const clip = { lang: 'dyu', corpusVersion: version, path: 'common_voice_dyu_39729824.mp3', sentenceId: 'c'.repeat(64), sentence: 'N bɛ na sɔɔni kosɛbɛ.', clientId: 'd'.repeat(128), age: 'twenties', upVotes: 2, downVotes: 0, durationMs: 2400, licenceConfirmed: true, noReidentification: true, contentBase64: b64(mp3) };
+  const keep = { decision: 'SELECTED', audioMatchesText: true, intent: 'delay', role: 'DJELI', translationFr: 'Je vais revenir très vite.', comment: 'Voix claire, phrase utile.', nativeDeclared: true };
+  const approve = { decision: 'APPROVED', reviewerProfile: 'LOCUTEUR_NATIF', comment: 'Conforme', audioOk: true, transcriptionOk: true, translationOk: true, intentOk: true };
+  it('keeps imported clips out of Djeli until a native speaker selects them and another person validates', async () => {
+    const { db, t } = fakeBackend();
+    await expect(importClip(db, ci, importer, clip)).rejects.toMatchObject({ code: 'LICENCE_MISSING' });
+    await expect(recordLicence(db, ci, importer, { lang: 'dyu', corpusVersion: version, readmeText: 'CC0', licenceConfirmed: true, noReidentification: true })).rejects.toMatchObject({ code: 'INVALID_FILE' });
+    await recordLicence(db, ci, importer, { lang: 'dyu', corpusVersion: version, readmeText: readme, licenceConfirmed: true, noReidentification: true });
+    const c1 = await importClip(db, ci, importer, clip);
+    expect(c1.duplicate).toBe(false);
+    expect((await importClip(db, ci, importer, clip)).duplicate).toBe(true);
+    await expect(importClip(db, ci, importer, { ...clip, path: 'common_voice_dyu_2.mp3', age: 'teens' })).rejects.toThrow(/âge/);
+    // Le contributeur n'est stocké que sous une empreinte : jamais son identifiant Common Voice.
+    expect(JSON.stringify(t['native_voice_corpus_clips'])).not.toContain('d'.repeat(128));
+    expect((await djeliCatalog(db, 'dyu', undefined, true)).phrases).toHaveLength(0);
+    expect(t['native_voice_phrases'] ?? []).toHaveLength(0);
+
+    await expect(reviewClip(db, ci, importer, c1.id, keep)).rejects.toMatchObject({ code: 'FOUR_EYES' });
+    const sel = await reviewClip(db, ci, native, c1.id, keep);
+    expect(sel.phraseId).toBeTruthy();
+    await expect(reviewClip(db, ci, native, c1.id, keep)).rejects.toMatchObject({ code: 'ALREADY_SELECTED' });
+    expect((await corpusOverview(db, ci, 'dyu')).counts).toMatchObject({ total: 1, selected: 1, toReview: 0, contributors: 1 });
+    // Gardé et traduit, mais pas encore validé : toujours silencieux, même pour l'équipe.
+    expect((await djeliCatalog(db, 'dyu', undefined, true)).phrases).toHaveLength(0);
+    const lib = await library(db, ci, 'dyu');
+    expect(lib.speakers[0]).toMatchObject({ consentMethod: 'PUBLIC_LICENCE', rightsType: 'CC0', hasEvidence: true });
+    const ph = lib.phrases[0]!;
+    expect(ph).toMatchObject({ transcription: 'N bɛ na sɔɔni kosɛbɛ.', translationFr: 'Je vais revenir très vite.', state: 'TO_VALIDATE', createdBy: native.id });
+    const recId = ph.recordings[0]!.id;
+    await expect(validatePhrase(db, ci, importer, ph.id, { ...approve, recordingId: recId })).rejects.toMatchObject({ code: 'FOUR_EYES' });
+    await expect(validatePhrase(db, ci, native, ph.id, { ...approve, recordingId: recId })).rejects.toMatchObject({ code: 'FOUR_EYES' });
+    await validatePhrase(db, ci, reviewer, ph.id, { ...approve, recordingId: recId });
+    expect((await djeliCatalog(db, 'dyu')).phrases).toHaveLength(0);
+    expect((await djeliCatalog(db, 'dyu', undefined, true)).phrases).toEqual([expect.objectContaining({ intent: 'delay', preview: true })]);
+  });
+  it('refuses the corpus to an admin outside Côte d’Ivoire and an unsupported language', async () => {
+    const { db } = fakeBackend();
+    await expect(corpusOverview(db, { global: false, countries: ['SN'] }, 'dyu')).rejects.toMatchObject({ status: 403 });
+    await expect(corpusOverview(db, ci, 'bci')).rejects.toMatchObject({ status: 400 });
   });
 });

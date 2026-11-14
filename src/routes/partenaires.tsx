@@ -1,18 +1,18 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
-import { AlertTriangle, BadgeCheck, Briefcase, Calculator, Check, CheckCircle2, Clock3, FileSignature, Gavel, Landmark, Mail, MessageCircle, Scale, ShieldCheck, Store, XCircle } from 'lucide-react';
+import { AlertTriangle, BadgeCheck, Banknote, Briefcase, Plane, Users, Calculator, Check, CheckCircle2, Clock3, FileSignature, Gavel, Landmark, Mail, MessageCircle, Scale, ShieldCheck, Store, XCircle } from 'lucide-react';
 import { COMPANY } from '@/one/legal';
 import { countryName } from '@/one/countries';
 import { request } from '@/one/api';
 import { L } from '@/one/appI18n';
-import { PARTNER_STEPS, PROFESSION_LABELS, partnerDraftErrors, type PartnerDraft } from '@/one/partnerProfessions';
+import { PARTNER_STEPS, PROFESSION_LABELS, REGISTRATION_HINT, partnerDraftErrors, type PartnerDraft } from '@/one/partnerProfessions';
 import { PublicShell, usePublicCountry, useSignedIn } from '@/one/v5/PublicShell';
 import { CountrySearchSelect } from '@/one/CountrySearchSelect';
 
 export const Route = createFileRoute('/partenaires')({
   head: () => ({ meta: [
     { title: 'Devenir partenaire · Sankofa One' },
-    { name: 'description', content: 'Notaires, avocats, experts-comptables, commissaires de justice, courtiers et marketplaces : rejoins Sankofa One en 5 étapes guidées.' },
+    { name: 'description', content: 'Notaires, avocats, experts-comptables, banques, agences de voyages, FENACCI, UCCI, courtiers et marketplaces : rejoins Sankofa One en 5 étapes guidées.' },
     { property: 'og:title', content: 'Deviens partenaire de Sankofa One' },
     { property: 'og:description', content: 'Parcours partenaire guidé : compte, profession, cabinet, envoi, vérification par Legalis Africa.' },
     { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary' },
@@ -29,6 +29,10 @@ const PROFILES = [
   { key: 'cabinet_gestion', icon: Landmark, role: 'Gestion des TPE et PME', text: 'Accompagne la gestion courante des petites entreprises avec leur tableau de bord.' },
   { key: 'marketplace', icon: Store, role: 'Points de vente', text: 'Offre aux entreprises créées un lieu pour vendre leurs produits et services.' },
   { key: 'courtier_assurance', icon: ShieldCheck, role: 'Protection de l’activité', text: 'Responsabilité civile, multirisque, santé : des garanties dès la création.' },
+  { key: 'banque', icon: Banknote, role: 'Comptes et financement', text: 'Ouverture de compte, dépôt du capital et financement : reçois, avec l’accord de l’entrepreneur, un dossier d’entreprise déjà constitué.' },
+  { key: 'agence_voyage', icon: Plane, role: 'Billets pour les missions', text: 'Reçois les demandes de billets d’avion des entreprises de ton pays, envoie ton devis et indique la référence du billet émis.' },
+  { key: 'fenacci', icon: Users, role: 'Organisation des acteurs du commerce', text: 'Accompagne les commerçants membres de la FENACCI vers la formalisation et la gestion de leur entreprise.' },
+  { key: 'ucci', icon: Users, role: 'Union des commerçants', text: 'Accompagne les commerçants membres de l’UCCI vers la formalisation et la gestion de leur entreprise.' },
 ] as const;
 
 const BENEFITS = [
@@ -100,7 +104,7 @@ function Partners() {
           <div className="c5-form">
             <label className="c5-field">{L('Cabinet ou entreprise')}<input value={d.organization} onChange={set('organization')} maxLength={160} required /></label>
             <label className="c5-field">{L('Pays d’exercice')}<CountrySearchSelect kind="operating" label={L('Pays d’exercice')} value={d.country} onChange={c => setD(x => ({ ...x, country: c }))} /></label>
-            <label className="c5-field">{L('Numéro d’inscription à l’ordre ou d’agrément')}<input value={d.registrationNumber} onChange={set('registrationNumber')} maxLength={80} required /></label>
+            <label className="c5-field">{L(REGISTRATION_HINT[d.profession] ?? 'Numéro d’inscription à l’ordre ou d’agrément')}<input value={d.registrationNumber} onChange={set('registrationNumber')} maxLength={80} required /></label>
             <label className="c5-field">{L('Téléphone')}<input type="tel" value={d.phone} onChange={set('phone')} maxLength={30} required autoComplete="tel" /></label>
             <label className="c5-field c5-span">{L('Message (facultatif)')}<textarea rows={3} maxLength={1000} value={d.message} onChange={set('message')} /></label>
           </div>
