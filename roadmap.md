@@ -589,3 +589,9 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] Search Console : code Google ajouté ; après publication → vérification, ajout du site, envoi du plan du site (jeton déjà obtenu, compte olivier's Google Search Console)
 - [x] Espace partenaire (Devenir partenaire) et Bankability : forme plus belle et plus compacte
 - [ ] « Aujourd'hui, tu veux… » traduit dans tous les pays sur le site en ligne : cause trouvée (traductions retirées du site en ligne), corrigée + test ; reste à publier
+- [ ] Automatisation totale + sécurité maximale (demande du 14 nov.) :
+  - [ ] Preuve officielle lue par OCR + contrôles automatiques, enregistrement auto si tout est conforme (contrôle aléatoire équipe)
+  - [ ] Relances clients automatiques (pièces manquantes, signatures, paiements)
+  - [ ] Alerte connexion suspecte (nouvel appareil / nouveau pays)
+  - [ ] Contrôle de sécurité automatique quotidien + rapport back-office
+  - [ ] Code WhatsApp obligatoire pour tous — bloqué : WhatsApp pas encore connecté (sinon plus personne ne peut se connecter)
