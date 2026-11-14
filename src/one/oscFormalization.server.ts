@@ -2,12 +2,11 @@
 // from the dossier only (no invented value) and stored like every formalization document.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Business, RecordItem } from './types';
-import { oscDocuments, type OscCategory } from './osc';
+import { OSC_CATEGORY_BY_FORM, oscDocuments } from './osc';
+export { OSC_CATEGORY_BY_FORM };
 
 export const OSC_FORM_PREFIX = 'Formulaire OSC';
 const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-/** Dossier legal form → OSC kit category (only forms the dossier can express). */
-export const OSC_CATEGORY_BY_FORM: Record<string, OscCategory> = { ASSOCIATION: 'association', ONG: 'ong_nationale', FONDATION: 'fondation_entreprise' };
 
 async function sha(bytes: Uint8Array) { return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes as BufferSource)), b => b.toString(16).padStart(2, '0')).join(''); }
 const str = (v: unknown) => typeof v === 'string' && v.trim() ? v.trim() : undefined;

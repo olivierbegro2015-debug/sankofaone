@@ -10,6 +10,8 @@ import { L } from './appI18n';
 import { countryPack, NATIONAL_FORMALIZATION } from './countries';
 import { NationalRequirements } from './NationalRequirements';
 import { AUTHORITY_LABELS, LIBRARY_ROUTES, resolveRoute, templateTitle, type Circuit, type Contribution } from './cepiciLibrary';
+import { CEPICI_FORM_LABEL, officialFormsForRoute, privateStemsForRoute } from './cepiciForms';
+import { OSC_CATEGORY_BY_FORM, oscDocuments } from './osc';
 
 type Props = { business: Business; item: RecordItem; documents: DocumentItem[]; onRefresh: () => void; onContinue?: () => void };
 export function FormalizationJourney({ business, item, documents, onContinue }: Props) {
@@ -51,7 +53,7 @@ export function FormalizationJourney({ business, item, documents, onContinue }: 
           <p className="one-journey-note">{L("Autorité :")} {AUTHORITY_LABELS[route.authority] ?? route.authority}.</p>
           {(() => {
             const official = officialFormsForRoute(routeId);
-            const osc = OSC_CATEGORY_BY_FORM_BROWSER[form];
+            const osc = OSC_CATEGORY_BY_FORM[form];
             const acts = osc ? [] : privateStemsForRoute(routeId, official);
             const done = (label: string) => documents.some(d => d.name.includes(label)) && <Check size={14} />;
             return <>

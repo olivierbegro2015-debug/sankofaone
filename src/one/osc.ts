@@ -9,6 +9,8 @@ export const OSC_CATEGORIES = {
   fondation_rup: 'Fondation reconnue d’utilité publique', fondation_entreprise: 'Fondation d’entreprise',
 } as const;
 export type OscCategory = keyof typeof OSC_CATEGORIES;
+/** Formalization legal form → OSC kit category (Côte d'Ivoire dossiers). */
+export const OSC_CATEGORY_BY_FORM: Record<string, OscCategory> = { ASSOCIATION: 'association', ONG: 'ong_nationale', FONDATION: 'fondation_entreprise' };
 export type OscPerson = { nom: string; fonction?: string | undefined };
 export type OscInput = {
   categorie_osc: OscCategory; denomination?: string | undefined; objet?: string | undefined; adresse_siege?: string | undefined; adresse_postale?: string | undefined; telephone?: string | undefined; email?: string | undefined; date_agc?: string | undefined;
