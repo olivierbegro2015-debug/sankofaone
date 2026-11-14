@@ -945,7 +945,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
       }
       if (parts[1] === 'automation') {
-        // Automatic jobs, security reports and random proof checks: platform-wide, global admins only.
+        // Automatic jobs, security reports, proof re-checks and doubtful proofs: platform-wide, global admins only.
         if (!scope.global) fail(403, 'FORBIDDEN', 'Réservé aux administrateurs globaux.');
         if (method === 'GET' && !parts[2]) {
           const [states, reports, spot, auto, doubtful] = await Promise.all([
@@ -1049,7 +1049,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         const businessId = text(o.businessId, 'Entreprise', 40);
         await assertScope(businessId);
         const current = await findRecord(businessId, 'formalizations', text(o.id, 'Dossier', 40));
-        if (current.data['proofSpotCheck'] !== 'PENDING') fail(409, 'NOT_READY', 'Aucun contrôle aléatoire en attente pour ce dossier.');
+        if (current.data['proofSpotCheck'] !== 'PENDING') fail(409, 'NOT_READY', 'Aucune revérification en attente pour ce dossier.');
         const note = text(o.note, 'Compte rendu du contrôle', 2000);
         const row = await q(db.from('records').update({ data: { ...current.data, proofSpotCheck: 'DONE', proofSpotCheckNote: note, proofSpotCheckBy: actor.name, proofSpotCheckAt: now() }, updated_at: now() }).eq('id', current.id).eq('business_id', businessId).eq('revision', current.revision).select('*').maybeSingle());
         if (!row) fail(409, 'CONCURRENT_UPDATE', 'Ce dossier a changé. Actualise avant de réessayer.');
