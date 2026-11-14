@@ -71,7 +71,8 @@ async function collect(db: Db, scope: WatchScope): Promise<number> {
       let keep: number[] = todo.map((_, i) => i);
       try { keep = parseTriage(await ai(TRIAGE(scope), todo.map((t, i) => `${i}. ${t.found_title} — ${t.found_snippet} (${t.host})`).join('\n'), 400), todo.length); }
       catch (e) { if (e instanceof Pause) throw e; lastError = (e as Error).message; }
-      const rows = todo.map((t, i) => keep.includes(i) ? t : { ...t, status: 'IGNORED', decision_reason: 'Tri de l’IA : sans effet direct pour les entreprises', ai_model: WATCH_MODEL, rules_version: WATCH_RULES_VERSION });
+      // Same columns on every row: PostgREST fills a column missing from one row with NULL.
+      const rows = todo.map((t, i) => keep.includes(i) ? { ...t, status: 'COLLECTED', decision_reason: null, ai_model: null, rules_version: null } : { ...t, status: 'IGNORED', decision_reason: 'Tri de l’IA : sans effet direct pour les entreprises', ai_model: WATCH_MODEL, rules_version: WATCH_RULES_VERSION });
       const { data, error } = await db.from('legal_watch_items').upsert(rows, { onConflict: 'url_hash', ignoreDuplicates: true }).select('id, status');
       if (error) throw new Error(`watch insert ${error.code}`);
       found = ((data ?? []) as Row[]).filter(r => r.status === 'COLLECTED').length;
