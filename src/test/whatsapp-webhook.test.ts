@@ -144,3 +144,19 @@ describe('POST notifications', () => {
     expect(graphCalls).toHaveLength(0);
   });
 });
+
+describe('messages vocaux WhatsApp', () => {
+  it('keeps the Meta reference of a voice note, answers once in writing and never downloads the audio', async () => {
+    const body = JSON.stringify({ object: 'whatsapp_business_account', entry: [{ changes: [{ field: 'messages', value: { metadata: { phone_number_id: PHONE_ID }, messages: [{ id: 'wamid.V', from: '2250700000000', type: 'audio', audio: { id: 'media.1', mime_type: 'audio/ogg; codecs=opus', voice: true } }] } }] }] });
+    expect((await post(body, sign(body))).status).toBe(200);
+    expect((await post(body, sign(body))).status).toBe(200);
+    const notes = rowsOf('whatsapp_voice_messages');
+    expect(notes).toHaveLength(1);
+    expect(notes[0]).toMatchObject({ message_id: 'wamid.V', media_id: 'media.1', is_voice: true, status: 'UNSUPPORTED' });
+    expect(notes[0]!['wa_hash']).not.toContain('2250700000000');
+    const replies = graphCalls.filter(c => c.body.type === 'text');
+    expect(replies).toHaveLength(1);
+    expect(String((replies[0]!.body.text as Row).body)).toContain('message vocal');
+    expect(graphCalls.some(c => c.url.includes('media.1'))).toBe(false);
+  });
+});

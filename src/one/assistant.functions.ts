@@ -42,6 +42,13 @@ export const askAssistant = createServerFn({ method: 'POST' })
     const { runDjeliTurn, DJELI_MODEL } = await import('./djeli.server');
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
     const { generateResponse, GatewayError } = await import('@lovable.dev/ai-gateway');
+    // Voix natives : seules les phrases enregistrées, validées et autorisées peuvent être proposées par le modèle.
+    const { isNativeLang, extractVoiceTag } = await import('./nativeVoice');
+    const { djeliCatalog, djeliClip } = await import('./nativeVoice.server');
+    let voice: { id: string; intent: string; transcription: string; translationFr: string; dialect: string }[] = [];
+    if (isNativeLang(data.lang)) { try { voice = (await djeliCatalog(supabaseAdmin as never, data.lang)).phrases.filter(p => p.role === 'DJELI'); } catch (e) { console.error('native catalog', (e as Error).message); } }
+    const voiceIntents = [...new Set(voice.map(v => v.intent))];
+    const voicePrompt = voiceIntents.length ? `\nVoix natives validées disponibles en ${languageName(data.lang)} (phrases enregistrées par des locuteurs, vérifiées par l'équipe) : ${voiceIntents.map(i => `${i} = « ${voice.find(v => v.intent === i)!.translationFr} »`).join(' ; ')}. Si l'une d'elles correspond exactement au sens principal de ta réponse, ajoute tout à la fin [[voix:ID]] (une seule). Sinon n'ajoute rien. Ne prétends jamais parler avec une voix native.` : '';
     try {
       const r = await runDjeliTurn(
         { userId: context.userId, lang: data.lang, langName: languageName(data.lang), country: data.country ?? 'CI', ...(data.businessId ? { businessId: data.businessId } : {}), messages: data.messages },
@@ -49,7 +56,7 @@ export const askAssistant = createServerFn({ method: 'POST' })
           userDb: context.supabase as never,
           adminDb: supabaseAdmin as never,
           guard: () => guardAi(context, 'assistant'),
-          systemPrompt: (lang, country) => SYSTEM.replace('{LANG}', `${lang} (${languageName(lang)})`) + countryContext(country),
+          systemPrompt: (lang, country) => SYSTEM.replace('{LANG}', `${lang} (${languageName(lang)})`) + countryContext(country) + voicePrompt,
           model: async (instructions, input) => {
             const res = await generateResponse({ model: DJELI_MODEL, instructions, input: [{ role: 'user' as const, content: input }], max_output_tokens: 900 }, { signal: AbortSignal.timeout(45_000), maxRetries: 1 });
             const text = res.output.flatMap(o => o.type === 'message' ? o.content : []).map(c => c.type === 'output_text' ? c.text : '').join('').trim();
@@ -57,11 +64,15 @@ export const askAssistant = createServerFn({ method: 'POST' })
           },
         },
       );
-      return { ok: r.ok, text: r.text, sources: r.sources, notice: r.notice };
+      const tag = extractVoiceTag(r.text, voiceIntents);
+      const pick = tag.intent ? voice.find(v => v.intent === tag.intent) ?? null : null;
+      let nativeVoice: { phraseId: string; intent: string; transcription: string; translationFr: string; dialect: string; url: string } | null = null;
+      if (pick) { try { const c = await djeliClip(supabaseAdmin as never, pick.id); if (c) nativeVoice = { phraseId: pick.id, intent: pick.intent, transcription: pick.transcription, translationFr: pick.translationFr, dialect: pick.dialect, url: c.url }; } catch (e) { console.error('native clip', (e as Error).message); } }
+      return { ok: r.ok, text: tag.text, sources: r.sources, notice: r.notice, nativeVoice };
     } catch (e) {
       console.error('assistant', e instanceof GatewayError ? e.httpStatus : (e as Error).name);
       const msg = e instanceof GatewayError && e.httpStatus === 429 ? 'Beaucoup de demandes en ce moment, réessaie dans un instant.' : e instanceof GatewayError && e.httpStatus === 402 ? 'Assistant momentanément indisponible (crédits).' : 'Assistant indisponible, réessaie.';
-      return { ok: false as const, text: msg, sources: [], notice: null };
+      return { ok: false as const, text: msg, sources: [], notice: null, nativeVoice: null };
     }
   });
 
@@ -74,12 +85,21 @@ export const djeliSpeak = createServerFn({ method: 'POST' })
   .handler(async ({ data, context }) => {
     const { guardAi } = await import('./aiBudget.server');
     if (await guardAi(context, 'assistant')) return { ok: false as const, audio: '' };
-    const { generateSpeech } = await import('@lovable.dev/ai-gateway');
     const plain = data.text.replace(/[*_#`>|]/g, '').replace(/\s+/g, ' ').trim();
+    const { SYNTHETIC_TTS_LANGS } = await import('./nativeVoice');
+    if (data.lang && !SYNTHETIC_TTS_LANGS.includes(data.lang)) {
+      // Langue nationale : jamais de voix de synthèse générale imitant un accent natif ; seulement un moteur autorisé.
+      const [{ supabaseAdmin }, { synthesizeNative }] = await Promise.all([import('@/integrations/supabase/client.server'), import('./voiceEngines.server')]);
+      const r = await synthesizeNative(supabaseAdmin as never, data.lang, plain).catch(() => ({ ok: false as const, code: 'ENGINE_ERROR' as const }));
+      if (!r.ok) return { ok: false as const, audio: '' };
+      let bin = ''; for (let i = 0; i < r.value.bytes.length; i += 0x8000) bin += String.fromCharCode(...r.value.bytes.subarray(i, i + 0x8000));
+      return { ok: true as const, audio: `data:${r.value.mime};base64,${btoa(bin)}` };
+    }
+    const { generateSpeech } = await import('@lovable.dev/ai-gateway');
     try {
       const audio = await generateSpeech({
         model: 'google/gemini-3.1-flash-tts-preview',
-        contents: [{ role: 'user', parts: [{ text: `Lis chaleureusement, d'une voix posée de guide africaine${data.lang ? `, avec la prononciation native de la langue ${languageName(data.lang)}` : ''} : ${plain}` }] }],
+        contents: [{ role: 'user', parts: [{ text: `Lis chaleureusement, d'une voix posée de guide africaine${data.lang ? `, en ${languageName(data.lang)}` : ''} : ${plain}` }] }],
         generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Kore' } } } },
       });
       let bytes = new Uint8Array(await (await audio.blob()).arrayBuffer());
