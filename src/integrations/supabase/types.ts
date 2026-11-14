@@ -3129,6 +3129,98 @@ export type Database = {
         }
         Relationships: []
       }
+      travel_requests: {
+        Row: {
+          agency_name: string | null
+          agency_user_id: string | null
+          business_id: string
+          cabin: string
+          country: string
+          created_at: string
+          depart_date: string
+          destination: string
+          flexible: boolean
+          id: string
+          origin: string
+          purpose: string
+          quote_amount: number | null
+          quote_currency: string | null
+          quote_note: string | null
+          quote_valid_until: string | null
+          requested_by: string
+          requested_by_name: string
+          return_date: string | null
+          revision: number
+          status: string
+          ticket_reference: string | null
+          traveler_names: string
+          travelers: number
+          updated_at: string
+        }
+        Insert: {
+          agency_name?: string | null
+          agency_user_id?: string | null
+          business_id: string
+          cabin: string
+          country: string
+          created_at?: string
+          depart_date: string
+          destination: string
+          flexible?: boolean
+          id?: string
+          origin: string
+          purpose: string
+          quote_amount?: number | null
+          quote_currency?: string | null
+          quote_note?: string | null
+          quote_valid_until?: string | null
+          requested_by: string
+          requested_by_name?: string
+          return_date?: string | null
+          revision?: number
+          status?: string
+          ticket_reference?: string | null
+          traveler_names: string
+          travelers: number
+          updated_at?: string
+        }
+        Update: {
+          agency_name?: string | null
+          agency_user_id?: string | null
+          business_id?: string
+          cabin?: string
+          country?: string
+          created_at?: string
+          depart_date?: string
+          destination?: string
+          flexible?: boolean
+          id?: string
+          origin?: string
+          purpose?: string
+          quote_amount?: number | null
+          quote_currency?: string | null
+          quote_note?: string | null
+          quote_valid_until?: string | null
+          requested_by?: string
+          requested_by_name?: string
+          return_date?: string | null
+          revision?: number
+          status?: string
+          ticket_reference?: string | null
+          traveler_names?: string
+          travelers?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "travel_requests_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_consents: {
         Row: {
           granted: boolean
