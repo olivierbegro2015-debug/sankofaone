@@ -580,3 +580,4 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] Documents remplis renvoyés au client dans son coffre, prêts pour la signature électronique
 - [ ] Vérifier forme par forme que seuls les documents de l'entreprise choisie sont remplis (SARLU, SARL, SAS, SA, SNC, SCI, EI, association, ONG, fondation)
 - [ ] Alerte au client (notification + WhatsApp si activé) : documents remplis dans son coffre, à signer électroniquement
+- [ ] Veille juridique et fiscale automatique : collecte automatique des informations (sources officielles) et transmission automatique aux clients concernés
