@@ -256,7 +256,7 @@ export function Welcome({ country }: { country?: string } = {}) {
       <ReceivePanel country={selectedCountry} wide />
 
       <div className="v31-section-head"><span className="v31-block-icon"><LayoutGrid size={18} /></span><h2>{L('Un espace, de la création à la croissance')}</h2></div>
-      <SpaceTiles onCreate={() => { window.location.href = simHref; }} onManage={() => openLogin('signin')} onSecure={() => openLogin('signin')} onGrow={() => openLogin('signin')} />
+      <SpaceTiles onCreate={() => { window.location.href = simHref; }} onManage={() => nav('manage')} onSecure={() => nav('secure')} onGrow={() => nav('grow')} />
 
       <PlatformsPanel />
 
