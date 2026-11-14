@@ -1,4 +1,7 @@
 import { useEffect, useState } from 'react';
+import { Building2, CalendarClock, Layers, Plane, Plug, Store, Users } from 'lucide-react';
+import { L } from './appI18n';
+import './partnerSpace.css';
 import { BadgeCheck, Clock3, LoaderCircle, XCircle } from 'lucide-react';
 import { request } from './api';
 import { COUNTRIES } from './countries';
@@ -33,13 +36,7 @@ export function PartnerView({ onCreateClient, onOpenClient }: { onCreateClient: 
   }
   if (app === undefined) return <p><LoaderCircle className="animate-spin" size={18} /> Chargement…</p>;
   if (app && !editing) {
-    if (app.status === 'APPROVED') return <>{onOpenClient && ['expert_comptable', 'cabinet_gestion'].includes(app.profession) && <PartnerPortfolio onOpen={onOpenClient} />}{FEATURES.partner_batch_v51 && <PartnerBatches />}{(APPOINTMENT_PROFESSIONS as readonly string[]).includes(app.profession) && <PartnerAppointments />}{app.profession === 'agence_voyage' && <PartnerTravel country={app.country} />}<PartnerServices /><PartnerApi country={app.country} /><section className="one-panel pv-box">
-      <h3><BadgeCheck size={22} /> Accès partenaire actif</h3>
-      <p>{PROFESSION_LABELS[app.profession]} · {app.organization} · {COUNTRIES.find(c => c.code === app.country)?.name}</p>
-      <p>Tu peux créer et suivre les entreprises de tes clients. Chaque entreprise a son propre coffre, son parcours de formalisation et son journal d’activité ; tu les retrouves dans le sélecteur « Mon entreprise » en haut du menu.</p>
-      <Button onClick={onCreateClient}>Créer une entreprise pour un client</Button>
-      <p className="pv-note">Tu restes seul responsable des actes de ta profession. Les étapes de validation Legalis Africa s’appliquent à tous les dossiers.</p>
-    </section></>;
+    if (app.status === 'APPROVED') return <PartnerHome app={app} onCreateClient={onCreateClient} {...(onOpenClient ? { onOpenClient } : {})} />;
     return <section className="one-panel pv-box">
       <h3>{app.status === 'PENDING' ? <><Clock3 size={22} /> Candidature en cours de vérification</> : <><XCircle size={22} /> Candidature non retenue</>}</h3>
       <p>{PROFESSION_LABELS[app.profession]} · {app.organization} · n° {app.registrationNumber}</p>
@@ -60,4 +57,40 @@ export function PartnerView({ onCreateClient, onOpenClient }: { onCreateClient: 
     {error && <p role="alert" className="pv-error">{error}</p>}
     <Button type="submit" disabled={busy}>{busy ? 'Envoi…' : 'Envoyer ma candidature'}</Button>
   </form>;
+}
+
+type Tab = { id: string; label: string; icon: typeof Users; show: boolean };
+/** Approved partner home: identity card first, then one tool at a time (tabs) instead of a long stack of forms. */
+function PartnerHome({ app, onCreateClient, onOpenClient }: { app: NonNullable<Application>; onCreateClient: () => void; onOpenClient?: (id: string) => void }) {
+  const tabs: Tab[] = ([
+    { id: 'clients', label: 'Mes clients', icon: Users, show: Boolean(onOpenClient) && ['expert_comptable', 'cabinet_gestion'].includes(app.profession) },
+    { id: 'lots', label: 'Inscriptions par lot', icon: Layers, show: FEATURES.partner_batch_v51 },
+    { id: 'rdv', label: 'Rendez-vous', icon: CalendarClock, show: (APPOINTMENT_PROFESSIONS as readonly string[]).includes(app.profession) },
+    { id: 'voyages', label: 'Billets d’avion', icon: Plane, show: app.profession === 'agence_voyage' },
+    { id: 'prestations', label: 'Mes prestations', icon: Store, show: true },
+    { id: 'api', label: 'API partenaire', icon: Plug, show: true },
+  ] as Tab[]).filter(t => t.show);
+  const [tab, setTab] = useState(tabs[0]?.id ?? 'prestations');
+  const country = COUNTRIES.find(c => c.code === app.country)?.name;
+  return <div className="ps">
+    <section className="ps-card" aria-labelledby="ps-title">
+      <span className="ps-badge" aria-hidden><BadgeCheck size={26} /></span>
+      <div className="ps-id">
+        <p className="ps-eyebrow">{L('Accès partenaire actif')}</p>
+        <h3 id="ps-title">{app.organization}</h3>
+        <p className="ps-meta"><span>{L(PROFESSION_LABELS[app.profession] ?? app.profession)}</span><span>{country}</span></p>
+      </div>
+      <Button className="ps-cta" onClick={onCreateClient}><Building2 size={16} aria-hidden /> {L('Créer une entreprise pour un client')}</Button>
+      <p className="ps-note">{L('Chaque entreprise cliente a son coffre, son parcours et son journal ; retrouve-les dans « Mon entreprise ». Tu restes seul responsable des actes de ta profession.')}</p>
+    </section>
+    <div className="ps-tabs" role="tablist" aria-label={L('Outils partenaire')}>{tabs.map(t => <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}><t.icon size={16} aria-hidden />{L(t.label)}</button>)}</div>
+    <div className="ps-panel" role="tabpanel">
+      {tab === 'clients' && onOpenClient && <PartnerPortfolio onOpen={onOpenClient} />}
+      {tab === 'lots' && <PartnerBatches />}
+      {tab === 'rdv' && <PartnerAppointments />}
+      {tab === 'voyages' && <PartnerTravel country={app.country} />}
+      {tab === 'prestations' && <PartnerServices />}
+      {tab === 'api' && <PartnerApi country={app.country} />}
+    </div>
+  </div>;
 }
