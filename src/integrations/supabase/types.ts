@@ -802,6 +802,36 @@ export type Database = {
         }
         Relationships: []
       }
+      automation_state: {
+        Row: {
+          id: string
+          last_result: Json
+          last_run_at: string | null
+          lease_until: string | null
+          paused_at: string | null
+          paused_reason: string | null
+          updated_at: string
+        }
+        Insert: {
+          id: string
+          last_result?: Json
+          last_run_at?: string | null
+          lease_until?: string | null
+          paused_at?: string | null
+          paused_reason?: string | null
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          last_result?: Json
+          last_run_at?: string | null
+          lease_until?: string | null
+          paused_at?: string | null
+          paused_reason?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       business_products: {
         Row: {
           active: boolean
@@ -1911,6 +1941,33 @@ export type Database = {
           paused_at?: string | null
           paused_reason?: string | null
           updated_at?: string
+        }
+        Relationships: []
+      }
+      login_devices: {
+        Row: {
+          country: string | null
+          device_hash: string
+          first_seen: string
+          label: string | null
+          last_seen: string
+          user_id: string
+        }
+        Insert: {
+          country?: string | null
+          device_hash: string
+          first_seen?: string
+          label?: string | null
+          last_seen?: string
+          user_id: string
+        }
+        Update: {
+          country?: string | null
+          device_hash?: string
+          first_seen?: string
+          label?: string | null
+          last_seen?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -3024,6 +3081,30 @@ export type Database = {
         }
         Relationships: []
       }
+      security_reports: {
+        Row: {
+          created_at: string
+          findings: Json
+          id: string
+          level: string
+          rules_version: string
+        }
+        Insert: {
+          created_at?: string
+          findings?: Json
+          id?: string
+          level: string
+          rules_version: string
+        }
+        Update: {
+          created_at?: string
+          findings?: Json
+          id?: string
+          level?: string
+          rules_version?: string
+        }
+        Relationships: []
+      }
       service_orders: {
         Row: {
           booking_fee_fcfa: number
@@ -4094,6 +4175,7 @@ export type Database = {
         Returns: boolean
       }
       second_step_ok: { Args: never; Returns: boolean }
+      security_self_check: { Args: never; Returns: Json }
     }
     Enums: {
       app_role: "admin" | "client"
