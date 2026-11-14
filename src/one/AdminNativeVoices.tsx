@@ -254,7 +254,7 @@ function TestJourney({ lib, consentVersion }: { lib: Library; consentVersion: st
     </div>
     <ol className="nv-steps">{j.steps.map(st => <li key={st.id} className={st.done ? 'done' : st.id === j.next ? 'now' : ''}>
       {st.done ? <Check size={16} aria-hidden /> : <CircleDashed size={16} aria-hidden />}
-      <div><b>{L(st.label)}</b>{st.optional ? <small className="c5-td-sub"> · {L('facultatif')}</small> : null}<small className="c5-td-sub">{L(st.hint)}</small></div>
+      <div><b>{L(st.label)}</b><small className="c5-td-sub">{L(st.hint)}</small></div>
       <span className={`c5-badge ${st.done ? 'accent' : 'muted'}`}>{st.done ? L('Fait') : st.id === j.next ? L('À faire maintenant') : L('À faire')}</span>
     </li>)}</ol>
     <details><summary>{L('Avant la séance d’enregistrement')}</summary><ul className="nv-rules">
