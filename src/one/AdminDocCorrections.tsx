@@ -14,13 +14,13 @@ function ItemRow({ item, decision, locked, onDecide }: { item: CorrectionItem; d
   const [comment, setComment] = useState('');
   const [busy, setBusy] = useState(false);
   const go = async (d: Decision) => { setBusy(true); try { await onDecide(d, comment); setComment(''); } finally { setBusy(false); } };
-  return <li className={`c5-fix c5-fix-${item.severity.toLowerCase()}`}>
+  return <div role="listitem" className={`c5-fix c5-fix-${item.severity.toLowerCase()}`}>
     <div className="c5-fix-head">
       <span className={`c5-badge ${item.severity === 'CRITIQUE' ? 'warm' : ''}`}>{item.n} · {L(SEVERITY_LABELS[item.severity])}</span>
       <small className="c5-td-sub">{L(BASIS_LABELS[item.basis])} · {item.origin === 'RULE' ? L('règle automatique') : L('proposition IA')}{item.paragraph !== null ? ` · § ${item.paragraph + 1}` : ''}{item.owner === 'CLIENT' ? ` · ${L('à fournir par le client')}` : ''}</small>
     </div>
     <p>{item.issue}</p>
-    {item.excerpt && <p className="c5-fix-diff"><del>{item.excerpt}</del>{item.proposal !== null && <> → <ins>{item.proposal || L('(supprimé)')}</ins></>}</p>}
+    {item.excerpt && <p className="c5-fix-diff">{item.proposal === null ? <q>{item.excerpt}</q> : <><del>{item.excerpt}</del> → <ins>{item.proposal || L('(supprimé)')}</ins></>}</p>}
     {decision && <small className={decision.decision === 'ACCEPTED' ? 'c5-review-ok' : 'c5-td-sub'}>{L(DECISION_LABELS[decision.decision])} · {decision.decided_by_name} · {when(decision.created_at)} · « {decision.comment} »</small>}
     {!locked && <div className="c5-fix-actions">
       <input value={comment} onChange={e => setComment(e.target.value)} maxLength={1000} placeholder={L('Motif de ta décision')} aria-label={`${L('Motif de ta décision')} ${item.n}`} />
@@ -28,7 +28,7 @@ function ItemRow({ item, decision, locked, onDecide }: { item: CorrectionItem; d
       <button type="button" className="c5-btn small secondary" disabled={busy || comment.trim().length < 3} onClick={() => void go('REJECTED')}><X size={14} />{L('Écarter')}</button>
       <button type="button" className="c5-btn small secondary" disabled={busy || comment.trim().length < 3} onClick={() => void go('ASK_CLIENT')}><MessageSquare size={14} />{L('Demander au client')}</button>
     </div>}
-  </li>;
+  </div>;
 }
 
 export function DocCorrections({ recordId, doc, canApply, onDone }: { recordId: string; doc: DocumentItem; canApply: boolean; onDone: () => void }) {
@@ -41,7 +41,7 @@ export function DocCorrections({ recordId, doc, canApply, onDone }: { recordId: 
   const pc = list?.[0];
   const run = async () => {
     setBusy('run'); setError(''); setNotice('');
-    try { const r = await request<{ items: number; aiStatus: string }>(`/v2/admin/formalization-documents/${recordId}/precheck`, { method: 'POST', body: JSON.stringify({ documentId: doc.id }) }); setNotice(`${r.items} ${L('points relevés')}.`); await load(); }
+    try { const r = await request<{ items: number; aiStatus: string }>(`/v2/admin/formalization-documents/${recordId}/precheck`, { method: 'POST', body: JSON.stringify({ documentId: doc.id }) }); await load(); setNotice(`${r.items} ${L('points relevés')}.`); }
     catch (e) { setError((e as Error).message); } finally { setBusy(''); }
   };
   const decide = async (item: number, decision: Decision, comment: string) => {
@@ -72,7 +72,7 @@ export function DocCorrections({ recordId, doc, canApply, onDone }: { recordId: 
       : <>
         <p className="c5-td-sub">{when(pc.createdAt)} · {pc.requestedByName} · {L(AI_STATUS[pc.aiStatus])} · v{pc.documentVersion} · {pc.items.length} {L('points')} · {pending} {L('sans décision')}{stale ? ` · ${L('porte sur une version antérieure')}` : ''}</p>
         {pc.correction && <p className="c5-review-ok">{L('Version corrigée créée par')} {pc.correction.appliedByName} · {when(pc.correction.createdAt)} · {L('corrections')} {pc.correction.applied.join(', ')}{pc.correction.skipped.length ? ` · ${L('ignorées')} ${pc.correction.skipped.join(', ')}` : ''}</p>}
-        {pc.items.length ? <ol className="c5-fix-list">{pc.items.map(i => <ItemRow key={i.n} item={i} decision={latest.get(i.n)} locked={Boolean(pc.correction)} onDecide={(d, c) => decide(i.n, d, c)} />)}</ol> : <p className="c5-td-sub">{L('Aucun écart relevé par les règles et l’IA. Une relecture humaine reste nécessaire.')}</p>}
+        {pc.items.length ? <div role="list" className="c5-fix-list">{pc.items.map(i => <ItemRow key={i.n} item={i} decision={latest.get(i.n)} locked={Boolean(pc.correction)} onDecide={(d, c) => decide(i.n, d, c)} />)}</div> : <p className="c5-td-sub">{L('Aucun écart relevé par les règles et l’IA. Une relecture humaine reste nécessaire.')}</p>}
       </>}
   </div>;
 }
