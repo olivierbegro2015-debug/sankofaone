@@ -92,7 +92,7 @@ export function Welcome({ country }: { country?: string } = {}) {
     if (m !== 'signup' && m !== 'otp' && m !== 'signin') return;
     setMode(m); setView('login');
     // Already signed in (e.g. a legal form chosen in Créer): straight to the Créer space, never back to the country page.
-    void supabase.auth.getSession().then(({ data }) => { if (data.session) window.location.href = createQuery(q) || '/#create'; });
+    void supabase.auth.getSession().then(({ data }) => { if (data.session) window.location.href = createQuery(q) || (sessionStorage.getItem(SECTION_KEY) ? '/' : '/#create'); });
   }, []);
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
