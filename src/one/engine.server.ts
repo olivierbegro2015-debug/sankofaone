@@ -1274,6 +1274,20 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       }
       return toRecord(row as Row);
     }
+    if (a === 'formalizations' && b2 && c === 'certificate' && method === 'POST') {
+      // The client adds the certificate received from the authority; it is read and checked automatically right away.
+      owner(business);
+      const current = await findRecord(bid, 'formalizations', b2);
+      if (current.status !== 'DEPOSIT_REPORTED' || current.data['origin']) fail(409, 'NOT_READY', 'Ton dossier doit d’abord être déposé auprès de l’autorité.');
+      const documentId = text(object(body).documentId, 'Certificat', 40);
+      const doc = await q(db.from('documents').select('id, category').eq('id', documentId).eq('business_id', bid).maybeSingle()) as Row | null;
+      if (!doc || doc.category === 'Formalisation') fail(409, 'INVALID_EVIDENCE', 'Choisis le certificat reçu de l’autorité, pas un document préparé par Sankofa.');
+      const row = await q(db.from('records').update({ data: { ...current.data, certificateDocumentId: documentId, certificateReceivedAt: now() }, updated_at: now() }).eq('id', current.id).eq('business_id', bid).eq('status', 'DEPOSIT_REPORTED').eq('revision', current.revision).select('*').maybeSingle());
+      if (!row) fail(409, 'CONCURRENT_UPDATE', 'Ton dossier a changé. Actualise avant de réessayer.');
+      await audit(bid, 'FORMALIZATION_CERTIFICATE_RECEIVED', current.id);
+      try { return await scanProof(bid, current.id, documentId, 'CLIENT'); }
+      catch (e) { console.error('proof scan', (e as Error).message); return { scan: null, recorded: false, record: toRecord(row as Row) }; }
+    }
     if (a === 'entreprenant' && b2 && (c === 'redirect' || c === 'receipt') && method === 'POST') {
       // Mode A: the redirection is recorded as « redirigé », never as « déposé »; a received receipt stays « non vérifié ».
       owner(business);
@@ -1295,7 +1309,11 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       const row = await q(db.from('records').update({ data: { ...current.data, ...patch }, updated_at: now() }).eq('id', current.id).eq('business_id', bid).eq('status', 'APPROVED').eq('revision', current.revision).select('*').maybeSingle());
       if (!row) fail(409, 'CONCURRENT_UPDATE', 'Ton dossier a changé. Actualise avant de réessayer.');
       await audit(bid, c === 'redirect' ? 'ENTREPRENANT_REDIRECTED' : 'ENTREPRENANT_RECEIPT_RECEIVED', current.id);
-      if (c === 'receipt') await notifyOwners(bid, 'Justificatif reçu, non vérifié', 'LEGALIS AFRICA va le vérifier auprès de l’autorité. Il ne vaut pas preuve officielle avant cette vérification.');
+      if (c === 'receipt') {
+        // Read and checked automatically right away; on any doubt the team checks it.
+        try { const r = await scanProof(bid, current.id, String(patch['receiptDocumentId']), 'CLIENT'); return { url: caps.officialUrl, record: r.record }; }
+        catch (e) { console.error('proof scan', (e as Error).message); await notifyOwners(bid, 'Justificatif reçu', 'Il sera lu et contrôlé automatiquement dans quelques minutes.'); }
+      }
       return { url: caps.officialUrl, record: toRecord(row as Row) };
     }
     if (a === 'workspace' && method === 'GET') {
