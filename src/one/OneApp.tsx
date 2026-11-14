@@ -2,7 +2,7 @@
 import { PublicProfileCard } from './PublicProfileCard';
 import { ReferralCard } from './ReferralCard';
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
-import { LockKeyhole, ArrowDownToLine, ArrowRight, Bell, BookOpen, BriefcaseBusiness, Building2, CalendarDays, Check, ChevronDown, ChevronRight, CircleHelp, CirclePlus, Clock3, FileCheck2, FileText, FolderClosed, Handshake, LayoutDashboard, Menu, MessageCircle, Plus, Search, ShieldCheck, Sparkles, TrendingUp, Wallet, X , LogOut } from 'lucide-react';
+import { LockKeyhole, Plane, ArrowDownToLine, ArrowRight, Bell, BookOpen, BriefcaseBusiness, Building2, CalendarDays, Check, ChevronDown, ChevronRight, CircleHelp, CirclePlus, Clock3, FileCheck2, FileText, FolderClosed, Handshake, LayoutDashboard, Menu, MessageCircle, Plus, Search, ShieldCheck, Sparkles, TrendingUp, Wallet, X , LogOut } from 'lucide-react';
 import type { Business, NotificationItem, RecordItem, ResourceKind, Session, Space, Workspace } from './types';
 import { KIND_LABELS, STATUS_LABELS } from './types';
 import { request, clearOfflinePrivateData } from './api';
