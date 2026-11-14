@@ -1,9 +1,10 @@
 ## 14 novembre (nuit) — Google et prompt maître V6 « ultra-performance »
-- [ ] sankofaone.com sur Google et Chrome : diagnostic + corrections côté site (adresse de référence par page, fiche entreprise pour Google)
-- [ ] Inscription dans Google Search Console (validation du domaine + envoi du plan du site) — demande un compte Google du propriétaire
-- [ ] V6 priorité 1 : chargement de l'espace entreprise allégé (colonnes utiles seulement, journal d'activité chargé à part et page par page)
-- [ ] V6 priorité 2 : espace client chargé par morceaux (modules ouverts seulement quand on en a besoin, préchargement intelligent)
-- [ ] V6 : mesures avant/après et rapport (lenteurs, fichiers, tests, risques, retour arrière)
+- [x] sankofaone.com sur Google et Chrome : diagnostic + corrections côté site (adresse de référence par page, fiche entreprise pour Google)
+- [ ] Inscription dans Google Search Console (validation du domaine + envoi du plan du site) — attend le compte Google d'Olivier
+- [x] V6 priorité 1 : chargement de l'espace entreprise allégé (colonnes utiles seulement, journal d'activité chargé à part et page par page)
+- [x] V6 priorité 2 : espace client chargé par morceaux (modules ouverts seulement quand on en a besoin, préchargement intelligent)
+- [x] V6 : mesures avant/après et rapport (docs/V6_PERF_REPORT.md)
+- [ ] V6 suite : calculs trésorerie/TVA/échéances côté base puis pagination des dossiers et documents ; police Montserrat non bloquante ; mesure réelle après publication (attend la publication)
 
 ## 14 novembre (soir) — demandes d'Olivier en cours
 - [x] Finaliser Google Maps : recherche d'adresse et repères vérifiés ; carte intégrée seulement là où la clé est acceptée.
