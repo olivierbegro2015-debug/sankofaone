@@ -42,6 +42,8 @@ export async function runProofScans(db: Db, opts: { resume?: boolean } = {}) {
         if (code === 'AI_CREDITS' || code === 'AI_DENIED') { paused = code; out.ok = false; break; }
         if (code === 'AI_RATE_LIMIT') break;
         out.errors++; console.error('proof scan', r.id, code ?? (e as Error).message);
+        // Unreadable here: kept for the team instead of being retried forever (the oldest dossiers would block the others).
+        await db.from('records').update({ data: { ...(r.data ?? {}), proofScan: { documentId: doc, ok: false, error: String(code ?? 'ERROR').slice(0, 40), trigger: 'AUTO', scannedAt: new Date().toISOString() } } }).eq('id', r.id).eq('status', r.status);
       }
     }
   } finally {
