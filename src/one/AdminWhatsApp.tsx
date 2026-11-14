@@ -31,16 +31,17 @@ export function AdminWhatsApp() {
   return <div className="c5-supervision">
     <section className="c5-panel">
       <div className="aux-section-title"><MessageCircle size={20} /><h3>{L('WhatsApp Business · état réel')}</h3></div>
-      {error ? <p className="one-error" role="alert">{error}</p> : !diag ? <p className="c5-note">{L('Test en cours auprès de Meta…')}</p> : <>
-        <p><span className={`c5-badge ${diag.connected ? '' : 'warm'}`}>{diag.connected ? L('Connecté à Meta') : L('Non connecté')}</span> <small className="c5-note">{done} / {diag.checks.length} · {L('Vérifié le')} {diag.checkedAt.slice(0, 16).replace('T', ' ')} UTC</small></p>
+      {error ? <p className="one-error" role="alert">{error}</p> : !diag ? <p className="c5-note">{L('Test en cours…')}</p> : <>
+        <p><span className={`c5-badge ${diag.connected ? '' : 'warm'}`}>{diag.connected ? L('Connecté') : L('Non connecté')}</span> <small className="c5-note">{diag.mode === 'gateway' ? L('Connexion WhatsApp Business (Lovable)') : diag.mode === 'meta' ? L('Clés Meta directes') : L('Aucune connexion')} · {done} / {diag.checks.length} · {L('Vérifié le')} {diag.checkedAt.slice(0, 16).replace('T', ' ')} UTC</small></p>
         <table className="c5-usage"><tbody>{diag.checks.map(c => { const I = ICON[c.state]; return <tr key={c.id}>
           <td><I size={15} className={c.state === 'ok' ? 'ok' : 'warn'} aria-hidden /> {L(c.label)}</td>
           <td><strong>{L(STATE_LABEL[c.state])}</strong> · {L(c.detail)}{c.action && <><br /><small>{L(c.action)}</small></>}</td>
         </tr>; })}</tbody></table>
+        {diag.inbox.pending > 0 && <p className="c5-note">{diag.inbox.pending} {L('réception(s) en attente de traitement : nouvel essai automatique.')}</p>}
       </>}
       <div className="c5-actions"><Button type="button" variant="outline" onClick={() => void run()} disabled={busy}><RefreshCw size={16} />{busy ? L('Test en cours…') : L('Relancer le test')}</Button></div>
     </section>
-    {diag && <section className="c5-panel">
+    {diag && diag.mode !== 'gateway' && <section className="c5-panel">
       <div className="aux-section-title"><Copy size={20} /><h3>{L('À coller dans Meta → Webhooks')}</h3></div>
       <p className="c5-note">{L('Adresse de rappel (Callback URL)')}</p>
       <p><code style={{ wordBreak: 'break-all' }}>{diag.webhookUrl}</code> <Button type="button" size="sm" variant="outline" onClick={() => void copy(diag.webhookUrl)}>{copied ? L('Copié') : L('Copier')}</Button></p>
