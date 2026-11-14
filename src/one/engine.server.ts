@@ -850,6 +850,12 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
           throw e;
         }
       }
+      if (parts[1] === 'native-voices') {
+        // Djeli IA → Voix natives : corpus consenti, validation par une autre personne, moteurs sous droits vérifiés.
+        const m = await import('./nativeVoice.server');
+        try { return await m.nativeVoiceAdmin(db, scope, actor, method, parts.slice(2), body); }
+        catch (e) { if (e instanceof m.NativeVoiceError) fail(e.status, e.code, e.message); throw e; }
+      }
       if (parts[1] === 'ai-monitor' && method === 'GET') {
         // CDC 02 · IA-1 : indicateurs de l'assistant sur 30 jours (trace minimisée, aucun texte de conversation). Plateforme entière.
         if (!scope.global) fail(403, 'FORBIDDEN', 'Réservé aux administrateurs globaux.');
