@@ -578,3 +578,4 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] CEPICI + OSC : TOUS les documents requis transmis par Olivier pour la création (pas seulement les formulaires) remplis automatiquement — vérifier la couverture complète
 - [ ] Remplissage automatique des documents dès que le client a renseigné ses informations et ajouté sa CNI (sans attendre l'envoi)
 - [ ] Documents remplis renvoyés au client dans son coffre, prêts pour la signature électronique
+- [ ] Vérifier forme par forme que seuls les documents de l'entreprise choisie sont remplis (SARLU, SARL, SAS, SA, SNC, SCI, EI, association, ONG, fondation)
