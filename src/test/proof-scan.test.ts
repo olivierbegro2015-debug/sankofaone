@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { autoRecordable, nameSimilarity, parseProofOcr, proofChecks, referenceFormatOk, spotCheckSelected, type ProofContext, type ProofOcr } from '@/one/proofScan';
 
-const ocr: ProofOcr = { documentKind: 'RCCM', reference: 'CI-ABJ-03-2024-B13-01234', companyName: 'KOFFI TRANSPORT SARL', legalForm: 'SARL', issueDate: '2026-11-10', authority: 'Tribunal de commerce d’Abidjan', country: 'CI', readable: true, officialMarks: true, tamperSigns: false, confidence: 0.95 };
+const ocr: ProofOcr = { documentKind: 'RCCM', reference: 'CI-ABJ-03-2024-B13-01234', companyName: 'KOFFI TRANSPORT SARL', legalForm: 'SARL', issueDate: '2026-11-10', authority: 'Tribunal de commerce d’Abidjan', country: 'CI', readable: true, officialMarks: true, tamperSigns: false, specimenSigns: false, confidence: 0.95 };
 const ctx: ProofContext = { flow: 'CREATION', country: 'CI', businessName: 'Koffi Transport', depositDate: '2026-11-05', referenceUsedElsewhere: false, today: '2026-11-14' };
 const failed = (o: ProofOcr, c: ProofContext) => proofChecks(o, c).filter(x => !x.ok).map(x => x.key);
 
@@ -10,6 +10,7 @@ describe('automatic official proof checks', () => {
   it('refuses a proof issued before the deposit', () => { expect(failed({ ...ocr, issueDate: '2026-11-01' }, ctx)).toEqual(['date']); });
   it('refuses a future date', () => { expect(failed({ ...ocr, issueDate: '2026-12-01' }, ctx)).toEqual(['date']); });
   it('refuses another company name', () => { expect(failed({ ...ocr, companyName: 'BAMBA COMMERCE' }, ctx)).toEqual(['name']); });
+  it('refuses a specimen or test copy', () => { expect(failed({ ...ocr, specimenSigns: true }, ctx)).toEqual(['specimen']); });
   it('refuses signs of editing or missing stamp', () => { expect(failed({ ...ocr, tamperSigns: true, officialMarks: false }, ctx)).toEqual(['marks', 'tamper']); });
   it('refuses a reading below 85 % confidence', () => { expect(failed({ ...ocr, confidence: 0.84 }, ctx)).toEqual(['confidence']); });
   it('refuses a number already used by another company', () => { expect(failed(ocr, { ...ctx, referenceUsedElsewhere: true })).toEqual(['unique']); });
