@@ -569,4 +569,4 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 ## 14 nov. (nuit)
 - [x] Traduire les dernières phrases en français des pages partenaires, WhatsApp et choix du pays dans la langue officielle de chaque pays
 - [ ] CEPICI : utiliser les formulaires officiels transmis par Olivier, remplis automatiquement selon la forme juridique, visibles dans le back-office (pas des projets)
-- [ ] WhatsApp alternative : relier le numéro via la connexion WhatsApp Business de Lovable (carte de connexion à valider par Olivier)
+- [ ] WhatsApp alternative : relier le numéro via la connexion WhatsApp Business de Lovable (Olivier demande la mise en place ; carte de connexion à valider)
