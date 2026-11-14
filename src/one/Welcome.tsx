@@ -25,7 +25,7 @@ import { currencyName, FIXED_PEGS_PER_EUR, localTariff, type Rates } from './cou
 import { getRates } from './exchange.functions';
 import { NationalRequirements } from './NationalRequirements';
 import { LayoutGrid } from 'lucide-react';
-import { C5Head, C5Shell, CountryFlag, publicNav, type C5Nav } from './v5/Shell';
+import { C5Head, C5Shell, CountryFlag, isPrivateNav, publicNav, rememberSection, signedInNav, type C5Nav } from './v5/Shell';
 import { getVisitorCountry } from './geo.functions';
 import { emailLoginStart, emailLoginVerify } from './emailLogin.functions';
 import { AudienceBand, AwardBanner, CtaLink, HeroV31, JourneyPath, PlatformsPanel, ReceivePanel, SpaceTiles } from './v5/V31';
@@ -176,8 +176,13 @@ export function Welcome({ country }: { country?: string } = {}) {
   const nav = (id: C5Nav) => {
     // Logo / Accueil: stay on the current country's page (its official language unless the visitor chose another one for it).
     if (id === 'home') { closeLogin(); if (c) window.scrollTo({ top: 0, behavior: 'smooth' }); else openCountryHome(); return; }
-    if (['manage', 'secure', 'grow', 'dossiers', 'settings', 'backoffice'].includes(id)) { openLogin('signin'); return; }
-    publicNav(id, shellCountry);
+    if (id === 'djeli' || id === 'countries') { publicNav(id, shellCountry); return; }
+    // Signed in (country page): straight to the chosen section; signed out: sign in here, then that section opens.
+    void supabase.auth.getSession().then(({ data }) => {
+      if (data.session) { signedInNav(id, shellCountry); return; }
+      if (isPrivateNav(id)) { rememberSection(id); openLogin('signin'); return; }
+      publicNav(id, shellCountry);
+    });
   };
   // Home page without a country: open the page of the country the visitor connects from (Côte d’Ivoire when unknown).
   const openCountryHome = () => {

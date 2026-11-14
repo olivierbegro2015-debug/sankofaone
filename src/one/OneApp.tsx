@@ -61,7 +61,7 @@ import { OfflineBar } from './OfflineBar';
 import { accountingFramework } from './accountingFramework';
 import { lockVault, saveSnapshot, unlockedFor } from './offlineVault';
 import { registerOfflineApp } from './pwa';
-import { C5Card, C5Head, C5Shell, CountryMenu, useC5Theme, type C5Nav, type C5Theme } from './v5/Shell';
+import { C5Card, C5Head, C5Shell, CountryMenu, SECTION_KEY, useC5Theme, type C5Nav, type C5Theme } from './v5/Shell';
 import { DossierSteps, DossierTrack } from './v5/DossierTrack';
 import { ENTREPRENANT_ORIGIN } from './entrepreneurStatus';
 import { DossierProgress, HeroV31, CtaLink, JourneyPath, ReceivePanel, SpaceTiles } from './v5/V31';
