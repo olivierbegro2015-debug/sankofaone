@@ -11,7 +11,7 @@ const fr = {
   createT: 'Formalise ton entreprise : RCCM, statuts, contrat de bail, IDU, avis de constitution.', manageT: 'Échéances fiscales automatiques et documents.', secureT: 'Contrats de tout type conformes OHADA et droit ivoirien.', growT: 'Accompagnement et outils pour grandir.',
   feeF: 'Honoraires de formalisation, hors frais CEPICI', tpe: 'Abonnement TPE / mois', pme: 'Abonnement PME / mois', quote: 'Sur devis', ge: 'Grandes entreprises',
   back: 'Retour à l’accueil', authority: 'Organisme de création', source: 'Site officiel', toConfirm: 'À confirmer avec un partenaire local',
-  ohada: 'Pays membre de l’OHADA : droit des affaires commun.', notOhada: 'Hors OHADA : règles nationales spécifiques.', currency: 'Monnaie', langs: 'Langues proposées par Djeli',
+  ohada: 'Pays membre de l’OHADA : droit des affaires commun.', notOhada: 'Règles nationales spécifiques.', currency: 'Monnaie', langs: 'Langues proposées par Djeli',
   pilot: 'Toute démarche officielle nécessite un dossier validé et un canal habilité.', start: 'Commencer dans ce pays', other: 'Interface disponible en cinq langues.',
 };
 type Dict = typeof fr;
@@ -25,7 +25,7 @@ const en: Dict = {
   createT: 'Register your business: RCCM, statutes, lease, IDU, incorporation notice.', manageT: 'Automatic tax deadlines and documents.', secureT: 'All types of contracts compliant with OHADA and Ivorian law.', growT: 'Support and tools to grow.',
   feeF: 'Formalization fees, excluding CEPICI fees', tpe: 'Micro-business plan / month', pme: 'SME plan / month', quote: 'On quote', ge: 'Large companies',
   back: 'Back to home', authority: 'Registration body', source: 'Official website', toConfirm: 'To be confirmed with a local partner',
-  ohada: 'OHADA member state: common business law.', notOhada: 'Outside OHADA: specific national rules.', currency: 'Currency', langs: 'Languages offered by Djeli',
+  ohada: 'OHADA member state: common business law.', notOhada: 'Specific national rules.', currency: 'Currency', langs: 'Languages offered by Djeli',
   pilot: "Any official procedure requires a validated file and an authorized channel.", start: 'Start in this country', other: "Interface available in five languages.",
 };
 const pt: Dict = {
@@ -38,7 +38,7 @@ const pt: Dict = {
   createT: "Formalize a sua empresa: RCCM, estatutos, contrato de arrendamento, IDU, aviso de constituição.", manageT: 'Prazos fiscais automáticos e documentos.', secureT: "Contratos de todo o tipo conformes à OHADA e ao direito marfinense.", growT: 'Acompanhamento e ferramentas para crescer.',
   feeF: 'Honorários de formalização, sem taxas CEPICI', tpe: 'Assinatura microempresa / mês', pme: 'Assinatura PME / mês', quote: 'Sob orçamento', ge: 'Grandes empresas',
   back: 'Voltar ao início', authority: 'Organismo de registo', source: 'Site oficial', toConfirm: 'A confirmar com um parceiro local',
-  ohada: 'Estado membro da OHADA: direito comercial comum.', notOhada: 'Fora da OHADA: regras nacionais específicas.', currency: 'Moeda', langs: 'Línguas propostas pela Djeli',
+  ohada: 'Estado membro da OHADA: direito comercial comum.', notOhada: 'Regras nacionais específicas.', currency: 'Moeda', langs: 'Línguas propostas pela Djeli',
   pilot: "Qualquer procedimento oficial exige um processo validado e um canal autorizado.", start: 'Começar neste país', other: "Interface disponível em cinco línguas.",
 };
 const es: Dict = {
@@ -51,7 +51,7 @@ const es: Dict = {
   createT: "Formalice su empresa: RCCM, estatutos, contrato de arrendamiento, IDU, aviso de constitución.", manageT: 'Plazos fiscales automáticos y documentos.', secureT: "Contratos de todo tipo conformes a la OHADA y al derecho marfileño.", growT: 'Acompañamiento y herramientas para crecer.',
   feeF: 'Honorarios de formalización, sin tasas CEPICI', tpe: 'Suscripción microempresa / mes', pme: 'Suscripción pyme / mes', quote: 'Bajo presupuesto', ge: 'Grandes empresas',
   back: 'Volver al inicio', authority: 'Organismo de registro', source: 'Sitio oficial', toConfirm: 'Por confirmar con un socio local',
-  ohada: 'Estado miembro de la OHADA: derecho mercantil común.', notOhada: 'Fuera de la OHADA: normas nacionales específicas.', currency: 'Moneda', langs: 'Idiomas que ofrece Djeli',
+  ohada: 'Estado miembro de la OHADA: derecho mercantil común.', notOhada: 'Normas nacionales específicas.', currency: 'Moneda', langs: 'Idiomas que ofrece Djeli',
   pilot: "Todo trámite oficial requiere un expediente validado y un canal autorizado.", start: 'Empezar en este país', other: "Interfaz disponible en cinco idiomas.",
 };
 const ar: Dict = {
@@ -64,7 +64,7 @@ const ar: Dict = {
   createT: "سجّل شركتك: السجل التجاري، النظام الأساسي، عقد الإيجار، المعرّف الموحد، إشعار التأسيس.", manageT: 'مواعيد ضريبية تلقائية ووثائق.', secureT: "عقود من جميع الأنواع وفق قانون أوهادا والقانون الإيفواري.", growT: 'مرافقة وأدوات للنمو.',
   feeF: 'أتعاب التأسيس، دون رسوم CEPICI', tpe: 'اشتراك المقاولة الصغيرة / شهر', pme: 'اشتراك المؤسسات الصغيرة والمتوسطة / شهر', quote: 'حسب العرض', ge: 'الشركات الكبرى',
   back: 'العودة إلى الرئيسية', authority: 'جهة التسجيل', source: 'الموقع الرسمي', toConfirm: 'يُؤكَّد مع شريك محلي',
-  ohada: 'دولة عضو في أوهادا: قانون أعمال موحد.', notOhada: 'خارج أوهادا: قواعد وطنية خاصة.', currency: 'العملة', langs: 'اللغات التي تقترحها جيلي',
+  ohada: 'دولة عضو في أوهادا: قانون أعمال موحد.', notOhada: 'قواعد وطنية خاصة.', currency: 'العملة', langs: 'اللغات التي تقترحها جيلي',
   pilot: "يتطلب أي إجراء رسمي ملفًا معتمدًا وقناة مخوّلة.", start: 'ابدأ في هذا البلد', other: "الواجهة متاحة بخمس لغات.",
 };
 export const DICTS: Record<UiLang, Dict> = { fr, en, pt, es, ar };
