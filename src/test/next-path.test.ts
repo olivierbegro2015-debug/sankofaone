@@ -1,0 +1,21 @@
+import { describe, expect, it } from 'vitest';
+import { isSafeNext, rememberNext, takeRememberedNext } from '@/one/nextPath';
+
+const mem = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) }; };
+
+describe('return to the partner journey after sign-up', () => {
+  it('accepts only the closed list of destinations', () => {
+    expect(isSafeNext('/partenaires')).toBe(true);
+    expect(isSafeNext('https://evil.example')).toBe(false);
+    expect(isSafeNext('//evil.example')).toBe(false);
+  });
+  it('resumes /partenaires once, then forgets it', () => {
+    const s = mem(); rememberNext('/partenaires', s, 1000);
+    expect(takeRememberedNext(s, 2000)).toBe('/partenaires');
+    expect(takeRememberedNext(s, 3000)).toBeNull();
+  });
+  it('ignores a destination older than three days', () => {
+    const s = mem(); rememberNext('/partenaires', s, 0);
+    expect(takeRememberedNext(s, 4 * 24 * 3600 * 1000)).toBeNull();
+  });
+});

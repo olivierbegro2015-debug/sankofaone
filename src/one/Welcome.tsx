@@ -1,3 +1,4 @@
+import { clearRememberedNext, isSafeNext, rememberNext } from './nextPath';
 import { PasswordInput } from '@/one/PasswordInput';
 import { WaLogin } from './WaLogin';
 import { serviceLevel } from './serviceLevel';
@@ -37,7 +38,6 @@ import { useVisitorPrefs } from './visitorPrefs';
 
 
 type Mode = 'signin' | 'signup' | 'reset' | 'otp';
-const SAFE_NEXT = ['/partenaires', '/osc'];
 const SIGNUP_SENT = 'Si cette adresse n’a pas encore de compte, un e-mail de confirmation vient de partir : clique sur le lien qu’il contient (pense aux spams). Si tu as déjà un compte, connecte-toi ou utilise « Mot de passe oublié ».';
 
 const PLAN_FEATURES: Record<string, [string[], string[]]> = {
@@ -93,8 +93,9 @@ export function Welcome({ country }: { country?: string } = {}) {
     const q = new URLSearchParams(window.location.search); const m = q.get('mode');
     if (m !== 'signup' && m !== 'otp' && m !== 'signin') return;
     setMode(m); setView('login');
+    rememberNext(q.get('next'));
     // Already signed in (e.g. a legal form chosen in Créer): straight to the Créer space, never back to the country page.
-    void supabase.auth.getSession().then(({ data }) => { if (data.session) window.location.href = createQuery(q) || (sessionStorage.getItem(SECTION_KEY) ? '/' : '/#create'); });
+    void supabase.auth.getSession().then(({ data }) => { if (data.session) window.location.href = (isSafeNext(q.get('next')) ? q.get('next') : '') || createQuery(q) || (sessionStorage.getItem(SECTION_KEY) ? '/' : '/#create'); });
   }, []);
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
@@ -111,12 +112,18 @@ export function Welcome({ country }: { country?: string } = {}) {
   /** Retour vers une page publique d'origine (parcours partenaire, OSC) après connexion. Liste fermée : pas de redirection ouverte. */
   function goNext() {
     const n = new URLSearchParams(window.location.search).get('next');
-    if (n && (SAFE_NEXT.includes(n) || /^\/(lot|reprise)\/[A-Za-z0-9_-]{20,80}$/.test(n))) { window.location.href = n; return; }
+    if (isSafeNext(n)) { clearRememberedNext(); window.location.href = n; return; }
     // Page pays autonome : l'espace client vit sur « / » (sans rechargement, le module est déjà préchargé).
     if (country) { const q = createQuery(new URLSearchParams(window.location.search)); if (q) { window.location.href = q; return; } void navigate({ to: '/', replace: true }); }
   }
   // Dès que le formulaire de connexion s'affiche, l'espace client se télécharge en arrière-plan.
   useEffect(() => { if (view === 'login' && country) void import('./OneApp').catch(() => {}); }, [view, country]);
+
+  /** Sign-up confirmation link: back to the journey that asked for the account (falls back to the site address). */
+  function confirmUrl() {
+    const n = new URLSearchParams(window.location.search).get('next');
+    return isSafeNext(n) ? `${window.location.origin}${n}` : window.location.origin;
+  }
 
   function switchMode(next: Mode) {
     setMode(next); setError(''); setInfo(''); setOtpSent(false); setSignupSent(false); setCode(''); setChallenge(null);
@@ -124,7 +131,7 @@ export function Welcome({ country }: { country?: string } = {}) {
 
   async function resendConfirmation() {
     setError(''); setInfo('');
-    const { error } = await supabase.auth.resend({ type: 'signup', email: email.trim(), options: { emailRedirectTo: window.location.origin } });
+    const { error } = await supabase.auth.resend({ type: 'signup', email: email.trim(), options: { emailRedirectTo: confirmUrl() } });
     if (error) throw new Error(frenchAuthError(error.message));
     setInfo(L(SIGNUP_SENT));
   }
@@ -149,7 +156,7 @@ export function Welcome({ country }: { country?: string } = {}) {
         const parsed = signupSchema.safeParse({ firstName, lastName, email: email.trim(), password });
         if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? 'Vérifie tes informations.');
         const values = parsed.data;
-        const { data, error } = await supabase.auth.signUp({ email: values.email, password: values.password, options: { data: { name: `${values.firstName} ${values.lastName}`, first_name: values.firstName, last_name: values.lastName }, emailRedirectTo: window.location.origin } });
+        const { data, error } = await supabase.auth.signUp({ email: values.email, password: values.password, options: { data: { name: `${values.firstName} ${values.lastName}`, first_name: values.firstName, last_name: values.lastName }, emailRedirectTo: confirmUrl() } });
         if (error) throw new Error(frenchAuthError(error.message));
         track('one_id_created', { country: selectedCountry });
         if (data.session) { goNext(); return; }
