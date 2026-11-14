@@ -585,3 +585,4 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] Veille : envoi sans intervention humaine, encadré par l'IA Sankofa (tri, résumé, ciblage) ; sources officielles uniquement ; lien vers le texte officiel ; mention « information, pas un conseil »
 - [x] Clic sur un pays dans le menu : OK dans l’aperçu (portugais dès le 1er affichage) ; le site en ligne attend la publication
 - [ ] Devenir partenaire : liste des partenaires plus compacte et plus belle
+- [ ] Sankofa One trouvable sur Google (site public, robots.txt, sitemap, Search Console)
