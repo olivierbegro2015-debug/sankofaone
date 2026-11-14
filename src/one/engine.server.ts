@@ -857,7 +857,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
             const c = await import('./docCorrections.server');
             if (!parts[4]) {
               const documentId = text(o.documentId, 'Document', 40);
-              const { generateResponse } = await import('@lovable.dev/ai-gateway');
+              const { generateResponse, GatewayError } = await import('@lovable.dev/ai-gateway');
               const { reserveAi } = await import('./aiBudget.server');
               const r = await correctionCall(c, () => c.runPrecheck(db, scope, { recordId, documentId, actorId: actor.id, actorName: actor.name }, {
                 reserve: () => reserveAi(db, `u:${actor.id}`, 'doc_precheck'),
@@ -2002,7 +2002,13 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
     const media = doc.mime_type === 'application/pdf'
       ? { type: 'input_file' as const, filename: String(doc.name).slice(0, 120), file_data: `data:application/pdf;base64,${b64}` }
       : { type: 'input_image' as const, detail: 'high' as const, image_url: `data:${doc.mime_type};base64,${b64}` };
-    const res = await generateResponse({ model: P.PROOF_MODEL, input: [{ role: 'user' as const, content: [{ type: 'input_text' as const, text: P.PROOF_PROMPT }, media] }] });
+    let res;
+    try { res = await generateResponse({ model: P.PROOF_MODEL, input: [{ role: 'user' as const, content: [{ type: 'input_text' as const, text: P.PROOF_PROMPT }, media] }] }); }
+    catch (e) {
+      const st = e instanceof GatewayError ? e.httpStatus : 0;
+      console.error('proof ocr', st, (e as Error).message);
+      return fail(503, st === 402 ? 'AI_CREDITS' : st === 403 ? 'AI_DENIED' : st === 429 ? 'AI_RATE_LIMIT' : 'OCR_ERROR', 'Lecture automatique indisponible pour le moment.');
+    }
     const answer = res.output.flatMap(o => o.type === 'message' ? o.content : []).map(c => c.type === 'output_text' ? c.text : '').join('');
     const ocr = P.parseProofOcr(answer);
     const key = ocr.reference ? referenceKey(biz.country, ocr.reference) : '';
