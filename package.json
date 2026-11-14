@@ -1,7 +1,13 @@
 {
   "name": "tanstack_start_ts",
   "private": true,
-  "sideEffects": false,
+  "sideEffects": [
+    "**/*.css",
+    "**/lib/error-capture.ts",
+    "**/*Terms.ts",
+    "**/one/v5/strings.ts",
+    "**/one/v5/homeStrings.ts"
+  ],
   "type": "module",
   "scripts": {
     "dev": "vite dev",

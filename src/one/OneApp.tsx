@@ -7,6 +7,7 @@ import { request, clearOfflinePrivateData } from './api';
 import { supabase } from '@/integrations/supabase/client';
 import { startDjeliFill } from './djeliFill';
 import { L, setAppLang, appLocale } from './appI18n';
+import './partnerSpace.css';
 import { useUiLang } from './useUiLang';
 import { useCountryTranslation } from './useCountryTranslation';
 import { UI_LANGS, isUiLang } from './i18n';
@@ -419,6 +420,26 @@ function kindForSpace(space: Space, selected: ResourceKind): ResourceKind {
 function Bankability({ workspace, onDocuments }: { workspace: Workspace; onDocuments: () => void }) {
   const categories = ['Identité', 'Juridique', 'Financier', 'Fiscal'];
   const met = categories.filter(c => workspace.documents.some(d => c === 'Financier' ? ['Financier', 'Financement', 'Comptabilité'].includes(d.category) : d.category === c));
-  return <section className="one-bankability"><div><span className="one-eyebrow">BANKABILITY · PRÉPARATION DU DOSSIER</span><h2>Rends ton projet plus lisible.</h2><p>Cette checklist mesure la présence de pièces, sans évaluer leur validité ni ton solvabilité.</p><div className="one-checklist">{categories.map(c => <span key={c} className={met.includes(c) ? 'done' : ''}>{met.includes(c) ? <Check size={14} /> : <span className="one-check-circle" />}{c}</span>)}</div><button className="one-text-button" onClick={onDocuments}>Compléter les pièces <ArrowRight size={15} /></button><ol className="one-fin-steps"><li className={workspace.business?.name ? 'done' : ''}><b>01</b><span><strong>Présenter ton activité</strong><small>Profil de l’entreprise renseigné</small></span></li><li className={met.length === 4 ? 'done' : ''}><b>02</b><span><strong>Réunir les pièces</strong><small>{met.length} catégorie{met.length > 1 ? 's' : ''} sur 4 dans ton coffre</small></span></li><li><b>03</b><span><strong>Préparer le dossier de financement</strong><small>Analyse par un professionnel, sans promesse de crédit</small></span></li></ol></div><div className="one-completion"><strong>{met.length}<small>/ 4</small></strong><span>catégories documentées</span><div><i style={{ width: `${met.length * 25}%` }} /></div></div></section>;
+  const pct = Math.round((met.length / categories.length) * 100);
+  const steps = [
+    { done: Boolean(workspace.business?.name), title: 'Présenter ton activité', sub: 'Profil de l’entreprise renseigné' },
+    { done: met.length === 4, title: 'Réunir les pièces', sub: `${met.length} / 4` },
+    { done: false, title: 'Préparer le dossier de financement', sub: 'Analyse par un professionnel, sans promesse de crédit' },
+  ];
+  return <section className="bk" aria-labelledby="bk-title">
+    <div className="bk-head">
+      <div className="bk-text">
+        <p className="bk-eyebrow">{L('Bankability · préparation du dossier')}</p>
+        <h2 id="bk-title">{L('Rends ton projet plus lisible.')}</h2>
+        <p>{L('Cette checklist mesure la présence de pièces, sans évaluer leur validité ni ton solvabilité.')}</p>
+      </div>
+      <div className="bk-ring" style={{ ['--bk-pct' as string]: `${pct}%` }} role="img" aria-label={`${met.length} / 4 ${L('catégories documentées')}`}>
+        <span><strong>{met.length}</strong>/4</span>
+      </div>
+    </div>
+    <ul className="bk-chips">{categories.map(c => <li key={c} className={met.includes(c) ? 'done' : ''}>{met.includes(c) ? <Check size={14} aria-hidden /> : <span className="bk-dot" aria-hidden />}{L(c)}</li>)}</ul>
+    <ol className="bk-steps">{steps.map((s, i) => <li key={s.title} className={s.done ? 'done' : ''}><b>{s.done ? <Check size={14} aria-hidden /> : i + 1}</b><span><strong>{L(s.title)}</strong><small>{L(s.sub)}</small></span></li>)}</ol>
+    <button type="button" className="bk-action" onClick={onDocuments}>{L('Compléter les pièces')} <ArrowRight size={15} aria-hidden /></button>
+  </section>;
 }
 
