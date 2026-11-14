@@ -68,3 +68,12 @@ describe('Google Maps : carte intégrée', () => {
     expect(mapsEmbedAllowed('www.sankofaone.com')).toBe(false);
   });
 });
+
+describe("IA des pays : nom dans l'espace entreprise", () => {
+  it("les cartes de l'espace entreprise prennent le nom de l'IA du pays de l'entreprise", async () => {
+    const { withAiName } = await import('@/one/djeliPersona');
+    expect(withAiName('Revue de contrat par Djeli', 'EG')).toBe('Revue de contrat par Rawi');
+    expect(withAiName('Djeli, ton assistant IA', 'ZA')).toBe('Imbongi, ton assistant IA');
+    expect(withAiName('Djeli lit ton contrat…', 'CI')).toBe('Djeli lit ton contrat…');
+  });
+});
