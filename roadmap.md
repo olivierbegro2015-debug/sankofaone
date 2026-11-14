@@ -572,4 +572,4 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] WhatsApp alternative : relier le numéro via la connexion WhatsApp Business de Lovable (Olivier demande la mise en place ; carte de connexion à valider)
 - [ ] OSC : utiliser les formulaires OSC transmis par Olivier (associations, ONG, fondations), remplis automatiquement — production, pas projets
 - [ ] Test complet : créer un dossier test (SARLU + OSC), vérifier que les formulaires officiels remplis apparaissent dans le back-office
-- [ ] Menu : « Gérer » (et Sécuriser, Développer, Dossiers, Paramètres, Back-office) doit ouvrir directement la bonne section, connecté ou après connexion — partout
+- [ ] Menu : tous les liens (Gérer, Sécuriser, Développer, Dossiers, Paramètres, Back-office, Partenaires…) ouvrent directement la bonne section, connecté ou après connexion — partout
