@@ -155,6 +155,7 @@ export const PDF_SPOTS: Partial<Record<CepiciFormKey, Spot[]>> = {
     S(1, 92, 798, 420, v => v.nom), S(1, 112, 783.9, 400, v => v.prenoms), S(1, 182, 769.5, 340, v => v.naissance), S(1, 112, 755.3, 410, v => v.adresse), S(1, 122, 740.6, 400, v => v.nationalite),
     S(1, 150, 549.9, 370, v => v.objet), S(1, 150, 387, 370, v => v.denomination), S(1, 165, 349.5, 355, v => v.objet),
     S(1, 99, 266.7, 70, v => v.ville), S(1, 238, 266.7, 90, v => v.commune), S(1, 381, 266.7, 140, v => v.quartier), S(1, 108, 252.3, 150, v => v.lot), S(1, 298, 252.3, 200, v => v.ilot),
+    S(1, 186, 168.2, 118, v => v.nom), S(1, 186, 150.1, 118, v => v.prenoms), S(1, 186, 131.8, 118, v => v.naissance), S(1, 186, 113.7, 118, v => v.nationalite), S(1, 186, 95.5, 118, v => v.adresse),
   ],
   DSH: [
     S(0, 110, 608.3, 400, v => v.nom), S(0, 143, 580.7, 380, v => v.prenoms), S(0, 209, 497.9, 300, v => v.naissance), S(0, 163, 470.3, 350, v => v.nationalite),
