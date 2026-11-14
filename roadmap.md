@@ -1,3 +1,10 @@
+## 14 novembre (soir) — demandes d'Olivier en cours
+- [ ] Partenaires : banques, agences de voyages, FENACCI, UCCI.
+- [ ] Gérer : demande de billet d'avion pour une mission via une agence de voyages partenaire.
+- [ ] Preuve que les documents de création automatisés sont visibles par l'admin et les personnes habilitées.
+- [ ] Retirer « CI QUOTE » partout.
+- [ ] Sixième bibliothèque dioula : import Common Voice non disponible aux utilisateurs, sélection et traduction par un locuteur natif avant validation.
+
 ## 14 novembre (soir) — parcours de test des voix natives
 - [x] Parcours de test guidé dans « Voix natives » (7 étapes calculées sur les vraies données), formulaire de consentement vierge à imprimer, aperçu réservé à l'équipe dans Djeli, ouverture aux clients par l'administration globale après preuve + écoute.
 - [ ] Première vraie séance : un locuteur natif consentant et une autre personne pour valider (en attente de l'équipe).
