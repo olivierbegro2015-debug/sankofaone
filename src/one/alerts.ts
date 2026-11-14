@@ -9,6 +9,7 @@ const FIXED: Record<string, string> = {
   PUBLIC_PROFILE_PUBLISHED: 'Profil public publié',
   PUBLIC_PROFILE_HIDDEN: 'Profil public masqué',
   FINANCING_CONSENT_REVOKED: 'Consentement de financement retiré',
+  DOCUMENT_CORRECTION_ASK_CLIENT: 'Un complément t’est demandé pour un projet de document',
 };
 export const ALERT_CHANNELS = ['in_app', 'email', 'sms', 'whatsapp'] as const;
 
