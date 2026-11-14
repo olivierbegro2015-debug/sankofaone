@@ -45,8 +45,10 @@ export const askAssistant = createServerFn({ method: 'POST' })
     // Voix natives : seules les phrases enregistrées, validées et autorisées peuvent être proposées par le modèle.
     const { isNativeLang, extractVoiceTag } = await import('./nativeVoice');
     const { djeliCatalog, djeliClip } = await import('./nativeVoice.server');
-    let voice: { id: string; intent: string; transcription: string; translationFr: string; dialect: string }[] = [];
-    if (isNativeLang(data.lang)) { try { voice = (await djeliCatalog(supabaseAdmin as never, data.lang)).phrases.filter(p => p.role === 'DJELI'); } catch (e) { console.error('native catalog', (e as Error).message); } }
+    let voice: { id: string; intent: string; transcription: string; translationFr: string; dialect: string; preview: boolean }[] = [];
+    // Aperçu équipe : les voix validées mais pas encore ouvertes aux clients ne sont proposées qu'aux administrateurs CI ou globaux.
+    const staff = isNativeLang(data.lang) ? await (await import('./nativeVoiceAccess.server')).voicePreviewStaff(context as never) : null;
+    if (isNativeLang(data.lang)) { try { voice = (await djeliCatalog(supabaseAdmin as never, data.lang, undefined, Boolean(staff))).phrases.filter(p => p.role === 'DJELI'); } catch (e) { console.error('native catalog', (e as Error).message); } }
     const voiceIntents = [...new Set(voice.map(v => v.intent))];
     const voicePrompt = voiceIntents.length ? `\nVoix natives validées disponibles en ${languageName(data.lang)} (phrases enregistrées par des locuteurs, vérifiées par l'équipe) : ${voiceIntents.map(i => `${i} = « ${voice.find(v => v.intent === i)!.translationFr} »`).join(' ; ')}. Si l'une d'elles correspond exactement au sens principal de ta réponse, ajoute tout à la fin [[voix:ID]] (une seule). Sinon n'ajoute rien. Ne prétends jamais parler avec une voix native.` : '';
     try {
@@ -66,8 +68,8 @@ export const askAssistant = createServerFn({ method: 'POST' })
       );
       const tag = extractVoiceTag(r.text, voiceIntents);
       const pick = tag.intent ? voice.find(v => v.intent === tag.intent) ?? null : null;
-      let nativeVoice: { phraseId: string; intent: string; transcription: string; translationFr: string; dialect: string; url: string } | null = null;
-      if (pick) { try { const c = await djeliClip(supabaseAdmin as never, pick.id); if (c) nativeVoice = { phraseId: pick.id, intent: pick.intent, transcription: pick.transcription, translationFr: pick.translationFr, dialect: pick.dialect, url: c.url }; } catch (e) { console.error('native clip', (e as Error).message); } }
+      let nativeVoice: { phraseId: string; intent: string; transcription: string; translationFr: string; dialect: string; url: string; preview: boolean } | null = null;
+      if (pick) { try { const c = await djeliClip(supabaseAdmin as never, pick.id, staff); if (c) nativeVoice = { phraseId: pick.id, intent: pick.intent, transcription: pick.transcription, translationFr: pick.translationFr, dialect: pick.dialect, url: c.url, preview: c.preview }; } catch (e) { console.error('native clip', (e as Error).message); } }
       return { ok: r.ok, text: tag.text, sources: r.sources, notice: r.notice, nativeVoice };
     } catch (e) {
       console.error('assistant', e instanceof GatewayError ? e.httpStatus : (e as Error).name);
