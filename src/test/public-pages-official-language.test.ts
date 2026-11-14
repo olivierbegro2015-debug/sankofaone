@@ -28,3 +28,18 @@ describe('public pages in the official language', () => {
     expect(curatedText('fr', fr)).toBeNull();
   });
 });
+
+describe('first display already in the visitor language', async () => {
+  const { parseVisitorCookie } = await import('@/one/visitorPrefs');
+  const { resolveUiLang } = await import('@/one/useUiLang');
+  it('the remembered country page language is read back from the cookie', () => {
+    expect(parseVisitorCookie('AO-pt')).toEqual({ country: 'AO', lang: 'pt' });
+    expect(parseVisitorCookie('XX-pt')).toEqual({});
+    expect(parseVisitorCookie('AO-de')).toEqual({});
+  });
+  it('a page without a country uses the last country page language before French', () => {
+    expect(resolveUiLang(undefined, null, null, 'pt')).toBe('pt');
+    expect(resolveUiLang(undefined, null, null)).toBe('fr');
+    expect(resolveUiLang('AO', null, null, 'fr')).toBe('pt');
+  });
+});

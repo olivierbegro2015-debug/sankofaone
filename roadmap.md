@@ -574,5 +574,5 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] Test complet : créer un dossier test (SARLU + OSC), vérifier que les formulaires officiels remplis apparaissent dans le back-office
 - [x] Menu : tous les liens (Gérer, Sécuriser, Développer, Dossiers, Paramètres, Back-office, Partenaires…) ouvrent directement la bonne section, connecté ou après connexion — partout
 - [x] Créer : clic sur une forme juridique → page de connexion directement si pas connecté (pas de retour à la page pays)
-- [ ] « Aujourd'hui, tu veux… » : plus aucun français dans les pays, et pas d'affichage en français avant la langue officielle au chargement
+- [x] « Aujourd'hui, tu veux… » : plus aucun français dans les pays, et pas d'affichage en français avant la langue officielle au chargement
 - [ ] CEPICI + OSC : TOUS les documents requis transmis par Olivier pour la création (pas seulement les formulaires) remplis automatiquement — vérifier la couverture complète
