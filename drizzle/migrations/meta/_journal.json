@@ -365,6 +365,13 @@
       "when": 1794697595568,
       "tag": "0051_automation_and_security_checks",
       "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1794698071743,
+      "tag": "0052_least_privilege_lockdown",
+      "breakpoints": true
     }
   ]
 }
