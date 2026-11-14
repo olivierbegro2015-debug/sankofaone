@@ -18,6 +18,7 @@ export const MODULE_LOADERS = {
   contractLibrary: () => import('./ContractLibraryPanel'),
   taxProfile: () => import('./v52/TaxProfileCard'),
   insights: () => import('./Insights'),
+  legalWatch: () => import('./LegalWatchPanel'),
   subscriptions: () => import('./Subscriptions'),
   express: () => import('./v5/DossierExpress'),
   entreprenant: () => import('./v5/EntreprenantFollowup'),

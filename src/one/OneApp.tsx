@@ -35,6 +35,7 @@ const TaxProfileCard = lazyNamed(MODULE_LOADERS.taxProfile, 'TaxProfileCard');
 const BusinessPilot = lazyNamed(MODULE_LOADERS.insights, 'BusinessPilot');
 const CapTable = lazyNamed(MODULE_LOADERS.insights, 'CapTable');
 const FiscalCalendar = lazyNamed(MODULE_LOADERS.insights, 'FiscalCalendar');
+const LegalWatchPanel = lazyNamed(MODULE_LOADERS.legalWatch, 'LegalWatchPanel');
 const TreasuryCard = lazyNamed(MODULE_LOADERS.insights, 'TreasuryCard');
 const VatDraftCard = lazyNamed(MODULE_LOADERS.insights, 'VatDraftCard');
 const Subscriptions = lazyNamed(MODULE_LOADERS.subscriptions, 'Subscriptions');
@@ -352,6 +353,7 @@ export default function OneApp() {
           {space === 'grow' && kindForSpace(space, kind) === 'financing' && <Bankability workspace={current} onDocuments={() => go('documents')} />}
           {space === 'grow' && kindForSpace(space, kind) === 'financing' && <div id="fp-panel"><FundingPackPanel business={business} userId={session.user.id} onGenerated={() => void refresh()} /></div>}
           {space === 'manage' && !ledgerOpen && kindForSpace(space, kind) === 'obligations' && <><TaxProfileCard business={current.business} documents={current.documents} /><FiscalCalendar workspace={current} /></>}
+          {(space === 'manage' || space === 'secure') && !ledgerOpen && kindForSpace(space, kind) === 'obligations' && <LegalWatchPanel business={current.business} />}
           {space === 'manage' && !ledgerOpen && kindForSpace(space, kind) === 'invoices' && <BusinessPilot workspace={current} />}
           {space === 'manage' && ledgerOpen && <TreasuryCard workspace={current} />}
           {space === 'manage' && ledgerOpen && <VatDraftCard workspace={current} />}

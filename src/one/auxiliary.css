@@ -14,3 +14,17 @@
 .aux-to-sign-list li { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding: 10px 12px; border-radius: 10px; background: hsl(var(--muted) / .5); }
 .aux-to-sign-list li > span:first-child { flex: 1 1 260px; font-size: .92rem; }
 .aux-to-sign-actions { display: flex; gap: 8px; }
+
+/* Legal & tax watch */
+.lw-box { display: grid; gap: 12px; padding: 20px; margin-top: 18px; }
+.lw-box h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1.15rem; }
+.lw-list { display: grid; gap: 10px; list-style: none; padding: 0; margin: 0; }
+.lw-item { display: grid; gap: 6px; padding: 14px; border: 1px solid var(--one-line, hsl(var(--border))); border-radius: 12px; background: hsl(var(--card)); }
+.lw-item p { margin: 0; line-height: 1.5; }
+.lw-item a { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; color: hsl(var(--primary)); }
+.lw-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: hsl(var(--muted-foreground)); }
+.lw-tag { padding: 2px 10px; border-radius: 999px; font-size: .78rem; font-weight: 700; background: hsl(var(--secondary)); color: hsl(var(--secondary-foreground)); }
+.lw-sent { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
+.lw-action { color: hsl(var(--foreground)); }
+.lw-notice { color: hsl(var(--muted-foreground)); }
+.lw-stats { display: flex; flex-wrap: wrap; gap: 14px; }

@@ -15,6 +15,7 @@ import { AdminWhatsApp } from './AdminWhatsApp';
 import { AdminSupervision } from './AdminSupervision';
 import { AdminFormalizationDocs } from './AdminFormalizationDocs';
 import { AdminNativeVoices } from './AdminNativeVoices';
+import { AdminLegalWatch } from './AdminLegalWatch';
 import { C5Head, CountryFlag } from './v5/Shell';
 import { dossierReference } from './v5/track';
 import { BUCKET_LABEL, BUCKET_ORDER, classify, operatorChecklist, priority, type QueueBucket, type QueueCounters } from './operatorQueue';
@@ -69,10 +70,10 @@ export function AdminView() {
     finally { setPending(null); }
   };
 
-  const [tab, setTab] = useState<'queue' | 'docs' | 'packs' | 'stats' | 'funnel' | 'matrix' | 'partners' | 'security' | 'supervision' | 'integrations' | 'whatsapp' | 'voices'>('queue');
+  const [tab, setTab] = useState<'queue' | 'docs' | 'packs' | 'stats' | 'funnel' | 'matrix' | 'partners' | 'security' | 'supervision' | 'integrations' | 'whatsapp' | 'voices' | 'watch'>('queue');
   const count = queueMeta?.counters ?? { nouveaux: 0, aControler: 0, exceptions: 0, preuves: 0 };
   const shown = queue;
-  const tabs = [['queue', 'File des dossiers'], ['docs', 'Documents de formalisation'], ['packs', 'Packs pays'], ['stats', 'Statistiques'], ['funnel', 'Entonnoir'], ['matrix', 'Pays × services'], ['partners', 'Partenaires'], ['supervision', 'Supervision'], ['voices', 'Djeli IA · Voix natives'], ['integrations', 'Connexions & API'], ['whatsapp', 'WhatsApp Business'], ['security', 'Sécurité WhatsApp']] as const;
+  const tabs = [['queue', 'File des dossiers'], ['docs', 'Documents de formalisation'], ['packs', 'Packs pays'], ['stats', 'Statistiques'], ['funnel', 'Entonnoir'], ['matrix', 'Pays × services'], ['partners', 'Partenaires'], ['watch', 'Veille IA'], ['supervision', 'Supervision'], ['voices', 'Djeli IA · Voix natives'], ['integrations', 'Connexions & API'], ['whatsapp', 'WhatsApp Business'], ['security', 'Sécurité WhatsApp']] as const;
 
   return <section className="c5-bo" aria-label="Administration Legalis Africa">
     <C5Head eyebrow={L('Back-office · Legalis Africa')} title={tab === 'packs' ? L('Packs pays — 54 pays') : tab === 'docs' ? L('Documents de formalisation') : L('Centre opérateur')} sub={tab === 'packs' ? L('Les règles nationales sont activées seulement après validation juridique, sources officielles et version datée.') : tab === 'docs' ? L('Tous les dossiers, brouillons compris, avec les documents qui leur sont réellement rattachés.') : L('Les dossiers sont classés par priorité, pays et niveau de vérification.')} />
@@ -150,5 +151,6 @@ export function AdminView() {
     {tab === 'integrations' && <AdminIntegrations />}
     {tab === 'whatsapp' && <AdminWhatsApp />}
     {tab === 'voices' && <AdminNativeVoices />}
+    {tab === 'watch' && <AdminLegalWatch />}
   </section>;
 }
