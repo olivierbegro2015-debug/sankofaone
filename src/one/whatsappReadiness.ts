@@ -2,8 +2,6 @@
 // never from the mere presence of configuration values.
 
 export const WA_SECRET_NAMES = ['WHATSAPP_APP_SECRET', 'WHATSAPP_VERIFY_TOKEN', 'WHATSAPP_ACCESS_TOKEN', 'WHATSAPP_PHONE_NUMBER_ID', 'WHATSAPP_PUBLIC_NUMBER', 'WHATSAPP_AUTH_TEMPLATE_NAME', 'WABA_ID', 'WHATSAPP_API_KEY'] as const;
-/** Meta-only names: not needed when the Lovable WhatsApp Business connection is used. */
-const META_ONLY: readonly WaSecretName[] = ['WHATSAPP_APP_SECRET', 'WHATSAPP_VERIFY_TOKEN', 'WHATSAPP_ACCESS_TOKEN', 'WHATSAPP_PHONE_NUMBER_ID', 'WABA_ID'];
 /** "gateway" = Lovable WhatsApp Business connection; "meta" = direct Meta secrets; null = nothing configured. */
 export type WaMode = 'gateway' | 'meta' | null;
 export type WaSecretName = (typeof WA_SECRET_NAMES)[number];
