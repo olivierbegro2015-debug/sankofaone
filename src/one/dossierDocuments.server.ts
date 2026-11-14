@@ -164,7 +164,9 @@ export async function reviewDocument(db: Db, scope: AdminScope, o: { recordId: s
   const link = detail.links.find(l => l.documentId === o.documentId && l.role === 'GENERATED');
   const doc = detail.documents.find(d => d.id === o.documentId);
   if (!link || !doc) return { error: 'Seuls les projets produits par Sankofa et rattachés à ce dossier se relisent ici.' };
-  const producedBy = detail.jobs.find(j => j.documentIds.includes(o.documentId))?.requestedBy ?? null;
+  let producedBy = detail.jobs.find(j => j.documentIds.includes(o.documentId))?.requestedBy ?? null;
+  // IA-2 : une version corrigée est « produite » par la personne qui a appliqué les corrections.
+  if (!producedBy) { const { data: c } = await rows(db.from('document_corrections').select('applied_by').contains('new_document_ids', [o.documentId]).limit(1)); producedBy = c[0]?.applied_by ?? null; }
   const err = reviewError(o.decision, o.comment, o.reviewerId, producedBy);
   if (err) return { error: err };
   await rows(db.from('document_reviews').insert({ business_id: detail.business.id, record_id: o.recordId, document_id: doc.id, document_version: doc.version, document_checksum: doc.checksum, reviewer_id: o.reviewerId, reviewer_name: o.reviewerName, decision: o.decision, comment: String(o.comment).trim().slice(0, 2000) }));

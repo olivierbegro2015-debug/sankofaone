@@ -6,11 +6,11 @@
 import type { DocumentItem } from './types';
 
 export type LinkRole = 'GENERATED' | 'CLIENT_PIECE' | 'DEPOSIT_PROOF' | 'OFFICIAL_PROOF';
-export type LinkSource = 'GENERATION' | 'RECORD_FIELD' | 'AUDIT_BACKFILL' | 'MANUAL';
+export type LinkSource = 'GENERATION' | 'RECORD_FIELD' | 'AUDIT_BACKFILL' | 'MANUAL' | 'CORRECTION';
 export interface DossierLink { documentId: string; role: LinkRole; source: LinkSource; field: string; createdAt: string }
 
 /** Audit actions that mark a document produced for the dossier being submitted. */
-export const GENERATION_ACTIONS = ['FORMALIZATION_DOSSIER_GENERATED', 'CEPICI_DRAFT_GENERATED', 'LIBRARY_DRAFT_GENERATED', 'NATIONAL_DRAFT_GENERATED', 'ENTREPRENANT_SUMMARY_GENERATED', 'FORMALIZATION_DOCUMENT_REUSED'] as const;
+export const GENERATION_ACTIONS = ['DOCUMENT_CORRECTED', 'FORMALIZATION_DOSSIER_GENERATED', 'CEPICI_DRAFT_GENERATED', 'LIBRARY_DRAFT_GENERATED', 'NATIONAL_DRAFT_GENERATED', 'ENTREPRENANT_SUMMARY_GENERATED', 'FORMALIZATION_DOCUMENT_REUSED'] as const;
 export const isGenerationAction = (action: string) => (GENERATION_ACTIONS as readonly string[]).includes(action);
 
 /** Every state, drafts included: the tab is an inventory, not the review queue. */
@@ -25,7 +25,7 @@ export const FIELD_LABELS: Record<string, string> = {
   depositDocumentId: 'Récépissé de dépôt', officialDocumentId: 'Preuve officielle',
 };
 export const fieldLabel = (field: string) => FIELD_LABELS[field] ?? field.replace(/DocumentId$/, '');
-export const SOURCE_LABELS: Record<LinkSource, string> = { GENERATION: 'produit pour ce dossier', RECORD_FIELD: 'rattaché dans le dossier', AUDIT_BACKFILL: 'retrouvé dans le journal', MANUAL: 'rattaché par l’équipe' };
+export const SOURCE_LABELS: Record<LinkSource, string> = { GENERATION: 'produit pour ce dossier', RECORD_FIELD: 'rattaché dans le dossier', AUDIT_BACKFILL: 'retrouvé dans le journal', MANUAL: 'rattaché par l’équipe', CORRECTION: 'version corrigée après précontrôle' };
 
 export interface DocQuery { page: number; status: string | null; country: string | null; search: string }
 /** Normalises untrusted list filters (server side). */

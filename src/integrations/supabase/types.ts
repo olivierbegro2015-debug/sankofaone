@@ -977,6 +977,131 @@ export type Database = {
         }
         Relationships: []
       }
+      document_correction_decisions: {
+        Row: {
+          business_id: string
+          comment: string
+          created_at: string
+          decided_by: string
+          decided_by_name: string
+          decision: string
+          id: string
+          item_n: number
+          precheck_id: string
+        }
+        Insert: {
+          business_id: string
+          comment: string
+          created_at?: string
+          decided_by: string
+          decided_by_name?: string
+          decision: string
+          id?: string
+          item_n: number
+          precheck_id: string
+        }
+        Update: {
+          business_id?: string
+          comment?: string
+          created_at?: string
+          decided_by?: string
+          decided_by_name?: string
+          decision?: string
+          id?: string
+          item_n?: number
+          precheck_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "document_correction_decisions_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "document_correction_decisions_precheck_id_fkey"
+            columns: ["precheck_id"]
+            isOneToOne: false
+            referencedRelation: "document_prechecks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      document_corrections: {
+        Row: {
+          applied_by: string
+          applied_by_name: string
+          applied_items: number[]
+          business_id: string
+          created_at: string
+          id: string
+          idempotency_key: string
+          new_document_ids: string[]
+          precheck_id: string
+          record_id: string
+          skipped_items: number[]
+          source_document_id: string
+        }
+        Insert: {
+          applied_by: string
+          applied_by_name?: string
+          applied_items: number[]
+          business_id: string
+          created_at?: string
+          id?: string
+          idempotency_key: string
+          new_document_ids: string[]
+          precheck_id: string
+          record_id: string
+          skipped_items?: number[]
+          source_document_id: string
+        }
+        Update: {
+          applied_by?: string
+          applied_by_name?: string
+          applied_items?: number[]
+          business_id?: string
+          created_at?: string
+          id?: string
+          idempotency_key?: string
+          new_document_ids?: string[]
+          precheck_id?: string
+          record_id?: string
+          skipped_items?: number[]
+          source_document_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "document_corrections_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "document_corrections_precheck_id_fkey"
+            columns: ["precheck_id"]
+            isOneToOne: false
+            referencedRelation: "document_prechecks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "document_corrections_record_id_fkey"
+            columns: ["record_id"]
+            isOneToOne: false
+            referencedRelation: "records"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "document_corrections_source_document_id_fkey"
+            columns: ["source_document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       document_generation_jobs: {
         Row: {
           attempts: number
@@ -1048,6 +1173,82 @@ export type Database = {
           },
           {
             foreignKeyName: "document_generation_jobs_record_id_fkey"
+            columns: ["record_id"]
+            isOneToOne: false
+            referencedRelation: "records"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      document_prechecks: {
+        Row: {
+          ai_status: string
+          business_id: string
+          created_at: string
+          document_checksum: string
+          document_id: string
+          document_version: number
+          duration_ms: number | null
+          id: string
+          items: Json
+          model: string | null
+          prompt_version: string
+          record_id: string
+          requested_by: string
+          requested_by_name: string
+          rules_version: string
+        }
+        Insert: {
+          ai_status: string
+          business_id: string
+          created_at?: string
+          document_checksum: string
+          document_id: string
+          document_version: number
+          duration_ms?: number | null
+          id?: string
+          items?: Json
+          model?: string | null
+          prompt_version: string
+          record_id: string
+          requested_by: string
+          requested_by_name?: string
+          rules_version: string
+        }
+        Update: {
+          ai_status?: string
+          business_id?: string
+          created_at?: string
+          document_checksum?: string
+          document_id?: string
+          document_version?: number
+          duration_ms?: number | null
+          id?: string
+          items?: Json
+          model?: string | null
+          prompt_version?: string
+          record_id?: string
+          requested_by?: string
+          requested_by_name?: string
+          rules_version?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "document_prechecks_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "document_prechecks_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "document_prechecks_record_id_fkey"
             columns: ["record_id"]
             isOneToOne: false
             referencedRelation: "records"

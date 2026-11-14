@@ -13,6 +13,7 @@ import { ENTREPRENANT_ORIGIN } from './entrepreneurStatus';
 import { dossierChecks } from './compliance';
 import { DOC_PAGE_SIZE, DOSSIER_STATUSES, JOB_HEALTH_LABELS, JOB_LABELS, SLOW_JOB_MS, type JobHealth, REGENERABLE_STATUSES, SOURCE_LABELS, fieldLabel, groupDossierDocuments, pairFormats, type DocumentReview, type DossierLink, type GenerationJob, type LinkedDocument } from './dossierDocuments';
 import { downloadAdminFile, zipAdminFiles } from './adminFiles';
+import { DocCorrections } from './AdminDocCorrections';
 
 type ListItem = { id: string; title: string; status: string; updatedAt: string; businessId: string; businessName: string; country: string; legalForm: string; counts: { generated: number; pieces: number; proofs: number } };
 type ListResult = { page: number; total: number; counters: Record<string, number>; failedJobs: number; slowJobs: number; items: ListItem[] };
@@ -45,8 +46,10 @@ function OpenButton({ doc, onError, label }: { doc: DocumentItem; onError: (m: s
 }
 
 /** One act: its PDF and Word twins on one line, its links, its last internal review and a review form for drafts. */
-function ActRow({ label, items, reviews, reviewable, recordId, onError, onDone }: { label: string; items: LinkedDocument[]; reviews: DocumentReview[]; reviewable: boolean; recordId: string; onError: (m: string) => void; onDone: () => void }) {
+function ActRow({ label, items, reviews, reviewable, recordId, onError, onDone, canCorrect = false }: { label: string; items: LinkedDocument[]; reviews: DocumentReview[]; reviewable: boolean; recordId: string; onError: (m: string) => void; onDone: () => void; canCorrect?: boolean }) {
   const [open, setOpen] = useState(false);
+  const [fix, setFix] = useState(false);
+  const word = items.find(i => i.doc.mimeType.includes('word'))?.doc;
   const [comment, setComment] = useState('');
   const [busy, setBusy] = useState(false);
   const first = items[0]!;
@@ -61,7 +64,8 @@ function ActRow({ label, items, reviews, reviewable, recordId, onError, onDone }
     <span>{label}<small className="c5-td-sub">v{first.doc.version} · {day(first.doc.createdAt)}{extra.length ? ` · ${extra.join(' · ')}` : ''}</small>
       {last && <small className={last.decision === 'APPROVED_INTERNAL' ? 'c5-review-ok' : 'c5-prio-high'}>{last.decision === 'APPROVED_INTERNAL' ? L('Validé en interne') : L('Corrections demandées')} · {last.reviewerName} · {day(last.createdAt)}{last.comment ? ` · « ${last.comment} »` : ''}</small>}
     </span>
-    <span className="c5-act-actions">{items.map(i => <OpenButton key={i.doc.id} doc={i.doc} onError={onError} label={kind(i.doc.mimeType)} />)}{reviewable && <button type="button" className="c5-btn secondary small" aria-expanded={open} onClick={() => setOpen(!open)}>{L('Relire')}</button>}</span>
+    <span className="c5-act-actions">{items.map(i => <OpenButton key={i.doc.id} doc={i.doc} onError={onError} label={kind(i.doc.mimeType)} />)}{reviewable && word && <button type="button" className="c5-btn secondary small" aria-expanded={fix} onClick={() => setFix(!fix)}>{L('Contrôle IA')}</button>}{reviewable && <button type="button" className="c5-btn secondary small" aria-expanded={open} onClick={() => setOpen(!open)}>{L('Relire')}</button>}</span>
+    {fix && word && <DocCorrections recordId={recordId} doc={word} canApply={canCorrect} onDone={onDone} />}
     {open && <div className="c5-act-review">
       <label className="c5-field">{L('Motif ou réserves de la relecture')}<textarea value={comment} onChange={e => setComment(e.target.value)} maxLength={2000} rows={2} /></label>
       <div className="c5-actions"><button type="button" className="c5-btn small" disabled={busy || comment.trim().length < 3} onClick={() => void decide('APPROVED_INTERNAL')}>{L('Valider en interne')}</button><button type="button" className="c5-btn secondary small" disabled={busy || comment.trim().length < 3} onClick={() => void decide('CHANGES_REQUESTED')}>{L('Demander une correction')}</button></div>
@@ -150,7 +154,7 @@ function DossierDetail({ id, onChanged }: { id: string; onChanged: () => void })
     try { const r = await request<{ unchanged: boolean; created: number }>(`/v2/admin/formalization-documents/${id}/generation`, { method: 'POST', body: JSON.stringify({ confirm: true }) }); setNotice(r.unchanged ? L('Données inchangées depuis la dernière production : aucune nouvelle version créée.') : `${r.created} ${L('nouveaux fichiers produits et rattachés.')}`); refresh(); }
     catch (e) { setError((e as Error).message); refresh(); } finally { setRegen(false); }
   };
-  const section = (title: string, list: LinkedDocument[], empty: string, reviewable = false) => <div className="one-library-pack"><h4>{L(title)} · {list.length}</h4>{list.length ? <ul className="c5-doclist">{pairFormats(list).map(p => <ActRow key={p.key} label={p.label} items={p.items} reviews={reviews} reviewable={reviewable} recordId={id} onError={setError} onDone={refresh} />)}</ul> : <p className="one-journey-note">{L(empty)}</p>}</div>;
+  const section = (title: string, list: LinkedDocument[], empty: string, reviewable = false) => <div className="one-library-pack"><h4>{L(title)} · {list.length}</h4>{list.length ? <ul className="c5-doclist">{pairFormats(list).map(p => <ActRow key={p.key} label={p.label} items={p.items} reviews={reviews} reviewable={reviewable} recordId={id} onError={setError} onDone={refresh} canCorrect={canRegen} />)}</ul> : <p className="one-journey-note">{L(empty)}</p>}</div>;
   return <div className="c5-split">
     <div className="c5-panel">
       <p className="c5-eyebrow">{dossierReference(item.id)} · {L(STATUS_LABELS[item.status] ?? item.status)}</p>

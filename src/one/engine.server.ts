@@ -53,6 +53,10 @@ export const connectors: Connector[] = [
 
 export class ApiError extends Error { constructor(public status: number, public code: string, message: string, public details?: unknown) { super(message); } }
 const fail = (status: number, code: string, message: string, details?: unknown): never => { throw new ApiError(status, code, message, details); };
+/** IA-2 : erreurs métier de la correction assistée → réponse API ; le reste (dont ScopeError) remonte. */
+async function correctionCall<T>(c: typeof import('./docCorrections.server'), fn: () => Promise<T>): Promise<T> {
+  try { return await fn(); } catch (e) { if (e instanceof c.CorrectionError) fail(e.status, e.code, e.message); throw e; }
+}
 const now = () => new Date().toISOString();
 const hex = (buf: ArrayBuffer) => Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
 export const sha = async (input: string | Uint8Array) => hex(await crypto.subtle.digest('SHA-256', typeof input === 'string' ? new TextEncoder().encode(input) : input));
@@ -759,6 +763,10 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
               const { parseJobMonitorQuery } = await import('./dossierDocuments');
               return await m.productionMonitor(db, scope, parseJobMonitorQuery(body));
             }
+            if (parts[2] && parts[3] === 'prechecks') {
+              const c = await import('./docCorrections.server');
+              return { prechecks: await correctionCall(c, () => c.listPrechecks(db, scope, text(parts[2], 'Dossier', 40))) };
+            }
             if (parts[2]) {
               const detail = await m.dossierDocumentDetail(db, scope, text(parts[2], 'Dossier', 40));
               if (!detail) fail(404, 'NOT_FOUND', 'Dossier introuvable.');
@@ -779,6 +787,38 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
             return { ok: true };
           }
           const recordId = text(parts[2], 'Dossier', 40);
+          if (parts[3] === 'precheck') {
+            // CDC 02 · IA-2 : précontrôle (règles + propositions IA), décision humaine par proposition, version corrigée.
+            const c = await import('./docCorrections.server');
+            if (!parts[4]) {
+              const documentId = text(o.documentId, 'Document', 40);
+              const { generateResponse } = await import('@lovable.dev/ai-gateway');
+              const { reserveAi } = await import('./aiBudget.server');
+              const r = await correctionCall(c, () => c.runPrecheck(db, scope, { recordId, documentId, actorId: actor.id, actorName: actor.name }, {
+                reserve: () => reserveAi(db, `u:${actor.id}`, 'doc_precheck'),
+                model: async (instructions, input) => {
+                  const res = await generateResponse({ model: c.PRECHECK_MODEL, instructions, input: [{ role: 'user' as const, content: input }], max_output_tokens: 2500 }, { signal: AbortSignal.timeout(55_000), maxRetries: 1 });
+                  const out = res.output.flatMap(x => x.type === 'message' ? x.content : []).map(x => x.type === 'output_text' ? x.text : '').join('').trim();
+                  return { text: out, inputTokens: res.usage?.input_tokens, outputTokens: res.usage?.output_tokens };
+                },
+              }));
+              await audit(r.businessId, 'DOCUMENT_PRECHECKED', documentId);
+              return { id: r.id, aiStatus: r.aiStatus, items: r.items.length };
+            }
+            const precheckId = text(parts[4], 'Précontrôle', 40);
+            if (parts[5] === 'decide') {
+              const r = await correctionCall(c, () => c.decideCorrection(db, scope, { recordId, precheckId, item: o.item, decision: o.decision, comment: o.comment, actorId: actor.id, actorName: actor.name }));
+              await audit(r.businessId, `DOCUMENT_CORRECTION_${r.decision}`, precheckId);
+              return { ok: true };
+            }
+            if (parts[5] === 'apply') {
+              if (o.confirm !== true) fail(409, 'CONFIRMATION_REQUIRED', 'Confirme la création d’une version corrigée.');
+              const r = await correctionCall(c, () => c.applyCorrections(db, scope, { recordId, precheckId, actorId: actor.id, actorName: actor.name }));
+              if (!r.reused) await auditMany(r.businessId, r.newDocumentIds.map(id => ({ action: 'DOCUMENT_CORRECTED', targetId: id })));
+              return { ok: true, reused: r.reused, applied: r.applied, skipped: r.skipped };
+            }
+            fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
+          }
           if (parts[3] === 'review') {
             const r = await m.reviewDocument(db, scope, { recordId, documentId: text(o.documentId, 'Document', 40), decision: o.decision, comment: o.comment, reviewerId: actor.id, reviewerName: actor.name });
             if (r.error) fail(409, 'INVALID_REVIEW', r.error);
