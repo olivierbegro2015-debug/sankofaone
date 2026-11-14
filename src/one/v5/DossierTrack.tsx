@@ -26,7 +26,7 @@ function CertificateUpload({ record, businessId, onRefresh }: { record: RecordIt
     finally { setBusy(false); }
   }
   return <div className="c5-cert">
-    <p className="c5-note">{waiting ? L('Ton certificat a été lu. Un point est vérifié par l’équipe ; tu seras prévenu dès que c’est fait.') : L('Tu as reçu le certificat de ton entreprise (RCCM) ? Ajoute-le ici : il est lu et contrôlé automatiquement, en quelques secondes.')}</p>
+    <p className="c5-cert-text">{waiting ? L('Ton certificat a été lu. Un point est vérifié par l’équipe ; tu seras prévenu dès que c’est fait.') : L('Tu as reçu le certificat de ton entreprise (RCCM) ? Ajoute-le ici : il est lu et contrôlé automatiquement, en quelques secondes.')}</p>
     <label className="c5-btn c5-file">{busy ? <LoaderCircle size={16} className="one-r-spin" /> : <Upload size={16} />}{busy ? L('Lecture en cours…') : L(waiting ? 'Envoyer une photo plus nette' : 'Ajouter mon certificat')}<input type="file" accept="image/jpeg,image/png,application/pdf" disabled={busy} onChange={e => { void upload(e.target.files?.[0]); e.target.value = ''; }} /></label>
     {error && <p className="one-r-error" role="alert">{error}</p>}
   </div>;
@@ -47,7 +47,7 @@ export function expressStep(record: RecordItem | undefined, documents: DocumentI
   return expressResumeStep(record, documents);
 }
 
-export function DossierTrack({ record, onDocuments, onAdvisor, businessId, onRefresh }: { record?: RecordItem; onDocuments: () => void; onAdvisor: () => void; businessId?: string; onRefresh?: () => unknown }) {
+export function DossierTrack({ record, onDocuments, onAdvisor, businessId, onRefresh, layout }: { record?: RecordItem; onDocuments?: () => void; onAdvisor: () => void; businessId?: string; onRefresh?: () => unknown; layout?: 'row' }) {
   if (!record) return <section className="c5-panel"><p className="c5-eyebrow">{L('Mon suivi')}</p><h2 className="c5-panel-title">{L('Aucun dossier en cours')}</h2></section>;
   const s = trackStates(record.status);
   const date = (iso?: string) => iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : '';
@@ -64,10 +64,10 @@ export function DossierTrack({ record, onDocuments, onAdvisor, businessId, onRef
     { id: 'filing', title: L('Dépôt auprès de l’autorité'), sub: s.filing === 'done' ? L('Dépôt signalé') : L('Après validation du dossier') },
     { id: 'proof', title: L('Preuve officielle'), sub: s.proof === 'done' ? L('Preuve officielle enregistrée') : L('Ton entreprise est créée seulement à cette étape') },
   ] as const;
-  return <section className="c5-panel" aria-label={L('Mon suivi')}>
+  return <section className={`c5-panel ${layout === 'row' ? 'c5-track-row' : ''}`} aria-label={L('Mon suivi')}>
     <div className="c5-panel-head"><div><p className="c5-eyebrow">{L('Mon suivi')}</p><h2 className="c5-panel-title">{L('Ton dossier avance')}</h2></div><span className="c5-badge">{dossierReference(record.id)} · {L(es ? es.sankofa : TRACK_BADGE[record.status] ?? record.status)}</span></div>
     <ol className="c5-timeline">{steps.map((st, i) => <li key={st.id} className={s[st.id]}><b>{s[st.id] === 'done' ? '✓' : i + 1}</b><div><strong>{st.title}</strong><small>{st.sub}</small></div></li>)}</ol>
     {record.status === 'DEPOSIT_REPORTED' && !record.data['origin'] && businessId && <CertificateUpload record={record} businessId={businessId} {...(onRefresh ? { onRefresh } : {})} />}
-    <div className="c5-actions"><button className="c5-btn" onClick={onDocuments}><FolderOpen size={16} />{L('Voir mes documents')}</button><button className="c5-btn secondary" onClick={onAdvisor}><MessageCircle size={16} />{L('Parler à un conseiller')}</button></div>
+    <div className="c5-actions">{onDocuments && <button className="c5-btn" onClick={onDocuments}><FolderOpen size={16} />{L('Voir mes documents')}</button>}<button className="c5-btn secondary" onClick={onAdvisor}><MessageCircle size={16} />{L('Parler à un conseiller')}</button></div>
   </section>;
 }
