@@ -1,4 +1,5 @@
 // @ts-nocheck -- ported from the original codebase, which used a looser TypeScript config
+import { COUNTRIES } from './countries';
 import { PublicProfileCard } from './PublicProfileCard';
 import { ReferralCard } from './ReferralCard';
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
