@@ -1,5 +1,14 @@
 # Sankofa One — Feuille de route
 
+## 14 novembre — Voix natives de Djeli (malinké, sénoufo, bété, agni, baoulé)
+- [ ] Back-office « Djeli IA → Voix natives » : 5 bibliothèques, enregistrement téléphone, import WAV/MP3, transcription + traduction.
+- [ ] Locuteurs : consentements, droits d'exploitation, variantes dialectales ; validation linguistique par une autre personne.
+- [ ] Chaque phrase liée à une intention entrepreneuriale ; phrases validées jouées par Djeli.
+- [ ] Moteurs ASR/TTS par langue branchables (désactivés sans droits commerciaux vérifiés).
+- [ ] Plus de dictée française ni de voix de synthèse « native » pour les langues non prises en charge.
+- [ ] Tableau de bord par langue ; messages vocaux WhatsApp reçus sans perturber le webhook.
+- [ ] Prompt maître SEO technique (fichier joint le 14 nov.) : à traiter après les voix natives.
+
 ## 13 novembre — Refonte backend V6.0 (prompt maître)
 - [x] Lot P0 : audit (accès, base, stockage, paiements, WhatsApp) + rapport P0–P3.
 - [x] P0 : périmètre CI limité à la Côte d'Ivoire (seul ALL est global).
