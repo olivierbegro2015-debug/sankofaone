@@ -49,14 +49,26 @@ export function CountryMenu({ country }: { country: string }) {
     triggerClassName="c5-pill c5-country-menu inline-flex h-auto w-auto items-center gap-2 rounded-full shadow-none" />;
 }
 
-/** Signed-out navigation targets (public pages). */
+/** Client-space section opened by each menu entry (OneApp reads it from the hash). */
+export const NAV_SPACE: Record<C5Nav, string> = { home: 'home', create: 'create', manage: 'manage', secure: 'secure', grow: 'grow', djeli: 'djeli', dossiers: 'documents', countries: 'countries', backoffice: 'admin', partner: 'partner', settings: 'settings' };
+/** Section requested before sign-in, opened right after it (same tab only). */
+export const SECTION_KEY = 'sankofa.section';
+const PRIVATE_NAV: readonly C5Nav[] = ['manage', 'secure', 'grow', 'dossiers', 'settings', 'backoffice'];
+export const isPrivateNav = (id: C5Nav) => PRIVATE_NAV.includes(id);
+export function rememberSection(id: C5Nav) { try { sessionStorage.setItem(SECTION_KEY, NAV_SPACE[id]); } catch { /* storage unavailable */ } }
+
+/** Signed-out navigation targets (public pages); private entries go through sign-in, then straight to their section. */
 export function publicNav(id: C5Nav, country?: string) {
   const q = country ? `?country=${country}` : '';
-  const to: Record<C5Nav, string> = {
-    home: '/', create: `/simulateur${q}`, manage: '/?mode=signin#acces', secure: '/?mode=signin#acces', grow: '/?mode=signin#acces',
-    djeli: `/djeli${q}`, dossiers: '/?mode=signin#acces', countries: '/pays', backoffice: '/?mode=signin#acces', partner: '/partenaires', settings: '/?mode=signin#acces',
-  };
-  window.location.href = to[id];
+  if (isPrivateNav(id)) { rememberSection(id); window.location.href = '/?mode=signin#acces'; return; }
+  const to: Partial<Record<C5Nav, string>> = { home: '/', create: `/simulateur${q}`, djeli: `/djeli${q}`, countries: '/pays', partner: '/partenaires' };
+  window.location.href = to[id] ?? '/';
+}
+
+/** Signed-in navigation from a public page: the client space opens directly on the chosen section. */
+export function signedInNav(id: C5Nav, country?: string) {
+  if (id === 'djeli' || id === 'countries') { publicNav(id, country); return; }
+  window.location.href = id === 'home' ? '/' : `/#${NAV_SPACE[id]}`;
 }
 
 interface ShellProps {

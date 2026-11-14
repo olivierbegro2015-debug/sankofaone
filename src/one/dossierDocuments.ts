@@ -10,7 +10,7 @@ export type LinkSource = 'GENERATION' | 'RECORD_FIELD' | 'AUDIT_BACKFILL' | 'MAN
 export interface DossierLink { documentId: string; role: LinkRole; source: LinkSource; field: string; createdAt: string }
 
 /** Audit actions that mark a document produced for the dossier being submitted. */
-export const GENERATION_ACTIONS = ['DOCUMENT_CORRECTED', 'FORMALIZATION_DOSSIER_GENERATED', 'CEPICI_DRAFT_GENERATED', 'LIBRARY_DRAFT_GENERATED', 'NATIONAL_DRAFT_GENERATED', 'ENTREPRENANT_SUMMARY_GENERATED', 'FORMALIZATION_DOCUMENT_REUSED'] as const;
+export const GENERATION_ACTIONS = ['DOCUMENT_CORRECTED', 'FORMALIZATION_DOSSIER_GENERATED', 'CEPICI_DRAFT_GENERATED', 'CEPICI_OFFICIAL_FORM_FILLED', 'OSC_FORM_FILLED', 'LIBRARY_DRAFT_GENERATED', 'NATIONAL_DRAFT_GENERATED', 'ENTREPRENANT_SUMMARY_GENERATED', 'FORMALIZATION_DOCUMENT_REUSED'] as const;
 export const isGenerationAction = (action: string) => (GENERATION_ACTIONS as readonly string[]).includes(action);
 
 /** Every state, drafts included: the tab is an inventory, not the review queue. */
@@ -96,7 +96,7 @@ export function linkCounts(links: Pick<DossierLink, 'documentId' | 'role'>[]) {
 }
 
 /** Bumped when a generator or template changes: same dossier data + same version = nothing to regenerate. */
-export const GENERATOR_VERSION = 'formalisation-2026-11-13';
+export const GENERATOR_VERSION = 'formalisation-2026-11-14';
 export type JobState = 'PENDING' | 'PROCESSING' | 'GENERATED' | 'VERIFIED' | 'COMPLETED' | 'FAILED';
 export const JOB_LABELS: Record<JobState, string> = { PENDING: 'En attente', PROCESSING: 'Production en cours', GENERATED: 'Fichiers produits', VERIFIED: 'Fichiers contrôlés', COMPLETED: 'Terminé', FAILED: 'Échec — à relancer' };
 export interface GenerationJob { id: string; trigger: 'SUBMISSION' | 'REGENERATION'; state: JobState; attempts: number; documentIds: string[]; errorCode: string | null; createdAt: string; finishedAt: string | null; requestedBy: string | null }

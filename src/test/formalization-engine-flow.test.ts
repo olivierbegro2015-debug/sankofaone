@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createEngine, sha, validateData } from '../one/engine.server';
 
 vi.mock('../one/documents.server', () => ({ generateFormalizationDossier: vi.fn(async () => 'generated-pdf'), generateCepiciPack: vi.fn(async () => ['pack-pdf']), generateKoraContract: vi.fn(async () => 'kora-pdf') }));
+vi.mock('../one/cepiciForms.server', () => ({ generateCepiciOfficialForms: vi.fn(async () => ['pack-pdf']) }));
+vi.mock('../one/oscFormalization.server', () => ({ generateOscFormalization: vi.fn(async () => []) }));
 vi.mock('../one/libraryPack.server', () => ({ generateLibraryPack: vi.fn(async () => ['library-docx']) }));
 const bid = '11111111-1111-4111-8111-111111111111';
 const docIds = ['22222222-2222-4222-8222-222222222222', '33333333-3333-4333-8333-333333333333', '44444444-4444-4444-8444-444444444444'];

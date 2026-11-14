@@ -99,6 +99,13 @@ function walk(root: Node) {
   for (let n = it.nextNode(); n; n = it.nextNode()) { if (n.nodeType === Node.TEXT_NODE) doText(n as Text); else doAttrs(n as Element); }
 }
 
+/** Public pages whose body text is translated only by this layer: their content stays hidden until translated (no French first). */
+export const waitsForDomTranslation = (path: string) => /^\/(partenaires|osc|olivier-begro|cgu|cgv|mentions-legales|confidentialite|annuaire|whatsapp)(\/|$)/.test(path);
+export const TR_WAIT_ATTR = 'data-tr-wait';
+/** Safety net run with the page HTML: never keep the content hidden more than a moment, even if the dictionary fails to load. */
+export const TR_WAIT_SCRIPT = `setTimeout(function(){document.documentElement.removeAttribute('${TR_WAIT_ATTR}')},2500)`;
+const reveal = () => { try { document.documentElement.removeAttribute(TR_WAIT_ATTR); } catch { /* ignore */ } };
+
 /** Applies the automatic interface translation for the chosen language to the whole document (portals included). */
 export function useDomTranslation(lang: UiLang): void {
   useEffect(() => {
@@ -108,6 +115,7 @@ export function useDomTranslation(lang: UiLang): void {
       active = d; activeLang = d ? lang : undefined;
       observer?.disconnect(); observer = null;
       walk(document.body);
+      reveal();
       if (!d) return;
       observer = new MutationObserver(list => {
         for (const m of list) {
@@ -117,7 +125,7 @@ export function useDomTranslation(lang: UiLang): void {
         }
       });
       observer.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: [...ATTRS] });
-    }).catch(() => { /* dictionary unavailable: curated texts stay */ });
+    }).catch(() => { reveal(); /* dictionary unavailable: curated texts stay */ });
     return () => { cancelled = true; };
   }, [lang]);
 }

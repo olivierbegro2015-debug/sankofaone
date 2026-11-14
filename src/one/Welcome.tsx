@@ -2,7 +2,7 @@ import { PasswordInput } from '@/one/PasswordInput';
 import { WaLogin } from './WaLogin';
 import { serviceLevel } from './serviceLevel';
 import { useEffect, useState, type ComponentType, type FormEvent } from 'react';
-import { Link, useNavigate } from '@tanstack/react-router';
+import { Link, useLocation, useNavigate } from '@tanstack/react-router';
 import { ArrowRight, Check, MessageCircle, ShieldCheck } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import './one.css';
@@ -25,7 +25,7 @@ import { currencyName, FIXED_PEGS_PER_EUR, localTariff, type Rates } from './cou
 import { getRates } from './exchange.functions';
 import { NationalRequirements } from './NationalRequirements';
 import { LayoutGrid } from 'lucide-react';
-import { C5Head, C5Shell, CountryFlag, publicNav, type C5Nav } from './v5/Shell';
+import { C5Head, C5Shell, CountryFlag, isPrivateNav, publicNav, rememberSection, SECTION_KEY, signedInNav, type C5Nav } from './v5/Shell';
 import { getVisitorCountry } from './geo.functions';
 import { emailLoginStart, emailLoginVerify } from './emailLogin.functions';
 import { AudienceBand, AwardBanner, CtaLink, HeroV31, JourneyPath, PlatformsPanel, ReceivePanel, SpaceTiles } from './v5/V31';
@@ -33,6 +33,7 @@ import { L, localCountryName, setAppLang } from './appI18n';
 import { useCountryTranslation } from './useCountryTranslation';
 import { track } from './funnelTrack';
 import { INTENTS } from './intake';
+import { useVisitorPrefs } from './visitorPrefs';
 
 
 type Mode = 'signin' | 'signup' | 'reset' | 'otp';
@@ -47,16 +48,27 @@ const PLAN_FEATURES: Record<string, [string[], string[]]> = {
 };
 const planFeatures = (lang: string, i: 0 | 1): readonly string[] => PLAN_FEATURES[lang]?.[i] ?? PLANS[i].features;
 
+/** Legal form or offer chosen before sign-in → client-space address keeping it ('' when nothing was chosen). */
+function createQuery(q: URLSearchParams): string {
+  const keep = new URLSearchParams();
+  const st = q.get('structure'); if (st && /^[A-Z_-]{2,20}$/.test(st)) keep.set('structure', st);
+  const of = q.get('offre'); if (of && /^[A-Z]{2,5}$/.test(of)) keep.set('offre', of);
+  const s = keep.toString(); return s ? `/?${s}${keep.has('offre') ? '#settings' : '#create'}` : '';
+}
+
 export function Welcome({ country }: { country?: string } = {}) {
   useEffect(() => { rememberReferralFromUrl(); }, []);
   useEffect(() => { if (country) try { sessionStorage.setItem('sankofa.country', country); } catch { /* ignore */ } }, [country]);
   const c = country ? COUNTRIES.find(x => x.code === country) : undefined;
   const pack = c ? NATIONAL_FORMALIZATION[c.code] : undefined;
-  const [mode, setMode] = useState<Mode>('signin');
-  const [view, setView] = useState<'home' | 'login'>('home');
-  const [storedCountry, setStoredCountry] = useState<string | undefined>(undefined);
+  // ?mode=… is known during server rendering (unlike #acces): the sign-in form shows at once, without the country page first.
+  const askedMode = (() => { const m = new URLSearchParams(useLocation({ select: l => l.searchStr })).get('mode'); return m === 'signup' || m === 'otp' || m === 'signin' ? m as Mode : undefined; })();
+  const [mode, setMode] = useState<Mode>(askedMode ?? 'signin');
+  const [view, setView] = useState<'home' | 'login'>(askedMode ? 'login' : 'home');
+  const visitor = useVisitorPrefs();
+  const [storedCountry, setStoredCountry] = useState<string | undefined>(country ? undefined : visitor.country);
   useEffect(() => { try { const s = sessionStorage.getItem('sankofa.country'); if (s && COUNTRIES.some(x => x.code === s)) setStoredCountry(s); } catch { /* ignore */ } }, []);
-  useEffect(() => { const sync = () => setView(window.location.hash === '#acces' ? 'login' : 'home'); sync(); window.addEventListener('hashchange', sync); return () => window.removeEventListener('hashchange', sync); }, []);
+  useEffect(() => { const sync = () => setView(window.location.hash === '#acces' || (askedMode && !window.location.hash) ? 'login' : 'home'); sync(); window.addEventListener('hashchange', sync); return () => window.removeEventListener('hashchange', sync); }, []);
   const { lang, setLang, t } = useUiLang(undefined, c?.code);
   setAppLang(lang); // avant tout texte : langue choisie par le visiteur, sinon langue officielle du pays
   useCountryTranslation(c?.code, lang);
@@ -77,7 +89,13 @@ export function Welcome({ country }: { country?: string } = {}) {
     void navigate({ to: '/pays/$code', params: { code: storedCountry.toLowerCase() }, replace: true });
   }, [storedCountry]);
   // Arrivée depuis le simulateur : /?mode=signup ou /?mode=otp ouvre directement le bon formulaire.
-  useEffect(() => { const m = new URLSearchParams(window.location.search).get('mode'); if (m === 'signup' || m === 'otp' || m === 'signin') { setMode(m); setView('login'); } }, []);
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search); const m = q.get('mode');
+    if (m !== 'signup' && m !== 'otp' && m !== 'signin') return;
+    setMode(m); setView('login');
+    // Already signed in (e.g. a legal form chosen in Créer): straight to the Créer space, never back to the country page.
+    void supabase.auth.getSession().then(({ data }) => { if (data.session) window.location.href = createQuery(q) || (sessionStorage.getItem(SECTION_KEY) ? '/' : '/#create'); });
+  }, []);
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
@@ -95,7 +113,7 @@ export function Welcome({ country }: { country?: string } = {}) {
     const n = new URLSearchParams(window.location.search).get('next');
     if (n && (SAFE_NEXT.includes(n) || /^\/(lot|reprise)\/[A-Za-z0-9_-]{20,80}$/.test(n))) { window.location.href = n; return; }
     // Page pays autonome : l'espace client vit sur « / » (sans rechargement, le module est déjà préchargé).
-    if (country) void navigate({ to: '/', replace: true });
+    if (country) { const q = createQuery(new URLSearchParams(window.location.search)); if (q) { window.location.href = q; return; } void navigate({ to: '/', replace: true }); }
   }
   // Dès que le formulaire de connexion s'affiche, l'espace client se télécharge en arrière-plan.
   useEffect(() => { if (view === 'login' && country) void import('./OneApp').catch(() => {}); }, [view, country]);
@@ -176,8 +194,13 @@ export function Welcome({ country }: { country?: string } = {}) {
   const nav = (id: C5Nav) => {
     // Logo / Accueil: stay on the current country's page (its official language unless the visitor chose another one for it).
     if (id === 'home') { closeLogin(); if (c) window.scrollTo({ top: 0, behavior: 'smooth' }); else openCountryHome(); return; }
-    if (['manage', 'secure', 'grow', 'dossiers', 'settings', 'backoffice'].includes(id)) { openLogin('signin'); return; }
-    publicNav(id, shellCountry);
+    if (id === 'djeli' || id === 'countries') { publicNav(id, shellCountry); return; }
+    // Signed in (country page): straight to the chosen section; signed out: sign in here, then that section opens.
+    void supabase.auth.getSession().then(({ data }) => {
+      if (data.session) { signedInNav(id, shellCountry); return; }
+      if (isPrivateNav(id)) { rememberSection(id); openLogin('signin'); return; }
+      publicNav(id, shellCountry);
+    });
   };
   // Home page without a country: open the page of the country the visitor connects from (Côte d’Ivoire when unknown).
   const openCountryHome = () => {
@@ -251,7 +274,7 @@ export function Welcome({ country }: { country?: string } = {}) {
       <ReceivePanel country={selectedCountry} wide />
 
       <div className="v31-section-head"><span className="v31-block-icon"><LayoutGrid size={18} /></span><h2>{L('Un espace, de la création à la croissance')}</h2></div>
-      <SpaceTiles onCreate={() => { window.location.href = simHref; }} onManage={() => openLogin('signin')} onSecure={() => openLogin('signin')} onGrow={() => openLogin('signin')} />
+      <SpaceTiles onCreate={() => { window.location.href = simHref; }} onManage={() => nav('manage')} onSecure={() => nav('secure')} onGrow={() => nav('grow')} />
 
       <PlatformsPanel />
 

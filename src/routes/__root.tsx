@@ -3,7 +3,8 @@ import { canonicalUrl } from "@/lib/seo";
 import { setAppLang, L } from '@/one/appI18n';
 import { useUiLang } from '@/one/useUiLang';
 import { officialUiLang } from '@/one/i18n';
-import { useDomTranslation } from '@/one/domTranslate';
+import { TR_WAIT_ATTR, TR_WAIT_SCRIPT, useDomTranslation, waitsForDomTranslation } from '@/one/domTranslate';
+import { readVisitorPrefs, useVisitorPrefs } from '@/one/visitorPrefs';
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -15,7 +16,7 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { loadArabicFontWhenNeeded, syncHomeHint } from "@/one/fastStart";
 
 import appCss from "../styles.css?url";
@@ -91,6 +92,8 @@ function canonicalLinks(pathname: string) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  // Last country/language of the visitor (cookie), so pages without a country in the address render in that language at once.
+  beforeLoad: async () => ({ visitor: await readVisitorPrefs() }),
   head: ({ matches }) => ({
     meta: [
       { charSet: "utf-8" },
@@ -126,12 +129,25 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   errorComponent: ErrorComponent,
 });
 
+/**
+ * Language a page is sent in: the country in the address (/pays/xx, ?pays=, ?country=) in the visitor's language for it
+ * (cookie) or its official language; without a country, the language of the visitor's last country page; else French.
+ */
+function usePageLang() {
+  const visitor = useVisitorPrefs();
+  const urlCountry = useLocation({ select: l => { const q = l.search as Record<string, unknown>; const c = /^\/pays\/([a-z]{2})(?:\/|$)/i.exec(l.pathname)?.[1] ?? q['pays'] ?? q['country']; return typeof c === 'string' && /^[a-z]{2}$/i.test(c) ? c.toUpperCase() : undefined; } });
+  return urlCountry ? (visitor.country === urlCountry && visitor.lang ? visitor.lang : officialUiLang(urlCountry)) : visitor.lang ?? 'fr';
+}
+
 function RootShell({ children }: { children: ReactNode }) {
   // Country page (/pays/xx) or ?pays= / ?country=: the page is sent with that country's official language and direction.
-  const lang = useLocation({ select: l => { const q = l.search as Record<string, unknown>; const c = /^\/pays\/([a-z]{2})(?:\/|$)/i.exec(l.pathname)?.[1] ?? q['pays'] ?? q['country']; return typeof c === 'string' && /^[a-z]{2}$/i.test(c) ? officialUiLang(c) : 'fr'; } });
+  const lang = usePageLang();
+  const path = useLocation({ select: l => l.pathname });
+  const wait = lang !== 'fr' && waitsForDomTranslation(path);
   return (
-    <html lang={lang} dir={lang === 'ar' ? 'rtl' : 'ltr'} suppressHydrationWarning>
+    <html lang={lang} dir={lang === 'ar' ? 'rtl' : 'ltr'} {...(wait ? { [TR_WAIT_ATTR]: '' } : {})} suppressHydrationWarning>
       <head>
+        {wait && <script dangerouslySetInnerHTML={{ __html: TR_WAIT_SCRIPT }} />}
         <HeadContent />
       </head>
       <body>
@@ -145,9 +161,14 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   useEffect(() => { loadArabicFontWhenNeeded(); syncHomeHint(); }, []);
-  // Server render: the interface language is module state; start every request in French so one visitor's
-  // country language (set by a previous render) never leaks into another visitor's page.
-  if (typeof window === 'undefined') setAppLang('fr');
+  // Same safety net after in-app navigation: content hidden while translating is always shown again.
+  const path = useLocation({ select: l => l.pathname });
+  useEffect(() => { const t = setTimeout(() => document.documentElement.removeAttribute(TR_WAIT_ATTR), 2500); return () => clearTimeout(t); }, [path]);
+  // The interface language is module state: every server render starts in this page's language (never a previous
+  // visitor's), and the browser's first render uses the same one so texts appear directly in that language.
+  const pageLang = usePageLang();
+  const first = useRef(true);
+  if (typeof window === 'undefined' || first.current) { setAppLang(pageLang); first.current = false; }
 
   return (
     <QueryClientProvider client={queryClient}>

@@ -10,6 +10,8 @@ import { L } from './appI18n';
 import { countryPack, NATIONAL_FORMALIZATION } from './countries';
 import { NationalRequirements } from './NationalRequirements';
 import { AUTHORITY_LABELS, LIBRARY_ROUTES, resolveRoute, templateTitle, type Circuit, type Contribution } from './cepiciLibrary';
+import { CEPICI_FORM_LABEL, officialFormsForRoute, privateStemsForRoute } from './cepiciForms';
+import { OSC_CATEGORY_BY_FORM, oscDocuments } from './osc';
 
 type Props = { business: Business; item: RecordItem; documents: DocumentItem[]; onRefresh: () => void; onContinue?: () => void };
 export function FormalizationJourney({ business, item, documents, onContinue }: Props) {
@@ -49,7 +51,17 @@ export function FormalizationJourney({ business, item, documents, onContinue }: 
         <h3>{L("Pack de création automatique")}</h3>
         {route ? <>
           <p className="one-journey-note">{L("Autorité :")} {AUTHORITY_LABELS[route.authority] ?? route.authority}.</p>
-          <div><h4>{L("Projets préparés par Sankofa (non officiels)")}</h4><ul>{route.private.map(stem => <li key={stem}>{templateTitle(stem)}{documents.some(d => d.name.includes(templateTitle(stem))) && <Check size={14} />}</li>)}</ul></div>
+          {(() => {
+            const official = officialFormsForRoute(routeId);
+            const osc = OSC_CATEGORY_BY_FORM[form];
+            const acts = osc ? [] : privateStemsForRoute(routeId, official);
+            const done = (label: string) => documents.some(d => d.name.includes(label)) && <Check size={14} />;
+            return <>
+              {official.length > 0 && <div><h4>{L("Formulaires officiels CEPICI remplis avec ton dossier")}</h4><ul>{official.map(k => <li key={k}>{L(CEPICI_FORM_LABEL[k])}{done(CEPICI_FORM_LABEL[k])}</li>)}</ul></div>}
+              {osc && <div><h4>{L("Formulaires OSC remplis avec ton dossier")}</h4><ul>{oscDocuments(osc).generate.map(g => <li key={g.code}>{g.title}{done(g.title)}</li>)}</ul></div>}
+              {acts.length > 0 && <div><h4>{L("Actes préparés par Sankofa One")}</h4><ul>{acts.map(stem => <li key={stem}>{templateTitle(stem)}{done(templateTitle(stem))}</li>)}</ul></div>}
+            </>;
+          })()}
         </> : <p className="one-journey-note">{L("Parcours documentaire à confirmer pour cette forme juridique.")}</p>}
       </section>;
     })()}

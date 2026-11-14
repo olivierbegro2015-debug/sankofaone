@@ -61,7 +61,7 @@ import { OfflineBar } from './OfflineBar';
 import { accountingFramework } from './accountingFramework';
 import { lockVault, saveSnapshot, unlockedFor } from './offlineVault';
 import { registerOfflineApp } from './pwa';
-import { C5Card, C5Head, C5Shell, CountryMenu, useC5Theme, type C5Nav, type C5Theme } from './v5/Shell';
+import { C5Card, C5Head, C5Shell, CountryMenu, SECTION_KEY, useC5Theme, type C5Nav, type C5Theme } from './v5/Shell';
 import { DossierSteps, DossierTrack } from './v5/DossierTrack';
 import { ENTREPRENANT_ORIGIN } from './entrepreneurStatus';
 import { DossierProgress, HeroV31, CtaLink, JourneyPath, ReceivePanel, SpaceTiles } from './v5/V31';
@@ -74,6 +74,7 @@ import { autoActsCountry } from './nationalLaw';
 import { AdaptiveSpaces } from './v53/experience/AdaptHint';
 import { isRegistrationClaim } from './existingRegistration';
 import { authSecurityStatus } from './authOtp.functions';
+import { useVisitorPrefs } from './visitorPrefs';
 
 const spaces = [
   { id: 'create' as const, title: 'Créer', subtitle: 'Donne vie à ton projet', description: 'De ton idée à ton dossier de création, avance étape par étape.', icon: CirclePlus, color: 'orange', tag: 'Formalisation', kind: 'formalizations' as const },
@@ -91,14 +92,20 @@ const date = (value: string) => new Intl.DateTimeFormat('fr-CI', { day: 'numeric
 
 function initialSpace(): Space {
   const value = location.hash.slice(1) as Space;
-  return Object.hasOwn(titles, value) ? value : 'home';
+  if (Object.hasOwn(titles, value)) return value;
+  // Section chosen in the menu before signing in (« Gérer », « Sécuriser »…): opened directly, once.
+  let asked: string | null = null;
+  try { asked = sessionStorage.getItem(SECTION_KEY); sessionStorage.removeItem(SECTION_KEY); } catch { /* storage unavailable */ }
+  if (asked && Object.hasOwn(titles, asked)) { history.replaceState(null, '', `/#${asked}`); return asked as Space; }
+  return 'home';
 }
 
 export default function OneApp() {
   const [session, setSession] = useState<Session | null>(null);
   const [initializing, setInitializing] = useState(true);
   const [waGate, setWaGate] = useState<{ phone: string } | null>(null);
-  const [visitCountry, setVisitCountry] = useState<string | undefined>(undefined);
+  const visitor = useVisitorPrefs();
+  const [visitCountry, setVisitCountry] = useState<string | undefined>(visitor.country);
   useEffect(() => { try { const c = sessionStorage.getItem('sankofa.country')?.toUpperCase(); if (c && COUNTRIES.some(x => x.code === c)) setVisitCountry(c); } catch { /* stockage indisponible */ } }, []);
   const [activeId, setActiveId] = useState('');
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
