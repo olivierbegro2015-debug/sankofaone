@@ -25,7 +25,7 @@ import { currencyName, FIXED_PEGS_PER_EUR, localTariff, type Rates } from './cou
 import { getRates } from './exchange.functions';
 import { NationalRequirements } from './NationalRequirements';
 import { LayoutGrid } from 'lucide-react';
-import { C5Head, C5Shell, CountryFlag, isPrivateNav, publicNav, rememberSection, signedInNav, type C5Nav } from './v5/Shell';
+import { C5Head, C5Shell, CountryFlag, isPrivateNav, publicNav, rememberSection, SECTION_KEY, signedInNav, type C5Nav } from './v5/Shell';
 import { getVisitorCountry } from './geo.functions';
 import { emailLoginStart, emailLoginVerify } from './emailLogin.functions';
 import { AudienceBand, AwardBanner, CtaLink, HeroV31, JourneyPath, PlatformsPanel, ReceivePanel, SpaceTiles } from './v5/V31';
@@ -50,7 +50,7 @@ const planFeatures = (lang: string, i: 0 | 1): readonly string[] => PLAN_FEATURE
 /** Legal form or offer chosen before sign-in → client-space address keeping it ('' when nothing was chosen). */
 function createQuery(q: URLSearchParams): string {
   const keep = new URLSearchParams();
-  const st = q.get('structure'); if (st && /^[A-Z_]{2,20}$/.test(st)) keep.set('structure', st);
+  const st = q.get('structure'); if (st && /^[A-Z_-]{2,20}$/.test(st)) keep.set('structure', st);
   const of = q.get('offre'); if (of && /^[A-Z]{2,5}$/.test(of)) keep.set('offre', of);
   const s = keep.toString(); return s ? `/?${s}${keep.has('offre') ? '#settings' : '#create'}` : '';
 }
