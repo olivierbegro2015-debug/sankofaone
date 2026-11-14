@@ -6,11 +6,15 @@ import { publicBaseUrl } from './publicUrl';
 import { VOICE_NOTE_REPLY, WHATSAPP_AUDIO_MIMES, whatsappAudioPayload } from './nativeVoice';
 
 type Db = SupabaseClient<any>;
-const DEFAULT_GRAPH_VERSION = 'v25.0';
+import { graphVersion, waEndpoint, waErrorCode, waMode, waPostMessage } from './whatsappTransport.server';
+export { waMode } from './whatsappTransport.server';
 export const MAX_WEBHOOK_BYTES = 1024 * 1024;
 
+/** A channel can send and receive: the Lovable WhatsApp connection, or the complete set of direct Meta secrets. */
 export function whatsappConfigured(): boolean {
-  return Boolean(process.env['WHATSAPP_APP_SECRET'] && process.env['WHATSAPP_VERIFY_TOKEN'] && process.env['WHATSAPP_ACCESS_TOKEN'] && process.env['WHATSAPP_PHONE_NUMBER_ID']);
+  const mode = waMode();
+  if (mode === 'gateway') return true;
+  return mode === 'meta' && Boolean(process.env['WHATSAPP_APP_SECRET'] && process.env['WHATSAPP_VERIFY_TOKEN']);
 }
 
 const enc = new TextEncoder();
@@ -40,23 +44,15 @@ export async function sha256Hex(value: string): Promise<string> {
 type SendResult = { sent: true } | { sent: false; code: string };
 
 export async function sendWhatsAppText(to: string, body: string): Promise<SendResult> {
-  const token = process.env['WHATSAPP_ACCESS_TOKEN'];
-  const phoneId = process.env['WHATSAPP_PHONE_NUMBER_ID'];
-  if (!token || !phoneId) return { sent: false, code: 'NOT_CONFIGURED' };
-  if (!/^[0-9]{6,20}$/.test(to) || !/^[0-9]{5,30}$/.test(phoneId)) return { sent: false, code: 'INVALID_RECIPIENT' };
-  const version = /^v\d{1,3}\.\d$/.test(process.env['WHATSAPP_GRAPH_VERSION'] ?? '') ? process.env['WHATSAPP_GRAPH_VERSION']! : DEFAULT_GRAPH_VERSION;
+  if (!waMode()) return { sent: false, code: 'NOT_CONFIGURED' };
+  if (!/^[0-9]{6,20}$/.test(to)) return { sent: false, code: 'INVALID_RECIPIENT' };
   try {
-    const res = await fetch(`https://graph.facebook.com/${version}/${phoneId}/messages`, {
-      method: 'POST', signal: AbortSignal.timeout(8000),
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messaging_product: 'whatsapp', recipient_type: 'individual', to, type: 'text', text: { preview_url: false, body: body.slice(0, 4000) } }),
-    });
+    const res = await waPostMessage({ messaging_product: 'whatsapp', recipient_type: 'individual', to, type: 'text', text: { preview_url: false, body: body.slice(0, 4000) } });
+    if (!res) return { sent: false, code: 'NOT_CONFIGURED' };
+    const text = await res.text();
     if (!res.ok) {
-      const text = await res.text();
-      let code = `HTTP_${res.status}`;
-      try { const e = (JSON.parse(text) as { error?: { code?: number } }).error; if (e?.code) code += `_${e.code}`; } catch { /* keep HTTP code */ }
       console.error(`WhatsApp send failed [${res.status}]`); // provider body may contain the recipient: not logged
-      return { sent: false, code };
+      return { sent: false, code: waErrorCode(res.status, text) };
     }
     return { sent: true };
   } catch {
@@ -66,12 +62,13 @@ export async function sendWhatsAppText(to: string, body: string): Promise<SendRe
 
 /** Message vocal sortant (voix native validée au format MP3/OGG) : téléverse le média chez Meta puis l'envoie. Non branché automatiquement. */
 export async function sendWhatsAppAudio(to: string, bytes: Uint8Array, mime: string): Promise<{ sent: true; id: string } | { sent: false; code: string }> {
-  const token = process.env['WHATSAPP_ACCESS_TOKEN'];
-  const phoneId = process.env['WHATSAPP_PHONE_NUMBER_ID'];
-  if (!token || !phoneId) return { sent: false, code: 'NOT_CONFIGURED' };
+  // Media upload needs the direct Meta channel; the Lovable connection does not expose it.
+  if (waMode() !== 'meta') return { sent: false, code: waMode() ? 'UNSUPPORTED_CHANNEL' : 'NOT_CONFIGURED' };
+  const token = process.env['WHATSAPP_ACCESS_TOKEN']!;
+  const phoneId = process.env['WHATSAPP_PHONE_NUMBER_ID']!;
   if (!WHATSAPP_AUDIO_MIMES.includes(mime)) return { sent: false, code: 'UNSUPPORTED_FORMAT' };
   if (!/^[0-9]{6,20}$/.test(to) || !/^[0-9]{5,30}$/.test(phoneId)) return { sent: false, code: 'INVALID_RECIPIENT' };
-  const version = /^v\d{1,3}\.\d$/.test(process.env['WHATSAPP_GRAPH_VERSION'] ?? '') ? process.env['WHATSAPP_GRAPH_VERSION']! : DEFAULT_GRAPH_VERSION;
+  const version = graphVersion();
   try {
     const form = new FormData();
     form.append('messaging_product', 'whatsapp'); form.append('type', mime);
@@ -89,15 +86,10 @@ export async function sendWhatsAppAudio(to: string, bytes: Uint8Array, mime: str
 
 /** Read receipt (blue ticks) for an inbound message the assistant answers. Best effort: never blocks the reply. */
 export async function markWhatsAppRead(messageId: string): Promise<boolean> {
-  const token = process.env['WHATSAPP_ACCESS_TOKEN'];
-  const phoneId = process.env['WHATSAPP_PHONE_NUMBER_ID'];
-  if (!token || !phoneId || !/^[0-9]{5,30}$/.test(phoneId) || !/^[A-Za-z0-9._=:-]{1,200}$/.test(messageId)) return false;
+  if (!/^[A-Za-z0-9._=:-]{1,200}$/.test(messageId)) return false;
   try {
-    const res = await fetch(`https://graph.facebook.com/${graphVersion()}/${phoneId}/messages`, {
-      method: 'POST', signal: AbortSignal.timeout(5000),
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messaging_product: 'whatsapp', status: 'read', message_id: messageId }),
-    });
+    const res = await waPostMessage({ messaging_product: 'whatsapp', status: 'read', message_id: messageId }, 5000);
+    if (!res) return false;
     await res.text();
     return res.ok;
   } catch { return false; }
@@ -105,23 +97,16 @@ export async function markWhatsAppRead(messageId: string): Promise<boolean> {
 
 /** Business-initiated alert through an approved Meta UTILITY template (see whatsappAlerts.ts). Returns the provider message id. */
 export async function sendWhatsAppTemplate(to: string, alertType: string, lang: string, params: string[]): Promise<{ sent: true; id: string } | { sent: false; code: string }> {
-  const token = process.env['WHATSAPP_ACCESS_TOKEN'];
-  const phoneId = process.env['WHATSAPP_PHONE_NUMBER_ID'];
-  if (!token || !phoneId) return { sent: false, code: 'NOT_CONFIGURED' };
-  if (!/^[0-9]{6,20}$/.test(to) || !/^[0-9]{5,30}$/.test(phoneId)) return { sent: false, code: 'INVALID_RECIPIENT' };
+  if (!waMode()) return { sent: false, code: 'NOT_CONFIGURED' };
+  if (!/^[0-9]{6,20}$/.test(to)) return { sent: false, code: 'INVALID_RECIPIENT' };
   const { META_LANG, templateName, ALERT_TYPES, cleanParam } = await import('./whatsappAlerts');
   if (!ALERT_TYPES.includes(alertType as never)) return { sent: false, code: 'UNKNOWN_TEMPLATE' };
-  const version = /^v\d{1,3}\.\d$/.test(process.env['WHATSAPP_GRAPH_VERSION'] ?? '') ? process.env['WHATSAPP_GRAPH_VERSION']! : DEFAULT_GRAPH_VERSION;
   try {
-    const res = await fetch(`https://graph.facebook.com/${version}/${phoneId}/messages`, {
-      method: 'POST', signal: AbortSignal.timeout(8000),
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messaging_product: 'whatsapp', recipient_type: 'individual', to, type: 'template', template: { name: templateName(alertType as never), language: { code: META_LANG[lang as keyof typeof META_LANG] ?? 'fr' }, components: [{ type: 'body', parameters: params.map(p => ({ type: 'text', text: cleanParam(p) })) }] } }),
-    });
+    const res = await waPostMessage({ messaging_product: 'whatsapp', recipient_type: 'individual', to, type: 'template', template: { name: templateName(alertType as never), language: { code: META_LANG[lang as keyof typeof META_LANG] ?? 'fr' }, components: [{ type: 'body', parameters: params.map(p => ({ type: 'text', text: cleanParam(p) })) }] } });
+    if (!res) return { sent: false, code: 'NOT_CONFIGURED' };
     const text = await res.text();
     if (!res.ok) {
-      let code = `HTTP_${res.status}`;
-      try { const e = (JSON.parse(text) as { error?: { code?: number } }).error; if (e?.code) code += `_${e.code}`; } catch { /* keep HTTP code */ }
+      const code = waErrorCode(res.status, text);
       console.error(`WhatsApp template send failed [${res.status}] ${code}`);
       return { sent: false, code };
     }
@@ -278,6 +263,15 @@ async function trackOtpDelivery(db: Db, messageId: string, status: string, error
   if (field) await db.rpc('bump_message_usage', { p_country: ch.country ?? '??', p_provider: 'whatsapp', p_category: 'authentication', p_field: field });
 }
 
+/** A status can arrive before the security-code message id is saved: replays logged statuses once it exists. */
+export async function reconcileOtpStatuses(db: Db, messageId: string): Promise<void> {
+  const { data } = await db.from('whatsapp_events').select('external_id').eq('kind', 'status').like('external_id', `${messageId.replace(/[%_]/g, '')}:%`).limit(10);
+  for (const e of (data ?? []) as { external_id: string }[]) {
+    const status = e.external_id.split(':').pop() ?? '';
+    try { await trackOtpDelivery(db, messageId, status, null); } catch { /* informative only; a later status retries */ }
+  }
+}
+
 /** Processes one verified Meta delivery. Throws on database failures so Meta retries the delivery. */
 export async function processWebhook(db: Db, payload: WebhookPayload): Promise<void> {
   if (payload.object !== 'whatsapp_business_account' || !Array.isArray(payload.entry)) return;
@@ -308,22 +302,15 @@ export async function processWebhook(db: Db, payload: WebhookPayload): Promise<v
 // ——— Real connection checks (admin panel and /whatsapp). Values are never returned, only Meta's answers. ———
 type GraphAnswer = { ok: true; json: Record<string, unknown> } | { ok: false; code: string };
 
-function graphVersion(): string {
-  return /^v\d{1,3}\.\d$/.test(process.env['WHATSAPP_GRAPH_VERSION'] ?? '') ? process.env['WHATSAPP_GRAPH_VERSION']! : DEFAULT_GRAPH_VERSION;
-}
-
-async function graphGet(path: string, query: Record<string, string>): Promise<GraphAnswer> {
-  const token = process.env['WHATSAPP_ACCESS_TOKEN'];
-  if (!token) return { ok: false, code: 'NOT_CONFIGURED' };
+async function waGet(target: 'phone' | 'templates' | 'subscribed', query: Record<string, string>): Promise<GraphAnswer> {
+  const ep = waEndpoint(target, query);
+  if (!ep) return { ok: false, code: 'NOT_CONFIGURED' };
   try {
-    const res = await fetch(`https://graph.facebook.com/${graphVersion()}/${path}?${new URLSearchParams(query)}`, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(8000) });
+    const res = await fetch(ep.url, { headers: ep.headers, signal: AbortSignal.timeout(8000) });
     const text = await res.text();
     let json: Record<string, unknown> = {};
     try { json = JSON.parse(text) as Record<string, unknown>; } catch { /* non-JSON */ }
-    if (!res.ok) {
-      const e = json['error'] as { code?: number; error_subcode?: number } | undefined;
-      return { ok: false, code: `HTTP_${res.status}${e?.code ? `_${e.code}` : ''}${e?.error_subcode ? `_${e.error_subcode}` : ''}` };
-    }
+    if (!res.ok) return { ok: false, code: waErrorCode(res.status, text) };
     return { ok: true, json };
   } catch { return { ok: false, code: 'NETWORK' }; }
 }
@@ -331,15 +318,15 @@ async function graphGet(path: string, query: Record<string, string>): Promise<Gr
 const str = (v: unknown) => (typeof v === 'string' ? v.slice(0, 80) : '');
 
 export async function readPhoneNumber(): Promise<import('./whatsappReadiness').WaFacts['phone']> {
-  const phoneId = process.env['WHATSAPP_PHONE_NUMBER_ID'];
-  if (!process.env['WHATSAPP_ACCESS_TOKEN'] || !phoneId) return null;
-  if (!/^[0-9]{5,30}$/.test(phoneId)) return { ok: false, code: 'INVALID_PHONE_NUMBER_ID' };
+  const mode = waMode();
+  if (!mode) return null;
   const base = 'display_phone_number,verified_name,quality_rating,code_verification_status,platform_type,name_status';
-  let a = await graphGet(phoneId, { fields: `${base},status` });
-  if (!a.ok && a.code.includes('_100')) a = await graphGet(phoneId, { fields: base }); // field unknown on this version
+  const extra = mode === 'gateway' ? ',is_on_biz_app' : '';
+  let a = await waGet('phone', { fields: `${base},status${extra}` });
+  if (!a.ok && a.code.includes('_100')) a = await waGet('phone', { fields: `${base}${extra}` }); // field unknown on this version
   if (!a.ok) return a;
   const j = a.json;
-  return { ok: true, displayNumber: str(j['display_phone_number']), verifiedName: str(j['verified_name']), platformType: str(j['platform_type']), status: str(j['status']), codeVerification: str(j['code_verification_status']), quality: str(j['quality_rating']), nameStatus: str(j['name_status']) };
+  return { ok: true, displayNumber: str(j['display_phone_number']), verifiedName: str(j['verified_name']), platformType: str(j['platform_type']), status: str(j['status']), codeVerification: str(j['code_verification_status']), quality: str(j['quality_rating']), nameStatus: str(j['name_status']), onBusinessApp: j['is_on_biz_app'] === true };
 }
 
 let liveCache: { at: number; connected: boolean; display: string } | null = null;
@@ -350,7 +337,7 @@ export async function liveWhatsappStatus(): Promise<{ connected: boolean; displa
   const { waConnected, WA_SECRET_NAMES } = await import('./whatsappReadiness');
   const phone = await readPhoneNumber();
   const secrets = Object.fromEntries(WA_SECRET_NAMES.map(n => [n, Boolean(process.env[n])])) as Record<(typeof WA_SECRET_NAMES)[number], boolean>;
-  const connected = waConnected({ secrets, phone });
+  const connected = waConnected({ mode: waMode(), secrets, phone });
   liveCache = { at: Date.now(), connected, display: phone?.ok ? phone.displayNumber : '' };
   return liveCache;
 }
@@ -361,11 +348,12 @@ export async function collectWhatsappFacts(db: Db): Promise<import('./whatsappRe
   const { ALERT_TYPES, templateName } = await import('./whatsappAlerts');
   const secrets = Object.fromEntries(WA_SECRET_NAMES.map(n => [n, Boolean(process.env[n])])) as Record<(typeof WA_SECRET_NAMES)[number], boolean>;
   const waba = process.env['WABA_ID'] ?? '';
-  const verify = process.env['WHATSAPP_VERIFY_TOKEN'];
+  const mode = waMode();
+  const verify = mode === 'meta' ? process.env['WHATSAPP_VERIFY_TOKEN'] : undefined;
   const challenge = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
   const [phone, deliveries, replies, webhookChallenge] = await Promise.all([
     readPhoneNumber(),
-    db.from('whatsapp_events').select('received_at').in('kind', ['message', 'status']).order('received_at', { ascending: false }).limit(1),
+    db.from('whatsapp_webhook_events').select('received_at').order('received_at', { ascending: false }).limit(1),
     db.from('whatsapp_events').select('processed_at').eq('kind', 'message').eq('outcome', 'replied').order('processed_at', { ascending: false }).limit(1),
     verify ? (async () => {
       try {
@@ -378,17 +366,21 @@ export async function collectWhatsappFacts(db: Db): Promise<import('./whatsappRe
   ]);
   let subscribedApps: import('./whatsappReadiness').WaFacts['subscribedApps'] = null;
   let templates: import('./whatsappReadiness').WaFacts['templates'] = null;
-  if (phone?.ok && waba) {
+  if (phone?.ok && mode === 'gateway') {
+    const tpls = await waGet('templates', { fields: 'name,status,language', limit: '200' });
+    templates = tpls.ok ? { ok: true, list: (Array.isArray(tpls.json['data']) ? tpls.json['data'] as Record<string, unknown>[] : []).map(t => ({ name: str(t['name']), status: str(t['status']), language: str(t['language']) })) } : tpls;
+  } else if (phone?.ok && waba) {
     if (!/^[0-9]{5,30}$/.test(waba)) { subscribedApps = { ok: false, code: 'INVALID_WABA_ID' }; templates = { ok: false, code: 'INVALID_WABA_ID' }; }
     else {
-      const [subs, tpls] = await Promise.all([graphGet(`${waba}/subscribed_apps`, {}), graphGet(`${waba}/message_templates`, { fields: 'name,status,language', limit: '200' })]);
+      const [subs, tpls] = await Promise.all([waGet('subscribed', {}), waGet('templates', { fields: 'name,status,language', limit: '200' })]);
       subscribedApps = subs.ok ? { ok: true, count: Array.isArray(subs.json['data']) ? (subs.json['data'] as unknown[]).length : 0 } : subs;
       templates = tpls.ok ? { ok: true, list: (Array.isArray(tpls.json['data']) ? tpls.json['data'] as Record<string, unknown>[] : []).map(t => ({ name: str(t['name']), status: str(t['status']), language: str(t['language']) })) } : tpls;
     }
   }
+  const lastDelivery = (deliveries.data?.[0] as { received_at?: string } | undefined)?.received_at ?? null;
   return {
-    secrets, phone, subscribedApps, templates, webhookChallenge,
-    lastDeliveryAt: deliveries.data?.[0]?.received_at ?? null,
+    mode, secrets, phone, subscribedApps, templates, webhookChallenge,
+    lastDeliveryAt: lastDelivery,
     lastReplyAt: replies.data?.[0]?.processed_at ?? null,
     authTemplateName: (process.env['WHATSAPP_AUTH_TEMPLATE_NAME'] ?? '').slice(0, 80),
     alertTemplateNames: ALERT_TYPES.map(t => templateName(t)),

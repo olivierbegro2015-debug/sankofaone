@@ -115,6 +115,7 @@ export const startWhatsAppChallenge = createServerFn({ method: 'POST' })
     }
     // « accepted » = Meta took the request; it does not mean the code was received or verified.
     await db.from('auth_challenges').update({ provider_message_id: sent.messageId, delivery_status: 'accepted' }).eq('id', id);
+    { const { reconcileOtpStatuses } = await import('./whatsapp.server'); await reconcileOtpStatuses(db, sent.messageId); }
     await db.rpc('bump_message_usage', { p_country: country ?? '??', p_provider: 'whatsapp', p_category: 'authentication', p_field: 'sent' });
     await securityEvent(db, { userId, event: `${op}_send`, result: 'ok', flags: { country } });
     return { ok: true, challengeId: id, phone: maskPhone(phone), expiresAt };

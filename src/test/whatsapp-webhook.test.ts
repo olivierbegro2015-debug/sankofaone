@@ -23,6 +23,11 @@ function query(table: string) {
       }
       return { data: list, error: null };
     }
+    if (op === 'upsert' && table === 'whatsapp_webhook_events') {
+      const r = payload as Row;
+      if (!rows.some(x => x['delivery_id'] === r['delivery_id'])) rows.push({ processed_at: null, attempts: 0, next_attempt_at: new Date(0).toISOString(), ...r });
+      return { data: null, error: null };
+    }
     if (op === 'upsert') {
       const r = payload as Row;
       let found = rows.find(x => x.wa_id === r.wa_id);
@@ -41,6 +46,7 @@ function query(table: string) {
     upsert: (p: Row) => { op = 'upsert'; payload = p; return b; },
     eq: (k: string, v: unknown) => { filters.push(r => r[k] === v); return b; },
     neq: (k: string, v: unknown) => { filters.push(r => r[k] !== v); return b; },
+    lte: (k: string, v: string) => { filters.push(r => String(r[k] ?? '') <= v); return b; },
     is: (k: string, v: unknown) => { filters.push(r => (r[k] ?? null) === v); return b; },
     in: (k: string, v: unknown[]) => { filters.push(r => v.includes(r[k])); return b; },
     maybeSingle: () => { wantSingle = 'maybe'; return Promise.resolve(run()); },
@@ -160,3 +166,45 @@ describe('messages vocaux WhatsApp', () => {
     expect(graphCalls.some(c => c.url.includes('media.1'))).toBe(false);
   });
 });
+
+describe('Lovable WhatsApp Business connection (no Meta keys)', () => {
+  const KEY = 'conn-key';
+  const gwSign = (ts: string, body: string, key = KEY) => `sha256=${createHmac('sha256', key).update(`${ts}.${body}`).digest('hex')}`;
+  const gwPost = async (body: string, opts: { delivery?: string; event?: string; key?: string; ts?: string } = {}) => {
+    const ts = opts.ts ?? String(Math.floor(Date.now() / 1000));
+    return (await handlers()).POST({ request: new Request('https://www.sankofaone.com/api/public/whatsapp/webhook', { method: 'POST', body, headers: { 'content-type': 'application/json', 'x-lovable-delivery': opts.delivery ?? 'dlv-1', 'x-lovable-event': opts.event ?? 'whatsapp.message', 'x-lovable-timestamp': ts, 'x-lovable-signature': gwSign(ts, body, opts.key) } }) });
+  };
+  beforeEach(() => {
+    for (const k of Object.keys(env)) delete process.env[k];
+    process.env['LOVABLE_API_KEY'] = 'lovable-key';
+    process.env['WHATSAPP_API_KEY'] = KEY;
+  });
+  afterEach(() => { delete process.env['LOVABLE_API_KEY']; delete process.env['WHATSAPP_API_KEY']; });
+
+  it('rejects a delivery not signed with the connection key', async () => {
+    expect((await gwPost(inbound('wamid.G0', 'bonjour'), { key: 'wrong' })).status).toBe(401);
+    expect(rowsOf('whatsapp_webhook_events')).toHaveLength(0);
+  });
+  it('rejects a delivery without a delivery id', async () => {
+    expect((await gwPost(inbound('wamid.G0', 'bonjour'), { delivery: '' })).status).toBe(400);
+  });
+  it('stores the delivery, replies once through the gateway, and a retried delivery is not re-processed', async () => {
+    const body = inbound('wamid.G1', 'bonjour');
+    expect((await gwPost(body, { delivery: 'dlv-G1' })).status).toBe(200);
+    expect((await gwPost(body, { delivery: 'dlv-G1' })).status).toBe(200);
+    const inbox = rowsOf('whatsapp_webhook_events');
+    expect(inbox).toHaveLength(1);
+    expect(inbox[0]).toMatchObject({ delivery_id: 'dlv-G1', event: 'whatsapp.message', source: 'gateway' });
+    expect(inbox[0]!.processed_at).not.toBeNull();
+    const replies = graphCalls.filter(c => c.body.type === 'text');
+    expect(replies).toHaveLength(1);
+    expect(replies[0]!.url).toBe('https://connector-gateway.lovable.dev/whatsapp/messages');
+    expect(graphCalls.some(c => c.url.includes('graph.facebook.com'))).toBe(false);
+  });
+  it('acknowledges and keeps unknown event types', async () => {
+    const body = JSON.stringify({ object: 'whatsapp_business_account', entry: [{ changes: [{ field: 'account_update', value: { event: 'VERIFIED_ACCOUNT' } }] }] });
+    expect((await gwPost(body, { delivery: 'dlv-U', event: 'whatsapp.account_update' })).status).toBe(200);
+    expect(rowsOf('whatsapp_webhook_events')[0]).toMatchObject({ event: 'whatsapp.account_update' });
+  });
+});
+

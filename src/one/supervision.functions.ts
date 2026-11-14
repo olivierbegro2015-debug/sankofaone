@@ -14,8 +14,8 @@ export const integrationStatus = createServerFn({ method: 'POST' })
     const { PARTNERS } = await import('./connectors');
     const rows: { id: string; label: string; ready: boolean; needs: string }[] = [
       { id: 'ai', label: 'Assistant IA et lecture des pièces', ready: has('LOVABLE_API_KEY'), needs: 'Clé IA de la plateforme' },
-      { id: 'wa', label: 'WhatsApp Business (messages)', ready: has('WHATSAPP_APP_SECRET', 'WHATSAPP_VERIFY_TOKEN', 'WHATSAPP_ACCESS_TOKEN', 'WHATSAPP_PHONE_NUMBER_ID'), needs: 'Compte Meta vérifié et secrets WhatsApp' },
-      { id: 'wa_otp', label: 'Codes WhatsApp (connexion)', ready: has('WHATSAPP_ACCESS_TOKEN', 'WHATSAPP_PHONE_NUMBER_ID', 'WHATSAPP_AUTH_TEMPLATE_NAME'), needs: 'Modèle d’authentification approuvé par Meta' },
+      { id: 'wa', label: 'WhatsApp Business (messages)', ready: has('LOVABLE_API_KEY', 'WHATSAPP_API_KEY') || has('WHATSAPP_APP_SECRET', 'WHATSAPP_VERIFY_TOKEN', 'WHATSAPP_ACCESS_TOKEN', 'WHATSAPP_PHONE_NUMBER_ID'), needs: 'Connexion WhatsApp Business (Connecteurs) ou secrets Meta' },
+      { id: 'wa_otp', label: 'Codes WhatsApp (connexion)', ready: (has('LOVABLE_API_KEY', 'WHATSAPP_API_KEY') || has('WHATSAPP_ACCESS_TOKEN', 'WHATSAPP_PHONE_NUMBER_ID')) && has('WHATSAPP_AUTH_TEMPLATE_NAME'), needs: 'Modèle d’authentification approuvé par Meta' },
       { id: 'pay', label: 'Paiements JoonaPay', ready: has('JOONAPAY_BASE_URL', 'JOONAPAY_CLIENT_KEY', 'JOONAPAY_SECRET_KEY', 'JOONAPAY_WEBHOOK_SECRET'), needs: 'Clés JoonaPay et secret de confirmation des paiements (JOONAPAY_WEBHOOK_SECRET)' },
       { id: 'maps', label: 'Plan de localisation (Google Maps)', ready: has('GOOGLE_MAPS_API_KEY'), needs: 'Clé Google Maps' },
       { id: 'track', label: 'QR codes de suivi des documents', ready: has('TRACKING_SECRET'), needs: 'Secret de suivi' },

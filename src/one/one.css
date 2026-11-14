@@ -21,3 +21,11 @@
 .pv-status { padding: 3px 10px; border-radius: 999px; font-size: .8rem; font-weight: 700; background: var(--one-sable); color: var(--one-noir); }
 .pv-approved { background: var(--one-vert); color: var(--one-sable); }
 .pv-rejected { background: var(--one-terre); color: var(--one-sable); }
+
+/* Official CEPICI forms: one line per form, links side by side (icons inline). */
+.one-cepici-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.one-cepici-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding: 8px 0; border-bottom: 1px solid var(--one-line, hsl(var(--border))); }
+.one-cepici-list li > span { flex: 1 1 100%; }
+.one-cepici-list li small { color: var(--one-muted, hsl(var(--muted-foreground))); }
+.one-cepici-list a { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; font-size: .9em; }
+.one-cepici-list a svg { display: inline-block; flex: none; }

@@ -84,6 +84,7 @@ export const waLoginStart = createServerFn({ method: 'POST' })
       return fail('Le message WhatsApp n’a pas pu être envoyé. Réessaie dans un instant.');
     }
     await db.from('wa_login_challenges').update({ provider_message_id: sent.messageId, delivery_status: 'accepted' }).eq('id', id);
+    { const { reconcileOtpStatuses } = await import('./whatsapp.server'); await reconcileOtpStatuses(db, sent.messageId); }
     await db.rpc('bump_message_usage', { p_country: country ?? '??', p_provider: 'whatsapp', p_category: 'authentication', p_field: 'sent' });
     await securityEvent(db, { subject: pHash, event: 'wa_login_send', result: 'ok', flags: { country } });
     return { ok: true, challengeId: id, nonce, phone: maskPhone(phone), expiresAt };

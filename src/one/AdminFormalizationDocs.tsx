@@ -259,7 +259,7 @@ export function AdminFormalizationDocs() {
           <td><strong>{dossierReference(r.id)}</strong><small className="c5-td-sub">{r.title} · {r.businessName} · {day(r.updatedAt)}</small></td>
           <td>{r.country ? <span className="c5-td-country"><CountryFlag code={r.country} className="c5-flag-sm" />{countryName(r.country)}</span> : '—'}</td>
           <td><span className={`c5-badge ${r.status === 'DRAFT' ? 'warm' : ''}`}>{L(STATUS_LABELS[r.status] ?? r.status)}</span></td>
-          <td><span className="c5-td-sub"><FileText size={13} /> {r.counts.generated} {L('produits')} · {r.counts.pieces} {L('pièces')} · {r.counts.proofs} {L('preuves')}</span>{r.status !== 'DRAFT' && r.counts.generated === 0 && <small className="c5-prio-high"> {L('Aucun document produit rattaché')}</small>}</td>
+          <td><span className="c5-td-sub"><FileText size={13} /> {r.counts.generated} {L(r.counts.generated > 1 ? 'produits' : 'produit')} · {r.counts.pieces} {L(r.counts.pieces > 1 ? 'pièces' : 'pièce')} · {r.counts.proofs} {L(r.counts.proofs > 1 ? 'preuves' : 'preuve')}</span>{r.status !== 'DRAFT' && r.counts.generated === 0 && <small className="c5-prio-high"> {L('Aucun document produit rattaché')}</small>}</td>
           <td><button type="button" className="c5-btn small secondary" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? null : r.id)}>{open === r.id ? L('Fermer') : L('Voir')}</button></td>
         </tr>{open === r.id && <tr className="c5-td-detail"><td colSpan={5}><DossierDetail id={r.id} onChanged={() => void load()} /></td></tr>}</Fragment>)}</tbody>
       </table></div>}

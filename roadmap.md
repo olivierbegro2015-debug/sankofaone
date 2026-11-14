@@ -557,3 +557,11 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Drapeau du Zimbabwe ajouté (seul drapeau manquant) + contrôle automatique des drapeaux
 - [ ] Publier le drapeau du Zimbabwe — bouton Publier
 - [x] Code de connexion par e-mail à 6 chiffres (au lieu de 8), créé par l'application ; e-mail d'inscription avec bouton d'activation. Envoi réel vers une vraie boîte non testé ; à publier.
+
+## 14 nov. (soir) — captures, audit général, WhatsApp alternatif, espace partenaire
+- [x] Captures des documents de formalisation dans le back-office (Files › preuves/formalisation-14-nov)
+- [x] Audit général : 815 tests OK, analyse sécurité OK, 26 pages publiques sans erreur, parcours connecté sans erreur ; corrigés : titres des pages pays dans la langue officielle (et « au Côte d'Ivoire »), liste des modèles CEPICI illisible, « 1 pièces », doublons dans le dossier de formalisation PDF
+- [x] WhatsApp : 2e voie sans jetons Meta (connexion WhatsApp Business gérée par Lovable, numéro gardé sur l'application WhatsApp Business) ; envoi + réception + boîte de réception durable avec nouvel essai
+- [ ] WhatsApp : relier la connexion WhatsApp Business (carte de connexion) — en attente du propriétaire (choisir le portefeuille Meta existant de Legalis Africa, pas en créer un nouveau), puis Connecteurs → WhatsApp → Messages entrants = Sankofa One, publier, écrire « bonjour »
+- [x] Espace partenaire rangé dans « Devenir partenaire » (menu, paramètres, page /partenaires)
+- [ ] Publier ces changements — attend la validation du propriétaire
