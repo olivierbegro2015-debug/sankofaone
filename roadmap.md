@@ -1,3 +1,8 @@
+## 14 novembre (soir) — parcours de test des voix natives
+- [x] Parcours de test guidé dans « Voix natives » (7 étapes calculées sur les vraies données), formulaire de consentement vierge à imprimer, aperçu réservé à l'équipe dans Djeli, ouverture aux clients par l'administration globale après preuve + écoute.
+- [ ] Première vraie séance : un locuteur natif consentant et une autre personne pour valider (en attente de l'équipe).
+- [ ] Corpus Common Voice dioula (CC0, 219 clips validés, 35 locuteurs anonymes) : non importé — le dioula n'est pas une des 5 bibliothèques, phrases générales sans intention ni traduction française ; décision d'Olivier attendue.
+
 ## 14 novembre (soir) — langue officielle
 - [x] « Aujourd’hui, tu veux… » et ses trois cartes : envoyés directement dans la langue officielle du pays (accueil, simulateur, OSC), langue et sens de lecture de la page, Djeli aligné (Rwanda, Maurice, Seychelles en anglais), test sur les 54 pays.
 - [ ] Prompt maître V6.0 (renvoyé le 14 nov.) : même cahier que les lots P0–P3 déjà livrés ; suite = IA-3 voix FR/EN, puis centre de supervision (phase 9), puis P4.
