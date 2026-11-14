@@ -62,6 +62,7 @@ export function useUiLang(forced?: UiLang, country?: string) {
     if (!forced) try {
       localStorage.setItem(LANG_KEY, l);
       if (c) { const map = readByCountry(); map[c] = l; localStorage.setItem(LANG_BY_COUNTRY_KEY, JSON.stringify(map)); }
+      else if (visitor.country) writeVisitorPrefs(visitor.country, l);
       localStorage.removeItem(LANG_COUNTRY_KEY);
     } catch { /* storage unavailable */ }
     setAppLang(l); setLangState(l);
