@@ -34,7 +34,7 @@ export function reminderFor(r: ReminderInput): ReminderKind | null {
   if (r.toSign && r.toSign > 0 && ['IN_REVIEW', 'APPROVED', 'DEPOSIT_REPORTED'].includes(r.status)) return 'sign_documents';
   if (r.status === 'DRAFT') return 'finish_dossier';
   if (r.status === 'DEPOSIT_REPORTED' && !r.origin && !r.hasCertificate) return 'add_certificate';
-  if (r.status === 'APPROVED' && r.origin === 'ENTREPRENANT' && !r.hasReceipt) return 'entreprenant_receipt';
+  if (r.status === 'APPROVED' && r.origin === 'ENTREPRENANT_DECLARATION' && !r.hasReceipt) return 'entreprenant_receipt';
   if (r.status === 'OFFICIAL_PROOF_RECORDED' && !r.hasPlan) return 'choose_plan';
   return null;
 }
