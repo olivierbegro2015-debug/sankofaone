@@ -53,7 +53,7 @@ export function formValues(business: Business, record: RecordItem): FormValues {
 
 /** A dotted blank: at least one ellipsis or two dots, possibly spaced (« ………….…… », « .... », « … … »). */
 const BLANK = /(?:…|\.{2,})(?:\s*(?:…|\.))*/g;
-type Rule = { when: RegExp; blanks?: (string | undefined)[]; sub?: [RegExp, string | undefined][]; set?: string | undefined; once?: boolean };
+type Rule = { when: RegExp; blanks?: (string | undefined)[]; sub?: [RegExp, string | undefined][]; after?: [RegExp, string | undefined][]; set?: string | undefined; once?: boolean };
 
 /** Fills the n-th dotted blanks of a paragraph in order; an undefined value keeps the printed blank. */
 export function fillBlanks(text: string, values: (string | undefined)[]): string {
@@ -72,6 +72,7 @@ function applyRule(text: string, r: Rule): string {
   let out = text;
   for (const [re, v] of r.sub ?? []) if (v !== undefined) out = out.replace(re, v);
   if (r.blanks) out = fillBlanks(out, r.blanks);
+  for (const [re, v] of r.after ?? []) if (v !== undefined) out = out.replace(re, v);
   return out;
 }
 
@@ -99,6 +100,8 @@ export function fillOfficialDocx(bytes: Uint8Array, rules: Rule[]): { content: U
   return { content: zip.generate({ type: 'uint8array', compression: 'DEFLATE' }) as Uint8Array, filled };
 }
 
+/** « un million de francs CFA », « cinq cent mille francs CFA ». */
+const francs = (words: string) => `${words}${/(millions?|milliards?)$/.test(words) ? ' de' : ''} francs CFA`;
 const who = (v: FormValues) => (v.nomComplet ? `M./Mme ${v.nomComplet}${v.adresse ? `, demeurant à ${v.adresse}` : ''}` : undefined);
 
 export function docxRules(key: CepiciFormKey, v: FormValues): Rule[] {
@@ -131,8 +134,8 @@ export function docxRules(key: CepiciFormKey, v: FormValues): Rule[] {
     { when: /^\s*\(Indiquer cet objet\)\s*$/, set: v.objet },
     { when: /Le siège social est fixé à/, blanks: [v.adresse], sub: [[/\s*\(Indiquer l’adresse et la situation géographique\)\.?/, v.adresse ? '.' : undefined]] },
     { when: /^M…{3,}\.*\s*$/, once: true, ...(uni && v.nomComplet ? { set: `M./Mme ${v.nomComplet}` } : {}) },
-    { when: /^Total des apports en numéraire/, blanks: [v.cash ? v.capitalWords : undefined, v.cash ? `${v.capitalFigure} F CFA` : undefined] },
-    { when: /^Les apports en numéraire de/, blanks: [v.cash ? v.capitalFigure : undefined], sub: [[/\s*\(indiquer le montant en lettre et en chiffre\)/, v.cash && v.capitalWords ? ` (${v.capitalWords} francs CFA)` : undefined]] },
+    { when: /^Total des apports en numéraire/, blanks: [v.cash ? v.capitalWords : undefined, v.cash ? `${v.capitalFigure} F CFA` : undefined], after: [[/ de francs/, v.cash && v.capitalWords && !/(millions?|milliards?)$/.test(v.capitalWords) ? ' francs' : undefined]] },
+    { when: /^Les apports en numéraire de/, blanks: [v.cash ? v.capitalFigure : undefined], sub: [[/\s*\(indiquer le montant en lettre et en chiffre\)/, v.cash && v.capitalWords ? ` (${francs(v.capitalWords)})` : undefined]] },
     { when: /^Le capital social est fixé à la somme de F CFA/, blanks: [v.capitalFigure] },
     { when: /^A M…[.…]*\s*$/, ...(uni && v.nomComplet ? { set: `A M./Mme ${v.nomComplet}` } : {}) },
     { when: /^Est nommé gérant de la société : M \.\.\. \(nom, prénom, adresse\)/, sub: [[/M \.\.\. \(nom, prénom, adresse\)/, who(v)]] },
