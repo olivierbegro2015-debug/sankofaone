@@ -3,6 +3,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { botTurn, maskWa, normalizeState, trackingText, LINK_LOCK_MS, LINK_MAX_ATTEMPTS, type BotTurn } from './whatsappBot';
 import { publicBaseUrl } from './publicUrl';
+import { VOICE_NOTE_REPLY, WHATSAPP_AUDIO_MIMES, whatsappAudioPayload } from './nativeVoice';
 
 type Db = SupabaseClient<any>;
 const DEFAULT_GRAPH_VERSION = 'v25.0';
@@ -61,6 +62,29 @@ export async function sendWhatsAppText(to: string, body: string): Promise<SendRe
   } catch {
     return { sent: false, code: 'NETWORK' };
   }
+}
+
+/** Message vocal sortant (voix native validée au format MP3/OGG) : téléverse le média chez Meta puis l'envoie. Non branché automatiquement. */
+export async function sendWhatsAppAudio(to: string, bytes: Uint8Array, mime: string): Promise<{ sent: true; id: string } | { sent: false; code: string }> {
+  const token = process.env['WHATSAPP_ACCESS_TOKEN'];
+  const phoneId = process.env['WHATSAPP_PHONE_NUMBER_ID'];
+  if (!token || !phoneId) return { sent: false, code: 'NOT_CONFIGURED' };
+  if (!WHATSAPP_AUDIO_MIMES.includes(mime)) return { sent: false, code: 'UNSUPPORTED_FORMAT' };
+  if (!/^[0-9]{6,20}$/.test(to) || !/^[0-9]{5,30}$/.test(phoneId)) return { sent: false, code: 'INVALID_RECIPIENT' };
+  const version = /^v\d{1,3}\.\d$/.test(process.env['WHATSAPP_GRAPH_VERSION'] ?? '') ? process.env['WHATSAPP_GRAPH_VERSION']! : DEFAULT_GRAPH_VERSION;
+  try {
+    const form = new FormData();
+    form.append('messaging_product', 'whatsapp'); form.append('type', mime);
+    form.append('file', new Blob([bytes as Uint8Array<ArrayBuffer>], { type: mime }), 'voix');
+    const up = await fetch(`https://graph.facebook.com/${version}/${phoneId}/media`, { method: 'POST', signal: AbortSignal.timeout(15000), headers: { Authorization: `Bearer ${token}` }, body: form });
+    if (!up.ok) return { sent: false, code: `MEDIA_HTTP_${up.status}` };
+    const media = (await up.json()) as { id?: string };
+    if (!media.id) return { sent: false, code: 'MEDIA_NO_ID' };
+    const res = await fetch(`https://graph.facebook.com/${version}/${phoneId}/messages`, { method: 'POST', signal: AbortSignal.timeout(8000), headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(whatsappAudioPayload(to, media.id)) });
+    if (!res.ok) return { sent: false, code: `HTTP_${res.status}` };
+    const j = (await res.json()) as { messages?: { id?: string }[] };
+    return { sent: true, id: j.messages?.[0]?.id ?? '' };
+  } catch { return { sent: false, code: 'NETWORK' }; }
 }
 
 /** Read receipt (blue ticks) for an inbound message the assistant answers. Best effort: never blocks the reply. */
@@ -179,7 +203,7 @@ async function notifyAdvisors(db: Db, wa: string, linked: boolean) {
   if (insertError) throw new Error(`whatsapp notify failed: ${insertError.code}`);
 }
 
-type IncomingMessage = { id?: unknown; from?: unknown; type?: unknown; text?: { body?: unknown }; button?: { text?: unknown }; interactive?: { button_reply?: { id?: unknown; title?: unknown }; list_reply?: { id?: unknown; title?: unknown } } };
+type IncomingMessage = { id?: unknown; from?: unknown; type?: unknown; text?: { body?: unknown }; audio?: { id?: unknown; mime_type?: unknown; voice?: unknown }; button?: { text?: unknown }; interactive?: { button_reply?: { id?: unknown; title?: unknown }; list_reply?: { id?: unknown; title?: unknown } } };
 
 export function messageText(m: IncomingMessage): string | null {
   const pick = (v: unknown) => (typeof v === 'string' && v.trim() ? v : null);
@@ -187,6 +211,15 @@ export function messageText(m: IncomingMessage): string | null {
   if (m.type === 'button') return pick(m.button?.text);
   if (m.type === 'interactive') return pick(m.interactive?.button_reply?.id) ?? pick(m.interactive?.list_reply?.id) ?? pick(m.interactive?.button_reply?.title) ?? pick(m.interactive?.list_reply?.title);
   return null;
+}
+
+/** Message vocal reçu : référence Meta conservée (sans téléchargement), au mieux, sans jamais bloquer la réponse. */
+async function recordVoiceNote(db: Db, messageId: string, wa: string, m: IncomingMessage): Promise<void> {
+  try {
+    const a = m.audio ?? {};
+    const { error } = await db.from('whatsapp_voice_messages').insert({ message_id: messageId.slice(0, 200), wa_hash: await sha256Hex(wa), media_id: typeof a.id === 'string' ? a.id.slice(0, 200) : null, mime: typeof a.mime_type === 'string' ? a.mime_type.slice(0, 80) : null, is_voice: a.voice === true, status: 'UNSUPPORTED' });
+    if (error && error.code !== '23505') console.error(`voice note store failed: ${error.code}`);
+  } catch { console.error('voice note store failed'); }
 }
 
 async function handleMessage(db: Db, m: IncomingMessage) {
@@ -197,7 +230,8 @@ async function handleMessage(db: Db, m: IncomingMessage) {
   const contact = await loadContact(db, wa);
   const input = messageText(m);
   let turn: BotTurn;
-  if (input === null) turn = { state: normalizeState(contact), replies: ['Je comprends seulement les messages écrits pour le moment. Écris MENU.'], action: 'none' };
+  if (m.type === 'audio') await recordVoiceNote(db, id, wa, m);
+  if (input === null) turn = { state: normalizeState(contact), replies: [m.type === 'audio' ? VOICE_NOTE_REPLY : 'Je comprends seulement les messages écrits pour le moment. Écris MENU.'], action: 'none' };
   else turn = botTurn(normalizeState(contact), input, publicBaseUrl());
 
   const optedOut = Boolean(contact.opted_out_at);
