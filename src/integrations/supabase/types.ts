@@ -1841,6 +1841,330 @@ export type Database = {
         }
         Relationships: []
       }
+      native_voice_events: {
+        Row: {
+          action: string
+          actor_id: string
+          actor_name: string
+          created_at: string
+          details: Json
+          id: string
+          lang: string | null
+          phrase_id: string | null
+          recording_id: string | null
+          speaker_id: string | null
+        }
+        Insert: {
+          action: string
+          actor_id: string
+          actor_name?: string
+          created_at?: string
+          details?: Json
+          id?: string
+          lang?: string | null
+          phrase_id?: string | null
+          recording_id?: string | null
+          speaker_id?: string | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string
+          actor_name?: string
+          created_at?: string
+          details?: Json
+          id?: string
+          lang?: string | null
+          phrase_id?: string | null
+          recording_id?: string | null
+          speaker_id?: string | null
+        }
+        Relationships: []
+      }
+      native_voice_phrases: {
+        Row: {
+          country: string
+          created_at: string
+          created_by: string
+          created_by_name: string
+          dialect: string
+          id: string
+          intent: string
+          lang: string
+          notes: string
+          retired_at: string | null
+          revision: number
+          role: string
+          transcription: string
+          translation_fr: string
+          updated_at: string
+        }
+        Insert: {
+          country?: string
+          created_at?: string
+          created_by: string
+          created_by_name?: string
+          dialect?: string
+          id?: string
+          intent: string
+          lang: string
+          notes?: string
+          retired_at?: string | null
+          revision?: number
+          role: string
+          transcription: string
+          translation_fr: string
+          updated_at?: string
+        }
+        Update: {
+          country?: string
+          created_at?: string
+          created_by?: string
+          created_by_name?: string
+          dialect?: string
+          id?: string
+          intent?: string
+          lang?: string
+          notes?: string
+          retired_at?: string | null
+          revision?: number
+          role?: string
+          transcription?: string
+          translation_fr?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      native_voice_recordings: {
+        Row: {
+          created_at: string
+          duration_ms: number | null
+          id: string
+          lang: string
+          mime: string
+          phrase_id: string
+          phrase_revision: number
+          purge_reason: string | null
+          purged_at: string | null
+          sha256: string
+          size_bytes: number
+          source: string
+          speaker_id: string
+          storage_path: string
+          uploaded_by: string
+          uploaded_by_name: string
+        }
+        Insert: {
+          created_at?: string
+          duration_ms?: number | null
+          id?: string
+          lang: string
+          mime: string
+          phrase_id: string
+          phrase_revision: number
+          purge_reason?: string | null
+          purged_at?: string | null
+          sha256: string
+          size_bytes: number
+          source: string
+          speaker_id: string
+          storage_path: string
+          uploaded_by: string
+          uploaded_by_name?: string
+        }
+        Update: {
+          created_at?: string
+          duration_ms?: number | null
+          id?: string
+          lang?: string
+          mime?: string
+          phrase_id?: string
+          phrase_revision?: number
+          purge_reason?: string | null
+          purged_at?: string | null
+          sha256?: string
+          size_bytes?: number
+          source?: string
+          speaker_id?: string
+          storage_path?: string
+          uploaded_by?: string
+          uploaded_by_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "native_voice_recordings_phrase_id_fkey"
+            columns: ["phrase_id"]
+            isOneToOne: false
+            referencedRelation: "native_voice_phrases"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "native_voice_recordings_speaker_id_fkey"
+            columns: ["speaker_id"]
+            isOneToOne: false
+            referencedRelation: "native_voice_speakers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      native_voice_speakers: {
+        Row: {
+          adult_declared: boolean
+          collected_by: string
+          collected_by_name: string
+          consent_commercial: boolean
+          consent_date: string
+          consent_method: string
+          consent_play_app: boolean
+          consent_record: boolean
+          consent_store: boolean
+          consent_training: boolean
+          consent_version: string
+          consent_whatsapp: boolean
+          country: string
+          created_at: string
+          dialect: string
+          evidence_mime: string | null
+          evidence_path: string | null
+          evidence_sha256: string | null
+          id: string
+          lang: string
+          pseudonym: string
+          region: string
+          remuneration: string
+          rights_holder: string
+          rights_type: string
+          withdrawal_reason: string | null
+          withdrawn_at: string | null
+          withdrawn_by: string | null
+        }
+        Insert: {
+          adult_declared: boolean
+          collected_by: string
+          collected_by_name?: string
+          consent_commercial: boolean
+          consent_date: string
+          consent_method: string
+          consent_play_app: boolean
+          consent_record: boolean
+          consent_store: boolean
+          consent_training: boolean
+          consent_version: string
+          consent_whatsapp: boolean
+          country?: string
+          created_at?: string
+          dialect?: string
+          evidence_mime?: string | null
+          evidence_path?: string | null
+          evidence_sha256?: string | null
+          id?: string
+          lang: string
+          pseudonym: string
+          region?: string
+          remuneration?: string
+          rights_holder: string
+          rights_type: string
+          withdrawal_reason?: string | null
+          withdrawn_at?: string | null
+          withdrawn_by?: string | null
+        }
+        Update: {
+          adult_declared?: boolean
+          collected_by?: string
+          collected_by_name?: string
+          consent_commercial?: boolean
+          consent_date?: string
+          consent_method?: string
+          consent_play_app?: boolean
+          consent_record?: boolean
+          consent_store?: boolean
+          consent_training?: boolean
+          consent_version?: string
+          consent_whatsapp?: boolean
+          country?: string
+          created_at?: string
+          dialect?: string
+          evidence_mime?: string | null
+          evidence_path?: string | null
+          evidence_sha256?: string | null
+          id?: string
+          lang?: string
+          pseudonym?: string
+          region?: string
+          remuneration?: string
+          rights_holder?: string
+          rights_type?: string
+          withdrawal_reason?: string | null
+          withdrawn_at?: string | null
+          withdrawn_by?: string | null
+        }
+        Relationships: []
+      }
+      native_voice_validations: {
+        Row: {
+          audio_ok: boolean
+          comment: string
+          created_at: string
+          decision: string
+          id: string
+          intent_ok: boolean
+          phrase_id: string
+          phrase_revision: number
+          recording_id: string
+          reviewed_by: string
+          reviewed_by_name: string
+          reviewer_profile: string
+          transcription_ok: boolean
+          translation_ok: boolean
+        }
+        Insert: {
+          audio_ok: boolean
+          comment: string
+          created_at?: string
+          decision: string
+          id?: string
+          intent_ok: boolean
+          phrase_id: string
+          phrase_revision: number
+          recording_id: string
+          reviewed_by: string
+          reviewed_by_name?: string
+          reviewer_profile: string
+          transcription_ok: boolean
+          translation_ok: boolean
+        }
+        Update: {
+          audio_ok?: boolean
+          comment?: string
+          created_at?: string
+          decision?: string
+          id?: string
+          intent_ok?: boolean
+          phrase_id?: string
+          phrase_revision?: number
+          recording_id?: string
+          reviewed_by?: string
+          reviewed_by_name?: string
+          reviewer_profile?: string
+          transcription_ok?: boolean
+          translation_ok?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "native_voice_validations_phrase_id_fkey"
+            columns: ["phrase_id"]
+            isOneToOne: false
+            referencedRelation: "native_voice_phrases"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "native_voice_validations_recording_id_fkey"
+            columns: ["recording_id"]
+            isOneToOne: false
+            referencedRelation: "native_voice_recordings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       newsletter_subscribers: {
         Row: {
           consent_at: string
@@ -2821,6 +3145,63 @@ export type Database = {
         }
         Relationships: []
       }
+      voice_engines: {
+        Row: {
+          commercial_rights_verified: boolean
+          created_at: string
+          enabled: boolean
+          endpoint_env: string
+          id: string
+          key_env: string
+          kind: string
+          lang: string
+          licence: string
+          model: string
+          provider: string
+          rights_evidence: string
+          updated_at: string
+          verified_at: string | null
+          verified_by: string | null
+          verified_by_name: string
+        }
+        Insert: {
+          commercial_rights_verified?: boolean
+          created_at?: string
+          enabled?: boolean
+          endpoint_env: string
+          id?: string
+          key_env: string
+          kind: string
+          lang: string
+          licence?: string
+          model: string
+          provider: string
+          rights_evidence?: string
+          updated_at?: string
+          verified_at?: string | null
+          verified_by?: string | null
+          verified_by_name?: string
+        }
+        Update: {
+          commercial_rights_verified?: boolean
+          created_at?: string
+          enabled?: boolean
+          endpoint_env?: string
+          id?: string
+          key_env?: string
+          kind?: string
+          lang?: string
+          licence?: string
+          model?: string
+          provider?: string
+          rights_evidence?: string
+          updated_at?: string
+          verified_at?: string | null
+          verified_by?: string | null
+          verified_by_name?: string
+        }
+        Relationships: []
+      }
       wa_identities: {
         Row: {
           country: string | null
@@ -3097,6 +3478,39 @@ export type Database = {
           expires_at?: string
           id?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      whatsapp_voice_messages: {
+        Row: {
+          created_at: string
+          id: string
+          is_voice: boolean
+          media_id: string | null
+          message_id: string
+          mime: string | null
+          status: string
+          wa_hash: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_voice?: boolean
+          media_id?: string | null
+          message_id: string
+          mime?: string | null
+          status?: string
+          wa_hash: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_voice?: boolean
+          media_id?: string | null
+          message_id?: string
+          mime?: string | null
+          status?: string
+          wa_hash?: string
         }
         Relationships: []
       }
