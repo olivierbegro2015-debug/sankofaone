@@ -240,7 +240,7 @@ export default function OneApp() {
   }
 
   if (initializing) return <div className="c5 c5-boot" role="status" aria-label="Sankofa One"><img src={sidebarLogo} alt="Sankofa One" width={1146} height={226} /></div>;
-  if (waGate !== null) return <Suspense fallback={<div className="c5 c5-boot" role="status" aria-label="Sankofa One"><img src={sidebarLogo} alt="Sankofa One" width={1146} height={226} /></div>}><WhatsAppGate phone={waGate.phone} onLogout={() => { setWaGate(null); void supabase.auth.signOut(); }} onDone={() => { setWaGate(null); setInitializing(true); void loadSession().catch(() => setSession(null)).finally(() => setInitializing(false)); }} /</Suspense>;
+  if (waGate !== null) return <Suspense fallback={<div className="c5 c5-boot" role="status" aria-label="Sankofa One"><img src={sidebarLogo} alt="Sankofa One" width={1146} height={226} /></div>}><WhatsAppGate phone={waGate.phone} onLogout={() => { setWaGate(null); void supabase.auth.signOut(); }} onDone={() => { setWaGate(null); setInitializing(true); void loadSession().catch(() => setSession(null)).finally(() => setInitializing(false)); }} /></Suspense>;
   if (!session) return <Suspense fallback={<div className="c5 c5-boot" role="status" aria-label="Sankofa One"><img src={sidebarLogo} alt="Sankofa One" width={1146} height={226} /></div>}><Welcome /></Suspense>;
 
   const toNav: Partial<Record<Space, C5Nav>> = { home: 'home', create: 'create', manage: 'manage', secure: 'secure', grow: 'grow', djeli: 'djeli', documents: 'dossiers', countries: 'countries', admin: 'backoffice', settings: 'settings', activity: 'settings', partner: 'partner', support: 'grow' };
