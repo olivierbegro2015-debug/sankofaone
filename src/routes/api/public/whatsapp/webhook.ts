@@ -29,6 +29,7 @@ export const Route = createFileRoute('/api/public/whatsapp/webhook')({
           if (!secret) return new Response('Not configured', { status: 503 });
           const eventHeader = request.headers.get('x-lovable-event');
           if (!validInboxHeaders(deliveryHeader, eventHeader)) return new Response('Bad request', { status: 400 });
+          if (Number(request.headers.get('content-length') ?? '0') > INBOX_MAX_BYTES) return new Response('Payload too large', { status: 413 });
           const { verifyWebhookRequest, WebhookError } = await import('@lovable.dev/webhooks-js');
           try {
             ({ payload } = await verifyWebhookRequest({ req: request, secret, maxBodyBytes: INBOX_MAX_BYTES }));
