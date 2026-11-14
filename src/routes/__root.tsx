@@ -3,7 +3,7 @@ import { canonicalUrl } from "@/lib/seo";
 import { setAppLang, L } from '@/one/appI18n';
 import { useUiLang } from '@/one/useUiLang';
 import { officialUiLang } from '@/one/i18n';
-import { useDomTranslation } from '@/one/domTranslate';
+import { TR_WAIT_ATTR, TR_WAIT_SCRIPT, useDomTranslation, waitsForDomTranslation } from '@/one/domTranslate';
 import { readVisitorPrefs, useVisitorPrefs } from '@/one/visitorPrefs';
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -142,9 +142,11 @@ function usePageLang() {
 function RootShell({ children }: { children: ReactNode }) {
   // Country page (/pays/xx) or ?pays= / ?country=: the page is sent with that country's official language and direction.
   const lang = usePageLang();
+  const wait = lang !== 'fr' && waitsForDomTranslation(useLocation({ select: l => l.pathname }));
   return (
-    <html lang={lang} dir={lang === 'ar' ? 'rtl' : 'ltr'} suppressHydrationWarning>
+    <html lang={lang} dir={lang === 'ar' ? 'rtl' : 'ltr'} {...(wait ? { [TR_WAIT_ATTR]: '' } : {})} suppressHydrationWarning>
       <head>
+        {wait && <script dangerouslySetInnerHTML={{ __html: TR_WAIT_SCRIPT }} />}
         <HeadContent />
       </head>
       <body>

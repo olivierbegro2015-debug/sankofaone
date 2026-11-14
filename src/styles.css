@@ -241,3 +241,6 @@ button, input, select, textarea { font-family: inherit; letter-spacing: 0; }
     animation: none;
   }
 }
+
+/* Pages translated after loading: their content appears once in the visitor's language (see domTranslate.ts). */
+html[data-tr-wait] #c5-content { visibility: hidden; }
