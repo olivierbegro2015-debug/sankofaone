@@ -590,8 +590,13 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Espace partenaire (Devenir partenaire) et Bankability : forme plus belle et plus compacte
 - [ ] « Aujourd'hui, tu veux… » traduit dans tous les pays sur le site en ligne : cause trouvée (traductions retirées du site en ligne), corrigée + test ; reste à publier
 - [ ] Automatisation totale + sécurité maximale (demande du 14 nov.) :
-  - [x] Preuve officielle lue par OCR + contrôles automatiques (format, empreinte, unicité, nom, dates, retouches), enregistrement auto si tout est conforme (contrôle aléatoire équipe) — rappelé par Olivier le 14 nov. 23 h 12
+  - [x] Preuve officielle lue par OCR + contrôles automatiques (format, empreinte, unicité, nom, dates, retouches), enregistrement auto si tout est conforme (revérification équipe de toutes les preuves depuis le 14 nov. 23 h 26) — rappelé par Olivier le 14 nov. 23 h 12
   - [x] Relances clients automatiques (pièces manquantes, signatures, paiements)
   - [x] Alerte connexion suspecte (nouvel appareil / nouveau pays)
   - [x] Contrôle de sécurité automatique quotidien + rapport back-office
   - [ ] Code WhatsApp obligatoire pour tous — bloqué : WhatsApp pas encore connecté (sinon plus personne ne peut se connecter)
+
+## 14 novembre (23 h 26) — back-office et preuves
+- [x] Back-office plus beau et plus simple : rubriques groupées (Au quotidien, Pilotage, Réglages), compteurs, recherche, file lisible sur téléphone.
+- [x] Toutes les preuves enregistrées automatiquement sont revérifiées par l'équipe (au lieu d'une sur cinq) ; pièces douteuses listées dans « Automatique ».
+- [ ] Publication de ces changements — attend la validation d'Olivier.

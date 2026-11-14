@@ -945,19 +945,23 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
       }
       if (parts[1] === 'automation') {
-        // Automatic jobs, security reports and random proof checks: platform-wide, global admins only.
+        // Automatic jobs, security reports, proof re-checks and doubtful proofs: platform-wide, global admins only.
         if (!scope.global) fail(403, 'FORBIDDEN', 'Réservé aux administrateurs globaux.');
         if (method === 'GET' && !parts[2]) {
-          const [states, reports, spot, auto] = await Promise.all([
+          const P = await import('./proofScan');
+          const [states, reports, spot, auto, doubtful] = await Promise.all([
             q(db.from('automation_state').select('id, paused_reason, paused_at, last_run_at, last_result')),
             q(db.from('security_reports').select('id, level, findings, rules_version, created_at').order('created_at', { ascending: false }).limit(10)),
             q(db.from('records').select('id, business_id, title, data, updated_at, businesses(name, country)').eq('kind', 'formalizations').eq('status', 'OFFICIAL_PROOF_RECORDED').eq('data->>proofSpotCheck', 'PENDING').order('updated_at', { ascending: false }).limit(50)),
             db.from('records').select('id', { count: 'exact', head: true }).eq('kind', 'formalizations').eq('data->>officialAuto', 'true'),
+            q(db.from('records').select('id, business_id, title, status, proofScan:data->proofScan, updated_at, businesses(name, country, is_test)').eq('kind', 'formalizations').neq('status', 'OFFICIAL_PROOF_RECORDED').eq('data->proofScan->>ok', 'false').order('updated_at', { ascending: false }).limit(50)),
           ]);
           return {
             states, reports,
             spotChecks: (spot as Row[]).map(r => ({ id: r.id, businessId: r.business_id, businessName: r.businesses?.name ?? '', country: r.businesses?.country ?? '', title: r.title, reference: r.data?.officialReference ?? '', date: r.data?.officialDate ?? '', documentId: r.data?.officialDocumentId ?? '', note: r.data?.officialVerificationNote ?? '', recordedAt: r.data?.officialRecordedAt ?? r.updated_at })),
             autoRecorded: auto.count ?? 0,
+            // Doubtful proofs: read automatically but at least one check failed, so they stay with the team.
+            doubtful: (doubtful as Row[]).map(r => ({ id: r.id, businessId: r.business_id, businessName: r.businesses?.name ?? '', country: r.businesses?.country ?? '', isTest: r.businesses?.is_test === true, title: r.title, status: r.status, reference: r.proofScan?.ocr?.reference ?? '', scannedAt: r.proofScan?.scannedAt ?? r.updated_at, reasons: P.doubtReasons(Array.isArray(r.proofScan?.checks) ? r.proofScan.checks : []) })),
           };
         }
         if (method === 'POST' && parts[2] === 'run') {
@@ -1046,7 +1050,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         const businessId = text(o.businessId, 'Entreprise', 40);
         await assertScope(businessId);
         const current = await findRecord(businessId, 'formalizations', text(o.id, 'Dossier', 40));
-        if (current.data['proofSpotCheck'] !== 'PENDING') fail(409, 'NOT_READY', 'Aucun contrôle aléatoire en attente pour ce dossier.');
+        if (current.data['proofSpotCheck'] !== 'PENDING') fail(409, 'NOT_READY', 'Aucune revérification en attente pour ce dossier.');
         const note = text(o.note, 'Compte rendu du contrôle', 2000);
         const row = await q(db.from('records').update({ data: { ...current.data, proofSpotCheck: 'DONE', proofSpotCheckNote: note, proofSpotCheckBy: actor.name, proofSpotCheckAt: now() }, updated_at: now() }).eq('id', current.id).eq('business_id', businessId).eq('revision', current.revision).select('*').maybeSingle());
         if (!row) fail(409, 'CONCURRENT_UPDATE', 'Ce dossier a changé. Actualise avant de réessayer.');
@@ -2051,7 +2055,7 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
     let status = current.status;
     if (ok) {
       const source = flow === 'ENTREPRENANT' ? NATIONAL_CONFIGS[biz.country]?.officialUrl : NATIONAL_FORMALIZATION[biz.country]?.source;
-      const spot = P.spotCheckSelected(current.id);
+      const spot = P.teamRecheckRequired();
       patch = { ...patch, officialReference: ocr.reference, officialReferenceKey: key, officialDate: ocr.issueDate, officialDocumentId: documentId, officialSource: source && source.startsWith('https://') ? source : 'https://www.sankofaone.com/', officialRecordedBy: 'Contrôle automatique Sankofa One (OCR)', officialRecordedAt: now(), officialChecksum: doc.checksum, officialVerificationNote: P.proofNote(ocr, checks), officialAuto: true, proofSpotCheck: spot ? 'PENDING' : 'NONE' };
       status = 'OFFICIAL_PROOF_RECORDED';
     }

@@ -68,7 +68,7 @@ describe('automatic official proof recording (fictional readings)', () => {
     expect(r.recorded).toBe(true);
     expect(record().status).toBe('OFFICIAL_PROOF_RECORDED');
     expect(record().data).toMatchObject({ officialReference: reading.reference, officialDate: '2026-11-05', officialDocumentId: docId, officialAuto: true, officialRecordedBy: 'Contrôle automatique Sankofa One (OCR)' });
-    expect(['PENDING', 'NONE']).toContain(record().data.proofSpotCheck);
+    expect(record().data.proofSpotCheck).toBe('PENDING');
     expect(tables['notifications']!.map(n => n.title)).toContain('Preuve officielle enregistrée');
   });
   it('keeps a specimen for the team', async () => {

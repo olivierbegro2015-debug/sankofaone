@@ -3,7 +3,7 @@ import './adminDashboard.css';
 import { L, appLocale } from './appI18n';
 // @ts-nocheck -- ported from the original codebase, which used a looser TypeScript config
 import { Fragment, useCallback, useEffect, useState } from 'react';
-import { ArrowRight, Building2, Check, ChevronDown, FileCheck2, FileText, LoaderCircle, RotateCcw, Search, Users } from 'lucide-react';
+import { Activity, ArrowRight, BadgeCheck, BarChart3, Bot, Building2, Check, ChevronUp, CircleCheck, ClipboardList, FileCheck2, FileStack, FileText, Filter, Globe2, Grid3x3, Handshake, Inbox, LoaderCircle, MessageCircle, Mic, Plug, Radar, RefreshCw, RotateCcw, ScanSearch, Search, Settings2, ShieldCheck, Sparkles, TriangleAlert, Users, type LucideIcon } from 'lucide-react';
 import { request } from './api';
 import { KIND_LABELS, STATUS_LABELS, type AdminOverview, type AdminReviewItem } from './types';
 import './records.css';
@@ -16,7 +16,7 @@ import { AdminSupervision } from './AdminSupervision';
 import { AdminFormalizationDocs } from './AdminFormalizationDocs';
 import { AdminNativeVoices } from './AdminNativeVoices';
 import { AdminLegalWatch } from './AdminLegalWatch';
-import { AdminAutomation } from './AdminAutomation';
+import { AdminAutomation, type AutomationData } from './AdminAutomation';
 import { C5Head, CountryFlag } from './v5/Shell';
 import { dossierReference } from './v5/track';
 import { BUCKET_LABEL, BUCKET_ORDER, classify, operatorChecklist, priority, type QueueBucket, type QueueCounters } from './operatorQueue';
@@ -26,6 +26,35 @@ import { AdminFunnel } from './AdminFunnel';
 import { AdminMatrix } from './AdminMatrix';
 import { ALL_CAPABILITIES } from './countryCapability';
 import { countryName } from './countries';
+
+type TabId = 'queue' | 'docs' | 'packs' | 'stats' | 'funnel' | 'matrix' | 'partners' | 'security' | 'supervision' | 'integrations' | 'whatsapp' | 'voices' | 'watch' | 'auto';
+type Tab = { id: TabId; label: string; icon: LucideIcon };
+/** Rubriques groupées : le quotidien d'abord, puis le pilotage, puis les réglages techniques. */
+const GROUPS: { id: string; label: string; icon: LucideIcon; tabs: Tab[] }[] = [
+  { id: 'daily', label: 'Au quotidien', icon: ClipboardList, tabs: [{ id: 'queue', label: 'File des dossiers', icon: Inbox }, { id: 'auto', label: 'Automatique', icon: Bot }, { id: 'docs', label: 'Documents', icon: FileStack }, { id: 'partners', label: 'Partenaires', icon: Handshake }, { id: 'watch', label: 'Veille IA', icon: Radar }] },
+  { id: 'pilot', label: 'Pilotage', icon: BarChart3, tabs: [{ id: 'stats', label: 'Statistiques', icon: BarChart3 }, { id: 'funnel', label: 'Entonnoir', icon: Filter }, { id: 'matrix', label: 'Pays × services', icon: Grid3x3 }, { id: 'packs', label: 'Packs pays', icon: Globe2 }] },
+  { id: 'setup', label: 'Réglages', icon: Settings2, tabs: [{ id: 'supervision', label: 'Supervision', icon: Activity }, { id: 'integrations', label: 'Connexions & API', icon: Plug }, { id: 'whatsapp', label: 'WhatsApp Business', icon: MessageCircle }, { id: 'security', label: 'Sécurité WhatsApp', icon: ShieldCheck }, { id: 'voices', label: 'Voix natives', icon: Mic }] },
+];
+const TAB_IDS = GROUPS.flatMap(g => g.tabs.map(t => t.id));
+const TITLES: Record<TabId, [string, string]> = {
+  queue: ['Centre opérateur', 'Les dossiers sont classés par priorité, pays et niveau de vérification.'],
+  auto: ['Automatique', 'Tâches automatiques, preuves à revérifier et pièces douteuses.'],
+  docs: ['Documents de formalisation', 'Tous les dossiers, brouillons compris, avec les documents qui leur sont réellement rattachés.'],
+  partners: ['Partenaires', 'Candidatures et professionnels partenaires.'],
+  watch: ['Veille IA', 'Veille juridique et fiscale des 54 pays.'],
+  stats: ['Statistiques', 'Clients, chiffre d’affaires et dossiers par pays.'],
+  funnel: ['Entonnoir', 'Parcours des visiteurs jusqu’au paiement.'],
+  matrix: ['Pays × services', 'Services ouverts dans chaque pays.'],
+  packs: ['Packs pays — 54 pays', 'Les règles nationales sont activées seulement après validation juridique, sources officielles et version datée.'],
+  supervision: ['Supervision', 'État des services de la plateforme.'],
+  integrations: ['Connexions & API', 'Services externes et accès partenaires.'],
+  whatsapp: ['WhatsApp Business', 'Numéros, modèles et messages WhatsApp.'],
+  security: ['Sécurité WhatsApp', 'Code de connexion et protections du compte.'],
+  voices: ['Djeli IA · Voix natives', 'Bibliothèques de voix des langues traditionnelles.'],
+};
+const COUNTERS: [string, 'nouveaux' | 'aControler' | 'exceptions' | 'preuves', QueueBucket, LucideIcon][] = [
+  ['Nouveaux', 'nouveaux', 'TO_QUALIFY', Sparkles], ['À contrôler', 'aControler', 'STANDARD_CHECK', ScanSearch], ['Exceptions', 'exceptions', 'LEGAL_EXCEPTION', TriangleAlert], ['Preuves', 'preuves', 'AWAITING_AUTHORITY', BadgeCheck],
+];
 
 const date = (value: string) => new Date(value).toLocaleDateString(appLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -39,6 +68,7 @@ export function AdminView() {
   const [typed, setTyped] = useState('');
   const [queueSearch, setQueueSearch] = useState('');
   const [queueLoading, setQueueLoading] = useState(false);
+  const [activeTotal, setActiveTotal] = useState<number | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState('');
@@ -56,6 +86,7 @@ export function AdminView() {
         request<{ page: number; total: number; active: number; buckets: Record<QueueBucket, number>; counters: QueueCounters; truncated: boolean; items: AdminReviewItem[] }>('/v2/admin/review/queue', { body: JSON.stringify({ page: queuePage, filter: filter === 'ALL' ? 'ACTIVE' : filter, country: queueCountry || null, search: queueSearch }) }),
       ]);
       setOverview(o); setQueue(r.items); setQueueMeta(r);
+      if (!queueSearch && !queueCountry) setActiveTotal(r.active);
     } catch (e) { setError((e as Error).message); }
     finally { setQueueLoading(false); }
   }, [queuePage, filter, queueCountry, queueSearch]);
@@ -71,41 +102,62 @@ export function AdminView() {
     finally { setPending(null); }
   };
 
-  const [tab, setTab] = useState<'queue' | 'docs' | 'packs' | 'stats' | 'funnel' | 'matrix' | 'partners' | 'security' | 'supervision' | 'integrations' | 'whatsapp' | 'voices' | 'watch' | 'auto'>('queue');
+  const [tab, setTabState] = useState<TabId>('queue');
+  const setTab = (t: TabId) => { setTabState(t); try { sessionStorage.setItem('sankofa-bo-tab', t); } catch { /* stockage indisponible */ } };
+  useEffect(() => { try { const t = sessionStorage.getItem('sankofa-bo-tab'); if (t && TAB_IDS.includes(t as TabId)) setTabState(t as TabId); } catch { /* stockage indisponible */ } }, []);
+  // Preuves à revérifier et pièces douteuses : badges du menu (réservé aux admins globaux, absent sinon).
+  const [auto, setAuto] = useState<{ recheck: number; doubtful: number } | null>(null);
+  const loadAuto = useCallback(() => { request<AutomationData>('/v2/admin/automation').then(d => setAuto({ recheck: d.spotChecks.length, doubtful: d.doubtful?.length ?? 0 })).catch(() => setAuto(null)); }, []);
+  useEffect(() => { loadAuto(); }, [loadAuto, tab]);
+  const openDossier = (id: string) => { setFilter('ALL'); setQueueCountry(''); setTyped(dossierReference(id)); setExpanded(id); setTab('queue'); };
+
   const count = queueMeta?.counters ?? { nouveaux: 0, aControler: 0, exceptions: 0, preuves: 0 };
   const shown = queue;
-  const tabs = [['queue', 'File des dossiers'], ['docs', 'Documents de formalisation'], ['packs', 'Packs pays'], ['stats', 'Statistiques'], ['funnel', 'Entonnoir'], ['matrix', 'Pays × services'], ['partners', 'Partenaires'], ['watch', 'Veille IA'], ['auto', 'Automatique'], ['supervision', 'Supervision'], ['voices', 'Djeli IA · Voix natives'], ['integrations', 'Connexions & API'], ['whatsapp', 'WhatsApp Business'], ['security', 'Sécurité WhatsApp']] as const;
+  const badges: Partial<Record<TabId, number>> = { queue: activeTotal ?? 0, auto: (auto?.recheck ?? 0) + (auto?.doubtful ?? 0) };
+  const group = GROUPS.find(g => g.tabs.some(t => t.id === tab)) ?? GROUPS[0]!;
+  const [title, sub] = TITLES[tab];
 
-  return <section className="c5-bo" aria-label="Administration Legalis Africa">
-    <C5Head eyebrow={L('Back-office · Legalis Africa')} title={tab === 'packs' ? L('Packs pays — 54 pays') : tab === 'docs' ? L('Documents de formalisation') : L('Centre opérateur')} sub={tab === 'packs' ? L('Les règles nationales sont activées seulement après validation juridique, sources officielles et version datée.') : tab === 'docs' ? L('Tous les dossiers, brouillons compris, avec les documents qui leur sont réellement rattachés.') : L('Les dossiers sont classés par priorité, pays et niveau de vérification.')} />
-    <div className="c5-auth-tabs" role="tablist" aria-label={L('Rubriques')}>{tabs.map(([id, label]) => <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{L(label)}</button>)}</div>
+  return <section className="c5-bo bo" aria-label="Administration Legalis Africa">
+    <div className="bo-head">
+      <C5Head eyebrow={L('Back-office · Legalis Africa')} title={L(title)} sub={L(sub)} />
+      <button type="button" className="c5-btn small secondary bo-refresh" onClick={() => { void load(); loadAuto(); }} disabled={queueLoading}><RefreshCw size={15} className={queueLoading ? 'one-r-spin' : ''} />{L('Actualiser')}</button>
+    </div>
+
+    <nav className="bo-nav" aria-label={L('Rubriques')}>
+      <div className="bo-groups">{GROUPS.map(g => { const Icon = g.icon; const n = g.tabs.reduce((a, t) => a + (badges[t.id] ?? 0), 0); return <button key={g.id} type="button" className={g.id === group.id ? 'on' : ''} aria-pressed={g.id === group.id} onClick={() => setTab(g.tabs[0]!.id)}><Icon size={17} /><span>{L(g.label)}</span>{n > 0 && <b className="bo-count">{n}</b>}</button>; })}</div>
+      <div className="bo-tabs" role="tablist" aria-label={L(group.label)}>{group.tabs.map(t => { const Icon = t.icon; const n = badges[t.id] ?? 0; return <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}><Icon size={16} />{L(t.label)}{n > 0 && <b className="bo-count">{n}</b>}</button>; })}</div>
+    </nav>
     {error && <div className="one-r-error" role="alert">{error}</div>}
     {notice && <div className="one-r-success" role="status"><Check size={16} />{notice}</div>}
 
     {tab === 'queue' && <>
-      <div className="c5-cards c5-counters">
-        {([['Nouveaux', count.nouveaux, 'TO_QUALIFY'], ['À contrôler', count.aControler, 'STANDARD_CHECK'], ['Exceptions', count.exceptions, 'LEGAL_EXCEPTION'], ['Preuves', count.preuves, 'AWAITING_AUTHORITY']] as const).map(([label, n, b]) => <button key={label} className={`c5-card c5-counter ${filter === b ? 'active' : ''}`} onClick={() => setFilter(filter === b ? 'ALL' : b)}><span>{L(label)}</span><strong>{n}</strong></button>)}
+      {auto && (auto.recheck > 0 || auto.doubtful > 0) && <button type="button" className="bo-todo" onClick={() => setTab('auto')}>
+        <TriangleAlert size={18} />
+        <span>{[auto.recheck ? `${auto.recheck} ${L(auto.recheck > 1 ? 'preuves à revérifier' : 'preuve à revérifier')}` : '', auto.doubtful ? `${auto.doubtful} ${L(auto.doubtful > 1 ? 'pièces douteuses' : 'pièce douteuse')}` : ''].filter(Boolean).join(' · ')}</span>
+        <strong>{L('Ouvrir')} <ArrowRight size={15} /></strong>
+      </button>}
+      <div className="bo-kpis">
+        {COUNTERS.map(([label, key, b, Icon]) => <button key={label} type="button" className={`bo-kpi ${filter === b ? 'on' : ''} ${count[key] > 0 ? 'has' : ''}`} aria-pressed={filter === b} onClick={() => setFilter(filter === b ? 'ALL' : b)}><Icon size={18} /><strong>{count[key]}</strong><span>{L(label)}</span></button>)}
       </div>
-      <div className="c5-chips c5-bucket-filter" role="group" aria-label={L('Étapes de la file')}>
-        <button type="button" className={filter === 'ALL' ? 'on' : ''} onClick={() => setFilter('ALL')}>{L('Tous en cours')} · {queueMeta?.active ?? '—'}</button>
-        {BUCKET_ORDER.map(b => <button type="button" key={b} className={filter === b ? 'on' : ''} onClick={() => setFilter(b)}>{L(BUCKET_LABEL[b])} · {queueMeta?.buckets[b] ?? '—'}</button>)}
-      </div>
-      <div className="c5-docs-filters">
-        <label className="c5-field"><span><Search size={14} /> {L('Rechercher')}</span><input type="search" value={typed} onChange={e => setTyped(e.target.value)} placeholder={L('Référence SNK, dossier ou entreprise')} maxLength={80} /></label>
+      <div className="bo-toolbar">
+        <label className="bo-search"><Search size={16} aria-hidden /><input type="search" aria-label={L('Rechercher')} value={typed} onChange={e => setTyped(e.target.value)} placeholder={L('Référence SNK, dossier ou entreprise')} maxLength={80} />{queueLoading && <LoaderCircle size={16} className="one-r-spin" aria-label={L('Chargement…')} />}</label>
         <CountrySearchSelect kind="filter" label={L('Pays')} allLabel={L('Tous les pays')} value={queueCountry} onChange={setQueueCountry} />
-        {queueLoading && <LoaderCircle size={16} className="one-r-spin" aria-label={L('Chargement…')} />}
+      </div>
+      <div className="bo-chips" role="group" aria-label={L('Étapes de la file')}>
+        <button type="button" className={filter === 'ALL' ? 'on' : ''} onClick={() => setFilter('ALL')}>{L('Tous en cours')} <b>{queueMeta?.active ?? '—'}</b></button>
+        {BUCKET_ORDER.filter(b => filter === b || (queueMeta?.buckets[b] ?? 0) > 0).map(b => <button type="button" key={b} className={`${filter === b ? 'on' : ''} bo-b-${b}`} onClick={() => setFilter(b)}>{L(BUCKET_LABEL[b])} <b>{queueMeta?.buckets[b] ?? 0}</b></button>)}
       </div>
       {queueMeta?.truncated && <p className="c5-td-sub" role="status">{L('File très longue : seuls les 5 000 dossiers les plus récents sont comptés. Affine avec le pays ou la recherche.')}</p>}
-      {!shown.length ? <div className="c5-panel"><h2 className="c5-panel-title">{L('Aucun dossier en attente')}</h2></div> : <div className="c5-table-wrap"><table className="c5-table">
-        <thead><tr><th>{L('Dossier')}</th><th>{L('Pays')}</th><th>{L('Statut')}</th><th>{L('Priorité')}</th><th>{L('Action')}</th></tr></thead>
+      {!shown.length ? <div className="bo-empty"><CircleCheck size={28} /><strong>{L('Aucun dossier en attente')}</strong><span>{typed || queueCountry || filter !== 'ALL' ? L('Change les filtres pour voir d’autres dossiers.') : L('Tout est à jour.')}</span></div> : <div className="c5-table-wrap"><table className="c5-table c5-table-stack bo-queue">
+        <thead><tr><th>{L('Dossier')}</th><th>{L('Pays')}</th><th>{L('Étape')}</th><th>{L('Priorité')}</th><th><span className="sr-only">{L('Action')}</span></th></tr></thead>
         <tbody>{shown.map(item => {
-          const open = expanded === item.id; const bucket = classify(item); const prio = priority(item);
-          return <Fragment key={item.id}><tr>
-            <td><strong>{dossierReference(item.id)}</strong><small className="c5-td-sub">{item.title} · {item.businessName} · {date(item.updatedAt)}</small></td>
+          const open = expanded === item.id; const bucket = classify(item); const prio = priority(item); const high = prio === 'Haute';
+          return <Fragment key={item.id}><tr className={`${high ? 'bo-high' : ''} ${open ? 'bo-open' : ''}`}>
+            <td><strong className="bo-ref">{dossierReference(item.id)}</strong><span className="bo-title">{item.title}</span><small className="c5-td-sub">{item.businessName} · {date(item.updatedAt)}</small></td>
             <td>{item.business?.country ? <span className="c5-td-country"><CountryFlag code={item.business.country} className="c5-flag-sm" />{countryName(item.business.country)}</span> : L('À qualifier')}</td>
-            <td><span className={`c5-badge ${bucket === 'LEGAL_EXCEPTION' || bucket === 'TO_QUALIFY' ? 'warm' : ''}`}>{L(BUCKET_LABEL[bucket])}</span></td>
-            <td><span className={prio === 'Haute' ? 'c5-prio-high' : ''}>{L(prio)}</span></td>
-            <td><button className="c5-btn small secondary" aria-expanded={open} onClick={() => setExpanded(open ? null : item.id)}>{open ? L('Fermer') : bucket === 'PROOF_TO_VERIFY' || bucket === 'AWAITING_AUTHORITY' ? L('Vérifier') : L('Traiter')}</button></td>
+            <td><span className={`bo-stage bo-b-${bucket}`}>{L(BUCKET_LABEL[bucket])}</span></td>
+            <td><span className={`bo-prio ${high ? 'high' : ''}`}><i aria-hidden />{L(prio)}</span></td>
+            <td className="bo-act"><button className={`c5-btn small ${high && !open ? '' : 'secondary'}`} aria-expanded={open} onClick={() => setExpanded(open ? null : item.id)}>{open ? <><ChevronUp size={15} />{L('Fermer')}</> : <>{bucket === 'PROOF_TO_VERIFY' || bucket === 'AWAITING_AUTHORITY' ? L('Vérifier') : L('Traiter')}<ArrowRight size={15} /></>}</button></td>
           </tr>
           {open && <tr className="c5-td-detail"><td colSpan={5}>
             <div className="c5-split">
@@ -153,6 +205,6 @@ export function AdminView() {
     {tab === 'whatsapp' && <AdminWhatsApp />}
     {tab === 'voices' && <AdminNativeVoices />}
     {tab === 'watch' && <AdminLegalWatch />}
-    {tab === 'auto' && <AdminAutomation />}
+    {tab === 'auto' && <AdminAutomation onOpenDossier={openDossier} />}
   </section>;
 }

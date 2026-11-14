@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { autoRecordable, nameSimilarity, parseProofOcr, proofChecks, referenceFormatOk, spotCheckSelected, type ProofContext, type ProofOcr } from '@/one/proofScan';
+import { autoRecordable, nameSimilarity, parseProofOcr, proofChecks, referenceFormatOk, teamRecheckRequired, doubtReasons, type ProofContext, type ProofOcr } from '@/one/proofScan';
 
 const ocr: ProofOcr = { documentKind: 'RCCM', reference: 'CI-ABJ-03-2024-B13-01234', companyName: 'KOFFI TRANSPORT SARL', legalForm: 'SARL', issueDate: '2026-11-10', authority: 'Tribunal de commerce d’Abidjan', country: 'CI', readable: true, officialMarks: true, tamperSigns: false, specimenSigns: false, confidence: 0.95 };
 const ctx: ProofContext = { flow: 'CREATION', country: 'CI', businessName: 'Koffi Transport', depositDate: '2026-11-05', referenceUsedElsewhere: false, today: '2026-11-14' };
@@ -31,10 +31,8 @@ describe('automatic official proof checks', () => {
     expect(p.readable).toBe(false); expect(p.tamperSigns).toBe(true); expect(autoRecordable(proofChecks(p, ctx))).toBe(false);
   });
   it('compares names without legal-form words or accents', () => { expect(nameSimilarity('Établissements Koffi SARL', 'ETS KOFFI')).toBe(1); });
-  it('spot-checks about one dossier in five, always the same ones', () => {
-    const ids = Array.from({ length: 1000 }, (_, i) => `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`);
-    const n = ids.filter(spotCheckSelected).length;
-    expect(n).toBeGreaterThan(120); expect(n).toBeLessThan(280);
-    expect(spotCheckSelected(ids[7]!)).toBe(spotCheckSelected(ids[7]!));
+  it('sends every automatically recorded proof to the team for a re-check', () => { expect(teamRecheckRequired()).toBe(true); });
+  it('lists the failed checks of a doubtful proof', () => {
+    expect(doubtReasons([{ key: 'a', label: 'Pièce lisible', ok: true }, { key: 'b', label: 'Ni spécimen, ni copie de test', ok: false }])).toEqual(['Ni spécimen, ni copie de test']);
   });
 });

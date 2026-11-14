@@ -1,12 +1,10 @@
 // Automatic reading of an official proof (RCCM, IDU, DFE, receipt…) — browser-safe rules, shared by the
 // engine, the back-office and tests. The AI only reads the scan; these deterministic checks decide whether the
 // proof can be recorded automatically. Any failed check sends the dossier to the team instead.
-export const PROOF_RULES_VERSION = 'PREUVE-OCR-2026-11-14b';
+export const PROOF_RULES_VERSION = 'PREUVE-OCR-2026-11-14c';
 export const PROOF_MODEL = 'openai/gpt-6-astra';
 export const PROOF_MIN_CONFIDENCE = 0.85;
 export const PROOF_NAME_MIN_SIMILARITY = 0.85;
-/** One automatically recorded proof in SPOT_CHECK_RATE is also queued for a random team check. */
-export const SPOT_CHECK_RATE = 5;
 
 export type ProofKind = 'RCCM' | 'IDU' | 'DFE' | 'NCC' | 'DECLARATION' | 'AUTRE' | 'INCONNU';
 export type ProofOcr = {
@@ -124,12 +122,11 @@ export function proofChecks(ocr: ProofOcr, ctx: ProofContext): ProofCheck[] {
 
 export const autoRecordable = (checks: ProofCheck[]) => checks.length > 0 && checks.every(c => c.ok);
 
-/** Deterministic 1-in-N spot check from the record id (same dossier = same answer, reviewable). */
-export function spotCheckSelected(recordId: string): boolean {
-  let h = 0;
-  for (const ch of recordId) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return h % SPOT_CHECK_RATE === 0;
-}
+/** Owner rule (14 nov. 2026): every automatically recorded proof is re-checked by the team, not one in five. */
+export const teamRecheckRequired = (): boolean => true;
+
+/** Failed checks of a scan: why a doubtful proof stays with the team. */
+export const doubtReasons = (checks: ProofCheck[]): string[] => checks.filter(c => !c.ok).map(c => c.label);
 
 /** Short French summary stored as the verification note of an automatic recording. */
 export function proofNote(ocr: ProofOcr, checks: ProofCheck[]): string {
