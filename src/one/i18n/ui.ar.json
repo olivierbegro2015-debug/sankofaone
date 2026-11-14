@@ -5400,7 +5400,16 @@
     "Tu as reçu le certificat de ton entreprise (RCCM) ? Ajoute-le ici : il est lu et contrôlé automatiquement, en quelques secondes.": "هل استلمت شهادة شركتك (RCCM)؟ أضفها هنا: تتم قراءتها والتحقق منها تلقائيًا في ثوانٍ.",
     "Envoyer une photo plus nette": "أرسل صورة أوضح",
     "Ajouter mon certificat": "أضف شهادتي",
-    "Automatique": "تلقائي"
+    "Automatique": "تلقائي",
+    "Plus d’actions": "إجراءات أخرى",
+    "Preuves officielles": "إثباتات رسمية",
+    "Ton coffre": "خزنتك",
+    "Documents": "الوثائق",
+    "Relis chaque document puis signe-le : une copie signée est ajoutée, l’original reste intact.": "اقرأ كل وثيقة ثم وقّعها: تُضاف نسخة موقّعة ويبقى الأصل سليمًا.",
+    "Empreinte SHA-256": "بصمة SHA-256",
+    "Envoi…": "جارٍ الإرسال…",
+    "Signés": "موقّعة",
+    "Dépose ton fichier ici": "أفلت ملفك هنا"
   },
   "patterns": [
     [
