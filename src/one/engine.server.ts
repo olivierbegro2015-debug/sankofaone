@@ -952,12 +952,12 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
             q(db.from('automation_state').select('id, paused_reason, paused_at, last_run_at, last_result')),
             q(db.from('security_reports').select('id, level, findings, rules_version, created_at').order('created_at', { ascending: false }).limit(10)),
             q(db.from('records').select('id, business_id, title, data, updated_at, businesses(name, country)').eq('kind', 'formalizations').eq('status', 'OFFICIAL_PROOF_RECORDED').eq('data->>proofSpotCheck', 'PENDING').order('updated_at', { ascending: false }).limit(50)),
-            q(db.from('records').select('id', { count: 'exact', head: true } as never).eq('kind', 'formalizations').eq('data->>officialAuto', 'true')),
+            db.from('records').select('id', { count: 'exact', head: true }).eq('kind', 'formalizations').eq('data->>officialAuto', 'true'),
           ]);
           return {
             states, reports,
             spotChecks: (spot as Row[]).map(r => ({ id: r.id, businessId: r.business_id, businessName: r.businesses?.name ?? '', country: r.businesses?.country ?? '', title: r.title, reference: r.data?.officialReference ?? '', date: r.data?.officialDate ?? '', documentId: r.data?.officialDocumentId ?? '', note: r.data?.officialVerificationNote ?? '', recordedAt: r.data?.officialRecordedAt ?? r.updated_at })),
-            autoRecorded: Array.isArray(auto) ? auto.length : 0,
+            autoRecorded: auto.count ?? 0,
           };
         }
         if (method === 'POST' && parts[2] === 'run') {
