@@ -64,7 +64,7 @@ export function DjeliChat({ ref, preferredLang, country, businessId, embedded }:
     try { const r = await speak({ data: { text: t.slice(0, 3000), lang } }); if (r.ok) { player.current?.pause(); player.current = new Audio(r.audio); await player.current.play(); } } catch { /* voix indisponible : le texte reste affiché */ }
   }
   function listen(topic?: string, l: string = lang) {
-    if (listening) { rec.current?.stop(); return; }
+    if (listening) { if (recorder.current) { void nativeListen(topic, l); return; } rec.current?.stop(); return; }
     const locale = browserAsrLocale(l);
     if (!locale) { void nativeListen(topic, l); return; }
     const W = window as unknown as { SpeechRecognition?: new () => any; webkitSpeechRecognition?: new () => any };
