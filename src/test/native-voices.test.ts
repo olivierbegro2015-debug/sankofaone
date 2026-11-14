@@ -168,7 +168,7 @@ function fakeBackend() {
   const storage = { from: () => ({
     upload: async (p: string, b: Uint8Array) => { files.set(p, b); return { error: null }; },
     remove: async (ps: string[]) => { ps.forEach(p => files.delete(p)); return { error: null }; },
-    download: async (p: string) => (files.has(p) ? { data: new Blob([files.get(p)! as Uint8Array<ArrayBuffer>]), error: null } : { data: null, error: { message: 'missing' } }),
+    download: async (p: string) => (files.has(p) ? { data: { arrayBuffer: async () => files.get(p)!.slice().buffer }, error: null } : { data: null, error: { message: 'missing' } }),
     createSignedUrl: async (p: string) => (files.has(p) ? { data: { signedUrl: `https://signed.example/${p}` }, error: null } : { data: null, error: { message: 'missing' } }),
   }) };
   return { db: { from, storage } as never, t, files };
