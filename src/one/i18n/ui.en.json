@@ -5054,7 +5054,16 @@
     "Tu as reçu le certificat de ton entreprise (RCCM) ? Ajoute-le ici : il est lu et contrôlé automatiquement, en quelques secondes.": "Have you received your company certificate (RCCM)? Add it here: it is read and checked automatically in a few seconds.",
     "Envoyer une photo plus nette": "Send a sharper photo",
     "Ajouter mon certificat": "Add my certificate",
-    "Automatique": "Automatic"
+    "Automatique": "Automatic",
+    "Plus d’actions": "More actions",
+    "Preuves officielles": "Official proofs",
+    "Ton coffre": "Your vault",
+    "Documents": "Documents",
+    "Relis chaque document puis signe-le : une copie signée est ajoutée, l’original reste intact.": "Read each document, then sign it: a signed copy is added and the original stays intact.",
+    "Empreinte SHA-256": "SHA-256 fingerprint",
+    "Envoi…": "Sending…",
+    "Signés": "Signed",
+    "Dépose ton fichier ici": "Drop your file here"
   },
   "patterns": [
     [

@@ -1,10 +1,12 @@
 // @ts-nocheck -- ported from the original codebase, which used a looser TypeScript config
 import { DOC_STATUS_HELP, DOC_STATUS_LABEL, documentStatus, officialDocumentIds } from './documentStatus';
 import { useRef, useState } from 'react';
-import { QrCode, CheckCircle2, Download, PenLine, File, FileImage, FileText, FolderOpen, Search, ShieldCheck, UploadCloud, X } from 'lucide-react';
+import { QrCode, BadgeCheck, CheckCircle2, Download, FileSignature, LoaderCircle, MoreHorizontal, PenLine, File, FileImage, FileText, FolderOpen, Search, ShieldCheck, UploadCloud, X } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { request } from './api';
 import type { Business, DocumentItem } from './types';
 import './auxiliary.css';
+import './documents.css';
 import { SignatureDialog } from './SignatureDialog';
 import { SeriesSignDialog, SeriesSignatureList } from './SeriesSignature';
 import { Users } from 'lucide-react';
@@ -97,29 +99,74 @@ export function DocumentsView({ business, documents, records = [], onRefresh }: 
     finally { setDownloading(null); }
   }
 
-  return <section className="aux-documents">
-    <div className="aux-heading"><div><span className="aux-eyebrow">DOCUMENTS · {business.name}</span><h2>{L("Ton coffre documentaire")}</h2><p>{L("Les pièces de ton entreprise, réunies au même endroit.")}</p></div><span className="aux-count"><FolderOpen size={16} />{documents.length} document{documents.length > 1 ? 's' : ''}</span></div>
-    <div className="aux-vault-banner"><span><ShieldCheck size={15} />{L("ESPACE SÉCURISÉ")}</span><h3>{L("Tes documents. Disponibles. À tout moment.")}</h3><p>{L("Empreinte SHA-256 vérifiée à chaque téléchargement, versions originales conservées.")}</p></div>
-    <div className={`aux-upload ${dragging ? 'is-dragging' : ''}`} onDragOver={event => { event.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={event => { event.preventDefault(); setDragging(false); if (!uploading) void upload(event.dataTransfer.files[0]); }}>
-      <div className="aux-upload-icon"><UploadCloud size={25} /></div>
-      <div className="aux-upload-copy"><h3>{uploading ? L("Enregistrement en cours…") : L("Ajoute une pièce à ton coffre")}</h3><p>{L("Glisse un fichier ici ou sélectionne-le sur ton appareil.")}</p><small>{L("PDF, PNG, JPEG ou TXT · 5 Mo maximum · Version originale conservée")}</small></div>
-      <div className="aux-upload-actions"><label htmlFor="document-category">{L("Classer dans")}</label><select id="document-category" value={uploadCategory} onChange={event => setUploadCategory(event.target.value)} disabled={uploading}>{CATEGORIES.map(value => <option key={value} value={value}>{L(value)}</option>)}</select><button className="aux-button aux-primary" onClick={() => input.current?.click()} disabled={uploading}><UploadCloud size={16} />{uploading ? L("Envoi…") : L("Choisir un fichier")}</button></div>
-      <input ref={input} type="file" accept=".pdf,.png,.jpg,.jpeg,.txt" className="aux-visually-hidden" onChange={event => void upload(event.target.files?.[0])} aria-label={L("Importer un document")} disabled={uploading} />
+  const statusOf = (d: DocumentItem) => documentStatus(d, official);
+  const latestAll = groupVersions(documents).map(g => g.latest);
+  const signedCount = latestAll.filter(d => statusOf(d) === 'SIGNED').length;
+  const officialCount = latestAll.filter(d => statusOf(d) === 'OFFICIAL_VERIFIED').length;
+  const categories = ['Tous', ...Array.from(new Set(documents.map(d => d.category))).sort((a, b) => a.localeCompare(b, 'fr'))];
+  const pick = () => input.current?.click();
+
+  return <section className="dv">
+    <div className="dv-stats">
+      <button type="button" className={category === 'Tous' && !search ? 'on' : ''} onClick={() => { setCategory('Tous'); setSearch(''); }}><FolderOpen size={19} /><strong>{latestAll.length}</strong><span>{L('Documents')}</span></button>
+      <button type="button" className={toSign.length ? 'hot' : ''} disabled={!toSign.length} onClick={() => window.document.getElementById('a-signer')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}><PenLine size={19} /><strong>{toSign.length}</strong><span>{L('À signer')}</span></button>
+      <button type="button" className={category === 'Signés' ? 'on' : ''} disabled={!signedCount} onClick={() => setCategory(category === 'Signés' ? 'Tous' : 'Signés')}><FileSignature size={19} /><strong>{signedCount}</strong><span>{L('Signés')}</span></button>
+      <div><BadgeCheck size={19} /><strong>{officialCount}</strong><span>{L('Preuves officielles')}</span></div>
     </div>
-    {error && <div role="alert" className="aux-feedback aux-error">{error}<button onClick={() => setError('')} aria-label={L("Fermer le message")}><X size={15} /></button></div>}
-    {success && <div role="status" className="aux-feedback aux-success"><CheckCircle2 size={17} /><span>{success}</span></div>}
-    {toSign.length > 0 && <div className="aux-panel aux-to-sign" id="a-signer" aria-labelledby="aux-to-sign-title">
-      <div className="aux-to-sign-head"><PenLine size={18} /><div><h3 id="aux-to-sign-title">{L("À signer")} · {toSign.length}</h3><p>{L("Tes documents de création sont remplis. Relis chacun puis signe-le électroniquement : une copie signée est ajoutée, l’original reste intact.")}</p></div></div>
-      <ul className="aux-to-sign-list">{toSign.map(d => <li key={d.id}><span>{d.name.replace(/\.pdf$/i, '')}</span><span className="aux-to-sign-actions"><button type="button" className="aux-button" disabled={downloading !== null} onClick={() => void download(d)}><Download size={15} />{L("Relire")}</button><button type="button" className="aux-button aux-primary" onClick={() => setSigning(d)}><PenLine size={15} />{L("Signer")}</button></span></li>)}</ul>
+
+    {toSign.length > 0 && <div className="dv-sign" id="a-signer" aria-labelledby="dv-sign-title">
+      <div className="dv-sign-head"><span className="dv-sign-icon"><PenLine size={19} /></span><div><h3 id="dv-sign-title">{L('À signer')} · {toSign.length}</h3><p>{L('Relis chaque document puis signe-le : une copie signée est ajoutée, l’original reste intact.')}</p></div></div>
+      <ul className="dv-sign-list">{toSign.map(d => <li key={d.id}><FileText size={17} /><span>{d.name.replace(/\.pdf$/i, '')}</span><span className="dv-sign-actions"><button type="button" className="c5-btn small secondary" disabled={downloading !== null} onClick={() => void download(d)}><Download size={15} />{L('Relire')}</button><button type="button" className="c5-btn small" onClick={() => setSigning(d)}><PenLine size={15} />{L('Signer')}</button></span></li>)}</ul>
     </div>}
-    <div className="aux-panel">
-      <div className="aux-toolbar"><label className="aux-search"><Search size={17} /><input placeholder={L("Rechercher par nom, catégorie, mois…")} value={search} onChange={event => setSearch(event.target.value)} aria-label={L("Rechercher un document")} /></label></div>
-      <div className="aux-chips" role="group" aria-label={L("Filtrer par catégorie")}>{['Tous', ...Array.from(new Set(documents.map(d => d.category))).sort((a, b) => a.localeCompare(b, 'fr'))].map(c => <button key={c} type="button" aria-pressed={category === c} className={category === c ? 'is-active' : ''} onClick={() => setCategory(c)}>{c === 'Tous' ? L("Tous les fichiers") : L(c)} <small>{c === 'Tous' ? documents.length : documents.filter(d => d.category === c).length}</small></button>)}</div>
-      {filtered.length ? <div className="aux-file-list">{paged.visible.map(document => {
+
+    {error && <div role="alert" className="dv-feedback dv-error"><span>{error}</span><button type="button" onClick={() => setError('')} aria-label={L('Fermer le message')}><X size={15} /></button></div>}
+    {success && <div role="status" className="dv-feedback dv-success"><CheckCircle2 size={17} /><span>{success}</span><button type="button" onClick={() => setSuccess('')} aria-label={L('Fermer le message')}><X size={15} /></button></div>}
+
+    <div className={`dv-vault ${dragging ? 'is-dragging' : ''}`} onDragOver={event => { event.preventDefault(); setDragging(true); }} onDragLeave={event => { if (!event.currentTarget.contains(event.relatedTarget as Node)) setDragging(false); }} onDrop={event => { event.preventDefault(); setDragging(false); if (!uploading) void upload(event.dataTransfer.files[0]); }}>
+      <div className="dv-vault-head">
+        <div><h2>{L('Ton coffre')} · {business.name}</h2><p className="dv-trust"><ShieldCheck size={14} />{L('Empreinte SHA-256 vérifiée à chaque téléchargement, versions originales conservées.')}</p></div>
+        <div className="dv-add">
+          <label className="dv-add-cat"><span>{L('Classer dans')}</span><select id="document-category" value={uploadCategory} onChange={event => setUploadCategory(event.target.value)} disabled={uploading}>{CATEGORIES.map(value => <option key={value} value={value}>{L(value)}</option>)}</select></label>
+          <button type="button" className="c5-btn" onClick={pick} disabled={uploading}>{uploading ? <LoaderCircle size={16} className="one-r-spin" /> : <UploadCloud size={16} />}{uploading ? L('Envoi…') : L('Ajouter un document')}</button>
+        </div>
+        <input ref={input} type="file" accept=".pdf,.png,.jpg,.jpeg,.txt" className="aux-visually-hidden" onChange={event => void upload(event.target.files?.[0])} aria-label={L('Importer un document')} disabled={uploading} />
+      </div>
+      <label className="dv-search"><Search size={17} aria-hidden /><input type="search" placeholder={L('Rechercher par nom, catégorie, mois…')} value={search} onChange={event => setSearch(event.target.value)} aria-label={L('Rechercher un document')} /></label>
+      {documents.length > 0 && <div className="dv-chips" role="group" aria-label={L('Filtrer par catégorie')}>{categories.map(c => <button key={c} type="button" aria-pressed={category === c} className={category === c ? 'on' : ''} onClick={() => setCategory(c)}>{c === 'Tous' ? L('Tous les fichiers') : L(c)} <b>{c === 'Tous' ? documents.length : documents.filter(d => d.category === c).length}</b></button>)}</div>}
+
+      {filtered.length ? <div className="dv-list">{paged.visible.map(document => {
         const Icon = document.mimeType.startsWith('image/') ? FileImage : document.mimeType === 'application/pdf' ? FileText : File;
-        return <article key={document.id} className="aux-file"><div className="aux-file-row"><div className={`aux-file-icon ${document.mimeType === 'application/pdf' ? 'is-pdf' : ''}`}><Icon size={22} /></div><div className="aux-file-info"><button className="aux-text-button aux-file-name" onClick={() => setExpanded(expanded === document.id ? null : document.id)} aria-expanded={expanded === document.id}>{document.name}</button><span>{L(document.category)} <b>·</b> {sizeLabel(document.size)} <b>·</b> Ajouté le {dateLabel(document.createdAt)}</span>{(() => { const st = documentStatus(document, official); return <span className={`aux-doc-status st-${st.toLowerCase()}`} title={L(DOC_STATUS_HELP[st])}>{L(DOC_STATUS_LABEL[st])}</span>; })()}</div><span className="aux-version">v{document.version}</span>{olderOf(document.id).length > 0 && <button className="aux-icon-button" title={L("Versions précédentes")} aria-label={`Versions précédentes de ${document.name}`} aria-expanded={history === document.id} onClick={() => setHistory(history === document.id ? null : document.id)}><History size={18} /></button>}<button className="aux-icon-button" title={L("Partage sécurisé")} aria-label={`Partager ${document.name}`} onClick={() => setSharing(document)}><Link2 size={18} /></button><button className="aux-icon-button" title={L("Télécharger avec vérification d’intégrité")} aria-label={`Télécharger ${document.name}`} disabled={downloading !== null} onClick={() => void download(document)}><Download size={18} /></button><button className="aux-icon-button" title={L("QR code de suivi")} aria-label={`QR code de suivi ${document.name}`} onClick={() => void showQr(document)}><QrCode size={18} /></button>{document.mimeType === 'application/pdf' && document.category !== 'Signés' && <button className="aux-icon-button" title={L("Signer électroniquement")} aria-label={`Signer ${document.name}`} onClick={() => setSigning(document)}><PenLine size={18} /></button>}{document.mimeType === 'application/pdf' && <button className="aux-icon-button" title={L("Signature en série")} aria-label={`Signature en série ${document.name}`} onClick={() => setSeries(document)}><Users size={18} /></button>}</div>{history === document.id && <div className="aux-file-details"><div><History size={15} /><strong>{L("Historique des versions")}</strong></div>{olderOf(document.id).map(v => <div key={v.id} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}><span>v{v.version} · {dateLabel(v.createdAt)} · {sizeLabel(v.size)}</span><button className="aux-text-button" onClick={() => void download(v)}>{L("Télécharger")}</button><button className="aux-text-button" onClick={() => setSharing(v)}>{L("Partager")}</button></div>)}<p>{L("Chaque version est conservée telle quelle et ne peut pas être modifiée.")}</p></div>}{qr?.id === document.id && <div className="aux-file-details"><img src={qr.img} alt={`QR code de suivi de ${document.name}`} width={180} height={180} /><p>{L("Scanne ce QR code pour voir le statut du dossier. Le lien est signé et ne montre aucune donnée personnelle.")}</p><a href={qr.url} target="_blank" rel="noreferrer">{L("Ouvrir le suivi")}</a></div>}{expanded === document.id && <div className="aux-file-details"><div><ShieldCheck size={15} /><strong>{L("Empreinte SHA-256")}</strong></div><code>{document.checksum}</code><p>{L("Cette empreinte identifie le contenu conservé. Elle est comparée au fichier à chaque téléchargement. Aucun statut de validité juridique n’est déduit de l’ajout.")}</p></div>}</article>;
-      })}<Pager page={paged.page} total={paged.total} onPage={paged.setPage} /></div> : <div className="aux-empty"><FolderOpen size={33} /><h3>{documents.length ? L("Aucun document correspondant") : L("Ton coffre attend ses premières pièces")}</h3><p>{documents.length ? L("Essaie un autre terme ou une autre catégorie.") : L("Ajoute tes justificatifs pour préparer tes démarches et ton dossier financier.")}</p>{!documents.length && <button className="aux-button" onClick={() => input.current?.click()} disabled={uploading}>{L("Ajouter un document")}</button>}</div>}
-      <div className="aux-panel-foot"><ShieldCheck size={15} /><span>{L("Documents rattachés à l’entreprise active. Les accès et téléchargements sont journalisés.")}</span></div>
+        const st = statusOf(document); const older = olderOf(document.id);
+        const pdf = document.mimeType === 'application/pdf'; const canSign = pdf && document.category !== 'Signés';
+        return <article key={document.id} className={`dv-file st-${st.toLowerCase()}`}>
+          <div className="dv-file-row">
+            <span className={`dv-file-icon ${pdf ? 'is-pdf' : ''}`}><Icon size={21} /></span>
+            <div className="dv-file-main">
+              <button type="button" className="dv-file-name" title={L('Télécharger avec vérification d’intégrité')} disabled={downloading !== null} onClick={() => void download(document)}>{document.name}</button>
+              <span className="dv-file-meta">{L(document.category)} · {sizeLabel(document.size)} · {dateLabel(document.createdAt)}{document.version > 1 ? ` · v${document.version}` : ''}</span>
+              <span className={`dv-status st-${st.toLowerCase()}`} title={L(DOC_STATUS_HELP[st])}>{st === 'OFFICIAL_VERIFIED' ? <BadgeCheck size={13} /> : st === 'SIGNED' ? <FileSignature size={13} /> : null}{L(DOC_STATUS_LABEL[st])}</span>
+            </div>
+            <div className="dv-file-actions">
+              {canSign && <button type="button" className="dv-act" onClick={() => setSigning(document)} aria-label={`${L('Signer')} ${document.name}`}><PenLine size={17} /><span>{L('Signer')}</span></button>}
+              <button type="button" className="dv-act" disabled={downloading !== null} onClick={() => void download(document)} aria-label={`${L('Télécharger')} ${document.name}`}>{downloading === document.id ? <LoaderCircle size={17} className="one-r-spin" /> : <Download size={17} />}<span>{L('Télécharger')}</span></button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild><button type="button" className="dv-act dv-more" aria-label={`${L('Plus d’actions')} · ${document.name}`}><MoreHorizontal size={18} /></button></DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="dv-menu">
+                  <DropdownMenuItem onSelect={() => setSharing(document)}><Link2 size={15} />{L('Partage sécurisé')}</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => void showQr(document)}><QrCode size={15} />{L('QR code de suivi')}</DropdownMenuItem>
+                  {pdf && <DropdownMenuItem onSelect={() => setSeries(document)}><Users size={15} />{L('Signature en série')}</DropdownMenuItem>}
+                  {older.length > 0 && <DropdownMenuItem onSelect={() => setHistory(history === document.id ? null : document.id)}><History size={15} />{L('Versions précédentes')} ({older.length})</DropdownMenuItem>}
+                  <DropdownMenuItem onSelect={() => setExpanded(expanded === document.id ? null : document.id)}><ShieldCheck size={15} />{L('Empreinte SHA-256')}</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          </div>
+          {history === document.id && <div className="dv-details"><strong><History size={15} />{L('Historique des versions')}</strong>{older.map(v => <div key={v.id} className="dv-version"><span>v{v.version} · {dateLabel(v.createdAt)} · {sizeLabel(v.size)}</span><button type="button" className="dv-link" onClick={() => void download(v)}>{L('Télécharger')}</button><button type="button" className="dv-link" onClick={() => setSharing(v)}>{L('Partager')}</button></div>)}<p>{L('Chaque version est conservée telle quelle et ne peut pas être modifiée.')}</p><button type="button" className="dv-close" onClick={() => setHistory(null)} aria-label={L('Fermer')}><X size={15} /></button></div>}
+          {qr?.id === document.id && <div className="dv-details dv-qr"><img src={qr.img} alt={`QR code de suivi de ${document.name}`} width={150} height={150} /><div><p>{L('Scanne ce QR code pour voir le statut du dossier. Le lien est signé et ne montre aucune donnée personnelle.')}</p><a href={qr.url} target="_blank" rel="noreferrer" className="dv-link">{L('Ouvrir le suivi')}</a></div><button type="button" className="dv-close" onClick={() => setQr(null)} aria-label={L('Fermer')}><X size={15} /></button></div>}
+          {expanded === document.id && <div className="dv-details"><strong><ShieldCheck size={15} />{L('Empreinte SHA-256')}</strong><code>{document.checksum}</code><p>{L('Cette empreinte identifie le contenu conservé. Elle est comparée au fichier à chaque téléchargement. Aucun statut de validité juridique n’est déduit de l’ajout.')}</p><button type="button" className="dv-close" onClick={() => setExpanded(null)} aria-label={L('Fermer')}><X size={15} /></button></div>}
+        </article>;
+      })}<Pager page={paged.page} total={paged.total} onPage={paged.setPage} /></div> : <div className="dv-empty"><span><FolderOpen size={30} /></span><h3>{documents.length ? L('Aucun document correspondant') : L('Ton coffre attend ses premières pièces')}</h3><p>{documents.length ? L('Essaie un autre terme ou une autre catégorie.') : L('Glisse un fichier ici ou sélectionne-le sur ton appareil.')}</p>{documents.length ? <button type="button" className="c5-btn small secondary" onClick={() => { setCategory('Tous'); setSearch(''); }}>{L('Tous les fichiers')}</button> : <button type="button" className="c5-btn" onClick={pick} disabled={uploading}><UploadCloud size={16} />{L('Ajouter un document')}</button>}</div>}
+      {dragging && <div className="dv-drop" aria-hidden><UploadCloud size={30} /><strong>{L('Dépose ton fichier ici')}</strong><span>{L('PDF, PNG, JPEG ou TXT · 5 Mo maximum · Version originale conservée')}</span></div>}
     </div>
     <SharesList businessId={business.id} documents={documents} refreshKey={shareKey} />
     <ShareDialog businessId={business.id} document={sharing} onClose={() => setSharing(null)} onCreated={() => setShareKey(k => k + 1)} />

@@ -5234,7 +5234,16 @@
     "Tu as reçu le certificat de ton entreprise (RCCM) ? Ajoute-le ici : il est lu et contrôlé automatiquement, en quelques secondes.": "Recebeste o certificado da tua empresa (RCCM)? Adiciona-o aqui: é lido e controlado automaticamente em poucos segundos.",
     "Envoyer une photo plus nette": "Enviar uma foto mais nítida",
     "Ajouter mon certificat": "Adicionar o meu certificado",
-    "Automatique": "Automático"
+    "Automatique": "Automático",
+    "Plus d’actions": "Mais ações",
+    "Preuves officielles": "Provas oficiais",
+    "Ton coffre": "O teu cofre",
+    "Documents": "Documentos",
+    "Relis chaque document puis signe-le : une copie signée est ajoutée, l’original reste intact.": "Relê cada documento e depois assina-o: é adicionada uma cópia assinada e o original fica intacto.",
+    "Empreinte SHA-256": "Impressão digital SHA-256",
+    "Envoi…": "A enviar…",
+    "Signés": "Assinados",
+    "Dépose ton fichier ici": "Larga o teu ficheiro aqui"
   },
   "patterns": [
     [
