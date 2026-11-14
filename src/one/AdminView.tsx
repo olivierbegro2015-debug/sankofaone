@@ -68,6 +68,7 @@ export function AdminView() {
   const [typed, setTyped] = useState('');
   const [queueSearch, setQueueSearch] = useState('');
   const [queueLoading, setQueueLoading] = useState(false);
+  const [activeTotal, setActiveTotal] = useState<number | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState('');
@@ -85,6 +86,7 @@ export function AdminView() {
         request<{ page: number; total: number; active: number; buckets: Record<QueueBucket, number>; counters: QueueCounters; truncated: boolean; items: AdminReviewItem[] }>('/v2/admin/review/queue', { body: JSON.stringify({ page: queuePage, filter: filter === 'ALL' ? 'ACTIVE' : filter, country: queueCountry || null, search: queueSearch }) }),
       ]);
       setOverview(o); setQueue(r.items); setQueueMeta(r);
+      if (!queueSearch && !queueCountry) setActiveTotal(r.active);
     } catch (e) { setError((e as Error).message); }
     finally { setQueueLoading(false); }
   }, [queuePage, filter, queueCountry, queueSearch]);
@@ -111,7 +113,7 @@ export function AdminView() {
 
   const count = queueMeta?.counters ?? { nouveaux: 0, aControler: 0, exceptions: 0, preuves: 0 };
   const shown = queue;
-  const badges: Partial<Record<TabId, number>> = { queue: queueMeta?.active ?? 0, auto: (auto?.recheck ?? 0) + (auto?.doubtful ?? 0) };
+  const badges: Partial<Record<TabId, number>> = { queue: activeTotal ?? 0, auto: (auto?.recheck ?? 0) + (auto?.doubtful ?? 0) };
   const group = GROUPS.find(g => g.tabs.some(t => t.id === tab)) ?? GROUPS[0]!;
   const [title, sub] = TITLES[tab];
 
