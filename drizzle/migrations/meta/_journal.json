@@ -351,6 +351,13 @@
       "when": 1794692415900,
       "tag": "0049_document_jobs_preparation_trigger",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1794693456016,
+      "tag": "0050_legal_watch",
+      "breakpoints": true
     }
   ]
 }

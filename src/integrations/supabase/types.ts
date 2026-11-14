@@ -1779,6 +1779,141 @@ export type Database = {
           },
         ]
       }
+      legal_watch_countries: {
+        Row: {
+          country: string
+          last_collected_at: string | null
+          last_error: string | null
+          last_found: number
+          updated_at: string
+        }
+        Insert: {
+          country: string
+          last_collected_at?: string | null
+          last_error?: string | null
+          last_found?: number
+          updated_at?: string
+        }
+        Update: {
+          country?: string
+          last_collected_at?: string | null
+          last_error?: string | null
+          last_found?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      legal_watch_items: {
+        Row: {
+          action: Json
+          ai_model: string | null
+          attempts: number
+          category: string | null
+          confidence: number | null
+          country: string
+          created_at: string
+          decision_reason: string | null
+          error_code: string | null
+          found_snippet: string
+          found_title: string
+          host: string
+          id: string
+          legal_forms: string[]
+          published_on: string | null
+          recipients: number
+          rules_version: string | null
+          sent_at: string | null
+          status: string
+          summary: Json
+          title: string | null
+          updated_at: string
+          url: string
+          url_hash: string
+        }
+        Insert: {
+          action?: Json
+          ai_model?: string | null
+          attempts?: number
+          category?: string | null
+          confidence?: number | null
+          country: string
+          created_at?: string
+          decision_reason?: string | null
+          error_code?: string | null
+          found_snippet?: string
+          found_title?: string
+          host: string
+          id?: string
+          legal_forms?: string[]
+          published_on?: string | null
+          recipients?: number
+          rules_version?: string | null
+          sent_at?: string | null
+          status?: string
+          summary?: Json
+          title?: string | null
+          updated_at?: string
+          url: string
+          url_hash: string
+        }
+        Update: {
+          action?: Json
+          ai_model?: string | null
+          attempts?: number
+          category?: string | null
+          confidence?: number | null
+          country?: string
+          created_at?: string
+          decision_reason?: string | null
+          error_code?: string | null
+          found_snippet?: string
+          found_title?: string
+          host?: string
+          id?: string
+          legal_forms?: string[]
+          published_on?: string | null
+          recipients?: number
+          rules_version?: string | null
+          sent_at?: string | null
+          status?: string
+          summary?: Json
+          title?: string | null
+          updated_at?: string
+          url?: string
+          url_hash?: string
+        }
+        Relationships: []
+      }
+      legal_watch_state: {
+        Row: {
+          id: string
+          last_result: Json
+          last_run_at: string | null
+          lease_until: string | null
+          paused_at: string | null
+          paused_reason: string | null
+          updated_at: string
+        }
+        Insert: {
+          id: string
+          last_result?: Json
+          last_run_at?: string | null
+          lease_until?: string | null
+          paused_at?: string | null
+          paused_reason?: string | null
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          last_result?: Json
+          last_run_at?: string | null
+          lease_until?: string | null
+          paused_at?: string | null
+          paused_reason?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       memberships: {
         Row: {
           business_id: string

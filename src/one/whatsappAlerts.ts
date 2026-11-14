@@ -11,7 +11,7 @@ export const ALERT_MODULES: readonly AlertModule[] = ['CREATE', 'MANAGE', 'SECUR
 export const MODULE_LABEL: Record<AlertModule, string> = { CREATE: 'Créer', MANAGE: 'Gérer', SECURE: 'Sécuriser', GROW: 'Développer' };
 const MODULE_ID: Record<Exclude<AlertModule, 'CREATE'>, ModuleId> = { MANAGE: 'manage', SECURE: 'secure', GROW: 'grow' };
 
-export type AlertType = 'dossier_update' | 'dossier_deposited' | 'official_proof' | 'documents_ready' | 'tax_deadline' | 'followup' | 'contract_ready' | 'signature_progress' | 'appointment_confirmed' | 'order_update';
+export type AlertType = 'dossier_update' | 'dossier_deposited' | 'official_proof' | 'documents_ready' | 'tax_deadline' | 'followup' | 'contract_ready' | 'signature_progress' | 'appointment_confirmed' | 'order_update' | 'legal_watch';
 
 type Def = { module: AlertModule; label: string; params: number; ttlHours: number; body: Record<UiLang, string> };
 /** Template bodies, one per interface language. {{n}} are filled in order; the link to the app is never a parameter. */
@@ -46,6 +46,12 @@ export const WA_ALERTS: Record<AlertType, Def> = {
     pt: 'Sankofa One: lembrete de prazo. «{{1}}» deve ser declarado antes de {{2}}. Confirma a data oficial junto da administração fiscal.',
     es: 'Sankofa One: recordatorio de plazo. «{{1}}» debe declararse antes del {{2}}. Verifica la fecha oficial con la administración tributaria.',
     ar: 'سانكوفا وان: تذكير بموعد. يجب التصريح بـ«{{1}}» قبل {{2}}. تحقّق من التاريخ الرسمي لدى الإدارة الضريبية.' } },
+  legal_watch: { module: 'MANAGE', label: 'Veille juridique et fiscale', params: 1, ttlHours: 72, body: {
+    fr: 'Sankofa One : nouvelle information de veille pour ton entreprise : « {{1}} ». Lis le résumé et le lien vers le texte officiel dans ton espace Sankofa One.',
+    en: 'Sankofa One: new legal and tax watch update for your company: “{{1}}”. Read the summary and the link to the official text in your Sankofa One space.',
+    pt: 'Sankofa One: nova informação de vigilância para a tua empresa: «{{1}}». Lê o resumo e a ligação para o texto oficial no teu espaço Sankofa One.',
+    es: 'Sankofa One: nueva información de vigilancia para tu empresa: «{{1}}». Lee el resumen y el enlace al texto oficial en tu espacio Sankofa One.',
+    ar: 'سانكوفا وان: معلومة رقابة جديدة لشركتك: «{{1}}». اقرأ الملخّص ورابط النص الرسمي في فضائك على سانكوفا وان.' } },
   followup: { module: 'MANAGE', label: 'Conseils de suivi (J7, J30, J90)', params: 1, ttlHours: 72, body: {
     fr: 'Sankofa One : {{1}}. Un conseil t’attend dans ton espace pour la suite de ton activité.',
     en: 'Sankofa One: {{1}}. A tip for the next step of your business is waiting in your space.',

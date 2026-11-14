@@ -38,6 +38,7 @@ import { Route as ApiPublicEtribcomWebhookRouteImport } from './routes/api/publi
 import { Route as ApiPublicJobsActivityEmailsRouteImport } from './routes/api/public/jobs/activity-emails'
 import { Route as ApiPublicJobsApiWebhooksRouteImport } from './routes/api/public/jobs/api-webhooks'
 import { Route as ApiPublicJobsFiscalCalendarRouteImport } from './routes/api/public/jobs/fiscal-calendar'
+import { Route as ApiPublicJobsLegalWatchRouteImport } from './routes/api/public/jobs/legal-watch'
 import { Route as ApiPublicV1SplatRouteImport } from './routes/api/public/v1/$'
 import { Route as ApiPublicWhatsappWebhookRouteImport } from './routes/api/public/whatsapp/webhook'
 import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
@@ -194,6 +195,11 @@ const ApiPublicJobsFiscalCalendarRoute =
     path: '/api/public/jobs/fiscal-calendar',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicJobsLegalWatchRoute = ApiPublicJobsLegalWatchRouteImport.update({
+  id: '/api/public/jobs/legal-watch',
+  path: '/api/public/jobs/legal-watch',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicV1SplatRoute = ApiPublicV1SplatRouteImport.update({
   id: '/api/public/v1/$',
   path: '/api/public/v1/$',
@@ -252,6 +258,7 @@ export interface FileRoutesByFullPath {
   '/api/public/jobs/activity-emails': typeof ApiPublicJobsActivityEmailsRoute
   '/api/public/jobs/api-webhooks': typeof ApiPublicJobsApiWebhooksRoute
   '/api/public/jobs/fiscal-calendar': typeof ApiPublicJobsFiscalCalendarRoute
+  '/api/public/jobs/legal-watch': typeof ApiPublicJobsLegalWatchRoute
   '/api/public/v1/$': typeof ApiPublicV1SplatRoute
   '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
@@ -288,6 +295,7 @@ export interface FileRoutesByTo {
   '/api/public/jobs/activity-emails': typeof ApiPublicJobsActivityEmailsRoute
   '/api/public/jobs/api-webhooks': typeof ApiPublicJobsApiWebhooksRoute
   '/api/public/jobs/fiscal-calendar': typeof ApiPublicJobsFiscalCalendarRoute
+  '/api/public/jobs/legal-watch': typeof ApiPublicJobsLegalWatchRoute
   '/api/public/v1/$': typeof ApiPublicV1SplatRoute
   '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
@@ -325,6 +333,7 @@ export interface FileRoutesById {
   '/api/public/jobs/activity-emails': typeof ApiPublicJobsActivityEmailsRoute
   '/api/public/jobs/api-webhooks': typeof ApiPublicJobsApiWebhooksRoute
   '/api/public/jobs/fiscal-calendar': typeof ApiPublicJobsFiscalCalendarRoute
+  '/api/public/jobs/legal-watch': typeof ApiPublicJobsLegalWatchRoute
   '/api/public/v1/$': typeof ApiPublicV1SplatRoute
   '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
@@ -363,6 +372,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/activity-emails'
     | '/api/public/jobs/api-webhooks'
     | '/api/public/jobs/fiscal-calendar'
+    | '/api/public/jobs/legal-watch'
     | '/api/public/v1/$'
     | '/api/public/whatsapp/webhook'
     | '/lovable/email/auth/preview'
@@ -399,6 +409,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/activity-emails'
     | '/api/public/jobs/api-webhooks'
     | '/api/public/jobs/fiscal-calendar'
+    | '/api/public/jobs/legal-watch'
     | '/api/public/v1/$'
     | '/api/public/whatsapp/webhook'
     | '/lovable/email/auth/preview'
@@ -435,6 +446,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/activity-emails'
     | '/api/public/jobs/api-webhooks'
     | '/api/public/jobs/fiscal-calendar'
+    | '/api/public/jobs/legal-watch'
     | '/api/public/v1/$'
     | '/api/public/whatsapp/webhook'
     | '/lovable/email/auth/preview'
@@ -472,6 +484,7 @@ export interface RootRouteChildren {
   ApiPublicJobsActivityEmailsRoute: typeof ApiPublicJobsActivityEmailsRoute
   ApiPublicJobsApiWebhooksRoute: typeof ApiPublicJobsApiWebhooksRoute
   ApiPublicJobsFiscalCalendarRoute: typeof ApiPublicJobsFiscalCalendarRoute
+  ApiPublicJobsLegalWatchRoute: typeof ApiPublicJobsLegalWatchRoute
   ApiPublicV1SplatRoute: typeof ApiPublicV1SplatRoute
   ApiPublicWhatsappWebhookRoute: typeof ApiPublicWhatsappWebhookRoute
   LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
@@ -684,6 +697,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicJobsFiscalCalendarRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jobs/legal-watch': {
+      id: '/api/public/jobs/legal-watch'
+      path: '/api/public/jobs/legal-watch'
+      fullPath: '/api/public/jobs/legal-watch'
+      preLoaderRoute: typeof ApiPublicJobsLegalWatchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/v1/$': {
       id: '/api/public/v1/$'
       path: '/api/public/v1/$'
@@ -752,6 +772,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicJobsActivityEmailsRoute: ApiPublicJobsActivityEmailsRoute,
   ApiPublicJobsApiWebhooksRoute: ApiPublicJobsApiWebhooksRoute,
   ApiPublicJobsFiscalCalendarRoute: ApiPublicJobsFiscalCalendarRoute,
+  ApiPublicJobsLegalWatchRoute: ApiPublicJobsLegalWatchRoute,
   ApiPublicV1SplatRoute: ApiPublicV1SplatRoute,
   ApiPublicWhatsappWebhookRoute: ApiPublicWhatsappWebhookRoute,
   LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,
