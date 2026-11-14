@@ -126,6 +126,19 @@ export function docxRules(key: CepiciFormKey, v: FormValues): Rule[] {
     { when: /^La somme correspondante à l’ensemble des souscriptions/, blanks: [v.cash ? v.capitalFigure : undefined] },
     { when: /^Fait\s+à\s+A\s/, sub: [[/à\s+A\s+(?:…|\.){2,}[.…]*/, v.ville ? `à ${v.ville}` : undefined]] },
   ];
+  if (key === 'PV_DEPOT_SSP' || key === 'PV_DEPOT_NOTARIE') {
+    // Only the applicant's part: PV and RCCM numbers, dates and the clerk's signature stay with the greffe.
+    // The 2019 template years are brought to the current year of filing.
+    const year = new Date().getUTCFullYear();
+    return [
+      { when: /^PV DE DEPOT N°|^N°RCCM N°/, sub: [[/2019/g, String(year)]] },
+      { when: /^\s*L’an deux mille dix-neuf/, sub: [[/deux mille dix-neuf/, frenchNumber(year)]] },
+      { when: /^-?Monsieur\/Madame\/Mademoiselle/, blanks: [v.nomComplet, v.denomination, ''], sub: [[/Gérant\/associé\/mandataire/, v.qualite]] },
+      { when: /^-?Maître .*Mandataire de la Société/, blanks: [undefined, v.denomination] },
+      { when: /statuts .*de la Société/, blanks: [v.denomination, v.capitalFigure, v.adresse] },
+      { when: /Souscription et de versement de la société dénommée/, blanks: [v.denomination] },
+    ];
+  }
   // Statuts types SARL / SARLU (sous seing privé).
   return [
     { when: /\(indiquer la dénomination \)/, blanks: [v.denomination], sub: [[/\s*\(indiquer la dénomination \)/, v.denomination ? ' »' : undefined]] },

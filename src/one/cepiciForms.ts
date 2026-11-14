@@ -1,10 +1,12 @@
 // Formulaires officiels CEPICI remplis automatiquement (Côte d’Ivoire). Navigateur et serveur.
 // Chaque référence OFF-xxx de la bibliothèque est rattachée au fichier officiel embarqué côté serveur ;
-// les listes de pièces et les PV de dépôt (dressés par le greffe) restent des liens vers l’original.
+// les listes de pièces restent des liens vers l’original ; dans les PV de dépôt, seule la partie du requérant est remplie
+// (numéros de PV et de RCCM, date et signature du greffier restent au greffe).
 import { LIBRARY_ROUTES } from './cepiciLibrary';
 
 export type CepiciFormKey = 'DSH' | 'FU_PP' | 'FU_PM' | 'LISTE_DIRIGEANT' | 'DSV'
-  | 'STATUTS_SARLU_NUMERAIRE' | 'STATUTS_SARLU_NATURE' | 'STATUTS_SARLU_MIXTE' | 'STATUTS_SARL_NUMERAIRE' | 'STATUTS_SARL_NATURE' | 'STATUTS_SARL_MIXTE';
+  | 'STATUTS_SARLU_NUMERAIRE' | 'STATUTS_SARLU_NATURE' | 'STATUTS_SARLU_MIXTE' | 'STATUTS_SARL_NUMERAIRE' | 'STATUTS_SARL_NATURE' | 'STATUTS_SARL_MIXTE'
+  | 'PV_DEPOT_SSP' | 'PV_DEPOT_NOTARIE';
 
 export const CEPICI_FORM_LABEL: Record<CepiciFormKey, string> = {
   DSH: 'Déclaration sur l’honneur',
@@ -18,6 +20,8 @@ export const CEPICI_FORM_LABEL: Record<CepiciFormKey, string> = {
   STATUTS_SARL_NUMERAIRE: 'Statuts types SARL pluripersonnelle — apports en numéraire',
   STATUTS_SARL_NATURE: 'Statuts types SARL pluripersonnelle — apports en nature',
   STATUTS_SARL_MIXTE: 'Statuts types SARL pluripersonnelle — apports mixtes',
+  PV_DEPOT_SSP: 'Procès-verbal de dépôt — acte sous seing privé (partie du requérant)',
+  PV_DEPOT_NOTARIE: 'Procès-verbal de dépôt — acte notarié (partie du requérant)',
 };
 
 /** Référence officielle de la bibliothèque → formulaire officiel rempli automatiquement. */
@@ -28,6 +32,7 @@ export const OFFICIAL_FILLED: Record<string, CepiciFormKey> = {
   'OFF-013': 'DSV',
   'OFF-016': 'STATUTS_SARLU_NUMERAIRE', 'OFF-017': 'STATUTS_SARLU_NATURE', 'OFF-018': 'STATUTS_SARLU_MIXTE',
   'OFF-019': 'STATUTS_SARL_NUMERAIRE', 'OFF-020': 'STATUTS_SARL_NATURE', 'OFF-021': 'STATUTS_SARL_MIXTE',
+  'OFF-033': 'PV_DEPOT_NOTARIE', 'OFF-035': 'PV_DEPOT_SSP',
 };
 
 /** Sankofa models replaced by the official CEPICI form of the same nature (never produced twice). */
