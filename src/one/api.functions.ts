@@ -22,6 +22,12 @@ export const sankofaApi = createServerFn({ method: 'POST' })
         secondStepMissing(supabaseAdmin, context.userId, sessionId),
       ]);
       if (missing) return { ok: false as const, status: 428, message: 'Confirme d’abord ton code de connexion.' };
+      // Alerte de connexion (nouvel appareil / nouveau pays) : une fois par session, sans jamais bloquer la requête.
+      {
+        const { getRequestHeader } = await import('@tanstack/react-start/server');
+        const { checkLogin } = await import('./loginAlert.server');
+        await checkLogin(supabaseAdmin, context.userId, sessionId, getRequestHeader('user-agent') ?? '', (getRequestHeader('cf-ipcountry') ?? '').toUpperCase() || null);
+      }
       const actor = { id: context.userId, name: profile?.name || email.split('@')[0] || 'Utilisateur', email };
       const result = await createEngine(supabaseAdmin, actor).handle(data.method, data.path, data.body);
       return { ok: true as const, result: result as any };
