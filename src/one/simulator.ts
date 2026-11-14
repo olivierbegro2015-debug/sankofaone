@@ -129,7 +129,7 @@ export const LANGUAGES = [
 ] as const;
 /** Up to five traditional languages most spoken per country (fewer where the country has fewer distinct living languages). */
 export const COUNTRY_LANGUAGES: Record<string, string[]> = {
-  CI: ['dyu', 'sef', 'bet', 'bci', 'any'], SN: ['wo', 'ff', 'srr', 'dyo', 'snk'], ML: ['bm', 'ff', 'snk', 'son', 'tmh'], BF: ['mos', 'dyu', 'ff', 'gux', 'son'],
+  CI: ['dyu', 'emk', 'sef', 'bet', 'bci', 'any'], SN: ['wo', 'ff', 'srr', 'dyo', 'snk'], ML: ['bm', 'ff', 'snk', 'son', 'tmh'], BF: ['mos', 'dyu', 'ff', 'gux', 'son'],
   NE: ['ha', 'dje', 'ff', 'tmh', 'kr'], BJ: ['fon', 'yo', 'bba', 'ddn', 'ff'], TG: ['ee', 'kbp', 'gej', 'kdh', 'ff'], GW: ['pov', 'ff', 'bjt', 'mnk', 'mfv'],
   GN: ['ff', 'emk', 'sus', 'kpe', 'kss'], CM: ['bai', 'ewo', 'ff', 'bas', 'dua'], CD: ['ln', 'sw', 'kg', 'lua', 'zne'], CG: ['ln', 'kg', 'ktu', 'tek', 'vif'],
   CF: ['sg', 'gba', 'bjo', 'zne', 'ff'], TD: ['shu', 'sba', 'kr', 'mde', 'ff'], GA: ['fan', 'mye', 'puu', 'nzb', 'tek'], GQ: ['fan', 'bvb', 'fab', 'fpe', 'bnm'],
