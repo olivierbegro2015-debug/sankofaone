@@ -1787,7 +1787,7 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
       await linkGeneratedDocuments(db, bid, current.id, produced.items);
       await auditMany(bid, [...produced.items.map(doc => ({ action: doc.action, targetId: doc.id })), { action: 'FORMALIZATION_DOCUMENTS_PREPARED', targetId: current.id }]);
       if (produced.jobId) await jobVerifyAndComplete(db, produced.jobId, bid, produced.items.map(i => i.id));
-      await notifyOwners(bid, 'Tes documents sont remplis', `Les documents de « ${current.title} » sont dans ton coffre, prêts à signer électroniquement.`);
+      await notifyOwners(bid, 'Tes documents sont prêts à signer', `Les documents de « ${current.title} » sont remplis et rangés dans ton coffre. Ouvre « Mes dossiers » puis « À signer » pour les signer électroniquement.`, { type: 'documents_ready', params: [current.title], key: `${current.id}:${inputHash.slice(0, 16)}:prepared` });
       return { ready: true, unchanged: false, created: produced.items.length };
     }
     if (b2 && c && ['submit', 'certify', 'sign', 'pay', 'share'].includes(c) && method === 'POST') {
