@@ -263,6 +263,15 @@ async function trackOtpDelivery(db: Db, messageId: string, status: string, error
   if (field) await db.rpc('bump_message_usage', { p_country: ch.country ?? '??', p_provider: 'whatsapp', p_category: 'authentication', p_field: field });
 }
 
+/** A status can arrive before the security-code message id is saved: replays logged statuses once it exists. */
+export async function reconcileOtpStatuses(db: Db, messageId: string): Promise<void> {
+  const { data } = await db.from('whatsapp_events').select('external_id').eq('kind', 'status').like('external_id', `${messageId.replace(/[%_]/g, '')}:%`).limit(10);
+  for (const e of (data ?? []) as { external_id: string }[]) {
+    const status = e.external_id.split(':').pop() ?? '';
+    try { await trackOtpDelivery(db, messageId, status, null); } catch { /* informative only; a later status retries */ }
+  }
+}
+
 /** Processes one verified Meta delivery. Throws on database failures so Meta retries the delivery. */
 export async function processWebhook(db: Db, payload: WebhookPayload): Promise<void> {
   if (payload.object !== 'whatsapp_business_account' || !Array.isArray(payload.entry)) return;
