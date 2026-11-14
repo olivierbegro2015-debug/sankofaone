@@ -60,7 +60,7 @@ const TERMS: Record<string, string[]> = {
   es: ['impuestos comunicado', 'decreto empresas'], ar: ['ضرائب بلاغ', 'مرسوم الشركات'],
 };
 export function searchQueries(scope: WatchScope): string[] {
-  const terms = TERMS[scopeLang(scope)] ?? TERMS['fr']!;
+  const terms = scope === 'OHADA' ? ['acte uniforme', 'actualités journal officiel'] : TERMS[scopeLang(scope)] ?? TERMS['fr']!;
   const sites = officialSuffixes(scope).slice(0, 2);
   return sites.flatMap(site => terms.map(t => `site:${site} ${t}`)).slice(0, 3);
 }
@@ -68,6 +68,12 @@ export function searchQueries(scope: WatchScope): string[] {
 /** Next scope to collect: never checked first, then the oldest check. */
 export function nextScope(lastCollected: Record<string, string | null | undefined>, scopes = watchScopes()): WatchScope {
   return [...scopes].sort((a, b) => (lastCollected[a] ?? '').localeCompare(lastCollected[b] ?? '') || scopes.indexOf(a) - scopes.indexOf(b))[0]!;
+}
+
+/** Reads the AI triage answer: indexes of the results worth reading in full (unknown indexes dropped). */
+export function parseTriage(raw: unknown, count: number): number[] {
+  try { const m = String(raw ?? '').match(/\{[\s\S]*\}/); const o = m ? JSON.parse(m[0]) : {}; const keep = Array.isArray(o.keep) ? o.keep : [];
+    return [...new Set(keep.map(Number).filter((n: number) => Number.isInteger(n) && n >= 0 && n < count))] as number[]; } catch { return []; }
 }
 
 export interface AiDecision { relevant: boolean; confidence: number; category: WatchCategory; title: string; summaryFr: string; summaryLocal: string; actionFr: string; actionLocal: string; legalForms: string[]; publishedOn: string | null; reason: string }

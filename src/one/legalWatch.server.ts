@@ -4,7 +4,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { LEGAL_FORMS } from './simulator';
 import { COUNTRIES } from './countries';
-import { WATCH_NOTICE, WATCH_RULES_VERSION, concerns, hostName, isOfficialUrl, nextScope, normalizeUrl, parseDecision, scopeLang, scopeName, searchQueries, sendDecision, watchScopes, type WatchScope } from './legalWatch';
+import { WATCH_NOTICE, WATCH_RULES_VERSION, concerns, hostName, isOfficialUrl, nextScope, normalizeUrl, parseDecision, parseTriage, scopeLang, scopeName, searchQueries, sendDecision, watchScopes, type WatchScope } from './legalWatch';
 import { languageName } from './simulator';
 
 type Db = SupabaseClient<any>;
@@ -27,21 +27,55 @@ async function firecrawl(path: string, body: unknown): Promise<Row> {
   return res.json();
 }
 
-/** Collects new official publications for one scope (search restricted to official sites, past week). */
+/** Runs Sankofa One IA once; GatewayError 402/403/429 pause the watch. */
+async function ai(instructions: string, input: string, maxTokens: number): Promise<string> {
+  const { generateResponse, GatewayError } = await import('@lovable.dev/ai-gateway');
+  try {
+    const res = await generateResponse({ model: WATCH_MODEL, instructions, input: [{ role: 'user' as const, content: input }], max_output_tokens: maxTokens }, { signal: AbortSignal.timeout(30_000), maxRetries: 1 });
+    return res.output.flatMap(o => o.type === 'message' ? o.content : []).map(c => c.type === 'output_text' ? c.text : '').join('').trim();
+  } catch (e) {
+    const status = e instanceof GatewayError ? e.httpStatus : null;
+    if (status === 402 || status === 403) throw new Pause(`IA arrêtée (crédits ou accès, ${status})`);
+    if (status === 429) throw new Pause('IA ralentie (trop de demandes)');
+    throw Object.assign(new Error(`AI_${status ?? 'ERR'}`), { code: `AI_${status ?? 'ERR'}` });
+  }
+}
+
+const TRIAGE = (scope: WatchScope) => `Tu es Sankofa One IA, veille juridique et fiscale pour les entreprises (${scopeName(scope)}). Voici des résultats trouvés sur des sites officiels.
+Garde seulement ceux qui annoncent probablement une information NOUVELLE qui change quelque chose pour les entreprises (impôt, taxe, taux, échéance, prorogation, formalité, loi, décret, arrêté, acte uniforme OHADA, douane, droit du travail).
+Écarte : actualité institutionnelle, nomination, visite, séminaire, concours, formation de fonctionnaires, statistiques, pages d'accueil génériques.
+Réponds avec UN objet JSON : {"keep":[indices]}`;
+
+/** Collects new official publications for one scope (search restricted to official sites, past week), then the AI triages them. */
 async function collect(db: Db, scope: WatchScope): Promise<number> {
-  let found = 0; let lastError: string | null = null;
+  let lastError: string | null = null;
+  const fresh: Row[] = [];
   for (const query of searchQueries(scope)) {
     try {
       const r = await firecrawl('/search', { query, limit: LIMITS.perSearch, tbs: 'qdr:w' });
       for (const w of (r?.data?.web ?? []) as Row[]) {
         const url = String(w.url ?? '');
         if (!isOfficialUrl(scope, url)) continue;
-        const row = { country: scope, url: url.slice(0, 1000), url_hash: await sha256(normalizeUrl(url)), host: hostName(url), found_title: String(w.title ?? '').slice(0, 300), found_snippet: String(w.description ?? '').slice(0, 600) };
-        const { data, error } = await db.from('legal_watch_items').upsert(row, { onConflict: 'url_hash', ignoreDuplicates: true }).select('id');
-        if (error) throw new Error(`watch insert ${error.code}`);
-        found += (data ?? []).length;
+        const hash = await sha256(normalizeUrl(url));
+        if (fresh.some(f => f.url_hash === hash)) continue;
+        fresh.push({ country: scope, url: url.slice(0, 1000), url_hash: hash, host: hostName(url), found_title: String(w.title ?? '').slice(0, 300), found_snippet: String(w.description ?? '').slice(0, 600) });
       }
     } catch (e) { if (e instanceof Pause) throw e; lastError = (e as Error).message.slice(0, 300); }
+  }
+  let found = 0;
+  if (fresh.length) {
+    const { data: known } = await db.from('legal_watch_items').select('url_hash').in('url_hash', fresh.map(f => f.url_hash));
+    const seen = new Set(((known ?? []) as Row[]).map(k => k.url_hash));
+    const todo = fresh.filter(f => !seen.has(f.url_hash));
+    if (todo.length) {
+      let keep: number[] = todo.map((_, i) => i);
+      try { keep = parseTriage(await ai(TRIAGE(scope), todo.map((t, i) => `${i}. ${t.found_title} — ${t.found_snippet} (${t.host})`).join('\n'), 400), todo.length); }
+      catch (e) { if (e instanceof Pause) throw e; lastError = (e as Error).message; }
+      const rows = todo.map((t, i) => keep.includes(i) ? t : { ...t, status: 'IGNORED', decision_reason: 'Tri de l’IA : sans effet direct pour les entreprises', ai_model: WATCH_MODEL, rules_version: WATCH_RULES_VERSION });
+      const { data, error } = await db.from('legal_watch_items').upsert(rows, { onConflict: 'url_hash', ignoreDuplicates: true }).select('id, status');
+      if (error) throw new Error(`watch insert ${error.code}`);
+      found = ((data ?? []) as Row[]).filter(r => r.status === 'COLLECTED').length;
+    }
   }
   await db.from('legal_watch_countries').upsert({ country: scope, last_collected_at: new Date().toISOString(), last_found: found, last_error: lastError, updated_at: new Date().toISOString() });
   return found;
@@ -63,17 +97,12 @@ async function classify(db: Db, item: Row): Promise<string> {
     page = String(r?.data?.markdown ?? '').slice(0, LIMITS.pageChars);
   } catch (e) { if (e instanceof Pause) { await db.from('legal_watch_items').update({ status: 'COLLECTED' }).eq('id', item.id); throw e; } }
   if (page.length < 200) page = `${item.found_title}\n${item.found_snippet}\n${page}`;
-  const { generateResponse, GatewayError } = await import('@lovable.dev/ai-gateway');
   let text = '';
-  try {
-    const res = await generateResponse({ model: WATCH_MODEL, instructions: PROMPT(scope, lang), input: [{ role: 'user' as const, content: `URL : ${item.url}\nTitre trouvé : ${item.found_title}\n\n${page}` }], max_output_tokens: 1200 }, { signal: AbortSignal.timeout(30_000), maxRetries: 1 });
-    text = res.output.flatMap(o => o.type === 'message' ? o.content : []).map(c => c.type === 'output_text' ? c.text : '').join('').trim();
-  } catch (e) {
-    const status = e instanceof GatewayError ? e.httpStatus : null;
+  try { text = await ai(PROMPT(scope, lang), `URL : ${item.url}\nTitre trouvé : ${item.found_title}\n\n${page}`, 1200); }
+  catch (e) {
     const back = item.attempts + 1 >= LIMITS.attempts ? 'FAILED' : 'COLLECTED';
-    await db.from('legal_watch_items').update({ status: back, error_code: `AI_${status ?? 'ERR'}`, updated_at: new Date().toISOString() }).eq('id', item.id);
-    if (status === 402 || status === 403) throw new Pause(`IA arrêtée (crédits ou accès, ${status})`);
-    if (status === 429) throw new Pause('IA ralentie (trop de demandes)');
+    await db.from('legal_watch_items').update({ status: e instanceof Pause ? 'COLLECTED' : back, error_code: e instanceof Pause ? 'PAUSED' : (e as { code?: string }).code ?? 'AI_ERR', updated_at: new Date().toISOString() }).eq('id', item.id);
+    if (e instanceof Pause) throw e;
     return back;
   }
   const d = parseDecision(text, FORM_CODES);

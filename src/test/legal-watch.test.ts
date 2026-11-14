@@ -42,3 +42,11 @@ describe('automatic legal & tax watch rules', () => {
     expect(normalizeUrl('https://www.dgi.gouv.ci/a/?utm_source=x#top')).toBe(normalizeUrl('http://dgi.gouv.ci/a'));
   });
 });
+
+describe('AI triage answer', () => {
+  it('keeps only valid result indexes', async () => {
+    const { parseTriage } = await import('../one/legalWatch');
+    expect(parseTriage('{"keep":[0,2,2,9,"1"]}', 3)).toEqual([0, 2, 1]);
+    expect(parseTriage('n/a', 3)).toEqual([]);
+  });
+});
