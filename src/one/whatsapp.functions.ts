@@ -38,11 +38,15 @@ export const whatsappAdminDiagnostics = createServerFn({ method: 'POST' })
     const { collectWhatsappFacts } = await import('./whatsapp.server');
     const { waChecklist, waConnected } = await import('./whatsappReadiness');
     const { publicBaseUrl } = await import('./publicUrl');
-    const facts = await collectWhatsappFacts(db);
+    const { processPendingDeliveries } = await import('./whatsappInbox.server');
+    const recovered = await processPendingDeliveries(db, { limit: 20, budgetMs: 4000 }); // admin visit also drains unfinished deliveries
+    const [facts, pending] = await Promise.all([collectWhatsappFacts(db), db.from('whatsapp_webhook_events').select('delivery_id', { count: 'exact', head: true }).is('processed_at', null)]);
     const { data: own } = await db.from('whatsapp_contacts').select('wa_id,last_inbound_at,opted_out_at').eq('user_id', context.userId).maybeSingle();
     return {
       checkedAt: new Date().toISOString(),
       connected: waConnected(facts),
+      mode: facts.mode,
+      inbox: { pending: pending.count ?? 0, recovered: recovered.processed },
       webhookUrl: `${publicBaseUrl()}/api/public/whatsapp/webhook`,
       checks: waChecklist(facts),
       secrets: facts.secrets,
