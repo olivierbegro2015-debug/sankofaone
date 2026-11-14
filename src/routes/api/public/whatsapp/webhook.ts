@@ -1,7 +1,9 @@
 import { createFileRoute } from '@tanstack/react-router';
 
-// Meta WhatsApp Business Cloud API webhook.
-// GET: subscription check (hub.verify_token). POST: X-Hub-Signature-256 verified on the raw body before any processing.
+// WhatsApp Business deliveries. Two signed sources share this path:
+// - the Lovable WhatsApp Business connection (X-Lovable-Delivery / X-Lovable-Event, verified with WHATSAPP_API_KEY);
+// - direct Meta Cloud API (GET subscription check with hub.verify_token; POST X-Hub-Signature-256 on the raw body).
+// Every verified delivery is stored in the inbox before processing; 200 only after durable storage and processing.
 export const Route = createFileRoute('/api/public/whatsapp/webhook')({
   server: {
     handlers: {
@@ -17,25 +19,51 @@ export const Route = createFileRoute('/api/public/whatsapp/webhook')({
         return new Response(challenge, { status: 200, headers: { 'Content-Type': 'text/plain' } });
       },
       POST: async ({ request }) => {
-        const { verifyMetaSignature, processWebhook, MAX_WEBHOOK_BYTES } = await import('@/one/whatsapp.server');
-        const secret = process.env['WHATSAPP_APP_SECRET'];
-        if (!secret) return new Response('Not configured', { status: 503 });
-        const declared = Number(request.headers.get('content-length') ?? '0');
-        if (declared > MAX_WEBHOOK_BYTES) return new Response('Payload too large', { status: 413 });
-        const raw = new Uint8Array(await request.arrayBuffer());
-        if (raw.byteLength > MAX_WEBHOOK_BYTES) return new Response('Payload too large', { status: 413 });
-        if (!(await verifyMetaSignature(raw, request.headers.get('x-hub-signature-256'), secret))) return new Response('Invalid signature', { status: 401 });
-        let payload: unknown;
-        try { payload = JSON.parse(new TextDecoder().decode(raw)); } catch { return new Response('Bad request', { status: 400 }); }
+        const { receiveDelivery, processPendingDeliveries, validInboxHeaders, INBOX_MAX_BYTES } = await import('@/one/whatsappInbox.server');
+        const deliveryHeader = request.headers.get('x-lovable-delivery');
+        let deliveryId: string; let event: string; let payload: unknown; let source: 'gateway' | 'meta';
+
+        if (deliveryHeader !== null) {
+          // Lovable WhatsApp Business connection
+          const secret = process.env['WHATSAPP_API_KEY'];
+          if (!secret) return new Response('Not configured', { status: 503 });
+          const eventHeader = request.headers.get('x-lovable-event');
+          if (!validInboxHeaders(deliveryHeader, eventHeader)) return new Response('Bad request', { status: 400 });
+          const { verifyWebhookRequest, WebhookError } = await import('@lovable.dev/webhooks-js');
+          try {
+            ({ payload } = await verifyWebhookRequest({ req: request, secret, maxBodyBytes: INBOX_MAX_BYTES }));
+          } catch (e) {
+            if (e instanceof WebhookError && e.code === 'body_too_large') return new Response('Payload too large', { status: 413 });
+            if (e instanceof WebhookError && (e.code === 'invalid_json' || e.code === 'invalid_payload')) return new Response('Bad request', { status: 400 });
+            return new Response('Invalid signature', { status: 401 });
+          }
+          deliveryId = deliveryHeader; event = eventHeader!; source = 'gateway';
+        } else {
+          // Direct Meta Cloud API
+          const { verifyMetaSignature, sha256Hex, MAX_WEBHOOK_BYTES } = await import('@/one/whatsapp.server');
+          const secret = process.env['WHATSAPP_APP_SECRET'];
+          if (!secret) return new Response('Not configured', { status: 503 });
+          const declared = Number(request.headers.get('content-length') ?? '0');
+          if (declared > MAX_WEBHOOK_BYTES) return new Response('Payload too large', { status: 413 });
+          const raw = new Uint8Array(await request.arrayBuffer());
+          if (raw.byteLength > MAX_WEBHOOK_BYTES) return new Response('Payload too large', { status: 413 });
+          if (!(await verifyMetaSignature(raw, request.headers.get('x-hub-signature-256'), secret))) return new Response('Invalid signature', { status: 401 });
+          const text = new TextDecoder().decode(raw);
+          try { payload = JSON.parse(text); } catch { return new Response('Bad request', { status: 400 }); }
+          deliveryId = `meta:${await sha256Hex(text)}`; event = 'meta.webhook'; source = 'meta';
+        }
         if (!payload || typeof payload !== 'object') return new Response('Bad request', { status: 400 });
+
+        const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
         try {
-          const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
-          await processWebhook(supabaseAdmin, payload as Parameters<typeof processWebhook>[1]);
-          return new Response('EVENT_RECEIVED', { status: 200 });
+          await receiveDelivery(supabaseAdmin, deliveryId, event, payload, source);
         } catch (error) {
           console.error('whatsapp webhook processing failed', error instanceof Error ? error.message : 'unknown');
           return new Response('Retry later', { status: 500 });
         }
+        // Bounded catch-up of earlier unfinished deliveries (never blocks this acknowledgement on failure).
+        try { await processPendingDeliveries(supabaseAdmin, { exclude: deliveryId, budgetMs: 1500 }); } catch { /* retried later */ }
+        return new Response('EVENT_RECEIVED', { status: 200 });
       },
     },
   },
