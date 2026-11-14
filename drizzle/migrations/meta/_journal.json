@@ -330,6 +330,13 @@
       "when": 1794684049261,
       "tag": "0046_partner_travel_requests",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1794684079391,
+      "tag": "0047_dioula_voice_corpus",
+      "breakpoints": true
     }
   ]
 }

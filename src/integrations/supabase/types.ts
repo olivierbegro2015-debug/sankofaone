@@ -1841,6 +1841,144 @@ export type Database = {
         }
         Relationships: []
       }
+      native_voice_corpus_clips: {
+        Row: {
+          age_bracket: string
+          contributor_ref: string
+          corpus_version: string
+          created_at: string
+          down_votes: number
+          duration_ms: number | null
+          id: string
+          imported_by: string
+          imported_by_name: string
+          lang: string
+          licence: string
+          mime: string
+          sentence: string
+          sha256: string
+          size_bytes: number
+          source: string
+          source_path: string
+          source_sentence_id: string
+          storage_path: string
+          up_votes: number
+        }
+        Insert: {
+          age_bracket: string
+          contributor_ref: string
+          corpus_version: string
+          created_at?: string
+          down_votes: number
+          duration_ms?: number | null
+          id?: string
+          imported_by: string
+          imported_by_name?: string
+          lang: string
+          licence: string
+          mime: string
+          sentence: string
+          sha256: string
+          size_bytes: number
+          source: string
+          source_path: string
+          source_sentence_id: string
+          storage_path: string
+          up_votes: number
+        }
+        Update: {
+          age_bracket?: string
+          contributor_ref?: string
+          corpus_version?: string
+          created_at?: string
+          down_votes?: number
+          duration_ms?: number | null
+          id?: string
+          imported_by?: string
+          imported_by_name?: string
+          lang?: string
+          licence?: string
+          mime?: string
+          sentence?: string
+          sha256?: string
+          size_bytes?: number
+          source?: string
+          source_path?: string
+          source_sentence_id?: string
+          storage_path?: string
+          up_votes?: number
+        }
+        Relationships: []
+      }
+      native_voice_corpus_reviews: {
+        Row: {
+          audio_matches_text: boolean
+          clip_id: string
+          comment: string
+          created_at: string
+          decision: string
+          dialect: string
+          id: string
+          intent: string | null
+          native_declared: boolean
+          phrase_id: string | null
+          reviewed_by: string
+          reviewed_by_name: string
+          reviewer_profile: string
+          role: string | null
+          translation_fr: string | null
+        }
+        Insert: {
+          audio_matches_text: boolean
+          clip_id: string
+          comment: string
+          created_at?: string
+          decision: string
+          dialect?: string
+          id?: string
+          intent?: string | null
+          native_declared: boolean
+          phrase_id?: string | null
+          reviewed_by: string
+          reviewed_by_name?: string
+          reviewer_profile: string
+          role?: string | null
+          translation_fr?: string | null
+        }
+        Update: {
+          audio_matches_text?: boolean
+          clip_id?: string
+          comment?: string
+          created_at?: string
+          decision?: string
+          dialect?: string
+          id?: string
+          intent?: string | null
+          native_declared?: boolean
+          phrase_id?: string | null
+          reviewed_by?: string
+          reviewed_by_name?: string
+          reviewer_profile?: string
+          role?: string | null
+          translation_fr?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "native_voice_corpus_reviews_clip_id_fkey"
+            columns: ["clip_id"]
+            isOneToOne: false
+            referencedRelation: "native_voice_corpus_clips"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "native_voice_corpus_reviews_phrase_id_fkey"
+            columns: ["phrase_id"]
+            isOneToOne: false
+            referencedRelation: "native_voice_phrases"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       native_voice_events: {
         Row: {
           action: string
@@ -1900,6 +2038,7 @@ export type Database = {
           retired_at: string | null
           revision: number
           role: string
+          source_clip_id: string | null
           transcription: string
           translation_fr: string
           updated_at: string
@@ -1923,6 +2062,7 @@ export type Database = {
           retired_at?: string | null
           revision?: number
           role: string
+          source_clip_id?: string | null
           transcription: string
           translation_fr: string
           updated_at?: string
@@ -1946,6 +2086,7 @@ export type Database = {
           retired_at?: string | null
           revision?: number
           role?: string
+          source_clip_id?: string | null
           transcription?: string
           translation_fr?: string
           updated_at?: string
@@ -1956,6 +2097,13 @@ export type Database = {
             columns: ["published_recording_id"]
             isOneToOne: false
             referencedRelation: "native_voice_recordings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "native_voice_phrases_source_clip_id_fkey"
+            columns: ["source_clip_id"]
+            isOneToOne: false
+            referencedRelation: "native_voice_corpus_clips"
             referencedColumns: ["id"]
           },
         ]
@@ -1974,6 +2122,7 @@ export type Database = {
           sha256: string
           size_bytes: number
           source: string
+          source_clip_id: string | null
           speaker_id: string
           storage_path: string
           uploaded_by: string
@@ -1992,6 +2141,7 @@ export type Database = {
           sha256: string
           size_bytes: number
           source: string
+          source_clip_id?: string | null
           speaker_id: string
           storage_path: string
           uploaded_by: string
@@ -2010,6 +2160,7 @@ export type Database = {
           sha256?: string
           size_bytes?: number
           source?: string
+          source_clip_id?: string | null
           speaker_id?: string
           storage_path?: string
           uploaded_by?: string
@@ -2021,6 +2172,13 @@ export type Database = {
             columns: ["phrase_id"]
             isOneToOne: false
             referencedRelation: "native_voice_phrases"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "native_voice_recordings_source_clip_id_fkey"
+            columns: ["source_clip_id"]
+            isOneToOne: false
+            referencedRelation: "native_voice_corpus_clips"
             referencedColumns: ["id"]
           },
           {
@@ -2046,6 +2204,7 @@ export type Database = {
           consent_training: boolean
           consent_version: string
           consent_whatsapp: boolean
+          corpus_contributor_ref: string | null
           country: string
           created_at: string
           dialect: string
@@ -2076,6 +2235,7 @@ export type Database = {
           consent_training: boolean
           consent_version: string
           consent_whatsapp: boolean
+          corpus_contributor_ref?: string | null
           country?: string
           created_at?: string
           dialect?: string
@@ -2106,6 +2266,7 @@ export type Database = {
           consent_training?: boolean
           consent_version?: string
           consent_whatsapp?: boolean
+          corpus_contributor_ref?: string | null
           country?: string
           created_at?: string
           dialect?: string
