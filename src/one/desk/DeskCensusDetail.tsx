@@ -16,6 +16,7 @@ import { DESK_FORM_LABELS } from '../agencyDesk';
 import { ABANDON_REASONS, CHANNELS, NEEDS, PATH_LABELS, SECTORS, SITUATIONS, revenueBandLabel, type OrientationPath, type RevenueBand, type Situation } from './census';
 import { FLOW, flowLabel } from './flow';
 import { reached } from './stats';
+import { RISKS } from './followup';
 import { countryPack } from '../countries';
 import type { UiLang } from '../i18n';
 import type { DocumentItem, RecordItem, Workspace } from '../types';
@@ -52,6 +53,7 @@ export function DeskCensusDetail({ id, organization, lang, onBack }: { id: strin
     </div>
     <Flow d={d} />
     {error && <p role="alert" className="gd-error">{error}</p>}
+    {d.risks.length > 0 && <section className="c5-panel" role="status"><p className="gd-note"><AlertTriangle size={14} /> {L('À surveiller')} : {d.risks.map(r => L(RISKS[r])).join(' ; ')}.</p></section>}
     {d.blockers.length > 0 && <section className="c5-panel"><p className="gd-note"><AlertTriangle size={14} /> {L('Avant le dépôt')} : {d.blockers.map(b => L(b === 'SIGNATURE' ? 'faire signer les actes et envoyer le scan' : 'enregistrer le paiement de la part de l’entrepreneur')).join(' ; ')}.</p></section>}
 
     <Orientation d={d} act={act} busy={busy} />
@@ -62,6 +64,7 @@ export function DeskCensusDetail({ id, organization, lang, onBack }: { id: strin
     {d.dossier && !d.can.review && d.dossier.recordStatus === 'IN_REVIEW' && <section className="c5-panel"><p className="gd-note"><Scale size={14} /> {L('Le dossier attend le contrôle juridique d’un contrôleur du guichet (jamais celui qui l’a préparé).')}</p></section>}
     {d.charges.length > 0 && <Charges d={d} organization={organization} act={act} busy={busy} />}
     {d.can.holder && <AdminFeedback d={d} act={act} busy={busy} />}
+    {d.followup.length > 0 && <Followup d={d} act={act} busy={busy} />}
     {(d.can.supervise || d.can.holder) && <Supervision d={d} act={act} busy={busy} />}
     <Facts d={d} />
     {d.events.length > 0 && <details className="c5-panel"><summary className="c5-panel-title"><History size={16} /> {L('Journal du dossier')} ({d.events.length})</summary>
@@ -75,7 +78,7 @@ const EVENT_LABELS: Record<string, string> = {
   CENSUS_CREATED: 'Recensement', BACKFILLED: 'Repris dans le suivi', STATUS: 'Nouvelle étape', DIAGNOSED: 'Situation confirmée', ORIENTED: 'Parcours choisi', DOSSIER_OPENED: 'Dossier ouvert',
   ASSIGNED: 'Dossier confié', LEGAL_REVIEW_APPROVED: 'Contrôle juridique : validé', LEGAL_REVIEW_RETURNED: 'Contrôle juridique : renvoyé', PAYMENT_RECORDED: 'Paiement enregistré',
   ADMIN_PROCESSING: 'En traitement à l’administration', COMPLEMENT_REQUESTED: 'Complément demandé', COMPLEMENT_SENT: 'Complément envoyé', OFFICIAL_REFUSAL_RECORDED: 'Refus officiel enregistré',
-  DOCUMENTS_DELIVERED: 'Documents remis', FOLLOWUP_STARTED: 'Accompagnement commencé', ABANDONED: 'Dossier arrêté', RESUMED: 'Dossier repris', MARKED_DUPLICATE: 'Marqué comme doublon', DUPLICATE_CLEARED: 'Pas un doublon', AGENCY_SETTLED: 'Part de l’agence réglée',
+  DOCUMENTS_DELIVERED: 'Documents remis', FOLLOWUP_STARTED: 'Accompagnement commencé', FOLLOWUP_DONE: 'Rendez-vous de suivi noté', ABANDONED: 'Dossier arrêté', RESUMED: 'Dossier repris', MARKED_DUPLICATE: 'Marqué comme doublon', DUPLICATE_CLEARED: 'Pas un doublon', AGENCY_SETTLED: 'Part de l’agence réglée',
 };
 
 function Flow({ d }: { d: Detail }) {
@@ -262,6 +265,23 @@ function AdminFeedback({ d, act, busy }: { d: Detail; act: Act; busy: boolean })
     </>}
     {has('followup') && <div className="c5-actions"><button type="button" className="c5-btn" disabled={busy} onClick={() => void act('followup')}>{L('Commencer l’accompagnement de 12 mois')}</button></div>}
     <p className="gd-note">{L('Ces retours servent au suivi. Seule la preuve officielle, vérifiée, confirme l’immatriculation.')}</p>
+  </Panel>;
+}
+
+function Followup({ d, act, busy }: { d: Detail; act: Act; busy: boolean }) {
+  const [step, setStep] = useState('');
+  const [note, setNote] = useState('');
+  const canNote = (d.can.holder || d.can.supervise) && d.status === 'ACCOMPAGNEMENT_ACTIF' && !d.abandonedAt;
+  const open = d.followup.filter(f => !f.doneAt && f.state !== 'UPCOMING');
+  const STATE: Record<string, string> = { DONE: 'Fait', LATE: 'En retard', DUE: 'À faire maintenant', UPCOMING: 'Plus tard' };
+  return <Panel title="Accompagnement sur 12 mois">
+    <ul className="gd-docs">{d.followup.map(f => <li key={f.id}><span><strong>{L(f.label)}</strong><small style={{ display: 'block' }}>{L(f.hint)}</small></span><small className={f.state === 'LATE' ? 'gd-error' : ''}>{L(STATE[f.state] ?? f.state)} · {day(f.doneAt ?? f.dueAt)}</small></li>)}</ul>
+    {canNote && open.length > 0 && <form className="gd-inline" onSubmit={(e: FormEvent) => { e.preventDefault(); void act('followup-check', { step, note }).then(ok => { if (ok) { setStep(''); setNote(''); } }); }}>
+      <label className="c5-field">{L('Rendez-vous')}<select className="c5-input" value={step} onChange={e => setStep(e.target.value)}><option value="">{L('Choisis')}</option>{open.map(f => <option key={f.id} value={f.id}>{L(f.label)}</option>)}</select></label>
+      <label className="c5-field">{L('Ce que vous avez vu ensemble')}<input className="c5-input" maxLength={1500} value={note} onChange={e => setNote(e.target.value)} /></label>
+      <button className="c5-btn small" type="submit" disabled={busy || !step}>{L('Noter le rendez-vous')}</button>
+    </form>}
+    <p className="gd-note">{L('L’accompagnement ne crée aucun abonnement : l’entrepreneur choisit lui-même s’il veut en prendre un.')}</p>
   </Panel>;
 }
 

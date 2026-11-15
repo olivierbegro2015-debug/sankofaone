@@ -13,7 +13,7 @@ import { orientationFor } from '@/one/desk/census';
 import type { CensusDetail, DeskProfile } from '@/one/desk/types';
 
 const profile: DeskProfile = { role: 'INTAKE_AGENT', roleLabel: 'Agent de recensement', isHead: false, unit: null, actions: ['census.create', 'dossier.hold'], scope: 'OWN', desk: { organization: 'GUDE-PME', country: 'CI', profession: 'gude_pme', name: 'Koffi' } };
-const item = { id: 'c1', reference: 'REC-CI-26000001', name: 'Maman Awa', usualName: 'Maman Awa', commune: 'Adjamé', city: 'Abidjan', sector: 'COMMERCE', trade: 'Vente de pagnes', status: 'RECENSE' as const, statusAt: '2026-11-15T10:00:00Z', abandoned: false, duplicateOf: null, duplicateSuspects: 0, agentName: 'Koffi', mine: true, regionId: null, siteId: null, campaignId: null, createdAt: '2026-11-15T10:00:00Z', late: false };
+const item = { id: 'c1', reference: 'REC-CI-26000001', name: 'Maman Awa', usualName: 'Maman Awa', commune: 'Adjamé', city: 'Abidjan', sector: 'COMMERCE', trade: 'Vente de pagnes', status: 'RECENSE' as const, statusAt: '2026-11-15T10:00:00Z', abandoned: false, duplicateOf: null, duplicateSuspects: 0, agentName: 'Koffi', mine: true, regionId: null, siteId: null, campaignId: null, createdAt: '2026-11-15T10:00:00Z', late: false, risks: [] as never[] };
 
 beforeEach(() => request.mockReset());
 
@@ -57,7 +57,7 @@ describe('écrans du guichet', () => {
       orientation: orientationFor('INFORMAL', {}, { code: 'CI', ohada: true, authority: 'CEPICI' }), instructionAt: null, complementRequestedAt: null, complementNote: null, complementResolvedAt: null, refusalAt: null, refusalNote: null,
       deliveredAt: null, followupStartedAt: null, abandonedAt: null, abandonReason: null, milestones: {}, blockers: [], country: 'CI',
       dossier: { id: 'd1', businessId: 'b1', recordId: 'r1', recordStatus: 'IN_REVIEW', signedScanAt: null, claimedAt: null, handoverExpiresAt: null, reviewNote: null, reviewType: null },
-      charges: [{ id: 'ch1', type: 'SERVICE', label: 'Honoraires Sankofa One', payer: 'AGENCY', amount: 20_000, status: 'DUE', receiptReference: null, settlementReference: null, paidAt: null, tariffVersion: 1 }],
+      followup: [], charges: [{ id: 'ch1', type: 'SERVICE', label: 'Honoraires Sankofa One', payer: 'AGENCY', amount: 20_000, status: 'DUE', receiptReference: null, settlementReference: null, paidAt: null, tariffVersion: 1 }],
       can: { holder: false, supervise: false, review: true, pay: false, actions: [] }, events: [],
     };
     request.mockImplementation((path?: string, opts?: { method?: string; body?: string }) => {

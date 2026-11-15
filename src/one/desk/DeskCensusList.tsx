@@ -6,6 +6,7 @@ import { L } from '../appI18n';
 import { C5Head } from '../v5/Shell';
 import { FLOW, flowLabel } from './flow';
 import { SECTORS } from './census';
+import { RISKS } from './followup';
 import { errorText, saveCsv, type CensusPage, type DeskProfile, type UnitRow } from './types';
 
 type Filters = { q: string; status: string; regionId: string; siteId: string; campaignId: string; sector: string; abandoned: boolean; duplicates: boolean };
@@ -68,6 +69,7 @@ export function DeskCensusList({ profile, units, onOpen, onNew }: { profile: Des
         <div><strong>{i.name} <small>· {i.reference}</small></strong><small>{i.trade} · {i.commune} · {i.city}{profile.scope !== 'OWN' && i.agentName ? ` · ${L('Agent')} : ${i.agentName}` : ''}{i.siteId ? ` · ${unitName(i.siteId)}` : ''}</small></div>
         <span style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
           {i.late && <span className="c5-badge warm"><AlertTriangle size={12} /> {L('En retard')}</span>}
+          {i.risks.length > 0 && <span className="c5-badge warm" title={i.risks.map(r => L(RISKS[r])).join(' · ')}><AlertTriangle size={12} /> {L('Risque')} : {L(RISKS[i.risks[0]!])}{i.risks.length > 1 ? ` +${i.risks.length - 1}` : ''}</span>}
           {i.duplicateSuspects > 0 && !i.duplicateOf && <span className="c5-badge warm">{L('Doublon possible')}</span>}
           {i.duplicateOf && <span className="c5-badge">{L('Doublon')}</span>}
           {i.abandoned && <span className="c5-badge">{L('Arrêté')}</span>}
