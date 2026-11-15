@@ -3,7 +3,7 @@
 // and handed over; the head (direction nationale) manages organisation, access and the proposed fee grid.
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { reportLoadError } from './loadError';
-import { ArrowLeft, BarChart3, Building2, Check, ClipboardList, Copy, Download, FileSignature, FileUp, History, LoaderCircle, MessageCircle, ShieldCheck, Upload, UserCog, UserMinus, UserPlus, Users, Wallet } from 'lucide-react';
+import { ArrowLeft, BarChart3, Building2, Check, ClipboardList, CloudUpload, Copy, Download, FileSignature, FileUp, History, LoaderCircle, MessageCircle, ShieldCheck, Upload, UserCog, UserMinus, UserPlus, Users, Wallet } from 'lucide-react';
 import { request } from './api';
 import { L } from './appI18n';
 import { C5Head, C5Shell } from './v5/Shell';
@@ -20,6 +20,9 @@ import { DeskDashboard } from './desk/DeskDashboard';
 import { DeskOrganization } from './desk/DeskOrganization';
 import { DeskTariffs } from './desk/DeskTariffs';
 import { DeskImport } from './desk/DeskImport';
+import { DeskOfflineDrafts } from './desk/DeskOfflineDrafts';
+import { deskKeyOf, type CensusDraft } from './desk/offlineCensus';
+import { censusDraftCount } from './offlineVault';
 import type { UiLang } from './i18n';
 import type { DocumentItem, Session } from './types';
 import './agencyDesk.css';
@@ -33,7 +36,7 @@ export type Dossier = {
 };
 type Agent = { id: string; name: string; email: string; role: InstitutionRole; unitId: string | null; status: DeskAgentStatus; invitedAt: string | null; inviteExpiresAt: string | null; acceptedAt: string | null; createdAt: string; removedAt: string | null; removedReason: string | null; openDossiers: number };
 type AgentEvent = { id: string; agentName: string; action: string; reason: string | null; reassigned: number; by: 'HEAD' | 'AGENT'; createdAt: string; details?: { role?: string; from?: string } | null };
-type Tab = 'dashboard' | 'dossiers' | 'new' | 'import' | 'organization' | 'tariffs' | 'agents' | 'convention';
+type Tab = 'dashboard' | 'dossiers' | 'new' | 'import' | 'organization' | 'tariffs' | 'agents' | 'convention' | 'offline';
 
 const day = (iso: string | null) => iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
 const toB64 = (f: File) => readFileBase64(f, L('Impossible d’ouvrir ce fichier.'));
@@ -46,6 +49,16 @@ export function AgencyDeskApp({ session, lang, setLang, onLogout }: { session: S
   const [tab, setTab] = useState<Tab>('dossiers');
   const [openId, setOpenId] = useState<string | null>(null);
   const [formKey, setFormKey] = useState(0);
+  // Mode agent hors connexion : recensements gardés chiffrés sur ce téléphone (rien n'apparaît tant qu'il n'y en a pas).
+  const [kept, setKept] = useState(0);
+  const [draft, setDraft] = useState<CensusDraft | null>(null);
+  const userId = session.user.id;
+  useEffect(() => {
+    let live = true;
+    const count = () => { void censusDraftCount(userId).then(n => { if (live) setKept(n); }); };
+    count(); window.addEventListener('one:vault', count);
+    return () => { live = false; window.removeEventListener('one:vault', count); };
+  }, [userId]);
   const loadUnits = useCallback(async () => { try { setUnits(await request<UnitRow[]>('/v2/desk/units', { fresh: true })); } catch (e) { reportLoadError(e); } }, []);
   const load = useCallback(async () => {
     try { const p = await request<DeskProfile>('/v2/desk/profile', { fresh: true }); setProfile(p); setError(''); setTab(t => t === 'dossiers' && p.actions.includes('stats.view') && p.scope !== 'OWN' ? 'dashboard' : t); await loadUnits(); }
@@ -56,7 +69,10 @@ export function AgencyDeskApp({ session, lang, setLang, onLogout }: { session: S
   const desk = profile?.desk;
   const country = desk?.country ?? session.businesses[0]?.country ?? 'CI';
   const can = (a: DeskAction) => profile?.actions.includes(a) ?? false;
-  const goTab = (t: Tab) => { setTab(t); setOpenId(null); if (t === 'new') setFormKey(k => k + 1); window.scrollTo({ top: 0 }); };
+  const goTab = (t: Tab) => { setTab(t); setOpenId(null); setDraft(null); if (t === 'new') setFormKey(k => k + 1); window.scrollTo({ top: 0 }); };
+  const resume = (d: CensusDraft) => { setDraft(d); setTab('new'); setOpenId(null); setFormKey(k => k + 1); window.scrollTo({ top: 0 }); };
+  const deskKey = desk ? deskKeyOf(desk) : '';
+  const offline = desk && can('census.create') ? { userId, deskKey, onDrafts: () => goTab('offline') } : undefined;
   const openCensus = (id: string) => { setOpenId(id); window.scrollTo({ top: 0 }); };
   const navItems: { id: Tab; label: string; icon: typeof Users; show: boolean }[] = [
     { id: 'dashboard', label: 'Tableau de bord', icon: BarChart3, show: can('stats.view') },
@@ -66,6 +82,7 @@ export function AgencyDeskApp({ session, lang, setLang, onLogout }: { session: S
     { id: 'tariffs', label: 'Frais du guichet', icon: Wallet, show: head || can('payment.record') || profile?.role === 'AUDITOR' },
     { id: 'agents', label: 'Mes agents', icon: Users, show: head },
     { id: 'convention', label: 'Ma convention', icon: FileSignature, show: head },
+    { id: 'offline', label: 'À envoyer', icon: CloudUpload, show: kept > 0 && Boolean(offline) },
   ];
   const nav = <div className="gd-nav">
     {desk && <p className="gd-org"><strong>{desk.organization}</strong>{L(PROFESSION_LABELS[desk.profession] ?? desk.profession)} · {countryName(desk.country)}<br />{L(profile?.roleLabel ?? '')}{profile?.unit ? ` · ${profile.unit.name}` : ''} · {desk.name}</p>}
@@ -75,9 +92,11 @@ export function AgencyDeskApp({ session, lang, setLang, onLogout }: { session: S
   return <C5Shell appClass="one-app" active="partner" country={country} onNav={() => goTab('dossiers')} lang={lang} setLang={setLang} signedIn onLogout={onLogout} deskNav={nav}>
     <div className="gd">
       {error && <p role="alert" className="gd-error">{error}</p>}
+      {offline && kept > 0 && tab !== 'offline' && !openId && <p role="status" className="gd-ok gd-kept"><CloudUpload size={16} />{kept} {L('recensement(s) gardé(s) sur ce téléphone, pas encore envoyé(s).')} <button type="button" className="c5-btn secondary small" onClick={() => goTab('offline')}>{L('Voir et envoyer')}</button></p>}
       {!profile ? !error && <p role="status"><LoaderCircle className="animate-spin" size={18} /> {L('Chargement du guichet…')}</p>
         : openId ? <DeskCensusDetail key={openId} id={openId} organization={profile.desk.organization} lang={lang} onBack={() => setOpenId(null)} />
-        : tab === 'new' && can('census.create') ? <DeskCensusForm key={formKey} country={country} organization={profile.desk.organization} agentName={profile.desk.name} campaigns={units.filter(u => u.kind === 'CAMPAIGN' && u.active)} onDone={() => goTab('dossiers')} onAgain={() => setFormKey(k => k + 1)} onOpen={openCensus} />
+        : tab === 'new' && can('census.create') ? <DeskCensusForm key={formKey} country={country} organization={profile.desk.organization} agentName={profile.desk.name} campaigns={units.filter(u => u.kind === 'CAMPAIGN' && u.active)} onDone={() => goTab('dossiers')} onAgain={() => { setDraft(null); setFormKey(k => k + 1); }} onOpen={openCensus} offline={offline} draft={draft} />
+        : tab === 'offline' && offline ? <DeskOfflineDrafts userId={userId} deskKey={deskKey} onResume={resume} onOpen={openCensus} />
         : tab === 'dashboard' && can('stats.view') ? <DeskDashboard profile={profile} units={units} />
         : tab === 'import' && can('census.create') && can('dossier.assign') ? <DeskImport campaigns={units.filter(u => u.kind === 'CAMPAIGN' && u.active)} />
         : tab === 'organization' ? <DeskOrganization profile={profile} units={units} onChanged={loadUnits} />
