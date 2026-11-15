@@ -1057,6 +1057,147 @@ export type Database = {
         }
         Relationships: []
       }
+      desk_agents: {
+        Row: {
+          active: boolean
+          added_by: string
+          application_id: string
+          created_at: string
+          deactivated_at: string | null
+          email: string
+          id: string
+          name: string
+          user_id: string
+        }
+        Insert: {
+          active?: boolean
+          added_by: string
+          application_id: string
+          created_at?: string
+          deactivated_at?: string | null
+          email?: string
+          id?: string
+          name?: string
+          user_id: string
+        }
+        Update: {
+          active?: boolean
+          added_by?: string
+          application_id?: string
+          created_at?: string
+          deactivated_at?: string | null
+          email?: string
+          id?: string
+          name?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "desk_agents_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "partner_applications"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      desk_dossiers: {
+        Row: {
+          agent_user_id: string
+          application_id: string
+          business_id: string
+          claimed_at: string | null
+          claimed_by: string | null
+          created_at: string
+          first_name: string
+          handover_attempts: number
+          handover_expires_at: string | null
+          handover_token_hash: string | null
+          id: string
+          last_name: string
+          paid_amount: number | null
+          paid_at: string | null
+          paper_mandate_confirmed_at: string
+          payment_recorded_by: string | null
+          phone: string | null
+          receipt_reference: string | null
+          signed_scan_document_id: string | null
+          signed_scan_recorded_at: string | null
+          signed_scan_recorded_by: string | null
+          updated_at: string
+        }
+        Insert: {
+          agent_user_id: string
+          application_id: string
+          business_id: string
+          claimed_at?: string | null
+          claimed_by?: string | null
+          created_at?: string
+          first_name: string
+          handover_attempts?: number
+          handover_expires_at?: string | null
+          handover_token_hash?: string | null
+          id?: string
+          last_name: string
+          paid_amount?: number | null
+          paid_at?: string | null
+          paper_mandate_confirmed_at: string
+          payment_recorded_by?: string | null
+          phone?: string | null
+          receipt_reference?: string | null
+          signed_scan_document_id?: string | null
+          signed_scan_recorded_at?: string | null
+          signed_scan_recorded_by?: string | null
+          updated_at?: string
+        }
+        Update: {
+          agent_user_id?: string
+          application_id?: string
+          business_id?: string
+          claimed_at?: string | null
+          claimed_by?: string | null
+          created_at?: string
+          first_name?: string
+          handover_attempts?: number
+          handover_expires_at?: string | null
+          handover_token_hash?: string | null
+          id?: string
+          last_name?: string
+          paid_amount?: number | null
+          paid_at?: string | null
+          paper_mandate_confirmed_at?: string
+          payment_recorded_by?: string | null
+          phone?: string | null
+          receipt_reference?: string | null
+          signed_scan_document_id?: string | null
+          signed_scan_recorded_at?: string | null
+          signed_scan_recorded_by?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "desk_dossiers_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "partner_applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "desk_dossiers_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: true
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "desk_dossiers_signed_scan_document_id_fkey"
+            columns: ["signed_scan_document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       document_correction_decisions: {
         Row: {
           business_id: string
@@ -4483,6 +4624,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      agency_desk_role: { Args: { _user: string }; Returns: string }
       apply_user_consent: {
         Args: {
           _email: string
