@@ -76,6 +76,7 @@ import { journeyStep } from './v5/express';
 import { TRACK_BADGE } from './v5/track';
 import { aiLabel } from './djeliPersona';
 import { ActivityStatusBadge, NextActionPanel, TrustPassport } from './HomeGuidance';
+import { FinanceTrajectory } from './Trajectoire';
 import type { NextAction } from './guidance';
 import { autoActsCountry } from './nationalLaw';
 import { AdaptiveSpaces } from './v53/experience/AdaptHint';
@@ -377,7 +378,7 @@ export default function OneApp() {
         {space === 'manage' && formed && moduleAllowed(plan ?? null, space) && <TravelRequests key={'tr'+activeId} businessId={business.id} isOwner={business.role === 'OWNER'} />}
         {formed && moduleAllowed(plan ?? null, space) && <details className="c5-advanced" id="c5-advanced" open={advanced} onToggle={e => setAdvanced((e.currentTarget as HTMLDetailsElement).open)}><summary>{L('Détail et outils avancés')}</summary>
           <div className="one-tabs" role="tablist" aria-label={L("Rubriques")}>{tabsForSpace(space).map(t0 => ({ ...t0, label: L(t0.label) })).map(t => <button key={t.kind} role="tab" aria-selected={!ledgerOpen && kindForSpace(space, kind) === t.kind} className={!ledgerOpen && kindForSpace(space, kind) === t.kind ? 'active' : ''} onClick={() => { setKind(t.kind); setLedgerOpen(false); }}>{t.label}<span>{records.filter(r => r.kind === t.kind).length}</span></button>)}{space === 'manage' && <button role="tab" aria-selected={ledgerOpen} className={ledgerOpen ? 'active' : ''} onClick={() => setLedgerOpen(true)}>{L('Comptabilité')}<span>{current.journal?.length || 0}</span></button>}</div>
-          {space === 'grow' && kindForSpace(space, kind) === 'financing' && <Bankability workspace={current} onDocuments={() => go('documents')} />}
+          {space === 'grow' && kindForSpace(space, kind) === 'financing' && <FinanceTrajectory workspace={current} userId={session.user.id} onOpen={t => t === 'create' ? go('create') : t === 'documents' ? go('documents') : t === 'invoices' ? go('manage', 'invoices') : t === 'obligations' ? go('manage', 'obligations') : go('manage')} />}
           {space === 'grow' && kindForSpace(space, kind) === 'financing' && <div id="fp-panel"><FundingPackPanel business={business} userId={session.user.id} onGenerated={() => void refresh()} /></div>}
           {space === 'manage' && !ledgerOpen && kindForSpace(space, kind) === 'obligations' && <><TaxProfileCard business={current.business} documents={current.documents} /><FiscalCalendar workspace={current} /></>}
           {(space === 'manage' || space === 'secure') && !ledgerOpen && kindForSpace(space, kind) === 'obligations' && <LegalWatchPanel business={current.business} />}
@@ -442,30 +443,5 @@ function tabsForSpace(space: Space): { kind: ResourceKind; label: string }[] {
 function kindForSpace(space: Space, selected: ResourceKind): ResourceKind {
   const tabs = tabsForSpace(space);
   return tabs.some(t => t.kind === selected) ? selected : tabs[0]?.kind ?? selected;
-}
-function Bankability({ workspace, onDocuments }: { workspace: Workspace; onDocuments: () => void }) {
-  const categories = ['Identité', 'Juridique', 'Financier', 'Fiscal'];
-  const met = categories.filter(c => workspace.documents.some(d => c === 'Financier' ? ['Financier', 'Financement', 'Comptabilité'].includes(d.category) : d.category === c));
-  const pct = Math.round((met.length / categories.length) * 100);
-  const steps = [
-    { done: Boolean(workspace.business?.name), title: 'Présenter ton activité', sub: 'Profil de l’entreprise renseigné' },
-    { done: met.length === 4, title: 'Réunir les pièces', sub: `${met.length} / 4` },
-    { done: false, title: 'Préparer le dossier de financement', sub: 'Analyse par un professionnel, sans promesse de crédit' },
-  ];
-  return <section className="bk" aria-labelledby="bk-title">
-    <div className="bk-head">
-      <div className="bk-text">
-        <p className="bk-eyebrow">{L('Bankability · préparation du dossier')}</p>
-        <h2 id="bk-title">{L('Rends ton projet plus lisible.')}</h2>
-        <p>{L('Cette liste vérifie seulement que tes papiers sont là. Elle ne juge ni leur valeur ni ta capacité à rembourser.')}</p>
-      </div>
-      <div className="bk-ring" style={{ ['--bk-pct' as string]: `${pct}%` }} role="img" aria-label={`${met.length} / 4 ${L('catégories documentées')}`}>
-        <span><strong>{met.length}</strong>/4</span>
-      </div>
-    </div>
-    <ul className="bk-chips">{categories.map(c => <li key={c} className={met.includes(c) ? 'done' : ''}>{met.includes(c) ? <Check size={14} aria-hidden /> : <span className="bk-dot" aria-hidden />}{L(c)}</li>)}</ul>
-    <ol className="bk-steps">{steps.map((s, i) => <li key={s.title} className={s.done ? 'done' : ''}><b>{s.done ? <Check size={14} aria-hidden /> : i + 1}</b><span><strong>{L(s.title)}</strong><small>{L(s.sub)}</small></span></li>)}</ol>
-    <button type="button" className="bk-action" onClick={onDocuments}>{L('Compléter les pièces')} <ArrowRight size={15} aria-hidden /></button>
-  </section>;
 }
 

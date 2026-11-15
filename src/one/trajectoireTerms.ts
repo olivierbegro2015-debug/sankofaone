@@ -1,6 +1,6 @@
 // Translations for the F10 « Préparer le financement » screen (en, pt, es, ar).
-import { registerTerms } from './appI18n';
-registerTerms({
+import { addTranslations } from './appI18n';
+addTranslations({
   'Préparer le financement': ['Prepare financing', 'Preparar o financiamento', 'Preparar la financiación', 'التحضير للتمويل'],
   'À démarrer': ['To start', 'A começar', 'Por empezar', 'للبدء'],
   'En construction': ['In progress', 'Em construção', 'En construcción', 'قيد الإعداد'],
