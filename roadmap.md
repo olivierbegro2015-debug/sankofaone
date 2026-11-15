@@ -762,3 +762,9 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Remise en ordre, étape 2 : gros fichier du moteur découpé en 7 parties (2 268 → 159 lignes pour le fichier principal), réponses identiques vérifiées
 - [x] Remise en ordre, étape 3 : fonctions en double regroupées (montants en FCFA, empreintes, lecture des fichiers, session, outils Word), affichage identique vérifié par tests et dans l'aperçu
 - [x] Phrase « Le GUDE-PME utilise Sankofa One pour formaliser le secteur informel et les entrepreneurs » sur le guichet de Côte d'Ivoire
+
+## 15 novembre (20 h 04) — Pays autonomes
+- [x] Connexion et inscription sur la page de chaque pays, comme la Côte d'Ivoire (anciens liens renvoyés vers le pays choisi)
+- [x] Côte d'Ivoire : garder « Le GUDE-PME utilise Sankofa One pour préformaliser ou formaliser les entrepreneurs et le secteur informel. »
+- [x] Legalis Africa : cabinet juridique, fiscal et comptable
+- [ ] Publication — attend la validation d'Olivier

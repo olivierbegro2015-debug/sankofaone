@@ -1,4 +1,5 @@
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
+import { loginHref } from './loginLink';
 import { trackUx } from './funnelTrack';
 import ReactMarkdown from 'react-markdown';
 import { useServerFn } from '@tanstack/react-start';
@@ -156,7 +157,7 @@ export function DjeliChat({ ref, preferredLang, country, businessId, embedded }:
     setMsgs(next); setText(''); setBusy(true);
     if (next.filter(m => m.role === 'user').length === 1) trackUx('ux_support_requested', country ? { country } : {});
     try { const r = await ask({ data: { lang: langOverride ?? lang, ...(country ? { country } : {}), ...(businessId ? { businessId } : {}), messages: next.slice(1).slice(-30).map(({ role, content }) => ({ role, content })) } }); setMsgs(m => [...m, { role: 'assistant', content: r.text, sources: r.sources as MsgSource[], notice: r.notice, nativeVoice: r.nativeVoice ?? null }]); if (r.ok) void say(parseDjeliActions(parseDjeliFills(r.text).text).text, r.nativeVoice ?? null); }
-    catch { setMsgs(m => [...m, { role: 'assistant', content: `${c.signIn(aiSpoken)}\n\n[${c.signInCta}](/?mode=signin#acces)` }]); }
+    catch { setMsgs(m => [...m, { role: 'assistant', content: `${c.signIn(aiSpoken)}\n\n[${c.signInCta}](${loginHref(country, 'signin')})` }]); }
     finally { setBusy(false); }
   }
   useImperativeHandle(ref, () => ({ startTopic(topic, mode) {
