@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DIGITAL_DESK, codesByLevel, deskStructures, digitalGapCountries } from '@/one/digitalDesk';
 import { COUNTRIES } from '@/one/countries';
-import { CI_ONLY_MESSAGE, NOT_CI_MESSAGE, deskAgency, partnerDraftErrors } from '@/one/partnerProfessions';
+import { CI_ONLY_MESSAGE, NOT_CI_MESSAGE, deskAgencies, deskAgency, partnerDraftErrors } from '@/one/partnerProfessions';
 
 describe('digital company creation screening', () => {
   it('covers every platform country with an official link', () => {
