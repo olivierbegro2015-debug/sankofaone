@@ -12,7 +12,7 @@
 - [x] Tableau de bord national
 Étape 2 (P1) :
 - [x] Import CSV/Excel par lots avec aperçu, rapport des lignes non importées, reprise et annulation
-- [ ] Mode agent hors connexion (brouillons chiffrés, aucune double création) — prochaine étape
+- [x] Mode agent hors connexion (brouillons chiffrés sur le téléphone, envoi manuel, aucune double création) — 15 nov.
 - [x] Accompagnement sur 12 mois (J+7, mois 1, 3, 6, 12)
 - [x] Relances quotidiennes aux agents (notification + e-mail) ; WhatsApp attend la connexion WhatsApp Business
 - [x] Statistiques par région, site, campagne, secteur et agent

@@ -1,29 +1,37 @@
 // « + Recenser un entrepreneur » : 3 écrans courts (Identifier, Comprendre l'activité, Consentement), sans RCCM ni
 // paiement. Same checks as the engine (census.ts); a replayed sending returns the same census, never a second one.
 import { useMemo, useState, type FormEvent } from 'react';
-import { ArrowLeft, ArrowRight, Check, MessageCircle, Printer, UserPlus } from 'lucide-react';
-import { request } from '../api';
+import { ArrowLeft, ArrowRight, Check, CloudOff, MessageCircle, Printer, Smartphone, UserPlus } from 'lucide-react';
+import { ApiRequestError, request } from '../api';
 import { L } from '../appI18n';
 import { C5Head } from '../v5/Shell';
 import { countryPack } from '../countries';
 import { CHANNELS, NEEDS, REVENUE_BANDS, SECTORS, activityError, consentError, identityError, proposeSituation, revenueBandLabel, SITUATIONS } from './census';
 import { flowLabel } from './flow';
 import { day, errorText, type CensusCreateResult, type CensusItem, type DuplicateCandidate, type UnitRow } from './types';
+import { censusActivity, censusBody, draftName, type CensusActivityForm, type CensusConsentForm, type CensusDraft, type CensusIdentityForm } from './offlineCensus';
+import { deleteCensusDraft, saveCensusDraft } from '../offlineVault';
+import { DeskVaultGate } from './DeskVaultGate';
+
+/** Mode agent hors connexion : proposé seulement quand l'envoi n'a pas pu partir (pas de réseau ou coupure). */
+export type DeskOffline = { userId: string; deskKey: string; onDrafts: () => void };
 
 const LANGS = ['Français', 'Anglais', 'Portugais', 'Arabe', 'Dioula', 'Baoulé', 'Bété', 'Sénoufo', 'Agni', 'Wolof', 'Bambara', 'Mooré', 'Haoussa', 'Lingala', 'Swahili'];
 
-export function DeskCensusForm({ country, organization, agentName, campaigns, onDone, onAgain, onOpen }: { country: string; organization: string; agentName: string; campaigns: UnitRow[]; onDone: () => void; onAgain: () => void; onOpen: (id: string) => void }) {
-  const requestId = useMemo(() => crypto.randomUUID().replace(/-/g, ''), []);
-  const [step, setStep] = useState(1);
-  const [a, setA] = useState({ firstName: '', lastName: '', usualName: '', phone: '', regionLabel: '', city: '', commune: '', district: '', location: '', language: 'Français', channel: 'DESK' });
-  const [b, setB] = useState({ trade: '', sector: '', startedOn: '', existing: true, workers: '1', partners: 'ALONE', revenueBand: '', hasRccm: false, hasDfe: false, otherProof: '', needsLicense: false, need: 'FORMALIZATION' });
-  const [c, setC] = useState({ infoGiven: false, mandate: false, mandateReference: '', campaignId: '' });
-  const [error, setError] = useState('');
+export function DeskCensusForm({ country, organization, agentName, campaigns, onDone, onAgain, onOpen, offline, draft }: { country: string; organization: string; agentName: string; campaigns: UnitRow[]; onDone: () => void; onAgain: () => void; onOpen: (id: string) => void; offline?: DeskOffline | undefined; draft?: CensusDraft | null | undefined }) {
+  const requestId = useMemo(() => draft?.id ?? crypto.randomUUID().replace(/-/g, ''), [draft]);
+  const [step, setStep] = useState(draft ? 3 : 1);
+  const [a, setA] = useState<CensusIdentityForm>(draft?.a ?? { firstName: '', lastName: '', usualName: '', phone: '', regionLabel: '', city: '', commune: '', district: '', location: '', language: 'Français', channel: 'DESK' });
+  const [b, setB] = useState<CensusActivityForm>(draft?.b ?? { trade: '', sector: '', startedOn: '', existing: true, workers: '1', partners: 'ALONE', revenueBand: '', hasRccm: false, hasDfe: false, otherProof: '', needsLicense: false, need: 'FORMALIZATION' });
+  const [c, setC] = useState<CensusConsentForm>(draft?.c ?? { infoGiven: false, mandate: false, mandateReference: '', campaignId: '' });
+  const [error, setError] = useState(draft?.state === 'REJECTED' && draft.message ? draft.message : '');
   const [busy, setBusy] = useState(false);
   const [dups, setDups] = useState<DuplicateCandidate[]>([]);
   const [done, setDone] = useState<CensusItem | null>(null);
+  const [canKeep, setCanKeep] = useState(false);
+  const [kept, setKept] = useState(false);
   const currency = countryPack(country)?.currency ?? 'XOF';
-  const activity = { ...b, workers: Number.parseInt(b.workers, 10), revenueBand: b.revenueBand || undefined };
+  const activity = censusActivity(b);
   const setText = <T extends Record<string, unknown>>(set: (f: (p: T) => T) => void, k: keyof T) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => { const v = e.target.value; set(p => ({ ...p, [k]: v })); };
   const next = (e: FormEvent) => {
     e.preventDefault(); setError('');
@@ -35,14 +43,37 @@ export function DeskCensusForm({ country, organization, agentName, campaigns, on
     setError('');
     const err = consentError(c);
     if (err) { setError(L(err)); return; }
-    setBusy(true);
+    setBusy(true); setCanKeep(false);
     try {
-      const body = { ...a, phone: a.phone.trim() || undefined, ...activity, infoGiven: c.infoGiven, mandate: c.mandate, mandateReference: c.mandateReference, campaignId: c.campaignId || undefined, clientRequestId: requestId, confirmNotDuplicate };
+      const body = censusBody(a, b, c, requestId, confirmNotDuplicate);
       const r = await request<CensusCreateResult>('/v2/desk/census', { method: 'POST', body: JSON.stringify(body) });
-      if (r.created) { setDone(r.created); setDups([]); window.scrollTo({ top: 0 }); } else setDups(r.duplicates);
-    } catch (x) { setError(errorText(x, L('Enregistrement impossible.'))); }
+      if (r.created) {
+        if (draft && offline) await deleteCensusDraft(offline.userId, draft.id).catch(() => undefined); // enregistré : plus rien à garder sur le téléphone
+        setDone(r.created); setDups([]); window.scrollTo({ top: 0 });
+      } else setDups(r.duplicates);
+    } catch (x) {
+      setError(errorText(x, L('Enregistrement impossible.')));
+      if (offline && x instanceof ApiRequestError && (x.code === 'OFFLINE' || x.code === 'UNKNOWN_RESULT')) setCanKeep(true);
+    }
     finally { setBusy(false); }
   }
+  async function keep() {
+    if (!offline) return;
+    setError(''); setBusy(true);
+    try {
+      const at = new Date().toISOString();
+      await saveCensusDraft({ id: requestId, userId: offline.userId, deskKey: offline.deskKey, savedAt: draft?.savedAt ?? at, updatedAt: at, state: 'QUEUED', a, b, c });
+      setKept(true); window.scrollTo({ top: 0 });
+    } catch (x) { setError(errorText(x, L('Impossible de garder ce recensement sur le téléphone.'))); }
+    finally { setBusy(false); }
+  }
+  if (kept && offline) return <>
+    <C5Head eyebrow={L('Guichet numérique')} title={L('Gardé sur ce téléphone')} sub={draftName({ a })} />
+    <section className="c5-panel" style={{ display: 'grid', gap: 10 }}>
+      <p className="gd-ok"><Smartphone size={16} />{draftName({ a })} {L('est gardé sur ce téléphone, chiffré. Il n’est pas encore enregistré au guichet : envoie-le dès que le réseau revient.')}</p>
+      <div className="c5-actions"><button type="button" className="c5-btn" onClick={offline.onDrafts}>{L('Voir les recensements à envoyer')}</button><button type="button" className="c5-btn secondary" onClick={onAgain}>{L('Recenser une autre personne')}</button></div>
+    </section>
+  </>;
   if (done) return <Acknowledgement item={done} organization={organization} agentName={agentName} phone={a.phone} onOpen={() => onOpen(done.id)} onAnother={onAgain} />;
   const proposal = SITUATIONS.find(s => s.id === proposeSituation(activity, Boolean(countryPack(country)?.ohada)));
   return <>
@@ -97,6 +128,11 @@ export function DeskCensusForm({ country, organization, agentName, campaigns, on
         <div className="c5-actions"><button type="button" className="c5-btn" disabled={busy} onClick={() => void save(true)}>{L('Ce n’est pas la même personne : enregistrer')}</button></div>
       </section>}
       {error && <p role="alert" className="gd-error">{error}</p>}
+      {canKeep && offline && <section className="c5-panel" style={{ display: 'grid', gap: 10 }}>
+        <h2 className="c5-panel-title"><CloudOff size={17} /> {L('Pas de réseau ?')}</h2>
+        <p className="gd-note">{L('Garde ce recensement sur ce téléphone, chiffré. Tu l’enverras quand le réseau revient : il ne sera jamais créé deux fois.')}</p>
+        <DeskVaultGate userId={offline.userId}><div className="c5-actions"><button type="button" className="c5-btn" disabled={busy} onClick={() => void keep()}><Smartphone size={16} />{L('Garder sur ce téléphone')}</button></div></DeskVaultGate>
+      </section>}
       <div className="c5-actions"><button type="button" className="c5-btn secondary" onClick={() => setStep(2)}><ArrowLeft size={16} />{L('Retour')}</button>{dups.length === 0 && <button type="button" className="c5-btn" disabled={busy} onClick={() => void save(false)}><UserPlus size={16} />{busy ? L('Enregistrement…') : L('Enregistrer le recensement')}</button>}</div>
     </section>}
   </>;
