@@ -6,6 +6,7 @@ import { L } from '../appI18n';
 import { fcfa } from '../money';
 import { AID_CONDITIONS, AID_CONDITION_LABEL, AID_MODES, AID_MODE_LABEL, TARGET_PUBLICS, TARGET_PUBLIC_LABEL, aidPolicyError, type AidAnswers, type AidCondition, type AidPolicy } from './aid';
 import { day, errorText, type AidUsage, type AidView, type UnitRow } from './types';
+import './aidTerms';
 
 export type AidForm = { mode: AidPolicy['mode']; percent: string; amount: string; places: string; budget: string; funder: string; conditions: AidCondition[]; revenueCap: string; targetPublic: string; youthMaxAge: string };
 export const emptyAid = (): AidForm => ({ mode: 'NONE', percent: '', amount: '', places: '', budget: '', funder: '', conditions: [], revenueCap: '', targetPublic: '', youthMaxAge: '35' });
