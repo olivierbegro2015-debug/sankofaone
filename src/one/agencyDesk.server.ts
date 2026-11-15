@@ -7,7 +7,7 @@ import { notifyUsers } from './notify.server';
 import { roleUnitError } from './desk/roles';
 import {
   DESK_INVITE_DAYS, DESK_AGENT_RULES, deskAgentState, deskInviteError, deskRemovalError,
-  DESK_FEE, DESK_HANDOVER_DAYS, DESK_MAX_HANDOVER_ATTEMPTS, deskEntrepreneurError, deskReceiptError, deskStage, sameIdNumber, type DeskRole,
+  DESK_FEE, DESK_HANDOVER_DAYS, DESK_MAX_HANDOVER_ATTEMPTS, DESK_PAGE_SIZE, deskEntrepreneurError, deskPage, deskRange, deskReceiptError, deskStage, sameIdNumber, type DeskRole,
 } from './agencyDesk';
 
 type Row = any;
