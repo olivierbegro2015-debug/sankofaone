@@ -17,3 +17,39 @@ describe('professions partenaires', () => {
     expect(partnerDraftErrors({ ...d, profession: 'gude_pme', country: 'BF' }, 'cabinet')).toEqual([expect.stringMatching(/GUDE-PME.*Côte d’Ivoire/)]);
   });
 });
+
+describe('catégorie Technologique', () => {
+  it('accepte les 4 métiers technologiques dans tous les pays', async () => {
+    const { TECH_PROFESSIONS } = await import('@/one/partnerProfessions');
+    expect(TECH_PROFESSIONS).toEqual(['editeur_logiciel', 'services_numeriques', 'prestataire_confiance', 'fintech']);
+    for (const p of TECH_PROFESSIONS) for (const country of ['CI', 'SN', 'NG', 'MA']) expect(partnerDraftErrors({ ...d, profession: p, country }, 'cabinet')).toEqual([]);
+  });
+  it('montre l’autorité qui agrée les fintechs selon le pays', async () => {
+    const { professionTitle, registrationHintFor } = await import('@/one/partnerProfessions');
+    expect(professionTitle('fintech', 'SN', 'XOF')).toMatch(/· BCEAO$/);
+    expect(professionTitle('fintech', 'CM', 'XAF')).toMatch(/· COBAC$/);
+    expect(professionTitle('fintech', 'NG', 'NGN')).toMatch(/· Central Bank of Nigeria$/);
+    expect(professionTitle('fintech', 'ZA', 'ZAR')).toBe(PROFESSION_LABELS['fintech']);
+    expect(registrationHintFor('fintech', 'CI', true, 'XOF')).toMatch(/\(BCEAO\)$/);
+  });
+  it('ARTCI seulement pour la signature électronique en Côte d’Ivoire', async () => {
+    const { professionTitle } = await import('@/one/partnerProfessions');
+    expect(professionTitle('prestataire_confiance', 'CI', 'XOF')).toMatch(/· ARTCI$/);
+    expect(professionTitle('prestataire_confiance', 'SN', 'XOF')).not.toMatch(/ARTCI/);
+  });
+  it('demande le RCCM en pays OHADA et le registre du commerce ailleurs', async () => {
+    const { registrationHintFor } = await import('@/one/partnerProfessions');
+    expect(registrationHintFor('editeur_logiciel', 'SN', true, 'XOF')).toBe('Numéro RCCM de l’entreprise');
+    expect(registrationHintFor('services_numeriques', 'GH', false, 'GHS')).toBe('Numéro d’immatriculation de l’entreprise au registre du commerce');
+  });
+  it('la convention contient la clause des partenaires technologiques dans chaque langue', async () => {
+    const { partnerContract } = await import('@/one/partnerContract');
+    const base = { profession: 'fintech', organization: 'Pay SA', registrationNumber: 'EP-1', phone: '+221 70 000 00 00', representative: 'A. Diop', email: 'a@pay.test' };
+    const text = (country: string) => partnerContract({ ...base, country }).sections.map(s => s[1]).join(' ');
+    expect(text('SN')).toMatch(/n’agit ni comme établissement de paiement/);
+    expect(text('GH')).toMatch(/neither as a payment institution/);
+    expect(text('AO')).toMatch(/não atua como instituição de pagamento/);
+    expect(text('EG')).toMatch(/مؤسسة دفع/);
+    expect(text('SN')).not.toMatch(/au bénéfice de ses membres/);
+  });
+});
