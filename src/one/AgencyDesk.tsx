@@ -10,7 +10,7 @@ import { C5Head, C5Shell } from './v5/Shell';
 import { PartnerContractCard } from './PartnerContractCard';
 import { PROFESSION_LABELS } from './partnerProfessions';
 import { countryName } from './countries';
-import { DESK_AGENT_RULES, DESK_HEAD_RULES, DESK_MAX_AGENTS, DESK_REMOVAL_REASONS, deskAgentState, deskInviteError, deskRemovalError, type DeskAgentState, type DeskAgentStatus, type DeskStage } from './agencyDesk';
+import { DESK_AGENT_RULES, DESK_HEAD_RULES, DESK_MAX_AGENTS, DESK_REMOVAL_REASONS, deskAgentState, deskHasMore, deskInviteError, deskRemovalError, type DeskAgentState, type DeskAgentStatus, type DeskStage } from './agencyDesk';
 import { DESK_ROLES, ROLE_HINTS, ROLE_LABELS, ROLE_UNIT, roleUnitError, type DeskAction, type InstitutionRole } from './desk/roles';
 import type { DeskProfile, UnitRow } from './desk/types';
 import { DeskCensusForm } from './desk/DeskCensusForm';
@@ -197,6 +197,8 @@ const reasonLabel = (id: string | null) => L(DESK_REMOVAL_REASONS.find(r => r.id
 function Agents({ organization, units }: { organization: string; units: UnitRow[] }) {
   const [items, setItems] = useState<Agent[] | null>(null);
   const [events, setEvents] = useState<AgentEvent[]>([]);
+  // V6.3 C-06 : the access journal is read page by page from the server.
+  const [eventPage, setEventPage] = useState({ page: 1, total: 0 });
   const [email, setEmail] = useState('');
   const [confirmMember, setConfirmMember] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -209,8 +211,12 @@ function Agents({ organization, units }: { organization: string; units: UnitRow[
   const unitOf = (id: string | null) => units.find(u => u.id === id);
   const load = useCallback(() => {
     request<Agent[]>('/v2/desk/agents', { fresh: true }).then(setItems).catch(e => { setItems([]); setError(message(e, 'Chargement impossible.')); });
-    request<AgentEvent[]>('/v2/desk/agents/events', { fresh: true }).then(setEvents).catch(e => { reportLoadError(e); setEvents([]); });
+    request<EventPage>('/v2/desk/agents/events', { fresh: true, body: JSON.stringify({ page: 1 }) }).then(r => { setEvents(r.items); setEventPage({ page: 1, total: r.total }); }).catch(e => { reportLoadError(e); setEvents([]); });
   }, []);
+  const moreEvents = () => {
+    const page = eventPage.page + 1;
+    request<EventPage>('/v2/desk/agents/events', { fresh: true, body: JSON.stringify({ page }) }).then(r => { setEvents(x => [...x, ...r.items.filter(i => !x.some(y => y.id === i.id))]); setEventPage({ page, total: r.total }); }).catch(reportLoadError);
+  };
   useEffect(load, [load]);
   const now = Date.now();
   const withState = (items ?? []).map(a => ({ ...a, state: deskAgentState({ status: a.status, inviteExpiresAt: a.inviteExpiresAt }, now) }));
@@ -255,9 +261,10 @@ function Agents({ organization, units }: { organization: string; units: UnitRow[
       {past.length > 0 && <details className="c5-panel"><summary className="c5-panel-title">{L('Anciens agents et invitations')} ({past.length})</summary>
         <ul className="gd-list" style={{ marginTop: 10 }}>{past.map(a => <li key={a.id} className="gd-item"><div><strong>{a.name}</strong><small>{a.email} · {L(STATE_LABELS[a.state])}{a.removedAt ? ` ${L('le')} ${day(a.removedAt)}` : ''}{a.removedReason ? ` · ${reasonLabel(a.removedReason)}` : ''}</small></div></li>)}</ul>
       </details>}
-      <details className="c5-panel"><summary className="c5-panel-title"><History size={16} /> {L('Journal des accès')} ({events.length})</summary>
+      <details className="c5-panel"><summary className="c5-panel-title"><History size={16} /> {L('Journal des accès')} ({Math.max(eventPage.total, events.length)})</summary>
         {events.length === 0 ? <p className="gd-note" style={{ marginTop: 10 }}>{L('Rien pour le moment.')}</p>
           : <ul className="gd-docs" style={{ marginTop: 10 }}>{events.map(ev => <li key={ev.id}><span><strong>{L(EVENT_LABELS[ev.action] ?? ev.action)}</strong> · {ev.agentName}{ev.reason ? ` · ${reasonLabel(ev.reason)}` : ''}{ev.action === 'REMOVED' ? ` · ${ev.reassigned} ${L('dossier(s) confié(s)')}` : ''}{ev.action === 'ROLE_CHANGED' && ev.details?.role ? ` · ${L(ROLE_LABELS[ev.details.role as InstitutionRole] ?? ev.details.role)}` : ''}</span><small>{day(ev.createdAt)} · {L(ev.by === 'HEAD' ? 'par toi' : 'par l’agent')}</small></li>)}</ul>}
+        {deskHasMore(eventPage.page, eventPage.total) && <div className="c5-actions" style={{ marginTop: 10 }}><button type="button" className="c5-btn secondary small" onClick={moreEvents}>{L('Afficher plus')}</button></div>}
       </details>
     </>}
   </>;
