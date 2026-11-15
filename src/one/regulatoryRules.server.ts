@@ -54,7 +54,7 @@ export async function listRules(db: Db, actor: RuleActor) {
     run<Row[]>(db.from('regulatory_rule_events').select('rule_id, version_id, action, actor_name, note, created_at').in('rule_id', ids).order('created_at', { ascending: false }).limit(400)),
   ]) : [[], []];
   const day = today();
-  return { today: day, rules: rules.map(r => {
+  return { me: actor.id, today: day, rules: rules.map(r => {
     const vs = versions.filter(v => v.rule_id === r.id).map(toVersion);
     const current = ruleAt(vs, day);
     return { id: r.id, key: r.rule_key, country: r.country, authority: r.authority, category: r.category, legalForm: r.legal_form, title: r.title, createdAt: r.created_at,
