@@ -115,17 +115,39 @@ export function legalCalendar(records: RecordItem[], now = new Date(), horizonDa
 }
 
 // ---- Créances : factures non soldées et ancienneté ----
-export interface Receivable { id: string; title: string; client: string; amount: number; ageDays: number; overdue: boolean }
+export interface Receivable { id: string; title: string; client: string; amount: number; ageDays: number; overdue: boolean; phone: string; email: string }
 export function receivables(records: RecordItem[], now = new Date(), termDays = 30): { items: Receivable[]; total: number; overdueTotal: number } {
   const items = records
     .filter(r => r.kind === 'invoices' && OPEN(r.status) && r.data['paid'] !== true && r.status !== 'PAID')
     .map(r => {
       const ageDays = Math.max(0, Math.floor((now.getTime() - Date.parse(r.createdAt)) / 86_400_000));
       const term = Number(r.data['paymentDays']) > 0 ? Number(r.data['paymentDays']) : termDays;
-      return { id: r.id, title: r.title, client: String(r.data['client'] ?? ''), amount: invoiceAmount(r), ageDays, overdue: ageDays > term };
+      return { id: r.id, title: r.title, client: String(r.data['client'] ?? ''), amount: invoiceAmount(r), ageDays, overdue: ageDays > term, phone: String(r.data['fneClientPhone'] ?? ''), email: String(r.data['fneClientEmail'] ?? '') };
     })
     .sort((a, b) => b.ageDays - a.ageDays);
   return { items, total: items.reduce((s, i) => s + i.amount, 0), overdueTotal: items.filter(i => i.overdue).reduce((s, i) => s + i.amount, 0) };
+}
+
+// ---- Relance d'une facture impayée : message prêt à envoyer par le client lui-même (rien n'est envoyé automatiquement) ----
+/** Fills {client} {title} {amount} {business} in a reminder template. */
+export function reminderText(template: string, vars: { client: string; title: string; amount: string; business: string }): string {
+  return template.replace(/\{(client|title|amount|business)\}/g, (_, k: keyof typeof vars) => vars[k].trim()).replace(/ {2,}/g, ' ').replace(/ ,/g, ',');
+}
+/** International number only (+ or 00 prefix, 8–15 digits); a local number is not guessed. */
+export function waNumber(phone: string): string {
+  const p = phone.trim();
+  if (!/^(\+|00)/.test(p)) return '';
+  const digits = p.replace(/\D/g, '').replace(/^00/, '');
+  return digits.length >= 8 && digits.length <= 15 ? digits : '';
+}
+/** WhatsApp link (to the customer when the number is international, otherwise WhatsApp asks for the contact) and e-mail link. */
+export function reminderLinks(item: Pick<Receivable, 'phone' | 'email'>, text: string, subject: string): { whatsapp: string; email: string | null } {
+  const n = waNumber(item.phone);
+  const mail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(item.email.trim()) ? item.email.trim() : '';
+  return {
+    whatsapp: `https://wa.me/${n}?text=${encodeURIComponent(text)}`,
+    email: mail ? `mailto:${mail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}` : null,
+  };
 }
 
 // ---- Trésorerie : comptes de classe 5 SYSCOHADA (banques, Mobile Money, caisse) ----

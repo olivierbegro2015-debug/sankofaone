@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react';
 import { recordStatusLabel } from './reviewStatus';
 import { ArrowRight, CheckCircle2, ChevronLeft, ChevronRight, Circle, Clock3 } from 'lucide-react';
-import { capTable, deadlines, invoiceAmount, legalCalendar, monthGrid, monthlyRevenue, readinessScore, receivables, treasury } from './insights';
+import { capTable, deadlines, invoiceAmount, legalCalendar, monthGrid, monthlyRevenue, readinessScore, receivables, reminderLinks, reminderText, treasury } from './insights';
+import './v5/plainTerms';
 import { L, appLocale } from './appI18n';
 import { STATUS_LABELS, type Workspace } from './types';
+import type { Receivable } from './insights';
 import './insights.css';
 import { recentMonths, vatDraft } from './taxDrafts';
 import { TaxPortalLinks } from './TaxPortalLinks';
@@ -102,9 +104,17 @@ function ReceivablesCard({ workspace }: { workspace: Workspace }) {
   if (!r.items.length) return null;
   return <div className="ins-card">
     <header><div><h2>{L('À encaisser')}</h2><p>{fmt(r.total)} FCFA · {L('dont en retard')} {fmt(r.overdueTotal)} FCFA</p></div></header>
-    <ul className="ins-invoices">{r.items.slice(0, 5).map(i => <li key={i.id}><Clock3 size={16} /><strong>{i.title}</strong><span>{i.client}</span><b>{fmt(i.amount)} FCFA</b><em className={i.overdue ? 'late' : ''}>{i.overdue ? `${L('Retard')} · ${i.ageDays} ${L('jours')}` : `${i.ageDays} ${L('jours')}`}</em></li>)}</ul>
+    <ul className="ins-invoices">{r.items.slice(0, 5).map(i => <li key={i.id}><Clock3 size={16} /><strong>{i.title}</strong><span>{i.client}</span><b>{fmt(i.amount)} FCFA</b><em className={i.overdue ? 'late' : ''}>{i.overdue ? `${L('Retard')} · ${i.ageDays} ${L('jours')}` : `${i.ageDays} ${L('jours')}`}</em>{i.overdue && <Remind item={i} business={workspace.business.name} />}</li>)}</ul>
   </div>;
 }
+
+/** Relance d'une facture en retard : WhatsApp ou e-mail ouvert avec un message prêt ; c'est le client qui l'envoie. */
+function Remind({ item, business }: { item: Receivable; business: string }) {
+  const text = reminderText(L(REMINDER), { client: item.client, title: item.title, amount: `${fmt(item.amount)} FCFA`, business });
+  const links = reminderLinks(item, text, `${L('Rappel de facture')} · ${item.title}`);
+  return <span className="ins-remind"><a href={links.whatsapp} target="_blank" rel="noopener noreferrer">{L('Relancer sur WhatsApp')}</a>{links.email && <a href={links.email}>{L('Par e-mail')}</a>}</span>;
+}
+const REMINDER = 'Bonjour {client}, petit rappel : la facture « {title} » de {amount} n’est pas encore payée. Merci de la régler dès que possible. {business}';
 
 /** Trésorerie : solde des comptes de classe 5, encaissements attendus et prévision. */
 export function TreasuryCard({ workspace }: { workspace: Workspace }) {
