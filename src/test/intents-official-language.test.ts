@@ -7,7 +7,7 @@ import { INTENTS } from '@/one/intake';
 import { officialLang } from '@/one/simulator';
 
 // « Aujourd’hui, tu veux… » and its three cards (home page and simulator) must appear in each country's official language.
-const BLOCK = ['Aujourd’hui, tu veux…', 'Diagnostic rapide · sans compte', 'Choisis ta situation : la suite s’adapte, sans pièce d’identité ni paiement.', ...INTENTS.flatMap(i => [i.title, i.text])];
+const BLOCK = ['Aujourd’hui, tu veux…', 'Test rapide · sans compte', 'Choisis ta situation. Pas besoin de papiers ni de payer.', ...INTENTS.flatMap(i => [i.title, i.text])];
 const EXPECTED: Record<string, string> = { NG: 'en', KE: 'en', RW: 'en', MU: 'en', SC: 'en', EG: 'ar', MA: 'ar', SO: 'ar', AO: 'pt', CV: 'pt', GW: 'pt', GQ: 'es', CI: 'fr', SN: 'fr', CM: 'fr' };
 
 describe('Aujourd’hui, tu veux… in the official language', () => {

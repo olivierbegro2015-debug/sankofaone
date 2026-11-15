@@ -29,7 +29,7 @@ export function PrecheckPanel({ business, record, documents }: { business: Busin
     } catch (e) { setError(e instanceof Error ? e.message : L('Téléchargement impossible.')); } finally { setBusy(false); }
   }
   return <section className="c5-panel" aria-label={L('Contrôle PreCheck')}>
-    <div className="c5-row"><span><strong>{L('Contrôle du dossier (PreCheck)')}</strong><small>{L('Règles')} {r.version}</small></span><span className={`c5-badge ${tone}`}>{L(STATE_LABEL[r.state])}</span></div>
+    <div className="c5-row"><span><strong>{L('Vérification de ton dossier')}</strong><small>{L('Règles')} {r.version}</small></span><span className={`c5-badge ${tone}`}>{L(STATE_LABEL[r.state])}</span></div>
     <p className="c5-note c5-note-flex"><ShieldCheck size={16} /> {L(PRECHECK_NOTICE)}</p>
     <div className="c5-rows">
       <details open={!fix.length}><summary><CheckCircle2 size={15} /> {L('Éléments satisfaits')} ({r.satisfied.length})</summary><ul>{r.satisfied.map(s => <li key={s}>{L(s)}</li>)}</ul></details>
