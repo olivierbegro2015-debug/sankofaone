@@ -20,7 +20,7 @@ const num = (v: unknown) => clean(v, 20).replace(/^(lot|ilot|îlot)\s*/i, '');
 
 export const readUtilityBill = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => schema.parse(d))
+  .validator((d: unknown) => schema.parse(d))
   .handler(async ({ data, context }) => {
     const { guardAi } = await import('./aiBudget.server');
     const refused = await guardAi(context, 'utility_bill'); if (refused) return { ok: false as const, message: refused };

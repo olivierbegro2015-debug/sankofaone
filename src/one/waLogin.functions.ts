@@ -42,7 +42,7 @@ export const waLoginAvailability = createServerFn({ method: 'POST' }).handler(as
 const startSchema = z.object({ phone: z.string().min(6).max(30), country: z.string().regex(/^[A-Z]{2}$/), lang: z.string().regex(/^[a-z]{2}$/).optional() });
 
 export const waLoginStart = createServerFn({ method: 'POST' })
-  .inputValidator((d: unknown) => startSchema.parse(d))
+  .validator((d: unknown) => startSchema.parse(d))
   .handler(async ({ data }): Promise<{ ok: true; challengeId: string; nonce: string; phone: string; expiresAt: string } | Fail> => {
     const { db, sha256Hex, loadChannelSettings, sentThisMonth, whatsappOtpConfigured, phoneHash, ipHash, otpHash, sendWhatsAppOtp, securityEvent } = await deps();
     const { randomCode } = await import('./sms.server');
@@ -93,7 +93,7 @@ export const waLoginStart = createServerFn({ method: 'POST' })
 const verifySchema = z.object({ challengeId: z.string().uuid(), nonce: z.string().min(20).max(100), code: z.string().max(10) });
 
 export const waLoginVerify = createServerFn({ method: 'POST' })
-  .inputValidator((d: unknown) => verifySchema.parse(d))
+  .validator((d: unknown) => verifySchema.parse(d))
   .handler(async ({ data }): Promise<{ ok: true; status: 'signin'; tokenHash: string } | { ok: true; status: 'new' } | Fail> => {
     const { db, sha256Hex, otpHash, securityEvent } = await deps();
     if (!isOtpCode(data.code.trim())) return fail(`Indique le code à ${OTP_LENGTH} chiffres reçu sur WhatsApp.`);
@@ -123,7 +123,7 @@ const completeSchema = z.object({
 
 /** New number: creates the account after the code was verified (within 10 minutes), then signs in. */
 export const waLoginComplete = createServerFn({ method: 'POST' })
-  .inputValidator((d: unknown) => completeSchema.parse(d))
+  .validator((d: unknown) => completeSchema.parse(d))
   .handler(async ({ data }): Promise<{ ok: true; tokenHash: string } | Fail> => {
     const { db, sha256Hex, securityEvent } = await deps();
     const { PRIVACY_VERSION } = await import('./privacy');
@@ -142,8 +142,15 @@ export const waLoginComplete = createServerFn({ method: 'POST' })
     const { error: idError } = await db.from('wa_identities').insert({ user_id: userId, phone_e164: ch.phone_e164, phone_hash: ch.phone_hash, country: ch.country, last_login_at: new Date().toISOString() });
     if (idError) { await db.auth.admin.deleteUser(userId); return fail('Ce numéro a déjà un compte. Reconnecte-toi avec un nouveau code.'); }
     // The number was proven by the code; the placeholder address is never shown.
-    await db.from('profiles').update({ email: '', phone: ch.phone_e164, phone_verified: true }).eq('id', userId);
-    await db.from('consent_events').insert({ user_id: userId, purpose: 'terms', granted: true, policy_version: PRIVACY_VERSION, source: 'signup' });
+    const { error: pErr } = await db.from('profiles').update({ email: '', phone: ch.phone_e164, phone_verified: true }).eq('id', userId);
+    // No account without the recorded acceptance of the terms: undo everything and let the person retry.
+    const { error: cErr } = pErr ? { error: pErr } : await db.from('consent_events').insert({ user_id: userId, purpose: 'terms', granted: true, policy_version: PRIVACY_VERSION, source: 'signup' });
+    if (pErr || cErr) {
+      console.error('wa signup finish', (pErr ?? cErr)?.code ?? '');
+      await db.from('wa_identities').delete().eq('user_id', userId);
+      await db.auth.admin.deleteUser(userId);
+      return fail('Le compte n’a pas pu être créé. Réessaie dans un instant.');
+    }
     await securityEvent(db, { userId, event: 'wa_signup', result: 'ok', flags: { country: ch.country } });
     const tokenHash = await signInToken(db, userId);
     if (!tokenHash) return fail('Compte créé. Reconnecte-toi avec un nouveau code.');

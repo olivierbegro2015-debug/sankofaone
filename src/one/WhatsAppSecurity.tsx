@@ -1,6 +1,7 @@
 // WhatsApp security code screens: the 6-box code entry, the sign-in step, the « Sécurité » card in
 // Mon compte (activate, change number, deactivate, history, sign out everywhere) and the back-office settings.
 import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react';
+import { reportLoadError } from './loadError';
 import { History, LogOut, MessageCircle, ShieldCheck, Smartphone } from 'lucide-react';
 import logo from '@/assets/sankofa-one-logo-bright.png';
 import { supabase } from '@/integrations/supabase/client';
@@ -110,7 +111,7 @@ export function WhatsAppSecurityCard() {
   const [country, setCountry] = useState('CI');
   const [phone, setPhone] = useState('');
   const [notice, setNotice] = useState('');
-  const load = () => void authSecurityStatus().then(setStatus).catch(() => setStatus(null));
+  const load = () => void authSecurityStatus().then(setStatus).catch(e => { reportLoadError(e); setStatus(null); });
   useEffect(load, []);
   const done = (msg: string) => { setStep('idle'); setPhone(''); setNotice(L(msg)); load(); };
   const wa = status?.whatsapp;

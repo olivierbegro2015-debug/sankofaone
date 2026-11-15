@@ -1,5 +1,6 @@
 // Gérer · Billets d'avion pour une mission, via une agence de voyages partenaire validée du même pays.
 import { useEffect, useState } from 'react';
+import { reportLoadError } from './loadError';
 import { CheckCircle2, LoaderCircle, Plane, XCircle } from 'lucide-react';
 import { request } from './api';
 import { L } from './appI18n';
@@ -22,7 +23,7 @@ export function TravelRequests({ businessId, isOwner }: { businessId: string; is
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const base = `/v2/businesses/${businessId}/travel`;
-  const load = () => request<Travel[]>(base, { fresh: true }).then(setItems).catch(() => setItems([]));
+  const load = () => request<Travel[]>(base, { fresh: true }).then(setItems).catch(e => { reportLoadError(e); setItems([]); });
   useEffect(() => { void load(); }, [businessId]);
   async function submit(e: React.FormEvent) {
     e.preventDefault();

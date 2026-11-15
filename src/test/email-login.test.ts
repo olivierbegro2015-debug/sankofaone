@@ -54,7 +54,7 @@ vi.mock('@tanstack/react-start', () => ({
   createServerFn: () => {
     let validate: (d: unknown) => unknown = d => d;
     const chain = {
-      inputValidator: (v: (d: unknown) => unknown) => { validate = v; return chain; },
+      validator: (v: (d: unknown) => unknown) => { validate = v; return chain; },
       handler: (h: (ctx: { data: unknown }) => unknown) => (opts: { data: unknown }) => h({ data: validate(opts.data) }),
     };
     return chain;

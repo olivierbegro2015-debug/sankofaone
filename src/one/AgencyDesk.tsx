@@ -2,6 +2,7 @@
 // entrepreneur, records the payment made at the desk, fills the dossier, uploads the acts signed on paper and
 // hands the company over once it is created. The head sees every dossier of the agency and manages access.
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { reportLoadError } from './loadError';
 import { ArrowLeft, Check, ClipboardList, Copy, Download, FileSignature, History, LoaderCircle, MessageCircle, Plus, Search, ShieldCheck, Upload, UserMinus, UserPlus, Users } from 'lucide-react';
 import { request } from './api';
 import { L } from './appI18n';
@@ -37,11 +38,12 @@ export function AgencyDeskApp({ session, lang, setLang, onLogout }: { session: S
   const [desk, setDesk] = useState<Desk | null>(null);
   const [fee, setFee] = useState(20_000);
   const [items, setItems] = useState<Dossier[] | null>(null);
+  const [total, setTotal] = useState(0);
   const [error, setError] = useState('');
   const [tab, setTab] = useState<Tab>('dossiers');
   const [openId, setOpenId] = useState<string | null>(null);
   const load = useCallback(async () => {
-    try { const r = await request<{ desk: Desk; fee: number; items: Dossier[] }>('/v2/desk/dossiers', { fresh: true }); setDesk(r.desk); setFee(r.fee); setItems(r.items); setError(''); }
+    try { const r = await request<{ desk: Desk; fee: number; total?: number; items: Dossier[] }>('/v2/desk/dossiers', { fresh: true }); setDesk(r.desk); setFee(r.fee); setItems(r.items); setTotal(r.total ?? r.items.length); setError(''); }
     catch (e) { setError(message(e, 'Chargement impossible.')); setItems([]); }
   }, []);
   useEffect(() => { void load(); }, [load]);
@@ -67,7 +69,7 @@ export function AgencyDeskApp({ session, lang, setLang, onLogout }: { session: S
         : tab === 'new' ? <NewEntrepreneur fee={fee} onCreated={async d => { await load(); setTab('dossiers'); setOpenId(d.id); }} />
         : tab === 'agents' && head ? <Agents organization={desk?.organization ?? ''} />
         : tab === 'convention' && head ? <><C5Head eyebrow={L('Guichet numérique')} title={L('Ma convention')} /><PartnerContractCard /></>
-        : <DossierList items={items} head={head} onOpen={id => { setOpenId(id); window.scrollTo({ top: 0 }); }} onNew={() => goTab('new')} />}
+        : <>{total > items.length && <p className="gd-note" role="status">{L('Tu vois les')} {items.length} {L('dossiers les plus récents sur')} {total}.</p>}<DossierList items={items} head={head} onOpen={id => { setOpenId(id); window.scrollTo({ top: 0 }); }} onNew={() => goTab('new')} /></>}
     </div>
   </C5Shell>;
 }
@@ -286,7 +288,7 @@ function Agents({ organization }: { organization: string }) {
   const [removing, setRemoving] = useState<Agent | null>(null);
   const load = useCallback(() => {
     request<Agent[]>('/v2/desk/agents', { fresh: true }).then(setItems).catch(e => { setItems([]); setError(message(e, 'Chargement impossible.')); });
-    request<AgentEvent[]>('/v2/desk/agents/events', { fresh: true }).then(setEvents).catch(() => setEvents([]));
+    request<AgentEvent[]>('/v2/desk/agents/events', { fresh: true }).then(setEvents).catch(e => { reportLoadError(e); setEvents([]); });
   }, []);
   useEffect(load, [load]);
   const now = Date.now();

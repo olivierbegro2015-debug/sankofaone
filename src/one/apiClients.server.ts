@@ -208,10 +208,11 @@ export async function partnerApi(db: Db, actorId: string, method: string, sub: s
     const { submissionCounts } = await import('./apiSubmissions.server');
     const subs = ids.length ? await submissionCounts(db, ids) : {};
     const since = new Date(Date.now() - 30 * 864e5).toISOString();
-    const calls = ids.length ? await all(db.from('api_request_log').select('client_id, status').in('client_id', ids).gte('created_at', since).limit(5000)) : [];
+    // Exact counts grouped in the database (no silent cap on busy applications).
+    const usage = new Map((ids.length ? await all(db.rpc('api_request_counts', { _clients: ids, _since: since })) : []).map(r => [r.client_id, { calls: Number(r.calls), errors: Number(r.errors) }]));
     const requests = await all(db.from('api_access_requests').select('*').eq('user_id', actorId).order('created_at', { ascending: false }).limit(20));
     return {
-      apps: apps.map(a => ({ ...toClient(a), contactEmail: undefined, grants: grants.filter(g => g.client_id === a.id).length, submissions: (subs as Record<string, unknown>)[a.id] ?? {}, calls30d: calls.filter(c => c.client_id === a.id).length, errors30d: calls.filter(c => c.client_id === a.id && Number(c.status) >= 400).length })),
+      apps: apps.map(a => ({ ...toClient(a), contactEmail: undefined, grants: grants.filter(g => g.client_id === a.id).length, submissions: (subs as Record<string, unknown>)[a.id] ?? {}, calls30d: usage.get(a.id)?.calls ?? 0, errors30d: usage.get(a.id)?.errors ?? 0 })),
       requests: requests.map(shapeReq),
     };
   }

@@ -10,6 +10,7 @@ import { UI_LANGS, isUiLang, type UiLang } from '../i18n';
 import { aiLabel } from '../djeliPersona';
 import { countryTheme } from '../countryTheme';
 import { flagBand } from '../flags';
+import { LoadErrorNotice } from '../loadError';
 import './strings';
 import './homeStrings'; // footer, menu and journey rows are needed on every page, not only the home page
 import './theme.css';
@@ -164,6 +165,7 @@ export function C5Shell({ active, country, onNav, lang, setLang, children, staff
         </>}
       </aside>
       <main id="c5-content" className="c5-main" tabIndex={-1}>
+        <LoadErrorNotice />
         {children}
         {footer}
       </main>

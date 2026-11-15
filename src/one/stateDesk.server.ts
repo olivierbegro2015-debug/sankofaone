@@ -257,7 +257,8 @@ export async function staffStateDesk(ctx: DeskCtx, method: string, parts: string
     const ins = await db.from('state_filings').insert({ id, administration_id: desk.id, business_id: businessId, record_id: record.id, country: biz.country, document_ids: documentIds, transmitted_by: actor.id, transmitted_name: actor.name });
     if (ins.error) {
       // Retour à l'état précédent si le dossier n'a pas pu être créé au guichet.
-      await db.from('records').update({ status: 'APPROVED', data: record.data, updated_at: now() }).eq('id', record.id).eq('status', 'DEPOSIT_REPORTED');
+      const back = await db.from('records').update({ status: 'APPROVED', data: record.data, updated_at: now() }).eq('id', record.id).eq('status', 'DEPOSIT_REPORTED');
+      if (back.error) console.error('state desk rollback failed', record.id, back.error.code);
       fail(500, 'INTERNAL_ERROR', 'La transmission a échoué. Rien n’a été envoyé.');
     }
     await event(ctx, id, 'STAFF', 'TRANSMIT', null, 'RECEIVED', `${documentIds.length} pièce(s)`);

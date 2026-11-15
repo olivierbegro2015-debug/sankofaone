@@ -4694,6 +4694,22 @@ export type Database = {
     }
     Functions: {
       agency_desk_role: { Args: { _user: string }; Returns: string }
+      api_request_counts: {
+        Args: { _clients: string[]; _since: string }
+        Returns: {
+          calls: number
+          client_id: string
+          errors: number
+        }[]
+      }
+      api_submission_counts: {
+        Args: { _clients: string[]; _since: string }
+        Returns: {
+          client_id: string
+          n: number
+          status: string
+        }[]
+      }
       apply_user_consent: {
         Args: {
           _email: string

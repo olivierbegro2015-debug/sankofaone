@@ -11,7 +11,7 @@ SUPPLIES = fournitures, eau, électricité. vatIncluded=true seulement si une TV
 
 export const readReceipt = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => schema.parse(d))
+  .validator((d: unknown) => schema.parse(d))
   .handler(async ({ data, context }) => {
     const { guardAi } = await import('./aiBudget.server');
     const refused = await guardAi(context, 'receipt_ocr'); if (refused) return { ok: false as const, message: refused };

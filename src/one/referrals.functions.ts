@@ -18,7 +18,7 @@ export const myReferral = createServerFn({ method: 'GET' })
 // Link the new account to a referrer's code (once, within a few days of sign-up, never oneself).
 export const claimReferral = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ code: z.string().max(20) }).parse(d))
+  .validator((d: unknown) => z.object({ code: z.string().max(20) }).parse(d))
   .handler(async ({ data, context }) => {
     const code = normalizeCode(data.code);
     if (!isReferralCode(code)) return { ok: false as const, message: 'Code de parrainage invalide.' };

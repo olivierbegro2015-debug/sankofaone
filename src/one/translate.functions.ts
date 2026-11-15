@@ -7,7 +7,7 @@ const LANG_NAMES = { fr: 'français', en: 'anglais', pt: 'portugais', es: 'espag
 // daily budget. Only the server-side list of the country's own texts is translated, never free text.
 const cache = new Map<string, Record<string, string>>();
 export const translateCountryContent = createServerFn({ method: 'POST' })
-  .inputValidator((d: unknown) => z.object({ country: z.string().regex(/^[A-Z]{2}$/), lang: z.enum(['fr', 'en', 'pt', 'es', 'ar']) }).parse(d))
+  .validator((d: unknown) => z.object({ country: z.string().regex(/^[A-Z]{2}$/), lang: z.enum(['fr', 'en', 'pt', 'es', 'ar']) }).parse(d))
   .handler(async ({ data }): Promise<Record<string, string>> => {
     const key = `${data.country}:${data.lang}`;
     const hit = cache.get(key); if (hit) return hit;

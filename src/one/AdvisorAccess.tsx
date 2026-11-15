@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { reportLoadError } from './loadError';
 import { Briefcase, Trash2, UserPlus } from 'lucide-react';
 import { request } from './api';
 import { Button } from '@/components/ui/button';
@@ -12,7 +13,7 @@ export function AdvisorAccess({ businessId }: { businessId: string }) {
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  useEffect(() => { request<Advisor[]>(`/v2/businesses/${businessId}/advisors`).then(setList).catch(() => setList([])); }, [businessId]);
+  useEffect(() => { request<Advisor[]>(`/v2/businesses/${businessId}/advisors`).then(setList).catch(e => { reportLoadError(e); setList([]); }); }, [businessId]);
   async function run(p: Promise<Advisor[]>) { setBusy(true); setError(''); try { setList(await p); setEmail(''); } catch (e) { setError(e instanceof Error ? e.message : 'Action impossible.'); } finally { setBusy(false); } }
   return <div className="aux-panel aux-padded">
     <div className="aux-section-title"><Briefcase size={20} /><h3>Mon expert-comptable partenaire</h3></div>
@@ -29,7 +30,7 @@ export function AdvisorAccess({ businessId }: { businessId: string }) {
 /** Côté partenaire : portefeuille de clients avec les éléments à traiter. */
 export function PartnerPortfolio({ onOpen }: { onOpen: (id: string) => void }) {
   const [clients, setClients] = useState<Client[] | null>(null);
-  useEffect(() => { request<Client[]>('/v2/partner/portfolio').then(setClients).catch(() => setClients([])); }, []);
+  useEffect(() => { request<Client[]>('/v2/partner/portfolio').then(setClients).catch(e => { reportLoadError(e); setClients([]); }); }, []);
   if (!clients) return null;
   return <section className="one-panel pv-box">
     <h3>Mes clients ({clients.length})</h3>

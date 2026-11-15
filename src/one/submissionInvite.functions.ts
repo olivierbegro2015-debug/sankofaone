@@ -6,7 +6,7 @@ import { z } from 'zod';
 const tokenSchema = z.object({ token: z.string().regex(/^[A-Za-z0-9_-]{43}$/) });
 
 export const getSubmissionInvite = createServerFn({ method: 'GET' })
-  .inputValidator((d: unknown) => tokenSchema.parse(d))
+  .validator((d: unknown) => tokenSchema.parse(d))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
     const { previewSubmission } = await import('./apiSubmissions.server');
@@ -14,7 +14,7 @@ export const getSubmissionInvite = createServerFn({ method: 'GET' })
   });
 
 export const refuseSubmissionInvite = createServerFn({ method: 'POST' })
-  .inputValidator((d: unknown) => tokenSchema.parse(d))
+  .validator((d: unknown) => tokenSchema.parse(d))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
     const { refuseSubmission } = await import('./apiSubmissions.server');

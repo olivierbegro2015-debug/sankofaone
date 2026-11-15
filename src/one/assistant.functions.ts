@@ -37,7 +37,7 @@ function countryContext(code?: string) {
 
 export const askAssistant = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => schema.parse(d))
+  .validator((d: unknown) => schema.parse(d))
   .handler(async ({ data, context }) => {
     const { guardAi } = await import('./aiBudget.server');
     const { runDjeliTurn, DJELI_MODEL } = await import('./djeli.server');
@@ -88,7 +88,7 @@ const speechSchema = z.object({ text: z.string().min(1).max(3000), lang: z.enum(
 /** Djeli reads its answer aloud. Returns base64 WAV (PCM is wrapped server-side). */
 export const djeliSpeak = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => speechSchema.parse(d))
+  .validator((d: unknown) => speechSchema.parse(d))
   .handler(async ({ data, context }) => {
     const { guardAi } = await import('./aiBudget.server');
     if (await guardAi(context, 'assistant')) return { ok: false as const, audio: '' };
@@ -131,7 +131,7 @@ export type DjeliUi = Record<(typeof UI_KEYS)[number], string>;
 // Visiteurs : lecture du cache seulement ; une traduction nouvelle (appel IA payant) demande un compte connecté dans sa limite du jour.
 const uiCache = new Map<string, DjeliUi>();
 export const translateDjeliUi = createServerFn({ method: 'POST' })
-  .inputValidator((d: unknown) => z.object({ lang: z.enum(LANG_CODES) }).parse(d))
+  .validator((d: unknown) => z.object({ lang: z.enum(LANG_CODES) }).parse(d))
   .handler(async ({ data }): Promise<DjeliUi | null> => {
     const hit = uiCache.get(data.lang); if (hit) return hit;
     const { DJELI_COMPOSE, DJELI_EXTRA_FR, djeliCopy } = await import('./djeliCopy');

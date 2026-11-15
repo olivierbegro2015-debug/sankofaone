@@ -12,7 +12,7 @@ const sha = async (input: string) => hex(await crypto.subtle.digest('SHA-256', n
 type Answer = { ok: false } | { ok: true; state: Exclude<PassportState, 'ACTIVE'> } | { ok: true; state: 'ACTIVE'; recipient: string; expiresAt: string; passport: PassportView };
 
 export const getBusinessPassport = createServerFn({ method: 'GET' })
-  .inputValidator((d: unknown) => z.object({ token: z.string().regex(/^[0-9a-f]{64}$/) }).parse(d))
+  .validator((d: unknown) => z.object({ token: z.string().regex(/^[0-9a-f]{64}$/) }).parse(d))
   .handler(async ({ data }): Promise<Answer> => {
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
     const db = supabaseAdmin as any;

@@ -699,3 +699,10 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Retrait avec motif et choix de la personne qui reprend les dossiers en cours ; journal des accès non effaçable
 - [x] Règles du responsable affichées sur la page « Mes agents »
 - [ ] Essai avec de vrais comptes GUDE-PME — attend le premier compte d'agence validé
+
+## 15 novembre (15 h 16) — Audit complet
+- [x] Audit (sécurité, erreurs cachées, listes coupées, code mort) et corrections
+- [x] Analyse de sécurité approfondie — aucun problème trouvé
+- [x] Même vérification partout : 22 écrans qui affichaient « rien » après un échec de chargement, inscription WhatsApp, veille juridique, guichet de l'administration
+- [ ] Remise en ordre du code (vérification des types dans 8 fichiers centraux, gros fichier du moteur, petites fonctions en double) — attend l'accord d'Olivier
+- [x] Phrase « Le GUDE-PME utilise Sankofa One pour formaliser le secteur informel et les entrepreneurs » sur le guichet de Côte d'Ivoire

@@ -86,7 +86,7 @@ export const passkeyRegisterOptions = createServerFn({ method: 'POST' })
 /** Step 2: the phone answered; keep its public key. */
 export const passkeyRegisterVerify = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
-  .inputValidator((v: unknown) => verifySchema.parse(bounded(v)))
+  .validator((v: unknown) => verifySchema.parse(bounded(v)))
   .handler(async ({ data, context }) => {
     const d = await (await import('./passkey.server')).passkeyDeps();
     const userId = context.userId;
@@ -118,7 +118,7 @@ export const passkeyRegisterVerify = createServerFn({ method: 'POST' })
 /** Remove a passkey (lost or sold phone). */
 export const passkeyRevoke = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
-  .inputValidator((v: unknown) => z.object({ id: z.string().uuid() }).parse(v))
+  .validator((v: unknown) => z.object({ id: z.string().uuid() }).parse(v))
   .handler(async ({ data, context }) => {
     const d = await (await import('./passkey.server')).passkeyDeps();
     if (await d.secondStepMissing(d.db, context.userId, sessionOf(context.claims))) return fail('Valide d’abord ton code WhatsApp sur cette session.');
@@ -150,7 +150,7 @@ const LOGIN_FAILED = 'Empreinte non reconnue sur Sankofa One. Ajoute-la d’abor
 
 /** Public: check the phone's signature and hand back a one-time sign-in token + second-step grant. */
 export const passkeyLoginVerify = createServerFn({ method: 'POST' })
-  .inputValidator((v: unknown) => verifySchema.parse(bounded(v)))
+  .validator((v: unknown) => verifySchema.parse(bounded(v)))
   .handler(async ({ data }): Promise<{ ok: true; tokenHash: string; grantId: string; grant: string } | Fail> => {
     const d = await (await import('./passkey.server')).passkeyDeps();
     const { data: rows } = await d.db.rpc('consume_passkey_challenge', { _id: data.challengeId, _purpose: 'login' });
@@ -191,7 +191,7 @@ export const passkeyLoginVerify = createServerFn({ method: 'POST' })
 /** The new session claims its passkey grant once: the session counts as having passed its second step. */
 export const passkeyClaimSession = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
-  .inputValidator((v: unknown) => z.object({ grantId: z.string().uuid(), grant: z.string().regex(/^[A-Za-z0-9_-]{43}$/) }).parse(v))
+  .validator((v: unknown) => z.object({ grantId: z.string().uuid(), grant: z.string().regex(/^[A-Za-z0-9_-]{43}$/) }).parse(v))
   .handler(async ({ data, context }) => {
     const d = await (await import('./passkey.server')).passkeyDeps();
     const session = sessionOf(context.claims);

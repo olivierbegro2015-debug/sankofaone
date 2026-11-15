@@ -20,7 +20,7 @@ async function load(token: string) {
 }
 
 export const getSharedDocument = createServerFn({ method: 'GET' })
-  .inputValidator((d: unknown) => tokenSchema.parse(d))
+  .validator((d: unknown) => tokenSchema.parse(d))
   .handler(async ({ data }) => {
     const s = await load(data.token);
     if (!s) return { ok: false as const };
@@ -30,7 +30,7 @@ export const getSharedDocument = createServerFn({ method: 'GET' })
   });
 
 export const downloadSharedDocument = createServerFn({ method: 'POST' })
-  .inputValidator((d: unknown) => tokenSchema.parse(d))
+  .validator((d: unknown) => tokenSchema.parse(d))
   .handler(async ({ data }) => {
     const s = await load(data.token);
     if (!s || s.state !== 'ACTIVE') throw new Error('Ce lien de partage n’est plus valide.');
