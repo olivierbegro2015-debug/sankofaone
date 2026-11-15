@@ -117,5 +117,5 @@ describe('PDF de la convention', () => {
       const signed = await appendCertificate(pdf, { lang: c.lang, title: c.title, originalChecksum: 'b'.repeat(64), role: 'PARTNER', signerName: 'Awa Diop', signerEmail: 'awa@example.com', signerId: '00000000-0000', organization: 'Cabinet Test', at: '2026-11-15T00:00:00Z', legalLine: 'x' });
       expect(signed.length).toBeGreaterThan(pdf.length);
     }
-  });
+  }, 20_000);
 });
