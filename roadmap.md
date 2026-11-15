@@ -1,3 +1,19 @@
+## 15 novembre (nuit 2) — Audit F13–F22 + cahier abonnements (plan approuvé, un accord par lot)
+- [x] Audit en lecture seule : avenant F13–F22, cahier « abonnements et fidélisation », modifications d'entreprise, documents et contrats
+- [x] Lot A : confirmation JoonaPay des références par tentative (P0)
+- [x] Lot A : renouvellement anticipé sans perte de jours (date de confirmation enregistrée)
+- [x] Lot A : coupure réseau = « Réessayer », jamais « pas d'abonnement »
+- [x] Lot A : « Mon abonnement » (entreprise, début, fin, jours restants, paiement en cours, historique, conditions)
+- [x] Lot A : prix lus à un seul endroit + test contre la base
+- [x] Lot A : interrupteurs serveur avec journal (back-office › Connexions & API)
+- [x] Lot A : plan de sauvegarde et de retour arrière (docs/LOT_A_SAUVEGARDE_RETOUR_ARRIERE.md)
+- [ ] Reçus de paiement téléchargeables — aucun reçu n'existe encore ; à prévoir avec le premier paiement réel
+- [ ] Lot B (F21 règles) — attend l'accord d'Olivier
+- [ ] Lot C (modifications d'entreprise + contrats automatiques) — attend l'accord
+- [ ] Lots D à G — attendent l'accord, puis validations juridiques (G)
+- [ ] Choix d'Olivier : passage TPE → PME (prorata ou 30 jours neufs), période de grâce de 7 jours, pause 30 ou 60 jours
+- [ ] Publication — attend l'accord écrit d'Olivier
+
 ## 15 novembre (soir 3) — Voir le guichet GUDE-PME
 - [x] Visite du guichet en mode test depuis le back-office (dossiers d'exemple, choix du rôle, rien enregistré)
 - [x] Même visite pour le guichet des agents de l'État
