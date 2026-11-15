@@ -25,7 +25,7 @@ export const integrationStatus = createServerFn({ method: 'POST' })
     // Vrai test de connexion JoonaPay (GET /misc) : 200 = clés et adresse IP autorisées ; aucune valeur de clé renvoyée.
     const { joonapayHealth } = await import('./joonapay.server');
     const live = await joonapayHealth();
-    const why = live.status === 403 ? 'Clé valide mais adresse IP du serveur non autorisée sur la clé JoonaPay' : live.status === 401 ? 'Clés JoonaPay refusées (à recréer dans l’espace développeur)' : live.status === 0 ? 'Clés JoonaPay manquantes' : `JoonaPay ne répond pas (code ${live.status})`;
+    const why = live.status === 403 ? 'Clé valide mais adresse IP du serveur non autorisée sur la clé JoonaPay' : live.status === 401 ? (/sandbox/i.test(process.env['JOONAPAY_BASE_URL'] ?? '') ? 'Clés JoonaPay refusées sur l’adresse d’essai (sandbox) : vérifie que ce sont des clés d’essai, sinon mets l’adresse de production' : 'Clés JoonaPay refusées (à recréer dans l’espace développeur)') : live.status === 0 ? 'Clés JoonaPay manquantes' : `JoonaPay ne répond pas (code ${live.status})`;
     rows.splice(rows.findIndex(r => r.id === 'pay') + 1, 0, { id: 'pay_live', label: 'Connexion JoonaPay testée', ready: live.ok, needs: live.requestId ? `${why} — référence ${live.requestId}` : why });
     return rows;
   });
