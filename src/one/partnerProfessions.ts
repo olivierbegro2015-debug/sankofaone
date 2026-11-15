@@ -7,6 +7,9 @@ export const PROFESSION_LABELS: Record<string, string> = {
   gude_pme: 'GUDE-PME — Guichet unique de développement des PME de Côte d’Ivoire',
   administration: 'Administration publique ou guichet unique de l’État',
   agence_pme: 'Agence de formalisation ou de développement des PME',
+  editeur_logiciel: 'Éditeur de logiciels ou d’applications', services_numeriques: 'Entreprise de services numériques (ESN)',
+  prestataire_confiance: 'Prestataire de services de confiance numérique (signature électronique)',
+  fintech: 'Fintech — établissement de paiement ou de monnaie électronique',
 };
 /** Ce que l'équipe vérifie avant d'ouvrir l'accès (affiché au candidat). */
 export const REGISTRATION_HINT: Record<string, string> = {
@@ -17,7 +20,38 @@ export const REGISTRATION_HINT: Record<string, string> = {
   gude_pme: 'Référence de l’acte de désignation du représentant du GUDE-PME',
   administration: 'Référence de l’acte qui désigne le représentant de l’administration',
   agence_pme: 'Référence de l’acte qui crée l’agence ou de son agrément',
+  prestataire_confiance: 'Référence de l’autorisation ou de l’accréditation de prestataire de services de confiance',
+  fintech: 'Numéro d’agrément d’établissement de paiement ou de monnaie électronique',
 };
+
+/** Technology partners (cahier V6.1 « Technologique »). Payment and trust services are regulated: the country's authority is shown. */
+export const TECH_PROFESSIONS = ['editeur_logiciel', 'services_numeriques', 'prestataire_confiance', 'fintech'];
+/** Central banks that license payment / e-money institutions outside the CFA zones (official names). */
+const CENTRAL_BANKS: Record<string, string> = {
+  NG: 'Central Bank of Nigeria', GH: 'Bank of Ghana', KE: 'Central Bank of Kenya', UG: 'Bank of Uganda', TZ: 'Bank of Tanzania', RW: 'National Bank of Rwanda',
+  MA: 'Bank Al-Maghrib', TN: 'Banque centrale de Tunisie', DZ: 'Banque d’Algérie', EG: 'Central Bank of Egypt', GN: 'Banque centrale de la République de Guinée',
+  CD: 'Banque centrale du Congo', KM: 'Banque centrale des Comores', MG: 'Banky Foiben’i Madagasikara', MR: 'Banque centrale de Mauritanie',
+};
+/** Authority shown next to a regulated technology profession, for the partner's country (proper name, never translated). */
+export function professionAuthority(profession: string, country: string, currency?: string): string {
+  const c = country.toUpperCase();
+  if (profession === 'fintech') return currency === 'XOF' ? 'BCEAO' : currency === 'XAF' ? 'COBAC' : CENTRAL_BANKS[c] ?? '';
+  if (profession === 'prestataire_confiance') return c === 'CI' ? 'ARTCI' : '';
+  return '';
+}
+/** Profession title for a country: the (translatable) label, then the country's authority when the activity is licensed. */
+export function professionTitle(profession: string, country: string, currency?: string, tr: (s: string) => string = s => s): string {
+  const label = tr(PROFESSION_LABELS[profession] ?? profession);
+  const authority = professionAuthority(profession, country, currency);
+  return authority ? `${label} · ${authority}` : label;
+}
+/** What the team checks before opening the access, for this country (company register number for unregulated tech firms). */
+export function registrationHintFor(profession: string, country: string, ohada: boolean, currency?: string, tr: (s: string) => string = s => s): string {
+  if (profession === 'editeur_logiciel' || profession === 'services_numeriques') return tr(ohada ? 'Numéro RCCM de l’entreprise' : 'Numéro d’immatriculation de l’entreprise au registre du commerce');
+  const base = tr(REGISTRATION_HINT[profession] ?? 'Numéro d’inscription à l’ordre ou d’agrément');
+  const authority = professionAuthority(profession, country, currency);
+  return authority ? `${base} (${authority})` : base;
+}
 
 /** Organisations ivoiriennes : leur accès partenaire vaut pour la Côte d'Ivoire seulement. */
 export const CI_ONLY_PROFESSIONS = ['fenacci', 'ucci', 'gude_pme'];
