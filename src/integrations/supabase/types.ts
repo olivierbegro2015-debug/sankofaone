@@ -1858,6 +1858,208 @@ export type Database = {
           },
         ]
       }
+      desk_sharing_agreements: {
+        Row: {
+          application_id: string
+          campaign_id: string
+          decided_at: string | null
+          decided_by: string | null
+          decision_note: string | null
+          ends_on: string
+          fields: string[]
+          id: string
+          level: string
+          note: string | null
+          proposed_at: string
+          proposed_by: string
+          purpose: string
+          recipient_kind: string
+          recipient_name: string
+          reference: string
+          revoke_reason: string | null
+          revoked_at: string | null
+          revoked_by: string | null
+          rules_version: string
+          starts_on: string
+          status: string
+        }
+        Insert: {
+          application_id: string
+          campaign_id: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          ends_on: string
+          fields?: string[]
+          id?: string
+          level: string
+          note?: string | null
+          proposed_at?: string
+          proposed_by: string
+          purpose: string
+          recipient_kind: string
+          recipient_name: string
+          reference: string
+          revoke_reason?: string | null
+          revoked_at?: string | null
+          revoked_by?: string | null
+          rules_version?: string
+          starts_on: string
+          status?: string
+        }
+        Update: {
+          application_id?: string
+          campaign_id?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          ends_on?: string
+          fields?: string[]
+          id?: string
+          level?: string
+          note?: string | null
+          proposed_at?: string
+          proposed_by?: string
+          purpose?: string
+          recipient_kind?: string
+          recipient_name?: string
+          reference?: string
+          revoke_reason?: string | null
+          revoked_at?: string | null
+          revoked_by?: string | null
+          rules_version?: string
+          starts_on?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "desk_sharing_agreements_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "partner_applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "desk_sharing_agreements_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "desk_units"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      desk_sharing_consents: {
+        Row: {
+          agreement_id: string
+          application_id: string
+          census_id: string
+          consent_text: string
+          created_at: string
+          granted: boolean
+          id: string
+          recorded_by: string
+          rules_version: string
+          seq: number
+        }
+        Insert: {
+          agreement_id: string
+          application_id: string
+          census_id: string
+          consent_text?: string
+          created_at?: string
+          granted: boolean
+          id?: string
+          recorded_by: string
+          rules_version?: string
+          seq?: never
+        }
+        Update: {
+          agreement_id?: string
+          application_id?: string
+          census_id?: string
+          consent_text?: string
+          created_at?: string
+          granted?: boolean
+          id?: string
+          recorded_by?: string
+          rules_version?: string
+          seq?: never
+        }
+        Relationships: [
+          {
+            foreignKeyName: "desk_sharing_consents_agreement_id_fkey"
+            columns: ["agreement_id"]
+            isOneToOne: false
+            referencedRelation: "desk_sharing_agreements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "desk_sharing_consents_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "partner_applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "desk_sharing_consents_census_id_fkey"
+            columns: ["census_id"]
+            isOneToOne: false
+            referencedRelation: "desk_census"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      desk_sharing_exports: {
+        Row: {
+          actor_user_id: string
+          agreement_id: string
+          application_id: string
+          created_at: string
+          fields: string[]
+          id: string
+          level: string
+          row_count: number
+          seq: number
+        }
+        Insert: {
+          actor_user_id: string
+          agreement_id: string
+          application_id: string
+          created_at?: string
+          fields?: string[]
+          id?: string
+          level: string
+          row_count: number
+          seq?: never
+        }
+        Update: {
+          actor_user_id?: string
+          agreement_id?: string
+          application_id?: string
+          created_at?: string
+          fields?: string[]
+          id?: string
+          level?: string
+          row_count?: number
+          seq?: never
+        }
+        Relationships: [
+          {
+            foreignKeyName: "desk_sharing_exports_agreement_id_fkey"
+            columns: ["agreement_id"]
+            isOneToOne: false
+            referencedRelation: "desk_sharing_agreements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "desk_sharing_exports_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "partner_applications"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       desk_tariffs: {
         Row: {
           application_id: string
