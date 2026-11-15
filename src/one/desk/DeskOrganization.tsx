@@ -1,11 +1,12 @@
 // Organisation du guichet : régions, sites ou antennes, équipes d'agents, campagnes et leurs groupes de bénéficiaires (rien n'est supprimé, on archive).
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Archive, Building2, Flag, MapPin, Plus, RotateCcw, Users, UsersRound } from 'lucide-react';
 import { request } from '../api';
 import { L } from '../appI18n';
 import { C5Head } from '../v5/Shell';
 import { campaignDetailsError, unitError, type UnitKind } from './roles';
-import { day, errorText, type DeskProfile, type UnitRow } from './types';
+import { day, errorText, type AidUsage, type DeskProfile, type UnitRow } from './types';
+import { AidPolicyFields, CampaignAidPanel, aidFromForm, emptyAid, type AidForm } from './DeskAid';
 
 const KIND_LABEL: Record<UnitKind, string> = { REGION: 'Région', SITE: 'Site ou antenne', TEAM: 'Équipe', CAMPAIGN: 'Campagne', COHORT: 'Groupe de bénéficiaires' };
 const byCampaigns = (k: UnitKind) => k === 'CAMPAIGN' || k === 'COHORT';
@@ -17,6 +18,11 @@ export function DeskOrganization({ profile, units, onChanged }: { profile: DeskP
   const [name, setName] = useState('');
   const [parentId, setParentId] = useState('');
   const [d, setD] = useState({ territory: '', lead: '', partner: '', startOn: '', endOn: '', target: '', funding: '', eligibility: '' });
+  const [aid, setAid] = useState<AidForm>(emptyAid());
+  const [usage, setUsage] = useState<AidUsage[]>([]);
+  const canSeeAid = canCampaigns || profile.actions.includes('stats.view');
+  const loadUsage = () => canSeeAid ? request<AidUsage[]>('/v2/desk/aid', { fresh: true }).then(setUsage).catch(() => setUsage([])) : Promise.resolve();
+  useEffect(() => { void loadUsage(); }, [units.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const regions = units.filter(u => u.kind === 'REGION'), sites = units.filter(u => u.kind === 'SITE'), campaigns = units.filter(u => u.kind === 'CAMPAIGN'), teams = units.filter(u => u.kind === 'TEAM'), cohorts = units.filter(u => u.kind === 'COHORT');
@@ -25,11 +31,12 @@ export function DeskOrganization({ profile, units, onChanged }: { profile: DeskP
   async function create(e: FormEvent) {
     e.preventDefault(); setError('');
     const parent = units.find(u => u.id === parentId) ?? null;
-    const details = { ...d, target: d.target === '' ? undefined : Number(d.target) };
+    const policy = aidFromForm(aid);
+    const details = { ...d, target: d.target === '' ? undefined : Number(d.target), ...(policy.mode !== 'NONE' ? { aid: policy } : {}) };
     const err = unitError({ kind, name, parent }) || (kind === 'CAMPAIGN' ? campaignDetailsError(Object.fromEntries(Object.entries(details).filter(([, v]) => v !== '' && v !== undefined))) : '');
     if (err) { setError(L(err)); return; }
     setBusy(true);
-    try { await request('/v2/desk/units', { method: 'POST', body: JSON.stringify({ kind, name, parentId: parentId || undefined, details }) }); setName(''); setParentId(''); await onChanged(); }
+    try { await request('/v2/desk/units', { method: 'POST', body: JSON.stringify({ kind, name, parentId: parentId || undefined, details }) }); setName(''); setParentId(''); setAid(emptyAid()); await onChanged(); }
     catch (x) { setError(errorText(x, L('Enregistrement impossible.'))); }
     finally { setBusy(false); }
   }
@@ -67,6 +74,7 @@ export function DeskOrganization({ profile, units, onChanged }: { profile: DeskP
         <label className="c5-field">{L('Financement')}<input className="c5-input" maxLength={400} value={d.funding} onChange={e => setD({ ...d, funding: e.target.value })} /></label>
         <label className="c5-field">{L('Qui peut en profiter')}<input className="c5-input" maxLength={400} value={d.eligibility} onChange={e => setD({ ...d, eligibility: e.target.value })} /></label>
       </div>}
+      {kind === 'CAMPAIGN' && <AidPolicyFields value={aid} onChange={setAid} />}
       {error && <p role="alert" className="gd-error">{error}</p>}
       <div className="c5-actions"><button className="c5-btn" type="submit" disabled={busy}><Plus size={16} />{busy ? L('Enregistrement…') : L('Ajouter')}</button></div>
     </form>}
@@ -74,6 +82,7 @@ export function DeskOrganization({ profile, units, onChanged }: { profile: DeskP
     <List title="Sites et antennes" icon={Building2} rows={sites} />
     <List title="Équipes" icon={Users} rows={teams} />
     <List title="Campagnes" icon={Flag} rows={campaigns} />
+    {canSeeAid && <CampaignAidPanel campaigns={campaigns} usage={usage} canEdit={canCampaigns} onChanged={async () => { await onChanged(); await loadUsage(); }} />}
     {(cohorts.length > 0 || campaigns.length > 0) && <List title="Groupes de bénéficiaires" icon={UsersRound} rows={cohorts} />}
   </>;
 }

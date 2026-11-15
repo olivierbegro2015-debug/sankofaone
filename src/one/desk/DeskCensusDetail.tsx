@@ -17,6 +17,7 @@ import { ABANDON_REASONS, CHANNELS, NEEDS, PATH_LABELS, SECTORS, SITUATIONS, rev
 import { FLOW, flowLabel } from './flow';
 import { reached } from './stats';
 import { RISKS } from './followup';
+import { AidCard } from './DeskAid';
 import { countryPack } from '../countries';
 import type { UiLang } from '../i18n';
 import type { DocumentItem, RecordItem, Workspace } from '../types';
@@ -62,6 +63,7 @@ export function DeskCensusDetail({ id, organization, lang, onBack }: { id: strin
     {d.dossier?.claimedAt && <section className="c5-panel"><p className="gd-ok"><Check size={16} />{L('Entreprise remise à l’entrepreneur le')} {day(d.dossier.claimedAt)}. {L('Il la gère depuis son propre compte.')}</p></section>}
     {d.can.review && <LegalReview d={d} act={act} busy={busy} />}
     {d.dossier && !d.can.review && d.dossier.recordStatus === 'IN_REVIEW' && <section className="c5-panel"><p className="gd-note"><Scale size={14} /> {L('Le dossier attend le contrôle juridique d’un contrôleur du guichet (jamais celui qui l’a préparé).')}</p></section>}
+    {d.aid && <AidCard aid={d.aid} act={act} busy={busy} />}
     {d.charges.length > 0 && <Charges d={d} organization={organization} act={act} busy={busy} />}
     {d.can.holder && <AdminFeedback d={d} act={act} busy={busy} />}
     {d.followup.length > 0 && <Followup d={d} act={act} busy={busy} />}
@@ -79,6 +81,7 @@ const EVENT_LABELS: Record<string, string> = {
   ASSIGNED: 'Dossier confié', LEGAL_REVIEW_APPROVED: 'Contrôle juridique : validé', LEGAL_REVIEW_RETURNED: 'Contrôle juridique : renvoyé', PAYMENT_RECORDED: 'Paiement enregistré',
   ADMIN_PROCESSING: 'En traitement à l’administration', COMPLEMENT_REQUESTED: 'Complément demandé', COMPLEMENT_SENT: 'Complément envoyé', OFFICIAL_REFUSAL_RECORDED: 'Refus officiel enregistré',
   DOCUMENTS_DELIVERED: 'Documents remis', FOLLOWUP_STARTED: 'Accompagnement commencé', FOLLOWUP_DONE: 'Rendez-vous de suivi noté', ABANDONED: 'Dossier arrêté', RESUMED: 'Dossier repris', MARKED_DUPLICATE: 'Marqué comme doublon', DUPLICATE_CLEARED: 'Pas un doublon', AGENCY_SETTLED: 'Part de l’agence réglée',
+  AID_PROPOSED: 'Aide proposée', AID_VALIDATED: 'Aide validée', AID_REJECTED: 'Aide refusée', AID_WITHDRAWN: 'Aide retirée',
 };
 
 function Flow({ d }: { d: Detail }) {
