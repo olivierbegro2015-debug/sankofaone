@@ -100,7 +100,7 @@ export function submitBlockers(record: RecordItem | undefined, businessLegalForm
   if (d['legalForm'] !== businessLegalForm) out.push('Le type d’entreprise ne correspond pas.');
   if (!linkedDocument(d, 'identityDocumentId', documents)) out.push('Ajoute ta CNI ou ton passeport.');
   if (businessLegalForm === ENTREPRENANT_FORM && authorizationRequired(qualificationAnswers(d)) && !linkedDocument(d, 'authorizationDocumentId', documents)) out.push('Ajoute ton autorisation d’exercer.');
-  if (businessLegalForm === ENTREPRENANT_FORM && personalPhoneRequired(String(qualificationAnswers(d)?.country ?? '')) && !isPhoneNumber(d['contact'])) out.push('Écris ton numéro de téléphone, à ton nom.');
+  if (businessLegalForm === ENTREPRENANT_FORM && personalPhoneRequired(String(qualificationAnswers(d)?.country ?? '')) && !isPhoneNumber(d['contact'])) out.push('Écris ton numéro de téléphone personnel, à ton nom.');
   return out;
 }
 

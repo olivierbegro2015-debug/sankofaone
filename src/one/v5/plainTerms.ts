@@ -73,7 +73,7 @@ addTranslations({
   'Ce dossier est déjà envoyé : tu ne peux pas le changer sans Internet.': ['This file is already sent: you cannot change it without Internet.', 'Este processo já foi enviado: não o podes alterar sem Internet.', 'Este expediente ya está enviado: no puedes cambiarlo sin Internet.', 'تم إرسال هذا الملف: لا يمكنك تغييره دون إنترنت.'],
   'Gardé sur ce téléphone, protégé. Envoie-le quand Internet revient.': ['Kept on this phone, protected. Send it when Internet is back.', 'Guardado neste telemóvel, protegido. Envia-o quando a Internet voltar.', 'Guardado en este teléfono, protegido. Envíalo cuando vuelva Internet.', 'محفوظ على هذا الهاتف ومحمي. أرسله عند عودة الإنترنت.'],
   'Choisis une photo ou un PDF.': ['Choose a photo or a PDF.', 'Escolhe uma foto ou um PDF.', 'Elige una foto o un PDF.', 'اختر صورة أو ملف PDF.'],
-  'Écris ton numéro de téléphone, à ton nom.': ['Write your phone number, in your name.', 'Escreve o teu número de telefone, em teu nome.', 'Escribe tu número de teléfono, a tu nombre.', 'اكتب رقم هاتفك المسجل باسمك.'],
+  'Écris ton numéro de téléphone personnel, à ton nom.': ['Write your personal phone number, in your name.', 'Escreve o teu número de telefone pessoal, em teu nome.', 'Escribe tu número de teléfono personal, a tu nombre.', 'اكتب رقم هاتفك الشخصي المسجل باسمك.'],
   'Reçue': ['Received', 'Recebido', 'Recibido', 'تم الاستلام'],
   'À ajouter': ['To add', 'A juntar', 'Por añadir', 'للإضافة'],
   'À vérifier': ['To check', 'A verificar', 'Por revisar', 'للتحقق'],

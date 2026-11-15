@@ -99,7 +99,7 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
     else { const created = await request<RecordItem>(`/v2/businesses/${business.id}/formalizations`, { method: 'POST', body: JSON.stringify({ title: `Création · ${fields.companyName}`, data: { ...fields, legalForm: business.legalForm } }) }); onCreated(created.id); }
     await onRefresh(); go(1);
   }); };
-  const saveInfo = (e: FormEvent) => { e.preventDefault(); const err = needPhone && !isPhoneNumber(info.contact) ? 'Écris ton numéro de téléphone, à ton nom.' : contactError(info.contact); if (err) { setError(L(err)); return; } void run(async () => {
+  const saveInfo = (e: FormEvent) => { e.preventDefault(); const err = needPhone && !isPhoneNumber(info.contact) ? 'Écris ton numéro de téléphone personnel, à ton nom.' : contactError(info.contact); if (err) { setError(L(err)); return; } void run(async () => {
     await patch({ data: { manager: info.manager.trim(), contact: info.contact.trim(), ...(ent ? { maritalStatus: info.maritalStatus } : {}) }, expectedRevision: record!.revision });
     await onRefresh(); go(2); prepareDocuments();
   }); };

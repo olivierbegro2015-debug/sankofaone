@@ -27,7 +27,7 @@ describe('orientation entreprenant', () => {
     const data = { qualification: { answers: { ...base, regulated: 'YES' } }, companyName: 'X', activity: 'X', address: 'X', manager: 'X', contact: '+225 07 00 00 00 00', legalForm: 'ENTREPRENANT', identityDocumentId: 'd1' };
     const docs = [{ id: 'd1', category: 'Identité' }] as never;
     expect(entreprenantPieces(data, docs).find(p => p.key === 'authorizationDocumentId')?.status).toBe('TO_PROVIDE');
-    expect(submitBlockers({ status: 'DRAFT', data } as never, 'ENTREPRENANT', docs)).toEqual(['Ajoute l’autorisation d’exercer ton activité.']);
+    expect(submitBlockers({ status: 'DRAFT', data } as never, 'ENTREPRENANT', docs)).toEqual(['Ajoute ton autorisation d’exercer.']);
   });
   it('T04 · CA inconnu : « vérification nécessaire », jamais éligible d’office', () => {
     const q = qualifyEntreprenant({ ...base, revenue: 'UNKNOWN' });
@@ -98,7 +98,7 @@ describe('sources juridiques Côte d’Ivoire (décret n° 2017-409)', () => {
   it('exige un téléphone personnel avant l’envoi (art. 2)', () => {
     const data = { qualification: { answers: base }, companyName: 'X', activity: 'X', address: 'X', manager: 'X', contact: 'awa@example.com', legalForm: 'ENTREPRENANT', identityDocumentId: 'd1' };
     const docs = [{ id: 'd1', category: 'Identité' }] as never;
-    expect(submitBlockers({ status: 'DRAFT', data } as never, 'ENTREPRENANT', docs)).toEqual(['Indique ton numéro de téléphone personnel, à ton nom.']);
+    expect(submitBlockers({ status: 'DRAFT', data } as never, 'ENTREPRENANT', docs)).toEqual(['Écris ton numéro de téléphone personnel, à ton nom.']);
     expect(submitBlockers({ status: 'DRAFT', data: { ...data, contact: '07 00 00 00 00' } } as never, 'ENTREPRENANT', docs)).toEqual([]);
   });
 });
