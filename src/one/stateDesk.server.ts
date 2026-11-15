@@ -185,7 +185,7 @@ export async function stateDeskApi(ctx: DeskCtx, method: string, parts: string[]
     }
     if (action === 'REJECT') {
       // Le refus renvoie le dossier à l'entrepreneur, qui le corrige ; un nouveau dépôt crée un nouveau dossier au guichet.
-      const updated = await q(db.from('records').update({ status: 'DRAFT', data: { ...record.data, stateRejectionNote: note, stateRejectedBy: desk.organization, stateRejectedAt: now() }, updated_at: now() }).eq('id', record.id).eq('status', 'DEPOSIT_REPORTED').eq('revision', record.revision).select('id')) as Row[];
+      const updated = await q(db.from('records').update({ status: 'DRAFT', data: { ...record.data, reviewNote: `${desk.organization} : ${note}`, reviewedBy: `${actor.name} · ${desk.organization}`, reviewedAt: now(), reviewType: 'ADMINISTRATION', stateRejectionNote: note, stateRejectedBy: desk.organization, stateRejectedAt: now() }, updated_at: now() }).eq('id', record.id).eq('status', 'DEPOSIT_REPORTED').eq('revision', record.revision).select('id')) as Row[];
       if (!updated.length) fail(409, 'CONCURRENT_UPDATE', 'Le dossier de création a changé. Actualise avant de réessayer.');
     }
     const rows = await q(db.from('state_filings').update(patch).eq('id', filing.id).eq('status', filing.status).eq('revision', filing.revision).select('id')) as Row[];
