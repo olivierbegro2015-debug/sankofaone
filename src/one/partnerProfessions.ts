@@ -5,6 +5,7 @@ export const PROFESSION_LABELS: Record<string, string> = {
   banque: 'Banque', agence_voyage: 'Agence de voyages',
   fenacci: 'FENACCI — Fédération nationale des acteurs du commerce de Côte d’Ivoire', ucci: 'UCCI — Union des commerçants de Côte d’Ivoire',
   gude_pme: 'GUDE-PME — Guichet unique de développement des PME de Côte d’Ivoire',
+  administration: 'Administration publique ou guichet unique de l’État',
 };
 /** Ce que l'équipe vérifie avant d'ouvrir l'accès (affiché au candidat). */
 export const REGISTRATION_HINT: Record<string, string> = {
@@ -13,6 +14,7 @@ export const REGISTRATION_HINT: Record<string, string> = {
   fenacci: 'Référence du mandat ou de l’attestation de la FENACCI',
   ucci: 'Référence du mandat ou de l’attestation de l’UCCI',
   gude_pme: 'Référence de l’acte de désignation du représentant du GUDE-PME',
+  administration: 'Référence de l’acte qui désigne le représentant de l’administration',
 };
 
 /** Organisations ivoiriennes : leur accès partenaire vaut pour la Côte d'Ivoire seulement. */
