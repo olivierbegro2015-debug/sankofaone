@@ -17,6 +17,7 @@ import { DESK_AGENT_RULES, DESK_FORM_LABELS, DESK_HEAD_RULES, DESK_LEGAL_FORMS, 
 import type { UiLang } from './i18n';
 import type { DocumentItem, RecordItem, Session, Workspace } from './types';
 import './agencyDesk.css';
+import { readFileBase64 } from './fileBase64';
 
 type Desk = { applicationId: string; organization: string; country: string; profession: string; role: DeskRole; name: string };
 type Dossier = {
@@ -30,7 +31,7 @@ type AgentEvent = { id: string; agentName: string; action: string; reason: strin
 type Tab = 'dossiers' | 'new' | 'agents' | 'convention';
 
 const day = (iso: string | null) => iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
-const toB64 = (f: File) => new Promise<string>((ok, ko) => { const r = new FileReader(); r.onerror = () => ko(new Error(L('Impossible d’ouvrir ce fichier.'))); r.onload = () => ok(String(r.result).split(',')[1] ?? ''); r.readAsDataURL(f); });
+const toB64 = (f: File) => readFileBase64(f, L('Impossible d’ouvrir ce fichier.'));
 const message = (e: unknown, fallback: string) => e instanceof Error ? e.message : L(fallback);
 const stageLabel = (s: DeskStage) => L(DESK_STAGES.find(x => x.id === s)?.label ?? s);
 

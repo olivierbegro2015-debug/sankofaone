@@ -10,8 +10,8 @@ import { NATIONAL_CONFIGS, entreprenantStatus } from '../entrepreneurStatus';
 import { EntreprenantSources } from '../EntreprenantSources';
 import type { Business, DocumentItem, RecordItem } from '../types';
 import { dossierReference } from './track';
+import { readFileBase64 as toB64 } from '../fileBase64';
 
-const toB64 = (f: File) => new Promise<string>((ok, ko) => { const r = new FileReader(); r.onerror = () => ko(new Error('Lecture du fichier impossible.')); r.onload = () => ok(String(r.result).split(',')[1] ?? ''); r.readAsDataURL(f); });
 
 export function EntreprenantFollowup({ business, record, onRefresh }: { business: Business; record: RecordItem; onRefresh: () => Promise<void> }) {
   const [busy, setBusy] = useState(false);

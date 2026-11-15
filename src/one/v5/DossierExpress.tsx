@@ -26,6 +26,7 @@ import '../entreprenantTerms';
 import { ENTREPRENANT_FORM, isPhoneNumber, personalPhoneRequired, type Qualification } from '../entrepreneurStatus';
 import { documentsToSign } from '../signQueue';
 import { contactError, expressPieces, expressResumeStep, linkedDocument, PIECE_BADGE, submitBlockers, type PieceStatus } from './express';
+import { readFileBase64 } from '../fileBase64';
 
 const STEPS = ['Mon projet', 'Moi', 'Mes papiers', 'Je vérifie'];
 const HEAD: [string, string][] = [
@@ -36,7 +37,7 @@ const HEAD: [string, string][] = [
 ];
 const BADGE_TONE: Record<PieceStatus, string> = { PROVIDED: '', TO_PROVIDE: 'warm', TO_CONFIRM: '', SANKOFA: '' };
 const MIMES = ['application/pdf', 'image/png', 'image/jpeg'];
-const toB64 = (f: File) => new Promise<string>((ok, ko) => { const r = new FileReader(); r.onerror = () => ko(new Error(L('Impossible d’ouvrir ce fichier.'))); r.onload = () => ok(String(r.result).split(',')[1] ?? ''); r.readAsDataURL(f); });
+const toB64 = (f: File) => readFileBase64(f, L('Impossible d’ouvrir ce fichier.'));
 
 type Props = { business: Business; record?: RecordItem | undefined; documents: DocumentItem[]; lang: UiLang; contactDefault?: string; onRefresh: () => Promise<void>; onCreated: (id: string) => void };
 

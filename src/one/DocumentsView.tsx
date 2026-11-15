@@ -19,6 +19,7 @@ import { documentsToSign } from './signQueue';
 import { ShareDialog, SharesList } from './VaultShares';
 import { Pager, usePaged } from './Pager';
 import { Link2, History } from 'lucide-react';
+import { readFileBase64 } from './fileBase64';
 
 const CATEGORIES = ['Identité', 'Entreprise', 'Comptabilité', 'Juridique', 'Financier', 'Fiscal', 'Financement', 'Autre'];
 const LIMIT = 5 * 1024 * 1024;
@@ -26,14 +27,7 @@ const MIMES: Record<string, string> = { pdf: 'application/pdf', png: 'image/png'
 const sizeLabel = (size: number) => size < 1024 * 1024 ? `${Math.max(1, Math.round(size / 1024))} Ko` : `${(size / 1024 / 1024).toFixed(1)} Mo`;
 const dateLabel = (date: string) => new Date(date).toLocaleDateString(appLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
 
-function fileBase64(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error('La lecture du fichier a échoué. Réessaie avec un autre fichier.'));
-    reader.onload = () => resolve(String(reader.result).split(',')[1] || '');
-    reader.readAsDataURL(file);
-  });
-}
+const fileBase64 = (file: File) => readFileBase64(file, 'La lecture du fichier a échoué. Réessaie avec un autre fichier.');
 
 export function DocumentsView({ business, documents, records = [], onRefresh }: { business: Business; documents: DocumentItem[]; records?: RecordItem[]; onRefresh: () => void }) {
   const official = officialDocumentIds(records);

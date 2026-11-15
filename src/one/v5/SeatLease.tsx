@@ -10,8 +10,8 @@ import { IdentityScan } from '../IdentityScan';
 import { readUtilityBill, type BillOcr } from '../utilityBill.functions';
 import { lotLabel, mapsEmbedAllowed, mapsLink, seatFieldsError, seatPlanBlockers, UTILITY_PROVIDERS } from '../seatPlan';
 import type { Business, DocumentItem, RecordItem } from '../types';
+import { readFileBase64 as toB64 } from '../fileBase64';
 
-const toB64 = (f: File) => new Promise<string>((ok, ko) => { const r = new FileReader(); r.onerror = () => ko(new Error('Lecture du fichier impossible.')); r.onload = () => ok(String(r.result).split(',')[1] ?? ''); r.readAsDataURL(f); });
 const LEASE_KEYS = ['lessorName', 'lessorPhone', 'lessorAddress', 'monthlyRent', 'leaseStart', 'leaseDurationMonths', 'leaseDeposit', 'premisesArea'] as const;
 const BILL_LABELS: [keyof BillOcr, string][] = [['holder', 'Titulaire de la facture'], ['contract', 'Référence client / contrat'], ['commune', 'Commune'], ['quartier', 'Quartier'], ['lot', 'Lot'], ['ilot', 'Îlot'], ['street', 'Rue'], ['landmark', 'Repère']];
 type Bill = Omit<BillOcr, 'readable'>;
