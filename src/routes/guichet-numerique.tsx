@@ -5,7 +5,7 @@ import { countryName } from '@/one/countries';
 import { PublicShell, usePublicCountry } from '@/one/v5/PublicShell';
 import { CountryFlag } from '@/one/v5/Shell';
 import { DIGITAL_LABEL, deskStructures, digitalDesk } from '@/one/digitalDesk';
-import { deskAgency } from '@/one/partnerProfessions';
+import { deskAgencies } from '@/one/partnerProfessions';
 import '@/one/v5/digitalTerms';
 
 export const Route = createFileRoute('/guichet-numerique')({
@@ -40,22 +40,24 @@ const STEPS = [
 
 const name = (code: string) => localCountryName(code, countryName(code));
 
-/** One digital desk per country, opened from its country page (?pays=). Côte d'Ivoire: GUDE-PME only. */
+/** One digital desk per country, opened from its country page (?pays=). Côte d'Ivoire: GUDE-PME and CEPICI. */
 function DigitalDeskPage() {
   const country = usePublicCountry();
   const ci = country === 'CI';
   const desk = digitalDesk(country);
   const structures = deskStructures(country);
-  const join = `/partenaires?profession=${deskAgency(country)}&pays=${country.toLowerCase()}`;
+  // Côte d'Ivoire: the GUDE-PME and the CEPICI each open their own desk.
+  const joins = deskAgencies(country).map(p => ({ href: `/partenaires?profession=${p}&pays=${country.toLowerCase()}`, label: p === 'gude_pme' ? 'Le GUDE-PME ouvre son espace' : p === 'cepici' ? 'Le CEPICI ouvre son espace' : 'Mon agence ouvre son espace' }));
+  const join = joins[0]!.href;
   const page = `/pays/${country.toLowerCase()}`;
   return <PublicShell active="digital">
     <section className="pg-hero">
       <a className="dd-back" href={page}><ArrowLeft size={15} /> {name(country)}</a>
       <p className="c5-eyebrow"><CountryFlag code={country} className="dd-flag" /> {L('Guichet numérique')} · {name(country)}</p>
-      <h1>{ci ? <>{L('Le guichet du')} <em>GUDE-PME</em></> : <>{L('Le guichet des')} <em>{L('agences de formalisation')}</em></>}</h1>
+      <h1>{ci ? <>{L('Le guichet du')} <em>GUDE-PME</em> {L('et du')} <em>CEPICI</em></> : <>{L('Le guichet des')} <em>{L('agences de formalisation')}</em></>}</h1>
       <p>{L(ci ? 'Le GUDE-PME utilise Sankofa One pour préformaliser ou formaliser les entrepreneurs et le secteur informel.' : 'Les agences de formalisation et de développement des PME utilisent Sankofa One pour préformaliser ou formaliser les entrepreneurs et le secteur informel.')}</p>
       <div className="v31-hero-actions">
-        <a className="v31-cta" href={join}>{L(ci ? 'Le GUDE-PME ouvre son espace' : 'Mon agence ouvre son espace')} <ArrowRight size={18} /></a>
+        {joins.map(j => <a key={j.href} className="v31-cta" href={j.href}>{L(j.label)} <ArrowRight size={18} /></a>)}
       </div>
     </section>
 
