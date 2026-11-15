@@ -83,7 +83,7 @@ export function resultText(country: string, answers: Record<string, string>, pub
   return [
     `Forme conseillée pour ${name} : ${r.recommended}${r.alternative ? ` (autre choix : ${r.alternative})` : ''}.`,
     ...r.reasons.map(x => `• ${x}`),
-    answers['intent'] === 'ALREADY_OPERATING' ? 'Tu travailles déjà : ce premier résultat t’aide à créer ton entreprise. Il ne décide pas seul de ta situation devant la loi.' : '',
+    answers['intent'] === 'ALREADY_OPERATING' ? 'Tu exerces déjà : ce pré-diagnostic t’oriente vers la formalisation de ton activité ; il ne fixe pas seul ta situation légale.' : '',
     r.requiresHumanReview ? 'Un juriste vérifiera ce choix avant toute démarche.' : '',
     `Pré-diagnostic indicatif, non opposable, pas un conseil juridique (règles ${RULESET_VERSION}).`,
     link.trim(),
