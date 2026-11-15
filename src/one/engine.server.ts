@@ -2014,7 +2014,7 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
       }
       const ins = await db.from('sync_operations').insert({ idempotency_key: key, user_id: actor.id, business_id: bid, entity_type: 'formalizations', entity_id: command.entityId, intent: command.intent, base_revision: command.baseRevision, request_hash: hash });
       if (ins.error) { if (ins.error.code === '23505') fail(409, 'OPERATION_IN_PROGRESS', 'Cette synchronisation est déjà en cours de traitement.'); throw ins.error; }
-      const finish = (status: string, revision: number | null) => db.from('sync_operations').update({ status, result_revision: revision, completed_at: now() }).eq('idempotency_key', key);
+      const finish = (status: string, revision: number | null | undefined) => db.from('sync_operations').update({ status, result_revision: revision, completed_at: now() }).eq('idempotency_key', key);
       let current: RecordItem;
       try { current = await findRecord(bid, 'formalizations', command.entityId); } catch (e) { await finish('REJECTED', null); throw e; }
       if (current.status !== 'DRAFT') { await finish('REJECTED', current.revision); fail(409, 'NOT_DRAFT', 'Ce dossier n’est plus un brouillon : il ne peut plus être modifié hors ligne.'); }
