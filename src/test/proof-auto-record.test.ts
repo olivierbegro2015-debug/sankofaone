@@ -93,4 +93,11 @@ describe('automatic official proof recording (fictional readings)', () => {
     expect((await upload()).recorded).toBe(false);
     expect(record().status).toBe('DEPOSIT_REPORTED');
   });
+  it('answers "reading unavailable" when the AI service is busy, without touching the dossier', async () => {
+    const gateway = await import('@lovable.dev/ai-gateway');
+    const busy = Object.assign(new gateway.GatewayError('busy'), { httpStatus: 429 });
+    vi.mocked(gateway.generateResponse).mockRejectedValueOnce(busy);
+    await expect(upload()).rejects.toMatchObject({ status: 503, code: 'AI_RATE_LIMIT', message: 'Lecture automatique indisponible pour le moment.' });
+    expect(record().status).toBe('DEPOSIT_REPORTED');
+  });
 });
