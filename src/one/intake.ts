@@ -9,9 +9,9 @@ export type SinceBucket = 'LT1Y' | '1TO3Y' | 'GT3Y' | 'NO_ANSWER';
 export type Channel = 'web' | 'mobile' | 'whatsapp' | 'partner';
 
 export const INTENTS: { id: Intent; title: string; text: string }[] = [
-  { id: 'ALREADY_OPERATING', title: 'J’exerce déjà et je veux formaliser', text: 'Commerce, atelier, service : ton activité tourne déjà.' },
-  { id: 'NEW_ACTIVITY', title: 'Je veux créer une activité', text: 'Tu as un projet ou tu démarres.' },
-  { id: 'ALREADY_REGISTERED', title: 'Mon entreprise est déjà enregistrée', text: 'Ajoute-la pour gérer, sécuriser et développer.' },
+  { id: 'ALREADY_OPERATING', title: 'Je travaille déjà et je veux créer mon entreprise', text: 'Boutique, atelier, service : tu travailles déjà.' },
+  { id: 'NEW_ACTIVITY', title: 'Je veux créer mon entreprise', text: 'Tu as un projet ou tu démarres.' },
+  { id: 'ALREADY_REGISTERED', title: 'Mon entreprise est déjà créée', text: 'Ajoute-la pour bien la gérer et la faire grandir.' },
 ];
 export const SINCE_OPTIONS: [SinceBucket, string][] = [['LT1Y', 'Moins d’un an'], ['1TO3Y', '1 à 3 ans'], ['GT3Y', 'Plus de 3 ans'], ['NO_ANSWER', 'Je préfère ne pas répondre']];
 /** « As-tu déjà un document officiel ? » — oui / non / pas sûr. */

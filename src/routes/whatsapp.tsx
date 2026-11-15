@@ -45,7 +45,7 @@ function WhatsAppPreview() {
       <C5Head eyebrow="WhatsApp Business" title={L('Sankofa One sur WhatsApp')} sub={L('Écris « bonjour » et réponds avec un chiffre.')} />
       <div className="c5-chat" aria-label={L('Conversation WhatsApp')}>
         <div className="c5-bubble">{L('Bonjour')}</div>
-        <div className="c5-bubble me">{L('Réponds avec un chiffre :')}<br />1 · {L('Formaliser mon activité')}<br />2 · {L('Suivre mon dossier')}<br />3 · {L('Parler à un conseiller')}<br /><small>{L('Écris STOP pour ne plus recevoir de messages.')}</small></div>
+        <div className="c5-bubble me">{L('Réponds avec un chiffre :')}<br />1 · {L('Créer mon entreprise')}<br />2 · {L('Suivre mon dossier')}<br />3 · {L('Parler à un conseiller')}<br /><small>{L('Écris STOP pour ne plus recevoir de messages.')}</small></div>
       </div>
       <section className="c5-panel">
         <div className="c5-actions"><a className="c5-btn" href={href} target="_blank" rel="noopener noreferrer">{L('Ouvrir WhatsApp')} ↗</a><a className="c5-btn secondary" href="/?mode=signin#acces">{L('Reprendre mon dossier en ligne')}</a></div>

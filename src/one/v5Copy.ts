@@ -19,17 +19,17 @@ export interface V5Copy {
 }
 
 const fr: V5Copy = {
-  heroA: 'Formalise ton activité', heroB: 'en 5 minutes', heroTag: 'Simple · Rapide · 100 % en ligne',
-  cta: 'Je formalise mon activité', ctaLogin: 'Accéder à mon espace', ctaManage: 'Gérer mon entreprise', formedTitle: 'Ton entreprise est formalisée',
+  heroA: 'Crée ton entreprise', heroB: 'en 5 minutes', heroTag: 'Simple · Rapide · 100 % en ligne',
+  cta: 'Je crée mon entreprise', ctaLogin: 'Accéder à mon espace', ctaManage: 'Gérer mon entreprise', formedTitle: 'Ton entreprise est créée',
   hello: 'Bonjour', question: 'Que veux-tu faire aujourd’hui ?',
   steps: [['Mon activité', '2 clics'], ['Mes infos', 'CNI ou passeport'], ['Ma structure', 'Conseillée'], ['Je signe', 'Électronique'], ['Mon entreprise', 'Après preuve officielle']],
-  journeyTitle: 'Parcours de formalisation ultra-simplifié', journeySub: 'Le cœur de Sankofa One',
+  journeyTitle: 'Crée ton entreprise en 5 étapes', journeySub: 'Le cœur de Sankofa One',
   receiveTitle: 'À la fin, je reçois :',
   receiveOhada: ['Mon RCCM / récépissé', 'Mes statuts / actes', 'Mon NIF / compte contribuable', 'Mon dossier numérique', 'Un accompagnement après la création'],
   receiveOther: ['Mon immatriculation officielle', 'Mes statuts / actes', 'Mon identifiant fiscal', 'Mon dossier numérique', 'Un accompagnement après la création'],
   receiveNote: 'Les pièces officielles sont délivrées par l’administration compétente.',
-  tiles: [['Formaliser', 'mon activité'], ['Gérer', 'mon entreprise'], ['Sécuriser', 'juridique'], ['Développer', 'financement']],
-  dossier: 'Mon dossier', dossierRunning: 'En cours de formalisation', dossierDone: 'Entreprise formalisée', stepOf: n => `Étape ${n} sur 5`,
+  tiles: [['Créer', 'mon entreprise'], ['Gérer', 'mon entreprise'], ['Protéger', 'mes contrats'], ['Grandir', 'trouver de l’argent']],
+  dossier: 'Mon dossier', dossierRunning: 'Création en cours', dossierDone: 'Entreprise créée', stepOf: n => `Étape ${n} sur 5`,
   modulesTitle: 'Modules complémentaires', modulesSub: 'simples et performants',
   modules: [['Factures & ventes', 'Gérer · My Business'], ['Fiscalis & échéances', 'Gérer · obligations fiscales'], ['Comptabilité', 'Gérer · trésorerie et TVA'], ['Contrats', 'Sécuriser · bibliothèque et revue'], ['Agréments', 'Sécuriser · autorisations et licences'], ['Registre légal', 'Sécuriser · associés et décisions'], ['Veille & conformité', 'Sécuriser · échéances juridiques'], ['Dossiers de financement', 'Développer · Bankability'], ['Opportunités & CRM', 'Développer · Business Growth'], ['Experts & marketplace', 'Rendez-vous et services']],
   plansLabel: 'Abonnement',

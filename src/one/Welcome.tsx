@@ -266,10 +266,10 @@ export function Welcome({ country }: { country?: string } = {}) {
     </> : <>
       <HeroV31
         country={selectedCountry}
-        eyebrow={c ? `Sankofa One · ${cName}` : L('Sankofa One · Formalisation africaine')}
-        title={<>{L('Formalise ton activité')}<br />{L('en')} <em>{L('5 minutes')}</em></>}
+        eyebrow={c ? `Sankofa One · ${cName}` : L('Sankofa One · Ton entreprise en Afrique')}
+        title={<>{L('Crée ton entreprise')}<br />{L('en')} <em>{L('5 minutes')}</em></>}
         tagline={L('Simple · Rapide · Depuis ton téléphone')}
-        actions={<><CtaLink href={simHref}>{L('Je formalise mon activité')}</CtaLink><CtaLink secondary onClick={() => openLogin('signup')}>{L('Créer mon compte')}</CtaLink></>}
+        actions={<><CtaLink href={simHref}>{L('Je crée mon entreprise')}</CtaLink><CtaLink secondary onClick={() => openLogin('signup')}>{L('Je m’inscris')}</CtaLink></>}
       />
 
       <section className="v31-intents" aria-label={L('Aujourd’hui, tu veux…')}>
@@ -282,7 +282,7 @@ export function Welcome({ country }: { country?: string } = {}) {
       <JourneyPath country={selectedCountry} />
       <ReceivePanel country={selectedCountry} wide />
 
-      <div className="v31-section-head"><span className="v31-block-icon"><LayoutGrid size={18} /></span><h2>{L('Un espace, de la création à la croissance')}</h2></div>
+      <div className="v31-section-head"><span className="v31-block-icon"><LayoutGrid size={18} /></span><h2>{L('Tout pour ton entreprise, au même endroit')}</h2></div>
       <SpaceTiles onCreate={() => { window.location.href = simHref; }} onManage={() => nav('manage')} onSecure={() => nav('secure')} onGrow={() => nav('grow')} />
 
       <PlatformsPanel />
@@ -306,7 +306,7 @@ export function Welcome({ country }: { country?: string } = {}) {
         </div>}
       </section>}
 
-      <h2 className="c5-section-title" id="offres">{L('Formalisation et abonnements')}</h2>
+      <h2 className="c5-section-title" id="offres">{L('Nos prix')}</h2>
       <div className="c5-cards">
         {plans.map(p => <article key={p.amount} className="c5-card c5-plan"><h3>{localTariff(selectedCountry, p.amount, lang, rates)}{p.month ? ` ${w.month}` : ''}</h3><p className="c5-plan-title">{p.title}</p><ul>{p.items.map(f => <li key={f}><Check size={14} />{f}</li>)}</ul><div className="c5-card-foot">{p.mode ? <button className="c5-btn small" onClick={() => openLogin(p.mode)}>{p.cta}</button> : <a className="c5-btn small" href={p.href}>{p.cta}</a>}</div></article>)}
         <article className="c5-card c5-plan"><h3>{t.quote}</h3><p className="c5-plan-title">{t.ge}</p><ul>{geItems.map(f => <li key={f}><Check size={14} />{f}</li>)}</ul><div className="c5-card-foot"><button className="c5-btn small secondary" onClick={() => openLogin('signup')}>{w.devis}</button></div></article>
