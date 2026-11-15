@@ -10,6 +10,7 @@ import { notifyUsers } from './notify.server';
 import { dossierChecks } from './compliance';
 import { seatInputKey, seatPlanBlockers } from './seatPlan';
 import type { Business, RecordItem, ResourceKind } from './types';
+import type { PayRow } from './payments';
 import { sha256Hex as sha } from './hash';
 import { kinds, officialStatuses, fail, now, object, text, data, positiveInteger, validateData, validateLedger, canTransition, ownerOnlyStatus, toRecord, toDoc, toLedger, b64decode, b64encode } from './engineBase.server';
 import type { Data, Row } from './engineBase.server';
