@@ -122,11 +122,14 @@ export async function businessRoutes(ctx: EngineContext, method: string, parts: 
     }
     if (method !== 'POST') fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
     const o = object(body);
+    const coach = typeof o.key === 'string' && o.key.startsWith('COACH:');
     const { ackError, AUTOPILOT_VERSION } = await import('./autopilot');
-    const err = ackError({ key: o.key, action: o.action });
+    const { coachAckError, COACH_VERSION } = await import('./coach365');
+    // F07 COACH 365 missions share this append-only journal; only missions without a workspace measure are ticked by hand.
+    const err = coach ? coachAckError({ key: o.key, action: o.action }) : ackError({ key: o.key, action: o.action });
     if (err) fail(400, 'INVALID_INPUT', err);
     const key = String(o.key);
-    await q(db.from('autopilot_events').insert({ business_id: bid, user_id: actor.id, task_key: key, task_kind: key.split(':')[0], action: String(o.action), rules_version: AUTOPILOT_VERSION }));
+    await q(db.from('autopilot_events').insert({ business_id: bid, user_id: actor.id, task_key: key, task_kind: key.split(':')[0], action: String(o.action), rules_version: coach ? COACH_VERSION : AUTOPILOT_VERSION }));
     return { ok: true };
   }
   if (a === 'tax-profile' && FEATURES.v52_tax_profile) {
