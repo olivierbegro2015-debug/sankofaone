@@ -23,3 +23,18 @@ export function signersError(list: { name?: unknown; email?: unknown }[]): strin
   }
   return null;
 }
+
+// ---- Lot C0 : durée de vie des liens personnels ----
+/** Un lien personnel de signature marche 30 jours ; le dirigeant peut le retirer ou en créer un nouveau. */
+export const SIGNING_LINK_DAYS = 30;
+export const linkExpiry = (now = Date.now()) => new Date(now + SIGNING_LINK_DAYS * 864e5).toISOString();
+export type LinkState = 'ACTIVE' | 'EXPIRED' | 'REVOKED' | 'SIGNED';
+/** État d'un lien : signé, retiré, expiré, sinon actif. Un ancien lien sans date garde son fonctionnement. */
+export function linkState(s: { status: string; expiresAt?: string | null; revokedAt?: string | null }, now = Date.now()): LinkState {
+  if (s.status === 'SIGNED') return 'SIGNED';
+  if (s.revokedAt) return 'REVOKED';
+  if (s.expiresAt && Date.parse(s.expiresAt) <= now) return 'EXPIRED';
+  return 'ACTIVE';
+}
+/** Réservation d'une signature en cours d'enregistrement : au-delà, une tentative interrompue peut reprendre. */
+export const SIGN_CLAIM_MS = 2 * 60_000;
