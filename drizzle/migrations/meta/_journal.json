@@ -589,6 +589,13 @@
       "when": 1794783866147,
       "tag": "0083_lot_a_subscription_periods_and_switches",
       "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1794784142409,
+      "tag": "0084_lot_a_restore_partner_commission_finalize",
+      "breakpoints": true
     }
   ]
 }
