@@ -1,0 +1,93 @@
+// Tableau de bord du guichet (national, régional ou site selon le rôle) : chiffres calculés par deskIndicators,
+// les mêmes que l'export ; aucune donnée personnelle.
+import { useEffect, useState } from 'react';
+import { BarChart3, Download, LoaderCircle } from 'lucide-react';
+import { request } from '../api';
+import { L } from '../appI18n';
+import { fcfa } from '../money';
+import { C5Head } from '../v5/Shell';
+import { FLOW } from './flow';
+import { ABANDON_REASONS, SECTORS } from './census';
+import { errorText, saveCsv, type DeskProfile, type StatsView, type UnitRow } from './types';
+
+export function DeskDashboard({ profile, units }: { profile: DeskProfile; units: UnitRow[] }) {
+  const [regionId, setRegionId] = useState('');
+  const [campaignId, setCampaignId] = useState('');
+  const [view, setView] = useState<StatsView | null>(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let live = true;
+    setView(null);
+    request<StatsView>('/v2/desk/stats', { fresh: true, body: JSON.stringify({ regionId: regionId || undefined, campaignId: campaignId || undefined }) })
+      .then(v => { if (live) { setView(v); setError(''); } }).catch(e => { if (live) setError(errorText(e, L('Chargement impossible.'))); });
+    return () => { live = false; };
+  }, [regionId, campaignId]);
+  async function exportStats() {
+    try { const r = await request<{ name: string; csv: string }>('/v2/desk/export', { fresh: true, body: JSON.stringify({ kind: 'stats', regionId: regionId || undefined, campaignId: campaignId || undefined }) }); saveCsv(r.name, r.csv); }
+    catch (e) { setError(errorText(e, L('Export impossible.'))); }
+  }
+  const title = profile.scope === 'ALL' ? 'Pilotage national' : profile.scope === 'REGION' ? 'Pilotage de ma région' : 'Pilotage de mon site';
+  const k = view?.indicators;
+  const name = (id: string, kind: 'unit' | 'agent') => !id ? L(kind === 'unit' ? 'Non rattaché' : '—') : kind === 'unit' ? view?.names.units[id] ?? id : view?.names.agents[id] ?? L('Agent');
+  return <>
+    <C5Head eyebrow={L('Guichet numérique')} title={L(title)} sub={view ? `${L('Chiffres du')} ${new Date(view.generatedAt).toLocaleString('fr-FR')}` : undefined} />
+    <div className="gd-inline">
+      {profile.scope === 'ALL' && units.some(u => u.kind === 'REGION') && <label className="c5-field">{L('Région')}<select className="c5-input" value={regionId} onChange={e => setRegionId(e.target.value)}><option value="">{L('Toutes')}</option>{units.filter(u => u.kind === 'REGION').map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</select></label>}
+      {units.some(u => u.kind === 'CAMPAIGN') && <label className="c5-field">{L('Campagne')}<select className="c5-input" value={campaignId} onChange={e => setCampaignId(e.target.value)}><option value="">{L('Toutes')}</option>{units.filter(u => u.kind === 'CAMPAIGN').map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</select></label>}
+      {profile.actions.includes('export') && <button type="button" className="c5-btn secondary" onClick={() => void exportStats()}><Download size={15} />{L('Exporter les chiffres')}</button>}
+    </div>
+    {error && <p role="alert" className="gd-error">{error}</p>}
+    {!k ? !error && <p role="status"><LoaderCircle className="animate-spin" size={18} /> {L('Calcul des chiffres…')}</p> : <>
+      <div className="gd-kpis">
+        <Kpi label="Entrepreneurs recensés" value={k.census} />
+        <Kpi label="Activités informelles" value={k.informal} />
+        <Kpi label="Dossiers ouverts" value={k.opened} />
+        <Kpi label="Dossiers incomplets" value={k.incomplete} />
+        <Kpi label="Dossiers déposés" value={k.transmitted} />
+        <Kpi label="Entreprises immatriculées" value={k.registered} />
+        <Kpi label="Taux de transformation" value={`${k.conversionPercent} %`} />
+        <Kpi label="Dossiers en retard" value={k.late} warn={k.late > 0} />
+      </div>
+      <section className="c5-panel" style={{ display: 'grid', gap: 8 }}><h2 className="c5-panel-title"><BarChart3 size={17} /> {L('Dossiers par étape')}</h2>
+        <ul className="gd-bars">{FLOW.map(f => { const n = k.byStatus[f.id]; const max = Math.max(1, ...Object.values(k.byStatus)); return <li key={f.id}><span>{L(f.label)}</span><i style={{ width: `${(n / max) * 100}%` }} /><b>{n}</b></li>; })}</ul>
+      </section>
+      <section className="c5-panel" style={{ display: 'grid', gap: 8 }}><h2 className="c5-panel-title">{L('Délais moyens entre étapes')}</h2>
+        <ul className="gd-docs">{k.delays.map(d => <li key={d.label}><span>{L(d.label)}</span><small>{d.averageDays === null ? L('pas encore de donnée') : `${d.averageDays} ${L('jour(s)')} · ${d.dossiers} ${L('dossier(s)')}`}</small></li>)}</ul>
+      </section>
+      <section className="c5-panel" style={{ display: 'grid', gap: 8 }}><h2 className="c5-panel-title">{L('Montants')}</h2>
+        <ul className="gd-docs">
+          <li><span>{L('Pris en charge par l’agence')}</span><strong>{fcfa(k.amounts.agencyFinanced)}</strong></li>
+          <li><span>{L('Engagé par l’agence (à régler)')}</span><span>{fcfa(k.amounts.agencyEngaged)}</span></li>
+          <li><span>{L('Justifié par l’agence (réglé)')}</span><span>{fcfa(k.amounts.agencyJustified)}</span></li>
+          <li><span>{L('Payé par les entrepreneurs')}</span><span>{fcfa(k.amounts.entrepreneurPaid)}</span></li>
+          <li><span>{L('Restant dû par les entrepreneurs')}</span><span>{fcfa(k.amounts.entrepreneurDue)}</span></li>
+          <li><span>{L('Exonéré par la convention')}</span><span>{fcfa(k.amounts.waived)}</span></li>
+          <li><span>{L('Coût moyen par dossier ouvert')}</span><span>{fcfa(k.amounts.averageCost)}</span></li>
+        </ul>
+      </section>
+      <div className="gd-grid">
+        <Groups title="Par région" rows={k.byRegion.map(g => ({ ...g, label: name(g.key, 'unit') }))} />
+        <Groups title="Par site" rows={k.bySite.map(g => ({ ...g, label: name(g.key, 'unit') }))} />
+        <Groups title="Par secteur" rows={k.bySector.map(g => ({ ...g, label: L(SECTORS.find(s => s.id === g.key)?.label ?? 'Non renseigné') }))} />
+        <Groups title="Par campagne" rows={k.byCampaign.map(g => ({ ...g, label: g.key ? name(g.key, 'unit') : L('Hors campagne') }))} />
+        <Groups title="Par agent" rows={k.byAgent.map(g => ({ ...g, label: name(g.key, 'agent') }))} />
+      </div>
+      <div className="gd-grid">
+        <section className="c5-panel"><h2 className="c5-panel-title">{L('Accompagnement')}</h2><ul className="gd-docs"><li><span>{L('Depuis 3 mois')}</span><b>{k.followed.months3}</b></li><li><span>{L('Depuis 6 mois')}</span><b>{k.followed.months6}</b></li><li><span>{L('Depuis 12 mois')}</span><b>{k.followed.months12}</b></li></ul></section>
+        <section className="c5-panel"><h2 className="c5-panel-title">{L('Abandons')} · {k.abandoned.total}</h2><ul className="gd-docs">{ABANDON_REASONS.map(a => <li key={a.id}><span>{L(a.label)}</span><b>{k.abandoned.reasons[a.id] ?? 0}</b></li>)}</ul></section>
+        <section className="c5-panel"><h2 className="c5-panel-title">{L('Anomalies')}</h2><ul className="gd-docs"><li><span>{L('Doublons confirmés')}</span><b>{k.anomalies.duplicates}</b></li><li><span>{L('Doublons possibles à vérifier')}</span><b>{k.anomalies.suspected}</b></li></ul></section>
+      </div>
+      <p className="gd-note">{L('« En retard » compare chaque dossier à des repères internes du guichet ; ce ne sont pas des délais officiels.')}</p>
+    </>}
+  </>;
+}
+
+function Kpi({ label, value, warn }: { label: string; value: number | string; warn?: boolean }) {
+  return <div className={`gd-kpi ${warn ? 'warn' : ''}`}><b>{value}</b><span>{L(label)}</span></div>;
+}
+function Groups({ title, rows }: { title: string; rows: { key: string; label: string; census: number; registered: number }[] }) {
+  if (!rows.length) return null;
+  return <section className="c5-panel"><h2 className="c5-panel-title">{L(title)}</h2>
+    <ul className="gd-docs">{rows.slice(0, 12).map(r => <li key={r.key || 'none'}><span>{r.label}</span><small>{r.census} {L('recensés')} · {r.registered} {L('immatriculés')}</small></li>)}</ul>
+  </section>;
+}

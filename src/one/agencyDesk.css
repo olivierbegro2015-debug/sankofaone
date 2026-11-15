@@ -34,3 +34,14 @@
 .gd-check { display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; color: var(--c5-ink); cursor: pointer; }
 .gd-check input { margin-top: 3px; width: 18px; height: 18px; flex: none; }
 .gd-docs li small { color: var(--c5-muted); white-space: nowrap; }
+/* V6.1 : tableau de bord du guichet. */
+.gd-kpis { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.gd-kpi { display: grid; gap: 4px; padding: 14px 16px; border-radius: var(--c5-radius, 14px); background: var(--c5-paper); border: 1px solid var(--c5-line); }
+.gd-kpi b { font-size: 26px; line-height: 1.1; color: var(--c5-ink); }
+.gd-kpi span { font-size: 12.5px; color: var(--c5-muted); font-weight: 700; }
+.gd-kpi.warn b { color: var(--destructive); }
+.gd-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.gd-bars li { display: grid; grid-template-columns: minmax(140px, 220px) 1fr 40px; gap: 10px; align-items: center; font-size: 12.5px; color: var(--c5-ink); }
+.gd-bars i { display: block; height: 10px; min-width: 2px; border-radius: 999px; background: var(--c5-accent); }
+.gd-bars b { text-align: right; }
+.gd-primary { width: 100%; justify-content: center; margin-bottom: 8px; }
