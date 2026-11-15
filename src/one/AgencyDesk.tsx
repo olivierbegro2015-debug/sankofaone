@@ -240,7 +240,7 @@ function RolePicker({ role, unitId, units, onRole, onUnit }: { role: Institution
   const options = units.filter(u => u.active && (need === 'SITE' ? u.kind === 'SITE' : need === 'REGION' ? u.kind === 'REGION' : u.kind !== 'CAMPAIGN'));
   return <div className="gd-grid">
     <label className="c5-field">{L('Rôle')}<select className="c5-input" value={role} onChange={e => { onRole(e.target.value as InstitutionRole); onUnit(''); }}>{DESK_ROLES.map(r => <option key={r} value={r}>{L(ROLE_LABELS[r])}</option>)}</select><small className="gd-note">{L(ROLE_HINTS[role])}</small></label>
-    {need !== 'NONE' && <label className="c5-field">{L(need === 'REGION' ? 'Sa région' : need === 'SITE' ? 'Son site' : 'Rattaché à (facultatif)')}<select className="c5-input" value={unitId} onChange={e => onUnit(e.target.value)}><option value="">{L(need === 'OPTIONAL' ? 'Tout le guichet' : 'Choisis')}</option>{options.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</select>{need !== 'OPTIONAL' && options.length === 0 && <small className="gd-note">{L('Crée d’abord une région ou un site dans « Organisation ».')}</small>}</label>}
+    {need !== 'NONE' && <label className="c5-field">{L(need === 'REGION' ? 'Sa région' : need === 'SITE' ? 'Son site' : need === 'REGION_OR_SITE' ? 'Sa région ou son site' : 'Rattaché à (facultatif)')}<select className="c5-input" value={unitId} onChange={e => onUnit(e.target.value)}><option value="">{L(need === 'OPTIONAL' ? 'Tout le guichet' : 'Choisis')}</option>{options.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</select>{need !== 'OPTIONAL' && options.length === 0 && <small className="gd-note">{L('Crée d’abord une région ou un site dans « Organisation ».')}</small>}</label>}
   </div>;
 }
 

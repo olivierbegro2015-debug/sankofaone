@@ -27,7 +27,7 @@ export function DeskTariffs({ organization }: { organization: string }) {
       {!view.effective.version && <p className="gd-note">{L('Aucune grille validée : l’entrepreneur paie le tarif public de Sankofa One.')}</p>}
     </section>
     {view.canPropose && (pending ? <section className="c5-panel" style={{ display: 'grid', gap: 10 }}>
-      <h2 className="c5-panel-title">{L('Proposition')} v{pending.version} · {L(STATUS.PROPOSED!)}</h2>
+      <h2 className="c5-panel-title">{L('Proposition')} v{pending.version} · {L(STATUS['PROPOSED']!)}</h2>
       <Lines lines={pending.lines} organization={organization} />
       <div className="c5-actions"><button type="button" className="c5-btn secondary" onClick={() => void request(`/v2/desk/tariffs/${pending.id}/withdraw`, { method: 'POST', body: '{}' }).then(load).catch(e => setError(errorText(e, L('Action impossible.'))))}>{L('Retirer cette proposition')}</button></div>
     </section> : <Propose organization={organization} onDone={load} />)}
