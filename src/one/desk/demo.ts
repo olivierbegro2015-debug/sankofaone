@@ -69,6 +69,7 @@ function demoAid(state: AidAction | 'NONE', opened: boolean, agent: { id: string
 
 /** Everything the visit shows, rebuilt for the chosen role (a fixed reference date keeps it reproducible per day). */
 export function demoDesk(role: InstitutionRole, now = Date.now()) {
+  demoRole = role;
   const iso = (t: number) => new Date(t).toISOString();
   const viewer = role === 'INTAKE_AGENT' ? AGENTS.awa.id : DEMO_USER_ID;
   const viewerName = role === 'INTAKE_AGENT' ? AGENTS.awa.name : 'Visite de l’équipe Legalis Africa';
@@ -171,7 +172,6 @@ const csv = (rows: (string | number)[][]) => rows.map(r => r.map(v => `"${String
 
 /** Answers a request during the visit, or undefined to let it through (reads outside the desk only). */
 export function demoDeskRoute(role: InstitutionRole) {
-  demoRole = role;
   const data = demoDesk(role);
   return (method: string, path: string, body: unknown): Promise<unknown> | undefined => {
     const desk = path.startsWith('/v2/desk') || path.startsWith('/v2/businesses/demo-') || path.startsWith('/v2/partner');
