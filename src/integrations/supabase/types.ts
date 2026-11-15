@@ -3605,6 +3605,81 @@ export type Database = {
         }
         Relationships: []
       }
+      partner_commission_settings: {
+        Row: {
+          id: number
+          rate_bp: number
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          id?: number
+          rate_bp?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          id?: number
+          rate_bp?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      partner_commissions: {
+        Row: {
+          amount: number
+          base_amount: number
+          business_id: string | null
+          client_id: string
+          created_at: string
+          currency: string
+          id: string
+          paid_at: string | null
+          paid_by: string | null
+          paid_reference: string | null
+          partner_id: string
+          payment_id: string
+          product: string
+          rate_bp: number
+          status: string
+        }
+        Insert: {
+          amount: number
+          base_amount: number
+          business_id?: string | null
+          client_id: string
+          created_at?: string
+          currency?: string
+          id?: string
+          paid_at?: string | null
+          paid_by?: string | null
+          paid_reference?: string | null
+          partner_id: string
+          payment_id: string
+          product: string
+          rate_bp: number
+          status?: string
+        }
+        Update: {
+          amount?: number
+          base_amount?: number
+          business_id?: string | null
+          client_id?: string
+          created_at?: string
+          currency?: string
+          id?: string
+          paid_at?: string | null
+          paid_by?: string | null
+          paid_reference?: string | null
+          partner_id?: string
+          payment_id?: string
+          product?: string
+          rate_bp?: number
+          status?: string
+        }
+        Relationships: []
+      }
       partner_contracts: {
         Row: {
           application_id: string
@@ -3675,6 +3750,39 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      partner_handovers: {
+        Row: {
+          business_id: string
+          claimed_at: string | null
+          claimed_by: string | null
+          created_at: string
+          expires_at: string
+          id: string
+          partner_user_id: string
+          token_hash: string | null
+        }
+        Insert: {
+          business_id: string
+          claimed_at?: string | null
+          claimed_by?: string | null
+          created_at?: string
+          expires_at: string
+          id?: string
+          partner_user_id: string
+          token_hash?: string | null
+        }
+        Update: {
+          business_id?: string
+          claimed_at?: string | null
+          claimed_by?: string | null
+          created_at?: string
+          expires_at?: string
+          id?: string
+          partner_user_id?: string
+          token_hash?: string | null
+        }
+        Relationships: []
       }
       partner_services: {
         Row: {
@@ -4083,6 +4191,7 @@ export type Database = {
           referred_id: string
           referrer_id: string
           rewarded_at: string | null
+          source: string
           status: string
         }
         Insert: {
@@ -4091,6 +4200,7 @@ export type Database = {
           referred_id: string
           referrer_id: string
           rewarded_at?: string | null
+          source?: string
           status?: string
         }
         Update: {
@@ -4099,6 +4209,7 @@ export type Database = {
           referred_id?: string
           referrer_id?: string
           rewarded_at?: string | null
+          source?: string
           status?: string
         }
         Relationships: []
