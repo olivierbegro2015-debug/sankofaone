@@ -7,6 +7,7 @@ addTranslations({
   'Formalise ton activité': ['Formalize your business', 'Formaliza a tua atividade', 'Formaliza tu actividad', 'سجّل نشاطك رسميًا'],
   'en': ['in', 'em', 'en', 'في'],
   '5 minutes': ['5 minutes', '5 minutos', '5 minutos', '5 دقائق'],
+  'facilement et rapidement': ['easily and quickly', 'de forma fácil e rápida', 'de forma fácil y rápida', 'بسهولة وبسرعة'],
   'Simple · Rapide · Depuis ton téléphone': ['Simple · Fast · From your phone', 'Simples · Rápido · A partir do teu telemóvel', 'Sencillo · Rápido · Desde tu teléfono', 'بسيط · سريع · من هاتفك'],
   'Je formalise mon activité': ['I formalize my business', 'Formalizo a minha atividade', 'Formalizo mi actividad', 'أسجّل نشاطي'],
   'Créer mon compte': ['Create my account', 'Criar a minha conta', 'Crear mi cuenta', 'إنشاء حسابي'],

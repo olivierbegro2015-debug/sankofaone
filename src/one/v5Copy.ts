@@ -19,7 +19,7 @@ export interface V5Copy {
 }
 
 const fr: V5Copy = {
-  heroA: 'Crée ton entreprise', heroB: 'en 5 minutes', heroTag: 'Simple · Rapide · 100 % en ligne',
+  heroA: 'Crée ton entreprise', heroB: 'facilement et rapidement', heroTag: 'Simple · Rapide · 100 % en ligne',
   cta: 'Je crée mon entreprise', ctaLogin: 'Accéder à mon espace', ctaManage: 'Gérer mon entreprise', formedTitle: 'Ton entreprise est créée',
   hello: 'Bonjour', question: 'Que veux-tu faire aujourd’hui ?',
   steps: [['Mon activité', '2 clics'], ['Mes infos', 'CNI ou passeport'], ['Ma structure', 'Conseillée'], ['Je signe', 'Électronique'], ['Mon entreprise', 'Après preuve officielle']],
@@ -41,7 +41,7 @@ const fr: V5Copy = {
 };
 
 const en: V5Copy = {
-  heroA: 'Formalize your business', heroB: 'in 5 minutes', heroTag: 'Simple · Fast · 100% online',
+  heroA: 'Create your business', heroB: 'easily and quickly', heroTag: 'Simple · Fast · 100% online',
   cta: 'Formalize my business', ctaLogin: 'Open my space', ctaManage: 'Manage my company', formedTitle: 'Your company is formalized',
   hello: 'Hello', question: 'What do you want to do today?',
   steps: [['My activity', '2 clicks'], ['My details', 'ID card or passport'], ['My structure', 'Recommended'], ['I sign', 'Electronic'], ['My company', 'After official proof']],
@@ -64,7 +64,7 @@ const en: V5Copy = {
 
 const pt: V5Copy = {
   ...en,
-  heroA: 'Formalize a sua atividade', heroB: 'em 5 minutos', heroTag: 'Simples · Rápido · 100 % online',
+  heroA: 'Cria a tua empresa', heroB: 'de forma fácil e rápida', heroTag: 'Simples · Rápido · 100 % online',
   cta: 'Formalizar a minha atividade', ctaLogin: 'Aceder ao meu espaço', ctaManage: 'Gerir a minha empresa', formedTitle: 'A sua empresa está formalizada',
   hello: 'Olá', question: 'O que quer fazer hoje?',
   steps: [['A minha atividade', '2 cliques'], ['Os meus dados', 'BI ou passaporte'], ['A minha estrutura', 'Recomendada'], ['Assino', 'Eletrónica'], ['A minha empresa', 'Após prova oficial']],
@@ -84,7 +84,7 @@ const pt: V5Copy = {
 
 const es: V5Copy = {
   ...en,
-  heroA: 'Formaliza tu actividad', heroB: 'en 5 minutos', heroTag: 'Sencillo · Rápido · 100 % en línea',
+  heroA: 'Crea tu empresa', heroB: 'de forma fácil y rápida', heroTag: 'Sencillo · Rápido · 100 % en línea',
   cta: 'Formalizo mi actividad', ctaLogin: 'Acceder a mi espacio', ctaManage: 'Gestionar mi empresa', formedTitle: 'Tu empresa está formalizada',
   hello: 'Hola', question: '¿Qué quieres hacer hoy?',
   steps: [['Mi actividad', '2 clics'], ['Mis datos', 'DNI o pasaporte'], ['Mi estructura', 'Recomendada'], ['Firmo', 'Electrónica'], ['Mi empresa', 'Tras prueba oficial']],
@@ -104,7 +104,7 @@ const es: V5Copy = {
 
 const ar: V5Copy = {
   ...en,
-  heroA: 'قنّن نشاطك', heroB: 'في 5 دقائق', heroTag: 'بسيط · سريع · 100٪ عبر الإنترنت',
+  heroA: 'أنشئ شركتك', heroB: 'بسهولة وبسرعة', heroTag: 'بسيط · سريع · 100٪ عبر الإنترنت',
   cta: 'أقنّن نشاطي', ctaLogin: 'الدخول إلى مساحتي', ctaManage: 'إدارة شركتي', formedTitle: 'شركتك مسجّلة رسميًا',
   hello: 'مرحبًا', question: 'ماذا تريد أن تفعل اليوم؟',
   steps: [['نشاطي', 'نقرتان'], ['بياناتي', 'بطاقة الهوية أو الجواز'], ['هيكلي', 'موصى به'], ['أوقّع', 'إلكترونيًا'], ['شركتي', 'بعد الإثبات الرسمي']],

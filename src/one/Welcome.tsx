@@ -269,7 +269,7 @@ export function Welcome({ country }: { country?: string } = {}) {
       <HeroV31
         country={selectedCountry}
         eyebrow={c ? `Sankofa One · ${cName}` : L('Sankofa One · Ton entreprise en Afrique')}
-        title={<>{L('Crée ton entreprise')}<br />{L('en')} <em>{L('5 minutes')}</em></>}
+        title={<>{L('Crée ton entreprise')}<br /><em>{L('facilement et rapidement')}</em></>}
         tagline={L('Simple · Rapide · Depuis ton téléphone')}
         actions={<><CtaLink href={simHref}>{L('Je crée mon entreprise')}</CtaLink><CtaLink secondary onClick={() => openLogin('signup')}>{L('Je m’inscris')}</CtaLink></>}
       />
