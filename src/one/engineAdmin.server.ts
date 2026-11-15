@@ -357,7 +357,7 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
         if (parts[2]) {
           const detail = await m.dossierDocumentDetail(db, scope, text(parts[2], 'Dossier', 40));
           if (!detail) fail(404, 'NOT_FOUND', 'Dossier introuvable.');
-          return { item: { ...toRecord(detail!.record), businessName: detail!.business.name, business: toBusiness(detail!.business, 'OWNER') }, links: detail!.links, documents: detail!.documents, jobs: detail!.jobs, reviews: detail!.reviews };
+          return { item: { ...toRecord(detail!.record), businessName: detail!.business.name, business: toBusiness(detail!.business, 'OWNER') }, links: detail!.links, documents: detail!.documents, jobs: detail!.jobs, reviews: detail!.reviews, producerKnown: detail!.producerKnown };
         }
         const [list, monitor] = await Promise.all([m.listFormalizationDossiers(db, scope, parseDocQuery(body)), m.productionMonitor(db, scope, { page: 1, filter: 'attention', country: null })]);
         return { ...list, failedJobs: monitor.kpis.failed + monitor.kpis.stuck, slowJobs: monitor.kpis.slow };
@@ -405,6 +405,13 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
           return { ok: true, reused: r.reused, applied: r.applied, skipped: r.skipped };
         }
         fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
+      }
+      if (parts[3] === 'signature-exception') {
+        // Lot C0 : exception notée (motif obligatoire, journal) pour signer un projet avant sa relecture.
+        const r = await m.grantSignatureException(db, scope, { recordId, documentId: text(o.documentId, 'Document', 40), reason: o.reason, actorId: actor.id, actorName: actor.name });
+        if (r.error) fail(409, 'INVALID_EXCEPTION', r.error);
+        await audit(r.businessId!, 'SIGNATURE_REVIEW_EXCEPTION', String(o.documentId));
+        return { ok: true };
       }
       if (parts[3] === 'review') {
         const r = await m.reviewDocument(db, scope, { recordId, documentId: text(o.documentId, 'Document', 40), decision: o.decision, comment: o.comment, reviewerId: actor.id, reviewerName: actor.name });

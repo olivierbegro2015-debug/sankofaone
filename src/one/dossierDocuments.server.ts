@@ -190,6 +190,22 @@ export async function reviewDocument(db: Db, scope: AdminScope, o: { recordId: s
   return { error: null, businessId: detail.business.id as string };
 }
 
+/** Lot C0: staff note that a linked Sankofa draft may be signed before its internal review (reason required). */
+export async function grantSignatureException(db: Db, scope: AdminScope, o: { recordId: string; documentId: string; reason: unknown; actorId: string; actorName: string }) {
+  const { exceptionReasonError } = await import('./signatureGate');
+  const reasonErr = exceptionReasonError(o.reason);
+  if (reasonErr) return { error: reasonErr };
+  const detail = await dossierDocumentDetail(db, scope, o.recordId);
+  if (!detail) return { error: 'Dossier introuvable.' };
+  const link = detail.links.find(l => l.documentId === o.documentId && l.role === 'GENERATED');
+  const doc = detail.documents.find(d => d.id === o.documentId);
+  if (!link || !doc) return { error: 'Seuls les projets produits par Sankofa et rattachés à ce dossier sont concernés.' };
+  const producer = (await producersOf(db, [doc.id])).get(doc.id);
+  if (producer && producer === o.actorId) return { error: 'Tu as demandé cette production : une autre personne habilitée doit décider de cette exception.' };
+  await rows(db.from('signature_review_exceptions').insert({ business_id: detail.business.id, document_id: doc.id, document_version: doc.version, document_checksum: doc.checksum, reason: String(o.reason).trim(), granted_by: o.actorId, granted_by_name: o.actorName.slice(0, 160) }));
+  return { error: null, businessId: detail.business.id as string };
+}
+
 /** Documents 360: every stored file of the scope, paginated, with its dossier links. */
 export async function listAllDocuments(db: Db, scope: AdminScope, q: Docs360Query) {
   if (q.country && !scope.global && !scope.countries.includes(q.country)) throw new ScopeError('Ce pays ne fait pas partie de ton périmètre.');
