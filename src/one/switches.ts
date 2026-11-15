@@ -11,6 +11,11 @@ export const SWITCHES = {
     off: 'Coupé : un projet Sankofa peut être signé avant sa relecture par l’équipe.',
     default: false,
   },
+  regulatory_rules_for_acts: {
+    label: 'Actes produits à partir des règles publiées',
+    off: 'Coupé : aucun acte ne s’appuie encore sur les règles versionnées (elles peuvent être écrites et relues).',
+    default: false,
+  },
 } as const satisfies Record<string, { label: string; off: string; default: boolean }>;
 export type SwitchKey = keyof typeof SWITCHES;
 export const isSwitchKey = (k: unknown): k is SwitchKey => typeof k === 'string' && Object.prototype.hasOwnProperty.call(SWITCHES, k);

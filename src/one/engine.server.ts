@@ -189,6 +189,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       const { stateDeskApi } = await import('./stateDesk.server');
       return stateDeskApi({ db, actor, q, fail, audit, notifyOwners, funnelEvent, sha }, method, parts, method === 'GET' ? {} : object(body));
     }
+    if (parts[0] === 'review') return (await import('./engineReview.server')).reviewerRoutes(ctx, method, parts, body);
     if (parts[0] === 'admin') return adminRoutes(ctx, method, parts, body);
     if (parts[0] !== 'businesses') fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
     return businessRoutes(ctx, method, parts, body);

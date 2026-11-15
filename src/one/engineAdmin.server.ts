@@ -162,6 +162,22 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
     if (out.notify) await notifyOwners(out.notify.businessId, out.notify.title, out.notify.body);
     return out.result;
   }
+  if (parts[1] === 'rules' || parts[1] === 'reviewers') {
+    // Lot B (F21) : règles versionnées (périmètre pays de l'administrateur) ; désignation du second relecteur réservée aux administrateurs globaux.
+    const m = await import('./regulatoryRules.server');
+    try {
+      if (parts[1] === 'rules') return await m.rulesRoutes(db, { id: actor.id, name: actor.name, countries: scope.global ? 'ALL' : scope.countries, rights: ['rules', 'publish', 'documents'] }, method, parts.slice(2), object(body));
+      if (!scope.global) fail(403, 'FORBIDDEN', 'Réservé aux administrateurs globaux.');
+      if (method === 'GET' && !parts[2]) return { reviewers: await m.listReviewers(db) };
+      if (method === 'POST' && !parts[2]) {
+        const r = await m.designateReviewer(db, actor, object(body));
+        try { await notifyUsers(db, [r.userId], { title: 'Tu es second relecteur Sankofa One', body: 'Ton espace « Relecture » est ouvert dans Profil : règles et documents à relire de tes pays.' }); } catch (e) { console.error('reviewer notify', (e as Error).message); }
+        return r;
+      }
+      if (method === 'POST' && parts[2] && parts[3] === 'revoke' && !parts[4]) return await m.revokeReviewer(db, actor, text(parts[2], 'Désignation', 40));
+      fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
+    } catch (e) { if (e instanceof m.RuleError) fail(e.status, e.code, e.message); throw e; }
+  }
   if (parts[1] === 'switches') {
     // Lot A : interrupteurs serveur des nouveautés, réservés aux administrateurs globaux ; chaque changement est journalisé.
     if (!scope.global) fail(403, 'FORBIDDEN', 'Réservé aux administrateurs globaux.');

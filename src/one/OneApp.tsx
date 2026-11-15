@@ -56,6 +56,7 @@ const PublicProfileCard = lazyNamed(MODULE_LOADERS.publicProfile, 'PublicProfile
 const ReferralCard = lazyNamed(MODULE_LOADERS.referral, 'ReferralCard');
 const sectionFallback = <div className="c5-panel c5-loading" role="status" aria-busy="true" />;
 const AdminView = lazy(() => loadAdminView().then(m => ({ default: m.AdminView })));
+const ReviewerSpace = lazy(() => import('./ReviewerSpace').then(m => ({ default: m.ReviewerSpace })));
 import { TaxPortalLinks } from './TaxPortalLinks';
 import './one.css';
 import './africa.css';
@@ -324,6 +325,7 @@ export default function OneApp() {
     <Suspense fallback={sectionFallback}>
     {notificationPanel}
     {error && <div className="one-error" role="alert">{error} <button onClick={() => void refresh()}>{L("Réessayer")}</button></div>}
+    {session.reviewer && space === 'settings' && <ReviewerSpace countries={session.reviewer.countries} rights={session.reviewer.rights} />}
     {space === 'countries' ? <section className="c5-panel"><C5Head eyebrow={L('54 pays africains')} title={L('Dans quel pays veux-tu créer ton entreprise ?')} /><div className="c5-actions"><CountryMenu country={country} /></div></section>
     : space === 'djeli' ? <DjeliSpace country={aiCountry} businessId={business?.id} name={djeliName} signedIn onIntent={t => go(t)} />
     : space === 'partner' && !addingBusiness && !session.isPartner && !session.partnerStatus ? <><C5Head eyebrow={L('Réseau de partenaires')} title={L('Devenir partenaire')} sub={L('Ton espace partenaire s’ouvre quand Legalis Africa a vérifié ton agrément.')} /><div className="c5-actions"><a className="c5-btn" href="/partenaires">{L('Devenir partenaire')} →</a></div></>

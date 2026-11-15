@@ -2,7 +2,7 @@ import { AdminDashboard } from './AdminDashboard';
 import './adminDashboard.css';
 import { L, appLocale } from './appI18n';
 import { Fragment, Suspense, lazy, useCallback, useEffect, useState } from 'react';
-import { Activity, Landmark, ArrowRight, BadgeCheck, BarChart3, Bot, Building2, Check, ChevronUp, CircleCheck, ClipboardList, FileCheck2, FileStack, FileText, Filter, Globe2, Grid3x3, Handshake, Inbox, ListTodo, LoaderCircle, MessageCircle, Mic, Plug, Radar, RefreshCw, RotateCcw, ScanSearch, Search, Settings2, ShieldCheck, Sparkles, TriangleAlert, Users, type LucideIcon } from 'lucide-react';
+import { Activity, Landmark, ArrowRight, BadgeCheck, BarChart3, Bot, Building2, Check, ChevronUp, CircleCheck, ClipboardList, FileCheck2, FileStack, FileText, Filter, Globe2, Grid3x3, Handshake, Inbox, ListTodo, LoaderCircle, MessageCircle, Mic, Plug, Radar, RefreshCw, RotateCcw, Scale, ScanSearch, Search, Settings2, ShieldCheck, Sparkles, TriangleAlert, Users, type LucideIcon } from 'lucide-react';
 import { request } from './api';
 import { KIND_LABELS, STATUS_LABELS, type AdminOverview, type AdminReviewItem } from './types';
 import './records.css';
@@ -30,14 +30,15 @@ const AdminLegalWatch = lazy(() => import('./AdminLegalWatch').then(m => ({ defa
 const AdminFunnel = lazy(() => import('./AdminFunnel').then(m => ({ default: m.AdminFunnel })));
 const AdminMatrix = lazy(() => import('./AdminMatrix').then(m => ({ default: m.AdminMatrix })));
 const AdminOps = lazy(() => import('./AdminOps').then(m => ({ default: m.AdminOps })));
+const AdminReviewers = lazy(() => import('./AdminReviewers').then(m => ({ default: m.AdminReviewers })));
 
-type TabId = 'queue' | 'ops' | 'docs' | 'packs' | 'stats' | 'funnel' | 'matrix' | 'partners' | 'state' | 'desks' | 'security' | 'supervision' | 'integrations' | 'whatsapp' | 'voices' | 'watch' | 'auto';
+type TabId = 'queue' | 'ops' | 'docs' | 'packs' | 'stats' | 'funnel' | 'matrix' | 'partners' | 'state' | 'desks' | 'security' | 'supervision' | 'integrations' | 'whatsapp' | 'voices' | 'watch' | 'auto' | 'rules';
 type Tab = { id: TabId; label: string; icon: LucideIcon };
 /** Rubriques groupées : le quotidien d'abord, puis le pilotage, puis les réglages techniques. */
 const GROUPS: { id: string; label: string; icon: LucideIcon; tabs: Tab[] }[] = [
   { id: 'daily', label: 'Au quotidien', icon: ClipboardList, tabs: [{ id: 'queue', label: 'File des dossiers', icon: Inbox }, { id: 'ops', label: 'À faire', icon: ListTodo }, { id: 'auto', label: 'Automatique', icon: Bot }, { id: 'docs', label: 'Documents', icon: FileStack }, { id: 'partners', label: 'Partenaires', icon: Handshake }, { id: 'state', label: 'Guichets État', icon: Landmark }, { id: 'desks', label: 'Guichets agences', icon: Building2 }, { id: 'watch', label: 'Veille IA', icon: Radar }] },
   { id: 'pilot', label: 'Pilotage', icon: BarChart3, tabs: [{ id: 'stats', label: 'Statistiques', icon: BarChart3 }, { id: 'funnel', label: 'Entonnoir', icon: Filter }, { id: 'matrix', label: 'Pays × services', icon: Grid3x3 }, { id: 'packs', label: 'Packs pays', icon: Globe2 }] },
-  { id: 'setup', label: 'Réglages', icon: Settings2, tabs: [{ id: 'supervision', label: 'Supervision', icon: Activity }, { id: 'integrations', label: 'Connexions & API', icon: Plug }, { id: 'whatsapp', label: 'WhatsApp Business', icon: MessageCircle }, { id: 'security', label: 'Sécurité WhatsApp', icon: ShieldCheck }, { id: 'voices', label: 'Voix natives', icon: Mic }] },
+  { id: 'setup', label: 'Réglages', icon: Settings2, tabs: [{ id: 'supervision', label: 'Supervision', icon: Activity }, { id: 'integrations', label: 'Connexions & API', icon: Plug }, { id: 'whatsapp', label: 'WhatsApp Business', icon: MessageCircle }, { id: 'security', label: 'Sécurité WhatsApp', icon: ShieldCheck }, { id: 'voices', label: 'Voix natives', icon: Mic }, { id: 'rules', label: 'Règles et relecteur', icon: Scale }] },
 ];
 const TAB_IDS = GROUPS.flatMap(g => g.tabs.map(t => t.id));
 const TITLES: Record<TabId, [string, string]> = {
@@ -58,6 +59,7 @@ const TITLES: Record<TabId, [string, string]> = {
   whatsapp: ['WhatsApp Business', 'Numéros, modèles et messages WhatsApp.'],
   security: ['Sécurité WhatsApp', 'Code de connexion et protections du compte.'],
   voices: ['Djeli IA · Voix natives', 'Bibliothèques de voix des langues traditionnelles.'],
+  rules: ['Règles et second relecteur', 'Règles versionnées à deux personnes et accès du second relecteur.'],
 };
 const COUNTERS: [string, 'nouveaux' | 'aControler' | 'exceptions' | 'preuves', QueueBucket, LucideIcon][] = [
   ['Nouveaux', 'nouveaux', 'TO_QUALIFY', Sparkles], ['À contrôler', 'aControler', 'STANDARD_CHECK', ScanSearch], ['Exceptions', 'exceptions', 'LEGAL_EXCEPTION', TriangleAlert], ['Preuves', 'preuves', 'AWAITING_AUTHORITY', BadgeCheck],
@@ -215,6 +217,7 @@ export function AdminView() {
     {tab === 'integrations' && <AdminIntegrations />}
     {tab === 'whatsapp' && <AdminWhatsApp />}
     {tab === 'voices' && <AdminNativeVoices />}
+    {tab === 'rules' && <AdminReviewers />}
     {tab === 'watch' && <AdminLegalWatch />}
     </Suspense>
     {tab === 'auto' && <AdminAutomation onOpenDossier={openDossier} />}
