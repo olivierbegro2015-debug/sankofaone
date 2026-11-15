@@ -18,8 +18,10 @@ export const FINGERPRINT_NOTE = 'L’empreinte prouve que le fichier n’a pas c
 
 export type TraceLink = { recordId: string; recordTitle: string; role: 'GENERATED' | 'CLIENT_PIECE' | 'DEPOSIT_PROOF' | 'OFFICIAL_PROOF'; source: string; field: string; action: string; createdAt: string };
 export type TraceJob = { generatorVersion: string; trigger: string; state: string; finishedAt: string | null };
-export type TraceReview = { decision: 'APPROVED_INTERNAL' | 'CHANGES_REQUESTED'; version: number; checksum: string; createdAt: string };
-export type TraceVersion = { id: string; name: string; version: number; createdAt: string; checksum: string; relation: 'SIGNED' | 'CORRECTED' };
+/** `reviewer`: anonymous number of the reviewer within this document (1, 2…), never their account id. */
+export type TraceReview = { decision: 'APPROVED_INTERNAL' | 'CHANGES_REQUESTED'; version: number; checksum: string; createdAt: string; reviewer?: string };
+/** `parentId`: for newer versions, the version it was made from (several branches are all listed). */
+export type TraceVersion = { id: string; name: string; version: number; createdAt: string; checksum: string; relation: 'SIGNED' | 'CORRECTED'; parentId?: string };
 export type TraceShare = { recipient: string; expiresAt: string; revokedAt: string | null; downloads: number; maxDownloads: number | null };
 export type DocumentTraceData = {
   doc: { id: string; name: string; category: string; version: number; createdAt: string; checksum: string; size: number; mimeType: string };
@@ -27,21 +29,41 @@ export type DocumentTraceData = {
   /** Older versions this one comes from, nearest first. */ ancestors: TraceVersion[];
   /** Newer versions made from this one, nearest first. */ descendants: TraceVersion[];
   shares: TraceShare[] | null;
+  /** Lot C0: 2 when nobody is recorded as the producer (two different people must approve), otherwise 1. */
+  reviewsNeeded?: 1 | 2;
 };
 
 /** Latest internal review of this exact version and content approved it (a change of file voids an old approval). */
-export function internallyReviewed(reviews: readonly TraceReview[], version: number, checksum: string): boolean {
+export function internallyReviewed(reviews: readonly TraceReview[], version: number, checksum: string, needed: 1 | 2 = 1): boolean {
   const mine = reviews.filter(r => r.version === version && r.checksum === checksum).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-  return mine.at(-1)?.decision === 'APPROVED_INTERNAL';
+  if (mine.at(-1)?.decision !== 'APPROVED_INTERNAL') return false;
+  if (needed === 1) return true;
+  const lastChange = mine.map(r => r.decision).lastIndexOf('CHANGES_REQUESTED');
+  return new Set(mine.slice(lastChange + 1).filter(r => r.decision === 'APPROVED_INTERNAL').map(r => r.reviewer ?? r.createdAt)).size >= 2;
+}
+
+/** Lot C0: every newer version reachable from a document (all branches), nearest first, bounded. */
+export function descendantsOf(lineage: readonly { document_id: string; parent_document_id: string; relation: string }[], rootId: string, max = 40): { id: string; relation: string; parentId: string }[] {
+  const out: { id: string; relation: string; parentId: string }[] = [];
+  const seen = new Set([rootId]);
+  const queue = [rootId];
+  while (queue.length && out.length < max) {
+    const cur = queue.shift()!;
+    for (const l of lineage.filter(x => x.parent_document_id === cur).sort((a, b) => a.document_id.localeCompare(b.document_id))) {
+      if (seen.has(l.document_id) || out.length >= max) continue;
+      seen.add(l.document_id); out.push({ id: l.document_id, relation: l.relation, parentId: cur }); queue.push(l.document_id);
+    }
+  }
+  return out;
 }
 
 /** Every stage that applies, in the order of the document's life. Official only via the recorded proof. */
-export function traceStages(t: Pick<DocumentTraceData, 'doc' | 'status' | 'links' | 'reviews' | 'jobs'>): TraceStage[] {
+export function traceStages(t: Pick<DocumentTraceData, 'doc' | 'status' | 'links' | 'reviews' | 'jobs' | 'reviewsNeeded'>): TraceStage[] {
   const out = new Set<TraceStage>();
   const generated = ['SANKOFA_DRAFT', 'PREPARED_ACT', 'OFFICIAL_FORM'].includes(t.status) || t.links.some(l => l.role === 'GENERATED') || t.jobs.length > 0;
   if (generated) out.add('GENERATED');
   if (!generated && t.status !== 'SIGNED') out.add('CLIENT_UPLOAD');
-  if (internallyReviewed(t.reviews, t.doc.version, t.doc.checksum)) out.add('INTERNAL_REVIEWED');
+  if (internallyReviewed(t.reviews, t.doc.version, t.doc.checksum, t.reviewsNeeded ?? 1)) out.add('INTERNAL_REVIEWED');
   if (t.status === 'SIGNED') out.add('SIGNED');
   if (t.status === 'DEPOSIT_PROOF' || t.links.some(l => l.role === 'DEPOSIT_PROOF')) out.add('DEPOSITED');
   if (t.status === 'OFFICIAL_VERIFIED') out.add('OFFICIAL');

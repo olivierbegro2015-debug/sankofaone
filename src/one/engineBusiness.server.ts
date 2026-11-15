@@ -430,17 +430,19 @@ export async function businessRoutes(ctx: EngineContext, method: string, parts: 
     const [links, jobs, reviews, forms, lineage] = await Promise.all([
       q(db.from('record_documents').select('record_id, role, link_source, field, generation_action, created_at').eq('business_id', bid).eq('document_id', b2).order('created_at').limit(50)),
       q(db.from('document_generation_jobs').select('generator_version, trigger, state, finished_at').eq('business_id', bid).contains('document_ids', [b2]).order('created_at').limit(20)),
-      q(db.from('document_reviews').select('decision, document_version, document_checksum, created_at').eq('business_id', bid).eq('document_id', b2).order('created_at').limit(50)),
+      q(db.from('document_reviews').select('decision, document_version, document_checksum, reviewer_id, created_at').eq('business_id', bid).eq('document_id', b2).order('created_at').limit(50)),
       q(db.from('records').select('id, title, status, data').eq('business_id', bid).eq('kind', 'formalizations').limit(100)),
       q(db.from('document_lineage').select('document_id, parent_document_id, relation').eq('business_id', bid).limit(2000)),
     ]) as Row[][];
     // Walk the version chain both ways (bounded), from the recorded lineage only.
-    const up: { id: string; relation: string }[] = [], down: { id: string; relation: string }[] = [];
+    const up: { id: string; relation: string }[] = [], down: { id: string; relation: string; parentId?: string }[] = [];
     for (let cur = String(b2), i = 0; i < 20; i++) { const l = lineage!.find(x => x.document_id === cur); if (!l || up.some(u => u.id === l.parent_document_id)) break; up.push({ id: l.parent_document_id, relation: l.relation }); cur = l.parent_document_id; }
-    for (let cur = String(b2), i = 0; i < 20; i++) { const l = lineage!.find(x => x.parent_document_id === cur && !down.some(d => d.id === x.document_id)); if (!l) break; down.push({ id: l.document_id, relation: l.relation }); cur = l.document_id; }
+    // Lot C0 : toutes les suites (signatures et corrections), branche par branche.
+    const { descendantsOf } = await import('./documentTrace');
+    down.push(...descendantsOf(lineage as never, String(b2)));
     const chainIds = [...up, ...down].map(x => x.id);
     const chainDocs = chainIds.length ? await q(db.from('documents').select('id, name, version, created_at, checksum').eq('business_id', bid).in('id', chainIds)) as Row[] : [];
-    const ver = (x: { id: string; relation: string }) => { const d = chainDocs.find(c => c.id === x.id); return d ? { id: d.id, name: d.name, version: d.version, createdAt: d.created_at, checksum: d.checksum, relation: x.relation } : null; };
+    const ver = (x: { id: string; relation: string; parentId?: string }) => { const d = chainDocs.find(c => c.id === x.id); return d ? { id: d.id, name: d.name, version: d.version, createdAt: d.created_at, checksum: d.checksum, relation: x.relation, ...(x.parentId && x.parentId !== String(b2) ? { parentId: x.parentId } : {}) } : null; };
     const { documentStatus, officialDocumentIds, depositDocumentIds } = await import('./documentStatus');
     const recs = forms!.map(r => ({ kind: 'formalizations' as const, status: r.status, data: r.data ?? {} }));
     const titles = new Map(forms!.map(r => [r.id, r.title]));
