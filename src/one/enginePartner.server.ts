@@ -6,6 +6,7 @@ import { serviceError, MAX_SERVICES_PER_PARTNER } from './marketplace';
 import { countryName, countryPack } from './countries';
 import { batchError, INVITE_DAYS, itemStage, ITEM_STAGE_LABEL, type BatchInput } from './partnerBatch';
 import { FEATURES } from './featureFlags';
+import { CONVENTION_REQUIRED_MESSAGE } from './partnerCoverage';
 import { notifyUsers } from './notify.server';
 import { CI_ONLY_MESSAGE, CI_ONLY_PROFESSIONS, NOT_CI_MESSAGE, NOT_CI_PROFESSIONS } from './partnerProfessions';
 import { sha256Hex as sha } from './hash';
@@ -224,6 +225,11 @@ export async function partnerRoutes(ctx: EngineContext, method: string, parts: s
       if (err) fail(400, 'INVALID_INPUT', err);
       const recent = await q(db.from('partner_batches').select('id').eq('partner_user_id', actor.id).gte('created_at', new Date(Date.now() - 864e5).toISOString())) as Row[];
       if (recent.length >= 10) fail(429, 'RATE_LIMITED', 'Limite de 10 lots par jour atteinte.');
+      // V6.3 C-01 : a partner pays its clients' fees only under its countersigned agreement.
+      if (input.billing === 'PARTNER') {
+        const { countersignedPartners } = await import('./partnerCoverage.server');
+        if (!(await countersignedPartners(db as never, [actor.id])).has(actor.id)) fail(409, 'CONVENTION_REQUIRED', CONVENTION_REQUIRED_MESSAGE);
+      }
       const batch = await q(db.from('partner_batches').insert({ partner_user_id: actor.id, country: me.country, label: input.label.trim(), billing: input.billing, convention_reference: input.billing === 'PARTNER' ? input.conventionReference!.trim() : null }).select('*').single()) as Row;
       const expires = new Date(Date.now() + INVITE_DAYS * 864e5).toISOString();
       const links: { firstName: string; token: string }[] = [];
