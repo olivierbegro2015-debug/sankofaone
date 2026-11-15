@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { reportLoadError } from './loadError';
-import { Building2, CalendarClock, FileSignature, Landmark, Layers, Plane, Plug, Store, Users } from 'lucide-react';
+import { Building2, CalendarClock, FileSignature, Handshake, Landmark, Layers, Plane, Plug, Store, Users } from 'lucide-react';
 import { StateDesk } from './StateDesk';
 import { PartnerContractCard } from './PartnerContractCard';
 import type { ContractStatus } from './partnerContract';
@@ -17,6 +17,7 @@ import { PartnerPortfolio } from './AdvisorAccess';
 import { PartnerAppointments } from './ExpertAppointments';
 import { PartnerServices } from './Marketplace';
 import { PartnerBatches } from './PartnerBatches';
+import { PartnerClientele } from './PartnerClientele';
 import { FEATURES } from './featureFlags';
 
 import { AGENCY_PROFESSIONS, PROFESSION_LABELS } from './partnerProfessions';
@@ -100,6 +101,7 @@ function PartnerHome({ app, onCreateClient, onOpenClient }: { app: NonNullable<A
   const tabs: Tab[] = ([
     ...(agency ? [{ id: 'lots', label: 'Mes entrepreneurs', icon: Layers, show: true }] : []),
     { id: 'guichet', label: 'Guichet de l’État', icon: Landmark, show: reserved.includes('guichet') },
+    { id: 'apports', label: 'Apporter des clients', icon: Handshake, show: reserved.includes('apports') },
     { id: 'clients', label: 'Mes clients', icon: Users, show: Boolean(onOpenClient) && reserved.includes('clients') },
     { id: 'lots', label: 'Inscriptions par lot', icon: Layers, show: FEATURES.partner_batch_v51 && !agency },
     { id: 'rdv', label: 'Rendez-vous', icon: CalendarClock, show: reserved.includes('rdv') },
@@ -125,6 +127,7 @@ function PartnerHome({ app, onCreateClient, onOpenClient }: { app: NonNullable<A
     <div className="ps-tabs" role="tablist" aria-label={L('Outils partenaire')}>{tabs.map(t => <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}><t.icon size={16} aria-hidden />{L(t.label)}</button>)}</div>
     <div className="ps-panel" role="tabpanel">
       {tab === 'guichet' && <StateDesk />}
+      {tab === 'apports' && <PartnerClientele onCreateClient={onCreateClient} {...(FEATURES.partner_batch_v51 ? { onBatches: () => setTab('lots') } : {})} />}
       {tab === 'clients' && onOpenClient && <PartnerPortfolio onOpen={onOpenClient} />}
       {tab === 'lots' && <PartnerBatches />}
       {tab === 'rdv' && <PartnerAppointments />}
