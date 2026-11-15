@@ -414,6 +414,17 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       } else if (item.user_id !== actor.id) fail(409, 'INVALID_STATE', 'Cette invitation a déjà été acceptée par un autre compte.');
       return { itemId: item.id, intent: item.intent, country: item.partner_batches?.country, activity: item.activity, city: item.city, linked: item.status === 'LINKED' };
     }
+    if (parts[0] === 'test' && parts[1] === 'signup' && method === 'POST') {
+      // Account-creation test mode (Legalis Africa team only): same identity checks as a real sign-up and a preview of
+      // the profile the trigger would store. No account, no e-mail, no profile, no audit row; the password is never sent.
+      const { data: isAdmin } = await db.rpc('has_role', { _user_id: actor.id, _role: 'admin' });
+      if (!isAdmin) fail(403, 'FORBIDDEN', 'Le mode test est réservé à l’équipe Legalis Africa.');
+      const { signupTestSchema, signupProfilePreview } = await import('./signup');
+      const parsed = signupTestSchema.safeParse(object(body));
+      if (!parsed.success) fail(400, 'INVALID_INPUT', parsed.error.issues[0]?.message ?? 'Vérifie tes informations.');
+      const profile = signupProfilePreview(parsed.data!);
+      return { saved: false, emailSent: false, profile: { name: profile.name, email: profile.email } };
+    }
     if (parts[0] === 'partner' && parts[1] === 'api') {
       // Partner API inside the partner space: only an approved partner, for its own applications.
       const me = await q(db.from('partner_applications').select('status').eq('user_id', actor.id).maybeSingle()) as Row | null;
