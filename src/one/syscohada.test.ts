@@ -25,3 +25,18 @@ describe('SYSCOHADA simplifié', () => {
     expect(s.vatDue).toBe(9_000); expect(s.treasury).toBe(59_000);
   });
 });
+
+describe('V6.2 : TVA et soldes cumulés', () => {
+  it('hors Côte d’Ivoire, aucune TVA n’est calculée automatiquement', () => {
+    expect(quickLines('SALE_GOODS', 118_000, '571', true, 'Vente', 'SN')).toEqual([
+      { account: '571', label: 'Vente', debit: 118_000, credit: 0 },
+      { account: '701', label: 'Vente', debit: 0, credit: 118_000 },
+    ]);
+  });
+  it('la trésorerie et le capital incluent les opérations d’avant la période', () => {
+    const s = statements([entry(quickLines('CAPITAL', 500_000, '521', false, 'Apport', 'CI'), '2026-01-10'), entry(quickLines('SALE_SERVICE', 100_000, '571', false, 'Vente', 'CI'), '2026-11-05')], '2026-11-01', '2026-11-30');
+    expect(s.treasury).toBe(600_000);
+    expect(s.capital).toBe(500_000);
+    expect(s.income).toBe(100_000);
+  });
+});
