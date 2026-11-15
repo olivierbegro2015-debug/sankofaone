@@ -86,7 +86,6 @@ function BoussolePage() {
       case 'country': window.location.href = `/pays/${country.toLowerCase()}`; break;
       case 'djeli': window.location.href = `/djeli?${q}`; break;
       case 'experts': window.location.href = `/annuaire?${q}`; break;
-      case 'tax': window.open(EDFE_URL, '_blank', 'noopener,noreferrer'); break;
       case 'resume': if (signedIn) signedInNav('create', country); else { rememberSection('create'); window.location.href = loginHref(country, 'signin'); } break;
       default: nav(o.target);
     }
@@ -140,7 +139,8 @@ function BoussolePage() {
         <ul className="pg-list">{o.conditions.map(c => <li key={c}><Check size={14} aria-hidden />{L(c)}</li>)}</ul>
         <h4>{L('Coûts connus')}</h4>
         <dl className="bsl-costs">{o.costs.map(c => c.kind === 'FREE' ? <div key={c.label} className="bsl-free"><dt>{L(c.label)}</dt></div> : <div key={c.label}><dt>{L(c.label)}</dt><dd>{price(c)}</dd></div>)}</dl>
-        <button type="button" className="c5-btn" onClick={() => go(o)}>{L(ACTION[o.target])}<ArrowRight size={15} aria-hidden /></button>
+        {o.target === 'tax' ? <a className="c5-btn" href={EDFE_URL} target="_blank" rel="noopener noreferrer">{L(ACTION[o.target])}<ArrowRight size={15} aria-hidden /></a>
+          : <button type="button" className="c5-btn" onClick={() => go(o)}>{L(ACTION[o.target])}<ArrowRight size={15} aria-hidden /></button>}
       </li>)}</ol>
 
       <section className="c5-panel" aria-labelledby="bsl-why">
