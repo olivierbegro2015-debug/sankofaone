@@ -800,3 +800,5 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] LOT 3 — règles de financement (F10 TRAJECTOIRE) — attend ton accord
 - [ ] LOT 3 — essai avec une vraie institution (GUDE-PME ou autre) : aucune agence validée
 - [ ] LOT 2 — cohorte pilote et mesure de conversion : attend des visiteurs réels après publication
+- [ ] LOT 3 — COLLECTIF équipes et cohortes : accord donné le 15 nov. 21 h 41
+- [ ] LOT 3 — F10 préparer le financement : demandé le 15 nov. 21 h 41
