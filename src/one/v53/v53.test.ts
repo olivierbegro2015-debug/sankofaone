@@ -65,8 +65,8 @@ describe('UX events', () => {
     expect(() => safeExtra({ ruleset: 'a@b.ci' })).toThrow();
     expect(() => safeExtra({ name: 'Awa' } as never)).toThrow();
   });
-  it('the database allowlist matches the browser events', () => {
-    const sql = readFileSync('drizzle/migrations/0034_v53_personalization_consent_ux_events.sql', 'utf8');
+  it('the current database allowlist (latest record_funnel_event migration) matches the browser events', () => {
+    const sql = readFileSync('drizzle/migrations/0074_recovery_preferences_and_express_events.sql', 'utf8');
     for (const e of CLIENT_UX_EVENTS) expect(sql).toContain(`'${e}'`);
   });
   it('personalization is an optional consent', () => {
