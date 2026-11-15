@@ -15,7 +15,7 @@ Ensuite :
 - [ ] Commerce entre pays africains (ZLECAf) : guide export, règles d'origine
 - [ ] Paiements transfrontaliers africains (PAPSS) préparés
 - [x] Passeport entreprise partageable avec consentement (lien pour une personne, parties choisies, 7/30/90 jours, arrêt à tout moment)
-- [ ] Page de transparence de l'IA
+- [x] Page de transparence de l'IA (= page « Ce que fait l’assistant IA », /assistant-ia)
 - [x] Mode économie de données (automatique sur connexion lente, interrupteur en pied de page et dans « Hors connexion ») — 15 nov.
 - [x] Pays sans création d’entreprise en ligne identifiés (9 sans, 30 en partie) + page « Guichet numérique » + partenaire « Administration publique » avec convention — 15 nov.
 - [ ] Guichet numérique : première convention avec un État — attend Olivier et une administration
@@ -42,7 +42,8 @@ Ensuite :
 - [x] V6 priorité 1 : chargement de l'espace entreprise allégé (colonnes utiles seulement, journal d'activité chargé à part et page par page)
 - [x] V6 priorité 2 : espace client chargé par morceaux (modules ouverts seulement quand on en a besoin, préchargement intelligent)
 - [x] V6 : mesures avant/après et rapport (docs/V6_PERF_REPORT.md)
-- [ ] V6 suite : calculs trésorerie/TVA/échéances côté base puis pagination des dossiers et documents ; police Montserrat non bloquante ; mesure réelle après publication (attend la publication)
+- [x] V6 suite : police Montserrat non bloquante — 15 nov.
+- [ ] V6 suite : calculs trésorerie/TVA/échéances côté base puis pagination des dossiers et documents ; mesure réelle après publication (attend la publication)
 
 ## 14 novembre (soir) — demandes d'Olivier en cours
 - [x] Finaliser Google Maps : recherche d'adresse et repères vérifiés ; carte intégrée seulement là où la clé est acceptée.
