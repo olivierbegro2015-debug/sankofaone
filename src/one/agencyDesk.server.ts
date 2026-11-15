@@ -13,6 +13,7 @@ type Row = any;
 export type AgencyDesk = { applicationId: string; organization: string; country: string; profession: string; role: DeskRole; headUserId: string; name: string };
 
 const now = () => new Date().toISOString();
+const DESK_LIST_LIMIT = 500;
 const UUID = /^[0-9a-f-]{36}$/i;
 const newToken = () => { const bytes = crypto.getRandomValues(new Uint8Array(32)); let bin = ''; for (const x of bytes) bin += String.fromCharCode(x); return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
@@ -140,9 +141,12 @@ export async function agencyDeskApi(ctx: DeskCtx, method: string, parts: string[
       q(db.from('desk_agent_events').insert({ application_id: appId, agent_id: agentId, actor_id: actor.id, action, reason: extra.reason ?? null, reassigned: extra.reassigned ?? 0 }));
     if (method === 'GET' && !parts[2]) {
       const rows = await q(db.from('desk_agents').select('id, user_id, name, email, status, invited_at, invite_expires_at, accepted_at, created_at, deactivated_at, removed_reason').eq('application_id', appId).order('created_at', { ascending: false }).limit(300)) as Row[];
-      const open = await q(db.from('desk_dossiers').select('agent_user_id').eq('application_id', appId).is('claimed_at', null).limit(5000)) as Row[];
-      const count = new Map<string, number>();
-      for (const d of open) count.set(d.agent_user_id, (count.get(d.agent_user_id) ?? 0) + 1);
+      // Exact open-dossier counts per current agent (no row cap).
+      const count = new Map<string, number>(await Promise.all(rows.filter(r => r.status === 'ACTIVE').map(async r => {
+        const { count: n, error } = await db.from('desk_dossiers').select('id', { count: 'exact', head: true }).eq('application_id', appId).eq('agent_user_id', r.user_id).is('claimed_at', null);
+        if (error) fail(500, 'INTERNAL_ERROR', 'Chargement des agents impossible. Réessaie.');
+        return [String(r.user_id), n ?? 0] as const;
+      })));
       return rows.map(r => ({ id: r.id, name: r.name, email: r.email, status: r.status, invitedAt: r.invited_at, inviteExpiresAt: r.invite_expires_at, acceptedAt: r.accepted_at, createdAt: r.created_at, removedAt: r.deactivated_at, removedReason: r.removed_reason, openDossiers: count.get(r.user_id) ?? 0 }));
     }
     if (method === 'GET' && parts[2] === 'events') {
@@ -218,9 +222,17 @@ export async function agencyDeskApi(ctx: DeskCtx, method: string, parts: string[
   };
 
   if (method === 'GET' && !parts[2]) {
-    const rows = await q(scoped().order('created_at', { ascending: false }).limit(500)) as Row[];
+    const rows = await q(scoped().order('created_at', { ascending: false }).limit(DESK_LIST_LIMIT)) as Row[];
+    // The total is returned so the screen says when only the latest dossiers are listed.
+    let total = rows.length;
+    if (rows.length === DESK_LIST_LIMIT) {
+      let c = db.from('desk_dossiers').select('id', { count: 'exact', head: true }).eq('application_id', desk.applicationId);
+      if (desk.role !== 'HEAD') c = c.eq('agent_user_id', actor.id);
+      const { count, error } = await c;
+      if (!error && count) total = count;
+    }
     const [records, names] = await Promise.all([latestFormalizations(ctx, rows.map(r => r.business_id)), agentNamesFor(ctx, desk)]);
-    return { desk, fee: DESK_FEE, items: rows.map(r => shape(r, records.get(r.business_id), names, actor.id)) };
+    return { desk, fee: DESK_FEE, total, items: rows.map(r => shape(r, records.get(r.business_id), names, actor.id)) };
   }
 
   if (method === 'POST' && !parts[2]) {

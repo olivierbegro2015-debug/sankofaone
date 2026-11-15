@@ -37,11 +37,12 @@ export function AgencyDeskApp({ session, lang, setLang, onLogout }: { session: S
   const [desk, setDesk] = useState<Desk | null>(null);
   const [fee, setFee] = useState(20_000);
   const [items, setItems] = useState<Dossier[] | null>(null);
+  const [total, setTotal] = useState(0);
   const [error, setError] = useState('');
   const [tab, setTab] = useState<Tab>('dossiers');
   const [openId, setOpenId] = useState<string | null>(null);
   const load = useCallback(async () => {
-    try { const r = await request<{ desk: Desk; fee: number; items: Dossier[] }>('/v2/desk/dossiers', { fresh: true }); setDesk(r.desk); setFee(r.fee); setItems(r.items); setError(''); }
+    try { const r = await request<{ desk: Desk; fee: number; total?: number; items: Dossier[] }>('/v2/desk/dossiers', { fresh: true }); setDesk(r.desk); setFee(r.fee); setItems(r.items); setTotal(r.total ?? r.items.length); setError(''); }
     catch (e) { setError(message(e, 'Chargement impossible.')); setItems([]); }
   }, []);
   useEffect(() => { void load(); }, [load]);
@@ -67,7 +68,7 @@ export function AgencyDeskApp({ session, lang, setLang, onLogout }: { session: S
         : tab === 'new' ? <NewEntrepreneur fee={fee} onCreated={async d => { await load(); setTab('dossiers'); setOpenId(d.id); }} />
         : tab === 'agents' && head ? <Agents organization={desk?.organization ?? ''} />
         : tab === 'convention' && head ? <><C5Head eyebrow={L('Guichet numérique')} title={L('Ma convention')} /><PartnerContractCard /></>
-        : <DossierList items={items} head={head} onOpen={id => { setOpenId(id); window.scrollTo({ top: 0 }); }} onNew={() => goTab('new')} />}
+        : <>{total > items.length && <p className="gd-note" role="status">{L('Tu vois les')} {items.length} {L('dossiers les plus récents sur')} {total}.</p>}<DossierList items={items} head={head} onOpen={id => { setOpenId(id); window.scrollTo({ top: 0 }); }} onNew={() => goTab('new')} /></>}
     </div>
   </C5Shell>;
 }
