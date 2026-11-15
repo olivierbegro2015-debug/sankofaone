@@ -6,7 +6,7 @@ import { COMPANY } from '@/one/legal';
 import { countryName, countryPack } from '@/one/countries';
 import { request } from '@/one/api';
 import { L } from '@/one/appI18n';
-import { AGENCY_PROFESSIONS, PARTNER_STEPS, TECH_PROFESSIONS, deskAgency, PROFESSION_LABELS, partnerDraftErrors, professionTitle, registrationHintFor, type PartnerDraft } from '@/one/partnerProfessions';
+import { AGENCY_PROFESSIONS, CI_ONLY_PROFESSIONS, PARTNER_STEPS, TECH_PROFESSIONS, deskAgencies, PROFESSION_LABELS, partnerDraftErrors, professionTitle, registrationHintFor, type PartnerDraft } from '@/one/partnerProfessions';
 import '@/one/techPartnerTerms';
 import { PublicShell, usePublicCountry, useSignedIn } from '@/one/v5/PublicShell';
 import { CountrySearchSelect } from '@/one/CountrySearchSelect';
@@ -40,6 +40,7 @@ const PROFILES = [
   { key: 'fenacci', icon: Users, role: 'Organisation des acteurs du commerce', text: 'Accompagne les commerçants membres de la FENACCI vers la formalisation et la gestion de leur entreprise.' },
   { key: 'ucci', icon: Users, role: 'Union des commerçants', text: 'Accompagne les commerçants membres de l’UCCI vers la formalisation et la gestion de leur entreprise.' },
   { key: 'gude_pme', icon: Landmark, role: 'Guichet numérique', text: 'Formalise et préformalise les entrepreneurs et le secteur informel avec le guichet numérique Sankofa One.' },
+  { key: 'cepici', icon: Landmark, role: 'Guichet numérique', text: 'Guichet unique de création d’entreprise : formalise et préformalise les entrepreneurs avec le guichet numérique Sankofa One.' },
   { key: 'agence_pme', icon: Landmark, role: 'Guichet numérique', text: 'Agence de formalisation ou de développement des PME : formalise et préformalise les entrepreneurs avec le guichet numérique de ton pays.' },
   { key: 'administration', icon: Landmark, role: 'Guichet numérique de l’État', text: 'Offre aux habitants de ton pays la création d’entreprise en ligne : Sankofa One reçoit les dossiers, ton administration les valide et délivre les documents officiels.' },
   { key: 'editeur_logiciel', icon: Code, role: 'Logiciels et applications', text: 'Propose aux entreprises suivies tes logiciels de gestion, de caisse ou de facturation, avec leur accord.' },
@@ -52,7 +53,7 @@ const PROFILES = [
 const familiesFor = (country: string): { title: string; keys: string[] }[] => [
   // FENACCI and UCCI are Ivorian organisations: listed on the Côte d'Ivoire page only.
   { title: 'Institutionnel', keys: country.toUpperCase() === 'CI' ? ['administration', 'fenacci', 'ucci'] : ['administration'] },
-  { title: 'Formalisation', keys: [deskAgency(country)] },
+  { title: 'Formalisation', keys: deskAgencies(country) },
   { title: 'Juridique', keys: ['notaire', 'avocat', 'conseiller_juridique', 'cabinet_juridique_fiscal_comptable', 'commissaire_justice'] },
   { title: 'Comptable', keys: ['expert_comptable', 'cabinet_gestion'] },
   { title: 'Financier', keys: ['banque', 'courtier_assurance'] },
@@ -61,7 +62,7 @@ const familiesFor = (country: string): { title: string; keys: string[] }[] => [
 ];
 /** Profession title for a country, with the licensing authority for regulated technology activities (BCEAO, COBAC, ARTCI…). */
 const titleFor = (k: string, c: string) => professionTitle(k, c, countryPack(c)?.currency, L);
-const SHORT: Partial<Record<string, string>> = { fenacci: 'FENACCI', ucci: 'UCCI', gude_pme: 'GUDE-PME', administration: 'Administration publique' };
+const SHORT: Partial<Record<string, string>> = { fenacci: 'FENACCI', ucci: 'UCCI', gude_pme: 'GUDE-PME', cepici: 'CEPICI', administration: 'Administration publique' };
 
 const BENEFITS = [
   'Des dossiers clients préparés et vérifiés avant de t’arriver',
@@ -86,7 +87,7 @@ function Partners() {
   const [certified, setCertified] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
-  useEffect(() => { setD(x => x.organization || x.profession === 'gude_pme' ? x : { ...x, country }); }, [country]);
+  useEffect(() => { setD(x => x.organization || CI_ONLY_PROFESSIONS.includes(x.profession) ? x : { ...x, country }); }, [country]);
   // « Proposer une convention » from /guichet-numerique opens the flow with the profession already chosen.
   // The choice comes only from the address; it survives sign-up through the ?next= return address.
   const [preset, setPreset] = useState('');
@@ -101,7 +102,7 @@ function Partners() {
     setAccountTested(qs.get('compte') === '1');
     const p = qs.get('profession');
     try { localStorage.removeItem(LEGACY_PRESET_KEY); } catch { /* storage unavailable */ }
-    if (p && PROFESSION_LABELS[p]) { const v = p; setPreset(v); setD(x => x.profession ? x : { ...x, profession: v, country: v === 'gude_pme' ? 'CI' : x.country }); }
+    if (p && PROFESSION_LABELS[p]) { const v = p; setPreset(v); setD(x => x.profession ? x : { ...x, profession: v, country: CI_ONLY_PROFESSIONS.includes(v) ? 'CI' : x.country }); }
   }, []);
   useEffect(() => {
     if (!signedIn) { if (signedIn === false) setApp(null); setStep(0); return; }
@@ -137,7 +138,7 @@ function Partners() {
   }
   function restartTest() { setTestRun(null); setCertified(false); setErrors([]); setD(x => ({ ...x, organization: '', registrationNumber: '', phone: '', message: '' })); setStep(preset && preset === d.profession ? 2 : 1); }
   // Return address after sign-up or sign-in, keeping the agency choice (and the test mode is never carried over).
-  const back = encodeURIComponent(preset ? `/partenaires?profession=${preset}&pays=${(preset === 'gude_pme' ? 'CI' : country).toLowerCase()}` : '/partenaires');
+  const back = encodeURIComponent(preset ? `/partenaires?profession=${preset}&pays=${(CI_ONLY_PROFESSIONS.includes(preset) ? 'CI' : country).toLowerCase()}` : '/partenaires');
   const mail = `mailto:${COMPANY.email}?subject=${encodeURIComponent('Candidature partenaire Sankofa One')}`;
 
   // An agency arriving from its country's digital desk gets a short, focused page.
@@ -145,9 +146,9 @@ function Partners() {
   return <PublicShell active={agencyFlow ? 'digital' : 'partners'}>
     <section className="pg-hero">
       {agencyFlow ? <>
-        <a className="dd-back" href={`/guichet-numerique?pays=${(preset === 'gude_pme' ? 'CI' : country).toLowerCase()}`}>← {L('Guichet numérique')}</a>
-        <p className="c5-eyebrow">{L('Guichet numérique')} · {countryName(preset === 'gude_pme' ? 'CI' : country)}</p>
-        <h1>{preset === 'gude_pme' ? <>{L('Le GUDE-PME ouvre son espace')}</> : <>{L('Mon agence ouvre son espace')}</>}</h1>
+        <a className="dd-back" href={`/guichet-numerique?pays=${(CI_ONLY_PROFESSIONS.includes(preset) ? 'CI' : country).toLowerCase()}`}>← {L('Guichet numérique')}</a>
+        <p className="c5-eyebrow">{L('Guichet numérique')} · {countryName(CI_ONLY_PROFESSIONS.includes(preset) ? 'CI' : country)}</p>
+        <h1>{preset === 'gude_pme' ? <>{L('Le GUDE-PME ouvre son espace')}</> : preset === 'cepici' ? <>{L('Le CEPICI ouvre son espace')}</> : <>{L('Mon agence ouvre son espace')}</>}</h1>
         <p>{L('Ton compte, ton agence, puis la vérification par Legalis Africa. Ensuite, tu inscris les entrepreneurs.')}</p>
       </> : <>
       <p className="c5-eyebrow">{L('Réseau de partenaires')}</p>
@@ -172,12 +173,12 @@ function Partners() {
 
         : step === 0 && testMode && signedIn ? <>
           <p className="c5-note">{L('Commence par la création du compte, comme une vraie agence.')}</p>
-          <div className="c5-actions"><a className="c5-btn" href={`/pays/${(preset === 'gude_pme' ? 'CI' : country).toLowerCase()}?mode=signup&test=1&next=${back}`}>{L('Tester la création du compte')} →</a><button type="button" className="c5-btn secondary" onClick={() => setStep(preset && preset === d.profession ? 2 : 1)}>{L('Passer cette étape')}</button></div>
+          <div className="c5-actions"><a className="c5-btn" href={`/pays/${(CI_ONLY_PROFESSIONS.includes(preset) ? 'CI' : country).toLowerCase()}?mode=signup&test=1&next=${back}`}>{L('Tester la création du compte')} →</a><button type="button" className="c5-btn secondary" onClick={() => setStep(preset && preset === d.profession ? 2 : 1)}>{L('Passer cette étape')}</button></div>
         </>
 
         : step === 0 ? <>
           <p className="c5-note">{L('Ton accès partenaire est rattaché à ton compte personnel Sankofa One. Crée-le ou connecte-toi : tu reviens ensuite directement ici.')}</p>
-          <div className="c5-actions"><a className="c5-btn" href={loginHref(preset === 'gude_pme' ? 'CI' : country, 'signup', { next: decodeURIComponent(back) })}>{L('Créer mon compte partenaire')} →</a><a className="c5-btn secondary" href={loginHref(preset === 'gude_pme' ? 'CI' : country, 'signin', { next: decodeURIComponent(back) })}>{L('J’ai déjà un compte')}</a></div>
+          <div className="c5-actions"><a className="c5-btn" href={loginHref(CI_ONLY_PROFESSIONS.includes(preset) ? 'CI' : country, 'signup', { next: decodeURIComponent(back) })}>{L('Créer mon compte partenaire')} →</a><a className="c5-btn secondary" href={loginHref(CI_ONLY_PROFESSIONS.includes(preset) ? 'CI' : country, 'signin', { next: decodeURIComponent(back) })}>{L('J’ai déjà un compte')}</a></div>
         </>
 
         : step === 1 ? <>
@@ -191,7 +192,7 @@ function Partners() {
           {preset === d.profession && <p className="c5-note"><strong>{d.profession ? titleFor(d.profession, d.country || country) : ''}</strong> · <button type="button" className="c5-linkbtn" onClick={() => { setPreset(''); setStep(1); }}>{L('Changer')}</button></p>}
           <div className="c5-form">
             <label className="c5-field">{L(agencyFlow ? 'Nom de l’agence' : 'Cabinet ou entreprise')}<input value={d.organization} onChange={set('organization')} maxLength={160} required /></label>
-            {d.profession === 'gude_pme' ? <p className="c5-field">{L('Pays d’exercice')}<strong>{countryName('CI')}</strong></p> : <label className="c5-field">{L('Pays d’exercice')}<CountrySearchSelect kind="operating" label={L('Pays d’exercice')} value={d.country} onChange={c => setD(x => ({ ...x, country: c }))} /></label>}
+            {CI_ONLY_PROFESSIONS.includes(d.profession) ? <p className="c5-field">{L('Pays d’exercice')}<strong>{countryName('CI')}</strong></p> : <label className="c5-field">{L('Pays d’exercice')}<CountrySearchSelect kind="operating" label={L('Pays d’exercice')} value={d.country} onChange={c => setD(x => ({ ...x, country: c }))} /></label>}
             <label className="c5-field">{registrationHintFor(d.profession, d.country || country, Boolean(countryPack(d.country || country)?.ohada), countryPack(d.country || country)?.currency, L)}<input value={d.registrationNumber} onChange={set('registrationNumber')} maxLength={80} required /></label>
             <label className="c5-field">{L('Téléphone')}<input type="tel" value={d.phone} onChange={set('phone')} maxLength={30} required autoComplete="tel" /></label>
             <label className="c5-field c5-span">{L('Message (facultatif)')}<textarea rows={3} maxLength={1000} value={d.message} onChange={set('message')} /></label>
