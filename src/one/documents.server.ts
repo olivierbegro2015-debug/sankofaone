@@ -16,6 +16,7 @@ async function drawTrackingQr(page: PDFPage, id: string, x: number, y: number, s
   for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (qr.modules.get(r, k)) page.drawRectangle({ x: x + k * c, y: y + size - (r + 1) * c, width: c, height: c, color: rgb(0, 0, 0) });
 }
 import { KORA_VERSION, koraTemplate, contractError } from './kora';
+import { plainDigits } from './money';
 
 const INK = rgb(0.13, 0.11, 0.1);
 const MUTED = rgb(0.45, 0.42, 0.38);
@@ -93,7 +94,7 @@ export function declaredEntries(data: Record<string, unknown>, currency: string)
     if (HIDDEN_FIELD.test(key) || value === '' || value === null || value === undefined || value === false) continue;
     let text = VALUE_LABELS[key]?.[String(value)] ?? pdfText(value);
     if (!text) continue;
-    if (['capital', 'monthlyRent', 'leaseDeposit'].includes(key) && /^\d+$/.test(text)) text = `${Number(text).toLocaleString('fr-FR').replace(/[\u202f\u00a0]/g, ' ')} ${currency === 'XOF' || currency === 'XAF' ? 'FCFA' : currency}`;
+    if (['capital', 'monthlyRent', 'leaseDeposit'].includes(key) && /^\d+$/.test(text)) text = `${plainDigits(Number(text))} ${currency === 'XOF' || currency === 'XAF' ? 'FCFA' : currency}`;
     out.push([labelFor(key), text]);
   }
   return out;

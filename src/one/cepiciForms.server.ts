@@ -8,6 +8,7 @@ import { resolveRoute, type Circuit, type Contribution } from './cepiciLibrary';
 import { CEPICI_FORM_LABEL, OFFICIAL_FORM_PREFIX, officialFormsForRoute, type CepiciFormKey } from './cepiciForms';
 import { frenchNumber } from './frenchNumber';
 import { seatCity } from './seatPlan';
+import { plainDigits } from './money';
 
 const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 export const CEPICI_FORMS_VERSION = 'CEPICI-OFFICIEL-2026-11-14';
@@ -32,14 +33,14 @@ export function formValues(business: Business, record: RecordItem): FormValues {
   const nom = s('idSurname'), prenoms = s('idGivenNames');
   const nomComplet = s('manager') ?? ([prenoms, nom].filter(Boolean).join(' ') || undefined);
   const capitalN = s('capital') && /^\d+$/.test(s('capital')!) ? Number(s('capital')) : undefined;
-  const capital = capitalN !== undefined ? `${capitalN.toLocaleString('fr-FR').replace(/\u202f|\u00a0/g, ' ')} F CFA` : undefined;
+  const capital = capitalN !== undefined ? `${plainDigits(capitalN)} F CFA` : undefined;
   const contribution = (s('contributionType') as Contribution | undefined) ?? 'numeraire';
   const contact = s('contact');
   const city = s('city') ?? (business.city || undefined);
   const idType = s('idDocumentType');
   return {
     denomination: s('companyName') ?? business.name, forme: FORM_NAMES[formCode] ?? formCode, formCode, objet: s('activity') ?? (business.activity || undefined),
-    capital, capitalWords: capitalN !== undefined ? frenchNumber(capitalN) : undefined, capitalFigure: capitalN !== undefined ? capitalN.toLocaleString('fr-FR').replace(/\u202f|\u00a0/g, ' ') : undefined, cash: contribution === 'numeraire' ? capital : undefined, duree: '99 ans',
+    capital, capitalWords: capitalN !== undefined ? frenchNumber(capitalN) : undefined, capitalFigure: capitalN !== undefined ? plainDigits(capitalN) : undefined, cash: contribution === 'numeraire' ? capital : undefined, duree: '99 ans',
     adresse: s('address'), ville: seatCity(s('seatCommune'), city) ?? city, commune: s('seatCommune'), quartier: s('seatQuartier'), rue: s('seatStreet'), lot: s('seatLot'), ilot: s('seatIlot'),
     nomComplet, nom: nom ?? (prenoms ? undefined : nomComplet), prenoms, naissance: day(s('idBirthDate')), nationalite: s('idNationality'),
     qualite: formCode === 'EI' ? 'Entrepreneur individuel' : formCode.startsWith('SAS') ? 'Président' : formCode === 'SA' ? 'Directeur général' : formCode.startsWith('SARL') ? 'Gérant' : 'Dirigeant',

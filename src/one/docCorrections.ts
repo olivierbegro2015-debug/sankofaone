@@ -1,6 +1,7 @@
 // CDC-SKO-2026-02 · IA-2 — Correction assistée des projets Word : règles déterministes + propositions IA filtrées,
 // décision humaine nominative par proposition, application seulement des propositions acceptées. Browser-safe.
 // L'IA ne valide, ne certifie et ne dépose jamais rien ; une proposition n'écrase jamais la version d'origine.
+import { plainDigits } from './money';
 
 export const PRECHECK_RULES_VERSION = 'DOC-PRECHECK-2026-11-13';
 export type Severity = 'CRITIQUE' | 'MAJEURE' | 'MINEURE';
