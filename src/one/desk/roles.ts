@@ -100,7 +100,7 @@ export function unitError(v: { kind: unknown; name: unknown; parent: Pick<Unit, 
   if (v.parent && !v.parent.active) return 'Le rattachement choisi est archivé.';
   if (v.kind === 'REGION' && v.parent) return 'Une région n’est rattachée à rien.';
   if (v.kind === 'SITE' && v.parent?.kind !== 'REGION') return 'Choisis la région de ce site.';
-  if (v.kind === 'CAMPAIGN' && v.parent && v.parent.kind === 'CAMPAIGN') return 'Une campagne se rattache à une région, à un site ou à tout le guichet.';
+  if (v.kind === 'CAMPAIGN' && v.parent && !isScopeUnit(v.parent.kind)) return 'Une campagne se rattache à une région, à un site ou à tout le guichet.';
   if (v.kind === 'TEAM' && v.parent && !isScopeUnit(v.parent.kind)) return 'Une équipe se rattache à une région, à un site ou à tout le guichet.';
   if (v.kind === 'COHORT' && v.parent?.kind !== 'CAMPAIGN') return 'Choisis la campagne de ce groupe de bénéficiaires.';
   return '';
