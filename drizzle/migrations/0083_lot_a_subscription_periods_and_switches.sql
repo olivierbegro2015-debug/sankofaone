@@ -1,4 +1,4 @@
--- Lot A (audit F13–F22, 15 nov. 2026). Additif. Retour arrière : recréer finalize_sankofa_payment depuis 0069 ;
+-- Lot A (audit F13–F22, 15 nov. 2026). Additif. NB : la fonction ci-dessous a été remplacée par 0084 (version 0072 + paid_at) ;
 -- paid_at, feature_switches et feature_switch_events peuvent rester en place sans effet.
 ALTER TABLE public.payments ADD COLUMN IF NOT EXISTS paid_at timestamptz;
 UPDATE public.payments SET paid_at = CASE WHEN provider = 'REFERRAL' THEN created_at ELSE updated_at END WHERE status = 'PAID' AND paid_at IS NULL;
