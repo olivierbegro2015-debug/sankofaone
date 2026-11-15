@@ -443,6 +443,11 @@ export async function businessRoutes(ctx: EngineContext, method: string, parts: 
     const chainIds = [...up, ...down].map(x => x.id);
     const chainDocs = chainIds.length ? await q(db.from('documents').select('id, name, version, created_at, checksum').eq('business_id', bid).in('id', chainIds)) as Row[] : [];
     const ver = (x: { id: string; relation: string; parentId?: string }) => { const d = chainDocs.find(c => c.id === x.id); return d ? { id: d.id, name: d.name, version: d.version, createdAt: d.created_at, checksum: d.checksum, relation: x.relation, ...(x.parentId && x.parentId !== String(b2) ? { parentId: x.parentId } : {}) } : null; };
+    // Lot C0 : relecteurs numérotés (jamais leur identifiant) ; deux relectures nécessaires si le producteur est inconnu.
+    const reviewerNo = new Map<string, number>();
+    for (const r of reviews!) if (!reviewerNo.has(String(r.reviewer_id))) reviewerNo.set(String(r.reviewer_id), reviewerNo.size + 1);
+    const { producersOf } = await import('./dossierDocuments.server');
+    const reviewsNeeded: 1 | 2 = (await producersOf(db as never, [String(b2)])).has(String(b2)) ? 1 : 2;
     const { documentStatus, officialDocumentIds, depositDocumentIds } = await import('./documentStatus');
     const recs = forms!.map(r => ({ kind: 'formalizations' as const, status: r.status, data: r.data ?? {} }));
     const titles = new Map(forms!.map(r => [r.id, r.title]));
@@ -454,7 +459,8 @@ export async function businessRoutes(ctx: EngineContext, method: string, parts: 
       status: documentStatus({ id: doc!.id, category: doc!.category, name: doc!.name }, officialDocumentIds(recs), depositDocumentIds(recs)),
       links: links!.map(l => ({ recordId: l.record_id, recordTitle: String(titles.get(l.record_id) ?? 'Dossier'), role: l.role, source: l.link_source, field: l.field ?? '', action: l.generation_action ?? '', createdAt: l.created_at })),
       jobs: jobs!.map(j => ({ generatorVersion: j.generator_version, trigger: j.trigger, state: j.state, finishedAt: j.finished_at })),
-      reviews: reviews!.map(r => ({ decision: r.decision, version: r.document_version, checksum: r.document_checksum, createdAt: r.created_at })),
+      reviews: reviews!.map(r => ({ decision: r.decision, version: r.document_version, checksum: r.document_checksum, createdAt: r.created_at, reviewer: String(reviewerNo.get(String(r.reviewer_id)) ?? 0) })),
+      reviewsNeeded: reviewsNeeded,
       ancestors: up.map(ver).filter(Boolean), descendants: down.map(ver).filter(Boolean),
       shares: shares && shares.map(x => ({ recipient: x.recipient, expiresAt: x.expires_at, revokedAt: x.revoked_at, downloads: x.download_count ?? 0, maxDownloads: x.max_downloads ?? null })),
     };
