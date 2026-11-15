@@ -318,7 +318,8 @@
 .c5-passport-list small { color: var(--c5-muted, inherit); font-size: 12px; }
 /* F04 « Mes tâches » (Autopilot.tsx) */
 .c5-auto-meta { display: block; color: var(--muted-foreground); opacity: .85; line-height: 1.5; margin: 4px 0 8px; }
-.c5-auto-meta .c5-badge { display: inline-flex; vertical-align: middle; }
+.c5-auto-meta .c5-badge { display: inline; white-space: normal; line-height: 1.6; padding-block: 1px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.c5-nba { min-width: 0; overflow-wrap: anywhere; }
 .c5-auto-more { margin-top: 12px; border-top: 1px solid var(--c5-line); padding-top: 10px; }
 .c5-auto-more > summary { cursor: pointer; font-weight: 600; }
 .c5-auto-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 12px; }
