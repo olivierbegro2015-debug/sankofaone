@@ -1,3 +1,24 @@
+## 15 novembre (soir) — Guichet numérique V6.1 (cahier GUDE-PME, aussi pour les autres pays)
+Étape 1 (P0) :
+- [ ] Organisation (régions, sites, campagnes) et 9 rôles avec périmètres vérifiés côté serveur
+- [ ] « + Recenser un entrepreneur » en 3 écrans, sans RCCM ni paiement, accusé avec référence unique
+- [ ] Orientation automatique (5 situations, formes conseillées)
+- [ ] Suivi en 16 étapes avec journal non modifiable
+- [ ] Contrôle juridique par un agent GUDE (pas celui qui a préparé)
+- [ ] Doublons signalés sans fusion
+- [ ] Recherche, filtres, pages et export sur tous les dossiers autorisés
+- [ ] Attribution et réattribution
+- [ ] Frais selon la convention (4 modes, proposés par le GUDE, validés par Olivier), sans double paiement
+- [ ] Tableau de bord national
+Étape 2 (P1) :
+- [ ] Import CSV/Excel par lots avec aperçu et annulation
+- [ ] Mode agent hors connexion (brouillons chiffrés, aucune double création)
+- [ ] Accompagnement sur 12 mois
+- [ ] Relances par e-mail (WhatsApp quand il sera connecté)
+- [ ] Carte et statistiques par territoire
+Étape 3 (P2) :
+- [ ] Alertes de risque d'abandon ou de retard
+
 ## 15 novembre — Sankofa One avant-gardiste (5 ans)
 D'abord :
 - [x] Connexion par empreinte ou visage (clés d'accès), sans mot de passe ni SMS — 15 nov.
