@@ -142,3 +142,25 @@ describe('tableau de bord', () => {
   it('un dossier immatriculé compte aussi comme déposé et ouvert', () => { expect(k.registered).toBe(1); expect(k.transmitted).toBe(2); expect(k.opened).toBe(2); });
   it('montants : part de l’agence à régler et payé par les entrepreneurs', () => { expect(k.amounts.agencyEngaged).toBe(20_000); expect(k.amounts.entrepreneurPaid).toBe(5_000); });
 });
+
+import { followupCheckError, followupPlan, riskAlerts, type RiskRow } from '@/one/desk/followup';
+describe('accompagnement 12 mois et alertes', () => {
+  const start = '2026-01-01T00:00:00Z';
+  const at = (d: string) => Date.parse(d);
+  it('5 rendez-vous de J+7 au mois 12', () => expect(followupPlan(start, {}, at(start)).map(p => p.dueAt.slice(0, 10))).toEqual(['2026-01-08', '2026-01-31', '2026-04-01', '2026-06-30', '2027-01-01']));
+  it('un rendez-vous est en retard 14 jours après sa date', () => {
+    expect(followupPlan(start, {}, at('2026-01-21T00:00:00Z'))[0]!.state).toBe('DUE');
+    expect(followupPlan(start, {}, at('2026-01-23T00:00:00Z'))[0]!.state).toBe('LATE');
+  });
+  it('un rendez-vous se note une seule fois et pas avant son heure', () => {
+    const plan = followupPlan(start, { D7: '2026-01-08T00:00:00Z' }, at('2026-01-10T00:00:00Z'));
+    expect(followupCheckError('D7', plan, at('2026-01-10T00:00:00Z'))).not.toBe('');
+    expect(followupCheckError('M3', plan, at('2026-01-10T00:00:00Z'))).not.toBe('');
+    expect(followupCheckError('D30', followupPlan(start, {}, at('2026-01-30T00:00:00Z')), at('2026-01-30T00:00:00Z'))).toBe('');
+  });
+  const r = (p: Partial<RiskRow>): RiskRow => ({ status: 'RECENSE', statusAt: '2026-01-01T00:00:00Z', createdAt: '2026-01-01T00:00:00Z', abandonedAt: null, phone: '0701020304', complementRequestedAt: null, entrepreneurDue: 0, path: null, followupLate: 0, ...p });
+  it('sans téléphone et pas commencé après 7 jours : risque de perdre le contact', () => expect(riskAlerts(r({ phone: null }), at('2026-01-09T00:00:00Z'))).toContain('NO_CONTACT'));
+  it('pièces manquantes depuis plus de 14 jours', () => expect(riskAlerts(r({ status: 'PIECES_MANQUANTES' }), at('2026-01-16T00:00:00Z'))).toContain('MISSING_PIECES'));
+  it('actes prêts mais non payés depuis plus de 7 jours', () => expect(riskAlerts(r({ status: 'ACTES_A_SIGNER', entrepreneurDue: 20_000 }), at('2026-01-09T00:00:00Z'))).toContain('UNPAID'));
+  it('un dossier arrêté ne déclenche aucune alerte', () => expect(riskAlerts(r({ phone: null, abandonedAt: '2026-01-02T00:00:00Z' }), at('2026-03-01T00:00:00Z'))).toEqual([]));
+});

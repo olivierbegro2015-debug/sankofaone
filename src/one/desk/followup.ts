@@ -1,0 +1,63 @@
+// Guichet V6.1 : accompagnement sur 12 mois après la remise (J+7 … mois 12) et alertes de risque d'abandon ou de
+// retard à règles fixes (P2). Pure and browser-safe: same facts, same answer; no prediction model, no decision.
+import { FLOW_SLA_DAYS, type FlowStatus } from './flow';
+
+const DAY = 86_400_000;
+export const FOLLOWUP_STEPS = [
+  { id: 'D7', days: 7, label: 'J+7 : il a bien ses documents et son compte', hint: 'Vérifier qu’il a reçu ses documents et qu’il ouvre son compte Sankofa One.' },
+  { id: 'D30', days: 30, label: 'Mois 1 : premières factures et comptes', hint: 'L’aider à faire ses premières factures et à noter ses recettes et dépenses.' },
+  { id: 'M3', days: 90, label: 'Mois 3 : déclarations', hint: 'Vérifier ses déclarations fiscales et sociales auprès des administrations.' },
+  { id: 'M6', days: 180, label: 'Mois 6 : point sur l’activité', hint: 'Parler de l’activité, des besoins de financement, de formation ou de marchés.' },
+  { id: 'M12', days: 365, label: 'Mois 12 : bilan de la première année', hint: 'Faire le bilan de l’année et proposer la suite (sans abonnement imposé).' },
+] as const;
+export type FollowupStepId = (typeof FOLLOWUP_STEPS)[number]['id'];
+export const isFollowupStep = (v: unknown): v is FollowupStepId => FOLLOWUP_STEPS.some(s => s.id === v);
+export type FollowupItem = { id: FollowupStepId; label: string; hint: string; dueAt: string; doneAt: string | null; state: 'DONE' | 'LATE' | 'DUE' | 'UPCOMING' };
+
+/** The 12-month plan from the follow-up start. A check-in is DUE from its date, LATE 14 days after. */
+export function followupPlan(startedAt: string | null, done: Partial<Record<FollowupStepId, string>>, now: number): FollowupItem[] {
+  if (!startedAt) return [];
+  const start = Date.parse(startedAt);
+  return FOLLOWUP_STEPS.map(s => {
+    const due = start + s.days * DAY;
+    const doneAt = done[s.id] ?? null;
+    const state = doneAt ? 'DONE' : now >= due + 14 * DAY ? 'LATE' : now >= due ? 'DUE' : 'UPCOMING';
+    return { id: s.id, label: s.label, hint: s.hint, dueAt: new Date(due).toISOString(), doneAt, state };
+  });
+}
+/** Error of a check-in, or ''. Only once per step, only after its date, only while the follow-up is active. */
+export function followupCheckError(step: unknown, plan: readonly FollowupItem[], now: number): string {
+  if (!isFollowupStep(step)) return 'Choisis le rendez-vous de suivi.';
+  const item = plan.find(p => p.id === step);
+  if (!item) return 'L’accompagnement n’a pas commencé.';
+  if (item.doneAt) return 'Ce rendez-vous est déjà noté.';
+  if (now < Date.parse(item.dueAt) - 3 * DAY) return 'Ce rendez-vous n’est pas encore arrivé.';
+  return '';
+}
+
+export type RiskRow = { status: string; statusAt: string; createdAt: string; abandonedAt: string | null; phone: string | null; complementRequestedAt: string | null; entrepreneurDue: number; path: string | null; followupLate: number };
+export const RISKS = {
+  NO_CONTACT: 'Pas de téléphone et dossier pas encore commencé',
+  STALLED: 'Dossier bloqué depuis longtemps à la même étape',
+  MISSING_PIECES: 'Pièces manquantes depuis plus de 14 jours',
+  COMPLEMENT: 'Complément demandé par l’administration depuis plus de 7 jours',
+  UNPAID: 'Actes prêts mais frais pas encore payés depuis plus de 7 jours',
+  FOLLOWUP: 'Rendez-vous d’accompagnement en retard',
+} as const;
+export type Risk = keyof typeof RISKS;
+/** Fixed-rule risk alerts (never a prediction): each says why, the agent decides what to do. */
+export function riskAlerts(r: RiskRow, now: number): Risk[] {
+  if (r.abandonedAt) return [];
+  const since = (iso: string | null) => iso ? (now - Date.parse(iso)) / DAY : 0;
+  const out: Risk[] = [];
+  const early = ['RECENSE', 'DIAGNOSTIC', 'ORIENTATION_VALIDEE'].includes(r.status);
+  if (!r.phone && early && since(r.createdAt) > 7) out.push('NO_CONTACT');
+  const sla = FLOW_SLA_DAYS[r.status as FlowStatus];
+  const parked = r.status === 'ORIENTATION_VALIDEE' && r.path !== 'FORMALIZE';
+  if (sla !== undefined && !parked && since(r.statusAt) > sla * 3) out.push('STALLED');
+  if (r.status === 'PIECES_MANQUANTES' && since(r.statusAt) > 14) out.push('MISSING_PIECES');
+  if (r.status === 'COMPLEMENT_DEMANDE' && since(r.complementRequestedAt ?? r.statusAt) > 7) out.push('COMPLEMENT');
+  if (r.status === 'ACTES_A_SIGNER' && r.entrepreneurDue > 0 && since(r.statusAt) > 7) out.push('UNPAID');
+  if (r.followupLate > 0) out.push('FOLLOWUP');
+  return out;
+}
