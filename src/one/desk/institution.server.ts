@@ -215,7 +215,7 @@ const pickInput = (b: Row): CensusInput => ({
   revenueBand: b.revenueBand || undefined, hasRccm: b.hasRccm, hasDfe: b.hasDfe, otherProof: b.otherProof, needsLicense: b.needsLicense, need: b.need, infoGiven: b.infoGiven, mandate: b.mandate, mandateReference: b.mandateReference,
 });
 
-async function createCensus(ctx: DeskCtx, desk: AgencyDesk, m: Member, body: Row) {
+async function createCensus(ctx: DeskCtx, desk: AgencyDesk, m: Member, body: Row, opts: { importId?: string; people?: Awaited<ReturnType<typeof membersOf>> } = {}) {
   const { db, q, actor } = ctx;
   const fail: DeskCtx['fail'] = ctx.fail;
   need(ctx, m, 'census.create', 'Ton rôle ne permet pas de recenser des entrepreneurs.');
@@ -224,7 +224,7 @@ async function createCensus(ctx: DeskCtx, desk: AgencyDesk, m: Member, body: Row
   if (err) fail(400, 'INVALID_INPUT', err);
   const requestId = str(body.clientRequestId);
   if (requestId && !/^[A-Za-z0-9_-]{8,80}$/.test(requestId)) fail(400, 'INVALID_INPUT', 'Identifiant d’envoi invalide.');
-  const people = await membersOf(ctx, desk);
+  const people = opts.people ?? await membersOf(ctx, desk);
   if (requestId) {
     // Same sending replayed (lost connection, double tap): the census already created is returned, never a second one.
     const prior = await q(db.from('desk_census').select('*').eq('application_id', desk.applicationId).eq('client_request_id', requestId).maybeSingle()) as Row | null;
@@ -254,6 +254,7 @@ async function createCensus(ctx: DeskCtx, desk: AgencyDesk, m: Member, body: Row
     info_given_at: at, info_version: CENSUS_INFO_VERSION, info_language: str(v.language), legal_basis: v.mandate === true ? 'INFORMED_MANDATE' : 'INFORMED_ONLY',
     mandate_at: v.mandate === true ? at : null, mandate_reference: v.mandate === true ? str(v.mandateReference) || null : null,
     proposed_situation: proposeSituation(v, Boolean(pack?.ohada)), duplicate_suspects: candidates.length, status: 'RECENSE', status_at: at, milestones: { RECENSE: at },
+    import_id: opts.importId ?? null,
   };
   const { data: row, error } = await db.from('desk_census').insert(insert).select('*').single();
   if (error) {
@@ -668,7 +669,75 @@ async function tariffsApi(ctx: DeskCtx, desk: AgencyDesk, m: Member, method: str
   return fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
 }
 
-/** Routes /v2/desk/{profile,units,members,census,stats,export,tariffs}. */
+// ---------- Import de fichiers (par lots, rejouables, annulables) ----------
+const IMPORTERS: InstitutionRole[] = ['NATIONAL_ADMIN', 'REGIONAL_MANAGER', 'SITE_MANAGER', 'FIELD_SUPERVISOR'];
+const toImport = (r: Row, created: number) => ({ id: r.id, fileName: r.file_name, total: r.total, created, status: r.status, campaignId: r.campaign_id, createdAt: r.created_at, finishedAt: r.finished_at, cancelledAt: r.cancelled_at, mine: false });
+async function importsApi(ctx: InstCtx, desk: AgencyDesk, m: Member, method: string, parts: string[], body: Row): Promise<unknown> {
+  const { db, q, actor } = ctx;
+  const fail: DeskCtx['fail'] = ctx.fail;
+  if (!IMPORTERS.includes(m.role)) fail(403, 'FORBIDDEN', 'L’import de fichiers est réservé aux responsables et superviseurs.');
+  const app = desk.applicationId;
+  const countFor = async (id: string) => { const r = await db.from('desk_census').select('id', { count: 'exact', head: true }).eq('import_id', id); if (r.error) fail(500, 'INTERNAL_ERROR', 'Chargement impossible.'); return r.count ?? 0; };
+  if (method === 'GET' && !parts[2]) {
+    let query = db.from('desk_imports').select('*').eq('application_id', app).order('created_at', { ascending: false }).limit(50);
+    if (m.scope.kind !== 'ALL') query = query.eq('created_by', actor.id);
+    const rows = await q(query) as Row[];
+    return Promise.all(rows.map(async r => ({ ...toImport(r, await countFor(r.id)), mine: r.created_by === actor.id })));
+  }
+  if (method === 'POST' && !parts[2]) {
+    if (body.informed !== true) fail(400, 'INVALID_INPUT', 'Confirme que chaque personne du fichier a été informée avant d’être notée.');
+    const fileName = str(body.fileName).slice(0, 200), total = Math.floor(Number(body.total));
+    if (!fileName) fail(400, 'INVALID_INPUT', 'Nom de fichier manquant.');
+    if (!(total >= 1 && total <= 10_000)) fail(400, 'INVALID_INPUT', 'Un import contient de 1 à 10 000 lignes.');
+    let campaignId: string | null = null;
+    if (body.campaignId) { const c = await loadUnit(ctx, app, body.campaignId); if (!c || c.kind !== 'CAMPAIGN' || !c.active) fail(400, 'INVALID_INPUT', 'Cette campagne n’existe pas ou est terminée.'); campaignId = c!.id; }
+    const row = await q(db.from('desk_imports').insert({ application_id: app, created_by: actor.id, file_name: fileName, campaign_id: campaignId, total, informed_confirmed_at: now() }).select('*').single()) as Row;
+    return { ...toImport(row, 0), mine: true };
+  }
+  if (!UUID.test(String(parts[2]))) fail(400, 'INVALID_INPUT', 'Import invalide.');
+  const imp = await q(db.from('desk_imports').select('*').eq('id', parts[2]).eq('application_id', app).maybeSingle()) as Row | null;
+  if (!imp) fail(404, 'NOT_FOUND', 'Import introuvable.');
+  const owner = imp.created_by === actor.id;
+  if (method === 'POST' && parts[3] === 'rows') {
+    if (!owner) fail(403, 'FORBIDDEN', 'Seule la personne qui a lancé l’import envoie ses lignes.');
+    if (imp.status !== 'OPEN') fail(409, 'INVALID_STATE', 'Cet import est terminé ou annulé.');
+    const rows = Array.isArray(body.rows) ? body.rows.slice(0, 51) : [];
+    if (!rows.length || rows.length > 50) fail(400, 'INVALID_INPUT', 'Envoie de 1 à 50 lignes à la fois.');
+    const people = await membersOf(ctx, desk);
+    const results: { line: number; outcome: 'CREATED' | 'ALREADY' | 'DUPLICATE' | 'ERROR'; reference?: string; reason?: string }[] = [];
+    for (const r of rows as Row[]) {
+      const line = Math.floor(Number(r?.line));
+      if (!(line >= 2 && line <= 10_001)) { results.push({ line: Number(r?.line) || 0, outcome: 'ERROR', reason: 'Numéro de ligne invalide.' }); continue; }
+      const data = (r?.data && typeof r.data === 'object' ? r.data : {}) as Row;
+      try {
+        const out = await createCensus(ctx, desk, m, { ...data, channel: 'CAMPAIGN', infoGiven: true, mandate: false, campaignId: imp.campaign_id ?? undefined, clientRequestId: `imp_${String(imp.id).replace(/-/g, '')}_${line}`, confirmNotDuplicate: false }, { importId: imp.id, people });
+        if (out.created) results.push({ line, outcome: out.replayed ? 'ALREADY' : 'CREATED', reference: out.created.reference });
+        else results.push({ line, outcome: 'DUPLICATE', reason: `Doublon possible : ${out.duplicates.map(d => d.reference).join(', ')}` });
+      } catch (e) { results.push({ line, outcome: 'ERROR', reason: e instanceof Error ? e.message : 'Ligne refusée.' }); }
+    }
+    return { results, created: await countFor(imp.id) };
+  }
+  if (method === 'POST' && parts[3] === 'finish') {
+    if (!owner) fail(403, 'FORBIDDEN', 'Seule la personne qui a lancé l’import le termine.');
+    const done = await q(db.from('desk_imports').update({ status: 'DONE', finished_at: now() }).eq('id', imp.id).eq('status', 'OPEN').select('*')) as Row[];
+    if (!done.length) fail(409, 'INVALID_STATE', 'Cet import est déjà terminé ou annulé.');
+    return toImport(done[0], await countFor(imp.id));
+  }
+  if (method === 'POST' && parts[3] === 'cancel') {
+    if (!owner && !m.isHead && m.role !== 'NATIONAL_ADMIN') fail(403, 'FORBIDDEN', 'Seule la personne qui a lancé l’import ou la direction l’annule.');
+    if (imp.status === 'CANCELLED') fail(409, 'INVALID_STATE', 'Cet import est déjà annulé.');
+    const rows = await q(db.from('desk_imports').update({ status: 'CANCELLED', cancelled_at: now(), cancelled_by: actor.id }).eq('id', imp.id).neq('status', 'CANCELLED').select('id')) as Row[];
+    if (!rows.length) fail(409, 'INVALID_STATE', 'Cet import est déjà annulé.');
+    // Entrepreneurs already in a creation dossier are kept; the others are stopped (never deleted), with a journal line.
+    const stopped = await q(db.from('desk_census').update({ abandoned_at: now(), abandon_reason: 'OTHER' }).eq('import_id', imp.id).is('dossier_id', null).is('abandoned_at', null).select('id')) as Row[];
+    for (const c of stopped) await event(ctx, app, c.id, 'IMPORT_CANCELLED', { note: `Import « ${imp.file_name} » annulé` });
+    const kept = (await countFor(imp.id)) - stopped.length;
+    return { stopped: stopped.length, kept };
+  }
+  return fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
+}
+
+/** Routes /v2/desk/{profile,units,members,census,stats,export,tariffs,imports}. */
 export async function institutionApi(ctx: InstCtx, desk: AgencyDesk, method: string, parts: string[], body: Row): Promise<unknown> {
   const m = await memberOf(ctx, desk);
   const area = parts[1];
@@ -681,6 +750,7 @@ export async function institutionApi(ctx: InstCtx, desk: AgencyDesk, method: str
   if (area === 'stats' && method === 'GET') return stats(ctx, desk, m, body);
   if (area === 'export' && method === 'GET') return exportCsv(ctx, desk, m, body);
   if (area === 'tariffs') return tariffsApi(ctx, desk, m, method, parts, body);
+  if (area === 'imports') return importsApi(ctx, desk, m, method, parts, body);
   if (area !== 'census') return ctx.fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
   if (method === 'GET' && !parts[2]) return listCensus(ctx, desk, m, body);
   if (method === 'POST' && !parts[2]) return createCensus(ctx, desk, m, body);

@@ -171,7 +171,7 @@ describe('import de fichier', () => {
   it('lit le point-virgule, les guillemets et le BOM', () => expect(parseCsv('\uFEFFa;"b;c";"d ""e"""\n1;2;3')).toEqual([['a', 'b;c', 'd "e"'], ['1', '2', '3']]));
   it('chaque ligne fausse est signalée avec son numéro, aucune n’est perdue', () => {
     const p = planImport(parseCsv(head + 'Awa;Koné;;Abidjan;Adjamé;Pagnes;COMMERCE\nPaul;;;Abidjan;Cocody;Taxi;TRANSPORT\nMoussa;Traoré;;Bouaké;Dar es Salam;Couture;XYZ'), '2026-11-15');
-    expect(p.lines.map(l => l.line)).toEqual([2, 3].filter(n => n === 2));
+    expect(p.lines.map(l => l.line)).toEqual([2]);
     expect(p.issues.map(i => i.line)).toEqual([3, 4]);
     expect(p.lines.length + p.issues.length).toBe(3);
   });
