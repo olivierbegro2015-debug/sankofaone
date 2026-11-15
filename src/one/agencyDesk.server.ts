@@ -3,7 +3,9 @@
 // Each agent reaches only the dossiers it holds; the agency head sees every dossier of the agency and manages access.
 import type { DeskCtx } from './stateDesk.server';
 import { AGENCY_PROFESSIONS } from './partnerProfessions';
+import { notifyUsers } from './notify.server';
 import {
+  DESK_INVITE_DAYS, DESK_AGENT_RULES, deskAgentState, deskInviteError, deskRemovalError,
   DESK_FEE, DESK_HANDOVER_DAYS, DESK_MAX_HANDOVER_ATTEMPTS, deskEntrepreneurError, deskReceiptError, deskStage, sameIdNumber, type DeskRole,
 } from './agencyDesk';
 
@@ -67,54 +69,143 @@ async function agentNamesFor(ctx: DeskCtx, desk: AgencyDesk): Promise<Map<string
   return m;
 }
 
+/** Why a person cannot be (or become) a desk agent, or '' when they can. Checked at invitation and again at acceptance. */
+async function agentIneligible(ctx: DeskCtx, userId: string): Promise<string> {
+  const { db, q } = ctx;
+  const [partner, taken, state, owned, admin] = await Promise.all([
+    q(db.from('partner_applications').select('id').eq('user_id', userId).maybeSingle()),
+    q(db.from('desk_agents').select('id').eq('user_id', userId).eq('status', 'ACTIVE').maybeSingle()),
+    q(db.from('state_agents').select('id').eq('user_id', userId).eq('active', true).maybeSingle()),
+    q(db.from('memberships').select('business_id').eq('user_id', userId).limit(1)),
+    db.rpc('has_role', { _user_id: userId, _role: 'admin' }),
+  ]) as Row[];
+  if (admin?.error) return 'Vérification impossible pour le moment. Réessaie plus tard.';
+  if (admin?.data) return 'Un compte de l’équipe Legalis Africa ne peut pas être agent d’un guichet.';
+  if (partner) return 'Ce compte est déjà un compte partenaire : utilise un compte réservé au guichet.';
+  if (taken) return 'Cette personne est déjà agent d’un guichet.';
+  if (state) return 'Cette personne est agent d’une administration.';
+  // A desk account only sees the desk: never lock a person out of their own companies.
+  if ((owned as Row[]).length) return 'Ce compte a déjà ses propres entreprises : il faut un compte réservé au guichet pour cet agent.';
+  return '';
+}
+
+/** Pending invitation of the signed-in person (shown in their space so they accept or decline it themselves). */
+export async function pendingDeskInvite(ctx: DeskCtx): Promise<{ id: string; organization: string; country: string; expiresAt: string } | null> {
+  const rows = await ctx.q(ctx.db.from('desk_agents').select('id, application_id, invite_expires_at').eq('user_id', ctx.actor.id).eq('status', 'INVITED').gt('invite_expires_at', now()).order('invited_at', { ascending: false }).limit(1)) as Row[];
+  if (!rows.length) return null;
+  const app = await ctx.q(ctx.db.from('partner_applications').select('organization, country, status, profession').eq('id', rows[0].application_id).maybeSingle()) as Row | null;
+  if (!app || app.status !== 'APPROVED' || !AGENCY_PROFESSIONS.includes(app.profession)) return null;
+  return { id: rows[0].id, organization: app.organization, country: app.country, expiresAt: rows[0].invite_expires_at };
+}
+
+async function invitationsApi(ctx: DeskCtx, method: string, parts: string[], body: Row, desk: AgencyDesk | null): Promise<unknown> {
+  const { db, q, fail, actor } = ctx;
+  if (method === 'GET' && !parts[2]) return { invite: desk ? null : await pendingDeskInvite(ctx), rules: DESK_AGENT_RULES };
+  const action = parts[3];
+  if (method !== 'POST' || !parts[2] || !UUID.test(parts[2]) || (action !== 'accept' && action !== 'decline')) fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
+  const inv = await q(db.from('desk_agents').select('id, application_id, user_id, status, invite_expires_at').eq('id', parts[2]).eq('user_id', actor.id).maybeSingle()) as Row | null;
+  if (!inv || inv.status !== 'INVITED') fail(404, 'NOT_FOUND', 'Cette invitation n’existe plus.');
+  if (deskAgentState({ status: inv.status, inviteExpiresAt: inv.invite_expires_at }) !== 'PENDING') fail(410, 'EXPIRED', 'Cette invitation a expiré. Demande à ton responsable de t’inviter à nouveau.');
+  const app = await q(db.from('partner_applications').select('user_id, organization, status, profession').eq('id', inv.application_id).maybeSingle()) as Row | null;
+  const event = (a: string) => q(db.from('desk_agent_events').insert({ application_id: inv.application_id, agent_id: inv.id, actor_id: actor.id, action: a }));
+  if (action === 'decline') {
+    await q(db.from('desk_agents').update({ status: 'DECLINED' }).eq('id', inv.id).eq('status', 'INVITED'));
+    await event('DECLINED');
+    if (app) await notifyUsers(db, [app.user_id], { title: 'Invitation refusée', body: `${actor.name || actor.email} a refusé l’invitation au guichet.`, dedupeKey: `desk-declined:${inv.id}` }).catch(() => []);
+    return { ok: true };
+  }
+  if (body.rulesAccepted !== true) fail(400, 'INVALID_INPUT', 'Lis et accepte les règles du guichet pour continuer.');
+  if (!app || app.status !== 'APPROVED' || !AGENCY_PROFESSIONS.includes(app.profession)) fail(409, 'INVALID_STATE', 'Ce guichet n’est plus actif.');
+  const blocked = await agentIneligible(ctx, actor.id);
+  if (blocked) fail(409, 'INVALID_STATE', blocked);
+  const rows = await q(db.from('desk_agents').update({ status: 'ACTIVE', active: true, accepted_at: now() }).eq('id', inv.id).eq('status', 'INVITED').select('id')) as Row[];
+  if (!rows.length) fail(409, 'INVALID_STATE', 'Cette invitation n’est plus en attente.');
+  await event('ACCEPTED');
+  await notifyUsers(db, [app.user_id], { title: 'Nouvel agent au guichet', body: `${actor.name || actor.email} a accepté ton invitation et peut maintenant préparer des dossiers.`, dedupeKey: `desk-accepted:${inv.id}` }).catch(() => []);
+  return { ok: true };
+}
+
 /** Routes /v2/desk/* for the head and agents of a formalization agency. */
 export async function agencyDeskApi(ctx: DeskCtx, method: string, parts: string[], body: Row): Promise<unknown> {
   const { db, q, fail, actor, audit } = ctx;
   const desk = await agencyDeskFor(ctx);
   if (parts[1] === 'me' && method === 'GET') return { desk, fee: DESK_FEE };
+  if (parts[1] === 'invitations') return invitationsApi(ctx, method, parts, body, desk);
   if (!desk) fail(403, 'FORBIDDEN', 'Espace réservé aux agents d’une agence partenaire du guichet numérique.');
 
   if (parts[1] === 'agents') {
     if (desk.role !== 'HEAD') fail(403, 'FORBIDDEN', 'Seul le responsable du guichet gère les accès des agents.');
+    const appId = desk.applicationId;
+    const event = (agentId: string, action: string, extra: { reason?: string | null; reassigned?: number } = {}) =>
+      q(db.from('desk_agent_events').insert({ application_id: appId, agent_id: agentId, actor_id: actor.id, action, reason: extra.reason ?? null, reassigned: extra.reassigned ?? 0 }));
     if (method === 'GET' && !parts[2]) {
-      const rows = await q(db.from('desk_agents').select('id, name, email, active, created_at, deactivated_at').eq('application_id', desk.applicationId).order('created_at', { ascending: false }).limit(200)) as Row[];
-      return rows.map(r => ({ id: r.id, name: r.name, email: r.email, active: r.active, createdAt: r.created_at, deactivatedAt: r.deactivated_at }));
+      const rows = await q(db.from('desk_agents').select('id, user_id, name, email, status, invited_at, invite_expires_at, accepted_at, created_at, deactivated_at, removed_reason').eq('application_id', appId).order('created_at', { ascending: false }).limit(300)) as Row[];
+      const open = await q(db.from('desk_dossiers').select('agent_user_id').eq('application_id', appId).is('claimed_at', null).limit(5000)) as Row[];
+      const count = new Map<string, number>();
+      for (const d of open) count.set(d.agent_user_id, (count.get(d.agent_user_id) ?? 0) + 1);
+      return rows.map(r => ({ id: r.id, name: r.name, email: r.email, status: r.status, invitedAt: r.invited_at, inviteExpiresAt: r.invite_expires_at, acceptedAt: r.accepted_at, createdAt: r.created_at, removedAt: r.deactivated_at, removedReason: r.removed_reason, openDossiers: count.get(r.user_id) ?? 0 }));
+    }
+    if (method === 'GET' && parts[2] === 'events') {
+      const [events, agents] = await Promise.all([
+        q(db.from('desk_agent_events').select('id, agent_id, actor_id, action, reason, reassigned, created_at').eq('application_id', appId).order('created_at', { ascending: false }).limit(200)) as Promise<Row[]>,
+        q(db.from('desk_agents').select('id, user_id, name').eq('application_id', appId).limit(300)) as Promise<Row[]>,
+      ]);
+      const byId = new Map(agents.map(a => [a.id, a]));
+      return events.map(e => {
+        const a = byId.get(e.agent_id);
+        return { id: e.id, agentName: a?.name ?? '', action: e.action, reason: e.reason, reassigned: e.reassigned, by: e.actor_id === desk.headUserId ? 'HEAD' : 'AGENT', createdAt: e.created_at };
+      });
     }
     if (method === 'POST' && !parts[2]) {
       const email = str(body.email).toLowerCase();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) fail(400, 'INVALID_INPUT', 'Adresse e-mail invalide.');
+      const seats = await q(db.from('desk_agents').select('id, status, invite_expires_at').eq('application_id', appId).in('status', ['ACTIVE', 'INVITED']).limit(500)) as Row[];
+      const used = seats.filter(s => deskAgentState({ status: s.status, inviteExpiresAt: s.invite_expires_at }) !== 'EXPIRED').length;
+      const err = deskInviteError({ email, confirmMember: body.confirmMember }, used);
+      if (err) fail(400, 'INVALID_INPUT', err);
       const profile = await q(db.from('profiles').select('id, name, email').ilike('email', email).limit(1).maybeSingle()) as Row | null;
       if (!profile) fail(404, 'NOT_FOUND', 'Aucun compte Sankofa One avec cette adresse. L’agent doit d’abord s’inscrire.');
       if (profile.id === actor.id) fail(409, 'INVALID_STATE', 'Tu es déjà le responsable de ce guichet.');
-      const [other, taken, state, owned, admin] = await Promise.all([
-        q(db.from('partner_applications').select('id').eq('user_id', profile.id).maybeSingle()),
-        q(db.from('desk_agents').select('id').eq('user_id', profile.id).eq('active', true).maybeSingle()),
-        q(db.from('state_agents').select('id').eq('user_id', profile.id).eq('active', true).maybeSingle()),
-        q(db.from('memberships').select('business_id').eq('user_id', profile.id).limit(1)),
-        db.rpc('has_role', { _user_id: profile.id, _role: 'admin' }),
-      ]) as Row[];
-      if (other) fail(409, 'INVALID_STATE', 'Ce compte est déjà un compte partenaire : utilise un compte réservé au guichet.');
-      if (taken) fail(409, 'INVALID_STATE', 'Cette personne est déjà agent d’un guichet.');
-      if (state) fail(409, 'INVALID_STATE', 'Cette personne est agent d’une administration.');
-      if (admin?.data) fail(409, 'INVALID_STATE', 'Un compte de l’équipe Legalis Africa ne peut pas être agent d’un guichet.');
-      // A desk account only sees the desk: never lock a person out of their own companies.
-      if ((owned as Row[]).length) fail(409, 'INVALID_STATE', 'Ce compte a déjà ses propres entreprises : crée un compte réservé au guichet pour cet agent.');
-      const row = await q(db.from('desk_agents').insert({ application_id: desk.applicationId, user_id: profile.id, name: profile.name || email.split('@')[0], email: profile.email || email, added_by: actor.id }).select('id, name, email, active, created_at').single()) as Row;
-      return { id: row.id, name: row.name, email: row.email, active: row.active, createdAt: row.created_at, deactivatedAt: null };
+      const blocked = await agentIneligible(ctx, profile.id);
+      if (blocked) fail(409, 'INVALID_STATE', blocked);
+      // A previous invitation to the same person is replaced (expired or not), never duplicated.
+      await q(db.from('desk_agents').update({ status: 'CANCELLED' }).eq('application_id', appId).eq('user_id', profile.id).eq('status', 'INVITED'));
+      const at = new Date();
+      const row = await q(db.from('desk_agents').insert({
+        application_id: appId, user_id: profile.id, name: profile.name || email.split('@')[0], email: profile.email || email, added_by: actor.id,
+        status: 'INVITED', active: false, invited_at: at.toISOString(), invite_expires_at: new Date(at.getTime() + DESK_INVITE_DAYS * 86_400_000).toISOString(),
+      }).select('id, name, email, invite_expires_at').single()) as Row;
+      await event(row.id, 'INVITED');
+      await notifyUsers(db, [profile.id], { title: 'Invitation au guichet numérique', body: `${desk.organization} t’invite comme agent de son guichet. Ouvre Sankofa One pour accepter ou refuser.`, dedupeKey: `desk-invite:${row.id}` }).catch(() => []);
+      return { id: row.id, name: row.name, email: row.email, status: 'INVITED', inviteExpiresAt: row.invite_expires_at };
     }
-    if (method === 'POST' && parts[2] && parts[3] === 'deactivate') {
+    if (method === 'POST' && parts[2] && (parts[3] === 'cancel' || parts[3] === 'deactivate')) {
       if (!UUID.test(parts[2])) fail(400, 'INVALID_INPUT', 'Agent invalide.');
-      const rows = await q(db.from('desk_agents').update({ active: false, deactivated_at: now() }).eq('id', parts[2]).eq('application_id', desk.applicationId).eq('active', true).select('id, user_id')) as Row[];
-      if (!rows.length) fail(404, 'NOT_FOUND', 'Agent introuvable ou accès déjà retiré.');
-      // Their open dossiers come back to the head, so no entrepreneur is left without follow-up.
-      const agentId = rows[0].user_id;
-      const open = await q(db.from('desk_dossiers').select('id, business_id').eq('application_id', desk.applicationId).eq('agent_user_id', agentId).is('claimed_at', null)) as Row[];
+      const target = await q(db.from('desk_agents').select('id, user_id, name, status').eq('id', parts[2]).eq('application_id', appId).maybeSingle()) as Row | null;
+      if (!target) fail(404, 'NOT_FOUND', 'Agent introuvable.');
+      if (parts[3] === 'cancel') {
+        if (target.status !== 'INVITED') fail(409, 'INVALID_STATE', 'Cette invitation n’est plus en attente.');
+        await q(db.from('desk_agents').update({ status: 'CANCELLED' }).eq('id', target.id).eq('status', 'INVITED'));
+        await event(target.id, 'CANCELLED');
+        return { ok: true };
+      }
+      if (target.status !== 'ACTIVE') fail(409, 'INVALID_STATE', 'L’accès de cet agent est déjà retiré.');
+      const others = await q(db.from('desk_agents').select('id, user_id').eq('application_id', appId).eq('status', 'ACTIVE').neq('id', target.id).limit(500)) as Row[];
+      const err = deskRemovalError({ reason: body.reason, reassignTo: body.reassignTo }, new Set(others.map(o => String(o.id))));
+      if (err) fail(400, 'INVALID_INPUT', err);
+      const heir = body.reassignTo === 'HEAD' ? desk.headUserId : String(others.find(o => o.id === body.reassignTo).user_id);
+      const rows = await q(db.from('desk_agents').update({ status: 'REMOVED', active: false, deactivated_at: now(), removed_reason: body.reason, removed_by: actor.id, reassigned_to: heir }).eq('id', target.id).eq('status', 'ACTIVE').select('id')) as Row[];
+      if (!rows.length) fail(409, 'INVALID_STATE', 'L’accès de cet agent est déjà retiré.');
+      // Access is cut first; then every open dossier goes to the chosen person so no entrepreneur is left without follow-up.
+      const open = await q(db.from('desk_dossiers').select('id, business_id').eq('application_id', appId).eq('agent_user_id', target.user_id).is('claimed_at', null)) as Row[];
       for (const d of open) {
-        await q(db.from('memberships').upsert({ user_id: desk.headUserId, business_id: d.business_id, role: 'OWNER' }, { onConflict: 'user_id,business_id' }));
-        await q(db.from('memberships').delete().eq('user_id', agentId).eq('business_id', d.business_id));
-        await q(db.from('desk_dossiers').update({ agent_user_id: desk.headUserId }).eq('id', d.id));
+        await q(db.from('memberships').upsert({ user_id: heir, business_id: d.business_id, role: 'OWNER' }, { onConflict: 'user_id,business_id' }));
+        await q(db.from('memberships').delete().eq('user_id', target.user_id).eq('business_id', d.business_id));
+        await q(db.from('desk_dossiers').update({ agent_user_id: heir }).eq('id', d.id));
         await audit(d.business_id, 'DESK_DOSSIER_REASSIGNED', d.id);
       }
+      await event(target.id, 'REMOVED', { reason: body.reason, reassigned: open.length });
+      await notifyUsers(db, [target.user_id], { title: 'Accès au guichet retiré', body: `Ton accès au guichet numérique de ${desk.organization} a été retiré par le responsable.`, dedupeKey: `desk-removed:${target.id}` }).catch(() => []);
+      if (heir !== desk.headUserId && open.length) await notifyUsers(db, [heir], { title: 'Nouveaux dossiers à suivre', body: `${open.length} dossier(s) de ${target.name} te sont confiés par le responsable du guichet.`, dedupeKey: `desk-heir:${target.id}` }).catch(() => []);
       return { ok: true, reassigned: open.length };
     }
     fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
