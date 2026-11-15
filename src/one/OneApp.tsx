@@ -16,7 +16,8 @@ import { UI_LANGS, isUiLang } from './i18n';
 const loadAdminView = () => import('./AdminView');
 // V6 : modules métier chargés seulement quand l'écran les affiche (préchargés en tâche de fond selon le parcours probable).
 import { MODULE_LOADERS, prefetchModules, likelyModules, preloadModule, type ModuleKey } from './moduleLoaders';
-const lazyNamed = (load: () => Promise<Record<string, unknown>>, name: string) => lazy(() => load().then(m => ({ default: m[name] as ComponentType<any> })));
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- React.lazy accepts any component props.
+const lazyNamed = <M extends Record<K, ComponentType<any>>, K extends keyof M>(load: () => Promise<M>, name: K) => lazy(() => load().then(m => ({ default: m[name] })));
 const Welcome = lazyNamed(MODULE_LOADERS.welcome, 'Welcome');
 const FirstBusiness = lazyNamed(MODULE_LOADERS.firstBusiness, 'FirstBusiness');
 const PartnerView = lazyNamed(MODULE_LOADERS.partner, 'PartnerView');
