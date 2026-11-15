@@ -69,13 +69,13 @@ export function joonapayUuid(body: unknown): string | null {
 
 type Db = { from: (t: string) => any; rpc: (fn: string, args: Record<string, unknown>) => any };
 
+/** Référence de paiement Sankofa : « SNK » + chiffres (anciennes) ou « SNK » + 28 hexadécimaux majuscules (une par tentative). */
+export const isSankofaTransaction = (tx: string) => /^SNK(?:\d+|[0-9A-F]{28})$/.test(tx);
+
 /**
  * Re-fetches one payment from JoonaPay and applies it through finalize_sankofa_payment (amount, currency and
  * status from JoonaPay only). Shared by the webhook and the reconciliation job.
  */
-/** Référence de paiement Sankofa : « SNK » + chiffres (anciennes) ou « SNK » + 28 hexadécimaux majuscules (une par tentative). */
-export const isSankofaTransaction = (tx: string) => /^SNK(?:\d+|[0-9A-F]{28})$/.test(tx);
-
 export async function applyJoonapayPayment(db: Db, cfg: NonNullable<ReturnType<typeof joonapayConfig>>, uuid: string, fetcher: typeof fetch = fetch) {
   const check = await fetcher(`${cfg.base}/payments/${uuid}`, { headers: cfg.headers, signal: AbortSignal.timeout(8000) }).catch(() => null);
   if (!check) return 'CHECK_FAILED' as const;
