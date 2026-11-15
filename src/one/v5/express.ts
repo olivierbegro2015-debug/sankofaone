@@ -9,7 +9,7 @@ import { ENTREPRENANT_FORM, authorizationRequired, isPhoneNumber, personalPhoneR
 export type PieceStatus = 'PROVIDED' | 'TO_PROVIDE' | 'TO_CONFIRM' | 'SANKOFA';
 export type Piece = { key: string; label: string; detail?: string; status: PieceStatus; personal: boolean; uploadable: boolean };
 export const PIECE_BADGE: Record<PieceStatus, string> = {
-  PROVIDED: 'Fournie', TO_PROVIDE: 'À fournir', TO_CONFIRM: 'À confirmer', SANKOFA: 'En préparation par SANKOFA',
+  PROVIDED: 'Reçue', TO_PROVIDE: 'À ajouter', TO_CONFIRM: 'À vérifier', SANKOFA: 'On s’en occupe',
 };
 
 export const PROJECT_FIELDS = ['companyName', 'activity', 'address'] as const;
@@ -74,10 +74,10 @@ export function entreprenantPieces(data: Record<string, unknown>, documents: Doc
 export function contactError(value: unknown): string {
   if (value === undefined || value === '') return '';
   const v = String(value).trim();
-  if (v.length > 120) return 'Contact trop long.';
+  if (v.length > 120) return 'Trop long.';
   if (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) return '';
   if (/^\+?[0-9 ().-]{8,20}$/.test(v) && v.replace(/\D/g, '').length >= 8) return '';
-  return 'Indique un numéro de téléphone ou une adresse e-mail valide.';
+  return 'Écris un bon numéro de téléphone ou un bon e-mail.';
 }
 
 /** Step to resume (0 projet, 1 informations, 2 documents, 3 validation, 4 envoyé). */
@@ -93,14 +93,14 @@ export function expressResumeStep(record: RecordItem | undefined, documents: Doc
 
 /** What still blocks « Soumettre pour contrôle », mirroring the engine's dossier checks. */
 export function submitBlockers(record: RecordItem | undefined, businessLegalForm: string, documents: DocumentItem[]): string[] {
-  if (!record) return ['Enregistre d’abord ton projet.'];
+  if (!record) return ['Commence par ton projet.'];
   const d = record.data, out: string[] = [];
-  if (!PROJECT_FIELDS.every(k => filled(d[k]))) out.push('Complète le nom, l’activité et l’adresse du siège.');
-  if (!filled(d['manager'])) out.push('Indique le nom du dirigeant.');
-  if (d['legalForm'] !== businessLegalForm) out.push('La forme juridique doit être celle de ton entreprise.');
+  if (!PROJECT_FIELDS.every(k => filled(d[k]))) out.push('Ajoute le nom, ce que tu fais et l’adresse.');
+  if (!filled(d['manager'])) out.push('Ajoute le nom du dirigeant.');
+  if (d['legalForm'] !== businessLegalForm) out.push('Le type d’entreprise ne correspond pas.');
   if (!linkedDocument(d, 'identityDocumentId', documents)) out.push('Ajoute ta CNI ou ton passeport.');
-  if (businessLegalForm === ENTREPRENANT_FORM && authorizationRequired(qualificationAnswers(d)) && !linkedDocument(d, 'authorizationDocumentId', documents)) out.push('Ajoute l’autorisation d’exercer ton activité.');
-  if (businessLegalForm === ENTREPRENANT_FORM && personalPhoneRequired(String(qualificationAnswers(d)?.country ?? '')) && !isPhoneNumber(d['contact'])) out.push('Indique ton numéro de téléphone personnel, à ton nom.');
+  if (businessLegalForm === ENTREPRENANT_FORM && authorizationRequired(qualificationAnswers(d)) && !linkedDocument(d, 'authorizationDocumentId', documents)) out.push('Ajoute ton autorisation d’exercer.');
+  if (businessLegalForm === ENTREPRENANT_FORM && personalPhoneRequired(String(qualificationAnswers(d)?.country ?? '')) && !isPhoneNumber(d['contact'])) out.push('Écris ton numéro de téléphone personnel, à ton nom.');
   return out;
 }
 

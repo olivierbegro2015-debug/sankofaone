@@ -46,3 +46,6 @@
 .ins-invoices li{display:grid;grid-template-columns:auto minmax(0,1.2fr) minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--one-line)}
 .ins-invoices li span{color:var(--one-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:860px){.ins-grid{grid-template-columns:1fr}.ins-kpis{grid-template-columns:1fr}.ins-invoices li{grid-template-columns:minmax(0,1fr) auto}.ins-invoices li svg,.ins-invoices li span{display:none}.ins-ring{margin:0 auto}}
+.ins-invoices li .ins-remind{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.ins-remind a{font-size:12.5px;font-weight:700;padding:6px 12px;border-radius:999px;border:1px solid var(--one-line);color:var(--one-vert);text-decoration:none}
+.ins-remind a:hover{background:var(--one-wash)}

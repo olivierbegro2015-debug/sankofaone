@@ -641,3 +641,11 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 ## 14 novembre (23 h 43) — Devenir partenaire
 - [x] « Devenir partenaire » toujours dans le menu ; après la candidature, ouverture directe de l'espace partenaire (en attente puis complet après vérification) ; retour au parcours après création du compte, même via le lien de confirmation e-mail.
 - [ ] Essai complet avec un nouveau compte partenaire — non fait pour ne pas créer de fausse candidature en production.
+
+## 15 novembre (06 h 25) — parcours et messages plus simples
+- [x] Simulateur : questions plus courtes, mots simples, les 3 autres parcours (association, SCI, entreprenant) regroupés sur une ligne
+- [x] Création d'entreprise : étapes « Mon projet, Moi, Mes papiers, Je vérifie », titres, boutons et messages d'erreur en langage simple (5 langues)
+- [x] Relance des factures en retard : bouton « Relancer sur WhatsApp » / « Par e-mail » avec message prêt (envoyé par le client lui-même)
+- [ ] Simplifier les autres écrans (Gérer, Sécuriser, Développer, documents) — à faire écran par écran
+- [ ] Passeport entreprise, puis la suite de la liste « Ensuite »
+- [ ] Publication — attend la validation d'Olivier

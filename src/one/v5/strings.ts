@@ -211,3 +211,9 @@ addTranslations({
   'Mon entreprise est déjà créée': ['My business already exists', 'A minha empresa já está criada', 'Mi empresa ya está creada', 'شركتي منشأة بالفعل'],
   'Ajoute-la pour bien la gérer et la faire grandir.': ['Add it to run it well and help it grow.', 'Adiciona-a para a gerir bem e a fazer crescer.', 'Añádela para gestionarla bien y hacerla crecer.', 'أضفها لتديرها جيدًا وتنمّيها.'],
 });
+
+// Langage simple (15 nov.) : en-tête du test rapide « Aujourd’hui, tu veux… ».
+addTranslations({
+  'Test rapide · sans compte': ['Quick test · no account', 'Teste rápido · sem conta', 'Test rápido · sin cuenta', 'اختبار سريع · بدون حساب'],
+  'Choisis ta situation. Pas besoin de papiers ni de payer.': ['Choose your situation. No papers or payment needed.', 'Escolhe a tua situação. Sem documentos nem pagamento.', 'Elige tu situación. Sin papeles ni pagos.', 'اختر وضعك. لا حاجة لأوراق ولا للدفع.'],
+});

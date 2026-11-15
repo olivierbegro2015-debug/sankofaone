@@ -72,3 +72,7 @@
   .sim-result .c5-panel { padding: 20px 18px; }
   .sim-total strong { font-size: 19px; }
 }
+
+/* « Tu crées autre chose ? » : the three alternative paths folded into one line. */
+.sim-other { margin-top: 16px; background: var(--c5-card, transparent); }
+.sim-other > .c5-panel { margin: 10px 0 0; box-shadow: none; }
