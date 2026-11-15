@@ -12,7 +12,7 @@ describe('professions partenaires', () => {
     expect(partnerDraftErrors({ ...d, profession: 'agence_voyage', country: 'SN' }, 'cabinet')).toEqual([]);
   });
   it('le GUDE-PME est un partenaire, pour la Côte d’Ivoire seulement', () => {
-    expect(PROFESSION_LABELS.gude_pme).toMatch(/GUDE-PME/);
+    expect(PROFESSION_LABELS['gude_pme']).toMatch(/GUDE-PME/);
     expect(partnerDraftErrors({ ...d, profession: 'gude_pme' }, 'cabinet')).toEqual([]);
     expect(partnerDraftErrors({ ...d, profession: 'gude_pme', country: 'BF' }, 'cabinet')).toEqual([expect.stringMatching(/GUDE-PME.*Côte d’Ivoire/)]);
   });
