@@ -43,6 +43,8 @@ export const askAssistant = createServerFn({ method: 'POST' })
     const { runDjeliTurn, DJELI_MODEL } = await import('./djeli.server');
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
     const { generateResponse, GatewayError } = await import('@lovable.dev/ai-gateway');
+    // Desk accounts (agency head and agents) only use the desk, not Djeli.
+    if (await (await import('./agencyDesk.server')).deskOnlyAccount(supabaseAdmin, context.userId)) throw new Error((await import('./agencyDesk')).DESK_ONLY_MESSAGE);
     // Textes fixes (refus, limites, erreurs) : langue choisie si moderne, sinon langue officielle du pays.
     const fl = fixedLang(data.lang, officialLang(data.country ?? 'CI'));
     // Voix natives : seules les phrases enregistrées, validées et autorisées peuvent être proposées par le modèle.
@@ -90,6 +92,7 @@ export const djeliSpeak = createServerFn({ method: 'POST' })
   .handler(async ({ data, context }) => {
     const { guardAi } = await import('./aiBudget.server');
     if (await guardAi(context, 'assistant')) return { ok: false as const, audio: '' };
+    { const { supabaseAdmin } = await import('@/integrations/supabase/client.server'); if (await (await import('./agencyDesk.server')).deskOnlyAccount(supabaseAdmin, context.userId)) return { ok: false as const, audio: '' }; }
     const plain = data.text.replace(/[*_#`>|]/g, '').replace(/\s+/g, ' ').trim();
     const { SYNTHETIC_TTS_LANGS } = await import('./nativeVoice');
     if (data.lang && !SYNTHETIC_TTS_LANGS.includes(data.lang)) {

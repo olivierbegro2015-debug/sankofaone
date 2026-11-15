@@ -228,3 +228,12 @@ export async function acceptDeskHandover(ctx: DeskCtx, body: Row): Promise<unkno
   await audit(dossier.business_id, 'DESK_HANDOVER_ACCEPTED', dossier.id);
   return { businessId: dossier.business_id };
 }
+
+/** True for a desk account (agency head or agent) that is not Legalis Africa staff: it may only use the desk. */
+export async function deskOnlyAccount(db: Row, userId: string): Promise<boolean> {
+  const r = await db.rpc('agency_desk_role', { _user: userId });
+  if (r.error) throw new Error('Une erreur interne empêche cette opération.');
+  if (!r.data) return false;
+  const admin = await db.rpc('has_role', { _user_id: userId, _role: 'admin' });
+  return !admin.data;
+}
