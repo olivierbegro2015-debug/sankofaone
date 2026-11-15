@@ -5253,7 +5253,21 @@
     "Prestations": "Serviços",
     "Candidature envoyée": "Candidatura enviada",
     "Vérification de ton agrément": "Verificação da tua licença",
-    "Ton espace s’ouvre entièrement dès que Legalis Africa a vérifié ton agrément.": "O teu espaço abre-se por completo assim que a Legalis Africa verificar a tua licença."
+    "Ton espace s’ouvre entièrement dès que Legalis Africa a vérifié ton agrément.": "O teu espaço abre-se por completo assim que a Legalis Africa verificar a tua licença.",
+    "Convention indisponible.": "Convenção indisponível.",
+    "Préparation de ta convention…": "A preparar a tua convenção…",
+    "Droit OHADA et droit national": "Direito OHADA e direito nacional",
+    "Ta convention est prête : relis-la et signe-la": "A tua convenção está pronta: relê-a e assina-a",
+    "Convention signée, en attente de la contresignature de Legalis Africa": "Convenção assinada, a aguardar a contra-assinatura da Legalis Africa",
+    "Convention signée par les deux parties": "Convenção assinada pelas duas partes",
+    "Signée le": "Assinada em",
+    "contresignée le": "contra-assinada em",
+    "Signer la convention": "Assinar a convenção",
+    "J’ai lu la convention de partenariat et je consens à la signer électroniquement. Un certificat (date, heure, compte, empreinte du document) sera ajouté.": "Li a convenção de parceria e consinto em assiná-la eletronicamente. Será acrescentado um certificado (data, hora, conta, impressão digital do documento).",
+    "Convention signée": "Convenção assinada",
+    "Ma convention": "A minha convenção",
+    "Legalis Africa vérifie ton inscription à l’ordre ou ton agrément, puis contresigne ta convention : ton espace complet s’ouvre aussitôt et tu es prévenu.": "A Legalis Africa verifica a tua inscrição na ordem ou a tua licença e depois contra-assina a tua convenção: o teu espaço completo abre logo e és avisado.",
+    "Signe ta convention de partenariat : Legalis Africa vérifie ensuite ton agrément et contresigne pour ouvrir ton espace complet.": "Assina a tua convenção de parceria: a Legalis Africa verifica depois a tua licença e contra-assina para abrir o teu espaço completo."
   },
   "patterns": [
     [

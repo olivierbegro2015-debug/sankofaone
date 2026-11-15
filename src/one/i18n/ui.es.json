@@ -5305,7 +5305,21 @@
     "Prestations": "Servicios",
     "Candidature envoyée": "Candidatura enviada",
     "Vérification de ton agrément": "Verificación de tu habilitación",
-    "Ton espace s’ouvre entièrement dès que Legalis Africa a vérifié ton agrément.": "Tu espacio se abre por completo en cuanto Legalis Africa verifique tu habilitación."
+    "Ton espace s’ouvre entièrement dès que Legalis Africa a vérifié ton agrément.": "Tu espacio se abre por completo en cuanto Legalis Africa verifique tu habilitación.",
+    "Convention indisponible.": "Convenio no disponible.",
+    "Préparation de ta convention…": "Preparando tu convenio…",
+    "Droit OHADA et droit national": "Derecho OHADA y derecho nacional",
+    "Ta convention est prête : relis-la et signe-la": "Tu convenio está listo: reléelo y fírmalo",
+    "Convention signée, en attente de la contresignature de Legalis Africa": "Convenio firmado, pendiente de la contrafirma de Legalis Africa",
+    "Convention signée par les deux parties": "Convenio firmado por ambas partes",
+    "Signée le": "Firmado el",
+    "contresignée le": "contrafirmado el",
+    "Signer la convention": "Firmar el convenio",
+    "J’ai lu la convention de partenariat et je consens à la signer électroniquement. Un certificat (date, heure, compte, empreinte du document) sera ajouté.": "He leído el convenio de colaboración y consiento en firmarlo electrónicamente. Se añadirá un certificado (fecha, hora, cuenta, huella del documento).",
+    "Convention signée": "Convenio firmado",
+    "Ma convention": "Mi convenio",
+    "Legalis Africa vérifie ton inscription à l’ordre ou ton agrément, puis contresigne ta convention : ton espace complet s’ouvre aussitôt et tu es prévenu.": "Legalis Africa verifica tu colegiación o tu licencia y luego contrafirma tu convenio: tu espacio completo se abre enseguida y se te avisa.",
+    "Signe ta convention de partenariat : Legalis Africa vérifie ensuite ton agrément et contresigne pour ouvrir ton espace complet.": "Firma tu convenio de colaboración: Legalis Africa verifica después tu licencia y contrafirma para abrir tu espacio completo."
   },
   "patterns": [
     [
