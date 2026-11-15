@@ -7,6 +7,7 @@ export function loadArabicFontWhenNeeded(): void {
   if (typeof document === 'undefined') return;
   const needed = () => document.documentElement.lang.startsWith('ar') || document.documentElement.dir === 'rtl' || Boolean(document.querySelector('[dir="rtl"],[lang^="ar"]'));
   const load = () => {
+    if (document.documentElement.hasAttribute('data-lite')) return; // data saver: system Arabic font
     if (document.querySelector(`link[href="${AR_FONT}"]`)) return;
     const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = AR_FONT; document.head.appendChild(l);
   };

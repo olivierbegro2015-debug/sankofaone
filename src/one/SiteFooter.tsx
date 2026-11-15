@@ -6,6 +6,7 @@ import { COMPANY, SOCIALS } from './legal';
 import { subscribeNewsletter } from './newsletter.functions';
 import './footer.css';
 import { L } from './appI18n';
+import { DataSaverToggle } from './DataSaverToggle';
 
 export function SiteFooter() {
   const subscribe = useServerFn(subscribeNewsletter);
@@ -44,6 +45,7 @@ export function SiteFooter() {
         <Link to="/confidentialite">{L('Politique de confidentialité')}</Link>
       </section>
     </div>
+    <div className="sf-lite"><DataSaverToggle compact /></div>
     <p className="sf-bottom">SANKOFA ONE · {COMPANY.name} · © {new Date().getFullYear()}</p>
   </footer>;
 }

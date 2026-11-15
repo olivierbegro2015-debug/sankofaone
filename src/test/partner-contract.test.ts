@@ -64,6 +64,13 @@ describe('convention de partenariat', () => {
     expect(body('CI', 'gude_pme')).toContain('missions de service public');
     expect(body('CI', 'gude_pme')).toContain('jamais comme agissant au nom du GUDE-PME');
   });
+  it('a public administration keeps every public prerogative, in each official language', () => {
+    expect(body('NE', 'administration')).toContain('aucune prérogative de puissance publique');
+    expect(body('NE', 'administration')).toContain('acte écrit de l’autorité compétente');
+    expect(body('ST', 'administration')).toContain('prerrogativa de poder público');
+    expect(body('LY', 'administration')).toContain('صلاحيات السلطة العامة');
+    expect(body('SD', 'administration')).not.toContain('administration');
+  });
   it('the booking fee written in the agreement is 10 %', () => expect(body('CI')).toContain('10 % du prix'));
   it('travel agencies: Sankofa never collects ticket payments', () => expect(body('CI', 'agence_voyage')).toContain('n’encaisse aucun paiement de billet'));
   it('any change in the application text gives a different agreement', () => {

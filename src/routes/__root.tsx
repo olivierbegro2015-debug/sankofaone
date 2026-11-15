@@ -18,6 +18,7 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, useRef, type ReactNode } from "react";
 import { loadArabicFontWhenNeeded, syncHomeHint } from "@/one/fastStart";
+import { DATA_SAVER_ATTR, DATA_SAVER_EVENT, isDataSaverOn, readDataSaver, watchConnection, type DataSaverState } from "@/one/dataSaver";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -93,7 +94,7 @@ function canonicalLinks(pathname: string) {
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   // Last country/language of the visitor (cookie), so pages without a country in the address render in that language at once.
-  beforeLoad: async () => ({ visitor: await readVisitorPrefs() }),
+  beforeLoad: async () => ({ visitor: await readVisitorPrefs(), lite: await readDataSaver() }),
   head: ({ matches }) => ({
     meta: [
       { charSet: "utf-8" },
@@ -146,8 +147,10 @@ function RootShell({ children }: { children: ReactNode }) {
   const lang = usePageLang();
   const path = useLocation({ select: l => l.pathname });
   const wait = lang !== 'fr' && waitsForDomTranslation(path);
+  // Data saver decided on the server (cookie or Save-Data header) so the first page is already light.
+  const lite = (useRouter().state.matches[0]?.context as { lite?: DataSaverState } | undefined)?.lite?.active;
   return (
-    <html lang={lang} dir={lang === 'ar' ? 'rtl' : 'ltr'} {...(wait ? { [TR_WAIT_ATTR]: '' } : {})} suppressHydrationWarning>
+    <html lang={lang} dir={lang === 'ar' ? 'rtl' : 'ltr'} {...(wait ? { [TR_WAIT_ATTR]: '' } : {})} {...(lite ? { [DATA_SAVER_ATTR]: '' } : {})} suppressHydrationWarning>
       <head>
         {wait && <script dangerouslySetInnerHTML={{ __html: TR_WAIT_SCRIPT }} />}
         <HeadContent />
@@ -162,7 +165,19 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const router = useRouter();
   useEffect(() => { loadArabicFontWhenNeeded(); syncHomeHint(); }, []);
+  // Data saver: no preloading on hover, no page transition animation, fewer automatic refreshes.
+  useEffect(() => {
+    const sync = () => {
+      const lite = isDataSaverOn();
+      router.update({ ...router.options, defaultPreload: lite ? false : 'intent', defaultViewTransition: !lite });
+      queryClient.setDefaultOptions({ queries: { ...queryClient.getDefaultOptions().queries, staleTime: lite ? 300_000 : 30_000 } });
+    };
+    const stop = watchConnection();
+    sync(); addEventListener(DATA_SAVER_EVENT, sync);
+    return () => { stop(); removeEventListener(DATA_SAVER_EVENT, sync); };
+  }, [router, queryClient]);
   // Same safety net after in-app navigation: content hidden while translating is always shown again.
   const path = useLocation({ select: l => l.pathname });
   useEffect(() => { const t = setTimeout(() => document.documentElement.removeAttribute(TR_WAIT_ATTR), 2500); return () => clearTimeout(t); }, [path]);

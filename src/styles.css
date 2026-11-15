@@ -244,3 +244,16 @@ button, input, select, textarea { font-family: inherit; letter-spacing: 0; }
 
 /* Pages translated after loading: their content appears once in the visitor's language (see domTranslate.ts). */
 html[data-tr-wait] #c5-content { visibility: hidden; }
+
+/* Économie de données (src/one/dataSaver.ts): system fonts (no font download), no animations, lighter effects. */
+html[data-lite], html[data-lite] [dir='rtl'] {
+  --one-font-body: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
+  --one-font-heading: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
+}
+html[data-lite] *, html[data-lite] *::before, html[data-lite] *::after {
+  animation-duration: 0s !important; animation-iteration-count: 1 !important;
+  transition: none !important; scroll-behavior: auto !important;
+  backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+}
+html[data-lite] .v31-hero { min-height: 0; }
+html[data-lite] .v31-hero-copy { padding-top: 28px; }

@@ -2,7 +2,7 @@ import { useDomTranslation } from '../domTranslate';
 // V5 shell (CDC-SANKOFA-ONE-V5-2026): top bar with the official logo and country menu, colours from the country flag,
 // "Vos espaces" side menu, mobile bottom bar. Navigation only — no business rule here.
 import { useEffect, useState, type ReactNode } from 'react';
-import { ArrowUpRight, Bell, Diamond, FolderOpen, Handshake, Home, LayoutGrid, LogOut, Menu, MonitorCog, Plus, Settings, Sparkles, UserRound, X } from 'lucide-react';
+import { ArrowUpRight, Bell, Landmark, Diamond, FolderOpen, Handshake, Home, LayoutGrid, LogOut, Menu, MonitorCog, Plus, Settings, Sparkles, UserRound, X } from 'lucide-react';
 import { FlagImage } from '../FlagImage';
 import logo from '@/assets/sankofa-one-logo-bright.png';
 import { L, setAppLang } from '../appI18n';
@@ -19,10 +19,11 @@ import { CountrySearchSelect } from '../CountrySearchSelect';
 
 export type C5Nav = 'home' | 'create' | 'manage' | 'secure' | 'grow' | 'djeli' | 'dossiers' | 'countries' | 'backoffice' | 'partner' | 'settings';
 /** Pages reached from the left menu by direct link (public pages, also open to signed-in users). */
-export type C5Page = 'osc' | 'partners' | 'founder' | 'none';
+export type C5Page = 'osc' | 'partners' | 'founder' | 'digital' | 'none';
 const PAGE_LINKS: { id: Exclude<C5Page, 'none'>; label: string; href: string; icon: typeof Home }[] = [
   { id: 'partners', label: 'Devenir partenaire', href: '/partenaires', icon: Handshake },
   { id: 'founder', label: 'Le fondateur', href: '/olivier-begro', icon: UserRound },
+  { id: 'digital', label: 'Guichet numérique', href: '/guichet-numerique', icon: Landmark },
 ];
 export type C5Theme = 'clarte' | 'tissage' | 'horizon';
 const THEME_KEY = 'sankofa.c5theme';

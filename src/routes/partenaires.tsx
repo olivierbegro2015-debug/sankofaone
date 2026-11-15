@@ -35,6 +35,7 @@ const PROFILES = [
   { key: 'fenacci', icon: Users, role: 'Organisation des acteurs du commerce', text: 'Accompagne les commerçants membres de la FENACCI vers la formalisation et la gestion de leur entreprise.' },
   { key: 'ucci', icon: Users, role: 'Union des commerçants', text: 'Accompagne les commerçants membres de l’UCCI vers la formalisation et la gestion de leur entreprise.' },
   { key: 'gude_pme', icon: Landmark, role: 'Guichet unique des PME', text: 'Oriente les PME accompagnées par le GUDE-PME vers la formalisation, la gestion et le financement de leur entreprise.' },
+  { key: 'administration', icon: Landmark, role: 'Guichet numérique de l’État', text: 'Offre aux habitants de ton pays la création d’entreprise en ligne : Sankofa One reçoit les dossiers, ton administration les valide et délivre les documents officiels.' },
 ] as const;
 
 /** Compact presentation: three families, one line per profession (full description kept as a tooltip). */
@@ -42,8 +43,9 @@ const FAMILIES = [
   { title: 'Droit et actes', keys: ['notaire', 'avocat', 'conseiller_juridique', 'commissaire_justice'] },
   { title: 'Chiffres et gestion', keys: ['expert_comptable', 'cabinet_gestion', 'courtier_assurance', 'banque'] },
   { title: 'Commerce et services', keys: ['marketplace', 'agence_voyage', 'fenacci', 'ucci', 'gude_pme'] },
+  { title: 'États et administrations', keys: ['administration'] },
 ] as const;
-const SHORT: Partial<Record<string, string>> = { fenacci: 'FENACCI', ucci: 'UCCI', gude_pme: 'GUDE-PME' };
+const SHORT: Partial<Record<string, string>> = { fenacci: 'FENACCI', ucci: 'UCCI', gude_pme: 'GUDE-PME', administration: 'Administration publique' };
 
 const BENEFITS = [
   'Des dossiers clients préparés et vérifiés avant de t’arriver',
@@ -64,6 +66,8 @@ function Partners() {
   const [errors, setErrors] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   useEffect(() => { setD(x => x.organization ? x : { ...x, country }); }, [country]);
+  // « Proposer une convention » from /guichet-numerique opens the flow with the profession already chosen.
+  useEffect(() => { const p = new URLSearchParams(window.location.search).get('profession'); if (p && PROFESSION_LABELS[p]) setD(x => x.profession ? x : { ...x, profession: p }); }, []);
   useEffect(() => {
     if (!signedIn) { if (signedIn === false) setApp(null); setStep(0); return; }
     clearRememberedNext();
