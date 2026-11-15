@@ -4,6 +4,7 @@
 import { ApiRequestError } from './api';
 import { L } from './appI18n';
 import { COUNTRIES } from './countries';
+import { CLIENT_STAGE_LABEL } from './partnerClientele';
 import { AGENCY_PROFESSIONS, CI_ONLY_PROFESSIONS, PROFESSION_LABELS } from './partnerProfessions';
 import { contractLang } from './partnerContract';
 import { stateDeskDemoRoute } from './stateDeskDemo';
@@ -50,6 +51,12 @@ export function partnerDemo(profession: string, countryCode: string, now = Date.
     portfolio: [0, 1, 2].map(n => ({ id: `demo-client-${n}`, name: `${biz(n)[0]} (exemple)`, legalForm: ['SARLU', 'SARL', 'EI'][n]!, country, city: biz(n)[1], openObligations: 3 - n, invoicesInReview: n, draftEntries: 4 - n, entriesInReview: n + 1 })),
     batches: [{ id: 'demo-batch-1', label: 'Coopérative des couturières (exemple)', country, billing: 'ENTREPRENEUR' as const, conventionReference: null, createdAt: iso(now - 6 * DAY), billable: 1,
       items: [['Awa', 'Couture', 'INVITED', 'Invitation envoyée'], ['Koffi', 'Garage', 'DOSSIER', 'Dossier en préparation'], ['Fatou', 'Coiffure', 'REGISTERED', 'Immatriculation prouvée']].map(([firstName, activity, stage, stageLabel], i) => ({ id: `demo-item-${i}`, firstName: firstName!, activity: activity!, city: biz(i)[1], stage: stage!, stageLabel: stageLabel! })) }],
+    clientele: {
+      country, code: 'DEMO0000', rateBp: 0,
+      clients: ([['Awa', 'LINK', 'CREATING'], ['Koffi', 'CREATED', 'CREATED'], ['Fatou', 'BATCH', 'MANAGING'], ['Moussa', 'LINK', 'GROWING']] as const).map(([firstName, source, stage], i) => ({ id: `demo-ref-${i}`, firstName, source, since: iso(now - (20 - i * 4) * DAY), stage, stageLabel: CLIENT_STAGE_LABEL[stage], businesses: 1, commission: 0 })),
+      commissions: { due: 0, paid: 0, items: [] },
+      owned: [{ id: 'demo-owned-1', name: `${biz(4)[0]} (exemple)`, country, linkExpiresAt: null }],
+    },
     api: { apps: [{ publicId: 'demo_app_0001', name: 'Logiciel du cabinet (exemple)', family: 'PARTNER', countries: [country], scopes: ['catalog:read'], keyPrefix: 'test', status: 'ACTIVE', lastUsedAt: iso(now - DAY), grants: 2, calls30d: 120, errors30d: 1, submissions: {} }], requests: [{ id: 'demo-req-1', appName: 'Logiciel du cabinet (exemple)', family: 'PARTNER', scopes: ['catalog:read'], status: 'APPROVED', reviewNote: '', createdAt: iso(now - 40 * DAY) }] },
   };
 }
@@ -62,7 +69,7 @@ export function partnerDemoRoute(profession: string, country: string) {
   const reads: Record<string, unknown> = {
     '/v2/partner/me': data.app, '/v2/partner/contract': data.contract, '/v2/partner/services': data.services, '/v2/partner/orders': data.orders,
     '/v2/partner/appointments': data.appointments, '/v2/partner/travel': data.travel, '/v2/partner/portfolio': data.portfolio,
-    '/v2/partner/batches': data.batches, '/v2/partner/api': data.api,
+    '/v2/partner/batches': data.batches, '/v2/partner/api': data.api, '/v2/partner/clientele': data.clientele,
   };
   return (method: string, path: string): Promise<unknown> | undefined => {
     if (method !== 'GET') return refuse(PARTNER_DEMO_REFUSED);
