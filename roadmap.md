@@ -801,4 +801,5 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] LOT 3 — essai avec une vraie institution (GUDE-PME ou autre) : aucune agence validée
 - [ ] LOT 2 — cohorte pilote et mesure de conversion : attend des visiteurs réels après publication
 - [x] LOT 3 — COLLECTIF équipes et groupes de bénéficiaires (organisation, agents, recensement, import, filtres, tableau de bord, export, mode test)
-- [ ] LOT 3 — F10 préparer le financement : demandé le 15 nov. 21 h 41
+- [x] LOT 3 — F10 préparer le financement : liste en 6 parties, niveau, plan 30/60/90 jours, partage révocable avec la banque
+- [ ] F10 — compter les demandes transmises aux banques (sans rien déduire sur un crédit) — attend ton accord
