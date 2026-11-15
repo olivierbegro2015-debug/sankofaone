@@ -45,3 +45,6 @@
 .gd-bars i { display: block; height: 10px; min-width: 2px; border-radius: 999px; background: var(--c5-accent); }
 .gd-bars b { text-align: right; }
 .gd-primary { width: 100%; justify-content: center; margin-bottom: 8px; }
+
+/* Mode agent hors connexion : bandeau visible seulement s'il reste des recensements gardés sur le téléphone. */
+.gd-kept { flex-wrap: wrap; }
