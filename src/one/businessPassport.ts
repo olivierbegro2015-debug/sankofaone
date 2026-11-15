@@ -13,7 +13,10 @@ export const PASSPORT_SECTION_LABEL: Record<PassportSection, string> = {
 export const PASSPORT_DAYS = [7, 30, 90] as const;
 export const PASSPORT_NOTICE = 'Passeport préparé par Sankofa One à partir des informations de l’entreprise. Ce n’est ni une certification, ni une garantie de crédit.';
 
-export type PassportInput = { recipient?: unknown; days?: unknown; sections?: unknown };
+export const FINANCE_RECIPIENT_KINDS = ['BANK', 'MICROFINANCE', 'FUND', 'OTHER'] as const;
+export type FinanceRecipientKind = (typeof FINANCE_RECIPIENT_KINDS)[number];
+export const FINANCE_RECIPIENT_LABEL: Record<FinanceRecipientKind, string> = { BANK: 'Banque', MICROFINANCE: 'Microfinance', FUND: 'Fonds ou programme d’aide', OTHER: 'Autre financeur' };
+export type PassportInput = { recipient?: unknown; days?: unknown; sections?: unknown; purpose?: unknown; recipientKind?: unknown };
 /** Validation shared by the form and the engine. */
 export function passportError(input: PassportInput): string {
   const recipient = typeof input.recipient === 'string' ? input.recipient.trim() : '';
@@ -22,6 +25,10 @@ export function passportError(input: PassportInput): string {
   const s = Array.isArray(input.sections) ? input.sections : [];
   if (!s.length) return 'Choisis au moins une partie à montrer.';
   if (s.length > PASSPORT_SECTIONS.length || new Set(s).size !== s.length || s.some(x => !PASSPORT_SECTIONS.includes(x as PassportSection))) return 'Partie inconnue.';
+  const purpose = input.purpose ?? 'GENERAL';
+  if (purpose !== 'GENERAL' && purpose !== 'FINANCING') return 'Type de partage inconnu.';
+  if (purpose === 'FINANCING' && !FINANCE_RECIPIENT_KINDS.includes(input.recipientKind as FinanceRecipientKind)) return 'Choisis à qui tu envoies ta demande : banque, microfinance, fonds ou autre.';
+  if (purpose === 'GENERAL' && input.recipientKind !== undefined && input.recipientKind !== null) return 'Type de partage inconnu.';
   return '';
 }
 
