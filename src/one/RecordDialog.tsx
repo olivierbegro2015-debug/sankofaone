@@ -12,7 +12,7 @@ import { FneFields } from './FneInvoice';
 import { fneFieldError } from './eInvoice';
 import { Button } from '@/components/ui/button';
 
-interface Props { kind: ResourceKind; business: Business; item?: RecordItem; onClose: () => void; onSaved: () => void; }
+interface Props { kind: ResourceKind; business: Business; item?: RecordItem | undefined; onClose: () => void; onSaved: () => void; }
 type Values = Record<string, string | number | boolean>;
 const heading: Record<ResourceKind, string> = { formalizations: 'Préparer une création', invoices: 'Créer une facture brouillon', contracts: 'Préparer un contrat', permits: 'Préparer un agrément', obligations: 'Ajouter une échéance', financing: 'Préparer un financement', opportunities: 'Ajouter une opportunité', tickets: L("Contacter l’assistance"), registry: 'Inscrire au registre légal' };
 const initial: Record<ResourceKind, Values> = {

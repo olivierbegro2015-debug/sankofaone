@@ -396,7 +396,7 @@ function ThemePicker() {
   return <section className="c5-panel"><h2 className="c5-panel-title">{L('Apparence')}</h2><div className="c5-opts">{options.map(([id, label]) => <button key={id} type="button" className="c5-opt" aria-pressed={theme === id} onClick={() => setTheme(id)}>{label}</button>)}</div></section>;
 }
 
-function DjeliSpace({ country, businessId, name, signedIn, onIntent }: { country: string; businessId?: string; name: string; signedIn: boolean; onIntent: (s: Space) => void }) {
+function DjeliSpace({ country, businessId, name, signedIn, onIntent }: { country: string; businessId?: string | undefined; name: string; signedIn: boolean; onIntent: (s: Space) => void }) {
   const intents: { title: string; text: string; to: Space }[] = [
     { title: L('Comprendre une étape'), text: L('Une explication simple de ton parcours.'), to: 'create' },
     { title: L('Préparer une facture'), text: L('Je t’aide à remplir les informations.'), to: 'manage' },

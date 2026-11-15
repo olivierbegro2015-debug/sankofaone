@@ -22,7 +22,7 @@ export function NextActionPanel({ records, documents, onOpen }: { records: Recor
   </section>;
 }
 
-export function TrustPassport({ records, documents, shareFor }: { records: RecordItem[]; documents: DocumentItem[]; shareFor?: string }) {
+export function TrustPassport({ records, documents, shareFor }: { records: RecordItem[]; documents: DocumentItem[]; shareFor?: string | undefined }) {
   const items = trustPassport(records, documents);
   return <section className="c5-panel c5-trust" aria-label={L('Passeport de confiance')}>
     <div className="c5-panel-head"><div><p className="c5-eyebrow"><BadgeCheck size={13} /> {L('Passeport de confiance')}</p><h2 className="c5-panel-title">{L('Ce qui est prouvé sur ton activité')}</h2></div></div>
