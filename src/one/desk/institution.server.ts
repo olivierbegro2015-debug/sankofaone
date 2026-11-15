@@ -17,6 +17,7 @@ import { censusError, proposeSituation, orientationFor, orientationError, phoneK
 import { flowStatus, flowActionAllowed, withMilestone, isLate, flowLabel, type FlowAction, type FlowFacts, type FlowStatus } from './flow';
 import { tariffError, defaultTariff, chargesFor, entrepreneurDue, settlementRefError, FEE_LABELS, type Tariff, type ChargeRow } from './tariff';
 import { deskIndicators, indicatorRows, type StatRow, type StatCharge } from './stats';
+import { followupPlan, followupCheckError, riskAlerts, FOLLOWUP_STEPS, type FollowupStepId, type Risk } from './followup';
 
 type Row = any;
 export type InstCtx = DeskCtx & { checkDossier: (business: Business, record: RecordItem) => Promise<void> };
@@ -135,8 +136,28 @@ async function syncPending(ctx: DeskCtx, app: string) {
 
 // ---------- Mise en forme ----------
 const displayName = (r: Row) => [r.first_name, r.last_name].filter(Boolean).join(' ') || r.usual_name;
-function listItem(r: Row, names: Map<string, string>, viewer: string) {
+type Extras = { due: number; done: Partial<Record<FollowupStepId, string>> };
+/** Fixed-rule risk alerts of one row (src/one/desk/followup.ts). */
+function risksOf(r: Row, x: Extras, now: number): Risk[] {
+  const late = followupPlan(r.followup_started_at, x.done, now).filter(p => p.state === 'LATE').length;
+  return riskAlerts({ status: r.status, statusAt: r.status_at, createdAt: r.created_at, abandonedAt: r.abandoned_at, phone: r.phone, complementRequestedAt: r.complement_requested_at, entrepreneurDue: x.due, path: r.orientation_path, followupLate: late }, now);
+}
+/** Entrepreneur amounts still due and follow-up check-ins done, for a set of rows (one query each). */
+async function extrasFor(ctx: DeskCtx, ids: string[]): Promise<Map<string, Extras>> {
+  const out = new Map<string, Extras>(ids.map(id => [id, { due: 0, done: {} }]));
+  if (!ids.length) return out;
+  const [charges, checks] = await Promise.all([
+    ctx.q(ctx.db.from('desk_charges').select('census_id, amount').in('census_id', ids).eq('payer', 'ENTREPRENEUR').eq('status', 'DUE')) as Promise<Row[]>,
+    ctx.q(ctx.db.from('desk_dossier_events').select('census_id, note, created_at').in('census_id', ids).eq('action', 'FOLLOWUP_DONE').limit(5000)) as Promise<Row[]>,
+  ]);
+  for (const c of charges) out.get(c.census_id)!.due += c.amount;
+  for (const e of checks) { const step = String(e.note ?? '').split(':')[0] as FollowupStepId; const x = out.get(e.census_id)!; if (FOLLOWUP_STEPS.some(f => f.id === step) && !x.done[step]) x.done[step] = e.created_at; }
+  return out;
+}
+
+function listItem(r: Row, names: Map<string, string>, viewer: string, x: Extras = { due: 0, done: {} }) {
   return {
+    risks: risksOf(r, x, Date.now()),
     id: r.id, reference: r.reference, name: displayName(r), usualName: r.usual_name, commune: r.commune, city: r.city, sector: r.sector, trade: r.trade,
     status: r.status as FlowStatus, statusAt: r.status_at, abandoned: Boolean(r.abandoned_at), duplicateOf: r.duplicate_of, duplicateSuspects: r.duplicate_suspects,
     agentName: names.get(r.agent_user_id) ?? '', mine: r.agent_user_id === viewer, regionId: r.region_id, siteId: r.site_id, campaignId: r.campaign_id,
@@ -145,8 +166,9 @@ function listItem(r: Row, names: Map<string, string>, viewer: string) {
 }
 
 async function detail(ctx: DeskCtx, desk: AgencyDesk, m: Member, r: Row) {
-  const [facts, people] = await Promise.all([factsFor(ctx, [r]), membersOf(ctx, desk)]);
+  const [facts, people, extras] = await Promise.all([factsFor(ctx, [r]), membersOf(ctx, desk), extrasFor(ctx, [r.id])]);
   const f = facts.get(r.id)!;
+  const x = extras.get(r.id)!;
   const { blockers } = flowStatus(f);
   const pack = countryPack(r.country);
   const situation = (r.situation ?? r.proposed_situation) as Situation;
@@ -161,7 +183,8 @@ async function detail(ctx: DeskCtx, desk: AgencyDesk, m: Member, r: Row) {
     .filter(a => flowActionAllowed(a, r.status, Boolean(r.abandoned_at), r.orientation_path) && (holder || ((a === 'abandon' || a === 'resume') && supervise)));
   if (actions.includes('delivered') && d?.claimed_at) actions.splice(actions.indexOf('delivered'), 1);
   return {
-    ...listItem(r, people.names, ctx.actor.id),
+    ...listItem(r, people.names, ctx.actor.id, x),
+    followup: followupPlan(r.followup_started_at, x.done, Date.now()),
     firstName: r.first_name, lastName: r.last_name, phone: r.phone, regionLabel: r.region_label, district: r.district, location: r.location, language: r.language, channel: r.channel,
     startedOn: r.started_on, existing: r.existing, workers: r.workers, partners: r.partners, revenueBand: r.revenue_band, hasRccm: r.has_rccm, hasDfe: r.has_dfe, otherProof: r.other_proof,
     needsLicense: r.needs_license, need: r.priority_need, infoGivenAt: r.info_given_at, legalBasis: r.legal_basis, mandateAt: r.mandate_at, mandateReference: r.mandate_reference,
@@ -270,7 +293,7 @@ async function listCensus(ctx: DeskCtx, desk: AgencyDesk, m: Member, body: Row) 
   const scopeArgs = { _app: desk.applicationId, _region: m.scope.kind === 'REGION' ? m.scope.id : null, _site: m.scope.kind === 'SITE' ? m.scope.id : null, _agent: m.scope.kind === 'OWN' ? m.scope.userId : null };
   const [counts, people] = await Promise.all([db.rpc('desk_census_status_counts', scopeArgs), membersOf(ctx, desk)]);
   if (counts.error) { console.error('desk counts', counts.error.message); ctx.fail(500, 'INTERNAL_ERROR', 'Chargement impossible. Réessaie.'); }
-  return { page, pageSize, total: count ?? 0, counters: Object.fromEntries(((counts.data ?? []) as Row[]).map(c => [c.status, Number(c.n)])), items: ((data ?? []) as Row[]).map(r => listItem(r, people.names, ctx.actor.id)) };
+  return { page, pageSize, total: count ?? 0, counters: Object.fromEntries(((counts.data ?? []) as Row[]).map(c => [c.status, Number(c.n)])), items: await (async () => { const rows = (data ?? []) as Row[]; const ex = await extrasFor(ctx, rows.map(r => r.id)); return rows.map(r => listItem(r, people.names, ctx.actor.id, ex.get(r.id))); })() };
 }
 
 // ---------- Actions sur un recensement ----------
@@ -401,6 +424,17 @@ async function censusAction(ctx: InstCtx, desk: AgencyDesk, m: Member, r: Row, a
       check(holder);
       await update({ followup_started_at: now() }, 'FOLLOWUP_STARTED', null);
       break;
+    case 'followup-check': {
+      if (!holder && !supervise) fail(403, 'FORBIDDEN', 'Seul l’agent qui suit ce dossier ou son responsable note un rendez-vous.');
+      if (r.status !== 'ACCOMPAGNEMENT_ACTIF' || r.abandoned_at) fail(409, 'INVALID_STATE', 'L’accompagnement n’est pas en cours pour ce dossier.');
+      const plan = followupPlan(r.followup_started_at, (await extrasFor(ctx, [r.id])).get(r.id)!.done, Date.now());
+      const err = followupCheckError(body.step, plan, Date.now());
+      if (err) fail(400, 'INVALID_INPUT', err);
+      const note = str(body.note);
+      if (note.length < 2 || note.length > 1500) fail(400, 'INVALID_INPUT', 'Écris en quelques mots ce qui a été vu avec l’entrepreneur.');
+      await event(ctx, app, r.id, 'FOLLOWUP_DONE', { note: `${body.step}: ${note}` });
+      break;
+    }
     case 'abandon': {
       check(holder || supervise);
       if (!ABANDON_REASONS.some(a => a.id === body.reason)) fail(400, 'INVALID_INPUT', 'Choisis pourquoi le dossier s’arrête.');
