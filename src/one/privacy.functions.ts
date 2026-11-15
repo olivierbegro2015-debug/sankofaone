@@ -99,6 +99,7 @@ export const exportMyData = createServerFn({ method: 'POST' })
         rows('consents', () => t('user_consents').select('purpose,granted,policy_version,updated_at').eq('user_id', uid).order('purpose')),
         rows('consentHistory', () => t('consent_events').select('id,purpose,granted,policy_version,source,created_at').eq('user_id', uid).order('id')),
         rows('securityFactors', () => t('auth_factors').select('kind,phone_e164,country,status,verified_at,revoked_at').eq('user_id', uid).order('verified_at')),
+        rows('passkeys', () => t('passkey_credentials').select('label,device_type,backed_up,status,created_at,last_used_at,revoked_at').eq('user_id', uid).order('created_at')),
         rows('smsSecondFactor', () => t('sms_second_factors').select('phone,enabled,verified_at,updated_at').eq('user_id', uid).order('user_id')),
         rows('securityHistory', () => t('auth_security_events').select('id,event,result,created_at').eq('user_id', uid).order('id')),
         rows('assistantTrace', () => t('ai_interactions').select('created_at,channel,intent,outcome,refusal,model,prompt_version,source_ids,uncertainty,duration_ms').eq('user_id', uid).order('created_at')),
