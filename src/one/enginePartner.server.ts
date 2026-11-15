@@ -9,13 +9,14 @@ import { FEATURES } from './featureFlags';
 import { notifyUsers } from './notify.server';
 import { CI_ONLY_MESSAGE, CI_ONLY_PROFESSIONS, NOT_CI_MESSAGE, NOT_CI_PROFESSIONS } from './partnerProfessions';
 import { sha256Hex as sha } from './hash';
+import { canBringClients, clientStage, CLIENT_STAGE_LABEL, HANDOVER_DAYS, type ClientSource } from './partnerClientele';
 import { fail, now, object, text, data, toService, toOrder, toAppt, b64decode, b64encode } from './engineBase.server';
 import type { Row } from './engineBase.server';
 import type { EngineContext } from './engineContext.server';
 
 export async function partnerRoutes(ctx: EngineContext, method: string, parts: string[], body: unknown): Promise<unknown> {
   const { db, actor, q, audit, businessesFor, notifyOwners, newToken } = ctx;
-  const PROFESSIONS = ['notaire', 'avocat', 'conseiller_juridique', 'cabinet_juridique_fiscal_comptable', 'commissaire_justice', 'expert_comptable', 'cabinet_gestion', 'marketplace', 'courtier_assurance', 'banque', 'agence_voyage', 'fenacci', 'ucci', 'gude_pme', 'administration', 'agence_pme', 'editeur_logiciel', 'services_numeriques', 'prestataire_confiance', 'fintech'];
+  const PROFESSIONS = ['notaire', 'avocat', 'conseiller_juridique', 'cabinet_juridique_fiscal_comptable', 'commissaire_justice', 'expert_comptable', 'cabinet_gestion', 'marketplace', 'courtier_assurance', 'banque', 'agence_voyage', 'fenacci', 'ucci', 'gude_pme', 'cepici', 'administration', 'agence_pme', 'editeur_logiciel', 'services_numeriques', 'prestataire_confiance', 'fintech'];
   const shape = (r: Row | null) => r ? { id: r.id, profession: r.profession, organization: r.organization, country: r.country, registrationNumber: r.registration_number, phone: r.phone, message: r.message, status: r.status, reviewNote: r.review_note, reviewedAt: r.reviewed_at, createdAt: r.created_at } : null;
   if (parts[1] === 'me' && method === 'GET') return shape(await q(db.from('partner_applications').select('*').eq('user_id', actor.id).maybeSingle()) as Row | null);
   if (parts[1] === 'services' || parts[1] === 'orders') {
@@ -142,6 +143,58 @@ export async function partnerRoutes(ctx: EngineContext, method: string, parts: s
       q(db.from('journal').select('business_id, status').in('business_id', ids)) as Promise<Row[]>,
     ]);
     return clients.map(c => ({ id: c.id, name: c.name, legalForm: c.legalForm, country: c.country, city: c.city, ...portfolioCounts({ records: records.filter(r => r.business_id === c.id), journal: journal.filter(j => j.business_id === c.id) }) }));
+  }
+  if (parts[1] === 'clientele' || parts[1] === 'handover') {
+    // « Apporter des clients »: the partner's link, the clients it brought (first name and journey stage only),
+    // its commissions and the companies it created that it can hand over to their owner.
+    const me = await q(db.from('partner_applications').select('status, profession, country, organization').eq('user_id', actor.id).maybeSingle()) as Row | null;
+    if (me?.status !== 'APPROVED') fail(403, 'FORBIDDEN', 'Accès partenaire non actif.');
+    if (!canBringClients(me.profession)) fail(403, 'FORBIDDEN', 'Ton espace passe par le guichet numérique.');
+    if (parts[1] === 'handover' && method === 'POST') {
+      const businessId = text(object(body).businessId, 'Entreprise', 40);
+      const m = await q(db.from('memberships').select('role').eq('business_id', businessId).eq('user_id', actor.id).maybeSingle()) as Row | null;
+      if (m?.role !== 'OWNER') fail(403, 'FORBIDDEN', 'Tu ne peux remettre que les entreprises que tu as créées.');
+      const token = newToken();
+      const expiresAt = new Date(Date.now() + HANDOVER_DAYS * 864e5).toISOString();
+      await q(db.from('partner_handovers').upsert({ business_id: businessId, partner_user_id: actor.id, token_hash: await sha(token), expires_at: expiresAt, claimed_by: null, claimed_at: null, created_at: now() }, { onConflict: 'business_id' }));
+      await audit(businessId, 'PARTNER_HANDOVER_LINK_CREATED', businessId);
+      return { token, expiresAt };
+    }
+    if (parts[1] !== 'clientele' || method !== 'GET') fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
+    const [profile, refs, settings, commissions, owned] = await Promise.all([
+      q(db.from('profiles').select('referral_code').eq('id', actor.id).maybeSingle()) as Promise<Row | null>,
+      q(db.from('referrals').select('id, referred_id, source, created_at').eq('referrer_id', actor.id).order('created_at', { ascending: false }).limit(500)) as Promise<Row[]>,
+      q(db.from('partner_commission_settings').select('rate_bp').eq('id', 1).maybeSingle()) as Promise<Row | null>,
+      q(db.from('partner_commissions').select('id, client_id, product, base_amount, amount, status, paid_at, created_at').eq('partner_id', actor.id).order('created_at', { ascending: false }).limit(500)) as Promise<Row[]>,
+      q(db.from('memberships').select('business_id, businesses(id, name, country, created_at)').eq('user_id', actor.id).eq('role', 'OWNER')) as Promise<Row[]>,
+    ]);
+    const clientIds = refs.map(r => r.referred_id as string);
+    const none = ['00000000-0000-0000-0000-000000000000'];
+    const [people, ownerships] = await Promise.all([
+      q(db.from('profiles').select('id, name').in('id', clientIds.length ? clientIds : none)) as Promise<Row[]>,
+      q(db.from('memberships').select('user_id, business_id').eq('role', 'OWNER').in('user_id', clientIds.length ? clientIds : none)) as Promise<Row[]>,
+    ]);
+    const bizIds = [...new Set(ownerships.map(o => o.business_id as string))];
+    const [forms, pays] = await Promise.all([
+      q(db.from('records').select('business_id, status, updated_at').eq('kind', 'formalizations').in('business_id', bizIds.length ? bizIds : none).order('updated_at', { ascending: false })) as Promise<Row[]>,
+      q(db.from('payments').select('business_id, product, status, created_at').eq('status', 'PAID').in('product', ['TPE', 'PME']).in('business_id', bizIds.length ? bizIds : none)) as Promise<Row[]>,
+    ]);
+    const latest = new Map<string, string>(); for (const f of forms) if (!latest.has(f.business_id)) latest.set(f.business_id, f.status);
+    const firstName = (id: string) => String(people.find(p => p.id === id)?.name ?? '').trim().split(/\s+/)[0] || 'Client';
+    const clients = refs.map(r => {
+      const biz = ownerships.filter(o => o.user_id === r.referred_id).map(o => ({ formalizationStatus: latest.get(o.business_id) ?? null, payments: pays.filter(p => p.business_id === o.business_id) }));
+      const stage = clientStage(biz);
+      const mine = commissions.filter(c => c.client_id === r.referred_id);
+      return { id: r.id, firstName: firstName(r.referred_id), source: (r.source ?? 'LINK') as ClientSource, since: r.created_at, stage, stageLabel: CLIENT_STAGE_LABEL[stage], businesses: biz.length, commission: mine.reduce((a, c) => a + Number(c.amount), 0) };
+    });
+    const ownedIds = owned.map(o => o.business_id as string);
+    const handovers = ownedIds.length ? await q(db.from('partner_handovers').select('business_id, expires_at, claimed_at').in('business_id', ownedIds)) as Row[] : [];
+    const sum = (st: string) => commissions.filter(c => c.status === st).reduce((a, c) => a + Number(c.amount), 0);
+    return {
+      country: me.country, code: profile?.referral_code ?? '', rateBp: Number(settings?.rate_bp ?? 0), clients,
+      commissions: { due: sum('DUE'), paid: sum('PAID'), items: commissions.slice(0, 50).map(c => ({ id: c.id, firstName: firstName(c.client_id), product: c.product, base: c.base_amount, amount: c.amount, status: c.status, createdAt: c.created_at, paidAt: c.paid_at })) },
+      owned: owned.filter(o => o.businesses).map(o => { const h = handovers.find(x => x.business_id === o.business_id); return { id: o.business_id, name: o.businesses.name, country: o.businesses.country, linkExpiresAt: h && !h.claimed_at ? h.expires_at : null }; }),
+    };
   }
   if (parts[1] === 'batches') {
     if (!FEATURES.partner_batch_v51) fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');

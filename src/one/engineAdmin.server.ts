@@ -43,6 +43,34 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
     const { count: total } = await query;
     return total ?? 0;
   };
+  if (parts[1] === 'partner-commissions') {
+    // Partner commissions: the rate and the payouts are decided by global administrators only.
+    if (!scope.global) fail(403, 'FORBIDDEN', 'Réservé aux administrateurs globaux.');
+    const { MAX_COMMISSION_BP } = await import('./partnerClientele');
+    if (!parts[2] && method === 'GET') {
+      const [settings, rows] = await Promise.all([
+        q(db.from('partner_commission_settings').select('rate_bp, updated_at').eq('id', 1).maybeSingle()) as Promise<Row | null>,
+        q(db.from('partner_commissions').select('*').order('created_at', { ascending: false }).limit(300)) as Promise<Row[]>,
+      ]);
+      const partnerIds = [...new Set(rows.map(r => r.partner_id as string))];
+      const apps = partnerIds.length ? await q(db.from('partner_applications').select('user_id, organization, country, phone').in('user_id', partnerIds)) as Row[] : [];
+      return { rateBp: Number(settings?.rate_bp ?? 0), updatedAt: settings?.updated_at ?? null, items: rows.map(r => { const a = apps.find(x => x.user_id === r.partner_id); return { id: r.id, organization: a?.organization ?? '', country: a?.country ?? '', phone: a?.phone ?? '', product: r.product, base: r.base_amount, rateBp: r.rate_bp, amount: r.amount, status: r.status, createdAt: r.created_at, paidAt: r.paid_at, paidReference: r.paid_reference }; }) };
+    }
+    if (parts[2] === 'rate' && method === 'POST') {
+      const bp = Number(object(body).rateBp);
+      if (!Number.isInteger(bp) || bp < 0 || bp > MAX_COMMISSION_BP) fail(400, 'INVALID_INPUT', 'Taux invalide (entre 0 et 50 %).');
+      await q(db.from('partner_commission_settings').upsert({ id: 1, rate_bp: bp, updated_by: actor.id, updated_at: now() }, { onConflict: 'id' }));
+      return { rateBp: bp };
+    }
+    if (parts[2] && parts[3] === 'paid' && method === 'POST') {
+      const reference = text(object(body).reference, 'Référence du versement', 120);
+      const rows = await q(db.from('partner_commissions').update({ status: 'PAID', paid_reference: reference, paid_at: now(), paid_by: actor.id }).eq('id', text(parts[2], 'Commission', 40)).eq('status', 'DUE').select('partner_id, amount')) as Row[];
+      if (!rows.length) fail(409, 'INVALID_STATE', 'Cette commission est déjà marquée payée.');
+      try { await notifyUsers(db, [String(rows[0].partner_id)], { title: 'Commission versée', body: `Ta commission de ${Number(rows[0].amount).toLocaleString('fr-FR')} FCFA a été versée (réf. ${reference}).` }); } catch (e) { console.error('commission notify', (e as Error).message); }
+      return { ok: true };
+    }
+    fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
+  }
   if (parts[1] === 'partners' && parts[2] === 'contract-file' && parts[3] && method === 'GET') {
     if (!scope.global) fail(403, 'FORBIDDEN', 'Réservé aux administrateurs globaux.');
     const row = await q(db.from('partner_contracts').select('*').eq('id', text(parts[3], 'Convention', 40)).maybeSingle()) as Row | null;

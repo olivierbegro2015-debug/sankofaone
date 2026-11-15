@@ -61,7 +61,7 @@ describe('cabinet juridique, fiscal et comptable', () => {
   });
   it('a les rendez-vous et l’accès à ses clients', async () => {
     const { professionTabs } = await import('@/one/partnerAccess');
-    expect(professionTabs('cabinet_juridique_fiscal_comptable')).toEqual(['clients', 'rdv']);
+    expect(professionTabs('cabinet_juridique_fiscal_comptable')).toEqual(['apports', 'clients', 'rdv']);
   });
   it('demande le RCCM du cabinet en pays OHADA', async () => {
     const { registrationHintFor } = await import('@/one/partnerProfessions');

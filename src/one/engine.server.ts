@@ -105,6 +105,42 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       { const { syncBusinessFiscal } = await import('./fiscal.server'); await syncBusinessFiscal(db, { id, country: row.country, legal_form: d.legalForm }).catch(e => console.error('fiscal', e)); }
       return { kind: 'DOSSIER', businessId: id, recordId: rid, progressShared: shared };
     }
+    // A client the partner brought (batch link or hand-over) is attached to it once, before the client's first payment,
+    // like the referral link: the client gets the first-payment discount and the partner its commission.
+    const attachPartnerClient = async (partnerId: string, source: 'BATCH' | 'CREATED') => {
+      if (partnerId === actor.id) return;
+      const { canBringClients } = await import('./partnerClientele');
+      const p = await q(db.from('partner_applications').select('status, profession').eq('user_id', partnerId).maybeSingle()) as Row | null;
+      if (p?.status !== 'APPROVED' || !canBringClients(p.profession)) return;
+      const paid = await q(db.from('payments').select('id').eq('user_id', actor.id).eq('status', 'PAID').limit(1)) as Row[];
+      if (paid.length) return;
+      const { error } = await db.from('referrals').insert({ referrer_id: partnerId, referred_id: actor.id, source });
+      if (error && error.code !== '23505') console.error('partner client', error.message);
+    };
+    if (parts[0] === 'partner-handover' && parts[1] === 'accept' && method === 'POST') {
+      const o = object(body);
+      const { isHandoverToken } = await import('./partnerClientele');
+      const token = String(o.token ?? '');
+      if (!isHandoverToken(token)) fail(400, 'INVALID_INPUT', 'Lien invalide.');
+      if (o.consent !== true) fail(400, 'CONSENT_REQUIRED', 'Coche la case pour récupérer ton entreprise.');
+      const h = await q(db.from('partner_handovers').select('*').eq('token_hash', await sha(token)).maybeSingle()) as Row | null;
+      if (!h || h.claimed_at) fail(404, 'NOT_FOUND', 'Ce lien n’est plus valable. Demande un nouveau lien à ton partenaire.');
+      if (Date.parse(h.expires_at) < Date.now()) fail(410, 'EXPIRED', 'Ce lien a expiré. Demande un nouveau lien à ton partenaire.');
+      if (h.partner_user_id === actor.id) fail(409, 'INVALID_STATE', 'Ce lien est destiné à ton client, pas à toi.');
+      const owner = await q(db.from('memberships').select('role').eq('business_id', h.business_id).eq('user_id', h.partner_user_id).maybeSingle()) as Row | null;
+      if (owner?.role !== 'OWNER') fail(409, 'INVALID_STATE', 'Ton partenaire ne peut plus remettre cette entreprise.');
+      const already = await q(db.from('memberships').select('role').eq('business_id', h.business_id).eq('user_id', actor.id).maybeSingle()) as Row | null;
+      if (already) fail(409, 'INVALID_STATE', 'Tu as déjà accès à cette entreprise.');
+      const rows = await q(db.from('partner_handovers').update({ claimed_by: actor.id, claimed_at: now(), token_hash: null }).eq('id', h.id).is('claimed_at', null).select('id')) as Row[];
+      if (!rows.length) fail(409, 'CONCURRENT_UPDATE', 'Cette entreprise vient d’être récupérée.');
+      await q(db.from('memberships').insert({ user_id: actor.id, business_id: h.business_id, role: 'OWNER' }));
+      // With the client's consent, the partner keeps a preparation access (it can no longer validate); the owner can remove it.
+      await q(db.from('memberships').update({ role: 'ASSISTANT' }).eq('business_id', h.business_id).eq('user_id', h.partner_user_id));
+      await audit(h.business_id, 'PARTNER_HANDOVER_ACCEPTED', h.id);
+      await attachPartnerClient(h.partner_user_id, 'CREATED');
+      try { await q(db.from('notifications').insert({ user_id: h.partner_user_id, business_id: h.business_id, title: 'Entreprise remise à ton client', body: 'Ton client a récupéré son entreprise. Tu gardes un accès pour l’accompagner.' })); } catch (e) { console.error('handover notify', (e as Error).message); }
+      return { businessId: h.business_id };
+    }
     if (parts[0] === 'partner-invite' && parts[1] === 'accept' && method === 'POST') {
       if (!FEATURES.partner_batch_v51) fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
       const token = text(object(body).token, 'Invitation', 80);
@@ -116,6 +152,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         const rows = await q(db.from('partner_batch_items').update({ status: 'ACCEPTED', user_id: actor.id, accepted_at: now() }).eq('id', item.id).eq('status', 'INVITED').select('id')) as Row[];
         if (!rows.length) fail(409, 'CONCURRENT_UPDATE', 'Invitation déjà utilisée.');
       } else if (item.user_id !== actor.id) fail(409, 'INVALID_STATE', 'Cette invitation a déjà été acceptée par un autre compte.');
+      if (item.status === 'INVITED' && item.partner_batches?.partner_user_id) await attachPartnerClient(item.partner_batches.partner_user_id, 'BATCH');
       return { itemId: item.id, intent: item.intent, country: item.partner_batches?.country, activity: item.activity, city: item.city, linked: item.status === 'LINKED' };
     }
     if (parts[0] === 'test' && parts[1] === 'signup' && method === 'POST') {

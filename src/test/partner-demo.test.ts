@@ -12,14 +12,17 @@ describe('visite en mode test des espaces partenaires', () => {
     const travel = await partnerDemoRoute('agence_voyage', 'SN')('GET', '/v2/partner/travel') as { open: unknown[]; mine: { quote: { currency: string } | null }[] };
     expect(travel.open).toHaveLength(2);
     expect(travel.mine[0]?.quote?.currency).toBe('XOF');
+    const clientele = await partnerDemoRoute('banque', 'SN')('GET', '/v2/partner/clientele') as { clients: unknown[] };
+    expect(clientele.clients).toHaveLength(4);
+    await expect(partnerDemoRoute('banque', 'SN')('POST', '/v2/partner/handover')).rejects.toMatchObject({ code: 'DEMO' });
     const me = await partnerDemoRoute('agence_voyage', 'SN')('GET', '/v2/partner/me') as { status: string; profession: string; country: string };
     expect(me).toMatchObject({ status: 'APPROVED', profession: 'agence_voyage', country: 'SN' });
   });
   it('réserve chaque onglet à son métier', () => {
-    expect(partnerDemoTabs('agence_voyage')).toEqual(['voyages']);
-    expect(partnerDemoTabs('expert_comptable')).toEqual(['clients', 'rdv']);
+    expect(partnerDemoTabs('agence_voyage')).toEqual(['apports', 'clients', 'voyages']);
+    expect(partnerDemoTabs('expert_comptable')).toEqual(['apports', 'clients', 'rdv']);
     expect(partnerDemoTabs('administration')).toEqual(['guichet']);
-    expect(partnerDemoTabs('banque')).toEqual([]);
+    expect(partnerDemoTabs('banque')).toEqual(['apports', 'clients']);
   });
   it('garde la FENACCI, l’UCCI en Côte d’Ivoire et laisse les agences à leur propre visite', () => {
     expect(demoCountry('fenacci', 'SN')).toBe('CI');

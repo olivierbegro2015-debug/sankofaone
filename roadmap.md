@@ -770,5 +770,7 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] Publication — attend la validation d'Olivier
 
 ## 15 novembre (20 h 18) — Partenaires apporteurs de clients et guichet institutionnel
-- [ ] Partenaires : créer et amener des clients sur tout le parcours (création, gestion, croissance, autres) — précisions demandées à Olivier.
-- [ ] Guichet numérique : réservé aux institutions (GUDE-PME et/ou CEPICI lui-même en Côte d'Ivoire) — confirmer le retour du CEPICI dans le guichet CI.
+- [x] Partenaires : amener des clients sur tout le parcours (lien, inscription puis remise, lot), commission + remise client, suivi et accompagnement avec accord
+- [ ] Taux de commission — attend le chiffre d'Olivier (réglable dans le back-office)
+- [x] Guichet numérique : institutions ; en Côte d'Ivoire GUDE-PME et CEPICI, chacun son guichet
+- [ ] Publication — attend la validation d'Olivier

@@ -43,3 +43,22 @@
 .pb-batch small { color: var(--c5-muted, var(--one-muted)); }
 .pb-mandate { display: flex !important; flex-direction: row !important; align-items: flex-start; gap: 10px; margin: 10px 0; font-weight: 600; }
 .pb-mandate input { width: 18px; height: 18px; margin-top: 2px; flex: none; }
+
+/* « Apporter des clients » (partner clientele) */
+.pcl h3 { display: flex; align-items: center; gap: 8px; }
+.pcl-sum { list-style: none; margin: 10px 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.pcl-sum li { display: grid; gap: 2px; padding: 12px 14px; border-radius: 14px; background: var(--c5-soft, var(--one-soft)); }
+.pcl-sum strong { font-size: 1.2rem; color: var(--c5-ink, inherit); }
+.pcl-sum span { font-size: .82rem; color: var(--c5-muted, inherit); }
+.pcl-ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 12px 0; }
+.pcl-ways article { display: grid; align-content: start; gap: 8px; padding: 14px; border: 1px solid var(--c5-line, var(--one-line)); border-radius: 14px; }
+.pcl-ways h4 { display: flex; align-items: center; gap: 6px; margin: 0; }
+.pcl-ways code, .pcl .pb-links code { display: block; overflow-wrap: anywhere; font-size: .8rem; }
+.pcl-list { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 8px; }
+.pcl-list > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border: 1px solid var(--c5-line, var(--one-line)); border-radius: 12px; }
+.pcl-list small { color: var(--c5-muted, inherit); }
+.pcl-steps { display: flex; flex-wrap: wrap; gap: 4px; list-style: none; margin: 0; padding: 0; }
+.pcl-steps li { padding: 2px 9px; border-radius: 999px; font-size: .74rem; font-weight: 700; border: 1px solid var(--c5-line, var(--one-line)); color: var(--c5-muted, inherit); }
+.pcl-steps li.done { border-color: transparent; background: color-mix(in oklab, var(--c5-a2, currentColor) 14%, transparent); color: var(--c5-a2, inherit); }
+.pcl h4.pw-sub { display: flex; align-items: center; gap: 6px; }
+.pcl > .pv-note svg { display: inline; vertical-align: -2px; }

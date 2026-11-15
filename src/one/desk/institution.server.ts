@@ -801,7 +801,7 @@ export async function adminDeskApi(ctx: DeskCtx, method: string, parts: string[]
   if (parts[1] === 'desk-tariffs' && method === 'GET') {
     const [tariffs, apps, due] = await Promise.all([
       q(db.from('desk_tariffs').select('*').in('status', ['PROPOSED', 'APPROVED']).order('proposed_at', { ascending: false }).limit(200)) as Promise<Row[]>,
-      q(db.from('partner_applications').select('id, organization, country, profession, status').in('profession', ['gude_pme', 'agence_pme']).limit(500)) as Promise<Row[]>,
+      q(db.from('partner_applications').select('id, organization, country, profession, status').in('profession', ['gude_pme', 'cepici', 'agence_pme']).limit(500)) as Promise<Row[]>,
       q(db.from('desk_charges').select('application_id, amount, status').eq('payer', 'AGENCY').limit(100_000)) as Promise<Row[]>,
     ]);
     const appName = new Map(apps.map(a => [a.id, a]));
