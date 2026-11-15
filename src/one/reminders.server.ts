@@ -77,7 +77,7 @@ export async function runReminders(db: Db, nowMs = Date.now()) {
       const key = reminderKey(kind, r.id, milestone);
       const pieces = [...(piecesBy.get(r.business_id) ?? []), ...(docsBy.get(r.business_id) ?? [])];
       const body = recovery
-        ? recoveryBody(String(r.title ?? ''), submitBlockers({ status: r.status, data: r.data ?? {} } as RecordItem, String(r.data?.legalForm ?? r.businesses?.legal_form ?? ''), pieces))
+        ? recoveryBody(String(r.title ?? ''), submitBlockers({ status: r.status, data: r.data ?? {} } as RecordItem, String(r.businesses?.legal_form ?? r.data?.legalForm ?? ''), pieces))
         : fillReminder(t.body, { dossier: r.title, count: toSign });
       try {
         const fresh = await notifyUsers(db, owners, { businessId: r.business_id, title: t.title, body, dedupeKey: key, alert: { type: 'dossier_update', params: [r.title, t.action], key } });
