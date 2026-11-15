@@ -40,7 +40,7 @@ function query(table: string) {
       return { data: wantSingle ? found : [found], error: null };
     }
     const matched = rows.filter(r => filters.every(f => f(r)));
-    if (op === 'update') { for (const r of matched) Object.assign(r, payload); return { data: matched, error: null }; }
+    if (op === 'update') { for (const r of matched) Object.assign(r, payload); return { data: wantSingle ? matched[0] ?? null : matched, error: null }; }
     if (wantSingle) return { data: matched[0] ?? null, error: null };
     return { data: matched, error: null };
   };
