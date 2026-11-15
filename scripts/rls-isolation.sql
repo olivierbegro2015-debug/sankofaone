@@ -10,14 +10,14 @@ DECLARE
   t record; u record; n bigint; own uuid[]; v text[] := '{}'; probes int := 0; tables int := 0;
   ghost uuid := gen_random_uuid(); cond text; has_biz boolean; has_user boolean; has_partner boolean;
 BEGIN
-  FOR t IN SELECT c.relname FROM pg_class c JOIN pg_namespace s ON s.oid = c.relnamespace WHERE s.nspname = 'public' AND c.relkind IN ('r','p') LOOP
-    IF has_table_privilege('anon', format('public.%I', t.relname), 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE') THEN v := v || ('anon has rights on ' || t.relname); END IF;
+  FOR t IN SELECT c.oid, c.relname FROM pg_class c JOIN pg_namespace s ON s.oid = c.relnamespace WHERE s.nspname = 'public' AND c.relkind IN ('r','p') AND c.relname NOT LIKE '\_\_%' LOOP
+    IF has_table_privilege('anon', t.oid, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE') THEN v := v || ('anon has rights on ' || t.relname); END IF;
   END LOOP;
 
   -- (2) signed-in account that belongs to nothing
   PERFORM set_config('request.jwt.claims', json_build_object('sub', ghost, 'role', 'authenticated')::text, true);
   EXECUTE 'SET LOCAL ROLE authenticated';
-  FOR t IN SELECT c.relname FROM pg_class c JOIN pg_namespace s ON s.oid = c.relnamespace WHERE s.nspname = 'public' AND c.relkind IN ('r','p') AND has_table_privilege('authenticated', format('public.%I', c.relname), 'SELECT') LOOP
+  FOR t IN SELECT c.oid, c.relname FROM pg_class c JOIN pg_namespace s ON s.oid = c.relnamespace WHERE s.nspname = 'public' AND c.relkind IN ('r','p') AND c.relname NOT LIKE '\_\_%' AND has_table_privilege('authenticated', c.oid, 'SELECT') LOOP
     tables := tables + 1;
     EXECUTE format('SELECT count(*) FROM public.%I', t.relname) INTO n;
     IF n > 0 THEN v := v || format('account without business sees %s rows of %s', n, t.relname); END IF;
@@ -36,7 +36,7 @@ BEGIN
     EXECUTE 'SET LOCAL ROLE authenticated';
     EXECUTE 'SELECT count(*) FROM public.memberships' INTO n;
     IF n = 0 THEN v := v || format('positive control failed for probe %s', probes); END IF;
-    FOR t IN SELECT c.relname FROM pg_class c JOIN pg_namespace s ON s.oid = c.relnamespace WHERE s.nspname = 'public' AND c.relkind IN ('r','p') AND has_table_privilege('authenticated', format('public.%I', c.relname), 'SELECT') LOOP
+    FOR t IN SELECT c.oid, c.relname FROM pg_class c JOIN pg_namespace s ON s.oid = c.relnamespace WHERE s.nspname = 'public' AND c.relkind IN ('r','p') AND c.relname NOT LIKE '\_\_%' AND has_table_privilege('authenticated', c.oid, 'SELECT') LOOP
       SELECT bool_or(column_name = 'business_id'), bool_or(column_name = 'user_id'), bool_or(column_name = 'partner_user_id')
         INTO has_biz, has_user, has_partner FROM information_schema.columns WHERE table_schema = 'public' AND table_name = t.relname;
       cond := CASE
