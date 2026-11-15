@@ -3,6 +3,7 @@ import { Gauge } from 'lucide-react';
 import { L } from './appI18n';
 import { setDataSaver, useDataSaver } from './dataSaver';
 import './v5/digitalTerms';
+import './dataSaver.css';
 
 /** On/off switch for « Économie de données » (footer of public pages and settings). */
 export function DataSaverToggle({ compact }: { compact?: boolean }) {
