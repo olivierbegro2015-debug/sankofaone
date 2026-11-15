@@ -1,4 +1,4 @@
-import { AMENDMENTS, type AmendmentType } from './amendments';
+import { amendmentSpec, type AmendmentType } from './amendments';
 import { ETribComRequest } from './ETribComRequest';
 import { useMemo, useState } from 'react';
 import { ArrowDownToLine, ArrowRight, Check, ChevronDown, ClipboardList, FileText, LoaderCircle, LockKeyhole, Pencil, Plus, Search , ShieldCheck } from 'lucide-react';
