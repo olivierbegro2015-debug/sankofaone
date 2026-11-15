@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import '@/one/v5/aiTerms';
 import { Link } from '@tanstack/react-router';
 import { useServerFn } from '@tanstack/react-start';
 import { Linkedin, Mail, MessageCircle, Phone } from 'lucide-react';
@@ -43,6 +44,7 @@ export function SiteFooter() {
         <Link to="/cgu">{L('Conditions générales d’utilisation')}</Link>
         <Link to="/cgv">{L('Conditions générales de vente')}</Link>
         <Link to="/confidentialite">{L('Politique de confidentialité')}</Link>
+        <Link to="/assistant-ia">{L('Ce que fait l’IA')}</Link>
       </section>
     </div>
     <div className="sf-lite"><DataSaverToggle compact /></div>
