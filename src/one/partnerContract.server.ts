@@ -43,8 +43,8 @@ export async function renderContractPdf(c: PartnerContract, generatedAt: Date): 
   for (const [h, body] of c.parties) { w.write(h.toUpperCase(), 9.5, bold); w.write(body, 9.5); w.gap(4); }
   w.write(fr ? 'IL A ÉTÉ CONVENU CE QUI SUIT :' : 'IT IS AGREED AS FOLLOWS:', 9.5, bold); w.gap(4);
   c.sections.forEach(([h, body], i) => { w.gap(4); w.ensure(80); w.write(`${fr ? 'Article' : 'Clause'} ${i + 1} - ${h}`, 10.5, bold); w.write(body, 9.3); });
-  w.gap(14); w.write(c.place, 9.3);
-  w.gap(16); w.ensure(90);
+  w.gap(14); w.ensure(130); w.write(c.place, 9.3);
+  w.gap(16);
   const yy = w.y();
   c.signers.forEach((s, i) => { w.page().drawText(clean(s), { x: i ? W / 2 : M, y: yy, size: 9.5, font: bold, color: INK }); w.page().drawText(clean(fr ? 'Signature électronique : voir certificat annexé' : 'Electronic signature: see attached certificate'), { x: i ? W / 2 : M, y: yy - 14, size: 8, font, color: MUTED }); });
   const pages = pdf.getPages();
