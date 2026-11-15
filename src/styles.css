@@ -255,5 +255,3 @@ html[data-lite] *, html[data-lite] *::before, html[data-lite] *::after {
   transition: none !important; scroll-behavior: auto !important;
   backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
 }
-html[data-lite] .v31-hero { min-height: 0; }
-html[data-lite] .v31-hero-copy { padding-top: 28px; }
