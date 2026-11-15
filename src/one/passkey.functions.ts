@@ -110,7 +110,7 @@ export const passkeyRegisterVerify = createServerFn({ method: 'POST' })
       counter: credential.counter, transports: (credential.transports ?? []).slice(0, 8), device_type: credentialDeviceType, backed_up: credentialBackedUp,
       label: deviceLabel(d.getRequestHeader('user-agent')),
     });
-    if (error) return fail(/duplicate|unique/i.test(error.message) ? 'Cet appareil est déjà enregistré.' : 'Enregistrement impossible. Réessaie.');
+    if (error) { console.error('passkey insert failed', error.code, error.message); return fail(/duplicate|unique/i.test(error.message) ? 'Cet appareil est déjà enregistré.' : 'Enregistrement impossible. Réessaie.'); }
     await d.securityEvent(d.db, { userId, event: 'passkey_register', result: 'ok', flags: { synced: credentialBackedUp } });
     return { ok: true as const };
   });
