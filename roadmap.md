@@ -5,7 +5,7 @@ D'abord :
 - [x] Préparation de la facture électronique normalisée FNE (Côte d'Ivoire), sans prétendre à une certification — 15 nov.
 - [ ] Envoi direct des factures à la FNE — attend l'accord de la DGI pour chaque entreprise (clé API)
 - [ ] Facture électronique des autres pays — attend des sources officielles vérifiées pays par pays
-- [ ] Publication des 3 nouveautés — attend Olivier
+- [x] Publication des 3 nouveautés — 15 nov.
 Ensuite :
 - [ ] Mode pictogrammes (gros boutons, images) pour les personnes qui lisent difficilement
 - [ ] Préparation automatique des déclarations fiscales et sociales (validation par le client)
@@ -30,7 +30,7 @@ Ensuite :
 - [x] Convention partenaire : versions portugaise (Guinée-Bissau avec OHADA, Angola, Cap-Vert, Mozambique, São Tomé) et arabe (Maroc, Algérie, Tunisie, Mauritanie, Égypte, Libye, Soudan, Somalie) — 15 nov.
 - [x] GUDE-PME ajouté comme partenaire (Côte d'Ivoire seulement) — 15 nov.
 - [ ] Convention partenaire : relecture des textes (français, anglais, portugais, arabe) par un avocat avant usage réel — attend Olivier.
-- [ ] Publication du GUDE-PME et des conventions portugaise/arabe — attend Olivier.
+- [x] Publication du GUDE-PME et des conventions portugaise/arabe — 15 nov.
 - [x] Devenir partenaire : convention de partenariat produite automatiquement après la candidature, signée électroniquement (partenaire puis contresignature Legalis Africa à l'activation), OHADA + droit national de chaque pays.
 - [x] Logo Sankofa One : un clic ramène à la page pays du client.
 
