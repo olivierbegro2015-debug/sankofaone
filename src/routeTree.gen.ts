@@ -28,6 +28,7 @@ import { Route as WhatsappRouteImport } from './routes/whatsapp'
 import { Route as EntrepriseIdRouteImport } from './routes/entreprise.$id'
 import { Route as LotTokenRouteImport } from './routes/lot.$token'
 import { Route as PartageTokenRouteImport } from './routes/partage.$token'
+import { Route as PasseportTokenRouteImport } from './routes/passeport.$token'
 import { Route as PaysIndexRouteImport } from './routes/pays.index'
 import { Route as PaysCodeRouteImport } from './routes/pays.$code'
 import { Route as RepriseTokenRouteImport } from './routes/reprise.$token'
@@ -142,6 +143,11 @@ const LotTokenRoute = LotTokenRouteImport.update({
 const PartageTokenRoute = PartageTokenRouteImport.update({
   id: '/partage/$token',
   path: '/partage/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PasseportTokenRoute = PasseportTokenRouteImport.update({
+  id: '/passeport/$token',
+  path: '/passeport/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PaysIndexRoute = PaysIndexRouteImport.update({
@@ -273,6 +279,7 @@ export interface FileRoutesByFullPath {
   '/entreprise/$id': typeof EntrepriseIdRoute
   '/lot/$token': typeof LotTokenRoute
   '/partage/$token': typeof PartageTokenRoute
+  '/passeport/$token': typeof PasseportTokenRoute
   '/pays/$code': typeof PaysCodeRoute
   '/reprise/$token': typeof RepriseTokenRoute
   '/signer/$token': typeof SignerTokenRoute
@@ -314,6 +321,7 @@ export interface FileRoutesByTo {
   '/entreprise/$id': typeof EntrepriseIdRoute
   '/lot/$token': typeof LotTokenRoute
   '/partage/$token': typeof PartageTokenRoute
+  '/passeport/$token': typeof PasseportTokenRoute
   '/pays/$code': typeof PaysCodeRoute
   '/reprise/$token': typeof RepriseTokenRoute
   '/signer/$token': typeof SignerTokenRoute
@@ -356,6 +364,7 @@ export interface FileRoutesById {
   '/entreprise/$id': typeof EntrepriseIdRoute
   '/lot/$token': typeof LotTokenRoute
   '/partage/$token': typeof PartageTokenRoute
+  '/passeport/$token': typeof PasseportTokenRoute
   '/pays/$code': typeof PaysCodeRoute
   '/reprise/$token': typeof RepriseTokenRoute
   '/signer/$token': typeof SignerTokenRoute
@@ -399,6 +408,7 @@ export interface FileRouteTypes {
     | '/entreprise/$id'
     | '/lot/$token'
     | '/partage/$token'
+    | '/passeport/$token'
     | '/pays/$code'
     | '/reprise/$token'
     | '/signer/$token'
@@ -440,6 +450,7 @@ export interface FileRouteTypes {
     | '/entreprise/$id'
     | '/lot/$token'
     | '/partage/$token'
+    | '/passeport/$token'
     | '/pays/$code'
     | '/reprise/$token'
     | '/signer/$token'
@@ -481,6 +492,7 @@ export interface FileRouteTypes {
     | '/entreprise/$id'
     | '/lot/$token'
     | '/partage/$token'
+    | '/passeport/$token'
     | '/pays/$code'
     | '/reprise/$token'
     | '/signer/$token'
@@ -523,6 +535,7 @@ export interface RootRouteChildren {
   EntrepriseIdRoute: typeof EntrepriseIdRoute
   LotTokenRoute: typeof LotTokenRoute
   PartageTokenRoute: typeof PartageTokenRoute
+  PasseportTokenRoute: typeof PasseportTokenRoute
   PaysCodeRoute: typeof PaysCodeRoute
   RepriseTokenRoute: typeof RepriseTokenRoute
   SignerTokenRoute: typeof SignerTokenRoute
@@ -678,6 +691,13 @@ declare module '@tanstack/react-router' {
       path: '/partage/$token'
       fullPath: '/partage/$token'
       preLoaderRoute: typeof PartageTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/passeport/$token': {
+      id: '/passeport/$token'
+      path: '/passeport/$token'
+      fullPath: '/passeport/$token'
+      preLoaderRoute: typeof PasseportTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/pays/': {
@@ -843,6 +863,7 @@ const rootRouteChildren: RootRouteChildren = {
   EntrepriseIdRoute: EntrepriseIdRoute,
   LotTokenRoute: LotTokenRoute,
   PartageTokenRoute: PartageTokenRoute,
+  PasseportTokenRoute: PasseportTokenRoute,
   PaysCodeRoute: PaysCodeRoute,
   RepriseTokenRoute: RepriseTokenRoute,
   SignerTokenRoute: SignerTokenRoute,

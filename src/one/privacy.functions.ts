@@ -86,7 +86,7 @@ export const exportMyData = createServerFn({ method: 'POST' })
       // Business content only for companies the user runs (OWNER); other companies appear with the role only.
       const owned = memberships.filter(m => m['role'] === 'OWNER').map(m => String(m['business_id']));
       const ids = owned.length ? owned : ['00000000-0000-0000-0000-000000000000'];
-      const [profile, businesses, records, documents, journal, audit, payments, notifications, partner, consents, consentHistory, factors, smsFactor, security, whatsapp, waAlerts, waLogin, signatures, signers, shares, referrals, newsletter, appointments, orders, apiGrants] = await Promise.all([
+      const [profile, businesses, records, documents, journal, audit, payments, notifications, partner, consents, consentHistory, factors, smsFactor, security, whatsapp, waAlerts, waLogin, signatures, signers, shares, referrals, newsletter, appointments, orders, apiGrants, passports] = await Promise.all([
         rows('profile', () => t('profiles').select('*').eq('id', uid).order('id')),
         rows('businesses', () => t('businesses').select('*').in('id', ids).order('id')),
         rows('records', () => t('records').select('id,business_id,kind,title,status,data,created_at,updated_at').in('business_id', ids).order('id')),
@@ -114,6 +114,7 @@ export const exportMyData = createServerFn({ method: 'POST' })
         rows('appointments', () => t('expert_appointments').select('id,business_id,country,profession,topic,mode,preferred_slots,status,scheduled_at,fee_fcfa,booking_fee_fcfa,booking_paid_at,created_at').in('business_id', ids).order('id')),
         rows('serviceOrders', () => t('service_orders').select('id,business_id,title,price_fcfa,booking_fee_fcfa,note,status,booking_paid_at,created_at').in('business_id', ids).order('id')),
         rows('connectedApps', () => t('api_grants').select('id,client_id,business_id,scopes,created_at,revoked_at').in('business_id', ids).order('id')),
+        rows('businessPassports', () => t('business_passports').select('id,business_id,recipient,sections,expires_at,revoked_at,view_count,last_view_at,created_at').eq('created_by', uid).order('id')),
       ]);
       // Signature evidence for requests the user created (signers' names/emails were entered by the user).
       const reqIds = signatures.map(r => String(r['id']));
@@ -122,7 +123,7 @@ export const exportMyData = createServerFn({ method: 'POST' })
         export: { generatedAt: new Date().toISOString(), policyVersion: PRIVACY_VERSION, account: { id: uid, email }, complete: true, counts, note: 'Les fichiers des documents se téléchargent depuis « Mes dossiers ». Les entreprises dont tu n’es pas dirigeant n’apparaissent qu’avec ton rôle.' },
         profile: profile[0] ?? null, memberships, businesses, records, documents, journal, audit, payments, notifications, partnerApplications: partner,
         consents, consentHistory, securityFactors: factors, smsSecondFactor: smsFactor, whatsappLogin: waLogin, securityHistory: security, whatsapp, whatsappAlerts: waAlerts,
-        signatureRequests: signatures, signers: signerRows, documentShares: shares, referrals, newsletter, appointments, serviceOrders: orders, connectedApps: apiGrants,
+        signatureRequests: signatures, signers: signerRows, documentShares: shares, referrals, newsletter, appointments, serviceOrders: orders, connectedApps: apiGrants, businessPassports: passports,
       });
       await db.from('auth_security_events').insert({ user_id: uid, event: 'data_export', result: 'ok' });
       return { ok: true, json: JSON.stringify(data, null, 2) };
