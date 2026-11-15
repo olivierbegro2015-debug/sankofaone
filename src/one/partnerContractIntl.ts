@@ -19,13 +19,13 @@ const nameIn = (code: string, col: 4 | 6) => WORLD_ROWS.split('\n').find(r => r.
 export const PROFESSION_PT: Record<string, string> = {
   notaire: 'Notário', avocat: 'Advogado', conseiller_juridique: 'Consultor jurídico licenciado', cabinet_juridique_fiscal_comptable: 'Gabinete jurídico, fiscal e contabilístico', commissaire_justice: 'Oficial de justiça', expert_comptable: 'Contabilista certificado',
   cabinet_gestion: 'Gabinete de gestão licenciado', marketplace: 'Mercado em linha', courtier_assurance: 'Mediador de seguros', banque: 'Banco', agence_voyage: 'Agência de viagens',
-  fenacci: 'FENACCI', ucci: 'UCCI', gude_pme: 'GUDE-PME', administration: 'Administração pública ou balcão único do Estado', agence_pme: 'Agência de formalização ou de desenvolvimento das PME',
+  fenacci: 'FENACCI', ucci: 'UCCI', gude_pme: 'GUDE-PME', cepici: 'CEPICI', administration: 'Administração pública ou balcão único do Estado', agence_pme: 'Agência de formalização ou de desenvolvimento das PME',
   editeur_logiciel: 'Editora de software ou de aplicações', services_numeriques: 'Empresa de serviços digitais', prestataire_confiance: 'Prestador de serviços de confiança digital (assinatura eletrónica)', fintech: 'Fintech — instituição de pagamento ou de moeda eletrónica',
 };
 export const PROFESSION_AR: Record<string, string> = {
   notaire: 'موثق', avocat: 'محامٍ', conseiller_juridique: 'مستشار قانوني معتمد', cabinet_juridique_fiscal_comptable: 'مكتب قانوني وضريبي ومحاسبي', commissaire_justice: 'مفوض قضائي', expert_comptable: 'خبير محاسب',
   cabinet_gestion: 'مكتب تسيير معتمد', marketplace: 'منصة تجارية', courtier_assurance: 'وسيط تأمين', banque: 'بنك', agence_voyage: 'وكالة أسفار',
-  fenacci: 'FENACCI', ucci: 'UCCI', gude_pme: 'GUDE-PME', administration: 'إدارة عمومية أو شباك موحد للدولة', agence_pme: 'وكالة لإضفاء الطابع الرسمي على المؤسسات أو لتنمية المؤسسات الصغيرة والمتوسطة',
+  fenacci: 'FENACCI', ucci: 'UCCI', gude_pme: 'GUDE-PME', cepici: 'CEPICI', administration: 'إدارة عمومية أو شباك موحد للدولة', agence_pme: 'وكالة لإضفاء الطابع الرسمي على المؤسسات أو لتنمية المؤسسات الصغيرة والمتوسطة',
   editeur_logiciel: 'ناشر برمجيات أو تطبيقات', services_numeriques: 'شركة خدمات رقمية', prestataire_confiance: 'مقدم خدمات الثقة الرقمية (التوقيع الإلكتروني)', fintech: 'شركة تكنولوجيا مالية — مؤسسة دفع أو نقود إلكترونية',
 };
 /** Portuguese forms for the OHADA Lusophone state (Guinea-Bissau). */
