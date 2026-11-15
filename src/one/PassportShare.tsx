@@ -3,11 +3,11 @@ import { useEffect, useState } from 'react';
 import { Copy, Share2, X } from 'lucide-react';
 import { request } from './api';
 import { L, appLocale } from './appI18n';
-import { FINANCE_RECIPIENT_KINDS, FINANCE_RECIPIENT_LABEL, PASSPORT_DAYS, PASSPORT_SECTIONS, PASSPORT_SECTION_LABEL, passportError, passportState, type FinanceRecipientKind, type PassportSection } from './businessPassport';
+import { FINANCE_RECIPIENT_KINDS, FINANCE_RECIPIENT_LABEL, PASSPORT_DAYS, PASSPORT_REASONS, PASSPORT_SECTIONS, PASSPORT_SECTION_LABEL, REASON_LABEL, passportError, passportState, type FinanceRecipientKind, type PassportReason, type PassportSection } from './businessPassport';
 import { FINANCING_REQUESTS_NOTICE, financingRequestStats } from './financingRequests';
 import './v5/plainTerms';
 
-type Link = { id: string; recipient: string; sections: string[]; expiresAt: string; revokedAt: string | null; viewCount: number; createdAt: string; purpose?: 'GENERAL' | 'FINANCING'; recipientKind?: FinanceRecipientKind | null };
+type Link = { id: string; recipient: string; sections: string[]; expiresAt: string; revokedAt: string | null; viewCount: number; createdAt: string; purpose?: 'GENERAL' | 'FINANCING'; recipientKind?: FinanceRecipientKind | null; reason?: PassportReason | null; downloads?: number; events?: { event: 'VIEW' | 'DOWNLOAD'; at: string }[] };
 
 /** purpose FINANCING: the share is a financing request (recipient kind required) and only those links are listed and counted. */
 export function PassportShare({ businessId, purpose = 'GENERAL' }: { businessId: string; purpose?: 'GENERAL' | 'FINANCING' }) {
@@ -16,6 +16,7 @@ export function PassportShare({ businessId, purpose = 'GENERAL' }: { businessId:
   const [allLinks, setLinks] = useState<Link[]>([]);
   const links = allLinks.filter(l => (l.purpose ?? 'GENERAL') === purpose);
   const [kind, setKind] = useState<FinanceRecipientKind | ''>('');
+  const [reason, setReason] = useState<PassportReason | ''>('');
   const [recipient, setRecipient] = useState('');
   const [days, setDays] = useState<number>(30);
   const [sections, setSections] = useState<PassportSection[]>(['company', 'identity', 'official']);
@@ -29,12 +30,12 @@ export function PassportShare({ businessId, purpose = 'GENERAL' }: { businessId:
   useEffect(() => { if (open || financing) void load(); }, [open, businessId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function create() {
-    const input = financing ? { recipient, days, sections, purpose, recipientKind: kind || undefined } : { recipient, days, sections };
+    const input = financing ? { recipient, days, sections, purpose, recipientKind: kind || undefined } : { recipient, days, sections, reason: reason || undefined };
     const err = passportError(input); if (err) { setError(L(err)); return; }
     setBusy(true); setError(''); setUrl(''); setCopied(false);
     try {
       const r = await request<{ token: string }>(base, { method: 'POST', body: JSON.stringify(input) });
-      setUrl(`${window.location.origin}/passeport/${r.token}`); setRecipient(''); setKind(''); await load();
+      setUrl(`${window.location.origin}/passeport/${r.token}`); setRecipient(''); setKind(''); setReason(''); await load();
     } catch (e) { setError(e instanceof Error ? e.message : L('Ça n’a pas marché. Réessaie.')); } finally { setBusy(false); }
   }
   async function revoke(id: string) {
@@ -44,6 +45,7 @@ export function PassportShare({ businessId, purpose = 'GENERAL' }: { businessId:
   }
   const toggle = (s: PassportSection) => setSections(v => v.includes(s) ? v.filter(x => x !== s) : [...v, s]);
   const date = (iso: string) => new Intl.DateTimeFormat(appLocale(), { dateStyle: 'medium' }).format(new Date(iso));
+  const stamp = (iso: string) => new Intl.DateTimeFormat(appLocale(), { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
 
   const stats = financing ? financingRequestStats(links) : null;
   const counts = stats && <div className="c5-fin-counts" role="status" aria-label={L('Mes demandes de financement')}>
@@ -56,6 +58,7 @@ export function PassportShare({ businessId, purpose = 'GENERAL' }: { businessId:
     {counts}
     {financing && <label className="c5-field">{L('À qui ?')}<select value={kind} onChange={e => setKind(e.target.value as FinanceRecipientKind | '')} disabled={busy}><option value="">{L('Choisir')}</option>{FINANCE_RECIPIENT_KINDS.map(k => <option key={k} value={k}>{L(FINANCE_RECIPIENT_LABEL[k])}</option>)}</select></label>}
     <label className="c5-field">{L(financing ? 'Nom du financeur' : 'Pour qui ?')}<input value={recipient} maxLength={80} placeholder={L(financing ? 'Ex. le nom de ta banque' : 'Ex. ma banque, un client, un partenaire')} onChange={e => setRecipient(e.target.value)} disabled={busy} /></label>
+    {!financing && <label className="c5-field">{L('Pourquoi ?')}<select value={reason} onChange={e => setReason(e.target.value as PassportReason | '')} disabled={busy}><option value="">{L('Choisir')}</option>{PASSPORT_REASONS.map(r => <option key={r} value={r}>{L(REASON_LABEL[r])}</option>)}</select></label>}
     <fieldset className="c5-passport-parts"><legend>{L('Ce que la personne voit')}</legend>
       {PASSPORT_SECTIONS.map(s => <label key={s} className="c5-check"><input type="checkbox" checked={sections.includes(s)} onChange={() => toggle(s)} disabled={busy} /><span>{L(PASSPORT_SECTION_LABEL[s])}</span></label>)}
     </fieldset>
@@ -69,7 +72,8 @@ export function PassportShare({ businessId, purpose = 'GENERAL' }: { businessId:
     {error && <p className="one-r-error" role="alert">{error}</p>}
     {loadFailed && <p className="one-r-error" role="alert">{L('Tes liens de partage n’ont pas pu être chargés.')} <button type="button" className="c5-btn secondary small" onClick={() => void load()}>{L('Réessayer')}</button></p>}
     {links.length > 0 && <ul className="c5-passport-list">{links.map(l => { const st = passportState(l); return <li key={l.id}>
-      <span><strong>{l.recipient}{l.recipientKind ? ` · ${L(FINANCE_RECIPIENT_LABEL[l.recipientKind])}` : ''}</strong><small>{st === 'ACTIVE' ? `${L('Jusqu’au')} ${date(l.expiresAt)}` : L(st === 'REVOKED' ? 'Arrêté' : 'Expiré')} · {l.viewCount} {L('vue(s)')}</small></span>
+      <span><strong>{l.recipient}{l.recipientKind ? ` · ${L(FINANCE_RECIPIENT_LABEL[l.recipientKind])}` : ''}</strong><small>{st === 'ACTIVE' ? `${L('Jusqu’au')} ${date(l.expiresAt)}` : L(st === 'REVOKED' ? 'Arrêté' : 'Expiré')} {l.reason && l.reason !== 'FINANCING' ? ` · ${L(REASON_LABEL[l.reason])}` : ''} · {l.viewCount} {L('vue(s)')}{l.downloads ? ` · ${l.downloads} ${L('téléchargement(s)')}` : ''}</small>
+        {l.events && l.events.length > 0 && <details className="c5-passport-log"><summary>{L('Qui a ouvert, quand ?')}</summary><ul>{l.events.map((e, i) => <li key={i}>{L(e.event === 'DOWNLOAD' ? 'Téléchargé' : 'Ouvert')} · {stamp(e.at)}</li>)}</ul></details>}</span>
       {st === 'ACTIVE' && <button type="button" className="c5-btn secondary small" onClick={() => void revoke(l.id)} disabled={busy}>{L('Arrêter')}</button>}
     </li>; })}</ul>}
   </div>;
