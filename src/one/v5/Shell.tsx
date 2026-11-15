@@ -23,7 +23,7 @@ export type C5Page = 'osc' | 'partners' | 'founder' | 'digital' | 'none';
 const PAGE_LINKS: { id: Exclude<C5Page, 'none'>; label: string; href: string; icon: typeof Home }[] = [
   { id: 'partners', label: 'Devenir partenaire', href: '/partenaires', icon: Handshake },
   { id: 'digital', label: 'Guichet numérique', href: '/guichet-numerique', icon: Landmark },
-  { id: 'founder', label: 'Le fondateur', href: '/olivier-begro', icon: UserRound },
+  { id: 'founder', label: 'Le concepteur', href: '/olivier-begro', icon: UserRound },
 ];
 export type C5Theme = 'clarte' | 'tissage' | 'horizon';
 const THEME_KEY = 'sankofa.c5theme';

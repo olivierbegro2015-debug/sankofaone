@@ -660,3 +660,15 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Passeport entreprise
 - [ ] Suite de la liste « Ensuite » : pictogrammes, déclarations, appels d'offres, ZLECAf, PAPSS, transparence IA, économie de données, Académie
 - [ ] Publication — attend la validation d'Olivier
+
+## 15 novembre (13 h 50) — Guichet numérique pour les agences
+- [x] Guichet utilisable par une agence de formalisation ou de développement des PME (GUDE-PME) pour formaliser ou préformaliser l'informel
+- [x] Côte d'Ivoire : GUDE-PME seulement (retirer le CEPICI), plus de choix de pays sur la page
+- [x] Chaque pays a son guichet numérique, ouvert depuis sa page pays
+- [x] Guichet fluide
+- [ ] Essai complet avec un nouveau compte d'agence — non fait pour ne pas créer de fausse candidature
+- [ ] Publication — attend la validation d'Olivier
+
+## 15 novembre (13 h 58) — Page du fondateur
+- [x] Menu « Le concepteur » au lieu de « Le fondateur »
+- [x] Phrase à côté de la photo : « Fondateur du cabinet juridique numérique LEGALIS AFRICA, concepteur de Sankofa et Sankofa One »

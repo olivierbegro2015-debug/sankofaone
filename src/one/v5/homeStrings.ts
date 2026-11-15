@@ -122,6 +122,8 @@ addTranslations({
   'Créer une association / ONG': ['Create an association / NGO', 'Criar uma associação / ONG', 'Crear una asociación / ONG', 'إنشاء جمعية / منظمة غير حكومية'],
   'Devenir partenaire': ['Become a partner', 'Tornar-se parceiro', 'Ser socio', 'كن شريكًا'],
   'Le fondateur': ['The founder', 'O fundador', 'El fundador', 'المؤسس'],
+  'Le concepteur': ['The designer', 'O criador', 'El creador', 'المصمم'],
+  'Fondateur du cabinet juridique numérique LEGALIS AFRICA · Concepteur de Sankofa et Sankofa One': ['Founder of the digital law firm LEGALIS AFRICA · Designer of Sankofa and Sankofa One', 'Fundador do escritório jurídico digital LEGALIS AFRICA · Criador do Sankofa e do Sankofa One', 'Fundador del despacho jurídico digital LEGALIS AFRICA · Creador de Sankofa y Sankofa One', 'مؤسس المكتب القانوني الرقمي LEGALIS AFRICA · مصمم Sankofa وSankofa One'],
   'Dossiers': ['Files', 'Processos', 'Expedientes', 'الملفات'],
   'Profil': ['Profile', 'Perfil', 'Perfil', 'الملف الشخصي'],
   // Pied de page
