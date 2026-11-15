@@ -1,5 +1,6 @@
 // Owner, Côte d'Ivoire: ask Legalis Africa to transmit a recorded statutory modification to the Abidjan registry (e-TribCom).
 import '@/one/lot12Terms';
+import { reportLoadError } from './loadError';
 import { useEffect, useState } from 'react';
 import { Landmark } from 'lucide-react';
 import { request } from './api';
@@ -16,7 +17,7 @@ export function ETribComRequest({ business, recordId, amendmentType }: { busines
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const base = `/v2/businesses/${business.id}/etribcom`;
-  useEffect(() => { void request<Tr[]>(base).then(setList).catch(() => setList([])); }, [base]);
+  useEffect(() => { void request<Tr[]>(base).then(setList).catch(e => { reportLoadError(e); setList([]); }); }, [base]);
   if (business.country !== 'CI' || business.role !== 'OWNER') return null;
   const mine = list?.find(t => t.recordId === recordId && !['REJECTED', 'FAILED'].includes(t.status));
   const send = async () => { setBusy(true); setError(''); try { const t = await request<Tr>(base, { method: 'POST', body: JSON.stringify({ recordId, mandate }) }); setList(l => [t, ...(l ?? [])]); } catch (e) { setError(e instanceof Error ? e.message : L('Action impossible.')); } finally { setBusy(false); } };

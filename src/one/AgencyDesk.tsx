@@ -2,6 +2,7 @@
 // entrepreneur, records the payment made at the desk, fills the dossier, uploads the acts signed on paper and
 // hands the company over once it is created. The head sees every dossier of the agency and manages access.
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { reportLoadError } from './loadError';
 import { ArrowLeft, Check, ClipboardList, Copy, Download, FileSignature, History, LoaderCircle, MessageCircle, Plus, Search, ShieldCheck, Upload, UserMinus, UserPlus, Users } from 'lucide-react';
 import { request } from './api';
 import { L } from './appI18n';
@@ -287,7 +288,7 @@ function Agents({ organization }: { organization: string }) {
   const [removing, setRemoving] = useState<Agent | null>(null);
   const load = useCallback(() => {
     request<Agent[]>('/v2/desk/agents', { fresh: true }).then(setItems).catch(e => { setItems([]); setError(message(e, 'Chargement impossible.')); });
-    request<AgentEvent[]>('/v2/desk/agents/events', { fresh: true }).then(setEvents).catch(() => setEvents([]));
+    request<AgentEvent[]>('/v2/desk/agents/events', { fresh: true }).then(setEvents).catch(e => { reportLoadError(e); setEvents([]); });
   }, []);
   useEffect(load, [load]);
   const now = Date.now();

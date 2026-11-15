@@ -1,6 +1,7 @@
 // Équipe Sankofa : transmettre un dossier validé en interne au guichet de l'administration et suivre sa réponse.
 // L'équipe ne valide ni ne délivre : elle transmet, puis renvoie les compléments demandés.
 import { useCallback, useEffect, useState } from 'react';
+import { reportLoadError } from './loadError';
 import { Landmark, Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { request } from './api';
@@ -21,8 +22,8 @@ export function StateDeskTransmit({ item, onRefresh }: { item: AdminReviewItem; 
   const [notice, setNotice] = useState('');
   const load = useCallback(() => {
     if (!/^[A-Z]{2}$/.test(country)) return;
-    void request<DeskRow[]>(`/v2/admin/state-desk/desks/${country}`, { fresh: true }).then(d => { setDesks(d); setChosen(c => c || d[0]?.id || ''); }).catch(() => setDesks([]));
-    void request<FilingRow[]>(`/v2/admin/state-desk/filings/record/${item.id}`, { fresh: true }).then(setFilings).catch(() => setFilings([]));
+    void request<DeskRow[]>(`/v2/admin/state-desk/desks/${country}`, { fresh: true }).then(d => { setDesks(d); setChosen(c => c || d[0]?.id || ''); }).catch(e => { reportLoadError(e); setDesks([]); });
+    void request<FilingRow[]>(`/v2/admin/state-desk/filings/record/${item.id}`, { fresh: true }).then(setFilings).catch(e => { reportLoadError(e); setFilings([]); });
   }, [country, item.id]);
   useEffect(load, [load]);
   const open = filings.find(f => !['VALIDATED', 'REJECTED'].includes(f.status));

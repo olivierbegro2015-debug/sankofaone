@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { reportLoadError } from './loadError';
 import { CalendarClock, CheckCircle2, LoaderCircle, XCircle } from 'lucide-react';
 import { request } from './api';
 import { APPOINTMENT_MODES, APPOINTMENT_PROFESSIONS, APPOINTMENT_STATUS } from './appointments';
@@ -17,7 +18,7 @@ export function ExpertAppointments({ businessId, isOwner, subscribed = true, onS
   const [form, setForm] = useState({ profession: 'avocat', mode: 'visio', topic: '', slots: ['', '', ''] });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const load = () => request<Appointment[]>(`/v2/businesses/${businessId}/appointments`).then(setItems).catch(() => setItems([]));
+  const load = () => request<Appointment[]>(`/v2/businesses/${businessId}/appointments`).then(setItems).catch(e => { reportLoadError(e); setItems([]); });
   useEffect(() => { void load(); }, [businessId]);
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setBusy(true); setError('');

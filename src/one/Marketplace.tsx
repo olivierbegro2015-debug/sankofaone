@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { reportLoadError } from './loadError';
 import { CreditCard, PackagePlus, ShoppingBag, Store, Trash2 } from 'lucide-react';
 import { request } from './api';
 import { startBookingPayment } from './payments.functions';
@@ -31,8 +32,8 @@ export function Marketplace({ businessId, isOwner }: { businessId: string; isOwn
   const [orders, setOrders] = useState<Order[]>([]);
   const [error, setError] = useState('');
   const load = () => Promise.all([
-    request<Service[]>(`/v2/businesses/${businessId}/marketplace`).then(setServices).catch(() => setServices([])),
-    request<Order[]>(`/v2/businesses/${businessId}/orders`).then(setOrders).catch(() => setOrders([])),
+    request<Service[]>(`/v2/businesses/${businessId}/marketplace`).then(setServices).catch(e => { reportLoadError(e); setServices([]); }),
+    request<Order[]>(`/v2/businesses/${businessId}/orders`).then(setOrders).catch(e => { reportLoadError(e); setOrders([]); }),
   ]);
   useEffect(() => { void load(); }, [businessId]);
   async function order(s: Service) {
@@ -68,8 +69,8 @@ export function PartnerServices() {
   const [form, setForm] = useState({ title: '', description: '', price: '', delayDays: '3' });
   const [error, setError] = useState('');
   const load = () => Promise.all([
-    request<Service[]>('/v2/partner/services').then(setServices).catch(() => setServices([])),
-    request<Order[]>('/v2/partner/orders').then(setOrders).catch(() => setOrders([])),
+    request<Service[]>('/v2/partner/services').then(setServices).catch(e => { reportLoadError(e); setServices([]); }),
+    request<Order[]>('/v2/partner/orders').then(setOrders).catch(e => { reportLoadError(e); setOrders([]); }),
   ]);
   useEffect(() => { void load(); }, []);
   async function run(p: Promise<unknown>) { setError(''); try { await p; await load(); return true; } catch (e) { setError(e instanceof Error ? e.message : 'Action impossible.'); return false; } }
@@ -93,7 +94,7 @@ export function BusinessShop({ businessId }: { businessId: string }) {
   const [items, setItems] = useState<Product[]>([]);
   const [form, setForm] = useState({ name: '', description: '', price: '' });
   const [error, setError] = useState('');
-  useEffect(() => { request<Product[]>(`/v2/businesses/${businessId}/products`).then(setItems).catch(() => setItems([])); }, [businessId]);
+  useEffect(() => { request<Product[]>(`/v2/businesses/${businessId}/products`).then(setItems).catch(e => { reportLoadError(e); setItems([]); }); }, [businessId]);
   async function run(p: Promise<Product[]>) { setError(''); try { setItems(await p); return true; } catch (e) { setError(e instanceof Error ? e.message : 'Action impossible.'); return false; } }
   return <section className="one-panel pv-box">
     <h3><Store size={22} /> Ma boutique</h3>

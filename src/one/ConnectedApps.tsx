@@ -1,5 +1,6 @@
 // Owner side: allow or withdraw a partner application's access to this business through the Sankofa One API.
 import '@/one/apiTerms';
+import { reportLoadError } from './loadError';
 import { useEffect, useState } from 'react';
 import { Plug, Trash2 } from 'lucide-react';
 import { request } from './api';
@@ -20,7 +21,7 @@ export function ConnectedApps({ businessId }: { businessId: string }) {
   const [consent, setConsent] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const load = () => request<Grant[]>(base).then(setList).catch(() => setList([]));
+  const load = () => request<Grant[]>(base).then(setList).catch(e => { reportLoadError(e); setList([]); });
   useEffect(() => { void load(); }, [businessId]); // eslint-disable-line react-hooks/exhaustive-deps
   async function run(task: () => Promise<void>) { setBusy(true); setError(''); try { await task(); } catch (e) { setError(e instanceof Error ? e.message : L('Action impossible. Réessaie.')); } finally { setBusy(false); } }
   const find = () => run(async () => { const p = await request<Preview>(`${base}/preview/${encodeURIComponent(appId.trim())}`); setPreview(p); setChosen(p.scopes); setConsent(false); });

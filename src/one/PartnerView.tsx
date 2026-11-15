@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { reportLoadError } from './loadError';
 import { Building2, CalendarClock, FileSignature, Landmark, Layers, Plane, Plug, Store, Users } from 'lucide-react';
 import { StateDesk } from './StateDesk';
 import { PartnerContractCard } from './PartnerContractCard';
@@ -34,7 +35,7 @@ export function PartnerView({ onCreateClient, onOpenClient }: { onCreateClient: 
   const [contract, setContract] = useState<ContractStatus | null>(null);
   // Agent ou validateur ajouté par une administration : son espace est le guichet, sans candidature personnelle.
   const [agent, setAgent] = useState<boolean | undefined>(undefined);
-  useEffect(() => { request<Application>('/v2/partner/me').then(setApp).catch(() => setApp(null)); }, []);
+  useEffect(() => { request<Application>('/v2/partner/me').then(setApp).catch(e => { reportLoadError(e); setApp(null); }); }, []);
   useEffect(() => { if (app !== null) return; request<{ desk: { manager: boolean } | null }>('/v2/state/me', { fresh: true }).then(r => setAgent(Boolean(r.desk && !r.desk.manager))).catch(() => setAgent(false)); }, [app]);
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setBusy(true); setError('');

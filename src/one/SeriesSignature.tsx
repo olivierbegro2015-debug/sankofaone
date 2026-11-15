@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { reportLoadError } from './loadError';
 import { Check, Copy, Plus, RefreshCw, Trash2, Users, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -55,7 +56,7 @@ export function SeriesSignDialog({ businessId, document, onClose, onCreated }: {
 /** Suivi des demandes de signature en série. */
 export function SeriesSignatureList({ businessId, refreshKey }: { businessId: string; refreshKey: number }) {
   const [reqs, setReqs] = useState<Req[]>([]); const [fresh, setFresh] = useState<Record<string, Link>>({}); const [err, setErr] = useState('');
-  const load = useCallback(() => { request<Req[]>(`/v2/businesses/${businessId}/signature-requests`).then(setReqs).catch(() => setReqs([])); }, [businessId]);
+  const load = useCallback(() => { request<Req[]>(`/v2/businesses/${businessId}/signature-requests`).then(setReqs).catch(e => { reportLoadError(e); setReqs([]); }); }, [businessId]);
   useEffect(load, [load, refreshKey]);
   if (!reqs.length) return null;
   const relink = async (id: string, position: number) => { try { const l = await request<Link>(`/v2/businesses/${businessId}/signature-requests/${id}/relink`, { method: 'POST', body: JSON.stringify({ position }) }); setFresh(f => ({ ...f, [`${id}:${position}`]: l })); } catch (x) { setErr(x instanceof Error ? x.message : ''); } };

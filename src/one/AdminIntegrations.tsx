@@ -1,5 +1,6 @@
 // Back-office: state of every external service (outbound) and API keys of partner applications (inbound).
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { reportLoadError } from './loadError';
 import { Copy, KeyRound } from 'lucide-react';
 import { request } from './api';
 import { L } from './appI18n';
@@ -32,7 +33,7 @@ export function AdminIntegrations() {
   const chosen = ops.find(o => o.id === call.op);
   const load = useCallback(() => {
     request<{ id: string; state: IntegrationState }[]>('/v2/admin/integrations').then(r => setStates(Object.fromEntries(r.map(x => [x.id, x.state])))).catch(e => setError(e instanceof Error ? e.message : 'Chargement impossible.'));
-    request<Client[]>('/v2/admin/api-clients').then(setClients).catch(() => setClients([]));
+    request<Client[]>('/v2/admin/api-clients').then(setClients).catch(e => { reportLoadError(e); setClients([]); });
   }, []);
   useEffect(load, [load]);
   const shown = useMemo(() => INTEGRATIONS.filter(i => (family === 'ALL' || i.family === family) && (!country || i.countries === 'ALL' || i.countries.includes(country))), [family, country]);

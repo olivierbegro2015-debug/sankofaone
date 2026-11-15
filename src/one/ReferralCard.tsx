@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { reportLoadError } from './loadError';
 import { useServerFn } from '@tanstack/react-start';
 import { Gift, Copy } from 'lucide-react';
 import { claimReferral, myReferral } from './referrals.functions';
@@ -19,7 +20,7 @@ export function ReferralCard() {
   const get = useServerFn(myReferral), claim = useServerFn(claimReferral);
   const [info, setInfo] = useState<Awaited<ReturnType<typeof myReferral>> | null>(null);
   const [code, setCode] = useState(''); const [msg, setMsg] = useState('');
-  const load = () => get().then(setInfo).catch(() => setInfo(null));
+  const load = () => get().then(setInfo).catch(e => { reportLoadError(e); setInfo(null); });
   useEffect(() => {
     const saved = localStorage.getItem(KEY);
     if (saved) { localStorage.removeItem(KEY); claim({ data: { code: saved } }).then(r => { setMsg(r.ok ? L('Parrainage enregistré : 10 % de remise sur ton premier paiement.') : r.message); load(); }); }

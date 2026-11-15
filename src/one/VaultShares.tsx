@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { reportLoadError } from './loadError';
 import { Copy, Link2, X } from 'lucide-react';
 import { request } from './api';
 import { shareState, SHARE_MAX_DAYS, SHARE_MAX_DOWNLOADS, shareError } from './vault';
@@ -40,7 +41,7 @@ export function ShareDialog({ businessId, document, onClose, onCreated }: { busi
 
 export function SharesList({ businessId, documents, refreshKey }: { businessId: string; documents: DocumentItem[]; refreshKey: number }) {
   const [shares, setShares] = useState<Share[]>([]); const [err, setErr] = useState(''); const [tick, setTick] = useState(0);
-  useEffect(() => { request<Share[]>(`/v2/businesses/${businessId}/document-shares`).then(setShares).catch(() => setShares([])); }, [businessId, refreshKey, tick]);
+  useEffect(() => { request<Share[]>(`/v2/businesses/${businessId}/document-shares`).then(setShares).catch(e => { reportLoadError(e); setShares([]); }); }, [businessId, refreshKey, tick]);
   if (!shares.length) return null;
   const revoke = async (id: string) => { setErr(''); try { await request(`/v2/businesses/${businessId}/document-shares/${id}/revoke`, { method: 'POST', body: '{}' }); setTick(t => t + 1); } catch (x) { setErr(x instanceof Error ? x.message : L('Révocation impossible.')); } };
   return <div className="aux-panel" style={{ marginTop: 16 }}>
