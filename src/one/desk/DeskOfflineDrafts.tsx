@@ -6,7 +6,7 @@ import { L } from '../appI18n';
 import { C5Head } from '../v5/Shell';
 import { deleteCensusDraft, listCensusDrafts, lockVault, sendCensusDrafts } from '../offlineVault';
 import { CENSUS_DRAFT_LABELS, draftName, type CensusDraft, type CensusSendResult } from './offlineCensus';
-import { flowLabel, type FlowStatus } from './flow';
+import { flowLabel } from './flow';
 import { DeskVaultGate } from './DeskVaultGate';
 import { day, errorText, type CensusCreateResult } from './types';
 
@@ -68,7 +68,7 @@ function Drafts({ userId, deskKey, onResume, onOpen }: { userId: string; deskKey
     <ul className="gd-list">{mine.map(d => <li key={d.id} className="gd-item" style={{ display: 'grid', gap: 8 }}>
       <div><strong>{draftName(d)}</strong><small>{d.a.commune} · {d.b.trade} · {L('gardé le')} {day(d.savedAt)} · {L(CENSUS_DRAFT_LABELS[d.state])}{d.message ? ` · ${d.message}` : ''}</small></div>
       {d.state === 'DUPLICATES' && d.duplicates?.length ? <div style={{ display: 'grid', gap: 6 }}>
-        <ul className="gd-docs">{d.duplicates.map(x => <li key={x.id}><span>{x.reference} · {x.name} · {x.commune} · {L(flowLabel(x.status as FlowStatus))} · {x.reasons.map(r => L(r === 'PHONE' ? 'même téléphone' : 'nom proche, même commune')).join(', ')}</span><button type="button" className="c5-btn secondary small" onClick={() => onOpen(x.id)}>{L('Ouvrir')}</button></li>)}</ul>
+        <ul className="gd-docs">{d.duplicates.map(x => <li key={x.id}><span>{x.reference} · {x.name} · {x.commune} · {L(flowLabel(x.status))} · {x.reasons.map(r => L(r === 'PHONE' ? 'même téléphone' : 'nom proche, même commune')).join(', ')}</span><button type="button" className="c5-btn secondary small" onClick={() => onOpen(x.id)}>{L('Ouvrir')}</button></li>)}</ul>
         <div className="c5-actions"><button type="button" className="c5-btn small" disabled={busy || !online} onClick={() => void send(d.id)}>{L('Ce n’est pas la même personne : enregistrer')}</button></div>
       </div> : null}
       <span className="c5-actions">
