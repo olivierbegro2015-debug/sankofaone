@@ -32,6 +32,8 @@ export const sankofaApi = createServerFn({ method: 'POST' })
       const result = await createEngine(supabaseAdmin, actor).handle(data.method, data.path, data.body);
       return { ok: true as const, result: result as any };
     } catch (error) {
+      const { SecondStepUnavailable } = await import('./authOtp.server');
+      if (error instanceof SecondStepUnavailable) return { ok: false as const, status: 503, code: 'SECOND_STEP_UNAVAILABLE', message: error.message };
       if (error instanceof ApiError) return { ok: false as const, status: error.status, code: error.code, message: error.message, ...(error.details !== undefined ? { details: error.details as any } : {}) };
       console.error('sankofa api error', error);
       return { ok: false as const, status: 500, message: 'Une erreur interne empêche cette opération.' };

@@ -61,16 +61,23 @@ export async function sendWhatsAppOtp(toE164: string, code: string, lang: string
   }
 }
 
-/** True when the account has an active WhatsApp second factor and this session has not passed it (SMS codes are no longer offered). */
+/** La vérification du second facteur n'a pas pu se faire (base indisponible) : l'accès est refusé, jamais accordé. */
+export class SecondStepUnavailable extends Error {
+  constructor() { super('Vérification de sécurité momentanément impossible. Réessaie dans un instant.'); }
+}
+
+/** True when the account has an active WhatsApp second factor and this session has not passed it (SMS codes are no longer offered).
+ *  Fails closed: a failed lookup throws SecondStepUnavailable instead of being read as « no factor ». */
 export async function secondStepMissing(db: Db, userId: string, sessionId: string | undefined): Promise<boolean> {
   // Both lookups run together: one round trip instead of two on every request.
-  const [{ data: wa }, verified] = await Promise.all([
+  const [factor, session] = await Promise.all([
     db.from('auth_factors').select('id').eq('user_id', userId).eq('kind', 'whatsapp').eq('status', 'active').maybeSingle(),
-    sessionId ? db.from('sms_verified_sessions').select('session_id').eq('session_id', sessionId).eq('user_id', userId).maybeSingle().then(r => r.data) : Promise.resolve(null),
+    sessionId ? db.from('sms_verified_sessions').select('session_id').eq('session_id', sessionId).eq('user_id', userId).maybeSingle() : Promise.resolve({ data: null, error: null }),
   ]);
-  if (!wa) return false;
+  if (factor.error || session.error) { console.error('second step lookup failed'); throw new SecondStepUnavailable(); }
+  if (!factor.data) return false;
   if (!sessionId) return true;
-  return !verified;
+  return !session.data;
 }
 
 /** Pseudonymised security journal: no code, no full number, no message content. */
