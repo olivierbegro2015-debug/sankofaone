@@ -2,6 +2,7 @@
 // Activation volontaire par appareil et par compte. La clé n'existe qu'en mémoire : jamais en localStorage,
 // sessionStorage, cookie, IndexedDB ni service worker. Format partagé avec public/offline.js (écran de secours).
 import { minimizeSnapshot, nextSyncState, sanitizeDraftFields, SYNC_ENTITY, SYNC_INTENT, type OfflineDraftField, type SyncCommand, type SyncState, type VaultSnapshot } from './offlineSync';
+import { autoSendable, CENSUS_DRAFT_MAX, censusBody, draftName, nextCensusState, sanitizeCensusDraft, type CensusDraft, type CensusDraftState, type CensusSendResult } from './desk/offlineCensus';
 
 export const VAULT_DB = 'sankofa-offline-vault';
 export const VAULT_DB_VERSION = 1;
@@ -19,7 +20,7 @@ export type VaultStatus = 'unsupported' | 'off' | 'locked' | 'unlocked';
 export class VaultError extends Error { constructor(public code: 'UNSUPPORTED' | 'WEAK_PASSPHRASE' | 'LOCKED' | 'QUOTA' | 'TOO_LARGE' | 'WRONG_ACCOUNT' | 'CORRUPTED' | 'EXISTS', message: string) { super(message); } }
 
 interface VaultMeta { userId: string; v: 1; salt: string; iterations: number; check: { iv: string; ct: string }; createdAt: string; ttlDays: number; lastSyncedAt?: string }
-interface VaultItem { key: string; userId: string; businessId: string; type: 'snapshot' | 'op'; id: string; iv: string; ct: string; state?: SyncState | undefined; updatedAt: string; expiresAt: string }
+interface VaultItem { key: string; userId: string; businessId: string; type: 'snapshot' | 'op' | 'census'; id: string; iv: string; ct: string; state?: SyncState | CensusDraftState | undefined; updatedAt: string; expiresAt: string }
 export interface LocalOp extends SyncCommand { state: SyncState; message?: string | undefined; server?: { fields: Partial<Record<OfflineDraftField, string>>; revision: number; title?: string | undefined } | undefined; draftTitle?: string | undefined }
 
 // ---------- encodage + cryptographie (pur, testable) ----------
@@ -133,7 +134,7 @@ async function purgeExpired(userId: string) {
   const now = Date.now(); const old = (await items(userId)).filter(i => Date.parse(i.expiresAt) < now && (i.type === 'snapshot' || i.state === 'SYNCED'));
   if (old.length) await tx(['items'], 'readwrite', t => { for (const i of old) t.objectStore('items').delete(i.key); });
 }
-async function putItem(userId: string, businessId: string, type: VaultItem['type'], id: string, data: unknown, state?: SyncState) {
+async function putItem(userId: string, businessId: string, type: VaultItem['type'], id: string, data: unknown, state?: VaultItem['state']) {
   const key = keyFor(userId);
   const box = await seal(key, data, aad(userId, businessId, `${type}:${id}`));
   if (box.ct.length > MAX_ITEM_BYTES) throw new VaultError('TOO_LARGE', 'Ce contenu est trop volumineux pour le coffre hors connexion.');
@@ -237,6 +238,66 @@ export async function resolveConflict(userId: string, operationId: string, keep:
   const fields = Object.fromEntries(keep.filter(k => k in op.fields).map(k => [k, op.fields[k]!]));
   if (!Object.keys(fields).length) return null; // « Conserver la version serveur »
   return saveLocalDraft({ userId, businessId: op.businessId, recordId: op.entityId, baseRevision: op.server.revision, fields, title: op.draftTitle });
+}
+
+// ---------- brouillons de recensement du guichet (mode agent hors connexion) ----------
+const DESK_BIZ = 'desk';
+/** Nombre de recensements gardés (sans déverrouiller : rien n'est déchiffré). */
+export async function censusDraftCount(userId: string): Promise<number> {
+  try { return (await items(userId)).filter(i => i.type === 'census').length; } catch { return 0; }
+}
+export async function listCensusDrafts(userId: string): Promise<CensusDraft[]> {
+  const key = keyFor(userId);
+  const out: CensusDraft[] = [];
+  for (const it of (await items(userId)).filter(i => i.type === 'census')) {
+    try {
+      const d = sanitizeCensusDraft(await open<unknown>(key, it, aad(userId, DESK_BIZ, `census:${it.id}`)));
+      // Un envoi coupé en plein vol (onglet fermé) devient « à renvoyer » : le renvoi garde le même identifiant.
+      if (d && d.userId === userId && d.id === it.id) out.push({ ...d, state: d.state === 'SYNC_CHECK' ? 'UNKNOWN_RESULT' : d.state });
+    } catch { /* élément illisible : ignoré, jamais envoyé */ }
+  }
+  return out.sort((x, y) => x.savedAt.localeCompare(y.savedAt));
+}
+export async function saveCensusDraft(draft: CensusDraft) {
+  const clean = sanitizeCensusDraft(draft);
+  if (!clean) throw new Error('Brouillon de recensement invalide.');
+  const others = (await listCensusDrafts(clean.userId)).filter(d => d.id !== clean.id);
+  if (others.length >= CENSUS_DRAFT_MAX) throw new VaultError('QUOTA', `Trop de recensements gardés sur ce téléphone (${CENSUS_DRAFT_MAX} au maximum). Envoie-les d’abord.`);
+  await putItem(clean.userId, DESK_BIZ, 'census', clean.id, clean, clean.state);
+  return clean;
+}
+export async function deleteCensusDraft(userId: string, id: string) {
+  keyFor(userId);
+  await tx(['items'], 'readwrite', t => { t.objectStore('items').delete(`${userId}:census:${id}`); }); emit();
+}
+
+/**
+ * Envoi manuel des recensements gardés, un onglet à la fois. Chaque brouillon garde son identifiant d'envoi :
+ * un renvoi après coupure rend le recensement déjà créé, jamais un second. Un brouillon enregistré est effacé du téléphone.
+ * `only` + `confirmNotDuplicate` : l'agent a vérifié les doublons possibles d'un brouillon et confirme.
+ */
+export async function sendCensusDrafts(userId: string, deskKey: string, send: (body: ReturnType<typeof censusBody>) => Promise<CensusSendResult>, opts: { only?: string; confirmNotDuplicate?: boolean } = {}): Promise<{ created: { id: string; reference: string; name: string }[]; busy?: boolean; stopped?: string | undefined }> {
+  keyFor(userId);
+  const run = async () => {
+    const created: { id: string; reference: string; name: string }[] = [];
+    for (const d of await listCensusDrafts(userId)) {
+      if (d.deskKey !== deskKey) continue;
+      if (opts.only ? d.id !== opts.only || d.state === 'REJECTED' : !autoSendable(d)) continue;
+      if (!unlockedFor(userId)) return { created, stopped: 'Le coffre a été verrouillé.' };
+      await saveCensusDraft({ ...d, state: 'SYNC_CHECK', updatedAt: new Date().toISOString() });
+      let r: CensusSendResult;
+      try { r = await send(censusBody(d.a, d.b, d.c, d.id, Boolean(opts.only && opts.confirmNotDuplicate))); } catch { r = { ok: false }; }
+      const next = nextCensusState(r);
+      if (next === 'SENT' && r.ok && r.result.created) { await deleteCensusDraft(userId, d.id); created.push({ id: r.result.created.id, reference: r.result.created.reference, name: r.result.created.name || draftName(d) }); continue; }
+      await saveCensusDraft({ ...d, state: next === 'SENT' ? 'QUEUED' : next, updatedAt: new Date().toISOString(), message: r.ok ? undefined : r.message, duplicates: r.ok ? r.result.duplicates : undefined });
+      if (next === 'QUEUED') return { created, stopped: r.ok ? undefined : r.message || 'Pas de connexion : réessaie dès que le réseau revient.' };
+      if (next === 'UNKNOWN_RESULT') return { created, stopped: 'La connexion a été coupée pendant l’envoi. Renvoie quand le réseau revient : il ne sera pas créé deux fois.' };
+    }
+    return { created };
+  };
+  const locks = typeof navigator !== 'undefined' ? (navigator as Navigator & { locks?: LockManager }).locks : undefined;
+  if (!locks) return run();
+  return (await locks.request('sankofa-offline-sync', { ifAvailable: true }, async lock => lock ? run() : { created: [], busy: true })) as { created: { id: string; reference: string; name: string }[]; busy?: boolean; stopped?: string | undefined };
 }
 
 export async function lastSyncedAt(userId: string) { try { return (await meta(userId))?.lastSyncedAt ?? null; } catch { return null; } }

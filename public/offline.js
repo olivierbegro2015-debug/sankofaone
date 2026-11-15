@@ -69,7 +69,7 @@
       var ops = Promise.all(items.filter(function (i) { return i.type === 'op'; }).map(function (i) {
         return open(key, i, aad(uid, i.businessId, 'op:' + i.id)).then(function (op) { if (op.userId !== uid) return null; if (op.state === 'SYNC_CHECK') op.state = 'UNKNOWN_RESULT'; return op; }).catch(function () { return null; });
       })).then(function (l) { return l.filter(Boolean); });
-      return Promise.all([snap, ops]);
+      return Promise.all([snap, ops, items.filter(function (i) { return i.type === 'census'; }).length]);
     });
   }
   function saveDraft(rec, fields, ops) {
@@ -83,9 +83,10 @@
 
   function show() {
     loadAll().then(function (r) {
-      var snap = r[0], ops = r[1]; touch();
+      var snap = r[0], ops = r[1], census = r[2]; touch();
       clear(state); state.appendChild(el('div', { class: 'off-row' }, [el('span', { class: 'off-badge', text: 'Coffre déverrouillé' }), el('button', { type: 'button', class: 'off-btn', text: 'Verrouiller', on: { click: lock } })]));
       clear(content); content.hidden = false;
+      if (census) content.appendChild(el('section', { class: 'off-card' }, [el('h2', { text: 'Guichet numérique' }), el('p', { text: census + ' recensement(s) gardé(s) sur cet appareil, chiffré(s). Ouvre le guichet une fois connecté pour les envoyer.' })]));
       if (!snap) { content.appendChild(el('section', { class: 'off-card' }, [el('p', { text: 'Aucune copie locale de ton espace. Elle sera créée à ta prochaine connexion.' })])); }
       else {
         var list = el('ul', { class: 'off-list' });
