@@ -7,6 +7,7 @@ import type { ContractStatus } from './partnerContract';
 import { L } from './appI18n';
 import './partnerSpace.css';
 import './v5/digitalTerms';
+import './techPartnerTerms';
 import { BadgeCheck, Clock3, LoaderCircle, XCircle } from 'lucide-react';
 import { request } from './api';
 import { COUNTRIES } from './countries';
