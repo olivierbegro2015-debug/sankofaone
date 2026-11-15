@@ -53,7 +53,7 @@ function DigitalDeskPage() {
       <a className="dd-back" href={page}><ArrowLeft size={15} /> {name(country)}</a>
       <p className="c5-eyebrow"><CountryFlag code={country} className="dd-flag" /> {L('Guichet numérique')} · {name(country)}</p>
       <h1>{ci ? <>{L('Le guichet du')} <em>GUDE-PME</em></> : <>{L('Le guichet des')} <em>{L('agences de formalisation')}</em></>}</h1>
-      <p>{L(ci ? 'Le GUDE-PME utilise Sankofa One pour formaliser ou préformaliser les entrepreneurs du secteur informel.' : 'Les agences de formalisation et de développement des PME utilisent Sankofa One pour formaliser ou préformaliser les entrepreneurs du secteur informel.')}</p>
+      <p>{L(ci ? 'Le GUDE-PME utilise Sankofa One pour formaliser le secteur informel et les entrepreneurs.' : 'Les agences de formalisation et de développement des PME utilisent Sankofa One pour formaliser ou préformaliser les entrepreneurs du secteur informel.')}</p>
       <div className="v31-hero-actions">
         <a className="v31-cta" href={join}>{L(ci ? 'Le GUDE-PME ouvre son espace' : 'Mon agence ouvre son espace')} <ArrowRight size={18} /></a>
       </div>
