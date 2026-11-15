@@ -63,6 +63,8 @@ export const CI_ONLY_MESSAGE = 'La FENACCI, l’UCCI, le GUDE-PME et le CEPICI e
 /** Institutions that formalize or pre-formalize informal entrepreneurs through the digital desk. In Côte d'Ivoire: the
  *  GUDE-PME and the CEPICI, each with its own desk and agents (owner's choice); elsewhere, the country's agency. */
 export const AGENCY_PROFESSIONS = ['gude_pme', 'cepici', 'agence_pme'];
+/** Public institutions (formalization agencies and State administrations): they join only through their country's digital desk, never listed among partners. */
+export const PUBLIC_DESK_PROFESSIONS = [...AGENCY_PROFESSIONS, 'administration'];
 export const deskAgencies = (country: string): ('gude_pme' | 'cepici' | 'agence_pme')[] => country.toUpperCase() === 'CI' ? ['gude_pme', 'cepici'] : ['agence_pme'];
 /** First desk institution of the country (kept for single-choice screens). */
 export const deskAgency = (country: string): 'gude_pme' | 'cepici' | 'agence_pme' => deskAgencies(country)[0]!;

@@ -6,7 +6,7 @@ import { COMPANY } from '@/one/legal';
 import { countryName, countryPack } from '@/one/countries';
 import { request } from '@/one/api';
 import { L } from '@/one/appI18n';
-import { AGENCY_PROFESSIONS, CI_ONLY_PROFESSIONS, PARTNER_STEPS, TECH_PROFESSIONS, deskAgencies, PROFESSION_LABELS, partnerDraftErrors, professionTitle, registrationHintFor, type PartnerDraft } from '@/one/partnerProfessions';
+import { CI_ONLY_PROFESSIONS, PARTNER_STEPS, PUBLIC_DESK_PROFESSIONS, TECH_PROFESSIONS, PROFESSION_LABELS, partnerDraftErrors, professionTitle, registrationHintFor, type PartnerDraft } from '@/one/partnerProfessions';
 import '@/one/techPartnerTerms';
 import { PublicShell, usePublicCountry, useSignedIn } from '@/one/v5/PublicShell';
 import { CountrySearchSelect } from '@/one/CountrySearchSelect';
@@ -49,17 +49,16 @@ const PROFILES = [
   { key: 'fintech', icon: Wallet, role: 'Paiement mobile et monnaie électronique', text: 'Encaissement, paiement mobile et monnaie électronique : propose tes solutions agréées aux entreprises de ton pays.' },
 ] as const;
 
-/** V6.2 : partner categories (cahier V6.1). The formalization agency shown depends on the country (GUDE-PME in Côte d'Ivoire only). */
+/** Partner categories. Public administrations and formalization agencies are not partners: they join through the digital desk. */
 const familiesFor = (country: string): { title: string; keys: string[] }[] => [
   // FENACCI and UCCI are Ivorian organisations: listed on the Côte d'Ivoire page only.
-  { title: 'Institutionnel', keys: country.toUpperCase() === 'CI' ? ['administration', 'fenacci', 'ucci'] : ['administration'] },
-  { title: 'Formalisation', keys: deskAgencies(country) },
+  { title: 'Institutionnel', keys: country.toUpperCase() === 'CI' ? ['fenacci', 'ucci'] : [] },
   { title: 'Juridique', keys: ['notaire', 'avocat', 'conseiller_juridique', 'cabinet_juridique_fiscal_comptable', 'commissaire_justice'] },
   { title: 'Comptable', keys: ['expert_comptable', 'cabinet_gestion'] },
   { title: 'Financier', keys: ['banque', 'courtier_assurance'] },
   { title: 'Commercial', keys: ['marketplace', 'agence_voyage'] },
   { title: 'Technologique', keys: TECH_PROFESSIONS },
-];
+].filter(f => f.keys.length > 0);
 /** Profession title for a country, with the licensing authority for regulated technology activities (BCEAO, COBAC, ARTCI…). */
 const titleFor = (k: string, c: string) => professionTitle(k, c, countryPack(c)?.currency, L);
 const SHORT: Partial<Record<string, string>> = { fenacci: 'FENACCI', ucci: 'UCCI', gude_pme: 'GUDE-PME', cepici: 'CEPICI', administration: 'Administration publique' };
@@ -142,14 +141,14 @@ function Partners() {
   const mail = `mailto:${COMPANY.email}?subject=${encodeURIComponent('Candidature partenaire Sankofa One')}`;
 
   // An agency arriving from its country's digital desk gets a short, focused page.
-  const agencyFlow = AGENCY_PROFESSIONS.includes(preset);
+  const agencyFlow = PUBLIC_DESK_PROFESSIONS.includes(preset);
   return <PublicShell active={agencyFlow ? 'digital' : 'partners'}>
     <section className="pg-hero">
       {agencyFlow ? <>
         <a className="dd-back" href={`/guichet-numerique?pays=${(CI_ONLY_PROFESSIONS.includes(preset) ? 'CI' : country).toLowerCase()}`}>← {L('Guichet numérique')}</a>
         <p className="c5-eyebrow">{L('Guichet numérique')} · {countryName(CI_ONLY_PROFESSIONS.includes(preset) ? 'CI' : country)}</p>
-        <h1>{preset === 'gude_pme' ? <>{L('Le GUDE-PME ouvre son espace')}</> : preset === 'cepici' ? <>{L('Le CEPICI ouvre son espace')}</> : <>{L('Mon agence ouvre son espace')}</>}</h1>
-        <p>{L('Ton compte, ton agence, puis la vérification par Legalis Africa. Ensuite, tu inscris les entrepreneurs.')}</p>
+        <h1>{preset === 'gude_pme' ? <>{L('Le GUDE-PME ouvre son espace')}</> : preset === 'cepici' ? <>{L('Le CEPICI ouvre son espace')}</> : preset === 'administration' ? <>{L('Mon administration ouvre son espace')}</> : <>{L('Mon agence ouvre son espace')}</>}</h1>
+        <p>{preset === 'administration' ? L('Ton compte, ton administration, puis la vérification par Legalis Africa. Ensuite, tu reçois les dossiers.') : L('Ton compte, ton agence, puis la vérification par Legalis Africa. Ensuite, tu inscris les entrepreneurs.')}</p>
       </> : <>
       <p className="c5-eyebrow">{L('Réseau de partenaires')}</p>
       <h1>{L('Deviens')} <em>{L('partenaire')}</em> {L('de Sankofa One')}</h1>
@@ -183,7 +182,7 @@ function Partners() {
 
         : step === 1 ? <>
           <p className="c5-note">{L('Choisis ta profession.')}</p>
-          <div className="pg-opts">{AGENCY_PROFESSIONS.includes(d.profession) && <button type="button" className="c5-opt" aria-pressed><Landmark size={20} /><span>{L(PROFESSION_LABELS[d.profession]!)}<small>{L('Guichet numérique')}</small></span></button>}{PROFILES.filter(p => !AGENCY_PROFESSIONS.includes(p.key)).map(p => <button key={p.key} type="button" className="c5-opt" aria-pressed={d.profession === p.key} onClick={() => { setD(x => ({ ...x, profession: p.key })); setErrors([]); }}><p.icon size={20} /><span>{titleFor(p.key, d.country || country)}<small>{L(p.role)}</small></span></button>)}</div>
+          <div className="pg-opts">{PUBLIC_DESK_PROFESSIONS.includes(d.profession) && <button type="button" className="c5-opt" aria-pressed><Landmark size={20} /><span>{L(PROFESSION_LABELS[d.profession]!)}<small>{L('Guichet numérique')}</small></span></button>}{PROFILES.filter(p => !PUBLIC_DESK_PROFESSIONS.includes(p.key)).map(p => <button key={p.key} type="button" className="c5-opt" aria-pressed={d.profession === p.key} onClick={() => { setD(x => ({ ...x, profession: p.key })); setErrors([]); }}><p.icon size={20} /><span>{titleFor(p.key, d.country || country)}<small>{L(p.role)}</small></span></button>)}</div>
           <Errors list={errors} />
           <div className="c5-actions"><button className="c5-btn" onClick={() => next('profession')}>{L('Continuer')} →</button></div>
         </>
@@ -191,7 +190,7 @@ function Partners() {
         : step === 2 ? <>
           {preset === d.profession && <p className="c5-note"><strong>{d.profession ? titleFor(d.profession, d.country || country) : ''}</strong> · <button type="button" className="c5-linkbtn" onClick={() => { setPreset(''); setStep(1); }}>{L('Changer')}</button></p>}
           <div className="c5-form">
-            <label className="c5-field">{L(agencyFlow ? 'Nom de l’agence' : 'Cabinet ou entreprise')}<input value={d.organization} onChange={set('organization')} maxLength={160} required /></label>
+            <label className="c5-field">{L(preset === 'administration' ? 'Nom de l’administration' : agencyFlow ? 'Nom de l’agence' : 'Cabinet ou entreprise')}<input value={d.organization} onChange={set('organization')} maxLength={160} required /></label>
             {CI_ONLY_PROFESSIONS.includes(d.profession) ? <p className="c5-field">{L('Pays d’exercice')}<strong>{countryName('CI')}</strong></p> : <label className="c5-field">{L('Pays d’exercice')}<CountrySearchSelect kind="operating" label={L('Pays d’exercice')} value={d.country} onChange={c => setD(x => ({ ...x, country: c }))} /></label>}
             <label className="c5-field">{registrationHintFor(d.profession, d.country || country, Boolean(countryPack(d.country || country)?.ohada), countryPack(d.country || country)?.currency, L)}<input value={d.registrationNumber} onChange={set('registrationNumber')} maxLength={80} required /></label>
             <label className="c5-field">{L('Téléphone')}<input type="tel" value={d.phone} onChange={set('phone')} maxLength={30} required autoComplete="tel" /></label>
@@ -241,7 +240,7 @@ function Partners() {
       <h3 id={`pg-f-${f.keys[0]}`}>{L(f.title)}</h3>
       <ul>{f.keys.map(k => { const p = PROFILES.find(x => x.key === k)!; return <li key={k} title={L(p.text)}>
         <span className="pg-ico" aria-hidden><p.icon size={17} /></span>
-        <span className="pg-txt"><strong>{SHORT[k] ?? titleFor(k, country)}</strong><small>{AGENCY_PROFESSIONS.includes(k) ? <a href={`/guichet-numerique?pays=${country.toLowerCase()}`}>{L(p.role)} →</a> : L(p.role)}</small></span>
+        <span className="pg-txt"><strong>{SHORT[k] ?? titleFor(k, country)}</strong><small>{L(p.role)}</small></span>
       </li>; })}</ul>
     </section>)}</div>
 
