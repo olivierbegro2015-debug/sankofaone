@@ -147,13 +147,19 @@ export const verifyWhatsAppChallenge = createServerFn({ method: 'POST' })
     }
     const now = new Date().toISOString();
     const notify = (title: string, body: string) => db.from('notifications').insert({ user_id: userId, title, body });
-    const markSession = () => db.from('sms_verified_sessions').upsert({ session_id: session, user_id: userId, verified_at: now, channel: 'whatsapp' });
+    const markSession = async () => (await db.from('sms_verified_sessions').upsert({ session_id: session, user_id: userId, verified_at: now, channel: 'whatsapp' })).error;
+    // A step that could not be saved is never reported as done.
+    const stepFailed = async (step: string, e: { code?: string } | null) => {
+      if (!e) return null;
+      await securityEvent(db, { userId, event: `${op}_verify`, result: 'failed', error: `${step}:${e.code ?? 'error'}` });
+      return { ok: false as const, message: 'Enregistrement impossible pour le moment. Réessaie dans un instant.' };
+    };
 
-    if (op === 'signin') { await markSession(); }
+    if (op === 'signin') { const f = await stepFailed('session', await markSession()); if (f) return f; }
     else if (op === 'enroll') {
       const { error: e } = await db.from('auth_factors').insert({ user_id: userId, kind: 'whatsapp', phone_e164: ch.phone_e164, phone_hash: ch.phone_hash, country: ch.country, verified_at: now });
       if (e) { await securityEvent(db, { userId, event: 'enroll_verify', result: 'failed', error: e.code }); return { ok: false, message: 'Ce numéro ne peut pas être activé. Contacte l’assistance.' }; }
-      await markSession();
+      { const f = await stepFailed('session', await markSession()); if (f) return f; }
       await notify('Code WhatsApp activé', `Un code WhatsApp sera demandé à chaque nouvelle connexion (${maskPhone(ch.phone_e164 as string)}).`);
     } else if (op === 'change_old') {
       await securityEvent(db, { userId, event: 'change_old_verified', result: 'ok', flags: { session } });
@@ -167,11 +173,11 @@ export const verifyWhatsAppChallenge = createServerFn({ method: 'POST' })
         return { ok: false, message: 'Ce numéro ne peut pas être activé. Contacte l’assistance.' };
       }
       // Other sessions must confirm the new number.
-      await db.from('sms_verified_sessions').delete().eq('user_id', userId).neq('session_id', session);
-      await markSession();
+      { const f = await stepFailed('other_sessions', (await db.from('sms_verified_sessions').delete().eq('user_id', userId).neq('session_id', session)).error); if (f) return f; }
+      { const f = await stepFailed('session', await markSession()); if (f) return f; }
       await notify('Numéro WhatsApp modifié', `Ton code de connexion est maintenant envoyé au ${maskPhone(ch.phone_e164 as string)}. Si ce n’est pas toi, contacte l’assistance immédiatement.`);
     } else if (op === 'revoke') {
-      await db.from('auth_factors').update({ status: 'revoked', revoked_at: now }).eq('user_id', userId).eq('kind', 'whatsapp').eq('status', 'active');
+      { const f = await stepFailed('revoke', (await db.from('auth_factors').update({ status: 'revoked', revoked_at: now }).eq('user_id', userId).eq('kind', 'whatsapp').eq('status', 'active')).error); if (f) return f; }
       await notify('Code WhatsApp désactivé', 'Le code WhatsApp n’est plus demandé à la connexion. Si ce n’est pas toi, contacte l’assistance immédiatement.');
     }
     await securityEvent(db, { userId, event: `${op}_verify`, result: 'ok' });

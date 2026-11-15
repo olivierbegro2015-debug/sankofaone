@@ -29,9 +29,12 @@ export async function runAccountDeletion(db: Db, userId: string, email: string |
   if (!row?.auth_deleted_at) {
     const { error } = await db.auth.admin.deleteUser(userId);
     if (error && error.status !== 404) return failed('auth_user');
-    await db.from('account_deletions').update({ auth_deleted_at: new Date().toISOString() }).eq('user_id', userId);
+    const { error: markErr } = await db.from('account_deletions').update({ auth_deleted_at: new Date().toISOString() }).eq('user_id', userId);
+    if (markErr) return failed('auth_deleted_mark');
   }
-  await db.from('account_deletions').update({ completed_at: new Date().toISOString(), last_error: null, email: null }).eq('user_id', userId);
+  // Completion is only reported once it is recorded; otherwise the daily job retries.
+  const { error: doneErr } = await db.from('account_deletions').update({ completed_at: new Date().toISOString(), last_error: null, email: null }).eq('user_id', userId);
+  if (doneErr) return failed('completed_mark');
   return null;
 }
 

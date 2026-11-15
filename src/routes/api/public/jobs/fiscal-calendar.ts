@@ -13,7 +13,7 @@ export const Route = createFileRoute('/api/public/jobs/fiscal-calendar')({
         const { runFollowups } = await import('@/one/followup.server');
         const follow = await runFollowups(supabaseAdmin).catch(e => { console.error('followups', e); return { followups: 0, followupErrors: -1 }; });
         const { runWebhooks } = await import('@/one/apiClients.server');
-        const hooks = await runWebhooks(supabaseAdmin).catch(e => { console.error('api webhooks', e); return { delivered: 0 }; });
+        const hooks = await runWebhooks(supabaseAdmin).catch(e => { console.error('api webhooks', e); return { delivered: 0, failed: -1 }; });
         const { expireSubmissions } = await import('@/one/apiSubmissions.server');
         const submissions = await expireSubmissions(supabaseAdmin).catch(e => { console.error('api submissions expiry', e); return { expired: -1 }; });
         const { dispatchAlerts } = await import('@/one/notify.server');
@@ -24,7 +24,7 @@ export const Route = createFileRoute('/api/public/jobs/fiscal-calendar')({
         const payments = await reconcilePendingPayments(supabaseAdmin as never).catch(e => { console.error('payment reconciliation', e); return { errors: -1 }; });
         const { purgeSecurityData } = await import('@/one/authOtp.server');
         const purge = await purgeSecurityData(supabaseAdmin);
-        return Response.json({ success: purge.failed.length === 0 && submissions.expired >= 0 && result.fiscalErrors === 0 && follow.followupErrors === 0 && deletions.stillFailing === 0, ...result, ...follow, webhooks: hooks, submissions, whatsappAlerts, deletions, payments, purgeFailed: purge.failed });
+        return Response.json({ success: purge.failed.length === 0 && submissions.expired >= 0 && result.fiscalErrors === 0 && follow.followupErrors === 0 && deletions.stillFailing === 0 && !('failed' in hooks && hooks.failed === -1) && whatsappAlerts.failed !== -1 && payments.errors !== -1, ...result, ...follow, webhooks: hooks, submissions, whatsappAlerts, deletions, payments, purgeFailed: purge.failed });
       },
     },
   },
