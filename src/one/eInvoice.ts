@@ -28,7 +28,8 @@ export const FNE_VAT_TYPES = {
 } as const;
 
 export type FneTemplate = keyof typeof FNE_TEMPLATES;
-type Data = Record<string, string | number | boolean | undefined | null>;
+type V = string | number | boolean | undefined | null;
+type Data = { client?: V; description?: V; quantity?: V; unitPrice?: V; fneTemplate?: V; fnePaymentMethod?: V; fneVatType?: V; fneClientNcc?: V; fneClientPhone?: V; fneClientEmail?: V; fnePointOfSale?: V; fneEstablishment?: V; fneUnit?: V; [key: string]: V };
 
 /** NCC (numéro de compte contribuable): 7 digits + 1 uppercase letter, no space (DGI notice, Sept. 2026). */
 export const isNcc = (v: unknown) => typeof v === 'string' && /^\d{7}[A-Z]$/.test(v);
