@@ -60,3 +60,5 @@
 .pcl-steps { display: flex; flex-wrap: wrap; gap: 4px; list-style: none; margin: 0; padding: 0; }
 .pcl-steps li { padding: 2px 9px; border-radius: 999px; font-size: .74rem; font-weight: 700; border: 1px solid var(--c5-line, var(--one-line)); color: var(--c5-muted, inherit); }
 .pcl-steps li.done { border-color: transparent; background: color-mix(in oklab, var(--c5-a2, currentColor) 14%, transparent); color: var(--c5-a2, inherit); }
+.pcl h4.pw-sub { display: flex; align-items: center; gap: 6px; }
+.pcl > .pv-note svg { display: inline; vertical-align: -2px; }
