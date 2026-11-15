@@ -1,6 +1,7 @@
 // @ts-nocheck -- ported from the original codebase, which used a looser TypeScript config
 // Server-side business rules for Sankofa One, ported from the original Express API.
 // Every call is scoped to a verified user; membership is checked before any read or write.
+import { FNE_FIELDS, fneFieldError } from './eInvoice';
 import { AMENDMENT_KEYS, amendmentError } from './amendments';
 import { steeringStats } from './adminStats';
 import { advisorError, portfolioCounts } from './partnerAccess';
@@ -93,7 +94,7 @@ const validDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinit
 const KORA_KEYS = ['template', ...new Set(KORA_TEMPLATES.flatMap(t => t.fields.map(f => f.key)))];
 const ALLOWED_FIELDS: Record<string, readonly string[]> = {
   formalizations: ['companyName', 'legalForm', 'manager', 'contact', 'activity', 'address', 'mandate', ...EVIDENCE_FIELDS, 'idDocumentType', 'idNumber', 'idSurname', 'idGivenNames', 'idBirthDate', 'idExpiryDate', 'idNationality', 'domiciliationMonths', 'dfeRequested', 'importExportRequested', 'circuit', 'contributionType', 'capital', 'city', ...LEASE_FIELDS, ...SEAT_FIELDS, ...SEAT_DOC_FIELDS, ...ENTREPRENANT_CLIENT_FIELDS],
-  invoices: ['client', 'description', 'quantity', 'unitPrice', 'currency'],
+  invoices: ['client', 'description', 'quantity', 'unitPrice', 'currency', ...FNE_FIELDS],
   contracts: KORA_KEYS,
   permits: ['sector', 'authority', 'source', 'expiryDate', 'notes'],
   obligations: ['dueDate', 'responsible', 'source', 'proofDocumentId'],
@@ -107,13 +108,15 @@ export function validateData(kind: ResourceKind, raw: unknown, previous?: Data):
   const allowed = ALLOWED_FIELDS[kind] ?? [];
   if (Object.keys(incoming).some(k => !allowed.includes(k))) fail(400, 'INVALID_INPUT', 'Champ non autorisé pour ce type de dossier.');
   if (kind === 'invoices') {
-    if (Object.keys(incoming).some(key => /tax|vat|tva|certif|paid|payment|fne|rccm/i.test(key))) fail(400, 'UNVERIFIED_TAX_RULE', 'Une règle fiscale validée est nécessaire. Aucune taxe ni certification ne peut être saisie manuellement.');
+    // FNE fields only describe the invoice in the DGI format (closed lists checked by fneFieldError); no tax amount, number or certification can be entered.
+    if (Object.keys(incoming).some(key => !(FNE_FIELDS as readonly string[]).includes(key) && /tax|vat|tva|certif|paid|payment|fne|rccm/i.test(key))) fail(400, 'UNVERIFIED_TAX_RULE', 'Une règle fiscale validée est nécessaire. Aucune taxe ni certification ne peut être saisie manuellement.');
     if ('reference' in incoming) fail(400, 'SERVER_CALCULATED', 'La référence est calculée côté serveur.');
   }
   const result = { ...previous, ...incoming };
   if (kind === 'contracts') { const error = contractError(result); if (error) fail(400, 'INVALID_CONTRACT', error); }
   if (kind === 'invoices') {
     text(result.client, 'Client');
+    const fneError = fneFieldError(result); if (fneError) fail(400, 'INVALID_INPUT', fneError);
     const amount = positiveInteger(result.quantity, 'Quantité') * positiveInteger(result.unitPrice, 'Prix unitaire');
     if (!Number.isSafeInteger(amount) || amount > 1e12) fail(400, 'INVALID_INPUT', 'Montant trop élevé.');
     if (result.currency && result.currency !== 'XOF') fail(400, 'INVALID_INPUT', 'Seul le XOF est accepté pour le moment.');
