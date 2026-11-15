@@ -1126,6 +1126,7 @@ export type Database = {
           removed_reason: string | null
           role: string
           status: string
+          team_id: string | null
           unit_id: string | null
           user_id: string
         }
@@ -1146,6 +1147,7 @@ export type Database = {
           removed_reason?: string | null
           role?: string
           status?: string
+          team_id?: string | null
           unit_id?: string | null
           user_id: string
         }
@@ -1166,6 +1168,7 @@ export type Database = {
           removed_reason?: string | null
           role?: string
           status?: string
+          team_id?: string | null
           unit_id?: string | null
           user_id?: string
         }
@@ -1175,6 +1178,13 @@ export type Database = {
             columns: ["application_id"]
             isOneToOne: false
             referencedRelation: "partner_applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "desk_agents_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "desk_units"
             referencedColumns: ["id"]
           },
           {
@@ -1196,6 +1206,7 @@ export type Database = {
           channel: string
           city: string
           client_request_id: string | null
+          cohort_id: string | null
           commune: string
           commune_key: string
           complement_note: string | null
@@ -1271,6 +1282,7 @@ export type Database = {
           channel: string
           city?: string
           client_request_id?: string | null
+          cohort_id?: string | null
           commune?: string
           commune_key?: string
           complement_note?: string | null
@@ -1346,6 +1358,7 @@ export type Database = {
           channel?: string
           city?: string
           client_request_id?: string | null
+          cohort_id?: string | null
           commune?: string
           commune_key?: string
           complement_note?: string | null
@@ -1423,6 +1436,13 @@ export type Database = {
           {
             foreignKeyName: "desk_census_campaign_id_fkey"
             columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "desk_units"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "desk_census_cohort_id_fkey"
+            columns: ["cohort_id"]
             isOneToOne: false
             referencedRelation: "desk_units"
             referencedColumns: ["id"]
@@ -1698,6 +1718,7 @@ export type Database = {
           campaign_id: string | null
           cancelled_at: string | null
           cancelled_by: string | null
+          cohort_id: string | null
           created_at: string
           created_by: string
           file_name: string
@@ -1712,6 +1733,7 @@ export type Database = {
           campaign_id?: string | null
           cancelled_at?: string | null
           cancelled_by?: string | null
+          cohort_id?: string | null
           created_at?: string
           created_by: string
           file_name: string
@@ -1726,6 +1748,7 @@ export type Database = {
           campaign_id?: string | null
           cancelled_at?: string | null
           cancelled_by?: string | null
+          cohort_id?: string | null
           created_at?: string
           created_by?: string
           file_name?: string
@@ -1746,6 +1769,13 @@ export type Database = {
           {
             foreignKeyName: "desk_imports_campaign_id_fkey"
             columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "desk_units"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "desk_imports_cohort_id_fkey"
+            columns: ["cohort_id"]
             isOneToOne: false
             referencedRelation: "desk_units"
             referencedColumns: ["id"]
