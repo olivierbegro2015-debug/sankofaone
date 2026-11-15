@@ -666,7 +666,7 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Côte d'Ivoire : GUDE-PME seulement (retirer le CEPICI), plus de choix de pays sur la page
 - [x] Chaque pays a son guichet numérique, ouvert depuis sa page pays
 - [x] Guichet fluide
-- [ ] Essai complet avec un nouveau compte d'agence — non fait pour ne pas créer de fausse candidature
+- [x] Essai complet d'une inscription d'agence — fait avec le mode test (rien enregistré)
 - [ ] Publication — attend la validation d'Olivier
 
 ## 15 novembre (13 h 58) — Page du fondateur
@@ -674,9 +674,9 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Phrase à côté de la photo : « Fondateur du cabinet juridique numérique LEGALIS AFRICA, concepteur de Sankofa et Sankofa One »
 
 ## 15 novembre (14 h 01) — Mode test des agences
-- [ ] Mode test de l'inscription d'une agence (rien n'est enregistré), puis le tester
+- [x] Mode test de l'inscription d'une agence (rien n'est enregistré), puis le tester
 
 ## 15 novembre (14 h 07) — Corrections
-- [ ] « Devenir partenaire » ne s'ouvre plus : corriger
-- [ ] Retirer « Je crée mon entreprise » du guichet numérique
-- [ ] Tester toutes les pages une par une et corriger les erreurs
+- [x] « Devenir partenaire » ne s'ouvre plus : corriger
+- [x] Retirer « Je crée mon entreprise » du guichet numérique
+- [x] Tester toutes les pages une par une et corriger les erreurs
