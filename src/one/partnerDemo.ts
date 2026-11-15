@@ -5,9 +5,6 @@ import { ApiRequestError } from './api';
 import { L } from './appI18n';
 import { COUNTRIES } from './countries';
 import { AGENCY_PROFESSIONS, CI_ONLY_PROFESSIONS, PROFESSION_LABELS } from './partnerProfessions';
-import { APPOINTMENT_PROFESSIONS } from './appointments';
-import { TRAVEL_PROFESSION } from './travel';
-import { ADVISOR_PROFESSIONS } from './partnerAccess';
 import { contractLang } from './partnerContract';
 import { DEMO_REFUSED } from './desk/demo';
 import { stateDeskDemoRoute } from './stateDeskDemo';
@@ -19,16 +16,6 @@ const DAY = 86_400_000;
 
 /** FENACCI, UCCI and GUDE-PME only work in Côte d'Ivoire: the visit follows the same rule as the sign-up. */
 export const demoCountry = (profession: string, country: string) => CI_ONLY_PROFESSIONS.includes(profession) ? 'CI' : country.toUpperCase();
-
-/** Tabs that only some professions get, as in PartnerView (shared tabs: prestations, API, convention). */
-export function partnerDemoTabs(profession: string): string[] {
-  const t: string[] = [];
-  if (profession === 'administration') t.push('guichet');
-  if ((ADVISOR_PROFESSIONS as readonly string[]).includes(profession)) t.push('clients');
-  if ((APPOINTMENT_PROFESSIONS as readonly string[]).includes(profession)) t.push('rdv');
-  if (profession === TRAVEL_PROFESSION) t.push('voyages');
-  return t;
-}
 
 export function partnerDemo(profession: string, countryCode: string, now = Date.now()) {
   const country = demoCountry(profession, countryCode);

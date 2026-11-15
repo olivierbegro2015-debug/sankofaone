@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { PARTNER_DEMO_PROFESSIONS, demoCountry, partnerDemoRoute, partnerDemoTabs } from '@/one/partnerDemo';
+import { PARTNER_DEMO_PROFESSIONS, demoCountry, partnerDemoRoute } from '@/one/partnerDemo';
+import { professionTabs as partnerDemoTabs } from '@/one/partnerAccess';
 
 describe('visite en mode test des espaces partenaires', () => {
   it('refuse toute écriture, sans rien envoyer', async () => {
