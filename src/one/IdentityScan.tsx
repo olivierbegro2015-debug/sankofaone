@@ -6,9 +6,9 @@ import { request } from './api';
 import { readIdentityDocument, type IdentityOcr } from './identity.functions';
 import type { DocumentItem } from './types';
 import { L } from './appI18n';
+import { readFileBase64 as toB64 } from './fileBase64';
 
 const LABELS: [keyof IdentityOcr, string][] = [['surname', 'Nom'], ['givenNames', 'Prénoms'], ['birthDate', 'Date de naissance'], ['documentNumber', 'Numéro de la pièce'], ['expiryDate', 'Date d’expiration'], ['nationality', 'Nationalité']];
-const toB64 = (f: File) => new Promise<string>((ok, ko) => { const r = new FileReader(); r.onerror = () => ko(new Error('Lecture du fichier impossible.')); r.onload = () => ok(String(r.result).split(',')[1] ?? ''); r.readAsDataURL(f); });
 
 /** Reads a national ID card or passport photo, lets the client correct the values, then files it in the vault and links it. */
 /** `role` = whose ID it is: the manager (default) or the landlord of the premises. */

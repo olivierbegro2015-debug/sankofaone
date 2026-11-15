@@ -4,6 +4,8 @@ import { PDFDocument, StandardFonts, degrees, rgb, type PDFFont, type PDFPage } 
 import { drawRtl, embedArabic, hasArabic, rtlLines } from './pdfRtl.server';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { contractCanonical, contractState, partnerContract, PARTNER_CONTRACT_VERSION, type ContractRow, type ContractState, type PartnerContract } from './partnerContract';
+import { sha256Hex as sha } from './hash';
+export { sha };
 
 type Db = SupabaseClient<any>;
 type Row = any;
@@ -12,8 +14,6 @@ export type Person = { id: string; name: string; email: string };
 
 const INK = rgb(0.13, 0.11, 0.1), MUTED = rgb(0.45, 0.42, 0.38), ACCENT = rgb(0.62, 0.42, 0.05), LINE = rgb(0.88, 0.85, 0.8);
 const W = 595.28, H = 841.89, M = 56;
-const hex = (buf: ArrayBuffer) => Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
-export const sha = async (input: string | Uint8Array) => hex(await crypto.subtle.digest('SHA-256', (typeof input === 'string' ? new TextEncoder().encode(input) : input) as unknown as BufferSource));
 const clean = (x: string) => x.replace(/[’‘]/g, "'").replace(/[“”]/g, '"').replace(/[\u202f\u00a0]/g, ' ').replace(/[–—]/g, '-').replace(/…/g, '...').replace(/[^\x20-\x7E\u00A0-\u00FF«»]/g, '');
 const COLS = 'id, kind, parent_id, fingerprint, created_at, signed_at, signer_name, storage_path, checksum, lang, legal_basis, country, template_version';
 

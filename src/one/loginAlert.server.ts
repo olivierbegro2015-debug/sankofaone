@@ -4,9 +4,9 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { COUNTRIES } from './countries';
 import { deviceFingerprint, deviceLabel, loginAlertNeeded, type KnownDevice } from './loginAlert';
 import { notifyUsers } from './notify.server';
+import { sha256Hex as sha } from './hash';
 
 type Db = SupabaseClient<any>;
-const sha = async (s: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
 const seen = new Set<string>(); // per worker isolate: one check per session
 
 export async function checkLogin(db: Db, userId: string, sessionId: string | undefined, ua: string, rawCountry: string | null) {

@@ -8,6 +8,9 @@ import { resolveRoute, type Circuit, type Contribution } from './cepiciLibrary';
 import { CEPICI_FORM_LABEL, OFFICIAL_FORM_PREFIX, officialFormsForRoute, type CepiciFormKey } from './cepiciForms';
 import { frenchNumber } from './frenchNumber';
 import { seatCity } from './seatPlan';
+import { plainDigits } from './money';
+import { sha256Hex as sha } from './hash';
+import { fromBase64, xmlEscape, xmlUnescape } from './encoding';
 
 const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 export const CEPICI_FORMS_VERSION = 'CEPICI-OFFICIEL-2026-11-14';
@@ -32,14 +35,14 @@ export function formValues(business: Business, record: RecordItem): FormValues {
   const nom = s('idSurname'), prenoms = s('idGivenNames');
   const nomComplet = s('manager') ?? ([prenoms, nom].filter(Boolean).join(' ') || undefined);
   const capitalN = s('capital') && /^\d+$/.test(s('capital')!) ? Number(s('capital')) : undefined;
-  const capital = capitalN !== undefined ? `${capitalN.toLocaleString('fr-FR').replace(/\u202f|\u00a0/g, ' ')} F CFA` : undefined;
+  const capital = capitalN !== undefined ? `${plainDigits(capitalN)} F CFA` : undefined;
   const contribution = (s('contributionType') as Contribution | undefined) ?? 'numeraire';
   const contact = s('contact');
   const city = s('city') ?? (business.city || undefined);
   const idType = s('idDocumentType');
   return {
     denomination: s('companyName') ?? business.name, forme: FORM_NAMES[formCode] ?? formCode, formCode, objet: s('activity') ?? (business.activity || undefined),
-    capital, capitalWords: capitalN !== undefined ? frenchNumber(capitalN) : undefined, capitalFigure: capitalN !== undefined ? capitalN.toLocaleString('fr-FR').replace(/\u202f|\u00a0/g, ' ') : undefined, cash: contribution === 'numeraire' ? capital : undefined, duree: '99 ans',
+    capital, capitalWords: capitalN !== undefined ? frenchNumber(capitalN) : undefined, capitalFigure: capitalN !== undefined ? plainDigits(capitalN) : undefined, cash: contribution === 'numeraire' ? capital : undefined, duree: '99 ans',
     adresse: s('address'), ville: seatCity(s('seatCommune'), city) ?? city, commune: s('seatCommune'), quartier: s('seatQuartier'), rue: s('seatStreet'), lot: s('seatLot'), ilot: s('seatIlot'),
     nomComplet, nom: nom ?? (prenoms ? undefined : nomComplet), prenoms, naissance: day(s('idBirthDate')), nationalite: s('idNationality'),
     qualite: formCode === 'EI' ? 'Entrepreneur individuel' : formCode.startsWith('SAS') ? 'Président' : formCode === 'SA' ? 'Directeur général' : formCode.startsWith('SARL') ? 'Gérant' : 'Dirigeant',
@@ -76,8 +79,6 @@ function applyRule(text: string, r: Rule): string {
   return out;
 }
 
-const xmlEscape = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const xmlUnescape = (v: string) => v.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
 
 /** Applies paragraph rules to the document body; untouched paragraphs keep their exact runs and layout. */
 export function fillOfficialDocx(bytes: Uint8Array, rules: Rule[]): { content: Uint8Array; filled: number } {
@@ -208,8 +209,6 @@ export async function fillOfficialPdf(bytes: Uint8Array, spots: Spot[], v: FormV
   return { content: await pdf.save(), filled };
 }
 
-async function sha(bytes: Uint8Array) { return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes as BufferSource)), b => b.toString(16).padStart(2, '0')).join(''); }
-const fromBase64 = (b64: string) => { const bin = atob(b64); const out = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; };
 
 /** Fills one official form (Word stays Word with a PDF twin; PDF forms stay PDF). */
 export async function fillCepiciForm(key: CepiciFormKey, v: FormValues): Promise<{ docx?: Uint8Array; pdf: Uint8Array; filled: number }> {

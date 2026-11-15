@@ -6,8 +6,8 @@ import { startBookingPayment } from './payments.functions';
 import { ORDER_STATUS } from './marketplace';
 import { PROFESSION_LABELS } from './PartnerView';
 import { Button } from '@/components/ui/button';
+import { fcfa } from './money';
 
-const fcfa = (n: number) => `${n.toLocaleString('fr-FR')} FCFA`;
 type Service = { id: string; title: string; description: string; price: number; bookingFee: number; delayDays: number; profession: string; active: boolean; organization?: string };
 type Order = { id: string; businessName: string | null; businessCity: string | null; title: string; price: number; bookingFee: number; note: string | null; status: keyof typeof ORDER_STATUS };
 type Product = { id: string; name: string; description: string; price: number | null };

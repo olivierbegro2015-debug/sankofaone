@@ -6,7 +6,6 @@ import { request } from '../api';
 import { L } from '../appI18n';
 import type { DocumentItem, RecordItem } from '../types';
 
-const toB64 = (f: File) => new Promise<string>((ok, ko) => { const r = new FileReader(); r.onerror = () => ko(new Error('Lecture du fichier impossible.')); r.onload = () => ok(String(r.result).split(',')[1] ?? ''); r.readAsDataURL(f); });
 
 /** After the deposit: the client adds the certificate received from the authority; it is read and checked automatically. */
 function CertificateUpload({ record, businessId, onRefresh }: { record: RecordItem; businessId: string; onRefresh?: () => unknown }) {
@@ -35,6 +34,7 @@ function CertificateUpload({ record, businessId, onRefresh }: { record: RecordIt
 import { expressResumeStep } from './express';
 import { TRACK_BADGE, dossierReference, trackStates } from './track';
 import { ENTREPRENANT_ORIGIN, entreprenantStatus } from '../entrepreneurStatus';
+import { readFileBase64 as toB64 } from '../fileBase64';
 
 const EXPRESS = ['1. Ton projet', '2. Informations', '3. Documents', '4. Validation'];
 

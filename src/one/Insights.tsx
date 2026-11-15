@@ -3,7 +3,7 @@ import { recordStatusLabel } from './reviewStatus';
 import { ArrowRight, CheckCircle2, ChevronLeft, ChevronRight, Circle, Clock3 } from 'lucide-react';
 import { capTable, deadlines, invoiceAmount, legalCalendar, monthGrid, monthlyRevenue, readinessScore, receivables, reminderLinks, reminderText, treasury } from './insights';
 import './v5/plainTerms';
-import { L, appLocale } from './appI18n';
+import { L, appLocale, wholeNumber } from './appI18n';
 import { STATUS_LABELS, type Workspace } from './types';
 import type { Receivable } from './insights';
 import './insights.css';
@@ -11,7 +11,6 @@ import { recentMonths, vatDraft } from './taxDrafts';
 import { TaxPortalLinks } from './TaxPortalLinks';
 import { withAiName } from './djeliPersona';
 
-const fmt = (n: number) => new Intl.NumberFormat(appLocale(), { maximumFractionDigits: 0 }).format(n);
 const dayMonth = (iso: string) => { const d = new Date(iso + 'T00:00:00Z'); return { d: d.getUTCDate(), m: new Intl.DateTimeFormat(appLocale(), { month: 'short', timeZone: 'UTC' }).format(d).replace('.', '').toUpperCase() }; };
 
 function Ring({ value, label }: { value: number; label: string }) {
@@ -75,16 +74,16 @@ export function BusinessPilot({ workspace }: { workspace: Workspace }) {
   const max = Math.max(1, ...months.map(m => m.total));
   return <section className="ins-pilot">
     <div className="ins-kpis">
-      <div className="ins-kpi dark"><small>{L('Chiffre d’affaires facturé')}</small><strong>{fmt(total)} <sub>FCFA</sub></strong></div>
+      <div className="ins-kpi dark"><small>{L('Chiffre d’affaires facturé')}</small><strong>{wholeNumber(total)} <sub>FCFA</sub></strong></div>
       <div className="ins-kpi"><small>{L('Factures émises')}</small><strong>{invoices.length}</strong><em>{invoices.length - pending.length} {L('validées')}</em></div>
-      <div className="ins-kpi"><small>{L('À valider')}</small><strong>{fmt(pending.reduce((s, r) => s + invoiceAmount(r), 0))} <sub>FCFA</sub></strong><em>{pending.length} {L('factures')}</em></div>
+      <div className="ins-kpi"><small>{L('À valider')}</small><strong>{wholeNumber(pending.reduce((s, r) => s + invoiceAmount(r), 0))} <sub>FCFA</sub></strong><em>{pending.length} {L('factures')}</em></div>
     </div>
     <div className="ins-card">
       <header><div><h2>{L('Évolution de ton activité')}</h2><p>{L('Montants facturés sur 12 mois')}</p></div></header>
-      <div className="ins-bars">{months.map(m => <div key={m.month} title={`${m.month} · ${fmt(m.total)} FCFA`}><span style={{ height: `${Math.max(3, (m.total / max) * 100)}%` }} /><small>{new Intl.DateTimeFormat(appLocale(), { month: 'narrow', timeZone: 'UTC' }).format(new Date(m.month + '-01T00:00:00Z'))}</small></div>)}</div>
+      <div className="ins-bars">{months.map(m => <div key={m.month} title={`${m.month} · ${wholeNumber(m.total)} FCFA`}><span style={{ height: `${Math.max(3, (m.total / max) * 100)}%` }} /><small>{new Intl.DateTimeFormat(appLocale(), { month: 'narrow', timeZone: 'UTC' }).format(new Date(m.month + '-01T00:00:00Z'))}</small></div>)}</div>
     </div>
     <ReceivablesCard workspace={workspace} />
-    {invoices.length > 0 && <div className="ins-card"><header><h2>{L('Factures récentes')}</h2></header><ul className="ins-invoices">{[...invoices].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 5).map(r => <li key={r.id}><Clock3 size={16} /><strong>{r.title}</strong><span>{String(r.data['client'] || '')}</span><b>{fmt(invoiceAmount(r))} FCFA</b><em className={r.status === 'APPROVED' ? 'ok' : ''}>{L(recordStatusLabel(r))}</em></li>)}</ul></div>}
+    {invoices.length > 0 && <div className="ins-card"><header><h2>{L('Factures récentes')}</h2></header><ul className="ins-invoices">{[...invoices].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 5).map(r => <li key={r.id}><Clock3 size={16} /><strong>{r.title}</strong><span>{String(r.data['client'] || '')}</span><b>{wholeNumber(invoiceAmount(r))} FCFA</b><em className={r.status === 'APPROVED' ? 'ok' : ''}>{L(recordStatusLabel(r))}</em></li>)}</ul></div>}
   </section>;
 }
 
@@ -103,14 +102,14 @@ function ReceivablesCard({ workspace }: { workspace: Workspace }) {
   const r = useMemo(() => receivables(workspace.records), [workspace]);
   if (!r.items.length) return null;
   return <div className="ins-card">
-    <header><div><h2>{L('À encaisser')}</h2><p>{fmt(r.total)} FCFA · {L('dont en retard')} {fmt(r.overdueTotal)} FCFA</p></div></header>
-    <ul className="ins-invoices">{r.items.slice(0, 5).map(i => <li key={i.id}><Clock3 size={16} /><strong>{i.title}</strong><span>{i.client}</span><b>{fmt(i.amount)} FCFA</b><em className={i.overdue ? 'late' : ''}>{i.overdue ? `${L('Retard')} · ${i.ageDays} ${L('jours')}` : `${i.ageDays} ${L('jours')}`}</em>{i.overdue && <Remind item={i} business={workspace.business.name} />}</li>)}</ul>
+    <header><div><h2>{L('À encaisser')}</h2><p>{wholeNumber(r.total)} FCFA · {L('dont en retard')} {wholeNumber(r.overdueTotal)} FCFA</p></div></header>
+    <ul className="ins-invoices">{r.items.slice(0, 5).map(i => <li key={i.id}><Clock3 size={16} /><strong>{i.title}</strong><span>{i.client}</span><b>{wholeNumber(i.amount)} FCFA</b><em className={i.overdue ? 'late' : ''}>{i.overdue ? `${L('Retard')} · ${i.ageDays} ${L('jours')}` : `${i.ageDays} ${L('jours')}`}</em>{i.overdue && <Remind item={i} business={workspace.business.name} />}</li>)}</ul>
   </div>;
 }
 
 /** Relance d'une facture en retard : WhatsApp ou e-mail ouvert avec un message prêt ; c'est le client qui l'envoie. */
 function Remind({ item, business }: { item: Receivable; business: string }) {
-  const text = reminderText(L(REMINDER), { client: item.client, title: item.title, amount: `${fmt(item.amount)} FCFA`, business });
+  const text = reminderText(L(REMINDER), { client: item.client, title: item.title, amount: `${wholeNumber(item.amount)} FCFA`, business });
   const links = reminderLinks(item, text, `${L('Rappel de facture')} · ${item.title}`);
   return <div className="ins-remind"><a href={links.whatsapp} target="_blank" rel="noopener noreferrer">{L('Relancer sur WhatsApp')}</a>{links.email && <a href={links.email}>{L('Par e-mail')}</a>}</div>;
 }
@@ -122,12 +121,12 @@ export function TreasuryCard({ workspace }: { workspace: Workspace }) {
   const max = Math.max(1, ...t.months.map(m => Math.abs(m.net)));
   return <section className="ins-pilot">
     <div className="ins-kpis">
-      <div className="ins-kpi dark"><small>{L('Trésorerie disponible')}</small><strong>{fmt(t.balance)} <sub>FCFA</sub></strong></div>
-      <div className="ins-kpi"><small>{L('Encaissements attendus')}</small><strong>{fmt(t.incoming)} <sub>FCFA</sub></strong></div>
-      <div className="ins-kpi"><small>{L('Prévision')}</small><strong>{fmt(t.forecast)} <sub>FCFA</sub></strong>{t.low && <em className="late">{L('Trésorerie basse')}</em>}</div>
+      <div className="ins-kpi dark"><small>{L('Trésorerie disponible')}</small><strong>{wholeNumber(t.balance)} <sub>FCFA</sub></strong></div>
+      <div className="ins-kpi"><small>{L('Encaissements attendus')}</small><strong>{wholeNumber(t.incoming)} <sub>FCFA</sub></strong></div>
+      <div className="ins-kpi"><small>{L('Prévision')}</small><strong>{wholeNumber(t.forecast)} <sub>FCFA</sub></strong>{t.low && <em className="late">{L('Trésorerie basse')}</em>}</div>
     </div>
     <div className="ins-card"><header><div><h2>{L('Mouvements de trésorerie')}</h2><p>{L('Banque, Mobile Money et caisse, sur 6 mois')}</p></div></header>
-      <div className="ins-bars">{t.months.map(m => <div key={m.month} title={`${m.month} · ${fmt(m.net)} FCFA`}><span style={{ height: `${Math.max(3, (Math.abs(m.net) / max) * 100)}%`, opacity: m.net < 0 ? 0.45 : 1 }} /><small>{new Intl.DateTimeFormat(appLocale(), { month: 'narrow', timeZone: 'UTC' }).format(new Date(m.month + '-01T00:00:00Z'))}</small></div>)}</div>
+      <div className="ins-bars">{t.months.map(m => <div key={m.month} title={`${m.month} · ${wholeNumber(m.net)} FCFA`}><span style={{ height: `${Math.max(3, (Math.abs(m.net) / max) * 100)}%`, opacity: m.net < 0 ? 0.45 : 1 }} /><small>{new Intl.DateTimeFormat(appLocale(), { month: 'narrow', timeZone: 'UTC' }).format(new Date(m.month + '-01T00:00:00Z'))}</small></div>)}</div>
     </div>
   </section>;
 }
@@ -141,11 +140,11 @@ export function VatDraftCard({ workspace }: { workspace: Workspace }) {
   return <div className="ins-card"><header><div><h2>{L('Brouillon de déclaration de TVA')}</h2><p>{L('Fait avec tes factures et tes dépenses. Vérifie avant de déclarer.')}</p></div>
     <select value={month} onChange={e => setMonth(e.target.value)} aria-label={L('Mois à déclarer')}>{months.map(m => <option key={m} value={m}>{label(m)}</option>)}</select></header>
     <ul className="ins-invoices">
-      <li><Circle size={16} /><strong>{L('Chiffre d’affaires hors taxe')}</strong><span>{d.invoices} {L('facture(s) validée(s)')}</span><b>{fmt(d.base)} FCFA</b></li>
+      <li><Circle size={16} /><strong>{L('Chiffre d’affaires hors taxe')}</strong><span>{d.invoices} {L('facture(s) validée(s)')}</span><b>{wholeNumber(d.base)} FCFA</b></li>
       {d.rate !== null ? <>
-        <li><Circle size={16} /><strong>{L('TVA collectée')}</strong><span>{Math.round(d.rate * 100)} %</span><b>{fmt(d.collected!)} FCFA</b></li>
-        <li><Circle size={16} /><strong>{L('TVA récupérable')}</strong><span>{L('comptes 445')}</span><b>− {fmt(d.deductible)} FCFA</b></li>
-        <li><CheckCircle2 size={16} /><strong>{d.net! >= 0 ? L('TVA à payer (estimation)') : L('Crédit de TVA (estimation)')}</strong><span /><b>{fmt(Math.abs(d.net!))} FCFA</b></li>
+        <li><Circle size={16} /><strong>{L('TVA collectée')}</strong><span>{Math.round(d.rate * 100)} %</span><b>{wholeNumber(d.collected!)} FCFA</b></li>
+        <li><Circle size={16} /><strong>{L('TVA récupérable')}</strong><span>{L('comptes 445')}</span><b>− {wholeNumber(d.deductible)} FCFA</b></li>
+        <li><CheckCircle2 size={16} /><strong>{d.net! >= 0 ? L('TVA à payer (estimation)') : L('Crédit de TVA (estimation)')}</strong><span /><b>{wholeNumber(Math.abs(d.net!))} FCFA</b></li>
       </> : <li><Circle size={16} /><strong>{L('Aucun taux de TVA validé pour ce pays')}</strong><span>{L('Seul le chiffre d’affaires est préparé.')}</span><b /></li>}
     </ul>
     <p className="ins-note">{L('Ce n’est qu’un brouillon. Vérifie d’abord quel impôt tu paies. Seule la déclaration sur le site officiel compte.')}</p>
@@ -157,7 +156,7 @@ export function VatDraftCard({ workspace }: { workspace: Workspace }) {
 export function CapTable({ workspace }: { workspace: Workspace }) {
   const c = useMemo(() => capTable(workspace.records), [workspace]);
   if (!c.rows.length) return null;
-  return <div className="ins-card"><header><div><h2>{L('Répartition du capital')}</h2><p>{fmt(c.total)} {L('parts')}</p></div></header>
-    <ul className="ins-invoices">{c.rows.map(r => <li key={r.id}><Circle size={16} /><strong>{r.name}</strong><span>{r.role}</span><b>{fmt(r.shares)} {L('parts')}</b><em className="ok">{r.pct} %</em></li>)}</ul>
+  return <div className="ins-card"><header><div><h2>{L('Répartition du capital')}</h2><p>{wholeNumber(c.total)} {L('parts')}</p></div></header>
+    <ul className="ins-invoices">{c.rows.map(r => <li key={r.id}><Circle size={16} /><strong>{r.name}</strong><span>{r.role}</span><b>{wholeNumber(r.shares)} {L('parts')}</b><em className="ok">{r.pct} %</em></li>)}</ul>
   </div>;
 }

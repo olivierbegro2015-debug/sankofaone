@@ -8,6 +8,7 @@ import { countryName } from './countries';
 import { FILING_LABEL, ROLE_LABEL, STATE_DESK_NOTICE, deskCounts, type FilingAction, type FilingStatus } from './stateDesk';
 import './stateDesk.css';
 import '@/one/v5/plainTerms';
+import { readFileBase64 as fileBase64 } from './fileBase64';
 
 type Desk = { administrationId: string; organization: string; country: string; role: 'AGENT' | 'VALIDATOR'; manager: boolean; name: string };
 type Item = { id: string; reference: string; status: FilingStatus; businessName: string; legalForm: string; city: string; transmittedAt: string; assignedName: string | null; proposedName: string | null; updatedAt: string };
@@ -27,10 +28,6 @@ const FILTERS: { id: string; label: string; statuses: FilingStatus[] }[] = [
   { id: 'info', label: 'Complément demandé', statuses: ['NEEDS_INFO'] },
   { id: 'done', label: 'Terminés', statuses: ['VALIDATED', 'REJECTED'] },
 ];
-function fileBase64(file: File): Promise<string> {
-  return new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(String(r.result).split(',')[1] ?? ''); r.onerror = () => reject(new Error('Lecture du fichier impossible.')); r.readAsDataURL(file); });
-}
-
 export function StateDesk() {
   const [me, setMe] = useState<{ desk: Desk | null; reason: string | null } | undefined>(undefined);
   const [tab, setTab] = useState<'filings' | 'agents'>('filings');

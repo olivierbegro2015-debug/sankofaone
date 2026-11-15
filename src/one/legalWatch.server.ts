@@ -6,6 +6,7 @@ import { LEGAL_FORMS } from './simulator';
 import { COUNTRIES } from './countries';
 import { WATCH_NOTICE, WATCH_RULES_VERSION, concerns, hostName, isOfficialUrl, nextScope, normalizeUrl, parseDecision, parseTriage, scopeLang, scopeName, searchQueries, sendDecision, watchScopes, type WatchScope } from './legalWatch';
 import { languageName } from './simulator';
+import { sha256Hex as sha256 } from './hash';
 
 type Db = SupabaseClient<any>;
 type Row = any;
@@ -15,7 +16,6 @@ const LIMITS = { scopes: 2, classify: 3, dispatch: 2, perSearch: 10, attempts: 3
 const FORM_CODES = LEGAL_FORMS.map(f => f.code);
 
 class Pause extends Error { constructor(public reason: string) { super(reason); } }
-const sha256 = async (s: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
 
 async function firecrawl(path: string, body: unknown): Promise<Row> {
   const lovable = process.env['LOVABLE_API_KEY']; const key = process.env['FIRECRAWL_API_KEY'];

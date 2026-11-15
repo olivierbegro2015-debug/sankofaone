@@ -2,12 +2,11 @@ import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import type { PassportState, PassportView } from './businessPassport';
 import type { DocumentItem, RecordItem } from './types';
+import { sha256Hex as sha } from './hash';
 
 // Public business passport link. Only the SHA-256 of the random token is stored; a revoked or expired link
 // returns its state only. The answer carries trust levels and the official number, never documents,
 // personal identity data, e-mails or account ids.
-const hex = (buf: ArrayBuffer) => Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
-const sha = async (input: string) => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input)));
 
 type Answer = { ok: false } | { ok: true; state: Exclude<PassportState, 'ACTIVE'> } | { ok: true; state: 'ACTIVE'; recipient: string; expiresAt: string; passport: PassportView };
 

@@ -2,6 +2,7 @@
 import { request } from './api';
 import type { DocumentItem } from './types';
 import { zipManifest } from './dossierDocuments';
+import { toHex as hex } from './hash';
 
 export async function fetchAdminFile(doc: Pick<DocumentItem, 'id' | 'businessId'>) {
   const file = await request<{ contentBase64: string; mimeType: string }>(`/v2/admin/dossier-documents/${doc.businessId}/${doc.id}/download`);
@@ -17,7 +18,6 @@ export async function downloadAdminFile(doc: DocumentItem) {
   const f = await fetchAdminFile(doc);
   saveBlob(new Blob([f.bytes], { type: f.mimeType }), doc.name);
 }
-const hex = (b: ArrayBuffer) => Array.from(new Uint8Array(b), x => x.toString(16).padStart(2, '0')).join('');
 /**
  * Several folders in one ZIP; 4 parallel downloads; duplicate names get a version prefix instead of overwriting.
  * Each file's SHA-256 is recomputed and compared to the vault fingerprint; a manifest (manifeste.csv) lists every file.

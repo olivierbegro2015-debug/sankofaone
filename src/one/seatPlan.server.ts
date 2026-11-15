@@ -5,6 +5,7 @@ import { PDFDocument, StandardFonts, degrees, rgb, type PDFFont, type PDFPage } 
 import fontkit from '@pdf-lib/fontkit';
 import type { Business, RecordItem } from './types';
 import { lotLabel, mapsLink, roadOrientation, seatQuery, sketchMarks, UTILITY_PROVIDERS, type GeoPoint, type Landmark, type SketchMark } from './seatPlan';
+import { sha256Hex as sha } from './hash';
 
 const GATEWAY = 'https://connector-gateway.lovable.dev/google_maps';
 const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
@@ -191,7 +192,6 @@ export async function drawHandPlan(input: PlanInput): Promise<Uint8Array> {
   return pdf.save();
 }
 
-async function sha(bytes: Uint8Array) { return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes as BufferSource)), b => b.toString(16).padStart(2, '0')).join(''); }
 async function store(db: SupabaseClient<any>, businessId: string, name: string, mime: string, content: Uint8Array): Promise<string> {
   const id = crypto.randomUUID(), path = `${businessId}/${id}`;
   const up = await db.storage.from('documents').upload(path, content, { contentType: mime, upsert: false });

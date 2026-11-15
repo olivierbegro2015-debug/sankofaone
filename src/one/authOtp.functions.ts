@@ -2,12 +2,12 @@ import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { CHANGE_NUMBER_WINDOW_MS, OTP_LENGTH, OTP_WINDOW_MS, countryOfPhone, isOtpCode, maskPhone, otpSendAllowed, toE164, whatsappAvailability, type OtpOperation, type Unavailable } from './authOtp';
+import { sessionOf } from './sessionClaims';
 
 // WhatsApp security code as second factor. A challenge is bound to the account, the operation and the
 // session; a conversation, a link code or a delivery status never counts as authentication.
 
 type Result<T = object> = ({ ok: true } & T) | { ok: false; message: string };
-const sessionOf = (claims: unknown) => { const s = (claims as { session_id?: unknown } | undefined)?.session_id; return typeof s === 'string' ? s : undefined; };
 
 const UNAVAILABLE: Record<Unavailable, string> = {
   not_configured: 'Le code WhatsApp n’est pas encore activé sur Sankofa One.',

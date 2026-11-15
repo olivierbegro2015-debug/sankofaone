@@ -5,6 +5,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { AUDIO_MAX_MS, AUDIO_MIN_MS, audioKind, NATIVE_COUNTRY } from './nativeVoice';
 import { CORPUS_CLIP_MAX_BYTES, CORPUS_LICENCE, CORPUS_VERSION_RE, clipState, corpusImportError, corpusReviewError, isCorpusLang } from './voiceCorpus';
 import { assertVoiceScope, BUCKET, NativeVoiceError, signedUrl, type Actor, type Scope } from './nativeVoice.server';
+import { sha256Hex as sha256 } from './hash';
 
 type Db = SupabaseClient<any>;
 type Row = any; // eslint-disable-line @typescript-eslint/no-explicit-any -- untyped PostgREST rows
@@ -15,7 +16,6 @@ async function q<T = Row>(p: PromiseLike<{ data: unknown; error: { code?: string
   return data as T;
 }
 const s = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
-async function sha256(b: Uint8Array) { return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', b as Uint8Array<ArrayBuffer>)), x => x.toString(16).padStart(2, '0')).join(''); }
 /** Référence stable et non réversible du contributeur (empreinte de l'identifiant déjà anonyme de Common Voice). */
 export async function contributorRef(clientId: string) { return (await sha256(new TextEncoder().encode(`common-voice:${clientId}`))).slice(0, 16); }
 function decodeBase64(v: unknown, max: number): Uint8Array {

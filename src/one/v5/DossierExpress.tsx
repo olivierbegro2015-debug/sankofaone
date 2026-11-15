@@ -7,6 +7,7 @@ import { ArrowRight, Check, LoaderCircle, Plus, ShieldCheck } from 'lucide-react
 import { currentUserId, request } from '../api';
 import { saveLocalDraft, unlockedFor } from '../offlineVault';
 import { L } from '../appI18n';
+import { fcfa } from '../money';
 import './plainTerms';
 import { countryName, COUNTRIES } from '../countries';
 import { NATIONAL_WORDS } from '../countryPresentation';
@@ -25,6 +26,7 @@ import '../entreprenantTerms';
 import { ENTREPRENANT_FORM, isPhoneNumber, personalPhoneRequired, type Qualification } from '../entrepreneurStatus';
 import { documentsToSign } from '../signQueue';
 import { contactError, expressPieces, expressResumeStep, linkedDocument, PIECE_BADGE, submitBlockers, type PieceStatus } from './express';
+import { readFileBase64 } from '../fileBase64';
 
 const STEPS = ['Mon projet', 'Moi', 'Mes papiers', 'Je vérifie'];
 const HEAD: [string, string][] = [
@@ -35,8 +37,7 @@ const HEAD: [string, string][] = [
 ];
 const BADGE_TONE: Record<PieceStatus, string> = { PROVIDED: '', TO_PROVIDE: 'warm', TO_CONFIRM: '', SANKOFA: '' };
 const MIMES = ['application/pdf', 'image/png', 'image/jpeg'];
-const toB64 = (f: File) => new Promise<string>((ok, ko) => { const r = new FileReader(); r.onerror = () => ko(new Error(L('Impossible d’ouvrir ce fichier.'))); r.onload = () => ok(String(r.result).split(',')[1] ?? ''); r.readAsDataURL(f); });
-const money = (n: number) => `${n.toLocaleString('fr-FR')} FCFA`;
+const toB64 = (f: File) => readFileBase64(f, L('Impossible d’ouvrir ce fichier.'));
 
 type Props = { business: Business; record?: RecordItem | undefined; documents: DocumentItem[]; lang: UiLang; contactDefault?: string; onRefresh: () => Promise<void>; onCreated: (id: string) => void };
 
@@ -174,7 +175,7 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
         {ci && <SeatLease business={business} record={record} documents={documents} onRefresh={onRefresh} />}
         {vault.length > 0 && <details className="c5-more"><summary>{L('Prendre un papier déjà dans mon coffre')}</summary><div className="c5-form">{pieces.filter(p => p.uploadable).map(p => <label key={p.key} className="c5-field">{L(p.label)}<select value={opt(p.key)} onChange={e => setOptions(o => ({ ...o, [p.key]: e.target.value }))} disabled={busy}><option value="">{L('Aucun document choisi')}</option>{vault.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</select></label>)}</div></details>}
         {ci && <details className="c5-more"><summary>{L('Plus d’options (facultatif)')}</summary><div className="c5-form">
-          <label className="c5-field">{L('Domiciliation d’entreprise (25 000 FCFA / mois)')}<select value={opt('domiciliationMonths')} onChange={e => setOptions(o => ({ ...o, domiciliationMonths: e.target.value }))} disabled={busy}><option value="">{L('Pas de domiciliation (j’ai mon local)')}</option>{DOMICILIATION_DURATIONS.map(m => <option key={m} value={String(m)}>{m} {L('mois')} · {money(25_000 * m)}</option>)}</select></label>
+          <label className="c5-field">{L('Domiciliation d’entreprise (25 000 FCFA / mois)')}<select value={opt('domiciliationMonths')} onChange={e => setOptions(o => ({ ...o, domiciliationMonths: e.target.value }))} disabled={busy}><option value="">{L('Pas de domiciliation (j’ai mon local)')}</option>{DOMICILIATION_DURATIONS.map(m => <option key={m} value={String(m)}>{m} {L('mois')} · {fcfa(25_000 * m)}</option>)}</select></label>
           <label className="c5-field">{L('Déclaration fiscale d’existence (DFE) · 25 000 FCFA')}<select value={opt('dfeRequested')} onChange={e => setOptions(o => ({ ...o, dfeRequested: e.target.value }))} disabled={busy}><option value="">{L('Je la ferai moi-même')}</option><option value="oui">{L('Oui, Sankofa s’en occupe')}</option></select></label>
           <label className="c5-field">{L('Code import-export · 30 000 FCFA')}<select value={opt('importExportRequested')} onChange={e => setOptions(o => ({ ...o, importExportRequested: e.target.value }))} disabled={busy}><option value="">{L('Je le ferai moi-même')}</option><option value="oui">{L('Oui, Sankofa s’en occupe')}</option></select></label>
           {!['EI', 'ASSOCIATION', 'ONG', 'FONDATION'].includes(legalForm) && <>

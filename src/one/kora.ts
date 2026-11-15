@@ -7,7 +7,7 @@ type Ctx = { business: { name: string; legalForm: string; city: string; activity
 export type KoraTemplate = { id: string; label: string; legal: string[]; fields: Field[]; clauses: (c: Ctx) => [string, string][] };
 
 const v = (d: Record<string, unknown>, k: string, fb = '…') => (d[k] === undefined || d[k] === '' ? fb : String(d[k]));
-const money = (d: Record<string, unknown>, k: string) => `${Number(d[k] || 0).toLocaleString('fr-FR')} FCFA`;
+const money = (d: Record<string, unknown>, k: string) => fcfa(Number(d[k] || 0));
 const common = (c: Ctx): [string, string][] => [
   ['Droit applicable et litiges', 'Le présent contrat est régi par le droit ivoirien et les Actes uniformes OHADA dans leur champ d’application. Les dispositions impératives propres à la matière restent applicables. Les parties recherchent d’abord une solution amiable ; à défaut, le litige relève de la juridiction légalement compétente. Un arbitrage ne peut être prévu que par un accord écrit valide pour la matière concernée.'],
   ['Données personnelles', 'Chaque partie traite les données personnelles échangées conformément à la loi n° 2013-450 du 19 juin 2013 relative à la protection des données à caractère personnel.'],
