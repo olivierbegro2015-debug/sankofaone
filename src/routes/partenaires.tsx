@@ -13,7 +13,7 @@ import { clearRememberedNext } from '@/one/nextPath';
 export const Route = createFileRoute('/partenaires')({
   head: () => ({ meta: [
     { title: 'Devenir partenaire · Sankofa One' },
-    { name: 'description', content: 'Notaires, avocats, experts-comptables, banques, agences de voyages, FENACCI, UCCI, courtiers et marketplaces : rejoins Sankofa One en 5 étapes guidées.' },
+    { name: 'description', content: 'Notaires, avocats, experts-comptables, banques, agences de voyages, FENACCI, UCCI, GUDE-PME, courtiers et marketplaces : rejoins Sankofa One en 5 étapes guidées.' },
     { property: 'og:title', content: 'Deviens partenaire de Sankofa One' },
     { property: 'og:description', content: 'Parcours partenaire guidé : compte, profession, cabinet, envoi, vérification par Legalis Africa.' },
     { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary' },
@@ -34,15 +34,16 @@ const PROFILES = [
   { key: 'agence_voyage', icon: Plane, role: 'Billets pour les missions', text: 'Reçois les demandes de billets d’avion des entreprises de ton pays, envoie ton devis et indique la référence du billet émis.' },
   { key: 'fenacci', icon: Users, role: 'Organisation des acteurs du commerce', text: 'Accompagne les commerçants membres de la FENACCI vers la formalisation et la gestion de leur entreprise.' },
   { key: 'ucci', icon: Users, role: 'Union des commerçants', text: 'Accompagne les commerçants membres de l’UCCI vers la formalisation et la gestion de leur entreprise.' },
+  { key: 'gude_pme', icon: Landmark, role: 'Guichet unique des PME', text: 'Oriente les PME accompagnées par le GUDE-PME vers la formalisation, la gestion et le financement de leur entreprise.' },
 ] as const;
 
 /** Compact presentation: three families, one line per profession (full description kept as a tooltip). */
 const FAMILIES = [
   { title: 'Droit et actes', keys: ['notaire', 'avocat', 'conseiller_juridique', 'commissaire_justice'] },
   { title: 'Chiffres et gestion', keys: ['expert_comptable', 'cabinet_gestion', 'courtier_assurance', 'banque'] },
-  { title: 'Commerce et services', keys: ['marketplace', 'agence_voyage', 'fenacci', 'ucci'] },
+  { title: 'Commerce et services', keys: ['marketplace', 'agence_voyage', 'fenacci', 'ucci', 'gude_pme'] },
 ] as const;
-const SHORT: Partial<Record<string, string>> = { fenacci: 'FENACCI', ucci: 'UCCI' };
+const SHORT: Partial<Record<string, string>> = { fenacci: 'FENACCI', ucci: 'UCCI', gude_pme: 'GUDE-PME' };
 
 const BENEFITS = [
   'Des dossiers clients préparés et vérifiés avant de t’arriver',

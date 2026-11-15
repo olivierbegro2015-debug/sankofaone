@@ -32,6 +32,7 @@ import { notifyUsers, type WaAlert } from './notify.server';
 import { STRUCTURE_CODES, isStructure, structureOffered } from './legalStructures';
 import { dossierChecks, ENTREPRENANT_CLIENT_FIELDS, EVIDENCE_FIELDS, WORKFLOW_FIELDS, evidenceError, formalizationNextAction } from './compliance';
 import { contactError } from './v5/express';
+import { CI_ONLY_MESSAGE, CI_ONLY_PROFESSIONS } from './partnerProfessions';
 import { LEASE_FIELDS, SEAT_DOC_FIELDS, SEAT_FIELDS, seatFieldsError, seatInputKey, seatPlanBlockers } from './seatPlan';
 import type { AuditItem, Business, Connector, DocumentItem, LedgerEntry, LedgerLine, RecordItem, ResourceKind, Session } from './types';
 
