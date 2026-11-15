@@ -427,3 +427,6 @@
   .c5-top { padding: 0 10px; }
   .c5-brand img { max-width: 38vw; }
 }
+
+/* F12 Recovery: advisor line in the express dossier (plain text, no tinted box). */
+.c5-express-help { margin-top: 12px; font-size: 14px; line-height: 1.5; color: var(--c5-ink); }

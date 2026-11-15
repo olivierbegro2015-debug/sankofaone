@@ -62,7 +62,7 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
   const [rates, setRates] = useState<Rates | null>(null);
   // F12 Recovery: aggregated step measure (one per journey) and an advisor offered on repeated blockers.
   const [failedSaves, setFailedSaves] = useState(0);
-  useEffect(() => { const ev = EXPRESS_STEP_EVENTS[step]; if (ev && record?.status !== 'IN_REVIEW') trackUx(ev, { country: business.country }); }, [step]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const ev = EXPRESS_STEP_EVENTS[step]; if (ev && (!record || record.status === 'DRAFT')) trackUx(ev, { country: business.country }); }, [step]); // eslint-disable-line react-hooks/exhaustive-deps
   const currency = countryPack(business.country)?.currency ?? 'XOF';
   useEffect(() => { if (!FIXED_PEGS_PER_EUR[currency]) void getRates().then(setRates).catch(() => {}); }, [currency]);
 
