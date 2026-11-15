@@ -54,7 +54,7 @@ addTranslations({
   'Pour une connexion lente ou un petit forfait.': ['For a slow connection or a small data plan.', 'Para uma ligação lenta ou um pacote pequeno.', 'Para una conexión lenta o un plan de datos pequeño.', 'لاتصال بطيء أو باقة صغيرة.'],
   'Oui': ['Yes', 'Sim', 'Sí', 'نعم'],
   'Non': ['No', 'Não', 'No', 'لا'],
-  'Créer son entreprise en': ['Starting a business in', 'Criar a sua empresa em', 'Crear su empresa en', 'إنشاء مؤسستك في'],
+  'Créer son entreprise': ['Start a business', 'Criar a sua empresa', 'Crear su empresa', 'إنشاء مؤسستك'],
   'Choisis un pays': ['Choose a country', 'Escolhe um país', 'Elige un país', 'اختر بلدًا'],
   'Les structures officielles': ['Official bodies', 'As estruturas oficiais', 'Las estructuras oficiales', 'الهيئات الرسمية'],
   'Structure à confirmer dans ce pays.': ['Body to be confirmed in this country.', 'Estrutura a confirmar neste país.', 'Estructura por confirmar en este país.', 'الهيئة بانتظار التأكيد في هذا البلد.'],

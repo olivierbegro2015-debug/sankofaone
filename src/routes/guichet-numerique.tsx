@@ -59,7 +59,7 @@ function DigitalDeskPage() {
   return <PublicShell active="digital">
     <section className="pg-hero">
       <p className="c5-eyebrow">{L('Guichet numérique')} · {name(country)}</p>
-      <h1>{L('Créer son entreprise en')} <em>{name(country)}</em></h1>
+      <h1>{L('Créer son entreprise')}<br /><em>{name(country)}</em></h1>
       <p>{L(DIGITAL_STATE[level])}</p>
       <div className="dd-pick"><CountrySearchSelect kind="operating" label={L('Choisis un pays')} value={country} onChange={choose} /></div>
       <div className="v31-hero-actions">
