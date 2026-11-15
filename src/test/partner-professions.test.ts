@@ -68,3 +68,11 @@ describe('cabinet juridique, fiscal et comptable', () => {
     expect(registrationHintFor('cabinet_juridique_fiscal_comptable', 'CI', true, 'XOF')).toBe('Numéro RCCM de l’entreprise');
   });
 });
+
+describe('administrations publiques hors des partenaires', () => {
+  it('les administrations et les agences de formalisation passent seulement par le guichet numérique', async () => {
+    const { PUBLIC_DESK_PROFESSIONS } = await import('@/one/partnerProfessions');
+    for (const p of ['administration', 'gude_pme', 'cepici', 'agence_pme']) expect(PUBLIC_DESK_PROFESSIONS).toContain(p);
+    for (const p of ['fenacci', 'ucci', 'banque', 'cabinet_juridique_fiscal_comptable']) expect(PUBLIC_DESK_PROFESSIONS).not.toContain(p);
+  });
+});
