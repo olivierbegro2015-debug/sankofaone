@@ -71,15 +71,13 @@ export function makeEngineContext(db: SupabaseClient<any>, actor: Actor) {
   })();
   const actorIsAdmin = async () => { const r = await db.rpc('has_role', { _user_id: actor.id, _role: 'admin' }); return Boolean(r.data); };
   const deskCtx = () => ({ db, actor, q, fail, audit, notifyOwners, funnelEvent, sha });
-  /** Desk dossiers: the entrepreneur pays at the desk before the dossier goes to review. */
-  const deskPaymentGate = async (businessId: string) => {
-    const d = await q(db.from('desk_dossiers').select('paid_at').eq('business_id', businessId).maybeSingle()) as Row | null;
-    if (d && !d.paid_at) fail(409, 'DESK_PAYMENT_REQUIRED', 'Enregistre d’abord le paiement reçu au guichet (numéro du reçu).');
-  };
-  /** Desk dossiers: the acts signed on paper at the desk are scanned before any deposit. */
+  /** Desk dossiers (V6.1): no payment is required before the review; the entrepreneur's share is checked before the deposit. */
+  const deskPaymentGate = async (_businessId: string) => {};
+  /** Desk dossiers: the acts signed on paper at the desk are scanned, and the entrepreneur's share paid, before any deposit. */
   const deskSignatureGate = async (businessId: string) => {
     const d = await q(db.from('desk_dossiers').select('signed_scan_document_id').eq('business_id', businessId).maybeSingle()) as Row | null;
     if (d && !d.signed_scan_document_id) fail(409, 'DESK_SIGNATURE_REQUIRED', 'Dossier du guichet : l’agent doit d’abord envoyer le scan des actes signés sur papier par l’entrepreneur.');
+    if (d) { const { deskChargesGate } = await import('./desk/institution.server'); await deskChargesGate(deskCtx(), businessId); }
   };
 
   async function session(): Promise<Session> {
