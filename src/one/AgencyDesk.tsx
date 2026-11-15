@@ -2,7 +2,7 @@
 // entrepreneur, records the payment made at the desk, fills the dossier, uploads the acts signed on paper and
 // hands the company over once it is created. The head sees every dossier of the agency and manages access.
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { ArrowLeft, Check, ClipboardList, Copy, Download, FileSignature, LoaderCircle, MessageCircle, Plus, Search, Upload, UserPlus, Users } from 'lucide-react';
+import { ArrowLeft, Check, ClipboardList, Copy, Download, FileSignature, History, LoaderCircle, MessageCircle, Plus, Search, ShieldCheck, Upload, UserMinus, UserPlus, Users } from 'lucide-react';
 import { request } from './api';
 import { L } from './appI18n';
 import { C5Head, C5Shell } from './v5/Shell';
@@ -11,7 +11,7 @@ import { DossierTrack } from './v5/DossierTrack';
 import { PartnerContractCard } from './PartnerContractCard';
 import { PROFESSION_LABELS } from './partnerProfessions';
 import { countryName } from './countries';
-import { DESK_FORM_LABELS, DESK_LEGAL_FORMS, DESK_STAGES, deskEntrepreneurError, deskReceiptError, type DeskRole, type DeskStage } from './agencyDesk';
+import { DESK_AGENT_RULES, DESK_FORM_LABELS, DESK_HEAD_RULES, DESK_LEGAL_FORMS, DESK_MAX_AGENTS, DESK_REMOVAL_REASONS, DESK_STAGES, deskAgentState, deskEntrepreneurError, deskInviteError, deskReceiptError, deskRemovalError, type DeskAgentState, type DeskAgentStatus, type DeskRole, type DeskStage } from './agencyDesk';
 import type { UiLang } from './i18n';
 import type { DocumentItem, RecordItem, Session, Workspace } from './types';
 import './agencyDesk.css';
@@ -23,7 +23,8 @@ type Dossier = {
   paidAmount: number | null; paidAt: string | null; receiptReference: string | null; signedScanDocumentId: string | null; signedScanAt: string | null;
   handoverExpiresAt: string | null; claimedAt: string | null; createdAt: string;
 };
-type Agent = { id: string; name: string; email: string; active: boolean; createdAt: string; deactivatedAt: string | null };
+type Agent = { id: string; name: string; email: string; status: DeskAgentStatus; invitedAt: string | null; inviteExpiresAt: string | null; acceptedAt: string | null; createdAt: string; removedAt: string | null; removedReason: string | null; openDossiers: number };
+type AgentEvent = { id: string; agentName: string; action: string; reason: string | null; reassigned: number; by: 'HEAD' | 'AGENT'; createdAt: string };
 type Tab = 'dossiers' | 'new' | 'agents' | 'convention';
 
 const money = (n: number) => `${n.toLocaleString('fr-FR')} FCFA`;
@@ -64,7 +65,7 @@ export function AgencyDeskApp({ session, lang, setLang, onLogout }: { session: S
       {items === null ? <p role="status"><LoaderCircle className="animate-spin" size={18} /> {L('Chargement du guichet…')}</p>
         : open ? <DossierDetail key={open.id} item={open} fee={fee} lang={lang} onBack={() => setOpenId(null)} onChanged={load} />
         : tab === 'new' ? <NewEntrepreneur fee={fee} onCreated={async d => { await load(); setTab('dossiers'); setOpenId(d.id); }} />
-        : tab === 'agents' && head ? <Agents />
+        : tab === 'agents' && head ? <Agents organization={desk?.organization ?? ''} />
         : tab === 'convention' && head ? <><C5Head eyebrow={L('Guichet numérique')} title={L('Ma convention')} /><PartnerContractCard /></>
         : <DossierList items={items} head={head} onOpen={id => { setOpenId(id); window.scrollTo({ top: 0 }); }} onNew={() => goTab('new')} />}
     </div>
@@ -266,35 +267,144 @@ function Handover({ item, docs, canAct }: { item: Dossier; docs: DocumentItem[];
   </section>;
 }
 
-function Agents() {
+function Rules({ items }: { items: readonly string[] }) {
+  return <ol className="gd-rules">{items.map((r, i) => <li key={r}><b>{i + 1}</b><span>{L(r)}</span></li>)}</ol>;
+}
+
+const STATE_LABELS: Record<DeskAgentState, string> = { PENDING: 'Invitation en attente', EXPIRED: 'Invitation expirée', ACTIVE: 'Accès actif', REMOVED: 'Accès retiré', DECLINED: 'Invitation refusée', CANCELLED: 'Invitation annulée' };
+const EVENT_LABELS: Record<string, string> = { INVITED: 'Invitation envoyée', ACCEPTED: 'Invitation acceptée', DECLINED: 'Invitation refusée', CANCELLED: 'Invitation annulée', REMOVED: 'Accès retiré' };
+const reasonLabel = (id: string | null) => L(DESK_REMOVAL_REASONS.find(r => r.id === id)?.label ?? '');
+
+function Agents({ organization }: { organization: string }) {
   const [items, setItems] = useState<Agent[] | null>(null);
+  const [events, setEvents] = useState<AgentEvent[]>([]);
   const [email, setEmail] = useState('');
+  const [confirmMember, setConfirmMember] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const load = useCallback(() => { request<Agent[]>('/v2/desk/agents', { fresh: true }).then(setItems).catch(e => { setItems([]); setError(message(e, 'Chargement impossible.')); }); }, []);
+  const [done, setDone] = useState('');
+  const [removing, setRemoving] = useState<Agent | null>(null);
+  const load = useCallback(() => {
+    request<Agent[]>('/v2/desk/agents', { fresh: true }).then(setItems).catch(e => { setItems([]); setError(message(e, 'Chargement impossible.')); });
+    request<AgentEvent[]>('/v2/desk/agents/events', { fresh: true }).then(setEvents).catch(() => setEvents([]));
+  }, []);
   useEffect(load, [load]);
-  async function add(e: FormEvent) {
-    e.preventDefault(); setBusy(true); setError('');
-    try { await request('/v2/desk/agents', { method: 'POST', body: JSON.stringify({ email }) }); setEmail(''); load(); }
-    catch (x) { setError(message(x, 'Ajout impossible.')); }
+  const now = Date.now();
+  const withState = (items ?? []).map(a => ({ ...a, state: deskAgentState({ status: a.status, inviteExpiresAt: a.inviteExpiresAt }, now) }));
+  const active = withState.filter(a => a.state === 'ACTIVE');
+  const pending = withState.filter(a => a.state === 'PENDING');
+  const past = withState.filter(a => a.state !== 'ACTIVE' && a.state !== 'PENDING');
+  const seats = active.length + pending.length;
+  async function invite(e: FormEvent) {
+    e.preventDefault(); setError(''); setDone('');
+    const err = deskInviteError({ email, confirmMember }, seats);
+    if (err) { setError(L(err)); return; }
+    setBusy(true);
+    try { await request('/v2/desk/agents', { method: 'POST', body: JSON.stringify({ email: email.trim(), confirmMember }) }); setEmail(''); setConfirmMember(false); setDone(L('Invitation envoyée. L’agent doit l’accepter depuis son compte dans les 7 jours.')); load(); }
+    catch (x) { setError(message(x, 'Invitation impossible.')); }
     finally { setBusy(false); }
   }
-  async function remove(a: Agent) {
-    if (!confirm(`${L('Retirer l’accès de')} ${a.name} ? ${L('Ses dossiers en cours te reviennent.')}`)) return;
-    setError('');
-    try { await request(`/v2/desk/agents/${a.id}/deactivate`, { method: 'POST', body: '{}' }); load(); }
+  async function cancel(a: Agent) {
+    setError(''); setDone('');
+    try { await request(`/v2/desk/agents/${a.id}/cancel`, { method: 'POST', body: '{}' }); setDone(L('Invitation annulée.')); load(); }
     catch (x) { setError(message(x, 'Action impossible.')); }
   }
+  if (removing) return <RemoveAgent agent={removing} others={active.filter(a => a.id !== removing.id)} onBack={() => setRemoving(null)} onDone={n => { setRemoving(null); setDone(`${L('Accès retiré.')} ${n} ${L('dossier(s) en cours confié(s).')}`); load(); }} />;
   return <>
-    <C5Head eyebrow={L('Guichet numérique')} title={L('Mes agents')} sub={L('Chaque agent voit seulement ses dossiers. Toi, tu vois tout.')} />
-    <form className="c5-panel gd-inline" onSubmit={add}>
+    <C5Head eyebrow={L('Guichet numérique')} title={L('Mes agents')} sub={`${seats} / ${DESK_MAX_AGENTS} ${L('agents ou invitations')}`} />
+    <section className="c5-panel" style={{ display: 'grid', gap: 10 }}>
+      <h2 className="c5-panel-title"><ShieldCheck size={17} /> {L('Les règles du responsable')}</h2>
+      <Rules items={DESK_HEAD_RULES} />
+    </section>
+    <form className="c5-panel" style={{ display: 'grid', gap: 12 }} onSubmit={invite}>
+      <h2 className="c5-panel-title"><UserPlus size={17} /> {L('Inviter un agent')}</h2>
       <label className="c5-field">{L('Adresse e-mail du compte Sankofa One de l’agent')}<input className="c5-input" type="email" required maxLength={254} value={email} onChange={e => setEmail(e.target.value)} /></label>
-      <button className="c5-btn" type="submit" disabled={busy}><UserPlus size={16} />{busy ? L('Ajout…') : L('Donner l’accès')}</button>
+      <label className="gd-check"><input type="checkbox" checked={confirmMember} onChange={e => setConfirmMember(e.target.checked)} /><span>{L('Je confirme que cette personne travaille pour')} {organization} {L('et que ce compte lui est réservé.')}</span></label>
+      <div className="c5-actions"><button className="c5-btn" type="submit" disabled={busy}><UserPlus size={16} />{busy ? L('Envoi…') : L('Envoyer l’invitation')}</button></div>
     </form>
-    <p className="gd-note">{L('L’agent s’inscrit d’abord avec un compte réservé au guichet. Avec ce compte, il n’a accès qu’au guichet.')}</p>
     {error && <p role="alert" className="gd-error">{error}</p>}
-    {items === null ? <p role="status"><LoaderCircle className="animate-spin" size={18} /></p>
-      : items.length === 0 ? <section className="c5-panel"><p className="gd-note">{L('Aucun agent pour le moment.')}</p></section>
-      : <ul className="gd-list">{items.map(a => <li key={a.id} className="gd-item"><div><strong>{a.name}</strong><small>{a.email}{a.active ? '' : ` · ${L('Accès retiré le')} ${day(a.deactivatedAt)}`}</small></div>{a.active && <button type="button" className="c5-btn secondary small" onClick={() => void remove(a)}>{L('Retirer l’accès')}</button>}</li>)}</ul>}
+    {done && <p role="status" className="gd-ok"><Check size={16} />{done}</p>}
+    {items === null ? <p role="status"><LoaderCircle className="animate-spin" size={18} /></p> : <>
+      <AgentGroup title="Agents actifs" empty="Aucun agent actif pour le moment." items={active} render={a => <><div><strong>{a.name}</strong><small>{a.email} · {L('depuis le')} {day(a.acceptedAt ?? a.createdAt)} · {a.openDossiers} {L('dossier(s) en cours')}</small></div><button type="button" className="c5-btn secondary small" onClick={() => { setError(''); setDone(''); setRemoving(a); }}><UserMinus size={15} />{L('Retirer l’accès')}</button></>} />
+      {pending.length > 0 && <AgentGroup title="Invitations en attente" empty="" items={pending} render={a => <><div><strong>{a.name}</strong><small>{a.email} · {L('valable jusqu’au')} {day(a.inviteExpiresAt)}</small></div><button type="button" className="c5-btn secondary small" onClick={() => void cancel(a)}>{L('Annuler l’invitation')}</button></>} />}
+      {past.length > 0 && <details className="c5-panel"><summary className="c5-panel-title">{L('Anciens agents et invitations')} ({past.length})</summary>
+        <ul className="gd-list" style={{ marginTop: 10 }}>{past.map(a => <li key={a.id} className="gd-item"><div><strong>{a.name}</strong><small>{a.email} · {L(STATE_LABELS[a.state])}{a.removedAt ? ` ${L('le')} ${day(a.removedAt)}` : ''}{a.removedReason ? ` · ${reasonLabel(a.removedReason)}` : ''}</small></div></li>)}</ul>
+      </details>}
+      <details className="c5-panel"><summary className="c5-panel-title"><History size={16} /> {L('Journal des accès')} ({events.length})</summary>
+        {events.length === 0 ? <p className="gd-note" style={{ marginTop: 10 }}>{L('Rien pour le moment.')}</p>
+          : <ul className="gd-docs" style={{ marginTop: 10 }}>{events.map(ev => <li key={ev.id}><span><strong>{L(EVENT_LABELS[ev.action] ?? ev.action)}</strong> · {ev.agentName}{ev.reason ? ` · ${reasonLabel(ev.reason)}` : ''}{ev.action === 'REMOVED' ? ` · ${ev.reassigned} ${L('dossier(s) confié(s)')}` : ''}</span><small>{day(ev.createdAt)} · {L(ev.by === 'HEAD' ? 'par toi' : 'par l’agent')}</small></li>)}</ul>}
+      </details>
+    </>}
   </>;
+}
+
+function AgentGroup({ title, empty, items, render }: { title: string; empty: string; items: Agent[]; render: (a: Agent) => JSX.Element }) {
+  return <section style={{ display: 'grid', gap: 8 }}>
+    <h2 className="c5-panel-title">{L(title)} ({items.length})</h2>
+    {items.length === 0 ? <p className="gd-note">{L(empty)}</p> : <ul className="gd-list">{items.map(a => <li key={a.id} className="gd-item">{render(a)}</li>)}</ul>}
+  </section>;
+}
+
+function RemoveAgent({ agent, others, onBack, onDone }: { agent: Agent; others: Agent[]; onBack: () => void; onDone: (reassigned: number) => void }) {
+  const [reason, setReason] = useState('');
+  const [reassignTo, setReassignTo] = useState('HEAD');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const heir = reassignTo === 'HEAD' ? L('toi') : others.find(o => o.id === reassignTo)?.name ?? '';
+  async function submit(e: FormEvent) {
+    e.preventDefault(); setError('');
+    const err = deskRemovalError({ reason, reassignTo }, new Set(others.map(o => o.id)));
+    if (err) { setError(L(err)); return; }
+    setBusy(true);
+    try { const r = await request<{ reassigned: number }>(`/v2/desk/agents/${agent.id}/deactivate`, { method: 'POST', body: JSON.stringify({ reason, reassignTo }) }); onDone(r.reassigned); }
+    catch (x) { setError(message(x, 'Action impossible.')); setBusy(false); }
+  }
+  return <>
+    <button type="button" className="c5-btn secondary small" onClick={onBack}><ArrowLeft size={15} />{L('Retour aux agents')}</button>
+    <C5Head eyebrow={L('Mes agents')} title={`${L('Retirer l’accès de')} ${agent.name}`} sub={agent.email} />
+    <form className="c5-panel" style={{ display: 'grid', gap: 12 }} onSubmit={submit}>
+      <label className="c5-field">{L('Pourquoi retires-tu cet accès ?')}<select className="c5-input" value={reason} onChange={e => setReason(e.target.value)} required>
+        <option value="">{L('Choisis')}</option>{DESK_REMOVAL_REASONS.map(r => <option key={r.id} value={r.id}>{L(r.label)}</option>)}
+      </select></label>
+      <label className="c5-field">{L('Qui reprend ses dossiers en cours ?')}<select className="c5-input" value={reassignTo} onChange={e => setReassignTo(e.target.value)}>
+        <option value="HEAD">{L('Moi, le responsable')}</option>{others.map(o => <option key={o.id} value={o.id}>{o.name}</option>)}
+      </select></label>
+      <ul className="gd-docs">
+        <li><span>{L('Son accès au guichet s’arrête tout de suite.')}</span></li>
+        <li><span>{agent.openDossiers} {L('dossier(s) en cours passe(nt) à')} {heir}.</span></li>
+        <li><span>{L('Les dossiers déjà remis aux entrepreneurs ne changent pas.')}</span></li>
+        <li><span>{L('Le retrait est noté dans le journal des accès.')}</span></li>
+      </ul>
+      {error && <p role="alert" className="gd-error">{error}</p>}
+      <div className="c5-actions"><button className="c5-btn" type="submit" disabled={busy}><UserMinus size={16} />{busy ? L('Retrait…') : L('Retirer l’accès maintenant')}</button><button type="button" className="c5-btn secondary" onClick={onBack}>{L('Annuler')}</button></div>
+    </form>
+  </>;
+}
+
+/** Shown in the invited person's own space: they read the agent rules and accept or decline themselves. */
+export function DeskInvitation({ invite, onAccepted, onLater }: { invite: { id: string; organization: string; country: string; expiresAt: string }; onAccepted: () => void; onLater: () => void }) {
+  const [ok, setOk] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [declined, setDeclined] = useState(false);
+  async function act(action: 'accept' | 'decline') {
+    if (action === 'accept' && !ok) { setError(L('Lis et accepte les règles du guichet pour continuer.')); return; }
+    setBusy(true); setError('');
+    try { await request(`/v2/desk/invitations/${invite.id}/${action}`, { method: 'POST', body: JSON.stringify({ rulesAccepted: ok }) }); if (action === 'accept') onAccepted(); else setDeclined(true); }
+    catch (x) { setError(message(x, 'Action impossible.')); }
+    finally { setBusy(false); }
+  }
+  if (declined) return <section className="c5-panel"><p className="gd-ok"><Check size={16} />{L('Invitation refusée. Ton responsable est prévenu.')}</p></section>;
+  return <section className="c5-panel gd" aria-label={L('Invitation au guichet numérique')}>
+    <h2 className="c5-panel-title"><Users size={17} /> {invite.organization} {L('t’invite comme agent de son guichet numérique')}</h2>
+    <p className="gd-note">{countryName(invite.country)} · {L('Valable jusqu’au')} {day(invite.expiresAt)}</p>
+    <Rules items={DESK_AGENT_RULES} />
+    <label className="gd-check"><input type="checkbox" checked={ok} onChange={e => setOk(e.target.checked)} /><span>{L('J’ai lu ces règles et je les accepte.')}</span></label>
+    {error && <p role="alert" className="gd-error">{error}</p>}
+    <div className="c5-actions">
+      <button type="button" className="c5-btn" disabled={busy} onClick={() => void act('accept')}><Check size={16} />{L('Accepter et ouvrir le guichet')}</button>
+      <button type="button" className="c5-btn secondary" disabled={busy} onClick={() => void act('decline')}>{L('Refuser')}</button>
+      <button type="button" className="c5-btn secondary" disabled={busy} onClick={onLater}>{L('Plus tard')}</button>
+    </div>
+  </section>;
 }
