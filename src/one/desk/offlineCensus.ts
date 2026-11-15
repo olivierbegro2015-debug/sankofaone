@@ -8,7 +8,7 @@ const ID = /^[0-9a-f]{32}$/;
 
 export type CensusIdentityForm = { firstName: string; lastName: string; usualName: string; phone: string; regionLabel: string; city: string; commune: string; district: string; location: string; language: string; channel: string };
 export type CensusActivityForm = { trade: string; sector: string; startedOn: string; existing: boolean; workers: string; partners: string; revenueBand: string; hasRccm: boolean; hasDfe: boolean; otherProof: string; needsLicense: boolean; need: string };
-export type CensusConsentForm = { infoGiven: boolean; mandate: boolean; mandateReference: string; campaignId: string };
+export type CensusConsentForm = { infoGiven: boolean; mandate: boolean; mandateReference: string; campaignId: string; cohortId?: string };
 
 export type CensusDraftState = 'QUEUED' | 'SYNC_CHECK' | 'DUPLICATES' | 'UNKNOWN_RESULT' | 'REJECTED';
 export const CENSUS_DRAFT_LABELS: Record<CensusDraftState, string> = {
@@ -28,7 +28,7 @@ const ACTIVITY_TEXT_MAX = { trade: 400, sector: 30, startedOn: 7, workers: 6, pa
 const ACTIVITY_BOOL = ['existing', 'hasRccm', 'hasDfe', 'needsLicense'] as const;
 
 const s = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max) : '');
-type Keys = 'id' | 'userId' | 'deskKey' | 'savedAt' | 'updatedAt' | 'state' | 'message' | 'duplicates' | 'a' | 'b' | 'c' | 'infoGiven' | 'mandate' | 'mandateReference' | 'campaignId' | 'reference' | 'name' | 'commune' | 'status' | 'reasons' | 'hidden';
+type Keys = 'id' | 'userId' | 'deskKey' | 'savedAt' | 'updatedAt' | 'state' | 'message' | 'duplicates' | 'a' | 'b' | 'c' | 'infoGiven' | 'mandate' | 'mandateReference' | 'campaignId' | 'cohortId' | 'reference' | 'name' | 'commune' | 'status' | 'reasons' | 'hidden';
 type Loose = Partial<Record<Keys, unknown>> & Record<string, unknown>;
 const obj = (v: unknown): Loose => (v && typeof v === 'object' && !Array.isArray(v) ? v as Loose : {});
 
@@ -47,7 +47,7 @@ export function sanitizeCensusDraft(raw: unknown): CensusDraft | null {
     ...Object.fromEntries(Object.entries(ACTIVITY_TEXT_MAX).map(([k, max]) => [k, s(rb[k], max)])),
     ...Object.fromEntries(ACTIVITY_BOOL.map(k => [k, rb[k] === true])),
   } as CensusActivityForm;
-  const c: CensusConsentForm = { infoGiven: rc.infoGiven === true, mandate: rc.mandate === true, mandateReference: s(rc.mandateReference, 60), campaignId: s(rc.campaignId, 40) };
+  const c: CensusConsentForm = { infoGiven: rc.infoGiven === true, mandate: rc.mandate === true, mandateReference: s(rc.mandateReference, 60), campaignId: s(rc.campaignId, 40), ...(s(rc.cohortId, 40) ? { cohortId: s(rc.cohortId, 40) } : {}) };
   const state = (Object.keys(CENSUS_DRAFT_LABELS) as CensusDraftState[]).includes(o.state as CensusDraftState) ? o.state as CensusDraftState : 'QUEUED';
   const duplicates = Array.isArray(o.duplicates) ? o.duplicates.slice(0, 10).map(x => { const d = obj(x); return { id: s(d.id, 40), reference: s(d.reference, 40), name: s(d.name, 200), commune: s(d.commune, 120), status: s(d.status, 40), reasons: (Array.isArray(d.reasons) ? d.reasons : []).filter((r): r is 'PHONE' | 'NAME' => r === 'PHONE' || r === 'NAME'), hidden: typeof d.hidden === 'number' && d.hidden > 0 ? Math.min(10, Math.floor(d.hidden)) : undefined }; }).filter(d => d.id || d.hidden) : undefined;
   const at = (v: unknown) => (typeof v === 'string' && Number.isFinite(Date.parse(v)) ? v : new Date().toISOString());
@@ -59,7 +59,7 @@ export const censusActivity = (b: CensusActivityForm) => ({ ...b, workers: Numbe
 
 /** Corps envoyé au moteur, identique en ligne et depuis un brouillon. */
 export function censusBody(a: CensusIdentityForm, b: CensusActivityForm, c: CensusConsentForm, clientRequestId: string, confirmNotDuplicate: boolean) {
-  return { ...a, phone: a.phone.trim() || undefined, ...censusActivity(b), infoGiven: c.infoGiven, mandate: c.mandate, mandateReference: c.mandateReference, campaignId: c.campaignId || undefined, clientRequestId, confirmNotDuplicate };
+  return { ...a, phone: a.phone.trim() || undefined, ...censusActivity(b), infoGiven: c.infoGiven, mandate: c.mandate, mandateReference: c.mandateReference, campaignId: c.campaignId || undefined, cohortId: c.campaignId && c.cohortId ? c.cohortId : undefined, clientRequestId, confirmNotDuplicate };
 }
 
 export type CensusSendResult =

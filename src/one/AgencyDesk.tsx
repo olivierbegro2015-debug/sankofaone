@@ -34,7 +34,7 @@ export type Dossier = {
   paidAmount: number | null; paidAt: string | null; receiptReference: string | null; signedScanDocumentId: string | null; signedScanAt: string | null;
   handoverExpiresAt: string | null; claimedAt: string | null; createdAt: string;
 };
-type Agent = { id: string; name: string; email: string; role: InstitutionRole; unitId: string | null; status: DeskAgentStatus; invitedAt: string | null; inviteExpiresAt: string | null; acceptedAt: string | null; createdAt: string; removedAt: string | null; removedReason: string | null; openDossiers: number };
+type Agent = { id: string; name: string; email: string; role: InstitutionRole; unitId: string | null; teamId?: string | null; status: DeskAgentStatus; invitedAt: string | null; inviteExpiresAt: string | null; acceptedAt: string | null; createdAt: string; removedAt: string | null; removedReason: string | null; openDossiers: number };
 type AgentEvent = { id: string; agentName: string; action: string; reason: string | null; reassigned: number; by: 'HEAD' | 'AGENT'; createdAt: string; details?: { role?: string; from?: string } | null };
 type EventPage = { page: number; pageSize: number; total: number; items: AgentEvent[] };
 type Tab = 'dashboard' | 'dossiers' | 'new' | 'import' | 'organization' | 'tariffs' | 'agents' | 'convention' | 'offline';
@@ -102,10 +102,10 @@ export function AgencyDeskApp({ session, lang, setLang, onLogout, demo }: { sess
       {offline && kept > 0 && tab !== 'offline' && !openId && <p role="status" className="gd-ok gd-kept"><CloudUpload size={16} />{kept} {L('recensement(s) gardé(s) sur ce téléphone, pas encore envoyé(s).')} <button type="button" className="c5-btn secondary small" onClick={() => goTab('offline')}>{L('Voir et envoyer')}</button></p>}
       {!profile ? !error && <p role="status"><LoaderCircle className="animate-spin" size={18} /> {L('Chargement du guichet…')}</p>
         : openId ? <DeskCensusDetail key={openId} id={openId} organization={profile.desk.organization} lang={lang} onBack={() => setOpenId(null)} />
-        : tab === 'new' && can('census.create') ? <DeskCensusForm key={formKey} country={country} organization={profile.desk.organization} agentName={profile.desk.name} campaigns={units.filter(u => u.kind === 'CAMPAIGN' && u.active)} onDone={() => goTab('dossiers')} onAgain={() => { setDraft(null); setFormKey(k => k + 1); }} onOpen={openCensus} offline={offline} draft={draft} />
+        : tab === 'new' && can('census.create') ? <DeskCensusForm key={formKey} country={country} organization={profile.desk.organization} agentName={profile.desk.name} cohorts={units.filter(u => u.kind === 'COHORT' && u.active)} campaigns={units.filter(u => u.kind === 'CAMPAIGN' && u.active)} onDone={() => goTab('dossiers')} onAgain={() => { setDraft(null); setFormKey(k => k + 1); }} onOpen={openCensus} offline={offline} draft={draft} />
         : tab === 'offline' && offline ? <DeskOfflineDrafts userId={userId} deskKey={deskKey} onResume={resume} onOpen={openCensus} />
         : tab === 'dashboard' && can('stats.view') ? <DeskDashboard profile={profile} units={units} />
-        : tab === 'import' && can('census.create') && can('dossier.assign') ? <DeskImport campaigns={units.filter(u => u.kind === 'CAMPAIGN' && u.active)} />
+        : tab === 'import' && can('census.create') && can('dossier.assign') ? <DeskImport campaigns={units.filter(u => u.kind === 'CAMPAIGN' && u.active)} cohorts={units.filter(u => u.kind === 'COHORT' && u.active)} />
         : tab === 'organization' ? <DeskOrganization profile={profile} units={units} onChanged={loadUnits} />
         : tab === 'tariffs' ? <DeskTariffs organization={profile.desk.organization} />
         : tab === 'agents' && head ? <Agents organization={profile.desk.organization} units={units} />
@@ -273,7 +273,7 @@ function Agents({ organization, units }: { organization: string; units: UnitRow[
 
 function RolePicker({ role, unitId, units, onRole, onUnit }: { role: InstitutionRole; unitId: string; units: UnitRow[]; onRole: (r: InstitutionRole) => void; onUnit: (id: string) => void }) {
   const need = ROLE_UNIT[role];
-  const options = units.filter(u => u.active && (need === 'SITE' ? u.kind === 'SITE' : need === 'REGION' ? u.kind === 'REGION' : u.kind !== 'CAMPAIGN'));
+  const options = units.filter(u => u.active && (need === 'SITE' ? u.kind === 'SITE' : need === 'REGION' ? u.kind === 'REGION' : u.kind === 'REGION' || u.kind === 'SITE'));
   return <div className="gd-grid">
     <label className="c5-field">{L('Rôle')}<select className="c5-input" value={role} onChange={e => { onRole(e.target.value as InstitutionRole); onUnit(''); }}>{DESK_ROLES.map(r => <option key={r} value={r}>{L(ROLE_LABELS[r])}</option>)}</select><small className="gd-note">{L(ROLE_HINTS[role])}</small></label>
     {need !== 'NONE' && <label className="c5-field">{L(need === 'REGION' ? 'Sa région' : need === 'SITE' ? 'Son site' : need === 'REGION_OR_SITE' ? 'Sa région ou son site' : 'Rattaché à (facultatif)')}<select className="c5-input" value={unitId} onChange={e => onUnit(e.target.value)}><option value="">{L(need === 'OPTIONAL' ? 'Tout le guichet' : 'Choisis')}</option>{options.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</select>{need !== 'OPTIONAL' && options.length === 0 && <small className="gd-note">{L('Crée d’abord une région ou un site dans « Organisation ».')}</small>}</label>}
