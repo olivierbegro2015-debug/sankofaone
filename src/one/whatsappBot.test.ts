@@ -3,13 +3,13 @@ import { INITIAL_STATE, botTurn, menuText } from './whatsappBot';
 
 describe('WhatsApp formalisation path (V5.1 § 9)', () => {
   it('offers the three intentions in the menu', () => {
-    expect(menuText()).toContain('1 · Formaliser mon activité');
+    expect(menuText()).toContain('1 · Créer mon entreprise');
     expect(menuText()).toContain('2 · Suivre mon dossier');
     expect(menuText()).toContain('3 · Parler à un conseiller');
   });
-  it('asks « Exerces-tu déjà cette activité ? » before the five questions, then the country', () => {
+  it('asks « Travailles-tu déjà ? » before the five questions, then the country', () => {
     const t1 = botTurn(INITIAL_STATE, '1');
-    expect(t1.replies[0]).toContain('Exerces-tu déjà cette activité ?');
+    expect(t1.replies[0]).toContain('Travailles-tu déjà ?');
     const t2 = botTurn(t1.state, '1');
     expect(t2.state.answers['intent']).toBe('ALREADY_OPERATING');
     expect(t2.replies[0]).toContain('Question 1/5');

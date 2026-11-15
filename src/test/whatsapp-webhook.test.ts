@@ -120,7 +120,7 @@ describe('POST notifications', () => {
     expect((await post(body, sign(body))).status).toBe(200);
     const replies = graphCalls.filter(c => c.body.type === 'text');
     expect(replies).toHaveLength(1);
-    expect(String((replies[0]!.body.text as Row).body)).toContain('1 · Formaliser mon activité');
+    expect(String((replies[0]!.body.text as Row).body)).toContain('1 · Créer mon entreprise');
     expect(graphCalls.filter(c => c.body.status === 'read' && c.body.message_id === 'wamid.B')).toHaveLength(1);
     expect(rowsOf('whatsapp_events').filter(e => e.kind === 'message')).toHaveLength(1);
     expect(rowsOf('whatsapp_events')[0]!.outcome).toBe('replied');
