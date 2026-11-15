@@ -42,8 +42,9 @@ const PROFILES = [
 ] as const;
 
 /** V6.2 : partner categories (cahier V6.1). The formalization agency shown depends on the country (GUDE-PME in Côte d'Ivoire only). */
-const familiesFor = (country: string) => [
-  { title: 'Institutionnel', keys: ['administration', 'fenacci', 'ucci'] },
+const familiesFor = (country: string): { title: string; keys: string[] }[] => [
+  // FENACCI and UCCI are Ivorian organisations: listed on the Côte d'Ivoire page only.
+  { title: 'Institutionnel', keys: country.toUpperCase() === 'CI' ? ['administration', 'fenacci', 'ucci'] : ['administration'] },
   { title: 'Formalisation', keys: [deskAgency(country)] },
   { title: 'Juridique', keys: ['notaire', 'avocat', 'conseiller_juridique', 'commissaire_justice'] },
   { title: 'Comptable', keys: ['expert_comptable', 'cabinet_gestion'] },
@@ -171,7 +172,7 @@ function Partners() {
 
         : step === 1 ? <>
           <p className="c5-note">{L('Choisis ta profession.')}</p>
-          <div className="pg-opts">{AGENCY_PROFESSIONS.includes(d.profession) && <button type="button" className="c5-opt" aria-pressed><Landmark size={20} /><span>{L(PROFESSION_LABELS[d.profession]!)}<small>{L('Guichet numérique')}</small></span></button>}{PROFILES.map(p => <button key={p.key} type="button" className="c5-opt" aria-pressed={d.profession === p.key} onClick={() => { setD(x => ({ ...x, profession: p.key })); setErrors([]); }}><p.icon size={20} /><span>{L(PROFESSION_LABELS[p.key]!)}<small>{L(p.role)}</small></span></button>)}</div>
+          <div className="pg-opts">{AGENCY_PROFESSIONS.includes(d.profession) && <button type="button" className="c5-opt" aria-pressed><Landmark size={20} /><span>{L(PROFESSION_LABELS[d.profession]!)}<small>{L('Guichet numérique')}</small></span></button>}{PROFILES.filter(p => !AGENCY_PROFESSIONS.includes(p.key)).map(p => <button key={p.key} type="button" className="c5-opt" aria-pressed={d.profession === p.key} onClick={() => { setD(x => ({ ...x, profession: p.key })); setErrors([]); }}><p.icon size={20} /><span>{L(PROFESSION_LABELS[p.key]!)}<small>{L(p.role)}</small></span></button>)}</div>
           <Errors list={errors} />
           <div className="c5-actions"><button className="c5-btn" onClick={() => next('profession')}>{L('Continuer')} →</button></div>
         </>
