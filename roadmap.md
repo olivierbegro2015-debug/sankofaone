@@ -20,6 +20,7 @@ Ensuite :
 - [x] Pays sans création d’entreprise en ligne identifiés (9 sans, 30 en partie) + page « Guichet numérique » + partenaire « Administration publique » avec convention — 15 nov.
 - [ ] Guichet numérique : première convention avec un État — attend Olivier et une administration
 - [x] Guichet numérique : espace des agents de l’État prêt (dossiers reçus, complément, proposition, validation à deux et délivrance par l’administration seule) — 15 nov. ; à essayer en vrai avec la première administration
+- [ ] Gérer, Sécuriser, Développer : accès réservé aux abonnés (en plus de l’inscription ou de la connexion) — demande du 15 nov.
 - [ ] Académie Sankofa (vidéos courtes en langues locales)
 - [ ] Djeli à la voix en langues locales — attend des voix natives avec droits
 - [ ] Tout depuis WhatsApp — attend la connexion WhatsApp Business
