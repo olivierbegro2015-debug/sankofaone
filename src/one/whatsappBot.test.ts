@@ -7,9 +7,9 @@ describe('WhatsApp formalisation path (V5.1 § 9)', () => {
     expect(menuText()).toContain('2 · Suivre mon dossier');
     expect(menuText()).toContain('3 · Parler à un conseiller');
   });
-  it('asks « Travailles-tu déjà ? » before the five questions, then the country', () => {
+  it('asks « As-tu déjà une activité ? » before the five questions, then the country', () => {
     const t1 = botTurn(INITIAL_STATE, '1');
-    expect(t1.replies[0]).toContain('Travailles-tu déjà ?');
+    expect(t1.replies[0]).toContain('As-tu déjà une activité ?');
     const t2 = botTurn(t1.state, '1');
     expect(t2.state.answers['intent']).toBe('ALREADY_OPERATING');
     expect(t2.replies[0]).toContain('Question 1/5');

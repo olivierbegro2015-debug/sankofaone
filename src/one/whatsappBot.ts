@@ -62,7 +62,7 @@ function questionText(index: number): string {
 
 /** V5.1 § 9 — after « Formaliser », the same situation question as the web diagnostic. */
 export const INTENT_ANSWERS = ['ALREADY_OPERATING', 'NEW_ACTIVITY', 'ALREADY_REGISTERED'] as const;
-export const intentQuestion = () => ['Travailles-tu déjà ?', '1 · Oui, je travaille déjà', '2 · Non, je veux créer mon entreprise', '3 · Mon entreprise est déjà créée'].join('\n');
+export const intentQuestion = () => ['As-tu déjà une activité ?', '1 · Oui, j’ai une activité', '2 · Non, je veux créer mon entreprise', '3 · Mon entreprise est déjà créée'].join('\n');
 
 const countryQuestion = () => 'Question 1/5 — Dans quel pays veux-tu créer ton entreprise ? Écris son nom (ex. Sénégal) ou son code (ex. SN).';
 

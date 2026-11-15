@@ -1,5 +1,6 @@
 // V3.1 visual layer (infographie « Cahier de charges additionnel V3.1 ») over the V5 screens.
 // Presentation only: every action still goes through the existing V5 flows and server checks.
+import '@/one/v5/plainTerms';
 import type { ReactNode } from 'react';
 import { ArrowRight, Award, Trophy, BadgeCheck, Building2, Check, Globe2, IdCard, Layers, LineChart, Monitor, PenLine, Rocket, Route, ShieldCheck, Smartphone, Store, Target, TrendingUp, Users, MessageCircle } from 'lucide-react';
 import heroImage from '@/assets/v5-hero-entrepreneure.webp';
@@ -112,7 +113,7 @@ export function PlatformsPanel() {
 export function AudienceBand() {
   const items: [Icon, string][] = [[Users, 'Pour les entrepreneurs du secteur informel'], [Store, 'Pour les TPE, PME et start-up'], [Building2, 'Pour les OSC et associations'], [Globe2, 'Dans les 54 pays africains']];
   return <section className="v31-audience" aria-label={L('Pour qui ?')}>
-    <p><strong>Sankofa One</strong> · {L('La LegalTech africaine de formalisation et de croissance des entrepreneurs')}</p>
+    <p><strong>Sankofa One</strong> · {L('L’appli africaine pour créer et faire grandir ton entreprise')}</p>
     <ul>{items.map(([I, t]) => <li key={t}><span><I size={18} /></span>{L(t)}</li>)}</ul>
   </section>;
 }

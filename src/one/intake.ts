@@ -9,7 +9,7 @@ export type SinceBucket = 'LT1Y' | '1TO3Y' | 'GT3Y' | 'NO_ANSWER';
 export type Channel = 'web' | 'mobile' | 'whatsapp' | 'partner';
 
 export const INTENTS: { id: Intent; title: string; text: string }[] = [
-  { id: 'ALREADY_OPERATING', title: 'Je travaille déjà et je veux créer mon entreprise', text: 'Boutique, atelier, service : tu travailles déjà.' },
+  { id: 'ALREADY_OPERATING', title: 'J’ai une activité et je veux créer mon entreprise', text: 'Boutique, atelier, service : tu as déjà une activité.' },
   { id: 'NEW_ACTIVITY', title: 'Je veux créer mon entreprise', text: 'Tu as un projet ou tu démarres.' },
   { id: 'ALREADY_REGISTERED', title: 'Mon entreprise est déjà créée', text: 'Ajoute-la pour bien la gérer et la faire grandir.' },
 ];

@@ -1,4 +1,5 @@
 // Fingerprint / face sign-in screens: the sign-in button (Welcome) and the « Mon compte » card.
+import '@/one/v5/plainTerms';
 import { useEffect, useState } from 'react';
 import { Fingerprint, ShieldCheck, Trash2 } from 'lucide-react';
 import { browserSupportsWebAuthn, startAuthentication, startRegistration } from '@simplewebauthn/browser';
@@ -82,7 +83,7 @@ export function PasskeyCard() {
   const here = status?.passkeys.some(isHere) ?? false;
   return <div className="aux-panel aux-padded c5-passkey-card">
     <div className="aux-section-title"><Fingerprint size={20} /><h3>{L('Connexion par empreinte ou visage')}</h3></div>
-    <p className="aux-body-copy">{L('Plus besoin de mot de passe : ton téléphone reconnaît ton empreinte ou ton visage. Ils restent dans ton téléphone, Sankofa One ne les reçoit jamais.')}</p>
+    <p className="aux-body-copy">{L('Plus besoin de mot de passe : ton téléphone te reconnaît. Ton empreinte reste dans ton téléphone.')}</p>
     {notice && <p className="c5-note ok" role="status"><ShieldCheck size={14} /> {notice}</p>}
     {error && <p className="c5-note warn" role="alert">{error}</p>}
     {!status ? <p className="c5-note">{L('Chargement…')}</p> : <>
@@ -93,8 +94,8 @@ export function PasskeyCard() {
           <button type="button" className="c5-link-inline" disabled={busy} onClick={() => void remove(p.id)} aria-label={L('Retirer cet appareil')}><Trash2 size={15} /> {L('Retirer')}</button>
         </li>)}
       </ul>}
-      {!supported ? <p className="c5-note warn">{L('Ce navigateur ne permet pas la connexion par empreinte. Essaie avec Chrome ou Safari à jour.')}</p>
-        : !status.siteSupported ? <p className="c5-note warn">{L('La connexion par empreinte n’est pas disponible sur cette adresse.')}</p>
+      {!supported ? <p className="c5-note warn">{L('Ce navigateur ne peut pas utiliser l’empreinte. Essaie Chrome ou Safari.')}</p>
+        : !status.siteSupported ? <p className="c5-note warn">{L('L’empreinte ne marche pas sur cette adresse.')}</p>
         : !here && status.passkeys.length < status.max && <button type="button" className="c5-btn c5-btn-passkey" disabled={busy} onClick={() => void add()}><Fingerprint size={17} /> {busy ? L('Vérification…') : L('Activer sur cet appareil')}</button>}
     </>}
   </div>;

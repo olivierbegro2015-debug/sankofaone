@@ -113,7 +113,7 @@ function Simulator() {
       <C5Head eyebrow={L('Test rapide · sans compte')} title={L('Aujourd’hui, tu veux…')} sub={L('Choisis ta situation. Pas besoin de papiers ni de payer.')} />
       <section className="c5-panel"><div className="c5-opts c5-intents">{INTENTS.map(i => <button type="button" key={i.id} className={`c5-opt ${intent === i.id ? 'active' : ''}`} onClick={() => chooseIntent(i.id)}><span>{L(i.title)}<small>{L(i.text)}</small></span></button>)}</div></section>
     </> : stage === 'since' || stage === 'partial' ? <>
-      <C5Head eyebrow={`${L('J’exerce déjà')} · ${stage === 'since' ? 1 : 2}/2 · ${L('facultatif')}`} title={L(stage === 'since' ? 'Tu exerces déjà depuis ?' : 'As-tu déjà un document officiel ?')} sub={L('Ta réponse nous aide à préparer ton dossier.')} />
+      <C5Head eyebrow={`${L('J’ai une activité')} · ${stage === 'since' ? 1 : 2}/2 · ${L('facultatif')}`} title={L(stage === 'since' ? 'Depuis quand as-tu ton activité ?' : 'As-tu déjà un document officiel ?')} sub={L('Ta réponse nous aide à préparer ton dossier.')} />
       <section className="c5-panel" aria-live="polite">
         <div className="c5-opts">{(stage === 'since' ? SINCE_OPTIONS : PARTIAL_OPTIONS).map(([code, label]) => <button type="button" className="c5-opt" key={code} onClick={() => { if (stage === 'since') { updateIntake({ since: code as never }); setStage('partial'); } else { updateIntake({ partial: code as never }); setStage('questions'); track('diagnostic_started'); } }}>{L(label)}</button>)}</div>
         <div className="c5-actions"><button className="c5-btn secondary small" onClick={() => setStage(stage === 'since' ? 'intent' : 'since')}><ArrowLeft size={15} />{w.prev}</button><button className="c5-btn secondary small" onClick={() => { if (stage === 'since') setStage('partial'); else { setStage('questions'); track('diagnostic_started'); } }}>{L('Passer')}</button></div>
@@ -162,7 +162,7 @@ function Simulator() {
         <aside className="c5-panel sim-fees">
           {(intent === 'ALREADY_OPERATING' || w.frNote) && <div className="sim-before">
             <h2 className="c5-panel-title">{L('Avant de continuer')}</h2>
-            {intent === 'ALREADY_OPERATING' && <p className="sim-small">{L('Tu travailles déjà : ce test t’aide à déclarer ton activité. Ce n’est pas une décision officielle.')}</p>}
+            {intent === 'ALREADY_OPERATING' && <p className="sim-small">{L('Tu as déjà une activité : ce test t’aide à créer ton entreprise. Ce n’est pas une décision officielle.')}</p>}
             {w.frNote && <p className="sim-small">{w.frNote}</p>}
           </div>}
           {est && <>
