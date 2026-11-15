@@ -11,7 +11,7 @@ import { PartnerContractCard } from './PartnerContractCard';
 import { PROFESSION_LABELS } from './partnerProfessions';
 import { countryName } from './countries';
 import { DESK_AGENT_RULES, DESK_HEAD_RULES, DESK_MAX_AGENTS, DESK_REMOVAL_REASONS, deskAgentState, deskHasMore, deskInviteError, deskRemovalError, type DeskAgentState, type DeskAgentStatus, type DeskStage } from './agencyDesk';
-import { DESK_ROLES, ROLE_HINTS, ROLE_LABELS, ROLE_UNIT, roleUnitError, type DeskAction, type InstitutionRole } from './desk/roles';
+import { DESK_ROLES, ROLE_HINTS, ROLE_LABELS, ROLE_UNIT, roleUnitError, teamError, type DeskAction, type InstitutionRole } from './desk/roles';
 import type { DeskProfile, UnitRow } from './desk/types';
 import { DeskCensusForm } from './desk/DeskCensusForm';
 import { DeskCensusList } from './desk/DeskCensusList';
@@ -192,7 +192,7 @@ function Rules({ items }: { items: readonly string[] }) {
 }
 
 const STATE_LABELS: Record<DeskAgentState, string> = { PENDING: 'Invitation en attente', EXPIRED: 'Invitation expirée', ACTIVE: 'Accès actif', REMOVED: 'Accès retiré', DECLINED: 'Invitation refusée', CANCELLED: 'Invitation annulée' };
-const EVENT_LABELS: Record<string, string> = { INVITED: 'Invitation envoyée', ACCEPTED: 'Invitation acceptée', DECLINED: 'Invitation refusée', CANCELLED: 'Invitation annulée', REMOVED: 'Accès retiré', ROLE_CHANGED: 'Rôle changé' };
+const EVENT_LABELS: Record<string, string> = { INVITED: 'Invitation envoyée', ACCEPTED: 'Invitation acceptée', DECLINED: 'Invitation refusée', CANCELLED: 'Invitation annulée', REMOVED: 'Accès retiré', ROLE_CHANGED: 'Rôle changé', TEAM_CHANGED: 'Équipe changée' };
 const reasonLabel = (id: string | null) => L(DESK_REMOVAL_REASONS.find(r => r.id === id)?.label ?? '');
 
 function Agents({ organization, units }: { organization: string; units: UnitRow[] }) {
@@ -257,7 +257,7 @@ function Agents({ organization, units }: { organization: string; units: UnitRow[
     {error && <p role="alert" className="gd-error">{error}</p>}
     {done && <p role="status" className="gd-ok"><Check size={16} />{done}</p>}
     {items === null ? <p role="status"><LoaderCircle className="animate-spin" size={18} /></p> : <>
-      <AgentGroup title="Agents actifs" empty="Aucun agent actif pour le moment." items={active} render={a => <><div><strong>{a.name}</strong><small>{L(ROLE_LABELS[a.role] ?? a.role)}{unitOf(a.unitId) ? ` · ${unitOf(a.unitId)!.name}` : ''} · {a.email} · {L('depuis le')} {day(a.acceptedAt ?? a.createdAt)} · {a.openDossiers} {L('dossier(s) en cours')}</small></div><span className="c5-actions"><button type="button" className="c5-btn secondary small" onClick={() => { setError(''); setDone(''); setEditing(a); }}><UserCog size={15} />{L('Changer le rôle')}</button><button type="button" className="c5-btn secondary small" onClick={() => { setError(''); setDone(''); setRemoving(a); }}><UserMinus size={15} />{L('Retirer l’accès')}</button></span></>} />
+      <AgentGroup title="Agents actifs" empty="Aucun agent actif pour le moment." items={active} render={a => <><div><strong>{a.name}</strong><small>{L(ROLE_LABELS[a.role] ?? a.role)}{unitOf(a.unitId) ? ` · ${unitOf(a.unitId)!.name}` : ''} · {a.email} · {L('depuis le')} {day(a.acceptedAt ?? a.createdAt)} · {a.openDossiers} {L('dossier(s) en cours')}</small></div><span className="c5-actions">{units.some(u => u.kind === 'TEAM' && u.active) && <TeamPicker agent={a} units={units} onDone={msg => { setError(''); setDone(msg); load(); }} onError={setError} />}<button type="button" className="c5-btn secondary small" onClick={() => { setError(''); setDone(''); setEditing(a); }}><UserCog size={15} />{L('Changer le rôle')}</button><button type="button" className="c5-btn secondary small" onClick={() => { setError(''); setDone(''); setRemoving(a); }}><UserMinus size={15} />{L('Retirer l’accès')}</button></span></>} />
       {pending.length > 0 && <AgentGroup title="Invitations en attente" empty="" items={pending} render={a => <><div><strong>{a.name}</strong><small>{L(ROLE_LABELS[a.role] ?? a.role)} · {a.email} · {L('valable jusqu’au')} {day(a.inviteExpiresAt)}</small></div><button type="button" className="c5-btn secondary small" onClick={() => void cancel(a)}>{L('Annuler l’invitation')}</button></>} />}
       {past.length > 0 && <details className="c5-panel"><summary className="c5-panel-title">{L('Anciens agents et invitations')} ({past.length})</summary>
         <ul className="gd-list" style={{ marginTop: 10 }}>{past.map(a => <li key={a.id} className="gd-item"><div><strong>{a.name}</strong><small>{a.email} · {L(STATE_LABELS[a.state])}{a.removedAt ? ` ${L('le')} ${day(a.removedAt)}` : ''}{a.removedReason ? ` · ${reasonLabel(a.removedReason)}` : ''}</small></div></li>)}</ul>
@@ -269,6 +269,20 @@ function Agents({ organization, units }: { organization: string; units: UnitRow[
       </details>
     </>}
   </>;
+}
+
+/** Équipe d'un agent actif : organise le travail et les chiffres, ne change pas ce qu'il voit (journalisé). */
+function TeamPicker({ agent, units, onDone, onError }: { agent: Agent; units: UnitRow[]; onDone: (msg: string) => void; onError: (msg: string) => void }) {
+  const [busy, setBusy] = useState(false);
+  const unit = units.find(u => u.id === agent.unitId) ?? null;
+  const teams = units.filter(u => u.kind === 'TEAM' && (u.active || u.id === agent.teamId) && (u.id === agent.teamId || !teamError(u, unit, units)));
+  async function change(teamId: string) {
+    setBusy(true);
+    try { await request(`/v2/desk/agents/${agent.id}/team`, { method: 'POST', body: JSON.stringify({ teamId: teamId || null }) }); onDone(L('Équipe enregistrée.')); }
+    catch (x) { onError(message(x, 'Action impossible.')); }
+    finally { setBusy(false); }
+  }
+  return <label className="gd-team"><span className="sr-only">{L('Équipe de')} {agent.name}</span><select className="c5-input" value={agent.teamId ?? ''} disabled={busy} onChange={e => void change(e.target.value)} aria-label={`${L('Équipe de')} ${agent.name}`}><option value="">{L('Sans équipe')}</option>{teams.map(t => <option key={t.id} value={t.id}>{t.name}{!t.active ? ` (${L('archivée')})` : ''}</option>)}</select></label>;
 }
 
 function RolePicker({ role, unitId, units, onRole, onUnit }: { role: InstitutionRole; unitId: string; units: UnitRow[]; onRole: (r: InstitutionRole) => void; onUnit: (id: string) => void }) {

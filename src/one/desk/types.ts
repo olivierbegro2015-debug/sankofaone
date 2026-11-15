@@ -8,10 +8,10 @@ import type { FollowupItem, Risk } from './followup';
 
 export type DeskProfile = { role: InstitutionRole; roleLabel: string; isHead: boolean; unit: Unit | null; actions: DeskAction[]; scope: 'ALL' | 'REGION' | 'SITE' | 'OWN'; desk: { organization: string; country: string; profession: string; name: string } };
 export type UnitRow = Unit & { details: CampaignDetails; createdAt: string };
-export type MemberRow = { userId: string; name: string; role: InstitutionRole; unitId: string | null; roleLabel: string; canHold: boolean };
+export type MemberRow = { userId: string; name: string; role: InstitutionRole; unitId: string | null; teamId?: string | null; roleLabel: string; canHold: boolean };
 export type CensusItem = {
   id: string; reference: string; name: string; usualName: string; commune: string; city: string; sector: string; trade: string; status: FlowStatus; statusAt: string;
-  abandoned: boolean; duplicateOf: string | null; duplicateSuspects: number; agentName: string; mine: boolean; regionId: string | null; siteId: string | null; campaignId: string | null; createdAt: string; late: boolean; risks: Risk[];
+  abandoned: boolean; duplicateOf: string | null; duplicateSuspects: number; agentName: string; mine: boolean; regionId: string | null; siteId: string | null; campaignId: string | null; cohortId?: string | null; createdAt: string; late: boolean; risks: Risk[];
 };
 export type CensusPage = { page: number; pageSize: number; total: number; counters: Record<string, number>; items: CensusItem[] };
 /** `hidden` : doublons possibles hors du périmètre de l'agent (aucun détail transmis). */
