@@ -36,6 +36,9 @@ export type PassportView = {
   registered: boolean;
   items: { id: PassportSection; label: string; level: TrustLevel }[];
   officialId: string | null;
+  officialDate: string | null;
+  /** Proof recorded automatically and not yet re-checked by the team. */
+  pendingRecheck: boolean;
   version: string;
 };
 /** What the recipient sees: only the chosen parts; the number appears only after the official proof is recorded. */
@@ -44,6 +47,7 @@ export function buildPassport(business: PassportView['business'], records: Recor
   const registered = activityStatus(records) === 'REGISTERED';
   const items = trustPassport(records, documents).filter(i => chosen.has(i.id)).map(i => ({ id: i.id as PassportSection, label: i.label, level: i.level }));
   const proof = records.filter(r => r.kind === 'formalizations' && r.status === 'OFFICIAL_PROOF_RECORDED').sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
-  const officialId = chosen.has('official') && proof && typeof proof.data['officialId'] === 'string' && proof.data['officialId'].trim() ? String(proof.data['officialId']).trim().slice(0, 60) : null;
-  return { business, registered, items, officialId, version: PASSPORT_VERSION };
+  const ref = chosen.has('official') && proof ? String(proof.data['officialReference'] ?? '').trim().slice(0, 80) : '';
+  const date = ref ? String(proof!.data['officialDate'] ?? '').slice(0, 10) : '';
+  return { business, registered, items, officialId: ref || null, officialDate: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : null, pendingRecheck: Boolean(proof && proof.data['proofSpotCheck'] === 'PENDING'), version: PASSPORT_VERSION };
 }
