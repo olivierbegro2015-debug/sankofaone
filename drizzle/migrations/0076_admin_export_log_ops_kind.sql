@@ -1,0 +1,2 @@
+ALTER TABLE public.admin_export_log DROP CONSTRAINT IF EXISTS admin_export_log_kind_check;
+ALTER TABLE public.admin_export_log ADD CONSTRAINT admin_export_log_kind_check CHECK (kind = ANY (ARRAY['funnel'::text, 'matrix'::text, 'ops'::text]));
