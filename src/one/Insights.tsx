@@ -112,7 +112,7 @@ function ReceivablesCard({ workspace }: { workspace: Workspace }) {
 function Remind({ item, business }: { item: Receivable; business: string }) {
   const text = reminderText(L(REMINDER), { client: item.client, title: item.title, amount: `${fmt(item.amount)} FCFA`, business });
   const links = reminderLinks(item, text, `${L('Rappel de facture')} · ${item.title}`);
-  return <span className="ins-remind"><a href={links.whatsapp} target="_blank" rel="noopener noreferrer">{L('Relancer sur WhatsApp')}</a>{links.email && <a href={links.email}>{L('Par e-mail')}</a>}</span>;
+  return <div className="ins-remind"><a href={links.whatsapp} target="_blank" rel="noopener noreferrer">{L('Relancer sur WhatsApp')}</a>{links.email && <a href={links.email}>{L('Par e-mail')}</a>}</div>;
 }
 const REMINDER = 'Bonjour {client}, petit rappel : la facture « {title} » de {amount} n’est pas encore payée. Merci de la régler dès que possible. {business}';
 
