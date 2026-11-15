@@ -680,3 +680,6 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] « Devenir partenaire » ne s'ouvre plus : corriger
 - [x] Retirer « Je crée mon entreprise » du guichet numérique
 - [x] Tester toutes les pages une par une et corriger les erreurs
+
+## 15 novembre (14 h 28) — Test de la création de compte
+- [x] Mode test de la création d'un compte (aucun compte, aucun e-mail), relié au test des agences, puis testé

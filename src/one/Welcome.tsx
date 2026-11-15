@@ -7,7 +7,7 @@ import { DIGITAL_LABEL, SANKOFA_ROLE, digitalDesk } from './digitalDesk';
 import './v5/digitalTerms';
 import { useEffect, useState, type ComponentType, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from '@tanstack/react-router';
-import { ArrowRight, Check, MessageCircle, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Check, FlaskConical, MessageCircle, ShieldCheck } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import './one.css';
 import './africa.css';
@@ -22,7 +22,9 @@ import { SiteFooter } from './SiteFooter';
 import { UI_LANGS, isUiLang, officialUiLang } from './i18n';
 import { useUiLang } from './useUiLang';
 import { rememberReferralFromUrl } from './ReferralCard';
-import { signupSchema } from './signup';
+import { signupSchema, TEST_SIGNUP } from './signup';
+import { request } from './api';
+import './testModeTerms';
 import { CountrySelect } from './CountrySelect';
 import { COUNTRY_LANGUAGES, languageName } from './simulator';
 import { currencyName, FIXED_PEGS_PER_EUR, localTariff, type Rates } from './countryPresentation';
@@ -96,6 +98,8 @@ export function Welcome({ country }: { country?: string } = {}) {
     const q = new URLSearchParams(window.location.search); const m = q.get('mode');
     if (m !== 'signup' && m !== 'otp' && m !== 'signin') return;
     setMode(m); setView('login');
+    // Account-creation test mode (team only, checked by the server): the signed-in tester stays on the form.
+    if (m === 'signup' && q.get('test') === '1') { setTestMode(true); return; }
     rememberNext(q.get('next'));
     // Already signed in (e.g. a legal form chosen in Créer): straight to the Créer space, never back to the country page.
     void supabase.auth.getSession().then(({ data }) => { if (data.session) window.location.href = (isSafeNext(q.get('next')) ? q.get('next') : '') || createQuery(q) || (sessionStorage.getItem(SECTION_KEY) ? '/' : '/#create'); });
@@ -111,6 +115,13 @@ export function Welcome({ country }: { country?: string } = {}) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
+  const [testMode, setTestMode] = useState(false);
+  const [testRun, setTestRun] = useState<{ profile: { name: string; email: string } } | null>(null);
+  /** Where the confirmation link would lead, with the test mode carried on (the journey's own test, e.g. the agency one). */
+  function testContinueUrl() {
+    const n = new URLSearchParams(window.location.search).get('next');
+    return isSafeNext(n) ? `${n}${n.includes('?') ? '&' : '?'}test=1&compte=1` : '/';
+  }
 
   /** Retour vers une page publique d'origine (parcours partenaire, OSC) après connexion. Liste fermée : pas de redirection ouverte. */
   function goNext() {
@@ -157,8 +168,17 @@ export function Welcome({ country }: { country?: string } = {}) {
         goNext();
       } else if (mode === 'signup') {
         const parsed = signupSchema.safeParse({ firstName, lastName, email: email.trim(), password });
-        if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? 'Vérifie tes informations.');
+        if (!parsed.success) throw new Error(L(parsed.error.issues[0]?.message ?? 'Vérifie tes informations.'));
         const values = parsed.data;
+        if (testMode) {
+          const { data: auth } = await supabase.auth.getSession();
+          if (!auth.session) throw new Error(L('Le mode test est réservé à l’équipe Legalis Africa : connecte-toi d’abord avec ton compte de l’équipe.'));
+          // Same checks, no account and no e-mail: the server only previews the profile (the password stays here).
+          setTestRun(await request<{ profile: { name: string; email: string } }>('/v2/test/signup', { method: 'POST', body: JSON.stringify({ firstName: values.firstName, lastName: values.lastName, email: values.email }) }));
+          setSignupSent(true);
+          setInfo(L(SIGNUP_SENT));
+          return;
+        }
         const { data, error } = await supabase.auth.signUp({ email: values.email, password: values.password, options: { data: { name: `${values.firstName} ${values.lastName}`, first_name: values.firstName, last_name: values.lastName }, emailRedirectTo: confirmUrl() } });
         if (error) throw new Error(frenchAuthError(error.message));
         track('one_id_created', { country: selectedCountry });
@@ -240,12 +260,14 @@ export function Welcome({ country }: { country?: string } = {}) {
     {view === 'login' ? <>
       <C5Head eyebrow={L('ONE ID · Connexion')} title={L('Un seul compte pour toutes tes activités')} sub={L('Crée ou retrouve ton compte pour conserver ton dossier sur tous tes appareils.')} />
       <section className="c5-panel c5-auth" id="acces">
-        <div className="c5-auth-tabs" role="tablist">{tabs.map(t => <button key={t.id} type="button" role="tab" aria-selected={mode === t.id} className={mode === t.id ? 'on' : ''} onClick={() => switchMode(t.id)}>{t.label}</button>)}</div>
-        {mode === 'signin' && <PasskeyLogin onSignedIn={goNext} />}
-        {(mode === 'signin' || mode === 'signup') && <WaLogin country={selectedCountry} onSignedIn={goNext} />}
+        {testMode && <p className="pg-test" role="status"><FlaskConical size={18} aria-hidden /><span><strong>{L('Mode test')}</strong> · {L('Aucun compte n’est créé et aucun e-mail n’est envoyé. Le mot de passe reste sur cet appareil.')}</span></p>}
+        {!testMode && <div className="c5-auth-tabs" role="tablist">{tabs.map(t => <button key={t.id} type="button" role="tab" aria-selected={mode === t.id} className={mode === t.id ? 'on' : ''} onClick={() => switchMode(t.id)}>{t.label}</button>)}</div>}
+        {!testMode && mode === 'signin' && <PasskeyLogin onSignedIn={goNext} />}
+        {!testMode && (mode === 'signin' || mode === 'signup') && <WaLogin country={selectedCountry} onSignedIn={goNext} />}
         <form onSubmit={submit} className="c5-auth-form">
           <h2>{formTitle}</h2>
           <p className="c5-sub">{subheading}</p>
+          {testMode && !testRun && <p><button type="button" className="c5-link-inline" onClick={() => { setFirstName(TEST_SIGNUP.firstName); setLastName(TEST_SIGNUP.lastName); setEmail(TEST_SIGNUP.email); setPassword(TEST_SIGNUP.password); setError(''); }}>{L('Remplir avec des données d’essai')}</button></p>}
           {mode === 'signup' && <div className="c5-form"><label className="c5-field">{({fr:'Prénom',en:'First name',pt:'Nome',es:'Nombre',ar:'الاسم'})[lang]}<input id="w-first" value={firstName} onChange={e => setFirstName(e.target.value)} required maxLength={60} autoComplete="given-name" /></label><label className="c5-field">{({fr:'Nom',en:'Last name',pt:'Apelido',es:'Apellido',ar:'اللقب'})[lang]}<input id="w-last" value={lastName} onChange={e => setLastName(e.target.value)} required maxLength={60} autoComplete="family-name" /></label></div>}
           <div className="c5-form">
             <label className="c5-field">{w.email}<input id="w-email" type="email" value={email} onChange={e => setEmail(e.target.value)} required maxLength={254} autoComplete="email" disabled={mode === 'otp' && otpSent} placeholder="tu@exemple.ci" /></label>
@@ -254,12 +276,22 @@ export function Welcome({ country }: { country?: string } = {}) {
           {mode === 'otp' && otpSent && <label className="c5-field c5-code-field">{w.codeLbl}<input id="w-code" className="c5-code-input" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} required inputMode="numeric" pattern="\d{6}" maxLength={6} autoComplete="one-time-code" placeholder="000000" aria-describedby="w-code-help" /><small id="w-code-help">{L('Code à 6 chiffres reçu par e-mail')}</small></label>}
           {error && <div className="one-error" role="alert">{error}</div>}
           {info && <p className="c5-note ok" role="status"><Check size={15} /> {info}</p>}
+          {testRun && <div className="pg-test-result">
+            <p className="pg-check ok"><strong>{L('Test réussi : le compte serait créé')}</strong></p>
+            <ul className="pg-list">
+              <li className="pg-check ok"><Check size={16} />{L('Toutes les vérifications passent, sur cet appareil et sur le serveur')}</li>
+              <li className="pg-check ok"><Check size={16} />{L('Profil qui serait créé')} : {testRun.profile.name} · {testRun.profile.email}</li>
+              <li className="pg-check ok"><Check size={16} />{L('Le message affiché est le même, que l’adresse ait déjà un compte ou non')}</li>
+              <li className="pg-check ok"><Check size={16} />{L('Aucun compte créé, aucun e-mail envoyé')}</li>
+            </ul>
+            <div className="c5-actions"><a className="c5-btn" href={testContinueUrl()}>{L('Simuler le clic sur le lien de l’e-mail')} <ArrowRight size={17} /></a><button type="button" className="c5-btn secondary" onClick={() => { setTestRun(null); setSignupSent(false); setInfo(''); setFirstName(''); setLastName(''); setEmail(''); setPassword(''); }}>{L('Refaire le test')}</button></div>
+          </div>}
           <div className="c5-actions">
-            <button className="c5-btn" type="submit" disabled={busy}>{submitLabel} <ArrowRight size={17} /></button>
+            {!testRun && <button className="c5-btn" type="submit" disabled={busy}>{testMode && !busy ? L('Tester la création du compte') : submitLabel} <ArrowRight size={17} /></button>}
             <button className="c5-btn secondary" type="button" onClick={closeLogin}>{L('Retour')} →</button>
             {mode === 'signin' && <button className="c5-link-inline" type="button" onClick={() => switchMode('reset')}>{w.forgot}</button>}
-            {mode === 'signup' && signupSent && <button className="c5-link-inline" type="button" onClick={() => { void resendConfirmation().catch(e => setError((e as Error).message)); }}>{L('Renvoyer l’e-mail de confirmation')}</button>}
-            {mode === 'signup' && signupSent && <button className="c5-link-inline" type="button" onClick={() => switchMode('signin')}>{L('J’ai déjà un compte : me connecter')}</button>}
+            {!testMode && mode === 'signup' && signupSent && <button className="c5-link-inline" type="button" onClick={() => { void resendConfirmation().catch(e => setError((e as Error).message)); }}>{L('Renvoyer l’e-mail de confirmation')}</button>}
+            {!testMode && mode === 'signup' && signupSent && <button className="c5-link-inline" type="button" onClick={() => switchMode('signin')}>{L('J’ai déjà un compte : me connecter')}</button>}
             {mode === 'otp' && otpSent && <button className="c5-link-inline" type="button" onClick={() => { setError(''); setInfo(''); void sendOtp().catch(e => setError((e as Error).message)); }}>{w.resend}</button>}
             {mode === 'reset' && <button className="c5-link-inline" type="button" onClick={() => switchMode('signin')}>{w.backSignin}</button>}
           </div>

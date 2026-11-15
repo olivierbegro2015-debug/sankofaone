@@ -10,6 +10,7 @@ import { PublicShell, usePublicCountry, useSignedIn } from '@/one/v5/PublicShell
 import { CountrySearchSelect } from '@/one/CountrySearchSelect';
 import { clearRememberedNext } from '@/one/nextPath';
 import '@/one/v5/digitalTerms';
+import '@/one/testModeTerms';
 
 export const Route = createFileRoute('/partenaires')({
   head: () => ({ meta: [
@@ -77,9 +78,12 @@ function Partners() {
   // Test mode (?test=1, Legalis Africa team only, checked by the server): same steps, nothing is saved.
   const [testMode, setTestMode] = useState(false);
   const [testRun, setTestRun] = useState<TestRun | null>(null);
+  // Back from the account-creation test (?compte=1): the account step counts as done.
+  const [accountTested, setAccountTested] = useState(false);
   useEffect(() => {
     const qs = new URLSearchParams(window.location.search);
     setTestMode(qs.get('test') === '1');
+    setAccountTested(qs.get('compte') === '1');
     const p = qs.get('profession');
     try { localStorage.removeItem(LEGACY_PRESET_KEY); } catch { /* storage unavailable */ }
     if (p && PROFESSION_LABELS[p]) { const v = p; setPreset(v); setD(x => x.profession ? x : { ...x, profession: v, country: v === 'gude_pme' ? 'CI' : x.country }); }
@@ -90,12 +94,12 @@ function Partners() {
     // An agency arriving from its country's digital desk skips the profession choice.
     const first = () => (d.profession && preset === d.profession ? 2 : 1);
     // In test mode an existing application is ignored and never touched.
-    if (testMode) { setApp(null); setStep(first()); return; }
+    if (testMode) { setApp(null); setStep(accountTested ? first() : 0); return; }
     // A slower earlier answer must not overwrite a later state (e.g. the test mode read from the address).
     let live = true;
     request<Application>('/v2/partner/me').then(a => { if (!live) return; setApp(a); setStep(a ? 4 : first()); }).catch(() => { if (!live) return; setApp(null); setStep(first()); });
     return () => { live = false; };
-  }, [signedIn, preset, testMode]);
+  }, [signedIn, preset, testMode, accountTested]);
   const set = (k: keyof PartnerDraft) => (e: { target: { value: string } }) => setD(x => ({ ...x, [k]: e.target.value }));
   const next = (kind: 'profession' | 'cabinet') => { const e = partnerDraftErrors(d, kind); setErrors(e); if (!e.length) setStep(s => s + 1); };
   async function send() {
@@ -147,8 +151,14 @@ function Partners() {
       })}</ol>
 
       <div className="c5-panel c5-express-card pg-flow">
+        {testMode && accountTested && step > 0 && step < 4 && <p className="c5-note ok">{L('Le compte de test est prêt : continue avec ton agence.')}</p>}
         {testMode && <p className="pg-test" role="status"><FlaskConical size={18} aria-hidden /><span><strong>{L('Mode test')}</strong> · {L('Rien n’est enregistré : aucune candidature, aucune convention, aucun message.')}</span></p>}
         {signedIn === undefined || (signedIn && app === undefined) ? <p className="c5-note">{L('Chargement…')}</p>
+
+        : step === 0 && testMode && signedIn ? <>
+          <p className="c5-note">{L('Commence par la création du compte, comme une vraie agence.')}</p>
+          <div className="c5-actions"><a className="c5-btn" href={`/pays/${(preset === 'gude_pme' ? 'CI' : country).toLowerCase()}?mode=signup&test=1&next=${back}`}>{L('Tester la création du compte')} →</a><button type="button" className="c5-btn secondary" onClick={() => setStep(preset && preset === d.profession ? 2 : 1)}>{L('Passer cette étape')}</button></div>
+        </>
 
         : step === 0 ? <>
           <p className="c5-note">{L('Ton accès partenaire est rattaché à ton compte personnel Sankofa One. Crée-le ou connecte-toi : tu reviens ensuite directement ici.')}</p>
