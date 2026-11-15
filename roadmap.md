@@ -1,3 +1,28 @@
+## 15 novembre — Sankofa One avant-gardiste (5 ans)
+D'abord :
+- [x] Connexion par empreinte ou visage (clés d'accès), sans mot de passe ni SMS — 15 nov.
+- [x] QR code de vérification sur chaque document signé + page publique de vérification — 15 nov.
+- [x] Préparation de la facture électronique normalisée FNE (Côte d'Ivoire), sans prétendre à une certification — 15 nov.
+- [ ] Envoi direct des factures à la FNE — attend l'accord de la DGI pour chaque entreprise (clé API)
+- [ ] Facture électronique des autres pays — attend des sources officielles vérifiées pays par pays
+- [ ] Publication des 3 nouveautés — attend Olivier
+Ensuite :
+- [ ] Mode pictogrammes (gros boutons, images) pour les personnes qui lisent difficilement
+- [ ] Préparation automatique des déclarations fiscales et sociales (validation par le client)
+- [ ] Prévisions de trésorerie avec alerte avant manque d'argent
+- [ ] Relance des factures impayées (message approuvé par le client)
+- [ ] Veille des appels d'offres publics par pays
+- [ ] Commerce entre pays africains (ZLECAf) : guide export, règles d'origine
+- [ ] Paiements transfrontaliers africains (PAPSS) préparés
+- [ ] Passeport entreprise partageable avec consentement
+- [ ] Page de transparence de l'IA
+- [ ] Mode économie de données
+- [ ] Académie Sankofa (vidéos courtes en langues locales)
+- [ ] Djeli à la voix en langues locales — attend des voix natives avec droits
+- [ ] Tout depuis WhatsApp — attend la connexion WhatsApp Business
+- [ ] Signature électronique certifiée — attend le choix d'un prestataire reconnu
+- [ ] Applications dans Play Store / App Store — attend les comptes développeur d'Olivier
+
 ## 14 novembre (fin de soirée) — convention partenaire et logo
 - [x] Convention partenaire : versions portugaise (Guinée-Bissau avec OHADA, Angola, Cap-Vert, Mozambique, São Tomé) et arabe (Maroc, Algérie, Tunisie, Mauritanie, Égypte, Libye, Soudan, Somalie) — 15 nov.
 - [x] GUDE-PME ajouté comme partenaire (Côte d'Ivoire seulement) — 15 nov.

@@ -176,3 +176,16 @@ aside .c5-link.active:hover { background: var(--c5-cta); }
 .pg-txt { display: grid; line-height: 1.25; min-width: 0; }
 .pg-txt strong { font-size: .98rem; }
 .pg-txt small { font-size: .82rem; font-weight: 600; color: var(--c5-a2); }
+
+/* Vérification d'un document signé (QR code) */
+.pg-verify { display: grid; gap: 16px; }
+.pg-verify-badge { display: flex; align-items: center; gap: 10px; margin: 0; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--c5-line); font-weight: 700; color: var(--c5-ink); }
+.pg-verify-badge.ok { border-color: var(--c5-accent); background: color-mix(in oklab, var(--c5-accent) 10%, transparent); }
+.pg-verify-file { display: grid; gap: 10px; padding: 14px; border-radius: 12px; border: 1px dashed var(--c5-line); }
+.pg-verify-file h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1.05rem; }
+.pg-verify-file p { margin: 0; color: var(--c5-muted); }
+.pg-verify-file .c5-btn { justify-self: start; cursor: pointer; }
+.pg-verify-result { display: flex; align-items: flex-start; gap: 8px; padding: 12px; border-radius: 10px; font-weight: 700; }
+.pg-verify-result.ok { color: var(--c5-ink); background: color-mix(in oklab, var(--c5-accent) 14%, transparent); }
+.pg-verify-result.bad { color: var(--destructive); background: color-mix(in oklab, var(--destructive) 10%, transparent); }
+.pg-verify .pg-error { display: flex; align-items: center; gap: 8px; }

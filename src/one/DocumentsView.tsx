@@ -11,6 +11,7 @@ import { SignatureDialog } from './SignatureDialog';
 import { SeriesSignDialog, SeriesSignatureList } from './SeriesSignature';
 import { Users } from 'lucide-react';
 import { getTrackingLink } from './tracking.functions';
+import { getVerificationLink } from './verification.functions';
 import QRCode from 'qrcode';
 import { L, appLocale } from './appI18n';
 import { groupVersions, matchesSearch } from './vault';
@@ -42,10 +43,10 @@ export function DocumentsView({ business, documents, records = [], onRefresh }: 
   const [uploadCategory, setUploadCategory] = useState('Entreprise');
   const [uploading, setUploading] = useState(false);
   const [downloading, setDownloading] = useState<string | null>(null);
-  const [qr, setQr] = useState<{ id: string; url: string; img: string } | null>(null);
-  async function showQr(document: DocumentItem) {
-    if (qr?.id === document.id) { setQr(null); return; }
-    try { const { url } = await getTrackingLink({ data: { documentId: document.id } }); setQr({ id: document.id, url, img: await QRCode.toDataURL(url, { margin: 1, width: 180 }) }); } catch (e) { setError((e as Error).message); }
+  const [qr, setQr] = useState<{ id: string; url: string; img: string; mode: 'track' | 'verify' } | null>(null);
+  async function showQr(document: DocumentItem, mode: 'track' | 'verify' = 'track') {
+    if (qr?.id === document.id && qr.mode === mode) { setQr(null); return; }
+    try { const { url } = await (mode === 'verify' ? getVerificationLink : getTrackingLink)({ data: { documentId: document.id } }); setQr({ id: document.id, url, mode, img: await QRCode.toDataURL(url, { margin: 1, width: 180 }) }); } catch (e) { setError((e as Error).message); }
   }
   const [error, setError] = useState('');
   const [signing, setSigning] = useState<DocumentItem | null>(null);
@@ -153,6 +154,7 @@ export function DocumentsView({ business, documents, records = [], onRefresh }: 
                 <DropdownMenuTrigger asChild><button type="button" className="dv-act dv-more" aria-label={`${L('Plus d’actions')} · ${document.name}`}><MoreHorizontal size={18} /></button></DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="dv-menu">
                   <DropdownMenuItem onSelect={() => setSharing(document)}><Link2 size={15} />{L('Partage sécurisé')}</DropdownMenuItem>
+                  {document.category === 'Signés' && <DropdownMenuItem onSelect={() => void showQr(document, 'verify')}><BadgeCheck size={15} />{L('QR code de vérification')}</DropdownMenuItem>}
                   <DropdownMenuItem onSelect={() => void showQr(document)}><QrCode size={15} />{L('QR code de suivi')}</DropdownMenuItem>
                   {pdf && <DropdownMenuItem onSelect={() => setSeries(document)}><Users size={15} />{L('Signature en série')}</DropdownMenuItem>}
                   {older.length > 0 && <DropdownMenuItem onSelect={() => setHistory(history === document.id ? null : document.id)}><History size={15} />{L('Versions précédentes')} ({older.length})</DropdownMenuItem>}
@@ -162,7 +164,7 @@ export function DocumentsView({ business, documents, records = [], onRefresh }: 
             </div>
           </div>
           {history === document.id && <div className="dv-details"><strong><History size={15} />{L('Historique des versions')}</strong>{older.map(v => <div key={v.id} className="dv-version"><span>v{v.version} · {dateLabel(v.createdAt)} · {sizeLabel(v.size)}</span><button type="button" className="dv-link" onClick={() => void download(v)}>{L('Télécharger')}</button><button type="button" className="dv-link" onClick={() => setSharing(v)}>{L('Partager')}</button></div>)}<p>{L('Chaque version est conservée telle quelle et ne peut pas être modifiée.')}</p><button type="button" className="dv-close" onClick={() => setHistory(null)} aria-label={L('Fermer')}><X size={15} /></button></div>}
-          {qr?.id === document.id && <div className="dv-details dv-qr"><img src={qr.img} alt={`QR code de suivi de ${document.name}`} width={150} height={150} /><div><p>{L('Scanne ce QR code pour voir le statut du dossier. Le lien est signé et ne montre aucune donnée personnelle.')}</p><a href={qr.url} target="_blank" rel="noreferrer" className="dv-link">{L('Ouvrir le suivi')}</a></div><button type="button" className="dv-close" onClick={() => setQr(null)} aria-label={L('Fermer')}><X size={15} /></button></div>}
+          {qr?.id === document.id && <div className="dv-details dv-qr"><img src={qr.img} alt={`${qr.mode === 'verify' ? L('QR code de vérification') : L('QR code de suivi')} · ${document.name}`} width={150} height={150} /><div><p>{qr.mode === 'verify' ? L('Toute personne qui reçoit ce document peut scanner ce code et vérifier qu’il est authentique et n’a pas été modifié. Il est aussi imprimé sur la page de signature.') : L('Scanne ce QR code pour voir le statut du dossier. Le lien est signé et ne montre aucune donnée personnelle.')}</p><a href={qr.url} target="_blank" rel="noreferrer" className="dv-link">{qr.mode === 'verify' ? L('Ouvrir la vérification') : L('Ouvrir le suivi')}</a></div><button type="button" className="dv-close" onClick={() => setQr(null)} aria-label={L('Fermer')}><X size={15} /></button></div>}
           {expanded === document.id && <div className="dv-details"><strong><ShieldCheck size={15} />{L('Empreinte SHA-256')}</strong><code>{document.checksum}</code><p>{L('Cette empreinte identifie le contenu conservé. Elle est comparée au fichier à chaque téléchargement. Aucun statut de validité juridique n’est déduit de l’ajout.')}</p><button type="button" className="dv-close" onClick={() => setExpanded(null)} aria-label={L('Fermer')}><X size={15} /></button></div>}
         </article>;
       })}<Pager page={paged.page} total={paged.total} onPage={paged.setPage} /></div> : <div className="dv-empty"><span><FolderOpen size={30} /></span><h3>{documents.length ? L('Aucun document correspondant') : L('Ton coffre attend ses premières pièces')}</h3><p>{documents.length ? L('Essaie un autre terme ou une autre catégorie.') : L('Glisse un fichier ici ou sélectionne-le sur ton appareil.')}</p>{documents.length ? <button type="button" className="c5-btn small secondary" onClick={() => { setCategory('Tous'); setSearch(''); }}>{L('Tous les fichiers')}</button> : <button type="button" className="c5-btn" onClick={pick} disabled={uploading}><UploadCloud size={16} />{L('Ajouter un document')}</button>}</div>}

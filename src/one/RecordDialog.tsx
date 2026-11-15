@@ -9,6 +9,8 @@ import { KORA_TEMPLATES, koraTemplate } from './kora';
 import { L } from './appI18n';
 import { AMENDMENTS, amendmentError } from './amendments';
 import { GuidedFields } from './GuidedFields';
+import { FneFields } from './FneInvoice';
+import { fneFieldError } from './eInvoice';
 import { Button } from '@/components/ui/button';
 
 interface Props { kind: ResourceKind; business: Business; item?: RecordItem; onClose: () => void; onSaved: () => void; }
@@ -81,6 +83,8 @@ export function RecordDialog({ kind, business, item, onClose, onSaved }: Props) 
     if (kind === 'invoices') {
       delete data.amount;
       if (!Number.isSafeInteger(Number(data.quantity) * Number(data.unitPrice))) return setError('Ce montant dépasse la limite autorisée.');
+      for (const k of Object.keys(data)) if (k.startsWith('fne') && data[k] === '') delete data[k];
+      const fneError = fneFieldError(data); if (fneError) return setError(L(fneError));
     }
     setPending(true);
     try {
@@ -95,7 +99,7 @@ export function RecordDialog({ kind, business, item, onClose, onSaved }: Props) 
       <div className="one-r-dialog-title"><p className="one-r-kicker">{L(KIND_LABELS[kind] ?? String(kind))} · {business.name}</p><h2 id={titleId}>{item ? `Modifier : ${item.title}` : heading[kind]}</h2><p>{L("Enregistre ton travail et retrouve-le à tout moment.")}</p></div>
       <form onSubmit={submit}>
         <GuidedFields key={`${kind}-${String(values.template ?? '')}-${String(values.entryType ?? '')}-${String(values.amendmentType ?? '')}`} onReady={setReady}><label className="one-r-field one-r-full" htmlFor={`${fieldId}-title`}><span>{L("Nom du dossier *")}</span><input id={`${fieldId}-title`} value={title} onChange={(e) => setTitle(e.target.value)} required={kind !== 'registry'} maxLength={160} placeholder={kind === 'invoices' ? L("Ex. Prestations de novembre") : L("Un nom pour retrouver facilement ce dossier")} disabled={pending} /></label>
-          {kind === 'invoices' && <>{input('client', 'Nom du client', { full: true })}{area('description', 'Description de la prestation', 'Nature des biens ou services', false)}{input('quantity', 'Quantité', { type: 'number', min: 1 })}{input('unitPrice', 'Prix unitaire (FCFA)', { type: 'number', min: 1 })}<div className="one-r-total one-r-full"><span>{L("Montant du brouillon")}</span><strong>{new Intl.NumberFormat('fr-FR').format(Number(values.quantity || 0) * Number(values.unitPrice || 0))} <small>FCFA</small></strong></div><div className="one-r-note one-r-full"><ShieldCheck size={17} /><span>{business.country === 'CI' ? L("Aucune taxe n’est présumée. Ce brouillon n’est pas une facture certifiée. Profil fiscal et circuit DGI doivent être validés avant émission officielle.") : L("Aucune taxe n’est présumée. Ce brouillon n’est pas une facture certifiée. Le profil fiscal et les règles de facturation de ton pays doivent être validés avant émission officielle. Montants en FCFA pour le moment.")}</span></div></>}
+          {kind === 'invoices' && <>{input('client', 'Nom du client', { full: true })}{area('description', 'Description de la prestation', 'Nature des biens ou services', false)}{input('quantity', 'Quantité', { type: 'number', min: 1 })}{input('unitPrice', 'Prix unitaire (FCFA)', { type: 'number', min: 1 })}<div className="one-r-total one-r-full"><span>{L("Montant du brouillon")}</span><strong>{new Intl.NumberFormat('fr-FR').format(Number(values.quantity || 0) * Number(values.unitPrice || 0))} <small>FCFA</small></strong></div>{business.country === 'CI' && <FneFields values={values} set={set} disabled={pending} />}<div className="one-r-note one-r-full"><ShieldCheck size={17} /><span>{business.country === 'CI' ? L("Aucune taxe n’est présumée. Ce brouillon n’est pas une facture certifiée. Profil fiscal et circuit DGI doivent être validés avant émission officielle.") : L("Aucune taxe n’est présumée. Ce brouillon n’est pas une facture certifiée. Le profil fiscal et les règles de facturation de ton pays doivent être validés avant émission officielle. Montants en FCFA pour le moment.")}</span></div></>}
           {kind === 'contracts' && business.country !== 'CI' && <div className="one-r-note one-r-full"><ShieldCheck size={17} /><span>{L("Ces modèles reposent sur le droit ivoirien : ils sont réservés à la Côte d’Ivoire. Pour ton pays, utilise la bibliothèque de contrats (projets à faire valider par un juriste).")}</span></div>}
           {kind === 'contracts' && business.country === 'CI' && <>
             <label className="one-r-field one-r-full" htmlFor={`${fieldId}-tpl`}><span>{L("Modèle de contrat *")}</span><select id={`${fieldId}-tpl`} value={String(values.template ?? 'SERVICES')} onChange={(e) => setValues({ template: e.target.value, counterparty: String(values.counterparty ?? ''), counterpartyAddress: String(values.counterpartyAddress ?? '') })} disabled={pending}>{KORA_TEMPLATES.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}</select></label>

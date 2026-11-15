@@ -293,3 +293,13 @@
   .aux-settings-tabs { flex-wrap: wrap; width: auto; }
   .aux-panel .whitespace-nowrap { white-space: normal; height: auto; }
 }
+
+/* Connexion par empreinte ou visage */
+.c5-passkey-login { display: grid; gap: 8px; margin-bottom: 8px; }
+.c5-btn.c5-btn-passkey { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; background: var(--c5-ink, var(--foreground)); color: var(--background); border-color: transparent; }
+.c5-passkey-card { display: grid; gap: 12px; align-content: start; }
+.c5-passkey-card .c5-btn-passkey { width: auto; justify-self: start; }
+.c5-passkey-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.c5-passkey-list li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--c5-line); border-radius: 12px; }
+.c5-passkey-list small { display: block; color: var(--muted-foreground); font-size: .8rem; }
+.c5-passkey-list .c5-link-inline { display: inline-flex; align-items: center; gap: 4px; }
