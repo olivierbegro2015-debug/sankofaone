@@ -6,9 +6,11 @@ import { request } from './api';
 import type { DocumentItem } from './types';
 import { L } from './appI18n';
 
-type Props = { businessId: string; document: DocumentItem | null; defaultName: string; onClose: () => void; onSigned: (d: DocumentItem) => void };
+type Props = { businessId?: string; document: Pick<DocumentItem, 'id' | 'name'> | null; defaultName: string; onClose: () => void; onSigned: (d: DocumentItem) => void;
+  /** Other signing endpoint (e.g. the partnership agreement); same body: signerName, consent, signaturePng. */
+  endpoint?: string; consentText?: string };
 
-export function SignatureDialog({ businessId, document, defaultName, onClose, onSigned }: Props) {
+export function SignatureDialog({ businessId, document, defaultName, onClose, onSigned, endpoint, consentText }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const drawing = useRef(false);
   const [drawn, setDrawn] = useState(false);
@@ -27,7 +29,7 @@ export function SignatureDialog({ businessId, document, defaultName, onClose, on
     setBusy(true); setError('');
     try {
       const png = canvas.current.toDataURL('image/png').split(',')[1] ?? '';
-      const signed = await request<DocumentItem>(`/v2/businesses/${businessId}/documents/${document.id}/sign`, { method: 'POST', body: JSON.stringify({ signerName: name, consent, signaturePng: png }) });
+      const signed = await request<DocumentItem>(endpoint ?? `/v2/businesses/${businessId}/documents/${document.id}/sign`, { method: 'POST', body: JSON.stringify({ signerName: name, consent, signaturePng: png }) });
       onSigned(signed);
     } catch (e) { setError(e instanceof Error ? e.message : L("Signature impossible.")); }
     finally { setBusy(false); }
@@ -39,7 +41,7 @@ export function SignatureDialog({ businessId, document, defaultName, onClose, on
       <p className="text-sm">{L("Trace ta signature avec le doigt ou la souris :")}</p>
       <canvas ref={canvas} width={600} height={200} aria-label={L("Zone de signature")} className="w-full touch-none rounded-md border border-input bg-background" onPointerDown={down} onPointerMove={move} onPointerUp={() => { drawing.current = false; }} onPointerLeave={() => { drawing.current = false; }} />
       <Button type="button" variant="ghost" size="sm" onClick={clear}><RotateCcw />{L("Effacer")}</Button>
-      <label className="flex gap-2 text-sm"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} /><span>J’ai lu ce document et je consens à le signer électroniquement. Un certificat (date, heure, identité ONE ID, empreinte du document) sera ajouté.</span></label>
+      <label className="flex gap-2 text-sm"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} /><span>{consentText ?? 'J’ai lu ce document et je consens à le signer électroniquement. Un certificat (date, heure, identité ONE ID, empreinte du document) sera ajouté.'}</span></label>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       <Button disabled={busy || !drawn || !consent || !name.trim()} onClick={() => void sign()}><PenLine />{busy ? L("Signature…") : L("Signer le document")}</Button>
     </DialogContent>
