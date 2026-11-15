@@ -178,7 +178,7 @@ export async function partnerRoutes(ctx: EngineContext, method: string, parts: s
     const bizIds = [...new Set(ownerships.map(o => o.business_id as string))];
     const [forms, pays] = await Promise.all([
       q(db.from('records').select('business_id, status, updated_at').eq('kind', 'formalizations').in('business_id', bizIds.length ? bizIds : none).order('updated_at', { ascending: false })) as Promise<Row[]>,
-      q(db.from('payments').select('business_id, product, status, created_at').eq('status', 'PAID').in('product', ['TPE', 'PME']).in('business_id', bizIds.length ? bizIds : none)) as Promise<Row[]>,
+      q(db.from('payments').select('business_id, product, status, created_at, paid_at').eq('status', 'PAID').in('product', ['TPE', 'PME']).in('business_id', bizIds.length ? bizIds : none)) as Promise<Row[]>,
     ]);
     const latest = new Map<string, string>(); for (const f of forms) if (!latest.has(f.business_id)) latest.set(f.business_id, f.status);
     const firstName = (id: string) => String(people.find(p => p.id === id)?.name ?? '').trim().split(/\s+/)[0] || 'Client';

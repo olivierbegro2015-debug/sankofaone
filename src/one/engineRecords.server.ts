@@ -10,6 +10,7 @@ import { notifyUsers } from './notify.server';
 import { dossierChecks } from './compliance';
 import { seatInputKey, seatPlanBlockers } from './seatPlan';
 import type { Business, RecordItem, ResourceKind } from './types';
+import type { PayRow } from './payments';
 import { sha256Hex as sha } from './hash';
 import { kinds, officialStatuses, fail, now, object, text, data, positiveInteger, validateData, validateLedger, canTransition, ownerOnlyStatus, toRecord, toDoc, toLedger, b64decode, b64encode } from './engineBase.server';
 import type { Data, Row } from './engineBase.server';
@@ -26,8 +27,9 @@ export async function recordRoutes(ctx: EngineContext, method: string, parts: st
     const forms = await q(db.from('records').select('kind,status').eq('business_id', bid).eq('kind', 'formalizations')) as { kind: string; status: string }[];
     if (!companyFormed(forms)) fail(403, 'COMPANY_NOT_FORMED', 'Termine d’abord la création de ton entreprise (immatriculation réalisée) avant d’utiliser ce module.');
     // V5.4 : l'abonnement payé pour une entreprise n'ouvre que cette entreprise (REC-020).
-    const pays = await q(db.from('payments').select('product,status,created_at').in('product', ['TPE', 'PME']).eq('status', 'PAID').eq('business_id', bid)) as { product: string; status: string; created_at: string }[];
-    if (!moduleAllowed(activePlan(pays), module)) fail(402, 'SUBSCRIPTION_REQUIRED', module === 'manage' ? 'Abonne-toi (TPE 5 000 FCFA ou PME 15 000 FCFA) pour utiliser Gérer.' : 'Ce module est inclus dans l’abonnement PME à 15 000 FCFA.');
+    const pays = await q(db.from('payments').select('product,status,created_at,paid_at').in('product', ['TPE', 'PME']).eq('status', 'PAID').eq('business_id', bid)) as PayRow[];
+    const { switchOn } = await import('./switches.server');
+    if (!moduleAllowed(activePlan(pays, Date.now(), await switchOn(db, 'subscription_stacking')), module)) fail(402, 'SUBSCRIPTION_REQUIRED', module === 'manage' ? 'Abonne-toi (TPE 5 000 FCFA ou PME 15 000 FCFA) pour utiliser Gérer.' : 'Ce module est inclus dans l’abonnement PME à 15 000 FCFA.');
   };
   if (a === 'travel') {
     const T = await import('./travel');
@@ -183,12 +185,16 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
   }
   if (a === 'subscription' && !b2 && method === 'GET') {
     // Source de vérité de l'abonnement de CETTE entreprise (jamais d'une autre entreprise du même utilisateur).
-    const { activePlan, SUBSCRIPTION_DAYS } = await import('./payments');
-    const rows = await q(db.from('payments').select('product,status,created_at').in('product', ['TPE', 'PME']).eq('business_id', bid).order('created_at', { ascending: false }).limit(24)) as { product: string; status: string; created_at: string }[];
-    const plan = activePlan(rows);
-    const live = rows.find(p => p.status === 'PAID' && p.product === plan && Date.now() - new Date(p.created_at).getTime() < SUBSCRIPTION_DAYS * 864e5);
+    // Lot A : périodes enchaînées (renouvellement anticipé sans perte de jours), historique et paiement en cours.
+    const { subscriptionStatus } = await import('./payments');
+    const { switchOn } = await import('./switches.server');
+    const rows = await q(db.from('payments').select('product,status,amount,created_at,paid_at').in('product', ['TPE', 'PME']).eq('business_id', bid).order('created_at', { ascending: false }).limit(48)) as (PayRow & { amount: number })[];
+    const status = subscriptionStatus(rows, Date.now(), await switchOn(db, 'subscription_stacking'));
     const { data: staff } = await db.rpc('has_role', { _user_id: actor.id, _role: 'admin' });
-    return { plan, staffAccess: Boolean(staff), expiresAt: live ? new Date(new Date(live.created_at).getTime() + SUBSCRIPTION_DAYS * 864e5).toISOString() : null, history: rows.map(r => ({ product: r.product, status: r.status, createdAt: r.created_at })) };
+    const pending = rows.find(r => r.status === 'PENDING' && Date.now() - new Date(r.created_at).getTime() < 7 * 864e5);
+    return { ...status, businessName: business.name, staffAccess: Boolean(staff),
+      pending: pending ? { product: pending.product, amount: pending.amount, createdAt: pending.created_at } : null,
+      history: rows.slice(0, 24).map(r => ({ product: r.product, status: r.status, amount: r.amount, createdAt: r.created_at, paidAt: r.paid_at ?? null })) };
   }
   if (a === 'sync' && b2 === 'commit' && !c && method === 'POST') {
     // V5.4 offline-first : commande allowlistée, idempotente (operationId unique côté serveur) et conditionnée à la révision.

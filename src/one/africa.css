@@ -164,3 +164,9 @@
 .one-plans-note{margin:.2rem 0 .8rem;font-size:.85rem;color:var(--one-muted)}
 .one-plans-local{display:block;font-size:.8rem;color:var(--one-muted)}
 .one-offline-link{border:0;background:none;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer}
+/* Lot A : « Mon abonnement » (lisible sur petit téléphone, sans tableau). */
+.one-plans-status{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.5rem;margin:.6rem 0}
+.one-plans-status div{border:1px solid var(--border);border-radius:12px;padding:.5rem .7rem;background:var(--card)}
+.one-plans-status dt{font-size:.78rem;color:var(--muted-foreground)}.one-plans-status dd{margin:0;font-weight:700;color:var(--one-navy)}
+.one-plans-history{margin-top:1rem}.one-plans-history ul{list-style:none;padding:0;margin:.5rem 0 0;display:grid;gap:.35rem}
+.one-plans-history li{display:flex;flex-wrap:wrap;gap:.4rem 1rem;justify-content:space-between;border-bottom:1px solid var(--border);padding:.35rem 0;font-size:.9rem}

@@ -37,7 +37,7 @@ export async function runReminders(db: Db, nowMs = Date.now()) {
       const ids = bids.slice(i, i + 100);
       const [docs, pays, owners] = await Promise.all([
         db.from('documents').select('id, business_id, name, category, mime_type, created_at').in('business_id', ids).in('category', ['Formalisation', 'Identité', 'Juridique']),
-        db.from('payments').select('business_id, product, status, created_at').in('business_id', ids).eq('status', 'PAID'),
+        db.from('payments').select('business_id, product, status, created_at, paid_at').in('business_id', ids).eq('status', 'PAID'),
         db.from('memberships').select('business_id, user_id').in('business_id', ids).eq('role', 'OWNER'),
       ]);
       if (docs.error || pays.error || owners.error) throw new Error('reminder context read failed');

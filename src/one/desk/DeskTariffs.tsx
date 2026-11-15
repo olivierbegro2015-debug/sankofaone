@@ -8,6 +8,7 @@ import { fcfa } from '../money';
 import { C5Head } from '../v5/Shell';
 import { FEE_LABELS, FEE_TYPES, PAY_MODES, payModeLabel, tariffError, tariffTotals, type FeeType, type PayMode, type TariffLine } from './tariff';
 import { day, errorText, type TariffsView } from './types';
+import { PAYABLE } from '../payments';
 
 const STATUS: Record<string, string> = { PROPOSED: 'En attente de validation par Legalis Africa', APPROVED: 'Validée — appliquée aux nouveaux dossiers', REJECTED: 'Refusée', WITHDRAWN: 'Retirée', SUPERSEDED: 'Remplacée' };
 
@@ -49,7 +50,7 @@ function Lines({ lines, organization }: { lines: TariffLine[]; organization: str
 function Propose({ organization, onDone }: { organization: string; onDone: () => void }) {
   const [mode, setMode] = useState<PayMode>('AGENCY');
   const [rows, setRows] = useState<Record<FeeType, { on: boolean; amount: string; agency: string; waived: boolean }>>({
-    SERVICE: { on: true, amount: '20000', agency: '20000', waived: false }, DOCUMENTS: { on: false, amount: '0', agency: '0', waived: false }, OFFICIAL: { on: false, amount: '0', agency: '0', waived: false },
+    SERVICE: { on: true, amount: String(PAYABLE.FORMALISATION.amount), agency: String(PAYABLE.FORMALISATION.amount), waived: false }, DOCUMENTS: { on: false, amount: '0', agency: '0', waived: false }, OFFICIAL: { on: false, amount: '0', agency: '0', waived: false },
   });
   const [note, setNote] = useState('');
   const [error, setError] = useState('');

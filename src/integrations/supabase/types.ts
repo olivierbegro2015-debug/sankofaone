@@ -3009,6 +3009,57 @@ export type Database = {
           },
         ]
       }
+      feature_switch_events: {
+        Row: {
+          actor_id: string
+          created_at: string
+          enabled: boolean
+          id: string
+          key: string
+          note: string
+        }
+        Insert: {
+          actor_id: string
+          created_at?: string
+          enabled: boolean
+          id?: string
+          key: string
+          note?: string
+        }
+        Update: {
+          actor_id?: string
+          created_at?: string
+          enabled?: boolean
+          id?: string
+          key?: string
+          note?: string
+        }
+        Relationships: []
+      }
+      feature_switches: {
+        Row: {
+          enabled: boolean
+          key: string
+          note: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          enabled: boolean
+          key: string
+          note?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          enabled?: boolean
+          key?: string
+          note?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       funnel_events: {
         Row: {
           channel: string
@@ -4404,6 +4455,7 @@ export type Database = {
           currency: string
           discount: number
           id: string
+          paid_at: string | null
           product: string
           provider: string
           provider_payload: Json
@@ -4420,6 +4472,7 @@ export type Database = {
           currency?: string
           discount?: number
           id?: string
+          paid_at?: string | null
           product: string
           provider?: string
           provider_payload?: Json
@@ -4436,6 +4489,7 @@ export type Database = {
           currency?: string
           discount?: number
           id?: string
+          paid_at?: string | null
           product?: string
           provider?: string
           provider_payload?: Json
