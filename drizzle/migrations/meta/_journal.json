@@ -512,6 +512,13 @@
       "when": 1794774353521,
       "tag": "0072_partner_clientele_commissions",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1794774678229,
+      "tag": "0073_cepici_digital_desk",
+      "breakpoints": true
     }
   ]
 }
