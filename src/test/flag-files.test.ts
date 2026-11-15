@@ -25,9 +25,15 @@ describe('embedded flags', () => {
       expect(svg).toBe(file);
     }
   });
-  it('are served without a network request', async () => {
+  it('are served without one download per flag', async () => {
     const { flagSrc } = await import('../one/FlagImage');
-    expect(flagSrc('CI').startsWith('data:image/svg+xml,')).toBe(true);
-    expect(flagSrc('FR')).toBe('/flags/FR.svg');
+    expect(flagSrc('CI')?.startsWith('data:image/svg+xml,')).toBe(true);
+    const { WORLD_FLAGS } = await import('../one/flagsWorld');
+    const { INLINE_FLAGS } = await import('../one/flagsInline');
+    // Every catalogue country is in exactly one embedded set.
+    const src = readFileSync(resolve(__dirname, '../one/countryData.ts'), 'utf8');
+    const codes = [...src.matchAll(/^([A-Z]{2})\|/gm)].map((m) => m[1]!);
+    expect(codes.filter(c => !(c in INLINE_FLAGS) === !(c in WORLD_FLAGS))).toEqual([]);
+    expect(WORLD_FLAGS['FR']).toBe(readFileSync(resolve(__dirname, '../../public/flags/FR.svg'), 'utf8').trim().replace(/>\s+</g, '><'));
   });
 });
