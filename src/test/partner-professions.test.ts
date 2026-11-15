@@ -53,3 +53,18 @@ describe('catégorie Technologique', () => {
     expect(text('SN')).not.toMatch(/au bénéfice de ses membres/);
   });
 });
+
+describe('cabinet juridique, fiscal et comptable', () => {
+  it('est un métier partenaire distinct du conseiller juridique agréé', () => {
+    expect(PROFESSION_LABELS['cabinet_juridique_fiscal_comptable']).toBe('Cabinet juridique, fiscal et comptable');
+    expect(partnerDraftErrors({ ...d, profession: 'cabinet_juridique_fiscal_comptable', country: 'SN' }, 'cabinet')).toEqual([]);
+  });
+  it('a les rendez-vous et l’accès à ses clients', async () => {
+    const { professionTabs } = await import('@/one/partnerAccess');
+    expect(professionTabs('cabinet_juridique_fiscal_comptable')).toEqual(['clients', 'rdv']);
+  });
+  it('demande le RCCM du cabinet en pays OHADA', async () => {
+    const { registrationHintFor } = await import('@/one/partnerProfessions');
+    expect(registrationHintFor('cabinet_juridique_fiscal_comptable', 'CI', true, 'XOF')).toBe('Numéro RCCM de l’entreprise');
+  });
+});
