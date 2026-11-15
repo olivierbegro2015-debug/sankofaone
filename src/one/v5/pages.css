@@ -198,6 +198,7 @@ aside .c5-link.active:hover { background: var(--c5-cta); }
 .dd-country strong { color: var(--c5-ink); font-size: 15px; }
 .dd-country span { color: var(--c5-muted, var(--c5-ink)); font-size: 13px; line-height: 1.45; }
 .dd-country a { font-size: 12px; font-weight: 700; color: var(--c5-accent); overflow-wrap: anywhere; }
+.dd-pick { margin: 18px 0 0; max-width: 360px; }
 .dd-source { margin: 18px 4px 0; font-size: 13px; }
 .c5-digital-line { margin: 6px 0 0; font-size: 13.5px; line-height: 1.5; color: var(--c5-ink); }
 .c5-digital-line a { font-weight: 700; color: var(--c5-accent); margin-inline-start: 6px; }

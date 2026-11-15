@@ -1,18 +1,19 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { ArrowRight, Building2, Check, Landmark, Users } from 'lucide-react';
 import { L, localCountryName } from '@/one/appI18n';
 import { countryName } from '@/one/countries';
-import { PublicShell } from '@/one/v5/PublicShell';
+import { PublicShell, usePublicCountry } from '@/one/v5/PublicShell';
+import { CountrySearchSelect } from '@/one/CountrySearchSelect';
 import { CountryFlag } from '@/one/v5/Shell';
-import { DIGITAL_DESK, codesByLevel } from '@/one/digitalDesk';
+import { DIGITAL_LABEL, DIGITAL_STATE, SANKOFA_ROLE, deskStructures, digitalDesk } from '@/one/digitalDesk';
 import '@/one/v5/digitalTerms';
 
 export const Route = createFileRoute('/guichet-numerique')({
   head: () => ({ meta: [
     { title: 'Guichet numérique de création d’entreprise · Sankofa One' },
-    { name: 'description', content: 'Les pays africains où l’on ne peut pas encore créer son entreprise en ligne, et comment Sankofa One peut devenir leur guichet numérique avec l’accord de l’État.' },
+    { name: 'description', content: 'Pays par pays : les structures officielles de création d’entreprise, où en est le numérique et ce que Sankofa One fait pour toi.' },
     { property: 'og:title', content: 'Sankofa One, le guichet numérique pour créer son entreprise' },
-    { property: 'og:description', content: '9 pays africains sans création d’entreprise en ligne, 30 en partie seulement : Sankofa One propose aux États un guichet numérique complet.' },
+    { property: 'og:description', content: 'Pour chaque pays africain : les structures officielles, la création en ligne et l’aide de Sankofa One.' },
     { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary' },
   ] }),
   component: DigitalDeskPage,
@@ -44,41 +45,42 @@ const STEPS = [
 
 const name = (code: string) => localCountryName(code, countryName(code));
 
-function CountryRow({ code }: { code: string }) {
-  const d = DIGITAL_DESK[code]!;
-  return <li className="dd-country">
-    <CountryFlag code={code} className="dd-flag" />
-    <div><strong>{name(code)}</strong><span>{L(d.note)}</span><a href={d.url} target="_blank" rel="noopener noreferrer">{new URL(d.url).hostname} ↗</a></div>
-  </li>;
-}
-
 function DigitalDeskPage() {
-  const none = codesByLevel('none'), partial = codesByLevel('partial'), online = codesByLevel('online');
+  const country = usePublicCountry();
+  const navigate = useNavigate();
+  const desk = digitalDesk(country);
+  const structures = deskStructures(country);
+  const level = desk?.level ?? 'none';
+  const choose = (code: string) => {
+    if (!code) return;
+    try { sessionStorage.setItem('sankofa.country', code); } catch { /* ignore */ }
+    void navigate({ to: '/guichet-numerique', search: { pays: code.toLowerCase() } as never, replace: true });
+  };
   return <PublicShell active="digital">
     <section className="pg-hero">
-      <p className="c5-eyebrow">{L('Sankofa One pour les États')}</p>
-      <h1>{L('Le guichet numérique pour')} <em>{L('créer son entreprise')}</em></h1>
-      <p>{L('Dans beaucoup de pays africains, on ne peut pas encore créer son entreprise en ligne. Sankofa One peut devenir ce guichet numérique, avec l’accord de l’État.')}</p>
-      <ul className="pg-facts">
-        <li><strong>{none.length}</strong><span>{L('pays sans création en ligne')}</span></li>
-        <li><strong>{partial.length}</strong><span>{L('pays en partie en ligne')}</span></li>
-        <li><strong>{online.length}</strong><span>{L('pays avec création en ligne')}</span></li>
-      </ul>
+      <p className="c5-eyebrow">{L('Guichet numérique')} · {name(country)}</p>
+      <h1>{L('Créer son entreprise en')} <em>{name(country)}</em></h1>
+      <p>{L(DIGITAL_STATE[level])}</p>
+      <div className="dd-pick"><CountrySearchSelect kind="operating" label={L('Choisis un pays')} value={country} onChange={choose} /></div>
       <div className="v31-hero-actions">
-        <a className="v31-cta" href="/partenaires?profession=administration">{L('Proposer une convention')} <ArrowRight size={18} /></a>
+        <a className="v31-cta" href={`/pays/${country.toLowerCase()}`}>{L('Je crée mon entreprise')} <ArrowRight size={18} /></a>
         <a className="v31-cta secondary" href="/simulateur">{L('Simule gratuitement')} <ArrowRight size={18} /></a>
       </div>
     </section>
 
     <section className="c5-panel">
-      <h2 className="c5-panel-title">{L('Pas encore de création en ligne')}</h2>
-      <ul className="dd-list">{none.map(c => <CountryRow key={c} code={c} />)}</ul>
+      <h2 className="c5-panel-title"><Landmark size={18} /> {L('Les structures officielles')}</h2>
+      {structures.length ? <ul className="dd-list">{structures.map(x => <li key={x.name} className="dd-country">
+        <CountryFlag code={country} className="dd-flag" />
+        <div><strong>{L(x.name)}</strong><span>{L(x.role)}</span><a href={x.url} target="_blank" rel="noopener noreferrer">{new URL(x.url).hostname} ↗</a></div>
+      </li>)}</ul> : <p className="c5-note">{L('Structure à confirmer dans ce pays.')}</p>}
     </section>
 
     <section className="c5-panel">
-      <h2 className="c5-panel-title">{L('En partie en ligne')}</h2>
-      <p className="c5-note">{L('Une partie se fait en ligne, mais il faut encore aller au guichet, déposer des papiers ou payer ailleurs.')}</p>
-      <ul className="dd-list">{partial.map(c => <CountryRow key={c} code={c} />)}</ul>
+      <h2 className="c5-panel-title"><Building2 size={18} /> {L('Où en est le numérique')}</h2>
+      <div className="c5-row"><span>{L('Création en ligne')}</span><span className={`c5-badge${level === 'online' ? '' : ' warm'}`}>{L(DIGITAL_LABEL[level])}</span></div>
+      {desk && <p className="c5-note">{L(desk.note)}</p>}
+      <p className="c5-note"><strong>{L(SANKOFA_ROLE[level])}</strong></p>
     </section>
 
     <div className="pg-two">
@@ -92,12 +94,6 @@ function DigitalDeskPage() {
       <h2 className="c5-panel-title"><Building2 size={18} /> {L('Comment ça marche')}</h2>
       <ol className="pg-timeline">{STEPS.map((s, k) => <li key={s}><span className="pg-date">{k + 1}</span><div><strong>{L(s)}</strong></div></li>)}</ol>
       <div className="c5-actions"><a className="c5-btn" href="/partenaires?profession=administration">{L('Proposer une convention')} →</a></div>
-    </section>
-
-    <section className="c5-panel">
-      <h2 className="c5-panel-title">{L('Pays avec création en ligne')}</h2>
-      <p className="c5-note">{L('Dans ces pays, Sankofa One prépare ton dossier et suit ta demande sur le portail de l’État.')}</p>
-      <div className="pg-chips">{online.map(c => <span key={c}>{name(c)}</span>)}</div>
     </section>
 
     <p className="c5-note dd-source">{L('Relevé du 15 novembre 2026 sur les sites officiels des États. Sankofa One ne remplace pas le guichet de l’État : il devient guichet officiel seulement avec un acte écrit de l’autorité.')}</p>
