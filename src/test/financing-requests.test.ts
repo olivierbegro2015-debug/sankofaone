@@ -24,6 +24,6 @@ describe('Demandes de financement partagées', () => {
     expect(passportError({ ...base, purpose: 'FINANCING' })).toMatch(/banque, microfinance/);
     expect(passportError({ ...base, purpose: 'FINANCING', recipientKind: 'BANK' })).toBe('');
     expect(passportError({ ...base, purpose: 'LOAN_GRANTED', recipientKind: 'BANK' })).not.toBe('');
-    expect(passportError(base)).toBe('');
+    expect(passportError({ ...base, reason: 'CLIENT' })).toBe('');
   });
 });
