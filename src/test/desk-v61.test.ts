@@ -8,7 +8,7 @@ import { chargesFor, defaultTariff, entrepreneurDue, tariffError } from '@/one/d
 import { deskIndicators, type StatRow } from '@/one/desk/stats';
 
 const base: FlowFacts = { diagnosedAt: null, orientationValidatedAt: null, dossierOpened: false, record: null, signedScan: false, entrepreneurDue: 0, instructionAt: null, complementOpen: false, refusalAt: null, delivered: false, followupStartedAt: null };
-const okCensus = { usualName: 'Maman Awa', city: 'Abidjan', commune: 'Adjamé', language: 'Dioula', channel: 'DESK', trade: 'Vente de pagnes', sector: 'TRADE', existing: true, workers: 2, partners: 'ALONE', hasRccm: false, hasDfe: false, needsLicense: false, need: 'FORMALIZE', infoGiven: true };
+const okCensus = { usualName: 'Maman Awa', city: 'Abidjan', commune: 'Adjamé', language: 'Dioula', channel: 'DESK', trade: 'Vente de pagnes', sector: 'COMMERCE', existing: true, workers: 2, partners: 'ALONE', hasRccm: false, hasDfe: false, needsLicense: false, need: 'FORMALIZATION', infoGiven: true };
 
 describe('rôles et périmètres', () => {
   it('seul le contrôleur juridique peut valider un dossier', () => {
@@ -131,7 +131,7 @@ describe('frais du guichet', () => {
 });
 
 describe('tableau de bord', () => {
-  const row = (p: Partial<StatRow>): StatRow => ({ status: 'RECENSE', statusAt: '2026-11-10T00:00:00Z', createdAt: '2026-11-01T00:00:00Z', regionId: 'r1', siteId: null, campaignId: null, sector: 'TRADE', agentUserId: 'a', abandonedAt: null, abandonReason: null, duplicateOf: null, duplicateSuspects: 0, situation: null, proposedSituation: 'INFORMAL', path: null, milestones: {}, followupStartedAt: null, ...p });
+  const row = (p: Partial<StatRow>): StatRow => ({ status: 'RECENSE', statusAt: '2026-11-10T00:00:00Z', createdAt: '2026-11-01T00:00:00Z', regionId: 'r1', siteId: null, campaignId: null, sector: 'COMMERCE', agentUserId: 'a', abandonedAt: null, abandonReason: null, duplicateOf: null, duplicateSuspects: 0, situation: null, proposedSituation: 'INFORMAL', path: null, milestones: {}, followupStartedAt: null, ...p });
   const rows = [row({}), row({ status: 'TRANSMIS', regionId: 'r2' }), row({ status: 'IMMATRICULATION_CONFIRMEE' }), row({ status: 'RECENSE', duplicateOf: 'x' })];
   const k = deskIndicators(rows, [{ payer: 'AGENCY', amount: 20_000, status: 'DUE' }, { payer: 'ENTREPRENEUR', amount: 5_000, status: 'PAID' }], Date.parse('2026-11-11T00:00:00Z'));
   it('les doublons ne comptent pas dans les recensés', () => { expect(k.census).toBe(3); expect(k.anomalies.duplicates).toBe(1); });
