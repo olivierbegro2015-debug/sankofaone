@@ -32,6 +32,7 @@ import { notifyUsers, type WaAlert } from './notify.server';
 import { STRUCTURE_CODES, isStructure, structureOffered } from './legalStructures';
 import { dossierChecks, ENTREPRENANT_CLIENT_FIELDS, EVIDENCE_FIELDS, WORKFLOW_FIELDS, evidenceError, formalizationNextAction } from './compliance';
 import { contactError } from './v5/express';
+import { CI_ONLY_MESSAGE, CI_ONLY_PROFESSIONS } from './partnerProfessions';
 import { LEASE_FIELDS, SEAT_DOC_FIELDS, SEAT_FIELDS, seatFieldsError, seatInputKey, seatPlanBlockers } from './seatPlan';
 import type { AuditItem, Business, Connector, DocumentItem, LedgerEntry, LedgerLine, RecordItem, ResourceKind, Session } from './types';
 
@@ -415,7 +416,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       return partnerApi(db, actor.id, method, parts[2], parts[3], method === 'GET' ? {} : object(body));
     }
     if (parts[0] === 'partner') {
-      const PROFESSIONS = ['notaire', 'avocat', 'conseiller_juridique', 'commissaire_justice', 'expert_comptable', 'cabinet_gestion', 'marketplace', 'courtier_assurance', 'banque', 'agence_voyage', 'fenacci', 'ucci'];
+      const PROFESSIONS = ['notaire', 'avocat', 'conseiller_juridique', 'commissaire_justice', 'expert_comptable', 'cabinet_gestion', 'marketplace', 'courtier_assurance', 'banque', 'agence_voyage', 'fenacci', 'ucci', 'gude_pme'];
       const shape = (r: Row | null) => r ? { id: r.id, profession: r.profession, organization: r.organization, country: r.country, registrationNumber: r.registration_number, phone: r.phone, message: r.message, status: r.status, reviewNote: r.review_note, reviewedAt: r.reviewed_at, createdAt: r.created_at } : null;
       if (parts[1] === 'me' && method === 'GET') return shape(await q(db.from('partner_applications').select('*').eq('user_id', actor.id).maybeSingle()) as Row | null);
       if (parts[1] === 'services' || parts[1] === 'orders') {
@@ -633,7 +634,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         if (!PROFESSIONS.includes(profession)) fail(400, 'INVALID_INPUT', 'Profession non prise en charge.');
         const country = String(b.country ?? '').toUpperCase();
         if (!countryPack(country)) fail(400, 'INVALID_INPUT', 'Pays invalide.');
-        if ((profession === 'fenacci' || profession === 'ucci') && country !== 'CI') fail(400, 'INVALID_INPUT', 'La FENACCI et l’UCCI exercent en Côte d’Ivoire : choisis la Côte d’Ivoire.');
+        if (CI_ONLY_PROFESSIONS.includes(profession) && country !== 'CI') fail(400, 'INVALID_INPUT', CI_ONLY_MESSAGE);
         const existing = await q(db.from('partner_applications').select('status').eq('user_id', actor.id).maybeSingle()) as Row | null;
         if (existing?.status === 'APPROVED') fail(409, 'ALREADY_APPROVED', 'Ton accès partenaire est déjà actif.');
         const row = { user_id: actor.id, profession, country, organization: text(b.organization, 'Cabinet ou entreprise', 160), registration_number: text(b.registrationNumber, 'Numéro d’inscription ou d’agrément', 80), phone: text(b.phone, 'Téléphone', 30), message: b.message ? text(b.message, 'Message', 1000, false) : null, status: 'PENDING', review_note: null, reviewed_by: null, reviewed_at: null, updated_at: now() };

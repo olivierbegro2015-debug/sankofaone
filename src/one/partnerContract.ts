@@ -9,11 +9,13 @@ import { GLOBAL_LAW } from './globalLaw';
 import { PROFESSION_LABELS } from './partnerProfessions';
 import { BOOKING_FEE_RATE } from './payments';
 import { WORLD_ROWS } from './countryData';
+import { officialUiLang } from './i18n';
+import { arabic, portuguese } from './partnerContractIntl';
 
 export const PARTNER_CONTRACT_VERSION = 'SANKOFA-CONVENTION-PARTENAIRE-2026-11-a';
 
 export type PartnerContractInput = { country: string; profession: string; organization: string; registrationNumber: string; phone: string; representative: string; email: string };
-export type ContractLang = 'fr' | 'en';
+export type ContractLang = 'fr' | 'en' | 'pt' | 'ar';
 export type PartnerContract = {
   version: string; lang: ContractLang; basis: 'OHADA' | 'NATIONAL'; country: string;
   title: string; refs: string; parties: [string, string][]; sections: [string, string][]; signers: [string, string]; footer: string; place: string;
@@ -23,13 +25,13 @@ const LEGAL_PROFESSIONS = ['notaire', 'avocat', 'conseiller_juridique', 'commiss
 const PROFESSION_EN: Record<string, string> = {
   notaire: 'Notary', avocat: 'Lawyer', conseiller_juridique: 'Licensed legal adviser', commissaire_justice: 'Judicial officer', expert_comptable: 'Chartered accountant',
   cabinet_gestion: 'Licensed management firm', marketplace: 'Marketplace', courtier_assurance: 'Insurance broker', banque: 'Bank', agence_voyage: 'Travel agency',
-  fenacci: 'FENACCI', ucci: 'UCCI',
+  fenacci: 'FENACCI', ucci: 'UCCI', gude_pme: 'GUDE-PME',
 };
 const englishName = (code: string) => new RegExp(`^${code}\\|[^|]*\\|[^|]*\\|([^|]+)\\|`, 'm').exec(WORLD_ROWS)?.[1] ?? countryName(code);
 const pct = `${Math.round(BOOKING_FEE_RATE * 100)}`;
 
-/** Language of the agreement: English where the national documents are in English, French otherwise. */
-export const contractLang = (country: string): ContractLang => GLOBAL_LAW[country.toUpperCase()]?.lang === 'en' ? 'en' : 'fr';
+/** Language of the agreement: the official language of the partner's country (English, Portuguese, Arabic), French otherwise. */
+export const contractLang = (country: string): ContractLang => { const l = officialUiLang(country); return l === 'en' || l === 'pt' || l === 'ar' ? l : 'fr'; };
 export const contractBasis = (country: string): 'OHADA' | 'NATIONAL' => NATIONAL_LAW[country.toUpperCase()] ? 'OHADA' : 'NATIONAL';
 
 function professionClauseFr(p: string, here: string): string {
@@ -37,6 +39,7 @@ function professionClauseFr(p: string, here: string): string {
   if (p === 'banque') return `La Banque agit dans le cadre de son agrément et de la réglementation bancaire applicable ${here}. Les décisions d’entrée en relation, d’ouverture de compte et de crédit ainsi que les diligences de connaissance du client relèvent exclusivement de la Banque. Sankofa One ne transmet le dossier d’un Client qu’avec le consentement exprès de celui-ci et n’agit ni comme établissement de crédit, ni comme intermédiaire en opérations de banque.`;
   if (p === 'courtier_assurance') return `Le Partenaire exerce l’intermédiation en assurance sous son propre agrément, dans le respect de la réglementation des assurances applicable ${here}, et remplit seul ses obligations d’information et de conseil envers les Clients. Sankofa One n’agit ni comme assureur, ni comme intermédiaire d’assurance.`;
   if (p === 'agence_voyage') return 'Le Partenaire émet les titres de transport et organise les prestations de voyage sous sa propre licence et sa seule responsabilité, y compris envers les transporteurs. Le prix des billets est réglé directement au Partenaire : Sankofa One n’encaisse aucun paiement de billet. Les données des voyageurs ne lui sont communiquées qu’après acceptation de son devis par le Client, pour la seule émission du billet.';
+  if (p === 'gude_pme') return 'Le GUDE-PME agit dans le cadre des missions de service public que lui confient les textes qui l’instituent et selon ses propres procédures. La convention ne lui retire ni ne lui transfère aucune prérogative, et Sankofa One ne se présente jamais comme agissant au nom du GUDE-PME ou de l’État. Le GUDE-PME n’oriente une entreprise vers la plateforme qu’avec l’accord de celle-ci, qui reste libre de choisir ses prestataires, et ne transmet à Sankofa One aucune donnée d’une entreprise sans son consentement.';
   if (p === 'marketplace') return `Le Partenaire est seul responsable des produits et services qu’il propose, de leur conformité, de leur prix, de leur livraison et de l’information loyale des Clients, dans le respect de la réglementation applicable ${here} en matière de commerce et de protection des consommateurs.`;
   return 'Le Partenaire agit dans les limites de son objet statutaire, au bénéfice de ses membres. Il ne transmet à Sankofa One aucune donnée d’un membre sans le consentement de ce dernier et ne peut se prévaloir de la convention pour imposer un service à ses membres.';
 }
@@ -46,6 +49,7 @@ function professionClauseEn(p: string): string {
   if (p === 'banque') return `The Bank acts under its licence and the banking regulations applicable ${here}. Decisions to enter into a relationship, open an account or grant credit, and know-your-customer checks, are the sole responsibility of the Bank. Sankofa One only transmits a Client’s file with that Client’s express consent and acts neither as a credit institution nor as a banking intermediary.`;
   if (p === 'courtier_assurance') return `The Partner carries out insurance intermediation under its own licence, in compliance with the insurance regulations applicable ${here}, and alone fulfils its duties to inform and advise Clients. Sankofa One acts neither as an insurer nor as an insurance intermediary.`;
   if (p === 'agence_voyage') return 'The Partner issues tickets and arranges travel services under its own licence and sole responsibility, including towards carriers. Ticket prices are paid directly to the Partner: Sankofa One collects no ticket payment. Travellers’ data are disclosed to it only after the Client has accepted its quote, solely to issue the ticket.';
+  if (p === 'gude_pme') return 'GUDE-PME acts within the public-service missions conferred on it by its founding instruments and under its own procedures. This agreement neither removes nor transfers any of its prerogatives, and Sankofa One never presents itself as acting on behalf of GUDE-PME or the State. GUDE-PME refers a business to the platform only with that business’s agreement, which remains free to choose its providers, and transmits no business data to Sankofa One without its consent.';
   if (p === 'marketplace') return `The Partner is solely responsible for the products and services it offers, their conformity, price and delivery, and for fair information to Clients, in compliance with the trade and consumer protection rules applicable ${here}.`;
   return 'The Partner acts within the limits of its statutory purpose, for the benefit of its members. It transmits no member data to Sankofa One without that member’s consent and may not rely on this agreement to impose any service on its members.';
 }
@@ -138,7 +142,8 @@ function english(i: PartnerContractInput, k: string): PartnerContract {
 export function partnerContract(input: PartnerContractInput): PartnerContract {
   const k = input.country.toUpperCase();
   const i = { ...input, organization: input.organization.trim(), registrationNumber: input.registrationNumber.trim(), phone: input.phone.trim(), representative: input.representative.trim() || input.organization.trim(), email: input.email.trim() };
-  return contractLang(k) === 'en' ? english(i, k) : french(i, k);
+  const lang = contractLang(k);
+  return lang === 'en' ? english(i, k) : lang === 'pt' ? portuguese(i, k, PARTNER_CONTRACT_VERSION) : lang === 'ar' ? arabic(i, k, PARTNER_CONTRACT_VERSION) : french(i, k);
 }
 
 /** Canonical text hashed into the agreement fingerprint (any change to the text = a new agreement to sign). */

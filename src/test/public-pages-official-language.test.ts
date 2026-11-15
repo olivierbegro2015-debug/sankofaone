@@ -12,7 +12,8 @@ const PARTNER_TYPES = ['Comptes et financement', 'Billets pour les missions', 'O
   'Ouverture de compte, dépôt du capital et financement : reçois, avec l’accord de l’entrepreneur, un dossier d’entreprise déjà constitué.',
   'Reçois les demandes de billets d’avion des entreprises de ton pays, envoie ton devis et indique la référence du billet émis.',
   'Accompagne les commerçants membres de la FENACCI vers la formalisation et la gestion de leur entreprise.',
-  'Accompagne les commerçants membres de l’UCCI vers la formalisation et la gestion de leur entreprise.'];
+  'Accompagne les commerçants membres de l’UCCI vers la formalisation et la gestion de leur entreprise.',
+  'Guichet unique des PME', 'Oriente les PME accompagnées par le GUDE-PME vers la formalisation, la gestion et le financement de leur entreprise.'];
 const DICTS = { en, pt, es, ar } as const;
 
 describe('public pages in the official language', () => {

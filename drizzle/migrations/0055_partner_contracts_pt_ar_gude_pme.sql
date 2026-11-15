@@ -1,0 +1,4 @@
+ALTER TABLE public.partner_contracts DROP CONSTRAINT IF EXISTS partner_contracts_lang_check;
+ALTER TABLE public.partner_contracts ADD CONSTRAINT partner_contracts_lang_check CHECK (lang IN ('fr','en','pt','ar'));
+ALTER TABLE public.partner_applications DROP CONSTRAINT IF EXISTS partner_applications_profession_check;
+ALTER TABLE public.partner_applications ADD CONSTRAINT partner_applications_profession_check CHECK (profession IN ('notaire','avocat','conseiller_juridique','commissaire_justice','expert_comptable','cabinet_gestion','marketplace','courtier_assurance','banque','agence_voyage','fenacci','ucci','gude_pme'));

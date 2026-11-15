@@ -1,5 +1,8 @@
 ## 14 novembre (fin de soirée) — convention partenaire et logo
-- [ ] Convention partenaire : relecture du texte par un avocat avant usage réel ; versions portugaise et arabe (aujourd'hui en français pour ces pays) — attend Olivier.
+- [x] Convention partenaire : versions portugaise (Guinée-Bissau avec OHADA, Angola, Cap-Vert, Mozambique, São Tomé) et arabe (Maroc, Algérie, Tunisie, Mauritanie, Égypte, Libye, Soudan, Somalie) — 15 nov.
+- [x] GUDE-PME ajouté comme partenaire (Côte d'Ivoire seulement) — 15 nov.
+- [ ] Convention partenaire : relecture des textes (français, anglais, portugais, arabe) par un avocat avant usage réel — attend Olivier.
+- [ ] Publication du GUDE-PME et des conventions portugaise/arabe — attend Olivier.
 - [x] Devenir partenaire : convention de partenariat produite automatiquement après la candidature, signée électroniquement (partenaire puis contresignature Legalis Africa à l'activation), OHADA + droit national de chaque pays.
 - [x] Logo Sankofa One : un clic ramène à la page pays du client.
 
