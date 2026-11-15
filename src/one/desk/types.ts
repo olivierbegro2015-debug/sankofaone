@@ -14,7 +14,8 @@ export type CensusItem = {
   abandoned: boolean; duplicateOf: string | null; duplicateSuspects: number; agentName: string; mine: boolean; regionId: string | null; siteId: string | null; campaignId: string | null; createdAt: string; late: boolean; risks: Risk[];
 };
 export type CensusPage = { page: number; pageSize: number; total: number; counters: Record<string, number>; items: CensusItem[] };
-export type DuplicateCandidate = { id: string; reference: string; name: string; commune: string; status: FlowStatus; reasons: ('PHONE' | 'NAME')[] };
+/** `hidden` : doublons possibles hors du périmètre de l'agent (aucun détail transmis). */
+export type DuplicateCandidate = { id: string; reference: string; name: string; commune: string; status: FlowStatus; reasons: ('PHONE' | 'NAME')[]; hidden?: number };
 export type CensusCreateResult = { created: CensusItem | null; duplicates: DuplicateCandidate[]; replayed: boolean };
 export type Charge = { id: string; type: string; label: string; payer: 'ENTREPRENEUR' | 'AGENCY'; amount: number; status: 'DUE' | 'PAID' | 'WAIVED'; receiptReference: string | null; settlementReference: string | null; paidAt: string | null; tariffVersion: number | null };
 export type CensusDetail = CensusItem & {

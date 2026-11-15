@@ -15,7 +15,7 @@ export const CENSUS_DRAFT_LABELS: Record<CensusDraftState, string> = {
   QUEUED: 'Prêt à envoyer', SYNC_CHECK: 'Envoi en cours', DUPLICATES: 'Peut-être déjà recensé : à vérifier',
   UNKNOWN_RESULT: 'Envoi interrompu : à renvoyer', REJECTED: 'Refusé : à corriger',
 };
-export type DraftDuplicate = { id: string; reference: string; name: string; commune: string; status: string; reasons: ('PHONE' | 'NAME')[] };
+export type DraftDuplicate = { id: string; reference: string; name: string; commune: string; status: string; reasons: ('PHONE' | 'NAME')[]; hidden?: number | undefined };
 export interface CensusDraft {
   /** Identifiant d'envoi (clientRequestId) : le même à chaque envoi. */
   id: string; userId: string; deskKey: string; savedAt: string; updatedAt: string; state: CensusDraftState;
@@ -28,7 +28,7 @@ const ACTIVITY_TEXT_MAX = { trade: 400, sector: 30, startedOn: 7, workers: 6, pa
 const ACTIVITY_BOOL = ['existing', 'hasRccm', 'hasDfe', 'needsLicense'] as const;
 
 const s = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max) : '');
-type Keys = 'id' | 'userId' | 'deskKey' | 'savedAt' | 'updatedAt' | 'state' | 'message' | 'duplicates' | 'a' | 'b' | 'c' | 'infoGiven' | 'mandate' | 'mandateReference' | 'campaignId' | 'reference' | 'name' | 'commune' | 'status' | 'reasons';
+type Keys = 'id' | 'userId' | 'deskKey' | 'savedAt' | 'updatedAt' | 'state' | 'message' | 'duplicates' | 'a' | 'b' | 'c' | 'infoGiven' | 'mandate' | 'mandateReference' | 'campaignId' | 'reference' | 'name' | 'commune' | 'status' | 'reasons' | 'hidden';
 type Loose = Partial<Record<Keys, unknown>> & Record<string, unknown>;
 const obj = (v: unknown): Loose => (v && typeof v === 'object' && !Array.isArray(v) ? v as Loose : {});
 
@@ -49,7 +49,7 @@ export function sanitizeCensusDraft(raw: unknown): CensusDraft | null {
   } as CensusActivityForm;
   const c: CensusConsentForm = { infoGiven: rc.infoGiven === true, mandate: rc.mandate === true, mandateReference: s(rc.mandateReference, 60), campaignId: s(rc.campaignId, 40) };
   const state = (Object.keys(CENSUS_DRAFT_LABELS) as CensusDraftState[]).includes(o.state as CensusDraftState) ? o.state as CensusDraftState : 'QUEUED';
-  const duplicates = Array.isArray(o.duplicates) ? o.duplicates.slice(0, 10).map(x => { const d = obj(x); return { id: s(d.id, 40), reference: s(d.reference, 40), name: s(d.name, 200), commune: s(d.commune, 120), status: s(d.status, 40), reasons: (Array.isArray(d.reasons) ? d.reasons : []).filter((r): r is 'PHONE' | 'NAME' => r === 'PHONE' || r === 'NAME') }; }).filter(d => d.id) : undefined;
+  const duplicates = Array.isArray(o.duplicates) ? o.duplicates.slice(0, 10).map(x => { const d = obj(x); return { id: s(d.id, 40), reference: s(d.reference, 40), name: s(d.name, 200), commune: s(d.commune, 120), status: s(d.status, 40), reasons: (Array.isArray(d.reasons) ? d.reasons : []).filter((r): r is 'PHONE' | 'NAME' => r === 'PHONE' || r === 'NAME'), hidden: typeof d.hidden === 'number' && d.hidden > 0 ? Math.min(10, Math.floor(d.hidden)) : undefined }; }).filter(d => d.id || d.hidden) : undefined;
   const at = (v: unknown) => (typeof v === 'string' && Number.isFinite(Date.parse(v)) ? v : new Date().toISOString());
   return { id: o.id, userId: o.userId.slice(0, 64), deskKey: o.deskKey.slice(0, 220), savedAt: at(o.savedAt), updatedAt: at(o.updatedAt), state, message: typeof o.message === 'string' ? o.message.slice(0, 300) : undefined, duplicates: state === 'DUPLICATES' ? duplicates : undefined, a, b, c };
 }
