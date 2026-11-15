@@ -1,11 +1,12 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
-import { AlertTriangle, BadgeCheck, Download, FlaskConical, Banknote, Briefcase, Plane, Users, Calculator, Check, CheckCircle2, Clock3, FileSignature, Gavel, Landmark, Mail, MessageCircle, Scale, ShieldCheck, Store, XCircle } from 'lucide-react';
+import { AlertTriangle, BadgeCheck, Download, FlaskConical, Banknote, Briefcase, Plane, Users, Calculator, Check, CheckCircle2, Clock3, FileSignature, Gavel, Landmark, Mail, MessageCircle, Scale, ShieldCheck, Store, XCircle, Code, Cpu, KeyRound, Wallet } from 'lucide-react';
 import { COMPANY } from '@/one/legal';
-import { countryName } from '@/one/countries';
+import { countryName, countryPack } from '@/one/countries';
 import { request } from '@/one/api';
 import { L } from '@/one/appI18n';
-import { AGENCY_PROFESSIONS, PARTNER_STEPS, deskAgency, PROFESSION_LABELS, REGISTRATION_HINT, partnerDraftErrors, type PartnerDraft } from '@/one/partnerProfessions';
+import { AGENCY_PROFESSIONS, PARTNER_STEPS, TECH_PROFESSIONS, deskAgency, PROFESSION_LABELS, partnerDraftErrors, professionTitle, registrationHintFor, type PartnerDraft } from '@/one/partnerProfessions';
+import '@/one/techPartnerTerms';
 import { PublicShell, usePublicCountry, useSignedIn } from '@/one/v5/PublicShell';
 import { CountrySearchSelect } from '@/one/CountrySearchSelect';
 import { clearRememberedNext } from '@/one/nextPath';
@@ -15,7 +16,7 @@ import '@/one/testModeTerms';
 export const Route = createFileRoute('/partenaires')({
   head: () => ({ meta: [
     { title: 'Devenir partenaire · Sankofa One' },
-    { name: 'description', content: 'Notaires, avocats, experts-comptables, banques, agences de voyages, FENACCI, UCCI, courtiers et marketplaces : rejoins Sankofa One en 5 étapes guidées.' },
+    { name: 'description', content: 'Notaires, avocats, experts-comptables, banques, fintechs, éditeurs de logiciels, agences de voyages, FENACCI, UCCI, courtiers et marketplaces : rejoins Sankofa One en 5 étapes guidées.' },
     { property: 'og:title', content: 'Deviens partenaire de Sankofa One' },
     { property: 'og:description', content: 'Parcours partenaire guidé : compte, profession, cabinet, envoi, vérification par Legalis Africa.' },
     { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary' },
@@ -39,6 +40,10 @@ const PROFILES = [
   { key: 'gude_pme', icon: Landmark, role: 'Guichet numérique', text: 'Formalise et préformalise les entrepreneurs et le secteur informel avec le guichet numérique Sankofa One.' },
   { key: 'agence_pme', icon: Landmark, role: 'Guichet numérique', text: 'Agence de formalisation ou de développement des PME : formalise et préformalise les entrepreneurs avec le guichet numérique de ton pays.' },
   { key: 'administration', icon: Landmark, role: 'Guichet numérique de l’État', text: 'Offre aux habitants de ton pays la création d’entreprise en ligne : Sankofa One reçoit les dossiers, ton administration les valide et délivre les documents officiels.' },
+  { key: 'editeur_logiciel', icon: Code, role: 'Logiciels et applications', text: 'Propose aux entreprises suivies tes logiciels de gestion, de caisse ou de facturation, avec leur accord.' },
+  { key: 'services_numeriques', icon: Cpu, role: 'Services numériques', text: 'Sites internet, informatique, hébergement et maintenance : accompagne les entreprises dans leur passage au numérique.' },
+  { key: 'prestataire_confiance', icon: KeyRound, role: 'Signature électronique', text: 'Signature électronique, cachet et horodatage : propose tes services de confiance sous ton propre agrément.' },
+  { key: 'fintech', icon: Wallet, role: 'Paiement mobile et monnaie électronique', text: 'Encaissement, paiement mobile et monnaie électronique : propose tes solutions agréées aux entreprises de ton pays.' },
 ] as const;
 
 /** V6.2 : partner categories (cahier V6.1). The formalization agency shown depends on the country (GUDE-PME in Côte d'Ivoire only). */
@@ -50,7 +55,10 @@ const familiesFor = (country: string): { title: string; keys: string[] }[] => [
   { title: 'Comptable', keys: ['expert_comptable', 'cabinet_gestion'] },
   { title: 'Financier', keys: ['banque', 'courtier_assurance'] },
   { title: 'Commercial', keys: ['marketplace', 'agence_voyage'] },
+  { title: 'Technologique', keys: TECH_PROFESSIONS },
 ];
+/** Profession title for a country, with the licensing authority for regulated technology activities (BCEAO, COBAC, ARTCI…). */
+const titleFor = (k: string, c: string) => professionTitle(k, c, countryPack(c)?.currency, L);
 const SHORT: Partial<Record<string, string>> = { fenacci: 'FENACCI', ucci: 'UCCI', gude_pme: 'GUDE-PME', administration: 'Administration publique' };
 
 const BENEFITS = [
@@ -172,17 +180,17 @@ function Partners() {
 
         : step === 1 ? <>
           <p className="c5-note">{L('Choisis ta profession.')}</p>
-          <div className="pg-opts">{AGENCY_PROFESSIONS.includes(d.profession) && <button type="button" className="c5-opt" aria-pressed><Landmark size={20} /><span>{L(PROFESSION_LABELS[d.profession]!)}<small>{L('Guichet numérique')}</small></span></button>}{PROFILES.filter(p => !AGENCY_PROFESSIONS.includes(p.key)).map(p => <button key={p.key} type="button" className="c5-opt" aria-pressed={d.profession === p.key} onClick={() => { setD(x => ({ ...x, profession: p.key })); setErrors([]); }}><p.icon size={20} /><span>{L(PROFESSION_LABELS[p.key]!)}<small>{L(p.role)}</small></span></button>)}</div>
+          <div className="pg-opts">{AGENCY_PROFESSIONS.includes(d.profession) && <button type="button" className="c5-opt" aria-pressed><Landmark size={20} /><span>{L(PROFESSION_LABELS[d.profession]!)}<small>{L('Guichet numérique')}</small></span></button>}{PROFILES.filter(p => !AGENCY_PROFESSIONS.includes(p.key)).map(p => <button key={p.key} type="button" className="c5-opt" aria-pressed={d.profession === p.key} onClick={() => { setD(x => ({ ...x, profession: p.key })); setErrors([]); }}><p.icon size={20} /><span>{titleFor(p.key, d.country || country)}<small>{L(p.role)}</small></span></button>)}</div>
           <Errors list={errors} />
           <div className="c5-actions"><button className="c5-btn" onClick={() => next('profession')}>{L('Continuer')} →</button></div>
         </>
 
         : step === 2 ? <>
-          {preset === d.profession && <p className="c5-note"><strong>{L(PROFESSION_LABELS[d.profession] ?? '')}</strong> · <button type="button" className="c5-linkbtn" onClick={() => { setPreset(''); setStep(1); }}>{L('Changer')}</button></p>}
+          {preset === d.profession && <p className="c5-note"><strong>{d.profession ? titleFor(d.profession, d.country || country) : ''}</strong> · <button type="button" className="c5-linkbtn" onClick={() => { setPreset(''); setStep(1); }}>{L('Changer')}</button></p>}
           <div className="c5-form">
             <label className="c5-field">{L(agencyFlow ? 'Nom de l’agence' : 'Cabinet ou entreprise')}<input value={d.organization} onChange={set('organization')} maxLength={160} required /></label>
             {d.profession === 'gude_pme' ? <p className="c5-field">{L('Pays d’exercice')}<strong>{countryName('CI')}</strong></p> : <label className="c5-field">{L('Pays d’exercice')}<CountrySearchSelect kind="operating" label={L('Pays d’exercice')} value={d.country} onChange={c => setD(x => ({ ...x, country: c }))} /></label>}
-            <label className="c5-field">{L(REGISTRATION_HINT[d.profession] ?? 'Numéro d’inscription à l’ordre ou d’agrément')}<input value={d.registrationNumber} onChange={set('registrationNumber')} maxLength={80} required /></label>
+            <label className="c5-field">{registrationHintFor(d.profession, d.country || country, Boolean(countryPack(d.country || country)?.ohada), countryPack(d.country || country)?.currency, L)}<input value={d.registrationNumber} onChange={set('registrationNumber')} maxLength={80} required /></label>
             <label className="c5-field">{L('Téléphone')}<input type="tel" value={d.phone} onChange={set('phone')} maxLength={30} required autoComplete="tel" /></label>
             <label className="c5-field c5-span">{L('Message (facultatif)')}<textarea rows={3} maxLength={1000} value={d.message} onChange={set('message')} /></label>
           </div>
@@ -192,7 +200,7 @@ function Partners() {
 
         : step === 3 ? <>
           <dl className="pg-summary">
-            <dt>{L('Profession')}</dt><dd>{L(PROFESSION_LABELS[d.profession] ?? '—')}</dd>
+            <dt>{L('Profession')}</dt><dd>{d.profession ? titleFor(d.profession, d.country) : '—'}</dd>
             <dt>{L('Cabinet')}</dt><dd>{d.organization}</dd>
             <dt>{L('Pays')}</dt><dd>{countryName(d.country)}</dd>
             <dt>{L('N° d’agrément')}</dt><dd>{d.registrationNumber}</dd>
@@ -217,7 +225,7 @@ function Partners() {
         : app ? <>
           <p className="pg-check ok" style={{ fontSize: 16, fontWeight: 800 }}>{app.status === 'APPROVED' ? <BadgeCheck size={22} /> : app.status === 'PENDING' ? <Clock3 size={22} /> : <XCircle size={22} />}
             {app.status === 'APPROVED' ? L('Accès partenaire actif') : app.status === 'PENDING' ? L('Candidature en cours de vérification') : L('Candidature non retenue')}</p>
-          <p className="c5-note">{L(PROFESSION_LABELS[app.profession] ?? app.profession)} · {app.organization} · {countryName(app.country)}</p>
+          <p className="c5-note">{titleFor(app.profession, app.country)} · {app.organization} · {countryName(app.country)}</p>
           <p className="c5-note">{app.status === 'APPROVED' ? L('Retrouve tes clients, rendez-vous et prestations dans ton espace partenaire, depuis « Devenir partenaire » dans le menu.') : app.status === 'PENDING' ? L('Legalis Africa vérifie ton inscription à l’ordre ou ton agrément. Tu es activé dès la validation, puis une convention fixe ton rôle et la confidentialité.') : (app.reviewNote || L('Contacte Legalis Africa pour en savoir plus.'))}</p>
           <div className="c5-actions"><a className="c5-btn" href="/?espace=1#partner">{L('Ouvrir mon espace partenaire')} →</a>{app.status !== 'APPROVED' && <button className="c5-btn secondary" onClick={() => { setD({ profession: app.profession, organization: app.organization, country: app.country, registrationNumber: app.registrationNumber, phone: app.phone, message: app.message ?? '' }); setCertified(false); setApp(null); setStep(1); }}>{L('Modifier ma candidature')}</button>}</div>
         </> : null}
@@ -230,7 +238,7 @@ function Partners() {
       <h3 id={`pg-f-${f.keys[0]}`}>{L(f.title)}</h3>
       <ul>{f.keys.map(k => { const p = PROFILES.find(x => x.key === k)!; return <li key={k} title={L(p.text)}>
         <span className="pg-ico" aria-hidden><p.icon size={17} /></span>
-        <span className="pg-txt"><strong>{SHORT[k] ?? L(PROFESSION_LABELS[k]!)}</strong><small>{AGENCY_PROFESSIONS.includes(k) ? <a href={`/guichet-numerique?pays=${country.toLowerCase()}`}>{L(p.role)} →</a> : L(p.role)}</small></span>
+        <span className="pg-txt"><strong>{SHORT[k] ?? titleFor(k, country)}</strong><small>{AGENCY_PROFESSIONS.includes(k) ? <a href={`/guichet-numerique?pays=${country.toLowerCase()}`}>{L(p.role)} →</a> : L(p.role)}</small></span>
       </li>; })}</ul>
     </section>)}</div>
 
