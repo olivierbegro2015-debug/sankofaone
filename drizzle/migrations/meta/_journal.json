@@ -393,6 +393,13 @@
       "when": 1794701481286,
       "tag": "0055_partner_contracts_pt_ar_gude_pme",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1794721933642,
+      "tag": "0056_passkeys_fingerprint_face_login",
+      "breakpoints": true
     }
   ]
 }

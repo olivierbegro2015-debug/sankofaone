@@ -2866,6 +2866,105 @@ export type Database = {
         }
         Relationships: []
       }
+      passkey_challenges: {
+        Row: {
+          challenge: string
+          consumed_at: string | null
+          created_at: string
+          expires_at: string
+          grant_hash: string | null
+          grant_used_at: string | null
+          id: string
+          ip_hash: string | null
+          origin: string
+          purpose: string
+          rp_id: string
+          session_id: string | null
+          user_id: string | null
+        }
+        Insert: {
+          challenge: string
+          consumed_at?: string | null
+          created_at?: string
+          expires_at: string
+          grant_hash?: string | null
+          grant_used_at?: string | null
+          id?: string
+          ip_hash?: string | null
+          origin: string
+          purpose: string
+          rp_id: string
+          session_id?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          challenge?: string
+          consumed_at?: string | null
+          created_at?: string
+          expires_at?: string
+          grant_hash?: string | null
+          grant_used_at?: string | null
+          id?: string
+          ip_hash?: string | null
+          origin?: string
+          purpose?: string
+          rp_id?: string
+          session_id?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      passkey_credentials: {
+        Row: {
+          backed_up: boolean
+          counter: number
+          created_at: string
+          credential_id: string
+          device_type: string
+          id: string
+          label: string
+          last_used_at: string | null
+          public_key: string
+          revoked_at: string | null
+          rp_id: string
+          status: string
+          transports: string[]
+          user_id: string
+        }
+        Insert: {
+          backed_up?: boolean
+          counter?: number
+          created_at?: string
+          credential_id: string
+          device_type?: string
+          id?: string
+          label?: string
+          last_used_at?: string | null
+          public_key: string
+          revoked_at?: string | null
+          rp_id: string
+          status?: string
+          transports?: string[]
+          user_id: string
+        }
+        Update: {
+          backed_up?: boolean
+          counter?: number
+          created_at?: string
+          credential_id?: string
+          device_type?: string
+          id?: string
+          label?: string
+          last_used_at?: string | null
+          public_key?: string
+          revoked_at?: string | null
+          rp_id?: string
+          status?: string
+          transports?: string[]
+          user_id?: string
+        }
+        Relationships: []
+      }
       payments: {
         Row: {
           amount: number
@@ -4166,6 +4265,16 @@ export type Database = {
         Returns: {
           exhausted: boolean
           ok: boolean
+          user_id: string
+        }[]
+      }
+      consume_passkey_challenge: {
+        Args: { _id: string; _purpose: string }
+        Returns: {
+          challenge: string
+          origin: string
+          rp_id: string
+          session_id: string
           user_id: string
         }[]
       }
