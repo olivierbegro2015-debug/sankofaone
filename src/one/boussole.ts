@@ -117,7 +117,7 @@ export type CostKind = 'FREE' | 'OFFICIAL' | 'SANKOFA' | 'QUOTE' | 'TO_CONFIRM';
 /** `xof` is the known amount in FCFA (null when free, on quote or unknown); `from` = minimum amount. */
 export type Cost = { label: string; kind: CostKind; xof: number | null; from?: boolean; monthly?: boolean };
 export type Target = 'entreprenant' | 'simulator' | 'country' | 'djeli' | 'experts' | 'resume' | 'tax' | 'manage' | 'secure' | 'grow';
-export type Orientation = { id: string; title: string; why: string; conditions: string[]; costs: Cost[]; target: Target; rules: string[] };
+export type Orientation = { id: string; title: string; why: string; conditions: string[]; costs: Cost[]; target: Target; rules: string[]; authority?: string | null };
 export type BoussoleResult = {
   situation: Situation; country: string; orientations: Orientation[];
   /** F08-04: atypical case — a professional is shown first, before any automated path. */
@@ -147,7 +147,7 @@ function creationCosts(country: string, team: Team | undefined): Cost[] {
 
 function diy(country: string, team?: Team): Orientation {
   const cap = countryCapability(country);
-  return { id: 'diy', title: 'Faire la démarche toi-même au guichet officiel', why: cap?.authority ? `Tu vas directement à l’organisme officiel : ${cap.authority}.` : 'Tu vas directement à l’organisme officiel de ton pays.',
+  return { id: 'diy', title: 'Faire la démarche toi-même au guichet officiel', why: 'Tu vas directement à l’organisme officiel de ton pays.', authority: cap?.authority ?? null,
     conditions: ['Tu prépares et déposes toi-même toutes les pièces.'],
     costs: country === 'CI' ? creationCosts(country, team).filter(c => c.kind !== 'SANKOFA') : [{ label: 'Frais officiels du pays', kind: 'TO_CONFIRM', xof: null }],
     target: 'country', rules: country === 'CI' ? ['CEPICI-FEES', 'LEASE-CI'] : [cap?.legalBase === 'OHADA' ? 'RCCM-OHADA' : 'NATIONAL'] };

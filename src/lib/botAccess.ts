@@ -11,7 +11,7 @@ export const PUBLIC_READ_AGENTS = /(ChatGPT-User|OAI-SearchBot)/i;
 /** Exact public pages readable by ChatGPT-User / OAI-SearchBot (country pages are matched separately). */
 export const PUBLIC_PAGES: readonly string[] = [
   '/', '/simulateur', '/pays', '/entreprenant', '/osc', '/partenaires', '/whatsapp', '/mentions-legales',
-  '/confidentialite', '/cgu', '/cgv', '/developpeurs', '/djeli', '/annuaire', '/olivier-begro', '/guichet-numerique', '/assistant-ia',
+  '/confidentialite', '/cgu', '/cgv', '/developpeurs', '/djeli', '/annuaire', '/olivier-begro', '/guichet-numerique', '/assistant-ia', '/boussole',
 ];
 const COUNTRY_PAGE = /^\/pays\/[A-Za-z]{2}$/;
 /** Static files needed to display public pages (built bundles, CDN media, icons, manifest). */

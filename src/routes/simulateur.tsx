@@ -8,7 +8,7 @@ import { entreprenantOffered } from '@/one/entrepreneurStatus';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useUrlCountry } from '@/one/useUrlCountry';
 import { useEffect, useState } from 'react';
-import { AlertTriangle, ArrowLeft, Building2, Check, CheckCircle2, Receipt, RotateCcw, ShieldCheck, Sparkles } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Compass, Building2, Check, CheckCircle2, Receipt, RotateCcw, ShieldCheck, Sparkles } from 'lucide-react';
 import { FlagImage } from '@/one/FlagImage';
 import { Button } from '@/components/ui/button';
 import logoImage from '@/assets/sankofa-one-logo-bright.png';
@@ -111,7 +111,8 @@ function Simulator() {
   return <C5Shell active="create" country={selectedCountry} onNav={nav} lang={lang} setLang={setLang} footer={<div className="c5-footer-wrap"><SiteFooter /></div>}>
     {stage === 'intent' ? <>
       <C5Head eyebrow={L('Test rapide · sans compte')} title={L('Aujourd’hui, tu veux…')} sub={L('Choisis ta situation. Pas besoin de papiers ni de payer.')} />
-      <section className="c5-panel"><div className="c5-opts c5-intents">{INTENTS.map(i => <button type="button" key={i.id} className={`c5-opt ${intent === i.id ? 'active' : ''}`} onClick={() => chooseIntent(i.id)}><span>{L(i.title)}<small>{L(i.text)}</small></span></button>)}</div></section>
+      <section className="c5-panel"><div className="c5-opts c5-intents">{INTENTS.map(i => <button type="button" key={i.id} className={`c5-opt ${intent === i.id ? 'active' : ''}`} onClick={() => chooseIntent(i.id)}><span>{L(i.title)}<small>{L(i.text)}</small></span></button>)}</div>
+        <div className="c5-actions"><a className="c5-btn secondary small" href={`/boussole?country=${pageCountry}`}><Compass size={15} aria-hidden />{L('Pas sûr ? Trouve ta prochaine étape')}</a></div></section>
     </> : stage === 'since' || stage === 'partial' ? <>
       <C5Head eyebrow={`${L('J’ai une activité')} · ${stage === 'since' ? 1 : 2}/2 · ${L('facultatif')}`} title={L(stage === 'since' ? 'Depuis quand as-tu ton activité ?' : 'As-tu déjà un document officiel ?')} sub={L('Ta réponse nous aide à préparer ton dossier.')} />
       <section className="c5-panel" aria-live="polite">
