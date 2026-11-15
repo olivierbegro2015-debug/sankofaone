@@ -92,6 +92,9 @@ function canonicalLinks(pathname: string) {
   return href ? [{ rel: "canonical", href }] : [];
 }
 
+const FONT_CSS = "https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap";
+const FONT_LOADER = `(function(){if(document.querySelector('link[rel="stylesheet"][href="${FONT_CSS}"]'))return;var l=document.createElement('link');l.rel='stylesheet';l.href='${FONT_CSS}';document.head.appendChild(l)})()`;
+
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   // Last country/language of the visitor (cookie), so pages without a country in the address render in that language at once.
   beforeLoad: async () => ({ visitor: await readVisitorPrefs(), lite: await readDataSaver() }),
@@ -114,7 +117,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     links: [
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" },
+      // Montserrat is preloaded and applied by FONT_LOADER, so it never blocks the first paint (system font until it arrives).
+      { rel: "preload", as: "style", href: FONT_CSS },
       {
         rel: "stylesheet",
         href: appCss,
@@ -157,6 +161,8 @@ function RootShell({ children }: { children: ReactNode }) {
     <html lang={lang} dir={dir} suppressHydrationWarning {...flags}>
       <head>
         {wait && <script dangerouslySetInnerHTML={{ __html: TR_WAIT_SCRIPT }} />}
+        <script dangerouslySetInnerHTML={{ __html: FONT_LOADER }} />
+        <noscript><link rel="stylesheet" href={FONT_CSS} /></noscript>
         <HeadContent />
       </head>
       <body>
