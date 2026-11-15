@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { parseVerifyToken, sha256OfFile } from '@/one/verification';
+import { parseVerifyToken, sha256Bytes } from '@/one/verification';
 import { verificationToken, verificationUrl, verifyVerificationToken } from '@/one/verification.server';
 
 const ID = '3f2b1c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d';
@@ -17,6 +17,6 @@ describe('signed document verification QR', () => {
     expect(parseVerifyToken('d.not-a-uuid.x')).toBeNull();
   });
   it('hashes the visitor file locally with SHA-256', async () => {
-    expect(await sha256OfFile(new Blob(['abc']))).toBe('ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+    expect(await sha256Bytes(new TextEncoder().encode('abc'))).toBe('ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
   });
 });

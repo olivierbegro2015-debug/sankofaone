@@ -30,8 +30,11 @@ export const QR_CAPTION: Record<'fr' | 'en' | 'pt' | 'ar', string> = {
   ar: 'Verify this document: scan this code',
 };
 
-/** SHA-256 of a file, computed in the browser. */
-export async function sha256OfFile(file: Blob): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
+/** SHA-256 (hex) of bytes. */
+export async function sha256Bytes(bytes: BufferSource): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
   return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
 }
+
+/** SHA-256 of a file, computed in the browser. */
+export async function sha256OfFile(file: Blob): Promise<string> { return sha256Bytes(await file.arrayBuffer()); }
