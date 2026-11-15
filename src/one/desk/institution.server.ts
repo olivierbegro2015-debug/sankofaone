@@ -65,7 +65,7 @@ async function membersOf(ctx: DeskCtx, desk: AgencyDesk) {
 }
 
 // ---------- Faits et étapes ----------
-async function factsFor(ctx: DeskCtx, rows: Row[]): Promise<Map<string, FlowFacts & { charges: Row[]; dossier: Row | null; record: Row | null }>> {
+async function factsFor(ctx: DeskCtx, rows: Row[]): Promise<Map<string, FlowFacts & { charges: Row[]; dossier: Row | null; recordRow: Row | null }>> {
   const { db, q } = ctx;
   const dossierIds = rows.map(r => r.dossier_id).filter(Boolean);
   const dossiers = dossierIds.length ? await q(db.from('desk_dossiers').select('id, business_id, agent_user_id, signed_scan_document_id, signed_scan_recorded_at, claimed_at, handover_expires_at').in('id', dossierIds)) as Row[] : [];
@@ -86,7 +86,7 @@ async function factsFor(ctx: DeskCtx, rows: Row[]): Promise<Map<string, FlowFact
       entrepreneurDue: entrepreneurDue(own as ChargeRow[]), instructionAt: r.instruction_at,
       complementOpen: Boolean(r.complement_requested_at && (!r.complement_resolved_at || r.complement_resolved_at < r.complement_requested_at)),
       refusalAt: r.refusal_at, delivered: Boolean(d?.claimed_at || r.delivered_at), followupStartedAt: r.followup_started_at,
-      charges: own, dossier: d, record: rec,
+      charges: own, dossier: d, recordRow: rec,
     });
   }
   return out;
@@ -156,7 +156,7 @@ async function detail(ctx: DeskCtx, desk: AgencyDesk, m: Member, r: Row) {
   const reviewer = deskCan(m.role, 'legal.review') && inMyScope(m, r) && r.agent_user_id !== ctx.actor.id && r.created_by !== ctx.actor.id;
   const showJournal = holder || (deskCan(m.role, 'journal.view') && inMyScope(m, r));
   const events = showJournal ? await ctx.q(ctx.db.from('desk_dossier_events').select('id, actor_id, action, from_status, to_status, note, created_at').eq('census_id', r.id).order('created_at', { ascending: true }).limit(300)) as Row[] : [];
-  const d = f.dossier, rec = f.record;
+  const d = f.dossier, rec = f.recordRow;
   const actions = (['diagnose', 'orient', 'open', 'instruction', 'complement', 'complement-resolved', 'refusal', 'delivered', 'followup', 'abandon', 'resume'] as FlowAction[])
     .filter(a => flowActionAllowed(a, r.status, Boolean(r.abandoned_at), r.orientation_path) && (holder || ((a === 'abandon' || a === 'resume') && supervise)));
   if (actions.includes('delivered') && d?.claimed_at) actions.splice(actions.indexOf('delivered'), 1);
@@ -193,7 +193,8 @@ const pickInput = (b: Row): CensusInput => ({
 });
 
 async function createCensus(ctx: DeskCtx, desk: AgencyDesk, m: Member, body: Row) {
-  const { db, q, fail, actor } = ctx;
+  const { db, q, actor } = ctx;
+  const fail: DeskCtx['fail'] = ctx.fail;
   need(ctx, m, 'census.create', 'Ton rôle ne permet pas de recenser des entrepreneurs.');
   const v = pickInput(body);
   const err = censusError(v, now().slice(0, 10));
@@ -274,7 +275,8 @@ async function listCensus(ctx: DeskCtx, desk: AgencyDesk, m: Member, body: Row) 
 
 // ---------- Actions sur un recensement ----------
 async function openDossier(ctx: DeskCtx, desk: AgencyDesk, r: Row, body: Row) {
-  const { db, q, fail, actor, audit } = ctx;
+  const { db, q, actor, audit } = ctx;
+  const fail: DeskCtx['fail'] = ctx.fail;
   if (r.dossier_id) fail(409, 'INVALID_STATE', 'Le dossier est déjà ouvert.');
   const companyName = str(body.companyName);
   if (companyName.length < 2 || companyName.length > 120) fail(400, 'INVALID_INPUT', 'Écris le nom de l’entreprise (2 à 120 caractères).');
@@ -304,11 +306,12 @@ async function openDossier(ctx: DeskCtx, desk: AgencyDesk, r: Row, body: Row) {
 }
 
 async function legalReview(ctx: InstCtx, desk: AgencyDesk, m: Member, r: Row, f: Row, body: Row) {
-  const { db, q, fail, actor, audit } = ctx;
+  const { db, q, actor, audit } = ctx;
+  const fail: DeskCtx['fail'] = ctx.fail;
   need(ctx, m, 'legal.review', 'Seul un contrôleur juridique du guichet fait ce contrôle.');
   if (!inMyScope(m, r)) fail(403, 'FORBIDDEN', 'Ce dossier ne relève pas de ton périmètre.');
   if (r.agent_user_id === actor.id || r.created_by === actor.id) fail(403, 'FOUR_EYES', 'Tu as préparé ce dossier : un autre contrôleur juridique doit le vérifier.');
-  const rec = f.record as Row | null;
+  const rec = f.recordRow as Row | null;
   if (!f.dossier || !rec || rec.status !== 'IN_REVIEW') fail(409, 'NOT_READY', 'Ce dossier n’attend pas de contrôle juridique.');
   const decision = body.decision;
   const note = str(body.note);
@@ -334,7 +337,8 @@ async function legalReview(ctx: InstCtx, desk: AgencyDesk, m: Member, r: Row, f:
 }
 
 async function censusAction(ctx: InstCtx, desk: AgencyDesk, m: Member, r: Row, action: string, body: Row) {
-  const { db, q, fail, actor } = ctx;
+  const { db, q, actor } = ctx;
+  const fail: DeskCtx['fail'] = ctx.fail;
   await syncRows(ctx, desk.applicationId, [r], true);
   const facts = (await factsFor(ctx, [r])).get(r.id)!;
   const holder = r.agent_user_id === actor.id && deskCan(m.role, 'dossier.hold');
@@ -407,8 +411,9 @@ async function censusAction(ctx: InstCtx, desk: AgencyDesk, m: Member, r: Row, a
     case 'assign': {
       if (!supervise) fail(403, 'FORBIDDEN', 'Ton rôle ne permet pas de confier ce dossier.');
       const people = await membersOf(ctx, desk);
-      const target = people.active.find(p => p.userId === body.agentUserId);
-      if (!target) fail(400, 'INVALID_INPUT', 'Choisis un agent actif du guichet.');
+      const found = people.active.find(p => p.userId === body.agentUserId);
+      if (!found) fail(400, 'INVALID_INPUT', 'Choisis un agent actif du guichet.');
+      const target = found!;
       if (target.userId === r.agent_user_id) fail(409, 'INVALID_STATE', 'Ce dossier est déjà suivi par cette personne.');
       const unit = target.unitId ? await loadUnit(ctx, app, target.unitId) : null;
       if (!canReceive({ role: target.role, unit }, { regionId: r.region_id, siteId: r.site_id })) fail(409, 'INVALID_STATE', 'Cette personne ne peut pas suivre ce dossier (rôle ou périmètre différent).');
@@ -468,7 +473,8 @@ async function censusAction(ctx: InstCtx, desk: AgencyDesk, m: Member, r: Row, a
 // ---------- Contrôle juridique : lecture du dossier ----------
 const REVIEW_FIELDS = ['companyName', 'legalForm', 'manager', 'contact', 'activity', 'address', 'city', 'capital', 'idDocumentType', 'idNumber', 'idSurname', 'idGivenNames', 'idBirthDate', 'idExpiryDate', 'idNationality', 'contributionType', 'domiciliationMonths'];
 async function reviewView(ctx: DeskCtx, desk: AgencyDesk, m: Member, r: Row, parts: string[]) {
-  const { db, q, fail } = ctx;
+  const { db, q } = ctx;
+  const fail: DeskCtx['fail'] = ctx.fail;
   const holder = r.agent_user_id === ctx.actor.id;
   if (!holder && !(deskCan(m.role, 'legal.review') && inMyScope(m, r))) fail(403, 'FORBIDDEN', 'Réservé au contrôle juridique et à l’agent du dossier.');
   const f = (await factsFor(ctx, [r])).get(r.id)!;
@@ -479,13 +485,13 @@ async function reviewView(ctx: DeskCtx, desk: AgencyDesk, m: Member, r: Row, par
     if (!doc) fail(404, 'NOT_FOUND', 'Document introuvable dans ce dossier.');
     const dl = await db.storage.from('documents').download(doc.storage_path);
     if (dl.error || !dl.data) fail(500, 'INTERNAL_ERROR', 'Le document n’est pas disponible.');
-    const bytes = new Uint8Array(await dl.data.arrayBuffer());
+    const bytes = new Uint8Array(await dl.data!.arrayBuffer());
     if ((await ctx.sha(bytes)) !== doc.checksum) fail(500, 'INTEGRITY_ERROR', 'Le contrôle d’intégrité du document a échoué.');
     await ctx.audit(bid, 'DOCUMENT_REVIEWED_BY_DESK', doc.id);
     return { name: doc.name, mimeType: doc.mime_type, contentBase64: b64encode(bytes) };
   }
   const [b, docs] = await Promise.all([q(db.from('businesses').select('*').eq('id', bid).single()), q(db.from('documents').select('*').eq('business_id', bid).order('created_at', { ascending: false }).limit(200)) as Promise<Row[]>]);
-  const rec = f.record;
+  const rec = f.recordRow;
   const fields = Object.fromEntries(REVIEW_FIELDS.map(k => [k, rec?.data?.[k] ?? null]));
   // Automatic check (separate from the human legal control and from any official decision).
   const automatic = rec ? dossierChecks(toBusiness(b, 'OWNER'), toRecord(rec), docs.map(toDoc)).map(c => ({ label: c.label, ok: c.ok })) : [];
@@ -548,7 +554,8 @@ async function exportCsv(ctx: DeskCtx, desk: AgencyDesk, m: Member, body: Row) {
 
 // ---------- Unités ----------
 async function unitsApi(ctx: DeskCtx, desk: AgencyDesk, m: Member, method: string, parts: string[], body: Row) {
-  const { db, q, fail } = ctx;
+  const { db, q } = ctx;
+  const fail: DeskCtx['fail'] = ctx.fail;
   if (method === 'GET') return loadUnits(ctx, desk.applicationId);
   const app = desk.applicationId;
   const permit = async (kind: string, parentId: string | null) => {
@@ -563,7 +570,7 @@ async function unitsApi(ctx: DeskCtx, desk: AgencyDesk, m: Member, method: strin
   const details = (kind: string): CampaignDetails => {
     if (kind !== 'CAMPAIGN') return {};
     const d = (body.details ?? {}) as Row;
-    const out: CampaignDetails = { territory: str(d.territory), lead: str(d.lead), partner: str(d.partner), startOn: str(d.startOn) || undefined, endOn: str(d.endOn) || undefined, funding: str(d.funding), eligibility: str(d.eligibility), ...(d.target === undefined || d.target === '' ? {} : { target: Number(d.target) }) };
+    const out: CampaignDetails = { territory: str(d.territory), lead: str(d.lead), partner: str(d.partner), funding: str(d.funding), eligibility: str(d.eligibility), ...(str(d.startOn) ? { startOn: str(d.startOn) } : {}), ...(str(d.endOn) ? { endOn: str(d.endOn) } : {}), ...(d.target === undefined || d.target === '' ? {} : { target: Number(d.target) }) };
     const err = campaignDetailsError(out);
     if (err) fail(400, 'INVALID_INPUT', err);
     return out;
@@ -579,8 +586,9 @@ async function unitsApi(ctx: DeskCtx, desk: AgencyDesk, m: Member, method: strin
     return toUnit(data);
   }
   if (method === 'POST' && parts[2]) {
-    const unit = await loadUnit(ctx, app, parts[2]);
-    if (!unit) fail(404, 'NOT_FOUND', 'Unité introuvable.');
+    const found = await loadUnit(ctx, app, parts[2]);
+    if (!found) fail(404, 'NOT_FOUND', 'Unité introuvable.');
+    const unit = found!;
     await permit(unit.kind, unit.kind === 'CAMPAIGN' ? unit.parentId : null);
     const patch: Row = {};
     if (body.name !== undefined) { const n = str(body.name); if (n.length < 2 || n.length > 120) fail(400, 'INVALID_INPUT', 'Écris un nom de 2 à 120 caractères.'); patch.name = n; }
@@ -596,7 +604,8 @@ async function unitsApi(ctx: DeskCtx, desk: AgencyDesk, m: Member, method: strin
 // ---------- Grilles de frais (côté guichet) ----------
 const toTariff = (t: Row) => ({ id: t.id, version: t.version, mode: t.mode, lines: t.lines, note: t.note, status: t.status, proposedAt: t.proposed_at, decidedAt: t.decided_at, decisionNote: t.decision_note });
 async function tariffsApi(ctx: DeskCtx, desk: AgencyDesk, m: Member, method: string, parts: string[], body: Row) {
-  const { db, q, fail } = ctx;
+  const { db, q } = ctx;
+  const fail: DeskCtx['fail'] = ctx.fail;
   const app = desk.applicationId;
   if (method === 'GET') {
     const rows = await q(db.from('desk_tariffs').select('*').eq('application_id', app).order('version', { ascending: false }).limit(50)) as Row[];
@@ -680,7 +689,8 @@ export async function deskChargesGate(ctx: DeskCtx, businessId: string) {
 
 // ---------- Back-office Legalis Africa (administrateurs globaux) ----------
 export async function adminDeskApi(ctx: DeskCtx, method: string, parts: string[], body: Row): Promise<unknown> {
-  const { db, q, fail, actor } = ctx;
+  const { db, q, actor } = ctx;
+  const fail: DeskCtx['fail'] = ctx.fail;
   if (parts[1] === 'desk-tariffs' && method === 'GET') {
     const [tariffs, apps, due] = await Promise.all([
       q(db.from('desk_tariffs').select('*').in('status', ['PROPOSED', 'APPROVED']).order('proposed_at', { ascending: false }).limit(200)) as Promise<Row[]>,
