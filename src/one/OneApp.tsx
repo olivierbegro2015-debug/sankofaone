@@ -22,6 +22,7 @@ const Welcome = lazyNamed(MODULE_LOADERS.welcome, 'Welcome');
 const FirstBusiness = lazyNamed(MODULE_LOADERS.firstBusiness, 'FirstBusiness');
 const PartnerView = lazyNamed(MODULE_LOADERS.partner, 'PartnerView');
 const AgencyDeskApp = lazyNamed(() => import('./AgencyDesk'), 'AgencyDeskApp');
+const DeskInvitation = lazyNamed(() => import('./AgencyDesk'), 'DeskInvitation');
 const ExpertAppointments = lazyNamed(MODULE_LOADERS.experts, 'ExpertAppointments');
 const TravelRequests = lazyNamed(MODULE_LOADERS.travel, 'TravelRequests');
 const Marketplace = lazyNamed(MODULE_LOADERS.marketplace, 'Marketplace');
@@ -129,6 +130,7 @@ export default function OneApp() {
   const [search, setSearch] = useState('');
   const [menu, setMenu] = useState(false);
   const [notifications, setNotifications] = useState(false);
+  const [inviteLater, setInviteLater] = useState(false);
   const [plan, setPlan] = useState<ReturnType<typeof activePlan> | undefined>(undefined);
   // V5.4 : abonnement propre à l'entreprise active, décidé par le serveur (un paiement pour A n'ouvre rien pour B).
   useEffect(() => { setPlan(undefined); if (!session || !activeId) return; let live = true; void request<{ plan: 'TPE' | 'PME' | null }>(`/v2/businesses/${activeId}/subscription`).then(r => { if (live) setPlan(session.isAdmin ? 'PME' : r.plan); }).catch(() => { if (live) setPlan(session.isAdmin ? 'PME' : null); }); return () => { live = false; }; }, [session?.user?.id, session?.isAdmin, activeId]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -297,6 +299,7 @@ export default function OneApp() {
   if (session.desk && !session.isAdmin) return <Suspense fallback={<div className="c5-panel" role="status">{L('Chargement du guichet…')}</div>}><AgencyDeskApp session={session} lang={lang} setLang={setLang} onLogout={() => void logout()} /></Suspense>;
   return <C5Shell appClass="one-app" active={toNav[space] ?? 'home'} country={country} onNav={id => go(fromNav[id])} lang={lang} setLang={setLang} staff={Boolean(session.isAdmin)} partner={Boolean(session.isPartner)} partnerStatus={session.partnerStatus ?? null} signedIn documentsCount={current?.documents.length} business={businessSelect} onLogout={() => void logout()} hasAlerts={alerts} onAlerts={() => setNotifications(v => !v)}>
     <OfflineBar onSynced={refresh} />
+    {session.deskInvite && !session.desk && !inviteLater && <Suspense fallback={null}><DeskInvitation invite={session.deskInvite} onLater={() => setInviteLater(true)} onAccepted={() => void request<Session>('/v2/session', { fresh: true }).then(setSession)} /></Suspense>}
     <Suspense fallback={sectionFallback}>
     {notificationPanel}
     {error && <div className="one-error" role="alert">{error} <button onClick={() => void refresh()}>{L("Réessayer")}</button></div>}
