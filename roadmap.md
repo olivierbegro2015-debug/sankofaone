@@ -668,3 +668,7 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Guichet fluide
 - [ ] Essai complet avec un nouveau compte d'agence — non fait pour ne pas créer de fausse candidature
 - [ ] Publication — attend la validation d'Olivier
+
+## 15 novembre (13 h 58) — Page du fondateur
+- [ ] Menu « Le concepteur » au lieu de « Le fondateur »
+- [ ] Phrase à côté de la photo : « Fondateur du cabinet juridique numérique LEGALIS AFRICA, concepteur de Sankofa et Sankofa One »
