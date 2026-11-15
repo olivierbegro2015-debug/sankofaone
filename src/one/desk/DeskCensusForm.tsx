@@ -11,9 +11,8 @@ import { flowLabel } from './flow';
 import { day, errorText, type CensusCreateResult, type CensusItem, type DuplicateCandidate, type UnitRow } from './types';
 
 const LANGS = ['Français', 'Anglais', 'Portugais', 'Arabe', 'Dioula', 'Baoulé', 'Bété', 'Sénoufo', 'Agni', 'Wolof', 'Bambara', 'Mooré', 'Haoussa', 'Lingala', 'Swahili'];
-const yes = (v: boolean) => L(v ? 'Oui' : 'Non');
 
-export function DeskCensusForm({ country, organization, agentName, campaigns, onDone, onOpen }: { country: string; organization: string; agentName: string; campaigns: UnitRow[]; onDone: () => void; onOpen: (id: string) => void }) {
+export function DeskCensusForm({ country, organization, agentName, campaigns, onDone, onAgain, onOpen }: { country: string; organization: string; agentName: string; campaigns: UnitRow[]; onDone: () => void; onAgain: () => void; onOpen: (id: string) => void }) {
   const requestId = useMemo(() => crypto.randomUUID().replace(/-/g, ''), []);
   const [step, setStep] = useState(1);
   const [a, setA] = useState({ firstName: '', lastName: '', usualName: '', phone: '', regionLabel: '', city: '', commune: '', district: '', location: '', language: 'Français', channel: 'DESK' });
@@ -44,7 +43,7 @@ export function DeskCensusForm({ country, organization, agentName, campaigns, on
     } catch (x) { setError(errorText(x, L('Enregistrement impossible.'))); }
     finally { setBusy(false); }
   }
-  if (done) return <Acknowledgement item={done} organization={organization} agentName={agentName} phone={a.phone} onOpen={() => onOpen(done.id)} onAnother={onDone} />;
+  if (done) return <Acknowledgement item={done} organization={organization} agentName={agentName} phone={a.phone} onOpen={() => onOpen(done.id)} onAnother={onAgain} />;
   const proposal = SITUATIONS.find(s => s.id === proposeSituation(activity, Boolean(countryPack(country)?.ohada)));
   return <>
     <C5Head eyebrow={L('Guichet numérique')} title={L('Recenser un entrepreneur')} sub={`${L('Étape')} ${step} / 3 · ${L(step === 1 ? 'Identifier' : step === 2 ? 'Comprendre l’activité' : 'Consentement et orientation')}`} />
@@ -132,4 +131,3 @@ function Acknowledgement({ item, organization, agentName, phone, onOpen, onAnoth
     </section>
   </>;
 }
-export { yes };
