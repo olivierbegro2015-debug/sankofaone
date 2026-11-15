@@ -55,3 +55,10 @@
 .gd-demo > span { flex: 1 1 220px; }
 .gd-demo .c5-field { margin: 0; min-width: 200px; }
 .gd-team select { min-width: 150px; padding-block: 6px; }
+.gd-aid-fields { display: grid; gap: 10px; margin: 0; padding: 12px; border: 1px solid var(--c5-line); border-radius: 12px; }
+.gd-aid-fields legend { padding: 0 6px; font-weight: 700; color: var(--c5-ink); }
+.gd-aid-conditions { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; }
+.gd-aid-conditions > span { flex-basis: 100%; font-size: .86rem; font-weight: 700; color: var(--c5-ink); }
+.gd-aid-item { flex-wrap: wrap; }
+.gd-aid-item > div:first-child { display: grid; gap: 2px; }
+.gd-aid-edit { flex-basis: 100%; display: grid; gap: 10px; }
