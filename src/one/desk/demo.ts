@@ -24,7 +24,7 @@ function demoAgreement(id: string, recipientName: string, kind: RecipientKind, p
 }
 const DEMO_AGREEMENTS: SharingAgreement[] = [
   demoAgreement('demo-share-1', 'Programme d’appui (exemple)', 'PROGRAMME', 'FOLLOWUP', 'AGGREGATE', [], 'APPROVED', null, 2),
-  demoAgreement('demo-share-2', 'Banque partenaire (exemple)', 'FUNDER', 'FUNDING', 'INDIVIDUAL', ['NAME', 'ACTIVITY', 'STEP'], 'APPROVED', 2, 1),
+  demoAgreement('demo-share-2', 'Banque partenaire (exemple)', 'FUNDER', 'FUNDING', 'INDIVIDUAL', ['NAME', 'ACTIVITY', 'STEP'], 'APPROVED', 1, 1),
   demoAgreement('demo-share-3', 'Fonds régional (exemple)', 'FUNDER', 'EVALUATION', 'INDIVIDUAL', ['PLACE', 'AID'], 'PROPOSED', 0, 0),
 ];
 function demoSharing(n: number): SharingView {

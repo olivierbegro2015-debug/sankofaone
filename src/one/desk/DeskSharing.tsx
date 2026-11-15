@@ -52,7 +52,7 @@ export function CampaignSharingPanel({ campaigns }: { campaigns: UnitRow[] }) {
     {error && <p role="alert" className="gd-error">{error}</p>}
     {done && <p role="status" className="gd-ok"><Check size={14} /> {done}</p>}
     {data.items.length > 0 && <ul className="gd-list">{data.items.map(a => <li key={a.id} className="gd-item gd-aid-item">
-      <div><strong>{a.recipientName}</strong> <span className={`c5-badge ${a.state === 'ACTIVE' ? 'accent' : ''}`}>{L(a.stateLabel)}</span>
+      <div><span style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}><strong>{a.recipientName}</strong><span className={`c5-badge ${a.state === 'ACTIVE' ? 'accent' : ''}`}>{L(a.stateLabel)}</span></span>
         <small>{nameOf(a.campaignId)} · {L(a.purposeLabel)} · {L(a.levelLabel)}{a.fieldLabels.length ? ` : ${a.fieldLabels.map(x => L(x)).join(', ')}` : ''}</small>
         <small>{L('Du')} {day(a.startsOn)} {L('au')} {day(a.endsOn)} · {L('convention')} {a.reference}{a.yes !== null ? ` · ${a.yes} ${L('personne(s) ont dit oui')}` : ''} · {a.exports} {L('fichier(s) remis')}</small>
         {a.decisionNote && <small>{L('Legalis Africa')} : {a.decisionNote}</small>}
