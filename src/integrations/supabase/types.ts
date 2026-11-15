@@ -1218,6 +1218,7 @@ export type Database = {
           has_dfe: boolean
           has_rccm: boolean
           id: string
+          import_id: string | null
           info_given_at: string | null
           info_language: string | null
           info_version: string | null
@@ -1292,6 +1293,7 @@ export type Database = {
           has_dfe?: boolean
           has_rccm?: boolean
           id?: string
+          import_id?: string | null
           info_given_at?: string | null
           info_language?: string | null
           info_version?: string | null
@@ -1366,6 +1368,7 @@ export type Database = {
           has_dfe?: boolean
           has_rccm?: boolean
           id?: string
+          import_id?: string | null
           info_given_at?: string | null
           info_language?: string | null
           info_version?: string | null
@@ -1436,6 +1439,13 @@ export type Database = {
             columns: ["duplicate_of"]
             isOneToOne: false
             referencedRelation: "desk_census"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "desk_census_import_id_fkey"
+            columns: ["import_id"]
+            isOneToOne: false
+            referencedRelation: "desk_imports"
             referencedColumns: ["id"]
           },
           {
@@ -1678,6 +1688,66 @@ export type Database = {
             columns: ["signed_scan_document_id"]
             isOneToOne: false
             referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      desk_imports: {
+        Row: {
+          application_id: string
+          campaign_id: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
+          created_at: string
+          created_by: string
+          file_name: string
+          finished_at: string | null
+          id: string
+          informed_confirmed_at: string
+          status: string
+          total: number
+        }
+        Insert: {
+          application_id: string
+          campaign_id?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          created_at?: string
+          created_by: string
+          file_name: string
+          finished_at?: string | null
+          id?: string
+          informed_confirmed_at: string
+          status?: string
+          total: number
+        }
+        Update: {
+          application_id?: string
+          campaign_id?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          created_at?: string
+          created_by?: string
+          file_name?: string
+          finished_at?: string | null
+          id?: string
+          informed_confirmed_at?: string
+          status?: string
+          total?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "desk_imports_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "partner_applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "desk_imports_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "desk_units"
             referencedColumns: ["id"]
           },
         ]
