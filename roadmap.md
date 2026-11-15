@@ -7,10 +7,10 @@
 - [x] Lot C0 : contrôle quotidien des fichiers (sans fiche, disparus, empreintes) + test interdisant d'effacer ou remplacer un fichier
 - [x] Lot C0 : fiche d'origine avec toutes les suites d'un document
 - [x] Lot C0 : e-TribCom (décision et statuts joignables, envoi verrouillé, réponses rejouées, dates strictes)
-- [ ] Deuxième personne habilitée (juriste) pour les relectures à deux et la publication des règles — attend Olivier
 - [x] Honoraires des modifications : 20 000 FCFA + frais du tribunal de commerce (choix d'Olivier) — appliqués au Lot C1
-- [ ] Lot B : règles versionnées (pays, forme, source, date d'effet, statuts, deux personnes, cas témoins, retour arrière)
-- [ ] Lot B : désignation du second relecteur par Olivier et accès limité à « Relecture »
+- [x] Lot B : règles versionnées (pays, forme, source, date d'effet, statuts, deux personnes, cas témoins, retour arrière)
+- [x] Lot B : désignation du second relecteur et accès limité à « Relecture » (outil prêt)
+- [ ] Second relecteur : nom et e-mail de la personne — attend Olivier (il la désigne lui-même dans le back-office)
 - [ ] Carnet ouvert sans abonnement ou réservé à Gérer — attend Olivier
 - [ ] C1, C2, E, D — chacun attend l'accord d'Olivier (Lot B accordé le 15 nov. 23 h 43)
 - [ ] Publication — attend l'accord écrit d'Olivier
