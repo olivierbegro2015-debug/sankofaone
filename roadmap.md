@@ -807,3 +807,7 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] COLLECTIF — accords de partage de données des campagnes (fait ; essai avec une vraie agence en attente)
 - [x] LOT 4 — F04 AUTOPILOT « Mes tâches » (accueil client : tâches classées, sans doublon, source et date estimée, fait / plus tard)
 - [ ] LOT 4 — suite : COACH 365, TRUST, PASSPORT PLUS — attend ton accord
+- [ ] LOT 4 — F03 PASSPORT PLUS (demandé 15 nov. 22 h 40)
+- [ ] LOT 4 — F11 TRUST améliorer
+- [ ] LOT 4 — F07 COACH 365
+- [ ] Lire l'avenant 01 (CDC V7.1–V8) et en tenir compte
