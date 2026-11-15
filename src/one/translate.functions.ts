@@ -14,16 +14,8 @@ export const translateCountryContent = createServerFn({ method: 'POST' })
     const { autoTranslationTargets } = await import('./countryContent');
     const source = autoTranslationTargets(data.country, data.lang).slice(0, 80);
     if (!source.length) { cache.set(key, {}); return {}; }
-    const { sharedTranslation, reserveAi } = await import('./aiBudget.server');
-    const mayProduce = async () => {
-      const { getRequestHeader } = await import('@tanstack/react-start/server');
-      const token = getRequestHeader('authorization')?.replace(/^Bearer\s+/i, '').trim();
-      if (!token) return false;
-      const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
-      const { data: u, error } = await supabaseAdmin.auth.getUser(token);
-      if (error || !u.user) return false;
-      return reserveAi(supabaseAdmin, `user:${u.user.id}`, 'translate_user');
-    };
+    const { sharedTranslation, signedInWithinBudget } = await import('./aiBudget.server');
+    const mayProduce = signedInWithinBudget('translate_user');
     const digest = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(source)))), b => b.toString(16).padStart(2, '0')).join('').slice(0, 24);
     try {
       const map = await sharedTranslation<Record<string, string>>(`cc:${key}:${digest}`, async () => {

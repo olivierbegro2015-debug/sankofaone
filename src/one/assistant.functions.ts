@@ -125,7 +125,7 @@ const UI_KEYS = ['placeholder', 'listening', 'label', 'send', 'speak', 'stop', '
 export type DjeliUi = Record<(typeof UI_KEYS)[number], string>;
 
 /** Traduit les textes fixes de la zone de saisie de Djeli dans une langue traditionnelle choisie. */
-// Public (visiteurs compris) : le texte source est fixé côté serveur, donc pas de traduction libre ; résultat mis en cache par langue.
+// Visiteurs : lecture du cache seulement ; une traduction nouvelle (appel IA payant) demande un compte connecté dans sa limite du jour.
 const uiCache = new Map<string, DjeliUi>();
 export const translateDjeliUi = createServerFn({ method: 'POST' })
   .inputValidator((d: unknown) => z.object({ lang: z.enum(LANG_CODES) }).parse(d))
@@ -135,7 +135,7 @@ export const translateDjeliUi = createServerFn({ method: 'POST' })
     const copy = djeliCopy('fr');
     const fr: Record<string, string> = { ...DJELI_COMPOSE['fr'], ...DJELI_EXTRA_FR, writeAbout: copy.writeAbout, voiceAbout: copy.voiceAbout, ...Object.fromEntries(copy.topics.map((x, i) => [`topic${i + 1}`, x])) };
     const source = Object.fromEntries(UI_KEYS.map(k => [k, String(fr[k] ?? '')]));
-    const { sharedTranslation } = await import('./aiBudget.server');
+    const { sharedTranslation, signedInWithinBudget } = await import('./aiBudget.server');
     const digest = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(source)))), b => b.toString(16).padStart(2, '0')).join('').slice(0, 24);
     try {
       const ui = await sharedTranslation<DjeliUi>(`djeli:${data.lang}:${digest}`, async () => {
@@ -149,7 +149,7 @@ export const translateDjeliUi = createServerFn({ method: 'POST' })
       const j = JSON.parse(out.slice(out.indexOf('{'), out.lastIndexOf('}') + 1)) as Record<string, unknown>;
       if (!UI_KEYS.every(k => typeof j[k] === 'string' && (j[k] as string).trim())) return null;
       return Object.fromEntries(UI_KEYS.map(k => [k, String(j[k]).slice(0, 300)])) as DjeliUi;
-      });
+      }, signedInWithinBudget('translate_user'));
       if (!ui) return null;
       uiCache.set(data.lang, ui); return ui;
     } catch (e) { console.error('djeli ui translate', e); return null; }

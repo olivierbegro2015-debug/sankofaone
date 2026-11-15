@@ -39,6 +39,18 @@ export async function guardAi(context: { userId: string; claims?: unknown }, fea
 const inflight = new Map<string, Promise<unknown>>();
 /** Public translations of server-fixed texts: shared persistent cache, then the platform-wide daily budget.
  *  Identical simultaneous requests share one model call (IA-0 audit: paired duplicate calls observed). */
+/** Cache-miss gate for public translations: only a verified signed-in caller within its daily budget may trigger a paid call. */
+export function signedInWithinBudget(feature: AiFeature) {
+  return async () => {
+    const { getRequestHeader } = await import('@tanstack/react-start/server');
+    const token = getRequestHeader('authorization')?.replace(/^Bearer\s+/i, '').trim();
+    if (!token) return false;
+    const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+    const { data: u, error } = await supabaseAdmin.auth.getUser(token);
+    if (error || !u.user) return false;
+    return reserveAi(supabaseAdmin, `user:${u.user.id}`, feature);
+  };
+}
 export function sharedTranslation<T>(key: string, produce: () => Promise<T | null>, mayProduce: () => Promise<boolean> = async () => true): Promise<T | null> {
   const k = key.slice(0, 100);
   const running = inflight.get(k);
