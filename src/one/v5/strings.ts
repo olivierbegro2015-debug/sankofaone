@@ -205,8 +205,10 @@ addTranslations({
 
 // « Aujourd’hui, tu veux… » cards in simple words (15 nov.).
 addTranslations({
-  'Je travaille déjà et je veux créer mon entreprise': ['I already work and I want to create my business', 'Já trabalho e quero criar a minha empresa', 'Ya trabajo y quiero crear mi empresa', 'أعمل بالفعل وأريد إنشاء شركتي'],
-  'Boutique, atelier, service : tu travailles déjà.': ['Shop, workshop, service: you already work.', 'Loja, oficina, serviço: já trabalhas.', 'Tienda, taller, servicio: ya trabajas.', 'متجر أو ورشة أو خدمة: أنت تعمل بالفعل.'],
+  'J’ai une activité et je veux créer mon entreprise': ['I have an activity and I want to create my business', 'Tenho uma atividade e quero criar a minha empresa', 'Tengo una actividad y quiero crear mi empresa', 'لدي نشاط وأريد إنشاء شركتي'],
+  'Boutique, atelier, service : tu as déjà une activité.': ['Shop, workshop, service: you already have an activity.', 'Loja, oficina, serviço: já tens uma atividade.', 'Tienda, taller, servicio: ya tienes una actividad.', 'متجر أو ورشة أو خدمة: لديك نشاط بالفعل.'],
+  'J’ai une activité': ['I have an activity', 'Tenho uma atividade', 'Tengo una actividad', 'لدي نشاط'],
+  'Depuis quand as-tu ton activité ?': ['Since when have you had your activity?', 'Desde quando tens a tua atividade?', '¿Desde cuándo tienes tu actividad?', 'منذ متى لديك نشاطك؟'],
   'Je veux créer mon entreprise': ['I want to create my business', 'Quero criar a minha empresa', 'Quiero crear mi empresa', 'أريد إنشاء شركتي'],
   'Mon entreprise est déjà créée': ['My business already exists', 'A minha empresa já está criada', 'Mi empresa ya está creada', 'شركتي منشأة بالفعل'],
   'Ajoute-la pour bien la gérer et la faire grandir.': ['Add it to run it well and help it grow.', 'Adiciona-a para a gerir bem e a fazer crescer.', 'Añádela para gestionarla bien y hacerla crecer.', 'أضفها لتديرها جيدًا وتنمّيها.'],

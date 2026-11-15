@@ -11,7 +11,7 @@ import { FEATURES } from './featureFlags';
 import { MIN_GROUP, V53_KPI_VERSION } from './v53/kpis';
 import { EXPERIMENTS } from './v53/experiments/experiments';
 
-const INTENT_LABEL: Record<string, string> = { ALREADY_OPERATING: 'J’exerce déjà', NEW_ACTIVITY: 'Créer une activité', ALREADY_REGISTERED: 'Déjà enregistrée', 'non renseigné': 'Non renseigné' };
+const INTENT_LABEL: Record<string, string> = { ALREADY_OPERATING: 'J’ai une activité', NEW_ACTIVITY: 'Créer une activité', ALREADY_REGISTERED: 'Déjà enregistrée', 'non renseigné': 'Non renseigné' };
 const CHANNEL_LABEL: Record<string, string> = { web: 'Web', mobile: 'Mobile', whatsapp: 'WhatsApp', partner: 'Partenaire', 'non renseigné': 'Non renseigné' };
 
 export function AdminFunnel() {
