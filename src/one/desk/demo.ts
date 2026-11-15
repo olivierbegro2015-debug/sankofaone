@@ -60,7 +60,7 @@ export function demoDesk(role: InstitutionRole, now = Date.now()) {
     const milestones: Record<string, string> = {};
     const steps = FLOW.filter(f => !['COMPLEMENT_DEMANDE', 'REFUS_OFFICIEL'].includes(f.id) && order(f.id) <= order(s.status));
     steps.forEach((f, k) => { milestones[f.id] = iso(created + (k === steps.length - 1 ? statusAt - created : Math.round(((statusAt - created) * k) / Math.max(1, steps.length - 1)))); });
-    const activity = { trade: s.trade, sector: s.sector, existing: s.existing, workers: s.workers, partners: 'ALONE', revenueBand: 'VERY_SMALL', hasRccm: false, hasDfe: false, needsLicense: false };
+    const activity = { trade: s.trade, sector: s.sector, existing: s.existing, workers: s.workers, partners: 'ALONE', revenueBand: 'SMALL', hasRccm: false, hasDfe: false, needsLicense: false };
     const proposed: Situation = proposeSituation(activity, true);
     const diagnosed = order(s.status) >= order('DIAGNOSTIC');
     const oriented = order(s.status) >= order('ORIENTATION_VALIDEE');
@@ -87,7 +87,7 @@ export function demoDesk(role: InstitutionRole, now = Date.now()) {
       status, statusAt: iso(statusAt), abandoned: Boolean(abandonedAt), duplicateOf: null, duplicateSuspects: s.n === 2 ? 1 : 0, agentName: agent.name, mine,
       regionId: REGION_OF[s.site], siteId: SITE_ID[s.site], campaignId: s.campaign ? 'demo-c-adjame' : null, createdAt: iso(created), late, risks,
       firstName: s.first, lastName: s.last, phone, regionLabel: s.city === 'Bouaké' ? 'Gbêkê' : 'Abidjan', district: '', location: 'Marché (exemple)', language: 'fr', channel: s.campaign ? 'CAMPAIGN' : 'DESK',
-      startedOn: '2022-03-01', existing: s.existing, workers: s.workers, partners: 'ALONE', revenueBand: 'VERY_SMALL', hasRccm: false, hasDfe: false, otherProof: '', needsLicense: false, need: 'FORMALIZATION',
+      startedOn: '2022-03-01', existing: s.existing, workers: s.workers, partners: 'ALONE', revenueBand: 'SMALL', hasRccm: false, hasDfe: false, otherProof: '', needsLicense: false, need: 'FORMALIZATION',
       infoGivenAt: iso(created), legalBasis: 'Mandat de l’entrepreneur (exemple)', mandateAt: iso(created), mandateReference: `MANDAT-TEST-${s.n}`,
       proposedSituation: proposed, situation: diagnosed ? proposed : null, situationNote: null, diagnosedAt: diagnosed ? milestones['DIAGNOSTIC'] ?? null : null,
       path, pathLabel: path ? PATH_LABELS[path] : null, form: oriented ? 'SARLU' : null, orientationValidatedAt: oriented ? milestones['ORIENTATION_VALIDEE'] ?? null : null,
