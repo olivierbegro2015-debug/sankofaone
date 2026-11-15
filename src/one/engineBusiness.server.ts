@@ -430,17 +430,24 @@ export async function businessRoutes(ctx: EngineContext, method: string, parts: 
     const [links, jobs, reviews, forms, lineage] = await Promise.all([
       q(db.from('record_documents').select('record_id, role, link_source, field, generation_action, created_at').eq('business_id', bid).eq('document_id', b2).order('created_at').limit(50)),
       q(db.from('document_generation_jobs').select('generator_version, trigger, state, finished_at').eq('business_id', bid).contains('document_ids', [b2]).order('created_at').limit(20)),
-      q(db.from('document_reviews').select('decision, document_version, document_checksum, created_at').eq('business_id', bid).eq('document_id', b2).order('created_at').limit(50)),
+      q(db.from('document_reviews').select('decision, document_version, document_checksum, reviewer_id, created_at').eq('business_id', bid).eq('document_id', b2).order('created_at').limit(50)),
       q(db.from('records').select('id, title, status, data').eq('business_id', bid).eq('kind', 'formalizations').limit(100)),
       q(db.from('document_lineage').select('document_id, parent_document_id, relation').eq('business_id', bid).limit(2000)),
     ]) as Row[][];
     // Walk the version chain both ways (bounded), from the recorded lineage only.
-    const up: { id: string; relation: string }[] = [], down: { id: string; relation: string }[] = [];
+    const up: { id: string; relation: string }[] = [], down: { id: string; relation: string; parentId?: string }[] = [];
     for (let cur = String(b2), i = 0; i < 20; i++) { const l = lineage!.find(x => x.document_id === cur); if (!l || up.some(u => u.id === l.parent_document_id)) break; up.push({ id: l.parent_document_id, relation: l.relation }); cur = l.parent_document_id; }
-    for (let cur = String(b2), i = 0; i < 20; i++) { const l = lineage!.find(x => x.parent_document_id === cur && !down.some(d => d.id === x.document_id)); if (!l) break; down.push({ id: l.document_id, relation: l.relation }); cur = l.document_id; }
+    // Lot C0 : toutes les suites (signatures et corrections), branche par branche.
+    const { descendantsOf } = await import('./documentTrace');
+    down.push(...descendantsOf(lineage as never, String(b2)));
     const chainIds = [...up, ...down].map(x => x.id);
     const chainDocs = chainIds.length ? await q(db.from('documents').select('id, name, version, created_at, checksum').eq('business_id', bid).in('id', chainIds)) as Row[] : [];
-    const ver = (x: { id: string; relation: string }) => { const d = chainDocs.find(c => c.id === x.id); return d ? { id: d.id, name: d.name, version: d.version, createdAt: d.created_at, checksum: d.checksum, relation: x.relation } : null; };
+    const ver = (x: { id: string; relation: string; parentId?: string }) => { const d = chainDocs.find(c => c.id === x.id); return d ? { id: d.id, name: d.name, version: d.version, createdAt: d.created_at, checksum: d.checksum, relation: x.relation, ...(x.parentId && x.parentId !== String(b2) ? { parentId: x.parentId } : {}) } : null; };
+    // Lot C0 : relecteurs numérotés (jamais leur identifiant) ; deux relectures nécessaires si le producteur est inconnu.
+    const reviewerNo = new Map<string, number>();
+    for (const r of reviews!) if (!reviewerNo.has(String(r.reviewer_id))) reviewerNo.set(String(r.reviewer_id), reviewerNo.size + 1);
+    const { producersOf } = await import('./dossierDocuments.server');
+    const reviewsNeeded: 1 | 2 = (await producersOf(db as never, [String(b2)])).has(String(b2)) ? 1 : 2;
     const { documentStatus, officialDocumentIds, depositDocumentIds } = await import('./documentStatus');
     const recs = forms!.map(r => ({ kind: 'formalizations' as const, status: r.status, data: r.data ?? {} }));
     const titles = new Map(forms!.map(r => [r.id, r.title]));
@@ -452,7 +459,8 @@ export async function businessRoutes(ctx: EngineContext, method: string, parts: 
       status: documentStatus({ id: doc!.id, category: doc!.category, name: doc!.name }, officialDocumentIds(recs), depositDocumentIds(recs)),
       links: links!.map(l => ({ recordId: l.record_id, recordTitle: String(titles.get(l.record_id) ?? 'Dossier'), role: l.role, source: l.link_source, field: l.field ?? '', action: l.generation_action ?? '', createdAt: l.created_at })),
       jobs: jobs!.map(j => ({ generatorVersion: j.generator_version, trigger: j.trigger, state: j.state, finishedAt: j.finished_at })),
-      reviews: reviews!.map(r => ({ decision: r.decision, version: r.document_version, checksum: r.document_checksum, createdAt: r.created_at })),
+      reviews: reviews!.map(r => ({ decision: r.decision, version: r.document_version, checksum: r.document_checksum, createdAt: r.created_at, reviewer: String(reviewerNo.get(String(r.reviewer_id)) ?? 0) })),
+      reviewsNeeded: reviewsNeeded,
       ancestors: up.map(ver).filter(Boolean), descendants: down.map(ver).filter(Boolean),
       shares: shares && shares.map(x => ({ recipient: x.recipient, expiresAt: x.expires_at, revokedAt: x.revoked_at, downloads: x.download_count ?? 0, maxDownloads: x.max_downloads ?? null })),
     };
@@ -473,6 +481,7 @@ export async function businessRoutes(ctx: EngineContext, method: string, parts: 
     if (dl.error || !dl.data) fail(500, 'INTERNAL_ERROR', 'Le document n’est pas disponible.');
     const bytes = new Uint8Array(await dl.data!.arrayBuffer());
     if ((await sha(bytes)) !== row!.checksum) fail(500, 'INTEGRITY_ERROR', 'Le contrôle d’intégrité du document a échoué.');
+    { const { signatureBlocked } = await import('./signatureGate.server'); const blocked = await signatureBlocked(db, row as never); if (blocked) fail(409, 'REVIEW_REQUIRED', blocked); }
     const { signPdf } = await import('./documents.server');
     const signed = await signPdf(db, business, { original: bytes, originalName: row!.name, originalChecksum: row!.checksum, signaturePng: png, signerName, signerEmail: actor.email ?? '', signerId: actor.id, ip: '' });
     await audit(bid, 'DOCUMENT_SIGNED', signed.id);
@@ -487,27 +496,30 @@ export async function businessRoutes(ctx: EngineContext, method: string, parts: 
     const { signersError } = await import('./signingFlow');
     const list = (object(body).signers ?? []) as { name?: unknown; email?: unknown }[];
     const err = signersError(list); if (err) fail(400, 'INVALID_INPUT', err);
-    const row = await q(db.from('documents').select('id, name, mime_type').eq('id', b2).eq('business_id', bid).maybeSingle()) as Row | null;
+    const row = await q(db.from('documents').select('id, name, mime_type, business_id, version, checksum').eq('id', b2).eq('business_id', bid).maybeSingle()) as Row | null;
     if (!row) fail(404, 'NOT_FOUND', 'Document introuvable dans cette entreprise.');
     if (row!.mime_type !== 'application/pdf') fail(400, 'INVALID_FILE', 'Seuls les documents PDF peuvent être signés.');
+    { const { signatureBlocked } = await import('./signatureGate.server'); const blocked = await signatureBlocked(db, row as never); if (blocked) fail(409, 'REVIEW_REQUIRED', blocked); }
+    const { linkExpiry } = await import('./signingFlow');
+    const expiresAt = linkExpiry();
     const reqId = crypto.randomUUID();
     await q(db.from('signature_requests').insert({ id: reqId, business_id: bid, document_id: row!.id, current_document_id: row!.id, title: String(row!.name).slice(0, 200), created_by: actor.id }));
     const links: { position: number; name: string; token: string }[] = [];
     const signerRows = [];
     for (const [i, sgn] of list.entries()) {
       const token = hex(crypto.getRandomValues(new Uint8Array(32)).buffer);
-      signerRows.push({ request_id: reqId, position: i + 1, name: String(sgn.name).trim(), email: String(sgn.email).trim().toLowerCase(), token_hash: await sha(token) });
+      signerRows.push({ request_id: reqId, position: i + 1, name: String(sgn.name).trim(), email: String(sgn.email).trim().toLowerCase(), token_hash: await sha(token), expires_at: expiresAt });
       links.push({ position: i + 1, name: String(sgn.name).trim(), token });
     }
     await q(db.from('signature_signers').insert(signerRows));
     await audit(bid, 'SIGNATURE_REQUESTED', reqId);
-    return { id: reqId, links };
+    return { id: reqId, links, expiresAt };
   }
   if (a === 'signature-requests' && !b2 && method === 'GET') {
     const reqs = await q(db.from('signature_requests').select('*').eq('business_id', bid).order('created_at', { ascending: false }).limit(50)) as Row[];
     const ids = reqs.map(r => r.id);
-    const signers = ids.length ? await q(db.from('signature_signers').select('id, request_id, position, name, email, status, signed_at').in('request_id', ids).order('position')) as Row[] : [];
-    return reqs.map(r => ({ id: r.id, title: r.title, status: r.status, createdAt: r.created_at, currentDocumentId: r.current_document_id, signers: signers.filter(x => x.request_id === r.id).map(x => ({ position: x.position, name: x.name, email: x.email, status: x.status, signedAt: x.signed_at })) }));
+    const signers = ids.length ? await q(db.from('signature_signers').select('id, request_id, position, name, email, status, signed_at, expires_at, revoked_at').in('request_id', ids).order('position')) as Row[] : [];
+    return reqs.map(r => ({ id: r.id, title: r.title, status: r.status, createdAt: r.created_at, currentDocumentId: r.current_document_id, signers: signers.filter(x => x.request_id === r.id).map(x => ({ position: x.position, name: x.name, email: x.email, status: x.status, signedAt: x.signed_at, expiresAt: x.expires_at ?? null, revokedAt: x.revoked_at ?? null })) }));
   }
   if (a === 'signature-requests' && b2 && c === 'relink' && method === 'POST') {
     owner(business);
@@ -515,9 +527,24 @@ export async function businessRoutes(ctx: EngineContext, method: string, parts: 
     const r = await q(db.from('signature_requests').select('status').eq('id', b2).eq('business_id', bid).maybeSingle()) as Row | null;
     if (!r || r.status !== 'PENDING') fail(409, 'NOT_PENDING', 'Cette demande n’est plus en cours.');
     const token = hex(crypto.getRandomValues(new Uint8Array(32)).buffer);
-    const upd = await q(db.from('signature_signers').update({ token_hash: await sha(token) }).eq('request_id', b2).eq('position', position).eq('status', 'WAITING').select('name')) as Row[];
+    const { linkExpiry } = await import('./signingFlow');
+    // Un nouveau lien remplace l'ancien (qui ne marche plus), repart pour 30 jours et lève un retrait éventuel.
+    const upd = await q(db.from('signature_signers').update({ token_hash: await sha(token), expires_at: linkExpiry(), revoked_at: null }).eq('request_id', b2).eq('position', position).eq('status', 'WAITING').select('name')) as Row[];
     if (!upd.length) fail(404, 'NOT_FOUND', 'Signataire introuvable ou déjà signé.');
+    await audit(bid, 'SIGNATURE_LINK_RENEWED', b2);
     return { position, name: upd[0]!.name, token };
+  }
+  if (a === 'signature-requests' && b2 && c === 'revoke' && method === 'POST') {
+    // Lot C0 : le dirigeant retire le lien personnel d'un signataire ; il pourra en créer un nouveau plus tard.
+    owner(business);
+    const position = Number(object(body).position);
+    if (!Number.isSafeInteger(position) || position < 1) fail(400, 'INVALID_INPUT', 'Signataire invalide.');
+    const r = await q(db.from('signature_requests').select('status').eq('id', b2).eq('business_id', bid).maybeSingle()) as Row | null;
+    if (!r || r.status !== 'PENDING') fail(409, 'NOT_PENDING', 'Cette demande n’est plus en cours.');
+    const upd = await q(db.from('signature_signers').update({ revoked_at: now() }).eq('request_id', b2).eq('position', position).eq('status', 'WAITING').is('revoked_at', null).select('id')) as Row[];
+    if (!upd.length) fail(404, 'NOT_FOUND', 'Signataire introuvable, déjà signé ou lien déjà retiré.');
+    await audit(bid, 'SIGNATURE_LINK_REVOKED', b2);
+    return { ok: true };
   }
   if (a === 'signature-requests' && b2 && c === 'cancel' && method === 'POST') {
     owner(business);

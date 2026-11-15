@@ -22,7 +22,7 @@ function Signer() {
   const canvas = useRef<HTMLCanvasElement>(null); const drawing = useRef(false);
   const [drawn, setDrawn] = useState(false); const [consent, setConsent] = useState(false); const [read, setRead] = useState(false);
   const [busy, setBusy] = useState(false); const [err, setErr] = useState(''); const [done, setDone] = useState<null | { done: number; total: number; completed: boolean }>(null);
-  if (!r.ok) return <PublicShell><C5Head eyebrow="Sankofa One" title="Signature électronique" /><section className="c5-panel pg-narrow"><p role="alert" className="pg-error">Ce lien de signature n’est pas valide ou a été remplacé par un nouveau lien.</p></section></PublicShell>;
+  if (!r.ok) return <PublicShell><C5Head eyebrow="Sankofa One" title="Signature électronique" /><section className="c5-panel pg-narrow"><p role="alert" className="pg-error">{'reason' in r && r.reason === 'EXPIRED' ? 'Ce lien de signature a expiré. Demande un nouveau lien à l’entreprise.' : 'reason' in r && r.reason === 'REVOKED' ? 'Ce lien de signature a été retiré par l’entreprise. Demande-lui un nouveau lien si besoin.' : 'Ce lien de signature n’est pas valide ou a été remplacé par un nouveau lien.'}</p></section></PublicShell>;
   const pt = (e: React.PointerEvent<HTMLCanvasElement>) => { const b = e.currentTarget.getBoundingClientRect(); return [(e.clientX - b.left) * (e.currentTarget.width / b.width), (e.clientY - b.top) * (e.currentTarget.height / b.height)] as const; };
   const ctx = () => canvas.current?.getContext('2d') ?? null;
   async function download() {

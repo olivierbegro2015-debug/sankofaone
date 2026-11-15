@@ -46,7 +46,7 @@ export function DocumentTrace({ businessId, document, onClose }: { businessId: s
       {(t.ancestors.length > 0 || t.descendants.length > 0) && <div className="dv-trace-chain"><b>{L('Chaîne des versions')}</b><ul>
         {[...t.ancestors].reverse().map(v => <li key={v.id}>{v.name} · v{v.version} · {date(v.createdAt)} · {L('version d’origine')}</li>)}
         <li className="is-here">{t.doc.name} · v{t.doc.version} · {L('ce document')}</li>
-        {t.descendants.map(v => <li key={v.id}>{v.name} · v{v.version} · {date(v.createdAt)} · {L(v.relation === 'SIGNED' ? 'version signée' : 'version corrigée')}</li>)}
+        {t.descendants.map(v => { const from = v.parentId ? t.descendants.find(x => x.id === v.parentId) : undefined; return <li key={v.id}>{v.name} · v{v.version} · {date(v.createdAt)} · {L(v.relation === 'SIGNED' ? 'version signée' : 'version corrigée')}{from ? ` · ${L('faite à partir de')} v${from.version}` : ''}</li>; })}
       </ul><small>{L('Les anciennes versions sont gardées telles quelles : personne ne peut les changer.')}</small></div>}
       {t.shares && t.shares.length > 0 && <div className="dv-trace-chain"><b>{L('Liens de partage')}</b><ul>{t.shares.map((s, i) => <li key={i}>{s.recipient} · {L(SHARE_STATE_LABEL[shareState(s)])} · {s.downloads}{s.maxDownloads !== null ? `/${s.maxDownloads}` : ''} {L('téléchargement(s)')}</li>)}</ul></div>}
       <div className="dv-trace-check">

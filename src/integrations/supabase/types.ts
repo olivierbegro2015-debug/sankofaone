@@ -2897,6 +2897,7 @@ export type Database = {
           prepared_by: string
           record_id: string
           reference: string
+          send_claimed_at: string | null
           sent_at: string | null
           status: string
           updated_at: string
@@ -2915,6 +2916,7 @@ export type Database = {
           prepared_by: string
           record_id: string
           reference: string
+          send_claimed_at?: string | null
           sent_at?: string | null
           status?: string
           updated_at?: string
@@ -2933,6 +2935,7 @@ export type Database = {
           prepared_by?: string
           record_id?: string
           reference?: string
+          send_claimed_at?: string | null
           sent_at?: string | null
           status?: string
           updated_at?: string
@@ -4888,35 +4891,95 @@ export type Database = {
           },
         ]
       }
+      signature_review_exceptions: {
+        Row: {
+          business_id: string
+          created_at: string
+          document_checksum: string
+          document_id: string
+          document_version: number
+          granted_by: string
+          granted_by_name: string
+          id: string
+          reason: string
+        }
+        Insert: {
+          business_id: string
+          created_at?: string
+          document_checksum: string
+          document_id: string
+          document_version: number
+          granted_by: string
+          granted_by_name?: string
+          id?: string
+          reason: string
+        }
+        Update: {
+          business_id?: string
+          created_at?: string
+          document_checksum?: string
+          document_id?: string
+          document_version?: number
+          granted_by?: string
+          granted_by_name?: string
+          id?: string
+          reason?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "signature_review_exceptions_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "signature_review_exceptions_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       signature_signers: {
         Row: {
+          claimed_at: string | null
           email: string
+          expires_at: string | null
           id: string
           name: string
           position: number
           request_id: string
+          revoked_at: string | null
           signed_at: string | null
           signed_document_id: string | null
           status: string
           token_hash: string
         }
         Insert: {
+          claimed_at?: string | null
           email: string
+          expires_at?: string | null
           id?: string
           name: string
           position: number
           request_id: string
+          revoked_at?: string | null
           signed_at?: string | null
           signed_document_id?: string | null
           status?: string
           token_hash: string
         }
         Update: {
+          claimed_at?: string | null
           email?: string
+          expires_at?: string | null
           id?: string
           name?: string
           position?: number
           request_id?: string
+          revoked_at?: string | null
           signed_at?: string | null
           signed_document_id?: string | null
           status?: string
@@ -6095,6 +6158,7 @@ export type Database = {
           status: string
         }[]
       }
+      document_storage_self_check: { Args: never; Returns: Json }
       finalize_sankofa_payment: {
         Args: {
           p_amount: number

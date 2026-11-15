@@ -1,7 +1,7 @@
 // Server-only: reads and writes of the dossier ↔ document links for the back-office (V6.0 lot P1).
 // Callers (engine admin section) have already checked the admin role; every function here applies the country scope.
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { DOC_PAGE_SIZE, DOSSIER_STATUSES, FORMAT_MIME, GENERATOR_VERSION, ilikeTerm, isGenerationAction, jobDecision, linkCounts, pageRange, referenceRange, reviewError, type DocQuery, type Docs360Query, type DossierLink, type GenerationJob, type GenerationTrigger } from './dossierDocuments';
+import { DOC_PAGE_SIZE, DOSSIER_STATUSES, FORMAT_MIME, GENERATOR_VERSION, ilikeTerm, isGenerationAction, jobDecision, linkCounts, pageRange, referenceRange, reviewError, approvalStatus, type DocQuery, type Docs360Query, type DossierLink, type GenerationJob, type GenerationTrigger } from './dossierDocuments';
 
 type Db = SupabaseClient<any>;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped PostgREST rows with embedded resources
@@ -75,6 +75,19 @@ export async function listFormalizationDossiers(db: Db, scope: AdminScope, q: Do
   };
 }
 
+/** Lot C0: who requested the production of each document (generation job, or the person who applied corrections). */
+export async function producersOf(db: Db, documentIds: string[]): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  if (!documentIds.length) return out;
+  const [{ data: jobs }, { data: fixes }] = await Promise.all([
+    rows(db.from('document_generation_jobs').select('requested_by, document_ids').overlaps('document_ids', documentIds).limit(200)),
+    rows(db.from('document_corrections').select('applied_by, new_document_ids').overlaps('new_document_ids', documentIds).limit(200)),
+  ]);
+  for (const j of jobs) if (j.requested_by) for (const id of j.document_ids ?? []) if (documentIds.includes(id) && !out.has(id)) out.set(id, String(j.requested_by));
+  for (const c of fixes) if (c.applied_by) for (const id of c.new_document_ids ?? []) if (documentIds.includes(id) && !out.has(id)) out.set(id, String(c.applied_by));
+  return out;
+}
+
 /** One dossier with its business, every link and every document of the business (for pieces still to attach). */
 export async function dossierDocumentDetail(db: Db, scope: AdminScope, recordId: string) {
   const { data: record } = await one(db.from('records').select('*').eq('id', recordId).eq('kind', 'formalizations').maybeSingle());
@@ -85,9 +98,11 @@ export async function dossierDocumentDetail(db: Db, scope: AdminScope, recordId:
     rows(db.from('record_documents').select('document_id, role, link_source, field, created_at').eq('record_id', recordId)),
     rows(db.from('documents').select('*').eq('business_id', business.id)),
     rows(db.from('document_generation_jobs').select('*').eq('record_id', recordId).order('created_at', { ascending: false }).limit(20)),
-    rows(db.from('document_reviews').select('document_id, document_version, decision, reviewer_name, comment, created_at').eq('record_id', recordId).order('created_at', { ascending: false }).limit(200)),
+    rows(db.from('document_reviews').select('document_id, document_version, document_checksum, reviewer_id, decision, reviewer_name, comment, created_at').eq('record_id', recordId).order('created_at', { ascending: false }).limit(200)),
   ]);
-  return { record, business, links: links.map(toLink), documents: docs.map(toDoc), jobs: jobs.map(toJob), reviews: reviews.map((r: Row) => ({ documentId: r.document_id, version: r.document_version, decision: r.decision, reviewerName: r.reviewer_name, comment: r.comment, createdAt: r.created_at })) };
+  const generated = links.filter((l: Row) => l.role === 'GENERATED').map((l: Row) => String(l.document_id));
+  const producers = await producersOf(db, generated);
+  return { record, business, producerKnown: generated.filter((id: string) => producers.has(id)), links: links.map(toLink), documents: docs.map(toDoc), jobs: jobs.map(toJob), reviews: reviews.map((r: Row) => ({ documentId: r.document_id, version: r.document_version, checksum: r.document_checksum, reviewerId: r.reviewer_id, decision: r.decision, reviewerName: r.reviewer_name, comment: r.comment, createdAt: r.created_at })) };
 }
 
 /** Formalisation documents of the scope that no recorded link attaches to a dossier. */
@@ -167,9 +182,27 @@ export async function reviewDocument(db: Db, scope: AdminScope, o: { recordId: s
   let producedBy = detail.jobs.find(j => j.documentIds.includes(o.documentId))?.requestedBy ?? null;
   // IA-2 : une version corrigée est « produite » par la personne qui a appliqué les corrections.
   if (!producedBy) { const { data: c } = await rows(db.from('document_corrections').select('applied_by').contains('new_document_ids', [o.documentId]).limit(1)); producedBy = c[0]?.applied_by ?? null; }
-  const err = reviewError(o.decision, o.comment, o.reviewerId, producedBy);
+  const { data: past } = await rows(db.from('document_reviews').select('decision, document_version, document_checksum, reviewer_id, created_at').eq('document_id', doc.id).limit(200));
+  const marks = past.map((r: Row) => ({ decision: r.decision, version: r.document_version, checksum: r.document_checksum, reviewer: String(r.reviewer_id), createdAt: r.created_at }));
+  const err = reviewError(o.decision, o.comment, o.reviewerId, producedBy, approvalStatus(marks, doc.version, doc.checksum, Boolean(producedBy)).approvers);
   if (err) return { error: err };
   await rows(db.from('document_reviews').insert({ business_id: detail.business.id, record_id: o.recordId, document_id: doc.id, document_version: doc.version, document_checksum: doc.checksum, reviewer_id: o.reviewerId, reviewer_name: o.reviewerName, decision: o.decision, comment: String(o.comment).trim().slice(0, 2000) }));
+  return { error: null, businessId: detail.business.id as string };
+}
+
+/** Lot C0: staff note that a linked Sankofa draft may be signed before its internal review (reason required). */
+export async function grantSignatureException(db: Db, scope: AdminScope, o: { recordId: string; documentId: string; reason: unknown; actorId: string; actorName: string }) {
+  const { exceptionReasonError } = await import('./signatureGate');
+  const reasonErr = exceptionReasonError(o.reason);
+  if (reasonErr) return { error: reasonErr };
+  const detail = await dossierDocumentDetail(db, scope, o.recordId);
+  if (!detail) return { error: 'Dossier introuvable.' };
+  const link = detail.links.find(l => l.documentId === o.documentId && l.role === 'GENERATED');
+  const doc = detail.documents.find(d => d.id === o.documentId);
+  if (!link || !doc) return { error: 'Seuls les projets produits par Sankofa et rattachés à ce dossier sont concernés.' };
+  const producer = (await producersOf(db, [doc.id])).get(doc.id);
+  if (producer && producer === o.actorId) return { error: 'Tu as demandé cette production : une autre personne habilitée doit décider de cette exception.' };
+  await rows(db.from('signature_review_exceptions').insert({ business_id: detail.business.id, document_id: doc.id, document_version: doc.version, document_checksum: doc.checksum, reason: String(o.reason).trim(), granted_by: o.actorId, granted_by_name: o.actorName.slice(0, 160) }));
   return { error: null, businessId: detail.business.id as string };
 }
 

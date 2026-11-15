@@ -11,7 +11,7 @@ import { CepiciOfficialList } from './CepiciOfficialList';
 import { resolveRoute, type Circuit, type Contribution } from './cepiciLibrary';
 import { ENTREPRENANT_ORIGIN } from './entrepreneurStatus';
 import { dossierChecks } from './compliance';
-import { DOC_PAGE_SIZE, DOSSIER_STATUSES, JOB_HEALTH_LABELS, JOB_LABELS, SLOW_JOB_MS, type JobHealth, REGENERABLE_STATUSES, SOURCE_LABELS, fieldLabel, groupDossierDocuments, pairFormats, type DocumentReview, type DossierLink, type GenerationJob, type LinkedDocument } from './dossierDocuments';
+import { DOC_PAGE_SIZE, DOSSIER_STATUSES, JOB_HEALTH_LABELS, JOB_LABELS, SLOW_JOB_MS, type JobHealth, REGENERABLE_STATUSES, SOURCE_LABELS, fieldLabel, groupDossierDocuments, pairFormats, approvalStatus, type DocumentReview, type DossierLink, type GenerationJob, type LinkedDocument } from './dossierDocuments';
 import { downloadAdminFile, zipAdminFiles } from './adminFiles';
 import { DocCorrections } from './AdminDocCorrections';
 
@@ -23,7 +23,7 @@ type Unlinked = DocumentItem & { businessName: string; country: string; candidat
 type UnlinkedResult = { page: number; total: number; items: Unlinked[] };
 type AllDoc = DocumentItem & { businessName: string; country: string; dossiers: { id: string; title: string; status: string }[] };
 type AllResult = { page: number; total: number; kpis: { total: number; formalisation: number; linked: number; unlinked: number }; items: AllDoc[] };
-type Detail = { item: AdminReviewItem; links: DossierLink[]; documents: DocumentItem[]; jobs: GenerationJob[]; reviews: DocumentReview[] };
+type Detail = { item: AdminReviewItem; links: DossierLink[]; documents: DocumentItem[]; jobs: GenerationJob[]; reviews: DocumentReview[]; producerKnown?: string[] };
 
 const STATUS_SHORT: Record<string, string> = { DRAFT: 'Brouillons', IN_REVIEW: 'En revue', APPROVED: 'Validés', DEPOSIT_REPORTED: 'Déposés', OFFICIAL_PROOF_RECORDED: 'Immatriculés' };
 const CATEGORIES = ['Formalisation', 'Entreprise', 'Contrats', 'Financement', 'Signés'];
@@ -46,7 +46,7 @@ function OpenButton({ doc, onError, label }: { doc: DocumentItem; onError: (m: s
 }
 
 /** One act: its PDF and Word twins on one line, its links, its last internal review and a review form for drafts. */
-function ActRow({ label, items, reviews, reviewable, recordId, onError, onDone, canCorrect = false }: { label: string; items: LinkedDocument[]; reviews: DocumentReview[]; reviewable: boolean; recordId: string; onError: (m: string) => void; onDone: () => void; canCorrect?: boolean }) {
+function ActRow({ label, items, reviews, reviewable, recordId, onError, onDone, canCorrect = false, producerKnown = [] }: { label: string; items: LinkedDocument[]; reviews: DocumentReview[]; reviewable: boolean; recordId: string; onError: (m: string) => void; onDone: () => void; canCorrect?: boolean; producerKnown?: string[] }) {
   const [open, setOpen] = useState(false);
   const [fix, setFix] = useState(false);
   const word = items.find(i => i.doc.mimeType.includes('word'))?.doc;
@@ -55,6 +55,15 @@ function ActRow({ label, items, reviews, reviewable, recordId, onError, onDone, 
   const first = items[0]!;
   const extra = [...new Set(items.flatMap(d => [...d.fields.map(fieldLabel), ...d.sources.map(s => SOURCE_LABELS[s] ?? s)]))];
   const last = reviews.filter(r => items.some(i => i.doc.id === r.documentId && i.doc.version === r.version)).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+  // Lot C0 : producteur inconnu → deux personnes différentes doivent valider la même version.
+  const progress = items.map(i => approvalStatus(reviews.filter(r => r.documentId === i.doc.id && r.reviewerId && r.checksum).map(r => ({ decision: r.decision, version: r.version, checksum: r.checksum!, reviewer: r.reviewerId!, createdAt: r.createdAt })), i.doc.version, i.doc.checksum, producerKnown.includes(i.doc.id)));
+  const waitingSecond = progress.some(p => p.needed === 2 && p.approvers.length === 1);
+  const allowSigning = async () => {
+    if (!confirm(L('Autoriser la signature de ce projet avant sa relecture ? L’exception et son motif sont notés.'))) return;
+    setBusy(true);
+    try { for (const i of items) await request(`/v2/admin/formalization-documents/${recordId}/signature-exception`, { method: 'POST', body: JSON.stringify({ documentId: i.doc.id, reason: comment }) }); setOpen(false); setComment(''); onDone(); }
+    catch (e) { onError((e as Error).message); } finally { setBusy(false); }
+  };
   const decide = async (decision: 'APPROVED_INTERNAL' | 'CHANGES_REQUESTED') => {
     setBusy(true);
     try { for (const i of items) await request(`/v2/admin/formalization-documents/${recordId}/review`, { method: 'POST', body: JSON.stringify({ documentId: i.doc.id, decision, comment }) }); setOpen(false); setComment(''); onDone(); }
@@ -63,12 +72,13 @@ function ActRow({ label, items, reviews, reviewable, recordId, onError, onDone, 
   return <li className="c5-act">
     <span>{label}<small className="c5-td-sub">v{first.doc.version} · {day(first.doc.createdAt)}{extra.length ? ` · ${extra.join(' · ')}` : ''}</small>
       {last && <small className={last.decision === 'APPROVED_INTERNAL' ? 'c5-review-ok' : 'c5-prio-high'}>{last.decision === 'APPROVED_INTERNAL' ? L('Validé en interne') : L('Corrections demandées')} · {last.reviewerName} · {day(last.createdAt)}{last.comment ? ` · « ${last.comment} »` : ''}</small>}
+      {waitingSecond && <small className="c5-prio-high">{L('1 validation sur 2 : une deuxième personne doit aussi valider.')}</small>}
     </span>
     <span className="c5-act-actions">{items.map(i => <OpenButton key={i.doc.id} doc={i.doc} onError={onError} label={kind(i.doc.mimeType)} />)}{reviewable && word && <button type="button" className="c5-btn secondary small" aria-expanded={fix} onClick={() => setFix(!fix)}>{L('Contrôle IA')}</button>}{reviewable && <button type="button" className="c5-btn secondary small" aria-expanded={open} onClick={() => setOpen(!open)}>{L('Relire')}</button>}</span>
     {fix && word && <DocCorrections recordId={recordId} doc={word} canApply={canCorrect} onDone={onDone} />}
     {open && <div className="c5-act-review">
       <label className="c5-field">{L('Motif ou réserves de la relecture')}<textarea value={comment} onChange={e => setComment(e.target.value)} maxLength={2000} rows={2} /></label>
-      <div className="c5-actions"><button type="button" className="c5-btn small" disabled={busy || comment.trim().length < 3} onClick={() => void decide('APPROVED_INTERNAL')}>{L('Valider en interne')}</button><button type="button" className="c5-btn secondary small" disabled={busy || comment.trim().length < 3} onClick={() => void decide('CHANGES_REQUESTED')}>{L('Demander une correction')}</button></div>
+      <div className="c5-actions"><button type="button" className="c5-btn small" disabled={busy || comment.trim().length < 3} onClick={() => void decide('APPROVED_INTERNAL')}>{L('Valider en interne')}</button><button type="button" className="c5-btn secondary small" disabled={busy || comment.trim().length < 3} onClick={() => void decide('CHANGES_REQUESTED')}>{L('Demander une correction')}</button><button type="button" className="c5-btn secondary small" disabled={busy || comment.trim().length < 10} onClick={() => void allowSigning()}>{L('Autoriser la signature sans relecture')}</button></div>
       <p className="c5-td-sub">{L('Validation interne nominative, sans valeur d’acte administratif.')}</p>
     </div>}
   </li>;
@@ -154,7 +164,7 @@ function DossierDetail({ id, onChanged }: { id: string; onChanged: () => void })
     try { const r = await request<{ unchanged: boolean; created: number }>(`/v2/admin/formalization-documents/${id}/generation`, { method: 'POST', body: JSON.stringify({ confirm: true }) }); setNotice(r.unchanged ? L('Données inchangées depuis la dernière production : aucune nouvelle version créée.') : `${r.created} ${L('nouveaux fichiers produits et rattachés.')}`); refresh(); }
     catch (e) { setError((e as Error).message); refresh(); } finally { setRegen(false); }
   };
-  const section = (title: string, list: LinkedDocument[], empty: string, reviewable = false) => <div className="one-library-pack"><h4>{L(title)} · {list.length}</h4>{list.length ? <ul className="c5-doclist">{pairFormats(list).map(p => <ActRow key={p.key} label={p.label} items={p.items} reviews={reviews} reviewable={reviewable} recordId={id} onError={setError} onDone={refresh} canCorrect={canRegen} />)}</ul> : <p className="one-journey-note">{L(empty)}</p>}</div>;
+  const section = (title: string, list: LinkedDocument[], empty: string, reviewable = false) => <div className="one-library-pack"><h4>{L(title)} · {list.length}</h4>{list.length ? <ul className="c5-doclist">{pairFormats(list).map(p => <ActRow key={p.key} label={p.label} items={p.items} reviews={reviews} reviewable={reviewable} recordId={id} onError={setError} onDone={refresh} canCorrect={canRegen} producerKnown={detail.producerKnown ?? []} />)}</ul> : <p className="one-journey-note">{L(empty)}</p>}</div>;
   return <div className="c5-split">
     <div className="c5-panel">
       <p className="c5-eyebrow">{dossierReference(item.id)} · {L(STATUS_LABELS[item.status] ?? item.status)}</p>

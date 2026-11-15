@@ -77,7 +77,8 @@ export const AMENDMENTS: Record<AmendmentType, AmendmentSpec> = {
 
 export const AMENDMENT_KEYS = ['amendmentType', ...new Set(Object.values(AMENDMENTS).flatMap(a => a.fields.map(f => f.key)))];
 
-const isDate = (v: unknown) => /^\d{4}-\d{2}-\d{2}$/.test(String(v ?? '')) && !Number.isNaN(Date.parse(String(v)));
+/** Date civile stricte (AAAA-MM-JJ) : un 31 avril ou un 30 février est refusé. */
+export const isDate = (v: unknown) => { const t = String(v ?? ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(t)) return false; const d = new Date(`${t}T12:00:00Z`); return Number.isFinite(d.getTime()) && d.toISOString().slice(0, 10) === t; };
 const isPositive = (v: unknown) => Number.isSafeInteger(Number(v)) && Number(v) > 0 && String(v).trim() !== '';
 
 /** Returns an error message, or null when the amendment data is complete. */

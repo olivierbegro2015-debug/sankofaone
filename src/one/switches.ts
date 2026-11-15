@@ -6,6 +6,11 @@ export const SWITCHES = {
     off: 'Coupé : chaque nouvelle période de 30 jours commence à la confirmation du paiement.',
     default: true,
   },
+  signature_requires_review: {
+    label: 'Signature des projets Sankofa seulement après relecture interne',
+    off: 'Coupé : un projet Sankofa peut être signé avant sa relecture par l’équipe.',
+    default: false,
+  },
 } as const satisfies Record<string, { label: string; off: string; default: boolean }>;
 export type SwitchKey = keyof typeof SWITCHES;
 export const isSwitchKey = (k: unknown): k is SwitchKey => typeof k === 'string' && Object.prototype.hasOwnProperty.call(SWITCHES, k);
