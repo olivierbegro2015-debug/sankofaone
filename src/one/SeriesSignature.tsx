@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import { reportLoadError } from './loadError';
-import { Check, Copy, Plus, RefreshCw, Trash2, Users, X } from 'lucide-react';
+import { Ban, Check, Copy, Plus, RefreshCw, Trash2, Users, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { request } from './api';
-import { signersError } from './signingFlow';
+import { SIGNING_LINK_DAYS, linkState, signersError } from './signingFlow';
 import type { DocumentItem } from './types';
 import { L } from './appI18n';
 
 type Link = { position: number; name: string; token: string };
-type Req = { id: string; title: string; status: string; createdAt: string; signers: { position: number; name: string; email: string; status: string; signedAt: string | null }[] };
+type Req = { id: string; title: string; status: string; createdAt: string; signers: { position: number; name: string; email: string; status: string; signedAt: string | null; expiresAt?: string | null; revokedAt?: string | null }[] };
 const linkUrl = (token: string) => `${window.location.origin}/signer/${token}`;
 
 function LinkRow({ l }: { l: Link }) {
@@ -37,7 +37,7 @@ export function SeriesSignDialog({ businessId, document, onClose, onCreated }: {
       {links ? <>
         <p className="text-sm">{L('Envoie à chaque signataire son lien personnel (WhatsApp ou e-mail). Chacun signe à son tour, dans cet ordre.')}</p>
         <ul className="grid gap-2">{links.map(l => <LinkRow key={l.position} l={l} />)}</ul>
-        <p className="text-xs text-muted-foreground">{L('Ces liens ne seront plus affichés. Tu pourras en générer un nouveau depuis le suivi des signatures.')}</p>
+        <p className="text-xs text-muted-foreground">{L('Ces liens ne seront plus affichés. Tu pourras en générer un nouveau depuis le suivi des signatures.')} {L('Chaque lien marche')} {SIGNING_LINK_DAYS} {L('jours.')}</p>
         <Button onClick={onClose}>{L('Terminé')}</Button>
       </> : <>
         <p className="text-sm">{L('Ajoute les signataires dans l’ordre de signature.')}</p>
@@ -60,6 +60,7 @@ export function SeriesSignatureList({ businessId, refreshKey }: { businessId: st
   useEffect(load, [load, refreshKey]);
   if (!reqs.length) return null;
   const relink = async (id: string, position: number) => { try { const l = await request<Link>(`/v2/businesses/${businessId}/signature-requests/${id}/relink`, { method: 'POST', body: JSON.stringify({ position }) }); setFresh(f => ({ ...f, [`${id}:${position}`]: l })); } catch (x) { setErr(x instanceof Error ? x.message : ''); } };
+  const revoke = async (id: string, position: number) => { if (!window.confirm(L('Retirer ce lien ? Il ne marchera plus. Tu pourras en créer un nouveau.'))) return; try { await request(`/v2/businesses/${businessId}/signature-requests/${id}/revoke`, { method: 'POST', body: JSON.stringify({ position }) }); setFresh(f => { const n = { ...f }; delete n[`${id}:${position}`]; return n; }); load(); } catch (x) { setErr(x instanceof Error ? x.message : ''); } };
   const cancel = async (id: string) => { if (!window.confirm(L('Annuler cette demande de signature ?'))) return; try { await request(`/v2/businesses/${businessId}/signature-requests/${id}/cancel`, { method: 'POST', body: '{}' }); load(); } catch (x) { setErr(x instanceof Error ? x.message : ''); } };
   const label: Record<string, string> = { PENDING: 'En cours', COMPLETED: 'Toutes les signatures réunies', CANCELLED: 'Annulée' };
   return <section className="aux-panel" aria-label={L('Signatures en série')} style={{ marginTop: 16, padding: 16 }}>
@@ -70,7 +71,11 @@ export function SeriesSignatureList({ businessId, refreshKey }: { businessId: st
         {r.status === 'PENDING' && <Button size="sm" variant="ghost" onClick={() => void cancel(r.id)}><Trash2 />{L('Annuler')}</Button>}</div>
       <ol className="mt-2 grid gap-1 text-sm">{r.signers.map(s => { const f = fresh[`${r.id}:${s.position}`]; return <li key={s.position} className="flex flex-wrap items-center gap-2">
         <span>{s.status === 'SIGNED' ? '✓' : s === next ? '→' : '·'}</span><span className="flex-1">{s.position}. {s.name} <small className="text-muted-foreground">{s.email}</small></span>
-        {s.status === 'SIGNED' ? <small>{L('Signé le')} {new Date(s.signedAt!).toLocaleDateString()}</small> : r.status === 'PENDING' && (f ? <LinkRow l={f} /> : <Button size="sm" variant="outline" onClick={() => void relink(r.id, s.position)}><RefreshCw />{s === next ? L('Relancer : nouveau lien') : L('Nouveau lien')}</Button>)}
+        {s.status === 'SIGNED' ? <small>{L('Signé le')} {new Date(s.signedAt!).toLocaleDateString()}</small> : r.status === 'PENDING' && <>
+          {linkState(s) === 'REVOKED' ? <small className="text-muted-foreground">{L('Lien retiré')}</small> : linkState(s) === 'EXPIRED' ? <small className="text-muted-foreground">{L('Lien expiré')}</small> : s.expiresAt ? <small className="text-muted-foreground">{L('Lien valable jusqu’au')} {new Date(s.expiresAt).toLocaleDateString()}</small> : null}
+          {f ? <LinkRow l={f} /> : <Button size="sm" variant="outline" onClick={() => void relink(r.id, s.position)}><RefreshCw />{s === next ? L('Relancer : nouveau lien') : L('Nouveau lien')}</Button>}
+          {linkState(s) === 'ACTIVE' && <Button size="sm" variant="ghost" onClick={() => void revoke(r.id, s.position)}><Ban />{L('Retirer le lien')}</Button>}
+        </>}
       </li>; })}</ol>
     </li>; })}</ul>
   </section>;
