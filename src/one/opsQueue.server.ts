@@ -31,20 +31,20 @@ export async function opsSources(db: Db, scope: AdminScope, now = Date.now()): P
   for (const r of recRows) {
     const bucket = classify({ id: r.id, kind: r.kind, status: r.status, updatedAt: r.updated_at, data: r.data ?? {}, business: { country: r.businesses?.country ?? null } }, now);
     if (bucket === 'DONE' || bucket === 'INCOMPLETE') continue;
-    out.push({ key: `dossier:${r.id}`, kind: 'dossier', country: r.businesses?.country ?? null, title: `${dossierReference(r.id)} · ${r.businesses?.name ?? r.title ?? ''}`, reason: BUCKET_LABEL[bucket], since: r.updated_at });
+    out.push({ key: `dossier:${r.id}`, kind: 'dossier', country: r.businesses?.country ?? null, title: [dossierReference(r.id), r.businesses?.name ?? r.title].filter(Boolean).join(' · '), reason: BUCKET_LABEL[bucket], since: r.updated_at });
   }
   const monitored: MonitoredJob[] = jobRows.map(j => ({ id: j.id, recordId: j.record_id, state: j.state as JobState, startedAt: j.started_at, finishedAt: j.finished_at, updatedAt: j.updated_at, createdAt: j.created_at }));
   jobRows.forEach((j, i) => {
     const h = jobHealth(monitored[i]!, monitored, now);
     if (h !== 'FAILED' && h !== 'STUCK') return;
-    out.push({ key: `document:${j.id}`, kind: 'document', country: j.businesses?.country ?? null, title: `${dossierReference(j.record_id)} · ${j.businesses?.name ?? ''}`, reason: h === 'FAILED' ? 'Production de documents en échec' : 'Production de documents bloquée', since: j.updated_at });
+    out.push({ key: `document:${j.id}`, kind: 'document', country: j.businesses?.country ?? null, title: [dossierReference(j.record_id), j.businesses?.name].filter(Boolean).join(' · '), reason: h === 'FAILED' ? 'Production de documents en échec' : 'Production de documents bloquée', since: j.updated_at });
   });
   for (const p of payRows) {
     const country = p.businesses?.country ?? null;
     if (!coversItem(scope, country)) continue;
     if (p.status === 'PENDING' && Date.parse(p.created_at) > now - 2 * H) continue;
     if (p.status === 'FAILED' && Date.parse(p.updated_at ?? p.created_at) < now - 7 * 24 * H) continue;
-    out.push({ key: `payment:${p.id}`, kind: 'payment', country, title: `${p.product} · ${Number(p.amount).toLocaleString('fr-FR')} ${p.currency ?? 'FCFA'} · ${p.businesses?.name ?? ''}`, reason: p.status === 'PENDING' ? 'Paiement en attente depuis plus de 2 h' : 'Paiement échoué : aider le client', since: p.status === 'PENDING' ? p.created_at : (p.updated_at ?? p.created_at) });
+    out.push({ key: `payment:${p.id}`, kind: 'payment', country, title: [p.product, `${Number(p.amount).toLocaleString('fr-FR')} ${!p.currency || p.currency === 'XOF' || p.currency === 'XAF' ? 'FCFA' : p.currency}`, p.businesses?.name].filter(Boolean).join(' · '), reason: p.status === 'PENDING' ? 'Paiement en attente depuis plus de 2 h' : 'Paiement échoué : aider le client', since: p.status === 'PENDING' ? p.created_at : (p.updated_at ?? p.created_at) });
   }
   for (const a of apptRows) out.push({ key: `appointment:${a.id}`, kind: 'appointment', country: a.country ?? null, title: `${a.profession} · ${String(a.topic ?? '').slice(0, 60)}`, reason: 'Aucun expert n’a encore accepté', since: a.created_at });
   const anomalies = securityAnomalies(evRows.map(e => ({ userId: e.user_id, result: e.result, createdAt: e.created_at })));
