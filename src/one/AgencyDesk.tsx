@@ -363,7 +363,7 @@ function RemoveAgent({ agent, others, onBack, onDone }: { agent: Agent; others: 
     <button type="button" className="c5-btn secondary small" onClick={onBack}><ArrowLeft size={15} />{L('Retour aux agents')}</button>
     <C5Head eyebrow={L('Mes agents')} title={`${L('Retirer l’accès de')} ${agent.name}`} sub={agent.email} />
     <form className="c5-panel" style={{ display: 'grid', gap: 12 }} onSubmit={submit}>
-      <label className="c5-field">{L('Pourquoi retires-tu cet accès ?')}<select className="c5-input" value={reason} onChange={e => setReason(e.target.value)} required>
+      <label className="c5-field">{L('Pourquoi retires-tu cet accès ?')}<select className="c5-input" value={reason} onChange={e => setReason(e.target.value)}>
         <option value="">{L('Choisis')}</option>{DESK_REMOVAL_REASONS.map(r => <option key={r.id} value={r.id}>{L(r.label)}</option>)}
       </select></label>
       <label className="c5-field">{L('Qui reprend ses dossiers en cours ?')}<select className="c5-input" value={reassignTo} onChange={e => setReassignTo(e.target.value)}>
