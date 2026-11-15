@@ -75,9 +75,10 @@ import { DossierProgress, HeroV31, CtaLink, JourneyPath, ReceivePanel, SpaceTile
 import { journeyStep } from './v5/express';
 import { TRACK_BADGE } from './v5/track';
 import { aiLabel } from './djeliPersona';
-import { ActivityStatusBadge, NextActionPanel, TrustPassport } from './HomeGuidance';
+import { ActivityStatusBadge, TrustPassport } from './HomeGuidance';
+import { AutopilotPanel } from './Autopilot';
+import type { Task } from './autopilot';
 import { FinanceTrajectory } from './Trajectoire';
-import type { NextAction } from './guidance';
 import { autoActsCountry } from './nationalLaw';
 import { AdaptiveSpaces } from './v53/experience/AdaptHint';
 import { isRegistrationClaim } from './existingRegistration';
@@ -308,7 +309,7 @@ export default function OneApp() {
   };
   const businessSelect = session.businesses.length > 0 && <label className="c5-field c5-biz">{L('Mon entreprise')}<select value={activeId} onChange={e => { setActiveId(e.target.value); setNotifications(false); }}>{session.businesses.map(b => <option value={b.id} key={b.id}>{b.name}</option>)}</select></label>;
   const notificationPanel = notifications && <section className="c5-panel c5-notes" aria-label={L("Notifications")}><div className="c5-panel-head"><h2 className="c5-panel-title">{L("Notifications")}</h2><button className="c5-iconbtn" aria-label={L("Fermer les notifications")} onClick={() => setNotifications(false)}><X size={17} /></button></div><div className="c5-rows">{notesFailed && <p className="one-r-error" role="alert">{L('Les notifications n’ont pas pu être chargées.')} <button type="button" className="c5-btn secondary small" onClick={() => void reloadNotes()}>{L('Réessayer')}</button></p>}{notes.slice(0, 5).map(n => <div key={n.id} className="c5-row"><span>{n.title}<small>{n.body} · {date(n.createdAt)}</small></span></div>)}{tasks.slice(0, 5).map(r => <button key={r.id} className="c5-row c5-row-btn" onClick={() => go(spaceForKind[r.kind], r.kind)}><span>{r.title}<small>{L(STATUS_LABELS[r.status] ?? String(r.status)) || r.status} · {date(r.updatedAt)}</small></span><ChevronRight size={16} /></button>)}{!notes.length && !tasks.length && <p className="c5-note">{L("Aucune action en attente pour cette entreprise.")}</p>}</div></section>;
-  const openAction = (a: NextAction) => { go(a.target); if (a.tool) setTimeout(() => openTool(a.tool!), 0); };
+  const openTask = (t: Task) => { go(t.action.target); if (t.action.tool) setTimeout(() => openTool(t.action.tool!), 0); };
 
   if (deskDemo && session.isAdmin) return <Suspense fallback={<div className="c5-panel" role="status">{L('Chargement du guichet…')}</div>}><AgencyDeskApp key={deskDemo.role} session={{ ...session, user: { ...session.user, id: 'demo-desk-visitor' }, desk: 'HEAD' }} lang={lang} setLang={setLang} onLogout={stopDeskDemo} demo={{ role: deskDemo.role, roles: deskDemo.roles, onRole: startDeskDemo, onExit: stopDeskDemo }} /></Suspense>;
   // Desk accounts (agency head and agents) see only the desk; the server refuses every other space anyway.
@@ -335,7 +336,7 @@ export default function OneApp() {
           {formed ? <>
             <AdaptiveSpaces userId={session.user.id} business={business} formalization={formalization} onResume={() => go('create')} onSettings={() => go('settings')}>{order => <SpaceTiles order={order} onCreate={() => go('create')} onManage={() => go('manage')} onSecure={() => go('secure')} onGrow={() => go('grow')} badges={{ manage: lockBadge('manage'), secure: lockBadge('secure'), grow: lockBadge('grow') }} />}</AdaptiveSpaces>
             {plan === null && <SubscriptionOffer onOpen={() => go('settings')} />}
-            <div className="c5-guidance-row"><NextActionPanel records={records} documents={current.documents} onOpen={openAction} /><TrustPassport records={records} documents={current.documents} shareFor={business.role === 'OWNER' ? business.id : undefined} /></div>
+            <div className="c5-guidance-row"><AutopilotPanel businessId={business.id} records={records} documents={current.documents} onOpen={openTask} onSettings={() => go('settings')} /><TrustPassport records={records} documents={current.documents} shareFor={business.role === 'OWNER' ? business.id : undefined} /></div>
           </> : business.initialIntent === 'ALREADY_REGISTERED' && !formalization ? <>
             <RegistrationClaim business={business} records={records} documents={current.documents} onRefresh={() => void refresh()} onDocuments={() => go('documents')} />
             <GererDemo country={business.country} />
@@ -346,7 +347,7 @@ export default function OneApp() {
             <JourneyPath current={step} country={country} />
             <AdaptiveSpaces userId={session.user.id} business={business} formalization={formalization} onResume={() => go('create')} onSettings={() => go('settings')}>{order => <SpaceTiles order={order} onCreate={() => go('create')} onManage={() => go('manage')} onSecure={() => go('secure')} onGrow={() => go('grow')} badges={{ manage: lockBadge('manage'), secure: lockBadge('secure'), grow: lockBadge('grow') }} />}</AdaptiveSpaces>
             <DossierProgress step={step} title={formalization ? L(formalization.status === 'DRAFT' ? 'Création en cours' : TRACK_BADGE[formalization.status] ?? formalization.status) : L('Pas encore commencé')} onOpen={() => go('create')} />
-            <div className="c5-guidance-row"><NextActionPanel records={records} documents={current.documents} onOpen={openAction} /><TrustPassport records={records} documents={current.documents} shareFor={business.role === 'OWNER' ? business.id : undefined} /></div>
+            <div className="c5-guidance-row"><AutopilotPanel businessId={business.id} records={records} documents={current.documents} onOpen={openTask} onSettings={() => go('settings')} /><TrustPassport records={records} documents={current.documents} shareFor={business.role === 'OWNER' ? business.id : undefined} /></div>
             <div className="v31-journey-row"><DossierTrack record={formalization} {...(business ? { businessId: business.id } : {})} onRefresh={refresh} onDocuments={() => go('documents')} onAdvisor={() => go('djeli')} /><ReceivePanel country={country} /></div>
           </>}
         </>;

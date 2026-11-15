@@ -307,7 +307,7 @@
 /* Passeport entreprise partageable */
 .c5-passport-share { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--c5-line); display: grid; gap: 12px; }
 .c5-passport-head { display: flex; justify-content: space-between; align-items: center; }
-.c5-icon-btn { border: 0; background: transparent; color: var(--c5-muted, currentColor); cursor: pointer; padding: 4px; border-radius: 8px; }
+.c5-icon-btn { border: 0; background: transparent; color: var(--muted-foreground); cursor: pointer; padding: 4px; border-radius: 8px; }
 .c5-passport-parts { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; }
 .c5-passport-parts legend { font-size: 13px; font-weight: 700; margin-bottom: 6px; }
 .c5-passport-link { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -316,3 +316,13 @@
 .c5-passport-list li { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--c5-line); }
 .c5-passport-list li span { display: grid; gap: 2px; }
 .c5-passport-list small { color: var(--c5-muted, inherit); font-size: 12px; }
+/* F04 « Mes tâches » (Autopilot.tsx) */
+.c5-auto-meta { display: block; color: var(--muted-foreground); opacity: .85; line-height: 1.5; margin: 4px 0 8px; }
+.c5-auto-meta .c5-badge { display: inline; white-space: normal; line-height: 1.6; padding-block: 1px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.c5-nba { min-width: 0; overflow-wrap: anywhere; }
+.c5-auto-more { margin-top: 12px; border-top: 1px solid var(--c5-line); padding-top: 10px; }
+.c5-auto-more > summary { cursor: pointer; font-weight: 600; }
+.c5-auto-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 12px; }
+.c5-auto-list li { display: grid; gap: 2px; padding-bottom: 10px; border-bottom: 1px solid var(--c5-line); }
+.c5-auto-list li:last-child { border-bottom: 0; }
+.c5-link-btn { background: none; border: 0; padding: 6px 0 0; color: inherit; text-decoration: underline; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: .9em; }

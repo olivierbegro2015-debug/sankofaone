@@ -805,3 +805,5 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] F10 — compter les demandes de financement partagées avec les banques (client + back-office)
 - [x] COLLECTIF — aide aux bénéficiaires (formule, conditions, places + budget, décision à deux)
 - [x] COLLECTIF — accords de partage de données des campagnes (fait ; essai avec une vraie agence en attente)
+- [x] LOT 4 — F04 AUTOPILOT « Mes tâches » (accueil client : tâches classées, sans doublon, source et date estimée, fait / plus tard)
+- [ ] LOT 4 — suite : COACH 365, TRUST, PASSPORT PLUS — attend ton accord

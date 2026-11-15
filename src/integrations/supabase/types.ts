@@ -832,6 +832,50 @@ export type Database = {
         }
         Relationships: []
       }
+      autopilot_events: {
+        Row: {
+          action: string
+          business_id: string
+          created_at: string
+          id: string
+          rules_version: string
+          seq: number
+          task_key: string
+          task_kind: string
+          user_id: string
+        }
+        Insert: {
+          action: string
+          business_id: string
+          created_at?: string
+          id?: string
+          rules_version?: string
+          seq?: never
+          task_key: string
+          task_kind: string
+          user_id: string
+        }
+        Update: {
+          action?: string
+          business_id?: string
+          created_at?: string
+          id?: string
+          rules_version?: string
+          seq?: never
+          task_key?: string
+          task_kind?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "autopilot_events_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       business_passports: {
         Row: {
           business_id: string

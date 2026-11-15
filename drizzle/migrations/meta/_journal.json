@@ -568,6 +568,13 @@
       "when": 1794781417926,
       "tag": "0080_desk_campaign_data_sharing",
       "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1794782118308,
+      "tag": "0081_autopilot_task_confirmations",
+      "breakpoints": true
     }
   ]
 }
