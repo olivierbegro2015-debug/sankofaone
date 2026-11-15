@@ -85,6 +85,7 @@ Ensuite :
 - [x] P0 : panneaux WhatsApp, supervision et connecteurs réservés aux admins globaux.
 - [x] P0 : aucun paiement JoonaPay sans secret de confirmation ; supervision honnête.
 - [ ] Secret JOONAPAY_WEBHOOK_SECRET : en attente d'Olivier (JoonaPay).
+- [x] Message pour le contact JoonaPay (clés refusées, adresse de notification, secret de confirmation) préparé pour Olivier.
 - [x] Lot P1 (partie 1) : liaison fiable dossier ↔ document + onglet « Documents de formalisation » (29/31 documents rattachés, 2 non attribués, aucun fichier touché).
 - [x] Lot P1 (partie 2) : file de production PENDING→PROCESSING→GENERATED→VERIFIED→COMPLETED, échecs et reprises, régénération versionnée sans doublon, relecture interne à quatre yeux, rattachement manuel journalisé, Documents 360 (58 fichiers), ZIP avec manifeste et empreintes.
 - [x] Lot P1 : rapprochement automatique des paiements en attente (tâche quotidienne + bouton admin global), référence JoonaPay conservée à la création.
