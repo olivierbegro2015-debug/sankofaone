@@ -784,7 +784,7 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] LOT 1 — C-03 contrôle réel du cloisonnement des accès (68 tables, aucune fuite)
 - [x] LOT 1 — C-04 contrôle réel de la traçabilité des documents (2 documents de création non rattachés, 7 nov.)
 - [x] LOT 1 — C-05 le guichet ne commence plus par un paiement ; C-06 pagination serveur des listes du guichet
-- [ ] LOT 3 et suivants (Collectif, Operations…) : chacun attend ton accord
+- [x] LOT 3 et suivants : accord pour le LOT 3 donné le 15 nov. 21 h 29 (voir plus bas)
 - [ ] Publication : attend ton accord
 
 ## 15 novembre (20 h 55) — Drapeaux, LOT 2
