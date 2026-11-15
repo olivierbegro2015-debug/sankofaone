@@ -94,7 +94,7 @@ async function agentIneligible(ctx: DeskCtx, userId: string): Promise<string> {
 async function deskUnitFor(ctx: DeskCtx, appId: string, id: unknown) {
   if (typeof id !== 'string' || !UUID.test(id)) return null;
   const r = await ctx.q(ctx.db.from('desk_units').select('id, kind, active, parent_id, name').eq('application_id', appId).eq('id', id).maybeSingle()) as Row | null;
-  return r ? { id: r.id as string, kind: r.kind as 'REGION' | 'SITE' | 'CAMPAIGN', active: Boolean(r.active), parentId: r.parent_id as string | null, name: r.name as string } : null;
+  return r ? { id: r.id as string, kind: r.kind as 'REGION' | 'SITE' | 'CAMPAIGN' | 'TEAM' | 'COHORT', active: Boolean(r.active), parentId: r.parent_id as string | null, name: r.name as string } : null;
 }
 
 /** Pending invitation of the signed-in person (shown in their space so they accept or decline it themselves). */
@@ -156,7 +156,7 @@ export async function agencyDeskApi(ctx: InstCtx, method: string, parts: string[
       // V6.3 C-06 : with « page », one page and the exact total; without it, the former capped list (older screens).
       const paged = body?.page !== undefined;
       const page = deskPage(body?.page);
-      const base = db.from('desk_agents').select('id, user_id, name, email, status, role, unit_id, invited_at, invite_expires_at, accepted_at, created_at, deactivated_at, removed_reason', { count: 'exact' }).eq('application_id', appId).order('created_at', { ascending: false });
+      const base = db.from('desk_agents').select('id, user_id, name, email, status, role, unit_id, team_id, invited_at, invite_expires_at, accepted_at, created_at, deactivated_at, removed_reason', { count: 'exact' }).eq('application_id', appId).order('created_at', { ascending: false });
       const res = paged ? await base.range(...deskRange(page)) : await base.limit(300);
       if (res.error) fail(500, 'INTERNAL_ERROR', 'Chargement des agents impossible. Réessaie.');
       const rows = (res.data ?? []) as Row[];
@@ -166,7 +166,7 @@ export async function agencyDeskApi(ctx: InstCtx, method: string, parts: string[
         if (error) fail(500, 'INTERNAL_ERROR', 'Chargement des agents impossible. Réessaie.');
         return [String(r.user_id), n ?? 0] as const;
       })));
-      const items = rows.map(r => ({ id: r.id, name: r.name, email: r.email, status: r.status, role: r.role, unitId: r.unit_id, invitedAt: r.invited_at, inviteExpiresAt: r.invite_expires_at, acceptedAt: r.accepted_at, createdAt: r.created_at, removedAt: r.deactivated_at, removedReason: r.removed_reason, openDossiers: count.get(r.user_id) ?? 0 }));
+      const items = rows.map(r => ({ id: r.id, name: r.name, email: r.email, status: r.status, role: r.role, unitId: r.unit_id, teamId: r.team_id ?? null, invitedAt: r.invited_at, inviteExpiresAt: r.invite_expires_at, acceptedAt: r.accepted_at, createdAt: r.created_at, removedAt: r.deactivated_at, removedReason: r.removed_reason, openDossiers: count.get(r.user_id) ?? 0 }));
       return paged ? { page, pageSize: DESK_PAGE_SIZE, total: res.count ?? items.length, items } : items;
     }
     if (method === 'GET' && parts[2] === 'events') {
@@ -226,6 +226,24 @@ export async function agencyDeskApi(ctx: InstCtx, method: string, parts: string[
       if (!deskCan(body.role, 'dossier.hold') && await holdsOpenCensus(ctx, appId, target.user_id)) fail(409, 'INVALID_STATE', 'Cette personne suit encore des dossiers : confie-les d’abord à un autre agent depuis chaque dossier.');
       await q(db.from('desk_agents').update({ role: body.role, unit_id: unit?.id ?? null }).eq('id', target.id));
       await q(db.from('desk_agent_events').insert({ application_id: appId, agent_id: target.id, actor_id: actor.id, action: 'ROLE_CHANGED', details: { from: target.role, to: body.role, fromUnit: target.unit_id, toUnit: unit?.id ?? null } }));
+      return { ok: true };
+    }
+    if (method === 'POST' && parts[2] && parts[3] === 'team') {
+      // LOT 3 COLLECTIF : équipe d'un agent (organisation du travail, jamais un périmètre d'accès), changement journalisé.
+      if (!UUID.test(parts[2])) fail(400, 'INVALID_INPUT', 'Agent invalide.');
+      const target = await q(db.from('desk_agents').select('id, status, unit_id, team_id').eq('id', parts[2]).eq('application_id', appId).maybeSingle()) as Row | null;
+      if (!target || target.status !== 'ACTIVE') fail(404, 'NOT_FOUND', 'Agent introuvable ou accès retiré.');
+      const teamId = body.teamId ? str(body.teamId) : null;
+      if (teamId) {
+        const { teamError } = await import('./desk/roles');
+        const all = await q(db.from('desk_units').select('id, kind, active, parent_id').eq('application_id', appId).limit(2000)) as Row[];
+        const pick = (id: string | null) => { const u = id ? all.find(x => x.id === id) : null; return u ? { id: u.id as string, kind: u.kind, active: Boolean(u.active), parentId: u.parent_id as string | null } : null; };
+        const err = teamError(pick(teamId), pick(target.unit_id), all.map(u => ({ id: u.id as string, parentId: u.parent_id as string | null })));
+        if (err) fail(400, 'INVALID_INPUT', err);
+      }
+      if ((target.team_id ?? null) === teamId) return { ok: true };
+      await q(db.from('desk_agents').update({ team_id: teamId }).eq('id', target.id));
+      await q(db.from('desk_agent_events').insert({ application_id: appId, agent_id: target.id, actor_id: actor.id, action: 'TEAM_CHANGED', details: { fromTeam: target.team_id ?? null, toTeam: teamId } }));
       return { ok: true };
     }
     if (method === 'POST' && parts[2] && (parts[3] === 'cancel' || parts[3] === 'deactivate')) {

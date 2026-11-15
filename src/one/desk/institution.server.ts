@@ -13,7 +13,7 @@ import { toCsv } from '../csv';
 import { dossierChecks } from '../compliance';
 import { deskReceiptError } from '../agencyDesk';
 import { toBusiness, toRecord, toDoc, b64encode } from '../engineBase.server';
-import { deskCan, deskActions, isInstitutionRole, roleUnitError, scopeFor, placeFromUnit, canReceive, unitError, campaignDetailsError, ROLE_LABELS, type DeskAction, type InstitutionRole, type Scope, type Unit, type CampaignDetails } from './roles';
+import { deskCan, deskActions, isInstitutionRole, roleUnitError, scopeFor, placeFromUnit, canReceive, unitError, campaignDetailsError, cohortError, ROLE_LABELS, type DeskAction, type InstitutionRole, type Scope, type Unit, type CampaignDetails } from './roles';
 import { censusError, proposeSituation, orientationFor, orientationError, phoneKey, nameKey, textKey, duplicateReasons, CENSUS_INFO_VERSION, SITUATIONS, ABANDON_REASONS, SECTORS, PATH_LABELS, type Situation, type CensusInput } from './census';
 import { flowStatus, flowActionAllowed, withMilestone, isLate, flowLabel, type FlowAction, type FlowFacts, type FlowStatus } from './flow';
 import { tariffError, defaultTariff, chargesFor, entrepreneurDue, settlementRefError, FEE_LABELS, type Tariff, type ChargeRow } from './tariff';
@@ -57,13 +57,15 @@ const inMyScope = (m: Member, r: Row) => m.scope.kind === 'ALL' || (m.scope.kind
 /** Active people of the desk with their role (head included) — used for names and assignments. */
 async function membersOf(ctx: DeskCtx, desk: AgencyDesk) {
   const [agents, head] = await Promise.all([
-    ctx.q(ctx.db.from('desk_agents').select('user_id, name, role, unit_id, status').eq('application_id', desk.applicationId).limit(500)) as Promise<Row[]>,
+    ctx.q(ctx.db.from('desk_agents').select('user_id, name, role, unit_id, team_id, status').eq('application_id', desk.applicationId).limit(500)) as Promise<Row[]>,
     ctx.q(ctx.db.from('profiles').select('id, name').eq('id', desk.headUserId).maybeSingle()) as Promise<Row | null>,
   ]);
   const names = new Map<string, string>(agents.map(a => [String(a.user_id), String(a.name)]));
   names.set(desk.headUserId, head?.name ? `${head.name} (direction)` : 'Direction nationale');
-  const active = [{ userId: desk.headUserId, name: names.get(desk.headUserId)!, role: 'NATIONAL_ADMIN' as InstitutionRole, unitId: null as string | null }, ...agents.filter(a => a.status === 'ACTIVE').map(a => ({ userId: String(a.user_id), name: String(a.name), role: (isInstitutionRole(a.role) ? a.role : 'INTAKE_AGENT') as InstitutionRole, unitId: a.unit_id as string | null }))];
-  return { names, active };
+  const active = [{ userId: desk.headUserId, name: names.get(desk.headUserId)!, role: 'NATIONAL_ADMIN' as InstitutionRole, unitId: null as string | null, teamId: null as string | null }, ...agents.filter(a => a.status === 'ACTIVE').map(a => ({ userId: String(a.user_id), name: String(a.name), role: (isInstitutionRole(a.role) ? a.role : 'INTAKE_AGENT') as InstitutionRole, unitId: a.unit_id as string | null, teamId: (a.team_id ?? null) as string | null }))];
+  // Current team of every agent (removed agents included, so past work stays counted in their last team).
+  const teams = new Map<string, string>(agents.filter(a => a.team_id).map(a => [String(a.user_id), String(a.team_id)]));
+  return { names, active, teams };
 }
 
 // ---------- Faits et étapes ----------
@@ -161,7 +163,7 @@ function listItem(r: Row, names: Map<string, string>, viewer: string, x: Extras 
     risks: risksOf(r, x, Date.now()),
     id: r.id, reference: r.reference, name: displayName(r), usualName: r.usual_name, commune: r.commune, city: r.city, sector: r.sector, trade: r.trade,
     status: r.status as FlowStatus, statusAt: r.status_at, abandoned: Boolean(r.abandoned_at), duplicateOf: r.duplicate_of, duplicateSuspects: r.duplicate_suspects,
-    agentName: names.get(r.agent_user_id) ?? '', mine: r.agent_user_id === viewer, regionId: r.region_id, siteId: r.site_id, campaignId: r.campaign_id,
+    agentName: names.get(r.agent_user_id) ?? '', mine: r.agent_user_id === viewer, regionId: r.region_id, siteId: r.site_id, campaignId: r.campaign_id, cohortId: r.cohort_id ?? null,
     createdAt: r.created_at, late: isLate({ status: r.status, statusAt: r.status_at, abandonedAt: r.abandoned_at, path: r.orientation_path }, Date.now()),
   };
 }
@@ -238,6 +240,17 @@ async function createCensus(ctx: DeskCtx, desk: AgencyDesk, m: Member, body: Row
     campaign = await loadUnit(ctx, desk.applicationId, body.campaignId);
     if (!campaign || campaign.kind !== 'CAMPAIGN' || !campaign.active) fail(400, 'INVALID_INPUT', 'Cette campagne n’existe pas ou est terminée.');
   }
+  let cohort = null as null | ReturnType<typeof toUnit>;
+  if (body.cohortId) {
+    // A beneficiary group always sits in one campaign: the census joins both (campaign inferred from the group).
+    cohort = await loadUnit(ctx, desk.applicationId, body.cohortId);
+    const cErr = cohortError(cohort, campaign?.id ?? null);
+    if (cErr) fail(400, 'INVALID_INPUT', cErr);
+    if (!campaign) {
+      campaign = await loadUnit(ctx, desk.applicationId, cohort!.parentId);
+      if (!campaign || campaign.kind !== 'CAMPAIGN' || !campaign.active) fail(400, 'INVALID_INPUT', 'La campagne de ce groupe est terminée.');
+    }
+  }
   let place = placeFromUnit(m.unit);
   if (!place.regionId && !place.siteId && campaign?.parentId) place = placeFromUnit(await loadUnit(ctx, desk.applicationId, campaign.parentId));
   const keys = { phoneKey: phoneKey(v.phone), nameKey: nameKey(v), communeKey: textKey(v.commune) };
@@ -249,7 +262,7 @@ async function createCensus(ctx: DeskCtx, desk: AgencyDesk, m: Member, body: Row
   const pack = countryPack(desk.country);
   const at = now();
   const insert = {
-    application_id: desk.applicationId, country: desk.country, agent_user_id: actor.id, created_by: actor.id, region_id: place.regionId, site_id: place.siteId, campaign_id: campaign?.id ?? null,
+    application_id: desk.applicationId, country: desk.country, agent_user_id: actor.id, created_by: actor.id, region_id: place.regionId, site_id: place.siteId, campaign_id: campaign?.id ?? null, cohort_id: cohort?.id ?? null,
     client_request_id: requestId || null, first_name: str(v.firstName), last_name: str(v.lastName), usual_name: str(v.usualName), name_key: keys.nameKey,
     phone: str(v.phone) || null, phone_key: keys.phoneKey, region_label: str(v.regionLabel), city: str(v.city), commune: str(v.commune), district: str(v.district), commune_key: keys.communeKey,
     location: str(v.location), language: str(v.language), channel: v.channel, trade: str(v.trade), sector: v.sector, started_on: str(v.startedOn), existing: v.existing, workers: v.workers,
@@ -280,7 +293,8 @@ async function listCensus(ctx: DeskCtx, desk: AgencyDesk, m: Member, body: Row) 
   const pageSize = Math.min(100, Math.max(5, Math.floor(Number(body.pageSize)) || 25));
   let query = scopeQuery(db.from('desk_census').select('*', { count: 'exact' }).eq('application_id', desk.applicationId), m.scope);
   if (typeof body.status === 'string' && /^[A-Z_]{4,30}$/.test(body.status)) query = query.eq('status', body.status);
-  for (const [k, col] of [['regionId', 'region_id'], ['siteId', 'site_id'], ['campaignId', 'campaign_id'], ['agentUserId', 'agent_user_id']] as const) if (typeof body[k] === 'string' && UUID.test(body[k])) query = query.eq(col, body[k]);
+  for (const [k, col] of [['regionId', 'region_id'], ['siteId', 'site_id'], ['campaignId', 'campaign_id'], ['cohortId', 'cohort_id'], ['agentUserId', 'agent_user_id']] as const) if (typeof body[k] === 'string' && UUID.test(body[k])) query = query.eq(col, body[k]);
+  query = await teamFilter(ctx, desk.applicationId, query, body.teamId);
   if (typeof body.sector === 'string' && SECTORS.some(s => s.id === body.sector)) query = query.eq('sector', body.sector);
   if (body.abandoned === true) query = query.not('abandoned_at', 'is', null);
   if (body.duplicates === true) query = query.gt('duplicate_suspects', 0).is('duplicate_of', null);
@@ -298,6 +312,13 @@ async function listCensus(ctx: DeskCtx, desk: AgencyDesk, m: Member, body: Row) 
   const [counts, people] = await Promise.all([db.rpc('desk_census_status_counts', scopeArgs), membersOf(ctx, desk)]);
   if (counts.error) { console.error('desk counts', counts.error.message); ctx.fail(500, 'INTERNAL_ERROR', 'Chargement impossible. Réessaie.'); }
   return { page, pageSize, total: count ?? 0, counters: Object.fromEntries(((counts.data ?? []) as Row[]).map(c => [c.status, Number(c.n)])), items: await (async () => { const rows = (data ?? []) as Row[]; const ex = await extrasFor(ctx, rows.map(r => r.id)); return rows.map(r => listItem(r, people.names, ctx.actor.id, ex.get(r.id))); })() };
+}
+
+/** Team filter: the census rows recorded by the team's current agents (a team is never an access scope). */
+async function teamFilter(ctx: DeskCtx, app: string, query: any, teamId: unknown) {
+  if (typeof teamId !== 'string' || !UUID.test(teamId)) return query;
+  const agents = await ctx.q(ctx.db.from('desk_agents').select('user_id').eq('application_id', app).eq('team_id', teamId).limit(500)) as Row[];
+  return query.in('agent_user_id', agents.length ? agents.map(a => String(a.user_id)) : [NONE]);
 }
 
 // ---------- Actions sur un recensement ----------
@@ -541,7 +562,8 @@ async function scopedRows(ctx: DeskCtx, desk: AgencyDesk, m: Member, body: Row, 
   const out: Row[] = [];
   for (let from = 0; from < 50_000; from += 1000) {
     let query = scopeQuery(ctx.db.from('desk_census').select(select).eq('application_id', desk.applicationId), m.scope);
-    for (const [k, col] of [['regionId', 'region_id'], ['siteId', 'site_id'], ['campaignId', 'campaign_id']] as const) if (typeof body[k] === 'string' && UUID.test(body[k])) query = query.eq(col, body[k]);
+    for (const [k, col] of [['regionId', 'region_id'], ['siteId', 'site_id'], ['campaignId', 'campaign_id'], ['cohortId', 'cohort_id']] as const) if (typeof body[k] === 'string' && UUID.test(body[k])) query = query.eq(col, body[k]);
+    query = await teamFilter(ctx, desk.applicationId, query, body.teamId);
     const page = await ctx.q(query.order('created_at').range(from, from + 999)) as Row[];
     out.push(...page);
     if (page.length < 1000) break;
@@ -557,15 +579,15 @@ async function scopedCharges(ctx: DeskCtx, desk: AgencyDesk, ids: Set<string>): 
   }
   return out;
 }
-const STAT_COLUMNS = 'id, status, status_at, created_at, region_id, site_id, campaign_id, sector, agent_user_id, abandoned_at, abandon_reason, duplicate_of, duplicate_suspects, situation, proposed_situation, orientation_path, milestones, followup_started_at';
-const toStat = (r: Row): StatRow => ({ status: r.status, statusAt: r.status_at, createdAt: r.created_at, regionId: r.region_id, siteId: r.site_id, campaignId: r.campaign_id, sector: r.sector, agentUserId: r.agent_user_id, abandonedAt: r.abandoned_at, abandonReason: r.abandon_reason, duplicateOf: r.duplicate_of, duplicateSuspects: r.duplicate_suspects, situation: r.situation, proposedSituation: r.proposed_situation, path: r.orientation_path, milestones: r.milestones ?? {}, followupStartedAt: r.followup_started_at });
+const STAT_COLUMNS = 'id, status, status_at, created_at, region_id, site_id, campaign_id, cohort_id, sector, agent_user_id, abandoned_at, abandon_reason, duplicate_of, duplicate_suspects, situation, proposed_situation, orientation_path, milestones, followup_started_at';
+const toStat = (teams: Map<string, string>) => (r: Row): StatRow => ({ status: r.status, statusAt: r.status_at, createdAt: r.created_at, regionId: r.region_id, siteId: r.site_id, campaignId: r.campaign_id, cohortId: r.cohort_id ?? null, teamId: teams.get(r.agent_user_id) ?? null, sector: r.sector, agentUserId: r.agent_user_id, abandonedAt: r.abandoned_at, abandonReason: r.abandon_reason, duplicateOf: r.duplicate_of, duplicateSuspects: r.duplicate_suspects, situation: r.situation, proposedSituation: r.proposed_situation, path: r.orientation_path, milestones: r.milestones ?? {}, followupStartedAt: r.followup_started_at });
 
 async function stats(ctx: DeskCtx, desk: AgencyDesk, m: Member, body: Row) {
   need(ctx, m, 'stats.view', 'Le tableau de bord est réservé aux responsables, au contrôle, aux finances et à l’audit.');
   await syncPending(ctx, desk.applicationId);
   const rows = await scopedRows(ctx, desk, m, body, STAT_COLUMNS);
   const [charges, units, people] = await Promise.all([scopedCharges(ctx, desk, new Set(rows.map(r => r.id))), loadUnits(ctx, desk.applicationId), membersOf(ctx, desk)]);
-  const k = deskIndicators(rows.map(toStat), charges, Date.now());
+  const k = deskIndicators(rows.map(toStat(people.teams)), charges, Date.now());
   return { indicators: k, names: { units: Object.fromEntries(units.map(u => [u.id, u.name])), agents: Object.fromEntries(people.names) }, generatedAt: now() };
 }
 
@@ -576,17 +598,17 @@ async function exportCsv(ctx: DeskCtx, desk: AgencyDesk, m: Member, body: Row) {
   const day = now().slice(0, 10);
   if (body.kind === 'stats') {
     const rows = await scopedRows(ctx, desk, m, body, STAT_COLUMNS);
-    const k = deskIndicators(rows.map(toStat), await scopedCharges(ctx, desk, new Set(rows.map(r => r.id))), Date.now());
+    const k = deskIndicators(rows.map(toStat(people.teams)), await scopedCharges(ctx, desk, new Set(rows.map(r => r.id))), Date.now());
     const names = (kind: string, id: string) => kind === 'agent' ? people.names.get(id) ?? 'Agent' : unitName.get(id) ?? id;
     return { name: `guichet-indicateurs-${day}.csv`, csv: toCsv(['Indicateur', 'Valeur'], indicatorRows(k, names)) };
   }
   // Dossier list without phone numbers or ID numbers (only what the follow-up needs).
-  const rows = await scopedRows(ctx, desk, m, body, 'reference, created_at, first_name, last_name, usual_name, commune, city, sector, trade, situation, proposed_situation, orientation_path, orientation_form, status, status_at, agent_user_id, region_id, site_id, campaign_id, abandoned_at, abandon_reason, duplicate_of');
+  const rows = await scopedRows(ctx, desk, m, body, 'reference, created_at, first_name, last_name, usual_name, commune, city, sector, trade, situation, proposed_situation, orientation_path, orientation_form, status, status_at, agent_user_id, region_id, site_id, campaign_id, cohort_id, abandoned_at, abandon_reason, duplicate_of');
   const sector = (id: string) => SECTORS.find(s => s.id === id)?.label ?? id;
   return {
     name: `guichet-dossiers-${day}.csv`,
-    csv: toCsv(['Référence', 'Recensé le', 'Entrepreneur', 'Commune', 'Ville', 'Secteur', 'Activité', 'Situation', 'Parcours', 'Forme', 'Étape', 'Depuis le', 'Agent', 'Région', 'Site', 'Campagne', 'Abandon', 'Doublon'],
-      rows.map(r => [r.reference, r.created_at.slice(0, 10), displayName(r), r.commune, r.city, sector(r.sector), r.trade, SITUATIONS.find(s => s.id === (r.situation ?? r.proposed_situation))?.label ?? '', r.orientation_path ? PATH_LABELS[r.orientation_path as keyof typeof PATH_LABELS] : '', r.orientation_form ?? '', flowLabel(r.status), String(r.status_at).slice(0, 10), people.names.get(r.agent_user_id) ?? '', unitName.get(r.region_id) ?? '', unitName.get(r.site_id) ?? '', unitName.get(r.campaign_id) ?? '', r.abandon_reason ? ABANDON_REASONS.find(a => a.id === r.abandon_reason)?.label ?? '' : '', r.duplicate_of ? 'oui' : ''])),
+    csv: toCsv(['Référence', 'Recensé le', 'Entrepreneur', 'Commune', 'Ville', 'Secteur', 'Activité', 'Situation', 'Parcours', 'Forme', 'Étape', 'Depuis le', 'Agent', 'Équipe', 'Région', 'Site', 'Campagne', 'Groupe', 'Abandon', 'Doublon'],
+      rows.map(r => [r.reference, r.created_at.slice(0, 10), displayName(r), r.commune, r.city, sector(r.sector), r.trade, SITUATIONS.find(s => s.id === (r.situation ?? r.proposed_situation))?.label ?? '', r.orientation_path ? PATH_LABELS[r.orientation_path as keyof typeof PATH_LABELS] : '', r.orientation_form ?? '', flowLabel(r.status), String(r.status_at).slice(0, 10), people.names.get(r.agent_user_id) ?? '', unitName.get(people.teams.get(r.agent_user_id) ?? '') ?? '', unitName.get(r.region_id) ?? '', unitName.get(r.site_id) ?? '', unitName.get(r.campaign_id) ?? '', unitName.get(r.cohort_id) ?? '', r.abandon_reason ? ABANDON_REASONS.find(a => a.id === r.abandon_reason)?.label ?? '' : '', r.duplicate_of ? 'oui' : ''])),
   };
 }
 
@@ -597,10 +619,12 @@ async function unitsApi(ctx: DeskCtx, desk: AgencyDesk, m: Member, method: strin
   if (method === 'GET') return loadUnits(ctx, desk.applicationId);
   const app = desk.applicationId;
   const permit = async (kind: string, parentId: string | null) => {
-    if (kind !== 'CAMPAIGN') return need(ctx, m, 'units.manage', 'Seule la direction nationale crée les régions et les sites.');
+    if (kind !== 'CAMPAIGN' && kind !== 'COHORT') return need(ctx, m, 'units.manage', 'Seule la direction nationale crée les régions, les sites et les équipes.');
     need(ctx, m, 'campaigns.manage', 'Ton rôle ne permet pas de gérer les campagnes.');
     if (m.role === 'REGIONAL_MANAGER') {
-      const parent = parentId ? await loadUnit(ctx, app, parentId) : null;
+      // A beneficiary group follows its campaign: the regional manager acts only on campaigns of their region.
+      let parent = parentId ? await loadUnit(ctx, app, parentId) : null;
+      if (kind === 'COHORT') parent = parent?.parentId ? await loadUnit(ctx, app, parent.parentId) : null;
       const regionOk = parent && (parent.id === m.unit?.id || parent.parentId === m.unit?.id);
       if (!regionOk) fail(403, 'FORBIDDEN', 'Rattache la campagne à ta région ou à un de ses sites.');
     }
@@ -627,7 +651,7 @@ async function unitsApi(ctx: DeskCtx, desk: AgencyDesk, m: Member, method: strin
     const found = await loadUnit(ctx, app, parts[2]);
     if (!found) fail(404, 'NOT_FOUND', 'Unité introuvable.');
     const unit = found!;
-    await permit(unit.kind, unit.kind === 'CAMPAIGN' ? unit.parentId : null);
+    await permit(unit.kind, unit.kind === 'CAMPAIGN' || unit.kind === 'COHORT' ? unit.parentId : null);
     const patch: Row = {};
     if (body.name !== undefined) { const n = str(body.name); if (n.length < 2 || n.length > 120) fail(400, 'INVALID_INPUT', 'Écris un nom de 2 à 120 caractères.'); patch.name = n; }
     if (typeof body.active === 'boolean') patch.active = body.active;
@@ -694,7 +718,15 @@ async function importsApi(ctx: InstCtx, desk: AgencyDesk, m: Member, method: str
     if (!(total >= 1 && total <= 10_000)) fail(400, 'INVALID_INPUT', 'Un import contient de 1 à 10 000 lignes.');
     let campaignId: string | null = null;
     if (body.campaignId) { const c = await loadUnit(ctx, app, body.campaignId); if (!c || c.kind !== 'CAMPAIGN' || !c.active) fail(400, 'INVALID_INPUT', 'Cette campagne n’existe pas ou est terminée.'); campaignId = c!.id; }
-    const row = await q(db.from('desk_imports').insert({ application_id: app, created_by: actor.id, file_name: fileName, campaign_id: campaignId, total, informed_confirmed_at: now() }).select('*').single()) as Row;
+    let cohortId: string | null = null;
+    if (body.cohortId) {
+      const g = await loadUnit(ctx, app, body.cohortId);
+      const gErr = cohortError(g, campaignId);
+      if (gErr) fail(400, 'INVALID_INPUT', gErr);
+      if (!campaignId) { const c = await loadUnit(ctx, app, g!.parentId); if (!c || c.kind !== 'CAMPAIGN' || !c.active) fail(400, 'INVALID_INPUT', 'La campagne de ce groupe est terminée.'); campaignId = c!.id; }
+      cohortId = g!.id;
+    }
+    const row = await q(db.from('desk_imports').insert({ application_id: app, created_by: actor.id, file_name: fileName, campaign_id: campaignId, cohort_id: cohortId, total, informed_confirmed_at: now() }).select('*').single()) as Row;
     return { ...toImport(row, 0), mine: true };
   }
   if (!UUID.test(String(parts[2]))) fail(400, 'INVALID_INPUT', 'Import invalide.');
@@ -713,7 +745,7 @@ async function importsApi(ctx: InstCtx, desk: AgencyDesk, m: Member, method: str
       if (!(line >= 2 && line <= 10_001)) { results.push({ line: Number(r?.line) || 0, outcome: 'ERROR', reason: 'Numéro de ligne invalide.' }); continue; }
       const data = (r?.data && typeof r.data === 'object' ? r.data : {}) as Row;
       try {
-        const out = await createCensus(ctx, desk, m, { ...data, channel: 'CAMPAIGN', infoGiven: true, mandate: false, campaignId: imp.campaign_id ?? undefined, clientRequestId: `imp_${String(imp.id).replace(/-/g, '')}_${line}`, confirmNotDuplicate: false }, { importId: imp.id, people });
+        const out = await createCensus(ctx, desk, m, { ...data, channel: 'CAMPAIGN', infoGiven: true, mandate: false, campaignId: imp.campaign_id ?? undefined, cohortId: imp.cohort_id ?? undefined, clientRequestId: `imp_${String(imp.id).replace(/-/g, '')}_${line}`, confirmNotDuplicate: false }, { importId: imp.id, people });
         if (out.created) results.push({ line, outcome: out.replayed ? 'ALREADY' : 'CREATED', reference: out.created.reference });
         else results.push({ line, outcome: 'DUPLICATE', reason: `Doublon possible : ${out.duplicates.map(d => d.reference).join(', ')}` });
       } catch (e) { results.push({ line, outcome: 'ERROR', reason: e instanceof Error ? e.message : 'Ligne refusée.' }); }
