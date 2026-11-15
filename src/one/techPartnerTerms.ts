@@ -2,6 +2,8 @@
 import { addTranslations } from './appI18n';
 
 addTranslations({
+  'Institutionnel': ['Institutional', 'Institucional', 'Institucional', 'مؤسساتي'],
+  'Comptable': ['Accounting', 'Contabilidade', 'Contabilidad', 'محاسبة'],
   'Technologique': ['Technology', 'Tecnológico', 'Tecnológico', 'تكنولوجي'],
   'Éditeur de logiciels ou d’applications': ['Software or application publisher', 'Editora de software ou de aplicações', 'Editor de software o de aplicaciones', 'ناشر برمجيات أو تطبيقات'],
   'Entreprise de services numériques (ESN)': ['Digital services company', 'Empresa de serviços digitais', 'Empresa de servicios digitales', 'شركة خدمات رقمية'],
