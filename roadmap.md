@@ -793,5 +793,6 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Drapeaux du Simulateur : vérifiés sur téléphone et ordinateur (54 drapeaux affichés en 0,3 s, aucun téléchargement)
 - [x] Boussole essayée de bout en bout (questions, reprise, chaque bouton)
 - [x] LOT 2 — F12 Recovery : rappels avec pièces manquantes, interrupteur, 1 rappel / 5 jours max, conseiller WhatsApp, suivi par étape
-- [ ] LOT 3 (Collectif, Operations, financement) : attend ton accord
+- [x] Bouton « Aller sur e-Impôts » réessayé : ouvre e-impots.gouv.ci dans un nouvel onglet
+- [ ] LOT 3 (Collectif, Operations, financement) : accord donné le 15 nov. 21 h 29 — inventaire en cours
 - [ ] LOT 2 — cohorte pilote et mesure de conversion : attend des visiteurs réels après publication
