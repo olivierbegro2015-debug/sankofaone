@@ -771,7 +771,7 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 
 ## 15 novembre (20 h 18) — Partenaires apporteurs de clients et guichet institutionnel
 - [x] Partenaires : amener des clients sur tout le parcours (lien, inscription puis remise, lot), commission + remise client, suivi et accompagnement avec accord
-- [ ] Taux de commission — attend le chiffre d'Olivier (réglable dans le back-office)
+- [x] Taux de commission — fixé à 10 % le 15 nov.
 - [x] Guichet numérique : institutions ; en Côte d'Ivoire GUDE-PME et CEPICI, chacun son guichet
 - [ ] Publication — attend la validation d'Olivier
 
@@ -784,5 +784,11 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] LOT 1 — C-03 contrôle réel du cloisonnement des accès (68 tables, aucune fuite)
 - [x] LOT 1 — C-04 contrôle réel de la traçabilité des documents (2 documents de création non rattachés, 7 nov.)
 - [x] LOT 1 — C-05 le guichet ne commence plus par un paiement ; C-06 pagination serveur des listes du guichet
-- [ ] LOT 2 et suivants (Boussole, Recovery, Collectif, Operations…) : chacun attend ton accord
+- [ ] LOT 3 et suivants (Collectif, Operations…) : chacun attend ton accord
 - [ ] Publication : attend ton accord
+
+## 15 novembre (20 h 55) — Drapeaux, LOT 2
+- [x] Drapeaux des 54 pays affichés tout de suite (intégrés, plus aucun téléchargement)
+- [x] LOT 2 — F08 Boussole : diagnostic en 4 questions max, 3 pistes, coûts, règles datées, reprise, consentement
+- [ ] LOT 2 — F12 Recovery (reprise des dossiers abandonnés) : attend ton accord après la Boussole
+- [ ] LOT 2 — cohorte pilote et mesure de conversion : attend des visiteurs réels après publication
