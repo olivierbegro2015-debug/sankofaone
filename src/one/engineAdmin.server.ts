@@ -438,6 +438,12 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
     const rows = await q(db.from('records').select('*, businesses(*)').in('status', ['IN_REVIEW', 'APPROVED', 'DEPOSIT_REPORTED', 'OFFICIAL_PROOF_RECORDED']).order('updated_at', { ascending: false }).limit(100)) as Row[];
     return rows.filter(r => scope.global || scope.countries.includes(r.businesses?.country)).filter(r => r.status === 'IN_REVIEW' || r.kind === 'formalizations' || r.data?.spotCheck === true).map(r => ({ ...toRecord(r), businessName: r.businesses?.name ?? '', business: toBusiness(r.businesses, 'OWNER') }));
   }
+  if (parts[1] === 'desk-tariffs' || parts[1] === 'desk-settlements') {
+    // Guichets des agences : seuls les administrateurs globaux valident les grilles de frais et les règlements.
+    if (!scope.global) fail(403, 'FORBIDDEN', 'Réservé aux administrateurs globaux.');
+    const { adminDeskApi } = await import('./desk/institution.server');
+    return adminDeskApi({ db, actor, q, fail, audit, notifyOwners, funnelEvent, sha }, method, parts, object(body));
+  }
   if (parts[1] === 'state-desk') {
     // Guichet numérique : l'équipe transmet et renvoie les compléments ; elle ne valide ni ne délivre jamais.
     const { staffStateDesk } = await import('./stateDesk.server');

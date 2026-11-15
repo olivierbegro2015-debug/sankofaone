@@ -140,7 +140,8 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
     if (parts[0] === 'desk') {
       // Guichet numérique des agences : l'agent prépare et suit les dossiers qu'il tient ; le responsable voit tout.
       const { agencyDeskApi } = await import('./agencyDesk.server');
-      return agencyDeskApi(deskCtx(), method, parts, method === 'GET' ? {} : object(body));
+      // GET bodies carry list filters (search, page) for the V6.1 desk screens.
+      return agencyDeskApi({ ...deskCtx(), checkDossier: ctx.checkDossier }, method, parts, object(body));
     }
     if (parts[0] === 'desk-handover' && parts[1] === 'accept' && method === 'POST') {
       const { acceptDeskHandover } = await import('./agencyDesk.server');
