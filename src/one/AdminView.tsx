@@ -3,12 +3,13 @@ import './adminDashboard.css';
 import { L, appLocale } from './appI18n';
 // @ts-nocheck -- ported from the original codebase, which used a looser TypeScript config
 import { Fragment, useCallback, useEffect, useState } from 'react';
-import { Activity, ArrowRight, BadgeCheck, BarChart3, Bot, Building2, Check, ChevronUp, CircleCheck, ClipboardList, FileCheck2, FileStack, FileText, Filter, Globe2, Grid3x3, Handshake, Inbox, LoaderCircle, MessageCircle, Mic, Plug, Radar, RefreshCw, RotateCcw, ScanSearch, Search, Settings2, ShieldCheck, Sparkles, TriangleAlert, Users, type LucideIcon } from 'lucide-react';
+import { Activity, Landmark, ArrowRight, BadgeCheck, BarChart3, Bot, Building2, Check, ChevronUp, CircleCheck, ClipboardList, FileCheck2, FileStack, FileText, Filter, Globe2, Grid3x3, Handshake, Inbox, LoaderCircle, MessageCircle, Mic, Plug, Radar, RefreshCw, RotateCcw, ScanSearch, Search, Settings2, ShieldCheck, Sparkles, TriangleAlert, Users, type LucideIcon } from 'lucide-react';
 import { request } from './api';
 import { KIND_LABELS, STATUS_LABELS, type AdminOverview, type AdminReviewItem } from './types';
 import './records.css';
 import { StaffFormalization } from './StaffFormalization';
 import { AdminPartners } from './AdminPartners';
+import { AdminStateDesks } from './AdminStateDesks';
 import { AuthChannelAdmin } from './WhatsAppSecurity';
 import { AdminIntegrations } from './AdminIntegrations';
 import { AdminWhatsApp } from './AdminWhatsApp';
@@ -27,11 +28,11 @@ import { AdminMatrix } from './AdminMatrix';
 import { ALL_CAPABILITIES } from './countryCapability';
 import { countryName } from './countries';
 
-type TabId = 'queue' | 'docs' | 'packs' | 'stats' | 'funnel' | 'matrix' | 'partners' | 'security' | 'supervision' | 'integrations' | 'whatsapp' | 'voices' | 'watch' | 'auto';
+type TabId = 'queue' | 'docs' | 'packs' | 'stats' | 'funnel' | 'matrix' | 'partners' | 'state' | 'security' | 'supervision' | 'integrations' | 'whatsapp' | 'voices' | 'watch' | 'auto';
 type Tab = { id: TabId; label: string; icon: LucideIcon };
 /** Rubriques groupées : le quotidien d'abord, puis le pilotage, puis les réglages techniques. */
 const GROUPS: { id: string; label: string; icon: LucideIcon; tabs: Tab[] }[] = [
-  { id: 'daily', label: 'Au quotidien', icon: ClipboardList, tabs: [{ id: 'queue', label: 'File des dossiers', icon: Inbox }, { id: 'auto', label: 'Automatique', icon: Bot }, { id: 'docs', label: 'Documents', icon: FileStack }, { id: 'partners', label: 'Partenaires', icon: Handshake }, { id: 'watch', label: 'Veille IA', icon: Radar }] },
+  { id: 'daily', label: 'Au quotidien', icon: ClipboardList, tabs: [{ id: 'queue', label: 'File des dossiers', icon: Inbox }, { id: 'auto', label: 'Automatique', icon: Bot }, { id: 'docs', label: 'Documents', icon: FileStack }, { id: 'partners', label: 'Partenaires', icon: Handshake }, { id: 'state', label: 'Guichets État', icon: Landmark }, { id: 'watch', label: 'Veille IA', icon: Radar }] },
   { id: 'pilot', label: 'Pilotage', icon: BarChart3, tabs: [{ id: 'stats', label: 'Statistiques', icon: BarChart3 }, { id: 'funnel', label: 'Entonnoir', icon: Filter }, { id: 'matrix', label: 'Pays × services', icon: Grid3x3 }, { id: 'packs', label: 'Packs pays', icon: Globe2 }] },
   { id: 'setup', label: 'Réglages', icon: Settings2, tabs: [{ id: 'supervision', label: 'Supervision', icon: Activity }, { id: 'integrations', label: 'Connexions & API', icon: Plug }, { id: 'whatsapp', label: 'WhatsApp Business', icon: MessageCircle }, { id: 'security', label: 'Sécurité WhatsApp', icon: ShieldCheck }, { id: 'voices', label: 'Voix natives', icon: Mic }] },
 ];
@@ -41,6 +42,7 @@ const TITLES: Record<TabId, [string, string]> = {
   auto: ['Automatique', 'Tâches automatiques, preuves à revérifier et pièces douteuses.'],
   docs: ['Documents de formalisation', 'Tous les dossiers, brouillons compris, avec les documents qui leur sont réellement rattachés.'],
   partners: ['Partenaires', 'Candidatures et professionnels partenaires.'],
+  state: ['Guichets de l’État', 'Administrations partenaires et dossiers qui leur sont transmis.'],
   watch: ['Veille IA', 'Veille juridique et fiscale des 54 pays.'],
   stats: ['Statistiques', 'Clients, chiffre d’affaires et dossiers par pays.'],
   funnel: ['Entonnoir', 'Parcours des visiteurs jusqu’au paiement.'],
@@ -199,6 +201,7 @@ export function AdminView() {
     {tab === 'funnel' && <AdminFunnel />}
     {tab === 'matrix' && <AdminMatrix />}
     {tab === 'partners' && <AdminPartners />}
+    {tab === 'state' && <AdminStateDesks />}
     {tab === 'security' && <AuthChannelAdmin />}
     {tab === 'supervision' && <AdminSupervision />}
     {tab === 'integrations' && <AdminIntegrations />}
