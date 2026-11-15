@@ -61,9 +61,11 @@ export function rtlLines(text: string, size: number, latin: PDFFont, arabic: PDF
 
 /** Draws one right-to-left line ending at `right`; `bold` thickens the Arabic runs (the bundled font has one weight). */
 export function drawRtl(page: PDFPage, line: { runs: (Run & { space: boolean })[] }, right: number, y: number, size: number, color: RGB, arabic: PDFFont, bold = false) {
-  const space = arabic.widthOfTextAtSize(' ', size); let x = right;
+  const space = arabic.widthOfTextAtSize(' ', size); let x = right; let prev: PDFFont | null = null;
   for (const r of line.runs) {
-    if (r.space) x -= space;
+    // Final Arabic letters (ن, ي…) swash past their advance: a slightly wider gap before a Latin run.
+    if (r.space) x -= prev === arabic && r.f !== arabic ? space * 1.6 : space;
+    prev = r.f;
     const w = r.f.widthOfTextAtSize(r.t, size); x -= w;
     page.drawText(r.t, { x, y, size, font: r.f, color });
     if (bold && r.f === arabic) page.drawText(r.t, { x: x + size * 0.03, y, size, font: r.f, color });

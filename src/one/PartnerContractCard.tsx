@@ -4,10 +4,11 @@ import { request } from './api';
 import { L } from './appI18n';
 import { countryName } from './countries';
 import { SignatureDialog } from './SignatureDialog';
-import type { ContractStatus } from './partnerContract';
+import type { ContractLang, ContractStatus } from './partnerContract';
 
-export type ContractSummary = { status: ContractStatus; version: string; lang: 'fr' | 'en'; basis: 'OHADA' | 'NATIONAL'; country: string; title: string; refs: string; draftId: string | null; signedId: string | null; countersignedId: string | null; signedAt: string | null; signerName: string | null; countersignedAt: string | null; defaultSigner?: string };
+export type ContractSummary = { status: ContractStatus; version: string; lang: ContractLang; basis: 'OHADA' | 'NATIONAL'; country: string; title: string; refs: string; draftId: string | null; signedId: string | null; countersignedId: string | null; signedAt: string | null; signerName: string | null; countersignedAt: string | null; defaultSigner?: string };
 
+const LANG_NAME: Partial<Record<ContractLang, string>> = { en: 'English', pt: 'Português', ar: 'العربية' };
 const day = (iso: string | null) => iso ? new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long' }).format(new Date(iso)) : '';
 
 async function save(path: string) {
@@ -39,7 +40,7 @@ export function PartnerContractCard({ onStatus, onlyIfToSign = false }: { onStat
     <div className="pc-body">
       <p className="pc-eyebrow">{L('Convention de partenariat')}</p>
       <h4>{c.status === 'TO_SIGN' ? L('Ta convention est prête : relis-la et signe-la') : c.status === 'SIGNED' ? L('Convention signée, en attente de la contresignature de Legalis Africa') : done ? L('Convention signée par les deux parties') : L('Préparation de ta convention…')}</h4>
-      <p className="pc-meta">{law}{c.lang === 'en' ? ' · English' : ''}</p>
+      <p className="pc-meta">{law}{LANG_NAME[c.lang] ? ` · ${LANG_NAME[c.lang]}` : ''}</p>
       {c.signedAt && <p className="pc-meta">{L('Signée le')} {day(c.signedAt)}{c.signerName ? ` · ${c.signerName}` : ''}{c.countersignedAt ? ` · ${L('contresignée le')} ${day(c.countersignedAt)}` : ''}</p>}
       {error && <p role="alert" className="pv-error">{error}</p>}
     </div>
