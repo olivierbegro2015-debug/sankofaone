@@ -1667,6 +1667,32 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       await audit(bid, 'SIGNATURE_CANCELLED', b2);
       return { ok: true };
     }
+    if (a === 'passports' && !b2 && method === 'POST') {
+      // Passeport entreprise : seul le dirigeant le partage, pour une personne, des parties et une durée choisies.
+      owner(business);
+      const { passportError } = await import('./businessPassport');
+      const input = object(body);
+      const err = passportError(input); if (err) fail(400, 'INVALID_INPUT', err);
+      const active = await q(db.from('business_passports').select('id').eq('business_id', bid).is('revoked_at', null).gt('expires_at', now()).limit(21)) as Row[];
+      if (active.length >= 20) fail(429, 'TOO_MANY_PASSPORTS', 'Tu as déjà 20 passeports actifs. Arrête-en un avant d’en créer un autre.');
+      const token = hex(crypto.getRandomValues(new Uint8Array(32)).buffer);
+      const id = crypto.randomUUID();
+      const expiresAt = new Date(Date.now() + Number(input.days) * 86400000).toISOString();
+      await q(db.from('business_passports').insert({ id, business_id: bid, recipient: String(input.recipient).trim(), sections: (input.sections as string[]).map(String), token_hash: await sha(token), expires_at: expiresAt, created_by: actor.id }));
+      await audit(bid, 'PASSPORT_SHARED', id);
+      return { id, token, expiresAt };
+    }
+    if (a === 'passports' && !b2 && method === 'GET') {
+      const rows = await q(db.from('business_passports').select('id, recipient, sections, expires_at, revoked_at, view_count, last_view_at, created_at').eq('business_id', bid).order('created_at', { ascending: false }).limit(50)) as Row[];
+      return rows.map(r => ({ id: r.id, recipient: r.recipient, sections: r.sections, expiresAt: r.expires_at, revokedAt: r.revoked_at, viewCount: r.view_count, lastViewAt: r.last_view_at, createdAt: r.created_at }));
+    }
+    if (a === 'passports' && b2 && c === 'revoke' && method === 'POST') {
+      owner(business);
+      const upd = await q(db.from('business_passports').update({ revoked_at: now() }).eq('id', b2).eq('business_id', bid).is('revoked_at', null).select('id')) as Row[];
+      if (!upd.length) fail(404, 'NOT_FOUND', 'Passeport introuvable ou déjà arrêté.');
+      await audit(bid, 'PASSPORT_REVOKED', b2);
+      return { ok: true };
+    }
     if (a === 'documents' && b2 && c === 'shares' && method === 'POST') {
       owner(business);
       const { shareError } = await import('./vault');
