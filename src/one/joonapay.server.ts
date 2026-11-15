@@ -73,6 +73,9 @@ type Db = { from: (t: string) => any; rpc: (fn: string, args: Record<string, unk
  * Re-fetches one payment from JoonaPay and applies it through finalize_sankofa_payment (amount, currency and
  * status from JoonaPay only). Shared by the webhook and the reconciliation job.
  */
+/** Référence de paiement Sankofa : « SNK » + chiffres (anciennes) ou « SNK » + 28 hexadécimaux majuscules (une par tentative). */
+export const isSankofaTransaction = (tx: string) => /^SNK(?:\d+|[0-9A-F]{28})$/.test(tx);
+
 export async function applyJoonapayPayment(db: Db, cfg: NonNullable<ReturnType<typeof joonapayConfig>>, uuid: string, fetcher: typeof fetch = fetch) {
   const check = await fetcher(`${cfg.base}/payments/${uuid}`, { headers: cfg.headers, signal: AbortSignal.timeout(8000) }).catch(() => null);
   if (!check) return 'CHECK_FAILED' as const;
@@ -80,7 +83,8 @@ export async function applyJoonapayPayment(db: Db, cfg: NonNullable<ReturnType<t
   const p = fresh?.data?.payment_request ?? fresh?.data;
   if (!check.ok || !p) return 'CHECK_FAILED' as const;
   const tx = String(p.merchant_transaction_id ?? '');
-  if (!/^SNK\d+$/.test(tx)) return 'IGNORED' as const;
+  // Lot A (P0) : références par tentative « SNK » + 28 hexadécimaux (paymentRequest.ts) et anciennes références numériques.
+  if (!isSankofaTransaction(tx)) return 'IGNORED' as const;
   const { data: payment, error: readError } = await db.from('payments').select('amount').eq('transaction_id', tx).maybeSingle();
   if (readError) return 'PERSISTENCE_FAILED' as const;
   if (!payment) return 'IGNORED' as const;
