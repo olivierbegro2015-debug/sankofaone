@@ -1,6 +1,7 @@
 // Public AI guide towards e-Entreprenant (CI). It explains only: no dossier, no form filled, no filing, no number issued.
-// Budgets: per hashed IP and platform-wide, reserved before any model call.
+// Signed-in users only. Budgets: per user, per hashed IP and platform-wide, reserved before any model call.
 import { createServerFn } from '@tanstack/react-start';
+import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { z } from 'zod';
 import { LANGUAGES, languageName } from './simulator';
 import { NATIONAL_CONFIGS } from './entrepreneurStatus';
@@ -42,11 +43,12 @@ async function ipSubject() {
 }
 
 export const askEEntreprenantGuide = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => schema.parse(d))
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
     const { reserveAi, AI_BUDGET_MESSAGE } = await import('./aiBudget.server');
-    if (!(await reserveAi(supabaseAdmin, await ipSubject(), 'eentreprenant_guide_ip')) || !(await reserveAi(supabaseAdmin, 'global', 'eentreprenant_guide'))) return { ok: false as const, text: AI_BUDGET_MESSAGE };
+    if (!(await reserveAi(supabaseAdmin, `user:${context.userId}`, 'eentreprenant_guide_ip')) || !(await reserveAi(supabaseAdmin, await ipSubject(), 'eentreprenant_guide_ip')) || !(await reserveAi(supabaseAdmin, 'global', 'eentreprenant_guide'))) return { ok: false as const, text: AI_BUDGET_MESSAGE };
     const { generateResponse, GatewayError } = await import('@lovable.dev/ai-gateway');
     try {
       const res = await generateResponse({
