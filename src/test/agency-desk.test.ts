@@ -85,3 +85,19 @@ describe('accès des agents du guichet', () => {
     expect(deskRemovalError({ reason: 'LEFT', reassignTo: 'agent-x' }, others)).toMatch(/reprend ses dossiers/);
   });
 });
+
+describe('pagination des listes du guichet (C-06)', () => {
+  it('borne la page et calcule la plage serveur', async () => {
+    const { deskPage, deskRange, deskHasMore, DESK_PAGE_SIZE } = await import('@/one/agencyDesk');
+    expect(DESK_PAGE_SIZE).toBe(50);
+    expect(deskPage(undefined)).toBe(1);
+    expect(deskPage(-3)).toBe(1);
+    expect(deskPage('2')).toBe(2);
+    expect(deskPage(1e9)).toBe(10_000);
+    expect(deskRange(1)).toEqual([0, 49]);
+    expect(deskRange(3)).toEqual([100, 149]);
+    expect(deskHasMore(1, 50)).toBe(false);
+    expect(deskHasMore(1, 51)).toBe(true);
+    expect(deskHasMore(2, 101)).toBe(true);
+  });
+});
