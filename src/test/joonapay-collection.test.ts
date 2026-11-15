@@ -18,3 +18,12 @@ describe('JoonaPay: no payment without a confirmation path', () => {
     expect(joonapayCollectionConfig()).toBeNull();
   });
 });
+
+describe('adresse JoonaPay des encaissements', () => {
+  it('ajoute /collections/v1 à une adresse sans chemin et garde une adresse déjà complète', async () => {
+    const { joonapayCollectionsBase } = await import('@/one/joonapay.server');
+    expect(joonapayCollectionsBase('https://api.joonapay.com')).toBe('https://api.joonapay.com/collections/v1');
+    expect(joonapayCollectionsBase('https://sandbox.api.joonapay.com/')).toBe('https://sandbox.api.joonapay.com/collections/v1');
+    expect(joonapayCollectionsBase('https://api.joonapay.com/collections/v1/')).toBe('https://api.joonapay.com/collections/v1');
+  });
+});
