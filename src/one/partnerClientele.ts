@@ -1,10 +1,10 @@
 // Partner clientele (« Apporter des clients »): browser-safe shared rules. The engine and the payment
 // finalization function apply them; the partner space and the back-office only display them.
-import { AGENCY_PROFESSIONS } from './partnerProfessions';
+import { PUBLIC_DESK_PROFESSIONS } from './partnerProfessions';
 import { activePlan } from './payments';
 
 /** Public bodies and formalization desks have their own desk: they do not bring clients nor earn commissions. */
-export const NO_CLIENTELE_PROFESSIONS = ['administration', ...AGENCY_PROFESSIONS];
+export const NO_CLIENTELE_PROFESSIONS = PUBLIC_DESK_PROFESSIONS;
 export const canBringClients = (profession: string) => !NO_CLIENTELE_PROFESSIONS.includes(profession);
 
 /** Sankofa One's own fees that earn a commission (never marketplace orders or expert fees). */
