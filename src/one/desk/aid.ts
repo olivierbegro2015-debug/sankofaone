@@ -20,8 +20,8 @@ export type TargetPublic = (typeof TARGET_PUBLICS)[number];
 export const TARGET_PUBLIC_LABEL: Record<TargetPublic, string> = { WOMEN: 'Femmes', YOUTH: 'Jeunes', WOMEN_OR_YOUTH: 'Femmes ou jeunes' };
 
 export type AidPolicy = {
-  mode: AidMode; percent?: number; amount?: number; places?: number; budget?: number; funder?: string;
-  conditions?: AidCondition[]; revenueCap?: number; targetPublic?: TargetPublic; youthMaxAge?: number;
+  mode: AidMode; percent?: number | undefined; amount?: number | undefined; places?: number | undefined; budget?: number | undefined; funder?: string | undefined;
+  conditions?: AidCondition[] | undefined; revenueCap?: number | undefined; targetPublic?: TargetPublic | undefined; youthMaxAge?: number | undefined;
 };
 const MAX_MONEY = 10_000_000_000;
 const int = (v: unknown, min: number, max: number) => Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
