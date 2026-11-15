@@ -774,3 +774,8 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] Taux de commission — attend le chiffre d'Olivier (réglable dans le back-office)
 - [x] Guichet numérique : institutions ; en Côte d'Ivoire GUDE-PME et CEPICI, chacun son guichet
 - [ ] Publication — attend la validation d'Olivier
+
+## 15 novembre (20 h 42) — Cahier V6.3–V7, partenaires
+- [x] Administrations publiques et agences publiques retirées de « Devenir partenaire » (entrée par le guichet seulement)
+- [x] Taux de commission des partenaires fixé à 10 %
+- [ ] Cahier V6.3–V7 : plan par lots présenté, en attente de ton accord (le cahier interdit tout changement avant validation)
