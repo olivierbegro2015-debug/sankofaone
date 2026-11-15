@@ -19,14 +19,12 @@ const scoped = (query: any, scope: AdminScope, col: string) => scope.global ? qu
 export async function opsSources(db: Db, scope: AdminScope, now = Date.now()): Promise<{ sources: OpsSource[]; truncated: boolean }> {
   const since30 = new Date(now - 30 * 24 * H).toISOString();
   const [recs, jobs, pays, appts, events] = await Promise.all([
-    db.then ? null : null,
+    scoped(db.from('records').select('id, kind, status, title, updated_at, data, businesses!inner(country, name)').in('status', ['IN_REVIEW', 'APPROVED', 'PREPARED', 'DEPOSIT_REPORTED']).or('status.eq.IN_REVIEW,kind.eq.formalizations,data->>spotCheck.eq.true'), scope, 'businesses.country').order('updated_at').limit(LIMIT),
     scoped(db.from('document_generation_jobs').select('id, record_id, state, started_at, finished_at, updated_at, created_at, businesses!inner(country, name)').gte('created_at', since30), scope, 'businesses.country').order('created_at', { ascending: false }).limit(LIMIT),
     db.from('payments').select('id, product, amount, currency, status, created_at, updated_at, businesses(country, name)').in('status', ['PENDING', 'FAILED']).gte('created_at', since30).order('created_at', { ascending: false }).limit(LIMIT),
     scoped(db.from('expert_appointments').select('id, country, profession, topic, status, created_at').eq('status', 'REQUESTED'), scope, 'country').order('created_at').limit(LIMIT),
     db.from('auth_security_events').select('user_id, result, created_at').in('result', ['failed', 'refused']).gte('created_at', new Date(now - 24 * H).toISOString()).limit(LIMIT),
-  ].map((p, i) => i === 0
-    ? scoped(db.from('records').select('id, kind, status, title, updated_at, data, businesses!inner(country, name)').in('status', ['IN_REVIEW', 'APPROVED', 'PREPARED', 'DEPOSIT_REPORTED']).or('status.eq.IN_REVIEW,kind.eq.formalizations,data->>spotCheck.eq.true'), scope, 'businesses.country').order('updated_at').limit(LIMIT)
-    : p) as any[]);
+  ] as PromiseLike<any>[]);
   const recRows = ok<Row[]>(recs), jobRows = ok<Row[]>(jobs), payRows = ok<Row[]>(pays), apptRows = ok<Row[]>(appts), evRows = ok<Row[]>(events);
   const truncated = [recRows, jobRows, payRows, apptRows, evRows].some(r => r.length >= LIMIT);
   const out: OpsSource[] = [];
