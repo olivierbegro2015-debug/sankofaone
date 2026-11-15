@@ -202,3 +202,12 @@ addTranslations({
   "Invitation impossible à accepter.": ["The invitation could not be accepted.", "Não foi possível aceitar o convite.", "No se pudo aceptar la invitación.", "تعذّر قبول الدعوة."],
   "Tes honoraires de formalisation sont pris en charge par ton partenaire : tu n’as rien à payer.": ["Your registration fees are covered by your partner: you have nothing to pay.", "Os teus honorários de formalização são suportados pelo teu parceiro: não tens nada a pagar.", "Tus honorarios de formalización corren a cargo de tu socio: no tienes nada que pagar.", "يتكفّل شريكك بأتعاب التأسيس: لا شيء عليك دفعه."],
 });
+
+// « Aujourd’hui, tu veux… » cards in simple words (15 nov.).
+addTranslations({
+  'Je travaille déjà et je veux créer mon entreprise': ['I already work and I want to create my business', 'Já trabalho e quero criar a minha empresa', 'Ya trabajo y quiero crear mi empresa', 'أعمل بالفعل وأريد إنشاء شركتي'],
+  'Boutique, atelier, service : tu travailles déjà.': ['Shop, workshop, service: you already work.', 'Loja, oficina, serviço: já trabalhas.', 'Tienda, taller, servicio: ya trabajas.', 'متجر أو ورشة أو خدمة: أنت تعمل بالفعل.'],
+  'Je veux créer mon entreprise': ['I want to create my business', 'Quero criar a minha empresa', 'Quiero crear mi empresa', 'أريد إنشاء شركتي'],
+  'Mon entreprise est déjà créée': ['My business already exists', 'A minha empresa já está criada', 'Mi empresa ya está creada', 'شركتي منشأة بالفعل'],
+  'Ajoute-la pour bien la gérer et la faire grandir.': ['Add it to run it well and help it grow.', 'Adiciona-a para a gerir bem e a fazer crescer.', 'Añádela para gestionarla bien y hacerla crecer.', 'أضفها لتديرها جيدًا وتنمّيها.'],
+});

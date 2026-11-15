@@ -238,3 +238,21 @@ addTranslations({
   "ANPI · Guichet unique": ["ANPI · One-stop shop", "ANPI · Balcão único", "ANPI · Ventanilla única", "ANPI · الشباك الموحد"],
   "APIEx · GUFE": ["APIEx · GUFE", "APIEx · GUFE", "APIEx · GUFE", "APIEx · GUFE"],
 });
+
+// Langage simple (15 nov.) : « Crée ton entreprise », « Je m’inscris »…
+addTranslations({
+  'Crée ton entreprise': ['Start your business', 'Cria a tua empresa', 'Crea tu empresa', 'أنشئ شركتك'],
+  'Je crée mon entreprise': ['I start my business', 'Crio a minha empresa', 'Creo mi empresa', 'أنشئ شركتي'],
+  'Je m’inscris': ['Sign up', 'Inscrevo-me', 'Me inscribo', 'أسجّل الآن'],
+  'Sankofa One · Ton entreprise en Afrique': ['Sankofa One · Your business in Africa', 'Sankofa One · A tua empresa em África', 'Sankofa One · Tu empresa en África', 'Sankofa One · شركتك في أفريقيا'],
+  'Tout pour ton entreprise, au même endroit': ['Everything for your business, in one place', 'Tudo para a tua empresa, no mesmo sítio', 'Todo para tu empresa, en un solo lugar', 'كل ما تحتاجه شركتك في مكان واحد'],
+  'Nos prix': ['Our prices', 'Os nossos preços', 'Nuestros precios', 'أسعارنا'],
+  'Crée ton entreprise en 5 étapes': ['Start your business in 5 steps', 'Cria a tua empresa em 5 passos', 'Crea tu empresa en 5 pasos', 'أنشئ شركتك في 5 خطوات'],
+  'Tout se fait depuis ton téléphone': ['Everything is done from your phone', 'Tudo se faz a partir do teu telemóvel', 'Todo se hace desde tu teléfono', 'كل شيء يتم من هاتفك'],
+  'Tes papiers officiels en 5 étapes': ['Your official papers in 5 steps', 'Os teus documentos oficiais em 5 passos', 'Tus papeles oficiales en 5 pasos', 'أوراقك الرسمية في 5 خطوات'],
+  'Factures, comptes, impôts': ['Invoices, accounts, taxes', 'Faturas, contas, impostos', 'Facturas, cuentas, impuestos', 'الفواتير والحسابات والضرائب'],
+  'Contrats et papiers': ['Contracts and papers', 'Contratos e documentos', 'Contratos y papeles', 'العقود والأوراق'],
+  'Trouver de l’argent, grandir': ['Find money, grow', 'Encontrar dinheiro, crescer', 'Encontrar dinero, crecer', 'إيجاد التمويل والنمو'],
+  'Création en cours': ['Being created', 'Criação em curso', 'Creación en curso', 'الإنشاء جارٍ'],
+  'Mon entreprise en cours de création': ['My business is being created', 'A minha empresa em criação', 'Mi empresa en creación', 'شركتي قيد الإنشاء'],
+});

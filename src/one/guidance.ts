@@ -19,8 +19,8 @@ export function activityStatus(records: RecordItem[]): ActivityStatus {
   return forms.length ? 'FORMALIZING' : 'INFORMAL';
 }
 export const ACTIVITY_STATUS_LABEL: Record<ActivityStatus, string> = {
-  INFORMAL: 'Mon activité en cours de formalisation',
-  FORMALIZING: 'Mon activité en cours de formalisation',
+  INFORMAL: 'Mon entreprise en cours de création',
+  FORMALIZING: 'Mon entreprise en cours de création',
   REGISTERED: 'Entreprise immatriculée',
 };
 

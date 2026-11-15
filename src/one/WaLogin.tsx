@@ -82,7 +82,7 @@ export function WaLogin({ country: initialCountry, onSignedIn }: { country: stri
         <label className="c5-field">{L('Prénom')}<input value={firstName} onChange={e => setFirstName(e.target.value)} required maxLength={60} autoComplete="given-name" /></label>
         <label className="c5-field">{L('Nom')}<input value={lastName} onChange={e => setLastName(e.target.value)} required maxLength={60} autoComplete="family-name" /></label>
         <label className="c5-check"><input type="checkbox" checked={terms} onChange={e => setTerms(e.target.checked)} required /> <span>{L('J’accepte les')} <a href="/cgu" target="_blank" rel="noreferrer">{L('conditions d’utilisation')}</a> {L('et la')} <a href="/confidentialite" target="_blank" rel="noreferrer">{L('politique de confidentialité')}</a>.</span></label>
-        <button className="c5-btn" type="submit" disabled={busy || !terms || !firstName.trim() || !lastName.trim()}>{busy ? L('Création…') : L('Créer mon compte')}</button>
+        <button className="c5-btn" type="submit" disabled={busy || !terms || !firstName.trim() || !lastName.trim()}>{busy ? L('Création…') : L('Je m’inscris')}</button>
       </form>}
       {error && <p className="one-error" role="alert">{error}</p>}
       <button type="button" className="c5-link-inline" onClick={() => { setOpen(false); setStep('phone'); setError(''); setCh(null); }}>{L('Utiliser plutôt mon e-mail')}</button>
