@@ -1,6 +1,6 @@
 // Server-only: production, signature and countersignature of the partnership agreement (rules in partnerContract.ts).
 // Files live in the private documents bucket under partner-contracts/<user>/; rows in partner_contracts are append-only.
-import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from 'pdf-lib';
+import { PDFDocument, StandardFonts, degrees, rgb, type PDFFont, type PDFPage } from 'pdf-lib';
 import { drawRtl, embedArabic, hasArabic, rtlLines } from './pdfRtl.server';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { contractCanonical, contractState, partnerContract, PARTNER_CONTRACT_VERSION, type ContractRow, type ContractState, type PartnerContract } from './partnerContract';
@@ -160,6 +160,17 @@ export async function ensureContract(db: Db, app: PartnerApp, person: Person): P
     state = contractState(rows as ContractRow[], fingerprint, app.status === 'APPROVED');
   }
   return { state, contract, fingerprint, rows };
+}
+
+/** Test mode: stamps every page so a test agreement can never pass for a real one. */
+export async function markAsTest(bytes: Uint8Array): Promise<Uint8Array> {
+  const pdf = await PDFDocument.load(bytes);
+  const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  for (const page of pdf.getPages()) {
+    page.drawText('MODE TEST - SANS VALEUR - NON ENREGISTRE', { x: M, y: H - 30, size: 11, font: bold, color: rgb(0.75, 0.1, 0.1) });
+    page.drawText('MODE TEST', { x: 120, y: 300, size: 90, font: bold, color: rgb(0.75, 0.1, 0.1), opacity: 0.12, rotate: degrees(40) });
+  }
+  return pdf.save();
 }
 
 /** Status only, without producing anything (back-office listing). */
