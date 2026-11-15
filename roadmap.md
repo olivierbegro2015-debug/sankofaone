@@ -806,8 +806,9 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] COLLECTIF — aide aux bénéficiaires (formule, conditions, places + budget, décision à deux)
 - [x] COLLECTIF — accords de partage de données des campagnes (fait ; essai avec une vraie agence en attente)
 - [x] LOT 4 — F04 AUTOPILOT « Mes tâches » (accueil client : tâches classées, sans doublon, source et date estimée, fait / plus tard)
-- [ ] LOT 4 — suite : COACH 365, TRUST, PASSPORT PLUS — attend ton accord
-- [ ] LOT 4 — F03 PASSPORT PLUS (demandé 15 nov. 22 h 40)
-- [ ] LOT 4 — F11 TRUST améliorer
-- [ ] LOT 4 — F07 COACH 365
-- [ ] Lire l'avenant 01 (CDC V7.1–V8) et en tenir compte
+- [x] LOT 4 — F03 PASSPORT PLUS
+- [x] LOT 4 — F11 TRUST (fiche d'origine, chaîne des versions, preuve de dépôt)
+- [x] LOT 4 — F07 COACH 365 (plan sur un an) — [ ] F07-05 rapports aux institutions : attend le pilote GUDE-PME
+- [x] Lire l'avenant 01 (CDC V7.1–V8)
+- [ ] Avenant 01 F13–F22 : audit et plan — attend ton accord
+- [ ] Publication du lot 4 — attend ton accord
