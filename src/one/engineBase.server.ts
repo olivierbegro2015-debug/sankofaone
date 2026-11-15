@@ -73,7 +73,7 @@ export const ALLOWED_FIELDS: Record<string, readonly string[]> = {
   financing: ['amount', 'purpose', 'consent'],
   opportunities: ['client', 'amount', 'notes'],
   tickets: ['category', 'message'],
-  registry: ['entryType', 'name', 'shares', 'contribution', 'role', 'decisionDate', 'decisionType', 'summary', ...AMENDMENT_KEYS],
+  registry: ['entryType', 'name', 'shares', 'contribution', 'role', 'decisionDate', 'decisionType', 'summary', ...AMENDMENT_KEYS, 'decisionDocumentId', 'statutesDocumentId'],
 };
 export function validateData(kind: ResourceKind, raw: unknown, previous?: Data): Data {
   const incoming = data(raw);
