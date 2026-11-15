@@ -646,6 +646,8 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Simulateur : questions plus courtes, mots simples, les 3 autres parcours (association, SCI, entreprenant) regroupés sur une ligne
 - [x] Création d'entreprise : étapes « Mon projet, Moi, Mes papiers, Je vérifie », titres, boutons et messages d'erreur en langage simple (5 langues)
 - [x] Relance des factures en retard : bouton « Relancer sur WhatsApp » / « Par e-mail » avec message prêt (envoyé par le client lui-même)
-- [ ] Simplifier les autres écrans (Gérer, Sécuriser, Développer, documents) — à faire écran par écran
+- [x] Carte « J’ai une activité et je veux créer mon entreprise » (au lieu de « Je travaille déjà… »), aussi sur WhatsApp
+- [x] « Simplifie tout » : Gérer, Sécuriser, Développer, Mes dossiers, comptabilité, abonnements, pièce d'identité, local, empreinte — textes courts (5 langues)
+- [ ] Pages juridiques (CGU, CGV, confidentialité) et back-office : gardées telles quelles (textes légaux précis)
 - [ ] Passeport entreprise, puis la suite de la liste « Ensuite »
 - [ ] Publication — attend la validation d'Olivier
