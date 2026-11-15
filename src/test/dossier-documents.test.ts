@@ -70,6 +70,8 @@ function database(admin: boolean) {
         range: (a: number, b: number) => { range = [a, b]; return query; },
         eq: (k: string, v: unknown) => { filters.push(r => val(r, k) === v); return query; },
         in: (k: string, vs: unknown[]) => { filters.push(r => vs.includes(val(r, k))); return query; },
+        overlaps: (k: string, vs: unknown[]) => { filters.push(r => ((r[k] as unknown[] | undefined) ?? []).some(x => vs.includes(x))); return query; },
+        contains: (k: string, vs: unknown[]) => { filters.push(r => vs.every(x => ((r[k] as unknown[] | undefined) ?? []).includes(x))); return query; },
         is: (k: string, v: null) => { if (k === 'record_documents' && v === null) filters.push(r => !tables['record_documents']!.some(l => l.document_id === r.id)); return query; },
         insert: (rows: any) => { inserted = Array.isArray(rows) ? rows : [rows]; return query; },
         upsert: (rows: any) => { inserted = (Array.isArray(rows) ? rows : [rows]).filter((x: any) => !tables[table]!.some(y => y.record_id === x.record_id && y.document_id === x.document_id && y.field === x.field)); return query; },
