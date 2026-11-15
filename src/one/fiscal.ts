@@ -66,3 +66,13 @@ export function fiscalDeadlines(country: string, legalForm: string, from: Date, 
 
 /** Days before the due date when owners are reminded. */
 export const REMINDER_DAYS = [7, 1] as const;
+
+/** Échéance automatique non confirmée par une source officielle : toujours présentée comme « à confirmer ». */
+export function deadlineToConfirm(data: Record<string, unknown> | null | undefined) {
+  const d = data ?? {};
+  return d['confirmed'] === false || (d['automatic'] === true && d['confirmed'] !== true);
+}
+/** Texte du rappel d'échéance : jamais présenté comme une obligation certaine tant que la règle n'est pas confirmée. */
+export function fiscalReminderBody(title: string, date: string, toConfirm: boolean) {
+  return toConfirm ? `Échéance indicative, à confirmer avec l’administration fiscale : ${title} avant le ${date}.` : `${title} — à déclarer avant le ${date}.`;
+}

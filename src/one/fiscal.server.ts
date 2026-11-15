@@ -1,7 +1,7 @@
 // Server-only: creates automatic tax obligations and sends due-date reminders (admin client, no user input).
 // Safe to run twice at the same time: obligations are unique per business and rule key (database index),
 // and each reminder has a dedupe key per obligation, threshold and owner. Every scan is paginated.
-import { fiscalDeadlines, FISCAL_RULESET_VERSION, REMINDER_DAYS } from './fiscal';
+import { deadlineToConfirm, fiscalDeadlines, fiscalReminderBody, FISCAL_RULESET_VERSION, REMINDER_DAYS } from './fiscal';
 import { notifyUsers, ownersOf } from './notify.server';
 
 type Db = any;
@@ -62,7 +62,7 @@ export async function runFiscalAutomation(db: Db, now = new Date()) {
         const sent = await notifyUsers(db, owners, {
           businessId: r.business_id, dedupeKey: `fiscal:${r.id}:${step}`,
           title: days <= 1 ? 'Échéance fiscale demain' : `Échéance fiscale dans ${days} jours`,
-          body: `${r.title} — à déclarer avant le ${date}.`,
+          body: fiscalReminderBody(r.title, date, deadlineToConfirm(r.data)),
           alert: { type: 'tax_deadline', params: [r.title, date], key: `${r.id}:${step}` },
         });
         if (sent.length) reminded++;

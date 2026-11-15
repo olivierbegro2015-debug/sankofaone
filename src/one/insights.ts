@@ -15,7 +15,7 @@ export function deadlines(records: RecordItem[], now = new Date()): Deadline[] {
     .map(r => {
       const due = String(r.data['dueDate']).slice(0, 10);
       const daysLeft = Math.round((Date.parse(due) - Date.parse(today)) / 86_400_000);
-      return { id: r.id, title: r.title, dueDate: due, status: r.status, overdue: daysLeft < 0, daysLeft };
+      return { id: r.id, title: deadlineToConfirm(r.data) ? `${r.title} — ${L('à confirmer')}` : r.title, dueDate: due, status: r.status, overdue: daysLeft < 0, daysLeft };
     })
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
 }
