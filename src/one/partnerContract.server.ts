@@ -1,6 +1,7 @@
 // Server-only: production, signature and countersignature of the partnership agreement (rules in partnerContract.ts).
 // Files live in the private documents bucket under partner-contracts/<user>/; rows in partner_contracts are append-only.
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from 'pdf-lib';
+import { drawRtl, embedArabic, hasArabic, rtlLines } from './pdfRtl.server';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { contractCanonical, contractState, partnerContract, PARTNER_CONTRACT_VERSION, type ContractRow, type ContractState, type PartnerContract } from './partnerContract';
 
@@ -18,70 +19,112 @@ const COLS = 'id, kind, parent_id, fingerprint, created_at, signed_at, signer_na
 
 export const contractFor = (app: PartnerApp, person: Person): PartnerContract => partnerContract({ country: app.country, profession: app.profession, organization: app.organization, registrationNumber: app.registration_number, phone: app.phone, representative: person.name, email: person.email });
 
-function writer(pdf: PDFDocument, font: PDFFont) {
-  let page = pdf.addPage([W, H]); let y = H - M;
-  const write = (value: string, size: number, f: PDFFont = font, color = INK, indent = 0) => {
-    let line = ''; const lines: string[] = [];
-    for (const w of clean(value).split(/\s+/)) { const c = line ? `${line} ${w}` : w; if (f.widthOfTextAtSize(c, size) > W - 2 * M - indent && line) { lines.push(line); line = w; } else line = c; }
-    if (line) lines.push(line);
-    for (const l of lines) { if (y < M + 40) { page = pdf.addPage([W, H]); y = H - M; } page.drawText(l, { x: M + indent, y, size, font: f, color }); y -= size + 4.5; }
-  };
-  return { write, gap: (n: number) => { y -= n; }, page: () => page, y: () => y, ensure: (n: number) => { if (y < M + n) { page = pdf.addPage([W, H]); y = H - M; } } };
+type Lang = PartnerContract['lang'];
+type Fonts = { font: PDFFont; bold: PDFFont; arabic: PDFFont | null };
+async function fontsFor(pdf: PDFDocument, needArabic: boolean): Promise<Fonts> {
+  const font = await pdf.embedFont(StandardFonts.Helvetica), bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  return { font, bold, arabic: needArabic ? await embedArabic(pdf) : null };
 }
+
+/** Paragraph writer; `rtl` right-aligns every line (Arabic agreements), Arabic text is laid out right to left. */
+function writer(pdf: PDFDocument, fonts: Fonts, rtl: boolean) {
+  let page = pdf.addPage([W, H]); let y = H - M;
+  const newPage = () => { page = pdf.addPage([W, H]); y = H - M; };
+  const write = (value: string, size: number, f: PDFFont = fonts.font, color = INK, indent = 0) => {
+    const max = W - 2 * M - indent;
+    if (fonts.arabic && hasArabic(value)) {
+      for (const l of rtlLines(value, size, f, fonts.arabic, max, clean)) {
+        if (y < M + 40) newPage();
+        drawRtl(page, l, W - M - indent, y, size, color, fonts.arabic, f === fonts.bold); y -= size + 7;
+      }
+      return;
+    }
+    let line = ''; const lines: string[] = [];
+    for (const w of clean(value).split(/\s+/)) { const c = line ? `${line} ${w}` : w; if (f.widthOfTextAtSize(c, size) > max && line) { lines.push(line); line = w; } else line = c; }
+    if (line) lines.push(line);
+    for (const l of lines) {
+      if (y < M + 40) newPage();
+      page.drawText(l, { x: rtl ? W - M - indent - f.widthOfTextAtSize(l, size) : M + indent, y, size, font: f, color }); y -= size + 4.5;
+    }
+  };
+  /** One short line at a fixed position (signature blocks, page footers); `x` is the start edge in reading order. */
+  const at = (p: PDFPage, value: string, x: number, yy: number, size: number, f: PDFFont, color = INK) => {
+    if (fonts.arabic && hasArabic(value)) { const l = rtlLines(value, size, f, fonts.arabic, W, clean)[0]; if (l) drawRtl(p, l, x, yy, size, color, fonts.arabic, f === fonts.bold); return; }
+    const t = clean(value); p.drawText(t, { x: rtl ? x - f.widthOfTextAtSize(t, size) : x, y: yy, size, font: f, color });
+  };
+  return { write, at, gap: (n: number) => { y -= n; }, page: () => page, y: () => y, ensure: (n: number) => { if (y < M + n) newPage(); } };
+}
+
+const LABELS: Record<Lang, { ohada: string; national: string; refs: string; generated: string; agreed: string; article: (n: number, h: string) => string; sigNote: string; page: string }> = {
+  fr: { ohada: 'Droit OHADA et droit national', national: 'Droit national', refs: 'Références', generated: 'Établie automatiquement le', agreed: 'IL A ÉTÉ CONVENU CE QUI SUIT :', article: (n, h) => `Article ${n} - ${h}`, sigNote: 'Signature électronique : voir certificat annexé', page: 'page' },
+  en: { ohada: 'National law', national: 'National law', refs: 'References', generated: 'Generated on', agreed: 'IT IS AGREED AS FOLLOWS:', article: (n, h) => `Clause ${n} - ${h}`, sigNote: 'Electronic signature: see attached certificate', page: 'page' },
+  pt: { ohada: 'Direito OHADA e direito nacional', national: 'Direito nacional', refs: 'Referências', generated: 'Elaborada automaticamente em', agreed: 'FOI ACORDADO O SEGUINTE:', article: (n, h) => `Artigo ${n}.º - ${h}`, sigNote: 'Assinatura eletrónica: ver certificado anexo', page: 'página' },
+  ar: { ohada: 'القانون الوطني', national: 'القانون الوطني', refs: 'المراجع', generated: 'أُعدت تلقائياً بتاريخ', agreed: 'وقد اتُّفق على ما يلي:', article: (n, h) => `المادة ${n}، ${h}`, sigNote: 'التوقيع الإلكتروني: انظر الشهادة المرفقة', page: 'صفحة' },
+};
 
 /** Renders the agreement PDF (articles, parties, signature blocks completed by the certificate pages). */
 export async function renderContractPdf(c: PartnerContract, generatedAt: Date): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
   pdf.setTitle(c.title); pdf.setAuthor('Sankofa One · Legalis Africa'); pdf.setCreator(c.version); pdf.setCreationDate(generatedAt); pdf.setModificationDate(generatedAt);
-  const font = await pdf.embedFont(StandardFonts.Helvetica), bold = await pdf.embedFont(StandardFonts.HelveticaBold);
-  const w = writer(pdf, font); const fr = c.lang === 'fr';
+  const rtl = c.lang === 'ar';
+  const fonts = await fontsFor(pdf, rtl || hasArabic(contractCanonical(c))); const { font, bold } = fonts;
+  const w = writer(pdf, fonts, rtl); const t = LABELS[c.lang];
   w.write('SANKOFA ONE · LEGALIS AFRICA', 11, bold, MUTED); w.gap(10);
-  w.write(c.title.toUpperCase(), 17, bold, ACCENT); w.gap(2);
-  w.write(fr ? `${c.basis === 'OHADA' ? 'Droit OHADA et droit national' : 'Droit national'} · ${c.version}` : `National law · ${c.version}`, 8.5, font, MUTED);
-  w.write(`${fr ? 'Références' : 'References'} : ${c.refs}`, 8.5, font, MUTED);
-  w.write(`${fr ? 'Établie automatiquement le' : 'Generated on'} ${generatedAt.toISOString().slice(0, 10)}`, 8.5, font, MUTED); w.gap(10);
-  for (const [h, body] of c.parties) { w.write(h.toUpperCase(), 9.5, bold); w.write(body, 9.5); w.gap(4); }
-  w.write(fr ? 'IL A ÉTÉ CONVENU CE QUI SUIT :' : 'IT IS AGREED AS FOLLOWS:', 9.5, bold); w.gap(4);
-  c.sections.forEach(([h, body], i) => { w.gap(4); w.ensure(80); w.write(`${fr ? 'Article' : 'Clause'} ${i + 1} - ${h}`, 10.5, bold); w.write(body, 9.3); });
+  w.write(rtl ? c.title : c.title.toUpperCase(), 17, bold, ACCENT); w.gap(2);
+  w.write(`${c.basis === 'OHADA' ? t.ohada : t.national} · ${c.version}`, 8.5, font, MUTED);
+  w.write(`${t.refs} : ${c.refs}`, 8.5, font, MUTED);
+  w.write(`${t.generated} ${generatedAt.toISOString().slice(0, 10)}`, 8.5, font, MUTED); w.gap(10);
+  for (const [h, body] of c.parties) { w.write(rtl ? h : h.toUpperCase(), 9.5, bold); w.write(body, 9.5); w.gap(4); }
+  w.write(t.agreed, 9.5, bold); w.gap(4);
+  c.sections.forEach(([h, body], i) => { w.gap(4); w.ensure(80); w.write(t.article(i + 1, h), 10.5, bold); w.write(body, 9.3); });
   w.gap(14); w.ensure(130); w.write(c.place, 9.3);
   w.gap(16);
   const yy = w.y();
-  c.signers.forEach((s, i) => { w.page().drawText(clean(s), { x: i ? W / 2 : M, y: yy, size: 9.5, font: bold, color: INK }); w.page().drawText(clean(fr ? 'Signature électronique : voir certificat annexé' : 'Electronic signature: see attached certificate'), { x: i ? W / 2 : M, y: yy - 14, size: 8, font, color: MUTED }); });
+  c.signers.forEach((s, i) => { const x = rtl ? (i ? W / 2 - 10 : W - M) : (i ? W / 2 : M); w.at(w.page(), s, x, yy, 9.5, bold); w.at(w.page(), t.sigNote, x, yy - 15, 8, font, MUTED); });
   const pages = pdf.getPages();
-  pages.forEach((p, i) => p.drawText(clean(`${c.footer} - ${fr ? 'page' : 'page'} ${i + 1}/${pages.length}`), { x: M, y: 28, size: 7.5, font, color: MUTED }));
+  pages.forEach((p, i) => w.at(p, `${c.footer} - ${t.page} ${i + 1}/${pages.length}`, rtl ? W - M : M, 28, 7.5, font, MUTED));
   return new Uint8Array(await pdf.save());
 }
 
-type Cert = { lang: 'fr' | 'en'; title: string; originalChecksum: string; role: 'PARTNER' | 'LEGALIS'; signerName: string; signerEmail: string; signerId: string; organization: string; png?: Uint8Array | undefined; at: string; legalLine: string };
+const CERT: Record<Lang, { partnerTitle: string; legalisTitle: string; doc: string; print: string; signer: string; for: string; forLegalis: string; account: string; at: string; consent: string; counter: string; integrity: string }> = {
+  fr: { partnerTitle: 'CERTIFICAT DE SIGNATURE ÉLECTRONIQUE - PARTENAIRE', legalisTitle: 'CERTIFICAT DE CONTRESIGNATURE - LEGALIS AFRICA', doc: 'Document', print: 'Empreinte SHA-256 de la version signée', signer: 'Signataire', for: 'Pour', forLegalis: 'Pour LEGALIS AFRICA (compte administrateur)', account: 'Compte ONE ID', at: 'Date et heure (UTC)', consent: 'Le signataire, authentifié par son compte, a lu la convention et consenti expressément à la signer.', counter: 'Contresignature apposée lors de la validation de l’accès partenaire, après vérification de l’agrément.', integrity: 'Toute modification du document après signature est détectable par son empreinte.' },
+  en: { partnerTitle: 'ELECTRONIC SIGNATURE CERTIFICATE - PARTNER', legalisTitle: 'COUNTERSIGNATURE CERTIFICATE - LEGALIS AFRICA', doc: 'Document', print: 'SHA-256 fingerprint of the signed version', signer: 'Signatory', for: 'For', forLegalis: 'For LEGALIS AFRICA (administrator account)', account: 'ONE ID account', at: 'Date and time (UTC)', consent: 'The signatory, authenticated by their account, read the agreement and expressly consented to sign it.', counter: 'Countersignature applied when the partner access was approved, after the licence was checked.', integrity: 'Any change to the document after signature is detectable through its fingerprint.' },
+  pt: { partnerTitle: 'CERTIFICADO DE ASSINATURA ELETRÓNICA - PARCEIRO', legalisTitle: 'CERTIFICADO DE CONTRA-ASSINATURA - LEGALIS AFRICA', doc: 'Documento', print: 'Impressão digital SHA-256 da versão assinada', signer: 'Signatário', for: 'Por', forLegalis: 'Pela LEGALIS AFRICA (conta de administrador)', account: 'Conta ONE ID', at: 'Data e hora (UTC)', consent: 'O signatário, autenticado pela sua conta, leu a convenção e consentiu expressamente em assiná-la.', counter: 'Contra-assinatura aposta aquando da validação do acesso de parceiro, após verificação da licença.', integrity: 'Qualquer alteração do documento após a assinatura é detetável pela sua impressão digital.' },
+  ar: { partnerTitle: 'شهادة التوقيع الإلكتروني - الشريك', legalisTitle: 'شهادة التوقيع المقابل - LEGALIS AFRICA', doc: 'الوثيقة', print: 'بصمة SHA-256 للنسخة الموقعة', signer: 'الموقّع', for: 'عن', forLegalis: 'عن LEGALIS AFRICA، حساب المسؤول', account: 'حساب ONE ID', at: 'التاريخ والوقت بالتوقيت العالمي UTC', consent: 'قرأ الموقّع، بعد مصادقته عبر حسابه، الاتفاقية ووافق صراحة على توقيعها.', counter: 'وُضع التوقيع المقابل عند اعتماد ولوج الشريك، بعد التحقق من الترخيص.', integrity: 'أي تعديل للوثيقة بعد التوقيع يمكن كشفه من خلال بصمتها.' },
+};
+
+type Cert = { lang: Lang; title: string; originalChecksum: string; role: 'PARTNER' | 'LEGALIS'; signerName: string; signerEmail: string; signerId: string; organization: string; png?: Uint8Array | undefined; at: string; legalLine: string };
 /** Appends a dated signature certificate page; the previous version stays stored unchanged. */
 export async function appendCertificate(original: Uint8Array, o: Cert): Promise<Uint8Array> {
   const pdf = await PDFDocument.load(original, { updateMetadata: false });
-  const font = await pdf.embedFont(StandardFonts.Helvetica), bold = await pdf.embedFont(StandardFonts.HelveticaBold);
-  const page: PDFPage = pdf.addPage([W, H]); let y = H - M; const fr = o.lang === 'fr';
-  const line = (t: string, size = 10, f = font, color = INK) => { page.drawText(clean(t).slice(0, 120), { x: M, y, size, font: f, color }); y -= size + 8; };
-  line('SANKOFA ONE', 13, bold); y -= 8;
-  line(o.role === 'PARTNER' ? (fr ? 'CERTIFICAT DE SIGNATURE ÉLECTRONIQUE - PARTENAIRE' : 'ELECTRONIC SIGNATURE CERTIFICATE - PARTNER') : (fr ? 'CERTIFICAT DE CONTRESIGNATURE - LEGALIS AFRICA' : 'COUNTERSIGNATURE CERTIFICATE - LEGALIS AFRICA'), 14, bold, ACCENT); y -= 4;
-  line(`${fr ? 'Document' : 'Document'} : ${o.title}`, 9.5);
-  line(`${fr ? 'Empreinte SHA-256 de la version signée' : 'SHA-256 fingerprint of the signed version'} :`, 8.5, font, MUTED);
-  line(o.originalChecksum.slice(0, 32), 8.5, font, MUTED); line(o.originalChecksum.slice(32), 8.5, font, MUTED); y -= 6;
-  line(`${fr ? 'Signataire' : 'Signatory'} : ${o.signerName}`, 10.5, bold);
-  line(o.role === 'PARTNER' ? `${fr ? 'Pour' : 'For'} ${o.organization}` : (fr ? 'Pour LEGALIS AFRICA (compte administrateur)' : 'For LEGALIS AFRICA (administrator account)'), 9.5);
-  line(`${fr ? 'Compte ONE ID' : 'ONE ID account'} : ${o.signerEmail} (${o.signerId.slice(0, 8)})`, 9.5);
-  line(`${fr ? 'Date et heure (UTC)' : 'Date and time (UTC)'} : ${o.at.replace('T', ' ').slice(0, 19)}`, 9.5); y -= 8;
+  const rtl = o.lang === 'ar';
+  const fonts = await fontsFor(pdf, rtl || hasArabic(`${o.title} ${o.signerName} ${o.organization}`)); const { font, bold } = fonts;
+  const w = writer(pdf, fonts, rtl); const t = CERT[o.lang];
+  w.write('SANKOFA ONE', 13, bold); w.gap(8);
+  w.write(o.role === 'PARTNER' ? t.partnerTitle : t.legalisTitle, 14, bold, ACCENT); w.gap(4);
+  w.write(`${t.doc} : ${o.title}`, 9.5); w.gap(3);
+  w.write(`${t.print} :`, 8.5, font, MUTED);
+  w.write(o.originalChecksum.slice(0, 32), 8.5, font, MUTED); w.write(o.originalChecksum.slice(32), 8.5, font, MUTED); w.gap(8);
+  w.write(`${t.signer} : ${o.signerName}`, 10.5, bold); w.gap(3);
+  w.write(o.role === 'PARTNER' ? `${t.for} ${o.organization}` : t.forLegalis, 9.5); w.gap(3);
+  w.write(`${t.account} : ${o.signerEmail} (${o.signerId.slice(0, 8)})`, 9.5); w.gap(3);
+  w.write(`${t.at} : ${o.at.replace('T', ' ').slice(0, 19)}`, 9.5); w.gap(10);
   if (o.png) {
-    const img = await pdf.embedPng(o.png); const d = img.scaleToFit(260, 110);
-    page.drawRectangle({ x: M, y: y - d.height - 10, width: d.width + 20, height: d.height + 20, borderColor: LINE, borderWidth: 1 });
-    page.drawImage(img, { x: M + 10, y: y - d.height, width: d.width, height: d.height }); y -= d.height + 36;
+    const img = await pdf.embedPng(o.png); const d = img.scaleToFit(260, 110); const page = w.page(); const top = w.y() + 9;
+    const x = rtl ? W - M - d.width - 20 : M;
+    page.drawRectangle({ x, y: top - d.height - 20, width: d.width + 20, height: d.height + 20, borderColor: LINE, borderWidth: 1 });
+    page.drawImage(img, { x: x + 10, y: top - d.height - 10, width: d.width, height: d.height }); w.gap(d.height + 30);
   }
-  line(o.role === 'PARTNER' ? (fr ? 'Le signataire, authentifié par son compte, a lu la convention et consenti expressément à la signer.' : 'The signatory, authenticated by their account, read the agreement and expressly consented to sign it.')
-    : (fr ? 'Contresignature apposée lors de la validation de l’accès partenaire, après vérification de l’agrément.' : 'Countersignature applied when the partner access was approved, after the licence was checked.'), 9);
-  line(o.legalLine, 8.5, font, MUTED);
-  line(fr ? 'Toute modification du document après signature est détectable par son empreinte.' : 'Any change to the document after signature is detectable through its fingerprint.', 8.5, font, MUTED);
+  w.write(o.role === 'PARTNER' ? t.consent : t.counter, 9); w.gap(3);
+  w.write(o.legalLine, 8.5, font, MUTED); w.gap(3);
+  w.write(t.integrity, 8.5, font, MUTED);
   pdf.setModificationDate(new Date(o.at));
   return new Uint8Array(await pdf.save());
 }
 
 const legalLine = (c: PartnerContract) => c.lang === 'en' ? 'Simple electronic signature - evidence agreement, clause "Evidence and electronic signature".'
+  : c.lang === 'pt' ? `Assinatura eletrónica simples - convenção sobre a prova, artigo «Prova e assinatura eletrónica»${c.basis === 'OHADA' ? ' (direito OHADA e direito nacional)' : ''}.`
+  : c.lang === 'ar' ? 'توقيع إلكتروني بسيط، اتفاق على الإثبات وفق بند الإثبات والتوقيع الإلكتروني.'
   : `Signature électronique simple - convention sur la preuve, article « Preuve et signature électronique »${c.basis === 'OHADA' ? ' (droit OHADA et droit national)' : ''}.`;
 
 async function rowsOf(db: Db, userId: string): Promise<Row[]> {
