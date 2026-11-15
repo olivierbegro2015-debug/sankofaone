@@ -2,6 +2,7 @@
 // suivi en 16 étapes, contrôle juridique par l'agence, frais selon la convention, tableau de bord et exports.
 // Reached only through agencyDeskApi (desk accounts) and adminDeskApi (global Legalis Africa admins). Every
 // permission and scope check is done here, on rows reloaded from the database, never from the browser.
+import { visibleDuplicates } from './duplicates';
 import type { DeskCtx } from '../stateDesk.server';
 import type { AgencyDesk } from '../agencyDesk.server';
 import type { Business, RecordItem } from '../types';
@@ -216,13 +217,6 @@ const pickInput = (b: Row): CensusInput => ({
 });
 
 /** Doublons possibles : détails seulement dans le périmètre de l'agent ; ailleurs, un seul signal sans nom, référence ni statut. */
-export function visibleDuplicates(list: { id: string; reference: string; name: string; commune: string; status: string; reasons: ('PHONE' | 'NAME')[]; visible: boolean }[]) {
-  const shown = list.filter(c => c.visible).map(({ visible: _v, ...c }) => c);
-  const hidden = list.filter(c => !c.visible);
-  if (!hidden.length) return shown;
-  const reasons = [...new Set(hidden.flatMap(c => c.reasons))];
-  return [...shown, { id: '', reference: '', name: '', commune: '', status: '', reasons, hidden: hidden.length }];
-}
 
 async function createCensus(ctx: DeskCtx, desk: AgencyDesk, m: Member, body: Row, opts: { importId?: string; people?: Awaited<ReturnType<typeof membersOf>> } = {}) {
   const { db, q, actor } = ctx;
