@@ -142,7 +142,7 @@ export async function agencyDeskApi(ctx: InstCtx, method: string, parts: string[
   if (parts[1] === 'me' && method === 'GET') return { desk, fee: DESK_FEE };
   if (parts[1] === 'invitations') return invitationsApi(ctx, method, parts, body, desk);
   if (!desk) fail(403, 'FORBIDDEN', 'Espace réservé aux agents d’une agence partenaire du guichet numérique.');
-  if (['profile', 'units', 'members', 'census', 'stats', 'export', 'tariffs'].includes(String(parts[1]))) {
+  if (['profile', 'units', 'members', 'census', 'stats', 'export', 'tariffs', 'imports'].includes(String(parts[1]))) {
     const { institutionApi } = await import('./desk/institution.server');
     return institutionApi(ctx, desk!, method, parts, body);
   }
