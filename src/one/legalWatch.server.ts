@@ -113,7 +113,7 @@ async function classify(db: Db, item: Row): Promise<string> {
     status, title: d.title || item.found_title, summary: { fr: d.summaryFr, ...(lang !== 'fr' && d.summaryLocal ? { [lang]: d.summaryLocal } : {}) },
     action: { fr: d.actionFr, ...(lang !== 'fr' && d.actionLocal ? { [lang]: d.actionLocal } : {}) }, category: d.category, legal_forms: d.legalForms,
     published_on: d.publishedOn, confidence: d.confidence, decision_reason: verdict.reason, ai_model: WATCH_MODEL, rules_version: WATCH_RULES_VERSION, error_code: null, updated_at: new Date().toISOString(),
-  }).eq('id', item.id);
+  }).eq('id', item.id).then(r => { if (r.error) throw new Error(`watch item save ${r.error.code}`); });
   return status;
 }
 
@@ -136,7 +136,9 @@ async function dispatch(db: Db, item: Row): Promise<number> {
       sent += done.length;
     }
   }
-  await db.from('legal_watch_items').update({ status: 'SENT', sent_at: new Date().toISOString(), recipients: sent, updated_at: new Date().toISOString() }).eq('id', item.id).eq('status', 'TO_SEND');
+  const { error: sentErr } = await db.from('legal_watch_items').update({ status: 'SENT', sent_at: new Date().toISOString(), recipients: sent, updated_at: new Date().toISOString() }).eq('id', item.id).eq('status', 'TO_SEND');
+  // Already-notified owners are protected by the dedupe key if the next run sends this item again.
+  if (sentErr) throw new Error(`watch item sent ${sentErr.code}`);
   return sent;
 }
 

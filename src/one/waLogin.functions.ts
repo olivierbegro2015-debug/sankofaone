@@ -142,8 +142,15 @@ export const waLoginComplete = createServerFn({ method: 'POST' })
     const { error: idError } = await db.from('wa_identities').insert({ user_id: userId, phone_e164: ch.phone_e164, phone_hash: ch.phone_hash, country: ch.country, last_login_at: new Date().toISOString() });
     if (idError) { await db.auth.admin.deleteUser(userId); return fail('Ce numéro a déjà un compte. Reconnecte-toi avec un nouveau code.'); }
     // The number was proven by the code; the placeholder address is never shown.
-    await db.from('profiles').update({ email: '', phone: ch.phone_e164, phone_verified: true }).eq('id', userId);
-    await db.from('consent_events').insert({ user_id: userId, purpose: 'terms', granted: true, policy_version: PRIVACY_VERSION, source: 'signup' });
+    const { error: pErr } = await db.from('profiles').update({ email: '', phone: ch.phone_e164, phone_verified: true }).eq('id', userId);
+    // No account without the recorded acceptance of the terms: undo everything and let the person retry.
+    const { error: cErr } = pErr ? { error: pErr } : await db.from('consent_events').insert({ user_id: userId, purpose: 'terms', granted: true, policy_version: PRIVACY_VERSION, source: 'signup' });
+    if (pErr || cErr) {
+      console.error('wa signup finish', (pErr ?? cErr)?.code ?? '');
+      await db.from('wa_identities').delete().eq('user_id', userId);
+      await db.auth.admin.deleteUser(userId);
+      return fail('Le compte n’a pas pu être créé. Réessaie dans un instant.');
+    }
     await securityEvent(db, { userId, event: 'wa_signup', result: 'ok', flags: { country: ch.country } });
     const tokenHash = await signInToken(db, userId);
     if (!tokenHash) return fail('Compte créé. Reconnecte-toi avec un nouveau code.');
