@@ -95,7 +95,8 @@ describe('automatic official proof recording (fictional readings)', () => {
   });
   it('keeps the dossier unchanged and logs the real AI status when the AI service is busy', async () => {
     const gateway = await import('@lovable.dev/ai-gateway');
-    const busy = Object.assign(new gateway.GatewayError('busy'), { httpStatus: 429 });
+    const MockGatewayError = gateway.GatewayError as unknown as new (message: string) => Error; // the mock above is concrete
+    const busy = Object.assign(new MockGatewayError('busy'), { httpStatus: 429 });
     vi.mocked(gateway.generateResponse).mockRejectedValueOnce(busy);
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     const r = await upload();
