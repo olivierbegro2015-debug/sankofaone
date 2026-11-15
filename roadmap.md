@@ -797,7 +797,7 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] LOT 3 — inventaire : COLLECTIF déjà en grande partie en place (import 10 000 lignes, dédoublonnage, rôles, isolation des agences)
 - [x] LOT 3 — F09 OPERATIONS : onglet « À faire » (5 types, responsable, suppléant, échéance, raison, historique, charge par personne, filtres gardés, export journalisé)
 - [ ] LOT 3 — COLLECTIF : éligibilité à la subvention, accords de partage — attend ton accord
-- [ ] LOT 3 — règles de financement (F10 TRAJECTOIRE) — attend ton accord
+- [x] LOT 3 — règles de financement (F10 TRAJECTOIRE) — faites le 15 nov.
 - [ ] LOT 3 — essai avec une vraie institution (GUDE-PME ou autre) : aucune agence validée
 - [ ] LOT 2 — cohorte pilote et mesure de conversion : attend des visiteurs réels après publication
 - [x] LOT 3 — COLLECTIF équipes et groupes de bénéficiaires (organisation, agents, recensement, import, filtres, tableau de bord, export, mode test)
