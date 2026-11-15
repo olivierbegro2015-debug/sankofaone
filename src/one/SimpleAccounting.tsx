@@ -3,7 +3,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { Calculator, Camera, FileDown, Wallet } from 'lucide-react';
 import { readReceipt } from './receipt.functions';
 import { request } from './api';
-import { PAY_MODES, QUICK_OPERATIONS, SYSCOHADA_VERSION, quickLines, statements, type PayMode, type QuickKind } from './syscohada';
+import { PAY_MODES, QUICK_OPERATIONS, SYSCOHADA_VERSION, autoVat, quickLines, statements, type PayMode, type QuickKind } from './syscohada';
 import type { Business, DocumentItem, LedgerEntry } from './types';
 import { L } from './appI18n';
 import { fcfa } from './money';
@@ -43,7 +43,7 @@ export function SimpleAccounting({ business, entries, documents, onRefresh }: Pr
   const [from, setFrom] = useState(`${year}-01-01`); const [to, setTo] = useState(`${year}-12-31`);
   const [drafts, setDrafts] = useState(false);
   const op = QUICK_OPERATIONS.find(o => o.kind === kind)!;
-  const lines = quickLines(kind, Number(amount), pay, vat, label.trim() || op.label);
+  const lines = quickLines(kind, Number(amount), pay, vat, label.trim() || op.label, business.country);
   const s = useMemo(() => statements(entries.filter(e => drafts || e.status === 'APPROVED'), from, to), [entries, drafts, from, to]);
 
   const save = async (e: FormEvent) => {
@@ -75,7 +75,9 @@ export function SimpleAccounting({ business, entries, documents, onRefresh }: Pr
         <label>{L('Libellé (facultatif)')}<input value={label} maxLength={160} onChange={e => setLabel(e.target.value)} placeholder={L(op.label)} /></label>
         <label>{L('Justificatif')}<select value={doc} onChange={e => setDoc(e.target.value)}><option value="">{L('Choisir…')}</option>{documents.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
       </div>
-      {op.vat && <label className="one-simple-check"><input type="checkbox" checked={vat} onChange={e => setVat(e.target.checked)} /> {L('Montant TTC avec TVA 18 %')}</label>}
+      {op.vat && (autoVat(business.country)
+        ? <label className="one-simple-check"><input type="checkbox" checked={vat} onChange={e => setVat(e.target.checked)} /> {L('Montant TTC avec TVA 18 %')}</label>
+        : <p className="one-simple-check">{L('TVA : taux à confirmer pour ce pays')}</p>)}
       {lines.length > 0 && <table className="one-ledger-lines one-ledger-read"><thead><tr><th>{L('Compte')}</th><th>{L('Débit')}</th><th>{L('Crédit')}</th></tr></thead><tbody>{lines.map((l, i) => <tr key={i}><td>{l.account}</td><td>{l.debit ? fcfa(l.debit) : ''}</td><td>{l.credit ? fcfa(l.credit) : ''}</td></tr>)}</tbody></table>}
       <footer className="one-ledger-form-footer"><span>{msg}</span><button className="one-ledger-button one-ledger-primary" type="submit" disabled={busy}>{L('Enregistrer')}</button></footer>
     </form>

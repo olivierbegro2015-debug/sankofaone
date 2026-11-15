@@ -2,6 +2,7 @@
 // suivi en 16 étapes, contrôle juridique par l'agence, frais selon la convention, tableau de bord et exports.
 // Reached only through agencyDeskApi (desk accounts) and adminDeskApi (global Legalis Africa admins). Every
 // permission and scope check is done here, on rows reloaded from the database, never from the browser.
+import { visibleDuplicates } from './duplicates';
 import type { DeskCtx } from '../stateDesk.server';
 import type { AgencyDesk } from '../agencyDesk.server';
 import type { Business, RecordItem } from '../types';
@@ -215,6 +216,8 @@ const pickInput = (b: Row): CensusInput => ({
   revenueBand: b.revenueBand || undefined, hasRccm: b.hasRccm, hasDfe: b.hasDfe, otherProof: b.otherProof, needsLicense: b.needsLicense, need: b.need, infoGiven: b.infoGiven, mandate: b.mandate, mandateReference: b.mandateReference,
 });
 
+/** Doublons possibles : détails seulement dans le périmètre de l'agent ; ailleurs, un seul signal sans nom, référence ni statut. */
+
 async function createCensus(ctx: DeskCtx, desk: AgencyDesk, m: Member, body: Row, opts: { importId?: string; people?: Awaited<ReturnType<typeof membersOf>> } = {}) {
   const { db, q, actor } = ctx;
   const fail: DeskCtx['fail'] = ctx.fail;
@@ -239,10 +242,10 @@ async function createCensus(ctx: DeskCtx, desk: AgencyDesk, m: Member, body: Row
   if (!place.regionId && !place.siteId && campaign?.parentId) place = placeFromUnit(await loadUnit(ctx, desk.applicationId, campaign.parentId));
   const keys = { phoneKey: phoneKey(v.phone), nameKey: nameKey(v), communeKey: textKey(v.commune) };
   const filters = [keys.communeKey ? `commune_key.eq.${keys.communeKey.replace(/[^a-z0-9 ]/g, '')}` : '', keys.phoneKey ? `phone_key.eq.${keys.phoneKey}` : ''].filter(Boolean).join(',');
-  const pool = filters ? await q(db.from('desk_census').select('id, reference, first_name, last_name, usual_name, commune, status, phone_key, name_key, commune_key, duplicate_of').eq('application_id', desk.applicationId).or(filters).limit(500)) as Row[] : [];
+  const pool = filters ? await q(db.from('desk_census').select('id, reference, first_name, last_name, usual_name, commune, status, phone_key, name_key, commune_key, duplicate_of, agent_user_id, site_id, region_id').eq('application_id', desk.applicationId).or(filters).limit(500)) as Row[] : [];
   const suspects = pool.filter(p => !p.duplicate_of && duplicateReasons(keys, { phoneKey: p.phone_key, nameKey: p.name_key || nameKey({ firstName: p.first_name, lastName: p.last_name, usualName: p.usual_name }), communeKey: p.commune_key }).length);
-  const candidates = suspects.slice(0, 10).map(p => ({ id: p.id, reference: p.reference, name: displayName(p), commune: p.commune, status: p.status, reasons: duplicateReasons(keys, { phoneKey: p.phone_key, nameKey: p.name_key || nameKey({ firstName: p.first_name, lastName: p.last_name, usualName: p.usual_name }), communeKey: p.commune_key }) }));
-  if (candidates.length && body.confirmNotDuplicate !== true) return { created: null, duplicates: candidates, replayed: false };
+  const candidates = suspects.slice(0, 10).map(p => ({ id: p.id, reference: p.reference, name: displayName(p), commune: p.commune, status: p.status, reasons: duplicateReasons(keys, { phoneKey: p.phone_key, nameKey: p.name_key || nameKey({ firstName: p.first_name, lastName: p.last_name, usualName: p.usual_name }), communeKey: p.commune_key }), visible: inMyScope(m, p) }));
+  if (candidates.length && body.confirmNotDuplicate !== true) return { created: null, duplicates: visibleDuplicates(candidates), replayed: false };
   const pack = countryPack(desk.country);
   const at = now();
   const insert = {

@@ -5,7 +5,7 @@ import { COMPANY } from '@/one/legal';
 import { countryName } from '@/one/countries';
 import { request } from '@/one/api';
 import { L } from '@/one/appI18n';
-import { AGENCY_PROFESSIONS, PARTNER_STEPS, PROFESSION_LABELS, REGISTRATION_HINT, partnerDraftErrors, type PartnerDraft } from '@/one/partnerProfessions';
+import { AGENCY_PROFESSIONS, PARTNER_STEPS, deskAgency, PROFESSION_LABELS, REGISTRATION_HINT, partnerDraftErrors, type PartnerDraft } from '@/one/partnerProfessions';
 import { PublicShell, usePublicCountry, useSignedIn } from '@/one/v5/PublicShell';
 import { CountrySearchSelect } from '@/one/CountrySearchSelect';
 import { clearRememberedNext } from '@/one/nextPath';
@@ -36,17 +36,22 @@ const PROFILES = [
   { key: 'agence_voyage', icon: Plane, role: 'Billets pour les missions', text: 'Reçois les demandes de billets d’avion des entreprises de ton pays, envoie ton devis et indique la référence du billet émis.' },
   { key: 'fenacci', icon: Users, role: 'Organisation des acteurs du commerce', text: 'Accompagne les commerçants membres de la FENACCI vers la formalisation et la gestion de leur entreprise.' },
   { key: 'ucci', icon: Users, role: 'Union des commerçants', text: 'Accompagne les commerçants membres de l’UCCI vers la formalisation et la gestion de leur entreprise.' },
+  { key: 'gude_pme', icon: Landmark, role: 'Guichet numérique', text: 'Formalise et préformalise les entrepreneurs et le secteur informel avec le guichet numérique Sankofa One.' },
+  { key: 'agence_pme', icon: Landmark, role: 'Guichet numérique', text: 'Agence de formalisation ou de développement des PME : formalise et préformalise les entrepreneurs avec le guichet numérique de ton pays.' },
   { key: 'administration', icon: Landmark, role: 'Guichet numérique de l’État', text: 'Offre aux habitants de ton pays la création d’entreprise en ligne : Sankofa One reçoit les dossiers, ton administration les valide et délivre les documents officiels.' },
 ] as const;
 
-/** Compact presentation: three families, one line per profession (full description kept as a tooltip). */
-const FAMILIES = [
-  { title: 'Droit et actes', keys: ['notaire', 'avocat', 'conseiller_juridique', 'commissaire_justice'] },
-  { title: 'Chiffres et gestion', keys: ['expert_comptable', 'cabinet_gestion', 'courtier_assurance', 'banque'] },
-  { title: 'Commerce et services', keys: ['marketplace', 'agence_voyage', 'fenacci', 'ucci'] },
-  { title: 'États et administrations', keys: ['administration'] },
-] as const;
-const SHORT: Partial<Record<string, string>> = { fenacci: 'FENACCI', ucci: 'UCCI', administration: 'Administration publique' };
+/** V6.2 : partner categories (cahier V6.1). The formalization agency shown depends on the country (GUDE-PME in Côte d'Ivoire only). */
+const familiesFor = (country: string): { title: string; keys: string[] }[] => [
+  // FENACCI and UCCI are Ivorian organisations: listed on the Côte d'Ivoire page only.
+  { title: 'Institutionnel', keys: country.toUpperCase() === 'CI' ? ['administration', 'fenacci', 'ucci'] : ['administration'] },
+  { title: 'Formalisation', keys: [deskAgency(country)] },
+  { title: 'Juridique', keys: ['notaire', 'avocat', 'conseiller_juridique', 'commissaire_justice'] },
+  { title: 'Comptable', keys: ['expert_comptable', 'cabinet_gestion'] },
+  { title: 'Financier', keys: ['banque', 'courtier_assurance'] },
+  { title: 'Commercial', keys: ['marketplace', 'agence_voyage'] },
+];
+const SHORT: Partial<Record<string, string>> = { fenacci: 'FENACCI', ucci: 'UCCI', gude_pme: 'GUDE-PME', administration: 'Administration publique' };
 
 const BENEFITS = [
   'Des dossiers clients préparés et vérifiés avant de t’arriver',
@@ -167,7 +172,7 @@ function Partners() {
 
         : step === 1 ? <>
           <p className="c5-note">{L('Choisis ta profession.')}</p>
-          <div className="pg-opts">{AGENCY_PROFESSIONS.includes(d.profession) && <button type="button" className="c5-opt" aria-pressed><Landmark size={20} /><span>{L(PROFESSION_LABELS[d.profession]!)}<small>{L('Guichet numérique')}</small></span></button>}{PROFILES.map(p => <button key={p.key} type="button" className="c5-opt" aria-pressed={d.profession === p.key} onClick={() => { setD(x => ({ ...x, profession: p.key })); setErrors([]); }}><p.icon size={20} /><span>{L(PROFESSION_LABELS[p.key]!)}<small>{L(p.role)}</small></span></button>)}</div>
+          <div className="pg-opts">{AGENCY_PROFESSIONS.includes(d.profession) && <button type="button" className="c5-opt" aria-pressed><Landmark size={20} /><span>{L(PROFESSION_LABELS[d.profession]!)}<small>{L('Guichet numérique')}</small></span></button>}{PROFILES.filter(p => !AGENCY_PROFESSIONS.includes(p.key)).map(p => <button key={p.key} type="button" className="c5-opt" aria-pressed={d.profession === p.key} onClick={() => { setD(x => ({ ...x, profession: p.key })); setErrors([]); }}><p.icon size={20} /><span>{L(PROFESSION_LABELS[p.key]!)}<small>{L(p.role)}</small></span></button>)}</div>
           <Errors list={errors} />
           <div className="c5-actions"><button className="c5-btn" onClick={() => next('profession')}>{L('Continuer')} →</button></div>
         </>
@@ -221,11 +226,11 @@ function Partners() {
 
     {!agencyFlow && <>
     <h2 className="c5-section-title">{L('Les professionnels que nous accueillons')}</h2>
-    <div className="pg-families">{FAMILIES.map(f => <section key={f.title} className="pg-family" aria-labelledby={`pg-f-${f.keys[0]}`}>
+    <div className="pg-families">{familiesFor(country).map(f => <section key={f.title} className="pg-family" aria-labelledby={`pg-f-${f.keys[0]}`}>
       <h3 id={`pg-f-${f.keys[0]}`}>{L(f.title)}</h3>
       <ul>{f.keys.map(k => { const p = PROFILES.find(x => x.key === k)!; return <li key={k} title={L(p.text)}>
         <span className="pg-ico" aria-hidden><p.icon size={17} /></span>
-        <span className="pg-txt"><strong>{SHORT[k] ?? L(PROFESSION_LABELS[k]!)}</strong><small>{L(p.role)}</small></span>
+        <span className="pg-txt"><strong>{SHORT[k] ?? L(PROFESSION_LABELS[k]!)}</strong><small>{AGENCY_PROFESSIONS.includes(k) ? <a href={`/guichet-numerique?pays=${country.toLowerCase()}`}>{L(p.role)} →</a> : L(p.role)}</small></span>
       </li>; })}</ul>
     </section>)}</div>
 

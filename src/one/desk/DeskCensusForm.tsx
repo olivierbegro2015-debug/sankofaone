@@ -124,7 +124,7 @@ export function DeskCensusForm({ country, organization, agentName, campaigns, on
       {proposal && <p className="gd-ok"><Check size={16} />{L('Orientation proposée')} : {L(proposal.label)} → {L(proposal.path)}</p>}
       {dups.length > 0 && <section className="c5-panel" role="alert" style={{ display: 'grid', gap: 10 }}>
         <h2 className="c5-panel-title">{L('Cette personne est peut-être déjà recensée')}</h2>
-        <ul className="gd-list">{dups.map(d => <li key={d.id} className="gd-item"><div><strong>{d.reference} · {d.name}</strong><small>{d.commune} · {L(flowLabel(d.status))} · {d.reasons.map(r => L(r === 'PHONE' ? 'même téléphone' : 'nom proche, même commune')).join(', ')}</small></div><button type="button" className="c5-btn secondary small" onClick={() => onOpen(d.id)}>{L('Ouvrir')}</button></li>)}</ul>
+        <ul className="gd-list">{dups.map(d => d.hidden ? <li key="hidden" className="gd-item"><div><strong>{L('Doublon possible hors de ton périmètre')}</strong><small>{L('Vois avec ton superviseur avant d’enregistrer.')}</small></div></li> : <li key={d.id} className="gd-item"><div><strong>{d.reference} · {d.name}</strong><small>{d.commune} · {L(flowLabel(d.status))} · {d.reasons.map(r => L(r === 'PHONE' ? 'même téléphone' : 'nom proche, même commune')).join(', ')}</small></div><button type="button" className="c5-btn secondary small" onClick={() => onOpen(d.id)}>{L('Ouvrir')}</button></li>)}</ul>
         <div className="c5-actions"><button type="button" className="c5-btn" disabled={busy} onClick={() => void save(true)}>{L('Ce n’est pas la même personne : enregistrer')}</button></div>
       </section>}
       {error && <p role="alert" className="gd-error">{error}</p>}

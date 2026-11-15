@@ -205,9 +205,11 @@ export default function OneApp() {
   useEffect(() => { if (!session) return; const n = takeRememberedNext(); if (n && location.pathname === '/') location.href = n; }, [session]);
   useEffect(() => { if (session) void request<NotificationItem[]>('/v2/notifications').then(setNotes).catch(() => {}); }, [session]);
   useEffect(() => { if (session?.isAdmin) void loadAdminView().catch(() => {}); }, [session?.isAdmin]);
+  const [notesFailed, setNotesFailed] = useState(false);
+  const reloadNotes = () => request<NotificationItem[]>('/v2/notifications').then(n => { setNotesFailed(false); setNotes(n); }).catch(() => setNotesFailed(true));
   useEffect(() => {
     if (!notifications || !session) return;
-    void request<NotificationItem[]>('/v2/notifications').then(setNotes).catch(() => {});
+    void reloadNotes();
     void request('/v2/notifications', { method: 'POST' }).then(() => setNotes(current => current.map(n => ({ ...n, readAt: n.readAt ?? new Date().toISOString() })))).catch(() => {});
   }, [notifications, session]);
   const go = (next: Space, nextKind?: ResourceKind) => {
@@ -291,7 +293,7 @@ export default function OneApp() {
     ], panel: [L('Accompagnement Legalis Africa'), L('On t’aide à préparer ta demande. Aucun crédit n’est promis, et rien n’est envoyé à une banque sans ton accord.')] },
   };
   const businessSelect = session.businesses.length > 0 && <label className="c5-field c5-biz">{L('Mon entreprise')}<select value={activeId} onChange={e => { setActiveId(e.target.value); setNotifications(false); }}>{session.businesses.map(b => <option value={b.id} key={b.id}>{b.name}</option>)}</select></label>;
-  const notificationPanel = notifications && <section className="c5-panel c5-notes" aria-label={L("Notifications")}><div className="c5-panel-head"><h2 className="c5-panel-title">{L("Notifications")}</h2><button className="c5-iconbtn" aria-label={L("Fermer les notifications")} onClick={() => setNotifications(false)}><X size={17} /></button></div><div className="c5-rows">{notes.slice(0, 5).map(n => <div key={n.id} className="c5-row"><span>{n.title}<small>{n.body} · {date(n.createdAt)}</small></span></div>)}{tasks.slice(0, 5).map(r => <button key={r.id} className="c5-row c5-row-btn" onClick={() => go(spaceForKind[r.kind], r.kind)}><span>{r.title}<small>{L(STATUS_LABELS[r.status] ?? String(r.status)) || r.status} · {date(r.updatedAt)}</small></span><ChevronRight size={16} /></button>)}{!notes.length && !tasks.length && <p className="c5-note">{L("Aucune action en attente pour cette entreprise.")}</p>}</div></section>;
+  const notificationPanel = notifications && <section className="c5-panel c5-notes" aria-label={L("Notifications")}><div className="c5-panel-head"><h2 className="c5-panel-title">{L("Notifications")}</h2><button className="c5-iconbtn" aria-label={L("Fermer les notifications")} onClick={() => setNotifications(false)}><X size={17} /></button></div><div className="c5-rows">{notesFailed && <p className="one-r-error" role="alert">{L('Les notifications n’ont pas pu être chargées.')} <button type="button" className="c5-btn secondary small" onClick={() => void reloadNotes()}>{L('Réessayer')}</button></p>}{notes.slice(0, 5).map(n => <div key={n.id} className="c5-row"><span>{n.title}<small>{n.body} · {date(n.createdAt)}</small></span></div>)}{tasks.slice(0, 5).map(r => <button key={r.id} className="c5-row c5-row-btn" onClick={() => go(spaceForKind[r.kind], r.kind)}><span>{r.title}<small>{L(STATUS_LABELS[r.status] ?? String(r.status)) || r.status} · {date(r.updatedAt)}</small></span><ChevronRight size={16} /></button>)}{!notes.length && !tasks.length && <p className="c5-note">{L("Aucune action en attente pour cette entreprise.")}</p>}</div></section>;
   const openAction = (a: NextAction) => { go(a.target); if (a.tool) setTimeout(() => openTool(a.tool!), 0); };
 
   // Desk accounts (agency head and agents) see only the desk; the server refuses every other space anyway.

@@ -1,3 +1,26 @@
+## 15 novembre (nuit) — V6.2 corrections (plan approuvé)
+P0 :
+- [x] Second code : refus si la vérification échoue
+- [x] Guichet : doublons hors périmètre sans détails
+- [x] Données réservées aux admins globaux avec second code
+P1 :
+- [x] Alertes WhatsApp vérifiées par entreprise
+- [x] WhatsApp : un seul traitement + file des réponses
+- [x] Parrainage rattaché à une entreprise
+- [x] Djeli : sources, pays, analyse de contrat
+- [x] TVA par pays, soldes cumulés, rappels « à confirmer »
+- [x] CGV : bail et formalisation
+- [x] Listes admin : pages ou « résultats incomplets »
+- [x] Annuaire chargé par le serveur
+P2 :
+- [x] Paiements : prise en charge par entreprise, relance non bloquée
+- [x] Onglets admin et QR chargés à la demande
+- [x] Erreurs silencieuses visibles
+- [x] Voix : délai et message
+- [x] Applis : seule www.sankofaone.com
+- [x] Devenir partenaire : catégories + agences visibles (6 catégories : « technologique » attend ton accord, aucune profession n’existe encore)
+Questions ouvertes : « Dépôt automatique » au niveau Information ; consentement explicite des alertes WhatsApp.
+
 ## 15 novembre (soir) — Guichet numérique V6.1 (cahier GUDE-PME, aussi pour les autres pays)
 Étape 1 (P0) :
 - [x] Organisation (régions, sites, campagnes) et 9 rôles avec périmètres vérifiés côté serveur

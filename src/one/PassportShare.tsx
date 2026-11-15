@@ -19,7 +19,8 @@ export function PassportShare({ businessId }: { businessId: string }) {
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
   const base = `/v2/businesses/${businessId}/passports`;
-  const load = () => request<Link[]>(base).then(setLinks).catch(() => {});
+  const [loadFailed, setLoadFailed] = useState(false);
+  const load = () => request<Link[]>(base).then(l => { setLoadFailed(false); setLinks(l); }).catch(() => setLoadFailed(true));
   useEffect(() => { if (open) void load(); }, [open, businessId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function create() {
@@ -54,6 +55,7 @@ export function PassportShare({ businessId }: { businessId: string }) {
       <a className="c5-btn secondary small" href={`https://wa.me/?text=${encodeURIComponent(`${L('Voici le passeport de mon entreprise sur Sankofa One')} : ${url}`)}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>
     </div>}
     {error && <p className="one-r-error" role="alert">{error}</p>}
+    {loadFailed && <p className="one-r-error" role="alert">{L('Tes liens de partage n’ont pas pu être chargés.')} <button type="button" className="c5-btn secondary small" onClick={() => void load()}>{L('Réessayer')}</button></p>}
     {links.length > 0 && <ul className="c5-passport-list">{links.map(l => { const st = passportState(l); return <li key={l.id}>
       <span><strong>{l.recipient}</strong><small>{st === 'ACTIVE' ? `${L('Jusqu’au')} ${date(l.expiresAt)}` : L(st === 'REVOKED' ? 'Arrêté' : 'Expiré')} · {l.viewCount} {L('vue(s)')}</small></span>
       {st === 'ACTIVE' && <button type="button" className="c5-btn secondary small" onClick={() => void revoke(l.id)} disabled={busy}>{L('Arrêter')}</button>}

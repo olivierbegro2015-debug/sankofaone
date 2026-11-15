@@ -32,10 +32,14 @@ export const PAY_MODES: { value: PayMode; label: string }[] = [
 ];
 
 /** Turn a plain "I sold / I paid X" into balanced SYSCOHADA lines. amountTTC is the amount actually paid or received. */
-export function quickLines(kind: QuickKind, amountTTC: number, pay: PayMode, withVat: boolean, label: string): LedgerLine[] {
+/** Pays où la TVA automatique est vérifiée (taux normal). Ailleurs : taux à confirmer, aucune TVA calculée automatiquement. */
+export const AUTO_VAT_COUNTRIES = ['CI'] as const;
+export const autoVat = (country: string) => (AUTO_VAT_COUNTRIES as readonly string[]).includes(country.toUpperCase());
+
+export function quickLines(kind: QuickKind, amountTTC: number, pay: PayMode, withVat: boolean, label: string, country: string): LedgerLine[] {
   const op = QUICK_OPERATIONS.find(o => o.kind === kind);
   if (!op || !Number.isSafeInteger(amountTTC) || amountTTC <= 0) return [];
-  const vat = op.vat && withVat ? Math.round(amountTTC - amountTTC / (1 + VAT_RATE_CI)) : 0;
+  const vat = op.vat && withVat && autoVat(country) ? Math.round(amountTTC - amountTTC / (1 + VAT_RATE_CI)) : 0;
   const ht = amountTTC - vat;
   const counter = pay === 'CREDIT' ? (op.income ? '411' : kind === 'SALARY' ? '421' : '401') : pay;
   const l = (account: string, debit: number, credit: number): LedgerLine => ({ account, label, debit, credit });
@@ -61,12 +65,16 @@ export function statements(entries: LedgerEntry[], from?: string, to?: string): 
   const group = (cls: string, sign: 1 | -1) => [...bal].filter(([a]) => a.startsWith(cls)).map(([account, v]) => ({ account, label: ACCOUNTS[account] ?? ACCOUNTS[account.slice(0, 3)] ?? `Compte ${account}`, amount: sign * v })).filter(x => x.amount !== 0).sort((a, b) => b.amount - a.amount);
   const income = sum(a => a.startsWith('7'), -1), expenses = sum(a => a.startsWith('6'), 1);
   const vatCollected = sum(a => a.startsWith('443'), -1), vatDeductible = sum(a => a.startsWith('445'), 1);
+  // Positions du bilan (trésorerie, créances, dettes, capital) : cumul jusqu'à la date de fin, soldes d'ouverture compris.
+  const closing = new Map<string, number>();
+  for (const e of entries) if (!to || e.date <= to) for (const line of e.lines) closing.set(line.account, (closing.get(line.account) ?? 0) + line.debit - line.credit);
+  const position = (pred: (a: string) => boolean, sign: 1 | -1) => [...closing].filter(([a]) => pred(a)).reduce((t, [, v]) => t + sign * v, 0);
   return {
     income, expenses, result: income - expenses,
     incomeByAccount: group('7', -1), expensesByAccount: group('6', 1),
     vatCollected, vatDeductible, vatDue: vatCollected - vatDeductible,
-    treasury: sum(a => a.startsWith('5'), 1), receivables: sum(a => a.startsWith('41'), 1),
-    payables: sum(a => a.startsWith('40') || a.startsWith('42'), -1), capital: sum(a => a.startsWith('10'), -1),
+    treasury: position(a => a.startsWith('5'), 1), receivables: position(a => a.startsWith('41'), 1),
+    payables: position(a => a.startsWith('40') || a.startsWith('42'), -1), capital: position(a => a.startsWith('10'), -1),
     entries: kept.length,
   };
 }

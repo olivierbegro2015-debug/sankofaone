@@ -1,6 +1,5 @@
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
-import QRCode from 'qrcode';
 import { BadgeCheck, Phone } from 'lucide-react';
 import { getPublicBusiness } from '@/one/directory.functions';
 import { countryName } from '@/one/countries';
@@ -26,7 +25,8 @@ export const Route = createFileRoute('/entreprise/$id')({
 function Profile() {
   const b = Route.useLoaderData();
   const [qr, setQr] = useState('');
-  useEffect(() => { QRCode.toDataURL(window.location.href, { margin: 1, width: 220 }).then(setQr); }, []);
+  // QR library loaded after the page is shown, only in the browser.
+  useEffect(() => { void import('qrcode').then(m => m.default.toDataURL(window.location.href, { margin: 1, width: 220 })).then(setQr).catch(() => {}); }, []);
   return <PublicShell>
     <section className="pg-hero">
       <p className="c5-eyebrow">{b.legalForm} · {b.city}, {countryName(b.country)}</p>

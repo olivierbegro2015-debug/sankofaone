@@ -53,7 +53,12 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
   }
   if (parts[1] === 'partners' && method === 'GET') {
     if (!scope.global) fail(403, 'FORBIDDEN', 'Réservé aux administrateurs globaux.');
-    const rows = await q(db.from('partner_applications').select('*').order('created_at', { ascending: false }).limit(200)) as Row[];
+    // Pending applications are always all listed (bounded), then the latest reviewed ones: a waiting application is never hidden by the cap.
+    const [pending, reviewed] = await Promise.all([
+      q(db.from('partner_applications').select('*').eq('status', 'PENDING').order('created_at', { ascending: false }).limit(1000)) as Promise<Row[]>,
+      q(db.from('partner_applications').select('*').neq('status', 'PENDING').order('created_at', { ascending: false }).limit(200)) as Promise<Row[]>,
+    ]);
+    const rows = [...pending, ...reviewed];
     const ids = rows.map(r => r.user_id as string);
     const [profiles, contracts] = ids.length ? await Promise.all([
       q(db.from('profiles').select('id, name, email').in('id', ids)) as Promise<Row[]>,
@@ -192,7 +197,9 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
     const report = funnelReport({ events, businesses, formalizations, payments, memberships, followups });
     const prechecks = await q(inIds(db.from('precheck_runs').select('record_id, state, created_at').limit(50000), 'business_id', scopedIds)) as any[];
     const { v53Kpis } = await import('./v53/kpis');
-    return { ...report, v53: v53Kpis({ events, prechecks, followups }) };
+    // Capped reads: the report says when figures are incomplete instead of silently undercounting.
+    const truncated = [events, payments, prechecks].some(rows => rows.length >= 50000);
+    return { ...report, v53: v53Kpis({ events, prechecks, followups }), truncated };
   };
   const loadMatrix = async () => {
     const { whatsappConfigured } = await import('./whatsapp.server');

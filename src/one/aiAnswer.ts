@@ -34,7 +34,8 @@ export function finalizeAnswer(raw: string, route: Route, provided: LegalSource[
     return `[S${order.indexOf(i) + 1}]`;
   }).replace(/ +([.,;:])/g, '$1');
   const used = order.map(i => provided[i]!);
-  const sources = (used.length ? used : route.needsSources ? provided : []).map(s => ({ id: s.id, title: s.title, authority: s.authority, url: s.url, checkedOn: s.checkedOn, status: s.status }));
+  // Only sources the model actually cited are shown: never attached by default (an uncited answer is marked « à vérifier »).
+  const sources = used.map(s => ({ id: s.id, title: s.title, authority: s.authority, url: s.url, checkedOn: s.checkedOn, status: s.status }));
   const uncertainty = route.needsSources && !sources.some(s => sourceById(s.id)?.official);
   const notice = uncertainty ? UNCERTAINTY_NOTICE : sources.some(s => s.status === 'TO_CONFIRM') ? TO_CONFIRM_NOTICE : null;
   return { text: text || '…', sources, uncertainty, redactions, notice };

@@ -61,5 +61,12 @@ export async function processPendingDeliveries(db: Db, opts: { limit?: number; b
     if (Date.now() > deadline) break;
     try { await processRow(db, row); processed++; } catch { failed++; }
   }
+  // Réponses en échec dont le délai est passé (file durable) : relancées dans le même temps imparti.
+  if (Date.now() < deadline) {
+    try {
+      const [{ processDueReplies }, { sendWhatsAppText }] = await Promise.all([import('./whatsappReplies.server'), import('./whatsapp.server')]);
+      await processDueReplies(db, sendWhatsAppText, 3);
+    } catch { console.error('whatsapp reply catch-up failed'); }
+  }
   return { processed, failed };
 }

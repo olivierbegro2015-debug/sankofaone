@@ -1,6 +1,7 @@
 // Browser-safe, deterministic dashboard insights (maquettes tableau de bord, Fiscalis 360, My Business).
 // The readiness score is an internal indicator, never an official compliance certification.
 import type { DocumentItem, LedgerEntry, RecordItem } from './types';
+import { deadlineToConfirm } from './fiscal';
 
 export const INSIGHTS_VERSION = 'SANKOFA-INSIGHTS-2026-1';
 const OPEN = (s: string) => !['CLOSED', 'WON', 'LOST', 'REVOKED'].includes(s);
@@ -15,7 +16,7 @@ export function deadlines(records: RecordItem[], now = new Date()): Deadline[] {
     .map(r => {
       const due = String(r.data['dueDate']).slice(0, 10);
       const daysLeft = Math.round((Date.parse(due) - Date.parse(today)) / 86_400_000);
-      return { id: r.id, title: r.title, dueDate: due, status: r.status, overdue: daysLeft < 0, daysLeft };
+      return { id: r.id, title: deadlineToConfirm(r.data) ? `${r.title} — à confirmer` : r.title, dueDate: due, status: r.status, overdue: daysLeft < 0, daysLeft };
     })
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
 }

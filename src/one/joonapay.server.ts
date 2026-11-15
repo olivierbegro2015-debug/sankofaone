@@ -99,12 +99,19 @@ export async function reconcilePendingPayments(db: Db, fetcher: typeof fetch = f
   const cfg = joonapayConfig();
   if (!cfg) return null;
   const { data, error } = await db.from('payments').select('transaction_id, provider_payload, created_at').eq('status', 'PENDING')
-    .gte('created_at', new Date(nowMs - 7 * 864e5).toISOString()).lte('created_at', new Date(nowMs - 10 * 60_000).toISOString()).order('created_at', { ascending: true }).limit(50);
+    .gte('created_at', new Date(nowMs - 7 * 864e5).toISOString()).lte('created_at', new Date(nowMs - 10 * 60_000).toISOString()).order('created_at', { ascending: true }).limit(500);
   if (error) throw new Error(error.message);
   const out = { checked: 0, paid: 0, failed: 0, stillPending: 0, withoutReference: 0, errors: 0 };
-  for (const row of (data ?? []) as { provider_payload?: { joonapay_uuid?: string } | null }[]) {
+  // V6.2 : les paiements sans référence JoonaPay sont comptés à part et ne prennent plus la place des autres ;
+  // au-delà de 50 à revérifier, la fenêtre tourne à chaque passage pour que chacun soit revérifié à son tour.
+  const rows = (data ?? []) as { provider_payload?: { joonapay_uuid?: string } | null }[];
+  const usable = rows.filter(r => { const u = r.provider_payload?.joonapay_uuid; return Boolean(u && /^[0-9a-f-]{36}$/i.test(u)); });
+  out.withoutReference = rows.length - usable.length;
+  const start = usable.length > 50 ? (Math.floor(nowMs / 600_000) * 50) % usable.length : 0;
+  const batch = usable.length > 50 ? [...usable.slice(start), ...usable.slice(0, start)].slice(0, 50) : usable;
+  for (const row of batch) {
     const uuid = row.provider_payload?.joonapay_uuid;
-    if (!uuid || !/^[0-9a-f-]{36}$/i.test(uuid)) { out.withoutReference++; continue; }
+    if (!uuid) continue;
     out.checked++;
     const r = await applyJoonapayPayment(db, cfg, uuid, fetcher);
     if (r === 'PAID') out.paid++; else if (r === 'FAILED') out.failed++; else if (r === 'PENDING' || r === 'IGNORED') out.stillPending++; else out.errors++;

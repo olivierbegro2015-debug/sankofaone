@@ -42,7 +42,10 @@ export function Subscriptions({ country = 'CI', businessId }: { country?: string
   const local = currency !== 'XOF' && currency !== 'XAF';
   const [state, setState] = useState<SubscriptionState | null>(null);
   // Abonnement de l'entreprise active uniquement, lu sur le serveur (source de vérité).
-  useEffect(() => { void request<SubscriptionState>(`/v2/businesses/${businessId}/subscription`).then(r => { setState(r); setHistory(r.history.map(h => ({ product: h.product, status: h.status, created_at: h.createdAt }))); }).catch(() => {}); }, [businessId]);
+  // Lecture échouée : on le dit (au lieu de laisser croire qu'il n'y a pas d'abonnement) et on propose de réessayer.
+  const [loadFailed, setLoadFailed] = useState(false);
+  const loadState = () => request<SubscriptionState>(`/v2/businesses/${businessId}/subscription`).then(r => { setLoadFailed(false); setState(r); setHistory(r.history.map(h => ({ product: h.product, status: h.status, created_at: h.createdAt }))); }).catch(() => setLoadFailed(true));
+  useEffect(() => { void loadState(); }, [businessId]); // eslint-disable-line react-hooks/exhaustive-deps
   const active = state?.plan ? history.find(p => p.status === 'PAID' && p.product === state.plan && Date.now() - new Date(p.created_at).getTime() < SUBSCRIPTION_DAYS * 864e5) : undefined;
   const until = state?.expiresAt ? new Date(state.expiresAt).toLocaleDateString(appLocale()) : '';
 
@@ -56,6 +59,7 @@ export function Subscriptions({ country = 'CI', businessId }: { country?: string
 
   return <section className="one-plans" id="abonnement" aria-labelledby="plans-title">
     <h2 id="plans-title">{L("Mon abonnement")}</h2>
+    {loadFailed && <p className="one-r-error" role="alert">{L('Ton abonnement n’a pas pu être chargé.')} <button type="button" className="c5-btn secondary small" onClick={() => void loadState()}>{L('Réessayer')}</button></p>}
     <p>{active ? `${L('Abonnement')} ${active.product} ${L('actif jusqu’au')} ${until}.` : L("Choisis ton offre. Paiement par Mobile Money ou carte, sans engagement, renouvelable chaque mois.")}</p>
     <p className="one-plans-note">{L('Ton abonnement s’ouvre dès que tu as payé.')} {L('TVA')} : {SANKOFA_VAT_RATE * 100} %.{local ? ` ${L('Tu paies en FCFA. Le prix dans ta monnaie est approximatif.')}` : ''}</p>
     <div className="one-plans-grid">{PLANS.map(p => <article key={p.id} className={active?.product === p.id ? 'on' : ''}>
