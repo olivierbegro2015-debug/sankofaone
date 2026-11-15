@@ -4,15 +4,19 @@ import '@/one/v5/plainTerms';
 import type { ReactNode } from 'react';
 import { ArrowRight, Award, Trophy, BadgeCheck, Building2, Check, Globe2, IdCard, Layers, LineChart, Monitor, PenLine, Rocket, Route, ShieldCheck, Smartphone, Store, Target, TrendingUp, Users, MessageCircle } from 'lucide-react';
 import heroImage from '@/assets/v5-hero-entrepreneure.webp';
+import heroImageLite from '@/assets/v5-hero-entrepreneure-lite.webp';
 import { useDataSaver } from '../dataSaver';
 
 // Per-country hero portraits (src/assets/heroes/hero-<code>.webp); Côte d'Ivoire keeps the original image.
+// Data saver keeps the photo but uses the small copies in src/assets/heroes-lite (≈20 KB instead of ≈120 KB).
 const COUNTRY_HEROES = import.meta.glob('@/assets/heroes/hero-*.webp', { eager: true, import: 'default' }) as Record<string, string>;
-export function heroImageFor(country?: string): string {
+const COUNTRY_HEROES_LITE = import.meta.glob('@/assets/heroes-lite/hero-*.webp', { eager: true, import: 'default' }) as Record<string, string>;
+export function heroImageFor(country?: string, lite = false): string {
   const code = (country ?? '').toLowerCase();
-  if (!code || code === 'ci') return heroImage;
-  const hit = Object.entries(COUNTRY_HEROES).find(([path]) => path.endsWith(`/hero-${code}.webp`));
-  return hit ? hit[1] : heroImage;
+  const fallback = lite ? heroImageLite : heroImage;
+  if (!code || code === 'ci') return fallback;
+  const hit = Object.entries(lite ? COUNTRY_HEROES_LITE : COUNTRY_HEROES).find(([path]) => path.endsWith(`/hero-${code}.webp`));
+  return hit ? hit[1] : fallback;
 }
 import { L } from '../appI18n';
 import './homeStrings';
@@ -53,9 +57,9 @@ export function JourneyPath({ current, country }: { current?: number | undefined
 
 /** Photo hero of the V3.1 model. */
 export function HeroV31({ eyebrow, title, tagline, actions, country }: { eyebrow?: string; title: ReactNode; tagline: string; actions: ReactNode; country?: string | undefined }) {
-  const lite = useDataSaver(); // data saver: no large photo (≈120 KB)
+  const lite = useDataSaver(); // data saver: small photo (≈20 KB) instead of the large one (≈120 KB)
   return <section className="v31-hero" aria-label={L('Présentation')}>
-    {!lite && <img className="v31-hero-img" src={heroImageFor(country)} alt="" width={1280} height={720} fetchPriority="high" decoding="async" />}
+    <img className="v31-hero-img" src={heroImageFor(country, lite)} alt="" width={1280} height={720} fetchPriority="high" decoding="async" />
     <div className="v31-hero-copy">
       {eyebrow && <p className="v31-hero-eyebrow">{eyebrow}</p>}
       <h1>{title}</h1>
