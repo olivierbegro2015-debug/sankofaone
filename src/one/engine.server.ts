@@ -1300,7 +1300,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
           let url;
           try { url = new URL(source); } catch { fail(400, 'INVALID_SOURCE', 'Indique une source nationale HTTPS.'); }
           if (url.protocol !== 'https:') fail(400, 'INVALID_SOURCE', 'Indique une source nationale HTTPS.');
-          fields.nationalSource = source; fields.nationalValidation = true;
+          fields['nationalSource'] = source; fields['nationalValidation'] = true;
         }
         const row = await q(db.from('records').update({ status: action, data: fields, updated_at: now() }).eq('id', adminRecordId).eq('business_id', adminBusinessId).eq('status', 'IN_REVIEW').eq('revision', current.revision).select('*').maybeSingle());
         if (!row) fail(409, 'CONCURRENT_UPDATE', 'Ce dossier a changé. Actualise avant de réessayer.');
