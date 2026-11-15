@@ -42,10 +42,10 @@ export const passkeyStatus = createServerFn({ method: 'POST' })
   .handler(async ({ context }) => {
     const d = await (await import('./passkey.server')).passkeyDeps();
     const rp = rpOf(d);
-    const { data } = await d.db.from('passkey_credentials').select('id,rp_id,label,device_type,backed_up,created_at,last_used_at')
+    const { data } = await d.db.from('passkey_credentials').select('id,rp_id,credential_id,label,device_type,backed_up,created_at,last_used_at')
       .eq('user_id', context.userId).eq('status', 'active').order('created_at', { ascending: true });
     return {
-      passkeys: (data ?? []).map(p => ({ id: p.id, label: p.label, synced: p.backed_up, createdAt: p.created_at, lastUsedAt: p.last_used_at, here: rp ? p.rp_id === rp.rpID : false })),
+      passkeys: (data ?? []).map(p => ({ id: p.id, label: p.label, synced: p.backed_up, createdAt: p.created_at, lastUsedAt: p.last_used_at, credentialId: p.credential_id, thisSite: rp ? p.rp_id === rp.rpID : false })),
       siteSupported: Boolean(rp),
       max: PASSKEY_MAX_PER_USER,
     };
