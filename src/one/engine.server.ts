@@ -2221,7 +2221,7 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
     if (bytes.length > 6 * 1024 * 1024) fail(413, 'FILE_TOO_LARGE', 'Pièce trop lourde pour la lecture automatique (6 Mo maximum).');
     if (await sha(bytes) !== doc.checksum) fail(409, 'INVALID_EVIDENCE', 'L’intégrité de la pièce ne peut pas être confirmée.');
     const b64 = b64encode(bytes);
-    const { generateResponse } = await import('@lovable.dev/ai-gateway');
+    const { generateResponse, GatewayError } = await import('@lovable.dev/ai-gateway');
     const media = doc.mime_type === 'application/pdf'
       ? { type: 'input_file' as const, filename: String(doc.name).slice(0, 120), file_data: `data:application/pdf;base64,${b64}` }
       : { type: 'input_image' as const, detail: 'high' as const, image_url: `data:${doc.mime_type};base64,${b64}` };
