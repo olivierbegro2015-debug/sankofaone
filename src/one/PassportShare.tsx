@@ -73,7 +73,7 @@ export function PassportShare({ businessId, purpose = 'GENERAL' }: { businessId:
     {loadFailed && <p className="one-r-error" role="alert">{L('Tes liens de partage n’ont pas pu être chargés.')} <button type="button" className="c5-btn secondary small" onClick={() => void load()}>{L('Réessayer')}</button></p>}
     {links.length > 0 && <ul className="c5-passport-list">{links.map(l => { const st = passportState(l); return <li key={l.id}>
       <span><strong>{l.recipient}{l.recipientKind ? ` · ${L(FINANCE_RECIPIENT_LABEL[l.recipientKind])}` : ''}</strong><small>{st === 'ACTIVE' ? `${L('Jusqu’au')} ${date(l.expiresAt)}` : L(st === 'REVOKED' ? 'Arrêté' : 'Expiré')} {l.reason && l.reason !== 'FINANCING' ? ` · ${L(REASON_LABEL[l.reason])}` : ''} · {l.viewCount} {L('vue(s)')}{l.downloads ? ` · ${l.downloads} ${L('téléchargement(s)')}` : ''}</small>
-        {l.events && l.events.length > 0 && <details className="c5-passport-log"><summary>{L('Qui a ouvert, quand ?')}</summary><ul>{l.events.map((e, i) => <li key={i}>{L(e.event === 'DOWNLOAD' ? 'Téléchargé' : 'Ouvert')} · {stamp(e.at)}</li>)}</ul></details>}</span>
+        {l.events && l.events.length > 0 && <details className="c5-passport-log"><summary>{L('Quand a-t-il été ouvert ?')}</summary><ul>{l.events.map((e, i) => <li key={i}>{L(e.event === 'DOWNLOAD' ? 'Téléchargé' : 'Ouvert')} · {stamp(e.at)}</li>)}</ul></details>}</span>
       {st === 'ACTIVE' && <button type="button" className="c5-btn secondary small" onClick={() => void revoke(l.id)} disabled={busy}>{L('Arrêter')}</button>}
     </li>; })}</ul>}
   </div>;

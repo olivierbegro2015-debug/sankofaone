@@ -1,12 +1,12 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { BadgeCheck, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { useState } from 'react';
+import { BadgeCheck, Download, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { C5Head } from '@/one/v5/Shell';
 import { PublicShell } from '@/one/v5/PublicShell';
 import { L, appLocale } from '@/one/appI18n';
 import '@/one/v5/plainTerms';
-import { getBusinessPassport } from '@/one/passport.functions';
-import { PASSPORT_NOTICE } from '@/one/businessPassport';
-import { TRUST_LABEL } from '@/one/guidance';
+import { downloadBusinessPassport, getBusinessPassport } from '@/one/passport.functions';
+import { PASSPORT_NOTICE, PROOF_LABEL, REASON_LABEL } from '@/one/businessPassport';
 import { countryName } from '@/one/countries';
 
 export const Route = createFileRoute('/passeport/$token')({
@@ -38,9 +38,34 @@ function Passport() {
       {p.business.activity && <p className="c5-note">{p.business.activity}</p>}
       {p.officialId && <div className="c5-row"><span>{L('Numéro officiel (RCCM)')}{p.officialDate && <small>{L('Délivré le')} {date(p.officialDate)}</small>}</span><span className="c5-badge">{p.officialId}</span></div>}
       {p.pendingRecheck && <p className="c5-note">{L('Papier officiel lu automatiquement, en cours de vérification par l’équipe.')}</p>}
-      {p.items.length > 0 && <ul className="c5-trust-list">{p.items.map(i => <li key={i.id} className={`lvl-${i.level.toLowerCase()}`}><span>{L(i.label)}</span><span className="c5-trust-level">{L(TRUST_LABEL[i.level])}</span></li>)}</ul>}
-      <p className="c5-note" style={{ display: 'flex', gap: 6, alignItems: 'flex-start' }}><ShieldCheck size={15} /> {L('Partagé avec')} {r.recipient} · {L('jusqu’au')} {date(r.expiresAt)}</p>
+      {p.items.length > 0 && <ul className="c5-trust-list">{p.items.map(i => <li key={i.id} className={`lvl-${i.level.toLowerCase()}`}>
+        <span>{L(i.label)}<small className="c5-trust-src">{L('Source')} : {L(i.source)}{i.asOf ? ` · ${L('au')} ${date(i.asOf)}` : ''}{i.stale ? <> · <b>{L('à mettre à jour')}</b></> : null}</small></span>
+        <span className="c5-trust-level">{L(PROOF_LABEL[i.proof])}</span></li>)}</ul>}
+      {p.documents && <div><strong>{L('Documents')}</strong> <small>({L('nombre seulement, sans les fichiers')})</small>
+        {p.documents.length ? <ul className="c5-trust-list">{p.documents.map(d => <li key={d.status}><span>{L(d.label)}</span><span className="c5-trust-level">{d.count}</span></li>)}</ul> : <p className="c5-note">{L('Aucun document.')}</p>}</div>}
+      {p.history && <div><strong>{L('Étapes du dossier')}</strong>
+        {p.history.length ? <ul className="c5-trust-list">{p.history.map((h, i) => <li key={i}><span>{L(h.label)}</span><span className="c5-trust-level">{date(h.date)}</span></li>)}</ul> : <p className="c5-note">{L('Aucune étape datée.')}</p>}</div>}
+      <p className="c5-note" style={{ display: 'flex', gap: 6, alignItems: 'flex-start' }}><ShieldCheck size={15} /> {L('Partagé avec')} {r.recipient}{r.reason ? ` · ${L(REASON_LABEL[r.reason])}` : ''} · {L('jusqu’au')} {date(r.expiresAt)}</p>
+      <Export token={Route.useParams().token} />
+      <p className="sim-small">{L('Empreinte du contenu partagé (SHA-256)')} : <code style={{ overflowWrap: 'anywhere' }}>{r.fingerprint}</code></p>
       <p className="sim-small">{L(PASSPORT_NOTICE)}</p>
     </section>
   </PublicShell>;
+}
+
+/** Download of the same content as a PDF with its manifest; refused once the link is stopped or expired. */
+function Export({ token }: { token: string }) {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  async function run() {
+    setBusy(true); setMsg('');
+    try {
+      const r = await downloadBusinessPassport({ data: { token } });
+      if (!r.ok) { setMsg(L(r.state === 'REVOKED' ? 'L’entreprise a arrêté ce partage.' : r.state === 'EXPIRED' ? 'Ce lien a expiré.' : 'Ce lien n’est pas valide.')); return; }
+      const bytes = Uint8Array.from(atob(r.base64), c => c.charCodeAt(0));
+      const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+      const a = document.createElement('a'); a.href = url; a.download = r.fileName; a.click(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+    } catch { setMsg(L('Ça n’a pas marché. Réessaie.')); } finally { setBusy(false); }
+  }
+  return <div className="c5-actions"><button type="button" className="c5-btn secondary small" onClick={() => void run()} disabled={busy}><Download size={14} />{L('Télécharger en PDF')}</button>{msg && <p role="alert" className="pg-error">{msg}</p>}</div>;
 }
