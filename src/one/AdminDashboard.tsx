@@ -4,6 +4,8 @@ import { countryName } from './countries';
 import { formalizationStageLabels } from './compliance';
 import { STATUS_LABELS } from './types';
 import { fcfa } from './money';
+import { FINANCE_RECIPIENT_LABEL, type FinanceRecipientKind } from './businessPassport';
+import { FINANCING_REQUESTS_NOTICE } from './financingRequests';
 
 type Tally = { key: string; count: number }[];
 type Dash = {
@@ -12,6 +14,7 @@ type Dash = {
   months: { month: string; clients: number; revenue: number }[];
   businessesByCountry: Tally; dossiersByCountry: Tally; dossiersByStatus: Tally;
   offers: { product: string; count: number; amount: number }[];
+  financing?: { shared: number; active: number; opened: number; stopped: number; expired: number; byKind: { kind: FinanceRecipientKind; count: number }[]; byCountry: { country: string; shared: number; opened: number }[] };
   steering?: { avgDays: number | null; completionRate: number; stale: { id: string; title: string; status: string; country: string; idleDays: number }[]; revenueByCountry: { key: string; amount: number }[] };
 };
 const monthLabel = (m: string) => new Date(`${m}-01T00:00:00Z`).toLocaleDateString('fr-FR', { month: 'short', year: '2-digit' });
@@ -46,6 +49,12 @@ export function AdminDashboard() {
       {d.steering && <article><h3>Pilotage des délais</h3><ul className="adb-offers"><li><span>Délai moyen jusqu’à l’immatriculation</span><b>{d.steering.avgDays === null ? '—' : `${d.steering.avgDays} j`}</b></li><li><span>Dossiers aboutis</span><b>{d.steering.completionRate} %</b></li><li><span>Dossiers sans mouvement depuis plus de 7 jours</span><b>{d.steering.stale.length}</b></li></ul></article>}
       {d.steering && <article><h3>Dossiers bloqués</h3>{d.steering.stale.length ? <ul className="adb-offers">{d.steering.stale.slice(0, 6).map(r => <li key={r.id}><span>{r.title} · {countryName(r.country)}</span><b>{r.idleDays} j</b><small>{formalizationStageLabels[r.status] ?? r.status}</small></li>)}</ul> : <p className="adb-empty">Aucun dossier bloqué.</p>}</article>}
       {d.steering && <article><h3>Chiffre d’affaires par pays</h3>{d.steering.revenueByCountry.length ? <ul className="adb-offers">{d.steering.revenueByCountry.map(r => <li key={r.key}><span>{countryName(r.key)}</span><b>{fcfa(r.amount)}</b></li>)}</ul> : <p className="adb-empty">Aucun paiement confirmé pour le moment.</p>}</article>}
+      {d.financing && <article aria-label="Demandes de financement partagées"><h3>Demandes de financement partagées</h3><ul className="adb-offers">
+        <li><span>Partagées</span><b>{d.financing.shared}</b></li><li><span>Ouvertes par le financeur</span><b>{d.financing.opened}</b></li>
+        <li><span>Lien encore actif</span><b>{d.financing.active}</b></li><li><span>Arrêtées par l’entrepreneur</span><b>{d.financing.stopped}</b></li><li><span>Expirées</span><b>{d.financing.expired}</b></li>
+        {d.financing.byKind.map(k => <li key={k.kind}><span>{FINANCE_RECIPIENT_LABEL[k.kind]}</span><b>{k.count}</b></li>)}
+        {d.financing.byCountry.map(c => <li key={c.country}><span>{countryName(c.country)}</span><b>{c.shared}</b><small>{c.opened} ouverte{c.opened > 1 ? 's' : ''}</small></li>)}
+      </ul><p className="adb-empty">{FINANCING_REQUESTS_NOTICE}</p></article>}
       <article><h3>Entreprises par pays</h3><Bars rows={d.businessesByCountry} label={countryName} /></article>
     </div>
   </section>;

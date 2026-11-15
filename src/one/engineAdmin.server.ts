@@ -1,5 +1,6 @@
 // Engine routes of the Legalis Africa back-office (review queue, proofs, partners, country scope, steering); reached only through createEngine.
 import { steeringStats } from './adminStats';
+import { financingByCountry, financingRequestStats } from './financingRequests';
 import { countryName } from './countries';
 import { adminScope } from './adminScope';
 import { funnelReport } from './funnel';
@@ -280,12 +281,13 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
     return { filename: `sankofa-${parts[2]}-${now().slice(0, 10)}.csv`, csv };
   }
   if (parts[1] === 'dashboard' && method === 'GET') {
-    const [profiles, businesses, records, payments] = await Promise.all([
+    const [profiles, businesses, records, payments, financingShares] = await Promise.all([
       q(inIds(db.from('profiles').select('created_at'), 'id', scopedUsers)),
       q(inIds(db.from('businesses').select('country, created_at'), 'id', scopedIds)),
       q(inIds(db.from('records').select('id, title, kind, status, business_id, created_at, updated_at').eq('kind', 'formalizations'), 'business_id', scopedIds)),
       q(inIds(db.from('payments').select('amount, product, status, created_at, business_id'), 'business_id', scopedIds)),
-    ]) as [Row[], Row[], Row[], Row[]];
+      q(inIds(db.from('business_passports').select('business_id, recipient_kind, expires_at, revoked_at, view_count').eq('purpose', 'FINANCING'), 'business_id', scopedIds)),
+    ]) as [Row[], Row[], Row[], Row[], Row[]];
     const since = (days: number) => Date.now() - days * 864e5;
     const paid = payments.filter(p => p.status === 'PAID');
     const tally = (rows: Row[], key: (r: Row) => string) => Object.entries(rows.reduce<Record<string, number>>((a, r) => { const k = key(r); a[k] = (a[k] ?? 0) + 1; return a; }, {})).map(([k, n]) => ({ key: k, count: n })).sort((a, b) => b.count - a.count);
@@ -301,6 +303,8 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
       dossiersByCountry: tally(records, r => bizCountry.get(r.business_id) ?? '??'),
       dossiersByStatus: tally(records, r => r.status),
       steering: steeringStats(records, payments, bizCountry as Map<string, string>),
+      // F10-06 : seulement des partages et des ouvertures ; aucune décision de crédit n'est connue ni déduite.
+      financing: (() => { const rows = financingShares.map(r => ({ recipientKind: r.recipient_kind, expiresAt: r.expires_at, revokedAt: r.revoked_at, viewCount: Number(r.view_count) || 0, country: bizCountry.get(r.business_id) ?? '??' })); return { ...financingRequestStats(rows), byCountry: financingByCountry(rows) }; })(),
       offers: Object.entries(paid.reduce<Record<string, { count: number; amount: number }>>((a, p) => { const x = a[p.product] ??= { count: 0, amount: 0 }; x.count++; x.amount += Number(p.amount); return a; }, {})).map(([product, v]) => ({ product, ...v })).sort((a, b) => b.count - a.count),
     };
   }

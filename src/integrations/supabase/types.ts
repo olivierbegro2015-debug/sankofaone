@@ -840,7 +840,9 @@ export type Database = {
           expires_at: string
           id: string
           last_view_at: string | null
+          purpose: string
           recipient: string
+          recipient_kind: string | null
           revoked_at: string | null
           sections: string[]
           token_hash: string
@@ -853,7 +855,9 @@ export type Database = {
           expires_at: string
           id?: string
           last_view_at?: string | null
+          purpose?: string
           recipient: string
+          recipient_kind?: string | null
           revoked_at?: string | null
           sections: string[]
           token_hash: string
@@ -866,7 +870,9 @@ export type Database = {
           expires_at?: string
           id?: string
           last_view_at?: string | null
+          purpose?: string
           recipient?: string
+          recipient_kind?: string | null
           revoked_at?: string | null
           sections?: string[]
           token_hash?: string
