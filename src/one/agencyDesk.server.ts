@@ -1,4 +1,3 @@
-// @ts-nocheck -- same loose row typing as engine.server.ts, whose helpers it receives.
 // Guichet numérique des agences : l'agent prépare et suit tout pour l'entrepreneur, qui signe sur papier au guichet.
 // Each agent reaches only the dossiers it holds; the agency head sees every dossier of the agency and manages access.
 import type { DeskCtx } from './stateDesk.server';
