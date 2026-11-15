@@ -1128,6 +1128,16 @@ addTranslations({
 "Desativaste as mensagens WhatsApp (STOP ou « Os meus dados »). Reativa-as para receberes estes alertas.",
 "Has desactivado los mensajes de WhatsApp (STOP o «Mis datos»). Reactívalos para recibir estas alertas.",
 "لقد أوقفت رسائل WhatsApp (عبر STOP أو «بياناتي»). أعد تفعيلها لتلقي هذه التنبيهات."],
+"Tu ne reçois aucune alerte WhatsApp tant que tu n’as pas dit oui.": [
+"You won’t get any WhatsApp alerts until you say yes.",
+"Não recebes nenhum alerta WhatsApp enquanto não disseres sim.",
+"No recibes ninguna alerta de WhatsApp hasta que digas que sí.",
+"لن تصلك أي تنبيهات على WhatsApp ما لم توافق."],
+"Oui, je veux les alertes WhatsApp": [
+"Yes, I want WhatsApp alerts",
+"Sim, quero os alertas WhatsApp",
+"Sí, quiero las alertas de WhatsApp",
+"نعم، أريد تنبيهات WhatsApp"],
 "Alertes WhatsApp": [
 "WhatsApp alerts",
 "Alertas WhatsApp",

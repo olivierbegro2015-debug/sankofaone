@@ -125,8 +125,8 @@ export function moduleEnabled(module: AlertModule, prefs: Partial<Record<AlertMo
 }
 
 export type Eligibility = { linked: boolean; optedOut: boolean; consent: boolean | null };
-/** WhatsApp alerts need a linked number, no STOP, and the WhatsApp messages consent not withdrawn. */
-export const canReceive = (e: Eligibility) => e.linked && !e.optedOut && e.consent !== false;
+/** WhatsApp alerts need a linked number, no STOP, and a clear « oui » recorded by the client (owner's choice): no answer means no alert. */
+export const canReceive = (e: Eligibility) => e.linked && !e.optedOut && e.consent === true;
 
 /** Outbox expiry: an alert that could not be sent in time is dropped rather than sent late. */
 export const expiresAt = (type: AlertType, from = Date.now()) => new Date(from + WA_ALERTS[type].ttlHours * 3600_000).toISOString();

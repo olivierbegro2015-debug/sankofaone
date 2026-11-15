@@ -8,6 +8,7 @@ import { NATIONAL_LAW } from './nationalLaw';
 import { BOOKING_FEE_RATE } from './payments';
 import { WORLD_ROWS } from './countryData';
 import type { PartnerContract, PartnerContractInput } from './partnerContract';
+import { TECH_PROFESSIONS } from './partnerProfessions';
 
 const LEGAL_PROFESSIONS = ['notaire', 'avocat', 'conseiller_juridique', 'commissaire_justice', 'expert_comptable', 'cabinet_gestion'];
 const pct = `${Math.round(BOOKING_FEE_RATE * 100)}`;
@@ -19,11 +20,13 @@ export const PROFESSION_PT: Record<string, string> = {
   notaire: 'Notário', avocat: 'Advogado', conseiller_juridique: 'Consultor jurídico licenciado', commissaire_justice: 'Oficial de justiça', expert_comptable: 'Contabilista certificado',
   cabinet_gestion: 'Gabinete de gestão licenciado', marketplace: 'Mercado em linha', courtier_assurance: 'Mediador de seguros', banque: 'Banco', agence_voyage: 'Agência de viagens',
   fenacci: 'FENACCI', ucci: 'UCCI', gude_pme: 'GUDE-PME', administration: 'Administração pública ou balcão único do Estado', agence_pme: 'Agência de formalização ou de desenvolvimento das PME',
+  editeur_logiciel: 'Editora de software ou de aplicações', services_numeriques: 'Empresa de serviços digitais', prestataire_confiance: 'Prestador de serviços de confiança digital (assinatura eletrónica)', fintech: 'Fintech — instituição de pagamento ou de moeda eletrónica',
 };
 export const PROFESSION_AR: Record<string, string> = {
   notaire: 'موثق', avocat: 'محامٍ', conseiller_juridique: 'مستشار قانوني معتمد', commissaire_justice: 'مفوض قضائي', expert_comptable: 'خبير محاسب',
   cabinet_gestion: 'مكتب تسيير معتمد', marketplace: 'منصة تجارية', courtier_assurance: 'وسيط تأمين', banque: 'بنك', agence_voyage: 'وكالة أسفار',
   fenacci: 'FENACCI', ucci: 'UCCI', gude_pme: 'GUDE-PME', administration: 'إدارة عمومية أو شباك موحد للدولة', agence_pme: 'وكالة لإضفاء الطابع الرسمي على المؤسسات أو لتنمية المؤسسات الصغيرة والمتوسطة',
+  editeur_logiciel: 'ناشر برمجيات أو تطبيقات', services_numeriques: 'شركة خدمات رقمية', prestataire_confiance: 'مقدم خدمات الثقة الرقمية (التوقيع الإلكتروني)', fintech: 'شركة تكنولوجيا مالية — مؤسسة دفع أو نقود إلكترونية',
 };
 /** Portuguese forms for the OHADA Lusophone state (Guinea-Bissau). */
 const PT_OHADA: Record<string, { inCountry: string; ofRepublic: string }> = { GW: { inCountry: 'na Guiné-Bissau', ofRepublic: 'da República da Guiné-Bissau' } };
@@ -36,6 +39,7 @@ function professionClausePt(p: string, here: string): string {
   if (p === 'courtier_assurance') return `O Parceiro exerce a mediação de seguros ao abrigo da sua própria autorização, no respeito da regulamentação dos seguros aplicável ${here}, e cumpre sozinho os seus deveres de informação e de aconselhamento perante os Clientes. A Sankofa One não atua como seguradora nem como mediadora de seguros.`;
   if (p === 'agence_voyage') return 'O Parceiro emite os títulos de transporte e organiza as prestações de viagem ao abrigo da sua própria licença e sob a sua exclusiva responsabilidade, incluindo perante as transportadoras. O preço dos bilhetes é pago diretamente ao Parceiro: a Sankofa One não cobra qualquer pagamento de bilhetes. Os dados dos viajantes só lhe são comunicados após a aceitação do seu orçamento pelo Cliente, exclusivamente para a emissão do bilhete.';
   if (p === 'marketplace') return `O Parceiro é o único responsável pelos produtos e serviços que propõe, pela sua conformidade, preço e entrega, e pela informação leal dos Clientes, no respeito da regulamentação aplicável ${here} em matéria de comércio e de proteção dos consumidores.`;
+  if (TECH_PROFESSIONS.includes(p)) return `O Parceiro fornece as suas soluções e serviços digitais sob a sua exclusiva responsabilidade, no respeito da regulamentação aplicável ${here} em matéria de transações eletrónicas, de cibersegurança e de proteção de dados pessoais. Só acede aos dados de um Cliente com o consentimento expresso deste, apenas para o serviço pedido, e não os pode ceder nem reutilizar para outros fins. Nenhuma ligação técnica à plataforma é aberta sem o acordo escrito da Legalis Africa e os controlos de segurança que esta fixar. Quando a sua atividade estiver sujeita a autorização, nomeadamente os serviços de pagamento, de moeda eletrónica ou de confiança digital, exerce-a ao abrigo da sua própria autorização: a Sankofa One não atua como instituição de pagamento, nem como emitente de moeda eletrónica, nem como prestador de serviços de confiança.`;
   return 'O Parceiro atua dentro dos limites do seu objeto estatutário, em benefício dos seus membros. Não transmite à Sankofa One quaisquer dados de um membro sem o consentimento deste e não pode invocar a convenção para impor um serviço aos seus membros.';
 }
 
@@ -48,6 +52,7 @@ function professionClauseAr(p: string): string {
   if (p === 'courtier_assurance') return `يمارس الشريك الوساطة في التأمين بموجب ترخيصه الخاص، مع احترام تنظيم التأمين المعمول به ${here}، ويفي وحده بالتزاماته في الإعلام والنصح تجاه العملاء. ولا تعمل Sankofa One بصفة مؤمِّن ولا وسيط تأمين.`;
   if (p === 'agence_voyage') return 'يصدر الشريك تذاكر السفر وينظم خدمات السفر بموجب ترخيصه الخاص وتحت مسؤوليته وحده، بما في ذلك تجاه الناقلين. ويُدفع ثمن التذاكر مباشرة إلى الشريك، ولا تحصّل Sankofa One أي مبلغ عن التذاكر. ولا تُرسل إليه بيانات المسافرين إلا بعد قبول العميل لعرض أسعاره، ولغرض إصدار التذكرة فقط.';
   if (p === 'marketplace') return `الشريك وحده مسؤول عن المنتجات والخدمات التي يعرضها وعن مطابقتها وسعرها وتسليمها وعن الإعلام النزيه للعملاء، مع احترام التنظيم المعمول به ${here} في مجال التجارة وحماية المستهلك.`;
+  if (TECH_PROFESSIONS.includes(p)) return `يقدم الشريك حلوله وخدماته الرقمية تحت مسؤوليته وحده، مع احترام التنظيم المعمول به ${here} في مجال المعاملات الإلكترونية والأمن السيبراني وحماية المعطيات الشخصية. ولا يطّلع على بيانات أي عميل إلا بموافقته الصريحة ولأجل الخدمة المطلوبة فقط، ولا يجوز له التنازل عنها أو إعادة استعمالها لأي غرض آخر. ولا يُفتح أي ربط تقني بالمنصة دون موافقة كتابية من Legalis Africa ودون إجراءات الأمن التي تحددها. وإذا كان نشاطه خاضعاً لترخيص، ولا سيما خدمات الدفع أو النقود الإلكترونية أو الثقة الرقمية، فإنه يمارسه بموجب ترخيصه الخاص، ولا تعمل Sankofa One بصفة مؤسسة دفع ولا مُصدِر نقود إلكترونية ولا مقدم خدمات ثقة.`;
   return 'يعمل الشريك في حدود غرضه النظامي ولفائدة أعضائه. ولا يرسل إلى Sankofa One أي بيانات تخص أحد أعضائه دون موافقته، ولا يجوز له الاحتجاج بهذه الاتفاقية لفرض أي خدمة على أعضائه.';
 }
 
