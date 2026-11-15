@@ -20,7 +20,7 @@ import { PartnerBatches } from './PartnerBatches';
 import { FEATURES } from './featureFlags';
 
 import { AGENCY_PROFESSIONS, PROFESSION_LABELS } from './partnerProfessions';
-import { APPOINTMENT_PROFESSIONS } from './appointments';
+import { professionTabs } from './partnerAccess';
 import { PartnerTravel } from './TravelRequests';
 import { CountrySearchSelect } from './CountrySearchSelect';
 export { PROFESSION_LABELS };
@@ -96,13 +96,14 @@ type Tab = { id: string; label: string; icon: typeof Users; show: boolean };
 function PartnerHome({ app, onCreateClient, onOpenClient }: { app: NonNullable<Application>; onCreateClient: () => void; onOpenClient?: (id: string) => void }) {
   // Formalization agencies (GUDE-PME in Côte d'Ivoire): registering entrepreneurs comes first.
   const agency = AGENCY_PROFESSIONS.includes(app.profession);
+  const reserved = professionTabs(app.profession);
   const tabs: Tab[] = ([
     ...(agency ? [{ id: 'lots', label: 'Mes entrepreneurs', icon: Layers, show: true }] : []),
-    { id: 'guichet', label: 'Guichet de l’État', icon: Landmark, show: app.profession === 'administration' },
-    { id: 'clients', label: 'Mes clients', icon: Users, show: Boolean(onOpenClient) && ['expert_comptable', 'cabinet_gestion'].includes(app.profession) },
+    { id: 'guichet', label: 'Guichet de l’État', icon: Landmark, show: reserved.includes('guichet') },
+    { id: 'clients', label: 'Mes clients', icon: Users, show: Boolean(onOpenClient) && reserved.includes('clients') },
     { id: 'lots', label: 'Inscriptions par lot', icon: Layers, show: FEATURES.partner_batch_v51 && !agency },
-    { id: 'rdv', label: 'Rendez-vous', icon: CalendarClock, show: (APPOINTMENT_PROFESSIONS as readonly string[]).includes(app.profession) },
-    { id: 'voyages', label: 'Billets d’avion', icon: Plane, show: app.profession === 'agence_voyage' },
+    { id: 'rdv', label: 'Rendez-vous', icon: CalendarClock, show: reserved.includes('rdv') },
+    { id: 'voyages', label: 'Billets d’avion', icon: Plane, show: reserved.includes('voyages') },
     { id: 'prestations', label: 'Mes prestations', icon: Store, show: true },
     { id: 'api', label: 'API partenaire', icon: Plug, show: true },
     { id: 'convention', label: 'Ma convention', icon: FileSignature, show: true },

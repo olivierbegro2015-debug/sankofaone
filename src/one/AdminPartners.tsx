@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Download, FileSignature } from 'lucide-react';
-import { request } from './api';
+import { ArrowLeft, Download, FileSignature, FlaskConical } from 'lucide-react';
+import { request, setDemoRoute } from './api';
 import { countryName } from './countries';
-import { PROFESSION_LABELS } from './PartnerView';
+import { PROFESSION_LABELS, PartnerView } from './PartnerView';
+import { PARTNER_DEMO_PROFESSIONS, PARTNER_DEMO_REFUSED, demoCountry, partnerDemoRoute } from './partnerDemo';
+import { CountrySearchSelect } from './CountrySearchSelect';
+import './agencyDesk.css';
 import { CONTRACT_STATUS_LABEL, type ContractStatus } from './partnerContract';
 import { Button } from '@/components/ui/button';
 
@@ -18,6 +21,12 @@ export function AdminPartners() {
   const [error, setError] = useState('');
   const load = useCallback(() => { request<Item[]>('/v2/admin/partners').then(setItems).catch(e => { setItems([]); setError(e instanceof Error ? e.message : 'Chargement impossible.'); }); }, []);
   useEffect(load, [load]);
+  // Visite en mode test d'un espace partenaire : la route locale est posée avant l'affichage, et retirée en quittant.
+  const [demo, setDemo] = useState<{ profession: string; country: string } | null>(null);
+  const [demoNote, setDemoNote] = useState('');
+  const openDemo = (profession: string, country: string) => { const c = demoCountry(profession, country); setDemoRoute(partnerDemoRoute(profession, c)); setDemoNote(''); setDemo({ profession, country: c }); };
+  const closeDemo = () => { setDemoRoute(null); setDemo(null); };
+  useEffect(() => () => setDemoRoute(null), []);
   async function act(id: string, path: string, body?: unknown) {
     setError(''); setBusy(id);
     try { await request(path, { method: 'POST', body: JSON.stringify(body ?? {}) }); load(); }
@@ -32,8 +41,17 @@ export function AdminPartners() {
       const url = URL.createObjectURL(new Blob([bytes], { type: f.mimeType })); const a = document.createElement('a'); a.href = url; a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 2000);
     } catch (e) { setError(e instanceof Error ? e.message : 'Téléchargement impossible.'); }
   }
+  if (demo) return <div className="pv-box">
+    <div className="gd-demo" role="status"><FlaskConical size={18} aria-hidden /><span><strong>Mode test</strong> · Données d’exemple. Rien n’est enregistré et rien n’est envoyé.</span>
+      <label className="c5-field">Voir l’espace comme<select className="c5-input" value={demo.profession} onChange={e => openDemo(e.target.value, demo.country)}>{PARTNER_DEMO_PROFESSIONS.map(p => <option key={p} value={p}>{PROFESSION_LABELS[p]}</option>)}</select></label>
+      <label className="c5-field">Pays<CountrySearchSelect kind="operating" label="Pays" value={demo.country} onChange={c => openDemo(demo.profession, c)} /></label>
+      <button type="button" className="c5-btn secondary small" onClick={closeDemo}><ArrowLeft size={15} />Quitter le mode test</button></div>
+    {demoNote && <p role="alert" className="pv-error">{demoNote}</p>}
+    <PartnerView key={`${demo.profession}-${demo.country}`} onCreateClient={() => setDemoNote(PARTNER_DEMO_REFUSED)} onOpenClient={() => setDemoNote('Mode test : les entreprises d’exemple ne s’ouvrent pas.')} />
+  </div>;
   return <section className="one-panel pv-box">
     <h3>Partenaires professionnels</h3>
+    <p><button type="button" className="c5-btn small" onClick={() => openDemo('agence_voyage', 'CI')}><FlaskConical size={15} aria-hidden />Visiter un espace partenaire en mode test</button></p>
     <p className="pv-test-links">Tester l’inscription d’une agence, sans rien enregistrer : <a href="/partenaires?profession=gude_pme&pays=ci&test=1">GUDE-PME (Côte d’Ivoire)</a> · <a href="/partenaires?profession=agence_pme&pays=sn&test=1">Agence d’un autre pays</a> · <a href="/pays/ci?mode=signup&test=1">Création d’un compte seul</a></p>
     {error && <p role="alert" className="pv-error">{error}</p>}
     {items === null ? <p>Chargement…</p> : items.length === 0 ? <p>Aucune candidature pour le moment.</p> :

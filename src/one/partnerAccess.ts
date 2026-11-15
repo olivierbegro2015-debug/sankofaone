@@ -1,6 +1,19 @@
 // Règles partagées de l'accès multi-clients des partenaires comptables et de gestion.
 // Le dirigeant invite un partenaire validé ; le partenaire prépare (rôle ASSISTANT) sans pouvoir valider.
+import { APPOINTMENT_PROFESSIONS } from './appointments';
+import { TRAVEL_PROFESSION } from './travel';
+
 export const ADVISOR_PROFESSIONS = ['expert_comptable', 'cabinet_gestion'] as const;
+
+/** Partner-space tabs reserved to some professions (shared tabs: prestations, API, convention). Used by the real space and its test visit. */
+export function professionTabs(profession: string): ('guichet' | 'clients' | 'rdv' | 'voyages')[] {
+  const t: ('guichet' | 'clients' | 'rdv' | 'voyages')[] = [];
+  if (profession === 'administration') t.push('guichet');
+  if ((ADVISOR_PROFESSIONS as readonly string[]).includes(profession)) t.push('clients');
+  if ((APPOINTMENT_PROFESSIONS as readonly string[]).includes(profession)) t.push('rdv');
+  if (profession === TRAVEL_PROFESSION) t.push('voyages');
+  return t;
+}
 export const MAX_ADVISORS_PER_BUSINESS = 3;
 
 export type AdvisorCandidate = { status: string; profession: string; country: string } | null;
