@@ -64,7 +64,7 @@ export function drawRtl(page: PDFPage, line: { runs: (Run & { space: boolean })[
   const space = arabic.widthOfTextAtSize(' ', size); let x = right; let prev: PDFFont | null = null;
   for (const r of line.runs) {
     // Final Arabic letters (ن, ي…) swash past their advance: a slightly wider gap before a Latin run.
-    if (r.space) x -= prev === arabic && r.f !== arabic ? space * 1.6 : space;
+    if (r.space) x -= space + (prev === arabic && r.f !== arabic ? size * 0.3 : 0);
     prev = r.f;
     const w = r.f.widthOfTextAtSize(r.t, size); x -= w;
     page.drawText(r.t, { x, y, size, font: r.f, color });
