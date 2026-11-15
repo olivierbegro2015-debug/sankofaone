@@ -43,7 +43,7 @@ export const ticketReferenceError = (v: unknown) => (typeof v === 'string' && /^
 
 /** Qui peut faire quoi, à partir de l'état enregistré. */
 export interface TravelRow { status: TravelStatus; country: string; agency_user_id: string | null; quote_valid_until: string | null }
-export interface AgencyRow { status: string; profession: string; country: string }
+export interface AgencyRow { status: string; profession: string; country: string; organization?: string | null }
 export const isActiveAgency = (me: AgencyRow | null | undefined): me is AgencyRow => Boolean(me && me.status === 'APPROVED' && me.profession === TRAVEL_PROFESSION);
 /** Une agence du même pays répond à une demande ouverte ou met à jour son propre devis tant qu'il n'est pas accepté. */
 export function canQuote(me: AgencyRow | null | undefined, r: TravelRow, agencyId: string): boolean {

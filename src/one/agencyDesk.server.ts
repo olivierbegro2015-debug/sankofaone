@@ -1,4 +1,3 @@
-// @ts-nocheck -- same loose row typing as engine.server.ts, whose helpers it receives.
 // Guichet numérique des agences : l'agent prépare et suit tout pour l'entrepreneur, qui signe sur papier au guichet.
 // Each agent reaches only the dossiers it holds; the agency head sees every dossier of the agency and manages access.
 import type { DeskCtx } from './stateDesk.server';
@@ -100,7 +99,8 @@ export async function pendingDeskInvite(ctx: DeskCtx): Promise<{ id: string; org
 }
 
 async function invitationsApi(ctx: DeskCtx, method: string, parts: string[], body: Row, desk: AgencyDesk | null): Promise<unknown> {
-  const { db, q, fail, actor } = ctx;
+  const { db, q, actor } = ctx;
+  const fail: DeskCtx['fail'] = ctx.fail;
   if (method === 'GET' && !parts[2]) return { invite: desk ? null : await pendingDeskInvite(ctx), rules: DESK_AGENT_RULES };
   const action = parts[3];
   if (method !== 'POST' || !parts[2] || !UUID.test(parts[2]) || (action !== 'accept' && action !== 'decline')) fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
@@ -128,7 +128,8 @@ async function invitationsApi(ctx: DeskCtx, method: string, parts: string[], bod
 
 /** Routes /v2/desk/* for the head and agents of a formalization agency. */
 export async function agencyDeskApi(ctx: DeskCtx, method: string, parts: string[], body: Row): Promise<unknown> {
-  const { db, q, fail, actor, audit } = ctx;
+  const { db, q, actor, audit } = ctx;
+  const fail: DeskCtx['fail'] = ctx.fail;
   const desk = await agencyDeskFor(ctx);
   if (parts[1] === 'me' && method === 'GET') return { desk, fee: DESK_FEE };
   if (parts[1] === 'invitations') return invitationsApi(ctx, method, parts, body, desk);
@@ -309,7 +310,8 @@ export async function agencyDeskApi(ctx: DeskCtx, method: string, parts: string[
 
 /** The entrepreneur takes over the company created at the desk, with the link and their ID number. */
 export async function acceptDeskHandover(ctx: DeskCtx, body: Row): Promise<unknown> {
-  const { db, q, fail, actor, audit } = ctx;
+  const { db, q, actor, audit } = ctx;
+  const fail: DeskCtx['fail'] = ctx.fail;
   const token = str(body.token);
   if (!/^[A-Za-z0-9_-]{20,80}$/.test(token)) fail(400, 'INVALID_INPUT', 'Lien invalide.');
   const dossier = await q(db.from('desk_dossiers').select('*').eq('handover_token_hash', await ctx.sha(token)).maybeSingle()) as Row | null;

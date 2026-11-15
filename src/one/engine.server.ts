@@ -1,4 +1,3 @@
-// @ts-nocheck -- ported from the original codebase, which used a looser TypeScript config
 // Server-side business rules for Sankofa One, ported from the original Express API.
 // Every call is scoped to a verified user; membership is checked before any read or write.
 import { FNE_FIELDS, fneFieldError } from './eInvoice';
@@ -55,14 +54,15 @@ export const connectors: Connector[] = [
 ];
 
 export class ApiError extends Error { constructor(public status: number, public code: string, message: string, public details?: unknown) { super(message); } }
-const fail = (status: number, code: string, message: string, details?: unknown): never => { throw new ApiError(status, code, message, details); };
+// Explicit annotation so TypeScript knows code after fail(...) is unreachable.
+const fail: (status: number, code: string, message: string, details?: unknown) => never = (status, code, message, details) => { throw new ApiError(status, code, message, details); };
 /** IA-2 : erreurs métier de la correction assistée → réponse API ; le reste (dont ScopeError) remonte. */
 async function correctionCall<T>(c: typeof import('./docCorrections.server'), fn: () => Promise<T>): Promise<T> {
   try { return await fn(); } catch (e) { if (e instanceof c.CorrectionError) fail(e.status, e.code, e.message); throw e; }
 }
 const now = () => new Date().toISOString();
 const hex = (buf: ArrayBuffer) => Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
-export const sha = async (input: string | Uint8Array) => hex(await crypto.subtle.digest('SHA-256', typeof input === 'string' ? new TextEncoder().encode(input) : input));
+export const sha = async (input: string | Uint8Array) => hex(await crypto.subtle.digest('SHA-256', typeof input === 'string' ? new TextEncoder().encode(input) : input as BufferSource));
 
 function object(value: unknown, label = "Données"): any {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) fail(400, 'INVALID_INPUT', `${label} invalides.`);
@@ -116,35 +116,35 @@ export function validateData(kind: ResourceKind, raw: unknown, previous?: Data):
   const result = { ...previous, ...incoming };
   if (kind === 'contracts') { const error = contractError(result); if (error) fail(400, 'INVALID_CONTRACT', error); }
   if (kind === 'invoices') {
-    text(result.client, 'Client');
+    text(result['client'], 'Client');
     const fneError = fneFieldError(result); if (fneError) fail(400, 'INVALID_INPUT', fneError);
-    const amount = positiveInteger(result.quantity, 'Quantité') * positiveInteger(result.unitPrice, 'Prix unitaire');
+    const amount = positiveInteger(result['quantity'], 'Quantité') * positiveInteger(result['unitPrice'], 'Prix unitaire');
     if (!Number.isSafeInteger(amount) || amount > 1e12) fail(400, 'INVALID_INPUT', 'Montant trop élevé.');
-    if (result.currency && result.currency !== 'XOF') fail(400, 'INVALID_INPUT', 'Seul le XOF est accepté pour le moment.');
-    result.amount = amount; result.currency = 'XOF'; result.taxStatus = 'NOT_CONFIGURED';
+    if (result['currency'] && result['currency'] !== 'XOF') fail(400, 'INVALID_INPUT', 'Seul le XOF est accepté pour le moment.');
+    result['amount'] = amount; result['currency'] = 'XOF'; result['taxStatus'] = 'NOT_CONFIGURED';
   }
-  if (['financing', 'opportunities'].includes(kind) && 'amount' in result) positiveInteger(result.amount, 'Montant', kind === 'opportunities');
+  if (['financing', 'opportunities'].includes(kind) && 'amount' in result) positiveInteger(result['amount'], 'Montant', kind === 'opportunities');
   for (const key of ['dueDate', 'expiryDate']) if (result[key] && !validDate(String(result[key]))) fail(400, 'INVALID_INPUT', 'Date d’échéance invalide.');
-  if (kind === 'formalizations' && result.domiciliationMonths !== undefined && !['', '0', '3', '6', '12'].includes(String(result.domiciliationMonths))) fail(400, 'INVALID_INPUT', 'Durée de domiciliation invalide (3, 6 ou 12 mois).');
-  if (kind === 'formalizations' && result.circuit !== undefined && !['', 'ssp', 'notarie'].includes(String(result.circuit))) fail(400, 'INVALID_INPUT', 'Circuit invalide.');
-  if (kind === 'formalizations' && result.contributionType !== undefined && !['', 'numeraire', 'nature', 'mixte'].includes(String(result.contributionType))) fail(400, 'INVALID_INPUT', 'Nature des apports invalide.');
-  if (kind === 'formalizations' && result.capital !== undefined && String(result.capital) !== '' && !/^\d{1,13}$/.test(String(result.capital))) fail(400, 'INVALID_INPUT', 'Capital invalide.');
-  if (kind === 'formalizations' && result.dfeRequested !== undefined && !['', 'oui', 'non'].includes(String(result.dfeRequested))) fail(400, 'INVALID_INPUT', 'Choix DFE invalide.');
-  if (kind === 'formalizations' && result.importExportRequested !== undefined && !['', 'oui', 'non'].includes(String(result.importExportRequested))) fail(400, 'INVALID_INPUT', 'Choix code import-export invalide.');
-  if (kind === 'formalizations' && result.legalForm && !LEGAL_FORMS.includes(String(result.legalForm))) fail(400, 'INVALID_INPUT', 'Forme juridique non prise en charge.');
-  if (kind === 'formalizations' && contactError(result.contact)) fail(400, 'INVALID_INPUT', contactError(result.contact));
+  if (kind === 'formalizations' && result['domiciliationMonths'] !== undefined && !['', '0', '3', '6', '12'].includes(String(result['domiciliationMonths']))) fail(400, 'INVALID_INPUT', 'Durée de domiciliation invalide (3, 6 ou 12 mois).');
+  if (kind === 'formalizations' && result['circuit'] !== undefined && !['', 'ssp', 'notarie'].includes(String(result['circuit']))) fail(400, 'INVALID_INPUT', 'Circuit invalide.');
+  if (kind === 'formalizations' && result['contributionType'] !== undefined && !['', 'numeraire', 'nature', 'mixte'].includes(String(result['contributionType']))) fail(400, 'INVALID_INPUT', 'Nature des apports invalide.');
+  if (kind === 'formalizations' && result['capital'] !== undefined && String(result['capital']) !== '' && !/^\d{1,13}$/.test(String(result['capital']))) fail(400, 'INVALID_INPUT', 'Capital invalide.');
+  if (kind === 'formalizations' && result['dfeRequested'] !== undefined && !['', 'oui', 'non'].includes(String(result['dfeRequested']))) fail(400, 'INVALID_INPUT', 'Choix DFE invalide.');
+  if (kind === 'formalizations' && result['importExportRequested'] !== undefined && !['', 'oui', 'non'].includes(String(result['importExportRequested']))) fail(400, 'INVALID_INPUT', 'Choix code import-export invalide.');
+  if (kind === 'formalizations' && result['legalForm'] && !LEGAL_FORMS.includes(String(result['legalForm']))) fail(400, 'INVALID_INPUT', 'Forme juridique non prise en charge.');
+  if (kind === 'formalizations' && contactError(result['contact'])) fail(400, 'INVALID_INPUT', contactError(result['contact']));
   if (kind === 'formalizations' && seatFieldsError(result)) fail(400, 'INVALID_INPUT', seatFieldsError(result));
-  if (kind === 'formalizations' && result.mandate !== undefined && typeof result.mandate !== 'boolean') fail(400, 'INVALID_INPUT', 'La confirmation doit être explicite.');
-  if (kind === 'formalizations' && result.maritalStatus !== undefined && !['', 'SINGLE', 'MARRIED', 'OTHER'].includes(String(result.maritalStatus))) fail(400, 'INVALID_INPUT', 'Situation matrimoniale invalide.');
+  if (kind === 'formalizations' && result['mandate'] !== undefined && typeof result['mandate'] !== 'boolean') fail(400, 'INVALID_INPUT', 'La confirmation doit être explicite.');
+  if (kind === 'formalizations' && result['maritalStatus'] !== undefined && !['', 'SINGLE', 'MARRIED', 'OTHER'].includes(String(result['maritalStatus']))) fail(400, 'INVALID_INPUT', 'Situation matrimoniale invalide.');
   for (const key of ['honourDeclaration', 'transmissionConsent']) if (kind === 'formalizations' && result[key] !== undefined && typeof result[key] !== 'boolean') fail(400, 'INVALID_INPUT', 'Le consentement doit être explicite.');
   if (kind === 'registry') {
-    if (!['ASSOCIATE', 'DECISION', 'AMENDMENT'].includes(String(result.entryType))) fail(400, 'INVALID_INPUT', 'Type d’inscription invalide.');
-    text(result.name, 'Nom ou intitulé');
-    if (result.entryType === 'ASSOCIATE') { positiveInteger(result.shares, 'Nombre de parts'); positiveInteger(result.contribution ?? 0, 'Apport', true); }
-    if (result.entryType === 'AMENDMENT') { const err = amendmentError(result); if (err) fail(400, 'INVALID_INPUT', err); }
-    if (result.entryType === 'DECISION' && !validDate(String(result.decisionDate ?? ''))) fail(400, 'INVALID_INPUT', 'Date de décision invalide.');
+    if (!['ASSOCIATE', 'DECISION', 'AMENDMENT'].includes(String(result['entryType']))) fail(400, 'INVALID_INPUT', 'Type d’inscription invalide.');
+    text(result['name'], 'Nom ou intitulé');
+    if (result['entryType'] === 'ASSOCIATE') { positiveInteger(result['shares'], 'Nombre de parts'); positiveInteger(result['contribution'] ?? 0, 'Apport', true); }
+    if (result['entryType'] === 'AMENDMENT') { const err = amendmentError(result); if (err) fail(400, 'INVALID_INPUT', err); }
+    if (result['entryType'] === 'DECISION' && !validDate(String(result['decisionDate'] ?? ''))) fail(400, 'INVALID_INPUT', 'Date de décision invalide.');
   }
-  if ('consent' in result && typeof result.consent !== 'boolean') fail(400, 'INVALID_INPUT', 'Le consentement doit être explicite.');
+  if ('consent' in result && typeof result['consent'] !== 'boolean') fail(400, 'INVALID_INPUT', 'Le consentement doit être explicite.');
   return result;
 }
 
@@ -789,10 +789,10 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         };
         if (parts[3] === 'countersign') { await countersign(); return { ok: true }; }
         const b = body as Record<string, unknown>;
-        const decision = String(b.decision ?? '');
+        const decision = String(b['decision'] ?? '');
         if (!['APPROVED', 'REJECTED'].includes(decision)) fail(400, 'INVALID_INPUT', 'Décision invalide.');
-        if (b.verified !== true && decision === 'APPROVED') fail(400, 'INVALID_INPUT', 'Confirme avoir vérifié l’inscription à l’ordre ou l’agrément.');
-        const note = b.note ? text(b.note, 'Note', 500, false) : null;
+        if (b['verified'] !== true && decision === 'APPROVED') fail(400, 'INVALID_INPUT', 'Confirme avoir vérifié l’inscription à l’ordre ou l’agrément.');
+        const note = b['note'] ? text(b['note'], 'Note', 500, false) : null;
         // Activation = Legalis Africa's countersignature of the agreement the partner has signed.
         if (decision === 'APPROVED') await countersign();
         await q(db.from('partner_applications').update({ status: decision, review_note: note, reviewed_by: actor.id, reviewed_at: now(), updated_at: now() }).eq('id', app.id));
@@ -1291,7 +1291,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         if (!canTransition(adminKind, 'IN_REVIEW', action)) fail(409, 'INVALID_TRANSITION', 'Transition non autorisée pour ce type de dossier.');
         const reviewNote = text(o.note, 'Motif de la décision', 2000);
         // V5.4 (REC-025) : revue humaine tracée (personne, date, version relue), distincte du contrôle automatique.
-        const fields = { ...current.data, reviewNote, reviewedBy: actor.name, reviewedAt: now(), reviewType: 'HUMAN', reviewedRevision: current.revision ?? 0, autoValidated: false };
+        const fields: Data = { ...current.data, reviewNote, reviewedBy: actor.name, reviewedAt: now(), reviewType: 'HUMAN', reviewedRevision: current.revision ?? 0, autoValidated: false };
         if (adminKind === 'formalizations' && action === 'APPROVED') {
           const businessRow = await q(db.from('businesses').select('*').eq('id', adminBusinessId).single());
           await checkDossier(toBusiness(businessRow, 'OWNER'), current);
@@ -1300,7 +1300,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
           let url;
           try { url = new URL(source); } catch { fail(400, 'INVALID_SOURCE', 'Indique une source nationale HTTPS.'); }
           if (url.protocol !== 'https:') fail(400, 'INVALID_SOURCE', 'Indique une source nationale HTTPS.');
-          fields.nationalSource = source; fields.nationalValidation = true;
+          fields['nationalSource'] = source; fields['nationalValidation'] = true;
         }
         const row = await q(db.from('records').update({ status: action, data: fields, updated_at: now() }).eq('id', adminRecordId).eq('business_id', adminBusinessId).eq('status', 'IN_REVIEW').eq('revision', current.revision).select('*').maybeSingle());
         if (!row) fail(409, 'CONCURRENT_UPDATE', 'Ce dossier a changé. Actualise avant de réessayer.');
@@ -1588,7 +1588,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
           if (!canBookExpert(activePlan(pays))) fail(402, 'SUBSCRIPTION_REQUIRED', 'Abonne-toi (TPE 5 000 FCFA ou PME 15 000 FCFA) pour demander un rendez-vous avec un expert.');
         }
         const o = object(body);
-        const req = { profession: String(o.profession ?? ''), topic: String(o.topic ?? ''), mode: String(o.mode ?? ''), slots: Array.isArray(o.slots) ? o.slots.map(String) : [] };
+        const req = { profession: String(o.profession ?? ''), topic: String(o.topic ?? ''), mode: String(o.mode ?? ''), slots: Array.isArray(o.slots) ? (o.slots as unknown[]).map(String) : [] };
         const err = appointmentError(req, Date.now());
         if (err) fail(400, 'INVALID_INPUT', err);
         const slots = req.slots.map(s => new Date(s).toISOString());
@@ -2014,7 +2014,7 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
       }
       const ins = await db.from('sync_operations').insert({ idempotency_key: key, user_id: actor.id, business_id: bid, entity_type: 'formalizations', entity_id: command.entityId, intent: command.intent, base_revision: command.baseRevision, request_hash: hash });
       if (ins.error) { if (ins.error.code === '23505') fail(409, 'OPERATION_IN_PROGRESS', 'Cette synchronisation est déjà en cours de traitement.'); throw ins.error; }
-      const finish = (status: string, revision: number | null) => db.from('sync_operations').update({ status, result_revision: revision, completed_at: now() }).eq('idempotency_key', key);
+      const finish = (status: string, revision: number | null | undefined) => db.from('sync_operations').update({ status, result_revision: revision, completed_at: now() }).eq('idempotency_key', key);
       let current: RecordItem;
       try { current = await findRecord(bid, 'formalizations', command.entityId); } catch (e) { await finish('REJECTED', null); throw e; }
       if (current.status !== 'DRAFT') { await finish('REJECTED', current.revision); fail(409, 'NOT_DRAFT', 'Ce dossier n’est plus un brouillon : il ne peut plus être modifié hors ligne.'); }
@@ -2039,7 +2039,7 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
       const blockers = seatPlanBlockers(current.data);
       if (blockers.length) fail(409, 'MISSING_FIELDS', blockers.join(' '));
       const key = await sha(seatInputKey(current.data));
-      if (current.data.seatPlanInputHash === key && current.data.seatPlanDocumentId) return current; // mêmes informations : aucune nouvelle requête Google Maps
+      if (current.data['seatPlanInputHash'] === key && current.data['seatPlanDocumentId']) return current; // mêmes informations : aucune nouvelle requête Google Maps
       const { generateSeatPlan, MapsError } = await import('./seatPlan.server');
       let patch;
       try { patch = await generateSeatPlan(db, business, current, actor.name); }
@@ -2083,10 +2083,10 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
       if ('status' in o) fail(400, 'INVALID_INPUT', 'Un nouvel élément commence en brouillon.');
       const title = text(o.title, 'Titre', 160); const fields = validateData(kind, o.data);
       await assertLinks(bid, fields);
-      if (fields.consent === true) owner(business);
+      if (fields['consent'] === true) owner(business);
       const id = crypto.randomUUID(); const at = now(); const status = ['obligations', 'tickets', 'registry'].includes(kind) ? 'OPEN' : 'DRAFT';
-      if (kind === 'invoices') fields.reference = `FAC-${new Date().getUTCFullYear()}-${id.slice(0, 8).toUpperCase()}`;
-      if (kind === 'financing' && fields.consent === true) { fields.consentAt = at; fields.consentScope = 'LOCAL_PREPARATION_ONLY'; }
+      if (kind === 'invoices') fields['reference'] = `FAC-${new Date().getUTCFullYear()}-${id.slice(0, 8).toUpperCase()}`;
+      if (kind === 'financing' && fields['consent'] === true) { fields['consentAt'] = at; fields['consentScope'] = 'LOCAL_PREPARATION_ONLY'; }
       const row = await q(db.from('records').insert({ id, business_id: bid, kind, title, status, data: fields, created_at: at, updated_at: at }).select('*').single());
       await audit(bid, `${kind.toUpperCase()}_CREATED`, id);
       return toRecord(row as Row);
@@ -2104,7 +2104,7 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
       if (officialStatuses.has(nextStatus)) fail(409, 'GATE_CLOSED', 'Ce statut exige une preuve authentique provenant d’un prestataire habilité.');
       const immutable = ['APPROVED', 'DEPOSIT_REPORTED', 'OFFICIAL_PROOF_RECORDED', 'PREPARED', 'REVOKED', 'CLOSED', 'WON', 'LOST'].includes(current.status);
       const d = object(o.data ?? {});
-      const isRevocation = kind === 'financing' && current.data.consent === true && d.consent === false && Object.keys(d).length === 1 && o.status === undefined && o.title === undefined;
+      const isRevocation = kind === 'financing' && current.data['consent'] === true && d.consent === false && Object.keys(d).length === 1 && o.status === undefined && o.title === undefined;
       if (!isRevocation) await requirePlan(kind); // retirer un consentement reste toujours possible, même sans abonnement
       if (immutable && !isRevocation) fail(409, 'IMMUTABLE', 'Cet élément est figé. Crée un nouveau brouillon pour le modifier.');
       if (current.status === 'IN_REVIEW' && o.data !== undefined) fail(409, 'IMMUTABLE', 'Repasse en brouillon avant de modifier cet élément.');
@@ -2112,17 +2112,17 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
       const fields = o.data === undefined ? current.data : validateData(kind, o.data, current.data);
       await assertLinks(bid, fields);
       const status = nextStatus;
-      if (isRevocation) { owner(business); fields.consentRevokedAt = now(); }
+      if (isRevocation) { owner(business); fields['consentRevokedAt'] = now(); }
       if (status !== current.status) {
         if (!canTransition(kind, current.status, status)) fail(409, 'INVALID_TRANSITION', 'Cette transition de statut n’est pas autorisée.');
         if (requiresStaffReview(kind, status)) fail(403, 'STAFF_REVIEW_REQUIRED', 'La validation interne est réservée à l’équipe Legalis Africa depuis son espace de revue.');
         if (ownerOnlyStatus(status)) owner(business);
         if (kind === 'formalizations' && status === 'IN_REVIEW') {
-          if (fields.mandate !== true) fail(409, 'CONFIRMATION_REQUIRED', 'Confirme l’exactitude de tes informations avant d’envoyer ton dossier.');
+          if (fields['mandate'] !== true) fail(409, 'CONFIRMATION_REQUIRED', 'Confirme l’exactitude de tes informations avant d’envoyer ton dossier.');
           await deskPaymentGate(bid);
           if (business.legalForm === ENTREPRENANT_FORM) {
-            if (fields.honourDeclaration !== true) fail(409, 'CONFIRMATION_REQUIRED', 'Signe la déclaration sur l’honneur avant d’envoyer ton dossier.');
-            if (typeof fields.transmissionConsent !== 'boolean') fail(409, 'CONFIRMATION_REQUIRED', 'Indique si tu autorises ou non la transmission de ton dossier.');
+            if (fields['honourDeclaration'] !== true) fail(409, 'CONFIRMATION_REQUIRED', 'Signe la déclaration sur l’honneur avant d’envoyer ton dossier.');
+            if (typeof fields['transmissionConsent'] !== 'boolean') fail(409, 'CONFIRMATION_REQUIRED', 'Indique si tu autorises ou non la transmission de ton dossier.');
           }
           await checkDossier(business, { ...current, data: fields });
           if (FEATURES.v52_precheck && !isRegistrationClaim(current)) {
@@ -2135,13 +2135,13 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
           if (error) fail(409, 'MISSING_FIELDS', error);
           if (business.country !== 'CI') fail(409, 'NATIONAL_CONTRACT_REQUIRED', 'Ces modèles utilisent le droit ivoirien. Une adaptation au droit du pays de ton entreprise est nécessaire.');
         }
-        if (kind === 'obligations' && status === 'CLOSED' && !(await hasDocument(bid, fields.proofDocumentId))) fail(409, 'MISSING_PROOF', 'Un justificatif de cette entreprise est requis pour clôturer l’obligation.');
+        if (kind === 'obligations' && status === 'CLOSED' && !(await hasDocument(bid, fields['proofDocumentId']))) fail(409, 'MISSING_PROOF', 'Un justificatif de cette entreprise est requis pour clôturer l’obligation.');
         if (kind === 'financing' && status === 'PREPARED') {
-          positiveInteger(fields.amount, 'Montant du financement'); text(fields.purpose, 'Objet du financement');
+          positiveInteger(fields['amount'], 'Montant du financement'); text(fields['purpose'], 'Objet du financement');
           if (!(await anyDocument(bid))) fail(409, 'MISSING_DOCUMENT', 'Ajoute au moins un document source pour préparer le dossier.');
         }
       }
-      if (kind === 'financing' && o.data && d.consent === true && current.data.consent !== true) { owner(business); fields.consentAt = now(); fields.consentScope = 'LOCAL_PREPARATION_ONLY'; }
+      if (kind === 'financing' && o.data && d.consent === true && current.data['consent'] !== true) { owner(business); fields['consentAt'] = now(); fields['consentScope'] = 'LOCAL_PREPARATION_ONLY'; }
       // Build documents before locking the record: failures leave an editable draft.
       const generated: { id: string; action: string }[] = [];
       let generationJobId: string | null = null;
@@ -2153,7 +2153,7 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
           const entreprenant = business.legalForm === ENTREPRENANT_FORM;
           const inputHash = await dossierInputHash(business, title, fields);
           // Timestamped, versioned recap (FR-09) + separate transmission consent (FR-10). No company act is generated.
-          if (entreprenant) Object.assign(fields, { submittedAt: now(), summaryVersion: ENTREPRENANT_SUMMARY_VERSION, summaryHash: await sha(summaryPayload(fields, business.country)), transmissionConsentAt: fields.transmissionConsent === true ? now() : null });
+          if (entreprenant) Object.assign(fields, { submittedAt: now(), summaryVersion: ENTREPRENANT_SUMMARY_VERSION, summaryHash: await sha(summaryPayload(fields, business.country)), transmissionConsentAt: fields['transmissionConsent'] === true ? now() : null });
           // Documents already filled on the draft (same inputs) are kept: they may already be signed in the vault.
           const prepared = entreprenant ? null : await completedJobFor(current.id, inputHash);
           if (!prepared) {
@@ -2161,7 +2161,7 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
             generationJobId = produced.jobId;
             generated.push(...produced.items);
           }
-          if (entreprenant) generated.push({ id: current.id, action: fields.transmissionConsent === true ? 'ENTREPRENANT_TRANSMISSION_CONSENT_GIVEN' : 'ENTREPRENANT_TRANSMISSION_CONSENT_REFUSED' });
+          if (entreprenant) generated.push({ id: current.id, action: fields['transmissionConsent'] === true ? 'ENTREPRENANT_TRANSMISSION_CONSENT_GIVEN' : 'ENTREPRENANT_TRANSMISSION_CONSENT_REFUSED' });
         }
       }
       // Validation automatique (revue humaine minimale) : contrats issus d'un modèle versionné complet et factures contrôlées ; Legalis Africa contrôle a posteriori par sondage.
@@ -2189,7 +2189,7 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
         if (generationJobId) await jobVerifyAndComplete(db, generationJobId, bid, generated.filter(g => isGenerationAction(g.action)).map(g => g.id));
         const { sendDossierReceived } = await import('./email/activityEmails.server');
         await Promise.all([
-          sendDossierReceived(db, business, { id: current.id, title, revision: current.revision }),
+          sendDossierReceived(db, business, { id: current.id, title, revision: current.revision ?? 0 }),
           notifyOwners(bid, 'Ton dossier de formalisation est prêt', 'Le dossier PDF généré automatiquement est disponible dans ton coffre de documents.', { type: 'documents_ready', params: [title], key: `${current.id}:${current.revision}:pack` }),
         ]);
       }
@@ -2222,7 +2222,7 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
     if (bytes.length > 6 * 1024 * 1024) fail(413, 'FILE_TOO_LARGE', 'Pièce trop lourde pour la lecture automatique (6 Mo maximum).');
     if (await sha(bytes) !== doc.checksum) fail(409, 'INVALID_EVIDENCE', 'L’intégrité de la pièce ne peut pas être confirmée.');
     const b64 = b64encode(bytes);
-    const { generateResponse } = await import('@lovable.dev/ai-gateway');
+    const { generateResponse, GatewayError } = await import('@lovable.dev/ai-gateway');
     const media = doc.mime_type === 'application/pdf'
       ? { type: 'input_file' as const, filename: String(doc.name).slice(0, 120), file_data: `data:application/pdf;base64,${b64}` }
       : { type: 'input_image' as const, detail: 'high' as const, image_url: `data:${doc.mime_type};base64,${b64}` };
@@ -2245,7 +2245,7 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
     const checks = P.proofChecks(ocr, ctx);
     const ok = P.autoRecordable(checks);
     const scan = { documentId, ocr, checks, ok, trigger, model: P.PROOF_MODEL, rulesVersion: P.PROOF_RULES_VERSION, scannedAt: now() };
-    let patch: Data = { proofScan: scan };
+    let patch: Record<string, unknown> = { proofScan: scan };
     let status = current.status;
     if (ok) {
       const source = flow === 'ENTREPRENANT' ? NATIONAL_CONFIGS[biz.country]?.officialUrl : NATIONAL_FORMALIZATION[biz.country]?.source;

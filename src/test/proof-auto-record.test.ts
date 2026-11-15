@@ -93,4 +93,18 @@ describe('automatic official proof recording (fictional readings)', () => {
     expect((await upload()).recorded).toBe(false);
     expect(record().status).toBe('DEPOSIT_REPORTED');
   });
+  it('keeps the dossier unchanged and logs the real AI status when the AI service is busy', async () => {
+    const gateway = await import('@lovable.dev/ai-gateway');
+    const MockGatewayError = gateway.GatewayError as unknown as new (message: string) => Error; // the mock above is concrete
+    const busy = Object.assign(new MockGatewayError('busy'), { httpStatus: 429 });
+    vi.mocked(gateway.generateResponse).mockRejectedValueOnce(busy);
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const r = await upload();
+    expect(r).toMatchObject({ scan: null, recorded: false });
+    expect(record().status).toBe('DEPOSIT_REPORTED');
+    // The AI status is read correctly (it used to fail with "GatewayError is not defined").
+    expect(log).toHaveBeenCalledWith('proof ocr', 429, 'busy');
+    expect(log).toHaveBeenCalledWith('proof scan', 'Lecture automatique indisponible pour le moment.');
+    log.mockRestore();
+  });
 });

@@ -1,7 +1,6 @@
 import { AdminDashboard } from './AdminDashboard';
 import './adminDashboard.css';
 import { L, appLocale } from './appI18n';
-// @ts-nocheck -- ported from the original codebase, which used a looser TypeScript config
 import { Fragment, useCallback, useEffect, useState } from 'react';
 import { Activity, Landmark, ArrowRight, BadgeCheck, BarChart3, Bot, Building2, Check, ChevronUp, CircleCheck, ClipboardList, FileCheck2, FileStack, FileText, Filter, Globe2, Grid3x3, Handshake, Inbox, LoaderCircle, MessageCircle, Mic, Plug, Radar, RefreshCw, RotateCcw, ScanSearch, Search, Settings2, ShieldCheck, Sparkles, TriangleAlert, Users, type LucideIcon } from 'lucide-react';
 import { request } from './api';

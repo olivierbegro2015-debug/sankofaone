@@ -1,7 +1,7 @@
-// @ts-nocheck -- same loose row typing as engine.server.ts, whose helpers it receives.
 // Espace des agents de l'État : lecture et actions limitées à l'administration de l'agent et à son pays.
 // Sankofa One transmet ; seuls les validateurs de l'administration valident et délivrent.
 import type { SupabaseClient } from '@supabase/supabase-js';
+import type { WaAlert } from './notify.server';
 import {
   ACTION_TO, FILING_LABEL, MAX_NOTE, MAX_OFFICIAL_FILE, OPEN_FILING_STATUSES, agentError, availableActions, filingActionError, filingReference, filingSummary, isFilingAction,
   type DeskRole, type FilingStatus,
@@ -14,7 +14,7 @@ export type DeskCtx = {
   q: <T>(p: PromiseLike<{ data: T; error: any }>) => Promise<T>;
   fail: (status: number, code: string, message: string) => never;
   audit: (businessId: string, action: string, targetId: string) => Promise<void>;
-  notifyOwners: (businessId: string, title: string, body: string, alert?: unknown) => Promise<void>;
+  notifyOwners: (businessId: string, title: string, body: string, alert?: WaAlert) => Promise<void>;
   funnelEvent: (businessId: string, event: string) => Promise<void>;
   sha: (input: string | Uint8Array) => Promise<string>;
 };
@@ -65,7 +65,8 @@ export async function dossierDocumentIds(ctx: DeskCtx, recordId: string): Promis
 
 /** Routes /v2/state/* pour les membres d'une administration. */
 export async function stateDeskApi(ctx: DeskCtx, method: string, parts: string[], body: Row): Promise<unknown> {
-  const { db, q, fail, actor } = ctx;
+  const { db, q, actor } = ctx;
+  const fail: DeskCtx['fail'] = ctx.fail;
   const { desk, reason } = await deskFor(ctx);
   if (parts[1] === 'me' && method === 'GET') return { desk, reason };
   if (!desk) fail(403, 'FORBIDDEN', reason === 'CONVENTION' ? 'L’espace de l’administration s’ouvre quand la convention est signée par les deux parties.' : 'Espace réservé aux agents d’une administration partenaire.');
@@ -217,7 +218,8 @@ export async function activeDesks(ctx: DeskCtx, country?: string): Promise<{ id:
 
 /** Équipe Sankofa : transmettre un dossier validé en interne, renvoyer un dossier complété, suivre (lecture seule). */
 export async function staffStateDesk(ctx: DeskCtx, method: string, parts: string[], body: Row, assertScope: (businessId: string) => Promise<void>, scope: { global: boolean; countries: string[] }): Promise<unknown> {
-  const { db, q, fail, actor } = ctx;
+  const { db, q, actor } = ctx;
+  const fail: DeskCtx['fail'] = ctx.fail;
   if (parts[2] === 'desks' && method === 'GET') {
     const country = typeof parts[3] === 'string' && /^[A-Z]{2}$/.test(parts[3]) ? parts[3] : undefined;
     if (country && !scope.global && !scope.countries.includes(country)) fail(403, 'FORBIDDEN', 'Ce pays ne fait pas partie de ton périmètre.');

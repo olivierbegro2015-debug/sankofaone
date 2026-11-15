@@ -109,7 +109,7 @@ describe('PDF de la convention', () => {
     const signed = await appendCertificate(pdf, { lang: 'fr', title: c.title, originalChecksum: 'a'.repeat(64), role: 'LEGALIS', signerName: 'Olivier BEGRO', signerEmail: 'o@example.com', signerId: '00000000-0000', organization: 'Cabinet Test', at: '2026-11-14T00:00:00Z', legalLine: 'x' });
     expect(signed.length).toBeGreaterThan(pdf.length);
   });
-  it('renders the Portuguese and Arabic agreements and their certificates', async () => {
+  it('renders the Portuguese and Arabic agreements and their certificates', async () => { // PDF rendering of two agreements: slower when the whole suite runs in parallel.
     for (const country of ['AO', 'EG']) {
       const c = partnerContract({ ...base, country });
       const pdf = await renderContractPdf(c, new Date('2026-11-15T00:00:00Z'));
@@ -117,5 +117,5 @@ describe('PDF de la convention', () => {
       const signed = await appendCertificate(pdf, { lang: c.lang, title: c.title, originalChecksum: 'b'.repeat(64), role: 'PARTNER', signerName: 'Awa Diop', signerEmail: 'awa@example.com', signerId: '00000000-0000', organization: 'Cabinet Test', at: '2026-11-15T00:00:00Z', legalLine: 'x' });
       expect(signed.length).toBeGreaterThan(pdf.length);
     }
-  });
+  }, 20_000);
 });

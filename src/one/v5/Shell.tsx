@@ -88,7 +88,7 @@ interface ShellProps {
   /** Partner application status of the signed-in user: the « Devenir partenaire » entry then opens the partner space. */
   partnerStatus?: 'PENDING' | 'APPROVED' | 'REJECTED' | null;
   signedIn?: boolean;
-  documentsCount?: number;
+  documentsCount?: number | undefined;
   /** Optional business selector rendered at the top of the menu. */
   business?: ReactNode;
   /** Extra controls in the top bar (notifications…). */

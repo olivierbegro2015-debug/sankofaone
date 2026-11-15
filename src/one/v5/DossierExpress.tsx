@@ -38,7 +38,7 @@ const MIMES = ['application/pdf', 'image/png', 'image/jpeg'];
 const toB64 = (f: File) => new Promise<string>((ok, ko) => { const r = new FileReader(); r.onerror = () => ko(new Error(L('Impossible d’ouvrir ce fichier.'))); r.onload = () => ok(String(r.result).split(',')[1] ?? ''); r.readAsDataURL(f); });
 const money = (n: number) => `${n.toLocaleString('fr-FR')} FCFA`;
 
-type Props = { business: Business; record?: RecordItem; documents: DocumentItem[]; lang: UiLang; contactDefault?: string; onRefresh: () => Promise<void>; onCreated: (id: string) => void };
+type Props = { business: Business; record?: RecordItem | undefined; documents: DocumentItem[]; lang: UiLang; contactDefault?: string; onRefresh: () => Promise<void>; onCreated: (id: string) => void };
 
 export function DossierExpress({ business, record, documents, lang, contactDefault, onRefresh, onCreated }: Props) {
   const data = record?.data ?? {};

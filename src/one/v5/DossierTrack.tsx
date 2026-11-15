@@ -48,7 +48,7 @@ export function expressStep(record: RecordItem | undefined, documents: DocumentI
   return expressResumeStep(record, documents);
 }
 
-export function DossierTrack({ record, onDocuments, onAdvisor, businessId, onRefresh, layout }: { record?: RecordItem; onDocuments?: () => void; onAdvisor?: () => void; businessId?: string; onRefresh?: () => unknown; layout?: 'row' }) {
+export function DossierTrack({ record, onDocuments, onAdvisor, businessId, onRefresh, layout }: { record?: RecordItem | undefined; onDocuments?: () => void; onAdvisor?: () => void; businessId?: string; onRefresh?: () => unknown; layout?: 'row' }) {
   if (!record) return <section className="c5-panel"><p className="c5-eyebrow">{L('Mon suivi')}</p><h2 className="c5-panel-title">{L('Aucun dossier en cours')}</h2></section>;
   const s = trackStates(record.status);
   const date = (iso?: string) => iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : '';

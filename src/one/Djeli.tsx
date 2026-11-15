@@ -44,7 +44,7 @@ type NativeClip = { phraseId: string; intent: string; transcription: string; tra
 type CatalogPhrase = { id: string; intent: string; role: 'DJELI' | 'USER'; dialect: string; transcription: string; translationFr: string; preview?: boolean };
 type Msg = { role: 'user' | 'assistant'; content: string; sources?: MsgSource[]; notice?: string | null; nativeVoice?: NativeClip | null };
 export type DjeliChatHandle = { startTopic: (topic: string, mode: 'text' | 'voice') => void; begin: (lang: string, mode: 'text' | 'voice') => void };
-export function DjeliChat({ ref, preferredLang, country, businessId, embedded }: { ref?: Ref<DjeliChatHandle>; preferredLang?: string; country?: string; /** Entreprise ouverte : Djeli lit son dossier avec les droits de l'utilisateur (le serveur vérifie). */ businessId?: string; /** Language is picked by the surrounding panel: hide the duplicate selector. */ embedded?: boolean } = {}) {
+export function DjeliChat({ ref, preferredLang, country, businessId, embedded }: { ref?: Ref<DjeliChatHandle>; preferredLang?: string; country?: string; /** Entreprise ouverte : Djeli lit son dossier avec les droits de l'utilisateur (le serveur vérifie). */ businessId?: string | undefined; /** Language is picked by the surrounding panel: hide the duplicate selector. */ embedded?: boolean } = {}) {
   const ask = useServerFn(askAssistant);
   const speak = useServerFn(djeliSpeak);
   const loadCatalog = useServerFn(nativeVoiceCatalog);
