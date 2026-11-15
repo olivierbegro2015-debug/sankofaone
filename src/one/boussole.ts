@@ -145,11 +145,12 @@ function creationCosts(country: string, team: Team | undefined): Cost[] {
     { label: 'Bail : enregistrement et timbres', kind: 'OFFICIAL', xof: lease.total, from: true }];
 }
 
-function diy(country: string): Orientation {
+function diy(country: string, team?: Team): Orientation {
   const cap = countryCapability(country);
   return { id: 'diy', title: 'Faire la démarche toi-même au guichet officiel', why: cap?.authority ? `Tu vas directement à l’organisme officiel : ${cap.authority}.` : 'Tu vas directement à l’organisme officiel de ton pays.',
-    conditions: ['Tu prépares et déposes toi-même toutes les pièces.'], costs: [{ label: 'Frais officiels seulement', kind: country === 'CI' ? 'OFFICIAL' : 'TO_CONFIRM', xof: country === 'CI' ? cepiciBaseFee('EI') : null, from: country === 'CI' }],
-    target: 'country', rules: country === 'CI' ? ['CEPICI-FEES'] : [cap?.legalBase === 'OHADA' ? 'RCCM-OHADA' : 'NATIONAL'] };
+    conditions: ['Tu prépares et déposes toi-même toutes les pièces.'],
+    costs: country === 'CI' ? creationCosts(country, team).filter(c => c.kind !== 'SANKOFA') : [{ label: 'Frais officiels du pays', kind: 'TO_CONFIRM', xof: null }],
+    target: 'country', rules: country === 'CI' ? ['CEPICI-FEES', 'LEASE-CI'] : [cap?.legalBase === 'OHADA' ? 'RCCM-OHADA' : 'NATIONAL'] };
 }
 
 function expert(reasons: string[]): Orientation {
@@ -184,14 +185,14 @@ export function boussole(a: BoussoleAnswers, countryCode: string): BoussoleResul
       costs: creationCosts(country, a.team), target: 'simulator', rules: [ohada ? (a.team === 'MANY' ? 'FORMS-OHADA' : 'RCCM-OHADA') : 'NATIONAL', ...(ci ? ['CEPICI-FEES', 'LEASE-CI'] : []), 'PRICES'] };
     if (a.stage === 'STARTED') {
       list = [{ id: 'resume', title: 'Reprendre ton dossier sur Sankofa One', why: 'Ton dossier garde tout ce que tu as déjà rempli.', conditions: ['Si ton dossier a été commencé sur Sankofa One.'], costs: [FREE('Aucun frais en plus')], target: 'resume', rules: [] },
-        { ...diy(country), id: 'follow', title: 'Suivre ton dossier au guichet officiel', why: 'Si tu as commencé au guichet, suis ton dossier directement là-bas.' }, djeli];
+        { ...diy(country, a.team), id: 'follow', title: 'Suivre ton dossier au guichet officiel', why: 'Si tu as commencé au guichet, suis ton dossier directement là-bas.' }, djeli];
     } else if (a.team === 'ONE' && ohada) {
       const ent: Orientation = { id: 'entreprenant', title: 'Te déclarer entreprenant', why: ci ? 'C’est gratuit et rapide sur pde.ci : tu reçois ta carte d’entreprenant.' : 'C’est la façon la plus simple et gratuite de travailler en règle quand on est seul.',
         conditions: ['Tu travailles seul(e), en ton nom.', 'Ton chiffre d’affaires reste sous le plafond fixé par ton pays.', ...(ci ? ['Tu fais la déclaration toi-même sur pde.ci ; Sankofa One ne prépare pas ce dossier.'] : [])],
         costs: [FREE('Déclaration gratuite')], target: 'entreprenant', rules: ['ENT-OHADA', ...(ci ? ['ENT-CI'] : [])] };
-      list = [ent, create, diy(country)];
+      list = [ent, create, diy(country, a.team)];
     } else {
-      list = [create, diy(country), djeli];
+      list = [create, diy(country, a.team), djeli];
     }
   } else if (s === 'COMPLIANCE') {
     list = [...(ci ? [{ id: 'tax', title: 'Faire tes déclarations sur e-Impôts', why: 'C’est le site officiel pour déclarer et payer tes impôts.', conditions: ['Tu as ton numéro de compte contribuable.'], costs: [FREE('Accès gratuit (impôts dus en plus)')], target: 'tax' as const, rules: ['TAX-CI'] }] : [djeli]),
