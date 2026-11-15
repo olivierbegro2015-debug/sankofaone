@@ -162,6 +162,30 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
     if (out.notify) await notifyOwners(out.notify.businessId, out.notify.title, out.notify.body);
     return out.result;
   }
+  if (parts[1] === 'switches') {
+    // Lot A : interrupteurs serveur des nouveautés, réservés aux administrateurs globaux ; chaque changement est journalisé.
+    if (!scope.global) fail(403, 'FORBIDDEN', 'Réservé aux administrateurs globaux.');
+    const { SWITCHES, isSwitchKey, switchState } = await import('./switches');
+    if (method === 'GET' && !parts[2]) {
+      const rows = await q(db.from('feature_switches').select('key, enabled, note, updated_at')) as Row[];
+      const events = await q(db.from('feature_switch_events').select('key, enabled, note, created_at').order('created_at', { ascending: false }).limit(20)) as Row[];
+      return { switches: Object.entries(SWITCHES).map(([key, d]) => { const row = rows.find(r => r.key === key); return { key, label: d.label, off: d.off, default: d.default, enabled: switchState(rows as never, key as never), note: row?.note ?? '', updatedAt: row?.updated_at ?? null }; }),
+        events: events.map(e => ({ key: e.key, enabled: e.enabled, note: e.note, createdAt: e.created_at })) };
+    }
+    if (method === 'POST' && parts[2] && !parts[3]) {
+      if (!isSwitchKey(parts[2])) fail(404, 'NOT_FOUND', 'Interrupteur inconnu.');
+      const o = object(body);
+      if (typeof o.enabled !== 'boolean') fail(400, 'INVALID_INPUT', 'Indique si la fonction est ouverte ou coupée.');
+      const note = text(o.note, 'Raison', 300);
+      const stamp = now();
+      await q(db.from('feature_switch_events').insert({ key: parts[2], enabled: o.enabled, note, actor_id: actor.id, created_at: stamp }));
+      await q(db.from('feature_switches').upsert({ key: parts[2], enabled: o.enabled, note, updated_by: actor.id, updated_at: stamp }, { onConflict: 'key' }));
+      const { forgetSwitches } = await import('./switches.server');
+      forgetSwitches();
+      return { key: parts[2], enabled: o.enabled };
+    }
+    fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
+  }
   if (parts[1] === 'api-clients') {
     if (!scope.global) fail(403, 'FORBIDDEN', 'Réservé aux administrateurs globaux.');
     const { adminApiClients } = await import('./apiClients.server');
