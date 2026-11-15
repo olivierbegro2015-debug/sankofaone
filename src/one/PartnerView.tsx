@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Building2, CalendarClock, Layers, Plane, Plug, Store, Users } from 'lucide-react';
+import { Building2, CalendarClock, FileSignature, Layers, Plane, Plug, Store, Users } from 'lucide-react';
+import { PartnerContractCard } from './PartnerContractCard';
+import type { ContractStatus } from './partnerContract';
 import { L } from './appI18n';
 import './partnerSpace.css';
 import { BadgeCheck, Clock3, LoaderCircle, XCircle } from 'lucide-react';
@@ -27,6 +29,7 @@ export function PartnerView({ onCreateClient, onOpenClient }: { onCreateClient: 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [editing, setEditing] = useState(false);
+  const [contract, setContract] = useState<ContractStatus | null>(null);
   useEffect(() => { request<Application>('/v2/partner/me').then(setApp).catch(() => setApp(null)); }, []);
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setBusy(true); setError('');
@@ -38,10 +41,12 @@ export function PartnerView({ onCreateClient, onOpenClient }: { onCreateClient: 
   if (app && !editing) {
     if (app.status === 'APPROVED') return <PartnerHome app={app} onCreateClient={onCreateClient} {...(onOpenClient ? { onOpenClient } : {})} />;
     const pending = app.status === 'PENDING';
+    const signed = contract === 'SIGNED' || contract === 'COUNTERSIGNED';
     const steps = [
       { title: L('Compte créé'), state: 'done' },
       { title: L('Candidature envoyée'), state: 'done' },
-      { title: L('Vérification de ton agrément'), state: pending ? 'now' : 'ko' },
+      { title: L('Convention signée'), state: signed ? 'done' : pending ? 'now' : '' },
+      { title: L('Vérification de ton agrément'), state: !pending ? 'ko' : signed ? 'now' : '' },
       { title: L('Espace partenaire ouvert'), state: '' },
     ];
     return <section className="pw" aria-label={L('Espace partenaire')}>
@@ -50,8 +55,9 @@ export function PartnerView({ onCreateClient, onOpenClient }: { onCreateClient: 
         <div><h3>{pending ? L('Candidature en cours de vérification') : L('Candidature non retenue')}</h3>
           <p>{L(PROFESSION_LABELS[app.profession] ?? app.profession)} · {app.organization} · {COUNTRIES.find(c => c.code === app.country)?.name ?? app.country} · n° {app.registrationNumber}</p></div>
       </div>
-      <ol className="pw-steps">{steps.map((st, i) => <li key={st.title} className={st.state}><b>{st.state === 'done' ? <BadgeCheck size={15} /> : st.state === 'ko' ? <XCircle size={15} /> : i + 1}</b><span>{st.title}</span></li>)}</ol>
-      <p className="pw-text">{pending ? L('Legalis Africa vérifie ton inscription à l’ordre ou ton agrément. Tu es prévenu dès la validation, puis une convention fixe ton rôle et la confidentialité.') : (app.reviewNote || L('Contacte Legalis Africa pour en savoir plus.'))}</p>
+      <PartnerContractCard onStatus={setContract} />
+      <ol className="pw-steps five">{steps.map((st, i) => <li key={st.title} className={st.state}><b>{st.state === 'done' ? <BadgeCheck size={15} /> : st.state === 'ko' ? <XCircle size={15} /> : i + 1}</b><span>{st.title}</span></li>)}</ol>
+      <p className="pw-text">{pending ? (signed ? L('Legalis Africa vérifie ton inscription à l’ordre ou ton agrément, puis contresigne ta convention : ton espace complet s’ouvre aussitôt et tu es prévenu.') : L('Signe ta convention de partenariat : Legalis Africa vérifie ensuite ton agrément et contresigne pour ouvrir ton espace complet.')) : (app.reviewNote || L('Contacte Legalis Africa pour en savoir plus.'))}</p>
       <h4 className="pw-sub">{L('Dans ton espace, dès la validation')}</h4>
       <ul className="pw-tools">
         <li><Users size={18} /><span>{L('Tes clients')}</span></li>
@@ -87,6 +93,7 @@ function PartnerHome({ app, onCreateClient, onOpenClient }: { app: NonNullable<A
     { id: 'voyages', label: 'Billets d’avion', icon: Plane, show: app.profession === 'agence_voyage' },
     { id: 'prestations', label: 'Mes prestations', icon: Store, show: true },
     { id: 'api', label: 'API partenaire', icon: Plug, show: true },
+    { id: 'convention', label: 'Ma convention', icon: FileSignature, show: true },
   ] as Tab[]).filter(t => t.show);
   const [tab, setTab] = useState(tabs[0]?.id ?? 'prestations');
   const country = COUNTRIES.find(c => c.code === app.country)?.name;
@@ -101,6 +108,7 @@ function PartnerHome({ app, onCreateClient, onOpenClient }: { app: NonNullable<A
       <Button className="ps-cta" onClick={onCreateClient}><Building2 size={16} aria-hidden /> {L('Créer une entreprise pour un client')}</Button>
       <p className="ps-note">{L('Chaque entreprise cliente a son coffre, son parcours et son journal ; retrouve-les dans « Mon entreprise ». Tu restes seul responsable des actes de ta profession.')}</p>
     </section>
+    <PartnerContractCard onlyIfToSign />
     <div className="ps-tabs" role="tablist" aria-label={L('Outils partenaire')}>{tabs.map(t => <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}><t.icon size={16} aria-hidden />{L(t.label)}</button>)}</div>
     <div className="ps-panel" role="tabpanel">
       {tab === 'clients' && onOpenClient && <PartnerPortfolio onOpen={onOpenClient} />}
@@ -109,6 +117,7 @@ function PartnerHome({ app, onCreateClient, onOpenClient }: { app: NonNullable<A
       {tab === 'voyages' && <PartnerTravel country={app.country} />}
       {tab === 'prestations' && <PartnerServices />}
       {tab === 'api' && <PartnerApi country={app.country} />}
+      {tab === 'convention' && <PartnerContractCard />}
     </div>
   </div>;
 }
