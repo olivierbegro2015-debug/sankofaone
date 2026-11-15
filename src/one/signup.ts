@@ -29,7 +29,9 @@ export const isTestSignupUrl = (search: string) => new URLSearchParams(search).g
 export const TEST_NO_REAL_SIGNUP = 'Mode test : aucune vraie inscription ne peut partir de cette page.';
 
 /** Account-creation test mode: same identity checks, test addresses only, and any other field (the password) is refused. */
-export const signupTestSchema = identity.strict('Le mode test n’accepte que le prénom, le nom et l’adresse d’essai.').superRefine(nameFits).superRefine((v, ctx) => {
+const TEST_FIELDS = ['firstName', 'lastName', 'email'];
+export const TEST_FIELDS_ONLY = 'Le mode test n’accepte que le prénom, le nom et l’adresse d’essai.';
+export const signupTestSchema = z.custom<Record<string, unknown>>(v => !!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).every(k => TEST_FIELDS.includes(k)), { error: TEST_FIELDS_ONLY }).pipe(identity.superRefine(nameFits)).superRefine((v, ctx) => {
   if (!isTestAddress(v.email)) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['email'], message: TEST_ADDRESS_ONLY });
 });
 
