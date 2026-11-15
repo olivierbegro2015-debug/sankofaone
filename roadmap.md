@@ -685,9 +685,11 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Mode test de la création d'un compte (aucun compte, aucun e-mail), relié au test des agences, puis testé
 
 ## 15 novembre (14 h 40) — Guichet GUDE-PME : l'agent fait tout
-- [ ] Les agents du guichet n'ont accès qu'au guichet (pas Gérer, Sécuriser, Développer, Djeli…)
-- [ ] L'agent inscrit l'entrepreneur et remplit tout jusqu'à la création ; l'entrepreneur ne fait rien
-- [ ] Signature sur papier au GUDE : l'agent envoie le scan signé
-- [ ] Paiement des 20 000 FCFA au guichet, enregistré par l'agent
-- [ ] Après la création : documents remis + lien pour que l'entrepreneur récupère son entreprise
-- [ ] Back-office du guichet : chaque agent voit ses dossiers, le responsable voit tout et gère les accès
+- [x] Les agents du guichet n'ont accès qu'au guichet (pas Gérer, Sécuriser, Développer, Djeli…)
+- [x] L'agent inscrit l'entrepreneur et remplit tout jusqu'à la création ; l'entrepreneur ne fait rien
+- [x] Signature sur papier au GUDE : l'agent envoie le scan signé
+- [x] Paiement des 20 000 FCFA au guichet, enregistré par l'agent
+- [x] Après la création : documents remis + lien pour que l'entrepreneur récupère son entreprise
+- [x] Back-office du guichet : chaque agent voit ses dossiers, le responsable voit tout et gère les accès
+- [ ] Essai complet avec un vrai compte GUDE-PME — attend le premier compte d'agence validé
+- [ ] Publication — attend la validation d'Olivier
