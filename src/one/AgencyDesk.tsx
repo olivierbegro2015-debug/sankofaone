@@ -11,7 +11,7 @@ import { PartnerContractCard } from './PartnerContractCard';
 import { PROFESSION_LABELS } from './partnerProfessions';
 import { countryName } from './countries';
 import { DESK_AGENT_RULES, DESK_HEAD_RULES, DESK_MAX_AGENTS, DESK_REMOVAL_REASONS, deskAgentState, deskHasMore, deskInviteError, deskRemovalError, type DeskAgentState, type DeskAgentStatus, type DeskStage } from './agencyDesk';
-import { DESK_ROLES, ROLE_HINTS, ROLE_LABELS, ROLE_UNIT, roleUnitError, type DeskAction, type InstitutionRole } from './desk/roles';
+import { DESK_ROLES, ROLE_HINTS, ROLE_LABELS, ROLE_UNIT, roleUnitError, teamError, type DeskAction, type InstitutionRole } from './desk/roles';
 import type { DeskProfile, UnitRow } from './desk/types';
 import { DeskCensusForm } from './desk/DeskCensusForm';
 import { DeskCensusList } from './desk/DeskCensusList';
@@ -34,7 +34,7 @@ export type Dossier = {
   paidAmount: number | null; paidAt: string | null; receiptReference: string | null; signedScanDocumentId: string | null; signedScanAt: string | null;
   handoverExpiresAt: string | null; claimedAt: string | null; createdAt: string;
 };
-type Agent = { id: string; name: string; email: string; role: InstitutionRole; unitId: string | null; status: DeskAgentStatus; invitedAt: string | null; inviteExpiresAt: string | null; acceptedAt: string | null; createdAt: string; removedAt: string | null; removedReason: string | null; openDossiers: number };
+type Agent = { id: string; name: string; email: string; role: InstitutionRole; unitId: string | null; teamId?: string | null; status: DeskAgentStatus; invitedAt: string | null; inviteExpiresAt: string | null; acceptedAt: string | null; createdAt: string; removedAt: string | null; removedReason: string | null; openDossiers: number };
 type AgentEvent = { id: string; agentName: string; action: string; reason: string | null; reassigned: number; by: 'HEAD' | 'AGENT'; createdAt: string; details?: { role?: string; from?: string } | null };
 type EventPage = { page: number; pageSize: number; total: number; items: AgentEvent[] };
 type Tab = 'dashboard' | 'dossiers' | 'new' | 'import' | 'organization' | 'tariffs' | 'agents' | 'convention' | 'offline';
@@ -102,10 +102,10 @@ export function AgencyDeskApp({ session, lang, setLang, onLogout, demo }: { sess
       {offline && kept > 0 && tab !== 'offline' && !openId && <p role="status" className="gd-ok gd-kept"><CloudUpload size={16} />{kept} {L('recensement(s) gardé(s) sur ce téléphone, pas encore envoyé(s).')} <button type="button" className="c5-btn secondary small" onClick={() => goTab('offline')}>{L('Voir et envoyer')}</button></p>}
       {!profile ? !error && <p role="status"><LoaderCircle className="animate-spin" size={18} /> {L('Chargement du guichet…')}</p>
         : openId ? <DeskCensusDetail key={openId} id={openId} organization={profile.desk.organization} lang={lang} onBack={() => setOpenId(null)} />
-        : tab === 'new' && can('census.create') ? <DeskCensusForm key={formKey} country={country} organization={profile.desk.organization} agentName={profile.desk.name} campaigns={units.filter(u => u.kind === 'CAMPAIGN' && u.active)} onDone={() => goTab('dossiers')} onAgain={() => { setDraft(null); setFormKey(k => k + 1); }} onOpen={openCensus} offline={offline} draft={draft} />
+        : tab === 'new' && can('census.create') ? <DeskCensusForm key={formKey} country={country} organization={profile.desk.organization} agentName={profile.desk.name} cohorts={units.filter(u => u.kind === 'COHORT' && u.active)} campaigns={units.filter(u => u.kind === 'CAMPAIGN' && u.active)} onDone={() => goTab('dossiers')} onAgain={() => { setDraft(null); setFormKey(k => k + 1); }} onOpen={openCensus} offline={offline} draft={draft} />
         : tab === 'offline' && offline ? <DeskOfflineDrafts userId={userId} deskKey={deskKey} onResume={resume} onOpen={openCensus} />
         : tab === 'dashboard' && can('stats.view') ? <DeskDashboard profile={profile} units={units} />
-        : tab === 'import' && can('census.create') && can('dossier.assign') ? <DeskImport campaigns={units.filter(u => u.kind === 'CAMPAIGN' && u.active)} />
+        : tab === 'import' && can('census.create') && can('dossier.assign') ? <DeskImport campaigns={units.filter(u => u.kind === 'CAMPAIGN' && u.active)} cohorts={units.filter(u => u.kind === 'COHORT' && u.active)} />
         : tab === 'organization' ? <DeskOrganization profile={profile} units={units} onChanged={loadUnits} />
         : tab === 'tariffs' ? <DeskTariffs organization={profile.desk.organization} />
         : tab === 'agents' && head ? <Agents organization={profile.desk.organization} units={units} />
@@ -192,7 +192,7 @@ function Rules({ items }: { items: readonly string[] }) {
 }
 
 const STATE_LABELS: Record<DeskAgentState, string> = { PENDING: 'Invitation en attente', EXPIRED: 'Invitation expirée', ACTIVE: 'Accès actif', REMOVED: 'Accès retiré', DECLINED: 'Invitation refusée', CANCELLED: 'Invitation annulée' };
-const EVENT_LABELS: Record<string, string> = { INVITED: 'Invitation envoyée', ACCEPTED: 'Invitation acceptée', DECLINED: 'Invitation refusée', CANCELLED: 'Invitation annulée', REMOVED: 'Accès retiré', ROLE_CHANGED: 'Rôle changé' };
+const EVENT_LABELS: Record<string, string> = { INVITED: 'Invitation envoyée', ACCEPTED: 'Invitation acceptée', DECLINED: 'Invitation refusée', CANCELLED: 'Invitation annulée', REMOVED: 'Accès retiré', ROLE_CHANGED: 'Rôle changé', TEAM_CHANGED: 'Équipe changée' };
 const reasonLabel = (id: string | null) => L(DESK_REMOVAL_REASONS.find(r => r.id === id)?.label ?? '');
 
 function Agents({ organization, units }: { organization: string; units: UnitRow[] }) {
@@ -257,7 +257,7 @@ function Agents({ organization, units }: { organization: string; units: UnitRow[
     {error && <p role="alert" className="gd-error">{error}</p>}
     {done && <p role="status" className="gd-ok"><Check size={16} />{done}</p>}
     {items === null ? <p role="status"><LoaderCircle className="animate-spin" size={18} /></p> : <>
-      <AgentGroup title="Agents actifs" empty="Aucun agent actif pour le moment." items={active} render={a => <><div><strong>{a.name}</strong><small>{L(ROLE_LABELS[a.role] ?? a.role)}{unitOf(a.unitId) ? ` · ${unitOf(a.unitId)!.name}` : ''} · {a.email} · {L('depuis le')} {day(a.acceptedAt ?? a.createdAt)} · {a.openDossiers} {L('dossier(s) en cours')}</small></div><span className="c5-actions"><button type="button" className="c5-btn secondary small" onClick={() => { setError(''); setDone(''); setEditing(a); }}><UserCog size={15} />{L('Changer le rôle')}</button><button type="button" className="c5-btn secondary small" onClick={() => { setError(''); setDone(''); setRemoving(a); }}><UserMinus size={15} />{L('Retirer l’accès')}</button></span></>} />
+      <AgentGroup title="Agents actifs" empty="Aucun agent actif pour le moment." items={active} render={a => <><div><strong>{a.name}</strong><small>{L(ROLE_LABELS[a.role] ?? a.role)}{unitOf(a.unitId) ? ` · ${unitOf(a.unitId)!.name}` : ''} · {a.email} · {L('depuis le')} {day(a.acceptedAt ?? a.createdAt)} · {a.openDossiers} {L('dossier(s) en cours')}</small></div><span className="c5-actions">{units.some(u => u.kind === 'TEAM' && u.active) && <TeamPicker agent={a} units={units} onDone={msg => { setError(''); setDone(msg); load(); }} onError={setError} />}<button type="button" className="c5-btn secondary small" onClick={() => { setError(''); setDone(''); setEditing(a); }}><UserCog size={15} />{L('Changer le rôle')}</button><button type="button" className="c5-btn secondary small" onClick={() => { setError(''); setDone(''); setRemoving(a); }}><UserMinus size={15} />{L('Retirer l’accès')}</button></span></>} />
       {pending.length > 0 && <AgentGroup title="Invitations en attente" empty="" items={pending} render={a => <><div><strong>{a.name}</strong><small>{L(ROLE_LABELS[a.role] ?? a.role)} · {a.email} · {L('valable jusqu’au')} {day(a.inviteExpiresAt)}</small></div><button type="button" className="c5-btn secondary small" onClick={() => void cancel(a)}>{L('Annuler l’invitation')}</button></>} />}
       {past.length > 0 && <details className="c5-panel"><summary className="c5-panel-title">{L('Anciens agents et invitations')} ({past.length})</summary>
         <ul className="gd-list" style={{ marginTop: 10 }}>{past.map(a => <li key={a.id} className="gd-item"><div><strong>{a.name}</strong><small>{a.email} · {L(STATE_LABELS[a.state])}{a.removedAt ? ` ${L('le')} ${day(a.removedAt)}` : ''}{a.removedReason ? ` · ${reasonLabel(a.removedReason)}` : ''}</small></div></li>)}</ul>
@@ -271,9 +271,23 @@ function Agents({ organization, units }: { organization: string; units: UnitRow[
   </>;
 }
 
+/** Équipe d'un agent actif : organise le travail et les chiffres, ne change pas ce qu'il voit (journalisé). */
+function TeamPicker({ agent, units, onDone, onError }: { agent: Agent; units: UnitRow[]; onDone: (msg: string) => void; onError: (msg: string) => void }) {
+  const [busy, setBusy] = useState(false);
+  const unit = units.find(u => u.id === agent.unitId) ?? null;
+  const teams = units.filter(u => u.kind === 'TEAM' && (u.active || u.id === agent.teamId) && (u.id === agent.teamId || !teamError(u, unit, units)));
+  async function change(teamId: string) {
+    setBusy(true);
+    try { await request(`/v2/desk/agents/${agent.id}/team`, { method: 'POST', body: JSON.stringify({ teamId: teamId || null }) }); onDone(L('Équipe enregistrée.')); }
+    catch (x) { onError(message(x, 'Action impossible.')); }
+    finally { setBusy(false); }
+  }
+  return <label className="gd-team"><span className="sr-only">{L('Équipe de')} {agent.name}</span><select className="c5-input" value={agent.teamId ?? ''} disabled={busy} onChange={e => void change(e.target.value)} aria-label={`${L('Équipe de')} ${agent.name}`}><option value="">{L('Sans équipe')}</option>{teams.map(t => <option key={t.id} value={t.id}>{t.name}{!t.active ? ` (${L('archivée')})` : ''}</option>)}</select></label>;
+}
+
 function RolePicker({ role, unitId, units, onRole, onUnit }: { role: InstitutionRole; unitId: string; units: UnitRow[]; onRole: (r: InstitutionRole) => void; onUnit: (id: string) => void }) {
   const need = ROLE_UNIT[role];
-  const options = units.filter(u => u.active && (need === 'SITE' ? u.kind === 'SITE' : need === 'REGION' ? u.kind === 'REGION' : u.kind !== 'CAMPAIGN'));
+  const options = units.filter(u => u.active && (need === 'SITE' ? u.kind === 'SITE' : need === 'REGION' ? u.kind === 'REGION' : u.kind === 'REGION' || u.kind === 'SITE'));
   return <div className="gd-grid">
     <label className="c5-field">{L('Rôle')}<select className="c5-input" value={role} onChange={e => { onRole(e.target.value as InstitutionRole); onUnit(''); }}>{DESK_ROLES.map(r => <option key={r} value={r}>{L(ROLE_LABELS[r])}</option>)}</select><small className="gd-note">{L(ROLE_HINTS[role])}</small></label>
     {need !== 'NONE' && <label className="c5-field">{L(need === 'REGION' ? 'Sa région' : need === 'SITE' ? 'Son site' : need === 'REGION_OR_SITE' ? 'Sa région ou son site' : 'Rattaché à (facultatif)')}<select className="c5-input" value={unitId} onChange={e => onUnit(e.target.value)}><option value="">{L(need === 'OPTIONAL' ? 'Tout le guichet' : 'Choisis')}</option>{options.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</select>{need !== 'OPTIONAL' && options.length === 0 && <small className="gd-note">{L('Crée d’abord une région ou un site dans « Organisation ».')}</small>}</label>}

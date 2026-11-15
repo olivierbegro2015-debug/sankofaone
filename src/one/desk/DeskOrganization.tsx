@@ -1,13 +1,14 @@
-// Organisation du guichet : régions, sites ou antennes, campagnes de formalisation (rien n'est supprimé, on archive).
+// Organisation du guichet : régions, sites ou antennes, équipes d'agents, campagnes et leurs groupes de bénéficiaires (rien n'est supprimé, on archive).
 import { useState, type FormEvent } from 'react';
-import { Archive, Building2, Flag, MapPin, Plus, RotateCcw } from 'lucide-react';
+import { Archive, Building2, Flag, MapPin, Plus, RotateCcw, Users, UsersRound } from 'lucide-react';
 import { request } from '../api';
 import { L } from '../appI18n';
 import { C5Head } from '../v5/Shell';
 import { campaignDetailsError, unitError, type UnitKind } from './roles';
 import { day, errorText, type DeskProfile, type UnitRow } from './types';
 
-const KIND_LABEL: Record<UnitKind, string> = { REGION: 'Région', SITE: 'Site ou antenne', CAMPAIGN: 'Campagne' };
+const KIND_LABEL: Record<UnitKind, string> = { REGION: 'Région', SITE: 'Site ou antenne', TEAM: 'Équipe', CAMPAIGN: 'Campagne', COHORT: 'Groupe de bénéficiaires' };
+const byCampaigns = (k: UnitKind) => k === 'CAMPAIGN' || k === 'COHORT';
 
 export function DeskOrganization({ profile, units, onChanged }: { profile: DeskProfile; units: UnitRow[]; onChanged: () => Promise<void> }) {
   const canUnits = profile.actions.includes('units.manage');
@@ -18,8 +19,8 @@ export function DeskOrganization({ profile, units, onChanged }: { profile: DeskP
   const [d, setD] = useState({ territory: '', lead: '', partner: '', startOn: '', endOn: '', target: '', funding: '', eligibility: '' });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const regions = units.filter(u => u.kind === 'REGION'), sites = units.filter(u => u.kind === 'SITE'), campaigns = units.filter(u => u.kind === 'CAMPAIGN');
-  const parentOptions = kind === 'SITE' ? regions : kind === 'CAMPAIGN' ? [...regions, ...sites] : [];
+  const regions = units.filter(u => u.kind === 'REGION'), sites = units.filter(u => u.kind === 'SITE'), campaigns = units.filter(u => u.kind === 'CAMPAIGN'), teams = units.filter(u => u.kind === 'TEAM'), cohorts = units.filter(u => u.kind === 'COHORT');
+  const parentOptions = kind === 'SITE' ? regions : kind === 'CAMPAIGN' || kind === 'TEAM' ? [...regions, ...sites] : kind === 'COHORT' ? campaigns : [];
   const nameOf = (id: string | null) => units.find(u => u.id === id)?.name ?? '';
   async function create(e: FormEvent) {
     e.preventDefault(); setError('');
@@ -37,7 +38,7 @@ export function DeskOrganization({ profile, units, onChanged }: { profile: DeskP
     try { await request(`/v2/desk/units/${u.id}`, { method: 'POST', body: JSON.stringify({ active: !u.active }) }); await onChanged(); }
     catch (x) { setError(errorText(x, L('Action impossible.'))); }
   }
-  const editable = (u: UnitRow) => u.kind === 'CAMPAIGN' ? canCampaigns : canUnits;
+  const editable = (u: UnitRow) => byCampaigns(u.kind) ? canCampaigns : canUnits;
   const List = ({ title, icon, rows }: { title: string; icon: typeof MapPin; rows: UnitRow[] }) => { const Icon = icon; return <section className="c5-panel" style={{ display: 'grid', gap: 8 }}>
     <h2 className="c5-panel-title"><Icon size={17} /> {L(title)} ({rows.length})</h2>
     {rows.length === 0 ? <p className="gd-note">{L('Rien pour le moment.')}</p> : <ul className="gd-list">{rows.map(u => <li key={u.id} className="gd-item">
@@ -46,13 +47,15 @@ export function DeskOrganization({ profile, units, onChanged }: { profile: DeskP
     </li>)}</ul>}
   </section>; };
   return <>
-    <C5Head eyebrow={L('Guichet numérique')} title={L('Organisation du guichet')} sub={L('Régions, sites et campagnes. Chaque dossier y est rattaché par l’agent qui recense.')} />
+    <C5Head eyebrow={L('Guichet numérique')} title={L('Organisation du guichet')} sub={L('Régions, sites, équipes, campagnes et groupes de bénéficiaires. Chaque dossier y est rattaché par l’agent qui recense.')} />
     {(canUnits || canCampaigns) && <form className="c5-panel" style={{ display: 'grid', gap: 12 }} onSubmit={create}>
       <h2 className="c5-panel-title"><Plus size={17} /> {L('Ajouter')}</h2>
-      <div className="gd-counters">{(['REGION', 'SITE', 'CAMPAIGN'] as UnitKind[]).filter(k => k === 'CAMPAIGN' ? canCampaigns : canUnits).map(k => <button key={k} type="button" className={kind === k ? 'on' : ''} aria-pressed={kind === k} onClick={() => { setKind(k); setParentId(''); }}>{L(KIND_LABEL[k])}</button>)}</div>
+      <div className="gd-counters">{(['REGION', 'SITE', 'TEAM', 'CAMPAIGN', 'COHORT'] as UnitKind[]).filter(k => byCampaigns(k) ? canCampaigns : canUnits).filter(k => k !== 'COHORT' || campaigns.some(c => c.active)).map(k => <button key={k} type="button" className={kind === k ? 'on' : ''} aria-pressed={kind === k} onClick={() => { setKind(k); setParentId(''); }}>{L(KIND_LABEL[k])}</button>)}</div>
+      {kind === 'TEAM' && <p className="gd-note">{L('Une équipe regroupe des agents pour organiser le travail et suivre leurs chiffres. Elle ne change pas ce que chacun peut voir.')}</p>}
+      {kind === 'COHORT' && <p className="gd-note">{L('Un groupe de bénéficiaires range les entrepreneurs d’une campagne (par exemple une promotion, un marché ou un quartier).')}</p>}
       <div className="gd-grid">
         <label className="c5-field">{L('Nom')}<input className="c5-input" required maxLength={120} value={name} onChange={e => setName(e.target.value)} /></label>
-        {kind !== 'REGION' && <label className="c5-field">{L(kind === 'SITE' ? 'Région du site' : 'Rattachée à')}<select className="c5-input" value={parentId} onChange={e => setParentId(e.target.value)}>{kind === 'CAMPAIGN' && canUnits && <option value="">{L('Tout le guichet')}</option>}{kind !== 'CAMPAIGN' || !canUnits ? <option value="">{L('Choisis')}</option> : null}{parentOptions.filter(u => u.active).map(u => <option key={u.id} value={u.id}>{L(KIND_LABEL[u.kind])} · {u.name}</option>)}</select></label>}
+        {kind !== 'REGION' && <label className="c5-field">{L(kind === 'SITE' ? 'Région du site' : kind === 'COHORT' ? 'Campagne du groupe' : 'Rattachée à')}<select className="c5-input" value={parentId} onChange={e => setParentId(e.target.value)}>{(kind === 'CAMPAIGN' || kind === 'TEAM') && canUnits && <option value="">{L('Tout le guichet')}</option>}{!(kind === 'CAMPAIGN' || kind === 'TEAM') || !canUnits ? <option value="">{L('Choisis')}</option> : null}{parentOptions.filter(u => u.active).map(u => <option key={u.id} value={u.id}>{L(KIND_LABEL[u.kind])} · {u.name}</option>)}</select></label>}
       </div>
       {kind === 'CAMPAIGN' && <div className="gd-grid">
         <label className="c5-field">{L('Territoire')}<input className="c5-input" maxLength={400} value={d.territory} onChange={e => setD({ ...d, territory: e.target.value })} /></label>
@@ -69,6 +72,8 @@ export function DeskOrganization({ profile, units, onChanged }: { profile: DeskP
     </form>}
     <List title="Régions" icon={MapPin} rows={regions} />
     <List title="Sites et antennes" icon={Building2} rows={sites} />
+    <List title="Équipes" icon={Users} rows={teams} />
     <List title="Campagnes" icon={Flag} rows={campaigns} />
+    {(cohorts.length > 0 || campaigns.length > 0) && <List title="Groupes de bénéficiaires" icon={UsersRound} rows={cohorts} />}
   </>;
 }

@@ -13,12 +13,13 @@ type ImportRow = { id: string; fileName: string; total: number; created: number;
 type LineResult = { line: number; outcome: 'CREATED' | 'ALREADY' | 'DUPLICATE' | 'ERROR'; reference?: string; reason?: string };
 const FIELD_LABEL: Record<string, string> = { firstName: 'prénom et nom (ou nom d’usage)', city: 'ville', commune: 'commune', trade: 'activité', sector: 'secteur' };
 
-export function DeskImport({ campaigns }: { campaigns: UnitRow[] }) {
+export function DeskImport({ campaigns, cohorts = [] }: { campaigns: UnitRow[]; cohorts?: UnitRow[] }) {
   const [history, setHistory] = useState<ImportRow[] | null>(null);
   const [fileName, setFileName] = useState('');
   const [plan, setPlan] = useState<ImportPlan | null>(null);
   const [informed, setInformed] = useState(false);
   const [campaignId, setCampaignId] = useState('');
+  const [cohortId, setCohortId] = useState('');
   const [progress, setProgress] = useState<{ sent: number; total: number } | null>(null);
   const [report, setReport] = useState<{ id: string; results: LineResult[]; issues: ImportIssue[] } | null>(null);
   const [error, setError] = useState('');
@@ -43,7 +44,7 @@ export function DeskImport({ campaigns }: { campaigns: UnitRow[] }) {
     if (!plan) return;
     setError(''); stop.current = false;
     try {
-      const imp = resume ? { id: resume.id } : await request<ImportRow>('/v2/desk/imports', { method: 'POST', body: JSON.stringify({ fileName, total: plan.lines.length, campaignId: campaignId || undefined, informed }) });
+      const imp = resume ? { id: resume.id } : await request<ImportRow>('/v2/desk/imports', { method: 'POST', body: JSON.stringify({ fileName, total: plan.lines.length, campaignId: campaignId || undefined, cohortId: campaignId && cohortId ? cohortId : undefined, informed }) });
       const results: LineResult[] = resume ? [...resume.results] : [];
       const doneLines = new Set(results.filter(r => r.outcome !== 'ERROR' || !/réseau|connexion|Réessaie/i.test(r.reason ?? '')).map(r => r.line));
       const todo = plan.lines.filter(l => !doneLines.has(l.line));
@@ -95,7 +96,8 @@ export function DeskImport({ campaigns }: { campaigns: UnitRow[] }) {
           {plan.unknown.length > 0 && <li><span>{L('Colonnes ignorées')}</span><small>{plan.unknown.join(', ')}</small></li>}
         </ul>
         {plan.issues.length > 0 && <ul className="gd-docs">{plan.issues.slice(0, 8).map(i => <li key={i.line}><span>{L('Ligne')} {i.line}</span><small>{L(i.reason)}</small></li>)}{plan.issues.length > 8 && <li><span>…</span><small>{plan.issues.length - 8} {L('autres, dans le rapport')}</small></li>}</ul>}
-        {campaigns.length > 0 && <label className="c5-field">{L('Campagne')}<select className="c5-input" value={campaignId} onChange={e => setCampaignId(e.target.value)}><option value="">{L('Hors campagne')}</option>{campaigns.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</select></label>}
+        {campaigns.length > 0 && <label className="c5-field">{L('Campagne')}<select className="c5-input" value={campaignId} onChange={e => { setCampaignId(e.target.value); setCohortId(''); }}><option value="">{L('Hors campagne')}</option>{campaigns.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</select></label>}
+        {campaignId && cohorts.some(u => u.parentId === campaignId) && <label className="c5-field">{L('Groupe de bénéficiaires')}<select className="c5-input" value={cohortId} onChange={e => setCohortId(e.target.value)}><option value="">{L('Aucun groupe')}</option>{cohorts.filter(u => u.parentId === campaignId).map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</select></label>}
         <label className="gd-check"><input type="checkbox" checked={informed} onChange={e => setInformed(e.target.checked)} /><span>{L('Chaque personne de ce fichier a été informée, avant d’être notée, de l’usage de ses informations et de son droit de les voir ou de les corriger.')}</span></label>
         {progress ? <p role="status"><LoaderCircle className="animate-spin" size={16} /> {progress.sent} / {progress.total} {L('lignes envoyées')} <button type="button" className="c5-btn secondary small" onClick={() => { stop.current = true; }}>{L('Mettre en pause')}</button></p>
           : <div className="c5-actions"><button type="button" className="c5-btn" disabled={!informed || plan.lines.length === 0} onClick={() => void run()}><Check size={16} />{L('Importer')} {plan.lines.length} {L('lignes')}</button></div>}

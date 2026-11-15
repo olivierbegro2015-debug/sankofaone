@@ -50,7 +50,9 @@ const CAN: Record<DeskAction, readonly InstitutionRole[]> = {
 export const deskCan = (role: InstitutionRole, action: DeskAction) => CAN[action].includes(role);
 export const deskActions = (role: InstitutionRole) => (Object.keys(CAN) as DeskAction[]).filter(a => deskCan(role, a));
 
-export type UnitKind = 'REGION' | 'SITE' | 'CAMPAIGN';
+export type UnitKind = 'REGION' | 'SITE' | 'CAMPAIGN' | 'TEAM' | 'COHORT';
+/** Units that give a scope (what a member sees). Campaigns, teams and cohorts only organise the work. */
+export const isScopeUnit = (kind: UnitKind) => kind === 'REGION' || kind === 'SITE';
 export type Unit = { id: string; kind: UnitKind; parentId: string | null; name: string; active: boolean };
 
 /** First error of a role + unit choice, or ''. `unit` is the chosen unit (already loaded from the same desk). */
@@ -58,7 +60,7 @@ export function roleUnitError(role: unknown, unit: Pick<Unit, 'kind' | 'active'>
   if (!isInstitutionRole(role)) return 'Choisis le rôle de cette personne.';
   const need = ROLE_UNIT[role];
   if (unit && !unit.active) return 'Cette région ou ce site est archivé.';
-  if (unit && unit.kind === 'CAMPAIGN') return 'Une campagne ne sert pas de périmètre : choisis une région ou un site.';
+  if (unit && !isScopeUnit(unit.kind)) return 'Une campagne, une équipe ou un groupe ne sert pas de périmètre : choisis une région ou un site.';
   if (need === 'NONE' && unit) return 'La direction nationale voit tout le guichet : ne choisis ni région ni site.';
   if (need === 'REGION' && unit?.kind !== 'REGION') return 'Choisis la région de ce responsable.';
   if (need === 'SITE' && unit?.kind !== 'SITE') return 'Choisis le site de ce responsable.';
@@ -93,12 +95,14 @@ export function canReceive(target: { role: InstitutionRole; unit: Pick<Unit, 'id
 }
 
 export function unitError(v: { kind: unknown; name: unknown; parent: Pick<Unit, 'kind' | 'active'> | null }): string {
-  if (v.kind !== 'REGION' && v.kind !== 'SITE' && v.kind !== 'CAMPAIGN') return 'Choisis le type : région, site ou campagne.';
+  if (v.kind !== 'REGION' && v.kind !== 'SITE' && v.kind !== 'CAMPAIGN' && v.kind !== 'TEAM' && v.kind !== 'COHORT') return 'Choisis le type : région, site, campagne, équipe ou groupe.';
   if (typeof v.name !== 'string' || v.name.trim().length < 2 || v.name.trim().length > 120) return 'Écris un nom de 2 à 120 caractères.';
   if (v.parent && !v.parent.active) return 'Le rattachement choisi est archivé.';
   if (v.kind === 'REGION' && v.parent) return 'Une région n’est rattachée à rien.';
   if (v.kind === 'SITE' && v.parent?.kind !== 'REGION') return 'Choisis la région de ce site.';
-  if (v.kind === 'CAMPAIGN' && v.parent && v.parent.kind === 'CAMPAIGN') return 'Une campagne se rattache à une région, à un site ou à tout le guichet.';
+  if (v.kind === 'CAMPAIGN' && v.parent && !isScopeUnit(v.parent.kind)) return 'Une campagne se rattache à une région, à un site ou à tout le guichet.';
+  if (v.kind === 'TEAM' && v.parent && !isScopeUnit(v.parent.kind)) return 'Une équipe se rattache à une région, à un site ou à tout le guichet.';
+  if (v.kind === 'COHORT' && v.parent?.kind !== 'CAMPAIGN') return 'Choisis la campagne de ce groupe de bénéficiaires.';
   return '';
 }
 
@@ -111,4 +115,23 @@ export function campaignDetailsError(d: CampaignDetails): string {
   if (d.startOn && d.endOn && d.endOn < d.startOn) return 'La campagne doit finir après son début.';
   if (d.target !== undefined && (!Number.isInteger(d.target) || d.target < 0 || d.target > 1_000_000)) return 'L’objectif doit être un nombre entier d’entrepreneurs.';
   return '';
+}
+
+/** A beneficiary group belongs to one campaign: a census or an import in a group is always in that group's campaign. */
+export function cohortError(cohort: Pick<Unit, 'kind' | 'active' | 'parentId'> | null, campaignId: string | null): string {
+  if (!cohort || cohort.kind !== 'COHORT') return 'Ce groupe de bénéficiaires n’existe pas.';
+  if (!cohort.active) return 'Ce groupe de bénéficiaires est archivé.';
+  if (campaignId && cohort.parentId !== campaignId) return 'Ce groupe appartient à une autre campagne.';
+  return '';
+}
+
+/** An agent's team must be active and inside the agent's region or site (a regional team for a site agent of that region is fine). */
+export function teamError(team: Pick<Unit, 'kind' | 'active' | 'parentId'> | null, agentUnit: Pick<Unit, 'id' | 'kind' | 'parentId'> | null, units: readonly Pick<Unit, 'id' | 'parentId'>[]): string {
+  if (!team || team.kind !== 'TEAM') return 'Cette équipe n’existe pas.';
+  if (!team.active) return 'Cette équipe est archivée.';
+  if (!team.parentId || !agentUnit) return '';
+  const teamRegion = units.find(u => u.id === team.parentId)?.parentId ?? team.parentId;
+  const agentRegion = agentUnit.kind === 'SITE' ? agentUnit.parentId : agentUnit.id;
+  if (team.parentId === agentUnit.id || team.parentId === agentRegion || (agentUnit.kind === 'REGION' && teamRegion === agentUnit.id)) return '';
+  return 'Cette équipe est rattachée à une autre région ou à un autre site que cet agent.';
 }

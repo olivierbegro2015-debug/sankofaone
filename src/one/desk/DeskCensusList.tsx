@@ -9,8 +9,8 @@ import { SECTORS } from './census';
 import { RISKS } from './followup';
 import { errorText, saveCsv, type CensusPage, type DeskProfile, type UnitRow } from './types';
 
-type Filters = { q: string; status: string; regionId: string; siteId: string; campaignId: string; sector: string; abandoned: boolean; duplicates: boolean };
-const EMPTY: Filters = { q: '', status: '', regionId: '', siteId: '', campaignId: '', sector: '', abandoned: false, duplicates: false };
+type Filters = { q: string; status: string; regionId: string; siteId: string; campaignId: string; cohortId: string; teamId: string; sector: string; abandoned: boolean; duplicates: boolean };
+const EMPTY: Filters = { q: '', status: '', regionId: '', siteId: '', campaignId: '', cohortId: '', teamId: '', sector: '', abandoned: false, duplicates: false };
 
 export function DeskCensusList({ profile, units, onOpen, onNew }: { profile: DeskProfile; units: UnitRow[]; onOpen: (id: string) => void; onNew: () => void }) {
   const [f, setF] = useState<Filters>(EMPTY);
@@ -19,7 +19,7 @@ export function DeskCensusList({ profile, units, onOpen, onNew }: { profile: Des
   const [data, setData] = useState<CensusPage | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const body = useCallback((p: number) => ({ page: p, pageSize: 25, q: f.q, status: f.status || undefined, regionId: f.regionId || undefined, siteId: f.siteId || undefined, campaignId: f.campaignId || undefined, sector: f.sector || undefined, abandoned: f.abandoned || undefined, duplicates: f.duplicates || undefined }), [f]);
+  const body = useCallback((p: number) => ({ page: p, pageSize: 25, q: f.q, status: f.status || undefined, regionId: f.regionId || undefined, siteId: f.siteId || undefined, campaignId: f.campaignId || undefined, cohortId: f.cohortId || undefined, teamId: f.teamId || undefined, sector: f.sector || undefined, abandoned: f.abandoned || undefined, duplicates: f.duplicates || undefined }), [f]);
   useEffect(() => {
     let live = true;
     setBusy(true);
@@ -30,12 +30,12 @@ export function DeskCensusList({ profile, units, onOpen, onNew }: { profile: Des
     return () => { live = false; };
   }, [body, page]);
   const set = (patch: Partial<Filters>) => { setF(p => ({ ...p, ...patch })); setPage(1); };
-  const regions = units.filter(u => u.kind === 'REGION'), sites = units.filter(u => u.kind === 'SITE' && (!f.regionId || u.parentId === f.regionId)), campaigns = units.filter(u => u.kind === 'CAMPAIGN');
+  const regions = units.filter(u => u.kind === 'REGION'), sites = units.filter(u => u.kind === 'SITE' && (!f.regionId || u.parentId === f.regionId)), campaigns = units.filter(u => u.kind === 'CAMPAIGN'), cohorts = units.filter(u => u.kind === 'COHORT' && u.parentId === f.campaignId), teams = units.filter(u => u.kind === 'TEAM');
   const unitName = (id: string | null) => units.find(u => u.id === id)?.name ?? '';
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
   const all = data ? Object.values(data.counters).reduce((s, n) => s + n, 0) : 0;
   async function exportList() {
-    try { const r = await request<{ name: string; csv: string }>('/v2/desk/export', { fresh: true, body: JSON.stringify({ kind: 'dossiers', regionId: f.regionId || undefined, siteId: f.siteId || undefined, campaignId: f.campaignId || undefined }) }); saveCsv(r.name, r.csv); }
+    try { const r = await request<{ name: string; csv: string }>('/v2/desk/export', { fresh: true, body: JSON.stringify({ kind: 'dossiers', regionId: f.regionId || undefined, siteId: f.siteId || undefined, campaignId: f.campaignId || undefined, cohortId: f.cohortId || undefined, teamId: f.teamId || undefined }) }); saveCsv(r.name, r.csv); }
     catch (e) { setError(errorText(e, L('Export impossible.'))); }
   }
   return <>
@@ -55,7 +55,9 @@ export function DeskCensusList({ profile, units, onOpen, onNew }: { profile: Des
     <div className="gd-grid">
       {profile.scope === 'ALL' && regions.length > 0 && <label className="c5-field">{L('Région')}<select className="c5-input" value={f.regionId} onChange={e => set({ regionId: e.target.value, siteId: '' })}><option value="">{L('Toutes')}</option>{regions.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</select></label>}
       {profile.scope !== 'SITE' && profile.scope !== 'OWN' && sites.length > 0 && <label className="c5-field">{L('Site')}<select className="c5-input" value={f.siteId} onChange={e => set({ siteId: e.target.value })}><option value="">{L('Tous')}</option>{sites.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</select></label>}
-      {campaigns.length > 0 && <label className="c5-field">{L('Campagne')}<select className="c5-input" value={f.campaignId} onChange={e => set({ campaignId: e.target.value })}><option value="">{L('Toutes')}</option>{campaigns.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</select></label>}
+      {campaigns.length > 0 && <label className="c5-field">{L('Campagne')}<select className="c5-input" value={f.campaignId} onChange={e => set({ campaignId: e.target.value, cohortId: '' })}><option value="">{L('Toutes')}</option>{campaigns.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</select></label>}
+      {cohorts.length > 0 && <label className="c5-field">{L('Groupe de bénéficiaires')}<select className="c5-input" value={f.cohortId} onChange={e => set({ cohortId: e.target.value })}><option value="">{L('Tous')}</option>{cohorts.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</select></label>}
+      {teams.length > 0 && profile.scope !== 'OWN' && <label className="c5-field">{L('Équipe')}<select className="c5-input" value={f.teamId} onChange={e => set({ teamId: e.target.value })}><option value="">{L('Toutes')}</option>{teams.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</select></label>}
       <label className="c5-field">{L('Secteur')}<select className="c5-input" value={f.sector} onChange={e => set({ sector: e.target.value })}><option value="">{L('Tous')}</option>{SECTORS.map(s => <option key={s.id} value={s.id}>{L(s.label)}</option>)}</select></label>
     </div>
     <div className="gd-counters">

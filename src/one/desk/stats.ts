@@ -5,6 +5,8 @@ import { ABANDON_REASONS, SECTORS } from './census';
 
 export type StatRow = {
   status: string; statusAt: string; createdAt: string; regionId: string | null; siteId: string | null; campaignId: string | null;
+  /** Beneficiary group of the campaign, and current team of the agent who recorded the census (both optional). */
+  cohortId?: string | null; teamId?: string | null;
   sector: string; agentUserId: string; abandonedAt: string | null; abandonReason: string | null; duplicateOf: string | null;
   duplicateSuspects: number; situation: string | null; proposedSituation: string; path: string | null;
   milestones: Record<string, string>; followupStartedAt: string | null;
@@ -68,6 +70,8 @@ export function deskIndicators(all: readonly StatRow[], charges: readonly StatCh
     bySector: groupBy(rows, r => r.sector || null),
     byCampaign: groupBy(rows, r => r.campaignId),
     byAgent: groupBy(rows, r => r.agentUserId),
+    byTeam: groupBy(rows, r => r.teamId ?? null),
+    byCohort: groupBy(rows.filter(r => r.campaignId), r => r.cohortId ?? null),
     amounts: {
       agencyFinanced: sum(c => c.payer === 'AGENCY'), agencyEngaged: sum(c => c.payer === 'AGENCY' && c.status === 'DUE'), agencyJustified: sum(c => c.payer === 'AGENCY' && c.status === 'PAID'),
       entrepreneurPaid: sum(c => c.payer === 'ENTREPRENEUR' && c.status === 'PAID'), entrepreneurDue: sum(c => c.payer === 'ENTREPRENEUR' && c.status === 'DUE'), waived: sum(c => c.status === 'WAIVED'),
@@ -81,7 +85,7 @@ export function deskIndicators(all: readonly StatRow[], charges: readonly StatCh
 export type DeskIndicators = ReturnType<typeof deskIndicators>;
 
 /** Aggregated CSV rows (indicator, value): never names, phones or ID numbers. `names` maps unit/agent ids to labels. */
-export function indicatorRows(k: DeskIndicators, names: (kind: 'region' | 'site' | 'campaign' | 'agent', id: string) => string): (string | number)[][] {
+export function indicatorRows(k: DeskIndicators, names: (kind: 'region' | 'site' | 'campaign' | 'agent' | 'team' | 'cohort', id: string) => string): (string | number)[][] {
   const rows: (string | number)[][] = [
     ['Entrepreneurs recensés', k.census], ['Activités informelles identifiées', k.informal], ['Dossiers ouverts', k.opened], ['Dossiers incomplets', k.incomplete],
     ['Dossiers déposés', k.transmitted], ['Entreprises immatriculées', k.registered], ['Taux de transformation (%)', k.conversionPercent], ['Dossiers en retard', k.late],
@@ -98,5 +102,7 @@ export function indicatorRows(k: DeskIndicators, names: (kind: 'region' | 'site'
   for (const g of k.bySector) rows.push([`Secteur : ${SECTORS.find(s => s.id === g.key)?.label ?? 'Non renseigné'}`, `${g.census} recensés / ${g.registered} immatriculés`]);
   for (const g of k.byCampaign) rows.push([`Campagne : ${g.key ? names('campaign', g.key) : 'Hors campagne'}`, `${g.census} recensés / ${g.registered} immatriculés`]);
   for (const g of k.byAgent) rows.push([`Agent : ${names('agent', g.key)}`, `${g.census} recensés / ${g.registered} immatriculés`]);
+  for (const g of k.byTeam) rows.push([`Équipe : ${g.key ? names('team', g.key) : 'Sans équipe'}`, `${g.census} recensés / ${g.registered} immatriculés`]);
+  for (const g of k.byCohort) rows.push([`Groupe de bénéficiaires : ${g.key ? names('cohort', g.key) : 'Campagne, sans groupe'}`, `${g.census} recensés / ${g.registered} immatriculés`]);
   return rows;
 }
