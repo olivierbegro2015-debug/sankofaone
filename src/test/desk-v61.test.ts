@@ -164,3 +164,22 @@ describe('accompagnement 12 mois et alertes', () => {
   it('actes prêts mais non payés depuis plus de 7 jours', () => expect(riskAlerts(r({ status: 'ACTES_A_SIGNER', entrepreneurDue: 20_000 }), at('2026-01-09T00:00:00Z'))).toContain('UNPAID'));
   it('un dossier arrêté ne déclenche aucune alerte', () => expect(riskAlerts(r({ phone: null, abandonedAt: '2026-01-02T00:00:00Z' }), at('2026-03-01T00:00:00Z'))).toEqual([]));
 });
+
+import { parseCsv, planImport } from '@/one/desk/importFile';
+describe('import de fichier', () => {
+  const head = 'prénom;nom;téléphone;ville;commune;activité;secteur\n';
+  it('lit le point-virgule, les guillemets et le BOM', () => expect(parseCsv('\uFEFFa;"b;c";"d ""e"""\n1;2;3')).toEqual([['a', 'b;c', 'd "e"'], ['1', '2', '3']]));
+  it('chaque ligne fausse est signalée avec son numéro, aucune n’est perdue', () => {
+    const p = planImport(parseCsv(head + 'Awa;Koné;;Abidjan;Adjamé;Pagnes;COMMERCE\nPaul;;;Abidjan;Cocody;Taxi;TRANSPORT\nMoussa;Traoré;;Bouaké;Dar es Salam;Couture;XYZ'), '2026-11-15');
+    expect(p.lines.map(l => l.line)).toEqual([2, 3].filter(n => n === 2));
+    expect(p.issues.map(i => i.line)).toEqual([3, 4]);
+    expect(p.lines.length + p.issues.length).toBe(3);
+  });
+  it('sans colonne commune, rien n’est importé', () => expect(planImport(parseCsv('prénom;nom;ville;activité;secteur\nA;B;C;D;COMMERCE'), '2026-11-15').missing).toContain('commune'));
+  it('plus de 10 000 lignes : signalé', () => {
+    const rows = [['prenom', 'nom', 'ville', 'commune', 'activite', 'secteur'], ...Array.from({ length: 10_001 }, () => ['A', 'B', 'Abidjan', 'Adjamé', 'Vente', 'COMMERCE'])];
+    const p = planImport(rows, '2026-11-15');
+    expect(p.lines.length).toBe(10_000);
+    expect(p.issues.length).toBe(1);
+  });
+});
