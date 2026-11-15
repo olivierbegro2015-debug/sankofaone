@@ -108,38 +108,40 @@ function Simulator() {
   };
   return <C5Shell active="create" country={selectedCountry} onNav={nav} lang={lang} setLang={setLang} footer={<div className="c5-footer-wrap"><SiteFooter /></div>}>
     {stage === 'intent' ? <>
-      <C5Head eyebrow={L('Diagnostic rapide · sans compte')} title={L('Aujourd’hui, tu veux…')} sub={L('Choisis ta situation : la suite s’adapte, sans pièce d’identité ni paiement.')} />
+      <C5Head eyebrow={L('Test rapide · sans compte')} title={L('Aujourd’hui, tu veux…')} sub={L('Choisis ta situation. Pas besoin de papiers ni de payer.')} />
       <section className="c5-panel"><div className="c5-opts c5-intents">{INTENTS.map(i => <button type="button" key={i.id} className={`c5-opt ${intent === i.id ? 'active' : ''}`} onClick={() => chooseIntent(i.id)}><span>{L(i.title)}<small>{L(i.text)}</small></span></button>)}</div></section>
     </> : stage === 'since' || stage === 'partial' ? <>
-      <C5Head eyebrow={`${L('J’exerce déjà')} · ${stage === 'since' ? 1 : 2}/2 · ${L('facultatif')}`} title={L(stage === 'since' ? 'Tu exerces déjà depuis ?' : 'As-tu déjà un document officiel ?')} sub={L('Ta réponse aide à préparer ton dossier ; elle ne fixe pas ta situation légale.')} />
+      <C5Head eyebrow={`${L('J’exerce déjà')} · ${stage === 'since' ? 1 : 2}/2 · ${L('facultatif')}`} title={L(stage === 'since' ? 'Tu exerces déjà depuis ?' : 'As-tu déjà un document officiel ?')} sub={L('Ta réponse nous aide à préparer ton dossier.')} />
       <section className="c5-panel" aria-live="polite">
         <div className="c5-opts">{(stage === 'since' ? SINCE_OPTIONS : PARTIAL_OPTIONS).map(([code, label]) => <button type="button" className="c5-opt" key={code} onClick={() => { if (stage === 'since') { updateIntake({ since: code as never }); setStage('partial'); } else { updateIntake({ partial: code as never }); setStage('questions'); track('diagnostic_started'); } }}>{L(label)}</button>)}</div>
         <div className="c5-actions"><button className="c5-btn secondary small" onClick={() => setStage(stage === 'since' ? 'intent' : 'since')}><ArrowLeft size={15} />{w.prev}</button><button className="c5-btn secondary small" onClick={() => { if (stage === 'since') setStage('partial'); else { setStage('questions'); track('diagnostic_started'); } }}>{L('Passer')}</button></div>
       </section>
     </> : stage === 'registered' ? <>
-      <C5Head eyebrow={L('Entreprise déjà enregistrée')} title={L('Ajoute ton entreprise')} sub={L('Crée ton compte, ajoute ton entreprise puis dépose ton RCCM ou ton certificat : l’équipe le vérifie avant de confirmer ton entreprise.')} />
+      <C5Head eyebrow={L('Entreprise déjà enregistrée')} title={L('Ajoute ton entreprise')} sub={L('Inscris-toi, ajoute ton entreprise et ton RCCM. L’équipe vérifie, puis c’est prêt.')} />
       <section className="c5-panel"><div className="c5-actions"><a className="c5-btn" href={createHref}><Building2 size={16} />{L('Ajouter mon entreprise')}</a><button className="c5-btn secondary" onClick={() => setStage('intent')}><ArrowLeft size={15} />{w.prev}</button></div></section>
     </> : !done && q ? <>
-      <C5Head eyebrow={`${L('Diagnostic rapide · sans compte')} · ${w.question} ${step + 1}/${QUESTIONS.length}`} title={simQ(lang, q.id, q.q)} sub={w.pitch} />
+      <C5Head eyebrow={`${L('Test rapide · sans compte')} · ${w.question} ${step + 1}/${QUESTIONS.length}`} title={simQ(lang, q.id, q.q)} sub={w.pitch} />
       <ol className="c5-steps c5-steps-5" aria-label={L('Progression')}>{QUESTIONS.map((x, i) => <li key={x.id} className={i < step ? 'done' : i === step ? 'now' : ''}>{i + 1}</li>)}</ol>
       <section className="c5-panel" aria-live="polite">
         {q.id === 'country' ? <><CountrySelect label={w.question} value={pageCountry.toLowerCase()} onChange={code => setPageCountry(code.toUpperCase())} /><div className="c5-actions"><button className="c5-btn" onClick={() => { try { sessionStorage.setItem('sankofa.country', pageCountry); } catch { /* ignore */ } updateIntake({ country: pageCountry, ruleset: RULESET_VERSION }); setAnswers(a => ({ ...a, country: pageCountry })); }}>{L('Continuer')} →</button></div></>
         : <div className="c5-opts">{q.a.map(([code, label]) => <button type="button" className="c5-opt" key={code} onClick={() => setAnswers(a => ({ ...a, [q.id]: code }))}>{q.id === 'budget' && countryPack(pageCountry)?.currency !== 'XOF' && code !== 'UNSURE' ? budgetLabel(code) : simA(lang, q.id, code, label)}</button>)}</div>}
         <div className="c5-actions"><button className="c5-btn secondary small" onClick={() => { const prev = QUESTIONS[step - 1]?.id; if (!prev) { setStage(intent === 'ALREADY_OPERATING' ? 'partial' : 'intent'); return; } setAnswers(a => { const n = { ...a }; delete n[prev]; return n; }); }}><ArrowLeft size={15} />{w.prev}</button></div>
       </section>
-      {entreprenantOffered(selectedCountry) && <section className="c5-panel c5-panel-head"><div><h2 className="c5-panel-title">{L('Tu travailles seul(e) ? Le statut d’entreprenant, en 5 questions')}</h2><p className="c5-note">{L('Déclaration d’activité sans frais prévue par l’OHADA. Résultat indicatif, vérifié par un juriste.')}</p></div><a className="c5-btn secondary small" href={`/entreprenant?pays=${selectedCountry}`}>{L('Vérifier')} →</a></section>}
-      {autoActsCountry(selectedCountry) && <section className="c5-panel c5-panel-head"><div><h2 className="c5-panel-title">{L(selectedCountry === 'CI' ? 'Tu crées une association, une ONG ou une fondation ?' : 'Tu crées une association ou une ONG ?')}</h2></div><a className="c5-btn secondary small" href={`/osc?pays=${selectedCountry}`}>{L('Créer mon OSC')} →</a></section>}
-      {ohada && <section className="c5-panel c5-panel-head"><div><h2 className="c5-panel-title">{L('Tu crées une SCI, un GIE, une succursale ou un bureau de représentation ?')}</h2><p className="c5-note">{L(selectedCountry === 'CI' ? 'Pièces et frais publiés par le CEPICI, avec leurs sources.' : 'Base OHADA ; pièces et frais du guichet national à confirmer.')}</p></div><div className="c5-actions">{OTHER_STRUCTURES.filter(f => isStructure(f.code)).map(f => <a key={f.code} className="c5-btn secondary small" href={formHref(f.code)}>{f.code === 'BUREAU_REP' ? L('Bureau de représentation') : f.code === 'SUCCURSALE' ? L('Succursale') : f.code}</a>)}</div></section>}
+      {(entreprenantOffered(selectedCountry) || autoActsCountry(selectedCountry) || ohada) && <details className="c5-more sim-other"><summary>{L('Tu crées autre chose ? (association, SCI, statut d’entreprenant…)')}</summary>
+        {entreprenantOffered(selectedCountry) && <section className="c5-panel c5-panel-head"><div><h2 className="c5-panel-title">{L('Tu travailles seul(e) ? Le statut d’entreprenant, en 5 questions')}</h2><p className="c5-note">{L('Déclaration d’activité sans frais prévue par l’OHADA. Résultat indicatif, vérifié par un juriste.')}</p></div><a className="c5-btn secondary small" href={`/entreprenant?pays=${selectedCountry}`}>{L('Vérifier')} →</a></section>}
+        {autoActsCountry(selectedCountry) && <section className="c5-panel c5-panel-head"><div><h2 className="c5-panel-title">{L(selectedCountry === 'CI' ? 'Tu crées une association, une ONG ou une fondation ?' : 'Tu crées une association ou une ONG ?')}</h2></div><a className="c5-btn secondary small" href={`/osc?pays=${selectedCountry}`}>{L('Créer mon OSC')} →</a></section>}
+        {ohada && <section className="c5-panel c5-panel-head"><div><h2 className="c5-panel-title">{L('Tu crées une SCI, un GIE, une succursale ou un bureau de représentation ?')}</h2><p className="c5-note">{L(selectedCountry === 'CI' ? 'Pièces et frais publiés par le CEPICI, avec leurs sources.' : 'Base OHADA ; pièces et frais du guichet national à confirmer.')}</p></div><div className="c5-actions">{OTHER_STRUCTURES.filter(f => isStructure(f.code)).map(f => <a key={f.code} className="c5-btn secondary small" href={formHref(f.code)}>{f.code === 'BUREAU_REP' ? L('Bureau de représentation') : f.code === 'SUCCURSALE' ? L('Succursale') : f.code}</a>)}</div></section>}
+      </details>}
     </> : result && <>
       <section className="sim-verdict" aria-labelledby="sim-verdict-title">
         <div className="sim-verdict-main">
-          <p className="sim-verdict-eyebrow"><Sparkles size={14} aria-hidden />{L('Orientation juridique')}</p>
+          <p className="sim-verdict-eyebrow"><Sparkles size={14} aria-hidden />{L('Notre conseil')}</p>
           <h1 id="sim-verdict-title" className="sim-verdict-title">{w.suggested} {ohada ? <em className="sim-code">{result.recommended}</em> : <em>{national.create}</em>}</h1>
           {ohada && recommendedForm && <p className="sim-verdict-name">{L(recommendedForm.name)} · {L(recommendedForm.who)}</p>}
           <ul className="sim-verdict-meta">
             <li><FlagImage code={selectedCountry} className="sim-verdict-flag" eager />{countryPack(selectedCountry)?.name}</li>
             <li>{countryPack(selectedCountry)?.currency}</li>
-            <li><ShieldCheck size={13} aria-hidden />{L('Orientation non opposable')}</li>
+            <li><ShieldCheck size={13} aria-hidden />{L('Conseil, pas une décision officielle')}</li>
             <li>{selectedCountry === 'CI' ? result.rulesetVersion : result.rulesetVersion.replace(/^CI-/, '')}</li>
           </ul>
         </div>
@@ -148,7 +150,7 @@ function Simulator() {
       <div className="c5-split sim-result">
         <section className="c5-panel sim-why">
           {ohada && (result.reasons.length > 0 || result.alternative) && <>
-            <div className="sim-block-head"><h2 className="c5-panel-title">{L('Pourquoi cette forme')}</h2>{result.alternative && <span className="sim-alt">{w.alt} : <b>{result.alternative}</b></span>}</div>
+            <div className="sim-block-head"><h2 className="c5-panel-title">{L('Pourquoi ce choix')}</h2>{result.alternative && <span className="sim-alt">{w.alt} : <b>{result.alternative}</b></span>}</div>
             <ul className="sim-reasons">{result.reasons.map(r => <li key={r}><CheckCircle2 size={17} aria-hidden /><span>{r}</span></li>)}</ul>
           </>}
           <h2 className="c5-panel-title">{w.stepsT}</h2>
@@ -158,18 +160,18 @@ function Simulator() {
         <aside className="c5-panel sim-fees">
           {(intent === 'ALREADY_OPERATING' || w.frNote) && <div className="sim-before">
             <h2 className="c5-panel-title">{L('Avant de continuer')}</h2>
-            {intent === 'ALREADY_OPERATING' && <p className="sim-small">{L('Tu exerces déjà : ce pré-diagnostic t’oriente vers la formalisation de ton activité existante ; il ne détermine pas seul ta situation légale.')}</p>}
+            {intent === 'ALREADY_OPERATING' && <p className="sim-small">{L('Tu travailles déjà : ce test t’aide à déclarer ton activité. Ce n’est pas une décision officielle.')}</p>}
             {w.frNote && <p className="sim-small">{w.frNote}</p>}
           </div>}
           {est && <>
             <h2 className="c5-panel-title sim-fees-title"><Receipt size={18} aria-hidden />{w.fees}</h2>
-            <label className="c5-field sim-rent" htmlFor="sim-rent">{L('Loyer mensuel du local')}<input id="sim-rent" type="number" min={0} max={1e12} step={1000} value={rent || ''} placeholder="Ex. 100 000" onChange={e => setRent(Math.min(1e12, Math.max(0, Number(e.target.value) || 0)))} /></label>
+            <label className="c5-field sim-rent" htmlFor="sim-rent">{L('Loyer du local, par mois')}<input id="sim-rent" type="number" min={0} max={1e12} step={1000} value={rent || ''} placeholder="Ex. 100 000" onChange={e => setRent(Math.min(1e12, Math.max(0, Number(e.target.value) || 0)))} /></label>
             <div className="sim-quote">{(['REGLEMENTAIRE', 'CONDITIONNEL', 'HONORAIRES'] as const).filter(k => est.lines.some(l => l.kind === k)).map(k => <div key={k} className="sim-quote-group"><p className="sim-quote-kind">{L(QUOTE_KIND_LABEL[k])}</p>{est.lines.filter(l => l.kind === k).map(l => <div className="sim-quote-row" key={l.label}><span>{L(l.label)}</span><span className="sim-amount">{fcfa(l.amount)}</span></div>)}</div>)}</div>
             <div className="sim-total"><span>{w.total}</span><strong>{fcfa(est.total)}</strong></div>
-            <p className="sim-small">{L('Estimation indicative en FCFA, valable')} {QUOTE_VALIDITY_DAYS} {L('jours')}</p>
+            <p className="sim-small">{L('Prix approximatif en FCFA, valable')} {QUOTE_VALIDITY_DAYS} {L('jours')}</p>
             <p className="sim-small"><b>{L('Non inclus')} :</b> {QUOTE_EXCLUSIONS.map(x => L(x)).join(' · ')}</p>
           </>}
-          <div className="sim-cta"><a className="c5-btn" href={createHref}><Building2 size={16} />{L('Créer mon dossier')}</a><button className="c5-btn secondary" onClick={() => setAnswers({})}><RotateCcw size={15} />{w.restart}</button></div>
+          <div className="sim-cta"><a className="c5-btn" href={createHref}><Building2 size={16} />{L('Je crée mon entreprise')}</a><button className="c5-btn secondary" onClick={() => setAnswers({})}><RotateCcw size={15} />{w.restart}</button></div>
         </aside>
       </div>
       {ohada && <><h2 className="c5-section-title sim-section-title">{w.others}</h2>
