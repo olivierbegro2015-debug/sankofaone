@@ -97,3 +97,9 @@ export function amendmentError(input: Record<string, unknown>): string | null {
   if (data.amendmentType === 'GERANT' && String(data.outgoingManager).trim().toLowerCase() === String(data.newManager).trim().toLowerCase()) return 'Le nouveau dirigeant doit être différent du dirigeant sortant.';
   return null;
 }
+
+/** Fiche d'une modification statutaire à partir d'une valeur libre (donnée enregistrée, liste déroulante). */
+export function amendmentSpec(type: unknown): AmendmentSpec | undefined {
+  const key = String(type);
+  return Object.prototype.hasOwnProperty.call(AMENDMENTS, key) ? AMENDMENTS[key as AmendmentType] : undefined;
+}
