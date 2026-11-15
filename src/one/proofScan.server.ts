@@ -4,6 +4,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { acquire, release } from './automation.server';
 import { formalizationNextAction } from './compliance';
+import { atStateDesk } from './stateDesk';
 
 type Db = SupabaseClient<any>;
 type Row = any;
@@ -13,6 +14,8 @@ export const SYSTEM_ACTOR = { id: '00000000-0000-0000-0000-000000000000', name: 
 /** Proof document waiting to be read for this dossier, or null (already read, or not at the proof step). */
 export function pendingProofDocument(r: { status: string; data: Record<string, unknown> }): string | null {
   if (formalizationNextAction(r.status, r.data['origin']) !== 'OFFICIAL_PROOF_RECORDED') return null;
+  // Au guichet de l'administration, seule elle décide : aucune lecture automatique.
+  if (atStateDesk(r.status, r.data)) return null;
   const doc = r.data['certificateDocumentId'] ?? r.data['claimDocumentId'] ?? r.data['receiptDocumentId'];
   if (typeof doc !== 'string' || !/^[0-9a-f-]{36}$/i.test(doc)) return null;
   const scanned = (r.data['proofScan'] as { documentId?: string } | undefined)?.documentId;
