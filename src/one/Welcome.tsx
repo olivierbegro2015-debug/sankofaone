@@ -171,6 +171,8 @@ export function Welcome({ country }: { country?: string } = {}) {
         if (!parsed.success) throw new Error(L(parsed.error.issues[0]?.message ?? 'Vérifie tes informations.'));
         const values = parsed.data;
         if (testMode) {
+          const { data: auth } = await supabase.auth.getSession();
+          if (!auth.session) throw new Error(L('Le mode test est réservé à l’équipe Legalis Africa : connecte-toi d’abord avec ton compte de l’équipe.'));
           // Same checks, no account and no e-mail: the server only previews the profile (the password stays here).
           setTestRun(await request<{ profile: { name: string; email: string } }>('/v2/test/signup', { method: 'POST', body: JSON.stringify({ firstName: values.firstName, lastName: values.lastName, email: values.email }) }));
           setSignupSent(true);
