@@ -1,3 +1,8 @@
+## 15 novembre (soir 2) — Réponses d'Olivier
+- [ ] Catégorie « Technologique » avec métiers adaptés et intitulés par pays
+- [ ] Alertes WhatsApp : seulement après un « oui » clair du client
+- [x] « Dépôt automatique en ligne ou en physique » gardé dans tous les pays (choix d'Olivier)
+
 ## 15 novembre (nuit) — V6.2 corrections (plan approuvé)
 P0 :
 - [x] Second code : refus si la vérification échoue
@@ -19,7 +24,6 @@ P2 :
 - [x] Voix : délai et message
 - [x] Applis : seule www.sankofaone.com
 - [x] Devenir partenaire : catégories + agences visibles (6 catégories : « technologique » attend ton accord, aucune profession n’existe encore)
-Questions ouvertes : « Dépôt automatique » au niveau Information ; consentement explicite des alertes WhatsApp.
 
 ## 15 novembre (soir) — Guichet numérique V6.1 (cahier GUDE-PME, aussi pour les autres pays)
 Étape 1 (P0) :
