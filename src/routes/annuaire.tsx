@@ -22,14 +22,15 @@ export const Route = createFileRoute('/annuaire')({
 function Directory() {
   const [q, setQ] = useState(''); const [country, setCountry] = useState('');
   const [list, setList] = useState<PublicBusiness[] | null>(null);
-  useEffect(() => { const t = setTimeout(() => { listDirectory({ data: { q: q || undefined, country: country || undefined } }).then(setList).catch(() => setList([])); }, 250); return () => clearTimeout(t); }, [q, country]);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => { const t = setTimeout(() => { listDirectory({ data: { q: q || undefined, country: country || undefined } }).then(l => { setFailed(false); setList(l); }).catch(() => { setFailed(true); setList([]); }); }, 250); return () => clearTimeout(t); }, [q, country]);
   return <PublicShell>
     <C5Head eyebrow="Sankofa One" title={L('Annuaire des entreprises')} sub={L('Les entreprises qui ont choisi d’être visibles sur Sankofa One. Le badge signale une entreprise dont la preuve officielle a été contrôlée par Legalis Africa.')} />
     <section className="c5-panel"><div className="c5-form">
       <label className="c5-field"><span style={{ display: 'flex', gap: 6, alignItems: 'center' }}><Search size={14} />{L('Rechercher')}</span><input placeholder={L('Nom, activité, ville…')} value={q} onChange={e => setQ(e.target.value)} /></label>
       <label className="c5-field">{L('Pays')}<CountrySearchSelect kind="filter" label={L('Pays')} allLabel={L('Tous les pays')} value={country} onChange={setCountry} /></label>
     </div></section>
-    {list === null ? <p className="c5-note">{L('Chargement…')}</p> : list.length === 0 ? <p className="c5-note">{L('Aucune entreprise publiée pour le moment.')}</p> :
+    {list === null ? <p className="c5-note">{L('Chargement…')}</p> : failed ? <p className="c5-note" role="alert">{L('L’annuaire est momentanément indisponible. Réessaie dans un instant.')}</p> : list.length === 0 ? <p className="c5-note">{L(q || country ? 'Aucune entreprise ne correspond à ta recherche.' : 'Aucune entreprise publiée pour le moment.')}</p> :
       <div className="pg-grid">{list.map(b => <Link key={b.id} to="/entreprise/$id" params={{ id: b.id }} className="c5-card pg-dir-card">
         <span className="c5-glyph"><Building2 size={22} /></span>
         <strong>{b.name} {b.verified && <BadgeCheck size={18} className="pg-badge" aria-label={L('Vérifiée')} />}</strong>
