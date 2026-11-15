@@ -60,7 +60,7 @@ import sidebarLogo from '@/assets/sankofa-one-logo-bright.png';
 import { useNavigate } from '@tanstack/react-router';
 import { COUNTRIES, countryName, countryPack } from './countries';
 import { flagBand } from './flags';
-import { activePlan, moduleAllowed, companyFormed } from './payments';
+import { activePlan, moduleAllowed, companyFormed, canBookExpert } from './payments';
 import { OfflineBar } from './OfflineBar';
 import { accountingFramework } from './accountingFramework';
 import { lockVault, saveSnapshot, unlockedFor } from './offlineVault';
