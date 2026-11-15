@@ -79,7 +79,6 @@ import { ActivityStatusBadge, TrustPassport } from './HomeGuidance';
 import { AutopilotPanel } from './Autopilot';
 import type { Task } from './autopilot';
 import { FinanceTrajectory } from './Trajectoire';
-import type { NextAction } from './guidance';
 import { autoActsCountry } from './nationalLaw';
 import { AdaptiveSpaces } from './v53/experience/AdaptHint';
 import { isRegistrationClaim } from './existingRegistration';
