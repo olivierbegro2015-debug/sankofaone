@@ -41,7 +41,7 @@ export function WhatsAppAlertsCard({ businessId }: { businessId: string }) {
     {!s ? <p className="aux-small-copy">{L('Chargement…')}</p> : <>
       {!s.channel && <p className="aux-note">{L('Le canal WhatsApp Business de Sankofa One n’est pas encore activé : tes alertes restent dans ton espace en attendant, puis WhatsApp prendra le relais.')}</p>}
       {blocked && <p className="aux-note">{blocked}</p>}
-      {needsYes && <button type="button" className="aux-primary" disabled={busy} onClick={() => void agree()}>{L('Oui, je veux les alertes WhatsApp')}</button>}
+      {needsYes && <button type="button" className="aux-button aux-primary" disabled={busy} onClick={() => void agree()}>{L('Oui, je veux les alertes WhatsApp')}</button>}
       <ul className="aux-security-list">{s.modules.map(m => <li key={m.id} style={{ display: 'flex', gap: 12, alignItems: 'flex-start', justifyContent: 'space-between' }}>
         <span><strong>{L(MODULE_LABEL[m.id])}</strong><br /><small>{m.inUse ? m.types.map(t => L(t)).join(' · ') : L('Module pas encore utilisé pour cette entreprise.')}</small></span>
         <Switch checked={m.enabled} disabled={busy || !m.inUse || Boolean(blocked)} onCheckedChange={v => void toggle(m.id, v)} aria-label={`${L('Alertes WhatsApp')} · ${L(MODULE_LABEL[m.id])}`} />
