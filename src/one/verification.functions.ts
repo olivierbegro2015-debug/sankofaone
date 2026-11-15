@@ -21,7 +21,7 @@ async function lookup(token: string) {
 }
 
 export const getDocumentVerification = createServerFn({ method: 'GET' })
-  .inputValidator((d: unknown) => z.object({ token: z.string().max(80) }).parse(d))
+  .validator((d: unknown) => z.object({ token: z.string().max(80) }).parse(d))
   .handler(async ({ data }): Promise<Verified | { ok: false }> => {
     const l = await lookup(data.token);
     if (!l) return { ok: false };
@@ -44,7 +44,7 @@ export const getDocumentVerification = createServerFn({ method: 'GET' })
 
 /** Compares the SHA-256 computed in the visitor's browser with the stored signed version(s). */
 export const checkDocumentFile = createServerFn({ method: 'POST' })
-  .inputValidator((d: unknown) => z.object({ token: z.string().max(80), sha256: z.string().regex(/^[0-9a-f]{64}$/) }).parse(d))
+  .validator((d: unknown) => z.object({ token: z.string().max(80), sha256: z.string().regex(/^[0-9a-f]{64}$/) }).parse(d))
   .handler(async ({ data }): Promise<{ ok: true; match: FileMatch } | { ok: false }> => {
     const l = await lookup(data.token);
     if (!l) return { ok: false };
@@ -66,7 +66,7 @@ export const checkDocumentFile = createServerFn({ method: 'POST' })
 /** Verification address of a signed document the member can already read (RLS). */
 export const getVerificationLink = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ documentId: z.string().uuid() }).parse(d))
+  .validator((d: unknown) => z.object({ documentId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { data: doc } = await context.supabase.from('documents').select('id').eq('id', data.documentId).maybeSingle();
     if (!doc) throw new Error('Document introuvable');

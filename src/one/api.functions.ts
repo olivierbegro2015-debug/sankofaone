@@ -5,7 +5,7 @@ type Input = { method: string; path: string; body?: unknown };
 
 export const sankofaApi = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: Input) => {
+  .validator((input: Input) => {
     if (!input || typeof input.method !== 'string' || typeof input.path !== 'string' || input.path.length > 300) throw new Error('Requête invalide.');
     return input;
   })

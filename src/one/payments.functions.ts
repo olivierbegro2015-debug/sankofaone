@@ -5,7 +5,7 @@ import { PAYABLE } from './payments';
 
 export const startPayment = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ product: z.enum(['FORMALISATION', 'TPE', 'PME']), businessId: z.string().uuid() }).parse(d))
+  .validator((d: unknown) => z.object({ product: z.enum(['FORMALISATION', 'TPE', 'PME']), businessId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { joonapayCollectionConfig } = await import('./joonapay.server');
     const cfg = joonapayCollectionConfig();
@@ -49,7 +49,7 @@ export const startPayment = createServerFn({ method: 'POST' })
 // Frais de réservation (rendez-vous expert, commande de prestation) : montant calculé en base, jamais par le navigateur.
 export const startBookingPayment = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ kind: z.enum(['APPOINTMENT', 'SERVICE']), targetId: z.string().uuid() }).parse(d))
+  .validator((d: unknown) => z.object({ kind: z.enum(['APPOINTMENT', 'SERVICE']), targetId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { joonapayCollectionConfig } = await import('./joonapay.server');
     const cfg = joonapayCollectionConfig();

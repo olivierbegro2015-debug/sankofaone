@@ -7,7 +7,7 @@ const LANG = z.string().regex(/^[a-z]{2,3}$/);
 
 export const nativeVoiceCatalog = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ lang: LANG }).parse(d))
+  .validator((d: unknown) => z.object({ lang: LANG }).parse(d))
   .handler(async ({ data, context }) => {
     const [{ supabaseAdmin }, { djeliCatalog }, { voicePreviewStaff }] = await Promise.all([import('@/integrations/supabase/client.server'), import('./nativeVoice.server'), import('./nativeVoiceAccess.server')]);
     try {
@@ -21,7 +21,7 @@ export const nativeVoiceCatalog = createServerFn({ method: 'POST' })
 
 export const nativeVoiceClip = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ phraseId: z.string().uuid() }).parse(d))
+  .validator((d: unknown) => z.object({ phraseId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const [{ supabaseAdmin }, { djeliClip }, { voicePreviewStaff }] = await Promise.all([import('@/integrations/supabase/client.server'), import('./nativeVoice.server'), import('./nativeVoiceAccess.server')]);
     try { const c = await djeliClip(supabaseAdmin as never, data.phraseId, await voicePreviewStaff(context as never)); return c ? { ok: true as const, url: c.url } : { ok: false as const, url: '' }; }
@@ -31,7 +31,7 @@ export const nativeVoiceClip = createServerFn({ method: 'POST' })
 /** Transcription d'un message vocal en langue nationale : uniquement par un moteur enregistré, activé et sous droits vérifiés. */
 export const nativeTranscribe = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ lang: LANG, mime: z.enum(['audio/wav', 'audio/mpeg']), audioBase64: z.string().min(8).max(Math.ceil((5 * 1024 * 1024) / 3) * 4).regex(/^[A-Za-z0-9+/]*={0,2}$/) }).parse(d))
+  .validator((d: unknown) => z.object({ lang: LANG, mime: z.enum(['audio/wav', 'audio/mpeg']), audioBase64: z.string().min(8).max(Math.ceil((5 * 1024 * 1024) / 3) * 4).regex(/^[A-Za-z0-9+/]*={0,2}$/) }).parse(d))
   .handler(async ({ data, context }) => {
     const { isNativeLang, audioKind } = await import('./nativeVoice');
     if (!isNativeLang(data.lang)) return { ok: false as const, code: 'NO_ENGINE', text: '' };

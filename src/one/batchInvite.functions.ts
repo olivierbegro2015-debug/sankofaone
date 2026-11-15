@@ -5,7 +5,7 @@ const sha256 = async (v: string) => Array.from(new Uint8Array(await crypto.subtl
 
 /** Public preview of a partner-batch invitation: only what the link holder needs to decide; no account data. */
 export const getBatchInvite = createServerFn({ method: 'GET' })
-  .inputValidator((d: unknown) => z.object({ token: z.string().min(20).max(80).regex(/^[A-Za-z0-9_-]+$/) }).parse(d))
+  .validator((d: unknown) => z.object({ token: z.string().min(20).max(80).regex(/^[A-Za-z0-9_-]+$/) }).parse(d))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
     const { data: item } = await supabaseAdmin.from('partner_batch_items').select('first_name, activity, city, status, expires_at, partner_batches(partner_user_id, country, billing)').eq('token_hash', await sha256(data.token)).maybeSingle();

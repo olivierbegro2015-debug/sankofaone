@@ -15,7 +15,7 @@ const date = (v: unknown) => { const s = clean(v, 10); return /^\d{4}-\d{2}-\d{2
 
 export const readIdentityDocument = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => schema.parse(d))
+  .validator((d: unknown) => schema.parse(d))
   .handler(async ({ data, context }) => {
     const { guardAi } = await import('./aiBudget.server');
     const refused = await guardAi(context, 'identity_ocr'); if (refused) return { ok: false as const, message: refused };

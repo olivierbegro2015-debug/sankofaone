@@ -42,7 +42,7 @@ export const waLoginAvailability = createServerFn({ method: 'POST' }).handler(as
 const startSchema = z.object({ phone: z.string().min(6).max(30), country: z.string().regex(/^[A-Z]{2}$/), lang: z.string().regex(/^[a-z]{2}$/).optional() });
 
 export const waLoginStart = createServerFn({ method: 'POST' })
-  .inputValidator((d: unknown) => startSchema.parse(d))
+  .validator((d: unknown) => startSchema.parse(d))
   .handler(async ({ data }): Promise<{ ok: true; challengeId: string; nonce: string; phone: string; expiresAt: string } | Fail> => {
     const { db, sha256Hex, loadChannelSettings, sentThisMonth, whatsappOtpConfigured, phoneHash, ipHash, otpHash, sendWhatsAppOtp, securityEvent } = await deps();
     const { randomCode } = await import('./sms.server');
@@ -93,7 +93,7 @@ export const waLoginStart = createServerFn({ method: 'POST' })
 const verifySchema = z.object({ challengeId: z.string().uuid(), nonce: z.string().min(20).max(100), code: z.string().max(10) });
 
 export const waLoginVerify = createServerFn({ method: 'POST' })
-  .inputValidator((d: unknown) => verifySchema.parse(d))
+  .validator((d: unknown) => verifySchema.parse(d))
   .handler(async ({ data }): Promise<{ ok: true; status: 'signin'; tokenHash: string } | { ok: true; status: 'new' } | Fail> => {
     const { db, sha256Hex, otpHash, securityEvent } = await deps();
     if (!isOtpCode(data.code.trim())) return fail(`Indique le code à ${OTP_LENGTH} chiffres reçu sur WhatsApp.`);
@@ -123,7 +123,7 @@ const completeSchema = z.object({
 
 /** New number: creates the account after the code was verified (within 10 minutes), then signs in. */
 export const waLoginComplete = createServerFn({ method: 'POST' })
-  .inputValidator((d: unknown) => completeSchema.parse(d))
+  .validator((d: unknown) => completeSchema.parse(d))
   .handler(async ({ data }): Promise<{ ok: true; tokenHash: string } | Fail> => {
     const { db, sha256Hex, securityEvent } = await deps();
     const { PRIVACY_VERSION } = await import('./privacy');

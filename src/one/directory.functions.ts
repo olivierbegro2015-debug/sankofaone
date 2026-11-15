@@ -17,7 +17,7 @@ async function verifiedIds(ids: string[]): Promise<Set<string>> {
 const map = (r: Row, v: Set<string>): PublicBusiness => ({ id: r.id, name: r.name, legalForm: r.legal_form, country: r.country, city: r.city, activity: r.activity, description: r.public_description, phone: r.public_phone, verified: v.has(r.id), since: r.created_at });
 
 export const listDirectory = createServerFn({ method: 'GET' })
-  .inputValidator((d: unknown) => z.object({ q: z.string().trim().max(80).optional(), country: z.string().length(2).optional() }).parse(d ?? {}))
+  .validator((d: unknown) => z.object({ q: z.string().trim().max(80).optional(), country: z.string().length(2).optional() }).parse(d ?? {}))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
     let query = supabaseAdmin.from('businesses').select(COLS).eq('public_profile', true).order('name').limit(200);
@@ -31,7 +31,7 @@ export const listDirectory = createServerFn({ method: 'GET' })
   });
 
 export const getPublicBusiness = createServerFn({ method: 'GET' })
-  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .validator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
     const { data: row } = await supabaseAdmin.from('businesses').select(COLS).eq('id', data.id).eq('public_profile', true).maybeSingle();

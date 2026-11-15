@@ -19,7 +19,7 @@ async function load(token: string) {
 }
 
 export const getSigningSession = createServerFn({ method: 'GET' })
-  .inputValidator((d: unknown) => z.object({ token: tokenSchema }).parse(d))
+  .validator((d: unknown) => z.object({ token: tokenSchema }).parse(d))
   .handler(async ({ data }) => {
     const s = await load(data.token);
     if (!s) return { ok: false as const };
@@ -35,7 +35,7 @@ export const getSigningSession = createServerFn({ method: 'GET' })
   });
 
 export const downloadSigningDocument = createServerFn({ method: 'POST' })
-  .inputValidator((d: unknown) => z.object({ token: tokenSchema }).parse(d))
+  .validator((d: unknown) => z.object({ token: tokenSchema }).parse(d))
   .handler(async ({ data }) => {
     const s = await load(data.token);
     if (!s || s.req.status === 'CANCELLED') throw new Error('Lien de signature invalide.');
@@ -48,7 +48,7 @@ export const downloadSigningDocument = createServerFn({ method: 'POST' })
   });
 
 export const submitSeriesSignature = createServerFn({ method: 'POST' })
-  .inputValidator((d: unknown) => z.object({ token: tokenSchema, consent: z.literal(true), signaturePng: z.string().max(700_000).regex(/^[A-Za-z0-9+/]*={0,2}$/) }).parse(d))
+  .validator((d: unknown) => z.object({ token: tokenSchema, consent: z.literal(true), signaturePng: z.string().max(700_000).regex(/^[A-Za-z0-9+/]*={0,2}$/) }).parse(d))
   .handler(async ({ data }) => {
     const s = await load(data.token);
     if (!s) throw new Error('Lien de signature invalide.');

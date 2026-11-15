@@ -52,7 +52,7 @@ const startSchema = z.object({
 
 export const startWhatsAppChallenge = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => startSchema.parse(d))
+  .validator((d: unknown) => startSchema.parse(d))
   .handler(async ({ data, context }): Promise<Result<{ challengeId: string; phone: string; expiresAt: string }>> => {
     const { db, loadChannelSettings, sentThisMonth, whatsappOtpConfigured, phoneHash, ipHash, otpHash, sendWhatsAppOtp, securityEvent, secondStepMissing } = await deps();
     const { randomCode } = await import('./sms.server');
@@ -125,7 +125,7 @@ const verifySchema = z.object({ challengeId: z.string().uuid(), code: z.string()
 
 export const verifyWhatsAppChallenge = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => verifySchema.parse(d))
+  .validator((d: unknown) => verifySchema.parse(d))
   .handler(async ({ data, context }): Promise<Result<{ operation: OtpOperation }>> => {
     const { db, otpHash, securityEvent } = await deps();
     const userId = context.userId;
@@ -213,7 +213,7 @@ const settingsSchema = z.object({
 
 export const saveAuthChannelSettings = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => settingsSchema.parse(d))
+  .validator((d: unknown) => settingsSchema.parse(d))
   .handler(async ({ data, context }): Promise<Result> => {
     await requireGlobalAdmin(context);
     const { db, securityEvent } = await deps();

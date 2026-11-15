@@ -28,7 +28,7 @@ const fmtDate = (v?: string) => v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Intl.Da
 /** Génère les formulaires Word OSC de la catégorie (ZIP). Aucune valeur inventée, champs vides laissés à compléter. */
 export const generateOscPack = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => schema.parse(d))
+  .validator((d: unknown) => schema.parse(d))
   .handler(async ({ data }) => {
     const pays = data.pays ?? 'CI';
     const { NATIONAL_LAW, autoActsCountry, oscTemplateAvailable } = await import('./nationalLaw');

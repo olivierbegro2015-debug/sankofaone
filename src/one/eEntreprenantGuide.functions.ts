@@ -44,7 +44,7 @@ async function ipSubject() {
 
 export const askEEntreprenantGuide = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => schema.parse(d))
+  .validator((d: unknown) => schema.parse(d))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
     const { reserveAi, AI_BUDGET_MESSAGE } = await import('./aiBudget.server');

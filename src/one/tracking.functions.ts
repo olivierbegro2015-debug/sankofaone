@@ -6,7 +6,7 @@ import { STATUS_LABELS } from './types';
 /** Lien de suivi pour un document que le membre peut déjà lire (RLS). */
 export const getTrackingLink = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ documentId: z.string().uuid() }).parse(d))
+  .validator((d: unknown) => z.object({ documentId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { data: doc } = await context.supabase.from('documents').select('id').eq('id', data.documentId).maybeSingle();
     if (!doc) throw new Error('Document introuvable');
@@ -16,7 +16,7 @@ export const getTrackingLink = createServerFn({ method: 'POST' })
 
 /** Statut public minimal : aucune donnée personnelle, uniquement avec un jeton signé valide. */
 export const getTrackingStatus = createServerFn({ method: 'GET' })
-  .inputValidator((d: unknown) => z.object({ token: z.string().max(80) }).parse(d))
+  .validator((d: unknown) => z.object({ token: z.string().max(80) }).parse(d))
   .handler(async ({ data }) => {
     const { verifyTrackingToken } = await import('./trackingToken.server');
     const id = await verifyTrackingToken(data.token);

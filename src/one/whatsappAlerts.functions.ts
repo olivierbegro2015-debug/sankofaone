@@ -15,7 +15,7 @@ export type WaAlertSettings = {
 
 export const getWaAlertSettings = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ businessId: uuid }).parse(d))
+  .validator((d: unknown) => z.object({ businessId: uuid }).parse(d))
   .handler(async ({ data, context }): Promise<WaAlertSettings> => {
     const { supabaseAdmin: db } = await import('@/integrations/supabase/client.server');
     const { data: member } = await db.from('memberships').select('role').eq('user_id', context.userId).eq('business_id', data.businessId).maybeSingle();
@@ -44,7 +44,7 @@ export const getWaAlertSettings = createServerFn({ method: 'POST' })
 
 export const setWaAlertPref = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ module: z.enum(['CREATE', 'MANAGE', 'SECURE', 'GROW']), enabled: z.boolean() }).parse(d))
+  .validator((d: unknown) => z.object({ module: z.enum(['CREATE', 'MANAGE', 'SECURE', 'GROW']), enabled: z.boolean() }).parse(d))
   .handler(async ({ data, context }): Promise<{ ok: true } | { ok: false; message: string }> => {
     const { supabaseAdmin: db } = await import('@/integrations/supabase/client.server');
     const { secondStepMissing } = await import('./authOtp.server');

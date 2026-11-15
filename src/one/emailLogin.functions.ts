@@ -27,7 +27,7 @@ const emailSchema = z.string().trim().toLowerCase().email().max(254);
 const startSchema = z.object({ email: emailSchema });
 
 export const emailLoginStart = createServerFn({ method: 'POST' })
-  .inputValidator((d: unknown) => startSchema.parse(d))
+  .validator((d: unknown) => startSchema.parse(d))
   .handler(async ({ data }): Promise<{ ok: true; challengeId: string; nonce: string } | Fail> => {
     const { db, ipHash, otpHash, securityEvent, sha256Hex, randomCode } = await deps();
     const email = data.email;
@@ -91,7 +91,7 @@ async function sendLoginCode(to: string, code: string, challengeId: string) {
 const verifySchema = z.object({ challengeId: z.string().uuid(), nonce: z.string().min(20).max(100), code: z.string().max(10) });
 
 export const emailLoginVerify = createServerFn({ method: 'POST' })
-  .inputValidator((d: unknown) => verifySchema.parse(d))
+  .validator((d: unknown) => verifySchema.parse(d))
   .handler(async ({ data }): Promise<{ ok: true; tokenHash: string } | Fail> => {
     const { db, otpHash, securityEvent, sha256Hex } = await deps();
     const code = data.code.trim();

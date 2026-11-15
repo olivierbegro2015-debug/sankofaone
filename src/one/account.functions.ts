@@ -10,7 +10,7 @@ export const DELETE_CONFIRMATION = 'SUPPRIMER';
 
 export const deleteMyAccount = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ confirm: z.literal(DELETE_CONFIRMATION) }).parse(d))
+  .validator((d: unknown) => z.object({ confirm: z.literal(DELETE_CONFIRMATION) }).parse(d))
   .handler(async ({ context }): Promise<{ ok: true } | { ok: false; message: string }> => {
     const userId = context.userId;
     const { data: isAdmin, error: roleError } = await context.supabase.rpc('has_role', { _user_id: userId, _role: 'admin' });
