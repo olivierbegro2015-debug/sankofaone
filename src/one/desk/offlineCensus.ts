@@ -28,7 +28,9 @@ const ACTIVITY_TEXT_MAX = { trade: 400, sector: 30, startedOn: 7, workers: 6, pa
 const ACTIVITY_BOOL = ['existing', 'hasRccm', 'hasDfe', 'needsLicense'] as const;
 
 const s = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max) : '');
-const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, unknown> : {});
+type Keys = 'id' | 'userId' | 'deskKey' | 'savedAt' | 'updatedAt' | 'state' | 'message' | 'duplicates' | 'a' | 'b' | 'c' | 'infoGiven' | 'mandate' | 'mandateReference' | 'campaignId' | 'reference' | 'name' | 'commune' | 'status' | 'reasons';
+type Loose = Partial<Record<Keys, unknown>> & Record<string, unknown>;
+const obj = (v: unknown): Loose => (v && typeof v === 'object' && !Array.isArray(v) ? v as Loose : {});
 
 /** Le guichet auquel le brouillon appartient (un agent qui change de guichet ne peut pas l'y envoyer). */
 export const deskKeyOf = (desk: { country: string; organization: string; profession: string }) => `${desk.country}|${desk.profession}|${desk.organization}`.slice(0, 220);
