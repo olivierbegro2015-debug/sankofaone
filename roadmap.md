@@ -660,3 +660,9 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Passeport entreprise
 - [ ] Suite de la liste « Ensuite » : pictogrammes, déclarations, appels d'offres, ZLECAf, PAPSS, transparence IA, économie de données, Académie
 - [ ] Publication — attend la validation d'Olivier
+
+## 15 novembre (13 h 50) — Guichet numérique pour les agences
+- [ ] Guichet utilisable par une agence de formalisation ou de développement des PME (GUDE-PME) pour formaliser ou préformaliser l'informel
+- [ ] Côte d'Ivoire : GUDE-PME seulement (retirer le CEPICI), plus de choix de pays sur la page
+- [ ] Chaque pays a son guichet numérique, ouvert depuis sa page pays
+- [ ] Guichet fluide
