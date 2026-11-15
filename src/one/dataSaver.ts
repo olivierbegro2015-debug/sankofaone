@@ -1,4 +1,4 @@
-// « Économie de données »: lighter pages for slow or limited connections (no big photos, no animations, system
+// « Économie de données »: lighter pages for slow or limited connections (small photos instead of big ones, no animations, system
 // fonts, no background preloading, fewer refreshes). The visitor's choice lives in a small functional cookie read
 // by the server, so the very first page is already light; without a choice it follows the phone's data saver
 // (Save-Data header / navigator.connection) or a very slow network. Browser-safe except readDataSaver's server side.
