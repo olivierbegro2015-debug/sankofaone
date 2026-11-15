@@ -13,4 +13,10 @@ describe('photo d’accueil par pays', () => {
     expect(missing).toEqual([]);
     expect(new Set(others.map(c => heroImageFor(c.code))).size).toBe(others.length);
   });
+  it('en économie de données, chaque pays garde une photo légère', () => {
+    expect(heroImageFor('CI', true)).toContain('v5-hero-entrepreneure-lite');
+    const others = COUNTRIES.filter(c => c.code !== 'CI');
+    const missing = others.filter(c => !/heroes-lite\/hero-/.test(heroImageFor(c.code, true)) || !heroImageFor(c.code, true).includes(`hero-${c.code.toLowerCase()}`)).map(c => c.code);
+    expect(missing).toEqual([]);
+  });
 });
