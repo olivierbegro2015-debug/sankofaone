@@ -44,7 +44,9 @@ export async function runFollowups(db: SupabaseClient, now = Date.now()) {
       const { data: owners, error: oErr } = await db.from('memberships').select('user_id').eq('business_id', id).eq('role', 'OWNER');
       if (oErr) throw new Error(oErr.message);
       const own = ((owners ?? []) as Row[]).map(o => String(o.user_id));
-      const { data: pays } = own.length ? await db.from('payments').select('user_id, product, status, created_at').in('user_id', own).in('product', ['TPE', 'PME']).eq('status', 'PAID') : { data: [] };
+      // A failed payment lookup must not send a « subscribe » message to a paying client.
+      const { data: pays, error: pErr } = own.length ? await db.from('payments').select('user_id, product, status, created_at').in('user_id', own).in('product', ['TPE', 'PME']).eq('status', 'PAID') : { data: [], error: null };
+      if (pErr) throw new Error(pErr.message);
       const hasPlan = Boolean(activePlan(((pays ?? []) as Row[]) as { product: string; status: string; created_at: string }[], now));
       const msg = followupMessage(last.milestone as Milestone, last.active, hasPlan);
       await notifyUsers(db, own, { businessId: id, title: msg.title, body: msg.body, dedupeKey: `followup:${id}:${last.milestone}`, alert: { type: 'followup', params: [msg.title], key: `${id}:${last.milestone}` } });
@@ -54,8 +56,11 @@ export async function runFollowups(db: SupabaseClient, now = Date.now()) {
       if (!mine.length) continue; // another run recorded these milestones
       const { data: b } = await db.from('businesses').select('id, intake_correlation_id, onboarding_channel, country, initial_intent, is_test').eq('id', id).maybeSingle();
       const events = mine.filter(r => r.active && (r.milestone === 'D30' || r.milestone === 'D90')).map(r => ({ correlation_id: (b as Row)?.intake_correlation_id ?? id, event: r.milestone === 'D30' ? 'retention_30d' : 'retention_90d', channel: (b as Row)?.onboarding_channel ?? 'web', country: (b as Row)?.country ?? null, intent: (b as Row)?.initial_intent ?? null, is_test: Boolean((b as Row)?.is_test) }));
-      if (events.length) await db.from('funnel_events').upsert(events, { onConflict: 'correlation_id,event', ignoreDuplicates: true });
       sent++;
+      if (events.length) {
+        const { error: fErr } = await db.from('funnel_events').upsert(events, { onConflict: 'correlation_id,event', ignoreDuplicates: true });
+        if (fErr) throw new Error(`retention events: ${fErr.message}`);
+      }
     } catch (e) { errors++; console.error('followup', (e as Error).message); }
   }
   return { followups: sent, followupErrors: errors };

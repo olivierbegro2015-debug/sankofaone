@@ -172,12 +172,15 @@ export async function applyCorrections(db: Db, scope: AdminScope, o: { recordId:
 export async function listPrechecks(db: Db, scope: AdminScope, recordId: string) {
   const detail = await dossierDocumentDetail(db, scope, recordId);
   if (!detail) throw new CorrectionError(404, 'NOT_FOUND', 'Dossier introuvable.');
-  const { data: pcs } = await db.from('document_prechecks').select('id, document_id, document_version, created_at, requested_by_name, ai_status, model, items, duration_ms').eq('record_id', recordId).order('created_at', { ascending: false }).limit(30);
+  const { data: pcs, error: pcErr } = await db.from('document_prechecks').select('id, document_id, document_version, created_at, requested_by_name, ai_status, model, items, duration_ms').eq('record_id', recordId).order('created_at', { ascending: false }).limit(30);
+  if (pcErr) throw new CorrectionError(500, 'INTERNAL_ERROR', 'Chargement des précontrôles impossible. Réessaie.');
   const ids = (pcs ?? []).map((p: Row) => p.id);
-  const [{ data: dec }, { data: cor }] = ids.length ? await Promise.all([
+  const [{ data: dec, error: decErr }, { data: cor, error: corErr }] = ids.length ? await Promise.all([
     db.from('document_correction_decisions').select('precheck_id, item_n, decision, comment, decided_by_name, created_at').in('precheck_id', ids).order('created_at'),
     db.from('document_corrections').select('precheck_id, new_document_ids, applied_items, skipped_items, applied_by_name, created_at').in('precheck_id', ids),
-  ]) : [{ data: [] }, { data: [] }];
+  ]) : [{ data: [], error: null }, { data: [], error: null }];
+  // An incomplete history must never look like « no decision » or « not corrected ».
+  if (decErr || corErr) throw new CorrectionError(500, 'INTERNAL_ERROR', 'Chargement de l’historique des corrections impossible. Réessaie.');
   return (pcs ?? []).map((p: Row) => {
     const rows = ((dec ?? []) as Row[]).filter(d => d.precheck_id === p.id) as DecisionRow[];
     const c = ((cor ?? []) as Row[]).find(x => x.precheck_id === p.id);
