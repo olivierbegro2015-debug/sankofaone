@@ -806,7 +806,7 @@ export async function institutionApi(ctx: InstCtx, desk: AgencyDesk, method: str
   if (!canSee) ctx.fail(404, 'NOT_FOUND', 'Recensement introuvable dans ton périmètre.');
   if (method === 'GET' && !parts[3]) { await syncRows(ctx, desk.applicationId, [r], true); return detail(ctx, desk, m, r); }
   if (method === 'GET' && parts[3] === 'review') return reviewView(ctx, desk, m, r, parts);
-  if (method === 'POST' && parts[3] === 'aid') return aidStepApi(ctx, desk.applicationId, r, aidRights(ctx, m, r), body);
+  if (method === 'POST' && parts[3] === 'aid') { await aidStepApi(ctx, desk.applicationId, r, aidRights(ctx, m, r), body); return detail(ctx, desk, m, await loadCensus(ctx, desk, r.id)); }
   if (method === 'POST' && parts[3]) return censusAction(ctx, desk, m, r, parts[3], body);
   return ctx.fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
 }
