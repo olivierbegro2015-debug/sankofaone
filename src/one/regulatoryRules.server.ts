@@ -188,9 +188,9 @@ export async function listReviewers(db: Db) {
 export async function designateReviewer(db: Db, actor: { id: string; name: string }, raw: Row) {
   const email = clean(raw.email, 254).toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) bad(400, 'INVALID_INPUT', 'Adresse e-mail invalide.');
-  const countries = [...new Set((Array.isArray(raw.countries) ? raw.countries : []).map(c => clean(c, 2).toUpperCase()).filter(c => /^[A-Z]{2}$/.test(c)))];
+  const countries = [...new Set((Array.isArray(raw.countries) ? raw.countries : []).map((c: unknown) => clean(c, 2).toUpperCase()).filter((c: string) => /^[A-Z]{2}$/.test(c)))];
   if (!countries.length) bad(400, 'INVALID_INPUT', 'Choisis au moins un pays.');
-  const rights = [...new Set((Array.isArray(raw.rights) ? raw.rights : []).filter(r => (REVIEWER_RIGHTS as readonly unknown[]).includes(r)))] as string[];
+  const rights = [...new Set((Array.isArray(raw.rights) ? raw.rights : []).filter((r: unknown) => (REVIEWER_RIGHTS as readonly unknown[]).includes(r)))] as string[];
   if (!rights.length) bad(400, 'INVALID_INPUT', 'Choisis au moins un droit.');
   const profile = await run<Row | null>(db.from('profiles').select('id, name, email').ilike('email', email.replace(/[\\%_]/g, m => `\\${m}`)).limit(1).maybeSingle());
   if (!profile) bad(404, 'NO_ACCOUNT', 'Aucun compte Sankofa One avec cette adresse : la personne doit d’abord s’inscrire.');
