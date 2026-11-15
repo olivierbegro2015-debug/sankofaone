@@ -4760,6 +4760,285 @@ export type Database = {
         }
         Relationships: []
       }
+      regulatory_rule_events: {
+        Row: {
+          action: string
+          actor_id: string
+          actor_name: string
+          created_at: string
+          id: string
+          note: string
+          rule_id: string
+          version_id: string | null
+        }
+        Insert: {
+          action: string
+          actor_id: string
+          actor_name?: string
+          created_at?: string
+          id?: string
+          note?: string
+          rule_id: string
+          version_id?: string | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string
+          actor_name?: string
+          created_at?: string
+          id?: string
+          note?: string
+          rule_id?: string
+          version_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "regulatory_rule_events_rule_id_fkey"
+            columns: ["rule_id"]
+            isOneToOne: false
+            referencedRelation: "regulatory_rules"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "regulatory_rule_events_version_id_fkey"
+            columns: ["version_id"]
+            isOneToOne: false
+            referencedRelation: "regulatory_rule_versions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      regulatory_rule_versions: {
+        Row: {
+          ai_assisted: boolean
+          approved_at: string | null
+          approved_by: string | null
+          approved_name: string | null
+          author_id: string
+          author_name: string
+          body: Json
+          cases: Json
+          checksum: string
+          created_at: string
+          effective_from: string
+          effective_to: string | null
+          id: string
+          published_at: string | null
+          published_by: string | null
+          published_name: string | null
+          retired_at: string | null
+          retired_by: string | null
+          retired_note: string | null
+          rule_id: string
+          source_title: string
+          source_url: string | null
+          status: string
+          submitted_at: string | null
+          version: number
+        }
+        Insert: {
+          ai_assisted?: boolean
+          approved_at?: string | null
+          approved_by?: string | null
+          approved_name?: string | null
+          author_id: string
+          author_name?: string
+          body: Json
+          cases?: Json
+          checksum: string
+          created_at?: string
+          effective_from: string
+          effective_to?: string | null
+          id?: string
+          published_at?: string | null
+          published_by?: string | null
+          published_name?: string | null
+          retired_at?: string | null
+          retired_by?: string | null
+          retired_note?: string | null
+          rule_id: string
+          source_title: string
+          source_url?: string | null
+          status?: string
+          submitted_at?: string | null
+          version: number
+        }
+        Update: {
+          ai_assisted?: boolean
+          approved_at?: string | null
+          approved_by?: string | null
+          approved_name?: string | null
+          author_id?: string
+          author_name?: string
+          body?: Json
+          cases?: Json
+          checksum?: string
+          created_at?: string
+          effective_from?: string
+          effective_to?: string | null
+          id?: string
+          published_at?: string | null
+          published_by?: string | null
+          published_name?: string | null
+          retired_at?: string | null
+          retired_by?: string | null
+          retired_note?: string | null
+          rule_id?: string
+          source_title?: string
+          source_url?: string | null
+          status?: string
+          submitted_at?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "regulatory_rule_versions_rule_id_fkey"
+            columns: ["rule_id"]
+            isOneToOne: false
+            referencedRelation: "regulatory_rules"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      regulatory_rules: {
+        Row: {
+          authority: string
+          category: string
+          country: string
+          created_at: string
+          created_by: string
+          id: string
+          legal_form: string | null
+          rule_key: string
+          sensitive: boolean
+          title: string
+        }
+        Insert: {
+          authority: string
+          category: string
+          country: string
+          created_at?: string
+          created_by: string
+          id?: string
+          legal_form?: string | null
+          rule_key: string
+          sensitive?: boolean
+          title: string
+        }
+        Update: {
+          authority?: string
+          category?: string
+          country?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          legal_form?: string | null
+          rule_key?: string
+          sensitive?: boolean
+          title?: string
+        }
+        Relationships: []
+      }
+      reviewer_designations: {
+        Row: {
+          countries: string[]
+          created_at: string
+          designated_by: string
+          email: string
+          id: string
+          name: string
+          note: string
+          revoked_at: string | null
+          revoked_by: string | null
+          rights: string[]
+          user_id: string
+        }
+        Insert: {
+          countries: string[]
+          created_at?: string
+          designated_by: string
+          email?: string
+          id?: string
+          name?: string
+          note?: string
+          revoked_at?: string | null
+          revoked_by?: string | null
+          rights?: string[]
+          user_id: string
+        }
+        Update: {
+          countries?: string[]
+          created_at?: string
+          designated_by?: string
+          email?: string
+          id?: string
+          name?: string
+          note?: string
+          revoked_at?: string | null
+          revoked_by?: string | null
+          rights?: string[]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      rule_applications: {
+        Row: {
+          applied_at: string
+          business_id: string
+          checksum: string
+          id: string
+          record_id: string
+          reference_date: string
+          rule_key: string
+          rule_version_id: string
+          version: number
+        }
+        Insert: {
+          applied_at?: string
+          business_id: string
+          checksum: string
+          id?: string
+          record_id: string
+          reference_date: string
+          rule_key: string
+          rule_version_id: string
+          version: number
+        }
+        Update: {
+          applied_at?: string
+          business_id?: string
+          checksum?: string
+          id?: string
+          record_id?: string
+          reference_date?: string
+          rule_key?: string
+          rule_version_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rule_applications_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rule_applications_record_id_fkey"
+            columns: ["record_id"]
+            isOneToOne: false
+            referencedRelation: "records"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rule_applications_rule_version_id_fkey"
+            columns: ["rule_version_id"]
+            isOneToOne: false
+            referencedRelation: "regulatory_rule_versions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       security_reports: {
         Row: {
           created_at: string
