@@ -3,7 +3,7 @@
 // and handed over; the head (direction nationale) manages organisation, access and the proposed fee grid.
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { reportLoadError } from './loadError';
-import { ArrowLeft, BarChart3, Building2, Check, ClipboardList, CloudUpload, Copy, Download, FileSignature, FileUp, History, LoaderCircle, MessageCircle, ShieldCheck, Upload, UserCog, UserMinus, UserPlus, Users, Wallet } from 'lucide-react';
+import { ArrowLeft, BarChart3, Building2, Check, ClipboardList, CloudUpload, Copy, Download, FileSignature, FileUp, FlaskConical, History, LoaderCircle, MessageCircle, ShieldCheck, Upload, UserCog, UserMinus, UserPlus, Users, Wallet } from 'lucide-react';
 import { request } from './api';
 import { L } from './appI18n';
 import { C5Head, C5Shell } from './v5/Shell';
@@ -42,7 +42,10 @@ const day = (iso: string | null) => iso ? new Date(iso).toLocaleDateString('fr-F
 const toB64 = (f: File) => readFileBase64(f, L('Impossible d’ouvrir ce fichier.'));
 const message = (e: unknown, fallback: string) => e instanceof Error ? e.message : L(fallback);
 
-export function AgencyDeskApp({ session, lang, setLang, onLogout }: { session: Session; lang: UiLang; setLang: (l: UiLang) => void; onLogout: () => void }) {
+/** Back-office visit: fixtures answer every read (desk/demo.ts), every write is refused; no vault, no convention. */
+export type DeskDemo = { role: InstitutionRole; roles: readonly InstitutionRole[]; onRole: (r: InstitutionRole) => void; onExit: () => void };
+
+export function AgencyDeskApp({ session, lang, setLang, onLogout, demo }: { session: Session; lang: UiLang; setLang: (l: UiLang) => void; onLogout: () => void; demo?: DeskDemo }) {
   const [profile, setProfile] = useState<DeskProfile | null>(null);
   const [units, setUnits] = useState<UnitRow[]>([]);
   const [error, setError] = useState('');
@@ -72,7 +75,7 @@ export function AgencyDeskApp({ session, lang, setLang, onLogout }: { session: S
   const goTab = (t: Tab) => { setTab(t); setOpenId(null); setDraft(null); if (t === 'new') setFormKey(k => k + 1); window.scrollTo({ top: 0 }); };
   const resume = (d: CensusDraft) => { setDraft(d); setTab('new'); setOpenId(null); setFormKey(k => k + 1); window.scrollTo({ top: 0 }); };
   const deskKey = desk ? deskKeyOf(desk) : '';
-  const offline = desk && can('census.create') ? { userId, deskKey, onDrafts: () => goTab('offline') } : undefined;
+  const offline = desk && can('census.create') && !demo ? { userId, deskKey, onDrafts: () => goTab('offline') } : undefined;
   const openCensus = (id: string) => { setOpenId(id); window.scrollTo({ top: 0 }); };
   const navItems: { id: Tab; label: string; icon: typeof Users; show: boolean }[] = [
     { id: 'dashboard', label: 'Tableau de bord', icon: BarChart3, show: can('stats.view') },
@@ -81,7 +84,7 @@ export function AgencyDeskApp({ session, lang, setLang, onLogout }: { session: S
     { id: 'organization', label: 'Organisation', icon: Building2, show: can('units.manage') || can('campaigns.manage') || (profile?.scope === 'ALL' && can('stats.view')) },
     { id: 'tariffs', label: 'Frais du guichet', icon: Wallet, show: head || can('payment.record') || profile?.role === 'AUDITOR' },
     { id: 'agents', label: 'Mes agents', icon: Users, show: head },
-    { id: 'convention', label: 'Ma convention', icon: FileSignature, show: head },
+    { id: 'convention', label: 'Ma convention', icon: FileSignature, show: head && !demo },
     { id: 'offline', label: 'À envoyer', icon: CloudUpload, show: kept > 0 && Boolean(offline) },
   ];
   const nav = <div className="gd-nav">
@@ -91,6 +94,9 @@ export function AgencyDeskApp({ session, lang, setLang, onLogout }: { session: S
   </div>;
   return <C5Shell appClass="one-app" active="partner" country={country} onNav={() => goTab('dossiers')} lang={lang} setLang={setLang} signedIn onLogout={onLogout} deskNav={nav}>
     <div className="gd">
+      {demo && <div className="pg-test gd-demo" role="status"><FlaskConical size={18} aria-hidden /><span><strong>{L('Mode test')}</strong> · {L('Dossiers d’exemple. Rien n’est enregistré et rien n’est envoyé.')}</span>
+        <label className="c5-field">{L('Voir le guichet comme')}<select className="c5-input" value={demo.role} onChange={e => demo.onRole(e.target.value as InstitutionRole)}>{demo.roles.map(r => <option key={r} value={r}>{L(ROLE_LABELS[r])}</option>)}</select></label>
+        <button type="button" className="c5-btn secondary small" onClick={demo.onExit}><ArrowLeft size={15} />{L('Quitter le mode test')}</button></div>}
       {error && <p role="alert" className="gd-error">{error}</p>}
       {offline && kept > 0 && tab !== 'offline' && !openId && <p role="status" className="gd-ok gd-kept"><CloudUpload size={16} />{kept} {L('recensement(s) gardé(s) sur ce téléphone, pas encore envoyé(s).')} <button type="button" className="c5-btn secondary small" onClick={() => goTab('offline')}>{L('Voir et envoyer')}</button></p>}
       {!profile ? !error && <p role="status"><LoaderCircle className="animate-spin" size={18} /> {L('Chargement du guichet…')}</p>

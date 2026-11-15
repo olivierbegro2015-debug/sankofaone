@@ -67,9 +67,15 @@ export async function rawCall(method: string, path: string, body?: unknown) {
 
 /** Same call shape as the original app; routes to the secure server function. */
 /** `fresh` : ignore la mémoire (lecture après une action faite par un autre canal, ex. signature ou partage). */
+/** Back-office « visite en mode test » of a desk: answers locally and refuses every write (see desk/demo.ts). */
+type DemoRoute = (method: string, path: string, body: unknown) => Promise<unknown> | undefined;
+let demoRoute: DemoRoute | null = null;
+export function setDemoRoute(route: DemoRoute | null) { demoRoute = route; reads.clear(); }
+
 export async function request<T>(path: string, options: { method?: string; body?: string; fresh?: boolean } = {}): Promise<T> {
   const method = options.method ?? 'GET';
   const body = options.body ? JSON.parse(options.body) : undefined;
+  if (demoRoute) { const hit = demoRoute(method, path, body); if (hit) return hit as Promise<T>; }
   const user = await userScope();
   if (user !== readsOwner) { reads.clear(); readsOwner = user; }
   if (method !== 'GET') { reads.clear(); try { return await send<T>(method, path, body); } finally { reads.clear(); } }

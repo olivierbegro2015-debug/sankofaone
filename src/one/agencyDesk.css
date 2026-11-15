@@ -48,3 +48,9 @@
 
 /* Mode agent hors connexion : bandeau visible seulement s'il reste des recensements gardés sur le téléphone. */
 .gd-kept { flex-wrap: wrap; }
+
+/* Visite en mode test (back-office) */
+.gd-demo { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; padding: 10px 12px; border: 2px dashed var(--c5-gold); border-radius: 12px; color: var(--c5-ink); font-size: 14px; }
+.gd-demo > svg { flex: none; color: var(--c5-accent); }
+.gd-demo > span { flex: 1 1 220px; }
+.gd-demo .c5-field { margin: 0; min-width: 200px; }

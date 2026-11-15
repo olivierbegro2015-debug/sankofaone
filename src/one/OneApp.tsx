@@ -4,7 +4,8 @@ import { Suspense, lazy, type ComponentType, startTransition, useCallback, useEf
 import { LockKeyhole, Plane, ArrowDownToLine, ArrowRight, Bell, BookOpen, BriefcaseBusiness, Building2, CalendarDays, Check, ChevronDown, ChevronRight, CircleHelp, CirclePlus, Clock3, FileCheck2, FileText, FolderClosed, Handshake, LayoutDashboard, Menu, MessageCircle, Plus, Search, ShieldCheck, Sparkles, TrendingUp, Wallet, X , LogOut } from 'lucide-react';
 import type { Business, NotificationItem, RecordItem, ResourceKind, Session, Space, Workspace } from './types';
 import { KIND_LABELS, STATUS_LABELS } from './types';
-import { request, clearOfflinePrivateData } from './api';
+import { request, clearOfflinePrivateData, setDemoRoute } from './api';
+import type { InstitutionRole } from './desk/roles';
 import { supabase } from '@/integrations/supabase/client';
 import { startDjeliFill } from './djeliFill';
 import { L, setAppLang } from './appI18n';
@@ -130,6 +131,16 @@ export default function OneApp() {
   const [menu, setMenu] = useState(false);
   const [notifications, setNotifications] = useState(false);
   const [inviteLater, setInviteLater] = useState(false);
+  // Back-office « visite du guichet en mode test » (admins only): the route is installed before the desk renders.
+  const [deskDemo, setDeskDemo] = useState<{ role: InstitutionRole; roles: readonly InstitutionRole[] } | null>(null);
+  const isAdmin = Boolean(session?.isAdmin);
+  const startDeskDemo = useCallback((role: InstitutionRole) => {
+    if (!isAdmin) return;
+    void import('./desk/demo').then(m => { setDemoRoute(m.demoDeskRoute(role)); setDeskDemo({ role, roles: m.DEMO_ROLES }); window.scrollTo({ top: 0 }); });
+  }, [isAdmin]);
+  const stopDeskDemo = useCallback(() => { setDemoRoute(null); setDeskDemo(null); window.scrollTo({ top: 0 }); }, []);
+  useEffect(() => { const on = () => startDeskDemo('NATIONAL_ADMIN'); addEventListener('one:desk-demo', on); return () => removeEventListener('one:desk-demo', on); }, [startDeskDemo]);
+  useEffect(() => () => setDemoRoute(null), []);
   const [plan, setPlan] = useState<ReturnType<typeof activePlan> | undefined>(undefined);
   // V5.4 : abonnement propre à l'entreprise active, décidé par le serveur (un paiement pour A n'ouvre rien pour B).
   useEffect(() => { setPlan(undefined); if (!session || !activeId) return; let live = true; void request<{ plan: 'TPE' | 'PME' | null }>(`/v2/businesses/${activeId}/subscription`).then(r => { if (live) setPlan(session.isAdmin ? 'PME' : r.plan); }).catch(() => { if (live) setPlan(session.isAdmin ? 'PME' : null); }); return () => { live = false; }; }, [session?.user?.id, session?.isAdmin, activeId]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -296,6 +307,7 @@ export default function OneApp() {
   const notificationPanel = notifications && <section className="c5-panel c5-notes" aria-label={L("Notifications")}><div className="c5-panel-head"><h2 className="c5-panel-title">{L("Notifications")}</h2><button className="c5-iconbtn" aria-label={L("Fermer les notifications")} onClick={() => setNotifications(false)}><X size={17} /></button></div><div className="c5-rows">{notesFailed && <p className="one-r-error" role="alert">{L('Les notifications n’ont pas pu être chargées.')} <button type="button" className="c5-btn secondary small" onClick={() => void reloadNotes()}>{L('Réessayer')}</button></p>}{notes.slice(0, 5).map(n => <div key={n.id} className="c5-row"><span>{n.title}<small>{n.body} · {date(n.createdAt)}</small></span></div>)}{tasks.slice(0, 5).map(r => <button key={r.id} className="c5-row c5-row-btn" onClick={() => go(spaceForKind[r.kind], r.kind)}><span>{r.title}<small>{L(STATUS_LABELS[r.status] ?? String(r.status)) || r.status} · {date(r.updatedAt)}</small></span><ChevronRight size={16} /></button>)}{!notes.length && !tasks.length && <p className="c5-note">{L("Aucune action en attente pour cette entreprise.")}</p>}</div></section>;
   const openAction = (a: NextAction) => { go(a.target); if (a.tool) setTimeout(() => openTool(a.tool!), 0); };
 
+  if (deskDemo && session.isAdmin) return <Suspense fallback={<div className="c5-panel" role="status">{L('Chargement du guichet…')}</div>}><AgencyDeskApp key={deskDemo.role} session={{ ...session, user: { ...session.user, id: 'demo-desk-visitor' }, desk: 'HEAD' }} lang={lang} setLang={setLang} onLogout={stopDeskDemo} demo={{ role: deskDemo.role, roles: deskDemo.roles, onRole: startDeskDemo, onExit: stopDeskDemo }} /></Suspense>;
   // Desk accounts (agency head and agents) see only the desk; the server refuses every other space anyway.
   if (session.desk && !session.isAdmin) return <Suspense fallback={<div className="c5-panel" role="status">{L('Chargement du guichet…')}</div>}><AgencyDeskApp session={session} lang={lang} setLang={setLang} onLogout={() => void logout()} /></Suspense>;
   return <C5Shell appClass="one-app" active={toNav[space] ?? 'home'} country={country} onNav={id => go(fromNav[id])} lang={lang} setLang={setLang} staff={Boolean(session.isAdmin)} partner={Boolean(session.isPartner)} partnerStatus={session.partnerStatus ?? null} signedIn documentsCount={current?.documents.length} business={businessSelect} onLogout={() => void logout()} hasAlerts={alerts} onAlerts={() => setNotifications(v => !v)}>
