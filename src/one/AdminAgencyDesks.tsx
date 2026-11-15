@@ -1,7 +1,7 @@
 // Back-office (administrateurs globaux) : grilles de frais proposées par les guichets des agences PME (GUDE-PME…),
 // validation ou refus avec motif, et règlement de la part payée par l'agence. Rules: src/one/desk/tariff.ts.
 import { useCallback, useEffect, useState } from 'react';
-import { Building2, Check, LoaderCircle, Wallet } from 'lucide-react';
+import { Building2, Check, FlaskConical, LoaderCircle, Wallet } from 'lucide-react';
 import { request } from './api';
 import { countryName } from './countries';
 import { fcfa } from './money';
@@ -24,6 +24,11 @@ export function AdminAgencyDesks() {
   return <div className="pv-box">
     {error && <p role="alert" className="pv-error">{error}</p>}
     {done && <p role="status" className="pv-note"><Check size={14} /> {done}</p>}
+    <section className="pv-item" style={{ display: 'grid', gap: 8 }}>
+      <h3 style={{ margin: 0 }}><FlaskConical size={16} /> Voir le guichet comme un agent</h3>
+      <p className="pv-note" style={{ margin: 0 }}>Visite en mode test, avec des dossiers d’exemple du GUDE-PME. Tu changes de rôle (direction, agent, contrôleur juridique…). Rien n’est enregistré ni envoyé.</p>
+      <span><button type="button" className="c5-btn small" onClick={() => window.dispatchEvent(new Event('one:desk-demo'))}>Ouvrir le guichet en mode test</button></span>
+    </section>
     <p className="pv-note">Chaque guichet propose ses frais ; rien ne s’applique avant ta validation, et seulement aux dossiers ouverts ensuite.</p>
     <h3><Wallet size={16} /> Grilles à valider · {pending.length}</h3>
     {pending.length === 0 ? <p className="pv-note">Aucune proposition en attente.</p> : <ul className="pv-list">{pending.map(t => <Decide key={t.id} t={t} onDone={m => { setDone(m); setError(''); void load(); }} onError={setError} />)}</ul>}
