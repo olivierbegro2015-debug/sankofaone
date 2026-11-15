@@ -49,10 +49,14 @@ export function Subscriptions({ country = 'CI', businessId }: { country?: string
   const active = state?.plan ? history.find(p => p.status === 'PAID' && p.product === state.plan && Date.now() - new Date(p.created_at).getTime() < SUBSCRIPTION_DAYS * 864e5) : undefined;
   const until = state?.expiresAt ? new Date(state.expiresAt).toLocaleDateString(appLocale()) : '';
 
+  // One request ID per checkout attempt: kept when the answer is lost (the retry resumes the same payment),
+  // dropped when the server answered, so the next click is a new attempt.
+  const attempts = useRef<Partial<Record<'TPE' | 'PME', string>>>({});
   async function subscribe(product: 'TPE' | 'PME') {
     if (typeof navigator !== 'undefined' && !navigator.onLine) { setMsg(L('Pas d’Internet : rien n’a été payé. Réessaie plus tard.')); return; }
     setBusy(product); setMsg('');
-    try { const r = await pay({ data: { product, businessId } }); if (r.ok) window.location.href = r.url; else setMsg(L(r.message)); }
+    const requestId = attempts.current[product] ??= crypto.randomUUID();
+    try { const r = await pay({ data: { product, businessId, requestId } }); if (r.ok) window.location.href = r.url; else { delete attempts.current[product]; setMsg(L(r.message)); } }
     catch { setMsg(L('Le paiement n’a pas marché. Réessaie.')); }
     finally { setBusy(null); }
   }

@@ -5,7 +5,7 @@ import { PAYABLE } from './payments';
 
 export const startPayment = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
-  .validator((d: unknown) => z.object({ product: z.enum(['FORMALISATION', 'TPE', 'PME']), businessId: z.string().uuid() }).parse(d))
+  .validator((d: unknown) => z.object({ product: z.enum(['FORMALISATION', 'TPE', 'PME']), businessId: z.string().uuid(), requestId: z.string().uuid().optional() }).parse(d))
   .handler(async ({ data, context }) => {
     const { joonapayCollectionConfig } = await import('./joonapay.server');
     const cfg = joonapayCollectionConfig();
@@ -13,7 +13,6 @@ export const startPayment = createServerFn({ method: 'POST' })
     const base = process.env['PUBLIC_APP_URL'];
     if (!base || !/^https:\/\/[a-z0-9.-]+$/i.test(base)) return { ok: false as const, message: 'Le paiement Mobile Money sera activé dès la configuration de l’adresse publique du site.' };
     const item = PAYABLE[data.product];
-    const transactionId = `SNK${Date.now()}${Math.floor(Math.random() * 1e6)}`;
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
     // Ownership first: nothing about another business (legal form, coverage) is revealed to a non-owner.
     const { data: owned } = await supabaseAdmin.from('memberships').select('business_id').eq('user_id', context.userId).eq('business_id', data.businessId).eq('role', 'OWNER').maybeSingle();
@@ -25,12 +24,31 @@ export const startPayment = createServerFn({ method: 'POST' })
       const { data: biz } = await supabaseAdmin.from('businesses').select('legal_form').eq('id', data.businessId).maybeSingle();
       const { ENTREPRENANT_FORM } = await import('./entrepreneurStatus');
       if (biz?.legal_form === ENTREPRENANT_FORM) return { ok: false as const, message: 'La préparation de ta déclaration d’entreprenant n’est pas facturée : tu n’as rien à payer.' };
-      const { data: covered } = await supabaseAdmin.from('partner_batch_items').select('id, partner_batches!inner(billing)').eq('user_id', context.userId).eq('business_id', data.businessId).eq('status', 'LINKED').eq('partner_batches.billing', 'PARTNER').limit(1);
-      if (covered?.length) return { ok: false as const, message: 'Tes honoraires de formalisation sont pris en charge par ton partenaire : tu n’as rien à payer.' };
+      // V6.3 C-01 : this business only, and only while the partner's agreement is countersigned.
+      const { partnerCoversFormalization } = await import('./partnerCoverage.server');
+      if (await partnerCoversFormalization(supabaseAdmin as never, context.userId, data.businessId)) return { ok: false as const, message: 'Tes honoraires de formalisation sont pris en charge par ton partenaire : tu n’as rien à payer.' };
+    }
+    // V6.3 F06 : one payment per checkout request. The same request ID gives the same transaction ID,
+    // so a double click or a retry after a lost answer reuses the payment already prepared.
+    const { REPLAY_MESSAGE, replayDecision, requestTransactionId } = await import('./paymentRequest');
+    const transactionId = data.requestId ? await requestTransactionId(context.userId, data.product, data.businessId, data.requestId) : `SNK${Date.now()}${Math.floor(Math.random() * 1e6)}`;
+    const replay = async () => {
+      const { data: row } = await supabaseAdmin.from('payments').select('status, provider_payload').eq('transaction_id', transactionId).eq('user_id', context.userId).maybeSingle();
+      return replayDecision(row as never);
+    };
+    if (data.requestId) {
+      const r = await replay();
+      if (r.kind === 'link') return { ok: true as const, url: r.url };
+      if (r.kind !== 'new') return { ok: false as const, message: REPLAY_MESSAGE[r.kind] };
     }
     // Referral: 10 % off the referred client's first payment only.
     // V5.4 : chaque paiement est rattaché à l'entreprise dont l'utilisateur est dirigeant (vérifié en base).
     const { data: reserved, error } = await supabaseAdmin.rpc('prepare_sankofa_payment', { p_user: context.userId, p_product: data.product, p_transaction: transactionId, p_business: data.businessId });
+    if (error && data.requestId && /duplicate key|unique/i.test(error.message)) {
+      // Two tabs sent the same request at once: the first one prepares the payment.
+      const r = await replay();
+      return r.kind === 'link' ? { ok: true as const, url: r.url } : { ok: false as const, message: REPLAY_MESSAGE[r.kind === 'new' ? 'pending' : r.kind] };
+    }
     if (error) { console.error('payment insert', error.message); return { ok: false as const, message: /business not owned/.test(error.message) ? 'Seul le dirigeant de cette entreprise peut souscrire pour elle.' : 'Paiement impossible pour le moment.' }; }
     const amount = Number((reserved as { amount?: number } | null)?.amount);
     if (!Number.isSafeInteger(amount) || amount <= 0 || amount > item.amount) return { ok: false as const, message: 'Paiement impossible pour le moment.' };
