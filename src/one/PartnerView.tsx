@@ -5,6 +5,7 @@ import { PartnerContractCard } from './PartnerContractCard';
 import type { ContractStatus } from './partnerContract';
 import { L } from './appI18n';
 import './partnerSpace.css';
+import './v5/digitalTerms';
 import { BadgeCheck, Clock3, LoaderCircle, XCircle } from 'lucide-react';
 import { request } from './api';
 import { COUNTRIES } from './countries';

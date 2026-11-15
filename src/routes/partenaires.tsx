@@ -9,6 +9,7 @@ import { AGENCY_PROFESSIONS, PARTNER_STEPS, PROFESSION_LABELS, REGISTRATION_HINT
 import { PublicShell, usePublicCountry, useSignedIn } from '@/one/v5/PublicShell';
 import { CountrySearchSelect } from '@/one/CountrySearchSelect';
 import { clearRememberedNext } from '@/one/nextPath';
+import '@/one/v5/digitalTerms';
 
 export const Route = createFileRoute('/partenaires')({
   head: () => ({ meta: [
