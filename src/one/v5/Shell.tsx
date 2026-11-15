@@ -1,4 +1,5 @@
 import { useDomTranslation } from '../domTranslate';
+import { loginHref } from '../loginLink';
 // V5 shell (CDC-SANKOFA-ONE-V5-2026): top bar with the official logo and country menu, colours from the country flag,
 // "Vos espaces" side menu, mobile bottom bar. Navigation only — no business rule here.
 import { useEffect, useState, type ReactNode } from 'react';
@@ -62,7 +63,7 @@ export function rememberSection(id: C5Nav) { try { sessionStorage.setItem(SECTIO
 /** Signed-out navigation targets (public pages); private entries go through sign-in, then straight to their section. */
 export function publicNav(id: C5Nav, country?: string) {
   const q = country ? `?country=${country}` : '';
-  if (isPrivateNav(id)) { rememberSection(id); window.location.href = '/?mode=signin#acces'; return; }
+  if (isPrivateNav(id)) { rememberSection(id); window.location.href = loginHref(country, 'signin'); return; }
   const to: Partial<Record<C5Nav, string>> = { home: '/', create: `/simulateur${q}`, djeli: `/djeli${q}`, countries: '/pays', partner: '/partenaires' };
   window.location.href = to[id] ?? '/';
 }
@@ -141,7 +142,7 @@ export function C5Shell({ active, country, onNav, lang, setLang, children, staff
         <select className="c5-select c5-lang-sm" aria-label={L('Langue / Language')} value={lang} onChange={e => { if (isUiLang(e.target.value)) setLang(e.target.value); }}>{UI_LANGS.map(([c, l]) => <option key={c} value={c} label={c === 'ar' ? 'عربي' : c.toUpperCase()}>{l}</option>)}</select>
         {topExtra}
         {onAlerts && <button className="c5-iconbtn" aria-label={L('Afficher les notifications')} onClick={onAlerts}><Bell size={17} />{hasAlerts && <i />}</button>}
-        {signedIn && onLogout ? <button className="c5-iconbtn" aria-label={L('Se déconnecter')} onClick={onLogout}><LogOut size={17} /></button> : !signedIn && <a className="c5-pill c5-hide-sm" href="/?mode=signin#acces">{L('Connexion')}</a>}
+        {signedIn && onLogout ? <button className="c5-iconbtn" aria-label={L('Se déconnecter')} onClick={onLogout}><LogOut size={17} /></button> : !signedIn && <a className="c5-pill c5-hide-sm" href={loginHref(country, 'signin')}>{L('Connexion')}</a>}
       </div>
     </header>
     <div className="c5-body">

@@ -1,4 +1,5 @@
 import { FORMALITIES } from '@/one/countryFormalities';
+import { loginHref } from '@/one/loginLink';
 import '@/one/lot12Terms';
 import '@/one/v5/strings';
 import '@/one/v5/plainTerms';
@@ -49,7 +50,6 @@ export const Route = createFileRoute('/simulateur')({
   component: Simulator,
 });
 
-const CREATE_URL = '/?mode=signup#acces';
 
 function Simulator() {
   const [answers, setAnswers] = useState<Answers>({});
@@ -181,7 +181,7 @@ function Simulator() {
       {ohada && <><h2 className="c5-section-title">{L('SCI, GIE, succursale, bureau de représentation')}</h2>
         <div className="c5-cards">{OTHER_STRUCTURES.filter(f => isStructure(f.code)).map(f => { const v = structureView(f.code as StructureCode, selectedCountry); return <article key={f.code} className="c5-card"><span className="c5-badge">{f.code === 'BUREAU_REP' ? L('Bureau') : f.code}</span><h3>{L(f.name)}</h3><p>{L(f.who)}</p><p>{L(v?.legalBasis ?? f.law)}</p><p className="c5-note">{L(v?.status === 'CONFIRMED' ? 'Parcours publié par le guichet' : 'À confirmer avec le guichet')}</p><div className="c5-card-foot"><a className="c5-btn secondary small" href={formHref(f.code)}>{w.createShort}</a></div></article>; })}</div></>}
       {ivorian && <><h2 className="c5-section-title">{w.nonprofit}</h2>
-        <div className="c5-cards">{OTHER_STRUCTURES.filter(f => !isStructure(f.code)).map(f => <article key={f.code} className="c5-card"><span className="c5-badge">{f.code}</span><h3>{f.name}</h3><p>{f.who}</p><p>{f.law}</p><div className="c5-card-foot"><a className="c5-btn secondary small" href={`${CREATE_URL.split('#')[0]}&structure=${f.code}#acces`}>{w.createShort}</a></div></article>)}</div></>}
+        <div className="c5-cards">{OTHER_STRUCTURES.filter(f => !isStructure(f.code)).map(f => <article key={f.code} className="c5-card"><span className="c5-badge">{f.code}</span><h3>{f.name}</h3><p>{f.who}</p><p>{f.law}</p><div className="c5-card-foot"><a className="c5-btn secondary small" href={`${loginHref(selectedCountry, 'signup').split('#')[0]}&structure=${f.code}#acces`}>{w.createShort}</a></div></article>)}</div></>}
     </>}
   </C5Shell>;
 }

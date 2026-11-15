@@ -1,4 +1,5 @@
 import { clearRememberedNext, isSafeNext, rememberNext } from './nextPath';
+import { countryLoginRedirect, loginHref } from './loginLink';
 import { PasswordInput } from '@/one/PasswordInput';
 import { WaLogin } from './WaLogin';
 import { PasskeyLogin } from './Passkey';
@@ -94,7 +95,11 @@ export function Welcome({ country }: { country?: string } = {}) {
   useEffect(() => { if (view === 'home') track('landing_viewed', { country: selectedCountry }); }, [view, selectedCountry]);
   // « / » after choosing another country: show that country's page instead of Ivorian content under its flag.
   useEffect(() => {
-    if (country || !storedCountry || storedCountry === 'CI' || window.location.hash === '#acces' || new URLSearchParams(window.location.search).get('mode')) return;
+    if (country || !storedCountry || storedCountry === 'CI') return;
+    // Sign-in asked on « / »: open it on the chosen country's own page, like the Côte d'Ivoire one.
+    const login = countryLoginRedirect(window.location.pathname, window.location.search, window.location.hash, storedCountry);
+    if (login) { window.location.replace(login); return; }
+    if (window.location.hash === '#acces' || new URLSearchParams(window.location.search).get('mode')) return;
     void navigate({ to: '/pays/$code', params: { code: storedCountry.toLowerCase() }, replace: true });
   }, [storedCountry]);
   // Arrivée depuis le simulateur : /?mode=signup ou /?mode=otp ouvre directement le bon formulaire.
@@ -261,8 +266,8 @@ export function Welcome({ country }: { country?: string } = {}) {
   const offer = ivorian ? null : countryOffer(selectedCountry, lang);
   const plans = [
     { amount: 20000, title: offer ? offer.feeTitle : t.feeF, items: offer ? offer.fee : t.feeItems.split('|').map(x => x.replace('{m}', w.month)), cta: w.simC, href: simHref, month: false },
-    { amount: 5000, title: t.tpe, items: offer ? offer.tpe : planFeatures(lang, 0), cta: w.sub, href: '/?offre=TPE&mode=signup#acces', month: true, mode: 'signup' as Mode },
-    { amount: 15000, title: t.pme, items: offer ? offer.pme : planFeatures(lang, 1), cta: w.sub, href: '/?offre=PME&mode=signup#acces', month: true, mode: 'signup' as Mode },
+    { amount: 5000, title: t.tpe, items: offer ? offer.tpe : planFeatures(lang, 0), cta: w.sub, href: loginHref(shellCountry, 'signup', { offre: 'TPE' }), month: true, mode: 'signup' as Mode },
+    { amount: 15000, title: t.pme, items: offer ? offer.pme : planFeatures(lang, 1), cta: w.sub, href: loginHref(shellCountry, 'signup', { offre: 'PME' }), month: true, mode: 'signup' as Mode },
   ];
   const geItems = offer ? offer.ge : t.geItems.split('|');
 

@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
+import { loginHref } from '@/one/loginLink';
 import { useEffect, useState } from 'react';
 import { AlertTriangle, BadgeCheck, Download, FlaskConical, Banknote, Briefcase, Plane, Users, Calculator, Check, CheckCircle2, Clock3, FileSignature, Gavel, Landmark, Mail, MessageCircle, Scale, ShieldCheck, Store, XCircle, Code, Cpu, KeyRound, Wallet } from 'lucide-react';
 import { COMPANY } from '@/one/legal';
@@ -176,7 +177,7 @@ function Partners() {
 
         : step === 0 ? <>
           <p className="c5-note">{L('Ton accès partenaire est rattaché à ton compte personnel Sankofa One. Crée-le ou connecte-toi : tu reviens ensuite directement ici.')}</p>
-          <div className="c5-actions"><a className="c5-btn" href={`/?mode=signup&next=${back}#acces`}>{L('Créer mon compte partenaire')} →</a><a className="c5-btn secondary" href={`/?mode=signin&next=${back}#acces`}>{L('J’ai déjà un compte')}</a></div>
+          <div className="c5-actions"><a className="c5-btn" href={loginHref(preset === 'gude_pme' ? 'CI' : country, 'signup', { next: decodeURIComponent(back) })}>{L('Créer mon compte partenaire')} →</a><a className="c5-btn secondary" href={loginHref(preset === 'gude_pme' ? 'CI' : country, 'signin', { next: decodeURIComponent(back) })}>{L('J’ai déjà un compte')}</a></div>
         </>
 
         : step === 1 ? <>
