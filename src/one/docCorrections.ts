@@ -40,7 +40,6 @@ const digitsOf = (s: string) => (s.match(/\d[\d \u00a0\u202f.]*\d|\d/g) ?? []).m
 export const OFFICIAL_IN_TEXT = /\b(?:CI|SN|BF|ML|NE|TG|BJ|CM|GA|CG|TD|CF|GN|GQ|KM|CD|GW)-[A-Z]{2,4}-\d{2,4}-[A-Z]-\d{2,7}\b|\b(?:RCCM|DFE|IDU|NCC)\s*(?:n[°o]\.?|num[ée]ro|:)?\s*[:#]?\s*(?=[A-Z\-/]*\d)[A-Z0-9][A-Z0-9\-/]{4,}[A-Z0-9]/i;
 const PLACEHOLDER = /_{4,}|\[\s*(?:a|à) compl[ée]ter\s*\]|\bXXX+\b|\{\{[^}]*\}\}|<\s*(?:nom|montant|date|adresse)\s*>/i;
 const VERDICT = /(juridiquement valid|valid[ée] juridiquement|certifi[ée]|conforme (?:a|à) la loi|peut [eê]tre sign[ée]|pr[eê]t (?:a|à) (?:la )?signature|approuv[ée] par)/i;
-const fmtAmount = plainDigits;
 
 /** Contrôles déterministes, rejouables à l'identique : ils précèdent toujours les propositions de l'IA. */
 export function ruleFindings(paragraphs: string[], facts: DocFacts): Omit<CorrectionItem, 'n'>[] {
@@ -57,7 +56,7 @@ export function ruleFindings(paragraphs: string[], facts: DocFacts): Omit<Correc
       const wrong = amounts.find(d => Number(d) !== facts.capital);
       if (wrong && !amounts.includes(String(facts.capital))) {
         const shown = p.match(new RegExp(wrong.split('').join('[ \\u00a0\\u202f.]?')))?.[0];
-        if (shown) out.push({ origin: 'RULE', severity: 'CRITIQUE', basis: 'DOSSIER', owner: 'JURISTE', paragraph: i, issue: `Le capital écrit ne correspond pas au capital confirmé dans le dossier (${fmtAmount(facts.capital)}).`, excerpt: shown, proposal: fmtAmount(facts.capital) });
+        if (shown) out.push({ origin: 'RULE', severity: 'CRITIQUE', basis: 'DOSSIER', owner: 'JURISTE', paragraph: i, issue: `Le capital écrit ne correspond pas au capital confirmé dans le dossier (${plainDigits(facts.capital)}).`, excerpt: shown, proposal: plainDigits(facts.capital) });
       }
     }
   });
