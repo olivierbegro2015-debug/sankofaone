@@ -92,7 +92,6 @@ function BoussolePage() {
     }
   };
   const price = (c: Cost) => {
-    if (c.kind === 'FREE') return L(c.label === 'Gratuit' ? 'Gratuit' : c.label);
     if (c.kind === 'QUOTE') return L('sur devis');
     if (c.kind === 'TO_CONFIRM' || c.xof == null) return L('à confirmer auprès de l’organisme officiel');
     return `${c.from ? `${L('à partir de')} ` : ''}${localTariff(country, c.xof, appLang(), rates)}${c.monthly ? ` ${L('par mois')}` : ''}`;
@@ -144,7 +143,7 @@ function BoussolePage() {
         <h4>{L('Conditions')}</h4>
         <ul className="pg-list">{o.conditions.map(c => <li key={c}><Check size={14} aria-hidden />{L(c)}</li>)}</ul>
         <h4>{L('Coûts connus')}</h4>
-        <dl className="bsl-costs">{o.costs.map(c => <div key={c.label}><dt>{L(c.label)}</dt><dd>{price(c)}</dd></div>)}</dl>
+        <dl className="bsl-costs">{o.costs.map(c => c.kind === 'FREE' ? <div key={c.label} className="bsl-free"><dt>{L(c.label)}</dt></div> : <div key={c.label}><dt>{L(c.label)}</dt><dd>{price(c)}</dd></div>)}</dl>
         <button type="button" className="c5-btn" onClick={() => go(o)}>{L(ACTION[o.target])}<ArrowRight size={15} aria-hidden /></button>
       </li>)}</ol>
 

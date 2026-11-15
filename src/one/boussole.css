@@ -28,3 +28,4 @@
 .bsl-consent { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; color: var(--c5-ink); cursor: pointer; }
 .bsl-consent input { margin-top: 3px; width: 18px; height: 18px; accent-color: var(--c5-accent); }
 @media (max-width: 640px) { .bsl-opts { grid-template-columns: 1fr; } }
+.bsl-costs > .bsl-free dt { font-weight: 800; color: var(--c5-accent); }
