@@ -599,7 +599,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         const app = await q(db.from('partner_applications').select('*').eq('user_id', actor.id).maybeSingle()) as Row | null;
         if (!app) fail(404, 'NOT_FOUND', 'Envoie d’abord ta candidature partenaire.');
         const PC = await import('./partnerContract.server');
-        if (!parts[2] && method === 'GET') { const r = await PC.ensureContract(db, app, actor); return PC.summary(r.state, r.contract); }
+        if (!parts[2] && method === 'GET') { const r = await PC.ensureContract(db, app, actor); return { ...PC.summary(r.state, r.contract), defaultSigner: actor.name }; }
         if (parts[2] === 'file' && parts[3] && method === 'GET') {
           const row = await q(db.from('partner_contracts').select('*').eq('id', text(parts[3], 'Convention', 40)).eq('user_id', actor.id).maybeSingle()) as Row | null;
           if (!row) fail(404, 'NOT_FOUND', 'Convention introuvable.');
