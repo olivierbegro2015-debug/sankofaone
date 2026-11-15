@@ -33,7 +33,7 @@ export function EEntreprenantGuide({ onOtherForm }: { onOtherForm?: () => void }
     try {
       const res = await ask({ data: { lang: currentAppLang(), messages: next } });
       setMessages([...next, { role: 'assistant', content: res.ok ? res.text : L(res.text) }]);
-    } catch { setMessages([...next, { role: 'assistant', content: L('Le guide est momentanément indisponible. Tu peux aller directement sur e-Entreprenant.') }]); }
+    } catch (e) { setMessages([...next, { role: 'assistant', content: /Unauthorized|authorization/i.test(String(e)) ? L('Connecte-toi pour poser ta question au guide. Tu peux aussi aller directement sur e-Entreprenant.') : L('Le guide est momentanément indisponible. Tu peux aller directement sur e-Entreprenant.') }]); }
     finally { setBusy(false); }
   };
 
