@@ -77,6 +77,7 @@ import { TRACK_BADGE } from './v5/track';
 import { aiLabel } from './djeliPersona';
 import { ActivityStatusBadge, TrustPassport } from './HomeGuidance';
 import { AutopilotPanel } from './Autopilot';
+import { CoachPanel } from './Coach365';
 import type { Task } from './autopilot';
 import { FinanceTrajectory } from './Trajectoire';
 import { autoActsCountry } from './nationalLaw';
@@ -337,6 +338,7 @@ export default function OneApp() {
             <AdaptiveSpaces userId={session.user.id} business={business} formalization={formalization} onResume={() => go('create')} onSettings={() => go('settings')}>{order => <SpaceTiles order={order} onCreate={() => go('create')} onManage={() => go('manage')} onSecure={() => go('secure')} onGrow={() => go('grow')} badges={{ manage: lockBadge('manage'), secure: lockBadge('secure'), grow: lockBadge('grow') }} />}</AdaptiveSpaces>
             {plan === null && <SubscriptionOffer onOpen={() => go('settings')} />}
             <div className="c5-guidance-row"><AutopilotPanel businessId={business.id} records={records} documents={current.documents} onOpen={openTask} onSettings={() => go('settings')} /><TrustPassport records={records} documents={current.documents} shareFor={business.role === 'OWNER' ? business.id : undefined} /></div>
+            <CoachPanel business={business} records={records} documents={current.documents} journal={current.journal ?? []} onOpen={(s, tool) => { go(s); if (tool) setTimeout(() => openTool(tool), 0); }} />
           </> : business.initialIntent === 'ALREADY_REGISTERED' && !formalization ? <>
             <RegistrationClaim business={business} records={records} documents={current.documents} onRefresh={() => void refresh()} onDocuments={() => go('documents')} />
             <GererDemo country={business.country} />
