@@ -137,7 +137,7 @@ function Partners() {
         : step === 2 ? <>
           {preset === d.profession && <p className="c5-note"><strong>{L(PROFESSION_LABELS[d.profession] ?? '')}</strong> · <button type="button" className="c5-linkbtn" onClick={() => { setPreset(''); setStep(1); }}>{L('Changer')}</button></p>}
           <div className="c5-form">
-            <label className="c5-field">{L('Cabinet ou entreprise')}<input value={d.organization} onChange={set('organization')} maxLength={160} required /></label>
+            <label className="c5-field">{L(agencyFlow ? 'Nom de l’agence' : 'Cabinet ou entreprise')}<input value={d.organization} onChange={set('organization')} maxLength={160} required /></label>
             {d.profession === 'gude_pme' ? <p className="c5-field">{L('Pays d’exercice')}<strong>{countryName('CI')}</strong></p> : <label className="c5-field">{L('Pays d’exercice')}<CountrySearchSelect kind="operating" label={L('Pays d’exercice')} value={d.country} onChange={c => setD(x => ({ ...x, country: c }))} /></label>}
             <label className="c5-field">{L(REGISTRATION_HINT[d.profession] ?? 'Numéro d’inscription à l’ordre ou d’agrément')}<input value={d.registrationNumber} onChange={set('registrationNumber')} maxLength={80} required /></label>
             <label className="c5-field">{L('Téléphone')}<input type="tel" value={d.phone} onChange={set('phone')} maxLength={30} required autoComplete="tel" /></label>

@@ -97,4 +97,5 @@ addTranslations({
   "Agence de formalisation ou de développement des PME": ["Formalization or SME development agency", "Agência de formalização ou de desenvolvimento das PME", "Agencia de formalización o de desarrollo de las pymes", "وكالة لإضفاء الطابع الرسمي أو لتنمية المؤسسات الصغيرة والمتوسطة"],
   "Changer": ["Change", "Mudar", "Cambiar", "تغيير"],
   "Ton compte, ton agence, puis la vérification par Legalis Africa. Ensuite, tu inscris les entrepreneurs.": ["Your account, your agency, then the check by Legalis Africa. Then you register the entrepreneurs.", "A tua conta, a tua agência e depois a verificação pela Legalis Africa. Em seguida, inscreves os empreendedores.", "Tu cuenta, tu agencia y luego la verificación por Legalis Africa. Después, inscribes a los emprendedores.", "حسابك ووكالتك، ثم التحقق من طرف Legalis Africa. بعد ذلك تسجل رواد الأعمال."],
+  "Nom de l’agence": ["Agency name", "Nome da agência", "Nombre de la agencia", "اسم الوكالة"],
 });
