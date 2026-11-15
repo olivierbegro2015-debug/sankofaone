@@ -19,7 +19,7 @@ function fakeDb() {
   };
   const db: any = {
     from: () => query(),
-    storage: { from: () => ({ upload: async (p: string, b: Uint8Array) => { files.set(p, b); return { error: null }; }, download: async (p: string) => ({ data: new Blob([files.get(p) as BlobPart]), error: null }) }) },
+    storage: { from: () => ({ upload: async (p: string, b: Uint8Array) => { files.set(p, b); return { error: null }; }, download: async (p: string) => ({ data: { arrayBuffer: async () => files.get(p)!.slice().buffer }, error: null }) }) },
   };
   return { db, rows };
 }
