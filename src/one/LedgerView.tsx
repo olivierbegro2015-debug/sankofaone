@@ -6,12 +6,12 @@ import './ledger.css';
 import { SimpleAccounting } from './SimpleAccounting';
 import { accountingFramework } from './accountingFramework';
 import { Pager, usePaged } from './Pager';
-import { L, appLocale } from './appI18n';
+import { L, appLocale, wholeNumber } from './appI18n';
 
 type Props = { business: Business; entries: LedgerEntry[]; documents: DocumentItem[]; onRefresh: () => void };
 type DraftLine = { key: string; account: string; label: string; debit: string; credit: string };
 const makeLine = (): DraftLine => ({ key: crypto.randomUUID(), account: '', label: '', debit: '', credit: '' });
-const money = (value: number) => new Intl.NumberFormat(appLocale(), { maximumFractionDigits: 0 }).format(value);
+const money = wholeNumber;
 const totalsFor = (lines: LedgerLine[]) => lines.reduce((sum, line) => ({ debit: sum.debit + line.debit, credit: sum.credit + line.credit }), { debit: 0, credit: 0 });
 
 export function LedgerView({ business, entries, documents, onRefresh }: Props) {

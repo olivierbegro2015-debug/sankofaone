@@ -39,7 +39,7 @@ const digitsOf = (s: string) => (s.match(/\d[\d \u00a0\u202f.]*\d|\d/g) ?? []).m
 export const OFFICIAL_IN_TEXT = /\b(?:CI|SN|BF|ML|NE|TG|BJ|CM|GA|CG|TD|CF|GN|GQ|KM|CD|GW)-[A-Z]{2,4}-\d{2,4}-[A-Z]-\d{2,7}\b|\b(?:RCCM|DFE|IDU|NCC)\s*(?:n[°o]\.?|num[ée]ro|:)?\s*[:#]?\s*(?=[A-Z\-/]*\d)[A-Z0-9][A-Z0-9\-/]{4,}[A-Z0-9]/i;
 const PLACEHOLDER = /_{4,}|\[\s*(?:a|à) compl[ée]ter\s*\]|\bXXX+\b|\{\{[^}]*\}\}|<\s*(?:nom|montant|date|adresse)\s*>/i;
 const VERDICT = /(juridiquement valid|valid[ée] juridiquement|certifi[ée]|conforme (?:a|à) la loi|peut [eê]tre sign[ée]|pr[eê]t (?:a|à) (?:la )?signature|approuv[ée] par)/i;
-const fmtAmount = (n: number) => n.toLocaleString('fr-FR').replace(/[\u202f\u00a0]/g, ' ');
+const fmtAmount = plainDigits;
 
 /** Contrôles déterministes, rejouables à l'identique : ils précèdent toujours les propositions de l'IA. */
 export function ruleFindings(paragraphs: string[], facts: DocFacts): Omit<CorrectionItem, 'n'>[] {

@@ -7,10 +7,10 @@ import { PROFESSION_LABELS } from './PartnerView';
 import { Button } from '@/components/ui/button';
 import { PayBookingButton } from './Marketplace';
 import { LockKeyhole } from 'lucide-react';
+import { fcfa } from './money';
 
 export type Appointment = { id: string; businessName: string | null; businessCity: string | null; profession: string; topic: string; mode: keyof typeof APPOINTMENT_MODES; slots: string[]; status: keyof typeof APPOINTMENT_STATUS; scheduledAt: string | null; fee: number | null; bookingFee: number | null; bookingPaidAt: string | null; partnerNote: string | null };
 const when = (iso: string) => new Date(iso).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-const fcfa = (n: number) => `${n.toLocaleString('fr-FR')} FCFA`;
 
 /** Côté client : demander et suivre un rendez-vous avec un expert partenaire. */
 export function ExpertAppointments({ businessId, isOwner, subscribed = true, onSubscribe }: { businessId: string; isOwner: boolean; subscribed?: boolean; onSubscribe?: () => void }) {

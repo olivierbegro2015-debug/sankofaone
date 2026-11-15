@@ -100,7 +100,7 @@ export const QUOTE_VERSION = 'CI-QUOTE-2026-11';
 export const QUOTE_VALIDITY_DAYS = 30;
 export const QUOTE_KIND_LABEL = { REGLEMENTAIRE: 'Frais officiels (payés à l’administration)', CONDITIONNEL: 'Frais selon ta situation', HONORAIRES: 'Honoraires Sankofa One' } as const;
 export const QUOTE_EXCLUSIONS = ['Frais de notaire si ta forme l’exige', 'Dépôt du capital en banque', 'Options choisies : domiciliation, DFE, code import-export'];
-export const fcfa = (n: number) => `${n.toLocaleString('fr-FR')} FCFA`;
+export { fcfa } from './money';
 
 export const LANGUAGES = [
   ['fr', 'Français'], ['en', 'English'], ['pt', 'Português'], ['es', 'Español'], ['ar', 'العربية'],

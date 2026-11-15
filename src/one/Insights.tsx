@@ -3,7 +3,7 @@ import { recordStatusLabel } from './reviewStatus';
 import { ArrowRight, CheckCircle2, ChevronLeft, ChevronRight, Circle, Clock3 } from 'lucide-react';
 import { capTable, deadlines, invoiceAmount, legalCalendar, monthGrid, monthlyRevenue, readinessScore, receivables, reminderLinks, reminderText, treasury } from './insights';
 import './v5/plainTerms';
-import { L, appLocale } from './appI18n';
+import { L, appLocale, wholeNumber } from './appI18n';
 import { STATUS_LABELS, type Workspace } from './types';
 import type { Receivable } from './insights';
 import './insights.css';
@@ -11,7 +11,7 @@ import { recentMonths, vatDraft } from './taxDrafts';
 import { TaxPortalLinks } from './TaxPortalLinks';
 import { withAiName } from './djeliPersona';
 
-const fmt = (n: number) => new Intl.NumberFormat(appLocale(), { maximumFractionDigits: 0 }).format(n);
+const fmt = wholeNumber;
 const dayMonth = (iso: string) => { const d = new Date(iso + 'T00:00:00Z'); return { d: d.getUTCDate(), m: new Intl.DateTimeFormat(appLocale(), { month: 'short', timeZone: 'UTC' }).format(d).replace('.', '').toUpperCase() }; };
 
 function Ring({ value, label }: { value: number; label: string }) {

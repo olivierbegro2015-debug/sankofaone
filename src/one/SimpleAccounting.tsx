@@ -6,10 +6,10 @@ import { request } from './api';
 import { PAY_MODES, QUICK_OPERATIONS, SYSCOHADA_VERSION, quickLines, statements, type PayMode, type QuickKind } from './syscohada';
 import type { Business, DocumentItem, LedgerEntry } from './types';
 import { L } from './appI18n';
+import { fcfa } from './money';
 import { withAiName } from './djeliPersona';
 
 type Props = { business: Business; entries: LedgerEntry[]; documents: DocumentItem[]; onRefresh: () => void };
-const fcfa = (n: number) => `${new Intl.NumberFormat('fr-FR').format(n)} FCFA`;
 
 /** Plain-language income/expense entry plus automatic income statement, balance and VAT summary. */
 export function SimpleAccounting({ business, entries, documents, onRefresh }: Props) {

@@ -6,6 +6,7 @@ import { reportLoadError } from './loadError';
 import { ArrowLeft, Check, ClipboardList, Copy, Download, FileSignature, History, LoaderCircle, MessageCircle, Plus, Search, ShieldCheck, Upload, UserMinus, UserPlus, Users } from 'lucide-react';
 import { request } from './api';
 import { L } from './appI18n';
+import { fcfa } from './money';
 import { C5Head, C5Shell } from './v5/Shell';
 import { DossierExpress } from './v5/DossierExpress';
 import { DossierTrack } from './v5/DossierTrack';
@@ -28,7 +29,6 @@ type Agent = { id: string; name: string; email: string; status: DeskAgentStatus;
 type AgentEvent = { id: string; agentName: string; action: string; reason: string | null; reassigned: number; by: 'HEAD' | 'AGENT'; createdAt: string };
 type Tab = 'dossiers' | 'new' | 'agents' | 'convention';
 
-const money = (n: number) => `${n.toLocaleString('fr-FR')} FCFA`;
 const day = (iso: string | null) => iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
 const toB64 = (f: File) => new Promise<string>((ok, ko) => { const r = new FileReader(); r.onerror = () => ko(new Error(L('Impossible d’ouvrir ce fichier.'))); r.onload = () => ok(String(r.result).split(',')[1] ?? ''); r.readAsDataURL(f); });
 const message = (e: unknown, fallback: string) => e instanceof Error ? e.message : L(fallback);
@@ -125,7 +125,7 @@ function NewEntrepreneur({ fee, onCreated }: { fee: number; onCreated: (d: Dossi
         <label className="c5-field">{L('Ville')}<input className="c5-input" required maxLength={120} value={f.city} onChange={set('city')} /></label>
       </div>
       <label className="c5-check"><input type="checkbox" checked={paperMandate} onChange={e => setPaperMandate(e.target.checked)} /><span>{L('L’entrepreneur a signé son mandat sur papier au guichet : il me charge de faire toutes les démarches pour lui.')}</span></label>
-      <p className="gd-note">{L('Ensuite : tu encaisses')} {money(fee)} {L('au guichet, tu remplis le dossier, puis tu fais signer les actes sur papier.')}</p>
+      <p className="gd-note">{L('Ensuite : tu encaisses')} {fcfa(fee)} {L('au guichet, tu remplis le dossier, puis tu fais signer les actes sur papier.')}</p>
       {error && <p role="alert" className="gd-error">{error}</p>}
       <div className="c5-actions"><button className="c5-btn" type="submit" disabled={busy}>{busy ? L('Enregistrement…') : L('Enregistrer l’entrepreneur')}</button></div>
     </form>
@@ -193,7 +193,7 @@ function Payment({ item, fee, canAct, onDone }: { item: Dossier; fee: number; ca
   const [receipt, setReceipt] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  if (item.paidAt) return <section className="c5-panel"><p className="gd-ok"><Check size={16} />{L('Payé au guichet')} : {money(item.paidAmount ?? fee)} · {L('reçu n°')} {item.receiptReference} · {day(item.paidAt)}</p></section>;
+  if (item.paidAt) return <section className="c5-panel"><p className="gd-ok"><Check size={16} />{L('Payé au guichet')} : {fcfa(item.paidAmount ?? fee)} · {L('reçu n°')} {item.receiptReference} · {day(item.paidAt)}</p></section>;
   if (!canAct) return <section className="c5-panel"><p className="gd-note">{L('Paiement au guichet pas encore enregistré.')}</p></section>;
   async function pay(e: FormEvent) {
     e.preventDefault(); setError('');
@@ -206,9 +206,9 @@ function Payment({ item, fee, canAct, onDone }: { item: Dossier; fee: number; ca
   }
   return <form className="c5-panel" onSubmit={pay} style={{ display: 'grid', gap: 10 }}>
     <h2 className="c5-panel-title">{L('1. Paiement au guichet')}</h2>
-    <p className="gd-note">{L('L’entrepreneur paie')} {money(fee)} {L('au guichet. Donne-lui un reçu, puis écris son numéro ici. Une fois enregistré, le paiement ne peut plus être modifié.')}</p>
+    <p className="gd-note">{L('L’entrepreneur paie')} {fcfa(fee)} {L('au guichet. Donne-lui un reçu, puis écris son numéro ici. Une fois enregistré, le paiement ne peut plus être modifié.')}</p>
     <div className="gd-inline"><label className="c5-field">{L('Numéro du reçu')}<input className="c5-input" required maxLength={60} value={receipt} onChange={e => setReceipt(e.target.value)} /></label>
-      <button className="c5-btn" type="submit" disabled={busy}>{busy ? L('Enregistrement…') : `${L('Enregistrer le paiement de')} ${money(fee)}`}</button></div>
+      <button className="c5-btn" type="submit" disabled={busy}>{busy ? L('Enregistrement…') : `${L('Enregistrer le paiement de')} ${fcfa(fee)}`}</button></div>
     {error && <p role="alert" className="gd-error">{error}</p>}
   </form>;
 }

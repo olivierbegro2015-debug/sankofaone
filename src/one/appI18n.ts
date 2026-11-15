@@ -7,6 +7,8 @@ export const setAppLang = (l: UiLang) => { current = l; };
 export const appLang = (): UiLang => current;
 /** Translate a French interface string into the client's chosen language. */
 /** Locale for dates and numbers in the chosen language. */
+/** Whole number in the interface language: 1234.6 → "1 235" (fr) or "1,235" (en). */
+export const wholeNumber = (n: number) => new Intl.NumberFormat(appLocale(), { maximumFractionDigits: 0 }).format(n);
 export const appLocale = (): string => ({ fr: 'fr-FR', en: 'en-GB', pt: 'pt-PT', es: 'es-ES', ar: 'ar-EG' } as Record<UiLang, string>)[current] ?? 'fr-FR';
 export const L = (fr: string): string => (current === 'fr' ? SRC[fr]?.fr ?? AUTO.fr?.[fr] ?? fr : T[fr]?.[current] ?? SRC[fr]?.[current] ?? AUTO[current]?.[fr] ?? STATIC[current]?.[fr] ?? fr);
 /** Machine translations of the whole interface (src/one/i18n/ui.*.json), loaded on demand by domTranslate.ts; curated rows win. */
