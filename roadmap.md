@@ -1,24 +1,24 @@
 ## 15 novembre (nuit) — V6.2 corrections (plan approuvé)
 P0 :
-- [ ] Second code : refus si la vérification échoue
-- [ ] Guichet : doublons hors périmètre sans détails
-- [ ] Données réservées aux admins globaux avec second code
+- [x] Second code : refus si la vérification échoue
+- [x] Guichet : doublons hors périmètre sans détails
+- [x] Données réservées aux admins globaux avec second code
 P1 :
-- [ ] Alertes WhatsApp vérifiées par entreprise
-- [ ] WhatsApp : un seul traitement + file des réponses
-- [ ] Parrainage rattaché à une entreprise
-- [ ] Djeli : sources, pays, analyse de contrat
-- [ ] TVA par pays, soldes cumulés, rappels « à confirmer »
-- [ ] CGV : bail et formalisation
-- [ ] Listes admin : pages ou « résultats incomplets »
-- [ ] Annuaire chargé par le serveur
+- [x] Alertes WhatsApp vérifiées par entreprise
+- [x] WhatsApp : un seul traitement + file des réponses
+- [x] Parrainage rattaché à une entreprise
+- [x] Djeli : sources, pays, analyse de contrat
+- [x] TVA par pays, soldes cumulés, rappels « à confirmer »
+- [x] CGV : bail et formalisation
+- [x] Listes admin : pages ou « résultats incomplets »
+- [x] Annuaire chargé par le serveur
 P2 :
-- [ ] Paiements : prise en charge par entreprise, relance non bloquée
-- [ ] Onglets admin et QR chargés à la demande
-- [ ] Erreurs silencieuses visibles
-- [ ] Voix : délai et message
-- [ ] Applis : seule www.sankofaone.com
-- [ ] Devenir partenaire : 7 catégories + agences visibles
+- [x] Paiements : prise en charge par entreprise, relance non bloquée
+- [x] Onglets admin et QR chargés à la demande
+- [x] Erreurs silencieuses visibles
+- [x] Voix : délai et message
+- [x] Applis : seule www.sankofaone.com
+- [x] Devenir partenaire : catégories + agences visibles (6 catégories : « technologique » attend ton accord, aucune profession n’existe encore)
 Questions ouvertes : « Dépôt automatique » au niveau Information ; consentement explicite des alertes WhatsApp.
 
 ## 15 novembre (soir) — Guichet numérique V6.1 (cahier GUDE-PME, aussi pour les autres pays)
