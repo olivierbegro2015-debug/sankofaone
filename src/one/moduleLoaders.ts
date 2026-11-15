@@ -55,7 +55,7 @@ const started = new Set<ModuleKey>();
 export function prefetchModules(keys: ModuleKey[]): void {
   if (typeof window === 'undefined') return;
   const conn = (navigator as Navigator & { connection?: NetInfo }).connection;
-  if (shouldSkipPrefetch(conn)) return;
+  if (shouldSkipPrefetch(conn) || document.documentElement.hasAttribute('data-lite')) return;
   const queue = keys.filter(k => !started.has(k));
   const idle = (cb: () => void) => ('requestIdleCallback' in window ? (window as Window & { requestIdleCallback: (f: () => void, o?: { timeout: number }) => number }).requestIdleCallback(cb, { timeout: 4000 }) : setTimeout(cb, 1500));
   const next = () => {
