@@ -2,6 +2,8 @@
 // with the same pure rules as the engine (flow, stats, orientation, follow-up, tariff). Nothing reaches the server:
 // every read of the desk is answered here, and every write is refused with a « Mode test » message.
 import { ApiRequestError } from '../api';
+import { L } from '../appI18n';
+import '../v5/digitalTerms';
 import { FLOW, flowActionAllowed, isLate, type FlowAction, type FlowStatus } from './flow';
 import { deskActions, deskCan, ROLE_LABELS, type InstitutionRole } from './roles';
 import { orientationFor, proposeSituation, PATH_LABELS, type OrientationPath, type Situation } from './census';
@@ -141,7 +143,7 @@ export function demoDesk(role: InstitutionRole, now = Date.now()) {
   return { profile, units: UNITS, details, visible, item, stats, members, tariffs, agents, agentEvents, review };
 }
 
-const refuse = (message = DEMO_REFUSED) => Promise.reject(new ApiRequestError(message, 409, 'DEMO'));
+const refuse = (message = DEMO_REFUSED) => Promise.reject(new ApiRequestError(L(message), 409, 'DEMO'));
 const csv = (rows: (string | number)[][]) => rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n');
 
 /** Answers a request during the visit, or undefined to let it through (reads outside the desk only). */
