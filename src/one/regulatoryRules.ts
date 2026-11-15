@@ -1,4 +1,5 @@
 // Lot B (F21) : règles versionnées, browser-safe et déterministes (aucune IA ne choisit ni ne publie).
+/* eslint-disable @typescript-eslint/no-explicit-any -- untrusted JSON input is checked field by field */
 // Une règle n'est utilisée pour un acte que si une version PUBLIÉE est en vigueur à la date du dossier.
 
 export const RULE_STATUSES = ['DRAFT', 'IN_REVIEW', 'APPROVED', 'PUBLISHED', 'RETIRED'] as const;
@@ -59,24 +60,24 @@ export type DraftInput = { body: RuleBody; cases: RuleCase[]; sourceTitle: strin
 
 /** Contrôle d'un brouillon ; renvoie un message simple ou la valeur nettoyée. */
 export function parseDraft(raw: unknown): { error: string } | { value: DraftInput } {
-  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, any>;
-  const b = (o.body && typeof o.body === 'object' ? o.body : {}) as Record<string, any>;
+  const o = (raw && typeof raw === 'object' ? raw : {}) as any;
+  const b = (o.body && typeof o.body === 'object' ? o.body : {}) as any;
   const organ = clean(b.organ, 200);
   if (organ.length < 3) return { error: 'Indique l’organe qui décide.' };
   let majority: Majority;
-  const m = (b.majority ?? {}) as Record<string, any>;
+  const m = (b.majority ?? {}) as any;
   if (m.type === 'unanimity') majority = { type: 'unanimity' };
   else if (m.type === 'fraction' && int(m.num, 1, 100) && int(m.den, 1, 100) && m.num <= m.den && (m.base === 'capital' || m.base === 'present') && typeof m.strict === 'boolean') majority = { type: 'fraction', num: m.num, den: m.den, base: m.base, strict: m.strict };
   else return { error: 'La majorité est incomplète.' };
   let quorum: Quorum = null;
-  if (b.quorum != null) { const qq = b.quorum as Record<string, any>; if (!int(qq.num, 1, 100) || !int(qq.den, 1, 100) || qq.num > qq.den) return { error: 'Le quorum est incomplet.' }; quorum = { num: qq.num, den: qq.den }; }
+  if (b.quorum != null) { const qq = b.quorum as any; if (!int(qq.num, 1, 100) || !int(qq.den, 1, 100) || qq.num > qq.den) return { error: 'Le quorum est incomplet.' }; quorum = { num: qq.num, den: qq.den }; }
   const pieces = Array.isArray(b.pieces) ? b.pieces.map((p: unknown) => clean(p, 200)).filter(Boolean).slice(0, 30) : [];
   const deadlineDays = b.deadlineDays == null ? null : int(b.deadlineDays, 1, 365) ? b.deadlineDays as number : NaN;
   if (Number.isNaN(deadlineDays)) return { error: 'Le délai doit être un nombre de jours entre 1 et 365.' };
   const rawCases = Array.isArray(o.cases) ? o.cases.slice(0, 40) : [];
   const cases: RuleCase[] = [];
   for (const c of rawCases) {
-    const i = (c?.input ?? {}) as Record<string, any>;
+    const i = (c?.input ?? {}) as any;
     const name = clean(c?.name, 120);
     if (!name || !int(i.total, 1, 1e9) || !int(i.present, 0, 1e9) || !int(i.votesFor, 0, 1e9) || i.present > i.total || i.votesFor > i.total || typeof c?.expected?.adopted !== 'boolean') return { error: 'Un cas témoin est incomplet (nom, total, présents, voix pour, résultat attendu).' };
     if (majority.type === 'fraction' && majority.base === 'present' && i.votesFor > i.present) return { error: `Cas « ${name} » : plus de voix pour que de présents.` };

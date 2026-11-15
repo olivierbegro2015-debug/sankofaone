@@ -72,7 +72,7 @@ async function fingerprint(d: ReturnType<typeof parseDraft>) {
 const versionRow = (v: import('./regulatoryRules').DraftInput, checksum: string) => ({ body: v.body, cases: v.cases, source_title: v.sourceTitle, source_url: v.sourceUrl, effective_from: v.effectiveFrom, effective_to: v.effectiveTo, checksum, ai_assisted: v.aiAssisted });
 
 /** Nouvelle règle + version 1 en brouillon. */
-export async function createRule(db: Db, actor: RuleActor & { name: string }, raw: Record<string, unknown>) {
+export async function createRule(db: Db, actor: RuleActor & { name: string }, raw: Row) {
   if (!actor.rights.includes('rules')) bad(403, 'FORBIDDEN', 'Tu n’as pas le droit d’écrire des règles.');
   const key = clean(raw.key, 80).toLowerCase();
   if (!/^[a-z0-9][a-z0-9._-]{2,79}$/.test(key)) bad(400, 'INVALID_INPUT', 'Identifiant : lettres minuscules, chiffres, points ou tirets (3 caractères au moins).');
@@ -185,7 +185,7 @@ export async function listReviewers(db: Db) {
   const rows = await run<Row[]>(db.from('reviewer_designations').select('*').order('created_at', { ascending: false }).limit(50));
   return rows.map(r => ({ id: r.id, userId: r.user_id, name: r.name, email: r.email, countries: r.countries, rights: r.rights, note: r.note, createdAt: r.created_at, revokedAt: r.revoked_at }));
 }
-export async function designateReviewer(db: Db, actor: { id: string; name: string }, raw: Record<string, unknown>) {
+export async function designateReviewer(db: Db, actor: { id: string; name: string }, raw: Row) {
   const email = clean(raw.email, 254).toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) bad(400, 'INVALID_INPUT', 'Adresse e-mail invalide.');
   const countries = [...new Set((Array.isArray(raw.countries) ? raw.countries : []).map(c => clean(c, 2).toUpperCase()).filter(c => /^[A-Z]{2}$/.test(c)))];
@@ -209,7 +209,7 @@ export async function revokeReviewer(db: Db, actor: { id: string }, id: string) 
 }
 
 /** Routes partagées (back-office et espace Relecture). `sub` = morceaux après « rules ». */
-export async function rulesRoutes(db: Db, actor: RuleActor & { name: string }, method: string, sub: string[], body: Record<string, unknown>) {
+export async function rulesRoutes(db: Db, actor: RuleActor & { name: string }, method: string, sub: string[], body: Row) {
   if (method === 'GET' && !sub.length) return listRules(db, actor);
   if (method !== 'POST') bad(404, 'NOT_FOUND', 'Point d’accès inconnu.');
   if (!sub.length) return createRule(db, actor, body);
