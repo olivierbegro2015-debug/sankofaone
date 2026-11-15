@@ -13,6 +13,7 @@ addTranslations({
   'Retour': ['Back', 'Voltar', 'Volver', 'رجوع'],
   'Ta situation': ['Your situation', 'A tua situação', 'Tu situación', 'وضعك'],
   'Parle d’abord à un professionnel': ['Talk to a professional first', 'Fala primeiro com um profissional', 'Habla primero con un profesional', 'تحدّث أولاً إلى مختص'],
+  'Conseillé en premier': ['Recommended first', 'Recomendado primeiro', 'Recomendado primero', 'يُنصح به أولاً'],
   'Pistes pour toi': ['Options for you', 'Opções para ti', 'Opciones para ti', 'خيارات لك'],
   'Conditions': ['Conditions', 'Condições', 'Condiciones', 'الشروط'],
   'Coûts connus': ['Known costs', 'Custos conhecidos', 'Costes conocidos', 'التكاليف المعروفة'],

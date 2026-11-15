@@ -129,16 +129,12 @@ function BoussolePage() {
         <div className="c5-actions"><button type="button" className="c5-btn secondary small" onClick={restart}><RotateCcw size={15} aria-hidden />{L('Recommencer')}</button></div>
       </section>
 
-      {result.professional ? <section className="c5-panel bsl-pro" aria-labelledby="bsl-pro">
-        <h2 id="bsl-pro" className="c5-panel-title"><UserRound size={18} aria-hidden /> {L('Parle d’abord à un professionnel')}</h2>
-        <ul className="pg-list">{result.professional.reasons.map(r => <li key={r}><Check size={15} aria-hidden />{L(r)}</li>)}</ul>
-      </section> : null}
-
       <h2 className="bsl-h">{L('Pistes pour toi')}</h2>
-      <ol className="bsl-grid">{result.orientations.map((o, i) => <li key={o.id} className="c5-panel bsl-or">
+      <ol className="bsl-grid">{result.orientations.map((o, i) => <li key={o.id} className={`c5-panel bsl-or${o.id === 'expert' && result.professional ? ' bsl-pro' : ''}`}>
         <span className="bsl-num" aria-hidden>{i + 1}</span>
+        {o.id === 'expert' && result.professional ? <p className="c5-eyebrow"><UserRound size={13} aria-hidden /> {L('Conseillé en premier')}</p> : null}
         <h3>{L(o.title)}</h3>
-        <p>{L(o.why)}</p>
+        {o.id === 'expert' && result.professional ? result.professional.reasons.map(r => <p key={r}>{L(r)}</p>) : <p>{L(o.why)}</p>}
         {o.authority ? <p className="bsl-auth">{L('Organisme officiel')} : {o.authority}</p> : null}
         <h4>{L('Conditions')}</h4>
         <ul className="pg-list">{o.conditions.map(c => <li key={c}><Check size={14} aria-hidden />{L(c)}</li>)}</ul>
