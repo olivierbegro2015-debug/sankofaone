@@ -778,4 +778,11 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 ## 15 novembre (20 h 42) — Cahier V6.3–V7, partenaires
 - [x] Administrations publiques et agences publiques retirées de « Devenir partenaire » (entrée par le guichet seulement)
 - [x] Taux de commission des partenaires fixé à 10 %
-- [ ] Cahier V6.3–V7 : plan par lots présenté, en attente de ton accord (le cahier interdit tout changement avant validation)
+- [x] Cahier V6.3–V7 : audit (LOT 0) et plan approuvés
+- [x] LOT 1 — C-01 prise en charge partenaire limitée à l'entreprise + convention contresignée
+- [x] LOT 1 — F06 un seul paiement par demande (double clic, réponse perdue)
+- [x] LOT 1 — C-03 contrôle réel du cloisonnement des accès (68 tables, aucune fuite)
+- [x] LOT 1 — C-04 contrôle réel de la traçabilité des documents (2 documents de création non rattachés, 7 nov.)
+- [x] LOT 1 — C-05 le guichet ne commence plus par un paiement ; C-06 pagination serveur des listes du guichet
+- [ ] LOT 2 et suivants (Boussole, Recovery, Collectif, Operations…) : chacun attend ton accord
+- [ ] Publication : attend ton accord

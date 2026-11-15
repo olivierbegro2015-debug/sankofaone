@@ -7,7 +7,7 @@ import { notifyUsers } from './notify.server';
 import { roleUnitError } from './desk/roles';
 import {
   DESK_INVITE_DAYS, DESK_AGENT_RULES, deskAgentState, deskInviteError, deskRemovalError,
-  DESK_FEE, DESK_HANDOVER_DAYS, DESK_MAX_HANDOVER_ATTEMPTS, deskEntrepreneurError, deskReceiptError, deskStage, sameIdNumber, type DeskRole,
+  DESK_FEE, DESK_HANDOVER_DAYS, DESK_MAX_HANDOVER_ATTEMPTS, DESK_PAGE_SIZE, deskEntrepreneurError, deskPage, deskRange, deskReceiptError, deskStage, sameIdNumber, type DeskRole,
 } from './agencyDesk';
 
 type Row = any;
@@ -153,25 +153,38 @@ export async function agencyDeskApi(ctx: InstCtx, method: string, parts: string[
     const event = (agentId: string, action: string, extra: { reason?: string | null; reassigned?: number } = {}) =>
       q(db.from('desk_agent_events').insert({ application_id: appId, agent_id: agentId, actor_id: actor.id, action, reason: extra.reason ?? null, reassigned: extra.reassigned ?? 0 }));
     if (method === 'GET' && !parts[2]) {
-      const rows = await q(db.from('desk_agents').select('id, user_id, name, email, status, role, unit_id, invited_at, invite_expires_at, accepted_at, created_at, deactivated_at, removed_reason').eq('application_id', appId).order('created_at', { ascending: false }).limit(300)) as Row[];
+      // V6.3 C-06 : with « page », one page and the exact total; without it, the former capped list (older screens).
+      const paged = body?.page !== undefined;
+      const page = deskPage(body?.page);
+      const base = db.from('desk_agents').select('id, user_id, name, email, status, role, unit_id, invited_at, invite_expires_at, accepted_at, created_at, deactivated_at, removed_reason', { count: 'exact' }).eq('application_id', appId).order('created_at', { ascending: false });
+      const res = paged ? await base.range(...deskRange(page)) : await base.limit(300);
+      if (res.error) fail(500, 'INTERNAL_ERROR', 'Chargement des agents impossible. Réessaie.');
+      const rows = (res.data ?? []) as Row[];
       // Exact open-dossier counts per current agent (no row cap).
       const count = new Map<string, number>(await Promise.all(rows.filter(r => r.status === 'ACTIVE').map(async r => {
         const { count: n, error } = await db.from('desk_dossiers').select('id', { count: 'exact', head: true }).eq('application_id', appId).eq('agent_user_id', r.user_id).is('claimed_at', null);
         if (error) fail(500, 'INTERNAL_ERROR', 'Chargement des agents impossible. Réessaie.');
         return [String(r.user_id), n ?? 0] as const;
       })));
-      return rows.map(r => ({ id: r.id, name: r.name, email: r.email, status: r.status, role: r.role, unitId: r.unit_id, invitedAt: r.invited_at, inviteExpiresAt: r.invite_expires_at, acceptedAt: r.accepted_at, createdAt: r.created_at, removedAt: r.deactivated_at, removedReason: r.removed_reason, openDossiers: count.get(r.user_id) ?? 0 }));
+      const items = rows.map(r => ({ id: r.id, name: r.name, email: r.email, status: r.status, role: r.role, unitId: r.unit_id, invitedAt: r.invited_at, inviteExpiresAt: r.invite_expires_at, acceptedAt: r.accepted_at, createdAt: r.created_at, removedAt: r.deactivated_at, removedReason: r.removed_reason, openDossiers: count.get(r.user_id) ?? 0 }));
+      return paged ? { page, pageSize: DESK_PAGE_SIZE, total: res.count ?? items.length, items } : items;
     }
     if (method === 'GET' && parts[2] === 'events') {
-      const [events, agents] = await Promise.all([
-        q(db.from('desk_agent_events').select('id, agent_id, actor_id, action, details, reason, reassigned, created_at').eq('application_id', appId).order('created_at', { ascending: false }).limit(200)) as Promise<Row[]>,
-        q(db.from('desk_agents').select('id, user_id, name').eq('application_id', appId).limit(300)) as Promise<Row[]>,
-      ]);
+      const paged = body?.page !== undefined;
+      const page = deskPage(body?.page);
+      const base = db.from('desk_agent_events').select('id, agent_id, actor_id, action, details, reason, reassigned, created_at', { count: 'exact' }).eq('application_id', appId).order('created_at', { ascending: false });
+      const res = paged ? await base.range(...deskRange(page)) : await base.limit(200);
+      if (res.error) fail(500, 'INTERNAL_ERROR', 'Chargement du journal impossible. Réessaie.');
+      const events = (res.data ?? []) as Row[];
+      const ids = [...new Set(events.map(e => e.agent_id))];
+      // Names of the agents named on this page only (no cap on the number of agents).
+      const agents = ids.length ? await q(db.from('desk_agents').select('id, user_id, name').eq('application_id', appId).in('id', ids)) as Row[] : [];
       const byId = new Map(agents.map(a => [a.id, a]));
-      return events.map(e => {
+      const items = events.map(e => {
         const a = byId.get(e.agent_id);
         return { id: e.id, agentName: a?.name ?? '', action: e.action, details: e.details ?? null, reason: e.reason, reassigned: e.reassigned, by: e.actor_id === desk.headUserId ? 'HEAD' : 'AGENT', createdAt: e.created_at };
       });
+      return paged ? { page, pageSize: DESK_PAGE_SIZE, total: res.count ?? items.length, items } : items;
     }
     if (method === 'POST' && !parts[2]) {
       const email = str(body.email).toLowerCase();
@@ -256,6 +269,17 @@ export async function agencyDeskApi(ctx: InstCtx, method: string, parts: string[
     return desk.role === 'HEAD' ? s : s.eq('agent_user_id', actor.id);
   };
 
+  if (method === 'GET' && !parts[2] && body?.page !== undefined) {
+    // V6.3 C-06 : paginated legacy dossier list with the exact total.
+    const page = deskPage(body.page);
+    let c = db.from('desk_dossiers').select('*, businesses(name, legal_form, city, activity, country)', { count: 'exact' }).eq('application_id', desk.applicationId);
+    if (desk.role !== 'HEAD') c = c.eq('agent_user_id', actor.id);
+    const res = await c.order('created_at', { ascending: false }).range(...deskRange(page));
+    if (res.error) fail(500, 'INTERNAL_ERROR', 'Chargement impossible. Réessaie.');
+    const rows = (res.data ?? []) as Row[];
+    const [records, names] = await Promise.all([latestFormalizations(ctx, rows.map(r => r.business_id)), agentNamesFor(ctx, desk)]);
+    return { desk, fee: DESK_FEE, page, pageSize: DESK_PAGE_SIZE, total: res.count ?? rows.length, items: rows.map(r => shape(r, records.get(r.business_id), names, actor.id)) };
+  }
   if (method === 'GET' && !parts[2]) {
     const rows = await q(scoped().order('created_at', { ascending: false }).limit(DESK_LIST_LIMIT)) as Row[];
     // The total is returned so the screen says when only the latest dossiers are listed.
