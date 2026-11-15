@@ -442,6 +442,13 @@
       "when": 1794754047795,
       "tag": "0062_agency_desk_dossiers",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1794754969597,
+      "tag": "0063_desk_agent_invitations",
+      "breakpoints": true
     }
   ]
 }

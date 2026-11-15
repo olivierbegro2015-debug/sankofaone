@@ -1057,8 +1057,57 @@ export type Database = {
         }
         Relationships: []
       }
+      desk_agent_events: {
+        Row: {
+          action: string
+          actor_id: string
+          agent_id: string
+          application_id: string
+          created_at: string
+          id: string
+          reason: string | null
+          reassigned: number
+        }
+        Insert: {
+          action: string
+          actor_id: string
+          agent_id: string
+          application_id: string
+          created_at?: string
+          id?: string
+          reason?: string | null
+          reassigned?: number
+        }
+        Update: {
+          action?: string
+          actor_id?: string
+          agent_id?: string
+          application_id?: string
+          created_at?: string
+          id?: string
+          reason?: string | null
+          reassigned?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "desk_agent_events_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "desk_agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "desk_agent_events_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "partner_applications"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       desk_agents: {
         Row: {
+          accepted_at: string | null
           active: boolean
           added_by: string
           application_id: string
@@ -1066,10 +1115,17 @@ export type Database = {
           deactivated_at: string | null
           email: string
           id: string
+          invite_expires_at: string | null
+          invited_at: string | null
           name: string
+          reassigned_to: string | null
+          removed_by: string | null
+          removed_reason: string | null
+          status: string
           user_id: string
         }
         Insert: {
+          accepted_at?: string | null
           active?: boolean
           added_by: string
           application_id: string
@@ -1077,10 +1133,17 @@ export type Database = {
           deactivated_at?: string | null
           email?: string
           id?: string
+          invite_expires_at?: string | null
+          invited_at?: string | null
           name?: string
+          reassigned_to?: string | null
+          removed_by?: string | null
+          removed_reason?: string | null
+          status?: string
           user_id: string
         }
         Update: {
+          accepted_at?: string | null
           active?: boolean
           added_by?: string
           application_id?: string
@@ -1088,7 +1151,13 @@ export type Database = {
           deactivated_at?: string | null
           email?: string
           id?: string
+          invite_expires_at?: string | null
+          invited_at?: string | null
           name?: string
+          reassigned_to?: string | null
+          removed_by?: string | null
+          removed_reason?: string | null
+          status?: string
           user_id?: string
         }
         Relationships: [

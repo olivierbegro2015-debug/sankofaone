@@ -693,3 +693,9 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Back-office du guichet : chaque agent voit ses dossiers, le responsable voit tout et gère les accès
 - [ ] Essai complet avec un vrai compte GUDE-PME — attend le premier compte d'agence validé
 - [ ] Publication — attend la validation d'Olivier
+
+## 15 novembre (15 h 01) — Accès des agents GUDE-PME
+- [x] Invitation par le responsable (confirmation que la personne travaille pour l'agence), acceptée par l'agent lui-même avec les règles du guichet, valable 7 jours, 50 agents maximum
+- [x] Retrait avec motif et choix de la personne qui reprend les dossiers en cours ; journal des accès non effaçable
+- [x] Règles du responsable affichées sur la page « Mes agents »
+- [ ] Essai avec de vrais comptes GUDE-PME — attend le premier compte d'agence validé

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DESK_FEE, deskEntrepreneurError, deskReceiptError, deskRequestAllowed, deskStage, sameIdNumber } from '../one/agencyDesk';
+import { DESK_FEE, DESK_INVITE_DAYS, DESK_MAX_AGENTS, deskAgentState, deskEntrepreneurError, deskInviteError, deskReceiptError, deskRemovalError, deskRequestAllowed, deskStage, sameIdNumber } from '../one/agencyDesk';
 
 const mine = new Set(['b1']);
 const ok = (method: string, path: string) => deskRequestAllowed(method, path.split('/').filter(Boolean), mine);
@@ -52,4 +52,31 @@ describe('desk rules', () => {
   it('does not offer the entreprenant status at the desk', () => expect(deskEntrepreneurError({ ...valid, legalForm: 'ENTREPRENANT' })).not.toBe(''));
   it('requires a receipt number', () => { expect(deskReceiptError('')).not.toBe(''); expect(deskReceiptError('REC-2026-0012')).toBe(''); });
   it('matches the ID number without spaces or case', () => { expect(sameIdNumber('ci 0012-3456', 'CI00123456')).toBe(true); expect(sameIdNumber('CI0012', 'CI00123456')).toBe(false); expect(sameIdNumber('', '')).toBe(false); });
+});
+
+describe('accès des agents du guichet', () => {
+  const NOW = Date.parse('2026-11-15T12:00:00Z');
+  it('une invitation ne donne aucun accès une fois sa date passée', () => {
+    expect(deskAgentState({ status: 'INVITED', inviteExpiresAt: '2026-11-20T12:00:00Z' }, NOW)).toBe('PENDING');
+    expect(deskAgentState({ status: 'INVITED', inviteExpiresAt: '2026-11-15T11:59:59Z' }, NOW)).toBe('EXPIRED');
+    expect(deskAgentState({ status: 'INVITED', inviteExpiresAt: null }, NOW)).toBe('EXPIRED');
+    expect(deskAgentState({ status: 'REMOVED' }, NOW)).toBe('REMOVED');
+  });
+  it('une invitation dure 7 jours et un guichet a au plus 50 agents ou invitations', () => {
+    expect(DESK_INVITE_DAYS).toBe(7);
+    expect(DESK_MAX_AGENTS).toBe(50);
+    expect(deskInviteError({ email: 'agent@gude.ci', confirmMember: true }, 49)).toBe('');
+    expect(deskInviteError({ email: 'agent@gude.ci', confirmMember: true }, 50)).toMatch(/50 agents/);
+  });
+  it('le responsable doit confirmer que la personne travaille pour son agence', () => {
+    expect(deskInviteError({ email: 'agent@gude.ci', confirmMember: false }, 0)).toMatch(/travaille pour ton agence/);
+    expect(deskInviteError({ email: 'pas-une-adresse', confirmMember: true }, 0)).toMatch(/adresse e-mail/);
+  });
+  it('un retrait demande un motif et une personne qui reprend les dossiers', () => {
+    const others = new Set(['agent-b']);
+    expect(deskRemovalError({ reason: 'LEFT', reassignTo: 'HEAD' }, others)).toBe('');
+    expect(deskRemovalError({ reason: 'SECURITY', reassignTo: 'agent-b' }, others)).toBe('');
+    expect(deskRemovalError({ reason: '', reassignTo: 'HEAD' }, others)).toMatch(/pourquoi/);
+    expect(deskRemovalError({ reason: 'LEFT', reassignTo: 'agent-x' }, others)).toMatch(/reprend ses dossiers/);
+  });
 });

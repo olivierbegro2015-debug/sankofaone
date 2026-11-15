@@ -272,7 +272,10 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
     // Un agent de l'État sans candidature partenaire ouvre l'espace partenaire, qui affiche alors le guichet.
     const agent = partner ? null : await q(db.from('state_agents').select('id').eq('user_id', actor.id).eq('active', true).maybeSingle()) as Row | null;
     const desk = await deskRoleOf();
-    return { user: actor, businesses, mode: 'development', isAdmin: Boolean(isAdmin), isPartner: partner?.status === 'APPROVED' || Boolean(agent) || Boolean(desk), partnerStatus: partner?.status ?? (agent || desk ? 'APPROVED' : null), desk };
+    // Only an account with no company, no partner file and no other role can be invited as a desk agent.
+    const deskInvite = !desk && !partner && !agent && !isAdmin && businesses.length === 0
+      ? await (await import('./agencyDesk.server')).pendingDeskInvite(deskCtx()) : null;
+    return { user: actor, businesses, mode: 'development', isAdmin: Boolean(isAdmin), isPartner: partner?.status === 'APPROVED' || Boolean(agent) || Boolean(desk), partnerStatus: partner?.status ?? (agent || desk ? 'APPROVED' : null), desk, deskInvite };
   }
 
   /** In-app notification to the owners; with `alert`, also a WhatsApp alert for clients who enabled that module. */
