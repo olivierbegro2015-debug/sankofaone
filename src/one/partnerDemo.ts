@@ -6,13 +6,13 @@ import { L } from './appI18n';
 import { COUNTRIES } from './countries';
 import { AGENCY_PROFESSIONS, CI_ONLY_PROFESSIONS, PROFESSION_LABELS } from './partnerProfessions';
 import { contractLang } from './partnerContract';
-import { DEMO_REFUSED } from './desk/demo';
 import { stateDeskDemoRoute } from './stateDeskDemo';
 
 /** Agencies (GUDE-PME…) work in the « Guichets agences » visit, which already exists. */
 export const PARTNER_DEMO_PROFESSIONS = Object.keys(PROFESSION_LABELS).filter(p => !AGENCY_PROFESSIONS.includes(p));
 export const PARTNER_DEMO_ORG = 'Cabinet d’exemple';
 const DAY = 86_400_000;
+export const PARTNER_DEMO_REFUSED = 'Mode test : rien n’est enregistré ni envoyé. Cette action marche seulement dans un vrai espace partenaire.';
 
 /** FENACCI, UCCI and GUDE-PME only work in Côte d'Ivoire: the visit follows the same rule as the sign-up. */
 export const demoCountry = (profession: string, country: string) => CI_ONLY_PROFESSIONS.includes(profession) ? 'CI' : country.toUpperCase();
@@ -65,7 +65,7 @@ export function partnerDemoRoute(profession: string, country: string) {
     '/v2/partner/batches': data.batches, '/v2/partner/api': data.api,
   };
   return (method: string, path: string): Promise<unknown> | undefined => {
-    if (method !== 'GET') return refuse(DEMO_REFUSED);
+    if (method !== 'GET') return refuse(PARTNER_DEMO_REFUSED);
     const p = path.split('?')[0]!;
     if (p.startsWith('/v2/state')) return state ? state(method, p) : refuse('Mode test : cette partie s’ouvre seulement dans un vrai espace.');
     if (!p.startsWith('/v2/partner') && !p.startsWith('/v2/businesses/demo-')) return undefined;

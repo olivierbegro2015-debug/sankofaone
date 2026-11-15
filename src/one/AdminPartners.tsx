@@ -3,8 +3,7 @@ import { ArrowLeft, Download, FileSignature, FlaskConical } from 'lucide-react';
 import { request, setDemoRoute } from './api';
 import { countryName } from './countries';
 import { PROFESSION_LABELS, PartnerView } from './PartnerView';
-import { PARTNER_DEMO_PROFESSIONS, demoCountry, partnerDemoRoute } from './partnerDemo';
-import { DEMO_REFUSED } from './desk/demo';
+import { PARTNER_DEMO_PROFESSIONS, PARTNER_DEMO_REFUSED, demoCountry, partnerDemoRoute } from './partnerDemo';
 import { CountrySearchSelect } from './CountrySearchSelect';
 import './agencyDesk.css';
 import { CONTRACT_STATUS_LABEL, type ContractStatus } from './partnerContract';
@@ -48,7 +47,7 @@ export function AdminPartners() {
       <label className="c5-field">Pays<CountrySearchSelect kind="operating" label="Pays" value={demo.country} onChange={c => openDemo(demo.profession, c)} /></label>
       <button type="button" className="c5-btn secondary small" onClick={closeDemo}><ArrowLeft size={15} />Quitter le mode test</button></div>
     {demoNote && <p role="alert" className="pv-error">{demoNote}</p>}
-    <PartnerView key={`${demo.profession}-${demo.country}`} onCreateClient={() => setDemoNote(DEMO_REFUSED)} onOpenClient={() => setDemoNote('Mode test : les entreprises d’exemple ne s’ouvrent pas.')} />
+    <PartnerView key={`${demo.profession}-${demo.country}`} onCreateClient={() => setDemoNote(PARTNER_DEMO_REFUSED)} onOpenClient={() => setDemoNote('Mode test : les entreprises d’exemple ne s’ouvrent pas.')} />
   </div>;
   return <section className="one-panel pv-box">
     <h3>Partenaires professionnels</h3>
