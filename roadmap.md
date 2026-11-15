@@ -804,3 +804,4 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] LOT 3 — F10 préparer le financement : liste en 6 parties, niveau, plan 30/60/90 jours, partage révocable avec la banque
 - [x] F10 — compter les demandes de financement partagées avec les banques (client + back-office)
 - [x] COLLECTIF — aide aux bénéficiaires (formule, conditions, places + budget, décision à deux)
+- [ ] COLLECTIF — accords de partage de données des campagnes (demandé le 15 nov. 22 h 19)
