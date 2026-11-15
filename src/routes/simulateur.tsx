@@ -1,5 +1,7 @@
 import { FORMALITIES } from '@/one/countryFormalities';
 import '@/one/lot12Terms';
+import '@/one/v5/strings';
+import '@/one/v5/plainTerms';
 import { SiteFooter } from '@/one/SiteFooter';
 import { entreprenantOffered } from '@/one/entrepreneurStatus';
 import { createFileRoute, Link } from '@tanstack/react-router';

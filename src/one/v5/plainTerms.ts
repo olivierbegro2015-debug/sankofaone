@@ -87,6 +87,7 @@ addTranslations({
   'Ajoute ton autorisation d’exercer.': ['Add your permit to operate.', 'Junta a tua autorização para exercer.', 'Añade tu autorización para ejercer.', 'أضف رخصة مزاولة نشاطك.'],
   'Vérification de ton dossier': ['Check of your file', 'Verificação do teu processo', 'Revisión de tu expediente', 'التحقق من ملفك'],
   // Simulateur
+  'Je crée mon entreprise': ['I start my business', 'Crio a minha empresa', 'Creo mi empresa', 'أنشئ شركتي'],
   'Ta réponse nous aide à préparer ton dossier.': ['Your answer helps us prepare your file.', 'A tua resposta ajuda-nos a preparar o teu processo.', 'Tu respuesta nos ayuda a preparar tu expediente.', 'إجابتك تساعدنا في تحضير ملفك.'],
   'Inscris-toi, ajoute ton entreprise et ton RCCM. L’équipe vérifie, puis c’est prêt.': ['Sign up, add your business and your RCCM. The team checks, then it’s ready.', 'Inscreve-te, junta a tua empresa e o teu RCCM. A equipa verifica e fica pronto.', 'Regístrate, añade tu empresa y tu RCCM. El equipo revisa y listo.', 'سجّل، وأضف شركتك وسجلك التجاري RCCM. يتحقق الفريق ثم يصبح كل شيء جاهزاً.'],
   'Notre conseil': ['Our advice', 'O nosso conselho', 'Nuestro consejo', 'نصيحتنا'],
