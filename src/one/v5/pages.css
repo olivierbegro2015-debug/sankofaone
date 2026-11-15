@@ -206,3 +206,5 @@ aside .c5-link.active:hover { background: var(--c5-cta); }
 .c5-digital-line a { font-weight: 700; color: var(--c5-accent); margin-inline-start: 6px; }
 /* « Ce qu’il ne fait pas » : croix discrètes, pour ne pas confondre avec les coches. */
 .pg-list-no li svg { color: var(--c5-muted); }
+
+.c5-linkbtn { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--c5-accent); text-decoration: underline; cursor: pointer; }

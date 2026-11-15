@@ -5,7 +5,7 @@ import { COMPANY } from '@/one/legal';
 import { countryName } from '@/one/countries';
 import { request } from '@/one/api';
 import { L } from '@/one/appI18n';
-import { PARTNER_STEPS, PROFESSION_LABELS, REGISTRATION_HINT, partnerDraftErrors, type PartnerDraft } from '@/one/partnerProfessions';
+import { AGENCY_PROFESSIONS, PARTNER_STEPS, PROFESSION_LABELS, REGISTRATION_HINT, partnerDraftErrors, type PartnerDraft } from '@/one/partnerProfessions';
 import { PublicShell, usePublicCountry, useSignedIn } from '@/one/v5/PublicShell';
 import { CountrySearchSelect } from '@/one/CountrySearchSelect';
 import { clearRememberedNext } from '@/one/nextPath';
@@ -119,7 +119,7 @@ function Partners() {
 
         : step === 1 ? <>
           <p className="c5-note">{L('Choisis ta profession.')}</p>
-          <div className="pg-opts">{PROFILES.map(p => <button key={p.key} type="button" className="c5-opt" aria-pressed={d.profession === p.key} onClick={() => { setD(x => ({ ...x, profession: p.key })); setErrors([]); }}><p.icon size={20} /><span>{L(PROFESSION_LABELS[p.key]!)}<small>{L(p.role)}</small></span></button>)}</div>
+          <div className="pg-opts">{AGENCY_PROFESSIONS.includes(d.profession) && <button type="button" className="c5-opt" aria-pressed><Landmark size={20} /><span>{L(PROFESSION_LABELS[d.profession]!)}<small>{L('Guichet numérique')}</small></span></button>}{PROFILES.map(p => <button key={p.key} type="button" className="c5-opt" aria-pressed={d.profession === p.key} onClick={() => { setD(x => ({ ...x, profession: p.key })); setErrors([]); }}><p.icon size={20} /><span>{L(PROFESSION_LABELS[p.key]!)}<small>{L(p.role)}</small></span></button>)}</div>
           <Errors list={errors} />
           <div className="c5-actions"><button className="c5-btn" onClick={() => next('profession')}>{L('Continuer')} →</button></div>
         </>
