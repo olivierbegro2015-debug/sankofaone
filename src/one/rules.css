@@ -1,5 +1,5 @@
 /* Lot B : règles versionnées et second relecteur (jetons de couleur partagés). */
-.rl-panel .c5-panel-title { display: inline-flex; align-items: center; gap: 8px; }
+.rl-panel .c5-panel-title, .rl-reviewers .c5-panel-title, #relecture .c5-panel-title { display: inline-flex; align-items: center; gap: 8px; }
 .rl-form { display: grid; gap: 14px; margin: 14px 0; padding: 14px; border: 1px solid var(--c5-line); border-radius: 12px; background: var(--c5-paper); }
 .rl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; align-items: end; }
 .rl-wide { grid-column: 1 / -1; }
