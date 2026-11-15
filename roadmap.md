@@ -768,3 +768,7 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Côte d'Ivoire : garder « Le GUDE-PME utilise Sankofa One pour préformaliser ou formaliser les entrepreneurs et le secteur informel. »
 - [x] Legalis Africa : cabinet juridique, fiscal et comptable
 - [ ] Publication — attend la validation d'Olivier
+
+## 15 novembre (20 h 18) — Partenaires apporteurs de clients et guichet institutionnel
+- [ ] Partenaires : créer et amener des clients sur tout le parcours (création, gestion, croissance, autres) — précisions demandées à Olivier.
+- [ ] Guichet numérique : réservé aux institutions (GUDE-PME et/ou CEPICI lui-même en Côte d'Ivoire) — confirmer le retour du CEPICI dans le guichet CI.
