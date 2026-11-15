@@ -146,7 +146,10 @@ export default function OneApp() {
   useEffect(() => () => setDemoRoute(null), []);
   const [plan, setPlan] = useState<ReturnType<typeof activePlan> | undefined>(undefined);
   // V5.4 : abonnement propre à l'entreprise active, décidé par le serveur (un paiement pour A n'ouvre rien pour B).
-  useEffect(() => { setPlan(undefined); if (!session || !activeId) return; let live = true; void request<{ plan: 'TPE' | 'PME' | null }>(`/v2/businesses/${activeId}/subscription`).then(r => { if (live) setPlan(session.isAdmin ? 'PME' : r.plan); }).catch(() => { if (live) setPlan(session.isAdmin ? 'PME' : null); }); return () => { live = false; }; }, [session?.user?.id, session?.isAdmin, activeId]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Lot A (CDC-043) : une lecture échouée n'est jamais prise pour « pas d'abonnement » : l'état reste inconnu et on propose de réessayer.
+  const [planFailed, setPlanFailed] = useState(false);
+  const [planTry, setPlanTry] = useState(0);
+  useEffect(() => { setPlan(undefined); setPlanFailed(false); if (!session || !activeId) return; let live = true; void request<{ plan: 'TPE' | 'PME' | null }>(`/v2/businesses/${activeId}/subscription`).then(r => { if (live) setPlan(session.isAdmin ? 'PME' : r.plan); }).catch(() => { if (!live) return; if (session.isAdmin) setPlan('PME'); else setPlanFailed(true); }); return () => { live = false; }; }, [session?.user?.id, session?.isAdmin, activeId, planTry]); // eslint-disable-line react-hooks/exhaustive-deps
   const [assistant, setAssistant] = useState(false);
   const [notes, setNotes] = useState<NotificationItem[]>([]);
   const revision = useRef(0);
@@ -337,6 +340,7 @@ export default function OneApp() {
           {formed ? <>
             <AdaptiveSpaces userId={session.user.id} business={business} formalization={formalization} onResume={() => go('create')} onSettings={() => go('settings')}>{order => <SpaceTiles order={order} onCreate={() => go('create')} onManage={() => go('manage')} onSecure={() => go('secure')} onGrow={() => go('grow')} badges={{ manage: lockBadge('manage'), secure: lockBadge('secure'), grow: lockBadge('grow') }} />}</AdaptiveSpaces>
             {plan === null && <SubscriptionOffer onOpen={() => go('settings')} />}
+            {plan === undefined && planFailed && <p className="one-r-error" role="alert">{L('Ton abonnement n’a pas pu être vérifié. Tes droits ne sont pas perdus.')} <button type="button" className="c5-btn secondary small" onClick={() => setPlanTry(n => n + 1)}>{L('Réessayer')}</button></p>}
             <div className="c5-guidance-row"><AutopilotPanel businessId={business.id} records={records} documents={current.documents} onOpen={openTask} onSettings={() => go('settings')} /><TrustPassport records={records} documents={current.documents} shareFor={business.role === 'OWNER' ? business.id : undefined} /></div>
             <CoachPanel business={business} records={records} documents={current.documents} journal={current.journal ?? []} onOpen={(s, tool) => { go(s); if (tool) setTimeout(() => openTool(tool), 0); }} />
           </> : business.initialIntent === 'ALREADY_REGISTERED' && !formalization ? <>
