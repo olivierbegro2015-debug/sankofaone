@@ -40,8 +40,6 @@ export { ApiError, connectors, positiveInteger, validateData, validateLedger, ca
 export type { Actor } from './engineBase.server';
 export { sha };
 
-
-
 export function createEngine(db: SupabaseClient<any>, actor: Actor) {
   const q = async <T>(p: PromiseLike<{ data: T; error: any }>): Promise<T> => { const { data, error } = await p; if (error) { console.error('db error', error.message); fail(500, 'INTERNAL_ERROR', 'Une erreur interne empêche cette opération.'); } return data; };
   // The audit_chain_serial trigger locks the business, reads the previous hash and computes the chained hash itself,
