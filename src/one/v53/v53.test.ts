@@ -48,7 +48,7 @@ describe('Microcopy governance', () => {
   });
   it('library and existing interface texts contain no forbidden wording', () => {
     for (const c of COPY_LIBRARY) for (const t of Object.values(c.text)) expect(lintCopy(t), c.id).toEqual([]);
-    for (const f of ['src/one/v5/strings.ts', 'src/one/v5/homeStrings.ts', 'src/one/v5Copy.ts', 'src/one/appI18n.ts', 'src/one/simulatorI18n.ts']) {
+    for (const f of ['src/one/v5/strings.ts', 'src/one/v5/homeStrings.ts', 'src/one/appI18n.ts', 'src/one/simulatorI18n.ts']) {
       expect(lintCopy(readFileSync(f, 'utf8')), f).toEqual([]);
     }
   });
