@@ -519,6 +519,13 @@
       "when": 1794774678229,
       "tag": "0073_cepici_digital_desk",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1794777681341,
+      "tag": "0074_recovery_preferences_and_express_events",
+      "breakpoints": true
     }
   ]
 }

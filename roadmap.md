@@ -790,5 +790,8 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 ## 15 novembre (20 h 55) — Drapeaux, LOT 2
 - [x] Drapeaux des 54 pays affichés tout de suite (intégrés, plus aucun téléchargement)
 - [x] LOT 2 — F08 Boussole : diagnostic en 4 questions max, 3 pistes, coûts, règles datées, reprise, consentement
-- [ ] LOT 2 — F12 Recovery (reprise des dossiers abandonnés) : attend ton accord après la Boussole
+- [x] Drapeaux du Simulateur : vérifiés sur téléphone et ordinateur (54 drapeaux affichés en 0,3 s, aucun téléchargement)
+- [x] Boussole essayée de bout en bout (questions, reprise, chaque bouton)
+- [x] LOT 2 — F12 Recovery : rappels avec pièces manquantes, interrupteur, 1 rappel / 5 jours max, conseiller WhatsApp, suivi par étape
+- [ ] LOT 3 (Collectif, Operations, financement) : attend ton accord
 - [ ] LOT 2 — cohorte pilote et mesure de conversion : attend des visiteurs réels après publication

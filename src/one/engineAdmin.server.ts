@@ -227,7 +227,8 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
     const { v53Kpis } = await import('./v53/kpis');
     // Capped reads: the report says when figures are incomplete instead of silently undercounting.
     const truncated = [events, payments, prechecks].some(rows => rows.length >= 50000);
-    return { ...report, v53: v53Kpis({ events, prechecks, followups }), truncated };
+    const { recoveryReport } = await import('./recovery');
+    return { ...report, v53: v53Kpis({ events, prechecks, followups }), recovery: recoveryReport(events), truncated };
   };
   const loadMatrix = async () => {
     const { whatsappConfigured } = await import('./whatsapp.server');
