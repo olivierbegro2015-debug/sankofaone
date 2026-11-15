@@ -3560,6 +3560,216 @@ export type Database = {
         }
         Relationships: []
       }
+      state_agents: {
+        Row: {
+          active: boolean
+          added_by: string
+          administration_id: string
+          created_at: string
+          deactivated_at: string | null
+          email: string
+          id: string
+          name: string
+          role: string
+          user_id: string
+        }
+        Insert: {
+          active?: boolean
+          added_by: string
+          administration_id: string
+          created_at?: string
+          deactivated_at?: string | null
+          email: string
+          id?: string
+          name: string
+          role: string
+          user_id: string
+        }
+        Update: {
+          active?: boolean
+          added_by?: string
+          administration_id?: string
+          created_at?: string
+          deactivated_at?: string | null
+          email?: string
+          id?: string
+          name?: string
+          role?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "state_agents_administration_id_fkey"
+            columns: ["administration_id"]
+            isOneToOne: false
+            referencedRelation: "partner_applications"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      state_filing_events: {
+        Row: {
+          action: string
+          actor_id: string
+          actor_name: string
+          actor_role: string
+          created_at: string
+          filing_id: string
+          from_status: string | null
+          id: string
+          note: string | null
+          to_status: string | null
+        }
+        Insert: {
+          action: string
+          actor_id: string
+          actor_name?: string
+          actor_role: string
+          created_at?: string
+          filing_id: string
+          from_status?: string | null
+          id?: string
+          note?: string | null
+          to_status?: string | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string
+          actor_name?: string
+          actor_role?: string
+          created_at?: string
+          filing_id?: string
+          from_status?: string | null
+          id?: string
+          note?: string | null
+          to_status?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "state_filing_events_filing_id_fkey"
+            columns: ["filing_id"]
+            isOneToOne: false
+            referencedRelation: "state_filings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      state_filings: {
+        Row: {
+          administration_id: string
+          assigned_name: string | null
+          assigned_to: string | null
+          business_id: string
+          country: string
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          decided_name: string | null
+          decision_note: string | null
+          document_ids: string[]
+          id: string
+          info_request: string | null
+          official_date: string | null
+          official_document_id: string | null
+          official_reference: string | null
+          proposal_note: string | null
+          proposed_by: string | null
+          proposed_name: string | null
+          record_id: string
+          revision: number
+          status: string
+          transmitted_at: string
+          transmitted_by: string
+          transmitted_name: string
+          updated_at: string
+        }
+        Insert: {
+          administration_id: string
+          assigned_name?: string | null
+          assigned_to?: string | null
+          business_id: string
+          country: string
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decided_name?: string | null
+          decision_note?: string | null
+          document_ids?: string[]
+          id?: string
+          info_request?: string | null
+          official_date?: string | null
+          official_document_id?: string | null
+          official_reference?: string | null
+          proposal_note?: string | null
+          proposed_by?: string | null
+          proposed_name?: string | null
+          record_id: string
+          revision?: number
+          status?: string
+          transmitted_at?: string
+          transmitted_by: string
+          transmitted_name?: string
+          updated_at?: string
+        }
+        Update: {
+          administration_id?: string
+          assigned_name?: string | null
+          assigned_to?: string | null
+          business_id?: string
+          country?: string
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decided_name?: string | null
+          decision_note?: string | null
+          document_ids?: string[]
+          id?: string
+          info_request?: string | null
+          official_date?: string | null
+          official_document_id?: string | null
+          official_reference?: string | null
+          proposal_note?: string | null
+          proposed_by?: string | null
+          proposed_name?: string | null
+          record_id?: string
+          revision?: number
+          status?: string
+          transmitted_at?: string
+          transmitted_by?: string
+          transmitted_name?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "state_filings_administration_id_fkey"
+            columns: ["administration_id"]
+            isOneToOne: false
+            referencedRelation: "partner_applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "state_filings_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "state_filings_official_document_id_fkey"
+            columns: ["official_document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "state_filings_record_id_fkey"
+            columns: ["record_id"]
+            isOneToOne: false
+            referencedRelation: "records"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sync_operations: {
         Row: {
           base_revision: number

@@ -33,6 +33,7 @@ import { notifyUsers, type WaAlert } from './notify.server';
 import { STRUCTURE_CODES, isStructure, structureOffered } from './legalStructures';
 import { dossierChecks, ENTREPRENANT_CLIENT_FIELDS, EVIDENCE_FIELDS, WORKFLOW_FIELDS, evidenceError, formalizationNextAction } from './compliance';
 import { contactError } from './v5/express';
+import { atStateDesk, STATE_DESK_LOCK } from './stateDesk';
 import { CI_ONLY_MESSAGE, CI_ONLY_PROFESSIONS } from './partnerProfessions';
 import { LEASE_FIELDS, SEAT_DOC_FIELDS, SEAT_FIELDS, seatFieldsError, seatInputKey, seatPlanBlockers } from './seatPlan';
 import type { AuditItem, Business, Connector, DocumentItem, LedgerEntry, LedgerLine, RecordItem, ResourceKind, Session } from './types';
@@ -249,7 +250,9 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       q(db.from('partner_applications').select('status').eq('user_id', actor.id).maybeSingle()) as Promise<Row | null>,
       businessesFor(),
     ]);
-    return { user: actor, businesses, mode: 'development', isAdmin: Boolean(isAdmin), isPartner: partner?.status === 'APPROVED', partnerStatus: partner?.status ?? null };
+    // Un agent de l'État sans candidature partenaire ouvre l'espace partenaire, qui affiche alors le guichet.
+    const agent = partner ? null : await q(db.from('state_agents').select('id').eq('user_id', actor.id).eq('active', true).maybeSingle()) as Row | null;
+    return { user: actor, businesses, mode: 'development', isAdmin: Boolean(isAdmin), isPartner: partner?.status === 'APPROVED' || Boolean(agent), partnerStatus: partner?.status ?? (agent ? 'APPROVED' : null) };
   }
 
   /** In-app notification to the owners; with `alert`, also a WhatsApp alert for clients who enabled that module. */
@@ -648,6 +651,11 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         return shape(saved);
       }
       fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
+    }
+    if (parts[0] === 'state') {
+      // Espace des agents de l'État : accès décidé côté serveur (administration active + convention contresignée).
+      const { stateDeskApi } = await import('./stateDesk.server');
+      return stateDeskApi({ db, actor, q, fail, audit, notifyOwners, funnelEvent, sha }, method, parts, method === 'GET' ? {} : object(body));
     }
     if (parts[0] === 'admin') {
       const { data: isAdmin } = await db.rpc('has_role', { _user_id: actor.id, _role: 'admin' });
@@ -1066,6 +1074,11 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         const rows = await q(db.from('records').select('*, businesses(*)').in('status', ['IN_REVIEW', 'APPROVED', 'DEPOSIT_REPORTED', 'OFFICIAL_PROOF_RECORDED']).order('updated_at', { ascending: false }).limit(100)) as Row[];
         return rows.filter(r => scope.global || scope.countries.includes(r.businesses?.country)).filter(r => r.status === 'IN_REVIEW' || r.kind === 'formalizations' || r.data?.spotCheck === true).map(r => ({ ...toRecord(r), businessName: r.businesses?.name ?? '', business: toBusiness(r.businesses, 'OWNER') }));
       }
+      if (parts[1] === 'state-desk') {
+        // Guichet numérique : l'équipe transmet et renvoie les compléments ; elle ne valide ni ne délivre jamais.
+        const { staffStateDesk } = await import('./stateDesk.server');
+        return staffStateDesk({ db, actor, q, fail, audit, notifyOwners, funnelEvent, sha }, method, parts, method === 'GET' ? {} : object(body), assertScope, scope);
+      }
       if (parts[1] === 'cepici-status' && method === 'POST') {
         const o = object(body);
         const businessId = text(o.businessId, 'Entreprise', 40);
@@ -1135,6 +1148,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         await assertScope(businessId);
         const current = await findRecord(businessId, 'formalizations', text(o.id, 'Dossier', 40));
         const action = text(o.action, 'Étape', 40);
+        if (atStateDesk(current.status, current.data)) fail(409, 'STATE_DESK', STATE_DESK_LOCK);
         const documentId = text(o.documentId, 'Pièce source', 40);
         const doc = await q(db.from('documents').select('*').eq('id', documentId).eq('business_id', businessId).maybeSingle()) as Row | null;
         const error = evidenceError(current.status, action, o, Boolean(doc && doc.category !== 'Formalisation'), current.data['origin']);
@@ -2116,6 +2130,7 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
     const origin = current.data['origin'];
     const flow: 'CREATION' | 'CLAIM' | 'ENTREPRENANT' = origin === EXISTING_ORIGIN ? 'CLAIM' : origin === ENTREPRENANT_ORIGIN ? 'ENTREPRENANT' : 'CREATION';
     if (formalizationNextAction(current.status, origin) !== 'OFFICIAL_PROOF_RECORDED') fail(409, 'NOT_READY', 'Ce dossier n’attend pas de preuve officielle.');
+    if (atStateDesk(current.status, current.data)) fail(409, 'STATE_DESK', STATE_DESK_LOCK);
     const biz = await q(db.from('businesses').select('id, name, country').eq('id', businessId).single()) as Row;
     const doc = await q(db.from('documents').select('*').eq('id', documentId).eq('business_id', businessId).maybeSingle()) as Row | null;
     if (!doc || doc.category === 'Formalisation') fail(409, 'INVALID_EVIDENCE', 'Choisis la pièce reçue de l’autorité, pas un document préparé par Sankofa.');

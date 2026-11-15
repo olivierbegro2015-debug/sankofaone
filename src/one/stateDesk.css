@@ -1,0 +1,64 @@
+/* Guichet numérique de l'État — espace des agents, sur les jetons V5. */
+.sd { display: grid; gap: 14px; }
+.sd-card { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 6px 16px; padding: 18px 20px; background: var(--c5-paper); border: 1px solid var(--c5-line); border-radius: var(--c5-radius); box-shadow: var(--c5-shadow); position: relative; overflow: hidden; }
+.sd-card::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 5px; background: linear-gradient(180deg, var(--c5-accent), var(--c5-a2)); }
+.sd-card h3 { margin: 2px 0 4px; font-size: 1.25rem; line-height: 1.2; color: var(--c5-ink); }
+.sd-card p { margin: 0; color: var(--c5-muted); }
+.sd-badge { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; color: var(--c5-a2); background: color-mix(in oklab, var(--c5-a2) 12%, transparent); }
+.sd-eyebrow { margin: 0; font-size: .74rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--c5-a2); }
+.sd-meta { display: flex; flex-wrap: wrap; gap: 6px; }
+.sd-meta span { padding: 2px 10px; border-radius: 999px; font-size: .8rem; font-weight: 600; background: var(--c5-soft); color: var(--c5-ink); }
+.sd-note { grid-column: 1 / -1; display: flex; gap: 6px; align-items: flex-start; margin-top: 6px !important; font-size: .84rem; line-height: 1.5; }
+.sd-note svg { flex: none; margin-top: 3px; color: var(--c5-a2); }
+.sd-panel { display: grid; gap: 12px; }
+.sd-filters { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.sd-filters button { flex: none; display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border: 1px solid var(--c5-line); border-radius: 999px; background: var(--c5-paper); font-weight: 700; font-size: .88rem; color: var(--c5-muted); cursor: pointer; }
+.sd-filters button b { min-width: 22px; padding: 0 6px; border-radius: 999px; background: var(--c5-soft); color: var(--c5-ink); font-size: .78rem; text-align: center; }
+.sd-filters button.on { background: var(--c5-accent); border-color: transparent; color: var(--c5-on-accent); }
+.sd-filters .sd-refresh { margin-left: auto; padding: 8px 10px; }
+.sd-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.sd-list > li > button, .sd-list > li > div { width: 100%; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 12px 14px; text-align: left; background: var(--c5-paper); border: 1px solid var(--c5-line); border-radius: 14px; cursor: pointer; color: var(--c5-ink); }
+.sd-agents > li > div { grid-template-columns: 1fr auto; cursor: default; }
+.sd-list > li.off { opacity: .6; }
+.sd-list > li > button:hover { border-color: var(--c5-a2); }
+.sd-ref { font-family: ui-monospace, monospace; font-size: .8rem; font-weight: 700; color: var(--c5-a2); }
+.sd-main { display: grid; gap: 2px; min-width: 0; }
+.sd-main small, .sd-sub { color: var(--c5-muted); font-size: .82rem; }
+.sd-sub { margin: 2px 0 0; }
+.sd-status { flex: none; padding: 3px 10px; border-radius: 999px; font-size: .78rem; font-weight: 700; background: var(--c5-soft); color: var(--c5-ink); }
+.sd-status.s-proposed, .sd-status.s-needs_info { background: color-mix(in oklab, var(--c5-accent) 18%, transparent); }
+.sd-status.s-validated { background: color-mix(in oklab, var(--c5-a2) 18%, transparent); color: var(--c5-a2); }
+.sd-status.s-rejected { opacity: .75; }
+.sd-back { justify-self: start; display: inline-flex; align-items: center; gap: 6px; padding: 6px 0; border: 0; background: none; font-weight: 700; color: var(--c5-a2); cursor: pointer; }
+.sd-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.sd-head h3 { margin: 2px 0 0; font-size: 1.2rem; color: var(--c5-ink); }
+.sd-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.sd-box { display: grid; gap: 10px; padding: 16px; background: var(--c5-paper); border: 1px solid var(--c5-line); border-radius: 14px; }
+.sd-box h4 { display: flex; align-items: center; gap: 6px; margin: 0; font-size: .95rem; color: var(--c5-ink); }
+.sd-dl { display: grid; gap: 6px; margin: 0; }
+.sd-dl div { display: grid; grid-template-columns: minmax(110px, 40%) 1fr; gap: 8px; font-size: .86rem; }
+.sd-dl dt { color: var(--c5-muted); }
+.sd-dl dd { margin: 0; color: var(--c5-ink); overflow-wrap: anywhere; }
+.sd-docs { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.sd-docs li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; font-size: .86rem; }
+.sd-docs li span { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.sd-docs small { color: var(--c5-muted); }
+.sd-field { display: grid; gap: 4px; font-size: .86rem; font-weight: 600; color: var(--c5-ink); }
+.sd-field input, .sd-field textarea, .sd-field select { width: 100%; padding: 9px 11px; border: 1px solid var(--c5-line); border-radius: 10px; background: var(--c5-canvas); color: var(--c5-ink); font: inherit; font-weight: 400; }
+.sd-validate { display: grid; gap: 10px; }
+.sd-check { display: flex; gap: 8px; align-items: flex-start; font-size: .86rem; color: var(--c5-ink); }
+.sd-check input { margin-top: 3px; }
+.sd-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.sd-act > button { justify-self: start; }
+.sd-journal { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: .84rem; }
+.sd-journal li { display: grid; grid-template-columns: 120px 1fr; gap: 8px; color: var(--c5-ink); }
+.sd-journal time { color: var(--c5-muted); }
+.sd-ok, .sd-ko, .sd-wait-box { display: flex; gap: 6px; align-items: center; margin: 0; padding: 10px 14px; border-radius: 12px; font-size: .88rem; color: var(--c5-ink); background: var(--c5-soft); }
+.sd-ok { background: color-mix(in oklab, var(--c5-a2) 14%, transparent); }
+.sd-empty, .sd-wait { margin: 0; color: var(--c5-muted); font-size: .9rem; display: flex; gap: 6px; align-items: center; }
+@media (max-width: 720px) {
+  .sd-grid { grid-template-columns: 1fr; }
+  .sd-list > li > button { grid-template-columns: 1fr auto; }
+  .sd-ref { grid-column: 1 / -1; }
+  .sd-journal li { grid-template-columns: 1fr; gap: 0; }
+}
