@@ -5,6 +5,7 @@ import {
   PASSKEY_CHALLENGE_TTL_MS, PASSKEY_GRANT_TTL_MS, PASSKEY_LOGIN_WINDOW_MS, PASSKEY_MAX_PER_USER, PASSKEY_REGISTER_MAX_PER_USER,
   deviceLabel, isB64url, passkeyLoginAllowed, relyingParty,
 } from './passkey';
+import type { Deps } from './passkey.server';
 
 // Fingerprint / face sign-in (WebAuthn passkeys). The phone checks the fingerprint or face itself and
 // signs a single-use challenge; the server only keeps the public key. A passkey sign-in counts as the
@@ -16,16 +17,6 @@ const fail = (message: string): Fail => ({ ok: false, message });
 const sessionOf = (claims: unknown) => { const s = (claims as { session_id?: unknown } | undefined)?.session_id; return typeof s === 'string' ? s : undefined; };
 const RP_NAME = 'Sankofa One';
 
-async function deps() {
-  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
-  const { ipHash, securityEvent, secondStepMissing } = await import('./authOtp.server');
-  const { sha256Hex } = await import('./whatsapp.server');
-  const { getRequestHeader } = await import('@tanstack/react-start/server');
-  const wa = await import('@simplewebauthn/server');
-  const { isoBase64URL } = await import('@simplewebauthn/server/helpers');
-  return { db: supabaseAdmin, ipHash, securityEvent, secondStepMissing, sha256Hex, getRequestHeader, wa, isoBase64URL };
-}
-type Deps = Awaited<ReturnType<typeof deps>>;
 
 function rpOf(d: Deps) { return relyingParty(d.getRequestHeader('origin')); }
 function clientIp(d: Deps) { return d.getRequestHeader('cf-connecting-ip') ?? d.getRequestHeader('x-forwarded-for')?.split(',')[0]?.trim() ?? ''; }
@@ -49,7 +40,7 @@ const bounded = (d: unknown) => { if (JSON.stringify(d ?? null).length > 24_000)
 export const passkeyStatus = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const d = await deps();
+    const d = await (await import('./passkey.server')).passkeyDeps();
     const rp = rpOf(d);
     const { data } = await d.db.from('passkey_credentials').select('id,rp_id,label,device_type,backed_up,created_at,last_used_at')
       .eq('user_id', context.userId).eq('status', 'active').order('created_at', { ascending: true });
@@ -64,7 +55,7 @@ export const passkeyStatus = createServerFn({ method: 'POST' })
 export const passkeyRegisterOptions = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const d = await deps();
+    const d = await (await import('./passkey.server')).passkeyDeps();
     const rp = rpOf(d);
     if (!rp) return fail('La connexion par empreinte n’est pas disponible sur cette adresse.');
     const userId = context.userId; const session = sessionOf(context.claims);
@@ -97,7 +88,7 @@ export const passkeyRegisterVerify = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .inputValidator((v: unknown) => verifySchema.parse(bounded(v)))
   .handler(async ({ data, context }) => {
-    const d = await deps();
+    const d = await (await import('./passkey.server')).passkeyDeps();
     const userId = context.userId;
     const { data: rows } = await d.db.rpc('consume_passkey_challenge', { _id: data.challengeId, _purpose: 'register' });
     const ch = rows?.[0];
@@ -129,7 +120,7 @@ export const passkeyRevoke = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .inputValidator((v: unknown) => z.object({ id: z.string().uuid() }).parse(v))
   .handler(async ({ data, context }) => {
-    const d = await deps();
+    const d = await (await import('./passkey.server')).passkeyDeps();
     if (await d.secondStepMissing(d.db, context.userId, sessionOf(context.claims))) return fail('Valide d’abord ton code WhatsApp sur cette session.');
     const { data: rows, error } = await d.db.from('passkey_credentials').update({ status: 'revoked', revoked_at: new Date().toISOString() })
       .eq('id', data.id).eq('user_id', context.userId).eq('status', 'active').select('id');
@@ -141,7 +132,7 @@ export const passkeyRevoke = createServerFn({ method: 'POST' })
 /** Public: start a fingerprint/face sign-in (the phone proposes the accounts it knows). */
 export const passkeyLoginOptions = createServerFn({ method: 'POST' })
   .handler(async () => {
-    const d = await deps();
+    const d = await (await import('./passkey.server')).passkeyDeps();
     const rp = rpOf(d);
     if (!rp) return fail('La connexion par empreinte n’est pas disponible sur cette adresse.');
     const ip = clientIp(d); const iHash = ip ? await d.ipHash(ip) : null;
@@ -161,7 +152,7 @@ const LOGIN_FAILED = 'Empreinte non reconnue sur Sankofa One. Ajoute-la d’abor
 export const passkeyLoginVerify = createServerFn({ method: 'POST' })
   .inputValidator((v: unknown) => verifySchema.parse(bounded(v)))
   .handler(async ({ data }): Promise<{ ok: true; tokenHash: string; grantId: string; grant: string } | Fail> => {
-    const d = await deps();
+    const d = await (await import('./passkey.server')).passkeyDeps();
     const { data: rows } = await d.db.rpc('consume_passkey_challenge', { _id: data.challengeId, _purpose: 'login' });
     const ch = rows?.[0];
     const rp = rpOf(d);
@@ -202,7 +193,7 @@ export const passkeyClaimSession = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .inputValidator((v: unknown) => z.object({ grantId: z.string().uuid(), grant: z.string().regex(/^[A-Za-z0-9_-]{43}$/) }).parse(v))
   .handler(async ({ data, context }) => {
-    const d = await deps();
+    const d = await (await import('./passkey.server')).passkeyDeps();
     const session = sessionOf(context.claims);
     if (!session) return fail('Session inconnue.');
     const since = new Date(Date.now() - PASSKEY_GRANT_TTL_MS).toISOString();
