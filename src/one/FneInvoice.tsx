@@ -12,11 +12,11 @@ export function FneFields({ values, set, disabled }: { values: Values; set: (key
   const sel = (key: string, label: string, options: Record<string, string>) => <label className="one-r-field" htmlFor={`${id}-${key}`}><span>{L(label)}</span><select id={`${id}-${key}`} value={String(values[key] ?? '')} onChange={e => set(key, e.target.value)} disabled={disabled}><option value="">{L('Choisir…')}</option>{Object.entries(options).map(([v, t]) => <option key={v} value={v}>{L(t)}</option>)}</select></label>;
   const txt = (key: string, label: string, o: { type?: string; placeholder?: string; pattern?: string } = {}) => <label className="one-r-field" htmlFor={`${id}-${key}`}><span>{L(label)}</span><input id={`${id}-${key}`} type={o.type ?? 'text'} value={String(values[key] ?? '')} onChange={e => set(key, key === 'fneClientNcc' ? e.target.value.toUpperCase().replace(/\s/g, '') : e.target.value)} placeholder={o.placeholder} pattern={o.pattern} maxLength={80} disabled={disabled} /></label>;
   const ready = fneReadiness(values).ready;
-  return <details className="one-r-full one-fne-fields" open={!!values.fneTemplate}>
+  return <details className="one-r-full one-fne-fields" open={!!values['fneTemplate']}>
     <summary><ReceiptText size={17} /> {L('Facture électronique normalisée (FNE)')}{ready && <span className="one-fne-ok"><CheckCircle2 size={14} /> {L('Prête')}</span>}</summary>
     <div className="one-r-form-grid">
       {sel('fneTemplate', 'Type de client', FNE_TEMPLATES)}
-      {values.fneTemplate === 'B2B' && txt('fneClientNcc', 'NCC du client', { placeholder: '1234567A', pattern: '[0-9]{7}[A-Z]' })}
+      {values['fneTemplate'] === 'B2B' && txt('fneClientNcc', 'NCC du client', { placeholder: '1234567A', pattern: '[0-9]{7}[A-Z]' })}
       {sel('fnePaymentMethod', 'Moyen de paiement', FNE_PAYMENT_METHODS)}
       {sel('fneVatType', 'Type de TVA', FNE_VAT_TYPES)}
       {txt('fnePointOfSale', 'Point de vente', { placeholder: L('Ex. Boutique Cocody') })}
@@ -32,7 +32,7 @@ export function FneFields({ values, set, disabled }: { values: Values; set: (key
 export function FneCard({ item, businessName }: { item: RecordItem; businessName: string }) {
   const data = item.data as Values;
   const { ready, checks } = fneReadiness(data);
-  const reference = String(data.reference ?? item.id);
+  const reference = String(data['reference'] ?? item.id);
   const download = () => {
     const body = JSON.stringify({ format: 'DGI FNE — POST /external/invoices/sign', source: FNE_SOURCE.apiGuide, preparedBy: 'Sankofa One', business: businessName, invoice: toFnePayload(data, reference) }, null, 2);
     const url = URL.createObjectURL(new Blob([body], { type: 'application/json;charset=utf-8' }));
