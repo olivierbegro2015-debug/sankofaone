@@ -1,12 +1,12 @@
 // Back-office (administrateurs globaux) : grilles de frais proposées par les guichets des agences PME (GUDE-PME…),
 // validation ou refus avec motif, et règlement de la part payée par l'agence. Rules: src/one/desk/tariff.ts.
 import { useCallback, useEffect, useState } from 'react';
-import { Building2, Check, FlaskConical, LoaderCircle, Wallet } from 'lucide-react';
+import { Building2, Check, FlaskConical, LoaderCircle, Share2, Wallet } from 'lucide-react';
 import { request } from './api';
 import { countryName } from './countries';
 import { fcfa } from './money';
 import { FEE_LABELS, payModeLabel, settlementRefError, tariffTotals } from './desk/tariff';
-import type { TariffItem } from './desk/types';
+import type { SharingAgreement, TariffItem } from './desk/types';
 
 type Proposal = TariffItem & { applicationId: string; organization: string; country: string };
 type Settlement = { applicationId: string; organization: string; country: string; due: number; dueCount: number; paid: number };
@@ -34,6 +34,7 @@ export function AdminAgencyDesks() {
     {pending.length === 0 ? <p className="pv-note">Aucune proposition en attente.</p> : <ul className="pv-list">{pending.map(t => <Decide key={t.id} t={t} onDone={m => { setDone(m); setError(''); void load(); }} onError={setError} />)}</ul>}
     <h3>Grilles appliquées · {approved.length}</h3>
     {approved.length === 0 ? <p className="pv-note">Aucune grille validée : les guichets appliquent le tarif public.</p> : <ul className="pv-list">{approved.map(t => <li key={t.id} className="pv-item"><Summary t={t} /></li>)}</ul>}
+    <AdminSharing />
     <h3><Building2 size={16} /> Part payée par les agences</h3>
     {data.settlements.length === 0 ? <p className="pv-note">Aucun frais à la charge d’une agence pour le moment.</p> : <ul className="pv-list">{data.settlements.map(s => <Settle key={s.applicationId} s={s} onDone={m => { setDone(m); setError(''); void load(); }} onError={setError} />)}</ul>}
   </div>;
@@ -75,5 +76,50 @@ function Settle({ s, onDone, onError }: { s: Settlement; onDone: (m: string) => 
   return <li className="pv-item" style={{ display: 'grid', gap: 8 }}>
     <span><strong>{s.organization}</strong> · {countryName(s.country)} · à régler : {fcfa(s.due)} ({s.dueCount} frais) · déjà réglé : {fcfa(s.paid)}</span>
     {s.dueCount > 0 && <span style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><input className="c5-input" placeholder="Référence du virement ou de la facture" maxLength={80} value={ref} onChange={e => setRef(e.target.value)} aria-label="Référence du règlement" /><button type="button" className="c5-btn small" disabled={busy} onClick={() => void settle()}>Marquer comme réglé</button></span>}
+  </li>;
+}
+
+type AdminAgreement = SharingAgreement & { organization: string; country: string; campaignName: string };
+/** Data-sharing agreements proposed by the desks: validate or refuse with a note, stop one in force. */
+function AdminSharing() {
+  const [items, setItems] = useState<AdminAgreement[] | null>(null);
+  const [error, setError] = useState('');
+  const [done, setDone] = useState('');
+  const load = useCallback(() => request<AdminAgreement[]>('/v2/admin/desk-sharing', { fresh: true }).then(setItems).catch(e => { setItems([]); setError(msg(e)); }), []);
+  useEffect(() => { void load(); }, [load]);
+  if (!items) return null;
+  const pending = items.filter(a => a.status === 'PROPOSED'), current = items.filter(a => a.status !== 'PROPOSED');
+  const ok = (m: string) => { setDone(m); setError(''); void load(); };
+  return <>
+    <h3><Share2 size={16} /> Accords de partage de données à valider · {pending.length}</h3>
+    {error && <p role="alert" className="pv-error">{error}</p>}
+    {done && <p role="status" className="pv-note"><Check size={14} /> {done}</p>}
+    <p className="pv-note">Par défaut, seuls des chiffres globaux partent. Par personne : seulement pour celles qui ont dit oui à cet accord. Le téléphone, les numéros de pièce et les documents ne partent jamais.</p>
+    {pending.length === 0 ? <p className="pv-note">Aucun accord en attente.</p> : <ul className="pv-list">{pending.map(a => <SharingDecide key={a.id} a={a} onDone={ok} onError={setError} />)}</ul>}
+    {current.length > 0 && <><h3>Accords validés · {current.length}</h3><ul className="pv-list">{current.map(a => <SharingDecide key={a.id} a={a} onDone={ok} onError={setError} />)}</ul></>}
+  </>;
+}
+
+function SharingDecide({ a, onDone, onError }: { a: AdminAgreement; onDone: (m: string) => void; onError: (m: string) => void }) {
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function send(path: string, body: Record<string, unknown>, done: string) {
+    if (note.trim().length < 3) { onError(a.status === 'PROPOSED' ? 'Écris le motif de ta décision.' : 'Écris pourquoi l’accord est arrêté.'); return; }
+    setBusy(true);
+    try { await request(`/v2/admin/desk-sharing/${a.id}/${path}`, { method: 'POST', body: JSON.stringify(body) }); setNote(''); onDone(done); }
+    catch (e) { onError(msg(e)); } finally { setBusy(false); }
+  }
+  return <li className="pv-item" style={{ display: 'grid', gap: 8 }}>
+    <span><strong>{a.organization}</strong> · {countryName(a.country)} · campagne « {a.campaignName} » → <strong>{a.recipientName}</strong> ({a.recipientKindLabel}) · {a.stateLabel}
+      <br />Pour : {a.purposeLabel} · {a.levelLabel}{a.fieldLabels.length ? ` : ${a.fieldLabels.join(', ')}` : ''}
+      <br />Du {day(a.startsOn)} au {day(a.endsOn)} · convention {a.reference}{a.yes !== null ? ` · ${a.yes} oui` : ''} · {a.exports} fichier(s) remis
+      {a.note ? <><br />Note : {a.note}</> : null}{a.decisionNote ? <><br />Décision : {a.decisionNote}</> : null}{a.revokeReason ? <><br />Arrêté : {a.revokeReason}</> : null}</span>
+    {(a.status === 'PROPOSED' || a.status === 'APPROVED') && <>
+      <input className="c5-input" placeholder={a.status === 'PROPOSED' ? 'Motif de ta décision' : 'Raison de l’arrêt'} maxLength={1000} value={note} onChange={e => setNote(e.target.value)} aria-label={a.status === 'PROPOSED' ? 'Motif de la décision' : 'Raison de l’arrêt'} />
+      <span style={{ display: 'flex', gap: 8 }}>
+        {a.status === 'PROPOSED' && <><button type="button" className="c5-btn small" disabled={busy} onClick={() => void send('decide', { decision: 'APPROVED', note: note.trim() }, 'Accord validé.')}>Valider</button><button type="button" className="c5-btn secondary small" disabled={busy} onClick={() => void send('decide', { decision: 'REJECTED', note: note.trim() }, 'Accord refusé.')}>Refuser</button></>}
+        {a.status === 'APPROVED' && <button type="button" className="c5-btn secondary small" disabled={busy} onClick={() => void send('revoke', { reason: note.trim() }, 'Accord arrêté : plus rien n’est partagé.')}>Arrêter l’accord</button>}
+      </span>
+    </>}
   </li>;
 }

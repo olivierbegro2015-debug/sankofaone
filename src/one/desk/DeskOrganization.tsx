@@ -6,6 +6,7 @@ import { L } from '../appI18n';
 import { C5Head } from '../v5/Shell';
 import { campaignDetailsError, unitError, type UnitKind } from './roles';
 import { day, errorText, type AidUsage, type DeskProfile, type UnitRow } from './types';
+import { CampaignSharingPanel } from './DeskSharing';
 import { AidPolicyFields, CampaignAidPanel, aidFromForm, emptyAid, type AidForm } from './DeskAid';
 
 const KIND_LABEL: Record<UnitKind, string> = { REGION: 'Région', SITE: 'Site ou antenne', TEAM: 'Équipe', CAMPAIGN: 'Campagne', COHORT: 'Groupe de bénéficiaires' };
@@ -83,6 +84,7 @@ export function DeskOrganization({ profile, units, onChanged }: { profile: DeskP
     <List title="Équipes" icon={Users} rows={teams} />
     <List title="Campagnes" icon={Flag} rows={campaigns} />
     {canSeeAid && <CampaignAidPanel campaigns={campaigns} usage={usage} canEdit={canCampaigns} onChanged={async () => { await onChanged(); await loadUsage(); }} />}
+    {(profile.actions.includes('sharing.manage') || profile.actions.includes('stats.view')) && <CampaignSharingPanel campaigns={campaigns} />}
     {(cohorts.length > 0 || campaigns.length > 0) && <List title="Groupes de bénéficiaires" icon={UsersRound} rows={cohorts} />}
   </>;
 }

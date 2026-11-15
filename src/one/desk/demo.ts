@@ -4,17 +4,34 @@
 import { ApiRequestError } from '../api';
 import { L } from '../appI18n';
 import '../v5/digitalTerms';
-import { FLOW, flowActionAllowed, isLate, type FlowAction, type FlowStatus } from './flow';
+import { FLOW, flowLabel, flowActionAllowed, isLate, type FlowAction, type FlowStatus } from './flow';
 import { deskActions, deskCan, ROLE_LABELS, type InstitutionRole } from './roles';
-import { orientationFor, proposeSituation, PATH_LABELS, type OrientationPath, type Situation } from './census';
+import { orientationFor, proposeSituation, PATH_LABELS, SECTORS, type OrientationPath, type Situation } from './census';
 import { followupPlan, riskAlerts } from './followup';
 import { deskIndicators, indicatorRows, type StatRow } from './stats';
 import { chargesFor, defaultTariff, tariffTotals } from './tariff';
 import { AID_STATE_LABEL, AID_VERSION, aidCoverage, applyAid, conditionCheck, type AidAction, type AidPolicy } from './aid';
-import type { AidView } from './types';
+import type { AidView, SharingAgreement, SharingList, SharingView } from './types';
+import { LEVEL_LABEL, NEVER_SHARED, PURPOSE_LABEL, RECIPIENT_KIND_LABEL, SHARE_FIELD_LABEL, STATE_LABEL, agreementState, aggregateTable, consentText, individualTable, type AgreementStatus, type Level, type Purpose, type RecipientKind, type ShareField } from './sharing';
 
 const DEMO_AID: AidPolicy = { mode: 'PERCENT', percent: 50, places: 200, budget: 2_000_000, funder: 'Programme d’appui (exemple)', conditions: ['TERRITORY', 'NOT_REGISTERED', 'SMALL_REVENUE'], revenueCap: 10_000_000 };
 const DEMO_AID_USED = { places: 3, budget: 30_000 };
+/** Example data-sharing agreements of the example campaign (one per level, one awaiting validation). */
+function demoAgreement(id: string, recipientName: string, kind: RecipientKind, purpose: Purpose, level: Level, fields: ShareField[], status: AgreementStatus, yes: number | null, exports: number): SharingAgreement {
+  const startsOn = new Date(Date.now() - 20 * 86_400_000).toISOString().slice(0, 10), endsOn = new Date(Date.now() + 345 * 86_400_000).toISOString().slice(0, 10);
+  const state = agreementState({ status, startsOn, endsOn });
+  return { id, campaignId: 'demo-c-adjame', recipientName, recipientKind: kind, recipientKindLabel: RECIPIENT_KIND_LABEL[kind], purpose, purposeLabel: PURPOSE_LABEL[purpose], level, levelLabel: LEVEL_LABEL[level], fields, fieldLabels: fields.map(f => SHARE_FIELD_LABEL[f]), startsOn, endsOn, reference: `CONV-TEST-${id.slice(-1)}`, note: null, status, state, stateLabel: STATE_LABEL[state], proposedAt: new Date(Date.now() - 25 * 86_400_000).toISOString(), decidedAt: status === 'APPROVED' ? new Date(Date.now() - 21 * 86_400_000).toISOString() : null, decisionNote: status === 'APPROVED' ? 'Convention vérifiée (exemple)' : null, revokedAt: null, revokeReason: null, yes, exports };
+}
+const DEMO_AGREEMENTS: SharingAgreement[] = [
+  demoAgreement('demo-share-1', 'Programme d’appui (exemple)', 'PROGRAMME', 'FOLLOWUP', 'AGGREGATE', [], 'APPROVED', null, 2),
+  demoAgreement('demo-share-2', 'Banque partenaire (exemple)', 'FUNDER', 'FUNDING', 'INDIVIDUAL', ['NAME', 'ACTIVITY', 'STEP'], 'APPROVED', 1, 1),
+  demoAgreement('demo-share-3', 'Fonds régional (exemple)', 'FUNDER', 'EVALUATION', 'INDIVIDUAL', ['PLACE', 'AID'], 'PROPOSED', 0, 0),
+];
+function demoSharing(n: number): SharingView {
+  const a = DEMO_AGREEMENTS[1]!;
+  const granted = n % 2 === 0;
+  return { neverShared: NEVER_SHARED, items: [{ id: a.id, recipientName: a.recipientName, purposeLabel: a.purposeLabel, fieldLabels: a.fieldLabels, endsOn: a.endsOn, state: a.state, stateLabel: a.stateLabel, text: consentText({ recipientName: a.recipientName, purpose: a.purpose as Purpose, fields: a.fields, endsOn: a.endsOn }, 'GUDE-PME (exemple)'), granted, at: granted ? new Date(Date.now() - 3 * 86_400_000).toISOString() : null, can: { grant: !granted && deskCan(demoRole, 'sharing.consent'), withdraw: granted && deskCan(demoRole, 'sharing.consent') } }] };
+}
 import type { CensusDetail, CensusItem, CensusPage, Charge, DeskProfile, MemberRow, ReviewView, StatsView, TariffsView, UnitRow } from './types';
 
 export const DEMO_ROLES: InstitutionRole[] = ['NATIONAL_ADMIN', 'INTAKE_AGENT', 'LEGAL_REVIEWER', 'FINANCE_OFFICER', 'AUDITOR'];
@@ -120,6 +137,7 @@ export function demoDesk(role: InstitutionRole, now = Date.now()) {
       milestones, blockers, country: 'CI',
       dossier: opened ? { id: `demo-dossier-${s.n}`, businessId: `demo-biz-${s.n}`, recordId: `demo-rec-${s.n}`, recordStatus, signedScanAt: order(status) >= order('PRET_A_DEPOT') ? milestones['ACTES_A_SIGNER'] ?? null : null, claimedAt: status === 'ACCOMPAGNEMENT_ACTIF' ? iso(statusAt - DAY) : null, handoverExpiresAt: null, reviewNote: null, reviewType: null } : null,
       charges, followup,
+      sharing: s.campaign ? demoSharing(s.n) : null,
       aid: s.campaign ? demoAid(opened ? 'VALIDATED' : order(s.status) >= order('DIAGNOSTIC') ? 'PROPOSED' : 'NONE', opened, agent, aidCovered, mine, iso(created)) : null,
       can: { holder, supervise: deskCan(role, 'dossier.assign'), review: deskCan(role, 'legal.review') && status === 'CONTROLE_JURIDIQUE' && !mine, pay: deskCan(role, 'payment.record'), actions },
       events: [
@@ -184,6 +202,16 @@ export function demoDeskRoute(role: InstitutionRole) {
     if (p === '/v2/desk/members') return Promise.resolve(data.members);
     if (p === '/v2/desk/stats') return Promise.resolve(data.stats);
     if (p === '/v2/desk/tariffs') return Promise.resolve(data.tariffs);
+    if (p === '/v2/desk/sharing') return Promise.resolve({ canManage: deskCan(role, 'sharing.manage'), neverShared: NEVER_SHARED, items: DEMO_AGREEMENTS } satisfies SharingList);
+    if (p.startsWith('/v2/desk/sharing/') && p.endsWith('/export')) {
+      const a = DEMO_AGREEMENTS.find(x => p === `/v2/desk/sharing/${x.id}/export`);
+      if (!a || a.state !== 'ACTIVE') return refuse('Accord pas en cours : rien n’est partagé.');
+      const rows = data.visible.filter(d => d.campaignId === 'demo-c-adjame').map(d => ({ id: d.id, reference: d.reference, firstName: d.name.split(' ')[0] ?? '', lastName: d.name.split(' ').slice(1).join(' '), commune: d.commune, city: d.city, sector: d.sector, trade: d.trade, step: d.status, aid: 0 }));
+      const label = { step: flowLabel, sector: (id: string) => SECTORS.find(x => x.id === id)?.label ?? id };
+      if (a.level === 'INDIVIDUAL') { const consented = new Set(rows.filter(r => Number(r.id.split('-').pop()) % 2 === 0).map(r => r.id)); const t = individualTable(rows, a.fields, consented, label); return Promise.resolve({ name: 'partage-mode-test-par-personne.csv', csv: csv([['MODE TEST — données d’exemple'], t.header, ...t.lines]), rows: t.lines.length }); }
+      const t = aggregateTable(rows, label);
+      return Promise.resolve({ name: 'partage-mode-test-chiffres.csv', csv: csv([['MODE TEST — données d’exemple', '', ''], ['Indicateur', 'Détail', 'Nombre'], ...t]), rows: t.length });
+    }
     if (p === '/v2/desk/aid') return Promise.resolve([{ campaignId: 'demo-c-adjame', ...DEMO_AID_USED }]);
     if (p === '/v2/desk/agents') return Promise.resolve(data.agents);
     if (p === '/v2/desk/agents/events') return Promise.resolve((body as { page?: unknown } | undefined)?.page !== undefined ? { page: 1, pageSize: 50, total: data.agentEvents.length, items: data.agentEvents } : data.agentEvents);
