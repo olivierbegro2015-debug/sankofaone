@@ -89,10 +89,12 @@ export function makeEngineContext(db: SupabaseClient<any>, actor: Actor) {
     // Un agent de l'État sans candidature partenaire ouvre l'espace partenaire, qui affiche alors le guichet.
     const agent = partner ? null : await q(db.from('state_agents').select('id').eq('user_id', actor.id).eq('active', true).maybeSingle()) as Row | null;
     const desk = await deskRoleOf();
+    // Lot B : second relecteur désigné (espace « Relecture » limité).
+    const reviewer = await (await import('./regulatoryRules.server')).reviewerOf(db, actor.id).catch(() => null);
     // Only an account with no company, no partner file and no other role can be invited as a desk agent.
     const deskInvite = !desk && !partner && !agent && !isAdmin && businesses.length === 0
       ? await (await import('./agencyDesk.server')).pendingDeskInvite(deskCtx()) : null;
-    return { user: actor, businesses, mode: 'development', isAdmin: Boolean(isAdmin), isPartner: partner?.status === 'APPROVED' || Boolean(agent) || Boolean(desk), partnerStatus: partner?.status ?? (agent || desk ? 'APPROVED' : null), desk, deskInvite };
+    return { user: actor, businesses, mode: 'development', isAdmin: Boolean(isAdmin), isPartner: partner?.status === 'APPROVED' || Boolean(agent) || Boolean(desk), partnerStatus: partner?.status ?? (agent || desk ? 'APPROVED' : null), desk, deskInvite, reviewer: reviewer ? { countries: reviewer.countries, rights: reviewer.rights } : null };
   }
 
   /** In-app notification to the owners; with `alert`, also a WhatsApp alert for clients who enabled that module. */
