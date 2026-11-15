@@ -634,22 +634,43 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         }
         fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
       }
-      if (parts[1] === 'apply' && method === 'POST') {
-        const b = body as Record<string, unknown>;
+      // Same checks for a real application and for the test run (the test run never writes anything).
+      const applicationFields = (input: unknown) => {
+        const b = object(input);
         const profession = String(b.profession ?? '');
         if (!PROFESSIONS.includes(profession)) fail(400, 'INVALID_INPUT', 'Profession non prise en charge.');
         const country = String(b.country ?? '').toUpperCase();
         if (!countryPack(country)) fail(400, 'INVALID_INPUT', 'Pays invalide.');
         if (CI_ONLY_PROFESSIONS.includes(profession) && country !== 'CI') fail(400, 'INVALID_INPUT', CI_ONLY_MESSAGE);
         if (NOT_CI_PROFESSIONS.includes(profession) && country === 'CI') fail(400, 'INVALID_INPUT', NOT_CI_MESSAGE);
+        return { profession, country, organization: text(b.organization, 'Cabinet ou entreprise', 160), registration_number: text(b.registrationNumber, 'Numéro d’inscription ou d’agrément', 80), phone: text(b.phone, 'Téléphone', 30), message: b.message ? text(b.message, 'Message', 1000, false) : null };
+      };
+      if (parts[1] === 'apply' && method === 'POST') {
+        const fields = applicationFields(body);
         const existing = await q(db.from('partner_applications').select('status').eq('user_id', actor.id).maybeSingle()) as Row | null;
         if (existing?.status === 'APPROVED') fail(409, 'ALREADY_APPROVED', 'Ton accès partenaire est déjà actif.');
-        const row = { user_id: actor.id, profession, country, organization: text(b.organization, 'Cabinet ou entreprise', 160), registration_number: text(b.registrationNumber, 'Numéro d’inscription ou d’agrément', 80), phone: text(b.phone, 'Téléphone', 30), message: b.message ? text(b.message, 'Message', 1000, false) : null, status: 'PENDING', review_note: null, reviewed_by: null, reviewed_at: null, updated_at: now() };
+        const row = { user_id: actor.id, ...fields, status: 'PENDING', review_note: null, reviewed_by: null, reviewed_at: null, updated_at: now() };
         const saved = await q(db.from('partner_applications').upsert(row, { onConflict: 'user_id' }).select('*').single()) as Row;
         // The partnership agreement is produced right away; the partner space retries if this step fails.
         try { const { ensureContract } = await import('./partnerContract.server'); await ensureContract(db, saved, actor); }
         catch (e) { console.error('partner contract', (e as Error).message); }
         return shape(saved);
+      }
+      if (parts[1] === 'apply-test' && method === 'POST') {
+        // Test mode (Legalis Africa team only): runs every check of a real application and builds the agreement
+        // in memory, marked « MODE TEST », without saving an application, a file, a notification or an audit row.
+        const { data: isAdmin } = await db.rpc('has_role', { _user_id: actor.id, _role: 'admin' });
+        if (!isAdmin) fail(403, 'FORBIDDEN', 'Le mode test est réservé à l’équipe Legalis Africa.');
+        const fields = applicationFields(body);
+        const PC = await import('./partnerContract.server');
+        const contract = PC.contractFor({ id: 'test', user_id: actor.id, status: 'PENDING', ...fields }, actor);
+        const pdf = await PC.markAsTest(await PC.renderContractPdf(contract, new Date()));
+        return {
+          saved: false,
+          application: { profession: fields.profession, organization: fields.organization, country: fields.country, registrationNumber: fields.registration_number, phone: fields.phone, message: fields.message, status: 'PENDING' },
+          contract: { title: contract.title, lang: contract.lang, basis: contract.basis, refs: contract.refs, version: contract.version },
+          file: { contentBase64: b64encode(pdf), mimeType: 'application/pdf', name: `TEST - ${contract.title} - ${fields.organization}.pdf` },
+        };
       }
       fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
     }

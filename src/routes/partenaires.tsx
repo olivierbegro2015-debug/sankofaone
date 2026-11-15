@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
-import { AlertTriangle, BadgeCheck, Banknote, Briefcase, Plane, Users, Calculator, Check, CheckCircle2, Clock3, FileSignature, Gavel, Landmark, Mail, MessageCircle, Scale, ShieldCheck, Store, XCircle } from 'lucide-react';
+import { AlertTriangle, BadgeCheck, Download, FlaskConical, Banknote, Briefcase, Plane, Users, Calculator, Check, CheckCircle2, Clock3, FileSignature, Gavel, Landmark, Mail, MessageCircle, Scale, ShieldCheck, Store, XCircle } from 'lucide-react';
 import { COMPANY } from '@/one/legal';
 import { countryName } from '@/one/countries';
 import { request } from '@/one/api';
@@ -54,7 +54,10 @@ const BENEFITS = [
   'Une visibilité auprès des entrepreneurs de 54 pays africains',
 ];
 
-const PRESET_KEY = 'sankofa.partnerProfession';
+// Former storage key of the preset profession: removed so an old choice can no longer hijack « Devenir partenaire ».
+const LEGACY_PRESET_KEY = 'sankofa.partnerProfession';
+
+type TestRun = { saved: false; contract: { title: string; lang: string; basis: string; version: string }; file: { contentBase64: string; mimeType: string; name: string } };
 
 type Application = (PartnerDraft & { message: string | null; status: 'PENDING' | 'APPROVED' | 'REJECTED'; reviewNote: string | null }) | null;
 
@@ -67,13 +70,18 @@ function Partners() {
   const [certified, setCertified] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
-  useEffect(() => { setD(x => x.organization ? x : { ...x, country }); }, [country]);
+  useEffect(() => { setD(x => x.organization || x.profession === 'gude_pme' ? x : { ...x, country }); }, [country]);
   // « Proposer une convention » from /guichet-numerique opens the flow with the profession already chosen.
-  // The choice survives the account creation round trip (e-mail confirmation may open a new tab).
+  // The choice comes only from the address; it survives sign-up through the ?next= return address.
   const [preset, setPreset] = useState('');
+  // Test mode (?test=1, Legalis Africa team only, checked by the server): same steps, nothing is saved.
+  const [testMode, setTestMode] = useState(false);
+  const [testRun, setTestRun] = useState<TestRun | null>(null);
   useEffect(() => {
-    let p = new URLSearchParams(window.location.search).get('profession');
-    try { if (p && PROFESSION_LABELS[p]) localStorage.setItem(PRESET_KEY, p); else p = localStorage.getItem(PRESET_KEY); } catch { /* storage unavailable */ }
+    const qs = new URLSearchParams(window.location.search);
+    setTestMode(qs.get('test') === '1');
+    const p = qs.get('profession');
+    try { localStorage.removeItem(LEGACY_PRESET_KEY); } catch { /* storage unavailable */ }
     if (p && PROFESSION_LABELS[p]) { const v = p; setPreset(v); setD(x => x.profession ? x : { ...x, profession: v, country: v === 'gude_pme' ? 'CI' : x.country }); }
   }, []);
   useEffect(() => {
@@ -81,17 +89,36 @@ function Partners() {
     clearRememberedNext();
     // An agency arriving from its country's digital desk skips the profession choice.
     const first = () => (d.profession && preset === d.profession ? 2 : 1);
-    request<Application>('/v2/partner/me').then(a => { setApp(a); setStep(a ? 4 : first()); if (a) { try { localStorage.removeItem(PRESET_KEY); } catch { /* ignore */ } } }).catch(() => { setApp(null); setStep(first()); });
-  }, [signedIn, preset]);
+    // In test mode an existing application is ignored and never touched.
+    if (testMode) { setApp(null); setStep(first()); return; }
+    // A slower earlier answer must not overwrite a later state (e.g. the test mode read from the address).
+    let live = true;
+    request<Application>('/v2/partner/me').then(a => { if (!live) return; setApp(a); setStep(a ? 4 : first()); }).catch(() => { if (!live) return; setApp(null); setStep(first()); });
+    return () => { live = false; };
+  }, [signedIn, preset, testMode]);
   const set = (k: keyof PartnerDraft) => (e: { target: { value: string } }) => setD(x => ({ ...x, [k]: e.target.value }));
   const next = (kind: 'profession' | 'cabinet') => { const e = partnerDraftErrors(d, kind); setErrors(e); if (!e.length) setStep(s => s + 1); };
   async function send() {
     const e = partnerDraftErrors(d, 'envoi', certified); setErrors(e); if (e.length) return;
     setBusy(true);
-    try { setApp(await request<Application>('/v2/partner/apply', { method: 'POST', body: JSON.stringify(d) })); setStep(4); try { localStorage.removeItem(PRESET_KEY); } catch { /* ignore */ } window.location.assign('/?espace=1#partner'); }
+    if (testMode) {
+      try { setTestRun(await request<TestRun>('/v2/partner/apply-test', { method: 'POST', body: JSON.stringify(d) })); setStep(4); }
+      catch (err) { setErrors([err instanceof Error ? err.message : 'Test impossible.']); }
+      finally { setBusy(false); }
+      return;
+    }
+    try { setApp(await request<Application>('/v2/partner/apply', { method: 'POST', body: JSON.stringify(d) })); setStep(4); window.location.assign('/?espace=1#partner'); }
     catch (err) { setErrors([err instanceof Error ? err.message : 'Envoi impossible.']); }
     finally { setBusy(false); }
   }
+  function downloadTest() {
+    if (!testRun) return;
+    const bin = atob(testRun.file.contentBase64); const bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const url = URL.createObjectURL(new Blob([bytes], { type: testRun.file.mimeType })); const a = document.createElement('a'); a.href = url; a.download = testRun.file.name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+  function restartTest() { setTestRun(null); setCertified(false); setErrors([]); setD(x => ({ ...x, organization: '', registrationNumber: '', phone: '', message: '' })); setStep(preset && preset === d.profession ? 2 : 1); }
+  // Return address after sign-up or sign-in, keeping the agency choice (and the test mode is never carried over).
+  const back = encodeURIComponent(preset ? `/partenaires?profession=${preset}&pays=${(preset === 'gude_pme' ? 'CI' : country).toLowerCase()}` : '/partenaires');
   const mail = `mailto:${COMPANY.email}?subject=${encodeURIComponent('Candidature partenaire Sankofa One')}`;
 
   // An agency arriving from its country's digital desk gets a short, focused page.
@@ -120,11 +147,12 @@ function Partners() {
       })}</ol>
 
       <div className="c5-panel c5-express-card pg-flow">
+        {testMode && <p className="pg-test" role="status"><FlaskConical size={18} aria-hidden /><span><strong>{L('Mode test')}</strong> · {L('Rien n’est enregistré : aucune candidature, aucune convention, aucun message.')}</span></p>}
         {signedIn === undefined || (signedIn && app === undefined) ? <p className="c5-note">{L('Chargement…')}</p>
 
         : step === 0 ? <>
           <p className="c5-note">{L('Ton accès partenaire est rattaché à ton compte personnel Sankofa One. Crée-le ou connecte-toi : tu reviens ensuite directement ici.')}</p>
-          <div className="c5-actions"><a className="c5-btn" href="/?mode=signup&next=/partenaires#acces">{L('Créer mon compte partenaire')} →</a><a className="c5-btn secondary" href="/?mode=signin&next=/partenaires#acces">{L('J’ai déjà un compte')}</a></div>
+          <div className="c5-actions"><a className="c5-btn" href={`/?mode=signup&next=${back}#acces`}>{L('Créer mon compte partenaire')} →</a><a className="c5-btn secondary" href={`/?mode=signin&next=${back}#acces`}>{L('J’ai déjà un compte')}</a></div>
         </>
 
         : step === 1 ? <>
@@ -157,7 +185,18 @@ function Partners() {
           </dl>
           <label className="c5-check"><input type="checkbox" checked={certified} onChange={e => setCertified(e.target.checked)} /><span>{L('Je certifie l’exactitude de ces informations et j’accepte que Legalis Africa vérifie mon inscription à l’ordre ou mon agrément avant toute activation.')}</span></label>
           <Errors list={errors} />
-          <div className="c5-actions"><button className="c5-btn" disabled={busy} onClick={() => void send()}>{busy ? L('Envoi…') : L('Envoyer ma candidature')} →</button><button className="c5-btn secondary" onClick={() => setStep(2)}>{L('Retour')}</button></div>
+          <div className="c5-actions"><button className="c5-btn" disabled={busy} onClick={() => void send()}>{busy ? L('Envoi…') : testMode ? L('Tester l’envoi') : L('Envoyer ma candidature')} →</button><button className="c5-btn secondary" onClick={() => setStep(2)}>{L('Retour')}</button></div>
+        </>
+
+        : testRun ? <>
+          <p className="pg-check ok" style={{ fontSize: 16, fontWeight: 800 }}><BadgeCheck size={22} />{L('Test réussi : la candidature serait acceptée')}</p>
+          <ul className="pg-list">
+            <li className="pg-check ok"><Check size={16} />{L('Toutes les vérifications du serveur passent')}</li>
+            <li className="pg-check ok"><Check size={16} />{L('La convention est produite')} · {testRun.contract.title}</li>
+            <li className="pg-check ok"><Check size={16} />{L('Rien n’a été enregistré')}</li>
+          </ul>
+          <p className="c5-note">{L('Pour une vraie agence, la suite est : signature de la convention, vérification par Legalis Africa, puis « Mes entrepreneurs ».')}</p>
+          <div className="c5-actions"><button className="c5-btn" onClick={downloadTest}><Download size={18} />{L('Voir la convention de test')}</button><button className="c5-btn secondary" onClick={restartTest}>{L('Refaire le test')}</button></div>
         </>
 
         : app ? <>

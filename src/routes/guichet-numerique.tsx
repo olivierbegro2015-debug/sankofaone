@@ -47,7 +47,7 @@ function DigitalDeskPage() {
   const ci = country === 'CI';
   const desk = digitalDesk(country);
   const structures = deskStructures(country);
-  const join = `/partenaires?profession=${deskAgency(country)}`;
+  const join = `/partenaires?profession=${deskAgency(country)}&pays=${country.toLowerCase()}`;
   const page = `/pays/${country.toLowerCase()}`;
   return <PublicShell active="digital">
     <section className="pg-hero">
@@ -57,7 +57,6 @@ function DigitalDeskPage() {
       <p>{L(ci ? 'Le GUDE-PME utilise Sankofa One pour formaliser ou préformaliser les entrepreneurs du secteur informel.' : 'Les agences de formalisation et de développement des PME utilisent Sankofa One pour formaliser ou préformaliser les entrepreneurs du secteur informel.')}</p>
       <div className="v31-hero-actions">
         <a className="v31-cta" href={join}>{L(ci ? 'Le GUDE-PME ouvre son espace' : 'Mon agence ouvre son espace')} <ArrowRight size={18} /></a>
-        <a className="v31-cta secondary" href={page}>{L('Je crée mon entreprise')} <ArrowRight size={18} /></a>
       </div>
     </section>
 

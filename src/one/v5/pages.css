@@ -209,3 +209,5 @@ aside .c5-link.active:hover { background: var(--c5-cta); }
 .pg-list-no li svg { color: var(--c5-muted); }
 
 .c5-linkbtn { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--c5-accent); text-decoration: underline; cursor: pointer; }
+.pg-test { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 14px; padding: 10px 12px; border: 2px dashed var(--c5-gold); border-radius: 12px; font-size: 14px; color: var(--c5-ink); }
+.pg-test svg { flex: none; margin-top: 1px; color: var(--c5-accent); }
