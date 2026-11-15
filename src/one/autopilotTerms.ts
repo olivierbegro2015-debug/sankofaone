@@ -1,0 +1,25 @@
+// Translations for « Mes tâches » (en, pt, es, ar).
+import { addTranslations } from './appI18n';
+addTranslations({
+  'Mes tâches': ['My tasks', 'As minhas tarefas', 'Mis tareas', 'مهامي'],
+  'Mes autres tâches': ['My other tasks', 'As minhas outras tarefas', 'Mis otras tareas', 'مهامي الأخرى'],
+  'C’est fait': ['Done', 'Feito', 'Hecho', 'تم'],
+  'Plus tard': ['Later', 'Mais tarde', 'Más tarde', 'لاحقًا'],
+  'Pour le': ['Due', 'Para', 'Para el', 'قبل'],
+  'Source': ['Source', 'Fonte', 'Fuente', 'المصدر'],
+  'À faire par toi': ['For you to do', 'Para fazeres tu', 'Lo haces tú', 'عليك القيام به'],
+  'Legalis Africa s’en occupe': ['Legalis Africa is handling it', 'A Legalis Africa trata disso', 'Legalis Africa se encarga', 'Legalis Africa تتولى ذلك'],
+  'Date estimée, à confirmer : ce n’est pas un avis officiel.': ['Estimated date, to be confirmed: this is not an official notice.', 'Data estimada, a confirmar: não é um aviso oficial.', 'Fecha estimada, por confirmar: no es un aviso oficial.', 'تاريخ تقديري يجب تأكيده: هذا ليس إشعارًا رسميًا.'],
+  'Choisir comment être prévenu': ['Choose how to be notified', 'Escolher como ser avisado', 'Elegir cómo recibir avisos', 'اختر طريقة التنبيه'],
+  'Préparer': ['Prepare', 'Preparar', 'Preparar', 'تحضير'],
+  'Relancer': ['Send a reminder', 'Relembrar', 'Recordar', 'تذكير'],
+  'Compléter': ['Complete', 'Completar', 'Completar', 'إكمال'],
+  'Voir où il en est': ['See progress', 'Ver o ponto da situação', 'Ver cómo va', 'معرفة التقدم'],
+  'Ouvrir': ['Open', 'Abrir', 'Abrir', 'فتح'],
+  'Ton dossier de création': ['Your creation file', 'O teu processo de criação', 'Tu expediente de creación', 'ملف إنشاء شركتك'],
+  'Ta facture': ['Your invoice', 'A tua fatura', 'Tu factura', 'فاتورتك'],
+  'Ton contrat': ['Your contract', 'O teu contrato', 'Tu contrato', 'عقدك'],
+  'Ton agrément': ['Your permit', 'A tua autorização', 'Tu autorización', 'ترخيصك'],
+  'Échéance que tu as ajoutée': ['Deadline you added', 'Prazo que adicionaste', 'Plazo que añadiste', 'موعد أضفته'],
+  'Acte uniforme OHADA sur les sociétés (AUSCGIE)': ['OHADA Uniform Act on companies (AUSCGIE)', 'Ato uniforme OHADA sobre sociedades (AUSCGIE)', 'Acto uniforme OHADA sobre sociedades (AUSCGIE)', 'القانون الموحد للأوهادا بشأن الشركات (AUSCGIE)'],
+});
