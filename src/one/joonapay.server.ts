@@ -1,12 +1,32 @@
 // JoonaPay helpers (server only). Keys come from env; never trust webhook bodies for status/amount.
 const enc = new TextEncoder();
 
+/**
+ * Collections routes live under /collections/v1 (official docs). A bare host (https://api.joonapay.com or the sandbox
+ * host) gets that prefix; a base that already carries a path is kept as configured.
+ */
+export function joonapayCollectionsBase(base: string) {
+  const trimmed = base.trim().replace(/\/+$/, '');
+  try { return new URL(trimmed).pathname.replace(/\/+$/, '') === '' ? `${trimmed}/collections/v1` : trimmed; } catch { return trimmed; }
+}
+
+/** Official health check GET /misc: 200 = keys + IP allowlist OK; 403 = valid key but server IP not allowlisted. */
+export async function joonapayHealth(fetcher: typeof fetch = fetch) {
+  const cfg = joonapayConfig();
+  if (!cfg) return { ok: false as const, status: 0, requestId: null as string | null };
+  const res = await fetcher(`${cfg.base}/misc`, { headers: cfg.headers, signal: AbortSignal.timeout(8000) }).catch(() => null);
+  if (!res) return { ok: false as const, status: -1, requestId: null };
+  const body = await res.json().catch(() => null) as { success?: boolean; metadata?: { request_id?: string } } | null;
+  const requestId = typeof body?.metadata?.request_id === 'string' ? body.metadata.request_id.slice(0, 64) : null;
+  return { ok: res.ok && body?.success !== false, status: res.status, requestId };
+}
+
 export function joonapayConfig() {
   const base = process.env['JOONAPAY_BASE_URL'];
   const client = process.env['JOONAPAY_CLIENT_KEY'];
   const secret = process.env['JOONAPAY_SECRET_KEY'];
   if (!base || !client || !secret || !base.startsWith('https://')) return null;
-  return { base: base.replace(/\/$/, ''), headers: { 'X-Client-Key': client, 'X-Private-Key': secret, 'Content-Type': 'application/json', Accept: 'application/json' } };
+  return { base: joonapayCollectionsBase(base), headers: { 'X-Client-Key': client, 'X-Private-Key': secret, 'Content-Type': 'application/json', Accept: 'application/json' } };
 }
 
 /**
