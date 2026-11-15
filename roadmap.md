@@ -9,12 +9,12 @@ D'abord :
 Ensuite :
 - [ ] Mode pictogrammes (gros boutons, images) pour les personnes qui lisent difficilement
 - [ ] Préparation automatique des déclarations fiscales et sociales (validation par le client)
-- [ ] Prévisions de trésorerie avec alerte avant manque d'argent
-- [ ] Relance des factures impayées (message approuvé par le client)
+- [x] Prévisions de trésorerie avec alerte avant manque d'argent (déjà dans « Ma trésorerie » : prévision + « Trésorerie basse »)
+- [x] Relance des factures impayées (message approuvé par le client)
 - [ ] Veille des appels d'offres publics par pays
 - [ ] Commerce entre pays africains (ZLECAf) : guide export, règles d'origine
 - [ ] Paiements transfrontaliers africains (PAPSS) préparés
-- [ ] Passeport entreprise partageable avec consentement
+- [x] Passeport entreprise partageable avec consentement (lien pour une personne, parties choisies, 7/30/90 jours, arrêt à tout moment)
 - [ ] Page de transparence de l'IA
 - [ ] Mode économie de données
 - [ ] Académie Sankofa (vidéos courtes en langues locales)
@@ -649,5 +649,6 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Carte « J’ai une activité et je veux créer mon entreprise » (au lieu de « Je travaille déjà… »), aussi sur WhatsApp
 - [x] « Simplifie tout » : Gérer, Sécuriser, Développer, Mes dossiers, comptabilité, abonnements, pièce d'identité, local, empreinte — textes courts (5 langues)
 - [ ] Pages juridiques (CGU, CGV, confidentialité) et back-office : gardées telles quelles (textes légaux précis)
-- [ ] Passeport entreprise, puis la suite de la liste « Ensuite »
+- [x] Passeport entreprise
+- [ ] Suite de la liste « Ensuite » : pictogrammes, déclarations, appels d'offres, ZLECAf, PAPSS, transparence IA, économie de données, Académie
 - [ ] Publication — attend la validation d'Olivier
