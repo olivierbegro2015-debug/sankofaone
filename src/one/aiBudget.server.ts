@@ -10,6 +10,7 @@ export const AI_DAILY_LIMITS = {
   contract_review: 10,  // contract analyses per account
   doc_precheck: 40,     // back-office Word draft pre-checks per staff account
   translate: 400,       // country-text translations, whole platform (cache misses only)
+  translate_user: 20,   // country-text translation cache misses per signed-in account
   eentreprenant_guide_ip: 20,  // public e-Entreprenant guide, per hashed IP
   eentreprenant_guide: 3000,   // public e-Entreprenant guide, whole platform
 } as const;
@@ -38,18 +39,31 @@ export async function guardAi(context: { userId: string; claims?: unknown }, fea
 const inflight = new Map<string, Promise<unknown>>();
 /** Public translations of server-fixed texts: shared persistent cache, then the platform-wide daily budget.
  *  Identical simultaneous requests share one model call (IA-0 audit: paired duplicate calls observed). */
-export function sharedTranslation<T>(key: string, produce: () => Promise<T | null>): Promise<T | null> {
+/** Cache-miss gate for public translations: only a verified signed-in caller within its daily budget may trigger a paid call. */
+export function signedInWithinBudget(feature: AiFeature) {
+  return async () => {
+    const { getRequestHeader } = await import('@tanstack/react-start/server');
+    const token = getRequestHeader('authorization')?.replace(/^Bearer\s+/i, '').trim();
+    if (!token) return false;
+    const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+    const { data: u, error } = await supabaseAdmin.auth.getUser(token);
+    if (error || !u.user) return false;
+    return reserveAi(supabaseAdmin, `user:${u.user.id}`, feature);
+  };
+}
+export function sharedTranslation<T>(key: string, produce: () => Promise<T | null>, mayProduce: () => Promise<boolean> = async () => true): Promise<T | null> {
   const k = key.slice(0, 100);
   const running = inflight.get(k);
   if (running) return running as Promise<T | null>;
-  const p = sharedTranslationOnce(k, produce).finally(() => inflight.delete(k));
+  const p = sharedTranslationOnce(k, produce, mayProduce).finally(() => inflight.delete(k));
   inflight.set(k, p);
   return p;
 }
-async function sharedTranslationOnce<T>(key: string, produce: () => Promise<T | null>): Promise<T | null> {
+async function sharedTranslationOnce<T>(key: string, produce: () => Promise<T | null>, mayProduce: () => Promise<boolean>): Promise<T | null> {
   const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
   const { data } = await supabaseAdmin.from('translation_cache').select('content').eq('cache_key', key.slice(0, 100)).maybeSingle();
   if (data) return data.content as T;
+  if (!(await mayProduce())) return null; // cache miss: only an authorized caller may spend a paid model call
   if (!(await reserveAi(supabaseAdmin, 'global', 'translate'))) return null;
   const value = await produce();
   if (value) { const { error } = await supabaseAdmin.from('translation_cache').upsert({ cache_key: key.slice(0, 100), content: value as never }); if (error) console.error('translation cache', error.code); }

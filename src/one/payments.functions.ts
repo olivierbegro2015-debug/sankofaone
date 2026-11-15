@@ -15,6 +15,9 @@ export const startPayment = createServerFn({ method: 'POST' })
     const item = PAYABLE[data.product];
     const transactionId = `SNK${Date.now()}${Math.floor(Math.random() * 1e6)}`;
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+    // Ownership first: nothing about another business (legal form, coverage) is revealed to a non-owner.
+    const { data: owned } = await supabaseAdmin.from('memberships').select('business_id').eq('user_id', context.userId).eq('business_id', data.businessId).eq('role', 'OWNER').maybeSingle();
+    if (!owned) return { ok: false as const, message: 'Seul le dirigeant de cette entreprise peut souscrire pour elle.' };
     // V5.1 B2B2C: a partner-billed batch already covers the formalisation fee — never charge it twice.
     if (data.product === 'FORMALISATION') {
       // V5.4 (REC-021) : la déclaration d'entreprenant n'est jamais facturée comme une formalisation.
