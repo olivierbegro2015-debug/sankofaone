@@ -1,3 +1,18 @@
+## 16 novembre (nuit) — Écarts modifications/documents/contrats + Lot C0 (plan approuvé, un accord par lot)
+- [x] Analyse des cahiers (modifications d'entreprise, documents, contrats) et suite de l'audit F13–F22 : plan approuvé
+- [x] Règles d'abonnement choisies par Olivier : TPE→PME au prorata, PME→TPE en fin de période, grâce 3 jours, pause 30 jours/an (à réaliser au Lot E)
+- [x] Lot C0 : relecture à deux personnes quand le producteur est inconnu
+- [x] Lot C0 : signature d'un projet Sankofa seulement après relecture ou exception notée (interrupteur coupé par défaut)
+- [x] Lot C0 : liens de signature qui expirent (30 jours) et peuvent être retirés ; signature réservée avant enregistrement
+- [x] Lot C0 : contrôle quotidien des fichiers (sans fiche, disparus, empreintes) + test interdisant d'effacer ou remplacer un fichier
+- [x] Lot C0 : fiche d'origine avec toutes les suites d'un document
+- [x] Lot C0 : e-TribCom (décision et statuts joignables, envoi verrouillé, réponses rejouées, dates strictes)
+- [ ] Deuxième personne habilitée (juriste) pour les relectures à deux et la publication des règles — attend Olivier
+- [ ] Honoraires Sankofa par type de modification d'entreprise — attend Olivier
+- [ ] Carnet ouvert sans abonnement ou réservé à Gérer — attend Olivier
+- [ ] Lot B (F21), puis C1, C2, E, D — chacun attend l'accord d'Olivier
+- [ ] Publication — attend l'accord écrit d'Olivier
+
 ## 15 novembre (nuit 2) — Audit F13–F22 + cahier abonnements (plan approuvé, un accord par lot)
 - [x] Audit en lecture seule : avenant F13–F22, cahier « abonnements et fidélisation », modifications d'entreprise, documents et contrats
 - [x] Lot A : confirmation JoonaPay des références par tentative (P0)
@@ -8,10 +23,10 @@
 - [x] Lot A : interrupteurs serveur avec journal (back-office › Connexions & API)
 - [x] Lot A : plan de sauvegarde et de retour arrière (docs/LOT_A_SAUVEGARDE_RETOUR_ARRIERE.md)
 - [ ] Reçus de paiement téléchargeables — aucun reçu n'existe encore ; à prévoir avec le premier paiement réel
-- [ ] Lot B (F21 règles) — attend l'accord d'Olivier
-- [ ] Lot C (modifications d'entreprise + contrats automatiques) — attend l'accord
+- [ ] Lot B (F21 règles) — attend l'accord d'Olivier (voir 16 nov.)
+- [ ] Lot C (modifications d'entreprise + contrats automatiques) — découpé en C0 (fait), C1, C2 (voir 16 nov.)
 - [ ] Lots D à G — attendent l'accord, puis validations juridiques (G)
-- [ ] Choix d'Olivier : passage TPE → PME (prorata ou 30 jours neufs), période de grâce de 7 jours, pause 30 ou 60 jours
+- [x] Choix d'Olivier : passage TPE → PME au prorata, grâce 3 jours, pause 30 jours/an (16 nov.)
 - [ ] Publication — attend l'accord écrit d'Olivier
 
 ## 15 novembre (soir 3) — Voir le guichet GUDE-PME
@@ -826,5 +841,5 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] LOT 4 — F11 TRUST (fiche d'origine, chaîne des versions, preuve de dépôt)
 - [x] LOT 4 — F07 COACH 365 (plan sur un an) — [ ] F07-05 rapports aux institutions : attend le pilote GUDE-PME
 - [x] Lire l'avenant 01 (CDC V7.1–V8)
-- [ ] Avenant 01 F13–F22 : audit et plan — attend ton accord
+- [x] Avenant 01 F13–F22 : audit et plan — approuvés le 15–16 nov.
 - [ ] Publication du lot 4 — attend ton accord
