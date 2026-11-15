@@ -1,8 +1,11 @@
 ## 15 novembre — Sankofa One avant-gardiste (5 ans)
 D'abord :
-- [ ] Connexion par empreinte ou visage (clés d'accès), sans mot de passe ni SMS
-- [ ] QR code de vérification sur chaque document signé + page publique de vérification
-- [ ] Préparation de la facture électronique normalisée (DGI CI et autres pays), sans prétendre à une certification
+- [x] Connexion par empreinte ou visage (clés d'accès), sans mot de passe ni SMS — 15 nov.
+- [x] QR code de vérification sur chaque document signé + page publique de vérification — 15 nov.
+- [x] Préparation de la facture électronique normalisée FNE (Côte d'Ivoire), sans prétendre à une certification — 15 nov.
+- [ ] Envoi direct des factures à la FNE — attend l'accord de la DGI pour chaque entreprise (clé API)
+- [ ] Facture électronique des autres pays — attend des sources officielles vérifiées pays par pays
+- [ ] Publication des 3 nouveautés — attend Olivier
 Ensuite :
 - [ ] Mode pictogrammes (gros boutons, images) pour les personnes qui lisent difficilement
 - [ ] Préparation automatique des déclarations fiscales et sociales (validation par le client)
