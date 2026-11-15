@@ -18,6 +18,7 @@ import { censusError, proposeSituation, orientationFor, orientationError, phoneK
 import { flowStatus, flowActionAllowed, withMilestone, isLate, flowLabel, type FlowAction, type FlowFacts, type FlowStatus } from './flow';
 import { tariffError, defaultTariff, chargesFor, entrepreneurDue, settlementRefError, FEE_LABELS, type Tariff, type ChargeRow } from './tariff';
 import { deskIndicators, indicatorRows, type StatRow, type StatCharge } from './stats';
+import { aidStepApi, aidUsageApi, aidView, chargesWithAid, parseAidPolicy, type AidRights } from './aid.server';
 import { followupPlan, followupCheckError, riskAlerts, FOLLOWUP_STEPS, type FollowupStepId, type Risk } from './followup';
 
 type Row = any;
@@ -52,6 +53,10 @@ export async function memberOf(ctx: DeskCtx, desk: AgencyDesk): Promise<Member> 
 }
 const need = (ctx: DeskCtx, m: Member, action: DeskAction, message = 'Ton rôle au guichet ne permet pas cette action.') => { if (!deskCan(m.role, action)) ctx.fail(403, 'FORBIDDEN', message); };
 const scopeQuery = (query: any, s: Scope) => s.kind === 'OWN' ? query.eq('agent_user_id', s.userId) : s.kind === 'SITE' ? query.eq('site_id', s.id) : s.kind === 'REGION' ? query.eq('region_id', s.id) : query;
+const aidRights = (ctx: DeskCtx, m: Member, r: Row): AidRights => ({
+  propose: deskCan(m.role, 'aid.propose') && (inMyScope(m, r) || r.agent_user_id === ctx.actor.id),
+  decide: deskCan(m.role, 'aid.decide') && inMyScope(m, r),
+});
 const inMyScope = (m: Member, r: Row) => m.scope.kind === 'ALL' || (m.scope.kind === 'OWN' ? r.agent_user_id === m.scope.userId : m.scope.kind === 'SITE' ? r.site_id === m.scope.id : r.region_id === m.scope.id);
 
 /** Active people of the desk with their role (head included) — used for names and assignments. */
@@ -102,7 +107,8 @@ async function ensureCharges(ctx: DeskCtx, app: string, censusId: string) {
   if (existing.length) return;
   const approved = await ctx.q(ctx.db.from('desk_tariffs').select('id, version, mode, lines').eq('application_id', app).eq('status', 'APPROVED').maybeSingle()) as Row | null;
   const tariff: Tariff = approved ? { mode: approved.mode, lines: approved.lines } : defaultTariff();
-  const rows = chargesFor(tariff).map(c => ({ application_id: app, census_id: censusId, fee_type: c.type, payer: c.payer, amount: c.amount, status: c.status, tariff_id: approved?.id ?? null, tariff_version: approved?.version ?? null }));
+  // A validated campaign aid moves its covered part to the agency (paid by the institution or its funder).
+  const rows = (await chargesWithAid(ctx, censusId, tariff)).map(c => ({ application_id: app, census_id: censusId, fee_type: c.type, payer: c.payer, amount: c.amount, status: c.status, tariff_id: approved?.id ?? null, tariff_version: approved?.version ?? null }));
   if (rows.length) await ctx.q(ctx.db.from('desk_charges').upsert(rows, { onConflict: 'census_id,fee_type,payer', ignoreDuplicates: true }));
 }
 
@@ -180,6 +186,7 @@ async function detail(ctx: DeskCtx, desk: AgencyDesk, m: Member, r: Row) {
   const supervise = deskCan(m.role, 'dossier.assign') && inMyScope(m, r);
   const reviewer = deskCan(m.role, 'legal.review') && inMyScope(m, r) && r.agent_user_id !== ctx.actor.id && r.created_by !== ctx.actor.id;
   const showJournal = holder || (deskCan(m.role, 'journal.view') && inMyScope(m, r));
+  const aid = await aidView(ctx, desk.applicationId, r, aidRights(ctx, m, r), people.names);
   const events = showJournal ? await ctx.q(ctx.db.from('desk_dossier_events').select('id, actor_id, action, from_status, to_status, note, created_at').eq('census_id', r.id).order('created_at', { ascending: true }).limit(300)) as Row[] : [];
   const d = f.dossier, rec = f.recordRow;
   const actions = (['diagnose', 'orient', 'open', 'instruction', 'complement', 'complement-resolved', 'refusal', 'delivered', 'followup', 'abandon', 'resume'] as FlowAction[])
@@ -196,7 +203,7 @@ async function detail(ctx: DeskCtx, desk: AgencyDesk, m: Member, r: Row) {
     orientation: orientationFor(situation, answers, { code: r.country, ohada: Boolean(pack?.ohada), authority: authorityOf(r.country) }),
     instructionAt: r.instruction_at, complementRequestedAt: r.complement_requested_at, complementNote: r.complement_note, complementResolvedAt: r.complement_resolved_at,
     refusalAt: r.refusal_at, refusalNote: r.refusal_note, deliveredAt: r.delivered_at, followupStartedAt: r.followup_started_at, abandonedAt: r.abandoned_at, abandonReason: r.abandon_reason,
-    milestones: r.milestones ?? {}, blockers, country: r.country,
+    milestones: r.milestones ?? {}, blockers, country: r.country, aid,
     dossier: d ? { id: d.id, businessId: d.business_id, recordId: rec?.id ?? null, recordStatus: rec?.status ?? null, signedScanAt: d.signed_scan_recorded_at, claimedAt: d.claimed_at, handoverExpiresAt: d.claimed_at ? null : d.handover_expires_at, reviewNote: rec?.data?.reviewNote ?? null, reviewType: rec?.data?.reviewType ?? null } : null,
     charges: f.charges.map(c => ({ id: c.id, type: c.fee_type, label: FEE_LABELS[c.fee_type as keyof typeof FEE_LABELS] ?? c.fee_type, payer: c.payer, amount: c.amount, status: c.status, receiptReference: c.receipt_reference, settlementReference: c.settlement_reference, paidAt: c.paid_at, tariffVersion: c.tariff_version })),
     can: { holder, supervise, review: reviewer && rec?.status === 'IN_REVIEW', pay: deskCan(m.role, 'payment.record') && inMyScope(m, r), actions },
@@ -633,6 +640,7 @@ async function unitsApi(ctx: DeskCtx, desk: AgencyDesk, m: Member, method: strin
     if (kind !== 'CAMPAIGN') return {};
     const d = (body.details ?? {}) as Row;
     const out: CampaignDetails = { territory: str(d.territory), lead: str(d.lead), partner: str(d.partner), funding: str(d.funding), eligibility: str(d.eligibility), ...(str(d.startOn) ? { startOn: str(d.startOn) } : {}), ...(str(d.endOn) ? { endOn: str(d.endOn) } : {}), ...(d.target === undefined || d.target === '' ? {} : { target: Number(d.target) }) };
+    if (d.aid !== undefined) { const aid = parseAidPolicy(d.aid); if (aid && aid.mode !== 'NONE') out.aid = aid; };
     const err = campaignDetailsError(out);
     if (err) fail(400, 'INVALID_INPUT', err);
     return out;
@@ -786,6 +794,10 @@ export async function institutionApi(ctx: InstCtx, desk: AgencyDesk, method: str
   if (area === 'export' && method === 'GET') return exportCsv(ctx, desk, m, body);
   if (area === 'tariffs') return tariffsApi(ctx, desk, m, method, parts, body);
   if (area === 'imports') return importsApi(ctx, desk, m, method, parts, body);
+  if (area === 'aid' && method === 'GET') {
+    if (!deskCan(m.role, 'campaigns.manage') && !deskCan(m.role, 'stats.view')) ctx.fail(403, 'FORBIDDEN', 'Ton rôle ne permet pas de voir l’aide des campagnes.');
+    return aidUsageApi(ctx, desk.applicationId);
+  }
   if (area !== 'census') return ctx.fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
   if (method === 'GET' && !parts[2]) return listCensus(ctx, desk, m, body);
   if (method === 'POST' && !parts[2]) return createCensus(ctx, desk, m, body);
@@ -794,6 +806,7 @@ export async function institutionApi(ctx: InstCtx, desk: AgencyDesk, method: str
   if (!canSee) ctx.fail(404, 'NOT_FOUND', 'Recensement introuvable dans ton périmètre.');
   if (method === 'GET' && !parts[3]) { await syncRows(ctx, desk.applicationId, [r], true); return detail(ctx, desk, m, r); }
   if (method === 'GET' && parts[3] === 'review') return reviewView(ctx, desk, m, r, parts);
+  if (method === 'POST' && parts[3] === 'aid') { await aidStepApi(ctx, desk.applicationId, r, aidRights(ctx, m, r), body); return detail(ctx, desk, m, await loadCensus(ctx, desk, r.id)); }
   if (method === 'POST' && parts[3]) return censusAction(ctx, desk, m, r, parts[3], body);
   return ctx.fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
 }

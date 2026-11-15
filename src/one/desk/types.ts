@@ -5,6 +5,7 @@ import type { Orientation, Situation, OrientationPath } from './census';
 import type { PayMode, TariffLine } from './tariff';
 import type { DeskIndicators } from './stats';
 import type { FollowupItem, Risk } from './followup';
+import type { AidAction, AidCondition, AidPolicy } from './aid';
 
 export type DeskProfile = { role: InstitutionRole; roleLabel: string; isHead: boolean; unit: Unit | null; actions: DeskAction[]; scope: 'ALL' | 'REGION' | 'SITE' | 'OWN'; desk: { organization: string; country: string; profession: string; name: string } };
 export type UnitRow = Unit & { details: CampaignDetails; createdAt: string };
@@ -29,10 +30,19 @@ export type CensusDetail = CensusItem & {
   milestones: Record<string, string>; blockers: Blocker[]; country: string;
   dossier: { id: string; businessId: string; recordId: string | null; recordStatus: string | null; signedScanAt: string | null; claimedAt: string | null; handoverExpiresAt: string | null; reviewNote: string | null; reviewType: string | null } | null;
   charges: Charge[];
+  aid?: AidView | null;
   followup: FollowupItem[];
   can: { holder: boolean; supervise: boolean; review: boolean; pay: boolean; actions: FlowAction[] };
   events: { id: string; action: string; from: string | null; to: string | null; note: string | null; by: string; createdAt: string }[];
 };
+export type AidView = {
+  campaign: { id: string; name: string; active: boolean }; policy: AidPolicy; version: string;
+  checks: { id: AidCondition; text: string }[]; estimate: number; withoutAid: number; usage: { places: number; budget: number };
+  state: AidAction | 'NONE'; stateLabel: string; covered: number; opened: boolean;
+  history: { id: string; action: AidAction; label: string; by: string; amount: number; note: string | null; at: string }[];
+  can: { propose: boolean; decide: boolean; withdraw: boolean };
+};
+export type AidUsage = { campaignId: string; places: number; budget: number };
 export type ReviewView = { recordStatus: string | null; fields: Record<string, unknown>; idDocumentId: string | null; automatic: { label: string; ok: boolean }[]; documents: { id: string; name: string; category: string; createdAt: string }[] };
 export type TariffItem = { id: string; version: number; mode: PayMode; lines: TariffLine[]; note: string | null; status: 'PROPOSED' | 'APPROVED' | 'REJECTED' | 'WITHDRAWN' | 'SUPERSEDED'; proposedAt: string; decidedAt: string | null; decisionNote: string | null };
 export type TariffsView = { effective: { mode: PayMode; lines: TariffLine[]; version: number | null }; items: TariffItem[]; canPropose: boolean };

@@ -796,11 +796,11 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Bouton « Aller sur e-Impôts » réessayé : ouvre e-impots.gouv.ci dans un nouvel onglet
 - [x] LOT 3 — inventaire : COLLECTIF déjà en grande partie en place (import 10 000 lignes, dédoublonnage, rôles, isolation des agences)
 - [x] LOT 3 — F09 OPERATIONS : onglet « À faire » (5 types, responsable, suppléant, échéance, raison, historique, charge par personne, filtres gardés, export journalisé)
-- [ ] LOT 3 — COLLECTIF : éligibilité à la subvention, accords de partage — attend ton accord
+- [ ] LOT 3 — COLLECTIF : accords de partage — attend ton accord
 - [x] LOT 3 — règles de financement (F10 TRAJECTOIRE) — faites le 15 nov.
 - [ ] LOT 3 — essai avec une vraie institution (GUDE-PME ou autre) : aucune agence validée
 - [ ] LOT 2 — cohorte pilote et mesure de conversion : attend des visiteurs réels après publication
 - [x] LOT 3 — COLLECTIF équipes et groupes de bénéficiaires (organisation, agents, recensement, import, filtres, tableau de bord, export, mode test)
 - [x] LOT 3 — F10 préparer le financement : liste en 6 parties, niveau, plan 30/60/90 jours, partage révocable avec la banque
 - [x] F10 — compter les demandes de financement partagées avec les banques (client + back-office)
-- [ ] COLLECTIF — définir l'aide aux bénéficiaires (demandé le 15 nov. 21 h 58)
+- [x] COLLECTIF — aide aux bénéficiaires (formule, conditions, places + budget, décision à deux)

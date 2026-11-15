@@ -1,6 +1,7 @@
 // Guichet numérique V6.1 : rôles, permissions et périmètres (browser-safe, shared by screens, engine and tests).
 // The agency head (holder of the partner agreement) is the national direction; agents get one role and, when
 // the role needs it, one unit (region or site). Every check here is repeated by the engine for each request.
+import { aidPolicyError, type AidPolicy } from './aid';
 
 export const DESK_ROLES = ['NATIONAL_ADMIN', 'REGIONAL_MANAGER', 'SITE_MANAGER', 'FIELD_SUPERVISOR', 'INTAKE_AGENT', 'LEGAL_REVIEWER', 'FINANCE_OFFICER', 'AUDITOR'] as const;
 export type InstitutionRole = (typeof DESK_ROLES)[number];
@@ -34,7 +35,7 @@ export const ROLE_UNIT: Record<InstitutionRole, 'NONE' | 'REGION' | 'SITE' | 'RE
   INTAKE_AGENT: 'OPTIONAL', LEGAL_REVIEWER: 'OPTIONAL', FINANCE_OFFICER: 'OPTIONAL', AUDITOR: 'OPTIONAL',
 };
 
-export type DeskAction = 'census.create' | 'dossier.hold' | 'dossier.assign' | 'legal.review' | 'payment.record' | 'units.manage' | 'campaigns.manage' | 'stats.view' | 'export' | 'journal.view';
+export type DeskAction = 'census.create' | 'dossier.hold' | 'dossier.assign' | 'legal.review' | 'payment.record' | 'units.manage' | 'campaigns.manage' | 'stats.view' | 'export' | 'journal.view' | 'aid.propose' | 'aid.decide';
 const CAN: Record<DeskAction, readonly InstitutionRole[]> = {
   'census.create': ['NATIONAL_ADMIN', 'REGIONAL_MANAGER', 'SITE_MANAGER', 'FIELD_SUPERVISOR', 'INTAKE_AGENT'],
   'dossier.hold': ['NATIONAL_ADMIN', 'REGIONAL_MANAGER', 'SITE_MANAGER', 'FIELD_SUPERVISOR', 'INTAKE_AGENT'],
@@ -46,6 +47,9 @@ const CAN: Record<DeskAction, readonly InstitutionRole[]> = {
   'stats.view': ['NATIONAL_ADMIN', 'REGIONAL_MANAGER', 'SITE_MANAGER', 'FIELD_SUPERVISOR', 'FINANCE_OFFICER', 'AUDITOR', 'LEGAL_REVIEWER'],
   'export': ['NATIONAL_ADMIN', 'REGIONAL_MANAGER', 'SITE_MANAGER', 'AUDITOR'],
   'journal.view': ['NATIONAL_ADMIN', 'REGIONAL_MANAGER', 'SITE_MANAGER', 'FIELD_SUPERVISOR', 'AUDITOR', 'LEGAL_REVIEWER'],
+  // Aide aux bénéficiaires : l'agent qui recense peut proposer ; seuls des décideurs valident, jamais leur propre proposition.
+  'aid.propose': ['NATIONAL_ADMIN', 'REGIONAL_MANAGER', 'SITE_MANAGER', 'FIELD_SUPERVISOR', 'INTAKE_AGENT', 'FINANCE_OFFICER'],
+  'aid.decide': ['NATIONAL_ADMIN', 'REGIONAL_MANAGER', 'SITE_MANAGER', 'FINANCE_OFFICER'],
 };
 export const deskCan = (role: InstitutionRole, action: DeskAction) => CAN[action].includes(role);
 export const deskActions = (role: InstitutionRole) => (Object.keys(CAN) as DeskAction[]).filter(a => deskCan(role, a));
@@ -106,7 +110,7 @@ export function unitError(v: { kind: unknown; name: unknown; parent: Pick<Unit, 
   return '';
 }
 
-export type CampaignDetails = { territory?: string; lead?: string; partner?: string; startOn?: string; endOn?: string; target?: number; funding?: string; eligibility?: string };
+export type CampaignDetails = { territory?: string; lead?: string; partner?: string; startOn?: string; endOn?: string; target?: number; funding?: string; eligibility?: string; aid?: AidPolicy };
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 export function campaignDetailsError(d: CampaignDetails): string {
   for (const k of ['territory', 'lead', 'partner', 'funding', 'eligibility'] as const) if (d[k] !== undefined && (typeof d[k] !== 'string' || d[k]!.length > 400)) return 'Une information de la campagne est trop longue (400 caractères maximum).';
@@ -114,7 +118,7 @@ export function campaignDetailsError(d: CampaignDetails): string {
   if (d.endOn && !DAY.test(d.endOn)) return 'Date de fin invalide.';
   if (d.startOn && d.endOn && d.endOn < d.startOn) return 'La campagne doit finir après son début.';
   if (d.target !== undefined && (!Number.isInteger(d.target) || d.target < 0 || d.target > 1_000_000)) return 'L’objectif doit être un nombre entier d’entrepreneurs.';
-  return '';
+  return aidPolicyError(d.aid);
 }
 
 /** A beneficiary group belongs to one campaign: a census or an import in a group is always in that group's campaign. */

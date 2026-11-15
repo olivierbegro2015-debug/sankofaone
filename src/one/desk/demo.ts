@@ -9,7 +9,12 @@ import { deskActions, deskCan, ROLE_LABELS, type InstitutionRole } from './roles
 import { orientationFor, proposeSituation, PATH_LABELS, type OrientationPath, type Situation } from './census';
 import { followupPlan, riskAlerts } from './followup';
 import { deskIndicators, indicatorRows, type StatRow } from './stats';
-import { chargesFor, defaultTariff } from './tariff';
+import { chargesFor, defaultTariff, tariffTotals } from './tariff';
+import { AID_STATE_LABEL, AID_VERSION, aidCoverage, applyAid, conditionCheck, type AidAction, type AidPolicy } from './aid';
+import type { AidView } from './types';
+
+const DEMO_AID: AidPolicy = { mode: 'PERCENT', percent: 50, places: 200, budget: 2_000_000, funder: 'Programme d’appui (exemple)', conditions: ['TERRITORY', 'NOT_REGISTERED', 'SMALL_REVENUE'], revenueCap: 10_000_000 };
+const DEMO_AID_USED = { places: 3, budget: 30_000 };
 import type { CensusDetail, CensusItem, CensusPage, Charge, DeskProfile, MemberRow, ReviewView, StatsView, TariffsView, UnitRow } from './types';
 
 export const DEMO_ROLES: InstitutionRole[] = ['NATIONAL_ADMIN', 'INTAKE_AGENT', 'LEGAL_REVIEWER', 'FINANCE_OFFICER', 'AUDITOR'];
@@ -38,7 +43,7 @@ const UNITS: UnitRow[] = [
   { id: 'demo-s-plateau', kind: 'SITE', parentId: 'demo-r-abj', name: 'Guichet du Plateau', active: true, details: {}, createdAt: '2026-10-01T08:00:00.000Z' },
   { id: 'demo-s-yopougon', kind: 'SITE', parentId: 'demo-r-abj', name: 'Antenne de Yopougon', active: true, details: {}, createdAt: '2026-10-02T08:00:00.000Z' },
   { id: 'demo-s-bouake', kind: 'SITE', parentId: 'demo-r-gbe', name: 'Antenne de Bouaké', active: true, details: {}, createdAt: '2026-10-03T08:00:00.000Z' },
-  { id: 'demo-c-adjame', kind: 'CAMPAIGN', parentId: 'demo-r-abj', name: 'Campagne commerçants d’Abidjan', active: true, details: { territory: 'Adjamé, Treichville, Yopougon', lead: 'Direction nationale', startOn: '2026-11-01', endOn: '2026-12-31', target: 500, funding: 'Exemple : financement mixte', eligibility: 'Activités informelles de moins de 10 personnes' }, createdAt: '2026-10-20T08:00:00.000Z' },
+  { id: 'demo-c-adjame', kind: 'CAMPAIGN', parentId: 'demo-r-abj', name: 'Campagne commerçants d’Abidjan', active: true, details: { territory: 'Adjamé, Treichville, Yopougon', lead: 'Direction nationale', startOn: '2026-11-01', endOn: '2026-12-31', target: 500, funding: 'Exemple : financement mixte', eligibility: 'Activités informelles de moins de 10 personnes', aid: DEMO_AID }, createdAt: '2026-10-20T08:00:00.000Z' },
   { id: 'demo-t-marches', kind: 'TEAM', parentId: 'demo-r-abj', name: 'Équipe des marchés d’Abidjan', active: true, details: {}, createdAt: '2026-10-04T08:00:00.000Z' },
   { id: 'demo-g-adjame', kind: 'COHORT', parentId: 'demo-c-adjame', name: 'Groupe du marché d’Adjamé', active: true, details: {}, createdAt: '2026-11-01T08:00:00.000Z' },
 ];
@@ -47,9 +52,24 @@ const REGION_OF = { plateau: 'demo-r-abj', yopougon: 'demo-r-abj', bouake: 'demo
 const AGENTS = { awa: { id: 'demo-u-awa', name: 'Awa Bamba' }, koffi: { id: 'demo-u-koffi', name: 'Koffi Yao' } } as const;
 const RECORD_STATUS: Partial<Record<FlowStatus, string>> = { PIECES_MANQUANTES: 'DRAFT', DOSSIER_COMPLET: 'DRAFT', CONTROLE_JURIDIQUE: 'IN_REVIEW', ACTES_A_SIGNER: 'APPROVED', PRET_A_DEPOT: 'APPROVED', TRANSMIS: 'DEPOSIT_REPORTED', EN_INSTRUCTION: 'DEPOSIT_REPORTED', IMMATRICULATION_CONFIRMEE: 'OFFICIAL_PROOF_RECORDED', DOCUMENTS_REMIS: 'OFFICIAL_PROOF_RECORDED', ACCOMPAGNEMENT_ACTIF: 'OFFICIAL_PROOF_RECORDED' };
 const order = (s: FlowStatus) => FLOW.findIndex(f => f.id === s);
+let demoRole: InstitutionRole = 'NATIONAL_ADMIN';
+/** Campaign aid of an example file: proposed by the agent who follows it, validated by another person. */
+function demoAid(state: AidAction | 'NONE', opened: boolean, agent: { id: string; name: string }, covered: number, mine: boolean, at: string): AidView {
+  const history: AidView['history'] = [];
+  if (state !== 'NONE') history.push({ id: `${agent.id}-p-${at}`, action: 'PROPOSED', label: AID_STATE_LABEL.PROPOSED, by: agent.name, amount: covered, note: null, at });
+  if (state === 'VALIDATED') history.push({ id: `${agent.id}-v-${at}`, action: 'VALIDATED', label: AID_STATE_LABEL.VALIDATED, by: 'Direction nationale (exemple)', amount: covered, note: null, at });
+  const decide = deskCan(demoRole, 'aid.decide') && !opened;
+  return {
+    campaign: { id: 'demo-c-adjame', name: 'Campagne commerçants d’Abidjan', active: true }, policy: DEMO_AID, version: AID_VERSION,
+    checks: (DEMO_AID.conditions ?? []).map(c => ({ id: c, text: conditionCheck(c, DEMO_AID, 'Adjamé, Treichville, Yopougon') })),
+    estimate: covered, withoutAid: tariffTotals(defaultTariff()).entrepreneur, usage: DEMO_AID_USED, state, stateLabel: AID_STATE_LABEL[state], covered: state === 'NONE' ? 0 : covered, opened, history,
+    can: { propose: state === 'NONE' && !opened && deskCan(demoRole, 'aid.propose'), decide: decide && state === 'PROPOSED' && !mine, withdraw: decide && (state === 'PROPOSED' || state === 'VALIDATED') },
+  };
+}
 
 /** Everything the visit shows, rebuilt for the chosen role (a fixed reference date keeps it reproducible per day). */
 export function demoDesk(role: InstitutionRole, now = Date.now()) {
+  demoRole = role;
   const iso = (t: number) => new Date(t).toISOString();
   const viewer = role === 'INTAKE_AGENT' ? AGENTS.awa.id : DEMO_USER_ID;
   const viewerName = role === 'INTAKE_AGENT' ? AGENTS.awa.name : 'Visite de l’équipe Legalis Africa';
@@ -69,7 +89,8 @@ export function demoDesk(role: InstitutionRole, now = Date.now()) {
     const opened = order(s.status) >= order('DOSSIER_OUVERT');
     const recordStatus = RECORD_STATUS[s.status] ?? null;
     const paid = order(s.status) >= order('TRANSMIS');
-    const charges: Charge[] = opened ? chargesFor(defaultTariff()).map((c, k) => ({ id: `demo-ch-${s.n}-${k}`, type: c.type, label: 'Honoraires Sankofa One', payer: c.payer, amount: c.amount, status: paid ? 'PAID' : c.status, receiptReference: paid ? `REC-TEST-${s.n}` : null, settlementReference: null, paidAt: paid ? milestones['PRET_A_DEPOT'] ?? iso(statusAt) : null, tariffVersion: null })) : [];
+    const aidCovered = s.campaign ? aidCoverage(DEMO_AID, tariffTotals(defaultTariff()).entrepreneur) : 0;
+    const charges: Charge[] = opened ? (s.campaign ? applyAid(chargesFor(defaultTariff()), aidCovered) : chargesFor(defaultTariff())).map((c, k) => ({ id: `demo-ch-${s.n}-${k}`, type: c.type, label: 'Honoraires Sankofa One', payer: c.payer, amount: c.amount, status: paid ? 'PAID' : c.status, receiptReference: paid ? `REC-TEST-${s.n}` : null, settlementReference: null, paidAt: paid ? milestones['PRET_A_DEPOT'] ?? iso(statusAt) : null, tariffVersion: null })) : [];
     const due = charges.filter(c => c.payer === 'ENTREPRENEUR' && c.status === 'DUE').reduce((a, c) => a + c.amount, 0);
     const followupStartedAt = s.status === 'ACCOMPAGNEMENT_ACTIF' ? iso(statusAt) : null;
     const followup = followupPlan(followupStartedAt, followupStartedAt ? { D7: iso(statusAt + 7 * DAY) } : {}, now);
@@ -99,6 +120,7 @@ export function demoDesk(role: InstitutionRole, now = Date.now()) {
       milestones, blockers, country: 'CI',
       dossier: opened ? { id: `demo-dossier-${s.n}`, businessId: `demo-biz-${s.n}`, recordId: `demo-rec-${s.n}`, recordStatus, signedScanAt: order(status) >= order('PRET_A_DEPOT') ? milestones['ACTES_A_SIGNER'] ?? null : null, claimedAt: status === 'ACCOMPAGNEMENT_ACTIF' ? iso(statusAt - DAY) : null, handoverExpiresAt: null, reviewNote: null, reviewType: null } : null,
       charges, followup,
+      aid: s.campaign ? demoAid(opened ? 'VALIDATED' : order(s.status) >= order('DIAGNOSTIC') ? 'PROPOSED' : 'NONE', opened, agent, aidCovered, mine, iso(created)) : null,
       can: { holder, supervise: deskCan(role, 'dossier.assign'), review: deskCan(role, 'legal.review') && status === 'CONTROLE_JURIDIQUE' && !mine, pay: deskCan(role, 'payment.record'), actions },
       events: [
         { id: `demo-ev-${s.n}-1`, action: 'CENSUS_CREATED', from: null, to: 'RECENSE', note: null, by: agent.name, createdAt: iso(created) },
@@ -162,6 +184,7 @@ export function demoDeskRoute(role: InstitutionRole) {
     if (p === '/v2/desk/members') return Promise.resolve(data.members);
     if (p === '/v2/desk/stats') return Promise.resolve(data.stats);
     if (p === '/v2/desk/tariffs') return Promise.resolve(data.tariffs);
+    if (p === '/v2/desk/aid') return Promise.resolve([{ campaignId: 'demo-c-adjame', ...DEMO_AID_USED }]);
     if (p === '/v2/desk/agents') return Promise.resolve(data.agents);
     if (p === '/v2/desk/agents/events') return Promise.resolve((body as { page?: unknown } | undefined)?.page !== undefined ? { page: 1, pageSize: 50, total: data.agentEvents.length, items: data.agentEvents } : data.agentEvents);
     if (p === '/v2/desk/imports') return Promise.resolve([{ id: 'demo-imp-1', fileName: 'recensement-adjame-exemple.csv', total: 40, created: 37, status: 'DONE', createdAt: new Date(Date.now() - 5 * DAY).toISOString(), mine: true }]);
