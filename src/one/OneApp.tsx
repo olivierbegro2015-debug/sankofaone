@@ -1,4 +1,3 @@
-// @ts-nocheck -- ported from the original codebase, which used a looser TypeScript config
 import '@/one/v5/plainTerms';
 import { takeRememberedNext } from './nextPath';
 import { Suspense, lazy, startTransition, useCallback, useEffect, useRef, useState } from 'react';
