@@ -1,6 +1,7 @@
 import { clearRememberedNext, isSafeNext, rememberNext } from './nextPath';
 import { PasswordInput } from '@/one/PasswordInput';
 import { WaLogin } from './WaLogin';
+import { PasskeyLogin } from './Passkey';
 import { serviceLevel } from './serviceLevel';
 import { useEffect, useState, type ComponentType, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from '@tanstack/react-router';
@@ -238,6 +239,7 @@ export function Welcome({ country }: { country?: string } = {}) {
       <C5Head eyebrow={L('ONE ID · Connexion')} title={L('Un seul compte pour toutes tes activités')} sub={L('Crée ou retrouve ton compte pour conserver ton dossier sur tous tes appareils.')} />
       <section className="c5-panel c5-auth" id="acces">
         <div className="c5-auth-tabs" role="tablist">{tabs.map(t => <button key={t.id} type="button" role="tab" aria-selected={mode === t.id} className={mode === t.id ? 'on' : ''} onClick={() => switchMode(t.id)}>{t.label}</button>)}</div>
+        {mode === 'signin' && <PasskeyLogin onSignedIn={goNext} />}
         {(mode === 'signin' || mode === 'signup') && <WaLogin country={selectedCountry} onSignedIn={goNext} />}
         <form onSubmit={submit} className="c5-auth-form">
           <h2>{formTitle}</h2>
