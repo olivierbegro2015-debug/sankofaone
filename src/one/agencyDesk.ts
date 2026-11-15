@@ -79,3 +79,54 @@ export function deskRequestAllowed(method: string, parts: readonly string[], des
   if (c === 'formalizations') return !(e && RECORD_ACTIONS_REFUSED.has(e));
   return method === 'GET';
 }
+
+// ---------- Accès des agents : invitation acceptée par l'agent, retrait motivé, journal ----------
+export const DESK_MAX_AGENTS = 50;
+export const DESK_INVITE_DAYS = 7;
+/** Rules shown to the agency head before giving or removing access (same text in every screen). */
+export const DESK_HEAD_RULES = [
+  'Invite seulement des personnes qui travaillent pour ton agence.',
+  'Chaque agent a son propre compte, réservé au guichet. Ne partage jamais un compte.',
+  'L’agent accepte lui-même l’invitation depuis son compte. Sans son accord, il n’a aucun accès.',
+  'Chaque agent voit seulement ses dossiers. Toi, tu vois tous les dossiers du guichet.',
+  'Retire l’accès dès qu’un agent quitte l’agence ou change de poste. Ses dossiers en cours passent à toi ou à un autre agent.',
+  'Chaque invitation, acceptation et retrait est noté dans le journal des accès. Personne ne peut l’effacer.',
+] as const;
+/** Rules the invited agent accepts before getting access. */
+export const DESK_AGENT_RULES = [
+  'Avec ce compte, tu utilises seulement le guichet numérique de ton agence.',
+  'Tu prépares les dossiers des entrepreneurs venus au guichet, avec leur mandat signé sur papier.',
+  'Tu ne partages jamais ton compte ni ton code WhatsApp.',
+  'Ton responsable voit tes dossiers et peut retirer ton accès à tout moment.',
+] as const;
+export const DESK_REMOVAL_REASONS = [
+  { id: 'LEFT', label: 'L’agent a quitté l’agence' },
+  { id: 'ROLE', label: 'Changement de poste' },
+  { id: 'UNUSED', label: 'Accès plus utilisé' },
+  { id: 'SECURITY', label: 'Problème de sécurité' },
+] as const;
+export type DeskRemovalReason = (typeof DESK_REMOVAL_REASONS)[number]['id'];
+export type DeskAgentStatus = 'INVITED' | 'ACTIVE' | 'REMOVED' | 'DECLINED' | 'CANCELLED';
+export type DeskAgentState = 'PENDING' | 'EXPIRED' | 'ACTIVE' | 'REMOVED' | 'DECLINED' | 'CANCELLED';
+
+/** State shown for an access row (an invitation past its date is expired and gives no access). */
+export function deskAgentState(r: { status: DeskAgentStatus; inviteExpiresAt?: string | null }, now = Date.now()): DeskAgentState {
+  if (r.status !== 'INVITED') return r.status;
+  return r.inviteExpiresAt && Date.parse(r.inviteExpiresAt) > now ? 'PENDING' : 'EXPIRED';
+}
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/** First error of the invitation form, or '' (same check in the browser and in the engine). */
+export function deskInviteError(v: { email: unknown; confirmMember: unknown }, seatsUsed: number): string {
+  if (typeof v.email !== 'string' || !EMAIL.test(v.email.trim()) || v.email.trim().length > 254) return 'Écris une adresse e-mail valide.';
+  if (v.confirmMember !== true) return 'Confirme que cette personne travaille pour ton agence et que ce compte lui est réservé.';
+  if (seatsUsed >= DESK_MAX_AGENTS) return `Ton guichet a déjà ${DESK_MAX_AGENTS} agents ou invitations. Retire un accès avant d’en ajouter un autre.`;
+  return '';
+}
+
+/** First error of the removal form, or ''. `reassignTo` is 'HEAD' or the id of another active agent of the desk. */
+export function deskRemovalError(v: { reason: unknown; reassignTo: unknown }, otherActiveAgentIds: ReadonlySet<string>): string {
+  if (!DESK_REMOVAL_REASONS.some(r => r.id === v.reason)) return 'Choisis pourquoi tu retires cet accès.';
+  if (v.reassignTo !== 'HEAD' && !(typeof v.reassignTo === 'string' && otherActiveAgentIds.has(v.reassignTo))) return 'Choisis qui reprend ses dossiers en cours : toi ou un autre agent actif.';
+  return '';
+}
