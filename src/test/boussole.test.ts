@@ -93,3 +93,21 @@ describe('Boussole — resume and consent', () => {
     expect(partnerSummary(r, true)).toContain('BOUSSOLE-');
   });
 });
+
+describe('Boussole — official languages', () => {
+  it('every text shown by the diagnostic is translated in en, pt, es and ar', async () => {
+    await import('@/one/boussoleTerms');
+    const { hasCurated } = await import('@/one/appI18n');
+    const { SITUATION_LABEL } = await import('@/one/boussole');
+    const texts = new Set<string>(Object.values(SITUATION_LABEL));
+    for (const q of Object.values(BOUSSOLE_QUESTIONS)) { texts.add(q.q); for (const o of q.options) { texts.add(o.label); if (o.hint) texts.add(o.hint); } }
+    for (const c of ['CI', 'SN', 'GH', 'SD']) for (const a of allAnswers()) {
+      const r = boussole(a, c)!;
+      r.professional?.reasons.forEach(x => texts.add(x));
+      for (const o of r.orientations) { [o.title, o.why, ...o.conditions, ...o.costs.map(x => x.label)].forEach(x => texts.add(x)); }
+      for (const x of r.rules) { texts.add(x.text); texts.add(x.source); }
+    }
+    const missing = [...texts].filter(t => !(['en', 'pt', 'es', 'ar'] as const).every(l => hasCurated(t, l)));
+    expect(missing).toEqual([]);
+  });
+});
