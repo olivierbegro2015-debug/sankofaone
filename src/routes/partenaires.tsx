@@ -53,6 +53,8 @@ const BENEFITS = [
   'Une visibilité auprès des entrepreneurs de 54 pays africains',
 ];
 
+const PRESET_KEY = 'sankofa.partnerProfession';
+
 type Application = (PartnerDraft & { message: string | null; status: 'PENDING' | 'APPROVED' | 'REJECTED'; reviewNote: string | null }) | null;
 
 function Partners() {
@@ -66,18 +68,26 @@ function Partners() {
   const [busy, setBusy] = useState(false);
   useEffect(() => { setD(x => x.organization ? x : { ...x, country }); }, [country]);
   // « Proposer une convention » from /guichet-numerique opens the flow with the profession already chosen.
-  useEffect(() => { const p = new URLSearchParams(window.location.search).get('profession'); if (p && PROFESSION_LABELS[p]) setD(x => x.profession ? x : { ...x, profession: p }); }, []);
+  // The choice survives the account creation round trip (e-mail confirmation may open a new tab).
+  const [preset, setPreset] = useState('');
+  useEffect(() => {
+    let p = new URLSearchParams(window.location.search).get('profession');
+    try { if (p && PROFESSION_LABELS[p]) localStorage.setItem(PRESET_KEY, p); else p = localStorage.getItem(PRESET_KEY); } catch { /* storage unavailable */ }
+    if (p && PROFESSION_LABELS[p]) { const v = p; setPreset(v); setD(x => x.profession ? x : { ...x, profession: v, country: v === 'gude_pme' ? 'CI' : x.country }); }
+  }, []);
   useEffect(() => {
     if (!signedIn) { if (signedIn === false) setApp(null); setStep(0); return; }
     clearRememberedNext();
-    request<Application>('/v2/partner/me').then(a => { setApp(a); setStep(a ? 4 : 1); }).catch(() => { setApp(null); setStep(1); });
-  }, [signedIn]);
+    // An agency arriving from its country's digital desk skips the profession choice.
+    const first = () => (d.profession && preset === d.profession ? 2 : 1);
+    request<Application>('/v2/partner/me').then(a => { setApp(a); setStep(a ? 4 : first()); if (a) { try { localStorage.removeItem(PRESET_KEY); } catch { /* ignore */ } } }).catch(() => { setApp(null); setStep(first()); });
+  }, [signedIn, preset]);
   const set = (k: keyof PartnerDraft) => (e: { target: { value: string } }) => setD(x => ({ ...x, [k]: e.target.value }));
   const next = (kind: 'profession' | 'cabinet') => { const e = partnerDraftErrors(d, kind); setErrors(e); if (!e.length) setStep(s => s + 1); };
   async function send() {
     const e = partnerDraftErrors(d, 'envoi', certified); setErrors(e); if (e.length) return;
     setBusy(true);
-    try { setApp(await request<Application>('/v2/partner/apply', { method: 'POST', body: JSON.stringify(d) })); setStep(4); window.location.assign('/?espace=1#partner'); }
+    try { setApp(await request<Application>('/v2/partner/apply', { method: 'POST', body: JSON.stringify(d) })); setStep(4); try { localStorage.removeItem(PRESET_KEY); } catch { /* ignore */ } window.location.assign('/?espace=1#partner'); }
     catch (err) { setErrors([err instanceof Error ? err.message : 'Envoi impossible.']); }
     finally { setBusy(false); }
   }
@@ -115,9 +125,10 @@ function Partners() {
         </>
 
         : step === 2 ? <>
+          {preset === d.profession && <p className="c5-note"><strong>{L(PROFESSION_LABELS[d.profession] ?? '')}</strong> · <button type="button" className="c5-linkbtn" onClick={() => { setPreset(''); setStep(1); }}>{L('Changer')}</button></p>}
           <div className="c5-form">
             <label className="c5-field">{L('Cabinet ou entreprise')}<input value={d.organization} onChange={set('organization')} maxLength={160} required /></label>
-            <label className="c5-field">{L('Pays d’exercice')}<CountrySearchSelect kind="operating" label={L('Pays d’exercice')} value={d.country} onChange={c => setD(x => ({ ...x, country: c }))} /></label>
+            {d.profession === 'gude_pme' ? <p className="c5-field">{L('Pays d’exercice')}<strong>{countryName('CI')}</strong></p> : <label className="c5-field">{L('Pays d’exercice')}<CountrySearchSelect kind="operating" label={L('Pays d’exercice')} value={d.country} onChange={c => setD(x => ({ ...x, country: c }))} /></label>}
             <label className="c5-field">{L(REGISTRATION_HINT[d.profession] ?? 'Numéro d’inscription à l’ordre ou d’agrément')}<input value={d.registrationNumber} onChange={set('registrationNumber')} maxLength={80} required /></label>
             <label className="c5-field">{L('Téléphone')}<input type="tel" value={d.phone} onChange={set('phone')} maxLength={30} required autoComplete="tel" /></label>
             <label className="c5-field c5-span">{L('Message (facultatif)')}<textarea rows={3} maxLength={1000} value={d.message} onChange={set('message')} /></label>
