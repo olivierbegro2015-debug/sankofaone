@@ -1,3 +1,6 @@
+## 15 novembre (soir 3) — Voir le guichet GUDE-PME
+- [x] Visite du guichet en mode test depuis le back-office (dossiers d'exemple, choix du rôle, rien enregistré)
+
 ## 15 novembre (soir 2) — Réponses d'Olivier
 - [x] Catégorie « Technologique » avec métiers adaptés et intitulés par pays
 - [x] Alertes WhatsApp : seulement après un « oui » clair du client
