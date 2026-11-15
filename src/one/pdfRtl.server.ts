@@ -32,7 +32,7 @@ function unitsOf(text: string, clean: (s: string) => string): Unit[] {
 
 /**
  * Visual runs of one line, right to left: each Arabic word is its own run; consecutive Latin words merge into one
- * left-to-right run, except punctuation glued to an Arabic word, which stays next to it.
+ * left-to-right run; punctuation-only pieces stay separate runs so they sit next to the word they follow in reading order.
  */
 function runsOf(line: Unit[], latin: PDFFont, arabic: PDFFont): (Run & { space: boolean })[] {
   const runs: (Run & { space: boolean })[] = [];
@@ -40,7 +40,7 @@ function runsOf(line: Unit[], latin: PDFFont, arabic: PDFFont): (Run & { space: 
     const last = runs[runs.length - 1]; const prevAr = last?.f === arabic;
     if (!u.ar && last && !prevAr && !u.punct && !(last as { lone?: boolean }).lone) { last.t += (u.join ? '' : ' ') + u.t; continue; }
     const run = { t: u.t, f: u.ar ? arabic : latin, space: runs.length > 0 && !u.join } as Run & { space: boolean; lone?: boolean };
-    if (u.punct && u.join && prevAr) run.lone = true;
+    if (u.punct) run.lone = true;
     runs.push(run);
   }
   return runs;
