@@ -425,7 +425,7 @@ function tabsForSpace(space: Space): { kind: ResourceKind; label: string }[] {
 }
 function kindForSpace(space: Space, selected: ResourceKind): ResourceKind {
   const tabs = tabsForSpace(space);
-  return tabs.some(t => t.kind === selected) ? selected : tabs[0]?.kind;
+  return tabs.some(t => t.kind === selected) ? selected : tabs[0]?.kind ?? selected;
 }
 function Bankability({ workspace, onDocuments }: { workspace: Workspace; onDocuments: () => void }) {
   const categories = ['Identité', 'Juridique', 'Financier', 'Fiscal'];
