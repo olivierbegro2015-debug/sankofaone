@@ -19,6 +19,7 @@ import { flowStatus, flowActionAllowed, withMilestone, isLate, flowLabel, type F
 import { tariffError, defaultTariff, chargesFor, entrepreneurDue, settlementRefError, FEE_LABELS, type Tariff, type ChargeRow } from './tariff';
 import { deskIndicators, indicatorRows, type StatRow, type StatCharge } from './stats';
 import { aidStepApi, aidUsageApi, aidView, chargesWithAid, parseAidPolicy, type AidRights } from './aid.server';
+import { sharingApi, sharingConsentApi, sharingView, type SharingRights } from './sharing.server';
 import { followupPlan, followupCheckError, riskAlerts, FOLLOWUP_STEPS, type FollowupStepId, type Risk } from './followup';
 
 type Row = any;
@@ -57,6 +58,7 @@ const aidRights = (ctx: DeskCtx, m: Member, r: Row): AidRights => ({
   propose: deskCan(m.role, 'aid.propose') && (inMyScope(m, r) || r.agent_user_id === ctx.actor.id),
   decide: deskCan(m.role, 'aid.decide') && inMyScope(m, r),
 });
+const sharingRights = (ctx: DeskCtx, m: Member, r: Row): SharingRights => ({ consent: deskCan(m.role, 'sharing.consent') && (inMyScope(m, r) || r.agent_user_id === ctx.actor.id) });
 const inMyScope = (m: Member, r: Row) => m.scope.kind === 'ALL' || (m.scope.kind === 'OWN' ? r.agent_user_id === m.scope.userId : m.scope.kind === 'SITE' ? r.site_id === m.scope.id : r.region_id === m.scope.id);
 
 /** Active people of the desk with their role (head included) — used for names and assignments. */
@@ -186,7 +188,7 @@ async function detail(ctx: DeskCtx, desk: AgencyDesk, m: Member, r: Row) {
   const supervise = deskCan(m.role, 'dossier.assign') && inMyScope(m, r);
   const reviewer = deskCan(m.role, 'legal.review') && inMyScope(m, r) && r.agent_user_id !== ctx.actor.id && r.created_by !== ctx.actor.id;
   const showJournal = holder || (deskCan(m.role, 'journal.view') && inMyScope(m, r));
-  const aid = await aidView(ctx, desk.applicationId, r, aidRights(ctx, m, r), people.names);
+  const [aid, sharing] = await Promise.all([aidView(ctx, desk.applicationId, r, aidRights(ctx, m, r), people.names), sharingView(ctx, desk, r, sharingRights(ctx, m, r))]);
   const events = showJournal ? await ctx.q(ctx.db.from('desk_dossier_events').select('id, actor_id, action, from_status, to_status, note, created_at').eq('census_id', r.id).order('created_at', { ascending: true }).limit(300)) as Row[] : [];
   const d = f.dossier, rec = f.recordRow;
   const actions = (['diagnose', 'orient', 'open', 'instruction', 'complement', 'complement-resolved', 'refusal', 'delivered', 'followup', 'abandon', 'resume'] as FlowAction[])
@@ -203,7 +205,7 @@ async function detail(ctx: DeskCtx, desk: AgencyDesk, m: Member, r: Row) {
     orientation: orientationFor(situation, answers, { code: r.country, ohada: Boolean(pack?.ohada), authority: authorityOf(r.country) }),
     instructionAt: r.instruction_at, complementRequestedAt: r.complement_requested_at, complementNote: r.complement_note, complementResolvedAt: r.complement_resolved_at,
     refusalAt: r.refusal_at, refusalNote: r.refusal_note, deliveredAt: r.delivered_at, followupStartedAt: r.followup_started_at, abandonedAt: r.abandoned_at, abandonReason: r.abandon_reason,
-    milestones: r.milestones ?? {}, blockers, country: r.country, aid,
+    milestones: r.milestones ?? {}, blockers, country: r.country, aid, sharing,
     dossier: d ? { id: d.id, businessId: d.business_id, recordId: rec?.id ?? null, recordStatus: rec?.status ?? null, signedScanAt: d.signed_scan_recorded_at, claimedAt: d.claimed_at, handoverExpiresAt: d.claimed_at ? null : d.handover_expires_at, reviewNote: rec?.data?.reviewNote ?? null, reviewType: rec?.data?.reviewType ?? null } : null,
     charges: f.charges.map(c => ({ id: c.id, type: c.fee_type, label: FEE_LABELS[c.fee_type as keyof typeof FEE_LABELS] ?? c.fee_type, payer: c.payer, amount: c.amount, status: c.status, receiptReference: c.receipt_reference, settlementReference: c.settlement_reference, paidAt: c.paid_at, tariffVersion: c.tariff_version })),
     can: { holder, supervise, review: reviewer && rec?.status === 'IN_REVIEW', pay: deskCan(m.role, 'payment.record') && inMyScope(m, r), actions },
@@ -780,7 +782,7 @@ async function importsApi(ctx: InstCtx, desk: AgencyDesk, m: Member, method: str
   return fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
 }
 
-/** Routes /v2/desk/{profile,units,members,census,stats,export,tariffs,imports}. */
+/** Routes /v2/desk/{profile,units,members,census,stats,export,tariffs,imports,aid,sharing}. */
 export async function institutionApi(ctx: InstCtx, desk: AgencyDesk, method: string, parts: string[], body: Row): Promise<unknown> {
   const m = await memberOf(ctx, desk);
   const area = parts[1];
@@ -794,6 +796,7 @@ export async function institutionApi(ctx: InstCtx, desk: AgencyDesk, method: str
   if (area === 'export' && method === 'GET') return exportCsv(ctx, desk, m, body);
   if (area === 'tariffs') return tariffsApi(ctx, desk, m, method, parts, body);
   if (area === 'imports') return importsApi(ctx, desk, m, method, parts, body);
+  if (area === 'sharing') return sharingApi(ctx, desk, m, method, parts, body);
   if (area === 'aid' && method === 'GET') {
     if (!deskCan(m.role, 'campaigns.manage') && !deskCan(m.role, 'stats.view')) ctx.fail(403, 'FORBIDDEN', 'Ton rôle ne permet pas de voir l’aide des campagnes.');
     return aidUsageApi(ctx, desk.applicationId);
@@ -806,6 +809,7 @@ export async function institutionApi(ctx: InstCtx, desk: AgencyDesk, method: str
   if (!canSee) ctx.fail(404, 'NOT_FOUND', 'Recensement introuvable dans ton périmètre.');
   if (method === 'GET' && !parts[3]) { await syncRows(ctx, desk.applicationId, [r], true); return detail(ctx, desk, m, r); }
   if (method === 'GET' && parts[3] === 'review') return reviewView(ctx, desk, m, r, parts);
+  if (method === 'POST' && parts[3] === 'sharing') { await sharingConsentApi(ctx, desk, r, sharingRights(ctx, m, r), body); return detail(ctx, desk, m, await loadCensus(ctx, desk, r.id)); }
   if (method === 'POST' && parts[3] === 'aid') { await aidStepApi(ctx, desk.applicationId, r, aidRights(ctx, m, r), body); return detail(ctx, desk, m, await loadCensus(ctx, desk, r.id)); }
   if (method === 'POST' && parts[3]) return censusAction(ctx, desk, m, r, parts[3], body);
   return ctx.fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
@@ -843,6 +847,7 @@ export async function deskChargesGate(ctx: DeskCtx, businessId: string) {
 export async function adminDeskApi(ctx: DeskCtx, method: string, parts: string[], body: Row): Promise<unknown> {
   const { db, q, actor } = ctx;
   const fail: DeskCtx['fail'] = ctx.fail;
+  if (parts[1] === 'desk-sharing') { const { adminSharingApi } = await import('./sharing.server'); return adminSharingApi(ctx, method, parts, body); }
   if (parts[1] === 'desk-tariffs' && method === 'GET') {
     const [tariffs, apps, due] = await Promise.all([
       q(db.from('desk_tariffs').select('*').in('status', ['PROPOSED', 'APPROVED']).order('proposed_at', { ascending: false }).limit(200)) as Promise<Row[]>,
