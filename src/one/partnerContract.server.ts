@@ -93,7 +93,7 @@ const CERT: Record<Lang, { partnerTitle: string; legalisTitle: string; doc: stri
   ar: { partnerTitle: 'شهادة التوقيع الإلكتروني - الشريك', legalisTitle: 'شهادة التوقيع المقابل - LEGALIS AFRICA', doc: 'الوثيقة', print: 'بصمة SHA-256 للنسخة الموقعة', signer: 'الموقّع', for: 'عن', forLegalis: 'عن LEGALIS AFRICA، حساب المسؤول', account: 'حساب ONE ID', at: 'التاريخ والوقت بالتوقيت العالمي UTC', consent: 'قرأ الموقّع، بعد مصادقته عبر حسابه، الاتفاقية ووافق صراحة على توقيعها.', counter: 'وُضع التوقيع المقابل عند اعتماد ولوج الشريك، بعد التحقق من الترخيص.', integrity: 'أي تعديل للوثيقة بعد التوقيع يمكن كشفه من خلال بصمتها.' },
 };
 
-type Cert = { lang: Lang; title: string; originalChecksum: string; role: 'PARTNER' | 'LEGALIS'; signerName: string; signerEmail: string; signerId: string; organization: string; png?: Uint8Array | undefined; at: string; legalLine: string };
+type Cert = { lang: Lang; title: string; originalChecksum: string; role: 'PARTNER' | 'LEGALIS'; signerName: string; signerEmail: string; signerId: string; organization: string; png?: Uint8Array | undefined; at: string; legalLine: string; verifyUrl?: string };
 /** Appends a dated signature certificate page; the previous version stays stored unchanged. */
 export async function appendCertificate(original: Uint8Array, o: Cert): Promise<Uint8Array> {
   const pdf = await PDFDocument.load(original, { updateMetadata: false });
@@ -118,6 +118,7 @@ export async function appendCertificate(original: Uint8Array, o: Cert): Promise<
   w.write(o.role === 'PARTNER' ? t.consent : t.counter, 9); w.gap(3);
   w.write(o.legalLine, 8.5, font, MUTED); w.gap(3);
   w.write(t.integrity, 8.5, font, MUTED);
+  if (o.verifyUrl) { const { drawVerificationQr } = await import('./verification.server'); await drawVerificationQr(pdf, w.page(), o.verifyUrl, { lang: o.lang, rtl }); }
   pdf.setModificationDate(new Date(o.at));
   return new Uint8Array(await pdf.save());
 }
@@ -177,9 +178,11 @@ export async function download(db: Db, row: Row): Promise<Uint8Array> {
 async function signChild(db: Db, parent: Row, app: PartnerApp, contract: PartnerContract, kind: 'PARTNER_SIGNED' | 'COUNTERSIGNED', signer: Person, png?: Uint8Array) {
   const original = await download(db, parent);
   const at = new Date().toISOString();
-  const bytes = await appendCertificate(original, { lang: contract.lang, title: contract.title, originalChecksum: parent.checksum, role: kind === 'PARTNER_SIGNED' ? 'PARTNER' : 'LEGALIS', signerName: signer.name, signerEmail: signer.email, signerId: signer.id, organization: app.organization, png, at, legalLine: legalLine(contract) });
+  const id = crypto.randomUUID();
+  const { verificationUrl } = await import('./verification.server');
+  const bytes = await appendCertificate(original, { verifyUrl: await verificationUrl('p', id), lang: contract.lang, title: contract.title, originalChecksum: parent.checksum, role: kind === 'PARTNER_SIGNED' ? 'PARTNER' : 'LEGALIS', signerName: signer.name, signerEmail: signer.email, signerId: signer.id, organization: app.organization, png, at, legalLine: legalLine(contract) });
   const f = await store(db, app.user_id, bytes);
-  await insert(db, { user_id: app.user_id, application_id: app.id, kind, parent_id: parent.id, fingerprint: parent.fingerprint, template_version: parent.template_version, country: parent.country, lang: parent.lang, legal_basis: parent.legal_basis, storage_path: f.path, checksum: f.checksum, size: bytes.length, signer_name: signer.name, signer_id: signer.id, signer_email: signer.email || null, signed_at: at });
+  await insert(db, { id, user_id: app.user_id, application_id: app.id, kind, parent_id: parent.id, fingerprint: parent.fingerprint, template_version: parent.template_version, country: parent.country, lang: parent.lang, legal_basis: parent.legal_basis, storage_path: f.path, checksum: f.checksum, size: bytes.length, signer_name: signer.name, signer_id: signer.id, signer_email: signer.email || null, signed_at: at });
 }
 
 export async function signAsPartner(db: Db, app: PartnerApp, person: Person, signerName: string, png: Uint8Array): Promise<ContractState> {

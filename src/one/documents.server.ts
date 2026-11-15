@@ -399,11 +399,15 @@ export async function signPdf(db: SupabaseClient<any>, business: Business, o: { 
   line(o.viaLink ? 'Le signataire, identifie par son lien personnel a usage unique, a lu le document et consenti a le signer.' : 'Le signataire, authentifié par son compte ONE ID, a lu le document et consenti à le signer.', 9);
   line('Signature électronique simple - loi n° 2013-546 du 30 juillet 2013 relative aux transactions', 8.5, font, MUTED);
   line('électroniques (Côte d’Ivoire). Toute modification du document après signature est détectable.', 8.5, font, MUTED);
+  // The new version's id is chosen first so its own verification QR can be printed on the certificate.
+  const id = crypto.randomUUID();
+  const { verificationUrl, drawVerificationQr } = await import('./verification.server');
+  await drawVerificationQr(pdf, page, await verificationUrl('d', id));
   pdf.setModificationDate(new Date(signedAt));
   const content = new Uint8Array(await pdf.save()); const checksum = await sha(content);
   const base = o.originalName.replace(/\.pdf$/i, '');
   const name = (o.outName ?? `${base} — signé par ${o.signerName}`).slice(0, 170) + '.pdf';
-  const id = crypto.randomUUID(); const storagePath = `${business.id}/${id}`;
+  const storagePath = `${business.id}/${id}`;
   const up = await db.storage.from('documents').upload(storagePath, content, { contentType: 'application/pdf', upsert: false });
   if (up.error) throw new Error(`storage: ${up.error.message}`);
   const { error } = await db.from('documents').insert({ id, business_id: business.id, name, category: 'Signés', mime_type: 'application/pdf', size: content.length, checksum, version: 1, storage_path: storagePath });
