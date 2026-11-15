@@ -41,7 +41,7 @@ const partner = { id: 'p1', name: 'Coopérative test', email: 'p@example.com' };
 const entrepreneur = { id: 'u1', name: 'Awa', email: 'awa@example.com' };
 const staffActor = { id: 'admin', name: 'Staff test', email: 's@example.com' };
 beforeEach(() => {
-  tables = { partner_applications: [{ user_id: 'p1', status: 'APPROVED', country: 'CI', organization: 'Coopérative test', profession: 'cabinet_gestion' }], partner_batches: [], partner_batch_items: [], businesses: [], memberships: [], records: [], audit: [], notifications: [], documents: [], admin_scopes: [{ user_id: 'admin', scope: 'ALL' }], funnel_events: [] };
+  tables = { partner_applications: [{ user_id: 'p1', status: 'APPROVED', country: 'CI', organization: 'Coopérative test', profession: 'cabinet_gestion' }], partner_batches: [], partner_batch_items: [], businesses: [], memberships: [], records: [], audit: [], notifications: [], documents: [], admin_scopes: [{ user_id: 'admin', scope: 'ALL' }], funnel_events: [], partner_contracts: [{ id: 'c1', user_id: 'p1', kind: 'COUNTERSIGNED' }] };
 });
 
 describe('partner batch (B2B2C)', () => {
@@ -49,6 +49,10 @@ describe('partner batch (B2B2C)', () => {
     const p = createEngine(database(false) as never, partner);
     const u = createEngine(database(false) as never, entrepreneur);
     await expect(p.handle('POST', '/v2/partner/batches', { label: 'Lot test', billing: 'PARTNER', items: [{ firstName: 'Awa', activity: 'Couture', city: 'Abidjan', intent: 'ALREADY_OPERATING', mandateConfirmed: true }] })).rejects.toMatchObject({ code: 'INVALID_INPUT' });
+    // V6.3 C-01 : no partner-paid batch before the agreement is countersigned.
+    tables['partner_contracts'] = [];
+    await expect(p.handle('POST', '/v2/partner/batches', { label: 'Lot test', billing: 'PARTNER', conventionReference: 'CONV-TEST', items: [{ firstName: 'Awa', activity: 'Couture', city: 'Abidjan', intent: 'ALREADY_OPERATING', mandateConfirmed: true }] })).rejects.toMatchObject({ code: 'CONVENTION_REQUIRED' });
+    tables['partner_contracts'] = [{ id: 'c1', user_id: 'p1', kind: 'COUNTERSIGNED' }];
     const created = await p.handle('POST', '/v2/partner/batches', { label: 'Lot test', billing: 'PARTNER', conventionReference: 'CONV-TEST', items: [{ firstName: 'Awa', activity: 'Couture', city: 'Abidjan', intent: 'ALREADY_OPERATING', mandateConfirmed: true }] }) as any;
     const token = created.links[0].token as string;
     expect(tables['partner_batch_items']![0].token_hash).toBe(await sha(token));

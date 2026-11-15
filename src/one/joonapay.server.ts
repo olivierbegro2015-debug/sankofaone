@@ -123,6 +123,10 @@ export async function reconcilePendingPayments(db: Db, fetcher: typeof fetch = f
 export async function rememberJoonapayReference(db: Db, transactionId: string, body: unknown) {
   const uuid = joonapayUuid(body);
   if (!uuid) return;
-  const { error } = await db.from('payments').update({ provider: 'joonapay', provider_payload: { joonapay_uuid: uuid } }).eq('transaction_id', transactionId).eq('status', 'PENDING');
+  // The checkout link is kept so the same checkout request can be resumed without a second payment (V6.3 F06).
+  const d = (body as { data?: { payment_link?: unknown; payment_request?: { payment_link?: unknown } } } | null)?.data;
+  const link = d?.payment_link ?? d?.payment_request?.payment_link;
+  const payload = typeof link === 'string' && link.startsWith('https://') ? { joonapay_uuid: uuid, payment_link: link } : { joonapay_uuid: uuid };
+  const { error } = await db.from('payments').update({ provider: 'joonapay', provider_payload: payload }).eq('transaction_id', transactionId).eq('status', 'PENDING');
   if (error) console.error('joonapay reference', error.code ?? error.message);
 }
