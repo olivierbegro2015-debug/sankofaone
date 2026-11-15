@@ -133,3 +133,24 @@
   .c5 .bo-queue tbody tr:not(.c5-td-detail) > td:first-child { flex-basis: 100%; padding: 0; }
   .c5 .bo-queue tbody tr:not(.c5-td-detail) > td.bo-act { margin-left: auto; padding: 0; }
 }
+/* F09 « À faire » */
+.ops-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; justify-content: space-between; margin: 8px 0; }
+.ops-list { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; }
+.ops-list > li { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; padding: 12px 14px; border: 1px solid var(--c5-line); border-radius: 12px; background: var(--c5-paper); }
+.ops-list > li.late { border-left: 4px solid var(--destructive, var(--c5-ink)); }
+.ops-main { display: grid; gap: 3px; min-width: 0; }
+.ops-kind { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--c5-muted); }
+.c5 .ops-title { all: unset; cursor: pointer; font-weight: 700; color: var(--c5-ink); overflow-wrap: anywhere; }
+.c5 .ops-title:hover, .c5 .ops-title:focus-visible { text-decoration: underline; }
+.ops-reason { font-size: 13.5px; }
+.ops-meta { display: block; font-size: 12.5px; color: var(--c5-muted); }
+.ops-meta svg { vertical-align: -2px; margin-right: 4px; }
+.ops-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: start; justify-content: end; }
+.ops-form, .ops-history { grid-column: 1 / -1; }
+.ops-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; align-items: end; padding-top: 8px; border-top: 1px dashed var(--c5-line); }
+.ops-form label { display: grid; gap: 4px; font-size: 12.5px; font-weight: 700; }
+.ops-form .wide { grid-column: 1 / -1; }
+.ops-form select, .ops-form input { font: inherit; font-weight: 400; padding: 8px 10px; border: 1px solid var(--c5-line); border-radius: 8px; background: var(--c5-paper); color: var(--c5-ink); }
+.ops-history { margin: 0; padding: 8px 0 0 18px; border-top: 1px dashed var(--c5-line); display: grid; gap: 6px; font-size: 13px; }
+.ops-history span { color: var(--c5-muted); }
+@media (max-width: 640px) { .ops-list > li { grid-template-columns: 1fr; } .ops-actions { justify-content: start; } }

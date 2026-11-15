@@ -3458,6 +3458,45 @@ export type Database = {
           },
         ]
       }
+      ops_assignments: {
+        Row: {
+          assignee: string
+          backup: string | null
+          country: string | null
+          created_at: string
+          created_by: string
+          due_at: string
+          id: string
+          item_key: string
+          item_kind: string
+          note: string
+        }
+        Insert: {
+          assignee: string
+          backup?: string | null
+          country?: string | null
+          created_at?: string
+          created_by: string
+          due_at: string
+          id?: string
+          item_key: string
+          item_kind: string
+          note: string
+        }
+        Update: {
+          assignee?: string
+          backup?: string | null
+          country?: string | null
+          created_at?: string
+          created_by?: string
+          due_at?: string
+          id?: string
+          item_key?: string
+          item_kind?: string
+          note?: string
+        }
+        Relationships: []
+      }
       partner_applications: {
         Row: {
           country: string

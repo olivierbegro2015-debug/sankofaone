@@ -238,12 +238,20 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
     const rows = capabilityMatrix({ whatsappVerified: replied.length > 0, partnersByCountry });
     return { version: MATRIX_VERSION, rows: scope.global ? rows : rows.filter(r => scope.countries.includes(r.code)) };
   };
+  const loadOps = async () => {
+    // F09 OPERATIONS : « À faire » de l'équipe, dans le périmètre pays de l'administrateur ; lecture seule des données maîtresses.
+    const { opsSources, opsAssignments, opsTeam } = await import('./opsQueue.server');
+    const { opsItems } = await import('./opsQueue');
+    const nowMs = Date.now();
+    const [{ sources, truncated }, team] = await Promise.all([opsSources(db, scope, nowMs), opsTeam(db)]);
+    return { items: opsItems(sources, await opsAssignments(db, sources.map(x => x.key)), nowMs), truncated, team };
+  };
   if (parts[1] === 'funnel' && method === 'GET') {
     if (!FEATURES.informal_kpis_v51) fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
     return loadFunnel();
   }
   if (parts[1] === 'matrix' && method === 'GET') return loadMatrix();
-  if (parts[1] === 'export' && (parts[2] === 'funnel' || parts[2] === 'matrix') && method === 'POST') {
+  if (parts[1] === 'export' && (parts[2] === 'funnel' || parts[2] === 'matrix' || parts[2] === 'ops') && method === 'POST') {
     // Controlled export: admins only, own country scope, every export journaled (append-only).
     let csv: string, rowCount: number;
     if (parts[2] === 'funnel') {
@@ -257,6 +265,12 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
       ];
       csv = toCsv(['type', 'libellé', 'valeur / diagnostics', 'activités', 'dossiers', 'payés', 'immatriculés'], rows);
       rowCount = rows.length;
+    } else if (parts[2] === 'ops') {
+      const { items, team } = await loadOps();
+      const { OPS_KIND_LABEL } = await import('./opsQueue');
+      const name = (id: string | null) => id ? team.find(t => t.userId === id)?.name ?? 'Administrateur' : '';
+      csv = toCsv(['type', 'pays', 'élément', 'raison', 'depuis', 'échéance', 'en retard', 'responsable', 'suppléant'], items.map(i => [OPS_KIND_LABEL[i.kind], i.country ? countryName(i.country) : '', i.title, i.reason, i.since, i.dueAt, i.late ? 'oui' : 'non', name(i.assignee), name(i.backup)]));
+      rowCount = items.length;
     } else {
       const m = await loadMatrix();
       csv = toCsv(['pays', 'code', 'base légale', 'niveau', ...SERVICES.map(s => s[1]), ...CHANNELS.map(c => c[1])], m.rows.map(r => [r.name, r.code, r.legalBase, r.tier, ...SERVICES.map(([k]) => SERVICE_STATE_LABEL[r.services[k]]), ...CHANNELS.map(([k]) => CHANNEL_STATE_LABEL[r.channels[k]])]));
@@ -460,6 +474,43 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
     const r = await reconcilePendingPayments(db);
     if (r === null) fail(503, 'INTEGRATION_INACTIVE', 'Clés JoonaPay non configurées : aucun rapprochement possible.');
     return r;
+  }
+  if (parts[1] === 'ops' && !parts[2] && method === 'GET') {
+    const { opsView, parseOpsFilter, coversItem } = await import('./opsQueue');
+    const f = parseOpsFilter(body);
+    if (f.country && !scope.global && !scope.countries.includes(f.country)) fail(403, 'FORBIDDEN', 'Ce pays ne fait pas partie de ton périmètre.');
+    const { items, truncated, team } = await loadOps();
+    const v = opsView(items, actor.id, f);
+    const name = (id: string | null) => id ? team.find(t => t.userId === id)?.name ?? 'Administrateur' : null;
+    // Seules les personnes qui couvrent au moins un pays du périmètre sont proposées ou affichées.
+    const visible = team.filter(t => t.scope.global || t.scope.countries.some(c => scope.global || scope.countries.includes(c)));
+    return { ...v, truncated, me: actor.id, items: v.items.map(i => ({ ...i, assigneeName: name(i.assignee), backupName: name(i.backup), eligible: visible.filter(t => coversItem(t.scope, i.country)).map(t => t.userId) })), people: v.people.map(p => ({ ...p, name: name(p.userId) })), team: visible.map(t => ({ userId: t.userId, name: t.name })) };
+  }
+  if (parts[1] === 'ops' && parts[2] === 'history' && method === 'GET') {
+    const key = text(object(body).key, 'Élément', 120);
+    const { items, team } = await loadOps();
+    if (!items.some(i => i.key === key)) fail(404, 'NOT_FOUND', 'Élément introuvable dans ton périmètre.');
+    const { opsAssignments } = await import('./opsQueue.server');
+    const name = (id: string | null) => id ? team.find(t => t.userId === id)?.name ?? 'Administrateur' : null;
+    return (await opsAssignments(db, [key])).reverse().map(a => ({ ...a, assigneeName: name(a.assignee), backupName: name(a.backup), byName: name(a.createdBy) }));
+  }
+  if (parts[1] === 'ops' && parts[2] === 'assign' && method === 'POST') {
+    const o = object(body);
+    const key = text(o.key, 'Élément', 120);
+    const input = { assignee: text(o.assignee, 'Responsable', 40), backup: o.backup ? text(o.backup, 'Suppléant', 40) : null, dueAt: text(o.dueAt, 'Échéance', 40), note: text(o.note, 'Raison', 300) };
+    const { items, team } = await loadOps();
+    const item = items.find(i => i.key === key);
+    if (!item) fail(404, 'NOT_FOUND', 'Élément introuvable dans ton périmètre.');
+    const { assignmentError, coversItem } = await import('./opsQueue');
+    const err = assignmentError(input, new Set(team.filter(t => coversItem(t.scope, item!.country)).map(t => t.userId)));
+    if (err) fail(400, 'INVALID_INPUT', err);
+    await q(db.from('ops_assignments').insert({ item_key: key, item_kind: item!.kind, country: item!.country, assignee: input.assignee, backup: input.backup, due_at: new Date(input.dueAt).toISOString(), note: input.note.trim(), created_by: actor.id }));
+    const due = new Date(input.dueAt).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'UTC' });
+    try {
+      const notify = [input.assignee, input.backup].filter((u): u is string => !!u && u !== actor.id);
+      if (notify.length) await notifyUsers(db, notify, { title: 'Une tâche t’est confiée', body: `${item!.title} — ${item!.reason}. À traiter avant le ${due} (UTC).` });
+    } catch (e) { console.error('ops notify', (e as Error).message); }
+    return { ok: true };
   }
   if (parts[1] === 'review' && parts[2] === 'queue' && method === 'GET') {
     // V6.0 P2 : file paginée côté serveur ; compteurs calculés sur tout le périmètre pays, une seule page chargée.

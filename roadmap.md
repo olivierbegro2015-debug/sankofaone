@@ -784,7 +784,7 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] LOT 1 — C-03 contrôle réel du cloisonnement des accès (68 tables, aucune fuite)
 - [x] LOT 1 — C-04 contrôle réel de la traçabilité des documents (2 documents de création non rattachés, 7 nov.)
 - [x] LOT 1 — C-05 le guichet ne commence plus par un paiement ; C-06 pagination serveur des listes du guichet
-- [ ] LOT 3 et suivants (Collectif, Operations…) : chacun attend ton accord
+- [x] LOT 3 et suivants : accord pour le LOT 3 donné le 15 nov. 21 h 29 (voir plus bas)
 - [ ] Publication : attend ton accord
 
 ## 15 novembre (20 h 55) — Drapeaux, LOT 2
@@ -793,5 +793,10 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Drapeaux du Simulateur : vérifiés sur téléphone et ordinateur (54 drapeaux affichés en 0,3 s, aucun téléchargement)
 - [x] Boussole essayée de bout en bout (questions, reprise, chaque bouton)
 - [x] LOT 2 — F12 Recovery : rappels avec pièces manquantes, interrupteur, 1 rappel / 5 jours max, conseiller WhatsApp, suivi par étape
-- [ ] LOT 3 (Collectif, Operations, financement) : attend ton accord
+- [x] Bouton « Aller sur e-Impôts » réessayé : ouvre e-impots.gouv.ci dans un nouvel onglet
+- [x] LOT 3 — inventaire : COLLECTIF déjà en grande partie en place (import 10 000 lignes, dédoublonnage, rôles, isolation des agences)
+- [x] LOT 3 — F09 OPERATIONS : onglet « À faire » (5 types, responsable, suppléant, échéance, raison, historique, charge par personne, filtres gardés, export journalisé)
+- [ ] LOT 3 — COLLECTIF : équipes et cohortes, éligibilité à la subvention, accords de partage — attend ton accord
+- [ ] LOT 3 — règles de financement (F10 TRAJECTOIRE) — attend ton accord
+- [ ] LOT 3 — essai avec une vraie institution (GUDE-PME ou autre) : aucune agence validée
 - [ ] LOT 2 — cohorte pilote et mesure de conversion : attend des visiteurs réels après publication
