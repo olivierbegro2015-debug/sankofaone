@@ -19,7 +19,7 @@ Ensuite :
 - [x] Mode économie de données (automatique sur connexion lente, interrupteur en pied de page et dans « Hors connexion ») — 15 nov.
 - [x] Pays sans création d’entreprise en ligne identifiés (9 sans, 30 en partie) + page « Guichet numérique » + partenaire « Administration publique » avec convention — 15 nov.
 - [ ] Guichet numérique : première convention avec un État — attend Olivier et une administration
-- [ ] Guichet numérique : espace des agents de l’État (validation et délivrance) — après une convention signée
+- [x] Guichet numérique : espace des agents de l’État prêt (dossiers reçus, complément, proposition, validation à deux et délivrance par l’administration seule) — 15 nov. ; à essayer en vrai avec la première administration
 - [ ] Académie Sankofa (vidéos courtes en langues locales)
 - [ ] Djeli à la voix en langues locales — attend des voix natives avec droits
 - [ ] Tout depuis WhatsApp — attend la connexion WhatsApp Business
