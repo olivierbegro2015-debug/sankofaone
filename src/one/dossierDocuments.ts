@@ -117,13 +117,28 @@ export function jobDecision(job: Pick<GenerationJob, 'state'> & { updatedAt: str
 /** Only internal drafts produced by Sankofa can receive an internal review; regeneration only while under review or validated. */
 export const REGENERABLE_STATUSES = ['IN_REVIEW', 'APPROVED'] as const;
 export type ReviewDecision = 'APPROVED_INTERNAL' | 'CHANGES_REQUESTED';
-export interface DocumentReview { documentId: string; version: number; decision: ReviewDecision; reviewerName: string; comment: string; createdAt: string }
-/** Four-eyes rule: whoever requested the production of a draft cannot approve it alone. */
-export function reviewError(decision: unknown, comment: unknown, reviewerId: string, producedBy: string | null) {
+export interface DocumentReview { documentId: string; version: number; decision: ReviewDecision; reviewerName: string; comment: string; createdAt: string; reviewerId?: string; checksum?: string }
+/**
+ * Four-eyes rule: whoever requested the production of a draft cannot approve it alone. Lot C0: when nobody is
+ * recorded as the producer, two different people must approve the same version (one approval is not enough).
+ * `approvedBy` = reviewers who already approved this exact version since the last request for changes.
+ */
+export function reviewError(decision: unknown, comment: unknown, reviewerId: string, producedBy: string | null, approvedBy: readonly string[] = []) {
   if (decision !== 'APPROVED_INTERNAL' && decision !== 'CHANGES_REQUESTED') return 'Décision inconnue.';
   if (typeof comment !== 'string' || comment.trim().length < 3) return 'Indique le motif ou les réserves de ta relecture.';
   if (decision === 'APPROVED_INTERNAL' && producedBy && producedBy === reviewerId) return 'Tu as demandé cette production : une autre personne habilitée doit la valider.';
+  if (decision === 'APPROVED_INTERNAL' && !producedBy && approvedBy.includes(reviewerId)) return 'Tu as déjà validé ce document : une deuxième personne habilitée doit aussi le valider.';
   return null;
+}
+
+export type ReviewMark = { decision: ReviewDecision; version: number; checksum: string; reviewer: string; createdAt: string };
+/** Lot C0: approvals of this exact version and content since the last request for changes, by distinct people. */
+export function approvalStatus(reviews: readonly ReviewMark[], version: number, checksum: string, producerKnown: boolean) {
+  const mine = reviews.filter(r => r.version === version && r.checksum === checksum).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const lastChange = mine.map(r => r.decision).lastIndexOf('CHANGES_REQUESTED');
+  const approvers = [...new Set(mine.slice(lastChange + 1).filter(r => r.decision === 'APPROVED_INTERNAL').map(r => r.reviewer))];
+  const needed = producerKnown ? 1 : 2;
+  return { approvers, needed, approved: mine.length > 0 && mine.at(-1)!.decision === 'APPROVED_INTERNAL' && approvers.length >= needed };
 }
 
 /** Groups the Word and PDF twins of the same act (same name without extension) into one line. */

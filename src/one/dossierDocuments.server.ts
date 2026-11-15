@@ -85,9 +85,9 @@ export async function dossierDocumentDetail(db: Db, scope: AdminScope, recordId:
     rows(db.from('record_documents').select('document_id, role, link_source, field, created_at').eq('record_id', recordId)),
     rows(db.from('documents').select('*').eq('business_id', business.id)),
     rows(db.from('document_generation_jobs').select('*').eq('record_id', recordId).order('created_at', { ascending: false }).limit(20)),
-    rows(db.from('document_reviews').select('document_id, document_version, decision, reviewer_name, comment, created_at').eq('record_id', recordId).order('created_at', { ascending: false }).limit(200)),
+    rows(db.from('document_reviews').select('document_id, document_version, document_checksum, reviewer_id, decision, reviewer_name, comment, created_at').eq('record_id', recordId).order('created_at', { ascending: false }).limit(200)),
   ]);
-  return { record, business, links: links.map(toLink), documents: docs.map(toDoc), jobs: jobs.map(toJob), reviews: reviews.map((r: Row) => ({ documentId: r.document_id, version: r.document_version, decision: r.decision, reviewerName: r.reviewer_name, comment: r.comment, createdAt: r.created_at })) };
+  return { record, business, links: links.map(toLink), documents: docs.map(toDoc), jobs: jobs.map(toJob), reviews: reviews.map((r: Row) => ({ documentId: r.document_id, version: r.document_version, checksum: r.document_checksum, reviewerId: r.reviewer_id, decision: r.decision, reviewerName: r.reviewer_name, comment: r.comment, createdAt: r.created_at })) };
 }
 
 /** Formalisation documents of the scope that no recorded link attaches to a dossier. */
@@ -167,7 +167,10 @@ export async function reviewDocument(db: Db, scope: AdminScope, o: { recordId: s
   let producedBy = detail.jobs.find(j => j.documentIds.includes(o.documentId))?.requestedBy ?? null;
   // IA-2 : une version corrigée est « produite » par la personne qui a appliqué les corrections.
   if (!producedBy) { const { data: c } = await rows(db.from('document_corrections').select('applied_by').contains('new_document_ids', [o.documentId]).limit(1)); producedBy = c[0]?.applied_by ?? null; }
-  const err = reviewError(o.decision, o.comment, o.reviewerId, producedBy);
+  const { approvalStatus } = await import('./dossierDocuments');
+  const { data: past } = await rows(db.from('document_reviews').select('decision, document_version, document_checksum, reviewer_id, created_at').eq('document_id', doc.id).limit(200));
+  const marks = past.map((r: Row) => ({ decision: r.decision, version: r.document_version, checksum: r.document_checksum, reviewer: String(r.reviewer_id), createdAt: r.created_at }));
+  const err = reviewError(o.decision, o.comment, o.reviewerId, producedBy, approvalStatus(marks, doc.version, doc.checksum, Boolean(producedBy)).approvers);
   if (err) return { error: err };
   await rows(db.from('document_reviews').insert({ business_id: detail.business.id, record_id: o.recordId, document_id: doc.id, document_version: doc.version, document_checksum: doc.checksum, reviewer_id: o.reviewerId, reviewer_name: o.reviewerName, decision: o.decision, comment: String(o.comment).trim().slice(0, 2000) }));
   return { error: null, businessId: detail.business.id as string };
