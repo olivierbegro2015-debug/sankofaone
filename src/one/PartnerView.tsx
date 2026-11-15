@@ -71,7 +71,7 @@ export function PartnerView({ onCreateClient, onOpenClient }: { onCreateClient: 
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setForm({ ...form, [k]: e.target.value });
   return <form className="one-panel pv-box pv-form" onSubmit={submit}>
     <h3>Demander l’accès partenaire</h3>
-    <p>Notaires, avocats, conseillers juridiques agréés, commissaires de justice, experts-comptables, cabinets de gestion agréés, marketplaces, courtiers en assurance, banques, agences de voyages, FENACCI, UCCI et GUDE-PME.</p>
+    <p>Notaires, avocats, conseillers juridiques agréés, commissaires de justice, experts-comptables, cabinets de gestion agréés, marketplaces, courtiers en assurance, banques, agences de voyages, FENACCI, UCCI, GUDE-PME et administrations publiques.</p>
     <label>Profession<select value={form.profession} onChange={set('profession')}>{Object.entries(PROFESSION_LABELS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
     <label>Cabinet ou entreprise<input required minLength={2} maxLength={160} value={form.organization} onChange={set('organization')} /></label>
     <label>Pays d’exercice<CountrySearchSelect kind="operating" label="Pays d’exercice" value={form.country} onChange={country => setForm({ ...form, country })} /></label>
