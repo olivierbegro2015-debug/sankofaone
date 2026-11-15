@@ -238,6 +238,14 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
     const rows = capabilityMatrix({ whatsappVerified: replied.length > 0, partnersByCountry });
     return { version: MATRIX_VERSION, rows: scope.global ? rows : rows.filter(r => scope.countries.includes(r.code)) };
   };
+  const loadOps = async () => {
+    // F09 OPERATIONS : « À faire » de l'équipe, dans le périmètre pays de l'administrateur ; lecture seule des données maîtresses.
+    const { opsSources, opsAssignments, opsTeam } = await import('./opsQueue.server');
+    const { opsItems } = await import('./opsQueue');
+    const nowMs = Date.now();
+    const [{ sources, truncated }, team] = await Promise.all([opsSources(db, scope, nowMs), opsTeam(db)]);
+    return { items: opsItems(sources, await opsAssignments(db, sources.map(x => x.key)), nowMs), truncated, team };
+  };
   if (parts[1] === 'funnel' && method === 'GET') {
     if (!FEATURES.informal_kpis_v51) fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
     return loadFunnel();
@@ -467,14 +475,6 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
     if (r === null) fail(503, 'INTEGRATION_INACTIVE', 'Clés JoonaPay non configurées : aucun rapprochement possible.');
     return r;
   }
-  const loadOps = async () => {
-    // F09 OPERATIONS : « À faire » de l'équipe, dans le périmètre pays de l'administrateur ; lecture seule des données maîtresses.
-    const { opsSources, opsAssignments, opsTeam } = await import('./opsQueue.server');
-    const { opsItems } = await import('./opsQueue');
-    const nowMs = Date.now();
-    const [{ sources, truncated }, team] = await Promise.all([opsSources(db, scope, nowMs), opsTeam(db)]);
-    return { items: opsItems(sources, await opsAssignments(db, sources.map(x => x.key)), nowMs), truncated, team };
-  };
   if (parts[1] === 'ops' && !parts[2] && method === 'GET') {
     const { opsView, parseOpsFilter, coversItem } = await import('./opsQueue');
     const f = parseOpsFilter(body);
