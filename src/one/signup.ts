@@ -20,8 +20,18 @@ export const signupSchema = identity.extend({
   password: z.string().min(8, 'Le mot de passe doit contenir au moins 8 caractères.').max(128),
 }).superRefine(nameFits);
 
-/** Account-creation test mode: same identity checks, the password never leaves the browser. */
-export const signupTestSchema = identity.superRefine(nameFits);
+/** Addresses on domains reserved for tests (RFC 2606 / 6761): no message can ever be delivered to them. */
+export const isTestAddress = (email: string) => /@([a-z0-9-]+\.)*([a-z0-9-]+\.(invalid|test|example|localhost)|example\.(com|net|org))$/i.test(email.trim());
+export const TEST_ADDRESS_ONLY = 'En mode test, utilise seulement une adresse d’essai (par exemple essai@sankofa-test.invalid), jamais une vraie adresse.';
+
+/** True when the page is in account-creation test mode: no real sign-up, resend or other auth call may start from it. */
+export const isTestSignupUrl = (search: string) => new URLSearchParams(search).get('test') === '1';
+export const TEST_NO_REAL_SIGNUP = 'Mode test : aucune vraie inscription ne peut partir de cette page.';
+
+/** Account-creation test mode: same identity checks, test addresses only, and any other field (the password) is refused. */
+export const signupTestSchema = identity.strict('Le mode test n’accepte que le prénom, le nom et l’adresse d’essai.').superRefine(nameFits).superRefine((v, ctx) => {
+  if (!isTestAddress(v.email)) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['email'], message: TEST_ADDRESS_ONLY });
+});
 
 /** What the profile-creation trigger would store for an e-mail sign-up (mirror of handle_new_user). */
 export const signupProfilePreview = (v: { firstName: string; lastName: string; email: string }) =>

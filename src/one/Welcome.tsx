@@ -22,7 +22,7 @@ import { SiteFooter } from './SiteFooter';
 import { UI_LANGS, isUiLang, officialUiLang } from './i18n';
 import { useUiLang } from './useUiLang';
 import { rememberReferralFromUrl } from './ReferralCard';
-import { signupSchema, TEST_SIGNUP } from './signup';
+import { isTestAddress, isTestSignupUrl, signupSchema, TEST_ADDRESS_ONLY, TEST_NO_REAL_SIGNUP, TEST_SIGNUP } from './signup';
 import { request } from './api';
 import './testModeTerms';
 import { CountrySelect } from './CountrySelect';
@@ -67,9 +67,13 @@ export function Welcome({ country }: { country?: string } = {}) {
   const c = country ? COUNTRIES.find(x => x.code === country) : undefined;
   const pack = c ? NATIONAL_FORMALIZATION[c.code] : undefined;
   // ?mode=… is known during server rendering (unlike #acces): the sign-in form shows at once, without the country page first.
-  const askedMode = (() => { const m = new URLSearchParams(useLocation({ select: l => l.searchStr })).get('mode'); return m === 'signup' || m === 'otp' || m === 'signin' ? m as Mode : undefined; })();
-  const [mode, setMode] = useState<Mode>(askedMode ?? 'signin');
-  const [view, setView] = useState<'home' | 'login'>(askedMode ? 'login' : 'home');
+  const searchStr = useLocation({ select: l => l.searchStr });
+  const askedMode = (() => { const m = new URLSearchParams(searchStr).get('mode'); return m === 'signup' || m === 'otp' || m === 'signin' ? m as Mode : undefined; })();
+  // Account-creation test mode is read from the address from the first render (server included), never set later,
+  // so no click can ever reach a real sign-up while the page is in test mode.
+  const testMode = isTestSignupUrl(searchStr);
+  const [mode, setMode] = useState<Mode>(testMode ? 'signup' : askedMode ?? 'signin');
+  const [view, setView] = useState<'home' | 'login'>(askedMode || testMode ? 'login' : 'home');
   const visitor = useVisitorPrefs();
   const [storedCountry, setStoredCountry] = useState<string | undefined>(country ? undefined : visitor.country);
   useEffect(() => { try { const s = sessionStorage.getItem('sankofa.country'); if (s && COUNTRIES.some(x => x.code === s)) setStoredCountry(s); } catch { /* ignore */ } }, []);
@@ -99,7 +103,7 @@ export function Welcome({ country }: { country?: string } = {}) {
     if (m !== 'signup' && m !== 'otp' && m !== 'signin') return;
     setMode(m); setView('login');
     // Account-creation test mode (team only, checked by the server): the signed-in tester stays on the form.
-    if (m === 'signup' && q.get('test') === '1') { setTestMode(true); return; }
+    if (isTestSignupUrl(window.location.search)) return;
     rememberNext(q.get('next'));
     // Already signed in (e.g. a legal form chosen in Créer): straight to the Créer space, never back to the country page.
     void supabase.auth.getSession().then(({ data }) => { if (data.session) window.location.href = (isSafeNext(q.get('next')) ? q.get('next') : '') || createQuery(q) || (sessionStorage.getItem(SECTION_KEY) ? '/' : '/#create'); });
@@ -115,7 +119,6 @@ export function Welcome({ country }: { country?: string } = {}) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
-  const [testMode, setTestMode] = useState(false);
   const [testRun, setTestRun] = useState<{ profile: { name: string; email: string } } | null>(null);
   /** Where the confirmation link would lead, with the test mode carried on (the journey's own test, e.g. the agency one). */
   function testContinueUrl() {
@@ -140,11 +143,13 @@ export function Welcome({ country }: { country?: string } = {}) {
   }
 
   function switchMode(next: Mode) {
+    if (isTestSignupUrl(window.location.search) && next !== 'signup') return; // test mode: sign-up form only
     setMode(next); setError(''); setInfo(''); setOtpSent(false); setSignupSent(false); setCode(''); setChallenge(null);
   }
 
   async function resendConfirmation() {
     setError(''); setInfo('');
+    if (isTestSignupUrl(window.location.search)) throw new Error(L(TEST_NO_REAL_SIGNUP));
     const { error } = await supabase.auth.resend({ type: 'signup', email: email.trim(), options: { emailRedirectTo: confirmUrl() } });
     if (error) throw new Error(frenchAuthError(error.message));
     setInfo(L(SIGNUP_SENT));
@@ -162,6 +167,9 @@ export function Welcome({ country }: { country?: string } = {}) {
   async function submit(event: FormEvent) {
     event.preventDefault(); setBusy(true); setError(''); setInfo('');
     try {
+      // Test mode: only the sign-up test may run; sign-in, code, reset and real sign-up calls are all refused here.
+      const testPage = testMode || isTestSignupUrl(window.location.search);
+      if (testPage && mode !== 'signup') throw new Error(L(TEST_NO_REAL_SIGNUP));
       if (mode === 'signin') {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw new Error(frenchAuthError(error.message));
@@ -170,7 +178,8 @@ export function Welcome({ country }: { country?: string } = {}) {
         const parsed = signupSchema.safeParse({ firstName, lastName, email: email.trim(), password });
         if (!parsed.success) throw new Error(L(parsed.error.issues[0]?.message ?? 'Vérifie tes informations.'));
         const values = parsed.data;
-        if (testMode) {
+        if (testPage) {
+          if (!isTestAddress(values.email)) throw new Error(L(TEST_ADDRESS_ONLY));
           const { data: auth } = await supabase.auth.getSession();
           if (!auth.session) throw new Error(L('Le mode test est réservé à l’équipe Legalis Africa : connecte-toi d’abord avec ton compte de l’équipe.'));
           // Same checks, no account and no e-mail: the server only previews the profile (the password stays here).
@@ -179,6 +188,7 @@ export function Welcome({ country }: { country?: string } = {}) {
           setInfo(L(SIGNUP_SENT));
           return;
         }
+        if (testPage || isTestSignupUrl(window.location.search)) throw new Error(L(TEST_NO_REAL_SIGNUP)); // second lock
         const { data, error } = await supabase.auth.signUp({ email: values.email, password: values.password, options: { data: { name: `${values.firstName} ${values.lastName}`, first_name: values.firstName, last_name: values.lastName }, emailRedirectTo: confirmUrl() } });
         if (error) throw new Error(frenchAuthError(error.message));
         track('one_id_created', { country: selectedCountry });
