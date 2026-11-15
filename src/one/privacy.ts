@@ -21,6 +21,7 @@ export const DATA_REGISTER: { data: string; purpose: string; basis: string; rete
   { data: 'Dossiers, documents et signatures', purpose: 'Créer, gérer et prouver les actes de ton entreprise', basis: 'Contrat et obligations légales', retention: '10 ans pour les pièces comptables (OHADA, AUDCIF art. 24) ; documents signés conservés intacts' },
   { data: 'Paiements', purpose: 'Facturer les services Sankofa One', basis: 'Contrat et obligations comptables', retention: '10 ans (OHADA, AUDCIF art. 24)' },
   { data: 'Numéro WhatsApp de sécurité', purpose: 'Envoyer le code de connexion', basis: 'Sécurité du compte', retention: 'Tant que le code est activé ; codes envoyés effacés après 30 jours' },
+  { data: 'Clés de connexion par empreinte ou visage (clé publique, nom de l’appareil, dates d’ajout et d’utilisation ; jamais l’empreinte ni le visage, qui restent dans ton téléphone)', purpose: 'Te connecter sans mot de passe', basis: 'Sécurité du compte', retention: 'Tant que l’appareil n’est pas retiré ; défis de connexion effacés après 30 jours' },
   { data: 'Journal de sécurité (sans code ni numéro complet)', purpose: 'Détecter les fraudes et prouver les accès', basis: 'Intérêt légitime : sécurité', retention: '12 mois' },
   { data: 'Questions posées à l’assistant IA', purpose: 'Répondre à ta question', basis: 'Contrat', retention: 'Non enregistrées dans ton espace ; transmises au fournisseur d’IA le temps de produire la réponse' },
   { data: 'Consentements', purpose: 'Prouver tes choix', basis: 'Obligation légale', retention: 'Tant que le compte existe' },
