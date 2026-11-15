@@ -23,18 +23,18 @@ export function SimpleAccounting({ business, entries, documents, onRefresh }: Pr
   const [scanning, setScanning] = useState(false);
   const scan = async (file?: File) => {
     if (!file) return; setMsg('');
-    if (!['image/jpeg', 'image/png'].includes(file.type) || file.size > 5 * 1024 * 1024) return setMsg(L('Choisis une photo JPEG ou PNG de 5 Mo maximum.'));
+    if (!['image/jpeg', 'image/png'].includes(file.type) || file.size > 5 * 1024 * 1024) return setMsg(L('Choisis une photo de 5 Mo maximum.'));
     setScanning(true);
     try {
       const contentBase64 = await new Promise<string>((ok, ko) => { const r = new FileReader(); r.onerror = () => ko(new Error('Lecture du fichier impossible.')); r.onload = () => ok(String(r.result).split(',')[1] ?? ''); r.readAsDataURL(file); });
       const stored = await request<{ id: string }>(`/v2/businesses/${business.id}/documents`, { method: 'POST', body: JSON.stringify({ name: `Reçu ${new Date().toISOString().slice(0, 10)} ${file.name}`.slice(0, 160), category: 'Comptabilité', mimeType: file.type, contentBase64 }) });
       setDoc(stored.id); onRefresh();
       const r = await readReceipt({ data: { mimeType: file.type as 'image/jpeg' | 'image/png', contentBase64 } });
-      if (!r.ok) return setMsg(L(r.message) + ' ' + L('Le reçu est rangé dans tes documents ; complète la saisie à la main.'));
+      if (!r.ok) return setMsg(L(r.message) + ' ' + L('Reçu gardé dans tes documents. Complète à la main.'));
       const p = r.result;
-      if (!p.readable) return setMsg(L('Reçu illisible. Il est rangé dans tes documents ; complète la saisie à la main.'));
+      if (!p.readable) return setMsg(L('Reçu difficile à lire. Il est gardé dans tes documents : complète à la main.'));
       setKind(p.kind); if (p.amount) setAmount(String(p.amount)); if (p.date) setDate(p.date); if (p.pay) setPay(p.pay); setVat(p.vatIncluded); if (p.merchant) setLabel(p.merchant);
-      setMsg(withAiName(L('Djeli propose ces valeurs à partir du reçu. Vérifie-les, corrige si besoin, puis clique sur « Enregistrer ».'), business.country));
+      setMsg(withAiName(L('Djeli a lu le reçu. Vérifie, corrige si besoin, puis clique sur « Enregistrer ».'), business.country));
     } catch (err) { setMsg(err instanceof Error ? err.message : L('Lecture impossible.')); }
     finally { setScanning(false); }
   };
@@ -48,9 +48,9 @@ export function SimpleAccounting({ business, entries, documents, onRefresh }: Pr
   const save = async (e: FormEvent) => {
     e.preventDefault(); setMsg('');
     if (!lines.length) return setMsg(L('Indique un montant entier supérieur à zéro.'));
-    if (!doc) return setMsg(L('Choisis le justificatif (facture, reçu…) dans tes documents.'));
+    if (!doc) return setMsg(L('Choisis la facture ou le reçu dans tes documents.'));
     setBusy(true);
-    try { await request(`/v2/businesses/${business.id}/journal`, { method: 'POST', body: JSON.stringify({ label: label.trim() || op.label, date, documentId: doc, lines }) }); setAmount(''); setLabel(''); setMsg(L('Enregistré en brouillon. Valide-le dans le journal pour qu’il compte dans les états.')); onRefresh(); }
+    try { await request(`/v2/businesses/${business.id}/journal`, { method: 'POST', body: JSON.stringify({ label: label.trim() || op.label, date, documentId: doc, lines }) }); setAmount(''); setLabel(''); setMsg(L('Gardé en brouillon. Valide-le dans le journal pour qu’il compte.')); onRefresh(); }
     catch (err) { setMsg(err instanceof Error ? err.message : L('Enregistrement impossible.')); }
     finally { setBusy(false); }
   };
@@ -102,7 +102,7 @@ export function SimpleAccounting({ business, entries, documents, onRefresh }: Pr
           <li><span>{L('Résultat de la période')}</span><b>{fcfa(s.result)}</b></li>
         </ul></div>
       </div>
-      <p className="one-simple-note">{s.entries} {L('écritures prises en compte')} · {SYSCOHADA_VERSION}. {L('Préparation à vérifier par un comptable avant toute déclaration à la DGI.')}</p>
+      <p className="one-simple-note">{s.entries} {L('écritures prises en compte')} · {SYSCOHADA_VERSION}. {L('À faire vérifier par un comptable avant de déclarer aux impôts.')}</p>
     </section>
   </div>;
 }

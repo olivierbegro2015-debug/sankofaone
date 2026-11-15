@@ -24,7 +24,7 @@ export function DashboardInsights({ workspace, onDeadlines, onDjeli }: { workspa
   const dl = useMemo(() => deadlines(workspace.records).filter(d => d.daysLeft <= 60).slice(0, 3), [workspace]);
   return <div className="ins-grid">
     <section className="ins-card">
-      <header><div><h2>{L('Ton activité en un coup d’œil')}</h2><p>{L('Indicateur de préparation interne, non officiel')}</p></div></header>
+      <header><div><h2>{L('Ton activité en un coup d’œil')}</h2><p>{L('Indicateur Sankofa, pas officiel')}</p></div></header>
       <div className="ins-score"><Ring value={score} label={L('préparation')} />
         <ul>{parts.map(p => <li key={p.label}>{p.done ? <CheckCircle2 size={20} className="ok" /> : <Circle size={20} className="todo" />}<span><strong>{L(p.label)}</strong><small>{p.points} / {p.max}</small></span></li>)}</ul></div>
     </section>
@@ -92,9 +92,9 @@ export function BusinessPilot({ workspace }: { workspace: Workspace }) {
 function LegalCalendarCard({ workspace }: { workspace: Workspace }) {
   const ev = useMemo(() => legalCalendar(workspace.records).slice(0, 4), [workspace]);
   return <section className="ins-card ins-wide">
-    <header><div><h2>{L('Calendrier juridique')}</h2><p>{L('Contrats à renouveler et vie de la société — rappels indicatifs')}</p></div></header>
+    <header><div><h2>{L('Calendrier juridique')}</h2><p>{L('Contrats à renouveler et réunions à prévoir')}</p></div></header>
     {ev.length ? <ul className="ins-deadlines">{ev.map(e => { const x = dayMonth(e.date); return <li key={e.id}><span className="ins-date"><b>{x.d}</b>{x.m}</span><span><strong>{L(e.title)}</strong><small>{e.daysLeft < 0 ? L('Date passée') : `${L('Dans')} ${e.daysLeft} ${L('jours')}`}</small></span><em>{e.source}</em></li>; })}</ul>
-      : <p className="ins-empty">{L('Aucun renouvellement ni assemblée à prévoir pour le moment.')}</p>}
+      : <p className="ins-empty">{L('Rien à prévoir pour le moment.')}</p>}
   </section>;
 }
 
@@ -126,7 +126,7 @@ export function TreasuryCard({ workspace }: { workspace: Workspace }) {
       <div className="ins-kpi"><small>{L('Encaissements attendus')}</small><strong>{fmt(t.incoming)} <sub>FCFA</sub></strong></div>
       <div className="ins-kpi"><small>{L('Prévision')}</small><strong>{fmt(t.forecast)} <sub>FCFA</sub></strong>{t.low && <em className="late">{L('Trésorerie basse')}</em>}</div>
     </div>
-    <div className="ins-card"><header><div><h2>{L('Mouvements de trésorerie')}</h2><p>{L('Banques, Mobile Money et caisse (comptes 5) sur 6 mois')}</p></div></header>
+    <div className="ins-card"><header><div><h2>{L('Mouvements de trésorerie')}</h2><p>{L('Banque, Mobile Money et caisse, sur 6 mois')}</p></div></header>
       <div className="ins-bars">{t.months.map(m => <div key={m.month} title={`${m.month} · ${fmt(m.net)} FCFA`}><span style={{ height: `${Math.max(3, (Math.abs(m.net) / max) * 100)}%`, opacity: m.net < 0 ? 0.45 : 1 }} /><small>{new Intl.DateTimeFormat(appLocale(), { month: 'narrow', timeZone: 'UTC' }).format(new Date(m.month + '-01T00:00:00Z'))}</small></div>)}</div>
     </div>
   </section>;
@@ -138,7 +138,7 @@ export function VatDraftCard({ workspace }: { workspace: Workspace }) {
   const [month, setMonth] = useState(months[0]!);
   const d = useMemo(() => vatDraft(workspace.records, workspace.journal ?? [], workspace.business.country, month), [workspace, month]);
   const label = (m: string) => new Intl.DateTimeFormat(appLocale(), { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(m + '-01T00:00:00Z'));
-  return <div className="ins-card"><header><div><h2>{L('Brouillon de déclaration de TVA')}</h2><p>{L('Préparé à partir de tes factures validées et de tes écritures. À vérifier avant de déclarer.')}</p></div>
+  return <div className="ins-card"><header><div><h2>{L('Brouillon de déclaration de TVA')}</h2><p>{L('Fait avec tes factures et tes dépenses. Vérifie avant de déclarer.')}</p></div>
     <select value={month} onChange={e => setMonth(e.target.value)} aria-label={L('Mois à déclarer')}>{months.map(m => <option key={m} value={m}>{label(m)}</option>)}</select></header>
     <ul className="ins-invoices">
       <li><Circle size={16} /><strong>{L('Chiffre d’affaires hors taxe')}</strong><span>{d.invoices} {L('facture(s) validée(s)')}</span><b>{fmt(d.base)} FCFA</b></li>
@@ -148,7 +148,7 @@ export function VatDraftCard({ workspace }: { workspace: Workspace }) {
         <li><CheckCircle2 size={16} /><strong>{d.net! >= 0 ? L('TVA à payer (estimation)') : L('Crédit de TVA (estimation)')}</strong><span /><b>{fmt(Math.abs(d.net!))} FCFA</b></li>
       </> : <li><Circle size={16} /><strong>{L('Aucun taux de TVA validé pour ce pays')}</strong><span>{L('Seul le chiffre d’affaires est préparé.')}</span><b /></li>}
     </ul>
-    <p className="ins-note">{L('Brouillon interne : vérifie d’abord ton régime fiscal (TVA, impôt synthétique ou autre). Seule la déclaration faite sur le portail officiel compte.')}</p>
+    <p className="ins-note">{L('Ce n’est qu’un brouillon. Vérifie d’abord quel impôt tu paies. Seule la déclaration sur le site officiel compte.')}</p>
     {workspace.business.country === 'CI' && <TaxPortalLinks />}
   </div>;
 }

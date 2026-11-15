@@ -57,14 +57,14 @@ export function SeatLease({ business, record, documents, onRefresh }: { business
   async function pickBill(f?: File) {
     if (!f) return;
     const mime = ['image/jpeg', 'image/png', 'application/pdf'].includes(f.type) ? f.type as 'image/jpeg' | 'image/png' | 'application/pdf' : null;
-    if (!mime) { setError(L('Choisis une photo (JPEG, PNG) ou un PDF de ta facture.')); return; }
+    if (!mime) { setError(L('Choisis une photo ou un PDF de ta facture.')); return; }
     if (f.size > 5 * 1024 * 1024) { setError(L('Fichier trop lourd (5 Mo maximum).')); return; }
     await run('read', async () => {
       const b64 = await toB64(f); setBillFile({ b64, mime, name: f.name });
       const r = await read({ data: { mimeType: mime, contentBase64: b64 } });
       if (!r.ok) { setError(r.message); setBill({ ...EMPTY_BILL }); return; }
       const { readable, ...values } = r.result;
-      if (!readable) setError(L('Facture difficile à lire : complète ou corrige les informations ci-dessous.'));
+      if (!readable) setError(L('Facture difficile à lire : complète ou corrige en dessous.'));
       setBill(values);
     });
   }
@@ -77,14 +77,14 @@ export function SeatLease({ business, record, documents, onRefresh }: { business
     }
     const data = { utilityProvider: bill.provider, billHolder: bill.holder, billContract: bill.contract, seatCommune: bill.commune, seatQuartier: bill.quartier, seatLot: bill.lot, seatIlot: bill.ilot, seatStreet: bill.street, seatLandmark: bill.landmark, ...(id ? { utilityBillDocumentId: id } : {}) };
     const err = seatFieldsError(data); if (err) throw new Error(L(err));
-    await patch(data); setBill(null); setBillFile(null); await onRefresh(); setNotice(L('Facture rattachée : le lot et l’îlot sont enregistrés.'));
+    await patch(data); setBill(null); setBillFile(null); await onRefresh(); setNotice(L('Facture ajoutée : lot et îlot enregistrés.'));
   }); };
   const useDevice = () => {
     if (!('geolocation' in navigator)) { setError(L('Ton téléphone ne donne pas sa position.')); return; }
     setBusy('gps'); setError('');
     navigator.geolocation.getCurrentPosition(
       pos => { void run('gps', async () => { await patch({ seatDeviceLatitude: Number(pos.coords.latitude.toFixed(6)), seatDeviceLongitude: Number(pos.coords.longitude.toFixed(6)) }); await onRefresh(); setNotice(L('Position du local enregistrée.')); }); },
-      () => { setBusy(''); setError(L('Position refusée ou indisponible. Autorise la localisation, ou utilise seulement la facture.')); },
+      () => { setBusy(''); setError(L('Position non disponible. Autorise la localisation, ou utilise seulement la facture.')); },
       { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
     );
   };
@@ -97,7 +97,7 @@ export function SeatLease({ business, record, documents, onRefresh }: { business
     <h3 className="c5-panel-title"><MapPinned size={18} /> {L('Mon local')}</h3>
     <div className="c5-choice" role="radiogroup" aria-label={L('Mon local')}>
       <label className={`c5-check ${landlord === 'oui' ? 'on' : ''}`}><input type="radio" name="landlord" checked={landlord === 'oui'} onChange={() => chooseLandlord('oui')} disabled={Boolean(busy)} /><span>{L('Je loue mon local : j’ai un bailleur')}</span></label>
-      <label className={`c5-check ${landlord === 'non' ? 'on' : ''}`}><input type="radio" name="landlord" checked={landlord === 'non'} onChange={() => chooseLandlord('non')} disabled={Boolean(busy)} /><span>{L('Je suis propriétaire, hébergé ou en domiciliation')}</span></label>
+      <label className={`c5-check ${landlord === 'non' ? 'on' : ''}`}><input type="radio" name="landlord" checked={landlord === 'non'} onChange={() => chooseLandlord('non')} disabled={Boolean(busy)} /><span>{L('Je ne loue pas : propriétaire, hébergé ou domicilié')}</span></label>
     </div>
 
     {landlord === 'oui' && <>
@@ -131,7 +131,7 @@ export function SeatLease({ business, record, documents, onRefresh }: { business
         <button type="button" className="c5-link-inline" disabled={Boolean(busy)} onClick={() => setBill({ provider: (s('utilityProvider') as Bill['provider']) || '', holder: s('billHolder'), contract: s('billContract'), commune: s('seatCommune'), quartier: s('seatQuartier'), lot: s('seatLot'), ilot: s('seatIlot'), street: s('seatStreet'), landmark: s('seatLandmark') })}>{L('Saisir ou corriger à la main')}</button>
       </div>}
       {bill && <div className="c5-scan-result" aria-live="polite">
-        <p className="c5-note">{L('Vérifie chaque information et corrige si besoin : rien n’est enregistré sans ta confirmation.')}</p>
+        <p className="c5-note">{L('Vérifie et corrige si besoin. Rien n’est gardé sans ton accord.')}</p>
         <div className="c5-form">
           <label className="c5-field">{L('Fournisseur')}<select value={bill.provider} onChange={e => setBill({ ...bill, provider: e.target.value as Bill['provider'] })}><option value="">—</option>{Object.entries(UTILITY_PROVIDERS).map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}</select></label>
           {BILL_LABELS.map(([k, label]) => <label key={k} className="c5-field">{L(label)}<input value={String(bill[k as keyof Bill] ?? '')} maxLength={80} onChange={e => setBill({ ...bill, [k]: e.target.value })} /></label>)}
@@ -150,7 +150,7 @@ export function SeatLease({ business, record, documents, onRefresh }: { business
       {blockers.length > 0 && <p className="c5-hint">{blockers.map(L).join(' ')}</p>}
       {point && planPdf && <>
         {embedOk && browserKey ? <iframe className="c5-seat-map" title={L('Position du local sur Google Maps')} src={`https://www.google.com/maps/embed/v1/place?key=${browserKey}&q=${point.lat},${point.lng}&zoom=17&language=fr`} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen /> : null}
-        <p className="c5-note">{s('seatLocationSource') === 'GPS' ? L('Position relevée sur place avec ton téléphone.') : L('Position approximative du quartier : vérifie-la, ou utilise ta position sur place pour plus de précision.')} <a href={mapsLink(point)} target="_blank" rel="noopener noreferrer">{L('Voir sur Google Maps')} ↗</a></p>
+        <p className="c5-note">{s('seatLocationSource') === 'GPS' ? L('Position prise dans ton local avec ton téléphone.') : L('Position du quartier, à peu près. Pour être précis, utilise ta position dans ton local.')} <a href={mapsLink(point)} target="_blank" rel="noopener noreferrer">{L('Voir sur Google Maps')} ↗</a></p>
         <div className="c5-actions">
           <button type="button" className="c5-btn secondary small" onClick={() => void downloadDoc(business.id, planPdf).catch(e => setError(e.message))}><Download size={15} />{L('Plan manuscrit (PDF)')}</button>
           {planWord && <button type="button" className="c5-btn secondary small" onClick={() => void downloadDoc(business.id, planWord).catch(e => setError(e.message))}><Download size={15} />{L('Plan modifiable (Word)')}</button>}

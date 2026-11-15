@@ -21,7 +21,7 @@ export function planFeatures(features: readonly string[], country: string): stri
 /** Post-proof suggestion (V5.1 V51-012): offered, never imposed, and it never blocks the official proof. */
 export function SubscriptionOffer({ onOpen }: { onOpen: () => void }) {
   return <section className="c5-panel c5-panel-head c5-offer" aria-label={L('Abonnement')}>
-    <div><h2 className="c5-panel-title"><Sparkles size={18} /> {L('Ton entreprise est immatriculée')}</h2><p className="c5-note">{L('Pour facturer, suivre ta caisse et sécuriser tes contrats, choisis TPE ou PME. Sans engagement ; l’accès s’ouvre dès le paiement confirmé.')}</p></div>
+    <div><h2 className="c5-panel-title"><Sparkles size={18} /> {L('Ton entreprise est immatriculée')}</h2><p className="c5-note">{L('Choisis TPE ou PME pour faire tes factures, suivre ta caisse et protéger tes contrats. Sans engagement : tout s’ouvre dès que tu as payé.')}</p></div>
     <button type="button" className="c5-btn" onClick={onOpen}>{L('Voir les abonnements')} →</button>
   </section>;
 }
@@ -46,17 +46,17 @@ export function Subscriptions({ country = 'CI', businessId }: { country?: string
   const until = state?.expiresAt ? new Date(state.expiresAt).toLocaleDateString(appLocale()) : '';
 
   async function subscribe(product: 'TPE' | 'PME') {
-    if (typeof navigator !== 'undefined' && !navigator.onLine) { setMsg(L('Pas de connexion : aucun paiement n’a été lancé. Réessaie une fois connecté.')); return; }
+    if (typeof navigator !== 'undefined' && !navigator.onLine) { setMsg(L('Pas d’Internet : rien n’a été payé. Réessaie plus tard.')); return; }
     setBusy(product); setMsg('');
     try { const r = await pay({ data: { product, businessId } }); if (r.ok) window.location.href = r.url; else setMsg(L(r.message)); }
-    catch { setMsg(L('Paiement impossible pour le moment. Réessaie.')); }
+    catch { setMsg(L('Le paiement n’a pas marché. Réessaie.')); }
     finally { setBusy(null); }
   }
 
   return <section className="one-plans" id="abonnement" aria-labelledby="plans-title">
     <h2 id="plans-title">{L("Mon abonnement")}</h2>
     <p>{active ? `${L('Abonnement')} ${active.product} ${L('actif jusqu’au')} ${until}.` : L("Choisis ton offre. Paiement par Mobile Money ou carte, sans engagement, renouvelable chaque mois.")}</p>
-    <p className="one-plans-note">{L('Ton abonnement s’active automatiquement dès que le paiement est confirmé.')} {L('TVA')} : {SANKOFA_VAT_RATE * 100} %.{local ? ` ${L('Montant réglé en FCFA ; l’équivalent dans ta monnaie est indicatif.')}` : ''}</p>
+    <p className="one-plans-note">{L('Ton abonnement s’ouvre dès que tu as payé.')} {L('TVA')} : {SANKOFA_VAT_RATE * 100} %.{local ? ` ${L('Tu paies en FCFA. Le prix dans ta monnaie est approximatif.')}` : ''}</p>
     <div className="one-plans-grid">{PLANS.map(p => <article key={p.id} className={active?.product === p.id ? 'on' : ''}>
       <header><strong>{p.name}</strong><span>{p.amount.toLocaleString(appLocale())} FCFA<small> {L("/ mois")}</small>{local && <small className="one-plans-local">{localTariff(country, p.amount, currentAppLang(), rates)}</small>}</span></header>
       <em>{p.spaces}</em><p>{p.audience}</p>

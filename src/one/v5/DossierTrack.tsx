@@ -26,7 +26,7 @@ function CertificateUpload({ record, businessId, onRefresh }: { record: RecordIt
     finally { setBusy(false); }
   }
   return <div className="c5-cert">
-    <p className="c5-cert-text">{waiting ? L('Ton certificat a été lu. Un point est vérifié par l’équipe ; tu seras prévenu dès que c’est fait.') : L('Tu as reçu le certificat de ton entreprise (RCCM) ? Ajoute-le ici : il est lu et contrôlé automatiquement, en quelques secondes.')}</p>
+    <p className="c5-cert-text">{waiting ? L('Ton certificat est lu. L’équipe vérifie un point et te prévient.') : L('Tu as reçu ton RCCM ? Ajoute-le ici : il est vérifié en quelques secondes.')}</p>
     <label className="c5-btn c5-file">{busy ? <LoaderCircle size={16} className="one-r-spin" /> : <Upload size={16} />}{busy ? L('Lecture en cours…') : L(waiting ? 'Envoyer une photo plus nette' : 'Ajouter mon certificat')}<input type="file" accept="image/jpeg,image/png,application/pdf" disabled={busy} onChange={e => { void upload(e.target.files?.[0]); e.target.value = ''; }} /></label>
     {error && <p className="one-r-error" role="alert">{error}</p>}
   </div>;

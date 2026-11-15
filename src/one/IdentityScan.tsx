@@ -20,14 +20,14 @@ export function IdentityScan({ businessId, recordId, onDone, role = 'manager' }:
   async function pick(f?: File) {
     if (!f) return; setError(''); setOcr(null);
     const mime = f.type === 'image/png' ? 'image/png' : f.type === 'image/jpeg' ? 'image/jpeg' : null;
-    if (!mime) { setError(L('Prends une photo (JPEG ou PNG) de ta CNI ou passeport.')); return; }
+    if (!mime) { setError(L('Prends en photo ta CNI ou ton passeport.')); return; }
     if (f.size > 5 * 1024 * 1024) { setError(L('Photo trop lourde (5 Mo maximum).')); return; }
     setBusy(true);
     try {
       const b64 = await toB64(f); setFile({ f, b64, mime });
       const r = await read({ data: { mimeType: mime, contentBase64: b64 } });
       if (!r.ok) setError(r.message);
-      else if (!r.result.readable) setError(L('Pièce illisible. Reprends la photo à plat, bien éclairée, sans reflet.'));
+      else if (!r.result.readable) setError(L('Photo difficile à lire. Reprends-la à plat, avec de la lumière, sans reflet.'));
       else setOcr(r.result);
     } catch (e) { setError(e instanceof Error ? e.message : L('Lecture impossible.')); }
     finally { setBusy(false); }
@@ -49,9 +49,9 @@ export function IdentityScan({ businessId, recordId, onDone, role = 'manager' }:
   return <div className="c5-scan">
     <label className={`c5-btn secondary c5-file${busy ? ' is-busy' : ''}`}>{busy ? <LoaderCircle size={16} className="one-r-spin" /> : <ScanLine size={16} />}{busy ? L('Lecture en cours…') : role === 'lessor' ? L('Scanner ou photographier la pièce du bailleur') : L('Scanner une pièce')}<input type="file" accept="image/jpeg,image/png" capture="environment" disabled={busy} onChange={e => { void pick(e.target.files?.[0]); e.target.value = ''; }} /></label>
     {ocr && <div className="c5-scan-result" aria-live="polite">
-      <p className="c5-note ok"><strong>{ocr.documentType === 'PASSEPORT' ? L('Passeport lu.') : ocr.documentType === 'CNI' ? L('Carte d’identité lue.') : L('Pièce lue.')}</strong> {L('Vérifie chaque information et corrige si besoin : rien n’est enregistré sans ta confirmation.')}</p>
+      <p className="c5-note ok"><strong>{ocr.documentType === 'PASSEPORT' ? L('Passeport lu.') : ocr.documentType === 'CNI' ? L('Carte d’identité lue.') : L('Pièce lue.')}</strong> {L('Vérifie et corrige si besoin. Rien n’est gardé sans ton accord.')}</p>
       <div className="c5-form">{LABELS.map(([k, l]) => <label key={k} className="c5-field">{L(l)}<input value={String(ocr[k] ?? '')} onChange={e => setOcr({ ...ocr, [k]: e.target.value })} maxLength={80} /></label>)}</div>
-      {ocr.expired && <p role="alert" className="one-r-error">{L('Cette pièce semble expirée : une pièce en cours de validité est obligatoire.')}</p>}
+      {ocr.expired && <p role="alert" className="one-r-error">{L('Cette pièce semble périmée. Il faut une pièce encore valable.')}</p>}
       <div className="c5-actions"><button type="button" className="c5-btn" disabled={busy || ocr.expired || !ocr.surname || !ocr.documentNumber} onClick={() => void confirm()}><Check size={16} />{L('Confirmer et rattacher au dossier')}</button><button type="button" className="c5-btn secondary" disabled={busy} onClick={() => { setOcr(null); setFile(null); }}>{L('Annuler')}</button></div>
     </div>}
     {error && <p role="alert" className="one-r-error">{error}</p>}

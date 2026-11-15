@@ -266,26 +266,26 @@ export default function OneApp() {
   const alerts = tasks.length > 0 || notes.some(n => !n.readAt);
   const djeliName = aiLabel(aiCountry);
   const intents: Record<'manage' | 'secure' | 'grow', { head: [string, string, string]; cards: { icon: typeof FileText; title: string; text: string; open: () => void }[]; panel: [string, string] }> = {
-    manage: { head: [L('Gérer'), L('Pilote ton activité au quotidien'), L('Factures, dépenses et échéances sont rangées par action utile, sans jargon comptable.')], cards: [
-      { icon: FileText, title: L('Faire une facture'), text: L('Prépare une facture claire et suis son paiement.'), open: () => { openTool('invoices'); if (!locked('manage')) openNew('invoices'); } },
-      { icon: ArrowDownToLine, title: L('Enregistrer une dépense'), text: L('Ajoute un reçu et sa pièce justificative.'), open: () => openTool('ledger') },
-      { icon: CalendarDays, title: L('Mes échéances'), text: L('Retrouve tes obligations et leurs dates.'), open: () => openTool('obligations') },
-      { icon: Wallet, title: L('Ma trésorerie'), text: L('Vois tes entrées, tes sorties et ton solde.'), open: () => openTool('ledger') },
-      { icon: Plane, title: L('Billet d’avion pour une mission'), text: L('Demande un devis à une agence de voyages partenaire.'), open: () => document.getElementById('c5-travel')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) },
-    ], panel: [L(business && accountingFramework(business.country).framework !== 'SYSCOHADA' ? 'Fiscalis' : 'Fiscalis et SYSCOHADA'), L('Le calcul fiscal reste encadré par les règles nationales validées. Les déclarations officielles ne sont transmises qu’avec ta validation.')] },
-    secure: { head: [L('Sécuriser'), L('Protège ton entreprise'), L('Contrats, vie juridique et agréments, avec un niveau de vérification clair pour chaque document.')], cards: [
-      { icon: FileCheck2, title: L('Contrats'), text: L('Prépare un contrat à partir d’un modèle versionné.'), open: () => openTool('contracts') },
-      { icon: BookOpen, title: L('Registres de gouvernance'), text: L('Registre légal, associés et décisions.'), open: () => openTool('registry') },
+    manage: { head: [L('Gérer'), L('Ton entreprise au quotidien'), L('Tes factures, tes dépenses et les dates à ne pas oublier.')], cards: [
+      { icon: FileText, title: L('Faire une facture'), text: L('Fais une facture et vois si elle est payée.'), open: () => { openTool('invoices'); if (!locked('manage')) openNew('invoices'); } },
+      { icon: ArrowDownToLine, title: L('Enregistrer une dépense'), text: L('Ajoute un reçu en photo.'), open: () => openTool('ledger') },
+      { icon: CalendarDays, title: L('Mes échéances'), text: L('Les dates à ne pas oublier.'), open: () => openTool('obligations') },
+      { icon: Wallet, title: L('Ma trésorerie'), text: L('L’argent qui entre, qui sort, et ce qui reste.'), open: () => openTool('ledger') },
+      { icon: Plane, title: L('Billet d’avion pour une mission'), text: L('Demande un prix à une agence de voyages.'), open: () => document.getElementById('c5-travel')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) },
+    ], panel: [L(business && accountingFramework(business.country).framework !== 'SYSCOHADA' ? 'Fiscalis' : 'Fiscalis et SYSCOHADA'), L('Les impôts suivent les règles de ton pays. Rien n’est déclaré sans ton accord.')] },
+    secure: { head: [L('Sécuriser'), L('Protège ton entreprise'), L('Tes contrats, tes registres et tes autorisations.')], cards: [
+      { icon: FileCheck2, title: L('Contrats'), text: L('Fais un contrat à partir d’un modèle.'), open: () => openTool('contracts') },
+      { icon: BookOpen, title: L('Registres de l’entreprise'), text: L('Tes associés et tes décisions.'), open: () => openTool('registry') },
       { icon: ShieldCheck, title: L('Agréments'), text: L('Prépare tes demandes d’autorisation.'), open: () => openTool('permits') },
-      { icon: Bell, title: L('Mes alertes'), text: L('Veille, conformité et échéances juridiques.'), open: () => openTool('obligations') },
-    ], panel: [L('Validation professionnelle'), L('Les modèles sensibles affichent leur statut de validation et la source applicable. Aucun document n’est présenté comme validé sans relecture habilitée.')] },
-    grow: { head: [L('Développer'), L('Fais grandir ton activité'), L('Financement, experts et opportunités, sans promesse de crédit.')], cards: [
-      { icon: TrendingUp, title: L('Financement'), text: L('Prépare un dossier de financement lisible.'), open: () => openTool('financing') },
-      { icon: FileText, title: L('Business plan et pitch'), text: L('Business plan, pitch deck, teaser et one pager.'), open: () => { openTool('financing'); setTimeout(() => document.getElementById('fp-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120); } },
+      { icon: Bell, title: L('Mes alertes'), text: L('Nouvelles lois et dates importantes.'), open: () => openTool('obligations') },
+    ], panel: [L('Relu par des professionnels'), L('Chaque modèle dit s’il a été relu par un professionnel. Rien n’est dit « validé » sans cette relecture.')] },
+    grow: { head: [L('Développer'), L('Fais grandir ton entreprise'), L('Trouver de l’argent, des experts et des clients.')], cards: [
+      { icon: TrendingUp, title: L('Financement'), text: L('Prépare ta demande de financement.'), open: () => openTool('financing') },
+      { icon: FileText, title: L('Business plan et pitch'), text: L('Les documents pour présenter ton projet.'), open: () => { openTool('financing'); setTimeout(() => document.getElementById('fp-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120); } },
       { icon: Handshake, title: L('Experts'), text: L('Prends rendez-vous avec un expert vérifié.'), open: () => go('support') },
-      { icon: BriefcaseBusiness, title: L('Opportunités'), text: L('Suis tes prospects et tes affaires.'), open: () => openTool('opportunities') },
-      { icon: FolderClosed, title: L('Mon dossier'), text: L('Rassemble tes pièces dans ton coffre.'), open: () => go('documents') },
-    ], panel: [L('Accompagnement Legalis Africa'), L('Les dossiers de financement préparent une analyse. Aucun crédit n’est promis et rien n’est transmis à une banque sans ton accord.')] },
+      { icon: BriefcaseBusiness, title: L('Opportunités'), text: L('Suis tes futurs clients et tes affaires.'), open: () => openTool('opportunities') },
+      { icon: FolderClosed, title: L('Mon dossier'), text: L('Tous tes papiers au même endroit.'), open: () => go('documents') },
+    ], panel: [L('Accompagnement Legalis Africa'), L('On t’aide à préparer ta demande. Aucun crédit n’est promis, et rien n’est envoyé à une banque sans ton accord.')] },
   };
   const businessSelect = session.businesses.length > 0 && <label className="c5-field c5-biz">{L('Mon entreprise')}<select value={activeId} onChange={e => { setActiveId(e.target.value); setNotifications(false); }}>{session.businesses.map(b => <option value={b.id} key={b.id}>{b.name}</option>)}</select></label>;
   const notificationPanel = notifications && <section className="c5-panel c5-notes" aria-label={L("Notifications")}><div className="c5-panel-head"><h2 className="c5-panel-title">{L("Notifications")}</h2><button className="c5-iconbtn" aria-label={L("Fermer les notifications")} onClick={() => setNotifications(false)}><X size={17} /></button></div><div className="c5-rows">{notes.slice(0, 5).map(n => <div key={n.id} className="c5-row"><span>{n.title}<small>{n.body} · {date(n.createdAt)}</small></span></div>)}{tasks.slice(0, 5).map(r => <button key={r.id} className="c5-row c5-row-btn" onClick={() => go(spaceForKind[r.kind], r.kind)}><span>{r.title}<small>{L(STATUS_LABELS[r.status] ?? String(r.status)) || r.status} · {date(r.updatedAt)}</small></span><ChevronRight size={16} /></button>)}{!notes.length && !tasks.length && <p className="c5-note">{L("Aucune action en attente pour cette entreprise.")}</p>}</div></section>;
@@ -296,9 +296,9 @@ export default function OneApp() {
     <Suspense fallback={sectionFallback}>
     {notificationPanel}
     {error && <div className="one-error" role="alert">{error} <button onClick={() => void refresh()}>{L("Réessayer")}</button></div>}
-    {space === 'countries' ? <section className="c5-panel"><C5Head eyebrow={L('54 pays africains')} title={L('Dans quel pays souhaites-tu créer ton entreprise ?')} /><div className="c5-actions"><CountryMenu country={country} /></div></section>
+    {space === 'countries' ? <section className="c5-panel"><C5Head eyebrow={L('54 pays africains')} title={L('Dans quel pays veux-tu créer ton entreprise ?')} /><div className="c5-actions"><CountryMenu country={country} /></div></section>
     : space === 'djeli' ? <DjeliSpace country={aiCountry} businessId={business?.id} name={djeliName} signedIn onIntent={t => go(t)} />
-    : space === 'partner' && !addingBusiness && !session.isPartner && !session.partnerStatus ? <><C5Head eyebrow={L('Réseau de partenaires')} title={L('Devenir partenaire')} sub={L('L’espace partenaire s’ouvre après la vérification de ton agrément par Legalis Africa.')} /><div className="c5-actions"><a className="c5-btn" href="/partenaires">{L('Devenir partenaire')} →</a></div></>
+    : space === 'partner' && !addingBusiness && !session.isPartner && !session.partnerStatus ? <><C5Head eyebrow={L('Réseau de partenaires')} title={L('Devenir partenaire')} sub={L('Ton espace partenaire s’ouvre quand Legalis Africa a vérifié ton agrément.')} /><div className="c5-actions"><a className="c5-btn" href="/partenaires">{L('Devenir partenaire')} →</a></div></>
     : space === 'partner' && !addingBusiness ? <><C5Head eyebrow={L('Devenir partenaire')} title={L("Espace partenaire")} sub={L(session.isPartner ? "Crée et accompagne les entreprises de tes clients avec Sankofa One." : 'Ton espace s’ouvre entièrement dès que Legalis Africa a vérifié ton agrément.')} /><PartnerView onCreateClient={() => setAddingBusiness(true)} onOpenClient={id => { setActiveId(id); go('home'); }} /></>
     : space === 'admin' && session.isAdmin ? <Suspense fallback={<div className="c5-panel" role="status">{L('Chargement du back-office…')}</div>}><AdminView /></Suspense>
     : !business || addingBusiness ? <FirstBusiness onCreated={async id => { setAddingBusiness(false); await loadSession(); setActiveId(id); go('create'); }} />
@@ -335,7 +335,7 @@ export default function OneApp() {
         return <>
           {editing ? <DossierExpress key={`${activeId}-${express === 'new' ? 'new' : target?.id ?? 'new'}`} business={business} record={target} documents={current.documents} lang={lang} contactDefault={session.user.email} onRefresh={refresh} onCreated={id => setExpress(id)} />
           : <>
-            <C5Head eyebrow={L('Dossier express')} title={L(target?.data['origin'] === ENTREPRENANT_ORIGIN ? 'Ta déclaration est préparée' : 'Ton dossier est envoyé')} sub={L('LEGALIS AFRICA contrôle ton dossier. Tu suis chaque étape ici, jusqu’à la preuve officielle.')} />
+            <C5Head eyebrow={L('Dossier express')} title={L(target?.data['origin'] === ENTREPRENANT_ORIGIN ? 'Ta déclaration est préparée' : 'Ton dossier est envoyé')} sub={L('LEGALIS AFRICA vérifie ton dossier. Tu suis tout ici, jusqu’au papier officiel.')} />
             <DossierSteps current={4} />
             <DossierTrack record={target} {...(business ? { businessId: business.id } : {})} onRefresh={refresh} onDocuments={() => go('documents')} onAdvisor={() => go('djeli')} />
             {target?.data['origin'] === ENTREPRENANT_ORIGIN && <EntreprenantFollowup business={business} record={target} onRefresh={refresh} />}
@@ -368,7 +368,7 @@ export default function OneApp() {
         </details>}
       </>}
 
-      {space === 'support' && <><C5Head eyebrow={L('Développer · Experts')} title={L('Un expert vérifié à tes côtés')} sub={L('Rendez-vous, services et demandes d’assistance.')} /><ExpertAppointments key={'ap'+activeId} businessId={business.id} isOwner={business.role === 'OWNER'} /><Marketplace key={'mk'+activeId} businessId={business.id} isOwner={business.role === 'OWNER'} /><details className="c5-advanced"><summary>{L('Mes demandes')}</summary><RecordsView key={`${activeId}-tickets`} kind="tickets" business={business} items={records.filter(r => r.kind === 'tickets')} documents={current.documents} onRefresh={() => void refresh()} onCreate={() => openNew('tickets')} onEdit={item => setDialog({ kind: item.kind, item })} /></details></>}
+      {space === 'support' && <><C5Head eyebrow={L('Développer · Experts')} title={L('Un expert vérifié à tes côtés')} sub={L('Rendez-vous, services et aide.')} /><ExpertAppointments key={'ap'+activeId} businessId={business.id} isOwner={business.role === 'OWNER'} /><Marketplace key={'mk'+activeId} businessId={business.id} isOwner={business.role === 'OWNER'} /><details className="c5-advanced"><summary>{L('Mes demandes')}</summary><RecordsView key={`${activeId}-tickets`} kind="tickets" business={business} items={records.filter(r => r.kind === 'tickets')} documents={current.documents} onRefresh={() => void refresh()} onCreate={() => openNew('tickets')} onEdit={item => setDialog({ kind: item.kind, item })} /></details></>}
       {space === 'documents' && <><C5Head eyebrow={L('Mes dossiers')} title={L("Tes documents, bien gardés.")} sub={L("Un coffre par entreprise. Des originaux conservés et une empreinte vérifiable.")} />{formalization && <DossierTrack layout="row" record={formalization} {...(business ? { businessId: business.id } : {})} onRefresh={refresh} onAdvisor={() => go('djeli')} />}<div id="c5-docs"><DocumentsView key={activeId} business={business} documents={current.documents} records={records} onRefresh={() => void refresh()} /></div></>}
       {space === 'activity' && <><C5Head eyebrow={L('Journal d’activité')} title={L("Chaque action laisse une trace.")} sub={L("Créations, modifications et téléchargements horodatés dans ton entreprise.")} /><ActivityView key={activeId} businessId={business.id} /></>}
       {space === 'settings' && <><C5Head eyebrow={L('Aide / paramètres')} title={L("Un compte, tes entreprises.")} sub={L("Retrouve ton contexte et l’état des services connectés.")} />
@@ -395,7 +395,7 @@ function DjeliSpace({ country, businessId, name, signedIn, onIntent }: { country
     { title: L('Trouver un expert'), text: L('Un humain prend le relais si nécessaire.'), to: 'support' },
   ];
   return <>
-    <C5Head eyebrow={`${name} & ${L('assistance')}`} title={L('De quoi as-tu besoin ?')} sub={L('Choisis une intention ; tu peux toujours parler à un conseiller.')} />
+    <C5Head eyebrow={`${name} & ${L('assistance')}`} title={L('De quoi as-tu besoin ?')} sub={L('Choisis ce que tu veux. Tu peux aussi parler à un conseiller.')} />
     <div className="c5-opts">{intents.map(i => <button key={i.title} type="button" className="c5-opt" onClick={() => onIntent(i.to)}><span>{i.title}<small>{i.text}</small></span></button>)}</div>
     <section className="c5-panel c5-djeli-chat"><DjeliChat country={country} businessId={businessId} /></section>
     {!signedIn && null}
@@ -434,7 +434,7 @@ function Bankability({ workspace, onDocuments }: { workspace: Workspace; onDocum
       <div className="bk-text">
         <p className="bk-eyebrow">{L('Bankability · préparation du dossier')}</p>
         <h2 id="bk-title">{L('Rends ton projet plus lisible.')}</h2>
-        <p>{L('Cette checklist mesure la présence de pièces, sans évaluer leur validité ni ton solvabilité.')}</p>
+        <p>{L('Cette liste vérifie seulement que tes papiers sont là. Elle ne juge ni leur valeur ni ta capacité à rembourser.')}</p>
       </div>
       <div className="bk-ring" style={{ ['--bk-pct' as string]: `${pct}%` }} role="img" aria-label={`${met.length} / 4 ${L('catégories documentées')}`}>
         <span><strong>{met.length}</strong>/4</span>

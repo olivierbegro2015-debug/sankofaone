@@ -36,7 +36,7 @@ function CountriesPage() {
   const { lang, setLang } = useUiLang(undefined, urlCountry ?? storedCountry);
   return <C5Shell active="countries" country={country} onNav={id => publicNav(id, country)} lang={lang} setLang={setLang} footer={<div className="c5-footer-wrap"><SiteFooter /></div>}>
     <section className="c5-panel">
-      <C5Head eyebrow={L('54 pays africains')} title={L('Dans quel pays souhaites-tu créer ton entreprise ?')} sub={L('Choisis ton pays : tu arrives directement sur sa page.')} />
+      <C5Head eyebrow={L('54 pays africains')} title={L('Dans quel pays veux-tu créer ton entreprise ?')} sub={L('Choisis ton pays : tu arrives directement sur sa page.')} />
       <div className="c5-actions"><CountryMenu country={country} /></div>
     </section>
   </C5Shell>;
