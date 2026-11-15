@@ -17,7 +17,9 @@ export const UX_EVENTS = {
 } as const;
 export type UxEvent = keyof typeof UX_EVENTS;
 /** Events the browser may record (the database function holds the same allowlist). */
-export const CLIENT_UX_EVENTS = ['ux_first_value_viewed', 'ux_draft_resumed', 'ux_precheck_completed', 'ux_offer_viewed', 'ux_existing_demo_viewed', 'ux_support_requested'] as const;
+export const CLIENT_UX_EVENTS = ['ux_first_value_viewed', 'ux_draft_resumed', 'ux_precheck_completed', 'ux_offer_viewed', 'ux_existing_demo_viewed', 'ux_support_requested',
+  // F12 Recovery: express dossier steps reached, failed saves, blocked at validation (signed-in only, database allowlist).
+  'ux_express_step_1', 'ux_express_step_2', 'ux_express_step_3', 'ux_express_step_4', 'ux_express_save_failed', 'ux_express_submit_blocked'] as const;
 export type ClientUxEvent = (typeof CLIENT_UX_EVENTS)[number];
 
 /** Extra values allowed beside the event: short codes in a fixed shape, never free text. */

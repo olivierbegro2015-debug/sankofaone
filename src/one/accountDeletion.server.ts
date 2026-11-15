@@ -4,7 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 type Db = SupabaseClient<any>;
 const STEPS: [string, string][] = [
-  ['whatsapp_link_codes', 'user_id'], ['whatsapp_contacts', 'user_id'], ['whatsapp_alert_prefs', 'user_id'], ['whatsapp_alert_outbox', 'user_id'], ['email_notification_prefs', 'user_id'], ['email_notification_log', 'user_id'], ['notifications', 'user_id'],
+  ['whatsapp_link_codes', 'user_id'], ['whatsapp_contacts', 'user_id'], ['whatsapp_alert_prefs', 'user_id'], ['whatsapp_alert_outbox', 'user_id'], ['email_notification_prefs', 'user_id'], ['recovery_preferences', 'user_id'], ['email_notification_log', 'user_id'], ['notifications', 'user_id'],
   ['sms_codes', 'user_id'], ['sms_verified_sessions', 'user_id'], ['sms_second_factors', 'user_id'],
   ['auth_challenges', 'user_id'], ['auth_factors', 'user_id'], ['passkey_challenges', 'user_id'], ['passkey_credentials', 'user_id'], ['user_consents', 'user_id'], ['wa_identities', 'user_id'], ['consent_events', 'user_id'], ['ai_interactions', 'user_id'],
   ['memberships', 'user_id'],
