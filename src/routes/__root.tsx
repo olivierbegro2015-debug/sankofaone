@@ -149,8 +149,12 @@ function RootShell({ children }: { children: ReactNode }) {
   const wait = lang !== 'fr' && waitsForDomTranslation(path);
   // Data saver decided on the server (cookie or Save-Data header) so the first page is already light.
   const lite = (useRouter().state.matches[0]?.context as { lite?: DataSaverState } | undefined)?.lite?.active;
+  const dir = lang === 'ar' ? 'rtl' : 'ltr';
+  const flags: Record<string, string> = {};
+  if (wait) flags[TR_WAIT_ATTR] = '';
+  if (lite) flags[DATA_SAVER_ATTR] = '';
   return (
-    <html lang={lang} dir={lang === 'ar' ? 'rtl' : 'ltr'} {...(wait ? { [TR_WAIT_ATTR]: '' } : {})} {...(lite ? { [DATA_SAVER_ATTR]: '' } : {})} suppressHydrationWarning>
+    <html lang={lang} dir={dir} suppressHydrationWarning {...flags}>
       <head>
         {wait && <script dangerouslySetInnerHTML={{ __html: TR_WAIT_SCRIPT }} />}
         <HeadContent />
