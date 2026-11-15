@@ -52,7 +52,7 @@ describe('coffre du téléphone', () => {
   it('chiffre le brouillon et refuse la lecture coffre verrouillé', async () => {
     await enableVault(U, PASS);
     await saveCensusDraft(draft(hex(1)));
-    const raw = await new Promise<unknown[]>(res => { const r = indexedDB.open('sankofa-offline-vault', 1); r.onsuccess = () => { const q = r.result.transaction('items').objectStore('items').getAll(); q.onsuccess = () => res(q.result); }; });
+    const raw = await new Promise<unknown[]>(res => { const r = indexedDB.open('sankofa-offline-vault', 1); r.onsuccess = () => { const q = r.result.transaction('items').objectStore('items').getAll(); q.onsuccess = () => { res(q.result); r.result.close(); }; }; });
     expect(JSON.stringify(raw)).not.toContain('Maman Awa');
     expect(JSON.stringify(raw)).not.toContain('0701020304');
     lockVault();
