@@ -16,6 +16,11 @@ function useSupported() {
 }
 
 /** « Se connecter avec mon empreinte ou mon visage » on the sign-in form. */
+// Credential ids used on this browser (public identifiers, not secrets) to mark « cet appareil ».
+const HERE_KEY = 'sankofa.passkeys.here';
+function localIds(): string[] { try { const v = JSON.parse(localStorage.getItem(HERE_KEY) ?? '[]'); return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').slice(-10) : []; } catch { return []; } }
+function rememberHere(id: string) { try { localStorage.setItem(HERE_KEY, JSON.stringify([...localIds().filter(x => x !== id), id].slice(-10))); } catch { /* storage unavailable */ } }
+
 export function PasskeyLogin({ onSignedIn }: { onSignedIn: () => void }) {
   const supported = useSupported();
   const [busy, setBusy] = useState(false);
@@ -29,6 +34,7 @@ export function PasskeyLogin({ onSignedIn }: { onSignedIn: () => void }) {
       const credential = await startAuthentication({ optionsJSON: start.options });
       const res = await passkeyLoginVerify({ data: { challengeId: start.challengeId, credential } });
       if (!res.ok) throw new Error(L(res.message));
+      rememberHere(credential.id);
       const { error: e } = await supabase.auth.verifyOtp({ token_hash: res.tokenHash, type: 'email' });
       if (e) throw new Error(L('Connexion impossible pour le moment. Réessaie.'));
       await passkeyClaimSession({ data: { grantId: res.grantId, grant: res.grant } }).catch(() => null);
@@ -52,7 +58,8 @@ export function PasskeyCard() {
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const load = () => passkeyStatus().then(setStatus).catch(() => setError(L('Chargement impossible. Réessaie.')));
-  useEffect(() => { void load(); }, []);
+  const [mine, setMine] = useState<string[]>([]);
+  useEffect(() => { setMine(localIds()); void load(); }, []);
   const run = async (fn: () => Promise<void>) => { setBusy(true); setError(''); setNotice(''); try { await fn(); } catch (e) { if (!cancelled(e)) setError(message(e, 'Une erreur est survenue. Réessaie.')); } finally { setBusy(false); } };
   const add = () => run(async () => {
     const start = await passkeyRegisterOptions();
@@ -60,7 +67,9 @@ export function PasskeyCard() {
     const credential = await startRegistration({ optionsJSON: start.options });
     const res = await passkeyRegisterVerify({ data: { challengeId: start.challengeId, credential } });
     if (!res.ok) throw new Error(L(res.message));
+    rememberHere(credential.id);
     setNotice(L('C’est fait : la prochaine fois, connecte-toi avec ton empreinte ou ton visage.'));
+    setMine(localIds());
     await load();
   });
   const remove = (id: string) => run(async () => {
@@ -69,7 +78,8 @@ export function PasskeyCard() {
     setNotice(L('Appareil retiré.'));
     await load();
   });
-  const here = status?.passkeys.some(p => p.here) ?? false;
+  const isHere = (p: { credentialId: string; thisSite: boolean }) => p.thisSite && mine.includes(p.credentialId);
+  const here = status?.passkeys.some(isHere) ?? false;
   return <div className="aux-panel aux-padded c5-passkey-card">
     <div className="aux-section-title"><Fingerprint size={20} /><h3>{L('Connexion par empreinte ou visage')}</h3></div>
     <p className="aux-body-copy">{L('Plus besoin de mot de passe : ton téléphone reconnaît ton empreinte ou ton visage. Ils restent dans ton téléphone, Sankofa One ne les reçoit jamais.')}</p>
@@ -79,7 +89,7 @@ export function PasskeyCard() {
       {status.passkeys.length > 0 && <ul className="c5-passkey-list">
         {status.passkeys.map(p => <li key={p.id}>
           <Fingerprint size={16} />
-          <span><b>{p.label || L('Appareil')}</b>{p.here ? ` · ${L('cet appareil')}` : ''}<small>{L('Ajouté le')} {new Date(p.createdAt).toLocaleDateString(appLocale())}{p.lastUsedAt ? ` · ${L('utilisé le')} ${new Date(p.lastUsedAt).toLocaleDateString(appLocale())}` : ''}</small></span>
+          <span><b>{p.label || L('Appareil')}</b>{isHere(p) ? ` · ${L('cet appareil')}` : ''}<small>{L('Ajouté le')} {new Date(p.createdAt).toLocaleDateString(appLocale())}{p.lastUsedAt ? ` · ${L('utilisé le')} ${new Date(p.lastUsedAt).toLocaleDateString(appLocale())}` : ''}</small></span>
           <button type="button" className="c5-link-inline" disabled={busy} onClick={() => void remove(p.id)} aria-label={L('Retirer cet appareil')}><Trash2 size={15} /> {L('Retirer')}</button>
         </li>)}
       </ul>}
