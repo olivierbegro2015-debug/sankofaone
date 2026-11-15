@@ -32,7 +32,12 @@ describe('desk accounts can only use the desk', () => {
 });
 
 describe('desk dossier stages', () => {
-  it('starts with the payment at the desk', () => expect(deskStage({ paid: false, signedScan: false, claimed: false }, 'DRAFT')).toBe('PAYMENT'));
+  // V6.3 C-05 : census and dossier never wait for a payment.
+  it('starts with the dossier, paid or not', () => {
+    expect(deskStage({ paid: false, signedScan: false, claimed: false }, 'DRAFT')).toBe('DOSSIER');
+    expect(deskStage({ paid: false, signedScan: false, claimed: false }, null)).toBe('DOSSIER');
+    expect(deskStage({ paid: false, signedScan: false, claimed: false }, 'IN_REVIEW')).toBe('REVIEW');
+  });
   it('then the dossier, the review and the paper signature', () => {
     expect(deskStage({ paid: true, signedScan: false, claimed: false }, 'DRAFT')).toBe('DOSSIER');
     expect(deskStage({ paid: true, signedScan: false, claimed: false }, 'IN_REVIEW')).toBe('REVIEW');

@@ -16,9 +16,9 @@ export const DESK_FORM_LABELS: Record<(typeof DESK_LEGAL_FORMS)[number], string>
   EI: 'Entreprise individuelle', SARLU: 'SARL à associé unique', SARL: 'SARL à plusieurs associés', SASU: 'SAS à associé unique', SAS: 'SAS à plusieurs associés',
 };
 
+/** 'PAYMENT' is kept only so older stored values stay readable; it is no longer produced. */
 export type DeskStage = 'PAYMENT' | 'DOSSIER' | 'REVIEW' | 'SIGNATURE' | 'DEPOSIT' | 'CREATED' | 'HANDED_OVER';
 export const DESK_STAGES: { id: DeskStage; label: string }[] = [
-  { id: 'PAYMENT', label: 'Paiement au guichet' },
   { id: 'DOSSIER', label: 'Dossier à remplir' },
   { id: 'REVIEW', label: 'Vérification par Legalis Africa' },
   { id: 'SIGNATURE', label: 'Signature sur papier' },
@@ -34,7 +34,8 @@ export function deskStage(d: { paid: boolean; signedScan: boolean; claimed: bool
   if (recordStatus === 'DEPOSIT_REPORTED') return 'DEPOSIT';
   if (recordStatus === 'APPROVED' || recordStatus === 'PREPARED') return d.signedScan ? 'DEPOSIT' : 'SIGNATURE';
   if (recordStatus === 'IN_REVIEW') return 'REVIEW';
-  return d.paid ? 'DOSSIER' : 'PAYMENT';
+  // V6.3 C-05 : no payment is asked before the dossier and its review; desk charges come before the deposit only.
+  return 'DOSSIER';
 }
 
 const len = (v: unknown, min: number, max: number) => typeof v === 'string' && v.trim().length >= min && v.trim().length <= max;
