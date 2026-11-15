@@ -8,6 +8,7 @@ import { CountrySearchSelect } from './CountrySearchSelect';
 import './agencyDesk.css';
 import { CONTRACT_STATUS_LABEL, type ContractStatus } from './partnerContract';
 import { Button } from '@/components/ui/button';
+import { AdminPartnerCommissions } from './AdminPartnerCommissions';
 
 type Contract = { status: ContractStatus; fileId: string | null; signedAt: string | null; signerName: string | null; countersignedAt: string | null };
 type Item = { id: string; name: string; email: string; profession: string; organization: string; country: string; registrationNumber: string; phone: string; message: string | null; status: string; createdAt: string; contract?: Contract };
@@ -49,7 +50,7 @@ export function AdminPartners() {
     {demoNote && <p role="alert" className="pv-error">{demoNote}</p>}
     <PartnerView key={`${demo.profession}-${demo.country}`} onCreateClient={() => setDemoNote(PARTNER_DEMO_REFUSED)} onOpenClient={() => setDemoNote('Mode test : les entreprises d’exemple ne s’ouvrent pas.')} />
   </div>;
-  return <section className="one-panel pv-box">
+  return <><section className="one-panel pv-box">
     <h3>Partenaires professionnels</h3>
     <p><button type="button" className="c5-btn small" onClick={() => openDemo('agence_voyage', 'CI')}><FlaskConical size={15} aria-hidden />Visiter un espace partenaire en mode test</button></p>
     <p className="pv-test-links">Tester l’inscription d’une agence, sans rien enregistrer : <a href="/partenaires?profession=gude_pme&pays=ci&test=1">GUDE-PME (Côte d’Ivoire)</a> · <a href="/partenaires?profession=agence_pme&pays=sn&test=1">Agence d’un autre pays</a> · <a href="/pays/ci?mode=signup&test=1">Création d’un compte seul</a></p>
@@ -66,5 +67,6 @@ export function AdminPartners() {
           {i.status !== 'REJECTED' && <Button size="sm" variant="outline" disabled={busy === i.id} onClick={() => act(i.id, `/v2/admin/partners/${i.id}`, { decision: 'REJECTED' })}>{i.status === 'APPROVED' ? 'Retirer l’accès' : 'Refuser'}</Button>}
         </div>
       </article>; })}</div>}
-  </section>;
+  </section>
+  <AdminPartnerCommissions /></>;
 }
