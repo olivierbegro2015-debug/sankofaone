@@ -98,9 +98,11 @@ interface ShellProps {
   footer?: ReactNode;
   /** Extra class on the root (e.g. one-app for legacy inner screens). */
   appClass?: string;
+  /** Desk accounts (agency head and agents): only the desk menu, none of the other spaces. */
+  deskNav?: ReactNode;
 }
 
-export function C5Shell({ active, country, onNav, lang, setLang, children, staff, partner, partnerStatus, signedIn, documentsCount, business, topExtra, onLogout, hasAlerts, onAlerts, footer, appClass }: ShellProps) {
+export function C5Shell({ active, country, onNav, lang, setLang, children, staff, partner, partnerStatus, signedIn, documentsCount, business, topExtra, onLogout, hasAlerts, onAlerts, footer, appClass, deskNav }: ShellProps) {
   setAppLang(lang);
   useDomTranslation(lang);
   const [theme] = useC5Theme();
@@ -145,9 +147,10 @@ export function C5Shell({ active, country, onNav, lang, setLang, children, staff
       <button className={`c5-backdrop ${open ? 'open' : ''}`} aria-label={L('Fermer le menu')} onClick={() => setOpen(false)} tabIndex={open ? 0 : -1} />
       <aside className={`c5-side ${open ? 'open' : ''}`} aria-label={L('Navigation principale')}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span className="c5-side-label">{staff && active === 'backoffice' ? L('Espace staff') : L('Vos espaces')}</span>
+          <span className="c5-side-label">{deskNav ? L('Guichet numérique') : staff && active === 'backoffice' ? L('Espace staff') : L('Vos espaces')}</span>
           <button className="c5-iconbtn c5-menu-btn" aria-label={L('Fermer le menu')} onClick={() => setOpen(false)}><X size={17} /></button>
         </div>
+        {deskNav ? <div onClickCapture={() => setOpen(false)}>{deskNav}</div> : <>
         {business}
         {items.map(n => <button key={n.id} className={`c5-link ${active === n.id ? 'active' : ''}`} aria-current={active === n.id ? 'page' : undefined} onClick={() => go(n.id)}><n.icon size={17} />{n.label}{n.id === 'dossiers' && documentsCount ? <span className="c5-count">{documentsCount}</span> : null}</button>)}
         <div className="c5-side-sep" aria-hidden />
@@ -158,15 +161,16 @@ export function C5Shell({ active, country, onNav, lang, setLang, children, staff
         <div className="c5-side-bottom">
           <button className={`c5-link ${active === 'settings' ? 'active' : ''}`} onClick={() => go('settings')}><Settings size={17} />{L('Aide / paramètres')}</button>
         </div>
+        </>}
       </aside>
       <main id="c5-content" className="c5-main" tabIndex={-1}>
         {children}
         {footer}
       </main>
     </div>
-    <nav className="c5-bottom" aria-label={L('Navigation mobile')}>
+    {!deskNav && <nav className="c5-bottom" aria-label={L('Navigation mobile')}>
       {bottom.map(n => <button key={n.id} className={`${active === n.id ? 'active' : ''}${n.plus ? ' c5-bottom-plus' : ''}`} aria-current={active === n.id ? 'page' : undefined} onClick={() => go(n.id)}><n.icon size={20} /><span>{n.label}</span></button>)}
-    </nav>
+    </nav>}
   </div>;
 }
 

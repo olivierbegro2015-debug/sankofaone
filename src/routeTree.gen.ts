@@ -33,6 +33,7 @@ import { Route as PartageTokenRouteImport } from './routes/partage.$token'
 import { Route as PasseportTokenRouteImport } from './routes/passeport.$token'
 import { Route as PaysIndexRouteImport } from './routes/pays.index'
 import { Route as PaysCodeRouteImport } from './routes/pays.$code'
+import { Route as RemiseTokenRouteImport } from './routes/remise.$token'
 import { Route as RepriseTokenRouteImport } from './routes/reprise.$token'
 import { Route as SignerTokenRouteImport } from './routes/signer.$token'
 import { Route as SuiviTokenRouteImport } from './routes/suivi.$token'
@@ -172,6 +173,11 @@ const PaysCodeRoute = PaysCodeRouteImport.update({
   path: '/pays/$code',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RemiseTokenRoute = RemiseTokenRouteImport.update({
+  id: '/remise/$token',
+  path: '/remise/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RepriseTokenRoute = RepriseTokenRouteImport.update({
   id: '/reprise/$token',
   path: '/reprise/$token',
@@ -295,6 +301,7 @@ export interface FileRoutesByFullPath {
   '/partage/$token': typeof PartageTokenRoute
   '/passeport/$token': typeof PasseportTokenRoute
   '/pays/$code': typeof PaysCodeRoute
+  '/remise/$token': typeof RemiseTokenRoute
   '/reprise/$token': typeof RepriseTokenRoute
   '/signer/$token': typeof SignerTokenRoute
   '/suivi/$token': typeof SuiviTokenRoute
@@ -339,6 +346,7 @@ export interface FileRoutesByTo {
   '/partage/$token': typeof PartageTokenRoute
   '/passeport/$token': typeof PasseportTokenRoute
   '/pays/$code': typeof PaysCodeRoute
+  '/remise/$token': typeof RemiseTokenRoute
   '/reprise/$token': typeof RepriseTokenRoute
   '/signer/$token': typeof SignerTokenRoute
   '/suivi/$token': typeof SuiviTokenRoute
@@ -384,6 +392,7 @@ export interface FileRoutesById {
   '/partage/$token': typeof PartageTokenRoute
   '/passeport/$token': typeof PasseportTokenRoute
   '/pays/$code': typeof PaysCodeRoute
+  '/remise/$token': typeof RemiseTokenRoute
   '/reprise/$token': typeof RepriseTokenRoute
   '/signer/$token': typeof SignerTokenRoute
   '/suivi/$token': typeof SuiviTokenRoute
@@ -430,6 +439,7 @@ export interface FileRouteTypes {
     | '/partage/$token'
     | '/passeport/$token'
     | '/pays/$code'
+    | '/remise/$token'
     | '/reprise/$token'
     | '/signer/$token'
     | '/suivi/$token'
@@ -474,6 +484,7 @@ export interface FileRouteTypes {
     | '/partage/$token'
     | '/passeport/$token'
     | '/pays/$code'
+    | '/remise/$token'
     | '/reprise/$token'
     | '/signer/$token'
     | '/suivi/$token'
@@ -518,6 +529,7 @@ export interface FileRouteTypes {
     | '/partage/$token'
     | '/passeport/$token'
     | '/pays/$code'
+    | '/remise/$token'
     | '/reprise/$token'
     | '/signer/$token'
     | '/suivi/$token'
@@ -563,6 +575,7 @@ export interface RootRouteChildren {
   PartageTokenRoute: typeof PartageTokenRoute
   PasseportTokenRoute: typeof PasseportTokenRoute
   PaysCodeRoute: typeof PaysCodeRoute
+  RemiseTokenRoute: typeof RemiseTokenRoute
   RepriseTokenRoute: typeof RepriseTokenRoute
   SignerTokenRoute: typeof SignerTokenRoute
   SuiviTokenRoute: typeof SuiviTokenRoute
@@ -754,6 +767,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PaysCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/remise/$token': {
+      id: '/remise/$token'
+      path: '/remise/$token'
+      fullPath: '/remise/$token'
+      preLoaderRoute: typeof RemiseTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/reprise/$token': {
       id: '/reprise/$token'
       path: '/reprise/$token'
@@ -907,6 +927,7 @@ const rootRouteChildren: RootRouteChildren = {
   PartageTokenRoute: PartageTokenRoute,
   PasseportTokenRoute: PasseportTokenRoute,
   PaysCodeRoute: PaysCodeRoute,
+  RemiseTokenRoute: RemiseTokenRoute,
   RepriseTokenRoute: RepriseTokenRoute,
   SignerTokenRoute: SignerTokenRoute,
   SuiviTokenRoute: SuiviTokenRoute,

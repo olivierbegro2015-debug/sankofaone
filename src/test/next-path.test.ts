@@ -13,6 +13,11 @@ describe('return to the partner journey after sign-up', () => {
     expect(isSafeNext('https://evil.example')).toBe(false);
     expect(isSafeNext('//evil.example')).toBe(false);
   });
+  it('accepts the desk handover link, and nothing else under /remise', () => {
+    expect(isSafeNext('/remise/abcdefghijklmnopqrstuvwxyz012345')).toBe(true);
+    expect(isSafeNext('/remise/short')).toBe(false);
+    expect(isSafeNext('/remise/abcdefghijklmnopqrstuvwxyz012345/../admin')).toBe(false);
+  });
   it('resumes /partenaires once, then forgets it', () => {
     const s = mem(); rememberNext('/partenaires', s, 1000);
     expect(takeRememberedNext(s, 2000)).toBe('/partenaires');

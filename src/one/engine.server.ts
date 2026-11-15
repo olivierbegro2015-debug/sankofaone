@@ -244,6 +244,25 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
   };
   const toTaxProfile = (r: Row | null): TaxProfile => r ? { status: r.status, taxpayerId: r.taxpayer_id, regime: r.tax_regime, center: r.tax_center, effectiveOn: r.effective_on, evidenceDocumentId: r.evidence_document_id, reviewNote: r.review_note, reviewedAt: r.reviewed_at, revision: r.revision } : EMPTY_TAX_PROFILE;
 
+  let deskRolePromise: Promise<'HEAD' | 'AGENT' | null> | null = null;
+  const deskRoleOf = () => deskRolePromise ??= (async () => {
+    const r = await db.rpc('agency_desk_role', { _user: actor.id });
+    if (r.error) { console.error('desk role', r.error.message); fail(500, 'INTERNAL_ERROR', 'Une erreur interne empêche cette opération.'); }
+    return (r.data as 'HEAD' | 'AGENT' | null) ?? null;
+  })();
+  const actorIsAdmin = async () => { const r = await db.rpc('has_role', { _user_id: actor.id, _role: 'admin' }); return Boolean(r.data); };
+  const deskCtx = () => ({ db, actor, q, fail, audit, notifyOwners, funnelEvent, sha });
+  /** Desk dossiers: the entrepreneur pays at the desk before the dossier goes to review. */
+  const deskPaymentGate = async (businessId: string) => {
+    const d = await q(db.from('desk_dossiers').select('paid_at').eq('business_id', businessId).maybeSingle()) as Row | null;
+    if (d && !d.paid_at) fail(409, 'DESK_PAYMENT_REQUIRED', 'Enregistre d’abord le paiement reçu au guichet (numéro du reçu).');
+  };
+  /** Desk dossiers: the acts signed on paper at the desk are scanned before any deposit. */
+  const deskSignatureGate = async (businessId: string) => {
+    const d = await q(db.from('desk_dossiers').select('signed_scan_document_id').eq('business_id', businessId).maybeSingle()) as Row | null;
+    if (d && !d.signed_scan_document_id) fail(409, 'DESK_SIGNATURE_REQUIRED', 'Dossier du guichet : l’agent doit d’abord envoyer le scan des actes signés sur papier par l’entrepreneur.');
+  };
+
   async function session(): Promise<Session> {
     const [{ data: isAdmin }, partner, businesses] = await Promise.all([
       db.rpc('has_role', { _user_id: actor.id, _role: 'admin' }),
@@ -252,7 +271,8 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
     ]);
     // Un agent de l'État sans candidature partenaire ouvre l'espace partenaire, qui affiche alors le guichet.
     const agent = partner ? null : await q(db.from('state_agents').select('id').eq('user_id', actor.id).eq('active', true).maybeSingle()) as Row | null;
-    return { user: actor, businesses, mode: 'development', isAdmin: Boolean(isAdmin), isPartner: partner?.status === 'APPROVED' || Boolean(agent), partnerStatus: partner?.status ?? (agent ? 'APPROVED' : null) };
+    const desk = await deskRoleOf();
+    return { user: actor, businesses, mode: 'development', isAdmin: Boolean(isAdmin), isPartner: partner?.status === 'APPROVED' || Boolean(agent) || Boolean(desk), partnerStatus: partner?.status ?? (agent || desk ? 'APPROVED' : null), desk };
   }
 
   /** In-app notification to the owners; with `alert`, also a WhatsApp alert for clients who enabled that module. */
@@ -326,6 +346,13 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
   async function handle(method: string, path: string, rawBody: unknown): Promise<unknown> {
     const parts = path.replace(/^\/v2\/?/, '').split('/').filter(Boolean);
     const body = rawBody === undefined ? {} : rawBody;
+    // Desk accounts (agency head and agents) reach only the desk and its dossiers; decided here for every request.
+    const deskRole = await deskRoleOf();
+    if (deskRole && !(await actorIsAdmin())) {
+      const { deskRequestAllowed, DESK_ONLY_MESSAGE } = await import('./agencyDesk');
+      const ids = parts[0] === 'businesses' && parts[1] ? await (await import('./agencyDesk.server')).deskBusinessIds(deskCtx()) : new Set<string>();
+      if (!deskRequestAllowed(method, parts, ids)) fail(403, 'DESK_ONLY', DESK_ONLY_MESSAGE);
+    }
     if (parts[0] === 'session' && method === 'GET') return session();
     if (parts[0] === 'businesses' && parts[1] && parts[2] === 'api-grants') {
       // Connected applications: only the owner gives or withdraws access to the business data (Sankofa One API).
@@ -684,6 +711,15 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         };
       }
       fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
+    }
+    if (parts[0] === 'desk') {
+      // Guichet numérique des agences : l'agent prépare et suit les dossiers qu'il tient ; le responsable voit tout.
+      const { agencyDeskApi } = await import('./agencyDesk.server');
+      return agencyDeskApi(deskCtx(), method, parts, method === 'GET' ? {} : object(body));
+    }
+    if (parts[0] === 'desk-handover' && parts[1] === 'accept' && method === 'POST') {
+      const { acceptDeskHandover } = await import('./agencyDesk.server');
+      return acceptDeskHandover(deskCtx(), object(body));
     }
     if (parts[0] === 'state') {
       // Espace des agents de l'État : accès décidé côté serveur (administration active + convention contresignée).
@@ -1130,6 +1166,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         if (!cepiciConfigured()) fail(503, 'CEPICI_INACTIVE', 'API CEPICI non activée : adresse et clé d’accès à renseigner. Dépôt manuel à documenter.');
         const current = await findRecord(businessId, 'formalizations', text(o.id, 'Dossier', 40));
         if (current.status !== 'APPROVED') fail(409, 'INVALID_STATUS', 'Seul un dossier validé en interne peut être déposé.');
+        await deskSignatureGate(businessId);
         const biz = await q(db.from('businesses').select('*').eq('id', businessId).single()) as Row;
         // CEPICI is the Ivorian one-stop shop: never send another country's dossier there.
         if (biz.country !== 'CI') fail(409, 'COUNTRY_UNSUPPORTED', 'Le dépôt CEPICI est réservé aux dossiers de Côte d’Ivoire.');
@@ -1199,6 +1236,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         const authority = text(o.authority, 'Autorité émettrice', 200);
         const note = text(o.note, 'Compte rendu du contrôle', 2000);
         let patch: Data;
+        if (action === 'DEPOSIT_REPORTED') await deskSignatureGate(businessId);
         if (action === 'DEPOSIT_REPORTED') patch = { depositReference: reference, depositDate: date, depositAuthority: authority, depositDocumentId: documentId, depositRecordedBy: actor.name, depositRecordedAt: now(), depositNote: note };
         else {
           const source = text(o.source, 'Source du contrôle', 1000);
@@ -2078,6 +2116,7 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
         if (ownerOnlyStatus(status)) owner(business);
         if (kind === 'formalizations' && status === 'IN_REVIEW') {
           if (fields.mandate !== true) fail(409, 'CONFIRMATION_REQUIRED', 'Confirme l’exactitude de tes informations avant d’envoyer ton dossier.');
+          await deskPaymentGate(bid);
           if (business.legalForm === ENTREPRENANT_FORM) {
             if (fields.honourDeclaration !== true) fail(409, 'CONFIRMATION_REQUIRED', 'Signe la déclaration sur l’honneur avant d’envoyer ton dossier.');
             if (typeof fields.transmissionConsent !== 'boolean') fail(409, 'CONFIRMATION_REQUIRED', 'Indique si tu autorises ou non la transmission de ton dossier.');

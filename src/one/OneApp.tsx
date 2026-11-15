@@ -21,6 +21,7 @@ const lazyNamed = (load: () => Promise<Record<string, unknown>>, name: string) =
 const Welcome = lazyNamed(MODULE_LOADERS.welcome, 'Welcome');
 const FirstBusiness = lazyNamed(MODULE_LOADERS.firstBusiness, 'FirstBusiness');
 const PartnerView = lazyNamed(MODULE_LOADERS.partner, 'PartnerView');
+const AgencyDeskApp = lazyNamed(() => import('./AgencyDesk'), 'AgencyDeskApp');
 const ExpertAppointments = lazyNamed(MODULE_LOADERS.experts, 'ExpertAppointments');
 const TravelRequests = lazyNamed(MODULE_LOADERS.travel, 'TravelRequests');
 const Marketplace = lazyNamed(MODULE_LOADERS.marketplace, 'Marketplace');
@@ -292,6 +293,8 @@ export default function OneApp() {
   const notificationPanel = notifications && <section className="c5-panel c5-notes" aria-label={L("Notifications")}><div className="c5-panel-head"><h2 className="c5-panel-title">{L("Notifications")}</h2><button className="c5-iconbtn" aria-label={L("Fermer les notifications")} onClick={() => setNotifications(false)}><X size={17} /></button></div><div className="c5-rows">{notes.slice(0, 5).map(n => <div key={n.id} className="c5-row"><span>{n.title}<small>{n.body} · {date(n.createdAt)}</small></span></div>)}{tasks.slice(0, 5).map(r => <button key={r.id} className="c5-row c5-row-btn" onClick={() => go(spaceForKind[r.kind], r.kind)}><span>{r.title}<small>{L(STATUS_LABELS[r.status] ?? String(r.status)) || r.status} · {date(r.updatedAt)}</small></span><ChevronRight size={16} /></button>)}{!notes.length && !tasks.length && <p className="c5-note">{L("Aucune action en attente pour cette entreprise.")}</p>}</div></section>;
   const openAction = (a: NextAction) => { go(a.target); if (a.tool) setTimeout(() => openTool(a.tool!), 0); };
 
+  // Desk accounts (agency head and agents) see only the desk; the server refuses every other space anyway.
+  if (session.desk && !session.isAdmin) return <Suspense fallback={<div className="c5-panel" role="status">{L('Chargement du guichet…')}</div>}><AgencyDeskApp session={session} lang={lang} setLang={setLang} onLogout={() => void logout()} /></Suspense>;
   return <C5Shell appClass="one-app" active={toNav[space] ?? 'home'} country={country} onNav={id => go(fromNav[id])} lang={lang} setLang={setLang} staff={Boolean(session.isAdmin)} partner={Boolean(session.isPartner)} partnerStatus={session.partnerStatus ?? null} signedIn documentsCount={current?.documents.length} business={businessSelect} onLogout={() => void logout()} hasAlerts={alerts} onAlerts={() => setNotifications(v => !v)}>
     <OfflineBar onSynced={refresh} />
     <Suspense fallback={sectionFallback}>

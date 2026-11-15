@@ -6,7 +6,6 @@ import { PublicShell, usePublicCountry } from '@/one/v5/PublicShell';
 import { CountryFlag } from '@/one/v5/Shell';
 import { DIGITAL_LABEL, deskStructures, digitalDesk } from '@/one/digitalDesk';
 import { deskAgency } from '@/one/partnerProfessions';
-import { BATCH_MAX_ITEMS } from '@/one/partnerBatch';
 import '@/one/v5/digitalTerms';
 
 export const Route = createFileRoute('/guichet-numerique')({
@@ -14,29 +13,29 @@ export const Route = createFileRoute('/guichet-numerique')({
     { title: 'Guichet numérique des agences de formalisation · Sankofa One' },
     { name: 'description', content: 'Agences de formalisation et de développement des PME : formalise ou préformalise les entrepreneurs du secteur informel avec Sankofa One, pays par pays.' },
     { property: 'og:title', content: 'Le guichet numérique de Sankofa One pour les agences' },
-    { property: 'og:description', content: 'Inscris les entrepreneurs, envoie leur lien sur WhatsApp et suis chaque dossier jusqu’à la preuve officielle.' },
+    { property: 'og:description', content: 'Tes agents font tout pour l’entrepreneur, jusqu’à la création de son entreprise.' },
     { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary' },
   ] }),
   component: DigitalDeskPage,
 });
 
 const MODES = [
-  { icon: ClipboardList, title: 'Préformaliser', text: 'Tu inscris l’entrepreneur, son activité et sa ville. Il reçoit son lien et prépare son dossier à son rythme.' },
-  { icon: Stamp, title: 'Formaliser', text: 'Le dossier va jusqu’au bout : documents préparés, signature électronique, dépôt et preuve officielle.' },
+  { icon: ClipboardList, title: 'Préformaliser', text: 'L’entrepreneur vient au guichet. Ton agent l’inscrit et prépare son dossier pour lui.' },
+  { icon: Stamp, title: 'Formaliser', text: 'Ton agent va jusqu’au bout : paiement au guichet, signature sur papier, dépôt et preuve officielle.' },
 ];
 const TOOLS = [
-  `Inscrire les entrepreneurs un par un ou par lot de ${BATCH_MAX_ITEMS}`,
-  'Envoyer à chacun son lien personnel sur WhatsApp',
-  'Suivre chaque dossier, étape par étape',
-  'Choisir qui paie : l’entrepreneur ou l’agence',
-  'Chaque entrepreneur garde son compte et ses documents',
+  'Un espace réservé à tes agents, avec seulement le guichet',
+  'Chaque agent suit ses dossiers ; le responsable voit tout',
+  'Paiement encaissé au guichet, avec un reçu',
+  'Signature des actes sur papier, scan envoyé en un clic',
+  'À la fin, l’entrepreneur reçoit ses documents et récupère son entreprise',
 ];
 const STEPS = [
   'L’agence crée son compte et signe sa convention en ligne',
   'Legalis Africa vérifie et ouvre son espace',
-  'L’agence inscrit les entrepreneurs',
-  'Chaque entrepreneur prépare son dossier sur son téléphone',
-  'L’agence suit chaque dossier jusqu’à la preuve officielle',
+  'Le responsable donne l’accès à ses agents',
+  'L’agent fait tout pour l’entrepreneur, qui signe sur papier au guichet',
+  'L’agent suit le dossier jusqu’à la création, puis remet l’entreprise',
 ];
 
 const name = (code: string) => localCountryName(code, countryName(code));

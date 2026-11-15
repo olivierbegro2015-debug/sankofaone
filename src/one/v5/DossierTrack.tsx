@@ -48,7 +48,7 @@ export function expressStep(record: RecordItem | undefined, documents: DocumentI
   return expressResumeStep(record, documents);
 }
 
-export function DossierTrack({ record, onDocuments, onAdvisor, businessId, onRefresh, layout }: { record?: RecordItem; onDocuments?: () => void; onAdvisor: () => void; businessId?: string; onRefresh?: () => unknown; layout?: 'row' }) {
+export function DossierTrack({ record, onDocuments, onAdvisor, businessId, onRefresh, layout }: { record?: RecordItem; onDocuments?: () => void; onAdvisor?: () => void; businessId?: string; onRefresh?: () => unknown; layout?: 'row' }) {
   if (!record) return <section className="c5-panel"><p className="c5-eyebrow">{L('Mon suivi')}</p><h2 className="c5-panel-title">{L('Aucun dossier en cours')}</h2></section>;
   const s = trackStates(record.status);
   const date = (iso?: string) => iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : '';
@@ -69,6 +69,6 @@ export function DossierTrack({ record, onDocuments, onAdvisor, businessId, onRef
     <div className="c5-panel-head"><div><p className="c5-eyebrow">{L('Mon suivi')}</p><h2 className="c5-panel-title">{L('Ton dossier avance')}</h2></div><span className="c5-badge">{dossierReference(record.id)} · {L(es ? es.sankofa : TRACK_BADGE[record.status] ?? record.status)}</span></div>
     <ol className="c5-timeline">{steps.map((st, i) => <li key={st.id} className={s[st.id]}><b>{s[st.id] === 'done' ? '✓' : i + 1}</b><div><strong>{st.title}</strong><small>{st.sub}</small></div></li>)}</ol>
     {record.status === 'DEPOSIT_REPORTED' && !record.data['origin'] && businessId && <CertificateUpload record={record} businessId={businessId} {...(onRefresh ? { onRefresh } : {})} />}
-    <div className="c5-actions">{onDocuments && <button className="c5-btn" onClick={onDocuments}><FolderOpen size={16} />{L('Voir mes documents')}</button>}<button className="c5-btn secondary" onClick={onAdvisor}><MessageCircle size={16} />{L('Parler à un conseiller')}</button></div>
+    <div className="c5-actions">{onDocuments && <button className="c5-btn" onClick={onDocuments}><FolderOpen size={16} />{L('Voir mes documents')}</button>}{onAdvisor && <button className="c5-btn secondary" onClick={onAdvisor}><MessageCircle size={16} />{L('Parler à un conseiller')}</button>}</div>
   </section>;
 }
