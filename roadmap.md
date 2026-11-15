@@ -704,5 +704,7 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Audit (sécurité, erreurs cachées, listes coupées, code mort) et corrections
 - [x] Analyse de sécurité approfondie — aucun problème trouvé
 - [x] Même vérification partout : 22 écrans qui affichaient « rien » après un échec de chargement, inscription WhatsApp, veille juridique, guichet de l'administration
-- [ ] Remise en ordre du code (vérification des types dans 8 fichiers centraux, gros fichier du moteur, petites fonctions en double) — attend l'accord d'Olivier
+- [x] Remise en ordre, étape 1 : vérification complète des types rétablie dans les 8 fichiers centraux (moteur, espace client, back-office, guichets), sans changement visible ; erreur cachée corrigée dans la lecture automatique des preuves (test ajouté)
+- [ ] Remise en ordre, étape 2 : découper le gros fichier du moteur par domaine — à faire par petites étapes au prochain tour
+- [ ] Remise en ordre, étape 3 : regrouper les petites fonctions en double (affichage des montants…) sans changer l'affichage
 - [x] Phrase « Le GUDE-PME utilise Sankofa One pour formaliser le secteur informel et les entrepreneurs » sur le guichet de Côte d'Ivoire
