@@ -8,9 +8,11 @@
 - [x] Lot C0 : fiche d'origine avec toutes les suites d'un document
 - [x] Lot C0 : e-TribCom (décision et statuts joignables, envoi verrouillé, réponses rejouées, dates strictes)
 - [ ] Deuxième personne habilitée (juriste) pour les relectures à deux et la publication des règles — attend Olivier
-- [ ] Honoraires Sankofa par type de modification d'entreprise — attend Olivier
+- [x] Honoraires des modifications : 20 000 FCFA + frais du tribunal de commerce (choix d'Olivier) — appliqués au Lot C1
+- [ ] Lot B : règles versionnées (pays, forme, source, date d'effet, statuts, deux personnes, cas témoins, retour arrière)
+- [ ] Lot B : désignation du second relecteur par Olivier et accès limité à « Relecture »
 - [ ] Carnet ouvert sans abonnement ou réservé à Gérer — attend Olivier
-- [ ] Lot B (F21), puis C1, C2, E, D — chacun attend l'accord d'Olivier
+- [ ] C1, C2, E, D — chacun attend l'accord d'Olivier (Lot B accordé le 15 nov. 23 h 43)
 - [ ] Publication — attend l'accord écrit d'Olivier
 
 ## 15 novembre (nuit 2) — Audit F13–F22 + cahier abonnements (plan approuvé, un accord par lot)
