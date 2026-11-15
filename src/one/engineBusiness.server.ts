@@ -114,6 +114,21 @@ export async function businessRoutes(ctx: EngineContext, method: string, parts: 
     await audit(bid, 'DOSSIER_EXPORTED', current.id);
     return out;
   }
+  if (a === 'autopilot' && !b2) {
+    // F04 « Mes tâches » : only the member's own confirmations (done / later / back in the list) are stored.
+    if (method === 'GET') {
+      const rows = await q(db.from('autopilot_events').select('task_key, action, created_at').eq('business_id', bid).order('seq', { ascending: false }).limit(500)) as Row[];
+      return rows.map(r => ({ key: r.task_key, action: r.action, at: r.created_at }));
+    }
+    if (method !== 'POST') fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
+    const o = object(body);
+    const { ackError, AUTOPILOT_VERSION } = await import('./autopilot');
+    const err = ackError({ key: o.key, action: o.action });
+    if (err) fail(400, 'INVALID_INPUT', err);
+    const key = String(o.key);
+    await q(db.from('autopilot_events').insert({ business_id: bid, user_id: actor.id, task_key: key, task_kind: key.split(':')[0], action: String(o.action), rules_version: AUTOPILOT_VERSION }));
+    return { ok: true };
+  }
   if (a === 'tax-profile' && FEATURES.v52_tax_profile) {
     const row = await q(db.from('tax_profiles').select('*').eq('business_id', bid).maybeSingle()) as Row | null;
     if (method === 'GET') return toTaxProfile(row);
