@@ -115,3 +115,18 @@
   .c5-track-row .c5-timeline li { grid-template-columns: 30px 1fr; }
   .c5-track-row .c5-timeline li::after { display: none; }
 }
+
+/* F11 TRUST — « D'où vient ce document ? » */
+.dv-status.st-deposit_proof { background: var(--c5-soft); color: var(--c5-accent); }
+.dv-trace { display: grid; gap: 10px; min-width: 0; overflow-wrap: anywhere; }
+.dv-trace-stages { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 0; }
+.dv-trace-stages li { padding: 3px 10px; border-radius: 999px; background: var(--c5-soft); color: var(--c5-accent); font-size: .8rem; font-weight: 600; }
+.dv-trace-stages li.stg-official { background: color-mix(in oklab, var(--c5-a2) 16%, transparent); color: var(--c5-a2); }
+.dv-trace-facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 0; font-size: .86rem; }
+.dv-trace-facts dt { color: var(--c5-muted, currentColor); opacity: .8; }
+.dv-trace-facts dd { margin: 0; min-width: 0; }
+.dv-trace-chain ul { margin: 4px 0; padding-left: 18px; font-size: .86rem; }
+.dv-trace-chain li.is-here { font-weight: 700; }
+.dv-trace-check { display: grid; gap: 6px; justify-items: start; }
+.dv-trace-ok { color: var(--c5-a2); font-weight: 600; }
+@media (max-width: 520px) { .dv-trace-facts { grid-template-columns: 1fr; } }
