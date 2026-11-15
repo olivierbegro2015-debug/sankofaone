@@ -1,39 +1,42 @@
-// Guichet numérique des agences (GUDE-PME…): the only screens a desk account sees. The agent registers the
-// entrepreneur, records the payment made at the desk, fills the dossier, uploads the acts signed on paper and
-// hands the company over once it is created. The head sees every dossier of the agency and manages access.
-import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+// Guichet numérique des agences (GUDE-PME…): the only screens a desk account sees (V6.1 : rôles, recensement,
+// dossiers, contrôle juridique, frais, pilotage). The agent follows the entrepreneur until the company is created
+// and handed over; the head (direction nationale) manages organisation, access and the proposed fee grid.
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { reportLoadError } from './loadError';
-import { ArrowLeft, Check, ClipboardList, Copy, Download, FileSignature, History, LoaderCircle, MessageCircle, Plus, Search, ShieldCheck, Upload, UserMinus, UserPlus, Users } from 'lucide-react';
+import { ArrowLeft, BarChart3, Building2, Check, ClipboardList, Copy, Download, FileSignature, History, LoaderCircle, MessageCircle, ShieldCheck, Upload, UserCog, UserMinus, UserPlus, Users, Wallet } from 'lucide-react';
 import { request } from './api';
 import { L } from './appI18n';
-import { fcfa } from './money';
 import { C5Head, C5Shell } from './v5/Shell';
-import { DossierExpress } from './v5/DossierExpress';
-import { DossierTrack } from './v5/DossierTrack';
 import { PartnerContractCard } from './PartnerContractCard';
 import { PROFESSION_LABELS } from './partnerProfessions';
 import { countryName } from './countries';
-import { DESK_AGENT_RULES, DESK_FORM_LABELS, DESK_HEAD_RULES, DESK_LEGAL_FORMS, DESK_MAX_AGENTS, DESK_REMOVAL_REASONS, DESK_STAGES, deskAgentState, deskEntrepreneurError, deskInviteError, deskReceiptError, deskRemovalError, type DeskAgentState, type DeskAgentStatus, type DeskRole, type DeskStage } from './agencyDesk';
+import { DESK_AGENT_RULES, DESK_HEAD_RULES, DESK_MAX_AGENTS, DESK_REMOVAL_REASONS, deskAgentState, deskInviteError, deskRemovalError, type DeskAgentState, type DeskAgentStatus, type DeskStage } from './agencyDesk';
+import { DESK_ROLES, ROLE_HINTS, ROLE_LABELS, ROLE_UNIT, roleUnitError, type DeskAction, type InstitutionRole } from './desk/roles';
+import type { DeskProfile, UnitRow } from './desk/types';
+import { DeskCensusForm } from './desk/DeskCensusForm';
+import { DeskCensusList } from './desk/DeskCensusList';
+import { DeskCensusDetail } from './desk/DeskCensusDetail';
+import { DeskDashboard } from './desk/DeskDashboard';
+import { DeskOrganization } from './desk/DeskOrganization';
+import { DeskTariffs } from './desk/DeskTariffs';
 import type { UiLang } from './i18n';
-import type { DocumentItem, RecordItem, Session, Workspace } from './types';
+import type { DocumentItem, Session } from './types';
 import './agencyDesk.css';
 import { readFileBase64 } from './fileBase64';
 
-type Desk = { applicationId: string; organization: string; country: string; profession: string; role: DeskRole; name: string };
 export type Dossier = {
   id: string; businessId: string; businessName: string; legalForm: string; city: string; activity: string; firstName: string; lastName: string; phone: string | null;
   agentName: string; mine: boolean; recordId: string | null; recordStatus: string | null; stage: DeskStage;
   paidAmount: number | null; paidAt: string | null; receiptReference: string | null; signedScanDocumentId: string | null; signedScanAt: string | null;
   handoverExpiresAt: string | null; claimedAt: string | null; createdAt: string;
 };
-type Agent = { id: string; name: string; email: string; status: DeskAgentStatus; invitedAt: string | null; inviteExpiresAt: string | null; acceptedAt: string | null; createdAt: string; removedAt: string | null; removedReason: string | null; openDossiers: number };
-type AgentEvent = { id: string; agentName: string; action: string; reason: string | null; reassigned: number; by: 'HEAD' | 'AGENT'; createdAt: string };
+type Agent = { id: string; name: string; email: string; role: InstitutionRole; unitId: string | null; status: DeskAgentStatus; invitedAt: string | null; inviteExpiresAt: string | null; acceptedAt: string | null; createdAt: string; removedAt: string | null; removedReason: string | null; openDossiers: number };
+type AgentEvent = { id: string; agentName: string; action: string; reason: string | null; reassigned: number; by: 'HEAD' | 'AGENT'; createdAt: string; details?: { role?: string; from?: string } | null };
 type Tab = 'dashboard' | 'dossiers' | 'new' | 'organization' | 'tariffs' | 'agents' | 'convention';
 
 const day = (iso: string | null) => iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
 const toB64 = (f: File) => readFileBase64(f, L('Impossible d’ouvrir ce fichier.'));
 const message = (e: unknown, fallback: string) => e instanceof Error ? e.message : L(fallback);
-const stageLabel = (s: DeskStage) => L(DESK_STAGES.find(x => x.id === s)?.label ?? s);
 
 export function AgencyDeskApp({ session, lang, setLang, onLogout }: { session: Session; lang: UiLang; setLang: (l: UiLang) => void; onLogout: () => void }) {
   const [profile, setProfile] = useState<DeskProfile | null>(null);
@@ -160,10 +163,10 @@ function Rules({ items }: { items: readonly string[] }) {
 }
 
 const STATE_LABELS: Record<DeskAgentState, string> = { PENDING: 'Invitation en attente', EXPIRED: 'Invitation expirée', ACTIVE: 'Accès actif', REMOVED: 'Accès retiré', DECLINED: 'Invitation refusée', CANCELLED: 'Invitation annulée' };
-const EVENT_LABELS: Record<string, string> = { INVITED: 'Invitation envoyée', ACCEPTED: 'Invitation acceptée', DECLINED: 'Invitation refusée', CANCELLED: 'Invitation annulée', REMOVED: 'Accès retiré' };
+const EVENT_LABELS: Record<string, string> = { INVITED: 'Invitation envoyée', ACCEPTED: 'Invitation acceptée', DECLINED: 'Invitation refusée', CANCELLED: 'Invitation annulée', REMOVED: 'Accès retiré', ROLE_CHANGED: 'Rôle changé' };
 const reasonLabel = (id: string | null) => L(DESK_REMOVAL_REASONS.find(r => r.id === id)?.label ?? '');
 
-function Agents({ organization }: { organization: string }) {
+function Agents({ organization, units }: { organization: string; units: UnitRow[] }) {
   const [items, setItems] = useState<Agent[] | null>(null);
   const [events, setEvents] = useState<AgentEvent[]>([]);
   const [email, setEmail] = useState('');
@@ -172,6 +175,10 @@ function Agents({ organization }: { organization: string }) {
   const [error, setError] = useState('');
   const [done, setDone] = useState('');
   const [removing, setRemoving] = useState<Agent | null>(null);
+  const [role, setRole] = useState<InstitutionRole>('INTAKE_AGENT');
+  const [unitId, setUnitId] = useState('');
+  const [editing, setEditing] = useState<Agent | null>(null);
+  const unitOf = (id: string | null) => units.find(u => u.id === id);
   const load = useCallback(() => {
     request<Agent[]>('/v2/desk/agents', { fresh: true }).then(setItems).catch(e => { setItems([]); setError(message(e, 'Chargement impossible.')); });
     request<AgentEvent[]>('/v2/desk/agents/events', { fresh: true }).then(setEvents).catch(e => { reportLoadError(e); setEvents([]); });
@@ -185,10 +192,10 @@ function Agents({ organization }: { organization: string }) {
   const seats = active.length + pending.length;
   async function invite(e: FormEvent) {
     e.preventDefault(); setError(''); setDone('');
-    const err = deskInviteError({ email, confirmMember }, seats);
+    const err = deskInviteError({ email, confirmMember }, seats) || roleUnitError(role, unitOf(unitId) ?? null);
     if (err) { setError(L(err)); return; }
     setBusy(true);
-    try { await request('/v2/desk/agents', { method: 'POST', body: JSON.stringify({ email: email.trim(), confirmMember }) }); setEmail(''); setConfirmMember(false); setDone(L('Invitation envoyée. L’agent doit l’accepter depuis son compte dans les 7 jours.')); load(); }
+    try { await request('/v2/desk/agents', { method: 'POST', body: JSON.stringify({ email: email.trim(), confirmMember, role, unitId: unitId || undefined }) }); setEmail(''); setConfirmMember(false); setDone(L('Invitation envoyée. L’agent doit l’accepter depuis son compte dans les 7 jours.')); load(); }
     catch (x) { setError(message(x, 'Invitation impossible.')); }
     finally { setBusy(false); }
   }
@@ -197,6 +204,7 @@ function Agents({ organization }: { organization: string }) {
     try { await request(`/v2/desk/agents/${a.id}/cancel`, { method: 'POST', body: '{}' }); setDone(L('Invitation annulée.')); load(); }
     catch (x) { setError(message(x, 'Action impossible.')); }
   }
+  if (editing) return <ChangeRole agent={editing} units={units} onBack={() => setEditing(null)} onDone={() => { setEditing(null); setDone(L('Rôle changé.')); load(); }} />;
   if (removing) return <RemoveAgent agent={removing} others={active.filter(a => a.id !== removing.id)} onBack={() => setRemoving(null)} onDone={n => { setRemoving(null); setDone(`${L('Accès retiré.')} ${n} ${L('dossier(s) en cours confié(s).')}`); load(); }} />;
   return <>
     <C5Head eyebrow={L('Guichet numérique')} title={L('Mes agents')} sub={`${seats} / ${DESK_MAX_AGENTS} ${L('agents ou invitations')}`} />
@@ -207,22 +215,57 @@ function Agents({ organization }: { organization: string }) {
     <form className="c5-panel" style={{ display: 'grid', gap: 12 }} onSubmit={invite}>
       <h2 className="c5-panel-title"><UserPlus size={17} /> {L('Inviter un agent')}</h2>
       <label className="c5-field">{L('Adresse e-mail du compte Sankofa One de l’agent')}<input className="c5-input" type="email" required maxLength={254} value={email} onChange={e => setEmail(e.target.value)} /></label>
+      <RolePicker role={role} unitId={unitId} units={units} onRole={setRole} onUnit={setUnitId} />
       <label className="gd-check"><input type="checkbox" checked={confirmMember} onChange={e => setConfirmMember(e.target.checked)} /><span>{L('Je confirme que cette personne travaille pour')} {organization} {L('et que ce compte lui est réservé.')}</span></label>
       <div className="c5-actions"><button className="c5-btn" type="submit" disabled={busy}><UserPlus size={16} />{busy ? L('Envoi…') : L('Envoyer l’invitation')}</button></div>
     </form>
     {error && <p role="alert" className="gd-error">{error}</p>}
     {done && <p role="status" className="gd-ok"><Check size={16} />{done}</p>}
     {items === null ? <p role="status"><LoaderCircle className="animate-spin" size={18} /></p> : <>
-      <AgentGroup title="Agents actifs" empty="Aucun agent actif pour le moment." items={active} render={a => <><div><strong>{a.name}</strong><small>{a.email} · {L('depuis le')} {day(a.acceptedAt ?? a.createdAt)} · {a.openDossiers} {L('dossier(s) en cours')}</small></div><button type="button" className="c5-btn secondary small" onClick={() => { setError(''); setDone(''); setRemoving(a); }}><UserMinus size={15} />{L('Retirer l’accès')}</button></>} />
-      {pending.length > 0 && <AgentGroup title="Invitations en attente" empty="" items={pending} render={a => <><div><strong>{a.name}</strong><small>{a.email} · {L('valable jusqu’au')} {day(a.inviteExpiresAt)}</small></div><button type="button" className="c5-btn secondary small" onClick={() => void cancel(a)}>{L('Annuler l’invitation')}</button></>} />}
+      <AgentGroup title="Agents actifs" empty="Aucun agent actif pour le moment." items={active} render={a => <><div><strong>{a.name}</strong><small>{L(ROLE_LABELS[a.role] ?? a.role)}{unitOf(a.unitId) ? ` · ${unitOf(a.unitId)!.name}` : ''} · {a.email} · {L('depuis le')} {day(a.acceptedAt ?? a.createdAt)} · {a.openDossiers} {L('dossier(s) en cours')}</small></div><span className="c5-actions"><button type="button" className="c5-btn secondary small" onClick={() => { setError(''); setDone(''); setEditing(a); }}><UserCog size={15} />{L('Changer le rôle')}</button><button type="button" className="c5-btn secondary small" onClick={() => { setError(''); setDone(''); setRemoving(a); }}><UserMinus size={15} />{L('Retirer l’accès')}</button></span></>} />
+      {pending.length > 0 && <AgentGroup title="Invitations en attente" empty="" items={pending} render={a => <><div><strong>{a.name}</strong><small>{L(ROLE_LABELS[a.role] ?? a.role)} · {a.email} · {L('valable jusqu’au')} {day(a.inviteExpiresAt)}</small></div><button type="button" className="c5-btn secondary small" onClick={() => void cancel(a)}>{L('Annuler l’invitation')}</button></>} />}
       {past.length > 0 && <details className="c5-panel"><summary className="c5-panel-title">{L('Anciens agents et invitations')} ({past.length})</summary>
         <ul className="gd-list" style={{ marginTop: 10 }}>{past.map(a => <li key={a.id} className="gd-item"><div><strong>{a.name}</strong><small>{a.email} · {L(STATE_LABELS[a.state])}{a.removedAt ? ` ${L('le')} ${day(a.removedAt)}` : ''}{a.removedReason ? ` · ${reasonLabel(a.removedReason)}` : ''}</small></div></li>)}</ul>
       </details>}
       <details className="c5-panel"><summary className="c5-panel-title"><History size={16} /> {L('Journal des accès')} ({events.length})</summary>
         {events.length === 0 ? <p className="gd-note" style={{ marginTop: 10 }}>{L('Rien pour le moment.')}</p>
-          : <ul className="gd-docs" style={{ marginTop: 10 }}>{events.map(ev => <li key={ev.id}><span><strong>{L(EVENT_LABELS[ev.action] ?? ev.action)}</strong> · {ev.agentName}{ev.reason ? ` · ${reasonLabel(ev.reason)}` : ''}{ev.action === 'REMOVED' ? ` · ${ev.reassigned} ${L('dossier(s) confié(s)')}` : ''}</span><small>{day(ev.createdAt)} · {L(ev.by === 'HEAD' ? 'par toi' : 'par l’agent')}</small></li>)}</ul>}
+          : <ul className="gd-docs" style={{ marginTop: 10 }}>{events.map(ev => <li key={ev.id}><span><strong>{L(EVENT_LABELS[ev.action] ?? ev.action)}</strong> · {ev.agentName}{ev.reason ? ` · ${reasonLabel(ev.reason)}` : ''}{ev.action === 'REMOVED' ? ` · ${ev.reassigned} ${L('dossier(s) confié(s)')}` : ''}{ev.action === 'ROLE_CHANGED' && ev.details?.role ? ` · ${L(ROLE_LABELS[ev.details.role as InstitutionRole] ?? ev.details.role)}` : ''}</span><small>{day(ev.createdAt)} · {L(ev.by === 'HEAD' ? 'par toi' : 'par l’agent')}</small></li>)}</ul>}
       </details>
     </>}
+  </>;
+}
+
+function RolePicker({ role, unitId, units, onRole, onUnit }: { role: InstitutionRole; unitId: string; units: UnitRow[]; onRole: (r: InstitutionRole) => void; onUnit: (id: string) => void }) {
+  const need = ROLE_UNIT[role];
+  const options = units.filter(u => u.active && (need === 'SITE' ? u.kind === 'SITE' : need === 'REGION' ? u.kind === 'REGION' : u.kind !== 'CAMPAIGN'));
+  return <div className="gd-grid">
+    <label className="c5-field">{L('Rôle')}<select className="c5-input" value={role} onChange={e => { onRole(e.target.value as InstitutionRole); onUnit(''); }}>{DESK_ROLES.map(r => <option key={r} value={r}>{L(ROLE_LABELS[r])}</option>)}</select><small className="gd-note">{L(ROLE_HINTS[role])}</small></label>
+    {need !== 'NONE' && <label className="c5-field">{L(need === 'REGION' ? 'Sa région' : need === 'SITE' ? 'Son site' : 'Rattaché à (facultatif)')}<select className="c5-input" value={unitId} onChange={e => onUnit(e.target.value)}><option value="">{L(need === 'OPTIONAL' ? 'Tout le guichet' : 'Choisis')}</option>{options.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</select>{need !== 'OPTIONAL' && options.length === 0 && <small className="gd-note">{L('Crée d’abord une région ou un site dans « Organisation ».')}</small>}</label>}
+  </div>;
+}
+
+function ChangeRole({ agent, units, onBack, onDone }: { agent: Agent; units: UnitRow[]; onBack: () => void; onDone: () => void }) {
+  const [role, setRole] = useState<InstitutionRole>(agent.role);
+  const [unitId, setUnitId] = useState(agent.unitId ?? '');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  async function submit(e: FormEvent) {
+    e.preventDefault(); setError('');
+    const err = roleUnitError(role, units.find(u => u.id === unitId) ?? null);
+    if (err) { setError(L(err)); return; }
+    setBusy(true);
+    try { await request(`/v2/desk/agents/${agent.id}/role`, { method: 'POST', body: JSON.stringify({ role, unitId: unitId || undefined }) }); onDone(); }
+    catch (x) { setError(message(x, 'Action impossible.')); setBusy(false); }
+  }
+  return <>
+    <button type="button" className="c5-btn secondary small" onClick={onBack}><ArrowLeft size={15} />{L('Retour aux agents')}</button>
+    <C5Head eyebrow={L('Mes agents')} title={`${L('Rôle de')} ${agent.name}`} sub={agent.email} />
+    <form className="c5-panel" style={{ display: 'grid', gap: 12 }} onSubmit={submit}>
+      <RolePicker role={role} unitId={unitId} units={units} onRole={setRole} onUnit={setUnitId} />
+      <p className="gd-note">{L('Si ce rôle ne suit pas de dossiers, confie d’abord ses dossiers en cours à un autre agent. Le changement est noté dans le journal des accès.')}</p>
+      {error && <p role="alert" className="gd-error">{error}</p>}
+      <div className="c5-actions"><button className="c5-btn" type="submit" disabled={busy}><Check size={16} />{busy ? L('Enregistrement…') : L('Enregistrer le rôle')}</button><button type="button" className="c5-btn secondary" onClick={onBack}>{L('Annuler')}</button></div>
+    </form>
   </>;
 }
 
