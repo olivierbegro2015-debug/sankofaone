@@ -13,7 +13,7 @@ export type DeskCtx = {
   q: <T>(p: PromiseLike<{ data: T; error: any }>) => Promise<T>;
   fail: (status: number, code: string, message: string) => never;
   audit: (businessId: string, action: string, targetId: string) => Promise<void>;
-  notifyOwners: (businessId: string, title: string, body: string, alert?: unknown) => Promise<void>;
+  notifyOwners: (businessId: string, title: string, body: string, alert?: WaAlert) => Promise<void>;
   funnelEvent: (businessId: string, event: string) => Promise<void>;
   sha: (input: string | Uint8Array) => Promise<string>;
 };
