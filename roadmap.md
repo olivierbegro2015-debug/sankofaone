@@ -662,7 +662,9 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] Publication — attend la validation d'Olivier
 
 ## 15 novembre (13 h 50) — Guichet numérique pour les agences
-- [ ] Guichet utilisable par une agence de formalisation ou de développement des PME (GUDE-PME) pour formaliser ou préformaliser l'informel
-- [ ] Côte d'Ivoire : GUDE-PME seulement (retirer le CEPICI), plus de choix de pays sur la page
-- [ ] Chaque pays a son guichet numérique, ouvert depuis sa page pays
-- [ ] Guichet fluide
+- [x] Guichet utilisable par une agence de formalisation ou de développement des PME (GUDE-PME) pour formaliser ou préformaliser l'informel
+- [x] Côte d'Ivoire : GUDE-PME seulement (retirer le CEPICI), plus de choix de pays sur la page
+- [x] Chaque pays a son guichet numérique, ouvert depuis sa page pays
+- [x] Guichet fluide
+- [ ] Essai complet avec un nouveau compte d'agence — non fait pour ne pas créer de fausse candidature
+- [ ] Publication — attend la validation d'Olivier
