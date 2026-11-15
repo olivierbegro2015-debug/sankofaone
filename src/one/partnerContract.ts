@@ -3,10 +3,10 @@
 // are cited for Côte d'Ivoire only). Other African states: the national law of the partner's state, without any
 // OHADA reference and without inventing statute numbers. The same model feeds the PDF, the fingerprint and the tests.
 import { COMPANY } from './legal';
-import { countryName } from './countries';
+import { countryName, countryPack } from './countries';
 import { NATIONAL_LAW } from './nationalLaw';
 import { GLOBAL_LAW } from './globalLaw';
-import { PROFESSION_LABELS } from './partnerProfessions';
+import { TECH_PROFESSIONS, professionTitle } from './partnerProfessions';
 import { BOOKING_FEE_RATE } from './payments';
 import { WORLD_ROWS } from './countryData';
 import { officialUiLang } from './i18n';
@@ -26,6 +26,7 @@ const PROFESSION_EN: Record<string, string> = {
   notaire: 'Notary', avocat: 'Lawyer', conseiller_juridique: 'Licensed legal adviser', commissaire_justice: 'Judicial officer', expert_comptable: 'Chartered accountant',
   cabinet_gestion: 'Licensed management firm', marketplace: 'Marketplace', courtier_assurance: 'Insurance broker', banque: 'Bank', agence_voyage: 'Travel agency',
   fenacci: 'FENACCI', ucci: 'UCCI', gude_pme: 'GUDE-PME', administration: 'Public administration or State one-stop desk', agence_pme: 'Formalization or SME development agency',
+  editeur_logiciel: 'Software or application publisher', services_numeriques: 'Digital services company', prestataire_confiance: 'Digital trust service provider (electronic signature)', fintech: 'Fintech — payment or e-money institution',
 };
 const englishName = (code: string) => new RegExp(`^${code}\\|[^|]*\\|[^|]*\\|([^|]+)\\|`, 'm').exec(WORLD_ROWS)?.[1] ?? countryName(code);
 const pct = `${Math.round(BOOKING_FEE_RATE * 100)}`;
@@ -43,6 +44,7 @@ function professionClauseFr(p: string, here: string): string {
   if (p === 'agence_pme') return `L’Agence agit dans le cadre de ses missions de formalisation et d’accompagnement des entreprises, selon les textes ou l’agrément qui l’encadrent ${here}. Elle inscrit sur la plateforme les entrepreneurs qu’elle accompagne, uniquement avec leur accord et un mandat individuel signé par chacun ; chaque entrepreneur garde son propre compte, ses documents et la liberté de choisir ses prestataires, et l’Agence ne voit que l’avancement de son dossier. La convention ne lui transfère aucune prérogative publique, et Sankofa One ne se présente jamais comme agissant au nom de l’Agence ou de l’État.`;
   if (p === 'gude_pme') return 'Le GUDE-PME agit dans le cadre des missions de service public que lui confient les textes qui l’instituent et selon ses propres procédures. La convention ne lui retire ni ne lui transfère aucune prérogative, et Sankofa One ne se présente jamais comme agissant au nom du GUDE-PME ou de l’État. Le GUDE-PME n’oriente une entreprise vers la plateforme qu’avec l’accord de celle-ci, qui reste libre de choisir ses prestataires, et ne transmet à Sankofa One aucune donnée d’une entreprise sans son consentement.';
   if (p === 'marketplace') return `Le Partenaire est seul responsable des produits et services qu’il propose, de leur conformité, de leur prix, de leur livraison et de l’information loyale des Clients, dans le respect de la réglementation applicable ${here} en matière de commerce et de protection des consommateurs.`;
+  if (TECH_PROFESSIONS.includes(p)) return `Le Partenaire fournit ses solutions et services numériques sous sa seule responsabilité, dans le respect de la réglementation applicable ${here} en matière de transactions électroniques, de cybersécurité et de protection des données à caractère personnel. Il n’accède aux données d’un Client qu’avec le consentement exprès de celui-ci, pour la seule prestation demandée, et ne peut ni les céder ni les réutiliser à d’autres fins. Aucune connexion technique à la plateforme n’est ouverte sans l’accord écrit de Legalis Africa et les contrôles de sécurité qu’elle fixe. Lorsque son activité est soumise à agrément, notamment les services de paiement, de monnaie électronique ou de confiance numérique, il l’exerce sous son propre agrément : Sankofa One n’agit ni comme établissement de paiement, ni comme émetteur de monnaie électronique, ni comme prestataire de services de confiance.`;
   return 'Le Partenaire agit dans les limites de son objet statutaire, au bénéfice de ses membres. Il ne transmet à Sankofa One aucune donnée d’un membre sans le consentement de ce dernier et ne peut se prévaloir de la convention pour imposer un service à ses membres.';
 }
 function professionClauseEn(p: string): string {
@@ -55,6 +57,7 @@ function professionClauseEn(p: string): string {
   if (p === 'agence_pme') return `The Agency acts within its business formalization and support missions, under the instruments or licence governing it ${here}. It registers on the platform only the entrepreneurs it supports who agree to it and have each signed an individual mandate; each entrepreneur keeps their own account, documents and freedom to choose providers, and the Agency only sees the progress of their file. This agreement transfers no public prerogative to it, and Sankofa One never presents itself as acting on behalf of the Agency or the State.`;
   if (p === 'gude_pme') return 'GUDE-PME acts within the public-service missions conferred on it by its founding instruments and under its own procedures. This agreement neither removes nor transfers any of its prerogatives, and Sankofa One never presents itself as acting on behalf of GUDE-PME or the State. GUDE-PME refers a business to the platform only with that business’s agreement, which remains free to choose its providers, and transmits no business data to Sankofa One without its consent.';
   if (p === 'marketplace') return `The Partner is solely responsible for the products and services it offers, their conformity, price and delivery, and for fair information to Clients, in compliance with the trade and consumer protection rules applicable ${here}.`;
+  if (TECH_PROFESSIONS.includes(p)) return `The Partner provides its digital solutions and services under its sole responsibility, in compliance with the regulations applicable ${here} on electronic transactions, cybersecurity and personal data protection. It accesses a Client’s data only with that Client’s express consent, solely for the service requested, and may neither transfer nor reuse them for any other purpose. No technical connection to the platform is opened without Legalis Africa’s written approval and the security checks it sets. Where its activity requires a licence, in particular payment, e-money or digital trust services, it carries it out under its own licence: Sankofa One acts neither as a payment institution, nor as an e-money issuer, nor as a trust service provider.`;
   return 'The Partner acts within the limits of its statutory purpose, for the benefit of its members. It transmits no member data to Sankofa One without that member’s consent and may not rely on this agreement to impose any service on its members.';
 }
 
@@ -90,7 +93,7 @@ function french(i: PartnerContractInput, k: string): PartnerContract {
   const refs = ohada
     ? ['Traité OHADA (art. 10)', 'Acte uniforme relatif au droit commercial général (révisé le 15 décembre 2010)', 'Acte uniforme relatif à la médiation (23 novembre 2017)', ...(ci ? ['loi n° 2013-450 (données personnelles)', 'loi n° 2013-546 (transactions électroniques)'] : [`droit ${n!.ofRepublic}`])].join(' ; ')
     : `Droit national de l’État d’exercice : ${name}`;
-  const profession = PROFESSION_LABELS[i.profession] ?? i.profession;
+  const profession = professionTitle(i.profession, k, countryPack(k)?.currency);
   return {
     version: PARTNER_CONTRACT_VERSION, lang: 'fr', basis: ohada ? 'OHADA' : 'NATIONAL', country: k,
     title: 'Convention de partenariat Sankofa One', refs,
