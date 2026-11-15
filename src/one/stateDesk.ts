@@ -93,3 +93,7 @@ export const SUMMARY_FIELDS: [string, string][] = [
 export function filingSummary(data: Record<string, unknown>): { label: string; value: string }[] {
   return SUMMARY_FIELDS.map(([k, label]) => ({ label, value: typeof data[k] === 'string' || typeof data[k] === 'number' ? String(data[k]).trim().slice(0, 300) : '' })).filter(x => x.value);
 }
+
+/** Dossier en attente au guichet de l'administration : ni l'équipe Sankofa ni la lecture automatique n'y enregistrent de preuve. */
+export const atStateDesk = (status: string, data: Record<string, unknown>) => status === 'DEPOSIT_REPORTED' && typeof data['stateFilingId'] === 'string';
+export const STATE_DESK_LOCK = 'Ce dossier est au guichet de l’administration : elle seule le valide et délivre les documents.';
