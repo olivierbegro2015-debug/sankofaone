@@ -38,7 +38,7 @@ export const EXPRESS_STEP_EVENTS = ['ux_express_step_1', 'ux_express_step_2', 'u
 export type ExpressStepEvent = (typeof EXPRESS_STEP_EVENTS)[number];
 export const EXPRESS_STEP_LABEL = ['Mon projet', 'Moi', 'Mes papiers', 'Je vérifie'];
 export type StepRow = { step: string; journeys: number | null; fromPrevious: number | null };
-export type RecoveryReport = { version: string; steps: StepRow[]; saveFailures: number | null; blockedAtValidation: number | null; resumed: number | null; submitted: number | null };
+export type RecoveryReport = { version: string; steps: StepRow[]; saveFailures: number | null; blockedAtValidation: number | null; resumed: number | null };
 
 /** One count per journey and event (the database already keeps a single row per pair), tests excluded. */
 export function recoveryReport(events: { correlation_id: string; event: string; is_test?: boolean | null }[]): RecoveryReport {
@@ -53,5 +53,5 @@ export function recoveryReport(events: { correlation_id: string; event: string; 
     const here = n(ev), prev = i ? n(EXPRESS_STEP_EVENTS[i - 1]!) : 0;
     return { step: EXPRESS_STEP_LABEL[i]!, journeys: mask(here), fromPrevious: i && prev >= RECOVERY_MIN_GROUP && here >= RECOVERY_MIN_GROUP ? Math.round((Math.min(here, prev) / prev) * 100) : null };
   });
-  return { version: RECOVERY_VERSION, steps, saveFailures: mask(n('ux_express_save_failed')), blockedAtValidation: mask(n('ux_express_submit_blocked')), resumed: mask(n('ux_draft_resumed')), submitted: mask(n('dossier_submitted')) };
+  return { version: RECOVERY_VERSION, steps, saveFailures: mask(n('ux_express_save_failed')), blockedAtValidation: mask(n('ux_express_submit_blocked')), resumed: mask(n('ux_draft_resumed')) };
 }
