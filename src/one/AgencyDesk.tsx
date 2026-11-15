@@ -1,7 +1,7 @@
 // Guichet numérique des agences (GUDE-PME…): the only screens a desk account sees. The agent registers the
 // entrepreneur, records the payment made at the desk, fills the dossier, uploads the acts signed on paper and
 // hands the company over once it is created. The head sees every dossier of the agency and manages access.
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { ArrowLeft, Check, ClipboardList, Copy, Download, FileSignature, History, LoaderCircle, MessageCircle, Plus, Search, ShieldCheck, Upload, UserMinus, UserPlus, Users } from 'lucide-react';
 import { request } from './api';
 import { L } from './appI18n';
@@ -338,7 +338,7 @@ function Agents({ organization }: { organization: string }) {
   </>;
 }
 
-function AgentGroup({ title, empty, items, render }: { title: string; empty: string; items: Agent[]; render: (a: Agent) => JSX.Element }) {
+function AgentGroup({ title, empty, items, render }: { title: string; empty: string; items: Agent[]; render: (a: Agent) => ReactNode }) {
   return <section style={{ display: 'grid', gap: 8 }}>
     <h2 className="c5-panel-title">{L(title)} ({items.length})</h2>
     {items.length === 0 ? <p className="gd-note">{L(empty)}</p> : <ul className="gd-list">{items.map(a => <li key={a.id} className="gd-item">{render(a)}</li>)}</ul>}
