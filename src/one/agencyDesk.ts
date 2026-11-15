@@ -131,3 +131,9 @@ export function deskRemovalError(v: { reason: unknown; reassignTo: unknown }, ot
   if (v.reassignTo !== 'HEAD' && !(typeof v.reassignTo === 'string' && otherActiveAgentIds.has(v.reassignTo))) return 'Choisis qui reprend ses dossiers en cours : toi ou un autre agent actif.';
   return '';
 }
+
+/** V6.3 C-06 : server pagination of the desk lists (agents, access journal, legacy dossiers). */
+export const DESK_PAGE_SIZE = 50;
+export const deskPage = (v: unknown) => Math.min(10_000, Math.max(1, Math.floor(Number(v)) || 1));
+export const deskRange = (page: number, size = DESK_PAGE_SIZE): [number, number] => [(page - 1) * size, page * size - 1];
+export const deskHasMore = (page: number, total: number, size = DESK_PAGE_SIZE) => page * size < total;
