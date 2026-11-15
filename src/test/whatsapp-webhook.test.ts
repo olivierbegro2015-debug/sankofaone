@@ -215,3 +215,43 @@ describe('Lovable WhatsApp Business connection (no Meta keys)', () => {
   });
 });
 
+
+describe('V6.2 : un seul traitement et file des réponses', () => {
+  it('une réponse dont l’envoi échoue est gardée puis renvoyée, sans rejouer le message', async () => {
+    let fail = true;
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body ?? '{}'));
+      graphCalls.push({ url: String(url), body });
+      if (body.type === 'text' && fail) return new Response('{"error":{"code":131000}}', { status: 503 });
+      return new Response(JSON.stringify({ messages: [{ id: 'wamid.reply' }], success: true }), { status: 200 });
+    }));
+    const body = inbound('wamid.R', 'bonjour');
+    expect((await post(body, sign(body))).status).toBe(200);
+    const [row] = rowsOf('whatsapp_reply_outbox');
+    expect(row!.status).toBe('FAILED');
+    expect(row!.body).not.toBe('');
+    fail = false; row!.next_attempt_at = new Date(0).toISOString();
+    const { processPendingDeliveries } = await import('@/one/whatsappInbox.server');
+    await processPendingDeliveries(fakeDb as never);
+    expect(row!.status).toBe('SENT');
+    expect(row!.body).toBe('');
+    expect(row!.provider_message_id).toBe('wamid.reply');
+    expect(graphCalls.filter(c => c.body.type === 'text')).toHaveLength(2);
+    expect(rowsOf('whatsapp_reply_outbox')).toHaveLength(1);
+  });
+
+  it('un message déjà en cours de traitement ailleurs n’est pas traité une deuxième fois', async () => {
+    rowsOf('whatsapp_events').push({ kind: 'message', external_id: 'wamid.L', processed_at: null, claimed_until: new Date(Date.now() + 60_000).toISOString() });
+    const body = inbound('wamid.L', 'bonjour');
+    expect((await post(body, sign(body))).status).toBe(200);
+    expect(graphCalls.filter(c => c.body.type === 'text')).toHaveLength(0);
+    expect(rowsOf('whatsapp_reply_outbox')).toHaveLength(0);
+  });
+
+  it('une coupure réseau pendant l’envoi n’entraîne jamais de renvoi automatique', async () => {
+    const { replyOutcome } = await import('@/one/whatsappReplies');
+    expect(replyOutcome({ sent: false, code: 'NETWORK' }, 1)).toBe('UNKNOWN');
+    expect(replyOutcome({ sent: false, code: 'RATE_LIMIT' }, 1)).toBe('FAILED');
+    expect(replyOutcome({ sent: false, code: 'RATE_LIMIT' }, 5)).toBe('EXPIRED');
+  });
+});
