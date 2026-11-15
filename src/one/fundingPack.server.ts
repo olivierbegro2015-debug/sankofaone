@@ -4,7 +4,7 @@ import { buildDraftDocx } from './draftDocx.server';
 import { docxToPdf } from './docxPdf.server';
 import { DOC_TEXT, FUNDING_PACK_VERSION, OPTION_TEXT, fmtMoney, parseUseOfFunds, projectFinancials, toNumber, type FundingDoc, type FundingLang, type FundingValues } from './fundingPack';
 
-export type PackBusiness = { name: string; country: string; countryName: string; legalForm: string; activity: string; currency?: string };
+export type PackBusiness = { name: string; country: string; countryName: string; legalForm: string; activity: string; currency?: string | undefined };
 export type PackFile = { doc: FundingDoc; name: string; mimeType: string; bytes: Uint8Array };
 const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 

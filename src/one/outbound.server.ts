@@ -34,7 +34,7 @@ export async function outboundPing(id: string, env: Env = process.env, fetcher: 
   return { httpStatus: res.status };
 }
 
-export async function outboundCall(id: string, opId: string, input: { reference?: string; payload?: Record<string, unknown>; idempotencyKey: string }, env: Env = process.env, fetcher: typeof fetch = fetch): Promise<OutboundResult> {
+export async function outboundCall(id: string, opId: string, input: { reference?: string | undefined; payload?: Record<string, unknown> | undefined; idempotencyKey: string }, env: Env = process.env, fetcher: typeof fetch = fetch): Promise<OutboundResult> {
   const a = OUTBOUND[id];
   const o: OutboundOp | undefined = a?.ops.find(x => x.id === opId);
   if (!a || !o) throw new Error('Opération inconnue pour ce service.');

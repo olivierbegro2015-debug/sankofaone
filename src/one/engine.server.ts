@@ -1291,7 +1291,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         if (!canTransition(adminKind, 'IN_REVIEW', action)) fail(409, 'INVALID_TRANSITION', 'Transition non autorisée pour ce type de dossier.');
         const reviewNote = text(o.note, 'Motif de la décision', 2000);
         // V5.4 (REC-025) : revue humaine tracée (personne, date, version relue), distincte du contrôle automatique.
-        const fields = { ...current.data, reviewNote, reviewedBy: actor.name, reviewedAt: now(), reviewType: 'HUMAN', reviewedRevision: current.revision ?? 0, autoValidated: false };
+        const fields: Data = { ...current.data, reviewNote, reviewedBy: actor.name, reviewedAt: now(), reviewType: 'HUMAN', reviewedRevision: current.revision ?? 0, autoValidated: false };
         if (adminKind === 'formalizations' && action === 'APPROVED') {
           const businessRow = await q(db.from('businesses').select('*').eq('id', adminBusinessId).single());
           await checkDossier(toBusiness(businessRow, 'OWNER'), current);
@@ -1588,7 +1588,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
           if (!canBookExpert(activePlan(pays))) fail(402, 'SUBSCRIPTION_REQUIRED', 'Abonne-toi (TPE 5 000 FCFA ou PME 15 000 FCFA) pour demander un rendez-vous avec un expert.');
         }
         const o = object(body);
-        const req = { profession: String(o.profession ?? ''), topic: String(o.topic ?? ''), mode: String(o.mode ?? ''), slots: Array.isArray(o.slots) ? o.slots.map(String) : [] };
+        const req = { profession: String(o.profession ?? ''), topic: String(o.topic ?? ''), mode: String(o.mode ?? ''), slots: Array.isArray(o.slots) ? o.slots.map(String) : [] as string[] };
         const err = appointmentError(req, Date.now());
         if (err) fail(400, 'INVALID_INPUT', err);
         const slots = req.slots.map(s => new Date(s).toISOString());
@@ -2189,7 +2189,7 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
         if (generationJobId) await jobVerifyAndComplete(db, generationJobId, bid, generated.filter(g => isGenerationAction(g.action)).map(g => g.id));
         const { sendDossierReceived } = await import('./email/activityEmails.server');
         await Promise.all([
-          sendDossierReceived(db, business, { id: current.id, title, revision: current.revision }),
+          sendDossierReceived(db, business, { id: current.id, title, revision: current.revision ?? 0 }),
           notifyOwners(bid, 'Ton dossier de formalisation est prêt', 'Le dossier PDF généré automatiquement est disponible dans ton coffre de documents.', { type: 'documents_ready', params: [title], key: `${current.id}:${current.revision}:pack` }),
         ]);
       }
@@ -2245,7 +2245,7 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
     const checks = P.proofChecks(ocr, ctx);
     const ok = P.autoRecordable(checks);
     const scan = { documentId, ocr, checks, ok, trigger, model: P.PROOF_MODEL, rulesVersion: P.PROOF_RULES_VERSION, scannedAt: now() };
-    let patch: Data = { proofScan: scan };
+    let patch: Record<string, unknown> = { proofScan: scan };
     let status = current.status;
     if (ok) {
       const source = flow === 'ENTREPRENANT' ? NATIONAL_CONFIGS[biz.country]?.officialUrl : NATIONAL_FORMALIZATION[biz.country]?.source;
