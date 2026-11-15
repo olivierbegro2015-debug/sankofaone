@@ -16,7 +16,7 @@ import { PartnerServices } from './Marketplace';
 import { PartnerBatches } from './PartnerBatches';
 import { FEATURES } from './featureFlags';
 
-import { PROFESSION_LABELS } from './partnerProfessions';
+import { AGENCY_PROFESSIONS, PROFESSION_LABELS } from './partnerProfessions';
 import { APPOINTMENT_PROFESSIONS } from './appointments';
 import { PartnerTravel } from './TravelRequests';
 import { CountrySearchSelect } from './CountrySearchSelect';
@@ -91,10 +91,13 @@ export function PartnerView({ onCreateClient, onOpenClient }: { onCreateClient: 
 type Tab = { id: string; label: string; icon: typeof Users; show: boolean };
 /** Approved partner home: identity card first, then one tool at a time (tabs) instead of a long stack of forms. */
 function PartnerHome({ app, onCreateClient, onOpenClient }: { app: NonNullable<Application>; onCreateClient: () => void; onOpenClient?: (id: string) => void }) {
+  // Formalization agencies (GUDE-PME in Côte d'Ivoire): registering entrepreneurs comes first.
+  const agency = AGENCY_PROFESSIONS.includes(app.profession);
   const tabs: Tab[] = ([
+    ...(agency ? [{ id: 'lots', label: 'Mes entrepreneurs', icon: Layers, show: true }] : []),
     { id: 'guichet', label: 'Guichet de l’État', icon: Landmark, show: app.profession === 'administration' },
     { id: 'clients', label: 'Mes clients', icon: Users, show: Boolean(onOpenClient) && ['expert_comptable', 'cabinet_gestion'].includes(app.profession) },
-    { id: 'lots', label: 'Inscriptions par lot', icon: Layers, show: FEATURES.partner_batch_v51 },
+    { id: 'lots', label: 'Inscriptions par lot', icon: Layers, show: FEATURES.partner_batch_v51 && !agency },
     { id: 'rdv', label: 'Rendez-vous', icon: CalendarClock, show: (APPOINTMENT_PROFESSIONS as readonly string[]).includes(app.profession) },
     { id: 'voyages', label: 'Billets d’avion', icon: Plane, show: app.profession === 'agence_voyage' },
     { id: 'prestations', label: 'Mes prestations', icon: Store, show: true },
@@ -111,8 +114,8 @@ function PartnerHome({ app, onCreateClient, onOpenClient }: { app: NonNullable<A
         <h3 id="ps-title">{app.organization}</h3>
         <p className="ps-meta"><span>{L(PROFESSION_LABELS[app.profession] ?? app.profession)}</span><span>{country}</span></p>
       </div>
-      <Button className="ps-cta" onClick={onCreateClient}><Building2 size={16} aria-hidden /> {L('Créer une entreprise pour un client')}</Button>
-      <p className="ps-note">{L('Chaque entreprise cliente a son coffre, son parcours et son journal ; retrouve-les dans « Mon entreprise ». Tu restes seul responsable des actes de ta profession.')}</p>
+      <Button className="ps-cta" onClick={agency ? () => setTab('lots') : onCreateClient}><Building2 size={16} aria-hidden /> {L(agency ? 'Inscrire des entrepreneurs' : 'Créer une entreprise pour un client')}</Button>
+      <p className="ps-note">{L(agency ? 'Chaque entrepreneur reçoit son lien, garde son compte et ses documents. Tu suis l’avancement de son dossier.' : 'Chaque entreprise cliente a son coffre, son parcours et son journal ; retrouve-les dans « Mon entreprise ». Tu restes seul responsable des actes de ta profession.')}</p>
     </section>
     <PartnerContractCard onlyIfToSign />
     <div className="ps-tabs" role="tablist" aria-label={L('Outils partenaire')}>{tabs.map(t => <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}><t.icon size={16} aria-hidden />{L(t.label)}</button>)}</div>
