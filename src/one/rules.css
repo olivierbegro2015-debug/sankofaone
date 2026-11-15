@@ -1,0 +1,25 @@
+/* Lot B : règles versionnées et second relecteur (jetons de couleur partagés). */
+.rl-panel .c5-panel-title { display: inline-flex; align-items: center; gap: 8px; }
+.rl-form { display: grid; gap: 14px; margin: 14px 0; padding: 14px; border: 1px solid var(--c5-line); border-radius: 12px; background: var(--c5-paper); }
+.rl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; align-items: end; }
+.rl-wide { grid-column: 1 / -1; }
+.rl-pair { display: flex; align-items: center; gap: 6px; }
+.rl-pair input { width: 100%; min-width: 0; }
+.rl-check { display: flex; align-items: center; gap: 8px; font-size: 13.5px; }
+.rl-cases { border: 1px dashed var(--c5-line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 8px; }
+.rl-cases legend { font-weight: 800; font-size: 13px; padding: 0 6px; }
+.rl-case { display: grid; grid-template-columns: 2fr repeat(3, 1fr) 1.1fr; gap: 6px; }
+.rl-case input, .rl-case select { min-width: 0; padding: 8px; border: 1px solid var(--c5-line); border-radius: 8px; background: var(--c5-paper); color: var(--c5-ink); font: inherit; font-size: 13px; }
+.rl-list, .rl-versions, .rl-events ul { list-style: none; margin: 0; padding: 0; }
+.rl-list { display: grid; gap: 14px; margin-top: 14px; }
+.rl-rule { border: 1px solid var(--c5-line); border-radius: 12px; padding: 12px 14px; display: grid; gap: 10px; }
+.rl-rule-head, .rl-v { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.rl-rule-head > span:first-child, .rl-v > span:first-child { display: grid; gap: 3px; min-width: 0; flex: 1 1 320px; }
+.rl-versions { display: grid; gap: 8px; }
+.rl-v { padding: 10px 12px; border-radius: 10px; background: var(--c5-soft); }
+.rl-v.rl-retired { opacity: .7; }
+.rl-v.rl-published { box-shadow: inset 3px 0 0 var(--c5-accent); }
+.rl-events summary { cursor: pointer; font-size: 13px; font-weight: 700; }
+.rl-reviewers { display: grid; gap: 10px; }
+.rl-rights { display: grid; gap: 6px; }
+@media (max-width: 640px) { .rl-case { grid-template-columns: 1fr 1fr; } .rl-case input:first-child { grid-column: 1 / -1; } }
