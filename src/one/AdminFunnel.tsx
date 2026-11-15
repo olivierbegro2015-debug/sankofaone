@@ -10,13 +10,14 @@ import type { FunnelReport } from './funnel';
 import { FEATURES } from './featureFlags';
 import { MIN_GROUP, V53_KPI_VERSION } from './v53/kpis';
 import { EXPERIMENTS } from './v53/experiments/experiments';
+import { RECOVERY_MIN_GROUP, type RecoveryReport } from './recovery';
 
 const INTENT_LABEL: Record<string, string> = { ALREADY_OPERATING: 'J’ai une activité', NEW_ACTIVITY: 'Créer une activité', ALREADY_REGISTERED: 'Déjà enregistrée', 'non renseigné': 'Non renseigné' };
 const CHANNEL_LABEL: Record<string, string> = { web: 'Web', mobile: 'Mobile', whatsapp: 'WhatsApp', partner: 'Partenaire', 'non renseigné': 'Non renseigné' };
 
 export function AdminFunnel() {
-  const [r, setR] = useState<(FunnelReport & { truncated?: boolean }) | null>(null); const [err, setErr] = useState('');
-  useEffect(() => { request<FunnelReport & { truncated?: boolean }>('/v2/admin/funnel').then(setR).catch(e => setErr(e instanceof Error ? e.message : L('Entonnoir indisponible.'))); }, []);
+  const [r, setR] = useState<(FunnelReport & { truncated?: boolean; recovery?: RecoveryReport }) | null>(null); const [err, setErr] = useState('');
+  useEffect(() => { request<FunnelReport & { truncated?: boolean; recovery?: RecoveryReport }>('/v2/admin/funnel').then(setR).catch(e => setErr(e instanceof Error ? e.message : L('Entonnoir indisponible.'))); }, []);
   if (err) return <div className="one-r-error" role="alert">{err}</div>;
   if (!r) return <p className="c5-note">{L('Chargement…')}</p>;
   const max = Math.max(1, ...r.stages.map(s => s.count));
@@ -46,6 +47,16 @@ export function AdminFunnel() {
         <tbody>{r.v53.map(k => <tr key={k.id}><td>{L(k.label)}</td><td>{L(k.definition)}</td>{k.masked ? <td colSpan={3}>{L('Effectif trop faible')} (&lt; {MIN_GROUP})</td> : <><td>{k.numerator}</td><td>{k.denominator}</td><td>{k.value === null ? '—' : `${k.value} %`}</td></>}</tr>)}</tbody>
       </table></div>
       <p className="c5-note">{V53_KPI_VERSION} · {L('Cibles à valider par mesure terrain, jamais des résultats promis.')}</p>
+    </section>}
+    {r.recovery && <section className="c5-panel"><h2 className="c5-panel-title">{L('Dossier express : où les gens s’arrêtent')}</h2>
+      <div className="c5-table-wrap"><table className="c5-table"><thead><tr><th>{L('Étape')}</th><th>{L('Parcours arrivés')}</th><th>{L('Depuis l’étape d’avant')}</th></tr></thead>
+        <tbody>{r.recovery.steps.map(x => <tr key={x.step}><td>{L(x.step)}</td><td>{x.journeys ?? `< ${RECOVERY_MIN_GROUP}`}</td><td>{x.fromPrevious === null ? '—' : `${x.fromPrevious} %`}</td></tr>)}</tbody></table></div>
+      <div className="c5-rows">
+        <div className="c5-row"><span>{L('Enregistrements en échec')}</span><span>{r.recovery.saveFailures ?? `< ${RECOVERY_MIN_GROUP}`}</span></div>
+        <div className="c5-row"><span>{L('Bloqués à la vérification')}</span><span>{r.recovery.blockedAtValidation ?? `< ${RECOVERY_MIN_GROUP}`}</span></div>
+        <div className="c5-row"><span>{L('Brouillons repris')}</span><span>{r.recovery.resumed ?? `< ${RECOVERY_MIN_GROUP}`}</span></div>
+      </div>
+      <p>{L('Comptés par parcours, jamais par personne ; tests exclus.')} · {r.recovery.version}</p>
     </section>}
     {FEATURES.v53_kpis && <section className="c5-panel"><h2 className="c5-panel-title">{L('Tests A/B prévus — tous arrêtés')}</h2>
       <div className="c5-rows">{EXPERIMENTS.map(x => <div key={x.id} className="c5-row"><span><strong>{x.id}</strong> · {L(x.control)} → {L(x.variant)}<small>{L('Mesure principale')} : {L(x.primary)}</small></span><span className="c5-badge warm">{L('Arrêté')}</span></div>)}</div>
