@@ -112,6 +112,7 @@ function fill() {
   fireEvent.change(screen.getByLabelText('Commune'), { target: { value: 'Adjamé' } });
   fireEvent.click(screen.getByRole('button', { name: /Continuer/ }));
   fireEvent.change(screen.getByLabelText('Métier ou activité principale'), { target: { value: 'Vente de pagnes' } });
+  fireEvent.change(screen.getByLabelText('Secteur'), { target: { value: 'COMMERCE' } });
   fireEvent.click(screen.getByRole('button', { name: /Continuer/ }));
   fireEvent.click(screen.getAllByRole('checkbox')[0]!);
 }
