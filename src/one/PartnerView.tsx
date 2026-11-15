@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Building2, CalendarClock, FileSignature, Layers, Plane, Plug, Store, Users } from 'lucide-react';
+import { Building2, CalendarClock, FileSignature, Landmark, Layers, Plane, Plug, Store, Users } from 'lucide-react';
+import { StateDesk } from './StateDesk';
 import { PartnerContractCard } from './PartnerContractCard';
 import type { ContractStatus } from './partnerContract';
 import { L } from './appI18n';
@@ -30,14 +31,18 @@ export function PartnerView({ onCreateClient, onOpenClient }: { onCreateClient: 
   const [error, setError] = useState('');
   const [editing, setEditing] = useState(false);
   const [contract, setContract] = useState<ContractStatus | null>(null);
+  // Agent ou validateur ajouté par une administration : son espace est le guichet, sans candidature personnelle.
+  const [agent, setAgent] = useState<boolean | undefined>(undefined);
   useEffect(() => { request<Application>('/v2/partner/me').then(setApp).catch(() => setApp(null)); }, []);
+  useEffect(() => { if (app !== null) return; request<{ desk: { manager: boolean } | null }>('/v2/state/me', { fresh: true }).then(r => setAgent(Boolean(r.desk && !r.desk.manager))).catch(() => setAgent(false)); }, [app]);
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setBusy(true); setError('');
     try { setApp(await request<Application>('/v2/partner/apply', { method: 'POST', body: JSON.stringify(form) })); setEditing(false); }
     catch (err) { setError(err instanceof Error ? err.message : 'Envoi impossible.'); }
     finally { setBusy(false); }
   }
-  if (app === undefined) return <p><LoaderCircle className="animate-spin" size={18} /> Chargement…</p>;
+  if (app === undefined || (app === null && agent === undefined)) return <p><LoaderCircle className="animate-spin" size={18} /> Chargement…</p>;
+  if (app === null && agent) return <StateDesk />;
   if (app && !editing) {
     if (app.status === 'APPROVED') return <PartnerHome app={app} onCreateClient={onCreateClient} {...(onOpenClient ? { onOpenClient } : {})} />;
     const pending = app.status === 'PENDING';
@@ -87,6 +92,7 @@ type Tab = { id: string; label: string; icon: typeof Users; show: boolean };
 /** Approved partner home: identity card first, then one tool at a time (tabs) instead of a long stack of forms. */
 function PartnerHome({ app, onCreateClient, onOpenClient }: { app: NonNullable<Application>; onCreateClient: () => void; onOpenClient?: (id: string) => void }) {
   const tabs: Tab[] = ([
+    { id: 'guichet', label: 'Guichet de l’État', icon: Landmark, show: app.profession === 'administration' },
     { id: 'clients', label: 'Mes clients', icon: Users, show: Boolean(onOpenClient) && ['expert_comptable', 'cabinet_gestion'].includes(app.profession) },
     { id: 'lots', label: 'Inscriptions par lot', icon: Layers, show: FEATURES.partner_batch_v51 },
     { id: 'rdv', label: 'Rendez-vous', icon: CalendarClock, show: (APPOINTMENT_PROFESSIONS as readonly string[]).includes(app.profession) },
@@ -111,6 +117,7 @@ function PartnerHome({ app, onCreateClient, onOpenClient }: { app: NonNullable<A
     <PartnerContractCard onlyIfToSign />
     <div className="ps-tabs" role="tablist" aria-label={L('Outils partenaire')}>{tabs.map(t => <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}><t.icon size={16} aria-hidden />{L(t.label)}</button>)}</div>
     <div className="ps-panel" role="tabpanel">
+      {tab === 'guichet' && <StateDesk />}
       {tab === 'clients' && onOpenClient && <PartnerPortfolio onOpen={onOpenClient} />}
       {tab === 'lots' && <PartnerBatches />}
       {tab === 'rdv' && <PartnerAppointments />}
