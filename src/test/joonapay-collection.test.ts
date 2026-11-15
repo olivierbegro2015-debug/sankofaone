@@ -11,7 +11,7 @@ describe('JoonaPay: no payment without a confirmation path', () => {
   });
   it('allows it once API keys and webhook secret are both present', () => {
     keys(); vi.stubEnv('JOONAPAY_WEBHOOK_SECRET', 'w');
-    expect(joonapayCollectionConfig()?.base).toBe('https://api.example.test');
+    expect(joonapayCollectionConfig()?.base).toBe('https://api.example.test/collections/v1');
   });
   it('still refuses with a webhook secret but no API keys', () => {
     vi.stubEnv('JOONAPAY_BASE_URL', ''); vi.stubEnv('JOONAPAY_WEBHOOK_SECRET', 'w');
