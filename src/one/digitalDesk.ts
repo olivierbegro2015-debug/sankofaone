@@ -4,6 +4,7 @@
 // or an offline payment is still required, or full online completion could not be confirmed; « none » = no public
 // transactional creation portal found. Sankofa One can serve as a digital front office for « none » and « partial »
 // countries, but it is never the official desk without a written act of the competent authority.
+import { NATIONAL_FORMALIZATION } from './countries';
 export const DIGITAL_DESK_CHECKED = '2026-11-15';
 export type DigitalLevel = 'online' | 'partial' | 'none';
 export type DigitalDesk = { level: DigitalLevel; url: string; note: string };
@@ -84,3 +85,27 @@ export const SANKOFA_ROLE: Record<DigitalLevel, string> = {
   partial: 'Avec Sankofa One, tout se fait en ligne. On fait pour toi les étapes au guichet.',
   none: 'Avec Sankofa One, tout se fait en ligne. On dépose ton dossier pour toi au guichet.',
 };
+
+/** How advanced the country is, in plain words (shown on its /guichet-numerique presentation). */
+export const DIGITAL_STATE: Record<DigitalLevel, string> = {
+  online: 'Ce pays est avancé : la création d’entreprise se fait déjà en ligne sur le portail de l’État.',
+  partial: 'Ce pays avance : une partie se fait en ligne, mais il faut encore aller au guichet, déposer des papiers ou payer ailleurs.',
+  none: 'Ce pays n’a pas encore de création d’entreprise en ligne : tout se fait au guichet.',
+};
+
+export type DeskStructure = { name: string; role: string; url: string };
+/** Official structures presented for a country's digital desk. Côte d'Ivoire: CEPICI and GUDE-PME only (owner's choice). */
+const STRUCTURES: Record<string, DeskStructure[]> = {
+  CI: [
+    { name: 'CEPICI', role: 'Guichet unique de création d’entreprise', url: 'https://www.cepici.gouv.ci/creation_entreprise' },
+    { name: 'GUDE-PME', role: 'Guichet unique de développement des PME : formalisation, accompagnement, financement et marchés', url: 'https://gudepme.ci/' },
+  ],
+};
+export function deskStructures(code: string): DeskStructure[] {
+  const c = code.toUpperCase();
+  if (STRUCTURES[c]) return STRUCTURES[c]!;
+  const desk = DIGITAL_DESK[c];
+  const nat = NATIONAL_FORMALIZATION[c];
+  const url = desk?.url || nat?.source || '';
+  return nat?.authority && url ? [{ name: nat.authority, role: 'Création d’entreprise', url }] : [];
+}
