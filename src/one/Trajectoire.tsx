@@ -46,7 +46,7 @@ export function FinanceTrajectory({ workspace, userId, onOpen }: { workspace: Wo
     </div>}
     {workspace.business.role === 'OWNER' && <div className="bk-share"><h3>{L('Partager avec ma banque')}</h3>
       <p>{L('Tu choisis quoi montrer et pour combien de temps. Tu peux arrêter le partage à tout moment.')}</p>
-      <PassportShare businessId={businessId} />
+      <PassportShare businessId={businessId} purpose="FINANCING" />
     </div>}
   </section>;
 }

@@ -128,3 +128,6 @@
 .bk-fix { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; font: inherit; font-size: .8rem; text-align: left; color: var(--c5-a2); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 .bk-share p { margin: 0 0 8px; font-size: .84rem; color: var(--c5-muted); }
 @media (max-width: 640px) { .bk-steps { grid-template-columns: 1fr; } }
+.c5-fin-counts { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0 0 10px; font-size: .84rem; color: var(--c5-muted); }
+.c5-fin-counts b { color: var(--c5-ink); }
+.c5-fin-counts small { flex-basis: 100%; font-size: .76rem; }
