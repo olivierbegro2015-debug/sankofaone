@@ -94,11 +94,20 @@ function Partners() {
   }
   const mail = `mailto:${COMPANY.email}?subject=${encodeURIComponent('Candidature partenaire Sankofa One')}`;
 
-  return <PublicShell active="partners">
+  // An agency arriving from its country's digital desk gets a short, focused page.
+  const agencyFlow = AGENCY_PROFESSIONS.includes(preset);
+  return <PublicShell active={agencyFlow ? 'digital' : 'partners'}>
     <section className="pg-hero">
+      {agencyFlow ? <>
+        <a className="dd-back" href={`/guichet-numerique?pays=${(preset === 'gude_pme' ? 'CI' : country).toLowerCase()}`}>← {L('Guichet numérique')}</a>
+        <p className="c5-eyebrow">{L('Guichet numérique')} · {countryName(preset === 'gude_pme' ? 'CI' : country)}</p>
+        <h1>{preset === 'gude_pme' ? <>{L('Le GUDE-PME ouvre son espace')}</> : <>{L('Mon agence ouvre son espace')}</>}</h1>
+        <p>{L('Ton compte, ton agence, puis la vérification par Legalis Africa. Ensuite, tu inscris les entrepreneurs.')}</p>
+      </> : <>
       <p className="c5-eyebrow">{L('Réseau de partenaires')}</p>
       <h1>{L('Deviens')} <em>{L('partenaire')}</em> {L('de Sankofa One')}</h1>
       <p>{L('Un parcours réservé aux professionnels, distinct de celui des clients : ton compte, ta profession, ton cabinet, puis la vérification de ton agrément par Legalis Africa.')}</p>
+      </>}
       <div className="v31-hero-actions"><a href={mail} className="v31-cta secondary"><Mail size={18} />{L('Nous écrire')}</a><a href={COMPANY.whatsapp} target="_blank" rel="noreferrer" className="v31-cta secondary"><MessageCircle size={18} />WhatsApp</a></div>
     </section>
 
@@ -161,6 +170,7 @@ function Partners() {
       </div>
     </section>
 
+    {!agencyFlow && <>
     <h2 className="c5-section-title">{L('Les professionnels que nous accueillons')}</h2>
     <div className="pg-families">{FAMILIES.map(f => <section key={f.title} className="pg-family" aria-labelledby={`pg-f-${f.keys[0]}`}>
       <h3 id={`pg-f-${f.keys[0]}`}>{L(f.title)}</h3>
@@ -174,6 +184,7 @@ function Partners() {
       <h2 className="c5-panel-title">{L('Ce que tu y gagnes')}</h2>
       <ul className="pg-list">{BENEFITS.map(b => <li key={b}><CheckCircle2 size={18} aria-hidden />{L(b)}</li>)}</ul>
     </section>
+    </>}
   </PublicShell>;
 }
 
