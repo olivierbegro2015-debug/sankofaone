@@ -35,7 +35,7 @@ export const ROLE_UNIT: Record<InstitutionRole, 'NONE' | 'REGION' | 'SITE' | 'RE
   INTAKE_AGENT: 'OPTIONAL', LEGAL_REVIEWER: 'OPTIONAL', FINANCE_OFFICER: 'OPTIONAL', AUDITOR: 'OPTIONAL',
 };
 
-export type DeskAction = 'census.create' | 'dossier.hold' | 'dossier.assign' | 'legal.review' | 'payment.record' | 'units.manage' | 'campaigns.manage' | 'stats.view' | 'export' | 'journal.view' | 'aid.propose' | 'aid.decide';
+export type DeskAction = 'census.create' | 'dossier.hold' | 'dossier.assign' | 'legal.review' | 'payment.record' | 'units.manage' | 'campaigns.manage' | 'stats.view' | 'export' | 'journal.view' | 'aid.propose' | 'aid.decide' | 'sharing.manage' | 'sharing.consent';
 const CAN: Record<DeskAction, readonly InstitutionRole[]> = {
   'census.create': ['NATIONAL_ADMIN', 'REGIONAL_MANAGER', 'SITE_MANAGER', 'FIELD_SUPERVISOR', 'INTAKE_AGENT'],
   'dossier.hold': ['NATIONAL_ADMIN', 'REGIONAL_MANAGER', 'SITE_MANAGER', 'FIELD_SUPERVISOR', 'INTAKE_AGENT'],
@@ -50,6 +50,10 @@ const CAN: Record<DeskAction, readonly InstitutionRole[]> = {
   // Aide aux bénéficiaires : l'agent qui recense peut proposer ; seuls des décideurs valident, jamais leur propre proposition.
   'aid.propose': ['NATIONAL_ADMIN', 'REGIONAL_MANAGER', 'SITE_MANAGER', 'FIELD_SUPERVISOR', 'INTAKE_AGENT', 'FINANCE_OFFICER'],
   'aid.decide': ['NATIONAL_ADMIN', 'REGIONAL_MANAGER', 'SITE_MANAGER', 'FINANCE_OFFICER'],
+  // Partage de données des campagnes : la direction propose les accords et remet les fichiers ; ceux qui rencontrent
+  // les entrepreneurs notent leur « oui » (ou son retrait). Legalis Africa valide les accords.
+  'sharing.manage': ['NATIONAL_ADMIN'],
+  'sharing.consent': ['NATIONAL_ADMIN', 'REGIONAL_MANAGER', 'SITE_MANAGER', 'FIELD_SUPERVISOR', 'INTAKE_AGENT'],
 };
 export const deskCan = (role: InstitutionRole, action: DeskAction) => CAN[action].includes(role);
 export const deskActions = (role: InstitutionRole) => (Object.keys(CAN) as DeskAction[]).filter(a => deskCan(role, a));
