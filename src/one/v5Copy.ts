@@ -41,7 +41,7 @@ const fr: V5Copy = {
 };
 
 const en: V5Copy = {
-  heroA: 'Create your business', heroB: 'easily and quickly', heroTag: 'Simple · Fast · 100% online',
+  heroA: 'Start your business', heroB: 'easily and quickly', heroTag: 'Simple · Fast · 100% online',
   cta: 'Formalize my business', ctaLogin: 'Open my space', ctaManage: 'Manage my company', formedTitle: 'Your company is formalized',
   hello: 'Hello', question: 'What do you want to do today?',
   steps: [['My activity', '2 clicks'], ['My details', 'ID card or passport'], ['My structure', 'Recommended'], ['I sign', 'Electronic'], ['My company', 'After official proof']],
