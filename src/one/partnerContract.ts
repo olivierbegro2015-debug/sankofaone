@@ -21,9 +21,9 @@ export type PartnerContract = {
   title: string; refs: string; parties: [string, string][]; sections: [string, string][]; signers: [string, string]; footer: string; place: string;
 };
 
-const LEGAL_PROFESSIONS = ['notaire', 'avocat', 'conseiller_juridique', 'commissaire_justice', 'expert_comptable', 'cabinet_gestion'];
+const LEGAL_PROFESSIONS = ['notaire', 'avocat', 'conseiller_juridique', 'cabinet_juridique_fiscal_comptable', 'commissaire_justice', 'expert_comptable', 'cabinet_gestion'];
 const PROFESSION_EN: Record<string, string> = {
-  notaire: 'Notary', avocat: 'Lawyer', conseiller_juridique: 'Licensed legal adviser', commissaire_justice: 'Judicial officer', expert_comptable: 'Chartered accountant',
+  notaire: 'Notary', avocat: 'Lawyer', conseiller_juridique: 'Licensed legal adviser', cabinet_juridique_fiscal_comptable: 'Legal, tax and accounting firm', commissaire_justice: 'Judicial officer', expert_comptable: 'Chartered accountant',
   cabinet_gestion: 'Licensed management firm', marketplace: 'Marketplace', courtier_assurance: 'Insurance broker', banque: 'Bank', agence_voyage: 'Travel agency',
   fenacci: 'FENACCI', ucci: 'UCCI', gude_pme: 'GUDE-PME', administration: 'Public administration or State one-stop desk', agence_pme: 'Formalization or SME development agency',
   editeur_logiciel: 'Software or application publisher', services_numeriques: 'Digital services company', prestataire_confiance: 'Digital trust service provider (electronic signature)', fintech: 'Fintech — payment or e-money institution',

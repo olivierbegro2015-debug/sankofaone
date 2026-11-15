@@ -1,6 +1,7 @@
 // Browser-safe list of partner professions (keys match the engine's partner_applications.profession values).
 export const PROFESSION_LABELS: Record<string, string> = {
   notaire: 'Notaire', avocat: 'Avocat', conseiller_juridique: 'Conseiller juridique agréé', commissaire_justice: 'Commissaire de justice',
+  cabinet_juridique_fiscal_comptable: 'Cabinet juridique, fiscal et comptable',
   expert_comptable: 'Expert-comptable', cabinet_gestion: 'Cabinet de gestion agréé', marketplace: 'Marketplace', courtier_assurance: 'Courtier en assurance',
   banque: 'Banque', agence_voyage: 'Agence de voyages',
   fenacci: 'FENACCI — Fédération nationale des acteurs du commerce de Côte d’Ivoire', ucci: 'UCCI — Union des commerçants de Côte d’Ivoire',
@@ -47,7 +48,7 @@ export function professionTitle(profession: string, country: string, currency?: 
 }
 /** What the team checks before opening the access, for this country (company register number for unregulated tech firms). */
 export function registrationHintFor(profession: string, country: string, ohada: boolean, currency?: string, tr: (s: string) => string = s => s): string {
-  if (profession === 'editeur_logiciel' || profession === 'services_numeriques') return tr(ohada ? 'Numéro RCCM de l’entreprise' : 'Numéro d’immatriculation de l’entreprise au registre du commerce');
+  if (profession === 'editeur_logiciel' || profession === 'services_numeriques' || profession === 'cabinet_juridique_fiscal_comptable') return tr(ohada ? 'Numéro RCCM de l’entreprise' : 'Numéro d’immatriculation de l’entreprise au registre du commerce');
   const base = tr(REGISTRATION_HINT[profession] ?? 'Numéro d’inscription à l’ordre ou d’agrément');
   const authority = professionAuthority(profession, country, currency);
   return authority ? `${base} (${authority})` : base;

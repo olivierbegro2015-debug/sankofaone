@@ -28,6 +28,7 @@ const PROFILES = [
   { key: 'notaire', icon: FileSignature, role: 'Actes authentiques', text: 'Statuts notariés, déclarations de souscription et de versement, cessions de parts : reçois des dossiers déjà préparés.' },
   { key: 'avocat', icon: Scale, role: 'Conseil et contentieux', text: 'Forme juridique, pactes d’associés, contrats OHADA : propose tes services aux entrepreneurs suivis.' },
   { key: 'conseiller_juridique', icon: Briefcase, role: 'Formalités et conformité', text: 'Créations et modifications d’entreprises avec les modèles et contrôles Sankofa One.' },
+  { key: 'cabinet_juridique_fiscal_comptable', icon: Briefcase, role: 'Droit, fiscalité et comptabilité', text: 'Création d’entreprise, conseil juridique et fiscal, tenue comptable : accompagne tes clients de la création à la gestion avec Sankofa One.' },
   { key: 'commissaire_justice', icon: Gavel, role: 'Constats et significations', text: 'Constats, significations et recouvrement à partir de pièces centralisées et horodatées.' },
   { key: 'expert_comptable', icon: Calculator, role: 'Comptabilité et fiscalité', text: 'Tenue comptable, déclarations fiscales et sociales : factures et échéances de tes clients au même endroit.' },
   { key: 'cabinet_gestion', icon: Landmark, role: 'Gestion des TPE et PME', text: 'Accompagne la gestion courante des petites entreprises avec leur tableau de bord.' },
@@ -51,7 +52,7 @@ const familiesFor = (country: string): { title: string; keys: string[] }[] => [
   // FENACCI and UCCI are Ivorian organisations: listed on the Côte d'Ivoire page only.
   { title: 'Institutionnel', keys: country.toUpperCase() === 'CI' ? ['administration', 'fenacci', 'ucci'] : ['administration'] },
   { title: 'Formalisation', keys: [deskAgency(country)] },
-  { title: 'Juridique', keys: ['notaire', 'avocat', 'conseiller_juridique', 'commissaire_justice'] },
+  { title: 'Juridique', keys: ['notaire', 'avocat', 'conseiller_juridique', 'cabinet_juridique_fiscal_comptable', 'commissaire_justice'] },
   { title: 'Comptable', keys: ['expert_comptable', 'cabinet_gestion'] },
   { title: 'Financier', keys: ['banque', 'courtier_assurance'] },
   { title: 'Commercial', keys: ['marketplace', 'agence_voyage'] },

@@ -498,6 +498,13 @@
       "when": 1794770964795,
       "tag": "0070_partner_tech_professions",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1794772925991,
+      "tag": "0071_legal_tax_accounting_firm",
+      "breakpoints": true
     }
   ]
 }
