@@ -122,11 +122,14 @@ export async function businessRoutes(ctx: EngineContext, method: string, parts: 
     }
     if (method !== 'POST') fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
     const o = object(body);
+    const coach = typeof o.key === 'string' && o.key.startsWith('COACH:');
     const { ackError, AUTOPILOT_VERSION } = await import('./autopilot');
-    const err = ackError({ key: o.key, action: o.action });
+    const { coachAckError, COACH_VERSION } = await import('./coach365');
+    // F07 COACH 365 missions share this append-only journal; only missions without a workspace measure are ticked by hand.
+    const err = coach ? coachAckError({ key: o.key, action: o.action }) : ackError({ key: o.key, action: o.action });
     if (err) fail(400, 'INVALID_INPUT', err);
     const key = String(o.key);
-    await q(db.from('autopilot_events').insert({ business_id: bid, user_id: actor.id, task_key: key, task_kind: key.split(':')[0], action: String(o.action), rules_version: AUTOPILOT_VERSION }));
+    await q(db.from('autopilot_events').insert({ business_id: bid, user_id: actor.id, task_key: key, task_kind: key.split(':')[0], action: String(o.action), rules_version: coach ? COACH_VERSION : AUTOPILOT_VERSION }));
     return { ok: true };
   }
   if (a === 'tax-profile' && FEATURES.v52_tax_profile) {
@@ -419,6 +422,40 @@ export async function businessRoutes(ctx: EngineContext, method: string, parts: 
     await audit(bid, 'DOCUMENT_STORED', id);
     return toDoc(row as Row);
   }
+  if (a === 'documents' && b2 && c === 'trace' && method === 'GET') {
+    // F11 TRUST — « D'où vient ce document ? » for members of the business; share links only for owners.
+    const doc = await q(db.from('documents').select('id, name, category, version, created_at, checksum, size, mime_type').eq('id', b2).eq('business_id', bid).maybeSingle()) as Row | null;
+    if (!doc) fail(404, 'NOT_FOUND', 'Document introuvable dans cette entreprise.');
+    const [links, jobs, reviews, forms, lineage] = await Promise.all([
+      q(db.from('record_documents').select('record_id, role, link_source, field, generation_action, created_at').eq('business_id', bid).eq('document_id', b2).order('created_at').limit(50)),
+      q(db.from('document_generation_jobs').select('generator_version, trigger, state, finished_at').eq('business_id', bid).contains('document_ids', [b2]).order('created_at').limit(20)),
+      q(db.from('document_reviews').select('decision, document_version, document_checksum, created_at').eq('business_id', bid).eq('document_id', b2).order('created_at').limit(50)),
+      q(db.from('records').select('id, title, status, data').eq('business_id', bid).eq('kind', 'formalizations').limit(100)),
+      q(db.from('document_lineage').select('document_id, parent_document_id, relation').eq('business_id', bid).limit(2000)),
+    ]) as Row[][];
+    // Walk the version chain both ways (bounded), from the recorded lineage only.
+    const up: { id: string; relation: string }[] = [], down: { id: string; relation: string }[] = [];
+    for (let cur = String(b2), i = 0; i < 20; i++) { const l = lineage!.find(x => x.document_id === cur); if (!l || up.some(u => u.id === l.parent_document_id)) break; up.push({ id: l.parent_document_id, relation: l.relation }); cur = l.parent_document_id; }
+    for (let cur = String(b2), i = 0; i < 20; i++) { const l = lineage!.find(x => x.parent_document_id === cur && !down.some(d => d.id === x.document_id)); if (!l) break; down.push({ id: l.document_id, relation: l.relation }); cur = l.document_id; }
+    const chainIds = [...up, ...down].map(x => x.id);
+    const chainDocs = chainIds.length ? await q(db.from('documents').select('id, name, version, created_at, checksum').eq('business_id', bid).in('id', chainIds)) as Row[] : [];
+    const ver = (x: { id: string; relation: string }) => { const d = chainDocs.find(c => c.id === x.id); return d ? { id: d.id, name: d.name, version: d.version, createdAt: d.created_at, checksum: d.checksum, relation: x.relation } : null; };
+    const { documentStatus, officialDocumentIds, depositDocumentIds } = await import('./documentStatus');
+    const recs = forms!.map(r => ({ kind: 'formalizations' as const, status: r.status, data: r.data ?? {} }));
+    const titles = new Map(forms!.map(r => [r.id, r.title]));
+    const extraTitles = links!.filter(l => !titles.has(l.record_id)).map(l => l.record_id);
+    if (extraTitles.length) for (const r of await q(db.from('records').select('id, title').eq('business_id', bid).in('id', extraTitles)) as Row[]) titles.set(r.id, r.title);
+    const shares = business.role === 'OWNER' ? await q(db.from('document_shares').select('recipient, expires_at, revoked_at, download_count, max_downloads').eq('business_id', bid).eq('document_id', b2).order('created_at', { ascending: false }).limit(20)) as Row[] : null;
+    return {
+      doc: { id: doc!.id, name: doc!.name, category: doc!.category, version: doc!.version, createdAt: doc!.created_at, checksum: doc!.checksum, size: doc!.size, mimeType: doc!.mime_type },
+      status: documentStatus({ id: doc!.id, category: doc!.category, name: doc!.name }, officialDocumentIds(recs), depositDocumentIds(recs)),
+      links: links!.map(l => ({ recordId: l.record_id, recordTitle: String(titles.get(l.record_id) ?? 'Dossier'), role: l.role, source: l.link_source, field: l.field ?? '', action: l.generation_action ?? '', createdAt: l.created_at })),
+      jobs: jobs!.map(j => ({ generatorVersion: j.generator_version, trigger: j.trigger, state: j.state, finishedAt: j.finished_at })),
+      reviews: reviews!.map(r => ({ decision: r.decision, version: r.document_version, checksum: r.document_checksum, createdAt: r.created_at })),
+      ancestors: up.map(ver).filter(Boolean), descendants: down.map(ver).filter(Boolean),
+      shares: shares && shares.map(x => ({ recipient: x.recipient, expiresAt: x.expires_at, revokedAt: x.revoked_at, downloads: x.download_count ?? 0, maxDownloads: x.max_downloads ?? null })),
+    };
+  }
   if (a === 'documents' && b2 && c === 'sign' && method === 'POST') {
     owner(business);
     const o = object(body);
@@ -438,6 +475,9 @@ export async function businessRoutes(ctx: EngineContext, method: string, parts: 
     const { signPdf } = await import('./documents.server');
     const signed = await signPdf(db, business, { original: bytes, originalName: row!.name, originalChecksum: row!.checksum, signaturePng: png, signerName, signerEmail: actor.email ?? '', signerId: actor.id, ip: '' });
     await audit(bid, 'DOCUMENT_SIGNED', signed.id);
+    // F11-04: the signed version points to the original it was made from (append-only lineage).
+    const lin = await db.from('document_lineage').insert({ business_id: bid, document_id: signed.id, parent_document_id: row!.id, relation: 'SIGNED' });
+    if (lin.error && lin.error.code !== '23505') console.error('lineage', lin.error.message);
     const out = await q(db.from('documents').select('*').eq('id', signed.id).single());
     return toDoc(out as Row);
   }
@@ -488,7 +528,7 @@ export async function businessRoutes(ctx: EngineContext, method: string, parts: 
   if (a === 'passports' && !b2 && method === 'POST') {
     // Passeport entreprise : seul le dirigeant le partage, pour une personne, des parties et une durée choisies.
     owner(business);
-    const { passportError } = await import('./businessPassport');
+    const { passportError, passportReason } = await import('./businessPassport');
     const input = object(body);
     const err = passportError(input); if (err) fail(400, 'INVALID_INPUT', err);
     const active = await q(db.from('business_passports').select('id').eq('business_id', bid).is('revoked_at', null).gt('expires_at', now()).limit(21)) as Row[];
@@ -496,13 +536,19 @@ export async function businessRoutes(ctx: EngineContext, method: string, parts: 
     const token = hex(crypto.getRandomValues(new Uint8Array(32)).buffer);
     const id = crypto.randomUUID();
     const expiresAt = new Date(Date.now() + Number(input.days) * 86400000).toISOString();
-    await q(db.from('business_passports').insert({ id, business_id: bid, recipient: String(input.recipient).trim(), sections: (input.sections as string[]).map(String), token_hash: await sha(token), expires_at: expiresAt, created_by: actor.id, purpose: input.purpose === 'FINANCING' ? 'FINANCING' : 'GENERAL', recipient_kind: input.purpose === 'FINANCING' ? String(input.recipientKind) : null }));
+    await q(db.from('business_passports').insert({ id, business_id: bid, recipient: String(input.recipient).trim(), sections: (input.sections as string[]).map(String), token_hash: await sha(token), expires_at: expiresAt, created_by: actor.id, purpose: input.purpose === 'FINANCING' ? 'FINANCING' : 'GENERAL', recipient_kind: input.purpose === 'FINANCING' ? String(input.recipientKind) : null, reason: passportReason(input) }));
     await audit(bid, input.purpose === 'FINANCING' ? 'FINANCING_REQUEST_SHARED' : 'PASSPORT_SHARED', id);
     return { id, token, expiresAt };
   }
   if (a === 'passports' && !b2 && method === 'GET') {
-    const rows = await q(db.from('business_passports').select('id, recipient, sections, expires_at, revoked_at, view_count, last_view_at, created_at, purpose, recipient_kind').eq('business_id', bid).order('created_at', { ascending: false }).limit(50)) as Row[];
-    return rows.map(r => ({ id: r.id, recipient: r.recipient, sections: r.sections, expiresAt: r.expires_at, revokedAt: r.revoked_at, viewCount: r.view_count, lastViewAt: r.last_view_at, createdAt: r.created_at, purpose: r.purpose ?? 'GENERAL', recipientKind: r.recipient_kind ?? null }));
+    const rows = await q(db.from('business_passports').select('id, recipient, sections, expires_at, revoked_at, view_count, last_view_at, created_at, purpose, recipient_kind, reason').eq('business_id', bid).order('created_at', { ascending: false }).limit(50)) as Row[];
+    // Access journal (F03-05): time and kind of each view or download, newest first, never who or from where.
+    const ev = rows.length ? await q(db.from('business_passport_events').select('passport_id, event, created_at').in('passport_id', rows.map(r => r.id)).order('seq', { ascending: false }).limit(1000)) as Row[] : [];
+    return rows.map(r => {
+      const mine = ev.filter(e => e.passport_id === r.id);
+      return { id: r.id, recipient: r.recipient, sections: r.sections, expiresAt: r.expires_at, revokedAt: r.revoked_at, viewCount: r.view_count, lastViewAt: r.last_view_at, createdAt: r.created_at, purpose: r.purpose ?? 'GENERAL', recipientKind: r.recipient_kind ?? null, reason: r.reason ?? null,
+        downloads: mine.filter(e => e.event === 'DOWNLOAD').length, events: mine.slice(0, 20).map(e => ({ event: e.event, at: e.created_at })) };
+    });
   }
   if (a === 'passports' && b2 && c === 'revoke' && method === 'POST') {
     owner(business);

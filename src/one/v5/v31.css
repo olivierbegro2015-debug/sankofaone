@@ -326,3 +326,20 @@
 .c5-auto-list li { display: grid; gap: 2px; padding-bottom: 10px; border-bottom: 1px solid var(--c5-line); }
 .c5-auto-list li:last-child { border-bottom: 0; }
 .c5-link-btn { background: none; border: 0; padding: 6px 0 0; color: inherit; text-decoration: underline; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: .9em; }
+
+/* F03 PASSPORT PLUS — source, date and access journal */
+.c5-trust-list li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.c5-trust-src { display: block; font-size: .78rem; color: var(--muted-foreground); margin-top: 2px; }
+.c5-passport-log { font-size: .8rem; margin-top: 4px; }
+.c5-passport-log ul { margin: 4px 0 0; padding-left: 16px; }
+
+/* F07 COACH 365 */
+.c5-coach { min-width: 0; overflow-wrap: anywhere; display: grid; gap: 10px; }
+.c5-coach-bar { height: 8px; border-radius: 999px; background: var(--c5-soft); overflow: hidden; }
+.c5-coach-bar span { display: block; height: 100%; background: var(--c5-accent); }
+.c5-coach-measures { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; font-size: .85rem; }
+.c5-coach-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.c5-coach-list li { display: grid; grid-template-columns: 22px 1fr; gap: 8px; padding: 8px 10px; border: 1px solid var(--c5-line); border-radius: 10px; }
+.c5-coach-list li > div { min-width: 0; display: grid; gap: 2px; }
+.c5-coach-list li.is-done strong { text-decoration: line-through; opacity: .7; }
+.c5-coach-mark { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--c5-accent); display: grid; place-items: center; color: var(--c5-accent); }

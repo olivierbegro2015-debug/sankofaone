@@ -575,6 +575,13 @@
       "when": 1794782118308,
       "tag": "0081_autopilot_task_confirmations",
       "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1794782657743,
+      "tag": "0082_passport_plus_trust_coach",
+      "breakpoints": true
     }
   ]
 }

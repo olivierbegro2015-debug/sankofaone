@@ -1,5 +1,6 @@
 import '@/one/v5/plainTerms';
-import { DOC_STATUS_HELP, DOC_STATUS_LABEL, documentStatus, officialDocumentIds } from './documentStatus';
+import { DOC_STATUS_HELP, DOC_STATUS_LABEL, depositDocumentIds, documentStatus, officialDocumentIds } from './documentStatus';
+import { DocumentTrace } from './DocumentTrace';
 import { useRef, useState } from 'react';
 import { QrCode, BadgeCheck, CheckCircle2, Download, FileSignature, LoaderCircle, MoreHorizontal, PenLine, File, FileImage, FileText, FolderOpen, Search, ShieldCheck, UploadCloud, X } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -31,6 +32,8 @@ const fileBase64 = (file: File) => readFileBase64(file, 'La lecture du fichier a
 
 export function DocumentsView({ business, documents, records = [], onRefresh }: { business: Business; documents: DocumentItem[]; records?: RecordItem[]; onRefresh: () => void }) {
   const official = officialDocumentIds(records);
+  const deposited = depositDocumentIds(records);
+  const [tracing, setTracing] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('Tous');
@@ -94,7 +97,7 @@ export function DocumentsView({ business, documents, records = [], onRefresh }: 
     finally { setDownloading(null); }
   }
 
-  const statusOf = (d: DocumentItem) => documentStatus(d, official);
+  const statusOf = (d: DocumentItem) => documentStatus(d, official, deposited);
   const latestAll = groupVersions(documents).map(g => g.latest);
   const signedCount = latestAll.filter(d => statusOf(d) === 'SIGNED').length;
   const officialCount = latestAll.filter(d => statusOf(d) === 'OFFICIAL_VERIFIED').length;
@@ -152,6 +155,7 @@ export function DocumentsView({ business, documents, records = [], onRefresh }: 
                   <DropdownMenuItem onSelect={() => void showQr(document)}><QrCode size={15} />{L('QR code de suivi')}</DropdownMenuItem>
                   {pdf && <DropdownMenuItem onSelect={() => setSeries(document)}><Users size={15} />{L('Signature en série')}</DropdownMenuItem>}
                   {older.length > 0 && <DropdownMenuItem onSelect={() => setHistory(history === document.id ? null : document.id)}><History size={15} />{L('Versions précédentes')} ({older.length})</DropdownMenuItem>}
+                  <DropdownMenuItem onSelect={() => setTracing(tracing === document.id ? null : document.id)}><History size={15} />{L('D’où vient ce document ?')}</DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => setExpanded(expanded === document.id ? null : document.id)}><ShieldCheck size={15} />{L('Empreinte SHA-256')}</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -159,6 +163,7 @@ export function DocumentsView({ business, documents, records = [], onRefresh }: 
           </div>
           {history === document.id && <div className="dv-details"><strong><History size={15} />{L('Historique des versions')}</strong>{older.map(v => <div key={v.id} className="dv-version"><span>v{v.version} · {dateLabel(v.createdAt)} · {sizeLabel(v.size)}</span><button type="button" className="dv-link" onClick={() => void download(v)}>{L('Télécharger')}</button><button type="button" className="dv-link" onClick={() => setSharing(v)}>{L('Partager')}</button></div>)}<p>{L('Chaque version est gardée telle quelle.')}</p><button type="button" className="dv-close" onClick={() => setHistory(null)} aria-label={L('Fermer')}><X size={15} /></button></div>}
           {qr?.id === document.id && <div className="dv-details dv-qr"><img src={qr.img} alt={`${qr.mode === 'verify' ? L('QR code de vérification') : L('QR code de suivi')} · ${document.name}`} width={150} height={150} /><div><p>{qr.mode === 'verify' ? L('Celui qui reçoit ce document scanne ce code pour voir qu’il est vrai et pas modifié. Le code est aussi sur la page de signature.') : L('Scanne ce code pour voir où en est le dossier. Il ne montre aucune donnée personnelle.')}</p><a href={qr.url} target="_blank" rel="noreferrer" className="dv-link">{qr.mode === 'verify' ? L('Ouvrir la vérification') : L('Ouvrir le suivi')}</a></div><button type="button" className="dv-close" onClick={() => setQr(null)} aria-label={L('Fermer')}><X size={15} /></button></div>}
+          {tracing === document.id && <DocumentTrace businessId={business.id} document={document} onClose={() => setTracing(null)} />}
           {expanded === document.id && <div className="dv-details"><strong><ShieldCheck size={15} />{L('Empreinte SHA-256')}</strong><code>{document.checksum}</code><p>{L('Ce code unique sert à vérifier que le fichier n’a pas changé. Ajouter un fichier ne le rend pas officiel.')}</p><button type="button" className="dv-close" onClick={() => setExpanded(null)} aria-label={L('Fermer')}><X size={15} /></button></div>}
         </article>;
       })}<Pager page={paged.page} total={paged.total} onPage={paged.setPage} /></div> : <div className="dv-empty"><span><FolderOpen size={30} /></span><h3>{documents.length ? L('Aucun document correspondant') : L('Ton coffre attend ses premières pièces')}</h3><p>{documents.length ? L('Essaie un autre mot.') : L('Dépose un fichier ici ou choisis-le sur ton téléphone.')}</p>{documents.length ? <button type="button" className="c5-btn small secondary" onClick={() => { setCategory('Tous'); setSearch(''); }}>{L('Tous les fichiers')}</button> : <button type="button" className="c5-btn" onClick={pick} disabled={uploading}><UploadCloud size={16} />{L('Ajouter un document')}</button>}</div>}

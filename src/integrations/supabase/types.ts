@@ -876,6 +876,48 @@ export type Database = {
           },
         ]
       }
+      business_passport_events: {
+        Row: {
+          business_id: string
+          created_at: string
+          event: string
+          id: string
+          passport_id: string
+          seq: number
+        }
+        Insert: {
+          business_id: string
+          created_at?: string
+          event: string
+          id?: string
+          passport_id: string
+          seq?: never
+        }
+        Update: {
+          business_id?: string
+          created_at?: string
+          event?: string
+          id?: string
+          passport_id?: string
+          seq?: never
+        }
+        Relationships: [
+          {
+            foreignKeyName: "business_passport_events_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "business_passport_events_passport_id_fkey"
+            columns: ["passport_id"]
+            isOneToOne: false
+            referencedRelation: "business_passports"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       business_passports: {
         Row: {
           business_id: string
@@ -885,6 +927,7 @@ export type Database = {
           id: string
           last_view_at: string | null
           purpose: string
+          reason: string | null
           recipient: string
           recipient_kind: string | null
           revoked_at: string | null
@@ -900,6 +943,7 @@ export type Database = {
           id?: string
           last_view_at?: string | null
           purpose?: string
+          reason?: string | null
           recipient: string
           recipient_kind?: string | null
           revoked_at?: string | null
@@ -915,6 +959,7 @@ export type Database = {
           id?: string
           last_view_at?: string | null
           purpose?: string
+          reason?: string | null
           recipient?: string
           recipient_kind?: string | null
           revoked_at?: string | null
@@ -2410,6 +2455,41 @@ export type Database = {
             columns: ["record_id"]
             isOneToOne: false
             referencedRelation: "records"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      document_lineage: {
+        Row: {
+          business_id: string
+          created_at: string
+          document_id: string
+          id: string
+          parent_document_id: string
+          relation: string
+        }
+        Insert: {
+          business_id: string
+          created_at?: string
+          document_id: string
+          id?: string
+          parent_document_id: string
+          relation: string
+        }
+        Update: {
+          business_id?: string
+          created_at?: string
+          document_id?: string
+          id?: string
+          parent_document_id?: string
+          relation?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "document_lineage_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
             referencedColumns: ["id"]
           },
         ]
