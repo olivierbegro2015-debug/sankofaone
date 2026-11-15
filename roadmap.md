@@ -701,5 +701,7 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] Essai avec de vrais comptes GUDE-PME — attend le premier compte d'agence validé
 
 ## 15 novembre (15 h 16) — Audit complet
-- [ ] Audit (sécurité, erreurs cachées, listes coupées, code mort) et corrections
-- [ ] Phrase « Le GUDE-PME utilise Sankofa One pour formaliser le secteur informel et les entrepreneurs » sur le guichet de Côte d'Ivoire
+- [x] Audit (sécurité, erreurs cachées, listes coupées, code mort) et corrections
+- [ ] Analyse de sécurité approfondie — en cours, résultat attendu dans quelques minutes
+- [ ] Remise en ordre du code (vérification des types dans 8 fichiers centraux, gros fichier du moteur, petites fonctions en double) — attend l'accord d'Olivier
+- [x] Phrase « Le GUDE-PME utilise Sankofa One pour formaliser le secteur informel et les entrepreneurs » sur le guichet de Côte d'Ivoire
