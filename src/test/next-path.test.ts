@@ -7,6 +7,7 @@ describe('return to the partner journey after sign-up', () => {
   it('accepts only the closed list of destinations', () => {
     expect(isSafeNext('/partenaires')).toBe(true);
     expect(isSafeNext('/partenaires?profession=gude_pme')).toBe(true);
+    expect(isSafeNext('/partenaires?profession=agence_pme&pays=sn')).toBe(true);
     expect(isSafeNext('/partenaires?profession=gude_pme&next=https://evil.example')).toBe(false);
     expect(isSafeNext('/partenaires?profession=https://evil.example')).toBe(false);
     expect(isSafeNext('https://evil.example')).toBe(false);

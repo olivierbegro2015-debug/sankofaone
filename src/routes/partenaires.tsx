@@ -118,7 +118,7 @@ function Partners() {
   }
   function restartTest() { setTestRun(null); setCertified(false); setErrors([]); setD(x => ({ ...x, organization: '', registrationNumber: '', phone: '', message: '' })); setStep(preset && preset === d.profession ? 2 : 1); }
   // Return address after sign-up or sign-in, keeping the agency choice (and the test mode is never carried over).
-  const back = encodeURIComponent(preset ? `/partenaires?profession=${preset}` : '/partenaires');
+  const back = encodeURIComponent(preset ? `/partenaires?profession=${preset}&pays=${(preset === 'gude_pme' ? 'CI' : country).toLowerCase()}` : '/partenaires');
   const mail = `mailto:${COMPANY.email}?subject=${encodeURIComponent('Candidature partenaire Sankofa One')}`;
 
   // An agency arriving from its country's digital desk gets a short, focused page.

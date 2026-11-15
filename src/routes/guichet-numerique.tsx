@@ -47,7 +47,7 @@ function DigitalDeskPage() {
   const ci = country === 'CI';
   const desk = digitalDesk(country);
   const structures = deskStructures(country);
-  const join = `/partenaires?profession=${deskAgency(country)}`;
+  const join = `/partenaires?profession=${deskAgency(country)}&pays=${country.toLowerCase()}`;
   const page = `/pays/${country.toLowerCase()}`;
   return <PublicShell active="digital">
     <section className="pg-hero">
