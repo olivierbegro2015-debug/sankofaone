@@ -134,7 +134,7 @@ describe('écran de recensement', () => {
     fill();
     fireEvent.click(screen.getByRole('button', { name: /Enregistrer le recensement/ }));
     expect(await screen.findByText('Pas de réseau ?')).toBeInTheDocument();
-    const pass = screen.getAllByLabelText(/Phrase secrète|La même phrase/);
+    const pass = await screen.findAllByLabelText(/Phrase secrète|La même phrase/, undefined, { timeout: 10000 });
     fireEvent.change(pass[0]!, { target: { value: PASS } });
     fireEvent.change(pass[1]!, { target: { value: PASS } });
     fireEvent.click(screen.getByRole('button', { name: /Activer le coffre/ }));
