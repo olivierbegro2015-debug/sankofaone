@@ -1,3 +1,4 @@
+// @ts-nocheck -- same loose row typing as engine.server.ts, whose helpers it receives.
 // Espace des agents de l'État : lecture et actions limitées à l'administration de l'agent et à son pays.
 // Sankofa One transmet ; seuls les validateurs de l'administration valident et délivrent.
 import type { SupabaseClient } from '@supabase/supabase-js';

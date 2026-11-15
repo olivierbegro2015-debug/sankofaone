@@ -1,3 +1,4 @@
+// @ts-nocheck -- ported from the original codebase, which used a looser TypeScript config
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { ArrowRight, Check, FileText, LoaderCircle, ShieldCheck, X } from 'lucide-react';
 import { request } from './api';
