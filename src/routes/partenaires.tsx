@@ -90,7 +90,10 @@ function Partners() {
     const first = () => (d.profession && preset === d.profession ? 2 : 1);
     // In test mode an existing application is ignored and never touched.
     if (testMode) { setApp(null); setStep(first()); return; }
-    request<Application>('/v2/partner/me').then(a => { setApp(a); setStep(a ? 4 : first()); if (a) { try { localStorage.removeItem(PRESET_KEY); } catch { /* ignore */ } } }).catch(() => { setApp(null); setStep(first()); });
+    // A slower earlier answer must not overwrite a later state (e.g. the test mode read from the address).
+    let live = true;
+    request<Application>('/v2/partner/me').then(a => { if (!live) return; setApp(a); setStep(a ? 4 : first()); if (a) { try { localStorage.removeItem(PRESET_KEY); } catch { /* ignore */ } } }).catch(() => { if (!live) return; setApp(null); setStep(first()); });
+    return () => { live = false; };
   }, [signedIn, preset, testMode]);
   const set = (k: keyof PartnerDraft) => (e: { target: { value: string } }) => setD(x => ({ ...x, [k]: e.target.value }));
   const next = (kind: 'profession' | 'cabinet') => { const e = partnerDraftErrors(d, kind); setErrors(e); if (!e.length) setStep(s => s + 1); };
