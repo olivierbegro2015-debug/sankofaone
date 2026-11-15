@@ -5,7 +5,7 @@ const KEY = 'sankofa.next';
 const MAX_AGE_MS = 3 * 24 * 3600 * 1000;
 
 export const isSafeNext = (n: string | null | undefined): n is string =>
-  typeof n === 'string' && (SAFE_NEXT.includes(n) || /^\/(lot|reprise)\/[A-Za-z0-9_-]{20,80}$/.test(n));
+  typeof n === 'string' && (SAFE_NEXT.includes(n) || /^\/partenaires\?profession=[a-z_]{2,30}$/.test(n) || /^\/(lot|reprise)\/[A-Za-z0-9_-]{20,80}$/.test(n));
 
 /** Kept so the journey resumes even when the confirmation link of the sign-up e-mail lands on the home page. */
 export function rememberNext(n: string | null | undefined, store: Pick<Storage, 'setItem'> = localStorage, now = Date.now()): void {

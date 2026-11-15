@@ -54,7 +54,8 @@ const BENEFITS = [
   'Une visibilité auprès des entrepreneurs de 54 pays africains',
 ];
 
-const PRESET_KEY = 'sankofa.partnerProfession';
+// Former storage key of the preset profession: removed so an old choice can no longer hijack « Devenir partenaire ».
+const LEGACY_PRESET_KEY = 'sankofa.partnerProfession';
 
 type TestRun = { saved: false; contract: { title: string; lang: string; basis: string; version: string }; file: { contentBase64: string; mimeType: string; name: string } };
 
@@ -71,7 +72,7 @@ function Partners() {
   const [busy, setBusy] = useState(false);
   useEffect(() => { setD(x => x.organization || x.profession === 'gude_pme' ? x : { ...x, country }); }, [country]);
   // « Proposer une convention » from /guichet-numerique opens the flow with the profession already chosen.
-  // The choice survives the account creation round trip (e-mail confirmation may open a new tab).
+  // The choice comes only from the address; it survives sign-up through the ?next= return address.
   const [preset, setPreset] = useState('');
   // Test mode (?test=1, Legalis Africa team only, checked by the server): same steps, nothing is saved.
   const [testMode, setTestMode] = useState(false);
@@ -79,8 +80,8 @@ function Partners() {
   useEffect(() => {
     const qs = new URLSearchParams(window.location.search);
     setTestMode(qs.get('test') === '1');
-    let p = qs.get('profession');
-    try { if (p && PROFESSION_LABELS[p]) localStorage.setItem(PRESET_KEY, p); else p = localStorage.getItem(PRESET_KEY); } catch { /* storage unavailable */ }
+    const p = qs.get('profession');
+    try { localStorage.removeItem(LEGACY_PRESET_KEY); } catch { /* storage unavailable */ }
     if (p && PROFESSION_LABELS[p]) { const v = p; setPreset(v); setD(x => x.profession ? x : { ...x, profession: v, country: v === 'gude_pme' ? 'CI' : x.country }); }
   }, []);
   useEffect(() => {
@@ -92,7 +93,7 @@ function Partners() {
     if (testMode) { setApp(null); setStep(first()); return; }
     // A slower earlier answer must not overwrite a later state (e.g. the test mode read from the address).
     let live = true;
-    request<Application>('/v2/partner/me').then(a => { if (!live) return; setApp(a); setStep(a ? 4 : first()); if (a) { try { localStorage.removeItem(PRESET_KEY); } catch { /* ignore */ } } }).catch(() => { if (!live) return; setApp(null); setStep(first()); });
+    request<Application>('/v2/partner/me').then(a => { if (!live) return; setApp(a); setStep(a ? 4 : first()); }).catch(() => { if (!live) return; setApp(null); setStep(first()); });
     return () => { live = false; };
   }, [signedIn, preset, testMode]);
   const set = (k: keyof PartnerDraft) => (e: { target: { value: string } }) => setD(x => ({ ...x, [k]: e.target.value }));
@@ -106,7 +107,7 @@ function Partners() {
       finally { setBusy(false); }
       return;
     }
-    try { setApp(await request<Application>('/v2/partner/apply', { method: 'POST', body: JSON.stringify(d) })); setStep(4); try { localStorage.removeItem(PRESET_KEY); } catch { /* ignore */ } window.location.assign('/?espace=1#partner'); }
+    try { setApp(await request<Application>('/v2/partner/apply', { method: 'POST', body: JSON.stringify(d) })); setStep(4); window.location.assign('/?espace=1#partner'); }
     catch (err) { setErrors([err instanceof Error ? err.message : 'Envoi impossible.']); }
     finally { setBusy(false); }
   }
@@ -116,6 +117,8 @@ function Partners() {
     const url = URL.createObjectURL(new Blob([bytes], { type: testRun.file.mimeType })); const a = document.createElement('a'); a.href = url; a.download = testRun.file.name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 2000);
   }
   function restartTest() { setTestRun(null); setCertified(false); setErrors([]); setD(x => ({ ...x, organization: '', registrationNumber: '', phone: '', message: '' })); setStep(preset && preset === d.profession ? 2 : 1); }
+  // Return address after sign-up or sign-in, keeping the agency choice (and the test mode is never carried over).
+  const back = encodeURIComponent(preset ? `/partenaires?profession=${preset}` : '/partenaires');
   const mail = `mailto:${COMPANY.email}?subject=${encodeURIComponent('Candidature partenaire Sankofa One')}`;
 
   // An agency arriving from its country's digital desk gets a short, focused page.
@@ -149,7 +152,7 @@ function Partners() {
 
         : step === 0 ? <>
           <p className="c5-note">{L('Ton accès partenaire est rattaché à ton compte personnel Sankofa One. Crée-le ou connecte-toi : tu reviens ensuite directement ici.')}</p>
-          <div className="c5-actions"><a className="c5-btn" href="/?mode=signup&next=/partenaires#acces">{L('Créer mon compte partenaire')} →</a><a className="c5-btn secondary" href="/?mode=signin&next=/partenaires#acces">{L('J’ai déjà un compte')}</a></div>
+          <div className="c5-actions"><a className="c5-btn" href={`/?mode=signup&next=${back}#acces`}>{L('Créer mon compte partenaire')} →</a><a className="c5-btn secondary" href={`/?mode=signin&next=${back}#acces`}>{L('J’ai déjà un compte')}</a></div>
         </>
 
         : step === 1 ? <>
