@@ -18,7 +18,7 @@ import { COUNTRIES, NATIONAL_FORMALIZATION } from './countries';
 import { flagBand } from './flags';
 import { countryLocal, WORDS } from './countryLocal';
 import { countryOffer } from './countryOffer';
-import { PLANS } from './payments';
+import { PAYABLE, PLANS } from './payments';
 import { SiteFooter } from './SiteFooter';
 import { UI_LANGS, isUiLang, officialUiLang } from './i18n';
 import { useUiLang } from './useUiLang';
@@ -265,9 +265,9 @@ export function Welcome({ country }: { country?: string } = {}) {
   }, [c?.code]);
   const offer = ivorian ? null : countryOffer(selectedCountry, lang);
   const plans = [
-    { amount: 20000, title: offer ? offer.feeTitle : t.feeF, items: offer ? offer.fee : t.feeItems.split('|').map(x => x.replace('{m}', w.month)), cta: w.simC, href: simHref, month: false },
-    { amount: 5000, title: t.tpe, items: offer ? offer.tpe : planFeatures(lang, 0), cta: w.sub, href: loginHref(shellCountry, 'signup', { offre: 'TPE' }), month: true, mode: 'signup' as Mode },
-    { amount: 15000, title: t.pme, items: offer ? offer.pme : planFeatures(lang, 1), cta: w.sub, href: loginHref(shellCountry, 'signup', { offre: 'PME' }), month: true, mode: 'signup' as Mode },
+    { amount: PAYABLE.FORMALISATION.amount, title: offer ? offer.feeTitle : t.feeF, items: offer ? offer.fee : t.feeItems.split('|').map(x => x.replace('{m}', w.month)), cta: w.simC, href: simHref, month: false },
+    { amount: PAYABLE.TPE.amount, title: t.tpe, items: offer ? offer.tpe : planFeatures(lang, 0), cta: w.sub, href: loginHref(shellCountry, 'signup', { offre: 'TPE' }), month: true, mode: 'signup' as Mode },
+    { amount: PAYABLE.PME.amount, title: t.pme, items: offer ? offer.pme : planFeatures(lang, 1), cta: w.sub, href: loginHref(shellCountry, 'signup', { offre: 'PME' }), month: true, mode: 'signup' as Mode },
   ];
   const geItems = offer ? offer.ge : t.geItems.split('|');
 
@@ -341,7 +341,7 @@ export function Welcome({ country }: { country?: string } = {}) {
         <div className="c5-rows">
           <div className="c5-row"><span>{t.authority}<small>{pack?.source && <a href={pack.source} target="_blank" rel="noreferrer">{new URL(pack.source).hostname} ↗</a>}</small></span><span className="c5-badge warm">{pack?.authority ? L(pack.authority) : '—'}{!pack?.confirmed && ` · ${t.toConfirm}`}</span></div>
           <div className="c5-row"><span>{t.currency}</span><span className="c5-badge">{currencyName(c.currency, lang)} · {c.currency}</span></div>
-          <div className="c5-row"><span>Sankofa<small>{(() => { const R = ({ fr: ['Taux fixe officiel', 'Taux indicatif du', 'Chargement du taux…'], en: ['Official fixed rate', 'Indicative rate of', 'Loading rate…'], pt: ['Taxa fixa oficial', 'Taxa indicativa de', 'A carregar a taxa…'], es: ['Tipo fijo oficial', 'Tipo indicativo del', 'Cargando el tipo…'], ar: ['سعر صرف ثابت رسمي', 'سعر استرشادي بتاريخ', 'جارٍ تحميل السعر…'] } as Record<string, string[]>)[lang] ?? []; return FIXED_PEGS_PER_EUR[c.currency] ? R[0] : rates ? `${R[1]} ${new Date(rates.date).toLocaleDateString(lang)}` : R[2]; })()}</small></span><span className="c5-badge warm">{localTariff(c.code, 20000, lang, rates).split(' · ')[0]}</span></div>
+          <div className="c5-row"><span>Sankofa<small>{(() => { const R = ({ fr: ['Taux fixe officiel', 'Taux indicatif du', 'Chargement du taux…'], en: ['Official fixed rate', 'Indicative rate of', 'Loading rate…'], pt: ['Taxa fixa oficial', 'Taxa indicativa de', 'A carregar a taxa…'], es: ['Tipo fijo oficial', 'Tipo indicativo del', 'Cargando el tipo…'], ar: ['سعر صرف ثابت رسمي', 'سعر استرشادي بتاريخ', 'جارٍ تحميل السعر…'] } as Record<string, string[]>)[lang] ?? []; return FIXED_PEGS_PER_EUR[c.currency] ? R[0] : rates ? `${R[1]} ${new Date(rates.date).toLocaleDateString(lang)}` : R[2]; })()}</small></span><span className="c5-badge warm">{localTariff(c.code, PAYABLE.FORMALISATION.amount, lang, rates).split(' · ')[0]}</span></div>
         </div>
         {(() => { const dd = digitalDesk(c.code); return dd ? <div className="c5-digital">
           <div className="c5-row"><span>{L('Création en ligne')}<small><a href={dd.url} target="_blank" rel="noopener noreferrer">{new URL(dd.url).hostname} ↗</a></small></span><span className={`c5-badge${dd.level === 'online' ? '' : ' warm'}`}>{L(DIGITAL_LABEL[dd.level])}</span></div>
