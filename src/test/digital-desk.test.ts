@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DIGITAL_DESK, codesByLevel, deskStructures, digitalGapCountries } from '@/one/digitalDesk';
 import { COUNTRIES } from '@/one/countries';
+import { CI_ONLY_MESSAGE, NOT_CI_MESSAGE, deskAgency, partnerDraftErrors } from '@/one/partnerProfessions';
 
 describe('digital company creation screening', () => {
   it('covers every platform country with an official link', () => {
@@ -18,9 +19,17 @@ describe('digital company creation screening', () => {
     expect(gaps).not.toContain('KE');
     expect(gaps.length).toBe(39);
   });
-  it('presents Côte d’Ivoire with the CEPICI and the GUDE-PME only', () => {
-    expect(deskStructures('CI').map(x => x.name)).toEqual(['CEPICI', 'GUDE-PME']);
-    expect(deskStructures('ci').map(x => x.name)).toEqual(['CEPICI', 'GUDE-PME']);
+  it('presents Côte d’Ivoire with the GUDE-PME only, without the CEPICI', () => {
+    expect(deskStructures('CI').map(x => x.name)).toEqual(['GUDE-PME']);
+    expect(deskStructures('ci').map(x => x.name)).toEqual(['GUDE-PME']);
+  });
+  it('opens the Ivorian agency desk to the GUDE-PME only, and other countries to their formalization agency', () => {
+    expect(deskAgency('CI')).toBe('gude_pme');
+    expect(deskAgency('sn')).toBe('agence_pme');
+    const d = { profession: 'agence_pme', organization: 'Agence test', country: 'CI', registrationNumber: 'A-12', phone: '+221700000000', message: '' };
+    expect(partnerDraftErrors(d, 'cabinet')).toEqual([NOT_CI_MESSAGE]);
+    expect(partnerDraftErrors({ ...d, country: 'SN' }, 'cabinet')).toEqual([]);
+    expect(partnerDraftErrors({ ...d, profession: 'gude_pme', country: 'SN' }, 'cabinet')).toEqual([CI_ONLY_MESSAGE]);
   });
   it('presents an official structure for every country, advanced or not', () => {
     const missing = COUNTRIES.filter(c => deskStructures(c.code).length === 0).map(c => c.code);
