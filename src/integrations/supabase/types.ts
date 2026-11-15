@@ -1202,6 +1202,76 @@ export type Database = {
           },
         ]
       }
+      desk_aid_decisions: {
+        Row: {
+          action: string
+          actor_user_id: string
+          answers: Json
+          application_id: string
+          campaign_id: string
+          census_id: string
+          covered_amount: number
+          created_at: string
+          id: string
+          note: string | null
+          policy: Json
+          policy_version: string
+          seq: number
+        }
+        Insert: {
+          action: string
+          actor_user_id: string
+          answers?: Json
+          application_id: string
+          campaign_id: string
+          census_id: string
+          covered_amount?: number
+          created_at?: string
+          id?: string
+          note?: string | null
+          policy?: Json
+          policy_version?: string
+          seq?: never
+        }
+        Update: {
+          action?: string
+          actor_user_id?: string
+          answers?: Json
+          application_id?: string
+          campaign_id?: string
+          census_id?: string
+          covered_amount?: number
+          created_at?: string
+          id?: string
+          note?: string | null
+          policy?: Json
+          policy_version?: string
+          seq?: never
+        }
+        Relationships: [
+          {
+            foreignKeyName: "desk_aid_decisions_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "partner_applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "desk_aid_decisions_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "desk_units"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "desk_aid_decisions_census_id_fkey"
+            columns: ["census_id"]
+            isOneToOne: false
+            referencedRelation: "desk_census"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       desk_census: {
         Row: {
           abandon_reason: string | null
@@ -5625,6 +5695,18 @@ export type Database = {
           exhausted: boolean
           ok: boolean
         }[]
+      }
+      desk_aid_step: {
+        Args: {
+          _action: string
+          _actor: string
+          _answers: Json
+          _census: string
+          _covered: number
+          _note: string
+          _version: string
+        }
+        Returns: string
       }
       desk_census_status_counts: {
         Args: { _agent: string; _app: string; _region: string; _site: string }
