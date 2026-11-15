@@ -2753,6 +2753,77 @@ export type Database = {
         }
         Relationships: []
       }
+      partner_contracts: {
+        Row: {
+          application_id: string
+          checksum: string
+          country: string
+          created_at: string
+          fingerprint: string
+          id: string
+          kind: string
+          lang: string
+          legal_basis: string
+          parent_id: string | null
+          signed_at: string | null
+          signer_email: string | null
+          signer_id: string | null
+          signer_name: string | null
+          size: number
+          storage_path: string
+          template_version: string
+          user_id: string
+        }
+        Insert: {
+          application_id: string
+          checksum: string
+          country: string
+          created_at?: string
+          fingerprint: string
+          id?: string
+          kind: string
+          lang: string
+          legal_basis: string
+          parent_id?: string | null
+          signed_at?: string | null
+          signer_email?: string | null
+          signer_id?: string | null
+          signer_name?: string | null
+          size: number
+          storage_path: string
+          template_version: string
+          user_id: string
+        }
+        Update: {
+          application_id?: string
+          checksum?: string
+          country?: string
+          created_at?: string
+          fingerprint?: string
+          id?: string
+          kind?: string
+          lang?: string
+          legal_basis?: string
+          parent_id?: string | null
+          signed_at?: string | null
+          signer_email?: string | null
+          signer_id?: string | null
+          signer_name?: string | null
+          size?: number
+          storage_path?: string
+          template_version?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partner_contracts_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "partner_contracts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       partner_services: {
         Row: {
           active: boolean

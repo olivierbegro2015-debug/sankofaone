@@ -98,3 +98,19 @@
 .pw-tools li { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1px dashed var(--c5-line); border-radius: 12px; font-size: 13px; font-weight: 600; color: var(--c5-muted); }
 .pw-tools svg { color: var(--c5-a2); flex: 0 0 auto; }
 @media (max-width: 760px) { .pw-steps, .pw-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Partnership agreement card (partner space). */
+.pc { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px 14px; padding: 14px 16px; border: 1px solid var(--c5-line); border-radius: var(--c5-radius); background: var(--c5-paper); }
+.pc.todo { border-color: var(--c5-accent); box-shadow: 0 0 0 3px color-mix(in oklab, var(--c5-accent) 14%, transparent); }
+.pc-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 13px; background: var(--c5-soft); color: var(--c5-accent); }
+.pc-icon.ok { background: var(--c5-glow); color: var(--c5-a2); }
+.pc-body { min-width: 0; }
+.pc-eyebrow { margin: 0; font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--c5-a2); }
+.pc-body h4 { margin: 2px 0; font-size: 1rem; line-height: 1.3; color: var(--c5-ink); }
+.pc-meta { margin: 0; font-size: 13px; color: var(--c5-muted); overflow-wrap: anywhere; }
+.pc-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.pc-loading { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--c5-muted); }
+.pw-steps.five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (max-width: 760px) { .pc { grid-template-columns: auto 1fr; } .pc-actions { grid-column: 1 / -1; justify-content: flex-start; } .pw-steps.five { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.pv-contract { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0 0; font-size: 13px; color: var(--c5-ink); }
+.pv-contract .dv-link { display: inline-flex; align-items: center; gap: 4px; }

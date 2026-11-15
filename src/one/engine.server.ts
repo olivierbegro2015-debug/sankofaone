@@ -594,6 +594,39 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         }
         fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
       }
+      if (parts[1] === 'contract') {
+        // Standard partnership agreement: produced automatically after the application, signed by the partner here.
+        const app = await q(db.from('partner_applications').select('*').eq('user_id', actor.id).maybeSingle()) as Row | null;
+        if (!app) fail(404, 'NOT_FOUND', 'Envoie d’abord ta candidature partenaire.');
+        const PC = await import('./partnerContract.server');
+        if (!parts[2] && method === 'GET') { const r = await PC.ensureContract(db, app, actor); return { ...PC.summary(r.state, r.contract), defaultSigner: actor.name }; }
+        if (parts[2] === 'file' && parts[3] && method === 'GET') {
+          const row = await q(db.from('partner_contracts').select('*').eq('id', text(parts[3], 'Convention', 40)).eq('user_id', actor.id).maybeSingle()) as Row | null;
+          if (!row) fail(404, 'NOT_FOUND', 'Convention introuvable.');
+          try { return { contentBase64: b64encode(await PC.download(db, row)), mimeType: 'application/pdf', name: `${row.lang === 'en' ? 'Sankofa One Partnership Agreement' : 'Convention de partenariat Sankofa One'} - ${app.organization}${row.kind === 'DRAFT' ? '' : row.kind === 'PARTNER_SIGNED' ? (row.lang === 'en' ? ' - signed' : ' - signée') : (row.lang === 'en' ? ' - signed by both parties' : ' - signée par les deux parties')}.pdf` }; }
+          catch (e) { fail(500, (e as Error).message === 'INTEGRITY' ? 'INTEGRITY_ERROR' : 'INTERNAL_ERROR', 'La convention n’est pas disponible.'); }
+        }
+        if (parts[2] === 'sign' && method === 'POST') {
+          const o = object(body);
+          if (o.consent !== true) fail(400, 'CONSENT_REQUIRED', 'Coche la case de consentement pour signer.');
+          const signerName = text(o.signerName, 'Nom du signataire', 120);
+          const sig = o.signaturePng;
+          if (typeof sig !== 'string' || sig.length > 700_000 || sig.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(sig)) fail(400, 'INVALID_SIGNATURE', 'Signature manuscrite invalide.');
+          const png = b64decode(sig as string);
+          if (png.length < 200 || ![137, 80, 78, 71].every((v, i) => png[i] === v)) fail(400, 'INVALID_SIGNATURE', 'Trace ta signature avant de valider.');
+          if (app.status === 'REJECTED') fail(409, 'INVALID_STATE', 'Candidature non retenue : modifie-la avant de signer.');
+          let state;
+          try { state = await PC.signAsPartner(db, app, actor, signerName, png); }
+          catch (e) { if ((e as { code?: string }).code === 'INVALID_STATE') fail(409, 'INVALID_STATE', (e as Error).message); throw e; }
+          try {
+            const admins = await q(db.from('user_roles').select('user_id').eq('role', 'admin')) as Row[];
+            if (admins.length) await notifyUsers(db, admins.map(a => String(a.user_id)), { title: 'Convention partenaire signée', body: `${app.organization} (${countryName(app.country)}) a signé sa convention : vérifie l’agrément puis active l’accès.` });
+          } catch (e) { console.error('partner contract notify', (e as Error).message); }
+          const r = await PC.ensureContract(db, app, actor);
+          return PC.summary(state, r.contract);
+        }
+        fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
+      }
       if (parts[1] === 'apply' && method === 'POST') {
         const b = body as Record<string, unknown>;
         const profession = String(b.profession ?? '');
@@ -604,7 +637,11 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         const existing = await q(db.from('partner_applications').select('status').eq('user_id', actor.id).maybeSingle()) as Row | null;
         if (existing?.status === 'APPROVED') fail(409, 'ALREADY_APPROVED', 'Ton accès partenaire est déjà actif.');
         const row = { user_id: actor.id, profession, country, organization: text(b.organization, 'Cabinet ou entreprise', 160), registration_number: text(b.registrationNumber, 'Numéro d’inscription ou d’agrément', 80), phone: text(b.phone, 'Téléphone', 30), message: b.message ? text(b.message, 'Message', 1000, false) : null, status: 'PENDING', review_note: null, reviewed_by: null, reviewed_at: null, updated_at: now() };
-        return shape(await q(db.from('partner_applications').upsert(row, { onConflict: 'user_id' }).select('*').single()) as Row);
+        const saved = await q(db.from('partner_applications').upsert(row, { onConflict: 'user_id' }).select('*').single()) as Row;
+        // The partnership agreement is produced right away; the partner space retries if this step fails.
+        try { const { ensureContract } = await import('./partnerContract.server'); await ensureContract(db, saved, actor); }
+        catch (e) { console.error('partner contract', (e as Error).message); }
+        return shape(saved);
       }
       fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
     }
@@ -630,21 +667,52 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
         const { count: total } = await query;
         return total ?? 0;
       };
+      if (parts[1] === 'partners' && parts[2] === 'contract-file' && parts[3] && method === 'GET') {
+        if (!scope.global) fail(403, 'FORBIDDEN', 'Réservé aux administrateurs globaux.');
+        const row = await q(db.from('partner_contracts').select('*').eq('id', text(parts[3], 'Convention', 40)).maybeSingle()) as Row | null;
+        if (!row) fail(404, 'NOT_FOUND', 'Convention introuvable.');
+        const { download } = await import('./partnerContract.server');
+        try { return { contentBase64: b64encode(await download(db, row)), mimeType: 'application/pdf', name: `Convention partenaire ${row.country} - ${row.kind === 'DRAFT' ? 'à signer' : row.kind === 'PARTNER_SIGNED' ? 'signée' : 'signée par les deux parties'}.pdf` }; }
+        catch (e) { fail(500, (e as Error).message === 'INTEGRITY' ? 'INTEGRITY_ERROR' : 'INTERNAL_ERROR', 'La convention n’est pas disponible.'); }
+      }
       if (parts[1] === 'partners' && method === 'GET') {
         if (!scope.global) fail(403, 'FORBIDDEN', 'Réservé aux administrateurs globaux.');
         const rows = await q(db.from('partner_applications').select('*').order('created_at', { ascending: false }).limit(200)) as Row[];
         const ids = rows.map(r => r.user_id as string);
-        const profiles = ids.length ? await q(db.from('profiles').select('id, name, email').in('id', ids)) as Row[] : [];
-        return rows.map(r => { const p = profiles.find(x => x.id === r.user_id); return { id: r.id, name: p?.name ?? '', email: p?.email ?? '', profession: r.profession, organization: r.organization, country: r.country, registrationNumber: r.registration_number, phone: r.phone, message: r.message, status: r.status, reviewNote: r.review_note, createdAt: r.created_at }; });
+        const [profiles, contracts] = ids.length ? await Promise.all([
+          q(db.from('profiles').select('id, name, email').in('id', ids)) as Promise<Row[]>,
+          q(db.from('partner_contracts').select('id, user_id, kind, parent_id, fingerprint, created_at, signed_at, signer_name').in('user_id', ids).order('created_at', { ascending: true })) as Promise<Row[]>,
+        ]) : [[], []];
+        const PC = await import('./partnerContract.server');
+        return Promise.all(rows.map(async r => {
+          const p = profiles.find(x => x.id === r.user_id);
+          const person = { id: r.user_id, name: p?.name ?? '', email: p?.email ?? '' };
+          const st = await PC.stateOf(contracts.filter(c => c.user_id === r.user_id), r, person);
+          return { id: r.id, name: p?.name ?? '', email: p?.email ?? '', profession: r.profession, organization: r.organization, country: r.country, registrationNumber: r.registration_number, phone: r.phone, message: r.message, status: r.status, reviewNote: r.review_note, createdAt: r.created_at,
+            contract: { status: st.status, fileId: (st.countersigned ?? st.signed ?? st.draft)?.id ?? null, signedAt: st.signed?.signed_at ?? null, signerName: st.signed?.signer_name ?? null, countersignedAt: st.countersigned?.signed_at ?? null } };
+        }));
       }
       if (parts[1] === 'partners' && parts[2] && method === 'POST') {
         if (!scope.global) fail(403, 'FORBIDDEN', 'Réservé aux administrateurs globaux.');
+        const app = await q(db.from('partner_applications').select('*').eq('id', text(parts[2], 'Candidature', 40)).maybeSingle()) as Row | null;
+        if (!app) fail(404, 'NOT_FOUND', 'Candidature introuvable.');
+        const profile = await q(db.from('profiles').select('id, name, email').eq('id', app.user_id).maybeSingle()) as Row | null;
+        const person = { id: app.user_id, name: profile?.name ?? '', email: profile?.email ?? '' };
+        const PC = await import('./partnerContract.server');
+        const countersign = async () => {
+          try { await PC.countersign(db, app, person, actor); }
+          catch (e) { if ((e as { code?: string }).code === 'CONTRACT_NOT_SIGNED') fail(409, 'CONTRACT_NOT_SIGNED', (e as Error).message); throw e; }
+        };
+        if (parts[3] === 'countersign') { await countersign(); return { ok: true }; }
         const b = body as Record<string, unknown>;
         const decision = String(b.decision ?? '');
         if (!['APPROVED', 'REJECTED'].includes(decision)) fail(400, 'INVALID_INPUT', 'Décision invalide.');
         if (b.verified !== true && decision === 'APPROVED') fail(400, 'INVALID_INPUT', 'Confirme avoir vérifié l’inscription à l’ordre ou l’agrément.');
         const note = b.note ? text(b.note, 'Note', 500, false) : null;
-        await q(db.from('partner_applications').update({ status: decision, review_note: note, reviewed_by: actor.id, reviewed_at: now(), updated_at: now() }).eq('id', text(parts[2], 'Candidature', 40)));
+        // Activation = Legalis Africa's countersignature of the agreement the partner has signed.
+        if (decision === 'APPROVED') await countersign();
+        await q(db.from('partner_applications').update({ status: decision, review_note: note, reviewed_by: actor.id, reviewed_at: now(), updated_at: now() }).eq('id', app.id));
+        if (decision === 'APPROVED') { try { await notifyUsers(db, [String(app.user_id)], { title: 'Accès partenaire activé', body: 'Ta convention de partenariat est signée par les deux parties : retrouve-la dans ton espace partenaire.' }); } catch (e) { console.error('partner approved notify', (e as Error).message); } }
         return { ok: true };
       }
       if (parts[1] === 'tax-profiles' && FEATURES.v52_tax_profile) {

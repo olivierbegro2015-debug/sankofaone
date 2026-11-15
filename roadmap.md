@@ -1,3 +1,8 @@
+## 14 novembre (fin de soirée) — convention partenaire et logo
+- [ ] Convention partenaire : relecture du texte par un avocat avant usage réel ; versions portugaise et arabe (aujourd'hui en français pour ces pays) — attend Olivier.
+- [x] Devenir partenaire : convention de partenariat produite automatiquement après la candidature, signée électroniquement (partenaire puis contresignature Legalis Africa à l'activation), OHADA + droit national de chaque pays.
+- [x] Logo Sankofa One : un clic ramène à la page pays du client.
+
 ## 14 novembre (nuit) — Google et prompt maître V6 « ultra-performance »
 - [x] sankofaone.com sur Google et Chrome : diagnostic + corrections côté site (adresse de référence par page, fiche entreprise pour Google)
 - [ ] Inscription dans Google Search Console (validation du domaine + envoi du plan du site) — attend le compte Google d'Olivier

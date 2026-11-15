@@ -5073,7 +5073,21 @@
     "Prestations": "Services",
     "Candidature envoyée": "Application sent",
     "Vérification de ton agrément": "Checking your licence",
-    "Ton espace s’ouvre entièrement dès que Legalis Africa a vérifié ton agrément.": "Your space opens fully as soon as Legalis Africa has checked your licence."
+    "Ton espace s’ouvre entièrement dès que Legalis Africa a vérifié ton agrément.": "Your space opens fully as soon as Legalis Africa has checked your licence.",
+    "Convention indisponible.": "Agreement unavailable.",
+    "Préparation de ta convention…": "Preparing your agreement…",
+    "Droit OHADA et droit national": "OHADA law and national law",
+    "Ta convention est prête : relis-la et signe-la": "Your agreement is ready: read it and sign it",
+    "Convention signée, en attente de la contresignature de Legalis Africa": "Agreement signed, awaiting countersignature by Legalis Africa",
+    "Convention signée par les deux parties": "Agreement signed by both parties",
+    "Signée le": "Signed on",
+    "contresignée le": "countersigned on",
+    "Signer la convention": "Sign the agreement",
+    "J’ai lu la convention de partenariat et je consens à la signer électroniquement. Un certificat (date, heure, compte, empreinte du document) sera ajouté.": "I have read the partnership agreement and consent to sign it electronically. A certificate (date, time, account, document fingerprint) will be added.",
+    "Convention signée": "Agreement signed",
+    "Ma convention": "My agreement",
+    "Legalis Africa vérifie ton inscription à l’ordre ou ton agrément, puis contresigne ta convention : ton espace complet s’ouvre aussitôt et tu es prévenu.": "Legalis Africa checks your professional registration or licence, then countersigns your agreement: your full space opens straight away and you are notified.",
+    "Signe ta convention de partenariat : Legalis Africa vérifie ensuite ton agrément et contresigne pour ouvrir ton espace complet.": "Sign your partnership agreement: Legalis Africa then checks your licence and countersigns to open your full space."
   },
   "patterns": [
     [

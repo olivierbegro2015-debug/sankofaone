@@ -5419,7 +5419,21 @@
     "Prestations": "الخدمات",
     "Candidature envoyée": "تم إرسال الطلب",
     "Vérification de ton agrément": "التحقق من ترخيصك",
-    "Ton espace s’ouvre entièrement dès que Legalis Africa a vérifié ton agrément.": "تُفتح مساحتك بالكامل فور تحقق Legalis Africa من ترخيصك."
+    "Ton espace s’ouvre entièrement dès que Legalis Africa a vérifié ton agrément.": "تُفتح مساحتك بالكامل فور تحقق Legalis Africa من ترخيصك.",
+    "Convention indisponible.": "الاتفاقية غير متاحة.",
+    "Préparation de ta convention…": "جارٍ إعداد اتفاقيتك…",
+    "Droit OHADA et droit national": "قانون OHADA والقانون الوطني",
+    "Ta convention est prête : relis-la et signe-la": "اتفاقيتك جاهزة: اقرأها ووقّعها",
+    "Convention signée, en attente de la contresignature de Legalis Africa": "الاتفاقية موقّعة، في انتظار التوقيع المقابل من Legalis Africa",
+    "Convention signée par les deux parties": "اتفاقية موقّعة من الطرفين",
+    "Signée le": "وُقّعت في",
+    "contresignée le": "وُقّعت مقابلًا في",
+    "Signer la convention": "توقيع الاتفاقية",
+    "J’ai lu la convention de partenariat et je consens à la signer électroniquement. Un certificat (date, heure, compte, empreinte du document) sera ajouté.": "قرأت اتفاقية الشراكة وأوافق على توقيعها إلكترونيًا. ستُضاف شهادة (التاريخ، الوقت، الحساب، بصمة المستند).",
+    "Convention signée": "الاتفاقية موقّعة",
+    "Ma convention": "اتفاقيتي",
+    "Legalis Africa vérifie ton inscription à l’ordre ou ton agrément, puis contresigne ta convention : ton espace complet s’ouvre aussitôt et tu es prévenu.": "تتحقق Legalis Africa من تسجيلك المهني أو ترخيصك، ثم توقّع اتفاقيتك: تُفتح مساحتك الكاملة فورًا ويصلك إشعار.",
+    "Signe ta convention de partenariat : Legalis Africa vérifie ensuite ton agrément et contresigne pour ouvrir ton espace complet.": "وقّع اتفاقية الشراكة: تتحقق Legalis Africa بعد ذلك من ترخيصك وتوقّع لفتح مساحتك الكاملة."
   },
   "patterns": [
     [
