@@ -69,7 +69,7 @@ function Partners() {
   const [certified, setCertified] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
-  useEffect(() => { setD(x => x.organization ? x : { ...x, country }); }, [country]);
+  useEffect(() => { setD(x => x.organization || x.profession === 'gude_pme' ? x : { ...x, country }); }, [country]);
   // « Proposer une convention » from /guichet-numerique opens the flow with the profession already chosen.
   // The choice survives the account creation round trip (e-mail confirmation may open a new tab).
   const [preset, setPreset] = useState('');
