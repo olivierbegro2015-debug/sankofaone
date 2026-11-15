@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { History, LoaderCircle, ShieldCheck, X } from 'lucide-react';
 import { request } from './api';
+import './lot4Terms';
 import { L, appLocale } from './appI18n';
 import type { DocumentItem } from './types';
 import { DOC_STATUS_LABEL } from './documentStatus';

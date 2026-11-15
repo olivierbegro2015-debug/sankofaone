@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Copy, Share2, X } from 'lucide-react';
 import { request } from './api';
+import './lot4Terms';
 import { L, appLocale } from './appI18n';
 import { FINANCE_RECIPIENT_KINDS, FINANCE_RECIPIENT_LABEL, PASSPORT_DAYS, PASSPORT_REASONS, PASSPORT_SECTIONS, PASSPORT_SECTION_LABEL, REASON_LABEL, passportError, passportState, type FinanceRecipientKind, type PassportReason, type PassportSection } from './businessPassport';
 import { FINANCING_REQUESTS_NOTICE, financingRequestStats } from './financingRequests';

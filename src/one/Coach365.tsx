@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Check, RotateCcw, Sprout } from 'lucide-react';
 import { request } from './api';
+import './lot4Terms';
 import { L } from './appI18n';
 import type { Business, DocumentItem, LedgerEntry, RecordItem, Space } from './types';
 import type { Ack } from './autopilot';

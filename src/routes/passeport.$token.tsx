@@ -5,6 +5,7 @@ import { C5Head } from '@/one/v5/Shell';
 import { PublicShell } from '@/one/v5/PublicShell';
 import { L, appLocale } from '@/one/appI18n';
 import '@/one/v5/plainTerms';
+import '@/one/lot4Terms';
 import { downloadBusinessPassport, getBusinessPassport } from '@/one/passport.functions';
 import { PASSPORT_NOTICE, PROOF_LABEL, REASON_LABEL } from '@/one/businessPassport';
 import { countryName } from '@/one/countries';
