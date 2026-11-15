@@ -109,11 +109,13 @@ export function coachPlan(input: CoachInput, acks: readonly Ack[] = [], now = ne
   };
 }
 
-/** Missions measured from the workspace cannot be ticked by hand; only the manual ones accept « C'est fait ». */
-export function coachAckError(key: string, action: string, plan: CoachPlan | null): string {
-  const m = plan?.missions.find(x => x.key === key);
+/** Missions with no workspace measure: only these accept « C'est fait » (checked again by the engine). */
+export const COACH_MANUAL_IDS = ['account', 'statements', 'sales-total', 'accounts'] as const;
+/** Missions measured from the workspace cannot be ticked by hand; manual ones accept only « fait » or « à refaire ». */
+export function coachAckError(o: { key: unknown; action: unknown }): string {
+  const m = typeof o.key === 'string' ? /^COACH:([a-z-]{2,30})$/.exec(o.key) : null;
   if (!m) return 'Mission inconnue.';
-  if (m.auto) return 'Cette mission se coche toute seule quand c’est fait dans ton espace.';
-  if (action !== 'DONE' && action !== 'REOPENED') return 'Choix inconnu.';
+  if (!(COACH_MANUAL_IDS as readonly string[]).includes(m[1]!)) return 'Cette mission se coche toute seule quand c’est fait dans ton espace.';
+  if (o.action !== 'DONE' && o.action !== 'REOPENED') return 'Choix inconnu.';
   return '';
 }
