@@ -6,7 +6,7 @@ import { FLOW, flowActionAllowed, isLate, type FlowAction, type FlowStatus } fro
 import { deskActions, deskCan, ROLE_LABELS, type InstitutionRole } from './roles';
 import { orientationFor, proposeSituation, PATH_LABELS, type OrientationPath, type Situation } from './census';
 import { followupPlan, riskAlerts } from './followup';
-import { deskIndicators, indicatorRows, reached, type StatRow } from './stats';
+import { deskIndicators, indicatorRows, type StatRow } from './stats';
 import { chargesFor, defaultTariff } from './tariff';
 import type { CensusDetail, CensusItem, CensusPage, Charge, DeskProfile, MemberRow, ReviewView, StatsView, TariffsView, UnitRow } from './types';
 
@@ -178,4 +178,3 @@ export function demoDeskRoute(role: InstitutionRole) {
     return refuse('Mode test : cette partie s’ouvre seulement avec un vrai dossier.');
   };
 }
-export const demoReached = reached;
