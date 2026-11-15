@@ -638,7 +638,7 @@ async function tariffsApi(ctx: DeskCtx, desk: AgencyDesk, m: Member, method: str
 export async function institutionApi(ctx: InstCtx, desk: AgencyDesk, method: string, parts: string[], body: Row): Promise<unknown> {
   const m = await memberOf(ctx, desk);
   const area = parts[1];
-  if (area === 'profile' && method === 'GET') return { role: m.role, roleLabel: ROLE_LABELS[m.role], isHead: m.isHead, unit: m.unit, actions: deskActions(m.role), scope: m.scope.kind };
+  if (area === 'profile' && method === 'GET') return { role: m.role, roleLabel: ROLE_LABELS[m.role], isHead: m.isHead, unit: m.unit, actions: deskActions(m.role), scope: m.scope.kind, desk: { organization: desk.organization, country: desk.country, profession: desk.profession, name: desk.name } };
   if (area === 'units') return unitsApi(ctx, desk, m, method, parts, body);
   if (area === 'members' && method === 'GET') {
     if (!deskCan(m.role, 'dossier.assign') && !deskCan(m.role, 'stats.view')) ctx.fail(403, 'FORBIDDEN', 'Ton rôle ne permet pas de voir l’équipe.');

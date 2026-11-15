@@ -5,7 +5,7 @@ import type { Orientation, Situation, OrientationPath } from './census';
 import type { PayMode, TariffLine } from './tariff';
 import type { DeskIndicators } from './stats';
 
-export type DeskProfile = { role: InstitutionRole; roleLabel: string; isHead: boolean; unit: Unit | null; actions: DeskAction[]; scope: 'ALL' | 'REGION' | 'SITE' | 'OWN' };
+export type DeskProfile = { role: InstitutionRole; roleLabel: string; isHead: boolean; unit: Unit | null; actions: DeskAction[]; scope: 'ALL' | 'REGION' | 'SITE' | 'OWN'; desk: { organization: string; country: string; profession: string; name: string } };
 export type UnitRow = Unit & { details: CampaignDetails; createdAt: string };
 export type MemberRow = { userId: string; name: string; role: InstitutionRole; unitId: string | null; roleLabel: string; canHold: boolean };
 export type CensusItem = {
