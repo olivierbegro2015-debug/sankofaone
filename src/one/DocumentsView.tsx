@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import { QrCode, BadgeCheck, CheckCircle2, Download, FileSignature, LoaderCircle, MoreHorizontal, PenLine, File, FileImage, FileText, FolderOpen, Search, ShieldCheck, UploadCloud, X } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { request } from './api';
-import type { Business, DocumentItem } from './types';
+import type { Business, DocumentItem, RecordItem } from './types';
 import './auxiliary.css';
 import './documents.css';
 import { SignatureDialog } from './SignatureDialog';
@@ -68,7 +68,7 @@ export function DocumentsView({ business, documents, records = [], onRefresh }: 
     if (!file || uploading) return;
     setError(''); setSuccess('');
     const extension = file.name.split('.').pop()?.toLowerCase() || '';
-    const mimeType = file.type || MIMES[extension];
+    const mimeType = file.type || MIMES[extension] || '';
     if (!Object.values(MIMES).includes(mimeType)) { setError('Choisis un document PDF, PNG, JPEG ou texte.'); return; }
     if (!file.size || file.size > LIMIT) { setError('Le fichier doit contenir des données et ne pas dépasser 5 Mo.'); return; }
     setUploading(true);
