@@ -1,6 +1,6 @@
 // Règles partagées des rendez-vous avec un expert partenaire (navigateur et serveur).
 // Le client demande, un partenaire validé du même pays et de la profession choisie confirme un créneau.
-export const APPOINTMENT_PROFESSIONS = ['avocat', 'notaire', 'expert_comptable', 'conseiller_juridique', 'commissaire_justice', 'cabinet_gestion', 'courtier_assurance'] as const;
+export const APPOINTMENT_PROFESSIONS = ['avocat', 'notaire', 'expert_comptable', 'conseiller_juridique', 'cabinet_juridique_fiscal_comptable', 'commissaire_justice', 'cabinet_gestion', 'courtier_assurance'] as const;
 export const APPOINTMENT_MODES = { visio: 'Visioconférence', telephone: 'Téléphone', presentiel: 'Au cabinet' } as const;
 export const APPOINTMENT_STATUS = { REQUESTED: 'En attente d’un expert', CONFIRMED: 'Confirmé', CANCELLED: 'Annulé', DONE: 'Terminé' } as const;
 export const MIN_LEAD_HOURS = 2;
