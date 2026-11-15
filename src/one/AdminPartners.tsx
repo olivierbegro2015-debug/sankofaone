@@ -34,7 +34,6 @@ export function AdminPartners() {
   }
   return <section className="one-panel pv-box">
     <h3>Partenaires professionnels</h3>
-    <p className="pv-hint">Activer un partenaire contresigne sa convention au nom de Legalis Africa : il doit l’avoir signée avant.</p>
     {error && <p role="alert" className="pv-error">{error}</p>}
     {items === null ? <p>Chargement…</p> : items.length === 0 ? <p>Aucune candidature pour le moment.</p> :
       <div className="pv-list">{items.map(i => { const c = i.contract; const signed = c?.status === 'SIGNED' || c?.status === 'COUNTERSIGNED'; return <article key={i.id} className="pv-item">

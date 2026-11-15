@@ -112,3 +112,4 @@
 .pc-loading { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--c5-muted); }
 .pw-steps.five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 @media (max-width: 760px) { .pc { grid-template-columns: auto 1fr; } .pc-actions { grid-column: 1 / -1; justify-content: flex-start; } .pw-steps.five { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.pv-contract { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0 0; font-size: 13px; color: var(--c5-ink); }
