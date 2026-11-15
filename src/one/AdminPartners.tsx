@@ -53,7 +53,7 @@ export function AdminPartners() {
   return <><section className="one-panel pv-box">
     <h3>Partenaires professionnels</h3>
     <p><button type="button" className="c5-btn small" onClick={() => openDemo('agence_voyage', 'CI')}><FlaskConical size={15} aria-hidden />Visiter un espace partenaire en mode test</button></p>
-    <p className="pv-test-links">Tester l’inscription d’une agence, sans rien enregistrer : <a href="/partenaires?profession=gude_pme&pays=ci&test=1">GUDE-PME (Côte d’Ivoire)</a> · <a href="/partenaires?profession=agence_pme&pays=sn&test=1">Agence d’un autre pays</a> · <a href="/pays/ci?mode=signup&test=1">Création d’un compte seul</a></p>
+    <p className="pv-test-links">Tester l’inscription d’une agence, sans rien enregistrer : <a href="/partenaires?profession=gude_pme&pays=ci&test=1">GUDE-PME (Côte d’Ivoire)</a> · <a href="/partenaires?profession=cepici&pays=ci&test=1">CEPICI (Côte d’Ivoire)</a> · <a href="/partenaires?profession=agence_pme&pays=sn&test=1">Agence d’un autre pays</a> · <a href="/pays/ci?mode=signup&test=1">Création d’un compte seul</a></p>
     {error && <p role="alert" className="pv-error">{error}</p>}
     {items === null ? <p>Chargement…</p> : items.length === 0 ? <p>Aucune candidature pour le moment.</p> :
       <div className="pv-list">{items.map(i => { const c = i.contract; const signed = c?.status === 'SIGNED' || c?.status === 'COUNTERSIGNED'; return <article key={i.id} className="pv-item">
