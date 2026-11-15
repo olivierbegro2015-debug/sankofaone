@@ -1,5 +1,6 @@
 // V3.1 visual layer (infographie « Cahier de charges additionnel V3.1 ») over the V5 screens.
 // Presentation only: every action still goes through the existing V5 flows and server checks.
+import '@/one/v5/plainTerms';
 import type { ReactNode } from 'react';
 import { ArrowRight, Award, Trophy, BadgeCheck, Building2, Check, Globe2, IdCard, Layers, LineChart, Monitor, PenLine, Rocket, Route, ShieldCheck, Smartphone, Store, Target, TrendingUp, Users, MessageCircle } from 'lucide-react';
 import heroImage from '@/assets/v5-hero-entrepreneure.webp';

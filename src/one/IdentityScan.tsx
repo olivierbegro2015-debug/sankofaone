@@ -1,3 +1,4 @@
+import '@/one/v5/plainTerms';
 import { useState } from 'react';
 import { useServerFn } from '@tanstack/react-start';
 import { Check, LoaderCircle, ScanLine } from 'lucide-react';

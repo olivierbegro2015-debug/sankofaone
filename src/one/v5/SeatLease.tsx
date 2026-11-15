@@ -1,5 +1,6 @@
 // « Mon local » (Côte d'Ivoire) : informations du bail, pièce du bailleur, facture CIE / SODECI et plan de localisation dit manuscrit.
 // Les valeurs lues par l'IA sont des propositions que le client confirme ; le plan est un croquis indicatif, jamais un document officiel.
+import '@/one/v5/plainTerms';
 import { useEffect, useState, type KeyboardEvent } from 'react';
 import { useServerFn } from '@tanstack/react-start';
 import { Check, Download, FileText, LoaderCircle, LocateFixed, MapPinned, Receipt } from 'lucide-react';

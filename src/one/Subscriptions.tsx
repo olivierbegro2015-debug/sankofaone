@@ -1,3 +1,4 @@
+import '@/one/v5/plainTerms';
 import { useEffect, useState } from 'react';
 import { useServerFn } from '@tanstack/react-start';
 import { Check, Loader2, Sparkles } from 'lucide-react';

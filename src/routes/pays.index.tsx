@@ -1,3 +1,4 @@
+import '@/one/v5/plainTerms';
 import { createFileRoute } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { C5Head, C5Shell, CountryMenu, publicNav } from '@/one/v5/Shell';

@@ -1,4 +1,5 @@
 // @ts-nocheck -- ported from the original codebase, which used a looser TypeScript config
+import '@/one/v5/plainTerms';
 import { DOC_STATUS_HELP, DOC_STATUS_LABEL, documentStatus, officialDocumentIds } from './documentStatus';
 import { useRef, useState } from 'react';
 import { QrCode, BadgeCheck, CheckCircle2, Download, FileSignature, LoaderCircle, MoreHorizontal, PenLine, File, FileImage, FileText, FolderOpen, Search, ShieldCheck, UploadCloud, X } from 'lucide-react';

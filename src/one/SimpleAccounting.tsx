@@ -1,3 +1,4 @@
+import '@/one/v5/plainTerms';
 import { useMemo, useState, type FormEvent } from 'react';
 import { Calculator, Camera, FileDown, Wallet } from 'lucide-react';
 import { readReceipt } from './receipt.functions';

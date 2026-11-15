@@ -1,4 +1,5 @@
 // P18/P19 — Paramètres hors connexion et centre des conflits (V5.4). Réutilise les styles existants des paramètres.
+import '@/one/v5/plainTerms';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { CheckCircle2, LockKeyhole, RefreshCw, ShieldCheck, Trash2, WifiOff } from 'lucide-react';
 import { currentUserId, deleteLegacyAction, legacyActions, rawCall, type LegacyAction } from './api';

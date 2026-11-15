@@ -1,4 +1,5 @@
 // Fingerprint / face sign-in screens: the sign-in button (Welcome) and the « Mon compte » card.
+import '@/one/v5/plainTerms';
 import { useEffect, useState } from 'react';
 import { Fingerprint, ShieldCheck, Trash2 } from 'lucide-react';
 import { browserSupportsWebAuthn, startAuthentication, startRegistration } from '@simplewebauthn/browser';

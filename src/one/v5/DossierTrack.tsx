@@ -1,4 +1,5 @@
 // P06–P09 step strip and P10 « Suivre mon dossier », rendered from persisted record data only.
+import '@/one/v5/plainTerms';
 import { useState } from 'react';
 import { FolderOpen, LoaderCircle, MessageCircle, Upload } from 'lucide-react';
 import { request } from '../api';
