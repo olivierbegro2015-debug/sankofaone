@@ -9,7 +9,6 @@ addTranslations({
   'Sankofa One sait seulement si ta demande a été partagée et ouverte. Il ne sait jamais si un crédit est accordé : seul le financeur te répond.': ['Sankofa One only knows whether your request was shared and opened. It never knows whether credit is granted: only the funder answers you.', 'O Sankofa One sabe apenas se o teu pedido foi partilhado e aberto. Nunca sabe se um crédito é concedido: só o financiador te responde.', 'Sankofa One solo sabe si tu solicitud fue compartida y abierta. Nunca sabe si se concede un crédito: solo el financiador te responde.', 'يعرف Sankofa One فقط إن تمت مشاركة طلبك وفتحه. لا يعرف أبداً إن مُنح ائتمان: المموّل وحده يجيبك.'],
   'Envoyer ma demande de financement': ['Send my financing request', 'Enviar o meu pedido de financiamento', 'Enviar mi solicitud de financiación', 'إرسال طلب التمويل'],
   'À qui ?': ['To whom?', 'A quem?', '¿A quién?', 'لمن؟'],
-  'Choisir': ['Choose', 'Escolher', 'Elegir', 'اختر'],
   'Nom du financeur': ['Funder’s name', 'Nome do financiador', 'Nombre del financiador', 'اسم المموّل'],
   'Ex. le nom de ta banque': ['E.g. your bank’s name', 'Ex. o nome do teu banco', 'Ej. el nombre de tu banco', 'مثلاً اسم مصرفك'],
   'Banque': ['Bank', 'Banco', 'Banco', 'مصرف'],
