@@ -25,7 +25,9 @@ describe('alertes WhatsApp par module', () => {
     expect(moduleEnabled('GROW', {}, true, 'PME')).toBe(true);
   });
   it('aucune alerte sans numéro relié, après STOP ou sans consentement', () => {
-    expect(canReceive({ linked: true, optedOut: false, consent: null })).toBe(true);
+    expect(canReceive({ linked: true, optedOut: false, consent: null })).toBe(false);
+    expect(canReceive({ linked: true, optedOut: false, consent: false })).toBe(false);
+    expect(canReceive({ linked: true, optedOut: false, consent: true })).toBe(true);
     expect(canReceive({ linked: false, optedOut: false, consent: true })).toBe(false);
     expect(canReceive({ linked: true, optedOut: true, consent: true })).toBe(false);
     expect(canReceive({ linked: true, optedOut: false, consent: false })).toBe(false);

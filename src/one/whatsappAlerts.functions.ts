@@ -28,7 +28,7 @@ export const getWaAlertSettings = createServerFn({ method: 'POST' })
       db.from('whatsapp_contacts').select('wa_id, opted_out_at').eq('user_id', context.userId).maybeSingle(),
       db.from('user_consents').select('granted').eq('user_id', context.userId).eq('purpose', 'whatsapp_updates').maybeSingle(),
       db.from('records').select('kind, status').eq('business_id', data.businessId).eq('kind', 'formalizations').eq('status', 'OFFICIAL_PROOF_RECORDED').limit(1),
-      db.from('payments').select('product, status, created_at').eq('user_id', context.userId).in('product', ['TPE', 'PME']).eq('status', 'PAID'),
+      db.from('payments').select('product, status, created_at').eq('business_id', data.businessId).in('product', ['TPE', 'PME']).eq('status', 'PAID'),
       db.from('whatsapp_alert_outbox').select('alert_type, status, delivery_status, created_at').eq('user_id', context.userId).order('created_at', { ascending: false }).limit(10),
     ]);
     const formed = companyFormed((recs ?? []) as { kind: string; status: string }[]);

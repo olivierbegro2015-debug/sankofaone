@@ -12,7 +12,7 @@ const emailOf = (claims: unknown) => { const e = String((claims as { email?: unk
 
 async function admin() { return (await import('@/integrations/supabase/client.server')).supabaseAdmin; }
 
-/** Current choice per purpose; without a saved choice the real state is read (newsletter row, WhatsApp opt-out). */
+/** Current choice per purpose; without a saved choice the real state is read (newsletter row). WhatsApp alerts need a clear « oui », so no saved choice = off. */
 async function currentConsents(db: Awaited<ReturnType<typeof admin>>, userId: string, email: string) {
   const [{ data: rows }, { data: news }, { data: wa }] = await Promise.all([
     db.from('user_consents').select('purpose,granted,updated_at').eq('user_id', userId),
@@ -22,7 +22,7 @@ async function currentConsents(db: Awaited<ReturnType<typeof admin>>, userId: st
   const saved = new Map((rows ?? []).map(r => [r.purpose as string, r]));
   return CONSENTS.map(c => {
     const s = saved.get(c.id);
-    const fallback = c.id === 'marketing_email' ? Boolean(news) : c.id === 'whatsapp_updates' ? Boolean(wa && !wa.opted_out_at) : false;
+    const fallback = c.id === 'marketing_email' ? Boolean(news) : false;
     return { id: c.id, granted: s ? Boolean(s.granted) : fallback, updatedAt: (s?.updated_at as string | undefined) ?? null, available: c.id !== 'whatsapp_updates' || Boolean(wa) };
   });
 }
