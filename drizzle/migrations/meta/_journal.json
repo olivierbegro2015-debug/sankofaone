@@ -428,6 +428,13 @@
       "when": 1794727295100,
       "tag": "0060_state_desk_agents_filings",
       "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1794750760224,
+      "tag": "0061_partner_formalization_agency",
+      "breakpoints": true
     }
   ]
 }
