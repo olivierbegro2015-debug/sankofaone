@@ -4,6 +4,7 @@ import type { Business, RecordItem } from './types';
 import { LIBRARY_ROUTES, LIBRARY_VERSION, resolveRoute, templateTitle, type Circuit, type Contribution } from './cepiciLibrary';
 import { seatCity } from './seatPlan';
 import { PREPARED_ACT_PREFIX } from './documentStatus';
+import { sha256Hex as sha } from './hash';
 
 const BLANK = '____________________';
 const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
@@ -76,7 +77,6 @@ export function fillDocx(bytes: Uint8Array, data: unknown): { content: Uint8Arra
   return { content: zip.generate({ type: 'uint8array', compression: 'DEFLATE' }) as Uint8Array, missing: [...missing] };
 }
 
-async function sha(bytes: Uint8Array) { return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes as BufferSource)), b => b.toString(16).padStart(2, '0')).join(''); }
 export function fromBase64(b64: string) { const bin = atob(b64); const out = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; }
 
 /** Génère et archive les actes Word du parcours. En Côte d’Ivoire, les formulaires officiels CEPICI couvrent le reste ; ailleurs, projets à valider. */

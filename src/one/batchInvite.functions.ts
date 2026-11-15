@@ -1,7 +1,7 @@
 import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
+import { sha256Hex as sha256 } from './hash';
 
-const sha256 = async (v: string) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v))), b => b.toString(16).padStart(2, '0')).join('');
 
 /** Public preview of a partner-batch invitation: only what the link holder needs to decide; no account data. */
 export const getBatchInvite = createServerFn({ method: 'GET' })

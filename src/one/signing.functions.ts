@@ -1,9 +1,8 @@
 import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
+import { sha256Hex as sha } from './hash';
 
 // Page publique de signature en série : le lien personnel (jeton aléatoire, seul son hash est stocké) identifie le signataire.
-const hex = (buf: ArrayBuffer) => Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
-const sha = async (input: string | Uint8Array) => hex(await crypto.subtle.digest('SHA-256', (typeof input === 'string' ? new TextEncoder().encode(input) : input) as Uint8Array<ArrayBuffer>));
 const tokenSchema = z.string().regex(/^[0-9a-f]{64}$/);
 
 async function load(token: string) {

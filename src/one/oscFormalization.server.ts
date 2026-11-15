@@ -3,12 +3,12 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Business, RecordItem } from './types';
 import { OSC_CATEGORY_BY_FORM, oscDocuments } from './osc';
+import { sha256Hex as sha } from './hash';
 export { OSC_CATEGORY_BY_FORM };
 
 export const OSC_FORM_PREFIX = 'Formulaire OSC';
 const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
-async function sha(bytes: Uint8Array) { return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes as BufferSource)), b => b.toString(16).padStart(2, '0')).join(''); }
 const str = (v: unknown) => typeof v === 'string' && v.trim() ? v.trim() : undefined;
 
 /** Values of the OSC models taken from the dossier; anything not declared stays « ____ ». */

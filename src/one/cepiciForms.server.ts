@@ -9,6 +9,7 @@ import { CEPICI_FORM_LABEL, OFFICIAL_FORM_PREFIX, officialFormsForRoute, type Ce
 import { frenchNumber } from './frenchNumber';
 import { seatCity } from './seatPlan';
 import { plainDigits } from './money';
+import { sha256Hex as sha } from './hash';
 
 const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 export const CEPICI_FORMS_VERSION = 'CEPICI-OFFICIEL-2026-11-14';
@@ -209,7 +210,6 @@ export async function fillOfficialPdf(bytes: Uint8Array, spots: Spot[], v: FormV
   return { content: await pdf.save(), filled };
 }
 
-async function sha(bytes: Uint8Array) { return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes as BufferSource)), b => b.toString(16).padStart(2, '0')).join(''); }
 const fromBase64 = (b64: string) => { const bin = atob(b64); const out = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; };
 
 /** Fills one official form (Word stays Word with a PDF twin; PDF forms stay PDF). */

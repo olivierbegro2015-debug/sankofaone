@@ -17,6 +17,7 @@ async function drawTrackingQr(page: PDFPage, id: string, x: number, y: number, s
 }
 import { KORA_VERSION, koraTemplate, contractError } from './kora';
 import { plainDigits } from './money';
+import { sha256Hex as sha } from './hash';
 
 const INK = rgb(0.13, 0.11, 0.1);
 const MUTED = rgb(0.45, 0.42, 0.38);
@@ -101,8 +102,6 @@ export function declaredEntries(data: Record<string, unknown>, currency: string)
 }
 
 
-const hex = (buf: ArrayBuffer) => Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
-const sha = async (input: Uint8Array) => hex(await crypto.subtle.digest('SHA-256', input as unknown as BufferSource));
 
 function labelFor(key: string): string {
   return FIELD_LABELS[key] ?? key.replace(/([A-Z])/g, ' $1').replace(/^./, c => c.toUpperCase());

@@ -1,7 +1,7 @@
 import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
+import { sha256Hex as sha256 } from './hash';
 
-const sha256 = async (v: string) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v))), b => b.toString(16).padStart(2, '0')).join('');
 
 /** Public preview of a desk handover link: only what the entrepreneur needs to recognise the company. */
 export const getDeskHandover = createServerFn({ method: 'GET' })

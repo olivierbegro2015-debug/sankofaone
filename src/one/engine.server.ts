@@ -36,6 +36,8 @@ import { atStateDesk, STATE_DESK_LOCK } from './stateDesk';
 import { CI_ONLY_MESSAGE, CI_ONLY_PROFESSIONS, NOT_CI_MESSAGE, NOT_CI_PROFESSIONS } from './partnerProfessions';
 import { LEASE_FIELDS, SEAT_DOC_FIELDS, SEAT_FIELDS, seatFieldsError, seatInputKey, seatPlanBlockers } from './seatPlan';
 import type { AuditItem, Business, Connector, DocumentItem, LedgerEntry, LedgerLine, RecordItem, ResourceKind, Session } from './types';
+import { toHex as hex, sha256Hex as sha } from './hash';
+export { sha };
 
 type Data = Record<string, string | number | boolean>;
 type Row = any;
@@ -61,8 +63,6 @@ async function correctionCall<T>(c: typeof import('./docCorrections.server'), fn
   try { return await fn(); } catch (e) { if (e instanceof c.CorrectionError) fail(e.status, e.code, e.message); throw e; }
 }
 const now = () => new Date().toISOString();
-const hex = (buf: ArrayBuffer) => Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
-export const sha = async (input: string | Uint8Array) => hex(await crypto.subtle.digest('SHA-256', typeof input === 'string' ? new TextEncoder().encode(input) : input as BufferSource));
 
 function object(value: unknown, label = "Données"): any {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) fail(400, 'INVALID_INPUT', `${label} invalides.`);

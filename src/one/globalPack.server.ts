@@ -5,6 +5,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Business, RecordItem } from './types';
 import { GLOBAL_LAW, GLOBAL_LAW_VERSION, type DocLang, type GlobalLaw } from './globalLaw';
 import { COUNTRIES } from './countries';
+import { sha256Hex as sha } from './hash';
 
 const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 const BLANK = '____________________';
@@ -133,7 +134,6 @@ export async function buildGlobalActs(code: string, input: GlobalInput): Promise
   });
 }
 
-async function sha(bytes: Uint8Array) { return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes as BufferSource)), b => b.toString(16).padStart(2, '0')).join(''); }
 
 /** Generates and archives the Word + PDF acts of a formalization file outside OHADA. */
 export async function generateGlobalPack(db: SupabaseClient<any>, business: Business, record: RecordItem, actorName: string): Promise<string[]> {

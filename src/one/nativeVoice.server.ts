@@ -7,6 +7,7 @@ import {
   type EngineRow, type PhraseRow, type RecordingRow, type SpeakerRow, type ValidationRow,
 } from './nativeVoice';
 import { envPresent } from './voiceEngines.server';
+import { sha256Hex as sha256 } from './hash';
 
 type Db = SupabaseClient<any>;
 type Row = any; // eslint-disable-line @typescript-eslint/no-explicit-any -- untyped PostgREST rows
@@ -25,7 +26,6 @@ async function q<T = Row>(p: PromiseLike<{ data: unknown; error: { code?: string
 const now = () => new Date().toISOString();
 const id40 = (v: unknown, label: string) => { if (typeof v !== 'string' || !/^[0-9a-f-]{36}$/i.test(v)) fail(400, 'INVALID_INPUT', `${label} invalide.`); return v as string; };
 const s = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
-async function sha256(b: Uint8Array) { return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', b as Uint8Array<ArrayBuffer>)), x => x.toString(16).padStart(2, '0')).join(''); }
 function decodeBase64(v: unknown, max: number): Uint8Array {
   if (typeof v !== 'string' || v.length > Math.ceil(max / 3) * 4 || v.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(v)) fail(400, 'INVALID_FILE', 'Fichier invalide ou supérieur à 5 Mo.');
   const bin = atob(v as string); const out = new Uint8Array(bin.length);
