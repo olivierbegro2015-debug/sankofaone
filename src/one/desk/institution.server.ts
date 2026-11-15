@@ -698,7 +698,7 @@ async function tariffsApi(ctx: DeskCtx, desk: AgencyDesk, m: Member, method: str
 
 // ---------- Import de fichiers (par lots, rejouables, annulables) ----------
 const IMPORTERS: InstitutionRole[] = ['NATIONAL_ADMIN', 'REGIONAL_MANAGER', 'SITE_MANAGER', 'FIELD_SUPERVISOR'];
-const toImport = (r: Row, created: number) => ({ id: r.id, fileName: r.file_name, total: r.total, created, status: r.status, campaignId: r.campaign_id, createdAt: r.created_at, finishedAt: r.finished_at, cancelledAt: r.cancelled_at, mine: false });
+const toImport = (r: Row, created: number) => ({ id: r.id, fileName: r.file_name, total: r.total, created, status: r.status, campaignId: r.campaign_id, cohortId: r.cohort_id ?? null, createdAt: r.created_at, finishedAt: r.finished_at, cancelledAt: r.cancelled_at, mine: false });
 async function importsApi(ctx: InstCtx, desk: AgencyDesk, m: Member, method: string, parts: string[], body: Row): Promise<unknown> {
   const { db, q, actor } = ctx;
   const fail: DeskCtx['fail'] = ctx.fail;
