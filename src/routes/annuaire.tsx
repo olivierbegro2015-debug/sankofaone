@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BadgeCheck, Building2, Search } from 'lucide-react';
 import { listDirectory, type PublicBusiness } from '@/one/directory.functions';
 import { countryName } from '@/one/countries';
@@ -16,14 +16,18 @@ export const Route = createFileRoute('/annuaire')({
     { property: 'og:description', content: 'Les entreprises du guichet numérique Sankofa One, avec badge de vérification.' },
     { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary' },
   ] }),
+  // First page rendered by the server: visitors see the list at once, without a second round trip.
+  loader: async () => { try { return await listDirectory({ data: {} }); } catch { return null; } },
   component: Directory,
 });
 
 function Directory() {
   const [q, setQ] = useState(''); const [country, setCountry] = useState('');
-  const [list, setList] = useState<PublicBusiness[] | null>(null);
+  const initial = Route.useLoaderData();
+  const [list, setList] = useState<PublicBusiness[] | null>(initial);
   const [failed, setFailed] = useState(false);
-  useEffect(() => { const t = setTimeout(() => { listDirectory({ data: { q: q || undefined, country: country || undefined } }).then(l => { setFailed(false); setList(l); }).catch(() => { setFailed(true); setList([]); }); }, 250); return () => clearTimeout(t); }, [q, country]);
+  const first = useRef(initial !== null);
+  useEffect(() => { if (first.current) { first.current = false; return; } const t = setTimeout(() => { listDirectory({ data: { q: q || undefined, country: country || undefined } }).then(l => { setFailed(false); setList(l); }).catch(() => { setFailed(true); setList([]); }); }, 250); return () => clearTimeout(t); }, [q, country]);
   return <PublicShell>
     <C5Head eyebrow="Sankofa One" title={L('Annuaire des entreprises')} sub={L('Les entreprises qui ont choisi d’être visibles sur Sankofa One. Le badge signale une entreprise dont la preuve officielle a été contrôlée par Legalis Africa.')} />
     <section className="c5-panel"><div className="c5-form">
