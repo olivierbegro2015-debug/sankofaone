@@ -30,8 +30,8 @@ describe('Aujourd’hui, tu veux… in the official language', () => {
   });
   it('shows the three cards in the expected wording', () => {
     setAppLang('en'); expect(L('Aujourd’hui, tu veux…')).toBe('Today, you want to…');
-    setAppLang('pt'); expect(L('Je veux créer une activité')).toBe('Quero criar uma atividade');
-    setAppLang('es'); expect(L('Mon entreprise est déjà enregistrée')).toBe('Mi empresa ya está registrada');
+    setAppLang('pt'); expect(L('Je veux créer mon entreprise')).toBe('Quero criar a minha empresa');
+    setAppLang('es'); expect(L('Mon entreprise est déjà créée')).toBe('Mi empresa ya está creada');
     setAppLang('ar'); expect(L('Aujourd’hui, tu veux…')).toBe('اليوم، تريد…');
     setAppLang('fr'); expect(L('Aujourd’hui, tu veux…')).toBe('Aujourd’hui, tu veux…');
   });
