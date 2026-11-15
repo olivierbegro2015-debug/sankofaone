@@ -41,7 +41,7 @@ export async function sha256Hex(value: string): Promise<string> {
   return toHex(await crypto.subtle.digest('SHA-256', enc.encode(value)));
 }
 
-type SendResult = { sent: true } | { sent: false; code: string };
+type SendResult = { sent: true; id?: string | undefined } | { sent: false; code: string };
 
 export async function sendWhatsAppText(to: string, body: string): Promise<SendResult> {
   if (!waMode()) return { sent: false, code: 'NOT_CONFIGURED' };
@@ -54,7 +54,9 @@ export async function sendWhatsAppText(to: string, body: string): Promise<SendRe
       console.error(`WhatsApp send failed [${res.status}]`); // provider body may contain the recipient: not logged
       return { sent: false, code: waErrorCode(res.status, text) };
     }
-    return { sent: true };
+    let id: string | undefined;
+    try { const m = (JSON.parse(text) as { messages?: { id?: unknown }[] }).messages?.[0]?.id; id = typeof m === 'string' ? m.slice(0, 200) : undefined; } catch { /* identifiant absent */ }
+    return { sent: true, id };
   } catch {
     return { sent: false, code: 'NETWORK' };
   }
@@ -117,14 +119,20 @@ export async function sendWhatsAppTemplate(to: string, alertType: string, lang: 
   }
 }
 
-/** Inserts the technical log row once; returns false when this message id was already fully processed. */
+export const CLAIM_LEASE_MS = 60_000;
+/** Inserts the technical log row once and takes a short processing lease; returns false when this message id was
+ *  already fully processed or is being processed right now by another delivery (no double turn, no double reply). */
 async function claimEvent(db: Db, kind: 'message' | 'status' | 'error', externalId: string, eventType: string): Promise<boolean> {
-  const { error } = await db.from('whatsapp_events').insert({ kind, external_id: externalId.slice(0, 200), event_type: eventType.slice(0, 40) });
+  const ext = externalId.slice(0, 200);
+  const lease = new Date(Date.now() + CLAIM_LEASE_MS).toISOString();
+  const { error } = await db.from('whatsapp_events').insert({ kind, external_id: ext, event_type: eventType.slice(0, 40), claimed_until: lease });
   if (!error) return true;
   if (error.code !== '23505') throw new Error(`whatsapp log insert failed: ${error.code}`);
-  const { data, error: readError } = await db.from('whatsapp_events').select('processed_at').eq('kind', kind).eq('external_id', externalId.slice(0, 200)).maybeSingle();
-  if (readError) throw new Error(`whatsapp log read failed: ${readError.code}`);
-  return !data?.processed_at;
+  const { data, error: claimError } = await db.from('whatsapp_events').update({ claimed_until: lease })
+    .eq('kind', kind).eq('external_id', ext).is('processed_at', null)
+    .or(`claimed_until.is.null,claimed_until.lt.${new Date().toISOString()}`).select('id').maybeSingle();
+  if (claimError) throw new Error(`whatsapp log claim failed: ${claimError.code}`);
+  return Boolean(data);
 }
 
 async function finishEvent(db: Db, kind: string, externalId: string, outcome: string, errorCode: string | null = null) {
@@ -236,12 +244,15 @@ async function handleMessage(db: Db, m: IncomingMessage) {
     replies.push('Un conseiller Legalis Africa va te répondre ici, aux heures ouvrables. Écris MENU pour revenir à l’assistant.');
   }
   await saveContact(db, wa, patch);
-  // Marked processed before sending: a retry never re-applies the turn nor sends a duplicate reply.
-  await finishEvent(db, 'message', id, 'reply_pending');
   const body = replies.filter(Boolean).join('\n\n');
+  // The reply is stored in the outbox before the turn is marked processed: a retry never re-applies the turn,
+  // and a failed send is retried from the outbox instead of being lost.
+  const { queueReply, sendQueuedReply } = await import('./whatsappReplies.server');
+  if (body) await queueReply(db, id, wa, body);
+  await finishEvent(db, 'message', id, body ? 'reply_queued' : 'no_reply');
   if (!body) return;
-  const [sent] = await Promise.all([sendWhatsAppText(wa, body), markWhatsAppRead(id)]);
-  await finishEvent(db, 'message', id, sent.sent ? 'replied' : 'reply_not_sent', sent.sent ? null : sent.code).catch(() => {});
+  const [status] = await Promise.all([sendQueuedReply(db, id, sendWhatsAppText).catch(() => 'retry_later'), markWhatsAppRead(id)]);
+  await finishEvent(db, 'message', id, status === 'SENT' ? 'replied' : 'reply_not_sent', status === 'SENT' ? null : status).catch(() => {});
 }
 
 type WebhookPayload = { object?: unknown; entry?: { changes?: { field?: unknown; value?: { metadata?: { phone_number_id?: unknown }; messages?: IncomingMessage[]; statuses?: { id?: unknown; status?: unknown; errors?: { code?: unknown }[] }[]; errors?: { code?: unknown }[] } }[] }[] };
