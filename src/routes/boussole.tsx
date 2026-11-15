@@ -87,6 +87,7 @@ function BoussolePage() {
       case 'djeli': window.location.href = `/djeli?${q}`; break;
       case 'experts': window.location.href = `/annuaire?${q}`; break;
       case 'resume': if (signedIn) signedInNav('create', country); else { rememberSection('create'); window.location.href = loginHref(country, 'signin'); } break;
+      case 'tax': window.open(EDFE_URL, '_blank', 'noopener,noreferrer'); break;
       default: nav(o.target);
     }
   };
