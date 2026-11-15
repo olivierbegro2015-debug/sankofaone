@@ -19,7 +19,7 @@ export const Route = createFileRoute('/guichet-numerique')({
 });
 
 const FOR_PEOPLE = [
-  'Le dossier se fait sur le téléphone, en 5 minutes',
+  'Tu peux préparer ton dossier sur ton téléphone, facilement et rapidement.',
   'La pièce d’identité est lue automatiquement',
   'Les statuts et documents sont préparés pour toi',
   'Signature électronique et paiement Mobile Money',

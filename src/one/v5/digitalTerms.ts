@@ -18,7 +18,7 @@ addTranslations({
   'Pour les habitants': ['For residents', 'Para os habitantes', 'Para los habitantes', 'للسكان'],
   'Pour l’administration': ['For the administration', 'Para a administração', 'Para la administración', 'للإدارة'],
   'Comment ça marche': ['How it works', 'Como funciona', 'Cómo funciona', 'كيف يعمل'],
-  'Le dossier se fait sur le téléphone, en 5 minutes': ['The file is done on the phone, in 5 minutes', 'O processo faz-se no telemóvel, em 5 minutos', 'El expediente se hace en el teléfono, en 5 minutos', 'يُنجز الملف على الهاتف في 5 دقائق'],
+  'Tu peux préparer ton dossier sur ton téléphone, facilement et rapidement.': ['You can prepare your file on your phone, easily and quickly.', 'Podes preparar o teu processo no teu telemóvel, de forma fácil e rápida.', 'Puedes preparar tu expediente en tu teléfono, de forma fácil y rápida.', 'يمكنك تحضير ملفك على هاتفك بسهولة وبسرعة.'],
   'La pièce d’identité est lue automatiquement': ['The ID document is read automatically', 'O documento de identidade é lido automaticamente', 'El documento de identidad se lee automáticamente', 'تُقرأ وثيقة الهوية تلقائياً'],
   'Les statuts et documents sont préparés pour toi': ['Articles and documents are prepared for you', 'Os estatutos e documentos são preparados para ti', 'Los estatutos y documentos se preparan para ti', 'يُعدّ النظام الأساسي والوثائق من أجلك'],
   'Signature électronique et paiement Mobile Money': ['Electronic signature and Mobile Money payment', 'Assinatura eletrónica e pagamento Mobile Money', 'Firma electrónica y pago Mobile Money', 'توقيع إلكتروني ودفع عبر Mobile Money'],
