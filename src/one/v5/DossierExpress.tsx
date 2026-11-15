@@ -27,6 +27,10 @@ import { ENTREPRENANT_FORM, isPhoneNumber, personalPhoneRequired, type Qualifica
 import { documentsToSign } from '../signQueue';
 import { contactError, expressPieces, expressResumeStep, linkedDocument, PIECE_BADGE, submitBlockers, type PieceStatus } from './express';
 import { readFileBase64 } from '../fileBase64';
+import { trackUx } from '../funnelTrack';
+import { EXPRESS_STEP_EVENTS, frictionHigh } from '../recovery';
+import { COMPANY } from '../legal';
+import '../recoveryTerms';
 
 const STEPS = ['Mon projet', 'Moi', 'Mes papiers', 'Je vérifie'];
 const HEAD: [string, string][] = [
@@ -56,6 +60,9 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [rates, setRates] = useState<Rates | null>(null);
+  // F12 Recovery: aggregated step measure (one per journey) and an advisor offered on repeated blockers.
+  const [failedSaves, setFailedSaves] = useState(0);
+  useEffect(() => { const ev = EXPRESS_STEP_EVENTS[step]; if (ev && record?.status !== 'IN_REVIEW') trackUx(ev, { country: business.country }); }, [step]); // eslint-disable-line react-hooks/exhaustive-deps
   const currency = countryPack(business.country)?.currency ?? 'XOF';
   useEffect(() => { if (!FIXED_PEGS_PER_EUR[currency]) void getRates().then(setRates).catch(() => {}); }, [currency]);
 
@@ -70,7 +77,7 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
 
   async function run(task: () => Promise<void>) {
     setBusy(true); setError(''); setNotice('');
-    try { await task(); } catch (e) { setError(e instanceof Error ? e.message : L('Ça n’a pas marché. Réessaie.')); }
+    try { await task(); } catch (e) { setFailedSaves(n => n + 1); trackUx('ux_express_save_failed', { country: business.country }); setError(e instanceof Error ? e.message : L('Ça n’a pas marché. Réessaie.')); }
     finally { setBusy(false); }
   }
   const patch = (body: Record<string, unknown>) => request<RecordItem>(`/v2/businesses/${business.id}/formalizations/${record!.id}`, { method: 'PATCH', body: JSON.stringify(body) });
@@ -121,6 +128,8 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
 
   const vault = documents.filter(d => d.category !== 'Formalisation');
   const blockers = submitBlockers(record, business.legalForm, documents);
+  const blockedAtValidation = step === 3 && record?.status === 'DRAFT' && blockers.length > 0;
+  useEffect(() => { if (blockedAtValidation) trackUx('ux_express_submit_blocked', { country: business.country }); }, [blockedAtValidation]); // eslint-disable-line react-hooks/exhaustive-deps
   const domMonths = Number(str('domiciliationMonths') || 0);
   const extras: [string, number][] = ci ? [
     ...(domMonths > 0 ? [[`Domiciliation · ${domMonths} mois`, 25_000 * domMonths] as [string, number]] : []),
@@ -223,6 +232,7 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
       </form>}
 
       {error && <p className="one-r-error" role="alert">{error}</p>}
+      {frictionHigh({ failedSaves, blockedAtValidation }) && <p className="c5-express-help">{L('Tu bloques ? Un conseiller te répond sur WhatsApp.')} <a className="c5-link" href={COMPANY.whatsapp} target="_blank" rel="noopener noreferrer" onClick={() => trackUx('ux_support_requested', { country: business.country })}>{L('Parler à un conseiller')}</a></p>}
       {notice && <p className="c5-note ok" role="status"><Check size={15} /> {notice}</p>}
     </div>
   </section>;
