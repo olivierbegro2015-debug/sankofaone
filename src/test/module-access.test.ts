@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { activePlan, companyFormed, moduleAccess } from '../one/payments';
+import { activePlan, canBookExpert, companyFormed, moduleAccess } from '../one/payments';
 describe('accès aux modules', () => {
   it('bloque tant que l’entreprise n’est pas immatriculée, même abonné PME', () => {
     expect(companyFormed([{ kind: 'formalizations', status: 'DEPOSIT_REPORTED' }])).toBe(false);
@@ -19,5 +19,10 @@ describe('accès aux modules', () => {
     expect(activePlan([{ product: 'PME', status: 'PAID', created_at: '2026-10-10T00:00:00Z' }], now)).toBeNull();
     expect(activePlan([{ product: 'PME', status: 'PENDING', created_at: '2026-11-14T00:00:00Z' }], now)).toBeNull();
     expect(activePlan([{ product: 'TPE', status: 'PAID', created_at: '2026-11-01T00:00:00Z' }], now)).toBe('TPE');
+  });
+  it('le rendez-vous avec un expert est réservé aux abonnés TPE ou PME', () => {
+    expect(canBookExpert(null)).toBe(false);
+    expect(canBookExpert('TPE')).toBe(true);
+    expect(canBookExpert('PME')).toBe(true);
   });
 });
