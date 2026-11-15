@@ -33,7 +33,7 @@ describe('écrans du guichet', () => {
     expect(request).not.toHaveBeenCalled();
     fireEvent.click(screen.getAllByRole('checkbox')[0]!);
     fireEvent.click(screen.getByRole('button', { name: /Enregistrer le recensement/ }));
-    expect(await screen.findByText(/REC-CI-26000001/)).toBeInTheDocument();
+    expect((await screen.findAllByText(/REC-CI-26000001/)).length).toBeGreaterThan(0);
     const body = JSON.parse(request.mock.calls[0]![1].body);
     expect(body).toMatchObject({ usualName: 'Maman Awa', commune: 'Adjamé', sector: 'COMMERCE', infoGiven: true });
     expect(body.clientRequestId).toMatch(/^[0-9a-f]{32}$/);
@@ -60,8 +60,8 @@ describe('écrans du guichet', () => {
       charges: [{ id: 'ch1', type: 'SERVICE', label: 'Honoraires Sankofa One', payer: 'AGENCY', amount: 20_000, status: 'DUE', receiptReference: null, settlementReference: null, paidAt: null, tariffVersion: 1 }],
       can: { holder: false, supervise: false, review: true, pay: false, actions: [] }, events: [],
     };
-    request.mockImplementation((path: string, opts?: { method?: string; body?: string }) => {
-      if (path.endsWith('/review')) return Promise.resolve({ recordStatus: 'IN_REVIEW', fields: { companyName: 'AWA PAGNES SARLU' }, idDocumentId: null, automatic: [{ label: 'Pièce d’identité lisible', ok: true }], documents: [] });
+    request.mockImplementation((path?: string, opts?: { method?: string; body?: string }) => {
+      if (String(path).endsWith('/review')) return Promise.resolve({ recordStatus: 'IN_REVIEW', fields: { companyName: 'AWA PAGNES SARLU' }, idDocumentId: null, automatic: [{ label: 'Pièce d’identité lisible', ok: true }], documents: [] });
       if (opts?.method === 'POST') return Promise.resolve({ ...detail, status: 'PIECES_MANQUANTES', can: { ...detail.can, review: false } });
       return Promise.resolve(detail);
     });
