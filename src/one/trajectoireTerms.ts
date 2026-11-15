@@ -1,6 +1,22 @@
 // Translations for the F10 « Préparer le financement » screen (en, pt, es, ar).
 import { addTranslations } from './appI18n';
 addTranslations({
+  'Mes demandes de financement': ['My financing requests', 'Os meus pedidos de financiamento', 'Mis solicitudes de financiación', 'طلبات التمويل الخاصة بي'],
+  'partagée(s)': ['shared', 'partilhado(s)', 'compartida(s)', 'مُشارَكة'],
+  'ouverte(s) par le financeur': ['opened by the funder', 'aberto(s) pelo financiador', 'abierta(s) por el financiador', 'فتحها المموّل'],
+  'arrêtée(s)': ['stopped', 'parado(s)', 'detenida(s)', 'أُوقفت'],
+  'expirée(s)': ['expired', 'expirado(s)', 'caducada(s)', 'انتهت صلاحيتها'],
+  'Sankofa One sait seulement si ta demande a été partagée et ouverte. Il ne sait jamais si un crédit est accordé : seul le financeur te répond.': ['Sankofa One only knows whether your request was shared and opened. It never knows whether credit is granted: only the funder answers you.', 'O Sankofa One sabe apenas se o teu pedido foi partilhado e aberto. Nunca sabe se um crédito é concedido: só o financiador te responde.', 'Sankofa One solo sabe si tu solicitud fue compartida y abierta. Nunca sabe si se concede un crédito: solo el financiador te responde.', 'يعرف Sankofa One فقط إن تمت مشاركة طلبك وفتحه. لا يعرف أبداً إن مُنح ائتمان: المموّل وحده يجيبك.'],
+  'Envoyer ma demande de financement': ['Send my financing request', 'Enviar o meu pedido de financiamento', 'Enviar mi solicitud de financiación', 'إرسال طلب التمويل'],
+  'À qui ?': ['To whom?', 'A quem?', '¿A quién?', 'لمن؟'],
+  'Choisir': ['Choose', 'Escolher', 'Elegir', 'اختر'],
+  'Nom du financeur': ['Funder’s name', 'Nome do financiador', 'Nombre del financiador', 'اسم المموّل'],
+  'Ex. le nom de ta banque': ['E.g. your bank’s name', 'Ex. o nome do teu banco', 'Ej. el nombre de tu banco', 'مثلاً اسم مصرفك'],
+  'Banque': ['Bank', 'Banco', 'Banco', 'مصرف'],
+  'Microfinance': ['Microfinance', 'Microfinança', 'Microfinanzas', 'تمويل أصغر'],
+  'Fonds ou programme d’aide': ['Fund or aid programme', 'Fundo ou programa de apoio', 'Fondo o programa de ayuda', 'صندوق أو برنامج دعم'],
+  'Autre financeur': ['Other funder', 'Outro financiador', 'Otro financiador', 'مموّل آخر'],
+  'Choisis à qui tu envoies ta demande : banque, microfinance, fonds ou autre.': ['Choose who you send your request to: bank, microfinance, fund or other.', 'Escolhe a quem envias o pedido: banco, microfinança, fundo ou outro.', 'Elige a quién envías tu solicitud: banco, microfinanzas, fondo u otro.', 'اختر لمن ترسل طلبك: مصرف أو تمويل أصغر أو صندوق أو غير ذلك.'],
   'Préparer le financement': ['Prepare financing', 'Preparar o financiamento', 'Preparar la financiación', 'التحضير للتمويل'],
   'À démarrer': ['To start', 'A começar', 'Por empezar', 'للبدء'],
   'En construction': ['In progress', 'Em construção', 'En construcción', 'قيد الإعداد'],
