@@ -28,6 +28,11 @@ function query(table: string) {
       if (!rows.some(x => x['delivery_id'] === r['delivery_id'])) rows.push({ processed_at: null, attempts: 0, next_attempt_at: new Date(0).toISOString(), ...r });
       return { data: null, error: null };
     }
+    if (op === 'upsert' && table === 'whatsapp_reply_outbox') {
+      const r = payload as Row;
+      if (!rows.some(x => x.message_id === r.message_id)) rows.push({ status: 'PENDING', attempts: 0, next_attempt_at: new Date(0).toISOString(), created_at: new Date().toISOString(), ...r });
+      return { data: null, error: null };
+    }
     if (op === 'upsert') {
       const r = payload as Row;
       let found = rows.find(x => x.wa_id === r.wa_id);
@@ -49,6 +54,8 @@ function query(table: string) {
     lte: (k: string, v: string) => { filters.push(r => String(r[k] ?? '') <= v); return b; },
     is: (k: string, v: unknown) => { filters.push(r => (r[k] ?? null) === v); return b; },
     in: (k: string, v: unknown[]) => { filters.push(r => v.includes(r[k])); return b; },
+    // Only the lease form used by claimEvent: « col.is.null,col.lt.<iso> ».
+    or: (expr: string) => { const [, col, iso] = /^(\w+)\.is\.null,\w+\.lt\.(.+)$/.exec(expr) ?? []; filters.push(r => !col || r[col] == null || String(r[col]) < String(iso)); return b; },
     maybeSingle: () => { wantSingle = 'maybe'; return Promise.resolve(run()); },
     single: () => { wantSingle = 'one'; return Promise.resolve(run()); },
     then: (res: (v: unknown) => unknown, rej: (e: unknown) => unknown) => Promise.resolve(run()).then(res, rej),
