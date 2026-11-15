@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DESK_FEE, deskEntrepreneurError, deskReceiptError, deskRequestAllowed, deskStage, sameIdNumber } from '../one/agencyDesk';
+import { DESK_FEE, DESK_INVITE_DAYS, DESK_MAX_AGENTS, deskAgentState, deskEntrepreneurError, deskInviteError, deskReceiptError, deskRemovalError, deskRequestAllowed, deskStage, sameIdNumber } from '../one/agencyDesk';
 
 const mine = new Set(['b1']);
 const ok = (method: string, path: string) => deskRequestAllowed(method, path.split('/').filter(Boolean), mine);
