@@ -1588,7 +1588,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
           if (!canBookExpert(activePlan(pays))) fail(402, 'SUBSCRIPTION_REQUIRED', 'Abonne-toi (TPE 5 000 FCFA ou PME 15 000 FCFA) pour demander un rendez-vous avec un expert.');
         }
         const o = object(body);
-        const req = { profession: String(o.profession ?? ''), topic: String(o.topic ?? ''), mode: String(o.mode ?? ''), slots: Array.isArray(o.slots) ? o.slots.map(String) : [] as string[] };
+        const req = { profession: String(o.profession ?? ''), topic: String(o.topic ?? ''), mode: String(o.mode ?? ''), slots: Array.isArray(o.slots) ? (o.slots as unknown[]).map(String) : [] };
         const err = appointmentError(req, Date.now());
         if (err) fail(400, 'INVALID_INPUT', err);
         const slots = req.slots.map(s => new Date(s).toISOString());
