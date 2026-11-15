@@ -153,13 +153,9 @@ export async function expireSubmissions(db: Db): Promise<{ expired: number }> {
 export async function submissionCounts(db: Db, clientIds: string[]): Promise<Record<string, Record<string, number>>> {
   if (!clientIds.length) return {};
   const since = new Date(Date.now() - 30 * 864e5).toISOString();
-  // Exact counts in the database: no row cap that would silently undercount busy applications.
-  const statuses = Object.keys(SUBMISSION_STATUS_LABELS) as SubmissionStatus[];
+  // Exact counts grouped in the database: no row cap that would silently undercount busy applications.
+  const rows = await all(db.rpc('api_submission_counts', { _clients: clientIds, _since: since }));
   const out: Record<string, Record<string, number>> = {};
-  await Promise.all(clientIds.flatMap(id => statuses.map(async st => {
-    const { count, error } = await db.from('api_submissions').select('id', { count: 'exact', head: true }).eq('client_id', id).eq('status', st).gt('created_at', since);
-    if (error) throw new Error(error.message);
-    if (count) (out[id] ??= {})[st] = count;
-  })));
+  for (const r of rows) (out[r.client_id] ??= {})[r.status] = Number(r.n);
   return out;
 }
