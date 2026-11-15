@@ -6,7 +6,7 @@ import { FINANCE_RECIPIENT_KINDS, passportState, type FinanceRecipientKind } fro
 export const FINANCING_REQUESTS_VERSION = 'FIN-REQ-2026-11-15.1';
 export const FINANCING_REQUESTS_NOTICE = 'Sankofa One sait seulement si ta demande a été partagée et ouverte. Il ne sait jamais si un crédit est accordé : seul le financeur te répond.';
 
-export type FinancingShare = { recipientKind: string | null; expiresAt: string; revokedAt: string | null; viewCount: number; country?: string };
+export type FinancingShare = { recipientKind?: string | null; expiresAt: string; revokedAt: string | null; viewCount: number; country?: string };
 export interface FinancingRequestStats { shared: number; active: number; opened: number; stopped: number; expired: number; byKind: { kind: FinanceRecipientKind; count: number }[] }
 
 export function financingRequestStats(rows: FinancingShare[], now = new Date()): FinancingRequestStats {
