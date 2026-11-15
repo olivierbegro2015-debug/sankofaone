@@ -832,6 +832,56 @@ export type Database = {
         }
         Relationships: []
       }
+      business_passports: {
+        Row: {
+          business_id: string
+          created_at: string
+          created_by: string
+          expires_at: string
+          id: string
+          last_view_at: string | null
+          recipient: string
+          revoked_at: string | null
+          sections: string[]
+          token_hash: string
+          view_count: number
+        }
+        Insert: {
+          business_id: string
+          created_at?: string
+          created_by: string
+          expires_at: string
+          id?: string
+          last_view_at?: string | null
+          recipient: string
+          revoked_at?: string | null
+          sections: string[]
+          token_hash: string
+          view_count?: number
+        }
+        Update: {
+          business_id?: string
+          created_at?: string
+          created_by?: string
+          expires_at?: string
+          id?: string
+          last_view_at?: string | null
+          recipient?: string
+          revoked_at?: string | null
+          sections?: string[]
+          token_hash?: string
+          view_count?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "business_passports_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       business_products: {
         Row: {
           active: boolean
