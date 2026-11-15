@@ -802,5 +802,5 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] LOT 2 — cohorte pilote et mesure de conversion : attend des visiteurs réels après publication
 - [x] LOT 3 — COLLECTIF équipes et groupes de bénéficiaires (organisation, agents, recensement, import, filtres, tableau de bord, export, mode test)
 - [x] LOT 3 — F10 préparer le financement : liste en 6 parties, niveau, plan 30/60/90 jours, partage révocable avec la banque
-- [ ] F10 — compter les demandes de financement partagées avec les banques (demandé le 15 nov. 21 h 58)
+- [x] F10 — compter les demandes de financement partagées avec les banques (client + back-office)
 - [ ] COLLECTIF — définir l'aide aux bénéficiaires (demandé le 15 nov. 21 h 58)
