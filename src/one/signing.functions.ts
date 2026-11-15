@@ -92,7 +92,7 @@ export const submitSeriesSignature = createServerFn({ method: 'POST' })
     // signature in between wins (no revival of a cancelled request).
     const { data: moved, error: moveErr } = await s.db.from('signature_requests').update({ current_document_id: signed.id, status: remaining ? 'PENDING' : 'COMPLETED', updated_at: new Date().toISOString() }).eq('id', s.req.id).eq('status', 'PENDING').eq('current_document_id', s.req.current_document_id).select('id');
     if (moveErr || !moved?.length) {
-      await s.db.from('signature_signers').update({ status: 'WAITING', signed_at: null, signed_document_id: null }).eq('id', s.signer.id).eq('signed_document_id', signed.id);
+      await s.db.from('signature_signers').update({ status: 'WAITING', signed_at: null, signed_document_id: null, claimed_at: null }).eq('id', s.signer.id).eq('signed_document_id', signed.id);
       throw new Error('Cette demande de signature a changé (annulée ou déjà signée). Actualise la page.');
     }
     // Preuve chaînée + alerte aux dirigeants.
