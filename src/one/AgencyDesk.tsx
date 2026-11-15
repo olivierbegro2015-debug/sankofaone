@@ -172,7 +172,7 @@ function DossierDetail({ item, fee, lang, onBack, onChanged }: { item: Dossier; 
 
     <Payment item={item} fee={fee} canAct={canAct} onDone={refresh} />
 
-    {canAct && item.paidAt && !ws && <p role="status"><LoaderCircle className="animate-spin" size={18} /> {L('Chargement du dossier…')}</p>}
+    {canAct && !ws && !error && <p role="status"><LoaderCircle className="animate-spin" size={18} /> {L('Chargement du dossier…')}</p>}
     {canAct && ws && (!record || record.status === 'DRAFT') && <section style={{ display: 'grid', gap: 12 }}>
       <p className="gd-note">{L('Tu remplis le dossier de')} {item.firstName} {item.lastName}. {L('Prends sa pièce d’identité en photo et coche la confirmation à la fin.')}</p>
       <DossierExpress key={record?.id ?? 'new'} business={ws.business} record={record} documents={ws.documents} lang={lang} contactDefault={item.phone ?? ''} onRefresh={refresh} onCreated={() => void refresh()} />
