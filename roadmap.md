@@ -1,15 +1,15 @@
 ## 15 novembre (soir) — Guichet numérique V6.1 (cahier GUDE-PME, aussi pour les autres pays)
 Étape 1 (P0) :
-- [ ] Organisation (régions, sites, campagnes) et 9 rôles avec périmètres vérifiés côté serveur
-- [ ] « + Recenser un entrepreneur » en 3 écrans, sans RCCM ni paiement, accusé avec référence unique
-- [ ] Orientation automatique (5 situations, formes conseillées)
-- [ ] Suivi en 16 étapes avec journal non modifiable
-- [ ] Contrôle juridique par un agent GUDE (pas celui qui a préparé)
-- [ ] Doublons signalés sans fusion
-- [ ] Recherche, filtres, pages et export sur tous les dossiers autorisés
-- [ ] Attribution et réattribution
-- [ ] Frais selon la convention (4 modes, proposés par le GUDE, validés par Olivier), sans double paiement
-- [ ] Tableau de bord national
+- [x] Organisation (régions, sites, campagnes) et 9 rôles avec périmètres vérifiés côté serveur
+- [x] « + Recenser un entrepreneur » en 3 écrans, sans RCCM ni paiement, accusé avec référence unique
+- [x] Orientation automatique (5 situations, formes conseillées)
+- [x] Suivi en 16 étapes avec journal non modifiable
+- [x] Contrôle juridique par un agent GUDE (pas celui qui a préparé)
+- [x] Doublons signalés sans fusion
+- [x] Recherche, filtres, pages et export sur tous les dossiers autorisés
+- [x] Attribution et réattribution
+- [x] Frais selon la convention (4 modes, proposés par le GUDE, validés par Olivier), sans double paiement
+- [x] Tableau de bord national
 Étape 2 (P1) :
 - [ ] Import CSV/Excel par lots avec aperçu et annulation
 - [ ] Mode agent hors connexion (brouillons chiffrés, aucune double création)
