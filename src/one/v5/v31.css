@@ -303,3 +303,16 @@
 .c5-passkey-list li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--c5-line); border-radius: 12px; }
 .c5-passkey-list small { display: block; color: var(--muted-foreground); font-size: .8rem; }
 .c5-passkey-list .c5-link-inline { display: inline-flex; align-items: center; gap: 4px; }
+
+/* Passeport entreprise partageable */
+.c5-passport-share { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--c5-line); display: grid; gap: 12px; }
+.c5-passport-head { display: flex; justify-content: space-between; align-items: center; }
+.c5-icon-btn { border: 0; background: transparent; color: var(--c5-muted, currentColor); cursor: pointer; padding: 4px; border-radius: 8px; }
+.c5-passport-parts { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; }
+.c5-passport-parts legend { font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+.c5-passport-link { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.c5-passport-link input { flex: 1 1 220px; min-width: 0; font-size: 13px; padding: 8px 10px; border: 1px solid var(--c5-line); border-radius: 10px; background: var(--c5-card, transparent); color: inherit; }
+.c5-passport-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.c5-passport-list li { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--c5-line); }
+.c5-passport-list li span { display: grid; gap: 2px; }
+.c5-passport-list small { color: var(--c5-muted, inherit); font-size: 12px; }

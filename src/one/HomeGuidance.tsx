@@ -1,4 +1,5 @@
 // Client home: justified next action, activity status and trust passport (rules in guidance.ts).
+import { PassportShare } from './PassportShare';
 import { ArrowRight, BadgeCheck, Lightbulb } from 'lucide-react';
 import { L } from './appI18n';
 import type { Business, DocumentItem, RecordItem } from './types';
@@ -21,10 +22,11 @@ export function NextActionPanel({ records, documents, onOpen }: { records: Recor
   </section>;
 }
 
-export function TrustPassport({ records, documents }: { records: RecordItem[]; documents: DocumentItem[] }) {
+export function TrustPassport({ records, documents, shareFor }: { records: RecordItem[]; documents: DocumentItem[]; shareFor?: string }) {
   const items = trustPassport(records, documents);
   return <section className="c5-panel c5-trust" aria-label={L('Passeport de confiance')}>
     <div className="c5-panel-head"><div><p className="c5-eyebrow"><BadgeCheck size={13} /> {L('Passeport de confiance')}</p><h2 className="c5-panel-title">{L('Ce qui est prouvé sur ton activité')}</h2></div></div>
     <ul className="c5-trust-list">{items.map(i => <li key={i.id} className={`lvl-${i.level.toLowerCase()}`}><span>{L(i.label)}</span><span className="c5-trust-level">{L(TRUST_LABEL[i.level])}</span></li>)}</ul>
+    {shareFor && <PassportShare businessId={shareFor} />}
   </section>;
 }
