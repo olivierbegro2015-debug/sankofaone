@@ -4,17 +4,15 @@
 import { ApiRequestError } from '../api';
 import { L } from '../appI18n';
 import '../v5/digitalTerms';
-import { FLOW, flowActionAllowed, isLate, type FlowAction, type FlowStatus } from './flow';
+import { FLOW, flowLabel, flowActionAllowed, isLate, type FlowAction, type FlowStatus } from './flow';
 import { deskActions, deskCan, ROLE_LABELS, type InstitutionRole } from './roles';
-import { orientationFor, proposeSituation, PATH_LABELS, type OrientationPath, type Situation } from './census';
+import { orientationFor, proposeSituation, PATH_LABELS, SECTORS, type OrientationPath, type Situation } from './census';
 import { followupPlan, riskAlerts } from './followup';
 import { deskIndicators, indicatorRows, type StatRow } from './stats';
 import { chargesFor, defaultTariff, tariffTotals } from './tariff';
 import { AID_STATE_LABEL, AID_VERSION, aidCoverage, applyAid, conditionCheck, type AidAction, type AidPolicy } from './aid';
 import type { AidView, SharingAgreement, SharingList, SharingView } from './types';
 import { LEVEL_LABEL, NEVER_SHARED, PURPOSE_LABEL, RECIPIENT_KIND_LABEL, SHARE_FIELD_LABEL, STATE_LABEL, agreementState, aggregateTable, consentText, individualTable, type AgreementStatus, type Level, type Purpose, type RecipientKind, type ShareField } from './sharing';
-import { SECTORS } from './census';
-import { flowLabel } from './flow';
 
 const DEMO_AID: AidPolicy = { mode: 'PERCENT', percent: 50, places: 200, budget: 2_000_000, funder: 'Programme d’appui (exemple)', conditions: ['TERRITORY', 'NOT_REGISTERED', 'SMALL_REVENUE'], revenueCap: 10_000_000 };
 const DEMO_AID_USED = { places: 3, budget: 30_000 };
