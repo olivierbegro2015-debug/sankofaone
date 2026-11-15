@@ -49,3 +49,15 @@ describe('PASSPORT PLUS (F03)', () => {
     expect(canonicalJson({ b: 1, a: [2, { d: 3, c: 4 }] })).toBe('{"a":[2,{"c":4,"d":3}],"b":1}');
   });
 });
+
+describe('PASSPORT PLUS export (F03-06)', () => {
+  it('produces a PDF with the passport and a manifest page', async () => {
+    const { passportPdf } = await import('@/one/passportPdf.server');
+    const { PDFDocument } = await import('pdf-lib');
+    const v = buildPassport(biz, [rec({ status: 'OFFICIAL_PROOF_RECORDED', data: { officialReference: 'CI-ABJ-2026-B-1', officialDate: '2026-02-01' } })], [], ['company', 'official', 'history', 'documents'], { now });
+    const bytes = await passportPdf({ recipient: 'Ma banque', reason: 'CLIENT', expiresAt: '2026-12-15T00:00:00Z', passport: v, fingerprint: 'a'.repeat(64) }, now);
+    const pdf = await PDFDocument.load(bytes);
+    expect(pdf.getPageCount()).toBe(2);
+    expect(pdf.getTitle()).toBe('Passeport entreprise - Boutique Awa');
+  });
+});
