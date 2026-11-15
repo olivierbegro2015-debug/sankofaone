@@ -488,7 +488,7 @@ export async function businessRoutes(ctx: EngineContext, method: string, parts: 
   if (a === 'passports' && !b2 && method === 'POST') {
     // Passeport entreprise : seul le dirigeant le partage, pour une personne, des parties et une durée choisies.
     owner(business);
-    const { passportError } = await import('./businessPassport');
+    const { passportError, passportReason } = await import('./businessPassport');
     const input = object(body);
     const err = passportError(input); if (err) fail(400, 'INVALID_INPUT', err);
     const active = await q(db.from('business_passports').select('id').eq('business_id', bid).is('revoked_at', null).gt('expires_at', now()).limit(21)) as Row[];
@@ -496,13 +496,19 @@ export async function businessRoutes(ctx: EngineContext, method: string, parts: 
     const token = hex(crypto.getRandomValues(new Uint8Array(32)).buffer);
     const id = crypto.randomUUID();
     const expiresAt = new Date(Date.now() + Number(input.days) * 86400000).toISOString();
-    await q(db.from('business_passports').insert({ id, business_id: bid, recipient: String(input.recipient).trim(), sections: (input.sections as string[]).map(String), token_hash: await sha(token), expires_at: expiresAt, created_by: actor.id, purpose: input.purpose === 'FINANCING' ? 'FINANCING' : 'GENERAL', recipient_kind: input.purpose === 'FINANCING' ? String(input.recipientKind) : null }));
+    await q(db.from('business_passports').insert({ id, business_id: bid, recipient: String(input.recipient).trim(), sections: (input.sections as string[]).map(String), token_hash: await sha(token), expires_at: expiresAt, created_by: actor.id, purpose: input.purpose === 'FINANCING' ? 'FINANCING' : 'GENERAL', recipient_kind: input.purpose === 'FINANCING' ? String(input.recipientKind) : null, reason: passportReason(input) }));
     await audit(bid, input.purpose === 'FINANCING' ? 'FINANCING_REQUEST_SHARED' : 'PASSPORT_SHARED', id);
     return { id, token, expiresAt };
   }
   if (a === 'passports' && !b2 && method === 'GET') {
-    const rows = await q(db.from('business_passports').select('id, recipient, sections, expires_at, revoked_at, view_count, last_view_at, created_at, purpose, recipient_kind').eq('business_id', bid).order('created_at', { ascending: false }).limit(50)) as Row[];
-    return rows.map(r => ({ id: r.id, recipient: r.recipient, sections: r.sections, expiresAt: r.expires_at, revokedAt: r.revoked_at, viewCount: r.view_count, lastViewAt: r.last_view_at, createdAt: r.created_at, purpose: r.purpose ?? 'GENERAL', recipientKind: r.recipient_kind ?? null }));
+    const rows = await q(db.from('business_passports').select('id, recipient, sections, expires_at, revoked_at, view_count, last_view_at, created_at, purpose, recipient_kind, reason').eq('business_id', bid).order('created_at', { ascending: false }).limit(50)) as Row[];
+    // Access journal (F03-05): time and kind of each view or download, newest first, never who or from where.
+    const ev = rows.length ? await q(db.from('business_passport_events').select('passport_id, event, created_at').in('passport_id', rows.map(r => r.id)).order('seq', { ascending: false }).limit(1000)) as Row[] : [];
+    return rows.map(r => {
+      const mine = ev.filter(e => e.passport_id === r.id);
+      return { id: r.id, recipient: r.recipient, sections: r.sections, expiresAt: r.expires_at, revokedAt: r.revoked_at, viewCount: r.view_count, lastViewAt: r.last_view_at, createdAt: r.created_at, purpose: r.purpose ?? 'GENERAL', recipientKind: r.recipient_kind ?? null, reason: r.reason ?? null,
+        downloads: mine.filter(e => e.event === 'DOWNLOAD').length, events: mine.slice(0, 20).map(e => ({ event: e.event, at: e.created_at })) };
+    });
   }
   if (a === 'passports' && b2 && c === 'revoke' && method === 'POST') {
     owner(business);
