@@ -20,7 +20,7 @@ import './agencyDesk.css';
 import { readFileBase64 } from './fileBase64';
 
 type Desk = { applicationId: string; organization: string; country: string; profession: string; role: DeskRole; name: string };
-type Dossier = {
+export type Dossier = {
   id: string; businessId: string; businessName: string; legalForm: string; city: string; activity: string; firstName: string; lastName: string; phone: string | null;
   agentName: string; mine: boolean; recordId: string | null; recordStatus: string | null; stage: DeskStage;
   paidAmount: number | null; paidAt: string | null; receiptReference: string | null; signedScanDocumentId: string | null; signedScanAt: string | null;
@@ -214,7 +214,7 @@ function Payment({ item, fee, canAct, onDone }: { item: Dossier; fee: number; ca
   </form>;
 }
 
-function PaperSignature({ item, docs, onDone }: { item: Dossier; docs: DocumentItem[]; onDone: () => Promise<void> }) {
+export function PaperSignature({ item, docs, onDone }: { item: Dossier; docs: DocumentItem[]; onDone: () => Promise<void> }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   async function upload(file?: File) {
@@ -238,7 +238,7 @@ function PaperSignature({ item, docs, onDone }: { item: Dossier; docs: DocumentI
   </section>;
 }
 
-function Handover({ item, docs, canAct }: { item: Dossier; docs: DocumentItem[]; canAct: boolean }) {
+export function Handover({ item, docs, canAct }: { item: Dossier; docs: DocumentItem[]; canAct: boolean }) {
   const [link, setLink] = useState<{ url: string; expiresAt: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
