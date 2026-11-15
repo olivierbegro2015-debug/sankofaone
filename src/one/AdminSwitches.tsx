@@ -12,13 +12,13 @@ export function AdminSwitches() {
   const [error, setError] = useState('');
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState('');
-  const load = useCallback(() => { request<{ switches: Switch[]; events: Event[] }>('/v2/admin/switches', { fresh: true } as never).then(r => { setError(''); setData(r); }).catch(e => setError(e instanceof Error ? e.message : L('Chargement impossible.'))); }, []);
+  const load = useCallback(() => { request<{ switches: Switch[]; events: Event[] }>('/v2/admin/switches', { fresh: true }).then(r => { setError(''); setData(r); }).catch(e => setError(e instanceof Error ? e.message : L('Chargement impossible.'))); }, []);
   useEffect(load, [load]);
   async function flip(s: Switch) {
     const note = (notes[s.key] ?? '').trim();
     if (!note) { setError(L('Indique la raison du changement.')); return; }
     setBusy(s.key); setError('');
-    try { await request(`/v2/admin/switches/${s.key}`, { method: 'POST', body: JSON.stringify({ enabled: !s.enabled, note }) } as never); setNotes(n => ({ ...n, [s.key]: '' })); load(); }
+    try { await request(`/v2/admin/switches/${s.key}`, { method: 'POST', body: JSON.stringify({ enabled: !s.enabled, note }) }); setNotes(n => ({ ...n, [s.key]: '' })); load(); }
     catch (e) { setError(e instanceof Error ? e.message : L('Changement impossible.')); }
     finally { setBusy(''); }
   }

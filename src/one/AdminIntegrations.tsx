@@ -10,6 +10,7 @@ import { API_BASE_PATH, API_FAMILIES, API_SCOPES, scopeLabel } from './apiAccess
 import { Button } from '@/components/ui/button';
 import { AdminApiRequests, AdminETribCom } from './AdminETribCom';
 import { AdminTaxProfiles } from './v52/TaxProfileCard';
+import { AdminSwitches } from './AdminSwitches';
 import { OUTBOUND } from './outbound';
 import { CountrySearchSelect } from './CountrySearchSelect';
 
@@ -119,6 +120,7 @@ export function AdminIntegrations() {
     </section>
     <AdminApiRequests />
     <AdminETribCom />
+    <AdminSwitches />
     <AdminTaxProfiles />
   </>;
 }
