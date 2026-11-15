@@ -4,6 +4,7 @@ export const PROFESSION_LABELS: Record<string, string> = {
   expert_comptable: 'Expert-comptable', cabinet_gestion: 'Cabinet de gestion agréé', marketplace: 'Marketplace', courtier_assurance: 'Courtier en assurance',
   banque: 'Banque', agence_voyage: 'Agence de voyages',
   fenacci: 'FENACCI — Fédération nationale des acteurs du commerce de Côte d’Ivoire', ucci: 'UCCI — Union des commerçants de Côte d’Ivoire',
+  gude_pme: 'GUDE-PME — Guichet unique de développement des PME de Côte d’Ivoire',
 };
 /** Ce que l'équipe vérifie avant d'ouvrir l'accès (affiché au candidat). */
 export const REGISTRATION_HINT: Record<string, string> = {
@@ -11,10 +12,12 @@ export const REGISTRATION_HINT: Record<string, string> = {
   agence_voyage: 'Numéro de licence d’agence de voyages ou RCCM',
   fenacci: 'Référence du mandat ou de l’attestation de la FENACCI',
   ucci: 'Référence du mandat ou de l’attestation de l’UCCI',
+  gude_pme: 'Référence de l’acte de désignation du représentant du GUDE-PME',
 };
 
 /** Organisations ivoiriennes : leur accès partenaire vaut pour la Côte d'Ivoire seulement. */
-export const CI_ONLY_PROFESSIONS = ['fenacci', 'ucci'];
+export const CI_ONLY_PROFESSIONS = ['fenacci', 'ucci', 'gude_pme'];
+export const CI_ONLY_MESSAGE = 'La FENACCI, l’UCCI et le GUDE-PME exercent en Côte d’Ivoire : choisis la Côte d’Ivoire.';
 
 /** Partner journey shown on /partenaires — separate from the Sankofa One client journey. */
 export const PARTNER_STEPS = ['Mon compte', 'Ma profession', 'Mon cabinet', 'Envoi', 'Vérification'] as const;
@@ -30,7 +33,7 @@ export function partnerDraftErrors(d: PartnerDraft, step: 'profession' | 'cabine
   if (d.registrationNumber.trim().length < 2) e.push('Indique ton numéro d’inscription à l’ordre, d’agrément ou d’immatriculation.');
   if (d.phone.replace(/[^\d]/g, '').length < 6) e.push('Indique un numéro de téléphone joignable.');
   if (!/^[A-Z]{2}$/.test(d.country)) e.push('Choisis ton pays d’exercice.');
-  else if (CI_ONLY_PROFESSIONS.includes(d.profession) && d.country !== 'CI') e.push('La FENACCI et l’UCCI exercent en Côte d’Ivoire : choisis la Côte d’Ivoire.');
+  else if (CI_ONLY_PROFESSIONS.includes(d.profession) && d.country !== 'CI') e.push(CI_ONLY_MESSAGE);
   if (step === 'envoi' && !certified) e.push('Confirme l’exactitude de tes informations et accepte leur vérification.');
   return e;
 }
