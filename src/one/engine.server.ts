@@ -1507,6 +1507,12 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       if (!b2 && method === 'GET') return (await q(db.from('expert_appointments').select('*').eq('business_id', bid).order('created_at', { ascending: false }).limit(50)) as Row[]).map(toAppt);
       if (!b2 && method === 'POST') {
         owner(business);
+        const { data: staffBook } = await db.rpc('has_role', { _user_id: actor.id, _role: 'admin' });
+        if (!staffBook) { // équipe Legalis Africa : accès sans abonnement
+          const { activePlan, canBookExpert } = await import('./payments');
+          const pays = await q(db.from('payments').select('product,status,created_at').in('product', ['TPE', 'PME']).eq('status', 'PAID').eq('business_id', bid)) as { product: string; status: string; created_at: string }[];
+          if (!canBookExpert(activePlan(pays))) fail(402, 'SUBSCRIPTION_REQUIRED', 'Abonne-toi (TPE 5 000 FCFA ou PME 15 000 FCFA) pour demander un rendez-vous avec un expert.');
+        }
         const o = object(body);
         const req = { profession: String(o.profession ?? ''), topic: String(o.topic ?? ''), mode: String(o.mode ?? ''), slots: Array.isArray(o.slots) ? o.slots.map(String) : [] };
         const err = appointmentError(req, Date.now());

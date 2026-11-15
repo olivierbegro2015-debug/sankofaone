@@ -5,13 +5,14 @@ import { APPOINTMENT_MODES, APPOINTMENT_PROFESSIONS, APPOINTMENT_STATUS } from '
 import { PROFESSION_LABELS } from './PartnerView';
 import { Button } from '@/components/ui/button';
 import { PayBookingButton } from './Marketplace';
+import { LockKeyhole } from 'lucide-react';
 
 export type Appointment = { id: string; businessName: string | null; businessCity: string | null; profession: string; topic: string; mode: keyof typeof APPOINTMENT_MODES; slots: string[]; status: keyof typeof APPOINTMENT_STATUS; scheduledAt: string | null; fee: number | null; bookingFee: number | null; bookingPaidAt: string | null; partnerNote: string | null };
 const when = (iso: string) => new Date(iso).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const fcfa = (n: number) => `${n.toLocaleString('fr-FR')} FCFA`;
 
 /** Côté client : demander et suivre un rendez-vous avec un expert partenaire. */
-export function ExpertAppointments({ businessId, isOwner }: { businessId: string; isOwner: boolean }) {
+export function ExpertAppointments({ businessId, isOwner, subscribed = true, onSubscribe }: { businessId: string; isOwner: boolean; subscribed?: boolean; onSubscribe?: () => void }) {
   const [items, setItems] = useState<Appointment[] | null>(null);
   const [form, setForm] = useState({ profession: 'avocat', mode: 'visio', topic: '', slots: ['', '', ''] });
   const [busy, setBusy] = useState(false);
@@ -39,7 +40,7 @@ export function ExpertAppointments({ businessId, isOwner }: { businessId: string
       {a.partnerNote && <p><small>Message de l’expert : {a.partnerNote}</small></p>}
       {isOwner && (a.status === 'REQUESTED' || a.status === 'CONFIRMED') && <Button size="sm" variant="outline" onClick={() => void cancel(a.id)}><XCircle size={14} />Annuler</Button>}
     </li>)}</ul>}
-    {isOwner ? <form className="pv-form" onSubmit={submit}>
+    {isOwner && !subscribed ? <div className="c5-lock" aria-label="Abonnement requis"><LockKeyhole size={20} /><p className="c5-note">Abonne-toi pour demander un rendez-vous avec un expert : TPE 5 000 FCFA / mois ou PME 15 000 FCFA / mois.</p>{onSubscribe && <button className="c5-btn" onClick={onSubscribe}>Voir les abonnements →</button>}</div> : isOwner ? <form className="pv-form" onSubmit={submit}>
       <label>Type d’expert<select value={form.profession} onChange={e => setForm({ ...form, profession: e.target.value })}>{APPOINTMENT_PROFESSIONS.map(p => <option key={p} value={p}>{PROFESSION_LABELS[p]}</option>)}</select></label>
       <label>Format<select value={form.mode} onChange={e => setForm({ ...form, mode: e.target.value })}>{Object.entries(APPOINTMENT_MODES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
       <label>Ton besoin<textarea required minLength={5} maxLength={1000} rows={3} value={form.topic} onChange={e => setForm({ ...form, topic: e.target.value })} placeholder="Ex. relire mon bail commercial avant signature" /></label>
