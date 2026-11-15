@@ -1,32 +1,34 @@
 import { AdminDashboard } from './AdminDashboard';
 import './adminDashboard.css';
 import { L, appLocale } from './appI18n';
-import { Fragment, useCallback, useEffect, useState } from 'react';
+import { Fragment, Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { Activity, Landmark, ArrowRight, BadgeCheck, BarChart3, Bot, Building2, Check, ChevronUp, CircleCheck, ClipboardList, FileCheck2, FileStack, FileText, Filter, Globe2, Grid3x3, Handshake, Inbox, LoaderCircle, MessageCircle, Mic, Plug, Radar, RefreshCw, RotateCcw, ScanSearch, Search, Settings2, ShieldCheck, Sparkles, TriangleAlert, Users, type LucideIcon } from 'lucide-react';
 import { request } from './api';
 import { KIND_LABELS, STATUS_LABELS, type AdminOverview, type AdminReviewItem } from './types';
 import './records.css';
 import { StaffFormalization } from './StaffFormalization';
-import { AdminPartners } from './AdminPartners';
-import { AdminStateDesks } from './AdminStateDesks';
-import { AdminAgencyDesks } from './AdminAgencyDesks';
-import { AuthChannelAdmin } from './WhatsAppSecurity';
-import { AdminIntegrations } from './AdminIntegrations';
-import { AdminWhatsApp } from './AdminWhatsApp';
-import { AdminSupervision } from './AdminSupervision';
 import { AdminFormalizationDocs } from './AdminFormalizationDocs';
-import { AdminNativeVoices } from './AdminNativeVoices';
-import { AdminLegalWatch } from './AdminLegalWatch';
 import { AdminAutomation, type AutomationData } from './AdminAutomation';
 import { C5Head, CountryFlag } from './v5/Shell';
 import { dossierReference } from './v5/track';
 import { BUCKET_LABEL, BUCKET_ORDER, classify, operatorChecklist, priority, type QueueBucket, type QueueCounters } from './operatorQueue';
 import { PageNav } from './AdminFormalizationDocs';
 import { CountrySearchSelect } from './CountrySearchSelect';
-import { AdminFunnel } from './AdminFunnel';
-import { AdminMatrix } from './AdminMatrix';
 import { ALL_CAPABILITIES } from './countryCapability';
 import { countryName } from './countries';
+
+// Secondary tabs are loaded only when opened: the back office opens faster.
+const AdminPartners = lazy(() => import('./AdminPartners').then(m => ({ default: m.AdminPartners })));
+const AdminStateDesks = lazy(() => import('./AdminStateDesks').then(m => ({ default: m.AdminStateDesks })));
+const AdminAgencyDesks = lazy(() => import('./AdminAgencyDesks').then(m => ({ default: m.AdminAgencyDesks })));
+const AuthChannelAdmin = lazy(() => import('./WhatsAppSecurity').then(m => ({ default: m.AuthChannelAdmin })));
+const AdminIntegrations = lazy(() => import('./AdminIntegrations').then(m => ({ default: m.AdminIntegrations })));
+const AdminWhatsApp = lazy(() => import('./AdminWhatsApp').then(m => ({ default: m.AdminWhatsApp })));
+const AdminSupervision = lazy(() => import('./AdminSupervision').then(m => ({ default: m.AdminSupervision })));
+const AdminNativeVoices = lazy(() => import('./AdminNativeVoices').then(m => ({ default: m.AdminNativeVoices })));
+const AdminLegalWatch = lazy(() => import('./AdminLegalWatch').then(m => ({ default: m.AdminLegalWatch })));
+const AdminFunnel = lazy(() => import('./AdminFunnel').then(m => ({ default: m.AdminFunnel })));
+const AdminMatrix = lazy(() => import('./AdminMatrix').then(m => ({ default: m.AdminMatrix })));
 
 type TabId = 'queue' | 'docs' | 'packs' | 'stats' | 'funnel' | 'matrix' | 'partners' | 'state' | 'desks' | 'security' | 'supervision' | 'integrations' | 'whatsapp' | 'voices' | 'watch' | 'auto';
 type Tab = { id: TabId; label: string; icon: LucideIcon };
@@ -199,6 +201,7 @@ export function AdminView() {
     </>}
 
     {tab === 'docs' && <AdminFormalizationDocs />}
+    <Suspense fallback={<p className="c5-note">{L('Chargement…')}</p>}>
     {tab === 'funnel' && <AdminFunnel />}
     {tab === 'matrix' && <AdminMatrix />}
     {tab === 'partners' && <AdminPartners />}
@@ -210,6 +213,7 @@ export function AdminView() {
     {tab === 'whatsapp' && <AdminWhatsApp />}
     {tab === 'voices' && <AdminNativeVoices />}
     {tab === 'watch' && <AdminLegalWatch />}
+    </Suspense>
     {tab === 'auto' && <AdminAutomation onOpenDossier={openDossier} />}
   </section>;
 }
