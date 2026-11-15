@@ -1,0 +1,4 @@
+-- Widen the allowed partner professions with the « Technologique » category (additive: every existing value stays allowed).
+-- Rollback: re-create the constraint with the list of 0061_partner_formalization_agency.sql (only if no row uses the new values).
+ALTER TABLE public.partner_applications DROP CONSTRAINT IF EXISTS partner_applications_profession_check;
+ALTER TABLE public.partner_applications ADD CONSTRAINT partner_applications_profession_check CHECK (profession IN ('notaire','avocat','conseiller_juridique','commissaire_justice','expert_comptable','cabinet_gestion','marketplace','courtier_assurance','banque','agence_voyage','fenacci','ucci','gude_pme','administration','agence_pme','editeur_logiciel','services_numeriques','prestataire_confiance','fintech'));
