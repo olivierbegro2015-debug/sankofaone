@@ -1,6 +1,6 @@
 import '@/one/v5/plainTerms';
 import { takeRememberedNext } from './nextPath';
-import { Suspense, lazy, startTransition, useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, type ComponentType, startTransition, useCallback, useEffect, useRef, useState } from 'react';
 import { LockKeyhole, Plane, ArrowDownToLine, ArrowRight, Bell, BookOpen, BriefcaseBusiness, Building2, CalendarDays, Check, ChevronDown, ChevronRight, CircleHelp, CirclePlus, Clock3, FileCheck2, FileText, FolderClosed, Handshake, LayoutDashboard, Menu, MessageCircle, Plus, Search, ShieldCheck, Sparkles, TrendingUp, Wallet, X , LogOut } from 'lucide-react';
 import type { Business, NotificationItem, RecordItem, ResourceKind, Session, Space, Workspace } from './types';
 import { KIND_LABELS, STATUS_LABELS } from './types';
@@ -16,7 +16,7 @@ import { UI_LANGS, isUiLang } from './i18n';
 const loadAdminView = () => import('./AdminView');
 // V6 : modules métier chargés seulement quand l'écran les affiche (préchargés en tâche de fond selon le parcours probable).
 import { MODULE_LOADERS, prefetchModules, likelyModules, preloadModule, type ModuleKey } from './moduleLoaders';
-const lazyNamed = (load: () => Promise<Record<string, unknown>>, name: string) => lazy(() => load().then(m => ({ default: m[name] })));
+const lazyNamed = (load: () => Promise<Record<string, unknown>>, name: string) => lazy(() => load().then(m => ({ default: m[name] as ComponentType<any> })));
 const Welcome = lazyNamed(MODULE_LOADERS.welcome, 'Welcome');
 const FirstBusiness = lazyNamed(MODULE_LOADERS.firstBusiness, 'FirstBusiness');
 const PartnerView = lazyNamed(MODULE_LOADERS.partner, 'PartnerView');
@@ -265,7 +265,7 @@ export default function OneApp() {
   const aiCountry = business?.country ?? visitCountry ?? 'CI';
   const formalization = [...records].filter(r => r.kind === 'formalizations' && !isRegistrationClaim(r)).sort((x, y) => (y.updatedAt ?? '').localeCompare(x.updatedAt ?? ''))[0];
   const openTool = (k: ResourceKind | 'ledger') => { if (k === 'ledger') { setLedgerOpen(true); } else { setKind(k); setLedgerOpen(false); } setAdvanced(true); setTimeout(() => document.getElementById('c5-advanced')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60); };
-  const locked = (s: Space) => ['manage', 'secure', 'grow'].includes(s) && (!formed || (plan !== undefined && !moduleAllowed(plan, s)));
+  const locked = (s: Space) => (s === 'manage' || s === 'secure' || s === 'grow') && (!formed || (plan !== undefined && !moduleAllowed(plan, s)));
   const alerts = tasks.length > 0 || notes.some(n => !n.readAt);
   const djeliName = aiLabel(aiCountry);
   const intents: Record<'manage' | 'secure' | 'grow', { head: [string, string, string]; cards: { icon: typeof FileText; title: string; text: string; open: () => void }[]; panel: [string, string] }> = {
@@ -425,7 +425,7 @@ function tabsForSpace(space: Space): { kind: ResourceKind; label: string }[] {
 }
 function kindForSpace(space: Space, selected: ResourceKind): ResourceKind {
   const tabs = tabsForSpace(space);
-  return tabs.some(t => t.kind === selected) ? selected : tabs[0].kind;
+  return tabs.some(t => t.kind === selected) ? selected : tabs[0]?.kind;
 }
 function Bankability({ workspace, onDocuments }: { workspace: Workspace; onDocuments: () => void }) {
   const categories = ['Identité', 'Juridique', 'Financier', 'Fiscal'];
