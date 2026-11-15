@@ -230,12 +230,12 @@ describe('V6.2 : un seul traitement et file des réponses', () => {
     const [row] = rowsOf('whatsapp_reply_outbox');
     expect(row!.status).toBe('FAILED');
     expect(row!.body).not.toBe('');
-    fail = false; row!.next_attempt_at = new Date(0).toISOString();
+    fail = false; row!['next_attempt_at'] = new Date(0).toISOString();
     const { processPendingDeliveries } = await import('@/one/whatsappInbox.server');
     await processPendingDeliveries(fakeDb as never);
     expect(row!.status).toBe('SENT');
     expect(row!.body).toBe('');
-    expect(row!.provider_message_id).toBe('wamid.reply');
+    expect(row!['provider_message_id']).toBe('wamid.reply');
     expect(graphCalls.filter(c => c.body.type === 'text')).toHaveLength(2);
     expect(rowsOf('whatsapp_reply_outbox')).toHaveLength(1);
   });
