@@ -19,12 +19,13 @@ export const startPayment = createServerFn({ method: 'POST' })
     const { data: owned } = await supabaseAdmin.from('memberships').select('business_id').eq('user_id', context.userId).eq('business_id', data.businessId).eq('role', 'OWNER').maybeSingle();
     if (!owned) return { ok: false as const, message: 'Seul le dirigeant de cette entreprise peut souscrire pour elle.' };
     // V5.1 B2B2C: a partner-billed batch already covers the formalisation fee — never charge it twice.
+    // V6.2 : only for the business created from that invitation (LINKED to this business), never for another one.
     if (data.product === 'FORMALISATION') {
       // V5.4 (REC-021) : la déclaration d'entreprenant n'est jamais facturée comme une formalisation.
       const { data: biz } = await supabaseAdmin.from('businesses').select('legal_form').eq('id', data.businessId).maybeSingle();
       const { ENTREPRENANT_FORM } = await import('./entrepreneurStatus');
       if (biz?.legal_form === ENTREPRENANT_FORM) return { ok: false as const, message: 'La préparation de ta déclaration d’entreprenant n’est pas facturée : tu n’as rien à payer.' };
-      const { data: covered } = await supabaseAdmin.from('partner_batch_items').select('id, partner_batches!inner(billing)').eq('user_id', context.userId).in('status', ['ACCEPTED', 'LINKED']).eq('partner_batches.billing', 'PARTNER').limit(1);
+      const { data: covered } = await supabaseAdmin.from('partner_batch_items').select('id, partner_batches!inner(billing)').eq('user_id', context.userId).eq('business_id', data.businessId).eq('status', 'LINKED').eq('partner_batches.billing', 'PARTNER').limit(1);
       if (covered?.length) return { ok: false as const, message: 'Tes honoraires de formalisation sont pris en charge par ton partenaire : tu n’as rien à payer.' };
     }
     // Referral: 10 % off the referred client's first payment only.
