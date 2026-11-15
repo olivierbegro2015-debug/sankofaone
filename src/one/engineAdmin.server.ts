@@ -171,7 +171,7 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
       if (method === 'GET' && !parts[2]) return { reviewers: await m.listReviewers(db) };
       if (method === 'POST' && !parts[2]) {
         const r = await m.designateReviewer(db, actor, object(body));
-        try { await notifyUsers(db, [r.userId], { title: 'Tu es second relecteur Sankofa One', body: 'Ton espace « Relecture » est ouvert dans Mes réglages : règles et documents à relire de tes pays.' }); } catch (e) { console.error('reviewer notify', (e as Error).message); }
+        try { await notifyUsers(db, [r.userId], { title: 'Tu es second relecteur Sankofa One', body: 'Ton espace « Relecture » est ouvert dans Profil : règles et documents à relire de tes pays.' }); } catch (e) { console.error('reviewer notify', (e as Error).message); }
         return r;
       }
       if (method === 'POST' && parts[2] && parts[3] === 'revoke' && !parts[4]) return await m.revokeReviewer(db, actor, text(parts[2], 'Désignation', 40));
