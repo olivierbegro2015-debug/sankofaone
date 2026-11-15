@@ -1,11 +1,13 @@
 // Shared building blocks of the Sankofa One engine: input validation, record rules, row mappers and errors.
 import { FNE_FIELDS, fneFieldError } from './eInvoice';
-import { amendmentError } from './amendments';
+import { AMENDMENT_KEYS, amendmentError } from './amendments';
 import { bookingFee } from './payments';
 import { contractError, KORA_TEMPLATES } from './kora';
 import { referenceKey } from './v52/existingCompany';
+import { STRUCTURE_CODES } from './legalStructures';
+import { ENTREPRENANT_CLIENT_FIELDS, EVIDENCE_FIELDS, WORKFLOW_FIELDS } from './compliance';
 import { contactError } from './v5/express';
-import { seatFieldsError } from './seatPlan';
+import { LEASE_FIELDS, SEAT_DOC_FIELDS, SEAT_FIELDS, seatFieldsError } from './seatPlan';
 import type { AuditItem, Business, Connector, DocumentItem, LedgerEntry, LedgerLine, RecordItem, ResourceKind } from './types';
 
 export type Data = Record<string, string | number | boolean>;
