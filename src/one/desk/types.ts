@@ -6,6 +6,7 @@ import type { PayMode, TariffLine } from './tariff';
 import type { DeskIndicators } from './stats';
 import type { FollowupItem, Risk } from './followup';
 import type { AidAction, AidCondition, AidPolicy } from './aid';
+import type { AgreementState, ShareField } from './sharing';
 
 export type DeskProfile = { role: InstitutionRole; roleLabel: string; isHead: boolean; unit: Unit | null; actions: DeskAction[]; scope: 'ALL' | 'REGION' | 'SITE' | 'OWN'; desk: { organization: string; country: string; profession: string; name: string } };
 export type UnitRow = Unit & { details: CampaignDetails; createdAt: string };
@@ -31,6 +32,7 @@ export type CensusDetail = CensusItem & {
   dossier: { id: string; businessId: string; recordId: string | null; recordStatus: string | null; signedScanAt: string | null; claimedAt: string | null; handoverExpiresAt: string | null; reviewNote: string | null; reviewType: string | null } | null;
   charges: Charge[];
   aid?: AidView | null;
+  sharing?: SharingView | null;
   followup: FollowupItem[];
   can: { holder: boolean; supervise: boolean; review: boolean; pay: boolean; actions: FlowAction[] };
   events: { id: string; action: string; from: string | null; to: string | null; note: string | null; by: string; createdAt: string }[];
@@ -42,6 +44,14 @@ export type AidView = {
   history: { id: string; action: AidAction; label: string; by: string; amount: number; note: string | null; at: string }[];
   can: { propose: boolean; decide: boolean; withdraw: boolean };
 };
+export type SharingConsentItem = { id: string; recipientName: string; purposeLabel: string; fieldLabels: string[]; endsOn: string; state: AgreementState; stateLabel: string; text: string; granted: boolean; at: string | null; can: { grant: boolean; withdraw: boolean } };
+export type SharingView = { items: SharingConsentItem[]; neverShared: string };
+export type SharingAgreement = {
+  id: string; campaignId: string; recipientName: string; recipientKind: string; recipientKindLabel: string; purpose: string; purposeLabel: string; level: 'AGGREGATE' | 'INDIVIDUAL'; levelLabel: string;
+  fields: ShareField[]; fieldLabels: string[]; startsOn: string; endsOn: string; reference: string; note: string | null; status: string; state: AgreementState; stateLabel: string;
+  proposedAt: string; decidedAt: string | null; decisionNote: string | null; revokedAt: string | null; revokeReason: string | null; yes: number | null; exports: number; lastExportAt?: string | null;
+};
+export type SharingList = { canManage: boolean; neverShared: string; items: SharingAgreement[] };
 export type AidUsage = { campaignId: string; places: number; budget: number };
 export type ReviewView = { recordStatus: string | null; fields: Record<string, unknown>; idDocumentId: string | null; automatic: { label: string; ok: boolean }[]; documents: { id: string; name: string; category: string; createdAt: string }[] };
 export type TariffItem = { id: string; version: number; mode: PayMode; lines: TariffLine[]; note: string | null; status: 'PROPOSED' | 'APPROVED' | 'REJECTED' | 'WITHDRAWN' | 'SUPERSEDED'; proposedAt: string; decidedAt: string | null; decisionNote: string | null };
