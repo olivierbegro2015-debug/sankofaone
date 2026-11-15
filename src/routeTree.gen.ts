@@ -33,6 +33,7 @@ import { Route as PaysCodeRouteImport } from './routes/pays.$code'
 import { Route as RepriseTokenRouteImport } from './routes/reprise.$token'
 import { Route as SignerTokenRouteImport } from './routes/signer.$token'
 import { Route as SuiviTokenRouteImport } from './routes/suivi.$token'
+import { Route as VerifierTokenRouteImport } from './routes/verifier.$token'
 import { Route as ApiPublicJoonapayWebhookRouteImport } from './routes/api/public/joonapay-webhook'
 import { Route as ApiPublicEtribcomWebhookRouteImport } from './routes/api/public/etribcom/webhook'
 import { Route as ApiPublicJobsActivityEmailsRouteImport } from './routes/api/public/jobs/activity-emails'
@@ -168,6 +169,11 @@ const SuiviTokenRoute = SuiviTokenRouteImport.update({
   path: '/suivi/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const VerifierTokenRoute = VerifierTokenRouteImport.update({
+  id: '/verifier/$token',
+  path: '/verifier/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicJoonapayWebhookRoute =
   ApiPublicJoonapayWebhookRouteImport.update({
     id: '/api/public/joonapay-webhook',
@@ -271,6 +277,7 @@ export interface FileRoutesByFullPath {
   '/reprise/$token': typeof RepriseTokenRoute
   '/signer/$token': typeof SignerTokenRoute
   '/suivi/$token': typeof SuiviTokenRoute
+  '/verifier/$token': typeof VerifierTokenRoute
   '/pays/': typeof PaysIndexRoute
   '/api/public/joonapay-webhook': typeof ApiPublicJoonapayWebhookRoute
   '/api/public/etribcom/webhook': typeof ApiPublicEtribcomWebhookRoute
@@ -311,6 +318,7 @@ export interface FileRoutesByTo {
   '/reprise/$token': typeof RepriseTokenRoute
   '/signer/$token': typeof SignerTokenRoute
   '/suivi/$token': typeof SuiviTokenRoute
+  '/verifier/$token': typeof VerifierTokenRoute
   '/pays': typeof PaysIndexRoute
   '/api/public/joonapay-webhook': typeof ApiPublicJoonapayWebhookRoute
   '/api/public/etribcom/webhook': typeof ApiPublicEtribcomWebhookRoute
@@ -352,6 +360,7 @@ export interface FileRoutesById {
   '/reprise/$token': typeof RepriseTokenRoute
   '/signer/$token': typeof SignerTokenRoute
   '/suivi/$token': typeof SuiviTokenRoute
+  '/verifier/$token': typeof VerifierTokenRoute
   '/pays/': typeof PaysIndexRoute
   '/api/public/joonapay-webhook': typeof ApiPublicJoonapayWebhookRoute
   '/api/public/etribcom/webhook': typeof ApiPublicEtribcomWebhookRoute
@@ -394,6 +403,7 @@ export interface FileRouteTypes {
     | '/reprise/$token'
     | '/signer/$token'
     | '/suivi/$token'
+    | '/verifier/$token'
     | '/pays/'
     | '/api/public/joonapay-webhook'
     | '/api/public/etribcom/webhook'
@@ -434,6 +444,7 @@ export interface FileRouteTypes {
     | '/reprise/$token'
     | '/signer/$token'
     | '/suivi/$token'
+    | '/verifier/$token'
     | '/pays'
     | '/api/public/joonapay-webhook'
     | '/api/public/etribcom/webhook'
@@ -474,6 +485,7 @@ export interface FileRouteTypes {
     | '/reprise/$token'
     | '/signer/$token'
     | '/suivi/$token'
+    | '/verifier/$token'
     | '/pays/'
     | '/api/public/joonapay-webhook'
     | '/api/public/etribcom/webhook'
@@ -515,6 +527,7 @@ export interface RootRouteChildren {
   RepriseTokenRoute: typeof RepriseTokenRoute
   SignerTokenRoute: typeof SignerTokenRoute
   SuiviTokenRoute: typeof SuiviTokenRoute
+  VerifierTokenRoute: typeof VerifierTokenRoute
   PaysIndexRoute: typeof PaysIndexRoute
   ApiPublicJoonapayWebhookRoute: typeof ApiPublicJoonapayWebhookRoute
   ApiPublicEtribcomWebhookRoute: typeof ApiPublicEtribcomWebhookRoute
@@ -702,6 +715,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SuiviTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/verifier/$token': {
+      id: '/verifier/$token'
+      path: '/verifier/$token'
+      fullPath: '/verifier/$token'
+      preLoaderRoute: typeof VerifierTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/joonapay-webhook': {
       id: '/api/public/joonapay-webhook'
       path: '/api/public/joonapay-webhook'
@@ -827,6 +847,7 @@ const rootRouteChildren: RootRouteChildren = {
   RepriseTokenRoute: RepriseTokenRoute,
   SignerTokenRoute: SignerTokenRoute,
   SuiviTokenRoute: SuiviTokenRoute,
+  VerifierTokenRoute: VerifierTokenRoute,
   PaysIndexRoute: PaysIndexRoute,
   ApiPublicJoonapayWebhookRoute: ApiPublicJoonapayWebhookRoute,
   ApiPublicEtribcomWebhookRoute: ApiPublicEtribcomWebhookRoute,
