@@ -2,9 +2,9 @@ import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { EMAIL_KINDS, emailEnabled, type EmailKind } from './activityEmails';
+import { sessionOf } from '../sessionClaims';
 
 // Client choices for activity e-mails. Signed-in user only; the second factor is required to change them.
-const sessionOf = (claims: unknown) => { const s = (claims as { session_id?: unknown } | undefined)?.session_id; return typeof s === 'string' ? s : undefined; };
 
 export type EmailSettings = {
   address: string | null;

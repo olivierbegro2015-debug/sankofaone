@@ -6,6 +6,7 @@ import {
   deviceLabel, isB64url, passkeyLoginAllowed, relyingParty,
 } from './passkey';
 import type { Deps } from './passkey.server';
+import { sessionOf } from './sessionClaims';
 
 // Fingerprint / face sign-in (WebAuthn passkeys). The phone checks the fingerprint or face itself and
 // signs a single-use challenge; the server only keeps the public key. A passkey sign-in counts as the
@@ -14,7 +15,6 @@ import type { Deps } from './passkey.server';
 
 type Fail = { ok: false; message: string };
 const fail = (message: string): Fail => ({ ok: false, message });
-const sessionOf = (claims: unknown) => { const s = (claims as { session_id?: unknown } | undefined)?.session_id; return typeof s === 'string' ? s : undefined; };
 const RP_NAME = 'Sankofa One';
 
 

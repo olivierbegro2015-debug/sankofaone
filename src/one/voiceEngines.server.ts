@@ -3,6 +3,7 @@
 // activé avec droits commerciaux vérifiés, et si ses deux secrets (adresse HTTPS et clé) existent sur le serveur.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { activeEngine, type EngineKind, type EngineRow } from './nativeVoice';
+import { fromBase64 as unb64 } from './encoding';
 
 type Db = SupabaseClient<any>;
 export interface AsrAdapter { transcribe(audio: Uint8Array, mime: string, lang: string): Promise<{ text: string; confidence: number | null }> }
@@ -16,7 +17,6 @@ const FACTORIES: Record<string, (row: EngineRow) => AsrAdapter & TtsAdapter> = {
 export function registerVoiceAdapter(provider: string, factory: (row: EngineRow) => AsrAdapter & TtsAdapter) { FACTORIES[provider] = factory; }
 
 const b64 = (bytes: Uint8Array) => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s); };
-const unb64 = (s: string) => { const bin = atob(s); const out = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; };
 
 /**
  * Protocole HTTP générique (par défaut pour tout fournisseur sans adaptateur dédié) :

@@ -24,8 +24,8 @@ export async function reserveAi(db: SupabaseClient<any>, subject: string, featur
 }
 export { AI_BUDGET_MESSAGE_FR as AI_BUDGET_MESSAGE } from './djeliMessages.fr';
 import { AI_BUDGET_MESSAGE_FR as AI_BUDGET_MESSAGE } from './djeliMessages.fr';
+import { sessionOf } from './sessionClaims';
 
-const sessionOf = (claims: unknown) => { const s = (claims as { session_id?: unknown } | undefined)?.session_id; return typeof s === 'string' ? s : undefined; };
 
 /** Signed-in AI helpers: second step completed (when configured) and today's per-account budget. Returns a refusal message or null. */
 export async function guardAi(context: { userId: string; claims?: unknown }, feature: AiFeature): Promise<string | null> {

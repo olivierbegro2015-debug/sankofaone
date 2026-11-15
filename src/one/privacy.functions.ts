@@ -2,12 +2,12 @@ import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { CONSENTS, PRIVACY_VERSION, redactExport, type ConsentPurpose } from './privacy';
+import { sessionOf } from './sessionClaims';
 
 // « Mes données »: consents, full personal-data export (JSON) and the data summary. Deletion is
 // deleteMyAccount in account.functions.ts. Every call is scoped to the signed-in user.
 
 type Result<T = object> = ({ ok: true } & T) | { ok: false; message: string };
-const sessionOf = (claims: unknown) => { const s = (claims as { session_id?: unknown } | undefined)?.session_id; return typeof s === 'string' ? s : undefined; };
 const emailOf = (claims: unknown) => { const e = String((claims as { email?: unknown } | undefined)?.email ?? '').toLowerCase(); return e.endsWith('@whatsapp.sankofa-one.invalid') ? '' : e; };
 
 async function admin() { return (await import('@/integrations/supabase/client.server')).supabaseAdmin; }

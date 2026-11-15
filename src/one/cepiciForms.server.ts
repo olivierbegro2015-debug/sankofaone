@@ -10,6 +10,7 @@ import { frenchNumber } from './frenchNumber';
 import { seatCity } from './seatPlan';
 import { plainDigits } from './money';
 import { sha256Hex as sha } from './hash';
+import { fromBase64, xmlEscape, xmlUnescape } from './encoding';
 
 const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 export const CEPICI_FORMS_VERSION = 'CEPICI-OFFICIEL-2026-11-14';
@@ -78,8 +79,6 @@ function applyRule(text: string, r: Rule): string {
   return out;
 }
 
-const xmlEscape = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const xmlUnescape = (v: string) => v.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
 
 /** Applies paragraph rules to the document body; untouched paragraphs keep their exact runs and layout. */
 export function fillOfficialDocx(bytes: Uint8Array, rules: Rule[]): { content: Uint8Array; filled: number } {
@@ -210,7 +209,6 @@ export async function fillOfficialPdf(bytes: Uint8Array, spots: Spot[], v: FormV
   return { content: await pdf.save(), filled };
 }
 
-const fromBase64 = (b64: string) => { const bin = atob(b64); const out = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; };
 
 /** Fills one official form (Word stays Word with a PDF twin; PDF forms stay PDF). */
 export async function fillCepiciForm(key: CepiciFormKey, v: FormValues): Promise<{ docx?: Uint8Array; pdf: Uint8Array; filled: number }> {

@@ -1,11 +1,11 @@
 import { createServerFn } from '@tanstack/react-start';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { LINK_CODE_ALPHABET, LINK_CODE_LENGTH, LINK_CODE_TTL_MS, maskWa } from './whatsappBot';
+import { sessionOf } from './sessionClaims';
 
 // Account ↔ WhatsApp number link: the signed-in user gets a one-time code and sends it from the phone,
 // which proves control of both the account and the number. Only hashes of codes are stored.
 
-const sessionOf = (claims: unknown) => { const s = (claims as { session_id?: unknown } | undefined)?.session_id; return typeof s === 'string' ? s : undefined; };
 
 export const whatsappChannelStatus = createServerFn({ method: 'POST' }).handler(async (): Promise<{ operational: boolean; number: string }> => {
   // "Operational" only when Meta itself answers that the number is live on the Cloud API.

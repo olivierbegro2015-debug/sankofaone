@@ -1,11 +1,11 @@
 import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
+import { sessionOf } from './sessionClaims';
 
 // In-app account deletion. Personal account data is erased; business dossiers, immutable documents,
 // audit evidence and payment records are kept for legal retention and are no longer reachable by the user.
 
-const sessionOf = (claims: unknown) => { const s = (claims as { session_id?: unknown } | undefined)?.session_id; return typeof s === 'string' ? s : undefined; };
 export const DELETE_CONFIRMATION = 'SUPPRIMER';
 
 export const deleteMyAccount = createServerFn({ method: 'POST' })

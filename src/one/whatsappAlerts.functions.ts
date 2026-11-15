@@ -2,9 +2,9 @@ import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { ALERT_MODULES, ALERT_TYPES, WA_ALERTS, type AlertModule } from './whatsappAlerts';
+import { sessionOf } from './sessionClaims';
 
 // Client choices for WhatsApp alerts per module. Signed-in user only; the second factor is required to change them.
-const sessionOf = (claims: unknown) => { const s = (claims as { session_id?: unknown } | undefined)?.session_id; return typeof s === 'string' ? s : undefined; };
 const uuid = z.string().regex(/^[0-9a-f-]{36}$/i);
 
 export type WaAlertSettings = {
