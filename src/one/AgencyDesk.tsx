@@ -36,6 +36,7 @@ export type Dossier = {
 };
 type Agent = { id: string; name: string; email: string; role: InstitutionRole; unitId: string | null; status: DeskAgentStatus; invitedAt: string | null; inviteExpiresAt: string | null; acceptedAt: string | null; createdAt: string; removedAt: string | null; removedReason: string | null; openDossiers: number };
 type AgentEvent = { id: string; agentName: string; action: string; reason: string | null; reassigned: number; by: 'HEAD' | 'AGENT'; createdAt: string; details?: { role?: string; from?: string } | null };
+type EventPage = { page: number; pageSize: number; total: number; items: AgentEvent[] };
 type Tab = 'dashboard' | 'dossiers' | 'new' | 'import' | 'organization' | 'tariffs' | 'agents' | 'convention' | 'offline';
 
 const day = (iso: string | null) => iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';

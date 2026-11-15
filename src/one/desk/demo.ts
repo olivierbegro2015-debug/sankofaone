@@ -161,7 +161,7 @@ export function demoDeskRoute(role: InstitutionRole) {
     if (p === '/v2/desk/stats') return Promise.resolve(data.stats);
     if (p === '/v2/desk/tariffs') return Promise.resolve(data.tariffs);
     if (p === '/v2/desk/agents') return Promise.resolve(data.agents);
-    if (p === '/v2/desk/agents/events') return Promise.resolve(data.agentEvents);
+    if (p === '/v2/desk/agents/events') return Promise.resolve((body as { page?: unknown } | undefined)?.page !== undefined ? { page: 1, pageSize: 50, total: data.agentEvents.length, items: data.agentEvents } : data.agentEvents);
     if (p === '/v2/desk/imports') return Promise.resolve([{ id: 'demo-imp-1', fileName: 'recensement-adjame-exemple.csv', total: 40, created: 37, status: 'DONE', createdAt: new Date(Date.now() - 5 * DAY).toISOString(), mine: true }]);
     if (p === '/v2/desk/export') return Promise.resolve(b['kind'] === 'stats'
       ? { name: 'guichet-mode-test-chiffres.csv', csv: csv([['MODE TEST — données d’exemple', ''], ...indicatorRows(data.stats.indicators, (_k, id) => data.stats.names.units[id] ?? data.stats.names.agents[id] ?? id)]) }
