@@ -13,17 +13,20 @@ import { errorText, saveCsv, type DeskProfile, type StatsView, type UnitRow } fr
 export function DeskDashboard({ profile, units }: { profile: DeskProfile; units: UnitRow[] }) {
   const [regionId, setRegionId] = useState('');
   const [campaignId, setCampaignId] = useState('');
+  const [cohortId, setCohortId] = useState('');
+  const [teamId, setTeamId] = useState('');
+  const filters = { regionId: regionId || undefined, campaignId: campaignId || undefined, cohortId: cohortId || undefined, teamId: teamId || undefined };
   const [view, setView] = useState<StatsView | null>(null);
   const [error, setError] = useState('');
   useEffect(() => {
     let live = true;
     setView(null);
-    request<StatsView>('/v2/desk/stats', { fresh: true, body: JSON.stringify({ regionId: regionId || undefined, campaignId: campaignId || undefined }) })
+    request<StatsView>('/v2/desk/stats', { fresh: true, body: JSON.stringify(filters) })
       .then(v => { if (live) { setView(v); setError(''); } }).catch(e => { if (live) setError(errorText(e, L('Chargement impossible.'))); });
     return () => { live = false; };
-  }, [regionId, campaignId]);
+  }, [regionId, campaignId, cohortId, teamId]); // eslint-disable-line react-hooks/exhaustive-deps -- filters derive from these
   async function exportStats() {
-    try { const r = await request<{ name: string; csv: string }>('/v2/desk/export', { fresh: true, body: JSON.stringify({ kind: 'stats', regionId: regionId || undefined, campaignId: campaignId || undefined }) }); saveCsv(r.name, r.csv); }
+    try { const r = await request<{ name: string; csv: string }>('/v2/desk/export', { fresh: true, body: JSON.stringify({ kind: 'stats', ...filters }) }); saveCsv(r.name, r.csv); }
     catch (e) { setError(errorText(e, L('Export impossible.'))); }
   }
   const title = profile.scope === 'ALL' ? 'Pilotage national' : profile.scope === 'REGION' ? 'Pilotage de ma région' : 'Pilotage de mon site';
@@ -33,7 +36,9 @@ export function DeskDashboard({ profile, units }: { profile: DeskProfile; units:
     <C5Head eyebrow={L('Guichet numérique')} title={L(title)} sub={view ? `${L('Chiffres du')} ${new Date(view.generatedAt).toLocaleString('fr-FR')}` : undefined} />
     <div className="gd-inline">
       {profile.scope === 'ALL' && units.some(u => u.kind === 'REGION') && <label className="c5-field">{L('Région')}<select className="c5-input" value={regionId} onChange={e => setRegionId(e.target.value)}><option value="">{L('Toutes')}</option>{units.filter(u => u.kind === 'REGION').map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</select></label>}
-      {units.some(u => u.kind === 'CAMPAIGN') && <label className="c5-field">{L('Campagne')}<select className="c5-input" value={campaignId} onChange={e => setCampaignId(e.target.value)}><option value="">{L('Toutes')}</option>{units.filter(u => u.kind === 'CAMPAIGN').map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</select></label>}
+      {units.some(u => u.kind === 'CAMPAIGN') && <label className="c5-field">{L('Campagne')}<select className="c5-input" value={campaignId} onChange={e => { setCampaignId(e.target.value); setCohortId(''); }}><option value="">{L('Toutes')}</option>{units.filter(u => u.kind === 'CAMPAIGN').map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</select></label>}
+      {campaignId && units.some(u => u.kind === 'COHORT' && u.parentId === campaignId) && <label className="c5-field">{L('Groupe de bénéficiaires')}<select className="c5-input" value={cohortId} onChange={e => setCohortId(e.target.value)}><option value="">{L('Tous')}</option>{units.filter(u => u.kind === 'COHORT' && u.parentId === campaignId).map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</select></label>}
+      {units.some(u => u.kind === 'TEAM') && <label className="c5-field">{L('Équipe')}<select className="c5-input" value={teamId} onChange={e => setTeamId(e.target.value)}><option value="">{L('Toutes')}</option>{units.filter(u => u.kind === 'TEAM').map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</select></label>}
       {profile.actions.includes('export') && <button type="button" className="c5-btn secondary" onClick={() => void exportStats()}><Download size={15} />{L('Exporter les chiffres')}</button>}
     </div>
     {error && <p role="alert" className="gd-error">{error}</p>}
@@ -71,6 +76,8 @@ export function DeskDashboard({ profile, units }: { profile: DeskProfile; units:
         <Groups title="Par secteur" rows={k.bySector.map(g => ({ ...g, label: L(SECTORS.find(s => s.id === g.key)?.label ?? 'Non renseigné') }))} />
         <Groups title="Par campagne" rows={k.byCampaign.map(g => ({ ...g, label: g.key ? name(g.key, 'unit') : L('Hors campagne') }))} />
         <Groups title="Par agent" rows={k.byAgent.map(g => ({ ...g, label: name(g.key, 'agent') }))} />
+        {units.some(u => u.kind === 'TEAM') && <Groups title="Par équipe" rows={k.byTeam.map(g => ({ ...g, label: g.key ? name(g.key, 'unit') : L('Sans équipe') }))} />}
+        {units.some(u => u.kind === 'COHORT') && <Groups title="Par groupe de bénéficiaires" rows={k.byCohort.map(g => ({ ...g, label: g.key ? name(g.key, 'unit') : L('Campagne, sans groupe') }))} />}
       </div>
       <div className="gd-grid">
         <section className="c5-panel"><h2 className="c5-panel-title">{L('Accompagnement')}</h2><ul className="gd-docs"><li><span>{L('Depuis 3 mois')}</span><b>{k.followed.months3}</b></li><li><span>{L('Depuis 6 mois')}</span><b>{k.followed.months6}</b></li><li><span>{L('Depuis 12 mois')}</span><b>{k.followed.months12}</b></li></ul></section>
