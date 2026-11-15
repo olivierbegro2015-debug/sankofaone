@@ -3,7 +3,7 @@
 // and handed over; the head (direction nationale) manages organisation, access and the proposed fee grid.
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { reportLoadError } from './loadError';
-import { ArrowLeft, BarChart3, Building2, Check, ClipboardList, Copy, Download, FileSignature, History, LoaderCircle, MessageCircle, ShieldCheck, Upload, UserCog, UserMinus, UserPlus, Users, Wallet } from 'lucide-react';
+import { ArrowLeft, BarChart3, Building2, Check, ClipboardList, Copy, Download, FileSignature, FileUp, History, LoaderCircle, MessageCircle, ShieldCheck, Upload, UserCog, UserMinus, UserPlus, Users, Wallet } from 'lucide-react';
 import { request } from './api';
 import { L } from './appI18n';
 import { C5Head, C5Shell } from './v5/Shell';
@@ -19,6 +19,7 @@ import { DeskCensusDetail } from './desk/DeskCensusDetail';
 import { DeskDashboard } from './desk/DeskDashboard';
 import { DeskOrganization } from './desk/DeskOrganization';
 import { DeskTariffs } from './desk/DeskTariffs';
+import { DeskImport } from './desk/DeskImport';
 import type { UiLang } from './i18n';
 import type { DocumentItem, Session } from './types';
 import './agencyDesk.css';
@@ -32,7 +33,7 @@ export type Dossier = {
 };
 type Agent = { id: string; name: string; email: string; role: InstitutionRole; unitId: string | null; status: DeskAgentStatus; invitedAt: string | null; inviteExpiresAt: string | null; acceptedAt: string | null; createdAt: string; removedAt: string | null; removedReason: string | null; openDossiers: number };
 type AgentEvent = { id: string; agentName: string; action: string; reason: string | null; reassigned: number; by: 'HEAD' | 'AGENT'; createdAt: string; details?: { role?: string; from?: string } | null };
-type Tab = 'dashboard' | 'dossiers' | 'new' | 'organization' | 'tariffs' | 'agents' | 'convention';
+type Tab = 'dashboard' | 'dossiers' | 'new' | 'import' | 'organization' | 'tariffs' | 'agents' | 'convention';
 
 const day = (iso: string | null) => iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
 const toB64 = (f: File) => readFileBase64(f, L('Impossible d’ouvrir ce fichier.'));
@@ -60,6 +61,7 @@ export function AgencyDeskApp({ session, lang, setLang, onLogout }: { session: S
   const navItems: { id: Tab; label: string; icon: typeof Users; show: boolean }[] = [
     { id: 'dashboard', label: 'Tableau de bord', icon: BarChart3, show: can('stats.view') },
     { id: 'dossiers', label: profile?.scope === 'OWN' ? 'Mes dossiers' : 'Dossiers', icon: ClipboardList, show: true },
+    { id: 'import', label: 'Importer un fichier', icon: FileUp, show: can('census.create') && can('dossier.assign') },
     { id: 'organization', label: 'Organisation', icon: Building2, show: can('units.manage') || can('campaigns.manage') || (profile?.scope === 'ALL' && can('stats.view')) },
     { id: 'tariffs', label: 'Frais du guichet', icon: Wallet, show: head || can('payment.record') || profile?.role === 'AUDITOR' },
     { id: 'agents', label: 'Mes agents', icon: Users, show: head },
@@ -77,6 +79,7 @@ export function AgencyDeskApp({ session, lang, setLang, onLogout }: { session: S
         : openId ? <DeskCensusDetail key={openId} id={openId} organization={profile.desk.organization} lang={lang} onBack={() => setOpenId(null)} />
         : tab === 'new' && can('census.create') ? <DeskCensusForm key={formKey} country={country} organization={profile.desk.organization} agentName={profile.desk.name} campaigns={units.filter(u => u.kind === 'CAMPAIGN' && u.active)} onDone={() => goTab('dossiers')} onAgain={() => setFormKey(k => k + 1)} onOpen={openCensus} />
         : tab === 'dashboard' && can('stats.view') ? <DeskDashboard profile={profile} units={units} />
+        : tab === 'import' && can('census.create') && can('dossier.assign') ? <DeskImport campaigns={units.filter(u => u.kind === 'CAMPAIGN' && u.active)} />
         : tab === 'organization' ? <DeskOrganization profile={profile} units={units} onChanged={loadUnits} />
         : tab === 'tariffs' ? <DeskTariffs organization={profile.desk.organization} />
         : tab === 'agents' && head ? <Agents organization={profile.desk.organization} units={units} />
