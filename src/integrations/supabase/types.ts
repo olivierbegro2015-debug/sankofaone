@@ -1064,6 +1064,7 @@ export type Database = {
           agent_id: string
           application_id: string
           created_at: string
+          details: Json | null
           id: string
           reason: string | null
           reassigned: number
@@ -1074,6 +1075,7 @@ export type Database = {
           agent_id: string
           application_id: string
           created_at?: string
+          details?: Json | null
           id?: string
           reason?: string | null
           reassigned?: number
@@ -1084,6 +1086,7 @@ export type Database = {
           agent_id?: string
           application_id?: string
           created_at?: string
+          details?: Json | null
           id?: string
           reason?: string | null
           reassigned?: number
@@ -1121,7 +1124,9 @@ export type Database = {
           reassigned_to: string | null
           removed_by: string | null
           removed_reason: string | null
+          role: string
           status: string
+          unit_id: string | null
           user_id: string
         }
         Insert: {
@@ -1139,7 +1144,9 @@ export type Database = {
           reassigned_to?: string | null
           removed_by?: string | null
           removed_reason?: string | null
+          role?: string
           status?: string
+          unit_id?: string | null
           user_id: string
         }
         Update: {
@@ -1157,7 +1164,9 @@ export type Database = {
           reassigned_to?: string | null
           removed_by?: string | null
           removed_reason?: string | null
+          role?: string
           status?: string
+          unit_id?: string | null
           user_id?: string
         }
         Relationships: [
@@ -1166,6 +1175,412 @@ export type Database = {
             columns: ["application_id"]
             isOneToOne: false
             referencedRelation: "partner_applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "desk_agents_unit_id_fkey"
+            columns: ["unit_id"]
+            isOneToOne: false
+            referencedRelation: "desk_units"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      desk_census: {
+        Row: {
+          abandon_reason: string | null
+          abandoned_at: string | null
+          agent_user_id: string
+          application_id: string
+          campaign_id: string | null
+          channel: string
+          city: string
+          client_request_id: string | null
+          commune: string
+          commune_key: string
+          complement_note: string | null
+          complement_requested_at: string | null
+          complement_resolved_at: string | null
+          country: string
+          created_at: string
+          created_by: string
+          delivered_at: string | null
+          delivered_by: string | null
+          diagnosed_at: string | null
+          diagnosed_by: string | null
+          district: string
+          dossier_id: string | null
+          duplicate_of: string | null
+          duplicate_suspects: number
+          existing: boolean
+          first_name: string
+          followup_started_at: string | null
+          has_dfe: boolean
+          has_rccm: boolean
+          id: string
+          info_given_at: string | null
+          info_language: string | null
+          info_version: string | null
+          instruction_at: string | null
+          language: string
+          last_name: string
+          legal_basis: string
+          location: string
+          mandate_at: string | null
+          mandate_reference: string | null
+          milestones: Json
+          name_key: string
+          needs_license: boolean
+          needs_sync: boolean
+          orientation_form: string | null
+          orientation_path: string | null
+          orientation_validated_at: string | null
+          orientation_validated_by: string | null
+          other_proof: string
+          partners: string
+          phone: string | null
+          phone_key: string | null
+          priority_need: string
+          proposed_situation: string
+          reference: string
+          refusal_at: string | null
+          refusal_document_id: string | null
+          refusal_note: string | null
+          region_id: string | null
+          region_label: string
+          revenue_band: string | null
+          sector: string
+          site_id: string | null
+          situation: string | null
+          situation_note: string | null
+          started_on: string
+          status: string
+          status_at: string
+          trade: string
+          updated_at: string
+          usual_name: string
+          workers: number
+        }
+        Insert: {
+          abandon_reason?: string | null
+          abandoned_at?: string | null
+          agent_user_id: string
+          application_id: string
+          campaign_id?: string | null
+          channel: string
+          city?: string
+          client_request_id?: string | null
+          commune?: string
+          commune_key?: string
+          complement_note?: string | null
+          complement_requested_at?: string | null
+          complement_resolved_at?: string | null
+          country: string
+          created_at?: string
+          created_by: string
+          delivered_at?: string | null
+          delivered_by?: string | null
+          diagnosed_at?: string | null
+          diagnosed_by?: string | null
+          district?: string
+          dossier_id?: string | null
+          duplicate_of?: string | null
+          duplicate_suspects?: number
+          existing?: boolean
+          first_name?: string
+          followup_started_at?: string | null
+          has_dfe?: boolean
+          has_rccm?: boolean
+          id?: string
+          info_given_at?: string | null
+          info_language?: string | null
+          info_version?: string | null
+          instruction_at?: string | null
+          language?: string
+          last_name?: string
+          legal_basis: string
+          location?: string
+          mandate_at?: string | null
+          mandate_reference?: string | null
+          milestones?: Json
+          name_key?: string
+          needs_license?: boolean
+          needs_sync?: boolean
+          orientation_form?: string | null
+          orientation_path?: string | null
+          orientation_validated_at?: string | null
+          orientation_validated_by?: string | null
+          other_proof?: string
+          partners?: string
+          phone?: string | null
+          phone_key?: string | null
+          priority_need?: string
+          proposed_situation: string
+          reference?: string
+          refusal_at?: string | null
+          refusal_document_id?: string | null
+          refusal_note?: string | null
+          region_id?: string | null
+          region_label?: string
+          revenue_band?: string | null
+          sector?: string
+          site_id?: string | null
+          situation?: string | null
+          situation_note?: string | null
+          started_on?: string
+          status?: string
+          status_at?: string
+          trade?: string
+          updated_at?: string
+          usual_name?: string
+          workers?: number
+        }
+        Update: {
+          abandon_reason?: string | null
+          abandoned_at?: string | null
+          agent_user_id?: string
+          application_id?: string
+          campaign_id?: string | null
+          channel?: string
+          city?: string
+          client_request_id?: string | null
+          commune?: string
+          commune_key?: string
+          complement_note?: string | null
+          complement_requested_at?: string | null
+          complement_resolved_at?: string | null
+          country?: string
+          created_at?: string
+          created_by?: string
+          delivered_at?: string | null
+          delivered_by?: string | null
+          diagnosed_at?: string | null
+          diagnosed_by?: string | null
+          district?: string
+          dossier_id?: string | null
+          duplicate_of?: string | null
+          duplicate_suspects?: number
+          existing?: boolean
+          first_name?: string
+          followup_started_at?: string | null
+          has_dfe?: boolean
+          has_rccm?: boolean
+          id?: string
+          info_given_at?: string | null
+          info_language?: string | null
+          info_version?: string | null
+          instruction_at?: string | null
+          language?: string
+          last_name?: string
+          legal_basis?: string
+          location?: string
+          mandate_at?: string | null
+          mandate_reference?: string | null
+          milestones?: Json
+          name_key?: string
+          needs_license?: boolean
+          needs_sync?: boolean
+          orientation_form?: string | null
+          orientation_path?: string | null
+          orientation_validated_at?: string | null
+          orientation_validated_by?: string | null
+          other_proof?: string
+          partners?: string
+          phone?: string | null
+          phone_key?: string | null
+          priority_need?: string
+          proposed_situation?: string
+          reference?: string
+          refusal_at?: string | null
+          refusal_document_id?: string | null
+          refusal_note?: string | null
+          region_id?: string | null
+          region_label?: string
+          revenue_band?: string | null
+          sector?: string
+          site_id?: string | null
+          situation?: string | null
+          situation_note?: string | null
+          started_on?: string
+          status?: string
+          status_at?: string
+          trade?: string
+          updated_at?: string
+          usual_name?: string
+          workers?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "desk_census_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "partner_applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "desk_census_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "desk_units"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "desk_census_dossier_id_fkey"
+            columns: ["dossier_id"]
+            isOneToOne: true
+            referencedRelation: "desk_dossiers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "desk_census_duplicate_of_fkey"
+            columns: ["duplicate_of"]
+            isOneToOne: false
+            referencedRelation: "desk_census"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "desk_census_refusal_document_id_fkey"
+            columns: ["refusal_document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "desk_census_region_id_fkey"
+            columns: ["region_id"]
+            isOneToOne: false
+            referencedRelation: "desk_units"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "desk_census_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "desk_units"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      desk_charges: {
+        Row: {
+          amount: number
+          application_id: string
+          census_id: string
+          created_at: string
+          fee_type: string
+          id: string
+          paid_at: string | null
+          payer: string
+          receipt_reference: string | null
+          recorded_by: string | null
+          settlement_reference: string | null
+          status: string
+          tariff_id: string | null
+          tariff_version: number | null
+        }
+        Insert: {
+          amount: number
+          application_id: string
+          census_id: string
+          created_at?: string
+          fee_type: string
+          id?: string
+          paid_at?: string | null
+          payer: string
+          receipt_reference?: string | null
+          recorded_by?: string | null
+          settlement_reference?: string | null
+          status: string
+          tariff_id?: string | null
+          tariff_version?: number | null
+        }
+        Update: {
+          amount?: number
+          application_id?: string
+          census_id?: string
+          created_at?: string
+          fee_type?: string
+          id?: string
+          paid_at?: string | null
+          payer?: string
+          receipt_reference?: string | null
+          recorded_by?: string | null
+          settlement_reference?: string | null
+          status?: string
+          tariff_id?: string | null
+          tariff_version?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "desk_charges_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "partner_applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "desk_charges_census_id_fkey"
+            columns: ["census_id"]
+            isOneToOne: false
+            referencedRelation: "desk_census"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "desk_charges_tariff_id_fkey"
+            columns: ["tariff_id"]
+            isOneToOne: false
+            referencedRelation: "desk_tariffs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      desk_dossier_events: {
+        Row: {
+          action: string
+          actor_id: string | null
+          application_id: string
+          census_id: string
+          created_at: string
+          from_status: string | null
+          id: string
+          note: string | null
+          to_status: string | null
+        }
+        Insert: {
+          action: string
+          actor_id?: string | null
+          application_id: string
+          census_id: string
+          created_at?: string
+          from_status?: string | null
+          id?: string
+          note?: string | null
+          to_status?: string | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          application_id?: string
+          census_id?: string
+          created_at?: string
+          from_status?: string | null
+          id?: string
+          note?: string | null
+          to_status?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "desk_dossier_events_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "partner_applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "desk_dossier_events_census_id_fkey"
+            columns: ["census_id"]
+            isOneToOne: false
+            referencedRelation: "desk_census"
             referencedColumns: ["id"]
           },
         ]
@@ -1263,6 +1678,113 @@ export type Database = {
             columns: ["signed_scan_document_id"]
             isOneToOne: false
             referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      desk_tariffs: {
+        Row: {
+          application_id: string
+          decided_at: string | null
+          decided_by: string | null
+          decision_note: string | null
+          id: string
+          lines: Json
+          mode: string
+          note: string | null
+          proposed_at: string
+          proposed_by: string
+          status: string
+          version: number
+        }
+        Insert: {
+          application_id: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          id?: string
+          lines: Json
+          mode: string
+          note?: string | null
+          proposed_at?: string
+          proposed_by: string
+          status?: string
+          version: number
+        }
+        Update: {
+          application_id?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          id?: string
+          lines?: Json
+          mode?: string
+          note?: string | null
+          proposed_at?: string
+          proposed_by?: string
+          status?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "desk_tariffs_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "partner_applications"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      desk_units: {
+        Row: {
+          active: boolean
+          application_id: string
+          created_at: string
+          created_by: string
+          details: Json
+          id: string
+          kind: string
+          name: string
+          parent_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          application_id: string
+          created_at?: string
+          created_by: string
+          details?: Json
+          id?: string
+          kind: string
+          name: string
+          parent_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          application_id?: string
+          created_at?: string
+          created_by?: string
+          details?: Json
+          id?: string
+          kind?: string
+          name?: string
+          parent_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "desk_units_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "partner_applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "desk_units_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "desk_units"
             referencedColumns: ["id"]
           },
         ]
@@ -4721,6 +5243,10 @@ export type Database = {
         }
         Returns: string
       }
+      approve_desk_tariff: {
+        Args: { _admin: string; _id: string; _note: string }
+        Returns: boolean
+      }
       auth_user_id_by_email: { Args: { p_email: string }; Returns: string }
       bump_message_usage: {
         Args: {
@@ -4782,6 +5308,13 @@ export type Database = {
           attempts: number
           exhausted: boolean
           ok: boolean
+        }[]
+      }
+      desk_census_status_counts: {
+        Args: { _agent: string; _app: string; _region: string; _site: string }
+        Returns: {
+          n: number
+          status: string
         }[]
       }
       finalize_sankofa_payment: {
