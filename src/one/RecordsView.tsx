@@ -7,6 +7,7 @@ import { request } from './api';
 import { KIND_LABELS, STATUS_LABELS, type Business, type DocumentItem, type RecordItem, type ResourceKind } from './types';
 import './records.css';
 import { FormalizationJourney } from './FormalizationJourney';
+import { FneCard } from './FneInvoice';
 import { Pager, usePaged } from './Pager';
 import { L, appLocale } from './appI18n';
 import { contractReview, exportNotice, recordStatusLabel } from './reviewStatus';
@@ -96,6 +97,7 @@ export function RecordsView({ kind, business, items, documents, onRefresh, onCre
             {kind === 'obligations' && item.status === 'IN_PROGRESS' && <label className="one-r-field one-r-proof"><span>{L("Justificatif du coffre requis pour clôturer")}</span><select value={proof[item.id] ?? String(item.data.proofDocumentId ?? '')} onChange={(e) => setProof((current) => ({ ...current, [item.id]: e.target.value }))}><option value="">{L("Choisir une pièce…")}</option>{documents.map((doc) => <option value={doc.id} key={doc.id}>{doc.name}</option>)}</select></label>}
             {kind === 'registry' && item.data.entryType === 'AMENDMENT' && AMENDMENTS[String(item.data.amendmentType)] && <ETribComRequest business={business} recordId={item.id} amendmentType={String(item.data.amendmentType) as AmendmentType} />}
             {kind === 'registry' && item.data.entryType === 'AMENDMENT' && AMENDMENTS[String(item.data.amendmentType)] && (() => { const a = AMENDMENTS[String(item.data.amendmentType)]; return <div className="one-r-note"><ShieldCheck size={17} /><span><b>{L(a.label)}</b> — {L("Organe compétent")} : {L(a.body)}.<br /><b>{L("Pièces à préparer")} :</b> {a.documents.map(L).join(' · ')}.<br /><b>{L("Formalités")} :</b> {a.formalities.map(L).join(' · ')}.</span></div>; })()}
+            {kind === 'invoices' && business.country === 'CI' && <FneCard item={item} businessName={business.name} />}
             {kind === 'formalizations' && <FormalizationJourney business={business} item={item} documents={documents} onRefresh={onRefresh} onContinue={() => onEdit(item)} />}
             <div className="one-r-detail-foot"><span>{locked ? <><LockKeyhole size={14} /> {L("État conservé dans le journal d’activité")}</> : L("Les actions sont vérifiées côté serveur.")}</span><div>{actions.map((action) => <button key={action.status} className="one-r-btn one-r-small" disabled={pending === item.id || (action.status === 'APPROVED' && business.role !== 'OWNER')} title={action.status === 'APPROVED' && business.role !== 'OWNER' ? L("Validation réservée au dirigeant") : undefined} onClick={() => update(item, action.status)}>{pending === item.id ? <LoaderCircle size={15} className="one-r-spin" /> : <ArrowRight size={15} />}{action.label}</button>)}{kind === 'financing' && item.data.consent === true && item.status !== 'REVOKED' && <button className="one-r-btn one-r-small" disabled={pending === item.id} onClick={() => revokeConsent(item)}>{L("Retirer l’intention de partage")}</button>}</div></div>
           </div>}

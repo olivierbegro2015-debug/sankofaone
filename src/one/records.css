@@ -4,3 +4,18 @@
 @media(prefers-reduced-motion:reduce){.one-r-spin{animation:none}.one-r-record-name>svg,.one-r-btn{transition:none}}
 
 .one-r-dialog .one-guided-fields>div:first-child,.one-r-dialog .one-guided-fields>div:last-child{padding-left:27px;padding-right:27px}@media(max-width:600px){.one-r-dialog .one-guided-fields>div:first-child,.one-r-dialog .one-guided-fields>div:last-child{padding-left:20px;padding-right:20px}}
+
+/* Facture électronique normalisée (FNE, Côte d'Ivoire) */
+.one-fne-fields { border: 1px solid var(--one-line, var(--border)); border-radius: 12px; padding: 10px 12px; }
+.one-fne-fields > summary { display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 800; }
+.one-fne-fields[open] > summary { margin-bottom: 10px; }
+.one-fne-ok { display: inline-flex; align-items: center; gap: 4px; margin-inline-start: auto; font-size: 12px; color: var(--primary); }
+.one-fne-card { display: grid; gap: 8px; margin: 12px 0; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--one-line, var(--border)); }
+.one-fne-card > strong { display: flex; align-items: center; gap: 8px; }
+.one-fne-card ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 12px; margin: 0; padding: 0; list-style: none; font-size: 14px; color: var(--muted-foreground); }
+.one-fne-card li { display: flex; align-items: center; gap: 6px; }
+.one-fne-card li.ok { color: var(--foreground); }
+.one-fne-card li.ok svg { color: var(--primary); }
+.one-fne-card p { margin: 0; }
+.one-fne-card small { color: var(--muted-foreground); }
+.one-fne-actions { display: flex; flex-wrap: wrap; gap: 8px; }
