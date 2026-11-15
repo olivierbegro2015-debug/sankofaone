@@ -5150,6 +5150,7 @@ export type Database = {
       }
       whatsapp_events: {
         Row: {
+          claimed_until: string | null
           error_code: string | null
           event_type: string
           external_id: string
@@ -5160,6 +5161,7 @@ export type Database = {
           received_at: string
         }
         Insert: {
+          claimed_until?: string | null
           error_code?: string | null
           event_type?: string
           external_id: string
@@ -5170,6 +5172,7 @@ export type Database = {
           received_at?: string
         }
         Update: {
+          claimed_until?: string | null
           error_code?: string | null
           event_type?: string
           external_id?: string
@@ -5205,6 +5208,45 @@ export type Database = {
           expires_at?: string
           id?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      whatsapp_reply_outbox: {
+        Row: {
+          attempts: number
+          body: string
+          created_at: string
+          last_error: string | null
+          message_id: string
+          next_attempt_at: string
+          provider_message_id: string | null
+          status: string
+          updated_at: string
+          wa_id: string
+        }
+        Insert: {
+          attempts?: number
+          body?: string
+          created_at?: string
+          last_error?: string | null
+          message_id: string
+          next_attempt_at?: string
+          provider_message_id?: string | null
+          status?: string
+          updated_at?: string
+          wa_id: string
+        }
+        Update: {
+          attempts?: number
+          body?: string
+          created_at?: string
+          last_error?: string | null
+          message_id?: string
+          next_attempt_at?: string
+          provider_message_id?: string | null
+          status?: string
+          updated_at?: string
+          wa_id?: string
         }
         Relationships: []
       }

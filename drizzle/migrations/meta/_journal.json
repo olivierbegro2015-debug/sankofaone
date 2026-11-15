@@ -477,6 +477,13 @@
       "when": 1794769367734,
       "tag": "0067_global_admin_only_platform_data",
       "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1794769418355,
+      "tag": "0068_whatsapp_processing_lease_and_reply_outbox",
+      "breakpoints": true
     }
   ]
 }
