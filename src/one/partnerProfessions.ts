@@ -6,6 +6,7 @@ export const PROFESSION_LABELS: Record<string, string> = {
   banque: 'Banque', agence_voyage: 'Agence de voyages',
   fenacci: 'FENACCI — Fédération nationale des acteurs du commerce de Côte d’Ivoire', ucci: 'UCCI — Union des commerçants de Côte d’Ivoire',
   gude_pme: 'GUDE-PME — Guichet unique de développement des PME de Côte d’Ivoire',
+  cepici: 'CEPICI — Centre de promotion des investissements en Côte d’Ivoire',
   administration: 'Administration publique ou guichet unique de l’État',
   agence_pme: 'Agence de formalisation ou de développement des PME',
   editeur_logiciel: 'Éditeur de logiciels ou d’applications', services_numeriques: 'Entreprise de services numériques (ESN)',
@@ -19,6 +20,7 @@ export const REGISTRATION_HINT: Record<string, string> = {
   fenacci: 'Référence du mandat ou de l’attestation de la FENACCI',
   ucci: 'Référence du mandat ou de l’attestation de l’UCCI',
   gude_pme: 'Référence de l’acte de désignation du représentant du GUDE-PME',
+  cepici: 'Référence de l’acte de désignation du représentant du CEPICI',
   administration: 'Référence de l’acte qui désigne le représentant de l’administration',
   agence_pme: 'Référence de l’acte qui crée l’agence ou de son agrément',
   prestataire_confiance: 'Référence de l’autorisation ou de l’accréditation de prestataire de services de confiance',
@@ -55,14 +57,16 @@ export function registrationHintFor(profession: string, country: string, ohada: 
 }
 
 /** Organisations ivoiriennes : leur accès partenaire vaut pour la Côte d'Ivoire seulement. */
-export const CI_ONLY_PROFESSIONS = ['fenacci', 'ucci', 'gude_pme'];
-export const CI_ONLY_MESSAGE = 'La FENACCI, l’UCCI et le GUDE-PME exercent en Côte d’Ivoire : choisis la Côte d’Ivoire.';
+export const CI_ONLY_PROFESSIONS = ['fenacci', 'ucci', 'gude_pme', 'cepici'];
+export const CI_ONLY_MESSAGE = 'La FENACCI, l’UCCI, le GUDE-PME et le CEPICI exercent en Côte d’Ivoire : choisis la Côte d’Ivoire.';
 
-/** Agencies that formalize or pre-formalize informal entrepreneurs through the digital desk. In Côte d'Ivoire this is
- *  the GUDE-PME only (owner's choice); elsewhere, the country's formalization or SME development agency. */
-export const AGENCY_PROFESSIONS = ['gude_pme', 'agence_pme'];
-export const deskAgency = (country: string): 'gude_pme' | 'agence_pme' => country.toUpperCase() === 'CI' ? 'gude_pme' : 'agence_pme';
-export const NOT_CI_MESSAGE = 'En Côte d’Ivoire, le guichet numérique des agences est réservé au GUDE-PME.';
+/** Institutions that formalize or pre-formalize informal entrepreneurs through the digital desk. In Côte d'Ivoire: the
+ *  GUDE-PME and the CEPICI, each with its own desk and agents (owner's choice); elsewhere, the country's agency. */
+export const AGENCY_PROFESSIONS = ['gude_pme', 'cepici', 'agence_pme'];
+export const deskAgencies = (country: string): ('gude_pme' | 'cepici' | 'agence_pme')[] => country.toUpperCase() === 'CI' ? ['gude_pme', 'cepici'] : ['agence_pme'];
+/** First desk institution of the country (kept for single-choice screens). */
+export const deskAgency = (country: string): 'gude_pme' | 'cepici' | 'agence_pme' => deskAgencies(country)[0]!;
+export const NOT_CI_MESSAGE = 'En Côte d’Ivoire, le guichet numérique est réservé au GUDE-PME et au CEPICI.';
 export const NOT_CI_PROFESSIONS = ['agence_pme'];
 
 /** Partner journey shown on /partenaires — separate from the Sankofa One client journey. */
