@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AnnuaireRouteImport } from './routes/annuaire'
 import { Route as AssistantIaRouteImport } from './routes/assistant-ia'
+import { Route as BoussoleRouteImport } from './routes/boussole'
 import { Route as CguRouteImport } from './routes/cgu'
 import { Route as CgvRouteImport } from './routes/cgv'
 import { Route as ConfidentialiteRouteImport } from './routes/confidentialite'
@@ -67,6 +68,11 @@ const AnnuaireRoute = AnnuaireRouteImport.update({
 const AssistantIaRoute = AssistantIaRouteImport.update({
   id: '/assistant-ia',
   path: '/assistant-ia',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BoussoleRoute = BoussoleRouteImport.update({
+  id: '/boussole',
+  path: '/boussole',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CguRoute = CguRouteImport.update({
@@ -287,6 +293,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/annuaire': typeof AnnuaireRoute
   '/assistant-ia': typeof AssistantIaRoute
+  '/boussole': typeof BoussoleRoute
   '/cgu': typeof CguRoute
   '/cgv': typeof CgvRoute
   '/confidentialite': typeof ConfidentialiteRoute
@@ -333,6 +340,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/annuaire': typeof AnnuaireRoute
   '/assistant-ia': typeof AssistantIaRoute
+  '/boussole': typeof BoussoleRoute
   '/cgu': typeof CguRoute
   '/cgv': typeof CgvRoute
   '/confidentialite': typeof ConfidentialiteRoute
@@ -380,6 +388,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/annuaire': typeof AnnuaireRoute
   '/assistant-ia': typeof AssistantIaRoute
+  '/boussole': typeof BoussoleRoute
   '/cgu': typeof CguRoute
   '/cgv': typeof CgvRoute
   '/confidentialite': typeof ConfidentialiteRoute
@@ -428,6 +437,7 @@ export interface FileRouteTypes {
     | '/'
     | '/annuaire'
     | '/assistant-ia'
+    | '/boussole'
     | '/cgu'
     | '/cgv'
     | '/confidentialite'
@@ -474,6 +484,7 @@ export interface FileRouteTypes {
     | '/'
     | '/annuaire'
     | '/assistant-ia'
+    | '/boussole'
     | '/cgu'
     | '/cgv'
     | '/confidentialite'
@@ -520,6 +531,7 @@ export interface FileRouteTypes {
     | '/'
     | '/annuaire'
     | '/assistant-ia'
+    | '/boussole'
     | '/cgu'
     | '/cgv'
     | '/confidentialite'
@@ -567,6 +579,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AnnuaireRoute: typeof AnnuaireRoute
   AssistantIaRoute: typeof AssistantIaRoute
+  BoussoleRoute: typeof BoussoleRoute
   CguRoute: typeof CguRoute
   CgvRoute: typeof CgvRoute
   ConfidentialiteRoute: typeof ConfidentialiteRoute
@@ -631,6 +644,13 @@ declare module '@tanstack/react-router' {
       path: '/assistant-ia'
       fullPath: '/assistant-ia'
       preLoaderRoute: typeof AssistantIaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/boussole': {
+      id: '/boussole'
+      path: '/boussole'
+      fullPath: '/boussole'
+      preLoaderRoute: typeof BoussoleRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/cgu': {
@@ -927,6 +947,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AnnuaireRoute: AnnuaireRoute,
   AssistantIaRoute: AssistantIaRoute,
+  BoussoleRoute: BoussoleRoute,
   CguRoute: CguRoute,
   CgvRoute: CgvRoute,
   ConfidentialiteRoute: ConfidentialiteRoute,
