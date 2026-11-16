@@ -229,7 +229,7 @@ export function summaryLines(type: ChangeType, a: ChangeAnswers, full = false): 
       ['RCCM', m.rccm],
       [MANAGER_MODES[m.mode], m.mode === 'REPLACE' ? `${m.outgoingName} → ${managerName(p)}` : managerName(p)],
       ...(m.departure ? [['Départ', DEPARTURE_LABEL[m.departure]] as [string, string]] : []),
-      ...(full ? [['Né(e) le', `${p.birthDate} · ${p.birthPlace}`], ['Nationalité', nat ? countryLabel(nat, 'fr') : p.nationality], ['Adresse', p.address], [ID_TYPES[p.idType], p.idNumber]] as [string, string][] : []),
+      ...(full ? [['Né(e) le', p.birthDate], ['Lieu de naissance', p.birthPlace], ['Nationalité', nat ? countryLabel(nat, 'fr') : p.nationality], ['Adresse', p.address], [ID_TYPES[p.idType], p.idNumber]] as [string, string][] : []),
       ['Déjà associé', p.isAssociate ? 'Oui' : 'Non'],
       ['Nommé dans les statuts', STATUTES_LABEL[m.inStatutes]],
       ['Date d’effet', m.effectiveDate],

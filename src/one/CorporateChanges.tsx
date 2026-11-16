@@ -16,6 +16,8 @@ type Data = { enabled: boolean; fee: number; items: Change[]; events: Event[]; d
 
 const money = (n: number | null) => n === null ? L('Connus avec l’ordre de recette du tribunal') : `${n.toLocaleString('fr-FR')} FCFA`;
 const day = (d: string) => new Date(d).toLocaleDateString(appLocale());
+/** Valeur d'un résumé : date lisible, sinon libellé traduit si c'est un libellé fixe. */
+export const shown = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(`${v}T12:00:00Z`).toLocaleDateString(appLocale()) : L(v);
 
 export function QuoteLines({ lines }: { lines: QuoteLine[] }) {
   return <div className="cc-quote">{lines.map(l => <div key={l.label} className="c5-row"><span>{L(l.label)}<small>{l.payTo === 'TRIBUNAL' ? L('À régler au tribunal de commerce') : L('À régler à Sankofa (JoonaPay)')}</small></span><b>{money(l.amount)}</b></div>)}</div>;
@@ -70,7 +72,7 @@ export function CorporateChanges({ business, isAdmin }: { business: { id: string
 
     {data.items.map(c => <article key={c.id} className="cc-card">
       <div className="c5-row"><span><b>{L(c.label)}</b><small>{L('Demandé le')} {day(c.createdAt)} · {L(c.statusLabel)}</small></span></div>
-      <p className="c5-note">{c.summary.filter(([k]) => k !== 'RCCM').map(([k, v]) => `${L(k)} : ${L(v)}`).join(' · ')}</p>
+      <p className="c5-note">{c.summary.filter(([k]) => k !== 'RCCM').map(([k, v]) => `${L(k)} : ${shown(v)}`).join(' · ')}</p>
       <QuoteLines lines={c.quote.lines} />
       {c.registryFeeReference && <p className="c5-note">{L('Ordre de recette')} : {c.registryFeeReference}</p>}
       <p className="cc-next">{L(c.next)}</p>
@@ -156,7 +158,7 @@ export function CorporateChanges({ business, isAdmin }: { business: { id: string
     {owner && step === total - 1 && 'value' in check && <div className="cc-step">
       <p className="cc-step-n">{L('Étape')} {total} / {total}</p>
       <div className="c5-row"><span>{L('Entreprise')}<small>{business.name}</small></span></div>
-      {summaryLines(type, check.value, true).map(([k, v]) => <div key={k} className="c5-row"><span>{L(k)}<small>{L(v)}</small></span></div>)}
+      {summaryLines(type, check.value, true).map(([k, v]) => <div key={k} className="c5-row"><span>{L(k)}<small>{shown(v)}</small></span></div>)}
       <QuoteLines lines={quote({ sankofaFee: data.fee, registryFee: null }).lines} />
       <p className="c5-note">{L('Pièces pour le dépôt')} : {documentsFor(type, check.value).map(d => L(d)).join(' · ')}</p>
       <label className="cc-consent"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} /> {L('Je suis le gérant et je confie à Sankofa la préparation et le suivi de cette modification.')}</label>
