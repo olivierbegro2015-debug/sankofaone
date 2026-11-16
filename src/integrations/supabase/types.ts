@@ -52,7 +52,7 @@ export type Database = {
           country: string
           created_at: string
           decision: string
-          designation_id: string
+          designation_id: string | null
           fingerprint: string
           id: string
           reviewer_id: string
@@ -65,7 +65,7 @@ export type Database = {
           country: string
           created_at?: string
           decision: string
-          designation_id: string
+          designation_id?: string | null
           fingerprint: string
           id?: string
           reviewer_id: string
@@ -78,7 +78,7 @@ export type Database = {
           country?: string
           created_at?: string
           decision?: string
-          designation_id?: string
+          designation_id?: string | null
           fingerprint?: string
           id?: string
           reviewer_id?: string

@@ -9,7 +9,7 @@ import type { ChangeType } from './corporateChange';
 
 type Item = { country: string; type: ChangeType; label: string; fingerprint: string; validated: boolean; last: { decision: string; reviewerName: string; comment: string; createdAt: string } | null };
 
-function Template({ item, onDone }: { item: Item; onDone: () => Promise<void> }) {
+function Template({ item, onDone, endpoint }: { item: Item; onDone: () => Promise<void>; endpoint: string }) {
   const [open, setOpen] = useState(false);
   const [comment, setComment] = useState('');
   const [read, setRead] = useState(false);
@@ -18,7 +18,7 @@ function Template({ item, onDone }: { item: Item; onDone: () => Promise<void> })
   const variants = useMemo(() => open ? templateVariants(item.country, item.type) : [], [open, item.country, item.type]);
   const decide = async (decision: 'APPROVED' | 'CHANGES_REQUESTED') => {
     setBusy(true); setError('');
-    try { await request('/v2/review/acts', { method: 'POST', body: JSON.stringify({ country: item.country, type: item.type, fingerprint: item.fingerprint, decision, comment, confirmed: read }) }); setComment(''); setRead(false); await onDone(); }
+    try { await request(endpoint, { method: 'POST', body: JSON.stringify({ country: item.country, type: item.type, fingerprint: item.fingerprint, decision, comment, confirmed: read }) }); setComment(''); setRead(false); await onDone(); }
     catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   };
   return <details className="cc-card" onToggle={e => setOpen((e.target as HTMLDetailsElement).open)}>
@@ -43,15 +43,16 @@ function Template({ item, onDone }: { item: Item; onDone: () => Promise<void> })
   </details>;
 }
 
-export function ActTemplatesReview() {
+/** endpoint : espace Relecture du juriste désigné, ou back-office pour l'administrateur juriste local (son périmètre de pays). */
+export function ActTemplatesReview({ endpoint = '/v2/review/acts', onChange }: { endpoint?: string; onChange?: () => void } = {}) {
   const [items, setItems] = useState<Item[] | null>(null);
   const [error, setError] = useState('');
-  const load = useCallback(() => request<{ items: Item[] }>('/v2/review/acts', { fresh: true }).then(r => { setItems(r.items); setError(''); }).catch(e => setError((e as Error).message)), []);
+  const load = useCallback(() => request<{ items: Item[] }>(endpoint, { fresh: true }).then(r => { setItems(r.items); setError(''); }).catch(e => setError((e as Error).message)), [endpoint]);
   useEffect(() => { void load(); }, [load]);
   return <section className="c5-panel cc" aria-labelledby="atr-title">
-    <h2 className="c5-panel-title" id="atr-title"><Scale size={18} /> {L('Modèles d’actes à valider')}</h2>
+    <h2 className="c5-panel-title" id="atr-title"><Scale size={18} /> {L('Modèles d’actes à valider')}{items ? ` (${items.filter(i => i.validated).length}/${items.length})` : ''}</h2>
     <p className="c5-td-sub">{L('Aucun acte n’est préparé pour un vrai client tant que tu n’as pas validé son modèle. Si le texte change, une nouvelle validation est demandée.')}</p>
     {error && <p className="one-r-error" role="alert">{error}</p>}
-    {(items ?? []).map(i => <Template key={`${i.country}${i.type}${i.fingerprint}`} item={i} onDone={load} />)}
+    {(items ?? []).map(i => <Template key={`${i.country}${i.type}${i.fingerprint}`} item={i} onDone={async () => { await load(); onChange?.(); }} endpoint={endpoint} />)}
   </section>;
 }

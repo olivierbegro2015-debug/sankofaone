@@ -54,6 +54,41 @@ export async function templateState(ctx: Pick<EngineContext, 'db' | 'q'>, countr
   const st = templateStatus(rows.map(v => ({ country: v.country, changeType: v.change_type, fingerprint: v.fingerprint, decision: v.decision, reviewerName: v.reviewer_name, comment: v.comment, createdAt: v.created_at })), country, type, fingerprint);
   return { fingerprint, ...st };
 }
+/**
+ * Lecture et validation des modèles d'actes, partagées par l'espace Relecture (juriste désigné : designationId)
+ * et le back-office (administrateur dont le périmètre couvre le pays : designationId null). La base vérifie à nouveau
+ * le droit de valider (act_template_validations_check) ; une validation ne se modifie jamais.
+ */
+export async function actTemplateRoutes(ctx: EngineContext, countries: readonly string[], designationId: string | null, method: string, parts: string[], body: unknown) {
+  const { db, actor } = ctx;
+  const { templatesFor } = await import('./actTemplates');
+  const list = templatesFor(countries);
+  if (method === 'GET' && !parts[0]) {
+    const items = [];
+    for (const t of list) { const st = await templateState(ctx, t.country, t.type); items.push({ ...t, fingerprint: st.fingerprint, validated: st.validated, last: st.last }); }
+    return { items };
+  }
+  if (method === 'POST' && !parts[0]) {
+    const o = object(body);
+    const t = list.find(x => x.country === o.country && x.type === o.type);
+    if (!t) fail(403, 'FORBIDDEN', 'Ce modèle n’est pas dans tes pays.');
+    const st = await templateState(ctx, t!.country, t!.type);
+    if (o.fingerprint !== st.fingerprint) fail(409, 'STALE', 'Le modèle a changé depuis ta lecture : recharge la page et relis-le.');
+    const decision = o.decision === 'APPROVED' ? 'APPROVED' : o.decision === 'CHANGES_REQUESTED' ? 'CHANGES_REQUESTED' : fail(400, 'INVALID_INPUT', 'Décision inconnue.');
+    if (decision === 'APPROVED' && o.confirmed !== true) fail(400, 'CONFIRM_REQUIRED', 'Confirme que tu as relu toutes les variantes au regard de l’OHADA et du droit national.');
+    const comment = text(o.comment, 'Commentaire', 2000);
+    if (comment.length < 3) fail(400, 'INVALID_INPUT', 'Écris un commentaire (au moins 3 caractères).');
+    const { ACTS_BASIS } = await import('./corporateActs');
+    const ins = await db.from('act_template_validations').insert({ country: t!.country, change_type: t!.type, basis: ACTS_BASIS, fingerprint: st.fingerprint, decision, comment, reviewer_id: actor.id, reviewer_name: actor.name.slice(0, 160), designation_id: designationId });
+    if (ins.error) { console.error('template validation', ins.error.message); fail(409, 'REFUSED', 'Validation refusée : ton accès ne couvre pas ce pays.'); }
+    try {
+      const admins = (await staffIds(ctx)).filter(id => id !== actor.id);
+      if (admins.length) await notifyUsers(db, admins, { title: decision === 'APPROVED' ? 'Modèle d’actes validé' : 'Correction demandée sur un modèle d’actes', body: `${t!.label} · ${actor.name}` });
+    } catch (e) { console.error('template notify', (e as Error).message); }
+    return { ok: true };
+  }
+  return fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
+}
 async function templateStates(ctx: EngineContext, rows: Row[]) {
   const keys = [...new Set(rows.map(r => `${r.country}:${r.change_type}`))];
   const out = new Map<string, boolean>();
@@ -193,6 +228,10 @@ type Scope = { global: boolean; countries: string[] };
 /** Back-office : /admin/changes (pays de l'administrateur seulement). */
 export async function staffChangeRoutes(ctx: EngineContext, scope: Scope, method: string, parts: string[], body: unknown) {
   const { db, q, actor } = ctx;
+  if (parts[2] === 'templates') {
+    // Juriste local = administrateur de Legalis Africa dont le périmètre couvre le pays (Olivier BEGRO : tous les pays).
+    return actTemplateRoutes(ctx, scope.global ? ['CI'] : scope.countries, null, method, parts.slice(3), body);
+  }
   if (method === 'GET' && !parts[2]) {
     let query = db.from('corporate_change_requests').select('*, businesses(name, country, city)').order('created_at', { ascending: false }).limit(100);
     if (!scope.global) query = query.in('country', scope.countries.length ? scope.countries : ['--']);
@@ -256,7 +295,8 @@ export async function staffChangeRoutes(ctx: EngineContext, scope: Scope, method
       beforeSeat = last?.after_value ?? null;
     }
     const events = eventsFor(type, answers, beforeSeat);
-    // Seul le siège change une colonne de la fiche (ville) ; le gérant est inscrit dans l'historique.
+    // Le siège change la ville de la fiche ; le nouveau nom est écrit sur la fiche par la base au passage à APPLIED
+    // (trigger corporate_change_apply_name) ; les autres changements sont inscrits dans l'historique.
     const city = type === 'SIEGE' ? (answers as SeatAnswers).newCity : '';
     const res = await db.rpc('apply_corporate_change', { p_change: r.id, p_actor: actor.id, p_proof: proof, p_note: note, p_events: events, p_city: city });
     if (res.error) {

@@ -37,6 +37,10 @@ const VARIANTS: Partial<Record<ChangeType, Variant[]>> = {
     { label: 'SARL · vente en famille', legalForm: 'SARL', input: { buyerKind: 'FAMILY', rccm: RCCM, totalParts: '100', nominal: '10000', statutesClause: 'YES', sellerName: 'Associé vendeur', sellerParts: '40', buyerName: 'Enfant du vendeur', partsSold: '10', price: '100000', paymentTerms: 'PAID', effectiveDate: '2026-12-01' } },
     { label: 'SARLU · l’associé unique vend toutes ses parts', legalForm: 'SARLU', input: { buyerKind: 'THIRD', rccm: RCCM, totalParts: '100', nominal: '10000', statutesClause: 'NONE', sellerName: 'Associé unique', sellerParts: '100', buyerName: 'Acheteur extérieur', partsSold: '100', price: '1500000', paymentTerms: 'PAID', effectiveDate: '2026-12-01' } },
   ],
+  NOM: [
+    { label: 'SARL · nouveau nom avec sigle, nom déjà vérifié', legalForm: 'SARL', input: { rccm: RCCM, currentName: 'SOCIÉTÉ EXEMPLE', newName: 'NOUVEAU NOM EXEMPLE', acronym: 'NNE', nameChecked: 'YES', effectiveDate: '2026-12-01' } },
+    { label: 'SARLU · nouveau nom sans sigle, nom à vérifier', legalForm: 'SARLU', input: { rccm: RCCM, currentName: 'SOCIÉTÉ EXEMPLE', newName: 'NOUVEAU NOM EXEMPLE', nameChecked: 'NO', effectiveDate: '2026-12-01' } },
+  ],
 };
 
 export type TemplateVariant = { label: string; acts: ActDoc[] };
