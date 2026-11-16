@@ -14,12 +14,11 @@ export const HOME_JOURNEYS = [
   { id: 'creer', title: 'Créer mon entreprise', text: 'Tu as un projet ou tu démarres.' },
   { id: 'enregistree', title: 'Gérer mon entreprise', text: 'Ton entreprise est déjà créée : ajoute-la pour bien la gérer.' },
 ] as const;
-export const journeyHref = (country: string, id: string) => `/simulateur?country=${country}&intention=${id}`;
 
-export function HomeJourneys({ country }: { country: string }) {
+export function HomeJourneys({ simHref }: { simHref: string }) {
   return <section className="v31-intents" aria-labelledby="home-journeys">
     <h2 id="home-journeys">{L('Aujourd’hui, tu veux…')}</h2>
-    <div className="v31-intent-grid">{HOME_JOURNEYS.map((j, k) => <a key={j.id} className={`v31-intent ${k === 0 ? 'main' : ''}`} href={journeyHref(country, j.id)}><strong>{L(j.title)}</strong><span>{L(j.text)}</span><ArrowRight size={18} aria-hidden /></a>)}</div>
+    <div className="v31-intent-grid">{HOME_JOURNEYS.map((j, k) => <a key={j.id} className={`v31-intent ${k === 0 ? 'main' : ''}`} href={`${simHref}&intention=${j.id}`}><strong>{L(j.title)}</strong><span>{L(j.text)}</span><ArrowRight size={18} aria-hidden /></a>)}</div>
   </section>;
 }
 
