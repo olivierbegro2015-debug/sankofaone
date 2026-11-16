@@ -12,7 +12,7 @@ import {
   activityAfter, fullName, reductionFigures, type ReductionAnswers, type ActivityAnswers, type CapitalAnswers, type CessionAnswers, type ChangeAnswers, type ChangeType, type ManagerAnswers, type NameAnswers, type SeatAnswers,
 } from './corporateChange';
 
-export const ACTS_BASIS = 'SANKOFA-ACTES-MODIF-OHADA-2026-11 v2';
+export const ACTS_BASIS = 'SANKOFA-ACTES-MODIF-OHADA-2026-11 v3';
 const AU = 'AUSCGIE';
 
 export type ActDoc = { key: string; heading: string; title: string; refs: string; sections: [string, string][]; signers: string[] };
@@ -28,7 +28,7 @@ export const MAJORITY = {
 } as const;
 export type MajorityKey = keyof typeof MAJORITY;
 
-const date = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const date = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).replace(/^1 /, '1er ');
 const sameCity = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 /** « de nationalité ivoirienne » quand l'adjectif est connu, sinon « ressortissant(e) de : <pays> ». */
 const nationality = (code: string) => { const law = NATIONAL_LAW[code]; if (law) return `de nationalité ${law.adj[1]}`; const c = findCountry(code); return `ressortissant(e) de : ${c ? countryLabel(c, 'fr') : code}`; };
@@ -64,20 +64,23 @@ export function decisionRule(type: ChangeType, a: ChangeAnswers, company: ActCom
   return { organ: single ? 'ASSOCIE_UNIQUE' : 'ASSOCIES', majorities: single ? [] : [key], refs: [...refs, ...(single ? ['art. 357 (renvoi aux art. 558 à 561)'] : [])] };
 }
 
-function header(company: ActCompany, rccm: string, seat?: string) {
+function header(company: ActCompany, rccm: string, seat?: string, capital?: number) {
   const law = NATIONAL_LAW[company.country]!;
   const form = company.legalForm === 'SARLU' ? 'Société à responsabilité limitée unipersonnelle' : 'Société à responsabilité limitée';
-  return `${company.name}, ${form} de droit ${law.adj[0]}, régie par l’${AU} et les lois non contraires applicables ${law.inCountry} (${AU} art. 1), siège : ${seat ?? company.city}, RCCM ${rccm}.`;
+  return `${company.name}, ${form} de droit ${law.adj[0]}, au capital de ${capital ? fcfa(capital) : '______ FCFA'}, régie par l’${AU} et les lois non contraires applicables ${law.inCountry} (${AU} art. 1), siège : ${seat ?? company.city}, RCCM ${rccm}.`;
 }
 const vote = (single: boolean, key: MajorityKey) => single ? 'Décision prise par l’associé unique.'
   : key === 'approval' ? `Cette résolution est adoptée par les associés non cédants représentant ______ parts sociales sur ______ (parts du cédant déduites), soit ${MAJORITY.approval.text} (${AU} ${MAJORITY.approval.ref}), sauf règles différentes prévues par les statuts.`
   : `Cette résolution est adoptée par les associés représentant ______ parts sociales sur ______, soit ${MAJORITY[key].text} (${AU} ${MAJORITY[key].ref}).${key === 'manager' || key === 'revocation' ? ' Toute délibération prise sans cette majorité est nulle.' : ''}`;
 const presence = (single: boolean, parts?: number) => single
-  ? ['Associé unique', `L’associé unique, seul titulaire de toutes les parts sociales, exerce les pouvoirs de la collectivité des associés (${AU} art. 357, qui renvoie aux art. 558 à 561). Ses décisions sont consignées dans le présent procès-verbal, versé aux archives de la société (art. 560).`] as [string, string]
-  : ['Présence', `Les associés se sont réunis le ____________ à ____________ (ou ont été consultés par écrit si les statuts le permettent). Sont présents ou représentés les associés détenant ______ parts sociales sur ${parts ? `les ${parts}` : 'les ______'} parts composant le capital. La feuille de présence signée est jointe.`] as [string, string];
+  ? ['Associé unique', `L’associé unique, seul titulaire de toutes les parts sociales, exerce les pouvoirs de la collectivité des associés (${AU} art. 357, qui renvoie aux art. 558 à 561, à l’exception des deuxièmes alinéas des art. 558 et 559). Ses décisions sont consignées dans le présent procès-verbal, versé aux archives de la société (art. 560) ; celles qui donnent lieu à publicité légale sont publiées dans les mêmes formes qu’une décision d’assemblée (art. 561).`] as [string, string]
+  : ['Présence', `[Assemblée] Les associés se sont réunis le ____________ à ____________. Associés présents : ______________________ ; associés représentés et leurs mandataires : ______________________ ; ils détiennent ______ parts sociales sur ${parts ? `les ${parts}` : 'les ______'} parts composant le capital. Documents et rapports soumis : ______________________. Résumé des débats : ______________________. Le résultat des votes figure sous chaque résolution ; le procès-verbal est signé par chacun des associés présents (${AU} art. 342).\n[Ou consultation écrite, si les statuts la prévoient — article ______ des statuts] Le texte des résolutions et les documents ont été adressés à chaque associé le ____________ ; chacun a disposé d’au moins quinze (15) jours à compter de leur réception pour voter (${AU} art. 340). Les réponses de chaque associé sont annexées et le procès-verbal est signé par le ou les gérants (${AU} art. 342). Rayer la mention inutile.`] as [string, string];
 const powers: [string, string] = ['Pouvoirs', 'Tous pouvoirs sont donnés au gérant, ou au porteur d’une copie du présent procès-verbal, pour accomplir les formalités de dépôt et de publicité, et demander l’inscription modificative au Registre du commerce et du crédit mobilier dans les trente (30) jours de la modification (AUDCG art. 52).'];
+const restOfStatutes: [string, string] = ['Reste des statuts', `Les autres articles des statuts sont inchangés. La modification des statuts est établie dans la même forme que les statuts : acte notarié ou acte offrant des garanties d’authenticité, sauf dispositions nationales contraires (${AU} art. 10). Le gérant certifie conforme la version mise à jour (${AU} art. 343).`];
+/** Augmentation ou réduction du capital : dépôt de la décision au greffe dans le mois, en plus de l'inscription modificative. */
+const capitalPowers = `${powers[1]} Une copie certifiée conforme de la présente décision est déposée au greffe de la juridiction compétente dans le délai d’un (1) mois à compter de son adoption, et un avis est inséré dans un journal habilité à recevoir les annonces légales (${AU} art. 263 et 264).`;
 const pvHeading = (single: boolean, what: string) => `${single ? 'Procès-verbal des décisions de l’associé unique' : 'Procès-verbal des décisions des associés'} — ${what}`;
-const pvSigners = (single: boolean) => single ? ['L’associé unique'] : ['Le gérant', 'Les associés présents ou représentés'];
+const pvSigners = (single: boolean) => single ? ['L’associé unique'] : ['Chacun des associés présents (assemblée)', 'Le ou les gérants (consultation écrite)'];
 const refsOf = (r: string[]) => `${AU} (OHADA, révisé le 30 janvier 2014) ${[...new Set(r)].join(', ')} ; lois non contraires de l’État du siège (art. 1). Projet à compléter et relire avant signature.`;
 
 function seatActs(a: SeatAnswers, company: ActCompany): ActDoc[] {
@@ -104,7 +107,7 @@ function seatActs(a: SeatAnswers, company: ActCompany): ActDoc[] {
     key: 'statutes', heading: 'Statuts — nouvelle rédaction de l’article « Siège social »', title: header(company, a.rccm, newSeat), refs: refsOf(['art. 27']), signers: ['Le gérant (certifié conforme)'],
     sections: [
       ['Article « Siège social » (nouvelle rédaction)', `Le siège social est fixé à ${newSeat}. Il peut être transféré à un autre endroit de la même ville par simple décision du gérant, et ailleurs par décision des associés prise dans les conditions prévues pour la modification des statuts (${AU} art. 27).`],
-      ['Reste des statuts', 'Les autres articles des statuts sont inchangés. Le gérant certifie conforme la version mise à jour.'],
+      restOfStatutes,
     ],
   }];
 }
@@ -169,7 +172,7 @@ function capitalActs(c: CapitalAnswers, company: ActCompany): ActDoc[] {
           ? `Par décision du ${date(c.effectiveDate)}, le capital a été augmenté de ${fcfa(c.amount)} par incorporation de ${RESERVE_SOURCES[c.reserveSource!].toLowerCase()}.`
           : `Par décision du ${date(c.effectiveDate)}, il a été fait des apports ${c.mode === 'CASH' ? 'en numéraire' : 'en nature'} d’un montant total de ${fcfa(c.amount)} : ${list}.`],
         ['Article « Capital social » (nouvelle rédaction)', `Le capital social est fixé à ${fcfa(f.newCapital)}. Il est divisé en ${f.totalParts} parts sociales de ${fcfa(f.newNominal)} chacune${c.mode === 'RESERVES' ? ', réparties entre les associés comme avant l’augmentation' : `. Les parts n° 1 à ${c.currentParts} restent réparties entre les associés comme avant l’augmentation ; les parts n° ${c.currentParts + 1} à ${f.totalParts} sont attribuées comme indiqué à l’article « Apports »`}.`],
-        ['Reste des statuts', 'Les autres articles des statuts sont inchangés. Le gérant certifie conforme la version mise à jour.'],
+        restOfStatutes,
       ] },
   ];
   if (c.mode === 'CASH') {
@@ -238,7 +241,7 @@ function cessionActs(c: CessionAnswers, company: ActCompany): ActDoc[] {
   acts.push({ key: 'statutes', heading: 'Statuts — nouvelle rédaction de l’article « Parts sociales »', title: header(company, c.rccm), refs: refsOf(['art. 317']), signers: ['Le gérant (certifié conforme)'],
     sections: [
       ['Article « Parts sociales » (nouvelle rédaction)', `Le capital est divisé en ${c.totalParts} parts sociales de ${fcfa(c.nominal)} chacune. À la suite de la cession du ${date(c.effectiveDate)}, ${after}${single ? '' : ' ; les autres parts restent attribuées comme avant la cession'}.`],
-      ['Reste des statuts', 'Les autres articles des statuts sont inchangés. Le gérant certifie conforme la version mise à jour.'],
+      restOfStatutes,
     ] });
   return acts;
 }
@@ -261,7 +264,7 @@ function nameActs(n: NameAnswers, company: ActCompany): ActDoc[] {
       sections: [
         ['Article « Dénomination » (nouvelle rédaction)', `La société a pour dénomination « ${n.newName} »${n.acronym ? ` ; son sigle est « ${n.acronym} »` : ''}. Dans tous les actes et documents destinés aux tiers, la dénomination est précédée ou suivie immédiatement, en caractères lisibles, des mots « ${form} » ou des initiales « ${company.legalForm} », du montant du capital social, de l’adresse du siège et du numéro d’immatriculation au RCCM (${AU} art. 14 et 17).`],
         ['Historique', `Anciennement dénommée « ${n.currentName} », jusqu’au ${date(n.effectiveDate)}.`],
-        ['Reste des statuts', 'Les autres articles des statuts sont inchangés. Le gérant certifie conforme la version mise à jour.'],
+        restOfStatutes,
       ] },
     { key: 'notice', heading: `Lettre d’information — nouvelle dénomination de ${n.currentName}`, title: header({ ...company, name: n.newName }, n.rccm), refs: refsOf(['art. 17']), signers: ['Le gérant'],
       sections: [
@@ -288,7 +291,7 @@ function activityActs(v: ActivityAnswers, company: ActCompany): ActDoc[] {
     { key: 'statutes', heading: 'Statuts — nouvelle rédaction de l’article « Objet »', title: header(company, v.rccm), refs: refsOf(['art. 19', 'art. 20', 'art. 21', 'art. 22']), signers: ['Le gérant (certifié conforme)'],
       sections: [
         ['Article « Objet » (nouvelle rédaction)', `La société a pour objet, ${NATIONAL_LAW[company.country]!.inCountry} et à l’étranger : ${after}. Et, plus généralement, toutes opérations commerciales, financières, mobilières ou immobilières se rattachant directement à cet objet ou de nature à en faciliter la réalisation, dans le respect des règles propres aux activités réglementées (${AU} art. 19 à 21).`],
-        ['Reste des statuts', 'Les autres articles des statuts sont inchangés. Le gérant certifie conforme la version mise à jour.'],
+        restOfStatutes,
       ] },
   ];
 }
@@ -316,7 +319,7 @@ function reductionActs(r: ReductionAnswers, company: ActCompany): ActDoc[] {
       sections: [
         ['Article « Apports » (ajout)', `Par décision du ${date(r.effectiveDate)}, le capital a été réduit de ${fcfa(r.amount)}${refund ? ', somme remboursée aux associés' : ', par imputation sur les pertes'}, ${r.method === 'NOMINAL' ? 'par baisse de la valeur des parts' : `par annulation de ${f.cancelledParts} parts`}.`],
         ['Article « Capital social » (nouvelle rédaction)', `Le capital social est fixé à ${fcfa(f.newCapital)}. Il est divisé en ${f.totalParts} parts sociales de ${fcfa(f.newNominal)} chacune, réparties entre les associés ${r.method === 'NOMINAL' ? 'comme avant la réduction' : 'comme indiqué dans la décision de réduction'}.`],
-        ['Reste des statuts', 'Les autres articles des statuts sont inchangés. Le gérant certifie conforme la version mise à jour.'],
+        restOfStatutes,
       ] },
   ];
   if (refund) {
