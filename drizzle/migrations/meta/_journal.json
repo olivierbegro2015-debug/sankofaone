@@ -659,6 +659,13 @@
       "when": 1794812769080,
       "tag": "0093_lot_e_subscription_events_upgrade",
       "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1794815015388,
+      "tag": "0094_lot_c1_closing_type",
+      "breakpoints": true
     }
   ]
 }
