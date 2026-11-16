@@ -60,3 +60,9 @@ Accepté : devis → paiement 20 000 FCFA (un second clic réutilise le même pa
 - Ajouts seulement : table `subscription_events` (journal append-only des pauses, reprises, arrêts), fonction `prepare_subscription_upgrade` (supplément TPE → PME plafonné à 10 000 FCFA), `finalize_sankofa_payment` recréée à l'identique de 0084 avec le produit `UPGRADE` compté pour la commission partenaire.
 - Retour arrière sans perte : couper dans le back-office les interrupteurs `subscription_plan_change`, `subscription_grace`, `subscription_pause`, `subscription_reminders` (chacun indépendamment). Les lignes déjà écrites restent ; aucune donnée n'est effacée.
 - Modèles d'actes : base `SANKOFA-ACTES-MODIF-OHADA-2026-11 v3`, liste `SANKOFA-CONTROLE-ACTES-2026-11 v2` ; les empreintes changent, aucune validation n'existait (0/7). Revenir à la v2 = restaurer `src/one/corporateActs.ts` et `src/one/actChecklist.ts` ; les modèles redeviennent « à valider ».
+
+## Fermeture de l'entreprise (16 nov. 2026)
+- Dissolution anticipée des SARL / SARLU CI : AUSCGIE art. 200 4°, 201, 202, 204 à 232, 266 et 384. Plusieurs associés ou associé unique personne : liquidation et liquidateur ; associé unique société : transmission universelle du patrimoine après 30 jours d'opposition. La clôture et la radiation ne sont pas dans ce modèle.
+- Aucune migration : la base acceptait déjà `DISSOLUTION`. Après la preuve vérifiée, l'historique reçoit « Situation de l'entreprise » ; aucune colonne de la fiche ne change.
+- Les 7 autres modèles gardent leurs empreintes (vérifié avant / après) ; le 8e est « à valider ».
+- Retour arrière : retirer `DISSOLUTION` de `OPEN_TYPES` ; rien n'est effacé.

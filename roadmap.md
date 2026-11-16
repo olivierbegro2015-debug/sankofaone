@@ -27,16 +27,15 @@
 - [x] Relecture juridique des modèles par l'IA (corrections : nationalité, art. 357/558-561, nullité, AUDCG art. 10/47/52, vente partielle par l'associé unique) — version des actes v2
 - [x] Lot C1 (7e type) : réduction de capital CI SARL/SARLU (AUSCGIE art. 67, 358, 366 à 370 ; pertes ou argent rendu, 30 jours d'opposition des créanciers)
 - [x] Liste de contrôle du juriste (points à vérifier + avis juridiques requis) obligatoire avant toute validation de modèle ; guide Word pour Olivier
-- [ ] Lot C1 (8e type) : fermeture de l'entreprise (dissolution) — accord d'Olivier du 16 nov. 7 h
+- [x] Lot C1 (8e type) : fermeture de l'entreprise (dissolution anticipée, AUSCGIE art. 200 à 241, 266, 384 ; liquidation, ou transmission du patrimoine si l'associé unique est une société) — 16 nov.
+- [ ] Lot C1 (suite) : clôture de la liquidation et radiation — attend l'accord d'Olivier
 - [x] Relecture juridique des 7 modèles d'actes (IA, sans valider) — corrections v3 + guide v2 (16 nov.)
-- [ ] Validation des 7 modèles par Olivier dans le back-office — attend Olivier
 - [x] Lien « Guichet numérique · pays → » retiré de la page pays (16 nov. 7 h)
 - [x] Lot E : abonnements finalisés (prorata TPE→PME, descente différée, grâce 3 j, pause 30 j/an, rappels J-7…J+3 appli + e-mail, arrêt/reprise, tableau fidélisation) — 16 nov.
 - [ ] Lot E : rappels d'abonnement par WhatsApp — attend un modèle Meta approuvé
-- [ ] Question à Olivier : retirer aussi « Guichet numérique » du menu de gauche ?
-- [ ] Olivier valide lui-même les 7 modèles d'actes CI (liste de contrôle remplie) (back-office › Modifications) — validation humaine obligatoire, jamais faite par l'IA
-- [ ] Lot C1 : Olivier désigne le juriste de Legalis Africa (Profil › Second relecteur, droit « modèles d'actes »), puis le juriste valide les 4 modèles CI
-- [ ] Lot C1 (suite) : nom, activité, réduction, dissolution — un par un, chacun après accord d'Olivier
+- [x] « Guichet numérique » retiré du menu de gauche (16 nov. 7 h 28) ; la page reste à son adresse
+- [x] Guide de validation v3 (8 modèles) préparé
+- [ ] Olivier valide lui-même les 8 modèles d'actes CI (liste de contrôle remplie) (back-office › Modifications) — validation humaine obligatoire, jamais faite par l'IA
 - [ ] Ouvrir les modifications aux clients (interrupteur) — attend l'accord d'Olivier
 - [ ] C2, E, D — chacun attend l'accord d'Olivier (C1 accordé le 16 nov. 0 h)
 - [ ] Publication — attend l'accord écrit d'Olivier
