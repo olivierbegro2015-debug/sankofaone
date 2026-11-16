@@ -75,3 +75,23 @@ describe('Base : mandataire, juriste local administrateur, nom sur la fiche', ()
     expect(sql).toMatch(/NEW\.change_type = 'NOM' AND NEW\.status = 'APPLIED' AND OLD\.status <> 'APPLIED'/);
   });
 });
+
+describe('Relecture juridique des modèles (16 nov. 2026)', () => {
+  const all = (t: Parameters<typeof templateVariants>[1]) => templateVariants('CI', t).flatMap(v => v.acts).flatMap(a => [a.heading, a.refs, ...a.sections.flat(), ...a.signers]).join('\n');
+  it('nationalité écrite en adjectif (« ivoirienne »), jamais « nationalité Côte d’Ivoire »', () => {
+    expect(all('GERANT')).toMatch(/de nationalité ivoirienne/);
+    expect(all('GERANT')).not.toMatch(/nationalité Côte/);
+  });
+  it('associé unique : art. 357 renvoie aux art. 558 à 561', () => { expect(all('SIEGE')).toMatch(/art\. 357, qui renvoie aux art\. 558 à 561/); });
+  it('nullité citée seulement là où le texte la prévoit (art. 323 et 326)', () => {
+    expect(all('SIEGE')).not.toMatch(/est nulle/);
+    expect(all('GERANT')).toMatch(/plus de la moitié du capital.*\(AUSCGIE art\. 323\)\. Toute délibération prise sans cette majorité est nulle/);
+  });
+  it('inscription modificative au RCCM dans les 30 jours (AUDCG art. 52)', () => { expect(all('NOM')).toMatch(/trente \(30\) jours de la modification \(AUDCG art\. 52\)/); });
+  it('l’associé unique qui vend une partie : décision des deux associés aux trois quarts', () => {
+    const v = templateVariants('CI', 'CESSION').find(x => /une partie/.test(x.label))!;
+    const pv = v.acts.find(a => a.key === 'decision')!;
+    expect(pv.heading).toMatch(/décisions des associés/);
+    expect(pv.sections.flat().join(' ')).toMatch(/trois quarts du capital/);
+  });
+});

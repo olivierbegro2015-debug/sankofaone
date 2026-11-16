@@ -95,7 +95,7 @@ describe('Actes automatiques (AUSCGIE révisé)', () => {
   it('SARLU : l’associé unique décide seul, sans case de vote', () => {
     const t = text(actsFor('CAPITAL', v, single));
     expect(t).toMatch(/associé unique/);
-    expect(t).toMatch(/art\. 357 al\. 2 et 558 à 560/);
+    expect(t).toMatch(/art\. 357, qui renvoie aux art\. 558 à 561/);
     expect(t).not.toMatch(/______ parts sociales sur/);
     expect(t).toMatch(/plusieurs associés/);
   });
