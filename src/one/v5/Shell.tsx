@@ -50,9 +50,10 @@ function useTypingClass() {
   useEffect(() => {
     const root = document.documentElement;
     let lastGesture = -Infinity;
-    const gesture = () => { lastGesture = Date.now(); };
     const shrunk = () => { const vv = window.visualViewport; return !!vv && vv.height < window.innerHeight - 150; };
     const update = (el: Element | null) => { root.classList.toggle('c5-typing', keyboardLikely(el as HTMLInputElement, Date.now() - lastGesture, shrunk())); };
+    // A tap on the field that already has the cursor also opens the keyboard.
+    const gesture = (e: Event) => { lastGesture = Date.now(); if (e.target === document.activeElement) update(e.target as Element); };
     const on = (e: FocusEvent) => update(e.target as Element);
     const off = () => { setTimeout(() => update(document.activeElement), 0); };
     const resize = () => update(document.activeElement);
