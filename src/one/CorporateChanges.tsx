@@ -5,7 +5,7 @@ import { PenLine } from 'lucide-react';
 import { request } from './api';
 import { L, appLocale } from './appI18n';
 import { startChangePayment } from './payments.functions';
-import { BUYER_KIND, CAPITAL_MODES, NAME_CHECK, type NameCheck, CLAUSE_LABEL, PAYMENT_TERMS, cessionNeedsApproval, CHANGE_LABEL, CHANGE_TYPES, DEPARTURE_LABEL, FIELD_LABEL, ID_TYPES, IN_KIND_AUDITOR_THRESHOLD, MANAGER_MODES, MAX_SUBSCRIBERS, OPEN_TYPES, PREMISES_LABEL, RESERVE_SOURCES, REVOCATION_WARNING, STATUTES_LABEL, answersFor, diagnose, documentsFor, fcfa, quote, summaryLines, type CapitalMode, type ChangeType, type Departure, type IdType, type InStatutes, type ManagerMode, type QuoteLine, type ReserveSource, type BuyerKind, type ClauseAnswer, type PaymentTerms } from './corporateChange';
+import { ACTIVITY_MODES, BUYER_KIND, CAPITAL_MODES, NAME_CHECK, REGULATED_HINT, REGULATED_LABEL, type ActivityMode, type NameCheck, type Regulated, CLAUSE_LABEL, PAYMENT_TERMS, cessionNeedsApproval, CHANGE_LABEL, CHANGE_TYPES, DEPARTURE_LABEL, FIELD_LABEL, ID_TYPES, IN_KIND_AUDITOR_THRESHOLD, MANAGER_MODES, MAX_SUBSCRIBERS, OPEN_TYPES, PREMISES_LABEL, RESERVE_SOURCES, REVOCATION_WARNING, STATUTES_LABEL, answersFor, diagnose, documentsFor, fcfa, quote, summaryLines, type CapitalMode, type ChangeType, type Departure, type IdType, type InStatutes, type ManagerMode, type QuoteLine, type ReserveSource, type BuyerKind, type ClauseAnswer, type PaymentTerms } from './corporateChange';
 import { CountrySearchSelect } from './CountrySearchSelect';
 import './corporate.css';
 
@@ -23,7 +23,7 @@ export function QuoteLines({ lines }: { lines: QuoteLine[] }) {
   return <div className="cc-quote">{lines.map(l => <div key={l.label} className="c5-row"><span>{L(l.label)}<small>{l.payTo === 'TRIBUNAL' ? L('À régler au tribunal de commerce') : L('À régler à Sankofa (JoonaPay)')}</small></span><b>{money(l.amount)}</b></div>)}</div>;
 }
 
-export function CorporateChanges({ business, isAdmin }: { business: { id: string; name: string; country: string; legalForm: string; role?: string }; isAdmin: boolean }) {
+export function CorporateChanges({ business, isAdmin }: { business: { id: string; name: string; country: string; legalForm: string; activity?: string; role?: string }; isAdmin: boolean }) {
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -45,7 +45,7 @@ export function CorporateChanges({ business, isAdmin }: { business: { id: string
   const today = new Date().toISOString().slice(0, 10);
   const diag = useMemo(() => diagnose(type, business, { sameCountry: a['sameCountry'] }), [type, business, a]);
   const check = answersFor(type, a, today);
-  const total = type === 'SIEGE' || type === 'NOM' ? 4 : 5;
+  const total = type === 'SIEGE' || type === 'NOM' || type === 'ACTIVITE' ? 4 : 5;
   const stepOf = 'error' in check ? (('step' in check ? check.step : undefined) ?? 99) : 99;
   const capReady = (n: number) => !('error' in check) || stepOf > n;
   const capError = (n: number, keys: string[]) => 'error' in check && stepOf === n && filled(keys) ? <p className="one-r-error" role="alert">{L(check.error)}</p> : null;
@@ -108,7 +108,7 @@ export function CorporateChanges({ business, isAdmin }: { business: { id: string
 
     {canRequest && step === 0 && <div className="cc-step">
       <p className="cc-step-n">{L('Étape')} 1 / {total}</p>
-      <div className="cc-choices">{CHANGE_TYPES.map(t => { const ready = OPEN_TYPES.includes(t); return <button key={t} type="button" className={`cc-choice${type === t ? ' on' : ''}`} disabled={!ready} aria-pressed={type === t} onClick={() => { if (t !== type) { setType(t); setA(t === 'NOM' ? { currentName: business.name } : {}); } }}>{L(CHANGE_LABEL[t])}{!ready && <small>{L('Bientôt')}</small>}</button>; })}</div>
+      <div className="cc-choices">{CHANGE_TYPES.map(t => { const ready = OPEN_TYPES.includes(t); return <button key={t} type="button" className={`cc-choice${type === t ? ' on' : ''}`} disabled={!ready} aria-pressed={type === t} onClick={() => { if (t !== type) { setType(t); setA(t === 'NOM' ? { currentName: business.name } : t === 'ACTIVITE' ? { currentActivity: business.activity ?? '' } : {}); } }}>{L(CHANGE_LABEL[t])}{!ready && <small>{L('Bientôt')}</small>}</button>; })}</div>
       {type === 'SIEGE' && <>
         <p>{L('Le nouveau siège reste-t-il en Côte d’Ivoire ?')}</p>
         <div className="cc-choices">{choice('sameCountry', true, 'Oui')}{choice('sameCountry', false, 'Non')}</div>
@@ -128,6 +128,10 @@ export function CorporateChanges({ business, isAdmin }: { business: { id: string
         <p>{L('Qu’est-ce qui est apporté ?')}</p>
         <div className="cc-choices">{(Object.keys(CAPITAL_MODES) as CapitalMode[]).map(k => <button key={k} type="button" className={`cc-choice${a['mode'] === k ? ' on' : ''}`} aria-pressed={a['mode'] === k} onClick={() => setA(x => ({ ...x, mode: k, subscribers: k === 'RESERVES' ? [] : (Array.isArray(x['subscribers']) && (x['subscribers'] as unknown[]).length ? x['subscribers'] : [{ name: '', parts: '', isAssociate: true, contribution: '' }]) }))}>{L(CAPITAL_MODES[k])}</button>)}</div>
       </>}
+      {type === 'ACTIVITE' && <>
+        <p>{L('Que veux-tu faire ?')}</p>
+        <div className="cc-choices">{(Object.keys(ACTIVITY_MODES) as ActivityMode[]).map(k => choice('mode', k, ACTIVITY_MODES[k]))}</div>
+      </>}
       {type === 'GERANT' && <>
         <p>{L('Que veux-tu faire ?')}</p>
         <div className="cc-choices">{(Object.keys(MANAGER_MODES) as ManagerMode[]).map(k => choice('mode', k, MANAGER_MODES[k]))}</div>
@@ -140,6 +144,10 @@ export function CorporateChanges({ business, isAdmin }: { business: { id: string
       <p className="cc-step-n">{L('Étape')} 2 / {total}</p>
       {field('rccm', 'Numéro RCCM', { placeholder: 'CI-ABJ-2024-B-12345', autoComplete: 'off' })}
       {type === 'SIEGE' && field('currentAddress', 'Adresse actuelle du siège')}
+      {type === 'ACTIVITE' && <>
+        {field('currentActivity', 'Activité actuelle (comme dans tes statuts)', { autoComplete: 'off' })}
+        {capError(1, ['rccm', 'currentActivity'])}
+      </>}
       {type === 'NOM' && <>
         {field('currentName', 'Nom actuel (comme sur ton extrait RCCM)', { autoComplete: 'off' })}
         {capError(1, ['rccm', 'currentName'])}
@@ -163,7 +171,7 @@ export function CorporateChanges({ business, isAdmin }: { business: { id: string
         <div className="cc-choices">{(Object.keys(DEPARTURE_LABEL) as Departure[]).map(k => choice('departure', k, DEPARTURE_LABEL[k]))}</div>
         {a['departure'] === 'REVOCATION' && <p className="cc-next" role="note">{L(REVOCATION_WARNING)}</p>}
       </>}
-      {nav(1, type === 'NOM' ? filled(['rccm', 'currentName']) && capReady(1) : type === 'CESSION' ? filled(['rccm', 'totalParts', 'nominal', 'statutesClause']) && capReady(1) : type === 'CAPITAL' ? filled(['rccm', 'currentCapital', 'currentParts']) && capReady(1) : filled(type === 'SIEGE' ? ['rccm', 'currentAddress'] : a['mode'] === 'REPLACE' ? ['rccm', 'outgoingName', 'departure'] : ['rccm']))}
+      {nav(1, type === 'ACTIVITE' ? filled(['rccm', 'currentActivity']) && capReady(1) : type === 'NOM' ? filled(['rccm', 'currentName']) && capReady(1) : type === 'CESSION' ? filled(['rccm', 'totalParts', 'nominal', 'statutesClause']) && capReady(1) : type === 'CAPITAL' ? filled(['rccm', 'currentCapital', 'currentParts']) && capReady(1) : filled(type === 'SIEGE' ? ['rccm', 'currentAddress'] : a['mode'] === 'REPLACE' ? ['rccm', 'outgoingName', 'departure'] : ['rccm']))}
     </div>}
 
     {canRequest && type === 'SIEGE' && step === 2 && <div className="cc-step">
@@ -174,6 +182,18 @@ export function CorporateChanges({ business, isAdmin }: { business: { id: string
       <p>{L('Comment occupes-tu le nouveau local ?')}</p>
       <div className="cc-choices">{(Object.keys(PREMISES_LABEL) as (keyof typeof PREMISES_LABEL)[]).map(k => choice('premises', k, PREMISES_LABEL[k]))}</div>
       {lastError(['newAddress', 'newCity', 'effectiveDate', 'premises'])}
+      {nav(2, !('error' in check))}
+    </div>}
+
+    {canRequest && type === 'ACTIVITE' && step === 2 && <div className="cc-step">
+      <p className="cc-step-n">{L('Étape')} 3 / {total}</p>
+      <label className="cc-field">{L(a['mode'] === 'ADD' ? 'Activité ajoutée (une ou deux phrases)' : 'Nouvelle activité (une ou deux phrases)')}<textarea rows={3} maxLength={600} value={String(a['newActivity'] ?? '')} onChange={e => set('newActivity', e.target.value)} /></label>
+      <p>{L('Cette activité demande-t-elle une autorisation ou un agrément ?')}</p>
+      <p className="c5-note">{L(REGULATED_HINT)}</p>
+      <div className="cc-choices">{(Object.keys(REGULATED_LABEL) as Regulated[]).map(k => choice('regulated', k, REGULATED_LABEL[k]))}</div>
+      {a['regulated'] && a['regulated'] !== 'NO' && <p className="cc-next" role="note">{L('Une activité réglementée ne peut commencer qu’avec son autorisation. L’équipe vérifie avant le dépôt.')}</p>}
+      {field('effectiveDate', 'Date d’effet', { type: 'date' })}
+      {capError(2, ['newActivity', 'regulated', 'effectiveDate'])}
       {nav(2, !('error' in check))}
     </div>}
 
