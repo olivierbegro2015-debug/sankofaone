@@ -195,12 +195,16 @@ function LegalReview({ d, act, busy }: { d: Detail; act: Act; busy: boolean }) {
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
   useEffect(() => { request<ReviewView>(`/v2/desk/census/${d.id}/review`, { fresh: true }).then(setView).catch(e => setError(errorText(e, L('Chargement impossible.')))); }, [d.id]);
+  const [downloading, setDownloading] = useState<string | null>(null);
   async function download(docId: string) {
+    if (downloading) return;
+    setDownloading(docId); setError('');
     try {
       const f = await request<{ name: string; mimeType: string; contentBase64: string }>(`/v2/desk/census/${d.id}/review/documents/${docId}`, { fresh: true });
       const bin = atob(f.contentBase64); const bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
       const url = URL.createObjectURL(new Blob([bytes], { type: f.mimeType })); const a = document.createElement('a'); a.href = url; a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 2000);
     } catch (e) { setError(errorText(e, L('Téléchargement impossible.'))); }
+    finally { setDownloading(null); }
   }
   const FIELD_LABELS: Record<string, string> = { companyName: 'Entreprise', legalForm: 'Forme', manager: 'Dirigeant', contact: 'Contact', activity: 'Activité', address: 'Adresse', city: 'Ville', capital: 'Capital', idDocumentType: 'Pièce', idNumber: 'Numéro de pièce', idSurname: 'Nom sur la pièce', idGivenNames: 'Prénoms sur la pièce', idBirthDate: 'Date de naissance', idExpiryDate: 'Fin de validité', idNationality: 'Nationalité', contributionType: 'Apport', domiciliationMonths: 'Durée du bail (mois)' };
   return <Panel icon={<Scale size={17} />} title="Contrôle juridique du guichet">
@@ -211,7 +215,7 @@ function LegalReview({ d, act, busy }: { d: Detail; act: Act; busy: boolean }) {
       <h3 className="c5-panel-title">{L('Contrôle automatique')}</h3>
       <ul className="gd-docs">{view.automatic.map(c => <li key={c.label}><span>{L(c.label)}</span><small>{c.ok ? '✓' : L('à vérifier')}</small></li>)}</ul>
       <h3 className="c5-panel-title">{L('Pièces du dossier')}</h3>
-      <ul className="gd-docs">{view.documents.map(x => <li key={x.id}><span>{x.name}{x.id === view.idDocumentId ? ` · ${L('pièce d’identité')}` : ''}</span><button type="button" className="c5-btn secondary small" onClick={() => void download(x.id)}><Download size={14} />{L('Voir')}</button></li>)}</ul>
+      <ul className="gd-docs">{view.documents.map(x => <li key={x.id}><span>{x.name}{x.id === view.idDocumentId ? ` · ${L('pièce d’identité')}` : ''}</span><button type="button" className="c5-btn secondary small" disabled={downloading !== null} onClick={() => void download(x.id)}><Download size={14} />{L('Voir')}</button></li>)}</ul>
     </>}
     <label className="gd-check"><input type="checkbox" checked={checks.identity} onChange={e => setChecks(c => ({ ...c, identity: e.target.checked }))} /><span>{L('J’ai comparé la pièce d’identité avec les informations du dossier.')}</span></label>
     <label className="gd-check"><input type="checkbox" checked={checks.documents} onChange={e => setChecks(c => ({ ...c, documents: e.target.checked }))} /><span>{L('Les pièces sont lisibles, complètes et correspondent à l’entreprise.')}</span></label>

@@ -41,7 +41,7 @@ type Tab = 'dashboard' | 'dossiers' | 'new' | 'import' | 'organization' | 'tarif
 
 const day = (iso: string | null) => iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
 const toB64 = (f: File) => readFileBase64(f, L('Impossible d’ouvrir ce fichier.'));
-const message = (e: unknown, fallback: string) => e instanceof Error ? e.message : L(fallback);
+const message = (e: unknown, fallback: string) => userErrorText(e, L(fallback));
 
 /** Back-office visit: fixtures answer every read (desk/demo.ts), every write is refused; no vault, no convention. */
 export type DeskDemo = { role: InstitutionRole; roles: readonly InstitutionRole[]; onRole: (r: InstitutionRole) => void; onExit: () => void };
@@ -124,9 +124,12 @@ async function downloadDoc(businessId: string, doc: DocumentItem) {
 
 function DocList({ businessId, docs }: { businessId: string; docs: DocumentItem[] }) {
   const [error, setError] = useState('');
+  // One download at a time: a double tap does not start a second one.
+  const [downloading, setDownloading] = useState<string | null>(null);
+  const get = (d: DocumentItem) => { if (downloading) return; setDownloading(d.id); setError(''); void downloadDoc(businessId, d).catch(e => setError(message(e, 'Téléchargement impossible.'))).finally(() => setDownloading(null)); };
   if (!docs.length) return <p className="gd-note">{L('Les documents apparaissent ici dès qu’ils sont prêts.')}</p>;
   return <>
-    <ul className="gd-docs">{docs.map(d => <li key={d.id}><span>{d.name}</span><button type="button" className="c5-btn secondary small" onClick={() => void downloadDoc(businessId, d).catch(e => setError(message(e, 'Téléchargement impossible.')))}><Download size={14} />{L('Télécharger')}</button></li>)}</ul>
+    <ul className="gd-docs">{docs.map(d => <li key={d.id}><span>{d.name}</span><button type="button" className="c5-btn secondary small" disabled={downloading !== null} onClick={() => get(d)}>{downloading === d.id ? <LoaderCircle size={14} className="one-r-spin" /> : <Download size={14} />}{L('Télécharger')}</button></li>)}</ul>
     {error && <p role="alert" className="gd-error">{error}</p>}
   </>;
 }
