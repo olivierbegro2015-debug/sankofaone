@@ -38,7 +38,7 @@ function Directory() {
       <div className="pg-grid">{list.map(b => <Link key={b.id} to="/entreprise/$id" params={{ id: b.id }} className="c5-card pg-dir-card">
         <span className="c5-glyph"><Building2 size={22} /></span>
         <strong>{b.name} {b.verified && <BadgeCheck size={18} className="pg-badge" aria-label={L('Vérifiée')} />}</strong>
-        <span className="pg-role">{b.legalForm} · {b.city}, {countryName(b.country)}</span><p>{b.activity}</p>
+        <span className="pg-role">{b.legalForm} · {b.city}, {countryName(b.country)}</span>{b.stage && <span className="c5-badge warm">{L(b.stage === 'CLOSED' ? 'Entreprise fermée' : 'Entreprise en fermeture')}</span>}<p>{b.activity}</p>
       </Link>)}</div>}
   </PublicShell>;
 }
