@@ -320,9 +320,9 @@ export function Welcome({ country }: { country?: string } = {}) {
       <HeroV31
         country={selectedCountry}
         eyebrow={c ? `Sankofa One · ${cName}` : L('Sankofa One · Ton entreprise en Afrique')}
-        title={<>{L('Ton activité. Ton entreprise.')}<br /><em>{L('Ton avenir.')}</em></>}
+        title={<>{L('Crée ton entreprise')}<br /><em>{L('facilement et rapidement')}</em></>}
         tagline={L('Simple · Rapide · Depuis ton téléphone')}
-        actions={<><CtaLink href={simHref}>{L('Je crée mon entreprise')}</CtaLink><CtaLink secondary onClick={() => openLogin('signup')}>{L('Je m’inscris')}</CtaLink></>}
+        actions={<><CtaLink href={`${simHref}&intention=creer`}>{L('Je crée mon entreprise')}</CtaLink><CtaLink secondary onClick={() => openLogin('signup')}>{L('Je m’inscris')}</CtaLink></>}
       />
 
       {/* 3. Trois parcours, vers l'intention réelle du simulateur */}
@@ -344,7 +344,7 @@ export function Welcome({ country }: { country?: string } = {}) {
 
       {/* 6. Les quatre espaces */}
       <div className="v31-section-head"><span className="v31-block-icon"><LayoutGrid size={18} /></span><h2>{L('Tout pour ton entreprise, au même endroit')}</h2></div>
-      <SpaceTiles onCreate={() => { window.location.href = simHref; }} onManage={() => nav('manage')} onSecure={() => nav('secure')} onGrow={() => nav('grow')} />
+      <SpaceTiles onCreate={() => { window.location.href = `${simHref}&intention=creer`; }} onManage={() => nav('manage')} onSecure={() => nav('secure')} onGrow={() => nav('grow')} />
 
       {/* 7. Distinction PAES 2026 et preuves de confiance vérifiables */}
       <h2 className="home-section-title">{L('Confiance')}</h2>
