@@ -108,7 +108,7 @@ export function CorporateChanges({ business, isAdmin }: { business: { id: string
       </>}
       {type === 'CAPITAL' && <>
         <p>{L('Qu’est-ce qui est apporté ?')}</p>
-        <div className="cc-choices">{(Object.keys(CAPITAL_MODES) as CapitalMode[]).map(k => <button key={k} type="button" className={`cc-choice${a['mode'] === k ? ' on' : ''}`} aria-pressed={a['mode'] === k} onClick={() => setA(x => ({ ...x, mode: k, subscribers: k === 'RESERVES' ? [] : (x['subscribers'] ?? [{ name: '', parts: '', isAssociate: true, contribution: '' }]) }))}>{L(CAPITAL_MODES[k])}</button>)}</div>
+        <div className="cc-choices">{(Object.keys(CAPITAL_MODES) as CapitalMode[]).map(k => <button key={k} type="button" className={`cc-choice${a['mode'] === k ? ' on' : ''}`} aria-pressed={a['mode'] === k} onClick={() => setA(x => ({ ...x, mode: k, subscribers: k === 'RESERVES' ? [] : (Array.isArray(x['subscribers']) && (x['subscribers'] as unknown[]).length ? x['subscribers'] : [{ name: '', parts: '', isAssociate: true, contribution: '' }]) }))}>{L(CAPITAL_MODES[k])}</button>)}</div>
       </>}
       {type === 'GERANT' && <>
         <p>{L('Que veux-tu faire ?')}</p>
@@ -179,7 +179,7 @@ export function CorporateChanges({ business, isAdmin }: { business: { id: string
         </>}
         {a['mode'] === 'IN_KIND' && num('amount') > IN_KIND_AUDITOR_THRESHOLD && field('commissaire', 'Nom du commissaire aux apports (obligatoire au-delà de 5 000 000 FCFA)')}
       </>}
-      {capError(3, a['mode'] === 'RESERVES' ? ['reserveSource'] : a['mode'] === 'CASH' ? ['paidPercent', 'depositary'] : [])}
+      {(a['mode'] === 'RESERVES' || subs.every(x => String(x['name'] ?? '').trim() && String(x['parts'] ?? '').trim())) && capError(3, a['mode'] === 'RESERVES' ? ['reserveSource'] : a['mode'] === 'CASH' ? ['paidPercent', 'depositary'] : [])}
       {nav(3, capReady(3))}
     </div>}
 
