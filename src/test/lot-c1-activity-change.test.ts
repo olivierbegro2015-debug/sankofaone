@@ -39,7 +39,7 @@ describe('Changement d’activité', () => {
   });
   it('activité réglementée : pas d’exercice sans autorisation (art. 21), autorisation demandée dans les pièces', () => {
     const v = value(activityAnswers(base, today));
-    expect(text(actsFor('ACTIVITE', v, company))).toMatch(/qu’après avoir obtenu l’autorisation.*art\. 21/);
+    expect(text(actsFor('ACTIVITE', v, company))).toMatch(/se conforme aux règles particulières.*art\. 21.*ne la commence qu’après/);
     expect(documentsFor('ACTIVITE', v).join(' ')).toMatch(/Autorisation ou agrément/);
     const free = value(activityAnswers({ ...base, regulated: 'NO' }, today));
     expect(documentsFor('ACTIVITE', free).join(' ')).not.toMatch(/Autorisation/);

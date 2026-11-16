@@ -52,7 +52,7 @@ describe('Réduction de capital', () => {
     expect(acts.map(a => a.key)).toEqual(['decision', 'statutes', 'notice', 'completion']);
     const t = text(acts);
     expect(t).toMatch(/trente \(30\) jours/);
-    expect(t).toMatch(/le gérant est autorisé à acheter, pour les annuler, 100 parts/);
+    expect(t).toMatch(/autorisent le gérant à acheter, pour les annuler, 100 parts/);
     expect(t).toMatch(/commissaire aux comptes/);
     expect(documentsFor('REDUCTION', v).join(' ')).toMatch(/journal d’annonces légales/);
   });
@@ -72,7 +72,7 @@ describe('Vente de parts : refus d’agrément', () => {
   it('le modèle prévoit le rachat dans les 3 mois (art. 319) puis la liberté du cédant (art. 320)', () => {
     const t = templateVariants('CI', 'CESSION')[0]!.acts.flatMap(a => a.sections.flat()).join('\n');
     expect(t).toMatch(/En cas de refus.*trois \(3\) mois.*expert.*art\. 319/s);
-    expect(t).toMatch(/garder ses parts \(AUSCGIE art\. 320\)/);
+    expect(t).toMatch(/conserver ses parts \(AUSCGIE art\. 320\)/);
   });
 });
 
