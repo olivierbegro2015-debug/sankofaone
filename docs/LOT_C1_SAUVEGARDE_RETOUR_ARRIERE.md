@@ -54,3 +54,9 @@ Accepté : devis → paiement 20 000 FCFA (un second clic réutilise le même pa
 - Migration 0092 (ajout) : colonne facultative `checklist` sur `act_template_validations` ; une validation APPROVED sans liste est refusée par la base.
 - Retour arrière : retirer `REDUCTION` de `OPEN_TYPES` ; remettre la fonction `act_template_validations_check` de 0090 par une nouvelle migration (la colonne peut rester) ; rien n'est effacé.
 - Essai annulé (rien gardé) : validation sans liste refusée ; avec liste acceptée ; demande de correction sans liste acceptée.
+
+## Lot E — abonnements (16 nov. 2026, migration 0093)
+
+- Ajouts seulement : table `subscription_events` (journal append-only des pauses, reprises, arrêts), fonction `prepare_subscription_upgrade` (supplément TPE → PME plafonné à 10 000 FCFA), `finalize_sankofa_payment` recréée à l'identique de 0084 avec le produit `UPGRADE` compté pour la commission partenaire.
+- Retour arrière sans perte : couper dans le back-office les interrupteurs `subscription_plan_change`, `subscription_grace`, `subscription_pause`, `subscription_reminders` (chacun indépendamment). Les lignes déjà écrites restent ; aucune donnée n'est effacée.
+- Modèles d'actes : base `SANKOFA-ACTES-MODIF-OHADA-2026-11 v3`, liste `SANKOFA-CONTROLE-ACTES-2026-11 v2` ; les empreintes changent, aucune validation n'existait (0/7). Revenir à la v2 = restaurer `src/one/corporateActs.ts` et `src/one/actChecklist.ts` ; les modèles redeviennent « à valider ».

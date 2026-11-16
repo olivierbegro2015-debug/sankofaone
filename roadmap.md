@@ -28,9 +28,12 @@
 - [x] Lot C1 (7e type) : réduction de capital CI SARL/SARLU (AUSCGIE art. 67, 358, 366 à 370 ; pertes ou argent rendu, 30 jours d'opposition des créanciers)
 - [x] Liste de contrôle du juriste (points à vérifier + avis juridiques requis) obligatoire avant toute validation de modèle ; guide Word pour Olivier
 - [ ] Lot C1 (8e type) : fermeture de l'entreprise (dissolution) — accord d'Olivier du 16 nov. 7 h
-- [ ] Relecture juridique des 7 modèles d'actes (IA, sans valider)
+- [x] Relecture juridique des 7 modèles d'actes (IA, sans valider) — corrections v3 + guide v2 (16 nov.)
+- [ ] Validation des 7 modèles par Olivier dans le back-office — attend Olivier
 - [x] Lien « Guichet numérique · pays → » retiré de la page pays (16 nov. 7 h)
-- [ ] Lot E : finaliser les abonnements selon le cahier (prorata TPE→PME, descente différée, grâce 3 j, pause 30 j/an, rappels J-7…J+3, arrêt/reprise, tableau fidélisation)
+- [x] Lot E : abonnements finalisés (prorata TPE→PME, descente différée, grâce 3 j, pause 30 j/an, rappels J-7…J+3 appli + e-mail, arrêt/reprise, tableau fidélisation) — 16 nov.
+- [ ] Lot E : rappels d'abonnement par WhatsApp — attend un modèle Meta approuvé
+- [ ] Question à Olivier : retirer aussi « Guichet numérique » du menu de gauche ?
 - [ ] Olivier valide lui-même les 7 modèles d'actes CI (liste de contrôle remplie) (back-office › Modifications) — validation humaine obligatoire, jamais faite par l'IA
 - [ ] Lot C1 : Olivier désigne le juriste de Legalis Africa (Profil › Second relecteur, droit « modèles d'actes »), puis le juriste valide les 4 modèles CI
 - [ ] Lot C1 (suite) : nom, activité, réduction, dissolution — un par un, chacun après accord d'Olivier
