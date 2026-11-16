@@ -19,3 +19,10 @@ Accepté : devis → paiement 20 000 FCFA (un second clic réutilise le même pa
 - Le gérant n'est pas une colonne de la fiche : il est inscrit dans l'historique (`manager` ou `co_manager`), la ville n'est pas touchée.
 - Retour arrière : retirer `GERANT` de `OPEN_TYPES` ; les demandes déjà faites restent lisibles et suivies jusqu'au bout.
 - Essai annulé (rien gardé) : demande → devis → paiement 20 000 FCFA → décision → dépôt → refus sans paiement confirmé, refus d'auto-vérification → fiche (historique « Koffi Yao → Awa TRAORÉ », ville inchangée) ; historique impossible à modifier.
+
+## 3e type : augmentation de capital + actes automatiques (16 nov. 2026)
+- Migration 0088 : colonnes `acts_document_ids`, `acts_basis`, `acts_generated_at`, `acts_claimed_at` (ajouts seulement) et nouvelle version du garde-fou : actes seulement après paiement PAYÉ, du même coffre, figés ensuite ; un projet ne peut pas servir de décision signée ni de preuve.
+- Actes (corporateActs.ts, version `SANKOFA-ACTES-MODIF-OHADA-2026-11 v1`) : procès-verbal ou décision de l'associé unique, statuts mis à jour, bulletins et liste des souscripteurs (argent), description des apports (biens), acceptation du gérant, lettre de démission. Articles AUSCGIE relus sur le texte : 1, 27, 311, 311-1, 323 à 328, 357 à 365.
+- Interrupteur `corporate_changes` ouvert le 16 nov. 2026 sur accord écrit d'Olivier (note dans l'historique des interrupteurs).
+- Retour arrière : couper l'interrupteur ; retirer `CAPITAL` de `OPEN_TYPES` ; remettre le garde-fou de 0087 par une nouvelle migration (les colonnes restent, rien n'est effacé).
+- Essai annulé (rien gardé) : actes sans paiement refusés, actes d'une autre entreprise refusés, statut « Actes en projet » sans actes refusé, actes changés après coup refusés, projet joint comme décision signée refusé ; après paiement PAYÉ, actes acceptés puis décision signée acceptée.
