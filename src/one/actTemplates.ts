@@ -56,6 +56,12 @@ const VARIANTS: Partial<Record<ChangeType, Variant[]>> = {
     { label: 'SARLU · associé unique personne : liquidation', legalForm: 'SARLU', input: { reason: 'DONE', soleOwner: 'PERSON', rccm: RCCM, liquidatorName: 'Associé unique', liquidatorAddress: 'Adresse du liquidateur', liquidatorIsAssociate: true, liquidatorPaid: false, correspondence: 'Adresse du siège de la liquidation', hasAuditor: false, effectiveDate: '2026-12-01' } },
     { label: 'SARLU · associé unique société : transmission du patrimoine sans liquidation', legalForm: 'SARLU', input: { reason: 'STOPPED', soleOwner: 'COMPANY', rccm: RCCM, ownerName: 'SOCIÉTÉ MÈRE EXEMPLE', hasAuditor: false, effectiveDate: '2026-12-01' } },
   ],
+  CLOTURE: [
+    { label: 'SARL · il reste de l’argent à partager', legalForm: 'SARL', input: { dissolution: { date: '2026-06-01', transfer: false, liquidatorName: 'Associé liquidateur', ownerName: null, rccm: RCCM }, rccm: RCCM, outcome: 'BALANCE', balance: '2500000', accountsDate: '2026-11-10', closingDate: '2026-11-14' } },
+    { label: 'SARL · rien à partager', legalForm: 'SARL', input: { dissolution: { date: '2026-06-01', transfer: false, liquidatorName: 'Liquidateur extérieur', ownerName: null, rccm: RCCM }, rccm: RCCM, outcome: 'NONE', accountsDate: '2026-11-10', closingDate: '2026-11-14' } },
+    { label: 'SARLU · associé unique personne, il reste de l’argent', legalForm: 'SARLU', input: { dissolution: { date: '2026-06-01', transfer: false, liquidatorName: 'Associé unique', ownerName: null, rccm: RCCM }, rccm: RCCM, outcome: 'BALANCE', balance: '800000', accountsDate: '2026-11-10', closingDate: '2026-11-14' } },
+    { label: 'SARLU · associé unique société : radiation après transmission', legalForm: 'SARLU', input: { dissolution: { date: '2026-06-01', transfer: true, liquidatorName: null, ownerName: 'SOCIÉTÉ MÈRE EXEMPLE', rccm: RCCM }, rccm: RCCM, oppositions: 'NONE', closingDate: '2026-07-15' } },
+  ],
   NOM: [
     { label: 'SARL · nouveau nom avec sigle, nom déjà vérifié', legalForm: 'SARL', input: { rccm: RCCM, currentName: 'SOCIÉTÉ EXEMPLE', newName: 'NOUVEAU NOM EXEMPLE', acronym: 'NNE', nameChecked: 'YES', effectiveDate: '2026-12-01' } },
     { label: 'SARLU · nouveau nom sans sigle, nom à vérifier', legalForm: 'SARLU', input: { rccm: RCCM, currentName: 'SOCIÉTÉ EXEMPLE', newName: 'NOUVEAU NOM EXEMPLE', nameChecked: 'NO', effectiveDate: '2026-12-01' } },

@@ -66,3 +66,10 @@ Accepté : devis → paiement 20 000 FCFA (un second clic réutilise le même pa
 - Aucune migration : la base acceptait déjà `DISSOLUTION`. Après la preuve vérifiée, l'historique reçoit « Situation de l'entreprise » ; aucune colonne de la fiche ne change.
 - Les 7 autres modèles gardent leurs empreintes (vérifié avant / après) ; le 8e est « à valider ».
 - Retour arrière : retirer `DISSOLUTION` de `OPEN_TYPES` ; rien n'est effacé.
+
+## Fin de la fermeture (16 nov. 2026, migration 0094)
+- Clôture de la liquidation et radiation (AUSCGIE art. 201, 205, 216 à 221, 235, 237 à 240, 268) ; associé unique société : demande de radiation seulement. Dettes impayées ou plus de 3 ans : renvoi vers un expert.
+- Après une fermeture inscrite, seule « Terminer la fermeture » est possible ; après la radiation, plus aucune modification (règle lifeStage / stageAllows, vérifiée par le serveur). Les faits de la fermeture viennent de la demande inscrite, jamais du navigateur.
+- Migration 0094 (ajout) : le type `CLOTURE` est accepté dans `corporate_change_requests` et `act_template_validations`. Aucune donnée touchée.
+- Les 8 autres modèles gardent leurs empreintes (vérifié) ; le 9e est « à valider ».
+- Retour arrière : retirer `CLOTURE` de `OPEN_TYPES` ; la contrainte élargie peut rester ; rien n'est effacé.

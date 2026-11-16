@@ -5,14 +5,14 @@ import { PenLine } from 'lucide-react';
 import { request } from './api';
 import { L, appLocale } from './appI18n';
 import { startChangePayment } from './payments.functions';
-import { DISSOLUTION_REASONS, SOLE_OWNER_KIND, dissolutionLastStep, type DissolutionReason, type SoleOwnerKind, OHADA_SARL_MIN_CAPITAL, REDUCTION_CAUSES, REDUCTION_METHODS, type ReductionCause, type ReductionMethod, ACTIVITY_MODES, BUYER_KIND, CAPITAL_MODES, NAME_CHECK, REGULATED_HINT, REGULATED_LABEL, type ActivityMode, type NameCheck, type Regulated, CLAUSE_LABEL, PAYMENT_TERMS, cessionNeedsApproval, CHANGE_LABEL, CHANGE_TYPES, DEPARTURE_LABEL, FIELD_LABEL, ID_TYPES, IN_KIND_AUDITOR_THRESHOLD, MANAGER_MODES, MAX_SUBSCRIBERS, OPEN_TYPES, PREMISES_LABEL, RESERVE_SOURCES, REVOCATION_WARNING, STATUTES_LABEL, answersFor, diagnose, documentsFor, fcfa, quote, summaryLines, type CapitalMode, type ChangeType, type Departure, type IdType, type InStatutes, type ManagerMode, type QuoteLine, type ReserveSource, type BuyerKind, type ClauseAnswer, type PaymentTerms } from './corporateChange';
+import { CLOSING_OUTCOMES, DEBTS_REASON, OPPOSITIONS, closingLastStep, stageAllows, type ClosingOutcome, type DissolutionFacts, type LifeStage, type Oppositions, DISSOLUTION_REASONS, SOLE_OWNER_KIND, dissolutionLastStep, type DissolutionReason, type SoleOwnerKind, OHADA_SARL_MIN_CAPITAL, REDUCTION_CAUSES, REDUCTION_METHODS, type ReductionCause, type ReductionMethod, ACTIVITY_MODES, BUYER_KIND, CAPITAL_MODES, NAME_CHECK, REGULATED_HINT, REGULATED_LABEL, type ActivityMode, type NameCheck, type Regulated, CLAUSE_LABEL, PAYMENT_TERMS, cessionNeedsApproval, CHANGE_LABEL, CHANGE_TYPES, DEPARTURE_LABEL, FIELD_LABEL, ID_TYPES, IN_KIND_AUDITOR_THRESHOLD, MANAGER_MODES, MAX_SUBSCRIBERS, OPEN_TYPES, PREMISES_LABEL, RESERVE_SOURCES, REVOCATION_WARNING, STATUTES_LABEL, answersFor, diagnose, documentsFor, fcfa, quote, summaryLines, type CapitalMode, type ChangeType, type Departure, type IdType, type InStatutes, type ManagerMode, type QuoteLine, type ReserveSource, type BuyerKind, type ClauseAnswer, type PaymentTerms } from './corporateChange';
 import { CountrySearchSelect } from './CountrySearchSelect';
 import './corporate.css';
 
 type Change = { id: string; type: ChangeType; label: string; status: string; statusLabel: string; revision: number; summary: [string, string][]; documentsNeeded: string[]; createdAt: string; quote: { lines: QuoteLine[]; sankofaTotal: number; registryPending: boolean }; registryFeeReference: string | null; paymentStatus: string | null; paid: boolean; payable: boolean; decisionDocumentId: string | null; filingReference: string | null; appliedAt: string | null; closedReason: string | null; actsDocumentIds: string[]; requesterRole: 'OWNER' | 'MANDATARY'; mandateChecked: boolean; mandatorName: string | null; templateValidated?: boolean; next: string };
 type Event = { id: string; field: string; before: string | null; after: string; effectiveDate: string; createdAt: string };
 type Doc = { id: string; name: string; createdAt: string };
-type Data = { enabled: boolean; fee: number; role?: string; registered?: boolean; items: Change[]; events: Event[]; documents: Doc[] };
+type Data = { enabled: boolean; fee: number; closing?: { stage: LifeStage; dissolution: DissolutionFacts | null }; role?: string; registered?: boolean; items: Change[]; events: Event[]; documents: Doc[] };
 
 const money = (n: number | null) => n === null ? L('Connus avec l’ordre de recette du tribunal') : `${n.toLocaleString('fr-FR')} FCFA`;
 const day = (d: string) => new Date(d).toLocaleDateString(appLocale());
@@ -43,9 +43,11 @@ export function CorporateChanges({ business, isAdmin }: { business: { id: string
   const load = useCallback(() => request<Data>(`/v2/businesses/${business.id}/changes`, { fresh: true }).then(r => { setData(r); setError(''); }).catch(e => setError((e as Error).message)), [business.id]);
   useEffect(() => { void load(); }, [load]);
   const today = new Date().toISOString().slice(0, 10);
-  const diag = useMemo(() => diagnose(type, business, { sameCountry: a['sameCountry'] }), [type, business, a]);
+  const stage: LifeStage = data?.closing?.stage ?? 'ACTIVE';
+  const facts = data?.closing?.dissolution ?? null;
+  const diag = useMemo(() => { const g = stageAllows(stage, type); return g.ok ? diagnose(type, business, { sameCountry: a['sameCountry'] }) : g; }, [stage, type, business, a]);
   const check = answersFor(type, a, today, business.legalForm);
-  const total = type === 'SIEGE' || type === 'NOM' || type === 'ACTIVITE' ? 4 : type === 'DISSOLUTION' ? dissolutionLastStep(a['soleOwner']) + 2 : 5;
+  const total = type === 'SIEGE' || type === 'NOM' || type === 'ACTIVITE' ? 4 : type === 'DISSOLUTION' ? dissolutionLastStep(a['soleOwner']) + 2 : type === 'CLOTURE' ? closingLastStep(Boolean(facts?.transfer)) + 2 : 5;
   const transfer = type === 'DISSOLUTION' && a['soleOwner'] === 'COMPANY';
   const stepOf = 'error' in check ? (('step' in check ? check.step : undefined) ?? 99) : 99;
   const capReady = (n: number) => !('error' in check) || stepOf > n;
@@ -103,13 +105,14 @@ export function CorporateChanges({ business, isAdmin }: { business: { id: string
       </div>}
     </article>)}
 
-    {canRequest && step === -1 && (data.registered === false
+    {canRequest && step === -1 && stage === 'CLOSED' && <p className="cc-next">{L('Ton entreprise est fermée : plus aucune modification n’est possible.')}</p>}
+    {canRequest && step === -1 && stage !== 'CLOSED' && (data.registered === false
       ? <p className="cc-next">{L('Pour modifier ton entreprise, elle doit d’abord être immatriculée dans Sankofa : mets ton extrait RCCM dans tes documents pour qu’il soit contrôlé.')}</p>
-      : <div className="c5-actions"><button className="c5-btn" onClick={() => setStep(0)}>{L('Je modifie mon entreprise')} →</button></div>)}
+      : <div className="c5-actions"><button className="c5-btn" onClick={() => { if (stage === 'DISSOLVED' && facts) { setType('CLOTURE'); setA({ dissolution: facts, rccm: facts.rccm }); } setStep(0); }}>{L(stage === 'DISSOLVED' ? 'Je termine la fermeture' : 'Je modifie mon entreprise')} →</button></div>)}
 
     {canRequest && step === 0 && <div className="cc-step">
       <p className="cc-step-n">{L('Étape')} 1 / {total}</p>
-      <div className="cc-choices">{CHANGE_TYPES.map(t => { const ready = OPEN_TYPES.includes(t); return <button key={t} type="button" className={`cc-choice${type === t ? ' on' : ''}`} disabled={!ready} aria-pressed={type === t} onClick={() => { if (t !== type) { setType(t); setA(t === 'NOM' ? { currentName: business.name } : t === 'ACTIVITE' ? { currentActivity: business.activity ?? '' } : {}); } }}>{L(CHANGE_LABEL[t])}{!ready && <small>{L('Bientôt')}</small>}</button>; })}</div>
+      <div className="cc-choices">{CHANGE_TYPES.map(t => { const ready = OPEN_TYPES.includes(t); const allowed = stageAllows(stage, t).ok; return <button key={t} type="button" className={`cc-choice${type === t ? ' on' : ''}`} disabled={!ready || !allowed} aria-pressed={type === t} onClick={() => { if (t !== type) { setType(t); setA(t === 'NOM' ? { currentName: business.name } : t === 'ACTIVITE' ? { currentActivity: business.activity ?? '' } : t === 'CLOTURE' && facts ? { dissolution: facts, rccm: facts.rccm } : {}); } }}>{L(CHANGE_LABEL[t])}{!ready ? <small>{L('Bientôt')}</small> : !allowed && t === 'CLOTURE' ? <small>{L('Après la fermeture')}</small> : null}</button>; })}</div>
       {type === 'SIEGE' && <>
         <p>{L('Le nouveau siège reste-t-il en Côte d’Ivoire ?')}</p>
         <div className="cc-choices">{choice('sameCountry', true, 'Oui')}{choice('sameCountry', false, 'Non')}</div>
@@ -134,6 +137,8 @@ export function CorporateChanges({ business, isAdmin }: { business: { id: string
         <div className="cc-choices">{(Object.keys(REDUCTION_CAUSES) as ReductionCause[]).map(k => choice('cause', k, REDUCTION_CAUSES[k]))}</div>
         {a['cause'] === 'REFUND' && <p className="cc-next" role="note">{L('Argent rendu aux associés : un avis paraît dans un journal d’annonces légales, puis les créanciers ont 30 jours pour s’opposer. Rien n’est remboursé avant.')}</p>}
       </>}
+      {type === 'CLOTURE' && facts && <p className="cc-next" role="note">{L('Fermeture décidée le')} {shown(facts.date)} · {facts.transfer ? `${L('patrimoine transmis à')} ${facts.ownerName}` : `${L('liquidateur')} : ${facts.liquidatorName}`}</p>}
+      {stage === 'DISSOLVED' && type !== 'CLOTURE' && <p className="one-r-error" role="alert">{L('Ton entreprise est en fermeture : il reste seulement à terminer la fermeture.')}</p>}
       {type === 'DISSOLUTION' && <>
         <p>{L('Pourquoi fermes-tu l’entreprise ?')}</p>
         <div className="cc-choices">{(Object.keys(DISSOLUTION_REASONS) as DissolutionReason[]).map(k => choice('reason', k, DISSOLUTION_REASONS[k]))}</div>
@@ -153,7 +158,7 @@ export function CorporateChanges({ business, isAdmin }: { business: { id: string
         <div className="cc-choices">{(Object.keys(MANAGER_MODES) as ManagerMode[]).map(k => choice('mode', k, MANAGER_MODES[k]))}</div>
       </>}
       {open && <p className="one-r-error" role="alert">{L('Une demande de ce type est déjà en cours.')}</p>}
-      <div className="c5-actions"><button className="c5-btn secondary" onClick={() => setStep(-1)}>{L('Retour')}</button><button className="c5-btn" disabled={!diag.ok || Boolean(open) || !mandateReady || (type === 'CESSION' ? !a['buyerKind'] : type === 'REDUCTION' ? !a['cause'] : type === 'DISSOLUTION' ? !a['reason'] || (business.legalForm === 'SARLU' && !a['soleOwner']) : type !== 'SIEGE' && type !== 'NOM' && !a['mode'])} onClick={() => setStep(1)}>{L('Continuer')} →</button></div>
+      <div className="c5-actions"><button className="c5-btn secondary" onClick={() => setStep(-1)}>{L('Retour')}</button><button className="c5-btn" disabled={!diag.ok || Boolean(open) || !mandateReady || (type === 'CESSION' ? !a['buyerKind'] : type === 'REDUCTION' ? !a['cause'] : type === 'DISSOLUTION' ? !a['reason'] || (business.legalForm === 'SARLU' && !a['soleOwner']) : type === 'CLOTURE' ? !facts : type !== 'SIEGE' && type !== 'NOM' && !a['mode'])} onClick={() => setStep(1)}>{L('Continuer')} →</button></div>
     </div>}
 
     {canRequest && step === 1 && <div className="cc-step">
@@ -162,6 +167,7 @@ export function CorporateChanges({ business, isAdmin }: { business: { id: string
       {type === 'SIEGE' && field('currentAddress', 'Adresse actuelle du siège')}
       {transfer && field('ownerName', 'Nom de la société associée unique (comme sur son extrait RCCM)', { autoComplete: 'off' })}
       {type === 'DISSOLUTION' && capError(1, transfer ? ['rccm', 'ownerName'] : ['rccm'])}
+      {type === 'CLOTURE' && capError(1, ['rccm'])}
       {type === 'ACTIVITE' && <>
         {field('currentActivity', 'Activité actuelle (comme dans tes statuts)', { autoComplete: 'off' })}
         {capError(1, ['rccm', 'currentActivity'])}
@@ -189,7 +195,7 @@ export function CorporateChanges({ business, isAdmin }: { business: { id: string
         <div className="cc-choices">{(Object.keys(DEPARTURE_LABEL) as Departure[]).map(k => choice('departure', k, DEPARTURE_LABEL[k]))}</div>
         {a['departure'] === 'REVOCATION' && <p className="cc-next" role="note">{L(REVOCATION_WARNING)}</p>}
       </>}
-      {nav(1, type === 'DISSOLUTION' ? filled(transfer ? ['rccm', 'ownerName'] : ['rccm']) && capReady(1) : type === 'REDUCTION' ? filled(['rccm', 'currentCapital', 'currentParts']) && capReady(1) : type === 'ACTIVITE' ? filled(['rccm', 'currentActivity']) && capReady(1) : type === 'NOM' ? filled(['rccm', 'currentName']) && capReady(1) : type === 'CESSION' ? filled(['rccm', 'totalParts', 'nominal', 'statutesClause']) && capReady(1) : type === 'CAPITAL' ? filled(['rccm', 'currentCapital', 'currentParts']) && capReady(1) : filled(type === 'SIEGE' ? ['rccm', 'currentAddress'] : a['mode'] === 'REPLACE' ? ['rccm', 'outgoingName', 'departure'] : ['rccm']))}
+      {nav(1, type === 'CLOTURE' ? filled(['rccm']) && capReady(1) : type === 'DISSOLUTION' ? filled(transfer ? ['rccm', 'ownerName'] : ['rccm']) && capReady(1) : type === 'REDUCTION' ? filled(['rccm', 'currentCapital', 'currentParts']) && capReady(1) : type === 'ACTIVITE' ? filled(['rccm', 'currentActivity']) && capReady(1) : type === 'NOM' ? filled(['rccm', 'currentName']) && capReady(1) : type === 'CESSION' ? filled(['rccm', 'totalParts', 'nominal', 'statutesClause']) && capReady(1) : type === 'CAPITAL' ? filled(['rccm', 'currentCapital', 'currentParts']) && capReady(1) : filled(type === 'SIEGE' ? ['rccm', 'currentAddress'] : a['mode'] === 'REPLACE' ? ['rccm', 'outgoingName', 'departure'] : ['rccm']))}
     </div>}
 
     {canRequest && type === 'SIEGE' && step === 2 && <div className="cc-step">
@@ -295,6 +301,36 @@ export function CorporateChanges({ business, isAdmin }: { business: { id: string
       {field('effectiveDate', business.legalForm === 'SARLU' ? 'Date de la décision de l’associé unique' : 'Date de la décision des associés', { type: 'date' })}
       {capError(step, transfer ? ['hasAuditor', 'effectiveDate'] : ['correspondence', 'hasAuditor', 'effectiveDate'])}
       {nav(step, !('error' in check))}
+    </div>}
+
+    {canRequest && type === 'CLOTURE' && facts?.transfer && step === 2 && <div className="cc-step">
+      <p className="cc-step-n">{L('Étape')} 3 / {total}</p>
+      <p>{L('Pendant les 30 jours laissés aux créanciers :')}</p>
+      <div className="cc-choices">{(Object.keys(OPPOSITIONS) as Oppositions[]).map(k => choice('oppositions', k, OPPOSITIONS[k]))}</div>
+      {field('closingDate', 'Date où tout est passé à la société associée', { type: 'date' })}
+      {capError(2, ['oppositions', 'closingDate'])}
+      {nav(2, !('error' in check))}
+    </div>}
+
+    {canRequest && type === 'CLOTURE' && facts && !facts.transfer && step === 2 && <div className="cc-step">
+      <p className="cc-step-n">{L('Étape')} 3 / {total}</p>
+      <p>{L('Tout est vendu et payé. Que reste-t-il ?')}</p>
+      <div className="cc-choices">{(Object.keys(CLOSING_OUTCOMES) as ClosingOutcome[]).map(k => choice('outcome', k, CLOSING_OUTCOMES[k]))}</div>
+      {a['outcome'] === 'DEBTS' && <p className="one-r-error" role="alert">{L(DEBTS_REASON)}</p>}
+      {a['outcome'] === 'BALANCE' && <>
+        {field('balance', 'Argent à partager (FCFA)', { inputMode: 'numeric', autoComplete: 'off' })}
+        <p className="c5-note">{L('On rend d’abord à chacun la valeur de ses parts, puis le reste se partage selon les parts.')}</p>
+      </>}
+      {a['outcome'] !== 'DEBTS' && capError(2, a['outcome'] === 'BALANCE' ? ['outcome', 'balance'] : ['outcome'])}
+      {nav(2, Boolean(a['outcome']) && a['outcome'] !== 'DEBTS' && capReady(2))}
+    </div>}
+
+    {canRequest && type === 'CLOTURE' && facts && !facts.transfer && step === 3 && <div className="cc-step">
+      <p className="cc-step-n">{L('Étape')} 4 / {total}</p>
+      {field('accountsDate', 'Date des comptes de fin', { type: 'date' })}
+      {field('closingDate', business.legalForm === 'SARLU' ? 'Date de la décision de l’associé unique' : 'Date de la décision des associés', { type: 'date' })}
+      {capError(3, ['accountsDate', 'closingDate'])}
+      {nav(3, !('error' in check))}
     </div>}
 
     {canRequest && type === 'CAPITAL' && step === 2 && <div className="cc-step">

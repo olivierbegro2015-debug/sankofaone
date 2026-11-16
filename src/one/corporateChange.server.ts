@@ -6,7 +6,7 @@ import type { Row } from './engineBase.server';
 import type { EngineContext } from './engineContext.server';
 import type { Business } from './types';
 import { notifyUsers } from './notify.server';
-import { CHANGE_LABEL, MODIFICATION_FEE, PAYABLE_STATUSES, STATUS_LABEL, answersFor, appliedNotice, diagnose, documentsFor, eventsFor, nextStep, quote, summaryLines, type ChangeAnswers, type ChangeStatus, type ChangeType, type SeatAnswers } from './corporateChange';
+import { CHANGE_LABEL, MODIFICATION_FEE, PAYABLE_STATUSES, STATUS_LABEL, answersFor, appliedNotice, diagnose, dissolutionFacts, lifeStage, stageAllows, type ChangeRow, documentsFor, eventsFor, nextStep, quote, summaryLines, type ChangeAnswers, type ChangeStatus, type ChangeType, type SeatAnswers } from './corporateChange';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const uuid = (v: unknown, label: string) => { const s = String(v ?? ''); if (!UUID.test(s)) fail(400, 'INVALID_INPUT', `${label} invalide.`); return s; };
@@ -36,6 +36,13 @@ function toChange(r: Row, pay: Map<string, string>, full = false, templateValida
     ...(templateValidated === undefined ? {} : { templateValidated }),
     next: nextStep({ status, paid, registryFee: r.registry_fee ?? null, decisionDocumentId: r.decision_document_id ?? null, type, actsReady: Boolean(r.acts_document_ids?.length), ...(templateValidated === undefined ? {} : { templateValidated }) }),
   };
+}
+
+/** Étape de vie de l'entreprise (active, en fermeture, fermée) et faits de la fermeture inscrite, lus en base. */
+async function closingState(ctx: EngineContext, businessId: string) {
+  const rows = await ctx.q(ctx.db.from('corporate_change_requests').select('change_type, status, answers, applied_at').eq('business_id', businessId).in('change_type', ['DISSOLUTION', 'CLOTURE']).eq('status', 'APPLIED')) as Row[];
+  const list: ChangeRow[] = rows.map(r => ({ type: r.change_type, status: r.status, answers: r.answers, appliedAt: r.applied_at }));
+  return { stage: lifeStage(list), dissolution: dissolutionFacts(list) };
 }
 
 async function history(ctx: EngineContext, businessId: string) {
@@ -154,7 +161,7 @@ export async function ownerChangeRoutes(ctx: EngineContext, business: Business, 
     const tpl = await templateStates(ctx, rows);
     const docs = await q(db.from('documents').select('id, name, created_at').eq('business_id', business.id).order('created_at', { ascending: false }).limit(100)) as Row[];
     const staff = await isStaff(ctx);
-    return { enabled, fee: MODIFICATION_FEE, role: business.role, registered: staff || await registered(ctx, business.id), items: rows.map(r => toChange(r, pay, false, tpl.get(`${r.country}:${r.change_type}`))), events: await history(ctx, business.id), documents: docs.map(d => ({ id: d.id, name: d.name, createdAt: d.created_at })) };
+    return { enabled, fee: MODIFICATION_FEE, closing: await closingState(ctx, business.id), role: business.role, registered: staff || await registered(ctx, business.id), items: rows.map(r => toChange(r, pay, false, tpl.get(`${r.country}:${r.change_type}`))), events: await history(ctx, business.id), documents: docs.map(d => ({ id: d.id, name: d.name, createdAt: d.created_at })) };
   }
   if (method === 'POST' && !parts[3]) {
     if (!enabled) fail(409, 'FEATURE_OFF', 'Les modifications d’entreprise en ligne ne sont pas encore ouvertes.');
@@ -173,7 +180,12 @@ export async function ownerChangeRoutes(ctx: EngineContext, business: Business, 
     }
     const o = object(body);
     const type = String(o.type ?? '');
-    const a = object(o.answers ?? {});
+    const raw = object(o.answers ?? {});
+    // En fermeture, seule la fin de la fermeture est possible ; ses faits (date, liquidateur, suite) viennent de la base.
+    const life = await closingState(ctx, business.id);
+    const gate = stageAllows(life.stage, type);
+    if (!gate.ok) fail(409, 'NOT_SUPPORTED', gate.reason);
+    const a = type === 'CLOTURE' ? { ...raw, dissolution: life.dissolution } : raw;
     const d = diagnose(type, business, { sameCountry: a.sameCountry });
     if (!d.ok) fail(409, 'NOT_SUPPORTED', d.reason);
     const parsed = answersFor(type as ChangeType, a, today(), business.legalForm);
