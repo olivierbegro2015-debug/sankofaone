@@ -881,5 +881,5 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] Cahier correctif UX/UI — Lots C à F : attendent l'accord d'Olivier, lot par lot
 - [x] Clôture : majorité 51 % du capital
 - [x] RCCM Legalis Africa mis à jour (CI-BAS-01-2022-B13-08119)
-- [ ] Remettre « Guichet numérique » sur la page pays et dans le menu de gauche (demande du 16 nov. 08:30)
+- [x] Remettre « Guichet numérique » sur la page pays et dans le menu de gauche (demande du 16 nov. 08:30)
 - [ ] Validation des 9 modèles d'actes : à faire par Olivier dans le back-office
