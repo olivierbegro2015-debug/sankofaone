@@ -54,3 +54,20 @@ describe('Correctif UX étape D : guichet', () => {
     expect(errorText(new ApiRequestError('Cet agent est déjà invité.', 409), 'Action impossible.')).toBe('Cet agent est déjà invité.');
   });
 });
+
+describe('Lot E — renvois et coupures réseau', () => {
+  it('bloque le renvoi 30 secondes après un envoi', async () => {
+    const { cooldownLeft, RESEND_COOLDOWN_MS } = await import('@/one/cooldown');
+    expect(RESEND_COOLDOWN_MS).toBe(30_000);
+    expect(cooldownLeft(1_000 + 30_000, 1_000)).toBe(30);
+    expect(cooldownLeft(1_000 + 30_000, 1_000 + 29_500)).toBe(1);
+    expect(cooldownLeft(1_000 + 30_000, 1_000 + 30_000)).toBe(0);
+  });
+  it('une coupure réseau n’est pas un problème de connexion au compte', async () => {
+    const { isConnectionCut } = await import('@/one/userError');
+    expect(isConnectionCut(new TypeError('Failed to fetch'), true)).toBe(true);
+    expect(isConnectionCut(new Error('anything'), false)).toBe(true);
+    expect(isConnectionCut(Object.assign(new Error('Connecte-toi'), { status: 401 }), true)).toBe(false);
+    expect(isConnectionCut(new Error('Connecte-toi pour continuer.'), true)).toBe(false);
+  });
+});
