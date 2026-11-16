@@ -638,6 +638,13 @@
       "when": 1794810768051,
       "tag": "0090_lot_c1_name_change_mandatary_payment_admin_jurist",
       "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1794811433177,
+      "tag": "0091_lot_c1_activity_change_record",
+      "breakpoints": true
     }
   ]
 }
