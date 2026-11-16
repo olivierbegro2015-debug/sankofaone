@@ -6,7 +6,7 @@ import type { Row } from './engineBase.server';
 import type { EngineContext } from './engineContext.server';
 import type { Business } from './types';
 import { notifyUsers } from './notify.server';
-import { CHANGE_LABEL, MODIFICATION_FEE, PAYABLE_STATUSES, STATUS_LABEL, diagnose, nextStep, quote, seatAnswers, seatEvents, type ChangeStatus, type ChangeType, type SeatAnswers } from './corporateChange';
+import { CHANGE_LABEL, MODIFICATION_FEE, PAYABLE_STATUSES, STATUS_LABEL, answersFor, appliedNotice, diagnose, documentsFor, eventsFor, nextStep, quote, summaryLines, type ChangeAnswers, type ChangeStatus, type ChangeType, type SeatAnswers } from './corporateChange';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const uuid = (v: unknown, label: string) => { const s = String(v ?? ''); if (!UUID.test(s)) fail(400, 'INVALID_INPUT', `${label} invalide.`); return s; };
@@ -18,18 +18,20 @@ async function paymentStatuses(ctx: EngineContext, rows: Row[]) {
   return new Map(pays.map(p => [String(p.transaction_id), String(p.status)]));
 }
 
-function toChange(r: Row, pay: Map<string, string>) {
+function toChange(r: Row, pay: Map<string, string>, full = false) {
   const paymentStatus = r.payment_transaction ? pay.get(r.payment_transaction) ?? null : null;
   const paid = paymentStatus === 'PAID';
   const status = r.status as ChangeStatus;
+  const type = r.change_type as ChangeType;
+  const answers = r.answers as ChangeAnswers;
   return {
     id: r.id as string, businessId: r.business_id as string, type: r.change_type as ChangeType, label: CHANGE_LABEL[r.change_type as ChangeType],
-    status, statusLabel: STATUS_LABEL[status], revision: Number(r.revision), answers: r.answers as SeatAnswers, createdAt: r.created_at as string, updatedAt: r.updated_at as string,
+    status, statusLabel: STATUS_LABEL[status], revision: Number(r.revision), summary: summaryLines(type, answers, full), documentsNeeded: documentsFor(type, answers), createdAt: r.created_at as string, updatedAt: r.updated_at as string,
     quote: quote({ sankofaFee: r.sankofa_fee, registryFee: r.registry_fee ?? null }), registryFeeReference: r.registry_fee_reference ?? null,
     paymentStatus, paid, payable: !paid && paymentStatus !== 'PENDING' && PAYABLE_STATUSES.includes(status),
     decisionDocumentId: r.decision_document_id ?? null, filingReference: r.filing_reference ?? null, filedAt: r.filed_at ?? null,
     proofDocumentId: r.proof_document_id ?? null, appliedAt: r.applied_at ?? null, closedReason: r.closed_reason ?? null,
-    next: nextStep({ status, paid, registryFee: r.registry_fee ?? null, decisionDocumentId: r.decision_document_id ?? null }),
+    next: nextStep({ status, paid, registryFee: r.registry_fee ?? null, decisionDocumentId: r.decision_document_id ?? null, type }),
   };
 }
 
@@ -63,11 +65,11 @@ export async function ownerChangeRoutes(ctx: EngineContext, business: Business, 
     const a = object(o.answers ?? {});
     const d = diagnose(type, business, { sameCountry: a.sameCountry });
     if (!d.ok) fail(409, 'NOT_SUPPORTED', d.reason);
-    const parsed = seatAnswers(a, today());
+    const parsed = answersFor(type as ChangeType, a, today());
     if ('error' in parsed) fail(400, 'INVALID_INPUT', parsed.error);
     if (o.consent !== true) fail(400, 'CONSENT_REQUIRED', 'Coche la case pour confirmer que tu es le gérant et que tu nous confies la préparation.');
     const clientRequestId = uuid(o.clientRequestId, 'Référence de demande');
-    const value = (parsed as { value: SeatAnswers }).value;
+    const value = (parsed as { value: ChangeAnswers }).value;
     const ins = await db.from('corporate_change_requests').insert({ business_id: business.id, change_type: type, client_request_id: clientRequestId, country: business.country, legal_form: business.legalForm, answers: value, sankofa_fee: MODIFICATION_FEE, created_by: actor.id }).select('*').single();
     if (ins.error) {
       if (ins.error.code !== '23505') { console.error('change insert', ins.error.message); fail(500, 'INTERNAL_ERROR', 'Une erreur interne empêche cette opération.'); }
@@ -118,7 +120,7 @@ export async function staffChangeRoutes(ctx: EngineContext, scope: Scope, method
     if (!scope.global) query = query.in('country', scope.countries.length ? scope.countries : ['--']);
     const rows = await q(query) as Row[];
     const pay = await paymentStatuses(ctx, rows);
-    return { items: rows.map(r => ({ ...toChange(r, pay), businessName: r.businesses?.name ?? '', country: r.country, registryFeeReference: r.registry_fee_reference ?? null })) };
+    return { items: rows.map(r => ({ ...toChange(r, pay, true), businessName: r.businesses?.name ?? '', country: r.country, registryFeeReference: r.registry_fee_reference ?? null })) };
   }
   const id = uuid(parts[2], 'Demande');
   const row = await q(db.from('corporate_change_requests').select('*').eq('id', id).maybeSingle()) as Row | null;
@@ -126,7 +128,7 @@ export async function staffChangeRoutes(ctx: EngineContext, scope: Scope, method
   const r = row!;
   if (method === 'GET' && !parts[3]) {
     const docs = await q(db.from('documents').select('id, name, created_at').eq('business_id', r.business_id).order('created_at', { ascending: false }).limit(100)) as Row[];
-    return { item: toChange(r, await paymentStatuses(ctx, [r])), documents: docs.map(d => ({ id: d.id, name: d.name, createdAt: d.created_at })), events: await history(ctx, r.business_id) };
+    return { item: toChange(r, await paymentStatuses(ctx, [r]), true), documents: docs.map(d => ({ id: d.id, name: d.name, createdAt: d.created_at })), events: await history(ctx, r.business_id) };
   }
   const o = object(body);
   if (Number(o.revision) !== r.revision) fail(409, 'STALE', 'La demande a changé entre-temps. Recharge la page.');
@@ -163,18 +165,25 @@ export async function staffChangeRoutes(ctx: EngineContext, scope: Scope, method
     if (o.authenticityChecked !== true) fail(400, 'CONFIRM_REQUIRED', 'Confirme que tu as vérifié l’authenticité de l’extrait officiel.');
     const proof = uuid(o.proofDocumentId, 'Preuve');
     const note = text(o.note, 'Note de vérification', 300);
-    const seat = r.answers as SeatAnswers;
-    const last = await q(db.from('corporate_events').select('after_value').eq('business_id', r.business_id).eq('field', 'seat').order('created_at', { ascending: false }).limit(1).maybeSingle()) as Row | null;
-    const events = seatEvents(seat, last?.after_value ?? null);
-    const res = await db.rpc('apply_corporate_change', { p_change: r.id, p_actor: actor.id, p_proof: proof, p_note: note, p_events: events, p_city: seat.newCity });
+    const type = r.change_type as ChangeType;
+    const answers = r.answers as ChangeAnswers;
+    let beforeSeat: string | null = null;
+    if (type === 'SIEGE') {
+      const last = await q(db.from('corporate_events').select('after_value').eq('business_id', r.business_id).eq('field', 'seat').order('created_at', { ascending: false }).limit(1).maybeSingle()) as Row | null;
+      beforeSeat = last?.after_value ?? null;
+    }
+    const events = eventsFor(type, answers, beforeSeat);
+    // Seul le siège change une colonne de la fiche (ville) ; le gérant est inscrit dans l'historique.
+    const city = type === 'SIEGE' ? (answers as SeatAnswers).newCity : null;
+    const res = await db.rpc('apply_corporate_change', { p_change: r.id, p_actor: actor.id, p_proof: proof, p_note: note, p_events: events, p_city: city as string });
     if (res.error) {
       const m = res.error.message;
       fail(409, 'REFUSED', /fee not paid/.test(m) ? 'Les honoraires ne sont pas payés.' : /own proof/.test(m) ? 'La personne qui a fait la demande ne peut pas vérifier sa propre preuve.' : /official document/.test(m) ? 'La preuve doit être l’extrait officiel, pas la décision signée.' : /proof not in business/.test(m) ? 'La preuve doit être dans le coffre de cette entreprise.' : 'Cette étape n’est pas possible maintenant.');
     }
     await ctx.audit(r.business_id, 'CORPORATE_CHANGE_APPLIED', r.id);
-    await ctx.notifyOwners(r.business_id, 'Ta fiche est à jour', `Nouveau siège : ${seat.newAddress}, ${seat.newCity}.`);
+    await ctx.notifyOwners(r.business_id, 'Ta fiche est à jour', appliedNotice(type, answers));
     const fresh = await q(db.from('corporate_change_requests').select('*').eq('id', r.id).single()) as Row;
-    return { item: toChange(fresh, await paymentStatuses(ctx, [fresh])) };
+    return { item: toChange(fresh, await paymentStatuses(ctx, [fresh]), true) };
   }
   if (method === 'POST' && parts[3] === 'reject' && !parts[4]) {
     const reason = text(o.reason, 'Motif', 300);
