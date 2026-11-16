@@ -5,7 +5,7 @@ import { PenLine } from 'lucide-react';
 import { request } from './api';
 import { L, appLocale } from './appI18n';
 import { startChangePayment } from './payments.functions';
-import { ACTIVITY_MODES, BUYER_KIND, CAPITAL_MODES, NAME_CHECK, REGULATED_HINT, REGULATED_LABEL, type ActivityMode, type NameCheck, type Regulated, CLAUSE_LABEL, PAYMENT_TERMS, cessionNeedsApproval, CHANGE_LABEL, CHANGE_TYPES, DEPARTURE_LABEL, FIELD_LABEL, ID_TYPES, IN_KIND_AUDITOR_THRESHOLD, MANAGER_MODES, MAX_SUBSCRIBERS, OPEN_TYPES, PREMISES_LABEL, RESERVE_SOURCES, REVOCATION_WARNING, STATUTES_LABEL, answersFor, diagnose, documentsFor, fcfa, quote, summaryLines, type CapitalMode, type ChangeType, type Departure, type IdType, type InStatutes, type ManagerMode, type QuoteLine, type ReserveSource, type BuyerKind, type ClauseAnswer, type PaymentTerms } from './corporateChange';
+import { OHADA_SARL_MIN_CAPITAL, REDUCTION_CAUSES, REDUCTION_METHODS, type ReductionCause, type ReductionMethod, ACTIVITY_MODES, BUYER_KIND, CAPITAL_MODES, NAME_CHECK, REGULATED_HINT, REGULATED_LABEL, type ActivityMode, type NameCheck, type Regulated, CLAUSE_LABEL, PAYMENT_TERMS, cessionNeedsApproval, CHANGE_LABEL, CHANGE_TYPES, DEPARTURE_LABEL, FIELD_LABEL, ID_TYPES, IN_KIND_AUDITOR_THRESHOLD, MANAGER_MODES, MAX_SUBSCRIBERS, OPEN_TYPES, PREMISES_LABEL, RESERVE_SOURCES, REVOCATION_WARNING, STATUTES_LABEL, answersFor, diagnose, documentsFor, fcfa, quote, summaryLines, type CapitalMode, type ChangeType, type Departure, type IdType, type InStatutes, type ManagerMode, type QuoteLine, type ReserveSource, type BuyerKind, type ClauseAnswer, type PaymentTerms } from './corporateChange';
 import { CountrySearchSelect } from './CountrySearchSelect';
 import './corporate.css';
 
@@ -128,6 +128,11 @@ export function CorporateChanges({ business, isAdmin }: { business: { id: string
         <p>{L('Qu’est-ce qui est apporté ?')}</p>
         <div className="cc-choices">{(Object.keys(CAPITAL_MODES) as CapitalMode[]).map(k => <button key={k} type="button" className={`cc-choice${a['mode'] === k ? ' on' : ''}`} aria-pressed={a['mode'] === k} onClick={() => setA(x => ({ ...x, mode: k, subscribers: k === 'RESERVES' ? [] : (Array.isArray(x['subscribers']) && (x['subscribers'] as unknown[]).length ? x['subscribers'] : [{ name: '', parts: '', isAssociate: true, contribution: '' }]) }))}>{L(CAPITAL_MODES[k])}</button>)}</div>
       </>}
+      {type === 'REDUCTION' && <>
+        <p>{L('Pourquoi réduis-tu le capital ?')}</p>
+        <div className="cc-choices">{(Object.keys(REDUCTION_CAUSES) as ReductionCause[]).map(k => choice('cause', k, REDUCTION_CAUSES[k]))}</div>
+        {a['cause'] === 'REFUND' && <p className="cc-next" role="note">{L('Argent rendu aux associés : un avis paraît dans un journal d’annonces légales, puis les créanciers ont 30 jours pour s’opposer. Rien n’est remboursé avant.')}</p>}
+      </>}
       {type === 'ACTIVITE' && <>
         <p>{L('Que veux-tu faire ?')}</p>
         <div className="cc-choices">{(Object.keys(ACTIVITY_MODES) as ActivityMode[]).map(k => choice('mode', k, ACTIVITY_MODES[k]))}</div>
@@ -137,7 +142,7 @@ export function CorporateChanges({ business, isAdmin }: { business: { id: string
         <div className="cc-choices">{(Object.keys(MANAGER_MODES) as ManagerMode[]).map(k => choice('mode', k, MANAGER_MODES[k]))}</div>
       </>}
       {open && <p className="one-r-error" role="alert">{L('Une demande de ce type est déjà en cours.')}</p>}
-      <div className="c5-actions"><button className="c5-btn secondary" onClick={() => setStep(-1)}>{L('Retour')}</button><button className="c5-btn" disabled={!diag.ok || Boolean(open) || !mandateReady || (type === 'CESSION' ? !a['buyerKind'] : type !== 'SIEGE' && type !== 'NOM' && !a['mode'])} onClick={() => setStep(1)}>{L('Continuer')} →</button></div>
+      <div className="c5-actions"><button className="c5-btn secondary" onClick={() => setStep(-1)}>{L('Retour')}</button><button className="c5-btn" disabled={!diag.ok || Boolean(open) || !mandateReady || (type === 'CESSION' ? !a['buyerKind'] : type === 'REDUCTION' ? !a['cause'] : type !== 'SIEGE' && type !== 'NOM' && !a['mode'])} onClick={() => setStep(1)}>{L('Continuer')} →</button></div>
     </div>}
 
     {canRequest && step === 1 && <div className="cc-step">
@@ -159,7 +164,7 @@ export function CorporateChanges({ business, isAdmin }: { business: { id: string
         <div className="cc-choices">{(Object.keys(CLAUSE_LABEL) as ClauseAnswer[]).map(k => choice('statutesClause', k, CLAUSE_LABEL[k]))}</div>
         {capError(1, ['rccm', 'totalParts', 'nominal', 'statutesClause'])}
       </>}
-      {type === 'CAPITAL' && <>
+      {(type === 'CAPITAL' || type === 'REDUCTION') && <>
         {field('currentCapital', 'Capital actuel (FCFA, comme dans tes statuts)', { inputMode: 'numeric', autoComplete: 'off' })}
         {field('currentParts', 'Nombre de parts actuel', { inputMode: 'numeric', autoComplete: 'off' })}
         {nominal > 0 && Number.isInteger(nominal) && <p className="c5-note">{L('Une part vaut')} {fcfa(nominal)}</p>}
@@ -171,7 +176,7 @@ export function CorporateChanges({ business, isAdmin }: { business: { id: string
         <div className="cc-choices">{(Object.keys(DEPARTURE_LABEL) as Departure[]).map(k => choice('departure', k, DEPARTURE_LABEL[k]))}</div>
         {a['departure'] === 'REVOCATION' && <p className="cc-next" role="note">{L(REVOCATION_WARNING)}</p>}
       </>}
-      {nav(1, type === 'ACTIVITE' ? filled(['rccm', 'currentActivity']) && capReady(1) : type === 'NOM' ? filled(['rccm', 'currentName']) && capReady(1) : type === 'CESSION' ? filled(['rccm', 'totalParts', 'nominal', 'statutesClause']) && capReady(1) : type === 'CAPITAL' ? filled(['rccm', 'currentCapital', 'currentParts']) && capReady(1) : filled(type === 'SIEGE' ? ['rccm', 'currentAddress'] : a['mode'] === 'REPLACE' ? ['rccm', 'outgoingName', 'departure'] : ['rccm']))}
+      {nav(1, type === 'REDUCTION' ? filled(['rccm', 'currentCapital', 'currentParts']) && capReady(1) : type === 'ACTIVITE' ? filled(['rccm', 'currentActivity']) && capReady(1) : type === 'NOM' ? filled(['rccm', 'currentName']) && capReady(1) : type === 'CESSION' ? filled(['rccm', 'totalParts', 'nominal', 'statutesClause']) && capReady(1) : type === 'CAPITAL' ? filled(['rccm', 'currentCapital', 'currentParts']) && capReady(1) : filled(type === 'SIEGE' ? ['rccm', 'currentAddress'] : a['mode'] === 'REPLACE' ? ['rccm', 'outgoingName', 'departure'] : ['rccm']))}
     </div>}
 
     {canRequest && type === 'SIEGE' && step === 2 && <div className="cc-step">
@@ -227,6 +232,31 @@ export function CorporateChanges({ business, isAdmin }: { business: { id: string
       {field('effectiveDate', 'Date de la vente', { type: 'date' })}
       {cessionNeedsApproval({ buyerKind: a['buyerKind'] as BuyerKind }, business.legalForm) && <p className="cc-next" role="note">{L('Acheteur extérieur : les autres associés doivent être d’accord (trois quarts des parts, sans compter celles du vendeur), sauf autres règles dans tes statuts.')}</p>}
       {capError(3, ['partsSold', 'price', 'paymentTerms', 'effectiveDate'])}
+      {nav(3, capReady(3))}
+    </div>}
+
+    {canRequest && type === 'REDUCTION' && step === 2 && <div className="cc-step">
+      <p className="cc-step-n">{L('Étape')} 3 / {total}</p>
+      <p>{L('Comment le capital baisse-t-il ?')}</p>
+      <div className="cc-choices">{(Object.keys(REDUCTION_METHODS) as ReductionMethod[]).map(k => choice('method', k, REDUCTION_METHODS[k]))}</div>
+      {field('amount', 'Montant de la réduction (FCFA)', { inputMode: 'numeric', autoComplete: 'off' })}
+      {num('amount') > 0 && num('amount') < num('currentCapital') && <p className="c5-note">{L('Nouveau capital')} : {fcfa(num('currentCapital') - num('amount'))}{a['method'] === 'PARTS' && nominal > 0 && Number.isInteger(num('amount') / nominal) ? ` · ${num('amount') / nominal} ${L('parts annulées')}` : a['method'] === 'NOMINAL' && num('currentParts') > 0 && Number.isInteger(num('amount') / num('currentParts')) ? ` · ${L('une part vaut')} ${fcfa(nominal - num('amount') / num('currentParts'))}` : ''}</p>}
+      {num('amount') > 0 && num('currentCapital') - num('amount') < OHADA_SARL_MIN_CAPITAL && <p className="cc-next" role="note">{L('Le capital passe sous 1 000 000 FCFA : l’équipe vérifie le minimum qui s’applique en Côte d’Ivoire avant le devis.')}</p>}
+      {field('effectiveDate', 'Date de la décision des associés', { type: 'date' })}
+      {capError(2, ['method', 'amount', 'effectiveDate'])}
+      {nav(2, filled(['method', 'amount', 'effectiveDate']) && capReady(2))}
+    </div>}
+
+    {canRequest && type === 'REDUCTION' && step === 3 && <div className="cc-step">
+      <p className="cc-step-n">{L('Étape')} 4 / {total}</p>
+      {a['cause'] === 'LOSSES' && <>
+        {field('lossesAmount', 'Pertes inscrites dans les derniers comptes approuvés (FCFA)', { inputMode: 'numeric', autoComplete: 'off' })}
+        {field('accountsDate', 'Date d’approbation de ces comptes', { type: 'date' })}
+      </>}
+      <p>{L('L’entreprise a-t-elle un commissaire aux comptes ?')}</p>
+      <div className="cc-choices">{choice('hasAuditor', true, 'Oui')}{choice('hasAuditor', false, 'Non')}</div>
+      {a['hasAuditor'] === true && <p className="cc-next" role="note">{L('Le projet doit lui être envoyé 30 jours avant la décision.')}</p>}
+      {capError(3, a['cause'] === 'LOSSES' ? ['lossesAmount', 'accountsDate', 'hasAuditor'] : ['hasAuditor'])}
       {nav(3, capReady(3))}
     </div>}
 
