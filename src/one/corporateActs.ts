@@ -7,7 +7,7 @@
 import { NATIONAL_LAW, autoActsCountry } from './nationalLaw';
 import { countryLabel, findCountry } from './countrySearch';
 import {
-  CAPITAL_MODES, DEPARTURE_LABEL, ID_TYPES, IN_KIND_AUDITOR_THRESHOLD, RESERVE_SOURCES, capitalFigures, fcfa, managerName, partRanges,
+  ID_TYPES, IN_KIND_AUDITOR_THRESHOLD, RESERVE_SOURCES, capitalFigures, fcfa, managerName, partRanges,
   type CapitalAnswers, type ChangeAnswers, type ChangeType, type ManagerAnswers, type SeatAnswers,
 } from './corporateChange';
 
@@ -180,5 +180,3 @@ export function actsFor(type: ChangeType, a: ChangeAnswers, company: ActCompany)
   if (type === 'CAPITAL') return capitalActs(a as CapitalAnswers, company);
   return [];
 }
-export const ACT_MODE_LABEL = CAPITAL_MODES;
-export const DEPARTURE = DEPARTURE_LABEL;
