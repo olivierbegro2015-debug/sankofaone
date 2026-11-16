@@ -18,7 +18,7 @@ type Dash = {
   steering?: { avgDays: number | null; completionRate: number; stale: { id: string; title: string; status: string; country: string; idleDays: number }[]; revenueByCountry: { key: string; amount: number }[] };
 };
 const monthLabel = (m: string) => new Date(`${m}-01T00:00:00Z`).toLocaleDateString('fr-FR', { month: 'short', year: '2-digit' });
-const OFFER: Record<string, string> = { FORMALISATION: 'Formalisation', TPE: 'Abonnement TPE', PME: 'Abonnement PME' };
+const OFFER: Record<string, string> = { FORMALISATION: 'Formalisation', TPE: 'Abonnement TPE', PME: 'Abonnement PME', MODIFICATION: 'Modification d’entreprise' };
 
 function Bars({ rows, label }: { rows: Tally; label: (k: string) => string }) {
   const max = Math.max(1, ...rows.map(r => r.count));

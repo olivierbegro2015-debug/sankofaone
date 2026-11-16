@@ -2,7 +2,7 @@ import { AdminDashboard } from './AdminDashboard';
 import './adminDashboard.css';
 import { L, appLocale } from './appI18n';
 import { Fragment, Suspense, lazy, useCallback, useEffect, useState } from 'react';
-import { Activity, Landmark, ArrowRight, BadgeCheck, BarChart3, Bot, Building2, Check, ChevronUp, CircleCheck, ClipboardList, FileCheck2, FileStack, FileText, Filter, Globe2, Grid3x3, Handshake, Inbox, ListTodo, LoaderCircle, MessageCircle, Mic, Plug, Radar, RefreshCw, RotateCcw, Scale, ScanSearch, Search, Settings2, ShieldCheck, Sparkles, TriangleAlert, Users, type LucideIcon } from 'lucide-react';
+import { Activity, Landmark, ArrowRight, BadgeCheck, BarChart3, Bot, Building2, Check, ChevronUp, CircleCheck, ClipboardList, FileCheck2, FileStack, FileText, Filter, Globe2, Grid3x3, Handshake, Inbox, ListTodo, LoaderCircle, PenLine, MessageCircle, Mic, Plug, Radar, RefreshCw, RotateCcw, Scale, ScanSearch, Search, Settings2, ShieldCheck, Sparkles, TriangleAlert, Users, type LucideIcon } from 'lucide-react';
 import { request } from './api';
 import { KIND_LABELS, STATUS_LABELS, type AdminOverview, type AdminReviewItem } from './types';
 import './records.css';
@@ -33,7 +33,7 @@ const AdminOps = lazy(() => import('./AdminOps').then(m => ({ default: m.AdminOp
 const AdminChanges = lazy(() => import('./AdminChanges').then(m => ({ default: m.AdminChanges })));
 const AdminReviewers = lazy(() => import('./AdminReviewers').then(m => ({ default: m.AdminReviewers })));
 
-type TabId = 'queue' | 'ops' | 'docs' | 'packs' | 'stats' | 'funnel' | 'matrix' | 'partners' | 'state' | 'desks' | 'security' | 'supervision' | 'integrations' | 'whatsapp' | 'voices' | 'watch' | 'auto' | 'rules';
+type TabId = 'queue' | 'ops' | 'docs' | 'packs' | 'stats' | 'funnel' | 'matrix' | 'partners' | 'state' | 'desks' | 'security' | 'supervision' | 'integrations' | 'whatsapp' | 'voices' | 'watch' | 'auto' | 'rules' | 'changes';
 type Tab = { id: TabId; label: string; icon: LucideIcon };
 /** Rubriques groupées : le quotidien d'abord, puis le pilotage, puis les réglages techniques. */
 const GROUPS: { id: string; label: string; icon: LucideIcon; tabs: Tab[] }[] = [
@@ -60,6 +60,7 @@ const TITLES: Record<TabId, [string, string]> = {
   whatsapp: ['WhatsApp Business', 'Numéros, modèles et messages WhatsApp.'],
   security: ['Sécurité WhatsApp', 'Code de connexion et protections du compte.'],
   voices: ['Djeli IA · Voix natives', 'Bibliothèques de voix des langues traditionnelles.'],
+  changes: ['Modifications d’entreprise', 'Devis avec les frais du tribunal, dépôt et preuve officielle vérifiée.'],
   rules: ['Règles et second relecteur', 'Règles versionnées à deux personnes et accès du second relecteur.'],
 };
 const COUNTERS: [string, 'nouveaux' | 'aControler' | 'exceptions' | 'preuves', QueueBucket, LucideIcon][] = [
