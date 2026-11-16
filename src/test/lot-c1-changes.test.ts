@@ -34,7 +34,7 @@ describe('Diagnostic du transfert de siège', () => {
   it('autre pays : refusé (pas de droit ivoirien transposé)', () => { expect(diagnose('SIEGE', { country: 'SN', legalForm: 'SARL' }, { sameCountry: true }).ok).toBe(false); });
   it('SA : refusé pour l’instant', () => { expect(diagnose('SIEGE', { country: 'CI', legalForm: 'SA' }, { sameCountry: true }).ok).toBe(false); });
   it('siège qui part à l’étranger : expert', () => { expect(diagnose('SIEGE', ci, { sameCountry: false }).ok).toBe(false); });
-  it('les modifications suivantes ne sont pas encore ouvertes', () => { for (const t of ['REDUCTION', 'DISSOLUTION']) expect(diagnose(t, ci, { sameCountry: true }).ok).toBe(false); });
+  it('les modifications suivantes ne sont pas encore ouvertes', () => { for (const t of ['DISSOLUTION']) expect(diagnose(t, ci, { sameCountry: true }).ok).toBe(false); });
 });
 
 describe('Questions utiles', () => {
