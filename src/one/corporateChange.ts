@@ -1,6 +1,6 @@
 // Lot C1 (F15) : modifications d'entreprise. Règles pures partagées (navigateur + serveur).
 // Types ouverts : transfert de siège (à l'intérieur du pays), changement de gérant, augmentation de capital, vente de parts
-// et changement de nom, pour les SARL / SARLU de Côte d'Ivoire.
+// changement de nom et changement d'activité, pour les SARL / SARLU de Côte d'Ivoire.
 // Les actes en projet sont produits automatiquement (corporateActs.ts) une fois les honoraires payés.
 // Prix : honoraires Sankofa (liste serveur PAYABLE.MODIFICATION) + frais du tribunal de commerce repris
 // de l'ordre de recette officiel, jamais estimés ni inventés. Aucun statut officiel n'est simulé :
@@ -16,10 +16,10 @@ export const CHANGE_LABEL: Record<ChangeType, string> = {
   NOM: 'Changer le nom', ACTIVITE: 'Changer d’activité', REDUCTION: 'Réduire le capital', DISSOLUTION: 'Fermer l’entreprise',
 };
 /** Types ouverts aujourd'hui (les autres suivent, un par un, dans l'ordre du plan). */
-export const OPEN_TYPES: readonly ChangeType[] = ['SIEGE', 'GERANT', 'CAPITAL', 'CESSION', 'NOM'];
+export const OPEN_TYPES: readonly ChangeType[] = ['SIEGE', 'GERANT', 'CAPITAL', 'CESSION', 'NOM', 'ACTIVITE'];
 export const SEAT_FORMS = ['SARL', 'SARLU'] as const;
 /** Clé de la règle versionnée (Lot B) qui fixe l'organe, le quorum et la majorité ; aucun seuil n'est écrit ici. */
-export const RULE_KEY: Partial<Record<ChangeType, string>> = { SIEGE: 'ci.sarl.transfert_siege', GERANT: 'ci.sarl.changement_gerant', CAPITAL: 'ci.sarl.augmentation_capital', CESSION: 'ci.sarl.cession_parts', NOM: 'ci.sarl.changement_denomination' };
+export const RULE_KEY: Partial<Record<ChangeType, string>> = { SIEGE: 'ci.sarl.transfert_siege', GERANT: 'ci.sarl.changement_gerant', CAPITAL: 'ci.sarl.augmentation_capital', CESSION: 'ci.sarl.cession_parts', NOM: 'ci.sarl.changement_denomination', ACTIVITE: 'ci.sarl.changement_objet' };
 
 export const MODIFICATION_FEE = PAYABLE.MODIFICATION.amount;
 export const VAT_RATE_FEES = 0;
@@ -113,6 +113,7 @@ export function nextStep(c: { status: ChangeStatus; paid: boolean; registryFee: 
     case 'APPLIED': return c.type === 'GERANT' ? 'C’est fait : le changement de gérant est inscrit dans l’historique de ton entreprise.'
       : c.type === 'CAPITAL' ? 'C’est fait : le nouveau capital est inscrit dans l’historique de ton entreprise.'
       : c.type === 'CESSION' ? 'C’est fait : la vente des parts est inscrite dans l’historique de ton entreprise.'
+      : c.type === 'ACTIVITE' ? 'C’est fait : ta fiche porte la nouvelle activité.'
       : c.type === 'NOM' ? 'C’est fait : ta fiche porte le nouveau nom. Mets-le sur tes factures, ton papier et ton enseigne.' : 'C’est fait : ta fiche porte la nouvelle adresse.';
     case 'CANCELLED': return 'Demande annulée.';
     case 'REJECTED': return 'Demande refusée par l’équipe.';
@@ -430,19 +431,64 @@ export function nameEvents(a: NameAnswers) {
   return [{ field: 'name', before: a.currentName, after: fullName(a), effectiveDate: a.effectiveDate }];
 }
 
+// ---------- Changement d'activité (objet social, SARL / SARLU) ----------
+// AUSCGIE révisé : l'objet est l'activité de la société, déterminée et décrite dans les statuts (art. 19) ; il doit être
+// licite (art. 20) ; une activité réglementée suit ses règles particulières (art. 21) ; il se modifie comme les statuts
+// (art. 22, puis 358). L'autorisation éventuelle se joint au RCCM (AUDCG art. 47, 5°) ; aucune autorité n'est inventée ici.
+export const ACTIVITY_MODES = { REPLACE: 'Remplacer l’activité', ADD: 'Ajouter une activité' } as const;
+export type ActivityMode = keyof typeof ACTIVITY_MODES;
+export const REGULATED_LABEL = { NO: 'Non', YES: 'Oui', UNKNOWN: 'Je ne sais pas' } as const;
+export type Regulated = keyof typeof REGULATED_LABEL;
+export const REGULATED_HINT = 'Par exemple : transport, santé, pharmacie, école, banque ou microfinance, assurance, sécurité, bâtiment, mines, import-export de certains produits.';
+export type ActivityAnswers = { rccm: string; mode: ActivityMode; currentActivity: string; newActivity: string; regulated: Regulated; effectiveDate: string };
+
+export function activityAnswers(input: Record<string, unknown>, today: string): { error: string; step: number } | { value: ActivityAnswers } {
+  const mode = String(input['mode'] ?? '');
+  if (!(mode in ACTIVITY_MODES)) return { error: 'Dis-nous si tu remplaces l’activité ou si tu en ajoutes une.', step: 0 };
+  const rccm = clean(input['rccm'], 40).toUpperCase();
+  if (!/^[A-Z0-9][A-Z0-9 ./-]{5,39}$/.test(rccm)) return { error: 'Numéro RCCM : écris-le comme sur ton extrait (exemple CI-ABJ-2024-B-12345).', step: 1 };
+  const currentActivity = clean(input['currentActivity'], 600);
+  if (currentActivity.length < 3 || currentActivity.length > 600) return { error: 'Activité actuelle : écris-la comme dans tes statuts.', step: 1 };
+  const newActivity = clean(input['newActivity'], 600);
+  if (newActivity.length < 10 || newActivity.length > 600) return { error: 'Nouvelle activité : décris-la en une ou deux phrases (10 à 600 caractères).', step: 2 };
+  if (sameName(newActivity, currentActivity)) return { error: 'La nouvelle activité doit être différente de l’activité actuelle.', step: 2 };
+  const regulated = String(input['regulated'] ?? '');
+  if (!(regulated in REGULATED_LABEL)) return { error: 'Dis-nous si cette activité demande une autorisation.', step: 2 };
+  const effectiveDate = String(input['effectiveDate'] ?? '');
+  if (!isDate(effectiveDate)) return { error: 'Date d’effet : date invalide.', step: 2 };
+  const days = (Date.parse(`${effectiveDate}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000;
+  if (days < -365 || days > 365) return { error: 'Date d’effet : choisis une date dans l’année (avant ou après aujourd’hui).', step: 2 };
+  return { value: { rccm, mode: mode as ActivityMode, currentActivity, newActivity, regulated: regulated as Regulated, effectiveDate } };
+}
+/** Activité écrite sur la fiche après la preuve vérifiée (même règle que le déclencheur corporate_change_apply_activity). */
+export const activityAfter = (a: Pick<ActivityAnswers, 'mode' | 'currentActivity' | 'newActivity'>) => a.mode === 'ADD' ? `${a.currentActivity} ; ${a.newActivity}` : a.newActivity;
+export function activityDocuments(a: Pick<ActivityAnswers, 'regulated'> | null): string[] {
+  return [
+    'Décision signée des associés (procès-verbal)',
+    'Statuts mis à jour',
+    ...(a && a.regulated !== 'NO' ? [a.regulated === 'YES' ? 'Autorisation ou agrément de la nouvelle activité' : 'Autorisation ou agrément, si l’activité en demande un (l’équipe vérifie)'] : []),
+    'Extrait RCCM actuel',
+  ];
+}
+export function activityEvents(a: ActivityAnswers) {
+  return [{ field: 'activity', before: a.currentActivity, after: activityAfter(a), effectiveDate: a.effectiveDate }];
+}
+
 // ---------- Aiguillage par type ----------
-export type ChangeAnswers = SeatAnswers | ManagerAnswers | CapitalAnswers | CessionAnswers | NameAnswers;
+export type ChangeAnswers = SeatAnswers | ManagerAnswers | CapitalAnswers | CessionAnswers | NameAnswers | ActivityAnswers;
 export function answersFor(type: ChangeType, input: Record<string, unknown>, today: string): { error: string; step?: number } | { value: ChangeAnswers } {
   if (type === 'SIEGE') return seatAnswers(input, today);
   if (type === 'GERANT') return managerAnswers(input, today);
   if (type === 'CAPITAL') return capitalAnswers(input, today);
   if (type === 'CESSION') return cessionAnswers(input, today);
   if (type === 'NOM') return nameAnswers(input, today);
+  if (type === 'ACTIVITE') return activityAnswers(input, today);
   return { error: 'Cette modification arrive bientôt.' };
 }
 export function documentsFor(type: ChangeType, a: ChangeAnswers | null, legalForm = 'SARL'): string[] {
   if (type === 'CESSION') return cessionDocuments(a as CessionAnswers | null, legalForm);
   if (type === 'NOM') return nameDocuments(a as NameAnswers | null);
+  if (type === 'ACTIVITE') return activityDocuments(a as ActivityAnswers | null);
   if (type === 'GERANT') return managerDocuments((a as ManagerAnswers | null) ?? { departure: null, inStatutes: 'UNKNOWN' });
   if (type === 'CAPITAL') return capitalDocuments(a as CapitalAnswers | null);
   return [...SEAT_DOCUMENTS];
@@ -451,12 +497,14 @@ export function eventsFor(type: ChangeType, a: ChangeAnswers, beforeSeat: string
   if (type === 'CAPITAL') return capitalEvents(a as CapitalAnswers);
   if (type === 'CESSION') return cessionEvents(a as CessionAnswers);
   if (type === 'NOM') return nameEvents(a as NameAnswers);
+  if (type === 'ACTIVITE') return activityEvents(a as ActivityAnswers);
   return type === 'GERANT' ? managerEvents(a as ManagerAnswers) : seatEvents(a as SeatAnswers, beforeSeat);
 }
-export const FIELD_LABEL: Record<string, string> = { seat: 'Siège', manager: 'Gérant', co_manager: 'Co-gérant ajouté', capital: 'Capital social', shares: 'Parts sociales', name: 'Nom de l’entreprise' };
+export const FIELD_LABEL: Record<string, string> = { seat: 'Siège', manager: 'Gérant', co_manager: 'Co-gérant ajouté', capital: 'Capital social', shares: 'Parts sociales', name: 'Nom de l’entreprise', activity: 'Activité' };
 /** Message envoyé au dirigeant quand l'historique est mis à jour. */
 export function appliedNotice(type: ChangeType, a: ChangeAnswers): string {
   if (type === 'NOM') return `Nouveau nom : ${fullName(a as NameAnswers)}.`;
+  if (type === 'ACTIVITE') return `Nouvelle activité : ${activityAfter(a as ActivityAnswers)}.`;
   if (type === 'CESSION') { const c = a as CessionAnswers; return `Vente de parts inscrite : ${c.partsSold} parts de ${c.sellerName} à ${c.buyerName}.`; }
   if (type === 'CAPITAL') return `Nouveau capital : ${fcfa(capitalFigures(a as CapitalAnswers).newCapital)}.`;
   if (type === 'GERANT') { const m = a as ManagerAnswers; return `${m.mode === 'ADD' ? 'Co-gérant ajouté' : 'Nouveau gérant'} : ${managerName(m.manager)}.`; }
@@ -464,6 +512,10 @@ export function appliedNotice(type: ChangeType, a: ChangeAnswers): string {
 }
 /** Résumé lisible d'une demande. full = aussi la pièce d'identité et la naissance (équipe, relecture avant envoi). */
 export function summaryLines(type: ChangeType, a: ChangeAnswers, full = false): [string, string][] {
+  if (type === 'ACTIVITE') {
+    const v = a as ActivityAnswers;
+    return [['RCCM', v.rccm], [ACTIVITY_MODES[v.mode], v.newActivity], ['Activité actuelle', v.currentActivity], ['Autorisation nécessaire', REGULATED_LABEL[v.regulated]], ['Date d’effet', v.effectiveDate]];
+  }
   if (type === 'NOM') {
     const n = a as NameAnswers;
     return [['RCCM', n.rccm], ['Nom', `${n.currentName} → ${n.newName}`], ...(n.acronym ? [['Sigle', n.acronym]] as [string, string][] : []), ['Nom vérifié au RCCM', NAME_CHECK[n.nameChecked]], ['Date d’effet', n.effectiveDate]];

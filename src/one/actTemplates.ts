@@ -38,6 +38,11 @@ const VARIANTS: Partial<Record<ChangeType, Variant[]>> = {
     { label: 'SARLU · l’associé unique vend une partie de ses parts', legalForm: 'SARLU', input: { buyerKind: 'THIRD', rccm: RCCM, totalParts: '100', nominal: '10000', statutesClause: 'NONE', sellerName: 'Associé unique', sellerParts: '100', buyerName: 'Acheteur extérieur', partsSold: '30', price: '450000', paymentTerms: 'LATER', effectiveDate: '2026-12-01' } },
     { label: 'SARLU · l’associé unique vend toutes ses parts', legalForm: 'SARLU', input: { buyerKind: 'THIRD', rccm: RCCM, totalParts: '100', nominal: '10000', statutesClause: 'NONE', sellerName: 'Associé unique', sellerParts: '100', buyerName: 'Acheteur extérieur', partsSold: '100', price: '1500000', paymentTerms: 'PAID', effectiveDate: '2026-12-01' } },
   ],
+  ACTIVITE: [
+    { label: 'SARL · activité remplacée, sans autorisation', legalForm: 'SARL', input: { mode: 'REPLACE', rccm: RCCM, currentActivity: 'Commerce général', newActivity: 'Conseil et formation en gestion des entreprises', regulated: 'NO', effectiveDate: '2026-12-01' } },
+    { label: 'SARL · activité ajoutée, réglementée', legalForm: 'SARL', input: { mode: 'ADD', rccm: RCCM, currentActivity: 'Commerce général', newActivity: 'Transport de marchandises par route', regulated: 'YES', effectiveDate: '2026-12-01' } },
+    { label: 'SARLU · activité ajoutée, autorisation à vérifier', legalForm: 'SARLU', input: { mode: 'ADD', rccm: RCCM, currentActivity: 'Commerce général', newActivity: 'Vente de produits cosmétiques', regulated: 'UNKNOWN', effectiveDate: '2026-12-01' } },
+  ],
   NOM: [
     { label: 'SARL · nouveau nom avec sigle, nom déjà vérifié', legalForm: 'SARL', input: { rccm: RCCM, currentName: 'SOCIÉTÉ EXEMPLE', newName: 'NOUVEAU NOM EXEMPLE', acronym: 'NNE', nameChecked: 'YES', effectiveDate: '2026-12-01' } },
     { label: 'SARLU · nouveau nom sans sigle, nom à vérifier', legalForm: 'SARLU', input: { rccm: RCCM, currentName: 'SOCIÉTÉ EXEMPLE', newName: 'NOUVEAU NOM EXEMPLE', nameChecked: 'NO', effectiveDate: '2026-12-01' } },

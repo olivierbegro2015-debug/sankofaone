@@ -1,7 +1,7 @@
 // Lot C1 : actes automatiques des modifications d'entreprise (SARL / SARLU), produits en projet après le paiement des honoraires.
 // Socle : Acte uniforme OHADA révisé relatif au droit des sociétés commerciales (AUSCGIE, 30 janvier 2014), applicable
 // directement dans chaque État partie, avec les lois nationales non contraires (art. 1 al. 3). Chaque majorité citée a été
-// relue sur le texte : art. 14 à 18 (dénomination), 27 (siège), 317 à 319 (cession), 323 à 328 (gérance), 357 à 364
+// relue sur le texte : art. 14 à 18 (dénomination), 19 à 22 (objet), 27 (siège), 317 à 319 (cession), 323 à 328 (gérance), 357 à 364
 // (décisions extraordinaires, capital), 311 et 311-1.
 // Le pays n'apparaît que par son nom et la nationalité de son droit (nationalLaw.ts) : aucune règle nationale n'est inventée.
 // Les actes restent des projets à compléter (parts présentes, date, lieu), relire et signer ; ils ne valent ni dépôt ni preuve.
@@ -9,7 +9,7 @@ import { NATIONAL_LAW, autoActsCountry } from './nationalLaw';
 import { countryLabel, findCountry } from './countrySearch';
 import {
   BUYER_KIND, ID_TYPES, IN_KIND_AUDITOR_THRESHOLD, cessionNeedsApproval, RESERVE_SOURCES, capitalFigures, fcfa, managerName, partRanges,
-  fullName, type CapitalAnswers, type CessionAnswers, type ChangeAnswers, type ChangeType, type ManagerAnswers, type NameAnswers, type SeatAnswers,
+  activityAfter, fullName, type ActivityAnswers, type CapitalAnswers, type CessionAnswers, type ChangeAnswers, type ChangeType, type ManagerAnswers, type NameAnswers, type SeatAnswers,
 } from './corporateChange';
 
 export const ACTS_BASIS = 'SANKOFA-ACTES-MODIF-OHADA-2026-11 v2';
@@ -52,6 +52,7 @@ export function decisionRule(type: ChangeType, a: ChangeAnswers, company: ActCom
     const keys: MajorityKey[] = [...(cessionNeedsApproval(c, company.legalForm) ? ['approval' as const] : []), 'statutes'];
     return { organ: single ? 'ASSOCIE_UNIQUE' : 'ASSOCIES', majorities: single ? [] : keys, refs: ['art. 317', c.buyerKind === 'THIRD' ? 'art. 319' : 'art. 318', ...(single ? ['art. 357 (renvoi aux art. 558 à 561)'] : ['art. 358'])] };
   }
+  if (type === 'ACTIVITE') return { organ: single ? 'ASSOCIE_UNIQUE' : 'ASSOCIES', majorities: single ? [] : ['statutes'], refs: ['art. 19', 'art. 20', 'art. 21', 'art. 22', single ? 'art. 357 (renvoi aux art. 558 à 561)' : 'art. 358'] };
   if (type === 'NOM') return { organ: single ? 'ASSOCIE_UNIQUE' : 'ASSOCIES', majorities: single ? [] : ['statutes'], refs: ['art. 14', 'art. 16', 'art. 17', 'art. 18', single ? 'art. 357 (renvoi aux art. 558 à 561)' : 'art. 358'] };
   const c = a as CapitalAnswers;
   const key: MajorityKey = c.mode === 'RESERVES' ? 'reserves' : 'statutes';
@@ -266,10 +267,32 @@ function nameActs(n: NameAnswers, company: ActCompany): ActDoc[] {
   ];
 }
 
+function activityActs(v: ActivityAnswers, company: ActCompany): ActDoc[] {
+  const rule = decisionRule('ACTIVITE', v, company);
+  const single = company.legalForm === 'SARLU';
+  const after = activityAfter(v);
+  const regulated = v.regulated === 'NO' ? ''
+    : ` ${v.regulated === 'YES' ? 'Cette activité est réglementée' : 'Si cette activité est réglementée'} : la société ne l’exerce qu’après avoir obtenu l’autorisation ou l’agrément exigé et respecte ses règles particulières (${AU} art. 21) ; l’autorisation est jointe à la demande d’inscription modificative au RCCM (AUDCG art. 47, 5°, et 52).`;
+  return [
+    { key: 'decision', heading: pvHeading(single, v.mode === 'ADD' ? 'extension de l’objet social' : 'modification de l’objet social'), title: header(company, v.rccm), refs: refsOf(rule.refs), signers: pvSigners(single),
+      sections: [
+        presence(single),
+        ['Première résolution — objet social', `${v.mode === 'ADD' ? `L’objet social, actuellement « ${v.currentActivity} », est étendu à l’activité suivante : « ${v.newActivity} »` : `L’objet social, actuellement « ${v.currentActivity} », est remplacé par : « ${v.newActivity} »`}, à compter du ${date(v.effectiveDate)}. L’objet se modifie dans les conditions prévues pour la modification des statuts (${AU} art. 22). L’activité est licite (${AU} art. 20).${regulated}\n${vote(single, 'statutes')}`],
+        ['Deuxième résolution — modification des statuts', `En conséquence, l’article des statuts relatif à l’objet social est rédigé comme indiqué dans le document « Statuts — article Objet » joint.\n${vote(single, 'statutes')}`],
+        ['Troisième résolution — pouvoirs', powers[1]],
+      ] },
+    { key: 'statutes', heading: 'Statuts — nouvelle rédaction de l’article « Objet »', title: header(company, v.rccm), refs: refsOf(['art. 19', 'art. 20', 'art. 21', 'art. 22']), signers: ['Le gérant (certifié conforme)'],
+      sections: [
+        ['Article « Objet » (nouvelle rédaction)', `La société a pour objet, ${NATIONAL_LAW[company.country]!.inCountry} et à l’étranger : ${after}. Et, plus généralement, toutes opérations commerciales, financières, mobilières ou immobilières se rattachant directement à cet objet ou de nature à en faciliter la réalisation, dans le respect des règles propres aux activités réglementées (${AU} art. 19 à 21).`],
+        ['Reste des statuts', 'Les autres articles des statuts sont inchangés. Le gérant certifie conforme la version mise à jour.'],
+      ] },
+  ];
+}
+
 /** Actes en projet d'une modification. Vide hors des États de l'OHADA ou hors SARL / SARLU : jamais d'acte transposé. */
 export function actsFor(type: ChangeType, a: ChangeAnswers, company: ActCompany): ActDoc[] {
   if (!autoActsCountry(company.country) || !['SARL', 'SARLU'].includes(company.legalForm)) return [];
-  const acts = type === 'SIEGE' ? seatActs(a as SeatAnswers, company) : type === 'GERANT' ? managerActs(a as ManagerAnswers, company) : type === 'CAPITAL' ? capitalActs(a as CapitalAnswers, company) : type === 'CESSION' ? cessionActs(a as CessionAnswers, company) : type === 'NOM' ? nameActs(a as NameAnswers, company) : [];
+  const acts = type === 'SIEGE' ? seatActs(a as SeatAnswers, company) : type === 'GERANT' ? managerActs(a as ManagerAnswers, company) : type === 'CAPITAL' ? capitalActs(a as CapitalAnswers, company) : type === 'CESSION' ? cessionActs(a as CessionAnswers, company) : type === 'NOM' ? nameActs(a as NameAnswers, company) : type === 'ACTIVITE' ? activityActs(a as ActivityAnswers, company) : [];
   // Titre court (nom du fichier), identification complète de la société en tête de chaque acte.
   return acts.map(act => ({ ...act, title: `${company.name} · RCCM ${(a as { rccm: string }).rccm}`, sections: [['La société', act.title], ...act.sections] }));
 }
