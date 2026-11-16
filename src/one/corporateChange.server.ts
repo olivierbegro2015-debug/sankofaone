@@ -174,8 +174,8 @@ export async function staffChangeRoutes(ctx: EngineContext, scope: Scope, method
     }
     const events = eventsFor(type, answers, beforeSeat);
     // Seul le siège change une colonne de la fiche (ville) ; le gérant est inscrit dans l'historique.
-    const city = type === 'SIEGE' ? (answers as SeatAnswers).newCity : null;
-    const res = await db.rpc('apply_corporate_change', { p_change: r.id, p_actor: actor.id, p_proof: proof, p_note: note, p_events: events, p_city: city as string });
+    const city = type === 'SIEGE' ? (answers as SeatAnswers).newCity : '';
+    const res = await db.rpc('apply_corporate_change', { p_change: r.id, p_actor: actor.id, p_proof: proof, p_note: note, p_events: events, p_city: city });
     if (res.error) {
       const m = res.error.message;
       fail(409, 'REFUSED', /fee not paid/.test(m) ? 'Les honoraires ne sont pas payés.' : /own proof/.test(m) ? 'La personne qui a fait la demande ne peut pas vérifier sa propre preuve.' : /official document/.test(m) ? 'La preuve doit être l’extrait officiel, pas la décision signée.' : /proof not in business/.test(m) ? 'La preuve doit être dans le coffre de cette entreprise.' : 'Cette étape n’est pas possible maintenant.');
