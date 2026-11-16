@@ -110,7 +110,7 @@ export const startChangePayment = createServerFn({ method: 'POST' })
     if (!(await switchOn(supabaseAdmin as never, 'corporate_changes'))) return { ok: false as const, message: 'Les modifications d’entreprise en ligne ne sont pas encore ouvertes.' };
     const transactionId = `SNK${Date.now()}${Math.floor(Math.random() * 1e6)}`;
     const { data: reserved, error } = await supabaseAdmin.rpc('prepare_corporate_change_payment', { p_user: context.userId, p_change: data.changeId, p_transaction: transactionId });
-    if (error) { console.error('change payment', error.message); return { ok: false as const, message: /not owned/.test(error.message) ? 'Seul le dirigeant de cette entreprise peut payer.' : 'Rien à payer pour cette demande pour le moment.' }; }
+    if (error) { console.error('change payment', error.message); return { ok: false as const, message: /not owned/.test(error.message) ? 'Seul le dirigeant, ou le mandataire dont le mandat a été vérifié, peut payer.' : 'Rien à payer pour cette demande pour le moment.' }; }
     const r = (reserved ?? {}) as { existing?: boolean; transaction?: string; amount?: number };
     const { REPLAY_MESSAGE, replayDecision } = await import('./paymentRequest');
     if (r.existing) {

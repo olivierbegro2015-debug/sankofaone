@@ -60,7 +60,7 @@ export async function templateState(ctx: Pick<EngineContext, 'db' | 'q'>, countr
  * le droit de valider (act_template_validations_check) ; une validation ne se modifie jamais.
  */
 export async function actTemplateRoutes(ctx: EngineContext, countries: readonly string[], designationId: string | null, method: string, parts: string[], body: unknown) {
-  const { db, q, actor } = ctx;
+  const { db, actor } = ctx;
   const { templatesFor } = await import('./actTemplates');
   const list = templatesFor(countries);
   if (method === 'GET' && !parts[0]) {
@@ -85,7 +85,6 @@ export async function actTemplateRoutes(ctx: EngineContext, countries: readonly 
       const admins = (await staffIds(ctx)).filter(id => id !== actor.id);
       if (admins.length) await notifyUsers(db, admins, { title: decision === 'APPROVED' ? 'Modèle d’actes validé' : 'Correction demandée sur un modèle d’actes', body: `${t!.label} · ${actor.name}` });
     } catch (e) { console.error('template notify', (e as Error).message); }
-    void q;
     return { ok: true };
   }
   return fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');

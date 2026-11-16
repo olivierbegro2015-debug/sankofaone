@@ -69,12 +69,14 @@ export function AdminChanges() {
   const [error, setError] = useState('');
   const load = useCallback(() => request<{ items: Item[]; templates?: Template[] }>('/v2/admin/changes', { fresh: true }).then(r => { setItems(r.items); setTemplates(r.templates ?? []); setError(''); }).catch(e => setError((e as Error).message)), []);
   useEffect(() => { void load(); }, [load]);
+  const reloadTemplates = useCallback(() => { void request<{ templates?: Template[] }>('/v2/admin/changes', { fresh: true }).then(r => setTemplates(r.templates ?? [])).catch(() => undefined); }, []);
   return <section className="c5-panel cc" aria-labelledby="ac-title">
     <h2 className="c5-panel-title" id="ac-title"><PenLine size={18} /> {L('Modifications d’entreprise')}</h2>
     {error && <p className="one-r-error" role="alert">{error}</p>}
-    {templates.length > 0 && <details className="c5-advanced" open={templates.some(t => !t.validated)}><summary>{L('Modèles d’actes : validation par un juriste local de Legalis Africa')} ({templates.filter(t => t.validated).length}/{templates.length})</summary>
-      {templates.map(t => <div key={`${t.country}${t.type}`} className="c5-row"><span>{L(t.label)}<small className={t.validated ? 'c5-review-ok' : 'c5-td-sub'}>{t.validated ? `${L('Validé par')} ${t.last?.reviewerName} · ${day(t.last!.createdAt)}` : t.last ? `${L('Correction demandée')} : ${t.last.comment}` : L('En attente du juriste (espace Relecture, droit « modèles d’actes »)')}</small></span></div>)}
-    </details>}
+    {/* Juriste local de Legalis Africa : l'administrateur valide lui-même les modèles de ses pays (la base contrôle son périmètre). */}
+    <details className="c5-advanced" open={templates.some(t => !t.validated)}><summary>{L('Modèles d’actes : validation par le juriste local de Legalis Africa')} ({templates.filter(t => t.validated).length}/{templates.length})</summary>
+      <ActTemplatesReview endpoint="/v2/admin/changes/templates" onChange={reloadTemplates} />
+    </details>
     {items && !items.length && <p className="c5-note">{L('Aucune demande pour le moment.')}</p>}
     {(items ?? []).map(i => <Row key={`${i.id}-${i.revision}`} item={i} onDone={load} />)}
   </section>;
