@@ -110,3 +110,13 @@ export function journeyStep(record: RecordItem | undefined, documents: DocumentI
   if (record.status === 'DRAFT') return expressResumeStep(record, documents);
   return record.status === 'OFFICIAL_PROOF_RECORDED' ? 5 : 4;
 }
+
+/** Étape avec des changements tapés mais pas encore enregistrés (comparés aux valeurs du dossier). */
+export function expressStepDirty(step: number, data: Record<string, unknown>, typed: { project: Record<string, string>; info: Record<string, string>; options: Record<string, string> }, fallback: { companyName: string; activity: string; contact: string; maritalStatus?: string }): boolean {
+  const saved = (k: string, alt = '') => String(data[k] ?? alt).trim();
+  const differs = (values: Record<string, string>, alts: Record<string, string>) => Object.entries(values).some(([k, v]) => v.trim() !== saved(k, alts[k] ?? ''));
+  if (step === 0) return differs(typed.project, { companyName: fallback.companyName, activity: fallback.activity });
+  if (step === 1) return differs(typed.info, { contact: fallback.contact });
+  if (step === 2) return Object.keys(typed.options).length > 0;
+  return false;
+}
