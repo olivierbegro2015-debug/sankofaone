@@ -30,7 +30,8 @@
 - [x] Lot C1 (8e type) : fermeture de l'entreprise (dissolution anticipée, AUSCGIE art. 200 à 241, 266, 384 ; liquidation, ou transmission du patrimoine si l'associé unique est une société) — 16 nov.
 - [x] Lot C1 (9e type) : fin de la fermeture (clôture de la liquidation et radiation, AUSCGIE art. 201, 205, 216 à 221, 235, 237 à 240, 268) — migration 0094, 16 nov.
 - [x] Cahier « Réorganisation UX/UI » : audit fait, plan proposé (16 nov.)
-- [ ] Réorganisation des pages d'accueil — attend la validation du plan par Olivier (et le lien de preuve PAES 2026)
+- [ ] Réorganisation des pages d'accueil (plan approuvé) — en cours
+- [ ] Lien officiel PAES 2026 (CDC Capital, fourni par Olivier) à vérifier puis ajouter au bandeau
 - [x] Relecture juridique des 7 modèles d'actes (IA, sans valider) — corrections v3 + guide v2 (16 nov.)
 - [x] Lien « Guichet numérique · pays → » retiré de la page pays (16 nov. 7 h)
 - [x] Lot E : abonnements finalisés (prorata TPE→PME, descente différée, grâce 3 j, pause 30 j/an, rappels J-7…J+3 appli + e-mail, arrêt/reprise, tableau fidélisation) — 16 nov.

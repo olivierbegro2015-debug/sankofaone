@@ -353,7 +353,7 @@ export function Welcome({ country }: { country?: string } = {}) {
 
       {/* 8. Disponibilité par pays, partenaires, FAQ, assistance */}
       <div className="home-stack">
-        <CountryAvailability country={selectedCountry} countryName={cName || localCountryName(selectedCountry)} onCountries={() => nav('countries')} />
+        <CountryAvailability country={selectedCountry} countryName={cName || selectedCountry} onCountries={() => nav('countries')} />
         {c && <section className="c5-panel" aria-label={cName}>
           <div className="c5-country-head"><CountryFlag code={c.code} className="c5-flag-lg" /><div><p className="c5-eyebrow">Sankofa One</p><h2>{cName}</h2></div><span className="c5-badge">{c.ohada ? t.ohada : t.notOhada}</span></div>
           <div className="c5-rows">
