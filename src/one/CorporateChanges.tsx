@@ -158,7 +158,7 @@ export function CorporateChanges({ business, isAdmin }: { business: { id: string
         <div className="cc-choices">{(Object.keys(MANAGER_MODES) as ManagerMode[]).map(k => choice('mode', k, MANAGER_MODES[k]))}</div>
       </>}
       {open && <p className="one-r-error" role="alert">{L('Une demande de ce type est déjà en cours.')}</p>}
-      <div className="c5-actions"><button className="c5-btn secondary" onClick={() => setStep(-1)}>{L('Retour')}</button><button className="c5-btn" disabled={!diag.ok || Boolean(open) || !mandateReady || (type === 'CESSION' ? !a['buyerKind'] : type === 'REDUCTION' ? !a['cause'] : type === 'DISSOLUTION' ? !a['reason'] || (business.legalForm === 'SARLU' && !a['soleOwner']) : type !== 'SIEGE' && type !== 'NOM' && !a['mode'])} onClick={() => setStep(1)}>{L('Continuer')} →</button></div>
+      <div className="c5-actions"><button className="c5-btn secondary" onClick={() => setStep(-1)}>{L('Retour')}</button><button className="c5-btn" disabled={!diag.ok || Boolean(open) || !mandateReady || (type === 'CESSION' ? !a['buyerKind'] : type === 'REDUCTION' ? !a['cause'] : type === 'DISSOLUTION' ? !a['reason'] || (business.legalForm === 'SARLU' && !a['soleOwner']) : type === 'CLOTURE' ? !facts : type !== 'SIEGE' && type !== 'NOM' && !a['mode'])} onClick={() => setStep(1)}>{L('Continuer')} →</button></div>
     </div>}
 
     {canRequest && step === 1 && <div className="cc-step">
