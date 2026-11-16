@@ -2,14 +2,14 @@
 // Socle : Acte uniforme OHADA révisé relatif au droit des sociétés commerciales (AUSCGIE, 30 janvier 2014), applicable
 // directement dans chaque État partie, avec les lois nationales non contraires (art. 1 al. 3). Chaque majorité citée a été
 // relue sur le texte : art. 14 à 18 (dénomination), 19 à 22 (objet), 27 (siège), 317 à 320 (cession), 323 à 328 (gérance), 357 à 364
-// (décisions extraordinaires, capital), 366 à 370 (réduction du capital), 67, 311 et 311-1.
+// (décisions extraordinaires, capital), 366 à 370 (réduction du capital), 67, 311 et 311-1, 200 à 241, 266 et 384 (dissolution, liquidation).
 // Le pays n'apparaît que par son nom et la nationalité de son droit (nationalLaw.ts) : aucune règle nationale n'est inventée.
 // Les actes restent des projets à compléter (parts présentes, date, lieu), relire et signer ; ils ne valent ni dépôt ni preuve.
 import { NATIONAL_LAW, autoActsCountry } from './nationalLaw';
 import { countryLabel, findCountry } from './countrySearch';
 import {
   BUYER_KIND, ID_TYPES, IN_KIND_AUDITOR_THRESHOLD, cessionNeedsApproval, RESERVE_SOURCES, capitalFigures, fcfa, managerName, partRanges,
-  activityAfter, fullName, reductionFigures, type ReductionAnswers, type ActivityAnswers, type CapitalAnswers, type CessionAnswers, type ChangeAnswers, type ChangeType, type ManagerAnswers, type NameAnswers, type SeatAnswers,
+  activityAfter, fullName, reductionFigures, isTransfer, DISSOLUTION_REASONS, type DissolutionAnswers, type ReductionAnswers, type ActivityAnswers, type CapitalAnswers, type CessionAnswers, type ChangeAnswers, type ChangeType, type ManagerAnswers, type NameAnswers, type SeatAnswers,
 } from './corporateChange';
 
 export const ACTS_BASIS = 'SANKOFA-ACTES-MODIF-OHADA-2026-11 v3';
@@ -25,6 +25,7 @@ export const MAJORITY = {
   revocation: { text: 'plus de la moitié des parts sociales', ref: 'art. 326' },
   reserves: { text: 'au moins la moitié des parts sociales', ref: 'art. 360' },
   approval: { text: 'la majorité des associés non cédants représentant au moins les trois quarts des parts sociales, déduction faite des parts du cédant', ref: 'art. 319' },
+  liquidator: { text: 'la majorité en capital des associés', ref: 'art. 206' },
 } as const;
 export type MajorityKey = keyof typeof MAJORITY;
 
@@ -55,6 +56,12 @@ export function decisionRule(type: ChangeType, a: ChangeAnswers, company: ActCom
   if (type === 'REDUCTION') {
     const r = a as ReductionAnswers;
     return { organ: single ? 'ASSOCIE_UNIQUE' : 'ASSOCIES', majorities: single ? [] : ['statutes'], refs: ['art. 67', 'art. 366', 'art. 367', 'art. 368', ...(r.cause === 'REFUND' ? ['art. 370'] : []), 'art. 311', single ? 'art. 357 (renvoi aux art. 558 à 561)' : 'art. 358'] };
+  }
+  if (type === 'DISSOLUTION') {
+    const d = a as DissolutionAnswers;
+    const liq = isTransfer(d) ? [] : ['art. 204', 'art. 205', 'art. 206', 'art. 207', 'art. 210', 'art. 213', 'art. 214', 'art. 216', 'art. 217', 'art. 220', 'art. 228', 'art. 230', 'art. 231', 'art. 232', 'art. 266'];
+    const extra = [...(d.reason === 'LOSSES' ? ['art. 371'] : []), ...(d.hasAuditor ? ['art. 225'] : [])];
+    return { organ: single ? 'ASSOCIE_UNIQUE' : 'ASSOCIES', majorities: single ? [] : ['statutes', 'liquidator'], refs: ['art. 200', 'art. 201', 'art. 202', ...liq, ...extra, 'art. 384', single ? 'art. 357 (renvoi aux art. 558 à 561)' : 'art. 358'] };
   }
   if (type === 'ACTIVITE') return { organ: single ? 'ASSOCIE_UNIQUE' : 'ASSOCIES', majorities: single ? [] : ['statutes'], refs: ['art. 19', 'art. 20', 'art. 21', 'art. 22', single ? 'art. 357 (renvoi aux art. 558 à 561)' : 'art. 358'] };
   if (type === 'NOM') return { organ: single ? 'ASSOCIE_UNIQUE' : 'ASSOCIES', majorities: single ? [] : ['statutes'], refs: ['art. 14', 'art. 16', 'art. 17', 'art. 18', single ? 'art. 357 (renvoi aux art. 558 à 561)' : 'art. 358'] };
@@ -356,10 +363,68 @@ function reductionActs(r: ReductionAnswers, company: ActCompany): ActDoc[] {
   return acts;
 }
 
+function dissolutionActs(d: DissolutionAnswers, company: ActCompany): ActDoc[] {
+  const rule = decisionRule('DISSOLUTION', d, company);
+  const single = company.legalForm === 'SARLU';
+  const who = single ? 'l’associé unique' : 'les associés';
+  const Who = single ? 'L’associé unique' : 'Les associés';
+  const decides = single ? 'décide' : 'décident';
+  const reason = `Motif déclaré : ${DISSOLUTION_REASONS[d.reason].toLowerCase()}.${d.reason === 'LOSSES' ? ` Si les capitaux propres sont devenus inférieurs à la moitié du capital social, la présente décision répond à la consultation prévue à l’article 371 (${AU} art. 371).` : ''}`;
+  const auditor: [string, string][] = d.hasAuditor ? [['Commissaire aux comptes', `Le commissaire aux comptes a été informé du projet ; la dissolution ne met pas fin à ses fonctions (${AU} art. 225).`]] : [];
+  const rccmWhere = 'Registre du commerce et du crédit mobilier de ______________________';
+  if (isTransfer(d)) {
+    const owner = `${d.ownerName}, société représentée par ______________________, agissant en qualité de ______________________`;
+    return [
+      { key: 'decision', heading: pvHeading(true, 'dissolution anticipée sans liquidation'), title: header(company, d.rccm), refs: refsOf(rule.refs), signers: [`${d.ownerName} (associé unique), par son représentant`],
+        sections: [
+          presence(true),
+          ...auditor,
+          ['Première décision — dissolution anticipée', `L’associé unique, ${owner}, décide la dissolution anticipée de la société à compter du ${date(d.effectiveDate)} (${AU} art. 200, 4°, et 384). ${reason}\nDécision prise par l’associé unique.`],
+          ['Deuxième décision — transmission du patrimoine', `Tous les titres étant détenus par un seul associé, personne morale, la dissolution entraîne la transmission universelle du patrimoine de la société à ${d.ownerName}, sans qu’il y ait lieu à liquidation (${AU} art. 201). Les créanciers peuvent faire opposition à la dissolution devant la juridiction compétente dans le délai de trente (30) jours à compter de sa publication ; la juridiction rejette l’opposition ou ordonne soit le remboursement des créances, soit la constitution de garanties si la société en offre et si elles sont jugées suffisantes. La transmission du patrimoine n’est réalisée et la société ne disparaît qu’à l’issue de ce délai ou, le cas échéant, lorsque l’opposition a été rejetée, les créances remboursées ou les garanties constituées (${AU} art. 201).\nDécision prise par l’associé unique.`],
+          ['Troisième décision — pouvoirs', `Tous pouvoirs sont donnés au gérant, ou au porteur d’une copie de la présente décision, pour publier un avis de dissolution dans un journal habilité à recevoir les annonces légales du lieu du siège, déposer la présente décision au registre du commerce et du crédit mobilier, demander l’inscription modificative dans les trente (30) jours (${AU} art. 201 et 202 ; AUDCG art. 52), puis, la transmission réalisée, demander la radiation de la société.`],
+        ] },
+      { key: 'notice', heading: 'Avis de dissolution sans liquidation (à publier dans un journal habilité à recevoir les annonces légales)', title: header(company, d.rccm), refs: refsOf(['art. 201', 'art. 202']), signers: ['Le gérant'],
+        sections: [
+          ['Avis', `${company.name}, ${company.legalForm}, au capital de ______ FCFA, siège : ${company.city}, RCCM ${d.rccm}. Par décision du ${date(d.effectiveDate)}, l’associé unique, ${d.ownerName}, a décidé la dissolution anticipée de la société, qui entraîne la transmission universelle de son patrimoine à ${d.ownerName}, sans liquidation (${AU} art. 201).`],
+          ['Créanciers', `Les créanciers peuvent faire opposition à la dissolution devant ______________________ (juridiction compétente) dans les trente (30) jours de la publication du présent avis (${AU} art. 201).`],
+          ['Dépôt', `Les actes sont déposés au ${rccmWhere}.`],
+          ['Publication', 'Journal : ______________________ · Date de publication : ____________.'],
+        ] },
+      { key: 'completion', heading: 'Déclaration constatant la transmission du patrimoine', title: header(company, d.rccm), refs: refsOf(['art. 201']), signers: ['Le gérant', `${d.ownerName} (associé unique), par son représentant`],
+        sections: [
+          ['Constat', `Les soussignés constatent que l’avis de dissolution a été publié le ____________ dans ______________________ et que le délai d’opposition de trente (30) jours est expiré. Aucune opposition n’a été formée / les oppositions ont été rejetées / les remboursements ou garanties ordonnés ont été exécutés ou constitués, comme le montrent les pièces annexées (conserver la mention applicable) (${AU} art. 201).`],
+          ['Transmission', `La transmission universelle du patrimoine de la société à ${d.ownerName} est réalisée à la date de la présente déclaration ; la société disparaît (${AU} art. 201). La radiation de la société est demandée au registre du commerce et du crédit mobilier.`],
+        ] },
+    ];
+  }
+  const l = d.liquidator!;
+  const sections: [string, string][] = [
+    presence(single),
+    ...auditor,
+    ['Première résolution — dissolution anticipée', `${Who} ${decides} la dissolution anticipée de la société à compter du ${date(d.effectiveDate)}. La dissolution est décidée dans les conditions prévues pour modifier les statuts (${AU} art. 200, 4°, 358 et 384). ${reason} La société est en liquidation dès ce jour (${AU} art. 201 et 204) ; sa personnalité morale subsiste pour les besoins de la liquidation jusqu’à la publication de la clôture de celle-ci (${AU} art. 205). La dissolution n’a d’effet à l’égard des tiers qu’à compter de sa publication par avis dans un journal habilité à recevoir les annonces légales (${AU} art. 201). La mention « société en liquidation » et le nom du liquidateur figurent sur tous les actes et documents de la société destinés aux tiers (${AU} art. 204).\n${vote(single, 'statutes')}`],
+    ['Deuxième résolution — nomination du liquidateur', `${l.name}, demeurant ${l.address}, ${l.isAssociate ? 'associé(e)' : 'non associé(e)'}, est nommé(e) liquidateur de la société (${AU} art. 206 et 207). La clôture de la liquidation doit intervenir dans un délai de trois (3) ans à compter de la dissolution (${AU} art. 216). ${l.fee === null ? 'Ses fonctions ne sont pas rémunérées' : `Sa rémunération est fixée à ${fcfa(l.fee)}`} (${AU} art. 210). Le liquidateur représente la société pour tous les actes de la liquidation ; il a les pouvoirs les plus étendus pour réaliser l’actif, même à l’amiable, payer les créanciers et répartir le solde disponible entre les associés ; il ne peut continuer les affaires en cours ou en engager de nouvelles, pour les besoins de la liquidation, qu’avec l’autorisation de la juridiction compétente (${AU} art. 230 et 231). Sauf consentement unanime des associés, aucun bien de la société ne peut être cédé à une personne qui en a été gérant ou commissaire aux comptes sans l’autorisation de la juridiction compétente ; toute cession au liquidateur, à ses employés ou à leurs conjoints, ascendants ou descendants est interdite (${AU} art. 213 et 214). Les fonctions du gérant prennent fin à compter de ce jour : il remet au liquidateur les documents, les biens et les moyens de paiement de la société.\n${vote(single, 'liquidator')}`],
+    ['Troisième résolution — siège de la liquidation et suite des opérations', `La correspondance doit être adressée, et les actes et documents concernant la liquidation doivent être notifiés, à l’adresse suivante : ${d.correspondence} (${AU} art. 266, 9°). Dans les six (6) mois de sa nomination, le liquidateur ${single ? 'consulte l’associé unique et lui fait' : 'convoque les associés et leur fait'} rapport sur la situation de l’actif et du passif, la poursuite des opérations et le délai nécessaire pour les terminer (${AU} art. 228) ; dans les trois (3) mois de la clôture de chaque exercice, il établit les états financiers de synthèse et un rapport écrit sur les opérations de la liquidation (${AU} art. 232). En fin de liquidation, ${who} ${single ? 'statue' : 'statuent'} sur les comptes définitifs, le quitus et la décharge du liquidateur et ${single ? 'constate' : 'constatent'} la clôture (${AU} art. 217) ; le liquidateur demande la radiation de la société au registre du commerce et du crédit mobilier dans le délai d’un (1) mois à compter de la publication de la clôture (${AU} art. 220).\n${vote(single, 'liquidator')}`],
+    ['Quatrième résolution — pouvoirs', `Tous pouvoirs sont donnés au liquidateur, ou au porteur d’une copie du présent procès-verbal, pour publier dans le délai d’un (1) mois un avis de dissolution et de nomination du liquidateur dans un journal habilité à recevoir les annonces légales (${AU} art. 201, 202 et 266), déposer le présent procès-verbal au registre du commerce et du crédit mobilier et demander l’inscription modificative dans les trente (30) jours (${AU} art. 202 ; AUDCG art. 52).`],
+  ];
+  return [
+    { key: 'decision', heading: pvHeading(single, 'dissolution anticipée et nomination du liquidateur'), title: header(company, d.rccm), refs: refsOf(rule.refs), signers: pvSigners(single), sections },
+    { key: 'acceptance', heading: 'Acceptation des fonctions de liquidateur', title: header(company, d.rccm), refs: refsOf(['art. 204', 'art. 207', 'art. 221']), signers: [l.name],
+      sections: [
+        ['Acceptation', `Je soussigné(e) ${l.name}, demeurant ${l.address}, déclare accepter les fonctions de liquidateur de la société ${company.name}, à compter du ${date(d.effectiveDate)}, et n’être frappé(e) d’aucune interdiction, déchéance ou incompatibilité m’empêchant de les exercer.`],
+        ['Engagements', `Je m’engage à faire figurer la mention « société en liquidation » et mon nom sur tous les actes et documents de la société destinés aux tiers (${AU} art. 204), et je sais que je suis responsable, à l’égard de la société comme des tiers, des conséquences dommageables des fautes commises dans l’exercice de mes fonctions (${AU} art. 221).`],
+      ] },
+    { key: 'notice', heading: 'Avis de dissolution anticipée et de nomination du liquidateur (à publier dans un journal habilité à recevoir les annonces légales)', title: header(company, d.rccm), refs: refsOf(['art. 201', 'art. 202', 'art. 266']), signers: ['Le liquidateur'],
+      sections: [
+        ['Avis', `1° Dénomination : ${company.name} (sigle : ______). 2° Forme : ${company.legalForm === 'SARLU' ? 'société à responsabilité limitée unipersonnelle' : 'société à responsabilité limitée'}, société en liquidation. 3° Capital : ______ FCFA. 4° Siège : ${company.city}, ______________________. 5° RCCM : ${d.rccm}. 6° Cause de la liquidation : dissolution anticipée décidée par ${who} le ${date(d.effectiveDate)}. 7° Liquidateur : ${l.name}, demeurant ${l.address}. 8° Limitations de ses pouvoirs : néant / ______________________ (rayer la mention inutile). 9° Adresse de la correspondance et des notifications : ${d.correspondence}. 10° Dépôt des actes et pièces relatifs à la liquidation : ${rccmWhere} (${AU} art. 266).`],
+        ['Publication', 'Journal : ______________________ · Date de publication : ____________.'],
+      ] },
+  ];
+}
+
 /** Actes en projet d'une modification. Vide hors des États de l'OHADA ou hors SARL / SARLU : jamais d'acte transposé. */
 export function actsFor(type: ChangeType, a: ChangeAnswers, company: ActCompany): ActDoc[] {
   if (!autoActsCountry(company.country) || !['SARL', 'SARLU'].includes(company.legalForm)) return [];
-  const acts = type === 'SIEGE' ? seatActs(a as SeatAnswers, company) : type === 'GERANT' ? managerActs(a as ManagerAnswers, company) : type === 'CAPITAL' ? capitalActs(a as CapitalAnswers, company) : type === 'CESSION' ? cessionActs(a as CessionAnswers, company) : type === 'NOM' ? nameActs(a as NameAnswers, company) : type === 'ACTIVITE' ? activityActs(a as ActivityAnswers, company) : type === 'REDUCTION' ? reductionActs(a as ReductionAnswers, company) : [];
+  const acts = type === 'SIEGE' ? seatActs(a as SeatAnswers, company) : type === 'GERANT' ? managerActs(a as ManagerAnswers, company) : type === 'CAPITAL' ? capitalActs(a as CapitalAnswers, company) : type === 'CESSION' ? cessionActs(a as CessionAnswers, company) : type === 'NOM' ? nameActs(a as NameAnswers, company) : type === 'ACTIVITE' ? activityActs(a as ActivityAnswers, company) : type === 'REDUCTION' ? reductionActs(a as ReductionAnswers, company) : type === 'DISSOLUTION' ? dissolutionActs(a as DissolutionAnswers, company) : [];
   // Titre court (nom du fichier), identification complète de la société en tête de chaque acte.
   return acts.map(act => ({ ...act, title: `${company.name} · RCCM ${(a as { rccm: string }).rccm}`, sections: [['La société', act.title], ...act.sections] }));
 }
