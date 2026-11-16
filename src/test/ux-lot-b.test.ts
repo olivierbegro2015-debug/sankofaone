@@ -34,3 +34,15 @@ describe('Correctif UX étape B', () => {
     expect(userErrorText('x', 'Réessaie.')).toBe('Réessaie.');
   });
 });
+
+import { visibleGroups } from '@/one/vault';
+describe('Correctif UX étape C : filtre « Signés »', () => {
+  const d = (id: string, name: string, category: string, version = 1) => ({ id, name, category, version, createdAt: `2026-11-0${version}T10:00:00Z`, checksum: id });
+  const docs = [d('a', 'Statuts.pdf', 'Juridique'), d('b', 'Statuts - signé.pdf', 'Signés'), d('c', 'Bail - signé.pdf', 'Signés'), d('p', 'RCCM.pdf', 'Juridique')];
+  const signed = (x: { id: string; category: string }) => x.category === 'Signés' && x.id !== 'c'; // c est devenu preuve officielle
+  it('montre exactement les documents comptés comme signés', () => {
+    expect(visibleGroups(docs, { category: 'Tous', search: '', signedOnly: true }, signed).map(g => g.latest.id)).toEqual(['b']);
+    expect(visibleGroups(docs, { category: 'Tous', search: '', signedOnly: false }, signed)).toHaveLength(4);
+    expect(visibleGroups(docs, { category: 'Juridique', search: '', signedOnly: false }, signed).map(g => g.latest.id).sort()).toEqual(['a', 'p']);
+  });
+});
