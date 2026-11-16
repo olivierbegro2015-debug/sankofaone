@@ -645,6 +645,13 @@
       "when": 1794811433177,
       "tag": "0091_lot_c1_activity_change_record",
       "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1794812082371,
+      "tag": "0092_lot_c1_reduction_and_jurist_checklist",
+      "breakpoints": true
     }
   ]
 }

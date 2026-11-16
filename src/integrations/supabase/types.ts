@@ -48,6 +48,7 @@ export type Database = {
         Row: {
           basis: string
           change_type: string
+          checklist: Json | null
           comment: string
           country: string
           created_at: string
@@ -61,6 +62,7 @@ export type Database = {
         Insert: {
           basis: string
           change_type: string
+          checklist?: Json | null
           comment: string
           country: string
           created_at?: string
@@ -74,6 +76,7 @@ export type Database = {
         Update: {
           basis?: string
           change_type?: string
+          checklist?: Json | null
           comment?: string
           country?: string
           created_at?: string
