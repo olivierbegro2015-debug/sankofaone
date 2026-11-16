@@ -666,6 +666,13 @@
       "when": 1794815015388,
       "tag": "0094_lot_c1_closing_type",
       "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1794845274697,
+      "tag": "0095_ef_lot1_financial_statement_cases",
+      "breakpoints": true
     }
   ]
 }
