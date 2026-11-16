@@ -349,6 +349,22 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
       offers: Object.entries(paid.reduce<Record<string, { count: number; amount: number }>>((a, p) => { const x = a[p.product] ??= { count: 0, amount: 0 }; x.count++; x.amount += Number(p.amount); return a; }, {})).map(([product, v]) => ({ product, ...v })).sort((a, b) => b.count - a.count),
     };
   }
+  if (parts[1] === 'subscriptions' && !parts[2] && method === 'GET') {
+    // Lot E : « Abonnements et fidélisation » — périmètre pays de l'administrateur, entreprises de test exclues, chiffres globaux.
+    const { SUBSCRIPTION_PRODUCTS } = await import('./payments');
+    const { subscriptionStats } = await import('./subscriptionStats');
+    const { subscriptionOptions } = await import('./subscription.server');
+    const [pays, events, tests] = await Promise.all([
+      q(inIds(db.from('payments').select('business_id, product, status, amount, created_at, paid_at').in('product', [...SUBSCRIPTION_PRODUCTS]).eq('status', 'PAID').not('business_id', 'is', null).limit(20000), 'business_id', scopedIds)),
+      q(inIds(db.from('subscription_events').select('business_id, kind, days, created_at').limit(20000), 'business_id', scopedIds)),
+      q(inIds(db.from('businesses').select('id').eq('is_test', true), 'id', scopedIds)),
+    ]) as [Row[], Row[], Row[]];
+    const test = new Set(tests.map(t => String(t.id)));
+    const by = new Map<string, { id: string; rows: Row[]; events: Row[] }>();
+    for (const p of pays) { const id = String(p.business_id); if (test.has(id)) continue; const b = by.get(id) ?? { id, rows: [], events: [] }; b.rows.push(p); by.set(id, b); }
+    for (const e of events) by.get(String(e.business_id))?.events.push(e);
+    return { ...subscriptionStats([...by.values()] as never, Date.now(), await subscriptionOptions(db as never)), scope: scope.global ? 'ALL' : scope.countries.join(','), computedAt: now() };
+  }
   if (parts[1] === 'documents' && method === 'GET') {
     // Documents 360 : tous les fichiers du périmètre, paginés, avec leurs dossiers liés.
     const m = await import('./dossierDocuments.server');
