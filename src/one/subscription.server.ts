@@ -22,3 +22,47 @@ export async function loadSubscription(db: Db, businessId: string, now = Date.no
   const events = (evs.error ? [] : evs.data ?? []) as SubEvent[];
   return { rows, events, status: subscriptionStatus(rows, now, { ...opts, events }) };
 }
+
+/**
+ * Lot E : rappels J-7, J-3, J-1, J0 et J+3 (application + e-mail), une seule fois par jalon et par fin d'abonnement
+ * (clé de déduplication). Rien pendant une pause, ni après un arrêt demandé par le dirigeant. Pas de WhatsApp :
+ * aucun modèle Meta approuvé pour l'abonnement.
+ */
+export async function runSubscriptionReminders(db: Db & { rpc?: unknown }, nowMs = Date.now()) {
+  const out = { checked: 0, sent: 0, errors: 0, skipped: '' };
+  if (!await switchOn(db, 'subscription_reminders')) return { ...out, skipped: 'switch_off' };
+  const { dueReminder, subscriptionReminderText } = await import('./payments');
+  const { notifyUsers } = await import('./notify.server');
+  const { sendActivityEmail } = await import('./email/activityEmails.server');
+  const since = new Date(nowMs - 120 * 864e5).toISOString();
+  const { data, error } = await db.from('payments').select('business_id').in('product', [...SUBSCRIPTION_PRODUCTS]).eq('status', 'PAID').gte('created_at', since).not('business_id', 'is', null).limit(2000);
+  if (error) throw new Error('subscription reminder candidates read failed');
+  const bids = [...new Set(((data ?? []) as { business_id: string }[]).map(r => r.business_id))].slice(0, 300);
+  const opts = await subscriptionOptions(db);
+  for (const bid of bids) {
+    out.checked++;
+    try {
+      const [pays, evs, biz, owners] = await Promise.all([
+        db.from('payments').select('product,status,created_at,paid_at').in('product', [...SUBSCRIPTION_PRODUCTS]).eq('business_id', bid).eq('status', 'PAID'),
+        db.from('subscription_events').select('kind,days,created_at').eq('business_id', bid),
+        db.from('businesses').select('name,country,is_test').eq('id', bid).maybeSingle(),
+        db.from('memberships').select('user_id').eq('business_id', bid).eq('role', 'OWNER'),
+      ]);
+      if (pays.error || evs.error || biz.error || owners.error) throw new Error('read failed');
+      if (!biz.data || biz.data.is_test) continue;
+      const status = subscriptionStatus(pays.data ?? [], nowMs, { ...opts, events: evs.data ?? [] });
+      if (status.stopped || status.state === 'PAUSED') continue;
+      const m = dueReminder(status.finalExpiresAt, nowMs);
+      if (m === null || !status.finalExpiresAt) continue;
+      if (m === -3 && status.state !== 'NONE') continue;
+      const country = String(biz.data.country ?? 'CI');
+      const t = subscriptionReminderText(m, String(biz.data.name ?? ''), new Date(status.finalExpiresAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }));
+      const key = `sub:${bid}:${status.finalExpiresAt.slice(0, 10)}:${m}`;
+      const userIds = ((owners.data ?? []) as { user_id: string }[]).map(o => String(o.user_id));
+      const fresh = await notifyUsers(db as never, userIds, { businessId: bid, title: t.title, body: t.body, dedupeKey: key });
+      for (const userId of fresh) await sendActivityEmail(db as never, { userId, businessId: bid, country, kind: 'action_reminder', key: `${key}:${userId}`.slice(0, 200), vars: { company: String(biz.data.name ?? ''), title: t.title, body: t.body } });
+      if (fresh.length) out.sent++;
+    } catch (e) { out.errors++; console.error('subscription reminder', bid, (e as Error).message); }
+  }
+  return out;
+}

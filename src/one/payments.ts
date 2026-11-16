@@ -161,7 +161,9 @@ export function subscriptionStatus(rows: readonly PayRow[], now = Date.now(), op
   }
   const finalEnd = (from: number) => { let e = from, moved = true; while (moved) { moved = false; for (const x of periods) if (x.start <= e && x.end > e) { e = x.end; moved = true; } } return e; };
   const base = { pauseDaysLeft, stopped, finalExpiresAt: current ? wall(finalEnd(current.end)) : null };
-  if (!current) return { plan: null, startedAt: null, expiresAt: null, daysLeft: 0, state: 'NONE', graceEndsAt: null, pausedUntil: null, pausedPlan: null, nextPlan: null, upgrade: null, ...base };
+  // Sans période en cours : dernière fin passée (sert au rappel J+3, à la fin de la grâce).
+  if (!current) return { plan: null, startedAt: null, expiresAt: null, daysLeft: 0, state: 'NONE', graceEndsAt: null, pausedUntil: null, pausedPlan: null, nextPlan: null, upgrade: null, ...base,
+    finalExpiresAt: periods.length ? wall(Math.max(...periods.map(x => x.end))) : null };
   const cur = current;
   const same = periods.filter(x => x.product === cur.product).sort((a, b) => a.start - b.start);
   let end = cur.end;
@@ -213,3 +215,13 @@ export function moduleAccess(formed: boolean, plan: PlanId | null, module: Modul
 // annoncés par l'expert (arrondi au franc supérieur). Les honoraires eux-mêmes sont réglés directement à l'expert.
 export const BOOKING_FEE_RATE = 0.10;
 export const bookingFee = (fee: number | null | undefined): number | null => (typeof fee === 'number' && Number.isInteger(fee) && fee > 0 ? Math.ceil(fee * BOOKING_FEE_RATE) : null);
+
+/** Texte des rappels d'abonnement (application et e-mail) ; aucun rappel ne parle d'effacer des données. */
+export function subscriptionReminderText(m: (typeof REMINDER_OFFSETS)[number], company: string, endDate: string): { title: string; body: string } {
+  if (m > 0) return { title: `Ton abonnement se termine dans ${m} jour${m > 1 ? 's' : ''}`,
+    body: `L’abonnement de ${company} se termine le ${endDate}. Renouvelle-le quand tu veux : les nouveaux jours s’ajoutent après cette date, tu ne perds aucun jour.` };
+  if (m === 0) return { title: 'Ton abonnement se termine aujourd’hui',
+    body: `L’abonnement de ${company} se termine aujourd’hui. Tu gardes l’accès encore ${GRACE_DAYS} jours. Tes données restent gardées.` };
+  return { title: 'Tes modules sont en pause',
+    body: `La période de grâce de ${company} est finie : les modules s’ouvriront de nouveau dès ton prochain paiement confirmé. Tes données restent gardées, rien n’est effacé.` };
+}
