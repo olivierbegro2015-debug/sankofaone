@@ -1,6 +1,7 @@
 // Lot C1 (F15) : modifications d'entreprise. Règles pures partagées (navigateur + serveur).
 // Types ouverts : transfert de siège (à l'intérieur du pays), changement de gérant, augmentation de capital, vente de parts
-// changement de nom, changement d'activité, réduction de capital et fermeture (dissolution anticipée), pour les SARL / SARLU de Côte d'Ivoire.
+// changement de nom, changement d'activité, réduction de capital, fermeture (dissolution anticipée) puis fin de la fermeture
+// (clôture de la liquidation et radiation), pour les SARL / SARLU de Côte d'Ivoire.
 // Les actes en projet sont produits automatiquement (corporateActs.ts) une fois les honoraires payés.
 // Prix : honoraires Sankofa (liste serveur PAYABLE.MODIFICATION) + frais du tribunal de commerce repris
 // de l'ordre de recette officiel, jamais estimés ni inventés. Aucun statut officiel n'est simulé :
@@ -9,17 +10,17 @@ import { PAYABLE } from './payments';
 import { isDate } from './amendments';
 import { countryLabel, findCountry } from './countrySearch';
 
-export const CHANGE_TYPES = ['SIEGE', 'GERANT', 'CAPITAL', 'CESSION', 'NOM', 'ACTIVITE', 'REDUCTION', 'DISSOLUTION'] as const;
+export const CHANGE_TYPES = ['SIEGE', 'GERANT', 'CAPITAL', 'CESSION', 'NOM', 'ACTIVITE', 'REDUCTION', 'DISSOLUTION', 'CLOTURE'] as const;
 export type ChangeType = typeof CHANGE_TYPES[number];
 export const CHANGE_LABEL: Record<ChangeType, string> = {
   SIEGE: 'Changer l’adresse du siège', GERANT: 'Changer de gérant', CAPITAL: 'Augmenter le capital', CESSION: 'Vendre des parts',
-  NOM: 'Changer le nom', ACTIVITE: 'Changer d’activité', REDUCTION: 'Réduire le capital', DISSOLUTION: 'Fermer l’entreprise',
+  NOM: 'Changer le nom', ACTIVITE: 'Changer d’activité', REDUCTION: 'Réduire le capital', DISSOLUTION: 'Fermer l’entreprise', CLOTURE: 'Terminer la fermeture',
 };
 /** Types ouverts aujourd'hui (les autres suivent, un par un, dans l'ordre du plan). */
-export const OPEN_TYPES: readonly ChangeType[] = ['SIEGE', 'GERANT', 'CAPITAL', 'CESSION', 'NOM', 'ACTIVITE', 'REDUCTION', 'DISSOLUTION'];
+export const OPEN_TYPES: readonly ChangeType[] = ['SIEGE', 'GERANT', 'CAPITAL', 'CESSION', 'NOM', 'ACTIVITE', 'REDUCTION', 'DISSOLUTION', 'CLOTURE'];
 export const SEAT_FORMS = ['SARL', 'SARLU'] as const;
 /** Clé de la règle versionnée (Lot B) qui fixe l'organe, le quorum et la majorité ; aucun seuil n'est écrit ici. */
-export const RULE_KEY: Partial<Record<ChangeType, string>> = { SIEGE: 'ci.sarl.transfert_siege', GERANT: 'ci.sarl.changement_gerant', CAPITAL: 'ci.sarl.augmentation_capital', CESSION: 'ci.sarl.cession_parts', NOM: 'ci.sarl.changement_denomination', ACTIVITE: 'ci.sarl.changement_objet', REDUCTION: 'ci.sarl.reduction_capital', DISSOLUTION: 'ci.sarl.dissolution_anticipee' };
+export const RULE_KEY: Partial<Record<ChangeType, string>> = { SIEGE: 'ci.sarl.transfert_siege', GERANT: 'ci.sarl.changement_gerant', CAPITAL: 'ci.sarl.augmentation_capital', CESSION: 'ci.sarl.cession_parts', NOM: 'ci.sarl.changement_denomination', ACTIVITE: 'ci.sarl.changement_objet', REDUCTION: 'ci.sarl.reduction_capital', DISSOLUTION: 'ci.sarl.dissolution_anticipee', CLOTURE: 'ci.sarl.cloture_liquidation' };
 
 export const MODIFICATION_FEE = PAYABLE.MODIFICATION.amount;
 export const VAT_RATE_FEES = 0;
@@ -109,11 +110,12 @@ export function nextStep(c: { status: ChangeStatus; paid: boolean; registryFee: 
       if (!c.paid) return 'Paie les honoraires Sankofa, puis joins la décision signée.';
       return 'Tes actes sont prêts dans tes documents. Complète-les, fais-les signer, puis joins la décision signée.';
     case 'SIGNED': return c.paid ? 'L’équipe dépose ton dossier au tribunal de commerce.' : 'Paie les honoraires Sankofa pour lancer le dépôt.';
-    case 'FILED': return 'Dès que le tribunal rend le nouvel extrait RCCM, mets-le dans tes documents : l’équipe le vérifie.';
+    case 'FILED': return c.type === 'CLOTURE' ? 'Dès que le tribunal rend le certificat de radiation, mets-le dans tes documents : l’équipe le vérifie.' : 'Dès que le tribunal rend le nouvel extrait RCCM, mets-le dans tes documents : l’équipe le vérifie.';
     case 'APPLIED': return c.type === 'GERANT' ? 'C’est fait : le changement de gérant est inscrit dans l’historique de ton entreprise.'
       : c.type === 'CAPITAL' || c.type === 'REDUCTION' ? 'C’est fait : le nouveau capital est inscrit dans l’historique de ton entreprise.'
       : c.type === 'CESSION' ? 'C’est fait : la vente des parts est inscrite dans l’historique de ton entreprise.'
       : c.type === 'ACTIVITE' ? 'C’est fait : ta fiche porte la nouvelle activité.'
+      : c.type === 'CLOTURE' ? 'C’est fait : la radiation est inscrite, ton entreprise est fermée. Garde tes documents dans ton coffre.'
       : c.type === 'DISSOLUTION' ? 'C’est fait : la fermeture est inscrite dans l’historique de ton entreprise. Il reste la fin des opérations et la radiation du RCCM : l’équipe t’accompagne.'
       : c.type === 'NOM' ? 'C’est fait : ta fiche porte le nouveau nom. Mets-le sur tes factures, ton papier et ton enseigne.' : 'C’est fait : ta fiche porte la nouvelle adresse.';
     case 'CANCELLED': return 'Demande annulée.';
@@ -628,11 +630,107 @@ export function dissolutionEvents(a: DissolutionAnswers) {
   return [{ field: 'status', before: 'En activité', after: isTransfer(a) ? `Dissoute sans liquidation : patrimoine transmis à ${a.ownerName}` : `En liquidation · liquidateur : ${a.liquidator!.name}`, effectiveDate: a.effectiveDate }];
 }
 
+// ---------- Fin de la fermeture : clôture de la liquidation et radiation (SARL / SARLU) ----------
+// AUSCGIE révisé : en fin de liquidation, les associés statuent sur les comptes définitifs, le quitus et la décharge du
+// liquidateur et constatent la clôture (art. 217) ; sinon la juridiction compétente (art. 218, hors modèle) ; comptes déposés
+// au RCCM (art. 219) ; radiation demandée dans le mois de la publication de la clôture (art. 220) ; avis de clôture signé par
+// le liquidateur (art. 268) ; partage : nominal remboursé puis boni proportionnel aux parts (art. 237 à 240) ; clôture dans
+// les 3 ans (art. 216). Associé unique société : radiation après le délai d'opposition et la transmission (art. 201).
+// Des dettes impayées ne se clôturent pas ici : renvoi vers un expert. Les faits de la fermeture (date, liquidateur, suite)
+// viennent de la fermeture inscrite, jamais du navigateur.
+export const CLOSING_OUTCOMES = { BALANCE: 'Il reste de l’argent à partager', NONE: 'Il ne reste rien à partager', DEBTS: 'Des dettes restent impayées' } as const;
+export type ClosingOutcome = keyof typeof CLOSING_OUTCOMES;
+export const OPPOSITIONS = { NONE: 'Aucun créancier ne s’est opposé', RESOLVED: 'Des oppositions ont été réglées (rejet, paiement ou garantie)' } as const;
+export type Oppositions = keyof typeof OPPOSITIONS;
+export const DEBTS_REASON = 'Des dettes restent impayées : la fermeture ne peut pas se terminer ainsi. Prends rendez-vous avec un expert (le tribunal peut être nécessaire).';
+export type DissolutionFacts = { date: string; transfer: boolean; liquidatorName: string | null; ownerName: string | null; rccm: string };
+export type ClosingAnswers = {
+  rccm: string; dissolution: DissolutionFacts; outcome: 'BALANCE' | 'NONE' | null; balance: number | null;
+  accountsDate: string | null; oppositions: Oppositions | null; closingDate: string;
+};
+/** Étape des dates : une étape de moins quand il n'y a pas de liquidation. */
+export const closingLastStep = (transfer: boolean) => transfer ? 2 : 3;
+const addYears = (d: string, n: number) => `${Number(d.slice(0, 4)) + n}${d.slice(4)}`;
+const daysBetween = (a: string, b: string) => (Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000;
+export function closingAnswers(input: Record<string, unknown>, today: string): { error: string; step: number } | { value: ClosingAnswers } {
+  const f = (input['dissolution'] && typeof input['dissolution'] === 'object' ? input['dissolution'] : null) as Record<string, unknown> | null;
+  if (!f || !isDate(String(f['date'] ?? '')) || typeof f['transfer'] !== 'boolean') return { error: 'Commence par « Fermer l’entreprise » : la fin de la fermeture vient après.', step: 0 };
+  const dissolution: DissolutionFacts = { date: String(f['date']), transfer: f['transfer'] as boolean, liquidatorName: f['liquidatorName'] ? String(f['liquidatorName']) : null, ownerName: f['ownerName'] ? String(f['ownerName']) : null, rccm: String(f['rccm'] ?? '') };
+  if (dissolution.transfer ? !dissolution.ownerName : !dissolution.liquidatorName) return { error: 'Commence par « Fermer l’entreprise » : la fin de la fermeture vient après.', step: 0 };
+  const rccm = clean(input['rccm'], 40).toUpperCase();
+  if (!/^[A-Z0-9][A-Z0-9 ./-]{5,39}$/.test(rccm)) return { error: 'Numéro RCCM : écris-le comme sur ton extrait (exemple CI-ABJ-2024-B-12345).', step: 1 };
+  const closingDate = String(input['closingDate'] ?? '');
+  if (dissolution.transfer) {
+    const oppositions = String(input['oppositions'] ?? '');
+    if (!(oppositions in OPPOSITIONS)) return { error: 'Dis-nous si des créanciers se sont opposés.', step: 2 };
+    if (!isDate(closingDate) || closingDate > today) return { error: 'Date de la transmission : une date passée.', step: 2 };
+    if (daysBetween(dissolution.date, closingDate) < 30) return { error: 'La transmission arrive au plus tôt 30 jours après la fermeture (délai laissé aux créanciers).', step: 2 };
+    return { value: { rccm, dissolution, outcome: null, balance: null, accountsDate: null, oppositions: oppositions as Oppositions, closingDate } };
+  }
+  const outcome = String(input['outcome'] ?? '');
+  if (!(outcome in CLOSING_OUTCOMES)) return { error: 'Dis-nous ce qui reste après avoir tout vendu et tout payé.', step: 2 };
+  if (outcome === 'DEBTS') return { error: DEBTS_REASON, step: 2 };
+  let balance: number | null = null;
+  if (outcome === 'BALANCE') {
+    balance = int(input['balance']);
+    if (!Number.isSafeInteger(balance) || balance < 1 || balance > 1e12) return { error: 'Argent à partager : écris le montant en FCFA.', step: 2 };
+  }
+  const accountsDate = String(input['accountsDate'] ?? '');
+  if (!isDate(accountsDate) || accountsDate > today || accountsDate < dissolution.date) return { error: 'Date des comptes de fin : une date passée, après la fermeture.', step: 3 };
+  if (!isDate(closingDate) || closingDate < accountsDate) return { error: 'Date de la décision : le jour des comptes de fin ou après.', step: 3 };
+  if (daysBetween(today, closingDate) > 365 || daysBetween(today, closingDate) < -365) return { error: 'Date de la décision : choisis une date dans l’année (avant ou après aujourd’hui).', step: 3 };
+  if (closingDate > addYears(dissolution.date, 3)) return { error: 'Plus de 3 ans après la fermeture : la loi passe par le tribunal. Parle à un expert.', step: 3 };
+  return { value: { rccm, dissolution, outcome: outcome as 'BALANCE' | 'NONE', balance, accountsDate, oppositions: null, closingDate } };
+}
+export function closingDocuments(a: ClosingAnswers | null, legalForm: string): string[] {
+  if (a?.dissolution.transfer) return [
+    'Déclaration signée constatant la transmission du patrimoine',
+    'Preuve qu’aucun créancier ne s’est opposé, ou décision du tribunal sur les oppositions',
+    'Demande de radiation signée',
+    'Extrait RCCM actuel',
+  ];
+  return [
+    legalForm === 'SARLU' ? 'Décision signée de l’associé unique (clôture de la liquidation)' : 'Décision signée des associés (procès-verbal) de clôture de la liquidation',
+    'Comptes de fin de liquidation signés par le liquidateur',
+    ...(a?.outcome === 'BALANCE' && legalForm !== 'SARLU' ? ['Tableau de partage signé'] : []),
+    'Avis de clôture publié dans un journal d’annonces légales',
+    'Demande de radiation signée par le liquidateur',
+    'Extrait RCCM actuel (société en liquidation)',
+  ];
+}
+export function closingEvents(a: ClosingAnswers) {
+  const d = a.dissolution;
+  return [{ field: 'status', before: d.transfer ? `Dissoute sans liquidation : patrimoine transmis à ${d.ownerName}` : `En liquidation · liquidateur : ${d.liquidatorName}`, after: d.transfer ? `Radiée du RCCM : patrimoine transmis à ${d.ownerName}` : 'Radiée du RCCM : liquidation clôturée', effectiveDate: a.closingDate }];
+}
+
+// ---------- Étapes de vie : après une fermeture inscrite, seule la fin de la fermeture reste possible ----------
+export type LifeStage = 'ACTIVE' | 'DISSOLVED' | 'CLOSED';
+export type ChangeRow = { type: string; status: string; answers: unknown; appliedAt?: string | null };
+export function lifeStage(rows: readonly ChangeRow[]): LifeStage {
+  if (rows.some(r => r.type === 'CLOTURE' && r.status === 'APPLIED')) return 'CLOSED';
+  if (rows.some(r => r.type === 'DISSOLUTION' && r.status === 'APPLIED')) return 'DISSOLVED';
+  return 'ACTIVE';
+}
+export function stageAllows(stage: LifeStage, type: string): Diagnostic {
+  if (stage === 'CLOSED') return { ok: false, reason: 'Ton entreprise est fermée : plus aucune modification n’est possible.' };
+  if (stage === 'DISSOLVED' && type !== 'CLOTURE') return { ok: false, reason: 'Ton entreprise est en fermeture : il reste seulement à terminer la fermeture.' };
+  if (stage === 'ACTIVE' && type === 'CLOTURE') return { ok: false, reason: 'Commence par « Fermer l’entreprise » : la fin de la fermeture vient après.' };
+  return { ok: true };
+}
+/** Faits de la dernière fermeture inscrite (lus côté serveur dans la demande appliquée). */
+export function dissolutionFacts(rows: readonly ChangeRow[]): DissolutionFacts | null {
+  const r = rows.filter(x => x.type === 'DISSOLUTION' && x.status === 'APPLIED').sort((a, b) => String(b.appliedAt ?? '').localeCompare(String(a.appliedAt ?? '')))[0];
+  if (!r) return null;
+  const d = r.answers as DissolutionAnswers;
+  return { date: d.effectiveDate, transfer: d.soleOwner === 'COMPANY', liquidatorName: d.liquidator?.name ?? null, ownerName: d.ownerName ?? null, rccm: d.rccm };
+}
+
 // ---------- Aiguillage par type ----------
-export type ChangeAnswers = SeatAnswers | ManagerAnswers | CapitalAnswers | CessionAnswers | NameAnswers | ActivityAnswers | ReductionAnswers | DissolutionAnswers;
+export type ChangeAnswers = SeatAnswers | ManagerAnswers | CapitalAnswers | CessionAnswers | NameAnswers | ActivityAnswers | ReductionAnswers | DissolutionAnswers | ClosingAnswers;
 /** legalForm : forme de l'entreprise (utile à la fermeture d'une SARLU, dont la suite dépend de l'associé unique). */
 export function answersFor(type: ChangeType, input: Record<string, unknown>, today: string, legalForm = 'SARL'): { error: string; step?: number } | { value: ChangeAnswers } {
   if (type === 'DISSOLUTION') return dissolutionAnswers(input, today, legalForm);
+  if (type === 'CLOTURE') return closingAnswers(input, today);
   if (type === 'SIEGE') return seatAnswers(input, today);
   if (type === 'GERANT') return managerAnswers(input, today);
   if (type === 'CAPITAL') return capitalAnswers(input, today);
@@ -648,6 +746,7 @@ export function documentsFor(type: ChangeType, a: ChangeAnswers | null, legalFor
   if (type === 'ACTIVITE') return activityDocuments(a as ActivityAnswers | null);
   if (type === 'REDUCTION') return reductionDocuments(a as ReductionAnswers | null);
   if (type === 'DISSOLUTION') return dissolutionDocuments(a as DissolutionAnswers | null, legalForm);
+  if (type === 'CLOTURE') return closingDocuments(a as ClosingAnswers | null, legalForm);
   if (type === 'GERANT') return managerDocuments((a as ManagerAnswers | null) ?? { departure: null, inStatutes: 'UNKNOWN' });
   if (type === 'CAPITAL') return capitalDocuments(a as CapitalAnswers | null);
   return [...SEAT_DOCUMENTS];
@@ -659,6 +758,7 @@ export function eventsFor(type: ChangeType, a: ChangeAnswers, beforeSeat: string
   if (type === 'ACTIVITE') return activityEvents(a as ActivityAnswers);
   if (type === 'REDUCTION') return reductionEvents(a as ReductionAnswers);
   if (type === 'DISSOLUTION') return dissolutionEvents(a as DissolutionAnswers);
+  if (type === 'CLOTURE') return closingEvents(a as ClosingAnswers);
   return type === 'GERANT' ? managerEvents(a as ManagerAnswers) : seatEvents(a as SeatAnswers, beforeSeat);
 }
 export const FIELD_LABEL: Record<string, string> = { seat: 'Siège', manager: 'Gérant', co_manager: 'Co-gérant ajouté', capital: 'Capital social', shares: 'Parts sociales', name: 'Nom de l’entreprise', activity: 'Activité', status: 'Situation de l’entreprise' };
@@ -669,12 +769,30 @@ export function appliedNotice(type: ChangeType, a: ChangeAnswers): string {
   if (type === 'CESSION') { const c = a as CessionAnswers; return `Vente de parts inscrite : ${c.partsSold} parts de ${c.sellerName} à ${c.buyerName}.`; }
   if (type === 'CAPITAL') return `Nouveau capital : ${fcfa(capitalFigures(a as CapitalAnswers).newCapital)}.`;
   if (type === 'REDUCTION') return `Nouveau capital : ${fcfa(reductionFigures(a as ReductionAnswers).newCapital)}.`;
+  if (type === 'CLOTURE') { const c = a as ClosingAnswers; return c.dissolution.transfer ? `Radiation inscrite : le patrimoine est passé à ${c.dissolution.ownerName}, l’entreprise est fermée.` : 'Radiation inscrite : la liquidation est clôturée, l’entreprise est fermée.'; }
   if (type === 'DISSOLUTION') { const d = a as DissolutionAnswers; return isTransfer(d) ? `Fermeture inscrite : le patrimoine passe à ${d.ownerName}.` : `Fermeture inscrite : l’entreprise est « en liquidation », liquidateur ${d.liquidator!.name}.`; }
   if (type === 'GERANT') { const m = a as ManagerAnswers; return `${m.mode === 'ADD' ? 'Co-gérant ajouté' : 'Nouveau gérant'} : ${managerName(m.manager)}.`; }
   const s = a as SeatAnswers; return `Nouveau siège : ${s.newAddress}, ${s.newCity}.`;
 }
 /** Résumé lisible d'une demande. full = aussi la pièce d'identité et la naissance (équipe, relecture avant envoi). */
 export function summaryLines(type: ChangeType, a: ChangeAnswers, full = false): [string, string][] {
+  if (type === 'CLOTURE') {
+    const c = a as ClosingAnswers, d = c.dissolution;
+    return [
+      ['RCCM', c.rccm],
+      ['Fermeture décidée le', d.date],
+      ...(d.transfer ? [
+        ['Patrimoine transmis à', d.ownerName ?? ''],
+        ['Créanciers', OPPOSITIONS[c.oppositions!]],
+        ['Transmission réalisée le', c.closingDate],
+      ] as [string, string][] : [
+        ['Liquidateur', d.liquidatorName ?? ''],
+        ['Ce qui reste', c.outcome === 'BALANCE' ? `${CLOSING_OUTCOMES.BALANCE} : ${fcfa(c.balance!)}` : CLOSING_OUTCOMES.NONE],
+        ['Comptes de fin arrêtés le', c.accountsDate ?? ''],
+        ['Date de la décision de clôture', c.closingDate],
+      ] as [string, string][]),
+    ];
+  }
   if (type === 'DISSOLUTION') {
     const d = a as DissolutionAnswers, l = d.liquidator;
     return [
