@@ -44,7 +44,7 @@ export type TemplateVariant = { label: string; acts: ActDoc[] };
 export function templateVariants(country: string, type: ChangeType): TemplateVariant[] {
   if (!autoActsCountry(country)) return [];
   return (VARIANTS[type] ?? []).map(v => {
-    const parsed = answersFor(type, v.input, DAY);
+    const parsed = answersFor(type, type === 'GERANT' ? { ...v.input, nationality: country } : v.input, DAY);
     if ('error' in parsed) throw new Error(`template sample ${type}/${v.label}: ${parsed.error}`);
     return { label: v.label, acts: actsFor(type, parsed.value as ChangeAnswers, { name: 'SOCIÉTÉ EXEMPLE', legalForm: v.legalForm, country, city: CITY }) };
   });
