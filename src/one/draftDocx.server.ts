@@ -13,7 +13,7 @@ export function buildDraftDocx(o: { heading: string; title: string; meta: string
   const start = ref.indexOf('<w:body>') + 8; const end = ref.lastIndexOf('<w:sectPr');
   const body = [
     para('Title', o.heading, o.rtl), para('LegalInfo', o.title, o.rtl), ...o.meta.map(m => para('LegalInfo', m, o.rtl)),
-    ...o.sections.flatMap(([h, b], i) => [para('Heading2', `${o.articleWord ?? 'ARTICLE'} ${i + 1} — ${o.rtl ? h : h.toUpperCase()}`, o.rtl), ...b.split(/\n+/).map(t => para('', t, o.rtl))]),
+    ...o.sections.flatMap(([h, b], i) => [para('Heading2', o.articleWord === '' ? (o.rtl ? h : h.toUpperCase()) : `${o.articleWord ?? 'ARTICLE'} ${i + 1} — ${o.rtl ? h : h.toUpperCase()}`, o.rtl), ...b.split(/\n+/).map(t => para('', t, o.rtl))]),
     ...o.closing.map(t => para('', t, o.rtl)), para('LegalInfo', o.footer, o.rtl),
   ].join('');
   const zip = new PizZip(fromBase64(CONTRACT_SHELL_B64));
