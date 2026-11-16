@@ -90,3 +90,12 @@ describe('Traduction automatique — phrases avec deux valeurs', () => {
     expect(d.pats).toHaveLength(1);
   });
 });
+
+describe('Traduction automatique — valeurs séparées par « · »', () => {
+  it('traduit chaque partie connue et garde les autres', async () => {
+    const { compileDict, translateWith } = await import('@/one/domTranslate');
+    const d = compileDict({ exact: { 'Code de prévoyance sociale CI': 'CI Social Security Code' }, patterns: [] });
+    expect(translateWith(d, 'CNPS Côte d’Ivoire · Code de prévoyance sociale CI')).toBe('CNPS Côte d’Ivoire · CI Social Security Code');
+    expect(translateWith(d, 'Rien · ici')).toBeNull();
+  });
+});
