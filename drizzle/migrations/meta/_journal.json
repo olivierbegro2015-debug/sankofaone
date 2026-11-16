@@ -652,6 +652,13 @@
       "when": 1794812082371,
       "tag": "0092_lot_c1_reduction_and_jurist_checklist",
       "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1794812769080,
+      "tag": "0093_lot_e_subscription_events_upgrade",
+      "breakpoints": true
     }
   ]
 }
