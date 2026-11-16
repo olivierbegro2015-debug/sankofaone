@@ -123,6 +123,7 @@ interface ShellProps {
 export function C5Shell({ active, country, onNav, lang, setLang, children, staff, partner, partnerStatus, signedIn, documentsCount, business, topExtra, onLogout, hasAlerts, onAlerts, footer, appClass, deskNav }: ShellProps) {
   setAppLang(lang);
   useDomTranslation(lang);
+  useTypingClass();
   const [theme] = useC5Theme();
   const [open, setOpen] = useState(false);
   const djeliName = aiLabel(country);

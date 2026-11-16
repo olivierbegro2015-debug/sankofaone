@@ -34,7 +34,7 @@ export function ReferralCard() {
     <p>{L('Invite un entrepreneur : il obtient 10 % de remise sur son premier paiement, et tu reçois 1 mois d’abonnement offert dès qu’il a payé.')}</p>
     <p><strong>{L('Ton code')} : {info.code}</strong></p>
     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-      <input readOnly value={link} style={{ flex: 1, minWidth: 220 }} onFocus={e => e.currentTarget.select()} />
+      <input readOnly aria-label={L('Ton lien de parrainage')} value={link} style={{ flex: 1, minWidth: 220 }} onFocus={e => e.currentTarget.select()} />
       <Button type="button" variant="outline" onClick={() => { void navigator.clipboard.writeText(link).then(() => setMsg(L('Lien copié.'))).catch(() => setMsg('Sélectionne et copie le lien.')); }}><Copy size={14} /> {L('Copier le lien')}</Button>
       <a href={`https://wa.me/?text=${encodeURIComponent(`${L('Crée ton entreprise avec Sankofa One :')} ${link}`)}`} target="_blank" rel="noreferrer">WhatsApp</a>
     </div>
