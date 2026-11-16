@@ -104,9 +104,9 @@ function seatActs(a: SeatAnswers, company: ActCompany): ActDoc[] {
           ['Troisième résolution — pouvoirs', powers[1]],
         ] };
   return [decision, {
-    key: 'statutes', heading: 'Statuts — nouvelle rédaction de l’article « Siège social »', title: header(company, a.rccm, newSeat), refs: refsOf(['art. 27']), signers: ['Le gérant (certifié conforme)'],
+    key: 'statutes', heading: 'Statuts — nouvelle rédaction de l’article « Siège social »', title: header(company, a.rccm, newSeat), refs: refsOf(['art. 27', 'art. 359']), signers: ['Le gérant (certifié conforme)'],
     sections: [
-      ['Article « Siège social » (nouvelle rédaction)', `Le siège social est fixé à ${newSeat}. Il peut être transféré à un autre endroit de la même ville par simple décision du gérant, et ailleurs par décision des associés prise dans les conditions prévues pour la modification des statuts (${AU} art. 27).`],
+      ['Article « Siège social » (nouvelle rédaction)', `Le siège social est fixé à ${newSeat}. Il peut être transféré dans la même ville par simple décision du gérant (${AU} art. 27 al. 2) ; dans une autre ville du pays, par décision des associés prise dans les conditions prévues pour la modification des statuts, ou de l’associé unique (${AU} art. 27 al. 1 et 358) ; un transfert dans un État qui n’est pas partie à l’OHADA exige l’unanimité des associés (${AU} art. 359).`],
       restOfStatutes,
     ],
   }];
@@ -116,17 +116,17 @@ function managerActs(m: ManagerAnswers, company: ActCompany): ActDoc[] {
   const rule = decisionRule('GERANT', m, company);
   const single = company.legalForm === 'SARLU';
   const p = m.manager, name = managerName(p), role = m.mode === 'ADD' ? 'co-gérant' : 'gérant';
-  const identity = `${name}, né(e) le ${date(p.birthDate)} à ${p.birthPlace}, ${nationality(p.nationality)}, demeurant ${p.address}, titulaire de la ${ID_TYPES[p.idType].toLowerCase()} n° ${p.idNumber}${p.isAssociate ? ', associé(e)' : ', non associé(e)'}`;
+  const identity = `${name}, né(e) le ${date(p.birthDate)} à ${p.birthPlace}, ${nationality(p.nationality)}, demeurant ${p.address}, titulaire ${p.idType === 'PASSPORT' ? 'du passeport' : `de la ${ID_TYPES[p.idType].toLowerCase()}`} n° ${p.idNumber}${p.isAssociate ? ', associé(e)' : ', non associé(e)'}`;
   const sections: [string, string][] = [presence(single)];
   let n = 0;
   const ord = () => ['Première', 'Deuxième', 'Troisième', 'Quatrième', 'Cinquième'][n++] ?? `${n}e`;
   if (m.mode === 'REPLACE' && m.outgoingName) {
-    if (m.departure === 'RESIGNATION') sections.push([`${ord()} résolution — démission`, `Les associés prennent acte de la démission de ${m.outgoingName} de ses fonctions de gérant, à compter du ${date(m.effectiveDate)} (${AU} art. 327). La lettre de démission est jointe.`]);
+    if (m.departure === 'RESIGNATION') sections.push([`${ord()} résolution — démission`, `${single ? 'L’associé unique prend' : 'Les associés prennent'} acte de la démission de ${m.outgoingName} de ses fonctions de gérant, à compter du ${date(m.effectiveDate)}. Le gérant peut librement démissionner ; si la démission est faite sans juste motif, la société peut demander en justice réparation du préjudice qu’elle subit (${AU} art. 327). La lettre de démission est jointe.`]);
     if (m.departure === 'REVOCATION') sections.push([`${ord()} résolution — révocation`, `${m.outgoingName} est révoqué(e) de ses fonctions de gérant, à compter du ${date(m.effectiveDate)}. Une révocation sans juste motif peut donner lieu à dommages et intérêts (${AU} art. 326).\n${vote(single, 'revocation')}`]);
-    if (m.departure === 'END_OF_TERM') sections.push([`${ord()} résolution — fin du mandat`, `Les associés constatent que le mandat de gérant de ${m.outgoingName} prend fin le ${date(m.effectiveDate)} et décident de ne pas le renouveler.`]);
+    if (m.departure === 'END_OF_TERM') sections.push([`${ord()} résolution — fin du mandat`, `${single ? 'L’associé unique constate' : 'Les associés constatent'} que le mandat de gérant de ${m.outgoingName} prend fin le ${date(m.effectiveDate)} et ${single ? 'décide' : 'décident'} de ne pas le renouveler.`]);
   }
-  sections.push([`${ord()} résolution — nomination`, `${identity}, est nommé(e) ${role} de la société à compter du ${date(m.effectiveDate)}, pour la durée prévue par les statuts ou, à défaut, pour quatre (4) ans, rééligible (${AU} art. 323 et 324).${m.mode === 'ADD' ? ` Les gérants exercent séparément les pouvoirs de gestion, sauf clause contraire des statuts (${AU} art. 328).` : ''} Sa rémunération éventuelle est fixée par une décision distincte (${AU} art. 325).\n${vote(single, 'manager')}`]);
-  if (m.inStatutes !== 'NO') sections.push([`${ord()} résolution — statuts`, `${m.inStatutes === 'UNKNOWN' ? 'Si le gérant est désigné dans les statuts, l’' : 'L’'}article des statuts qui le désigne est mis à jour au nom de ${name}. C’est une modification des statuts.\n${vote(single, 'statutes')}`]);
+  sections.push([`${ord()} résolution — nomination`, `${identity}, est nommé(e) ${role} de la société à compter du ${date(m.effectiveDate)}, pour la durée prévue par les statuts ou, à défaut, pour quatre (4) ans, rééligible (${AU} art. 323 et 324).${m.mode === 'ADD' ? ` Les gérants détiennent séparément les pouvoirs de gestion, sauf le droit pour chacun de s’opposer à toute opération avant qu’elle ne soit conclue (${AU} art. 328).` : ''} Sa rémunération éventuelle est fixée par les statuts ou par une décision distincte (${AU} art. 325)${single ? '' : ' ; s’il est associé, il ne prend pas part au vote sur sa rémunération et ses voix ne comptent pas dans la majorité, à peine de nullité'}.\n${vote(single, 'manager')}`]);
+  if (m.inStatutes !== 'NO') sections.push([`${ord()} résolution — statuts`, `${m.mode === 'ADD' ? `${m.inStatutes === 'UNKNOWN' ? 'Si les statuts désignent nominativement les gérants, l’' : 'L’'}article qui les désigne est complété par la nomination de ${name}, sans retirer le ou les gérants qui restent en fonctions.` : `${m.inStatutes === 'UNKNOWN' ? 'Si le gérant est désigné dans les statuts, l’' : 'L’'}article des statuts qui le désigne est mis à jour au nom de ${name}.`} C’est une modification des statuts.\n${vote(single, 'statutes')}`]);
   sections.push([`${ord()} résolution — pouvoirs`, powers[1]]);
   const acts: ActDoc[] = [
     { key: 'decision', heading: pvHeading(single, m.mode === 'ADD' ? 'nomination d’un co-gérant' : 'changement de gérant'), title: header(company, m.rccm), refs: refsOf(rule.refs), signers: pvSigners(single), sections },
