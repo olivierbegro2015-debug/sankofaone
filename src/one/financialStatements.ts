@@ -33,7 +33,8 @@ export function efEligibility(input: { country: string; sector: unknown; turnove
   if (!isEfSector(input.sector)) return { ok: false, code: 'INVALID_INPUT', message: 'Choisis ton activité.', humanReview: false };
   if (input.sector === 'OSC') return { ok: false, code: 'OSC_SYCEBNL', message: 'Les associations, ONG et fondations suivent un autre système (SYCEBNL). Ce service arrivera plus tard.', humanReview: false };
   if (input.sector === 'SPECIFIQUE') return { ok: false, code: 'SECTOR_EXCLUDED', message: 'Ton secteur a ses propres règles comptables. Un conseiller doit étudier ton cas.', humanReview: true };
-  const ca = typeof input.turnoverHT === 'number' ? input.turnoverHT : Number(input.turnoverHT);
+  const raw = input.turnoverHT;
+  const ca = typeof raw === 'number' ? raw : typeof raw === 'string' && raw.trim() !== '' ? Number(raw) : NaN; // empty answer is never read as 0
   if (!Number.isFinite(ca) || ca < 0 || !Number.isInteger(ca)) return { ok: false, code: 'INVALID_INPUT', message: 'Indique ton chiffre d’affaires de l’année, hors taxes, en FCFA (nombre entier).', humanReview: false };
   if (input.optionNormal) return { ok: true, regime: 'NORMAL', reasons: ['Tu as choisi le système normal.'], humanReview: false };
   if (input.sector === 'MIXTE') return { ok: false, code: 'NEEDS_REVIEW', message: 'Avec plusieurs activités, le seuil à appliquer dépend de ta situation. Un conseiller confirme le système avant d’ouvrir le dossier.', humanReview: true };
