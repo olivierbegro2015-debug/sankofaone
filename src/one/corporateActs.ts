@@ -47,6 +47,8 @@ export function decisionRule(type: ChangeType, a: ChangeAnswers, company: ActCom
   }
   if (type === 'CESSION') {
     const c = a as CessionAnswers;
+    // SARLU dont l'associé unique ne vend qu'une partie : la société a ensuite deux associés, qui décident ensemble.
+    const single = company.legalForm === 'SARLU' && c.partsSold === c.sellerParts;
     const keys: MajorityKey[] = [...(cessionNeedsApproval(c, company.legalForm) ? ['approval' as const] : []), 'statutes'];
     return { organ: single ? 'ASSOCIE_UNIQUE' : 'ASSOCIES', majorities: single ? [] : keys, refs: ['art. 317', c.buyerKind === 'THIRD' ? 'art. 319' : 'art. 318', ...(single ? ['art. 357 (renvoi aux art. 558 à 561)'] : ['art. 358'])] };
   }
@@ -218,11 +220,12 @@ function cessionActs(c: CessionAnswers, company: ActCompany): ActDoc[] {
     acts.push({ key: 'approval', heading: pvHeading(false, 'accord sur la cession de parts à un tiers'), title: header(company, c.rccm), refs: refsOf(['art. 319']), signers: pvSigners(false),
       sections: [presence(false, c.totalParts), ['Résolution — accord', `Les associés non cédants donnent leur accord à la cession par ${c.sellerName} de ${c.partsSold} parts sociales à ${c.buyerName}, qui devient associé(e). Le cédant ne prend pas part à ce vote ; ses parts sont déduites.\n${vote(false, 'approval')}`]] });
   }
-  acts.push({ key: 'decision', heading: pvHeading(single, 'mise à jour des statuts après cession de parts'), title: header(company, c.rccm), refs: refsOf(rule.refs), signers: single && allSold ? [`${c.buyerName} (nouvel associé unique)`] : pvSigners(single),
+  const pvSingle = single && allSold;
+  acts.push({ key: 'decision', heading: pvHeading(pvSingle, 'mise à jour des statuts après cession de parts'), title: header(company, c.rccm), refs: refsOf(rule.refs), signers: pvSingle ? [`${c.buyerName} (nouvel associé unique)`] : pvSigners(false),
     sections: [
-      presence(single, c.totalParts),
+      presence(pvSingle, c.totalParts),
       ['Première résolution — constat de la cession', `Il est pris acte de la cession par ${c.sellerName} de ${c.partsSold} parts sociales à ${c.buyerName}, par acte du ${date(c.effectiveDate)}. Nouvelle répartition des parts concernées : ${after}${others}.${single ? (allSold ? ` ${c.buyerName} devient l’associé unique et prend les décisions suivantes.` : ' La société compte désormais plusieurs associés : les statuts sont adaptés en conséquence.') : ''}`],
-      ['Deuxième résolution — modification des statuts', `L’article des statuts relatif à la répartition des parts sociales est rédigé comme indiqué dans le document « Statuts — article Parts sociales » joint.\n${vote(single, 'statutes')}`],
+      ['Deuxième résolution — modification des statuts', `L’article des statuts relatif à la répartition des parts sociales est rédigé comme indiqué dans le document « Statuts — article Parts sociales » joint.\n${vote(pvSingle, 'statutes')}`],
       ['Troisième résolution — pouvoirs', powers[1]],
     ] });
   acts.push({ key: 'deposit', heading: 'Attestation de dépôt de l’acte de cession au siège', title: header(company, c.rccm), refs: refsOf(['art. 317']), signers: ['Le gérant'],
