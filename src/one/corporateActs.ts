@@ -175,8 +175,7 @@ function capitalActs(c: CapitalAnswers, company: ActCompany): ActDoc[] {
 /** Actes en projet d'une modification. Vide hors des États de l'OHADA ou hors SARL / SARLU : jamais d'acte transposé. */
 export function actsFor(type: ChangeType, a: ChangeAnswers, company: ActCompany): ActDoc[] {
   if (!autoActsCountry(company.country) || !['SARL', 'SARLU'].includes(company.legalForm)) return [];
-  if (type === 'SIEGE') return seatActs(a as SeatAnswers, company);
-  if (type === 'GERANT') return managerActs(a as ManagerAnswers, company);
-  if (type === 'CAPITAL') return capitalActs(a as CapitalAnswers, company);
-  return [];
+  const acts = type === 'SIEGE' ? seatActs(a as SeatAnswers, company) : type === 'GERANT' ? managerActs(a as ManagerAnswers, company) : type === 'CAPITAL' ? capitalActs(a as CapitalAnswers, company) : [];
+  // Titre court (nom du fichier), identification complète de la société en tête de chaque acte.
+  return acts.map(act => ({ ...act, title: `${company.name} · RCCM ${(a as { rccm: string }).rccm}`, sections: [['La société', act.title], ...act.sections] }));
 }
