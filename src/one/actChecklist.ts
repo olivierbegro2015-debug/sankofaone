@@ -26,7 +26,7 @@ const POINTS: Partial<Record<ChangeType, CheckPoint[]>> = {
     { id: 's-meme-ville', text: 'Même ville : décision du gérant seul, associés informés.', refs: 'AUSCGIE art. 27 al. 2' },
     { id: 's-autre-ville', text: 'Autre ville : décision des associés aux trois quarts du capital.', refs: 'AUSCGIE art. 27 al. 1, 358' },
     { id: 's-statuts', text: 'L’article « Siège social » réécrit reprend la règle de l’art. 27.', refs: 'AUSCGIE art. 27' },
-    { id: 's-local', text: 'Le justificatif du nouveau local (bail, domiciliation ou titre) est demandé.', refs: 'AUDCG art. 52' },
+    { id: 's-local', text: 'Le justificatif du nouveau local (bail, domiciliation ou titre) est demandé.', refs: '—' },
     { id: 's-etranger', text: 'Un siège qui quitte le pays n’est pas traité par le modèle (renvoi vers un expert).', refs: '—' },
   ],
   GERANT: [
