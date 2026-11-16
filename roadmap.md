@@ -12,8 +12,11 @@
 - [x] Lot B : désignation du second relecteur et accès limité à « Relecture » (outil prêt)
 - [ ] Second relecteur : nom et e-mail de la personne — attend Olivier (il la désigne lui-même dans le back-office)
 - [x] Carnet réservé aux abonnés Gérer (choix d'Olivier, 16 nov. 0 h) — appliqué au Lot D
-- [ ] Lot C1 : modifications d'entreprise (accordé le 16 nov. 0 h), premier type : transfert de siège CI SARL
-- [ ] C1, C2, E, D — chacun attend l'accord d'Olivier (Lot B accordé le 15 nov. 23 h 43)
+- [x] Lot C1 (1re partie) : transfert de siège CI SARL/SARLU — diagnostic, questions, devis 20 000 FCFA + frais du tribunal (ordre de recette), paiement JoonaPay, décision signée, dépôt, preuve vérifiée, fiche + historique (interrupteur coupé)
+- [ ] Lot C1 (suite) : projets d'actes produits automatiquement — attend une règle « transfert de siège » publiée par un juriste (organe, quorum, majorité)
+- [ ] Lot C1 (suite) : gérant, capital, cession, nom, activité, réduction, dissolution — un par un
+- [ ] Ouvrir les modifications aux clients (interrupteur) — attend l'accord d'Olivier
+- [ ] C2, E, D — chacun attend l'accord d'Olivier (C1 accordé le 16 nov. 0 h)
 - [ ] Publication — attend l'accord écrit d'Olivier
 
 ## 15 novembre (nuit 2) — Audit F13–F22 + cahier abonnements (plan approuvé, un accord par lot)
