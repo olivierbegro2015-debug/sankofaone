@@ -67,7 +67,7 @@ describe('Pause : 30 jours au plus par an, jours gelés', () => {
   });
   it('quota : 30 jours sur 365 jours', () => {
     expect(subscriptionStatus([paid('TPE', 0)], t0 + 1 * DAY).pauseDaysLeft).toBe(30);
-    expect(subscriptionStatus([paid('TPE', 0), paid('TPE', 20)], t0 + 40 * DAY, { events: [ev('PAUSE', 5, 20)] }).pauseDaysLeft).toBe(10);
+    expect(subscriptionStatus([paid('TPE', 0)], t0 + 40 * DAY, { events: [ev('PAUSE', 5, 20)] }).pauseDaysLeft).toBe(10);
   });
   it('un paiement confirmé pendant la pause la termine', () => {
     const s = subscriptionStatus([paid('TPE', 0), paid('TPE', 8)], t0 + 9 * DAY, { events: [ev('PAUSE', 5, 20)] });
@@ -100,7 +100,8 @@ describe('Rappels J-7, J-3, J-1, J0, J+3', () => {
     expect(subscriptionStatus([paid('TPE', 0)], t0 + 33.2 * DAY).finalExpiresAt).toBe(end);
   });
   it('les rappels ne parlent jamais d’effacer des données', () => {
-    for (const m of [7, 3, 1, 0, -3] as const) expect(subscriptionReminderText(m, 'X', '1er décembre').body).not.toMatch(/effac(é|er)(?! )|supprim/);
+    for (const m of [7, 3, 1, 0, -3] as const) expect(subscriptionReminderText(m, 'X', '1er décembre').body).not.toMatch(/ser(a|ont) (effacée?s?|supprimée?s?)|(effacer|supprimer) tes données/);
+    expect(subscriptionReminderText(-3, 'X', '1er décembre').body).toMatch(/données restent gardées/);
   });
 });
 

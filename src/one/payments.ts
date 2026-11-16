@@ -109,7 +109,8 @@ export function planPeriods(rows: readonly PayRow[], opts: boolean | SubOptions 
     const product = p.product as PlanId;
     const liveEnd = (kinds: readonly PlanId[]) => out.filter(x => kinds.includes(x.product) && x.end + grace >= p.a).reduce((m, x) => Math.max(m, x.end), -Infinity);
     let start = p.a;
-    if (o.stack) start = Math.max(p.a, liveEnd(product === 'TPE' && o.planChange ? ['TPE', 'PME'] : [product]));
+    // Période en cours ou en grâce : la nouvelle commence à sa fin (pendant la grâce, à l'ancienne fin).
+    if (o.stack) { const le = liveEnd(product === 'TPE' && o.planChange ? ['TPE', 'PME'] : [product]); if (Number.isFinite(le)) start = le; }
     if (product === 'PME' && o.planChange) {
       // Un PME payé passe avant les jours TPE déjà prévus après lui : ceux-ci sont décalés de 30 jours.
       for (const x of out) if (x.product === 'TPE' && x.start >= start) { x.start += DUR; x.end += DUR; }
