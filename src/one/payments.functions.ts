@@ -5,14 +5,15 @@ import { PAYABLE } from './payments';
 
 export const startPayment = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
-  .validator((d: unknown) => z.object({ product: z.enum(['FORMALISATION', 'TPE', 'PME']), businessId: z.string().uuid(), requestId: z.string().uuid().optional() }).parse(d))
+  .validator((d: unknown) => z.object({ product: z.enum(['FORMALISATION', 'TPE', 'PME', 'UPGRADE']), businessId: z.string().uuid(), requestId: z.string().uuid().optional() }).parse(d))
   .handler(async ({ data, context }) => {
     const { joonapayCollectionConfig } = await import('./joonapay.server');
     const cfg = joonapayCollectionConfig();
     if (!cfg) return { ok: false as const, message: 'Le paiement Mobile Money sera activé dès la configuration du compte JoonaPay.' };
     const base = process.env['PUBLIC_APP_URL'];
     if (!base || !/^https:\/\/[a-z0-9.-]+$/i.test(base)) return { ok: false as const, message: 'Le paiement Mobile Money sera activé dès la configuration de l’adresse publique du site.' };
-    const item = PAYABLE[data.product];
+    // Lot E : le supplément TPE → PME n'a pas de prix fixe ; son plafond est la différence entre PME et TPE.
+    const item = data.product === 'UPGRADE' ? { label: 'Sankofa One — passage TPE → PME (supplément au prorata)', amount: PAYABLE.PME.amount - PAYABLE.TPE.amount } : PAYABLE[data.product];
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
     // Ownership first: nothing about another business (legal form, coverage) is revealed to a non-owner.
     const { data: owned } = await supabaseAdmin.from('memberships').select('business_id').eq('user_id', context.userId).eq('business_id', data.businessId).eq('role', 'OWNER').maybeSingle();
@@ -27,6 +28,14 @@ export const startPayment = createServerFn({ method: 'POST' })
       // V6.3 C-01 : this business only, and only while the partner's agreement is countersigned.
       const { partnerCoversFormalization } = await import('./partnerCoverage.server');
       if (await partnerCoversFormalization(supabaseAdmin as never, context.userId, data.businessId)) return { ok: false as const, message: 'Tes honoraires de formalisation sont pris en charge par ton partenaire : tu n’as rien à payer.' };
+    }
+    let upgradeAmount = 0;
+    if (data.product === 'UPGRADE') {
+      // Montant calculé ici, au vu des jours TPE restants lus en base ; jamais envoyé par le navigateur.
+      const sub = await (await import('./subscription.server')).loadSubscription(supabaseAdmin as never, data.businessId).catch(() => null);
+      if (!sub) return { ok: false as const, message: 'Ton abonnement n’a pas pu être vérifié. Rien n’a été payé. Réessaie.' };
+      if (!sub.status.upgrade) return { ok: false as const, message: 'Le passage à PME au prorata est possible seulement pendant un abonnement TPE en cours.' };
+      upgradeAmount = sub.status.upgrade.amount;
     }
     // V6.3 F06 : one payment per checkout request. The same request ID gives the same transaction ID,
     // so a double click or a retry after a lost answer reuses the payment already prepared.
@@ -43,7 +52,9 @@ export const startPayment = createServerFn({ method: 'POST' })
     }
     // Referral: 10 % off the referred client's first payment only.
     // V5.4 : chaque paiement est rattaché à l'entreprise dont l'utilisateur est dirigeant (vérifié en base).
-    const { data: reserved, error } = await supabaseAdmin.rpc('prepare_sankofa_payment', { p_user: context.userId, p_product: data.product, p_transaction: transactionId, p_business: data.businessId });
+    const { data: reserved, error } = data.product === 'UPGRADE'
+      ? await supabaseAdmin.rpc('prepare_subscription_upgrade', { p_user: context.userId, p_business: data.businessId, p_transaction: transactionId, p_amount: upgradeAmount })
+      : await supabaseAdmin.rpc('prepare_sankofa_payment', { p_user: context.userId, p_product: data.product, p_transaction: transactionId, p_business: data.businessId });
     if (error && data.requestId && /duplicate key|unique/i.test(error.message)) {
       // Two tabs sent the same request at once: the first one prepares the payment.
       const r = await replay();
