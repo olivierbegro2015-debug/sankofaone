@@ -81,7 +81,8 @@ export async function ownerChangeRoutes(ctx: EngineContext, business: Business, 
   if (method === 'GET' && !parts[3]) {
     let rows = await q(db.from('corporate_change_requests').select('*').eq('business_id', business.id).order('created_at', { ascending: false }).limit(20)) as Row[];
     // Honoraires payés et actes pas encore prêts : on les produit maintenant, sans attendre l'équipe.
-    if (enabled || ctx.isAdmin) rows = await Promise.all(rows.map(r => r.status === 'QUOTED' && !(r.acts_document_ids ?? []).length && r.payment_transaction ? ensureActs(ctx, business, r).catch(e => { console.error('acts on read', (e as Error).message); return r; }) : r));
+    // (même interrupteur coupé : une demande déjà payée est suivie jusqu'au bout)
+    rows = await Promise.all(rows.map(r => r.status === 'QUOTED' && !(r.acts_document_ids ?? []).length && r.payment_transaction ? ensureActs(ctx, business, r).catch(e => { console.error('acts on read', (e as Error).message); return r; }) : r));
     const pay = await paymentStatuses(ctx, rows);
     const docs = await q(db.from('documents').select('id, name, created_at').eq('business_id', business.id).order('created_at', { ascending: false }).limit(100)) as Row[];
     return { enabled, fee: MODIFICATION_FEE, items: rows.map(r => toChange(r, pay)), events: await history(ctx, business.id), documents: docs.map(d => ({ id: d.id, name: d.name, createdAt: d.created_at })) };
