@@ -49,5 +49,6 @@ addTranslations({
   'Réponses tout de suite, dans ta langue': ['Answers right away, in your language', 'Respostas imediatas, na tua língua', 'Respuestas al momento, en tu idioma', 'إجابات فورية بلغتك'],
   'Téléphone': ['Phone', 'Telefone', 'Teléfono', 'الهاتف'],
   'E-mail': ['Email', 'E-mail', 'Correo', 'البريد الإلكتروني'],
+  'Voir l’annonce de CDC-CI Capital': ['See the CDC-CI Capital announcement', 'Ver o anúncio da CDC-CI Capital', 'Ver el anuncio de CDC-CI Capital', 'الاطلاع على إعلان CDC-CI Capital'],
   'Ma prochaine action': ['My next step', 'A minha próxima ação', 'Mi próxima acción', 'خطوتي التالية'],
 });
