@@ -1,4 +1,3 @@
-import { useLangRefresh } from '@/one/useUiLang';
 import { useEffect, useState } from 'react';
 import { DICTS, isUiLang, officialUiLang, type UiLang } from './i18n';
 import { setAppLang } from './appI18n';
