@@ -18,6 +18,12 @@ export const startPayment = createServerFn({ method: 'POST' })
     // Ownership first: nothing about another business (legal form, coverage) is revealed to a non-owner.
     const { data: owned } = await supabaseAdmin.from('memberships').select('business_id').eq('user_id', context.userId).eq('business_id', data.businessId).eq('role', 'OWNER').maybeSingle();
     if (!owned) return { ok: false as const, message: 'Seul le dirigeant de cette entreprise peut souscrire pour elle.' };
+    // Fin de la fermeture : une entreprise radiée ne paie plus rien ; en fermeture, plus de frais de création.
+    const stage = (await (await import('./lifeStage.server')).lifeStages(supabaseAdmin as never, [data.businessId]).catch(() => null))?.get(data.businessId);
+    if (!stage) return { ok: false as const, message: 'L’état de ton entreprise n’a pas pu être vérifié. Rien n’a été payé. Réessaie.' };
+    const { paymentAllowedAt } = await import('./corporateChange');
+    const blocked = paymentAllowedAt(stage, data.product);
+    if (blocked) return { ok: false as const, message: blocked };
     // V5.1 B2B2C: a partner-billed batch already covers the formalisation fee — never charge it twice.
     // V6.2 : only for the business created from that invitation (LINKED to this business), never for another one.
     if (data.product === 'FORMALISATION') {

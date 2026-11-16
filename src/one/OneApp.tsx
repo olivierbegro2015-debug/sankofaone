@@ -77,7 +77,7 @@ import { DossierProgress, HeroV31, CtaLink, JourneyPath, ReceivePanel, SpaceTile
 import { journeyStep } from './v5/express';
 import { TRACK_BADGE } from './v5/track';
 import { aiLabel } from './djeliPersona';
-import { ActivityStatusBadge, TrustPassport } from './HomeGuidance';
+import { ActivityStatusBadge, LifeStageNotice, TrustPassport } from './HomeGuidance';
 import { AutopilotPanel } from './Autopilot';
 import { CoachPanel } from './Coach365';
 import type { Task } from './autopilot';
@@ -339,15 +339,17 @@ export default function OneApp() {
         const step = journeyStep(formalization, current.documents);
         const lockBadge = (s: 'manage' | 'secure' | 'grow') => locked(s) ? <span className="c5-badge warm"><LockKeyhole size={11} />{s === 'manage' ? 'TPE · PME' : 'PME'}</span> : null;
         return <>
-          <header className="v31-greet"><h1>{L('Bonjour')}{first ? ` ${first}` : ''},</h1><p>{L('Que souhaites-tu faire ?')} <ActivityStatusBadge records={records} intent={business.initialIntent} /></p></header>
+          <header className="v31-greet"><h1>{L('Bonjour')}{first ? ` ${first}` : ''},</h1><p>{L('Que souhaites-tu faire ?')} <ActivityStatusBadge records={records} intent={business.initialIntent} stage={business.lifeStage} /></p></header>
           {formed ? <>
-            <div className="c5-guidance-row"><AutopilotPanel businessId={business.id} records={records} documents={current.documents} onOpen={openTask} onSettings={() => go('settings')} /><TrustPassport records={records} documents={current.documents} shareFor={business.role === 'OWNER' ? business.id : undefined} /></div>
-            {plan === null && <SubscriptionOffer onOpen={() => go('settings')} />}
+            <LifeStageNotice stage={business.lifeStage} onDocuments={() => go('documents')} />
+            {business.lifeStage === 'CLOSED' ? <div className="c5-guidance-row"><TrustPassport records={records} documents={current.documents} shareFor={business.role === 'OWNER' ? business.id : undefined} /></div> : <div className="c5-guidance-row"><AutopilotPanel businessId={business.id} records={records} documents={current.documents} onOpen={openTask} onSettings={() => go('settings')} /><TrustPassport records={records} documents={current.documents} shareFor={business.role === 'OWNER' ? business.id : undefined} /></div>}
+            {plan === null && business.lifeStage !== 'CLOSED' && <SubscriptionOffer onOpen={() => go('settings')} />}
             {plan === undefined && planFailed && <p className="one-r-error" role="alert">{L('Ton abonnement n’a pas pu être vérifié. Tes droits ne sont pas perdus.')} <button type="button" className="c5-btn secondary small" onClick={() => setPlanTry(n => n + 1)}>{L('Réessayer')}</button></p>}
             <CoachPanel business={business} records={records} documents={current.documents} journal={current.journal ?? []} onOpen={(s, tool) => { go(s); if (tool) setTimeout(() => openTool(tool), 0); }} />
             <AdaptiveSpaces userId={session.user.id} business={business} formalization={formalization} onResume={() => go('create')} onSettings={() => go('settings')}>{order => <SpaceTiles order={order} onCreate={() => go('create')} onManage={() => go('manage')} onSecure={() => go('secure')} onGrow={() => go('grow')} badges={{ manage: lockBadge('manage'), secure: lockBadge('secure'), grow: lockBadge('grow') }} />}</AdaptiveSpaces>
             <div className="c5-actions"><button type="button" className="c5-btn secondary" onClick={() => go('djeli')}><Sparkles size={17} aria-hidden /> {L('Parler à')} {djeliName}</button></div>
           </> : business.initialIntent === 'ALREADY_REGISTERED' && !formalization ? <>
+            <LifeStageNotice stage={business.lifeStage} onDocuments={() => go('documents')} />
             <RegistrationClaim business={business} records={records} documents={current.documents} onRefresh={() => void refresh()} onDocuments={() => go('documents')} />
             <div className="c5-guidance-row"><AutopilotPanel businessId={business.id} records={records} documents={current.documents} onOpen={openTask} onSettings={() => go('settings')} /><TrustPassport records={records} documents={current.documents} shareFor={business.role === 'OWNER' ? business.id : undefined} /></div>
             <AdaptiveSpaces userId={session.user.id} business={business} formalization={formalization} onResume={() => go('create')} onSettings={() => go('settings')}>{order => <SpaceTiles order={order} onCreate={() => go('create')} onManage={() => go('manage')} onSecure={() => go('secure')} onGrow={() => go('grow')} badges={{ manage: lockBadge('manage'), secure: lockBadge('secure'), grow: lockBadge('grow') }} />}</AdaptiveSpaces>

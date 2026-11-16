@@ -73,3 +73,8 @@ Accepté : devis → paiement 20 000 FCFA (un second clic réutilise le même pa
 - Migration 0094 (ajout) : le type `CLOTURE` est accepté dans `corporate_change_requests` et `act_template_validations`. Aucune donnée touchée.
 - Les 8 autres modèles gardent leurs empreintes (vérifié) ; le 9e est « à valider ».
 - Retour arrière : retirer `CLOTURE` de `OPEN_TYPES` ; la contrainte élargie peut rester ; rien n'est effacé.
+
+## Fin de la fermeture — propagation (16 nov. 2026)
+
+- Aucune migration, aucune donnée modifiée : l'étape de vie est relue à chaque demande dans les modifications inscrites.
+- Retour arrière : retirer l'appel à lifeStages dans engineContext.server.ts, directory.functions.ts et payments.functions.ts ; l'affichage redevient celui d'avant.

@@ -29,6 +29,8 @@
 - [x] Liste de contrôle du juriste (points à vérifier + avis juridiques requis) obligatoire avant toute validation de modèle ; guide Word pour Olivier
 - [x] Lot C1 (8e type) : fermeture de l'entreprise (dissolution anticipée, AUSCGIE art. 200 à 241, 266, 384 ; liquidation, ou transmission du patrimoine si l'associé unique est une société) — 16 nov.
 - [x] Lot C1 (9e type) : fin de la fermeture (clôture de la liquidation et radiation, AUSCGIE art. 201, 205, 216 à 221, 235, 237 à 240, 268) — migration 0094, 16 nov.
+- [x] Clôture finalisée : « en fermeture » / « fermée » sur l'accueil client, l'annuaire et la page publique ; aucun paiement pour une entreprise radiée ; rien n'est effacé — 16 nov.
+- [ ] Clôture : majorité de la décision de clôture — attend la réponse d'Olivier
 - [x] Cahier « Réorganisation UX/UI » : audit fait, plan proposé (16 nov.)
 - [x] Réorganisation des pages d'accueil (plan approuvé) — faite, non publiée
 - [x] Lien officiel PAES 2026 (CDC Capital) ajouté au bandeau — la page ne cite pas Legalis Africa par son nom
@@ -873,3 +875,6 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Lire l'avenant 01 (CDC V7.1–V8)
 - [x] Avenant 01 F13–F22 : audit et plan — approuvés le 15–16 nov.
 - [ ] Publication du lot 4 — attend ton accord
+- [x] Cahier correctif UX/UI : titre « Crée ton entreprise facilement et rapidement » remis ; accueil amélioré (parcours « créer » direct, choix plus clairs, débordements corrigés 320–1920 px, passeport de confiance exact)
+- [x] Cahier correctif UX/UI — Lot A (audit) fait
+- [ ] Cahier correctif UX/UI — Lots B à F : attendent l'accord d'Olivier, lot par lot

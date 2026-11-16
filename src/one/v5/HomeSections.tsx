@@ -10,9 +10,9 @@ import './home.css';
 
 /** Les trois parcours de l'accueil, chacun vers l'intention réelle du simulateur (pays dans l'adresse, langue gardée par pays). */
 export const HOME_JOURNEYS = [
-  { id: 'exerce', title: 'Formaliser mon activité', text: 'Boutique, atelier, service : tu as déjà une activité.' },
+  { id: 'exerce', title: 'Formaliser mon activité', text: 'Boutique, atelier, service : tu travailles déjà, sans papiers officiels.' },
   { id: 'creer', title: 'Créer mon entreprise', text: 'Tu as un projet ou tu démarres.' },
-  { id: 'enregistree', title: 'Gérer mon entreprise', text: 'Ton entreprise est déjà créée : ajoute-la pour bien la gérer.' },
+  { id: 'enregistree', title: 'Gérer mon entreprise', text: 'Ton entreprise a déjà ses papiers officiels : ajoute-la pour bien la gérer.' },
 ] as const;
 
 export function HomeJourneys({ simHref }: { simHref: string }) {

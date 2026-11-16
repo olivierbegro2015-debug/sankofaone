@@ -31,6 +31,7 @@ function Profile() {
     <section className="pg-hero">
       <p className="c5-eyebrow">{b.legalForm} · {b.city}, {countryName(b.country)}</p>
       <h1>{b.name}</h1>
+      {b.stage && <p className="c5-badge warm" role="status">{b.stage === 'CLOSED' ? 'Entreprise fermée : radiée du registre du commerce' : 'Entreprise en fermeture (liquidation ou transmission en cours)'}</p>}
       <p>{b.verified ? <><BadgeCheck size={18} style={{ display: 'inline', verticalAlign: '-3px' }} /> Entreprise vérifiée : preuve officielle contrôlée par Legalis Africa</> : 'Profil déclaré par l’entreprise, non encore vérifié.'}</p>
     </section>
     <div className="pg-two">

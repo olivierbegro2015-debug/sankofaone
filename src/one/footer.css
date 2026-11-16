@@ -1,5 +1,7 @@
 .sf{margin-top:3rem;color:var(--one-cream);background-image:linear-gradient(color-mix(in oklab,var(--one-navy-deep) 94%,transparent),color-mix(in oklab,var(--one-navy-deep) 94%,transparent)),var(--one-bogolan);background-size:auto,auto 48px;border-top:12px solid transparent;border-image:var(--one-bogolan) 12 repeat}
 .sf-grid{max-width:1200px;margin:0 auto;padding:2.2rem 1.25rem 1rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1.6rem}
+.sf-grid>*{min-width:0}
+.sf form{grid-template-columns:minmax(0,1fr)}.sf form>*{min-width:0}.sf form input[type=email]{width:100%;box-sizing:border-box}
 .sf h3{color:var(--one-gold);font-size:1.05rem;margin:0 0 .7rem}
 .sf section>a{display:flex;align-items:center;gap:.45rem;color:var(--one-cream);text-decoration:none;margin:.3rem 0}.sf a:hover{color:var(--one-gold)}
 .sf p{margin:.4rem 0;font-size:.85rem;opacity:.9}

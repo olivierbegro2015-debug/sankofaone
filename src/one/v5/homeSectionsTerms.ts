@@ -2,12 +2,11 @@
 import { addTranslations } from '../appI18n';
 
 addTranslations({
-  'Ton activité. Ton entreprise.': ['Your business. Your company.', 'A tua atividade. A tua empresa.', 'Tu actividad. Tu empresa.', 'نشاطك. شركتك.'],
-  'Ton avenir.': ['Your future.', 'O teu futuro.', 'Tu futuro.', 'مستقبلك.'],
   'Formaliser mon activité': ['Formalize my business', 'Formalizar a minha atividade', 'Formalizar mi actividad', 'تسجيل نشاطي رسميًا'],
   'Créer mon entreprise': ['Create my company', 'Criar a minha empresa', 'Crear mi empresa', 'إنشاء شركتي'],
   'Gérer mon entreprise': ['Manage my company', 'Gerir a minha empresa', 'Gestionar mi empresa', 'إدارة شركتي'],
-  'Ton entreprise est déjà créée : ajoute-la pour bien la gérer.': ['Your company already exists: add it to manage it well.', 'A tua empresa já está criada: adiciona-a para a gerir bem.', 'Tu empresa ya está creada: añádela para gestionarla bien.', 'شركتك مُنشأة بالفعل: أضفها لإدارتها جيدًا.'],
+  'Boutique, atelier, service : tu travailles déjà, sans papiers officiels.': ['Shop, workshop, service: you already work, without official papers.', 'Loja, oficina, serviço: já trabalhas, sem papéis oficiais.', 'Tienda, taller, servicio: ya trabajas, sin papeles oficiales.', 'متجر، ورشة، خدمة: أنت تعمل بالفعل دون أوراق رسمية.'],
+  'Ton entreprise a déjà ses papiers officiels : ajoute-la pour bien la gérer.': ['Your company already has its official papers: add it to manage it well.', 'A tua empresa já tem os papéis oficiais: adiciona-a para a gerir bem.', 'Tu empresa ya tiene sus papeles oficiales: añádela para gestionarla bien.', 'لشركتك أوراقها الرسمية بالفعل: أضفها لإدارتها جيدًا.'],
   'Comment ça marche': ['How it works', 'Como funciona', 'Cómo funciona', 'كيف يعمل'],
   'Suivre mon dossier': ['Track my file', 'Acompanhar o meu processo', 'Seguir mi expediente', 'متابعة ملفي'],
   'Chaque étape de ton dossier s’affiche, avec la prochaine chose à faire.': ['Every step of your file is shown, with the next thing to do.', 'Cada etapa do teu processo aparece, com a próxima coisa a fazer.', 'Cada etapa de tu expediente aparece, con lo siguiente que hay que hacer.', 'تظهر كل مرحلة من ملفك مع الخطوة التالية.'],

@@ -30,7 +30,10 @@ export function makeEngineContext(db: SupabaseClient<any>, actor: Actor) {
   const audit = (businessId: string, action: string, targetId: string) => auditMany(businessId, [{ action, targetId }]);
   const businessesFor = async (): Promise<Business[]> => {
     const rows = await q(db.from('memberships').select('role, businesses(*)').eq('user_id', actor.id)) as Row[];
-    return rows.filter(r => r.businesses).map(r => toBusiness(r.businesses, r.role)).sort((a, b) => a.name.localeCompare(b.name));
+    const list = rows.filter(r => r.businesses).map(r => toBusiness(r.businesses, r.role)).sort((a, b) => a.name.localeCompare(b.name));
+    // Lecture impossible : l'étape reste inconnue (rien n'est affiché), sans bloquer l'espace client.
+    const stages = await (await import('./lifeStage.server')).lifeStages(db, list.map(b => b.id)).catch(() => null);
+    return stages ? list.map(b => { const st = stages.get(b.id); return st ? { ...b, lifeStage: st } : b; }) : list;
   };
   const businessFor = async (businessId: string): Promise<Business> => {
     if (!/^[0-9a-f-]{36}$/i.test(businessId)) fail(403, 'FORBIDDEN', 'Cette entreprise ne fait pas partie de tes accès actifs.');

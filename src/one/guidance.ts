@@ -62,7 +62,8 @@ export function trustPassport(records: RecordItem[], documents: DocumentItem[]):
   const obligations: TrustLevel = !tracked ? 'MISSING' : overdue ? 'DECLARED' : records.some(r => r.kind === 'obligations' && r.status === 'CLOSED' && r.data['proofDocumentId']) ? 'DOCUMENTED' : 'DECLARED';
   return [
     { id: 'identity', label: 'Identité du dirigeant', level: identity },
-    { id: 'company', label: 'Existence de l’entreprise', level: company },
+    // UX-012 : avant la preuve officielle, c'est le dossier qui est contrôlé, pas l'existence de l'entreprise.
+    { id: 'company', label: official ? 'Existence de l’entreprise' : 'Dossier de création', level: company },
     { id: 'seat', label: 'Siège et bail', level: seat },
     { id: 'obligations', label: 'Échéances suivies', level: obligations },
   ];
