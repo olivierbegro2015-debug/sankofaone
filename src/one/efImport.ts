@@ -64,7 +64,7 @@ export function parseAmount(raw: Cell | undefined | null): number | 'EMPTY' | nu
   else if (lastDot >= 0 || lastComma >= 0) {
     const sep = lastDot >= 0 ? '.' : ',';
     const parts = s.split(sep);
-    if (parts.length > 2 || /^\d{1,3}$/.test(parts[0]!) && parts.slice(1).every(p => p.length === 3)) {
+    if (parts.length > 2 || /^[1-9]\d{0,2}$/.test(parts[0]!) && parts.slice(1).every(p => p.length === 3)) {
       if (!(/^\d{1,3}$/.test(parts[0]!) && parts.slice(1).every(p => /^\d{3}$/.test(p)))) return null;
       normalized = parts.join(''); // séparateur de milliers
     } else normalized = parts.join('.');
@@ -116,6 +116,7 @@ function roleOf(h: string, kind: EfSourceKind): Role | null {
   if (kind === 'GRAND_LIVRE') {
     if (/\bdate\b/.test(h)) return 'date';
     if (/\b(journal|jnl|jl)\b/.test(h)) return 'journal';
+    if (isLabel(h)) return 'label';
     if (/\b(piece|pieces|reference|ref|ecriture)\b/.test(h)) return 'piece';
     if (/\bsolde\b/.test(h)) return null;
     if (isDebit(h)) return 'debit';
@@ -222,6 +223,7 @@ export function analyzeSource(kind: EfSourceKind, grid: Grid, override?: { heade
     }
     if (account.length <= 2 && TOTAL_ROW.test(normHeader(label))) { skipped.push({ row: rowNo, reason: 'Ligne de total, non reprise', value: `${account} ${label}`.slice(0, 40) }); continue; }
     if (kind === 'GRAND_LIVRE') {
+      if (columns.date !== undefined && cellText(row[columns.date]) === '' && TOTAL_ROW.test(normHeader(label))) { skipped.push({ row: rowNo, reason: 'Ligne de total, non reprise', value: label.slice(0, 40) }); continue; }
       const before = rejects.length;
       const db = amt(row, 'debit', rowNo), cr = amt(row, 'credit', rowNo);
       const date = columns.date !== undefined ? parseDate(row[columns.date]) : null;
