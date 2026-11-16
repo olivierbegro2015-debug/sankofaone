@@ -10,6 +10,7 @@ import { FneCard } from './FneInvoice';
 import { Pager, usePaged } from './Pager';
 import { L, appLocale } from './appI18n';
 import { contractReview, exportNotice, recordStatusLabel } from './reviewStatus';
+import './uxLotFTerms';
 
 interface Props { kind: ResourceKind; business: Business; items: RecordItem[]; documents: DocumentItem[]; onRefresh: () => void; onCreate: () => void; onEdit: (item: RecordItem) => void; }
 const labels: Record<ResourceKind, { title: string; description: string; add: string; empty: string }> = {
@@ -82,7 +83,7 @@ export function RecordsView({ kind, business, items, documents, onRefresh, onCre
   };
   return <section className="one-r-section" aria-label={L(copy.title)}>
     <div className="one-r-section-head"><div><h2>{L(copy.title)}</h2><p>{L(copy.description)}</p></div><button className="one-r-btn one-r-primary" onClick={onCreate}><Plus size={17} />{L(copy.add)}</button></div>
-    <div className="one-r-toolbar"><label className="one-r-search"><Search size={17} /><input aria-label={L("Rechercher dans les dossiers")} placeholder={L("Rechercher un dossier, un client…")} value={query} onChange={(e) => setQuery(e.target.value)} /></label><label className="one-r-filter"><span className="one-r-sr">{L("Filtrer par statut")}</span><select value={filter} onChange={(e) => setFilter(e.target.value)}><option value="">{L("Tous les statuts")}</option>{statuses.map((status) => <option key={status} value={status}>{L(STATUS_LABELS[status] ?? String(status)) ?? status}</option>)}</select></label><span className="one-r-count">{filtered.length} dossier{filtered.length !== 1 ? 's' : ''}</span></div>
+    <div className="one-r-toolbar"><label className="one-r-search"><Search size={17} /><input aria-label={L("Rechercher dans les dossiers")} placeholder={L("Rechercher un dossier, un client…")} value={query} onChange={(e) => setQuery(e.target.value)} /></label><label className="one-r-filter"><span className="one-r-sr">{L("Filtrer par statut")}</span><select value={filter} onChange={(e) => setFilter(e.target.value)}><option value="">{L("Tous les statuts")}</option>{statuses.map((status) => <option key={status} value={status}>{L(STATUS_LABELS[status] ?? String(status)) ?? status}</option>)}</select></label><span className="one-r-count">{filtered.length} {L(filtered.length !== 1 ? 'dossiers' : 'dossier')}</span></div>
     {error && <div className="one-r-error" role="alert">{error}</div>}{notice && <div className="one-r-success" role="status"><Check size={16} />{notice}</div>}
     {!filtered.length ? <div className="one-r-empty"><div><ClipboardList size={30} /></div><h3>{query || filter ? L("Aucun dossier ne correspond") : L(copy.empty)}</h3><p>{query || filter ? L("Essaie un autre mot ou réinitialise les filtres.") : L("Tes dossiers sont enregistrés pour cette entreprise et accessibles depuis ton espace.")}</p><button className="one-r-btn one-r-primary" onClick={query || filter ? () => { setQuery(''); setFilter(''); } : onCreate}>{query || filter ? L("Réinitialiser les filtres") : copy.add}<ArrowRight size={16} /></button></div> : <div className="one-r-records">
       <div className="one-r-table-head"><span>{L("Dossier")}</span><span>{L("Dernière mise à jour")}</span><span>{L("Statut")}</span><span>{L("Actions")}</span></div>

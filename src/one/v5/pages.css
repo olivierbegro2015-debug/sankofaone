@@ -45,8 +45,9 @@
 .pg-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .pg-list li { display: flex; gap: 10px; align-items: flex-start; color: var(--c5-ink); line-height: 1.5; font-size: 14.5px; }
 .pg-list li svg { flex: none; color: var(--c5-accent); margin-top: 2px; }
-.pg-list a { color: var(--c5-a2); font-weight: 700; }
+.pg-list a { color: var(--c5-a2); font-weight: 700; overflow-wrap: anywhere; }
 .pg-two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.pg-two > * { min-width: 0; }
 @media (max-width: 860px) { .pg-two { grid-template-columns: 1fr; } }
 .pg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 13px; }
 .pg-grid .c5-card { border-top: 4px solid var(--c5-accent); }

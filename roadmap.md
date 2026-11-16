@@ -881,7 +881,7 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Cahier correctif UX/UI — Lot C (« Mes dossiers ») fait le 16 nov.
 - [x] Cahier correctif UX/UI — Lot D (partenaire, guichet, back-office) fait le 16 nov.
 - [x] Cahier correctif UX/UI — Lot E (connexion, codes, clé d'accès, Djeli, paramètres) fait le 16 nov.
-- [ ] Cahier correctif UX/UI — Lot F : attend l'accord d'Olivier
+- [x] Cahier correctif UX/UI — Lot F (mobile 320–1920 px, 5 langues, accessibilité, recette) fait le 16 nov. — couleurs peu contrastées signalées à part (non modifiées)
 - [x] Menu : back-office après « Aide / paramètres » (admins)
 - [x] Traductions manquantes quand on change de langue (≈3 100 phrases ajoutées EN/PT/ES/AR ; actes juridiques laissés en français)
 - [x] Clôture : majorité 51 % du capital
@@ -889,4 +889,6 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Remettre « Guichet numérique » sur la page pays et dans le menu de gauche (demande du 16 nov. 08:30)
 - [ ] Validation des 9 modèles d'actes : à faire par Olivier dans le back-office
 
-- [ ] Lire les 2 nouveaux cahiers (omnicanal ; états financiers et liasse fiscale) : attend ta demande
+- [x] Lire les 2 nouveaux cahiers (omnicanal ; états financiers et liasse fiscale) — audit fait, plan par lots présenté (16 nov.)
+- [ ] Omnicanal : lots 1 à 12 — chacun attend l'accord d'Olivier
+- [ ] États financiers : lots 1 à 7 — attendent l'accord d'Olivier, les prix, le professionnel habilité et les modèles DGI officiels

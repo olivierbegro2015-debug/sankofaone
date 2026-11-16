@@ -11,6 +11,7 @@ import { FIXED_PEGS_PER_EUR, localTariff, type Rates } from './countryPresentati
 import { getRates } from './exchange.functions';
 import { trackUx } from './funnelTrack';
 import { SANKOFA_VAT_RATE } from './simulator';
+import './uxLotFTerms';
 
 /** Same offers in all 54 countries; only the contract feature follows the country's law (never Ivorian law elsewhere). */
 export function planFeatures(features: readonly string[], country: string): string[] {
