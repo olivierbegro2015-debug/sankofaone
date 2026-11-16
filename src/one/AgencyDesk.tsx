@@ -5,6 +5,8 @@ import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from
 import { reportLoadError } from './loadError';
 import { ArrowLeft, BarChart3, Building2, Check, ClipboardList, CloudUpload, Copy, Download, FileSignature, FileUp, FlaskConical, History, LoaderCircle, MessageCircle, ShieldCheck, Upload, UserCog, UserMinus, UserPlus, Users, Wallet } from 'lucide-react';
 import { request } from './api';
+import { userErrorText } from './userError';
+import './uxLotDTerms';
 import { L } from './appI18n';
 import { C5Head, C5Shell } from './v5/Shell';
 import { PartnerContractCard } from './PartnerContractCard';
