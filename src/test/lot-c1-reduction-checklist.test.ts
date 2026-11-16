@@ -75,7 +75,7 @@ describe('Réduction de capital', () => {
     expect(appliedNotice('REDUCTION', v)).toBe('Nouveau capital : 1 500 000 FCFA.');
   });
   it('modèle à valider (4 variantes) ; aucun acte hors OHADA', () => {
-    expect(templatesFor(['CI'])).toHaveLength(7);
+    expect(templatesFor(['CI'])).toHaveLength(8);
     expect(templateVariants('CI', 'REDUCTION')).toHaveLength(4);
     expect(actsFor('REDUCTION', value(reductionAnswers(losses, today)), { ...company, country: 'GH' })).toEqual([]);
   });
