@@ -1154,6 +1154,10 @@ export type Database = {
       }
       corporate_change_requests: {
         Row: {
+          acts_basis: string | null
+          acts_claimed_at: string | null
+          acts_document_ids: string[]
+          acts_generated_at: string | null
           answers: Json
           applied_at: string | null
           authenticity_note: string | null
@@ -1192,6 +1196,10 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          acts_basis?: string | null
+          acts_claimed_at?: string | null
+          acts_document_ids?: string[]
+          acts_generated_at?: string | null
           answers?: Json
           applied_at?: string | null
           authenticity_note?: string | null
@@ -1230,6 +1238,10 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          acts_basis?: string | null
+          acts_claimed_at?: string | null
+          acts_document_ids?: string[]
+          acts_generated_at?: string | null
           answers?: Json
           applied_at?: string | null
           authenticity_note?: string | null
