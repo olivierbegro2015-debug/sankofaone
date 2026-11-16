@@ -9,7 +9,7 @@ import { NATIONAL_LAW, autoActsCountry } from './nationalLaw';
 import { countryLabel, findCountry } from './countrySearch';
 import {
   BUYER_KIND, ID_TYPES, IN_KIND_AUDITOR_THRESHOLD, cessionNeedsApproval, RESERVE_SOURCES, capitalFigures, fcfa, managerName, partRanges,
-  activityAfter, fullName, reductionFigures, REDUCTION_METHODS, type ReductionAnswers, type ActivityAnswers, type CapitalAnswers, type CessionAnswers, type ChangeAnswers, type ChangeType, type ManagerAnswers, type NameAnswers, type SeatAnswers,
+  activityAfter, fullName, reductionFigures, type ReductionAnswers, type ActivityAnswers, type CapitalAnswers, type CessionAnswers, type ChangeAnswers, type ChangeType, type ManagerAnswers, type NameAnswers, type SeatAnswers,
 } from './corporateChange';
 
 export const ACTS_BASIS = 'SANKOFA-ACTES-MODIF-OHADA-2026-11 v2';

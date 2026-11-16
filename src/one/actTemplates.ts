@@ -6,6 +6,7 @@ import { ACTS_BASIS, actsFor, type ActDoc } from './corporateActs';
 import { NATIONAL_LAW, autoActsCountry } from './nationalLaw';
 import { answersFor, CHANGE_LABEL, OPEN_TYPES, type ChangeAnswers, type ChangeType } from './corporateChange';
 import { sha256Hex } from './hash';
+import { checklistFor } from './actChecklist';
 
 const DAY = '2026-11-16';
 const RCCM = 'RCCM-EXEMPLE-0001';
@@ -43,6 +44,12 @@ const VARIANTS: Partial<Record<ChangeType, Variant[]>> = {
     { label: 'SARL · activité ajoutée, réglementée', legalForm: 'SARL', input: { mode: 'ADD', rccm: RCCM, currentActivity: 'Commerce général', newActivity: 'Transport de marchandises par route', regulated: 'YES', effectiveDate: '2026-12-01' } },
     { label: 'SARLU · activité ajoutée, autorisation à vérifier', legalForm: 'SARLU', input: { mode: 'ADD', rccm: RCCM, currentActivity: 'Commerce général', newActivity: 'Vente de produits cosmétiques', regulated: 'UNKNOWN', effectiveDate: '2026-12-01' } },
   ],
+  REDUCTION: [
+    { label: 'SARL · pertes effacées, valeur des parts baissée', legalForm: 'SARL', input: { cause: 'LOSSES', method: 'NOMINAL', rccm: RCCM, currentCapital: '2000000', currentParts: '100', amount: '500000', lossesAmount: '800000', accountsDate: '2026-06-30', hasAuditor: false, effectiveDate: '2026-12-01' } },
+    { label: 'SARL · pertes effacées, parts annulées', legalForm: 'SARL', input: { cause: 'LOSSES', method: 'PARTS', rccm: RCCM, currentCapital: '2000000', currentParts: '200', amount: '400000', lossesAmount: '400000', accountsDate: '2026-06-30', hasAuditor: false, effectiveDate: '2026-12-01' } },
+    { label: 'SARL · argent rendu, parts rachetées et annulées, commissaire aux comptes', legalForm: 'SARL', input: { cause: 'REFUND', method: 'PARTS', rccm: RCCM, currentCapital: '5000000', currentParts: '500', amount: '1000000', hasAuditor: true, effectiveDate: '2026-12-01' } },
+    { label: 'SARLU · argent rendu, valeur des parts baissée', legalForm: 'SARLU', input: { cause: 'REFUND', method: 'NOMINAL', rccm: RCCM, currentCapital: '3000000', currentParts: '100', amount: '1000000', hasAuditor: false, effectiveDate: '2026-12-01' } },
+  ],
   NOM: [
     { label: 'SARL · nouveau nom avec sigle, nom déjà vérifié', legalForm: 'SARL', input: { rccm: RCCM, currentName: 'SOCIÉTÉ EXEMPLE', newName: 'NOUVEAU NOM EXEMPLE', acronym: 'NNE', nameChecked: 'YES', effectiveDate: '2026-12-01' } },
     { label: 'SARLU · nouveau nom sans sigle, nom à vérifier', legalForm: 'SARLU', input: { rccm: RCCM, currentName: 'SOCIÉTÉ EXEMPLE', newName: 'NOUVEAU NOM EXEMPLE', nameChecked: 'NO', effectiveDate: '2026-12-01' } },
@@ -59,9 +66,9 @@ export function templateVariants(country: string, type: ChangeType): TemplateVar
     return { label: v.label, acts: actsFor(type, parsed.value as ChangeAnswers, { name: 'SOCIÉTÉ EXEMPLE', legalForm: v.legalForm, country, city: CITY }) };
   });
 }
-/** Empreinte SHA-256 du modèle : version du socle + texte de chaque variante. */
+/** Empreinte SHA-256 du modèle : version du socle + texte de chaque variante + liste de contrôle du juriste. */
 export async function templateFingerprint(country: string, type: ChangeType): Promise<string> {
-  return sha256Hex(new TextEncoder().encode(JSON.stringify({ basis: ACTS_BASIS, country, type, variants: templateVariants(country, type) })));
+  return sha256Hex(new TextEncoder().encode(JSON.stringify({ basis: ACTS_BASIS, country, type, variants: templateVariants(country, type), checklist: checklistFor(country, type) })));
 }
 export type TemplateKey = { country: string; type: ChangeType; label: string };
 /** Modèles à valider pour une liste de pays (États OHADA seulement, types ouverts). */
