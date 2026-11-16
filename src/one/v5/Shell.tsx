@@ -3,7 +3,7 @@ import { loginHref } from '../loginLink';
 // V5 shell (CDC-SANKOFA-ONE-V5-2026): top bar with the official logo and country menu, colours from the country flag,
 // "Vos espaces" side menu, mobile bottom bar. Navigation only — no business rule here.
 import { useEffect, useState, type ReactNode } from 'react';
-import { ArrowUpRight, Bell, Landmark, Diamond, FolderOpen, Handshake, Home, LayoutGrid, LogOut, Menu, MonitorCog, Plus, Settings, Sparkles, UserRound, X } from 'lucide-react';
+import { ArrowUpRight, Bell, Diamond, FolderOpen, Handshake, Home, LayoutGrid, LogOut, Menu, MonitorCog, Plus, Settings, Sparkles, UserRound, X } from 'lucide-react';
 import { FlagImage } from '../FlagImage';
 import logo from '@/assets/sankofa-one-logo-bright.png';
 import { L, setAppLang } from '../appI18n';
