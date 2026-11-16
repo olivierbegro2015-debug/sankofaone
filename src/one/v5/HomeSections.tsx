@@ -1,11 +1,11 @@
 // Accueil public réorganisé (cahier « Réorganisation UX/UI ») : trois parcours, suivi, confiance, disponibilité, partenaires,
-// FAQ et assistance. Textes courts, traduits par L() (homeSections.strings.ts), couleurs du pays via les jetons --c5-*.
+// FAQ et assistance. Textes courts, traduits par L() (homeSectionsTerms.ts), couleurs du pays via les jetons --c5-*.
 import { ArrowRight, BadgeCheck, Bell, FolderOpen, Handshake, HelpCircle, LifeBuoy, Mail, MapPinned, MessageCircle, Phone, ShieldCheck } from 'lucide-react';
 import { L } from '../appI18n';
 import { COMPANY } from '../legal';
 import { COUNTRIES } from '../countries';
 import { serviceLevel, type ServiceTier } from '../serviceLevel';
-import './homeSections.strings';
+import './homeSectionsTerms';
 import './home.css';
 
 /** Les trois parcours de l'accueil, chacun vers l'intention réelle du simulateur (pays dans l'adresse, langue gardée par pays). */
