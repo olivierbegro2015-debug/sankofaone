@@ -5,14 +5,14 @@ import { PenLine } from 'lucide-react';
 import { request } from './api';
 import { L, appLocale } from './appI18n';
 import { startChangePayment } from './payments.functions';
-import { CAPITAL_MODES, CHANGE_LABEL, CHANGE_TYPES, DEPARTURE_LABEL, FIELD_LABEL, ID_TYPES, IN_KIND_AUDITOR_THRESHOLD, MANAGER_MODES, MAX_SUBSCRIBERS, OPEN_TYPES, PREMISES_LABEL, RESERVE_SOURCES, REVOCATION_WARNING, STATUTES_LABEL, answersFor, diagnose, documentsFor, fcfa, quote, summaryLines, type CapitalMode, type ChangeType, type Departure, type IdType, type InStatutes, type ManagerMode, type QuoteLine, type ReserveSource } from './corporateChange';
+import { BUYER_KIND, CAPITAL_MODES, CLAUSE_LABEL, PAYMENT_TERMS, cessionNeedsApproval, CHANGE_LABEL, CHANGE_TYPES, DEPARTURE_LABEL, FIELD_LABEL, ID_TYPES, IN_KIND_AUDITOR_THRESHOLD, MANAGER_MODES, MAX_SUBSCRIBERS, OPEN_TYPES, PREMISES_LABEL, RESERVE_SOURCES, REVOCATION_WARNING, STATUTES_LABEL, answersFor, diagnose, documentsFor, fcfa, quote, summaryLines, type CapitalMode, type ChangeType, type Departure, type IdType, type InStatutes, type ManagerMode, type QuoteLine, type ReserveSource, type BuyerKind, type ClauseAnswer, type PaymentTerms } from './corporateChange';
 import { CountrySearchSelect } from './CountrySearchSelect';
 import './corporate.css';
 
-type Change = { id: string; type: ChangeType; label: string; status: string; statusLabel: string; revision: number; summary: [string, string][]; documentsNeeded: string[]; createdAt: string; quote: { lines: QuoteLine[]; sankofaTotal: number; registryPending: boolean }; registryFeeReference: string | null; paymentStatus: string | null; paid: boolean; payable: boolean; decisionDocumentId: string | null; filingReference: string | null; appliedAt: string | null; closedReason: string | null; actsDocumentIds: string[]; next: string };
+type Change = { id: string; type: ChangeType; label: string; status: string; statusLabel: string; revision: number; summary: [string, string][]; documentsNeeded: string[]; createdAt: string; quote: { lines: QuoteLine[]; sankofaTotal: number; registryPending: boolean }; registryFeeReference: string | null; paymentStatus: string | null; paid: boolean; payable: boolean; decisionDocumentId: string | null; filingReference: string | null; appliedAt: string | null; closedReason: string | null; actsDocumentIds: string[]; requesterRole: 'OWNER' | 'MANDATARY'; mandateChecked: boolean; mandatorName: string | null; templateValidated?: boolean; next: string };
 type Event = { id: string; field: string; before: string | null; after: string; effectiveDate: string; createdAt: string };
 type Doc = { id: string; name: string; createdAt: string };
-type Data = { enabled: boolean; fee: number; items: Change[]; events: Event[]; documents: Doc[] };
+type Data = { enabled: boolean; fee: number; role?: string; registered?: boolean; items: Change[]; events: Event[]; documents: Doc[] };
 
 const money = (n: number | null) => n === null ? L('Connus avec l’ordre de recette du tribunal') : `${n.toLocaleString('fr-FR')} FCFA`;
 const day = (d: string) => new Date(d).toLocaleDateString(appLocale());
@@ -35,6 +35,11 @@ export function CorporateChanges({ business, isAdmin }: { business: { id: string
   const [pick, setPick] = useState<Record<string, string>>({});
   const pay = useServerFn(startChangePayment);
   const owner = business.role === 'OWNER';
+  // Clients autorisés : le dirigeant, ou un membre qui agit sur procuration ou mandat officiel (vérifié par l'équipe).
+  const mandatary = !owner && business.role === 'ASSISTANT';
+  const canRequest = owner || mandatary;
+  const [mandate, setMandate] = useState<{ documentId: string; mandatorName: string; confirmed: boolean }>({ documentId: '', mandatorName: '', confirmed: false });
+  const mandateReady = !mandatary || (Boolean(mandate.documentId) && mandate.mandatorName.trim().length >= 3 && mandate.confirmed);
   const load = useCallback(() => request<Data>(`/v2/businesses/${business.id}/changes`, { fresh: true }).then(r => { setData(r); setError(''); }).catch(e => setError((e as Error).message)), [business.id]);
   useEffect(() => { void load(); }, [load]);
   const today = new Date().toISOString().slice(0, 10);
@@ -54,7 +59,7 @@ export function CorporateChanges({ business, isAdmin }: { business: { id: string
   const open = data.items.find(i => i.type === type && !['APPLIED', 'CANCELLED', 'REJECTED'].includes(i.status));
   const send = async () => {
     setBusy(true); setError('');
-    try { await request(`/v2/businesses/${business.id}/changes`, { method: 'POST', body: JSON.stringify({ type, answers: a, consent, clientRequestId: requestId }) }); setStep(-1); setA({}); setConsent(false); setRequestId(crypto.randomUUID()); await load(); }
+    try { await request(`/v2/businesses/${business.id}/changes`, { method: 'POST', body: JSON.stringify({ type, answers: a, consent, clientRequestId: requestId, ...(mandatary ? { mandate } : {}) }) }); setStep(-1); setA({}); setConsent(false); setRequestId(crypto.randomUUID()); await load(); }
     catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   };
   const act = async (c: Change, path: string, body: Record<string, unknown> = {}) => {
@@ -84,8 +89,9 @@ export function CorporateChanges({ business, isAdmin }: { business: { id: string
       {c.registryFeeReference && <p className="c5-note">{L('Ordre de recette')} : {c.registryFeeReference}</p>}
       {c.actsDocumentIds.length > 0 && <p className="c5-note">{L('Tes actes en projet (PDF et Word)')} : {data.documents.filter(d => c.actsDocumentIds.includes(d.id) && d.name.endsWith('.pdf')).map(d => d.name.replace(/\.pdf$/, '')).join(' · ') || L('dans tes documents, rubrique Modifications')}</p>}
       <p className="cc-next">{L(c.next)}</p>
-      {owner && <div className="c5-actions">
-        {c.payable && <button className="c5-btn small" disabled={busy} onClick={() => void payNow(c)}>{L('Payer')} {c.quote.sankofaTotal.toLocaleString('fr-FR')} FCFA</button>}
+      {(owner || (mandatary && c.requesterRole === 'MANDATARY' && c.mandateChecked)) && <div className="c5-actions">
+        {c.requesterRole === 'MANDATARY' && <span className="c5-note">{L('Demande sur mandat de')} {c.mandatorName} · {L(c.mandateChecked ? 'mandat vérifié' : 'mandat en cours de vérification')}</span>}
+        {owner && c.payable && <button className="c5-btn small" disabled={busy} onClick={() => void payNow(c)}>{L('Payer')} {c.quote.sankofaTotal.toLocaleString('fr-FR')} FCFA</button>}
         {c.paymentStatus === 'PENDING' && <span className="c5-note">{L('Paiement en attente de confirmation.')}</span>}
         {c.status === 'QUOTED' && c.paid && !c.actsDocumentIds.length && <button className="c5-btn small" disabled={busy} onClick={() => void act(c, 'acts')}>{L('Préparer mes actes')}</button>}
         {['QUOTED', 'ACTS_DRAFTED'].includes(c.status) && <>
@@ -96,15 +102,27 @@ export function CorporateChanges({ business, isAdmin }: { business: { id: string
       </div>}
     </article>)}
 
-    {owner && step === -1 && <div className="c5-actions"><button className="c5-btn" onClick={() => setStep(0)}>{L('Je modifie mon entreprise')} →</button></div>}
+    {canRequest && step === -1 && (data.registered === false
+      ? <p className="cc-next">{L('Pour modifier ton entreprise, elle doit d’abord être immatriculée dans Sankofa : mets ton extrait RCCM dans tes documents pour qu’il soit contrôlé.')}</p>
+      : <div className="c5-actions"><button className="c5-btn" onClick={() => setStep(0)}>{L('Je modifie mon entreprise')} →</button></div>)}
 
-    {owner && step === 0 && <div className="cc-step">
+    {canRequest && step === 0 && <div className="cc-step">
       <p className="cc-step-n">{L('Étape')} 1 / {total}</p>
       <div className="cc-choices">{CHANGE_TYPES.map(t => { const ready = OPEN_TYPES.includes(t); return <button key={t} type="button" className={`cc-choice${type === t ? ' on' : ''}`} disabled={!ready} aria-pressed={type === t} onClick={() => { if (t !== type) { setType(t); setA({}); } }}>{L(CHANGE_LABEL[t])}{!ready && <small>{L('Bientôt')}</small>}</button>; })}</div>
       {type === 'SIEGE' && <>
         <p>{L('Le nouveau siège reste-t-il en Côte d’Ivoire ?')}</p>
         <div className="cc-choices">{choice('sameCountry', true, 'Oui')}{choice('sameCountry', false, 'Non')}</div>
         {a['sameCountry'] !== undefined && !diag.ok && <p className="one-r-error" role="alert">{L(diag.reason)}</p>}
+      </>}
+      {mandatary && <div className="cc-sub">
+        <p><b>{L('Tu agis pour le dirigeant')}</b></p>
+        <select aria-label={L('Procuration ou mandat officiel')} value={mandate.documentId} onChange={e => setMandate(m => ({ ...m, documentId: e.target.value }))}><option value="">{L('Choisis la procuration ou le mandat dans tes documents')}</option>{data.documents.map(d => <option key={d.id} value={d.id}>{d.name} · {day(d.createdAt)}</option>)}</select>
+        <label className="cc-field">{L('Nom du dirigeant qui t’a donné mandat')}<input value={mandate.mandatorName} onChange={e => setMandate(m => ({ ...m, mandatorName: e.target.value }))} /></label>
+        <label className="cc-consent"><input type="checkbox" checked={mandate.confirmed} onChange={e => setMandate(m => ({ ...m, confirmed: e.target.checked }))} /> {L('J’agis sur procuration ou mandat officiel du dirigeant. L’équipe le vérifie avant le devis.')}</label>
+      </div>}
+      {type === 'CESSION' && <>
+        <p>{L('À qui les parts sont-elles vendues ?')}</p>
+        <div className="cc-choices">{(Object.keys(BUYER_KIND) as BuyerKind[]).map(k => choice('buyerKind', k, BUYER_KIND[k]))}</div>
       </>}
       {type === 'CAPITAL' && <>
         <p>{L('Qu’est-ce qui est apporté ?')}</p>
@@ -115,13 +133,20 @@ export function CorporateChanges({ business, isAdmin }: { business: { id: string
         <div className="cc-choices">{(Object.keys(MANAGER_MODES) as ManagerMode[]).map(k => choice('mode', k, MANAGER_MODES[k]))}</div>
       </>}
       {open && <p className="one-r-error" role="alert">{L('Une demande de ce type est déjà en cours.')}</p>}
-      <div className="c5-actions"><button className="c5-btn secondary" onClick={() => setStep(-1)}>{L('Retour')}</button><button className="c5-btn" disabled={!diag.ok || Boolean(open) || (type !== 'SIEGE' && !a['mode'])} onClick={() => setStep(1)}>{L('Continuer')} →</button></div>
+      <div className="c5-actions"><button className="c5-btn secondary" onClick={() => setStep(-1)}>{L('Retour')}</button><button className="c5-btn" disabled={!diag.ok || Boolean(open) || !mandateReady || (type === 'CESSION' ? !a['buyerKind'] : type !== 'SIEGE' && !a['mode'])} onClick={() => setStep(1)}>{L('Continuer')} →</button></div>
     </div>}
 
-    {owner && step === 1 && <div className="cc-step">
+    {canRequest && step === 1 && <div className="cc-step">
       <p className="cc-step-n">{L('Étape')} 2 / {total}</p>
       {field('rccm', 'Numéro RCCM', { placeholder: 'CI-ABJ-2024-B-12345', autoComplete: 'off' })}
       {type === 'SIEGE' && field('currentAddress', 'Adresse actuelle du siège')}
+      {type === 'CESSION' && <>
+        {field('totalParts', 'Nombre total de parts de l’entreprise', { inputMode: 'numeric', autoComplete: 'off' })}
+        {field('nominal', 'Valeur d’une part (FCFA)', { inputMode: 'numeric', autoComplete: 'off' })}
+        <p>{L('Tes statuts ont-ils des règles pour vendre des parts ?')}</p>
+        <div className="cc-choices">{(Object.keys(CLAUSE_LABEL) as ClauseAnswer[]).map(k => choice('statutesClause', k, CLAUSE_LABEL[k]))}</div>
+        {capError(1, ['rccm', 'totalParts', 'nominal', 'statutesClause'])}
+      </>}
       {type === 'CAPITAL' && <>
         {field('currentCapital', 'Capital actuel (FCFA, comme dans tes statuts)', { inputMode: 'numeric', autoComplete: 'off' })}
         {field('currentParts', 'Nombre de parts actuel', { inputMode: 'numeric', autoComplete: 'off' })}
@@ -134,10 +159,10 @@ export function CorporateChanges({ business, isAdmin }: { business: { id: string
         <div className="cc-choices">{(Object.keys(DEPARTURE_LABEL) as Departure[]).map(k => choice('departure', k, DEPARTURE_LABEL[k]))}</div>
         {a['departure'] === 'REVOCATION' && <p className="cc-next" role="note">{L(REVOCATION_WARNING)}</p>}
       </>}
-      {nav(1, type === 'CAPITAL' ? filled(['rccm', 'currentCapital', 'currentParts']) && capReady(1) : filled(type === 'SIEGE' ? ['rccm', 'currentAddress'] : a['mode'] === 'REPLACE' ? ['rccm', 'outgoingName', 'departure'] : ['rccm']))}
+      {nav(1, type === 'CESSION' ? filled(['rccm', 'totalParts', 'nominal', 'statutesClause']) && capReady(1) : type === 'CAPITAL' ? filled(['rccm', 'currentCapital', 'currentParts']) && capReady(1) : filled(type === 'SIEGE' ? ['rccm', 'currentAddress'] : a['mode'] === 'REPLACE' ? ['rccm', 'outgoingName', 'departure'] : ['rccm']))}
     </div>}
 
-    {owner && type === 'SIEGE' && step === 2 && <div className="cc-step">
+    {canRequest && type === 'SIEGE' && step === 2 && <div className="cc-step">
       <p className="cc-step-n">{L('Étape')} 3 / {total}</p>
       {field('newAddress', 'Nouvelle adresse (quartier, rue, lot)')}
       {field('newCity', 'Nouvelle ville')}
@@ -148,7 +173,28 @@ export function CorporateChanges({ business, isAdmin }: { business: { id: string
       {nav(2, !('error' in check))}
     </div>}
 
-    {owner && type === 'CAPITAL' && step === 2 && <div className="cc-step">
+    {canRequest && type === 'CESSION' && step === 2 && <div className="cc-step">
+      <p className="cc-step-n">{L('Étape')} 3 / {total}</p>
+      {field('sellerName', 'Vendeur : prénom et nom (ou nom de la société)', { autoComplete: 'off' })}
+      {field('sellerParts', 'Parts du vendeur aujourd’hui', { inputMode: 'numeric', autoComplete: 'off' })}
+      {field('buyerName', 'Acheteur : prénom et nom (ou nom de la société)', { autoComplete: 'off' })}
+      {a['buyerKind'] === 'ASSOCIATE' && field('buyerParts', 'Parts de l’acheteur aujourd’hui', { inputMode: 'numeric', autoComplete: 'off' })}
+      {capError(2, a['buyerKind'] === 'ASSOCIATE' ? ['sellerName', 'sellerParts', 'buyerName', 'buyerParts'] : ['sellerName', 'sellerParts', 'buyerName'])}
+      {nav(2, filled(a['buyerKind'] === 'ASSOCIATE' ? ['sellerName', 'sellerParts', 'buyerName', 'buyerParts'] : ['sellerName', 'sellerParts', 'buyerName']) && capReady(2))}
+    </div>}
+
+    {canRequest && type === 'CESSION' && step === 3 && <div className="cc-step">
+      <p className="cc-step-n">{L('Étape')} 4 / {total}</p>
+      {field('partsSold', 'Nombre de parts vendues', { inputMode: 'numeric', autoComplete: 'off' })}
+      {field('price', 'Prix de vente (FCFA)', { inputMode: 'numeric', autoComplete: 'off' })}
+      <div className="cc-choices">{(Object.keys(PAYMENT_TERMS) as PaymentTerms[]).map(k => choice('paymentTerms', k, PAYMENT_TERMS[k]))}</div>
+      {field('effectiveDate', 'Date de la vente', { type: 'date' })}
+      {cessionNeedsApproval({ buyerKind: a['buyerKind'] as BuyerKind }, business.legalForm) && <p className="cc-next" role="note">{L('Acheteur extérieur : les autres associés doivent être d’accord (trois quarts des parts, sans compter celles du vendeur), sauf autres règles dans tes statuts.')}</p>}
+      {capError(3, ['partsSold', 'price', 'paymentTerms', 'effectiveDate'])}
+      {nav(3, capReady(3))}
+    </div>}
+
+    {canRequest && type === 'CAPITAL' && step === 2 && <div className="cc-step">
       <p className="cc-step-n">{L('Étape')} 3 / {total}</p>
       {field('amount', 'Montant de l’augmentation (FCFA)', { inputMode: 'numeric', autoComplete: 'off' })}
       {num('amount') > 0 && <p className="c5-note">{L('Nouveau capital')} : {fcfa(num('currentCapital') + num('amount'))}{a['mode'] !== 'RESERVES' && nominal > 0 && Number.isInteger(num('amount') / nominal) ? ` · ${num('amount') / nominal} ${L('parts nouvelles')}` : ''}</p>}
@@ -157,7 +203,7 @@ export function CorporateChanges({ business, isAdmin }: { business: { id: string
       {nav(2, filled(['amount', 'effectiveDate']) && capReady(2))}
     </div>}
 
-    {owner && type === 'CAPITAL' && step === 3 && <div className="cc-step">
+    {canRequest && type === 'CAPITAL' && step === 3 && <div className="cc-step">
       <p className="cc-step-n">{L('Étape')} 4 / {total}</p>
       {a['mode'] === 'RESERVES' ? <>
         <p>{L('D’où vient l’argent ?')}</p>
@@ -183,7 +229,7 @@ export function CorporateChanges({ business, isAdmin }: { business: { id: string
       {nav(3, capReady(3))}
     </div>}
 
-    {owner && type === 'GERANT' && step === 2 && <div className="cc-step">
+    {canRequest && type === 'GERANT' && step === 2 && <div className="cc-step">
       <p className="cc-step-n">{L('Étape')} 3 / {total}</p>
       <p><b>{L('Le nouveau gérant')}</b></p>
       {field('firstName', 'Prénom', { autoComplete: 'off' })}
@@ -194,7 +240,7 @@ export function CorporateChanges({ business, isAdmin }: { business: { id: string
       {nav(2, filled(['firstName', 'lastName', 'birthDate', 'birthPlace', 'nationality']))}
     </div>}
 
-    {owner && type === 'GERANT' && step === 3 && <div className="cc-step">
+    {canRequest && type === 'GERANT' && step === 3 && <div className="cc-step">
       <p className="cc-step-n">{L('Étape')} 4 / {total}</p>
       {field('address', 'Adresse du nouveau gérant (ville, quartier)')}
       <p>{L('Sa pièce d’identité')}</p>
@@ -209,13 +255,13 @@ export function CorporateChanges({ business, isAdmin }: { business: { id: string
       {nav(3, !('error' in check))}
     </div>}
 
-    {owner && step === total - 1 && 'value' in check && <div className="cc-step">
+    {canRequest && step === total - 1 && 'value' in check && <div className="cc-step">
       <p className="cc-step-n">{L('Étape')} {total} / {total}</p>
       <div className="c5-row"><span>{L('Entreprise')}<small>{business.name}</small></span></div>
       {summaryLines(type, check.value, true).map(([k, v]) => <div key={k} className="c5-row"><span>{L(k)}<small>{shown(v)}</small></span></div>)}
       <QuoteLines lines={quote({ sankofaFee: data.fee, registryFee: null }).lines} />
-      <p className="c5-note">{L('Pièces pour le dépôt')} : {documentsFor(type, check.value).map(d => L(d)).join(' · ')}</p>
-      <label className="cc-consent"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} /> {L('Je suis le gérant et je confie à Sankofa la préparation et le suivi de cette modification.')}</label>
+      <p className="c5-note">{L('Pièces pour le dépôt')} : {documentsFor(type, check.value, business.legalForm).map(d => L(d)).join(' · ')}</p>
+      <label className="cc-consent"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} /> {L(mandatary ? 'J’agis sur mandat du dirigeant et je confie à Sankofa la préparation et le suivi de cette modification.' : 'Je suis le gérant et je confie à Sankofa la préparation et le suivi de cette modification.')}</label>
       <div className="c5-actions"><button className="c5-btn secondary" onClick={() => setStep(total - 2)}>{L('Retour')}</button><button className="c5-btn" disabled={busy || !consent} onClick={() => void send()}>{L('Envoyer ma demande')}</button></div>
     </div>}
 
