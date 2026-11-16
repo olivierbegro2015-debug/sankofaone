@@ -16,6 +16,11 @@ export const SWITCHES = {
     off: 'Coupé : aucun acte ne s’appuie encore sur les règles versionnées (elles peuvent être écrites et relues).',
     default: false,
   },
+  corporate_changes: {
+    label: 'Modifications d’entreprise en ligne (transfert de siège, Côte d’Ivoire)',
+    off: 'Coupé : les dirigeants ne peuvent pas encore envoyer de demande ; seuls les administrateurs voient l’écran.',
+    default: false,
+  },
 } as const satisfies Record<string, { label: string; off: string; default: boolean }>;
 export type SwitchKey = keyof typeof SWITCHES;
 export const isSwitchKey = (k: unknown): k is SwitchKey => typeof k === 'string' && Object.prototype.hasOwnProperty.call(SWITCHES, k);
