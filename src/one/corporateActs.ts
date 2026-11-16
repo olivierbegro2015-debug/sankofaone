@@ -261,7 +261,7 @@ function nameActs(n: NameAnswers, company: ActCompany): ActDoc[] {
     { key: 'decision', heading: pvHeading(single, 'changement de dénomination sociale'), title: header(company, n.rccm), refs: refsOf(rule.refs), signers: pvSigners(single),
       sections: [
         presence(single),
-        ['Première résolution — nouvelle dénomination', `À compter du ${date(n.effectiveDate)}, la société, actuellement dénommée « ${n.currentName} », prend la dénomination « ${n.newName} »${n.acronym ? `, avec pour sigle « ${n.acronym} »` : ''}. La dénomination se modifie dans les conditions prévues pour la modification des statuts (${AU} art. 18). ${n.nameChecked === 'YES' ? 'Il a été vérifié' : 'Il sera vérifié avant le dépôt'} qu’aucune société déjà immatriculée au Registre du commerce et du crédit mobilier ne porte cette dénomination (${AU} art. 16).\n${vote(single, 'statutes')}`],
+        ['Première résolution — nouvelle dénomination', `À compter du ${date(n.effectiveDate)}, la société, actuellement dénommée « ${n.currentName} », prend la dénomination « ${n.newName} »${n.acronym ? `, avec pour sigle « ${n.acronym} »` : ''}. La dénomination se modifie dans les conditions prévues pour la modification des statuts (${AU} art. 18). ${n.nameChecked === 'YES' ? 'Il a été vérifié' : 'Il sera vérifié avant le dépôt'} que cette dénomination respecte les articles 14 à 18 et qu’aucune société déjà immatriculée au Registre du commerce et du crédit mobilier ne porte cette dénomination (${AU} art. 16).\n${vote(single, 'statutes')}`],
         ['Deuxième résolution — modification des statuts', `En conséquence, l’article des statuts relatif à la dénomination est rédigé comme indiqué dans le document « Statuts — article Dénomination » joint. Les autres articles sont inchangés ; la personne morale, son numéro RCCM, son capital et ses engagements restent les mêmes.\n${vote(single, 'statutes')}`],
         ['Troisième résolution — documents de la société', `À compter du ${date(n.effectiveDate)}, la nouvelle dénomination figure sur tous les actes et documents de la société destinés aux tiers (lettres, factures, annonces, publications), précédée ou suivie de la forme sociale, du montant du capital, de l’adresse du siège et du numéro RCCM (${AU} art. 17). Le gérant fait mettre à jour les comptes bancaires, les dossiers fiscaux et sociaux et les contrats en cours.`],
         ['Quatrième résolution — pouvoirs', powers[1]],
@@ -274,7 +274,7 @@ function nameActs(n: NameAnswers, company: ActCompany): ActDoc[] {
       ] },
     { key: 'notice', heading: `Lettre d’information — nouvelle dénomination de ${n.currentName}`, title: header({ ...company, name: n.newName }, n.rccm), refs: refsOf(['art. 17']), signers: ['Le gérant'],
       sections: [
-        ['Objet', `Nous vous informons qu’à compter du ${date(n.effectiveDate)}, la société « ${n.currentName} » s’appelle « ${next} ». Seul le nom change : le numéro RCCM, le siège, le capital, les contrats en cours et nos coordonnées bancaires restent les mêmes, sauf avis contraire écrit de notre part.`],
+        ['Objet', `Nous vous informons qu’à compter du ${date(n.effectiveDate)}, la société « ${n.currentName} » s’appelle « ${next} ». La société poursuit son activité sous sa nouvelle dénomination et son numéro RCCM ne change pas. Siège : ____________ ; capital : ____________ ; coordonnées bancaires : ____________. Merci de mettre à jour vos dossiers ; le justificatif de l’inscription modificative au RCCM est joint.`],
         ['Destinataires', 'Banque, clients, fournisseurs, bailleur, administrations et organismes sociaux : ______________________. À envoyer une fois l’inscription modificative faite au RCCM.'],
       ] },
   ];
@@ -285,12 +285,12 @@ function activityActs(v: ActivityAnswers, company: ActCompany): ActDoc[] {
   const single = company.legalForm === 'SARLU';
   const after = activityAfter(v);
   const regulated = v.regulated === 'NO' ? ''
-    : ` ${v.regulated === 'YES' ? 'Cette activité est réglementée' : 'Si cette activité est réglementée'} : la société ne l’exerce qu’après avoir obtenu l’autorisation ou l’agrément exigé et respecte ses règles particulières (${AU} art. 21) ; l’autorisation est jointe à la demande d’inscription modificative au RCCM (AUDCG art. 47, 5°, et 52).`;
+    : ` ${v.regulated === 'YES' ? 'Cette activité est réglementée' : 'Si cette activité est réglementée'} : la société se conforme aux règles particulières auxquelles elle est soumise (${AU} art. 21) et ne la commence qu’après avoir rempli les conditions préalables exigées. Texte applicable : ____________ ; autorisation ou agrément exigé : ____________ ; autorité compétente : ____________ ; référence et date : ____________. L’autorisation est jointe à la demande d’inscription modificative au RCCM (AUDCG art. 47, 5°, et 52).`;
   return [
     { key: 'decision', heading: pvHeading(single, v.mode === 'ADD' ? 'extension de l’objet social' : 'modification de l’objet social'), title: header(company, v.rccm), refs: refsOf(rule.refs), signers: pvSigners(single),
       sections: [
         presence(single),
-        ['Première résolution — objet social', `${v.mode === 'ADD' ? `L’objet social, actuellement « ${v.currentActivity} », est étendu à l’activité suivante : « ${v.newActivity} »` : `L’objet social, actuellement « ${v.currentActivity} », est remplacé par : « ${v.newActivity} »`}, à compter du ${date(v.effectiveDate)}. L’objet se modifie dans les conditions prévues pour la modification des statuts (${AU} art. 22). Les associés déclarent que cette activité est licite (${AU} art. 20).${regulated}\n${vote(single, 'statutes')}`],
+        ['Première résolution — objet social', `${v.mode === 'ADD' ? `L’objet social, actuellement « ${v.currentActivity} », est étendu à l’activité suivante : « ${v.newActivity} »` : `L’objet social, actuellement « ${v.currentActivity} », est remplacé par : « ${v.newActivity} »`}, à compter du ${date(v.effectiveDate)}. L’objet se modifie dans les conditions prévues pour la modification des statuts (${AU} art. 22). ${single ? 'L’associé unique déclare' : 'Les associés déclarent'} que cette activité est licite (${AU} art. 20).${regulated}\n${vote(single, 'statutes')}`],
         ['Deuxième résolution — modification des statuts', `En conséquence, l’article des statuts relatif à l’objet social est rédigé comme indiqué dans le document « Statuts — article Objet » joint.\n${vote(single, 'statutes')}`],
         ['Troisième résolution — pouvoirs', powers[1]],
       ] },
