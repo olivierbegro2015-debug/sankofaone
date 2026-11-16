@@ -1,7 +1,7 @@
 // Lot C1 : augmentation de capital (20 000 FCFA + frais du tribunal) et actes automatiques conformes à l'AUSCGIE révisé.
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { MODIFICATION_FEE, answersFor, appliedNotice, capitalAnswers, capitalDocuments, capitalEvents, capitalFigures, diagnose, fcfa, managerAnswers, nextStep, partRanges, quote, seatAnswers, type CapitalAnswers } from '@/one/corporateChange';
+import { MODIFICATION_FEE, answersFor, appliedNotice, capitalAnswers, capitalDocuments, capitalEvents, capitalFigures, diagnose, fcfa, managerAnswers, nextStep, partRanges, quote, seatAnswers } from '@/one/corporateChange';
 import { ACTS_BASIS, actsFor, decisionRule } from '@/one/corporateActs';
 
 const today = '2026-11-16';
@@ -145,4 +145,3 @@ describe('Actes : seulement après paiement confirmé', () => {
   it('answersFor connaît le capital', () => { expect('value' in answersFor('CAPITAL', cash, today)).toBe(true); });
 });
 
-export type _Check = CapitalAnswers;
