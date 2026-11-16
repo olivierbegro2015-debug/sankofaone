@@ -11,7 +11,8 @@
 - [x] Lot B : règles versionnées (pays, forme, source, date d'effet, statuts, deux personnes, cas témoins, retour arrière)
 - [x] Lot B : désignation du second relecteur et accès limité à « Relecture » (outil prêt)
 - [ ] Second relecteur : nom et e-mail de la personne — attend Olivier (il la désigne lui-même dans le back-office)
-- [ ] Carnet ouvert sans abonnement ou réservé à Gérer — attend Olivier
+- [x] Carnet réservé aux abonnés Gérer (choix d'Olivier, 16 nov. 0 h) — appliqué au Lot D
+- [ ] Lot C1 : modifications d'entreprise (accordé le 16 nov. 0 h), premier type : transfert de siège CI SARL
 - [ ] C1, C2, E, D — chacun attend l'accord d'Olivier (Lot B accordé le 15 nov. 23 h 43)
 - [ ] Publication — attend l'accord écrit d'Olivier
 
