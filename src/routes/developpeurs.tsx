@@ -1,3 +1,4 @@
+import { useLangRefresh } from '@/one/useUiLang';
 import '@/one/apiTerms';
 import { createFileRoute } from '@tanstack/react-router';
 import { L } from '@/one/appI18n';
@@ -26,6 +27,7 @@ const expected = 'v1=' + crypto.createHmac('sha256', secret)
 // et refuser un horodatage de plus de 5 minutes.`;
 
 function DevelopersPage() {
+  useLangRefresh();
   return <PublicShell active="partners">
     <C5Head eyebrow={L('Développeurs')} title={L('Relie ton application à Sankofa One')} sub={<>{L('Version')} {API_VERSION} · {L('une seule API pour le web, le mobile, WhatsApp et les partenaires.')}</>} />
     <section className="c5-panel">

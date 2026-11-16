@@ -1,3 +1,4 @@
+import { useLangRefresh } from '@/one/useUiLang';
 import { PasswordInput } from '@/one/PasswordInput';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
@@ -19,6 +20,7 @@ export const Route = createFileRoute('/reset-password')({
 });
 
 function ResetPassword() {
+  useLangRefresh();
   const navigate = useNavigate();
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');

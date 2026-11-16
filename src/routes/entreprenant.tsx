@@ -1,3 +1,4 @@
+import { useLangRefresh } from '@/one/useUiLang';
 import '@/one/apiTerms';
 import '@/one/entreprenantTerms';
 import { createFileRoute } from '@tanstack/react-router';
@@ -24,6 +25,7 @@ export const Route = createFileRoute('/entreprenant')({
 });
 
 function EntreprenantPage() {
+  useLangRefresh();
   const publicCountry = usePublicCountry();
   const [country, setCountry] = useState<string | null>(null);
   useEffect(() => {

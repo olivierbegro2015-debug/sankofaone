@@ -1,3 +1,4 @@
+import { useLangRefresh } from '@/one/useUiLang';
 import { useEffect, useState } from 'react';
 import { createFileRoute } from '@tanstack/react-router';
 import { Inbox, ShieldCheck } from 'lucide-react';
@@ -29,6 +30,7 @@ export const Route = createFileRoute('/reprise/$token')({
 const familyLabel = (f: string) => API_FAMILIES.find(([id]) => id === f)?.[1] ?? f;
 
 function Reprise() {
+  useLangRefresh();
   const r = Route.useLoaderData();
   const { token } = Route.useParams();
   const [signedIn, setSignedIn] = useState<boolean | null>(null);

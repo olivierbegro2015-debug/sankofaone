@@ -1,3 +1,4 @@
+import { useLangRefresh } from '@/one/useUiLang';
 import { createFileRoute } from '@tanstack/react-router';
 import { loginHref } from '@/one/loginLink';
 import { useEffect, useState } from 'react';
@@ -78,6 +79,7 @@ type TestRun = { saved: false; contract: { title: string; lang: string; basis: s
 type Application = (PartnerDraft & { message: string | null; status: 'PENDING' | 'APPROVED' | 'REJECTED'; reviewNote: string | null }) | null;
 
 function Partners() {
+  useLangRefresh();
   const country = usePublicCountry();
   const signedIn = useSignedIn();
   const [app, setApp] = useState<Application | undefined>(undefined);

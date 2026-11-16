@@ -1,3 +1,4 @@
+import { useLangRefresh } from '@/one/useUiLang';
 import { createFileRoute } from '@tanstack/react-router';
 import { useState } from 'react';
 import { BadgeCheck, Download, ShieldAlert, ShieldCheck } from 'lucide-react';
@@ -25,6 +26,7 @@ export const Route = createFileRoute('/passeport/$token')({
 });
 
 function Passport() {
+  useLangRefresh();
   const r = Route.useLoaderData();
   const date = (x: string) => new Date(x.length === 10 ? `${x}T00:00:00Z` : x).toLocaleDateString(appLocale(), { dateStyle: 'long', timeZone: 'UTC' });
   if (!r.ok || r.state !== 'ACTIVE') return <PublicShell>

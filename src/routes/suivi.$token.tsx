@@ -1,3 +1,4 @@
+import { useLangRefresh } from '@/one/useUiLang';
 import { createFileRoute } from '@tanstack/react-router';
 import { C5Head } from '@/one/v5/Shell';
 import { PublicShell } from '@/one/v5/PublicShell';
@@ -17,6 +18,7 @@ export const Route = createFileRoute('/suivi/$token')({
 });
 
 function Suivi() {
+  useLangRefresh();
   const r = Route.useLoaderData();
   const d = (x: string) => new Date(x).toLocaleDateString('fr-FR', { dateStyle: 'long' });
   return <PublicShell>

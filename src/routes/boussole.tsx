@@ -1,3 +1,4 @@
+import { useLangRefresh } from '@/one/useUiLang';
 import { createFileRoute } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, BookOpen, Check, Compass, Copy, RotateCcw, UserRound } from 'lucide-react';
@@ -46,6 +47,7 @@ const ACTION: Record<Orientation['target'], string> = {
 };
 
 function BoussolePage() {
+  useLangRefresh();
   const country = usePublicCountry();
   const signedIn = useSignedIn();
   const [answers, setAnswers] = useState<BoussoleAnswers>({});
