@@ -1,3 +1,4 @@
+import { useLangRefresh } from '@/one/useUiLang';
 import { useState } from 'react';
 import { createFileRoute } from '@tanstack/react-router';
 import { BadgeCheck, FileSearch, ShieldAlert, ShieldCheck } from 'lucide-react';
@@ -22,6 +23,7 @@ export const Route = createFileRoute('/verifier/$token')({
 });
 
 function Verify() {
+  useLangRefresh();
   const r = Route.useLoaderData();
   const { token } = Route.useParams();
   const [match, setMatch] = useState<FileMatch | null>(null);

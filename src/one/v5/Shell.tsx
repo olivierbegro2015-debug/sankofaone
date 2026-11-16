@@ -123,7 +123,6 @@ export function C5Shell({ active, country, onNav, lang, setLang, children, staff
     { id: 'djeli', label: djeliName, icon: Sparkles },
     { id: 'dossiers', label: L('Mes dossiers'), icon: FolderOpen },
   ];
-  if (staff) items.push({ id: 'backoffice', label: L('Back-office'), icon: MonitorCog });
   // V3.1 mobile bar: Accueil, Dossiers, « + » Créer au centre, assistant, profil.
   const bottom: { id: C5Nav; label: string; icon: typeof Home; plus?: boolean }[] = [
     { id: 'home', label: L('Accueil'), icon: Home },
@@ -165,6 +164,8 @@ export function C5Shell({ active, country, onNav, lang, setLang, children, staff
           : <a key={n.id} href={n.href} className={`c5-link ${active === n.id ? 'active' : ''}`} aria-current={active === n.id ? 'page' : undefined}><n.icon size={17} />{L(n.label)}</a>)}
         <div className="c5-side-bottom">
           <button className={`c5-link ${active === 'settings' ? 'active' : ''}`} onClick={() => go('settings')}><Settings size={17} />{L('Aide / paramètres')}</button>
+          {/* Admins and super admins: the back-office comes right after « Aide / paramètres ». */}
+          {staff && <button className={`c5-link ${active === 'backoffice' ? 'active' : ''}`} aria-current={active === 'backoffice' ? 'page' : undefined} onClick={() => go('backoffice')}><MonitorCog size={17} />{L('Back-office')}</button>}
         </div>
         </>}
       </aside>

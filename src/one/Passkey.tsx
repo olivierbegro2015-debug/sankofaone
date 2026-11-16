@@ -5,10 +5,11 @@ import { Fingerprint, ShieldCheck, Trash2 } from 'lucide-react';
 import { browserSupportsWebAuthn, startAuthentication, startRegistration } from '@simplewebauthn/browser';
 import { supabase } from '@/integrations/supabase/client';
 import { L, appLocale } from './appI18n';
+import { userErrorText } from './userError';
 import { passkeyClaimSession, passkeyLoginOptions, passkeyLoginVerify, passkeyRegisterOptions, passkeyRegisterVerify, passkeyRevoke, passkeyStatus } from './passkey.functions';
 
 const cancelled = (e: unknown) => e instanceof Error && (e.name === 'NotAllowedError' || e.name === 'AbortError');
-const message = (e: unknown, fallback: string) => (e instanceof Error && e.message && e.message.length < 200 && !cancelled(e) ? e.message : L(fallback));
+const message = (e: unknown, fallback: string) => (cancelled(e) || (e instanceof Error && e.message.length >= 200) ? L(fallback) : userErrorText(e, L(fallback)));
 
 function useSupported() {
   const [ok, setOk] = useState(false);

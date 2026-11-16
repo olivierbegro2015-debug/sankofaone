@@ -1,3 +1,4 @@
+import { useLangRefresh } from '@/one/useUiLang';
 import { useState } from 'react';
 import { createFileRoute } from '@tanstack/react-router';
 import { Download, ShieldCheck } from 'lucide-react';
@@ -20,6 +21,7 @@ export const Route = createFileRoute('/partage/$token')({
 const STATE: Record<string, string> = { EXPIRED: 'Ce lien a expiré.', REVOKED: 'Ce lien a été révoqué par l’entreprise.', EXHAUSTED: 'Le nombre maximal de téléchargements est atteint.' };
 
 function Shared() {
+  useLangRefresh();
   const r = Route.useLoaderData(); const { token } = Route.useParams();
   const [busy, setBusy] = useState(false); const [msg, setMsg] = useState(''); const [err, setErr] = useState('');
   if (!r.ok) return <PublicShell><C5Head eyebrow="Sankofa One" title="Document partagé" /><section className="c5-panel pg-narrow"><p role="alert" className="pg-error">Ce lien de partage n’est pas valide.</p></section></PublicShell>;

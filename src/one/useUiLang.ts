@@ -70,3 +70,16 @@ export function useUiLang(forced?: UiLang, country?: string) {
   };
   return { lang, setLang, t: DICTS[lang] };
 }
+
+/**
+ * Pages that render their texts outside the shell (inside <PublicShell>) call this so their own L() texts follow a language
+ * change made in the shell's selector: the page re-renders with the new language, without losing what was typed.
+ */
+export function useLangRefresh(): void {
+  const [, bump] = useState(0);
+  useEffect(() => {
+    const on = () => bump(n => n + 1);
+    addEventListener('sankofa-lang-change', on);
+    return () => removeEventListener('sankofa-lang-change', on);
+  }, []);
+}

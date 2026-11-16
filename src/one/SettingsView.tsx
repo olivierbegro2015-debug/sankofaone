@@ -19,6 +19,8 @@ import { OfflineCenter } from './OfflineCenter';
 import { DataSaverToggle } from './DataSaverToggle';
 import { Pager, usePaged } from './Pager';
 import { CountrySearchSelect } from './CountrySearchSelect';
+import { userErrorText } from './userError';
+import './uxLotETerms';
 
 type SettingsProps = { session: Session; business: Business; connectors: Connector[]; onBusinessCreated: (id: string) => void; onLogout: () => void };
 
@@ -44,7 +46,7 @@ export function SettingsView({ session, business, connectors, onBusinessCreated,
       const manifest = await request(`/v2/businesses/${business.id}/export`);
       const url = URL.createObjectURL(new Blob([JSON.stringify(manifest, null, 2)], { type: 'application/json' }));
       const a = document.createElement('a'); a.href = url; a.download = `sankofa-${business.id}.json`; a.click(); URL.revokeObjectURL(url);
-    } catch (e) { setError(e instanceof Error ? e.message : 'Export impossible.'); }
+    } catch (e) { setError(userErrorText(e, L('Export impossible. Réessaie.'))); }
     finally { setExporting(false); }
   }
 
@@ -52,14 +54,14 @@ export function SettingsView({ session, business, connectors, onBusinessCreated,
     event.preventDefault(); setError(''); setSuccess(''); setBusy(true);
     try {
       const created = await request<Business>('/v2/businesses', { method: 'POST', body: JSON.stringify({ name: name.trim(), legalForm, country, activity: activity.trim(), city: city.trim() }) });
-      setName(''); setActivity(''); setSuccess('Le profil entreprise a été créé. Il reste à constituer et vérifier les justificatifs officiels.');
+      setName(''); setActivity(''); setSuccess(L('Le profil entreprise a été créé. Il reste à constituer et vérifier les justificatifs officiels.'));
       onBusinessCreated(created.id);
-    } catch (failure) { setError(failure instanceof Error ? failure.message : L("La création du profil a échoué.")); }
+    } catch (failure) { setError(userErrorText(failure, L("La création du profil a échoué."))); }
     finally { setBusy(false); }
   }
 
-  return <section className="aux-settings">{error && tab === 'account' && <p role="alert" className="one-error">{error}</p>}<div className="aux-heading"><div><span className="aux-eyebrow">ONE ID · PARAMÈTRES</span><h2>{L("Ton compte et tes entreprises")}</h2><p>{L("Un compte unique, des accès adaptés à chaque entreprise.")}</p></div></div>
-    <div className="aux-settings-tabs" role="tablist" aria-label={L("Paramètres")}>{([{ id: 'account', label: 'Mon compte', icon: CircleUserRound }, { id: 'data', label: 'Mes données', icon: FileLock2 }, { id: 'offline', label: 'Hors connexion', icon: WifiOff }, { id: 'businesses', label: 'Entreprises', icon: Building2 }, { id: 'connectors', label: 'Intégrations', icon: Link2 }] as const).map(item => <button key={item.id} role="tab" id={`settings-tab-${item.id}`} aria-selected={tab === item.id} aria-controls={`settings-panel-${item.id}`} onClick={() => setTab(item.id)} className={tab === item.id ? 'is-active' : ''}><item.icon size={17} />{L(item.label)}</button>)}</div>
+  return <section className="aux-settings">{error && tab === 'account' && <p role="alert" className="one-error">{error}</p>}<div className="aux-heading"><div><span className="aux-eyebrow">ONE ID · {L('PARAMÈTRES')}</span><h2>{L("Ton compte et tes entreprises")}</h2><p>{L("Un compte unique, des accès adaptés à chaque entreprise.")}</p></div></div>
+    <div className="aux-settings-tabs" role="tablist" aria-label={L("Paramètres")}>{([{ id: 'account', label: 'Mon compte', icon: CircleUserRound }, { id: 'data', label: 'Mes données', icon: FileLock2 }, { id: 'offline', label: 'Hors connexion', icon: WifiOff }, { id: 'businesses', label: 'Entreprises', icon: Building2 }, { id: 'connectors', label: 'Intégrations', icon: Link2 }] as const).map(item => <button key={item.id} role="tab" id={`settings-tab-${item.id}`} aria-selected={tab === item.id} aria-controls={`settings-panel-${item.id}`} onClick={() => { setTab(item.id); setError(''); setSuccess(''); }} className={tab === item.id ? 'is-active' : ''}><item.icon size={17} />{L(item.label)}</button>)}</div>
     {tab === 'account' && <div role="tabpanel" id="settings-panel-account" aria-labelledby="settings-tab-account" className="aux-settings-grid"><div className="aux-panel aux-padded"><div className="aux-section-title"><CircleUserRound size={20} /><h3>{L("Identité du compte")}</h3></div><div className="aux-profile"><span className="aux-avatar">{session.user.name.split(' ').map(value => value[0]).slice(0, 2).join('')}</span><div><h3>{session.user.name}</h3><p>{session.user.email}</p></div></div><dl className="aux-definition-list"><div><dt>{L("Identifiant ONE ID")}</dt><dd><code>{session.user.id}</code></dd></div><div><dt>{L("Entreprise active")}</dt><dd>{business.name}</dd></div><div><dt>{L("Ton rôle")}</dt><dd>{business.role === 'OWNER' ? L("Dirigeant · propriétaire") : L("Assistant · préparation")}</dd></div><div><dt>{L("Pays de l’entreprise")}</dt><dd>{countryName(business.country)}</dd></div></dl>{business.role === 'OWNER' && <p style={{ margin: L("14px 0") }}><Button variant="outline" disabled={exporting} onClick={() => void exportDossier()}><Download size={16} />{L("Exporter le dossier et son manifeste")}</Button><small className="aux-small-copy" style={{ display: 'block', marginTop: 8 }}>{L("Métadonnées et suivi uniquement. Les fichiers originaux ne sont pas inclus dans cet export.")}</small></p>}<button className="aux-button aux-logout" onClick={onLogout}><LogOut size={16} />{L("Fermer la session")}</button></div><PasskeyCard /><WhatsAppSecurityCard /><WhatsAppAlertsCard businessId={business.id} /><EmailAlertsCard /><RecoveryPrefCard /><div className="aux-panel aux-padded"><div className="aux-section-title"><LockKeyhole size={20} /><h3>{L("Accès et sécurité")}</h3></div><div className="aux-environment-tag"><span />{L("Ton compte sécurisé")}</div><p className="aux-body-copy">{L("Ton compte est authentifié et les accès sont vérifiés selon ton entreprise. Les démarches officielles restent fermées tant que les habilitations nationales ne sont pas validées.")}</p><ul className="aux-security-list"><li><ShieldCheck size={17} /><span>{L("Contrôles d’accès côté serveur selon l’entreprise et le rôle.")}</span></li><li><ShieldCheck size={17} /><span>{L("Actions métier rattachées à un utilisateur et journalisées.")}</span></li><li><ShieldAlert size={17} /><span>{L("Connexion par empreinte ou visage et code WhatsApp : à activer dans les cartes ci-contre.")}</span></li></ul><div className="aux-note">{L("Tes fichiers originaux sont conservés séparément du manifeste exporté.")}</div></div></div>}
     {tab === 'data' && <div role="tabpanel" id="settings-panel-data" aria-labelledby="settings-tab-data"><MyDataPanel /></div>}
     {tab === 'offline' && <div role="tabpanel" id="settings-panel-offline" aria-labelledby="settings-tab-offline"><div style={{ marginBottom: 14 }}><DataSaverToggle /></div><OfflineCenter /></div>}
@@ -94,7 +96,7 @@ export function ActivityView({ businessId }: { businessId: string }) {
       const page = await request<ActivityPage>(`/v2/businesses/${businessId}/activity${before ? `/${before}` : ''}`);
       setItems(current => before ? [...current, ...page.items.filter(i => !current.some(c => c.id === i.id))] : page.items);
       setNextBefore(page.nextBefore);
-    } catch (e) { setLoadError((e as Error).message); }
+    } catch (e) { setLoadError(userErrorText(e, L('Le journal n’a pas pu être chargé.'))); }
     finally { setBusy(false); }
   };
   useEffect(() => { setItems([]); setNextBefore(null); void fetchPage(null); }, [businessId]); // eslint-disable-line react-hooks/exhaustive-deps

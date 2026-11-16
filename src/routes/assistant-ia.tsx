@@ -1,3 +1,4 @@
+import { useLangRefresh } from '@/one/useUiLang';
 import { createFileRoute } from '@tanstack/react-router';
 import { ArrowRight, Check, Info, Sparkles, X } from 'lucide-react';
 import { L } from '@/one/appI18n';
@@ -18,6 +19,7 @@ export const Route = createFileRoute('/assistant-ia')({
 });
 
 function AssistantScopePage() {
+  useLangRefresh();
   const country = usePublicCountry();
   const name = aiLabel(country);
   return <PublicShell active="none">

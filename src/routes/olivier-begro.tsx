@@ -1,3 +1,4 @@
+import { useLangRefresh } from '@/one/useUiLang';
 import { createFileRoute } from '@tanstack/react-router';
 import { Check, Download, Linkedin, Mail, MessageCircle, Phone, MapPin, Building2 } from 'lucide-react';
 import { L } from '@/one/appI18n';
@@ -55,6 +56,7 @@ const EDUCATION = [
 ] as const;
 
 function Profile() {
+  useLangRefresh();
   return <PublicShell active="founder">
     <section className="pg-hero pg-founder">
       <img src={portrait} alt="Portrait d’Olivier BEGRO" width={768} height={1008} />

@@ -1,3 +1,4 @@
+import { useLangRefresh } from '@/one/useUiLang';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { BadgeCheck, Building2, Search } from 'lucide-react';
@@ -22,6 +23,7 @@ export const Route = createFileRoute('/annuaire')({
 });
 
 function Directory() {
+  useLangRefresh();
   const [q, setQ] = useState(''); const [country, setCountry] = useState('');
   const initial = Route.useLoaderData();
   const [list, setList] = useState<PublicBusiness[] | null>(initial);

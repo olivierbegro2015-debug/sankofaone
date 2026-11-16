@@ -1,3 +1,4 @@
+import { useLangRefresh } from '@/one/useUiLang';
 import { useEffect, useState } from 'react';
 import { createFileRoute } from '@tanstack/react-router';
 import { Building2 } from 'lucide-react';
@@ -25,6 +26,7 @@ export const Route = createFileRoute('/confier/$token')({
 });
 
 function PartnerHandover() {
+  useLangRefresh();
   const r = Route.useLoaderData();
   const { token } = Route.useParams();
   const [signedIn, setSignedIn] = useState<boolean | null>(null);

@@ -1,3 +1,4 @@
+import { useLangRefresh } from '@/one/useUiLang';
 import { useEffect, useState, type FormEvent } from 'react';
 import { createFileRoute } from '@tanstack/react-router';
 import { Building2 } from 'lucide-react';
@@ -22,6 +23,7 @@ export const Route = createFileRoute('/remise/$token')({
 });
 
 function Handover() {
+  useLangRefresh();
   const r = Route.useLoaderData();
   const { token } = Route.useParams();
   const [signedIn, setSignedIn] = useState<boolean | null>(null);

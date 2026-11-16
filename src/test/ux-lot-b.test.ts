@@ -54,3 +54,48 @@ describe('Correctif UX étape D : guichet', () => {
     expect(errorText(new ApiRequestError('Cet agent est déjà invité.', 409), 'Action impossible.')).toBe('Cet agent est déjà invité.');
   });
 });
+
+describe('Lot E — renvois et coupures réseau', () => {
+  it('bloque le renvoi 30 secondes après un envoi', async () => {
+    const { cooldownLeft, RESEND_COOLDOWN_MS } = await import('@/one/cooldown');
+    expect(RESEND_COOLDOWN_MS).toBe(30_000);
+    expect(cooldownLeft(1_000 + 30_000, 1_000)).toBe(30);
+    expect(cooldownLeft(1_000 + 30_000, 1_000 + 29_500)).toBe(1);
+    expect(cooldownLeft(1_000 + 30_000, 1_000 + 30_000)).toBe(0);
+  });
+  it('une coupure réseau n’est pas un problème de connexion au compte', async () => {
+    const { isConnectionCut } = await import('@/one/userError');
+    expect(isConnectionCut(new TypeError('Failed to fetch'), true)).toBe(true);
+    expect(isConnectionCut(new Error('anything'), false)).toBe(true);
+    expect(isConnectionCut(Object.assign(new Error('Connecte-toi'), { status: 401 }), true)).toBe(false);
+    expect(isConnectionCut(new Error('Connecte-toi pour continuer.'), true)).toBe(false);
+  });
+});
+
+describe('Traduction automatique des pages', () => {
+  it('garde le nombre et traduit la suite', async () => {
+    const { compileDict, translateWith } = await import('@/one/domTranslate');
+    const d = compileDict({ exact: { 'pièce douteuse': 'doubtful document' }, patterns: [['Dans {0} jour(s).', 'In {0} day(s).']] });
+    expect(translateWith(d, '1 pièce douteuse')).toBe('1 doubtful document');
+    expect(translateWith(d, 'Dans 29 jour(s).')).toBe('In 29 day(s).');
+    expect(translateWith(d, '12 inconnu')).toBeNull();
+  });
+});
+
+describe('Traduction automatique — phrases avec deux valeurs', () => {
+  it('traduit « {0} — période {1} » et ses parties', async () => {
+    const { compileDict, translateWith } = await import('@/one/domTranslate');
+    const d = compileDict({ exact: { 'Cotisations sociales CNPS (si salariés)': 'CNPS social security contributions (if employees)' }, patterns: [['{0} — période {1}', '{0} — period {1}'], ['{0} · {1}', '{0} · {1}']] });
+    expect(translateWith(d, 'Cotisations sociales CNPS (si salariés) — période 2026-10')).toBe('CNPS social security contributions (if employees) — period 2026-10');
+    expect(d.pats).toHaveLength(1);
+  });
+});
+
+describe('Traduction automatique — valeurs séparées par « · »', () => {
+  it('traduit chaque partie connue et garde les autres', async () => {
+    const { compileDict, translateWith } = await import('@/one/domTranslate');
+    const d = compileDict({ exact: { 'Code de prévoyance sociale CI': 'CI Social Security Code' }, patterns: [] });
+    expect(translateWith(d, 'CNPS Côte d’Ivoire · Code de prévoyance sociale CI')).toBe('CNPS Côte d’Ivoire · CI Social Security Code');
+    expect(translateWith(d, 'Rien · ici')).toBeNull();
+  });
+});

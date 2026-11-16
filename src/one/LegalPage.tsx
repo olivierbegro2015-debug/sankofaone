@@ -1,3 +1,4 @@
+import { useLangRefresh } from '@/one/useUiLang';
 import type { ReactNode } from 'react';
 import { C5Head } from './v5/Shell';
 import { PublicShell } from './v5/PublicShell';
@@ -12,6 +13,7 @@ function localDate(fr: string): string {
 }
 
 export function LegalPage({ title, updated, children }: { title: string; updated: string; children: ReactNode }) {
+  useLangRefresh();
   return <PublicShell>
     <C5Head eyebrow={`Sankofa One · ${L('Informations')}`} title={title} sub={`${L('Dernière mise à jour')} : ${localDate(updated)}`} />
     <article className="c5-panel pg-legal">{children}</article>

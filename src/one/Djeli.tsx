@@ -15,6 +15,8 @@ import { isModern } from './djeliMessages';
 import { nativeTranscribe, nativeVoiceCatalog, nativeVoiceClip } from './nativeVoice.functions';
 import { browserAsrLocale, isNativeLang } from './nativeVoice';
 import { L } from './appI18n';
+import { isConnectionCut } from './userError';
+import './uxLotETerms';
 import '@/one/simulator.css';
 
 const GREETING: Record<string, string> = {
@@ -157,7 +159,11 @@ export function DjeliChat({ ref, preferredLang, country, businessId, embedded }:
     setMsgs(next); setText(''); setBusy(true);
     if (next.filter(m => m.role === 'user').length === 1) trackUx('ux_support_requested', country ? { country } : {});
     try { const r = await ask({ data: { lang: langOverride ?? lang, ...(country ? { country } : {}), ...(businessId ? { businessId } : {}), messages: next.slice(1).slice(-30).map(({ role, content }) => ({ role, content })) } }); setMsgs(m => [...m, { role: 'assistant', content: r.text, sources: r.sources as MsgSource[], notice: r.notice, nativeVoice: r.nativeVoice ?? null }]); if (r.ok) void say(parseDjeliActions(parseDjeliFills(r.text).text).text, r.nativeVoice ?? null); }
-    catch { setMsgs(m => [...m, { role: 'assistant', content: `${c.signIn(aiSpoken)}\n\n[${c.signInCta}](${loginHref(country, 'signin')})` }]); }
+    catch (e) {
+      // Réseau coupé : on le dit, et la question reste dans la zone de saisie pour la renvoyer.
+      if (isConnectionCut(e)) { setText(t); setMsgs(m => [...m, { role: 'assistant', content: L('La connexion a coupé. Vérifie ton réseau puis renvoie ta question.') }]); return; }
+      setMsgs(m => [...m, { role: 'assistant', content: `${c.signIn(aiSpoken)}\n\n[${c.signInCta}](${loginHref(country, 'signin')})` }]);
+    }
     finally { setBusy(false); }
   }
   useImperativeHandle(ref, () => ({ startTopic(topic, mode) {

@@ -1,3 +1,4 @@
+import { useLangRefresh } from '@/one/useUiLang';
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { BadgeCheck, Phone } from 'lucide-react';
@@ -23,6 +24,7 @@ export const Route = createFileRoute('/entreprise/$id')({
 });
 
 function Profile() {
+  useLangRefresh();
   const b = Route.useLoaderData();
   const [qr, setQr] = useState('');
   // QR library loaded after the page is shown, only in the browser.

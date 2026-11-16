@@ -27,7 +27,8 @@ export function compileDict(raw: Raw): Dict {
     // Re-number the output to the capture order.
     const mapped = out.replace(/\{(\d)\}/g, (_m, d) => `{${order.indexOf(Number(d))}}`);
     return { head: parts[0] ?? '', tail: parts[parts.length - 1] ?? '', re, out: mapped };
-  }).filter(p => p.head.trim().length + p.tail.trim().length >= 3);
+  // Patterns need some fixed words at an end, or (« {0} — période {1} ») at least 6 letters in the middle.
+  }).filter((p, i) => p.head.trim().length + p.tail.trim().length >= 3 || (raw.patterns[i]?.[0] ?? '').replace(/\{\d\}/g, '').replace(/[^\p{L}]/gu, '').length >= 6);
   return { exact: new Map(Object.entries(raw.exact)), pats };
 }
 
@@ -44,6 +45,10 @@ export function translateWith(d: Dict, text: string, lang?: UiLang): string | nu
       if (m) { const g = m.slice(1).map(x => translateWith(d, x, lang) ?? x); out = p.out.replace(/\{(\d)\}/g, (_x, i) => g[Number(i)] ?? ''); break; }
     }
   }
+  // A count in front of a known phrase (« 3 clients apportés », « 1 pièce douteuse ») : keep the number, translate the rest.
+  if (out === null) { const m = /^(\d[\d\s.,]*)\s+(\D.{1,200})$/su.exec(core); if (m && m[2]) { const rest = translateWith(d, m[2], lang); if (rest !== null) out = `${(m[1] ?? '').trim()} ${rest.trim()}`; } }
+  // Values joined with « · » (« CNPS Côte d’Ivoire · Code de prévoyance sociale CI ») : translate each known part.
+  if (out === null && core.includes(' · ')) { let any = false; const parts = core.split(' · ').map(x => { const t = translateWith(d, x, lang); if (t !== null) any = true; return t?.trim() ?? x; }); if (any) out = parts.join(' · '); }
   // Curated L() rows registered by page modules (e.g. a page whose text was rendered before its language was known).
   if (out === null && lang) out = curatedText(lang, core);
   if (out === null) return null;

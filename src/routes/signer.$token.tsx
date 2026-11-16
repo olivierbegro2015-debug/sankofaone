@@ -1,3 +1,4 @@
+import { useLangRefresh } from '@/one/useUiLang';
 import { useRef, useState } from 'react';
 import { createFileRoute } from '@tanstack/react-router';
 import { Download, PenLine, RotateCcw } from 'lucide-react';
@@ -18,6 +19,7 @@ export const Route = createFileRoute('/signer/$token')({
 });
 
 function Signer() {
+  useLangRefresh();
   const r = Route.useLoaderData(); const { token } = Route.useParams();
   const canvas = useRef<HTMLCanvasElement>(null); const drawing = useRef(false);
   const [drawn, setDrawn] = useState(false); const [consent, setConsent] = useState(false); const [read, setRead] = useState(false);

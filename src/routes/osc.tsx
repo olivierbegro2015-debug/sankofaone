@@ -1,3 +1,4 @@
+import { useLangRefresh } from '@/one/useUiLang';
 import { createFileRoute } from '@tanstack/react-router';
 import { useEffect, useMemo, useState } from 'react';
 import { useServerFn } from '@tanstack/react-start';
@@ -38,6 +39,7 @@ type Key = 'denomination' | 'objet' | 'adresse_siege' | 'adresse_postale' | 'tel
 type Form = Partial<Record<Key, string>>;
 
 function OscPage() {
+  useLangRefresh();
   const signedIn = useSignedIn();
   const [step, setStep] = useState<OscStep>(0);
   const [furthest, setFurthest] = useState<OscStep>(0);

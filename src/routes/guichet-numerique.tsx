@@ -1,3 +1,4 @@
+import { useLangRefresh } from '@/one/useUiLang';
 import { createFileRoute } from '@tanstack/react-router';
 import { ArrowLeft, ArrowRight, Check, ClipboardList, Landmark, MessageCircle, Stamp } from 'lucide-react';
 import { L, localCountryName } from '@/one/appI18n';
@@ -42,6 +43,7 @@ const name = (code: string) => localCountryName(code, countryName(code));
 
 /** One digital desk per country, opened from its country page (?pays=). Côte d'Ivoire: GUDE-PME and CEPICI. */
 function DigitalDeskPage() {
+  useLangRefresh();
   const country = usePublicCountry();
   const ci = country === 'CI';
   const desk = digitalDesk(country);
