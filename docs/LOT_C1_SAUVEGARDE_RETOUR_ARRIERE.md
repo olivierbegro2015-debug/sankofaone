@@ -40,3 +40,10 @@ Accepté : devis → paiement 20 000 FCFA (un second clic réutilise le même pa
 - Changement de nom : AUSCGIE art. 14, 16, 17, 18 et 358 (actes : procès-verbal ou décision de l'associé unique, article « Dénomination » des statuts, lettre d'information).
 - Retour arrière : retirer `NOM` de `OPEN_TYPES` ; supprimer le déclencheur `corporate_change_apply_name` et remettre les fonctions de 0087 et 0089 par une nouvelle migration ; rien n'est effacé.
 - Essai annulé (rien gardé) : paiement avant devis refusé ; paiement par un autre membre refusé ; paiement par le mandataire vérifié accepté à 20 000 FCFA sans remise ; validation par un non-administrateur non désigné refusée (Côte d'Ivoire et Sénégal) ; validation par Olivier acceptée ; après la preuve vérifiée, la fiche « TEST Sankofa parcours CI » prenait le nouveau nom.
+
+## Relecture des modèles et changement d'activité (16 nov. 2026)
+- Relecture des 5 modèles sur le texte de l'AUSCGIE et de l'AUDCG ; version des actes passée à `SANKOFA-ACTES-MODIF-OHADA-2026-11 v2` (aucun modèle n'était validé, aucune validation perdue). Corrections : nationalité écrite en adjectif ; associé unique = art. 357 qui renvoie aux art. 558 à 561 ; nullité citée seulement aux art. 323 et 326 ; déclaration du gérant selon AUDCG art. 10 et 47 ; inscription modificative dans les 30 jours (AUDCG art. 52) ; art. 322 retiré de la vente de parts ; vente partielle par l'associé unique décidée par les deux associés aux trois quarts ; nouvelle variante d'exemple pour ce cas.
+- La validation reste la décision d'Olivier BEGRO (juriste local) : l'IA ne valide jamais un modèle à sa place.
+- Migration 0091 (ajout) : déclencheur `corporate_change_apply_activity`, la fiche prend la nouvelle activité au passage à « Fiche mise à jour » (ajout = activité actuelle + nouvelle).
+- Retour arrière : retirer `ACTIVITE` de `OPEN_TYPES` ; supprimer le déclencheur par une nouvelle migration ; rien n'est effacé.
+- Essai annulé (rien gardé) : la fiche « TEST Sankofa parcours CI » gardait son activité jusqu'à la preuve vérifiée, puis prenait « activité actuelle ; Transport de marchandises par route ».

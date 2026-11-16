@@ -23,8 +23,10 @@
 - [x] Lot C1 (4e type) : vente de parts (cession) CI SARL/SARLU
 - [x] Lot C1 (5e type) : changement de nom CI SARL/SARLU (AUSCGIE art. 14 à 18, 358) ; la fiche prend le nouveau nom après la preuve vérifiée
 - [x] Lot C1 : le mandataire vérifié peut payer ; Olivier BEGRO valide lui-même les modèles d'actes depuis le back-office
-- [ ] Lot C1 (suite) : changement d'activité, réduction de capital, fermeture — attend l'accord d'Olivier
-- [ ] Olivier relit et valide les 5 modèles d'actes CI (back-office › Modifications)
+- [x] Lot C1 (6e type) : changement d'activité CI SARL/SARLU (AUSCGIE art. 19 à 22, 358 ; activité réglementée = autorisation) ; la fiche prend la nouvelle activité après la preuve vérifiée
+- [x] Relecture juridique des modèles par l'IA (corrections : nationalité, art. 357/558-561, nullité, AUDCG art. 10/47/52, vente partielle par l'associé unique) — version des actes v2
+- [ ] Lot C1 (suite) : réduction de capital, puis fermeture — attend l'accord d'Olivier
+- [ ] Olivier valide lui-même les 6 modèles d'actes CI (back-office › Modifications) — validation humaine obligatoire, jamais faite par l'IA
 - [ ] Lot C1 : Olivier désigne le juriste de Legalis Africa (Profil › Second relecteur, droit « modèles d'actes »), puis le juriste valide les 4 modèles CI
 - [ ] Lot C1 (suite) : nom, activité, réduction, dissolution — un par un, chacun après accord d'Olivier
 - [ ] Ouvrir les modifications aux clients (interrupteur) — attend l'accord d'Olivier
