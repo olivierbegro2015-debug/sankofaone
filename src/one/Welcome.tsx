@@ -39,6 +39,9 @@ import { AudienceBand, AwardBanner, CtaLink, HeroV31, JourneyPath, PlatformsPane
 import { L, localCountryName, setAppLang } from './appI18n';
 import { useCountryTranslation } from './useCountryTranslation';
 import { track } from './funnelTrack';
+import { userErrorText } from './userError';
+import { useResendGuard } from './cooldown';
+import './uxLotETerms';
 import { AssistanceBand, CountryAvailability, HomeFaq, HomeJourneys, PartnersBand, TrackingStrip, TrustProofs, homeFaq } from './v5/HomeSections';
 import { aiLabel } from './djeliPersona';
 import { useVisitorPrefs } from './visitorPrefs';
@@ -167,6 +170,7 @@ export function Welcome({ country }: { country?: string } = {}) {
     setChallenge({ id: res.challengeId, nonce: res.nonce });
     setCode('');
     setOtpSent(true);
+    otpResend.start();
     setInfo(L('E-mail envoyé : saisis ici le code à 6 chiffres qu’il contient (pense aux spams).'));
   }
 
@@ -216,9 +220,9 @@ export function Welcome({ country }: { country?: string } = {}) {
       } else {
         const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` });
         if (error) throw new Error(frenchAuthError(error.message));
-        setInfo('Si un compte existe pour cette adresse, un lien de réinitialisation vient d’être envoyé.');
+        setInfo(L('Si un compte existe pour cette adresse, un lien de réinitialisation vient d’être envoyé.'));
       }
-    } catch (e) { setError((e as Error).message); }
+    } catch (e) { setError(userErrorText(e, L(AUTH_FALLBACK))); }
     finally { setBusy(false); }
   }
 
@@ -308,9 +312,9 @@ export function Welcome({ country }: { country?: string } = {}) {
             {!testRun && <button className="c5-btn" type="submit" disabled={busy}>{testMode && !busy ? L('Tester la création du compte') : submitLabel} <ArrowRight size={17} /></button>}
             <button className="c5-btn secondary" type="button" onClick={closeLogin}>{L('Retour')} →</button>
             {mode === 'signin' && <button className="c5-link-inline" type="button" onClick={() => switchMode('reset')}>{w.forgot}</button>}
-            {!testMode && mode === 'signup' && signupSent && <button className="c5-link-inline" type="button" onClick={() => { void resendConfirmation().catch(e => setError((e as Error).message)); }}>{L('Renvoyer l’e-mail de confirmation')}</button>}
+            {!testMode && mode === 'signup' && signupSent && <button className="c5-link-inline" type="button" disabled={confirmResend.blocked} onClick={() => { void confirmResend.run(resendConfirmation).catch(e => setError(userErrorText(e, L(AUTH_FALLBACK)))); }}>{L('Renvoyer l’e-mail de confirmation')}{confirmResend.left > 0 ? ` (${confirmResend.left} s)` : ''}</button>}
             {!testMode && mode === 'signup' && signupSent && <button className="c5-link-inline" type="button" onClick={() => switchMode('signin')}>{L('J’ai déjà un compte : me connecter')}</button>}
-            {mode === 'otp' && otpSent && <button className="c5-link-inline" type="button" onClick={() => { setError(''); setInfo(''); void sendOtp().catch(e => setError((e as Error).message)); }}>{w.resend}</button>}
+            {mode === 'otp' && otpSent && <button className="c5-link-inline" type="button" disabled={otpResend.blocked || busy} onClick={() => { setError(''); setInfo(''); void otpResend.run(sendOtp).catch(e => setError(userErrorText(e, L(AUTH_FALLBACK)))); }}>{w.resend}{otpResend.left > 0 ? ` (${otpResend.left} s)` : ''}</button>}
             {mode === 'reset' && <button className="c5-link-inline" type="button" onClick={() => switchMode('signin')}>{w.backSignin}</button>}
           </div>
         </form>
