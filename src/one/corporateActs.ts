@@ -1,15 +1,15 @@
 // Lot C1 : actes automatiques des modifications d'entreprise (SARL / SARLU), produits en projet après le paiement des honoraires.
 // Socle : Acte uniforme OHADA révisé relatif au droit des sociétés commerciales (AUSCGIE, 30 janvier 2014), applicable
 // directement dans chaque État partie, avec les lois nationales non contraires (art. 1 al. 3). Chaque majorité citée a été
-// relue sur le texte : art. 14 à 18 (dénomination), 19 à 22 (objet), 27 (siège), 317 à 319 (cession), 323 à 328 (gérance), 357 à 364
-// (décisions extraordinaires, capital), 311 et 311-1.
+// relue sur le texte : art. 14 à 18 (dénomination), 19 à 22 (objet), 27 (siège), 317 à 320 (cession), 323 à 328 (gérance), 357 à 364
+// (décisions extraordinaires, capital), 366 à 370 (réduction du capital), 67, 311 et 311-1.
 // Le pays n'apparaît que par son nom et la nationalité de son droit (nationalLaw.ts) : aucune règle nationale n'est inventée.
 // Les actes restent des projets à compléter (parts présentes, date, lieu), relire et signer ; ils ne valent ni dépôt ni preuve.
 import { NATIONAL_LAW, autoActsCountry } from './nationalLaw';
 import { countryLabel, findCountry } from './countrySearch';
 import {
   BUYER_KIND, ID_TYPES, IN_KIND_AUDITOR_THRESHOLD, cessionNeedsApproval, RESERVE_SOURCES, capitalFigures, fcfa, managerName, partRanges,
-  activityAfter, fullName, type ActivityAnswers, type CapitalAnswers, type CessionAnswers, type ChangeAnswers, type ChangeType, type ManagerAnswers, type NameAnswers, type SeatAnswers,
+  activityAfter, fullName, reductionFigures, type ReductionAnswers, type ActivityAnswers, type CapitalAnswers, type CessionAnswers, type ChangeAnswers, type ChangeType, type ManagerAnswers, type NameAnswers, type SeatAnswers,
 } from './corporateChange';
 
 export const ACTS_BASIS = 'SANKOFA-ACTES-MODIF-OHADA-2026-11 v2';
@@ -51,6 +51,10 @@ export function decisionRule(type: ChangeType, a: ChangeAnswers, company: ActCom
     const single = company.legalForm === 'SARLU' && c.partsSold === c.sellerParts;
     const keys: MajorityKey[] = [...(cessionNeedsApproval(c, company.legalForm) ? ['approval' as const] : []), 'statutes'];
     return { organ: single ? 'ASSOCIE_UNIQUE' : 'ASSOCIES', majorities: single ? [] : keys, refs: ['art. 317', c.buyerKind === 'THIRD' ? 'art. 319' : 'art. 318', ...(single ? ['art. 357 (renvoi aux art. 558 à 561)'] : ['art. 358'])] };
+  }
+  if (type === 'REDUCTION') {
+    const r = a as ReductionAnswers;
+    return { organ: single ? 'ASSOCIE_UNIQUE' : 'ASSOCIES', majorities: single ? [] : ['statutes'], refs: ['art. 67', 'art. 366', 'art. 367', 'art. 368', ...(r.cause === 'REFUND' ? ['art. 370'] : []), 'art. 311', single ? 'art. 357 (renvoi aux art. 558 à 561)' : 'art. 358'] };
   }
   if (type === 'ACTIVITE') return { organ: single ? 'ASSOCIE_UNIQUE' : 'ASSOCIES', majorities: single ? [] : ['statutes'], refs: ['art. 19', 'art. 20', 'art. 21', 'art. 22', single ? 'art. 357 (renvoi aux art. 558 à 561)' : 'art. 358'] };
   if (type === 'NOM') return { organ: single ? 'ASSOCIE_UNIQUE' : 'ASSOCIES', majorities: single ? [] : ['statutes'], refs: ['art. 14', 'art. 16', 'art. 17', 'art. 18', single ? 'art. 357 (renvoi aux art. 558 à 561)' : 'art. 358'] };
@@ -197,7 +201,7 @@ function cessionActs(c: CessionAnswers, company: ActCompany): ActDoc[] {
   const after = allSold ? `${c.buyerName} : ${c.buyerParts + c.partsSold} parts (${c.sellerName} n’est plus associé(e))` : `${c.sellerName} : ${c.sellerParts - c.partsSold} parts ; ${c.buyerName} : ${c.buyerParts + c.partsSold} parts`;
   const others = single ? '' : ' ; les autres associés gardent leurs parts';
   const acts: ActDoc[] = [{
-    key: 'deed', heading: 'Acte de cession de parts sociales', title: header(company, c.rccm), refs: refsOf(['art. 317', law]), signers: [`${c.sellerName} (le cédant)`, `${c.buyerName} (le cessionnaire)`],
+    key: 'deed', heading: 'Acte de cession de parts sociales', title: header(company, c.rccm), refs: refsOf(['art. 317', law, ...(approval ? ['art. 320'] : [])]), signers: [`${c.sellerName} (le cédant)`, `${c.buyerName} (le cessionnaire)`],
     sections: [
       ['Les parties', `${c.sellerName}, associé(e) titulaire de ${c.sellerParts} parts sociales, ci-après « le cédant », et ${c.buyerName} (${BUYER_KIND[c.buyerKind].toLowerCase()}${c.buyerKind === 'ASSOCIATE' ? `, titulaire de ${c.buyerParts} parts` : ''}), ci-après « le cessionnaire ».`],
       ['Objet', `Le cédant cède au cessionnaire, qui accepte, ${sold}, sur les ${c.totalParts} parts composant le capital de la société.`],
@@ -205,7 +209,7 @@ function cessionActs(c: CessionAnswers, company: ActCompany): ActDoc[] {
       ['Propriété', `Le cessionnaire devient propriétaire des parts cédées à compter du ${date(c.effectiveDate)}${approval ? ', sous réserve de l’accord des associés' : ''}, avec les droits attachés à ces parts.`],
       ['Garantie', 'Le cédant garantit qu’il est seul propriétaire des parts cédées, qu’elles sont entièrement libérées et libres de tout nantissement ou autre droit au profit d’un tiers.'],
       ['Accord des associés', approval
-        ? `Le cessionnaire est étranger à la société : sauf règles différentes des statuts, la cession n’est possible qu’avec l’accord de la majorité des associés non cédants représentant les trois quarts des parts, déduction faite des parts du cédant. Le projet est notifié à la société et à chaque associé ; sans réponse de la société dans les trois (3) mois de la dernière notification, l’accord est réputé acquis (${AU} art. 319).${clause}`
+        ? `Le cessionnaire est étranger à la société : sauf règles différentes des statuts, la cession n’est possible qu’avec l’accord de la majorité des associés non cédants représentant les trois quarts des parts, déduction faite des parts du cédant. Le projet est notifié à la société et à chaque associé ; sans réponse de la société dans les trois (3) mois de la dernière notification, l’accord est réputé acquis. En cas de refus, les associés doivent, dans les trois (3) mois de la notification du refus, acheter les parts à un prix fixé d’accord entre les parties ou, à défaut, par un expert nommé par la juridiction compétente ; la société peut aussi, avec l’accord du cédant, réduire son capital et racheter ces parts (${AU} art. 319). Si aucune de ces solutions n’intervient dans ce délai, le cédant peut réaliser la cession prévue ou garder ses parts (${AU} art. 320).${clause}`
         : `${single ? 'La société ne compte qu’un associé, le cédant : aucun accord d’autres associés n’est requis.' : `La cession ${c.buyerKind === 'ASSOCIATE' ? 'entre associés' : 'entre conjoints, ascendants et descendants'} est libre, sauf clause contraire des statuts (${AU} art. 318).`}${clause}`],
       ['Opposabilité', `La cession sera rendue opposable à la société par signification, par acceptation dans un acte authentique ou par dépôt d’un original du présent acte au siège contre attestation du gérant, puis aux tiers après modification des statuts et publicité au RCCM (${AU} art. 317).`],
       ['Frais', 'Les frais, droits et formalités de la cession sont à la charge du cessionnaire, sauf accord contraire des parties.'],
@@ -289,10 +293,53 @@ function activityActs(v: ActivityAnswers, company: ActCompany): ActDoc[] {
   ];
 }
 
+function reductionActs(r: ReductionAnswers, company: ActCompany): ActDoc[] {
+  const rule = decisionRule('REDUCTION', r, company);
+  const single = company.legalForm === 'SARLU';
+  const f = reductionFigures(r);
+  const refund = r.cause === 'REFUND';
+  const how = r.method === 'NOMINAL'
+    ? `par la baisse de la valeur de chacune des ${r.currentParts} parts sociales, de ${fcfa(f.nominal)} à ${fcfa(f.newNominal)} ; chaque associé garde le même nombre de parts`
+    : `par l’annulation de ${f.cancelledParts} parts sociales de ${fcfa(f.nominal)} chacune ; le capital est alors divisé en ${f.totalParts} parts`;
+  const sections: [string, string][] = [presence(single, r.currentParts)];
+  if (r.hasAuditor) sections.push(['Commissaire aux comptes', `Le projet de réduction a été communiqué au commissaire aux comptes dans les trente (30) jours précédant la décision ; son appréciation sur les causes et conditions de la réduction est jointe (${AU} art. 367).`]);
+  sections.push(['Première résolution — réduction du capital', `${refund ? 'Sans que cette réduction soit motivée par des pertes' : `Au vu des états financiers approuvés le ${date(r.accountsDate!)}, qui font apparaître des pertes de ${fcfa(r.lossesAmount!)}`}, le capital social est réduit de ${fcfa(r.amount)}, pour être ramené de ${fcfa(r.currentCapital)} à ${fcfa(f.newCapital)}, ${how} (${AU} art. 67 et 367). ${refund ? `La somme de ${fcfa(r.amount)} est remboursée aux associés à proportion de leurs parts.` : `Le montant de la réduction est imputé sur les pertes, qui sont ramenées à ${fcfa(r.lossesAmount! - r.amount)}.`}\n${vote(single, 'statutes')}`]);
+  sections.push(['Deuxième résolution — égalité des associés', `${r.method === 'PARTS' ? 'Les parts annulées sont réparties entre les associés à proportion des parts de chacun : ______________________. ' : ''}La réduction s’applique à tous les associés dans la même proportion : elle ne porte pas atteinte à leur égalité ; toute délibération contraire est nulle (${AU} art. 366).`]);
+  if (refund && r.method === 'PARTS') sections.push(['Troisième résolution — rachat des parts à annuler', `La réduction n’étant pas motivée par des pertes, le gérant est autorisé à acheter, pour les annuler, ${f.cancelledParts} parts sociales au prix de ${fcfa(f.nominal)} chacune, soit ${fcfa(r.amount)}, auprès des associés à proportion de leurs parts (${AU} art. 367). En dehors de ce cas, l’achat de ses propres parts par la société est interdit.\n${vote(single, 'statutes')}`]);
+  sections.push(['Résolution — minimum légal', `Le capital après réduction, soit ${fcfa(f.newCapital)}, n’est pas inférieur au minimum légal applicable à la société ; à défaut, il devrait être augmenté au moins jusqu’à ce minimum dans la même décision (${AU} art. 311 et 368). Chaque part garde une valeur d’au moins 5 000 FCFA (${AU} art. 311).`]);
+  if (refund) sections.push(['Résolution — opposition des créanciers', `Un avis de la présente décision est publié dans un journal d’annonces légales. Les créanciers dont la créance est antérieure à cet avis peuvent s’opposer à la réduction dans les trente (30) jours de sa publication. La réduction n’est réalisée, et le remboursement n’est fait, qu’après ce délai, ou après la décision de la juridiction sur les oppositions (${AU} art. 370). Le gérant constate alors la réalisation de la réduction.`]);
+  sections.push(['Résolution — modification des statuts', `${refund ? 'Sous réserve de la réalisation de la réduction, les' : 'Les'} articles des statuts relatifs aux apports et au capital social sont rédigés comme indiqué dans le document « Statuts — articles Apports et Capital social » joint.\n${vote(single, 'statutes')}`]);
+  sections.push(['Résolution — pouvoirs', powers[1]]);
+  const acts: ActDoc[] = [
+    { key: 'decision', heading: pvHeading(single, 'réduction du capital social'), title: header(company, r.rccm), refs: refsOf(rule.refs), signers: pvSigners(single), sections },
+    { key: 'statutes', heading: 'Statuts — nouvelle rédaction des articles « Apports » et « Capital social »', title: header(company, r.rccm), refs: refsOf(['art. 67', 'art. 311', 'art. 367']), signers: ['Le gérant (certifié conforme)'],
+      sections: [
+        ['Article « Apports » (ajout)', `Par décision du ${date(r.effectiveDate)}, le capital a été réduit de ${fcfa(r.amount)}${refund ? ', somme remboursée aux associés' : ', par imputation sur les pertes'}, ${r.method === 'NOMINAL' ? 'par baisse de la valeur des parts' : `par annulation de ${f.cancelledParts} parts`}.`],
+        ['Article « Capital social » (nouvelle rédaction)', `Le capital social est fixé à ${fcfa(f.newCapital)}. Il est divisé en ${f.totalParts} parts sociales de ${fcfa(f.newNominal)} chacune, réparties entre les associés ${r.method === 'NOMINAL' ? 'comme avant la réduction' : 'comme indiqué dans la décision de réduction'}.`],
+        ['Reste des statuts', 'Les autres articles des statuts sont inchangés. Le gérant certifie conforme la version mise à jour.'],
+      ] },
+  ];
+  if (refund) {
+    acts.push({ key: 'notice', heading: 'Avis de réduction du capital (à publier dans un journal d’annonces légales)', title: header(company, r.rccm), refs: refsOf(['art. 370']), signers: ['Le gérant'],
+      sections: [
+        ['Avis', `${company.name}, ${company.legalForm}, au capital de ${fcfa(r.currentCapital)}, siège : ${company.city}, RCCM ${r.rccm}. Par décision du ${date(r.effectiveDate)}, ${single ? 'l’associé unique a' : 'les associés ont'} décidé de réduire le capital de ${fcfa(r.amount)}, pour le ramener à ${fcfa(f.newCapital)}, ${r.method === 'NOMINAL' ? 'par baisse de la valeur des parts' : 'par rachat et annulation de parts'}. Cette réduction n’est pas motivée par des pertes.`],
+        ['Créanciers', `Les créanciers dont la créance est antérieure au présent avis peuvent former opposition dans un délai de trente (30) jours à compter de sa publication, par exploit d’huissier ou tout moyen prouvant sa réception, devant la juridiction compétente (${AU} art. 370).`],
+        ['Publication', 'Journal : ______________________ · Date de publication : ____________.'],
+      ] });
+    acts.push({ key: 'completion', heading: 'Décision du gérant constatant la réalisation de la réduction du capital', title: header(company, r.rccm), refs: refsOf(['art. 370']), signers: ['Le gérant'],
+      sections: [
+        ['Constat', `Je soussigné(e), gérant de la société ${company.name}, constate que l’avis de réduction du capital a été publié le ____________ dans ______________________ et que le délai d’opposition de trente (30) jours est expiré. Aucune opposition n’a été formée / les oppositions ont été jugées le ____________ (rayer la mention inutile) (${AU} art. 370).`],
+        ['Réalisation', `La réduction du capital de ${fcfa(r.amount)} décidée le ${date(r.effectiveDate)} est réalisée à la date de la présente décision : le capital est de ${fcfa(f.newCapital)}. Le remboursement aux associés est fait à proportion de leurs parts.`],
+        ['Formalités', powers[1]],
+      ] });
+  }
+  return acts;
+}
+
 /** Actes en projet d'une modification. Vide hors des États de l'OHADA ou hors SARL / SARLU : jamais d'acte transposé. */
 export function actsFor(type: ChangeType, a: ChangeAnswers, company: ActCompany): ActDoc[] {
   if (!autoActsCountry(company.country) || !['SARL', 'SARLU'].includes(company.legalForm)) return [];
-  const acts = type === 'SIEGE' ? seatActs(a as SeatAnswers, company) : type === 'GERANT' ? managerActs(a as ManagerAnswers, company) : type === 'CAPITAL' ? capitalActs(a as CapitalAnswers, company) : type === 'CESSION' ? cessionActs(a as CessionAnswers, company) : type === 'NOM' ? nameActs(a as NameAnswers, company) : type === 'ACTIVITE' ? activityActs(a as ActivityAnswers, company) : [];
+  const acts = type === 'SIEGE' ? seatActs(a as SeatAnswers, company) : type === 'GERANT' ? managerActs(a as ManagerAnswers, company) : type === 'CAPITAL' ? capitalActs(a as CapitalAnswers, company) : type === 'CESSION' ? cessionActs(a as CessionAnswers, company) : type === 'NOM' ? nameActs(a as NameAnswers, company) : type === 'ACTIVITE' ? activityActs(a as ActivityAnswers, company) : type === 'REDUCTION' ? reductionActs(a as ReductionAnswers, company) : [];
   // Titre court (nom du fichier), identification complète de la société en tête de chaque acte.
   return acts.map(act => ({ ...act, title: `${company.name} · RCCM ${(a as { rccm: string }).rccm}`, sections: [['La société', act.title], ...act.sections] }));
 }

@@ -1,6 +1,6 @@
 // Lot C1 (F15) : modifications d'entreprise. Règles pures partagées (navigateur + serveur).
 // Types ouverts : transfert de siège (à l'intérieur du pays), changement de gérant, augmentation de capital, vente de parts
-// changement de nom et changement d'activité, pour les SARL / SARLU de Côte d'Ivoire.
+// changement de nom, changement d'activité et réduction de capital, pour les SARL / SARLU de Côte d'Ivoire.
 // Les actes en projet sont produits automatiquement (corporateActs.ts) une fois les honoraires payés.
 // Prix : honoraires Sankofa (liste serveur PAYABLE.MODIFICATION) + frais du tribunal de commerce repris
 // de l'ordre de recette officiel, jamais estimés ni inventés. Aucun statut officiel n'est simulé :
@@ -16,10 +16,10 @@ export const CHANGE_LABEL: Record<ChangeType, string> = {
   NOM: 'Changer le nom', ACTIVITE: 'Changer d’activité', REDUCTION: 'Réduire le capital', DISSOLUTION: 'Fermer l’entreprise',
 };
 /** Types ouverts aujourd'hui (les autres suivent, un par un, dans l'ordre du plan). */
-export const OPEN_TYPES: readonly ChangeType[] = ['SIEGE', 'GERANT', 'CAPITAL', 'CESSION', 'NOM', 'ACTIVITE'];
+export const OPEN_TYPES: readonly ChangeType[] = ['SIEGE', 'GERANT', 'CAPITAL', 'CESSION', 'NOM', 'ACTIVITE', 'REDUCTION'];
 export const SEAT_FORMS = ['SARL', 'SARLU'] as const;
 /** Clé de la règle versionnée (Lot B) qui fixe l'organe, le quorum et la majorité ; aucun seuil n'est écrit ici. */
-export const RULE_KEY: Partial<Record<ChangeType, string>> = { SIEGE: 'ci.sarl.transfert_siege', GERANT: 'ci.sarl.changement_gerant', CAPITAL: 'ci.sarl.augmentation_capital', CESSION: 'ci.sarl.cession_parts', NOM: 'ci.sarl.changement_denomination', ACTIVITE: 'ci.sarl.changement_objet' };
+export const RULE_KEY: Partial<Record<ChangeType, string>> = { SIEGE: 'ci.sarl.transfert_siege', GERANT: 'ci.sarl.changement_gerant', CAPITAL: 'ci.sarl.augmentation_capital', CESSION: 'ci.sarl.cession_parts', NOM: 'ci.sarl.changement_denomination', ACTIVITE: 'ci.sarl.changement_objet', REDUCTION: 'ci.sarl.reduction_capital' };
 
 export const MODIFICATION_FEE = PAYABLE.MODIFICATION.amount;
 export const VAT_RATE_FEES = 0;
@@ -111,7 +111,7 @@ export function nextStep(c: { status: ChangeStatus; paid: boolean; registryFee: 
     case 'SIGNED': return c.paid ? 'L’équipe dépose ton dossier au tribunal de commerce.' : 'Paie les honoraires Sankofa pour lancer le dépôt.';
     case 'FILED': return 'Dès que le tribunal rend le nouvel extrait RCCM, mets-le dans tes documents : l’équipe le vérifie.';
     case 'APPLIED': return c.type === 'GERANT' ? 'C’est fait : le changement de gérant est inscrit dans l’historique de ton entreprise.'
-      : c.type === 'CAPITAL' ? 'C’est fait : le nouveau capital est inscrit dans l’historique de ton entreprise.'
+      : c.type === 'CAPITAL' || c.type === 'REDUCTION' ? 'C’est fait : le nouveau capital est inscrit dans l’historique de ton entreprise.'
       : c.type === 'CESSION' ? 'C’est fait : la vente des parts est inscrite dans l’historique de ton entreprise.'
       : c.type === 'ACTIVITE' ? 'C’est fait : ta fiche porte la nouvelle activité.'
       : c.type === 'NOM' ? 'C’est fait : ta fiche porte le nouveau nom. Mets-le sur tes factures, ton papier et ton enseigne.' : 'C’est fait : ta fiche porte la nouvelle adresse.';
@@ -474,8 +474,80 @@ export function activityEvents(a: ActivityAnswers) {
   return [{ field: 'activity', before: a.currentActivity, after: activityAfter(a), effectiveDate: a.effectiveDate }];
 }
 
+// ---------- Réduction de capital (SARL / SARLU) ----------
+// AUSCGIE révisé : le capital se réduit comme on modifie les statuts (art. 67, puis 358) ; jamais au détriment de l'égalité
+// des associés (art. 366) ; par baisse de la valeur des parts ou de leur nombre ; la société ne rachète ses parts que pour
+// une réduction qui n'est pas due à des pertes, sur autorisation donnée au gérant ; commissaire aux comptes informé 30 jours
+// avant (art. 367) ; jamais sous le minimum légal sauf augmentation dans la même décision (art. 368, 369) ; hors pertes,
+// opposition des créanciers pendant 30 jours après l'avis au journal d'annonces légales, rien n'est réalisé avant (art. 370).
+// Le minimum de l'art. 311 (1 000 000 FCFA) vaut « sauf dispositions nationales contraires » : signalé, jamais tranché ici.
+export const REDUCTION_CAUSES = { LOSSES: 'Effacer des pertes', REFUND: 'Rendre de l’argent aux associés' } as const;
+export type ReductionCause = keyof typeof REDUCTION_CAUSES;
+export const REDUCTION_METHODS = { NOMINAL: 'Baisser la valeur de chaque part', PARTS: 'Annuler des parts' } as const;
+export type ReductionMethod = keyof typeof REDUCTION_METHODS;
+/** Minimum de l'AUSCGIE art. 311, « sauf dispositions nationales contraires » : un capital plus bas est signalé à l'équipe. */
+export const OHADA_SARL_MIN_CAPITAL = 1_000_000;
+export type ReductionAnswers = {
+  rccm: string; cause: ReductionCause; method: ReductionMethod; currentCapital: number; currentParts: number; amount: number;
+  lossesAmount: number | null; accountsDate: string | null; hasAuditor: boolean; effectiveDate: string;
+};
+/** Chiffres dérivés : valeur d'une part avant / après, parts annulées, nouveau capital. */
+export function reductionFigures(a: Pick<ReductionAnswers, 'method' | 'currentCapital' | 'currentParts' | 'amount'>) {
+  const nominal = a.currentCapital / a.currentParts, newCapital = a.currentCapital - a.amount;
+  return a.method === 'NOMINAL'
+    ? { nominal, newCapital, cancelledParts: 0, totalParts: a.currentParts, newNominal: newCapital / a.currentParts, belowOhadaMinimum: newCapital < OHADA_SARL_MIN_CAPITAL }
+    : { nominal, newCapital, cancelledParts: a.amount / nominal, totalParts: a.currentParts - a.amount / nominal, newNominal: nominal, belowOhadaMinimum: newCapital < OHADA_SARL_MIN_CAPITAL };
+}
+export function reductionAnswers(input: Record<string, unknown>, today: string): { error: string; step: number } | { value: ReductionAnswers } {
+  const cause = String(input['cause'] ?? '');
+  if (!(cause in REDUCTION_CAUSES)) return { error: 'Dis-nous pourquoi tu réduis le capital.', step: 0 };
+  const rccm = clean(input['rccm'], 40).toUpperCase();
+  if (!/^[A-Z0-9][A-Z0-9 ./-]{5,39}$/.test(rccm)) return { error: 'Numéro RCCM : écris-le comme sur ton extrait (exemple CI-ABJ-2024-B-12345).', step: 1 };
+  const currentCapital = int(input['currentCapital']), currentParts = int(input['currentParts']);
+  if (!Number.isSafeInteger(currentCapital) || currentCapital < MIN_NOMINAL || currentCapital > 1e12) return { error: 'Capital actuel : écris le montant en FCFA, comme dans tes statuts.', step: 1 };
+  if (!Number.isSafeInteger(currentParts) || currentParts < 1 || currentParts > 1e8) return { error: 'Nombre de parts actuel : écris le nombre écrit dans tes statuts.', step: 1 };
+  if (currentCapital % currentParts !== 0) return { error: 'Le capital divisé par le nombre de parts doit donner un montant rond : vérifie tes statuts.', step: 1 };
+  const nominal = currentCapital / currentParts;
+  if (nominal < MIN_NOMINAL) return { error: `Une part doit valoir au moins ${fcfa(MIN_NOMINAL)} (AUSCGIE art. 311) : vérifie tes statuts ou parle à un expert.`, step: 1 };
+  const method = String(input['method'] ?? '');
+  if (!(method in REDUCTION_METHODS)) return { error: 'Dis-nous comment le capital baisse : valeur des parts ou nombre de parts.', step: 2 };
+  const amount = int(input['amount']);
+  if (!Number.isSafeInteger(amount) || amount < 1 || amount >= currentCapital) return { error: 'Montant de la réduction : plus de 0 et moins que le capital actuel.', step: 2 };
+  if (method === 'NOMINAL') {
+    if (amount % currentParts !== 0) return { error: `Chacune des ${currentParts} parts doit baisser du même montant : choisis un multiple de ${fcfa(currentParts)}.`, step: 2 };
+    if (nominal - amount / currentParts < MIN_NOMINAL) return { error: `Une part doit garder au moins ${fcfa(MIN_NOMINAL)} (AUSCGIE art. 311) : réduis moins, ou annule des parts.`, step: 2 };
+  } else if (amount % nominal !== 0) return { error: `Le montant doit être un multiple de la valeur d’une part (${fcfa(nominal)}).`, step: 2 };
+  const effectiveDate = String(input['effectiveDate'] ?? '');
+  if (!isDate(effectiveDate)) return { error: 'Date de la décision : date invalide.', step: 2 };
+  const days = (Date.parse(`${effectiveDate}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000;
+  if (days < -365 || days > 365) return { error: 'Date de la décision : choisis une date dans l’année (avant ou après aujourd’hui).', step: 2 };
+  let lossesAmount: number | null = null, accountsDate: string | null = null;
+  if (cause === 'LOSSES') {
+    lossesAmount = int(input['lossesAmount']);
+    if (!Number.isSafeInteger(lossesAmount) || lossesAmount < 1 || lossesAmount > 1e12) return { error: 'Pertes : écris le montant des pertes inscrit dans les derniers comptes approuvés.', step: 3 };
+    if (amount > lossesAmount) return { error: 'Pour effacer des pertes, la réduction ne peut pas dépasser le montant des pertes.', step: 3 };
+    accountsDate = String(input['accountsDate'] ?? '');
+    if (!isDate(accountsDate) || accountsDate > today || accountsDate > effectiveDate) return { error: 'Date d’approbation des comptes : une date passée, avant la décision de réduction.', step: 3 };
+  }
+  if (typeof input['hasAuditor'] !== 'boolean') return { error: 'Dis-nous si l’entreprise a un commissaire aux comptes.', step: 3 };
+  return { value: { rccm, cause: cause as ReductionCause, method: method as ReductionMethod, currentCapital, currentParts, amount, lossesAmount, accountsDate, hasAuditor: input['hasAuditor'] as boolean, effectiveDate } };
+}
+export function reductionDocuments(a: Pick<ReductionAnswers, 'cause' | 'hasAuditor'> | null): string[] {
+  return [
+    'Décision signée des associés (procès-verbal) réduisant le capital',
+    'Statuts mis à jour',
+    ...(a?.cause === 'LOSSES' ? ['Derniers comptes approuvés montrant les pertes'] : []),
+    ...(a?.cause === 'REFUND' ? ['Avis de réduction du capital publié dans un journal d’annonces légales', 'Preuve qu’aucun créancier ne s’est opposé dans les 30 jours, ou décision du tribunal sur les oppositions', 'Décision du gérant constatant la réduction'] : []),
+    ...(a?.hasAuditor ? ['Rapport du commissaire aux comptes sur la réduction'] : []),
+    'Extrait RCCM actuel',
+  ];
+}
+export function reductionEvents(a: ReductionAnswers) {
+  return [{ field: 'capital', before: fcfa(a.currentCapital), after: fcfa(a.currentCapital - a.amount), effectiveDate: a.effectiveDate }];
+}
+
 // ---------- Aiguillage par type ----------
-export type ChangeAnswers = SeatAnswers | ManagerAnswers | CapitalAnswers | CessionAnswers | NameAnswers | ActivityAnswers;
+export type ChangeAnswers = SeatAnswers | ManagerAnswers | CapitalAnswers | CessionAnswers | NameAnswers | ActivityAnswers | ReductionAnswers;
 export function answersFor(type: ChangeType, input: Record<string, unknown>, today: string): { error: string; step?: number } | { value: ChangeAnswers } {
   if (type === 'SIEGE') return seatAnswers(input, today);
   if (type === 'GERANT') return managerAnswers(input, today);
@@ -483,12 +555,14 @@ export function answersFor(type: ChangeType, input: Record<string, unknown>, tod
   if (type === 'CESSION') return cessionAnswers(input, today);
   if (type === 'NOM') return nameAnswers(input, today);
   if (type === 'ACTIVITE') return activityAnswers(input, today);
+  if (type === 'REDUCTION') return reductionAnswers(input, today);
   return { error: 'Cette modification arrive bientôt.' };
 }
 export function documentsFor(type: ChangeType, a: ChangeAnswers | null, legalForm = 'SARL'): string[] {
   if (type === 'CESSION') return cessionDocuments(a as CessionAnswers | null, legalForm);
   if (type === 'NOM') return nameDocuments(a as NameAnswers | null);
   if (type === 'ACTIVITE') return activityDocuments(a as ActivityAnswers | null);
+  if (type === 'REDUCTION') return reductionDocuments(a as ReductionAnswers | null);
   if (type === 'GERANT') return managerDocuments((a as ManagerAnswers | null) ?? { departure: null, inStatutes: 'UNKNOWN' });
   if (type === 'CAPITAL') return capitalDocuments(a as CapitalAnswers | null);
   return [...SEAT_DOCUMENTS];
@@ -498,6 +572,7 @@ export function eventsFor(type: ChangeType, a: ChangeAnswers, beforeSeat: string
   if (type === 'CESSION') return cessionEvents(a as CessionAnswers);
   if (type === 'NOM') return nameEvents(a as NameAnswers);
   if (type === 'ACTIVITE') return activityEvents(a as ActivityAnswers);
+  if (type === 'REDUCTION') return reductionEvents(a as ReductionAnswers);
   return type === 'GERANT' ? managerEvents(a as ManagerAnswers) : seatEvents(a as SeatAnswers, beforeSeat);
 }
 export const FIELD_LABEL: Record<string, string> = { seat: 'Siège', manager: 'Gérant', co_manager: 'Co-gérant ajouté', capital: 'Capital social', shares: 'Parts sociales', name: 'Nom de l’entreprise', activity: 'Activité' };
@@ -507,11 +582,24 @@ export function appliedNotice(type: ChangeType, a: ChangeAnswers): string {
   if (type === 'ACTIVITE') return `Nouvelle activité : ${activityAfter(a as ActivityAnswers)}.`;
   if (type === 'CESSION') { const c = a as CessionAnswers; return `Vente de parts inscrite : ${c.partsSold} parts de ${c.sellerName} à ${c.buyerName}.`; }
   if (type === 'CAPITAL') return `Nouveau capital : ${fcfa(capitalFigures(a as CapitalAnswers).newCapital)}.`;
+  if (type === 'REDUCTION') return `Nouveau capital : ${fcfa(reductionFigures(a as ReductionAnswers).newCapital)}.`;
   if (type === 'GERANT') { const m = a as ManagerAnswers; return `${m.mode === 'ADD' ? 'Co-gérant ajouté' : 'Nouveau gérant'} : ${managerName(m.manager)}.`; }
   const s = a as SeatAnswers; return `Nouveau siège : ${s.newAddress}, ${s.newCity}.`;
 }
 /** Résumé lisible d'une demande. full = aussi la pièce d'identité et la naissance (équipe, relecture avant envoi). */
 export function summaryLines(type: ChangeType, a: ChangeAnswers, full = false): [string, string][] {
+  if (type === 'REDUCTION') {
+    const r = a as ReductionAnswers, f = reductionFigures(r);
+    return [
+      ['RCCM', r.rccm],
+      ['Raison', REDUCTION_CAUSES[r.cause]],
+      ['Capital', `${fcfa(r.currentCapital)} → ${fcfa(f.newCapital)}`],
+      r.method === 'NOMINAL' ? ['Valeur d’une part', `${fcfa(f.nominal)} → ${fcfa(f.newNominal)}`] : ['Parts annulées', `${f.cancelledParts} sur ${r.currentParts} (${fcfa(f.nominal)} chacune)`],
+      ...(r.lossesAmount !== null ? [['Pertes à effacer', fcfa(r.lossesAmount)], ['Comptes approuvés le', r.accountsDate ?? '']] as [string, string][] : []),
+      ['Commissaire aux comptes', r.hasAuditor ? 'Oui' : 'Non'],
+      ['Date de la décision', r.effectiveDate],
+    ];
+  }
   if (type === 'ACTIVITE') {
     const v = a as ActivityAnswers;
     return [['RCCM', v.rccm], [ACTIVITY_MODES[v.mode], v.newActivity], ['Activité actuelle', v.currentActivity], ['Autorisation nécessaire', REGULATED_LABEL[v.regulated]], ['Date d’effet', v.effectiveDate]];
