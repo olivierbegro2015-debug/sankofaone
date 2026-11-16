@@ -17,7 +17,7 @@ export const SWITCHES = {
     default: false,
   },
   corporate_changes: {
-    label: 'Modifications d’entreprise en ligne (transfert de siège, Côte d’Ivoire)',
+    label: 'Modifications d’entreprise en ligne (siège, gérant, capital — Côte d’Ivoire)',
     off: 'Coupé : les dirigeants ne peuvent pas encore envoyer de demande ; seuls les administrateurs voient l’écran.',
     default: false,
   },

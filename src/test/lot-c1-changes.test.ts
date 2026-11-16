@@ -34,7 +34,7 @@ describe('Diagnostic du transfert de siège', () => {
   it('autre pays : refusé (pas de droit ivoirien transposé)', () => { expect(diagnose('SIEGE', { country: 'SN', legalForm: 'SARL' }, { sameCountry: true }).ok).toBe(false); });
   it('SA : refusé pour l’instant', () => { expect(diagnose('SIEGE', { country: 'CI', legalForm: 'SA' }, { sameCountry: true }).ok).toBe(false); });
   it('siège qui part à l’étranger : expert', () => { expect(diagnose('SIEGE', ci, { sameCountry: false }).ok).toBe(false); });
-  it('les modifications suivantes ne sont pas encore ouvertes', () => { for (const t of ['CAPITAL', 'CESSION', 'NOM', 'ACTIVITE', 'REDUCTION', 'DISSOLUTION']) expect(diagnose(t, ci, { sameCountry: true }).ok).toBe(false); });
+  it('les modifications suivantes ne sont pas encore ouvertes', () => { for (const t of ['CESSION', 'NOM', 'ACTIVITE', 'REDUCTION', 'DISSOLUTION']) expect(diagnose(t, ci, { sameCountry: true }).ok).toBe(false); });
 });
 
 describe('Questions utiles', () => {
@@ -72,7 +72,7 @@ const mgr = { rccm: 'CI-ABJ-2024-B-12345', mode: 'REPLACE', outgoingName: 'Koffi
 const ok = (x: Record<string, unknown>) => 'value' in managerAnswers(x, T);
 describe('Changement de gérant', () => {
   it('ouvert juste après le siège, pour les SARL et SARLU de Côte d’Ivoire', () => {
-    expect(OPEN_TYPES).toEqual(['SIEGE', 'GERANT']);
+    expect(OPEN_TYPES).toEqual(['SIEGE', 'GERANT', 'CAPITAL']);
     expect(diagnose('GERANT', ci, {}).ok).toBe(true);
     expect(diagnose('GERANT', { country: 'CI', legalForm: 'SARLU' }, {}).ok).toBe(true);
   });

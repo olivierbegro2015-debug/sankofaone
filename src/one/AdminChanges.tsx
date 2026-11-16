@@ -7,7 +7,7 @@ import { QuoteLines, shown } from './CorporateChanges';
 import type { QuoteLine } from './corporateChange';
 import './corporate.css';
 
-type Item = { id: string; businessId: string; businessName: string; country: string; label: string; status: string; statusLabel: string; revision: number; summary: [string, string][]; documentsNeeded: string[]; createdAt: string; quote: { lines: QuoteLine[] }; registryFeeReference: string | null; paymentStatus: string | null; paid: boolean; decisionDocumentId: string | null; filingReference: string | null; closedReason: string | null };
+type Item = { id: string; businessId: string; businessName: string; country: string; label: string; status: string; statusLabel: string; revision: number; summary: [string, string][]; documentsNeeded: string[]; createdAt: string; quote: { lines: QuoteLine[] }; registryFeeReference: string | null; paymentStatus: string | null; paid: boolean; decisionDocumentId: string | null; filingReference: string | null; closedReason: string | null; actsDocumentIds: string[]; actsBasis: string | null };
 type Doc = { id: string; name: string; createdAt: string };
 const day = (d: string) => new Date(d).toLocaleDateString(appLocale());
 
@@ -32,6 +32,8 @@ function Row({ item, onDone }: { item: Item; onDone: () => Promise<void> }) {
     <p className="c5-note">{L('Pièces pour le dépôt')} : {item.documentsNeeded.map(d => L(d)).join(' · ')}</p>
     <QuoteLines lines={item.quote.lines} />
     {item.registryFeeReference && <p className="c5-note">{L('Ordre de recette')} : {item.registryFeeReference}</p>}
+    {item.actsDocumentIds.length > 0 && <p className="c5-note">{L('Actes en projet produits')} : {item.actsDocumentIds.length / 2} {L('(PDF + Word)')} · {item.actsBasis}</p>}
+    {item.status === 'QUOTED' && item.paid && !item.actsDocumentIds.length && <div className="c5-actions"><button className="c5-btn small" disabled={busy} onClick={() => void post('acts', {})}>{L('Préparer les actes')}</button></div>}
     {item.filingReference && <p className="c5-note">{L('Dépôt')} : {item.filingReference}</p>}
     {item.closedReason && <p className="c5-note">{item.closedReason}</p>}
     {error && <p className="one-r-error" role="alert">{error}</p>}

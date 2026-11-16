@@ -5,11 +5,11 @@ import { PenLine } from 'lucide-react';
 import { request } from './api';
 import { L, appLocale } from './appI18n';
 import { startChangePayment } from './payments.functions';
-import { CHANGE_LABEL, CHANGE_TYPES, DEPARTURE_LABEL, FIELD_LABEL, ID_TYPES, MANAGER_MODES, OPEN_TYPES, PREMISES_LABEL, REVOCATION_WARNING, STATUTES_LABEL, answersFor, diagnose, documentsFor, quote, summaryLines, type ChangeType, type Departure, type IdType, type InStatutes, type ManagerMode, type QuoteLine } from './corporateChange';
+import { CAPITAL_MODES, CHANGE_LABEL, CHANGE_TYPES, DEPARTURE_LABEL, FIELD_LABEL, ID_TYPES, IN_KIND_AUDITOR_THRESHOLD, MANAGER_MODES, MAX_SUBSCRIBERS, OPEN_TYPES, PREMISES_LABEL, RESERVE_SOURCES, REVOCATION_WARNING, STATUTES_LABEL, answersFor, diagnose, documentsFor, fcfa, quote, summaryLines, type CapitalMode, type ChangeType, type Departure, type IdType, type InStatutes, type ManagerMode, type QuoteLine, type ReserveSource } from './corporateChange';
 import { CountrySearchSelect } from './CountrySearchSelect';
 import './corporate.css';
 
-type Change = { id: string; type: ChangeType; label: string; status: string; statusLabel: string; revision: number; summary: [string, string][]; documentsNeeded: string[]; createdAt: string; quote: { lines: QuoteLine[]; sankofaTotal: number; registryPending: boolean }; registryFeeReference: string | null; paymentStatus: string | null; paid: boolean; payable: boolean; decisionDocumentId: string | null; filingReference: string | null; appliedAt: string | null; closedReason: string | null; next: string };
+type Change = { id: string; type: ChangeType; label: string; status: string; statusLabel: string; revision: number; summary: [string, string][]; documentsNeeded: string[]; createdAt: string; quote: { lines: QuoteLine[]; sankofaTotal: number; registryPending: boolean }; registryFeeReference: string | null; paymentStatus: string | null; paid: boolean; payable: boolean; decisionDocumentId: string | null; filingReference: string | null; appliedAt: string | null; closedReason: string | null; actsDocumentIds: string[]; next: string };
 type Event = { id: string; field: string; before: string | null; after: string; effectiveDate: string; createdAt: string };
 type Doc = { id: string; name: string; createdAt: string };
 type Data = { enabled: boolean; fee: number; items: Change[]; events: Event[]; documents: Doc[] };
@@ -40,7 +40,14 @@ export function CorporateChanges({ business, isAdmin }: { business: { id: string
   const today = new Date().toISOString().slice(0, 10);
   const diag = useMemo(() => diagnose(type, business, { sameCountry: a['sameCountry'] }), [type, business, a]);
   const check = answersFor(type, a, today);
-  const total = type === 'GERANT' ? 5 : 4;
+  const total = type === 'SIEGE' ? 4 : 5;
+  const stepOf = 'error' in check ? (('step' in check ? check.step : undefined) ?? 99) : 99;
+  const capReady = (n: number) => !('error' in check) || stepOf > n;
+  const capError = (n: number, keys: string[]) => 'error' in check && stepOf === n && filled(keys) ? <p className="one-r-error" role="alert">{L(check.error)}</p> : null;
+  const num = (k: string) => { const v = Number(String(a[k] ?? '').replace(/\s/g, '')); return Number.isFinite(v) && v > 0 ? v : 0; };
+  const subs = (Array.isArray(a['subscribers']) ? a['subscribers'] : []) as Record<string, unknown>[];
+  const setSub = (i: number, k: string, v: unknown) => set('subscribers', subs.map((x, j) => j === i ? { ...x, [k]: v } : x));
+  const nominal = num('currentParts') ? num('currentCapital') / num('currentParts') : 0;
   if (!data) return error ? <section className="c5-panel"><p className="one-r-error" role="alert">{error}</p></section> : null;
   if (!data.enabled && !isAdmin) return null;
   const set = (k: string, v: unknown) => setA(x => ({ ...x, [k]: v }));
@@ -75,12 +82,14 @@ export function CorporateChanges({ business, isAdmin }: { business: { id: string
       <p className="c5-note">{c.summary.filter(([k]) => k !== 'RCCM').map(([k, v]) => `${L(k)} : ${shown(v)}`).join(' · ')}</p>
       <QuoteLines lines={c.quote.lines} />
       {c.registryFeeReference && <p className="c5-note">{L('Ordre de recette')} : {c.registryFeeReference}</p>}
+      {c.actsDocumentIds.length > 0 && <p className="c5-note">{L('Tes actes en projet (PDF et Word)')} : {data.documents.filter(d => c.actsDocumentIds.includes(d.id) && d.name.endsWith('.pdf')).map(d => d.name.replace(/\.pdf$/, '')).join(' · ') || L('dans tes documents, rubrique Modifications')}</p>}
       <p className="cc-next">{L(c.next)}</p>
       {owner && <div className="c5-actions">
         {c.payable && <button className="c5-btn small" disabled={busy} onClick={() => void payNow(c)}>{L('Payer')} {c.quote.sankofaTotal.toLocaleString('fr-FR')} FCFA</button>}
         {c.paymentStatus === 'PENDING' && <span className="c5-note">{L('Paiement en attente de confirmation.')}</span>}
+        {c.status === 'QUOTED' && c.paid && !c.actsDocumentIds.length && <button className="c5-btn small" disabled={busy} onClick={() => void act(c, 'acts')}>{L('Préparer mes actes')}</button>}
         {['QUOTED', 'ACTS_DRAFTED'].includes(c.status) && <>
-          <select aria-label={L('Décision signée')} value={pick[c.id] ?? ''} onChange={e => setPick(p => ({ ...p, [c.id]: e.target.value }))}><option value="">{L('Choisis la décision signée dans tes documents')}</option>{data.documents.map(d => <option key={d.id} value={d.id}>{d.name} · {day(d.createdAt)}</option>)}</select>
+          <select aria-label={L('Décision signée')} value={pick[c.id] ?? ''} onChange={e => setPick(p => ({ ...p, [c.id]: e.target.value }))}><option value="">{L('Choisis la décision signée dans tes documents')}</option>{data.documents.filter(d => !c.actsDocumentIds.includes(d.id)).map(d => <option key={d.id} value={d.id}>{d.name} · {day(d.createdAt)}</option>)}</select>
           <button className="c5-btn secondary small" disabled={busy || !pick[c.id]} onClick={() => void act(c, 'decision', { documentId: pick[c.id] })}>{L('Joindre la décision signée')}</button>
         </>}
         {['SUBMITTED', 'QUOTED', 'ACTS_DRAFTED'].includes(c.status) && !c.paid && <button className="c5-btn secondary small" disabled={busy} onClick={() => { if (confirm(L('Annuler cette demande ?'))) void act(c, 'cancel'); }}>{L('Annuler')}</button>}
@@ -97,25 +106,35 @@ export function CorporateChanges({ business, isAdmin }: { business: { id: string
         <div className="cc-choices">{choice('sameCountry', true, 'Oui')}{choice('sameCountry', false, 'Non')}</div>
         {a['sameCountry'] !== undefined && !diag.ok && <p className="one-r-error" role="alert">{L(diag.reason)}</p>}
       </>}
+      {type === 'CAPITAL' && <>
+        <p>{L('Qu’est-ce qui est apporté ?')}</p>
+        <div className="cc-choices">{(Object.keys(CAPITAL_MODES) as CapitalMode[]).map(k => <button key={k} type="button" className={`cc-choice${a['mode'] === k ? ' on' : ''}`} aria-pressed={a['mode'] === k} onClick={() => setA(x => ({ ...x, mode: k, subscribers: k === 'RESERVES' ? [] : (Array.isArray(x['subscribers']) && (x['subscribers'] as unknown[]).length ? x['subscribers'] : [{ name: '', parts: '', isAssociate: true, contribution: '' }]) }))}>{L(CAPITAL_MODES[k])}</button>)}</div>
+      </>}
       {type === 'GERANT' && <>
         <p>{L('Que veux-tu faire ?')}</p>
         <div className="cc-choices">{(Object.keys(MANAGER_MODES) as ManagerMode[]).map(k => choice('mode', k, MANAGER_MODES[k]))}</div>
       </>}
       {open && <p className="one-r-error" role="alert">{L('Une demande de ce type est déjà en cours.')}</p>}
-      <div className="c5-actions"><button className="c5-btn secondary" onClick={() => setStep(-1)}>{L('Retour')}</button><button className="c5-btn" disabled={!diag.ok || Boolean(open) || (type === 'GERANT' && !a['mode'])} onClick={() => setStep(1)}>{L('Continuer')} →</button></div>
+      <div className="c5-actions"><button className="c5-btn secondary" onClick={() => setStep(-1)}>{L('Retour')}</button><button className="c5-btn" disabled={!diag.ok || Boolean(open) || (type !== 'SIEGE' && !a['mode'])} onClick={() => setStep(1)}>{L('Continuer')} →</button></div>
     </div>}
 
     {owner && step === 1 && <div className="cc-step">
       <p className="cc-step-n">{L('Étape')} 2 / {total}</p>
       {field('rccm', 'Numéro RCCM', { placeholder: 'CI-ABJ-2024-B-12345', autoComplete: 'off' })}
       {type === 'SIEGE' && field('currentAddress', 'Adresse actuelle du siège')}
+      {type === 'CAPITAL' && <>
+        {field('currentCapital', 'Capital actuel (FCFA, comme dans tes statuts)', { inputMode: 'numeric', autoComplete: 'off' })}
+        {field('currentParts', 'Nombre de parts actuel', { inputMode: 'numeric', autoComplete: 'off' })}
+        {nominal > 0 && Number.isInteger(nominal) && <p className="c5-note">{L('Une part vaut')} {fcfa(nominal)}</p>}
+        {capError(1, ['rccm', 'currentCapital', 'currentParts'])}
+      </>}
       {type === 'GERANT' && a['mode'] === 'REPLACE' && <>
         {field('outgoingName', 'Prénom et nom du gérant qui part')}
         <p>{L('Pourquoi part-il ?')}</p>
         <div className="cc-choices">{(Object.keys(DEPARTURE_LABEL) as Departure[]).map(k => choice('departure', k, DEPARTURE_LABEL[k]))}</div>
         {a['departure'] === 'REVOCATION' && <p className="cc-next" role="note">{L(REVOCATION_WARNING)}</p>}
       </>}
-      {nav(1, filled(type === 'SIEGE' ? ['rccm', 'currentAddress'] : a['mode'] === 'REPLACE' ? ['rccm', 'outgoingName', 'departure'] : ['rccm']))}
+      {nav(1, type === 'CAPITAL' ? filled(['rccm', 'currentCapital', 'currentParts']) && capReady(1) : filled(type === 'SIEGE' ? ['rccm', 'currentAddress'] : a['mode'] === 'REPLACE' ? ['rccm', 'outgoingName', 'departure'] : ['rccm']))}
     </div>}
 
     {owner && type === 'SIEGE' && step === 2 && <div className="cc-step">
@@ -127,6 +146,41 @@ export function CorporateChanges({ business, isAdmin }: { business: { id: string
       <div className="cc-choices">{(Object.keys(PREMISES_LABEL) as (keyof typeof PREMISES_LABEL)[]).map(k => choice('premises', k, PREMISES_LABEL[k]))}</div>
       {lastError(['newAddress', 'newCity', 'effectiveDate', 'premises'])}
       {nav(2, !('error' in check))}
+    </div>}
+
+    {owner && type === 'CAPITAL' && step === 2 && <div className="cc-step">
+      <p className="cc-step-n">{L('Étape')} 3 / {total}</p>
+      {field('amount', 'Montant de l’augmentation (FCFA)', { inputMode: 'numeric', autoComplete: 'off' })}
+      {num('amount') > 0 && <p className="c5-note">{L('Nouveau capital')} : {fcfa(num('currentCapital') + num('amount'))}{a['mode'] !== 'RESERVES' && nominal > 0 && Number.isInteger(num('amount') / nominal) ? ` · ${num('amount') / nominal} ${L('parts nouvelles')}` : ''}</p>}
+      {field('effectiveDate', 'Date de la décision des associés', { type: 'date' })}
+      {capError(2, ['amount', 'effectiveDate'])}
+      {nav(2, filled(['amount', 'effectiveDate']) && capReady(2))}
+    </div>}
+
+    {owner && type === 'CAPITAL' && step === 3 && <div className="cc-step">
+      <p className="cc-step-n">{L('Étape')} 4 / {total}</p>
+      {a['mode'] === 'RESERVES' ? <>
+        <p>{L('D’où vient l’argent ?')}</p>
+        <div className="cc-choices">{(Object.keys(RESERVE_SOURCES) as ReserveSource[]).map(k => choice('reserveSource', k, RESERVE_SOURCES[k]))}</div>
+      </> : <>
+        <p><b>{L('Qui apporte ?')}</b> <small>{L('Parts à répartir')} : {subs.reduce((t, x) => t + (Number(x['parts']) || 0), 0)} / {nominal > 0 ? num('amount') / nominal : '—'}</small></p>
+        {subs.map((x, i) => <fieldset key={i} className="cc-sub">
+          <legend>{L('Personne')} {i + 1}</legend>
+          <label className="cc-field">{L('Prénom et nom (ou nom de la société)')}<input value={String(x['name'] ?? '')} onChange={e => setSub(i, 'name', e.target.value)} autoComplete="off" /></label>
+          <label className="cc-field">{L('Nombre de parts')}<input inputMode="numeric" value={String(x['parts'] ?? '')} onChange={e => setSub(i, 'parts', e.target.value.replace(/\D/g, ''))} /></label>
+          {a['mode'] === 'IN_KIND' && <label className="cc-field">{L('Bien apporté')}<input value={String(x['contribution'] ?? '')} onChange={e => setSub(i, 'contribution', e.target.value)} placeholder={L('Ex. : un véhicule Toyota, 2019')} /></label>}
+          <div className="cc-choices">{[true, false].map(v => <button key={String(v)} type="button" className={`cc-choice${x['isAssociate'] === v ? ' on' : ''}`} aria-pressed={x['isAssociate'] === v} onClick={() => setSub(i, 'isAssociate', v)}>{L(v ? 'Déjà associé' : 'Nouvel associé')}</button>)}</div>
+          {subs.length > 1 && <button type="button" className="c5-btn secondary small" onClick={() => set('subscribers', subs.filter((_, j) => j !== i))}>{L('Retirer')}</button>}
+        </fieldset>)}
+        {subs.length < MAX_SUBSCRIBERS && <button type="button" className="c5-btn secondary small" onClick={() => set('subscribers', [...subs, { name: '', parts: '', isAssociate: false, contribution: '' }])}>+ {L('Ajouter une personne')}</button>}
+        {a['mode'] === 'CASH' && <>
+          {field('paidPercent', 'Part versée tout de suite (%, 50 au moins)', { inputMode: 'numeric', placeholder: '100' })}
+          {field('depositary', 'Où l’argent est déposé (banque, microfinance ou notaire)')}
+        </>}
+        {a['mode'] === 'IN_KIND' && num('amount') > IN_KIND_AUDITOR_THRESHOLD && field('commissaire', 'Nom du commissaire aux apports (obligatoire au-delà de 5 000 000 FCFA)')}
+      </>}
+      {(a['mode'] === 'RESERVES' || subs.every(x => String(x['name'] ?? '').trim() && String(x['parts'] ?? '').trim())) && capError(3, a['mode'] === 'RESERVES' ? ['reserveSource'] : a['mode'] === 'CASH' ? ['paidPercent', 'depositary'] : [])}
+      {nav(3, capReady(3))}
     </div>}
 
     {owner && type === 'GERANT' && step === 2 && <div className="cc-step">

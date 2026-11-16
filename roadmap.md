@@ -15,7 +15,11 @@
 - [x] Lot C1 (1re partie) : transfert de siège CI SARL/SARLU — diagnostic, questions, devis 20 000 FCFA + frais du tribunal (ordre de recette), paiement JoonaPay, décision signée, dépôt, preuve vérifiée, fiche + historique (interrupteur coupé)
 - [ ] Lot C1 (suite) : projets d'actes produits automatiquement — attend une règle « transfert de siège » publiée par un juriste (organe, quorum, majorité)
 - [x] Lot C1 (2e type) : changement de gérant CI SARL/SARLU (remplacer ou ajouter un co-gérant, majeur, CNI ou passeport, pièces selon les réponses) — même prix et même circuit, historique seulement (interrupteur coupé)
-- [ ] Lot C1 (suite) : capital, cession, nom, activité, réduction, dissolution — un par un, chacun après accord d'Olivier
+- [x] Lot C1 (3e type) : augmentation de capital CI SARL/SARLU (argent, biens, réserves) — même prix et même circuit
+- [x] Lot C1 : actes automatiques (PDF + Word) pour siège, gérant et capital, selon l'AUSCGIE, produits après paiement confirmé
+- [x] Lot C1 : écran ouvert aux dirigeants (accord d'Olivier du 16 nov.) — visible chez les clients après publication
+- [ ] Lot C1 (suite) : cession, nom, activité, réduction, dissolution — un par un, chacun après accord d'Olivier
+- [ ] Lot C1 : relecture des modèles d'actes par un avocat ou un juriste local
 - [ ] Ouvrir les modifications aux clients (interrupteur) — attend l'accord d'Olivier
 - [ ] C2, E, D — chacun attend l'accord d'Olivier (C1 accordé le 16 nov. 0 h)
 - [ ] Publication — attend l'accord écrit d'Olivier

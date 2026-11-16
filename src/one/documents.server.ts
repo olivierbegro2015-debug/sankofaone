@@ -261,7 +261,12 @@ export async function generateFormalizationDossier(
 
 type Section = [string, string];
 /** Renders a numbered-article draft PDF and stores it immutably in the vault. */
-async function storeDraftPdf(db: SupabaseClient<any>, business: Business, o: { heading: string; title: string; refs: string; version: string; sections: Section[]; signers: string[]; category: string; footer: string }): Promise<string> {
+async function storeDraftPdf(db: SupabaseClient<any>, business: Business, o: DraftInput): Promise<string> {
+  return (await storeDraft(db, business, o)).pdfId;
+}
+type DraftInput = { heading: string; title: string; refs: string; version: string; sections: Section[]; signers: string[]; category: string; footer: string; articleWord?: string };
+/** Same as storeDraftPdf, returning both files (PDF + editable Word twin). articleWord '' = section headings without numbering. */
+async function storeDraft(db: SupabaseClient<any>, business: Business, o: DraftInput): Promise<{ pdfId: string; wordId: string }> {
   const pdf = await PDFDocument.create();
   pdf.setTitle(`${o.heading} — ${o.title}`); pdf.setAuthor('Sankofa One · Legalis Africa'); pdf.setCreator(o.version);
   const font = await pdf.embedFont(StandardFonts.Helvetica), bold = await pdf.embedFont(StandardFonts.HelveticaBold);
@@ -277,7 +282,7 @@ async function storeDraftPdf(db: SupabaseClient<any>, business: Business, o: { h
   write(o.heading.toUpperCase(), 15, bold, ACCENT); write(o.title, 10, font, MUTED);
   write(`Projet généré le ${new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long' }).format(new Date())} · ${o.version}`, 8.5, font, MUTED); y -= 8;
   write(`Références : ${o.refs}`, 8.5, font, MUTED); y -= 10;
-  o.sections.forEach(([h, body], i) => { y -= 4; write(`Article ${i + 1} - ${h}`, 10.5, bold); write(body, 9.5); });
+  o.sections.forEach(([h, body], i) => { y -= 4; write(o.articleWord === '' ? h : `${o.articleWord ?? 'Article'} ${i + 1} - ${h}`, 10.5, bold); for (const para of body.split(/\n+/)) write(para, 9.5); });
   y -= 24; write(`Fait à ${business.city || 'Abidjan'}, le ____________`, 9.5); y -= 30;
   o.signers.forEach((sgn, i) => { if (y < M + 60) { page = pdf.addPage([W, H]); y = H - M; } page.drawText(clean(sgn), { x: i % 2 ? W / 2 : M, y, size: 9, font: bold, color: INK }); if (i % 2) y -= 50; });
   const id = crypto.randomUUID();
@@ -289,7 +294,7 @@ async function storeDraftPdf(db: SupabaseClient<any>, business: Business, o: { h
   // Version Word modifiable, même contenu, enregistrée à côté du PDF ; les deux fichiers partent en même temps.
   const { buildDraftDocx } = await import('./draftDocx.server');
   const docx = buildDraftDocx({ heading: o.heading, title: o.title, meta: [`${o.version} · Références : ${o.refs}`, 'Statut : PROJET — NON VALIDÉ, NON SIGNABLE EN L’ÉTAT'], sections: o.sections,
-    closing: [`Fait à ${business.city || 'Abidjan'}, le ____________`, ...o.signers.map(s => `${s} : ______________________`)], footer: o.footer });
+    closing: [`Fait à ${business.city || 'Abidjan'}, le ____________`, ...o.signers.map(s => `${s} : ______________________`)], footer: o.footer, ...(o.articleWord === undefined ? {} : { articleWord: o.articleWord }) });
   const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
   const wid = crypto.randomUUID(); const wname = name.replace(/\.pdf$/, '.docx');
   // version: placeholder, allocated by the documents_version_serial trigger.
@@ -300,7 +305,20 @@ async function storeDraftPdf(db: SupabaseClient<any>, business: Business, o: { h
     if (error) throw new Error(`documents: ${error.message}`);
   };
   await Promise.all([store(id, name, content, 'application/pdf', checksum), sha(docx).then(sum => store(wid, wname, docx, DOCX, sum))]);
-  return id;
+  return { pdfId: id, wordId: wid };
+}
+
+/** Lot C1 : actes automatiques d'une modification d'entreprise (projets PDF + Word dans le coffre, jamais signés ni officiels). */
+export async function generateCorporateActs(db: SupabaseClient<any>, business: Business, type: import('./corporateChange').ChangeType, answers: import('./corporateChange').ChangeAnswers): Promise<string[]> {
+  const { ACTS_BASIS, actsFor } = await import('./corporateActs');
+  const acts = actsFor(type, answers, { name: business.name, legalForm: business.legalForm, country: business.country, city: business.city });
+  if (!acts.length) throw new Error('no acts for this change');
+  const ids: string[] = [];
+  for (const a of acts) {
+    const r = await storeDraft(db, business, { heading: a.heading, title: a.title, refs: a.refs, version: ACTS_BASIS, sections: a.sections, signers: a.signers, category: 'Modifications', footer: 'Projet Sankofa One - à compléter, relire et signer', articleWord: '' });
+    ids.push(r.pdfId, r.wordId);
+  }
+  return ids;
 }
 
 /** Entreprenant (mode A): versioned, non-official recap of the free OHADA activity declaration (AUDCG art. 62-63). */
