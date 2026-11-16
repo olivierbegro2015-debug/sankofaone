@@ -44,11 +44,11 @@ export function FinancialStatementsPanel({ businessId, country, isOwner }: { bus
     <h2 className="c5-panel-title" id="ef-title"><FileSpreadsheet size={18} /> {L('Mes états financiers')}</h2>
     <p className="c5-note">{L('Bilan, compte de résultat et notes annexes de ton exercice, selon le SYSCOHADA révisé. Paiement unique, sans abonnement.')}</p>
     {!countryReady ? <p className="c5-note">{L('Ce service est en préparation pour ton pays. Il est d’abord ouvert en Côte d’Ivoire.')}</p> : <>
-      <div className="one-r-form" style={{ display: 'grid', gap: 10, maxWidth: 560 }}>
-        <label>{L('Exercice')}<select value={year} onChange={e => setYear(Number(e.target.value))}>{Array.from({ length: 6 }, (_, i) => thisYear - i).map(y => <option key={y} value={y}>{y}</option>)}</select></label>
-        <label>{L('Ton activité principale')}<select value={sector} onChange={e => setSector(e.target.value as EfSector)}><option value="">{L('Choisis…')}</option>{SECTORS.map(s => <option key={s} value={s}>{L(SECTOR_LABEL[s])}</option>)}</select></label>
-        <label>{L('Chiffre d’affaires de l’exercice, hors taxes (FCFA)')}<input inputMode="numeric" value={turnover} onChange={e => setTurnover(e.target.value.replace(/[^\d\s]/g, ''))} placeholder="25 000 000" /></label>
-        <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}><input type="checkbox" checked={optionNormal} onChange={e => setOptionNormal(e.target.checked)} />{L('J’ai choisi le système normal')}</label>
+      <div className="c5-form">
+        <label className="c5-field">{L('Exercice')}<select value={year} onChange={e => setYear(Number(e.target.value))}>{Array.from({ length: 6 }, (_, i) => thisYear - i).map(y => <option key={y} value={y}>{y}</option>)}</select></label>
+        <label className="c5-field">{L('Ton activité principale')}<select value={sector} onChange={e => setSector(e.target.value as EfSector)}><option value="">{L('Choisis…')}</option>{SECTORS.map(s => <option key={s} value={s}>{L(SECTOR_LABEL[s])}</option>)}</select></label>
+        <label className="c5-field">{L('Chiffre d’affaires de l’exercice, hors taxes (FCFA)')}<input inputMode="numeric" value={turnover} onChange={e => setTurnover(e.target.value.replace(/[^\d\s]/g, ''))} placeholder="25 000 000" /></label>
+        <label className="c5-field c5-span" style={{ display: 'flex', gap: 8, alignItems: 'center' }}><input type="checkbox" checked={optionNormal} onChange={e => setOptionNormal(e.target.checked)} />{L('J’ai choisi le système normal')}</label>
       </div>
       {elig && !elig.ok && <p className="c5-note" role="status">{L(elig.message)}</p>}
       {elig?.ok && <div role="status" style={{ marginTop: 12 }}>
