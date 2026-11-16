@@ -277,7 +277,7 @@ function activityActs(v: ActivityAnswers, company: ActCompany): ActDoc[] {
     { key: 'decision', heading: pvHeading(single, v.mode === 'ADD' ? 'extension de l’objet social' : 'modification de l’objet social'), title: header(company, v.rccm), refs: refsOf(rule.refs), signers: pvSigners(single),
       sections: [
         presence(single),
-        ['Première résolution — objet social', `${v.mode === 'ADD' ? `L’objet social, actuellement « ${v.currentActivity} », est étendu à l’activité suivante : « ${v.newActivity} »` : `L’objet social, actuellement « ${v.currentActivity} », est remplacé par : « ${v.newActivity} »`}, à compter du ${date(v.effectiveDate)}. L’objet se modifie dans les conditions prévues pour la modification des statuts (${AU} art. 22). L’activité est licite (${AU} art. 20).${regulated}\n${vote(single, 'statutes')}`],
+        ['Première résolution — objet social', `${v.mode === 'ADD' ? `L’objet social, actuellement « ${v.currentActivity} », est étendu à l’activité suivante : « ${v.newActivity} »` : `L’objet social, actuellement « ${v.currentActivity} », est remplacé par : « ${v.newActivity} »`}, à compter du ${date(v.effectiveDate)}. L’objet se modifie dans les conditions prévues pour la modification des statuts (${AU} art. 22). Les associés déclarent que cette activité est licite (${AU} art. 20).${regulated}\n${vote(single, 'statutes')}`],
         ['Deuxième résolution — modification des statuts', `En conséquence, l’article des statuts relatif à l’objet social est rédigé comme indiqué dans le document « Statuts — article Objet » joint.\n${vote(single, 'statutes')}`],
         ['Troisième résolution — pouvoirs', powers[1]],
       ] },
