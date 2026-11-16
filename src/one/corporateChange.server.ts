@@ -31,7 +31,8 @@ function toChange(r: Row, pay: Map<string, string>, full = false) {
     paymentStatus, paid, payable: !paid && paymentStatus !== 'PENDING' && PAYABLE_STATUSES.includes(status),
     decisionDocumentId: r.decision_document_id ?? null, filingReference: r.filing_reference ?? null, filedAt: r.filed_at ?? null,
     proofDocumentId: r.proof_document_id ?? null, appliedAt: r.applied_at ?? null, closedReason: r.closed_reason ?? null,
-    next: nextStep({ status, paid, registryFee: r.registry_fee ?? null, decisionDocumentId: r.decision_document_id ?? null, type }),
+    actsDocumentIds: (r.acts_document_ids ?? []) as string[], actsBasis: r.acts_basis ?? null,
+    next: nextStep({ status, paid, registryFee: r.registry_fee ?? null, decisionDocumentId: r.decision_document_id ?? null, type, actsReady: Boolean(r.acts_document_ids?.length) }),
   };
 }
 
@@ -41,6 +42,32 @@ async function history(ctx: EngineContext, businessId: string) {
 }
 
 const today = () => new Date().toISOString().slice(0, 10);
+const CLAIM_MS = 10 * 60_000;
+
+/**
+ * Actes automatiques : produits une seule fois, seulement quand la demande a son devis et des honoraires PAYÉS
+ * (la base refuse sinon). Une réservation courte empêche deux productions en même temps ; en cas d'échec, on peut
+ * relancer après 10 minutes. Renvoie la ligne à jour, ou la même ligne si rien n'est à faire.
+ */
+async function ensureActs(ctx: EngineContext, business: Business, r: Row, explicit = false): Promise<Row> {
+  const { db, q } = ctx;
+  if ((r.acts_document_ids ?? []).length || r.status !== 'QUOTED') { if (explicit && r.status !== 'QUOTED') fail(409, 'INVALID_STATE', 'Les actes se préparent une fois le devis prêt et avant la décision signée.'); return r; }
+  const pay = await paymentStatuses(ctx, [r]);
+  if (!r.payment_transaction || pay.get(r.payment_transaction) !== 'PAID') { if (explicit) fail(409, 'NOT_PAID', 'Les actes se préparent dès que les honoraires Sankofa sont payés.'); return r; }
+  if (r.acts_claimed_at && Date.now() - Date.parse(r.acts_claimed_at) < CLAIM_MS) return r;
+  const claimed = await q(db.from('corporate_change_requests').update({ acts_claimed_at: new Date().toISOString() }).eq('id', r.id).eq('revision', r.revision).select('*').maybeSingle()) as Row | null;
+  if (!claimed) return (await q(db.from('corporate_change_requests').select('*').eq('id', r.id).single())) as Row;
+  const { generateCorporateActs } = await import('./documents.server');
+  const { ACTS_BASIS } = await import('./corporateActs');
+  let ids: string[];
+  try { ids = await generateCorporateActs(db, business, r.change_type as ChangeType, r.answers as ChangeAnswers); }
+  catch (e) { console.error('corporate acts', (e as Error).message); if (explicit) fail(500, 'INTERNAL_ERROR', 'Les actes n’ont pas pu être préparés. Réessaie dans quelques minutes.'); return claimed; }
+  const up = await db.from('corporate_change_requests').update({ acts_document_ids: ids, acts_basis: ACTS_BASIS, acts_generated_at: new Date().toISOString(), status: 'ACTS_DRAFTED' }).eq('id', r.id).eq('revision', claimed.revision).select('*').maybeSingle();
+  if (up.error || !up.data) { console.error('corporate acts save', up.error?.message ?? 'stale'); if (explicit) fail(409, 'STALE', 'La demande a changé entre-temps. Recharge la page.'); return claimed; }
+  await ctx.audit(business.id, 'CORPORATE_CHANGE_ACTS_DRAFTED', r.id);
+  try { await ctx.notifyOwners(business.id, 'Tes actes sont prêts', `${CHANGE_LABEL[r.change_type as ChangeType]} : complète-les, fais-les signer, puis joins la décision signée.`); } catch (e) { console.error('acts notify', (e as Error).message); }
+  return up.data as Row;
+}
 
 async function staffIds(ctx: EngineContext) {
   return (await ctx.q(ctx.db.from('user_roles').select('user_id').eq('role', 'admin').limit(20)) as Row[]).map(a => String(a.user_id));
@@ -52,7 +79,9 @@ export async function ownerChangeRoutes(ctx: EngineContext, business: Business, 
   const { switchOn } = await import('./switches.server');
   const enabled = await switchOn(db, 'corporate_changes');
   if (method === 'GET' && !parts[3]) {
-    const rows = await q(db.from('corporate_change_requests').select('*').eq('business_id', business.id).order('created_at', { ascending: false }).limit(20)) as Row[];
+    let rows = await q(db.from('corporate_change_requests').select('*').eq('business_id', business.id).order('created_at', { ascending: false }).limit(20)) as Row[];
+    // Honoraires payés et actes pas encore prêts : on les produit maintenant, sans attendre l'équipe.
+    if (enabled || ctx.isAdmin) rows = await Promise.all(rows.map(r => r.status === 'QUOTED' && !(r.acts_document_ids ?? []).length && r.payment_transaction ? ensureActs(ctx, business, r).catch(e => { console.error('acts on read', (e as Error).message); return r; }) : r));
     const pay = await paymentStatuses(ctx, rows);
     const docs = await q(db.from('documents').select('id, name, created_at').eq('business_id', business.id).order('created_at', { ascending: false }).limit(100)) as Row[];
     return { enabled, fee: MODIFICATION_FEE, items: rows.map(r => toChange(r, pay)), events: await history(ctx, business.id), documents: docs.map(d => ({ id: d.id, name: d.name, createdAt: d.created_at })) };
@@ -98,9 +127,14 @@ export async function ownerChangeRoutes(ctx: EngineContext, business: Business, 
     await ctx.audit(business.id, 'CORPORATE_CHANGE_CANCELLED', r.id);
     return { item: toChange(up.data as Row, pay) };
   }
+  if (method === 'POST' && parts[4] === 'acts' && !parts[5]) {
+    const fresh = await ensureActs(ctx, business, r, true);
+    return { item: toChange(fresh, await paymentStatuses(ctx, [fresh])) };
+  }
   if (method === 'POST' && parts[4] === 'decision' && !parts[5]) {
     if (!['QUOTED', 'ACTS_DRAFTED'].includes(r.status)) fail(409, 'INVALID_STATE', 'La décision signée se joint une fois le devis prêt.');
     const documentId = uuid(object(body).documentId, 'Document');
+    if ((r.acts_document_ids ?? []).includes(documentId)) fail(400, 'INVALID_PROOF', 'Joins la version signée de la décision, pas le projet préparé par Sankofa.');
     if (!(await ctx.hasDocument(business.id, documentId))) fail(400, 'INVALID_PROOF', 'Le document doit être dans le coffre de cette entreprise.');
     const up = await db.from('corporate_change_requests').update({ status: 'SIGNED', decision_document_id: documentId }).eq('id', r.id).eq('revision', r.revision).select('*').maybeSingle();
     if (up.error || !up.data) fail(409, 'STALE', 'La demande a changé entre-temps. Recharge la page.');
@@ -183,6 +217,12 @@ export async function staffChangeRoutes(ctx: EngineContext, scope: Scope, method
     await ctx.audit(r.business_id, 'CORPORATE_CHANGE_APPLIED', r.id);
     await ctx.notifyOwners(r.business_id, 'Ta fiche est à jour', appliedNotice(type, answers));
     const fresh = await q(db.from('corporate_change_requests').select('*').eq('id', r.id).single()) as Row;
+    return { item: toChange(fresh, await paymentStatuses(ctx, [fresh]), true) };
+  }
+  if (method === 'POST' && parts[3] === 'acts' && !parts[4]) {
+    const b = await q(db.from('businesses').select('id, name, legal_form, country, activity, city, status').eq('id', r.business_id).single()) as Row;
+    const business = { id: b.id, name: b.name, legalForm: b.legal_form, country: b.country, activity: b.activity ?? '', city: b.city ?? '', status: b.status, role: 'OWNER' } as Business;
+    const fresh = await ensureActs(ctx, business, r, true);
     return { item: toChange(fresh, await paymentStatuses(ctx, [fresh]), true) };
   }
   if (method === 'POST' && parts[3] === 'reject' && !parts[4]) {
