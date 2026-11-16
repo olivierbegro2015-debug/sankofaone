@@ -8,7 +8,7 @@ export const NO_CLIENTELE_PROFESSIONS = PUBLIC_DESK_PROFESSIONS;
 export const canBringClients = (profession: string) => !NO_CLIENTELE_PROFESSIONS.includes(profession);
 
 /** Sankofa One's own fees that earn a commission (never marketplace orders or expert fees). */
-export const COMMISSION_PRODUCTS = ['FORMALISATION', 'TPE', 'PME'] as const;
+export const COMMISSION_PRODUCTS = ['FORMALISATION', 'TPE', 'PME', 'UPGRADE'] as const;
 /** Rate stored in basis points (100 = 1 %); capped so a typing error cannot give away a payment. */
 export const MAX_COMMISSION_BP = 5000;
 export const commissionAmount = (amount: number, rateBp: number) => Math.floor(amount * rateBp / 10_000);
