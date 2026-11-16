@@ -72,7 +72,7 @@ const mgr = { rccm: 'CI-ABJ-2024-B-12345', mode: 'REPLACE', outgoingName: 'Koffi
 const ok = (x: Record<string, unknown>) => 'value' in managerAnswers(x, T);
 describe('Changement de gérant', () => {
   it('ouvert juste après le siège, pour les SARL et SARLU de Côte d’Ivoire', () => {
-    expect(OPEN_TYPES).toEqual(['SIEGE', 'GERANT', 'CAPITAL', 'CESSION', 'NOM', 'ACTIVITE']);
+    expect(OPEN_TYPES).toEqual(['SIEGE', 'GERANT', 'CAPITAL', 'CESSION', 'NOM', 'ACTIVITE', 'REDUCTION']);
     expect(diagnose('GERANT', ci, {}).ok).toBe(true);
     expect(diagnose('GERANT', { country: 'CI', legalForm: 'SARLU' }, {}).ok).toBe(true);
   });
