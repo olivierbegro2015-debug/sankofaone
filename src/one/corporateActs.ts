@@ -1,14 +1,15 @@
 // Lot C1 : actes automatiques des modifications d'entreprise (SARL / SARLU), produits en projet après le paiement des honoraires.
 // Socle : Acte uniforme OHADA révisé relatif au droit des sociétés commerciales (AUSCGIE, 30 janvier 2014), applicable
 // directement dans chaque État partie, avec les lois nationales non contraires (art. 1 al. 3). Chaque majorité citée a été
-// relue sur le texte : art. 27 (siège), 323 à 328 (gérance), 357 à 364 (décisions extraordinaires, capital), 311 et 311-1.
+// relue sur le texte : art. 14 à 18 (dénomination), 27 (siège), 317 à 319 (cession), 323 à 328 (gérance), 357 à 364
+// (décisions extraordinaires, capital), 311 et 311-1.
 // Le pays n'apparaît que par son nom et la nationalité de son droit (nationalLaw.ts) : aucune règle nationale n'est inventée.
 // Les actes restent des projets à compléter (parts présentes, date, lieu), relire et signer ; ils ne valent ni dépôt ni preuve.
 import { NATIONAL_LAW, autoActsCountry } from './nationalLaw';
 import { countryLabel, findCountry } from './countrySearch';
 import {
   BUYER_KIND, ID_TYPES, IN_KIND_AUDITOR_THRESHOLD, cessionNeedsApproval, RESERVE_SOURCES, capitalFigures, fcfa, managerName, partRanges,
-  type CapitalAnswers, type CessionAnswers, type ChangeAnswers, type ChangeType, type ManagerAnswers, type SeatAnswers,
+  fullName, type CapitalAnswers, type CessionAnswers, type ChangeAnswers, type ChangeType, type ManagerAnswers, type NameAnswers, type SeatAnswers,
 } from './corporateChange';
 
 export const ACTS_BASIS = 'SANKOFA-ACTES-MODIF-OHADA-2026-11 v1';
@@ -48,6 +49,7 @@ export function decisionRule(type: ChangeType, a: ChangeAnswers, company: ActCom
     const keys: MajorityKey[] = [...(cessionNeedsApproval(c, company.legalForm) ? ['approval' as const] : []), 'statutes'];
     return { organ: single ? 'ASSOCIE_UNIQUE' : 'ASSOCIES', majorities: single ? [] : keys, refs: ['art. 317', c.buyerKind === 'THIRD' ? 'art. 319' : 'art. 318', ...(single ? ['art. 357 al. 2 et 558 à 560'] : ['art. 358'])] };
   }
+  if (type === 'NOM') return { organ: single ? 'ASSOCIE_UNIQUE' : 'ASSOCIES', majorities: single ? [] : ['statutes'], refs: ['art. 14', 'art. 16', 'art. 17', 'art. 18', single ? 'art. 357 al. 2 et 558 à 560' : 'art. 358'] };
   const c = a as CapitalAnswers;
   const key: MajorityKey = c.mode === 'RESERVES' ? 'reserves' : 'statutes';
   const refs = [MAJORITY[key].ref, ...(c.mode === 'CASH' ? ['art. 361', 'art. 361-1', 'art. 361-2'] : []), ...(c.mode === 'IN_KIND' ? ['art. 311-1', 'art. 363', ...(single ? [] : ['art. 364'])] : []), 'art. 311'];
@@ -231,10 +233,38 @@ function cessionActs(c: CessionAnswers, company: ActCompany): ActDoc[] {
   return acts;
 }
 
+function nameActs(n: NameAnswers, company: ActCompany): ActDoc[] {
+  const rule = decisionRule('NOM', n, company);
+  const single = company.legalForm === 'SARLU';
+  const next = fullName(n);
+  const form = company.legalForm === 'SARLU' ? 'société à responsabilité limitée unipersonnelle' : 'société à responsabilité limitée';
+  return [
+    { key: 'decision', heading: pvHeading(single, 'changement de dénomination sociale'), title: header(company, n.rccm), refs: refsOf(rule.refs), signers: pvSigners(single),
+      sections: [
+        presence(single),
+        ['Première résolution — nouvelle dénomination', `À compter du ${date(n.effectiveDate)}, la société, actuellement dénommée « ${n.currentName} », prend la dénomination « ${n.newName} »${n.acronym ? `, avec pour sigle « ${n.acronym} »` : ''}. La dénomination se modifie dans les conditions prévues pour la modification des statuts (${AU} art. 18). ${n.nameChecked === 'YES' ? 'Il a été vérifié' : 'Il sera vérifié avant le dépôt'} qu’aucune société déjà immatriculée au Registre du commerce et du crédit mobilier ne porte cette dénomination (${AU} art. 16).\n${vote(single, 'statutes')}`],
+        ['Deuxième résolution — modification des statuts', `En conséquence, l’article des statuts relatif à la dénomination est rédigé comme indiqué dans le document « Statuts — article Dénomination » joint. Les autres articles sont inchangés ; la personne morale, son numéro RCCM, son capital et ses engagements restent les mêmes.\n${vote(single, 'statutes')}`],
+        ['Troisième résolution — documents de la société', `À compter du ${date(n.effectiveDate)}, la nouvelle dénomination figure sur tous les actes et documents de la société destinés aux tiers (lettres, factures, annonces, publications), précédée ou suivie de la forme sociale, du montant du capital, de l’adresse du siège et du numéro RCCM (${AU} art. 17). Le gérant fait mettre à jour les comptes bancaires, les dossiers fiscaux et sociaux et les contrats en cours.`],
+        ['Quatrième résolution — pouvoirs', powers[1]],
+      ] },
+    { key: 'statutes', heading: 'Statuts — nouvelle rédaction de l’article « Dénomination »', title: header({ ...company, name: n.newName }, n.rccm), refs: refsOf(['art. 14', 'art. 17', 'art. 18']), signers: ['Le gérant (certifié conforme)'],
+      sections: [
+        ['Article « Dénomination » (nouvelle rédaction)', `La société a pour dénomination « ${n.newName} »${n.acronym ? ` ; son sigle est « ${n.acronym} »` : ''}. Dans tous les actes et documents destinés aux tiers, la dénomination est précédée ou suivie immédiatement, en caractères lisibles, des mots « ${form} » ou des initiales « ${company.legalForm} », du montant du capital social, de l’adresse du siège et du numéro d’immatriculation au RCCM (${AU} art. 14 et 17).`],
+        ['Historique', `Anciennement dénommée « ${n.currentName} », jusqu’au ${date(n.effectiveDate)}.`],
+        ['Reste des statuts', 'Les autres articles des statuts sont inchangés. Le gérant certifie conforme la version mise à jour.'],
+      ] },
+    { key: 'notice', heading: `Lettre d’information — nouvelle dénomination de ${n.currentName}`, title: header({ ...company, name: n.newName }, n.rccm), refs: refsOf(['art. 17']), signers: ['Le gérant'],
+      sections: [
+        ['Objet', `Nous vous informons qu’à compter du ${date(n.effectiveDate)}, la société « ${n.currentName} » s’appelle « ${next} ». Seul le nom change : le numéro RCCM, le siège, le capital, les contrats en cours et nos coordonnées bancaires restent les mêmes, sauf avis contraire écrit de notre part.`],
+        ['Destinataires', 'Banque, clients, fournisseurs, bailleur, administrations et organismes sociaux : ______________________. À envoyer une fois l’inscription modificative faite au RCCM.'],
+      ] },
+  ];
+}
+
 /** Actes en projet d'une modification. Vide hors des États de l'OHADA ou hors SARL / SARLU : jamais d'acte transposé. */
 export function actsFor(type: ChangeType, a: ChangeAnswers, company: ActCompany): ActDoc[] {
   if (!autoActsCountry(company.country) || !['SARL', 'SARLU'].includes(company.legalForm)) return [];
-  const acts = type === 'SIEGE' ? seatActs(a as SeatAnswers, company) : type === 'GERANT' ? managerActs(a as ManagerAnswers, company) : type === 'CAPITAL' ? capitalActs(a as CapitalAnswers, company) : type === 'CESSION' ? cessionActs(a as CessionAnswers, company) : [];
+  const acts = type === 'SIEGE' ? seatActs(a as SeatAnswers, company) : type === 'GERANT' ? managerActs(a as ManagerAnswers, company) : type === 'CAPITAL' ? capitalActs(a as CapitalAnswers, company) : type === 'CESSION' ? cessionActs(a as CessionAnswers, company) : type === 'NOM' ? nameActs(a as NameAnswers, company) : [];
   // Titre court (nom du fichier), identification complète de la société en tête de chaque acte.
   return acts.map(act => ({ ...act, title: `${company.name} · RCCM ${(a as { rccm: string }).rccm}`, sections: [['La société', act.title], ...act.sections] }));
 }

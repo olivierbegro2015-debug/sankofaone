@@ -1,5 +1,6 @@
 // Lot C1 (F15) : modifications d'entreprise. Règles pures partagées (navigateur + serveur).
-// Types ouverts : transfert de siège (à l'intérieur du pays), changement de gérant et augmentation de capital, pour les SARL / SARLU de Côte d'Ivoire.
+// Types ouverts : transfert de siège (à l'intérieur du pays), changement de gérant, augmentation de capital, vente de parts
+// et changement de nom, pour les SARL / SARLU de Côte d'Ivoire.
 // Les actes en projet sont produits automatiquement (corporateActs.ts) une fois les honoraires payés.
 // Prix : honoraires Sankofa (liste serveur PAYABLE.MODIFICATION) + frais du tribunal de commerce repris
 // de l'ordre de recette officiel, jamais estimés ni inventés. Aucun statut officiel n'est simulé :
@@ -15,10 +16,10 @@ export const CHANGE_LABEL: Record<ChangeType, string> = {
   NOM: 'Changer le nom', ACTIVITE: 'Changer d’activité', REDUCTION: 'Réduire le capital', DISSOLUTION: 'Fermer l’entreprise',
 };
 /** Types ouverts aujourd'hui (les autres suivent, un par un, dans l'ordre du plan). */
-export const OPEN_TYPES: readonly ChangeType[] = ['SIEGE', 'GERANT', 'CAPITAL', 'CESSION'];
+export const OPEN_TYPES: readonly ChangeType[] = ['SIEGE', 'GERANT', 'CAPITAL', 'CESSION', 'NOM'];
 export const SEAT_FORMS = ['SARL', 'SARLU'] as const;
 /** Clé de la règle versionnée (Lot B) qui fixe l'organe, le quorum et la majorité ; aucun seuil n'est écrit ici. */
-export const RULE_KEY: Partial<Record<ChangeType, string>> = { SIEGE: 'ci.sarl.transfert_siege', GERANT: 'ci.sarl.changement_gerant', CAPITAL: 'ci.sarl.augmentation_capital', CESSION: 'ci.sarl.cession_parts' };
+export const RULE_KEY: Partial<Record<ChangeType, string>> = { SIEGE: 'ci.sarl.transfert_siege', GERANT: 'ci.sarl.changement_gerant', CAPITAL: 'ci.sarl.augmentation_capital', CESSION: 'ci.sarl.cession_parts', NOM: 'ci.sarl.changement_denomination' };
 
 export const MODIFICATION_FEE = PAYABLE.MODIFICATION.amount;
 export const VAT_RATE_FEES = 0;
@@ -111,7 +112,8 @@ export function nextStep(c: { status: ChangeStatus; paid: boolean; registryFee: 
     case 'FILED': return 'Dès que le tribunal rend le nouvel extrait RCCM, mets-le dans tes documents : l’équipe le vérifie.';
     case 'APPLIED': return c.type === 'GERANT' ? 'C’est fait : le changement de gérant est inscrit dans l’historique de ton entreprise.'
       : c.type === 'CAPITAL' ? 'C’est fait : le nouveau capital est inscrit dans l’historique de ton entreprise.'
-      : c.type === 'CESSION' ? 'C’est fait : la vente des parts est inscrite dans l’historique de ton entreprise.' : 'C’est fait : ta fiche porte la nouvelle adresse.';
+      : c.type === 'CESSION' ? 'C’est fait : la vente des parts est inscrite dans l’historique de ton entreprise.'
+      : c.type === 'NOM' ? 'C’est fait : ta fiche porte le nouveau nom. Mets-le sur tes factures, ton papier et ton enseigne.' : 'C’est fait : ta fiche porte la nouvelle adresse.';
     case 'CANCELLED': return 'Demande annulée.';
     case 'REJECTED': return 'Demande refusée par l’équipe.';
   }
@@ -386,17 +388,61 @@ export function cessionEvents(a: CessionAnswers) {
   return [{ field: 'shares', before: `${a.sellerName} : ${a.sellerParts} parts`, after: `${a.sellerName} : ${a.sellerParts - a.partsSold} parts ; ${a.buyerName} : ${a.buyerParts + a.partsSold} parts`, effectiveDate: a.effectiveDate }];
 }
 
+// ---------- Changement de nom (dénomination sociale, SARL / SARLU) ----------
+// AUSCGIE révisé : la dénomination figure dans les statuts (art. 14) ; une société ne peut prendre la dénomination d'une
+// autre société déjà immatriculée au RCCM (art. 16) ; elle figure sur tous les actes et documents destinés aux tiers,
+// avec la forme, le capital, le siège et le numéro RCCM (art. 17) ; elle se modifie comme les statuts (art. 18, puis 358).
+export const NAME_CHECK = { YES: 'Oui, j’ai vérifié qu’il est libre', NO: 'Pas encore' } as const;
+export type NameCheck = keyof typeof NAME_CHECK;
+export type NameAnswers = { rccm: string; currentName: string; newName: string; acronym: string | null; nameChecked: NameCheck; effectiveDate: string };
+const NAME_RE = /^[\p{L}\p{N}][\p{L}\p{N} &'’.,()\-+/]*$/u;
+/** Deux noms identiques à la casse, aux espaces et aux accents près. */
+export const sameName = (x: string, y: string) => { const n = (v: string) => v.normalize('NFD').replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]+/gu, '').toLowerCase(); return n(x) === n(y); };
+
+export function nameAnswers(input: Record<string, unknown>, today: string): { error: string; step: number } | { value: NameAnswers } {
+  const rccm = clean(input['rccm'], 40).toUpperCase();
+  if (!/^[A-Z0-9][A-Z0-9 ./-]{5,39}$/.test(rccm)) return { error: 'Numéro RCCM : écris-le comme sur ton extrait (exemple CI-ABJ-2024-B-12345).', step: 1 };
+  const currentName = clean(input['currentName'], 120);
+  if (currentName.length < 2 || currentName.length > 120) return { error: 'Nom actuel : écris-le comme sur ton extrait RCCM.', step: 1 };
+  const newName = clean(input['newName'], 120);
+  if (newName.length < 2 || newName.length > 120 || !NAME_RE.test(newName)) return { error: 'Nouveau nom : 2 à 120 caractères, lettres, chiffres, espaces et signes simples (& ’ . , - ( )).', step: 2 };
+  if (sameName(newName, currentName)) return { error: 'Le nouveau nom doit être différent du nom actuel.', step: 2 };
+  const rawAcronym = clean(input['acronym'], 30);
+  if (rawAcronym && (rawAcronym.length < 2 || rawAcronym.length > 30 || !NAME_RE.test(rawAcronym))) return { error: 'Sigle : 2 à 30 caractères, ou laisse vide.', step: 2 };
+  const nameChecked = String(input['nameChecked'] ?? '');
+  if (!(nameChecked in NAME_CHECK)) return { error: 'Dis-nous si tu as vérifié que le nom est libre.', step: 2 };
+  const effectiveDate = String(input['effectiveDate'] ?? '');
+  if (!isDate(effectiveDate)) return { error: 'Date d’effet : date invalide.', step: 2 };
+  const days = (Date.parse(`${effectiveDate}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000;
+  if (days < -365 || days > 365) return { error: 'Date d’effet : choisis une date dans l’année (avant ou après aujourd’hui).', step: 2 };
+  return { value: { rccm, currentName, newName, acronym: rawAcronym || null, nameChecked: nameChecked as NameCheck, effectiveDate } };
+}
+export const fullName = (a: Pick<NameAnswers, 'newName' | 'acronym'>) => a.acronym ? `${a.newName} (${a.acronym})` : a.newName;
+export function nameDocuments(a: Pick<NameAnswers, 'nameChecked'> | null): string[] {
+  return [
+    'Décision signée des associés (procès-verbal)',
+    'Statuts mis à jour',
+    a?.nameChecked === 'YES' ? 'Preuve que le nom est libre (recherche au RCCM), si tu l’as' : 'Recherche du nom au RCCM (l’équipe la fait si tu ne l’as pas)',
+    'Extrait RCCM actuel',
+  ];
+}
+export function nameEvents(a: NameAnswers) {
+  return [{ field: 'name', before: a.currentName, after: fullName(a), effectiveDate: a.effectiveDate }];
+}
+
 // ---------- Aiguillage par type ----------
-export type ChangeAnswers = SeatAnswers | ManagerAnswers | CapitalAnswers | CessionAnswers;
+export type ChangeAnswers = SeatAnswers | ManagerAnswers | CapitalAnswers | CessionAnswers | NameAnswers;
 export function answersFor(type: ChangeType, input: Record<string, unknown>, today: string): { error: string; step?: number } | { value: ChangeAnswers } {
   if (type === 'SIEGE') return seatAnswers(input, today);
   if (type === 'GERANT') return managerAnswers(input, today);
   if (type === 'CAPITAL') return capitalAnswers(input, today);
   if (type === 'CESSION') return cessionAnswers(input, today);
+  if (type === 'NOM') return nameAnswers(input, today);
   return { error: 'Cette modification arrive bientôt.' };
 }
 export function documentsFor(type: ChangeType, a: ChangeAnswers | null, legalForm = 'SARL'): string[] {
   if (type === 'CESSION') return cessionDocuments(a as CessionAnswers | null, legalForm);
+  if (type === 'NOM') return nameDocuments(a as NameAnswers | null);
   if (type === 'GERANT') return managerDocuments((a as ManagerAnswers | null) ?? { departure: null, inStatutes: 'UNKNOWN' });
   if (type === 'CAPITAL') return capitalDocuments(a as CapitalAnswers | null);
   return [...SEAT_DOCUMENTS];
@@ -404,11 +450,13 @@ export function documentsFor(type: ChangeType, a: ChangeAnswers | null, legalFor
 export function eventsFor(type: ChangeType, a: ChangeAnswers, beforeSeat: string | null) {
   if (type === 'CAPITAL') return capitalEvents(a as CapitalAnswers);
   if (type === 'CESSION') return cessionEvents(a as CessionAnswers);
+  if (type === 'NOM') return nameEvents(a as NameAnswers);
   return type === 'GERANT' ? managerEvents(a as ManagerAnswers) : seatEvents(a as SeatAnswers, beforeSeat);
 }
-export const FIELD_LABEL: Record<string, string> = { seat: 'Siège', manager: 'Gérant', co_manager: 'Co-gérant ajouté', capital: 'Capital social', shares: 'Parts sociales' };
+export const FIELD_LABEL: Record<string, string> = { seat: 'Siège', manager: 'Gérant', co_manager: 'Co-gérant ajouté', capital: 'Capital social', shares: 'Parts sociales', name: 'Nom de l’entreprise' };
 /** Message envoyé au dirigeant quand l'historique est mis à jour. */
 export function appliedNotice(type: ChangeType, a: ChangeAnswers): string {
+  if (type === 'NOM') return `Nouveau nom : ${fullName(a as NameAnswers)}.`;
   if (type === 'CESSION') { const c = a as CessionAnswers; return `Vente de parts inscrite : ${c.partsSold} parts de ${c.sellerName} à ${c.buyerName}.`; }
   if (type === 'CAPITAL') return `Nouveau capital : ${fcfa(capitalFigures(a as CapitalAnswers).newCapital)}.`;
   if (type === 'GERANT') { const m = a as ManagerAnswers; return `${m.mode === 'ADD' ? 'Co-gérant ajouté' : 'Nouveau gérant'} : ${managerName(m.manager)}.`; }
@@ -416,6 +464,10 @@ export function appliedNotice(type: ChangeType, a: ChangeAnswers): string {
 }
 /** Résumé lisible d'une demande. full = aussi la pièce d'identité et la naissance (équipe, relecture avant envoi). */
 export function summaryLines(type: ChangeType, a: ChangeAnswers, full = false): [string, string][] {
+  if (type === 'NOM') {
+    const n = a as NameAnswers;
+    return [['RCCM', n.rccm], ['Nom', `${n.currentName} → ${n.newName}`], ...(n.acronym ? [['Sigle', n.acronym]] as [string, string][] : []), ['Nom vérifié au RCCM', NAME_CHECK[n.nameChecked]], ['Date d’effet', n.effectiveDate]];
+  }
   if (type === 'CESSION') {
     const c = a as CessionAnswers;
     return [
