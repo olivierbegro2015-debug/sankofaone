@@ -879,7 +879,8 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Cahier correctif UX/UI — Lot A (audit) fait
 - [x] Cahier correctif UX/UI — Lot B (navigation, choix de départ, profil, Dossier express) fait le 16 nov.
 - [x] Cahier correctif UX/UI — Lot C (« Mes dossiers ») fait le 16 nov.
-- [ ] Cahier correctif UX/UI — Lots D à F : attendent l'accord d'Olivier, lot par lot
+- [x] Cahier correctif UX/UI — Lot D (partenaire, guichet, back-office) fait le 16 nov.
+- [ ] Cahier correctif UX/UI — Lots E et F : attendent l'accord d'Olivier, lot par lot
 - [x] Clôture : majorité 51 % du capital
 - [x] RCCM Legalis Africa mis à jour (CI-BAS-01-2022-B13-08119)
 - [x] Remettre « Guichet numérique » sur la page pays et dans le menu de gauche (demande du 16 nov. 08:30)

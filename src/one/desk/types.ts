@@ -1,4 +1,5 @@
 // Guichet numérique V6.1 : formes des réponses du moteur utilisées par les écrans du guichet (browser-safe).
+import { userErrorText } from '../userError';
 import type { DeskAction, InstitutionRole, Unit, CampaignDetails } from './roles';
 import type { FlowAction, FlowStatus, Blocker } from './flow';
 import type { Orientation, Situation, OrientationPath } from './census';
@@ -59,7 +60,8 @@ export type TariffsView = { effective: { mode: PayMode; lines: TariffLine[]; ver
 export type StatsView = { indicators: DeskIndicators; names: { units: Record<string, string>; agents: Record<string, string> }; generatedAt: string };
 
 export const day = (iso: string | null | undefined) => iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
-export const errorText = (e: unknown, fallback: string) => e instanceof Error ? e.message : fallback;
+/** Message shown at the desk: never raw technical text (shared rule in userError.ts). */
+export const errorText = (e: unknown, fallback: string) => userErrorText(e, fallback);
 /** Saves a CSV text returned by the engine as a file (nothing is kept in the browser). */
 export function saveCsv(name: string, csv: string) {
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));

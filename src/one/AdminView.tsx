@@ -4,6 +4,8 @@ import { L, appLocale } from './appI18n';
 import { Fragment, Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { Activity, Landmark, ArrowRight, BadgeCheck, BarChart3, Bot, Building2, Check, ChevronUp, CircleCheck, ClipboardList, FileCheck2, FileStack, FileText, Filter, Globe2, Grid3x3, Handshake, Inbox, ListTodo, LoaderCircle, PenLine, MessageCircle, Mic, Plug, Radar, RefreshCw, RotateCcw, Scale, ScanSearch, Search, Settings2, ShieldCheck, Sparkles, TriangleAlert, Users, type LucideIcon } from 'lucide-react';
 import { request } from './api';
+import { userErrorText } from './userError';
+import './uxLotDTerms';
 import { KIND_LABELS, STATUS_LABELS, type AdminOverview, type AdminReviewItem } from './types';
 import './records.css';
 import { StaffFormalization } from './StaffFormalization';
@@ -83,6 +85,8 @@ export function AdminView() {
   const [expanded, setExpanded] = useState<string | null>(null);
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState('');
+  // The empty « Tout est à jour » is shown only after a successful load, never while loading or after a failure.
+  const [queueFailed, setQueueFailed] = useState(false);
   const [notice, setNotice] = useState('');
   const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({});
 
@@ -96,9 +100,9 @@ export function AdminView() {
         request<AdminOverview>('/v2/admin/overview'),
         request<{ page: number; total: number; active: number; buckets: Record<QueueBucket, number>; counters: QueueCounters; truncated: boolean; items: AdminReviewItem[] }>('/v2/admin/review/queue', { body: JSON.stringify({ page: queuePage, filter: filter === 'ALL' ? 'ACTIVE' : filter, country: queueCountry || null, search: queueSearch }) }),
       ]);
-      setOverview(o); setQueue(r.items); setQueueMeta(r);
+      setOverview(o); setQueue(r.items); setQueueMeta(r); setQueueFailed(false);
       if (!queueSearch && !queueCountry) setActiveTotal(r.active);
-    } catch (e) { setError((e as Error).message); }
+    } catch (e) { setQueueFailed(true); setError(userErrorText(e, L('La liste n’a pas pu être chargée. Réessaie.'))); }
     finally { setQueueLoading(false); }
   }, [queuePage, filter, queueCountry, queueSearch]);
   useEffect(() => { void load(); }, [load]);
@@ -109,7 +113,7 @@ export function AdminView() {
       await request('/v2/admin/review', { method: 'POST', body: JSON.stringify({ businessId: item.businessId, kind: item.kind, id: item.id, action, note: reviewNotes[item.id] ?? '' }) });
       setNotice(action === 'APPROVED' ? `« ${item.title} » validé. Le client a été notifié.` : `« ${item.title} » renvoyé en brouillon. Le client a été notifié.`);
       await load();
-    } catch (e) { setError((e as Error).message); }
+    } catch (e) { setError(userErrorText(e, L('Action impossible. Réessaie.'))); }
     finally { setPending(null); }
   };
 
@@ -159,7 +163,9 @@ export function AdminView() {
         {BUCKET_ORDER.filter(b => filter === b || (queueMeta?.buckets[b] ?? 0) > 0).map(b => <button type="button" key={b} className={`${filter === b ? 'on' : ''} bo-b-${b}`} onClick={() => setFilter(b)}>{L(BUCKET_LABEL[b])} <b>{queueMeta?.buckets[b] ?? 0}</b></button>)}
       </div>
       {queueMeta?.truncated && <p className="c5-td-sub" role="status">{L('File très longue : seuls les 5 000 dossiers les plus récents sont comptés. Affine avec le pays ou la recherche.')}</p>}
-      {!shown.length ? <div className="bo-empty"><CircleCheck size={28} /><strong>{L('Aucun dossier en attente')}</strong><span>{typed || queueCountry || filter !== 'ALL' ? L('Change les filtres pour voir d’autres dossiers.') : L('Tout est à jour.')}</span></div> : <div className="c5-table-wrap"><table className="c5-table c5-table-stack bo-queue">
+      {queueFailed ? <div className="bo-empty" role="alert"><TriangleAlert size={28} /><strong>{L('La liste n’a pas pu être chargée')}</strong><button type="button" className="c5-btn small secondary" onClick={() => void load()} disabled={queueLoading}><RefreshCw size={15} />{L('Réessayer')}</button></div>
+      : !queueMeta || (queueLoading && !shown.length) ? <div className="bo-empty" role="status"><LoaderCircle size={28} className="one-r-spin" /><strong>{L('Chargement…')}</strong></div>
+      : !shown.length ? <div className="bo-empty"><CircleCheck size={28} /><strong>{L('Aucun dossier en attente')}</strong><span>{typed || queueCountry || filter !== 'ALL' ? L('Change les filtres pour voir d’autres dossiers.') : L('Tout est à jour.')}</span></div> : <div className="c5-table-wrap"><table className="c5-table c5-table-stack bo-queue">
         <thead><tr><th>{L('Dossier')}</th><th>{L('Pays')}</th><th>{L('Étape')}</th><th>{L('Priorité')}</th><th><span className="sr-only">{L('Action')}</span></th></tr></thead>
         <tbody>{shown.map(item => {
           const open = expanded === item.id; const bucket = classify(item); const prio = priority(item); const high = prio === 'Haute';

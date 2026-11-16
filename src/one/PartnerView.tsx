@@ -24,6 +24,8 @@ import { AGENCY_PROFESSIONS, PROFESSION_LABELS } from './partnerProfessions';
 import { professionTabs } from './partnerAccess';
 import { PartnerTravel } from './TravelRequests';
 import { CountrySearchSelect } from './CountrySearchSelect';
+import { userErrorText } from './userError';
+import './uxLotDTerms';
 export { PROFESSION_LABELS };
 
 type Application = { profession: string; organization: string; country: string; registrationNumber: string; phone: string; message: string | null; status: 'PENDING' | 'APPROVED' | 'REJECTED'; reviewNote: string | null } | null;
@@ -37,14 +39,18 @@ export function PartnerView({ onCreateClient, onOpenClient }: { onCreateClient: 
   const [contract, setContract] = useState<ContractStatus | null>(null);
   // Agent ou validateur ajouté par une administration : son espace est le guichet, sans candidature personnelle.
   const [agent, setAgent] = useState<boolean | undefined>(undefined);
-  useEffect(() => { request<Application>('/v2/partner/me').then(setApp).catch(e => { reportLoadError(e); setApp(null); }); }, []);
+  // A failed read is not « no application »: the person can retry instead of seeing an empty application form.
+  const [loadFailed, setLoadFailed] = useState(false);
+  const loadApp = () => { setLoadFailed(false); setApp(undefined); request<Application>('/v2/partner/me', { fresh: true }).then(setApp).catch(e => { reportLoadError(e); setLoadFailed(true); }); };
+  useEffect(loadApp, []);
   useEffect(() => { if (app !== null) return; request<{ desk: { manager: boolean } | null }>('/v2/state/me', { fresh: true }).then(r => setAgent(Boolean(r.desk && !r.desk.manager))).catch(() => setAgent(false)); }, [app]);
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setBusy(true); setError('');
     try { setApp(await request<Application>('/v2/partner/apply', { method: 'POST', body: JSON.stringify(form) })); setEditing(false); }
-    catch (err) { setError(err instanceof Error ? err.message : 'Envoi impossible.'); }
+    catch (err) { setError(userErrorText(err, L('Envoi impossible.'))); }
     finally { setBusy(false); }
   }
+  if (loadFailed) return <div className="one-r-error" role="alert"><p>{L('Ton espace partenaire n’a pas pu être chargé.')}</p><Button variant="outline" onClick={loadApp}>{L('Réessayer')}</Button></div>;
   if (app === undefined || (app === null && agent === undefined)) return <p><LoaderCircle className="animate-spin" size={18} /> Chargement…</p>;
   if (app === null && agent) return <StateDesk />;
   if (app && !editing) {

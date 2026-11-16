@@ -46,3 +46,11 @@ describe('Correctif UX étape C : filtre « Signés »', () => {
     expect(visibleGroups(docs, { category: 'Juridique', search: '', signedOnly: false }, signed).map(g => g.latest.id).sort()).toEqual(['a', 'p']);
   });
 });
+
+import { errorText } from '@/one/desk/types';
+describe('Correctif UX étape D : guichet', () => {
+  it('le guichet ne montre jamais un message technique brut', () => {
+    expect(errorText(new TypeError('Failed to fetch'), 'Téléchargement impossible.')).toBe('Téléchargement impossible.');
+    expect(errorText(new ApiRequestError('Cet agent est déjà invité.', 409), 'Action impossible.')).toBe('Cet agent est déjà invité.');
+  });
+});
