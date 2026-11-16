@@ -59,34 +59,8 @@ export async function reviewerRoutes(ctx: EngineContext, method: string, parts: 
   if (parts[1] === 'acts') {
     // Validation des modèles d'actes par un juriste local de Legalis Africa (droit « acts », ses pays seulement).
     if (!reviewer.rights.includes('acts')) fail(403, 'FORBIDDEN', 'La validation des modèles d’actes ne fait pas partie de tes droits.');
-    const { templatesFor } = await import('./actTemplates');
-    const { templateState } = await import('./corporateChange.server');
-    const list = templatesFor(reviewer.countries);
-    if (method === 'GET' && !parts[2]) {
-      const items = [];
-      for (const t of list) { const st = await templateState(ctx, t.country, t.type); items.push({ ...t, fingerprint: st.fingerprint, validated: st.validated, last: st.last }); }
-      return { items };
-    }
-    if (method === 'POST' && !parts[2]) {
-      const o = object(body);
-      const t = list.find(x => x.country === o.country && x.type === o.type);
-      if (!t) fail(403, 'FORBIDDEN', 'Ce modèle n’est pas dans tes pays.');
-      const st = await templateState(ctx, t!.country, t!.type);
-      if (o.fingerprint !== st.fingerprint) fail(409, 'STALE', 'Le modèle a changé depuis ta lecture : recharge la page et relis-le.');
-      const decision = o.decision === 'APPROVED' ? 'APPROVED' : o.decision === 'CHANGES_REQUESTED' ? 'CHANGES_REQUESTED' : fail(400, 'INVALID_INPUT', 'Décision inconnue.');
-      if (decision === 'APPROVED' && o.confirmed !== true) fail(400, 'CONFIRM_REQUIRED', 'Confirme que tu as relu toutes les variantes au regard de l’OHADA et du droit national.');
-      const comment = text(o.comment, 'Commentaire', 2000);
-      if (comment.length < 3) fail(400, 'INVALID_INPUT', 'Écris un commentaire (au moins 3 caractères).');
-      const { ACTS_BASIS } = await import('./corporateActs');
-      const ins = await db.from('act_template_validations').insert({ country: t!.country, change_type: t!.type, basis: ACTS_BASIS, fingerprint: st.fingerprint, decision, comment, reviewer_id: actor.id, reviewer_name: actor.name.slice(0, 160), designation_id: reviewer.id });
-      if (ins.error) { console.error('template validation', ins.error.message); fail(409, 'REFUSED', 'Validation refusée : ta désignation ne couvre pas ce pays.'); }
-      try {
-        const admins = await q(db.from('user_roles').select('user_id').eq('role', 'admin').limit(20)) as Row[];
-        const { notifyUsers } = await import('./notify.server');
-        await notifyUsers(db, admins.map(a => String(a.user_id)), { title: decision === 'APPROVED' ? 'Modèle d’actes validé' : 'Correction demandée sur un modèle d’actes', body: `${t!.label} · ${actor.name}` });
-      } catch (e) { console.error('template notify', (e as Error).message); }
-      return { ok: true };
-    }
+    const { actTemplateRoutes } = await import('./corporateChange.server');
+    return actTemplateRoutes(ctx, reviewer.countries, reviewer.id, method, parts.slice(2), body);
   }
   return fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
 }
