@@ -93,9 +93,9 @@ export function AssistanceBand({ onDjeli, djeliName }: { onDjeli: () => void; dj
     <h2 id="home-help" className="v31-block-title"><span className="v31-block-icon"><LifeBuoy size={18} /></span>{L('Besoin d’aide ?')}</h2>
     <div className="home-help">
       <button type="button" className="home-help-item" onClick={onDjeli}><MessageCircle size={20} /><span><strong>{djeliName}</strong><small>{L('Réponses tout de suite, dans ta langue')}</small></span></button>
-      <a className="home-help-item" href={COMPANY.whatsapp} target="_blank" rel="noopener noreferrer"><MessageCircle size={20} /><span><strong>WhatsApp</strong><small>{COMPANY.whatsappNumber}</small></span></a>
-      <a className="home-help-item" href={COMPANY.phoneHref}><Phone size={20} /><span><strong>{L('Téléphone')}</strong><small>{COMPANY.phone}</small></span></a>
-      <a className="home-help-item" href={`mailto:${COMPANY.email}`}><Mail size={20} /><span><strong>{L('E-mail')}</strong><small>{COMPANY.email}</small></span></a>
+      <a className="home-help-item" href={COMPANY.whatsapp} target="_blank" rel="noopener noreferrer"><MessageCircle size={20} /><span><strong>WhatsApp</strong><small dir="ltr">{COMPANY.whatsappNumber}</small></span></a>
+      <a className="home-help-item" href={COMPANY.phoneHref}><Phone size={20} /><span><strong>{L('Téléphone')}</strong><small dir="ltr">{COMPANY.phone}</small></span></a>
+      <a className="home-help-item" href={`mailto:${COMPANY.email}`}><Mail size={20} /><span><strong>{L('E-mail')}</strong><small dir="ltr">{COMPANY.email}</small></span></a>
     </div>
   </section>;
 }

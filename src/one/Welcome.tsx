@@ -335,7 +335,7 @@ export function Welcome({ country }: { country?: string } = {}) {
       <ReceivePanel country={selectedCountry} wide />
 
       {/* 5. Frais et abonnements du pays affiché */}
-      <h2 className="c5-section-title" id="offres">{L('Nos prix')}</h2>
+      <h2 className="home-section-title" id="offres">{L('Nos prix')}</h2>
       <div className="c5-cards">
         {plans.map(p => <article key={p.amount} className="c5-card c5-plan"><h3>{localTariff(selectedCountry, p.amount, lang, rates)}{p.month ? ` ${w.month}` : ''}</h3><p className="c5-plan-title">{p.title}</p><ul>{p.items.map(f => <li key={f}><Check size={14} />{f}</li>)}</ul><div className="c5-card-foot">{p.offre ? <button className="c5-btn small" onClick={() => openSignupWithOffer(p.offre)}>{p.cta}</button> : <a className="c5-btn small" href={p.href}>{p.cta}</a>}</div></article>)}
         <article className="c5-card c5-plan"><h3>{t.quote}</h3><p className="c5-plan-title">{t.ge}</p><ul>{geItems.map(f => <li key={f}><Check size={14} />{f}</li>)}</ul><div className="c5-card-foot"><button className="c5-btn small secondary" onClick={() => openLogin('signup')}>{w.devis}</button></div></article>

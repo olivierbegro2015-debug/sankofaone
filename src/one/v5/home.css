@@ -33,3 +33,4 @@
   .home-partners { flex-wrap: wrap; padding: 16px; }
   .home-partners .c5-btn { margin-left: 0; }
 }
+[dir='rtl'] .home-help-item small[dir='ltr'] { text-align: right; }
