@@ -24,7 +24,7 @@ function toChange(r: Row, pay: Map<string, string>) {
   const status = r.status as ChangeStatus;
   return {
     id: r.id as string, businessId: r.business_id as string, type: r.change_type as ChangeType, label: CHANGE_LABEL[r.change_type as ChangeType],
-    status, statusLabel: STATUS_LABEL[status], answers: r.answers as SeatAnswers, createdAt: r.created_at as string, updatedAt: r.updated_at as string,
+    status, statusLabel: STATUS_LABEL[status], revision: Number(r.revision), answers: r.answers as SeatAnswers, createdAt: r.created_at as string, updatedAt: r.updated_at as string,
     quote: quote({ sankofaFee: r.sankofa_fee, registryFee: r.registry_fee ?? null }), registryFeeReference: r.registry_fee_reference ?? null,
     paymentStatus, paid, payable: !paid && paymentStatus !== 'PENDING' && PAYABLE_STATUSES.includes(status),
     decisionDocumentId: r.decision_document_id ?? null, filingReference: r.filing_reference ?? null, filedAt: r.filed_at ?? null,
