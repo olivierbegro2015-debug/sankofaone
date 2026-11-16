@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { activePlan, canBookExpert, companyFormed, moduleAccess } from '../one/payments';
+import { KIND_MODULE, activePlan, canBookExpert, companyFormed, moduleAccess } from '../one/payments';
 describe('accès aux modules', () => {
   it('bloque tant que l’entreprise n’est pas immatriculée, même abonné PME', () => {
     expect(companyFormed([{ kind: 'formalizations', status: 'DEPOSIT_REPORTED' }])).toBe(false);
@@ -24,5 +24,12 @@ describe('accès aux modules', () => {
     expect(canBookExpert(null)).toBe(false);
     expect(canBookExpert('TPE')).toBe(true);
     expect(canBookExpert('PME')).toBe(true);
+  });
+  it('le Carnet est réservé aux abonnés Gérer (TPE ou PME)', () => {
+    const carnet = KIND_MODULE['carnet'];
+    expect(carnet).toBe('manage');
+    expect(moduleAccess(true, null, carnet!)).toBe('plan');
+    expect(moduleAccess(true, 'TPE', carnet!)).toBe('ok');
+    expect(moduleAccess(true, 'PME', carnet!)).toBe('ok');
   });
 });
