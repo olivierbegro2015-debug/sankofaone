@@ -7,7 +7,8 @@ import { QuoteLines, shown } from './CorporateChanges';
 import type { QuoteLine } from './corporateChange';
 import './corporate.css';
 
-type Item = { id: string; businessId: string; businessName: string; country: string; label: string; status: string; statusLabel: string; revision: number; summary: [string, string][]; documentsNeeded: string[]; createdAt: string; quote: { lines: QuoteLine[] }; registryFeeReference: string | null; paymentStatus: string | null; paid: boolean; decisionDocumentId: string | null; filingReference: string | null; closedReason: string | null; actsDocumentIds: string[]; actsBasis: string | null };
+type Item = { id: string; businessId: string; businessName: string; country: string; label: string; status: string; statusLabel: string; revision: number; summary: [string, string][]; documentsNeeded: string[]; createdAt: string; quote: { lines: QuoteLine[] }; registryFeeReference: string | null; paymentStatus: string | null; paid: boolean; decisionDocumentId: string | null; filingReference: string | null; closedReason: string | null; actsDocumentIds: string[]; actsBasis: string | null; requesterRole: 'OWNER' | 'MANDATARY'; mandateDocumentId: string | null; mandatorName: string | null; mandateChecked: boolean; templateValidated?: boolean };
+type Template = { country: string; type: string; label: string; validated: boolean; last: { decision: string; reviewerName: string; comment: string; createdAt: string } | null };
 type Doc = { id: string; name: string; createdAt: string };
 const day = (d: string) => new Date(d).toLocaleDateString(appLocale());
 
@@ -32,6 +33,8 @@ function Row({ item, onDone }: { item: Item; onDone: () => Promise<void> }) {
     <p className="c5-note">{L('Pièces pour le dépôt')} : {item.documentsNeeded.map(d => L(d)).join(' · ')}</p>
     <QuoteLines lines={item.quote.lines} />
     {item.registryFeeReference && <p className="c5-note">{L('Ordre de recette')} : {item.registryFeeReference}</p>}
+    {item.requesterRole === 'MANDATARY' && <p className="c5-note">{L('Demande d’un mandataire pour')} {item.mandatorName} · {L(item.mandateChecked ? 'mandat vérifié' : 'mandat à vérifier')}{item.mandateDocumentId ? ` · ${(docs ?? []).find(d => d.id === item.mandateDocumentId)?.name ?? L('pièce dans le coffre')}` : ''}</p>}
+    {item.templateValidated === false && <p className="c5-note">{L('Modèle d’actes pas encore validé par un juriste local : aucun acte ne sera produit.')}</p>}
     {item.actsDocumentIds.length > 0 && <p className="c5-note">{L('Actes en projet produits')} : {item.actsDocumentIds.length / 2} {L('(PDF + Word)')} · {item.actsBasis}</p>}
     {item.status === 'QUOTED' && item.paid && !item.actsDocumentIds.length && <div className="c5-actions"><button className="c5-btn small" disabled={busy} onClick={() => void post('acts', {})}>{L('Préparer les actes')}</button></div>}
     {item.filingReference && <p className="c5-note">{L('Dépôt')} : {item.filingReference}</p>}
@@ -42,7 +45,8 @@ function Row({ item, onDone }: { item: Item; onDone: () => Promise<void> }) {
       <label className="cc-field">{L('Référence de l’ordre de recette')}<input value={f['ref'] ?? ''} onChange={e => set('ref', e.target.value)} /></label>
       {docSelect('doc', 'Ordre de recette dans le coffre (facultatif)')}
       <label className="cc-consent"><input type="checkbox" checked={ok} onChange={e => setOk(e.target.checked)} /> {L('Le montant vient de l’ordre de recette officiel du tribunal.')}</label>
-      <div className="c5-actions"><button className="c5-btn small" disabled={busy || !ok || !f['fee'] || !f['ref']} onClick={() => void post('quote', { registryFee: Number(f['fee']), reference: f['ref'], ...(f['doc'] ? { documentId: f['doc'] } : {}), fromOfficialOrder: ok })}>{L('Envoyer le devis')}</button></div>
+      {item.requesterRole === 'MANDATARY' && <label className="cc-consent"><input type="checkbox" checked={f['mandate'] === 'yes'} onChange={e => set('mandate', e.target.checked ? 'yes' : '')} /> {L('J’ai vérifié la procuration ou le mandat officiel (pouvoirs, signature, date).')}</label>}
+      <div className="c5-actions"><button className="c5-btn small" disabled={busy || !ok || !f['fee'] || !f['ref'] || (item.requesterRole === 'MANDATARY' && f['mandate'] !== 'yes')} onClick={() => void post('quote', { registryFee: Number(f['fee']), reference: f['ref'], ...(f['doc'] ? { documentId: f['doc'] } : {}), fromOfficialOrder: ok, mandateChecked: f['mandate'] === 'yes' })}>{L('Envoyer le devis')}</button></div>
     </div>}
     {item.status === 'SIGNED' && <div className="cc-step">
       {!item.paid && <p className="c5-note">{L('Honoraires Sankofa pas encore payés : aucun dépôt avant la confirmation du paiement.')}</p>}
@@ -61,12 +65,16 @@ function Row({ item, onDone }: { item: Item; onDone: () => Promise<void> }) {
 
 export function AdminChanges() {
   const [items, setItems] = useState<Item[] | null>(null);
+  const [templates, setTemplates] = useState<Template[]>([]);
   const [error, setError] = useState('');
-  const load = useCallback(() => request<{ items: Item[] }>('/v2/admin/changes', { fresh: true }).then(r => { setItems(r.items); setError(''); }).catch(e => setError((e as Error).message)), []);
+  const load = useCallback(() => request<{ items: Item[]; templates?: Template[] }>('/v2/admin/changes', { fresh: true }).then(r => { setItems(r.items); setTemplates(r.templates ?? []); setError(''); }).catch(e => setError((e as Error).message)), []);
   useEffect(() => { void load(); }, [load]);
   return <section className="c5-panel cc" aria-labelledby="ac-title">
     <h2 className="c5-panel-title" id="ac-title"><PenLine size={18} /> {L('Modifications d’entreprise')}</h2>
     {error && <p className="one-r-error" role="alert">{error}</p>}
+    {templates.length > 0 && <details className="c5-advanced" open={templates.some(t => !t.validated)}><summary>{L('Modèles d’actes : validation par un juriste local de Legalis Africa')} ({templates.filter(t => t.validated).length}/{templates.length})</summary>
+      {templates.map(t => <div key={`${t.country}${t.type}`} className="c5-row"><span>{L(t.label)}<small className={t.validated ? 'c5-review-ok' : 'c5-td-sub'}>{t.validated ? `${L('Validé par')} ${t.last?.reviewerName} · ${day(t.last!.createdAt)}` : t.last ? `${L('Correction demandée')} : ${t.last.comment}` : L('En attente du juriste (espace Relecture, droit « modèles d’actes »)')}</small></span></div>)}
+    </details>}
     {items && !items.length && <p className="c5-note">{L('Aucune demande pour le moment.')}</p>}
     {(items ?? []).map(i => <Row key={`${i.id}-${i.revision}`} item={i} onDone={load} />)}
   </section>;

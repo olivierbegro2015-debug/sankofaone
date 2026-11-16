@@ -7,8 +7,8 @@
 import { NATIONAL_LAW, autoActsCountry } from './nationalLaw';
 import { countryLabel, findCountry } from './countrySearch';
 import {
-  ID_TYPES, IN_KIND_AUDITOR_THRESHOLD, RESERVE_SOURCES, capitalFigures, fcfa, managerName, partRanges,
-  type CapitalAnswers, type ChangeAnswers, type ChangeType, type ManagerAnswers, type SeatAnswers,
+  BUYER_KIND, ID_TYPES, IN_KIND_AUDITOR_THRESHOLD, cessionNeedsApproval, RESERVE_SOURCES, capitalFigures, fcfa, managerName, partRanges,
+  type CapitalAnswers, type CessionAnswers, type ChangeAnswers, type ChangeType, type ManagerAnswers, type SeatAnswers,
 } from './corporateChange';
 
 export const ACTS_BASIS = 'SANKOFA-ACTES-MODIF-OHADA-2026-11 v1';
@@ -23,6 +23,7 @@ export const MAJORITY = {
   manager: { text: 'plus de la moitié du capital, sauf majorité plus forte prévue par les statuts', ref: 'art. 323' },
   revocation: { text: 'plus de la moitié des parts sociales', ref: 'art. 326' },
   reserves: { text: 'au moins la moitié des parts sociales', ref: 'art. 360' },
+  approval: { text: 'la majorité des associés non cédants représentant au moins les trois quarts des parts sociales, déduction faite des parts du cédant', ref: 'art. 319' },
 } as const;
 export type MajorityKey = keyof typeof MAJORITY;
 
@@ -42,6 +43,11 @@ export function decisionRule(type: ChangeType, a: ChangeAnswers, company: ActCom
     const keys: MajorityKey[] = ['manager', ...(m.departure === 'REVOCATION' ? ['revocation' as const] : []), ...(m.inStatutes === 'NO' ? [] : ['statutes' as const])];
     return { organ: single ? 'ASSOCIE_UNIQUE' : 'ASSOCIES', majorities: single ? [] : keys, refs: [...keys.map(k => MAJORITY[k].ref), 'art. 324', ...(single ? ['art. 357 al. 2 et 558 à 560'] : [])] };
   }
+  if (type === 'CESSION') {
+    const c = a as CessionAnswers;
+    const keys: MajorityKey[] = [...(cessionNeedsApproval(c, company.legalForm) ? ['approval' as const] : []), 'statutes'];
+    return { organ: single ? 'ASSOCIE_UNIQUE' : 'ASSOCIES', majorities: single ? [] : keys, refs: ['art. 317', c.buyerKind === 'THIRD' ? 'art. 319' : 'art. 318', ...(single ? ['art. 357 al. 2 et 558 à 560'] : ['art. 358'])] };
+  }
   const c = a as CapitalAnswers;
   const key: MajorityKey = c.mode === 'RESERVES' ? 'reserves' : 'statutes';
   const refs = [MAJORITY[key].ref, ...(c.mode === 'CASH' ? ['art. 361', 'art. 361-1', 'art. 361-2'] : []), ...(c.mode === 'IN_KIND' ? ['art. 311-1', 'art. 363', ...(single ? [] : ['art. 364'])] : []), 'art. 311'];
@@ -54,6 +60,7 @@ function header(company: ActCompany, rccm: string, seat?: string) {
   return `${company.name}, ${form} de droit ${law.adj[0]}, régie par l’${AU} et les lois non contraires applicables ${law.inCountry} (${AU} art. 1), siège : ${seat ?? company.city}, RCCM ${rccm}.`;
 }
 const vote = (single: boolean, key: MajorityKey) => single ? 'Décision prise par l’associé unique.'
+  : key === 'approval' ? `Cette résolution est adoptée par les associés non cédants représentant ______ parts sociales sur ______ (parts du cédant déduites), soit ${MAJORITY.approval.text} (${AU} ${MAJORITY.approval.ref}), sauf règles différentes prévues par les statuts.`
   : `Cette résolution est adoptée par les associés représentant ______ parts sociales sur ______, soit ${MAJORITY[key].text} (${AU} ${MAJORITY[key].ref}). Toute décision prise sans cette majorité est nulle.`;
 const presence = (single: boolean, parts?: number) => single
   ? ['Associé unique', `L’associé unique, seul titulaire de toutes les parts sociales, exerce les pouvoirs de la collectivité des associés (${AU} art. 357 al. 2 et 558 à 560). Ses décisions sont consignées dans le présent procès-verbal, versé aux archives de la société.`] as [string, string]
@@ -172,10 +179,62 @@ function capitalActs(c: CapitalAnswers, company: ActCompany): ActDoc[] {
   return acts;
 }
 
+
+function cessionActs(c: CessionAnswers, company: ActCompany): ActDoc[] {
+  const rule = decisionRule('CESSION', c, company);
+  const single = company.legalForm === 'SARLU';
+  const approval = cessionNeedsApproval(c, company.legalForm);
+  const law = c.buyerKind === 'THIRD' ? 'art. 319' : 'art. 318';
+  const clause = c.statutesClause === 'NONE' ? '' : ` Si les statuts prévoient leurs propres règles de vente (accord, priorité d’achat…), elles s’appliquent à la place des règles ci-dessus (${AU} art. 318 et 319) : à vérifier avant signature.`;
+  const sold = `${c.partsSold} parts sociales de ${fcfa(c.nominal)} chacune, numérotées ______ à ______`;
+  const after = `${c.sellerName} : ${c.sellerParts - c.partsSold} parts ; ${c.buyerName} : ${c.buyerParts + c.partsSold} parts`;
+  const allSold = c.partsSold === c.sellerParts;
+  const acts: ActDoc[] = [{
+    key: 'deed', heading: 'Acte de cession de parts sociales', title: header(company, c.rccm), refs: refsOf(['art. 317', law, 'art. 322']), signers: [`${c.sellerName} (le cédant)`, `${c.buyerName} (le cessionnaire)`],
+    sections: [
+      ['Les parties', `${c.sellerName}, associé(e) titulaire de ${c.sellerParts} parts sociales, ci-après « le cédant », et ${c.buyerName} (${BUYER_KIND[c.buyerKind].toLowerCase()}${c.buyerKind === 'ASSOCIATE' ? `, titulaire de ${c.buyerParts} parts` : ''}), ci-après « le cessionnaire ».`],
+      ['Objet', `Le cédant cède au cessionnaire, qui accepte, ${sold}, sur les ${c.totalParts} parts composant le capital de la société.`],
+      ['Prix', `La cession est consentie pour ${fcfa(c.price)}. ${c.paymentTerms === 'PAID' ? 'Ce prix est payé ce jour ; la signature du présent acte vaut quittance.' : 'Ce prix est payé au plus tard le ____________, selon les modalités suivantes : ______________________.'}`],
+      ['Propriété', `Le cessionnaire devient propriétaire des parts cédées à compter du ${date(c.effectiveDate)}${approval ? ', sous réserve de l’accord des associés' : ''}, avec les droits attachés à ces parts.`],
+      ['Garantie', 'Le cédant garantit qu’il est seul propriétaire des parts cédées, qu’elles sont entièrement libérées et libres de tout nantissement ou autre droit au profit d’un tiers.'],
+      ['Accord des associés', approval
+        ? `Le cessionnaire est étranger à la société : sauf règles différentes des statuts, la cession n’est possible qu’avec l’accord de la majorité des associés non cédants représentant les trois quarts des parts, déduction faite des parts du cédant. Le projet est notifié à la société et à chaque associé ; sans réponse de la société dans les trois (3) mois de la dernière notification, l’accord est réputé acquis (${AU} art. 319).${clause}`
+        : `${single ? 'La société ne compte qu’un associé, le cédant : aucun accord d’autres associés n’est requis.' : `La cession ${c.buyerKind === 'ASSOCIATE' ? 'entre associés' : 'entre conjoints, ascendants et descendants'} est libre, sauf clause contraire des statuts (${AU} art. 318).`}${clause}`],
+      ['Opposabilité', `La cession sera rendue opposable à la société par signification, par acceptation dans un acte authentique ou par dépôt d’un original du présent acte au siège contre attestation du gérant, puis aux tiers après modification des statuts et publicité au RCCM (${AU} art. 317).`],
+      ['Frais', 'Les frais, droits et formalités de la cession sont à la charge du cessionnaire, sauf accord contraire des parties.'],
+    ],
+  }];
+  if (approval) {
+    acts.push({ key: 'notice', heading: 'Notification du projet de cession à la société et aux associés', title: header(company, c.rccm), refs: refsOf(['art. 319']), signers: [`${c.sellerName} (le cédant)`],
+      sections: [
+        ['Projet', `Je soussigné(e) ${c.sellerName} vous notifie mon projet de céder ${c.partsSold} parts sociales à ${c.buyerName}, personne extérieure à la société, pour ${fcfa(c.price)}.`],
+        ['Délai', `La société dispose de trois (3) mois à compter de la dernière notification pour faire connaître sa décision ; à défaut, l’accord est réputé acquis (${AU} art. 319).`],
+        ['Destinataires', 'La société (au siège, à l’attention du gérant) et chacun des associés : ______________________. Notification par exploit d’huissier ou tout moyen prouvant sa réception.'],
+      ] });
+    acts.push({ key: 'approval', heading: pvHeading(false, 'accord sur la cession de parts à un tiers'), title: header(company, c.rccm), refs: refsOf(['art. 319']), signers: pvSigners(false),
+      sections: [presence(false, c.totalParts), ['Résolution — accord', `Les associés non cédants donnent leur accord à la cession par ${c.sellerName} de ${c.partsSold} parts sociales à ${c.buyerName}, qui devient associé(e). Le cédant ne prend pas part à ce vote ; ses parts sont déduites.\n${vote(false, 'approval')}`]] });
+  }
+  acts.push({ key: 'decision', heading: pvHeading(single, 'mise à jour des statuts après cession de parts'), title: header(company, c.rccm), refs: refsOf(rule.refs), signers: pvSigners(single),
+    sections: [
+      presence(single, c.totalParts),
+      ['Première résolution — constat de la cession', `Il est pris acte de la cession par ${c.sellerName} de ${c.partsSold} parts sociales à ${c.buyerName}, par acte du ${date(c.effectiveDate)}. Nouvelle répartition des parts concernées : ${after} ; les autres associés gardent leurs parts.${single ? (allSold ? ` ${c.buyerName} devient associé unique.` : ' La société compte désormais plusieurs associés : les statuts sont adaptés en conséquence.') : ''}`],
+      ['Deuxième résolution — modification des statuts', `L’article des statuts relatif à la répartition des parts sociales est rédigé comme indiqué dans le document « Statuts — article Parts sociales » joint.\n${vote(single, 'statutes')}`],
+      ['Troisième résolution — pouvoirs', powers[1]],
+    ] });
+  acts.push({ key: 'deposit', heading: 'Attestation de dépôt de l’acte de cession au siège', title: header(company, c.rccm), refs: refsOf(['art. 317']), signers: ['Le gérant'],
+    sections: [['Attestation', `Je soussigné(e), gérant de la société ${company.name}, atteste avoir reçu ce jour au siège un original de l’acte de cession du ${date(c.effectiveDate)} par lequel ${c.sellerName} cède ${c.partsSold} parts sociales à ${c.buyerName} (${AU} art. 317, 3°).`]] });
+  acts.push({ key: 'statutes', heading: 'Statuts — nouvelle rédaction de l’article « Parts sociales »', title: header(company, c.rccm), refs: refsOf(['art. 317']), signers: ['Le gérant (certifié conforme)'],
+    sections: [
+      ['Article « Parts sociales » (nouvelle rédaction)', `Le capital est divisé en ${c.totalParts} parts sociales de ${fcfa(c.nominal)} chacune. À la suite de la cession du ${date(c.effectiveDate)}, ${after} ; les autres parts restent attribuées comme avant la cession.`],
+      ['Reste des statuts', 'Les autres articles des statuts sont inchangés. Le gérant certifie conforme la version mise à jour.'],
+    ] });
+  return acts;
+}
+
 /** Actes en projet d'une modification. Vide hors des États de l'OHADA ou hors SARL / SARLU : jamais d'acte transposé. */
 export function actsFor(type: ChangeType, a: ChangeAnswers, company: ActCompany): ActDoc[] {
   if (!autoActsCountry(company.country) || !['SARL', 'SARLU'].includes(company.legalForm)) return [];
-  const acts = type === 'SIEGE' ? seatActs(a as SeatAnswers, company) : type === 'GERANT' ? managerActs(a as ManagerAnswers, company) : type === 'CAPITAL' ? capitalActs(a as CapitalAnswers, company) : [];
+  const acts = type === 'SIEGE' ? seatActs(a as SeatAnswers, company) : type === 'GERANT' ? managerActs(a as ManagerAnswers, company) : type === 'CAPITAL' ? capitalActs(a as CapitalAnswers, company) : type === 'CESSION' ? cessionActs(a as CessionAnswers, company) : [];
   // Titre court (nom du fichier), identification complète de la société en tête de chaque acte.
   return acts.map(act => ({ ...act, title: `${company.name} · RCCM ${(a as { rccm: string }).rccm}`, sections: [['La société', act.title], ...act.sections] }));
 }

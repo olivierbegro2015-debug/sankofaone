@@ -624,6 +624,13 @@
       "when": 1794809303836,
       "tag": "0088_lot_c1_corporate_change_acts",
       "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1794810048828,
+      "tag": "0089_lot_c1_mandates_and_jurist_validation",
+      "breakpoints": true
     }
   ]
 }

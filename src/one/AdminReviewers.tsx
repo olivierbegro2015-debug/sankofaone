@@ -44,6 +44,7 @@ export function AdminReviewers() {
           <label className="c5-field">{L('Pays (codes, ex. CI)')}<input value={countries} onChange={e => setCountries(e.target.value.toUpperCase())} required /></label>
         </div>
         <div className="rl-rights">{REVIEWER_RIGHTS.map(x => <label key={x} className="rl-check"><input type="checkbox" checked={rights.includes(x)} onChange={e => setRights(v => e.target.checked ? [...v, x] : v.filter(y => y !== x))} /><span>{L(REVIEWER_RIGHT_LABEL[x])}</span></label>)}</div>
+        <small className="c5-td-sub">{L('Pour valider les modèles d’actes, désigne un juriste de Legalis Africa du pays concerné.')}</small>
         <small className="c5-td-sub">{L('Jamais accessible au second relecteur')} : {REVIEWER_NEVER.map(x => L(x)).join(' · ')}.</small>
         <div className="c5-actions"><button className="c5-btn small" disabled={busy || !rights.length}>{L('Désigner')}</button></div>
       </form>}

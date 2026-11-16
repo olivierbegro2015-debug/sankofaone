@@ -6,6 +6,8 @@ import { L, appLocale } from './appI18n';
 import { approvalStatus, type DocumentReview } from './dossierDocuments';
 import { REVIEWER_RIGHT_LABEL, type ReviewerRight } from './regulatoryRules';
 import { RulesPanel } from './RulesPanel';
+import { ActTemplatesReview } from './ActTemplatesReview';
+import './corporate.css';
 import { saveBlob } from './adminFiles';
 import type { DocumentItem } from './types';
 import './rules.css';
@@ -58,5 +60,6 @@ export function ReviewerSpace({ countries, rights }: { countries: string[]; righ
       <p className="c5-td-sub">{L('Tes pays')} : {countries.join(', ')} · {rights.map(r => L(REVIEWER_RIGHT_LABEL[r as ReviewerRight] ?? r)).join(' · ')}</p></section>
     {(has('rules') || has('publish')) && <RulesPanel base="/v2/review/rules" countries={countries} />}
     {has('documents') && <ReviewerDocs />}
+    {has('acts') && <ActTemplatesReview />}
   </div>;
 }

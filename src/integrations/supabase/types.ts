@@ -44,6 +44,56 @@ export type Database = {
         }
         Relationships: []
       }
+      act_template_validations: {
+        Row: {
+          basis: string
+          change_type: string
+          comment: string
+          country: string
+          created_at: string
+          decision: string
+          designation_id: string
+          fingerprint: string
+          id: string
+          reviewer_id: string
+          reviewer_name: string
+        }
+        Insert: {
+          basis: string
+          change_type: string
+          comment: string
+          country: string
+          created_at?: string
+          decision: string
+          designation_id: string
+          fingerprint: string
+          id?: string
+          reviewer_id: string
+          reviewer_name?: string
+        }
+        Update: {
+          basis?: string
+          change_type?: string
+          comment?: string
+          country?: string
+          created_at?: string
+          decision?: string
+          designation_id?: string
+          fingerprint?: string
+          id?: string
+          reviewer_id?: string
+          reviewer_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "act_template_validations_designation_id_fkey"
+            columns: ["designation_id"]
+            isOneToOne: false
+            referencedRelation: "reviewer_designations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       admin_export_log: {
         Row: {
           created_at: string
@@ -1176,6 +1226,10 @@ export type Database = {
           filing_reference: string | null
           id: string
           legal_form: string
+          mandate_checked_at: string | null
+          mandate_checked_by: string | null
+          mandate_document_id: string | null
+          mandator_name: string | null
           payment_transaction: string | null
           proof_checked_at: string | null
           proof_checked_by: string | null
@@ -1185,6 +1239,7 @@ export type Database = {
           registry_fee_recorded_at: string | null
           registry_fee_recorded_by: string | null
           registry_fee_reference: string | null
+          requester_role: string
           revision: number
           rule_checksum: string | null
           rule_key: string | null
@@ -1193,6 +1248,7 @@ export type Database = {
           rule_version_id: string | null
           sankofa_fee: number
           status: string
+          template_fingerprint: string | null
           updated_at: string
         }
         Insert: {
@@ -1218,6 +1274,10 @@ export type Database = {
           filing_reference?: string | null
           id?: string
           legal_form: string
+          mandate_checked_at?: string | null
+          mandate_checked_by?: string | null
+          mandate_document_id?: string | null
+          mandator_name?: string | null
           payment_transaction?: string | null
           proof_checked_at?: string | null
           proof_checked_by?: string | null
@@ -1227,6 +1287,7 @@ export type Database = {
           registry_fee_recorded_at?: string | null
           registry_fee_recorded_by?: string | null
           registry_fee_reference?: string | null
+          requester_role?: string
           revision?: number
           rule_checksum?: string | null
           rule_key?: string | null
@@ -1235,6 +1296,7 @@ export type Database = {
           rule_version_id?: string | null
           sankofa_fee: number
           status?: string
+          template_fingerprint?: string | null
           updated_at?: string
         }
         Update: {
@@ -1260,6 +1322,10 @@ export type Database = {
           filing_reference?: string | null
           id?: string
           legal_form?: string
+          mandate_checked_at?: string | null
+          mandate_checked_by?: string | null
+          mandate_document_id?: string | null
+          mandator_name?: string | null
           payment_transaction?: string | null
           proof_checked_at?: string | null
           proof_checked_by?: string | null
@@ -1269,6 +1335,7 @@ export type Database = {
           registry_fee_recorded_at?: string | null
           registry_fee_recorded_by?: string | null
           registry_fee_reference?: string | null
+          requester_role?: string
           revision?: number
           rule_checksum?: string | null
           rule_key?: string | null
@@ -1277,6 +1344,7 @@ export type Database = {
           rule_version_id?: string | null
           sankofa_fee?: number
           status?: string
+          template_fingerprint?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -1290,6 +1358,13 @@ export type Database = {
           {
             foreignKeyName: "corporate_change_requests_decision_document_id_fkey"
             columns: ["decision_document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "corporate_change_requests_mandate_document_id_fkey"
+            columns: ["mandate_document_id"]
             isOneToOne: false
             referencedRelation: "documents"
             referencedColumns: ["id"]

@@ -18,7 +18,7 @@ async function paymentStatuses(ctx: EngineContext, rows: Row[]) {
   return new Map(pays.map(p => [String(p.transaction_id), String(p.status)]));
 }
 
-function toChange(r: Row, pay: Map<string, string>, full = false) {
+function toChange(r: Row, pay: Map<string, string>, full = false, templateValidated?: boolean) {
   const paymentStatus = r.payment_transaction ? pay.get(r.payment_transaction) ?? null : null;
   const paid = paymentStatus === 'PAID';
   const status = r.status as ChangeStatus;
@@ -26,13 +26,15 @@ function toChange(r: Row, pay: Map<string, string>, full = false) {
   const answers = r.answers as ChangeAnswers;
   return {
     id: r.id as string, businessId: r.business_id as string, type: r.change_type as ChangeType, label: CHANGE_LABEL[r.change_type as ChangeType],
-    status, statusLabel: STATUS_LABEL[status], revision: Number(r.revision), summary: summaryLines(type, answers, full), documentsNeeded: documentsFor(type, answers), createdAt: r.created_at as string, updatedAt: r.updated_at as string,
+    status, statusLabel: STATUS_LABEL[status], revision: Number(r.revision), summary: summaryLines(type, answers, full), documentsNeeded: documentsFor(type, answers, r.legal_form), createdAt: r.created_at as string, updatedAt: r.updated_at as string,
     quote: quote({ sankofaFee: r.sankofa_fee, registryFee: r.registry_fee ?? null }), registryFeeReference: r.registry_fee_reference ?? null,
     paymentStatus, paid, payable: !paid && paymentStatus !== 'PENDING' && PAYABLE_STATUSES.includes(status),
     decisionDocumentId: r.decision_document_id ?? null, filingReference: r.filing_reference ?? null, filedAt: r.filed_at ?? null,
     proofDocumentId: r.proof_document_id ?? null, appliedAt: r.applied_at ?? null, closedReason: r.closed_reason ?? null,
     actsDocumentIds: (r.acts_document_ids ?? []) as string[], actsBasis: r.acts_basis ?? null,
-    next: nextStep({ status, paid, registryFee: r.registry_fee ?? null, decisionDocumentId: r.decision_document_id ?? null, type, actsReady: Boolean(r.acts_document_ids?.length) }),
+    requesterRole: (r.requester_role ?? 'OWNER') as 'OWNER' | 'MANDATARY', requestedBy: r.created_by as string, mandateDocumentId: r.mandate_document_id ?? null, mandatorName: r.mandator_name ?? null, mandateChecked: Boolean(r.mandate_checked_at),
+    ...(templateValidated === undefined ? {} : { templateValidated }),
+    next: nextStep({ status, paid, registryFee: r.registry_fee ?? null, decisionDocumentId: r.decision_document_id ?? null, type, actsReady: Boolean(r.acts_document_ids?.length), ...(templateValidated === undefined ? {} : { templateValidated }) }),
   };
 }
 
@@ -43,6 +45,27 @@ async function history(ctx: EngineContext, businessId: string) {
 
 const today = () => new Date().toISOString().slice(0, 10);
 const CLAIM_MS = 10 * 60_000;
+
+/** Modèle d'actes (pays × type) : empreinte actuelle et dernière décision d'un juriste local de Legalis Africa. */
+export async function templateState(ctx: Pick<EngineContext, 'db' | 'q'>, country: string, type: ChangeType) {
+  const { templateFingerprint, templateStatus } = await import('./actTemplates');
+  const fingerprint = await templateFingerprint(country, type);
+  const rows = await ctx.q(ctx.db.from('act_template_validations').select('country, change_type, fingerprint, decision, reviewer_name, comment, created_at').eq('country', country).eq('change_type', type).eq('fingerprint', fingerprint).order('created_at', { ascending: false }).limit(5)) as Row[];
+  const st = templateStatus(rows.map(v => ({ country: v.country, changeType: v.change_type, fingerprint: v.fingerprint, decision: v.decision, reviewerName: v.reviewer_name, comment: v.comment, createdAt: v.created_at })), country, type, fingerprint);
+  return { fingerprint, ...st };
+}
+async function templateStates(ctx: EngineContext, rows: Row[]) {
+  const keys = [...new Set(rows.map(r => `${r.country}:${r.change_type}`))];
+  const out = new Map<string, boolean>();
+  for (const k of keys) { const [c, t] = k.split(':') as [string, ChangeType]; try { out.set(k, (await templateState(ctx, c, t)).validated); } catch (e) { console.error('template state', (e as Error).message); out.set(k, false); } }
+  return out;
+}
+const isStaff = async (ctx: EngineContext) => Boolean((await ctx.db.rpc('has_role', { _user_id: ctx.actor.id, _role: 'admin' })).data);
+/** Entreprise immatriculée : preuve officielle de création enregistrée (créée avec Sankofa ou certificat déjà contrôlé). */
+async function registered(ctx: EngineContext, businessId: string) {
+  const rows = await ctx.q(ctx.db.from('records').select('kind, status').eq('business_id', businessId).eq('kind', 'formalizations').eq('status', 'OFFICIAL_PROOF_RECORDED').limit(1)) as Row[];
+  return rows.length > 0;
+}
 
 /**
  * Actes automatiques : produits une seule fois, seulement quand la demande a son devis et des honoraires PAYÉS
@@ -55,14 +78,18 @@ async function ensureActs(ctx: EngineContext, business: Business, r: Row, explic
   const pay = await paymentStatuses(ctx, [r]);
   if (!r.payment_transaction || pay.get(r.payment_transaction) !== 'PAID') { if (explicit) fail(409, 'NOT_PAID', 'Les actes se préparent dès que les honoraires Sankofa sont payés.'); return r; }
   if (r.acts_claimed_at && Date.now() - Date.parse(r.acts_claimed_at) < CLAIM_MS) return r;
+  // Aucun acte pour un vrai client tant qu'un juriste local de Legalis Africa n'a pas validé ce modèle (la base le refuse aussi).
+  const tpl = await templateState(ctx, r.country, r.change_type as ChangeType);
+  if (!tpl.validated) { if (explicit) fail(409, 'TEMPLATE_NOT_VALIDATED', 'Ce modèle d’actes attend la validation d’un juriste de Legalis Africa pour ce pays.'); return r; }
   const claimed = await q(db.from('corporate_change_requests').update({ acts_claimed_at: new Date().toISOString() }).eq('id', r.id).eq('revision', r.revision).select('*').maybeSingle()) as Row | null;
   if (!claimed) return (await q(db.from('corporate_change_requests').select('*').eq('id', r.id).single())) as Row;
   const { generateCorporateActs } = await import('./documents.server');
   const { ACTS_BASIS } = await import('./corporateActs');
   let ids: string[];
-  try { ids = await generateCorporateActs(db, business, r.change_type as ChangeType, r.answers as ChangeAnswers); }
+  const validatedNote = `Modèle validé par ${tpl.last?.reviewerName || 'un juriste local de Legalis Africa'} (juriste Legalis Africa) le ${new Date(tpl.last!.createdAt).toLocaleDateString('fr-FR', { timeZone: 'UTC' })}, empreinte ${tpl.fingerprint.slice(0, 12)}.`;
+  try { ids = await generateCorporateActs(db, business, r.change_type as ChangeType, r.answers as ChangeAnswers, validatedNote); }
   catch (e) { console.error('corporate acts', (e as Error).message); if (explicit) fail(500, 'INTERNAL_ERROR', 'Les actes n’ont pas pu être préparés. Réessaie dans quelques minutes.'); return claimed; }
-  const up = await db.from('corporate_change_requests').update({ acts_document_ids: ids, acts_basis: ACTS_BASIS, acts_generated_at: new Date().toISOString(), status: 'ACTS_DRAFTED' }).eq('id', r.id).eq('revision', claimed.revision).select('*').maybeSingle();
+  const up = await db.from('corporate_change_requests').update({ acts_document_ids: ids, acts_basis: ACTS_BASIS, acts_generated_at: new Date().toISOString(), template_fingerprint: tpl.fingerprint, status: 'ACTS_DRAFTED' }).eq('id', r.id).eq('revision', claimed.revision).select('*').maybeSingle();
   if (up.error || !up.data) { console.error('corporate acts save', up.error?.message ?? 'stale'); if (explicit) fail(409, 'STALE', 'La demande a changé entre-temps. Recharge la page.'); return claimed; }
   await ctx.audit(business.id, 'CORPORATE_CHANGE_ACTS_DRAFTED', r.id);
   try { await ctx.notifyOwners(business.id, 'Tes actes sont prêts', `${CHANGE_LABEL[r.change_type as ChangeType]} : complète-les, fais-les signer, puis joins la décision signée.`); } catch (e) { console.error('acts notify', (e as Error).message); }
@@ -84,12 +111,26 @@ export async function ownerChangeRoutes(ctx: EngineContext, business: Business, 
     // (même interrupteur coupé : une demande déjà payée est suivie jusqu'au bout)
     rows = await Promise.all(rows.map(r => r.status === 'QUOTED' && !(r.acts_document_ids ?? []).length && r.payment_transaction ? ensureActs(ctx, business, r).catch(e => { console.error('acts on read', (e as Error).message); return r; }) : r));
     const pay = await paymentStatuses(ctx, rows);
+    const tpl = await templateStates(ctx, rows);
     const docs = await q(db.from('documents').select('id, name, created_at').eq('business_id', business.id).order('created_at', { ascending: false }).limit(100)) as Row[];
-    return { enabled, fee: MODIFICATION_FEE, items: rows.map(r => toChange(r, pay)), events: await history(ctx, business.id), documents: docs.map(d => ({ id: d.id, name: d.name, createdAt: d.created_at })) };
+    const staff = await isStaff(ctx);
+    return { enabled, fee: MODIFICATION_FEE, role: business.role, registered: staff || await registered(ctx, business.id), items: rows.map(r => toChange(r, pay, false, tpl.get(`${r.country}:${r.change_type}`))), events: await history(ctx, business.id), documents: docs.map(d => ({ id: d.id, name: d.name, createdAt: d.created_at })) };
   }
-  ctx.owner(business);
   if (method === 'POST' && !parts[3]) {
     if (!enabled) fail(409, 'FEATURE_OFF', 'Les modifications d’entreprise en ligne ne sont pas encore ouvertes.');
+    // Clients autorisés : entreprise immatriculée, demande faite par le dirigeant ou par un mandataire (procuration ou mandat officiel).
+    if (!(await isStaff(ctx)) && !(await registered(ctx, business.id))) fail(409, 'NOT_REGISTERED', 'Ton entreprise doit d’abord être immatriculée dans Sankofa : mets ton extrait RCCM dans « Mes dossiers » pour qu’il soit contrôlé.');
+    const m = object(object(body).mandate ?? {});
+    const mandatary = business.role !== 'OWNER';
+    let mandate: { mandate_document_id: string; mandator_name: string } | null = null;
+    if (mandatary) {
+      const documentId = uuid(m.documentId, 'Procuration ou mandat');
+      if (!(await ctx.hasDocument(business.id, documentId))) fail(400, 'INVALID_PROOF', 'La procuration ou le mandat doit être dans le coffre de cette entreprise.');
+      const mandator = String(m.mandatorName ?? '').replace(/\s+/g, ' ').trim();
+      if (mandator.length < 3 || mandator.length > 160) fail(400, 'INVALID_INPUT', 'Écris le nom du dirigeant qui t’a donné procuration ou mandat.');
+      if (m.confirmed !== true) fail(400, 'CONSENT_REQUIRED', 'Confirme que tu agis sur procuration ou mandat officiel du dirigeant.');
+      mandate = { mandate_document_id: documentId, mandator_name: mandator };
+    }
     const o = object(body);
     const type = String(o.type ?? '');
     const a = object(o.answers ?? {});
@@ -97,10 +138,10 @@ export async function ownerChangeRoutes(ctx: EngineContext, business: Business, 
     if (!d.ok) fail(409, 'NOT_SUPPORTED', d.reason);
     const parsed = answersFor(type as ChangeType, a, today());
     if ('error' in parsed) fail(400, 'INVALID_INPUT', parsed.error);
-    if (o.consent !== true) fail(400, 'CONSENT_REQUIRED', 'Coche la case pour confirmer que tu es le gérant et que tu nous confies la préparation.');
+    if (o.consent !== true) fail(400, 'CONSENT_REQUIRED', mandatary ? 'Coche la case pour confirmer ton mandat et nous confier la préparation.' : 'Coche la case pour confirmer que tu es le gérant et que tu nous confies la préparation.');
     const clientRequestId = uuid(o.clientRequestId, 'Référence de demande');
     const value = (parsed as { value: ChangeAnswers }).value;
-    const ins = await db.from('corporate_change_requests').insert({ business_id: business.id, change_type: type, client_request_id: clientRequestId, country: business.country, legal_form: business.legalForm, answers: value, sankofa_fee: MODIFICATION_FEE, created_by: actor.id }).select('*').single();
+    const ins = await db.from('corporate_change_requests').insert({ business_id: business.id, change_type: type, client_request_id: clientRequestId, country: business.country, legal_form: business.legalForm, answers: value, sankofa_fee: MODIFICATION_FEE, created_by: actor.id, requester_role: mandatary ? 'MANDATARY' : 'OWNER', ...(mandate ?? {}) }).select('*').single();
     if (ins.error) {
       if (ins.error.code !== '23505') { console.error('change insert', ins.error.message); fail(500, 'INTERNAL_ERROR', 'Une erreur interne empêche cette opération.'); }
       // Double envoi : la même référence renvoie la demande déjà reçue ; un autre envoi pendant une demande ouverte est refusé.
@@ -117,6 +158,8 @@ export async function ownerChangeRoutes(ctx: EngineContext, business: Business, 
   const row = await q(db.from('corporate_change_requests').select('*').eq('id', id).eq('business_id', business.id).maybeSingle()) as Row | null;
   if (!row) fail(404, 'NOT_FOUND', 'Demande introuvable dans cette entreprise.');
   const r = row!;
+  // Suite d'une demande : le dirigeant, ou le mandataire qui l'a faite une fois son mandat vérifié par l'équipe.
+  if (business.role !== 'OWNER' && !(r.requester_role === 'MANDATARY' && r.created_by === actor.id && r.mandate_checked_at)) fail(403, 'FORBIDDEN', 'Seul le dirigeant, ou le mandataire dont le mandat a été vérifié, peut agir sur cette demande.');
   const rev = Number(object(body).revision ?? r.revision);
   if (rev !== r.revision) fail(409, 'STALE', 'La demande a changé entre-temps. Recharge la page.');
   if (method === 'POST' && parts[4] === 'cancel' && !parts[5]) {
@@ -155,7 +198,11 @@ export async function staffChangeRoutes(ctx: EngineContext, scope: Scope, method
     if (!scope.global) query = query.in('country', scope.countries.length ? scope.countries : ['--']);
     const rows = await q(query) as Row[];
     const pay = await paymentStatuses(ctx, rows);
-    return { items: rows.map(r => ({ ...toChange(r, pay, true), businessName: r.businesses?.name ?? '', country: r.country, registryFeeReference: r.registry_fee_reference ?? null })) };
+    const tpl = await templateStates(ctx, rows);
+    const { templatesFor } = await import('./actTemplates');
+    const templates = [];
+    for (const t of templatesFor(scope.global ? ['CI'] : scope.countries)) { const st = await templateState(ctx, t.country, t.type); templates.push({ ...t, validated: st.validated, last: st.last }); }
+    return { templates, items: rows.map(r => ({ ...toChange(r, pay, true, tpl.get(`${r.country}:${r.change_type}`)), businessName: r.businesses?.name ?? '', country: r.country, registryFeeReference: r.registry_fee_reference ?? null })) };
   }
   const id = uuid(parts[2], 'Demande');
   const row = await q(db.from('corporate_change_requests').select('*').eq('id', id).maybeSingle()) as Row | null;
@@ -184,7 +231,8 @@ export async function staffChangeRoutes(ctx: EngineContext, scope: Scope, method
     let documentId: string | null = null;
     if (o.documentId) { documentId = uuid(o.documentId, 'Document'); if (!(await ctx.hasDocument(r.business_id, documentId))) fail(400, 'INVALID_PROOF', 'L’ordre de recette doit être dans le coffre de cette entreprise.'); }
     if (o.fromOfficialOrder !== true) fail(400, 'CONFIRM_REQUIRED', 'Confirme que le montant vient de l’ordre de recette du tribunal.');
-    return save({ status: 'QUOTED', registry_fee: fee, registry_fee_reference: reference, registry_fee_document_id: documentId, registry_fee_recorded_by: actor.id, registry_fee_recorded_at: new Date().toISOString() }, 'CORPORATE_CHANGE_QUOTED',
+    const mandateCheck = r.requester_role === 'MANDATARY' ? (o.mandateChecked === true ? { mandate_checked_by: actor.id, mandate_checked_at: new Date().toISOString() } : fail(400, 'CONFIRM_REQUIRED', 'Vérifie d’abord la procuration ou le mandat officiel du demandeur.')) : {};
+    return save({ ...mandateCheck, status: 'QUOTED', registry_fee: fee, registry_fee_reference: reference, registry_fee_document_id: documentId, registry_fee_recorded_by: actor.id, registry_fee_recorded_at: new Date().toISOString() }, 'CORPORATE_CHANGE_QUOTED',
       ['Ton devis de modification est prêt', `Honoraires Sankofa ${MODIFICATION_FEE.toLocaleString('fr-FR')} FCFA + frais du tribunal ${fee.toLocaleString('fr-FR')} FCFA (à régler au tribunal).`]);
   }
   if (method === 'POST' && parts[3] === 'file' && !parts[4]) {

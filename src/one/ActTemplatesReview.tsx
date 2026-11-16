@@ -1,0 +1,57 @@
+// Lot C1 : le juriste local de Legalis Africa lit chaque modèle d'actes (toutes les variantes) puis le valide ou demande une correction.
+// Les variantes sont rendues ici par le même code que les vrais actes ; le serveur contrôle l'empreinte avant d'enregistrer.
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Scale } from 'lucide-react';
+import { request } from './api';
+import { L, appLocale } from './appI18n';
+import { templateVariants } from './actTemplates';
+import type { ChangeType } from './corporateChange';
+
+type Item = { country: string; type: ChangeType; label: string; fingerprint: string; validated: boolean; last: { decision: string; reviewerName: string; comment: string; createdAt: string } | null };
+
+function Template({ item, onDone }: { item: Item; onDone: () => Promise<void> }) {
+  const [open, setOpen] = useState(false);
+  const [comment, setComment] = useState('');
+  const [read, setRead] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const variants = useMemo(() => open ? templateVariants(item.country, item.type) : [], [open, item.country, item.type]);
+  const decide = async (decision: 'APPROVED' | 'CHANGES_REQUESTED') => {
+    setBusy(true); setError('');
+    try { await request('/v2/review/acts', { method: 'POST', body: JSON.stringify({ country: item.country, type: item.type, fingerprint: item.fingerprint, decision, comment, confirmed: read }) }); setComment(''); setRead(false); await onDone(); }
+    catch (e) { setError((e as Error).message); } finally { setBusy(false); }
+  };
+  return <details className="cc-card" onToggle={e => setOpen((e.target as HTMLDetailsElement).open)}>
+    <summary className="c5-row"><span><b>{L(item.label)}</b><small className={item.validated ? 'c5-review-ok' : 'c5-td-sub'}>{item.validated ? `${L('Validé par')} ${item.last?.reviewerName} · ${new Date(item.last!.createdAt).toLocaleDateString(appLocale())}` : item.last ? `${L('Correction demandée')} : ${item.last.comment}` : L('À valider')} · {L('empreinte')} {item.fingerprint.slice(0, 12)}</small></span></summary>
+    {variants.map(v => <div key={v.label} className="cc-sub">
+      <p><b>{L(v.label)}</b></p>
+      {v.acts.map(a => <div key={a.key}>
+        <p><b>{a.heading}</b><br /><small>{a.refs}</small></p>
+        {a.sections.map(([h, b]) => <p key={h}><b>{h}</b><br />{b.split('\n').map((t, i) => <span key={i}>{t}<br /></span>)}</p>)}
+        <p><small>{L('Signatures')} : {a.signers.join(' · ')}</small></p>
+      </div>)}
+    </div>)}
+    {open && <div className="cc-step">
+      {error && <p className="one-r-error" role="alert">{error}</p>}
+      <label className="c5-field">{L('Ton avis de juriste (réserves, corrections, références)')}<textarea value={comment} onChange={e => setComment(e.target.value)} rows={3} maxLength={2000} /></label>
+      <label className="cc-consent"><input type="checkbox" checked={read} onChange={e => setRead(e.target.checked)} /> {L('J’ai relu toutes les variantes au regard de l’OHADA et du droit national de ce pays.')}</label>
+      <div className="c5-actions">
+        <button className="c5-btn small" disabled={busy || !read || comment.trim().length < 3} onClick={() => void decide('APPROVED')}>{L('Valider ce modèle')}</button>
+        <button className="c5-btn secondary small" disabled={busy || comment.trim().length < 3} onClick={() => void decide('CHANGES_REQUESTED')}>{L('Demander une correction')}</button>
+      </div>
+    </div>}
+  </details>;
+}
+
+export function ActTemplatesReview() {
+  const [items, setItems] = useState<Item[] | null>(null);
+  const [error, setError] = useState('');
+  const load = useCallback(() => request<{ items: Item[] }>('/v2/review/acts', { fresh: true }).then(r => { setItems(r.items); setError(''); }).catch(e => setError((e as Error).message)), []);
+  useEffect(() => { void load(); }, [load]);
+  return <section className="c5-panel cc" aria-labelledby="atr-title">
+    <h2 className="c5-panel-title" id="atr-title"><Scale size={18} /> {L('Modèles d’actes à valider')}</h2>
+    <p className="c5-td-sub">{L('Aucun acte n’est préparé pour un vrai client tant que tu n’as pas validé son modèle. Si le texte change, une nouvelle validation est demandée.')}</p>
+    {error && <p className="one-r-error" role="alert">{error}</p>}
+    {(items ?? []).map(i => <Template key={`${i.country}${i.type}${i.fingerprint}`} item={i} onDone={load} />)}
+  </section>;
+}

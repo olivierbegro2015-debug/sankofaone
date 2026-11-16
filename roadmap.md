@@ -18,8 +18,11 @@
 - [x] Lot C1 (3e type) : augmentation de capital CI SARL/SARLU (argent, biens, réserves) — même prix et même circuit
 - [x] Lot C1 : actes automatiques (PDF + Word) pour siège, gérant et capital, selon l'AUSCGIE, produits après paiement confirmé
 - [x] Lot C1 : écran ouvert aux dirigeants (accord d'Olivier du 16 nov.) — visible chez les clients après publication
-- [ ] Lot C1 (suite) : cession, nom, activité, réduction, dissolution — un par un, chacun après accord d'Olivier
-- [ ] Lot C1 : relecture des modèles d'actes par un avocat ou un juriste local
+- [x] Lot C1 : validation obligatoire des modèles d'actes par un juriste local de Legalis Africa (espace Relecture) avant tout usage pour de vrais clients
+- [x] Lot C1 : accès clients corrigé — entreprise immatriculée ; dirigeant ou mandataire (procuration / mandat officiel vérifié par l'équipe)
+- [x] Lot C1 (4e type) : vente de parts (cession) CI SARL/SARLU
+- [ ] Lot C1 : Olivier désigne le juriste de Legalis Africa (Profil › Second relecteur, droit « modèles d'actes »), puis le juriste valide les 4 modèles CI
+- [ ] Lot C1 (suite) : nom, activité, réduction, dissolution — un par un, chacun après accord d'Olivier
 - [ ] Ouvrir les modifications aux clients (interrupteur) — attend l'accord d'Olivier
 - [ ] C2, E, D — chacun attend l'accord d'Olivier (C1 accordé le 16 nov. 0 h)
 - [ ] Publication — attend l'accord écrit d'Olivier

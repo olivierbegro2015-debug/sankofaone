@@ -15,10 +15,10 @@ export const CHANGE_LABEL: Record<ChangeType, string> = {
   NOM: 'Changer le nom', ACTIVITE: 'Changer d’activité', REDUCTION: 'Réduire le capital', DISSOLUTION: 'Fermer l’entreprise',
 };
 /** Types ouverts aujourd'hui (les autres suivent, un par un, dans l'ordre du plan). */
-export const OPEN_TYPES: readonly ChangeType[] = ['SIEGE', 'GERANT', 'CAPITAL'];
+export const OPEN_TYPES: readonly ChangeType[] = ['SIEGE', 'GERANT', 'CAPITAL', 'CESSION'];
 export const SEAT_FORMS = ['SARL', 'SARLU'] as const;
 /** Clé de la règle versionnée (Lot B) qui fixe l'organe, le quorum et la majorité ; aucun seuil n'est écrit ici. */
-export const RULE_KEY: Partial<Record<ChangeType, string>> = { SIEGE: 'ci.sarl.transfert_siege', GERANT: 'ci.sarl.changement_gerant', CAPITAL: 'ci.sarl.augmentation_capital' };
+export const RULE_KEY: Partial<Record<ChangeType, string>> = { SIEGE: 'ci.sarl.transfert_siege', GERANT: 'ci.sarl.changement_gerant', CAPITAL: 'ci.sarl.augmentation_capital', CESSION: 'ci.sarl.cession_parts' };
 
 export const MODIFICATION_FEE = PAYABLE.MODIFICATION.amount;
 export const VAT_RATE_FEES = 0;
@@ -97,11 +97,12 @@ export function seatEvents(a: SeatAnswers, beforeSeat: string | null) {
 }
 
 /** Prochaine étape, en mots simples, pour le dirigeant. */
-export function nextStep(c: { status: ChangeStatus; paid: boolean; registryFee: number | null; decisionDocumentId: string | null; type?: ChangeType; actsReady?: boolean }): string {
+export function nextStep(c: { status: ChangeStatus; paid: boolean; registryFee: number | null; decisionDocumentId: string | null; type?: ChangeType; actsReady?: boolean; templateValidated?: boolean }): string {
   switch (c.status) {
     case 'SUBMITTED': return 'L’équipe prépare ton devis avec les frais officiels du tribunal.';
     case 'QUOTED':
       if (!c.paid) return 'Paie les honoraires Sankofa : tes actes se préparent tout de suite après.';
+      if (c.templateValidated === false) return 'Tes actes seront prêts dès qu’un juriste de Legalis Africa aura validé ce modèle pour ton pays.';
       return 'Tes actes se préparent. Recharge la page dans un instant.';
     case 'ACTS_DRAFTED':
       if (!c.paid) return 'Paie les honoraires Sankofa, puis joins la décision signée.';
@@ -109,7 +110,8 @@ export function nextStep(c: { status: ChangeStatus; paid: boolean; registryFee: 
     case 'SIGNED': return c.paid ? 'L’équipe dépose ton dossier au tribunal de commerce.' : 'Paie les honoraires Sankofa pour lancer le dépôt.';
     case 'FILED': return 'Dès que le tribunal rend le nouvel extrait RCCM, mets-le dans tes documents : l’équipe le vérifie.';
     case 'APPLIED': return c.type === 'GERANT' ? 'C’est fait : le changement de gérant est inscrit dans l’historique de ton entreprise.'
-      : c.type === 'CAPITAL' ? 'C’est fait : le nouveau capital est inscrit dans l’historique de ton entreprise.' : 'C’est fait : ta fiche porte la nouvelle adresse.';
+      : c.type === 'CAPITAL' ? 'C’est fait : le nouveau capital est inscrit dans l’historique de ton entreprise.'
+      : c.type === 'CESSION' ? 'C’est fait : la vente des parts est inscrite dans l’historique de ton entreprise.' : 'C’est fait : ta fiche porte la nouvelle adresse.';
     case 'CANCELLED': return 'Demande annulée.';
     case 'REJECTED': return 'Demande refusée par l’équipe.';
   }
@@ -317,32 +319,115 @@ export function capitalEvents(a: CapitalAnswers) {
   return [{ field: 'capital', before: fcfa(a.currentCapital), after: fcfa(capitalFigures(a).newCapital), effectiveDate: a.effectiveDate }];
 }
 
+// ---------- Vente de parts (cession de parts sociales, SARL / SARLU) ----------
+// AUSCGIE révisé : cession constatée par écrit, opposable à la société après signification, acceptation dans un acte
+// authentique ou dépôt d'un original au siège contre attestation du gérant, et aux tiers après modification des statuts
+// et publicité au RCCM (art. 317) ; entre associés et entre conjoints, ascendants et descendants : libre sauf clause des
+// statuts (art. 318) ; à un tiers : sauf clause des statuts, accord de la majorité des associés non cédants représentant les
+// trois quarts des parts, déduction faite des parts du cédant, après notification du projet ; silence de 3 mois = accord (art. 319).
+export const BUYER_KIND = { ASSOCIATE: 'Un autre associé', FAMILY: 'Son conjoint, un parent ou un enfant', THIRD: 'Une personne extérieure' } as const;
+export type BuyerKind = keyof typeof BUYER_KIND;
+export const CLAUSE_LABEL = { NONE: 'Non', YES: 'Oui', UNKNOWN: 'Je ne sais pas' } as const;
+export type ClauseAnswer = keyof typeof CLAUSE_LABEL;
+export const PAYMENT_TERMS = { PAID: 'Prix payé à la signature', LATER: 'Prix payé plus tard' } as const;
+export type PaymentTerms = keyof typeof PAYMENT_TERMS;
+export type CessionAnswers = {
+  rccm: string; totalParts: number; nominal: number; sellerName: string; sellerParts: number; buyerName: string; buyerKind: BuyerKind; buyerParts: number;
+  partsSold: number; price: number; paymentTerms: PaymentTerms; statutesClause: ClauseAnswer; effectiveDate: string;
+};
+/** L'accord des autres associés est-il exigé par la loi (à défaut de clause des statuts) ? */
+export const cessionNeedsApproval = (a: Pick<CessionAnswers, 'buyerKind'>, legalForm: string) => a.buyerKind === 'THIRD' && legalForm !== 'SARLU';
+
+export function cessionAnswers(input: Record<string, unknown>, today: string): { error: string; step: number } | { value: CessionAnswers } {
+  const buyerKind = String(input['buyerKind'] ?? '');
+  if (!(buyerKind in BUYER_KIND)) return { error: 'Dis-nous à qui les parts sont vendues.', step: 0 };
+  const rccm = clean(input['rccm'], 40).toUpperCase();
+  if (!/^[A-Z0-9][A-Z0-9 ./-]{5,39}$/.test(rccm)) return { error: 'Numéro RCCM : écris-le comme sur ton extrait (exemple CI-ABJ-2024-B-12345).', step: 1 };
+  const totalParts = int(input['totalParts']), nominal = int(input['nominal']);
+  if (!Number.isSafeInteger(totalParts) || totalParts < 1 || totalParts > 1e8) return { error: 'Nombre total de parts : écris le nombre écrit dans tes statuts.', step: 1 };
+  if (!Number.isSafeInteger(nominal) || nominal < MIN_NOMINAL || nominal > 1e10) return { error: `Valeur d’une part : au moins ${fcfa(MIN_NOMINAL)} (AUSCGIE art. 311).`, step: 1 };
+  const statutesClause = String(input['statutesClause'] ?? '');
+  if (!(statutesClause in CLAUSE_LABEL)) return { error: 'Dis-nous si tes statuts prévoient des règles pour vendre des parts.', step: 1 };
+  const sellerName = clean(input['sellerName'], 120), buyerName = clean(input['buyerName'], 120);
+  if (sellerName.length < 3) return { error: 'Vendeur : écris son prénom et son nom (ou le nom de la société).', step: 2 };
+  const sellerParts = int(input['sellerParts']);
+  if (!Number.isSafeInteger(sellerParts) || sellerParts < 1 || sellerParts > totalParts) return { error: 'Parts du vendeur aujourd’hui : entre 1 et le nombre total de parts.', step: 2 };
+  if (buyerName.length < 3) return { error: 'Acheteur : écris son prénom et son nom (ou le nom de la société).', step: 2 };
+  if (buyerName.toLowerCase() === sellerName.toLowerCase()) return { error: 'L’acheteur doit être une autre personne que le vendeur.', step: 2 };
+  let buyerParts = 0;
+  if (buyerKind === 'ASSOCIATE') {
+    buyerParts = int(input['buyerParts']);
+    if (!Number.isSafeInteger(buyerParts) || buyerParts < 1 || buyerParts + sellerParts > totalParts) return { error: 'Parts de l’acheteur aujourd’hui : il est associé, il a au moins 1 part.', step: 2 };
+  }
+  const partsSold = int(input['partsSold']);
+  if (!Number.isSafeInteger(partsSold) || partsSold < 1 || partsSold > sellerParts) return { error: 'Parts vendues : au moins 1, au plus les parts du vendeur.', step: 3 };
+  const price = int(input['price']);
+  if (!Number.isSafeInteger(price) || price < 1 || price > 1e12) return { error: 'Prix de vente : écris le montant en FCFA.', step: 3 };
+  const paymentTerms = String(input['paymentTerms'] ?? '');
+  if (!(paymentTerms in PAYMENT_TERMS)) return { error: 'Dis-nous quand le prix est payé.', step: 3 };
+  const effectiveDate = String(input['effectiveDate'] ?? '');
+  if (!isDate(effectiveDate)) return { error: 'Date de la vente : date invalide.', step: 3 };
+  const days = (Date.parse(`${effectiveDate}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000;
+  if (days < -365 || days > 365) return { error: 'Date de la vente : choisis une date dans l’année (avant ou après aujourd’hui).', step: 3 };
+  return { value: { rccm, totalParts, nominal, sellerName, sellerParts, buyerName, buyerKind: buyerKind as BuyerKind, buyerParts, partsSold, price, paymentTerms: paymentTerms as PaymentTerms, statutesClause: statutesClause as ClauseAnswer, effectiveDate } };
+}
+export function cessionDocuments(a: Pick<CessionAnswers, 'buyerKind'> | null, legalForm = 'SARL'): string[] {
+  return [
+    'Acte de cession signé par le vendeur et l’acheteur',
+    ...(a && cessionNeedsApproval(a, legalForm) ? ['Accord des autres associés (procès-verbal d’agrément), ou preuve de leur silence pendant 3 mois après la notification'] : []),
+    'Preuve de la signification de la cession à la société, ou attestation de dépôt de l’acte au siège',
+    'Décision signée mettant à jour les statuts',
+    'Statuts mis à jour',
+    ...(a?.buyerKind !== 'ASSOCIATE' ? ['Pièce d’identité de l’acheteur'] : []),
+    'Extrait RCCM actuel',
+  ];
+}
+export function cessionEvents(a: CessionAnswers) {
+  return [{ field: 'shares', before: `${a.sellerName} : ${a.sellerParts} parts`, after: `${a.sellerName} : ${a.sellerParts - a.partsSold} parts ; ${a.buyerName} : ${a.buyerParts + a.partsSold} parts`, effectiveDate: a.effectiveDate }];
+}
+
 // ---------- Aiguillage par type ----------
-export type ChangeAnswers = SeatAnswers | ManagerAnswers | CapitalAnswers;
+export type ChangeAnswers = SeatAnswers | ManagerAnswers | CapitalAnswers | CessionAnswers;
 export function answersFor(type: ChangeType, input: Record<string, unknown>, today: string): { error: string; step?: number } | { value: ChangeAnswers } {
   if (type === 'SIEGE') return seatAnswers(input, today);
   if (type === 'GERANT') return managerAnswers(input, today);
   if (type === 'CAPITAL') return capitalAnswers(input, today);
+  if (type === 'CESSION') return cessionAnswers(input, today);
   return { error: 'Cette modification arrive bientôt.' };
 }
-export function documentsFor(type: ChangeType, a: ChangeAnswers | null): string[] {
+export function documentsFor(type: ChangeType, a: ChangeAnswers | null, legalForm = 'SARL'): string[] {
+  if (type === 'CESSION') return cessionDocuments(a as CessionAnswers | null, legalForm);
   if (type === 'GERANT') return managerDocuments((a as ManagerAnswers | null) ?? { departure: null, inStatutes: 'UNKNOWN' });
   if (type === 'CAPITAL') return capitalDocuments(a as CapitalAnswers | null);
   return [...SEAT_DOCUMENTS];
 }
 export function eventsFor(type: ChangeType, a: ChangeAnswers, beforeSeat: string | null) {
   if (type === 'CAPITAL') return capitalEvents(a as CapitalAnswers);
+  if (type === 'CESSION') return cessionEvents(a as CessionAnswers);
   return type === 'GERANT' ? managerEvents(a as ManagerAnswers) : seatEvents(a as SeatAnswers, beforeSeat);
 }
-export const FIELD_LABEL: Record<string, string> = { seat: 'Siège', manager: 'Gérant', co_manager: 'Co-gérant ajouté', capital: 'Capital social' };
+export const FIELD_LABEL: Record<string, string> = { seat: 'Siège', manager: 'Gérant', co_manager: 'Co-gérant ajouté', capital: 'Capital social', shares: 'Parts sociales' };
 /** Message envoyé au dirigeant quand l'historique est mis à jour. */
 export function appliedNotice(type: ChangeType, a: ChangeAnswers): string {
+  if (type === 'CESSION') { const c = a as CessionAnswers; return `Vente de parts inscrite : ${c.partsSold} parts de ${c.sellerName} à ${c.buyerName}.`; }
   if (type === 'CAPITAL') return `Nouveau capital : ${fcfa(capitalFigures(a as CapitalAnswers).newCapital)}.`;
   if (type === 'GERANT') { const m = a as ManagerAnswers; return `${m.mode === 'ADD' ? 'Co-gérant ajouté' : 'Nouveau gérant'} : ${managerName(m.manager)}.`; }
   const s = a as SeatAnswers; return `Nouveau siège : ${s.newAddress}, ${s.newCity}.`;
 }
 /** Résumé lisible d'une demande. full = aussi la pièce d'identité et la naissance (équipe, relecture avant envoi). */
 export function summaryLines(type: ChangeType, a: ChangeAnswers, full = false): [string, string][] {
+  if (type === 'CESSION') {
+    const c = a as CessionAnswers;
+    return [
+      ['RCCM', c.rccm],
+      ['Vendeur', `${c.sellerName} (${c.sellerParts} parts)`],
+      ['Acheteur', `${c.buyerName} · ${BUYER_KIND[c.buyerKind]}${c.buyerKind === 'ASSOCIATE' ? ` (${c.buyerParts} parts)` : ''}`],
+      ['Parts vendues', `${c.partsSold} sur ${c.totalParts} (${fcfa(c.nominal)} chacune)`],
+      ['Prix', `${fcfa(c.price)} · ${PAYMENT_TERMS[c.paymentTerms]}`],
+      ['Règles des statuts pour vendre', CLAUSE_LABEL[c.statutesClause]],
+      ['Date de la vente', c.effectiveDate],
+    ];
+  }
   if (type === 'CAPITAL') {
     const c = a as CapitalAnswers, f = capitalFigures(c);
     return [
