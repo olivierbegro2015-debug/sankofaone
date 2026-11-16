@@ -877,4 +877,8 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] Publication du lot 4 — attend ton accord
 - [x] Cahier correctif UX/UI : titre « Crée ton entreprise facilement et rapidement » remis ; accueil amélioré (parcours « créer » direct, choix plus clairs, débordements corrigés 320–1920 px, passeport de confiance exact)
 - [x] Cahier correctif UX/UI — Lot A (audit) fait
-- [ ] Cahier correctif UX/UI — Lots B à F : attendent l'accord d'Olivier, lot par lot
+- [x] Cahier correctif UX/UI — Lot B (navigation, choix de départ, profil, Dossier express) fait le 16 nov.
+- [ ] Cahier correctif UX/UI — Lots C à F : attendent l'accord d'Olivier, lot par lot
+- [x] Clôture : majorité 51 % du capital
+- [x] RCCM Legalis Africa mis à jour (CI-BAS-01-2022-B13-08119)
+- [ ] Validation des 9 modèles d'actes : à faire par Olivier dans le back-office
