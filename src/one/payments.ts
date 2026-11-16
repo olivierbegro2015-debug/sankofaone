@@ -23,50 +23,179 @@ export const PLAN_MODULES: Record<PlanId, readonly ModuleId[]> = { TPE: ['manage
 // Le Carnet (F13, Lot D) fait partie de Gérer : réservé aux abonnés TPE ou PME (choix d'Olivier, 16 nov. 2026).
 export const KIND_MODULE: Record<string, ModuleId> = { invoices: 'manage', obligations: 'manage', journal: 'manage', travel: 'manage', carnet: 'manage', contracts: 'secure', permits: 'secure', registry: 'secure', financing: 'grow', opportunities: 'grow' };
 /** Paiement d'abonnement : la période court à partir de sa confirmation (paid_at), à défaut de sa création. */
-export type PayRow = { product: string; status: string; created_at: string; paid_at?: string | null };
+export type PayRow = { product: string; status: string; created_at: string; paid_at?: string | null; amount?: number | null };
 export type PlanPeriod = { product: PlanId; start: number; end: number };
 const DAY_MS = 864e5;
 const confirmedAt = (p: PayRow) => new Date(p.paid_at ?? p.created_at).getTime();
 
-/**
- * Lot A (CDC-012, REC-05) : pour chaque formule, une période payée de 30 jours commence à sa confirmation ou,
- * si la période précédente court encore, à la fin de celle-ci : un renouvellement anticipé ne fait perdre aucun jour.
- * stack = false (interrupteur « subscription_stacking » coupé) : chaque période commence à sa confirmation.
- */
-export function planPeriods(rows: readonly PayRow[], stack = true): PlanPeriod[] {
-  const out: PlanPeriod[] = [];
-  for (const product of ['TPE', 'PME'] as const) {
-    const times = rows.filter(p => p.status === 'PAID' && p.product === product).map(confirmedAt).filter(Number.isFinite).sort((a, b) => a - b);
-    let previousEnd = -Infinity;
-    for (const t of times) {
-      const start = stack ? Math.max(t, previousEnd) : t;
-      const end = start + SUBSCRIPTION_DAYS * DAY_MS;
-      out.push({ product, start, end });
-      previousEnd = Math.max(previousEnd, end);
-    }
-  }
-  return out;
+// Lot E (cahier CDC-SO-RETENTION-2026.11, règles choisies par Olivier le 15 nov. 2026).
+/** Paiements qui comptent pour l'abonnement : TPE, PME et le supplément de passage TPE → PME. */
+export const SUBSCRIPTION_PRODUCTS = ['TPE', 'PME', 'UPGRADE'] as const;
+/** Après la fin, l'accès reste ouvert 3 jours (grâce). */
+export const GRACE_DAYS = 3;
+/** Pause : 30 jours au plus sur 365 jours glissants ; les jours restants sont gelés pendant la pause. */
+export const PAUSE_MAX_DAYS_PER_YEAR = 30;
+/** Rappels avant et après la fin : J-7, J-3, J-1, J0 et J+3 (fin de la grâce). */
+export const REMINDER_OFFSETS = [7, 3, 1, 0, -3] as const;
+/** Formule « Informel Essentiel » : préparée seulement, jamais vendue sans décision écrite d'Olivier. */
+export const INFORMEL_ESSENTIEL = { amount: 3_000, active: false } as const;
+
+/** TPE → PME : la différence de prix au prorata des jours TPE restants, arrondie au franc supérieur (calcul serveur). */
+export function upgradeAmount(daysLeft: number): number {
+  const diff = PAYABLE.PME.amount - PAYABLE.TPE.amount;
+  if (!Number.isFinite(daysLeft) || daysLeft <= 0) return 0;
+  return Math.min(diff * Math.ceil(daysLeft / SUBSCRIPTION_DAYS), Math.ceil(diff * daysLeft / SUBSCRIPTION_DAYS));
 }
 
-export type SubscriptionStatus = { plan: PlanId | null; startedAt: string | null; expiresAt: string | null; daysLeft: number };
+export type SubEvent = { kind: 'PAUSE' | 'RESUME' | 'STOP' | 'RESTART'; created_at: string; days?: number | null };
+export type SubOptions = {
+  /** Renouvellement anticipé sans perte (interrupteur subscription_stacking). */
+  stack?: boolean;
+  /** Grâce après la fin (interrupteur subscription_grace) : 0 = aucune. */
+  graceDays?: number;
+  /** Passage TPE → PME au prorata, PME → TPE à la fin de la période PME (interrupteur subscription_plan_change). */
+  planChange?: boolean;
+  /** Pauses, arrêts et reprises, dans l'ordre où ils ont été demandés. */
+  events?: readonly SubEvent[];
+};
+const options = (o: boolean | SubOptions): Required<SubOptions> => typeof o === 'boolean'
+  ? { stack: o, graceDays: GRACE_DAYS, planChange: true, events: [] }
+  : { stack: o.stack ?? true, graceDays: o.graceDays ?? GRACE_DAYS, planChange: o.planChange ?? true, events: o.events ?? [] };
 
-/** Formule active (PME l'emporte sur TPE), début et fin de la suite de périodes en cours, jours restants. */
-export function subscriptionStatus(rows: readonly PayRow[], now = Date.now(), stack = true): SubscriptionStatus {
-  const periods = planPeriods(rows, stack);
-  const live = (product: PlanId) => periods.filter(x => x.product === product && x.start <= now && now < x.end).sort((a, b) => b.end - a.end)[0];
-  const current = live('PME') ?? live('TPE');
-  if (!current) return { plan: null, startedAt: null, expiresAt: null, daysLeft: 0 };
-  const same = periods.filter(x => x.product === current.product);
+const subPaidTimes = (rows: readonly PayRow[]) => rows.filter(p => p.status === 'PAID' && (SUBSCRIPTION_PRODUCTS as readonly string[]).includes(p.product))
+  .map(confirmedAt).filter(Number.isFinite).sort((a, b) => a - b);
+
+/** Pauses réelles : de la demande jusqu'à la reprise, la fin des jours demandés ou le prochain paiement confirmé. */
+export function pauseIntervals(rows: readonly PayRow[], events: readonly SubEvent[]): { start: number; end: number }[] {
+  const out: { start: number; end: number }[] = [];
+  let open: { start: number; end: number } | null = null;
+  const ordered = [...events].map(e => ({ ...e, t: Date.parse(e.created_at) })).filter(e => Number.isFinite(e.t)).sort((a, b) => a.t - b.t);
+  for (const e of ordered) {
+    if (open && open.end <= e.t) { out.push(open); open = null; }
+    if (e.kind === 'PAUSE' && !open && e.days && e.days > 0) open = { start: e.t, end: e.t + Math.min(e.days, PAUSE_MAX_DAYS_PER_YEAR) * DAY_MS };
+    else if (e.kind === 'RESUME' && open) { out.push({ start: open.start, end: e.t }); open = null; }
+  }
+  if (open) out.push(open);
+  const pays = subPaidTimes(rows);
+  return out.map(p => { const paidDuring = pays.find(t => t > p.start && t < p.end); return paidDuring === undefined ? p : { start: p.start, end: paidDuring }; });
+}
+
+/**
+ * Lot A (CDC-012, REC-05) + Lot E : les périodes sont calculées sur un « temps actif » qui s'arrête pendant les pauses.
+ * - Une période payée de 30 jours commence à sa confirmation ou, si la période de la même formule court encore
+ *   (grâce comprise), à sa fin : un renouvellement anticipé ne fait perdre aucun jour (stack = false : à sa confirmation).
+ * - Payer pendant la grâce reprend à l'ancienne fin : les jours de grâce font partie de la nouvelle période.
+ * - planChange : un TPE payé pendant un PME en cours commence après le PME (descente en fin de période) ;
+ *   un supplément UPGRADE transforme en PME tous les jours TPE restants à partir de sa confirmation.
+ */
+export function planPeriods(rows: readonly PayRow[], opts: boolean | SubOptions = true): PlanPeriod[] {
+  const o = options(opts);
+  const pauses = pauseIntervals(rows, o.events);
+  const active = (t: number) => t - pauses.reduce((sum, p) => sum + Math.max(0, Math.min(t, p.end) - p.start), 0);
+  const grace = Math.max(0, o.graceDays) * DAY_MS;
+  const pays = rows.filter(p => p.status === 'PAID' && (SUBSCRIPTION_PRODUCTS as readonly string[]).includes(p.product))
+    .map(p => ({ product: p.product, t: confirmedAt(p) })).filter(p => Number.isFinite(p.t)).sort((a, b) => a.t - b.t)
+    .map(p => ({ product: p.product, a: active(p.t) }));
+  const out: PlanPeriod[] = [];
+  const DUR = SUBSCRIPTION_DAYS * DAY_MS;
+  for (const p of pays) {
+    if (p.product === 'UPGRADE') {
+      if (!o.planChange) continue;
+      for (const x of [...out]) if (x.product === 'TPE' && x.end > p.a) {
+        if (x.start < p.a) { out.push({ product: 'PME', start: p.a, end: x.end }); x.end = p.a; } else x.product = 'PME';
+      }
+      continue;
+    }
+    const product = p.product as PlanId;
+    const liveEnd = (kinds: readonly PlanId[]) => out.filter(x => kinds.includes(x.product) && x.end + grace >= p.a).reduce((m, x) => Math.max(m, x.end), -Infinity);
+    let start = p.a;
+    if (o.stack) start = Math.max(p.a, liveEnd(product === 'TPE' && o.planChange ? ['TPE', 'PME'] : [product]));
+    if (product === 'PME' && o.planChange) {
+      // Un PME payé passe avant les jours TPE déjà prévus après lui : ceux-ci sont décalés de 30 jours.
+      for (const x of out) if (x.product === 'TPE' && x.start >= start) { x.start += DUR; x.end += DUR; }
+    }
+    out.push({ product, start, end: start + DUR });
+  }
+  return out.map(x => ({ ...x }));
+}
+
+export type SubscriptionState = 'ACTIVE' | 'GRACE' | 'PAUSED' | 'NONE';
+export type SubscriptionStatus = {
+  plan: PlanId | null; startedAt: string | null; expiresAt: string | null; daysLeft: number;
+  /** Lot E */
+  state: SubscriptionState; graceEndsAt: string | null; pausedUntil: string | null; pausedPlan: PlanId | null;
+  pauseDaysLeft: number; stopped: boolean;
+  nextPlan: { plan: PlanId; startsAt: string; expiresAt: string } | null;
+  /** Fin de tous les jours payés, toutes formules enchaînées (sert aux rappels). */
+  finalExpiresAt: string | null;
+  /** Supplément TPE → PME au prorata, si possible maintenant. */
+  upgrade: { amount: number; daysLeft: number } | null;
+};
+
+/**
+ * Formule active (PME l'emporte sur TPE), début et fin de la suite de périodes en cours, jours restants.
+ * GRACE : jours payés finis, accès gardé pendant la grâce. PAUSED : droits suspendus, jours gelés.
+ */
+export function subscriptionStatus(rows: readonly PayRow[], now = Date.now(), opts: boolean | SubOptions = true): SubscriptionStatus {
+  const o = options(opts);
+  const periods = planPeriods(rows, o);
+  const pauses = pauseIntervals(rows, o.events);
+  const pausedNow = pauses.find(p => p.start <= now && now < p.end) ?? null;
+  const an = now - pauses.reduce((sum, p) => sum + Math.max(0, Math.min(now, p.end) - p.start), 0);
+  // Temps actif → date réelle : pendant une pause, tout ce qui reste est repoussé jusqu'à la fin de la pause.
+  const wall = (a: number) => new Date(now + (a - an) + (pausedNow ? pausedNow.end - now : 0)).toISOString();
+  const grace = Math.max(0, o.graceDays) * DAY_MS;
+  const year = now - 365 * DAY_MS;
+  const used = pauses.filter(p => p.start >= year).reduce((sum, p) => sum + Math.ceil((Math.min(p.end, Math.max(now, p.start)) - p.start) / DAY_MS) + (p.end > now ? Math.ceil((p.end - Math.max(now, p.start)) / DAY_MS) : 0), 0);
+  const pauseDaysLeft = Math.max(0, PAUSE_MAX_DAYS_PER_YEAR - used);
+  const last = (kind: SubEvent['kind']) => o.events.filter(e => e.kind === kind).reduce((m, e) => Math.max(m, Date.parse(e.created_at) || -Infinity), -Infinity);
+  const pays = subPaidTimes(rows);
+  const stopped = last('STOP') > Math.max(last('RESTART'), pays[pays.length - 1] ?? -Infinity);
+  const live = (product: PlanId) => periods.filter(x => x.product === product && x.start <= an && an < x.end).sort((a, b) => b.end - a.end)[0];
+  let current = live('PME') ?? live('TPE');
+  let state: SubscriptionState = current ? 'ACTIVE' : 'NONE';
+  if (!current && grace > 0) {
+    const g = periods.filter(x => x.end <= an && an < x.end + grace).sort((a, b) => b.end - a.end)[0];
+    if (g) { current = g; state = 'GRACE'; }
+  }
+  const finalEnd = (() => { let e = -Infinity; for (const x of [...periods].sort((a, b) => a.start - b.start)) if (x.start <= Math.max(e, an) + grace || e === -Infinity && x.end > an - grace) e = Math.max(e, x.end); return e; })();
+  const base = { pauseDaysLeft, stopped, finalExpiresAt: Number.isFinite(finalEnd) && finalEnd + grace > an ? wall(finalEnd) : null };
+  if (!current) return { plan: null, startedAt: null, expiresAt: null, daysLeft: 0, state: 'NONE', graceEndsAt: null, pausedUntil: null, pausedPlan: null, nextPlan: null, upgrade: null, ...base };
+  const same = periods.filter(x => x.product === current.product).sort((a, b) => a.start - b.start);
   let end = current.end;
   for (const x of same) if (x.start === end) end = x.end;
   let start = current.start;
   for (const x of [...same].reverse()) if (x.end === start) start = x.start;
-  return { plan: current.product, startedAt: new Date(start).toISOString(), expiresAt: new Date(end).toISOString(), daysLeft: Math.ceil((end - now) / DAY_MS) };
+  const next = periods.filter(x => x.product !== current.product && x.start >= end).sort((a, b) => a.start - b.start)[0];
+  let nextEnd = next?.end ?? 0;
+  if (next) for (const x of periods.filter(y => y.product === next.product).sort((a, b) => a.start - b.start)) if (x.start === nextEnd) nextEnd = x.end;
+  const daysLeft = state === 'GRACE' ? 0 : Math.ceil((end - an) / DAY_MS);
+  const plan = pausedNow ? null : current.product;
+  const upgradeDays = current.product === 'TPE' && state === 'ACTIVE' && !pausedNow && o.planChange ? daysLeft : 0;
+  return {
+    plan, startedAt: wall(start), expiresAt: wall(end), daysLeft,
+    state: pausedNow ? 'PAUSED' : state,
+    graceEndsAt: state === 'GRACE' ? wall(end + grace) : null,
+    pausedUntil: pausedNow ? new Date(pausedNow.end).toISOString() : null,
+    pausedPlan: pausedNow ? current.product : null,
+    nextPlan: next ? { plan: next.product, startsAt: wall(next.start), expiresAt: wall(nextEnd) } : null,
+    upgrade: upgradeDays > 0 ? { amount: upgradeAmount(upgradeDays), daysLeft: upgradeDays } : null,
+    ...base,
+  };
 }
 
-export function activePlan(payments: readonly PayRow[], now = Date.now(), stack = true): PlanId | null {
-  return subscriptionStatus(payments, now, stack).plan;
+export function activePlan(payments: readonly PayRow[], now = Date.now(), opts: boolean | SubOptions = true): PlanId | null {
+  return subscriptionStatus(payments, now, opts).plan;
 }
+
+/** Rappel dû maintenant pour une fin donnée : le jalon (7, 3, 1, 0 ou -3) dont la fenêtre d'un jour contient l'instant. */
+export function dueReminder(expiresAt: string | null, now = Date.now()): (typeof REMINDER_OFFSETS)[number] | null {
+  if (!expiresAt) return null;
+  const left = (Date.parse(expiresAt) - now) / DAY_MS;
+  if (!Number.isFinite(left)) return null;
+  return REMINDER_OFFSETS.find(m => left <= m && left > m - 1) ?? null;
+}
+
 export const moduleAllowed = (plan: PlanId | null, module: ModuleId) => Boolean(plan && PLAN_MODULES[plan].includes(module));
 // Demander un rendez-vous avec un expert : réservé aux abonnés (TPE ou PME) ; suivre ou annuler un rendez-vous existant reste possible.
 export const canBookExpert = (plan: PlanId | null) => plan === 'TPE' || plan === 'PME';
