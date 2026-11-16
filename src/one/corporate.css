@@ -1,0 +1,15 @@
+/* Lot C1 : modifications d'entreprise (jetons sémantiques C5 uniquement). */
+.cc-card { border: 1px solid var(--c5-line); border-radius: 12px; padding: 12px 14px; margin: 10px 0; background: var(--c5-paper); }
+.cc-next { font-weight: 700; margin: 8px 0; color: var(--c5-ink); }
+.cc-quote { margin: 6px 0; }
+.cc-quote b { white-space: nowrap; }
+.cc-step { display: grid; gap: 12px; margin-top: 8px; }
+.cc-step-n { font-size: 12px; font-weight: 800; letter-spacing: .04em; color: var(--c5-muted, var(--c5-ink)); margin: 0; }
+.cc-choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.cc-choice { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 14px; border-radius: 11px; border: 1px solid var(--c5-line); background: var(--c5-paper); color: var(--c5-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.cc-choice.on { border-color: var(--c5-accent); box-shadow: inset 0 0 0 1px var(--c5-accent); }
+.cc-choice:disabled { opacity: .55; cursor: not-allowed; }
+.cc-choice small { font-weight: 500; font-size: 11px; }
+.cc-field { display: grid; gap: 6px; font-weight: 700; }
+.cc-field input, .cc select { font: inherit; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--c5-line); background: var(--c5-paper); color: var(--c5-ink); max-width: 100%; }
+.cc-consent { display: flex; gap: 10px; align-items: flex-start; }

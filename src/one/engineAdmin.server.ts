@@ -162,6 +162,7 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
     if (out.notify) await notifyOwners(out.notify.businessId, out.notify.title, out.notify.body);
     return out.result;
   }
+  if (parts[1] === 'changes') return (await import('./corporateChange.server')).staffChangeRoutes(ctx, scope, method, parts, body);
   if (parts[1] === 'rules' || parts[1] === 'reviewers') {
     // Lot B (F21) : règles versionnées (périmètre pays de l'administrateur) ; désignation du second relecteur réservée aux administrateurs globaux.
     const m = await import('./regulatoryRules.server');

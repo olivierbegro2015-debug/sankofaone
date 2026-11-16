@@ -48,6 +48,11 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       return rows.filter(r => concerns({ country: r.country, legalForms: r.legal_forms ?? [] }, business)).slice(0, 30)
         .map(r => ({ id: r.id, country: r.country, url: r.url, host: r.host, title: r.title, summary: r.summary ?? {}, action: r.action ?? {}, category: r.category, publishedOn: r.published_on, sentAt: r.sent_at }));
     }
+    if (parts[0] === 'businesses' && parts[1] && parts[2] === 'changes') {
+      // Lot C1 : modifications d'entreprise (lecture pour les membres, écritures du dirigeant seulement).
+      const business = await businessFor(parts[1]);
+      return (await import('./corporateChange.server')).ownerChangeRoutes(ctx, business, method, parts, body);
+    }
     if (parts[0] === 'businesses' && parts[1] && parts[2] === 'etribcom') {
       // e-TribCom (CI): the owner asks for a statutory modification to be transmitted to the registry, with a mandate.
       const business = await businessFor(parts[1]); owner(business);
