@@ -347,11 +347,11 @@ function reductionActs(r: ReductionAnswers, company: ActCompany): ActDoc[] {
       ] },
     notice(refund ? [['Créanciers', `Les créanciers dont la créance est antérieure à la date de publication du présent avis peuvent former opposition à la réduction dans les trente (30) jours de cette publication. L’opposition est signifiée à la société, à son siège social, par exploit d’huissier, ou lui est notifiée par tout moyen permettant d’établir sa réception effective. Juridiction compétente : ______________________ (${AU} art. 370).`]] : []),
   ];
-  if (refund) acts.push({ key: 'completion', heading: 'Décision du gérant constatant la réalisation de la réduction du capital', title: header(company, r.rccm, undefined, r.currentCapital), refs: refsOf(['art. 264', 'art. 370']), signers: ['Le gérant'],
+  if (refund) acts.push({ key: 'completion', heading: 'Décision du gérant constatant la réalisation de la réduction du capital', title: header(company, r.rccm, undefined, r.currentCapital), refs: refsOf(['art. 370']), signers: ['Le gérant'],
     sections: [
       ['Constat', `Je soussigné(e), gérant de la société ${company.name}, constate que l’avis de réduction du capital a été publié le ____________ dans ______________________ et que le délai d’opposition de trente (30) jours est expiré. Aucune opposition n’a été formée / les oppositions ont été rejetées / les remboursements ou garanties ordonnés ont été exécutés ou constitués, comme le montrent les pièces annexées (conserver la mention applicable) (${AU} art. 370).`],
       ['Réalisation', `La réduction du capital de ${fcfa(r.amount)} décidée le ${date(r.effectiveDate)} est réalisée à la date de la présente décision : le capital est de ${fcfa(f.newCapital)}. ${buyback ? `Les ${f.cancelledParts} parts rachetées au prix total de ${fcfa(r.amount)} sont annulées.` : `La somme de ${fcfa(r.amount)} est versée ${single ? 'à l’associé unique' : 'aux associés à proportion de leurs parts'}.`}`],
-      ['Formalités', `${powers[1]} La présente décision est déposée au greffe avec les pièces de l’opération (${AU} art. 264, 2°).`],
+      ['Formalités', `${powers[1]} La présente décision est jointe aux pièces déposées au greffe pour l’inscription modificative.`],
     ] });
   return acts;
 }

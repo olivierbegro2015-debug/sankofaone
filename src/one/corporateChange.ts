@@ -311,7 +311,7 @@ export function capitalDocuments(a: Pick<CapitalAnswers, 'mode' | 'amount' | 'su
   return [
     'Décision signée des associés (procès-verbal) augmentant le capital',
     'Statuts mis à jour',
-    ...(mode === 'CASH' ? ['Bulletins de souscription signés', 'Certificat du dépôt des fonds (banque, microfinance ou notaire)', 'Liste des souscripteurs et des versements signée par le gérant'] : []),
+    ...(mode === 'CASH' ? ['Bulletins de souscription signés', 'Certificat du dépôt des fonds (banque, microfinance ou notaire)', 'Déclaration notariée de souscription et de versement (AUSCGIE art. 264)', 'Liste des souscripteurs et des versements signée par le gérant'] : []),
     ...(mode === 'IN_KIND' ? ['Description et évaluation des biens apportés, signée', ...(a && a.amount > IN_KIND_AUDITOR_THRESHOLD ? ['Rapport du commissaire aux apports'] : [])] : []),
     ...(mode === 'RESERVES' ? ['Derniers comptes approuvés montrant les sommes incorporées'] : []),
     ...(a?.subscribers.some(s => !s.isAssociate) ? ['Pièce d’identité de chaque nouvel associé'] : []),
@@ -328,7 +328,7 @@ export function capitalEvents(a: CapitalAnswers) {
 // et publicité au RCCM (art. 317) ; entre associés et entre conjoints, ascendants et descendants : libre sauf clause des
 // statuts (art. 318) ; à un tiers : sauf clause des statuts, accord de la majorité des associés non cédants représentant les
 // trois quarts des parts, déduction faite des parts du cédant, après notification du projet ; silence de 3 mois = accord (art. 319).
-export const BUYER_KIND = { ASSOCIATE: 'Un autre associé', FAMILY: 'Son conjoint, un parent ou un enfant', THIRD: 'Une personne extérieure' } as const;
+export const BUYER_KIND = { ASSOCIATE: 'Un autre associé', FAMILY: 'Son conjoint, un ascendant (père, mère, grand-parent) ou un descendant (enfant, petit-enfant)', THIRD: 'Une personne extérieure' } as const;
 export type BuyerKind = keyof typeof BUYER_KIND;
 export const CLAUSE_LABEL = { NONE: 'Non', YES: 'Oui', UNKNOWN: 'Je ne sais pas' } as const;
 export type ClauseAnswer = keyof typeof CLAUSE_LABEL;
@@ -537,7 +537,8 @@ export function reductionDocuments(a: Pick<ReductionAnswers, 'cause' | 'hasAudit
     'Décision signée des associés (procès-verbal) réduisant le capital',
     'Statuts mis à jour',
     ...(a?.cause === 'LOSSES' ? ['Derniers comptes approuvés montrant les pertes'] : []),
-    ...(a?.cause === 'REFUND' ? ['Avis de réduction du capital publié dans un journal d’annonces légales', 'Preuve qu’aucun créancier ne s’est opposé dans les 30 jours, ou décision du tribunal sur les oppositions', 'Décision du gérant constatant la réduction'] : []),
+    ...(a ? ['Avis de réduction du capital publié dans un journal d’annonces légales'] : []),
+    ...(a?.cause === 'REFUND' ? [ 'Preuve qu’aucun créancier ne s’est opposé dans les 30 jours, ou décision du tribunal sur les oppositions', 'Décision du gérant constatant la réduction'] : []),
     ...(a?.hasAuditor ? ['Rapport du commissaire aux comptes sur la réduction'] : []),
     'Extrait RCCM actuel',
   ];
