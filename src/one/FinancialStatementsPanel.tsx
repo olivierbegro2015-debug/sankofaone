@@ -7,6 +7,7 @@ import { reportLoadError } from './loadError';
 import { userErrorText } from './userError';
 import { EF_COUNTRIES, EF_OFFERS, EF_PRICE_APPROVED, EF_STATEMENTS, SECTOR_LABEL, efEligibility, type EfSector, type EfStatus } from './financialStatements';
 import './efLot1Terms';
+import { EfCaseSources } from './EfCaseSources';
 
 type Case = { id: string; fiscalYear: number; regime: 'SMT' | 'NORMAL'; status: EfStatus; statusLabel: string; reasons: string[] };
 const SECTORS: EfSector[] = ['NEGOCE', 'ARTISANAT', 'SERVICES', 'MIXTE', 'SPECIFIQUE', 'OSC'];
@@ -23,6 +24,7 @@ export function FinancialStatementsPanel({ businessId, country, isOwner }: { bus
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [requestId, setRequestId] = useState(() => crypto.randomUUID());
+  const [openCaseId, setOpenCaseId] = useState('');
   const base = `/v2/businesses/${businessId}/financial-statements`;
   const load = () => { setFailed(false); return request<{ open: boolean; cases: Case[] }>(base, { fresh: true }).then(setData).catch(e => { reportLoadError(e); setFailed(true); }); };
   useEffect(() => { void load(); }, [businessId]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -67,7 +69,9 @@ export function FinancialStatementsPanel({ businessId, country, isOwner }: { bus
       {msg && <p className={msg.ok ? 'c5-note' : 'one-r-error'} role={msg.ok ? 'status' : 'alert'}>{msg.text}</p>}
       {failed && <p className="one-r-error" role="alert">{L('La liste n’a pas pu être chargée.')} <button type="button" className="c5-btn secondary small" onClick={() => void load()}>{L('Réessayer')}</button></p>}
       {data && data.cases.length > 0 && <><h3 style={{ marginTop: 16 }}>{L('Mes dossiers d’états financiers')}</h3>
-        <ul className="pg-list">{data.cases.map(c => <li key={c.id}><span><strong>{L('Exercice')} {c.fiscalYear}</strong> · {L(REGIME_LABEL[c.regime])} · {L(c.statusLabel)}</span></li>)}</ul></>}
+        <ul className="pg-list">{data.cases.map(c => <li key={c.id}><span><strong>{L('Exercice')} {c.fiscalYear}</strong> · {L(REGIME_LABEL[c.regime])} · {L(c.statusLabel)}</span>
+          {' '}<button type="button" className="c5-btn secondary small" aria-expanded={openCaseId === c.id} onClick={() => setOpenCaseId(openCaseId === c.id ? '' : c.id)}>{openCaseId === c.id ? L('Fermer') : L('Mes fichiers et contrôles')}</button>
+          {openCaseId === c.id && <EfCaseSources businessId={businessId} caseId={c.id} isOwner={isOwner} />}</li>)}</ul></>}
     </>}
   </section>;
 }
