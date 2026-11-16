@@ -19,6 +19,7 @@ import './v31.css';
 import './pages.css';
 import { CountrySearchSelect } from '../CountrySearchSelect';
 import { confirmLeave } from '../unsavedWork';
+import { opensKeyboard } from '../typingField';
 import '../uxLotBTerms';
 
 export type C5Nav = 'home' | 'create' | 'manage' | 'secure' | 'grow' | 'djeli' | 'dossiers' | 'countries' | 'backoffice' | 'partner' | 'settings';
@@ -41,6 +42,18 @@ export function useC5Theme(): [C5Theme, (t: C5Theme) => void] {
   }, []);
   const set = (t: C5Theme) => { try { localStorage.setItem(THEME_KEY, t); } catch { /* ignore */ } setTheme(t); dispatchEvent(new Event('c5theme')); };
   return [theme, set];
+}
+
+
+/** On phones, the bottom bar steps aside while a field that opens the keyboard has the focus. */
+function useTypingClass() {
+  useEffect(() => {
+    const root = document.documentElement;
+    const on = (e: FocusEvent) => { root.classList.toggle('c5-typing', opensKeyboard(e.target as HTMLInputElement)); };
+    const off = () => { setTimeout(() => { root.classList.toggle('c5-typing', opensKeyboard(document.activeElement as HTMLInputElement)); }, 0); };
+    document.addEventListener('focusin', on); document.addEventListener('focusout', off);
+    return () => { document.removeEventListener('focusin', on); document.removeEventListener('focusout', off); root.classList.remove('c5-typing'); };
+  }, []);
 }
 
 export function CountryFlag({ code, className }: { code: string; className?: string }) {
