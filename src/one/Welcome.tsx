@@ -42,11 +42,11 @@ import { track } from './funnelTrack';
 import { userErrorText } from './userError';
 import { useResendGuard } from './cooldown';
 import './uxLotETerms';
-
-const AUTH_FALLBACK = 'Connexion impossible pour le moment. Réessaie.';
 import { AssistanceBand, CountryAvailability, HomeFaq, HomeJourneys, PartnersBand, TrackingStrip, TrustProofs, homeFaq } from './v5/HomeSections';
 import { aiLabel } from './djeliPersona';
 import { useVisitorPrefs } from './visitorPrefs';
+
+const AUTH_FALLBACK = 'Connexion impossible pour le moment. Réessaie.';
 
 
 type Mode = 'signin' | 'signup' | 'reset' | 'otp';
