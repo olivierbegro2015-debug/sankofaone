@@ -52,9 +52,22 @@ describe('Réduction de capital', () => {
     expect(acts.map(a => a.key)).toEqual(['decision', 'statutes', 'notice', 'completion']);
     const t = text(acts);
     expect(t).toMatch(/trente \(30\) jours/);
-    expect(t).toMatch(/le gérant est autorisé à acheter, pour les annuler, 100 parts/);
+    expect(t).toMatch(/autorisent le gérant à acheter, pour les annuler, 100 parts/);
     expect(t).toMatch(/commissaire aux comptes/);
     expect(documentsFor('REDUCTION', v).join(' ')).toMatch(/journal d’annonces légales/);
+  });
+  it('rien n’est réalisé ni versé pendant les 30 jours, décision déposée dans le mois (art. 264, 370)', () => {
+    const t = text(actsFor('REDUCTION', value(reductionAnswers(refund, today)), company));
+    expect(t).toMatch(/ne commenceront pas avant l’expiration de ce délai/);
+    expect(t).toMatch(/dans le délai d’un \(1\) mois à compter de son adoption/);
+    expect(t).not.toMatch(/La somme de 1 000 000 FCFA est remboursée/);
+    const losses2 = actsFor('REDUCTION', value(reductionAnswers(losses, today)), company);
+    expect(losses2.map(a => a.key)).toEqual(['decision', 'statutes', 'notice']);
+  });
+  it('vente partielle par l’associé unique : statuts mis à jour au nom d’une SARL', () => {
+    const v = templateVariants('CI', 'CESSION').find(x => x.label.includes('une partie'))!;
+    const st = v.acts.find(a => a.key === 'statutes')!;
+    expect(st.sections[0]![1]).toMatch(/^SOCIÉTÉ EXEMPLE, Société à responsabilité limitée de droit/);
   });
   it('historique et message : nouveau capital', () => {
     const v = value(reductionAnswers(losses, today));
@@ -72,7 +85,8 @@ describe('Vente de parts : refus d’agrément', () => {
   it('le modèle prévoit le rachat dans les 3 mois (art. 319) puis la liberté du cédant (art. 320)', () => {
     const t = templateVariants('CI', 'CESSION')[0]!.acts.flatMap(a => a.sections.flat()).join('\n');
     expect(t).toMatch(/En cas de refus.*trois \(3\) mois.*expert.*art\. 319/s);
-    expect(t).toMatch(/garder ses parts \(AUSCGIE art\. 320\)/);
+    expect(t).toMatch(/conserver ses parts \(AUSCGIE art\. 320\)/);
+    expect(t).toMatch(/prorogé une seule fois.*cent vingt \(120\) jours/);
   });
 });
 

@@ -21,6 +21,26 @@ export const SWITCHES = {
     off: 'Coupé : les dirigeants ne peuvent pas encore envoyer de demande ; seuls les administrateurs voient l’écran.',
     default: false,
   },
+  subscription_plan_change: {
+    label: 'Changement de formule : TPE → PME au prorata, PME → TPE à la fin de la période PME',
+    off: 'Coupé : pas de supplément au prorata ; un TPE payé pendant un PME commence à sa confirmation.',
+    default: true,
+  },
+  subscription_grace: {
+    label: 'Grâce de 3 jours après la fin de l’abonnement',
+    off: 'Coupé : les modules s’arrêtent dès la fin des jours payés.',
+    default: true,
+  },
+  subscription_pause: {
+    label: 'Pause de l’abonnement (30 jours au plus par an, jours gelés)',
+    off: 'Coupé : les dirigeants ne peuvent plus demander de pause ; les pauses déjà prises restent comptées.',
+    default: true,
+  },
+  subscription_reminders: {
+    label: 'Rappels d’abonnement J-7, J-3, J-1, J0 et J+3 (application et e-mail)',
+    off: 'Coupé : aucun rappel d’abonnement n’est envoyé.',
+    default: true,
+  },
 } as const satisfies Record<string, { label: string; off: string; default: boolean }>;
 export type SwitchKey = keyof typeof SWITCHES;
 export const isSwitchKey = (k: unknown): k is SwitchKey => typeof k === 'string' && Object.prototype.hasOwnProperty.call(SWITCHES, k);

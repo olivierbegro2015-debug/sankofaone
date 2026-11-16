@@ -5872,6 +5872,41 @@ export type Database = {
           },
         ]
       }
+      subscription_events: {
+        Row: {
+          actor_id: string
+          business_id: string
+          created_at: string
+          days: number | null
+          id: string
+          kind: string
+        }
+        Insert: {
+          actor_id: string
+          business_id: string
+          created_at?: string
+          days?: number | null
+          id?: string
+          kind: string
+        }
+        Update: {
+          actor_id?: string
+          business_id?: string
+          created_at?: string
+          days?: number | null
+          id?: string
+          kind?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscription_events_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sync_operations: {
         Row: {
           base_revision: number
@@ -6799,6 +6834,15 @@ export type Database = {
             }
             Returns: Json
           }
+      prepare_subscription_upgrade: {
+        Args: {
+          p_amount: number
+          p_business: string
+          p_transaction: string
+          p_user: string
+        }
+        Returns: Json
+      }
       record_funnel_event: {
         Args: {
           _channel?: string

@@ -13,6 +13,6 @@ describe('abonnement (REC-019, REC-035)', () => {
     expect(activePlan([{ product: 'TPE', status: 'PAID', created_at: at(2) }, { product: 'PME', status: 'PAID', created_at: at(5) }], now)).toBe('PME');
   });
   it('un abonnement expiré ne donne plus accès', () => {
-    expect(activePlan([{ product: 'PME', status: 'PAID', created_at: at(SUBSCRIPTION_DAYS + 1) }], now)).toBeNull();
+    expect(activePlan([{ product: 'PME', status: 'PAID', created_at: at(SUBSCRIPTION_DAYS + 4) }], now)).toBeNull(); // Lot E : après les 3 jours de grâce
   });
 });
