@@ -191,7 +191,7 @@ export function CorporateChanges({ business, isAdmin }: { business: { id: string
       <p>{L('Cette activité demande-t-elle une autorisation ou un agrément ?')}</p>
       <p className="c5-note">{L(REGULATED_HINT)}</p>
       <div className="cc-choices">{(Object.keys(REGULATED_LABEL) as Regulated[]).map(k => choice('regulated', k, REGULATED_LABEL[k]))}</div>
-      {a['regulated'] && a['regulated'] !== 'NO' && <p className="cc-next" role="note">{L('Une activité réglementée ne peut commencer qu’avec son autorisation. L’équipe vérifie avant le dépôt.')}</p>}
+      {Boolean(a['regulated']) && a['regulated'] !== 'NO' && <p className="cc-next" role="note">{L('Une activité réglementée ne peut commencer qu’avec son autorisation. L’équipe vérifie avant le dépôt.')}</p>}
       {field('effectiveDate', 'Date d’effet', { type: 'date' })}
       {capError(2, ['newActivity', 'regulated', 'effectiveDate'])}
       {nav(2, !('error' in check))}
