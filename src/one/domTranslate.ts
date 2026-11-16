@@ -44,6 +44,8 @@ export function translateWith(d: Dict, text: string, lang?: UiLang): string | nu
       if (m) { const g = m.slice(1).map(x => translateWith(d, x, lang) ?? x); out = p.out.replace(/\{(\d)\}/g, (_x, i) => g[Number(i)] ?? ''); break; }
     }
   }
+  // A count in front of a known phrase (« 3 clients apportés », « 1 pièce douteuse ») : keep the number, translate the rest.
+  if (out === null) { const m = /^(\d[\d\s.,]*)\s+(\D.{1,200})$/su.exec(core); if (m && m[2]) { const rest = translateWith(d, m[2], lang); if (rest !== null) out = `${(m[1] ?? '').trim()} ${rest.trim()}`; } }
   // Curated L() rows registered by page modules (e.g. a page whose text was rendered before its language was known).
   if (out === null && lang) out = curatedText(lang, core);
   if (out === null) return null;

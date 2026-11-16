@@ -71,3 +71,13 @@ describe('Lot E — renvois et coupures réseau', () => {
     expect(isConnectionCut(new Error('Connecte-toi pour continuer.'), true)).toBe(false);
   });
 });
+
+describe('Traduction automatique des pages', () => {
+  it('garde le nombre et traduit la suite', async () => {
+    const { compileDict, translateWith } = await import('@/one/domTranslate');
+    const d = compileDict({ exact: { 'pièce douteuse': 'doubtful document' }, patterns: [['Dans {0} jour(s).', 'In {0} day(s).']] });
+    expect(translateWith(d, '1 pièce douteuse')).toBe('1 doubtful document');
+    expect(translateWith(d, 'Dans 29 jour(s).')).toBe('In 29 day(s).');
+    expect(translateWith(d, '12 inconnu')).toBeNull();
+  });
+});
