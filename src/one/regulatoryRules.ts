@@ -10,12 +10,13 @@ export type RuleCategory = (typeof RULE_CATEGORIES)[number];
 export const RULE_CATEGORY_LABEL: Record<RuleCategory, string> = { corporate_change: 'Modification d’entreprise', contract: 'Contrat', formalization: 'Création d’entreprise', tax: 'Impôts', other: 'Autre' };
 
 /** Droits d'un second relecteur ; un administrateur global les a tous. */
-export const REVIEWER_RIGHTS = ['rules', 'publish', 'documents'] as const;
+export const REVIEWER_RIGHTS = ['rules', 'publish', 'documents', 'acts'] as const;
 export type ReviewerRight = (typeof REVIEWER_RIGHTS)[number];
 export const REVIEWER_RIGHT_LABEL: Record<ReviewerRight, string> = {
   rules: 'Écrire et approuver des règles',
   publish: 'Publier une règle approuvée par une autre personne',
   documents: 'Relire les documents produits par Sankofa',
+  acts: 'Valider les modèles d’actes (juriste local de Legalis Africa)',
 };
 /** Ce que le second relecteur ne voit jamais, quels que soient ses droits. */
 export const REVIEWER_NEVER = ['Le back-office', 'Les paiements et les abonnements', 'Les comptes des clients', 'Les réglages et les interrupteurs', 'Les autres pays que les siens'];
