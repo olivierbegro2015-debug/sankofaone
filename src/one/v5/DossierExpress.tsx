@@ -28,7 +28,7 @@ import '../formalityTerms';
 import '../entreprenantTerms';
 import { ENTREPRENANT_FORM, isPhoneNumber, personalPhoneRequired, type Qualification } from '../entrepreneurStatus';
 import { documentsToSign } from '../signQueue';
-import { contactError, expressPieces, expressResumeStep, linkedDocument, PIECE_BADGE, submitBlockers, type PieceStatus } from './express';
+import { contactError, expressPieces, expressResumeStep, expressStepDirty, linkedDocument, PIECE_BADGE, submitBlockers, type PieceStatus } from './express';
 import { readFileBase64 } from '../fileBase64';
 import { trackUx } from '../funnelTrack';
 import { EXPRESS_STEP_EVENTS, frictionHigh } from '../recovery';

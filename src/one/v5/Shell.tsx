@@ -46,7 +46,8 @@ export function CountryFlag({ code, className }: { code: string; className?: str
 
 /** Top-bar country menu: flag + name, searchable; choosing a country opens its page directly. */
 export function CountryMenu({ country }: { country: string }) {
-  const choose = (code: string) => { if (!code) return; try { sessionStorage.setItem('sankofa.country', code); } catch { /* ignore */ } window.location.href = `/pays/${code}`; };
+  // A form with typed answers not yet saved is not left without asking.
+  const choose = (code: string) => { if (!code || code === country) return; if (!confirmLeave(m => window.confirm(L(m)))) return; try { sessionStorage.setItem('sankofa.country', code); } catch { /* ignore */ } window.location.href = `/pays/${code}`; };
   return <CountrySearchSelect kind="operating" variant="pill" align="end" label={L('Choisir pays')} value={country} onChange={choose}
     triggerClassName="c5-pill c5-country-menu inline-flex h-auto w-auto items-center gap-2 rounded-full shadow-none" />;
 }

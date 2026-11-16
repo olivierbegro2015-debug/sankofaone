@@ -138,7 +138,7 @@ function opinionsFor(country: string, type: ChangeType): Opinion[] {
       { id: 'o-remboursement', question: 'Argent rendu aux associés : un impôt ou une retenue est-il dû sur ce remboursement ?', why: 'Le modèle ne prévoit aucune retenue.' },
     ],
     CLOTURE: [
-      { id: 'o-majorite-cloture', question: 'Décision de clôture d’une SARL : l’art. 217 ne fixe pas la majorité ; le modèle applique la majorité en capital (art. 235). Est-ce la bonne règle ?', why: 'Chaque résolution de clôture cite cette majorité.' },
+      { id: 'o-majorite-cloture', question: 'Décision de clôture d’une SARL : l’art. 217 ne fixe pas la majorité ; le modèle exige au moins 51 % du capital (au-dessus de la majorité en capital de l’art. 235). Confirmes-tu cette règle ?', why: 'Chaque résolution de clôture cite cette majorité.' },
       { id: 'o-radiation', question: `Pièces demandées par le greffe pour la radiation ${inC} (formulaire, attestation fiscale, caisse sociale…) ?`, why: 'La liste montrée au client ne cite que les actes du modèle.' },
       { id: 'o-boni', question: `L’argent partagé en fin de liquidation (surplus) est-il imposé ${inC} (retenue, déclaration) ?`, why: 'Le modèle ne prévoit aucune retenue.' },
     ],
