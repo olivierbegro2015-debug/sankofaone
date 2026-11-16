@@ -39,7 +39,8 @@ import { AudienceBand, AwardBanner, CtaLink, HeroV31, JourneyPath, PlatformsPane
 import { L, localCountryName, setAppLang } from './appI18n';
 import { useCountryTranslation } from './useCountryTranslation';
 import { track } from './funnelTrack';
-import { INTENTS } from './intake';
+import { AssistanceBand, CountryAvailability, HomeFaq, HomeJourneys, PartnersBand, TrackingStrip, TrustProofs, homeFaq } from './v5/HomeSections';
+import { aiLabel } from './djeliPersona';
 import { useVisitorPrefs } from './visitorPrefs';
 
 
@@ -235,6 +236,8 @@ export function Welcome({ country }: { country?: string } = {}) {
 
   const formTitle = mode === 'signup' ? w.hSignup : mode === 'reset' ? w.hReset : mode === 'otp' ? w.hOtp : w.hSignin;
   const openLogin = (m?: Mode) => { if (m) switchMode(m); setView('login'); try { history.replaceState(null, '', `${window.location.pathname}${window.location.search}#acces`); } catch { /* ignore */ } window.scrollTo({ top: 0 }); };
+  // Les boutons TPE / PME gardent l'offre choisie jusqu'après l'inscription (lue par createQuery).
+  const openSignupWithOffer = (offre: 'TPE' | 'PME') => { try { const q = new URLSearchParams(window.location.search); q.set('mode', 'signup'); q.set('offre', offre); history.replaceState(null, '', `${window.location.pathname}?${q.toString()}`); } catch { /* ignore */ } openLogin('signup'); };
   const closeLogin = () => { setView('home'); try { history.replaceState(null, '', window.location.pathname); } catch { /* ignore */ } };
   const nav = (id: C5Nav) => {
     // Logo / Accueil: stay on the current country's page (its official language unless the visitor chose another one for it).
@@ -266,8 +269,8 @@ export function Welcome({ country }: { country?: string } = {}) {
   const offer = ivorian ? null : countryOffer(selectedCountry, lang);
   const plans = [
     { amount: PAYABLE.FORMALISATION.amount, title: offer ? offer.feeTitle : t.feeF, items: offer ? offer.fee : t.feeItems.split('|').map(x => x.replace('{m}', w.month)), cta: w.simC, href: simHref, month: false },
-    { amount: PAYABLE.TPE.amount, title: t.tpe, items: offer ? offer.tpe : planFeatures(lang, 0), cta: w.sub, href: loginHref(shellCountry, 'signup', { offre: 'TPE' }), month: true, mode: 'signup' as Mode },
-    { amount: PAYABLE.PME.amount, title: t.pme, items: offer ? offer.pme : planFeatures(lang, 1), cta: w.sub, href: loginHref(shellCountry, 'signup', { offre: 'PME' }), month: true, mode: 'signup' as Mode },
+    { amount: PAYABLE.TPE.amount, title: t.tpe, items: offer ? offer.tpe : planFeatures(lang, 0), cta: w.sub, href: loginHref(shellCountry, 'signup', { offre: 'TPE' }), month: true, offre: 'TPE' as const },
+    { amount: PAYABLE.PME.amount, title: t.pme, items: offer ? offer.pme : planFeatures(lang, 1), cta: w.sub, href: loginHref(shellCountry, 'signup', { offre: 'PME' }), month: true, offre: 'PME' as const },
   ];
   const geItems = offer ? offer.ge : t.geItems.split('|');
 
@@ -313,56 +316,69 @@ export function Welcome({ country }: { country?: string } = {}) {
         </form>
       </section>
     </> : <>
+      {/* 2. Bannière */}
       <HeroV31
         country={selectedCountry}
         eyebrow={c ? `Sankofa One · ${cName}` : L('Sankofa One · Ton entreprise en Afrique')}
-        title={<>{L('Crée ton entreprise')}<br /><em>{L('facilement et rapidement')}</em></>}
+        title={<>{L('Ton activité. Ton entreprise.')}<br /><em>{L('Ton avenir.')}</em></>}
         tagline={L('Simple · Rapide · Depuis ton téléphone')}
         actions={<><CtaLink href={simHref}>{L('Je crée mon entreprise')}</CtaLink><CtaLink secondary onClick={() => openLogin('signup')}>{L('Je m’inscris')}</CtaLink></>}
       />
 
-      <section className="v31-intents" aria-label={L('Aujourd’hui, tu veux…')}>
-        <h2>{L('Aujourd’hui, tu veux…')}</h2>
-        <div className="v31-intent-grid">{INTENTS.map((i, k) => <a key={i.id} className={`v31-intent ${k === 0 ? 'main' : ''}`} href={`${simHref}&intention=${['exerce', 'creer', 'enregistree'][k]}`}><strong>{L(i.title)}</strong><span>{L(i.text)}</span><ArrowRight size={18} aria-hidden /></a>)}</div>
-      </section>
+      {/* 3. Trois parcours, vers l'intention réelle du simulateur */}
+      <HomeJourneys simHref={simHref} />
 
-      <AwardBanner />
-
+      {/* 4. Les démarches et leur suivi, expliqués une seule fois */}
+      <h2 className="home-section-title">{L('Comment ça marche')}</h2>
       <JourneyPath country={selectedCountry} />
+      <TrackingStrip />
       <ReceivePanel country={selectedCountry} wide />
 
+      {/* 5. Frais et abonnements du pays affiché */}
+      <h2 className="home-section-title" id="offres">{L('Nos prix')}</h2>
+      <div className="c5-cards">
+        {plans.map(p => <article key={p.amount} className="c5-card c5-plan"><h3>{localTariff(selectedCountry, p.amount, lang, rates)}{p.month ? ` ${w.month}` : ''}</h3><p className="c5-plan-title">{p.title}</p><ul>{p.items.map(f => <li key={f}><Check size={14} />{f}</li>)}</ul><div className="c5-card-foot">{p.offre ? <button className="c5-btn small" onClick={() => openSignupWithOffer(p.offre)}>{p.cta}</button> : <a className="c5-btn small" href={p.href}>{p.cta}</a>}</div></article>)}
+        <article className="c5-card c5-plan"><h3>{t.quote}</h3><p className="c5-plan-title">{t.ge}</p><ul>{geItems.map(f => <li key={f}><Check size={14} />{f}</li>)}</ul><div className="c5-card-foot"><button className="c5-btn small secondary" onClick={() => openLogin('signup')}>{w.devis}</button></div></article>
+      </div>
+      {c && <p className="home-rate">{c.currency} · {(() => { const R = ({ fr: ['Taux fixe officiel', 'Taux indicatif du', 'Chargement du taux…'], en: ['Official fixed rate', 'Indicative rate of', 'Loading rate…'], pt: ['Taxa fixa oficial', 'Taxa indicativa de', 'A carregar a taxa…'], es: ['Tipo fijo oficial', 'Tipo indicativo del', 'Cargando el tipo…'], ar: ['سعر صرف ثابت رسمي', 'سعر استرشادي بتاريخ', 'جارٍ تحميل السعر…'] } as Record<string, string[]>)[lang] ?? []; return FIXED_PEGS_PER_EUR[c.currency] ? R[0] : rates ? `${R[1]} ${new Date(rates.date).toLocaleDateString(lang)}` : R[2]; })()}</p>}
+
+      {/* 6. Les quatre espaces */}
       <div className="v31-section-head"><span className="v31-block-icon"><LayoutGrid size={18} /></span><h2>{L('Tout pour ton entreprise, au même endroit')}</h2></div>
       <SpaceTiles onCreate={() => { window.location.href = simHref; }} onManage={() => nav('manage')} onSecure={() => nav('secure')} onGrow={() => nav('grow')} />
 
-      <PlatformsPanel />
+      {/* 7. Distinction PAES 2026 et preuves de confiance vérifiables */}
+      <h2 className="home-section-title">{L('Confiance')}</h2>
+      <AwardBanner />
+      <TrustProofs />
 
-      {c && <section className="c5-panel" aria-label={cName}>
-        <div className="c5-country-head"><CountryFlag code={c.code} className="c5-flag-lg" /><div><p className="c5-eyebrow">Sankofa One</p><h2>{cName}</h2></div><span className="c5-badge">{c.ohada ? t.ohada : t.notOhada}</span></div>
-        <div className="c5-rows">
-          <div className="c5-row"><span>{t.authority}<small>{pack?.source && <a href={pack.source} target="_blank" rel="noreferrer">{new URL(pack.source).hostname} ↗</a>}</small></span><span className="c5-badge warm">{pack?.authority ? L(pack.authority) : '—'}{!pack?.confirmed && ` · ${t.toConfirm}`}</span></div>
-          <div className="c5-row"><span>{t.currency}</span><span className="c5-badge">{currencyName(c.currency, lang)} · {c.currency}</span></div>
-          <div className="c5-row"><span>Sankofa<small>{(() => { const R = ({ fr: ['Taux fixe officiel', 'Taux indicatif du', 'Chargement du taux…'], en: ['Official fixed rate', 'Indicative rate of', 'Loading rate…'], pt: ['Taxa fixa oficial', 'Taxa indicativa de', 'A carregar a taxa…'], es: ['Tipo fijo oficial', 'Tipo indicativo del', 'Cargando el tipo…'], ar: ['سعر صرف ثابت رسمي', 'سعر استرشادي بتاريخ', 'جارٍ تحميل السعر…'] } as Record<string, string[]>)[lang] ?? []; return FIXED_PEGS_PER_EUR[c.currency] ? R[0] : rates ? `${R[1]} ${new Date(rates.date).toLocaleDateString(lang)}` : R[2]; })()}</small></span><span className="c5-badge warm">{localTariff(c.code, PAYABLE.FORMALISATION.amount, lang, rates).split(' · ')[0]}</span></div>
-        </div>
-        {(() => { const dd = digitalDesk(c.code); return dd ? <div className="c5-digital">
-          <div className="c5-row"><span>{L('Création en ligne')}<small><a href={dd.url} target="_blank" rel="noopener noreferrer">{new URL(dd.url).hostname} ↗</a></small></span><span className={`c5-badge${dd.level === 'online' ? '' : ' warm'}`}>{L(DIGITAL_LABEL[dd.level])}</span></div>
-          <p className="c5-digital-line">{L(SANKOFA_ROLE[dd.level])}</p>
-        </div> : null; })()}
-        {(() => { const sl = serviceLevel(c.code); return <div className={`c5-service-level tier-${sl.tier.toLowerCase()}`}>
-          <div className="c5-row"><span>{L('Niveau de service')}</span><span className="c5-badge">{L(sl.label)}</span></div>
-          <p className="c5-note">{L(sl.summary)}</p>
-          <ul className="c5-sl-list">{sl.does.map(x => <li key={x} className="yes">✓ {L(x)}</li>)}{sl.doesNot.map(x => <li key={x} className="no">— {L(x)}</li>)}</ul>
-        </div>; })()}
-        {local && <div className="c5-country-body">
-          <div><h3>{w.forms}</h3><ul className="c5-chips">{local.forms.map(f => <li key={f}>{L(f)}</li>)}</ul></div>
-          <div><h3>{w.steps}</h3><ol className="c5-timeline">{local.steps.map((f, k) => <li key={f}><b>{k + 1}</b><div><strong>{L(f)}</strong></div></li>)}</ol></div>
-          <NationalRequirements country={c.code} lang={lang} />
-        </div>}
-      </section>}
-
-      <h2 className="c5-section-title" id="offres">{L('Nos prix')}</h2>
-      <div className="c5-cards">
-        {plans.map(p => <article key={p.amount} className="c5-card c5-plan"><h3>{localTariff(selectedCountry, p.amount, lang, rates)}{p.month ? ` ${w.month}` : ''}</h3><p className="c5-plan-title">{p.title}</p><ul>{p.items.map(f => <li key={f}><Check size={14} />{f}</li>)}</ul><div className="c5-card-foot">{p.mode ? <button className="c5-btn small" onClick={() => openLogin(p.mode)}>{p.cta}</button> : <a className="c5-btn small" href={p.href}>{p.cta}</a>}</div></article>)}
-        <article className="c5-card c5-plan"><h3>{t.quote}</h3><p className="c5-plan-title">{t.ge}</p><ul>{geItems.map(f => <li key={f}><Check size={14} />{f}</li>)}</ul><div className="c5-card-foot"><button className="c5-btn small secondary" onClick={() => openLogin('signup')}>{w.devis}</button></div></article>
+      {/* 8. Disponibilité par pays, partenaires, FAQ, assistance */}
+      <div className="home-stack">
+        <CountryAvailability country={selectedCountry} countryName={cName || selectedCountry} onCountries={() => nav('countries')} />
+        {c && <section className="c5-panel" aria-label={cName}>
+          <div className="c5-country-head"><CountryFlag code={c.code} className="c5-flag-lg" /><div><p className="c5-eyebrow">Sankofa One</p><h2>{cName}</h2></div><span className="c5-badge">{c.ohada ? t.ohada : t.notOhada}</span></div>
+          <div className="c5-rows">
+            <div className="c5-row"><span>{t.authority}<small>{pack?.source && <a href={pack.source} target="_blank" rel="noreferrer">{new URL(pack.source).hostname} ↗</a>}</small></span><span className="c5-badge warm">{pack?.authority ? L(pack.authority) : '—'}{!pack?.confirmed && ` · ${t.toConfirm}`}</span></div>
+            <div className="c5-row"><span>{t.currency}</span><span className="c5-badge">{currencyName(c.currency, lang)} · {c.currency}</span></div>
+          </div>
+          {(() => { const dd = digitalDesk(c.code); return dd ? <div className="c5-digital">
+            <div className="c5-row"><span>{L('Création en ligne')}<small><a href={dd.url} target="_blank" rel="noopener noreferrer">{new URL(dd.url).hostname} ↗</a></small></span><span className={`c5-badge${dd.level === 'online' ? '' : ' warm'}`}>{L(DIGITAL_LABEL[dd.level])}</span></div>
+            <p className="c5-digital-line">{L(SANKOFA_ROLE[dd.level])}</p>
+          </div> : null; })()}
+          {(() => { const sl = serviceLevel(c.code); return <div className={`c5-service-level tier-${sl.tier.toLowerCase()}`}>
+            <div className="c5-row"><span>{L('Niveau de service')}</span><span className="c5-badge">{L(sl.label)}</span></div>
+            <p className="c5-note">{L(sl.summary)}</p>
+            <ul className="c5-sl-list">{sl.does.map(x => <li key={x} className="yes">✓ {L(x)}</li>)}{sl.doesNot.map(x => <li key={x} className="no">— {L(x)}</li>)}</ul>
+          </div>; })()}
+          {local && <div className="c5-country-body">
+            <div><h3>{w.forms}</h3><ul className="c5-chips">{local.forms.map(f => <li key={f}>{L(f)}</li>)}</ul></div>
+            <div><h3>{w.steps}</h3><ol className="c5-timeline">{local.steps.map((f, k) => <li key={f}><b>{k + 1}</b><div><strong>{L(f)}</strong></div></li>)}</ol></div>
+            <NationalRequirements country={c.code} lang={lang} />
+          </div>}
+        </section>}
+        <PartnersBand />
+        <HomeFaq items={homeFaq({ ivorian, formalization: localTariff(selectedCountry, PAYABLE.FORMALISATION.amount, lang, rates), tpe: `${localTariff(selectedCountry, PAYABLE.TPE.amount, lang, rates)} ${w.month}`, pme: `${localTariff(selectedCountry, PAYABLE.PME.amount, lang, rates)} ${w.month}` })} />
+        <AssistanceBand djeliName={aiLabel(selectedCountry)} onDjeli={() => nav('djeli')} />
+        <PlatformsPanel />
       </div>
       <AudienceBand />
     </>}

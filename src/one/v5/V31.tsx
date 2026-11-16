@@ -124,6 +124,8 @@ export function AudienceBand() {
   </section>;
 }
 
+/** Annonce officielle des résultats du PAES 2026, fournie par Olivier (16 nov. 2026). */
+export const PAES_SOURCE = 'https://cdccapital.ci/publications/rci-10-startups-du-paes-2026-senvoleront-vers-le-maroc/';
 /** Prix PAES 2026 (CDC-CI Capital) — mis en avant sur l'accueil. */
 export function AwardBanner() {
   return <section className="v31-award" aria-label={L('Prix PAES 2026')}>
@@ -131,6 +133,7 @@ export function AwardBanner() {
     <div>
       <p className="v31-award-kicker">{L('Lauréat')} · PAES 2026 · CDC-CI CAPITAL</p>
       <h2>{L('LEGALIS AFRICA et SANKOFA, parmi les 10 startups primées au PAES 2026 de CDC-CI CAPITAL')}</h2>
+      <a className="v31-award-link" href={PAES_SOURCE} target="_blank" rel="noopener noreferrer">{L('Voir l’annonce de CDC-CI Capital')} ↗</a>
     </div>
     <span className="v31-award-badge" aria-hidden><Award size={18} />Top 10</span>
   </section>;

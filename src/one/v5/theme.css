@@ -151,7 +151,7 @@
 .c5-row small { display: block; color: var(--c5-muted); font-size: 12px; margin-top: 2px; }
 .c5-row > * { min-width: 0; }
 .c5-rows .c5-badge, .c5-service-level .c5-badge, .c5-country-head .c5-badge { white-space: normal; max-width: 100%; overflow-wrap: anywhere; line-height: 1.35; text-align: end; }
-.c5-lang-sm { display: none; }
+.c5-lang-sm, .c5-show-sm { display: none; }
 .c5-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; list-style: none; padding: 0; margin: 0; }
 .c5-steps li, .c5-steps button { display: block; width: 100%; padding: 11px 12px; border-radius: 9px; border: 1px solid var(--c5-line); background: var(--c5-paper); color: var(--c5-muted); font: inherit; font-size: 12.5px; font-weight: 700; text-align: left; }
 .c5-steps li.done, .c5-steps .done { background: var(--c5-glow); color: var(--c5-ink); border-color: var(--c5-glow); }
@@ -206,6 +206,7 @@
   .c5-top { padding: 0 14px; height: 62px; }
   .c5-brand img { height: 34px; max-width: 46vw; }
   .c5-top-right .c5-hide-sm { display: none; }
+  .c5-top-right .c5-show-sm { display: inline-grid; place-items: center; }
   .c5-top-right .c5-lang-sm { display: inline-block; appearance: none; -webkit-appearance: none; background-image: none; padding: 8px 10px; min-width: 40px; text-align: center; text-align-last: center; font-weight: 800; font-size: 12.5px; cursor: pointer; }
   .c5-top-right { gap: 6px; min-width: 0; }
   .c5-rows .c5-row { flex-wrap: wrap; }
