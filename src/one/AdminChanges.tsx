@@ -3,11 +3,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { PenLine } from 'lucide-react';
 import { request } from './api';
 import { L, appLocale } from './appI18n';
-import { QuoteLines } from './CorporateChanges';
-import type { QuoteLine, SeatAnswers } from './corporateChange';
+import { QuoteLines, shown } from './CorporateChanges';
+import type { QuoteLine } from './corporateChange';
 import './corporate.css';
 
-type Item = { id: string; businessId: string; businessName: string; country: string; label: string; status: string; statusLabel: string; revision: number; answers: SeatAnswers; createdAt: string; quote: { lines: QuoteLine[] }; registryFeeReference: string | null; paymentStatus: string | null; paid: boolean; decisionDocumentId: string | null; filingReference: string | null; closedReason: string | null };
+type Item = { id: string; businessId: string; businessName: string; country: string; label: string; status: string; statusLabel: string; revision: number; summary: [string, string][]; documentsNeeded: string[]; createdAt: string; quote: { lines: QuoteLine[] }; registryFeeReference: string | null; paymentStatus: string | null; paid: boolean; decisionDocumentId: string | null; filingReference: string | null; closedReason: string | null };
 type Doc = { id: string; name: string; createdAt: string };
 const day = (d: string) => new Date(d).toLocaleDateString(appLocale());
 
@@ -28,7 +28,8 @@ function Row({ item, onDone }: { item: Item; onDone: () => Promise<void> }) {
   const closed = ['APPLIED', 'CANCELLED', 'REJECTED'].includes(item.status);
   return <details className="cc-card" onToggle={e => { if ((e.target as HTMLDetailsElement).open) loadDocs(); }}>
     <summary className="c5-row"><span><b>{item.businessName}</b> · {L(item.label)}<small>{item.country} · {day(item.createdAt)} · {L(item.statusLabel)}{item.paid ? ` · ${L('honoraires payés')}` : item.paymentStatus === 'PENDING' ? ` · ${L('paiement en attente')}` : ''}</small></span></summary>
-    <p className="c5-note">RCCM {item.answers.rccm} · {item.answers.currentAddress} → <b>{item.answers.newAddress}, {item.answers.newCity}</b> · {L('effet le')} {day(item.answers.effectiveDate)}</p>
+    <div className="cc-summary">{item.summary.map(([k, v]) => <div key={k} className="c5-row"><span>{L(k)}<small>{shown(v)}</small></span></div>)}</div>
+    <p className="c5-note">{L('Pièces pour le dépôt')} : {item.documentsNeeded.map(d => L(d)).join(' · ')}</p>
     <QuoteLines lines={item.quote.lines} />
     {item.registryFeeReference && <p className="c5-note">{L('Ordre de recette')} : {item.registryFeeReference}</p>}
     {item.filingReference && <p className="c5-note">{L('Dépôt')} : {item.filingReference}</p>}

@@ -13,3 +13,9 @@
 ## Essais faits (16 nov. 2026, dans des transactions annulées, rien gardé)
 Refusés par la base : saut d'étape, effacement, changement du prix, doublon ouvert, frais du tribunal changés après coup, dépôt sans référence, paiement avant devis, annulation après paiement, fiche sans paiement confirmé, preuve = décision signée, auto-vérification par le demandeur, modification de l'historique ou d'une demande close.
 Accepté : devis → paiement 20 000 FCFA (un second clic réutilise le même paiement) → décision → dépôt → preuve vérifiée → fiche (ville) et historique mis à jour.
+
+## 2e type : changement de gérant (16 nov. 2026)
+- Aucun changement de base : le type `GERANT` existait déjà dans la table ; seules les règles (corporateChange.ts), le serveur et les écrans sont étendus.
+- Le gérant n'est pas une colonne de la fiche : il est inscrit dans l'historique (`manager` ou `co_manager`), la ville n'est pas touchée.
+- Retour arrière : retirer `GERANT` de `OPEN_TYPES` ; les demandes déjà faites restent lisibles et suivies jusqu'au bout.
+- Essai annulé (rien gardé) : demande → devis → paiement 20 000 FCFA → décision → dépôt → refus sans paiement confirmé, refus d'auto-vérification → fiche (historique « Koffi Yao → Awa TRAORÉ », ville inchangée) ; historique impossible à modifier.

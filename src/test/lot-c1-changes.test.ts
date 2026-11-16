@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { PAYABLE } from '@/one/payments';
-import { MODIFICATION_FEE, TRANSITIONS, canMove, diagnose, nextStep, quote, seatAnswers, seatEvents } from '@/one/corporateChange';
+import { MODIFICATION_FEE, OPEN_TYPES, TRANSITIONS, answersFor, appliedNotice, canMove, diagnose, documentsFor, managerAnswers, managerEvents, nextStep, quote, seatAnswers, seatEvents, summaryLines } from '@/one/corporateChange';
 import { SWITCHES } from '@/one/switches';
 
 const ci = { country: 'CI', legalForm: 'SARL' };
@@ -34,7 +34,7 @@ describe('Diagnostic du transfert de siège', () => {
   it('autre pays : refusé (pas de droit ivoirien transposé)', () => { expect(diagnose('SIEGE', { country: 'SN', legalForm: 'SARL' }, { sameCountry: true }).ok).toBe(false); });
   it('SA : refusé pour l’instant', () => { expect(diagnose('SIEGE', { country: 'CI', legalForm: 'SA' }, { sameCountry: true }).ok).toBe(false); });
   it('siège qui part à l’étranger : expert', () => { expect(diagnose('SIEGE', ci, { sameCountry: false }).ok).toBe(false); });
-  it('les autres modifications ne sont pas encore ouvertes', () => { expect(diagnose('GERANT', ci, { sameCountry: true }).ok).toBe(false); });
+  it('les modifications suivantes ne sont pas encore ouvertes', () => { for (const t of ['CAPITAL', 'CESSION', 'NOM', 'ACTIVITE', 'REDUCTION', 'DISSOLUTION']) expect(diagnose(t, ci, { sameCountry: true }).ok).toBe(false); });
 });
 
 describe('Questions utiles', () => {
@@ -64,4 +64,61 @@ describe('Circuit', () => {
     expect(sql).toContain("corporate events are append-only");
   });
   it('interrupteur coupé par défaut', () => { expect(SWITCHES.corporate_changes.default).toBe(false); });
+});
+
+// Deuxième type : changement de gérant (SARL / SARLU, Côte d'Ivoire), même prix que le siège.
+const T = '2026-11-16';
+const mgr = { rccm: 'CI-ABJ-2024-B-12345', mode: 'REPLACE', outgoingName: 'Koffi Yao', departure: 'RESIGNATION', firstName: 'Awa', lastName: 'Traoré', birthDate: '1990-04-12', birthPlace: 'Bouaké', nationality: 'CI', address: 'Abidjan, Cocody Angré', idType: 'CNI', idNumber: 'CI002345678', isAssociate: false, inStatutes: 'YES', effectiveDate: '2026-12-01' };
+const ok = (x: Record<string, unknown>) => 'value' in managerAnswers(x, T);
+describe('Changement de gérant', () => {
+  it('ouvert juste après le siège, pour les SARL et SARLU de Côte d’Ivoire', () => {
+    expect(OPEN_TYPES).toEqual(['SIEGE', 'GERANT']);
+    expect(diagnose('GERANT', ci, {}).ok).toBe(true);
+    expect(diagnose('GERANT', { country: 'CI', legalForm: 'SARLU' }, {}).ok).toBe(true);
+  });
+  it('autre pays ou SA : refusé (renvoi vers un expert)', () => {
+    expect(diagnose('GERANT', { country: 'SN', legalForm: 'SARL' }, {}).ok).toBe(false);
+    expect(diagnose('GERANT', { country: 'CI', legalForm: 'SA' }, {}).ok).toBe(false);
+  });
+  it('même devis : 20 000 FCFA d’honoraires + frais du tribunal à part', () => {
+    const q = quote({ sankofaFee: MODIFICATION_FEE, registryFee: null });
+    expect(q.sankofaTotal).toBe(20_000);
+    expect(q.registryPending).toBe(true);
+  });
+  it('réponses complètes acceptées', () => { expect(ok(mgr)).toBe(true); });
+  it('nouveau gérant mineur à la date d’effet refusé', () => { expect(ok({ ...mgr, birthDate: '2008-12-02' })).toBe(false); expect(ok({ ...mgr, birthDate: '2008-12-01' })).toBe(true); });
+  it('le nouveau gérant doit être une autre personne', () => { expect(ok({ ...mgr, firstName: 'Koffi', lastName: 'Yao' })).toBe(false); });
+  it('remplacement : gérant sortant et motif obligatoires', () => {
+    expect(ok({ ...mgr, outgoingName: '' })).toBe(false);
+    expect(ok({ ...mgr, departure: '' })).toBe(false);
+  });
+  it('ajout d’un co-gérant : pas de gérant sortant', () => {
+    const r = managerAnswers({ ...mgr, mode: 'ADD', outgoingName: 'ignoré', departure: 'RESIGNATION' }, T) as { value: { outgoingName: unknown; departure: unknown } };
+    expect(r.value.outgoingName).toBeNull();
+    expect(r.value.departure).toBeNull();
+  });
+  it('carte d’identité ou passeport seulement, nationalité = vrai pays', () => {
+    expect(ok({ ...mgr, idType: 'PERMIS' })).toBe(false);
+    expect(ok({ ...mgr, idType: 'PASSPORT' })).toBe(true);
+    expect(ok({ ...mgr, nationality: 'ZZ' })).toBe(false);
+  });
+  it('pièces : lettre de démission seulement en cas de démission, statuts seulement s’il y est nommé', () => {
+    const v = (x: Record<string, unknown>) => (managerAnswers(x, T) as { value: never }).value;
+    expect(documentsFor('GERANT', v(mgr))).toContain('Lettre de démission de l’ancien gérant');
+    expect(documentsFor('GERANT', v({ ...mgr, departure: 'END_OF_TERM' }))).not.toContain('Lettre de démission de l’ancien gérant');
+    expect(documentsFor('GERANT', v({ ...mgr, inStatutes: 'NO' })).some(d => d.startsWith('Statuts'))).toBe(false);
+  });
+  it('historique : ancien → nouveau gérant, ou co-gérant ajouté', () => {
+    const v = (managerAnswers(mgr, T) as { value: never }).value;
+    expect(managerEvents(v)).toEqual([{ field: 'manager', before: 'Koffi Yao', after: 'Awa TRAORÉ', effectiveDate: '2026-12-01' }]);
+    const add = (managerAnswers({ ...mgr, mode: 'ADD' }, T) as { value: never }).value;
+    expect(managerEvents(add)).toEqual([{ field: 'co_manager', before: null, after: 'Awa TRAORÉ', effectiveDate: '2026-12-01' }]);
+    expect(appliedNotice('GERANT', v)).toBe('Nouveau gérant : Awa TRAORÉ.');
+  });
+  it('le numéro de pièce n’apparaît que dans la vue complète (relecture et équipe)', () => {
+    const v = (answersFor('GERANT', mgr, T) as { value: never }).value;
+    expect(summaryLines('GERANT', v).some(([, x]) => x === 'CI002345678')).toBe(false);
+    expect(summaryLines('GERANT', v, true).some(([, x]) => x === 'CI002345678')).toBe(true);
+  });
+  it('fiche à jour : message propre au gérant', () => { expect(nextStep({ status: 'APPLIED', paid: true, registryFee: 1, decisionDocumentId: 'x', type: 'GERANT' })).toMatch(/gérant/); });
 });

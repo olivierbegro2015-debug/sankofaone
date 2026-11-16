@@ -14,7 +14,8 @@
 - [x] Carnet réservé aux abonnés Gérer (choix d'Olivier, 16 nov.) — règle d'accès posée côté serveur ; le Carnet lui-même arrive au Lot D
 - [x] Lot C1 (1re partie) : transfert de siège CI SARL/SARLU — diagnostic, questions, devis 20 000 FCFA + frais du tribunal (ordre de recette), paiement JoonaPay, décision signée, dépôt, preuve vérifiée, fiche + historique (interrupteur coupé)
 - [ ] Lot C1 (suite) : projets d'actes produits automatiquement — attend une règle « transfert de siège » publiée par un juriste (organe, quorum, majorité)
-- [ ] Lot C1 (suite) : gérant, capital, cession, nom, activité, réduction, dissolution — un par un
+- [x] Lot C1 (2e type) : changement de gérant CI SARL/SARLU (remplacer ou ajouter un co-gérant, majeur, CNI ou passeport, pièces selon les réponses) — même prix et même circuit, historique seulement (interrupteur coupé)
+- [ ] Lot C1 (suite) : capital, cession, nom, activité, réduction, dissolution — un par un, chacun après accord d'Olivier
 - [ ] Ouvrir les modifications aux clients (interrupteur) — attend l'accord d'Olivier
 - [ ] C2, E, D — chacun attend l'accord d'Olivier (C1 accordé le 16 nov. 0 h)
 - [ ] Publication — attend l'accord écrit d'Olivier
