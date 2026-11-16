@@ -1,0 +1,36 @@
+import { describe, expect, it } from 'vitest';
+import { confirmLeave, hasUnsavedWork, setUnsaved } from '@/one/unsavedWork';
+import { userErrorText } from '@/one/userError';
+import { expressStepDirty } from '@/one/v5/express';
+import { ApiRequestError } from '@/one/api';
+
+describe('Correctif UX étape B', () => {
+  it('changer de pays avec un formulaire non enregistré demande confirmation', () => {
+    let asked = 0;
+    expect(confirmLeave(() => { asked++; return false; })).toBe(true);
+    setUnsaved('first-business', true);
+    expect(hasUnsavedWork()).toBe(true);
+    expect(confirmLeave(() => { asked++; return false; })).toBe(false);
+    expect(confirmLeave(() => true)).toBe(true);
+    setUnsaved('first-business', false);
+    expect(hasUnsavedWork()).toBe(false);
+    expect(asked).toBe(1);
+  });
+  it('Dossier express : seule une étape modifiée et non enregistrée compte', () => {
+    const data = { companyName: 'Boutique Awa', activity: 'Couture', address: 'Cocody', manager: 'Awa K', contact: '+225 07' };
+    const fb = { companyName: 'X', activity: '', contact: '' };
+    const same = { project: { companyName: 'Boutique Awa', activity: 'Couture', address: 'Cocody' }, info: { manager: 'Awa K', contact: '+225 07' }, options: {} };
+    expect([0, 1, 2, 3].map(s => expressStepDirty(s, data, same, fb))).toEqual([false, false, false, false]);
+    expect(expressStepDirty(0, data, { ...same, project: { ...same.project, address: 'Plateau' } }, fb)).toBe(true);
+    expect(expressStepDirty(1, data, { ...same, info: { ...same.info, manager: 'Awa Koné' } }, fb)).toBe(true);
+    expect(expressStepDirty(2, data, { ...same, options: { capital: '100000' } }, fb)).toBe(true);
+    // Nouveau dossier : le nom proposé vient de l'entreprise.
+    expect(expressStepDirty(0, {}, { ...same, project: { companyName: 'X', activity: '', address: '' } }, fb)).toBe(false);
+  });
+  it('aucun message technique brut', () => {
+    expect(userErrorText(new TypeError('Failed to fetch'), 'Réessaie.')).toBe('Réessaie.');
+    expect(userErrorText(new Error('Server function info not found for abc'), 'Réessaie.')).toBe('Réessaie.');
+    expect(userErrorText(new ApiRequestError('Ce nom est déjà pris.', 409), 'Réessaie.')).toBe('Ce nom est déjà pris.');
+    expect(userErrorText('x', 'Réessaie.')).toBe('Réessaie.');
+  });
+});
