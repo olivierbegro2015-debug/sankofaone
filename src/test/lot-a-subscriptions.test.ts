@@ -60,7 +60,9 @@ describe('REC-05 — renouvellement anticipé sans perte de jours', () => {
   it('les jours ajoutés restent actifs après la première échéance, puis l’accès s’arrête', () => {
     const rows = [paid('TPE', 0), paid('TPE', 22)];
     expect(activePlan(rows, t0 + 45 * DAY)).toBe('TPE');
-    expect(activePlan(rows, t0 + 61 * DAY)).toBeNull();
+    // Lot E : grâce de 3 jours après la fin (jour 60), puis arrêt.
+    expect(activePlan(rows, t0 + 61 * DAY)).toBe('TPE');
+    expect(activePlan(rows, t0 + 64 * DAY)).toBeNull();
   });
   it('la période commence à la confirmation du paiement, pas à la demande', () => {
     expect(subscriptionStatus([paid('PME', 0, 2)], t0 + 3 * DAY).expiresAt).toBe(at(32));
@@ -86,8 +88,8 @@ describe('REC-06 — une confirmation en double ne compte qu’une fois', () => 
 });
 
 describe('REC-07 / REC-08 — échec et expiration', () => {
-  it('REC-08 : après 30 jours, les nouvelles actions payantes demandent un abonnement', () => {
-    const plan = activePlan([paid('PME', 0)], t0 + 31 * DAY);
+  it('REC-08 : après 30 jours et la grâce de 3 jours, les nouvelles actions payantes demandent un abonnement', () => {
+    const plan = activePlan([paid('PME', 0)], t0 + 34 * DAY);
     expect(plan).toBeNull();
     expect(moduleAccess(true, plan, 'manage')).toBe('plan');
   });
