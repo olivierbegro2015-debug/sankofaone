@@ -1,0 +1,184 @@
+// Lot C1 : actes automatiques des modifications d'entreprise (SARL / SARLU), produits en projet après le paiement des honoraires.
+// Socle : Acte uniforme OHADA révisé relatif au droit des sociétés commerciales (AUSCGIE, 30 janvier 2014), applicable
+// directement dans chaque État partie, avec les lois nationales non contraires (art. 1 al. 3). Chaque majorité citée a été
+// relue sur le texte : art. 27 (siège), 323 à 328 (gérance), 357 à 364 (décisions extraordinaires, capital), 311 et 311-1.
+// Le pays n'apparaît que par son nom et la nationalité de son droit (nationalLaw.ts) : aucune règle nationale n'est inventée.
+// Les actes restent des projets à compléter (parts présentes, date, lieu), relire et signer ; ils ne valent ni dépôt ni preuve.
+import { NATIONAL_LAW, autoActsCountry } from './nationalLaw';
+import { countryLabel, findCountry } from './countrySearch';
+import {
+  CAPITAL_MODES, DEPARTURE_LABEL, ID_TYPES, IN_KIND_AUDITOR_THRESHOLD, RESERVE_SOURCES, capitalFigures, fcfa, managerName, partRanges,
+  type CapitalAnswers, type ChangeAnswers, type ChangeType, type ManagerAnswers, type SeatAnswers,
+} from './corporateChange';
+
+export const ACTS_BASIS = 'SANKOFA-ACTES-MODIF-OHADA-2026-11 v1';
+const AU = 'AUSCGIE';
+
+export type ActDoc = { key: string; heading: string; title: string; refs: string; sections: [string, string][]; signers: string[] };
+export type ActCompany = { name: string; legalForm: string; country: string; city: string };
+
+/** Majorités légales des SARL (AUSCGIE révisé). Une clause des statuts peut exiger plus pour la nomination du gérant (art. 323). */
+export const MAJORITY = {
+  statutes: { text: 'au moins les trois quarts du capital social', ref: 'art. 358' },
+  manager: { text: 'plus de la moitié du capital, sauf majorité plus forte prévue par les statuts', ref: 'art. 323' },
+  revocation: { text: 'plus de la moitié des parts sociales', ref: 'art. 326' },
+  reserves: { text: 'au moins la moitié des parts sociales', ref: 'art. 360' },
+} as const;
+export type MajorityKey = keyof typeof MAJORITY;
+
+const date = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const sameCity = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+const nationality = (code: string) => { const c = findCountry(code); return c ? countryLabel(c, 'fr') : code; };
+
+/** Organe qui décide et règle de vote, pour chaque modification (diagnostic et en-tête des actes). */
+export function decisionRule(type: ChangeType, a: ChangeAnswers, company: ActCompany): { organ: 'GERANT' | 'ASSOCIES' | 'ASSOCIE_UNIQUE'; majorities: MajorityKey[]; refs: string[] } {
+  const single = company.legalForm === 'SARLU';
+  if (type === 'SIEGE') {
+    if (sameCity((a as SeatAnswers).newCity, company.city)) return { organ: 'GERANT', majorities: [], refs: ['art. 27 al. 2'] };
+    return { organ: single ? 'ASSOCIE_UNIQUE' : 'ASSOCIES', majorities: single ? [] : ['statutes'], refs: ['art. 27 al. 1', single ? 'art. 357 al. 2 et 558 à 560' : 'art. 358'] };
+  }
+  if (type === 'GERANT') {
+    const m = a as ManagerAnswers;
+    const keys: MajorityKey[] = ['manager', ...(m.departure === 'REVOCATION' ? ['revocation' as const] : []), ...(m.inStatutes === 'NO' ? [] : ['statutes' as const])];
+    return { organ: single ? 'ASSOCIE_UNIQUE' : 'ASSOCIES', majorities: single ? [] : keys, refs: [...keys.map(k => MAJORITY[k].ref), 'art. 324', ...(single ? ['art. 357 al. 2 et 558 à 560'] : [])] };
+  }
+  const c = a as CapitalAnswers;
+  const key: MajorityKey = c.mode === 'RESERVES' ? 'reserves' : 'statutes';
+  const refs = [MAJORITY[key].ref, ...(c.mode === 'CASH' ? ['art. 361', 'art. 361-1', 'art. 361-2'] : []), ...(c.mode === 'IN_KIND' ? ['art. 311-1', 'art. 363', ...(single ? [] : ['art. 364'])] : []), 'art. 311'];
+  return { organ: single ? 'ASSOCIE_UNIQUE' : 'ASSOCIES', majorities: single ? [] : [key], refs: [...refs, ...(single ? ['art. 357 al. 2 et 558 à 560'] : [])] };
+}
+
+function header(company: ActCompany, rccm: string, seat?: string) {
+  const law = NATIONAL_LAW[company.country]!;
+  const form = company.legalForm === 'SARLU' ? 'Société à responsabilité limitée unipersonnelle' : 'Société à responsabilité limitée';
+  return `${company.name}, ${form} de droit ${law.adj[0]}, régie par l’${AU} et les lois non contraires applicables ${law.inCountry} (${AU} art. 1), siège : ${seat ?? company.city}, RCCM ${rccm}.`;
+}
+const vote = (single: boolean, key: MajorityKey) => single ? 'Décision prise par l’associé unique.'
+  : `Cette résolution est adoptée par les associés représentant ______ parts sociales sur ______, soit ${MAJORITY[key].text} (${AU} ${MAJORITY[key].ref}). Toute décision prise sans cette majorité est nulle.`;
+const presence = (single: boolean, parts?: number) => single
+  ? ['Associé unique', `L’associé unique, seul titulaire de toutes les parts sociales, exerce les pouvoirs de la collectivité des associés (${AU} art. 357 al. 2 et 558 à 560). Ses décisions sont consignées dans le présent procès-verbal, versé aux archives de la société.`] as [string, string]
+  : ['Présence', `Les associés se sont réunis le ____________ à ____________ (ou ont été consultés par écrit si les statuts le permettent). Sont présents ou représentés les associés détenant ______ parts sociales sur ${parts ? `les ${parts}` : 'les ______'} parts composant le capital. La feuille de présence signée est jointe.`] as [string, string];
+const powers: [string, string] = ['Pouvoirs', 'Tous pouvoirs sont donnés au gérant, ou au porteur d’une copie du présent procès-verbal, pour accomplir les formalités de dépôt, d’inscription modificative au Registre du commerce et du crédit mobilier et de publicité.'];
+const pvHeading = (single: boolean, what: string) => `${single ? 'Procès-verbal des décisions de l’associé unique' : 'Procès-verbal des décisions des associés'} — ${what}`;
+const pvSigners = (single: boolean) => single ? ['L’associé unique'] : ['Le gérant', 'Les associés présents ou représentés'];
+const refsOf = (r: string[]) => `${AU} (OHADA, révisé le 30 janvier 2014) ${[...new Set(r)].join(', ')} ; lois non contraires de l’État du siège (art. 1). Projet à compléter et relire avant signature.`;
+
+function seatActs(a: SeatAnswers, company: ActCompany): ActDoc[] {
+  const rule = decisionRule('SIEGE', a, company);
+  const single = company.legalForm === 'SARLU';
+  const country = NATIONAL_LAW[company.country]!.name;
+  const newSeat = `${a.newAddress}, ${a.newCity} (${country})`;
+  const decision: ActDoc = rule.organ === 'GERANT'
+    ? { key: 'decision', heading: 'Décision du gérant — transfert du siège social', title: header(company, a.rccm, a.currentAddress), refs: refsOf(rule.refs), signers: ['Le gérant'],
+        sections: [
+          ['Pouvoir du gérant', `Le nouveau siège reste dans la même ville : le gérant peut décider seul le transfert (${AU} art. 27 al. 2).`],
+          ['Transfert du siège', `Le gérant transfère le siège social de ${a.currentAddress} à ${newSeat}, à compter du ${date(a.effectiveDate)}.`],
+          ['Statuts', 'L’article des statuts relatif au siège social est modifié en conséquence ; les associés en sont informés.'],
+          powers,
+        ] }
+    : { key: 'decision', heading: pvHeading(single, 'transfert du siège social'), title: header(company, a.rccm, a.currentAddress), refs: refsOf(rule.refs), signers: pvSigners(single),
+        sections: [
+          presence(single),
+          ['Première résolution — transfert du siège', `Le siège social est transféré de ${a.currentAddress} à ${newSeat}, à compter du ${date(a.effectiveDate)}. Le transfert dans une autre ville suit les règles de modification des statuts (${AU} art. 27 al. 1).\n${vote(single, 'statutes')}`],
+          ['Deuxième résolution — modification des statuts', `En conséquence, l’article des statuts relatif au siège social est rédigé comme indiqué dans le document « Statuts — article Siège social » joint.\n${vote(single, 'statutes')}`],
+          ['Troisième résolution — pouvoirs', powers[1]],
+        ] };
+  return [decision, {
+    key: 'statutes', heading: 'Statuts — nouvelle rédaction de l’article « Siège social »', title: header(company, a.rccm, newSeat), refs: refsOf(['art. 27']), signers: ['Le gérant (certifié conforme)'],
+    sections: [
+      ['Article « Siège social » (nouvelle rédaction)', `Le siège social est fixé à ${newSeat}. Il peut être transféré à un autre endroit de la même ville par simple décision du gérant, et ailleurs par décision des associés prise dans les conditions prévues pour la modification des statuts (${AU} art. 27).`],
+      ['Reste des statuts', 'Les autres articles des statuts sont inchangés. Le gérant certifie conforme la version mise à jour.'],
+    ],
+  }];
+}
+
+function managerActs(m: ManagerAnswers, company: ActCompany): ActDoc[] {
+  const rule = decisionRule('GERANT', m, company);
+  const single = company.legalForm === 'SARLU';
+  const p = m.manager, name = managerName(p), role = m.mode === 'ADD' ? 'co-gérant' : 'gérant';
+  const identity = `${name}, né(e) le ${date(p.birthDate)} à ${p.birthPlace}, de nationalité ${nationality(p.nationality)}, demeurant ${p.address}, titulaire de la ${ID_TYPES[p.idType].toLowerCase()} n° ${p.idNumber}${p.isAssociate ? ', associé(e)' : ', non associé(e)'}`;
+  const sections: [string, string][] = [presence(single)];
+  let n = 0;
+  const ord = () => ['Première', 'Deuxième', 'Troisième', 'Quatrième', 'Cinquième'][n++] ?? `${n}e`;
+  if (m.mode === 'REPLACE' && m.outgoingName) {
+    if (m.departure === 'RESIGNATION') sections.push([`${ord()} résolution — démission`, `Les associés prennent acte de la démission de ${m.outgoingName} de ses fonctions de gérant, à compter du ${date(m.effectiveDate)} (${AU} art. 327). La lettre de démission est jointe.`]);
+    if (m.departure === 'REVOCATION') sections.push([`${ord()} résolution — révocation`, `${m.outgoingName} est révoqué(e) de ses fonctions de gérant, à compter du ${date(m.effectiveDate)}. Une révocation sans juste motif peut donner lieu à dommages et intérêts (${AU} art. 326).\n${vote(single, 'revocation')}`]);
+    if (m.departure === 'END_OF_TERM') sections.push([`${ord()} résolution — fin du mandat`, `Les associés constatent que le mandat de gérant de ${m.outgoingName} prend fin le ${date(m.effectiveDate)} et décident de ne pas le renouveler.`]);
+  }
+  sections.push([`${ord()} résolution — nomination`, `${identity}, est nommé(e) ${role} de la société à compter du ${date(m.effectiveDate)}, pour la durée prévue par les statuts ou, à défaut, pour quatre (4) ans, rééligible (${AU} art. 323 et 324).${m.mode === 'ADD' ? ` Les gérants exercent séparément les pouvoirs de gestion, sauf clause contraire des statuts (${AU} art. 328).` : ''} Sa rémunération éventuelle est fixée par une décision distincte (${AU} art. 325).\n${vote(single, 'manager')}`]);
+  if (m.inStatutes !== 'NO') sections.push([`${ord()} résolution — statuts`, `${m.inStatutes === 'UNKNOWN' ? 'Si le gérant est désigné dans les statuts, l’' : 'L’'}article des statuts qui le désigne est mis à jour au nom de ${name}. C’est une modification des statuts.\n${vote(single, 'statutes')}`]);
+  sections.push([`${ord()} résolution — pouvoirs`, powers[1]]);
+  const acts: ActDoc[] = [
+    { key: 'decision', heading: pvHeading(single, m.mode === 'ADD' ? 'nomination d’un co-gérant' : 'changement de gérant'), title: header(company, m.rccm), refs: refsOf(rule.refs), signers: pvSigners(single), sections },
+    { key: 'acceptance', heading: 'Acceptation des fonctions de gérant et déclaration sur l’honneur', title: header(company, m.rccm), refs: `${AU} art. 323 ; AUDCG (OHADA) art. 44 et 47. Projet à compléter et signer.`, signers: [name],
+      sections: [
+        ['Acceptation', `Je soussigné(e) ${identity}, déclare accepter les fonctions de ${role} de la société ${company.name}, à compter du ${date(m.effectiveDate)}.`],
+        ['Déclaration sur l’honneur', 'Je déclare sur l’honneur ne faire l’objet d’aucune interdiction, déchéance ou incompatibilité m’empêchant de gérer une société commerciale, et je m’engage à produire mon extrait de casier judiciaire dans le délai prévu par l’AUDCG.'],
+        ['Sincérité', 'Je certifie l’exactitude de ces informations et sais qu’une fausse déclaration m’expose aux sanctions prévues par la loi.'],
+      ] },
+  ];
+  if (m.departure === 'RESIGNATION' && m.outgoingName) acts.push({ key: 'resignation', heading: 'Lettre de démission du gérant', title: header(company, m.rccm), refs: `${AU} art. 327. Projet à compléter et signer.`, signers: [m.outgoingName],
+    sections: [['Démission', `Je soussigné(e) ${m.outgoingName}, gérant de la société ${company.name}, déclare démissionner de mes fonctions de gérant à compter du ${date(m.effectiveDate)}. Je remets aux associés les documents de la société en ma possession.`]] });
+  return acts;
+}
+
+function capitalActs(c: CapitalAnswers, company: ActCompany): ActDoc[] {
+  const rule = decisionRule('CAPITAL', c, company);
+  const single = company.legalForm === 'SARLU';
+  const f = capitalFigures(c);
+  const ranges = partRanges(c);
+  const key: MajorityKey = c.mode === 'RESERVES' ? 'reserves' : 'statutes';
+  const newcomers = c.subscribers.filter(s => !s.isAssociate).map(s => s.name);
+  const sections: [string, string][] = [presence(single, c.currentParts)];
+  const list = ranges.map((r, i) => { const s = c.subscribers[i]!; return `${s.name} : ${s.parts} parts (n° ${r.from} à ${r.to}), soit ${fcfa(s.parts * f.nominal)}${s.contribution ? `, en échange de : ${s.contribution}` : ''}`; }).join(' ; ');
+  if (c.mode === 'RESERVES') {
+    sections.push(['Première résolution — augmentation du capital', `Au vu des derniers comptes approuvés, le capital social est augmenté de ${fcfa(c.amount)} par incorporation de ${RESERVE_SOURCES[c.reserveSource!].toLowerCase()}, pour être porté de ${fcfa(c.currentCapital)} à ${fcfa(f.newCapital)}. La valeur de chacune des ${c.currentParts} parts sociales passe de ${fcfa(f.nominal)} à ${fcfa(f.newNominal)} ; chaque associé garde le même nombre de parts (${AU} art. 360).\n${vote(single, 'reserves')}`]);
+  } else {
+    sections.push(['Première résolution — augmentation du capital', `Le capital social est augmenté de ${fcfa(c.amount)}, pour être porté de ${fcfa(c.currentCapital)} à ${fcfa(f.newCapital)}, par la création de ${f.newParts} parts sociales nouvelles de ${fcfa(f.nominal)} chacune, ${c.mode === 'CASH' ? 'à souscrire en numéraire' : 'attribuées en rémunération d’apports en nature'}. Aucun avantage particulier n’est accordé.\n${vote(single, key)}`]);
+    if (c.mode === 'CASH') {
+      sections.push(['Deuxième résolution — souscription et versement', `Les parts nouvelles sont souscrites ainsi : ${list}. Elles sont libérées de ${c.paidPercent} % de leur valeur à la souscription${c.paidPercent! < 100 ? ` ; le reste est versé en une ou plusieurs fois dans les deux (2) ans à compter du jour où l’augmentation est devenue définitive` : ''} (${AU} art. 361-1). Les fonds sont déposés auprès de ${c.depositary} (${AU} art. 361) ; le gérant en dispose sur remise du certificat du RCCM attestant l’inscription modificative. Si l’augmentation n’est pas réalisée dans les six (6) mois du premier dépôt des fonds, tout souscripteur peut demander leur retrait en justice (${AU} art. 362).\n${vote(single, key)}`]);
+    } else {
+      sections.push(['Deuxième résolution — apports en nature', `Les apports suivants sont acceptés et rémunérés par des parts intégralement libérées (${AU} art. 311-1) : ${list}. ${c.commissaire ? `Le rapport de ${c.commissaire}, commissaire aux apports désigné par les associés, a été soumis à la présente décision ; il atteste que la valeur des apports correspond au moins à la valeur des parts émises (${AU} art. 363).` : `La valeur totale des apports ne dépasse pas ${fcfa(IN_KIND_AUDITOR_THRESHOLD)} : la désignation d’un commissaire aux apports n’est pas obligatoire (${AU} art. 363). Le gérant et les associés répondent de la valeur attribuée aux apports (${AU} art. 365).`}${single ? '' : ` Chaque apporteur ne prend pas part au vote sur son apport ; ses parts ne comptent pas dans la majorité (${AU} art. 364).`}\n${vote(single, key)}`]);
+    }
+    if (newcomers.length) sections.push(['Résolution — nouveaux associés', `${newcomers.join(', ')} ${newcomers.length > 1 ? 'deviennent associés' : 'devient associé(e)'} par la souscription de parts nouvelles.${single ? ' La société compte désormais plusieurs associés : les statuts sont adaptés en conséquence.' : ''}\n${vote(single, 'statutes')}`]);
+  }
+  sections.push(['Résolution — modification des statuts', `Les articles des statuts relatifs aux apports et au capital social sont rédigés comme indiqué dans le document « Statuts — articles Apports et Capital social » joint. L’augmentation est réalisée dès qu’elle est constatée dans un procès-verbal${c.mode === 'CASH' ? ', au vu du certificat du dépositaire des fonds' : ''} (${AU} art. 361-2).\n${vote(single, key)}`]);
+  sections.push(['Résolution — pouvoirs', powers[1]]);
+  const acts: ActDoc[] = [
+    { key: 'decision', heading: pvHeading(single, 'augmentation du capital social'), title: header(company, c.rccm), refs: refsOf(rule.refs), signers: pvSigners(single), sections },
+    { key: 'statutes', heading: 'Statuts — nouvelle rédaction des articles « Apports » et « Capital social »', title: header(company, c.rccm), refs: refsOf(['art. 311', 'art. 311-1']), signers: ['Le gérant (certifié conforme)'],
+      sections: [
+        ['Article « Apports » (ajout)', c.mode === 'RESERVES'
+          ? `Par décision du ${date(c.effectiveDate)}, le capital a été augmenté de ${fcfa(c.amount)} par incorporation de ${RESERVE_SOURCES[c.reserveSource!].toLowerCase()}.`
+          : `Par décision du ${date(c.effectiveDate)}, il a été fait des apports ${c.mode === 'CASH' ? 'en numéraire' : 'en nature'} d’un montant total de ${fcfa(c.amount)} : ${list}.`],
+        ['Article « Capital social » (nouvelle rédaction)', `Le capital social est fixé à ${fcfa(f.newCapital)}. Il est divisé en ${f.totalParts} parts sociales de ${fcfa(f.newNominal)} chacune${c.mode === 'RESERVES' ? ', réparties entre les associés comme avant l’augmentation' : `. Les parts n° 1 à ${c.currentParts} restent réparties entre les associés comme avant l’augmentation ; les parts n° ${c.currentParts + 1} à ${f.totalParts} sont attribuées comme indiqué à l’article « Apports »`}.`],
+        ['Reste des statuts', 'Les autres articles des statuts sont inchangés. Le gérant certifie conforme la version mise à jour.'],
+      ] },
+  ];
+  if (c.mode === 'CASH') {
+    acts.push({ key: 'subscriptions', heading: 'Bulletins de souscription de parts sociales nouvelles', title: header(company, c.rccm), refs: refsOf(['art. 361', 'art. 361-1']), signers: c.subscribers.map(s => s.name),
+      sections: c.subscribers.map((s, i) => [`Bulletin n° ${i + 1} — ${s.name}`, `Je soussigné(e) ${s.name} déclare souscrire ${s.parts} parts sociales nouvelles de ${fcfa(f.nominal)} chacune (n° ${ranges[i]!.from} à ${ranges[i]!.to}), soit ${fcfa(s.parts * f.nominal)}, et verser ce jour ${fcfa(Math.ceil(s.parts * f.nominal * c.paidPercent! / 100))} (${c.paidPercent} %) auprès de ${c.depositary}${c.paidPercent! < 100 ? ', le reste dans les deux (2) ans' : ''}.`] as [string, string]) });
+    acts.push({ key: 'payments', heading: 'Liste des souscripteurs et état des versements', title: header(company, c.rccm), refs: refsOf(['art. 361']), signers: ['Le gérant (certifiée exacte)'],
+      sections: [
+        ...c.subscribers.map((s, i) => [s.name, `${s.parts} parts (n° ${ranges[i]!.from} à ${ranges[i]!.to}) · souscrit ${fcfa(s.parts * f.nominal)} · versé ${fcfa(Math.ceil(s.parts * f.nominal * c.paidPercent! / 100))}${s.isAssociate ? '' : ' · nouvel associé'}`] as [string, string]),
+        ['Total', `${f.newParts} parts · souscrit ${fcfa(c.amount)} · versé ${fcfa(c.subscribers.reduce((t, s) => t + Math.ceil(s.parts * f.nominal * c.paidPercent! / 100), 0))} · fonds déposés auprès de ${c.depositary}.`],
+      ] });
+  }
+  if (c.mode === 'IN_KIND') acts.push({ key: 'contributions', heading: 'Description et évaluation des apports en nature', title: header(company, c.rccm), refs: refsOf(['art. 311-1', 'art. 363', 'art. 365']), signers: c.subscribers.map(s => s.name),
+    sections: [
+      ...c.subscribers.map((s, i) => [`Apport n° ${i + 1} — ${s.name}`, `Bien apporté : ${s.contribution}. Valeur retenue : ${fcfa(s.parts * f.nominal)}, rémunérée par ${s.parts} parts intégralement libérées (n° ${ranges[i]!.from} à ${ranges[i]!.to}). L’apporteur garantit qu’il est propriétaire du bien et qu’il est libre de l’apporter.`] as [string, string]),
+      ['Évaluation', c.commissaire ? `Évaluation contrôlée par ${c.commissaire}, commissaire aux apports, dont le rapport est joint (${AU} art. 363).` : `Valeur totale ${fcfa(c.amount)}, sans commissaire aux apports (non obligatoire jusqu’à ${fcfa(IN_KIND_AUDITOR_THRESHOLD)}, ${AU} art. 363) ; le gérant et les associés répondent de cette valeur (${AU} art. 365).`],
+    ] });
+  return acts;
+}
+
+/** Actes en projet d'une modification. Vide hors des États de l'OHADA ou hors SARL / SARLU : jamais d'acte transposé. */
+export function actsFor(type: ChangeType, a: ChangeAnswers, company: ActCompany): ActDoc[] {
+  if (!autoActsCountry(company.country) || !['SARL', 'SARLU'].includes(company.legalForm)) return [];
+  if (type === 'SIEGE') return seatActs(a as SeatAnswers, company);
+  if (type === 'GERANT') return managerActs(a as ManagerAnswers, company);
+  if (type === 'CAPITAL') return capitalActs(a as CapitalAnswers, company);
+  return [];
+}
+export const ACT_MODE_LABEL = CAPITAL_MODES;
+export const DEPARTURE = DEPARTURE_LABEL;
