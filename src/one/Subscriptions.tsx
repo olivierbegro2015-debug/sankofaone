@@ -29,9 +29,15 @@ export function SubscriptionOffer({ onOpen }: { onOpen: () => void }) {
 
 type SubscriptionState = {
   plan: 'TPE' | 'PME' | null; startedAt?: string | null; expiresAt: string | null; daysLeft?: number; businessName?: string;
+  // Lot E
+  state?: 'ACTIVE' | 'GRACE' | 'PAUSED' | 'NONE'; graceEndsAt?: string | null; pausedUntil?: string | null; pausedPlan?: 'TPE' | 'PME' | null;
+  pauseDaysLeft?: number; stopped?: boolean; canPause?: boolean; isOwner?: boolean;
+  nextPlan?: { plan: 'TPE' | 'PME'; startsAt: string; expiresAt: string } | null;
+  upgrade?: { amount: number; daysLeft: number } | null;
   pending?: { product: string; amount: number; createdAt: string } | null;
   history: { product: string; status: string; amount?: number; createdAt: string; paidAt?: string | null }[];
 };
+const PRODUCT_LABEL: Record<string, string> = { UPGRADE: 'TPE → PME' };
 const PAY_STATUS: Record<string, string> = { PAID: 'Payé', PENDING: 'En attente de confirmation', FAILED: 'Non abouti' };
 
 export function Subscriptions({ country = 'CI', businessId }: { country?: string; businessId: string }) {
@@ -57,8 +63,17 @@ export function Subscriptions({ country = 'CI', businessId }: { country?: string
 
   // One request ID per checkout attempt: kept when the answer is lost (the retry resumes the same payment),
   // dropped when the server answered, so the next click is a new attempt.
-  const attempts = useRef<Partial<Record<'TPE' | 'PME', string>>>({});
-  async function subscribe(product: 'TPE' | 'PME') {
+  const attempts = useRef<Partial<Record<'TPE' | 'PME' | 'UPGRADE', string>>>({});
+  const [pauseDays, setPauseDays] = useState(7);
+  // Lot E : pause, reprise, arrêt et reprise des renouvellements — décidés et enregistrés par le serveur.
+  async function act(kind: 'pause' | 'resume' | 'stop' | 'restart') {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) { setMsg(L('Pas d’Internet : rien n’a changé. Réessaie plus tard.')); return; }
+    setBusy(kind); setMsg('');
+    try { await request(`/v2/businesses/${businessId}/subscription/${kind}`, { method: 'POST', body: JSON.stringify(kind === 'pause' ? { days: pauseDays } : {}) }); await loadState(); }
+    catch (e) { setMsg(e instanceof Error ? L(e.message) : L('Rien n’a changé. Réessaie.')); }
+    finally { setBusy(null); }
+  }
+  async function subscribe(product: 'TPE' | 'PME' | 'UPGRADE') {
     if (typeof navigator !== 'undefined' && !navigator.onLine) { setMsg(L('Pas d’Internet : rien n’a été payé. Réessaie plus tard.')); return; }
     setBusy(product); setMsg('');
     const requestId = attempts.current[product] ??= crypto.randomUUID();
@@ -76,20 +91,35 @@ export function Subscriptions({ country = 'CI', businessId }: { country?: string
       <div><dt>{L('Formule')}</dt><dd>{active ? `${active} — ${PLANS.find(p => p.id === active)?.spaces ?? ''}` : L('Aucun abonnement en cours')}</dd></div>
       {active && state.startedAt && <div><dt>{L('Début')}</dt><dd>{day(state.startedAt)}</dd></div>}
       {active && <div><dt>{L('Fin')}</dt><dd>{until}</dd></div>}
-      {active && typeof state.daysLeft === 'number' && <div><dt>{L('Jours restants')}</dt><dd>{state.daysLeft}</dd></div>}
+      {active && state.state !== 'GRACE' && typeof state.daysLeft === 'number' && <div><dt>{L('Jours restants')}</dt><dd>{state.daysLeft}</dd></div>}
+      {state.state === 'GRACE' && <div><dt>{L('Période de grâce')}</dt><dd>{L('Tes jours payés sont finis. Tu gardes l’accès jusqu’au')} {day(state.graceEndsAt)}.</dd></div>}
+      {state.state === 'PAUSED' && <div><dt>{L('En pause')}</dt><dd>{state.pausedPlan} · {L('jusqu’au')} {day(state.pausedUntil)} · {L('nouvelle fin')} : {until}</dd></div>}
+      {state.nextPlan && <div><dt>{L('Ensuite')}</dt><dd>{state.nextPlan.plan} {L('du')} {day(state.nextPlan.startsAt)} {L('au')} {day(state.nextPlan.expiresAt)}</dd></div>}
+      {state.stopped && <div><dt>{L('Renouvellement')}</dt><dd>{L('Arrêté : tu ne reçois plus de rappels. Tes données restent gardées.')}</dd></div>}
       {state.pending && <div><dt>{L('Paiement en cours')}</dt><dd>{state.pending.product} · {state.pending.amount.toLocaleString(appLocale())} FCFA · {L('En attente de confirmation')} ({day(state.pending.createdAt)})</dd></div>}
     </dl>}
     {known && <p>{active ? `${L('Si tu renouvelles avant la fin, les')} ${SUBSCRIPTION_DAYS} ${L('nouveaux jours s’ajoutent après le')} ${until}.` : L("Choisis ton offre. Paiement par Mobile Money ou carte, sans engagement, renouvelable chaque mois.")}</p>}
+    {known && state.isOwner !== false && <div className="c5-actions" style={{ flexWrap: 'wrap' }}>
+      {state.upgrade && <button type="button" className="one-button primary" disabled={!!busy} onClick={() => void subscribe('UPGRADE')}>{busy === 'UPGRADE' ? <Loader2 size={16} className="spin" /> : null}{L('Passer à PME')} — {state.upgrade.amount.toLocaleString(appLocale())} FCFA <small>({state.upgrade.daysLeft} {L('jours restants')})</small></button>}
+      {state.canPause && <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
+        <label>{L('Pause de')} <input type="number" min={1} max={state.pauseDaysLeft} value={pauseDays} onChange={e => setPauseDays(Math.max(1, Math.min(state.pauseDaysLeft ?? 1, Number(e.target.value) || 1)))} style={{ width: 64 }} /> {L('jours')}</label>
+        <button type="button" className="c5-btn secondary small" disabled={!!busy} onClick={() => void act('pause')}>{L('Mettre en pause')}</button>
+        <small>{state.pauseDaysLeft} {L('jours de pause possibles cette année')}</small>
+      </span>}
+      {state.state === 'PAUSED' && <button type="button" className="c5-btn small" disabled={!!busy} onClick={() => void act('resume')}>{L('Reprendre maintenant')}</button>}
+      {active && !state.stopped && <button type="button" className="c5-btn secondary small" disabled={!!busy} onClick={() => void act('stop')}>{L('Arrêter le renouvellement')}</button>}
+      {state.stopped && <button type="button" className="c5-btn small" disabled={!!busy} onClick={() => void act('restart')}>{L('Reprendre le renouvellement')}</button>}
+    </div>}
     <p className="one-plans-note">{L('Ton abonnement s’ouvre dès que tu as payé.')} {L('TVA')} : {SANKOFA_VAT_RATE * 100} %.{local ? ` ${L('Tu paies en FCFA. Le prix dans ta monnaie est approximatif.')}` : ''}</p>
     <div className="one-plans-grid">{PLANS.map(p => <article key={p.id} className={active === p.id ? 'on' : ''}>
       <header><strong>{p.name}</strong><span>{p.amount.toLocaleString(appLocale())} FCFA<small> {L("/ mois")}</small>{local && <small className="one-plans-local">{localTariff(country, p.amount, currentAppLang(), rates)}</small>}</span></header>
       <em>{p.spaces}</em><p>{p.audience}</p>
       <ul>{planFeatures(p.features, country).map(f => <li key={f}><Check size={15} />{L(f)}</li>)}</ul>
-      <button className="one-button primary" disabled={!!busy || !known} onClick={() => void subscribe(p.id)}>{busy === p.id ? <Loader2 size={16} className="spin" /> : null}{active === p.id ? L("Renouveler") : `${L('Souscrire à l’offre')} ${p.name}`}</button>
+      <button className="one-button primary" disabled={!!busy || !known} onClick={() => void subscribe(p.id)}>{busy === p.id ? <Loader2 size={16} className="spin" /> : null}{active === p.id || state?.pausedPlan === p.id ? L("Renouveler") : `${L('Souscrire à l’offre')} ${p.name}`}</button>
     </article>)}</div>
     {msg && <div className="one-error" role="alert">{msg}</div>}
     {known && state.history.length > 0 && <details className="one-plans-history"><summary>{L('Historique des paiements')}</summary><ul>
-      {state.history.map((h, i) => <li key={`${h.createdAt}-${i}`}><span>{day(h.paidAt ?? h.createdAt)}</span><span>{h.product}{typeof h.amount === 'number' ? ` · ${h.amount.toLocaleString(appLocale())} FCFA` : ''}</span><span>{L(PAY_STATUS[h.status] ?? h.status)}</span></li>)}
+      {state.history.map((h, i) => <li key={`${h.createdAt}-${i}`}><span>{day(h.paidAt ?? h.createdAt)}</span><span>{PRODUCT_LABEL[h.product] ?? h.product}{typeof h.amount === 'number' ? ` · ${h.amount.toLocaleString(appLocale())} FCFA` : ''}</span><span>{L(PAY_STATUS[h.status] ?? h.status)}</span></li>)}
     </ul></details>}
     <p className="one-plans-note">{L('Les honoraires de formalisation, les frais officiels et les rendez-vous d’experts sont payés à part.')} <a href="/cgv" target="_blank" rel="noopener">{L('Conditions générales de vente')}</a></p>
   </section>;
