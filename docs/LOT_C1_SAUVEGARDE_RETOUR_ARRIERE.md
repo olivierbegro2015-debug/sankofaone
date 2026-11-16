@@ -47,3 +47,10 @@ Accepté : devis → paiement 20 000 FCFA (un second clic réutilise le même pa
 - Migration 0091 (ajout) : déclencheur `corporate_change_apply_activity`, la fiche prend la nouvelle activité au passage à « Fiche mise à jour » (ajout = activité actuelle + nouvelle).
 - Retour arrière : retirer `ACTIVITE` de `OPEN_TYPES` ; supprimer le déclencheur par une nouvelle migration ; rien n'est effacé.
 - Essai annulé (rien gardé) : la fiche « TEST Sankofa parcours CI » gardait son activité jusqu'à la preuve vérifiée, puis prenait « activité actuelle ; Transport de marchandises par route ».
+
+## Réduction de capital et liste de contrôle du juriste (16 nov. 2026)
+- Réduction de capital : AUSCGIE art. 67, 358, 366 à 370 et 311 (pertes ou argent rendu ; baisse de la valeur ou annulation de parts ; 30 jours d'opposition des créanciers avant tout remboursement). Aucune colonne de la fiche ne change : le nouveau capital va dans l'historique après la preuve vérifiée.
+- Vente de parts : ajout du cas de refus d'agrément (art. 319 et 320). Aucun modèle n'était validé : aucune validation perdue.
+- Migration 0092 (ajout) : colonne facultative `checklist` sur `act_template_validations` ; une validation APPROVED sans liste est refusée par la base.
+- Retour arrière : retirer `REDUCTION` de `OPEN_TYPES` ; remettre la fonction `act_template_validations_check` de 0090 par une nouvelle migration (la colonne peut rester) ; rien n'est effacé.
+- Essai annulé (rien gardé) : validation sans liste refusée ; avec liste acceptée ; demande de correction sans liste acceptée.
