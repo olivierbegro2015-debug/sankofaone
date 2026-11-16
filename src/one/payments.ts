@@ -40,11 +40,11 @@ export const REMINDER_OFFSETS = [7, 3, 1, 0, -3] as const;
 /** Formule « Informel Essentiel » : préparée seulement, jamais vendue sans décision écrite d'Olivier. */
 export const INFORMEL_ESSENTIEL = { amount: 3_000, active: false } as const;
 
-/** TPE → PME : la différence de prix au prorata des jours TPE restants, arrondie au franc supérieur (calcul serveur). */
+/** TPE → PME : la différence de prix au prorata des jours restants de la période TPE en cours, arrondie au franc supérieur (calcul serveur). */
 export function upgradeAmount(daysLeft: number): number {
   const diff = PAYABLE.PME.amount - PAYABLE.TPE.amount;
   if (!Number.isFinite(daysLeft) || daysLeft <= 0) return 0;
-  return Math.min(diff * Math.ceil(daysLeft / SUBSCRIPTION_DAYS), Math.ceil(diff * daysLeft / SUBSCRIPTION_DAYS));
+  return Math.min(diff, Math.ceil(diff * Math.min(daysLeft, SUBSCRIPTION_DAYS) / SUBSCRIPTION_DAYS));
 }
 
 export type SubEvent = { kind: 'PAUSE' | 'RESUME' | 'STOP' | 'RESTART'; created_at: string; days?: number | null };
@@ -86,7 +86,7 @@ export function pauseIntervals(rows: readonly PayRow[], events: readonly SubEven
  *   (grâce comprise), à sa fin : un renouvellement anticipé ne fait perdre aucun jour (stack = false : à sa confirmation).
  * - Payer pendant la grâce reprend à l'ancienne fin : les jours de grâce font partie de la nouvelle période.
  * - planChange : un TPE payé pendant un PME en cours commence après le PME (descente en fin de période) ;
- *   un supplément UPGRADE transforme en PME tous les jours TPE restants à partir de sa confirmation.
+ *   un supplément UPGRADE transforme en PME le reste de la période TPE en cours, à partir de sa confirmation.
  */
 export function planPeriods(rows: readonly PayRow[], opts: boolean | SubOptions = true): PlanPeriod[] {
   const o = options(opts);
@@ -101,9 +101,9 @@ export function planPeriods(rows: readonly PayRow[], opts: boolean | SubOptions 
   for (const p of pays) {
     if (p.product === 'UPGRADE') {
       if (!o.planChange) continue;
-      for (const x of [...out]) if (x.product === 'TPE' && x.end > p.a) {
-        if (x.start < p.a) { out.push({ product: 'PME', start: p.a, end: x.end }); x.end = p.a; } else x.product = 'PME';
-      }
+      // Seule la période TPE en cours devient PME ; des jours TPE déjà payés pour après restent TPE (descente en fin de période).
+      const x = out.find(y => y.product === 'TPE' && y.start <= p.a && p.a < y.end);
+      if (x) { out.push({ product: 'PME', start: p.a, end: x.end }); x.end = p.a; }
       continue;
     }
     const product = p.product as PlanId;
@@ -146,7 +146,8 @@ export function subscriptionStatus(rows: readonly PayRow[], now = Date.now(), op
   const wall = (a: number) => new Date(now + (a - an) + (pausedNow ? pausedNow.end - now : 0)).toISOString();
   const grace = Math.max(0, o.graceDays) * DAY_MS;
   const year = now - 365 * DAY_MS;
-  const used = pauses.filter(p => p.start >= year).reduce((sum, p) => sum + Math.ceil((Math.min(p.end, Math.max(now, p.start)) - p.start) / DAY_MS) + (p.end > now ? Math.ceil((p.end - Math.max(now, p.start)) / DAY_MS) : 0), 0);
+  // Jours de pause pris ou réservés (pause en cours jusqu'à sa fin prévue) sur les 365 derniers jours.
+  const used = pauses.filter(p => p.start >= year).reduce((sum, p) => sum + Math.ceil((p.end - p.start) / DAY_MS), 0);
   const pauseDaysLeft = Math.max(0, PAUSE_MAX_DAYS_PER_YEAR - used);
   const last = (kind: SubEvent['kind']) => o.events.filter(e => e.kind === kind).reduce((m, e) => Math.max(m, Date.parse(e.created_at) || -Infinity), -Infinity);
   const pays = subPaidTimes(rows);
@@ -158,8 +159,8 @@ export function subscriptionStatus(rows: readonly PayRow[], now = Date.now(), op
     const g = periods.filter(x => x.end <= an && an < x.end + grace).sort((a, b) => b.end - a.end)[0];
     if (g) { current = g; state = 'GRACE'; }
   }
-  const finalEnd = (() => { let e = -Infinity; for (const x of [...periods].sort((a, b) => a.start - b.start)) if (x.start <= Math.max(e, an) + grace || e === -Infinity && x.end > an - grace) e = Math.max(e, x.end); return e; })();
-  const base = { pauseDaysLeft, stopped, finalExpiresAt: Number.isFinite(finalEnd) && finalEnd + grace > an ? wall(finalEnd) : null };
+  const finalEnd = (from: number) => { let e = from, moved = true; while (moved) { moved = false; for (const x of periods) if (x.start <= e && x.end > e) { e = x.end; moved = true; } } return e; };
+  const base = { pauseDaysLeft, stopped, finalExpiresAt: current ? wall(finalEnd(current.end)) : null };
   if (!current) return { plan: null, startedAt: null, expiresAt: null, daysLeft: 0, state: 'NONE', graceEndsAt: null, pausedUntil: null, pausedPlan: null, nextPlan: null, upgrade: null, ...base };
   const same = periods.filter(x => x.product === current.product).sort((a, b) => a.start - b.start);
   let end = current.end;
@@ -171,7 +172,7 @@ export function subscriptionStatus(rows: readonly PayRow[], now = Date.now(), op
   if (next) for (const x of periods.filter(y => y.product === next.product).sort((a, b) => a.start - b.start)) if (x.start === nextEnd) nextEnd = x.end;
   const daysLeft = state === 'GRACE' ? 0 : Math.ceil((end - an) / DAY_MS);
   const plan = pausedNow ? null : current.product;
-  const upgradeDays = current.product === 'TPE' && state === 'ACTIVE' && !pausedNow && o.planChange ? daysLeft : 0;
+  const upgradeDays = current.product === 'TPE' && state === 'ACTIVE' && !pausedNow && o.planChange ? Math.ceil((current.end - an) / DAY_MS) : 0;
   return {
     plan, startedAt: wall(start), expiresAt: wall(end), daysLeft,
     state: pausedNow ? 'PAUSED' : state,
