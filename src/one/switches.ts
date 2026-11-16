@@ -41,6 +41,11 @@ export const SWITCHES = {
     off: 'Coupé : aucun rappel d’abonnement n’est envoyé.',
     default: true,
   },
+  financial_statements: {
+    label: 'États financiers & liasse fiscale (Côte d’Ivoire) : ouverture des dossiers par les dirigeants',
+    off: 'Coupé : les dirigeants voient le service et le choix du système, mais ne peuvent pas encore ouvrir de dossier ; seuls les administrateurs essaient.',
+    default: false,
+  },
 } as const satisfies Record<string, { label: string; off: string; default: boolean }>;
 export type SwitchKey = keyof typeof SWITCHES;
 export const isSwitchKey = (k: unknown): k is SwitchKey => typeof k === 'string' && Object.prototype.hasOwnProperty.call(SWITCHES, k);
