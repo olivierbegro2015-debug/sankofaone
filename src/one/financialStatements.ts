@@ -23,7 +23,7 @@ export const SECTOR_LABEL: Record<EfSector, string> = {
 export const isEfSector = (v: unknown): v is EfSector => typeof v === 'string' && Object.prototype.hasOwnProperty.call(SECTOR_LABEL, v);
 
 export type EfEligibility =
-  | { ok: true; regime: EfRegime; reasons: string[]; humanReview: boolean }
+  | { ok: true; regime: EfRegime; reasons: string[]; humanReview: boolean; threshold?: number }
   | { ok: false; code: 'COUNTRY_PENDING' | 'SECTOR_EXCLUDED' | 'OSC_SYCEBNL' | 'NEEDS_REVIEW' | 'INVALID_INPUT'; message: string; humanReview: boolean };
 
 /** Choix système normal / SMT, avec la raison affichée. Toute situation ambiguë renvoie vers un avis humain. */
@@ -39,8 +39,8 @@ export function efEligibility(input: { country: string; sector: unknown; turnove
   if (input.optionNormal) return { ok: true, regime: 'NORMAL', reasons: ['Tu as choisi le système normal.'], humanReview: false };
   if (input.sector === 'MIXTE') return { ok: false, code: 'NEEDS_REVIEW', message: 'Avec plusieurs activités, le seuil à appliquer dépend de ta situation. Un conseiller confirme le système avant d’ouvrir le dossier.', humanReview: true };
   const limit = SMT_THRESHOLDS[input.sector];
-  if (ca < limit) return { ok: true, regime: 'SMT', reasons: [`Chiffre d’affaires inférieur à ${limit.toLocaleString('fr-FR')} FCFA HT pour cette activité : le système minimal de trésorerie (SMT) est possible.`, 'Les autres conditions du SMT et tes options restent vérifiées par un conseiller.'], humanReview: false };
-  return { ok: true, regime: 'NORMAL', reasons: [`Chiffre d’affaires égal ou supérieur à ${limit.toLocaleString('fr-FR')} FCFA HT pour cette activité : système normal.`], humanReview: false };
+  if (ca < limit) return { ok: true, regime: 'SMT', threshold: limit, reasons: ['Ton chiffre d’affaires est sous le seuil de ton activité : le système minimal de trésorerie (SMT) est possible.', 'Les autres conditions du SMT et tes options restent vérifiées par un conseiller.'], humanReview: false };
+  return { ok: true, regime: 'NORMAL', threshold: limit, reasons: ['Ton chiffre d’affaires atteint le seuil de ton activité : système normal.'], humanReview: false };
 }
 
 /** Exercices acceptés : les 5 derniers exercices et l'exercice en cours. */

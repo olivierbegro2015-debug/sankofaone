@@ -54,6 +54,7 @@ export function FinancialStatementsPanel({ businessId, country, isOwner }: { bus
       {elig?.ok && <div role="status" style={{ marginTop: 12 }}>
         <p><strong>{L(REGIME_LABEL[elig.regime])}</strong></p>
         <ul className="pg-list">{elig.reasons.map(r => <li key={r}>{L(r)}</li>)}</ul>
+        {elig.threshold !== undefined && <p className="c5-note">{L('Seuil de ton activité')} : {elig.threshold.toLocaleString('fr-FR')} FCFA HT</p>}
         <p className="c5-note" style={{ marginTop: 8 }}>{L('Ce que tu recevras')} : {EF_STATEMENTS[elig.regime].map(x => L(x)).join(' · ')}</p>
         <p className="c5-note"><strong>{L('Inclus')} :</strong> {EF_OFFERS[elig.regime].includes.map(x => L(x)).join(' · ')}</p>
         <p className="c5-note"><strong>{L('Non inclus')} :</strong> {EF_OFFERS[elig.regime].excludes.map(x => L(x)).join(' · ')}</p>

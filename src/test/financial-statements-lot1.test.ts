@@ -3,7 +3,7 @@ import { EF_OFFERS, EF_PRICE_APPROVED, EF_STATEMENTS, efEligibility, efFiscalYea
 
 describe('États financiers — choix SMT / système normal (seuils HT stricts)', () => {
   it('commerce : SMT sous 60 M, normal à 60 M', () => {
-    expect(efEligibility({ country: 'CI', sector: 'NEGOCE', turnoverHT: 59_999_999 })).toMatchObject({ ok: true, regime: 'SMT' });
+    expect(efEligibility({ country: 'CI', sector: 'NEGOCE', turnoverHT: 59_999_999 })).toMatchObject({ ok: true, regime: 'SMT', threshold: 60_000_000 });
     expect(efEligibility({ country: 'CI', sector: 'NEGOCE', turnoverHT: 60_000_000 })).toMatchObject({ ok: true, regime: 'NORMAL' });
   });
   it('artisanat : seuil 40 M ; services : seuil 30 M', () => {
