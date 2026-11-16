@@ -4,6 +4,7 @@ import { PenLine } from 'lucide-react';
 import { request } from './api';
 import { L, appLocale } from './appI18n';
 import { QuoteLines, shown } from './CorporateChanges';
+import { ActTemplatesReview } from './ActTemplatesReview';
 import type { QuoteLine } from './corporateChange';
 import './corporate.css';
 

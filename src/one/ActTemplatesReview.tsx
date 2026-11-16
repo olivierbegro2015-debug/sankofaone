@@ -47,12 +47,12 @@ function Template({ item, onDone, endpoint }: { item: Item; onDone: () => Promis
 export function ActTemplatesReview({ endpoint = '/v2/review/acts', onChange }: { endpoint?: string; onChange?: () => void } = {}) {
   const [items, setItems] = useState<Item[] | null>(null);
   const [error, setError] = useState('');
-  const load = useCallback(() => request<{ items: Item[] }>(endpoint, { fresh: true }).then(r => { setItems(r.items); setError(''); onChange?.(); }).catch(e => setError((e as Error).message)), [endpoint, onChange]);
+  const load = useCallback(() => request<{ items: Item[] }>(endpoint, { fresh: true }).then(r => { setItems(r.items); setError(''); }).catch(e => setError((e as Error).message)), [endpoint]);
   useEffect(() => { void load(); }, [load]);
   return <section className="c5-panel cc" aria-labelledby="atr-title">
     <h2 className="c5-panel-title" id="atr-title"><Scale size={18} /> {L('Modèles d’actes à valider')}{items ? ` (${items.filter(i => i.validated).length}/${items.length})` : ''}</h2>
     <p className="c5-td-sub">{L('Aucun acte n’est préparé pour un vrai client tant que tu n’as pas validé son modèle. Si le texte change, une nouvelle validation est demandée.')}</p>
     {error && <p className="one-r-error" role="alert">{error}</p>}
-    {(items ?? []).map(i => <Template key={`${i.country}${i.type}${i.fingerprint}`} item={i} onDone={load} endpoint={endpoint} />)}
+    {(items ?? []).map(i => <Template key={`${i.country}${i.type}${i.fingerprint}`} item={i} onDone={async () => { await load(); onChange?.(); }} endpoint={endpoint} />)}
   </section>;
 }
