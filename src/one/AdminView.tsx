@@ -30,6 +30,7 @@ const AdminSupervision = lazy(() => import('./AdminSupervision').then(m => ({ de
 const AdminNativeVoices = lazy(() => import('./AdminNativeVoices').then(m => ({ default: m.AdminNativeVoices })));
 const AdminLegalWatch = lazy(() => import('./AdminLegalWatch').then(m => ({ default: m.AdminLegalWatch })));
 const AdminFunnel = lazy(() => import('./AdminFunnel').then(m => ({ default: m.AdminFunnel })));
+const AdminCampaigns = lazy(() => import('./AdminCampaigns').then(m => ({ default: m.AdminCampaigns })));
 const AdminMatrix = lazy(() => import('./AdminMatrix').then(m => ({ default: m.AdminMatrix })));
 const AdminOps = lazy(() => import('./AdminOps').then(m => ({ default: m.AdminOps })));
 const AdminChanges = lazy(() => import('./AdminChanges').then(m => ({ default: m.AdminChanges })));
@@ -215,7 +216,7 @@ export function AdminView() {
     {tab === 'docs' && <AdminFormalizationDocs />}
     <Suspense fallback={<p className="c5-note">{L('Chargement…')}</p>}>
     {tab === 'ops' && <AdminOps onOpen={i => { if (i.kind === 'dossier') openDossier(i.key.slice('dossier:'.length)); else setTab(i.tab as TabId); }} />}
-    {tab === 'funnel' && <AdminFunnel />}
+    {tab === 'funnel' && <><AdminCampaigns /><AdminFunnel /></>}
     {tab === 'matrix' && <AdminMatrix />}
     {tab === 'partners' && <AdminPartners />}
     {tab === 'state' && <AdminStateDesks />}

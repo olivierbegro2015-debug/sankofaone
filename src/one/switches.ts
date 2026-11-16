@@ -46,6 +46,11 @@ export const SWITCHES = {
     off: 'Coupé : les dirigeants voient le service et le choix du système, mais ne peuvent pas encore ouvrir de dossier ; seuls les administrateurs essaient.',
     default: false,
   },
+  campaign_links: {
+    label: 'Liens et QR codes de campagne : gestion par les administrateurs de chaque pays',
+    off: 'Coupé : seule l’administration globale crée et coupe les campagnes ; les liens déjà créés continuent de compter.',
+    default: false,
+  },
 } as const satisfies Record<string, { label: string; off: string; default: boolean }>;
 export type SwitchKey = keyof typeof SWITCHES;
 export const isSwitchKey = (k: unknown): k is SwitchKey => typeof k === 'string' && Object.prototype.hasOwnProperty.call(SWITCHES, k);

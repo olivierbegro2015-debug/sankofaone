@@ -44,6 +44,77 @@ export type Database = {
         }
         Relationships: []
       }
+      acquisition_campaign_events: {
+        Row: {
+          action: string
+          actor: string
+          at: string
+          campaign_id: string
+          id: string
+        }
+        Insert: {
+          action: string
+          actor: string
+          at?: string
+          campaign_id: string
+          id?: string
+        }
+        Update: {
+          action?: string
+          actor?: string
+          at?: string
+          campaign_id?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "acquisition_campaign_events_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "acquisition_campaigns"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      acquisition_campaigns: {
+        Row: {
+          active: boolean
+          channel: string
+          code: string
+          country: string
+          created_at: string
+          created_by: string
+          id: string
+          name: string
+          revision: number
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          channel: string
+          code: string
+          country: string
+          created_at?: string
+          created_by: string
+          id?: string
+          name: string
+          revision?: number
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          channel?: string
+          code?: string
+          country?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          name?: string
+          revision?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       act_template_validations: {
         Row: {
           basis: string
@@ -1142,6 +1213,38 @@ export type Database = {
           status?: string
         }
         Relationships: []
+      }
+      campaign_attributions: {
+        Row: {
+          attributed_at: string
+          campaign_id: string
+          captured_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          attributed_at?: string
+          campaign_id: string
+          captured_at: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          attributed_at?: string
+          campaign_id?: string
+          captured_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "campaign_attributions_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "acquisition_campaigns"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       client_followups: {
         Row: {
@@ -3375,6 +3478,7 @@ export type Database = {
           created_at: string
           created_by: string
           eligibility: Json
+          first_fiscal_year: boolean
           fiscal_year: number
           id: string
           option_normal: boolean
@@ -3393,6 +3497,7 @@ export type Database = {
           created_at?: string
           created_by: string
           eligibility: Json
+          first_fiscal_year?: boolean
           fiscal_year: number
           id?: string
           option_normal?: boolean
@@ -3411,6 +3516,7 @@ export type Database = {
           created_at?: string
           created_by?: string
           eligibility?: Json
+          first_fiscal_year?: boolean
           fiscal_year?: number
           id?: string
           option_normal?: boolean
@@ -3428,6 +3534,87 @@ export type Database = {
             columns: ["business_id"]
             isOneToOne: false
             referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      financial_statement_sources: {
+        Row: {
+          business_id: string
+          case_id: string
+          client_request_id: string
+          column_map: Json
+          created_at: string
+          created_by: string
+          encoding: string | null
+          file_format: string
+          file_name: string
+          file_sha256: string
+          file_size: number
+          id: string
+          import_version: string
+          kind: string
+          line_count: number
+          lines: Json
+          skipped_rows: Json
+          storage_path: string
+          totals: Json
+        }
+        Insert: {
+          business_id: string
+          case_id: string
+          client_request_id: string
+          column_map: Json
+          created_at?: string
+          created_by: string
+          encoding?: string | null
+          file_format: string
+          file_name: string
+          file_sha256: string
+          file_size: number
+          id?: string
+          import_version: string
+          kind: string
+          line_count: number
+          lines: Json
+          skipped_rows?: Json
+          storage_path: string
+          totals: Json
+        }
+        Update: {
+          business_id?: string
+          case_id?: string
+          client_request_id?: string
+          column_map?: Json
+          created_at?: string
+          created_by?: string
+          encoding?: string | null
+          file_format?: string
+          file_name?: string
+          file_sha256?: string
+          file_size?: number
+          id?: string
+          import_version?: string
+          kind?: string
+          line_count?: number
+          lines?: Json
+          skipped_rows?: Json
+          storage_path?: string
+          totals?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "financial_statement_sources_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "financial_statement_sources_case_id_fkey"
+            columns: ["case_id"]
+            isOneToOne: false
+            referencedRelation: "financial_statement_cases"
             referencedColumns: ["id"]
           },
         ]

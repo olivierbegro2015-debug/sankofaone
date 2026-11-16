@@ -673,6 +673,20 @@
       "when": 1794845274697,
       "tag": "0095_ef_lot1_financial_statement_cases",
       "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1794847434262,
+      "tag": "0096_omni_lot2_acquisition_campaigns",
+      "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "7",
+      "when": 1794847440624,
+      "tag": "0097_ef_lot2_sources",
+      "breakpoints": true
     }
   ]
 }

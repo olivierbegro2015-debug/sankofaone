@@ -44,6 +44,7 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
     const { count: total } = await query;
     return total ?? 0;
   };
+  if (parts[1] === 'campaigns') return (await import('./campaigns.server')).adminCampaignRoutes(ctx, scope, method, parts, body);
   if (parts[1] === 'partner-commissions') {
     // Partner commissions: the rate and the payouts are decided by global administrators only.
     if (!scope.global) fail(403, 'FORBIDDEN', 'Réservé aux administrateurs globaux.');

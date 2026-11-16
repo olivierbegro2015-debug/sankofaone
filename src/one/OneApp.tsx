@@ -87,6 +87,7 @@ import { AdaptiveSpaces } from './v53/experience/AdaptHint';
 import { isRegistrationClaim } from './existingRegistration';
 import { authSecurityStatus } from './authOtp.functions';
 import { useVisitorPrefs } from './visitorPrefs';
+import { sendCampaignAttribution } from './campaignAttribution';
 import { FinancialStatementsPanel } from './FinancialStatementsPanel';
 
 const spaces = [
@@ -152,6 +153,7 @@ export default function OneApp() {
   // Lot A (CDC-043) : une lecture échouée n'est jamais prise pour « pas d'abonnement » : l'état reste inconnu et on propose de réessayer.
   const [planFailed, setPlanFailed] = useState(false);
   const [planTry, setPlanTry] = useState(0);
+  useEffect(() => { if (session?.user?.id) void sendCampaignAttribution(); }, [session?.user?.id]);
   useEffect(() => { setPlan(undefined); setPlanFailed(false); if (!session || !activeId) return; let live = true; void request<{ plan: 'TPE' | 'PME' | null }>(`/v2/businesses/${activeId}/subscription`).then(r => { if (live) setPlan(session.isAdmin ? 'PME' : r.plan); }).catch(() => { if (!live) return; if (session.isAdmin) setPlan('PME'); else setPlanFailed(true); }); return () => { live = false; }; }, [session?.user?.id, session?.isAdmin, activeId, planTry]); // eslint-disable-line react-hooks/exhaustive-deps
   const [assistant, setAssistant] = useState(false);
   const [notes, setNotes] = useState<NotificationItem[]>([]);
