@@ -42,6 +42,8 @@ import { track } from './funnelTrack';
 import { userErrorText } from './userError';
 import { useResendGuard } from './cooldown';
 import './uxLotETerms';
+
+const AUTH_FALLBACK = 'Connexion impossible pour le moment. Réessaie.';
 import { AssistanceBand, CountryAvailability, HomeFaq, HomeJourneys, PartnersBand, TrackingStrip, TrustProofs, homeFaq } from './v5/HomeSections';
 import { aiLabel } from './djeliPersona';
 import { useVisitorPrefs } from './visitorPrefs';
@@ -126,6 +128,9 @@ export function Welcome({ country }: { country?: string } = {}) {
   const [otpSent, setOtpSent] = useState(false);
   const [challenge, setChallenge] = useState<{ id: string; nonce: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  // Renvois : bloqués pendant l'envoi puis 30 secondes, pour éviter les clics répétés.
+  const confirmResend = useResendGuard();
+  const otpResend = useResendGuard();
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
   const [testRun, setTestRun] = useState<{ profile: { name: string; email: string } } | null>(null);
