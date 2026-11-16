@@ -28,7 +28,8 @@
 - [x] Lot C1 (7e type) : réduction de capital CI SARL/SARLU (AUSCGIE art. 67, 358, 366 à 370 ; pertes ou argent rendu, 30 jours d'opposition des créanciers)
 - [x] Liste de contrôle du juriste (points à vérifier + avis juridiques requis) obligatoire avant toute validation de modèle ; guide Word pour Olivier
 - [x] Lot C1 (8e type) : fermeture de l'entreprise (dissolution anticipée, AUSCGIE art. 200 à 241, 266, 384 ; liquidation, ou transmission du patrimoine si l'associé unique est une société) — 16 nov.
-- [ ] Lot C1 (suite) : clôture de la liquidation et radiation — attend l'accord d'Olivier
+- [ ] Lot C1 (9e type) : clôture de la liquidation et radiation — accord d'Olivier du 16 nov. 7 h 41
+- [ ] Cahier « Réorganisation UX/UI de la page d'accueil » (16 nov. 7 h 41) : audit préalable obligatoire puis plan — aucun changement ni publication avant validation d'Olivier
 - [x] Relecture juridique des 7 modèles d'actes (IA, sans valider) — corrections v3 + guide v2 (16 nov.)
 - [x] Lien « Guichet numérique · pays → » retiré de la page pays (16 nov. 7 h)
 - [x] Lot E : abonnements finalisés (prorata TPE→PME, descente différée, grâce 3 j, pause 30 j/an, rappels J-7…J+3 appli + e-mail, arrêt/reprise, tableau fidélisation) — 16 nov.
