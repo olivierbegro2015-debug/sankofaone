@@ -19,7 +19,7 @@ import './v31.css';
 import './pages.css';
 import { CountrySearchSelect } from '../CountrySearchSelect';
 import { confirmLeave } from '../unsavedWork';
-import { opensKeyboard } from '../typingField';
+import { keyboardLikely } from '../typingField';
 import '../uxLotBTerms';
 
 export type C5Nav = 'home' | 'create' | 'manage' | 'secure' | 'grow' | 'djeli' | 'dossiers' | 'countries' | 'backoffice' | 'partner' | 'settings';
@@ -45,14 +45,25 @@ export function useC5Theme(): [C5Theme, (t: C5Theme) => void] {
 }
 
 
-/** On phones, the bottom bar steps aside while a field that opens the keyboard has the focus. */
+/** On phones, the bottom bar steps aside while the keyboard is open for a field (tap or key just before, or the screen shrank). */
 function useTypingClass() {
   useEffect(() => {
     const root = document.documentElement;
-    const on = (e: FocusEvent) => { root.classList.toggle('c5-typing', opensKeyboard(e.target as HTMLInputElement)); };
-    const off = () => { setTimeout(() => { root.classList.toggle('c5-typing', opensKeyboard(document.activeElement as HTMLInputElement)); }, 0); };
+    let lastGesture = -Infinity;
+    const gesture = () => { lastGesture = Date.now(); };
+    const shrunk = () => { const vv = window.visualViewport; return !!vv && vv.height < window.innerHeight - 150; };
+    const update = (el: Element | null) => { root.classList.toggle('c5-typing', keyboardLikely(el as HTMLInputElement, Date.now() - lastGesture, shrunk())); };
+    const on = (e: FocusEvent) => update(e.target as Element);
+    const off = () => { setTimeout(() => update(document.activeElement), 0); };
+    const resize = () => update(document.activeElement);
+    document.addEventListener('pointerdown', gesture, true); document.addEventListener('keydown', gesture, true);
     document.addEventListener('focusin', on); document.addEventListener('focusout', off);
-    return () => { document.removeEventListener('focusin', on); document.removeEventListener('focusout', off); root.classList.remove('c5-typing'); };
+    window.visualViewport?.addEventListener('resize', resize);
+    return () => {
+      document.removeEventListener('pointerdown', gesture, true); document.removeEventListener('keydown', gesture, true);
+      document.removeEventListener('focusin', on); document.removeEventListener('focusout', off);
+      window.visualViewport?.removeEventListener('resize', resize); root.classList.remove('c5-typing');
+    };
   }, []);
 }
 

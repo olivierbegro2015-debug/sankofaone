@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { opensKeyboard } from '@/one/typingField';
+import { GESTURE_WINDOW_MS, keyboardLikely, opensKeyboard } from '@/one/typingField';
 import { L, setAppLang } from '@/one/appI18n';
 import '@/one/uxLotFTerms';
 
@@ -32,4 +32,12 @@ describe('Lot F — phrases that stayed in French', () => {
     setAppLang('es'); expect(L('dossier')).toBe('expediente');
     setAppLang('fr'); expect(L('dossiers')).toBe('dossiers');
   });
+});
+
+describe('Lot F — the bar stays when the page itself puts the cursor in a field', () => {
+  const box = { tagName: 'TEXTAREA' };
+  it('hidden right after a tap or key', () => { expect(keyboardLikely(box, 200, false)).toBe(true); expect(keyboardLikely(box, GESTURE_WINDOW_MS, false)).toBe(true); });
+  it('kept when the focus came from the page alone', () => { expect(keyboardLikely(box, 60_000, false)).toBe(false); });
+  it('hidden when the screen shrank for the keyboard', () => { expect(keyboardLikely(box, 60_000, true)).toBe(true); });
+  it('never for a button', () => { expect(keyboardLikely({ tagName: 'BUTTON' }, 0, true)).toBe(false); });
 });

@@ -12,3 +12,9 @@ export function opensKeyboard(el: { tagName?: string; type?: string; readOnly?: 
   if (tag === 'INPUT') return !el.readOnly && !NO_KEYBOARD.has((el.type ?? 'text').toLowerCase());
   return false;
 }
+
+/** A field focused by the page itself (no tap or key just before) does not open a phone keyboard, unless the screen visibly shrank. */
+export const GESTURE_WINDOW_MS = 1500;
+export function keyboardLikely(el: Parameters<typeof opensKeyboard>[0], msSinceGesture: number, viewportShrunk: boolean): boolean {
+  return opensKeyboard(el) && (viewportShrunk || msSinceGesture <= GESTURE_WINDOW_MS);
+}
