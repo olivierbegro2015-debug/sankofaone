@@ -76,10 +76,15 @@ export async function actTemplateRoutes(ctx: EngineContext, countries: readonly 
     if (o.fingerprint !== st.fingerprint) fail(409, 'STALE', 'Le modèle a changé depuis ta lecture : recharge la page et relis-le.');
     const decision = o.decision === 'APPROVED' ? 'APPROVED' : o.decision === 'CHANGES_REQUESTED' ? 'CHANGES_REQUESTED' : fail(400, 'INVALID_INPUT', 'Décision inconnue.');
     if (decision === 'APPROVED' && o.confirmed !== true) fail(400, 'CONFIRM_REQUIRED', 'Confirme que tu as relu toutes les variantes au regard de l’OHADA et du droit national.');
-    const comment = text(o.comment, 'Commentaire', 2000);
+    const { COMMENT_MAX, checklistAnswer } = await import('./actChecklist');
+    const comment = text(o.comment, 'Commentaire', COMMENT_MAX);
     if (comment.length < 3) fail(400, 'INVALID_INPUT', 'Écris un commentaire (au moins 3 caractères).');
+    // Liste de contrôle : tous les points cochés et un avis écrit sur chaque question avant une validation.
+    const cl = checklistAnswer(t!.country, t!.type, o.checklist, decision === 'APPROVED');
+    if ('error' in cl) fail(400, 'CHECKLIST_INCOMPLETE', cl.error);
+    const checklist = 'value' in cl ? cl.value : null;
     const { ACTS_BASIS } = await import('./corporateActs');
-    const ins = await db.from('act_template_validations').insert({ country: t!.country, change_type: t!.type, basis: ACTS_BASIS, fingerprint: st.fingerprint, decision, comment, reviewer_id: actor.id, reviewer_name: actor.name.slice(0, 160), designation_id: designationId });
+    const ins = await db.from('act_template_validations').insert({ country: t!.country, change_type: t!.type, basis: ACTS_BASIS, fingerprint: st.fingerprint, decision, comment, checklist, reviewer_id: actor.id, reviewer_name: actor.name.slice(0, 160), designation_id: designationId });
     if (ins.error) { console.error('template validation', ins.error.message); fail(409, 'REFUSED', 'Validation refusée : ton accès ne couvre pas ce pays.'); }
     try {
       const admins = (await staffIds(ctx)).filter(id => id !== actor.id);
