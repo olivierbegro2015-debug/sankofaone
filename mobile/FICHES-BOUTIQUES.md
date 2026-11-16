@@ -112,7 +112,7 @@ Ces informations proviennent des coordonnées actuellement enregistrées dans l�
 | E-mail d’assistance proposé | olivier.begro@legalisafrica1.com |
 | Téléphone et WhatsApp | +225 07 77 34 61 36 |
 | Siège indiqué | Grand-Bassam, quartier Mockeyville, Îlot 100, Lot 35, Côte d’Ivoire |
-| RCCM indiqué | CI-GRDBSM-2022-B-8119 |
+| RCCM indiqué | CI-BAS-01-2022-B13-08119 |
 | Site d’assistance candidat | https://www.legalisafrica1.com — vérifier une page de contact réellement accessible |
 | Identifiant mobile provisoire | com.sankofaone.app |
 | Version préparée | 1.0, compilation 1 — ajuster à chaque dépôt |

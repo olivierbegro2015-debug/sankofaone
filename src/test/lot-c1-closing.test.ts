@@ -64,7 +64,7 @@ describe('Fin de la fermeture', () => {
     const t = text(acts);
     expect(t).toMatch(/quitus de sa gestion/);
     expect(t).toMatch(/AUSCGIE art\. 237/);
-    expect(t).toMatch(/majorité en capital des associés \(AUSCGIE art\. 235\)/);
+    expect(t).toMatch(/au moins cinquante et un pour cent \(51 %\) du capital social, sauf majorité plus forte prévue par les statuts \(AUSCGIE art\. 235\)/);
     expect(t).toMatch(/un \(1\) mois à compter de la publication de la clôture \(AUSCGIE art\. 220\)/);
     expect(t).not.toMatch(/a été radiée|radiation a été prononcée/);
   });

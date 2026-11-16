@@ -26,7 +26,8 @@ export const MAJORITY = {
   reserves: { text: 'au moins la moitié des parts sociales', ref: 'art. 360' },
   approval: { text: 'la majorité des associés non cédants représentant au moins les trois quarts des parts sociales, déduction faite des parts du cédant', ref: 'art. 319' },
   liquidator: { text: 'la majorité en capital des associés', ref: 'art. 206' },
-  closing: { text: 'la majorité en capital des associés', ref: 'art. 235' },
+  // Choix de Legalis Africa (16 nov. 2026) : au moins 51 % du capital, au-dessus de la majorité en capital de l'art. 235.
+  closing: { text: 'au moins cinquante et un pour cent (51 %) du capital social, sauf majorité plus forte prévue par les statuts', ref: 'art. 235' },
 } as const;
 export type MajorityKey = keyof typeof MAJORITY;
 

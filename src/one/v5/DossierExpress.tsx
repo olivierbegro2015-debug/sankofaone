@@ -1,5 +1,8 @@
 // P06–P09 « Dossier express » : projet, informations, documents, validation.
 // Every step saves the draft through the engine; submission re-checks the dossier server-side.
+import { setUnsaved, UNSAVED_PROMPT } from '../unsavedWork';
+import { userErrorText } from '../userError';
+import '../uxLotBTerms';
 import { PrecheckPanel } from '../v52/PrecheckPanel';
 import '@/one/apiTerms';
 import { useEffect, useState, type FormEvent } from 'react';
@@ -25,7 +28,7 @@ import '../formalityTerms';
 import '../entreprenantTerms';
 import { ENTREPRENANT_FORM, isPhoneNumber, personalPhoneRequired, type Qualification } from '../entrepreneurStatus';
 import { documentsToSign } from '../signQueue';
-import { contactError, expressPieces, expressResumeStep, linkedDocument, PIECE_BADGE, submitBlockers, type PieceStatus } from './express';
+import { contactError, expressPieces, expressResumeStep, expressStepDirty, linkedDocument, PIECE_BADGE, submitBlockers, type PieceStatus } from './express';
 import { readFileBase64 } from '../fileBase64';
 import { trackUx } from '../funnelTrack';
 import { EXPRESS_STEP_EVENTS, frictionHigh } from '../recovery';
@@ -77,7 +80,7 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
 
   async function run(task: () => Promise<void>) {
     setBusy(true); setError(''); setNotice('');
-    try { await task(); } catch (e) { setFailedSaves(n => n + 1); trackUx('ux_express_save_failed', { country: business.country }); setError(e instanceof Error ? e.message : L('Ça n’a pas marché. Réessaie.')); }
+    try { await task(); } catch (e) { setFailedSaves(n => n + 1); trackUx('ux_express_save_failed', { country: business.country }); setError(userErrorText(e, L('Ça n’a pas marché. Réessaie.'))); }
     finally { setBusy(false); }
   }
   const patch = (body: Record<string, unknown>) => request<RecordItem>(`/v2/businesses/${business.id}/formalizations/${record!.id}`, { method: 'PATCH', body: JSON.stringify(body) });
@@ -91,6 +94,11 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
       .catch(() => setPrep('error'));
   };
   const go = (next: number) => { setStep(next); setError(''); setNotice(''); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  // Changements tapés mais pas encore enregistrés : quitter l'étape (ou changer de pays) demande confirmation.
+  const dirty = (!record || record.status === 'DRAFT') && expressStepDirty(step, data, { project, info: ent ? info : { manager: info.manager, contact: info.contact }, options }, { companyName: business.name, activity: business.activity ?? '', contact: contactDefault ?? '' });
+  useEffect(() => { setUnsaved('dossier-express', dirty); }, [dirty]);
+  useEffect(() => () => setUnsaved('dossier-express', false), []);
+  const leave = (next: number) => { if (next !== step && dirty && !window.confirm(L(UNSAVED_PROMPT))) return; go(next); };
 
   const saveProject = (e: FormEvent) => { e.preventDefault(); void run(async () => {
     const fields = { companyName: project.companyName.trim(), activity: project.activity.trim(), address: project.address.trim() };
@@ -145,7 +153,7 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
     <p className="c5-sub">{L(HEAD[step]![1])}</p>
     <ol className="c5-steps c5-express-steps" aria-label={L('Étapes')}>{STEPS.map((s, i) => {
       const state = i === step ? 'now' : i < furthest || i < step ? 'done' : '';
-      return <li key={s} className={state} aria-current={i === step ? 'step' : undefined}><button type="button" className={state} disabled={busy || i > furthest || (!record && i > 0)} onClick={() => go(i)}>{state === 'done' && <Check size={13} />}{L(s)}</button></li>;
+      return <li key={s} className={state} aria-current={i === step ? 'step' : undefined}><button type="button" className={state} disabled={busy || i > furthest || (!record && i > 0)} onClick={() => leave(i)}>{state === 'done' && <Check size={13} />}{L(s)}</button></li>;
     })}</ol>
 
     <div className="c5-panel c5-express-card">
