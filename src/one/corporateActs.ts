@@ -59,8 +59,9 @@ export function decisionRule(type: ChangeType, a: ChangeAnswers, company: ActCom
   }
   if (type === 'DISSOLUTION') {
     const d = a as DissolutionAnswers;
-    const liq = isTransfer(d) ? [] : ['art. 204', 'art. 205', 'art. 206', 'art. 207', 'art. 210', 'art. 228', 'art. 230', 'art. 231', 'art. 266'];
-    return { organ: single ? 'ASSOCIE_UNIQUE' : 'ASSOCIES', majorities: single ? [] : ['statutes', 'liquidator'], refs: ['art. 200', 'art. 201', 'art. 202', ...liq, 'art. 384', single ? 'art. 357 (renvoi aux art. 558 à 561)' : 'art. 358'] };
+    const liq = isTransfer(d) ? [] : ['art. 204', 'art. 205', 'art. 206', 'art. 207', 'art. 210', 'art. 213', 'art. 214', 'art. 216', 'art. 217', 'art. 220', 'art. 228', 'art. 230', 'art. 231', 'art. 232', 'art. 266'];
+    const extra = [...(d.reason === 'LOSSES' ? ['art. 371'] : []), ...(d.hasAuditor ? ['art. 225'] : [])];
+    return { organ: single ? 'ASSOCIE_UNIQUE' : 'ASSOCIES', majorities: single ? [] : ['statutes', 'liquidator'], refs: ['art. 200', 'art. 201', 'art. 202', ...liq, ...extra, 'art. 384', single ? 'art. 357 (renvoi aux art. 558 à 561)' : 'art. 358'] };
   }
   if (type === 'ACTIVITE') return { organ: single ? 'ASSOCIE_UNIQUE' : 'ASSOCIES', majorities: single ? [] : ['statutes'], refs: ['art. 19', 'art. 20', 'art. 21', 'art. 22', single ? 'art. 357 (renvoi aux art. 558 à 561)' : 'art. 358'] };
   if (type === 'NOM') return { organ: single ? 'ASSOCIE_UNIQUE' : 'ASSOCIES', majorities: single ? [] : ['statutes'], refs: ['art. 14', 'art. 16', 'art. 17', 'art. 18', single ? 'art. 357 (renvoi aux art. 558 à 561)' : 'art. 358'] };
