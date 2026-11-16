@@ -37,11 +37,13 @@ export function TrackingStrip() {
 export function TrustProofs() {
   return <div className="home-proofs">
     <a className="home-proof" href="/mentions-legales"><BadgeCheck size={20} /><span><strong>{COMPANY.name}</strong><small>{L('Société inscrite au RCCM')} {COMPANY.rccm} · {L('Éditeur de Sankofa One')}</small></span></a>
-    <a className="home-proof" href="/confidentialite"><ShieldCheck size={20} /><span><strong>{L('Tes données protégées')}</strong><small>{L('Politique de confidentialité publiée, coffre chiffré, accès contrôlés.')}</small></span></a>
+    <a className="home-proof" href="/confidentialite"><ShieldCheck size={20} /><span><strong>{L('Tes données protégées')}</strong><small>{L('Politique de confidentialité publiée, accès contrôlés.')}</small></span></a>
   </div>;
 }
 
 const TIER_ORDER: ServiceTier[] = ['EXECUTION', 'ACCOMPAGNEMENT', 'INFORMATION'];
+/** Mêmes libellés que serviceLevel.ts. */
+const TIER_LABEL: Record<ServiceTier, string> = { EXECUTION: 'Exécution', ACCOMPAGNEMENT: 'Accompagnement', INFORMATION: 'Information' };
 const TIER_TEXT: Record<ServiceTier, string> = { EXECUTION: 'Sankofa prépare et dépose ton dossier', ACCOMPAGNEMENT: 'Sankofa prépare ton dossier avec la liste officielle du pays', INFORMATION: 'Sankofa t’informe sur les démarches' };
 /** Nombre de pays par niveau de service (règles de serviceLevel.ts), pays affiché mis en avant. */
 export function serviceTierCounts(): Record<ServiceTier, number> {
@@ -55,12 +57,10 @@ export function CountryAvailability({ country, countryName, onCountries }: { cou
   return <section className="v31-block" aria-labelledby="home-availability">
     <h2 id="home-availability" className="v31-block-title"><span className="v31-block-icon"><MapPinned size={18} /></span>{L('Disponible dans')} {COUNTRIES.length} {L('pays africains')}</h2>
     <p className="home-mine">{countryName} : <b>{L(mine.label)}</b> · {L(TIER_TEXT[mine.tier])}</p>
-    <ul className="home-tiers">{TIER_ORDER.map(t => <li key={t} className={t === mine.tier ? 'on' : ''}><b>{counts[t]}</b><span>{L(serviceLevel(TIER_EXAMPLE[t] ?? country).label)}</span><small>{L(TIER_TEXT[t])}</small></li>)}</ul>
+    <ul className="home-tiers">{TIER_ORDER.map(t => <li key={t} className={t === mine.tier ? 'on' : ''}><b>{counts[t]}</b><span>{L(TIER_LABEL[t])}</span><small>{L(TIER_TEXT[t])}</small></li>)}</ul>
     <button type="button" className="c5-btn secondary small" onClick={onCountries}>{L('Choisir un autre pays')} →</button>
   </section>;
 }
-// One country of each tier, so the tier label is read from the same rules (never written twice).
-const TIER_EXAMPLE: Partial<Record<ServiceTier, string>> = Object.fromEntries(TIER_ORDER.map(t => [t, COUNTRIES.find(c => serviceLevel(c.code).tier === t)?.code])) as Partial<Record<ServiceTier, string>>;
 
 export function PartnersBand() {
   return <section className="home-partners" aria-labelledby="home-partners">
