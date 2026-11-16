@@ -15,6 +15,7 @@ export async function sendCampaignAttribution(): Promise<void> {
     updateIntake({ campaignSent: true });
   } catch (e) {
     // Réponse du serveur (refus, accès limité) : c'est définitif. Coupure réseau : on réessaiera.
-    if (e && typeof e === 'object' && 'status' in e && typeof (e as { status: unknown }).status === 'number' && (e as { status: number }).status > 0) updateIntake({ campaignSent: true });
+    const status = e && typeof e === 'object' && 'status' in e ? Number((e as { status: unknown }).status) : 0;
+    if (status >= 400 && status < 500 && ![401, 408, 428, 429].includes(status)) updateIntake({ campaignSent: true });
   } finally { sending = false; }
 }
