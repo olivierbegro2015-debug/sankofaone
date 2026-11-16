@@ -162,23 +162,24 @@ export function subscriptionStatus(rows: readonly PayRow[], now = Date.now(), op
   const finalEnd = (from: number) => { let e = from, moved = true; while (moved) { moved = false; for (const x of periods) if (x.start <= e && x.end > e) { e = x.end; moved = true; } } return e; };
   const base = { pauseDaysLeft, stopped, finalExpiresAt: current ? wall(finalEnd(current.end)) : null };
   if (!current) return { plan: null, startedAt: null, expiresAt: null, daysLeft: 0, state: 'NONE', graceEndsAt: null, pausedUntil: null, pausedPlan: null, nextPlan: null, upgrade: null, ...base };
-  const same = periods.filter(x => x.product === current.product).sort((a, b) => a.start - b.start);
-  let end = current.end;
+  const cur = current;
+  const same = periods.filter(x => x.product === cur.product).sort((a, b) => a.start - b.start);
+  let end = cur.end;
   for (const x of same) if (x.start === end) end = x.end;
-  let start = current.start;
+  let start = cur.start;
   for (const x of [...same].reverse()) if (x.end === start) start = x.start;
-  const next = periods.filter(x => x.product !== current.product && x.start >= end).sort((a, b) => a.start - b.start)[0];
+  const next = periods.filter(x => x.product !== cur.product && x.start >= end).sort((a, b) => a.start - b.start)[0];
   let nextEnd = next?.end ?? 0;
   if (next) for (const x of periods.filter(y => y.product === next.product).sort((a, b) => a.start - b.start)) if (x.start === nextEnd) nextEnd = x.end;
   const daysLeft = state === 'GRACE' ? 0 : Math.ceil((end - an) / DAY_MS);
-  const plan = pausedNow ? null : current.product;
-  const upgradeDays = current.product === 'TPE' && state === 'ACTIVE' && !pausedNow && o.planChange ? Math.ceil((current.end - an) / DAY_MS) : 0;
+  const plan = pausedNow ? null : cur.product;
+  const upgradeDays = cur.product === 'TPE' && state === 'ACTIVE' && !pausedNow && o.planChange ? Math.ceil((cur.end - an) / DAY_MS) : 0;
   return {
     plan, startedAt: wall(start), expiresAt: wall(end), daysLeft,
     state: pausedNow ? 'PAUSED' : state,
     graceEndsAt: state === 'GRACE' ? wall(end + grace) : null,
     pausedUntil: pausedNow ? new Date(pausedNow.end).toISOString() : null,
-    pausedPlan: pausedNow ? current.product : null,
+    pausedPlan: pausedNow ? cur.product : null,
     nextPlan: next ? { plan: next.product, startsAt: wall(next.start), expiresAt: wall(nextEnd) } : null,
     upgrade: upgradeDays > 0 ? { amount: upgradeAmount(upgradeDays), daysLeft: upgradeDays } : null,
     ...base,
