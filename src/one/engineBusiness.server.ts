@@ -310,10 +310,9 @@ export async function businessRoutes(ctx: EngineContext, method: string, parts: 
       owner(business);
       const { data: staffBook } = await db.rpc('has_role', { _user_id: actor.id, _role: 'admin' });
       if (!staffBook) { // équipe Legalis Africa : accès sans abonnement
-        const { activePlan, canBookExpert } = await import('./payments');
-        const pays = await q(db.from('payments').select('product,status,created_at,paid_at').in('product', ['TPE', 'PME']).eq('status', 'PAID').eq('business_id', bid)) as { product: string; status: string; created_at: string; paid_at?: string | null }[];
-        const { switchOn } = await import('./switches.server');
-        if (!canBookExpert(activePlan(pays, Date.now(), await switchOn(db, 'subscription_stacking')))) fail(402, 'SUBSCRIPTION_REQUIRED', 'Abonne-toi (TPE 5 000 FCFA ou PME 15 000 FCFA) pour demander un rendez-vous avec un expert.');
+        const { canBookExpert } = await import('./payments');
+        const { status: sub } = await (await import('./subscription.server')).loadSubscription(db, bid);
+        if (!canBookExpert(sub.plan)) fail(402, 'SUBSCRIPTION_REQUIRED', 'Abonne-toi (TPE 5 000 FCFA ou PME 15 000 FCFA) pour demander un rendez-vous avec un expert.');
       }
       const o = object(body);
       const req = { profession: String(o.profession ?? ''), topic: String(o.topic ?? ''), mode: String(o.mode ?? ''), slots: Array.isArray(o.slots) ? (o.slots as unknown[]).map(String) : [] };

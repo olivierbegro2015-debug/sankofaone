@@ -21,15 +21,16 @@ export async function recordRoutes(ctx: EngineContext, method: string, parts: st
   const bid = business.id;
   const [, , a, b2, c] = parts;
   const requirePlan = async (key: string) => {
-    const { KIND_MODULE, activePlan, moduleAllowed, companyFormed } = await import('./payments');
+    const { KIND_MODULE, moduleAllowed, companyFormed } = await import('./payments');
     const module = KIND_MODULE[key]; if (!module) return;
     const { data: staff } = await db.rpc('has_role', { _user_id: actor.id, _role: 'admin' }); if (staff) return; // équipe Legalis Africa : accès sans abonnement
     const forms = await q(db.from('records').select('kind,status').eq('business_id', bid).eq('kind', 'formalizations')) as { kind: string; status: string }[];
     if (!companyFormed(forms)) fail(403, 'COMPANY_NOT_FORMED', 'Termine d’abord la création de ton entreprise (immatriculation réalisée) avant d’utiliser ce module.');
     // V5.4 : l'abonnement payé pour une entreprise n'ouvre que cette entreprise (REC-020).
-    const pays = await q(db.from('payments').select('product,status,created_at,paid_at').in('product', ['TPE', 'PME']).eq('status', 'PAID').eq('business_id', bid)) as PayRow[];
-    const { switchOn } = await import('./switches.server');
-    if (!moduleAllowed(activePlan(pays, Date.now(), await switchOn(db, 'subscription_stacking')), module)) fail(402, 'SUBSCRIPTION_REQUIRED', module === 'manage' ? 'Abonne-toi (TPE 5 000 FCFA ou PME 15 000 FCFA) pour utiliser Gérer.' : 'Ce module est inclus dans l’abonnement PME à 15 000 FCFA.');
+    // Lot E : grâce de 3 jours incluse ; pendant une pause, les droits sont suspendus.
+    const { status: sub } = await (await import('./subscription.server')).loadSubscription(db, bid);
+    if (sub.state === 'PAUSED') fail(402, 'SUBSCRIPTION_PAUSED', 'Ton abonnement est en pause. Reprends-le dans « Mon abonnement » pour utiliser ce module.');
+    if (!moduleAllowed(sub.plan, module)) fail(402, 'SUBSCRIPTION_REQUIRED', module === 'manage' ? 'Abonne-toi (TPE 5 000 FCFA ou PME 15 000 FCFA) pour utiliser Gérer.' : 'Ce module est inclus dans l’abonnement PME à 15 000 FCFA.');
   };
   if (a === 'travel') {
     const T = await import('./travel');
@@ -186,15 +187,37 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
   if (a === 'subscription' && !b2 && method === 'GET') {
     // Source de vérité de l'abonnement de CETTE entreprise (jamais d'une autre entreprise du même utilisateur).
     // Lot A : périodes enchaînées (renouvellement anticipé sans perte de jours), historique et paiement en cours.
-    const { subscriptionStatus } = await import('./payments');
+    // Lot E : grâce, pause, arrêt, formule suivante et supplément TPE → PME calculés ici.
+    const { rows, status } = await (await import('./subscription.server')).loadSubscription(db, bid);
     const { switchOn } = await import('./switches.server');
-    const rows = await q(db.from('payments').select('product,status,amount,created_at,paid_at').in('product', ['TPE', 'PME']).eq('business_id', bid).order('created_at', { ascending: false }).limit(48)) as (PayRow & { amount: number })[];
-    const status = subscriptionStatus(rows, Date.now(), await switchOn(db, 'subscription_stacking'));
+    const pauseOn = await switchOn(db, 'subscription_pause');
     const { data: staff } = await db.rpc('has_role', { _user_id: actor.id, _role: 'admin' });
     const pending = rows.find(r => r.status === 'PENDING' && Date.now() - new Date(r.created_at).getTime() < 7 * 864e5);
-    return { ...status, businessName: business.name, staffAccess: Boolean(staff),
+    return { ...status, businessName: business.name, staffAccess: Boolean(staff), canPause: pauseOn && status.state === 'ACTIVE' && status.pauseDaysLeft > 0, isOwner: business.role === 'OWNER',
       pending: pending ? { product: pending.product, amount: pending.amount, createdAt: pending.created_at } : null,
       history: rows.slice(0, 24).map(r => ({ product: r.product, status: r.status, amount: r.amount, createdAt: r.created_at, paidAt: r.paid_at ?? null })) };
+  }
+  if (a === 'subscription' && b2 && !c && method === 'POST' && ['pause', 'resume', 'stop', 'restart'].includes(b2)) {
+    // Lot E : pause (30 jours au plus par an), reprise, arrêt et reprise des renouvellements — dirigeant seulement, journal append-only.
+    owner(business);
+    const { loadSubscription } = await import('./subscription.server');
+    const { status } = await loadSubscription(db, bid);
+    const kind = b2.toUpperCase() as 'PAUSE' | 'RESUME' | 'STOP' | 'RESTART';
+    let days: number | null = null;
+    if (kind === 'PAUSE') {
+      const { switchOn } = await import('./switches.server');
+      if (!await switchOn(db, 'subscription_pause')) fail(403, 'FEATURE_OFF', 'La pause n’est pas disponible pour le moment.');
+      if (status.state !== 'ACTIVE') fail(409, 'NOT_ACTIVE', 'Tu peux mettre en pause seulement un abonnement en cours.');
+      const n = Number(object(body).days);
+      if (!Number.isInteger(n) || n < 1 || n > status.pauseDaysLeft) fail(400, 'INVALID_INPUT', `Choisis entre 1 et ${status.pauseDaysLeft} jour(s) de pause.`);
+      days = n;
+    }
+    if (kind === 'RESUME' && status.state !== 'PAUSED') fail(409, 'NOT_PAUSED', 'Ton abonnement n’est pas en pause.');
+    if (kind === 'STOP' && status.stopped) fail(409, 'ALREADY_STOPPED', 'Le renouvellement est déjà arrêté.');
+    if (kind === 'RESTART' && !status.stopped) fail(409, 'NOT_STOPPED', 'Le renouvellement n’est pas arrêté.');
+    await q(db.from('subscription_events').insert({ business_id: bid, kind, days, actor_id: actor.id }));
+    await audit(bid, `SUBSCRIPTION_${kind}`, bid);
+    return (await loadSubscription(db, bid)).status;
   }
   if (a === 'sync' && b2 === 'commit' && !c && method === 'POST') {
     // V5.4 offline-first : commande allowlistée, idempotente (operationId unique côté serveur) et conditionnée à la révision.

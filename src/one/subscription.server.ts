@@ -7,7 +7,7 @@ type Db = { from: (t: string) => any };
 
 export async function subscriptionOptions(db: Db): Promise<Omit<SubOptions, 'events'>> {
   const [stack, planChange, grace] = await Promise.all([switchOn(db, 'subscription_stacking'), switchOn(db, 'subscription_plan_change'), switchOn(db, 'subscription_grace')]);
-  return { stack, planChange, graceDays: grace ? undefined : 0 } as Omit<SubOptions, 'events'>;
+  return { stack, planChange, ...(grace ? {} : { graceDays: 0 }) };
 }
 
 export async function loadSubscription(db: Db, businessId: string, now = Date.now()) {
