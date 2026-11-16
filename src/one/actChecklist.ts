@@ -78,6 +78,16 @@ const POINTS: Partial<Record<ChangeType, CheckPoint[]>> = {
     { id: 'r-depot', text: 'Décision déposée au greffe dans le mois, sans attendre la réalisation ; avis au journal d’annonces légales, même pour des pertes.', refs: 'AUSCGIE art. 263, 264' },
     { id: 'r-pertes', text: 'Pertes : au vu des comptes approuvés, réduction au plus égale aux pertes.', refs: 'AUSCGIE art. 371, 372' },
   ],
+  DISSOLUTION: [
+    { id: 'd-decision', text: 'Dissolution anticipée décidée comme une modification des statuts (trois quarts) ; en SARLU, par l’associé unique.', refs: 'AUSCGIE art. 200 4°, 358, 384' },
+    { id: 'd-liquidation', text: 'Plusieurs associés ou associé unique personne physique : liquidation de plein droit ; mention « société en liquidation » et nom du liquidateur sur tous les documents ; personnalité morale maintenue jusqu’à la clôture.', refs: 'AUSCGIE art. 201, 204, 205' },
+    { id: 'd-liquidateur', text: 'Liquidateur nommé à la majorité en capital, associé ou non, personne morale possible ; rémunération fixée par la décision ; acceptation signée.', refs: 'AUSCGIE art. 206, 207, 210' },
+    { id: 'd-pouvoirs', text: 'Pouvoirs du liquidateur, interdictions de cession, rapport dans les 6 mois, comptes annuels, clôture dans les 3 ans.', refs: 'AUSCGIE art. 213, 214, 216, 228, 230, 231, 232' },
+    { id: 'd-transmission', text: 'Associé unique société : transmission universelle du patrimoine sans liquidation, 30 jours d’opposition des créanciers, disparition seulement à l’issue.', refs: 'AUSCGIE art. 201' },
+    { id: 'd-publicite', text: 'Avis au journal d’annonces légales dans le mois avec les 10 mentions de l’art. 266, dépôt de la décision au RCCM, inscription modificative.', refs: 'AUSCGIE art. 201, 202, 266 ; AUDCG art. 52' },
+    { id: 'd-cac', text: 'Commissaire aux comptes : ses fonctions continuent pendant la liquidation.', refs: 'AUSCGIE art. 225' },
+    { id: 'd-cloture', text: 'La clôture (comptes définitifs, quitus, radiation dans le mois) n’est pas produite par ce modèle et n’est jamais annoncée comme faite.', refs: 'AUSCGIE art. 217 à 220' },
+  ],
 };
 
 function opinionsFor(country: string, type: ChangeType): Opinion[] {
@@ -118,12 +128,18 @@ function opinionsFor(country: string, type: ChangeType): Opinion[] {
       { id: 'o-jal', question: `Quels journaux d’annonces légales sont habilités ${inC}, et le greffe délivre-t-il un certificat de non-opposition ?`, why: 'Le modèle demande une preuve d’absence d’opposition.' },
       { id: 'o-remboursement', question: 'Argent rendu aux associés : un impôt ou une retenue est-il dû sur ce remboursement ?', why: 'Le modèle ne prévoit aucune retenue.' },
     ],
+    DISSOLUTION: [
+      { id: 'o-gerant', question: 'Le modèle met fin aux fonctions du gérant dès la nomination du liquidateur ; l’AUSCGIE ne le dit expressément que pour la liquidation ordonnée en justice (art. 224). Faut-il garder cette phrase ?', why: 'Le gérant remet alors tout au liquidateur.' },
+      { id: 'o-cessation', question: `Déclarations de cessation d’activité ${inC} (impôts, caisse sociale, autres) : lesquelles, dans quel délai, à signaler au client ?`, why: 'Le modèle ne traite que le droit des sociétés.' },
+      { id: 'o-simultane', question: 'Le greffe accepte-t-il une dissolution et une clôture de liquidation le même jour quand il n’y a ni dette ni bien, et sur quelles pièces ?', why: 'Aujourd’hui la clôture suit dans un second temps.' },
+    ],
   };
-  return [...(specific[type] ?? []), ...common];
+  // Fermeture : aucun statut n'est modifié, la question sur la forme des statuts modifiés ne se pose pas.
+  return [...(specific[type] ?? []), ...(type === 'DISSOLUTION' ? common.filter(o => o.id !== 'o-forme') : common)];
 }
 
 export function checklistFor(country: string, type: ChangeType): Checklist {
-  return { version: CHECKLIST_VERSION, points: [...(POINTS[type] ?? []), ...COMMON], opinions: opinionsFor(country, type) };
+  return { version: CHECKLIST_VERSION, points: [...(POINTS[type] ?? []), ...(type === 'DISSOLUTION' ? COMMON.filter(p => p.id !== 'c-forme') : COMMON)], opinions: opinionsFor(country, type) };
 }
 
 export const OPINION_MAX = 400;

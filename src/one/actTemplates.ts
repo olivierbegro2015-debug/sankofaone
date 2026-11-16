@@ -50,6 +50,12 @@ const VARIANTS: Partial<Record<ChangeType, Variant[]>> = {
     { label: 'SARL · argent rendu, parts rachetées et annulées, commissaire aux comptes', legalForm: 'SARL', input: { cause: 'REFUND', method: 'PARTS', rccm: RCCM, currentCapital: '5000000', currentParts: '500', amount: '1000000', hasAuditor: true, effectiveDate: '2026-12-01' } },
     { label: 'SARLU · argent rendu, valeur des parts baissée', legalForm: 'SARLU', input: { cause: 'REFUND', method: 'NOMINAL', rccm: RCCM, currentCapital: '3000000', currentParts: '100', amount: '1000000', hasAuditor: false, effectiveDate: '2026-12-01' } },
   ],
+  DISSOLUTION: [
+    { label: 'SARL · liquidation, liquidateur associé sans rémunération', legalForm: 'SARL', input: { reason: 'STOPPED', rccm: RCCM, liquidatorName: 'Associé liquidateur', liquidatorAddress: 'Adresse du liquidateur', liquidatorIsAssociate: true, liquidatorPaid: false, correspondence: 'Adresse du siège de la liquidation', hasAuditor: false, effectiveDate: '2026-12-01' } },
+    { label: 'SARL · pertes, liquidateur extérieur rémunéré, commissaire aux comptes', legalForm: 'SARL', input: { reason: 'LOSSES', rccm: RCCM, liquidatorName: 'Liquidateur extérieur', liquidatorAddress: 'Adresse du liquidateur', liquidatorIsAssociate: false, liquidatorPaid: true, liquidatorFee: '500000', correspondence: 'Adresse du siège de la liquidation', hasAuditor: true, effectiveDate: '2026-12-01' } },
+    { label: 'SARLU · associé unique personne : liquidation', legalForm: 'SARLU', input: { reason: 'DONE', soleOwner: 'PERSON', rccm: RCCM, liquidatorName: 'Associé unique', liquidatorAddress: 'Adresse du liquidateur', liquidatorIsAssociate: true, liquidatorPaid: false, correspondence: 'Adresse du siège de la liquidation', hasAuditor: false, effectiveDate: '2026-12-01' } },
+    { label: 'SARLU · associé unique société : transmission du patrimoine sans liquidation', legalForm: 'SARLU', input: { reason: 'STOPPED', soleOwner: 'COMPANY', rccm: RCCM, ownerName: 'SOCIÉTÉ MÈRE EXEMPLE', hasAuditor: false, effectiveDate: '2026-12-01' } },
+  ],
   NOM: [
     { label: 'SARL · nouveau nom avec sigle, nom déjà vérifié', legalForm: 'SARL', input: { rccm: RCCM, currentName: 'SOCIÉTÉ EXEMPLE', newName: 'NOUVEAU NOM EXEMPLE', acronym: 'NNE', nameChecked: 'YES', effectiveDate: '2026-12-01' } },
     { label: 'SARLU · nouveau nom sans sigle, nom à vérifier', legalForm: 'SARLU', input: { rccm: RCCM, currentName: 'SOCIÉTÉ EXEMPLE', newName: 'NOUVEAU NOM EXEMPLE', nameChecked: 'NO', effectiveDate: '2026-12-01' } },
@@ -61,7 +67,7 @@ export type TemplateVariant = { label: string; acts: ActDoc[] };
 export function templateVariants(country: string, type: ChangeType): TemplateVariant[] {
   if (!autoActsCountry(country)) return [];
   return (VARIANTS[type] ?? []).map(v => {
-    const parsed = answersFor(type, type === 'GERANT' ? { ...v.input, nationality: country } : v.input, DAY);
+    const parsed = answersFor(type, type === 'GERANT' ? { ...v.input, nationality: country } : v.input, DAY, v.legalForm);
     if ('error' in parsed) throw new Error(`template sample ${type}/${v.label}: ${parsed.error}`);
     return { label: v.label, acts: actsFor(type, parsed.value as ChangeAnswers, { name: 'SOCIÉTÉ EXEMPLE', legalForm: v.legalForm, country, city: CITY }) };
   });

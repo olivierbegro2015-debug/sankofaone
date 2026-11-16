@@ -176,7 +176,7 @@ export async function ownerChangeRoutes(ctx: EngineContext, business: Business, 
     const a = object(o.answers ?? {});
     const d = diagnose(type, business, { sameCountry: a.sameCountry });
     if (!d.ok) fail(409, 'NOT_SUPPORTED', d.reason);
-    const parsed = answersFor(type as ChangeType, a, today());
+    const parsed = answersFor(type as ChangeType, a, today(), business.legalForm);
     if ('error' in parsed) fail(400, 'INVALID_INPUT', parsed.error);
     if (o.consent !== true) fail(400, 'CONSENT_REQUIRED', mandatary ? 'Coche la case pour confirmer ton mandat et nous confier la préparation.' : 'Coche la case pour confirmer que tu es le gérant et que tu nous confies la préparation.');
     const clientRequestId = uuid(o.clientRequestId, 'Référence de demande');
