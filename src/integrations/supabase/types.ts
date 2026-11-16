@@ -1152,6 +1152,220 @@ export type Database = {
         }
         Relationships: []
       }
+      corporate_change_requests: {
+        Row: {
+          answers: Json
+          applied_at: string | null
+          authenticity_note: string | null
+          business_id: string
+          change_type: string
+          client_request_id: string
+          closed_at: string | null
+          closed_by: string | null
+          closed_reason: string | null
+          country: string
+          created_at: string
+          created_by: string
+          decision_document_id: string | null
+          filed_at: string | null
+          filed_by: string | null
+          filing_reference: string | null
+          id: string
+          legal_form: string
+          payment_transaction: string | null
+          proof_checked_at: string | null
+          proof_checked_by: string | null
+          proof_document_id: string | null
+          registry_fee: number | null
+          registry_fee_document_id: string | null
+          registry_fee_recorded_at: string | null
+          registry_fee_recorded_by: string | null
+          registry_fee_reference: string | null
+          revision: number
+          rule_checksum: string | null
+          rule_key: string | null
+          rule_reference_date: string | null
+          rule_version: number | null
+          rule_version_id: string | null
+          sankofa_fee: number
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          answers?: Json
+          applied_at?: string | null
+          authenticity_note?: string | null
+          business_id: string
+          change_type: string
+          client_request_id: string
+          closed_at?: string | null
+          closed_by?: string | null
+          closed_reason?: string | null
+          country: string
+          created_at?: string
+          created_by: string
+          decision_document_id?: string | null
+          filed_at?: string | null
+          filed_by?: string | null
+          filing_reference?: string | null
+          id?: string
+          legal_form: string
+          payment_transaction?: string | null
+          proof_checked_at?: string | null
+          proof_checked_by?: string | null
+          proof_document_id?: string | null
+          registry_fee?: number | null
+          registry_fee_document_id?: string | null
+          registry_fee_recorded_at?: string | null
+          registry_fee_recorded_by?: string | null
+          registry_fee_reference?: string | null
+          revision?: number
+          rule_checksum?: string | null
+          rule_key?: string | null
+          rule_reference_date?: string | null
+          rule_version?: number | null
+          rule_version_id?: string | null
+          sankofa_fee: number
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          answers?: Json
+          applied_at?: string | null
+          authenticity_note?: string | null
+          business_id?: string
+          change_type?: string
+          client_request_id?: string
+          closed_at?: string | null
+          closed_by?: string | null
+          closed_reason?: string | null
+          country?: string
+          created_at?: string
+          created_by?: string
+          decision_document_id?: string | null
+          filed_at?: string | null
+          filed_by?: string | null
+          filing_reference?: string | null
+          id?: string
+          legal_form?: string
+          payment_transaction?: string | null
+          proof_checked_at?: string | null
+          proof_checked_by?: string | null
+          proof_document_id?: string | null
+          registry_fee?: number | null
+          registry_fee_document_id?: string | null
+          registry_fee_recorded_at?: string | null
+          registry_fee_recorded_by?: string | null
+          registry_fee_reference?: string | null
+          revision?: number
+          rule_checksum?: string | null
+          rule_key?: string | null
+          rule_reference_date?: string | null
+          rule_version?: number | null
+          rule_version_id?: string | null
+          sankofa_fee?: number
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "corporate_change_requests_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "corporate_change_requests_decision_document_id_fkey"
+            columns: ["decision_document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "corporate_change_requests_proof_document_id_fkey"
+            columns: ["proof_document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "corporate_change_requests_registry_fee_document_id_fkey"
+            columns: ["registry_fee_document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "corporate_change_requests_rule_version_id_fkey"
+            columns: ["rule_version_id"]
+            isOneToOne: false
+            referencedRelation: "regulatory_rule_versions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      corporate_events: {
+        Row: {
+          after_value: string
+          applied_by: string
+          before_value: string | null
+          business_id: string
+          change_id: string
+          created_at: string
+          effective_date: string
+          field: string
+          id: string
+          proof_document_id: string
+        }
+        Insert: {
+          after_value: string
+          applied_by: string
+          before_value?: string | null
+          business_id: string
+          change_id: string
+          created_at?: string
+          effective_date: string
+          field: string
+          id?: string
+          proof_document_id: string
+        }
+        Update: {
+          after_value?: string
+          applied_by?: string
+          before_value?: string | null
+          business_id?: string
+          change_id?: string
+          created_at?: string
+          effective_date?: string
+          field?: string
+          id?: string
+          proof_document_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "corporate_events_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "corporate_events_change_id_fkey"
+            columns: ["change_id"]
+            isOneToOne: false
+            referencedRelation: "corporate_change_requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "corporate_events_proof_document_id_fkey"
+            columns: ["proof_document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       desk_agent_events: {
         Row: {
           action: string
@@ -6340,6 +6554,17 @@ export type Database = {
           status: string
         }[]
       }
+      apply_corporate_change: {
+        Args: {
+          p_actor: string
+          p_change: string
+          p_city: string
+          p_events: Json
+          p_note: string
+          p_proof: string
+        }
+        Returns: Json
+      }
       apply_user_consent: {
         Args: {
           _email: string
@@ -6464,6 +6689,10 @@ export type Database = {
           p_transaction: string
           p_user: string
         }
+        Returns: Json
+      }
+      prepare_corporate_change_payment: {
+        Args: { p_change: string; p_transaction: string; p_user: string }
         Returns: Json
       }
       prepare_sankofa_payment:
