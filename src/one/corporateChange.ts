@@ -717,6 +717,12 @@ export function stageAllows(stage: LifeStage, type: string): Diagnostic {
   if (stage === 'ACTIVE' && type === 'CLOTURE') return { ok: false, reason: 'Commence par « Fermer l’entreprise » : la fin de la fermeture vient après.' };
   return { ok: true };
 }
+/** Paiements Sankofa selon l'étape de vie : null = autorisé, sinon le motif du refus. */
+export function paymentAllowedAt(stage: LifeStage, product: string): string | null {
+  if (stage === 'CLOSED') return 'Ton entreprise est fermée et radiée du registre : aucun paiement n’est possible pour elle.';
+  if (stage === 'DISSOLVED' && product === 'FORMALISATION') return 'Ton entreprise est en fermeture : les frais de création ne s’appliquent plus.';
+  return null;
+}
 /** Faits de la dernière fermeture inscrite (lus côté serveur dans la demande appliquée). */
 export function dissolutionFacts(rows: readonly ChangeRow[]): DissolutionFacts | null {
   const r = rows.filter(x => x.type === 'DISSOLUTION' && x.status === 'APPLIED').sort((a, b) => String(b.appliedAt ?? '').localeCompare(String(a.appliedAt ?? '')))[0];
