@@ -1,6 +1,6 @@
 // Lot C1 (F15) : modifications d'entreprise. Règles pures partagées (navigateur + serveur).
 // Types ouverts : transfert de siège (à l'intérieur du pays), changement de gérant, augmentation de capital, vente de parts
-// changement de nom, changement d'activité et réduction de capital, pour les SARL / SARLU de Côte d'Ivoire.
+// changement de nom, changement d'activité, réduction de capital et fermeture (dissolution anticipée), pour les SARL / SARLU de Côte d'Ivoire.
 // Les actes en projet sont produits automatiquement (corporateActs.ts) une fois les honoraires payés.
 // Prix : honoraires Sankofa (liste serveur PAYABLE.MODIFICATION) + frais du tribunal de commerce repris
 // de l'ordre de recette officiel, jamais estimés ni inventés. Aucun statut officiel n'est simulé :
@@ -16,10 +16,10 @@ export const CHANGE_LABEL: Record<ChangeType, string> = {
   NOM: 'Changer le nom', ACTIVITE: 'Changer d’activité', REDUCTION: 'Réduire le capital', DISSOLUTION: 'Fermer l’entreprise',
 };
 /** Types ouverts aujourd'hui (les autres suivent, un par un, dans l'ordre du plan). */
-export const OPEN_TYPES: readonly ChangeType[] = ['SIEGE', 'GERANT', 'CAPITAL', 'CESSION', 'NOM', 'ACTIVITE', 'REDUCTION'];
+export const OPEN_TYPES: readonly ChangeType[] = ['SIEGE', 'GERANT', 'CAPITAL', 'CESSION', 'NOM', 'ACTIVITE', 'REDUCTION', 'DISSOLUTION'];
 export const SEAT_FORMS = ['SARL', 'SARLU'] as const;
 /** Clé de la règle versionnée (Lot B) qui fixe l'organe, le quorum et la majorité ; aucun seuil n'est écrit ici. */
-export const RULE_KEY: Partial<Record<ChangeType, string>> = { SIEGE: 'ci.sarl.transfert_siege', GERANT: 'ci.sarl.changement_gerant', CAPITAL: 'ci.sarl.augmentation_capital', CESSION: 'ci.sarl.cession_parts', NOM: 'ci.sarl.changement_denomination', ACTIVITE: 'ci.sarl.changement_objet', REDUCTION: 'ci.sarl.reduction_capital' };
+export const RULE_KEY: Partial<Record<ChangeType, string>> = { SIEGE: 'ci.sarl.transfert_siege', GERANT: 'ci.sarl.changement_gerant', CAPITAL: 'ci.sarl.augmentation_capital', CESSION: 'ci.sarl.cession_parts', NOM: 'ci.sarl.changement_denomination', ACTIVITE: 'ci.sarl.changement_objet', REDUCTION: 'ci.sarl.reduction_capital', DISSOLUTION: 'ci.sarl.dissolution_anticipee' };
 
 export const MODIFICATION_FEE = PAYABLE.MODIFICATION.amount;
 export const VAT_RATE_FEES = 0;
@@ -114,6 +114,7 @@ export function nextStep(c: { status: ChangeStatus; paid: boolean; registryFee: 
       : c.type === 'CAPITAL' || c.type === 'REDUCTION' ? 'C’est fait : le nouveau capital est inscrit dans l’historique de ton entreprise.'
       : c.type === 'CESSION' ? 'C’est fait : la vente des parts est inscrite dans l’historique de ton entreprise.'
       : c.type === 'ACTIVITE' ? 'C’est fait : ta fiche porte la nouvelle activité.'
+      : c.type === 'DISSOLUTION' ? 'C’est fait : la fermeture est inscrite dans l’historique de ton entreprise. Il reste la fin des opérations et la radiation du RCCM : l’équipe t’accompagne.'
       : c.type === 'NOM' ? 'C’est fait : ta fiche porte le nouveau nom. Mets-le sur tes factures, ton papier et ton enseigne.' : 'C’est fait : ta fiche porte la nouvelle adresse.';
     case 'CANCELLED': return 'Demande annulée.';
     case 'REJECTED': return 'Demande refusée par l’équipe.';
@@ -547,9 +548,91 @@ export function reductionEvents(a: ReductionAnswers) {
   return [{ field: 'capital', before: fcfa(a.currentCapital), after: fcfa(a.currentCapital - a.amount), effectiveDate: a.effectiveDate }];
 }
 
+// ---------- Fermeture de l'entreprise : dissolution anticipée (SARL / SARLU) ----------
+// AUSCGIE révisé : décision des associés aux conditions prévues pour modifier les statuts (art. 200 4°, 358 ; SARL : art. 384) ;
+// effet à l'égard des tiers après l'avis au journal d'annonces légales, dépôt au RCCM et inscription modificative (art. 201, 202).
+// Société à plusieurs associés ou associé unique personne physique : liquidation de plein droit (art. 201) ; liquidateur nommé à
+// la majorité en capital (art. 206), associé ou tiers, personne morale possible (art. 207), rémunération fixée par la décision
+// (art. 210), nomination publiée dans le mois (art. 266). Associé unique personne morale : transmission universelle du patrimoine
+// sans liquidation, après 30 jours d'opposition des créanciers (art. 201). La clôture (comptes définitifs, quitus, radiation,
+// art. 216 à 220) se fait dans les 3 ans : elle n'est pas dans ce modèle.
+export const DISSOLUTION_REASONS = { STOPPED: 'L’activité s’arrête', LOSSES: 'Les pertes sont trop fortes', DONE: 'Le projet est terminé' } as const;
+export type DissolutionReason = keyof typeof DISSOLUTION_REASONS;
+export const SOLE_OWNER_KIND = { PERSON: 'Une personne', COMPANY: 'Une société' } as const;
+export type SoleOwnerKind = keyof typeof SOLE_OWNER_KIND;
+export type Liquidator = { name: string; address: string; isAssociate: boolean; fee: number | null };
+export type DissolutionAnswers = {
+  rccm: string; reason: DissolutionReason; soleOwner: SoleOwnerKind | null; ownerName: string | null;
+  liquidator: Liquidator | null; correspondence: string | null; hasAuditor: boolean; effectiveDate: string;
+};
+/** Associé unique personne morale : transmission universelle du patrimoine, sans liquidation (AUSCGIE art. 201). */
+export const isTransfer = (a: Pick<DissolutionAnswers, 'soleOwner'>) => a.soleOwner === 'COMPANY';
+/** Étape des dernières questions (date, commissaire aux comptes) : une étape de moins sans liquidateur. */
+export const dissolutionLastStep = (soleOwner: unknown) => soleOwner === 'COMPANY' ? 2 : 3;
+export function dissolutionAnswers(input: Record<string, unknown>, today: string, legalForm: string): { error: string; step: number } | { value: DissolutionAnswers } {
+  const reason = String(input['reason'] ?? '');
+  if (!(reason in DISSOLUTION_REASONS)) return { error: 'Dis-nous pourquoi tu fermes l’entreprise.', step: 0 };
+  let soleOwner: SoleOwnerKind | null = null;
+  if (legalForm === 'SARLU') {
+    const k = String(input['soleOwner'] ?? '');
+    if (!(k in SOLE_OWNER_KIND)) return { error: 'Dis-nous si l’associé unique est une personne ou une société.', step: 0 };
+    soleOwner = k as SoleOwnerKind;
+  }
+  const rccm = clean(input['rccm'], 40).toUpperCase();
+  if (!/^[A-Z0-9][A-Z0-9 ./-]{5,39}$/.test(rccm)) return { error: 'Numéro RCCM : écris-le comme sur ton extrait (exemple CI-ABJ-2024-B-12345).', step: 1 };
+  let ownerName: string | null = null, liquidator: Liquidator | null = null, correspondence: string | null = null;
+  const last = soleOwner === 'COMPANY' ? 2 : 3;
+  if (soleOwner === 'COMPANY') {
+    ownerName = clean(input['ownerName'], 160);
+    if (ownerName.length < 2 || ownerName.length > 160) return { error: 'Nom de la société associée unique : écris-le comme sur son extrait RCCM.', step: 1 };
+  } else {
+    const name = clean(input['liquidatorName'], 160), address = clean(input['liquidatorAddress'], 300);
+    if (name.length < 3 || name.length > 160) return { error: 'Liquidateur : écris son prénom et son nom (ou le nom de la société).', step: 2 };
+    if (address.length < 5 || address.length > 300) return { error: 'Adresse du liquidateur : écris la ville et le quartier.', step: 2 };
+    if (typeof input['liquidatorIsAssociate'] !== 'boolean') return { error: 'Dis-nous si le liquidateur est associé.', step: 2 };
+    if (typeof input['liquidatorPaid'] !== 'boolean') return { error: 'Dis-nous si le liquidateur est payé.', step: 2 };
+    let fee: number | null = null;
+    if (input['liquidatorPaid'] === true) {
+      fee = int(input['liquidatorFee']);
+      if (!Number.isSafeInteger(fee) || fee < 1 || fee > 1e10) return { error: 'Rémunération du liquidateur : écris le montant en FCFA.', step: 2 };
+    }
+    liquidator = { name, address, isAssociate: input['liquidatorIsAssociate'] as boolean, fee };
+    correspondence = clean(input['correspondence'], 300);
+    if (correspondence.length < 5 || correspondence.length > 300) return { error: 'Adresse pour le courrier pendant la fermeture : écris la ville, le quartier, la rue ou le lot.', step: last };
+  }
+  if (typeof input['hasAuditor'] !== 'boolean') return { error: 'Dis-nous si l’entreprise a un commissaire aux comptes.', step: last };
+  const effectiveDate = String(input['effectiveDate'] ?? '');
+  if (!isDate(effectiveDate)) return { error: 'Date de la décision : date invalide.', step: last };
+  const days = (Date.parse(`${effectiveDate}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000;
+  if (days < -365 || days > 365) return { error: 'Date de la décision : choisis une date dans l’année (avant ou après aujourd’hui).', step: last };
+  return { value: { rccm, reason: reason as DissolutionReason, soleOwner, ownerName, liquidator, correspondence, hasAuditor: input['hasAuditor'] as boolean, effectiveDate } };
+}
+export function dissolutionDocuments(a: DissolutionAnswers | null, legalForm: string): string[] {
+  const single = legalForm === 'SARLU';
+  if (a && isTransfer(a)) return [
+    'Décision signée de l’associé unique (dissolution sans liquidation)',
+    'Extrait RCCM de la société associée unique et pouvoir de son représentant',
+    'Avis de dissolution publié dans un journal d’annonces légales',
+    'Preuve qu’aucun créancier ne s’est opposé dans les 30 jours, ou décision du tribunal sur les oppositions',
+    'Extrait RCCM actuel',
+  ];
+  return [
+    single ? 'Décision signée de l’associé unique (dissolution et nomination du liquidateur)' : 'Décision signée des associés (procès-verbal) de dissolution et de nomination du liquidateur',
+    'Acceptation signée du liquidateur',
+    'Pièce d’identité du liquidateur (ou extrait RCCM si c’est une société)',
+    'Avis de dissolution et de nomination du liquidateur publié dans un journal d’annonces légales',
+    'Extrait RCCM actuel',
+  ];
+}
+export function dissolutionEvents(a: DissolutionAnswers) {
+  return [{ field: 'status', before: 'En activité', after: isTransfer(a) ? `Dissoute sans liquidation : patrimoine transmis à ${a.ownerName}` : `En liquidation · liquidateur : ${a.liquidator!.name}`, effectiveDate: a.effectiveDate }];
+}
+
 // ---------- Aiguillage par type ----------
-export type ChangeAnswers = SeatAnswers | ManagerAnswers | CapitalAnswers | CessionAnswers | NameAnswers | ActivityAnswers | ReductionAnswers;
-export function answersFor(type: ChangeType, input: Record<string, unknown>, today: string): { error: string; step?: number } | { value: ChangeAnswers } {
+export type ChangeAnswers = SeatAnswers | ManagerAnswers | CapitalAnswers | CessionAnswers | NameAnswers | ActivityAnswers | ReductionAnswers | DissolutionAnswers;
+/** legalForm : forme de l'entreprise (utile à la fermeture d'une SARLU, dont la suite dépend de l'associé unique). */
+export function answersFor(type: ChangeType, input: Record<string, unknown>, today: string, legalForm = 'SARL'): { error: string; step?: number } | { value: ChangeAnswers } {
+  if (type === 'DISSOLUTION') return dissolutionAnswers(input, today, legalForm);
   if (type === 'SIEGE') return seatAnswers(input, today);
   if (type === 'GERANT') return managerAnswers(input, today);
   if (type === 'CAPITAL') return capitalAnswers(input, today);
@@ -564,6 +647,7 @@ export function documentsFor(type: ChangeType, a: ChangeAnswers | null, legalFor
   if (type === 'NOM') return nameDocuments(a as NameAnswers | null);
   if (type === 'ACTIVITE') return activityDocuments(a as ActivityAnswers | null);
   if (type === 'REDUCTION') return reductionDocuments(a as ReductionAnswers | null);
+  if (type === 'DISSOLUTION') return dissolutionDocuments(a as DissolutionAnswers | null, legalForm);
   if (type === 'GERANT') return managerDocuments((a as ManagerAnswers | null) ?? { departure: null, inStatutes: 'UNKNOWN' });
   if (type === 'CAPITAL') return capitalDocuments(a as CapitalAnswers | null);
   return [...SEAT_DOCUMENTS];
@@ -574,9 +658,10 @@ export function eventsFor(type: ChangeType, a: ChangeAnswers, beforeSeat: string
   if (type === 'NOM') return nameEvents(a as NameAnswers);
   if (type === 'ACTIVITE') return activityEvents(a as ActivityAnswers);
   if (type === 'REDUCTION') return reductionEvents(a as ReductionAnswers);
+  if (type === 'DISSOLUTION') return dissolutionEvents(a as DissolutionAnswers);
   return type === 'GERANT' ? managerEvents(a as ManagerAnswers) : seatEvents(a as SeatAnswers, beforeSeat);
 }
-export const FIELD_LABEL: Record<string, string> = { seat: 'Siège', manager: 'Gérant', co_manager: 'Co-gérant ajouté', capital: 'Capital social', shares: 'Parts sociales', name: 'Nom de l’entreprise', activity: 'Activité' };
+export const FIELD_LABEL: Record<string, string> = { seat: 'Siège', manager: 'Gérant', co_manager: 'Co-gérant ajouté', capital: 'Capital social', shares: 'Parts sociales', name: 'Nom de l’entreprise', activity: 'Activité', status: 'Situation de l’entreprise' };
 /** Message envoyé au dirigeant quand l'historique est mis à jour. */
 export function appliedNotice(type: ChangeType, a: ChangeAnswers): string {
   if (type === 'NOM') return `Nouveau nom : ${fullName(a as NameAnswers)}.`;
@@ -584,11 +669,28 @@ export function appliedNotice(type: ChangeType, a: ChangeAnswers): string {
   if (type === 'CESSION') { const c = a as CessionAnswers; return `Vente de parts inscrite : ${c.partsSold} parts de ${c.sellerName} à ${c.buyerName}.`; }
   if (type === 'CAPITAL') return `Nouveau capital : ${fcfa(capitalFigures(a as CapitalAnswers).newCapital)}.`;
   if (type === 'REDUCTION') return `Nouveau capital : ${fcfa(reductionFigures(a as ReductionAnswers).newCapital)}.`;
+  if (type === 'DISSOLUTION') { const d = a as DissolutionAnswers; return isTransfer(d) ? `Fermeture inscrite : le patrimoine passe à ${d.ownerName}.` : `Fermeture inscrite : l’entreprise est « en liquidation », liquidateur ${d.liquidator!.name}.`; }
   if (type === 'GERANT') { const m = a as ManagerAnswers; return `${m.mode === 'ADD' ? 'Co-gérant ajouté' : 'Nouveau gérant'} : ${managerName(m.manager)}.`; }
   const s = a as SeatAnswers; return `Nouveau siège : ${s.newAddress}, ${s.newCity}.`;
 }
 /** Résumé lisible d'une demande. full = aussi la pièce d'identité et la naissance (équipe, relecture avant envoi). */
 export function summaryLines(type: ChangeType, a: ChangeAnswers, full = false): [string, string][] {
+  if (type === 'DISSOLUTION') {
+    const d = a as DissolutionAnswers, l = d.liquidator;
+    return [
+      ['RCCM', d.rccm],
+      ['Raison', DISSOLUTION_REASONS[d.reason]],
+      ['Suite', isTransfer(d) ? `Sans liquidation : tout passe à ${d.ownerName}` : 'Liquidation par un liquidateur'],
+      ...(l ? [
+        ['Liquidateur', `${l.name}${l.isAssociate ? ' · associé' : ' · non associé'}`],
+        ...(full ? [['Adresse du liquidateur', l.address]] as [string, string][] : []),
+        ['Rémunération du liquidateur', l.fee === null ? 'Sans rémunération' : fcfa(l.fee)],
+        ['Courrier pendant la fermeture', d.correspondence ?? ''],
+      ] as [string, string][] : []),
+      ['Commissaire aux comptes', d.hasAuditor ? 'Oui' : 'Non'],
+      ['Date de la décision', d.effectiveDate],
+    ];
+  }
   if (type === 'REDUCTION') {
     const r = a as ReductionAnswers, f = reductionFigures(r);
     return [
