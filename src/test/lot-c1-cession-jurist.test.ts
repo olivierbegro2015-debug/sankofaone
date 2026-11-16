@@ -43,7 +43,7 @@ describe('Vente de parts', () => {
   it('entre associés : libre sauf clause des statuts (art. 318), et rappel des statuts si une clause existe', () => {
     const v = value(cessionAnswers({ ...base, buyerKind: 'ASSOCIATE', buyerParts: '10', statutesClause: 'YES' }, today));
     const t = text(actsFor('CESSION', v, company));
-    expect(t).toMatch(/libre, sauf clause contraire des statuts \(AUSCGIE art\. 318\)/);
+    expect(t).toMatch(/est libre, à défaut de modalités prévues par les statuts ; toute cession faite en violation des clauses des statuts prises sur ce point est nulle \(AUSCGIE art\. 318\)/);
     expect(t).toMatch(/elles s’appliquent à la place/);
     expect(cessionEvents(v)[0]!.after).toBe('Awa Traoré : 20 parts ; Koffi Yao : 30 parts');
   });
