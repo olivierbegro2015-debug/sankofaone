@@ -309,13 +309,13 @@ async function storeDraft(db: SupabaseClient<any>, business: Business, o: DraftI
 }
 
 /** Lot C1 : actes automatiques d'une modification d'entreprise (projets PDF + Word dans le coffre, jamais signés ni officiels). */
-export async function generateCorporateActs(db: SupabaseClient<any>, business: Business, type: import('./corporateChange').ChangeType, answers: import('./corporateChange').ChangeAnswers): Promise<string[]> {
+export async function generateCorporateActs(db: SupabaseClient<any>, business: Business, type: import('./corporateChange').ChangeType, answers: import('./corporateChange').ChangeAnswers, validatedNote = ''): Promise<string[]> {
   const { ACTS_BASIS, actsFor } = await import('./corporateActs');
   const acts = actsFor(type, answers, { name: business.name, legalForm: business.legalForm, country: business.country, city: business.city });
   if (!acts.length) throw new Error('no acts for this change');
   const ids: string[] = [];
   for (const a of acts) {
-    const r = await storeDraft(db, business, { heading: a.heading, title: a.title, refs: a.refs, version: ACTS_BASIS, sections: a.sections, signers: a.signers, category: 'Modifications', footer: 'Projet Sankofa One - à compléter, relire et signer', articleWord: '' });
+    const r = await storeDraft(db, business, { heading: a.heading, title: a.title, refs: validatedNote ? `${a.refs} ${validatedNote}` : a.refs, version: ACTS_BASIS, sections: a.sections, signers: a.signers, category: 'Modifications', footer: 'Projet Sankofa One - à compléter, relire et signer', articleWord: '' });
     ids.push(r.pdfId, r.wordId);
   }
   return ids;
