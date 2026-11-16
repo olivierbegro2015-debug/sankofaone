@@ -207,7 +207,7 @@ function cessionActs(c: CessionAnswers, company: ActCompany): ActDoc[] {
   const after = allSold ? `${c.buyerName} : ${c.buyerParts + c.partsSold} parts (${c.sellerName} n’est plus associé(e))` : `${c.sellerName} : ${c.sellerParts - c.partsSold} parts ; ${c.buyerName} : ${c.buyerParts + c.partsSold} parts`;
   const others = single ? '' : ' ; les autres associés gardent leurs parts';
   // Vente partielle par l'associé unique : la société compte ensuite deux associés, c'est une SARL.
-  const after: ActCompany = single && !allSold ? { ...company, legalForm: 'SARL' } : company;
+  const afterForm: ActCompany = single && !allSold ? { ...company, legalForm: 'SARL' } : company;
   const capital = c.totalParts * c.nominal;
   const acts: ActDoc[] = [{
     key: 'deed', heading: 'Acte de cession de parts sociales', title: header(company, c.rccm, undefined, capital), refs: refsOf(['art. 317', law, ...(approval ? ['art. 320'] : [])]), signers: [`${c.sellerName} (le cédant)`, `${c.buyerName} (le cessionnaire)`],
@@ -235,7 +235,7 @@ function cessionActs(c: CessionAnswers, company: ActCompany): ActDoc[] {
       sections: [presence(false, c.totalParts), ['Résolution — accord', `Les associés non cédants agréent ${c.buyerName} comme cessionnaire des ${c.partsSold} parts sociales de ${c.sellerName} visées au projet notifié. Cet agrément ne réalise pas à lui seul la cession : elle prend effet par l’acte de cession et devient opposable selon l’article 317. Le cédant ne prend pas part à ce vote ; ses parts sont déduites.\n${vote(false, 'approval')}`]] });
   }
   const pvSingle = single && allSold;
-  acts.push({ key: 'decision', heading: pvHeading(pvSingle, 'mise à jour des statuts après cession de parts'), title: header(after, c.rccm, undefined, capital), refs: refsOf(rule.refs), signers: pvSingle ? [`${c.buyerName} (nouvel associé unique)`] : pvSigners(false),
+  acts.push({ key: 'decision', heading: pvHeading(pvSingle, 'mise à jour des statuts après cession de parts'), title: header(afterForm, c.rccm, undefined, capital), refs: refsOf(rule.refs), signers: pvSingle ? [`${c.buyerName} (nouvel associé unique)`] : pvSigners(false),
     sections: [
       presence(pvSingle, c.totalParts),
       ['Première résolution — constat de la cession', `Il est pris acte de la cession par ${c.sellerName} de ${c.partsSold} parts sociales à ${c.buyerName}, par acte du ${date(c.effectiveDate)}. Nouvelle répartition des parts concernées : ${after}${others}.${single ? (allSold ? ` ${c.buyerName} devient l’associé unique et prend les décisions suivantes.` : ' La société compte désormais deux associés : elle devient une société à responsabilité limitée pluripersonnelle et les statuts sont adaptés en conséquence.') : ''}`],
@@ -244,7 +244,7 @@ function cessionActs(c: CessionAnswers, company: ActCompany): ActDoc[] {
     ] });
   acts.push({ key: 'deposit', heading: 'Attestation de dépôt de l’acte de cession au siège', title: header(company, c.rccm, undefined, capital), refs: refsOf(['art. 317']), signers: ['Le gérant'],
     sections: [['Attestation', `Je soussigné(e), gérant de la société ${company.name}, atteste avoir reçu ce jour au siège un original de l’acte de cession du ${date(c.effectiveDate)} par lequel ${c.sellerName} cède ${c.partsSold} parts sociales à ${c.buyerName} (${AU} art. 317, 3°).`]] });
-  acts.push({ key: 'statutes', heading: 'Statuts — nouvelle rédaction de l’article « Parts sociales »', title: header(after, c.rccm, undefined, capital), refs: refsOf(['art. 317']), signers: ['Le gérant (certifié conforme)'],
+  acts.push({ key: 'statutes', heading: 'Statuts — nouvelle rédaction de l’article « Parts sociales »', title: header(afterForm, c.rccm, undefined, capital), refs: refsOf(['art. 317']), signers: ['Le gérant (certifié conforme)'],
     sections: [
       ['Article « Parts sociales » (nouvelle rédaction)', `Le capital est divisé en ${c.totalParts} parts sociales de ${fcfa(c.nominal)} chacune. À la suite de la cession du ${date(c.effectiveDate)}, ${after}${single ? '' : ' ; les autres parts restent attribuées comme avant la cession'}.`],
       restOfStatutes,
