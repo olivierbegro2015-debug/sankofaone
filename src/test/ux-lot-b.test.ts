@@ -81,3 +81,12 @@ describe('Traduction automatique des pages', () => {
     expect(translateWith(d, '12 inconnu')).toBeNull();
   });
 });
+
+describe('Traduction automatique — phrases avec deux valeurs', () => {
+  it('traduit « {0} — période {1} » et ses parties', async () => {
+    const { compileDict, translateWith } = await import('@/one/domTranslate');
+    const d = compileDict({ exact: { 'Cotisations sociales CNPS (si salariés)': 'CNPS social security contributions (if employees)' }, patterns: [['{0} — période {1}', '{0} — period {1}'], ['{0} · {1}', '{0} · {1}']] });
+    expect(translateWith(d, 'Cotisations sociales CNPS (si salariés) — période 2026-10')).toBe('CNPS social security contributions (if employees) — period 2026-10');
+    expect(d.pats).toHaveLength(1);
+  });
+});

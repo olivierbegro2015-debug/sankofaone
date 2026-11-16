@@ -27,7 +27,8 @@ export function compileDict(raw: Raw): Dict {
     // Re-number the output to the capture order.
     const mapped = out.replace(/\{(\d)\}/g, (_m, d) => `{${order.indexOf(Number(d))}}`);
     return { head: parts[0] ?? '', tail: parts[parts.length - 1] ?? '', re, out: mapped };
-  }).filter(p => p.head.trim().length + p.tail.trim().length >= 3);
+  // Patterns need some fixed words at an end, or (« {0} — période {1} ») at least 6 letters in the middle.
+  }).filter((p, i) => p.head.trim().length + p.tail.trim().length >= 3 || (raw.patterns[i]?.[0] ?? '').replace(/\{\d\}/g, '').replace(/[^\p{L}]/gu, '').length >= 6);
   return { exact: new Map(Object.entries(raw.exact)), pats };
 }
 
