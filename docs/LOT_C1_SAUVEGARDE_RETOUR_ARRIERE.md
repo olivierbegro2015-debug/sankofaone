@@ -26,3 +26,11 @@ Accepté : devis → paiement 20 000 FCFA (un second clic réutilise le même pa
 - Interrupteur `corporate_changes` ouvert le 16 nov. 2026 sur accord écrit d'Olivier (note dans l'historique des interrupteurs).
 - Retour arrière : couper l'interrupteur ; retirer `CAPITAL` de `OPEN_TYPES` ; remettre le garde-fou de 0087 par une nouvelle migration (les colonnes restent, rien n'est effacé).
 - Essai annulé (rien gardé) : actes sans paiement refusés, actes d'une autre entreprise refusés, statut « Actes en projet » sans actes refusé, actes changés après coup refusés, projet joint comme décision signée refusé ; après paiement PAYÉ, actes acceptés puis décision signée acceptée.
+
+## Validation par juriste local, accès clients, vente de parts (16 nov. 2026)
+- Migration 0089 (ajouts seulement) : droit « acts » pour les relecteurs ; table `act_template_validations` (non modifiable, seul un juriste désigné pour le pays peut écrire) ; colonnes de mandat et `template_fingerprint` sur les demandes ; garde-fou : actes refusés si la dernière décision du juriste sur l'empreinte du modèle n'est pas « validé », devis refusé tant que le mandat n'est pas vérifié, le demandeur ne vérifie jamais son propre mandat.
+- Toute modification du texte d'un modèle change son empreinte : la validation précédente ne compte plus.
+- Accès : entreprise immatriculée (preuve officielle enregistrée ; administrateurs exemptés), dirigeant ou mandataire avec procuration dans le coffre ; seul le dirigeant paie.
+- Vente de parts : AUSCGIE art. 317 à 319 (actes : cession, notification, accord des associés, mise à jour des statuts, attestation de dépôt).
+- Retour arrière : retirer `CESSION` de `OPEN_TYPES` ; remettre le garde-fou de 0088 par une nouvelle migration ; rien n'est effacé.
+- Essai annulé (rien gardé) : validation par une personne non désignée ou pour un autre pays refusée ; demande sur mandat sans procuration refusée ; devis sans vérification du mandat refusé ; auto-vérification refusée ; actes sans validation du juriste refusés, acceptés après validation ; validation modifiée après coup refusée.
