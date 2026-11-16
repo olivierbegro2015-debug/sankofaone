@@ -11,7 +11,7 @@
 - [x] Lot B : règles versionnées (pays, forme, source, date d'effet, statuts, deux personnes, cas témoins, retour arrière)
 - [x] Lot B : désignation du second relecteur et accès limité à « Relecture » (outil prêt)
 - [ ] Second relecteur : nom et e-mail de la personne — attend Olivier (il la désigne lui-même dans le back-office)
-- [x] Carnet réservé aux abonnés Gérer (choix d'Olivier, 16 nov. 0 h) — appliqué au Lot D
+- [x] Carnet réservé aux abonnés Gérer (choix d'Olivier, 16 nov.) — règle d'accès posée côté serveur ; le Carnet lui-même arrive au Lot D
 - [x] Lot C1 (1re partie) : transfert de siège CI SARL/SARLU — diagnostic, questions, devis 20 000 FCFA + frais du tribunal (ordre de recette), paiement JoonaPay, décision signée, dépôt, preuve vérifiée, fiche + historique (interrupteur coupé)
 - [ ] Lot C1 (suite) : projets d'actes produits automatiquement — attend une règle « transfert de siège » publiée par un juriste (organe, quorum, majorité)
 - [ ] Lot C1 (suite) : gérant, capital, cession, nom, activité, réduction, dissolution — un par un

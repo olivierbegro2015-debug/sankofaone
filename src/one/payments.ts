@@ -20,7 +20,8 @@ export const SUBSCRIPTION_DAYS = 30;
 export type PlanId = 'TPE' | 'PME';
 export type ModuleId = 'manage' | 'secure' | 'grow';
 export const PLAN_MODULES: Record<PlanId, readonly ModuleId[]> = { TPE: ['manage'], PME: ['manage', 'secure', 'grow'] };
-export const KIND_MODULE: Record<string, ModuleId> = { invoices: 'manage', obligations: 'manage', journal: 'manage', travel: 'manage', contracts: 'secure', permits: 'secure', registry: 'secure', financing: 'grow', opportunities: 'grow' };
+// Le Carnet (F13, Lot D) fait partie de Gérer : réservé aux abonnés TPE ou PME (choix d'Olivier, 16 nov. 2026).
+export const KIND_MODULE: Record<string, ModuleId> = { invoices: 'manage', obligations: 'manage', journal: 'manage', travel: 'manage', carnet: 'manage', contracts: 'secure', permits: 'secure', registry: 'secure', financing: 'grow', opportunities: 'grow' };
 /** Paiement d'abonnement : la période court à partir de sa confirmation (paid_at), à défaut de sa création. */
 export type PayRow = { product: string; status: string; created_at: string; paid_at?: string | null };
 export type PlanPeriod = { product: PlanId; start: number; end: number };
