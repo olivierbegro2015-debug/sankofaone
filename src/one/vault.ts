@@ -45,3 +45,9 @@ export function matchesSearch(d: VaultDoc, query: string, categoryLabel = d.cate
   const hay = norm(`${d.name} ${d.category} ${categoryLabel} ${d.checksum.slice(0, 12)} ${month} v${d.version}`);
   return words.every(w => hay.includes(w));
 }
+
+/** Liste affichée du coffre : le filtre « Signés » suit le même statut que son compteur (dernière version signée). */
+export function visibleGroups<T extends VaultDoc>(docs: T[], f: { category: string; search: string; signedOnly: boolean }, isSigned: (d: T) => boolean, label: (category: string) => string = c => c): { latest: T; older: T[] }[] {
+  return groupVersions(docs).filter(g => (!f.signedOnly || isSigned(g.latest))
+    && [g.latest, ...g.older].some(d => (f.category === 'Tous' || d.category === f.category) && matchesSearch(d, f.search, label(d.category))));
+}

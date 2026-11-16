@@ -362,7 +362,7 @@ export function Welcome({ country }: { country?: string } = {}) {
           </div>
           {(() => { const dd = digitalDesk(c.code); return dd ? <div className="c5-digital">
             <div className="c5-row"><span>{L('Création en ligne')}<small><a href={dd.url} target="_blank" rel="noopener noreferrer">{new URL(dd.url).hostname} ↗</a></small></span><span className={`c5-badge${dd.level === 'online' ? '' : ' warm'}`}>{L(DIGITAL_LABEL[dd.level])}</span></div>
-            <p className="c5-digital-line">{L(SANKOFA_ROLE[dd.level])}</p>
+            <p className="c5-digital-line">{L(SANKOFA_ROLE[dd.level])}<a href={`/guichet-numerique?pays=${c.code.toLowerCase()}`}>{L('En savoir plus')} →</a></p>
           </div> : null; })()}
           {(() => { const sl = serviceLevel(c.code); return <div className={`c5-service-level tier-${sl.tier.toLowerCase()}`}>
             <div className="c5-row"><span>{L('Niveau de service')}</span><span className="c5-badge">{L(sl.label)}</span></div>

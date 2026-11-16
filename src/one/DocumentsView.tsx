@@ -2,6 +2,7 @@ import '@/one/v5/plainTerms';
 import { DOC_STATUS_HELP, DOC_STATUS_LABEL, depositDocumentIds, documentStatus, officialDocumentIds } from './documentStatus';
 import { DocumentTrace } from './DocumentTrace';
 import { useRef, useState } from 'react';
+import './uxLotCTerms';
 import { QrCode, BadgeCheck, CheckCircle2, Download, FileSignature, LoaderCircle, MoreHorizontal, PenLine, File, FileImage, FileText, FolderOpen, Search, ShieldCheck, UploadCloud, X } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { request } from './api';
@@ -15,7 +16,8 @@ import { getTrackingLink } from './tracking.functions';
 import { getVerificationLink } from './verification.functions';
 import QRCode from 'qrcode';
 import { L, appLocale } from './appI18n';
-import { groupVersions, matchesSearch } from './vault';
+import { groupVersions, visibleGroups } from './vault';
+import { userErrorText } from './userError';
 import { documentsToSign } from './signQueue';
 import { ShareDialog, SharesList } from './VaultShares';
 import { Pager, usePaged } from './Pager';
@@ -43,7 +45,7 @@ export function DocumentsView({ business, documents, records = [], onRefresh }: 
   const [qr, setQr] = useState<{ id: string; url: string; img: string; mode: 'track' | 'verify' } | null>(null);
   async function showQr(document: DocumentItem, mode: 'track' | 'verify' = 'track') {
     if (qr?.id === document.id && qr.mode === mode) { setQr(null); return; }
-    try { const { url } = await (mode === 'verify' ? getVerificationLink : getTrackingLink)({ data: { documentId: document.id } }); setQr({ id: document.id, url, mode, img: await QRCode.toDataURL(url, { margin: 1, width: 180 }) }); } catch (e) { setError((e as Error).message); }
+    try { const { url } = await (mode === 'verify' ? getVerificationLink : getTrackingLink)({ data: { documentId: document.id } }); setQr({ id: document.id, url, mode, img: await QRCode.toDataURL(url, { margin: 1, width: 180 }) }); } catch (e) { setError(userErrorText(e, L('Le QR code n’a pas pu être créé. Réessaie.'))); }
   }
   const [error, setError] = useState('');
   const [signing, setSigning] = useState<DocumentItem | null>(null);
@@ -55,10 +57,15 @@ export function DocumentsView({ business, documents, records = [], onRefresh }: 
   const [sharing, setSharing] = useState<DocumentItem | null>(null);
   const [shareKey, setShareKey] = useState(0);
   const [history, setHistory] = useState<string | null>(null);
-  const groups = groupVersions(documents).filter(g => [g.latest, ...g.older].some(d => (category === 'Tous' || d.category === category) && matchesSearch(d, search, L(d.category))));
+  // « Signés » is a status filter (same rule as its counter), separate from the category chips.
+  const [signedOnly, setSignedOnly] = useState(false);
+  const statusOf = (d: DocumentItem) => documentStatus(d, official, deposited);
+  const groups = visibleGroups(documents, { category, search, signedOnly }, d => statusOf(d) === 'SIGNED', c => L(c));
+  // One download at a time, even on a double tap before the button turns disabled.
+  const downloadLock = useRef(false);
   const filtered = groups.map(g => g.latest);
   const toSign = documentsToSign(documents);
-  const paged = usePaged(filtered, `${category}|${search}`);
+  const paged = usePaged(filtered, `${category}|${search}|${signedOnly}`);
   const olderOf = (id: string) => groups.find(g => g.latest.id === id)?.older ?? [];
 
   async function upload(file?: File) {
@@ -66,38 +73,38 @@ export function DocumentsView({ business, documents, records = [], onRefresh }: 
     setError(''); setSuccess('');
     const extension = file.name.split('.').pop()?.toLowerCase() || '';
     const mimeType = file.type || MIMES[extension] || '';
-    if (!Object.values(MIMES).includes(mimeType)) { setError('Choisis un document PDF, PNG, JPEG ou texte.'); return; }
-    if (!file.size || file.size > LIMIT) { setError('Le fichier doit contenir des données et ne pas dépasser 5 Mo.'); return; }
+    if (!Object.values(MIMES).includes(mimeType)) { setError(L('Choisis un document PDF, PNG, JPEG ou texte.')); return; }
+    if (!file.size || file.size > LIMIT) { setError(L('Le fichier doit contenir des données et ne pas dépasser 5 Mo.')); return; }
     setUploading(true);
     try {
       await request(`/v2/businesses/${business.id}/documents`, { method: 'POST', body: JSON.stringify({ name: file.name, category: uploadCategory, mimeType, contentBase64: await fileBase64(file) }) });
       setSuccess(`${file.name} a été ajouté au coffre. L’ajout d’une pièce ne constitue pas une validation officielle.`);
       onRefresh();
-    } catch (failure) { setError(failure instanceof Error ? failure.message : L("Le document n’a pas pu être enregistré.")); }
+    } catch (failure) { setError(userErrorText(failure, L("Le document n’a pas pu être enregistré."))); }
     finally { setUploading(false); if (input.current) input.current.value = ''; }
   }
 
   async function download(document: DocumentItem) {
-    setDownloading(document.id); setError(''); setSuccess('');
+    if (downloadLock.current) return;
+    downloadLock.current = true; setDownloading(document.id); setError(''); setSuccess('');
     try {
       const file = await request<{ contentBase64: string; mimeType: string }>(`/v2/businesses/${business.id}/documents/${document.id}/download`);
       const binary = atob(file.contentBase64); const bytes = new Uint8Array(binary.length); for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
       const blob = new Blob([bytes], { type: file.mimeType });
-      if (!globalThis.crypto?.subtle) throw new Error('La vérification du document nécessite une connexion sécurisée à l’application.');
+      if (!globalThis.crypto?.subtle) throw new Error(L('La vérification du document nécessite une connexion sécurisée à l’application.'));
       const digest = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer());
       const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
-      if (hash !== document.checksum) throw new Error('L’empreinte du document ne correspond pas. Le téléchargement a été interrompu.');
+      if (hash !== document.checksum) throw new Error(L('L’empreinte du document ne correspond pas. Le téléchargement a été interrompu.'));
       const url = URL.createObjectURL(blob);
       const link = window.document.createElement('a');
       link.href = url; link.download = document.name;
       window.document.body.appendChild(link); link.click(); link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       setSuccess(`Intégrité vérifiée : ${document.name}.`);
-    } catch (failure) { setError(failure instanceof Error ? failure.message : L("Le téléchargement a échoué.")); }
-    finally { setDownloading(null); }
+    } catch (failure) { setError(userErrorText(failure, L("Le téléchargement a échoué."))); }
+    finally { downloadLock.current = false; setDownloading(null); }
   }
 
-  const statusOf = (d: DocumentItem) => documentStatus(d, official, deposited);
   const latestAll = groupVersions(documents).map(g => g.latest);
   const signedCount = latestAll.filter(d => statusOf(d) === 'SIGNED').length;
   const officialCount = latestAll.filter(d => statusOf(d) === 'OFFICIAL_VERIFIED').length;
@@ -106,9 +113,9 @@ export function DocumentsView({ business, documents, records = [], onRefresh }: 
 
   return <section className="dv">
     <div className="dv-stats">
-      <button type="button" className={category === 'Tous' && !search ? 'on' : ''} onClick={() => { setCategory('Tous'); setSearch(''); }}><FolderOpen size={19} /><strong>{latestAll.length}</strong><span>{L('Documents')}</span></button>
+      <button type="button" className={category === 'Tous' && !search && !signedOnly ? 'on' : ''} onClick={() => { setCategory('Tous'); setSearch(''); setSignedOnly(false); }}><FolderOpen size={19} /><strong>{latestAll.length}</strong><span>{L('Documents')}</span></button>
       <button type="button" className={toSign.length ? 'hot' : ''} disabled={!toSign.length} onClick={() => window.document.getElementById('a-signer')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}><PenLine size={19} /><strong>{toSign.length}</strong><span>{L('À signer')}</span></button>
-      <button type="button" className={category === 'Signés' ? 'on' : ''} disabled={!signedCount} onClick={() => setCategory(category === 'Signés' ? 'Tous' : 'Signés')}><FileSignature size={19} /><strong>{signedCount}</strong><span>{L('Signés')}</span></button>
+      <button type="button" className={signedOnly ? 'on' : ''} aria-pressed={signedOnly} disabled={!signedCount && !signedOnly} onClick={() => { setSignedOnly(v => !v); setCategory('Tous'); }}><FileSignature size={19} /><strong>{signedCount}</strong><span>{L('Signés')}</span></button>
       <div><BadgeCheck size={19} /><strong>{officialCount}</strong><span>{L('Preuves officielles')}</span></div>
     </div>
 
@@ -130,7 +137,7 @@ export function DocumentsView({ business, documents, records = [], onRefresh }: 
         <input ref={input} type="file" accept=".pdf,.png,.jpg,.jpeg,.txt" className="aux-visually-hidden" onChange={event => void upload(event.target.files?.[0])} aria-label={L('Importer un document')} disabled={uploading} />
       </div>
       <label className="dv-search"><Search size={17} aria-hidden /><input type="search" placeholder={L('Rechercher par nom, catégorie, mois…')} value={search} onChange={event => setSearch(event.target.value)} aria-label={L('Rechercher un document')} /></label>
-      {documents.length > 0 && <div className="dv-chips" role="group" aria-label={L('Filtrer par catégorie')}>{categories.map(c => <button key={c} type="button" aria-pressed={category === c} className={category === c ? 'on' : ''} onClick={() => setCategory(c)}>{c === 'Tous' ? L('Tous les fichiers') : L(c)} <b>{c === 'Tous' ? documents.length : documents.filter(d => d.category === c).length}</b></button>)}</div>}
+      {documents.length > 0 && <div className="dv-chips" role="group" aria-label={L('Filtrer par catégorie')}>{categories.map(c => <button key={c} type="button" aria-pressed={category === c} className={category === c ? 'on' : ''} onClick={() => { setCategory(c); setSignedOnly(false); }}>{c === 'Tous' ? L('Tous les fichiers') : L(c)} <b>{c === 'Tous' ? documents.length : documents.filter(d => d.category === c).length}</b></button>)}</div>}
 
       {filtered.length ? <div className="dv-list">{paged.visible.map(document => {
         const Icon = document.mimeType.startsWith('image/') ? FileImage : document.mimeType === 'application/pdf' ? FileText : File;
@@ -161,12 +168,12 @@ export function DocumentsView({ business, documents, records = [], onRefresh }: 
               </DropdownMenu>
             </div>
           </div>
-          {history === document.id && <div className="dv-details"><strong><History size={15} />{L('Historique des versions')}</strong>{older.map(v => <div key={v.id} className="dv-version"><span>v{v.version} · {dateLabel(v.createdAt)} · {sizeLabel(v.size)}</span><button type="button" className="dv-link" onClick={() => void download(v)}>{L('Télécharger')}</button><button type="button" className="dv-link" onClick={() => setSharing(v)}>{L('Partager')}</button></div>)}<p>{L('Chaque version est gardée telle quelle.')}</p><button type="button" className="dv-close" onClick={() => setHistory(null)} aria-label={L('Fermer')}><X size={15} /></button></div>}
+          {history === document.id && <div className="dv-details"><strong><History size={15} />{L('Historique des versions')}</strong>{older.map(v => <div key={v.id} className="dv-version"><span>v{v.version} · {dateLabel(v.createdAt)} · {sizeLabel(v.size)}</span><button type="button" className="dv-link" disabled={downloading !== null} onClick={() => void download(v)}>{L('Télécharger')}</button><button type="button" className="dv-link" onClick={() => setSharing(v)}>{L('Partager')}</button></div>)}<p>{L('Chaque version est gardée telle quelle.')}</p><button type="button" className="dv-close" onClick={() => setHistory(null)} aria-label={L('Fermer')}><X size={15} /></button></div>}
           {qr?.id === document.id && <div className="dv-details dv-qr"><img src={qr.img} alt={`${qr.mode === 'verify' ? L('QR code de vérification') : L('QR code de suivi')} · ${document.name}`} width={150} height={150} /><div><p>{qr.mode === 'verify' ? L('Celui qui reçoit ce document scanne ce code pour voir qu’il est vrai et pas modifié. Le code est aussi sur la page de signature.') : L('Scanne ce code pour voir où en est le dossier. Il ne montre aucune donnée personnelle.')}</p><a href={qr.url} target="_blank" rel="noreferrer" className="dv-link">{qr.mode === 'verify' ? L('Ouvrir la vérification') : L('Ouvrir le suivi')}</a></div><button type="button" className="dv-close" onClick={() => setQr(null)} aria-label={L('Fermer')}><X size={15} /></button></div>}
           {tracing === document.id && <DocumentTrace businessId={business.id} document={document} onClose={() => setTracing(null)} />}
           {expanded === document.id && <div className="dv-details"><strong><ShieldCheck size={15} />{L('Empreinte SHA-256')}</strong><code>{document.checksum}</code><p>{L('Ce code unique sert à vérifier que le fichier n’a pas changé. Ajouter un fichier ne le rend pas officiel.')}</p><button type="button" className="dv-close" onClick={() => setExpanded(null)} aria-label={L('Fermer')}><X size={15} /></button></div>}
         </article>;
-      })}<Pager page={paged.page} total={paged.total} onPage={paged.setPage} /></div> : <div className="dv-empty"><span><FolderOpen size={30} /></span><h3>{documents.length ? L('Aucun document correspondant') : L('Ton coffre attend ses premières pièces')}</h3><p>{documents.length ? L('Essaie un autre mot.') : L('Dépose un fichier ici ou choisis-le sur ton téléphone.')}</p>{documents.length ? <button type="button" className="c5-btn small secondary" onClick={() => { setCategory('Tous'); setSearch(''); }}>{L('Tous les fichiers')}</button> : <button type="button" className="c5-btn" onClick={pick} disabled={uploading}><UploadCloud size={16} />{L('Ajouter un document')}</button>}</div>}
+      })}<Pager page={paged.page} total={paged.total} onPage={paged.setPage} /></div> : <div className="dv-empty"><span><FolderOpen size={30} /></span><h3>{documents.length ? L('Aucun document correspondant') : L('Ton coffre attend ses premières pièces')}</h3><p>{documents.length ? L('Essaie un autre mot.') : L('Dépose un fichier ici ou choisis-le sur ton téléphone.')}</p>{documents.length ? <button type="button" className="c5-btn small secondary" onClick={() => { setCategory('Tous'); setSearch(''); setSignedOnly(false); }}>{L('Tous les fichiers')}</button> : <button type="button" className="c5-btn" onClick={pick} disabled={uploading}><UploadCloud size={16} />{L('Ajouter un document')}</button>}</div>}
       {dragging && <div className="dv-drop" aria-hidden><UploadCloud size={30} /><strong>{L('Dépose ton fichier ici')}</strong><span>{L('PDF, photo ou texte · 5 Mo maximum')}</span></div>}
     </div>
     <SharesList businessId={business.id} documents={documents} refreshKey={shareKey} />
