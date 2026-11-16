@@ -1,7 +1,7 @@
-// The install offer is captured from the first load (installApp.ts listens at import).
-import './installApp';
+import { listenForInstallOffer } from './installApp';
 // Seul point d'enregistrement du service worker (mode hors ligne de l'application publiée).
 export async function registerOfflineApp() {
+  listenForInstallOffer(); // keep the browser's install offer for « Installer l’appli »
   if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
   const host = window.location.hostname.toLowerCase();
   const first = host.split('.')[0] ?? '';

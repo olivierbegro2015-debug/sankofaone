@@ -18,7 +18,11 @@ let installedNow = false;
 const listeners = new Set<() => void>();
 const notify = () => { for (const f of listeners) f(); };
 
-if (typeof window !== 'undefined') {
+let listening = false;
+/** Starts keeping the browser's install offer (called once at app start; safe to call again). */
+export function listenForInstallOffer() {
+  if (listening || typeof window === 'undefined') return;
+  listening = true;
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e as PromptEvent; notify(); });
   window.addEventListener('appinstalled', () => { deferred = null; installedNow = true; notify(); });
 }
@@ -31,7 +35,7 @@ function read(): InstallState {
 
 export function useInstallApp(): { state: InstallState | null; install: () => Promise<boolean> } {
   const [state, setState] = useState<InstallState | null>(null);
-  useEffect(() => { const f = () => setState(read()); f(); listeners.add(f); return () => { listeners.delete(f); }; }, []);
+  useEffect(() => { listenForInstallOffer(); const f = () => setState(read()); f(); listeners.add(f); return () => { listeners.delete(f); }; }, []);
   const install = async () => {
     const e = deferred; if (!e) return false;
     deferred = null;

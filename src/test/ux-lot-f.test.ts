@@ -41,3 +41,13 @@ describe('Lot F — the bar stays when the page itself puts the cursor in a fiel
   it('hidden when the screen shrank for the keyboard', () => { expect(keyboardLikely(box, 60_000, true)).toBe(true); });
   it('never for a button', () => { expect(keyboardLikely({ tagName: 'BUTTON' }, 0, true)).toBe(false); });
 });
+
+import { installState } from '@/one/installApp';
+describe('Omnicanal lot 1 — « Installer l’appli »', () => {
+  it('already installed wins, then the browser offer, then iPhone steps, then menu steps', () => {
+    expect(installState({ standalone: true, hasPrompt: true, ios: false })).toBe('installed');
+    expect(installState({ standalone: false, hasPrompt: true, ios: false })).toBe('prompt');
+    expect(installState({ standalone: false, hasPrompt: false, ios: true })).toBe('ios');
+    expect(installState({ standalone: false, hasPrompt: false, ios: false })).toBe('manual');
+  });
+});
