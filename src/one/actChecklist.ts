@@ -6,7 +6,7 @@
 import { NATIONAL_LAW } from './nationalLaw';
 import type { ChangeType } from './corporateChange';
 
-export const CHECKLIST_VERSION = 'SANKOFA-CONTROLE-ACTES-2026-11 v1';
+export const CHECKLIST_VERSION = 'SANKOFA-CONTROLE-ACTES-2026-11 v2';
 export type CheckPoint = { id: string; text: string; refs: string };
 export type Opinion = { id: string; question: string; why: string };
 export type Checklist = { version: string; points: CheckPoint[]; opinions: Opinion[] };
@@ -14,6 +14,8 @@ export type Checklist = { version: string; points: CheckPoint[]; opinions: Opini
 const COMMON: CheckPoint[] = [
   { id: 'c-identite', text: 'Chaque acte commence par l’identification complète de la société : dénomination, forme, siège, numéro RCCM.', refs: 'AUSCGIE art. 17' },
   { id: 'c-organe', text: 'Dans chaque variante, l’organe qui décide et la majorité citée sont exacts ; en SARLU, les décisions de l’associé unique sont consignées au registre des décisions.', refs: 'AUSCGIE art. 357 (renvoi aux art. 558 à 561), 358' },
+  { id: 'c-pv', text: 'Procès-verbal : en assemblée, présents, documents, débats, votes et signature de chaque associé présent ; en consultation écrite, 15 jours pour voter, réponses annexées, signature du gérant.', refs: 'AUSCGIE art. 340, 342' },
+  { id: 'c-forme', text: 'Les statuts sont modifiés dans la même forme que les statuts d’origine (acte notarié ou acte offrant des garanties d’authenticité), sauf dispositions nationales contraires.', refs: 'AUSCGIE art. 10' },
   { id: 'c-blancs', text: 'Les blancs à compléter (date, lieu, parts présentes, numéros de parts) suffisent et ne laissent aucune ambiguïté.', refs: '—' },
   { id: 'c-signataires', text: 'Les signataires de chaque acte sont les bons (gérant, associés, associé unique, cédant, cessionnaire).', refs: '—' },
   { id: 'c-rccm', text: 'La résolution « pouvoirs » prévoit l’inscription modificative au RCCM dans les 30 jours.', refs: 'AUDCG art. 52' },
@@ -43,6 +45,7 @@ const POINTS: Partial<Record<ChangeType, CheckPoint[]>> = {
     { id: 'k-argent', text: 'Argent : moitié au moins versée, le reste dans les 2 ans ; fonds déposés ; retrait possible après 6 mois.', refs: 'AUSCGIE art. 361, 361-1, 362' },
     { id: 'k-nature', text: 'Biens : parts entièrement libérées ; commissaire aux apports au-delà de 5 000 000 FCFA ; l’apporteur ne vote pas ; responsabilité sur la valeur.', refs: 'AUSCGIE art. 311-1, 363, 364, 365' },
     { id: 'k-realisation', text: 'Augmentation réalisée par un procès-verbal, au vu du certificat du dépositaire pour l’argent.', refs: 'AUSCGIE art. 361-2' },
+    { id: 'k-depot', text: 'Décision déposée au greffe dans le mois, avis au journal d’annonces légales, déclaration notariée de souscription et de versement en annexe au RCCM.', refs: 'AUSCGIE art. 263, 264' },
     { id: 'k-chiffres', text: 'Bulletins de souscription, liste des versements et numéros de parts concordent.', refs: '—' },
   ],
   CESSION: [
@@ -72,6 +75,7 @@ const POINTS: Partial<Record<ChangeType, CheckPoint[]>> = {
     { id: 'r-cac', text: 'Commissaire aux comptes : projet communiqué 30 jours avant la décision.', refs: 'AUSCGIE art. 367' },
     { id: 'r-minimum', text: 'Jamais sous le minimum légal, sauf augmentation dans la même décision ; parts d’au moins 5 000 FCFA.', refs: 'AUSCGIE art. 311, 368, 369' },
     { id: 'r-creanciers', text: 'Hors pertes : avis au journal d’annonces légales, 30 jours d’opposition, rien n’est réalisé ni remboursé avant.', refs: 'AUSCGIE art. 370' },
+    { id: 'r-depot', text: 'Décision déposée au greffe dans le mois, sans attendre la réalisation ; avis au journal d’annonces légales, même pour des pertes.', refs: 'AUSCGIE art. 263, 264' },
     { id: 'r-pertes', text: 'Pertes : au vu des comptes approuvés, réduction au plus égale aux pertes.', refs: 'AUSCGIE art. 371, 372' },
   ],
 };
@@ -81,6 +85,7 @@ function opinionsFor(country: string, type: ChangeType): Opinion[] {
   const inC = law?.inCountry ?? 'dans ce pays';
   const common: Opinion[] = [
     { id: 'o-enregistrement', question: `Droits d’enregistrement et timbre des procès-verbaux et statuts modifiés ${inC} : quelle règle, et qui paie ?`, why: 'Sankofa ne les calcule pas et ne doit pas les inventer.' },
+    { id: 'o-forme', question: `Modification des statuts ${inC} : acte notarié obligatoire, ou acte sous seing privé déposé au rang des minutes d’un notaire (art. 10 « sauf dispositions nationales contraires ») ?`, why: 'Les statuts mis à jour sont produits comme projets à signer, sans notaire.' },
     { id: 'o-greffe', question: 'Le greffe demande-t-il d’autres pièces que la liste affichée au client (formulaire, nombre d’exemplaires, signatures légalisées) ?', why: 'La liste des pièces est montrée au client avant le dépôt.' },
   ];
   const specific: Partial<Record<ChangeType, Opinion[]>> = {
