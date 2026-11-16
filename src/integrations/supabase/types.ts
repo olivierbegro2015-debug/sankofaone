@@ -3367,6 +3367,71 @@ export type Database = {
         }
         Relationships: []
       }
+      financial_statement_cases: {
+        Row: {
+          business_id: string
+          client_request_id: string
+          country: string
+          created_at: string
+          created_by: string
+          eligibility: Json
+          fiscal_year: number
+          id: string
+          option_normal: boolean
+          regime: string
+          revision: number
+          rulepack_version: string
+          sector: string
+          status: string
+          turnover_ht: number
+          updated_at: string
+        }
+        Insert: {
+          business_id: string
+          client_request_id: string
+          country: string
+          created_at?: string
+          created_by: string
+          eligibility: Json
+          fiscal_year: number
+          id?: string
+          option_normal?: boolean
+          regime: string
+          revision?: number
+          rulepack_version: string
+          sector: string
+          status?: string
+          turnover_ht: number
+          updated_at?: string
+        }
+        Update: {
+          business_id?: string
+          client_request_id?: string
+          country?: string
+          created_at?: string
+          created_by?: string
+          eligibility?: Json
+          fiscal_year?: number
+          id?: string
+          option_normal?: boolean
+          regime?: string
+          revision?: number
+          rulepack_version?: string
+          sector?: string
+          status?: string
+          turnover_ht?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "financial_statement_cases_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       funnel_events: {
         Row: {
           channel: string

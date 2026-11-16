@@ -53,6 +53,11 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       const business = await businessFor(parts[1]);
       return (await import('./corporateChange.server')).ownerChangeRoutes(ctx, business, method, parts, body);
     }
+    if (parts[0] === 'businesses' && parts[1] && parts[2] === 'financial-statements') {
+      // États financiers & liasse fiscale : sans abonnement, entreprise immatriculée, interrupteur « financial_statements ».
+      const business = await businessFor(parts[1]);
+      return (await import('./financialStatements.server')).financialStatementRoutes(ctx, business, method, parts, body);
+    }
     if (parts[0] === 'businesses' && parts[1] && parts[2] === 'etribcom') {
       // e-TribCom (CI): the owner asks for a statutory modification to be transmitted to the registry, with a mandate.
       const business = await businessFor(parts[1]); owner(business);
