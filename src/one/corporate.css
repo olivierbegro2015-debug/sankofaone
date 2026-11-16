@@ -11,7 +11,7 @@
 .cc-choice:disabled { opacity: .55; cursor: not-allowed; }
 .cc-choice small { font-weight: 500; font-size: 11px; }
 .cc-field { display: grid; gap: 6px; font-weight: 700; }
-.cc-field input, .cc select { font: inherit; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--c5-line); background: var(--c5-paper); color: var(--c5-ink); max-width: 100%; }
+.cc-field input, .cc-field textarea, .cc select { font: inherit; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--c5-line); background: var(--c5-paper); color: var(--c5-ink); max-width: 100%; }
 .cc-consent { display: flex; gap: 10px; align-items: flex-start; }
 
 .cc-sub { display: grid; gap: 8px; border: 1px solid var(--c5-line); border-radius: 12px; padding: 10px 12px; margin: 0; }

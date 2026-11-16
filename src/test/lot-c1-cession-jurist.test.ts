@@ -49,7 +49,7 @@ describe('Vente de parts', () => {
   });
   it('SARLU qui vend tout : l’acheteur devient associé unique', () => {
     const v = value(cessionAnswers({ ...base, sellerParts: '100', partsSold: '100' }, today));
-    expect(text(actsFor('CESSION', v, { ...company, legalForm: 'SARLU' }))).toMatch(/devient associé unique/);
+    expect(text(actsFor('CESSION', v, { ...company, legalForm: 'SARLU' }))).toMatch(/devient l’associé unique/);
   });
   it('pièces et message', () => {
     expect(cessionDocuments({ buyerKind: 'THIRD' }, 'SARL').join(' ')).toMatch(/Accord des autres associés/);

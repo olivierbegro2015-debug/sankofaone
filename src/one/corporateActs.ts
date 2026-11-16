@@ -1,7 +1,7 @@
 // Lot C1 : actes automatiques des modifications d'entreprise (SARL / SARLU), produits en projet après le paiement des honoraires.
 // Socle : Acte uniforme OHADA révisé relatif au droit des sociétés commerciales (AUSCGIE, 30 janvier 2014), applicable
 // directement dans chaque État partie, avec les lois nationales non contraires (art. 1 al. 3). Chaque majorité citée a été
-// relue sur le texte : art. 14 à 18 (dénomination), 27 (siège), 317 à 319 (cession), 323 à 328 (gérance), 357 à 364
+// relue sur le texte : art. 14 à 18 (dénomination), 19 à 22 (objet), 27 (siège), 317 à 319 (cession), 323 à 328 (gérance), 357 à 364
 // (décisions extraordinaires, capital), 311 et 311-1.
 // Le pays n'apparaît que par son nom et la nationalité de son droit (nationalLaw.ts) : aucune règle nationale n'est inventée.
 // Les actes restent des projets à compléter (parts présentes, date, lieu), relire et signer ; ils ne valent ni dépôt ni preuve.
@@ -9,10 +9,10 @@ import { NATIONAL_LAW, autoActsCountry } from './nationalLaw';
 import { countryLabel, findCountry } from './countrySearch';
 import {
   BUYER_KIND, ID_TYPES, IN_KIND_AUDITOR_THRESHOLD, cessionNeedsApproval, RESERVE_SOURCES, capitalFigures, fcfa, managerName, partRanges,
-  fullName, type CapitalAnswers, type CessionAnswers, type ChangeAnswers, type ChangeType, type ManagerAnswers, type NameAnswers, type SeatAnswers,
+  activityAfter, fullName, type ActivityAnswers, type CapitalAnswers, type CessionAnswers, type ChangeAnswers, type ChangeType, type ManagerAnswers, type NameAnswers, type SeatAnswers,
 } from './corporateChange';
 
-export const ACTS_BASIS = 'SANKOFA-ACTES-MODIF-OHADA-2026-11 v1';
+export const ACTS_BASIS = 'SANKOFA-ACTES-MODIF-OHADA-2026-11 v2';
 const AU = 'AUSCGIE';
 
 export type ActDoc = { key: string; heading: string; title: string; refs: string; sections: [string, string][]; signers: string[] };
@@ -30,30 +30,34 @@ export type MajorityKey = keyof typeof MAJORITY;
 
 const date = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 const sameCity = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
-const nationality = (code: string) => { const c = findCountry(code); return c ? countryLabel(c, 'fr') : code; };
+/** « de nationalité ivoirienne » quand l'adjectif est connu, sinon « ressortissant(e) de : <pays> ». */
+const nationality = (code: string) => { const law = NATIONAL_LAW[code]; if (law) return `de nationalité ${law.adj[1]}`; const c = findCountry(code); return `ressortissant(e) de : ${c ? countryLabel(c, 'fr') : code}`; };
 
 /** Organe qui décide et règle de vote, pour chaque modification (diagnostic et en-tête des actes). */
 export function decisionRule(type: ChangeType, a: ChangeAnswers, company: ActCompany): { organ: 'GERANT' | 'ASSOCIES' | 'ASSOCIE_UNIQUE'; majorities: MajorityKey[]; refs: string[] } {
   const single = company.legalForm === 'SARLU';
   if (type === 'SIEGE') {
     if (sameCity((a as SeatAnswers).newCity, company.city)) return { organ: 'GERANT', majorities: [], refs: ['art. 27 al. 2'] };
-    return { organ: single ? 'ASSOCIE_UNIQUE' : 'ASSOCIES', majorities: single ? [] : ['statutes'], refs: ['art. 27 al. 1', single ? 'art. 357 al. 2 et 558 à 560' : 'art. 358'] };
+    return { organ: single ? 'ASSOCIE_UNIQUE' : 'ASSOCIES', majorities: single ? [] : ['statutes'], refs: ['art. 27 al. 1', single ? 'art. 357 (renvoi aux art. 558 à 561)' : 'art. 358'] };
   }
   if (type === 'GERANT') {
     const m = a as ManagerAnswers;
     const keys: MajorityKey[] = ['manager', ...(m.departure === 'REVOCATION' ? ['revocation' as const] : []), ...(m.inStatutes === 'NO' ? [] : ['statutes' as const])];
-    return { organ: single ? 'ASSOCIE_UNIQUE' : 'ASSOCIES', majorities: single ? [] : keys, refs: [...keys.map(k => MAJORITY[k].ref), 'art. 324', ...(single ? ['art. 357 al. 2 et 558 à 560'] : [])] };
+    return { organ: single ? 'ASSOCIE_UNIQUE' : 'ASSOCIES', majorities: single ? [] : keys, refs: [...keys.map(k => MAJORITY[k].ref), 'art. 324', ...(single ? ['art. 357 (renvoi aux art. 558 à 561)'] : [])] };
   }
   if (type === 'CESSION') {
     const c = a as CessionAnswers;
+    // SARLU dont l'associé unique ne vend qu'une partie : la société a ensuite deux associés, qui décident ensemble.
+    const single = company.legalForm === 'SARLU' && c.partsSold === c.sellerParts;
     const keys: MajorityKey[] = [...(cessionNeedsApproval(c, company.legalForm) ? ['approval' as const] : []), 'statutes'];
-    return { organ: single ? 'ASSOCIE_UNIQUE' : 'ASSOCIES', majorities: single ? [] : keys, refs: ['art. 317', c.buyerKind === 'THIRD' ? 'art. 319' : 'art. 318', ...(single ? ['art. 357 al. 2 et 558 à 560'] : ['art. 358'])] };
+    return { organ: single ? 'ASSOCIE_UNIQUE' : 'ASSOCIES', majorities: single ? [] : keys, refs: ['art. 317', c.buyerKind === 'THIRD' ? 'art. 319' : 'art. 318', ...(single ? ['art. 357 (renvoi aux art. 558 à 561)'] : ['art. 358'])] };
   }
-  if (type === 'NOM') return { organ: single ? 'ASSOCIE_UNIQUE' : 'ASSOCIES', majorities: single ? [] : ['statutes'], refs: ['art. 14', 'art. 16', 'art. 17', 'art. 18', single ? 'art. 357 al. 2 et 558 à 560' : 'art. 358'] };
+  if (type === 'ACTIVITE') return { organ: single ? 'ASSOCIE_UNIQUE' : 'ASSOCIES', majorities: single ? [] : ['statutes'], refs: ['art. 19', 'art. 20', 'art. 21', 'art. 22', single ? 'art. 357 (renvoi aux art. 558 à 561)' : 'art. 358'] };
+  if (type === 'NOM') return { organ: single ? 'ASSOCIE_UNIQUE' : 'ASSOCIES', majorities: single ? [] : ['statutes'], refs: ['art. 14', 'art. 16', 'art. 17', 'art. 18', single ? 'art. 357 (renvoi aux art. 558 à 561)' : 'art. 358'] };
   const c = a as CapitalAnswers;
   const key: MajorityKey = c.mode === 'RESERVES' ? 'reserves' : 'statutes';
   const refs = [MAJORITY[key].ref, ...(c.mode === 'CASH' ? ['art. 361', 'art. 361-1', 'art. 361-2'] : []), ...(c.mode === 'IN_KIND' ? ['art. 311-1', 'art. 363', ...(single ? [] : ['art. 364'])] : []), 'art. 311'];
-  return { organ: single ? 'ASSOCIE_UNIQUE' : 'ASSOCIES', majorities: single ? [] : [key], refs: [...refs, ...(single ? ['art. 357 al. 2 et 558 à 560'] : [])] };
+  return { organ: single ? 'ASSOCIE_UNIQUE' : 'ASSOCIES', majorities: single ? [] : [key], refs: [...refs, ...(single ? ['art. 357 (renvoi aux art. 558 à 561)'] : [])] };
 }
 
 function header(company: ActCompany, rccm: string, seat?: string) {
@@ -63,11 +67,11 @@ function header(company: ActCompany, rccm: string, seat?: string) {
 }
 const vote = (single: boolean, key: MajorityKey) => single ? 'Décision prise par l’associé unique.'
   : key === 'approval' ? `Cette résolution est adoptée par les associés non cédants représentant ______ parts sociales sur ______ (parts du cédant déduites), soit ${MAJORITY.approval.text} (${AU} ${MAJORITY.approval.ref}), sauf règles différentes prévues par les statuts.`
-  : `Cette résolution est adoptée par les associés représentant ______ parts sociales sur ______, soit ${MAJORITY[key].text} (${AU} ${MAJORITY[key].ref}). Toute décision prise sans cette majorité est nulle.`;
+  : `Cette résolution est adoptée par les associés représentant ______ parts sociales sur ______, soit ${MAJORITY[key].text} (${AU} ${MAJORITY[key].ref}).${key === 'manager' || key === 'revocation' ? ' Toute délibération prise sans cette majorité est nulle.' : ''}`;
 const presence = (single: boolean, parts?: number) => single
-  ? ['Associé unique', `L’associé unique, seul titulaire de toutes les parts sociales, exerce les pouvoirs de la collectivité des associés (${AU} art. 357 al. 2 et 558 à 560). Ses décisions sont consignées dans le présent procès-verbal, versé aux archives de la société.`] as [string, string]
+  ? ['Associé unique', `L’associé unique, seul titulaire de toutes les parts sociales, exerce les pouvoirs de la collectivité des associés (${AU} art. 357, qui renvoie aux art. 558 à 561). Ses décisions sont consignées dans le présent procès-verbal, versé aux archives de la société (art. 560).`] as [string, string]
   : ['Présence', `Les associés se sont réunis le ____________ à ____________ (ou ont été consultés par écrit si les statuts le permettent). Sont présents ou représentés les associés détenant ______ parts sociales sur ${parts ? `les ${parts}` : 'les ______'} parts composant le capital. La feuille de présence signée est jointe.`] as [string, string];
-const powers: [string, string] = ['Pouvoirs', 'Tous pouvoirs sont donnés au gérant, ou au porteur d’une copie du présent procès-verbal, pour accomplir les formalités de dépôt, d’inscription modificative au Registre du commerce et du crédit mobilier et de publicité.'];
+const powers: [string, string] = ['Pouvoirs', 'Tous pouvoirs sont donnés au gérant, ou au porteur d’une copie du présent procès-verbal, pour accomplir les formalités de dépôt et de publicité, et demander l’inscription modificative au Registre du commerce et du crédit mobilier dans les trente (30) jours de la modification (AUDCG art. 52).'];
 const pvHeading = (single: boolean, what: string) => `${single ? 'Procès-verbal des décisions de l’associé unique' : 'Procès-verbal des décisions des associés'} — ${what}`;
 const pvSigners = (single: boolean) => single ? ['L’associé unique'] : ['Le gérant', 'Les associés présents ou représentés'];
 const refsOf = (r: string[]) => `${AU} (OHADA, révisé le 30 janvier 2014) ${[...new Set(r)].join(', ')} ; lois non contraires de l’État du siège (art. 1). Projet à compléter et relire avant signature.`;
@@ -105,7 +109,7 @@ function managerActs(m: ManagerAnswers, company: ActCompany): ActDoc[] {
   const rule = decisionRule('GERANT', m, company);
   const single = company.legalForm === 'SARLU';
   const p = m.manager, name = managerName(p), role = m.mode === 'ADD' ? 'co-gérant' : 'gérant';
-  const identity = `${name}, né(e) le ${date(p.birthDate)} à ${p.birthPlace}, de nationalité ${nationality(p.nationality)}, demeurant ${p.address}, titulaire de la ${ID_TYPES[p.idType].toLowerCase()} n° ${p.idNumber}${p.isAssociate ? ', associé(e)' : ', non associé(e)'}`;
+  const identity = `${name}, né(e) le ${date(p.birthDate)} à ${p.birthPlace}, ${nationality(p.nationality)}, demeurant ${p.address}, titulaire de la ${ID_TYPES[p.idType].toLowerCase()} n° ${p.idNumber}${p.isAssociate ? ', associé(e)' : ', non associé(e)'}`;
   const sections: [string, string][] = [presence(single)];
   let n = 0;
   const ord = () => ['Première', 'Deuxième', 'Troisième', 'Quatrième', 'Cinquième'][n++] ?? `${n}e`;
@@ -119,10 +123,10 @@ function managerActs(m: ManagerAnswers, company: ActCompany): ActDoc[] {
   sections.push([`${ord()} résolution — pouvoirs`, powers[1]]);
   const acts: ActDoc[] = [
     { key: 'decision', heading: pvHeading(single, m.mode === 'ADD' ? 'nomination d’un co-gérant' : 'changement de gérant'), title: header(company, m.rccm), refs: refsOf(rule.refs), signers: pvSigners(single), sections },
-    { key: 'acceptance', heading: 'Acceptation des fonctions de gérant et déclaration sur l’honneur', title: header(company, m.rccm), refs: `${AU} art. 323 ; AUDCG (OHADA) art. 44 et 47. Projet à compléter et signer.`, signers: [name],
+    { key: 'acceptance', heading: 'Acceptation des fonctions de gérant et déclaration sur l’honneur', title: header(company, m.rccm), refs: `${AU} art. 323 ; AUDCG (OHADA) art. 10, 47 et 52. Projet à compléter et signer.`, signers: [name],
       sections: [
         ['Acceptation', `Je soussigné(e) ${identity}, déclare accepter les fonctions de ${role} de la société ${company.name}, à compter du ${date(m.effectiveDate)}.`],
-        ['Déclaration sur l’honneur', 'Je déclare sur l’honneur ne faire l’objet d’aucune interdiction, déchéance ou incompatibilité m’empêchant de gérer une société commerciale, et je m’engage à produire mon extrait de casier judiciaire dans le délai prévu par l’AUDCG.'],
+        ['Déclaration sur l’honneur', 'Je déclare sur l’honneur n’être frappé(e) d’aucune des interdictions prévues par l’article 10 de l’AUDCG, ni d’aucune déchéance ou incompatibilité m’empêchant de gérer une société commerciale, et je m’engage à produire mon extrait de casier judiciaire, ou le document qui en tient lieu, dans le délai prévu par l’AUDCG (art. 47).'],
         ['Sincérité', 'Je certifie l’exactitude de ces informations et sais qu’une fausse déclaration m’expose aux sanctions prévues par la loi.'],
       ] },
   ];
@@ -189,10 +193,11 @@ function cessionActs(c: CessionAnswers, company: ActCompany): ActDoc[] {
   const law = c.buyerKind === 'THIRD' ? 'art. 319' : 'art. 318';
   const clause = c.statutesClause === 'NONE' ? '' : ` Si les statuts prévoient leurs propres règles de vente (accord, priorité d’achat…), elles s’appliquent à la place des règles ci-dessus (${AU} art. 318 et 319) : à vérifier avant signature.`;
   const sold = `${c.partsSold} parts sociales de ${fcfa(c.nominal)} chacune, numérotées ______ à ______`;
-  const after = `${c.sellerName} : ${c.sellerParts - c.partsSold} parts ; ${c.buyerName} : ${c.buyerParts + c.partsSold} parts`;
   const allSold = c.partsSold === c.sellerParts;
+  const after = allSold ? `${c.buyerName} : ${c.buyerParts + c.partsSold} parts (${c.sellerName} n’est plus associé(e))` : `${c.sellerName} : ${c.sellerParts - c.partsSold} parts ; ${c.buyerName} : ${c.buyerParts + c.partsSold} parts`;
+  const others = single ? '' : ' ; les autres associés gardent leurs parts';
   const acts: ActDoc[] = [{
-    key: 'deed', heading: 'Acte de cession de parts sociales', title: header(company, c.rccm), refs: refsOf(['art. 317', law, 'art. 322']), signers: [`${c.sellerName} (le cédant)`, `${c.buyerName} (le cessionnaire)`],
+    key: 'deed', heading: 'Acte de cession de parts sociales', title: header(company, c.rccm), refs: refsOf(['art. 317', law]), signers: [`${c.sellerName} (le cédant)`, `${c.buyerName} (le cessionnaire)`],
     sections: [
       ['Les parties', `${c.sellerName}, associé(e) titulaire de ${c.sellerParts} parts sociales, ci-après « le cédant », et ${c.buyerName} (${BUYER_KIND[c.buyerKind].toLowerCase()}${c.buyerKind === 'ASSOCIATE' ? `, titulaire de ${c.buyerParts} parts` : ''}), ci-après « le cessionnaire ».`],
       ['Objet', `Le cédant cède au cessionnaire, qui accepte, ${sold}, sur les ${c.totalParts} parts composant le capital de la société.`],
@@ -216,18 +221,19 @@ function cessionActs(c: CessionAnswers, company: ActCompany): ActDoc[] {
     acts.push({ key: 'approval', heading: pvHeading(false, 'accord sur la cession de parts à un tiers'), title: header(company, c.rccm), refs: refsOf(['art. 319']), signers: pvSigners(false),
       sections: [presence(false, c.totalParts), ['Résolution — accord', `Les associés non cédants donnent leur accord à la cession par ${c.sellerName} de ${c.partsSold} parts sociales à ${c.buyerName}, qui devient associé(e). Le cédant ne prend pas part à ce vote ; ses parts sont déduites.\n${vote(false, 'approval')}`]] });
   }
-  acts.push({ key: 'decision', heading: pvHeading(single, 'mise à jour des statuts après cession de parts'), title: header(company, c.rccm), refs: refsOf(rule.refs), signers: pvSigners(single),
+  const pvSingle = single && allSold;
+  acts.push({ key: 'decision', heading: pvHeading(pvSingle, 'mise à jour des statuts après cession de parts'), title: header(company, c.rccm), refs: refsOf(rule.refs), signers: pvSingle ? [`${c.buyerName} (nouvel associé unique)`] : pvSigners(false),
     sections: [
-      presence(single, c.totalParts),
-      ['Première résolution — constat de la cession', `Il est pris acte de la cession par ${c.sellerName} de ${c.partsSold} parts sociales à ${c.buyerName}, par acte du ${date(c.effectiveDate)}. Nouvelle répartition des parts concernées : ${after} ; les autres associés gardent leurs parts.${single ? (allSold ? ` ${c.buyerName} devient associé unique.` : ' La société compte désormais plusieurs associés : les statuts sont adaptés en conséquence.') : ''}`],
-      ['Deuxième résolution — modification des statuts', `L’article des statuts relatif à la répartition des parts sociales est rédigé comme indiqué dans le document « Statuts — article Parts sociales » joint.\n${vote(single, 'statutes')}`],
+      presence(pvSingle, c.totalParts),
+      ['Première résolution — constat de la cession', `Il est pris acte de la cession par ${c.sellerName} de ${c.partsSold} parts sociales à ${c.buyerName}, par acte du ${date(c.effectiveDate)}. Nouvelle répartition des parts concernées : ${after}${others}.${single ? (allSold ? ` ${c.buyerName} devient l’associé unique et prend les décisions suivantes.` : ' La société compte désormais plusieurs associés : les statuts sont adaptés en conséquence.') : ''}`],
+      ['Deuxième résolution — modification des statuts', `L’article des statuts relatif à la répartition des parts sociales est rédigé comme indiqué dans le document « Statuts — article Parts sociales » joint.\n${vote(pvSingle, 'statutes')}`],
       ['Troisième résolution — pouvoirs', powers[1]],
     ] });
   acts.push({ key: 'deposit', heading: 'Attestation de dépôt de l’acte de cession au siège', title: header(company, c.rccm), refs: refsOf(['art. 317']), signers: ['Le gérant'],
     sections: [['Attestation', `Je soussigné(e), gérant de la société ${company.name}, atteste avoir reçu ce jour au siège un original de l’acte de cession du ${date(c.effectiveDate)} par lequel ${c.sellerName} cède ${c.partsSold} parts sociales à ${c.buyerName} (${AU} art. 317, 3°).`]] });
   acts.push({ key: 'statutes', heading: 'Statuts — nouvelle rédaction de l’article « Parts sociales »', title: header(company, c.rccm), refs: refsOf(['art. 317']), signers: ['Le gérant (certifié conforme)'],
     sections: [
-      ['Article « Parts sociales » (nouvelle rédaction)', `Le capital est divisé en ${c.totalParts} parts sociales de ${fcfa(c.nominal)} chacune. À la suite de la cession du ${date(c.effectiveDate)}, ${after} ; les autres parts restent attribuées comme avant la cession.`],
+      ['Article « Parts sociales » (nouvelle rédaction)', `Le capital est divisé en ${c.totalParts} parts sociales de ${fcfa(c.nominal)} chacune. À la suite de la cession du ${date(c.effectiveDate)}, ${after}${single ? '' : ' ; les autres parts restent attribuées comme avant la cession'}.`],
       ['Reste des statuts', 'Les autres articles des statuts sont inchangés. Le gérant certifie conforme la version mise à jour.'],
     ] });
   return acts;
@@ -261,10 +267,32 @@ function nameActs(n: NameAnswers, company: ActCompany): ActDoc[] {
   ];
 }
 
+function activityActs(v: ActivityAnswers, company: ActCompany): ActDoc[] {
+  const rule = decisionRule('ACTIVITE', v, company);
+  const single = company.legalForm === 'SARLU';
+  const after = activityAfter(v);
+  const regulated = v.regulated === 'NO' ? ''
+    : ` ${v.regulated === 'YES' ? 'Cette activité est réglementée' : 'Si cette activité est réglementée'} : la société ne l’exerce qu’après avoir obtenu l’autorisation ou l’agrément exigé et respecte ses règles particulières (${AU} art. 21) ; l’autorisation est jointe à la demande d’inscription modificative au RCCM (AUDCG art. 47, 5°, et 52).`;
+  return [
+    { key: 'decision', heading: pvHeading(single, v.mode === 'ADD' ? 'extension de l’objet social' : 'modification de l’objet social'), title: header(company, v.rccm), refs: refsOf(rule.refs), signers: pvSigners(single),
+      sections: [
+        presence(single),
+        ['Première résolution — objet social', `${v.mode === 'ADD' ? `L’objet social, actuellement « ${v.currentActivity} », est étendu à l’activité suivante : « ${v.newActivity} »` : `L’objet social, actuellement « ${v.currentActivity} », est remplacé par : « ${v.newActivity} »`}, à compter du ${date(v.effectiveDate)}. L’objet se modifie dans les conditions prévues pour la modification des statuts (${AU} art. 22). Les associés déclarent que cette activité est licite (${AU} art. 20).${regulated}\n${vote(single, 'statutes')}`],
+        ['Deuxième résolution — modification des statuts', `En conséquence, l’article des statuts relatif à l’objet social est rédigé comme indiqué dans le document « Statuts — article Objet » joint.\n${vote(single, 'statutes')}`],
+        ['Troisième résolution — pouvoirs', powers[1]],
+      ] },
+    { key: 'statutes', heading: 'Statuts — nouvelle rédaction de l’article « Objet »', title: header(company, v.rccm), refs: refsOf(['art. 19', 'art. 20', 'art. 21', 'art. 22']), signers: ['Le gérant (certifié conforme)'],
+      sections: [
+        ['Article « Objet » (nouvelle rédaction)', `La société a pour objet, ${NATIONAL_LAW[company.country]!.inCountry} et à l’étranger : ${after}. Et, plus généralement, toutes opérations commerciales, financières, mobilières ou immobilières se rattachant directement à cet objet ou de nature à en faciliter la réalisation, dans le respect des règles propres aux activités réglementées (${AU} art. 19 à 21).`],
+        ['Reste des statuts', 'Les autres articles des statuts sont inchangés. Le gérant certifie conforme la version mise à jour.'],
+      ] },
+  ];
+}
+
 /** Actes en projet d'une modification. Vide hors des États de l'OHADA ou hors SARL / SARLU : jamais d'acte transposé. */
 export function actsFor(type: ChangeType, a: ChangeAnswers, company: ActCompany): ActDoc[] {
   if (!autoActsCountry(company.country) || !['SARL', 'SARLU'].includes(company.legalForm)) return [];
-  const acts = type === 'SIEGE' ? seatActs(a as SeatAnswers, company) : type === 'GERANT' ? managerActs(a as ManagerAnswers, company) : type === 'CAPITAL' ? capitalActs(a as CapitalAnswers, company) : type === 'CESSION' ? cessionActs(a as CessionAnswers, company) : type === 'NOM' ? nameActs(a as NameAnswers, company) : [];
+  const acts = type === 'SIEGE' ? seatActs(a as SeatAnswers, company) : type === 'GERANT' ? managerActs(a as ManagerAnswers, company) : type === 'CAPITAL' ? capitalActs(a as CapitalAnswers, company) : type === 'CESSION' ? cessionActs(a as CessionAnswers, company) : type === 'NOM' ? nameActs(a as NameAnswers, company) : type === 'ACTIVITE' ? activityActs(a as ActivityAnswers, company) : [];
   // Titre court (nom du fichier), identification complète de la société en tête de chaque acte.
   return acts.map(act => ({ ...act, title: `${company.name} · RCCM ${(a as { rccm: string }).rccm}`, sections: [['La société', act.title], ...act.sections] }));
 }
