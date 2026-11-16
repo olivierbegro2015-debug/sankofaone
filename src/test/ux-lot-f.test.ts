@@ -25,3 +25,11 @@ describe('Lot F — the referral link field has a translated name', () => {
     setAppLang('fr');
   });
 });
+
+describe('Lot F — phrases that stayed in French', () => {
+  it('« Aucun abonnement en cours » and the dossier counter are translated', () => {
+    setAppLang('en'); expect(L('Aucun abonnement en cours')).toBe('No current subscription'); expect(L('dossiers')).toBe('files');
+    setAppLang('es'); expect(L('dossier')).toBe('expediente');
+    setAppLang('fr'); expect(L('dossiers')).toBe('dossiers');
+  });
+});
