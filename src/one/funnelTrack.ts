@@ -2,6 +2,7 @@
 // by the database (one row per journey and event). Failures are silent and never block the user.
 import { supabase } from '@/integrations/supabase/client';
 import { attributionFrom, sanitizeIntake, type Intake } from './intake';
+import { keepFirstCampaign } from './campaigns';
 import { FEATURES } from './featureFlags';
 import { safeExtra, type ClientUxEvent } from './v53/analytics/events';
 
@@ -16,8 +17,11 @@ export function readIntake(): Intake {
   let current: Intake | null = null;
   try { current = sanitizeIntake(JSON.parse(localStorage.getItem(KEY) ?? 'null')); } catch { /* ignore */ }
   if (!current) current = { correlationId: crypto.randomUUID(), channel: channel() };
-  const attr = attributionFrom(window.location.search);
-  const next: Intake = { ...current, ...attr };
+  const { campaign: incoming, ...attr } = attributionFrom(window.location.search);
+  // La première campagne vue reste retenue 30 jours (choix d'Olivier) ; ensuite une nouvelle peut la remplacer.
+  const first = keepFirstCampaign(current, incoming, Date.now());
+  const { campaign: _c, campaignAt: _a, campaignSent: _s, ...rest } = current;
+  const next: Intake = { ...rest, ...attr, ...first, ...(first.campaign && first.campaign === current.campaign && current.campaignSent ? { campaignSent: true } : {}) };
   try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* private mode */ }
   return next;
 }

@@ -22,6 +22,8 @@ export type Intake = {
   channel: Channel; campaign?: string; partner?: string; country?: string; ruleset?: string;
   /** Accepted partner-batch invitation; the engine re-checks it belongs to the signed-in account. */
   batchItem?: string;
+  /** Omnicanal lot 2 : moment de la première arrivée par ce lien de campagne (ms) et envoi déjà fait au serveur. */
+  campaignAt?: number; campaignSent?: boolean;
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -34,7 +36,7 @@ const CHANNELS: Channel[] = ['web', 'mobile', 'whatsapp', 'partner'];
 /** Keeps only known, PII-free values; anything else is dropped (never rejected, never guessed). */
 export function sanitizeIntake(raw: unknown): Intake | null {
   if (!raw || typeof raw !== 'object') return null;
-  const r = raw as Partial<Record<'correlationId' | 'intent' | 'partial' | 'since' | 'channel' | 'campaign' | 'partner' | 'country' | 'ruleset' | 'batchItem', unknown>>;
+  const r = raw as Partial<Record<'correlationId' | 'intent' | 'partial' | 'since' | 'channel' | 'campaign' | 'partner' | 'country' | 'ruleset' | 'batchItem' | 'campaignAt' | 'campaignSent', unknown>>;
   if (typeof r.correlationId !== 'string' || !UUID.test(r.correlationId)) return null;
   const intent = pick(r.intent, INTENT_IDS);
   const out: Intake = { correlationId: r.correlationId.toLowerCase(), channel: pick(r.channel, CHANNELS) ?? 'web' };
@@ -44,7 +46,11 @@ export function sanitizeIntake(raw: unknown): Intake | null {
     const partial = pick(r.partial, PARTIAL_IDS), since = pick(r.since, SINCE_IDS);
     if (partial) out.partial = partial; if (since) out.since = since;
   }
-  if (typeof r.campaign === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(r.campaign)) out.campaign = r.campaign;
+  if (typeof r.campaign === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(r.campaign)) {
+    out.campaign = r.campaign;
+    if (typeof r.campaignAt === 'number' && Number.isFinite(r.campaignAt) && r.campaignAt > 0) out.campaignAt = Math.floor(r.campaignAt);
+    if (r.campaignSent === true) out.campaignSent = true;
+  }
   if (typeof r.partner === 'string' && UUID.test(r.partner)) out.partner = r.partner.toLowerCase();
   if (typeof r.country === 'string' && /^[A-Z]{2}$/.test(r.country)) out.country = r.country;
   if (typeof r.batchItem === 'string' && UUID.test(r.batchItem)) out.batchItem = r.batchItem.toLowerCase();
