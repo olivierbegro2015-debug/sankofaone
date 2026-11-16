@@ -2,8 +2,6 @@
 import { addTranslations } from '../appI18n';
 
 addTranslations({
-  'Ton activité. Ton entreprise.': ['Your business. Your company.', 'A tua atividade. A tua empresa.', 'Tu actividad. Tu empresa.', 'نشاطك. شركتك.'],
-  'Ton avenir.': ['Your future.', 'O teu futuro.', 'Tu futuro.', 'مستقبلك.'],
   'Formaliser mon activité': ['Formalize my business', 'Formalizar a minha atividade', 'Formalizar mi actividad', 'تسجيل نشاطي رسميًا'],
   'Créer mon entreprise': ['Create my company', 'Criar a minha empresa', 'Crear mi empresa', 'إنشاء شركتي'],
   'Gérer mon entreprise': ['Manage my company', 'Gerir a minha empresa', 'Gestionar mi empresa', 'إدارة شركتي'],
