@@ -88,6 +88,15 @@ const POINTS: Partial<Record<ChangeType, CheckPoint[]>> = {
     { id: 'd-cac', text: 'Commissaire aux comptes : ses fonctions continuent pendant la liquidation.', refs: 'AUSCGIE art. 225' },
     { id: 'd-cloture', text: 'La clôture (comptes définitifs, quitus, radiation dans le mois) n’est pas produite par ce modèle et n’est jamais annoncée comme faite.', refs: 'AUSCGIE art. 217 à 220' },
   ],
+  CLOTURE: [
+    { id: 'l-assemblee', text: 'Décision de clôture : comptes de fin de liquidation approuvés, quitus et décharge du liquidateur, clôture constatée.', refs: 'AUSCGIE art. 217' },
+    { id: 'l-juge', text: 'Assemblée impossible ou comptes refusés, dettes impayées, ou plus de 3 ans après la fermeture : le modèle ne s’applique pas (renvoi vers un expert).', refs: 'AUSCGIE art. 216, 218' },
+    { id: 'l-partage', text: 'Partage : valeur nominale des parts remboursée d’abord, surplus selon la participation au capital sauf clause contraire ; publication, dépôt des sommes en 15 jours, Trésor après 1 an.', refs: 'AUSCGIE art. 237 à 240' },
+    { id: 'l-depot', text: 'Comptes de fin de liquidation et décision déposés au RCCM.', refs: 'AUSCGIE art. 219' },
+    { id: 'l-avis', text: 'Avis de clôture signé par le liquidateur, publié dans le journal de l’avis de nomination, avec les mentions de l’art. 268.', refs: 'AUSCGIE art. 266, 268' },
+    { id: 'l-radiation', text: 'Radiation demandée dans le mois de la publication de la clôture ; personnalité morale jusqu’à cette publication.', refs: 'AUSCGIE art. 205, 220' },
+    { id: 'l-transmission', text: 'Associé unique société : radiation demandée seulement après le délai d’opposition et le règlement des oppositions.', refs: 'AUSCGIE art. 201' },
+  ],
 };
 
 function opinionsFor(country: string, type: ChangeType): Opinion[] {
@@ -128,18 +137,23 @@ function opinionsFor(country: string, type: ChangeType): Opinion[] {
       { id: 'o-jal', question: `Quels journaux d’annonces légales sont habilités ${inC}, et le greffe délivre-t-il un certificat de non-opposition ?`, why: 'Le modèle demande une preuve d’absence d’opposition.' },
       { id: 'o-remboursement', question: 'Argent rendu aux associés : un impôt ou une retenue est-il dû sur ce remboursement ?', why: 'Le modèle ne prévoit aucune retenue.' },
     ],
+    CLOTURE: [
+      { id: 'o-majorite-cloture', question: 'Décision de clôture d’une SARL : l’art. 217 ne fixe pas la majorité ; le modèle applique la majorité en capital (art. 235). Est-ce la bonne règle ?', why: 'Chaque résolution de clôture cite cette majorité.' },
+      { id: 'o-radiation', question: `Pièces demandées par le greffe pour la radiation ${inC} (formulaire, attestation fiscale, caisse sociale…) ?`, why: 'La liste montrée au client ne cite que les actes du modèle.' },
+      { id: 'o-boni', question: `L’argent partagé en fin de liquidation (surplus) est-il imposé ${inC} (retenue, déclaration) ?`, why: 'Le modèle ne prévoit aucune retenue.' },
+    ],
     DISSOLUTION: [
       { id: 'o-gerant', question: 'Le modèle met fin aux fonctions du gérant dès la nomination du liquidateur ; l’AUSCGIE ne le dit expressément que pour la liquidation ordonnée en justice (art. 224). Faut-il garder cette phrase ?', why: 'Le gérant remet alors tout au liquidateur.' },
       { id: 'o-cessation', question: `Déclarations de cessation d’activité ${inC} (impôts, caisse sociale, autres) : lesquelles, dans quel délai, à signaler au client ?`, why: 'Le modèle ne traite que le droit des sociétés.' },
       { id: 'o-simultane', question: 'Le greffe accepte-t-il une dissolution et une clôture de liquidation le même jour quand il n’y a ni dette ni bien, et sur quelles pièces ?', why: 'Aujourd’hui la clôture suit dans un second temps.' },
     ],
   };
-  // Fermeture : aucun statut n'est modifié, la question sur la forme des statuts modifiés ne se pose pas.
-  return [...(specific[type] ?? []), ...(type === 'DISSOLUTION' ? common.filter(o => o.id !== 'o-forme') : common)];
+  // Fermeture et clôture : aucun statut n'est modifié, la question sur la forme des statuts modifiés ne se pose pas.
+  return [...(specific[type] ?? []), ...(type === 'DISSOLUTION' || type === 'CLOTURE' ? common.filter(o => o.id !== 'o-forme') : common)];
 }
 
 export function checklistFor(country: string, type: ChangeType): Checklist {
-  return { version: CHECKLIST_VERSION, points: [...(POINTS[type] ?? []), ...(type === 'DISSOLUTION' ? COMMON.filter(p => p.id !== 'c-forme') : COMMON)], opinions: opinionsFor(country, type) };
+  return { version: CHECKLIST_VERSION, points: [...(POINTS[type] ?? []), ...(type === 'DISSOLUTION' ? COMMON.filter(p => p.id !== 'c-forme') : type === 'CLOTURE' ? COMMON.filter(p => p.id !== 'c-forme' && p.id !== 'c-rccm') : COMMON)], opinions: opinionsFor(country, type) };
 }
 
 export const OPINION_MAX = 400;
