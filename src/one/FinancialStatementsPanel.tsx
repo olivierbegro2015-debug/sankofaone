@@ -48,8 +48,8 @@ export function FinancialStatementsPanel({ businessId, country, isOwner }: { bus
         <label className="c5-field">{L('Exercice')}<select value={year} onChange={e => setYear(Number(e.target.value))}>{Array.from({ length: 6 }, (_, i) => thisYear - i).map(y => <option key={y} value={y}>{y}</option>)}</select></label>
         <label className="c5-field">{L('Ton activité principale')}<select value={sector} onChange={e => setSector(e.target.value as EfSector)}><option value="">{L('Choisis…')}</option>{SECTORS.map(s => <option key={s} value={s}>{L(SECTOR_LABEL[s])}</option>)}</select></label>
         <label className="c5-field">{L('Chiffre d’affaires de l’exercice, hors taxes (FCFA)')}<input inputMode="numeric" value={turnover} onChange={e => setTurnover(e.target.value.replace(/[^\d\s]/g, ''))} placeholder="25 000 000" /></label>
-        <label className="c5-field c5-span" style={{ display: 'flex', gap: 8, alignItems: 'center' }}><input type="checkbox" checked={optionNormal} onChange={e => setOptionNormal(e.target.checked)} />{L('J’ai choisi le système normal')}</label>
-      </div>
+        </div>
+      <label className="c5-check" style={{ marginTop: 10 }}><input type="checkbox" checked={optionNormal} onChange={e => setOptionNormal(e.target.checked)} />{L('J’ai choisi le système normal')}</label>
       {elig && !elig.ok && <p className="c5-note" role="status">{L(elig.message)}</p>}
       {elig?.ok && <div role="status" style={{ marginTop: 12 }}>
         <p><strong>{L(REGIME_LABEL[elig.regime])}</strong></p>
