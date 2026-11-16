@@ -1,5 +1,6 @@
 // Lot C1 (F15) : modifications d'entreprise. Règles pures partagées (navigateur + serveur).
-// Types ouverts : transfert de siège (à l'intérieur du pays) puis changement de gérant, pour les SARL / SARLU de Côte d'Ivoire.
+// Types ouverts : transfert de siège (à l'intérieur du pays), changement de gérant et augmentation de capital, pour les SARL / SARLU de Côte d'Ivoire.
+// Les actes en projet sont produits automatiquement (corporateActs.ts) une fois les honoraires payés.
 // Prix : honoraires Sankofa (liste serveur PAYABLE.MODIFICATION) + frais du tribunal de commerce repris
 // de l'ordre de recette officiel, jamais estimés ni inventés. Aucun statut officiel n'est simulé :
 // la fiche n'est mise à jour qu'après la preuve officielle vérifiée par l'équipe.
@@ -14,10 +15,10 @@ export const CHANGE_LABEL: Record<ChangeType, string> = {
   NOM: 'Changer le nom', ACTIVITE: 'Changer d’activité', REDUCTION: 'Réduire le capital', DISSOLUTION: 'Fermer l’entreprise',
 };
 /** Types ouverts aujourd'hui (les autres suivent, un par un, dans l'ordre du plan). */
-export const OPEN_TYPES: readonly ChangeType[] = ['SIEGE', 'GERANT'];
+export const OPEN_TYPES: readonly ChangeType[] = ['SIEGE', 'GERANT', 'CAPITAL'];
 export const SEAT_FORMS = ['SARL', 'SARLU'] as const;
 /** Clé de la règle versionnée (Lot B) qui fixe l'organe, le quorum et la majorité ; aucun seuil n'est écrit ici. */
-export const RULE_KEY: Partial<Record<ChangeType, string>> = { SIEGE: 'ci.sarl.transfert_siege', GERANT: 'ci.sarl.changement_gerant' };
+export const RULE_KEY: Partial<Record<ChangeType, string>> = { SIEGE: 'ci.sarl.transfert_siege', GERANT: 'ci.sarl.changement_gerant', CAPITAL: 'ci.sarl.augmentation_capital' };
 
 export const MODIFICATION_FEE = PAYABLE.MODIFICATION.amount;
 export const VAT_RATE_FEES = 0;
@@ -96,15 +97,19 @@ export function seatEvents(a: SeatAnswers, beforeSeat: string | null) {
 }
 
 /** Prochaine étape, en mots simples, pour le dirigeant. */
-export function nextStep(c: { status: ChangeStatus; paid: boolean; registryFee: number | null; decisionDocumentId: string | null; type?: ChangeType }): string {
+export function nextStep(c: { status: ChangeStatus; paid: boolean; registryFee: number | null; decisionDocumentId: string | null; type?: ChangeType; actsReady?: boolean }): string {
   switch (c.status) {
     case 'SUBMITTED': return 'L’équipe prépare ton devis avec les frais officiels du tribunal.';
-    case 'QUOTED': case 'ACTS_DRAFTED':
-      if (!c.paid) return 'Paie les honoraires Sankofa, puis joins la décision signée par les associés.';
-      return 'Joins la décision signée par les associés.';
+    case 'QUOTED':
+      if (!c.paid) return 'Paie les honoraires Sankofa : tes actes se préparent tout de suite après.';
+      return 'Tes actes se préparent. Recharge la page dans un instant.';
+    case 'ACTS_DRAFTED':
+      if (!c.paid) return 'Paie les honoraires Sankofa, puis joins la décision signée.';
+      return 'Tes actes sont prêts dans tes documents. Complète-les, fais-les signer, puis joins la décision signée.';
     case 'SIGNED': return c.paid ? 'L’équipe dépose ton dossier au tribunal de commerce.' : 'Paie les honoraires Sankofa pour lancer le dépôt.';
     case 'FILED': return 'Dès que le tribunal rend le nouvel extrait RCCM, mets-le dans tes documents : l’équipe le vérifie.';
-    case 'APPLIED': return c.type === 'GERANT' ? 'C’est fait : le changement de gérant est inscrit dans l’historique de ton entreprise.' : 'C’est fait : ta fiche porte la nouvelle adresse.';
+    case 'APPLIED': return c.type === 'GERANT' ? 'C’est fait : le changement de gérant est inscrit dans l’historique de ton entreprise.'
+      : c.type === 'CAPITAL' ? 'C’est fait : le nouveau capital est inscrit dans l’historique de ton entreprise.' : 'C’est fait : ta fiche porte la nouvelle adresse.';
     case 'CANCELLED': return 'Demande annulée.';
     case 'REJECTED': return 'Demande refusée par l’équipe.';
   }
@@ -200,28 +205,158 @@ export function managerEvents(a: ManagerAnswers) {
     : [{ field: 'co_manager', before: null, after, effectiveDate: a.effectiveDate }];
 }
 
+// ---------- Augmentation de capital (SARL / SARLU) ----------
+// AUSCGIE révisé : parts de 5 000 FCFA au moins (art. 311) ; apports en numéraire libérés de moitié au moins à la souscription,
+// le reste dans les deux ans (art. 361-1), fonds déposés en banque, microfinance agréée ou chez un notaire (art. 361) ;
+// apports en nature libérés en entier (art. 311-1), commissaire aux apports au-delà de 5 000 000 FCFA (art. 363) ;
+// incorporation de réserves, bénéfices ou primes (art. 360), ici par hausse de la valeur de chaque part.
+export const CAPITAL_MODES = { CASH: 'De l’argent apporté', IN_KIND: 'Un bien apporté (matériel, local, fonds…)', RESERVES: 'Les réserves ou bénéfices de l’entreprise' } as const;
+export type CapitalMode = keyof typeof CAPITAL_MODES;
+export const RESERVE_SOURCES = { RESERVES: 'Réserves', BENEFICES: 'Bénéfices', PRIMES: 'Primes d’émission ou d’apport' } as const;
+export type ReserveSource = keyof typeof RESERVE_SOURCES;
+export const MIN_NOMINAL = 5_000;
+export const IN_KIND_AUDITOR_THRESHOLD = 5_000_000;
+export const MAX_SUBSCRIBERS = 20;
+export type Subscriber = { name: string; isAssociate: boolean; parts: number; contribution: string | null };
+export type CapitalAnswers = {
+  rccm: string; mode: CapitalMode; currentCapital: number; currentParts: number; amount: number;
+  subscribers: Subscriber[]; paidPercent: number | null; depositary: string | null; commissaire: string | null; reserveSource: ReserveSource | null; effectiveDate: string;
+};
+/** Montant lisible avec espaces normales (identique dans le PDF, le Word et l'écran). */
+export const fcfa = (n: number) => `${String(Math.trunc(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} FCFA`;
+const int = (v: unknown) => { const t = String(v ?? '').replace(/[\s.\u202f\u00a0]/g, ''); return /^\d{1,13}$/.test(t) ? Number(t) : NaN; };
+/** Chiffres dérivés : valeur d'une part, parts nouvelles ou nouvelle valeur, nouveau capital. */
+export function capitalFigures(a: Pick<CapitalAnswers, 'mode' | 'currentCapital' | 'currentParts' | 'amount'>) {
+  const nominal = a.currentCapital / a.currentParts;
+  const newCapital = a.currentCapital + a.amount;
+  return a.mode === 'RESERVES'
+    ? { nominal, newCapital, newParts: 0, totalParts: a.currentParts, newNominal: newCapital / a.currentParts }
+    : { nominal, newCapital, newParts: a.amount / nominal, totalParts: a.currentParts + a.amount / nominal, newNominal: nominal };
+}
+/** Numéros des parts nouvelles de chaque souscripteur, à la suite des parts existantes. */
+export function partRanges(a: Pick<CapitalAnswers, 'currentParts' | 'subscribers'>): { name: string; from: number; to: number }[] {
+  let next = a.currentParts + 1;
+  return a.subscribers.map(s => { const r = { name: s.name, from: next, to: next + s.parts - 1 }; next += s.parts; return r; });
+}
+
+/** Questions utiles de l'augmentation de capital. step = étape de l'écran où corriger (1 à 3). */
+export function capitalAnswers(input: Record<string, unknown>, today: string): { error: string; step: number } | { value: CapitalAnswers } {
+  const mode = String(input['mode'] ?? '');
+  if (!(mode in CAPITAL_MODES)) return { error: 'Dis-nous ce qui est apporté pour augmenter le capital.', step: 0 };
+  const rccm = clean(input['rccm'], 40).toUpperCase();
+  if (!/^[A-Z0-9][A-Z0-9 ./-]{5,39}$/.test(rccm)) return { error: 'Numéro RCCM : écris-le comme sur ton extrait (exemple CI-ABJ-2024-B-12345).', step: 1 };
+  const currentCapital = int(input['currentCapital']), currentParts = int(input['currentParts']);
+  if (!Number.isSafeInteger(currentCapital) || currentCapital < MIN_NOMINAL || currentCapital > 1e12) return { error: 'Capital actuel : écris le montant en FCFA, comme dans tes statuts.', step: 1 };
+  if (!Number.isSafeInteger(currentParts) || currentParts < 1 || currentParts > 1e8) return { error: 'Nombre de parts actuel : écris le nombre écrit dans tes statuts.', step: 1 };
+  if (currentCapital % currentParts !== 0) return { error: 'Le capital divisé par le nombre de parts doit donner un montant rond : vérifie tes statuts.', step: 1 };
+  if (currentCapital / currentParts < MIN_NOMINAL) return { error: `Une part doit valoir au moins ${fcfa(MIN_NOMINAL)} (AUSCGIE art. 311) : vérifie tes statuts ou parle à un expert.`, step: 1 };
+  const amount = int(input['amount']);
+  if (!Number.isSafeInteger(amount) || amount < 1 || amount > 1e12) return { error: 'Montant de l’augmentation : écris un montant en FCFA.', step: 2 };
+  const effectiveDate = String(input['effectiveDate'] ?? '');
+  if (!isDate(effectiveDate)) return { error: 'Date de la décision : date invalide.', step: 2 };
+  const days = (Date.parse(`${effectiveDate}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000;
+  if (days < -365 || days > 365) return { error: 'Date de la décision : choisis une date dans l’année (avant ou après aujourd’hui).', step: 2 };
+  const nominal = currentCapital / currentParts;
+  const base = { rccm, mode: mode as CapitalMode, currentCapital, currentParts, amount, effectiveDate };
+  if (mode === 'RESERVES') {
+    if ((currentCapital + amount) % currentParts !== 0) return { error: `Le nouveau capital doit se partager en ${currentParts} parts égales : choisis un multiple de ${fcfa(currentParts)}.`, step: 2 };
+    const src = String(input['reserveSource'] ?? '');
+    if (!(src in RESERVE_SOURCES)) return { error: 'Dis-nous d’où vient l’argent : réserves, bénéfices ou primes.', step: 3 };
+    return { value: { ...base, subscribers: [], paidPercent: null, depositary: null, commissaire: null, reserveSource: src as ReserveSource } };
+  }
+  if (amount % nominal !== 0) return { error: `Le montant doit être un multiple de la valeur d’une part (${fcfa(nominal)}).`, step: 2 };
+  const newParts = amount / nominal;
+  const raw = Array.isArray(input['subscribers']) ? input['subscribers'] as unknown[] : [];
+  if (!raw.length) return { error: 'Ajoute au moins une personne qui apporte.', step: 3 };
+  if (raw.length > MAX_SUBSCRIBERS) return { error: `${MAX_SUBSCRIBERS} personnes au plus par demande.`, step: 3 };
+  const subscribers: Subscriber[] = [];
+  for (const [i, r] of raw.entries()) {
+    const o = (r && typeof r === 'object' ? r : {}) as Record<string, unknown>;
+    const name = clean(o['name'], 120), parts = int(o['parts']);
+    if (name.length < 3 || name.length > 120) return { error: `Personne ${i + 1} : écris son prénom et son nom (ou le nom de la société).`, step: 3 };
+    if (!Number.isSafeInteger(parts) || parts < 1) return { error: `Personne ${i + 1} : écris le nombre de parts qu’elle prend.`, step: 3 };
+    if (typeof o['isAssociate'] !== 'boolean') return { error: `Personne ${i + 1} : dis-nous si elle est déjà associée.`, step: 3 };
+    let contribution: string | null = null;
+    if (mode === 'IN_KIND') {
+      contribution = clean(o['contribution'], 300);
+      if (contribution.length < 5 || contribution.length > 300) return { error: `Personne ${i + 1} : décris le bien apporté.`, step: 3 };
+    }
+    if (subscribers.some(s => s.name.toLowerCase() === name.toLowerCase())) return { error: `${name} est écrit deux fois.`, step: 3 };
+    subscribers.push({ name, isAssociate: o['isAssociate'] as boolean, parts, contribution });
+  }
+  const sum = subscribers.reduce((t, s) => t + s.parts, 0);
+  if (sum !== newParts) return { error: `Les parts prises (${sum}) doivent faire exactement les ${newParts} parts nouvelles.`, step: 3 };
+  if (mode === 'CASH') {
+    const paidPercent = int(input['paidPercent']);
+    if (!Number.isSafeInteger(paidPercent) || paidPercent < 50 || paidPercent > 100) return { error: 'Versé tout de suite : au moins 50 % de chaque part (AUSCGIE art. 361-1), au plus 100 %.', step: 3 };
+    const depositary = clean(input['depositary'], 120);
+    if (depositary.length < 3 || depositary.length > 120) return { error: 'Où l’argent est-il déposé ? Écris le nom de la banque, de la microfinance ou du notaire.', step: 3 };
+    return { value: { ...base, subscribers, paidPercent, depositary, commissaire: null, reserveSource: null } };
+  }
+  let commissaire: string | null = null;
+  if (amount > IN_KIND_AUDITOR_THRESHOLD) {
+    commissaire = clean(input['commissaire'], 120);
+    if (commissaire.length < 3 || commissaire.length > 120) return { error: `Au-delà de ${fcfa(IN_KIND_AUDITOR_THRESHOLD)} d’apports en nature, un commissaire aux apports est obligatoire (AUSCGIE art. 363) : écris son nom.`, step: 3 };
+  }
+  return { value: { ...base, subscribers, paidPercent: 100, depositary: null, commissaire, reserveSource: null } };
+}
+
+export function capitalDocuments(a: Pick<CapitalAnswers, 'mode' | 'amount' | 'subscribers'> | null): string[] {
+  const mode = a?.mode ?? 'CASH';
+  return [
+    'Décision signée des associés (procès-verbal) augmentant le capital',
+    'Statuts mis à jour',
+    ...(mode === 'CASH' ? ['Bulletins de souscription signés', 'Certificat du dépôt des fonds (banque, microfinance ou notaire)', 'Liste des souscripteurs et des versements signée par le gérant'] : []),
+    ...(mode === 'IN_KIND' ? ['Description et évaluation des biens apportés, signée', ...(a && a.amount > IN_KIND_AUDITOR_THRESHOLD ? ['Rapport du commissaire aux apports'] : [])] : []),
+    ...(mode === 'RESERVES' ? ['Derniers comptes approuvés montrant les sommes incorporées'] : []),
+    ...(a?.subscribers.some(s => !s.isAssociate) ? ['Pièce d’identité de chaque nouvel associé'] : []),
+    'Extrait RCCM actuel',
+  ];
+}
+export function capitalEvents(a: CapitalAnswers) {
+  return [{ field: 'capital', before: fcfa(a.currentCapital), after: fcfa(capitalFigures(a).newCapital), effectiveDate: a.effectiveDate }];
+}
+
 // ---------- Aiguillage par type ----------
-export type ChangeAnswers = SeatAnswers | ManagerAnswers;
-export function answersFor(type: ChangeType, input: Record<string, unknown>, today: string): { error: string } | { value: ChangeAnswers } {
+export type ChangeAnswers = SeatAnswers | ManagerAnswers | CapitalAnswers;
+export function answersFor(type: ChangeType, input: Record<string, unknown>, today: string): { error: string; step?: number } | { value: ChangeAnswers } {
   if (type === 'SIEGE') return seatAnswers(input, today);
   if (type === 'GERANT') return managerAnswers(input, today);
+  if (type === 'CAPITAL') return capitalAnswers(input, today);
   return { error: 'Cette modification arrive bientôt.' };
 }
 export function documentsFor(type: ChangeType, a: ChangeAnswers | null): string[] {
   if (type === 'GERANT') return managerDocuments((a as ManagerAnswers | null) ?? { departure: null, inStatutes: 'UNKNOWN' });
+  if (type === 'CAPITAL') return capitalDocuments(a as CapitalAnswers | null);
   return [...SEAT_DOCUMENTS];
 }
 export function eventsFor(type: ChangeType, a: ChangeAnswers, beforeSeat: string | null) {
+  if (type === 'CAPITAL') return capitalEvents(a as CapitalAnswers);
   return type === 'GERANT' ? managerEvents(a as ManagerAnswers) : seatEvents(a as SeatAnswers, beforeSeat);
 }
-export const FIELD_LABEL: Record<string, string> = { seat: 'Siège', manager: 'Gérant', co_manager: 'Co-gérant ajouté' };
+export const FIELD_LABEL: Record<string, string> = { seat: 'Siège', manager: 'Gérant', co_manager: 'Co-gérant ajouté', capital: 'Capital social' };
 /** Message envoyé au dirigeant quand l'historique est mis à jour. */
 export function appliedNotice(type: ChangeType, a: ChangeAnswers): string {
+  if (type === 'CAPITAL') return `Nouveau capital : ${fcfa(capitalFigures(a as CapitalAnswers).newCapital)}.`;
   if (type === 'GERANT') { const m = a as ManagerAnswers; return `${m.mode === 'ADD' ? 'Co-gérant ajouté' : 'Nouveau gérant'} : ${managerName(m.manager)}.`; }
   const s = a as SeatAnswers; return `Nouveau siège : ${s.newAddress}, ${s.newCity}.`;
 }
 /** Résumé lisible d'une demande. full = aussi la pièce d'identité et la naissance (équipe, relecture avant envoi). */
 export function summaryLines(type: ChangeType, a: ChangeAnswers, full = false): [string, string][] {
+  if (type === 'CAPITAL') {
+    const c = a as CapitalAnswers, f = capitalFigures(c);
+    return [
+      ['RCCM', c.rccm],
+      ['Apport', CAPITAL_MODES[c.mode]],
+      ['Capital', `${fcfa(c.currentCapital)} → ${fcfa(f.newCapital)}`],
+      c.mode === 'RESERVES' ? ['Valeur d’une part', `${fcfa(f.nominal)} → ${fcfa(f.newNominal)}`] : ['Parts nouvelles', `${f.newParts} × ${fcfa(f.nominal)}`],
+      ...c.subscribers.map(s => [s.name, `${s.parts} parts${s.isAssociate ? '' : ' · nouvel associé'}${full && s.contribution ? ` · ${s.contribution}` : ''}`] as [string, string]),
+      ...(c.reserveSource ? [['Sommes incorporées', RESERVE_SOURCES[c.reserveSource]]] as [string, string][] : []),
+      ...(c.mode === 'CASH' ? [['Versé tout de suite', `${c.paidPercent} %`], ['Dépôt des fonds', c.depositary ?? '']] as [string, string][] : []),
+      ...(c.commissaire ? [['Commissaire aux apports', c.commissaire]] as [string, string][] : []),
+      ['Date de la décision', c.effectiveDate],
+    ];
+  }
   if (type === 'GERANT') {
     const m = a as ManagerAnswers, p = m.manager;
     const nat = findCountry(p.nationality);
