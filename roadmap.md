@@ -891,6 +891,8 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 
 - [x] Lire les 2 nouveaux cahiers (omnicanal ; états financiers et liasse fiscale) — audit fait, plan par lots présenté (16 nov.)
 - [x] Omnicanal lot 1 : « Installer l'appli » (Paramètres › Hors connexion) ; brouillons et conflits déjà en place — 16 nov.
-- [ ] Omnicanal : lots 2 à 8 — chacun attend l'accord d'Olivier ; lots 9 à 12 attendent en plus les contrats (SMS fermé : « plus aucun SMS »)
+- [x] Omnicanal lot 2 : liens et QR de campagne (Olivier + admins pays via interrupteur coupé), première campagne 30 jours — 17 nov., non publié
+- [ ] Omnicanal : lots 3 à 8 — chacun attend l'accord d'Olivier et ses décisions (plan détaillé du 16 nov.) ; lots 9 à 12 attendent en plus les contrats (SMS fermé : « plus aucun SMS »)
 - [x] États financiers lot 1 : carte « Mes états financiers » dans Gérer (sans abonnement), choix SMT / normal, forfait sans prix, dossier par exercice (interrupteur coupé) — 16 nov.
-- [ ] États financiers : lots 2 à 7 — attendent l'accord d'Olivier ; prix 75 000 / 150 000 à valider ; professionnel habilité ; modèles DGI 2026 ; 5 dossiers anonymisés
+- [x] États financiers lot 2 : import balance N / N-1 / grand livre (Excel, CSV, Sage), plan SYSCOHADA (comptes principaux), contrôles C01–C12 — 17 nov., non publié ; jeux de tests d'un expert-comptable encore à passer
+- [ ] États financiers : lots 3 à 7 — attendent l'accord d'Olivier ; prix 75 000 / 150 000 à valider ; professionnel habilité ; modèles DGI 2026 ; 5 dossiers anonymisés
