@@ -3,6 +3,7 @@
 import { evidenceLabels } from '../compliance';
 import { formality } from '../countryFormalities';
 import type { DocumentItem, RecordItem } from '../types';
+import { trackPosition } from './track';
 import { isStructure, structureView } from '../legalStructures';
 import { ENTREPRENANT_FORM, authorizationRequired, isPhoneNumber, personalPhoneRequired, type Answers } from '../entrepreneurStatus';
 
@@ -104,11 +105,9 @@ export function submitBlockers(record: RecordItem | undefined, businessLegalForm
   return out;
 }
 
-/** V3.1 five-step journey (Mon activité, Mes infos, Ma structure, Je valide, Mon entreprise): index of the step in progress, 5 once the official proof is recorded. */
-export function journeyStep(record: RecordItem | undefined, documents: DocumentItem[]): number {
-  if (!record) return 0;
-  if (record.status === 'DRAFT') return expressResumeStep(record, documents);
-  return record.status === 'OFFICIAL_PROOF_RECORDED' ? 5 : 4;
+/** Four-step journey, same counting as « Mon suivi » (track.ts): 0 saved, 1 review, 2 filing, 3 proof; 4 once the official proof is recorded. */
+export function journeyStep(record: RecordItem | undefined, _documents: DocumentItem[] = []): number {
+  return Math.max(0, trackPosition(record?.status));
 }
 
 /** Étape avec des changements tapés mais pas encore enregistrés (comparés aux valeurs du dossier). */

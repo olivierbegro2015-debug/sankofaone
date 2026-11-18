@@ -1,5 +1,6 @@
 import { Download, Smartphone } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { L } from './appI18n';
 import { Button } from '@/components/ui/button';
 import { useInstallApp } from './installApp';
@@ -22,4 +23,34 @@ export function InstallAppCard() {
     {msg && <p className="aux-small-copy" role="status">{msg}</p>}
     <p className="aux-small-copy">{L('Hors connexion, tu retrouves tes brouillons enregistrés. Les paiements, signatures et dépôts demandent toujours une connexion.')}</p>
   </div>;
+}
+
+/**
+ * One-tap « Installer l’appli » shown in the top bar and the menu on every screen, only while the app is not installed.
+ * Android/Chrome: opens the browser's own install window. iPhone or other browsers: shows the two gestures to do.
+ */
+export function InstallAppButton({ variant = 'icon', onDone }: { variant?: 'icon' | 'link'; onDone?: () => void }) {
+  const { state, install } = useInstallApp();
+  const [help, setHelp] = useState(false);
+  const [mobile, setMobile] = useState(false);
+  useEffect(() => { setMobile(window.matchMedia?.('(pointer: coarse)').matches ?? false); }, []);
+  if (!state || state === 'installed' || (state === 'manual' && !mobile)) return null;
+  const tap = () => {
+    if (state === 'prompt') { void install().then(() => onDone?.()); return; }
+    setHelp(true);
+  };
+  return <>
+    {variant === 'icon'
+      ? <button type="button" className="c5-iconbtn" aria-label={L('Installer l’appli')} title={L('Installer l’appli')} onClick={tap}><Download size={17} /></button>
+      : <button type="button" className="c5-link" onClick={tap}><Smartphone size={17} />{L('Installer l’appli')}</button>}
+    <Dialog open={help} onOpenChange={setHelp}>
+      <DialogContent>
+        <DialogHeader><DialogTitle>{L('Installer l’appli')}</DialogTitle><DialogDescription>{L('Ajoute Sankofa One à ton écran d’accueil, sans passer par une boutique.')}</DialogDescription></DialogHeader>
+        {state === 'ios'
+          ? <ol className="c5-install-steps"><li>{L('Ouvre cette page dans Safari.')}</li><li>{L('Touche « Partager » (le carré avec une flèche).')}</li><li>{L('Choisis « Sur l’écran d’accueil », puis « Ajouter ».')}</li></ol>
+          : <ol className="c5-install-steps"><li>{L('Ouvre le menu de ton navigateur (⋮ ou ☰).')}</li><li>{L('Choisis « Installer l’appli » ou « Ajouter à l’écran d’accueil ».')}</li></ol>}
+        <Button type="button" onClick={() => { setHelp(false); onDone?.(); }}>{L('J’ai compris')}</Button>
+      </DialogContent>
+    </Dialog>
+  </>;
 }

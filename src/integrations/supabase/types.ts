@@ -195,6 +195,36 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_scope_events: {
+        Row: {
+          action: string
+          actor_id: string
+          created_at: string
+          email: string
+          id: string
+          scope: string
+          user_id: string | null
+        }
+        Insert: {
+          action: string
+          actor_id: string
+          created_at?: string
+          email: string
+          id?: string
+          scope: string
+          user_id?: string | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string
+          created_at?: string
+          email?: string
+          id?: string
+          scope?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       admin_scopes: {
         Row: {
           created_at: string

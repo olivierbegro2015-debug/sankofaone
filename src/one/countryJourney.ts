@@ -30,10 +30,9 @@ export function receiveDocs(code = 'CI'): ReceiveDoc[] {
 export function journeyDetails(code = 'CI'): JourneyDetail[] {
   const f = FORMALITIES[code] ?? FORMALITIES['CI']!;
   return [
-    { title: 'Mon activité', sub: 'quelques choix' },
-    { title: 'Mes infos', sub: L(f.id) },
-    { title: 'Ma structure', sub: L(f.acts) },
-    { title: 'Je valide', sub: `${L('dépôt')} · ${L(f.desk)}` },
-    { title: 'Mon entreprise', sub: L(f.result) },
+    { title: 'Dossier enregistré', sub: L(f.id) },
+    { title: 'Contrôle LEGALIS AFRICA', sub: L(f.acts) },
+    { title: 'Dépôt auprès de l’autorité', sub: `${L('dépôt')} · ${L(f.desk)}` },
+    { title: 'Preuve officielle', sub: L(f.result) },
   ];
 }

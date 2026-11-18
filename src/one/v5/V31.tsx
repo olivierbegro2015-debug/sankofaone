@@ -2,7 +2,7 @@
 // Presentation only: every action still goes through the existing V5 flows and server checks.
 import '@/one/v5/plainTerms';
 import type { ReactNode } from 'react';
-import { ArrowRight, Award, Trophy, BadgeCheck, Building2, Check, Globe2, IdCard, Layers, LineChart, Monitor, PenLine, Rocket, Route, ShieldCheck, Smartphone, Store, Target, TrendingUp, Users, MessageCircle } from 'lucide-react';
+import { ArrowRight, Award, Trophy, BadgeCheck, Building2, Check, Globe2, IdCard, LineChart, Monitor, Rocket, Route, ShieldCheck, Smartphone, Store, Target, TrendingUp, Users, MessageCircle } from 'lucide-react';
 import heroImage from '@/assets/v5-hero-entrepreneure.webp';
 import heroImageLite from '@/assets/v5-hero-entrepreneure-lite.webp';
 import { useDataSaver } from '../dataSaver';
@@ -23,19 +23,19 @@ import './homeStrings';
 import { journeyDetails, receiveDocs } from '../countryJourney';
 
 type Icon = typeof Target;
+// Same four steps as « Mon suivi » (track.ts / DossierTrack): one way of counting everywhere.
 export const JOURNEY: { icon: Icon; title: string; sub: string }[] = [
-  { icon: Target, title: 'Mon activité', sub: 'quelques choix' },
-  { icon: IdCard, title: 'Mes infos', sub: 'CNI ou passeport' },
-  { icon: Layers, title: 'Ma structure', sub: 'conseillée' },
-  { icon: PenLine, title: 'Je valide', sub: 'ma confirmation' },
-  { icon: BadgeCheck, title: 'Mon entreprise', sub: 'formalisée' },
+  { icon: IdCard, title: 'Dossier enregistré', sub: 'CNI ou passeport' },
+  { icon: ShieldCheck, title: 'Contrôle LEGALIS AFRICA', sub: 'vérification de ton dossier' },
+  { icon: Building2, title: 'Dépôt auprès de l’autorité', sub: 'dépôt' },
+  { icon: BadgeCheck, title: 'Preuve officielle', sub: 'Ton entreprise est créée seulement à cette étape' },
 ];
 
-/** Five-step journey; `current` = step in progress (0–4), 5 = all done, undefined = neutral presentation. */
+/** Four-step journey; `current` = step in progress (0–3), 4 = all done, undefined = neutral presentation. */
 export function JourneyStrip({ current, compact, country = 'CI' }: { current?: number | undefined; compact?: boolean; country?: string | undefined }) {
   const details = journeyDetails(country);
   return <ol className={`v31-journey${compact ? ' compact' : ''}`} aria-label={L('Parcours de formalisation')}>{JOURNEY.map((s, i) => {
-    const state = current === undefined ? (i === 4 ? 'goal' : '') : i < current ? 'done' : i === current ? 'now' : '';
+    const state = current === undefined ? (i === JOURNEY.length - 1 ? 'goal' : '') : i < current ? 'done' : i === current ? 'now' : '';
     return <li key={s.title} className={state} aria-current={state === 'now' ? 'step' : undefined}>
       {!compact && <span className="v31-journey-num" aria-hidden>{state === 'done' || state === 'goal' ? <Check size={16} /> : i + 1}</span>}
       <span className="v31-journey-icon"><s.icon size={compact ? 18 : 24} /></span>
@@ -49,7 +49,7 @@ export function JourneyPath({ current, country }: { current?: number | undefined
   return <section className="v31-path" aria-labelledby="v31-path-title">
     <div className="v31-path-head">
       <span className="v31-block-icon"><Route size={18} /></span>
-      <div><h2 id="v31-path-title">{L('Crée ton entreprise en 5 étapes')}</h2><p>{L('Tout se fait depuis ton téléphone')}</p></div>
+      <div><h2 id="v31-path-title">{L('Crée ton entreprise en 4 étapes')}</h2><p>{L('Tout se fait depuis ton téléphone')}</p></div>
     </div>
     <JourneyStrip current={current} country={country} />
   </section>;
@@ -96,7 +96,7 @@ export function Tile({ icon: I, title, sub, tone, onOpen, badge }: { icon: Icon;
 
 export function SpaceTiles({ onCreate, onManage, onSecure, onGrow, badges, order }: { onCreate: () => void; onManage: () => void; onSecure: () => void; onGrow: () => void; badges?: Partial<Record<'manage' | 'secure' | 'grow', ReactNode>>; /** SANKOFA ADAPT order; all four tiles always render. */ order?: readonly ('create' | 'manage' | 'secure' | 'grow')[] }) {
   const tiles = {
-    create: <Tile key="create" icon={Rocket} tone="orange" title={L('Créer mon entreprise')} sub={L('Tes papiers officiels en 5 étapes')} onOpen={onCreate} />,
+    create: <Tile key="create" icon={Rocket} tone="orange" title={L('Créer mon entreprise')} sub={L('Tes papiers officiels en 4 étapes')} onOpen={onCreate} />,
     manage: <Tile key="manage" icon={LineChart} tone="blue" title={L('Gérer mon entreprise')} sub={L('Factures, comptes, impôts')} onOpen={onManage} badge={badges?.manage} />,
     secure: <Tile key="secure" icon={ShieldCheck} tone="violet" title={L('Sécuriser')} sub={L('Contrats et papiers')} onOpen={onSecure} badge={badges?.secure} />,
     grow: <Tile key="grow" icon={TrendingUp} tone="green" title={L('Développer')} sub={L('Trouver de l’argent, grandir')} onOpen={onGrow} badge={badges?.grow} />,
@@ -141,10 +141,10 @@ export function AwardBanner() {
 
 /** « Mon dossier · Étape x sur 5 » progress card. */
 export function DossierProgress({ step, title, onOpen }: { step: number; title: string; onOpen: () => void }) {
-  const shown = Math.min(5, step + 1);
+  const total = JOURNEY.length, shown = Math.min(total, step + 1);
   return <button type="button" className="v31-progress" onClick={onOpen}>
-    <span><strong>{L('Mon dossier')}</strong><small>{title}</small><small>{step >= 5 ? L('Entreprise formalisée') : `${L('Étape')} ${shown} ${L('sur')} 5 · ${L(JOURNEY[Math.min(4, step)]!.title)}`}</small></span>
+    <span><strong>{L('Mon dossier')}</strong><small>{title}</small><small>{step >= total ? L('Entreprise formalisée') : `${L('Étape')} ${shown} ${L('sur')} ${total} · ${L(JOURNEY[Math.min(total - 1, step)]!.title)}`}</small></span>
     <ArrowRight size={20} />
-    <i style={{ ['--v31-pct' as string]: `${Math.round((Math.min(5, step) / 5) * 100)}%` }} />
+    <i style={{ ['--v31-pct' as string]: `${Math.round((Math.min(total, step) / total) * 100)}%` }} />
   </button>;
 }

@@ -63,8 +63,8 @@
 .v31-cta:focus-visible, .v31-tile:focus-visible, .v31-module:focus-visible, .v31-progress:focus-visible { outline: 3px solid var(--c5-gold); outline-offset: 3px; }
 
 /* ---------- Journey ---------- */
-.v31-journey { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; position: relative; }
-.v31-journey:not(.compact)::before { content: ''; position: absolute; left: 10%; right: 10%; top: 17px; height: 4px; border-radius: 99px; background: linear-gradient(90deg, var(--c5-accent), var(--c5-a2)); opacity: .55; }
+.v31-journey { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; position: relative; }
+.v31-journey:not(.compact)::before { content: ''; position: absolute; left: 12.5%; right: 12.5%; top: 17px; height: 4px; border-radius: 99px; background: linear-gradient(90deg, var(--c5-accent), var(--c5-a2)); opacity: .55; }
 .v31-journey li { position: relative; display: grid; justify-items: center; align-content: start; text-align: center; gap: 10px; }
 .v31-journey-num { position: relative; z-index: 1; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--c5-cta); color: var(--c5-on-accent); font-weight: 800; font-size: 16px; box-shadow: 0 0 0 5px var(--c5-paper), 0 6px 14px color-mix(in oklch, var(--c5-accent) 30%, transparent); }
 .v31-journey:not(.compact) .v31-journey-icon { display: grid; place-items: center; width: 100%; aspect-ratio: auto; min-height: 64px; border-radius: 18px 18px 6px 6px; background: var(--tone-orange-bg); color: var(--c5-accent); }

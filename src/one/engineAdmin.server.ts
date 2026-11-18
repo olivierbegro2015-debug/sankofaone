@@ -164,6 +164,17 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
     return out.result;
   }
   if (parts[1] === 'changes') return (await import('./corporateChange.server')).staffChangeRoutes(ctx, scope, method, parts, body);
+  if (parts[1] === 'admins') {
+    // Admins pays (Olivier, 18 nov. 2026) : nommés et retirés par un super admin seulement ; journal append-only.
+    if (!scope.global) fail(403, 'FORBIDDEN', 'Réservé aux super admins.');
+    const m = await import('./adminGrants.server');
+    try {
+      if (method === 'GET' && !parts[2]) return await m.listAdmins(db);
+      if (method === 'POST' && !parts[2]) return await m.grantCountryAdmin(db, actor.id, body);
+      if (method === 'POST' && parts[2] === 'revoke' && !parts[3]) return await m.revokeCountryAdmin(db, actor.id, body);
+      fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
+    } catch (e) { if (e instanceof m.GrantError) fail(e.status, 'INVALID', e.message); throw e; }
+  }
   if (parts[1] === 'rules' || parts[1] === 'reviewers') {
     // Lot B (F21) : règles versionnées (périmètre pays de l'administrateur) ; désignation du second relecteur réservée aux administrateurs globaux.
     const m = await import('./regulatoryRules.server');

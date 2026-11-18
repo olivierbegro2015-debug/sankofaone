@@ -36,15 +36,16 @@ const AdminCampaigns = lazy(() => import('./AdminCampaigns').then(m => ({ defaul
 const AdminMatrix = lazy(() => import('./AdminMatrix').then(m => ({ default: m.AdminMatrix })));
 const AdminOps = lazy(() => import('./AdminOps').then(m => ({ default: m.AdminOps })));
 const AdminChanges = lazy(() => import('./AdminChanges').then(m => ({ default: m.AdminChanges })));
+const AdminCountryAdmins = lazy(() => import('./AdminCountryAdmins').then(m => ({ default: m.AdminCountryAdmins })));
 const AdminReviewers = lazy(() => import('./AdminReviewers').then(m => ({ default: m.AdminReviewers })));
 
-type TabId = 'queue' | 'ops' | 'docs' | 'packs' | 'stats' | 'funnel' | 'matrix' | 'partners' | 'state' | 'desks' | 'security' | 'supervision' | 'integrations' | 'whatsapp' | 'voices' | 'watch' | 'auto' | 'rules' | 'changes';
+type TabId = 'queue' | 'ops' | 'docs' | 'packs' | 'stats' | 'funnel' | 'matrix' | 'partners' | 'state' | 'desks' | 'security' | 'supervision' | 'integrations' | 'whatsapp' | 'voices' | 'watch' | 'auto' | 'rules' | 'changes' | 'access';
 type Tab = { id: TabId; label: string; icon: LucideIcon };
 /** Rubriques groupées : le quotidien d'abord, puis le pilotage, puis les réglages techniques. */
 const GROUPS: { id: string; label: string; icon: LucideIcon; tabs: Tab[] }[] = [
   { id: 'daily', label: 'Au quotidien', icon: ClipboardList, tabs: [{ id: 'queue', label: 'File des dossiers', icon: Inbox }, { id: 'ops', label: 'À faire', icon: ListTodo }, { id: 'auto', label: 'Automatique', icon: Bot }, { id: 'docs', label: 'Documents', icon: FileStack }, { id: 'changes', label: 'Modifications', icon: PenLine }, { id: 'partners', label: 'Partenaires', icon: Handshake }, { id: 'state', label: 'Guichets État', icon: Landmark }, { id: 'desks', label: 'Guichets agences', icon: Building2 }, { id: 'watch', label: 'Veille IA', icon: Radar }] },
   { id: 'pilot', label: 'Pilotage', icon: BarChart3, tabs: [{ id: 'stats', label: 'Statistiques', icon: BarChart3 }, { id: 'funnel', label: 'Entonnoir', icon: Filter }, { id: 'matrix', label: 'Pays × services', icon: Grid3x3 }, { id: 'packs', label: 'Packs pays', icon: Globe2 }] },
-  { id: 'setup', label: 'Réglages', icon: Settings2, tabs: [{ id: 'supervision', label: 'Supervision', icon: Activity }, { id: 'integrations', label: 'Connexions & API', icon: Plug }, { id: 'whatsapp', label: 'WhatsApp Business', icon: MessageCircle }, { id: 'security', label: 'Sécurité WhatsApp', icon: ShieldCheck }, { id: 'voices', label: 'Voix natives', icon: Mic }, { id: 'rules', label: 'Règles et relecteur', icon: Scale }] },
+  { id: 'setup', label: 'Réglages', icon: Settings2, tabs: [{ id: 'supervision', label: 'Supervision', icon: Activity }, { id: 'integrations', label: 'Connexions & API', icon: Plug }, { id: 'whatsapp', label: 'WhatsApp Business', icon: MessageCircle }, { id: 'security', label: 'Sécurité WhatsApp', icon: ShieldCheck }, { id: 'voices', label: 'Voix natives', icon: Mic }, { id: 'rules', label: 'Règles et relecteur', icon: Scale }, { id: 'access', label: 'Admins pays', icon: Users }] },
 ];
 const TAB_IDS = GROUPS.flatMap(g => g.tabs.map(t => t.id));
 const TITLES: Record<TabId, [string, string]> = {
@@ -66,6 +67,7 @@ const TITLES: Record<TabId, [string, string]> = {
   security: ['Sécurité WhatsApp', 'Code de connexion et protections du compte.'],
   voices: ['Djeli IA · Voix natives', 'Bibliothèques de voix des langues traditionnelles.'],
   changes: ['Modifications d’entreprise', 'Devis avec les frais du tribunal, dépôt et preuve officielle vérifiée.'],
+  access: ['Admins pays', 'Super admins et admins de chaque pays.'],
   rules: ['Règles et second relecteur', 'Règles versionnées à deux personnes et accès du second relecteur.'],
 };
 const COUNTERS: [string, 'nouveaux' | 'aControler' | 'exceptions' | 'preuves', QueueBucket, LucideIcon][] = [
@@ -240,6 +242,7 @@ export function AdminView() {
     {tab === 'whatsapp' && <AdminWhatsApp />}
     {tab === 'voices' && <AdminNativeVoices />}
     {tab === 'rules' && <AdminReviewers />}
+    {tab === 'access' && <AdminCountryAdmins />}
     {tab === 'changes' && <AdminChanges />}
     {tab === 'watch' && <AdminLegalWatch />}
     </Suspense>

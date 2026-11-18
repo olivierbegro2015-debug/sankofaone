@@ -2,6 +2,12 @@
 import { addTranslations } from './appI18n';
 
 addTranslations({
+  'Ouvre cette page dans Safari.': ['Open this page in Safari.', 'Abre esta página no Safari.', 'Abre esta página en Safari.', 'افتح هذه الصفحة في Safari.'],
+  'Touche « Partager » (le carré avec une flèche).': ['Tap “Share” (the square with an arrow).', 'Toca em «Partilhar» (o quadrado com uma seta).', 'Toca «Compartir» (el cuadrado con una flecha).', 'اضغط على «مشاركة» (المربع الذي فيه سهم).'],
+  'Choisis « Sur l’écran d’accueil », puis « Ajouter ».': ['Choose “Add to Home Screen”, then “Add”.', 'Escolhe «Adicionar ao ecrã principal» e depois «Adicionar».', 'Elige «Añadir a pantalla de inicio» y luego «Añadir».', 'اختر «إضافة إلى الشاشة الرئيسية» ثم «إضافة».'],
+  'Ouvre le menu de ton navigateur (⋮ ou ☰).': ['Open your browser menu (⋮ or ☰).', 'Abre o menu do teu navegador (⋮ ou ☰).', 'Abre el menú de tu navegador (⋮ o ☰).', 'افتح قائمة المتصفح (⋮ أو ☰).'],
+  'Choisis « Installer l’appli » ou « Ajouter à l’écran d’accueil ».': ['Choose “Install app” or “Add to Home screen”.', 'Escolhe «Instalar app» ou «Adicionar ao ecrã principal».', 'Elige «Instalar app» o «Añadir a pantalla de inicio».', 'اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».'],
+  'J’ai compris': ['Got it', 'Percebi', 'Entendido', 'فهمت'],
   'Installer l’appli': ['Install the app', 'Instalar a app', 'Instalar la app', 'تثبيت التطبيق'],
   'Sankofa One est déjà installée sur cet appareil.': ['Sankofa One is already installed on this device.', 'A Sankofa One já está instalada neste aparelho.', 'Sankofa One ya está instalada en este dispositivo.', 'تطبيق Sankofa One مثبّت بالفعل على هذا الجهاز.'],
   'Ajoute Sankofa One à ton écran d’accueil, sans passer par une boutique.': ['Add Sankofa One to your home screen, without going through a store.', 'Adiciona a Sankofa One ao teu ecrã inicial, sem passar por uma loja.', 'Añade Sankofa One a tu pantalla de inicio, sin pasar por una tienda.', 'أضف Sankofa One إلى شاشتك الرئيسية دون المرور بمتجر.'],

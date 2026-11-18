@@ -46,7 +46,7 @@ function OpenButton({ doc, onError, label }: { doc: DocumentItem; onError: (m: s
 }
 
 /** One act: its PDF and Word twins on one line, its links, its last internal review and a review form for drafts. */
-function ActRow({ label, items, reviews, reviewable, recordId, onError, onDone, canCorrect = false, producerKnown = [] }: { label: string; items: LinkedDocument[]; reviews: DocumentReview[]; reviewable: boolean; recordId: string; onError: (m: string) => void; onDone: () => void; canCorrect?: boolean; producerKnown?: string[] }) {
+export function ActRow({ label, items, reviews, reviewable, recordId, onError, onDone, canCorrect = false, producerKnown = [] }: { label: string; items: LinkedDocument[]; reviews: DocumentReview[]; reviewable: boolean; recordId: string; onError: (m: string) => void; onDone: () => void; canCorrect?: boolean; producerKnown?: string[] }) {
   const [open, setOpen] = useState(false);
   const [fix, setFix] = useState(false);
   const word = items.find(i => i.doc.mimeType.includes('word'))?.doc;

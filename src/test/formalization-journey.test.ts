@@ -20,9 +20,10 @@ describe('Formalization preparation and external evidence', () => {
   });
   it('delais de depot selon pieces manquantes', () => {
     const base = { legalForm: 'SARL', identityDocumentId: 'i' };
-    expect(submissionDelay({ ...base, seatDocumentId: 's', constitutionDocumentId: 'c', criminalRecordDocumentId: 'r', residenceDocumentId: 'd' }).hours).toBe(12);
-    expect(submissionDelay({ ...base, criminalRecordDocumentId: 'r', residenceDocumentId: 'd' }).hours).toBe(24);
+    expect(submissionDelay({ ...base, seatDocumentId: 's', constitutionDocumentId: 'c', criminalRecordDocumentId: 'r', residenceDocumentId: 'd' }).hours).toBe(1);
+    expect(submissionDelay({ ...base, criminalRecordDocumentId: 'r', residenceDocumentId: 'd' }).hours).toBe(12);
     expect(submissionDelay(base).hours).toBe(72);
+    expect(submissionDelay(base).minHours).toBe(24);
   });
   it('rejects a legal form different from the business profile', () => {
     expect(dossierChecks(business, { ...record, data: { ...record.data, legalForm: 'SAS' } }, documents).find(check => check.key === 'form')?.ok).toBe(false);

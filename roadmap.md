@@ -1,3 +1,15 @@
+## 18 novembre (9 h 41) — Documents, signatures, accès, appli mobile, étapes, back-office
+- [x] Répondre : générations automatiques de documents et signatures électroniques (vérifié)
+- [x] Retirer la date sous les organismes de formalisation de chaque pays
+- [x] Supprimer les 2 comptes de test (accord d'Olivier) ; aboulynda2 = vraie personne, gardée
+- [x] Liste des accès super admin / admin pays + outil « Nommer un admin pays » (Back-office › Réglages › Admins pays)
+- [ ] Nommer les admins pays — attend les e-mails et pays choisis par Olivier
+- [x] Installer la version web sur téléphone en un geste
+- [x] Barre « Créer » alignée sur les 4 étapes du suivi
+- [x] Back-office lots 2, 3, 4 (accord « continue l'amélioration du back office »)
+- [x] Délais (9 h 50) : tous les documents = 1 h ; pièces personnelles OK mais papiers administratifs manquants = 12 h ; sans pièces personnelles ni papiers = 24 à 72 h
+- [ ] Publication — attend l'accord écrit d'Olivier
+
 ## 18 novembre — Lot 3 Omnicanal, CinetPay, WhatsApp (accord d'Olivier, 9 h)
 - [x] Lot 3 : parrainage élargi (QR, partage WhatsApp, historique) ; client de partenaire 10 % ; partenaire = commission seule ; agents de guichet exclus ; délai 7 jours gardé ; anti-fraude
 - [x] CinetPay préparé à côté de JoonaPay, éteint tant que les clés ne sont pas mises et testées

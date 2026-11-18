@@ -26,14 +26,16 @@ export function submissionDelay(data: Record<string, unknown>) {
   const required = (key: string) => key !== 'constitutionDocumentId' || data['legalForm'] !== 'EI';
   const missingPersonal = PERSONAL_FIELDS.filter(key => !data[key]);
   const missingOther = NON_PERSONAL_FIELDS.filter(key => required(key) && !data[key]);
-  if (missingPersonal.length) return { hours: 72, label: '3 jours maximum', missing: [...missingPersonal, ...missingOther] };
-  if (missingOther.length) return { hours: 24, label: '1 jour', missing: missingOther };
-  return { hours: 12, label: '12 heures', missing: [] as string[] };
+  // Owner rule (18 nov. 2026): every piece = ready in 1 h; personal pieces but missing administrative ones = 12 h;
+  // personal pieces missing (with or without the administrative ones) = between 24 and 72 h.
+  if (missingPersonal.length) return { hours: 72, minHours: 24, label: '24 à 72 heures', missing: [...missingPersonal, ...missingOther] };
+  if (missingOther.length) return { hours: 12, minHours: 12, label: '12 heures', missing: missingOther };
+  return { hours: 1, minHours: 1, label: '1 heure', missing: [] as string[] };
 }
 /** Indicative time for the current step: Sankofa's own commitments; official bodies set their own delays. */
 export function stageEstimate(status: string, data: Record<string, unknown>): string {
   if (status === 'DRAFT') return 'Dès que tu demandes le contrôle';
-  if (status === 'IN_REVIEW') return `Dépôt préparé sous ${submissionDelay(data).label}`;
+  if (status === 'IN_REVIEW') return `Dossier prêt sous ${submissionDelay(data).label}`;
   if (status === 'APPROVED') return 'Dépôt auprès de l’organisme officiel à planifier';
   if (status === 'DEPOSIT_REPORTED') return 'Délai fixé par l’organisme officiel';
   return 'Démarche terminée';

@@ -21,6 +21,7 @@ import { CountrySearchSelect } from '../CountrySearchSelect';
 import { confirmLeave } from '../unsavedWork';
 import { keyboardLikely } from '../typingField';
 import '../uxLotBTerms';
+import { InstallAppButton } from '../InstallAppCard';
 
 export type C5Nav = 'home' | 'create' | 'manage' | 'secure' | 'grow' | 'djeli' | 'dossiers' | 'countries' | 'backoffice' | 'partner' | 'settings';
 /** Pages reached from the left menu by direct link (public pages, also open to signed-in users). */
@@ -171,6 +172,7 @@ export function C5Shell({ active, country, onNav, lang, setLang, children, staff
         <select className="c5-select c5-hide-sm" aria-label={L('Langue / Language')} value={lang} onChange={e => { if (isUiLang(e.target.value)) setLang(e.target.value); }}>{UI_LANGS.map(([c, l]) => <option key={c} value={c}>{l}</option>)}</select>
         <select className="c5-select c5-lang-sm" aria-label={L('Langue / Language')} value={lang} onChange={e => { if (isUiLang(e.target.value)) setLang(e.target.value); }}>{UI_LANGS.map(([c, l]) => <option key={c} value={c} label={c === 'ar' ? 'عربي' : c.toUpperCase()}>{l}</option>)}</select>
         {topExtra}
+        <InstallAppButton />
         {onAlerts && <button className="c5-iconbtn" aria-label={L('Afficher les notifications')} onClick={onAlerts}><Bell size={17} />{hasAlerts && <i />}</button>}
         {signedIn && onLogout ? <button className="c5-iconbtn" aria-label={L('Se déconnecter')} onClick={onLogout}><LogOut size={17} /></button> : !signedIn && <><a className="c5-pill c5-hide-sm" href={loginHref(country, 'signin')}>{L('Connexion')}</a><a className="c5-iconbtn c5-show-sm" href={loginHref(country, 'signin')} aria-label={L('Connexion')}><LogIn size={17} /></a></>}
       </div>
@@ -193,6 +195,7 @@ export function C5Shell({ active, country, onNav, lang, setLang, children, staff
           ? <button key={n.id} className={`c5-link ${active === 'partner' ? 'active' : ''}`} aria-current={active === 'partner' ? 'page' : undefined} onClick={() => go('partner')}><n.icon size={17} />{L(n.label)}<span className="c5-count">{L(partner || partnerStatus === 'APPROVED' ? 'Actif' : partnerStatus === 'PENDING' ? 'En attente' : 'À revoir')}</span></button>
           : <a key={n.id} href={n.href} className={`c5-link ${active === n.id ? 'active' : ''}`} aria-current={active === n.id ? 'page' : undefined}><n.icon size={17} />{L(n.label)}</a>)}
         <div className="c5-side-bottom">
+          <InstallAppButton variant="link" onDone={() => setOpen(false)} />
           <button className={`c5-link ${active === 'settings' ? 'active' : ''}`} onClick={() => go('settings')}><Settings size={17} />{L('Aide / paramètres')}</button>
           {/* Admins and super admins: the back-office comes right after « Aide / paramètres ». */}
           {staff && <button className={`c5-link ${active === 'backoffice' ? 'active' : ''}`} aria-current={active === 'backoffice' ? 'page' : undefined} onClick={() => go('backoffice')}><MonitorCog size={17} />{L('Back-office')}</button>}

@@ -694,6 +694,13 @@
       "when": 1794993111262,
       "tag": "0098_omni_lot3_referral_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1794995593141,
+      "tag": "0099_admin_scope_events",
+      "breakpoints": true
     }
   ]
 }

@@ -50,11 +50,12 @@ describe('dossier express', () => {
     expect(contactError('demain')).not.toBe('');
     expect(contactError('1234')).not.toBe('');
   });
-  it('the 5-step journey shows « Mon entreprise » done only with the official proof', () => {
+  it('the 4-step journey counts like « Mon suivi » and is complete only with the official proof', () => {
     expect(journeyStep(undefined, [])).toBe(0);
-    expect(journeyStep(rec(project), [])).toBe(1);
-    expect(journeyStep(rec(project, 'IN_REVIEW'), [])).toBe(4);
-    expect(journeyStep(rec(project, 'DEPOSIT_REPORTED'), [])).toBe(4);
-    expect(journeyStep(rec(project, 'OFFICIAL_PROOF_RECORDED'), [])).toBe(5);
+    expect(journeyStep(rec(project), [])).toBe(0);
+    expect(journeyStep(rec(project, 'IN_REVIEW'), [])).toBe(1);
+    expect(journeyStep(rec(project, 'APPROVED'), [])).toBe(2);
+    expect(journeyStep(rec(project, 'DEPOSIT_REPORTED'), [])).toBe(3);
+    expect(journeyStep(rec(project, 'OFFICIAL_PROOF_RECORDED'), [])).toBe(4);
   });
 });

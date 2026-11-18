@@ -31,10 +31,13 @@ describe('trésorerie et registre', () => {
 });
 import { stageEstimate } from './compliance';
 describe('suivi pas à pas', () => {
-  it('annonce 12 heures quand le dossier est complet', () => {
-    expect(stageEstimate('IN_REVIEW', { seatDocumentId: 'a', constitutionDocumentId: 'b', criminalRecordDocumentId: 'c', residenceDocumentId: 'd' })).toContain('12 heures');
+  it('annonce 1 heure quand le dossier est complet', () => {
+    expect(stageEstimate('IN_REVIEW', { seatDocumentId: 'a', constitutionDocumentId: 'b', criminalRecordDocumentId: 'c', residenceDocumentId: 'd' })).toBe('Dossier prêt sous 1 heure');
   });
-  it('annonce 3 jours maximum quand une pièce personnelle manque', () => {
-    expect(stageEstimate('IN_REVIEW', {})).toContain('3 jours maximum');
+  it('annonce 12 heures quand seuls des papiers administratifs manquent', () => {
+    expect(stageEstimate('IN_REVIEW', { criminalRecordDocumentId: 'c', residenceDocumentId: 'd' })).toBe('Dossier prêt sous 12 heures');
+  });
+  it('annonce 24 à 72 heures quand une pièce personnelle manque', () => {
+    expect(stageEstimate('IN_REVIEW', {})).toBe('Dossier prêt sous 24 à 72 heures');
   });
 });

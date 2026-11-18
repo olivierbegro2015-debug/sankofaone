@@ -104,14 +104,14 @@ describe('simplified journey follows the chosen language', () => {
   afterEach(() => setAppLang('fr'));
   it('translates national terms (Ghana, Sudan) into French, Portuguese and Arabic', () => {
     setAppLang('fr');
-    expect(journeyDetails('GH')[2]!.sub).toBe('constitution préparée');
-    expect(journeyDetails('SD')[3]!.sub).toBe('dépôt · Registre du commerce');
+    expect(journeyDetails('GH')[1]!.sub).toBe('constitution préparée');
+    expect(journeyDetails('SD')[2]!.sub).toBe('dépôt · Registre du commerce');
     setAppLang('pt');
-    expect(journeyDetails('GH')[4]!.sub).toBe('Certificado de constituição e TIN');
+    expect(journeyDetails('GH')[3]!.sub).toBe('Certificado de constituição e TIN');
     setAppLang('ar');
-    expect(journeyDetails('GH')[4]!.sub).toContain('شهادة التأسيس');
+    expect(journeyDetails('GH')[3]!.sub).toContain('شهادة التأسيس');
     setAppLang('en');
-    expect(journeyDetails('GH')[2]!.sub).not.toMatch(/préparée/);
+    expect(journeyDetails('GH')[1]!.sub).not.toMatch(/préparée/);
     setAppLang('fr');
   });
 
