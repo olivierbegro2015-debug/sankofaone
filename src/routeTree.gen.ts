@@ -40,6 +40,8 @@ import { Route as RepriseTokenRouteImport } from './routes/reprise.$token'
 import { Route as SignerTokenRouteImport } from './routes/signer.$token'
 import { Route as SuiviTokenRouteImport } from './routes/suivi.$token'
 import { Route as VerifierTokenRouteImport } from './routes/verifier.$token'
+import { Route as ApiPublicCinetpayReturnRouteImport } from './routes/api/public/cinetpay-return'
+import { Route as ApiPublicCinetpayWebhookRouteImport } from './routes/api/public/cinetpay-webhook'
 import { Route as ApiPublicJoonapayWebhookRouteImport } from './routes/api/public/joonapay-webhook'
 import { Route as ApiPublicEtribcomWebhookRouteImport } from './routes/api/public/etribcom/webhook'
 import { Route as ApiPublicJobsActivityEmailsRouteImport } from './routes/api/public/jobs/activity-emails'
@@ -210,6 +212,17 @@ const VerifierTokenRoute = VerifierTokenRouteImport.update({
   path: '/verifier/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicCinetpayReturnRoute = ApiPublicCinetpayReturnRouteImport.update({
+  id: '/api/public/cinetpay-return',
+  path: '/api/public/cinetpay-return',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicCinetpayWebhookRoute =
+  ApiPublicCinetpayWebhookRouteImport.update({
+    id: '/api/public/cinetpay-webhook',
+    path: '/api/public/cinetpay-webhook',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicJoonapayWebhookRoute =
   ApiPublicJoonapayWebhookRouteImport.update({
     id: '/api/public/joonapay-webhook',
@@ -321,6 +334,8 @@ export interface FileRoutesByFullPath {
   '/suivi/$token': typeof SuiviTokenRoute
   '/verifier/$token': typeof VerifierTokenRoute
   '/pays/': typeof PaysIndexRoute
+  '/api/public/cinetpay-return': typeof ApiPublicCinetpayReturnRoute
+  '/api/public/cinetpay-webhook': typeof ApiPublicCinetpayWebhookRoute
   '/api/public/joonapay-webhook': typeof ApiPublicJoonapayWebhookRoute
   '/api/public/etribcom/webhook': typeof ApiPublicEtribcomWebhookRoute
   '/api/public/jobs/activity-emails': typeof ApiPublicJobsActivityEmailsRoute
@@ -368,6 +383,8 @@ export interface FileRoutesByTo {
   '/suivi/$token': typeof SuiviTokenRoute
   '/verifier/$token': typeof VerifierTokenRoute
   '/pays': typeof PaysIndexRoute
+  '/api/public/cinetpay-return': typeof ApiPublicCinetpayReturnRoute
+  '/api/public/cinetpay-webhook': typeof ApiPublicCinetpayWebhookRoute
   '/api/public/joonapay-webhook': typeof ApiPublicJoonapayWebhookRoute
   '/api/public/etribcom/webhook': typeof ApiPublicEtribcomWebhookRoute
   '/api/public/jobs/activity-emails': typeof ApiPublicJobsActivityEmailsRoute
@@ -416,6 +433,8 @@ export interface FileRoutesById {
   '/suivi/$token': typeof SuiviTokenRoute
   '/verifier/$token': typeof VerifierTokenRoute
   '/pays/': typeof PaysIndexRoute
+  '/api/public/cinetpay-return': typeof ApiPublicCinetpayReturnRoute
+  '/api/public/cinetpay-webhook': typeof ApiPublicCinetpayWebhookRoute
   '/api/public/joonapay-webhook': typeof ApiPublicJoonapayWebhookRoute
   '/api/public/etribcom/webhook': typeof ApiPublicEtribcomWebhookRoute
   '/api/public/jobs/activity-emails': typeof ApiPublicJobsActivityEmailsRoute
@@ -465,6 +484,8 @@ export interface FileRouteTypes {
     | '/suivi/$token'
     | '/verifier/$token'
     | '/pays/'
+    | '/api/public/cinetpay-return'
+    | '/api/public/cinetpay-webhook'
     | '/api/public/joonapay-webhook'
     | '/api/public/etribcom/webhook'
     | '/api/public/jobs/activity-emails'
@@ -512,6 +533,8 @@ export interface FileRouteTypes {
     | '/suivi/$token'
     | '/verifier/$token'
     | '/pays'
+    | '/api/public/cinetpay-return'
+    | '/api/public/cinetpay-webhook'
     | '/api/public/joonapay-webhook'
     | '/api/public/etribcom/webhook'
     | '/api/public/jobs/activity-emails'
@@ -559,6 +582,8 @@ export interface FileRouteTypes {
     | '/suivi/$token'
     | '/verifier/$token'
     | '/pays/'
+    | '/api/public/cinetpay-return'
+    | '/api/public/cinetpay-webhook'
     | '/api/public/joonapay-webhook'
     | '/api/public/etribcom/webhook'
     | '/api/public/jobs/activity-emails'
@@ -607,6 +632,8 @@ export interface RootRouteChildren {
   SuiviTokenRoute: typeof SuiviTokenRoute
   VerifierTokenRoute: typeof VerifierTokenRoute
   PaysIndexRoute: typeof PaysIndexRoute
+  ApiPublicCinetpayReturnRoute: typeof ApiPublicCinetpayReturnRoute
+  ApiPublicCinetpayWebhookRoute: typeof ApiPublicCinetpayWebhookRoute
   ApiPublicJoonapayWebhookRoute: typeof ApiPublicJoonapayWebhookRoute
   ApiPublicEtribcomWebhookRoute: typeof ApiPublicEtribcomWebhookRoute
   ApiPublicJobsActivityEmailsRoute: typeof ApiPublicJobsActivityEmailsRoute
@@ -842,6 +869,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VerifierTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/cinetpay-return': {
+      id: '/api/public/cinetpay-return'
+      path: '/api/public/cinetpay-return'
+      fullPath: '/api/public/cinetpay-return'
+      preLoaderRoute: typeof ApiPublicCinetpayReturnRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/cinetpay-webhook': {
+      id: '/api/public/cinetpay-webhook'
+      path: '/api/public/cinetpay-webhook'
+      fullPath: '/api/public/cinetpay-webhook'
+      preLoaderRoute: typeof ApiPublicCinetpayWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/joonapay-webhook': {
       id: '/api/public/joonapay-webhook'
       path: '/api/public/joonapay-webhook'
@@ -975,6 +1016,8 @@ const rootRouteChildren: RootRouteChildren = {
   SuiviTokenRoute: SuiviTokenRoute,
   VerifierTokenRoute: VerifierTokenRoute,
   PaysIndexRoute: PaysIndexRoute,
+  ApiPublicCinetpayReturnRoute: ApiPublicCinetpayReturnRoute,
+  ApiPublicCinetpayWebhookRoute: ApiPublicCinetpayWebhookRoute,
   ApiPublicJoonapayWebhookRoute: ApiPublicJoonapayWebhookRoute,
   ApiPublicEtribcomWebhookRoute: ApiPublicEtribcomWebhookRoute,
   ApiPublicJobsActivityEmailsRoute: ApiPublicJobsActivityEmailsRoute,

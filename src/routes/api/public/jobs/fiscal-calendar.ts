@@ -24,9 +24,11 @@ export const Route = createFileRoute('/api/public/jobs/fiscal-calendar')({
         const deletions = await resumeAccountDeletions(supabaseAdmin).catch(e => { console.error('account deletions', e); return { resumed: 0, stillFailing: -1 }; });
         const { reconcilePendingPayments } = await import('@/one/joonapay.server');
         const payments = await reconcilePendingPayments(supabaseAdmin as never).catch(e => { console.error('payment reconciliation', e); return { errors: -1 }; });
+        const { reconcileCinetpayPending } = await import('@/one/cinetpay.server');
+        const cinetpay = await reconcileCinetpayPending(supabaseAdmin as never).catch(e => { console.error('cinetpay reconciliation', e); return { errors: -1 }; });
         const { purgeSecurityData } = await import('@/one/authOtp.server');
         const purge = await purgeSecurityData(supabaseAdmin);
-        return Response.json({ success: purge.failed.length === 0 && submissions.expired >= 0 && result.fiscalErrors === 0 && follow.followupErrors === 0 && deletions.stillFailing === 0 && !('failed' in hooks && hooks.failed === -1) && whatsappAlerts.failed !== -1 && payments?.errors !== -1 && desk.deskReminders !== -1, ...result, ...desk, ...follow, webhooks: hooks, submissions, whatsappAlerts, deletions, payments, purgeFailed: purge.failed });
+        return Response.json({ success: purge.failed.length === 0 && submissions.expired >= 0 && result.fiscalErrors === 0 && follow.followupErrors === 0 && deletions.stillFailing === 0 && !('failed' in hooks && hooks.failed === -1) && whatsappAlerts.failed !== -1 && payments?.errors !== -1 && cinetpay?.errors !== -1 && desk.deskReminders !== -1, ...result, ...desk, ...follow, webhooks: hooks, submissions, whatsappAlerts, deletions, payments, cinetpay, purgeFailed: purge.failed });
       },
     },
   },

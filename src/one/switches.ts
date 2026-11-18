@@ -51,6 +51,11 @@ export const SWITCHES = {
     off: 'Coupé : seule l’administration globale crée et coupe les campagnes ; les liens déjà créés continuent de compter.',
     default: false,
   },
+  cinetpay_payments: {
+    label: 'Paiements Mobile Money par CinetPay (à côté de JoonaPay)',
+    off: 'Coupé : seuls les administrateurs paient par CinetPay pour l’essayer ; les clients restent sur JoonaPay. À allumer seulement après un vrai paiement d’essai réussi.',
+    default: false,
+  },
 } as const satisfies Record<string, { label: string; off: string; default: boolean }>;
 export type SwitchKey = keyof typeof SWITCHES;
 export const isSwitchKey = (k: unknown): k is SwitchKey => typeof k === 'string' && Object.prototype.hasOwnProperty.call(SWITCHES, k);

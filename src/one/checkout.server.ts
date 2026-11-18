@@ -1,0 +1,55 @@
+// Opens the hosted checkout for an already reserved payment, with JoonaPay or CinetPay (rules in cinetpay.ts pickProvider).
+// The amount and transaction come from the database reservation; the browser never sends them.
+import { pickProvider } from './cinetpay';
+
+type Db = { from: (t: string) => any; rpc: (fn: string, args: Record<string, unknown>) => any };
+type UserDb = { rpc: (fn: string, args: Record<string, unknown>) => any };
+
+export const NO_PROVIDER_MESSAGE = 'Le paiement Mobile Money sera activé dès la configuration du compte de paiement.';
+
+/** Provider readiness for this caller (keys present, CinetPay switch, administrator test). No key value is read out. */
+export async function checkoutReadiness(admin: Db, user: UserDb, userId: string) {
+  const [{ joonapayCollectionConfig }, { cinetpayConfig }, { switchOn }] = await Promise.all([import('./joonapay.server'), import('./cinetpay.server'), import('./switches.server')]);
+  const cinetpayReady = Boolean(cinetpayConfig());
+  const cinetpaySwitch = cinetpayReady ? await switchOn(admin as never, 'cinetpay_payments') : false;
+  let isAdmin = false;
+  if (cinetpayReady && !cinetpaySwitch) {
+    // Role checked with the caller's own session (never with the service client).
+    const { data } = await user.rpc('has_role', { _user_id: userId, _role: 'admin' });
+    isAdmin = data === true;
+  }
+  return { joonapayReady: Boolean(joonapayCollectionConfig()), cinetpayReady, cinetpaySwitch, isAdmin };
+}
+export type Readiness = Awaited<ReturnType<typeof checkoutReadiness>>;
+export const anyProvider = (r: Readiness) => pickProvider(r) !== null;
+
+/** Hash appended to the return page so the client lands back on the right screen. */
+export type ReturnHash = '' | '#support' | '#documents';
+
+export async function openCheckout(db: Db, r: Readiness, p: { transactionId: string; amount: number; label: string; base: string; hash: ReturnHash }): Promise<{ ok: true; url: string } | { ok: false; message: string }> {
+  const provider = pickProvider({ ...r, amount: p.amount });
+  if (provider === 'cinetpay') {
+    const { cinetpayConfig, cinetpayInit, rememberCinetpayReference } = await import('./cinetpay.server');
+    const cfg = cinetpayConfig()!;
+    const init = await cinetpayInit(cfg, p);
+    if (!init) return { ok: false, message: 'Le service de paiement n’a pas répondu. Réessaie.' };
+    await rememberCinetpayReference(db, p.transactionId, init);
+    return { ok: true, url: init.url };
+  }
+  if (provider === 'joonapay') {
+    const { joonapayCollectionConfig, rememberJoonapayReference } = await import('./joonapay.server');
+    const cfg = joonapayCollectionConfig()!;
+    const due = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
+    const country = process.env['JOONAPAY_COUNTRY_UUID'];
+    const res = await fetch(`${cfg.base}/payments`, {
+      method: 'POST', headers: cfg.headers,
+      body: JSON.stringify({ amount: p.amount, currency: 'XOF', ...(country ? { country_uuid: country } : {}), due_date: due, description: p.label, merchant_transaction_id: p.transactionId, webhook_url: `${p.base}/api/public/joonapay-webhook`, success_url: `${p.base}/?paiement=${p.transactionId}${p.hash}`, cancel_url: `${p.base}/?paiement=annule${p.hash}`, failure_url: `${p.base}/?paiement=echec${p.hash}` }),
+    });
+    const body = await res.json().catch(() => null) as { data?: { payment_link?: string; payment_request?: { payment_link?: string } } } | null;
+    const url = body?.data?.payment_link ?? body?.data?.payment_request?.payment_link;
+    if (!res.ok || !url || !url.startsWith('https://')) { console.error('joonapay init', res.status); return { ok: false, message: 'Le service de paiement n’a pas répondu. Réessaie.' }; }
+    await rememberJoonapayReference(db, p.transactionId, body);
+    return { ok: true, url };
+  }
+  return { ok: false, message: NO_PROVIDER_MESSAGE };
+}

@@ -540,9 +540,11 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
   if (parts[1] === 'payments' && parts[2] === 'reconcile' && method === 'POST') {
     if (!scope.global) fail(403, 'FORBIDDEN', 'Réservé aux administrateurs globaux.');
     const { reconcilePendingPayments } = await import('./joonapay.server');
+    const { reconcileCinetpayPending } = await import('./cinetpay.server');
     const r = await reconcilePendingPayments(db);
-    if (r === null) fail(503, 'INTEGRATION_INACTIVE', 'Clés JoonaPay non configurées : aucun rapprochement possible.');
-    return r;
+    const c = await reconcileCinetpayPending(db as never);
+    if (r === null && c === null) fail(503, 'INTEGRATION_INACTIVE', 'Clés JoonaPay et CinetPay non configurées : aucun rapprochement possible.');
+    return r ?? { checked: 0, paid: 0, failed: 0, stillPending: 0, withoutReference: 0, errors: 0, ...(c ? { cinetpay: c } : {}) };
   }
   if (parts[1] === 'ops' && !parts[2] && method === 'GET') {
     const { opsView, parseOpsFilter, coversItem } = await import('./opsQueue');

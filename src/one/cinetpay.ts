@@ -1,0 +1,43 @@
+// CinetPay (second Mobile Money provider, beside JoonaPay). Browser-safe pure rules shared by the server and tests.
+// Choix d'Olivier (18 nov. 2026) : préparé à côté de JoonaPay, éteint tant que les clés ne sont pas mises et testées.
+// Amounts always come from the server price list / database; CinetPay answers are re-checked before any change.
+
+export const CINETPAY_API = 'https://api-checkout.cinetpay.com/v2';
+
+/** CinetPay accepts XOF amounts that are positive multiples of 5. */
+export const cinetpayAmountOk = (amount: number) => Number.isSafeInteger(amount) && amount >= 100 && amount % 5 === 0;
+
+/** CinetPay refuses some special characters in the description: keep plain letters, digits, spaces and hyphens. */
+export function cinetpayDescription(label: string): string {
+  return label.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9 -]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) || 'Sankofa One';
+}
+
+export type CinetpayCheck = { code?: string; message?: string; data?: { amount?: string | number; currency?: string; status?: string } };
+
+/** Map a re-fetched CinetPay transaction to our status; PAID only when accepted in XOF for the expected amount. */
+export function cinetpayStatus(c: CinetpayCheck | null, expectedAmount: number): 'PAID' | 'FAILED' | 'PENDING' {
+  if (!c) return 'PENDING';
+  const s = String(c.data?.status ?? '').toUpperCase();
+  if (c.code === '00' && s === 'ACCEPTED' && Number(c.data?.amount) === expectedAmount && c.data?.currency === 'XOF') return 'PAID';
+  if (s === 'REFUSED' || c.code === '627' || /TRANSACTION_CANCEL/i.test(String(c.message ?? ''))) return 'FAILED';
+  return 'PENDING';
+}
+
+/** Fields concatenated, in this order, to compute the x-token HMAC of a CinetPay notification (official documentation). */
+export const CINETPAY_HMAC_FIELDS = ['cpm_site_id', 'cpm_trans_id', 'cpm_trans_date', 'cpm_amount', 'cpm_currency', 'signature', 'payment_method', 'cel_phone_num', 'cpm_phone_prefixe', 'cpm_language', 'cpm_version', 'cpm_payment_config', 'cpm_page_action', 'cpm_custom', 'cpm_designation', 'cpm_error_message'] as const;
+export const cinetpayHmacData = (form: Record<string, string | undefined>) => CINETPAY_HMAC_FIELDS.map(f => form[f] ?? '').join('');
+
+export type ProviderId = 'cinetpay' | 'joonapay';
+/**
+ * Which provider opens the checkout. CinetPay only when its keys are set AND (its switch is on, or the payer is an
+ * administrator testing it) AND the amount is accepted; otherwise JoonaPay when ready; otherwise none.
+ */
+export function pickProvider(p: { cinetpayReady: boolean; cinetpaySwitch: boolean; isAdmin: boolean; joonapayReady: boolean; amount?: number }): ProviderId | null {
+  const cinetpayAllowed = p.cinetpayReady && (p.cinetpaySwitch || p.isAdmin) && (p.amount === undefined || cinetpayAmountOk(p.amount));
+  if (cinetpayAllowed) return 'cinetpay';
+  if (p.joonapayReady) return 'joonapay';
+  return null;
+}
+
+/** CinetPay error codes meaning the API key or site ID were refused (keys to re-copy from the merchant account). */
+export const CINETPAY_AUTH_CODES = ['608', '609', '613'];

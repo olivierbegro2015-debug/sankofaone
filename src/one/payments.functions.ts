@@ -7,9 +7,10 @@ export const startPayment = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .validator((d: unknown) => z.object({ product: z.enum(['FORMALISATION', 'TPE', 'PME', 'UPGRADE']), businessId: z.string().uuid(), requestId: z.string().uuid().optional() }).parse(d))
   .handler(async ({ data, context }) => {
-    const { joonapayCollectionConfig } = await import('./joonapay.server');
-    const cfg = joonapayCollectionConfig();
-    if (!cfg) return { ok: false as const, message: 'Le paiement Mobile Money sera activé dès la configuration du compte JoonaPay.' };
+    const { checkoutReadiness, anyProvider, openCheckout, NO_PROVIDER_MESSAGE } = await import('./checkout.server');
+    const { supabaseAdmin: adminDb } = await import('@/integrations/supabase/client.server');
+    const ready = await checkoutReadiness(adminDb as never, context.supabase as never, context.userId);
+    if (!anyProvider(ready)) return { ok: false as const, message: NO_PROVIDER_MESSAGE };
     const base = process.env['PUBLIC_APP_URL'];
     if (!base || !/^https:\/\/[a-z0-9.-]+$/i.test(base)) return { ok: false as const, message: 'Le paiement Mobile Money sera activé dès la configuration de l’adresse publique du site.' };
     // Lot E : le supplément TPE → PME n'a pas de prix fixe ; son plafond est la différence entre PME et TPE.
@@ -69,17 +70,7 @@ export const startPayment = createServerFn({ method: 'POST' })
     if (error) { console.error('payment insert', error.message); return { ok: false as const, message: /business not owned/.test(error.message) ? 'Seul le dirigeant de cette entreprise peut souscrire pour elle.' : 'Paiement impossible pour le moment.' }; }
     const amount = Number((reserved as { amount?: number } | null)?.amount);
     if (!Number.isSafeInteger(amount) || amount <= 0 || amount > item.amount) return { ok: false as const, message: 'Paiement impossible pour le moment.' };
-    const due = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
-    const country = process.env['JOONAPAY_COUNTRY_UUID'];
-    const res = await fetch(`${cfg.base}/payments`, {
-      method: 'POST', headers: cfg.headers,
-      body: JSON.stringify({ amount, currency: 'XOF', ...(country ? { country_uuid: country } : {}), due_date: due, description: item.label, merchant_transaction_id: transactionId, webhook_url: `${base}/api/public/joonapay-webhook`, success_url: `${base}/?paiement=${transactionId}`, cancel_url: `${base}/?paiement=annule`, failure_url: `${base}/?paiement=echec` }),
-    });
-    const body = await res.json().catch(() => null) as { success?: boolean; data?: { payment_link?: string; payment_request?: { payment_link?: string } } } | null;
-    const url = body?.data?.payment_link ?? body?.data?.payment_request?.payment_link;
-    if (!res.ok || !url || !url.startsWith('https://')) { console.error('joonapay init', res.status); return { ok: false as const, message: 'Le service de paiement n’a pas répondu. Réessaie.' }; }
-    await (await import('./joonapay.server')).rememberJoonapayReference(supabaseAdmin as never, transactionId, body);
-    return { ok: true as const, url };
+    return openCheckout(adminDb as never, ready, { transactionId, amount, label: item.label, base, hash: '' });
   });
 
 // Frais de réservation (rendez-vous expert, commande de prestation) : montant calculé en base, jamais par le navigateur.
@@ -87,9 +78,10 @@ export const startBookingPayment = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .validator((d: unknown) => z.object({ kind: z.enum(['APPOINTMENT', 'SERVICE']), targetId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
-    const { joonapayCollectionConfig } = await import('./joonapay.server');
-    const cfg = joonapayCollectionConfig();
-    if (!cfg) return { ok: false as const, message: 'Le paiement Mobile Money sera activé dès la configuration du compte JoonaPay.' };
+    const { checkoutReadiness, anyProvider, openCheckout, NO_PROVIDER_MESSAGE } = await import('./checkout.server');
+    const { supabaseAdmin: adminDb } = await import('@/integrations/supabase/client.server');
+    const ready = await checkoutReadiness(adminDb as never, context.supabase as never, context.userId);
+    if (!anyProvider(ready)) return { ok: false as const, message: NO_PROVIDER_MESSAGE };
     const base = process.env['PUBLIC_APP_URL'];
     if (!base || !/^https:\/\/[a-z0-9.-]+$/i.test(base)) return { ok: false as const, message: 'Le paiement Mobile Money sera activé dès la configuration de l’adresse publique du site.' };
     const transactionId = `SNK${Date.now()}${Math.floor(Math.random() * 1e6)}`;
@@ -99,17 +91,7 @@ export const startBookingPayment = createServerFn({ method: 'POST' })
     const amount = Number((reserved as { amount?: number } | null)?.amount);
     if (!Number.isSafeInteger(amount) || amount <= 0) return { ok: false as const, message: 'Paiement impossible pour le moment.' };
     const label = data.kind === 'APPOINTMENT' ? 'Frais de réservation Sankofa — rendez-vous expert' : 'Frais de réservation Sankofa — prestation partenaire';
-    const country = process.env['JOONAPAY_COUNTRY_UUID'];
-    const due = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
-    const res = await fetch(`${cfg.base}/payments`, {
-      method: 'POST', headers: cfg.headers,
-      body: JSON.stringify({ amount, currency: 'XOF', ...(country ? { country_uuid: country } : {}), due_date: due, description: label, merchant_transaction_id: transactionId, webhook_url: `${base}/api/public/joonapay-webhook`, success_url: `${base}/?paiement=${transactionId}#support`, cancel_url: `${base}/?paiement=annule#support`, failure_url: `${base}/?paiement=echec#support` }),
-    });
-    const body = await res.json().catch(() => null) as { data?: { payment_link?: string; payment_request?: { payment_link?: string } } } | null;
-    const url = body?.data?.payment_link ?? body?.data?.payment_request?.payment_link;
-    if (!res.ok || !url || !url.startsWith('https://')) { console.error('joonapay init', res.status); return { ok: false as const, message: 'Le service de paiement n’a pas répondu. Réessaie.' }; }
-    await (await import('./joonapay.server')).rememberJoonapayReference(supabaseAdmin as never, transactionId, body);
-    return { ok: true as const, url };
+    return openCheckout(adminDb as never, ready, { transactionId, amount, label, base, hash: '#support' });
   });
 
 // Lot C1 : honoraires Sankofa d'une demande de modification précise (montant fixé en base, frais du tribunal réglés à part au tribunal).
@@ -117,9 +99,10 @@ export const startChangePayment = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .validator((d: unknown) => z.object({ changeId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
-    const { joonapayCollectionConfig } = await import('./joonapay.server');
-    const cfg = joonapayCollectionConfig();
-    if (!cfg) return { ok: false as const, message: 'Le paiement Mobile Money sera activé dès la configuration du compte JoonaPay.' };
+    const { checkoutReadiness, anyProvider, openCheckout, NO_PROVIDER_MESSAGE } = await import('./checkout.server');
+    const { supabaseAdmin: adminDb } = await import('@/integrations/supabase/client.server');
+    const ready = await checkoutReadiness(adminDb as never, context.supabase as never, context.userId);
+    if (!anyProvider(ready)) return { ok: false as const, message: NO_PROVIDER_MESSAGE };
     const base = process.env['PUBLIC_APP_URL'];
     if (!base || !/^https:\/\/[a-z0-9.-]+$/i.test(base)) return { ok: false as const, message: 'Le paiement Mobile Money sera activé dès la configuration de l’adresse publique du site.' };
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
@@ -137,15 +120,5 @@ export const startChangePayment = createServerFn({ method: 'POST' })
     }
     const amount = Number(r.amount);
     if (!Number.isSafeInteger(amount) || amount <= 0 || amount > PAYABLE.MODIFICATION.amount) return { ok: false as const, message: 'Paiement impossible pour le moment.' };
-    const due = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
-    const country = process.env['JOONAPAY_COUNTRY_UUID'];
-    const res = await fetch(`${cfg.base}/payments`, {
-      method: 'POST', headers: cfg.headers,
-      body: JSON.stringify({ amount, currency: 'XOF', ...(country ? { country_uuid: country } : {}), due_date: due, description: PAYABLE.MODIFICATION.label, merchant_transaction_id: transactionId, webhook_url: `${base}/api/public/joonapay-webhook`, success_url: `${base}/?paiement=${transactionId}#documents`, cancel_url: `${base}/?paiement=annule#documents`, failure_url: `${base}/?paiement=echec#documents` }),
-    });
-    const body = await res.json().catch(() => null) as { data?: { payment_link?: string; payment_request?: { payment_link?: string } } } | null;
-    const url = body?.data?.payment_link ?? body?.data?.payment_request?.payment_link;
-    if (!res.ok || !url || !url.startsWith('https://')) { console.error('joonapay init', res.status); return { ok: false as const, message: 'Le service de paiement n’a pas répondu. Réessaie.' }; }
-    await (await import('./joonapay.server')).rememberJoonapayReference(supabaseAdmin as never, transactionId, body);
-    return { ok: true as const, url };
+    return openCheckout(adminDb as never, ready, { transactionId, amount, label: PAYABLE.MODIFICATION.label, base, hash: '#documents' });
   });

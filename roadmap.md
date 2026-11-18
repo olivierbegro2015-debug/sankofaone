@@ -1,3 +1,10 @@
+## 18 novembre — Lot 3 Omnicanal, CinetPay, WhatsApp (accord d'Olivier, 9 h)
+- [x] Lot 3 : parrainage élargi (QR, partage WhatsApp, historique) ; client de partenaire 10 % ; partenaire = commission seule ; agents de guichet exclus ; délai 7 jours gardé ; anti-fraude
+- [x] CinetPay préparé à côté de JoonaPay, éteint tant que les clés ne sont pas mises et testées
+- [ ] CinetPay : clés du compte marchand + vrai paiement d'essai — attend Olivier
+- [ ] WhatsApp : branchement WhatsApp Business de Lovable (carte de connexion) — Olivier relie le numéro
+- [ ] Publication — attend l'accord écrit d'Olivier
+
 ## 16 novembre (nuit) — Écarts modifications/documents/contrats + Lot C0 (plan approuvé, un accord par lot)
 - [x] Analyse des cahiers (modifications d'entreprise, documents, contrats) et suite de l'audit F13–F22 : plan approuvé
 - [x] Règles d'abonnement choisies par Olivier : TPE→PME au prorata, PME→TPE en fin de période, grâce 3 jours, pause 30 jours/an (à réaliser au Lot E)

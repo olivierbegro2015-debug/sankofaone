@@ -5292,6 +5292,7 @@ export type Database = {
           id: string
           referred_id: string
           referrer_id: string
+          reward_kind: string | null
           rewarded_at: string | null
           source: string
           status: string
@@ -5301,6 +5302,7 @@ export type Database = {
           id?: string
           referred_id: string
           referrer_id: string
+          reward_kind?: string | null
           rewarded_at?: string | null
           source?: string
           status?: string
@@ -5310,6 +5312,7 @@ export type Database = {
           id?: string
           referred_id?: string
           referrer_id?: string
+          reward_kind?: string | null
           rewarded_at?: string | null
           source?: string
           status?: string

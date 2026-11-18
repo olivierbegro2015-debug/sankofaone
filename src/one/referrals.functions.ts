@@ -1,21 +1,35 @@
 import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
-import { isReferralCode, normalizeCode, REFERRAL_CLAIM_WINDOW_DAYS } from './referrals';
+import { isReferralCode, normalizeCode, REFERRAL_CLAIM_WINDOW_DAYS, referrerRole, type ReferralHistoryItem, type RewardKind } from './referrals';
 
-// The signed-in user's referral code, referred friends and pending discount.
+// The signed-in user's referral code, role (client, partner, desk), history and pending discount.
 export const myReferral = createServerFn({ method: 'GET' })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabase, userId } = context;
-    const { data: profile } = await supabase.from('profiles').select('referral_code').eq('id', userId).maybeSingle();
-    const { data: rows } = await supabase.from('referrals').select('referrer_id, referred_id, status');
+    const [{ data: profile }, { data: rows }, { data: application }] = await Promise.all([
+      supabase.from('profiles').select('referral_code').eq('id', userId).maybeSingle(),
+      supabase.from('referrals').select('referrer_id, referred_id, status, created_at, rewarded_at, reward_kind').order('created_at', { ascending: false }).limit(200),
+      supabase.from('partner_applications').select('status, profession').eq('user_id', userId).maybeSingle(),
+    ]);
+    // desk_agents has no user-facing read policy: the caller's own row only, read server-side after authentication.
+    const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+    const { data: agent } = await supabaseAdmin.from('desk_agents').select('id').eq('user_id', userId).eq('status', 'ACTIVE').limit(1).maybeSingle();
+    const role = referrerRole({ activeDeskAgent: Boolean(agent), application: application ?? null });
     const mine = (rows ?? []).filter(r => r.referrer_id === userId);
     const asReferred = (rows ?? []).find(r => r.referred_id === userId) ?? null;
-    return { code: profile?.referral_code ?? '', invited: mine.length, rewarded: mine.filter(r => r.status === 'REWARDED').length, discountPending: asReferred?.status === 'PENDING' };
+    // History never names the referred person: date and outcome only.
+    const history: ReferralHistoryItem[] = mine.slice(0, 50).map(r => ({ createdAt: r.created_at, status: r.status === 'REWARDED' ? 'REWARDED' : 'PENDING', rewardedAt: r.rewarded_at, rewardKind: (r.reward_kind as RewardKind | null) ?? (r.status === 'REWARDED' ? 'FREE_MONTH' : null) }));
+    return {
+      role, code: role === 'DESK' ? '' : profile?.referral_code ?? '', invited: mine.length,
+      rewarded: mine.filter(r => r.status === 'REWARDED' && (r.reward_kind ?? 'FREE_MONTH') === 'FREE_MONTH').length,
+      paidClients: mine.filter(r => r.status === 'REWARDED').length,
+      discountPending: asReferred?.status === 'PENDING', history,
+    };
   });
 
-// Link the new account to a referrer's code (once, within a few days of sign-up, never oneself).
+// Link the new account to a referrer's code (once, within a few days of sign-up, never oneself, never a public desk).
 export const claimReferral = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .validator((d: unknown) => z.object({ code: z.string().max(20) }).parse(d))
@@ -34,6 +48,10 @@ export const claimReferral = createServerFn({ method: 'POST' })
     const { data: referrer } = await supabaseAdmin.from('profiles').select('id').eq('referral_code', code).maybeSingle();
     if (!referrer) return { ok: false as const, message: 'Code de parrainage inconnu.' };
     const { error } = await supabaseAdmin.from('referrals').insert({ referrer_id: referrer.id, referred_id: context.userId });
-    if (error) return { ok: false as const, message: error.code === '23505' ? 'Un parrain est déjà enregistré pour ton compte.' : 'Enregistrement impossible.' };
+    if (error) {
+      if (error.code === '23505') return { ok: false as const, message: 'Un parrain est déjà enregistré pour ton compte.' };
+      if (/referrer not allowed/.test(error.message)) return { ok: false as const, message: 'Ce code appartient à un guichet public : il ne donne pas de parrainage.' };
+      return { ok: false as const, message: 'Enregistrement impossible.' };
+    }
     return { ok: true as const };
   });

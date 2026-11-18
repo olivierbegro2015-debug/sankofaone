@@ -17,6 +17,7 @@ export const integrationStatus = createServerFn({ method: 'POST' })
       { id: 'wa', label: 'WhatsApp Business (messages)', ready: has('LOVABLE_API_KEY', 'WHATSAPP_API_KEY') || has('WHATSAPP_APP_SECRET', 'WHATSAPP_VERIFY_TOKEN', 'WHATSAPP_ACCESS_TOKEN', 'WHATSAPP_PHONE_NUMBER_ID'), needs: 'Connexion WhatsApp Business (Connecteurs) ou secrets Meta' },
       { id: 'wa_otp', label: 'Codes WhatsApp (connexion)', ready: (has('LOVABLE_API_KEY', 'WHATSAPP_API_KEY') || has('WHATSAPP_ACCESS_TOKEN', 'WHATSAPP_PHONE_NUMBER_ID')) && has('WHATSAPP_AUTH_TEMPLATE_NAME'), needs: 'Modèle d’authentification approuvé par Meta' },
       { id: 'pay', label: 'Paiements JoonaPay', ready: has('JOONAPAY_BASE_URL', 'JOONAPAY_CLIENT_KEY', 'JOONAPAY_SECRET_KEY', 'JOONAPAY_WEBHOOK_SECRET'), needs: 'Clés JoonaPay et secret de confirmation des paiements (JOONAPAY_WEBHOOK_SECRET)' },
+      { id: 'cinetpay', label: 'Paiements CinetPay', ready: has('CINETPAY_API_KEY', 'CINETPAY_SITE_ID', 'CINETPAY_SECRET_KEY'), needs: 'Clé API, identifiant du site et clé secrète du compte marchand CinetPay' },
       { id: 'maps', label: 'Plan de localisation (Google Maps)', ready: has('GOOGLE_MAPS_API_KEY'), needs: 'Clé Google Maps' },
       { id: 'track', label: 'QR codes de suivi des documents', ready: has('TRACKING_SECRET'), needs: 'Secret de suivi' },
       { id: 'url', label: 'Adresse publique des liens envoyés', ready: !publicUrlError(process.env['SANKOFA_PUBLIC_URL']), needs: 'SANKOFA_PUBLIC_URL (adresse publiée)' },
@@ -27,5 +28,10 @@ export const integrationStatus = createServerFn({ method: 'POST' })
     const live = await joonapayHealth();
     const why = live.status === 403 ? 'Clé valide mais adresse IP du serveur non autorisée sur la clé JoonaPay' : live.status === 401 ? (/sandbox/i.test(process.env['JOONAPAY_BASE_URL'] ?? '') ? 'Clés JoonaPay refusées sur l’adresse d’essai (sandbox) : vérifie que ce sont des clés d’essai, sinon mets l’adresse de production' : 'Clés JoonaPay refusées (à recréer dans l’espace développeur)') : live.status === 0 ? 'Clés JoonaPay manquantes' : `JoonaPay ne répond pas (code ${live.status})`;
     rows.splice(rows.findIndex(r => r.id === 'pay') + 1, 0, { id: 'pay_live', label: 'Connexion JoonaPay testée', ready: live.ok, needs: live.requestId ? `${why} — référence ${live.requestId}` : why });
+    // Vrai test des clés CinetPay (lecture d'une transaction inexistante) ; un paiement réel reste à faire avant d'allumer.
+    const { cinetpayHealth } = await import('./cinetpay.server');
+    const cp = await cinetpayHealth();
+    const cpWhy = cp.code === 'MISSING' ? 'Clés CinetPay manquantes' : cp.code === 'NO_ANSWER' ? 'CinetPay ne répond pas' : cp.ok ? `Clés acceptées par CinetPay (code ${cp.code}) — faire un vrai paiement d’essai avant d’allumer` : `Clés CinetPay refusées (code ${cp.code}) : recopier la clé API et l’identifiant du site`;
+    rows.splice(rows.findIndex(r => r.id === 'cinetpay') + 1, 0, { id: 'cinetpay_live', label: 'Connexion CinetPay testée', ready: cp.ok, needs: cpWhy });
     return rows;
   });
