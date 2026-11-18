@@ -1,6 +1,7 @@
 import { AdminDashboard } from './AdminDashboard';
 import './adminDashboard.css';
 import { L, appLocale } from './appI18n';
+import { SlideRow } from './SlideRow';
 import { Fragment, Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { Activity, Landmark, ArrowRight, BadgeCheck, BarChart3, Bot, Building2, Check, ChevronUp, CircleCheck, ClipboardList, FileCheck2, FileStack, FileText, Filter, Globe2, Grid3x3, Handshake, Inbox, ListTodo, LoaderCircle, PenLine, MessageCircle, Mic, Plug, Radar, RefreshCw, RotateCcw, Scale, ScanSearch, Search, Settings2, ShieldCheck, Sparkles, TriangleAlert, Users, type LucideIcon } from 'lucide-react';
 import { request } from './api';
@@ -140,8 +141,8 @@ export function AdminView() {
     </div>
 
     <nav className="bo-nav" aria-label={L('Rubriques')}>
-      <div className="bo-groups">{GROUPS.map(g => { const Icon = g.icon; const n = g.tabs.reduce((a, t) => a + (badges[t.id] ?? 0), 0); return <button key={g.id} type="button" className={g.id === group.id ? 'on' : ''} aria-pressed={g.id === group.id} onClick={() => setTab(g.tabs[0]!.id)}><Icon size={17} /><span>{L(g.label)}</span>{n > 0 && <b className="bo-count">{n}</b>}</button>; })}</div>
-      <div className="bo-tabs" role="tablist" aria-label={L(group.label)}>{group.tabs.map(t => { const Icon = t.icon; const n = badges[t.id] ?? 0; return <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}><Icon size={16} />{L(t.label)}{n > 0 && <b className="bo-count">{n}</b>}</button>; })}</div>
+      <SlideRow><div className="bo-groups">{GROUPS.map(g => { const Icon = g.icon; const n = g.tabs.reduce((a, t) => a + (badges[t.id] ?? 0), 0); return <button key={g.id} type="button" className={g.id === group.id ? 'on' : ''} aria-pressed={g.id === group.id} onClick={() => setTab(g.tabs[0]!.id)}><Icon size={17} /><span>{L(g.label)}</span>{n > 0 && <b className="bo-count">{n}</b>}</button>; })}</div></SlideRow>
+      <SlideRow><div className="bo-tabs" role="tablist" aria-label={L(group.label)}>{group.tabs.map(t => { const Icon = t.icon; const n = badges[t.id] ?? 0; return <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}><Icon size={16} />{L(t.label)}{n > 0 && <b className="bo-count">{n}</b>}</button>; })}</div></SlideRow>
     </nav>
     {error && <div className="one-r-error" role="alert">{error}</div>}
     {notice && <div className="one-r-success" role="status"><Check size={16} />{notice}</div>}
@@ -159,10 +160,10 @@ export function AdminView() {
         <label className="bo-search"><Search size={16} aria-hidden /><input type="search" aria-label={L('Rechercher')} value={typed} onChange={e => setTyped(e.target.value)} placeholder={L('Référence SNK, dossier ou entreprise')} maxLength={80} />{queueLoading && <LoaderCircle size={16} className="one-r-spin" aria-label={L('Chargement…')} />}</label>
         <CountrySearchSelect kind="filter" label={L('Pays')} allLabel={L('Tous les pays')} value={queueCountry} onChange={setQueueCountry} />
       </div>
-      <div className="bo-chips" role="group" aria-label={L('Étapes de la file')}>
+      <SlideRow><div className="bo-chips" role="group" aria-label={L('Étapes de la file')}>
         <button type="button" className={filter === 'ALL' ? 'on' : ''} onClick={() => setFilter('ALL')}>{L('Tous en cours')} <b>{queueMeta?.active ?? '—'}</b></button>
         {BUCKET_ORDER.filter(b => filter === b || (queueMeta?.buckets[b] ?? 0) > 0).map(b => <button type="button" key={b} className={`${filter === b ? 'on' : ''} bo-b-${b}`} onClick={() => setFilter(b)}>{L(BUCKET_LABEL[b])} <b>{queueMeta?.buckets[b] ?? 0}</b></button>)}
-      </div>
+      </div></SlideRow>
       {queueMeta?.truncated && <p className="c5-td-sub" role="status">{L('File très longue : seuls les 5 000 dossiers les plus récents sont comptés. Affine avec le pays ou la recherche.')}</p>}
       {queueFailed ? <div className="bo-empty" role="alert"><TriangleAlert size={28} /><strong>{L('La liste n’a pas pu être chargée')}</strong><button type="button" className="c5-btn small secondary" onClick={() => void load()} disabled={queueLoading}><RefreshCw size={15} />{L('Réessayer')}</button></div>
       : !queueMeta || (queueLoading && !shown.length) ? <div className="bo-empty" role="status"><LoaderCircle size={28} className="one-r-spin" /><strong>{L('Chargement…')}</strong></div>

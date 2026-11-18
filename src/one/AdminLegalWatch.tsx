@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { SlideRow } from './SlideRow';
 import { LoaderCircle, Play, Radar } from 'lucide-react';
 import { request } from './api';
 import { scopeName, watchScopes } from './legalWatch';
@@ -38,7 +39,7 @@ export function AdminLegalWatch() {
       </div>
       {data.state?.paused_reason && <p role="alert" className="pv-error">Veille en pause : {data.state.paused_reason}</p>}
       {data.global && <Button size="sm" onClick={run} disabled={busy}>{busy ? <LoaderCircle className="animate-spin" size={16} aria-hidden /> : <Play size={16} aria-hidden />} {data.state?.paused_reason ? 'Reprendre la veille' : 'Lancer un passage maintenant'}</Button>}
-      <div className="c5-auth-tabs" role="tablist" aria-label="Filtrer">{['ALL', 'SENT', 'IGNORED', 'COLLECTED', 'FAILED'].map(s => <button key={s} role="tab" aria-selected={filter === s} className={filter === s ? 'on' : ''} onClick={() => setFilter(s)}>{s === 'ALL' ? 'Tout' : STATUS[s]}</button>)}</div>
+      <SlideRow><div className="c5-auth-tabs" role="tablist" aria-label="Filtrer">{['ALL', 'SENT', 'IGNORED', 'COLLECTED', 'FAILED'].map(s => <button key={s} role="tab" aria-selected={filter === s} className={filter === s ? 'on' : ''} onClick={() => setFilter(s)}>{s === 'ALL' ? 'Tout' : STATUS[s]}</button>)}</div></SlideRow>
       {items.length === 0 ? <p>Rien à afficher pour l’instant.</p> :
         <ul className="lw-list">{items.map(i => <li key={i.id} className="lw-item">
           <div className="lw-meta"><span className={`lw-tag lw-${i.status.toLowerCase()}`}>{STATUS[i.status] ?? i.status}</span><small>{scopeName(i.country)} · {i.host} · {when(i.created_at)}{i.confidence != null ? ` · confiance ${Math.round(Number(i.confidence) * 100)} %` : ''}{i.status === 'SENT' ? ` · ${i.recipients} destinataire(s)` : ''}</small></div>

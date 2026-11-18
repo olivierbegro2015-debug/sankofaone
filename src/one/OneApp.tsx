@@ -9,6 +9,8 @@ import type { InstitutionRole } from './desk/roles';
 import { supabase } from '@/integrations/supabase/client';
 import { startDjeliFill } from './djeliFill';
 import { L, setAppLang } from './appI18n';
+import { SlideRow } from './SlideRow';
+import { partnerOnlyMenu } from './navAccess';
 import './partnerSpace.css';
 import { useUiLang } from './useUiLang';
 import { useCountryTranslation } from './useCountryTranslation';
@@ -270,6 +272,9 @@ export default function OneApp() {
   }, [session?.user.id, business?.id, Boolean(current), formed, Boolean(plan)]); // eslint-disable-line react-hooks/exhaustive-deps
   const matches = search.trim() ? records.filter(r => `${r.title} ${L(KIND_LABELS[r.kind] ?? String(r.kind))}`.toLocaleLowerCase('fr').includes(search.toLocaleLowerCase('fr'))) : [];
 
+  // Partner and state-desk accounts (admins excepted) keep only the lower menu and open on their own space.
+  const partnerOnly = partnerOnlyMenu(session);
+  useEffect(() => { if (partnerOnly && !location.hash.slice(1)) { setSpace('partner'); history.replaceState(null, '', '/#partner'); } }, [partnerOnly]);
   const navigate = useNavigate();
   async function logout() {
     try {
@@ -323,7 +328,7 @@ export default function OneApp() {
   if (deskDemo && session.isAdmin) return <Suspense fallback={<div className="c5-panel" role="status">{L('Chargement du guichet…')}</div>}><AgencyDeskApp key={deskDemo.role} session={{ ...session, user: { ...session.user, id: 'demo-desk-visitor' }, desk: 'HEAD' }} lang={lang} setLang={setLang} onLogout={stopDeskDemo} demo={{ role: deskDemo.role, roles: deskDemo.roles, onRole: startDeskDemo, onExit: stopDeskDemo }} /></Suspense>;
   // Desk accounts (agency head and agents) see only the desk; the server refuses every other space anyway.
   if (session.desk && !session.isAdmin) return <Suspense fallback={<div className="c5-panel" role="status">{L('Chargement du guichet…')}</div>}><AgencyDeskApp session={session} lang={lang} setLang={setLang} onLogout={() => void logout()} /></Suspense>;
-  return <C5Shell appClass="one-app" active={toNav[space] ?? 'home'} country={country} onNav={id => go(fromNav[id])} lang={lang} setLang={setLang} staff={Boolean(session.isAdmin)} partner={Boolean(session.isPartner)} partnerStatus={session.partnerStatus ?? null} signedIn documentsCount={current?.documents.length} business={businessSelect} onLogout={() => void logout()} hasAlerts={alerts} onAlerts={() => setNotifications(v => !v)}>
+  return <C5Shell appClass="one-app" active={toNav[space] ?? 'home'} country={country} onNav={id => go(fromNav[id])} lang={lang} setLang={setLang} staff={Boolean(session.isAdmin)} partner={Boolean(session.isPartner)} partnerOnly={partnerOnly} partnerStatus={session.partnerStatus ?? null} signedIn documentsCount={current?.documents.length} business={businessSelect} onLogout={() => void logout()} hasAlerts={alerts} onAlerts={() => setNotifications(v => !v)}>
     <OfflineBar onSynced={refresh} />
     {session.deskInvite && !session.desk && !inviteLater && <Suspense fallback={null}><DeskInvitation invite={session.deskInvite} onLater={() => setInviteLater(true)} onAccepted={() => void request<Session>('/v2/session', { fresh: true }).then(setSession)} /></Suspense>}
     <Suspense fallback={sectionFallback}>
@@ -397,7 +402,7 @@ export default function OneApp() {
         {space === 'manage' && formed && <FinancialStatementsPanel key={'ef'+activeId} businessId={business.id} country={business.country} isOwner={business.role === 'OWNER'} />}
         {space === 'manage' && formed && moduleAllowed(plan ?? null, space) && <TravelRequests key={'tr'+activeId} businessId={business.id} isOwner={business.role === 'OWNER'} />}
         {formed && moduleAllowed(plan ?? null, space) && <details className="c5-advanced" id="c5-advanced" open={advanced} onToggle={e => setAdvanced((e.currentTarget as HTMLDetailsElement).open)}><summary>{L('Détail et outils avancés')}</summary>
-          <div className="one-tabs" role="tablist" aria-label={L("Rubriques")}>{tabsForSpace(space).map(t0 => ({ ...t0, label: L(t0.label) })).map(t => <button key={t.kind} role="tab" aria-selected={!ledgerOpen && kindForSpace(space, kind) === t.kind} className={!ledgerOpen && kindForSpace(space, kind) === t.kind ? 'active' : ''} onClick={() => { setKind(t.kind); setLedgerOpen(false); }}>{t.label}<span>{records.filter(r => r.kind === t.kind).length}</span></button>)}{space === 'manage' && <button role="tab" aria-selected={ledgerOpen} className={ledgerOpen ? 'active' : ''} onClick={() => setLedgerOpen(true)}>{L('Comptabilité')}<span>{current.journal?.length || 0}</span></button>}</div>
+          <SlideRow><div className="one-tabs" role="tablist" aria-label={L("Rubriques")}>{tabsForSpace(space).map(t0 => ({ ...t0, label: L(t0.label) })).map(t => <button key={t.kind} role="tab" aria-selected={!ledgerOpen && kindForSpace(space, kind) === t.kind} className={!ledgerOpen && kindForSpace(space, kind) === t.kind ? 'active' : ''} onClick={() => { setKind(t.kind); setLedgerOpen(false); }}>{t.label}<span>{records.filter(r => r.kind === t.kind).length}</span></button>)}{space === 'manage' && <button role="tab" aria-selected={ledgerOpen} className={ledgerOpen ? 'active' : ''} onClick={() => setLedgerOpen(true)}>{L('Comptabilité')}<span>{current.journal?.length || 0}</span></button>}</div></SlideRow>
           {space === 'grow' && kindForSpace(space, kind) === 'financing' && <FinanceTrajectory workspace={current} userId={session.user.id} onOpen={t => t === 'create' ? go('create') : t === 'documents' ? go('documents') : t === 'invoices' ? go('manage', 'invoices') : t === 'obligations' ? go('manage', 'obligations') : go('manage')} />}
           {space === 'grow' && kindForSpace(space, kind) === 'financing' && <div id="fp-panel"><FundingPackPanel business={business} userId={session.user.id} onGenerated={() => void refresh()} /></div>}
           {space === 'manage' && !ledgerOpen && kindForSpace(space, kind) === 'obligations' && <><TaxProfileCard business={current.business} documents={current.documents} /><FiscalCalendar workspace={current} /></>}

@@ -5,6 +5,7 @@ import { StateDesk } from './StateDesk';
 import { PartnerContractCard } from './PartnerContractCard';
 import type { ContractStatus } from './partnerContract';
 import { L } from './appI18n';
+import { SlideRow } from './SlideRow';
 import './partnerSpace.css';
 import './v5/digitalTerms';
 import './techPartnerTerms';
@@ -130,7 +131,7 @@ function PartnerHome({ app, onCreateClient, onOpenClient }: { app: NonNullable<A
       <p className="ps-note">{L(agency ? 'Chaque entrepreneur reçoit son lien, garde son compte et ses documents. Tu suis l’avancement de son dossier.' : 'Chaque entreprise cliente a son coffre, son parcours et son journal ; retrouve-les dans « Mon entreprise ». Tu restes seul responsable des actes de ta profession.')}</p>
     </section>
     <PartnerContractCard onlyIfToSign />
-    <div className="ps-tabs" role="tablist" aria-label={L('Outils partenaire')}>{tabs.map(t => <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}><t.icon size={16} aria-hidden />{L(t.label)}</button>)}</div>
+    <SlideRow><div className="ps-tabs" role="tablist" aria-label={L('Outils partenaire')}>{tabs.map(t => <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}><t.icon size={16} aria-hidden />{L(t.label)}</button>)}</div></SlideRow>
     <div className="ps-panel" role="tabpanel">
       {tab === 'guichet' && <StateDesk />}
       {tab === 'apports' && <PartnerClientele onCreateClient={onCreateClient} {...(FEATURES.partner_batch_v51 ? { onBatches: () => setTab('lots') } : {})} />}

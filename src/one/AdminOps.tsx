@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Clock, Download, History, UserPlus } from 'lucide-react';
 import { request } from './api';
 import { L, appLocale } from './appI18n';
+import { SlideRow } from './SlideRow';
 import { countryName } from './countries';
 import { downloadCsv } from './downloadCsv';
 import { CountrySearchSelect } from './CountrySearchSelect';
@@ -41,13 +42,13 @@ export function AdminOps({ onOpen }: { onOpen: (item: { kind: OpsKind; key: stri
         <button type="button" className="c5-btn secondary small" onClick={() => void downloadCsv('ops').catch(e => setErr(e.message))}><Download size={14} />{L('Exporter en CSV')}</button>
       </div>
       <div className="ops-bar">
-        <div className="bo-chips" role="group" aria-label={L('Vue')}>{VIEWS.map(([id, label]) => <button key={id} type="button" className={f.view === id ? 'on' : ''} aria-pressed={f.view === id} onClick={() => set({ view: id })}>{L(label)}{v && id === 'late' ? <b>{v.late}</b> : v && id === 'unassigned' ? <b>{v.unassigned}</b> : null}</button>)}</div>
+        <SlideRow className="ops-slide"><div className="bo-chips" role="group" aria-label={L('Vue')}>{VIEWS.map(([id, label]) => <button key={id} type="button" className={f.view === id ? 'on' : ''} aria-pressed={f.view === id} onClick={() => set({ view: id })}>{L(label)}{v && id === 'late' ? <b>{v.late}</b> : v && id === 'unassigned' ? <b>{v.unassigned}</b> : null}</button>)}</div></SlideRow>
         <CountrySearchSelect kind="filter" label={L('Pays')} allLabel={L('Tous les pays')} value={f.country ?? ''} onChange={c => set({ country: c || null })} />
       </div>
-      <div className="bo-chips" role="group" aria-label={L('Type')}>
+      <SlideRow><div className="bo-chips" role="group" aria-label={L('Type')}>
         <button type="button" className={!f.kind ? 'on' : ''} aria-pressed={!f.kind} onClick={() => set({ kind: null })}>{L('Tous les types')}</button>
         {OPS_KINDS.map(k => <button key={k} type="button" className={f.kind === k ? 'on' : ''} aria-pressed={f.kind === k} onClick={() => set({ kind: k })}>{L(OPS_KIND_LABEL[k])}<b>{v?.byKind[k] ?? 0}</b></button>)}
-      </div>
+      </div></SlideRow>
       {err && <p className="one-r-error" role="alert">{err}</p>}
       {!v && !err && <p className="c5-note">{L('Chargement…')}</p>}
       {v && v.truncated && <p className="one-r-error" role="status">{L('Liste incomplète : il y a trop d’éléments, seuls les plus récents sont montrés.')}</p>}

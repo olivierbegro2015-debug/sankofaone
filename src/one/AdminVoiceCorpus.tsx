@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Check, FileUp, LoaderCircle, Play, X } from 'lucide-react';
 import { L } from './appI18n';
+import { SlideRow } from './SlideRow';
 import { request } from './api';
 import { PHRASE_ROLES, VOICE_INTENTS, nativeLangName } from './nativeVoice';
 import { CLIP_STATE_LABEL, CORPUS_LICENCE_LABEL, CORPUS_VERSION_RE, EXCLUSION_LABEL, importPlan, parseCommonVoiceTsv, type ClipState, type CommonVoiceRow, type CorpusLang } from './voiceCorpus';
@@ -30,7 +31,7 @@ export function VoiceCorpusPanel({ lang, onChanged }: { lang: CorpusLang; onChan
     {data.licences.map(l => <small key={l.corpusVersion} className="c5-td-sub">{l.corpusVersion} · {L(CORPUS_LICENCE_LABEL)} · {L('fiche enregistrée par')} {l.recordedBy}</small>)}
     <CorpusImport lang={lang} onDone={() => { void load(); onChanged(); }} />
     {data.counts.total > 0 && <>
-      <div className="c5-auth-tabs" role="tablist" aria-label={L('Clips du corpus')}>{(['TO_REVIEW', 'SELECTED', 'DISCARDED'] as ClipState[]).map(s => <button key={s} role="tab" aria-selected={tab === s} className={tab === s ? 'on' : ''} onClick={() => { setTab(s); setPage(0); }}>{L(s === 'TO_REVIEW' ? 'À écouter' : s === 'SELECTED' ? 'Gardés' : 'Écartés')} · {data.clips.filter(c => c.state === s).length}</button>)}</div>
+      <SlideRow><div className="c5-auth-tabs" role="tablist" aria-label={L('Clips du corpus')}>{(['TO_REVIEW', 'SELECTED', 'DISCARDED'] as ClipState[]).map(s => <button key={s} role="tab" aria-selected={tab === s} className={tab === s ? 'on' : ''} onClick={() => { setTab(s); setPage(0); }}>{L(s === 'TO_REVIEW' ? 'À écouter' : s === 'SELECTED' ? 'Gardés' : 'Écartés')} · {data.clips.filter(c => c.state === s).length}</button>)}</div></SlideRow>
       <div role="list" className="nv-list">{shown.map(c => <ClipCard key={c.id} clip={c} onSaved={() => { void load(); onChanged(); }} />)}</div>
       {list.length > PAGE && <div className="c5-actions"><button type="button" className="c5-btn small secondary" disabled={page === 0} onClick={() => setPage(p => p - 1)}>← {L('Précédents')}</button><small className="c5-td-sub">{page * PAGE + 1}–{Math.min(list.length, (page + 1) * PAGE)} / {list.length}</small><button type="button" className="c5-btn small secondary" disabled={(page + 1) * PAGE >= list.length} onClick={() => setPage(p => p + 1)}>{L('Suivants')} →</button></div>}
     </>}

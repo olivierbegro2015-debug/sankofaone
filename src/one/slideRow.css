@@ -1,0 +1,19 @@
+/* Bandes glissantes : rangées d'onglets sur une seule ligne, glissement doux, fondu et flèches aux bords masqués. */
+.slide-row { position: relative; min-width: 0; max-width: 100%; }
+.slide-row > :first-child { flex-wrap: nowrap !important; overflow-x: auto !important; overflow-y: hidden; max-width: 100%; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-inline: 44px; scroll-behavior: smooth; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.slide-row > :first-child::-webkit-scrollbar { display: none; }
+.slide-row > :first-child > * { flex-shrink: 0 !important; white-space: nowrap; scroll-snap-align: start; }
+.slide-row.fade-l.fade-r > :first-child { -webkit-mask-image: linear-gradient(to right, transparent, #000 44px, #000 calc(100% - 44px), transparent); mask-image: linear-gradient(to right, transparent, #000 44px, #000 calc(100% - 44px), transparent); }
+.slide-row.fade-l:not(.fade-r) > :first-child { -webkit-mask-image: linear-gradient(to right, transparent, #000 44px); mask-image: linear-gradient(to right, transparent, #000 44px); }
+.slide-row.fade-r:not(.fade-l) > :first-child { -webkit-mask-image: linear-gradient(to left, transparent, #000 44px); mask-image: linear-gradient(to left, transparent, #000 44px); }
+.slide-row.is-dragging > :first-child { cursor: grabbing; scroll-snap-type: none; scroll-behavior: auto; user-select: none; }
+.slide-row-arrow { position: absolute; top: 50%; z-index: 2; display: grid; place-items: center; width: 30px; height: 30px; margin-top: -15px; padding: 0; border: 0; background: none; cursor: pointer; opacity: 0; pointer-events: none; transition: opacity .15s; }
+.slide-row-arrow.show { opacity: 1; pointer-events: auto; }
+.slide-row-arrow.left { left: 2px; }
+.slide-row-arrow.right { right: 2px; }
+.slide-row-arrow span { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 999px; background: var(--c5-paper, var(--background)); color: var(--c5-ink, var(--foreground)); border: 1px solid var(--c5-line, var(--border)); box-shadow: var(--c5-shadow, none); }
+.slide-row-arrow:hover span { border-color: var(--c5-accent, var(--primary)); }
+/* Touch screens slide with the finger: the arrows stay small and never cover a tab label for long. */
+@media (hover: none) { .slide-row-arrow { width: 26px; height: 26px; margin-top: -13px; } .slide-row-arrow span { width: 24px; height: 24px; } }
+@media (prefers-reduced-motion: reduce) { .slide-row > :first-child { scroll-behavior: auto; } }
+.ops-bar > .ops-slide { flex: 1 1 260px; }

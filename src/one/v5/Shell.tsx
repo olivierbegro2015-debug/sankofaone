@@ -130,9 +130,11 @@ interface ShellProps {
   appClass?: string;
   /** Desk accounts (agency head and agents): only the desk menu, none of the other spaces. */
   deskNav?: ReactNode;
+  /** Partner and state-desk accounts (not admins): only the lower part of the menu (partner space, pages, settings). */
+  partnerOnly?: boolean;
 }
 
-export function C5Shell({ active, country, onNav, lang, setLang, children, staff, partner, partnerStatus, signedIn, documentsCount, business, topExtra, onLogout, hasAlerts, onAlerts, footer, appClass, deskNav }: ShellProps) {
+export function C5Shell({ active, country, onNav, lang, setLang, children, staff, partner, partnerStatus, signedIn, documentsCount, business, topExtra, onLogout, hasAlerts, onAlerts, footer, appClass, deskNav, partnerOnly }: ShellProps) {
   setAppLang(lang);
   useDomTranslation(lang);
   useTypingClass();
@@ -181,9 +183,11 @@ export function C5Shell({ active, country, onNav, lang, setLang, children, staff
           <button className="c5-iconbtn c5-menu-btn" aria-label={L('Fermer le menu')} onClick={() => setOpen(false)}><X size={17} /></button>
         </div>
         {deskNav ? <div onClickCapture={() => setOpen(false)}>{deskNav}</div> : <>
+        {!partnerOnly && <>
         {business}
         {items.map(n => <button key={n.id} className={`c5-link ${active === n.id ? 'active' : ''}`} aria-current={active === n.id ? 'page' : undefined} onClick={() => go(n.id)}><n.icon size={17} />{n.label}{n.id === 'dossiers' && documentsCount ? <span className="c5-count">{documentsCount}</span> : null}</button>)}
         <div className="c5-side-sep" aria-hidden />
+        </>}
         {/* One « Devenir partenaire » entry: the guided page before applying, the partner space once an application exists. */}
         {PAGE_LINKS.map(n => n.id === 'partners' && (partner || partnerStatus)
           ? <button key={n.id} className={`c5-link ${active === 'partner' ? 'active' : ''}`} aria-current={active === 'partner' ? 'page' : undefined} onClick={() => go('partner')}><n.icon size={17} />{L(n.label)}<span className="c5-count">{L(partner || partnerStatus === 'APPROVED' ? 'Actif' : partnerStatus === 'PENDING' ? 'En attente' : 'À revoir')}</span></button>
@@ -201,7 +205,7 @@ export function C5Shell({ active, country, onNav, lang, setLang, children, staff
         {footer}
       </main>
     </div>
-    {!deskNav && <nav className="c5-bottom" aria-label={L('Navigation mobile')}>
+    {!deskNav && !partnerOnly && <nav className="c5-bottom" aria-label={L('Navigation mobile')}>
       {bottom.map(n => <button key={n.id} className={`${active === n.id ? 'active' : ''}${n.plus ? ' c5-bottom-plus' : ''}`} aria-current={active === n.id ? 'page' : undefined} onClick={() => go(n.id)}><n.icon size={20} /><span>{n.label}</span></button>)}
     </nav>}
   </div>;

@@ -4,6 +4,7 @@ import { ArrowLeft, BadgeCheck, Download, FileText, Inbox, Landmark, LoaderCircl
 import { Button } from '@/components/ui/button';
 import { request } from './api';
 import { L } from './appI18n';
+import { SlideRow } from './SlideRow';
 import { countryName } from './countries';
 import { FILING_LABEL, ROLE_LABEL, STATE_DESK_NOTICE, deskCounts, type FilingAction, type FilingStatus } from './stateDesk';
 import './stateDesk.css';
@@ -46,10 +47,10 @@ export function StateDesk() {
       </div>
       <p className="sd-note"><ShieldCheck size={15} aria-hidden /> {L(STATE_DESK_NOTICE)} {L('La décision finale est prise par un validateur, autre que l’agent qui a traité le dossier.')}</p>
     </section>
-    {desk.manager && <div className="ps-tabs" role="tablist" aria-label={L('Guichet')}>
+    {desk.manager && <SlideRow><div className="ps-tabs" role="tablist" aria-label={L('Guichet')}>
       <button type="button" role="tab" aria-selected={tab === 'filings'} className={tab === 'filings' ? 'on' : ''} onClick={() => setTab('filings')}><Inbox size={16} aria-hidden />{L('Dossiers reçus')}</button>
       <button type="button" role="tab" aria-selected={tab === 'agents'} className={tab === 'agents' ? 'on' : ''} onClick={() => setTab('agents')}><Users size={16} aria-hidden />{L('Mes agents')}</button>
-    </div>}
+    </div></SlideRow>}
     {tab === 'filings' ? <Filings /> : <Agents />}
   </div>;
 }
@@ -66,8 +67,8 @@ function Filings() {
   const current = FILTERS.find(f => f.id === filter)!;
   const shown = (items ?? []).filter(i => current.statuses.includes(i.status));
   return <section className="sd-panel">
-    <div className="sd-filters" role="tablist" aria-label={L('Dossiers')}>{FILTERS.map(f => { const n = f.statuses.reduce((a, s) => a + counts[s], 0); return <button key={f.id} type="button" role="tab" aria-selected={filter === f.id} className={filter === f.id ? 'on' : ''} onClick={() => setFilter(f.id)}>{L(f.label)}<b>{n}</b></button>; })}
-      <button type="button" className="sd-refresh" onClick={load} aria-label={L('Actualiser')}><RefreshCw size={15} /></button></div>
+    <SlideRow><div className="sd-filters" role="tablist" aria-label={L('Dossiers')}>{FILTERS.map(f => { const n = f.statuses.reduce((a, s) => a + counts[s], 0); return <button key={f.id} type="button" role="tab" aria-selected={filter === f.id} className={filter === f.id ? 'on' : ''} onClick={() => setFilter(f.id)}>{L(f.label)}<b>{n}</b></button>; })}
+      <button type="button" className="sd-refresh" onClick={load} aria-label={L('Actualiser')}><RefreshCw size={15} /></button></div></SlideRow>
     {error && <p role="alert" className="pv-error">{error}</p>}
     {items === null ? <p className="sd-wait"><LoaderCircle className="animate-spin" size={18} /> {L('Chargement…')}</p>
       : shown.length === 0 ? <p className="sd-empty">{L('Aucun dossier ici pour le moment.')}</p>

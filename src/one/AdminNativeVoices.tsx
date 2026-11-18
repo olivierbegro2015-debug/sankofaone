@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, Circle, CircleDashed, ExternalLink, FileUp, LoaderCircle, Mic, Play, Printer, Square, Upload, UserPlus, X } from 'lucide-react';
 import { L, appLocale } from './appI18n';
+import { SlideRow } from './SlideRow';
 import { request } from './api';
 import {
   CONSENT_FORM_AUTHORISATIONS, CONSENT_METHOD_LABEL, CONSENT_METHODS, EXPOSURE_LABEL, RIGHTS_LABEL, NATIVE_LANGS, PHRASE_ROLES, PHRASE_STATE_LABEL, REVIEWER_PROFILES, RIGHTS_TYPES, VALIDATION_DECISIONS, VOICE_INTENTS,
@@ -354,7 +355,7 @@ export function AdminNativeVoices() {
     <section className="c5-panel"><h2 className="c5-panel-title">{L('Djeli IA · Voix natives')}</h2>
       <Dashboard rows={data.dashboard} active={lang} onPick={setLang} />
     </section>
-    <div className="c5-auth-tabs" role="tablist" aria-label={L('Bibliothèques')}>{NATIVE_LANGS.map(l => <button key={l.code} role="tab" aria-selected={lang === l.code} className={lang === l.code ? 'on' : ''} onClick={() => setLang(l.code)}>{l.name}</button>)}</div>
+    <SlideRow><div className="c5-auth-tabs" role="tablist" aria-label={L('Bibliothèques')}>{NATIVE_LANGS.map(l => <button key={l.code} role="tab" aria-selected={lang === l.code} className={lang === l.code ? 'on' : ''} onClick={() => setLang(l.code)}>{l.name}</button>)}</div></SlideRow>
     <LanguageLibrary key={lang} lang={lang} consentVersion={data.consentVersion} canPublish={data.canManageEngines} onChanged={() => void load()} />
     {data.canManageEngines && <EnginesPanel engines={data.engines} onSaved={() => void load()} />}
   </div>;
