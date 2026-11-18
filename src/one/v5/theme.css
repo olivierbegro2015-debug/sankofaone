@@ -434,3 +434,14 @@
 
 /* F12 Recovery: advisor line in the express dossier (plain text, no tinted box). */
 .c5-express-help { margin-top: 12px; font-size: 14px; line-height: 1.5; color: var(--c5-ink); }
+
+/* Lot 5 « Mes dossiers » : cartes par dossier (mise en page seulement, couleurs existantes). */
+.c5-dossier-cards { display: grid; gap: 16px; margin-bottom: 18px; }
+.c5-dossier-card { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.c5-dossier-card > .c5-btn.small { align-self: flex-start; }
+.c5-dossier-step { margin: 0; }
+.c5-dossier-next { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border: 1px solid var(--c5-line); border-radius: 14px; }
+.c5-dossier-next .c5-eyebrow { margin: 0; }
+.c5-dossier-next > .c5-btn { align-self: flex-start; margin-top: 6px; max-width: 100%; white-space: normal; }
+.c5-dossier-wait { display: inline-flex; align-items: center; gap: 6px; }
+.c5-dossier-card .c5-track-row { box-shadow: none; padding: 0; border: 0; }

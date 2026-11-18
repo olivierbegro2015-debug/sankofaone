@@ -589,7 +589,7 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
     const { parseQueueQuery } = await import('./operatorQueue');
     try {
       const r = await reviewQueue(db, scope, parseQueueQuery(body));
-      return { page: r.page, pageSize: r.pageSize, total: r.total, active: r.active, buckets: r.buckets, counters: r.counters, scanned: r.scanned, truncated: r.truncated, items: r.rows.map(x => ({ ...toRecord(x), businessName: x.businesses?.name ?? '', business: toBusiness(x.businesses, 'OWNER') })) };
+      return { page: r.page, pageSize: r.pageSize, total: r.total, active: r.active, drafts: r.drafts, buckets: r.buckets, counters: r.counters, scanned: r.scanned, truncated: r.truncated, items: r.rows.map(x => ({ ...toRecord(x), businessName: x.businesses?.name ?? '', business: toBusiness(x.businesses, 'OWNER') })) };
     } catch (e) { if (e instanceof QueueScopeError) fail(403, 'FORBIDDEN', e.message); throw e; }
   }
   if (parts[1] === 'review' && method === 'GET') {

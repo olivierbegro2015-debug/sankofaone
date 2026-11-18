@@ -16,6 +16,7 @@ import type { DossierLink } from './dossierDocuments';
 import { downloadAdminFile, zipAdminFiles } from './adminFiles';
 import { StateDeskTransmit } from './StateDeskTransmit';
 import { atStateDesk } from './stateDesk';
+import { isDraftLike } from './operatorQueue';
 
 export function StaffFormalization({ item, onRefresh }: { item: AdminReviewItem; onRefresh: () => void }) {
   const country = item.business?.country ?? 'CI';
@@ -161,7 +162,7 @@ export function StaffFormalization({ item, onRefresh }: { item: AdminReviewItem;
     </div>}
     {item.business && item.data['origin'] !== 'EXISTING_REGISTRATION' && <ul className="one-journey-checks">{dossierChecks(item.business, item, documents).map(check => <li key={check.key}><span>{check.ok ? '✓' : '○'}</span>{check.label}</li>)}</ul>}
     <StateDeskTransmit item={item} onRefresh={onRefresh} />
-    {item.status === 'OFFICIAL_PROOF_RECORDED' ? <><p>Référence externe : {item.data['officialReference']}</p><p>Vérification : {item.data['officialVerificationNote']} · {item.data['officialRecordedBy']}</p>{item.data['officialAuto'] === true && <p className="one-r-note">{item.data['proofSpotCheck'] === 'PENDING' ? 'Enregistrée automatiquement · revérification par l’équipe demandée (onglet « Automatique »).' : item.data['proofSpotCheck'] === 'DONE' ? `Enregistrée automatiquement · revérifiée par ${String(item.data['proofSpotCheckBy'] ?? '')}.` : 'Enregistrée automatiquement après lecture et contrôle.'}</p>}</> : atStateDesk(item.status, item.data) ? null : <form onSubmit={e => { e.preventDefault(); void send(claim ? next ?? '' : item.status === 'IN_REVIEW' ? 'APPROVED' : next ?? ''); }}>
+    {isDraftLike(item) ? <p className="one-r-note" role="status">Brouillon : le client n’a pas encore envoyé ce dossier. Aucune décision possible pour l’instant.</p> : item.status === 'OFFICIAL_PROOF_RECORDED' ? <><p>Référence externe : {item.data['officialReference']}</p><p>Vérification : {item.data['officialVerificationNote']} · {item.data['officialRecordedBy']}</p>{item.data['officialAuto'] === true && <p className="one-r-note">{item.data['proofSpotCheck'] === 'PENDING' ? 'Enregistrée automatiquement · revérification par l’équipe demandée (onglet « Automatique »).' : item.data['proofSpotCheck'] === 'DONE' ? `Enregistrée automatiquement · revérifiée par ${String(item.data['proofSpotCheckBy'] ?? '')}.` : 'Enregistrée automatiquement après lecture et contrôle.'}</p>}</> : atStateDesk(item.status, item.data) ? null : <form onSubmit={e => { e.preventDefault(); void send(claim ? next ?? '' : item.status === 'IN_REVIEW' ? 'APPROVED' : next ?? ''); }}>
       <div className="one-journey-fields">
         <label>Compte rendu / compléments demandés<textarea required value={note} onChange={e => setNote(e.target.value)} maxLength={2000} rows={3} /></label>
         <label>Source nationale / source du contrôle<input type="url" required value={source} onChange={e => setSource(e.target.value)} /></label>

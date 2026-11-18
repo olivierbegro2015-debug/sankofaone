@@ -7,6 +7,7 @@ import { Activity, Landmark, ArrowRight, BadgeCheck, BarChart3, Bot, Building2, 
 import { request } from './api';
 import { userErrorText } from './userError';
 import './uxLotDTerms';
+import './v5/dossierNextTerms';
 import { KIND_LABELS, STATUS_LABELS, type AdminOverview, type AdminReviewItem } from './types';
 import './records.css';
 import { StaffFormalization } from './StaffFormalization';
@@ -14,7 +15,7 @@ import { AdminFormalizationDocs } from './AdminFormalizationDocs';
 import { AdminAutomation, type AutomationData } from './AdminAutomation';
 import { C5Head, CountryFlag } from './v5/Shell';
 import { dossierReference } from './v5/track';
-import { BUCKET_LABEL, BUCKET_ORDER, classify, operatorChecklist, priority, type QueueBucket, type QueueCounters } from './operatorQueue';
+import { BUCKET_LABEL, BUCKET_ORDER, classify, datePreset, isDraftLike, operatorChecklist, priority, type QueueBucket, type QueueCounters } from './operatorQueue';
 import { PageNav } from './AdminFormalizationDocs';
 import { CountrySearchSelect } from './CountrySearchSelect';
 import { ALL_CAPABILITIES } from './countryCapability';
@@ -76,8 +77,12 @@ const date = (value: string) => new Date(value).toLocaleDateString(appLocale(), 
 export function AdminView() {
   const [overview, setOverview] = useState<AdminOverview | null>(null);
   const [queue, setQueue] = useState<AdminReviewItem[]>([]);
-  const [queueMeta, setQueueMeta] = useState<{ page: number; total: number; active: number; buckets: Record<QueueBucket, number>; counters: QueueCounters; truncated: boolean } | null>(null);
-  const [filter, setFilter] = useState<QueueBucket | 'ALL'>('ALL');
+  const [queueMeta, setQueueMeta] = useState<{ page: number; total: number; active: number; drafts?: number; buckets: Record<QueueBucket, number>; counters: QueueCounters; truncated: boolean } | null>(null);
+  const [filter, setFilter] = useState<QueueBucket | 'ALL' | 'DRAFTS'>('ALL');
+  // Lot 1 : période de dernière mise à jour (préréglages ou dates choisies).
+  const [period, setPeriod] = useState<'' | 'today' | '7d' | '30d' | 'custom'>('');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
   const [queuePage, setQueuePage] = useState(1);
   const [queueCountry, setQueueCountry] = useState('');
   const [typed, setTyped] = useState('');
@@ -93,20 +98,21 @@ export function AdminView() {
   const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({});
 
   useEffect(() => { const t = setTimeout(() => setQueueSearch(typed.trim()), 300); return () => clearTimeout(t); }, [typed]);
-  useEffect(() => { setQueuePage(1); }, [filter, queueCountry, queueSearch]);
+  useEffect(() => { setQueuePage(1); }, [filter, queueCountry, queueSearch, period, dateFrom, dateTo]);
+  const range = period === 'custom' ? { from: dateFrom || null, to: dateTo || null } : period ? datePreset(period) : { from: null, to: null };
   // V6.0 P2 : une page de 20 dossiers ; compteurs et étapes calculés par le serveur sur tout le périmètre.
   const load = useCallback(async () => {
     setError(''); setQueueLoading(true);
     try {
       const [o, r] = await Promise.all([
         request<AdminOverview>('/v2/admin/overview'),
-        request<{ page: number; total: number; active: number; buckets: Record<QueueBucket, number>; counters: QueueCounters; truncated: boolean; items: AdminReviewItem[] }>('/v2/admin/review/queue', { body: JSON.stringify({ page: queuePage, filter: filter === 'ALL' ? 'ACTIVE' : filter, country: queueCountry || null, search: queueSearch }) }),
+        request<{ page: number; total: number; active: number; drafts?: number; buckets: Record<QueueBucket, number>; counters: QueueCounters; truncated: boolean; items: AdminReviewItem[] }>('/v2/admin/review/queue', { body: JSON.stringify({ page: queuePage, filter: filter === 'ALL' ? 'ACTIVE' : filter, country: queueCountry || null, search: queueSearch, from: range.from, to: range.to }) }),
       ]);
       setOverview(o); setQueue(r.items); setQueueMeta(r); setQueueFailed(false);
-      if (!queueSearch && !queueCountry) setActiveTotal(r.active);
+      if (!queueSearch && !queueCountry && !range.from && !range.to) setActiveTotal(r.active);
     } catch (e) { setQueueFailed(true); setError(userErrorText(e, L('La liste n’a pas pu être chargée. Réessaie.'))); }
     finally { setQueueLoading(false); }
-  }, [queuePage, filter, queueCountry, queueSearch]);
+  }, [queuePage, filter, queueCountry, queueSearch, range.from, range.to]);
   useEffect(() => { void load(); }, [load]);
 
   const decide = async (item: AdminReviewItem, action: 'APPROVED' | 'DRAFT') => {
@@ -157,26 +163,32 @@ export function AdminView() {
         {COUNTERS.map(([label, key, b, Icon]) => <button key={label} type="button" className={`bo-kpi ${filter === b ? 'on' : ''} ${count[key] > 0 ? 'has' : ''}`} aria-pressed={filter === b} onClick={() => setFilter(filter === b ? 'ALL' : b)}><Icon size={18} /><strong>{count[key]}</strong><span>{L(label)}</span></button>)}
       </div>
       <div className="bo-toolbar">
-        <label className="bo-search"><Search size={16} aria-hidden /><input type="search" aria-label={L('Rechercher')} value={typed} onChange={e => setTyped(e.target.value)} placeholder={L('Référence SNK, dossier ou entreprise')} maxLength={80} />{queueLoading && <LoaderCircle size={16} className="one-r-spin" aria-label={L('Chargement…')} />}</label>
+        <label className="bo-search"><Search size={16} aria-hidden /><input type="search" aria-label={L('Rechercher')} value={typed} onChange={e => setTyped(e.target.value)} placeholder={L('Référence SNK, entreprise, nom ou téléphone du client')} maxLength={80} />{queueLoading && <LoaderCircle size={16} className="one-r-spin" aria-label={L('Chargement…')} />}</label>
         <CountrySearchSelect kind="filter" label={L('Pays')} allLabel={L('Tous les pays')} value={queueCountry} onChange={setQueueCountry} />
       </div>
+      <SlideRow><div className="bo-chips" role="group" aria-label={L('Période')}>
+        {([['', 'Toutes les dates'], ['today', 'Aujourd’hui'], ['7d', '7 jours'], ['30d', '30 jours'], ['custom', 'Dates choisies']] as const).map(([k, label]) => <button type="button" key={k || 'all'} className={period === k ? 'on' : ''} aria-pressed={period === k} onClick={() => setPeriod(k)}>{L(label)}</button>)}
+      </div></SlideRow>
+      {period === 'custom' && <div className="bo-toolbar"><label className="c5-field">{L('Du')}<input type="date" value={dateFrom} max={dateTo || undefined} onChange={e => setDateFrom(e.target.value)} /></label><label className="c5-field">{L('Au')}<input type="date" value={dateTo} min={dateFrom || undefined} onChange={e => setDateTo(e.target.value)} /></label></div>}
+      {queueSearch && <p className="c5-td-sub" role="status">{L('La recherche couvre tous les dossiers, brouillons et finalisés compris.')}</p>}
       <SlideRow><div className="bo-chips" role="group" aria-label={L('Étapes de la file')}>
         <button type="button" className={filter === 'ALL' ? 'on' : ''} onClick={() => setFilter('ALL')}>{L('Tous en cours')} <b>{queueMeta?.active ?? '—'}</b></button>
+        {(filter === 'DRAFTS' || (queueMeta?.drafts ?? 0) > 0) && <button type="button" className={filter === 'DRAFTS' ? 'on' : ''} onClick={() => setFilter('DRAFTS')}>{L('Brouillons clients')} <b>{queueMeta?.drafts ?? 0}</b></button>}
         {BUCKET_ORDER.filter(b => filter === b || (queueMeta?.buckets[b] ?? 0) > 0).map(b => <button type="button" key={b} className={`${filter === b ? 'on' : ''} bo-b-${b}`} onClick={() => setFilter(b)}>{L(BUCKET_LABEL[b])} <b>{queueMeta?.buckets[b] ?? 0}</b></button>)}
       </div></SlideRow>
       {queueMeta?.truncated && <p className="c5-td-sub" role="status">{L('File très longue : seuls les 5 000 dossiers les plus récents sont comptés. Affine avec le pays ou la recherche.')}</p>}
       {queueFailed ? <div className="bo-empty" role="alert"><TriangleAlert size={28} /><strong>{L('La liste n’a pas pu être chargée')}</strong><button type="button" className="c5-btn small secondary" onClick={() => void load()} disabled={queueLoading}><RefreshCw size={15} />{L('Réessayer')}</button></div>
       : !queueMeta || (queueLoading && !shown.length) ? <div className="bo-empty" role="status"><LoaderCircle size={28} className="one-r-spin" /><strong>{L('Chargement…')}</strong></div>
-      : !shown.length ? <div className="bo-empty"><CircleCheck size={28} /><strong>{L('Aucun dossier en attente')}</strong><span>{typed || queueCountry || filter !== 'ALL' ? L('Change les filtres pour voir d’autres dossiers.') : L('Tout est à jour.')}</span></div> : <div className="c5-table-wrap"><table className="c5-table c5-table-stack bo-queue">
+      : !shown.length ? <div className="bo-empty"><CircleCheck size={28} /><strong>{L('Aucun dossier en attente')}</strong><span>{typed || queueCountry || period || filter !== 'ALL' ? L('Change les filtres pour voir d’autres dossiers.') : L('Tout est à jour.')}</span></div> : <div className="c5-table-wrap"><table className="c5-table c5-table-stack bo-queue">
         <thead><tr><th>{L('Dossier')}</th><th>{L('Pays')}</th><th>{L('Étape')}</th><th>{L('Priorité')}</th><th><span className="sr-only">{L('Action')}</span></th></tr></thead>
         <tbody>{shown.map(item => {
-          const open = expanded === item.id; const bucket = classify(item); const prio = priority(item); const high = prio === 'Haute';
+          const open = expanded === item.id; const draft = isDraftLike(item); const bucket = classify(item); const prio = priority(item); const high = !draft && prio === 'Haute';
           return <Fragment key={item.id}><tr className={`${high ? 'bo-high' : ''} ${open ? 'bo-open' : ''}`}>
             <td><strong className="bo-ref">{dossierReference(item.id)}</strong><span className="bo-title">{item.title}</span><small className="c5-td-sub">{item.businessName} · {date(item.updatedAt)}</small></td>
             <td>{item.business?.country ? <span className="c5-td-country"><CountryFlag code={item.business.country} className="c5-flag-sm" />{countryName(item.business.country)}</span> : L('À qualifier')}</td>
-            <td><span className={`bo-stage bo-b-${bucket}`}>{L(BUCKET_LABEL[bucket])}</span></td>
-            <td><span className={`bo-prio ${high ? 'high' : ''}`}><i aria-hidden />{L(prio)}</span></td>
-            <td className="bo-act"><button className={`c5-btn small ${high && !open ? '' : 'secondary'}`} aria-expanded={open} onClick={() => setExpanded(open ? null : item.id)}>{open ? <><ChevronUp size={15} />{L('Fermer')}</> : <>{bucket === 'PROOF_TO_VERIFY' || bucket === 'AWAITING_AUTHORITY' ? L('Vérifier') : L('Traiter')}<ArrowRight size={15} /></>}</button></td>
+            <td><span className={`bo-stage bo-b-${draft ? 'INCOMPLETE' : bucket}`}>{draft ? L('Brouillon client') : L(BUCKET_LABEL[bucket])}</span></td>
+            <td>{draft ? <span className="c5-td-sub">—</span> : <span className={`bo-prio ${high ? 'high' : ''}`}><i aria-hidden />{L(prio)}</span>}</td>
+            <td className="bo-act"><button className={`c5-btn small ${high && !open ? '' : 'secondary'}`} aria-expanded={open} onClick={() => setExpanded(open ? null : item.id)}>{open ? <><ChevronUp size={15} />{L('Fermer')}</> : <>{draft ? L('Voir') : bucket === 'PROOF_TO_VERIFY' || bucket === 'AWAITING_AUTHORITY' ? L('Vérifier') : L('Traiter')}<ArrowRight size={15} /></>}</button></td>
           </tr>
           {open && <tr className="c5-td-detail"><td colSpan={5}>
             <div className="c5-split">

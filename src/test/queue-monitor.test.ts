@@ -36,7 +36,7 @@ describe('file des dossiers paginée', () => {
     expect(queuePage(items, parseQueueQuery({ search: 'snk-id0002' }), ref, NOW).ids).toEqual(['id0002']);
   });
   it('rejects untrusted filters', () => {
-    expect(parseQueueQuery({ page: -4, filter: 'HACK', country: 'ci', search: 'x'.repeat(200) })).toEqual({ page: 1, filter: 'ACTIVE', country: null, search: 'x'.repeat(80) });
+    expect(parseQueueQuery({ page: -4, filter: 'HACK', country: 'ci', search: 'x'.repeat(200) })).toEqual({ page: 1, filter: 'ACTIVE', country: null, search: 'x'.repeat(80), from: null, to: null });
     expect(parseQueueQuery({ filter: 'LEGAL_EXCEPTION', country: 'SN' })).toMatchObject({ filter: 'LEGAL_EXCEPTION', country: 'SN' });
   });
 });

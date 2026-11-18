@@ -5,7 +5,10 @@
 - [ ] WhatsApp : branchement WhatsApp Business de Lovable (carte de connexion) — Olivier relie le numéro
 - [ ] WhatsApp : carte de connexion refusée par Olivier le 18 nov. — reprendre quand il est prêt
 - [x] Icône de l'appli mobile : icône fournie par Olivier (18 nov.) ; onglet du navigateur = symbole doré du logo
-- [ ] Back-office formalisation et « Mes dossiers » : propositions d'amélioration — attend le choix d'Olivier
+- [x] Plan Formalisation / Mes dossiers approuvé (18 nov.)
+- [x] Lot 1 back-office : recherche unique (brouillons, nom/téléphone client), filtre par date
+- [x] Lot 5 Mes dossiers : carte par dossier + « Ce que je dois faire maintenant »
+- [ ] Lots 2, 3, 4 (back-office) et 6 (Mes dossiers) — attendent l'accord d'Olivier
 - [ ] Publication — attend l'accord écrit d'Olivier
 
 ## 16 novembre (nuit) — Écarts modifications/documents/contrats + Lot C0 (plan approuvé, un accord par lot)

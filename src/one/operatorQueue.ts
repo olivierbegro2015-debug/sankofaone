@@ -84,28 +84,51 @@ export function operatorChecklist(item: QueueInput): CheckItem[] {
 export const QUEUE_PAGE_SIZE = 20;
 /** Au-delà, la file est tronquée (signalée à l'écran) plutôt que de charger un périmètre illimité. */
 export const QUEUE_SCAN_LIMIT = 5000;
-export type QueueFilter = QueueBucket | 'ACTIVE';
-export interface QueueQuery { page: number; filter: QueueFilter; country: string | null; search: string }
+/** DRAFTS (lot 1, 18 nov. 2026) : formalisations que le client remplit encore ; hors compteurs et hors « en cours ». */
+export type QueueFilter = QueueBucket | 'ACTIVE' | 'DRAFTS';
+/** from / to : jours (AAAA-MM-JJ, UTC) de la dernière mise à jour, bornes incluses. */
+export interface QueueQuery { page: number; filter: QueueFilter; country: string | null; search: string; from?: string | null; to?: string | null }
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const validDay = (v: unknown): string | null => typeof v === 'string' && DAY.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`)) && new Date(`${v}T00:00:00Z`).toISOString().startsWith(v) ? v : null;
+/** Brouillon client : visible seulement par la recherche ou le filtre « Brouillons ». */
+export const isDraftLike = (i: Pick<QueueInput, 'kind' | 'status'>) => i.kind === 'formalizations' && (i.status === 'DRAFT' || i.status === 'INCOMPLETE');
+export const inDateRange = (updatedAt: string, from?: string | null, to?: string | null) => {
+  const day = new Date(updatedAt).toISOString().slice(0, 10);
+  return (!from || day >= from) && (!to || day <= to);
+};
+/** Préréglages de date proposés à l'écran (jour UTC). */
+export function datePreset(preset: 'today' | '7d' | '30d', now = Date.now()): { from: string; to: string } {
+  const to = new Date(now).toISOString().slice(0, 10);
+  const days = preset === 'today' ? 0 : preset === '7d' ? 6 : 29;
+  return { from: new Date(now - days * 86_400_000).toISOString().slice(0, 10), to };
+}
 
 /** Normalise les filtres non fiables reçus du navigateur. */
 export function parseQueueQuery(input: unknown): QueueQuery {
   const o = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>;
   const page = Math.min(10_000, Math.max(1, Math.floor(Number(o['page'])) || 1));
   const f = o['filter'];
-  const filter: QueueFilter = typeof f === 'string' && (BUCKET_ORDER as string[]).includes(f) ? f as QueueBucket : 'ACTIVE';
+  const filter: QueueFilter = f === 'DRAFTS' ? 'DRAFTS' : typeof f === 'string' && (BUCKET_ORDER as string[]).includes(f) ? f as QueueBucket : 'ACTIVE';
   const c = o['country'];
   const country = typeof c === 'string' && /^[A-Z]{2}$/.test(c) ? c : null;
   const search = typeof o['search'] === 'string' ? (o['search'] as string).trim().slice(0, 80) : '';
-  return { page, filter, country, search };
+  let from = validDay(o['from']), to = validDay(o['to']);
+  if (from && to && from > to) [from, to] = [to, from];
+  return { page, filter, country, search, from, to };
 }
 
-export type QueueLight = QueueInput & { title: string; businessName: string };
+export type QueueLight = QueueInput & { title: string; businessName: string; businessId?: string };
 
-/** Référence, titre ou entreprise contiennent le texte cherché (sans accents ni casse). */
-export function queueMatches(item: Pick<QueueLight, 'id' | 'title' | 'businessName'>, search: string, reference: (id: string) => string) {
+/**
+ * Référence, titre ou entreprise contiennent le texte cherché (sans accents ni casse) ; ou l'entreprise appartient
+ * à un client dont le nom ou le téléphone correspond (ensemble calculé par le serveur).
+ */
+export function queueMatches(item: Pick<QueueLight, 'id' | 'title' | 'businessName' | 'businessId'>, search: string, reference: (id: string) => string, clientBusinesses?: ReadonlySet<string>) {
   const norm = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
   const term = norm(search.trim());
   if (!term) return true;
+  if (item.businessId && clientBusinesses?.has(item.businessId)) return true;
   return [reference(item.id), item.title, item.businessName].some(v => norm(v).includes(term));
 }
 
@@ -113,17 +136,22 @@ export function queueMatches(item: Pick<QueueLight, 'id' | 'title' | 'businessNa
  * Page de la file : compteurs et étapes calculés sur tout le périmètre (après recherche), tri par date de mise à jour
  * décroissante puis identifiant, page découpée en dernier. Renvoie seulement les identifiants de la page.
  */
-export function queuePage(items: QueueLight[], q: QueueQuery, reference: (id: string) => string, now = Date.now()) {
-  const found = items.filter(i => queueMatches(i, q.search, reference));
+export function queuePage(items: QueueLight[], q: QueueQuery, reference: (id: string) => string, now = Date.now(), clientBusinesses?: ReadonlySet<string>) {
+  const found = items.filter(i => queueMatches(i, q.search, reference, clientBusinesses) && inDateRange(i.updatedAt, q.from, q.to));
   const sorted = [...found].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || a.id.localeCompare(b.id));
-  const withBucket = sorted.map(i => ({ id: i.id, bucket: classify(i, now) }));
-  const buckets = Object.fromEntries(BUCKET_ORDER.map(b => [b, withBucket.filter(x => x.bucket === b).length])) as Record<QueueBucket, number>;
-  const shown = withBucket.filter(x => q.filter === 'ACTIVE' ? x.bucket !== 'DONE' : x.bucket === q.filter);
+  const withBucket = sorted.map(i => ({ id: i.id, bucket: classify(i, now), draft: isDraftLike(i) }));
+  const work = withBucket.filter(x => !x.draft);
+  const buckets = Object.fromEntries(BUCKET_ORDER.map(b => [b, work.filter(x => x.bucket === b).length])) as Record<QueueBucket, number>;
+  // Une recherche couvre tous les dossiers (brouillons et finalisés compris) ; sans recherche, « en cours » seulement.
+  const shown = q.filter === 'DRAFTS' ? withBucket.filter(x => x.draft)
+    : q.filter === 'ACTIVE' ? (q.search.trim() ? withBucket : work.filter(x => x.bucket !== 'DONE'))
+    : work.filter(x => x.bucket === q.filter);
   const pages = Math.max(1, Math.ceil(shown.length / QUEUE_PAGE_SIZE));
   const page = Math.min(q.page, pages);
   return {
     page, pageSize: QUEUE_PAGE_SIZE, total: shown.length,
-    active: withBucket.filter(x => x.bucket !== 'DONE').length,
+    active: work.filter(x => x.bucket !== 'DONE').length,
+    drafts: withBucket.filter(x => x.draft).length,
     buckets,
     counters: {
       nouveaux: buckets.TO_QUALIFY,
