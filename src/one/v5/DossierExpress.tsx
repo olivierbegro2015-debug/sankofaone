@@ -14,7 +14,7 @@ import { fcfa } from '../money';
 import './plainTerms';
 import { countryName, COUNTRIES } from '../countries';
 import { NATIONAL_WORDS } from '../countryPresentation';
-import { submissionDelay } from '../compliance';
+import { submissionDelay, THIRD_PARTY_NOTE } from '../compliance';
 import { FIXED_PEGS_PER_EUR, localTariff, type Rates } from '../countryPresentation';
 import { countryPack } from '../countries';
 import { getRates } from '../exchange.functions';
@@ -226,7 +226,7 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
           {extras.map(([label, amount]) => <div key={label} className="c5-row"><span>{L(label)}<small>{L('Option choisie')}</small></span><span className="c5-badge">{localTariff(business.country, amount, lang, rates)}</span></div>)}
           {!ent && <div className="c5-row"><span>{L('TVA sur le prix Sankofa')}<small>{L('Taux appliqué')} : {SANKOFA_VAT_RATE * 100} %</small></span><span className="c5-badge">{localTariff(business.country, sankofaVat(SANKOFA_FORMALIZATION_FEE + extras.reduce((sum, [, amount]) => sum + amount, 0)), lang, rates)}</span></div>}
           {!ent && <div className="c5-row"><span>{L('Frais officiels')}<small>{ci ? L('Payés à part au CEPICI') : L('Payés à part, selon le pays')}</small></span><span className="c5-badge warm">{L('À confirmer')}</span></div>}
-          {ci && <div className="c5-row"><span>{L('Délai')}<small>{L('Environ, selon tes papiers')}</small></span><span className="c5-badge">{L(submissionDelay(data).label)}</span></div>}
+          {ci && (() => { const d = submissionDelay(data); return <div className="c5-row"><span>{L('Délai')}<small>{L(d.indicative ? THIRD_PARTY_NOTE : 'Environ, selon tes papiers')}</small></span><span className="c5-badge">{L(d.label)}{d.indicative ? ` · ${L('indicatif')}` : ''}</span></div>; })()}
         </div>
         <PrecheckPanel business={business} record={record} documents={documents} />
         {blockers.length > 0 && <div className="one-r-error" role="alert"><strong>{L('Il manque :')}</strong> {blockers.map(L).join(' ')}</div>}

@@ -155,7 +155,7 @@ export function orientationFor(situation: Situation, v: CensusActivity, country:
     situation, label: s.label, path: s.path, paths: PATHS_FOR[situation], steps: steps[situation],
     forms: situation === 'REGISTERED' ? [] : recommendedForms(v),
     documents: situation === 'REGISTERED' ? ['Le certificat d’immatriculation'] : ['La carte d’identité ou le passeport de l’entrepreneur', 'Le bail ou un justificatif du lieu d’activité'],
-    delay: 'Dossier prêt en 1 heure si tout est fourni, 12 heures s’il manque des papiers administratifs, 24 à 72 heures s’il manque des papiers personnels ; ensuite, selon l’administration.',
+    delay: 'Dossier prêt en 1 heure si tout est fourni, 12 heures s’il manque des papiers administratifs, 24 à 72 heures (indicatif) s’il manque des papiers personnels et administratifs ; ensuite, selon l’administration.',
     cost: 'Frais du guichet selon la convention ; frais officiels selon le barème de l’administration.',
     alerts,
   };

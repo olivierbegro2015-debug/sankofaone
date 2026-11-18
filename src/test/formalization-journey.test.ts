@@ -24,6 +24,10 @@ describe('Formalization preparation and external evidence', () => {
     expect(submissionDelay({ ...base, criminalRecordDocumentId: 'r', residenceDocumentId: 'd' }).hours).toBe(12);
     expect(submissionDelay(base).hours).toBe(72);
     expect(submissionDelay(base).minHours).toBe(24);
+    // No firm promise when a third party must deliver a missing piece; firm when only Sankofa's own drafting remains.
+    expect(submissionDelay(base).indicative).toBe(true);
+    expect(submissionDelay({ ...base, seatDocumentId: 's', criminalRecordDocumentId: 'r', residenceDocumentId: 'd' })).toMatchObject({ hours: 12, indicative: false });
+    expect(submissionDelay({ ...base, seatDocumentId: 's', constitutionDocumentId: 'c', criminalRecordDocumentId: 'r', residenceDocumentId: 'd' }).indicative).toBe(false);
   });
   it('rejects a legal form different from the business profile', () => {
     expect(dossierChecks(business, { ...record, data: { ...record.data, legalForm: 'SAS' } }, documents).find(check => check.key === 'form')?.ok).toBe(false);

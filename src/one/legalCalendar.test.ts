@@ -35,9 +35,9 @@ describe('suivi pas à pas', () => {
     expect(stageEstimate('IN_REVIEW', { seatDocumentId: 'a', constitutionDocumentId: 'b', criminalRecordDocumentId: 'c', residenceDocumentId: 'd' })).toBe('Dossier prêt sous 1 heure');
   });
   it('annonce 12 heures quand seuls des papiers administratifs manquent', () => {
-    expect(stageEstimate('IN_REVIEW', { criminalRecordDocumentId: 'c', residenceDocumentId: 'd' })).toBe('Dossier prêt sous 12 heures');
+    expect(stageEstimate('IN_REVIEW', { criminalRecordDocumentId: 'c', residenceDocumentId: 'd' })).toBe('Dossier prêt en 12 heures environ, selon la délivrance des pièces manquantes');
   });
   it('annonce 24 à 72 heures quand une pièce personnelle manque', () => {
-    expect(stageEstimate('IN_REVIEW', {})).toBe('Dossier prêt sous 24 à 72 heures');
+    expect(stageEstimate('IN_REVIEW', {})).toBe('Dossier prêt en 24 à 72 heures environ, selon la délivrance des pièces manquantes');
   });
 });

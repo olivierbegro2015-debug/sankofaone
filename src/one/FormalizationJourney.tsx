@@ -3,7 +3,7 @@ import { Check, Circle, Download, LockKeyhole } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { request } from './api';
 import { countryName } from './countries';
-import { dossierChecks, evidenceLabels, FORMALIZATION_STAGES, formalizationStageLabels, stageEstimate, submissionDelay } from './compliance';
+import { dossierChecks, evidenceLabels, FORMALIZATION_STAGES, formalizationStageLabels, stageEstimate, submissionDelay, THIRD_PARTY_NOTE } from './compliance';
 import type { Business, DocumentItem, RecordItem } from './types';
 import { PartnerLinks } from './PartnerLinks';
 import { L } from './appI18n';
@@ -40,7 +40,7 @@ export function FormalizationJourney({ business, item, documents, onContinue }: 
     <ul className="one-journey-checks">{checks.map(check => <li key={check.key}>{check.ok ? <Check size={16} /> : <Circle size={16} />}<span>{check.label}</span></li>)}</ul>
     <p>Monnaie du pays : {countryPack(business.country)?.currency}. Organisme : {NATIONAL_FORMALIZATION[business.country]?.authority}.</p>
     {business.country !== 'CI' && <NationalRequirements country={business.country} lang="fr" />}
-    {business.country === 'CI' ? <div className="one-journey-delay"><p><strong>Délai de dépôt estimé : {delay.label}</strong></p><p>Seule la CNI ou le passeport est obligatoire. Sankofa prépare le reste : dossier prêt en 1 h si tout est fourni, 12 h s’il manque des papiers administratifs, 24 à 72 h s’il manque des papiers personnels.</p>{delay.missing.length > 0 && <p>À préparer par Sankofa : {delay.missing.map((key, i) => <span key={key}>{i > 0 && ', '}<a href={`#piece-${key}`}>{evidenceLabels[key]}</a></span>)}.</p>}</div> : <p>Pièces, intitulés officiels et délai à confirmer selon les exigences nationales et la forme juridique. La pièce d’identité permet de démarrer la préparation ; elle ne constitue pas à elle seule un dossier officiel complet.</p>}
+    {business.country === 'CI' ? <div className="one-journey-delay"><p><strong>Délai de dépôt estimé : {delay.label}{delay.indicative ? ' environ' : ''}</strong></p><p>Seule la CNI ou le passeport est obligatoire. Sankofa prépare le reste : dossier prêt en 1 h si tout est fourni, 12 h s’il manque des papiers administratifs, 24 à 72 h s’il manque des papiers personnels et administratifs.</p>{delay.indicative && <p>{THIRD_PARTY_NOTE}</p>}{delay.missing.length > 0 && <p>À préparer par Sankofa : {delay.missing.map((key, i) => <span key={key}>{i > 0 && ', '}<a href={`#piece-${key}`}>{evidenceLabels[key]}</a></span>)}.</p>}</div> : <p>Pièces, intitulés officiels et délai à confirmer selon les exigences nationales et la forme juridique. La pièce d’identité permet de démarrer la préparation ; elle ne constitue pas à elle seule un dossier officiel complet.</p>}
     {item.status === 'DRAFT' && onContinue && <div className="c5-actions"><button type="button" className="c5-btn" onClick={onContinue}>{L("Continuer mon dossier express")} →</button></div>}
     {business.country === 'CI' && (() => {
       const v = (k: string) => links[k] ?? String(item.data[k] ?? '');

@@ -22,20 +22,27 @@ export const evidenceLabels: Record<string, string> = {
   identityDocumentId: 'CNI ou passeport (obligatoire)', seatDocumentId: 'Justificatif du siège / bail',
   constitutionDocumentId: 'Statuts / acte constitutif', criminalRecordDocumentId: 'Extrait de casier judiciaire', residenceDocumentId: 'Certificat de résidence',
 };
+/** Pieces a third party must deliver (court, town hall, landlord): the delay then also depends on that third party. */
+export const THIRD_PARTY_FIELDS = ['criminalRecordDocumentId', 'residenceDocumentId', 'seatDocumentId'] as const;
 export function submissionDelay(data: Record<string, unknown>) {
   const required = (key: string) => key !== 'constitutionDocumentId' || data['legalForm'] !== 'EI';
   const missingPersonal = PERSONAL_FIELDS.filter(key => !data[key]);
   const missingOther = NON_PERSONAL_FIELDS.filter(key => required(key) && !data[key]);
+  const missing = [...missingPersonal, ...missingOther];
+  // Never a firm promise when a missing piece has to be delivered by someone else.
+  const indicative = missing.some(key => (THIRD_PARTY_FIELDS as readonly string[]).includes(key));
   // Owner rule (18 nov. 2026): every piece = ready in 1 h; personal pieces but missing administrative ones = 12 h;
-  // personal pieces missing (with or without the administrative ones) = between 24 and 72 h.
-  if (missingPersonal.length) return { hours: 72, minHours: 24, label: '24 à 72 heures', missing: [...missingPersonal, ...missingOther] };
-  if (missingOther.length) return { hours: 12, minHours: 12, label: '12 heures', missing: missingOther };
-  return { hours: 1, minHours: 1, label: '1 heure', missing: [] as string[] };
+  // personal and administrative pieces missing = between 24 and 72 h (personal pieces alone missing: same band).
+  if (missingPersonal.length) return { hours: 72, minHours: 24, label: '24 à 72 heures', indicative, missing };
+  if (missingOther.length) return { hours: 12, minHours: 12, label: '12 heures', indicative, missing };
+  return { hours: 1, minHours: 1, label: '1 heure', indicative: false, missing: [] as string[] };
 }
+/** Short sentence shown with an indicative delay. */
+export const THIRD_PARTY_NOTE = 'À titre indicatif : une pièce manquante doit être délivrée par une autre administration ou par ton bailleur, le délai dépend aussi d’eux.';
 /** Indicative time for the current step: Sankofa's own commitments; official bodies set their own delays. */
 export function stageEstimate(status: string, data: Record<string, unknown>): string {
   if (status === 'DRAFT') return 'Dès que tu demandes le contrôle';
-  if (status === 'IN_REVIEW') return `Dossier prêt sous ${submissionDelay(data).label}`;
+  if (status === 'IN_REVIEW') { const d = submissionDelay(data); return d.indicative ? `Dossier prêt en ${d.label} environ, selon la délivrance des pièces manquantes` : `Dossier prêt sous ${d.label}`; }
   if (status === 'APPROVED') return 'Dépôt auprès de l’organisme officiel à planifier';
   if (status === 'DEPOSIT_REPORTED') return 'Délai fixé par l’organisme officiel';
   return 'Démarche terminée';

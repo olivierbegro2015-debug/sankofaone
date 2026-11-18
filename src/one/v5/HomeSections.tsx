@@ -75,7 +75,7 @@ export function homeFaq(o: { ivorian: boolean; formalization: string; tpe: strin
   return [
     { q: 'Combien coûte la création ?', a: `${L('Honoraires Sankofa')} : ${o.formalization}${o.ivorian ? `, ${L('hors frais officiels du CEPICI')}` : `, ${L('hors frais officiels du pays')}`}. ${L('Pas de TVA sur nos honoraires.')}` },
     { q: 'Quels papiers faut-il ?', a: L('Seulement ta carte d’identité ou ton passeport. Sankofa prépare le reste avec toi.') },
-    { q: 'Combien de temps ça prend ?', a: L('Ton dossier est prêt en 1 heure si tu as tous tes papiers, en 12 heures s’il manque des papiers administratifs (siège, statuts), et entre 24 et 72 heures s’il manque des papiers personnels. L’autorité a ensuite ses propres délais.') },
+    { q: 'Combien de temps ça prend ?', a: L('Ton dossier est prêt en 1 heure si tu as tous tes papiers, en 12 heures s’il manque des papiers administratifs (siège, statuts), et entre 24 et 72 heures s’il manque des papiers personnels et administratifs. Si une pièce doit venir d’une autre administration, ce délai est indicatif. L’autorité a ensuite ses propres délais.') },
     { q: 'Comment suivre mon dossier ?', a: L('Dans « Mes dossiers » : chaque étape s’affiche, avec des alertes dans l’appli et par e-mail.') },
     { q: 'Sankofa est-il une administration ?', a: L('Non. Sankofa prépare et suit ton dossier. Seule l’autorité officielle du pays immatricule ton entreprise, et Sankofa ne fabrique jamais de document officiel.') },
     { q: 'À quoi servent les abonnements ?', a: `TPE ${o.tpe} : ${L('Gérer')}. PME ${o.pme} : ${L('Gérer, Sécuriser, Développer')}. ${L('Ils s’ouvrent quand ton entreprise est créée, avec sa preuve officielle.')}` },
