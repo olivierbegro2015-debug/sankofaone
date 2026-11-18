@@ -4,7 +4,7 @@
 - [ ] CinetPay : clés du compte marchand + vrai paiement d'essai — attend Olivier
 - [ ] WhatsApp : branchement WhatsApp Business de Lovable (carte de connexion) — Olivier relie le numéro
 - [ ] WhatsApp : carte de connexion refusée par Olivier le 18 nov. — reprendre quand il est prêt
-- [ ] Icône de l'appli installée (aigle vu) → logo officiel stylisé, sans le redessiner
+- [x] Icône de l'appli mobile : icône fournie par Olivier (18 nov.) ; onglet du navigateur = symbole doré du logo
 - [ ] Back-office formalisation et « Mes dossiers » : propositions d'amélioration — attend le choix d'Olivier
 - [ ] Publication — attend l'accord écrit d'Olivier
 
