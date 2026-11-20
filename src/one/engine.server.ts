@@ -187,6 +187,8 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       const { partnerApi } = await import('./apiClients.server');
       return partnerApi(db, actor.id, method, parts[2], parts[3], method === 'GET' ? {} : object(body));
     }
+    if (parts[0] === 'partner' && parts[1] === 'youth-card') { const { youthCardOperatorRoutes } = await import('./youthCard.server'); return youthCardOperatorRoutes(ctx, method, parts, body); }
+    if (parts[0] === 'youth-card' && !parts[1]) { const { youthCardClientRoutes } = await import('./youthCard.server'); return youthCardClientRoutes(ctx, method, body); }
     if (parts[0] === 'partner') return partnerRoutes(ctx, method, parts, body);
     if (parts[0] === 'desk') {
       // Guichet numérique des agences : l'agent prépare et suit les dossiers qu'il tient ; le responsable voit tout.

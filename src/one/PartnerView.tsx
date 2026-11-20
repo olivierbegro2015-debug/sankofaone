@@ -24,6 +24,7 @@ import { FEATURES } from './featureFlags';
 import { AGENCY_PROFESSIONS, PROFESSION_LABELS } from './partnerProfessions';
 import { professionTabs } from './partnerAccess';
 import { PartnerTravel } from './TravelRequests';
+import { PartnerYouthCard } from './YouthCard';
 import { CountrySearchSelect } from './CountrySearchSelect';
 import { userErrorText } from './userError';
 import './uxLotDTerms';
@@ -113,6 +114,7 @@ function PartnerHome({ app, onCreateClient, onOpenClient }: { app: NonNullable<A
     { id: 'lots', label: 'Inscriptions par lot', icon: Layers, show: FEATURES.partner_batch_v51 && !agency },
     { id: 'rdv', label: 'Rendez-vous', icon: CalendarClock, show: reserved.includes('rdv') },
     { id: 'voyages', label: 'Billets d’avion', icon: Plane, show: reserved.includes('voyages') },
+    { id: 'carte_jeunes', label: 'Carte Jeunes', icon: BadgeCheck, show: reserved.includes('carte_jeunes') },
     { id: 'prestations', label: 'Mes prestations', icon: Store, show: true },
     { id: 'api', label: 'API partenaire', icon: Plug, show: true },
     { id: 'convention', label: 'Ma convention', icon: FileSignature, show: true },
@@ -139,6 +141,7 @@ function PartnerHome({ app, onCreateClient, onOpenClient }: { app: NonNullable<A
       {tab === 'lots' && <PartnerBatches />}
       {tab === 'rdv' && <PartnerAppointments />}
       {tab === 'voyages' && <PartnerTravel country={app.country} />}
+      {tab === 'carte_jeunes' && <PartnerYouthCard />}
       {tab === 'prestations' && <PartnerServices />}
       {tab === 'api' && <PartnerApi country={app.country} />}
       {tab === 'convention' && <PartnerContractCard />}

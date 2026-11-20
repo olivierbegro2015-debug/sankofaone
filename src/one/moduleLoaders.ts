@@ -28,6 +28,7 @@ export const MODULE_LOADERS = {
   funding: () => import('./FundingPackPanel'),
   publicProfile: () => import('./PublicProfileCard'),
   referral: () => import('./ReferralCard'),
+  youthCard: () => import('./YouthCard'),
 } as const;
 export type ModuleKey = keyof typeof MODULE_LOADERS;
 

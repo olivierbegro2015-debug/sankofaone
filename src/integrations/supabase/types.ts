@@ -5043,6 +5043,7 @@ export type Database = {
           created_at: string
           currency: string
           discount: number
+          discount_source: string | null
           id: string
           paid_at: string | null
           product: string
@@ -5060,6 +5061,7 @@ export type Database = {
           created_at?: string
           currency?: string
           discount?: number
+          discount_source?: string | null
           id?: string
           paid_at?: string | null
           product: string
@@ -5077,6 +5079,7 @@ export type Database = {
           created_at?: string
           currency?: string
           discount?: number
+          discount_source?: string | null
           id?: string
           paid_at?: string | null
           product?: string
@@ -6960,6 +6963,105 @@ export type Database = {
           processing_error?: string | null
           received_at?: string
           source?: string
+        }
+        Relationships: []
+      }
+      youth_card_events: {
+        Row: {
+          action: string
+          actor_id: string
+          actor_name: string
+          created_at: string
+          from_status: string | null
+          id: string
+          link_id: string
+          note: string
+          to_status: string
+          user_id: string
+        }
+        Insert: {
+          action: string
+          actor_id: string
+          actor_name?: string
+          created_at?: string
+          from_status?: string | null
+          id?: string
+          link_id: string
+          note?: string
+          to_status: string
+          user_id: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string
+          actor_name?: string
+          created_at?: string
+          from_status?: string | null
+          id?: string
+          link_id?: string
+          note?: string
+          to_status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      youth_card_links: {
+        Row: {
+          attempts: number
+          card_hash: string
+          card_last4: string
+          country: string
+          id: string
+          note: string | null
+          provider: string
+          requested_at: string
+          revision: number
+          status: string
+          updated_at: string
+          user_id: string
+          valid_until: string | null
+          verification_ref: string | null
+          verified_at: string | null
+          verified_by: string | null
+          verified_by_name: string | null
+        }
+        Insert: {
+          attempts?: number
+          card_hash: string
+          card_last4: string
+          country?: string
+          id?: string
+          note?: string | null
+          provider?: string
+          requested_at?: string
+          revision?: number
+          status?: string
+          updated_at?: string
+          user_id: string
+          valid_until?: string | null
+          verification_ref?: string | null
+          verified_at?: string | null
+          verified_by?: string | null
+          verified_by_name?: string | null
+        }
+        Update: {
+          attempts?: number
+          card_hash?: string
+          card_last4?: string
+          country?: string
+          id?: string
+          note?: string | null
+          provider?: string
+          requested_at?: string
+          revision?: number
+          status?: string
+          updated_at?: string
+          user_id?: string
+          valid_until?: string | null
+          verification_ref?: string | null
+          verified_at?: string | null
+          verified_by?: string | null
+          verified_by_name?: string | null
         }
         Relationships: []
       }

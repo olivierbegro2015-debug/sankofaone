@@ -5,7 +5,7 @@ import { notifyUsers } from './notify.server';
 import { publicBaseUrl } from './publicUrl';
 import { WA_EMAIL_DOMAIN } from './authOtp';
 import { deliverableEmail } from './email/activityEmails';
-import { auditAlertKey, partnerAlert, partnerAlertKey, paymentAlert, paymentAlertKey, staffAlertBody, staffAlertFor, staffRecipients, type StaffAlert, type StaffMember } from './staffAlerts';
+import { auditAlertKey, youthAlertKey, youthCardAlert, partnerAlert, partnerAlertKey, paymentAlert, paymentAlertKey, staffAlertBody, staffAlertFor, staffRecipients, type StaffAlert, type StaffMember } from './staffAlerts';
 
 type Db = SupabaseClient<any>;
 type Row = any;
@@ -136,6 +136,15 @@ export async function runStaffAlertSweep(db: Db, opts: { limit?: number } = {}) 
     const rows = (data ?? []) as Row[];
     for (const r of rows) items.push({ key: partnerAlertKey(String(r.id)), alert: partnerAlert(), body: staffAlertBody(r.organization, r.country), country: r.country ?? null });
     if (rows.length) await saveCursor(db, 'partners', { last_at: String(rows[rows.length - 1].created_at) });
+  }
+
+  const y = await cursor(db, 'youth', async () => ({ last_seq: 0, last_at: new Date().toISOString() }));
+  if (!y.fresh) {
+    const { data, error } = await db.from('youth_card_links').select('id, requested_at').eq('status', 'pending').gt('requested_at', y.at).order('requested_at', { ascending: true }).limit(limit);
+    if (error) throw new Error(`youth card read failed: ${error.code}`);
+    const rows = (data ?? []) as Row[];
+    for (const r of rows) items.push({ key: youthAlertKey(String(r.id), String(r.requested_at)), alert: youthCardAlert(), body: 'Demande de vérification · CI', country: 'CI' });
+    if (rows.length) await saveCursor(db, 'youth', { last_at: String(rows[rows.length - 1].requested_at) });
   }
 
   await notifyStaff(db, staff, items);

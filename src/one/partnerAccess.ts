@@ -8,7 +8,7 @@ import { canBringClients } from './partnerClientele';
 export const ADVISOR_PROFESSIONS = ['expert_comptable', 'cabinet_gestion', 'cabinet_juridique_fiscal_comptable'] as const;
 export const canWorkForClients = (profession: string) => canBringClients(profession);
 
-type ReservedTab = 'guichet' | 'apports' | 'clients' | 'rdv' | 'voyages';
+type ReservedTab = 'guichet' | 'apports' | 'clients' | 'rdv' | 'voyages' | 'carte_jeunes';
 /** Partner-space tabs reserved to some professions (shared tabs: prestations, API, convention). Used by the real space and its test visit. */
 export function professionTabs(profession: string): ReservedTab[] {
   const t: ReservedTab[] = [];
@@ -17,6 +17,7 @@ export function professionTabs(profession: string): ReservedTab[] {
   if (canWorkForClients(profession)) t.push('clients');
   if ((APPOINTMENT_PROFESSIONS as readonly string[]).includes(profession)) t.push('rdv');
   if (profession === TRAVEL_PROFESSION) t.push('voyages');
+  if (profession === 'carte_jeunes') t.push('carte_jeunes');
   return t;
 }
 export const MAX_ADVISORS_PER_BUSINESS = 3;

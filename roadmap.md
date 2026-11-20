@@ -929,3 +929,8 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Frais officiels et pièces des organismes par pays (sources officielles, « à confirmer » sinon)
 - [x] Délai 24–72 h indicatif quand une pièce dépend d'un tiers (cas papier personnel seul : 24–72 h, confirmé)
 - [x] Textes des 4 étapes « Crée ton entreprise » sur l’accueil (19 nov.)
+
+## Demande du 20 nov. (alertes, 54 pays, Carte Jeunes)
+- [x] Alertes back-office automatiques (appli tout de suite, e-mail sous 5 min après mise en ligne ; WhatsApp attend la connexion ; pas de SMS)
+- [x] Accueil : « Dans les 54 pays africains » → « Service adapté à chaque pays africain »
+- [x] Carte Jeunes CIV : onglet opérateur dans l’espace partenaire + carte client dans Paramètres (CI) ; remises prêtes, interrupteur coupé jusqu’à décision d’Olivier

@@ -56,6 +56,7 @@ const GererDemo = lazyNamed(MODULE_LOADERS.gererDemo, 'GererDemo');
 const FundingPackPanel = lazyNamed(MODULE_LOADERS.funding, 'FundingPackPanel');
 const PublicProfileCard = lazyNamed(MODULE_LOADERS.publicProfile, 'PublicProfileCard');
 const ReferralCard = lazyNamed(MODULE_LOADERS.referral, 'ReferralCard');
+const ClientYouthCard = lazyNamed(MODULE_LOADERS.youthCard, 'ClientYouthCard');
 const sectionFallback = <div className="c5-panel c5-loading" role="status" aria-busy="true" />;
 const AdminView = lazy(() => loadAdminView().then(m => ({ default: m.AdminView })));
 const CorporateChanges = lazy(() => import('./CorporateChanges').then(m => ({ default: m.CorporateChanges })));
@@ -424,7 +425,7 @@ export default function OneApp() {
       {space === 'settings' && <><C5Head eyebrow={L('Aide / paramètres')} title={L("Un compte, tes entreprises.")} sub={L("Retrouve ton contexte et l’état des services connectés.")} />
         <div className="c5-cards"><C5Card icon={Clock3} title={L('Activité')} text={L('Journal horodaté de ton entreprise.')} onOpen={() => go('activity')} />{session.isPartner ? <C5Card icon={Handshake} title={L('Espace partenaire')} text={L('Accompagne les entreprises de tes clients.')} onOpen={() => go('partner')} /> : <C5Card icon={Handshake} title={L('Devenir partenaire')} text={L('Notaires, avocats, comptables, banques, agences de voyages…')} onOpen={() => { window.location.href = '/partenaires'; }} />}<C5Card icon={CircleHelp} title={L('Assistance')} text={L('Experts, rendez-vous et demandes.')} onOpen={() => go('support')} /><C5Card icon={MessageCircle} title="WhatsApp" text={L('Aperçu du parcours WhatsApp Business.')} onOpen={() => { window.location.href = '/whatsapp'; }} /></div>
         <ThemePicker />
-        <Subscriptions country={business.country} businessId={business.id} /><ReferralCard /><PublicProfileCard key={'pp'+business.id} business={business} />{business.role === 'OWNER' && <BusinessShop key={'shop'+business.id} businessId={business.id} />}<SettingsView key={activeId} session={session} business={business} connectors={current.connectors} onBusinessCreated={async id => { await loadSession(); setActiveId(id); }} onLogout={() => void logout()} /></>}
+        <Subscriptions country={business.country} businessId={business.id} /><ReferralCard />{business.country === 'CI' && <ClientYouthCard />}<PublicProfileCard key={'pp'+business.id} business={business} />{business.role === 'OWNER' && <BusinessShop key={'shop'+business.id} businessId={business.id} />}<SettingsView key={activeId} session={session} business={business} connectors={current.connectors} onBusinessCreated={async id => { await loadSession(); setActiveId(id); }} onLogout={() => void logout()} /></>}
     </>}
     {dialog && business && <RecordDialog key={`${activeId}-${dialog.kind}-${dialog.item?.id || 'new'}`} kind={dialog.kind} business={business} item={dialog.item} onClose={() => setDialog(null)} onSaved={() => { setDialog(null); void refresh(); }} />}
     </Suspense>

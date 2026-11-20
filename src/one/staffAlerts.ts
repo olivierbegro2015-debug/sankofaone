@@ -43,6 +43,7 @@ export const STAFF_ALERT_ACTIONS = Object.keys(AUDIT_ALERTS);
 const PRODUCT_FR: Record<string, string> = { FORMALIZATION: 'Formalisation', TPE: 'Abonnement TPE', PME: 'Abonnement PME', UPGRADE: 'Passage TPE → PME', CORPORATE_CHANGE: 'Modification d’entreprise' };
 export const paymentAlert = (product: string): StaffAlert => ({ title: `Paiement confirmé : ${PRODUCT_FR[product] ?? product}`, priority: 'HIGH' });
 export const partnerAlert = (): StaffAlert => ({ title: 'Nouvelle candidature partenaire à vérifier', priority: 'HIGH' });
+export const youthCardAlert = (): StaffAlert => ({ title: 'Carte Jeune à vérifier', priority: 'NORMAL' });
 
 export type StaffMember = { userId: string; scopes: string[] };
 /** Admins who may see this country: global (`ALL`) admins always, country admins only for their own country. */
@@ -58,3 +59,4 @@ export const staffAlertBody = (company: string | null | undefined, country: stri
 export const auditAlertKey = (auditId: string) => `staff:audit:${auditId}`;
 export const paymentAlertKey = (paymentId: string) => `staff:payment:${paymentId}`;
 export const partnerAlertKey = (applicationId: string) => `staff:partner:${applicationId}`;
+export const youthAlertKey = (linkId: string, requestedAt: string) => `staff:youth:${linkId}:${requestedAt}`.slice(0, 180);

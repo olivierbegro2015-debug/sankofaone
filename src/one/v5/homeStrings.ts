@@ -117,6 +117,7 @@ addTranslations({
   'Pour les TPE, PME et start-up': ['For micro, small businesses and start-ups', 'Para micro, pequenas e médias empresas e start-ups', 'Para micro, pequeñas y medianas empresas y start-ups', 'للمؤسسات الصغيرة جدًا والصغيرة والمتوسطة والناشئة'],
   'Pour les OSC et associations': ['For CSOs and associations', 'Para as OSC e associações', 'Para las OSC y asociaciones', 'لمنظمات المجتمع المدني والجمعيات'],
   'Dans les 54 pays africains': ['In all 54 African countries', 'Nos 54 países africanos', 'En los 54 países africanos', 'في 54 بلدًا أفريقيًا'],
+  'Service adapté à chaque pays africain': ['A service adapted to each African country', 'Um serviço adaptado a cada país africano', 'Un servicio adaptado a cada país africano', 'خدمة مكيّفة لكل بلد أفريقي'],
   // Menu
   'Découvrir': ['Discover', 'Descobrir', 'Descubrir', 'اكتشف'],
   'Créer une association / ONG': ['Create an association / NGO', 'Criar uma associação / ONG', 'Crear una asociación / ONG', 'إنشاء جمعية / منظمة غير حكومية'],

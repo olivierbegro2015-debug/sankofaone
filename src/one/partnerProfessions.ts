@@ -12,6 +12,7 @@ export const PROFESSION_LABELS: Record<string, string> = {
   editeur_logiciel: 'Éditeur de logiciels ou d’applications', services_numeriques: 'Entreprise de services numériques (ESN)',
   prestataire_confiance: 'Prestataire de services de confiance numérique (signature électronique)',
   fintech: 'Fintech — établissement de paiement ou de monnaie électronique',
+  carte_jeunes: 'Opérateur Carte Jeunes CIV — agent habilité Business Pro',
 };
 /** Ce que l'équipe vérifie avant d'ouvrir l'accès (affiché au candidat). */
 export const REGISTRATION_HINT: Record<string, string> = {
@@ -25,6 +26,7 @@ export const REGISTRATION_HINT: Record<string, string> = {
   agence_pme: 'Référence de l’acte qui crée l’agence ou de son agrément',
   prestataire_confiance: 'Référence de l’autorisation ou de l’accréditation de prestataire de services de confiance',
   fintech: 'Numéro d’agrément d’établissement de paiement ou de monnaie électronique',
+  carte_jeunes: 'Référence de l’habilitation Business Pro délivrée par le programme Carte Jeunes CIV',
 };
 
 /** Technology partners (cahier V6.1 « Technologique »). Payment and trust services are regulated: the country's authority is shown. */
@@ -57,8 +59,8 @@ export function registrationHintFor(profession: string, country: string, ohada: 
 }
 
 /** Organisations ivoiriennes : leur accès partenaire vaut pour la Côte d'Ivoire seulement. */
-export const CI_ONLY_PROFESSIONS = ['fenacci', 'ucci', 'gude_pme', 'cepici'];
-export const CI_ONLY_MESSAGE = 'La FENACCI, l’UCCI, le GUDE-PME et le CEPICI exercent en Côte d’Ivoire : choisis la Côte d’Ivoire.';
+export const CI_ONLY_PROFESSIONS = ['fenacci', 'ucci', 'gude_pme', 'cepici', 'carte_jeunes'];
+export const CI_ONLY_MESSAGE = 'La FENACCI, l’UCCI, le GUDE-PME, le CEPICI et les opérateurs Carte Jeunes CIV exercent en Côte d’Ivoire : choisis la Côte d’Ivoire.';
 
 /** Institutions that formalize or pre-formalize informal entrepreneurs through the digital desk. In Côte d'Ivoire: the
  *  GUDE-PME and the CEPICI, each with its own desk and agents (owner's choice); elsewhere, the country's agency. */

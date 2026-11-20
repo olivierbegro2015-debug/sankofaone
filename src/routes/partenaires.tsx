@@ -38,6 +38,7 @@ const PROFILES = [
   { key: 'courtier_assurance', icon: ShieldCheck, role: 'Protection de l’activité', text: 'Responsabilité civile, multirisque, santé : des garanties dès la création.' },
   { key: 'banque', icon: Banknote, role: 'Comptes et financement', text: 'Ouverture de compte, dépôt du capital et financement : reçois, avec l’accord de l’entrepreneur, un dossier d’entreprise déjà constitué.' },
   { key: 'agence_voyage', icon: Plane, role: 'Billets pour les missions', text: 'Reçois les demandes de billets d’avion des entreprises de ton pays, envoie ton devis et indique la référence du billet émis.' },
+  { key: 'carte_jeunes', icon: BadgeCheck, role: 'Programme Carte Jeunes CIV', text: 'Agent habilité Business Pro : vérifie la Carte Jeune des entrepreneurs pour leur ouvrir les avantages Sankofa One.' },
   { key: 'fenacci', icon: Users, role: 'Organisation des acteurs du commerce', text: 'Accompagne les commerçants membres de la FENACCI vers la formalisation et la gestion de leur entreprise.' },
   { key: 'ucci', icon: Users, role: 'Union des commerçants', text: 'Accompagne les commerçants membres de l’UCCI vers la formalisation et la gestion de leur entreprise.' },
   { key: 'gude_pme', icon: Landmark, role: 'Guichet numérique', text: 'Formalise et préformalise les entrepreneurs et le secteur informel avec le guichet numérique Sankofa One.' },
@@ -53,7 +54,7 @@ const PROFILES = [
 /** Partner categories. Public administrations and formalization agencies are not partners: they join through the digital desk. */
 const familiesFor = (country: string): { title: string; keys: string[] }[] => [
   // FENACCI and UCCI are Ivorian organisations: listed on the Côte d'Ivoire page only.
-  { title: 'Institutionnel', keys: country.toUpperCase() === 'CI' ? ['fenacci', 'ucci'] : [] },
+  { title: 'Institutionnel', keys: country.toUpperCase() === 'CI' ? ['fenacci', 'ucci', 'carte_jeunes'] : [] },
   { title: 'Juridique', keys: ['notaire', 'avocat', 'conseiller_juridique', 'cabinet_juridique_fiscal_comptable', 'commissaire_justice'] },
   { title: 'Comptable', keys: ['expert_comptable', 'cabinet_gestion'] },
   { title: 'Financier', keys: ['banque', 'courtier_assurance'] },
