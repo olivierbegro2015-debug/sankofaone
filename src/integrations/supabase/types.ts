@@ -7213,6 +7213,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_approved_partner: { Args: never; Returns: boolean }
       is_global_admin: { Args: never; Returns: boolean }
       is_member: { Args: { _business: string }; Returns: boolean }
       prepare_booking_payment: {

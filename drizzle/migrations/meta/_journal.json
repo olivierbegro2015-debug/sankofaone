@@ -715,6 +715,13 @@
       "when": 1795173588616,
       "tag": "0101_youth_card_ci",
       "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "7",
+      "when": 1795174128506,
+      "tag": "0102_service_orders_partner_requires_approval",
+      "breakpoints": true
     }
   ]
 }
