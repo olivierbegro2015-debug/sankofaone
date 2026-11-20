@@ -29,3 +29,18 @@ describe('Carte Jeunes CIV', () => {
     expect(CI_ONLY_PROFESSIONS).toContain('carte_jeunes');
   });
 });
+
+describe('Carte Jeunes et parrainage', () => {
+  it('remise Carte Jeunes au premier paiement du filleul : parrainage clos sans récompense pour le parrain', async () => {
+    const { readdirSync, readFileSync } = await import('node:fs');
+    const files = readdirSync('drizzle/migrations').filter(f => f.endsWith('.sql')).sort();
+    const last = files.filter(f => /FUNCTION public\.finalize_sankofa_payment/.test(readFileSync(`drizzle/migrations/${f}`, 'utf8'))).pop()!;
+    const sql = readFileSync(`drizzle/migrations/${last}`, 'utf8');
+    const youth = sql.indexOf("IF FOUND AND pay.discount_source = 'youth_card' THEN");
+    expect(youth).toBeGreaterThan(-1);
+    const branch = sql.slice(youth, sql.indexOf('ELSIF FOUND THEN', youth));
+    expect(branch).toContain("reward_kind='NONE'");
+    expect(branch).not.toContain('FREE_MONTH');
+    expect(sql.indexOf("reward_kind='FREE_MONTH'")).toBeGreaterThan(youth);
+  });
+});

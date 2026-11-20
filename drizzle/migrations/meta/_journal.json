@@ -722,6 +722,13 @@
       "when": 1795174128506,
       "tag": "0102_service_orders_partner_requires_approval",
       "breakpoints": true
+    },
+    {
+      "idx": 103,
+      "version": "7",
+      "when": 1795174528377,
+      "tag": "0103_youth_card_no_referrer_reward",
+      "breakpoints": true
     }
   ]
 }
