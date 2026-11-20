@@ -46,6 +46,11 @@ export const SWITCHES = {
     off: 'Coupé : les dirigeants voient le service et le choix du système, mais ne peuvent pas encore ouvrir de dossier ; seuls les administrateurs essaient.',
     default: false,
   },
+  ef_payments: {
+    label: 'États financiers : paiement unique du dossier (75 000 FCFA système minimal, 150 000 FCFA système normal)',
+    off: 'Coupé : personne ne peut payer un dossier d’états financiers. À allumer seulement après un vrai paiement d’essai réussi.',
+    default: false,
+  },
   campaign_links: {
     label: 'Liens et QR codes de campagne : gestion par les administrateurs de chaque pays',
     off: 'Coupé : seule l’administration globale crée et coupe les campagnes ; les liens déjà créés continuent de compter.',

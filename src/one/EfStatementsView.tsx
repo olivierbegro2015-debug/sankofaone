@@ -1,15 +1,41 @@
 // Gérer › Mes états financiers › un dossier (lot 3) : aperçu des états calculés, production d'une version (projet non validé)
-// et téléchargement PDF / Excel. Rien n'est validé, déposé ni payé ici.
+// et téléchargement PDF / Excel ; lot 4 : paiement unique avant la revue. Rien n'est validé ni déposé ici.
 import { useState } from 'react';
-import { Download, FileCheck2, LoaderCircle } from 'lucide-react';
+import { CreditCard, Download, FileCheck2, LoaderCircle } from 'lucide-react';
+import { startEfPayment } from './payments.functions';
+import { fcfa } from './money';
 import { request } from './api';
 import { L } from './appI18n';
 import { userErrorText } from './userError';
 import type { Amount, Statements } from './efStatements';
 import './efLot3Terms';
 
+export type EfPayment = { amount: number; correctionsIncluded: number; paidAt: string | null; pending: boolean; open: boolean; blocker: string };
 export type EfVersion = { id: string; version: number; regime: string; generatorVersion: string; createdAt: string };
 const amount = (v: Amount, firstYear: boolean) => v === null ? L(firstYear ? 'sans objet' : 'non disponible') : Math.round(v / 100) === 0 ? '–' : `${Math.round(v / 100).toLocaleString('fr-FR')}`;
+
+/** Paiement unique du dossier : après les contrôles et des états produits, avant la revue d'un professionnel. */
+export function EfPaymentCard({ businessId, caseId, payment, isOwner }: { businessId: string; caseId: string; payment: EfPayment; isOwner: boolean }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const pay = async () => {
+    if (busy) return; setBusy(true); setErr('');
+    try { const r = await startEfPayment({ data: { businessId, caseId } }); if (r.ok) window.location.assign(r.url); else setErr(L(r.message)); }
+    catch { setErr(L('Paiement impossible pour le moment.')); }
+    finally { setBusy(false); }
+  };
+  return <section style={{ marginTop: 16 }} aria-labelledby="ef-payment-title">
+    <h4 id="ef-payment-title"><CreditCard size={16} /> {L('Paiement du dossier')}</h4>
+    <p className="c5-note">{fcfa(payment.amount)} · {L('paiement unique, sans abonnement')} · {payment.correctionsIncluded} {L(payment.correctionsIncluded > 1 ? 'séries de corrections comprises' : 'série de corrections comprise')} ; {L('au-delà, sur devis.')}</p>
+    {payment.paidAt ? <p className="c5-note" role="status">{L('Payé le')} {new Date(payment.paidAt).toLocaleDateString('fr-FR')} · {L('prêt pour la revue d’un professionnel. Rien n’est validé ni déposé à ce stade.')}</p>
+      : payment.pending ? <p className="c5-note" role="status">{L('Paiement en cours de confirmation. Le dossier passera « prêt pour la revue » dès que le paiement est confirmé.')}</p>
+      : isOwner && <>
+        <div className="c5-actions"><button type="button" className="c5-btn" disabled={busy || !!payment.blocker} onClick={() => void pay()}>{busy ? <LoaderCircle size={16} className="animate-spin" /> : null}{L('Payer et envoyer en revue')}</button></div>
+        {payment.blocker && <p className="c5-note">{L(payment.blocker)}</p>}
+      </>}
+    {err && <p className="one-r-error" role="alert">{err}</p>}
+  </section>;
+}
 
 export function EfStatementsView({ base, statements, versions, canWrite, ready, firstYear, onDone }: { base: string; statements: Statements | null; versions: EfVersion[]; canWrite: boolean; ready: boolean; firstYear: boolean; onDone: () => void }) {
   const [busy, setBusy] = useState('');

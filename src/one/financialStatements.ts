@@ -64,7 +64,25 @@ export const EF_OFFERS: Record<EfRegime, { code: string; includes: string[]; exc
   SMT: { code: 'EF_SMT_CI', includes: ['Préparation des états SMT', 'Contrôles de cohérence', 'Exports PDF et Excel', 'Dossier pour la revue du professionnel'], excludes: ['Reconstitution ou saisie de la comptabilité (sur devis)', 'Visa ou certificat d’un professionnel habilité et aide au dépôt (sur devis séparé)'] },
   NORMAL: { code: 'EF_SN_CI', includes: ['Préparation du jeu complet du système normal', 'Notes annexes', 'Contrôles de cohérence', 'Exports PDF et Excel'], excludes: ['Reconstitution ou saisie de la comptabilité (sur devis)', 'Visa ou certificat d’un professionnel habilité et aide au dépôt (sur devis séparé)'] },
 };
-export const EF_PRICE_APPROVED = false;
+// Prix approuvés par Olivier le 20 nov. 2026 ; paiement unique, sans remise ni abonnement. Fermé par l'interrupteur « ef_payments ».
+export const EF_PRICE_APPROVED = true;
+export const EF_PRICES: Record<EfRegime, { product: 'EF_SMT' | 'EF_SN'; amount: number; label: string }> = {
+  SMT: { product: 'EF_SMT', amount: 75_000, label: 'États financiers SYSCOHADA — système minimal de trésorerie (paiement unique)' },
+  NORMAL: { product: 'EF_SN', amount: 150_000, label: 'États financiers SYSCOHADA — système normal (paiement unique)' },
+};
+/** Séries de corrections demandées par le professionnel comprises dans le prix (choix d'Olivier) ; au-delà, sur devis. */
+export const EF_CORRECTIONS_INCLUDED = 1;
+
+/** Moment du paiement : après les contrôles et des états produits, avant la revue. '' = payable. */
+export function efPaymentBlocker(o: { isOwner: boolean; paymentsOpen: boolean; status: string; paid: boolean; blocking: number; versions: number }): string {
+  if (!o.isOwner) return 'Seul le dirigeant peut payer ce dossier.';
+  if (o.paid) return 'Ce dossier est déjà payé.';
+  if (o.status === 'ANNULE') return 'Ce dossier est annulé.';
+  if (!o.paymentsOpen) return 'Le paiement des états financiers n’est pas encore ouvert.';
+  if (o.blocking > 0) return 'Corrige d’abord les points à corriger.';
+  if (o.versions < 1) return 'Produis d’abord tes états (PDF et Excel).';
+  return '';
+}
 
 /** Étapes du dossier (cahier § 9). Les étapes officielles ne s'affichent que sur preuve. */
 export const EF_STATUSES = ['BROUILLON', 'DONNEES_EN_ATTENTE', 'PRECONTROLE', 'ANOMALIES_A_CORRIGER', 'PRET_POUR_REVUE', 'REVUE_COMPTABLE', 'VALIDE_PAR_PROFESSIONNEL', 'PRET_AU_DEPOT', 'TRANSMIS_SUR_PREUVE', 'ACCUSE_ARCHIVE', 'CORRECTIONS_DEMANDEES', 'ANNULE'] as const;

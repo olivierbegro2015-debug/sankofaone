@@ -10,10 +10,10 @@ import { EF_SOURCE_KINDS, EF_SOURCE_LABEL, EF_MAX_FILE_BYTES, ROLE_LABEL, analyz
 import type { EfCheck, EfCheckStatus } from './efChecks';
 import './efLot2Terms';
 import type { Statements } from './efStatements';
-import { EfStatementsView, type EfVersion } from './EfStatementsView';
+import { EfPaymentCard, EfStatementsView, type EfPayment, type EfVersion } from './EfStatementsView';
 
 type Source = { id: string; kind: EfSourceKind; kindLabel: string; fileName: string; format: string; lineCount: number; skipped: number; createdAt: string; active: boolean };
-type Detail = { case: { id: string; fiscalYear: number; revision: number; firstFiscalYear: boolean }; sources: Source[]; checks: EfCheck[]; summary: { blocking: number; alerts: number; later: number; ready: boolean }; open: boolean; statements?: Statements | null; versions?: EfVersion[] };
+type Detail = { payment?: EfPayment; case: { id: string; fiscalYear: number; revision: number; firstFiscalYear: boolean }; sources: Source[]; checks: EfCheck[]; summary: { blocking: number; alerts: number; later: number; ready: boolean }; open: boolean; statements?: Statements | null; versions?: EfVersion[] };
 type Pending = { kind: EfSourceKind; file: File; bytes: Uint8Array; grid: Grid; analysis: Analysis; headerRow: number; columns: Partial<Record<Role, number>>; requestId: string };
 
 const STATUS_LABEL: Record<EfCheckStatus, string> = { OK: 'Réussi', BLOQUANT: 'À corriger', ALERTE: 'À vérifier', NON_DISPONIBLE: 'Non disponible', NON_APPLICABLE: 'Sans objet', A_VENIR: 'À l’étape suivante' };
@@ -129,5 +129,6 @@ export function EfCaseSources({ businessId, caseId, isOwner }: { businessId: str
         {c.values && c.values.length > 0 && <><br /><small>{c.values.map(([k, v]) => `${L(k)} : ${v}`).join(' · ')}</small></>}</span>
     </li>)}</ul>
     <EfStatementsView base={base} statements={d.statements ?? null} versions={d.versions ?? []} canWrite={canWrite} ready={d.summary.ready} firstYear={d.case.firstFiscalYear} onDone={() => void load()} />
+    {d.payment && <EfPaymentCard businessId={businessId} caseId={caseId} payment={d.payment} isOwner={isOwner} />}
   </div>;
 }

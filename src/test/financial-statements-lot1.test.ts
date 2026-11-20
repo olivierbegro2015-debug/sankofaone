@@ -40,8 +40,8 @@ describe('États financiers — contenu, exercice et prix', () => {
     expect(efFiscalYearError(2020, 2026)).not.toBeNull();
     expect(efFiscalYearError(2027, 2026)).not.toBeNull();
   });
-  it('prix non validés : aucun montant dans les forfaits', () => {
-    expect(EF_PRICE_APPROVED).toBe(false);
+  it('prix approuvés par Olivier le 20 nov. 2026 ; les montants vivent dans la grille de prix, pas dans les forfaits', () => {
+    expect(EF_PRICE_APPROVED).toBe(true);
     expect(JSON.stringify(EF_OFFERS)).not.toMatch(/\d{2}\s?000/);
   });
 });

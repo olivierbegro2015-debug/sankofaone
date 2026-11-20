@@ -122,3 +122,37 @@ export const startChangePayment = createServerFn({ method: 'POST' })
     if (!Number.isSafeInteger(amount) || amount <= 0 || amount > PAYABLE.MODIFICATION.amount) return { ok: false as const, message: 'Paiement impossible pour le moment.' };
     return openCheckout(adminDb as never, ready, { transactionId, amount, label: PAYABLE.MODIFICATION.label, base, hash: '#documents' });
   });
+
+// États financiers, lot 4 : paiement unique d'un dossier (prix fixé en base selon le système, sans remise ni abonnement).
+// Le moteur vérifie le dirigeant, les contrôles et les états produits avant de réserver le paiement.
+export const startEfPayment = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .validator((d: unknown) => z.object({ businessId: z.string().uuid(), caseId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+    const { secondStepMissing } = await import('./authOtp.server');
+    const sessionId = (context.claims as { session_id?: string } | undefined)?.session_id;
+    if (await secondStepMissing(supabaseAdmin, context.userId, sessionId)) return { ok: false as const, message: 'Confirme d’abord ton code de connexion.' };
+    const { checkoutReadiness, anyProvider, openCheckout, NO_PROVIDER_MESSAGE } = await import('./checkout.server');
+    const ready = await checkoutReadiness(supabaseAdmin as never, context.supabase as never, context.userId);
+    if (!anyProvider(ready)) return { ok: false as const, message: NO_PROVIDER_MESSAGE };
+    const base = process.env['PUBLIC_APP_URL'];
+    if (!base || !/^https:\/\/[a-z0-9.-]+$/i.test(base)) return { ok: false as const, message: 'Le paiement Mobile Money sera activé dès la configuration de l’adresse publique du site.' };
+    const { data: profile } = await context.supabase.from('profiles').select('name').eq('id', context.userId).maybeSingle();
+    const actor = { id: context.userId, name: profile?.name || 'Utilisateur', email: String((context.claims as { email?: string })?.email ?? '') };
+    const { createEngine, ApiError } = await import('./engine.server');
+    const transactionId = `SNK${Date.now()}${Math.floor(Math.random() * 1e6)}`;
+    let r: { existing?: boolean; transaction?: string; amount?: number; label?: string };
+    try { r = await createEngine(supabaseAdmin, actor).handle('POST', `/v2/businesses/${data.businessId}/financial-statements/${data.caseId}/payment`, { transactionId }) as typeof r; }
+    catch (e) { return { ok: false as const, message: e instanceof ApiError ? e.message : 'Paiement impossible pour le moment.' }; }
+    if (r.existing) {
+      const { REPLAY_MESSAGE, replayDecision } = await import('./paymentRequest');
+      const { data: row } = await supabaseAdmin.from('payments').select('status, provider_payload').eq('transaction_id', String(r.transaction)).eq('user_id', context.userId).maybeSingle();
+      const d = replayDecision(row as never);
+      return d.kind === 'link' ? { ok: true as const, url: d.url } : { ok: false as const, message: REPLAY_MESSAGE[d.kind === 'new' ? 'pending' : d.kind] };
+    }
+    const { EF_PRICES } = await import('./financialStatements');
+    const amount = Number(r.amount);
+    if (!Number.isSafeInteger(amount) || amount <= 0 || !Object.values(EF_PRICES).some(p => p.amount === amount)) return { ok: false as const, message: 'Paiement impossible pour le moment.' };
+    return openCheckout(supabaseAdmin as never, ready, { transactionId, amount, label: String(r.label ?? 'États financiers'), base, hash: '' });
+  });

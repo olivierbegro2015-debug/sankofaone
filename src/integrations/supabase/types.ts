@@ -3564,6 +3564,7 @@ export type Database = {
         Row: {
           business_id: string
           client_request_id: string
+          corrections_included: number
           country: string
           created_at: string
           created_by: string
@@ -3572,6 +3573,8 @@ export type Database = {
           fiscal_year: number
           id: string
           option_normal: boolean
+          paid_at: string | null
+          payment_transaction: string | null
           regime: string
           revision: number
           rulepack_version: string
@@ -3583,6 +3586,7 @@ export type Database = {
         Insert: {
           business_id: string
           client_request_id: string
+          corrections_included?: number
           country: string
           created_at?: string
           created_by: string
@@ -3591,6 +3595,8 @@ export type Database = {
           fiscal_year: number
           id?: string
           option_normal?: boolean
+          paid_at?: string | null
+          payment_transaction?: string | null
           regime: string
           revision?: number
           rulepack_version: string
@@ -3602,6 +3608,7 @@ export type Database = {
         Update: {
           business_id?: string
           client_request_id?: string
+          corrections_included?: number
           country?: string
           created_at?: string
           created_by?: string
@@ -3610,6 +3617,8 @@ export type Database = {
           fiscal_year?: number
           id?: string
           option_normal?: boolean
+          paid_at?: string | null
+          payment_transaction?: string | null
           regime?: string
           revision?: number
           rulepack_version?: string
@@ -7358,6 +7367,10 @@ export type Database = {
       }
       prepare_corporate_change_payment: {
         Args: { p_change: string; p_transaction: string; p_user: string }
+        Returns: Json
+      }
+      prepare_ef_payment: {
+        Args: { p_case: string; p_transaction: string; p_user: string }
         Returns: Json
       }
       prepare_sankofa_payment:

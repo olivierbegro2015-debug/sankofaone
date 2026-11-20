@@ -4,7 +4,7 @@ import { b64decode, fail, object } from './engineBase.server';
 import type { Row } from './engineBase.server';
 import type { EngineContext } from './engineContext.server';
 import type { Business } from './types';
-import { EF_RULEPACK, EF_STATUS_LABEL, efEligibility, efFiscalYearError, type EfStatus } from './financialStatements';
+import { EF_CORRECTIONS_INCLUDED, EF_PRICES, EF_RULEPACK, EF_STATUS_LABEL, efEligibility, efFiscalYearError, efPaymentBlocker, type EfStatus } from './financialStatements';
 import { EF_IMPORT_VERSION, EF_MAX_FILE_BYTES, EF_SOURCE_LABEL, analyzeSource, decodeText, detectFileFormat, isEfSourceKind, parseDelimited, type EfSourceKind, type Grid } from './efImport';
 import { sha256Hex as sha } from './hash';
 
@@ -105,7 +105,14 @@ async function caseRoutes(ctx: EngineContext, business: Business, staff: boolean
   if (method === 'GET' && !parts[4]) {
     const x = await loadInputs();
     const versions = await q(db.from('financial_statement_versions').select(VMETA).eq('case_id', caseId).order('version', { ascending: false }).limit(30)) as Row[];
-    return { case: { ...view(c), firstFiscalYear: Boolean(c.first_fiscal_year) }, sources: x.history.map(h => ({ ...sourceView(h), active: x.latest.get(h.kind as string) === h.id })), checks: x.checks, summary: x.summary, checksVersion: x.checksVersion, open,
+    const { switchOn } = await import('./switches.server');
+    const paymentsOpen = await switchOn(db, 'ef_payments');
+    const price = EF_PRICES[c.regime as 'SMT' | 'NORMAL'];
+    let pending = false;
+    if (!c.paid_at && c.payment_transaction) { const p = await q(db.from('payments').select('status').eq('transaction_id', String(c.payment_transaction)).maybeSingle()) as Row | null; pending = p?.status === 'PENDING'; }
+    const payment = { amount: price.amount, correctionsIncluded: Number(c.corrections_included ?? EF_CORRECTIONS_INCLUDED), paidAt: (c.paid_at as string | null) ?? null, pending, open: paymentsOpen,
+      blocker: efPaymentBlocker({ isOwner: business.role === 'OWNER', paymentsOpen, status: String(c.status), paid: Boolean(c.paid_at), blocking: x.summary.blocking, versions: versions.length }) };
+    return { payment, case: { ...view(c), firstFiscalYear: Boolean(c.first_fiscal_year) }, sources: x.history.map(h => ({ ...sourceView(h), active: x.latest.get(h.kind as string) === h.id })), checks: x.checks, summary: x.summary, checksVersion: x.checksVersion, open,
       statements: x.statements, versions: versions.map(versionView) };
   }
 
@@ -128,6 +135,22 @@ async function caseRoutes(ctx: EngineContext, business: Business, staff: boolean
   if (c.status === 'ANNULE') fail(409, 'INVALID_STATE', 'Ce dossier est annulé.');
   void staff;
 
+  // Lot 4 : réservation du paiement unique (prix et contrôle en base), après les contrôles et des états produits.
+  if (parts[4] === 'payment') {
+    owner(business);
+    const o = object(body);
+    const transactionId = String(o.transactionId ?? '');
+    if (!/^SNK\d{8,30}$/.test(transactionId)) fail(400, 'INVALID_INPUT', 'Requête invalide : recharge la page.');
+    const { switchOn } = await import('./switches.server');
+    const x = await loadInputs();
+    const versions = await q(db.from('financial_statement_versions').select('id').eq('case_id', caseId).limit(1)) as Row[];
+    const blocker = efPaymentBlocker({ isOwner: true, paymentsOpen: await switchOn(db, 'ef_payments'), status: String(c.status), paid: Boolean(c.paid_at), blocking: x.summary.blocking, versions: versions.length });
+    if (blocker) fail(409, 'NOT_PAYABLE', blocker);
+    const { data, error } = await db.rpc('prepare_ef_payment', { p_user: actor.id, p_case: caseId, p_transaction: transactionId });
+    if (error) { console.error('ef payment', error.message); fail(409, 'NOT_PAYABLE', /closed/.test(error.message) ? 'Le paiement des états financiers n’est pas encore ouvert.' : /already paid/.test(error.message) ? 'Ce dossier est déjà payé.' : 'Paiement impossible pour le moment.'); }
+    await audit(bid, 'EF_PAYMENT_PREPARED', caseId);
+    return { ...(data as object), label: EF_PRICES[c.regime as 'SMT' | 'NORMAL'].label };
+  }
   if (parts[4] === 'first-year') {
     const o = object(body);
     if (typeof o.value !== 'boolean') fail(400, 'INVALID_INPUT', 'Choix invalide.');

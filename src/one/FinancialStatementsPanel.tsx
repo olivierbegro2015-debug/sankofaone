@@ -5,7 +5,8 @@ import { request } from './api';
 import { L } from './appI18n';
 import { reportLoadError } from './loadError';
 import { userErrorText } from './userError';
-import { EF_COUNTRIES, EF_OFFERS, EF_PRICE_APPROVED, EF_STATEMENTS, SECTOR_LABEL, efEligibility, type EfSector, type EfStatus } from './financialStatements';
+import { fcfa } from './money';
+import { EF_COUNTRIES, EF_CORRECTIONS_INCLUDED, EF_OFFERS, EF_PRICES, EF_PRICE_APPROVED, EF_STATEMENTS, SECTOR_LABEL, efEligibility, type EfSector, type EfStatus } from './financialStatements';
 import './efLot1Terms';
 import { EfCaseSources } from './EfCaseSources';
 
@@ -60,7 +61,7 @@ export function FinancialStatementsPanel({ businessId, country, isOwner }: { bus
         <p className="c5-note" style={{ marginTop: 8 }}>{L('Ce que tu recevras')} : {EF_STATEMENTS[elig.regime].map(x => L(x)).join(' · ')}</p>
         <p className="c5-note"><strong>{L('Inclus')} :</strong> {EF_OFFERS[elig.regime].includes.map(x => L(x)).join(' · ')}</p>
         <p className="c5-note"><strong>{L('Non inclus')} :</strong> {EF_OFFERS[elig.regime].excludes.map(x => L(x)).join(' · ')}</p>
-        <p className="c5-note"><strong>{L('Prix')} :</strong> {EF_PRICE_APPROVED ? '' : L('en attente de validation. Rien n’est payé à cette étape.')}</p>
+        <p className="c5-note"><strong>{L('Prix')} :</strong> {EF_PRICE_APPROVED ? `${fcfa(EF_PRICES[elig.regime].amount)} · ${L('paiement unique, sans abonnement')} · ${EF_CORRECTIONS_INCLUDED} ${L('série de corrections comprise')}` : L('en attente de validation. Rien n’est payé à cette étape.')}</p>
         <p className="c5-note">{L('Sankofa prépare les états. Seul un professionnel habilité peut les viser, et seule la DGI délivre l’accusé de dépôt.')}</p>
         {isOwner && data && (data.open
           ? <button type="button" className="c5-btn" disabled={busy} onClick={() => void openCase()}>{busy ? <LoaderCircle size={16} className="animate-spin" /> : null}{L('Ouvrir mon dossier')} {year}</button>

@@ -962,4 +962,5 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 
 - [x] Audit complet + corrections (pays, documents, abonnements, signatures, alertes, sécurité : 2 failles corrigées)
 - [ ] Décisions attendues d’Olivier : formes juridiques nationales hors OHADA ; réservations Carte Jeunes en attente
-- [ ] Chantier comptabilité EN DERNIER (13:08) : 1) simplifier la saisie des écritures dans Gérer ; 2) États financiers lot 4 (paiement, désactivé tant qu’Olivier ne l’ouvre pas)
+- [x] Chantier comptabilité (13:08) : 1) saisie simplifiée des écritures ; 2) États financiers lot 4 (75 000 / 150 000 FCFA, 1 série de corrections, interrupteur fermé)
+- [ ] Ouvrir le paiement des états financiers : attend clés JoonaPay/CinetPay + paiement d’essai + accord d’Olivier
