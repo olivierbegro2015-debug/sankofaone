@@ -8,6 +8,8 @@ import { CONFLICTING_STATUSES, referenceKey } from './v52/existingCompany';
 import { EMPTY_TAX_PROFILE, type TaxProfile } from './v52/taxProfile';
 import { ENTREPRENANT_FORM, ENTREPRENANT_ORIGIN } from './entrepreneurStatus';
 import { alertFor } from './alerts';
+import { staffAlertFor } from './staffAlerts';
+import { alertStaffForAudit } from './staffAlerts.server';
 import { notifyUsers, type WaAlert } from './notify.server';
 import { dossierChecks, EVIDENCE_FIELDS, formalizationNextAction } from './compliance';
 import { atStateDesk, STATE_DESK_LOCK } from './stateDesk';
@@ -24,8 +26,11 @@ export function makeEngineContext(db: SupabaseClient<any>, actor: Actor) {
   const auditMany = async (businessId: string, events: { action: string; targetId: string }[]) => {
     if (!events.length) return;
     const at = Date.now();
-    await q(db.from('audit').insert(events.map((e, i) => ({ id: crypto.randomUUID(), business_id: businessId, actor: actor.name, action: e.action, target_id: e.targetId, created_at: new Date(at + i).toISOString(), previous_hash: 'GENESIS', hash: 'PENDING' }))));
+    const rows = events.map((e, i) => ({ id: crypto.randomUUID(), business_id: businessId, actor: actor.name, action: e.action, target_id: e.targetId, created_at: new Date(at + i).toISOString(), previous_hash: 'GENESIS', hash: 'PENDING' }));
+    await q(db.from('audit').insert(rows));
     for (const e of events) { const alert = alertFor(e.action); if (alert) await notifyOwners(businessId, alert.title, alert.body); }
+    // Team alerts: only for client events (never when an admin acts), in-app now, e-mail by the sweep job.
+    if (rows.some(r => staffAlertFor(r.action))) await alertStaffForAudit(db, businessId, actor.id, rows.map(r => ({ id: r.id, action: r.action })));
   };
   const audit = (businessId: string, action: string, targetId: string) => auditMany(businessId, [{ action, targetId }]);
   const businessesFor = async (): Promise<Business[]> => {

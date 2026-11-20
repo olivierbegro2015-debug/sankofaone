@@ -5947,6 +5947,27 @@ export type Database = {
         }
         Relationships: []
       }
+      staff_alert_cursor: {
+        Row: {
+          id: string
+          last_at: string
+          last_seq: number
+          updated_at: string
+        }
+        Insert: {
+          id: string
+          last_at?: string
+          last_seq?: number
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          last_at?: string
+          last_seq?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       state_agents: {
         Row: {
           active: boolean
