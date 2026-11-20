@@ -64,6 +64,7 @@ export function DjeliChat({ ref, preferredLang, country, businessId, embedded }:
   const listenRef = useRef<() => void>(() => {});
   const rec = useRef<{ stop: () => void } | null>(null);
   const player = useRef<HTMLAudioElement | null>(null);
+  const spokenCache = useRef(new Map<string, string>());
   // Voix indisponible ou lecture bloquée : un seul message visible par conversation, le texte reste affiché.
   const voiceWarned = useRef(false);
   function voiceFailure() {
@@ -80,9 +81,16 @@ export function DjeliChat({ ref, preferredLang, country, businessId, embedded }:
     const spoken = speechText(t);
     if (!spoken) return;
     try {
-      const r = await speak({ data: { text: spoken.slice(0, 3000), lang } });
-      if (!r.ok) { voiceFailure(); return; }
-      player.current?.pause(); player.current = new Audio(r.audio);
+      // Même texte déjà lu dans cette conversation : on rejoue l'audio gardé, sans nouvel appel payant (lot 2).
+      const key = `${lang}|${spoken.slice(0, 3000)}`;
+      let audio = spokenCache.current.get(key);
+      if (!audio) {
+        const r = await speak({ data: { text: spoken.slice(0, 3000), lang, ...(businessId ? { businessId } : {}) } });
+        if (!r.ok) { voiceFailure(); return; }
+        audio = r.audio; spokenCache.current.set(key, audio);
+        if (spokenCache.current.size > 8) spokenCache.current.delete(spokenCache.current.keys().next().value!);
+      }
+      player.current?.pause(); player.current = new Audio(audio);
       // Answer finished: listen again for the next spoken question (browser dictation only).
       player.current.onended = () => { if (loop.current && browserAsrLocale(lang)) listenRef.current(); };
       await player.current.play();
@@ -124,7 +132,7 @@ export function DjeliChat({ ref, preferredLang, country, businessId, embedded }:
       try {
         const { bytes } = await r.stop();
         const { toBase64 } = await import('./voiceRecorder');
-        const t = await transcribe({ data: { lang: l, mime: 'audio/wav', audioBase64: toBase64(bytes) } });
+        const t = await transcribe({ data: { lang: l, mime: 'audio/wav', audioBase64: toBase64(bytes), ...(businessId ? { businessId } : {}) } });
         setBusy(false);
         if (t.ok && t.text.trim()) { void send(topic ? c.spokenTopic(topic, t.text) : t.text, l, true); return; }
       } catch { /* moteur indisponible */ }

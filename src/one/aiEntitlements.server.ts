@@ -1,7 +1,7 @@
 // Cahier IA lot 1 : observation des droits IA (server-only). Ne bloque jamais, n'échoue jamais l'appel IA :
 // une erreur de lecture est journalisée et l'appel continue avec les garde-fous existants.
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { AI_POLICY_VERSION, FEATURE_CATEGORY, pickWallet, type RightsContext } from './aiEntitlements';
+import { AI_POLICY_VERSION, FEATURE_CATEGORY, pickWallet, quotaUnits, unitOf, type RightsContext } from './aiEntitlements';
 
 export async function rightsContext(db: SupabaseClient<any>, userId: string, businessId?: string | null): Promise<RightsContext> {
   let bid: string | null | 'MANY' = null;
@@ -34,15 +34,18 @@ export async function rightsContext(db: SupabaseClient<any>, userId: string, bus
 }
 
 /** Note l'usage dans le journal des droits (mode observation). Retourne le relevé, ou null si non concerné / erreur. */
-export async function observeAiRights(db: SupabaseClient<any>, userId: string, feature: string, opts: { businessId?: string | null; requestId?: string } = {}) {
-  if (!FEATURE_CATEGORY[feature]) return null;
+export async function observeAiRights(db: SupabaseClient<any>, userId: string, feature: string, opts: { businessId?: string | null; requestId?: string; units?: number; measure?: 'COUNT' | 'MEASURED' | 'ESTIMATED' } = {}) {
+  const category = FEATURE_CATEGORY[feature];
+  if (!category) return null;
+  const units = Math.max(1, Math.ceil(opts.units ?? 1));
   try {
     const wallet = pickWallet(feature, await rightsContext(db, userId, opts.businessId ?? null));
     if (!wallet) return null;
     const ctxBid = wallet.key.startsWith('dossier:') || wallet.key.startsWith('plan:') ? wallet.key.split(':')[1] : null;
-    const { data, error } = await db.rpc('record_ai_entitlement', {
+    const { data, error } = await db.rpc('record_ai_entitlement_v2', {
       _request_id: (opts.requestId ?? crypto.randomUUID()).slice(0, 120), _user_id: userId, _business_id: ctxBid, _wallet_kind: wallet.kind, _wallet_key: wallet.key,
-      _category: FEATURE_CATEGORY[feature]!, _feature: feature, _units: 1, _quota: wallet.quota, _policy_version: AI_POLICY_VERSION,
+      _category: category, _feature: feature, _units: units, _quota: quotaUnits(category, wallet.quota), _policy_version: AI_POLICY_VERSION,
+      _unit: unitOf(category), _measure: opts.measure ?? (category === 'voice' ? 'ESTIMATED' : 'COUNT'),
     });
     if (error) { console.error('ai rights observe', error.code); return null; }
     return data as { duplicate: boolean; used: number; quota: number; would_block: boolean };

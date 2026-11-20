@@ -1,3 +1,12 @@
+## 20 novembre (12 h 15) — Accueil pays et cahier IA lot 2
+- [x] Les trois choix sous la photo, dont « Je travaille déjà et je veux des papiers officiels »
+- [x] Boutons « Je m’inscris » / « Je me connecte » visibles sur l’accueil
+- [x] Parcours vérifiés sur 8 pays (CI, SN, CM, DZ, AO, GH, MA, BW) en FR/EN/PT/AR ; erreur d’affichage du pied de page corrigée
+- [x] IA lot 2 : minutes de voix mesurées dans l’audio (lecture et transcription), lecture ≠ question, relecture sans nouvel appel ; observation seulement
+- [ ] IA lot 2 (suite) : choix du modèle par tâche et coûts — attend les fournisseurs et vrais prix désignés par Olivier
+- [ ] IA : activer les blocages — attend l’accord écrit d’Olivier
+- [ ] Publication — attend l’accord écrit d’Olivier
+
 ## 18 novembre (9 h 41) — Documents, signatures, accès, appli mobile, étapes, back-office
 - [x] Répondre : générations automatiques de documents et signatures électroniques (vérifié)
 - [x] Retirer la date sous les organismes de formalisation de chaque pays

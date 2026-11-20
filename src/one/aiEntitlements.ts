@@ -3,7 +3,7 @@
 // Le plafond effectif reste le plus strict entre ces droits, les limites journalières (aiBudget) et le budget global.
 import type { PlanId } from './payments';
 
-export const AI_POLICY_VERSION = 'AI-RIGHTS-2026-11-1';
+export const AI_POLICY_VERSION = 'AI-RIGHTS-2026-11-2'; // lot 2 : voix mesurée en secondes
 export const AI_RIGHTS_MODE = 'SHADOW' as const;
 export type AiCategory = 'text' | 'pieces' | 'contract' | 'voice' | 'translate';
 export type WalletKind = 'DISCOVERY' | 'DOSSIER' | 'TPE' | 'PME' | 'UNRESOLVED';
@@ -18,7 +18,12 @@ export const AI_QUOTAS: Record<Exclude<WalletKind, 'UNRESOLVED'>, Record<AiCateg
 /** Fonctions comptées, par catégorie. Les autres (équipe, traductions de la plateforme, guide public) ne relèvent pas des droits client. */
 export const FEATURE_CATEGORY: Record<string, AiCategory | undefined> = {
   assistant: 'text', identity_ocr: 'pieces', utility_bill: 'pieces', receipt_ocr: 'pieces', contract_review: 'contract', translate_user: 'translate',
+  // Lot 2 : lecture à voix haute (synthèse) et transcription par un moteur autorisé, comptées en secondes.
+  voice_tts: 'voice', voice_asr: 'voice',
 };
+/** Unité du journal : la voix se compte en secondes (quota en minutes × 60), le reste en appels. */
+export const unitOf = (category: AiCategory): 'call' | 'second' => category === 'voice' ? 'second' : 'call';
+export const quotaUnits = (category: AiCategory, quota: number): number => category === 'voice' ? quota * 60 : quota;
 /** Fonctions liées à la constitution : elles consomment d'abord le portefeuille du dossier. */
 const DOSSIER_FEATURES = new Set(['identity_ocr', 'utility_bill']);
 export const DOSSIER_EXTRA_DAYS = 30;

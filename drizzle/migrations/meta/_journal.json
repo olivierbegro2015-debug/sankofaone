@@ -750,6 +750,13 @@
       "when": 1795176121661,
       "tag": "0106_ai_rights_lot1_shadow_ledger",
       "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "7",
+      "when": 1795177616416,
+      "tag": "0107_ai_rights_lot2_voice_seconds",
+      "breakpoints": true
     }
   ]
 }

@@ -95,7 +95,7 @@ export const askAssistant = createServerFn({ method: 'POST' })
     }
   });
 
-const speechSchema = z.object({ text: z.string().min(1).max(3000), lang: z.enum(LANG_CODES).optional() });
+const speechSchema = z.object({ text: z.string().min(1).max(3000), lang: z.enum(LANG_CODES).optional(), businessId: z.string().uuid().optional() });
 
 /** Djeli reads its answer aloud. Returns base64 WAV (PCM is wrapped server-side). */
 export const djeliSpeak = createServerFn({ method: 'POST' })
@@ -103,7 +103,9 @@ export const djeliSpeak = createServerFn({ method: 'POST' })
   .validator((d: unknown) => speechSchema.parse(d))
   .handler(async ({ data, context }) => {
     const { guardAi } = await import('./aiBudget.server');
-    if (await guardAi(context, 'assistant')) return { ok: false as const, audio: '' };
+    // Lot 2 : une lecture à voix haute n'est plus comptée comme une question ; ses secondes sont mesurées ci-dessous.
+    if (await guardAi(context, 'assistant', { observe: false })) return { ok: false as const, audio: '' };
+    const { observeVoice } = await import('./aiBudget.server');
     { const { supabaseAdmin } = await import('@/integrations/supabase/client.server'); if (await (await import('./agencyDesk.server')).deskOnlyAccount(supabaseAdmin, context.userId)) return { ok: false as const, audio: '' }; }
     const plain = data.text.replace(/[*_#`>|]/g, '').replace(/\s+/g, ' ').trim();
     const { SYNTHETIC_TTS_LANGS } = await import('./nativeVoice');
@@ -112,6 +114,7 @@ export const djeliSpeak = createServerFn({ method: 'POST' })
       const [{ supabaseAdmin }, { synthesizeNative }] = await Promise.all([import('@/integrations/supabase/client.server'), import('./voiceEngines.server')]);
       const r = await synthesizeNative(supabaseAdmin as never, data.lang, plain).catch(() => ({ ok: false as const, code: 'ENGINE_ERROR' as const }));
       if (!r.ok) return { ok: false as const, audio: '' };
+      await observeVoice(context.userId, 'voice_tts', r.value.bytes, r.value.mime, plain, data.businessId);
       let bin = ''; for (let i = 0; i < r.value.bytes.length; i += 0x8000) bin += String.fromCharCode(...r.value.bytes.subarray(i, i + 0x8000));
       return { ok: true as const, audio: `data:${r.value.mime};base64,${btoa(bin)}` };
     }
@@ -131,6 +134,7 @@ export const djeliSpeak = createServerFn({ method: 'POST' })
         h.setUint32(24, rate, true); h.setUint32(28, rate * 2, true); h.setUint16(32, 2, true); h.setUint16(34, 16, true); w(36, 'data'); h.setUint32(40, bytes.length, true);
         const out = new Uint8Array(44 + bytes.length); out.set(new Uint8Array(h.buffer)); out.set(bytes, 44); bytes = out; type = 'audio/wav';
       }
+      await observeVoice(context.userId, 'voice_tts', bytes, type, plain, data.businessId);
       let bin = ''; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
       return { ok: true as const, audio: `data:${type};base64,${btoa(bin)}` };
     } catch (e) { console.error('djeli speech', e); return { ok: false as const, audio: '' }; }
