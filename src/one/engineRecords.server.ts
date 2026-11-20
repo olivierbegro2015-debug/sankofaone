@@ -364,8 +364,11 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
         const error = contractError(fields, true);
         if (error) fail(409, 'MISSING_FIELDS', error);
         const { koraCountry, koraNational } = await import('./koraNational');
+        const { koraGlobal } = await import('./koraGlobal');
         const tpl = koraTemplate(fields['template']);
-        if (!koraCountry(business.country) || !tpl || !koraNational(tpl, business.country, tpl.clauses({ business: { name: business.name, legalForm: business.legalForm, city: business.city, activity: business.activity }, d: fields }))) fail(409, 'NATIONAL_CONTRACT_REQUIRED', 'Dans ton pays, ces contrats suivent la loi nationale : utilise la bibliothèque de contrats ou prends rendez-vous avec un expert.');
+        const kctx = { business: { name: business.name, legalForm: business.legalForm, city: business.city, activity: business.activity }, d: fields };
+        // OHADA: national statutes over the OHADA model; outside OHADA: only the models written under the national law (koraGlobal.ts).
+        if (!tpl || !(koraCountry(business.country) ? koraNational(tpl, business.country, tpl.clauses(kctx)) : koraGlobal(tpl, business.country, kctx))) fail(409, 'NATIONAL_CONTRACT_REQUIRED', 'Dans ton pays, ces contrats suivent la loi nationale : utilise la bibliothèque de contrats ou prends rendez-vous avec un expert.');
       }
       if (kind === 'obligations' && status === 'CLOSED' && !(await hasDocument(bid, fields['proofDocumentId']))) fail(409, 'MISSING_PROOF', 'Un justificatif de cette entreprise est requis pour clôturer l’obligation.');
       if (kind === 'financing' && status === 'PREPARED') {

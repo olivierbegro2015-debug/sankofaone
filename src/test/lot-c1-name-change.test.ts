@@ -12,11 +12,12 @@ const value = (r: ReturnType<typeof nameAnswers>) => { if ('error' in r) throw n
 const text = (acts: ReturnType<typeof actsFor>) => acts.flatMap(a => [a.heading, a.refs, ...a.sections.flat(), ...a.signers]).join('\n');
 
 describe('Changement de nom', () => {
-  it('ouvert aux SARL / SARLU de Côte d’Ivoire seulement', () => {
+  it('ouvert aux SARL / SARLU OHADA, et hors OHADA seulement là où la loi nationale a été lue (lot 2)', () => {
     expect(OPEN_TYPES).toContain('NOM');
     expect(diagnose('NOM', { country: 'CI', legalForm: 'SARLU' }, {}).ok).toBe(true);
     expect(diagnose('NOM', { country: 'CI', legalForm: 'SA' }, {}).ok).toBe(false);
-    expect(diagnose('NOM', { country: 'NG', legalForm: 'SARL' }, {}).ok).toBe(false);
+    expect(diagnose('NOM', { country: 'NG', legalForm: 'SARL' }, {}).ok).toBe(true);
+    expect(diagnose('NOM', { country: 'GH', legalForm: 'SARL' }, {}).ok).toBe(false);
   });
   it('même prix : 20 000 FCFA d’honoraires + frais officiels du tribunal (jamais estimés)', () => {
     expect(MODIFICATION_FEE).toBe(20000);

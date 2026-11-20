@@ -8,6 +8,8 @@ import { startChangePayment } from './payments.functions';
 import { CLOSING_OUTCOMES, DEBTS_REASON, OPPOSITIONS, closingLastStep, stageAllows, type ClosingOutcome, type DissolutionFacts, type LifeStage, type Oppositions, DISSOLUTION_REASONS, SOLE_OWNER_KIND, dissolutionLastStep, type DissolutionReason, type SoleOwnerKind, OHADA_SARL_MIN_CAPITAL, REDUCTION_CAUSES, REDUCTION_METHODS, type ReductionCause, type ReductionMethod, ACTIVITY_MODES, BUYER_KIND, CAPITAL_MODES, NAME_CHECK, REGULATED_HINT, REGULATED_LABEL, type ActivityMode, type NameCheck, type Regulated, CLAUSE_LABEL, PAYMENT_TERMS, cessionNeedsApproval, CHANGE_LABEL, CHANGE_TYPES, DEPARTURE_LABEL, FIELD_LABEL, ID_TYPES, IN_KIND_AUDITOR_THRESHOLD, MANAGER_MODES, MAX_SUBSCRIBERS, openTypesFor, changeCountryName, PREMISES_LABEL, RESERVE_SOURCES, REVOCATION_WARNING, STATUTES_LABEL, answersFor, diagnose, documentsFor, fcfa, quote, summaryLines, type CapitalMode, type ChangeType, type Departure, type IdType, type InStatutes, type ManagerMode, type QuoteLine, type ReserveSource, type BuyerKind, type ClauseAnswer, type PaymentTerms } from './corporateChange';
 import { CountrySearchSelect } from './CountrySearchSelect';
 import './corporate.css';
+import { registrationLabel } from './corporateGlobal';
+import { autoActsCountry } from './nationalLaw';
 
 type Change = { id: string; type: ChangeType; label: string; status: string; statusLabel: string; revision: number; summary: [string, string][]; documentsNeeded: string[]; createdAt: string; quote: { lines: QuoteLine[]; sankofaTotal: number; registryPending: boolean }; registryFeeReference: string | null; paymentStatus: string | null; paid: boolean; payable: boolean; decisionDocumentId: string | null; filingReference: string | null; appliedAt: string | null; closedReason: string | null; actsDocumentIds: string[]; requesterRole: 'OWNER' | 'MANDATARY'; mandateChecked: boolean; mandatorName: string | null; templateValidated?: boolean; next: string };
 type Event = { id: string; field: string; before: string | null; after: string; effectiveDate: string; createdAt: string };
@@ -28,6 +30,7 @@ export function CorporateChanges({ business, isAdmin }: { business: { id: string
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState(-1);
+  const ohada = autoActsCountry(business.country);
   const [type, setType] = useState<ChangeType>('SIEGE');
   const [a, setA] = useState<Record<string, unknown>>({});
   const [consent, setConsent] = useState(false);
@@ -107,7 +110,7 @@ export function CorporateChanges({ business, isAdmin }: { business: { id: string
 
     {canRequest && step === -1 && stage === 'CLOSED' && <p className="cc-next">{L('Ton entreprise est fermée : plus aucune modification n’est possible.')}</p>}
     {canRequest && step === -1 && stage !== 'CLOSED' && (data.registered === false
-      ? <p className="cc-next">{L('Pour modifier ton entreprise, elle doit d’abord être immatriculée dans Sankofa : mets ton extrait RCCM dans tes documents pour qu’il soit contrôlé.')}</p>
+      ? <p className="cc-next">{L(ohada ? 'Pour modifier ton entreprise, elle doit d’abord être immatriculée dans Sankofa : mets ton extrait RCCM dans tes documents pour qu’il soit contrôlé.' : 'Pour modifier ton entreprise, elle doit d’abord être immatriculée dans Sankofa : mets ton certificat d’immatriculation dans tes documents pour qu’il soit contrôlé.')}</p>
       : <div className="c5-actions"><button className="c5-btn" onClick={() => { if (stage === 'DISSOLVED' && facts) { setType('CLOTURE'); setA({ dissolution: facts, rccm: facts.rccm }); } setStep(0); }}>{L(stage === 'DISSOLVED' ? 'Je termine la fermeture' : 'Je modifie mon entreprise')} →</button></div>)}
 
     {canRequest && step === 0 && <div className="cc-step">
@@ -163,7 +166,7 @@ export function CorporateChanges({ business, isAdmin }: { business: { id: string
 
     {canRequest && step === 1 && <div className="cc-step">
       <p className="cc-step-n">{L('Étape')} 2 / {total}</p>
-      {field('rccm', 'Numéro RCCM', { placeholder: 'CI-ABJ-2024-B-12345', autoComplete: 'off' })}
+      {field('rccm', registrationLabel(business.country), { placeholder: ohada ? 'CI-ABJ-2024-B-12345' : '', autoComplete: 'off' })}
       {type === 'SIEGE' && field('currentAddress', 'Adresse actuelle du siège')}
       {transfer && field('ownerName', 'Nom de la société associée unique (comme sur son extrait RCCM)', { autoComplete: 'off' })}
       {type === 'DISSOLUTION' && capError(1, transfer ? ['rccm', 'ownerName'] : ['rccm'])}
@@ -173,7 +176,7 @@ export function CorporateChanges({ business, isAdmin }: { business: { id: string
         {capError(1, ['rccm', 'currentActivity'])}
       </>}
       {type === 'NOM' && <>
-        {field('currentName', 'Nom actuel (comme sur ton extrait RCCM)', { autoComplete: 'off' })}
+        {field('currentName', ohada ? 'Nom actuel (comme sur ton extrait RCCM)' : 'Nom actuel (comme sur ton certificat d’immatriculation)', { autoComplete: 'off' })}
         {capError(1, ['rccm', 'currentName'])}
       </>}
       {type === 'CESSION' && <>
@@ -227,7 +230,7 @@ export function CorporateChanges({ business, isAdmin }: { business: { id: string
       {field('acronym', 'Sigle (facultatif)', { autoComplete: 'off' })}
       <p>{L('As-tu vérifié qu’aucune autre société n’a déjà ce nom ?')}</p>
       <div className="cc-choices">{(Object.keys(NAME_CHECK) as NameCheck[]).map(k => choice('nameChecked', k, NAME_CHECK[k]))}</div>
-      {a['nameChecked'] === 'NO' && <p className="cc-next" role="note">{L('L’équipe vérifie au RCCM que le nom est libre avant le dépôt : deux sociétés ne peuvent pas avoir le même nom.')}</p>}
+      {a['nameChecked'] === 'NO' && <p className="cc-next" role="note">{L(ohada ? 'L’équipe vérifie au RCCM que le nom est libre avant le dépôt : deux sociétés ne peuvent pas avoir le même nom.' : 'L’équipe vérifie auprès du registre des sociétés de ton pays que le nom est libre avant le dépôt.')}</p>}
       {field('effectiveDate', 'Date d’effet', { type: 'date' })}
       {capError(2, ['newName', 'nameChecked', 'effectiveDate'])}
       {nav(2, !('error' in check))}
@@ -398,8 +401,8 @@ export function CorporateChanges({ business, isAdmin }: { business: { id: string
       <p className="cc-step-n">{L('Étape')} {total} / {total}</p>
       <div className="c5-row"><span>{L('Entreprise')}<small>{business.name}</small></span></div>
       {summaryLines(type, check.value, true).map(([k, v]) => <div key={k} className="c5-row"><span>{L(k)}<small>{shown(v)}</small></span></div>)}
-      <QuoteLines lines={quote({ sankofaFee: data.fee, registryFee: null }).lines} />
-      <p className="c5-note">{L('Pièces pour le dépôt')} : {documentsFor(type, check.value, business.legalForm).map(d => L(d)).join(' · ')}</p>
+      <QuoteLines lines={quote({ sankofaFee: data.fee, registryFee: null, country: business.country }).lines} />
+      <p className="c5-note">{L('Pièces pour le dépôt')} : {documentsFor(type, check.value, business.legalForm, business.country).map(d => L(d)).join(' · ')}</p>
       <label className="cc-consent"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} /> {L(mandatary ? 'J’agis sur mandat du dirigeant et je confie à Sankofa la préparation et le suivi de cette modification.' : 'Je suis le gérant et je confie à Sankofa la préparation et le suivi de cette modification.')}</label>
       <div className="c5-actions"><button className="c5-btn secondary" onClick={() => setStep(total - 2)}>{L('Retour')}</button><button className="c5-btn" disabled={busy || !consent} onClick={() => void send()}>{L('Envoyer ma demande')}</button></div>
     </div>}

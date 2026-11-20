@@ -7,6 +7,7 @@
 // model for that country. Countries outside OHADA follow their own contract law in a later lot.
 import { NATIONAL_LAW, autoActsCountry } from './nationalLaw';
 import type { KoraTemplate } from './kora';
+import { countryPack } from './countries';
 
 export const KORA_NATIONAL_VERSION = 'KORA-OHADA-NATIONAL-2026-11';
 type Refs = { dataProtection: string | null; eTransactions: string | null; labourCode: string | null; weeklyHours?: { hours: number; article: string }; source: string[] };
@@ -73,4 +74,4 @@ export function koraNational(t: KoraTemplate, country: string, sections: [string
 }
 
 /** Field label in the country's currency (Guinée, Comores, RD Congo do not use the FCFA). */
-export const koraLabel = (label: string, country: string): string => { const c = NATIONAL_LAW[country.toUpperCase()]?.currency; return c && c !== 'FCFA' ? label.replace(/\bFCFA\b/g, c) : label; };
+export const koraLabel = (label: string, country: string): string => { const k = country.toUpperCase(); const c = NATIONAL_LAW[k]?.currency ?? (k === 'CI' ? 'FCFA' : countryPack(k)?.currency); return c && c !== 'FCFA' ? label.replace(/\bFCFA\b/g, c) : label; };

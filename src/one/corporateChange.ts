@@ -10,6 +10,7 @@ import { PAYABLE } from './payments';
 import { isDate } from './amendments';
 import { countryLabel, findCountry } from './countrySearch';
 import { NATIONAL_LAW, autoActsCountry } from './nationalLaw';
+import { globalChangeTypes, isGlobalChangeCountry, registryName } from './corporateGlobal';
 
 export const CHANGE_TYPES = ['SIEGE', 'GERANT', 'CAPITAL', 'CESSION', 'NOM', 'ACTIVITE', 'REDUCTION', 'DISSOLUTION', 'CLOTURE'] as const;
 export type ChangeType = typeof CHANGE_TYPES[number];
@@ -27,10 +28,13 @@ export const MONEY_TYPES: readonly ChangeType[] = ['CAPITAL', 'CESSION', 'REDUCT
  * currency equivalents of the AUSCGIE thresholds are verified; non-OHADA states follow their own company law later. */
 export function openTypesFor(country: string): readonly ChangeType[] {
   const k = country.toUpperCase();
-  if (!autoActsCountry(k)) return [];
+  // Outside OHADA: only the changes whose national rule was read (corporateGlobal.ts), never an OHADA act.
+  if (!autoActsCountry(k)) return globalChangeTypes(k);
   return NATIONAL_LAW[k]?.currency === 'FCFA' ? OPEN_TYPES : OPEN_TYPES.filter(t => !MONEY_TYPES.includes(t));
 }
-export const changeCountryName = (country: string) => NATIONAL_LAW[country.toUpperCase()]?.name ?? country;
+export const changeCountryName = (country: string) => NATIONAL_LAW[country.toUpperCase()]?.name ?? findCountry(country)?.names.fr ?? country;
+/** OHADA states file with the commercial court (RCCM); other states with their national companies registry. */
+const ohadaFiling = (country?: string) => !country || autoActsCountry(country);
 /** Clé de la règle versionnée (Lot B) qui fixe l'organe, le quorum et la majorité ; aucun seuil n'est écrit ici. */
 export const RULE_KEY: Partial<Record<ChangeType, string>> = { SIEGE: 'ci.sarl.transfert_siege', GERANT: 'ci.sarl.changement_gerant', CAPITAL: 'ci.sarl.augmentation_capital', CESSION: 'ci.sarl.cession_parts', NOM: 'ci.sarl.changement_denomination', ACTIVITE: 'ci.sarl.changement_objet', REDUCTION: 'ci.sarl.reduction_capital', DISSOLUTION: 'ci.sarl.dissolution_anticipee', CLOTURE: 'ci.sarl.cloture_liquidation' };
 
@@ -58,7 +62,8 @@ export type Diagnostic = { ok: true } | { ok: false; reason: string };
 export function diagnose(type: string, business: { country: string; legalForm: string }, answers: { sameCountry?: unknown }): Diagnostic {
   if (!CHANGE_TYPES.includes(type as ChangeType)) return { ok: false, reason: 'Type de modification inconnu.' };
   if (!OPEN_TYPES.includes(type as ChangeType)) return { ok: false, reason: 'Cette modification arrive bientôt. En attendant, prends rendez-vous avec un expert.' };
-  if (!autoActsCountry(business.country)) return { ok: false, reason: 'Dans ton pays, les modifications suivent la loi nationale des sociétés : pour l’instant, prends rendez-vous avec un expert de ton pays.' };
+  if (!autoActsCountry(business.country) && !isGlobalChangeCountry(business.country)) return { ok: false, reason: 'Dans ton pays, les modifications suivent la loi nationale des sociétés : pour l’instant, prends rendez-vous avec un expert de ton pays.' };
+  if (!autoActsCountry(business.country) && !openTypesFor(business.country).includes(type as ChangeType)) return { ok: false, reason: 'Dans ton pays, cette modification n’est pas encore préparée selon la loi nationale des sociétés : prends rendez-vous avec un expert de ton pays.' };
   if (!openTypesFor(business.country).includes(type as ChangeType)) return { ok: false, reason: 'Dans ton pays, cette modification touche des montants à convertir dans la monnaie nationale : prends rendez-vous avec un expert.' };
   if (!(SEAT_FORMS as readonly string[]).includes(business.legalForm)) return { ok: false, reason: 'Pour l’instant, seules les SARL et SARLU sont ouvertes. Prends rendez-vous avec un expert.' };
   if (type === 'SIEGE' && answers.sameCountry !== true) return { ok: false, reason: 'Un siège qui part dans un autre pays demande un expert : ce n’est pas un simple changement d’adresse.' };
@@ -93,13 +98,13 @@ export const SEAT_DOCUMENTS = ['Décision signée des associés (procès-verbal)
 
 export type QuoteLine = { label: string; amount: number | null; payTo: 'SANKOFA' | 'TRIBUNAL' };
 /** Devis séparé : les honoraires Sankofa et les frais du tribunal ne sont jamais additionnés en un seul paiement. */
-export function quote(c: { sankofaFee: number; registryFee: number | null }): { lines: QuoteLine[]; sankofaTotal: number; registryPending: boolean } {
+export function quote(c: { sankofaFee: number; registryFee: number | null; country?: string }): { lines: QuoteLine[]; sankofaTotal: number; registryPending: boolean } {
   const vat = Math.round(c.sankofaFee * VAT_RATE_FEES);
   return {
     lines: [
       { label: 'Honoraires Sankofa (modification)', amount: c.sankofaFee, payTo: 'SANKOFA' },
       { label: 'TVA sur les honoraires (0 %)', amount: vat, payTo: 'SANKOFA' },
-      { label: 'Frais du tribunal de commerce (ordre de recette)', amount: c.registryFee, payTo: 'TRIBUNAL' },
+      { label: ohadaFiling(c.country) ? 'Frais du tribunal de commerce (ordre de recette)' : 'Frais officiels du registre des sociétés (reçu officiel)', amount: c.registryFee, payTo: 'TRIBUNAL' },
     ],
     sankofaTotal: c.sankofaFee + vat,
     registryPending: c.registryFee === null,
@@ -112,7 +117,13 @@ export function seatEvents(a: SeatAnswers, beforeSeat: string | null) {
 }
 
 /** Prochaine étape, en mots simples, pour le dirigeant. */
-export function nextStep(c: { status: ChangeStatus; paid: boolean; registryFee: number | null; decisionDocumentId: string | null; type?: ChangeType; actsReady?: boolean; templateValidated?: boolean }): string {
+export function nextStep(c: { status: ChangeStatus; paid: boolean; registryFee: number | null; decisionDocumentId: string | null; type?: ChangeType; actsReady?: boolean; templateValidated?: boolean; country?: string }): string {
+  if (!ohadaFiling(c.country)) {
+    const reg = registryName(c.country!);
+    if (c.status === 'SUBMITTED') return `L’équipe prépare ton devis avec les frais officiels du registre (${reg}).`;
+    if (c.status === 'SIGNED') return c.paid ? `L’équipe dépose ton dossier au registre (${reg}).` : 'Paie les honoraires Sankofa pour lancer le dépôt.';
+    if (c.status === 'FILED') return 'Dès que le registre délivre le nouveau certificat, mets-le dans tes documents : l’équipe le vérifie.';
+  }
   switch (c.status) {
     case 'SUBMITTED': return 'L’équipe prépare ton devis avec les frais officiels du tribunal.';
     case 'QUOTED':
@@ -418,9 +429,9 @@ export const sameName = (x: string, y: string) => { const n = (v: string) => v.n
 
 export function nameAnswers(input: Record<string, unknown>, today: string): { error: string; step: number } | { value: NameAnswers } {
   const rccm = clean(input['rccm'], 40).toUpperCase();
-  if (!/^[A-Z0-9][A-Z0-9 ./-]{5,39}$/.test(rccm)) return { error: 'Numéro RCCM : écris-le comme sur ton extrait (exemple CI-ABJ-2024-B-12345 en Côte d’Ivoire).', step: 1 };
+  if (!/^[A-Z0-9][A-Z0-9 ./-]{5,39}$/.test(rccm)) return { error: 'Numéro d’immatriculation (RCCM dans les pays OHADA) : écris-le comme sur ton extrait ou ton certificat.', step: 1 };
   const currentName = clean(input['currentName'], 120);
-  if (currentName.length < 2 || currentName.length > 120) return { error: 'Nom actuel : écris-le comme sur ton extrait RCCM.', step: 1 };
+  if (currentName.length < 2 || currentName.length > 120) return { error: 'Nom actuel : écris-le comme sur ton extrait ou ton certificat d’immatriculation.', step: 1 };
   const newName = clean(input['newName'], 120);
   if (newName.length < 2 || newName.length > 120 || !NAME_RE.test(newName)) return { error: 'Nouveau nom : 2 à 120 caractères, lettres, chiffres, espaces et signes simples (& ’ . , - ( )).', step: 2 };
   if (sameName(newName, currentName)) return { error: 'Le nouveau nom doit être différent du nom actuel.', step: 2 };
@@ -435,7 +446,13 @@ export function nameAnswers(input: Record<string, unknown>, today: string): { er
   return { value: { rccm, currentName, newName, acronym: rawAcronym || null, nameChecked: nameChecked as NameCheck, effectiveDate } };
 }
 export const fullName = (a: Pick<NameAnswers, 'newName' | 'acronym'>) => a.acronym ? `${a.newName} (${a.acronym})` : a.newName;
-export function nameDocuments(a: Pick<NameAnswers, 'nameChecked'> | null): string[] {
+export function nameDocuments(a: Pick<NameAnswers, 'nameChecked'> | null, country?: string): string[] {
+  if (!ohadaFiling(country)) return [
+    'Décision signée des associés (résolution spéciale ou procès-verbal)',
+    'Statuts mis à jour, si le nom y figure',
+    a?.nameChecked === 'YES' ? 'Preuve que le nom est libre ou approuvé par le registre, si tu l’as' : 'Recherche ou réservation du nom au registre (l’équipe la fait si tu ne l’as pas)',
+    'Certificat d’immatriculation actuel',
+  ];
   return [
     'Décision signée des associés (procès-verbal)',
     'Statuts mis à jour',
@@ -759,9 +776,9 @@ export function answersFor(type: ChangeType, input: Record<string, unknown>, tod
   if (type === 'REDUCTION') return reductionAnswers(input, today);
   return { error: 'Cette modification arrive bientôt.' };
 }
-export function documentsFor(type: ChangeType, a: ChangeAnswers | null, legalForm = 'SARL'): string[] {
+export function documentsFor(type: ChangeType, a: ChangeAnswers | null, legalForm = 'SARL', country?: string): string[] {
   if (type === 'CESSION') return cessionDocuments(a as CessionAnswers | null, legalForm);
-  if (type === 'NOM') return nameDocuments(a as NameAnswers | null);
+  if (type === 'NOM') return nameDocuments(a as NameAnswers | null, country);
   if (type === 'ACTIVITE') return activityDocuments(a as ActivityAnswers | null);
   if (type === 'REDUCTION') return reductionDocuments(a as ReductionAnswers | null);
   if (type === 'DISSOLUTION') return dissolutionDocuments(a as DissolutionAnswers | null, legalForm);

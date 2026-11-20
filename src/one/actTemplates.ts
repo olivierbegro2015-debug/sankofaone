@@ -7,6 +7,8 @@ import { NATIONAL_LAW, autoActsCountry } from './nationalLaw';
 import { answersFor, CHANGE_LABEL, openTypesFor, type ChangeAnswers, type ChangeType } from './corporateChange';
 import { sha256Hex } from './hash';
 import { checklistFor } from './actChecklist';
+import { GLOBAL_ACTS_BASIS, isGlobalChangeCountry } from './corporateGlobal';
+import { findCountry } from './countrySearch';
 
 const DAY = '2026-11-16';
 const RCCM = 'RCCM-EXEMPLE-0001';
@@ -71,21 +73,23 @@ const VARIANTS: Partial<Record<ChangeType, Variant[]>> = {
 export type TemplateVariant = { label: string; acts: ActDoc[] };
 /** Variantes d'exemple d'un modèle (pays × type), rendues par le même code que les vrais actes. */
 export function templateVariants(country: string, type: ChangeType): TemplateVariant[] {
-  if (!autoActsCountry(country)) return [];
-  return (VARIANTS[type] ?? []).map(v => {
+  const national = !autoActsCountry(country) && isGlobalChangeCountry(country);
+  if (!autoActsCountry(country) && !national) return [];
+  // Outside OHADA the national private company form is the only one opened (internal code SARL).
+  return (VARIANTS[type] ?? []).filter(v => !national || v.legalForm === 'SARL').map(v => {
     const parsed = answersFor(type, type === 'GERANT' ? { ...v.input, nationality: country } : v.input, DAY, v.legalForm);
     if ('error' in parsed) throw new Error(`template sample ${type}/${v.label}: ${parsed.error}`);
-    return { label: v.label, acts: actsFor(type, parsed.value as ChangeAnswers, { name: 'SOCIÉTÉ EXEMPLE', legalForm: v.legalForm, country, city: CITY }) };
+    return { label: national ? v.label.replace(/^SARL · /, 'Société · ') : v.label, acts: actsFor(type, parsed.value as ChangeAnswers, { name: 'SOCIÉTÉ EXEMPLE', legalForm: v.legalForm, country, city: CITY }) };
   });
 }
 /** Empreinte SHA-256 du modèle : version du socle + texte de chaque variante + liste de contrôle du juriste. */
 export async function templateFingerprint(country: string, type: ChangeType): Promise<string> {
-  return sha256Hex(new TextEncoder().encode(JSON.stringify({ basis: ACTS_BASIS, country, type, variants: templateVariants(country, type), checklist: checklistFor(country, type) })));
+  return sha256Hex(new TextEncoder().encode(JSON.stringify({ basis: autoActsCountry(country) ? ACTS_BASIS : GLOBAL_ACTS_BASIS, country, type, variants: templateVariants(country, type), checklist: checklistFor(country, type) })));
 }
 export type TemplateKey = { country: string; type: ChangeType; label: string };
 /** Modèles à valider pour une liste de pays (États OHADA seulement, types ouverts). */
 export function templatesFor(countries: readonly string[]): TemplateKey[] {
-  return countries.filter(c => autoActsCountry(c)).flatMap(country => openTypesFor(country).map(type => ({ country, type, label: `${CHANGE_LABEL[type]} · ${NATIONAL_LAW[country]!.name}` })));
+  return countries.filter(c => autoActsCountry(c) || isGlobalChangeCountry(c)).flatMap(country => openTypesFor(country).map(type => ({ country, type, label: `${CHANGE_LABEL[type]} · ${NATIONAL_LAW[country]?.name ?? findCountry(country)?.names.fr ?? country}` })));
 }
 export type ValidationRow = { country: string; changeType: string; fingerprint: string; decision: 'APPROVED' | 'CHANGES_REQUESTED'; reviewerName: string; comment: string; createdAt: string };
 /** État d'un modèle : seule la dernière décision sur l'empreinte actuelle compte. */

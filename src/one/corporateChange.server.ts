@@ -7,6 +7,7 @@ import type { EngineContext } from './engineContext.server';
 import type { Business } from './types';
 import { notifyUsers } from './notify.server';
 import { NATIONAL_LAW } from './nationalLaw';
+import { GLOBAL_NAME_RULES } from './corporateGlobal';
 import { CHANGE_LABEL, MODIFICATION_FEE, PAYABLE_STATUSES, STATUS_LABEL, answersFor, appliedNotice, diagnose, dissolutionFacts, lifeStage, stageAllows, type ChangeRow, documentsFor, eventsFor, nextStep, quote, summaryLines, type ChangeAnswers, type ChangeStatus, type ChangeType, type SeatAnswers } from './corporateChange';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -27,15 +28,15 @@ function toChange(r: Row, pay: Map<string, string>, full = false, templateValida
   const answers = r.answers as ChangeAnswers;
   return {
     id: r.id as string, businessId: r.business_id as string, type: r.change_type as ChangeType, label: CHANGE_LABEL[r.change_type as ChangeType],
-    status, statusLabel: STATUS_LABEL[status], revision: Number(r.revision), summary: summaryLines(type, answers, full), documentsNeeded: documentsFor(type, answers, r.legal_form), createdAt: r.created_at as string, updatedAt: r.updated_at as string,
-    quote: quote({ sankofaFee: r.sankofa_fee, registryFee: r.registry_fee ?? null }), registryFeeReference: r.registry_fee_reference ?? null,
+    status, statusLabel: STATUS_LABEL[status], revision: Number(r.revision), summary: summaryLines(type, answers, full), documentsNeeded: documentsFor(type, answers, r.legal_form, r.country), createdAt: r.created_at as string, updatedAt: r.updated_at as string,
+    quote: quote({ sankofaFee: r.sankofa_fee, registryFee: r.registry_fee ?? null, country: r.country }), registryFeeReference: r.registry_fee_reference ?? null,
     paymentStatus, paid, payable: !paid && paymentStatus !== 'PENDING' && PAYABLE_STATUSES.includes(status),
     decisionDocumentId: r.decision_document_id ?? null, filingReference: r.filing_reference ?? null, filedAt: r.filed_at ?? null,
     proofDocumentId: r.proof_document_id ?? null, appliedAt: r.applied_at ?? null, closedReason: r.closed_reason ?? null,
     actsDocumentIds: (r.acts_document_ids ?? []) as string[], actsBasis: r.acts_basis ?? null,
     requesterRole: (r.requester_role ?? 'OWNER') as 'OWNER' | 'MANDATARY', requestedBy: r.created_by as string, mandateDocumentId: r.mandate_document_id ?? null, mandatorName: r.mandator_name ?? null, mandateChecked: Boolean(r.mandate_checked_at),
     ...(templateValidated === undefined ? {} : { templateValidated }),
-    next: nextStep({ status, paid, registryFee: r.registry_fee ?? null, decisionDocumentId: r.decision_document_id ?? null, type, actsReady: Boolean(r.acts_document_ids?.length), ...(templateValidated === undefined ? {} : { templateValidated }) }),
+    next: nextStep({ status, paid, registryFee: r.registry_fee ?? null, decisionDocumentId: r.decision_document_id ?? null, type, actsReady: Boolean(r.acts_document_ids?.length), country: r.country, ...(templateValidated === undefined ? {} : { templateValidated }) }),
   };
 }
 
@@ -92,7 +93,8 @@ export async function actTemplateRoutes(ctx: EngineContext, countries: readonly 
     if ('error' in cl) fail(400, 'CHECKLIST_INCOMPLETE', cl.error);
     const checklist = 'value' in cl ? cl.value : null;
     const { ACTS_BASIS } = await import('./corporateActs');
-    const ins = await db.from('act_template_validations').insert({ country: t!.country, change_type: t!.type, basis: ACTS_BASIS, fingerprint: st.fingerprint, decision, comment, checklist, reviewer_id: actor.id, reviewer_name: actor.name.slice(0, 160), designation_id: designationId });
+    const { GLOBAL_ACTS_BASIS } = await import('./corporateGlobal');
+    const ins = await db.from('act_template_validations').insert({ country: t!.country, change_type: t!.type, basis: NATIONAL_LAW[t!.country] ? ACTS_BASIS : GLOBAL_ACTS_BASIS, fingerprint: st.fingerprint, decision, comment, checklist, reviewer_id: actor.id, reviewer_name: actor.name.slice(0, 160), designation_id: designationId });
     if (ins.error) { console.error('template validation', ins.error.message); fail(409, 'REFUSED', 'Validation refusée : ton accès ne couvre pas ce pays.'); }
     try {
       const admins = (await staffIds(ctx)).filter(id => id !== actor.id);
@@ -137,7 +139,7 @@ async function ensureActs(ctx: EngineContext, business: Business, r: Row, explic
   const validatedNote = `Modèle validé par ${tpl.last?.reviewerName || 'un juriste local de Legalis Africa'} (juriste Legalis Africa) le ${new Date(tpl.last!.createdAt).toLocaleDateString('fr-FR', { timeZone: 'UTC' })}, empreinte ${tpl.fingerprint.slice(0, 12)}.`;
   try { ids = await generateCorporateActs(db, business, r.change_type as ChangeType, r.answers as ChangeAnswers, validatedNote); }
   catch (e) { console.error('corporate acts', (e as Error).message); if (explicit) fail(500, 'INTERNAL_ERROR', 'Les actes n’ont pas pu être préparés. Réessaie dans quelques minutes.'); return claimed; }
-  const up = await db.from('corporate_change_requests').update({ acts_document_ids: ids, acts_basis: ACTS_BASIS, acts_generated_at: new Date().toISOString(), template_fingerprint: tpl.fingerprint, status: 'ACTS_DRAFTED' }).eq('id', r.id).eq('revision', claimed.revision).select('*').maybeSingle();
+  const up = await db.from('corporate_change_requests').update({ acts_document_ids: ids, acts_basis: NATIONAL_LAW[String(r.country)] ? ACTS_BASIS : (await import('./corporateGlobal')).GLOBAL_ACTS_BASIS, acts_generated_at: new Date().toISOString(), template_fingerprint: tpl.fingerprint, status: 'ACTS_DRAFTED' }).eq('id', r.id).eq('revision', claimed.revision).select('*').maybeSingle();
   if (up.error || !up.data) { console.error('corporate acts save', up.error?.message ?? 'stale'); if (explicit) fail(409, 'STALE', 'La demande a changé entre-temps. Recharge la page.'); return claimed; }
   await ctx.audit(business.id, 'CORPORATE_CHANGE_ACTS_DRAFTED', r.id);
   try { await ctx.notifyOwners(business.id, 'Tes actes sont prêts', `${CHANGE_LABEL[r.change_type as ChangeType]} : complète-les, fais-les signer, puis joins la décision signée.`); } catch (e) { console.error('acts notify', (e as Error).message); }
@@ -248,7 +250,7 @@ export async function staffChangeRoutes(ctx: EngineContext, scope: Scope, method
   const { db, q, actor } = ctx;
   if (parts[2] === 'templates') {
     // Juriste local = administrateur de Legalis Africa dont le périmètre couvre le pays (Olivier BEGRO : tous les pays).
-    return actTemplateRoutes(ctx, scope.global ? Object.keys(NATIONAL_LAW) : scope.countries, null, method, parts.slice(3), body);
+    return actTemplateRoutes(ctx, scope.global ? [...Object.keys(NATIONAL_LAW), ...Object.keys(GLOBAL_NAME_RULES)] : scope.countries, null, method, parts.slice(3), body);
   }
   if (method === 'GET' && !parts[2]) {
     let query = db.from('corporate_change_requests').select('*, businesses(name, country, city)').order('created_at', { ascending: false }).limit(100);

@@ -265,7 +265,16 @@ type Section = [string, string];
 async function storeDraftPdf(db: SupabaseClient<any>, business: Business, o: DraftInput): Promise<string> {
   return (await storeDraft(db, business, o)).pdfId;
 }
-type DraftInput = { heading: string; title: string; refs: string; version: string; sections: Section[]; signers: string[]; category: string; footer: string; articleWord?: string };
+type DraftInput = { heading: string; title: string; refs: string; version: string; sections: Section[]; signers: string[]; category: string; footer: string; articleWord?: string; lang?: DraftLang };
+type DraftLang = 'fr' | 'en' | 'pt';
+/** Fixed frame wording of a draft, in the document language (national acts and contracts outside OHADA). */
+const FRAME: Record<DraftLang, { locale: string; generated: string; refs: string; madeAt: (city: string) => string; status: string; article: string }> = {
+  fr: { locale: 'fr-FR', generated: 'Projet généré le', refs: 'Références', madeAt: c => `Fait à ${c}, le ____________`, status: 'Statut : PROJET — NON VALIDÉ, NON SIGNABLE EN L’ÉTAT', article: 'Article' },
+  en: { locale: 'en-GB', generated: 'Draft generated on', refs: 'References', madeAt: c => `Signed at ${c}, on ____________`, status: 'Status: DRAFT — NOT VALIDATED, NOT TO BE SIGNED AS IS', article: 'Clause' },
+  pt: { locale: 'pt-PT', generated: 'Projeto gerado em', refs: 'Referências', madeAt: c => `Feito em ${c}, em ____________`, status: 'Estado: PROJETO — NÃO VALIDADO, NÃO ASSINÁVEL TAL COMO ESTÁ', article: 'Cláusula' },
+};
+/** Place of signature: never another country's capital when the city is unknown. */
+const signingCity = (business: Business) => business.city || (business.country === 'CI' ? 'Abidjan' : '____________');
 /** Same as storeDraftPdf, returning both files (PDF + editable Word twin). articleWord '' = section headings without numbering. */
 async function storeDraft(db: SupabaseClient<any>, business: Business, o: DraftInput): Promise<{ pdfId: string; wordId: string }> {
   const pdf = await PDFDocument.create();
@@ -281,10 +290,11 @@ async function storeDraft(db: SupabaseClient<any>, business: Business, o: DraftI
   };
   page.drawText('SANKOFA ONE', { x: M, y, size: 13, font: bold, color: INK }); y -= 30;
   write(o.heading.toUpperCase(), 15, bold, ACCENT); write(o.title, 10, font, MUTED);
-  write(`Projet généré le ${new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long' }).format(new Date())} · ${o.version}`, 8.5, font, MUTED); y -= 8;
-  write(`Références : ${o.refs}`, 8.5, font, MUTED); y -= 10;
-  o.sections.forEach(([h, body], i) => { y -= 4; write(o.articleWord === '' ? h : `${o.articleWord ?? 'Article'} ${i + 1} - ${h}`, 10.5, bold); for (const para of body.split(/\n+/)) write(para, 9.5); });
-  y -= 24; write(`Fait à ${business.city || 'Abidjan'}, le ____________`, 9.5); y -= 30;
+  const fr = FRAME[o.lang ?? 'fr'];
+  write(`${fr.generated} ${new Intl.DateTimeFormat(fr.locale, { dateStyle: 'long' }).format(new Date())} · ${o.version}`, 8.5, font, MUTED); y -= 8;
+  write(`${fr.refs} : ${o.refs}`, 8.5, font, MUTED); y -= 10;
+  o.sections.forEach(([h, body], i) => { y -= 4; write(o.articleWord === '' ? h : `${o.articleWord ?? fr.article} ${i + 1} - ${h}`, 10.5, bold); for (const para of body.split(/\n+/)) write(para, 9.5); });
+  y -= 24; write(fr.madeAt(signingCity(business)), 9.5); y -= 30;
   o.signers.forEach((sgn, i) => { if (y < M + 60) { page = pdf.addPage([W, H]); y = H - M; } page.drawText(clean(sgn), { x: i % 2 ? W / 2 : M, y, size: 9, font: bold, color: INK }); if (i % 2) y -= 50; });
   const id = crypto.randomUUID();
   await drawTrackingQr(pdf.getPages()[0]!, id, W - M - 64, H - M - 70);
@@ -294,8 +304,8 @@ async function storeDraft(db: SupabaseClient<any>, business: Business, o: DraftI
   const name = `${o.heading} — ${o.title}`.slice(0, 170) + '.pdf';
   // Version Word modifiable, même contenu, enregistrée à côté du PDF ; les deux fichiers partent en même temps.
   const { buildDraftDocx } = await import('./draftDocx.server');
-  const docx = buildDraftDocx({ heading: o.heading, title: o.title, meta: [`${o.version} · Références : ${o.refs}`, 'Statut : PROJET — NON VALIDÉ, NON SIGNABLE EN L’ÉTAT'], sections: o.sections,
-    closing: [`Fait à ${business.city || 'Abidjan'}, le ____________`, ...o.signers.map(s => `${s} : ______________________`)], footer: o.footer, ...(o.articleWord === undefined ? {} : { articleWord: o.articleWord }) });
+  const docx = buildDraftDocx({ heading: o.heading, title: o.title, meta: [`${o.version} · ${fr.refs} : ${o.refs}`, fr.status], sections: o.sections,
+    closing: [fr.madeAt(signingCity(business)), ...o.signers.map(s => `${s} : ______________________`)], footer: o.footer, ...(o.articleWord === undefined ? (o.lang && o.lang !== 'fr' ? { articleWord: fr.article } : {}) : { articleWord: o.articleWord }) });
   const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
   const wid = crypto.randomUUID(); const wname = name.replace(/\.pdf$/, '.docx');
   // version: placeholder, allocated by the documents_version_serial trigger.
@@ -312,11 +322,14 @@ async function storeDraft(db: SupabaseClient<any>, business: Business, o: DraftI
 /** Lot C1 : actes automatiques d'une modification d'entreprise (projets PDF + Word dans le coffre, jamais signés ni officiels). */
 export async function generateCorporateActs(db: SupabaseClient<any>, business: Business, type: import('./corporateChange').ChangeType, answers: import('./corporateChange').ChangeAnswers, validatedNote = ''): Promise<string[]> {
   const { ACTS_BASIS, actsFor } = await import('./corporateActs');
+  const { GLOBAL_ACTS_BASIS, GLOBAL_NAME_RULES } = await import('./corporateGlobal');
+  const { autoActsCountry } = await import('./nationalLaw');
+  const national = autoActsCountry(business.country) ? null : GLOBAL_NAME_RULES[business.country] ?? null;
   const acts = actsFor(type, answers, { name: business.name, legalForm: business.legalForm, country: business.country, city: business.city });
   if (!acts.length) throw new Error('no acts for this change');
   const ids: string[] = [];
   for (const a of acts) {
-    const r = await storeDraft(db, business, { heading: a.heading, title: a.title, refs: validatedNote ? `${a.refs} ${validatedNote}` : a.refs, version: ACTS_BASIS, sections: a.sections, signers: a.signers, category: 'Modifications', footer: 'Projet Sankofa One - à compléter, relire et signer', articleWord: '' });
+    const r = await storeDraft(db, business, { heading: a.heading, title: a.title, refs: validatedNote ? `${a.refs} ${validatedNote}` : a.refs, version: national ? GLOBAL_ACTS_BASIS : ACTS_BASIS, sections: a.sections, signers: a.signers, category: 'Modifications', footer: national?.lang === 'en' ? 'Sankofa One draft - to complete, review and sign' : national?.lang === 'pt' ? 'Projeto Sankofa One - a completar, rever e assinar' : 'Projet Sankofa One - à compléter, relire et signer', articleWord: '', ...(national ? { lang: national.lang } : {}) });
     ids.push(r.pdfId, r.wordId);
   }
   return ids;
@@ -359,7 +372,12 @@ export async function generateKoraContract(db: SupabaseClient<any>, business: Bu
   const error = contractError(record.data, true);
   if (error) throw new Error(error);
   // Same model in every OHADA state, with that country's own statutes (koraNational.ts); never Ivorian law elsewhere.
-  const national = koraNational(t, business.country, t.clauses({ business: { name: business.name, legalForm: business.legalForm, city: business.city, activity: business.activity }, d: record.data }));
+  // Outside OHADA: neutral clauses under the country's own verified statutes, in its document language (koraGlobal.ts).
+  const ctx = { business: { name: business.name, legalForm: business.legalForm, city: business.city, activity: business.activity }, d: record.data };
+  const { koraGlobal } = await import('./koraGlobal');
+  const global = koraGlobal(t, business.country, ctx);
+  if (global) return storeDraftPdf(db, business, { heading: global.heading, title: record.title, refs: `${global.legal.join(' ; ')}.`, version: `${global.version}`, category: 'Contrats', footer: global.footer, sections: global.sections, signers: global.signers, lang: global.lang });
+  const national = koraNational(t, business.country, t.clauses(ctx));
   if (!national) throw new Error('kora: model not available in this country');
   const ci = business.country === 'CI';
   return storeDraftPdf(db, business, { heading: t.id === 'CUSTOM' ? String(record.data['contractName']) : t.label, title: record.title, refs: `${national.legal.join(' ; ')}.`, version: `Modèle ${ci ? KORA_VERSION : `${KORA_VERSION} · ${KORA_NATIONAL_VERSION}`}`, category: 'Contrats', footer: 'Projet Sankofa One - validation juridique avant signature',

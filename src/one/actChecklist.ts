@@ -4,6 +4,7 @@
 // Module pur, partagé par l'espace de relecture, le serveur (contrôle à l'enregistrement) et le guide imprimable.
 // La liste entre dans l'empreinte du modèle : si elle change, la validation précédente ne vaut plus.
 import { NATIONAL_LAW } from './nationalLaw';
+import { globalNameChecklist } from './corporateGlobal';
 import type { ChangeType } from './corporateChange';
 
 export const CHECKLIST_VERSION = 'SANKOFA-CONTROLE-ACTES-2026-11 v2';
@@ -153,6 +154,8 @@ function opinionsFor(country: string, type: ChangeType): Opinion[] {
 }
 
 export function checklistFor(country: string, type: ChangeType): Checklist {
+  // Outside OHADA: the national rule read for that country, never the AUSCGIE points.
+  if (!NATIONAL_LAW[country.toUpperCase()]) { const g = globalNameChecklist(country); return { version: CHECKLIST_VERSION, points: type === 'NOM' ? g.points : [], opinions: type === 'NOM' ? g.opinions : [] }; }
   return { version: CHECKLIST_VERSION, points: [...(POINTS[type] ?? []), ...(type === 'DISSOLUTION' ? COMMON.filter(p => p.id !== 'c-forme') : type === 'CLOTURE' ? COMMON.filter(p => p.id !== 'c-forme' && p.id !== 'c-rccm') : COMMON)], opinions: opinionsFor(country, type) };
 }
 
