@@ -3649,6 +3649,77 @@ export type Database = {
           },
         ]
       }
+      financial_statement_versions: {
+        Row: {
+          business_id: string
+          case_id: string
+          checks_summary: Json
+          client_request_id: string
+          created_at: string
+          created_by: string
+          generator_version: string
+          grid_source: string
+          id: string
+          input_hash: string
+          pdf_path: string
+          pdf_sha256: string
+          regime: string
+          source_ids: string[]
+          statements: Json
+          version: number
+          xlsx_path: string
+          xlsx_sha256: string
+        }
+        Insert: {
+          business_id: string
+          case_id: string
+          checks_summary: Json
+          client_request_id: string
+          created_at?: string
+          created_by: string
+          generator_version: string
+          grid_source: string
+          id?: string
+          input_hash: string
+          pdf_path: string
+          pdf_sha256: string
+          regime: string
+          source_ids?: string[]
+          statements: Json
+          version: number
+          xlsx_path: string
+          xlsx_sha256: string
+        }
+        Update: {
+          business_id?: string
+          case_id?: string
+          checks_summary?: Json
+          client_request_id?: string
+          created_at?: string
+          created_by?: string
+          generator_version?: string
+          grid_source?: string
+          id?: string
+          input_hash?: string
+          pdf_path?: string
+          pdf_sha256?: string
+          regime?: string
+          source_ids?: string[]
+          statements?: Json
+          version?: number
+          xlsx_path?: string
+          xlsx_sha256?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "financial_statement_versions_case_id_fkey"
+            columns: ["case_id"]
+            isOneToOne: false
+            referencedRelation: "financial_statement_cases"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       funnel_events: {
         Row: {
           channel: string

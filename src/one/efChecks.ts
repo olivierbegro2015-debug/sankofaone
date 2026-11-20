@@ -1,9 +1,10 @@
 // États financiers, lot 2 : contrôles C01 à C12 (cahier § 8), déterministes, navigateur + serveur.
-// Un contrôle qui dépend des états (lot 3) ou du professionnel est affiché « à l'étape suivante », jamais « réussi ».
+// C03 et C06 sont calculés sur les états produits (lot 3) ; un contrôle qui dépend du professionnel reste « à l'étape suivante », jamais « réussi ».
 import { accountClass, isContraAccount, isResultAccount, mainAccount } from './syscohadaChart';
 import { fcfa, type BalanceLine, type LedgerLine } from './efImport';
+import { buildStatements } from './efStatements';
 
-export const EF_CHECKS_VERSION = 'EF-CHECKS-2026-11-1';
+export const EF_CHECKS_VERSION = 'EF-CHECKS-2026-11-2';
 export type EfCheckStatus = 'OK' | 'BLOQUANT' | 'ALERTE' | 'NON_DISPONIBLE' | 'NON_APPLICABLE' | 'A_VENIR';
 export type EfCheck = { code: string; title: string; status: EfCheckStatus; message: string; values?: [string, string][] };
 export type BalanceInput = { lines: BalanceLine[]; hasOpening: boolean; hasMovements: boolean; yearsSeen: number[]; currencyHints: string[] };
@@ -51,8 +52,12 @@ export function runEfChecks(i: ChecksInput): EfCheck[] {
     else out.push({ code: 'C02', title: 'Comptes reconnus', status: 'OK', message: 'Tous les comptes existent dans le plan SYSCOHADA révisé.' });
   }
 
-  // C03 — actif = passif : sur le bilan produit (lot 3)
-  out.push({ code: 'C03', title: 'Actif = passif', status: 'A_VENIR', message: 'Vérifié sur le bilan, à l’étape de production des états.' });
+  // C03 — actif = passif, sur le bilan produit à partir de la balance (lot 3)
+  const st = n ? buildStatements({ regime: i.regime, fiscalYear: i.fiscalYear, firstFiscalYear: i.firstFiscalYear, n: { lines: n.lines, hasOpening: n.hasOpening }, n1: n1 ? { lines: n1.lines } : null }) : null;
+  if (!st) out.push(missingN('C03', 'Actif = passif'));
+  else out.push(st.controls.balanced
+    ? { code: 'C03', title: 'Actif = passif', status: 'OK', message: 'Le total de l’actif est égal au total du passif.', values: [['Total du bilan', fcfa(st.controls.actif)]] }
+    : { code: 'C03', title: 'Actif = passif', status: 'BLOQUANT', message: 'Le total de l’actif n’est pas égal au total du passif.', values: [['Actif', fcfa(st.controls.actif)], ['Passif', fcfa(st.controls.passif)]] });
 
   // C04 — résultat cohérent
   if (!n) out.push(missingN('C04', 'Résultat cohérent'));
@@ -85,7 +90,9 @@ export function runEfChecks(i: ChecksInput): EfCheck[] {
   // C06 — trésorerie du tableau des flux (système normal seulement)
   out.push(i.regime === 'SMT'
     ? { code: 'C06', title: 'Trésorerie du tableau des flux', status: 'NON_APPLICABLE', message: 'Pas de tableau des flux de trésorerie du système normal en SMT.' }
-    : { code: 'C06', title: 'Trésorerie du tableau des flux', status: 'A_VENIR', message: 'Vérifié sur le tableau des flux, à l’étape de production des états.' });
+    : !st?.controls.tftCash ? { code: 'C06', title: 'Trésorerie du tableau des flux', status: 'NON_DISPONIBLE', message: 'Il faut la balance N-1, ou indiquer que c’est ton premier exercice.' }
+    : st.controls.tftCash.computed === st.controls.tftCash.balanceSheet ? { code: 'C06', title: 'Trésorerie du tableau des flux', status: 'OK', message: 'La trésorerie de fin du tableau des flux est égale à celle du bilan.', values: [['Trésorerie nette', fcfa(st.controls.tftCash.balanceSheet)]] }
+    : { code: 'C06', title: 'Trésorerie du tableau des flux', status: 'ALERTE', message: 'Écart entre le tableau des flux et la trésorerie du bilan (cessions, réévaluations ou dividendes à préciser au professionnel).', values: [['Tableau des flux', fcfa(st.controls.tftCash.computed)], ['Bilan', fcfa(st.controls.tftCash.balanceSheet)]] });
 
   // C07 — immobilisations, stocks, amortissements : sens des soldes
   if (!n) out.push(missingN('C07', 'Immobilisations, stocks et amortissements'));

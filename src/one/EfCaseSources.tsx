@@ -1,5 +1,5 @@
 // Gérer › Mes états financiers › un dossier (lot 2) : import de la balance N, de la balance N-1 et du grand livre,
-// aperçu avant import (colonnes modifiables), puis contrôles C01 à C12. Rien n'est corrigé automatiquement.
+// aperçu avant import (colonnes modifiables), puis contrôles C01 à C12 et états du lot 3. Rien n'est corrigé automatiquement.
 import { useEffect, useRef, useState } from 'react';
 import { FileUp, LoaderCircle } from 'lucide-react';
 import { request } from './api';
@@ -9,9 +9,11 @@ import { reportLoadError } from './loadError';
 import { EF_SOURCE_KINDS, EF_SOURCE_LABEL, EF_MAX_FILE_BYTES, ROLE_LABEL, analyzeSource, decodeText, detectFileFormat, fcfa, parseDelimited, rolesFor, type Analysis, type EfSourceKind, type Grid, type Role } from './efImport';
 import type { EfCheck, EfCheckStatus } from './efChecks';
 import './efLot2Terms';
+import type { Statements } from './efStatements';
+import { EfStatementsView, type EfVersion } from './EfStatementsView';
 
 type Source = { id: string; kind: EfSourceKind; kindLabel: string; fileName: string; format: string; lineCount: number; skipped: number; createdAt: string; active: boolean };
-type Detail = { case: { id: string; fiscalYear: number; revision: number; firstFiscalYear: boolean }; sources: Source[]; checks: EfCheck[]; summary: { blocking: number; alerts: number; later: number; ready: boolean }; open: boolean };
+type Detail = { case: { id: string; fiscalYear: number; revision: number; firstFiscalYear: boolean }; sources: Source[]; checks: EfCheck[]; summary: { blocking: number; alerts: number; later: number; ready: boolean }; open: boolean; statements?: Statements | null; versions?: EfVersion[] };
 type Pending = { kind: EfSourceKind; file: File; bytes: Uint8Array; grid: Grid; analysis: Analysis; headerRow: number; columns: Partial<Record<Role, number>>; requestId: string };
 
 const STATUS_LABEL: Record<EfCheckStatus, string> = { OK: 'Réussi', BLOQUANT: 'À corriger', ALERTE: 'À vérifier', NON_DISPONIBLE: 'Non disponible', NON_APPLICABLE: 'Sans objet', A_VENIR: 'À l’étape suivante' };
@@ -126,5 +128,6 @@ export function EfCaseSources({ businessId, caseId, isOwner }: { businessId: str
       <span><strong>{c.code} · {L(c.title)}</strong> — <span aria-hidden>{STATUS_ICON[c.status]}</span> {L(STATUS_LABEL[c.status])}<br />{L(c.message)}
         {c.values && c.values.length > 0 && <><br /><small>{c.values.map(([k, v]) => `${L(k)} : ${v}`).join(' · ')}</small></>}</span>
     </li>)}</ul>
+    <EfStatementsView base={base} statements={d.statements ?? null} versions={d.versions ?? []} canWrite={canWrite} ready={d.summary.ready} firstYear={d.case.firstFiscalYear} onDone={() => void load()} />
   </div>;
 }

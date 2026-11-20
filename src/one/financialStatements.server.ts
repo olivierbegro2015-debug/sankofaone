@@ -1,4 +1,4 @@
-// États financiers, lot 1 : dossiers par exercice (lecture pour les membres, ouverture par le dirigeant).
+// États financiers, lot 1 : dossiers par exercice (lecture pour les membres, ouverture par le dirigeant) ; lot 3 : versions des états (projets).
 // Sans abonnement : seule l'immatriculation (preuve officielle) est demandée. Aucun paiement, aucun état produit à ce stade.
 import { b64decode, fail, object } from './engineBase.server';
 import type { Row } from './engineBase.server';
@@ -73,7 +73,7 @@ async function caseRoutes(ctx: EngineContext, business: Business, staff: boolean
   if (!row) fail(404, 'NOT_FOUND', 'Dossier introuvable.');
   const c = row!;
 
-  if (method === 'GET' && !parts[4]) {
+  const loadInputs = async () => {
     const history = await q(db.from('financial_statement_sources').select(META).eq('case_id', caseId).order('created_at', { ascending: false }).limit(60)) as Row[];
     const latest = new Map<string, string>();
     for (const h of history) if (!latest.has(h.kind as string)) latest.set(h.kind as string, h.id as string);
@@ -89,12 +89,37 @@ async function caseRoutes(ctx: EngineContext, business: Business, staff: boolean
       const meta = (f.column_map ?? {}) as { hasOpening?: boolean; hasMovements?: boolean; yearsSeen?: number[]; currencyHints?: string[] };
       return { lines: f.lines as never[], hasOpening: Boolean(meta.hasOpening), hasMovements: Boolean(meta.hasMovements), yearsSeen: meta.yearsSeen ?? [], currencyHints: meta.currencyHints ?? [] };
     };
+    const n = input('BALANCE_N'), n1 = input('BALANCE_N1');
     const checks = runEfChecks({
       fiscalYear: Number(c.fiscal_year), regime: c.regime as 'SMT' | 'NORMAL', rulepack: String(c.rulepack_version), expectedRulepack: EF_RULEPACK, firstFiscalYear: Boolean(c.first_fiscal_year),
       identity: { formed: companyFormed(forms), taxpayerId: Boolean(tax?.taxpayer_id) },
-      n: input('BALANCE_N'), n1: input('BALANCE_N1'), gl: input('GRAND_LIVRE'),
+      n, n1, gl: input('GRAND_LIVRE'),
     });
-    return { case: { ...view(c), firstFiscalYear: Boolean(c.first_fiscal_year) }, sources: history.map(h => ({ ...sourceView(h), active: latest.get(h.kind as string) === h.id })), checks, summary: efChecksSummary(checks), checksVersion: (await import('./efChecks')).EF_CHECKS_VERSION, open };
+    const { buildStatements } = await import('./efStatements');
+    const statements = n ? buildStatements({ regime: c.regime as 'SMT' | 'NORMAL', fiscalYear: Number(c.fiscal_year), firstFiscalYear: Boolean(c.first_fiscal_year), n: { lines: n.lines, hasOpening: n.hasOpening }, n1: n1 ? { lines: n1.lines } : null }) : null;
+    return { history, latest, checks, summary: efChecksSummary(checks), statements, taxpayerId: (tax?.taxpayer_id as string | null) ?? null, checksVersion: (await import('./efChecks')).EF_CHECKS_VERSION };
+  };
+  const versionView = (r: Row) => ({ id: r.id as string, version: Number(r.version), regime: r.regime as string, generatorVersion: r.generator_version as string, createdAt: r.created_at as string, pdfSha256: r.pdf_sha256 as string, xlsxSha256: r.xlsx_sha256 as string });
+  const VMETA = 'id, version, regime, generator_version, created_at, pdf_sha256, xlsx_sha256';
+
+  if (method === 'GET' && !parts[4]) {
+    const x = await loadInputs();
+    const versions = await q(db.from('financial_statement_versions').select(VMETA).eq('case_id', caseId).order('version', { ascending: false }).limit(30)) as Row[];
+    return { case: { ...view(c), firstFiscalYear: Boolean(c.first_fiscal_year) }, sources: x.history.map(h => ({ ...sourceView(h), active: x.latest.get(h.kind as string) === h.id })), checks: x.checks, summary: x.summary, checksVersion: x.checksVersion, open,
+      statements: x.statements, versions: versions.map(versionView) };
+  }
+
+  // Lot 3 : téléchargement d'une version (membres de l'entreprise). Fichier lu tel qu'il a été produit.
+  if (method === 'GET' && parts[4] === 'versions' && parts[5] && (parts[6] === 'pdf' || parts[6] === 'xlsx')) {
+    const v = await q(db.from('financial_statement_versions').select('id, version, pdf_path, xlsx_path').eq('id', String(parts[5]).slice(0, 40)).eq('case_id', caseId).maybeSingle()) as Row | null;
+    if (!v) fail(404, 'NOT_FOUND', 'Version introuvable.');
+    const path = String(parts[6] === 'pdf' ? v!.pdf_path : v!.xlsx_path);
+    const { data, error } = await db.storage.from('documents').download(path);
+    if (error || !data) { console.error('ef download', error?.message); fail(500, 'INTERNAL_ERROR', 'Le fichier n’a pas pu être lu. Réessaie.'); }
+    const bytes = new Uint8Array(await data!.arrayBuffer());
+    let bin = ''; for (let k = 0; k < bytes.length; k += 0x8000) bin += String.fromCharCode(...bytes.subarray(k, k + 0x8000));
+    const ext = parts[6] as 'pdf' | 'xlsx';
+    return { fileName: `etats-financiers-${c.fiscal_year}-projet-v${v!.version}.${ext}`, mime: ext === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', base64: btoa(bin) };
   }
 
   if (method !== 'POST') fail(405, 'METHOD_NOT_ALLOWED', 'Méthode non autorisée.');
@@ -112,6 +137,47 @@ async function caseRoutes(ctx: EngineContext, business: Business, staff: boolean
     if (!updated.length) fail(409, 'STALE_REVISION', 'Le dossier a changé entre-temps. Recharge la page.');
     await audit(bid, o.value ? 'EF_FIRST_YEAR_DECLARED' : 'EF_FIRST_YEAR_WITHDRAWN', caseId);
     return { ...view(updated[0]!), firstFiscalYear: o.value };
+  }
+
+  // Lot 3 : production d'une version des états (projet non validé). Mêmes balances + mêmes règles = même version, jamais écrasée.
+  if (parts[4] === 'statements') {
+    const o = object(body);
+    const clientRequestId = String(o.clientRequestId ?? '');
+    if (!/^[A-Za-z0-9-]{8,64}$/.test(clientRequestId)) fail(400, 'INVALID_INPUT', 'Requête invalide : recharge la page.');
+    const again = await q(db.from('financial_statement_versions').select(VMETA).eq('case_id', caseId).eq('client_request_id', clientRequestId).maybeSingle()) as Row | null;
+    if (again) return { reused: true, version: versionView(again) };
+    const x = await loadInputs();
+    if (!x.statements) fail(409, 'NO_BALANCE', 'Importe d’abord la balance de l’exercice.');
+    if (x.summary.blocking) fail(409, 'CHECKS_BLOCKING', 'Corrige d’abord les points bloquants des contrôles.');
+    const { statementsBlocking, EF_STATEMENTS_VERSION } = await import('./efStatements');
+    if (statementsBlocking(x.statements!)) fail(409, 'STATEMENTS_BLOCKING', 'Les états ne se tiennent pas encore (actif, passif ou résultat). Corrige ta balance.');
+    const sourceIds = ['BALANCE_N', 'BALANCE_N1', 'GRAND_LIVRE'].map(k => x.latest.get(k) ?? '').filter(Boolean);
+    const inputHash = await sha(new TextEncoder().encode(JSON.stringify({ sourceIds, regime: c.regime, firstFiscalYear: Boolean(c.first_fiscal_year), fiscalYear: Number(c.fiscal_year), checks: x.checksVersion })));
+    const same = await q(db.from('financial_statement_versions').select(VMETA).eq('case_id', caseId).eq('input_hash', inputHash).eq('generator_version', EF_STATEMENTS_VERSION).maybeSingle()) as Row | null;
+    if (same) return { reused: true, version: versionView(same) };
+    const last = await q(db.from('financial_statement_versions').select('version').eq('case_id', caseId).order('version', { ascending: false }).limit(1)) as Row[];
+    const version = Number(last[0]?.version ?? 0) + 1;
+    const createdAt = new Date().toISOString();
+    const { statementsPdf, statementsXlsx } = await import('./efExport.server');
+    const meta = { businessName: business.name, taxpayerId: x.taxpayerId, fiscalYear: Number(c.fiscal_year), version, createdAt, firstFiscalYear: Boolean(c.first_fiscal_year) };
+    const pdf = await statementsPdf(x.statements!, meta), xlsx = statementsXlsx(x.statements!, meta);
+    const [pdfSha, xlsxSha] = await Promise.all([sha(pdf), sha(xlsx)]);
+    const base = `${bid}/ef/${caseId}/etats-v${version}-${inputHash.slice(0, 12)}`;
+    for (const [path, bytes, type] of [[`${base}.pdf`, pdf, 'application/pdf'], [`${base}.xlsx`, xlsx, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']] as const) {
+      const up = await db.storage.from('documents').upload(path, bytes, { contentType: type, upsert: false });
+      if (up.error) { console.error('ef statements storage', up.error.message); fail(500, 'INTERNAL_ERROR', 'Les fichiers n’ont pas pu être enregistrés. Réessaie.'); }
+    }
+    const { data: inserted, error } = await db.from('financial_statement_versions').insert({
+      case_id: caseId, business_id: bid, version, regime: c.regime, input_hash: inputHash, generator_version: EF_STATEMENTS_VERSION, grid_source: x.statements!.gridSource,
+      source_ids: sourceIds, statements: x.statements, checks_summary: x.summary, pdf_path: `${base}.pdf`, pdf_sha256: pdfSha, xlsx_path: `${base}.xlsx`, xlsx_sha256: xlsxSha,
+      client_request_id: clientRequestId, created_by: actor.id, created_at: createdAt,
+    }).select(VMETA).single();
+    if (error) {
+      if (error.code === '23505') { const r = await q(db.from('financial_statement_versions').select(VMETA).eq('case_id', caseId).eq('input_hash', inputHash).maybeSingle()) as Row | null; if (r) return { reused: true, version: versionView(r) }; }
+      console.error('ef statements insert', error.message); fail(500, 'INTERNAL_ERROR', 'La version n’a pas pu être enregistrée. Réessaie.');
+    }
+    await audit(bid, 'EF_STATEMENTS_GENERATED', String((inserted as Row).id));
+    return { reused: false, version: versionView(inserted as Row) };
   }
 
   if (parts[4] === 'sources') {

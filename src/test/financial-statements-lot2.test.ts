@@ -112,7 +112,7 @@ describe('États financiers lot 2 — contrôles C01 à C12', () => {
   it('there are always 12 checks, and future ones never show as passed', () => {
     const c = runEfChecks(base());
     expect(c.map(x => x.code)).toEqual(['C01', 'C02', 'C03', 'C04', 'C05', 'C06', 'C07', 'C08', 'C09', 'C10', 'C11', 'C12']);
-    expect(check(c, 'C03').status).toBe('A_VENIR');
+    expect(check(c, 'C03').status).toBe('NON_DISPONIBLE'); // lot 3 : calculé sur le bilan, jamais « réussi » sans balance
     expect(check(c, 'C10').status).toBe('A_VENIR');
   });
 
@@ -142,7 +142,7 @@ describe('États financiers lot 2 — contrôles C01 à C12', () => {
 
   it('C06 does not apply to SMT (no normal-system cash-flow statement)', () => {
     expect(check(runEfChecks(base({ regime: 'SMT' })), 'C06').status).toBe('NON_APPLICABLE');
-    expect(check(runEfChecks(base({ regime: 'NORMAL' })), 'C06').status).toBe('A_VENIR');
+    expect(check(runEfChecks(base({ regime: 'NORMAL' })), 'C06').status).toBe('NON_DISPONIBLE');
   });
 
   it('C07 blocks balances on the wrong side; C08 blocks a negative cash box', () => {

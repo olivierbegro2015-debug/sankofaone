@@ -46,11 +46,11 @@ export function serviceTierCounts(): Record<ServiceTier, number> {
   for (const c of COUNTRIES) out[serviceLevel(c.code).tier]++;
   return out;
 }
-export function CountryAvailability({ countryName, onCountries }: { country: string; countryName: string; onCountries: () => void }) {
+export function CountryAvailability({ onCountries }: { country: string; countryName: string; onCountries: () => void }) {
   // Demande d'Olivier (20 nov. 2026) : un message simple, dans tous les pays Sankofa prépare et dépose le dossier.
   return <section className="v31-block" aria-labelledby="home-availability">
     <h2 id="home-availability" className="v31-block-title"><span className="v31-block-icon"><MapPinned size={18} /></span>{L('Dans les')} {COUNTRIES.length} {L('pays africains, nous préparons et déposons ton dossier')}</h2>
-    <p className="home-mine"><b>{countryName}</b> : {L('le dépôt se fait en ligne ou au guichet de l’autorité, selon le pays. Tu reçois tes documents officiels dès que l’autorité les délivre.')}</p>
+    <p className="home-mine">{L('Selon le pays, le dépôt se fait en ligne ou au guichet de l’autorité. Tu reçois tes documents officiels dès que l’autorité les délivre.')}</p>
     <button type="button" className="c5-btn secondary small" onClick={onCountries}>{L('Choisir un autre pays')} →</button>
   </section>;
 }
