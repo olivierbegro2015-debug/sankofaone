@@ -962,4 +962,4 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 
 - [x] Audit complet + corrections (pays, documents, abonnements, signatures, alertes, sécurité : 2 failles corrigées)
 - [ ] Décisions attendues d’Olivier : formes juridiques nationales hors OHADA ; réservations Carte Jeunes en attente
-- [ ] Chantier comptabilité / écritures comptables EN DERNIER (réponse Olivier 13:02) — périmètre à confirmer
+- [ ] Chantier comptabilité EN DERNIER (13:08) : 1) simplifier la saisie des écritures dans Gérer ; 2) États financiers lot 4 (paiement, désactivé tant qu’Olivier ne l’ouvre pas)

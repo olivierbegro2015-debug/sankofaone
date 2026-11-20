@@ -7,6 +7,7 @@ import { SimpleAccounting } from './SimpleAccounting';
 import { accountingFramework } from './accountingFramework';
 import { Pager, usePaged } from './Pager';
 import { L, appLocale, wholeNumber } from './appI18n';
+import { awaitingValidation, validationSteps } from './ledgerQuick';
 
 type Props = { business: Business; entries: LedgerEntry[]; documents: DocumentItem[]; onRefresh: () => void };
 type DraftLine = { key: string; account: string; label: string; debit: string; credit: string };
@@ -59,6 +60,22 @@ export function LedgerView({ business, entries, documents, onRefresh }: Props) {
     } catch (failure) { setError(failure instanceof Error ? failure.message : L("Impossible de modifier le statut de cette écriture.")); }
     finally { setPending(null); }
   };
+  const waiting = awaitingValidation(entries);
+  const isOwner = business.role === 'OWNER';
+  // Valide d'un clic toutes les écritures en attente (le dirigeant seulement ; chaque étape est contrôlée par le serveur).
+  const validateAll = async () => {
+    if (!window.confirm(L('Valider ces écritures ? Une fois validées, elles comptent dans tes chiffres et ne peuvent plus être modifiées.'))) return;
+    setPending('all'); setError(''); setNotice('');
+    let done = 0;
+    try {
+      for (const entry of waiting) {
+        for (const status of validationSteps(entry.status, isOwner)) await request(`/v2/businesses/${business.id}/journal/${entry.id}`, { method: 'PATCH', body: JSON.stringify({ status }) });
+        done++;
+      }
+      setNotice(`${done} ${L('écriture(s) validée(s) : elles comptent dans tes chiffres.')}`);
+    } catch (failure) { setError(`${done} ${L('écriture(s) validée(s).')} ${failure instanceof Error ? failure.message : ''}`.trim()); }
+    finally { setPending(null); onRefresh(); }
+  };
   if (accountingFramework(business.country).framework !== 'SYSCOHADA') return <section className="one-ledger" aria-label={L("Comptabilité et journal")}>
     <header className="one-ledger-heading"><div><span className="one-ledger-eyebrow">MY BUSINESS · COMPTABILITÉ</span><h2>{L("Journal comptable")}</h2><p>{L("Normes comptables nationales — en préparation")}</p></div></header>
     <div className="one-ledger-note"><ShieldCheck size={18} /><p>{L("Ton pays n’applique pas le SYSCOHADA (réservé aux 17 États OHADA). La comptabilité selon les normes de ton pays est en préparation : en attendant, garde tes pièces dans Mes documents et fais tenir tes comptes par un comptable local.")}</p></div>
@@ -66,6 +83,7 @@ export function LedgerView({ business, entries, documents, onRefresh }: Props) {
   return <section className="one-ledger" aria-label={L("Comptabilité et journal")}>
     <header className="one-ledger-heading"><div><span className="one-ledger-eyebrow">MY BUSINESS · COMPTABILITÉ</span><h2>{L("Journal comptable")}</h2><p>{L("Prépare tes écritures et associe chaque opération à sa pièce source.")}</p></div><button className="one-ledger-button one-ledger-primary" onClick={() => { setCreating(!creating); setError(''); }} disabled={pending === 'create'}>{creating ? <X size={16} /> : <Plus size={16} />}{creating ? L("Fermer le formulaire") : L("Nouvelle écriture")}</button></header>
     <div className="one-ledger-note"><ShieldCheck size={18} /><p>{L("Les écritures sont des propositions internes. Un expert doit vérifier les comptes et leur adéquation au SYSCOHADA applicable à ton entreprise. Aucun plan de comptes validé ni certification comptable n’est fourni automatiquement.")}</p></div>
+    {waiting.length > 0 && <div className="one-ledger-note" role="status"><Scale size={18} /><p>{waiting.length} {L('écriture(s) ne comptent pas encore dans tes chiffres : elles attendent d’être validées.')}</p>{isOwner && <button className="one-ledger-button one-ledger-primary" onClick={() => void validateAll()} disabled={pending !== null}>{pending === 'all' ? <LoaderCircle size={15} className="one-ledger-spin" /> : <CheckCircle2 size={15} />}{L('Tout valider')}</button>}</div>}
     <SimpleAccounting business={business} entries={entries} documents={documents} onRefresh={onRefresh} />
     {error && <p className="one-ledger-feedback one-ledger-error" role="alert">{error}</p>}{notice && <p className="one-ledger-feedback one-ledger-success" role="status"><CheckCircle2 size={17} />{notice}</p>}
     {creating && <form className="one-ledger-form" onSubmit={save}>

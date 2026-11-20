@@ -1,6 +1,6 @@
 import '@/one/v5/plainTerms';
 import { useMemo, useState, type FormEvent } from 'react';
-import { Calculator, Camera, FileDown, Wallet } from 'lucide-react';
+import { Calculator, Camera, FileDown, Paperclip, Wallet } from 'lucide-react';
 import { readReceipt } from './receipt.functions';
 import { request } from './api';
 import { PAY_MODES, QUICK_OPERATIONS, SYSCOHADA_VERSION, autoVat, quickLines, statements, type PayMode, type QuickKind } from './syscohada';
@@ -8,6 +8,7 @@ import type { Business, DocumentItem, LedgerEntry } from './types';
 import { L } from './appI18n';
 import { fcfa } from './money';
 import { withAiName } from './djeliPersona';
+import { proofFileError, validationSteps } from './ledgerQuick';
 
 type Props = { business: Business; entries: LedgerEntry[]; documents: DocumentItem[]; onRefresh: () => void };
 
@@ -22,12 +23,25 @@ export function SimpleAccounting({ business, entries, documents, onRefresh }: Pr
   const [doc, setDoc] = useState('');
   const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false);
   const [scanning, setScanning] = useState(false);
+  const isOwner = business.role === 'OWNER';
+  const readBase64 = (file: File) => new Promise<string>((ok, ko) => { const r = new FileReader(); r.onerror = () => ko(new Error('Lecture du fichier impossible.')); r.onload = () => ok(String(r.result).split(',')[1] ?? ''); r.readAsDataURL(file); });
+  // Joindre une facture ou un reçu (PDF ou photo) sans lecture automatique : il devient le justificatif choisi.
+  const attach = async (file?: File) => {
+    if (!file) return; setMsg('');
+    const bad = proofFileError(file.type, file.size); if (bad) return setMsg(L(bad));
+    setBusy(true);
+    try {
+      const stored = await request<{ id: string }>(`/v2/businesses/${business.id}/documents`, { method: 'POST', body: JSON.stringify({ name: file.name.slice(0, 160), category: 'Comptabilité', mimeType: file.type, contentBase64: await readBase64(file) }) });
+      setDoc(stored.id); onRefresh(); setMsg(L('Justificatif ajouté.'));
+    } catch (err) { setMsg(err instanceof Error ? err.message : L('Enregistrement impossible.')); }
+    finally { setBusy(false); }
+  };
   const scan = async (file?: File) => {
     if (!file) return; setMsg('');
     if (!['image/jpeg', 'image/png'].includes(file.type) || file.size > 5 * 1024 * 1024) return setMsg(L('Choisis une photo de 5 Mo maximum.'));
     setScanning(true);
     try {
-      const contentBase64 = await new Promise<string>((ok, ko) => { const r = new FileReader(); r.onerror = () => ko(new Error('Lecture du fichier impossible.')); r.onload = () => ok(String(r.result).split(',')[1] ?? ''); r.readAsDataURL(file); });
+      const contentBase64 = await readBase64(file);
       const stored = await request<{ id: string }>(`/v2/businesses/${business.id}/documents`, { method: 'POST', body: JSON.stringify({ name: `Reçu ${new Date().toISOString().slice(0, 10)} ${file.name}`.slice(0, 160), category: 'Comptabilité', mimeType: file.type, contentBase64 }) });
       setDoc(stored.id); onRefresh();
       const r = await readReceipt({ data: { mimeType: file.type as 'image/jpeg' | 'image/png', contentBase64 } });
@@ -46,12 +60,23 @@ export function SimpleAccounting({ business, entries, documents, onRefresh }: Pr
   const lines = quickLines(kind, Number(amount), pay, vat, label.trim() || op.label, business.country);
   const s = useMemo(() => statements(entries.filter(e => drafts || e.status === 'APPROVED'), from, to), [entries, drafts, from, to]);
 
+  const [validate, setValidate] = useState(true);
   const save = async (e: FormEvent) => {
     e.preventDefault(); setMsg('');
     if (!lines.length) return setMsg(L('Indique un montant entier supérieur à zéro.'));
     if (!doc) return setMsg(L('Choisis la facture ou le reçu dans tes documents.'));
     setBusy(true);
-    try { await request(`/v2/businesses/${business.id}/journal`, { method: 'POST', body: JSON.stringify({ label: label.trim() || op.label, date, documentId: doc, lines }) }); setAmount(''); setLabel(''); setMsg(L('Gardé en brouillon. Valide-le dans le journal pour qu’il compte.')); onRefresh(); }
+    try {
+      const created = await request<LedgerEntry>(`/v2/businesses/${business.id}/journal`, { method: 'POST', body: JSON.stringify({ label: label.trim() || op.label, date, documentId: doc, lines }) });
+      setAmount(''); setLabel(''); setDoc('');
+      // Le dirigeant peut valider tout de suite (mêmes étapes et mêmes contrôles côté serveur) ; sinon, revue demandée.
+      const steps = validate ? validationSteps('DRAFT', isOwner) : [];
+      try {
+        for (const status of steps) await request(`/v2/businesses/${business.id}/journal/${created.id}`, { method: 'PATCH', body: JSON.stringify({ status }) });
+        setMsg(steps.includes('APPROVED') ? L('Enregistré et validé : il compte dans tes chiffres.') : steps.length ? L('Enregistré. Le dirigeant doit le valider pour qu’il compte.') : L('Gardé en brouillon. Valide-le dans le journal pour qu’il compte.'));
+      } catch { setMsg(L('Enregistré en brouillon, mais la validation n’a pas abouti. Valide-le dans le journal.')); }
+      onRefresh();
+    }
     catch (err) { setMsg(err instanceof Error ? err.message : L('Enregistrement impossible.')); }
     finally { setBusy(false); }
   };
@@ -74,12 +99,14 @@ export function SimpleAccounting({ business, entries, documents, onRefresh }: Pr
         <label>{L('Date')}<input type="date" value={date} onChange={e => setDate(e.target.value)} /></label>
         <label>{L('Libellé (facultatif)')}<input value={label} maxLength={160} onChange={e => setLabel(e.target.value)} placeholder={L(op.label)} /></label>
         <label>{L('Justificatif')}<select value={doc} onChange={e => setDoc(e.target.value)}><option value="">{L('Choisir…')}</option>{documents.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
+        <label className="one-ledger-button" style={{ cursor: 'pointer', alignSelf: 'end' }}><Paperclip size={16} /> {L('Joindre une facture ou un reçu')}<input type="file" accept="image/jpeg,image/png,application/pdf" hidden disabled={busy} onChange={e => { void attach(e.target.files?.[0]); e.target.value = ''; }} /></label>
       </div>
       {op.vat && (autoVat(business.country)
         ? <label className="one-simple-check"><input type="checkbox" checked={vat} onChange={e => setVat(e.target.checked)} /> {L('Montant TTC avec TVA 18 %')}</label>
         : <p className="one-simple-check">{L('TVA : taux à confirmer pour ce pays')}</p>)}
-      {lines.length > 0 && <table className="one-ledger-lines one-ledger-read"><thead><tr><th>{L('Compte')}</th><th>{L('Débit')}</th><th>{L('Crédit')}</th></tr></thead><tbody>{lines.map((l, i) => <tr key={i}><td>{l.account}</td><td>{l.debit ? fcfa(l.debit) : ''}</td><td>{l.credit ? fcfa(l.credit) : ''}</td></tr>)}</tbody></table>}
-      <footer className="one-ledger-form-footer"><span>{msg}</span><button className="one-ledger-button one-ledger-primary" type="submit" disabled={busy}>{L('Enregistrer')}</button></footer>
+      {lines.length > 0 && <details><summary>{L('Voir les comptes utilisés')}</summary><table className="one-ledger-lines one-ledger-read"><thead><tr><th>{L('Compte')}</th><th>{L('Débit')}</th><th>{L('Crédit')}</th></tr></thead><tbody>{lines.map((l, i) => <tr key={i}><td>{l.account}</td><td>{l.debit ? fcfa(l.debit) : ''}</td><td>{l.credit ? fcfa(l.credit) : ''}</td></tr>)}</tbody></table></details>}
+      <label className="one-simple-check"><input type="checkbox" checked={validate} onChange={e => setValidate(e.target.checked)} /> {isOwner ? L('Valider tout de suite (elle comptera dans tes chiffres et ne pourra plus être modifiée)') : L('Demander tout de suite la validation au dirigeant')}</label>
+      <footer className="one-ledger-form-footer"><span role="status">{msg}</span><button className="one-ledger-button one-ledger-primary" type="submit" disabled={busy}>{L('Enregistrer')}</button></footer>
     </form>
 
     <section className="one-ledger-form one-simple-states" aria-label={L('États financiers')}>
