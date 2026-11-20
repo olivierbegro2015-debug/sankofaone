@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import '@/one/v5/aiTerms';
+import '@/one/v5/homeSectionsTerms'; // footer terms (« Téléphone »…) must be present on every page at hydration
 import { Link } from '@tanstack/react-router';
 import { useServerFn } from '@tanstack/react-start';
 import { Linkedin, Mail, MessageCircle, Phone } from 'lucide-react';

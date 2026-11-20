@@ -82,6 +82,9 @@ export function Welcome({ country }: { country?: string } = {}) {
   const [mode, setMode] = useState<Mode>(testMode ? 'signup' : askedMode ?? 'signin');
   const [view, setView] = useState<'home' | 'login'>(askedMode || testMode ? 'login' : 'home');
   const visitor = useVisitorPrefs();
+  // Compte : les boutons « Je m'inscris » / « Je me connecte » ne s'affichent qu'une fois la session lue (aucun clignotement).
+  const [hasSession, setHasSession] = useState<boolean | null>(null);
+  useEffect(() => { void supabase.auth.getSession().then(({ data }) => setHasSession(Boolean(data.session))).catch(() => setHasSession(false)); }, []);
   const [storedCountry, setStoredCountry] = useState<string | undefined>(country ? undefined : visitor.country);
   useEffect(() => { try { const s = sessionStorage.getItem('sankofa.country'); if (s && COUNTRIES.some(x => x.code === s)) setStoredCountry(s); } catch { /* ignore */ } }, []);
   useEffect(() => { const sync = () => setView(window.location.hash === '#acces' || (askedMode && !window.location.hash) ? 'login' : 'home'); sync(); window.addEventListener('hashchange', sync); return () => window.removeEventListener('hashchange', sync); }, []);
@@ -334,9 +337,17 @@ export function Welcome({ country }: { country?: string } = {}) {
         eyebrow={c ? `Sankofa One · ${cName}` : L('Sankofa One · Ton entreprise en Afrique')}
         title={<>{L('Crée ton entreprise')}<br /><em>{L('facilement et rapidement')}</em></>}
         tagline={L('Simple · Rapide · Depuis ton téléphone')}
-        actions={<><CtaLink href={`${simHref}&intention=creer`}>{L('Créer mon entreprise')}</CtaLink><CtaLink secondary href={`${simHref}&intention=enregistree`}>{L('J’ai déjà une entreprise')}</CtaLink></>}
       />
-      <p className="home-informal"><a className="c5-link-inline" href={`${simHref}&intention=exerce`}>{L('Tu travailles déjà sans papiers officiels ? Formalise ton activité')} →</a></p>
+      {/* Les trois choix, sous la photo (demande d'Olivier, 20 nov.) ; chacun garde son intention, le pays et la langue. */}
+      <nav className="home-actions" aria-label={L('Que veux-tu faire ?')}>
+        <CtaLink href={`${simHref}&intention=creer`}>{L('Créer mon entreprise')}</CtaLink>
+        <CtaLink secondary href={`${simHref}&intention=enregistree`}>{L('J’ai déjà une entreprise')}</CtaLink>
+        <CtaLink secondary href={`${simHref}&intention=exerce`}>{L('Je travaille déjà et je veux des papiers officiels')}</CtaLink>
+      </nav>
+      {hasSession === false && <div className="home-account" role="group" aria-label={L('Mon compte')}>
+        <a className="c5-btn" href={loginHref(shellCountry, 'signup')}>{L('Je m’inscris')}</a>
+        <a className="c5-btn secondary" href={loginHref(shellCountry, 'signin')}>{L('Je me connecte')}</a>
+      </div>}
 
       {/* 3. Les 4 étapes, selon le niveau de service du pays ; suivi et documents reçus repliés */}
       <JourneyPath country={selectedCountry} home guideOnly={guideOnly}>

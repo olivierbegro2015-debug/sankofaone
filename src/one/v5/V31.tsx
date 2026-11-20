@@ -75,7 +75,7 @@ export function JourneyPath({ current, country, home, guideOnly, children }: { c
 }
 
 /** Photo hero of the V3.1 model. */
-export function HeroV31({ eyebrow, title, tagline, actions, country }: { eyebrow?: string; title: ReactNode; tagline: string; actions: ReactNode; country?: string | undefined }) {
+export function HeroV31({ eyebrow, title, tagline, actions, country }: { eyebrow?: string; title: ReactNode; tagline: string; actions?: ReactNode; country?: string | undefined }) {
   const lite = useDataSaver(); // data saver: small photo (≈20 KB) instead of the large one (≈120 KB)
   return <section className="v31-hero" aria-label={L('Présentation')}>
     <img className="v31-hero-img" src={heroImageFor(country, lite)} alt="" width={1280} height={720} fetchPriority="high" decoding="async" />
@@ -83,7 +83,7 @@ export function HeroV31({ eyebrow, title, tagline, actions, country }: { eyebrow
       {eyebrow && <p className="v31-hero-eyebrow">{eyebrow}</p>}
       <h1>{title}</h1>
       <p className="v31-hero-tag">{tagline}</p>
-      <div className="v31-hero-actions">{actions}</div>
+      {actions && <div className="v31-hero-actions">{actions}</div>}
     </div>
   </section>;
 }
