@@ -116,6 +116,14 @@ describe('Second relecteur', () => {
     const db = fakeDb({ profiles: [{ id: 'olivier', name: 'Olivier', email: 'o@x.ci' }] });
     await expect(designateReviewer(db as never, { id: 'olivier', name: 'Olivier' }, { email: 'o@x.ci', countries: ['CI'], rights: ['rules'] })).rejects.toMatchObject({ code: 'SELF' });
   });
+  it('un profil dont l’adresse a été changée pour celle d’un autre n’est jamais désigné', async () => {
+    const db = fakeDb({ profiles: [{ id: 'intrus', name: 'Intrus', email: 'cible@x.ci' }], auth_users: [{ id: 'intrus', email: 'intrus@x.ci', email_confirmed_at: '2026-01-01T00:00:00Z' }] });
+    await expect(designateReviewer(db as never, { id: 'olivier', name: 'Olivier' }, { email: 'cible@x.ci', countries: ['CI'], rights: ['rules'] })).rejects.toMatchObject({ code: 'NO_ACCOUNT' });
+  });
+  it('adresse non confirmée : pas de désignation', async () => {
+    const db = fakeDb({ profiles: [{ id: 'u2', name: 'A', email: 'a@x.ci' }], auth_users: [{ id: 'u2', email: 'a@x.ci', email_confirmed_at: null }] });
+    await expect(designateReviewer(db as never, { id: 'olivier', name: 'Olivier' }, { email: 'a@x.ci', countries: ['CI'], rights: ['rules'] })).rejects.toMatchObject({ code: 'NO_ACCOUNT' });
+  });
   it('adresse sans compte : refus clair', async () => {
     await expect(designateReviewer(fakeDb({ profiles: [] }) as never, { id: 'olivier', name: 'Olivier' }, { email: 'x@y.ci', countries: ['CI'], rights: ['rules'] })).rejects.toBeInstanceOf(RuleError);
   });
@@ -158,5 +166,8 @@ function fakeDb(tables: Tables, opts: { insertError?: { code: string; message: s
     };
     return b;
   };
-  return { from, rpc: async () => ({ data: false, error: null }) };
+  // Comptes de connexion : par défaut, l'adresse confirmée est celle du profil ; `auth_users` la remplace.
+  const authUsers = (tables['auth_users'] ?? (tables['profiles'] ?? []).map(p => ({ id: p['id'], email: p['email'], email_confirmed_at: '2026-01-01T00:00:00Z' }))) as Record<string, unknown>[];
+  const auth = { admin: { getUserById: async (id: string) => ({ data: { user: authUsers.find(u => u['id'] === id) ?? null } }) } };
+  return { from, auth, rpc: async () => ({ data: false, error: null }) };
 }

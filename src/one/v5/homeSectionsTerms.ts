@@ -67,6 +67,7 @@ addTranslations({
   "Crée et gère ton entreprise": ["Start and run your business", "Cria e gere a tua empresa", "Crea y gestiona tu empresa", "أنشئ شركتك وأدِرها"],
   "rapidement et facilement": ["quickly and easily", "de forma rápida e fácil", "de forma rápida y fácil", "بسرعة وسهولة"],
   "Écris ou parle à ton assistant IA": ["Write or talk to your AI assistant", "Escreve ou fala com o teu assistente IA", "Escribe o habla con tu asistente IA", "اكتب لمساعدك الذكي أو تحدّث إليه"],
+  "Ce lien a déjà été utilisé. Connecte-toi pour retrouver ton dossier.": ["This link has already been used. Sign in to find your file.", "Esta ligação já foi utilizada. Entra na tua conta para encontrar o teu processo.", "Este enlace ya se ha utilizado. Inicia sesión para encontrar tu expediente.", "سبق استخدام هذا الرابط. سجّل الدخول للعثور على ملفك."],
   "Je me connecte": ["Log in", "Entro na minha conta", "Inicio sesión", "أسجّل الدخول"],
   "Que veux-tu faire ?": ["What do you want to do?", "O que queres fazer?", "¿Qué quieres hacer?", "ماذا تريد أن تفعل؟"],
   "J’ai déjà une entreprise": ["I already have a business", "Já tenho uma empresa", "Ya tengo una empresa", "لدي شركة بالفعل"],

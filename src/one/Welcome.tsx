@@ -3,7 +3,7 @@ import { countryLoginRedirect, loginHref } from './loginLink';
 import { PasswordInput } from '@/one/PasswordInput';
 import { WaLogin } from './WaLogin';
 import { PasskeyLogin } from './Passkey';
-import { serviceLevel } from './serviceLevel';
+import { GUIDE_ONLY_MESSAGE, serviceLevel } from './serviceLevel';
 import { DIGITAL_LABEL, SANKOFA_ROLE, digitalDesk } from './digitalDesk';
 import './v5/digitalTerms';
 import { useEffect, useState, type ComponentType, type FormEvent } from 'react';
@@ -280,7 +280,7 @@ export function Welcome({ country }: { country?: string } = {}) {
   }, [c?.code]);
   const offer = ivorian ? null : countryOffer(selectedCountry, lang);
   const plans = [
-    { amount: PAYABLE.FORMALISATION.amount, title: offer ? offer.feeTitle : t.feeF, items: offer ? offer.fee : t.feeItems.split('|').map(x => x.replace('{m}', w.month)), cta: w.simC, href: simHref, month: false },
+    ...(serviceLevel(selectedCountry).tier === 'INFORMATION' ? [] : [{ amount: PAYABLE.FORMALISATION.amount, title: offer ? offer.feeTitle : t.feeF, items: offer ? offer.fee : t.feeItems.split('|').map(x => x.replace('{m}', w.month)), cta: w.simC, href: simHref, month: false, offre: undefined as 'TPE' | 'PME' | undefined }]),
     { amount: PAYABLE.TPE.amount, title: t.tpe, items: offer ? offer.tpe : planFeatures(lang, 0), cta: w.sub, href: loginHref(shellCountry, 'signup', { offre: 'TPE' }), month: true, offre: 'TPE' as const },
     { amount: PAYABLE.PME.amount, title: t.pme, items: offer ? offer.pme : planFeatures(lang, 1), cta: w.sub, href: loginHref(shellCountry, 'signup', { offre: 'PME' }), month: true, offre: 'PME' as const },
   ];
@@ -362,7 +362,7 @@ export function Welcome({ country }: { country?: string } = {}) {
         <SpaceTiles onCreate={() => { window.location.href = `${simHref}&intention=creer`; }} onManage={() => nav('manage')} onSecure={() => nav('secure')} onGrow={() => nav('grow')} />
         <details className="home-more" id="offres"><summary>{L('Nos prix')}</summary>
         <div className="c5-cards">
-          {plans.map(p => <article key={p.amount} className="c5-card c5-plan"><h3>{localTariff(selectedCountry, p.amount, lang, rates)}{p.month ? ` ${w.month}` : ''}</h3><p className="c5-plan-title">{p.title}</p><ul>{p.items.map(f => <li key={f}><Check size={14} />{f}</li>)}</ul><div className="c5-card-foot">{p.offre ? <button className="c5-btn small" onClick={() => openSignupWithOffer(p.offre)}>{p.cta}</button> : <a className="c5-btn small" href={p.href}>{p.cta}</a>}</div></article>)}
+          {plans.map(p => <article key={p.amount} className="c5-card c5-plan"><h3>{localTariff(selectedCountry, p.amount, lang, rates)}{p.month ? ` ${w.month}` : ''}</h3><p className="c5-plan-title">{p.title}</p><ul>{p.items.map(f => <li key={f}><Check size={14} />{f}</li>)}</ul><div className="c5-card-foot">{p.offre ? <button className="c5-btn small" onClick={() => { if (p.offre) openSignupWithOffer(p.offre); }}>{p.cta}</button> : <a className="c5-btn small" href={p.href}>{p.cta}</a>}</div></article>)}
           <article className="c5-card c5-plan"><h3>{t.quote}</h3><p className="c5-plan-title">{t.ge}</p><ul>{geItems.map(f => <li key={f}><Check size={14} />{f}</li>)}</ul><div className="c5-card-foot"><button className="c5-btn small secondary" onClick={() => openLogin('signup')}>{w.devis}</button></div></article>
         </div>
         {c && <p className="home-rate">{c.currency} · {(() => { const R = ({ fr: ['Taux fixe officiel', 'Taux indicatif du', 'Chargement du taux…'], en: ['Official fixed rate', 'Indicative rate of', 'Loading rate…'], pt: ['Taxa fixa oficial', 'Taxa indicativa de', 'A carregar a taxa…'], es: ['Tipo fijo oficial', 'Tipo indicativo del', 'Cargando el tipo…'], ar: ['سعر صرف ثابت رسمي', 'سعر استرشادي بتاريخ', 'جارٍ تحميل السعر…'] } as Record<string, string[]>)[lang] ?? []; return FIXED_PEGS_PER_EUR[c.currency] ? R[0] : rates ? `${R[1]} ${new Date(rates.date).toLocaleDateString(lang)}` : R[2]; })()}</p>}
@@ -376,7 +376,7 @@ export function Welcome({ country }: { country?: string } = {}) {
             </div>
             {(() => { const dd = digitalDesk(c.code); return dd ? <div className="c5-digital">
               <div className="c5-row"><span>{L('Création en ligne')}<small><a href={dd.url} target="_blank" rel="noopener noreferrer">{new URL(dd.url).hostname} ↗</a></small></span><span className={`c5-badge${dd.level === 'online' ? '' : ' warm'}`}>{L(DIGITAL_LABEL[dd.level])}</span></div>
-              <p className="c5-digital-line">{L(SANKOFA_ROLE[dd.level])}</p>
+              <p className="c5-digital-line">{L(guideOnly ? GUIDE_ONLY_MESSAGE : SANKOFA_ROLE[dd.level])}</p>
             </div> : null; })()}
             {(() => { const sl = serviceLevel(c.code); return <div className={`c5-service-level tier-${sl.tier.toLowerCase()}`}>
               <div className="c5-row"><span>{L('Niveau de service')}</span><span className="c5-badge">{L(sl.label)}</span></div>

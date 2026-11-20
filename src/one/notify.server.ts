@@ -44,7 +44,7 @@ export async function ownersOf(db: Db, businessId: string): Promise<string[]> {
 
 /** Everything that decides whether this user receives this module's WhatsApp alerts for this company. */
 export async function alertContext(db: Db, userId: string, businessId: string | null) {
-  const [{ data: contact }, { data: consent }, { data: prefs }, { data: pays }, biz, recs] = await Promise.all([
+  const reads = await Promise.all([
     db.from('whatsapp_contacts').select('wa_id, opted_out_at').eq('user_id', userId).maybeSingle(),
     db.from('user_consents').select('granted').eq('user_id', userId).eq('purpose', 'whatsapp_updates').maybeSingle(),
     db.from('whatsapp_alert_prefs').select('module, enabled').eq('user_id', userId),
@@ -53,6 +53,9 @@ export async function alertContext(db: Db, userId: string, businessId: string | 
     businessId ? db.from('businesses').select('country').eq('id', businessId).maybeSingle() : Promise.resolve({ data: null }),
     businessId ? db.from('records').select('kind, status').eq('business_id', businessId).eq('kind', 'formalizations').eq('status', 'OFFICIAL_PROOF_RECORDED').limit(1) : Promise.resolve({ data: [] }),
   ]);
+  // Une lecture en échec : on n'envoie rien (jamais une alerte décidée sur des réglages ou un consentement non lus).
+  if (reads.some(r => (r as { error?: unknown }).error)) throw new Error('alert context read failed');
+  const [{ data: contact }, { data: consent }, { data: prefs }, { data: pays }, biz, recs] = reads as unknown as [{ data: Row | null }, { data: Row | null }, { data: Row[] | null }, { data: Row[] | null }, { data: Row | null }, { data: Row[] | null }];
   const pref: Partial<Record<AlertModule, boolean>> = Object.fromEntries(((prefs ?? []) as Row[]).map(p => [p.module, Boolean(p.enabled)]));
   const formed = companyFormed(((recs as { data: Row[] | null }).data ?? []) as { kind: string; status: string }[]);
   const plan = activePlan((pays ?? []) as { product: string; status: string; created_at: string }[]);
@@ -68,8 +71,8 @@ export async function alertContext(db: Db, userId: string, businessId: string | 
 /** Queues a WhatsApp alert when the client can and wants to receive it. Same key = queued once. */
 export async function enqueueAlert(db: Db, userId: string, businessId: string | null, alert: WaAlert): Promise<boolean> {
   const def = WA_ALERTS[alert.type];
-  const ctx = await alertContext(db, userId, businessId);
-  if (!ctx.eligible || !ctx.enabled(def.module)) return false;
+  const ctx = await alertContext(db, userId, businessId).catch(() => null); // réglages illisibles : aucune alerte
+  if (!ctx || !ctx.eligible || !ctx.enabled(def.module)) return false;
   const { error } = await db.from('whatsapp_alert_outbox').upsert({
     user_id: userId, business_id: businessId, module: def.module, alert_type: alert.type,
     dedupe_key: `${alert.type}:${alert.key}:${userId}`.slice(0, 200), lang: ctx.lang,
@@ -104,7 +107,8 @@ export async function dispatchAlerts(db: Db, opts: { limit?: number; budgetMs?: 
     const { data: leased, error: leaseErr } = await db.from('whatsapp_alert_outbox').update({ next_attempt_at: new Date(Date.now() + 600_000).toISOString() }).eq('id', a.id).eq('status', 'PENDING').eq('next_attempt_at', a.next_attempt_at).select('id');
     if (leaseErr) throw new Error(`wa outbox lease failed: ${leaseErr.code}`);
     if (!leased?.length) continue;
-    const ctx = await alertContext(db, a.user_id, a.business_id);
+    const ctx = await alertContext(db, a.user_id, a.business_id).catch(() => null);
+    if (!ctx) continue; // lecture en échec : rien n'est envoyé, nouvelle tentative à la fin du bail (10 min)
     if (!ctx.eligible || !ctx.waId || !ctx.enabled(a.module)) { await db.from('whatsapp_alert_outbox').update({ status: 'SKIPPED', last_error: 'CONSENT_OR_PREFERENCE' }).eq('id', a.id); continue; }
     const attempts = Number(a.attempts) + 1;
     const r = await sendWhatsAppTemplate(ctx.waId, a.alert_type, a.lang, (a.params ?? []) as string[]);

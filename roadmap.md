@@ -959,3 +959,7 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Cahier IA lot 0 (inventaire des appels IA + commit de départ) — accord Olivier 20 nov.
 - [x] Cahier IA lot 1 (droits par dossier/entreprise en mode observation, quotas du cahier) — accord Olivier 20 nov.
 - [x] Accueil multipays : appliquer la proposition 6 blocs (accord Olivier 20 nov. 12:00), « Nous te guidons pas à pas » pour les 5 pays information
+
+- [x] Audit complet + corrections (pays, documents, abonnements, signatures, alertes, sécurité : 2 failles corrigées)
+- [ ] Décisions attendues d’Olivier : formes juridiques nationales hors OHADA ; réservations Carte Jeunes en attente
+- [ ] Chantier comptabilité / écritures comptables EN DERNIER (réponse Olivier 13:02) — périmètre à confirmer

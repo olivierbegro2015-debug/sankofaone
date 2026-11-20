@@ -6,6 +6,7 @@ import { authorityShort, receiveDocs } from './countryJourney';
 import { fiscalId } from './fiscalId';
 import { fiscalRules } from './fiscal';
 import { persona } from './djeliPersona';
+import { formalizationOffered } from './serviceLevel';
 import { L } from './appI18n';
 import type { UiLang } from './i18n';
 
@@ -32,7 +33,7 @@ export function countryOffer(code: string, lang: UiLang): CountryOffer {
   const fiscalLine = national ? w.fiscalFull : rules.length ? w.fiscalOhada : w.reminders;
   return {
     feeTitle: fill(w.fee, v),
-    fee: [...docs, fill(w.filing, v)],
+    fee: formalizationOffered(code) ? [...docs, fill(w.filing, v)] : docs, // pays « information » : aucune promesse de dépôt
     tpe: [fill(w.invoices, v), w.cash, fiscalLine, w.vault, fill(w.ai, v)],
     pme: [w.allTpe, fill(ohada ? w.reviewOhada : w.reviewNat, v), w.permits, w.funding, w.experts],
     ge: [w.allPme, w.multi, w.dedicated],

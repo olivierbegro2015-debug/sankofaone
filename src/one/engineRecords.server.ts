@@ -4,6 +4,7 @@ import { contractError } from './kora';
 import { countryName, countryPack, requiresStaffReview } from './countries';
 import { isGenerationAction } from './dossierDocuments';
 import { isRegistrationClaim } from './existingRegistration';
+import { formalizationOffered, GUIDE_ONLY_MESSAGE } from './serviceLevel';
 import { FEATURES } from './featureFlags';
 import { ENTREPRENANT_FORM, ENTREPRENANT_SUMMARY_VERSION, summaryPayload } from './entrepreneurStatus';
 import { notifyUsers } from './notify.server';
@@ -293,7 +294,7 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
     const { linkGeneratedDocuments, jobVerifyAndComplete } = await import('./dossierDocuments.server');
     await linkGeneratedDocuments(db, bid, current.id, produced.items);
     await auditMany(bid, [...produced.items.map(doc => ({ action: doc.action, targetId: doc.id })), { action: 'FORMALIZATION_DOCUMENTS_PREPARED', targetId: current.id }]);
-    if (produced.jobId) await jobVerifyAndComplete(db, produced.jobId, bid, produced.items.map(i => i.id));
+    if (produced.jobId && !(await jobVerifyAndComplete(db, produced.jobId, bid, produced.items.map(i => i.id)))) fail(500, 'DOCUMENTS_UNVERIFIED', 'Tes documents n’ont pas pu être vérifiés. Réessaie dans un instant.');
     await notifyOwners(bid, 'Tes documents sont prêts à signer', `Les documents de « ${current.title} » sont remplis et rangés dans ton coffre. Ouvre « Mes dossiers » puis « À signer » pour les signer électroniquement.`, { type: 'documents_ready', params: [current.title], key: `${current.id}:${inputHash.slice(0, 16)}:prepared` });
     return { ready: true, unchanged: false, created: produced.items.length };
   }
@@ -304,6 +305,8 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
   }
   if (!b2 && method === 'POST') {
     await requirePlan(kind);
+    // Pays « information seulement » : Sankofa guide, il ne prépare ni ne dépose (même règle que l'accueil).
+    if (kind === 'formalizations' && !formalizationOffered(business.country)) fail(409, 'COUNTRY_GUIDE_ONLY', GUIDE_ONLY_MESSAGE);
     if (kind === 'formalizations' && business.legalForm === ENTREPRENANT_FORM) fail(409, 'ENTREPRENANT_DOSSIER_EXISTS', 'Ta déclaration d’entreprenant est déjà dans « Mes démarches ». Pour une modification ou une radiation, contacte LEGALIS AFRICA.');
     const o = object(body);
     if ('status' in o) fail(400, 'INVALID_INPUT', 'Un nouvel élément commence en brouillon.');
@@ -345,6 +348,7 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
       if (ownerOnlyStatus(status)) owner(business);
       if (kind === 'formalizations' && status === 'IN_REVIEW') {
         if (fields['mandate'] !== true) fail(409, 'CONFIRMATION_REQUIRED', 'Confirme l’exactitude de tes informations avant d’envoyer ton dossier.');
+        if (!isRegistrationClaim(current) && !formalizationOffered(business.country)) fail(409, 'COUNTRY_GUIDE_ONLY', GUIDE_ONLY_MESSAGE);
         await deskPaymentGate(bid);
         if (business.legalForm === ENTREPRENANT_FORM) {
           if (fields['honourDeclaration'] !== true) fail(409, 'CONFIRMATION_REQUIRED', 'Signe la déclaration sur l’honneur avant d’envoyer ton dossier.');
@@ -386,6 +390,8 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
           const produced = await runTrackedGeneration(business, { ...draft, data: fields }, 'SUBMISSION', inputHash);
           generationJobId = produced.jobId;
           generated.push(...produced.items);
+          // Fichiers vérifiés (présents + empreinte) AVANT d'envoyer le dossier : un échec laisse un brouillon modifiable, jamais un faux « prêt ».
+          if (generationJobId && !(await (await import('./dossierDocuments.server')).jobVerifyAndComplete(db, generationJobId, bid, produced.items.filter(g => isGenerationAction(g.action)).map(g => g.id)))) fail(500, 'DOCUMENTS_UNVERIFIED', 'Tes documents n’ont pas pu être vérifiés. Ton dossier reste en brouillon : réessaie dans un instant.');
         }
         if (entreprenant) generated.push({ id: current.id, action: fields['transmissionConsent'] === true ? 'ENTREPRENANT_TRANSMISSION_CONSENT_GIVEN' : 'ENTREPRENANT_TRANSMISSION_CONSENT_REFUSED' });
       }
@@ -410,9 +416,8 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
     if (kind === 'formalizations' && status === 'IN_REVIEW' && current.status !== 'IN_REVIEW') {
       await auditMany(bid, generated.map(doc => ({ action: doc.action, targetId: doc.id })));
       // Lien certain dossier ↔ documents produits dans cette même requête (V6.0 P1).
-      const { linkGeneratedDocuments, jobVerifyAndComplete } = await import('./dossierDocuments.server');
+      const { linkGeneratedDocuments } = await import('./dossierDocuments.server');
       await linkGeneratedDocuments(db, bid, current.id, generated);
-      if (generationJobId) await jobVerifyAndComplete(db, generationJobId, bid, generated.filter(g => isGenerationAction(g.action)).map(g => g.id));
       const { sendDossierReceived } = await import('./email/activityEmails.server');
       await Promise.all([
         sendDossierReceived(db, business, { id: current.id, title, revision: current.revision ?? 0 }),

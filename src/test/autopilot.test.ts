@@ -47,7 +47,7 @@ describe('Mes tâches (F04 Autopilot)', () => {
 
   it('le dossier de création en cours passe avant les tâches sans date proche', () => {
     const draft = rec('formalizations', 'Création', {}, 'DRAFT');
-    const inv = rec('invoices', 'Facture 1', { client: 'Awa', amount: 10000 }, 'OPEN', '2026-09-01T00:00:00Z');
+    const inv = rec('invoices', 'Facture 1', { client: 'Awa', amount: 10000 }, 'APPROVED', '2026-09-01T00:00:00Z');
     const tasks = autopilotTasks({ records: [draft, inv], documents: [idDoc] }, [], NOW);
     expect(tasks[0]!.kind).toBe('DOSSIER');
     expect(tasks.some(t => t.kind === 'INVOICE')).toBe(true);

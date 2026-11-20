@@ -197,8 +197,9 @@ export async function agencyDeskApi(ctx: InstCtx, method: string, parts: string[
       if (body.unitId && !unit) fail(400, 'INVALID_INPUT', 'Région ou site introuvable.');
       const roleErr = roleUnitError(role, unit);
       if (roleErr) fail(400, 'INVALID_INPUT', roleErr);
-      const profile = await q(db.from('profiles').select('id, name, email').ilike('email', email).limit(1).maybeSingle()) as Row | null;
-      if (!profile) fail(404, 'NOT_FOUND', 'Aucun compte Sankofa One avec cette adresse. L’agent doit d’abord s’inscrire.');
+      const { confirmedProfileByEmail } = await import('./profileLookup.server');
+      const profile = await confirmedProfileByEmail(db as never, email) as Row | null;
+      if (!profile) fail(404, 'NOT_FOUND', 'Aucun compte Sankofa One avec cette adresse confirmée. L’agent doit d’abord s’inscrire et confirmer son e-mail.');
       if (profile.id === actor.id) fail(409, 'INVALID_STATE', 'Tu es déjà le responsable de ce guichet.');
       const blocked = await agentIneligible(ctx, profile.id);
       if (blocked) fail(409, 'INVALID_STATE', blocked);

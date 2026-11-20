@@ -81,8 +81,9 @@ export async function stateDeskApi(ctx: DeskCtx, method: string, parts: string[]
       const err = agentError(body ?? {});
       if (err) fail(400, 'INVALID_INPUT', err);
       const email = String(body.email).trim().toLowerCase();
-      const profile = await q(db.from('profiles').select('id, name, email').ilike('email', email).limit(1).maybeSingle()) as Row | null;
-      if (!profile) fail(404, 'NOT_FOUND', 'Aucun compte Sankofa One avec cette adresse. La personne doit d’abord s’inscrire.');
+      const { confirmedProfileByEmail } = await import('./profileLookup.server');
+      const profile = await confirmedProfileByEmail(db as never, email) as Row | null; // adresse confirmée du compte, jamais la seule ligne profil
+      if (!profile) fail(404, 'NOT_FOUND', 'Aucun compte Sankofa One avec cette adresse confirmée. La personne doit d’abord s’inscrire et confirmer son e-mail.');
       if (profile.id === actor.id) fail(409, 'INVALID_STATE', 'Tu es déjà le responsable de cet espace.');
       const other = await q(db.from('partner_applications').select('id').eq('user_id', profile.id).maybeSingle()) as Row | null;
       if (other) fail(409, 'INVALID_STATE', 'Ce compte est déjà un compte partenaire : utilise un compte personnel pour l’agent.');

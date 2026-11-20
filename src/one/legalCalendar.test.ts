@@ -14,14 +14,14 @@ describe('calendrier juridique', () => {
 });
 describe('créances', () => {
   it('signale en retard une facture impayée au-delà de 30 jours', () => {
-    const r = receivables([rec({ kind: 'invoices', data: { amount: 100000 } })] as any, now);
+    const r = receivables([rec({ kind: 'invoices', status: 'APPROVED', data: { amount: 100000 } })] as any, now);
     expect(r.overdueTotal).toBe(100000);
   });
 });
 import { capTable, treasury } from './insights';
 describe('trésorerie et registre', () => {
   it('additionne les comptes de classe 5 et les créances', () => {
-    const t = treasury([{ date: '2026-11-01', lines: [{ account: '521', debit: 50000, credit: 0 }, { account: '701', debit: 0, credit: 50000 }] }] as any, [rec({ kind: 'invoices', data: { amount: 20000 } })] as any, now);
+    const t = treasury([{ date: '2026-11-01', status: 'APPROVED', lines: [{ account: '521', debit: 50000, credit: 0 }, { account: '701', debit: 0, credit: 50000 }] }] as any, [rec({ kind: 'invoices', status: 'APPROVED', data: { amount: 20000 } })] as any, now);
     expect(t.balance).toBe(50000); expect(t.forecast).toBe(70000);
   });
   it('calcule les pourcentages de capital des associés actifs', () => {

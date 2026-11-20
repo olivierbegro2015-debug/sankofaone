@@ -96,10 +96,12 @@ export const submitSeriesSignature = createServerFn({ method: 'POST' })
       throw new Error('Cette demande de signature a changé (annulée ou déjà signée). Actualise la page.');
     }
     // Preuve chaînée + alerte aux dirigeants.
-    const { data: prev } = await s.db.from('audit').select('hash').eq('business_id', s.biz.id).order('seq', { ascending: false }).limit(1).maybeSingle();
-    const event = { id: crypto.randomUUID(), businessId: s.biz.id, actor: `${s.signer.name} (lien de signature)`, action: remaining ? 'DOCUMENT_SIGNED' : 'SIGNATURE_COMPLETED', targetId: signed.id, createdAt: new Date().toISOString() };
-    const previousHash = String(prev?.hash ?? 'GENESIS');
-    await s.db.from('audit').insert({ id: event.id, business_id: event.businessId, actor: event.actor, action: event.action, target_id: event.targetId, created_at: event.createdAt, previous_hash: previousHash, hash: await sha(JSON.stringify({ ...event, previousHash })) });
+    // Le déclencheur audit_chain_serial chaîne lui-même l'empreinte (aucune lecture préalable, jamais de faux « GENESIS »).
+    const event = { id: crypto.randomUUID(), business_id: s.biz.id, actor: `${s.signer.name} (lien de signature)`, action: remaining ? 'DOCUMENT_SIGNED' : 'SIGNATURE_COMPLETED', target_id: signed.id, created_at: new Date().toISOString(), previous_hash: 'GENESIS', hash: 'PENDING' };
+    let auditErr = (await s.db.from('audit').insert(event)).error;
+    if (auditErr && auditErr.code !== '23505') auditErr = (await s.db.from('audit').insert(event)).error; // une seconde tentative, même identifiant (pas de doublon)
+    // La signature et son PDF certifié sont enregistrés ; une trace manquante est signalée à l'équipe dans les journaux.
+    if (auditErr && auditErr.code !== '23505') console.error('SIGNATURE_AUDIT_MISSING', s.req.id, auditErr.code);
     const { notifyUsers, ownersOf } = await import('./notify.server');
     try {
       await notifyUsers(s.db, await ownersOf(s.db, s.biz.id), { businessId: s.biz.id, title: remaining ? `${s.signer.name} a signé` : 'Toutes les signatures sont réunies', body: remaining ? `Prochain signataire : ${remaining.position}/${total}. Envoie-lui son lien.` : `« ${s.req.title} » est signé par les ${total} signataires et rangé dans « Signés ».`,

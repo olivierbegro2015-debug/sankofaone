@@ -322,4 +322,8 @@ export const FORMALITIES: Record<string, Formality> = {
     steps: ['Dépôt des actes à la Registration Division', 'Certificate of Incorporation', 'Licence auprès de la SLA', 'Enregistrement à la SRC', 'Numéro employeur SPF'] },
 };
 
-export const formality = (code = 'CI'): Formality => FORMALITIES[code] ?? FORMALITIES['CI']!;
+/** Neutral formality for a code without a verified row: never another country's (Ivorian) documents. */
+export const GENERIC_FORMALITY: Formality = { desk: 'registre national', id: 'pièce d’identité', acts: 'statuts', result: 'document officiel de création', confirmed: false, source: '',
+  docs: [{ label: 'Mon document officiel de création', sub: 'délivré par l’autorité du pays' }], steps: [] };
+/** Country codes are matched case-insensitively (« sn » = « SN »); an unknown code gets the neutral row, never Côte d'Ivoire. */
+export const formality = (code = 'CI'): Formality => FORMALITIES[code.toUpperCase()] ?? GENERIC_FORMALITY;

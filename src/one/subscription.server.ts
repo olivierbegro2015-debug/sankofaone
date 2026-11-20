@@ -11,15 +11,18 @@ export async function subscriptionOptions(db: Db): Promise<Omit<SubOptions, 'eve
 }
 
 export async function loadSubscription(db: Db, businessId: string, now = Date.now()) {
-  const [pays, evs, opts] = await Promise.all([
-    db.from('payments').select('product,status,amount,created_at,paid_at').in('product', [...SUBSCRIPTION_PRODUCTS]).eq('business_id', businessId).order('created_at', { ascending: false }).limit(200),
-    db.from('subscription_events').select('kind,days,created_at').eq('business_id', businessId).order('created_at', { ascending: true }).limit(500),
+  const cols = 'product,status,amount,created_at,paid_at';
+  const [paid, recent, evs, opts] = await Promise.all([
+    // Tous les paiements confirmés comptent pour les droits : de nombreuses tentatives non payées ne doivent jamais les faire disparaître.
+    db.from('payments').select(cols).in('product', [...SUBSCRIPTION_PRODUCTS]).eq('business_id', businessId).eq('status', 'PAID').order('created_at', { ascending: false }).limit(5000),
+    db.from('payments').select(cols).in('product', [...SUBSCRIPTION_PRODUCTS]).eq('business_id', businessId).order('created_at', { ascending: false }).limit(50), // tentatives récentes (en attente, échouées…)
+    db.from('subscription_events').select('kind,days,created_at').eq('business_id', businessId).order('created_at', { ascending: true }).limit(5000),
     subscriptionOptions(db),
   ]);
-  // Lecture impossible : on ne conclut jamais à l'absence d'abonnement (une erreur réseau n'est pas un non-paiement).
-  if (pays.error) throw new Error('subscription_read_failed');
-  const rows = (pays.data ?? []) as (PayRow & { amount: number })[];
-  const events = (evs.error ? [] : evs.data ?? []) as SubEvent[];
+  // Lecture impossible (paiements OU pauses/arrêts) : on ne conclut jamais, ni à l'absence d'abonnement, ni à un accès calculé sans les pauses.
+  if (paid.error || recent.error || evs.error) throw new Error('subscription_read_failed');
+  const rows = [...(paid.data ?? []), ...((recent.data ?? []) as { status: string }[]).filter(r => r.status !== 'PAID')].sort((a: { created_at: string }, b: { created_at: string }) => b.created_at.localeCompare(a.created_at)) as (PayRow & { amount: number })[];
+  const events = (evs.data ?? []) as SubEvent[];
   return { rows, events, status: subscriptionStatus(rows, now, { ...opts, events }) };
 }
 

@@ -18,19 +18,23 @@ export const getWaAlertSettings = createServerFn({ method: 'POST' })
   .validator((d: unknown) => z.object({ businessId: uuid }).parse(d))
   .handler(async ({ data, context }): Promise<WaAlertSettings> => {
     const { supabaseAdmin: db } = await import('@/integrations/supabase/client.server');
-    const { data: member } = await db.from('memberships').select('role').eq('user_id', context.userId).eq('business_id', data.businessId).maybeSingle();
+    const { data: member, error: memberErr } = await db.from('memberships').select('role').eq('user_id', context.userId).eq('business_id', data.businessId).maybeSingle();
+    if (memberErr) throw new Error('Tes réglages WhatsApp n’ont pas pu être lus. Réessaie dans un instant.');
     if (!member) throw new Error('Cette entreprise ne fait pas partie de tes accès actifs.');
     const { alertContext } = await import('./notify.server');
     const { moduleInUse } = await import('./whatsappAlerts');
     const { activePlan, companyFormed } = await import('./payments');
     const ctx = await alertContext(db, context.userId, data.businessId);
-    const [{ data: contact }, { data: consent }, { data: recs }, { data: pays }, { data: recent }] = await Promise.all([
+    const reads = await Promise.all([
       db.from('whatsapp_contacts').select('wa_id, opted_out_at').eq('user_id', context.userId).maybeSingle(),
       db.from('user_consents').select('granted').eq('user_id', context.userId).eq('purpose', 'whatsapp_updates').maybeSingle(),
       db.from('records').select('kind, status').eq('business_id', data.businessId).eq('kind', 'formalizations').eq('status', 'OFFICIAL_PROOF_RECORDED').limit(1),
       db.from('payments').select('product, status, created_at, paid_at').eq('business_id', data.businessId).in('product', ['TPE', 'PME', 'UPGRADE']).eq('status', 'PAID'),
       db.from('whatsapp_alert_outbox').select('alert_type, status, delivery_status, created_at').eq('user_id', context.userId).order('created_at', { ascending: false }).limit(10),
     ]);
+    // Lecture impossible : on affiche une erreur de chargement, jamais un faux « non relié » ou « pas encore utilisé ».
+    if (reads.some(r => r.error)) throw new Error('Tes réglages WhatsApp n’ont pas pu être lus. Réessaie dans un instant.');
+    const [{ data: contact }, { data: consent }, { data: recs }, { data: pays }, { data: recent }] = reads;
     const formed = companyFormed((recs ?? []) as { kind: string; status: string }[]);
     const plan = activePlan((pays ?? []) as { product: string; status: string; created_at: string }[]);
     const { whatsappConfigured } = await import('./whatsapp.server');

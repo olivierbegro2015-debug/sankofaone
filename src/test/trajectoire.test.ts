@@ -33,7 +33,7 @@ describe('Trajectoire — préparation au financement', () => {
     expect(gap.find(c => c.id === 'acc-3months')!.met).toBe(false);
   });
   it('overdue unpaid invoices above 30 % fail the criterion', () => {
-    const records = [...full.records, rec('invoices', 'OPEN', '2026-08-01', { amount: 500000 })];
+    const records = [...full.records, rec('invoices', 'APPROVED', '2026-08-01', { amount: 500000 })];
     expect(financeChecklist({ ...full, records }, now).find(c => c.id === 'flows-unpaid')!.met).toBe(false);
   });
   it('the guarantee is only what the owner declares', () => {

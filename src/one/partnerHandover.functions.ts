@@ -9,6 +9,7 @@ export const getPartnerHandover = createServerFn({ method: 'GET' })
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
     const { data: row } = await supabaseAdmin.from('partner_handovers').select('business_id, partner_user_id, expires_at, claimed_at').eq('token_hash', await sha256(data.token)).maybeSingle();
     if (!row || row.claimed_at) return { ok: false as const };
+    if (!row.expires_at || Date.parse(row.expires_at) < Date.now()) return { ok: true as const, businessName: '', country: '', organization: '', profession: '', expired: true };
     const [{ data: app }, { data: business }] = await Promise.all([
       supabaseAdmin.from('partner_applications').select('organization, profession, status').eq('user_id', row.partner_user_id).maybeSingle(),
       supabaseAdmin.from('businesses').select('name, country').eq('id', row.business_id).maybeSingle(),

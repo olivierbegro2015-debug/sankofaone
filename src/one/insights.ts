@@ -6,6 +6,9 @@ import { deadlineToConfirm } from './fiscal';
 export const INSIGHTS_VERSION = 'SANKOFA-INSIGHTS-2026-1';
 const OPEN = (s: string) => !['CLOSED', 'WON', 'LOST', 'REVOKED'].includes(s);
 const dayKey = (d: Date) => d.toISOString().slice(0, 10);
+/** Real figures only: an invoice counts once issued (validated), a journal entry once approved — never a draft. */
+export const issuedInvoice = (r: RecordItem) => r.kind === 'invoices' && (r.status === 'APPROVED' || r.status === 'PAID');
+export const postedEntry = (e: LedgerEntry) => e.status === 'APPROVED';
 
 export interface Deadline { id: string; title: string; dueDate: string; status: string; overdue: boolean; daysLeft: number }
 
@@ -71,7 +74,7 @@ export function monthlyRevenue(records: RecordItem[], now = new Date()): { month
     out.push({ month: d.toISOString().slice(0, 7), total: 0 });
   }
   for (const r of records) {
-    if (r.kind !== 'invoices') continue;
+    if (!issuedInvoice(r)) continue;
     const slot = out.find(m => m.month === r.createdAt.slice(0, 7));
     if (slot) slot.total += invoiceAmount(r);
   }
@@ -119,7 +122,7 @@ export function legalCalendar(records: RecordItem[], now = new Date(), horizonDa
 export interface Receivable { id: string; title: string; client: string; amount: number; ageDays: number; overdue: boolean; phone: string; email: string }
 export function receivables(records: RecordItem[], now = new Date(), termDays = 30): { items: Receivable[]; total: number; overdueTotal: number } {
   const items = records
-    .filter(r => r.kind === 'invoices' && OPEN(r.status) && r.data['paid'] !== true && r.status !== 'PAID')
+    .filter(r => issuedInvoice(r) && r.status !== 'PAID' && r.data['paid'] !== true)
     .map(r => {
       const ageDays = Math.max(0, Math.floor((now.getTime() - Date.parse(r.createdAt)) / 86_400_000));
       const term = Number(r.data['paymentDays']) > 0 ? Number(r.data['paymentDays']) : termDays;
@@ -154,10 +157,11 @@ export function reminderLinks(item: Pick<Receivable, 'phone' | 'email'>, text: s
 // ---- Trésorerie : comptes de classe 5 SYSCOHADA (banques, Mobile Money, caisse) ----
 export function treasury(journal: LedgerEntry[], records: RecordItem[], now = new Date()) {
   const cashMove = (e: LedgerEntry) => e.lines.filter(l => l.account.startsWith('5')).reduce((s, l) => s + l.debit - l.credit, 0);
-  const balance = journal.reduce((s, e) => s + cashMove(e), 0);
+  const posted = journal.filter(postedEntry);
+  const balance = posted.reduce((s, e) => s + cashMove(e), 0);
   const months: { month: string; net: number }[] = [];
   for (let i = 5; i >= 0; i--) months.push({ month: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1)).toISOString().slice(0, 7), net: 0 });
-  for (const e of journal) { const m = months.find(x => x.month === e.date.slice(0, 7)); if (m) m.net += cashMove(e); }
+  for (const e of posted) { const m = months.find(x => x.month === e.date.slice(0, 7)); if (m) m.net += cashMove(e); }
   const incoming = receivables(records, now).total;
   const forecast = balance + incoming;
   return { balance, incoming, forecast, months, low: balance < 0 || forecast < 0 };

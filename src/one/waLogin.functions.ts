@@ -51,7 +51,10 @@ export const waLoginStart = createServerFn({ method: 'POST' })
     const pHash = await phoneHash(phone);
     const { data: identity } = await db.from('wa_identities').select('user_id').eq('phone_hash', pHash).maybeSingle();
     const settings = await loadChannelSettings(db);
-    const avail = whatsappAvailability(settings, { configured: whatsappOtpConfigured(), phone, sentThisMonth: await sentThisMonth(db), essential: Boolean(identity) });
+    // Les refus qui ne dépendent pas du compte (pays, test, canal coupé) restent affichés. Le plafond mensuel, lui, ne
+    // s'applique qu'aux numéros inconnus : il ne doit pas révéler quels numéros ont un compte (même réponse, aucun envoi).
+    const avail = whatsappAvailability(settings, { configured: whatsappOtpConfigured(), phone, sentThisMonth: 0, essential: true });
+    const withheld = !identity && !whatsappAvailability(settings, { configured: whatsappOtpConfigured(), phone, sentThisMonth: await sentThisMonth(db), essential: false }).ok;
     if (!avail.ok) {
       await securityEvent(db, { subject: pHash, event: 'wa_login_start', result: 'refused', error: avail.reason });
       return fail(avail.reason === 'country' ? 'La connexion par WhatsApp n’est pas encore ouverte dans ce pays. Utilise ton e-mail.' : avail.reason === 'test_mode' ? 'La connexion par WhatsApp est en phase de test. Utilise ton e-mail.' : 'La connexion par WhatsApp n’est pas encore disponible. Utilise ton e-mail.');
@@ -77,6 +80,11 @@ export const waLoginStart = createServerFn({ method: 'POST' })
     const country = countryOfPhone(phone);
     const { error } = await db.from('wa_login_challenges').insert({ id, phone_e164: phone, phone_hash: pHash, ip_hash: iHash, country, nonce_hash: await nonceHash(sha256Hex, nonce), code_hash: await otpHash(id, code), max_attempts: settings.maxAttempts, expires_at: expiresAt });
     if (error) { console.error('wa login insert', error.code); return fail('Le code n’a pas pu être préparé. Réessaie.'); }
+    if (withheld) {
+      await db.from('wa_login_challenges').update({ consumed_at: new Date().toISOString(), delivery_status: 'failed', delivery_error: 'budget_withheld' }).eq('id', id);
+      await securityEvent(db, { subject: pHash, event: 'wa_login_start', result: 'refused', error: 'budget' });
+      return { ok: true, challengeId: id, nonce, phone: maskPhone(phone), expiresAt };
+    }
     const sent = await sendWhatsAppOtp(phone, code, data.lang ?? 'fr');
     if (!sent.ok) {
       await db.from('wa_login_challenges').update({ consumed_at: new Date().toISOString(), delivery_status: 'failed', delivery_error: sent.code }).eq('id', id);

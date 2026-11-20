@@ -192,7 +192,8 @@ export async function designateReviewer(db: Db, actor: { id: string; name: strin
   if (!countries.length) bad(400, 'INVALID_INPUT', 'Choisis au moins un pays.');
   const rights = [...new Set((Array.isArray(raw.rights) ? raw.rights : []).filter((r: unknown) => (REVIEWER_RIGHTS as readonly unknown[]).includes(r)))] as string[];
   if (!rights.length) bad(400, 'INVALID_INPUT', 'Choisis au moins un droit.');
-  const profile = await run<Row | null>(db.from('profiles').select('id, name, email').ilike('email', email.replace(/[\\%_]/g, m => `\\${m}`)).limit(1).maybeSingle());
+  const { confirmedProfileByEmail } = await import('./profileLookup.server');
+  const profile = await confirmedProfileByEmail(db as never, email) as Row | null;
   if (!profile) bad(404, 'NO_ACCOUNT', 'Aucun compte Sankofa One avec cette adresse : la personne doit d’abord s’inscrire.');
   if (profile.id === actor.id) bad(409, 'SELF', 'Le second relecteur doit être une autre personne que toi.');
   const { data: isAdmin } = await db.rpc('has_role', { _user_id: profile.id, _role: 'admin' });

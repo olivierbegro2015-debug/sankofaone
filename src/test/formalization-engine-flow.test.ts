@@ -47,7 +47,8 @@ beforeEach(async () => {
   const business = { id: bid, name: 'TEST', country: 'CI', legal_form: 'SARL', activity: 'Conseil', city: 'Abidjan' };
   tables = {
     businesses: [business], admin_scopes: [{ user_id: actor.id, scope: 'CI' }], memberships: [{ user_id: actor.id, business_id: bid, role: 'OWNER', businesses: business }],
-    documents: docIds.map(id => ({ id, business_id: bid, category: 'Entreprise', checksum, storage_path: id })),
+    // Les générateurs sont simulés : leurs fichiers existent déjà, avec une empreinte (vérifiée avant tout envoi).
+    documents: [...docIds.map(id => ({ id, business_id: bid, category: 'Entreprise', checksum, storage_path: id })), ...['generated-pdf', 'pack-pdf', 'library-docx'].map(id => ({ id, business_id: bid, category: 'Formalisation', checksum: 'c'.repeat(64), storage_path: id }))],
     records: [], audit: [], notifications: [],
   };
 });
@@ -83,7 +84,6 @@ describe('Ivorian engine flow with explicitly fictional evidence', () => {
     await expect(client.handle('PATCH', `${path}/${created.id}`, { data: { manager: 'Changed' } })).rejects.toMatchObject({ code: 'IMMUTABLE' });
   });
   it('fills the documents as soon as the details and the ID card are in, then reuses them when the dossier is sent', async () => {
-    for (const id of ['generated-pdf', 'pack-pdf', 'library-docx']) tables['documents']!.push({ id, business_id: bid, category: 'Formalisation', checksum: 'c'.repeat(64), storage_path: id });
     const client = createEngine(database(false) as never, actor);
     const created = await client.handle('POST', path, { title: 'TEST préparation', data: { companyName: 'TEST', legalForm: 'SARL', activity: 'Conseil', address: 'Abidjan', identityDocumentId: docIds[0] } }) as any;
     const early = await client.handle('POST', `${path}/${created.id}/prepare-documents`, {}) as any;

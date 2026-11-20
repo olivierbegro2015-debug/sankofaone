@@ -10,6 +10,8 @@ export const getDeskHandover = createServerFn({ method: 'GET' })
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
     const { data: row } = await supabaseAdmin.from('desk_dossiers').select('first_name, handover_expires_at, claimed_at, application_id, businesses(name)').eq('handover_token_hash', await sha256(data.token)).maybeSingle();
     if (!row || row.claimed_at) return { ok: false as const };
+    // Lien expiré : aucune donnée de la personne ni de l'entreprise.
+    if (!row.handover_expires_at || Date.parse(row.handover_expires_at) < Date.now()) return { ok: true as const, firstName: '', businessName: '', organization: '', expired: true };
     const { data: app } = await supabaseAdmin.from('partner_applications').select('organization, status').eq('id', row.application_id).maybeSingle();
     const business = (row as { businesses?: { name?: string } | null }).businesses;
     return {

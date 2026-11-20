@@ -348,7 +348,8 @@ export async function businessRoutes(ctx: EngineContext, method: string, parts: 
     if (!b2 && method === 'GET') return listAdvisors();
     if (!b2 && method === 'POST') {
       const email = text(object(body).email, 'E-mail du partenaire', 200).trim().toLowerCase();
-      const profile = await q(db.from('profiles').select('id').ilike('email', email.replace(/[\\%_]/g, m => '\\' + m)).maybeSingle()) as Row | null;
+      const { confirmedProfileByEmail } = await import('./profileLookup.server');
+      const profile = await confirmedProfileByEmail(db as never, email) as Row | null;
       const candidate = profile ? await q(db.from('partner_applications').select('status, profession, country').eq('user_id', profile.id).maybeSingle()) as Row | null : null;
       const current = await listAdvisors();
       const member = profile ? await q(db.from('memberships').select('role').eq('business_id', bid).eq('user_id', profile.id).maybeSingle()) : null;
@@ -485,8 +486,10 @@ export async function businessRoutes(ctx: EngineContext, method: string, parts: 
     const signed = await signPdf(db, business, { original: bytes, originalName: row!.name, originalChecksum: row!.checksum, signaturePng: png, signerName, signerEmail: actor.email ?? '', signerId: actor.id, ip: '' });
     await audit(bid, 'DOCUMENT_SIGNED', signed.id);
     // F11-04: the signed version points to the original it was made from (append-only lineage).
-    const lin = await db.from('document_lineage').insert({ business_id: bid, document_id: signed.id, parent_document_id: row!.id, relation: 'SIGNED' });
-    if (lin.error && lin.error.code !== '23505') console.error('lineage', lin.error.message);
+    const lineage = { business_id: bid, document_id: signed.id, parent_document_id: row!.id, relation: 'SIGNED' };
+    let lin = await db.from('document_lineage').insert(lineage);
+    if (lin.error && lin.error.code !== '23505') lin = await db.from('document_lineage').insert(lineage); // une seconde tentative
+    if (lin.error && lin.error.code !== '23505') console.error('SIGNED_LINEAGE_MISSING', signed.id, lin.error.code);
     const out = await q(db.from('documents').select('*').eq('id', signed.id).single());
     return toDoc(out as Row);
   }

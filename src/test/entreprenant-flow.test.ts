@@ -68,6 +68,7 @@ describe('déclaration d’entreprenant (mode A)', () => {
     await expect(u.handle('PATCH', `/v2/businesses/${biz.id}/formalizations/${rec.id}`, { status: 'IN_REVIEW', data: { mandate: true, honourDeclaration: true, transmissionConsent: false } })).rejects.toMatchObject({ status: 409 });
     expect(rec.status).toBe('DRAFT');
     await u.handle('PATCH', `/v2/businesses/${biz.id}/formalizations/${rec.id}`, { data: { contact: '+225 07 01 02 03 04' } });
+    tables['documents']!.push({ id: 'summary-doc', business_id: biz.id, category: 'Formalisation', checksum: 'c'.repeat(64) }); // récapitulatif simulé, déjà enregistré
     await u.handle('PATCH', `/v2/businesses/${biz.id}/formalizations/${rec.id}`, { status: 'IN_REVIEW', data: { mandate: true, honourDeclaration: true, transmissionConsent: false } });
     expect(rec.status).toBe('IN_REVIEW');
     expect(rec.data).toMatchObject({ summaryVersion: 'ENT-RECAP-1', transmissionConsent: false, transmissionConsentAt: null });

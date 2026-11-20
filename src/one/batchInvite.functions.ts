@@ -13,6 +13,9 @@ export const getBatchInvite = createServerFn({ method: 'GET' })
     if (!item || !batch || item.status === 'CANCELLED') return { ok: false as const };
     const { data: partner } = await supabaseAdmin.from('partner_applications').select('organization, profession, status').eq('user_id', batch.partner_user_id).maybeSingle();
     if (partner?.status !== 'APPROVED') return { ok: false as const };
+    const expired = item.status === 'INVITED' && Date.parse(item.expires_at) < Date.now(), used = item.status !== 'INVITED';
+    // Lien expiré ou déjà utilisé : on le dit, sans plus rien révéler de la personne ni du partenaire.
+    if (expired || used) return { ok: true as const, firstName: '', activity: '', city: '', country: '', organization: '', profession: '', partnerBilled: false, expired, used };
     return {
       ok: true as const, firstName: item.first_name, activity: item.activity, city: item.city, country: batch.country,
       organization: partner.organization, profession: partner.profession, partnerBilled: batch.billing === 'PARTNER',

@@ -46,10 +46,11 @@ function Invite() {
     finally { setBusy(false); }
   }
   return <PublicShell>
-    <C5Head eyebrow={L('Sankofa One · Invitation')} title={r.ok ? `${r.firstName}, ${L('ton partenaire t’accompagne')}` : L('Invitation')} />
+    <C5Head eyebrow={L('Sankofa One · Invitation')} title={r.ok && r.firstName ? `${r.firstName}, ${L('ton partenaire t’accompagne')}` : L('Invitation')} />
     <section className="c5-panel pg-narrow" style={{ display: 'grid', gap: 12 }}>
       {!r.ok ? <p role="alert" className="pg-error">{L('Ce lien n’est pas valide ou a été annulé. Demande un nouveau lien à ton partenaire.')}</p>
       : r.expired ? <p role="alert" className="pg-error">{L('Ce lien a expiré. Demande un nouveau lien à ton partenaire.')}</p>
+      : r.used ? <p role="status" className="pg-error">{L('Ce lien a déjà été utilisé. Connecte-toi pour retrouver ton dossier.')}</p>
       : <>
         <p><Handshake size={18} style={{ display: 'inline', verticalAlign: '-3px' }} /> <strong>{r.organization}</strong> · {L(PROFESSION_LABELS[r.profession] ?? r.profession)} · {countryName(r.country)}</p>
         <dl className="pg-summary"><dt>{L('Activité')}</dt><dd>{r.activity}</dd><dt>{L('Ville')}</dt><dd>{r.city}</dd>

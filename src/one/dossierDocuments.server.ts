@@ -151,7 +151,7 @@ export async function jobFailed(db: Db, jobId: string, error: unknown) {
 /** VERIFIED: every produced file is registered in this business vault with its SHA-256. COMPLETED: links and audit written. */
 export async function jobVerifyAndComplete(db: Db, jobId: string, businessId: string, documentIds: string[]) {
   const { data: docs } = documentIds.length ? await rows(db.from('documents').select('id, checksum').eq('business_id', businessId).in('id', documentIds)) : { data: [] as Row[] };
-  const ok = docs.length === new Set(documentIds).size && docs.every(d => /^[0-9a-f]{64}$/.test(String(d.checksum)));
+  const ok = new Set(docs.map(d => String(d.id))).size === new Set(documentIds).size && docs.every(d => /^[0-9a-f]{64}$/.test(String(d.checksum)));
   if (!ok) { await jobFailed(db, jobId, Object.assign(new Error('Fichier produit introuvable ou sans empreinte.'), { code: 'VERIFICATION_FAILED' })); return false; }
   await rows(db.from('document_generation_jobs').update({ state: 'VERIFIED', updated_at: nowIso() }).eq('id', jobId));
   await rows(db.from('document_generation_jobs').update({ state: 'COMPLETED', finished_at: nowIso(), updated_at: nowIso() }).eq('id', jobId));

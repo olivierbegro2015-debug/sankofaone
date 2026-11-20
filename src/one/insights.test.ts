@@ -19,7 +19,7 @@ describe('insights', () => {
     expect(readinessScore([rec({ data: { dueDate: '2026-10-01' } })], [], now).score).toBe(15);
   });
   it('sums invoices per month over 12 months', () => {
-    const m = monthlyRevenue([rec({ kind: 'invoices', data: { quantity: 2, unitPrice: 50000 } })], now);
+    const m = monthlyRevenue([rec({ kind: 'invoices', status: 'APPROVED', data: { quantity: 2, unitPrice: 50000 } })], now);
     expect(m).toHaveLength(12);
     expect(m[11]).toEqual({ month: '2026-11', total: 100000 });
   });

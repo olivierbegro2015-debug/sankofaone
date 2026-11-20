@@ -480,7 +480,7 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
         if (produced.reused) return { ok: true, unchanged: true, created: 0 };
         await m.linkGeneratedDocuments(db, business.id, record.id, produced.items);
         await auditMany(business.id, [...produced.items.map(doc => ({ action: doc.action, targetId: doc.id })), { action: 'FORMALIZATION_DOCUMENTS_REGENERATED', targetId: record.id }]);
-        if (produced.jobId) await m.jobVerifyAndComplete(db, produced.jobId, business.id, produced.items.map(i => i.id));
+        if (produced.jobId && !(await m.jobVerifyAndComplete(db, produced.jobId, business.id, produced.items.map(i => i.id)))) fail(500, 'DOCUMENTS_UNVERIFIED', 'Les documents régénérés n’ont pas pu être vérifiés (fichier absent ou sans empreinte).');
         return { ok: true, unchanged: false, created: produced.items.length };
       }
       fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');

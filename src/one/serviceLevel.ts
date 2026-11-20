@@ -39,6 +39,10 @@ export function serviceLevel(code: string): ServiceLevelInfo {
   };
 }
 
+/** Server and screens share this rule: a new creation dossier is prepared only where Sankofa prepares and files (not « Information »). */
+export const formalizationOffered = (code: string): boolean => serviceLevel(code).tier !== 'INFORMATION';
+export const GUIDE_ONLY_MESSAGE = 'Dans ce pays, SANKOFA ONE t’indique les démarches, les pièces et l’organisme compétent. Nous ne préparons pas encore le dossier ici.';
+
 // Curated translations so this block always follows the country's modern official language.
 addTranslations({
   'Niveau de service': ['Service level', 'Nível de serviço', 'Nivel de servicio', 'مستوى الخدمة'],

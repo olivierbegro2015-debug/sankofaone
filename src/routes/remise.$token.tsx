@@ -40,7 +40,7 @@ function Handover() {
     finally { setBusy(false); }
   }
   return <PublicShell>
-    <C5Head eyebrow={L('Sankofa One · Guichet numérique')} title={r.ok ? `${r.firstName}, ${L('ton entreprise est prête')}` : L('Récupérer mon entreprise')} />
+    <C5Head eyebrow={L('Sankofa One · Guichet numérique')} title={r.ok && r.firstName ? `${r.firstName}, ${L('ton entreprise est prête')}` : L('Récupérer mon entreprise')} />
     <section className="c5-panel pg-narrow" style={{ display: 'grid', gap: 12 }}>
       {!r.ok ? <p role="alert" className="pg-error">{L('Ce lien n’est plus valable. Demande un nouveau lien à ton agent du guichet.')}</p>
       : r.expired ? <p role="alert" className="pg-error">{L('Ce lien a expiré. Demande un nouveau lien à ton agent du guichet.')}</p>
