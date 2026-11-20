@@ -743,6 +743,13 @@
       "when": 1795175352478,
       "tag": "0105_ef_lot3_statement_versions",
       "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1795176121661,
+      "tag": "0106_ai_rights_lot1_shadow_ledger",
+      "breakpoints": true
     }
   ]
 }

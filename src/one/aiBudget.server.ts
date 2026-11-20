@@ -28,11 +28,13 @@ import { sessionOf } from './sessionClaims';
 
 
 /** Signed-in AI helpers: second step completed (when configured) and today's per-account budget. Returns a refusal message or null. */
-export async function guardAi(context: { userId: string; claims?: unknown }, feature: AiFeature): Promise<string | null> {
+export async function guardAi(context: { userId: string; claims?: unknown }, feature: AiFeature, rights: { businessId?: string | null; requestId?: string } = {}): Promise<string | null> {
   const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
   const { secondStepMissing } = await import('./authOtp.server');
   if (await secondStepMissing(supabaseAdmin, context.userId, sessionOf(context.claims))) return 'Confirme d’abord ton code de connexion.';
   if (!(await reserveAi(supabaseAdmin, `u:${context.userId}`, feature))) return AI_BUDGET_MESSAGE;
+  // Cahier IA lot 1 : droits par dossier / entreprise observés seulement (jamais de refus ici).
+  await (await import('./aiEntitlements.server')).observeAiRights(supabaseAdmin, context.userId, feature, rights);
   return null;
 }
 
@@ -48,7 +50,9 @@ export function signedInWithinBudget(feature: AiFeature) {
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
     const { data: u, error } = await supabaseAdmin.auth.getUser(token);
     if (error || !u.user) return false;
-    return reserveAi(supabaseAdmin, `user:${u.user.id}`, feature);
+    const ok = await reserveAi(supabaseAdmin, `user:${u.user.id}`, feature);
+    if (ok) await (await import('./aiEntitlements.server')).observeAiRights(supabaseAdmin, u.user.id, feature);
+    return ok;
   };
 }
 export function sharedTranslation<T>(key: string, produce: () => Promise<T | null>, mayProduce: () => Promise<boolean> = async () => true): Promise<T | null> {

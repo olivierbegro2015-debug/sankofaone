@@ -943,5 +943,6 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Accueil : phrase « Selon le pays, le dépôt se fait en ligne ou au guichet de l’autorité… » corrigée (20 nov.)
 - [ ] Exigence accueil multipays (20 nov.) : phase 1 audit + phase 2 proposition, puis attendre l’accord écrit d’Olivier avant toute modification
 - Langues de l’interface : FR, EN, PT, ES, AR, à ne pas modifier (Olivier, 20 nov.)
-- [ ] Cahier IA lot 0 (inventaire des appels IA + commit de départ) — accord Olivier 20 nov.
-- [ ] Cahier IA lot 1 (droits par dossier/entreprise en mode observation, quotas du cahier) — accord Olivier 20 nov.
+- [x] Cahier IA lot 0 (inventaire des appels IA + commit de départ) — accord Olivier 20 nov.
+- [x] Cahier IA lot 1 (droits par dossier/entreprise en mode observation, quotas du cahier) — accord Olivier 20 nov.
+- [ ] Accueil multipays : appliquer la proposition 6 blocs (accord Olivier 20 nov. 12:00), « Nous te guidons pas à pas » pour les 5 pays information

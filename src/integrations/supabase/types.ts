@@ -246,6 +246,60 @@ export type Database = {
         }
         Relationships: []
       }
+      ai_entitlement_ledger: {
+        Row: {
+          business_id: string | null
+          category: string
+          created_at: string
+          feature: string
+          id: number
+          mode: string
+          policy_version: string
+          quota: number
+          request_id: string
+          units: number
+          used_before: number
+          user_id: string
+          wallet_key: string
+          wallet_kind: string
+          would_block: boolean
+        }
+        Insert: {
+          business_id?: string | null
+          category: string
+          created_at?: string
+          feature: string
+          id?: number
+          mode?: string
+          policy_version: string
+          quota: number
+          request_id: string
+          units?: number
+          used_before: number
+          user_id: string
+          wallet_key: string
+          wallet_kind: string
+          would_block: boolean
+        }
+        Update: {
+          business_id?: string | null
+          category?: string
+          created_at?: string
+          feature?: string
+          id?: number
+          mode?: string
+          policy_version?: string
+          quota?: number
+          request_id?: string
+          units?: number
+          used_before?: number
+          user_id?: string
+          wallet_key?: string
+          wallet_kind?: string
+          would_block?: boolean
+        }
+        Relationships: []
+      }
       ai_interactions: {
         Row: {
           business_id: string | null
@@ -7320,6 +7374,21 @@ export type Database = {
           p_business: string
           p_transaction: string
           p_user: string
+        }
+        Returns: Json
+      }
+      record_ai_entitlement: {
+        Args: {
+          _business_id: string
+          _category: string
+          _feature: string
+          _policy_version: string
+          _quota: number
+          _request_id: string
+          _units: number
+          _user_id: string
+          _wallet_key: string
+          _wallet_kind: string
         }
         Returns: Json
       }

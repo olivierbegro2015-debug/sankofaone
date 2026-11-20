@@ -74,7 +74,7 @@ export const askAssistant = createServerFn({ method: 'POST' })
         {
           userDb: context.supabase as never,
           adminDb: supabaseAdmin as never,
-          guard: () => guardAi(context, 'assistant'),
+          guard: () => guardAi(context, 'assistant', { businessId: data.businessId ?? null }),
           systemPrompt: (lang, country) => buildAssistantSystemPrompt(lang, country, data.mode ?? 'text') + voicePrompt,
           model: async (instructions, input) => {
             const res = await generateResponse({ model: DJELI_MODEL, instructions, input: [{ role: 'user' as const, content: input }], max_output_tokens: 900 }, { signal: AbortSignal.timeout(45_000), maxRetries: 1 });
