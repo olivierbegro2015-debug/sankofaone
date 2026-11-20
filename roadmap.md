@@ -937,3 +937,6 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 
 - [x] Aucune commission partenaire sur un paiement remisé Carte Jeunes (décision Olivier 20 nov.)
 - [ ] États financiers lot 3 (accord Olivier 20 nov.) : grille e-impôts SN des liasses reçues, sans chiffres ni noms
+- [x] Accueil : texte « disponible dans 54 pays » → nous préparons et déposons le dossier (demande Olivier 20 nov.)
+- [ ] Vérification complète tous pays : fonctionnalités, sécurité, conformité, fluidité, simplicité, automatisations
+- [ ] CDC Gestion IA / Formalisation / Abonnements (20 nov.) : améliorer l’utilisation de l’IA

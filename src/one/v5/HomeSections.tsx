@@ -40,23 +40,17 @@ export function TrustProofs() {
   </div>;
 }
 
-const TIER_ORDER: ServiceTier[] = ['EXECUTION', 'ACCOMPAGNEMENT', 'INFORMATION'];
-/** Mêmes libellés que serviceLevel.ts. */
-const TIER_LABEL: Record<ServiceTier, string> = { EXECUTION: 'Exécution', ACCOMPAGNEMENT: 'Accompagnement', INFORMATION: 'Information' };
-const TIER_TEXT: Record<ServiceTier, string> = { EXECUTION: 'Sankofa prépare et dépose ton dossier', ACCOMPAGNEMENT: 'Sankofa prépare ton dossier avec la liste officielle du pays', INFORMATION: 'Sankofa t’informe sur les démarches' };
 /** Nombre de pays par niveau de service (règles de serviceLevel.ts), pays affiché mis en avant. */
 export function serviceTierCounts(): Record<ServiceTier, number> {
   const out: Record<ServiceTier, number> = { EXECUTION: 0, ACCOMPAGNEMENT: 0, INFORMATION: 0 };
   for (const c of COUNTRIES) out[serviceLevel(c.code).tier]++;
   return out;
 }
-export function CountryAvailability({ country, countryName, onCountries }: { country: string; countryName: string; onCountries: () => void }) {
-  const counts = serviceTierCounts();
-  const mine = serviceLevel(country);
+export function CountryAvailability({ countryName, onCountries }: { country: string; countryName: string; onCountries: () => void }) {
+  // Demande d'Olivier (20 nov. 2026) : un message simple, dans tous les pays Sankofa prépare et dépose le dossier.
   return <section className="v31-block" aria-labelledby="home-availability">
-    <h2 id="home-availability" className="v31-block-title"><span className="v31-block-icon"><MapPinned size={18} /></span>{L('Disponible dans')} {COUNTRIES.length} {L('pays africains')}</h2>
-    <p className="home-mine">{countryName} : <b>{L(mine.label)}</b> · {L(TIER_TEXT[mine.tier])}</p>
-    <ul className="home-tiers">{TIER_ORDER.map(t => <li key={t} className={t === mine.tier ? 'on' : ''}><b>{counts[t]}</b><span>{L(TIER_LABEL[t])}</span><small>{L(TIER_TEXT[t])}</small></li>)}</ul>
+    <h2 id="home-availability" className="v31-block-title"><span className="v31-block-icon"><MapPinned size={18} /></span>{L('Dans les')} {COUNTRIES.length} {L('pays africains, nous préparons et déposons ton dossier')}</h2>
+    <p className="home-mine"><b>{countryName}</b> : {L('le dépôt se fait en ligne ou au guichet de l’autorité, selon le pays. Tu reçois tes documents officiels dès que l’autorité les délivre.')}</p>
     <button type="button" className="c5-btn secondary small" onClick={onCountries}>{L('Choisir un autre pays')} →</button>
   </section>;
 }
