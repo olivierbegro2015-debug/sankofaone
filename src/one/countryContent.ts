@@ -5,6 +5,7 @@ import { hasCurated } from './appI18n';
 import './v5/homeStrings';
 import { NATIONAL_DOCUMENTS } from './nationalDocuments';
 import { NATIONAL_FORMALIZATION } from './countries';
+import { NATIONAL_FEES } from './nationalFees';
 import { countryLocal } from './countryLocal';
 import { nationalJourneyLabels, receiveDocs } from './countryJourney';
 import { officialLang } from './simulator';
@@ -16,6 +17,7 @@ export function countryContentStrings(code: string): string[] {
   const out = [
     ...(d ? [d.authority, d.scope, ...d.documents] : []),
     NATIONAL_FORMALIZATION[code]?.authority,
+    ...(NATIONAL_FEES[code] ? [...NATIONAL_FEES[code].documents, ...NATIONAL_FEES[code].fees.flatMap(f => [f.label, f.note])] : []),
     ...local.forms, ...local.steps,
     ...nationalJourneyLabels(code),
     ...receiveDocs(code).flatMap(r => [r.label, r.sub]),

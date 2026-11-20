@@ -99,6 +99,8 @@
 .c5-link { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px; border: 0; border-radius: 10px; background: none; color: var(--c5-muted); font: inherit; font-size: 13.5px; font-weight: 600; text-align: left; cursor: pointer; text-decoration: none; }
 .c5-link:hover { color: var(--c5-ink); background: var(--c5-canvas); }
 .c5-link.active { background: var(--c5-soft); color: var(--c5-ink); }
+.c5-link .c5-lock { margin-left: auto; flex: none; opacity: .55; }
+.c5-link .c5-count + .c5-lock { margin-left: 6px; }
 .c5-link .c5-count { margin-left: auto; font-size: 11px; background: var(--c5-soft); color: var(--c5-ink); border-radius: 999px; padding: 1px 8px; }
 .c5-side-bottom { margin-top: auto; display: grid; gap: 4px; padding-top: 12px; }
 .c5-side-business { display: grid; gap: 4px; padding: 10px 12px 14px; margin-bottom: 6px; border-bottom: 1px solid var(--c5-line); }

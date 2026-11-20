@@ -94,7 +94,7 @@ function Simulator() {
   const recommendedForm = result ? LEGAL_FORMS.find(f => f.code === result.recommended) : undefined;
   const est = result && ivorian ? quote(result.recommended, { monthlyRent: rent }) : null;
   useEffect(() => { if (est) track('quote_viewed', { country: selectedCountry }); }, [Boolean(est)]);
-  const nav = (id: C5Nav) => { if (id === 'create') { setAnswers({}); return; } publicNav(id, selectedCountry); };
+  const nav = (id: C5Nav) => publicNav(id, selectedCountry);
   /** Sign-up (or, when already signed in, the Créer space) with the chosen legal form kept. */
   const formHref = (code?: string) => `/pays/${selectedCountry.toLowerCase()}?mode=signup${code ? `&structure=${code}` : ''}#acces`;
   const createHref = formHref(result?.recommended);

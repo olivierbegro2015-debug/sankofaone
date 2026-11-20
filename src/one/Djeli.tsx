@@ -16,6 +16,7 @@ import { nativeTranscribe, nativeVoiceCatalog, nativeVoiceClip } from './nativeV
 import { browserAsrLocale, isNativeLang } from './nativeVoice';
 import { L } from './appI18n';
 import { isConnectionCut } from './userError';
+import { speechText } from './djeliStyle';
 import './uxLotETerms';
 import '@/one/simulator.css';
 
@@ -58,6 +59,9 @@ export function DjeliChat({ ref, preferredLang, country, businessId, embedded }:
   const recorder = useRef<{ stop: () => Promise<{ bytes: Uint8Array; durationMs: number }> } | null>(null);
   const [voice, setVoice] = useState(true);
   const [listening, setListening] = useState(false);
+  // Hands-free voice conversation: after a spoken answer, the microphone reopens by itself until the person stops it.
+  const loop = useRef(false);
+  const listenRef = useRef<() => void>(() => {});
   const rec = useRef<{ stop: () => void } | null>(null);
   const player = useRef<HTMLAudioElement | null>(null);
   // Voix indisponible ou lecture bloquée : un seul message visible par conversation, le texte reste affiché.
@@ -73,18 +77,43 @@ export function DjeliChat({ ref, preferredLang, country, businessId, embedded }:
     if (!voice) return;
     // Langue nationale : seulement une vraie voix enregistrée et validée, ou un moteur autorisé ; jamais une imitation.
     if (isNativeLang(lang)) { if (nv?.url) { play(nv.url); return; } if (!catalog?.caps.tts) return; }
-    try { const r = await speak({ data: { text: t.slice(0, 3000), lang } }); if (r.ok) { player.current?.pause(); player.current = new Audio(r.audio); await player.current.play(); } else voiceFailure(); } catch { voiceFailure(); }
+    const spoken = speechText(t);
+    if (!spoken) return;
+    try {
+      const r = await speak({ data: { text: spoken.slice(0, 3000), lang } });
+      if (!r.ok) { voiceFailure(); return; }
+      player.current?.pause(); player.current = new Audio(r.audio);
+      // Answer finished: listen again for the next spoken question (browser dictation only).
+      player.current.onended = () => { if (loop.current && browserAsrLocale(lang)) listenRef.current(); };
+      await player.current.play();
+    } catch { voiceFailure(); }
   }
-  function listen(topic?: string, l: string = lang) {
-    if (listening) { if (recorder.current) { void nativeListen(topic, l); return; } rec.current?.stop(); return; }
+  function listen(topic?: string, l: string = lang, manual = false) {
+    if (listening) { if (recorder.current) { void nativeListen(topic, l); return; } if (manual) loop.current = false; rec.current?.stop(); return; }
+    // Speaking over the answer stops it at once.
+    player.current?.pause();
+    if (manual) loop.current = true;
     const locale = browserAsrLocale(l);
     if (!locale) { void nativeListen(topic, l); return; }
     const W = window as unknown as { SpeechRecognition?: new () => any; webkitSpeechRecognition?: new () => any };
     const SR = W.SpeechRecognition ?? W.webkitSpeechRecognition;
     if (!SR) { if (topic) setText(c.topicDraft(topic)); setMsgs(m => [...m, { role: 'assistant', content: noDictation }]); input.current?.focus({ preventScroll: true }); return; }
-    const r = new SR(); r.lang = locale; r.interimResults = false;
-    r.onresult = (e: any) => { const said = String(e.results[0][0].transcript ?? ''); if (said.trim()) void send(topic ? c.spokenTopic(topic, said) : said, l); };
-    r.onend = () => setListening(false); r.onerror = () => { setListening(false); if (topic) setText(c.topicDraft(topic)); setMsgs(m => [...m, { role: 'assistant', content: micError }]); };
+    const r = new SR(); r.lang = locale; r.interimResults = true;
+    let sent = false;
+    // Words appear in the box while the person speaks; the question leaves as soon as the sentence is complete.
+    r.onresult = (e: any) => {
+      let said = '', final = false;
+      for (let i = 0; i < e.results.length; i++) { said += String(e.results[i][0].transcript ?? ''); if (e.results[i].isFinal) final = true; }
+      if (final && !sent && said.trim()) { sent = true; setText(''); void send(topic ? c.spokenTopic(topic, said) : said, l, true); }
+      else if (!final) setText(said);
+    };
+    r.onend = () => setListening(false);
+    r.onerror = (e: any) => {
+      setListening(false);
+      // Silence after a spoken answer simply ends the hands-free conversation, without an error message.
+      if (e?.error === 'no-speech' || e?.error === 'aborted') { loop.current = false; return; }
+      loop.current = false; if (topic) setText(c.topicDraft(topic)); setMsgs(m => [...m, { role: 'assistant', content: micError }]);
+    };
     rec.current = r;
     try { r.start(); setListening(true); } catch { setListening(false); setText(topic ? c.topicDraft(topic) : ''); }
   }
@@ -97,7 +126,7 @@ export function DjeliChat({ ref, preferredLang, country, businessId, embedded }:
         const { toBase64 } = await import('./voiceRecorder');
         const t = await transcribe({ data: { lang: l, mime: 'audio/wav', audioBase64: toBase64(bytes) } });
         setBusy(false);
-        if (t.ok && t.text.trim()) { void send(topic ? c.spokenTopic(topic, t.text) : t.text, l); return; }
+        if (t.ok && t.text.trim()) { void send(topic ? c.spokenTopic(topic, t.text) : t.text, l, true); return; }
       } catch { /* moteur indisponible */ }
       setBusy(false);
       setMsgs(m => [...m, { role: 'assistant', content: c.noTranscribe(languageName(l)) }]);
@@ -150,15 +179,18 @@ export function DjeliChat({ ref, preferredLang, country, businessId, embedded }:
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
   const end = useRef<HTMLDivElement>(null);
+  listenRef.current = () => { if (!busy) listen(); };
   const panel = useRef<HTMLElement>(null);
-  useEffect(() => () => { rec.current?.stop(); player.current?.pause(); recorder.current?.stop().catch(() => {}); }, []);
+  useEffect(() => () => { loop.current = false; rec.current?.stop(); player.current?.pause(); recorder.current?.stop().catch(() => {}); }, []);
   useEffect(() => { { const box = end.current?.parentElement; if (box) box.scrollTop = box.scrollHeight; } if (!busy) input.current?.focus({ preventScroll: true }); }, [msgs, busy]);
-  async function send(spoken?: string, langOverride?: string) {
+  async function send(spoken?: string, langOverride?: string, viaVoice = false) {
     const t = (spoken ?? text).trim(); if (!t || busy) return;
+    // A typed question ends the hands-free voice conversation.
+    if (!viaVoice) loop.current = false;
     const next = [...msgs, { role: 'user' as const, content: t }];
     setMsgs(next); setText(''); setBusy(true);
     if (next.filter(m => m.role === 'user').length === 1) trackUx('ux_support_requested', country ? { country } : {});
-    try { const r = await ask({ data: { lang: langOverride ?? lang, ...(country ? { country } : {}), ...(businessId ? { businessId } : {}), messages: next.slice(1).slice(-30).map(({ role, content }) => ({ role, content })) } }); setMsgs(m => [...m, { role: 'assistant', content: r.text, sources: r.sources as MsgSource[], notice: r.notice, nativeVoice: r.nativeVoice ?? null }]); if (r.ok) void say(parseDjeliActions(parseDjeliFills(r.text).text).text, r.nativeVoice ?? null); }
+    try { const r = await ask({ data: { lang: langOverride ?? lang, ...(country ? { country } : {}), ...(businessId ? { businessId } : {}), mode: viaVoice && voice ? 'voice' as const : 'text' as const, messages: next.slice(1).slice(-30).map(({ role, content }) => ({ role, content })) } }); setMsgs(m => [...m, { role: 'assistant', content: r.text, sources: r.sources as MsgSource[], notice: r.notice, nativeVoice: r.nativeVoice ?? null }]); if (r.ok) void say(parseDjeliActions(parseDjeliFills(r.text).text).text, r.nativeVoice ?? null); }
     catch (e) {
       // Réseau coupé : on le dit, et la question reste dans la zone de saisie pour la renvoyer.
       if (isConnectionCut(e)) { setText(t); setMsgs(m => [...m, { role: 'assistant', content: L('La connexion a coupé. Vérifie ton réseau puis renvoie ta question.') }]); return; }
@@ -169,21 +201,21 @@ export function DjeliChat({ ref, preferredLang, country, businessId, embedded }:
   useImperativeHandle(ref, () => ({ startTopic(topic, mode) {
     panel.current?.scrollIntoView({ block: 'start', behavior: 'auto' });
     if (busy || listening) return;
-    if (mode === 'voice') { setVoice(true); listen(topic); }
+    if (mode === 'voice') { setVoice(true); listen(topic, lang, true); }
     else { void send(c.topicSend(topic)); }
   }, begin(l, mode) {
     setLang(l);
     panel.current?.scrollIntoView({ block: 'start', behavior: 'auto' });
     if (busy || listening) return;
-    if (mode === 'voice') { setVoice(true); listen(undefined, l); }
+    if (mode === 'voice') { setVoice(true); listen(undefined, l, true); }
     else { setVoice(false); const bc = djeliChat(isModern(l) ? l : official, official); void send(`${bc.beginWrite(personaSpoken(country, isModern(l) ? l : official))}${isModern(l) ? '' : ` (${languageName(l)})`}`, l); }
   } }));
   return <section ref={panel} className={`sim-card sim-chat${embedded ? ' sim-chat-embedded' : ''}`} aria-label={c.conversation(aiName)}>
     <div className="sim-chat-head"><div className="flex items-center gap-2"><span className="sim-avatar" aria-hidden>{aiName.charAt(0)}</span><div><b>{aiName} IA</b></div></div>
-      <div className="flex min-w-0 items-center gap-1"><Button type="button" size="icon" variant="ghost" aria-label={voice ? c.voiceOff(aiName) : c.voiceOn(aiName)} onClick={() => { setVoice(v => !v); player.current?.pause(); }}>{voice ? <Volume2 /> : <VolumeX />}</Button>{voice && !isNativeLang(lang) && <small className="djeli-synth">{L('voix de synthèse')}</small>}{!embedded && <select aria-label={c.language} value={lang} onChange={e => setLang(e.target.value)}><option value={official}>{languageName(official)}</option>{tradLangs.map(c => <option key={c} value={c}>{languageName(c)} · {pilotWord}</option>)}<optgroup label={otherModern}>{INTERNATIONAL_LANGS.filter(c => c !== official).map(c => <option key={c} value={c}>{languageName(c)}</option>)}</optgroup></select>}</div></div>
+      <div className="flex min-w-0 items-center gap-1"><Button type="button" size="icon" variant="ghost" aria-label={voice ? c.voiceOff(aiName) : c.voiceOn(aiName)} onClick={() => { setVoice(v => !v); loop.current = false; player.current?.pause(); }}>{voice ? <Volume2 /> : <VolumeX />}</Button>{voice && !isNativeLang(lang) && <small className="djeli-synth">{L('voix de synthèse')}</small>}{!embedded && <select aria-label={c.language} value={lang} onChange={e => setLang(e.target.value)}><option value={official}>{languageName(official)}</option>{tradLangs.map(c => <option key={c} value={c}>{languageName(c)} · {pilotWord}</option>)}<optgroup label={otherModern}>{INTERNATIONAL_LANGS.filter(c => c !== official).map(c => <option key={c} value={c}>{languageName(c)}</option>)}</optgroup></select>}</div></div>
     <div className="sim-msgs" role="log" aria-live="polite" aria-label={c.messages}>{msgs.map((m, i) => <div key={i} className={`sim-msg ${m.role}`}>{m.role === 'assistant' ? (() => { const f = parseDjeliFills(m.content); const p = parseDjeliActions(f.text); return <><ReactMarkdown>{p.text}</ReactMarkdown>{f.fills.length > 0 && <div className="djeli-actions">{f.fills.map((fl, j) => <Button key={j} type="button" size="sm" onClick={() => { const list = Object.entries(fl.values).map(([k, v]) => `• ${k} : ${v}`).join('\n'); if (confirm(c.prefillConfirm(aiSpoken, actLabel(fl.target), list))) { savePendingFill(fl.values); location.assign(actHref(fl.target)); } }}>✎ {c.prefill} : {actLabel(fl.target)}</Button>)}</div>}{(m.sources?.length || m.notice) ? <div className="djeli-sources">{m.sources?.length ? <><b>{c.sources}</b><ol>{m.sources.map(s => <li key={s.id}><a href={s.url} target="_blank" rel="noopener noreferrer">{s.title}</a> · {s.authority} · {c.checkedOn} {s.checkedOn}{s.status === 'TO_CONFIRM' ? ` · ${c.toConfirm}` : ''}</li>)}</ol></> : null}{m.notice && <small>{m.notice}</small>}</div> : null}{m.nativeVoice && <div className="djeli-native"><Button type="button" size="sm" variant="outline" aria-label={`${c.listenNative} : ${m.nativeVoice.transcription}`} onClick={() => play(m.nativeVoice!.url)}><Play size={14} />{c.nativeVoice}</Button><span><b>{m.nativeVoice.transcription}</b> — « {m.nativeVoice.translationFr} »{m.nativeVoice.preview && <small className="djeli-preview"> · {c.teamPreview}</small>}</span></div>}{p.actions.length > 0 && <div className="djeli-actions">{p.actions.map(a => <Button key={a} type="button" size="sm" variant="outline" onClick={() => { if (confirm(c.confirmAction(actLabel(a)))) location.assign(actHref(a)); }}>✓ {actLabel(a)}</Button>)}</div>}</>; })() : m.content}</div>)}{busy && <div className="sim-msg assistant sim-note">{ui.typing}</div>}<div ref={end} /></div>
     {catalog?.lang === lang && catalog.phrases.some(p => p.role === 'USER') && <div className="djeli-phrases" aria-label={c.recorded(languageName(lang))}><b>{languageName(lang)}</b>{catalog.phrases.filter(p => p.role === 'USER').slice(0, 12).map(p => <span key={p.id} className="djeli-phrase"><Button type="button" size="icon" variant="ghost" aria-label={c.listen(p.transcription)} onClick={() => void playPhrase(p.id)}><Play size={14} /></Button><button type="button" disabled={busy} onClick={() => void send(`${p.transcription} (« ${p.translationFr} »)`)}>{p.transcription}<small>{p.translationFr}{p.preview ? ` · ${c.teamPreview}` : ''}</small></button></span>)}</div>}
-    <Button type="button" className="my-3 min-h-14 w-full whitespace-normal" aria-label={listening ? ui.stop : ui.speak} disabled={busy} onClick={() => listen()}>{listening ? <MicOff size={24} /> : <Mic size={24} />}{listening ? ui.listening : ui.speak}</Button>
+    <Button type="button" className="my-3 min-h-14 w-full whitespace-normal" aria-label={listening ? ui.stop : ui.speak} disabled={busy} onClick={() => listen(undefined, lang, true)}>{listening ? <MicOff size={24} /> : <Mic size={24} />}{listening ? ui.listening : ui.speak}</Button>
     <form className="sim-compose" onSubmit={e => { e.preventDefault(); void send(); }}><textarea ref={input} aria-label={ui.label} dir={uiRtl ? 'rtl' : undefined} rows={2} value={text} maxLength={4000} placeholder={listening ? ui.listening : ui.placeholder} onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send(); } }} /><Button type="submit" size="icon" disabled={busy || !text.trim()} aria-label={ui.send}><Send /></Button></form>
   </section>;
 }

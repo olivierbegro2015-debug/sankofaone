@@ -3,7 +3,7 @@ import { loginHref } from '../loginLink';
 // V5 shell (CDC-SANKOFA-ONE-V5-2026): top bar with the official logo and country menu, colours from the country flag,
 // "Vos espaces" side menu, mobile bottom bar. Navigation only — no business rule here.
 import { useEffect, useState, type ReactNode } from 'react';
-import { ArrowUpRight, Bell, Diamond, FolderOpen, Handshake, Home, Landmark, LayoutGrid, LogIn, LogOut, Menu, MonitorCog, Plus, Settings, Sparkles, UserRound, X } from 'lucide-react';
+import { ArrowUpRight, Bell, Diamond, FolderOpen, Handshake, Home, Landmark, LayoutGrid, Lock, LogIn, LogOut, Menu, MonitorCog, Plus, Settings, Sparkles, UserRound, X } from 'lucide-react';
 import { FlagImage } from '../FlagImage';
 import logo from '@/assets/sankofa-one-logo-bright.png';
 import { L, setAppLang } from '../appI18n';
@@ -22,6 +22,8 @@ import { confirmLeave } from '../unsavedWork';
 import { keyboardLikely } from '../typingField';
 import '../uxLotBTerms';
 import { InstallAppButton } from '../InstallAppCard';
+import { supabase } from '@/integrations/supabase/client';
+import { isPrivateNav, isPublicNav } from './navAccess';
 
 export type C5Nav = 'home' | 'create' | 'manage' | 'secure' | 'grow' | 'djeli' | 'dossiers' | 'countries' | 'backoffice' | 'partner' | 'settings';
 /** Pages reached from the left menu by direct link (public pages, also open to signed-in users). */
@@ -85,16 +87,17 @@ export function CountryMenu({ country }: { country: string }) {
 export const NAV_SPACE: Record<C5Nav, string> = { home: 'home', create: 'create', manage: 'manage', secure: 'secure', grow: 'grow', djeli: 'djeli', dossiers: 'documents', countries: 'countries', backoffice: 'admin', partner: 'partner', settings: 'settings' };
 /** Section requested before sign-in, opened right after it (same tab only). */
 export const SECTION_KEY = 'sankofa.section';
-const PRIVATE_NAV: readonly C5Nav[] = ['manage', 'secure', 'grow', 'dossiers', 'settings', 'backoffice'];
-export const isPrivateNav = (id: C5Nav) => PRIVATE_NAV.includes(id);
+export { isPrivateNav };
 export function rememberSection(id: C5Nav) { try { sessionStorage.setItem(SECTION_KEY, NAV_SPACE[id]); } catch { /* storage unavailable */ } }
 
 /** Signed-out navigation targets (public pages); private entries go through sign-in, then straight to their section. */
 export function publicNav(id: C5Nav, country?: string) {
-  const q = country ? `?country=${country}` : '';
-  if (isPrivateNav(id)) { rememberSection(id); window.location.href = loginHref(country, 'signin'); return; }
-  const to: Partial<Record<C5Nav, string>> = { home: '/', create: `/simulateur${q}`, djeli: `/djeli${q}`, countries: '/pays', partner: '/partenaires' };
-  window.location.href = to[id] ?? '/';
+  if (isPublicNav(id)) { const to: Partial<Record<C5Nav, string>> = { home: '/', countries: '/pays', partner: '/partenaires' }; window.location.href = to[id] ?? '/'; return; }
+  // A page may not know yet that the visitor is signed in: check the session before asking to sign in.
+  void supabase.auth.getSession().then(({ data }) => {
+    if (data.session) { signedInNav(id, country); return; }
+    rememberSection(id); window.location.href = loginHref(country, 'signin');
+  }).catch(() => { rememberSection(id); window.location.href = loginHref(country, 'signin'); });
 }
 
 /** The Sankofa One logo always opens the page of the client's country (the country shown by the shell). */
@@ -102,7 +105,8 @@ export const brandHref = (country: string) => /^[A-Za-z]{2}$/.test(country) ? `/
 
 /** Signed-in navigation from a public page: the client space opens directly on the chosen section. */
 export function signedInNav(id: C5Nav, country?: string) {
-  if (id === 'djeli' || id === 'countries') { publicNav(id, country); return; }
+  if (id === 'djeli') { window.location.href = `/djeli${country ? `?country=${country}` : ''}`; return; }
+  if (id === 'countries' || id === 'partner') { window.location.href = id === 'countries' ? '/pays' : '/partenaires'; return; }
   window.location.href = id === 'home' ? '/' : `/#${NAV_SPACE[id]}`;
 }
 
@@ -117,7 +121,7 @@ interface ShellProps {
   partner?: boolean;
   /** Partner application status of the signed-in user: the « Devenir partenaire » entry then opens the partner space. */
   partnerStatus?: 'PENDING' | 'APPROVED' | 'REJECTED' | null;
-  signedIn?: boolean;
+  signedIn?: boolean | undefined;
   documentsCount?: number | undefined;
   /** Optional business selector rendered at the top of the menu. */
   business?: ReactNode;
@@ -141,6 +145,16 @@ export function C5Shell({ active, country, onNav, lang, setLang, children, staff
   useTypingClass();
   const [theme] = useC5Theme();
   const [open, setOpen] = useState(false);
+  // Pages that do not pass the session (public pages) still show the right Connexion / Déconnexion control.
+  const [sessionSeen, setSessionSeen] = useState<boolean | undefined>(undefined);
+  useEffect(() => {
+    if (signedIn !== undefined) return;
+    void supabase.auth.getSession().then(({ data }) => setSessionSeen(Boolean(data.session))).catch(() => setSessionSeen(false));
+    const { data } = supabase.auth.onAuthStateChange((event, session) => { if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'INITIAL_SESSION') setSessionSeen(Boolean(session)); });
+    return () => data.subscription.unsubscribe();
+  }, [signedIn]);
+  const isSignedIn = signedIn ?? sessionSeen ?? false;
+  const logout = onLogout ?? (() => { void supabase.auth.signOut().finally(() => { window.location.href = brandHref(country); }); });
   const djeliName = aiLabel(country);
   const go = (id: C5Nav) => { setOpen(false); onNav(id); };
   const items: { id: C5Nav; label: string; icon: typeof Home }[] = [
@@ -174,7 +188,7 @@ export function C5Shell({ active, country, onNav, lang, setLang, children, staff
         {topExtra}
         <InstallAppButton />
         {onAlerts && <button className="c5-iconbtn" aria-label={L('Afficher les notifications')} onClick={onAlerts}><Bell size={17} />{hasAlerts && <i />}</button>}
-        {signedIn && onLogout ? <button className="c5-iconbtn" aria-label={L('Se déconnecter')} onClick={onLogout}><LogOut size={17} /></button> : !signedIn && <><a className="c5-pill c5-hide-sm" href={loginHref(country, 'signin')}>{L('Connexion')}</a><a className="c5-iconbtn c5-show-sm" href={loginHref(country, 'signin')} aria-label={L('Connexion')}><LogIn size={17} /></a></>}
+        {isSignedIn ? <button className="c5-iconbtn" aria-label={L('Se déconnecter')} onClick={logout}><LogOut size={17} /></button> : sessionSeen === undefined && signedIn === undefined ? null : <><a className="c5-pill c5-hide-sm" href={loginHref(country, 'signin')}>{L('Connexion')}</a><a className="c5-iconbtn c5-show-sm" href={loginHref(country, 'signin')} aria-label={L('Connexion')}><LogIn size={17} /></a></>}
       </div>
     </header>
     <div className="c5-body">
@@ -187,7 +201,7 @@ export function C5Shell({ active, country, onNav, lang, setLang, children, staff
         {deskNav ? <div onClickCapture={() => setOpen(false)}>{deskNav}</div> : <>
         {!partnerOnly && <>
         {business}
-        {items.map(n => <button key={n.id} className={`c5-link ${active === n.id ? 'active' : ''}`} aria-current={active === n.id ? 'page' : undefined} onClick={() => go(n.id)}><n.icon size={17} />{n.label}{n.id === 'dossiers' && documentsCount ? <span className="c5-count">{documentsCount}</span> : null}</button>)}
+        {items.map(n => { const locked = !isSignedIn && isPrivateNav(n.id); return <button key={n.id} className={`c5-link ${active === n.id ? 'active' : ''}`} aria-current={active === n.id ? 'page' : undefined} aria-label={locked ? `${n.label} · ${L('Connecte-toi pour ouvrir')}` : undefined} onClick={() => go(n.id)}><n.icon size={17} />{n.label}{n.id === 'dossiers' && documentsCount ? <span className="c5-count">{documentsCount}</span> : null}{locked && <Lock size={13} className="c5-lock" aria-hidden />}</button>; })}
         <div className="c5-side-sep" aria-hidden />
         </>}
         {/* One « Devenir partenaire » entry: the guided page before applying, the partner space once an application exists. */}
@@ -199,6 +213,8 @@ export function C5Shell({ active, country, onNav, lang, setLang, children, staff
           <button className={`c5-link ${active === 'settings' ? 'active' : ''}`} onClick={() => go('settings')}><Settings size={17} />{L('Aide / paramètres')}</button>
           {/* Admins and super admins: the back-office comes right after « Aide / paramètres ». */}
           {staff && <button className={`c5-link ${active === 'backoffice' ? 'active' : ''}`} aria-current={active === 'backoffice' ? 'page' : undefined} onClick={() => go('backoffice')}><MonitorCog size={17} />{L('Back-office')}</button>}
+          {isSignedIn ? <button className="c5-link" onClick={() => { setOpen(false); logout(); }}><LogOut size={17} />{L('Se déconnecter')}</button>
+            : <a className="c5-link" href={loginHref(country, 'signin')}><LogIn size={17} />{L('Connexion')}</a>}
         </div>
         </>}
       </aside>

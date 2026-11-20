@@ -921,3 +921,11 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] États financiers lot 1 : carte « Mes états financiers » dans Gérer (sans abonnement), choix SMT / normal, forfait sans prix, dossier par exercice (interrupteur coupé) — 16 nov.
 - [x] États financiers lot 2 : import balance N / N-1 / grand livre (Excel, CSV, Sage), plan SYSCOHADA (comptes principaux), contrôles C01–C12 — 17 nov., non publié ; jeux de tests d'un expert-comptable encore à passer
 - [ ] États financiers : lots 3 à 7 — attendent l'accord d'Olivier ; prix 75 000 / 150 000 à valider ; professionnel habilité ; modèles DGI 2026 ; 5 dossiers anonymisés
+
+## Demande du 18–19 nov. (menus, Djeli, frais)
+- [x] Menus client réservés aux comptes connectés (Accueil, pays et partenaires restent ouverts)
+- [x] Bouton « Se déconnecter » dans le menu et en haut sur toutes les pages
+- [x] Djeli plus simple et fluide (réponses courtes, une question à la fois, voix continue)
+- [x] Frais officiels et pièces des organismes par pays (sources officielles, « à confirmer » sinon)
+- [x] Délai 24–72 h indicatif quand une pièce dépend d'un tiers (cas papier personnel seul : 24–72 h, confirmé)
+- [x] Textes des 4 étapes « Crée ton entreprise » sur l’accueil (19 nov.)

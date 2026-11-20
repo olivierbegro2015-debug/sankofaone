@@ -37,7 +37,7 @@ export function PublicShell({ active = 'none', children }: { active?: C5Nav | C5
   const { lang, setLang } = useUiLang(undefined, country);
   const signedIn = useSignedIn();
   const onNav = (id: C5Nav) => { if (signedIn) signedInNav(id, country); else publicNav(id, country); };
-  return <C5Shell active={active} country={country} onNav={onNav} lang={lang} setLang={setLang} signedIn={Boolean(signedIn)} footer={<div className="c5-footer-wrap"><SiteFooter /></div>}>
+  return <C5Shell active={active} country={country} onNav={onNav} lang={lang} setLang={setLang} signedIn={signedIn} footer={<div className="c5-footer-wrap"><SiteFooter /></div>}>
     {children}
   </C5Shell>;
 }
