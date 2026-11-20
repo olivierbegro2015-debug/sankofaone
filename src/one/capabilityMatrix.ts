@@ -35,7 +35,7 @@ export function matrixRow(code: string, ctx: MatrixContext): MatrixRow | null {
       INFORMATION: cap.authorityConfirmed ? 'VALIDATED' : 'PREPARATORY',
       // Only the pilot's diagnostic rules are reviewed; elsewhere the result is a pre-diagnostic.
       DIAGNOSTIC_VALIDE: pilot ? 'VALIDATED' : 'PREPARATORY',
-      DOSSIER_ASSISTE: pilot ? 'VALIDATED' : tier === 'ACCOMPAGNEMENT' ? 'STAFF' : 'UNAVAILABLE',
+      DOSSIER_ASSISTE: pilot ? 'VALIDATED' : tier !== 'INFORMATION' ? 'STAFF' : 'UNAVAILABLE',
       GENERATION_VALIDEE: cap.localActs ? 'VALIDATED' : acts ? 'PREPARATORY' : 'UNAVAILABLE',
       // No official connector is authorised: filing is always done by the team, under the client's mandate.
       DEPOT_AUTORISE: tier === 'INFORMATION' ? 'UNAVAILABLE' : 'STAFF',

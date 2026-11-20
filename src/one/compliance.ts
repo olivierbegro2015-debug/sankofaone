@@ -24,9 +24,12 @@ export const evidenceLabels: Record<string, string> = {
 };
 /** Pieces a third party must deliver (court, town hall, landlord): the delay then also depends on that third party. */
 export const THIRD_PARTY_FIELDS = ['criminalRecordDocumentId', 'residenceDocumentId', 'seatDocumentId'] as const;
-export function submissionDelay(data: Record<string, unknown>) {
+/** Personal pieces counted in the delay: OHADA RCCM pieces (casier, résidence) in OHADA states; outside OHADA only the
+ * national list applies, so no Ivorian/OHADA personal piece is assumed. */
+export const personalFieldsFor = (country = 'CI'): readonly string[] => (countryPack(country.toUpperCase())?.ohada ? PERSONAL_FIELDS : []);
+export function submissionDelay(data: Record<string, unknown>, country = 'CI') {
   const required = (key: string) => key !== 'constitutionDocumentId' || data['legalForm'] !== 'EI';
-  const missingPersonal = PERSONAL_FIELDS.filter(key => !data[key]);
+  const missingPersonal = personalFieldsFor(country).filter(key => !data[key]);
   const missingOther = NON_PERSONAL_FIELDS.filter(key => required(key) && !data[key]);
   const missing = [...missingPersonal, ...missingOther];
   // Never a firm promise when a missing piece has to be delivered by someone else.
@@ -40,9 +43,9 @@ export function submissionDelay(data: Record<string, unknown>) {
 /** Short sentence shown with an indicative delay. */
 export const THIRD_PARTY_NOTE = 'À titre indicatif : une pièce manquante doit être délivrée par une autre administration ou par ton bailleur, le délai dépend aussi d’eux.';
 /** Indicative time for the current step: Sankofa's own commitments; official bodies set their own delays. */
-export function stageEstimate(status: string, data: Record<string, unknown>): string {
+export function stageEstimate(status: string, data: Record<string, unknown>, country = 'CI'): string {
   if (status === 'DRAFT') return 'Dès que tu demandes le contrôle';
-  if (status === 'IN_REVIEW') { const d = submissionDelay(data); return d.indicative ? `Dossier prêt en ${d.label} environ, selon la délivrance des pièces manquantes` : `Dossier prêt sous ${d.label}`; }
+  if (status === 'IN_REVIEW') { const d = submissionDelay(data, country); return d.indicative ? `Dossier prêt en ${d.label} environ, selon la délivrance des pièces manquantes` : `Dossier prêt sous ${d.label}`; }
   if (status === 'APPROVED') return 'Dépôt auprès de l’organisme officiel à planifier';
   if (status === 'DEPOSIT_REPORTED') return 'Délai fixé par l’organisme officiel';
   return 'Démarche terminée';

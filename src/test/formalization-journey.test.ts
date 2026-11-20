@@ -57,3 +57,14 @@ describe('Formalization preparation and external evidence', () => {
     expect(evidenceError('DEPOSIT_REPORTED', 'OFFICIAL_PROOF_RECORDED', { authenticityConfirmed: true }, true)).toBe('');
   });
 });
+describe('same preparation delay in every country (owner rule, 20 nov. 2026)', () => {
+  it('OHADA countries use the same personal pieces as Côte d’Ivoire', async () => {
+    const { submissionDelay } = await import('@/one/compliance');
+    expect(submissionDelay({ seatDocumentId: 's', constitutionDocumentId: 'c' }, 'SN').label).toBe('24 à 72 heures');
+  });
+  it('outside OHADA no Ivorian personal piece is assumed: seat + statutes provided = 1 hour', async () => {
+    const { submissionDelay } = await import('@/one/compliance');
+    expect(submissionDelay({ seatDocumentId: 's', constitutionDocumentId: 'c' }, 'NG').label).toBe('1 heure');
+    expect(submissionDelay({}, 'NG').label).toBe('12 heures');
+  });
+});

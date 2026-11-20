@@ -3,12 +3,11 @@ import { serviceLevel } from './serviceLevel';
 import { COUNTRIES } from './countries';
 
 describe('service level per country', () => {
-  it('only Côte d’Ivoire is at execution level', () => {
-    expect(COUNTRIES.filter(c => serviceLevel(c.code).tier === 'EXECUTION').map(c => c.code)).toEqual(['CI']);
-  });
-  it('countries with a confirmed authority and an official list get accompaniment', () => {
-    expect(serviceLevel('SN').tier).toBe('ACCOMPAGNEMENT');
-    expect(serviceLevel('GH').tier).toBe('ACCOMPAGNEMENT');
+  it('every country with a confirmed authority and an official list works like Côte d’Ivoire (49 countries)', () => {
+    const exec = COUNTRIES.filter(c => serviceLevel(c.code).tier === 'EXECUTION').map(c => c.code);
+    expect(exec).toHaveLength(49);
+    for (const c of ['CI', 'SN', 'CM', 'GH', 'NG', 'MA', 'KE']) expect(serviceLevel(c).tier).toBe('EXECUTION');
+    expect(COUNTRIES.some(c => serviceLevel(c.code).tier === 'ACCOMPAGNEMENT')).toBe(false);
   });
   it('countries whose national list has no official source stay at information', () => {
     for (const c of ['SD', 'LY', 'DZ', 'BW', 'ER']) expect(serviceLevel(c).tier).toBe('INFORMATION');

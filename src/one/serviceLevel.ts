@@ -18,18 +18,17 @@ export type ServiceLevelInfo = { tier: ServiceTier; label: string; summary: stri
 export function serviceLevel(code: string): ServiceLevelInfo {
   const cap = countryCapability(code);
   const listed = Boolean(NATIONAL_DOCUMENTS[code.toUpperCase()]) && !INCOMPLETE_LISTS.has(code.toUpperCase());
-  if (cap?.level === 'PILOT') return {
-    tier: 'EXECUTION', label: 'Exécution',
-    summary: 'Sankofa One prépare ton dossier et le dépose pour toi, soit en dossier physique, soit par la voie numérique.',
-    does: ['Statuts et documents de création préparés', 'Contrôle par l’équipe avant dépôt', 'Dépôt automatique en ligne ou en physique', 'Documents officiels enregistrés dans ton coffre'],
-    doesNot: [],
-  };
-  if (cap?.authorityConfirmed && listed) return {
-    tier: 'ACCOMPAGNEMENT', label: 'Accompagnement',
-    summary: 'Sankofa One prépare ton dossier et le dépose pour toi, soit en dossier physique, soit par la voie numérique.',
-    does: ['Liste officielle des pièces du pays', 'Simulateur et assistant IA dans ta langue', 'Préparation et suivi de ton dossier', 'Dépôt automatique en ligne ou en physique', ...(autoActsCountry(code) || globalActsCountry(code) ? ['Actes juridiques locaux générés automatiquement'] : [])],
-    doesNot: [],
-  };
+  // Owner rule (20 nov. 2026): every country with a confirmed authority and an official list gets the same service as
+  // Côte d'Ivoire, built on OHADA + national texts (OHADA states) or on national law only (other states).
+  if (cap?.level === 'PILOT' || (cap?.authorityConfirmed && listed)) {
+    const acts = cap.level === 'PILOT' || autoActsCountry(code) || globalActsCountry(code);
+    return {
+      tier: 'EXECUTION', label: 'Exécution',
+      summary: 'Sankofa One prépare ton dossier et le dépose pour toi, soit en dossier physique, soit par la voie numérique.',
+      does: [...(acts ? ['Statuts et documents de création préparés'] : []), 'Liste officielle des pièces du pays', 'Contrôle par l’équipe avant dépôt', 'Dépôt automatique en ligne ou en physique', 'Documents officiels enregistrés dans ton coffre', 'Simulateur et assistant IA dans ta langue', ...(acts && cap.level !== 'PILOT' ? ['Actes juridiques locaux générés automatiquement'] : [])],
+      doesNot: [],
+    };
+  }
   return {
     tier: 'INFORMATION', label: 'Information',
     summary: 'Sankofa One t’informe sur les démarches ; la liste nationale des pièces reste à compléter.',
