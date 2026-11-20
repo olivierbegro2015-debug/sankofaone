@@ -1,10 +1,12 @@
-// Accueil public réorganisé (cahier « Réorganisation UX/UI ») : trois parcours, suivi, confiance, disponibilité, partenaires,
-// FAQ et assistance. Textes courts, traduits par L() (homeSectionsTerms.ts), couleurs du pays via les jetons --c5-*.
+// Accueil public en 6 blocs (exigence multipays, 20 nov. 2026) : en-tête, bannière, 4 étapes, services du pays, assistant, pied de page.
+// Les promesses suivent le niveau de service du pays. Textes courts, traduits par L() (homeSectionsTerms.ts), couleurs du pays via les jetons --c5-*.
+import type { ReactNode } from 'react';
 import { ArrowRight, BadgeCheck, Bell, FolderOpen, Handshake, HelpCircle, LifeBuoy, Mail, MapPinned, MessageCircle, Phone, ShieldCheck } from 'lucide-react';
 import { L } from '../appI18n';
 import { COMPANY } from '../legal';
 import { COUNTRIES } from '../countries';
 import { serviceLevel, type ServiceTier } from '../serviceLevel';
+import { AwardBanner, PlatformsPanel } from './V31';
 import './homeSectionsTerms';
 import './home.css';
 
@@ -46,11 +48,19 @@ export function serviceTierCounts(): Record<ServiceTier, number> {
   for (const c of COUNTRIES) out[serviceLevel(c.code).tier]++;
   return out;
 }
-export function CountryAvailability({ onCountries }: { country: string; countryName: string; onCountries: () => void }) {
-  // Demande d'Olivier (20 nov. 2026) : un message simple, dans tous les pays Sankofa prépare et dépose le dossier.
+/** Promesse affichée selon le niveau de service réel du pays (serviceLevel.ts) : jamais de dépôt promis en « Information ». */
+export function availabilityText(tier: ServiceTier): { title: string; text: string } {
+  return tier === 'INFORMATION'
+    ? { title: 'nous te guidons pas à pas', text: 'Dans ce pays, SANKOFA ONE t’indique les démarches, les pièces et l’organisme compétent. Nous ne préparons pas encore le dossier ici.' }
+    : { title: 'nous préparons et déposons ton dossier', text: 'Selon le pays, le dépôt se fait en ligne ou au guichet de l’autorité. Tu reçois tes documents officiels dès que l’autorité les délivre.' };
+}
+/** Bloc 4 de l'accueil : ce que Sankofa fait vraiment dans le pays affiché, puis les espaces et les détails à ouvrir. */
+export function CountryServices({ country, countryName, onCountries, children }: { country: string; countryName: string; onCountries: () => void; children?: ReactNode }) {
+  const a = availabilityText(serviceLevel(country).tier);
   return <section className="v31-block" aria-labelledby="home-availability">
-    <h2 id="home-availability" className="v31-block-title"><span className="v31-block-icon"><MapPinned size={18} /></span>{L('Dans les')} {COUNTRIES.length} {L('pays africains, nous préparons et déposons ton dossier')}</h2>
-    <p className="home-mine">{L('Selon le pays, le dépôt se fait en ligne ou au guichet de l’autorité. Tu reçois tes documents officiels dès que l’autorité les délivre.')}</p>
+    <h2 id="home-availability" className="v31-block-title"><span className="v31-block-icon"><MapPinned size={18} /></span>{countryName} : {L(a.title)}</h2>
+    <p className="home-mine">{L(a.text)}</p>
+    {children}
     <button type="button" className="c5-btn secondary small" onClick={onCountries}>{L('Choisir un autre pays')} →</button>
   </section>;
 }
@@ -68,7 +78,7 @@ export type FaqItem = { q: string; a: string };
 export function homeFaq(o: { ivorian: boolean; formalization: string; tpe: string; pme: string }): FaqItem[] {
   return [
     { q: 'Combien coûte la création ?', a: `${L('Honoraires Sankofa')} : ${o.formalization}${o.ivorian ? `, ${L('hors frais officiels du CEPICI')}` : `, ${L('hors frais officiels du pays')}`}. ${L('Pas de TVA sur nos honoraires.')}` },
-    { q: 'Quels papiers faut-il ?', a: L('Seulement ta carte d’identité ou ton passeport. Sankofa prépare le reste avec toi.') },
+    { q: 'Quels papiers faut-il ?', a: o.ivorian ? L('Seulement ta carte d’identité ou ton passeport. Sankofa prépare le reste avec toi.') : L('Ta carte d’identité ou ton passeport, et les pièces demandées dans ton pays : tu trouves la liste plus haut, dans le bloc de ton pays.') },
     { q: 'Combien de temps ça prend ?', a: L('Ton dossier est prêt en 1 heure si tu as tous tes papiers, en 12 heures s’il manque des papiers administratifs (siège, statuts), et entre 24 et 72 heures s’il manque des papiers personnels et administratifs. Si une pièce doit venir d’une autre administration, ce délai est indicatif. L’autorité a ensuite ses propres délais.') },
     { q: 'Comment suivre mon dossier ?', a: L('Dans « Mes dossiers » : chaque étape s’affiche, avec des alertes dans l’appli et par e-mail.') },
     { q: 'Sankofa est-il une administration ?', a: L('Non. Sankofa prépare et suit ton dossier. Seule l’autorité officielle du pays immatricule ton entreprise, et Sankofa ne fabrique jamais de document officiel.') },
@@ -82,9 +92,10 @@ export function HomeFaq({ items }: { items: FaqItem[] }) {
   </section>;
 }
 
-export function AssistanceBand({ onDjeli, djeliName }: { onDjeli: () => void; djeliName: string }) {
+export function AssistanceBand({ onDjeli, djeliName, languages }: { onDjeli: () => void; djeliName: string; /** Langue officielle puis langues traditionnelles du pays. */ languages?: { official: string; traditional: string[] } }) {
   return <section className="v31-block" aria-labelledby="home-help">
-    <h2 id="home-help" className="v31-block-title"><span className="v31-block-icon"><LifeBuoy size={18} /></span>{L('Besoin d’aide ?')}</h2>
+    <h2 id="home-help" className="v31-block-title"><span className="v31-block-icon"><LifeBuoy size={18} /></span>{languages ? djeliName : L('Besoin d’aide ?')}</h2>
+    {languages && <p className="home-mine">{L('Écris ou parle à ton assistant')} : {languages.official}{languages.traditional.length ? ` · ${languages.traditional.join(', ')}` : ''}. {languages.traditional.length ? L('Les langues traditionnelles sont en cours de validation par des locuteurs natifs.') : ''}</p>}
     <div className="home-help">
       <button type="button" className="home-help-item" onClick={onDjeli}><MessageCircle size={20} /><span><strong>{djeliName}</strong><small>{L('Réponses tout de suite, dans ta langue')}</small></span></button>
       <a className="home-help-item" href={COMPANY.whatsapp} target="_blank" rel="noopener noreferrer"><MessageCircle size={20} /><span><strong>WhatsApp</strong><small dir="ltr">{COMPANY.whatsappNumber}</small></span></a>
@@ -92,4 +103,14 @@ export function AssistanceBand({ onDjeli, djeliName }: { onDjeli: () => void; dj
       <a className="home-help-item" href={`mailto:${COMPANY.email}`}><Mail size={20} /><span><strong>{L('E-mail')}</strong><small dir="ltr">{COMPANY.email}</small></span></a>
     </div>
   </section>;
+}
+
+/** Bloc 6, au-dessus des mentions légales : liens utiles repliés (FAQ, confiance, partenaires, appareils). */
+export function HomeFooterLinks({ faq }: { faq: FaqItem[] }) {
+  return <nav className="home-footer-links" aria-label={L('Liens utiles')}>
+    <details className="home-more"><summary>{L('Questions fréquentes')}</summary><HomeFaq items={faq} /></details>
+    <details className="home-more"><summary>{L('Confiance')}</summary><AwardBanner /><TrustProofs /></details>
+    <details className="home-more"><summary>{L('Nos partenaires')}</summary><PartnersBand /></details>
+    <details className="home-more"><summary>{L('Sur ordinateur et mobile')}</summary><PlatformsPanel /></details>
+  </nav>;
 }

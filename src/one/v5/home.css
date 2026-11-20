@@ -35,3 +35,13 @@
   .home-partners .c5-btn { margin-left: 0; }
 }
 [dir='rtl'] .home-help-item small[dir='ltr'] { text-align: right; }
+
+/* Accueil en 6 blocs (20 nov. 2026) : détails repliés, mêmes jetons que la FAQ (aucune nouvelle couleur ni police). */
+.home-more { border-top: 1px solid var(--c5-line); padding: 12px 0; margin-top: 8px; }
+.home-more > summary { cursor: pointer; font-weight: 800; color: var(--c5-ink); list-style-position: outside; }
+.home-more > summary:focus-visible { outline: 3px solid var(--c5-a2); outline-offset: 2px; border-radius: 6px; }
+.home-more[open] > summary { margin-bottom: 12px; }
+.v31-path .home-more { margin-top: 16px; }
+.home-informal { margin: 10px 0 18px; text-align: center; }
+.home-footer-links { display: grid; gap: 0; margin: 0 0 18px; }
+.home-footer-links .home-faq { margin: 0; }

@@ -7,7 +7,7 @@ import { addTranslations } from './appI18n';
 import { autoActsCountry } from './nationalLaw';
 import { globalActsCountry } from './globalLaw';
 
-export const SERVICE_LEVEL_VERSION = '2026-11-08';
+export const SERVICE_LEVEL_VERSION = '2026-11-20';
 export type ServiceTier = 'EXECUTION' | 'ACCOMPAGNEMENT' | 'INFORMATION';
 
 /** National creation lists still missing an official online source (checked 2026-11). */
@@ -33,8 +33,9 @@ export function serviceLevel(code: string): ServiceLevelInfo {
   return {
     tier: 'INFORMATION', label: 'Information',
     summary: 'Sankofa One t’informe sur les démarches ; la liste nationale des pièces reste à compléter.',
-    does: ['Démarches et organisme compétent', 'Simulateur et assistant IA dans ta langue', 'Dépôt automatique en ligne ou en physique'],
-    doesNot: ['Pas de préparation de dossier national'],
+    // Exigence multipays (20 nov. 2026, accord d'Olivier) : aucune promesse de préparation ni de dépôt à ce niveau.
+    does: ['Démarches et organisme compétent', 'Simulateur et assistant IA dans ta langue'],
+    doesNot: ['Pas de préparation de dossier national', 'Pas de dépôt par Sankofa One pour l’instant'],
   };
 }
 
@@ -56,4 +57,5 @@ addTranslations({
   'Sankofa One t’informe sur les démarches ; la liste nationale des pièces reste à compléter.': ['Sankofa One informs you about the procedures; the national document list is still being completed.', 'A Sankofa One informa-te sobre os procedimentos; a lista nacional de documentos ainda está a ser completada.', 'Sankofa One te informa sobre los trámites; la lista nacional de documentos aún se está completando.', 'يُعلمك Sankofa One بالإجراءات؛ ولا تزال القائمة الوطنية للوثائق قيد الاستكمال.'],
   'Démarches et organisme compétent': ['Procedures and competent authority', 'Procedimentos e organismo competente', 'Trámites y organismo competente', 'الإجراءات والجهة المختصة'],
   'Pas de préparation de dossier national': ['No national file preparation', 'Sem preparação de processo nacional', 'Sin preparación de expediente nacional', 'لا إعداد لملف وطني'],
+  'Pas de dépôt par Sankofa One pour l’instant': ['No filing by Sankofa One for now', 'Sem entrega pela Sankofa One por agora', 'Sin presentación por Sankofa One por ahora', 'لا إيداع من Sankofa One حاليًا'],
 });

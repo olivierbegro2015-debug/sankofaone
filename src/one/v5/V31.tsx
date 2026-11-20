@@ -39,27 +39,38 @@ export const HOME_JOURNEY: { title: string; sub: string }[] = [
   { title: 'Reçois tes documents', sub: 'Retrouve tes documents officiels après la création.' },
 ];
 
+/** Same four steps where Sankofa only informs (service level « Information ») : no preparation or filing promised. */
+export const HOME_JOURNEY_GUIDE: { title: string; sub: string }[] = [
+  { title: 'Lance ta demande', sub: 'Renseigne ton projet et ton identité avec CNI ou passeport.' },
+  { title: 'On te guide', sub: 'SANKOFA ONE t’indique les pièces à réunir et l’organisme compétent.' },
+  { title: 'Tu déposes ton dossier', sub: 'Tu le remets à l’autorité compétente, avec nos explications.' },
+  { title: 'Reçois tes documents', sub: 'L’autorité te délivre tes documents officiels.' },
+];
+
 /** Four-step journey; `current` = step in progress (0–3), 4 = all done, undefined = neutral presentation. */
-export function JourneyStrip({ current, compact, country = 'CI', home }: { current?: number | undefined; compact?: boolean; country?: string | undefined; home?: boolean | undefined }) {
-  const details = home ? HOME_JOURNEY : journeyDetails(country);
+export function JourneyStrip({ current, compact, country = 'CI', home, guideOnly }: { current?: number | undefined; compact?: boolean; country?: string | undefined; home?: boolean | undefined; guideOnly?: boolean | undefined }) {
+  const homeSteps = guideOnly ? HOME_JOURNEY_GUIDE : HOME_JOURNEY;
+  const details = home ? homeSteps : journeyDetails(country);
   return <ol className={`v31-journey${compact ? ' compact' : ''}`} aria-label={L('Parcours de formalisation')}>{JOURNEY.map((s, i) => {
     const state = current === undefined ? (i === JOURNEY.length - 1 ? 'goal' : '') : i < current ? 'done' : i === current ? 'now' : '';
     return <li key={s.title} className={state} aria-current={state === 'now' ? 'step' : undefined}>
       {!compact && <span className="v31-journey-num" aria-hidden>{home ? String(i + 1).padStart(2, '0') : state === 'done' || state === 'goal' ? <Check size={16} /> : i + 1}</span>}
       <span className="v31-journey-icon"><s.icon size={compact ? 18 : 24} /></span>
-      <span className="v31-journey-text"><strong>{L(home ? HOME_JOURNEY[i]!.title : s.title)}</strong><small>{L(details[i]?.sub ?? s.sub)}</small></span>
+      <span className="v31-journey-text"><strong>{L(home ? homeSteps[i]!.title : s.title)}</strong><small>{L(details[i]?.sub ?? s.sub)}</small></span>
     </li>;
   })}</ol>;
 }
 
 /** Formalization journey panel: title, connected 5-step path. */
-export function JourneyPath({ current, country, home }: { current?: number | undefined; country?: string | undefined; home?: boolean | undefined }) {
+export function JourneyPath({ current, country, home, guideOnly, children }: { current?: number | undefined; country?: string | undefined; home?: boolean | undefined; guideOnly?: boolean | undefined; children?: ReactNode }) {
+  const lead = !home ? 'Tout se fait depuis ton téléphone' : guideOnly ? 'Tu démarres en ligne. SANKOFA ONE te guide pas à pas jusqu’à l’immatriculation.' : 'Tu démarres en ligne. SANKOFA ONE s’occupe des formalités et t’accompagne jusqu’à l’immatriculation.';
   return <section className="v31-path" aria-labelledby="v31-path-title">
     <div className="v31-path-head">
       <span className="v31-block-icon"><Route size={18} /></span>
-      <div><h2 id="v31-path-title">{L('Crée ton entreprise en 4 étapes')}</h2><p>{L(home ? 'Tu démarres en ligne. SANKOFA ONE s’occupe des formalités et t’accompagne jusqu’à l’immatriculation.' : 'Tout se fait depuis ton téléphone')}</p></div>
+      <div><h2 id="v31-path-title">{L('Crée ton entreprise en 4 étapes')}</h2><p>{L(lead)}</p></div>
     </div>
-    <JourneyStrip current={current} country={country} home={home} />
+    <JourneyStrip current={current} country={country} home={home} guideOnly={guideOnly} />
+    {children}
   </section>;
 }
 

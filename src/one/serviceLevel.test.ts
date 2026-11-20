@@ -13,8 +13,9 @@ describe('service level per country', () => {
   it('countries whose national list has no official source stay at information', () => {
     for (const c of ['SD', 'LY', 'DZ', 'BW', 'ER']) expect(serviceLevel(c).tier).toBe('INFORMATION');
   });
-  it('every tier offers automatic filing online or in person, and CI/accompaniment share the filing promise', () => {
-    for (const c of ['CI', 'SN', 'GH', 'SD']) expect(serviceLevel(c).does).toContain('Dépôt automatique en ligne ou en physique');
+  it('execution and accompaniment offer filing online or in person; information never promises filing', () => {
+    for (const c of ['CI', 'SN', 'GH']) expect(serviceLevel(c).does).toContain('Dépôt automatique en ligne ou en physique');
+    for (const c of ['SD', 'LY', 'DZ', 'BW', 'ER']) expect(serviceLevel(c).does.join(' ')).not.toMatch(/Dépôt|préparation/i);
     const promise = 'Sankofa One prépare ton dossier et le dépose pour toi, soit en dossier physique, soit par la voie numérique.';
     expect(serviceLevel('CI').summary).toBe(promise);
     expect(serviceLevel('SN').summary).toBe(promise);
