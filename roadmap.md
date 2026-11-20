@@ -1,7 +1,7 @@
 ## 20 novembre (16 h) — Même service partout : lot 2 hors OHADA puis lot 3
 - [x] Lot 2 hors OHADA : contrats rapides selon le droit national vérifié (33 pays, FR/EN/PT ; pays de langue arabe en attente)
 - [x] Lot 2 hors OHADA : changement de nom dans 13 pays où la loi a été lue ; siège/gérant/capital restent avec un expert
-- [ ] Lot 3 (accord d'Olivier, 16 h 03) : frais officiels sourcés dans le simulateur, Djeli guidé comme en CI avec organisme/pièces/frais du pays
+- [x] Lot 3 (accord d'Olivier, 16 h 03) : frais officiels sourcés dans le simulateur et la boussole (monnaie du pays, jamais additionnés), Djeli guidé comme en CI avec service, organisme, pièces, frais, contrats et modifications du pays + sources nationales citables
 - [ ] Publication — attend l'accord écrit d'Olivier
 
 ## 20 novembre (12 h 15) — Accueil pays et cahier IA lot 2

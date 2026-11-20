@@ -2,6 +2,10 @@
 // Une source n'est citée que pour son pays (ou pour l'espace OHADA si le pays en est membre) : jamais une source ivoirienne ailleurs.
 // « TO_CONFIRM » = adresse officielle connue mais contenu / montants non revérifiés : l'assistant doit le dire.
 import { COUNTRIES, NATIONAL_FORMALIZATION, countryPack } from './countries';
+import { NATIONAL_FEES, NATIONAL_FEES_CHECKED_ON } from './nationalFees';
+import { NATIONAL_DOCUMENTS } from './nationalDocuments';
+import { GLOBAL_LAW } from './globalLaw';
+import { KORA_GLOBAL_REFS } from './koraGlobal.data';
 
 export const AI_SOURCES_VERSION = '2026-11-13';
 export type SourceTopic = 'creation' | 'societes' | 'commercial' | 'fiscal' | 'comptable' | 'donnees' | 'tarifs';
@@ -41,7 +45,22 @@ const NATIONAL: LegalSource[] = COUNTRIES.flatMap(c => {
   return [{ id: `${c.code}-CREATION`, title: `${n.authority} — création d’entreprise`, authority: n.authority, url: n.source, scope: [c.code], topics: ['creation'] as SourceTopic[], checkedOn: '2026-11-07', status: (n.confirmed ? 'VERIFIED' : 'TO_CONFIRM') as SourceStatus, reuse: 'LINK_ONLY' as const, official: true }];
 });
 
-export const AI_SOURCES: LegalSource[] = [...STATIC, ...NATIONAL];
+// Lot 3 (20 nov. 2026) : the country's own verified fee schedule, pieces list, company law and data-protection law.
+const NATIONAL_DETAIL: LegalSource[] = COUNTRIES.flatMap(c => {
+  const out: LegalSource[] = [];
+  const base = { scope: [c.code], reuse: 'LINK_ONLY' as const, official: true };
+  const fees = NATIONAL_FEES[c.code];
+  if (c.code !== 'CI' && fees?.status === 'VERIFIED' && fees.fees.length) out.push({ ...base, id: `${c.code}-FRAIS`, title: `Barème officiel de création — ${c.name}`, authority: NATIONAL_FORMALIZATION[c.code]?.authority ?? 'Organisme national', url: fees.url, topics: ['tarifs', 'creation'], checkedOn: NATIONAL_FEES_CHECKED_ON, status: 'VERIFIED' });
+  const docs = NATIONAL_DOCUMENTS[c.code];
+  if (c.code !== 'CI' && docs) out.push({ ...base, id: `${c.code}-PIECES`, title: `Pièces de création — ${c.name}`, authority: docs.authority, url: fees?.documents.length ? fees.documentsUrl ?? fees.url : docs.url, topics: ['creation'], checkedOn: docs.checkedOn, status: 'VERIFIED' });
+  const law = GLOBAL_LAW[c.code];
+  if (law && !c.ohada) out.push({ ...base, id: `${c.code}-SOCIETES`, title: law.law, authority: law.registry, url: law.lawSource, topics: ['societes', 'creation'], checkedOn: '2026-11-20', status: 'VERIFIED' });
+  const dp = KORA_GLOBAL_REFS[c.code]?.dataProtection;
+  if (dp && !c.ohada) out.push({ ...base, id: `${c.code}-DONNEES`, title: dp.title, authority: c.name, url: dp.url, topics: ['donnees'], checkedOn: '2026-11-20', status: 'VERIFIED' });
+  return out;
+});
+
+export const AI_SOURCES: LegalSource[] = [...STATIC, ...NATIONAL, ...NATIONAL_DETAIL];
 
 export const sourceById = (id: string) => AI_SOURCES.find(s => s.id === id);
 

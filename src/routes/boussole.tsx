@@ -1,4 +1,7 @@
 import { useLangRefresh } from '@/one/useUiLang';
+import '@/one/lot3Terms';
+import { useCountryTranslation } from '@/one/useCountryTranslation';
+import '@/one/nationalFeesTerms';
 import { createFileRoute } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, BookOpen, Check, Compass, Copy, RotateCcw, UserRound } from 'lucide-react';
@@ -50,6 +53,7 @@ function BoussolePage() {
   useLangRefresh();
   const country = usePublicCountry();
   const signedIn = useSignedIn();
+  useCountryTranslation(country, appLang());
   const [answers, setAnswers] = useState<BoussoleAnswers>({});
   const [saved, setSaved] = useState<BoussoleAnswers | null>(null);
   const [rates, setRates] = useState<Rates | null>(null);
@@ -95,6 +99,7 @@ function BoussolePage() {
   };
   const price = (c: Cost) => {
     if (c.kind === 'QUOTE') return L('sur devis');
+    if (c.local) return `${c.local === 'Gratuit' ? L('Gratuit') : c.local}${c.localNote ? ` · ${L(c.localNote)}` : ''}`;
     if (c.kind === 'TO_CONFIRM' || c.xof == null) return L('à confirmer auprès de l’organisme officiel');
     return `${c.from ? `${L('à partir de')} ` : ''}${localTariff(country, c.xof, appLang(), rates)}${c.monthly ? ` ${L('par mois')}` : ''}`;
   };

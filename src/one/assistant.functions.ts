@@ -8,6 +8,7 @@ import { persona } from './djeliPersona';
 import { conversationStyle } from './djeliStyle';
 import { feesForPrompt } from './nationalFees';
 import { nationalFormOptions } from './countryForms';
+import { countryGuideForPrompt } from './countryGuide';
 
 const LANG_CODES = LANGUAGES.map(([c]) => c) as [string, ...string[]];
 
@@ -35,7 +36,7 @@ const OTHER_FEES = 'Tarifs Sankofa One à citer exactement : honoraires de forma
 /** Consigne système complète pour une langue et un pays (pays inconnu = Côte d'Ivoire, comme countryContext). */
 export function buildAssistantSystemPrompt(lang: string, country?: string, mode: 'text' | 'voice' = 'text') {
   const resolved = COUNTRIES.find(c => c.code === country)?.code ?? 'CI';
-  return SYSTEM.replace('{LANG}', `${lang} (${languageName(lang)})`).replace('{COUNTRY_FEES}', resolved === 'CI' ? CI_FEES : OTHER_FEES) + countryContext(resolved) + conversationStyle(mode);
+  return SYSTEM.replace('{LANG}', `${lang} (${languageName(lang)})`).replace('{COUNTRY_FEES}', resolved === 'CI' ? CI_FEES : OTHER_FEES) + countryContext(resolved) + countryGuideForPrompt(resolved) + conversationStyle(mode);
 }
 
 // Country adaptation: Ivorian CEPICI process and fees apply only to CI; other countries get their own authority, nothing invented.

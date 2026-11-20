@@ -8,8 +8,10 @@ import { countryCapability, CAPABILITY_VERSION } from './countryCapability';
 import { serviceLevel } from './serviceLevel';
 import { cepiciBaseFee, leaseFees, SANKOFA_FORMALIZATION_FEE } from './simulator';
 import { PAYABLE } from './payments';
+import { NATIONAL_FEES_CHECKED_ON, feeAmount } from './nationalFees';
+import { feesFor } from './countryGuide';
 
-export const BOUSSOLE_VERSION = 'BOUSSOLE-2026-11-15.1';
+export const BOUSSOLE_VERSION = 'BOUSSOLE-2026-11-20.1';
 /** Day the sources below were last re-read. */
 export const BOUSSOLE_SOURCES_CHECKED = '2026-11-15';
 export const BOUSSOLE_MAX_ORIENTATIONS = 3;
@@ -95,6 +97,7 @@ const RULES: Record<string, Omit<Rule, 'id'>> = {
   'CEPICI-FEES': { kind: 'OFFICIAL', text: 'Frais officiels de base du CEPICI : 10 000 FCFA pour une entreprise individuelle, 15 000 FCFA pour une société.', source: 'Fiches tarifaires du CEPICI', sourceDate: '2026-10-29' },
   'LEASE-CI': { kind: 'OFFICIAL', text: 'Le bail du local est obligatoire : son enregistrement coûte 2,5 % des loyers d’une année, au moins 25 000 FCFA, plus les timbres.', source: 'Barème d’enregistrement des baux en Côte d’Ivoire appliqué par Sankofa One', sourceDate: '2026-11-08' },
   'TAX-CI': { kind: 'OFFICIAL', text: 'Les déclarations et paiements d’impôts se font sur e-Impôts, le site de la Direction générale des impôts.', source: 'Direction générale des impôts de Côte d’Ivoire (e-impots.gouv.ci)', sourceDate: '2026-11-15' },
+  'NATIONAL-FEES': { kind: 'OFFICIAL', text: 'Frais officiels publiés par l’organisme de création du pays, repris tels quels ; ils peuvent changer et sont confirmés au dépôt.', source: 'Barème officiel de l’organisme du pays (lien sur la page du pays)', sourceDate: NATIONAL_FEES_CHECKED_ON },
   'PRICES': { kind: 'SANKOFA', text: 'Création : 20 000 FCFA hors frais officiels. Abonnement TPE : 5 000 FCFA par mois. PME : 15 000 FCFA par mois.', source: 'Tarifs Sankofa One', sourceDate: '2026-11-15' },
   'MODULES': { kind: 'SANKOFA', text: 'Les outils Gérer, Sécuriser et Développer s’ouvrent après la preuve officielle de création et un abonnement adapté.', source: 'Conditions d’accès Sankofa One', sourceDate: '2026-11-15' },
   'EXPERT-BOOKING': { kind: 'SANKOFA', text: 'Réserver un professionnel par Sankofa One demande un abonnement ; les frais de réservation sont de 10 % de ses honoraires.', source: 'Conditions des rendez-vous Sankofa One', sourceDate: '2026-11-15' },
@@ -115,7 +118,7 @@ export const SITUATION_LABEL: Record<Situation, string> = {
 };
 export type CostKind = 'FREE' | 'OFFICIAL' | 'SANKOFA' | 'QUOTE' | 'TO_CONFIRM';
 /** `xof` is the known amount in FCFA (null when free, on quote or unknown); `from` = minimum amount. */
-export type Cost = { label: string; kind: CostKind; xof: number | null; from?: boolean; monthly?: boolean };
+export type Cost = { label: string; kind: CostKind; xof: number | null; from?: boolean; monthly?: boolean; local?: string; localNote?: string };
 export type Target = 'entreprenant' | 'simulator' | 'country' | 'djeli' | 'experts' | 'resume' | 'tax' | 'manage' | 'secure' | 'grow';
 export type Orientation = { id: string; title: string; why: string; conditions: string[]; costs: Cost[]; target: Target; rules: string[]; authority?: string | null };
 export type BoussoleResult = {
@@ -136,9 +139,16 @@ export function situation(a: BoussoleAnswers): Situation | null {
 const FREE = (label = 'Gratuit'): Cost => ({ label, kind: 'FREE', xof: null });
 const djeli: Orientation = { id: 'djeli', title: 'Poser tes questions à l’assistant IA', why: 'Il t’explique les démarches de ton pays, dans ta langue, à tout moment.', conditions: ['Il explique ; il ne décide pas à ta place.'], costs: [FREE()], target: 'djeli', rules: [] };
 
+/** Lot 3 : the country's own published fees (in its currency), each on its own line, never summed; else « à confirmer ». */
+function nationalCosts(country: string, team: Team | undefined): Cost[] {
+  const fees = feesFor(country, team === 'MANY' ? 'SOCIETE' : 'EI').filter(f => feeAmount(f)).slice(0, 3);
+  if (!fees.length) return [{ label: 'Frais officiels du pays', kind: 'TO_CONFIRM', xof: null }];
+  return fees.map(f => ({ label: f.label, kind: f.amount === 0 ? 'FREE' : 'OFFICIAL', xof: null, local: feeAmount(f)!, ...(f.note ? { localNote: f.note } : {}) }));
+}
+
 function creationCosts(country: string, team: Team | undefined): Cost[] {
   const sankofa: Cost = { label: 'Honoraires Sankofa One', kind: 'SANKOFA', xof: SANKOFA_FORMALIZATION_FEE };
-  if (country !== 'CI') return [sankofa, { label: 'Frais officiels du pays', kind: 'TO_CONFIRM', xof: null }];
+  if (country !== 'CI') return [sankofa, ...nationalCosts(country, team)];
   const lease = leaseFees(0);
   return [sankofa,
     { label: team === 'MANY' ? 'Frais CEPICI (société)' : 'Frais CEPICI', kind: 'OFFICIAL', xof: cepiciBaseFee(team === 'MANY' ? 'SARL' : 'EI'), from: team !== 'MANY' },
@@ -149,8 +159,8 @@ function diy(country: string, team?: Team): Orientation {
   const cap = countryCapability(country);
   return { id: 'diy', title: 'Faire la démarche toi-même au guichet officiel', why: 'Tu vas directement à l’organisme officiel de ton pays.', authority: cap?.authority ?? null,
     conditions: ['Tu prépares et déposes toi-même toutes les pièces.'],
-    costs: country === 'CI' ? creationCosts(country, team).filter(c => c.kind !== 'SANKOFA') : [{ label: 'Frais officiels du pays', kind: 'TO_CONFIRM', xof: null }],
-    target: 'country', rules: country === 'CI' ? ['CEPICI-FEES', 'LEASE-CI'] : [cap?.legalBase === 'OHADA' ? 'RCCM-OHADA' : 'NATIONAL'] };
+    costs: country === 'CI' ? creationCosts(country, team).filter(c => c.kind !== 'SANKOFA') : nationalCosts(country, team),
+    target: 'country', rules: country === 'CI' ? ['CEPICI-FEES', 'LEASE-CI'] : [cap?.legalBase === 'OHADA' ? 'RCCM-OHADA' : 'NATIONAL', ...(nationalCosts(country, team)[0]?.local ? ['NATIONAL-FEES'] : [])] };
 }
 
 function expert(reasons: string[]): Orientation {
@@ -182,7 +192,7 @@ export function boussole(a: BoussoleAnswers, countryCode: string): BoussoleResul
   if (s === 'INFORMAL' || s === 'CREATING') {
     const create: Orientation = { id: 'create', title: 'Créer ton entreprise avec Sankofa One', why: a.team === 'MANY' ? 'À plusieurs, une société protège chaque associé ; Sankofa One prépare tout le dossier.' : 'Sankofa One prépare ton dossier et le dépose pour toi.',
       conditions: ['Ta pièce d’identité (CNI ou passeport) suffit pour commencer.', ...(tier === 'INFORMATION' ? ['La liste officielle des pièces de ce pays est encore à compléter : un juriste vérifie ton dossier.'] : [])],
-      costs: creationCosts(country, a.team), target: 'simulator', rules: [ohada ? (a.team === 'MANY' ? 'FORMS-OHADA' : 'RCCM-OHADA') : 'NATIONAL', ...(ci ? ['CEPICI-FEES', 'LEASE-CI'] : []), 'PRICES'] };
+      costs: creationCosts(country, a.team), target: 'simulator', rules: [ohada ? (a.team === 'MANY' ? 'FORMS-OHADA' : 'RCCM-OHADA') : 'NATIONAL', ...(ci ? ['CEPICI-FEES', 'LEASE-CI'] : nationalCosts(country, a.team)[0]?.local ? ['NATIONAL-FEES'] : []), 'PRICES'] };
     if (a.stage === 'STARTED') {
       list = [{ id: 'resume', title: 'Reprendre ton dossier sur Sankofa One', why: 'Ton dossier garde tout ce que tu as déjà rempli.', conditions: ['Si ton dossier a été commencé sur Sankofa One.'], costs: [FREE('Aucun frais en plus')], target: 'resume', rules: [] },
         { ...diy(country, a.team), id: 'follow', title: 'Suivre ton dossier au guichet officiel', why: 'Si tu as commencé au guichet, suis ton dossier directement là-bas.' }, djeli];

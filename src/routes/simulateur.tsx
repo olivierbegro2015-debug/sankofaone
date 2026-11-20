@@ -1,6 +1,7 @@
 import { FORMALITIES } from '@/one/countryFormalities';
 import { loginHref } from '@/one/loginLink';
 import '@/one/lot12Terms';
+import '@/one/lot3Terms';
 import '@/one/v5/strings';
 import '@/one/v5/plainTerms';
 import { SiteFooter } from '@/one/SiteFooter';
@@ -23,10 +24,11 @@ import { UI_LANGS, isUiLang } from '@/one/i18n';
 import { SIM_WORDS, simQ, simA } from '@/one/simulatorI18n';
 import { countryPack } from '@/one/countries';
 import { CountrySelect } from '@/one/CountrySelect';
-import { canUseIvorianFees, FIXED_PEGS_PER_EUR, localThreshold, NATIONAL_WORDS, type Rates } from '@/one/countryPresentation';
+import { canUseIvorianFees, FIXED_PEGS_PER_EUR, localTariff, localThreshold, NATIONAL_WORDS, type Rates } from '@/one/countryPresentation';
 import { getRates } from '@/one/exchange.functions';
 import { countryLocal } from '@/one/countryLocal';
 import { NationalRequirements } from '@/one/NationalRequirements';
+import { nationalQuote } from '@/one/countryGuide';
 import { autoActsCountry } from '@/one/nationalLaw';
 import { isStructure, structureView, type StructureCode } from '@/one/legalStructures';
 import { INTENTS, PARTIAL_OPTIONS, SINCE_OPTIONS, type Intent } from '@/one/intake';
@@ -93,6 +95,7 @@ function Simulator() {
   const q = QUESTIONS[step];
   const recommendedForm = result ? LEGAL_FORMS.find(f => f.code === result.recommended) : undefined;
   const est = result && ivorian ? quote(result.recommended, { monthlyRent: rent }) : null;
+  const nq = result && !ivorian ? nationalQuote(selectedCountry, result.recommended) : null;
   useEffect(() => { if (est) track('quote_viewed', { country: selectedCountry }); }, [Boolean(est)]);
   const nav = (id: C5Nav) => publicNav(id, selectedCountry);
   /** Sign-up (or, when already signed in, the Créer space) with the chosen legal form kept. */
@@ -158,7 +161,7 @@ function Simulator() {
           </>}
           <h2 className="c5-panel-title">{w.stepsT}</h2>
           <ol className="sim-steps">{(ivorian ? result.steps : ohada && result.recommended === 'EI' ? soleTraderSteps(selectedCountry) : local.steps).map((st, i) => <li key={st}><b>{i + 1}</b><span>{L(st)}</span></li>)}</ol>
-          {!ivorian && <NationalRequirements country={selectedCountry} lang={lang} />}
+          {!ivorian && <NationalRequirements country={selectedCountry} lang={lang} showFees={!nq} />}
         </section>
         <aside className="c5-panel sim-fees">
           {(intent === 'ALREADY_OPERATING' || w.frNote) && <div className="sim-before">
@@ -173,6 +176,12 @@ function Simulator() {
             <div className="sim-total"><span>{w.total}</span><strong>{fcfa(est.total)}</strong></div>
             <p className="sim-small">{L('Prix approximatif en FCFA, valable')} {QUOTE_VALIDITY_DAYS} {L('jours')}</p>
             <p className="sim-small"><b>{L('Non inclus')} :</b> {QUOTE_EXCLUSIONS.map(x => L(x)).join(' · ')}</p>
+          </>}
+          {!est && nq && <>
+            <h2 className="c5-panel-title sim-fees-title"><Receipt size={18} aria-hidden />{w.fees}</h2>
+            <div className="sim-quote"><div className="sim-quote-group"><p className="sim-quote-kind">{L('Frais officiels publiés')}</p>{nq.lines.map(l => <div className="sim-quote-row" key={l.label}><span>{L(l.label)}{l.note ? <small> · {L(l.note)}</small> : null}</span><span className="sim-amount">{l.amount === 'Gratuit' ? L('Gratuit') : L(l.amount)}</span></div>)}</div>
+              <div className="sim-quote-group"><p className="sim-quote-kind">{L('Honoraires Sankofa One')}</p><div className="sim-quote-row"><span>{L('Préparation et dépôt du dossier')}</span><span className="sim-amount">{localTariff(selectedCountry, nq.sankofaFcfa, lang, rates)}</span></div></div></div>
+            <p className="sim-small">{L('Frais de l’organisme selon ta situation : ils ne s’additionnent pas toujours.')} {nq.url && <a href={nq.url} target="_blank" rel="noreferrer">{L('Barème officiel')}</a>}</p>
           </>}
           <div className="sim-cta"><a className="c5-btn" href={createHref}><Building2 size={16} />{L('Je crée mon entreprise')}</a><button className="c5-btn secondary" onClick={() => setAnswers({})}><RotateCcw size={15} />{w.restart}</button></div>
         </aside>
