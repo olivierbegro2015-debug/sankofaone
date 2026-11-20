@@ -335,7 +335,7 @@ export function Welcome({ country }: { country?: string } = {}) {
       <HeroV31
         country={selectedCountry}
         eyebrow={c ? `Sankofa One · ${cName}` : L('Sankofa One · Ton entreprise en Afrique')}
-        title={<>{L('Crée ton entreprise')}<br /><em>{L('facilement et rapidement')}</em></>}
+        title={<>{L('Crée et gère ton entreprise')}<br /><em>{L('rapidement et facilement')}</em></>}
         tagline={L('Simple · Rapide · Depuis ton téléphone')}
       />
       {/* Les trois choix, sous la photo (demande d'Olivier, 20 nov.) ; chacun garde son intention, le pays et la langue. */}
@@ -393,7 +393,7 @@ export function Welcome({ country }: { country?: string } = {}) {
       </CountryServices>
 
       {/* 5. Assistant du pays, avec ses langues */}
-      <AssistanceBand djeliName={aiLabel(selectedCountry)} onDjeli={() => nav('djeli')} languages={{ official: languageName(officialLang(selectedCountry)), traditional: (COUNTRY_LANGUAGES[selectedCountry] ?? []).map(languageName) }} />
+      <AssistanceBand djeliName={aiLabel(selectedCountry)} onDjeli={() => nav('djeli')} languages={{ official: languageName(officialLang(selectedCountry)), traditional: (COUNTRY_LANGUAGES[selectedCountry] ?? []).filter(code => !(selectedCountry === 'CI' && code === 'dyu')).map(languageName) }} />
     </>}
   </C5Shell>;
 }

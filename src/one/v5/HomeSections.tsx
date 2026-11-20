@@ -93,11 +93,12 @@ export function HomeFaq({ items }: { items: FaqItem[] }) {
 }
 
 export function AssistanceBand({ onDjeli, djeliName, languages }: { onDjeli: () => void; djeliName: string; /** Langue officielle puis langues traditionnelles du pays. */ languages?: { official: string; traditional: string[] } }) {
-  return <section className="v31-block" aria-labelledby="home-help">
-    <h2 id="home-help" className="v31-block-title"><span className="v31-block-icon"><LifeBuoy size={18} /></span>{languages ? djeliName : L('Besoin d’aide ?')}</h2>
-    {languages && <p className="home-mine">{L('Écris ou parle à ton assistant')} : {languages.official}{languages.traditional.length ? ` · ${languages.traditional.join(', ')}` : ''}. {languages.traditional.length ? L('Les langues traditionnelles sont en cours de validation par des locuteurs natifs.') : ''}</p>}
+  // Pas de titre à bouée ni de phrase sur la validation des langues (demande d'Olivier, 20 nov.) : tout est dans la carte de l'assistant.
+  const list = languages ? [languages.official, ...languages.traditional].join(', ') : '';
+  return <section className="v31-block" aria-label={languages ? djeliName : L('Besoin d’aide ?')}>
+    {!languages && <h2 className="v31-block-title"><span className="v31-block-icon"><LifeBuoy size={18} /></span>{L('Besoin d’aide ?')}</h2>}
     <div className="home-help">
-      <button type="button" className="home-help-item" onClick={onDjeli}><MessageCircle size={20} /><span><strong>{djeliName}</strong><small>{L('Réponses tout de suite, dans ta langue')}</small></span></button>
+      <button type="button" className="home-help-item" onClick={onDjeli} aria-label={`${djeliName} · ${L('Écris ou parle à ton assistant IA')}`}><MessageCircle size={20} /><span><strong>{languages ? L('Écris ou parle à ton assistant IA') : djeliName}</strong><small>{languages ? list : L('Réponses tout de suite, dans ta langue')}</small></span></button>
       <a className="home-help-item" href={COMPANY.whatsapp} target="_blank" rel="noopener noreferrer"><MessageCircle size={20} /><span><strong>WhatsApp</strong><small dir="ltr">{COMPANY.whatsappNumber}</small></span></a>
       <a className="home-help-item" href={COMPANY.phoneHref}><Phone size={20} /><span><strong>{L('Téléphone')}</strong><small dir="ltr">{COMPANY.phone}</small></span></a>
       <a className="home-help-item" href={`mailto:${COMPANY.email}`}><Mail size={20} /><span><strong>{L('E-mail')}</strong><small dir="ltr">{COMPANY.email}</small></span></a>
