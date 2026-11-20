@@ -16,6 +16,7 @@ async function drawTrackingQr(page: PDFPage, id: string, x: number, y: number, s
   for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (qr.modules.get(r, k)) page.drawRectangle({ x: x + k * c, y: y + size - (r + 1) * c, width: c, height: c, color: rgb(0, 0, 0) });
 }
 import { KORA_VERSION, koraTemplate, contractError } from './kora';
+import { KORA_NATIONAL_VERSION, koraNational } from './koraNational';
 import { plainDigits } from './money';
 import { sha256Hex as sha } from './hash';
 
@@ -357,8 +358,12 @@ export async function generateKoraContract(db: SupabaseClient<any>, business: Bu
   if (!t) throw new Error('kora: unknown template');
   const error = contractError(record.data, true);
   if (error) throw new Error(error);
-  return storeDraftPdf(db, business, { heading: t.id === 'CUSTOM' ? String(record.data['contractName']) : t.label, title: record.title, refs: `${t.legal.join(' ; ')}.`, version: `Modèle ${KORA_VERSION}`, category: 'Contrats', footer: 'Projet Sankofa One - validation juridique avant signature',
-    sections: t.clauses({ business: { name: business.name, legalForm: business.legalForm, city: business.city, activity: business.activity }, d: record.data }),
+  // Same model in every OHADA state, with that country's own statutes (koraNational.ts); never Ivorian law elsewhere.
+  const national = koraNational(t, business.country, t.clauses({ business: { name: business.name, legalForm: business.legalForm, city: business.city, activity: business.activity }, d: record.data }));
+  if (!national) throw new Error('kora: model not available in this country');
+  const ci = business.country === 'CI';
+  return storeDraftPdf(db, business, { heading: t.id === 'CUSTOM' ? String(record.data['contractName']) : t.label, title: record.title, refs: `${national.legal.join(' ; ')}.`, version: `Modèle ${ci ? KORA_VERSION : `${KORA_VERSION} · ${KORA_NATIONAL_VERSION}`}`, category: 'Contrats', footer: 'Projet Sankofa One - validation juridique avant signature',
+    sections: national.sections,
     signers: ['Pour ' + business.name, 'Pour ' + String(record.data['counterparty'] ?? 'le cocontractant')] });
 }
 

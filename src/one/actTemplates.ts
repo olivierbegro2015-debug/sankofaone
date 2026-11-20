@@ -4,7 +4,7 @@
 // Module pur, partagé par l'espace Relecture (lecture des variantes) et le serveur (contrôle avant de produire des actes).
 import { ACTS_BASIS, actsFor, type ActDoc } from './corporateActs';
 import { NATIONAL_LAW, autoActsCountry } from './nationalLaw';
-import { answersFor, CHANGE_LABEL, OPEN_TYPES, type ChangeAnswers, type ChangeType } from './corporateChange';
+import { answersFor, CHANGE_LABEL, openTypesFor, type ChangeAnswers, type ChangeType } from './corporateChange';
 import { sha256Hex } from './hash';
 import { checklistFor } from './actChecklist';
 
@@ -85,7 +85,7 @@ export async function templateFingerprint(country: string, type: ChangeType): Pr
 export type TemplateKey = { country: string; type: ChangeType; label: string };
 /** Modèles à valider pour une liste de pays (États OHADA seulement, types ouverts). */
 export function templatesFor(countries: readonly string[]): TemplateKey[] {
-  return countries.filter(c => autoActsCountry(c)).flatMap(country => OPEN_TYPES.map(type => ({ country, type, label: `${CHANGE_LABEL[type]} · ${NATIONAL_LAW[country]!.name}` })));
+  return countries.filter(c => autoActsCountry(c)).flatMap(country => openTypesFor(country).map(type => ({ country, type, label: `${CHANGE_LABEL[type]} · ${NATIONAL_LAW[country]!.name}` })));
 }
 export type ValidationRow = { country: string; changeType: string; fingerprint: string; decision: 'APPROVED' | 'CHANGES_REQUESTED'; reviewerName: string; comment: string; createdAt: string };
 /** État d'un modèle : seule la dernière décision sur l'empreinte actuelle compte. */

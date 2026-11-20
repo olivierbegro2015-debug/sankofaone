@@ -9,6 +9,7 @@
 import { PAYABLE } from './payments';
 import { isDate } from './amendments';
 import { countryLabel, findCountry } from './countrySearch';
+import { NATIONAL_LAW, autoActsCountry } from './nationalLaw';
 
 export const CHANGE_TYPES = ['SIEGE', 'GERANT', 'CAPITAL', 'CESSION', 'NOM', 'ACTIVITE', 'REDUCTION', 'DISSOLUTION', 'CLOTURE'] as const;
 export type ChangeType = typeof CHANGE_TYPES[number];
@@ -19,6 +20,17 @@ export const CHANGE_LABEL: Record<ChangeType, string> = {
 /** Types ouverts aujourd'hui (les autres suivent, un par un, dans l'ordre du plan). */
 export const OPEN_TYPES: readonly ChangeType[] = ['SIEGE', 'GERANT', 'CAPITAL', 'CESSION', 'NOM', 'ACTIVITE', 'REDUCTION', 'DISSOLUTION', 'CLOTURE'];
 export const SEAT_FORMS = ['SARL', 'SARLU'] as const;
+/** Changes whose questions and acts carry amounts in FCFA (AUSCGIE thresholds expressed in FCFA). */
+export const MONEY_TYPES: readonly ChangeType[] = ['CAPITAL', 'CESSION', 'REDUCTION', 'DISSOLUTION', 'CLOTURE'];
+/** Owner rule (20 nov. 2026): changes work in every OHADA state as in Côte d'Ivoire (AUSCGIE + national references).
+ * Outside the FCFA zone (Guinée, Comores, RD Congo) the amount-based changes stay with an expert until the national
+ * currency equivalents of the AUSCGIE thresholds are verified; non-OHADA states follow their own company law later. */
+export function openTypesFor(country: string): readonly ChangeType[] {
+  const k = country.toUpperCase();
+  if (!autoActsCountry(k)) return [];
+  return NATIONAL_LAW[k]?.currency === 'FCFA' ? OPEN_TYPES : OPEN_TYPES.filter(t => !MONEY_TYPES.includes(t));
+}
+export const changeCountryName = (country: string) => NATIONAL_LAW[country.toUpperCase()]?.name ?? country;
 /** Clé de la règle versionnée (Lot B) qui fixe l'organe, le quorum et la majorité ; aucun seuil n'est écrit ici. */
 export const RULE_KEY: Partial<Record<ChangeType, string>> = { SIEGE: 'ci.sarl.transfert_siege', GERANT: 'ci.sarl.changement_gerant', CAPITAL: 'ci.sarl.augmentation_capital', CESSION: 'ci.sarl.cession_parts', NOM: 'ci.sarl.changement_denomination', ACTIVITE: 'ci.sarl.changement_objet', REDUCTION: 'ci.sarl.reduction_capital', DISSOLUTION: 'ci.sarl.dissolution_anticipee', CLOTURE: 'ci.sarl.cloture_liquidation' };
 
@@ -46,7 +58,8 @@ export type Diagnostic = { ok: true } | { ok: false; reason: string };
 export function diagnose(type: string, business: { country: string; legalForm: string }, answers: { sameCountry?: unknown }): Diagnostic {
   if (!CHANGE_TYPES.includes(type as ChangeType)) return { ok: false, reason: 'Type de modification inconnu.' };
   if (!OPEN_TYPES.includes(type as ChangeType)) return { ok: false, reason: 'Cette modification arrive bientôt. En attendant, prends rendez-vous avec un expert.' };
-  if (business.country !== 'CI') return { ok: false, reason: 'Pour l’instant, seule la Côte d’Ivoire est ouverte. Prends rendez-vous avec un expert de ton pays.' };
+  if (!autoActsCountry(business.country)) return { ok: false, reason: 'Dans ton pays, les modifications suivent la loi nationale des sociétés : pour l’instant, prends rendez-vous avec un expert de ton pays.' };
+  if (!openTypesFor(business.country).includes(type as ChangeType)) return { ok: false, reason: 'Dans ton pays, cette modification touche des montants à convertir dans la monnaie nationale : prends rendez-vous avec un expert.' };
   if (!(SEAT_FORMS as readonly string[]).includes(business.legalForm)) return { ok: false, reason: 'Pour l’instant, seules les SARL et SARLU sont ouvertes. Prends rendez-vous avec un expert.' };
   if (type === 'SIEGE' && answers.sameCountry !== true) return { ok: false, reason: 'Un siège qui part dans un autre pays demande un expert : ce n’est pas un simple changement d’adresse.' };
   return { ok: true };
@@ -58,9 +71,9 @@ const clean = (v: unknown, max: number) => String(v ?? '').replace(/\s+/g, ' ').
 
 /** Questions utiles du transfert de siège : erreur lisible, ou réponses nettoyées. */
 export function seatAnswers(input: Record<string, unknown>, today: string): { error: string } | { value: SeatAnswers } {
-  if (input['sameCountry'] !== true) return { error: 'Le nouveau siège doit rester en Côte d’Ivoire.' };
+  if (input['sameCountry'] !== true) return { error: 'Le nouveau siège doit rester dans le même pays.' };
   const rccm = clean(input['rccm'], 40).toUpperCase();
-  if (!/^[A-Z0-9][A-Z0-9 ./-]{5,39}$/.test(rccm)) return { error: 'Numéro RCCM : écris-le comme sur ton extrait (exemple CI-ABJ-2024-B-12345).' };
+  if (!/^[A-Z0-9][A-Z0-9 ./-]{5,39}$/.test(rccm)) return { error: 'Numéro RCCM : écris-le comme sur ton extrait (exemple CI-ABJ-2024-B-12345 en Côte d’Ivoire).' };
   const currentAddress = clean(input['currentAddress'], 300), newAddress = clean(input['newAddress'], 300), newCity = clean(input['newCity'], 80);
   if (currentAddress.length < 5 || currentAddress.length > 300) return { error: 'Adresse actuelle : écris le quartier, la rue ou le lot.' };
   if (newAddress.length < 5 || newAddress.length > 300) return { error: 'Nouvelle adresse : écris le quartier, la rue ou le lot.' };
@@ -151,7 +164,7 @@ export const managerName = (m: Pick<NewManager, 'firstName' | 'lastName'>) => `$
 /** Questions utiles du changement de gérant : erreur lisible, ou réponses nettoyées. */
 export function managerAnswers(input: Record<string, unknown>, today: string): { error: string } | { value: ManagerAnswers } {
   const rccm = clean(input['rccm'], 40).toUpperCase();
-  if (!/^[A-Z0-9][A-Z0-9 ./-]{5,39}$/.test(rccm)) return { error: 'Numéro RCCM : écris-le comme sur ton extrait (exemple CI-ABJ-2024-B-12345).' };
+  if (!/^[A-Z0-9][A-Z0-9 ./-]{5,39}$/.test(rccm)) return { error: 'Numéro RCCM : écris-le comme sur ton extrait (exemple CI-ABJ-2024-B-12345 en Côte d’Ivoire).' };
   const mode = String(input['mode'] ?? '');
   if (!(mode in MANAGER_MODES)) return { error: 'Dis-nous si tu remplaces le gérant ou si tu ajoutes un co-gérant.' };
   let outgoingName: string | null = null, departure: Departure | null = null;
@@ -252,7 +265,7 @@ export function capitalAnswers(input: Record<string, unknown>, today: string): {
   const mode = String(input['mode'] ?? '');
   if (!(mode in CAPITAL_MODES)) return { error: 'Dis-nous ce qui est apporté pour augmenter le capital.', step: 0 };
   const rccm = clean(input['rccm'], 40).toUpperCase();
-  if (!/^[A-Z0-9][A-Z0-9 ./-]{5,39}$/.test(rccm)) return { error: 'Numéro RCCM : écris-le comme sur ton extrait (exemple CI-ABJ-2024-B-12345).', step: 1 };
+  if (!/^[A-Z0-9][A-Z0-9 ./-]{5,39}$/.test(rccm)) return { error: 'Numéro RCCM : écris-le comme sur ton extrait (exemple CI-ABJ-2024-B-12345 en Côte d’Ivoire).', step: 1 };
   const currentCapital = int(input['currentCapital']), currentParts = int(input['currentParts']);
   if (!Number.isSafeInteger(currentCapital) || currentCapital < MIN_NOMINAL || currentCapital > 1e12) return { error: 'Capital actuel : écris le montant en FCFA, comme dans tes statuts.', step: 1 };
   if (!Number.isSafeInteger(currentParts) || currentParts < 1 || currentParts > 1e8) return { error: 'Nombre de parts actuel : écris le nombre écrit dans tes statuts.', step: 1 };
@@ -348,7 +361,7 @@ export function cessionAnswers(input: Record<string, unknown>, today: string): {
   const buyerKind = String(input['buyerKind'] ?? '');
   if (!(buyerKind in BUYER_KIND)) return { error: 'Dis-nous à qui les parts sont vendues.', step: 0 };
   const rccm = clean(input['rccm'], 40).toUpperCase();
-  if (!/^[A-Z0-9][A-Z0-9 ./-]{5,39}$/.test(rccm)) return { error: 'Numéro RCCM : écris-le comme sur ton extrait (exemple CI-ABJ-2024-B-12345).', step: 1 };
+  if (!/^[A-Z0-9][A-Z0-9 ./-]{5,39}$/.test(rccm)) return { error: 'Numéro RCCM : écris-le comme sur ton extrait (exemple CI-ABJ-2024-B-12345 en Côte d’Ivoire).', step: 1 };
   const totalParts = int(input['totalParts']), nominal = int(input['nominal']);
   if (!Number.isSafeInteger(totalParts) || totalParts < 1 || totalParts > 1e8) return { error: 'Nombre total de parts : écris le nombre écrit dans tes statuts.', step: 1 };
   if (!Number.isSafeInteger(nominal) || nominal < MIN_NOMINAL || nominal > 1e10) return { error: `Valeur d’une part : au moins ${fcfa(MIN_NOMINAL)} (AUSCGIE art. 311).`, step: 1 };
@@ -405,7 +418,7 @@ export const sameName = (x: string, y: string) => { const n = (v: string) => v.n
 
 export function nameAnswers(input: Record<string, unknown>, today: string): { error: string; step: number } | { value: NameAnswers } {
   const rccm = clean(input['rccm'], 40).toUpperCase();
-  if (!/^[A-Z0-9][A-Z0-9 ./-]{5,39}$/.test(rccm)) return { error: 'Numéro RCCM : écris-le comme sur ton extrait (exemple CI-ABJ-2024-B-12345).', step: 1 };
+  if (!/^[A-Z0-9][A-Z0-9 ./-]{5,39}$/.test(rccm)) return { error: 'Numéro RCCM : écris-le comme sur ton extrait (exemple CI-ABJ-2024-B-12345 en Côte d’Ivoire).', step: 1 };
   const currentName = clean(input['currentName'], 120);
   if (currentName.length < 2 || currentName.length > 120) return { error: 'Nom actuel : écris-le comme sur ton extrait RCCM.', step: 1 };
   const newName = clean(input['newName'], 120);
@@ -449,7 +462,7 @@ export function activityAnswers(input: Record<string, unknown>, today: string): 
   const mode = String(input['mode'] ?? '');
   if (!(mode in ACTIVITY_MODES)) return { error: 'Dis-nous si tu remplaces l’activité ou si tu en ajoutes une.', step: 0 };
   const rccm = clean(input['rccm'], 40).toUpperCase();
-  if (!/^[A-Z0-9][A-Z0-9 ./-]{5,39}$/.test(rccm)) return { error: 'Numéro RCCM : écris-le comme sur ton extrait (exemple CI-ABJ-2024-B-12345).', step: 1 };
+  if (!/^[A-Z0-9][A-Z0-9 ./-]{5,39}$/.test(rccm)) return { error: 'Numéro RCCM : écris-le comme sur ton extrait (exemple CI-ABJ-2024-B-12345 en Côte d’Ivoire).', step: 1 };
   const currentActivity = clean(input['currentActivity'], 600);
   if (currentActivity.length < 3 || currentActivity.length > 600) return { error: 'Activité actuelle : écris-la comme dans tes statuts.', step: 1 };
   const newActivity = clean(input['newActivity'], 600);
@@ -505,7 +518,7 @@ export function reductionAnswers(input: Record<string, unknown>, today: string):
   const cause = String(input['cause'] ?? '');
   if (!(cause in REDUCTION_CAUSES)) return { error: 'Dis-nous pourquoi tu réduis le capital.', step: 0 };
   const rccm = clean(input['rccm'], 40).toUpperCase();
-  if (!/^[A-Z0-9][A-Z0-9 ./-]{5,39}$/.test(rccm)) return { error: 'Numéro RCCM : écris-le comme sur ton extrait (exemple CI-ABJ-2024-B-12345).', step: 1 };
+  if (!/^[A-Z0-9][A-Z0-9 ./-]{5,39}$/.test(rccm)) return { error: 'Numéro RCCM : écris-le comme sur ton extrait (exemple CI-ABJ-2024-B-12345 en Côte d’Ivoire).', step: 1 };
   const currentCapital = int(input['currentCapital']), currentParts = int(input['currentParts']);
   if (!Number.isSafeInteger(currentCapital) || currentCapital < MIN_NOMINAL || currentCapital > 1e12) return { error: 'Capital actuel : écris le montant en FCFA, comme dans tes statuts.', step: 1 };
   if (!Number.isSafeInteger(currentParts) || currentParts < 1 || currentParts > 1e8) return { error: 'Nombre de parts actuel : écris le nombre écrit dans tes statuts.', step: 1 };
@@ -581,7 +594,7 @@ export function dissolutionAnswers(input: Record<string, unknown>, today: string
     soleOwner = k as SoleOwnerKind;
   }
   const rccm = clean(input['rccm'], 40).toUpperCase();
-  if (!/^[A-Z0-9][A-Z0-9 ./-]{5,39}$/.test(rccm)) return { error: 'Numéro RCCM : écris-le comme sur ton extrait (exemple CI-ABJ-2024-B-12345).', step: 1 };
+  if (!/^[A-Z0-9][A-Z0-9 ./-]{5,39}$/.test(rccm)) return { error: 'Numéro RCCM : écris-le comme sur ton extrait (exemple CI-ABJ-2024-B-12345 en Côte d’Ivoire).', step: 1 };
   let ownerName: string | null = null, liquidator: Liquidator | null = null, correspondence: string | null = null;
   const last = soleOwner === 'COMPANY' ? 2 : 3;
   if (soleOwner === 'COMPANY') {
@@ -658,7 +671,7 @@ export function closingAnswers(input: Record<string, unknown>, today: string): {
   const dissolution: DissolutionFacts = { date: String(f['date']), transfer: f['transfer'] as boolean, liquidatorName: f['liquidatorName'] ? String(f['liquidatorName']) : null, ownerName: f['ownerName'] ? String(f['ownerName']) : null, rccm: String(f['rccm'] ?? '') };
   if (dissolution.transfer ? !dissolution.ownerName : !dissolution.liquidatorName) return { error: 'Commence par « Fermer l’entreprise » : la fin de la fermeture vient après.', step: 0 };
   const rccm = clean(input['rccm'], 40).toUpperCase();
-  if (!/^[A-Z0-9][A-Z0-9 ./-]{5,39}$/.test(rccm)) return { error: 'Numéro RCCM : écris-le comme sur ton extrait (exemple CI-ABJ-2024-B-12345).', step: 1 };
+  if (!/^[A-Z0-9][A-Z0-9 ./-]{5,39}$/.test(rccm)) return { error: 'Numéro RCCM : écris-le comme sur ton extrait (exemple CI-ABJ-2024-B-12345 en Côte d’Ivoire).', step: 1 };
   const closingDate = String(input['closingDate'] ?? '');
   if (dissolution.transfer) {
     const oppositions = String(input['oppositions'] ?? '');

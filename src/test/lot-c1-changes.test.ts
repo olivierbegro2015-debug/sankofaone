@@ -31,7 +31,7 @@ describe('Diagnostic du transfert de siège', () => {
     expect(diagnose('SIEGE', ci, { sameCountry: true }).ok).toBe(true);
     expect(diagnose('SIEGE', { country: 'CI', legalForm: 'SARLU' }, { sameCountry: true }).ok).toBe(true);
   });
-  it('autre pays : refusé (pas de droit ivoirien transposé)', () => { expect(diagnose('SIEGE', { country: 'SN', legalForm: 'SARL' }, { sameCountry: true }).ok).toBe(false); });
+  it('autre pays : refusé (pas de droit ivoirien transposé)', () => { expect(diagnose('SIEGE', { country: 'NG', legalForm: 'SARL' }, { sameCountry: true }).ok).toBe(false); });
   it('SA : refusé pour l’instant', () => { expect(diagnose('SIEGE', { country: 'CI', legalForm: 'SA' }, { sameCountry: true }).ok).toBe(false); });
   it('siège qui part à l’étranger : expert', () => { expect(diagnose('SIEGE', ci, { sameCountry: false }).ok).toBe(false); });
   it('un type inconnu est refusé', () => { expect(diagnose('FUSION', ci, { sameCountry: true }).ok).toBe(false); });
@@ -77,7 +77,7 @@ describe('Changement de gérant', () => {
     expect(diagnose('GERANT', { country: 'CI', legalForm: 'SARLU' }, {}).ok).toBe(true);
   });
   it('autre pays ou SA : refusé (renvoi vers un expert)', () => {
-    expect(diagnose('GERANT', { country: 'SN', legalForm: 'SARL' }, {}).ok).toBe(false);
+    expect(diagnose('GERANT', { country: 'NG', legalForm: 'SARL' }, {}).ok).toBe(false);
     expect(diagnose('GERANT', { country: 'CI', legalForm: 'SA' }, {}).ok).toBe(false);
   });
   it('même devis : 20 000 FCFA d’honoraires + frais du tribunal à part', () => {

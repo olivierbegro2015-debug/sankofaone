@@ -1,0 +1,286 @@
+{
+  "SN": {
+    "dataProtection": {
+      "title": "Loi n° 2008-12 du 25 janvier 2008 portant sur la Protection des données à caractère personnel",
+      "url": "https://cdp.sn/legislation/textes-legislatifs"
+    },
+    "eTransactions": {
+      "title": "Loi n° 2008-08 du 25 janvier 2008 sur les transactions électroniques",
+      "url": "https://www.vie-publique.sn/documents/7877/loi-n-2008-08-du-25-janvier-2008-sur-les-transactions-electroniques"
+    },
+    "labourCode": {
+      "title": "Loi n° 97-17 du 1er décembre 1997 portant Code du Travail",
+      "url": "https://www.dri.gouv.sn/loi-n%C2%B0-199717-du-01-d%C3%A9cembre-1997"
+    },
+    "weeklyHours": null,
+    "notes": "weeklyHours: null — la référence usuelle à l’article L.135 n’a pas pu être contrôlée dans un texte intégral officiel accessible pendant cette recherche. Une source non officielle annonce un remplacement en 2026, non confirmé au Journal officiel; l’actualité du Code de 1997 reste donc à confirmer. Ne pas interpréter cette fiche comme une certification exhaustive de vigueur. Recherche sur sources accessibles; null signifie non vérifié, non nécessairement inexistant. Les références anciennes ne constituent pas une garantie d’absence d’amendements ou d’abrogation ultérieurs."
+  },
+  "ML": {
+    "dataProtection": {
+      "title": "Loi n° 2013-015 du 21 mai 2013 portant protection des données à caractère personnel",
+      "url": "https://primature.ml/apdp-autorite-de-protection-des-donnees-a-caractere-personnel/"
+    },
+    "eTransactions": {
+      "title": "Loi n° 2016-012 du 6 mai 2016 relative aux Transactions, Echanges et Services électroniques",
+      "url": "https://sgg-mali.ml/JO/2016/mali-jo-2016-22.pdf"
+    },
+    "labourCode": {
+      "title": "Loi n° 92-020 du 23 septembre 1992 portant Code du travail en République du Mali",
+      "url": "https://natlex.ilo.org/dyn/natlex2/natlex2/files/download/32274/MLI-32274.pdf"
+    },
+    "weeklyHours": null,
+    "notes": "Code modifié notamment par la loi n°2022-005 du 20 mai 2022 (article L.35): https://faolex.fao.org/docs/pdf/mli220556.pdf . Le document consolidé NATLEX présente une divergence: son en-tête indique 18 août 1992, mais les lois modificatives officielles désignent le texte comme loi n°92-020 du 23 septembre 1992; cette dernière référence est retenue. weeklyHours: null — article et durée non contrôlés dans le texte intégral accessible. Amendements ultérieurs à la loi sur les données non exhaustivement contrôlés. Recherche sur sources accessibles; null signifie non vérifié, non nécessairement inexistant. Les références anciennes ne constituent pas une garantie d’absence d’amendements ou d’abrogation ultérieurs."
+  },
+  "BF": {
+    "dataProtection": {
+      "title": "Loi n° 001-2021/AN du 30 mars 2021 portant protection des personnes à l’égard du traitement des données à caractère personnel",
+      "url": "https://cil.bf/wp-content/uploads/2026/09/loi-n%C2%B0001.pdf"
+    },
+    "eTransactions": {
+      "title": "Loi n° 045-2009/AN du 10 novembre 2009 portant réglementation des services et des transactions électroniques au Burkina Faso",
+      "url": "https://www.arcep.bf/download/loi-10-11-2009-n045-2009/"
+    },
+    "labourCode": {
+      "title": "Loi n° 028-2008/AN du 13 mai 2008 portant Code du travail au Burkina Faso",
+      "url": "https://faolex.fao.org/docs/pdf/bkf223809.pdf"
+    },
+    "weeklyHours": {
+      "hours": 40,
+      "article": "art. 137",
+      "url": "https://faolex.fao.org/docs/pdf/bkf223809.pdf"
+    },
+    "notes": "Durée générale; agriculture: 2 400 heures par an selon le même article. Texte de 2021 sur les données retenu, et non l’ancien texte de 2004. Absence de remplacement plus récent non certifiée exhaustivement. Recherche sur sources accessibles; null signifie non vérifié, non nécessairement inexistant. Les références anciennes ne constituent pas une garantie d’absence d’amendements ou d’abrogation ultérieurs."
+  },
+  "NE": {
+    "dataProtection": {
+      "title": "Loi n° 2022-59 du 16 décembre 2022 relative à la protection des données à caractère personnel",
+      "url": "https://www.hapdp.ne/uploads/files/Loi-2022-59-consolidee.pdf"
+    },
+    "eTransactions": {
+      "title": "Loi n° 2019-03 du 30 avril 2019 portant sur les transactions électroniques au Niger",
+      "url": "https://mcnti.gouv.ne/ova_doc/loi-2019-03-du-30-avril-2019-portant-sur-les-transactions-electroniques-au-niger/"
+    },
+    "labourCode": {
+      "title": "Loi n° 2012-45 du 25 septembre 2012 portant Code du travail de la République du Niger",
+      "url": "https://mfpte.gouv.ne/wp-content/uploads/2025/09/Niger-Code-2012-du-travail.pdf"
+    },
+    "weeklyHours": {
+      "hours": 40,
+      "article": "art. 99",
+      "url": "https://mfpte.gouv.ne/wp-content/uploads/2025/09/Niger-Code-2012-du-travail.pdf"
+    },
+    "notes": "Données: version consolidée HAPDP intégrant la loi n°2023-31 du 4 juillet 2023 et les ordonnances n°2024-16 du 26 avril 2024 et n°2024-29 du 24 juin 2024. Consolidation informative, ne remplaçant pas le JO. Travail: agriculture 2 400 heures par an (art.100). Recherche sur sources accessibles; null signifie non vérifié, non nécessairement inexistant. Les références anciennes ne constituent pas une garantie d’absence d’amendements ou d’abrogation ultérieurs."
+  },
+  "TG": {
+    "dataProtection": {
+      "title": "Loi n° 2019-014 du 29 octobre 2019 relative à la protection des données à caractère personnel",
+      "url": "https://ipdcp.tg/ipdcp/cadre-juridique/"
+    },
+    "eTransactions": {
+      "title": "Loi n° 2017-007 du 22 juin 2017 relative aux transactions électroniques",
+      "url": "https://www.jo.gouv.tg/sites/default/files/JO/JOS_07_07_2017-62E%20ANNEE%20N%C2%B021%20QUARTO.pdf"
+    },
+    "labourCode": {
+      "title": "Loi n° 2021-012 du 18 juin 2021 portant code du travail",
+      "url": "https://www.jo.gouv.tg/sites/default/files/JO/JOS_18_06_2021%20-66E%20ANNEE%20N%C2%B0%2026%20TER.pdf"
+    },
+    "weeklyHours": null,
+    "notes": "Code de 2021, non celui de 2006. weeklyHours: null — indication 40 h/art.180 repérée dans des commentaires mais non vérifiée dans le texte intégral officiel récupérable. Amendements du Code non exhaustivement vérifiés. Recherche sur sources accessibles; null signifie non vérifié, non nécessairement inexistant. Les références anciennes ne constituent pas une garantie d’absence d’amendements ou d’abrogation ultérieurs."
+  },
+  "BJ": {
+    "dataProtection": {
+      "title": "Loi n° 2017-20 du 20 avril 2018 portant code du numérique en République du Bénin",
+      "url": "https://apiprod.apdp.bj/storage/f62c427c3ce1321017334e116d297abe/CODE-DU-NUMERIQUE.pdf"
+    },
+    "eTransactions": {
+      "title": "Loi n° 2017-20 du 20 avril 2018 portant code du numérique en République du Bénin",
+      "url": "https://apiprod.apdp.bj/storage/f62c427c3ce1321017334e116d297abe/CODE-DU-NUMERIQUE.pdf"
+    },
+    "labourCode": {
+      "title": "Loi n° 98-004 du 27 janvier 1998 portant Code du Travail en République du Bénin",
+      "url": "https://sgg.gouv.bj/doc/loi-98-004/download"
+    },
+    "weeklyHours": {
+      "hours": 40,
+      "article": "art. 142",
+      "url": "https://sgg.gouv.bj/doc/loi-98-004/download"
+    },
+    "notes": "Le Code du numérique couvre les deux matières; données au livre V. Modifié par la loi n°2020-35 du 6 janvier 2021: https://innovation.gouv.bj/textes-juridiques/loi-2020-35-modification-code-du-numerique.pdf . Travail: durée non agricole; agriculture 2 400 h/an (art.143). Textes complémentaires du droit du travail non consolidés ici. Recherche sur sources accessibles; null signifie non vérifié, non nécessairement inexistant. Les références anciennes ne constituent pas une garantie d’absence d’amendements ou d’abrogation ultérieurs."
+  },
+  "GW": {
+    "dataProtection": null,
+    "eTransactions": null,
+    "labourCode": {
+      "title": "Lei n.º 7/2022, de 19 de julho, Código do Trabalho",
+      "url": "https://embaixadaguinebissau-gb.com/wp-content/uploads/2023/02/CODIGO-DE-TRABALHO-LEI-No-7-2022.pdf"
+    },
+    "weeklyHours": {
+      "hours": 45,
+      "article": "art. 89.º, n.º 1",
+      "url": "https://embaixadaguinebissau-gb.com/wp-content/uploads/2023/02/CODIGO-DE-TRABALHO-LEI-No-7-2022.pdf"
+    },
+    "notes": "Code et publication du 19 juillet 2022 vérifiés dans le Boletim Oficial n°29; texte lisible du même fac-similé: https://mo.zos.esurfingcloud.com/infonet/pdf/14/15/eq1rd6trry055a6spv0r.pdf . 8 h/jour, jusqu’à 45 h/semaine. dataProtection et eTransactions: null — aucun texte national promulgué vérifié; ne signifie pas preuve définitive d’absence. Projet de loi sur les transactions encore présenté en consultation par ARN: https://arn.gw/consulta-publica/ . Recherche sur sources accessibles; null signifie non vérifié, non nécessairement inexistant. Les références anciennes ne constituent pas une garantie d’absence d’amendements ou d’abrogation ultérieurs."
+  },
+  "CM": {
+    "dataProtection": {
+      "title": "Loi n° 2024/017 du 23 décembre 2024 relative à la protection des données à caractère personnel au Cameroun",
+      "url": "https://www.prc.cm/fr/actualites/actes/lois/7588"
+    },
+    "eTransactions": {
+      "title": "Loi n° 2010/021 du 21 décembre 2010 régissant le commerce électronique au Cameroun",
+      "url": "https://www.mincommerce.gov.cm/sites/default/files/documents/loi-n-2010-021-du-21-decembre-2010-regissant-le-commerce-electronique-au-cameroun.pdf"
+    },
+    "labourCode": {
+      "title": "Loi n° 92/007 du 14 août 1992 portant Code du travail",
+      "url": "https://minfi.gov.cm/loi-n-092-007-regissant-les-rapports-de-travail-entre-les-travailleurs-et-les-employeurs/"
+    },
+    "weeklyHours": null,
+    "notes": "weeklyHours: null — texte de l’art.80 donnant 40 h hors agriculture repéré dans une transcription secondaire, mais non contrôlé dans le document ministériel intégral. Loi de 2024 sur les données vérifiée; délai transitoire et textes d’application non analysés. Recherche sur sources accessibles; null signifie non vérifié, non nécessairement inexistant. Les références anciennes ne constituent pas une garantie d’absence d’amendements ou d’abrogation ultérieurs."
+  },
+  "GA": {
+    "dataProtection": {
+      "title": "Loi n° 025/2023 du 9 juillet 2023 portant modification de la loi n°001/2011 du 25 septembre 2011 relative à la protection des données à caractère personnel",
+      "url": "https://www.journal-officiel.ga/20085-025-2023-/"
+    },
+    "eTransactions": {
+      "title": "Loi n° 025/2021 du 28 décembre 2021 portant réglementation des transactions électroniques en République Gabonaise",
+      "url": "https://journal-officiel.ga/18190-025-2021-/"
+    },
+    "labourCode": {
+      "title": "Loi n° 022/2021 du 19 novembre 2021 portant Code du Travail en République Gabonaise",
+      "url": "https://journal-officiel.ga/18784-022-2021/"
+    },
+    "weeklyHours": {
+      "hours": 40,
+      "article": "art. 195",
+      "url": "https://journal-officiel.ga/18784-022-2021/"
+    },
+    "notes": "Code: version rectifiée du JO n°163 bis du 18 mai 2022, remplaçant la version matériellement erronée du JO n°139. Données: date du 9 juillet 2023 telle qu’affichée au JO en ligne; certaines copies secondaires donnent le 12 juillet, divergence non résolue sur fac-similé. Le texte de 2023 modifie/réécrit celui de 2011. Recherche sur sources accessibles; null signifie non vérifié, non nécessairement inexistant. Les références anciennes ne constituent pas une garantie d’absence d’amendements ou d’abrogation ultérieurs."
+  },
+  "CG": {
+    "dataProtection": {
+      "title": "Loi n° 29-2019 du 10 octobre 2019 portant protection des données à caractère personnel",
+      "url": "https://sgg.cg/JO/2019/congo-jo-2019-45.pdf"
+    },
+    "eTransactions": {
+      "title": "Loi n° 37-2019 du 12 décembre 2019 relative aux transactions électroniques",
+      "url": "https://www.sgg.cg/textes-officiels/lois/2019/congo-loi-2019-37.pdf"
+    },
+    "labourCode": {
+      "title": "Loi n° 45-75 du 15 mars 1975 instituant un Code du travail de la République Populaire du Congo",
+      "url": "https://www.cesbc.org/congo/Lois/Loi%2045-75%20du%20mars%201975.pdf"
+    },
+    "weeklyHours": {
+      "hours": 40,
+      "article": "art. 105",
+      "url": "https://www.cesbc.org/congo/Lois/Loi%2045-75%20du%20mars%201975.pdf"
+    },
+    "notes": "Durée non agricole; agriculture 2 400 h/an. Loi de 1975 modifiée en 1988 et 1996; confirmation ministérielle de son utilisation: https://fonction-publique.gouv.cg/sites/default/files/2021-07/Les_obligations_sociales_des_entreprises.pdf . Texte cité disponible en reproduction juridique, non consolidation officielle exhaustive. Recherche sur sources accessibles; null signifie non vérifié, non nécessairement inexistant. Les références anciennes ne constituent pas une garantie d’absence d’amendements ou d’abrogation ultérieurs."
+  },
+  "CF": {
+    "dataProtection": {
+      "title": "Loi n° 24.001 du 25 janvier 2024 portant protection des données à caractère personnel",
+      "url": "https://www.arcep.cf/page.php?slug=lois-ordonnances"
+    },
+    "eTransactions": {
+      "title": "Loi n° 22.002 du 11 janvier 2022 régissant les transactions électroniques en République Centrafricaine",
+      "url": "https://acdd.gouv.cf/documents/loi-22-002-transactions-electroniques.pdf"
+    },
+    "labourCode": {
+      "title": "Loi n° 09.004 du 29 janvier 2009 portant Code du travail de la République Centrafricaine",
+      "url": "https://www.droit-afrique.com/upload/doc/rca/RCA-Code-2009-du-travail.pdf"
+    },
+    "weeklyHours": null,
+    "notes": "Date et référence des lois numériques confirmées par ARCEP. weeklyHours: null — art.248/40 h repéré dans des commentaires mais non contrôlé dans un texte intégral récupérable; ne pas utiliser comme donnée vérifiée. Recherche sur sources accessibles; null signifie non vérifié, non nécessairement inexistant. Les références anciennes ne constituent pas une garantie d’absence d’amendements ou d’abrogation ultérieurs."
+  },
+  "TD": {
+    "dataProtection": {
+      "title": "Loi n° 007/PR/2015 du 10 février 2015 portant protection des données à caractère personnel",
+      "url": "https://ansice.td/publications"
+    },
+    "eTransactions": {
+      "title": "Loi n° 008/PR/2015 portant sur les transactions électroniques",
+      "url": "https://www.arcep.td/lois.html"
+    },
+    "labourCode": {
+      "title": "Loi n° 038/PR/96 du 11 décembre 1996 portant Code du Travail",
+      "url": "https://natlex.ilo.org/dyn/natlex2/natlex2/files/download/47297/TCD-47297.pdf"
+    },
+    "weeklyHours": null,
+    "notes": "eTransactions: date exacte null — numéro et titre confirmés par le régulateur, mais date non vérifiée dans le texte signé; ne pas déduire sa date de celles des lois voisines. weeklyHours: null — référence 39 h/art.194 repérée mais non vérifiée dans le texte intégral récupérable. La date du texte sur les données est aussi confirmée par https://ansice.td/mission . Recherche sur sources accessibles; null signifie non vérifié, non nécessairement inexistant. Les références anciennes ne constituent pas une garantie d’absence d’amendements ou d’abrogation ultérieurs."
+  },
+  "GQ": {
+    "dataProtection": {
+      "title": "Ley Núm. 1/2016, de fecha 22 de julio, de Protección de Datos Personales",
+      "url": "https://ortelge.com/legislacion/leyes/"
+    },
+    "eTransactions": {
+      "title": "Ley Núm. 2/2017, de fecha 10 de enero, de Firma y Documentos Electrónicos",
+      "url": "https://ortelge.com/wp-content/uploads/2021/10/LEY-DE-FIRMAS-Y-DOCUMENTOS-ELECTRONICAS.pdf"
+    },
+    "labourCode": {
+      "title": "Ley Núm. 10/2012, de fecha 24 de diciembre, sobre la Reforma del Ordenamiento General de Trabajo",
+      "url": "https://faolex.fao.org/docs/pdf/eqg199363.pdf"
+    },
+    "weeklyHours": {
+      "hours": 48,
+      "article": "art. 55, apartado 1",
+      "url": "https://faolex.fao.org/docs/pdf/eqg199363.pdf"
+    },
+    "notes": "Attention: le titre de catalogue FAOLEX mentionne parfois la loi 2/1990, mais le document contient bien la loi 10/2012. 48 h = travail diurne; nuit 36 h/semaine, mixte 42 h/semaine. Régime offshore particulier mentionné au même article. Lois numériques confirmées dans le répertoire officiel ORTEL. Recherche sur sources accessibles; null signifie non vérifié, non nécessairement inexistant. Les références anciennes ne constituent pas une garantie d’absence d’amendements ou d’abrogation ultérieurs."
+  },
+  "GN": {
+    "dataProtection": {
+      "title": "Loi L/2016/037/AN du 26 juillet 2016 relative à la cybersécurité et à la protection des données à caractère personnel",
+      "url": "https://anssi.gov.gn/nproject/loi-l037-2016-relative-a-la-cybersecurite-et-la-protection-des-donnees-a-caractere-personnel/"
+    },
+    "eTransactions": {
+      "title": "Loi L/2016/035/AN du 26 juillet 2016 relative aux transactions électroniques en République de Guinée",
+      "url": "https://anssi.gov.gn/nproject/loi-l035-2016-relative-aux-transactions-electroniques/"
+    },
+    "labourCode": {
+      "title": "Loi n° L/2014/072/CNT du 10 janvier 2014 portant Code du travail de la République de Guinée",
+      "url": "https://coursupreme.org.gn/wp-content/uploads/2024/06/22-Code-du-travail-du-10-janvier-2014.pdf"
+    },
+    "weeklyHours": {
+      "hours": 40,
+      "article": "art. 221.1",
+      "url": "https://coursupreme.org.gn/wp-content/uploads/2024/06/22-Code-du-travail-du-10-janvier-2014.pdf"
+    },
+    "notes": "Travail: durée habituelle, sous réserve des mécanismes des articles suivants. Numéros et titres numériques confirmés par ANSSI; dates du 26 juillet 2016 corroborées par les transcriptions juridiques https://guineelex.com/lois/loi-l-2016-037-an et https://guineelex.com/lois/loi-l-2016-035-an ; PDF ANSSI scannés, dates non relues visuellement. Exhaustivité des modifications non certifiée. Recherche sur sources accessibles; null signifie non vérifié, non nécessairement inexistant. Les références anciennes ne constituent pas une garantie d’absence d’amendements ou d’abrogation ultérieurs."
+  },
+  "KM": {
+    "dataProtection": null,
+    "eTransactions": null,
+    "labourCode": {
+      "title": "Loi n° 12-12/AU du 28 juin 2012 abrogeant, modifiant et complétant certaines dispositions de la loi n°84-108/PR portant Code du Travail",
+      "url": "https://justice.gouv.km/texte/code-du-travail/"
+    },
+    "weeklyHours": {
+      "hours": 40,
+      "article": "art. 121",
+      "url": "https://justice.gouv.km/texte/code-du-travail/"
+    },
+    "notes": "La page ministérielle présente la loi 12-12/AU comme promulguée par le décret n°12-167/PR du 28 juin 2012: date exacte d’adoption distincte non établie. Agriculture: 2 340 h/an, soit 45 h/semaine (art.121). dataProtection: null — texte ministériel adopté le 26 juin 2014 avec numéro laissé en blanc «14-____/AU»; numéro officiel définitif et promulgation/vigueur non établis: https://justice.gouv.km/wp-content/uploads/2025/03/loi-du-26-juin-2014-portant-protection-des-donnees-a-caractere-personnel.pdf . Ne pas reprendre sans preuve «14-029» ni une promulgation de 2021. eTransactions: null — aucune loi générale de transactions/signature électroniques vérifiée; une loi de services de paiement n’est pas assimilée ici à une telle loi. Recherche sur sources accessibles; null signifie non vérifié, non nécessairement inexistant. Les références anciennes ne constituent pas une garantie d’absence d’amendements ou d’abrogation ultérieurs."
+  },
+  "CD": {
+    "dataProtection": {
+      "title": "Ordonnance-loi n° 23/010 du 13 mars 2023 portant Code du numérique",
+      "url": "https://journalofficiel.cd/textes-phares/codes-en-vigueur"
+    },
+    "eTransactions": {
+      "title": "Ordonnance-loi n° 23/010 du 13 mars 2023 portant Code du numérique",
+      "url": "https://journalofficiel.cd/textes-phares/codes-en-vigueur"
+    },
+    "labourCode": {
+      "title": "Loi n° 015/2002 du 16 octobre 2002 portant Code du travail",
+      "url": "https://www.leganet.cd/Legislation/DroitSocial/Code%20du%20travail.%20loi.2002.htm"
+    },
+    "weeklyHours": {
+      "hours": 45,
+      "article": "art. 119, modifié par la loi n° 16/010 du 15 juillet 2016",
+      "url": "https://faolex.fao.org/docs/pdf/cng237403.pdf"
+    },
+    "notes": "Code du numérique commun aux deux matières; référence vérifiée dans le répertoire des codes du Journal officiel (JO spécial du 9 avril 2023). Travail: loi n°16/010 du 15 juillet 2016 modifiant et complétant la loi de 2002, texte JO vérifié; 45 h/semaine et 8 h/jour. Index numérique officiel vérifié mais contenu des livres et modifications ultérieures non contrôlés intégralement. Recherche sur sources accessibles; null signifie non vérifié, non nécessairement inexistant. Les références anciennes ne constituent pas une garantie d’absence d’amendements ou d’abrogation ultérieurs."
+  }
+}

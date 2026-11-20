@@ -1,0 +1,595 @@
+{
+  "MA": {
+    "contractLaw": {
+      "title": "Dahir du 9 ramadan 1331 (12 août 1913) formant Code des obligations et des contrats",
+      "url": "https://www.wipo.int/wipolex/fr/legislation/details/19845"
+    },
+    "dataProtection": null,
+    "eTransactions": null,
+    "labour": {
+      "title": "Loi n° 65-99 relative au Code du travail (Dahir n° 1-03-194 du 11 septembre 2003)",
+      "url": "https://adala.justice.gov.ma/api/uploads/2024/04/30/code%20du%20travail-1714463246806.pdf"
+    },
+    "amendment": null,
+    "notes": " Unverified fields: dataProtection, eTransactions, amendment. Null means not verified, not necessarily no legislation."
+  },
+  "DZ": {
+    "contractLaw": {
+      "title": "Ordonnance n° 75-58 du 26 septembre 1975 portant Code civil",
+      "url": "https://www.wipo.int/wipolex/fr/legislation/details/14774"
+    },
+    "dataProtection": null,
+    "eTransactions": null,
+    "labour": null,
+    "amendment": null,
+    "notes": " Unverified fields: dataProtection, eTransactions, labour, amendment. Null means not verified, not necessarily no legislation."
+  },
+  "TN": {
+    "contractLaw": {
+      "title": "Code des obligations et des contrats (décret du 15 décembre 1906; réorganisation approuvée par la loi n° 2005-87 du 15 août 2005)",
+      "url": "http://www.bna.tn/documents/Code_des_obligations_et_des_contrats.pdf"
+    },
+    "dataProtection": {
+      "title": "Loi organique n° 2004-63 du 27 juillet 2004 portant sur la protection des données à caractère personnel",
+      "url": "https://www.cmf.tn/sites/default/files/pdfs/reglementation/textes-reference/loi_200463_270704_fr.pdf"
+    },
+    "eTransactions": null,
+    "labour": null,
+    "amendment": null,
+    "notes": " Unverified fields: eTransactions, labour, amendment. Null means not verified, not necessarily no legislation."
+  },
+  "MR": {
+    "contractLaw": null,
+    "dataProtection": {
+      "title": "Loi n° 2017-020 sur la protection des données à caractère personnel",
+      "url": "https://www.apd.mr/fr/lois/"
+    },
+    "eTransactions": {
+      "title": "Loi n° 2018-022/PR portant sur les transactions électroniques",
+      "url": "https://www.apd.mr/fr/lois/"
+    },
+    "labour": {
+      "title": "Loi n° 2004-017 du 6 juillet 2004 portant Code du travail",
+      "url": "https://www.fonctionpublique.gov.mr/fr/emploi"
+    },
+    "amendment": null,
+    "notes": "Ministry lists amendments by laws 2022-025 and 2024-048; base code must be read as amended. Unverified fields: contractLaw, amendment. Null means not verified, not necessarily no legislation."
+  },
+  "DJ": {
+    "contractLaw": {
+      "title": "Loi n° 003/AN/18/8ème L portant Code Civil (2018)",
+      "url": "https://www.journalofficiel.dj/arabe/texte-juridique/loi-n003-an-18-8eme-l-portant-code-civil/"
+    },
+    "dataProtection": {
+      "title": "Loi n° 019/AN/23/9ème L portant Code Numérique",
+      "url": "https://www.journalofficiel.dj/texte-juridique/loi-n019-an-23-9eme-l-portant-code-numerique/"
+    },
+    "eTransactions": {
+      "title": "Loi n° 019/AN/23/9ème L portant Code Numérique",
+      "url": "https://www.journalofficiel.dj/texte-juridique/loi-n019-an-23-9eme-l-portant-code-numerique/"
+    },
+    "labour": {
+      "title": "Loi n° 133/AN/05/5ème L portant Code du Travail",
+      "url": "https://www.journalofficiel.dj/texte-juridique/loi-n133-an-05-5eme-l-portant-code-du-travail/"
+    },
+    "amendment": null,
+    "notes": "Gazette labels the Digital Code 019/AN/23/9ème L but records publication in 2025; numbering retained exactly. Data protection is Book I; electronic transactions are addressed by the Code. Labour code excludes free zones. Unverified fields: amendment. Null means not verified, not necessarily no legislation."
+  },
+  "MG": {
+    "contractLaw": null,
+    "dataProtection": {
+      "title": "Loi n° 2014-038 sur la protection des données à caractère personnel",
+      "url": "https://www.assemblee-nationale.mg/media/archives_textes/pl/2014-038/Loi-n2014-038-sur-la-protection-des-donn%C3%A9es-%C3%A0-Kre-personnel.pdf"
+    },
+    "eTransactions": {
+      "title": "Loi n° 2014-024 sur les transactions électroniques",
+      "url": "https://www.assemblee-nationale.mg/media/archives_textes/pl/2014-024/Loi-n2014-024-sur-les-transactions-%C3%A9lectroniques.pdf"
+    },
+    "labour": {
+      "title": "Loi n° 2024-014 du 14 août 2024 portant Code du travail",
+      "url": "https://natlex.ilo.org/dyn/natlex2/r/natlex/fe/details?p3_isn=116786"
+    },
+    "amendment": null,
+    "notes": " Unverified fields: contractLaw, amendment. Null means not verified, not necessarily no legislation."
+  },
+  "BI": {
+    "contractLaw": null,
+    "dataProtection": {
+      "title": "Loi n° 1/03 du 10 mars 2026 portant protection des données à caractère personnel",
+      "url": "https://arct.gov.bi/category/decrets-et-lois/"
+    },
+    "eTransactions": {
+      "title": "Loi n° 1/22 du 22 août 2024 portant Code des communications électroniques et postales",
+      "url": "https://arct.gov.bi/category/decrets-et-lois/"
+    },
+    "labour": {
+      "title": "Loi n° 1/11 du 24 novembre 2020 portant révision du décret-loi n° 1/037 du 7 juillet 1993 portant révision du Code du travail du Burundi",
+      "url": "https://amategeko.gov.bi/wp-content/uploads/2021/01/BOB_No11Ter-2020.pdf"
+    },
+    "amendment": null,
+    "notes": " Unverified fields: contractLaw, amendment. Null means not verified, not necessarily no legislation."
+  },
+  "NG": {
+    "contractLaw": null,
+    "dataProtection": {
+      "title": "Nigeria Data Protection Act, 2023",
+      "url": "https://placng.org/i/wp-content/uploads/2023/06/Nigeria-Data-Protection-Act-2023.pdf"
+    },
+    "eTransactions": null,
+    "labour": null,
+    "amendment": {
+      "organ": "Members in general meeting; Companies and Allied Matters Act, 2020 (No. 3 of 2020).",
+      "majority": "Articles: special resolution, at least three-fourths (75%) of votes cast by entitled members voting in person or by proxy. Director removal: ordinary resolution, simple majority of votes cast; special notice and director representation rights apply. Appointment/re-election: members at AGM under s.273; appointment majority not separately verified.",
+      "section": "Articles: s.53(1); special/ordinary resolution definitions: s.258(1)-(2); director removal: s.288; appointment/re-election: s.273.",
+      "url": "https://nipc.gov.ng/assets/resources/companies-and-allied-matters-act-2020/cama-2020-gazetted.pdf"
+    },
+    "notes": " Unverified fields: contractLaw, eTransactions, labour. Null means not verified, not necessarily no legislation."
+  },
+  "GH": {
+    "contractLaw": {
+      "title": "Contracts Act, 1960 (Act 25)",
+      "url": "https://bcp.gov.gh/new/related_pro.php?id=NTk2%7EContracts+Act%2C+1960+%28Act+25%29%7E464%7E56"
+    },
+    "dataProtection": null,
+    "eTransactions": {
+      "title": "Electronic Transactions Act, 2008 (Act 772), as amended by Act 838 of 2012",
+      "url": "https://www.bcp.gov.gh/new/related_pro.php?id=NzU%3D%7EElectronic+Transactions+Act%2C+2008+%28Act+772%29+as+amended+by+the+Electronic+Transactions+%28Amendment%29+Act%2C+2012+%28Act+838%29%7E79%7E57"
+    },
+    "labour": {
+      "title": "Labour Act, 2003 (Act 651)",
+      "url": "https://www.bcp.gov.gh/new/search_detail.php?indexes_id=NDcyOA%3D%3D%7ELabour+Act%2C+2003+%28Act+651%29%7E416%7E33"
+    },
+    "amendment": null,
+    "notes": " Unverified fields: dataProtection, amendment. Null means not verified, not necessarily no legislation."
+  },
+  "LR": {
+    "contractLaw": null,
+    "dataProtection": null,
+    "eTransactions": {
+      "title": "An Act amending the General Business Law, Title 14 of the Liberian Code of Laws Revised, by adding thereto Chapter 13 to facilitate the use of electronic transactions for commercial and other purposes, and to provide for matters arising from and related to such use (2002)",
+      "url": "https://www.wto.org/english/thewto%5Fe/acc%5Fe/lbr%5Fe/WTACCLBR15%5FLEG%5F18.pdf"
+    },
+    "labour": {
+      "title": "Decent Work Act, 2015 (An Act to repeal Title 18 of the Executive Law, Labour Practices Law and to establish in lieu thereof the Decent Work Act, 2015)",
+      "url": "https://csa.gov.lr/wp-content/uploads/2024/11/Decent-Work-Act-2015.pdf"
+    },
+    "amendment": null,
+    "notes": " Unverified fields: contractLaw, dataProtection, amendment. Null means not verified, not necessarily no legislation."
+  },
+  "SL": {
+    "contractLaw": null,
+    "dataProtection": null,
+    "eTransactions": null,
+    "labour": {
+      "title": "Employment Act, 2023 (Act 15 of 2023)",
+      "url": "https://sierralii.gov.sl/akn/sl/act/2023/15/eng@2023-05-11"
+    },
+    "amendment": null,
+    "notes": " Unverified fields: contractLaw, dataProtection, eTransactions, amendment. Null means not verified, not necessarily no legislation."
+  },
+  "GM": {
+    "contractLaw": null,
+    "dataProtection": {
+      "title": "Personal Data Protection and Privacy Act, 2025",
+      "url": "https://gmcsirt.gm/resources/"
+    },
+    "eTransactions": null,
+    "labour": {
+      "title": "Labour Act, 2023",
+      "url": "https://motie.gov.gm/actsandregulations/"
+    },
+    "amendment": null,
+    "notes": " Unverified fields: contractLaw, eTransactions, amendment. Null means not verified, not necessarily no legislation."
+  },
+  "KE": {
+    "contractLaw": {
+      "title": "Law of Contract Act (Act No. 43 of 1960; Cap. 23)",
+      "url": "https://new.kenyalaw.org/akn/ke/act/1960/43"
+    },
+    "dataProtection": {
+      "title": "Data Protection Act, 2019 (No. 24 of 2019; Cap. 411C)",
+      "url": "https://new.kenyalaw.org/akn/ke/act/2019/24/eng%402022-12-31"
+    },
+    "eTransactions": {
+      "title": "Kenya Information and Communications Act (No. 2 of 1998; Cap. 411A)",
+      "url": "https://new.kenyalaw.org/akn/ke/act/1998/2"
+    },
+    "labour": {
+      "title": "Employment Act, 2007 (No. 11 of 2007; Cap. 226)",
+      "url": "https://new.kenyalaw.org/akn/ke/act/2007/11"
+    },
+    "amendment": {
+      "organ": "Members; Companies Act, No. 17 of 2015.",
+      "majority": "Articles: special resolution, at least 75%; written resolution uses total eligible voting rights, poll uses votes of members voting. Director removal: ordinary resolution at a meeting, simple majority, subject to statutory notice/hearing safeguards. Director appointment rules not verified.",
+      "section": "Articles: s.22; special resolution: s.257; ordinary resolution: s.256; director removal: s.139.",
+      "url": "https://brs.go.ke/wp-content/uploads/2023/03/CompaniesAct17of2015.pdf"
+    },
+    "notes": ""
+  },
+  "TZ": {
+    "contractLaw": {
+      "title": "Law of Contract Act (Ordinance No. 1 of 1961; Chapter 345)",
+      "url": "https://tanzlii.org/en/akn/tz/act/ord/1961/1/eng@2023-12-31"
+    },
+    "dataProtection": {
+      "title": "Personal Data Protection Act, 2022",
+      "url": "https://tanzlii.org/en/akn/tz/act/gn/2023/395b-1/eng@2023-06-13"
+    },
+    "eTransactions": {
+      "title": "Electronic Transactions Act (Act No. 13 of 2015; Chapter 442)",
+      "url": "https://tanzlii.org/en/akn/tz/act/2015/13/eng@2015-05-22"
+    },
+    "labour": {
+      "title": "Employment and Labour Relations Act (Act No. 6 of 2004; Chapter 366)",
+      "url": "https://tanzlii.org/en/akn/tz/act/2004/6/eng@2025-03-14"
+    },
+    "amendment": null,
+    "notes": " Unverified fields: amendment. Null means not verified, not necessarily no legislation."
+  },
+  "UG": {
+    "contractLaw": {
+      "title": "Contracts Act (Act 7 of 2010; Chapter 284)",
+      "url": "https://ulii.org/en/akn/ug/act/2010/7/eng%402023-12-31"
+    },
+    "dataProtection": {
+      "title": "Data Protection and Privacy Act (Act 9 of 2019; Chapter 97)",
+      "url": "https://ulii.org/en/akn/ug/act/2019/9/eng%402023-12-31"
+    },
+    "eTransactions": {
+      "title": "Electronic Transactions Act (Act 8 of 2011; Chapter 99)",
+      "url": "https://ulii.org/en/akn/ug/act/2011/8/eng@2023-12-31"
+    },
+    "labour": {
+      "title": "Employment Act (Act 6 of 2006; Chapter 226), as amended by Act 10 of 2026",
+      "url": "https://ulii.org/en/akn/ug/act/2006/6/eng%402026-06-05"
+    },
+    "amendment": null,
+    "notes": " Unverified fields: amendment. Null means not verified, not necessarily no legislation."
+  },
+  "SS": {
+    "contractLaw": {
+      "title": "Contract Act, 2008 (Act 13 of 2008)",
+      "url": "https://mojca.gov.ss/wp-content/uploads/2023/03/Contract-Act-13-of-2008.pdf"
+    },
+    "dataProtection": null,
+    "eTransactions": null,
+    "labour": {
+      "title": "Labour Act, 2017 (Act No. 64)",
+      "url": "https://mojca.gov.ss/wp-content/uploads/2023/03/Labour-Act-2017.pdf"
+    },
+    "amendment": null,
+    "notes": " Unverified fields: dataProtection, eTransactions, amendment. Null means not verified, not necessarily no legislation."
+  },
+  "RW": {
+    "contractLaw": {
+      "title": "Law n° 45/2011 of 25/11/2011 governing contracts",
+      "url": "https://www.minecofin.gov.rw/fileadmin/user_upload/Minecofin/Publications/LAWS/Other_laws/LAW__NO_45.2011_OF_25.11.2011_GOVERNING__CONTRACTS_IN_RWANDA_.pdf"
+    },
+    "dataProtection": {
+      "title": "Law n° 058/2021 of 13/10/2021 relating to the protection of personal data and privacy",
+      "url": "https://rwandalii.org/akn/rw/act/law/2021/58/eng@2021-10-15"
+    },
+    "eTransactions": null,
+    "labour": {
+      "title": "Law n° 66/2018 of 30/08/2018 regulating labour in Rwanda",
+      "url": "https://www.minijust.gov.rw/fileadmin/user_upload/Minijust/Publications/Laws/Law_regulating_labour_in_Rwanda.pdf"
+    },
+    "amendment": null,
+    "notes": " Unverified fields: eTransactions, amendment. Null means not verified, not necessarily no legislation."
+  },
+  "ET": {
+    "contractLaw": null,
+    "dataProtection": {
+      "title": "Personal Data Protection Proclamation No. 1321/2024",
+      "url": "https://justice.gov.et/en/law/personal-data-protection-proclamation/"
+    },
+    "eTransactions": null,
+    "labour": {
+      "title": "Labour Proclamation No. 1156/2019",
+      "url": "https://justice.gov.et/en/law/labour-proclamation/"
+    },
+    "amendment": null,
+    "notes": " Unverified fields: contractLaw, eTransactions, amendment. Null means not verified, not necessarily no legislation."
+  },
+  "SO": {
+    "contractLaw": {
+      "title": "Civil Code (1973)",
+      "url": "https://somlii.org/laws/civil-code-1973/"
+    },
+    "dataProtection": {
+      "title": "Data Protection Act (Law No. 005 of 2023)",
+      "url": "https://moct.gov.so/en/wp-content/uploads/2023/07/Somalia-Data-Protection-Act-2.pdf"
+    },
+    "eTransactions": null,
+    "labour": {
+      "title": "Somali Labour Code (Law No. 36 of 2024)",
+      "url": "https://natlex.ilo.org/dyn/natlex2/r/natlex/fe/details?p3_isn=118273"
+    },
+    "amendment": null,
+    "notes": " Unverified fields: eTransactions, amendment. Null means not verified, not necessarily no legislation."
+  },
+  "ZA": {
+    "contractLaw": null,
+    "dataProtection": {
+      "title": "Protection of Personal Information Act 4 of 2013",
+      "url": "https://www.gov.za/documents/protection-personal-information-act"
+    },
+    "eTransactions": {
+      "title": "Electronic Communications and Transactions Act 25 of 2002",
+      "url": "https://www.gov.za/documents/electronic-communications-and-transactions-act"
+    },
+    "labour": {
+      "title": "Basic Conditions of Employment Act 75 of 1997",
+      "url": "https://www.gov.za/documents/basic-conditions-employment-act"
+    },
+    "amendment": null,
+    "notes": " Unverified fields: contractLaw, amendment. Null means not verified, not necessarily no legislation."
+  },
+  "BW": {
+    "contractLaw": null,
+    "dataProtection": {
+      "title": "Data Protection Act, 2024",
+      "url": "https://www.cirt.org.bw/policies-acts"
+    },
+    "eTransactions": {
+      "title": "Electronic Communications and Transactions Act, 2014 (No. 14 of 2014)",
+      "url": "https://bankofbotswana.bw/sites/default/files/Electronic%20Communications%20and%20Transactions%20Act%202014.pdf"
+    },
+    "labour": null,
+    "amendment": null,
+    "notes": " Unverified fields: contractLaw, labour, amendment. Null means not verified, not necessarily no legislation."
+  },
+  "NA": {
+    "contractLaw": null,
+    "dataProtection": null,
+    "eTransactions": {
+      "title": "Electronic Transactions Act 4 of 2019",
+      "url": "https://www.lac.org.na/laws/annoSTAT/Electronic%20Transactions%20Act%204%20of%202019.pdf"
+    },
+    "labour": {
+      "title": "Labour Act 11 of 2007",
+      "url": "https://www.lac.org.na/laws/annoSTAT/Labour%20Act%2011%20of%202007.pdf"
+    },
+    "amendment": null,
+    "notes": " Unverified fields: contractLaw, dataProtection, amendment. Null means not verified, not necessarily no legislation."
+  },
+  "ZM": {
+    "contractLaw": null,
+    "dataProtection": {
+      "title": "Data Protection Act, 2021 (Act No. 3 of 2021)",
+      "url": "https://zambialii.org/akn/zm/act/2021/3/eng@2021-03-24"
+    },
+    "eTransactions": {
+      "title": "Electronic Communications and Transactions Act, 2021 (Act No. 4 of 2021)",
+      "url": "https://zambialii.org/akn/zm/act/2021/4/eng@2021-03-24"
+    },
+    "labour": {
+      "title": "Employment Code Act, 2019 (Act No. 3 of 2019)",
+      "url": "https://zambialii.org/akn/zm/act/2019/3/eng@2019-04-12"
+    },
+    "amendment": null,
+    "notes": " Unverified fields: contractLaw, amendment. Null means not verified, not necessarily no legislation."
+  },
+  "ZW": {
+    "contractLaw": null,
+    "dataProtection": {
+      "title": "Cyber and Data Protection Act, 2021 (Act No. 5 of 2021; Chapter 12:07)",
+      "url": "https://zimlii.org/akn/zw/act/2021/5/eng@2022-03-11"
+    },
+    "eTransactions": null,
+    "labour": {
+      "title": "Labour Act (Act No. 16 of 1985; Chapter 28:01)",
+      "url": "https://zimlii.org/akn/zw/act/1985/16/eng%402016-12-31"
+    },
+    "amendment": null,
+    "notes": " Unverified fields: contractLaw, eTransactions, amendment. Null means not verified, not necessarily no legislation."
+  },
+  "MW": {
+    "contractLaw": null,
+    "dataProtection": {
+      "title": "Data Protection Act, 2024",
+      "url": "https://malawilii.org/akn/mw/act/gn/2024/40/eng@2024-05-31"
+    },
+    "eTransactions": {
+      "title": "Electronic Transactions and Cyber Security Act (No. 33 of 2016; Chapter 74:02)",
+      "url": "https://malawilii.org/akn/mw/act/2016/33/eng%402017-12-31"
+    },
+    "labour": {
+      "title": "Employment Act (No. 6 of 2000; Chapter 55:01)",
+      "url": "https://malawilii.org/akn/mw/act/2000/6/eng@2014-12-31"
+    },
+    "amendment": null,
+    "notes": " Unverified fields: contractLaw, amendment. Null means not verified, not necessarily no legislation."
+  },
+  "LS": {
+    "contractLaw": null,
+    "dataProtection": {
+      "title": "Data Protection Act, 2011 (Act 5 of 2012)",
+      "url": "https://lesotholii.org/akn/ls/act/2012/5/eng%402012-02-22"
+    },
+    "eTransactions": null,
+    "labour": {
+      "title": "Labour Act, 2024 (Act No. 3 of 2024)",
+      "url": "https://lesotholii.org/akn/ls/act/2024/3/eng@2024-04-02/source.pdf"
+    },
+    "amendment": null,
+    "notes": " Unverified fields: contractLaw, eTransactions, amendment. Null means not verified, not necessarily no legislation."
+  },
+  "SZ": {
+    "contractLaw": null,
+    "dataProtection": {
+      "title": "Data Protection Act, 2022 (Act No. 5 of 2022)",
+      "url": "https://www.gov.sz/images/ICT/DATA-PROTECTION-ACT.pdf"
+    },
+    "eTransactions": {
+      "title": "Electronic Communications and Transactions Act, 2022 (Act No. 3 of 2022)",
+      "url": "https://www.gov.sz/images/ICT/ELECTRONIC-COMMUNICATIOACT.pdf"
+    },
+    "labour": {
+      "title": "Employment Act, 1980 (Act 5 of 1980)",
+      "url": "https://eswatinilii.org/akn/sz/act/1980/5/eng@1998-12-01"
+    },
+    "amendment": null,
+    "notes": " Unverified fields: contractLaw, amendment. Null means not verified, not necessarily no legislation."
+  },
+  "MU": {
+    "contractLaw": null,
+    "dataProtection": {
+      "title": "Data Protection Act 2017 (Act No. 20 of 2017)",
+      "url": "https://dataprotection.govmu.org/Documents/The%20Law/Act%20No.%2020%20-%20The%20Data%20Protection%20Act%202017.pdf"
+    },
+    "eTransactions": {
+      "title": "Electronic Transactions Act 2000 (Act 23/2000)",
+      "url": "https://cert-mu.govmu.org/cert-mu/wp-content/uploads/2023/07/Electronic-Transaction-Act-2000.pdf"
+    },
+    "labour": {
+      "title": "Workers’ Rights Act 2019 (Act No. 20 of 2019)",
+      "url": "https://labour.govmu.org/Pages/The-Workers'-Rights-Act-2019-and-Regulations.aspx"
+    },
+    "amendment": {
+      "organ": "Shareholders; Companies Act 2001 (Act No. 15 of 2001).",
+      "majority": "Constitution alteration: special resolution, 75% of votes of shareholders entitled to vote and voting, or higher constitutional threshold. Private-company director removal: special resolution, subject to constitution; do not apply public-company ordinary-resolution rule. Director appointment: ordinary resolution unless constitution otherwise provides; numerical ordinary threshold not independently checked.",
+      "section": "Constitution: s.44(2); special resolution definition: s.2; appointment: s.135; private director removal: s.138(2).",
+      "url": "https://companies.govmu.org/cbrd/wp-content/uploads/2026/05/Updated-Companies-Act-2001-150526.pdf"
+    },
+    "notes": " Unverified fields: contractLaw. Null means not verified, not necessarily no legislation."
+  },
+  "SC": {
+    "contractLaw": null,
+    "dataProtection": {
+      "title": "Data Protection Act, 2023 (Act 24 of 2023)",
+      "url": "https://www.gazette.sc/sites/default/files/2023-12/Act%2024%20-%202023%20-%20Data%20Protection%20Act%202023.pdf"
+    },
+    "eTransactions": null,
+    "labour": null,
+    "amendment": null,
+    "notes": " Unverified fields: contractLaw, eTransactions, labour, amendment. Null means not verified, not necessarily no legislation."
+  },
+  "CV": {
+    "contractLaw": null,
+    "dataProtection": {
+      "title": "Lei n.º 133/V/2001, de 22 de janeiro — Regime jurídico geral de proteção de dados pessoais das pessoas singulares, alterada pelas Leis n.º 41/VIII/2013 e n.º 121/IX/2021",
+      "url": "https://www.cnpd.cv/wp-content/uploads/2025/03/Lei-121.IX_.2021-alteracao-Lei-41.VIII_.2013.pdf"
+    },
+    "eTransactions": {
+      "title": "Decreto-Lei n.º 33/2007, de 24 de setembro — Regula o uso da assinatura electrónica, o reconhecimento da sua eficácia jurídica, a actividade de certificação, bem como a contratação electrónica",
+      "url": "https://boe.incv.cv/Bulletins/Download/345"
+    },
+    "labour": null,
+    "amendment": null,
+    "notes": " Unverified fields: contractLaw, labour, amendment. Null means not verified, not necessarily no legislation."
+  },
+  "AO": {
+    "contractLaw": {
+      "title": "Código Civil — Decreto-Lei n.º 47 344, de 25 de Novembro de 1966",
+      "url": "https://owa.arseg.ao/api/v1/public/download?f=QsGRL8hOi%2BmrHWkNXbMq8AA2FyOPPw6mbnncd1%2BJXohJgjprv%2FbW1crmJ4DjWzIFapDJA2o5XH9YHRX0cQwzZQ%3D%3D"
+    },
+    "dataProtection": {
+      "title": "Lei n.º 22/11, de 17 de Junho — Lei da Protecção de Dados Pessoais",
+      "url": "https://apd.ao/ao/legislacao/"
+    },
+    "eTransactions": {
+      "title": "Lei n.º 23/11, de 20 de Junho — Lei das Comunicações Electrónicas e dos Serviços da Sociedade da Informação",
+      "url": "https://apd.ao/ao/legislacao/"
+    },
+    "labour": {
+      "title": "Lei n.º 12/23, de 27 de Dezembro — Lei Geral do Trabalho",
+      "url": "https://www.lgt.gov.ao/wp-content/themes/Lei%20Geral%20do%20Trabalho/assets/pdf/Livro%20da%20Lei%20Geral%20do%20Trabalho.pdf"
+    },
+    "amendment": null,
+    "notes": " Unverified fields: amendment. Null means not verified, not necessarily no legislation."
+  },
+  "MZ": {
+    "contractLaw": null,
+    "dataProtection": null,
+    "eTransactions": {
+      "title": "Lei n.º 3/2017, de 9 de Janeiro — Lei de Transacções Electrónicas",
+      "url": "https://www.ts.gov.mz/legislacao/"
+    },
+    "labour": {
+      "title": "Lei n.º 13/2023, de 25 de Agosto — Lei do Trabalho",
+      "url": "https://www.mtgas.gov.mz/sites/default/files/public/Lei%20Nr%2013-2023,%20de%2025%20de%20Agosto%20-%20Lei%20do%20Trabalho.pdf"
+    },
+    "amendment": null,
+    "notes": " Unverified fields: contractLaw, dataProtection, amendment. Null means not verified, not necessarily no legislation."
+  },
+  "ST": {
+    "contractLaw": null,
+    "dataProtection": {
+      "title": "Lei n.º 03/2016 — Protecção de Dados Pessoais",
+      "url": "https://extranet.who.int/cpcd/sites/default/files/public_file_repository/STP_Sao-Tome-and-Principe_Lei-No-03-2016-Visa-garantir-e-proteger-os-dados-pessoais-das-pessoas-singulares_2016.pdf"
+    },
+    "eTransactions": null,
+    "labour": {
+      "title": "Lei n.º 6/2019 — Aprova o Código do Trabalho",
+      "url": "https://natlex.ilo.org/dyn/natlex2/natlex2/files/download/108354/STP108354.pdf"
+    },
+    "amendment": null,
+    "notes": " Unverified fields: contractLaw, eTransactions, amendment. Null means not verified, not necessarily no legislation."
+  },
+  "EG": {
+    "contractLaw": {
+      "title": "القانون رقم 131 لسنة 1948 بإصدار القانون المدني (Law No. 131 of 1948 promulgating the Civil Code)",
+      "url": "https://www.eta.gov.eg/sites/default/files/2024-10/law-131-1948.pdf"
+    },
+    "dataProtection": {
+      "title": "Law No. 151 of 2020 promulgating the Personal Data Protection Law",
+      "url": "https://natlex.ilo.org/dyn/natlex2/natlex2/files/download/111246/EGY111246%20Eng.pdf"
+    },
+    "eTransactions": {
+      "title": "Law No. 15/2004 on E-signature and Establishment of the Information Technology Industry Development Authority (ITIDA)",
+      "url": "https://itida.gov.eg/English/Documents/law-no-15-of-2004-itida-e-signature.pdf"
+    },
+    "labour": {
+      "title": "قانون رقم 14 لسنة 2025 بإصدار قانون العمل (Law No. 14 of 2025 promulgating the Labour Law)",
+      "url": "https://eta.gov.eg/sites/default/files/2026-03/law.no_.14.of_.2025.pdf"
+    },
+    "amendment": null,
+    "notes": " Unverified fields: amendment. Null means not verified, not necessarily no legislation."
+  },
+  "LY": {
+    "contractLaw": {
+      "title": "القانون المدني الصادر في 28 نوفمبر 1953 (Civil Code, promulgated 28 November 1953)",
+      "url": "https://aladel.gov.ly/home/%d9%82%d9%88%d8%a7%d9%86%d9%8a%d9%86/%d8%aa%d8%b4%d8%b1%d9%8a%d8%b9%d8%a7%d8%aa-%d8%a7%d9%84%d9%82%d8%a7%d9%86%d9%88%d9%86-%d8%a7%d9%84%d9%85%d8%af%d9%86%d9%8a/"
+    },
+    "dataProtection": null,
+    "eTransactions": null,
+    "labour": {
+      "title": "القانون رقم 12 لسنة 2010 بإصدار قانون علاقات العمل (Law No. 12 of 2010 promulgating the Labour Relations Law)",
+      "url": "https://laa.gov.ly/cuqahim/2023/03/%D8%A7%D9%84%D9%82%D8%A7%D9%86%D9%88%D9%86-%D8%B1%D9%82%D9%85-12-%D9%84%D8%B3%D9%86%D8%A9-2010-%D9%85-%D8%A8%D8%A5%D8%B5%D8%AF%D8%A7%D8%B1-%D9%82%D8%A7%D9%86%D9%88%D9%86-%D8%B9%D9%84%D8%A7%D9%82%D8%A7%D8%AA-%D8%A7%D9%84%D8%B9%D9%85%D9%84.pdf"
+    },
+    "amendment": null,
+    "notes": " Unverified fields: dataProtection, eTransactions, amendment. Null means not verified, not necessarily no legislation."
+  },
+  "SD": {
+    "contractLaw": {
+      "title": "قانون المعاملات المدنية لسنة 1984 (Civil Transactions Act, 1984)",
+      "url": "https://faolex.fao.org/docs/pdf/sud198614.pdf"
+    },
+    "dataProtection": null,
+    "eTransactions": {
+      "title": "Electronic Transactions Act, 2007",
+      "url": "https://cbos.gov.sd/en/content/electronic-transactions-act-2007"
+    },
+    "labour": {
+      "title": "Labour Act 1997 (Act No. 20 of 1997)",
+      "url": "https://faolex.fao.org/docs/pdf/sud222435E.pdf"
+    },
+    "amendment": null,
+    "notes": " Unverified fields: dataProtection, amendment. Null means not verified, not necessarily no legislation."
+  },
+  "ER": {
+    "contractLaw": {
+      "title": "Civil Code of the State of Eritrea (2015)",
+      "url": "https://www.wipo.int/wipolex/en/legislation/details/22800"
+    },
+    "dataProtection": null,
+    "eTransactions": null,
+    "labour": {
+      "title": "The Labour Proclamation of Eritrea No. 118/2001",
+      "url": "https://natlex.ilo.org/dyn/natlex2/natlex2/files/download/61291/ERI61291.pdf"
+    },
+    "amendment": null,
+    "notes": " Unverified fields: dataProtection, eTransactions, amendment. Null means not verified, not necessarily no legislation."
+  }
+}

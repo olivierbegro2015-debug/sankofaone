@@ -1,6 +1,6 @@
 // Engine routes of a business that need a subscription (records, journal, contract tools, travel, offline sync, seat plan); reached only through businessRoutes.
 import { generateKoraContract } from './documents.server';
-import { contractError } from './kora';
+import { contractError, koraTemplate } from './kora';
 import { countryName, countryPack, requiresStaffReview } from './countries';
 import { isGenerationAction } from './dossierDocuments';
 import { isRegistrationClaim } from './existingRegistration';
@@ -363,7 +363,9 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
       if (kind === 'contracts' && status === 'IN_REVIEW') {
         const error = contractError(fields, true);
         if (error) fail(409, 'MISSING_FIELDS', error);
-        if (business.country !== 'CI') fail(409, 'NATIONAL_CONTRACT_REQUIRED', 'Ces modèles utilisent le droit ivoirien. Une adaptation au droit du pays de ton entreprise est nécessaire.');
+        const { koraCountry, koraNational } = await import('./koraNational');
+        const tpl = koraTemplate(fields['template']);
+        if (!koraCountry(business.country) || !tpl || !koraNational(tpl, business.country, tpl.clauses({ business: { name: business.name, legalForm: business.legalForm, city: business.city, activity: business.activity }, d: fields }))) fail(409, 'NATIONAL_CONTRACT_REQUIRED', 'Dans ton pays, ces contrats suivent la loi nationale : utilise la bibliothèque de contrats ou prends rendez-vous avec un expert.');
       }
       if (kind === 'obligations' && status === 'CLOSED' && !(await hasDocument(bid, fields['proofDocumentId']))) fail(409, 'MISSING_PROOF', 'Un justificatif de cette entreprise est requis pour clôturer l’obligation.');
       if (kind === 'financing' && status === 'PREPARED') {

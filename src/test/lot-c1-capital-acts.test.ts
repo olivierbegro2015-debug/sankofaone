@@ -17,7 +17,7 @@ describe('Augmentation de capital : prix et ouverture', () => {
   it('ouverte aux SARL et SARLU de Côte d’Ivoire seulement', () => {
     expect(diagnose('CAPITAL', ci, {}).ok).toBe(true);
     expect(diagnose('CAPITAL', { country: 'CI', legalForm: 'SARLU' }, {}).ok).toBe(true);
-    expect(diagnose('CAPITAL', { country: 'SN', legalForm: 'SARL' }, {}).ok).toBe(false);
+    expect(diagnose('CAPITAL', { country: 'NG', legalForm: 'SARL' }, {}).ok).toBe(false);
     expect(diagnose('CAPITAL', { country: 'CI', legalForm: 'SA' }, {}).ok).toBe(false);
   });
   it('même devis : 20 000 FCFA d’honoraires, TVA 0, frais du tribunal à part', () => {

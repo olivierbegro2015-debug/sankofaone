@@ -16,7 +16,7 @@ describe('Changement de nom', () => {
     expect(OPEN_TYPES).toContain('NOM');
     expect(diagnose('NOM', { country: 'CI', legalForm: 'SARLU' }, {}).ok).toBe(true);
     expect(diagnose('NOM', { country: 'CI', legalForm: 'SA' }, {}).ok).toBe(false);
-    expect(diagnose('NOM', { country: 'SN', legalForm: 'SARL' }, {}).ok).toBe(false);
+    expect(diagnose('NOM', { country: 'NG', legalForm: 'SARL' }, {}).ok).toBe(false);
   });
   it('même prix : 20 000 FCFA d’honoraires + frais officiels du tribunal (jamais estimés)', () => {
     expect(MODIFICATION_FEE).toBe(20000);

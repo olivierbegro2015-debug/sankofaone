@@ -19,7 +19,7 @@ describe('Fermeture de l’entreprise', () => {
     expect(OPEN_TYPES).toContain('DISSOLUTION');
     expect(diagnose('DISSOLUTION', { country: 'CI', legalForm: 'SARLU' }, {}).ok).toBe(true);
     expect(diagnose('DISSOLUTION', { country: 'CI', legalForm: 'SA' }, {}).ok).toBe(false);
-    expect(diagnose('DISSOLUTION', { country: 'SN', legalForm: 'SARL' }, {}).ok).toBe(false);
+    expect(diagnose('DISSOLUTION', { country: 'NG', legalForm: 'SARL' }, {}).ok).toBe(false);
     expect(MODIFICATION_FEE).toBe(20000);
   });
   it('SARLU : il faut dire si l’associé unique est une personne ou une société', () => {
