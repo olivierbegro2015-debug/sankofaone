@@ -729,6 +729,13 @@
       "when": 1795174528377,
       "tag": "0103_youth_card_no_referrer_reward",
       "breakpoints": true
+    },
+    {
+      "idx": 104,
+      "version": "7",
+      "when": 1795174639712,
+      "tag": "0104_youth_card_no_partner_commission",
+      "breakpoints": true
     }
   ]
 }

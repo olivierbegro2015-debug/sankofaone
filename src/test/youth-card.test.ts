@@ -43,4 +43,13 @@ describe('Carte Jeunes et parrainage', () => {
     expect(branch).not.toContain('FREE_MONTH');
     expect(sql.indexOf("reward_kind='FREE_MONTH'")).toBeGreaterThan(youth);
   });
+  it('aucune commission partenaire sur un paiement remisé Carte Jeunes', async () => {
+    const { readdirSync, readFileSync } = await import('node:fs');
+    const files = readdirSync('drizzle/migrations').filter(f => f.endsWith('.sql')).sort();
+    const last = files.filter(f => /FUNCTION public\.finalize_sankofa_payment/.test(readFileSync(`drizzle/migrations/${f}`, 'utf8'))).pop()!;
+    const sql = readFileSync(`drizzle/migrations/${last}`, 'utf8');
+    const guard = sql.indexOf("AND COALESCE(pay.discount_source,'') <> 'youth_card' THEN");
+    expect(guard).toBeGreaterThan(-1);
+    expect(guard).toBeLessThan(sql.indexOf('INSERT INTO public.partner_commissions'));
+  });
 });

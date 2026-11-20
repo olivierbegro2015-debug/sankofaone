@@ -934,3 +934,6 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Alertes back-office automatiques (appli tout de suite, e-mail sous 5 min après mise en ligne ; WhatsApp attend la connexion ; pas de SMS)
 - [x] Accueil : « Dans les 54 pays africains » → « Service adapté à chaque pays africain »
 - [x] Carte Jeunes CIV : onglet opérateur dans l’espace partenaire + carte client dans Paramètres (CI) ; remises prêtes, interrupteur coupé jusqu’à décision d’Olivier
+
+- [x] Aucune commission partenaire sur un paiement remisé Carte Jeunes (décision Olivier 20 nov.)
+- [ ] États financiers lot 3 (accord Olivier 20 nov.) : grille e-impôts SN des liasses reçues, sans chiffres ni noms
