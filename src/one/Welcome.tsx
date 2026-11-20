@@ -393,7 +393,7 @@ export function Welcome({ country }: { country?: string } = {}) {
       </CountryServices>
 
       {/* 5. Assistant du pays, avec ses langues */}
-      <AssistanceBand djeliName={aiLabel(selectedCountry)} onDjeli={() => nav('djeli')} languages={{ official: languageName(officialLang(selectedCountry)), traditional: (COUNTRY_LANGUAGES[selectedCountry] ?? []).filter(code => !(selectedCountry === 'CI' && code === 'dyu')).map(languageName) }} />
+      <AssistanceBand djeliName={aiLabel(selectedCountry)} onDjeli={() => nav('djeli')} languages={{ official: languageName(officialLang(selectedCountry)), traditional: (COUNTRY_LANGUAGES[selectedCountry] ?? []).map(languageName) }} />
     </>}
   </C5Shell>;
 }
