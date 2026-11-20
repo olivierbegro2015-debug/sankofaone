@@ -419,13 +419,13 @@ async function censusAction(ctx: InstCtx, desk: AgencyDesk, m: Member, r: Row, a
       const note = str(body.note);
       if (s !== r.proposed_situation && note.length < 5) fail(400, 'INVALID_INPUT', 'Explique en quelques mots pourquoi tu choisis une autre situation que celle proposée.');
       const patch: Row = { situation: s, situation_note: note || null, diagnosed_at: now(), diagnosed_by: actor.id };
-      if (r.orientation_path && orientationError(s, r.orientation_path, r.orientation_form)) Object.assign(patch, { orientation_path: null, orientation_form: null, orientation_validated_at: null, orientation_validated_by: null });
+      if (r.orientation_path && orientationError(s, r.orientation_path, r.orientation_form, r.country)) Object.assign(patch, { orientation_path: null, orientation_form: null, orientation_validated_at: null, orientation_validated_by: null });
       await update(patch, 'DIAGNOSED', `${SITUATIONS.find(x => x.id === s)!.label}${note ? ` · ${note}` : ''}`);
       break;
     }
     case 'orient': {
       check(holder);
-      const err = orientationError(r.situation as Situation, body.path, body.form);
+      const err = orientationError(r.situation as Situation, body.path, body.form, r.country);
       if (err) fail(400, 'INVALID_INPUT', err);
       await update({ orientation_path: body.path, orientation_form: body.path === 'FORMALIZE' ? body.form : null, orientation_validated_at: now(), orientation_validated_by: actor.id }, 'ORIENTED', `${PATH_LABELS[body.path as keyof typeof PATH_LABELS]}${body.path === 'FORMALIZE' ? ` · ${body.form}` : ''}`);
       break;

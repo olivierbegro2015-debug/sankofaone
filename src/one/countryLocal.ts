@@ -4,6 +4,7 @@ import type { UiLang } from './i18n';
 import { COUNTRIES, NATIONAL_FORMALIZATION } from './countries';
 import { NATIONAL_WORDS } from './countryPresentation';
 import { FORMALITIES } from './countryFormalities';
+import { nationalFormOptions } from './countryForms';
 
 type Local = { forms: string[]; steps: string[]; confirmed: boolean };
 
@@ -59,7 +60,8 @@ function countryLocalBase(code: string, lang: UiLang): Local {
         const pack = NATIONAL_FORMALIZATION[code];
     return { forms: OHADA[lang] ?? OHADA.fr, steps: (OHADA_STEPS[lang] ?? OHADA_STEPS.fr)(pack?.authority ?? ''), confirmed: false };
   }
-  return { forms: [], steps: [NATIONAL_WORDS[lang].unknown, NATIONAL_WORDS[lang].pending], confirmed: false };
+  // Hors OHADA sans fiche dédiée : les formes vérifiées du pays (GLOBAL_LAW), jamais SARLU / SAS / SASU.
+  return { forms: (nationalFormOptions(code) ?? []).map(o => o.label), steps: [NATIONAL_WORDS[lang].unknown, NATIONAL_WORDS[lang].pending], confirmed: false };
 }
 
 const CURRENCY: Record<string, string> = { XOF: 'FCFA', XAF: 'FCFA' };

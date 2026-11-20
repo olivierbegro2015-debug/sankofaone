@@ -33,6 +33,8 @@ export async function businessRoutes(ctx: EngineContext, method: string, parts: 
     const country = b.country === undefined ? 'CI' : text(b.country, 'Pays', 2);
     if (!countryPack(country)) fail(400, 'UNSUPPORTED_COUNTRY', 'Ce pays ne dispose pas encore d’un contexte préparatoire.');
     // SCI, GIE, succursale, bureau de représentation: offered only in the OHADA states (sourced rules in legalStructures.ts).
+    // Hors OHADA : la forme de société du pays remplace SARLU / SAS / SASU / SA (Olivier, 20 nov. 2026).
+    { const { formAllowed, FORM_NOT_IN_COUNTRY } = await import('./countryForms'); if (!formAllowed(legalForm, country)) fail(400, 'UNSUPPORTED_FORM', FORM_NOT_IN_COUNTRY); }
     if (isStructure(legalForm) && !structureOffered(legalForm, country)) fail(400, 'UNSUPPORTED_FORM', 'Cette structure n’est proposée que dans les pays de l’OHADA pour le moment.');
     // Entreprenant (OHADA, natural person): the five answers are re-qualified here; companies and other countries take another path.
     let entreprenant: { answers: ReturnType<typeof sanitizeAnswers>; result: ReturnType<typeof qualifyEntreprenant> } | null = null;

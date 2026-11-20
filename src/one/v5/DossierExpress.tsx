@@ -1,6 +1,7 @@
 // P06–P09 « Dossier express » : projet, informations, documents, validation.
 // Every step saves the draft through the engine; submission re-checks the dossier server-side.
 import { setUnsaved, UNSAVED_PROMPT } from '../unsavedWork';
+import { formName, isOhadaCountry } from '../countryForms';
 import { userErrorText } from '../userError';
 import '../uxLotBTerms';
 import { PrecheckPanel } from '../v52/PrecheckPanel';
@@ -161,7 +162,7 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
         <h2 className="c5-panel-title">{L('Mon projet')}</h2>
         <div className="c5-form">
           <label className="c5-field">{L('Nom de ton entreprise')}<input value={project.companyName} onChange={e => setProject(p => ({ ...p, companyName: e.target.value }))} required maxLength={160} placeholder={L('Ex. Boutique Awa')} disabled={busy} /></label>
-          <label className="c5-field">{L('Type d’entreprise')}<input value={ent ? L('Entreprenant (personne physique)') : legalForm} readOnly /></label>
+          <label className="c5-field">{L('Type d’entreprise')}<input value={ent ? L('Entreprenant (personne physique)') : formName(legalForm, business.country)} readOnly /></label>
           <label className="c5-field c5-span">{L('Ce que tu fais')}<textarea value={project.activity} onChange={e => setProject(p => ({ ...p, activity: e.target.value }))} required maxLength={4000} rows={3} placeholder={L('Ce que tu vends ou fabriques, en une phrase')} disabled={busy} /></label>
           <label className="c5-field c5-span">{L(ent ? 'Où tu travailles' : 'Adresse de ton entreprise')}<input value={project.address} onChange={e => setProject(p => ({ ...p, address: e.target.value }))} required maxLength={500} placeholder={L('Commune, quartier, rue et repère')} disabled={busy} /></label>
         </div>
@@ -199,7 +200,7 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
             <label className="c5-field">{L('Capital : argent mis au départ (FCFA)')}<input inputMode="numeric" value={opt('capital')} onChange={e => setOptions(o => ({ ...o, capital: e.target.value.replace(/\D/g, '').slice(0, 13) }))} disabled={busy} /></label>
             <label className="c5-field">{L('Ville de signature')}<input value={opt('city')} maxLength={80} placeholder="Abidjan" onChange={e => setOptions(o => ({ ...o, city: e.target.value }))} disabled={busy} /></label>
             {(legalForm === 'SARL' || legalForm === 'SARLU') && <label className="c5-field">{L('Ce que les associés apportent')}<select value={opt('contributionType')} onChange={e => setOptions(o => ({ ...o, contributionType: e.target.value }))} disabled={busy}><option value="">{L('De l’argent')}</option><option value="nature">{L('Des biens')}</option><option value="mixte">{L('Les deux')}</option></select></label>}
-            {legalForm === 'SARL' && <label className="c5-field">{L('Notaire')}<select value={opt('circuit')} onChange={e => setOptions(o => ({ ...o, circuit: e.target.value }))} disabled={busy}><option value="">{L('Sans notaire')}</option><option value="notarie">{L('Chez un notaire')}</option></select></label>}
+            {legalForm === 'SARL' && isOhadaCountry(business.country) && <label className="c5-field">{L('Notaire')}<select value={opt('circuit')} onChange={e => setOptions(o => ({ ...o, circuit: e.target.value }))} disabled={busy}><option value="">{L('Sans notaire')}</option><option value="notarie">{L('Chez un notaire')}</option></select></label>}
           </>}
           <a className="c5-btn secondary small c5-span" href={EDFE_URL} target="_blank" rel="noopener noreferrer">{L('Faire ma DFE en ligne')} ↗</a>
         </div></details>}
@@ -212,7 +213,7 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
         <h2 className="c5-panel-title">{L('Mon dossier')}</h2>
         <div className="c5-rows">
           <div className="c5-row"><span>{L('Pays')}</span><span className="c5-badge">{countryName(business.country)}</span></div>
-          <div className="c5-row"><span>{L('Ton entreprise')}<small>{str('companyName')} · {str('address')}</small></span><span className="c5-badge">{legalForm}</span></div>
+          <div className="c5-row"><span>{L('Ton entreprise')}<small>{str('companyName')} · {str('address')}</small></span><span className="c5-badge">{formName(legalForm, business.country)}</span></div>
           <div className="c5-row"><span>{L('Dirigeant')}<small>{str('manager') || '—'}{str('contact') ? ` · ${str('contact')}` : ''}</small></span><span className={`c5-badge ${str('manager') ? '' : 'warm'}`}>{str('manager') ? L('OK') : L('À compléter')}</span></div>
           <div className="c5-row"><span>{L('Où en est mon dossier')}</span><span className="c5-badge">{L('En préparation')}</span></div>
           {!ent && <div className="c5-row"><span>{L('Papiers remplis pour toi')}<small>{prep === 'running' ? L('Remplissage en cours…') : toSign.length ? <a href="#documents">{L('Les signer')}</a> : L('Prêts dès que tes infos et ta CNI sont là')}</small></span><span className={`c5-badge ${toSign.length ? '' : 'warm'}`}>{prep === 'running' ? L('En cours') : toSign.length ? `${toSign.length} ${L('à signer')}` : prep === 'error' ? L('À relancer') : L('En attente')}</span></div>}

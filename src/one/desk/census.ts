@@ -3,6 +3,7 @@
 // the orientation is a proposal the agent confirms, and a census never creates a registered company.
 import { isPhoneNumber } from '../entrepreneurStatus';
 import { DESK_FORM_LABELS, DESK_LEGAL_FORMS } from '../agencyDesk';
+import { FORM_NOT_IN_COUNTRY, formAllowed, nationalFormOptions } from '../countryForms';
 
 export const CENSUS_INFO_VERSION = 'desk-census-info-2026-11';
 export const CHANNELS = [
@@ -127,7 +128,10 @@ const WHY: Record<(typeof DESK_LEGAL_FORMS)[number], string> = {
   SAS: 'Plusieurs associés, avec des règles libres écrites dans les statuts.',
 };
 /** Recommended forms, in order, from the answers. The agent chooses; nothing is chosen for them. */
-export function recommendedForms(v: CensusActivity): FormAdvice[] {
+export function recommendedForms(v: CensusActivity, country?: string): FormAdvice[] {
+  // Hors OHADA : la forme de société du pays remplace SARLU / SAS / SASU (Olivier, 20 nov. 2026).
+  const national = nationalFormOptions(country);
+  if (national) return national.map(o => ({ form: o.code as FormAdvice['form'], label: o.label, why: o.code === 'EI' ? WHY.EI : 'La forme de société prévue par le droit du pays.' }));
   const several = v.partners === 'SEVERAL';
   const bigger = v.revenueBand === 'MEDIUM' || v.revenueBand === 'LARGE' || Number(v.workers) > 10;
   const order: (typeof DESK_LEGAL_FORMS)[number][] = several ? ['SARL', 'SAS'] : bigger ? ['SARLU', 'SASU', 'EI'] : ['SARLU', 'EI', 'SASU'];
@@ -153,7 +157,7 @@ export function orientationFor(situation: Situation, v: CensusActivity, country:
   };
   return {
     situation, label: s.label, path: s.path, paths: PATHS_FOR[situation], steps: steps[situation],
-    forms: situation === 'REGISTERED' ? [] : recommendedForms(v),
+    forms: situation === 'REGISTERED' ? [] : recommendedForms(v, country.code),
     documents: situation === 'REGISTERED' ? ['Le certificat d’immatriculation'] : ['La carte d’identité ou le passeport de l’entrepreneur', 'Le bail ou un justificatif du lieu d’activité'],
     delay: 'Dossier prêt en 1 heure si tout est fourni, 12 heures s’il manque des papiers administratifs, 24 à 72 heures (indicatif) s’il manque des papiers personnels et administratifs ; ensuite, selon l’administration.',
     cost: 'Frais du guichet selon la convention ; frais officiels selon le barème de l’administration.',
@@ -162,9 +166,10 @@ export function orientationFor(situation: Situation, v: CensusActivity, country:
 }
 
 /** First error of the orientation choice, or ''. */
-export function orientationError(situation: Situation, path: unknown, form: unknown): string {
+export function orientationError(situation: Situation, path: unknown, form: unknown, country?: string): string {
   if (!PATHS_FOR[situation].includes(path as OrientationPath)) return 'Choisis un parcours proposé pour cette situation.';
   if (path === 'FORMALIZE' && !(DESK_LEGAL_FORMS as readonly string[]).includes(String(form))) return 'Choisis la forme de l’entreprise.';
+  if (path === 'FORMALIZE' && !formAllowed(String(form), country)) return FORM_NOT_IN_COUNTRY;
   return '';
 }
 

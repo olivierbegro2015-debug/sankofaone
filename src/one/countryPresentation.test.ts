@@ -45,7 +45,9 @@ describe('National currency and fee boundaries', () => {
   });
   it('does not treat a known agency as certified document requirements', () => {
     expect(countryLocal('SN', 'fr').confirmed).toBe(false);
-    expect(countryLocal('LY', 'ar').forms).toEqual([]);
+    // Hors OHADA : seule la forme nationale vérifiée (GLOBAL_LAW), toujours « à confirmer ».
+    expect(countryLocal('LY', 'ar').forms).toEqual(['شركة ذات مسؤولية محدودة']);
+    expect(countryLocal('LY', 'ar').confirmed).toBe(false);
     expect(NATIONAL_DOCUMENTS['GH']?.authority).toBe('Office of the Registrar of Companies (ORC)');
     expect(NATIONAL_DOCUMENTS['GH']?.documents).toContain('Incorporation forms / Form 3');
   });

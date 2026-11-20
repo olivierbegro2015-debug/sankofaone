@@ -2,6 +2,7 @@
 // Browser-safe, deterministic and versioned orientation towards the OHADA entreprenant status (AUDCG art. 30, 62–65).
 // The result is indicative: it never declares an activity, never authorizes it and never invents a legal threshold.
 import { COUNTRIES } from './countries';
+import { nationalFormOptions } from './countryForms';
 import { FEATURES } from './featureFlags';
 
 export const ENTREPRENANT_FORM = 'ENTREPRENANT';
@@ -133,7 +134,7 @@ export function qualifyEntreprenant(a: Answers): Qualification {
   if (!isOhada(a.country)) return { ...base, outcome: 'OTHER_PATH', title: 'Une autre forme est à prévoir',
     reasons: ['Dans ton pays, Sankofa One t’oriente vers les formes prévues par le droit local.'],
     reserves: ['Cette orientation ne constitue ni une déclaration officielle ni une autorisation d’exercer.'],
-    alternatives: [{ form: 'EI', label: 'Entreprise individuelle selon le droit local' }] };
+    alternatives: (nationalFormOptions(a.country) ?? []).map(o => ({ form: o.code, label: o.label })) };
   if (a.solo === 'PARTNERS') return { ...base, outcome: 'OTHER_PATH', title: 'Avec des associés, crée une société',
     reasons: ['Le statut d’entreprenant est réservé à une personne seule. À plusieurs, il faut une société.'],
     reserves: RESERVES.slice(0, 1),

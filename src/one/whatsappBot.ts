@@ -1,6 +1,7 @@
 // Browser-safe, deterministic WhatsApp conversation rules (no AI, no network).
 // The 5-question path reuses the versioned web simulator rules so both channels give the same answer.
 import { COUNTRIES } from './countries';
+import { nationalFormOptions } from './countryForms';
 import { QUESTIONS, RULESET_VERSION, simulate, type Answers } from './simulator';
 
 export type BotStep = 'menu' | 'q_intent' | 'q_country' | 'q_activity' | 'q_team' | 'q_budget' | 'q_goal';
@@ -77,7 +78,9 @@ export function resultText(country: string, answers: Record<string, string>, pub
   const link = publicUrl ? `\nContinue en ligne : ${publicUrl}/simulateur?country=${country}${answers['intent'] === 'ALREADY_OPERATING' ? '&intention=exerce' : ''}` : '';
   const simCountry = simulatorCountry(country);
   if (!simCountry) {
-    return `${name} n’applique pas le droit OHADA : les formes de société relèvent du droit national. Un conseiller vérifie ton projet avant toute recommandation. Écris 3 pour lui parler.${link}\nÉcris MENU pour revenir au menu.`;
+    const forms = nationalFormOptions(country) ?? [];
+    const list = forms.length ? ` Formes prévues par le droit du pays : ${forms.map(f => f.label).join(' ; ')}.` : ' Les formes de société relèvent du droit national.';
+    return `${name} n’applique pas le droit OHADA.${list} Un conseiller vérifie ton projet avant toute recommandation. Écris 3 pour lui parler.${link}\nÉcris MENU pour revenir au menu.`;
   }
   const r = simulate({ ...(answers as Answers), country: simCountry });
   return [
