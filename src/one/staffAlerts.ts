@@ -44,6 +44,9 @@ const PRODUCT_FR: Record<string, string> = { FORMALIZATION: 'Formalisation', TPE
 export const paymentAlert = (product: string): StaffAlert => ({ title: `Paiement confirmé : ${PRODUCT_FR[product] ?? product}`, priority: 'HIGH' });
 export const partnerAlert = (): StaffAlert => ({ title: 'Nouvelle candidature partenaire à vérifier', priority: 'HIGH' });
 export const youthCardAlert = (): StaffAlert => ({ title: 'Carte Jeune à vérifier', priority: 'NORMAL' });
+/** Paiement Carte Jeunes confirmé après son annulation (attente > 1 h) : rien n'est débloqué, l'équipe rembourse. */
+export const refundDueAlert = (): StaffAlert => ({ title: 'Paiement reçu après annulation : remboursement à faire', priority: 'HIGH' });
+export const refundAlertKey = (paymentId: string) => `refund:${paymentId}`;
 
 export type StaffMember = { userId: string; scopes: string[] };
 /** Admins who may see this country: global (`ALL`) admins always, country admins only for their own country. */

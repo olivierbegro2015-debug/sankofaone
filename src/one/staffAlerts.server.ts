@@ -5,7 +5,7 @@ import { notifyUsers } from './notify.server';
 import { publicBaseUrl } from './publicUrl';
 import { WA_EMAIL_DOMAIN } from './authOtp';
 import { deliverableEmail } from './email/activityEmails';
-import { auditAlertKey, youthAlertKey, youthCardAlert, partnerAlert, partnerAlertKey, paymentAlert, paymentAlertKey, staffAlertBody, staffAlertFor, staffRecipients, type StaffAlert, type StaffMember } from './staffAlerts';
+import { auditAlertKey, youthAlertKey, youthCardAlert, partnerAlert, partnerAlertKey, paymentAlert, paymentAlertKey, refundDueAlert, refundAlertKey, staffAlertBody, staffAlertFor, staffRecipients, type StaffAlert, type StaffMember } from './staffAlerts';
 
 type Db = SupabaseClient<any>;
 type Row = any;
@@ -136,6 +136,18 @@ export async function runStaffAlertSweep(db: Db, opts: { limit?: number } = {}) 
     const rows = (data ?? []) as Row[];
     for (const r of rows) items.push({ key: partnerAlertKey(String(r.id)), alert: partnerAlert(), body: staffAlertBody(r.organization, r.country), country: r.country ?? null });
     if (rows.length) await saveCursor(db, 'partners', { last_at: String(rows[rows.length - 1].created_at) });
+  }
+
+  // Carte Jeunes (Olivier, 20 nov. 2026) : un paiement remisé en attente depuis plus d'une heure est annulé.
+  const { error: cancelErr } = await db.rpc('cancel_stale_youth_payments', {});
+  if (cancelErr) console.error('youth payment cancel', cancelErr.code);
+  const rf = await cursor(db, 'refunds', async () => ({ last_seq: 0, last_at: new Date().toISOString() }));
+  if (!rf.fresh) {
+    const { data, error } = await db.from('payments').select('id, updated_at, businesses(name, country, is_test)').eq('status', 'REFUND_DUE').gt('updated_at', rf.at).order('updated_at', { ascending: true }).limit(limit);
+    if (error) throw new Error(`refunds read failed: ${error.code}`);
+    const rows = (data ?? []) as Row[];
+    for (const r of rows) if (!r.businesses?.is_test) items.push({ key: refundAlertKey(String(r.id)), alert: refundDueAlert(), body: staffAlertBody(r.businesses?.name, r.businesses?.country), country: r.businesses?.country ?? null });
+    if (rows.length) await saveCursor(db, 'refunds', { last_at: String(rows[rows.length - 1].updated_at) });
   }
 
   const y = await cursor(db, 'youth', async () => ({ last_seq: 0, last_at: new Date().toISOString() }));

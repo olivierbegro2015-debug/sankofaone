@@ -53,3 +53,16 @@ describe('Carte Jeunes et parrainage', () => {
     expect(guard).toBeLessThan(sql.indexOf('INSERT INTO public.partner_commissions'));
   });
 });
+
+// 20 nov. 2026 (Olivier) : un paiement Carte Jeunes en attente plus d'une heure est annulé ; confirmé plus tard = remboursement.
+import { readFileSync as readMig } from 'node:fs';
+describe('Carte Jeunes : paiement en attente plus d’une heure', () => {
+  const sql = readMig('drizzle/migrations/0110_youth_card_cancel_stale_pending.sql', 'utf8');
+  it('annule les paiements remisés en attente depuis 1 heure', () => {
+    expect(sql).toMatch(/discount_source = 'youth_card' AND status = 'PENDING' AND created_at <= now\(\) - interval '1 hour'/);
+    expect(sql).toMatch(/SET status = 'CANCELLED'/);
+  });
+  it('un paiement annulé confirmé ensuite ne débloque rien : remboursement à faire', () => {
+    expect(sql).toMatch(/pay\.status IN \('CANCELLED','REFUND_DUE'\)[\s\S]*?status='REFUND_DUE'[\s\S]*?RETURN true;/);
+  });
+});

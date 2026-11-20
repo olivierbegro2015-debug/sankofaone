@@ -771,6 +771,13 @@
       "when": 1795180571296,
       "tag": "0109_ef_lot4_single_payment",
       "breakpoints": true
+    },
+    {
+      "idx": 110,
+      "version": "7",
+      "when": 1795181133394,
+      "tag": "0110_youth_card_cancel_stale_pending",
+      "breakpoints": true
     }
   ]
 }

@@ -7263,6 +7263,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      cancel_stale_youth_payments: {
+        Args: { p_user?: string }
+        Returns: number
+      }
       claim_wa_login_completion: {
         Args: { p_id: string; p_nonce_hash: string }
         Returns: {

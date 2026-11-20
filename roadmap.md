@@ -961,6 +961,7 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Accueil multipays : appliquer la proposition 6 blocs (accord Olivier 20 nov. 12:00), « Nous te guidons pas à pas » pour les 5 pays information
 
 - [x] Audit complet + corrections (pays, documents, abonnements, signatures, alertes, sécurité : 2 failles corrigées)
-- [ ] Décisions attendues d’Olivier : formes juridiques nationales hors OHADA ; réservations Carte Jeunes en attente
+- [x] Carte Jeunes : paiement en attente > 1 h annulé ; confirmé plus tard = remboursement (Olivier 20 nov.)
+- [ ] Hors OHADA : remplacer SAS/SASU par les formes de société de chaque pays (Olivier 20 nov. : oui)
 - [x] Chantier comptabilité (13:08) : 1) saisie simplifiée des écritures ; 2) États financiers lot 4 (75 000 / 150 000 FCFA, 1 série de corrections, interrupteur fermé)
 - [ ] Ouvrir le paiement des états financiers : attend clés JoonaPay/CinetPay + paiement d’essai + accord d’Olivier
