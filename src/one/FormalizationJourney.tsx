@@ -6,7 +6,7 @@ import { countryName } from './countries';
 import { dossierChecks, evidenceLabels, FORMALIZATION_STAGES, formalizationStageLabels, stageEstimate, submissionDelay, THIRD_PARTY_NOTE } from './compliance';
 import type { Business, DocumentItem, RecordItem } from './types';
 import { PartnerLinks } from './PartnerLinks';
-import { L } from './appI18n';
+import { L, appLang } from './appI18n';
 import { countryPack, NATIONAL_FORMALIZATION } from './countries';
 import { NationalRequirements } from './NationalRequirements';
 import { formalizationOffered } from './serviceLevel';
@@ -43,7 +43,7 @@ export function FormalizationJourney({ business, item, documents, onContinue }: 
     <p className="one-journey-note">{L("Contrôles de préparation Sankofa One, non exhaustifs. Le droit OHADA commun ne remplace pas les exigences nationales, sectorielles ou liées à ton situation.")}</p>
     <ul className="one-journey-checks">{checks.map(check => <li key={check.key}>{check.ok ? <Check size={16} /> : <Circle size={16} />}<span>{check.label}</span></li>)}</ul>
     <p>Monnaie du pays : {countryPack(business.country)?.currency}. Organisme : {NATIONAL_FORMALIZATION[business.country]?.authority}.</p>
-    {business.country !== 'CI' && <NationalRequirements country={business.country} lang="fr" />}
+    {business.country !== 'CI' && <NationalRequirements country={business.country} lang={appLang()} />}
     {offered ? <div className="one-journey-delay"><p><strong>Délai de dépôt estimé : {delay.label}{delay.indicative ? ' environ' : ''}</strong></p><p>Seule la CNI ou le passeport est obligatoire. Sankofa prépare le reste : dossier prêt en 1 h si tout est fourni, 12 h s’il manque des papiers administratifs, 24 à 72 h s’il manque des papiers personnels et administratifs.</p>{!ci && <p>{L("Les pièces demandées sont celles de la liste officielle de ton pays ; l’organisme national peut en demander d’autres.")}</p>}{delay.indicative && <p>{THIRD_PARTY_NOTE}</p>}{delay.missing.length > 0 && <p>À préparer par Sankofa : {delay.missing.map((key, i) => <span key={key}>{i > 0 && ', '}<a href={`#piece-${key}`}>{evidenceLabels[key]}</a></span>)}.</p>}</div> : <p>Pièces, intitulés officiels et délai à confirmer selon les exigences nationales et la forme juridique. La pièce d’identité permet de démarrer la préparation ; elle ne constitue pas à elle seule un dossier officiel complet.</p>}
     {item.status === 'DRAFT' && onContinue && <div className="c5-actions"><button type="button" className="c5-btn" onClick={onContinue}>{L("Continuer mon dossier express")} →</button></div>}
     {!ci && offered && <section className="one-library-pack" aria-label={L("Pack de création automatique")}>

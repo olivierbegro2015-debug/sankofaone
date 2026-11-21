@@ -1,6 +1,8 @@
 // Official creation fees and pieces per country, read on each authority's own site or official publication
 // (research of 18 nov. 2026). Browser-safe. Never a quote: authorities change their tariffs, so every amount links
 // to its source and countries without a reliable published tariff stay « à confirmer ». Nothing here is invented.
+import './nationalFeesTerms';
+
 export type FeeTarget = 'EI' | 'SOCIETE' | 'TOUS';
 export type NationalFee = { label: string; appliesTo: FeeTarget; amount: number | null; currency: string; note?: string };
 export type NationalFees = { status: 'VERIFIED' | 'TO_CONFIRM'; url: string; fees: NationalFee[]; documents: string[]; documentsUrl?: string };
