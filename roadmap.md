@@ -1,3 +1,8 @@
+## 22 novembre (12 h 18) — Pays automatique et écritures comptables
+- [x] L'accueil ouvre le pays détecté ; un pays choisi dans le menu est gardé et passe avant le pays détecté
+- [x] Valider une écriture comptable ou la renvoyer en relecture exige un abonnement (lecture de l'espace entreprise inchangée)
+- [ ] Publication — attend l'accord écrit d'Olivier
+
 ## 21 novembre (4 h 14) — Frais traduits partout, fin du lot 2 hors OHADA
 - [x] Frais officiels traduits (anglais, portugais, espagnol, arabe) dans tous les pays et sur tous les écrans, y compris le suivi du dossier
 - [x] Lot 2 hors OHADA : changement de siège à Maurice, au Lesotho, au Rwanda et au Cap-Vert ; changement de dirigeant à Maurice (lois lues)

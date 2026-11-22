@@ -2,6 +2,8 @@ import { createFileRoute, ClientOnly } from '@tanstack/react-router';
 import { lazy, Suspense, useEffect } from 'react';
 import logo from '@/assets/sankofa-one-logo-bright.png';
 import { getVisitorCountry } from '@/one/geo.functions';
+import { COUNTRY_CHOICE_KEY } from '@/one/countryChoice';
+import { COUNTRIES } from '@/one/countries';
 
 const OneApp = lazy(() => import('../one/OneApp'));
 
@@ -29,7 +31,8 @@ export const Route = createFileRoute('/')({
  */
 export function homeRedirectScript(geo: string | null): string {
   const code = geo && /^[A-Z]{2}$/.test(geo) ? geo : '';
-  return `(function(){try{var l=location;if(window.top!==window||l.pathname!=='/'||l.search||l.hash)return;for(var i=0;i<localStorage.length;i++){if(/^sb-.*-auth-token$/.test(localStorage.key(i)||''))return;}var c=${JSON.stringify(code)};if(!c){try{c=sessionStorage.getItem('sankofa.country')||''}catch(e){}}if(!/^[A-Z]{2}$/.test(c))c='CI';l.replace('/pays/'+c.toLowerCase());}catch(e){}})();`;
+  const allowed = COUNTRIES.map(x => x.code);
+  return `(function(){try{var l=location;if(window.top!==window||l.pathname!=='/'||l.search||l.hash)return;for(var i=0;i<localStorage.length;i++){if(/^sb-.*-auth-token$/.test(localStorage.key(i)||''))return;}var c='';try{c=localStorage.getItem(${JSON.stringify(COUNTRY_CHOICE_KEY)})||''}catch(e){}if(!/^[A-Z]{2}$/.test(c)||${JSON.stringify(allowed)}.indexOf(c)<0)c=${JSON.stringify(code)};if(!c){try{c=sessionStorage.getItem('sankofa.country')||''}catch(e){}}if(!/^[A-Z]{2}$/.test(c))c='CI';l.replace('/pays/'+c.toLowerCase());}catch(e){}})();`;
 }
 
 function Boot() {

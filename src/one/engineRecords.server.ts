@@ -172,6 +172,7 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
     return toLedger(row as Row);
   }
   if (a === 'journal' && b2 && method === 'PATCH') {
+    await requirePlan('journal'); // valider ou renvoyer en relecture est réservé aux entreprises abonnées
     const o = object(body);
     if (Object.keys(o).length !== 1 || !('status' in o)) fail(400, 'INVALID_INPUT', 'Seule la transition de statut est autorisée ; crée un nouveau brouillon pour modifier les lignes.');
     const row = await q(db.from('journal').select('*').eq('id', b2).eq('business_id', bid).maybeSingle()) as Row | null;

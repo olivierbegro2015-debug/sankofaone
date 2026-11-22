@@ -34,6 +34,7 @@ import { NationalRequirements } from './NationalRequirements';
 import { LayoutGrid } from 'lucide-react';
 import { C5Head, C5Shell, CountryFlag, isPrivateNav, publicNav, rememberSection, SECTION_KEY, signedInNav, type C5Nav } from './v5/Shell';
 import { getVisitorCountry } from './geo.functions';
+import { arrivalCountry, chosenCountry } from './countryChoice';
 import { emailLoginStart, emailLoginVerify } from './emailLogin.functions';
 import { CtaLink, HeroV31, JourneyPath, ReceivePanel, SpaceTiles } from './v5/V31';
 import { L, localCountryName, setAppLang } from './appI18n';
@@ -267,7 +268,8 @@ export function Welcome({ country }: { country?: string } = {}) {
     void getVisitorCountry().catch(() => null).then(geo => {
       let last: string | null = null;
       try { last = sessionStorage.getItem('sankofa.country'); } catch { /* ignore */ }
-      const code = geo ?? (last && COUNTRIES.some(x => x.code === last) ? last : 'CI');
+      // Pays choisi dans le menu > pays détecté > dernier pays visité > Côte d'Ivoire.
+      const code = arrivalCountry({ chosen: chosenCountry(), detected: geo, last }, x => COUNTRIES.some(k => k.code === x));
       void navigate({ to: '/pays/$code', params: { code: code.toLowerCase() }, replace: true });
     });
   };
