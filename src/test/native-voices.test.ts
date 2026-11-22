@@ -130,7 +130,7 @@ describe('Djeli à l’oral', () => {
 });
 
 // ---- Parcours serveur complet sur une base et un stockage simulés ----
-import { addPhrase, addRecording, addSpeaker, attachEvidence, djeliCatalog, djeliClip, library, overview, publishPhrase, saveEngine, unpublishPhrase, updatePhrase, validatePhrase, withdrawSpeaker, NativeVoiceError } from '@/one/nativeVoice.server';
+import { addPhrase, addRecording, addSpeaker, attachEvidence, djeliCatalog, djeliClip, evidenceFile, library, recordingAudio, overview, publishPhrase, saveEngine, unpublishPhrase, updatePhrase, validatePhrase, withdrawSpeaker, NativeVoiceError } from '@/one/nativeVoice.server';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type R = Record<string, any>;
@@ -194,7 +194,7 @@ describe('parcours serveur : locuteur → phrase → enregistrement → validati
     const cat = await djeliCatalog(db, 'bci', undefined, true);
     expect(cat.phrases).toEqual([expect.objectContaining({ intent: 'greeting', transcription: 'Akwaba', translationFr: 'Bienvenue', preview: true })]);
     expect(cat.caps).toEqual({ asr: false, tts: false, clips: 1 });
-    expect(await djeliClip(db, ph.id, linguist)).toMatchObject({ preview: true, url: expect.stringContaining('signed.example') });
+    expect(await djeliClip(db, ph.id, linguist)).toMatchObject({ preview: true, url: expect.stringMatching(/^data:audio\/wav;base64,/) });
     let ov = await overview(db, ci, () => false);
     expect(ov.dashboard.find(d => d.lang === 'bci')).toMatchObject({ voiceAvailable: false, staffPreview: 1, validationRequired: 0, intentsCovered: 0 });
     expect(ov.canManageEngines).toBe(false);
@@ -242,6 +242,20 @@ describe('parcours serveur : locuteur → phrase → enregistrement → validati
     await updatePhrase(db, ci, collector, ph.id, { translationFr: 'Bravo à toi', revision: 1 });
     expect((await djeliCatalog(db, 'bci')).phrases).toHaveLength(0);
     expect((await djeliCatalog(db, 'bci', undefined, true)).phrases).toHaveLength(0);
+  });
+  it('serves team recordings and evidence without a reusable link, so removed access stops at once', async () => {
+    const { db } = fakeBackend();
+    const sp = await addSpeaker(db, ci, collector, consent, '2026-11-14');
+    await attachEvidence(db, ci, collector, sp.id, { contentBase64: b64(new TextEncoder().encode('%PDF-1.4 preuve')) });
+    const ph = await addPhrase(db, ci, collector, { lang: 'bci', intent: 'delay', role: 'DJELI', transcription: 'Mo', translationFr: 'Merci' });
+    const rec = await addRecording(db, ci, collector, ph.id, { speakerId: sp.id, source: 'MOBILE', contentBase64: b64(wav(1)) });
+    const audio = await recordingAudio(db, ci, rec.id);
+    expect(audio.url).toMatch(/^data:audio\/wav;base64,/);
+    expect(audio.url).not.toContain('signed.example');
+    expect((await evidenceFile(db, ci, sp.id)).url).toMatch(/^data:application\/pdf;base64,/);
+    const removed = { global: false, countries: [] as string[] };
+    await expect(recordingAudio(db, removed, rec.id)).rejects.toMatchObject({ status: 403 });
+    await expect(evidenceFile(db, removed, sp.id)).rejects.toMatchObject({ status: 403 });
   });
   it('refuses a file that is not WAV or MP3 and an admin outside Côte d’Ivoire', async () => {
     const { db } = fakeBackend();

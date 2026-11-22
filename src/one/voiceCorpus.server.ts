@@ -4,7 +4,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { AUDIO_MAX_MS, AUDIO_MIN_MS, audioKind, NATIVE_COUNTRY } from './nativeVoice';
 import { CORPUS_CLIP_MAX_BYTES, CORPUS_LICENCE, CORPUS_VERSION_RE, clipState, corpusImportError, corpusReviewError, isCorpusLang } from './voiceCorpus';
-import { assertVoiceScope, BUCKET, NativeVoiceError, signedUrl, type Actor, type Scope } from './nativeVoice.server';
+import { assertVoiceScope, BUCKET, NativeVoiceError, inlineUrl, type Actor, type Scope } from './nativeVoice.server';
 import { sha256Hex as sha256 } from './hash';
 
 type Db = SupabaseClient<any>;
@@ -104,7 +104,7 @@ export async function clipAudio(db: Db, scope: Scope, clipId: string) {
   assertVoiceScope(scope);
   const c = await q<Row | null>(db.from('native_voice_corpus_clips').select('storage_path, mime').eq('id', uuid(clipId, 'Clip')).maybeSingle());
   if (!c) fail(404, 'NOT_FOUND', 'Clip introuvable.');
-  return { url: await signedUrl(db, c!.storage_path), mime: c!.mime as string };
+  return { url: await inlineUrl(db, c!.storage_path, c!.mime as string), mime: c!.mime as string };
 }
 
 /** Sélection et traduction par un locuteur natif ; un clip gardé devient une phrase de la bibliothèque, à valider par une autre personne. */

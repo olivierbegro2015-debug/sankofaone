@@ -258,17 +258,26 @@ export async function signedUrl(db: Db, path: string) {
   if (error || !data?.signedUrl) throw new Error('signed url failed');
   return data.signedUrl;
 }
+/** Contenu servi directement après le contrôle du périmètre, sans lien réutilisable : un accès retiré cesse aussitôt.
+ *  Réservé aux lectures d'équipe (enregistrements, preuves, clips, aperçus) ; seules les voix publiées gardent un lien signé. */
+export async function inlineUrl(db: Db, path: string, mime: string) {
+  const { data, error } = await db.storage.from(BUCKET).download(path);
+  if (error || !data) throw new Error('download failed');
+  const bytes = new Uint8Array(await data.arrayBuffer());
+  let bin = ''; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return `data:${mime};base64,${btoa(bin)}`;
+}
 export async function recordingAudio(db: Db, scope: Scope, recordingId: string) {
   assertVoiceScope(scope);
   const rec = await q<Row | null>(db.from('native_voice_recordings').select('storage_path, purged_at, mime').eq('id', id40(recordingId, 'Enregistrement')).maybeSingle());
   if (!rec || rec.purged_at) fail(404, 'NOT_FOUND', 'Enregistrement introuvable ou effacé.');
-  return { url: await signedUrl(db, rec!.storage_path), mime: rec!.mime };
+  return { url: await inlineUrl(db, rec!.storage_path, rec!.mime), mime: rec!.mime };
 }
 export async function evidenceFile(db: Db, scope: Scope, speakerId: string) {
   assertVoiceScope(scope);
   const sp = await speakerRow(db, id40(speakerId, 'Locuteur'));
   if (!sp.evidence_path) fail(404, 'NOT_FOUND', 'Aucune preuve enregistrée.');
-  return { url: await signedUrl(db, sp.evidence_path), mime: sp.evidence_mime };
+  return { url: await inlineUrl(db, sp.evidence_path, sp.evidence_mime), mime: sp.evidence_mime };
 }
 
 /** Registre des moteurs : administration globale seulement ; activation refusée sans droits commerciaux vérifiés. */
@@ -309,7 +318,8 @@ export async function djeliClip(db: Db, phraseId: string, staff: Actor | null = 
   const rec = (c.recordings as Row[]).find(r => r.id === st.recording!.id);
   // Trace de l'écoute d'aperçu : étape « Écoutée dans Djeli » du parcours de test, liée au son et à la révision exacts.
   if (exposure === 'STAFF_PREVIEW' && staff) await event(db, staff, 'DJELI_PREVIEW_PLAYED', { lang: p.lang, phrase_id: p.id, recording_id: rec.id }, { recordingId: rec.id, revision: p.revision });
-  return { url: await signedUrl(db, rec.storage_path), mime: rec.mime as string, preview: exposure === 'STAFF_PREVIEW' };
+  const preview = exposure === 'STAFF_PREVIEW';
+  return { url: preview ? await inlineUrl(db, rec.storage_path, rec.mime as string) : await signedUrl(db, rec.storage_path), mime: rec.mime as string, preview };
 }
 
 /** Routeur des appels engine `admin/native-voices/...`. */
