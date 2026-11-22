@@ -12,7 +12,7 @@ import { useEffect, useState } from 'react';
 import { AlertTriangle, ArrowLeft, Compass, Building2, Check, CheckCircle2, Receipt, RotateCcw, ShieldCheck, Sparkles } from 'lucide-react';
 import { FlagImage } from '@/one/FlagImage';
 import { Button } from '@/components/ui/button';
-import logoImage from '@/assets/sankofa-one-logo-bright.png';
+import logoImage from '@/assets/sankofa-one-logo-bright.webp';
 import { QUESTIONS, LEGAL_FORMS, OTHER_STRUCTURES, RULESET_VERSION, QUOTE_KIND_LABEL, QUOTE_EXCLUSIONS, QUOTE_VALIDITY_DAYS, simulate, quote, fcfa, type Answers } from '@/one/simulator';
 import '@/one/simulator.css';
 import '@/one/simulatorResult.css';

@@ -116,9 +116,9 @@ export type DeskInfo = { desk: string; url: string; confirmed: Partial<Record<St
 export const OHADA_DESKS: Record<string, DeskInfo> = {
   CI: { desk: 'CEPICI — guichet unique, puis greffe du tribunal de commerce compétent (RCCM)', url: 'https://www.cepici.gouv.ci', confirmed: { SCI: 'Parcours « SCI commerciale » publié', GIE: 'Fiche GIE publiée', SUCCURSALE: 'Fiche succursale publiée', BUREAU_REP: 'Fiche bureau de représentation publiée' } },
   BJ: { desk: 'APIEx — guichet unique (monentreprise.bj)', url: 'https://monentreprise.bj', confirmed: {} },
-  BF: { desk: 'CEFORE — Maison de l’Entreprise', url: 'https://www.creerentreprise.me.bf/', confirmed: { GIE: 'GIE listé, y compris sans capital' } },
+  BF: { desk: 'CEFORE — Maison de l’Entreprise', url: 'https://creerentreprise.me.bf/', confirmed: { GIE: 'GIE listé, y compris sans capital' } },
   CM: { desk: 'CFCE — Centre de formalités de création d’entreprises (APME)', url: 'https://apme.cm/faqs/', confirmed: {} },
-  CF: { desk: 'GUFE — Guichet unique de formalités des entreprises', url: 'https://guferca.org/', confirmed: {} },
+  CF: { desk: 'GUFE — Guichet unique de formalités des entreprises', url: 'https://gufe-rca.org/', confirmed: {} },
   KM: { desk: 'ANPI — Agence nationale de promotion des investissements', url: 'https://eregulations.investcomoros.net/Contacts/6?l=fr', confirmed: {} },
   CG: { desk: 'ACPCE — Agence congolaise pour la création des entreprises', url: 'https://acpce.cg/', confirmed: { SUCCURSALE: 'Création de succursale proposée' } },
   GA: { desk: 'ANPI-Gabon — Guichet numérique de l’investissement', url: 'https://www.gni-anpigabon.com/', confirmed: {} },

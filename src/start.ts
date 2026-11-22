@@ -3,6 +3,7 @@ import { createStart, createCsrfMiddleware, createMiddleware } from "@tanstack/r
 import { renderErrorPage } from "./lib/error-page";
 import { botAccess } from "./lib/botAccess";
 import { homeRedirectTarget } from "./lib/homeRedirect";
+import { httpsRedirectTarget } from "./lib/httpsRedirect";
 import { attachSupabaseAuth } from "@/integrations/supabase/auth-attacher";
 
 const errorMiddleware = createMiddleware().server(async ({ next, request }) => {
@@ -27,6 +28,9 @@ const securityMiddleware = createMiddleware().server(async ({ next, request }) =
   const url = new URL(request.url);
   if (botAccess(request.headers.get("user-agent"), request.method, url.pathname) === "deny") return new Response("Accès refusé.", { status: 403 }) as never;
   if (url.pathname.startsWith("/lovable/")) return next();
+  // Plain http on a Sankofa One address: same page over https (the hosting does it first; this is the app's own guard).
+  const secure = httpsRedirectTarget(request.url, request.headers.get("x-forwarded-proto"));
+  if (secure) return new Response(null, { status: 301, headers: { Location: secure, "Strict-Transport-Security": "max-age=31536000; includeSubDomains" } }) as never;
   const result = await next();
   const res = (result as { response?: Response }).response ?? (result as unknown as Response);
   if (res instanceof Response) {
@@ -38,7 +42,7 @@ const securityMiddleware = createMiddleware().server(async ({ next, request }) =
       h.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
       h.set("X-Robots-Tag", "noai, noimageai");
       h.set("X-Permitted-Cross-Domain-Policies", "none");
-      h.set("Content-Security-Policy", "frame-ancestors 'self' https://*.lovable.app https://*.lovable.dev https://lovable.dev; object-src 'none'; base-uri 'self'");
+      h.set("Content-Security-Policy", "frame-ancestors 'self' https://*.lovable.app https://*.lovable.dev https://lovable.dev; object-src 'none'; base-uri 'self'; upgrade-insecure-requests");
     } catch { /* immutable headers on some responses */ }
   }
   return result;

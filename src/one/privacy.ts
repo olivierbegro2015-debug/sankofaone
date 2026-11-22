@@ -1,8 +1,8 @@
 // Browser-safe privacy rules shared by the policy page (/confidentialite) and « Mes données »:
 // policy version, consent purposes, data register and export redaction.
 
-export const PRIVACY_VERSION = '2026-11-12';
-export const PRIVACY_UPDATED = '12 novembre 2026';
+export const PRIVACY_VERSION = '2026-11-22';
+export const PRIVACY_UPDATED = '22 novembre 2026';
 
 export type ConsentPurpose = 'marketing_email' | 'whatsapp_updates' | 'product_research' | 'personalization';
 /** Optional uses only; everything needed to run the service is covered by the contract, not by consent. */
@@ -41,12 +41,14 @@ export const DATA_REGISTER: { data: string; purpose: string; basis: string; rete
   { data: 'Recensement au guichet numérique d’une agence partenaire (nom ou nom d’usage, téléphone s’il y en a un, lieu, activité, réponses du diagnostic, mandat papier, frais, suivi et journal)', purpose: 'Orienter l’entrepreneur, préparer sa formalisation et l’accompagner pendant 12 mois avec l’agence (GUDE-PME…)', basis: 'Information donnée par l’agent avant l’enregistrement, et mandat signé pour les démarches', retention: 'Durée du dossier et de l’accompagnement, puis archivage légal ; le journal du dossier ne peut pas être modifié' },
   { data: 'Recensement gardé hors connexion sur le téléphone de l’agent du guichet (mêmes informations que le recensement, chiffrées avec la phrase secrète de l’agent)', purpose: 'Recenser un entrepreneur quand il n’y a pas de réseau, puis l’enregistrer une seule fois au retour du réseau', basis: 'Information donnée par l’agent avant l’enregistrement', retention: 'Sur ce téléphone seulement, jusqu’à son envoi (effacé dès qu’il est enregistré) ou sa suppression par l’agent' },
   { data: 'Demandes de modification d’entreprise (adresse du siège ; pour un nouveau gérant : nom, date et lieu de naissance, nationalité, adresse, type et numéro de pièce d’identité ; pour une augmentation de capital : nom des personnes qui apportent, nombre de parts, biens apportés, lieu de dépôt des fonds, commissaire aux apports ; pour une vente de parts : noms du vendeur et de l’acheteur, parts et prix ; pour une demande sur mandat : nom du dirigeant et procuration), actes préparés et historique des changements', purpose: 'Préparer, déposer et suivre la modification au tribunal de commerce, puis tenir l’historique de l’entreprise', basis: 'Contrat et obligations légales', retention: 'Durée du dossier, puis archivage légal avec le registre de l’entreprise ; l’historique ne peut pas être modifié' },
+  { data: 'Mesure d’audience du site (pages vues, site d’où tu viens, pays, navigateur, type d’appareil, durée, vitesse et erreurs des pages ; clics sur les boutons et liens), sans cookie, sans adresse IP conservée et sans savoir qui tu es', purpose: 'Savoir quelles pages sont utiles, comprises et rapides', basis: 'Intérêt légitime ; pour les clics, ton choix dans le bandeau cookies quand il s’affiche (« Paramètres des cookies » en bas de page)', retention: 'Détails 90 jours ; totaux par jour 1 an' },
+  { data: 'Ton choix sur les cookies, gardé seulement sur ton appareil', purpose: 'Ne pas te redemander ton choix à chaque visite', basis: 'Obligation légale (prouver ton choix)', retention: '12 mois si tu acceptes, 6 mois si tu refuses' },
   { data: 'Compteurs d’utilisation des aides automatiques', purpose: 'Limiter l’usage quotidien de l’assistant et des lectures automatiques', basis: 'Intérêt légitime (sécurité et maîtrise des coûts)', retention: '90 jours' },
 ];
 
 /** Service providers that receive data to run the service. */
 export const PROCESSORS: { name: string; role: string }[] = [
-  { name: 'Lovable Cloud et Cloudflare', role: 'Hébergement de l’application et des données (serveurs pouvant être hors d’Afrique)' },
+  { name: 'Lovable Cloud et Cloudflare', role: 'Hébergement de l’application et des données, et mesure d’audience du site (serveurs pouvant être hors d’Afrique)' },
   { name: 'Lovable AI Gateway', role: 'Réponses de l’assistant IA et lecture des pièces que tu choisis de scanner' },
   { name: 'Meta (WhatsApp Business)', role: 'Messages et codes WhatsApp, lorsque tu les actives' },
   { name: 'Twilio', role: 'Codes SMS, lorsque tu les actives' },

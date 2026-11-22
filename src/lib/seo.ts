@@ -31,3 +31,13 @@ export function organizationJsonLd(): string {
     ],
   });
 }
+
+/** Countries whose own home photo has a 1200x630 share copy in public/og (made from src/assets/heroes); the others show
+ * the Côte d'Ivoire photo on their page, so their preview uses it too. */
+const SHARE_IMAGE_CODES = new Set('ao,bf,bi,bj,bw,cd,cf,cg,ci,cm,cv,dj,dz,eg,er,et,ga,gh,gm,gn,gq,gw,ke,km,lr,ls,ly,ma,mg,ml,mr,mu,mw,mz,na,ne,ng,rw,sc,sd,sl,sn,so,ss,st,sz,td,tg,tn,tz,ug,za,zm,zw'.split(','));
+
+/** Social share image of a country page: the same photo the page shows, on the primary domain. */
+export function shareImageUrl(country: string): string {
+  const c = country.toLowerCase();
+  return `${PRIMARY_PUBLIC_URL}/og/${SHARE_IMAGE_CODES.has(c) ? c : 'ci'}.jpg`;
+}

@@ -1,7 +1,7 @@
 import { Welcome } from '@/one/Welcome';
 import { createFileRoute, Link, notFound } from '@tanstack/react-router';
 import { COUNTRIES } from '@/one/countries';
-import { organizationJsonLd } from '@/lib/seo';
+import { canonicalUrl, organizationJsonLd, shareImageUrl } from '@/lib/seo';
 import { countryPageMeta } from '@/one/countrySeo';
 
 export const Route = createFileRoute('/pays/$code')({
@@ -17,7 +17,15 @@ export const Route = createFileRoute('/pays/$code')({
     const title = meta ? meta.title : 'Pays introuvable — Sankofa One';
     const description = meta ? meta.description : 'Pays non disponible sur Sankofa One.';
     return {
-      meta: [{ title }, { name: 'description', content: description }, { property: 'og:title', content: title }, { property: 'og:description', content: description }, { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary' }],
+      meta: [
+        { title }, { name: 'description', content: description }, { property: 'og:title', content: title }, { property: 'og:description', content: description }, { property: 'og:type', content: 'website' },
+        // Share preview: the country's own home photo (1200x630 copy), on the primary domain.
+        ...(c ? [
+          { property: 'og:url', content: canonicalUrl(`/pays/${c.code}`) ?? '' },
+          { property: 'og:image', content: shareImageUrl(c.code) }, { property: 'og:image:width', content: '1200' }, { property: 'og:image:height', content: '630' },
+          { name: 'twitter:card', content: 'summary_large_image' }, { name: 'twitter:image', content: shareImageUrl(c.code) },
+        ] : [{ name: 'twitter:card', content: 'summary' }]),
+      ],
       // Brand card for Google (organisation and site only, nothing invented).
       scripts: c ? [{ type: 'application/ld+json', children: organizationJsonLd() }] : [],
     };

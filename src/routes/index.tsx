@@ -1,6 +1,6 @@
 import { createFileRoute, ClientOnly } from '@tanstack/react-router';
 import { lazy, Suspense, useEffect } from 'react';
-import logo from '@/assets/sankofa-one-logo-bright.png';
+import logo from '@/assets/sankofa-one-logo-bright.webp';
 import { getVisitorCountry } from '@/one/geo.functions';
 import { COUNTRY_CHOICE_KEY } from '@/one/countryChoice';
 import { COUNTRIES } from '@/one/countries';

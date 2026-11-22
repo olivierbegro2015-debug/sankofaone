@@ -22,29 +22,14 @@ import { DATA_SAVER_ATTR, DATA_SAVER_EVENT, isDataSaverOn, readDataSaver, watchC
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { CONSENT_DEFAULTS_SCRIPT } from "../lib/consentDefaults";
+import { NotFoundPage } from '@/one/NotFoundPage';
+import { CookieConsent } from '@/one/CookieConsent';
 
 function NotFoundComponent() {
   const { lang } = useUiLang();
   useDomTranslation(lang);
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">{L('Page introuvable')}</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          {L('La page que tu cherches n’existe pas ou a été déplacée.')}
-        </p>
-        <div className="mt-6">
-          <Link
-            to="/"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            {L('Retour à l’accueil')}
-          </Link>
-        </div>
-      </div>
-    </div>
-  );
+  return <NotFoundPage />;
 }
 
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
@@ -99,6 +84,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   // Last country/language of the visitor (cookie), so pages without a country in the address render in that language at once.
   beforeLoad: async () => ({ visitor: await readVisitorPrefs(), lite: await readDataSaver() }),
   head: ({ matches }) => ({
+    // First script of the page: Google Consent Mode defaults, before any measurement (cookie banner).
+    scripts: [{ children: CONSENT_DEFAULTS_SCRIPT }],
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
@@ -206,6 +193,7 @@ function RootComponent() {
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
       <BackButton />
+      <CookieConsent />
     </QueryClientProvider>
   );
 }

@@ -64,7 +64,7 @@ const ReviewerSpace = lazy(() => import('./ReviewerSpace').then(m => ({ default:
 import { TaxPortalLinks } from './TaxPortalLinks';
 import './one.css';
 import './africa.css';
-import sidebarLogo from '@/assets/sankofa-one-logo-bright.png';
+import sidebarLogo from '@/assets/sankofa-one-logo-bright.webp';
 import { useNavigate } from '@tanstack/react-router';
 import { COUNTRIES, countryName, countryPack } from './countries';
 import { flagBand } from './flags';

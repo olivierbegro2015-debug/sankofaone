@@ -26,10 +26,16 @@ describe('Boussole — business cases (F08)', () => {
     expect(r.rules.map(x => x.id)).not.toContain('ENT-CI');
     expect(JSON.stringify(r)).not.toMatch(/pde\.ci|CEPICI/);
   });
-  it('Ghana (outside OHADA): no entreprenant, no OHADA rule, official fees to confirm', () => {
+  it('Ghana (outside OHADA): no entreprenant, no OHADA rule, verified official fees shown (lot 3)', () => {
     const r = boussole({ stage: 'INFORMAL', team: 'ONE', special: 'NONE' }, 'GH')!;
     expect(ids(r)).not.toContain('entreprenant');
     expect(r.rules.map(x => x.id).some(id => id.includes('OHADA'))).toBe(false);
+    const costs = r.orientations[0]!.costs;
+    expect(costs.some(c => c.kind === 'OFFICIAL')).toBe(true);
+    expect(costs.some(c => c.kind === 'TO_CONFIRM')).toBe(false);
+  });
+  it('country without a verified scale (Sudan): official fees stay to confirm', () => {
+    const r = boussole({ stage: 'INFORMAL', team: 'ONE', special: 'NONE' }, 'SD')!;
     expect(r.orientations[0]!.costs.find(c => c.label === 'Frais officiels du pays')?.kind).toBe('TO_CONFIRM');
   });
   it('activity needing an authorisation: a professional is shown first', () => {

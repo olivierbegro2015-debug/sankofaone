@@ -65,7 +65,7 @@ describe('Ivorian engine flow with explicitly fictional evidence', () => {
     // Documents produits à l'envoi : rattachés à ce dossier par un lien enregistré, pas par leur nom.
     expect(tables['record_documents']?.filter(l => l.record_id === created.id).map(l => l.document_id).sort()).toEqual(['generated-pdf', 'library-docx', 'pack-pdf']);
     expect(tables['document_generation_jobs']?.[0]).toMatchObject({ trigger: 'SUBMISSION', document_ids: ['generated-pdf', 'pack-pdf', 'library-docx'] });
-    const review = { businessId: bid, kind: 'formalizations', id: created.id, action: 'APPROVED', note: 'TEST revue - aucune validation réelle', source: 'https://www.cepici.gouv.ci/creation_entreprise' };
+    const review = { businessId: bid, kind: 'formalizations', id: created.id, action: 'APPROVED', note: 'TEST revue - aucune validation réelle', source: 'https://cepici.ci/infos-creation-entreprise' };
     await expect(staff.handle('POST', '/v2/admin/review', review)).rejects.toMatchObject({ code: 'HUMAN_VALIDATION_REQUIRED' });
     const approved = await staff.handle('POST', '/v2/admin/review', { ...review, nationalValidation: true }) as any;
     expect(approved.status).toBe('APPROVED');
@@ -74,7 +74,7 @@ describe('Ivorian engine flow with explicitly fictional evidence', () => {
     await expect(client.handle('POST', '/v2/admin/dossier', evidence)).rejects.toMatchObject({ status: 403 });
     const deposited = await staff.handle('POST', '/v2/admin/dossier', evidence) as any;
     expect(deposited.status).toBe('DEPOSIT_REPORTED');
-    const proof = await staff.handle('POST', '/v2/admin/dossier', { ...evidence, action: 'OFFICIAL_PROOF_RECORDED', reference: 'TEST-PREUVE-FICTIVE', authenticityConfirmed: true, source: 'https://www.cepici.gouv.ci/creation_entreprise' }) as any;
+    const proof = await staff.handle('POST', '/v2/admin/dossier', { ...evidence, action: 'OFFICIAL_PROOF_RECORDED', reference: 'TEST-PREUVE-FICTIVE', authenticityConfirmed: true, source: 'https://cepici.ci/infos-creation-entreprise' }) as any;
     expect(proof.status).toBe('OFFICIAL_PROOF_RECORDED');
     expect(proof.data.officialChecksum).toBe(checksum);
     const readBack = await client.handle('GET', `/v2/businesses/${bid}/workspace`, {}) as any;

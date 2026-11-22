@@ -2,6 +2,8 @@
 import { addTranslations } from './appI18n';
 
 addTranslations({
+  'Frais officiels publiés par l’organisme de création du pays, repris tels quels ; ils peuvent changer et sont confirmés au dépôt.': ['Official fees published by the country’s registration body, shown as they are; they may change and are confirmed at filing.', 'Taxas oficiais publicadas pelo organismo de criação do país, reproduzidas tal como estão; podem mudar e são confirmadas no depósito.', 'Tasas oficiales publicadas por el organismo de creación del país, reproducidas tal cual; pueden cambiar y se confirman en el depósito.', 'الرسوم الرسمية التي تنشرها هيئة التأسيس في البلد، كما هي؛ قد تتغير وتُؤكَّد عند الإيداع.'],
+  'Barème officiel de l’organisme du pays (lien sur la page du pays)': ['Official scale of the country’s body (link on the country page)', 'Tabela oficial do organismo do país (ligação na página do país)', 'Baremo oficial del organismo del país (enlace en la página del país)', 'الجدول الرسمي لهيئة البلد (الرابط في صفحة البلد)'],
   // Page
   'Boussole': ['Compass', 'Bússola', 'Brújula', 'البوصلة'],
   'Trouve ta prochaine étape': ['Find your next step', 'Encontra o teu próximo passo', 'Encuentra tu próximo paso', 'اعثر على خطوتك التالية'],

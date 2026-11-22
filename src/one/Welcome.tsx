@@ -6,14 +6,16 @@ import { PasskeyLogin } from './Passkey';
 import { GUIDE_ONLY_MESSAGE, serviceLevel } from './serviceLevel';
 import { DIGITAL_LABEL, SANKOFA_ROLE, digitalDesk } from './digitalDesk';
 import './v5/digitalTerms';
-import { useEffect, useState, type ComponentType, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type ComponentType, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from '@tanstack/react-router';
 import { ArrowRight, Check, FlaskConical, MessageCircle, ShieldCheck } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import './one.css';
 import './africa.css';
 import './welcome.css';
-import logoImage from '@/assets/sankofa-one-logo-bright.png';
+import logoImage from '@/assets/sankofa-one-logo-bright.webp';
+import { HONEYPOT_FIELD, looksAutomated } from './antiSpam';
+import './siteTools.css';
 import { COUNTRIES, NATIONAL_FORMALIZATION } from './countries';
 import { flagBand } from './flags';
 import { countryLocal, WORDS } from './countryLocal';
@@ -132,6 +134,8 @@ export function Welcome({ country }: { country?: string } = {}) {
   const [otpSent, setOtpSent] = useState(false);
   const [challenge, setChallenge] = useState<{ id: string; nonce: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [trap, setTrap] = useState('');
+  const formStartedAt = useRef<number | null>(null);
   // Renvois : bloqués pendant l'envoi puis 30 secondes, pour éviter les clics répétés.
   const confirmResend = useResendGuard();
   const otpResend = useResendGuard();
@@ -186,6 +190,12 @@ export function Welcome({ country }: { country?: string } = {}) {
   async function submit(event: FormEvent) {
     event.preventDefault(); setBusy(true); setError(''); setInfo('');
     try {
+      // Anti-spam on account creation, reset and e-mail codes: a robot sees the usual answer but nothing is sent.
+      if (mode !== 'signin' && !(mode === 'otp' && otpSent) && looksAutomated({ honeypot: trap, elapsedMs: formStartedAt.current === null ? 0 : Date.now() - formStartedAt.current })) {
+        if (mode === 'signup') { setSignupSent(true); setInfo(L(SIGNUP_SENT)); }
+        else if (mode === 'reset') setInfo(L('Si un compte existe pour cette adresse, un lien de réinitialisation vient d’être envoyé.'));
+        return;
+      }
       // Test mode: only the sign-up test may run; sign-in, code, reset and real sign-up calls are all refused here.
       const testPage = testMode || isTestSignupUrl(window.location.search);
       if (testPage && mode !== 'signup') throw new Error(L(TEST_NO_REAL_SIGNUP));
@@ -298,7 +308,8 @@ export function Welcome({ country }: { country?: string } = {}) {
         {!testMode && <div className="c5-auth-tabs" role="tablist">{tabs.map(t => <button key={t.id} type="button" role="tab" aria-selected={mode === t.id} className={mode === t.id ? 'on' : ''} onClick={() => switchMode(t.id)}>{t.label}</button>)}</div>}
         {!testMode && mode === 'signin' && <PasskeyLogin onSignedIn={goNext} />}
         {!testMode && (mode === 'signin' || mode === 'signup') && <WaLogin country={selectedCountry} onSignedIn={goNext} />}
-        <form onSubmit={submit} className="c5-auth-form">
+        <form onSubmit={submit} className="c5-auth-form" onFocus={() => { formStartedAt.current ??= Date.now(); }} onPointerDown={() => { formStartedAt.current ??= Date.now(); }}>
+          <div className="sk-hp" aria-hidden="true"><label>Fax<input type="text" name={HONEYPOT_FIELD} tabIndex={-1} autoComplete="off" value={trap} onChange={e => setTrap(e.target.value)} /></label></div>
           <h2>{formTitle}</h2>
           <p className="c5-sub">{subheading}</p>
           {testMode && !testRun && <p><button type="button" className="c5-link-inline" onClick={() => { setFirstName(TEST_SIGNUP.firstName); setLastName(TEST_SIGNUP.lastName); setEmail(TEST_SIGNUP.email); setPassword(TEST_SIGNUP.password); setError(''); }}>{L('Remplir avec des données d’essai')}</button></p>}

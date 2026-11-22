@@ -18,7 +18,7 @@ export type Formality = {
 const opt = (label: string, sub?: string): FormalityDoc => (sub ? { label, sub, option: true } : { label, option: true });
 
 export const FORMALITIES: Record<string, Formality> = {
-  CI: { desk: 'CEPICI', id: 'CNI ou passeport', acts: 'statuts et bail préparés', result: 'RCCM, IDU, avis de constitution', confirmed: true, source: 'https://www.cepici.gouv.ci/creation_entreprise',
+  CI: { desk: 'CEPICI', id: 'CNI ou passeport', acts: 'statuts et bail préparés', result: 'RCCM, IDU, avis de constitution', confirmed: true, source: 'https://cepici.ci/infos-creation-entreprise',
     docs: [
       { label: 'Mon RCCM', sub: 'Registre du commerce et du crédit mobilier' }, { label: 'Mes statuts' }, { label: 'Mon contrat de bail enregistré' },
       { label: 'Mon avis de constitution' }, { label: 'Mon certificat IDU', sub: 'Identifiant unique de l’entreprise' },

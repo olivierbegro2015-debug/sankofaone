@@ -15,7 +15,7 @@ export const PUBLIC_PAGES: readonly string[] = [
 ];
 const COUNTRY_PAGE = /^\/pays\/[A-Za-z]{2}$/;
 /** Static files needed to display public pages (built bundles, CDN media, icons, manifest). */
-const ASSET_PREFIXES = ['/assets/', '/__l5e/assets-v1/'];
+const ASSET_PREFIXES = ['/assets/', '/__l5e/assets-v1/', '/og/'];
 const ROOT_FILES = new Set(['/favicon.png', '/favicon.ico', '/icon-192.png', '/icon-512.png', '/manifest.webmanifest', '/robots.txt', '/sitemap.xml']);
 
 const normalize = (path: string): string => (path.length > 1 && path.endsWith('/') ? path.slice(0, -1) : path);

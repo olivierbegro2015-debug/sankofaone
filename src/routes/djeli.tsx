@@ -1,6 +1,6 @@
 import { SiteFooter } from '@/one/SiteFooter';
 import { createFileRoute, Link } from '@tanstack/react-router';
-import logoImage from '@/assets/sankofa-one-logo-bright.png';
+import logoImage from '@/assets/sankofa-one-logo-bright.webp';
 import mande from '@/assets/djeli-griot.webp';
 import arab from '@/assets/persona-arab.webp';
 import hausa from '@/assets/persona-hausa.webp';

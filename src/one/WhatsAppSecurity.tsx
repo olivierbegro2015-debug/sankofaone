@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react';
 import { reportLoadError } from './loadError';
 import { History, LogOut, MessageCircle, ShieldCheck, Smartphone } from 'lucide-react';
-import logo from '@/assets/sankofa-one-logo-bright.png';
+import logo from '@/assets/sankofa-one-logo-bright.webp';
 import { supabase } from '@/integrations/supabase/client';
 import { L, appLocale } from './appI18n';
 import { COUNTRIES } from './countries';

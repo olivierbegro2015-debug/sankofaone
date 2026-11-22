@@ -1,3 +1,19 @@
+## 22 novembre (12 h 33) — Mise en conformité technique du site public
+- [x] Liens cassés corrigés
+- [x] Mesure d'audience (outil intégré, sans cookies)
+- [x] Aucune clé secrète côté navigateur (vérification)
+- [x] Image d'aperçu pour les réseaux sociaux
+- [x] Affichage mobile vérifié et corrigé
+- [x] HTTPS forcé
+- [x] Bandeau de consentement aux cookies
+- [x] Favicon vérifiée
+- [x] Images compressées
+- [x] Vitesse de chargement mesurée
+- [x] Page 404 personnalisée
+- [x] Protection anti-spam des formulaires publics
+- [ ] Liens officiels morts sans remplaçant vérifié (RD Congo, Guinée-Bissau, Sao Tomé, Sénégal e-NINEA, Afrique du Sud, Tunisie, Lesotho) — attendent une adresse officielle
+- [ ] Publication — attend l'accord écrit d'Olivier
+
 ## 22 novembre (12 h 18) — Pays automatique et écritures comptables
 - [x] L'accueil ouvre le pays détecté ; un pays choisi dans le menu est gardé et passe avant le pays détecté
 - [x] Valider une écriture comptable ou la renvoyer en relecture exige un abonnement (lecture de l'espace entreprise inchangée)

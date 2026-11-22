@@ -5,7 +5,7 @@ import { loginHref } from '../loginLink';
 import { useEffect, useState, type ReactNode } from 'react';
 import { ArrowUpRight, Bell, Diamond, FolderOpen, Handshake, Home, Landmark, LayoutGrid, Lock, LogIn, LogOut, Menu, MonitorCog, Plus, Settings, Sparkles, UserRound, X } from 'lucide-react';
 import { FlagImage } from '../FlagImage';
-import logo from '@/assets/sankofa-one-logo-bright.png';
+import logo from '@/assets/sankofa-one-logo-bright.webp';
 import { L, setAppLang } from '../appI18n';
 import { UI_LANGS, isUiLang, type UiLang } from '../i18n';
 import { aiLabel } from '../djeliPersona';
