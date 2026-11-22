@@ -37,9 +37,10 @@ export async function recordRoutes(ctx: EngineContext, method: string, parts: st
     const T = await import('./travel');
     const today = new Date().toISOString().slice(0, 10);
     const view = (r: Row) => ({ id: r.id, origin: r.origin, destination: r.destination, departDate: r.depart_date, returnDate: r.return_date, travelers: r.travelers, travelerNames: r.traveler_names, cabin: r.cabin, flexible: r.flexible, purpose: r.purpose, status: r.status, agencyName: r.agency_name, quote: r.quote_amount ? { amount: Number(r.quote_amount), currency: r.quote_currency, validUntil: r.quote_valid_until, note: r.quote_note } : null, ticketReference: r.ticket_reference, revision: r.revision, createdAt: r.created_at });
+    // Lecture comprise : la liste des demandes (itinéraires, noms des voyageurs) est réservée aux entreprises abonnées.
+    await requirePlan('travel');
     if (!b2 && method === 'GET') return (await q(db.from('travel_requests').select('*').eq('business_id', bid).order('created_at', { ascending: false }).limit(50)) as Row[]).map(view);
     owner(business);
-    await requirePlan('travel');
     if (!b2 && method === 'POST') {
       const o = object(body);
       const input = { origin: o.origin, destination: o.destination, departDate: o.departDate, returnDate: o.returnDate || undefined, travelers: o.travelers, travelerNames: o.travelerNames, cabin: o.cabin, flexible: o.flexible ?? false, purpose: o.purpose };
