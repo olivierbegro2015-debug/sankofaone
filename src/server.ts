@@ -47,7 +47,7 @@ function isH3SwallowedErrorBody(body: string): boolean {
 
 // Built HTML pages: the app code loads right after the first paint, so styles and photos come first (src/lib/deferAppScripts.ts).
 async function deferAppCode(request: Request, response: Response): Promise<Response> {
-  if (request.method !== "GET" || response.status !== 200 || !response.body) return response;
+  if (request.method !== "GET" || (response.status !== 200 && response.status !== 404) || !response.body) return response;
   if (!(response.headers.get("content-type") ?? "").includes("text/html")) return response;
   const html = await response.text();
   const headers = new Headers(response.headers);
