@@ -76,7 +76,7 @@ export const NATIONAL_FORMALIZATION: Record<string, { authority: string; source:
   AO: { authority: 'Guiché Único da Empresa (GUE)', source: 'https://gue.gov.ao/portal/empresas-e-negocio-constituicao', confirmed: true },
   MZ: { authority: 'Balcão de Atendimento Único (BAU)', source: 'https://www.bau.gov.mz/', confirmed: true },
   CV: { authority: 'Empresa Online · Portal do Estado', source: 'https://peo.gov.cv/criacaoempresa', confirmed: true },
-  GW: { authority: 'Centro de Formalização de Empresas (CFE)', source: 'https://cfe.gw/registo-de-empresas/', confirmed: true },
+  GW: { authority: 'Centro de Formalização de Empresas (CFE)', source: 'https://guineebissau.eregulations.org/menu/5?l=pt', confirmed: true },
   CM: { authority: 'Centres de Formalités de Création d’Entreprises (CFCE) · APME', source: 'https://apme.cm/cfce-2/', confirmed: true },
   GA: { authority: 'ANPI-Gabon · Guichet numérique de l’investissement', source: 'https://www.gni-anpigabon.com/', confirmed: true },
   CG: { authority: 'Agence Congolaise pour la Création des Entreprises (ACPCE)', source: 'https://acpce.cg/', confirmed: true },

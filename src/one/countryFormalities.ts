@@ -70,7 +70,7 @@ export const FORMALITIES: Record<string, Formality> = {
       { label: 'Annonce légale publiée' }, { label: 'Notification d’affiliation à la CNSS' }, { label: 'Notification d’affiliation à l’inspection du travail' },
     ],
     steps: ['Statuts', 'Dépôt du capital : attestation bancaire ou déclaration notariée', 'Pièces d’identité, acte de naissance, casier, déclaration d’existence et bail ou titre de propriété', 'Dépôt et paiement au CFE de la Maison de l’entreprise', 'Retrait du RCCM, du NIF, des affiliations et de l’annonce légale'] },
-  GW: { desk: 'CFE', id: 'BI, passeport ou carte de résidence', acts: 'estatutos préparés', result: 'certidão de registo et NIF', confirmed: true, source: 'https://cfe.gw/registo-de-empresas/',
+  GW: { desk: 'CFE', id: 'BI, passeport ou carte de résidence', acts: 'estatutos préparés', result: 'certidão de registo et NIF', confirmed: true, source: 'https://guineebissau.eregulations.org/menu/5?l=pt',
     docs: [
       { label: 'Certidão de registo', sub: 'Certificat d’immatriculation' }, { label: 'Estatutos', sub: 'Statuts' },
       { label: 'NIF', sub: 'Número de identificação fiscal' }, { label: 'Publication au bulletin d’annonces légales du CFE' },
