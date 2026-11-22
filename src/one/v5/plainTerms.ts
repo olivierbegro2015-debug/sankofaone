@@ -55,7 +55,7 @@ addTranslations({
   'Sans les frais officiels': ['Without official fees', 'Sem as taxas oficiais', 'Sin las tasas oficiales', 'دون الرسوم الرسمية'],
   'TVA sur le prix Sankofa': ['VAT on the Sankofa price', 'IVA sobre o preço Sankofa', 'IVA sobre el precio Sankofa', 'الضريبة على سعر Sankofa'],
   'Payés à part au CEPICI': ['Paid separately to CEPICI', 'Pagos à parte ao CEPICI', 'Pagadas aparte al CEPICI', 'تُدفع منفصلة إلى CEPICI'],
-  'Payés à part, selon le pays': ['Paid separately, depending on the country', 'Pagos à parte, conforme o país', 'Pagadas aparte, según el país', 'تُدفع منفصلة حسب البلد'],
+  'Payés à part, au tarif du pays': ['Paid separately, at the country’s rate', 'Pagos à parte, à tarifa do país', 'Pagadas aparte, con la tarifa del país', 'تُدفع منفصلة وفق تعريفة البلد'],
   'Délai': ['Time needed', 'Prazo', 'Plazo', 'المدة'],
   'Environ, selon tes papiers': ['About, depending on your papers', 'Aproximadamente, conforme os teus documentos', 'Aproximadamente, según tus papeles', 'تقريباً، حسب أوراقك'],
   'Il manque :': ['Missing:', 'Falta:', 'Falta:', 'ينقص:'],
