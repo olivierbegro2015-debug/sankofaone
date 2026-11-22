@@ -7,7 +7,7 @@ import type { EngineContext } from './engineContext.server';
 import type { Business } from './types';
 import { notifyUsers } from './notify.server';
 import { NATIONAL_LAW } from './nationalLaw';
-import { GLOBAL_NAME_RULES } from './corporateGlobal';
+import { globalRuleCountries } from './corporateGlobal';
 import { CHANGE_LABEL, MODIFICATION_FEE, PAYABLE_STATUSES, STATUS_LABEL, answersFor, appliedNotice, diagnose, dissolutionFacts, lifeStage, stageAllows, type ChangeRow, documentsFor, eventsFor, nextStep, quote, summaryLines, type ChangeAnswers, type ChangeStatus, type ChangeType, type SeatAnswers } from './corporateChange';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -250,7 +250,7 @@ export async function staffChangeRoutes(ctx: EngineContext, scope: Scope, method
   const { db, q, actor } = ctx;
   if (parts[2] === 'templates') {
     // Juriste local = administrateur de Legalis Africa dont le périmètre couvre le pays (Olivier BEGRO : tous les pays).
-    return actTemplateRoutes(ctx, scope.global ? [...Object.keys(NATIONAL_LAW), ...Object.keys(GLOBAL_NAME_RULES)] : scope.countries, null, method, parts.slice(3), body);
+    return actTemplateRoutes(ctx, scope.global ? [...Object.keys(NATIONAL_LAW), ...globalRuleCountries()] : scope.countries, null, method, parts.slice(3), body);
   }
   if (method === 'GET' && !parts[2]) {
     let query = db.from('corporate_change_requests').select('*, businesses(name, country, city)').order('created_at', { ascending: false }).limit(100);

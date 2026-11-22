@@ -322,9 +322,10 @@ async function storeDraft(db: SupabaseClient<any>, business: Business, o: DraftI
 /** Lot C1 : actes automatiques d'une modification d'entreprise (projets PDF + Word dans le coffre, jamais signés ni officiels). */
 export async function generateCorporateActs(db: SupabaseClient<any>, business: Business, type: import('./corporateChange').ChangeType, answers: import('./corporateChange').ChangeAnswers, validatedNote = ''): Promise<string[]> {
   const { ACTS_BASIS, actsFor } = await import('./corporateActs');
-  const { GLOBAL_ACTS_BASIS, GLOBAL_NAME_RULES } = await import('./corporateGlobal');
+  const { GLOBAL_ACTS_BASIS, globalActsLang } = await import('./corporateGlobal');
   const { autoActsCountry } = await import('./nationalLaw');
-  const national = autoActsCountry(business.country) ? null : GLOBAL_NAME_RULES[business.country] ?? null;
+  const nationalLang = autoActsCountry(business.country) ? null : globalActsLang(business.country, type);
+  const national = nationalLang ? { lang: nationalLang } : null;
   const acts = actsFor(type, answers, { name: business.name, legalForm: business.legalForm, country: business.country, city: business.city });
   if (!acts.length) throw new Error('no acts for this change');
   const ids: string[] = [];

@@ -1,13 +1,13 @@
 // Lot 2 hors OHADA (20 nov. 2026) — company changes outside OHADA, under each country's own company law. Browser-safe.
-// Only the change of company name is opened for now: it is the one change whose deciding organ, majority and registry step
-// were read in the national companies law of these countries (research of November 2026, official or authoritative texts,
-// URL and sections kept with each rule). Registered office and director changes stay with an expert until their organ,
-// majority and filing rule are read for the country. Nothing here is copied from OHADA or from another country, and every
+// A change is opened only where its deciding organ (and majority for members' decisions) was read in the national
+// companies law (research of November 2026, official or authoritative texts, URL and sections kept with each rule).
+// Unread points stay null and are confirmed by the team; other changes stay with an expert. Nothing here is copied from OHADA or from another country, and every
 // model still waits for the Legalis Africa jurist's validation (actTemplates) before serving a real client.
 import { GLOBAL_LAW } from './globalLaw';
 import { autoActsCountry } from './nationalLaw';
 import type { ActDoc, ActCompany } from './corporateActs';
-import type { NameAnswers } from './corporateChange';
+import type { NameAnswers, SeatAnswers, ManagerAnswers } from './corporateChange';
+import { findCountry } from './countrySearch';
 
 export const GLOBAL_ACTS_BASIS = 'SANKOFA-ACTES-MODIF-NATIONAL-2026-11 v1';
 type Lang = 'en' | 'fr' | 'pt';
@@ -40,12 +40,6 @@ export const GLOBAL_NAME_RULES: Record<string, GlobalNameRule> = {
   CV: { lang: 'pt', organ: 'os sócios, por deliberação de alteração do contrato de sociedade', majority: 'três quartos dos votos correspondentes ao capital social, salvo maioria superior exigida pelo contrato', approval: null, filing: null, sections: 'art. 206.º, n.º 1, al. h), e art. 224.º', url: 'https://boe.incv.cv/Bulletins/Download/2861', version: 'Código das Sociedades Comerciais de 2019 (Boletim Oficial)' },
 };
 
-/** Changes opened outside OHADA for a country (only where the national rule was read). */
-export const globalChangeTypes = (country: string): readonly 'NOM'[] => {
-  const k = country.toUpperCase();
-  return !autoActsCountry(k) && k !== 'CI' && GLOBAL_NAME_RULES[k] && GLOBAL_LAW[k] ? ['NOM'] : [];
-};
-export const isGlobalChangeCountry = (country: string) => globalChangeTypes(country).length > 0;
 
 /** Registration number label in French (client screens), per legal system. */
 export const registrationLabel = (country: string) => autoActsCountry(country) || country.toUpperCase() === 'CI' ? 'Numéro RCCM' : 'Numéro d’immatriculation de la société';
@@ -124,4 +118,170 @@ export function globalNameChecklist(country: string) {
       { id: 'go-frais', question: `Formulaire, frais officiels et délai réel au ${g.registry} ?`, why: 'Le modèle renvoie ces éléments à l’équipe Sankofa, sans montant.' },
     ],
   };
+}
+
+// ---------- Registered office and director changes (lot 2 completion, research of 21 nov. 2026) ----------
+// Opened only where the deciding organ was read in the national companies law (official gazette or government-hosted
+// text). Fields left null were not read: the drafts say the Sankofa team confirms them, never a guessed rule. Countries
+// whose text was not readable, or where only the filing duty was read (NG, KE, NA, SZ, ZA for the office; LS, SZ, NA,
+// NG, CV for directors), stay with an expert. Name change read in BW is held: BW is an information-only country.
+type SeatLang = 'en' | 'pt';
+export type GlobalSeatRule = {
+  lang: SeatLang;
+  /** Who decides (document language) and any limit read in the same section. */
+  organ: string; condition: string | null;
+  filing: string | null; effect: string | null; publication: string | null;
+  sections: string; url: string; version: string;
+};
+export const GLOBAL_SEAT_RULES: Record<string, GlobalSeatRule> = {
+  MU: { lang: 'en', organ: 'the board of directors', condition: 'subject to the constitution of the company and to section 188(3)', filing: 'a notice of the change, in the form approved by the Registrar, is filed for registration', effect: 'the change takes effect on the date stated in the notice, which is not earlier than 7 days after the notice is registered', publication: null, sections: 'sections 187 and 188(1)–(3)', url: 'https://attorneygeneral.govmu.org/Documents/Laws%20of%20Mauritius/A-Z%20Acts/C/Co/CompaniesActNo.15of2001.pdf', version: 'Companies Act 2001, texte des Revised Laws publié par l’Attorney General (date de consolidation à confirmer)' },
+  LS: { lang: 'en', organ: 'the board of directors', condition: null, filing: 'a notice of change of registered office (Schedule, Form 10) is lodged with the Registrar', effect: null, publication: 'the change is also published in a newspaper and in electronic media, as required by section 82(4)', sections: 'section 82(1)–(5) and Schedule, Form 10', url: 'https://lesotho.eregulations.org/media/Companies%20Act%20(Final).pdf', version: 'Companies Act 18 of 2011, Gazette du 2 septembre 2011 (modifications ultérieures à confirmer)' },
+  RW: { lang: 'en', organ: 'the Board of Directors', condition: 'subject to any restriction in the incorporation documents of the company', filing: null, effect: 'the change takes effect on the date stated in the notice, which is not earlier than five working days after the notice is registered by the Registrar General', publication: null, sections: 'Article 30 (text of the Official Gazette Nº 04 ter of 08/02/2021)', url: 'https://businessprocedures.rdb.rw/media/Official_Gazette_N___04_ter_of_08-02-2021_Companies_Law_2021.pdf', version: 'Loi n° 007/2021 du 05/02/2021, Journal officiel n° 04 ter du 08/02/2021, colonne anglaise (effet de la loi modificative de 2023 à confirmer)' },
+  CV: { lang: 'pt', organ: 'a gerência (órgão de administração)', condition: 'salvo disposição em contrário no contrato de sociedade', filing: null, effect: null, publication: null, sections: 'artigo 15.º, n.os 1 e 2', url: 'https://boe.incv.cv/Bulletins/Download/2861', version: 'Código das Sociedades Comerciais de 2019 (Boletim Oficial, I Série, n.º 80, 23 de julho de 2019)' },
+};
+
+export type GlobalDirectorRule = {
+  lang: 'en';
+  appoint: string; removal: string | null; eligibility: string | null; filing: string | null;
+  sections: string; url: string; version: string;
+};
+export const GLOBAL_DIRECTOR_RULES: Record<string, GlobalDirectorRule> = {
+  MU: { lang: 'en', appoint: 'the shareholders, by ordinary resolution, unless the constitution of the company otherwise provides', removal: 'for a private company, subject to its constitution, by special resolution passed at a meeting called for purposes that include the removal of the director, the notice of the meeting stating that purpose', eligibility: 'a director is a natural person aged at least 18 years who is not disqualified; the person gives a written consent to act and a certificate that he or she is not disqualified; at least one director of the company is ordinarily resident in Mauritius', filing: null, sections: 'sections 132 to 138', url: 'https://attorneygeneral.govmu.org/Documents/Laws%20of%20Mauritius/A-Z%20Acts/C/Co/CompaniesActNo.15of2001.pdf', version: 'Companies Act 2001, texte des Revised Laws publié par l’Attorney General (date de consolidation à confirmer)' },
+};
+
+type OpenGlobal = 'SIEGE' | 'GERANT' | 'NOM';
+/** Changes opened outside OHADA for a country (only where the national rule was read), in screen order. */
+export const globalChangeTypes = (country: string): readonly OpenGlobal[] => {
+  const k = country.toUpperCase();
+  if (autoActsCountry(k) || k === 'CI' || !GLOBAL_LAW[k]) return [];
+  const tables: [OpenGlobal, Record<string, unknown>][] = [['SIEGE', GLOBAL_SEAT_RULES], ['GERANT', GLOBAL_DIRECTOR_RULES], ['NOM', GLOBAL_NAME_RULES]];
+  return tables.filter(([, t]) => Boolean(t[k])).map(([type]) => type);
+};
+export const isGlobalChangeCountry = (country: string) => globalChangeTypes(country).length > 0;
+/** Countries with at least one national change rule (for the jurist's template list). */
+export const globalRuleCountries = (): string[] => [...new Set([...Object.keys(GLOBAL_SEAT_RULES), ...Object.keys(GLOBAL_DIRECTOR_RULES), ...Object.keys(GLOBAL_NAME_RULES)])].filter(isGlobalChangeCountry);
+/** Document language of a national change draft, or null when the change is not opened there. */
+export function globalActsLang(country: string, type: string): Lang | null {
+  const k = country.toUpperCase();
+  if (!(globalChangeTypes(k) as readonly string[]).includes(type)) return null;
+  return (type === 'SIEGE' ? GLOBAL_SEAT_RULES[k]?.lang : type === 'GERANT' ? GLOBAL_DIRECTOR_RULES[k]?.lang : GLOBAL_NAME_RULES[k]?.lang) ?? null;
+}
+
+const PREMISES: Record<SeatLang, Record<SeatAnswers['premises'], string>> = {
+  en: { LEASE: 'The company occupies the new premises under a lease (copy attached).', DOMICILIATION: 'The company is domiciled at the new address under a domiciliation agreement (copy attached).', OWNED: 'The new premises belong to the company or to its owner (title attached).' },
+  pt: { LEASE: 'A sociedade ocupa o novo local por contrato de arrendamento (cópia junta).', DOMICILIATION: 'A sociedade fica domiciliada no novo endereço por contrato de domiciliação (cópia junta).', OWNED: 'O novo local pertence à sociedade ou ao seu titular (título junto).' },
+};
+type SeatWords = {
+  reg: string; company: string; decision: string; filingH: string; noticeH: (n: string) => string;
+  meeting: string; meetingText: (city: string) => string; resolution: string; resolutionText: (from: string, to: string, d: string, r: GlobalSeatRule) => string;
+  power: string; powerText: (r: GlobalSeatRule) => string; premises: string; filing: string; filingText: (r: GlobalSeatRule, reg: string) => string;
+  lawH: string; source: string; docs: string; docsText: (r: GlobalSeatRule) => string; status: string; statusText: string;
+  notice: string; noticeText: (n: string, to: string, d: string) => string; signers: string[]; filingSigner: string; noticeSigner: string;
+};
+const SEAT_W: Record<SeatLang, SeatWords> = {
+  en: { reg: 'Registration No.', company: 'The company', decision: 'Resolution of the board of directors — change of registered office', filingH: 'Filing checklist — change of registered office', noticeH: n => `Notice to third parties — new registered office of ${n}`,
+    meeting: 'Meeting', meetingText: city => `Meeting of the board of directors held at ${city || '__________'} on ____________. Directors present: ______________________.`,
+    resolution: 'Resolution', resolutionText: (from, to, d, r) => `IT IS RESOLVED that the registered office of the company be changed from "${from}" to "${to}" with effect from ${d}${r.effect ? `; under the Act, ${r.effect}` : ''}.`,
+    power: 'Power to decide', powerText: r => `This decision is taken by ${r.organ}${r.condition ? `, ${r.condition}` : ''}. Before signing, the directors check that the constitution of the company does not reserve this decision to the members.`,
+    premises: 'New premises', filing: 'Filing and authority', filingText: (r, reg) => `A director or the company secretary is authorised to make the filing with the ${reg}${r.filing ? `: ${r.filing}` : '. The form, the deadline and the official fee are confirmed by the Sankofa team before filing'}${r.publication ? `; ${r.publication}` : ''}.`,
+    lawH: 'Legal basis', source: 'Source', docs: 'Documents to file', docsText: r => ['Signed resolution of the board of directors', r.filing ? `Notice of change of registered office (${r.sections})` : 'Registry form for the change of registered office (confirmed by the Sankofa team)', 'Proof of the new premises (lease, domiciliation agreement or title)', 'Current certificate of incorporation', ...(r.publication ? ['Proof of the newspaper and electronic-media publication'] : [])].join(' ; '),
+    status: 'Status', statusText: 'Draft prepared by Sankofa One. Not filed and not registered: only the registry records the new registered office.',
+    notice: 'Subject', noticeText: (n, to, d) => `We inform you that from ${d}, the registered office of "${n}" is at ${to}. Its registration number does not change.`,
+    signers: ['The chairperson of the board', 'A director'], filingSigner: 'Sankofa One team', noticeSigner: 'A director' },
+  pt: { reg: 'Matrícula n.º', company: 'A sociedade', decision: 'Deliberação da gerência — deslocação da sede', filingH: 'Lista para o registo — deslocação da sede', noticeH: n => `Aviso a terceiros — nova sede de ${n}`,
+    meeting: 'Reunião', meetingText: city => `Reunião da gerência realizada em ${city || '__________'} em ____________. Gerentes presentes: ______________________.`,
+    resolution: 'Deliberação', resolutionText: (from, to, d) => `A gerência delibera deslocar a sede da sociedade de « ${from} » para « ${to} », com efeitos a partir de ${d}.`,
+    power: 'Competência', powerText: r => `Deliberação tomada por ${r.organ}${r.condition ? `, ${r.condition}` : ''}. Antes de assinar, a gerência confirma que o contrato de sociedade não dispõe em contrário.`,
+    premises: 'Novo local', filing: 'Registo e poderes', filingText: (_r, reg) => `A gerência fica autorizada a promover o registo junto da ${reg}. O formulário, o prazo e os emolumentos oficiais são confirmados pela equipa Sankofa antes do pedido.`,
+    lawH: 'Fundamento', source: 'Fonte', docs: 'Documentos a apresentar', docsText: () => ['Ata assinada da deliberação da gerência', 'Contrato de sociedade atualizado, se a sede nele constar', 'Comprovativo do novo local (arrendamento, domiciliação ou título)', 'Certidão de registo comercial atual'].join(' ; '),
+    status: 'Estado', statusText: 'Projeto preparado pela Sankofa One. Não registado: só a conservatória regista a nova sede.',
+    notice: 'Assunto', noticeText: (n, to, d) => `Informamos que a partir de ${d} a sede da sociedade « ${n} » passa a ser em ${to}. O número de matrícula não muda.`,
+    signers: ['Os gerentes'], filingSigner: 'Equipa Sankofa One', noticeSigner: 'A gerência' },
+};
+
+/** Draft acts of a change of registered office outside OHADA, in the country's document language; empty when not opened. */
+export function globalSeatActs(s: SeatAnswers, company: ActCompany): ActDoc[] {
+  const k = company.country.toUpperCase(); const r = GLOBAL_SEAT_RULES[k]; const g = GLOBAL_LAW[k];
+  if (!r || !g || !globalChangeTypes(k).includes('SIEGE')) return [];
+  const w = SEAT_W[r.lang]; const d = day(s.effectiveDate, r.lang); const to = `${s.newAddress}, ${s.newCity}`;
+  const title = `${company.name} · ${w.reg} ${s.rccm}`; const refs = `${g.law}, ${r.sections}.`;
+  const ident: [string, string] = [w.company, `${company.name}, ${g.form}, ${w.reg} ${s.rccm}.`];
+  const law: [string, string] = [w.lawH, `${g.law}, ${r.sections}. ${w.source}: ${r.url}`];
+  return [
+    { key: 'decision', heading: w.decision, title, refs, signers: [...w.signers], sections: [ident, [w.meeting, w.meetingText(company.city)], [w.resolution, w.resolutionText(s.currentAddress, to, d, r)], [w.power, w.powerText(r)], [w.premises, PREMISES[r.lang][s.premises]], [w.filing, w.filingText(r, g.registry)], law] },
+    { key: 'filing', heading: w.filingH, title, refs, signers: [w.filingSigner], sections: [ident, [w.docs, w.docsText(r)], [w.filing, w.filingText(r, g.registry)], law, [w.status, w.statusText]] },
+    { key: 'notice', heading: w.noticeH(company.name), title, refs, signers: [w.noticeSigner], sections: [ident, [w.notice, w.noticeText(company.name, to, d)]] },
+  ];
+}
+
+const ID_EN: Record<ManagerAnswers['manager']['idType'], string> = { CNI: 'national identity card', PASSPORT: 'passport' };
+const DEPART_EN: Record<NonNullable<ManagerAnswers['departure']>, (n: string, d: string) => string> = {
+  RESIGNATION: (n, d) => `The shareholders note the resignation of ${n} as director, effective ${d} (letter of resignation attached).`,
+  END_OF_TERM: (n, d) => `The shareholders note that the term of office of ${n} as director ends on ${d}.`,
+  REVOCATION: (n, d) => `IT IS RESOLVED, as a special resolution, that ${n} be removed from office as director with effect from ${d}. The notice of this meeting stated that the removal of the director is one of its purposes.`,
+};
+/** Draft acts of a director change outside OHADA (English-language laws read so far); empty when not opened. */
+export function globalDirectorActs(m: ManagerAnswers, company: ActCompany): ActDoc[] {
+  const k = company.country.toUpperCase(); const r = GLOBAL_DIRECTOR_RULES[k]; const g = GLOBAL_LAW[k];
+  if (!r || !g || !globalChangeTypes(k).includes('GERANT')) return [];
+  if (m.departure === 'REVOCATION' && !r.removal) return [];
+  const d = day(m.effectiveDate, 'en'); const p = m.manager;
+  const name = `${p.firstName} ${p.lastName.toUpperCase()}`;
+  const nat = findCountry(p.nationality)?.names.en ?? p.nationality;
+  const title = `${company.name} · Registration No. ${m.rccm}`; const refs = `${g.law}, ${r.sections}.`;
+  const ident: [string, string] = ['The company', `${company.name}, ${g.form}, Registration No. ${m.rccm}.`];
+  const law: [string, string] = ['Legal basis', `${g.law}, ${r.sections}. Source: ${r.url}`];
+  const filing: [string, string] = ['Filing and authority', `A director or the company secretary is authorised to notify the change of directors to the ${g.registry}${r.filing ? `: ${r.filing}` : '. The form, the deadline and the official fee are confirmed by the Sankofa team before filing'}.`];
+  const departure: [string, string][] = m.mode === 'REPLACE' && m.outgoingName && m.departure ? [['Outgoing director', DEPART_EN[m.departure](m.outgoingName, d)]] : [];
+  const eligibility: [string, string][] = r.eligibility ? [['Eligibility', `Under the Act, ${r.eligibility}.`]] : [];
+  return [
+    { key: 'decision', heading: m.departure === 'REVOCATION' ? 'Resolutions of the shareholders — removal and appointment of a director' : 'Ordinary resolution of the shareholders — appointment of a director', title, refs, signers: ['The chairperson of the meeting', 'A director or the company secretary'], sections: [ident,
+      ['Meeting', `Meeting of the shareholders held at ${company.city || '__________'} on ____________. Shareholders present or represented: ______________________ (holding ______ votes out of ______). Notice of the meeting: ____________.`],
+      ...departure,
+      ['Appointment', `IT IS RESOLVED, as an ordinary resolution, that ${name}, born on ${day(p.birthDate, 'en')} at ${p.birthPlace}, a ${nat} national, residing at ${p.address}, holder of ${ID_EN[p.idType]} No. ${p.idNumber}, ${p.isAssociate ? 'a shareholder of the company, ' : ''}be appointed ${m.mode === 'ADD' ? 'an additional director' : 'director'} of the company with effect from ${d}.`],
+      ['Vote', `Votes for: ______ ; against: ______ ; abstentions: ______. Appointment: ${r.appoint}.${m.departure === 'REVOCATION' && r.removal ? ` Removal: ${r.removal}.` : ''}`],
+      ...eligibility, filing, law] },
+    { key: 'consent', heading: 'Consent to act as director and certificate of non-disqualification', title, refs, signers: [name], sections: [ident,
+      ['Consent', `I, ${name}, consent to act as director of ${company.name} with effect from ${d}.`],
+      ['Certificate', `I certify that I am not disqualified from being appointed or holding office as a director of a company under the ${g.law}.`]] },
+    { key: 'filing', heading: 'Filing checklist — change of directors', title, refs, signers: ['Sankofa One team'], sections: [ident,
+      ['Documents to file', ['Signed shareholders’ resolution', ...(m.departure === 'RESIGNATION' ? ['Letter of resignation of the outgoing director'] : []), 'Signed consent to act and certificate of non-disqualification', `Copy of the new director’s ${ID_EN[p.idType]}`, 'Registry form for the change of directors (confirmed by the Sankofa team)', 'Current certificate of incorporation'].join(' ; ')],
+      filing, law, ['Status', 'Draft prepared by Sankofa One. Not filed and not registered: only the registry records the change of directors.']] },
+  ];
+}
+
+type CheckPoint = { id: string; text: string; refs: string };
+type CheckOpinion = { id: string; question: string; why: string };
+/** Jurist checklist (French) of a national change model outside OHADA. */
+export function globalChecklist(country: string, type: string): { points: CheckPoint[]; opinions: CheckOpinion[] } {
+  const k = country.toUpperCase(); const g = GLOBAL_LAW[k];
+  if (!g || !(globalChangeTypes(k) as readonly string[]).includes(type)) return { points: [], opinions: [] };
+  if (type === 'NOM') return globalNameChecklist(k);
+  const common = (version: string, url: string): CheckPoint[] => [
+    { id: 'gx-version', text: `Le texte lu est : ${version}. Il est toujours en vigueur dans cette rédaction.`, refs: url },
+    { id: 'gx-officiel', text: 'Aucune phrase ne laisse croire à un dépôt ou une inscription déjà obtenus.', refs: '—' },
+    { id: 'gx-pays', text: 'Aucune règle OHADA ni d’un autre pays n’est citée.', refs: '—' },
+  ];
+  if (type === 'SIEGE') {
+    const r = GLOBAL_SEAT_RULES[k]!;
+    return { points: [
+      { id: 'gs-organe', text: `Organe cité : ${r.organ}${r.condition ? ` (${r.condition})` : ''}.`, refs: `${g.law}, ${r.sections}` },
+      { id: 'gs-depot', text: r.filing ? `Formalité citée : ${r.filing}.` : 'Aucun formulaire ni délai de dépôt n’est cité (non lus dans le texte).', refs: r.sections },
+      { id: 'gs-effet', text: r.effect ? `Date d’effet citée : ${r.effect}.` : 'Aucune règle de date d’effet n’est citée (non lue).', refs: r.sections },
+      ...(r.publication ? [{ id: 'gs-publication', text: `Publicité citée : ${r.publication}.`, refs: r.sections }] : []),
+      ...common(r.version, r.url)],
+    opinions: [
+      { id: 'gso-ville', question: 'Un changement de ville (et non seulement d’adresse) reste-t-il une décision de cet organe ?', why: 'Le texte lu vise le changement du siège sans distinguer la ville.' },
+      { id: 'gso-frais', question: `Formulaire, frais officiels et délai réel au ${g.registry} ?`, why: 'Le modèle renvoie ces éléments à l’équipe Sankofa quand le texte lu ne les fixe pas.' }] };
+  }
+  const r = GLOBAL_DIRECTOR_RULES[k]!;
+  return { points: [
+    { id: 'gd-nomination', text: `Nomination citée : ${r.appoint}.`, refs: `${g.law}, ${r.sections}` },
+    { id: 'gd-revocation', text: r.removal ? `Révocation citée : ${r.removal}.` : 'Révocation non ouverte : la règle n’a pas été lue.', refs: r.sections },
+    { id: 'gd-eligibilite', text: r.eligibility ? `Conditions citées : ${r.eligibility}.` : 'Aucune condition d’éligibilité n’est citée (non lue).', refs: r.sections },
+    { id: 'gd-depot', text: r.filing ? `Formalité citée : ${r.filing}.` : 'Aucun formulaire ni délai de déclaration n’est cité (non lus dans le texte).', refs: r.sections },
+    ...common(r.version, r.url)],
+  opinions: [
+    { id: 'gdo-majorite', question: 'Seuil exact de la résolution ordinaire et de la résolution spéciale selon la loi et la constitution type ?', why: 'Le modèle cite la nature de la résolution sans chiffre, le seuil n’ayant pas été relu dans les définitions.' },
+    { id: 'gdo-frais', question: `Formulaire, frais officiels et délai réel de déclaration au ${g.registry} ?`, why: 'Le modèle renvoie ces éléments à l’équipe Sankofa.' }] };
 }

@@ -78,7 +78,7 @@ const clean = (v: unknown, max: number) => String(v ?? '').replace(/\s+/g, ' ').
 export function seatAnswers(input: Record<string, unknown>, today: string): { error: string } | { value: SeatAnswers } {
   if (input['sameCountry'] !== true) return { error: 'Le nouveau siège doit rester dans le même pays.' };
   const rccm = clean(input['rccm'], 40).toUpperCase();
-  if (!/^[A-Z0-9][A-Z0-9 ./-]{5,39}$/.test(rccm)) return { error: 'Numéro RCCM : écris-le comme sur ton extrait (exemple CI-ABJ-2024-B-12345 en Côte d’Ivoire).' };
+  if (!/^[A-Z0-9][A-Z0-9 ./-]{5,39}$/.test(rccm)) return { error: 'Numéro d’immatriculation (RCCM dans les pays OHADA) : écris-le comme sur ton extrait ou ton certificat.' };
   const currentAddress = clean(input['currentAddress'], 300), newAddress = clean(input['newAddress'], 300), newCity = clean(input['newCity'], 80);
   if (currentAddress.length < 5 || currentAddress.length > 300) return { error: 'Adresse actuelle : écris le quartier, la rue ou le lot.' };
   if (newAddress.length < 5 || newAddress.length > 300) return { error: 'Nouvelle adresse : écris le quartier, la rue ou le lot.' };
@@ -95,6 +95,8 @@ export function seatAnswers(input: Record<string, unknown>, today: string): { er
 
 /** Pièces demandées pour le dépôt (sans seuil ni organe : ceux-là viennent de la règle publiée). */
 export const SEAT_DOCUMENTS = ['Décision signée des associés (procès-verbal)', 'Statuts mis à jour', 'Justificatif du nouveau local (bail, domiciliation ou titre)', 'Extrait RCCM actuel'] as const;
+/** Hors OHADA : décision de l'organe désigné par la loi nationale (conseil ou gérance), formulaire du registre. */
+export const NATIONAL_SEAT_DOCUMENTS = ['Décision signée des dirigeants (conseil ou gérance)', 'Justificatif du nouveau local (bail, domiciliation ou titre)', 'Formulaire du registre pour le changement de siège (l’équipe le prépare)', 'Certificat d’immatriculation actuel'] as const;
 
 export type QuoteLine = { label: string; amount: number | null; payTo: 'SANKOFA' | 'TRIBUNAL' };
 /** Devis séparé : les honoraires Sankofa et les frais du tribunal ne sont jamais additionnés en un seul paiement. */
@@ -175,7 +177,7 @@ export const managerName = (m: Pick<NewManager, 'firstName' | 'lastName'>) => `$
 /** Questions utiles du changement de gérant : erreur lisible, ou réponses nettoyées. */
 export function managerAnswers(input: Record<string, unknown>, today: string): { error: string } | { value: ManagerAnswers } {
   const rccm = clean(input['rccm'], 40).toUpperCase();
-  if (!/^[A-Z0-9][A-Z0-9 ./-]{5,39}$/.test(rccm)) return { error: 'Numéro RCCM : écris-le comme sur ton extrait (exemple CI-ABJ-2024-B-12345 en Côte d’Ivoire).' };
+  if (!/^[A-Z0-9][A-Z0-9 ./-]{5,39}$/.test(rccm)) return { error: 'Numéro d’immatriculation (RCCM dans les pays OHADA) : écris-le comme sur ton extrait ou ton certificat.' };
   const mode = String(input['mode'] ?? '');
   if (!(mode in MANAGER_MODES)) return { error: 'Dis-nous si tu remplaces le gérant ou si tu ajoutes un co-gérant.' };
   let outgoingName: string | null = null, departure: Departure | null = null;
@@ -217,7 +219,15 @@ export function managerAnswers(input: Record<string, unknown>, today: string): {
 }
 
 /** Pièces demandées pour le dépôt d'un changement de gérant, selon les réponses. */
-export function managerDocuments(a: Pick<ManagerAnswers, 'departure' | 'inStatutes'>): string[] {
+export function managerDocuments(a: Pick<ManagerAnswers, 'departure' | 'inStatutes'>, country?: string): string[] {
+  if (!ohadaFiling(country)) return [
+    'Décision signée des associés nommant le nouveau dirigeant',
+    ...(a.departure === 'RESIGNATION' ? ['Lettre de démission de l’ancien dirigeant'] : []),
+    'Pièce d’identité du nouveau dirigeant',
+    'Accord signé du nouveau dirigeant et attestation qu’il n’est frappé d’aucune interdiction',
+    'Formulaire du registre pour le changement de dirigeant (l’équipe le prépare)',
+    'Certificat d’immatriculation actuel',
+  ];
   return [
     'Décision signée des associés (procès-verbal) nommant le nouveau gérant',
     ...(a.departure === 'RESIGNATION' ? ['Lettre de démission de l’ancien gérant'] : []),
@@ -783,9 +793,9 @@ export function documentsFor(type: ChangeType, a: ChangeAnswers | null, legalFor
   if (type === 'REDUCTION') return reductionDocuments(a as ReductionAnswers | null);
   if (type === 'DISSOLUTION') return dissolutionDocuments(a as DissolutionAnswers | null, legalForm);
   if (type === 'CLOTURE') return closingDocuments(a as ClosingAnswers | null, legalForm);
-  if (type === 'GERANT') return managerDocuments((a as ManagerAnswers | null) ?? { departure: null, inStatutes: 'UNKNOWN' });
+  if (type === 'GERANT') return managerDocuments((a as ManagerAnswers | null) ?? { departure: null, inStatutes: 'UNKNOWN' }, country);
   if (type === 'CAPITAL') return capitalDocuments(a as CapitalAnswers | null);
-  return [...SEAT_DOCUMENTS];
+  return ohadaFiling(country) ? [...SEAT_DOCUMENTS] : [...NATIONAL_SEAT_DOCUMENTS];
 }
 export function eventsFor(type: ChangeType, a: ChangeAnswers, beforeSeat: string | null) {
   if (type === 'CAPITAL') return capitalEvents(a as CapitalAnswers);

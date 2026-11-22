@@ -7,7 +7,7 @@
 // Les actes restent des projets à compléter (parts présentes, date, lieu), relire et signer ; ils ne valent ni dépôt ni preuve.
 import { NATIONAL_LAW, autoActsCountry } from './nationalLaw';
 import { countryLabel, findCountry } from './countrySearch';
-import { globalNameActs } from './corporateGlobal';
+import { globalDirectorActs, globalNameActs, globalSeatActs } from './corporateGlobal';
 import {
   BUYER_KIND, ID_TYPES, IN_KIND_AUDITOR_THRESHOLD, cessionNeedsApproval, RESERVE_SOURCES, capitalFigures, fcfa, managerName, partRanges,
   activityAfter, fullName, reductionFigures, isTransfer, DISSOLUTION_REASONS, type ClosingAnswers, type DissolutionAnswers, type ReductionAnswers, type ActivityAnswers, type CapitalAnswers, type CessionAnswers, type ChangeAnswers, type ChangeType, type ManagerAnswers, type NameAnswers, type SeatAnswers,
@@ -495,7 +495,10 @@ function closingActs(c: ClosingAnswers, company: ActCompany): ActDoc[] {
 /** Actes en projet d'une modification. Vide hors des États de l'OHADA ou hors SARL / SARLU : jamais d'acte transposé. */
 export function actsFor(type: ChangeType, a: ChangeAnswers, company: ActCompany): ActDoc[] {
   // Outside OHADA: national company-law acts only where the rule was read (corporateGlobal.ts), never AUSCGIE acts.
-  if (!autoActsCountry(company.country)) return type === 'NOM' && company.legalForm === 'SARL' ? globalNameActs(a as NameAnswers, company) : [];
+  if (!autoActsCountry(company.country)) {
+    if (company.legalForm !== 'SARL') return [];
+    return type === 'NOM' ? globalNameActs(a as NameAnswers, company) : type === 'SIEGE' ? globalSeatActs(a as SeatAnswers, company) : type === 'GERANT' ? globalDirectorActs(a as ManagerAnswers, company) : [];
+  }
   if (!['SARL', 'SARLU'].includes(company.legalForm)) return [];
   const acts = type === 'SIEGE' ? seatActs(a as SeatAnswers, company) : type === 'GERANT' ? managerActs(a as ManagerAnswers, company) : type === 'CAPITAL' ? capitalActs(a as CapitalAnswers, company) : type === 'CESSION' ? cessionActs(a as CessionAnswers, company) : type === 'NOM' ? nameActs(a as NameAnswers, company) : type === 'ACTIVITE' ? activityActs(a as ActivityAnswers, company) : type === 'REDUCTION' ? reductionActs(a as ReductionAnswers, company) : type === 'DISSOLUTION' ? dissolutionActs(a as DissolutionAnswers, company) : type === 'CLOTURE' ? closingActs(a as ClosingAnswers, company) : [];
   // Titre court (nom du fichier), identification complète de la société en tête de chaque acte.

@@ -196,7 +196,7 @@ export function CorporateChanges({ business, isAdmin }: { business: { id: string
         {field('outgoingName', 'Prénom et nom du gérant qui part')}
         <p>{L('Pourquoi part-il ?')}</p>
         <div className="cc-choices">{(Object.keys(DEPARTURE_LABEL) as Departure[]).map(k => choice('departure', k, DEPARTURE_LABEL[k]))}</div>
-        {a['departure'] === 'REVOCATION' && <p className="cc-next" role="note">{L(REVOCATION_WARNING)}</p>}
+        {a['departure'] === 'REVOCATION' && <p className="cc-next" role="note">{L(ohada ? REVOCATION_WARNING : 'Révocation : parle d’abord à un expert. La loi de ton pays fixe la procédure à suivre (préavis, droit d’être entendu).')}</p>}
       </>}
       {nav(1, type === 'CLOTURE' ? filled(['rccm']) && capReady(1) : type === 'DISSOLUTION' ? filled(transfer ? ['rccm', 'ownerName'] : ['rccm']) && capReady(1) : type === 'REDUCTION' ? filled(['rccm', 'currentCapital', 'currentParts']) && capReady(1) : type === 'ACTIVITE' ? filled(['rccm', 'currentActivity']) && capReady(1) : type === 'NOM' ? filled(['rccm', 'currentName']) && capReady(1) : type === 'CESSION' ? filled(['rccm', 'totalParts', 'nominal', 'statutesClause']) && capReady(1) : type === 'CAPITAL' ? filled(['rccm', 'currentCapital', 'currentParts']) && capReady(1) : filled(type === 'SIEGE' ? ['rccm', 'currentAddress'] : a['mode'] === 'REPLACE' ? ['rccm', 'outgoingName', 'departure'] : ['rccm']))}
     </div>}

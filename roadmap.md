@@ -1,3 +1,10 @@
+## 21 novembre (4 h 14) — Frais traduits partout, fin du lot 2 hors OHADA
+- [x] Frais officiels traduits (anglais, portugais, espagnol, arabe) dans tous les pays et sur tous les écrans, y compris le suivi du dossier
+- [x] Lot 2 hors OHADA : changement de siège à Maurice, au Lesotho, au Rwanda et au Cap-Vert ; changement de dirigeant à Maurice (lois lues)
+- [ ] Lot 2 hors OHADA : autres pays et autres modifications — attendent un texte de loi officiel lisible (liste dans la revue du lot 2)
+- [ ] Modèles d'actes hors OHADA — attendent la validation du juriste de Legalis Africa
+- [ ] Publication — attend l'accord écrit d'Olivier
+
 ## 20 novembre (16 h) — Même service partout : lot 2 hors OHADA puis lot 3
 - [x] Lot 2 hors OHADA : contrats rapides selon le droit national vérifié (33 pays, FR/EN/PT ; pays de langue arabe en attente)
 - [x] Lot 2 hors OHADA : changement de nom dans 13 pays où la loi a été lue ; siège/gérant/capital restent avec un expert

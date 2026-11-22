@@ -79,7 +79,7 @@ export function templateVariants(country: string, type: ChangeType): TemplateVar
   return (VARIANTS[type] ?? []).filter(v => !national || v.legalForm === 'SARL').map(v => {
     const parsed = answersFor(type, type === 'GERANT' ? { ...v.input, nationality: country } : v.input, DAY, v.legalForm);
     if ('error' in parsed) throw new Error(`template sample ${type}/${v.label}: ${parsed.error}`);
-    return { label: national ? v.label.replace(/^SARL · /, 'Société · ') : v.label, acts: actsFor(type, parsed.value as ChangeAnswers, { name: 'SOCIÉTÉ EXEMPLE', legalForm: v.legalForm, country, city: CITY }) };
+    return { label: national ? v.label.replace(/^SARL · /, 'Société · ').replace(/\s*\([^)]*\)$/, '') : v.label, acts: actsFor(type, parsed.value as ChangeAnswers, { name: 'SOCIÉTÉ EXEMPLE', legalForm: v.legalForm, country, city: CITY }) };
   });
 }
 /** Empreinte SHA-256 du modèle : version du socle + texte de chaque variante + liste de contrôle du juriste. */
