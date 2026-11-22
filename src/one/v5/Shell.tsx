@@ -6,6 +6,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { ArrowUpRight, Bell, Diamond, FolderOpen, Handshake, Home, Landmark, LayoutGrid, Lock, LogIn, LogOut, Menu, MonitorCog, Plus, Settings, Sparkles, UserRound, X } from 'lucide-react';
 import { FlagImage } from '../FlagImage';
 import logo from '@/assets/sankofa-one-logo-bright.webp';
+import logo700 from '@/assets/sankofa-one-logo-bright-700.webp';
 import { L, setAppLang } from '../appI18n';
 import { UI_LANGS, isUiLang, type UiLang } from '../i18n';
 import { aiLabel } from '../djeliPersona';
@@ -180,7 +181,7 @@ export function C5Shell({ active, country, onNav, lang, setLang, children, staff
     <header className="c5-top">
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <button className="c5-iconbtn c5-menu-btn" aria-label={L('Ouvrir le menu')} onClick={() => setOpen(true)}><Menu size={19} /></button>
-        <a className="c5-brand" href={brandHref(country)} onClick={() => { try { sessionStorage.setItem('sankofa.country', country.toUpperCase()); } catch { /* ignore */ } }} aria-label={L('Sankofa One, accueil')}><img src={logo} alt="Sankofa One, par Legalis Africa" width={1146} height={226} /></a>
+        <a className="c5-brand" href={brandHref(country)} onClick={() => { try { sessionStorage.setItem('sankofa.country', country.toUpperCase()); } catch { /* ignore */ } }} aria-label={L('Sankofa One, accueil')}><img src={logo} srcSet={`${logo700} 700w, ${logo} 1146w`} sizes="240px" alt="Sankofa One, par Legalis Africa" width={1146} height={226} /></a>
       </div>
       <div className="c5-top-right">
         <CountryMenu country={country} />

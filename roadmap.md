@@ -11,7 +11,10 @@
 - [x] Vitesse de chargement mesurée
 - [x] Page 404 personnalisée
 - [x] Protection anti-spam des formulaires publics
-- [ ] Liens officiels morts sans remplaçant vérifié (RD Congo, Guinée-Bissau, Sao Tomé, Sénégal e-NINEA, Afrique du Sud, Tunisie, Lesotho) — attendent une adresse officielle
+- [x] Liens officiels réparés : Tunisie, Lesotho, Afrique du Sud (barème CIPC)
+- [ ] Liens officiels sans remplaçant vérifié (RD Congo, Guinée-Bissau, Sao Tomé, Sénégal e-NINEA) — attendent une adresse officielle
+- [x] Page Côte d'Ivoire : photo AVIF, logo allégé
+- [ ] Page Côte d'Ivoire : outil de connexion chargé seulement quand il sert (lot à part, à valider)
 - [ ] Publication — attend l'accord écrit d'Olivier
 
 ## 22 novembre (12 h 18) — Pays automatique et écritures comptables

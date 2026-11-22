@@ -5,6 +5,8 @@ import type { ReactNode } from 'react';
 import { ArrowRight, Award, Trophy, BadgeCheck, Building2, Check, Globe2, IdCard, LineChart, Monitor, Rocket, Route, ShieldCheck, Smartphone, Store, Target, TrendingUp, Users, MessageCircle } from 'lucide-react';
 import heroImage from '@/assets/v5-hero-entrepreneure.webp';
 import heroImageLite from '@/assets/v5-hero-entrepreneure-lite.webp';
+import heroImageAvif from '@/assets/v5-hero-entrepreneure.avif';
+import { preload } from 'react-dom';
 import { useDataSaver } from '../dataSaver';
 
 // Per-country hero portraits (src/assets/heroes/hero-<code>.webp); Côte d'Ivoire keeps the original image.
@@ -77,8 +79,13 @@ export function JourneyPath({ current, country, home, guideOnly, children }: { c
 /** Photo hero of the V3.1 model. */
 export function HeroV31({ eyebrow, title, tagline, actions, country }: { eyebrow?: string; title: ReactNode; tagline: string; actions?: ReactNode; country?: string | undefined }) {
   const lite = useDataSaver(); // data saver: small photo (≈20 KB) instead of the large one (≈120 KB)
+  const src = heroImageFor(country, lite);
+  // Same photo in AVIF (≈43 KB instead of ≈74 KB) for browsers that read it; the WebP stays for the others.
+  const avif = src === heroImage ? heroImageAvif : undefined;
+  if (avif) preload(avif, { as: 'image', type: 'image/avif', fetchPriority: 'high' });
+  const img = <img className="v31-hero-img" src={src} alt="" width={1280} height={720} fetchPriority="high" decoding="async" />;
   return <section className="v31-hero" aria-label={L('Présentation')}>
-    <img className="v31-hero-img" src={heroImageFor(country, lite)} alt="" width={1280} height={720} fetchPriority="high" decoding="async" />
+    {avif ? <picture><source type="image/avif" srcSet={avif} />{img}</picture> : img}
     <div className="v31-hero-copy">
       {eyebrow && <p className="v31-hero-eyebrow">{eyebrow}</p>}
       <h1>{title}</h1>

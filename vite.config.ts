@@ -26,6 +26,8 @@ export default defineConfig({
         filename: "sw.js",
         workbox: {
           globPatterns: ["**/*.{js,css,woff2,png,jpg,svg,webmanifest}", "offline.html"],
+          // Social share images (public/og, one per country) are for link previews only: never downloaded for offline use.
+          globIgnores: ["**/og/**"],
           // V5.4 : supprime les caches des anciennes versions (dont les pages privées mises en cache par la V5.3).
           cleanupOutdatedCaches: true,
           navigateFallback: null,

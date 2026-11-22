@@ -299,7 +299,7 @@ export const FORMALITIES: Record<string, Formality> = {
   BW: { desk: 'CIPA', id: 'Omang ou passeport', acts: 'constitution préparée', result: 'Certificate of Incorporation et TIN', confirmed: true, source: 'https://www.cipa.co.bw/',
     docs: [{ label: 'Certificate of Incorporation' }, { label: 'Constitution' }, { label: 'TIN', sub: 'BURS' }],
     steps: ['Nom et demande sur OBRS', 'Constitution, consentements et bénéficiaires effectifs', 'Certificat', 'Formulaire BURS 1', 'Licences et douane selon l’activité'] },
-  LS: { desk: 'OBFC', id: 'pièce d’identité', acts: 'articles préparés', result: 'Certificate of Incorporation et TIN', confirmed: true, source: 'http://www.obfc.org.ls/legislation/registry/default.php',
+  LS: { desk: 'OBFC', id: 'pièce d’identité', acts: 'articles préparés', result: 'Certificate of Incorporation et TIN', confirmed: true, source: 'https://www.gov.ls/eservice/company-registration/',
     docs: [{ label: 'Certificate of Incorporation' }, { label: 'Extract of the company' }, { label: 'Articles', sub: 'Modèle standard ou personnalisé' }, { label: 'TIN', sub: 'Revenue Services Lesotho' }, opt('Trading Licence', '5 jours')],
     steps: ['Réservation du nom', 'Formulaires 1 et 8, identités et articles', 'Certificate of Incorporation', 'TIN à la RSL', 'Trading licence'] },
   SZ: { desk: 'Registrar of Companies', id: 'pièce d’identité et TIN', acts: 'memorandum et articles', result: 'Certificate of Incorporation et TIN', confirmed: true, delay: '3 jours, selon le Registrar', source: 'https://www.gov.sz/index.php/departments-sp-1596706154?id=522',
