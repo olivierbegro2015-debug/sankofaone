@@ -52,7 +52,7 @@ export function serviceTierCounts(): Record<ServiceTier, number> {
 export function availabilityText(tier: ServiceTier): { title: string; text: string } {
   return tier === 'INFORMATION'
     ? { title: 'nous te guidons pas à pas', text: 'Dans ce pays, SANKOFA ONE t’indique les démarches, les pièces et l’organisme compétent. Nous ne préparons pas encore le dossier ici.' }
-    : { title: 'nous préparons et déposons ton dossier', text: 'Selon le pays, le dépôt se fait en ligne ou au guichet de l’autorité. Tu reçois tes documents officiels dès que l’autorité les délivre.' };
+    : { title: 'nous préparons et déposons ton dossier', text: 'Le dépôt se fait en ligne ou au guichet de l’autorité. Tu reçois tes documents officiels dès que l’autorité les délivre.' };
 }
 /** Bloc 4 de l'accueil : ce que Sankofa fait vraiment dans le pays affiché, puis les espaces et les détails à ouvrir. */
 export function CountryServices({ country, countryName, onCountries, children }: { country: string; countryName: string; onCountries: () => void; children?: ReactNode }) {
