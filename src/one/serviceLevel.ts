@@ -25,7 +25,7 @@ export function serviceLevel(code: string): ServiceLevelInfo {
     return {
       tier: 'EXECUTION', label: 'Exécution',
       summary: 'Sankofa One prépare ton dossier et le dépose pour toi, soit en dossier physique, soit par la voie numérique.',
-      does: [...(acts ? ['Statuts et documents de création préparés'] : []), 'Liste officielle des pièces du pays', 'Contrôle par l’équipe avant dépôt', 'Dépôt automatique en ligne ou en physique', 'Documents officiels enregistrés dans ton coffre', 'Simulateur et assistant IA dans ta langue', ...(acts && cap.level !== 'PILOT' ? ['Actes juridiques locaux générés automatiquement'] : [])],
+      does: [...(acts ? ['Statuts et documents de création préparés'] : []), 'Liste officielle des pièces du pays', 'Contrôle par l’équipe avant dépôt', 'Dépôt accompagné selon les règles du pays', 'Documents officiels enregistrés dans ton coffre', 'Simulateur et assistant IA dans ta langue', ...(acts && cap.level !== 'PILOT' ? ['Actes juridiques locaux générés automatiquement'] : [])],
       doesNot: [],
     };
   }
@@ -49,7 +49,7 @@ addTranslations({
   'Accompagnement': ['Support', 'Acompanhamento', 'Acompañamiento', 'المرافقة'],
   'Information': ['Information', 'Informação', 'Información', 'المعلومات'],
   'Sankofa One prépare ton dossier et le dépose pour toi, soit en dossier physique, soit par la voie numérique.': ['Sankofa One prepares your file and files it for you, either as a physical file or digitally.', 'A Sankofa One prepara o teu processo e entrega-o por ti, seja em processo físico, seja por via digital.', 'Sankofa One prepara tu expediente y lo presenta por ti, ya sea en papel o por vía digital.', 'يُعدّ Sankofa One ملفك ويودعه نيابةً عنك، إما ورقياً أو رقمياً.'],
-  'Dépôt automatique en ligne ou en physique': ['Automatic filing online or in person', 'Entrega automática online ou presencial', 'Presentación automática en línea o presencial', 'إيداع آلي عبر الإنترنت أو حضورياً'],
+  'Dépôt accompagné selon les règles du pays': ['Assisted filing following the country’s rules', 'Entrega acompanhada segundo as regras do país', 'Presentación acompañada según las normas del país', 'إيداع بمرافقة وفق قواعد البلد'],
   'Statuts et documents de création préparés': ['Articles of association and incorporation documents prepared', 'Estatutos e documentos de constituição preparados', 'Estatutos y documentos de constitución preparados', 'إعداد النظام الأساسي ووثائق التأسيس'],
   'Contrôle par l’équipe avant dépôt': ['Team review before filing', 'Verificação pela equipa antes da entrega', 'Revisión por el equipo antes de la presentación', 'مراجعة الفريق قبل الإيداع'],
   'Documents officiels enregistrés dans ton coffre': ['Official documents saved in your vault', 'Documentos oficiais guardados no teu cofre', 'Documentos oficiales guardados en tu caja fuerte', 'حفظ الوثائق الرسمية في خزنتك'],
