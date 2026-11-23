@@ -72,7 +72,8 @@ export const waLoginStart = createServerFn({ method: 'POST' })
     const allowed = otpSendAllowed({ user: phoneTimes, phone: phoneTimes, ip: await recent('ip_hash', iHash) }, Date.now());
     if (!allowed.ok) return fail(`Par sécurité, patiente ${allowed.waitSeconds} secondes avant de demander un nouveau code.`);
 
-    await db.from('wa_login_challenges').update({ consumed_at: new Date().toISOString() }).eq('phone_hash', pHash).is('consumed_at', null);
+    // Earlier codes for this number are left untouched: each one only works with the nonce held by the browser that
+    // asked for it and expires on its own, so a stranger typing someone's number cannot cancel that person's sign-in.
     const id = crypto.randomUUID();
     const nonce = randomNonce();
     const code = randomCode(OTP_LENGTH);
