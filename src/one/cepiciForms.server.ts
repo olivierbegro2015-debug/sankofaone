@@ -13,7 +13,7 @@ import { sha256Hex as sha } from './hash';
 import { fromBase64, xmlEscape, xmlUnescape } from './encoding';
 
 const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-export const CEPICI_FORMS_VERSION = 'CEPICI-OFFICIEL-2026-11-14';
+export const CEPICI_FORMS_VERSION = 'CEPICI-OFFICIEL-2026-11-23-SANS-LOGO';
 
 const FORM_NAMES: Record<string, string> = { EI: 'Entreprise individuelle', SARLU: 'Société à responsabilité limitée unipersonnelle (SARLU)', SARL: 'Société à responsabilité limitée (SARL)', SASU: 'Société par actions simplifiée unipersonnelle (SASU)', SAS: 'Société par actions simplifiée (SAS)', SA: 'Société anonyme (SA)', SNC: 'Société en nom collectif (SNC)', SCS: 'Société en commandite simple (SCS)', SCI: 'Société civile immobilière (SCI)', GIE: 'Groupement d’intérêt économique (GIE)', SUCCURSALE: 'Succursale', BUREAU_REP: 'Bureau de représentation' };
 

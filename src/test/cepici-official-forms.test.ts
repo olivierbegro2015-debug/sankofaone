@@ -40,3 +40,16 @@ describe('statut des documents de formalisation', () => {
     expect(documentStatus({ id: 'c', category: 'Formalisation', name: 'Projet non officiel — X.docx' }, none)).toBe('SANKOFA_DRAFT');
   });
 });
+
+describe('logo du CEPICI retiré (23 nov. 2026)', () => {
+  it('les en-têtes ne contiennent plus le logo du CEPICI, la place reste vide', async () => {
+    const { CEPICI_FORM_FILES } = await import('@/one/cepiciForms.data.server');
+    const PizZipMod = (await import('pizzip')).default;
+    for (const key of ['PV_DEPOT_SSP', 'PV_DEPOT_NOTARIE']) {
+      const zip = new PizZipMod(Buffer.from(CEPICI_FORM_FILES[key]!, 'base64'));
+      const png = zip.file('word/media/image1.png')!.asUint8Array();
+      // Image remplacée par une image entièrement transparente : bien plus petite que le logo d'origine (≈ 30 ko).
+      expect(png.length).toBeLessThan(8_000);
+    }
+  });
+});
