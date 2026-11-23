@@ -1016,6 +1016,116 @@ export type Database = {
         }
         Relationships: []
       }
+      authority_circuit_events: {
+        Row: {
+          action: string
+          actor_id: string
+          circuit_id: string
+          created_at: string
+          id: string
+          snapshot: Json
+        }
+        Insert: {
+          action: string
+          actor_id: string
+          circuit_id: string
+          created_at?: string
+          id?: string
+          snapshot: Json
+        }
+        Update: {
+          action?: string
+          actor_id?: string
+          circuit_id?: string
+          created_at?: string
+          id?: string
+          snapshot?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "authority_circuit_events_circuit_id_fkey"
+            columns: ["circuit_id"]
+            isOneToOne: false
+            referencedRelation: "authority_circuits"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      authority_circuits: {
+        Row: {
+          authority: string
+          checked_on: string | null
+          city: string
+          city_label: string
+          country: string
+          court: string
+          created_at: string
+          created_by: string
+          id: string
+          legal_basis: string
+          note: string
+          office: string
+          procedures: string[]
+          review_before: string | null
+          revision: number
+          route_kind: string
+          source_url: string
+          status: string
+          updated_at: string
+          updated_by: string
+          validated_at: string | null
+          validated_by: string | null
+        }
+        Insert: {
+          authority: string
+          checked_on?: string | null
+          city: string
+          city_label: string
+          country: string
+          court?: string
+          created_at?: string
+          created_by: string
+          id?: string
+          legal_basis?: string
+          note?: string
+          office?: string
+          procedures?: string[]
+          review_before?: string | null
+          revision?: number
+          route_kind: string
+          source_url?: string
+          status?: string
+          updated_at?: string
+          updated_by: string
+          validated_at?: string | null
+          validated_by?: string | null
+        }
+        Update: {
+          authority?: string
+          checked_on?: string | null
+          city?: string
+          city_label?: string
+          country?: string
+          court?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          legal_basis?: string
+          note?: string
+          office?: string
+          procedures?: string[]
+          review_before?: string | null
+          revision?: number
+          route_kind?: string
+          source_url?: string
+          status?: string
+          updated_at?: string
+          updated_by?: string
+          validated_at?: string | null
+          validated_by?: string | null
+        }
+        Relationships: []
+      }
       automation_state: {
         Row: {
           id: string

@@ -778,6 +778,13 @@
       "when": 1795181133394,
       "tag": "0110_youth_card_cancel_stale_pending",
       "breakpoints": true
+    },
+    {
+      "idx": 111,
+      "version": "7",
+      "when": 1795461098090,
+      "tag": "0111_authority_circuits_registry",
+      "breakpoints": true
     }
   ]
 }

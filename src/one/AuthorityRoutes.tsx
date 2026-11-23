@@ -1,5 +1,8 @@
 // Affichage du choix de l'autorité (règles dans authorityRouting.ts) : information seulement, aucun statut ni dépôt créé.
-import { chooseAuthority, type Procedure, type RouteStatus } from './authorityRouting';
+import { useEffect, useState } from 'react';
+import { chooseAuthority, routesFor, type Procedure, type RouteStatus } from './authorityRouting';
+import { mergeRoutes, type PublishedCircuit } from './authorityRegistry';
+import { request } from './api';
 import { L } from './appI18n';
 import './authorityRoutingTerms';
 
@@ -13,8 +16,22 @@ const HEAD: Record<string, string> = {
 
 type Props = { country: string; city?: string | undefined; legalForm: string; procedure?: Procedure; entreprenant?: boolean; staff?: boolean };
 
+const cache = new Map<string, Promise<PublishedCircuit[]>>();
+/** Voies visées au back-office ; en cas d'échec de lecture, seules les règles de départ s'appliquent. */
+function usePublished(country: string): PublishedCircuit[] {
+  const [items, setItems] = useState<PublishedCircuit[]>([]);
+  useEffect(() => {
+    let live = true;
+    if (!cache.has(country)) cache.set(country, request<PublishedCircuit[]>(`/v2/authority-circuits/${country}`).catch(() => { cache.delete(country); return []; }));
+    void cache.get(country)!.then(v => { if (live) setItems(v); });
+    return () => { live = false; };
+  }, [country]);
+  return items;
+}
+
 export function AuthorityRoutes({ country, city, legalForm, procedure = 'CREATION', entreprenant = false, staff = false }: Props) {
-  const r = chooseAuthority({ country, city, legalForm, procedure, entreprenant, today: new Date().toISOString().slice(0, 10) });
+  const published = usePublished(country);
+  const r = chooseAuthority({ country, city, legalForm, procedure, entreprenant, today: new Date().toISOString().slice(0, 10) }, mergeRoutes(routesFor(country), published, country, city));
   if (r.decision === 'ENTREPRENANT_PORTAL' || r.decision === 'OTHER_AUTHORITY') return null;
   const lead = <div className="c5-row"><span>{L('Où ton dossier sera déposé')}<small>{L(HEAD[r.decision]!)}{city?.trim() ? ` · ${city.trim()}` : ''}</small></span><span className={`c5-badge ${r.decision === 'PROPOSE' ? '' : 'warm'}`}>{L(r.decision === 'PROPOSE' ? 'Voie validée' : 'À vérifier')}</span></div>;
   const rows = r.options.map(o => <div key={o.id} className="c5-row">
