@@ -96,7 +96,7 @@ export function linkCounts(links: Pick<DossierLink, 'documentId' | 'role'>[]) {
 }
 
 /** Bumped when a generator or template changes: same dossier data + same version = nothing to regenerate. */
-export const GENERATOR_VERSION = 'formalisation-2026-11-14';
+export const GENERATOR_VERSION = 'formalisation-2026-11-23';
 export type JobState = 'PENDING' | 'PROCESSING' | 'GENERATED' | 'VERIFIED' | 'COMPLETED' | 'FAILED';
 export const JOB_LABELS: Record<JobState, string> = { PENDING: 'En attente', PROCESSING: 'Production en cours', GENERATED: 'Fichiers produits', VERIFIED: 'Fichiers contrôlés', COMPLETED: 'Terminé', FAILED: 'Échec — à relancer' };
 /** SUBMISSION: dossier sent; REGENERATION: staff new version; PREPARATION: filled on the draft once details + ID card are in. */

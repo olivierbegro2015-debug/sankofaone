@@ -87,7 +87,12 @@ export async function generateLibraryPack(db: SupabaseClient<any>, business: Bus
   const { OSC_CATEGORY_BY_FORM } = await import('./osc');
   // In Côte d'Ivoire the official CEPICI forms (and the OSC forms for associations) replace the equivalent Sankofa models.
   const osc = ci && Boolean(OSC_CATEGORY_BY_FORM[String(d['legalForm'] ?? business.legalForm)]);
-  const stems = osc ? [] : ci ? privateStemsForRoute(route, officialFormsForRoute(route)) : route ? LIBRARY_ROUTES[route]?.private ?? [] : [];
+  // OHADA states in the CEPICI layout (cepiciFormat.ts): the localized CEPICI models replace the same Sankofa models.
+  const { cepiciFormatCountry, formatFormsForRoute } = await import('./cepiciFormat');
+  const fmt = cepiciFormatCountry(business.country);
+  const stems = osc ? [] : ci ? privateStemsForRoute(route, officialFormsForRoute(route))
+    : fmt ? privateStemsForRoute(route, formatFormsForRoute(route) as string[] as ReturnType<typeof officialFormsForRoute>)
+    : route ? LIBRARY_ROUTES[route]?.private ?? [] : [];
   const data = libraryData(business, record, actorName);
   const { LIBRARY_TEMPLATES } = await import('./libraryTemplates.server');
   const { libraryTemplateAvailable } = await import('./nationalLaw');

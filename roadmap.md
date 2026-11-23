@@ -2,7 +2,9 @@
 - [x] Lot 5 : dépôt physique en région CI préparé (devis, missions, originaux, preuves), vente fermée
 - [ ] Ouverture de la vente du dépôt en région — attend le feu vert d'Olivier, une voie visée et un correspondant validé par ville ; branchement du paiement à faire à ce moment-là
 - [x] Documents de création comme ceux du CEPICI, sans le logo du CEPICI (place vide)
-- [ ] Puis mêmes documents dans les pays OHADA et hors OHADA, selon l'OHADA et les lois nationales — plan présenté, attend l'accord d'Olivier
+- [x] Documents de création au format CEPICI : Sénégal (lot A, premier pays)
+- [ ] Lot A, pays OHADA suivants un par un (pays en FCFA d'abord ; Guinée, Comores, RD Congo après adaptation de la monnaie ; Guinée-Bissau et Guinée équatoriale à voir pour la langue) — attend l'accord d'Olivier pour le pays suivant
+- [ ] Lot B, pays hors OHADA dont la loi a été lue au lot 2
 - [ ] Publication — attend l'accord écrit d'Olivier
 
 ## 23 novembre (9 h 10) — Audit sécurité, frais traduits, simulateur en langues traditionnelles

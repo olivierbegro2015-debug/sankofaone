@@ -119,7 +119,7 @@ export function docxRules(key: CepiciFormKey, v: FormValues): Rule[] {
     { when: /^M… \(indiquer identité et adresse\) M…/, ...(uni ? { set: who(v) } : {}) },
     { when: /^M…\(indiquer identité et adresse\)\.$/, ...(uni && who(v) ? { set: '' } : {}) },
     { when: /a\s+pour\s+dénomination/, blanks: [v.denomination, ''], sub: [[/\s*\(Indiquer\s+sa\s+dénomination\s+et\s+éventuellement\s+son\s+sigle\)/, v.denomination ? '' : undefined]] },
-    { when: /a\s+pour\s+objet\s+en\s+COTE D’IVOIRE/, blanks: [v.objet] },
+    { when: /a\s+pour\s+objet\s+(?:en|au|aux)\s+/, blanks: [v.objet] },
     { when: /^Le siège social est fixé à/, blanks: [v.adresse], sub: [[/\s*\(Indiquer l’adresse et la\s*$/, v.adresse ? '' : undefined]] },
     { when: /^situation géographique\)\.$/, ...(v.adresse ? { set: '' } : {}) },
     { when: /^Le capital social est fixé à la somme de F CFA/, blanks: [v.capitalFigure] },

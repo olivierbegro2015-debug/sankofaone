@@ -137,6 +137,8 @@ export function makeEngineContext(db: SupabaseClient<any>, actor: Actor) {
       generateFormalizationDossier(db, business, draft, actor.name).then(id => [{ id, action: 'FORMALIZATION_DOSSIER_GENERATED' }]),
       // Côte d'Ivoire: official CEPICI forms for companies, OSC forms for associations, ONG and foundations.
       business.country === 'CI' ? import('./cepiciForms.server').then(m => m.generateCepiciOfficialForms(db, business, draft)).then(tag('CEPICI_OFFICIAL_FORM_FILLED')) : Promise.resolve([]),
+      // Other OHADA states enabled in cepiciFormat.ts: the same documents in the CEPICI layout, as unofficial drafts.
+      (await import('./cepiciFormat')).cepiciFormatCountry(business.country) ? import('./cepiciFormat.server').then(m => m.generateCepiciFormatForms(db, business, draft)).then(tag('LIBRARY_DRAFT_GENERATED')) : Promise.resolve([]),
       business.country === 'CI' ? import('./oscFormalization.server').then(m => m.generateOscFormalization(db, business, draft)).then(tag('OSC_FORM_FILLED')) : Promise.resolve([]),
       autoActsCountry(business.country) ? import('./libraryPack.server').then(m => m.generateLibraryPack(db, business, draft, actor.name)).then(tag('LIBRARY_DRAFT_GENERATED'))
         : globalActsCountry(business.country) ? import('./globalPack.server').then(m => m.generateGlobalPack(db, business, draft, actor.name)).then(tag('NATIONAL_DRAFT_GENERATED'))

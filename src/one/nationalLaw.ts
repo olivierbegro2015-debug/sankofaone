@@ -60,6 +60,8 @@ export function localizeLegalText(text: string, code: string): string {
     .replace(/\b(de|par|auprès de) la DGAT\b/g, '$1 l’administration compétente')
     .replace(/(?<!approuvé par le )ministère chargé de l’Administration du Territoire/g, 'l’administration chargée des associations')
     .replace(/du l’administration chargée/g, 'de l’administration chargée')
+    .replace(/la République de C[ÔO]TE D[’']IVOIRE/g, n.republic)
+    .replace(/\ben(\s+)C[ÔO]TE D[’']IVOIRE/g, (_m, sp: string) => n.inCountry.replace(' ', sp))
     .replace(new RegExp(`la République de ${CI_}`, 'g'), n.republic)
     .replace(new RegExp(`en ${CI_}`, 'g'), n.inCountry)
     .replace(new RegExp(`de (?:la )?${CI_}`, 'g'), n.ofCountry)
