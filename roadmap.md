@@ -1011,7 +1011,7 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] Ouvrir le paiement des états financiers : attend clés JoonaPay/CinetPay + paiement d’essai + accord d’Olivier
 
 ## Cahiers V3 / V4.1 / V4.2 (23 nov.)
-- [ ] Comparer les 3 cahiers à l'app et présenter un plan par lots conformes
+- [x] Comparer les 3 cahiers à l'app et présenter un plan par lots conformes
 - [x] Enregistrer les prix validés du dépôt en région (P1/P2/P3 + 7 000), vente fermée
 - [x] Lot 1 promesse corrigée ; lot 2 financement chiffré
 - [ ] Lots 3 à 6 (choix de l'autorité, registre, dépôt en région, étapes après RCCM), chacun après accord
