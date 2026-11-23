@@ -91,7 +91,7 @@ export async function generateLibraryPack(db: SupabaseClient<any>, business: Bus
   const { cepiciFormatCountry, formatFormsForRoute } = await import('./cepiciFormat');
   const fmt = cepiciFormatCountry(business.country);
   const stems = osc ? [] : ci ? privateStemsForRoute(route, officialFormsForRoute(route))
-    : fmt ? privateStemsForRoute(route, formatFormsForRoute(route) as string[] as ReturnType<typeof officialFormsForRoute>)
+    : fmt ? privateStemsForRoute(route, formatFormsForRoute(route, business.country) as string[] as ReturnType<typeof officialFormsForRoute>)
     : route ? LIBRARY_ROUTES[route]?.private ?? [] : [];
   const data = libraryData(business, record, actorName);
   const { LIBRARY_TEMPLATES } = await import('./libraryTemplates.server');

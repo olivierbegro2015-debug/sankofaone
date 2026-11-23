@@ -27,10 +27,13 @@ describe('pays au format CEPICI', () => {
   it('chaque pays ouvert est en FCFA tant que les montants des statuts types sont écrits en francs CFA', () => {
     for (const c of CEPICI_FORMAT_COUNTRIES) expect(NATIONAL_LAW[c]?.currency).toBe('FCFA');
   });
+  it('sans texte national vérifié, pas de déclaration de souscription sans notaire (art. 314 AUSCGIE)', () => {
+    expect(formatFormsForRoute('SARLU_SSP_NUMERAIRE', 'SN')).not.toContain('DSV');
+  });
   it('les procès-verbaux de dépôt du greffe d’Abidjan ne sont jamais repris', () => {
-    expect(formatFormsForRoute('SARL_SSP_NUMERAIRE')).not.toContain('PV_DEPOT_SSP');
-    expect(formatFormsForRoute('SARL_SSP_NUMERAIRE')).toEqual(['FICHE_PM', 'DSH_OHADA', 'LISTE_DIRIGEANT', 'DSV', 'STATUTS_SARL_NUMERAIRE']);
-    expect(formatFormsForRoute('EI')).toEqual(['FICHE_PP', 'DSH_OHADA']);
+    expect(formatFormsForRoute('SARL_SSP_NUMERAIRE', 'SN')).not.toContain('PV_DEPOT_SSP');
+    expect(formatFormsForRoute('SARL_SSP_NUMERAIRE', 'SN')).toEqual(['FICHE_PM', 'DSH_OHADA', 'LISTE_DIRIGEANT', 'STATUTS_SARL_NUMERAIRE']);
+    expect(formatFormsForRoute('EI', 'SN')).toEqual(['FICHE_PP', 'DSH_OHADA']);
   });
   it('la Côte d’Ivoire garde le texte CEPICI mot pour mot', () => {
     const t = 'SOCIETE « ...», AYANT SON SIEGE SOCIAL A ABIDJAN';
@@ -43,14 +46,14 @@ describe('documents produits pour le Sénégal', () => {
   for (const [form, route, extra] of cases) {
     it(`${route} : aucune mention ivoirienne, données du dossier reprises, pas de logo`, async () => {
       const v = formValues(business(form), record(form, extra));
-      for (const key of formatFormsForRoute(route)) {
+      for (const key of formatFormsForRoute(route, 'SN')) {
         const doc = await buildFormatDocument(key, v, 'SN');
         expect(doc, key).not.toBeNull();
         const t = text(doc!.docx);
         expect(t, key).not.toMatch(IVORIAN);
         expect(Object.keys(new PizZip(doc!.docx).files).some(f => f.startsWith('word/media/')), key).toBe(false);
         expect(doc!.pdf.length, key).toBeGreaterThan(500);
-        if (key.startsWith('STATUTS')) { expect(t).toContain('Sénégal'); expect(t).toContain('Teranga Conseil'); }
+        if (key.startsWith('STATUTS')) { expect(t).toContain('Sénégal'); expect(t).toContain('Teranga Conseil'); expect(t).toContain('au rang des minutes d’un notaire'); }
         if (key === 'DSH_OHADA') { expect(t).toContain('article 47'); expect(t).toContain('DIOP'); expect(t).toContain('Fait à Thiès'); }
         if (key === 'LISTE_DIRIGEANT') expect(t).toContain('SIEGE SOCIAL A THIÈS');
         if (key === 'DSV') { expect(t).toContain('Art 314'); expect(t).toContain('Conseil en gestion'); }

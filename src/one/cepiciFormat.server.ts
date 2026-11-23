@@ -6,7 +6,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import PizZip from 'pizzip';
 import type { Business, RecordItem } from './types';
 import { resolveRoute, type Circuit, type Contribution } from './cepiciLibrary';
-import { CEPICI_FORMAT_VERSION, FORMAT_LABEL, formatFormsForRoute, localizeFormParagraph, type FormatKey } from './cepiciFormat';
+import { CEPICI_FORMAT_VERSION, FORMAT_LABEL, NOTARY_DEPOSIT_NOTICE, SARL_NATIONAL_BASIS, formatFormsForRoute, localizeFormParagraph, type FormatKey } from './cepiciFormat';
 import { NATIONAL_LAW } from './nationalLaw';
 import { docxRules, fillOfficialDocx, formValues, type FormValues } from './cepiciForms.server';
 import type { CepiciFormKey } from './cepiciForms';
@@ -73,6 +73,14 @@ export async function sheetDocx(paragraphs: string[]): Promise<Uint8Array> {
   return zip.generate({ type: 'uint8array', compression: 'DEFLATE' }) as Uint8Array;
 }
 
+/** Adds a notice at the top of a Word body (the rest of the document is untouched). */
+function prependParagraph(docx: Uint8Array, para: string): Uint8Array {
+  const zip = new PizZip(docx);
+  const xml = zip.file('word/document.xml')!.asText();
+  zip.file('word/document.xml', xml.replace('<w:body>', `<w:body>${para}`));
+  return zip.generate({ type: 'uint8array', compression: 'DEFLATE' }) as Uint8Array;
+}
+
 /** One document for the country: null when the model still carries Ivorian-only content. */
 export async function buildFormatDocument(key: FormatKey, v: FormValues, code: string): Promise<{ docx: Uint8Array; pdf: Uint8Array } | null> {
   let docx: Uint8Array;
@@ -85,6 +93,7 @@ export async function buildFormatDocument(key: FormatKey, v: FormValues, code: s
     // The seat city printed « ABIDJAN » in the CEPICI list of managers became a blank: it takes the dossier's city.
     const seat = key === 'LISTE_DIRIGEANT' ? [{ when: /^SOCIETE «.*SIEGE SOCIAL A/, sub: [[/«\s*\.{2,}\s*»/, v.denomination ? `« ${v.denomination} »` : undefined]] as [RegExp, string | undefined][], blanks: [v.ville?.toUpperCase()] }] : [];
     docx = fillOfficialDocx(local.content, [...seat, ...docxRules(key as CepiciFormKey, v)]).content;
+    if (key.startsWith('STATUTS_') && !SARL_NATIONAL_BASIS[code.toUpperCase()]?.privateDeed) docx = prependParagraph(docx, p(NOTARY_DEPOSIT_NOTICE, { bold: true }));
   }
   const { docxToPdf } = await import('./docxPdf.server');
   const pdf = await docxToPdf(docx, `${FORMAT_PREFIX} — ${FORMAT_LABEL[key]}`, 'Projet non officiel préparé par Sankofa One — à valider avant signature et dépôt');
@@ -104,7 +113,7 @@ export async function generateCepiciFormatForms(db: SupabaseClient<any>, busines
     if (error) throw new Error(`documents: ${error.message} (${CEPICI_FORMAT_VERSION})`);
     return id;
   };
-  const groups = await Promise.all(formatFormsForRoute(route).map(async key => {
+  const groups = await Promise.all(formatFormsForRoute(route, business.country).map(async key => {
     const doc = await buildFormatDocument(key, v, business.country);
     if (!doc) return [];
     const base = `${FORMAT_PREFIX} — ${FORMAT_LABEL[key]} — ${record.title}`.slice(0, 170);
