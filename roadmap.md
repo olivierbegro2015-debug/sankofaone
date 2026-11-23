@@ -1009,3 +1009,8 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Hors OHADA : remplacer SAS/SASU par les formes de société de chaque pays (Olivier 20 nov. : oui)
 - [x] Chantier comptabilité (13:08) : 1) saisie simplifiée des écritures ; 2) États financiers lot 4 (75 000 / 150 000 FCFA, 1 série de corrections, interrupteur fermé)
 - [ ] Ouvrir le paiement des états financiers : attend clés JoonaPay/CinetPay + paiement d’essai + accord d’Olivier
+
+## Cahiers V3 / V4.1 / V4.2 (23 nov.)
+- [ ] Comparer les 3 cahiers à l'app et présenter un plan par lots conformes
+- [x] Enregistrer les prix validés du dépôt en région (P1/P2/P3 + 7 000), vente fermée
+- [ ] Réaliser les lots approuvés un par un, sans publication
