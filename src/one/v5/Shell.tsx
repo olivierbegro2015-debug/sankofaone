@@ -197,7 +197,7 @@ export function C5Shell({ active, country, onNav, lang, setLang, children, staff
       <button className={`c5-backdrop ${open ? 'open' : ''}`} aria-label={L('Fermer le menu')} onClick={() => setOpen(false)} tabIndex={open ? 0 : -1} />
       <aside className={`c5-side ${open ? 'open' : ''}`} aria-label={L('Navigation principale')}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span className="c5-side-label">{deskNav ? L('Guichet numérique') : staff && active === 'backoffice' ? L('Espace staff') : L('Vos espaces')}</span>
+          <span className="c5-side-label">{deskNav ? L('Guichet numérique') : staff && active === 'backoffice' ? L('Espace staff') : L('Tes espaces')}</span>
           <button className="c5-iconbtn c5-menu-btn" aria-label={L('Fermer le menu')} onClick={() => setOpen(false)}><X size={17} /></button>
         </div>
         {deskNav ? <div onClickCapture={() => setOpen(false)}>{deskNav}</div> : <>
