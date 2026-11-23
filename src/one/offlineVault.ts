@@ -20,7 +20,7 @@ export type VaultStatus = 'unsupported' | 'off' | 'locked' | 'unlocked';
 export class VaultError extends Error { constructor(public code: 'UNSUPPORTED' | 'WEAK_PASSPHRASE' | 'LOCKED' | 'QUOTA' | 'TOO_LARGE' | 'WRONG_ACCOUNT' | 'CORRUPTED' | 'EXISTS', message: string) { super(message); } }
 
 interface VaultMeta { userId: string; v: 1; salt: string; iterations: number; check: { iv: string; ct: string }; createdAt: string; ttlDays: number; lastSyncedAt?: string }
-interface VaultItem { key: string; userId: string; businessId: string; type: 'snapshot' | 'op' | 'census'; id: string; iv: string; ct: string; state?: SyncState | CensusDraftState | undefined; updatedAt: string; expiresAt: string }
+interface VaultItem { key: string; userId: string; businessId: string; type: 'snapshot' | 'op' | 'census' | 'form'; id: string; iv: string; ct: string; state?: SyncState | CensusDraftState | undefined; updatedAt: string; expiresAt: string }
 export interface LocalOp extends SyncCommand { state: SyncState; message?: string | undefined; server?: { fields: Partial<Record<OfflineDraftField, string>>; revision: number; title?: string | undefined } | undefined; draftTitle?: string | undefined }
 
 // ---------- encodage + cryptographie (pur, testable) ----------
@@ -131,7 +131,7 @@ export async function wipeVault(userId: string) {
 
 async function items(userId: string): Promise<VaultItem[]> { return tx(['items'], 'readonly', t => req(t.objectStore('items').index('byUser').getAll(userId))) as Promise<VaultItem[]>; }
 async function purgeExpired(userId: string) {
-  const now = Date.now(); const old = (await items(userId)).filter(i => Date.parse(i.expiresAt) < now && (i.type === 'snapshot' || i.state === 'SYNCED'));
+  const now = Date.now(); const old = (await items(userId)).filter(i => Date.parse(i.expiresAt) < now && (i.type === 'snapshot' || i.type === 'form' || i.state === 'SYNCED'));
   if (old.length) await tx(['items'], 'readwrite', t => { for (const i of old) t.objectStore('items').delete(i.key); });
 }
 async function putItem(userId: string, businessId: string, type: VaultItem['type'], id: string, data: unknown, state?: VaultItem['state']) {
@@ -238,6 +238,28 @@ export async function resolveConflict(userId: string, operationId: string, keep:
   const fields = Object.fromEntries(keep.filter(k => k in op.fields).map(k => [k, op.fields[k]!]));
   if (!Object.keys(fields).length) return null; // « Conserver la version serveur »
   return saveLocalDraft({ userId, businessId: op.businessId, recordId: op.entityId, baseRevision: op.server.revision, fields, title: op.draftTitle });
+}
+
+// ---------- réponses de formulaires privés (dossier de financement…) ----------
+/** Formulaires dont les réponses peuvent être gardées, chiffrées, sur l'appareil. Rien n'est jamais gardé en clair. */
+export type FormDraftKind = 'funding' | 'guarantee';
+const formId = (form: FormDraftKind, businessId: string) => `${form}:${businessId}`;
+/** Garde les réponses seulement si le coffre de ce compte est ouvert ; sinon rien n'est écrit (retour false). */
+export async function saveFormDraft(userId: string, businessId: string, form: FormDraftKind, data: unknown): Promise<boolean> {
+  if (!unlockedFor(userId)) return false;
+  await putItem(userId, businessId, 'form', formId(form, businessId), data);
+  return true;
+}
+/** Relit les réponses gardées ; coffre fermé, autre compte ou élément illisible = null. */
+export async function readFormDraft<T>(userId: string, businessId: string, form: FormDraftKind): Promise<T | null> {
+  if (!unlockedFor(userId)) return null;
+  const key = keyFor(userId); const id = formId(form, businessId);
+  const it = (await items(userId)).find(i => i.type === 'form' && i.id === id && i.businessId === businessId);
+  if (!it) return null;
+  try { return await open<T>(key, it, aad(userId, businessId, `form:${id}`)); } catch { return null; }
+}
+export async function deleteFormDraft(userId: string, businessId: string, form: FormDraftKind) {
+  await tx(['items'], 'readwrite', t => { t.objectStore('items').delete(`${userId}:form:${formId(form, businessId)}`); }); emit();
 }
 
 // ---------- brouillons de recensement du guichet (mode agent hors connexion) ----------

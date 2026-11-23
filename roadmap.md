@@ -1013,4 +1013,5 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 ## Cahiers V3 / V4.1 / V4.2 (23 nov.)
 - [ ] Comparer les 3 cahiers à l'app et présenter un plan par lots conformes
 - [x] Enregistrer les prix validés du dépôt en région (P1/P2/P3 + 7 000), vente fermée
-- [ ] Réaliser les lots approuvés un par un, sans publication
+- [x] Lot 1 promesse corrigée ; lot 2 financement chiffré
+- [ ] Lots 3 à 6 (choix de l'autorité, registre, dépôt en région, étapes après RCCM), chacun après accord

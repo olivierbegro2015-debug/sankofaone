@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach } from 'vitest';
-import { aad, deriveKey, open, seal, enableVault, unlockVault, lockVault, unlockedFor, vaultStatus, saveSnapshot, readSnapshot, saveLocalDraft, listOps, syncNow, resolveConflict, wipeVault, pendingSummary, __resetVaultForTests, type SendResult } from './offlineVault';
+import { aad, deriveKey, open, seal, enableVault, unlockVault, lockVault, unlockedFor, vaultStatus, saveSnapshot, readSnapshot, saveLocalDraft, listOps, syncNow, resolveConflict, wipeVault, pendingSummary, saveFormDraft, readFormDraft, __resetVaultForTests, type SendResult } from './offlineVault';
 import { minimizeSnapshot, nextSyncState, parseSyncCommand, diffFields } from './offlineSync';
 
 const A = '11111111-1111-4111-8111-111111111111', B = '22222222-2222-4222-8222-222222222222';
@@ -99,3 +99,23 @@ describe('protocole de synchronisation', () => {
     expect(s.drafts).toEqual([]);
   });
 });
+
+describe('réponses du dossier de financement (CRD-04)', () => {
+  const raw = () => new Promise<unknown[]>((resolve, reject) => { const r = indexedDB.open('sankofa-offline-vault'); r.onerror = () => reject(r.error); r.onsuccess = () => { const q = r.result.transaction('items').objectStore('items').getAll(); q.onsuccess = () => { r.result.close(); resolve(q.result); }; }; });
+  it('ne garde rien quand le coffre est fermé ou absent', async () => {
+    expect(await saveFormDraft(A, BIZ, 'funding', { values: { revenue: '12000000' } })).toBe(false);
+    await enableVault(A, PASS); lockVault();
+    expect(await saveFormDraft(A, BIZ, 'funding', { values: { revenue: '12000000' } })).toBe(false);
+    expect(await raw()).toHaveLength(0);
+  }, 20000);
+  it('garde les réponses chiffrées, lisibles seulement par le même compte', async () => {
+    await enableVault(A, PASS);
+    expect(await saveFormDraft(A, BIZ, 'funding', { values: { project: 'Boulangerie de Daloa', revenue: '12000000' } })).toBe(true);
+    expect(JSON.stringify(await raw())).not.toContain('Daloa');
+    expect(await readFormDraft(A, BIZ, 'funding')).toEqual({ values: { project: 'Boulangerie de Daloa', revenue: '12000000' } });
+    expect(await readFormDraft(B, BIZ, 'funding')).toBeNull();
+    lockVault();
+    expect(await readFormDraft(A, BIZ, 'funding')).toBeNull();
+  }, 20000);
+});
+

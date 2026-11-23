@@ -6,6 +6,7 @@ import { PassportShare } from './PassportShare';
 import { AREA_LABEL, LEVEL_LABEL, NOT_A_CREDIT_DECISION, actionPlan, financeChecklist, readinessLevel, type FinanceArea, type FixTarget } from './trajectoire';
 import './trajectoireTerms';
 import type { Workspace } from './types';
+import { useVaultDraft } from './useVaultDraft';
 
 const keyFor = (userId: string, businessId: string) => `one-offline-cache:user:${userId}:guarantee:${businessId}`;
 const AREAS = Object.keys(AREA_LABEL) as FinanceArea[];
@@ -13,8 +14,10 @@ const AREAS = Object.keys(AREA_LABEL) as FinanceArea[];
 export function FinanceTrajectory({ workspace, userId, onOpen }: { workspace: Workspace; userId: string; onOpen: (t: FixTarget) => void }) {
   const businessId = workspace.business.id;
   const [guarantee, setGuarantee] = useState(false);
-  useEffect(() => { try { setGuarantee(localStorage.getItem(keyFor(userId, businessId)) === '1'); } catch { /* ignore */ } }, [userId, businessId]);
-  const declare = (v: boolean) => { setGuarantee(v); try { localStorage.setItem(keyFor(userId, businessId), v ? '1' : '0'); } catch { /* ignore */ } };
+  // Déclaration privée : gardée seulement dans le coffre chiffré de l'appareil, jamais en clair.
+  const draft = useVaultDraft<{ guarantee: boolean }>(userId, businessId, 'guarantee', keyFor(userId, businessId));
+  useEffect(() => { if (draft.loaded) setGuarantee(Boolean(draft.restored?.guarantee)); }, [draft.loaded, draft.restored]);
+  const declare = (v: boolean) => { setGuarantee(v); draft.save({ guarantee: v }); };
   const items = useMemo(() => financeChecklist({ records: workspace.records, documents: workspace.documents, journal: workspace.journal ?? [], guaranteeDeclared: guarantee }), [workspace, guarantee]);
   const { level, met, total } = readinessLevel(items);
   const plan = actionPlan(items);

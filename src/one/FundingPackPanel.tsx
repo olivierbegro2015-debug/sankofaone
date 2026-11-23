@@ -8,6 +8,7 @@ import { officialLang } from './simulator';
 import { FUNDING_DOCS, FUNDING_FIELDS, FUNDING_LANGS, currencyLabel, defaultFundingLang, fundingPackError, type FundingDoc, type FundingLang, type FundingValues } from './fundingPack';
 import './fundingTerms';
 import type { Business } from './types';
+import { useVaultDraft } from './useVaultDraft';
 
 type Saved = { values: FundingValues; docs: FundingDoc[]; lang: FundingLang; anonymous: boolean };
 const keyFor = (userId: string, businessId: string) => `one-offline-cache:user:${userId}:funding:${businessId}`;
@@ -30,11 +31,15 @@ export function FundingPackPanel({ business, userId, onGenerated }: { business: 
   const [error, setError] = useState('');
   const [files, setFiles] = useState<{ name: string; mimeType: string; contentBase64: string }[]>([]);
 
+  const draft = useVaultDraft<Saved>(userId, business.id, 'funding', keyFor(userId, business.id));
   useEffect(() => {
-    try { const s = JSON.parse(localStorage.getItem(keyFor(userId, business.id)) || 'null') as Saved | null; if (s) { setValues(s.values ?? {}); if (s.docs?.length) setDocs(s.docs); if (s.lang) setLang(s.lang); setAnonymous(Boolean(s.anonymous)); } } catch { /* ignore */ }
+    if (!draft.loaded || loaded) return;
+    const s = draft.restored;
+    if (s) { setValues(s.values ?? {}); if (s.docs?.length) setDocs(s.docs); if (s.lang) setLang(s.lang); setAnonymous(Boolean(s.anonymous)); }
     setLoaded(true);
-  }, [userId, business.id]);
-  useEffect(() => { if (loaded) try { localStorage.setItem(keyFor(userId, business.id), JSON.stringify({ values, docs, lang, anonymous } satisfies Saved)); } catch { /* ignore */ } }, [loaded, values, docs, lang, anonymous, userId, business.id]);
+  }, [draft.loaded, draft.restored, loaded]);
+  const { save } = draft;
+  useEffect(() => { if (loaded) save({ values, docs, lang, anonymous }); }, [loaded, values, docs, lang, anonymous, save]);
 
   const set = (k: string, v: string) => setValues(x => ({ ...x, [k]: v }));
   const toggle = (d: FundingDoc) => setDocs(x => x.includes(d) ? x.filter(y => y !== d) : [...x, d]);
@@ -52,7 +57,7 @@ export function FundingPackPanel({ business, userId, onGenerated }: { business: 
 
   if (!loaded) return null;
   return <section className="c5-panel fp-panel" aria-label={L('Mes documents de financement')}>
-    <div className="c5-panel-head"><div><h2 className="c5-panel-title"><Presentation size={18} /> {L('Mes documents de financement')}</h2><p className="c5-sub">{L('Réponds une seule fois : Sankofa One prépare ton business plan, ton pitch deck, ton teaser et ton one pager.')}</p></div></div>
+    <div className="c5-panel-head"><div><h2 className="c5-panel-title"><Presentation size={18} /> {L('Mes documents de financement')}</h2><p className="c5-sub">{L('Réponds une seule fois : Sankofa One prépare ton business plan, ton pitch deck, ton teaser et ton one pager.')}</p><p className="c5-sub">{L(draft.kept ? 'Tes réponses sont gardées chiffrées sur cet appareil.' : 'Tes réponses ne sont pas gardées sur cet appareil. Ouvre ton coffre hors connexion pour les garder chiffrées.')}</p></div></div>
     <div className="fp-docs">{FUNDING_DOCS.map(d => <label key={d.id} className={`fp-doc ${docs.includes(d.id) ? 'on' : ''}`}><input type="checkbox" checked={docs.includes(d.id)} onChange={() => toggle(d.id)} /><span><b>{d.label}</b><small>{L(d.text)}</small><em>{d.formats}</em></span></label>)}</div>
     <GuidedFields onReady={setReady}>
       {FUNDING_FIELDS.map(f => <label key={f.key} className="c5-field"><span>{L(f.label)}{f.kind === 'number' ? ` (${currency})` : ''}{f.required && <b aria-hidden> *</b>}</span>
