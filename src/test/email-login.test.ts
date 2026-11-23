@@ -101,4 +101,14 @@ describe('e-mail sign-in code', () => {
     const second = await call(emailLoginStart, { email: 'awa@exemple.ci' });
     expect(second.ok).toBe(false);
   });
+
+  it('a new request for the same address does not cancel the code already received', async () => {
+    const first = await call(emailLoginStart, { email: 'awa@exemple.ci' });
+    const firstCode = sent[0]!.text.match(/\b\d{6}\b/)![0];
+    challenges[0]!['created_at'] = new Date(Date.now() - 60_000).toISOString();
+    const stranger = await call(emailLoginStart, { email: 'awa@exemple.ci' });
+    expect(stranger.ok).toBe(true);
+    const res = await call(emailLoginVerify, { challengeId: first.challengeId, nonce: first.nonce, code: firstCode });
+    expect(res).toEqual({ ok: true, tokenHash: 'one-time-hash' });
+  });
 });

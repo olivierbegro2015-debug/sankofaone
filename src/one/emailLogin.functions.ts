@@ -47,7 +47,8 @@ export const emailLoginStart = createServerFn({ method: 'POST' })
 
     const { data: found } = await db.rpc('auth_user_id_by_email', { p_email: email });
     const userId = !isWaEmail(email) && typeof found === 'string' ? found : null;
-    await db.from('email_login_challenges').update({ consumed_at: new Date().toISOString() }).eq('email_hash', eHash).is('consumed_at', null);
+    // Earlier codes for this address are left untouched: each one only works with the nonce held by the browser that
+    // asked for it and expires on its own, so a stranger typing someone's address cannot cancel that person's sign-in.
     const id = crypto.randomUUID();
     const nonce = randomNonce();
     const code = randomCode(OTP_LENGTH);
