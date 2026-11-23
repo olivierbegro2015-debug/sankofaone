@@ -1,3 +1,9 @@
+## 23 novembre (19 h 18) — Lot 5 et documents de création
+- [ ] Lot 5 : dépôt physique en région CI préparé (devis, missions, originaux, preuves), vente fermée
+- [ ] Documents de création comme ceux du CEPICI, sans le logo du CEPICI
+- [ ] Puis mêmes documents dans les pays OHADA et hors OHADA, selon l'OHADA et les lois nationales
+- [ ] Publication — attend l'accord écrit d'Olivier
+
 ## 23 novembre (9 h 10) — Audit sécurité, frais traduits, simulateur en langues traditionnelles
 - [ ] Audit de sécurité approfondi (analyse lancée) puis correction des problèmes non bloquants
 - [ ] Noms de frais dans la langue choisie sur toutes les pages pays, vérifiés dans l'aperçu

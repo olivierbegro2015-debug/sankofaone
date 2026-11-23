@@ -32,6 +32,7 @@ const AdminSupervision = lazy(() => import('./AdminSupervision').then(m => ({ de
 const AdminNativeVoices = lazy(() => import('./AdminNativeVoices').then(m => ({ default: m.AdminNativeVoices })));
 const AdminLegalWatch = lazy(() => import('./AdminLegalWatch').then(m => ({ default: m.AdminLegalWatch })));
 const AdminFunnel = lazy(() => import('./AdminFunnel').then(m => ({ default: m.AdminFunnel })));
+const AdminCorrespondents = lazy(() => import('./AdminCorrespondents').then(m => ({ default: m.AdminCorrespondents })));
 const AdminAuthorityCircuits = lazy(() => import('./AdminAuthorityCircuits').then(m => ({ default: m.AdminAuthorityCircuits })));
 const AdminCampaigns = lazy(() => import('./AdminCampaigns').then(m => ({ default: m.AdminCampaigns })));
 const AdminMatrix = lazy(() => import('./AdminMatrix').then(m => ({ default: m.AdminMatrix })));
@@ -69,7 +70,7 @@ const TITLES: Record<TabId, [string, string]> = {
   voices: ['Djeli IA · Voix natives', 'Bibliothèques de voix des langues traditionnelles.'],
   changes: ['Modifications d’entreprise', 'Devis avec les frais du tribunal, dépôt et preuve officielle vérifiée.'],
   access: ['Admins pays', 'Super admins et admins de chaque pays.'],
-  circuits: ['Lieux de dépôt', 'Pour chaque ville : guichet ou greffe, tribunal compétent, source et date de revue. Visa de l’administration globale.'],
+  circuits: ['Lieux de dépôt', 'Pour chaque ville : guichet ou greffe, tribunal compétent, source, date de revue et correspondants. Visa de l’administration globale.'],
   rules: ['Règles et second relecteur', 'Règles versionnées à deux personnes et accès du second relecteur.'],
 };
 const COUNTERS: [string, 'nouveaux' | 'aControler' | 'exceptions' | 'preuves', QueueBucket, LucideIcon][] = [
@@ -235,7 +236,7 @@ export function AdminView() {
     {tab === 'ops' && <AdminOps onOpen={i => { if (i.kind === 'dossier') openDossier(i.key.slice('dossier:'.length)); else setTab(i.tab as TabId); }} />}
     {tab === 'funnel' && <><AdminCampaigns /><AdminFunnel /></>}
     {tab === 'matrix' && <AdminMatrix />}
-    {tab === 'circuits' && <AdminAuthorityCircuits />}
+    {tab === 'circuits' && <><AdminAuthorityCircuits /><AdminCorrespondents /></>}
     {tab === 'partners' && <AdminPartners />}
     {tab === 'state' && <AdminStateDesks />}
     {tab === 'desks' && <AdminAgencyDesks />}

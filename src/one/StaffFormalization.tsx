@@ -9,6 +9,7 @@ import { PartnerLinks } from './PartnerLinks';
 import { CepiciOfficialList } from './CepiciOfficialList';
 import { lotLabel, mapsLink, seatCity, UTILITY_PROVIDERS } from './seatPlan';
 import { AuthorityRoutes } from './AuthorityRoutes';
+import { StaffRegionalDeposit } from './StaffRegionalDeposit';
 import { resolveRoute, LIBRARY_ROUTES, AUTHORITY_LABELS, type Circuit, type Contribution } from './cepiciLibrary';
 import { ENTREPRENANT_ORIGIN, NATIONAL_CONFIGS, entreprenantStatus, type Answers } from './entrepreneurStatus';
 import { EntreprenantSources } from './EntreprenantSources';
@@ -216,6 +217,7 @@ export function StaffFormalization({ item, onRefresh }: { item: AdminReviewItem;
       <p className="one-journey-note">OHADA : <a href="https://www.ohada.org/droit-commercial-general/" target="_blank" rel="noreferrer">AUDCG / RCCM</a> · <a href="https://www.ohada.org/droit-des-societes-commerciales-et-du-gie/" target="_blank" rel="noreferrer">AUSCGIE / sociétés</a>. Listes nationales, frais et délais non validés automatiquement.</p>
       {pack?.source ? <p><a href={pack.source} target="_blank" rel="noreferrer">Consulter l’organisme national</a></p> : <p>Organisme et exigences nationales à confirmer avant toute revue positive.</p>}
       {country === 'CI' && !ent && <div><h4>Voie de dépôt</h4><AuthorityRoutes staff country={country} city={seatCity(String(item.data['seatCommune'] ?? '') || undefined, item.business?.city)} legalForm={String(item.data['legalForm'] ?? item.business?.legalForm ?? '')} /></div>}
+      {country === 'CI' && !ent && <div><h4>Dépôt en région</h4><StaffRegionalDeposit recordId={item.id} /></div>}
       {country === 'CI' && !ent && <PartnerLinks staff />}
       {country === 'CI' && !ent && (() => { const routeId = resolveRoute(String(item.data['legalForm'] ?? item.business?.legalForm ?? ''), (item.data['circuit'] as Circuit) || 'ssp', (item.data['contributionType'] as Contribution) || 'numeraire'); const r = routeId ? LIBRARY_ROUTES[routeId] : undefined; return <div><h4>Pack CEPICI du dossier · {routeId ?? 'parcours à confirmer'}{r ? ` · ${AUTHORITY_LABELS[r.authority] ?? r.authority}` : ''}</h4><CepiciOfficialList routeId={routeId} /><p className="one-journey-note">Les formulaires officiels CEPICI (ou OSC) sont remplis automatiquement avec les données du dossier à l’envoi en revue, en Word et en PDF ; contrôle-les et complète les champs restés vides avant signature et dépôt.</p></div>; })()}
     </details>

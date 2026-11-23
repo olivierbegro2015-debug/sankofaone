@@ -5602,6 +5602,269 @@ export type Database = {
         }
         Relationships: []
       }
+      regional_correspondents: {
+        Row: {
+          city: string
+          city_label: string
+          country: string
+          created_at: string
+          created_by: string
+          id: string
+          name: string
+          note: string
+          phone: string
+          revision: number
+          status: string
+          updated_at: string
+          validated_at: string | null
+          validated_by: string | null
+        }
+        Insert: {
+          city: string
+          city_label: string
+          country?: string
+          created_at?: string
+          created_by: string
+          id?: string
+          name: string
+          note?: string
+          phone?: string
+          revision?: number
+          status?: string
+          updated_at?: string
+          validated_at?: string | null
+          validated_by?: string | null
+        }
+        Update: {
+          city?: string
+          city_label?: string
+          country?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          name?: string
+          note?: string
+          phone?: string
+          revision?: number
+          status?: string
+          updated_at?: string
+          validated_at?: string | null
+          validated_by?: string | null
+        }
+        Relationships: []
+      }
+      regional_deposit_events: {
+        Row: {
+          action: string
+          actor_id: string
+          business_id: string | null
+          created_at: string
+          entity: string
+          entity_id: string | null
+          id: string
+          payload: Json
+          record_id: string | null
+        }
+        Insert: {
+          action: string
+          actor_id: string
+          business_id?: string | null
+          created_at?: string
+          entity: string
+          entity_id?: string | null
+          id?: string
+          payload?: Json
+          record_id?: string | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string
+          business_id?: string | null
+          created_at?: string
+          entity?: string
+          entity_id?: string | null
+          id?: string
+          payload?: Json
+          record_id?: string | null
+        }
+        Relationships: []
+      }
+      regional_deposit_quotes: {
+        Row: {
+          base_fcfa: number
+          business_id: string
+          city: string
+          correspondent_id: string | null
+          created_at: string
+          created_by: string
+          decided_at: string | null
+          decided_by: string | null
+          disbursements: Json
+          extra_fcfa: number
+          extra_trips: number
+          id: string
+          kind: string
+          official_fees: Json
+          pack: string | null
+          parent_id: string | null
+          record_id: string
+          revision: number
+          sankofa_total_fcfa: number
+          sent_at: string | null
+          status: string
+          supplement_fcfa: number
+          updated_at: string
+        }
+        Insert: {
+          base_fcfa?: number
+          business_id: string
+          city?: string
+          correspondent_id?: string | null
+          created_at?: string
+          created_by: string
+          decided_at?: string | null
+          decided_by?: string | null
+          disbursements?: Json
+          extra_fcfa?: number
+          extra_trips?: number
+          id?: string
+          kind: string
+          official_fees?: Json
+          pack?: string | null
+          parent_id?: string | null
+          record_id: string
+          revision?: number
+          sankofa_total_fcfa: number
+          sent_at?: string | null
+          status?: string
+          supplement_fcfa?: number
+          updated_at?: string
+        }
+        Update: {
+          base_fcfa?: number
+          business_id?: string
+          city?: string
+          correspondent_id?: string | null
+          created_at?: string
+          created_by?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          disbursements?: Json
+          extra_fcfa?: number
+          extra_trips?: number
+          id?: string
+          kind?: string
+          official_fees?: Json
+          pack?: string | null
+          parent_id?: string | null
+          record_id?: string
+          revision?: number
+          sankofa_total_fcfa?: number
+          sent_at?: string | null
+          status?: string
+          supplement_fcfa?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "regional_deposit_quotes_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "regional_deposit_quotes_correspondent_id_fkey"
+            columns: ["correspondent_id"]
+            isOneToOne: false
+            referencedRelation: "regional_correspondents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "regional_deposit_quotes_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "regional_deposit_quotes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      regional_missions: {
+        Row: {
+          business_id: string
+          cap_fcfa: number
+          correspondent_id: string
+          created_at: string
+          created_by: string
+          done_at: string | null
+          id: string
+          kind: string
+          proof_reference: string
+          quote_id: string
+          record_id: string
+          revision: number
+          spent_fcfa: number | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          business_id: string
+          cap_fcfa: number
+          correspondent_id: string
+          created_at?: string
+          created_by: string
+          done_at?: string | null
+          id?: string
+          kind: string
+          proof_reference?: string
+          quote_id: string
+          record_id: string
+          revision?: number
+          spent_fcfa?: number | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          business_id?: string
+          cap_fcfa?: number
+          correspondent_id?: string
+          created_at?: string
+          created_by?: string
+          done_at?: string | null
+          id?: string
+          kind?: string
+          proof_reference?: string
+          quote_id?: string
+          record_id?: string
+          revision?: number
+          spent_fcfa?: number | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "regional_missions_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "regional_missions_correspondent_id_fkey"
+            columns: ["correspondent_id"]
+            isOneToOne: false
+            referencedRelation: "regional_correspondents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "regional_missions_quote_id_fkey"
+            columns: ["quote_id"]
+            isOneToOne: false
+            referencedRelation: "regional_deposit_quotes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       regulatory_rule_events: {
         Row: {
           action: string

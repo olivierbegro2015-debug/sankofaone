@@ -44,6 +44,7 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
     const { count: total } = await query;
     return total ?? 0;
   };
+  if (parts[1] === 'regional-deposit') return (await import('./regionalDeposit.server')).adminRegionalRoutes(ctx, scope, method, parts, body);
   if (parts[1] === 'authority-circuits') return (await import('./authorityRegistry.server')).adminCircuitRoutes(ctx, scope, method, parts, body);
   if (parts[1] === 'campaigns') return (await import('./campaigns.server')).adminCampaignRoutes(ctx, scope, method, parts, body);
   if (parts[1] === 'partner-commissions') {

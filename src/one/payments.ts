@@ -38,6 +38,17 @@ export const PAUSE_MAX_DAYS_PER_YEAR = 30;
 /** Rappels avant et après la fin : J-7, J-3, J-1, J0 et J+3 (fin de la grâce). */
 export const REMINDER_OFFSETS = [7, 3, 1, 0, -3] as const;
 /** Formule « Informel Essentiel » : préparée seulement, jamais vendue sans décision écrite d'Olivier. */
+/**
+ * Dépôt physique en région, Côte d'Ivoire (avenant V4.2, prix validés par Olivier le 23 nov. 2026) : un seul supplément par dossier,
+ * en plus des honoraires de formalisation ; déplacement en plus seulement sur avenant accepté. Vente fermée (interrupteur regional_deposit_sales).
+ */
+export const REGIONAL_PACKS = {
+  P1: { label: 'Dépôt régional essentiel', supplement: 20_000, missions: 2, detail: '1 dépôt et 1 retrait' },
+  P2: { label: 'Exécution régionale complète', supplement: 35_000, missions: 4, detail: 'P1 et 2 missions en plus' },
+  P3: { label: 'Mission locale dédiée', supplement: 55_000, missions: 6, detail: '6 missions au plus' },
+} as const;
+export type RegionalPack = keyof typeof REGIONAL_PACKS;
+export const REGIONAL_EXTRA_TRIP_FCFA = 7_000;
 export const INFORMEL_ESSENTIEL = { amount: 3_000, active: false } as const;
 
 /** TPE → PME : la différence de prix au prorata des jours restants de la période TPE en cours, arrondie au franc supérieur (calcul serveur). */

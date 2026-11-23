@@ -66,6 +66,11 @@ export const SWITCHES = {
     off: 'Coupé : les cartes peuvent être demandées et vérifiées, mais aucun prix ne change.',
     default: false,
   },
+  regional_deposit_sales: {
+    label: 'Dépôt physique en région (Côte d’Ivoire) : devis envoyés aux clients et acceptation',
+    off: 'Coupé : l’équipe prépare devis, correspondants et missions, mais aucun devis n’est envoyé ni accepté.',
+    default: false,
+  },
 } as const satisfies Record<string, { label: string; off: string; default: boolean }>;
 export type SwitchKey = keyof typeof SWITCHES;
 export const isSwitchKey = (k: unknown): k is SwitchKey => typeof k === 'string' && Object.prototype.hasOwnProperty.call(SWITCHES, k);
