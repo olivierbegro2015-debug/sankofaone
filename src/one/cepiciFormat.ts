@@ -27,6 +27,12 @@ export const SARL_NATIONAL_BASIS: Record<string, SarlNationalBasis> = {
     privateDeed: null,
     privateDsv: null,
     capital: { text: 'Loi n° 2015-07 du 9 avril 2015 portant réglementation du capital de la société à responsabilité limitée', url: 'https://justice.sec.gouv.sn/wp-content/uploads/textes-reglements/OHADA/Loi-n-2015-07-09-du-avril-2015-reglementation-capital-SARL-JO.pdf' },
+    checkedOn: '2026-11-23', // APIX guide: notarial constitutive acts retained; no national exemption found.
+  },
+  TG: {
+    privateDeed: { text: 'Décret n° 2014-119/PR du 19 mai 2014 déterminant la forme des statuts et le capital social pour les sociétés à responsabilité limitée (art. 2)', url: 'https://www.cfetogo.tg/uploads/modeles/5ce99b1b9fea1.pdf' },
+    privateDsv: { text: 'art. 6 du Décret n° 2014-119/PR du 19 mai 2014 (déclaration des fondateurs accompagnée d’une déclaration de régularité et de conformité)', url: 'https://www.cfetogo.tg/uploads/modeles/5ce99b1b9fea1.pdf' },
+    capital: { text: 'Décret n° 2017-142/PR du 20 décembre 2017 modifiant le décret n° 2014-119/PR', url: 'https://www.cfetogo.tg/uploads/modeles/5ce99b7f8de22.pdf' },
     checkedOn: '2026-11-23',
   },
 };
@@ -62,13 +68,15 @@ export function formatFormsForRoute(route: string | null, code: string): FormatK
 }
 
 const BLANK = '……………………';
+/** Placeholder for the national DSV text: set after the Ivorian-residue check, which would flag any numbered text. */
+export const NATIONAL_DSV_MARK = '[[TEXTE_NATIONAL_DSV]]';
 
 /** Rewrites specific to the CEPICI Word models, applied before localizeLegalText (CI keeps the text unchanged). */
 export function localizeFormParagraph(text: string, code: string): string {
   if (code.toUpperCase() === 'CI') return text;
   return text
     // Ivorian ordinance on SARL capital cited next to the OHADA article: only the OHADA reference is kept.
-    .replace(/,\s*Art 6 de l[’']Ordonnance N° 2014-\s*$/, () => { const n = SARL_NATIONAL_BASIS[code.toUpperCase()]?.privateDsv; return n ? `, ${n.text})` : ')'; })
+    .replace(/,\s*Art 6 de l[’']Ordonnance N° 2014-\s*$/, () => (SARL_NATIONAL_BASIS[code.toUpperCase()]?.privateDsv ? `, ${NATIONAL_DSV_MARK})` : ')'))
     .replace(/^\s*161- du 02 avril 2014 relative à la formes des statuts[\s\S]*\)\s*$/, '')
     // The seat city is not known in advance: the printed Ivorian city becomes a blank.
     .replace(/\bABIDJAN\b/g, BLANK).replace(/\bAbidjan\b/g, BLANK);

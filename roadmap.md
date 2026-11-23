@@ -3,7 +3,8 @@
 - [ ] Ouverture de la vente du dépôt en région — attend le feu vert d'Olivier, une voie visée et un correspondant validé par ville ; branchement du paiement à faire à ce moment-là
 - [x] Documents de création comme ceux du CEPICI, sans le logo du CEPICI (place vide)
 - [x] Documents de création au format CEPICI : Sénégal (lot A, premier pays)
-- [ ] Lot A, pays OHADA suivants un par un (pays en FCFA d'abord ; Guinée, Comores, RD Congo après adaptation de la monnaie ; Guinée-Bissau et Guinée équatoriale à voir pour la langue) — attend l'accord d'Olivier pour le pays suivant
+- [x] Lot A : Togo (décrets 2014-119/PR et 2017-142/PR vérifiés)
+- [ ] Lot A, pays OHADA suivants un par un (Bénin, Gabon, Congo vérifiés ; Burkina, Niger à confirmer ; Sénégal : notaire maintenu) (pays en FCFA d'abord ; Guinée, Comores, RD Congo après adaptation de la monnaie ; Guinée-Bissau et Guinée équatoriale à voir pour la langue) — attend l'accord d'Olivier pour le pays suivant
 - [ ] Lot B, pays hors OHADA dont la loi a été lue au lot 2
 - [ ] Publication — attend l'accord écrit d'Olivier
 

@@ -67,3 +67,20 @@ describe('documents produits pour le Sénégal', () => {
     expect(t).toMatch(/Nom commercial : …/);
   });
 });
+
+describe('Togo (décret n° 2014-119/PR)', () => {
+  it('statuts sans dépôt chez le notaire et déclaration de souscription des fondateurs, citant le décret togolais', async () => {
+    expect(cepiciFormatCountry('TG')).toBe(true);
+    expect(formatFormsForRoute('SARL_SSP_NUMERAIRE', 'TG')).toEqual(['FICHE_PM', 'DSH_OHADA', 'LISTE_DIRIGEANT', 'DSV', 'STATUTS_SARL_NUMERAIRE']);
+    const b = { ...business('SARL'), country: 'TG', city: 'Lomé' };
+    const v = formValues(b, record('SARL', { city: 'Lomé', address: 'Tokoin, Lomé' }));
+    const dsv = text((await buildFormatDocument('DSV', v, 'TG'))!.docx);
+    expect(dsv).toContain('Décret n° 2014-119/PR');
+    expect(dsv).toMatch(/au\s+Togo/);
+    expect(dsv).not.toMatch(IVORIAN);
+    const st = text((await buildFormatDocument('STATUTS_SARL_NUMERAIRE', v, 'TG'))!.docx);
+    expect(st).not.toContain('au rang des minutes d’un notaire');
+    expect(st).toContain('République togolaise');
+    expect(st).not.toMatch(IVORIAN);
+  });
+});

@@ -6,7 +6,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import PizZip from 'pizzip';
 import type { Business, RecordItem } from './types';
 import { resolveRoute, type Circuit, type Contribution } from './cepiciLibrary';
-import { CEPICI_FORMAT_VERSION, FORMAT_LABEL, NOTARY_DEPOSIT_NOTICE, SARL_NATIONAL_BASIS, formatFormsForRoute, localizeFormParagraph, type FormatKey } from './cepiciFormat';
+import { CEPICI_FORMAT_VERSION, FORMAT_LABEL, NATIONAL_DSV_MARK, NOTARY_DEPOSIT_NOTICE, SARL_NATIONAL_BASIS, formatFormsForRoute, localizeFormParagraph, type FormatKey } from './cepiciFormat';
 import { NATIONAL_LAW } from './nationalLaw';
 import { docxRules, fillOfficialDocx, formValues, type FormValues } from './cepiciForms.server';
 import type { CepiciFormKey } from './cepiciForms';
@@ -90,6 +90,12 @@ export async function buildFormatDocument(key: FormatKey, v: FormValues, code: s
     const { localizeDocx } = await import('./nationalLaw.server');
     const local = localizeDocx(fromBase64(CEPICI_FORM_FILES[key]!), code, t => localizeFormParagraph(t, code));
     if (local.residual.length) return null;
+    const national = SARL_NATIONAL_BASIS[code.toUpperCase()]?.privateDsv;
+    if (national) {
+      const z = new PizZip(local.content);
+      z.file('word/document.xml', z.file('word/document.xml')!.asText().split(NATIONAL_DSV_MARK).join(xmlEscape(national.text)));
+      local.content = z.generate({ type: 'uint8array', compression: 'DEFLATE' }) as Uint8Array;
+    }
     // The seat city printed « ABIDJAN » in the CEPICI list of managers became a blank: it takes the dossier's city.
     const seat = key === 'LISTE_DIRIGEANT' ? [{ when: /^SOCIETE «.*SIEGE SOCIAL A/, sub: [[/«\s*\.{2,}\s*»/, v.denomination ? `« ${v.denomination} »` : undefined]] as [RegExp, string | undefined][], blanks: [v.ville?.toUpperCase()] }] : [];
     docx = fillOfficialDocx(local.content, [...seat, ...docxRules(key as CepiciFormKey, v)]).content;
