@@ -36,6 +36,18 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
     if (!b || !scope.countries.includes(b.country)) fail(403, 'FORBIDDEN', 'Ce dossier relève d’un autre pays.');
   };
   const scopedUsers = scopedIds ? [...new Set((await q(db.from('memberships').select('user_id').in('business_id', scopedIds.length ? scopedIds : ['00000000-0000-0000-0000-000000000000'])) as Row[]).map(m => m.user_id as string))] : null;
+  // The data API returns at most 1000 rows per request: big admin reads are paged so statistics are never silently cut at 1000.
+  const readAll = async (build: () => any, order: string[] = ['id'], cap = 50000): Promise<any[]> => {
+    const out: any[] = [];
+    for (let from = 0; from < cap; from += 1000) {
+      let b = build();
+      for (const o of order) b = b.order(o);
+      const page = await q(b.range(from, Math.min(from + 999, cap - 1))) as any[];
+      out.push(...page);
+      if (page.length < 1000) break;
+    }
+    return out;
+  };
   const inIds = (query: any, col: string, ids: string[] | null) => ids ? query.in(col, ids.length ? ids : ['00000000-0000-0000-0000-000000000000']) : query;
   const count = async (table: string, filter?: (query: any) => any) => {
     let query = db.from(table).select('id', { count: 'exact', head: true });
@@ -276,20 +288,19 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
     return { businesses, users, inReview, generated };
   }
   const loadFunnel = async () => {
-    let ev = db.from('funnel_events').select('correlation_id, event, channel, country, intent, is_test').limit(50000);
-    if (!scope.global) ev = ev.in('country', scope.countries);
+    const ev = () => { const b = db.from('funnel_events').select('correlation_id, event, channel, country, intent, is_test'); return scope.global ? b : b.in('country', scope.countries); };
     const [events, businesses, formalizations, memberships, followups] = await Promise.all([
-      q(ev),
-      q(inIds(db.from('businesses').select('id, country, initial_intent, onboarding_channel, is_test, created_at'), 'id', scopedIds)),
-      q(inIds(db.from('records').select('business_id, status').eq('kind', 'formalizations'), 'business_id', scopedIds)),
-      q(inIds(db.from('memberships').select('user_id, business_id').eq('role', 'OWNER'), 'business_id', scopedIds)),
-      q(inIds(db.from('client_followups').select('business_id, milestone, active'), 'business_id', scopedIds)),
+      readAll(ev),
+      readAll(() => inIds(db.from('businesses').select('id, country, initial_intent, onboarding_channel, is_test, created_at'), 'id', scopedIds)),
+      readAll(() => inIds(db.from('records').select('business_id, status').eq('kind', 'formalizations'), 'business_id', scopedIds)),
+      readAll(() => inIds(db.from('memberships').select('user_id, business_id').eq('role', 'OWNER'), 'business_id', scopedIds), ['user_id', 'business_id']),
+      readAll(() => inIds(db.from('client_followups').select('business_id, milestone, active'), 'business_id', scopedIds)),
     ]) as [any[], any[], any[], any[], any[]];
     const owners = [...new Set(memberships.map(m => m.user_id as string))];
-    const payQuery = db.from('payments').select('business_id, user_id, product, status').limit(50000);
-    const payments = scopedIds === null ? await q(payQuery) as any[] : owners.length ? await q(payQuery.in('user_id', owners)) as any[] : [];
+    const payQuery = () => db.from('payments').select('business_id, user_id, product, status');
+    const payments = scopedIds === null ? await readAll(payQuery) : owners.length ? await readAll(() => payQuery().in('user_id', owners)) : [];
     const report = funnelReport({ events, businesses, formalizations, payments, memberships, followups });
-    const prechecks = await q(inIds(db.from('precheck_runs').select('record_id, state, created_at').limit(50000), 'business_id', scopedIds)) as any[];
+    const prechecks = await readAll(() => inIds(db.from('precheck_runs').select('record_id, state, created_at'), 'business_id', scopedIds));
     const { v53Kpis } = await import('./v53/kpis');
     // Capped reads: the report says when figures are incomplete instead of silently undercounting.
     const truncated = [events, payments, prechecks].some(rows => rows.length >= 50000);
@@ -379,9 +390,9 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
     const { subscriptionStats } = await import('./subscriptionStats');
     const { subscriptionOptions } = await import('./subscription.server');
     const [pays, events, tests] = await Promise.all([
-      q(inIds(db.from('payments').select('business_id, product, status, amount, created_at, paid_at').in('product', [...SUBSCRIPTION_PRODUCTS]).eq('status', 'PAID').not('business_id', 'is', null).limit(20000), 'business_id', scopedIds)),
-      q(inIds(db.from('subscription_events').select('business_id, kind, days, created_at').limit(20000), 'business_id', scopedIds)),
-      q(inIds(db.from('businesses').select('id').eq('is_test', true), 'id', scopedIds)),
+      readAll(() => inIds(db.from('payments').select('business_id, product, status, amount, created_at, paid_at').in('product', [...SUBSCRIPTION_PRODUCTS]).eq('status', 'PAID').not('business_id', 'is', null), 'business_id', scopedIds), ['id'], 20000),
+      readAll(() => inIds(db.from('subscription_events').select('business_id, kind, days, created_at'), 'business_id', scopedIds), ['id'], 20000),
+      readAll(() => inIds(db.from('businesses').select('id').eq('is_test', true), 'id', scopedIds)),
     ]) as [Row[], Row[], Row[]];
     const test = new Set(tests.map(t => String(t.id)));
     const by = new Map<string, { id: string; rows: Row[]; events: Row[] }>();
@@ -512,8 +523,8 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
     if (!scope.global) fail(403, 'FORBIDDEN', 'Réservé aux administrateurs globaux.');
     const { aiStats } = await import('./aiMonitor');
     const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
-    const rows = await q(db.from('ai_interactions').select('created_at, intent, outcome, refusal, source_ids, uncertainty, redactions, duration_ms, input_tokens, output_tokens, prompt_version, model').gte('created_at', since).order('created_at', { ascending: false }).limit(5000)) as Row[];
-    return { days: 30, truncated: rows.length >= 5000, ...aiStats(rows) };
+    const rows = await q(db.from('ai_interactions').select('created_at, intent, outcome, refusal, source_ids, uncertainty, redactions, duration_ms, input_tokens, output_tokens, prompt_version, model').gte('created_at', since).order('created_at', { ascending: false }).order('id').limit(1000)) as Row[];
+    return { days: 30, truncated: rows.length >= 1000, ...aiStats(rows) };
   }
   if (parts[1] === 'legal-watch') {
     // Watch supervision: country admins see their countries (and OHADA), only global admins run or resume it.

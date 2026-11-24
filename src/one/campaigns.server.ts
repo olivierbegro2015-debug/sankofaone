@@ -47,7 +47,13 @@ export async function adminCampaignRoutes(ctx: EngineContext, scope: Scope, meth
     if (!scope.global) query = query.in('country', scope.countries.length ? scope.countries : ['--']);
     const rows = await q(query) as Row[];
     const ids = rows.map(r => r.id as string);
-    const attributions = ids.length ? await q(db.from('campaign_attributions').select('campaign_id, user_id').in('campaign_id', ids).limit(50000)) as { campaign_id: string; user_id: string }[] : [];
+    // Paged by 1000 (data API ceiling) so campaign counts are not cut at 1000 sign-ups.
+    const attributions: { campaign_id: string; user_id: string }[] = [];
+    for (let from = 0; ids.length && from < 50000; from += 1000) {
+      const page = await q(db.from('campaign_attributions').select('campaign_id, user_id').in('campaign_id', ids).order('campaign_id').order('user_id').range(from, from + 999)) as { campaign_id: string; user_id: string }[];
+      attributions.push(...page);
+      if (page.length < 1000) break;
+    }
     const users = [...new Set(attributions.map(a => a.user_id))];
     const owners = users.length ? await q(db.from('memberships').select('user_id, business_id').eq('role', 'OWNER').in('user_id', users)) as { user_id: string; business_id: string }[] : [];
     const bids = [...new Set(owners.map(o => o.business_id))];
