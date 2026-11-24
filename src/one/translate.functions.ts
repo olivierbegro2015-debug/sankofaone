@@ -17,6 +17,9 @@ export const translateCountryContent = createServerFn({ method: 'POST' })
     const { sharedTranslation, signedInWithinBudget } = await import('./aiBudget.server');
     const mayProduce = signedInWithinBudget('translate_user');
     const digest = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(source)))), b => b.toString(16).padStart(2, '0')).join('').slice(0, 24);
+    const bundled = (await import('./countryTranslations.server.json')).default as Record<string, Record<string, string>>;
+    const pre = bundled[`cc:${key}:${digest}`];
+    if (pre) { cache.set(key, pre); return pre; }
     try {
       const map = await sharedTranslation<Record<string, string>>(`cc:${key}:${digest}`, async () => {
         const { generateResponse } = await import('@lovable.dev/ai-gateway');

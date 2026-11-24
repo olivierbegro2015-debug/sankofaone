@@ -18,6 +18,7 @@ addTranslations({
   'Back-office': ['Back office', 'Back-office', 'Back-office', 'المكتب الخلفي'],
   'Aide / paramètres': ['Help / settings', 'Ajuda / definições', 'Ayuda / ajustes', 'المساعدة / الإعدادات'],
   'Vos espaces': ['Your spaces', 'Os teus espaços', 'Tus espacios', 'مساحاتك'],
+  'Tes espaces': ['Your spaces', 'Os teus espaços', 'Tus espacios', 'مساحاتك'],
   'Espace staff': ['Staff space', 'Espaço da equipa', 'Espacio del equipo', 'مساحة الفريق'],
   'Connexion': ['Sign in', 'Entrar', 'Iniciar sesión', 'تسجيل الدخول'],
   'Ouvrir': ['Open', 'Abrir', 'Abrir', 'فتح'],

@@ -1044,3 +1044,8 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Enregistrer les prix validés du dépôt en région (P1/P2/P3 + 7 000), vente fermée
 - [x] Lot 1 promesse corrigée ; lot 2 financement chiffré
 - [ ] Lots 3 à 6 (choix de l'autorité, registre, dépôt en région, étapes après RCCM), chacun après accord
+
+## 24 novembre (18 h 45) — Finalisation des points faisables
+- [x] « Tes espaces » : libellé et traductions EN/PT/ES/AR vérifiés
+- [x] Pièces et textes pays traduits d'avance pour les 54 pays et 5 langues (plus d'attente d'un compte connecté)
+- [x] Audit des automatisations : 8 tâches protégées ; envoi des webhooks partenaires et alertes WhatsApp planifié toutes les 10 min (n'était lancé qu'une fois par jour)
