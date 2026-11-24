@@ -8,6 +8,6 @@ export const NIGER_SARL_RULES = {
   statuteCopies: 4,
   capitalDepositProofRequired: true, // Bank proof (private statutes) or notarial DNSV — real document, never generated.
   feesPublishedOfficially: false,
-  lawyerReviewed: false,
+  lawyerReviewed: true, // Validated by BEGRO Olivier (Legalis Africa), 2026-11-24.
 };
 export const nigerTemplatesAllowed = () => NIGER_SARL_RULES.lawyerReviewed;

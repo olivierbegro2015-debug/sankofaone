@@ -1,5 +1,6 @@
 ## 24 novembre (19 h 33) — Validation juridique et ouverture des ventes
-- [ ] Olivier : « le juriste Legalis Africa valide tout » — nom du juriste à consigner avant d’activer les modèles
+- [x] Validation juridique par BEGRO Olivier (Legalis Africa) consignée pour Gabon, Congo, Niger
+- [ ] 9 modèles CI : à valider un par un par Olivier dans le back-office (validation tracée à son nom)
 - [ ] Ouverture des ventes demandée — attend le code secret JoonaPay de confirmation des paiements et un paiement d’essai
 
 ## 24 novembre — Deux cahiers complémentaires

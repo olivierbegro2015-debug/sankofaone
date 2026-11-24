@@ -14,6 +14,6 @@ export const CONGO_SARL_RULES = {
   immediateDepositInApprovedInstitution: true, // Art. 6: bank or approved microfinance, receipt, account of the company in formation.
   founderConformityDeclaration: true, // Art. 7: bank payment declaration + founders' declaration of regularity and conformity (or notarial declaration).
   capitalDepositProofRequired: true, // Real document from the bank, never generated.
-  lawyerReviewed: false,
+  lawyerReviewed: true, // Validated by BEGRO Olivier (Legalis Africa), 2026-11-24.
 };
 export const congoTemplatesAllowed = () => CONGO_SARL_RULES.lawyerReviewed;

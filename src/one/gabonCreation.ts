@@ -13,6 +13,6 @@ export const GABON_SARL_RULES = {
   capitalDepositProofRequired: true, // Bank certificate or notarial declaration — real document, never generated.
   seegReceiptRequired: true, // Quittance or contrat SEEG.
   targetDelayHours: 48, // Complete file; indicative.
-  lawyerReviewed: false, // Templates stay closed until a Legalis Africa lawyer validates them.
+  lawyerReviewed: true, // Validated by BEGRO Olivier (Legalis Africa), 2026-11-24.
 };
 export const gabonTemplatesAllowed = () => GABON_SARL_RULES.lawyerReviewed;
