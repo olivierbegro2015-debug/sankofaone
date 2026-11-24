@@ -77,7 +77,7 @@
 - [x] Parcours vérifiés sur 8 pays (CI, SN, CM, DZ, AO, GH, MA, BW) en FR/EN/PT/AR ; erreur d’affichage du pied de page corrigée
 - [x] IA lot 2 : minutes de voix mesurées dans l’audio (lecture et transcription), lecture ≠ question, relecture sans nouvel appel ; observation seulement
 - [ ] IA lot 2 (suite) : choix du modèle par tâche et coûts — attend les fournisseurs et vrais prix désignés par Olivier
-- [ ] IA : activer les blocages — attend l’accord écrit d’Olivier
+- [x] IA : blocages activés le 24 nov. (accord d’Olivier)
 - [x] Titre sur la photo : « Crée et gère ton entreprise rapidement et facilement »
 - [x] Carte de l’assistant : « Écris ou parle à ton assistant IA » + Français, Malinké, Sénoufo, Bété, Baoulé, Agni (sans dioula, sans phrase de validation) ; titre à bouée retiré
 - [x] Fournisseur IA = Lovable (choix d’Olivier)

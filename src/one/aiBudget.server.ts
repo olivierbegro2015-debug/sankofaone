@@ -34,7 +34,11 @@ export async function guardAi(context: { userId: string; claims?: unknown }, fea
   if (await secondStepMissing(supabaseAdmin, context.userId, sessionOf(context.claims))) return 'Confirme d’abord ton code de connexion.';
   if (!(await reserveAi(supabaseAdmin, `u:${context.userId}`, feature))) return AI_BUDGET_MESSAGE;
   // Cahier IA lot 1 : droits par dossier / entreprise observés seulement (jamais de refus ici).
-  if (rights.observe !== false) await (await import('./aiEntitlements.server')).observeAiRights(supabaseAdmin, context.userId, feature, rights);
+  if (rights.observe !== false) {
+    const r = await (await import('./aiEntitlements.server')).observeAiRights(supabaseAdmin, context.userId, feature, rights);
+    const { quotaRefused, AI_QUOTA_MESSAGE } = await import('./aiEntitlements');
+    if (quotaRefused(r)) return AI_QUOTA_MESSAGE;
+  }
   return null;
 }
 
@@ -59,8 +63,9 @@ export function signedInWithinBudget(feature: AiFeature) {
     const { data: u, error } = await supabaseAdmin.auth.getUser(token);
     if (error || !u.user) return false;
     const ok = await reserveAi(supabaseAdmin, `user:${u.user.id}`, feature);
-    if (ok) await (await import('./aiEntitlements.server')).observeAiRights(supabaseAdmin, u.user.id, feature);
-    return ok;
+    if (!ok) return false;
+    const r = await (await import('./aiEntitlements.server')).observeAiRights(supabaseAdmin, u.user.id, feature);
+    return !(await import('./aiEntitlements')).quotaRefused(r);
   };
 }
 export function sharedTranslation<T>(key: string, produce: () => Promise<T | null>, mayProduce: () => Promise<boolean> = async () => true): Promise<T | null> {

@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { AI_QUOTAS, AI_RIGHTS_MODE, dossierActive, periodKey, pickWallet, type RightsContext } from '@/one/aiEntitlements';
+import { AI_QUOTAS, AI_RIGHTS_MODE, quotaRefused, dossierActive, periodKey, pickWallet, type RightsContext } from '@/one/aiEntitlements';
 
 const now = Date.parse('2026-11-20T12:00:00Z');
 const base: RightsContext = { userId: 'u1', businessId: 'b1', formed: false, dossier: null, plan: null };
 
 describe('Droits IA (cahier IA, lot 1)', () => {
-  it('mode observation seulement', () => expect(AI_RIGHTS_MODE).toBe('SHADOW'));
+  it('quotas appliqués (décision d’Olivier, 24 nov.)', () => expect(AI_RIGHTS_MODE).toBe('ENFORCE'));
+  it('refuse une nouvelle demande au-delà du quota', () => expect(quotaRefused({ duplicate: false, would_block: true })).toBe(true));
+  it('ne refuse pas une demande répétée ni une demande dans le quota', () => { expect(quotaRefused({ duplicate: true, would_block: true })).toBe(false); expect(quotaRefused({ duplicate: false, would_block: false })).toBe(false); });
   it('quotas validés : découverte 3, dossier 25/5, TPE 40/2/0, PME 120/10/5', () => {
     expect(AI_QUOTAS.DISCOVERY.text).toBe(3);
     expect([AI_QUOTAS.DOSSIER.text, AI_QUOTAS.DOSSIER.pieces, AI_QUOTAS.DOSSIER.voice, AI_QUOTAS.DOSSIER.translate]).toEqual([25, 5, 5, 5]);

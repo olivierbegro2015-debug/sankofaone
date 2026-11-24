@@ -4,7 +4,11 @@
 import type { PlanId } from './payments';
 
 export const AI_POLICY_VERSION = 'AI-RIGHTS-2026-11-2'; // lot 2 : voix mesurée en secondes
-export const AI_RIGHTS_MODE = 'SHADOW' as const;
+/** ENFORCE since 24/11/2026 (Olivier): a call beyond the wallet's quota is refused; voice is measured after the fact and only counted. */
+export const AI_RIGHTS_MODE = 'ENFORCE' as 'SHADOW' | 'ENFORCE';
+export const AI_QUOTA_MESSAGE = 'Tu as utilisé toutes tes demandes à l’assistant prévues par ton offre pour cette période. Elles reviennent à la prochaine période, ou avec une offre supérieure.';
+/** Refuse only a fresh request over quota, in enforcement mode. */
+export const quotaRefused = (r: { duplicate: boolean; would_block: boolean } | null): boolean => AI_RIGHTS_MODE === 'ENFORCE' && Boolean(r && !r.duplicate && r.would_block);
 export type AiCategory = 'text' | 'pieces' | 'contract' | 'voice' | 'translate';
 export type WalletKind = 'DISCOVERY' | 'DOSSIER' | 'TPE' | 'PME' | 'UNRESOLVED';
 
