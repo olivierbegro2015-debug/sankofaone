@@ -1,4 +1,5 @@
 ## 24 novembre — Deux cahiers complémentaires
+- [ ] Publication demandée par Olivier le 24 novembre à 17 h 52 (« PUBLIE TOUT ») ; ventes toujours fermées
 - [x] Reprise autorisée à 10 h 26 : lot C1, règles du livre privé (AUDCG art. 31-32 lus sur la page originale) séparées du journal comptable ; corrections par contre-écriture, chaîne d’intégrité, export sans mention de conformité ; fermé aux clients
 - [ ] Lot C2 : enregistrement en base, écrans et droits du livre — attend la décision d’Olivier sur l’accès (gratuit, abonnés ou autre) ; aucun tarif inventé
 - [x] Reprise autorisée le 24 novembre à 10 h 21 : lot B1 inclusion CI ; nouveaux dossiers et nouvelles préparations refusés au serveur, anciens dossiers lisibles, 21 tests ciblés ; orientation pde.ci vérifiée avec session existante à 663×529, sans vente ni publication
