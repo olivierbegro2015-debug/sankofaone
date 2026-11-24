@@ -13,6 +13,7 @@ import type { CepiciFormKey } from './cepiciForms';
 import { sha256Hex as sha } from './hash';
 import { fromBase64, xmlEscape } from './encoding';
 import { beninStatuteParagraphs } from './beninStatutes.server';
+import { sarlStatuteParagraphs, statuteCountries } from './sarlStatutes.server';
 import { beninSwornStatementArticle } from './beninCreation';
 
 const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
@@ -90,6 +91,11 @@ export async function buildFormatDocument(key: FormatKey, v: FormValues, code: s
   let docx: Uint8Array;
   if (code.toUpperCase() === 'BJ' && key.startsWith('STATUTS_SARL')) {
     const paragraphs = beninStatuteParagraphs(v);
+    if (!paragraphs) return null;
+    docx = await sheetDocx(paragraphs.map(item => p(item.text, { bold: item.heading === true || item.title === true, center: item.title === true, size: item.title ? 30 : 22 })));
+  }
+  else if (statuteCountries().includes(code.toUpperCase()) && key.startsWith('STATUTS_SARL')) {
+    const paragraphs = sarlStatuteParagraphs(code, v);
     if (!paragraphs) return null;
     docx = await sheetDocx(paragraphs.map(item => p(item.text, { bold: item.heading === true || item.title === true, center: item.title === true, size: item.title ? 30 : 22 })));
   }
