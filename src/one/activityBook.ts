@@ -8,8 +8,8 @@ export const ACTIVITY_BOOK_VERSION = 'ACT-BOOK-AUDCG-31-32-2026-11-24';
 export const ACTIVITY_BOOK_SOURCE = 'AUDCG OHADA du 15 décembre 2010, art. 31 et 32 (page originale lue le 24/11/2026)';
 /** Article 31: kept five years at least. Not a universal archiving policy for other data. */
 export const MIN_RETENTION_YEARS = 5;
-/** Not opened to clients: rights and pricing await Olivier's decision. */
-export const ACTIVITY_BOOK_ENABLED = false as const;
+/** Open to paid TPE/PME subscribers (Olivier, 24/11/2026); the engine checks the subscription. */
+export const ACTIVITY_BOOK_ENABLED = true as const;
 
 /** Paid subscribers only (TPE or PME, confirmed payment within the period; Olivier, 24/11/2026). Admins handled by the engine. */
 export const bookAccess = (payments: readonly PayRow[], now = Date.now()) => activePlan(payments, now) !== null;

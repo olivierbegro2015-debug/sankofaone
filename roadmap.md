@@ -2,7 +2,7 @@
 - [x] Publication demandée par Olivier le 24 novembre à 17 h 52 puis 18 h 01 ; ventes toujours fermées
 - [x] Reprise autorisée à 10 h 26 : lot C1, règles du livre privé (AUDCG art. 31-32 lus sur la page originale) séparées du journal comptable ; corrections par contre-écriture, chaîne d’intégrité, export sans mention de conformité ; fermé aux clients
 - [x] Accès au livre : réservé aux abonnés payants TPE/PME (Olivier, 18 h)
-- [ ] Lot C2 : enregistrement en base et écrans du livre, avec contrôle serveur de l’abonnement
+- [x] Lot C2 : livre privé enregistré en base (lignes non modifiables) et écran dans Gérer, abonnement vérifié par le serveur
 - [x] Reprise autorisée le 24 novembre à 10 h 21 : lot B1 inclusion CI ; nouveaux dossiers et nouvelles préparations refusés au serveur, anciens dossiers lisibles, 21 tests ciblés ; orientation pde.ci vérifiée avec session existante à 663×529, sans vente ni publication
 - [ ] Lot B2 : retour volontaire avec preuve distincte du RCCM — aucun exemple de carte disponible (réponse d’Olivier à 10 h 24), source/contrôle d’authenticité et droits du profil inclusion à établir avant ouverture ; aucune preuve inventée
 - [x] Bénin : lot A autorisé le 24 novembre à 10 h 08 ; décret 2014-220 et annexes, guide APIEx et AUDCG vérifiés ; projets SARL/SARLU Word/PDF, pas de DSV ni récépissé inventés ; 50 tests ciblés
@@ -30,7 +30,7 @@
 ## 23 novembre (9 h 10) — Audit sécurité, frais traduits, simulateur en langues traditionnelles
 - [ ] Audit de sécurité approfondi (analyse lancée) puis correction des problèmes non bloquants
 - [ ] Noms de frais dans la langue choisie sur toutes les pages pays, vérifiés dans l'aperçu
-- [ ] Simulateur utilisable en langue traditionnelle, à l'écrit ou à la voix, avec ou sans IA
+- [x] Simulateur en langue traditionnelle à l’écrit (24 nov.) ; voix coupée tant que locuteurs et droits des moteurs ne sont pas validés
 - [ ] « Tes espaces » au lieu de « Vos espaces »
 - [ ] Publication — attend l'accord écrit d'Olivier
 

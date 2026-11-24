@@ -25,6 +25,9 @@ export type SimTrad = {
   catalog: Catalog | null;
 };
 
+/** Voice stays off until native speakers and engine rights are validated (Olivier, 24/11/2026). */
+export const SIM_TRAD_VOICE_ENABLED = false as boolean;
+
 const STORE = 'sankofa.simTradLang';
 const memo = new Map<string, Record<string, string>>();
 
@@ -103,7 +106,7 @@ function Listen({ trad, fr }: { trad: SimTrad; fr: string }) {
   const [failed, setFailed] = useState(false);
   const t = trad.text(fr);
   // Voix : enregistrement validé, sinon moteur autorisé pour cette langue ; jamais une voix de synthèse générale.
-  const can = Boolean(t?.phraseId) || Boolean(trad.catalog?.caps.tts && t);
+  const can = SIM_TRAD_VOICE_ENABLED && (Boolean(t?.phraseId) || Boolean(trad.catalog?.caps.tts && t));
   if (!can || failed) return null;
   const play = async (e: React.MouseEvent) => {
     e.stopPropagation(); e.preventDefault();
@@ -123,7 +126,7 @@ export function SpeakAnswer({ trad, options, onHeard }: { trad: SimTrad | null; 
   const [said, setSaid] = useState('');
   const stopRef = useRef<(() => void) | null>(null);
   useEffect(() => () => stopRef.current?.(), []);
-  if (!trad) return null;
+  if (!trad || !SIM_TRAD_VOICE_ENABLED) return null;
   const locale = browserAsrLocale(trad.lang);
   const engine = Boolean(trad.catalog?.caps.asr);
   if (!locale && !engine) return null;

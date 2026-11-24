@@ -34,6 +34,7 @@ import { isStructure, structureView, type StructureCode } from '@/one/legalStruc
 import { INTENTS, PARTIAL_OPTIONS, SINCE_OPTIONS, type Intent } from '@/one/intake';
 import { readIntake, track, trackUx, updateIntake } from '@/one/funnelTrack';
 import { useVisitorPrefs } from '@/one/visitorPrefs';
+import { SimTradPicker, TradLine, useSimTrad } from '@/one/SimTradLang';
 
 const INTENT_PARAM: Record<string, Intent> = { exerce: 'ALREADY_OPERATING', creer: 'NEW_ACTIVITY', enregistree: 'ALREADY_REGISTERED' };
 type Stage = 'intent' | 'since' | 'partial' | 'registered' | 'questions';
@@ -88,6 +89,7 @@ function Simulator() {
   const local = countryLocal(selectedCountry, lang);
   const ivorian = canUseIvorianFees(selectedCountry);
   const ohada = countryPack(selectedCountry)?.ohada === true;
+  const sim = useSimTrad(selectedCountry);
   const step = QUESTIONS.findIndex(q => !answers[q.id]);
   const done = step === -1;
   const result = done ? simulate(answers) : null;
@@ -128,9 +130,11 @@ function Simulator() {
     </> : !done && q ? <>
       <C5Head eyebrow={`${L('Test rapide · sans compte')} · ${w.question} ${step + 1}/${QUESTIONS.length}`} title={simQ(lang, q.id, q.q)} sub={w.pitch} />
       <ol className="c5-steps c5-steps-5" aria-label={L('Progression')}>{QUESTIONS.map((x, i) => <li key={x.id} className={i < step ? 'done' : i === step ? 'now' : ''}>{i + 1}</li>)}</ol>
+      {q.id !== 'country' && <SimTradPicker country={selectedCountry} langs={sim.langs} lang={sim.lang} setLang={sim.setLang} trad={sim.trad} />}
+      {q.id !== 'country' && <TradLine trad={sim.trad} fr={q.q} as="p" />}
       <section className="c5-panel" aria-live="polite">
         {q.id === 'country' ? <><CountrySelect label={w.question} value={pageCountry.toLowerCase()} onChange={code => setPageCountry(code.toUpperCase())} /><div className="c5-actions"><button className="c5-btn" onClick={() => { try { sessionStorage.setItem('sankofa.country', pageCountry); } catch { /* ignore */ } updateIntake({ country: pageCountry, ruleset: RULESET_VERSION }); setAnswers(a => ({ ...a, country: pageCountry })); }}>{L('Continuer')} →</button></div></>
-        : <div className="c5-opts">{q.a.map(([code, label]) => <button type="button" className="c5-opt" key={code} onClick={() => setAnswers(a => ({ ...a, [q.id]: code }))}>{q.id === 'budget' && countryPack(pageCountry)?.currency !== 'XOF' && code !== 'UNSURE' ? budgetLabel(code) : simA(lang, q.id, code, label)}</button>)}</div>}
+        : <div className="c5-opts">{q.a.map(([code, label]) => <button type="button" className="c5-opt" key={code} onClick={() => setAnswers(a => ({ ...a, [q.id]: code }))}>{q.id === 'budget' && countryPack(pageCountry)?.currency !== 'XOF' && code !== 'UNSURE' ? budgetLabel(code) : simA(lang, q.id, code, label)}<TradLine trad={sim.trad} fr={label} /></button>)}</div>}
         <div className="c5-actions"><button className="c5-btn secondary small" onClick={() => { const prev = QUESTIONS[step - 1]?.id; if (!prev) { setStage(intent === 'ALREADY_OPERATING' ? 'partial' : 'intent'); return; } setAnswers(a => { const n = { ...a }; delete n[prev]; return n; }); }}><ArrowLeft size={15} />{w.prev}</button></div>
       </section>
       {(entreprenantOffered(selectedCountry) || autoActsCountry(selectedCountry) || ohada) && <details className="c5-more sim-other"><summary>{L('Tu crées autre chose ? Association, SCI, entreprenant…')}</summary>
@@ -157,10 +161,10 @@ function Simulator() {
         <section className="c5-panel sim-why">
           {ohada && (result.reasons.length > 0 || result.alternative) && <>
             <div className="sim-block-head"><h2 className="c5-panel-title">{L('Pourquoi ce choix')}</h2>{result.alternative && <span className="sim-alt">{w.alt} : <b>{result.alternative}</b></span>}</div>
-            <ul className="sim-reasons">{result.reasons.map(r => <li key={r}><CheckCircle2 size={17} aria-hidden /><span>{r}</span></li>)}</ul>
+            <ul className="sim-reasons">{result.reasons.map(r => <li key={r}><CheckCircle2 size={17} aria-hidden /><span>{r}<TradLine trad={sim.trad} fr={r} /></span></li>)}</ul>
           </>}
           <h2 className="c5-panel-title">{w.stepsT}</h2>
-          <ol className="sim-steps">{(ivorian ? result.steps : ohada && result.recommended === 'EI' ? soleTraderSteps(selectedCountry) : local.steps).map((st, i) => <li key={st}><b>{i + 1}</b><span>{L(st)}</span></li>)}</ol>
+          <ol className="sim-steps">{(ivorian ? result.steps : ohada && result.recommended === 'EI' ? soleTraderSteps(selectedCountry) : local.steps).map((st, i) => <li key={st}><b>{i + 1}</b><span>{L(st)}<TradLine trad={sim.trad} fr={st} /></span></li>)}</ol>
           {!ivorian && <NationalRequirements country={selectedCountry} lang={lang} showFees={!nq} />}
         </section>
         <aside className="c5-panel sim-fees">

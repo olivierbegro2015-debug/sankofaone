@@ -4,7 +4,7 @@ import { ACTIVITY_BOOK_ENABLED, MIN_RETENTION_YEARS, bookAccess, bookOffered, co
 const base: CashEntry = { id: 'a', operationDate: '2026-11-20', recordedAt: '2026-11-20T09:00:00Z', nature: 'RESOURCE', counterpart: 'Vente au marché', amount: 12000, currency: 'XOF', payment: 'CASH', label: 'Pagnes', author: 'test' };
 
 describe('livre de l’entreprenant (AUDCG art. 31-32)', () => {
-  it('reste fermé aux clients tant que les droits ne sont pas décidés', () => expect(ACTIVITY_BOOK_ENABLED).toBe(false));
+  it('est ouvert aux abonnés payants depuis la décision d’Olivier', () => expect(ACTIVITY_BOOK_ENABLED).toBe(true));
   it('est réservé aux abonnés payants', () => {
     const now = Date.parse('2026-11-24T12:00:00Z');
     expect(bookAccess([], now)).toBe(false);

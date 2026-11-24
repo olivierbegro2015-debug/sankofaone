@@ -32,6 +32,8 @@ const Marketplace = lazyNamed(MODULE_LOADERS.marketplace, 'Marketplace');
 const BusinessShop = lazyNamed(MODULE_LOADERS.marketplace, 'BusinessShop');
 const RecordDialog = lazyNamed(MODULE_LOADERS.recordDialog, 'RecordDialog');
 const RecordsView = lazyNamed(MODULE_LOADERS.records, 'RecordsView');
+import { ActivityBookPanel } from './ActivityBookPanel';
+import { bookOffered } from './activityBook';
 const LedgerView = lazyNamed(MODULE_LOADERS.ledger, 'LedgerView');
 const DocumentsView = lazyNamed(MODULE_LOADERS.documents, 'DocumentsView');
 const ActivityView = lazyNamed(MODULE_LOADERS.settings, 'ActivityView');
@@ -402,6 +404,7 @@ export default function OneApp() {
         {formed && plan === undefined && planFailed && <p className="one-r-error" role="alert">{L('Ton abonnement n’a pas pu être vérifié. Tes droits ne sont pas perdus.')} <button type="button" className="c5-btn secondary small" onClick={() => setPlanTry(n => n + 1)}>{L('Réessayer')}</button></p>}
         {/* États financiers : à l'acte, sans abonnement, pour une entreprise immatriculée. */}
         {space === 'manage' && formed && <FinancialStatementsPanel key={'ef'+activeId} businessId={business.id} country={business.country} isOwner={business.role === 'OWNER'} />}
+        {space === 'manage' && formed && moduleAllowed(plan ?? null, space) && bookOffered(business.country) && <ActivityBookPanel key={'ab'+activeId} businessId={business.id} country={business.country} isOwner={business.role === 'OWNER'} />}
         {space === 'manage' && formed && moduleAllowed(plan ?? null, space) && <TravelRequests key={'tr'+activeId} businessId={business.id} isOwner={business.role === 'OWNER'} />}
         {formed && moduleAllowed(plan ?? null, space) && <details className="c5-advanced" id="c5-advanced" open={advanced} onToggle={e => setAdvanced((e.currentTarget as HTMLDetailsElement).open)}><summary>{L('Détail et outils avancés')}</summary>
           <SlideRow><div className="one-tabs" role="tablist" aria-label={L("Rubriques")}>{tabsForSpace(space).map(t0 => ({ ...t0, label: L(t0.label) })).map(t => <button key={t.kind} role="tab" aria-selected={!ledgerOpen && kindForSpace(space, kind) === t.kind} className={!ledgerOpen && kindForSpace(space, kind) === t.kind ? 'active' : ''} onClick={() => { setKind(t.kind); setLedgerOpen(false); }}>{t.label}<span>{records.filter(r => r.kind === t.kind).length}</span></button>)}{space === 'manage' && <button role="tab" aria-selected={ledgerOpen} className={ledgerOpen ? 'active' : ''} onClick={() => setLedgerOpen(true)}>{L('Comptabilité')}<span>{current.journal?.length || 0}</span></button>}</div></SlideRow>

@@ -168,6 +168,69 @@ export type Database = {
           },
         ]
       }
+      activity_book_entries: {
+        Row: {
+          amount: number
+          author_id: string
+          author_name: string
+          business_id: string
+          corrects_id: string | null
+          counterpart: string
+          currency: string
+          id: string
+          label: string
+          nature: string
+          operation_date: string
+          payment: string
+          recorded_at: string
+        }
+        Insert: {
+          amount: number
+          author_id: string
+          author_name: string
+          business_id: string
+          corrects_id?: string | null
+          counterpart: string
+          currency: string
+          id?: string
+          label: string
+          nature: string
+          operation_date: string
+          payment: string
+          recorded_at?: string
+        }
+        Update: {
+          amount?: number
+          author_id?: string
+          author_name?: string
+          business_id?: string
+          corrects_id?: string | null
+          counterpart?: string
+          currency?: string
+          id?: string
+          label?: string
+          nature?: string
+          operation_date?: string
+          payment?: string
+          recorded_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "activity_book_entries_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activity_book_entries_corrects_id_fkey"
+            columns: ["corrects_id"]
+            isOneToOne: false
+            referencedRelation: "activity_book_entries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       admin_export_log: {
         Row: {
           created_at: string

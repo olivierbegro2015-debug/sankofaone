@@ -79,3 +79,10 @@
 .djeli-phrase{display:inline-flex;align-items:center;border:1px solid var(--border);border-radius:999px;padding-right:.6rem;background:var(--card)}
 .djeli-phrase>button:last-child{display:grid;text-align:left;line-height:1.2;padding:.25rem 0}
 .djeli-phrase small{opacity:.75}
+
+/* Traditional-language lines (written only) */
+.sim-trad { margin-bottom: .75rem; }
+.sim-trad-title { display: flex; align-items: center; gap: .4rem; font-weight: 600; margin: 0 0 .5rem; }
+.sim-trad-line { display: block; font-size: .85em; font-style: italic; color: var(--one-forest); margin-top: .2rem; }
+p.sim-trad-line { margin: 0 0 .5rem; }
+.sim-trad-ok { color: var(--one-gold); font-style: normal; }
