@@ -53,9 +53,10 @@ export async function runSubscriptionReminders(db: Db & { rpc?: unknown }, nowMs
   const since = new Date(nowMs - 120 * 864e5).toISOString();
   const { data, error } = await allRows(() => db.from('payments').select('business_id').in('product', [...SUBSCRIPTION_PRODUCTS]).eq('status', 'PAID').gte('created_at', since).not('business_id', 'is', null).order('id'));
   if (error) throw new Error('subscription reminder candidates read failed');
-  const bids = [...new Set(((data ?? []) as { business_id: string }[]).map(r => r.business_id))].slice(0, 300);
+  const bids = [...new Set(((data ?? []) as { business_id: string }[]).map(r => r.business_id))];
   const opts = await subscriptionOptions(db);
-  for (const bid of bids) {
+  // No cap on companies: every candidate is checked each run, 10 at a time (dedupe keys keep one reminder per milestone).
+  const one = async (bid: string) => {
     out.checked++;
     try {
       const [pays, evs, biz, owners] = await Promise.all([
@@ -65,12 +66,12 @@ export async function runSubscriptionReminders(db: Db & { rpc?: unknown }, nowMs
         db.from('memberships').select('user_id').eq('business_id', bid).eq('role', 'OWNER'),
       ]);
       if (pays.error || evs.error || biz.error || owners.error) throw new Error('read failed');
-      if (!biz.data || biz.data.is_test) continue;
+      if (!biz.data || biz.data.is_test) return;
       const status = subscriptionStatus(pays.data ?? [], nowMs, { ...opts, events: evs.data ?? [] });
-      if (status.stopped || status.state === 'PAUSED') continue;
+      if (status.stopped || status.state === 'PAUSED') return;
       const m = dueReminder(status.finalExpiresAt, nowMs);
-      if (m === null || !status.finalExpiresAt) continue;
-      if (m === -3 && status.state !== 'NONE') continue;
+      if (m === null || !status.finalExpiresAt) return;
+      if (m === -3 && status.state !== 'NONE') return;
       const country = String(biz.data.country ?? 'CI');
       const t = subscriptionReminderText(m, String(biz.data.name ?? ''), new Date(status.finalExpiresAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }));
       const key = `sub:${bid}:${status.finalExpiresAt.slice(0, 10)}:${m}`;
@@ -79,6 +80,7 @@ export async function runSubscriptionReminders(db: Db & { rpc?: unknown }, nowMs
       for (const userId of fresh) await sendActivityEmail(db as never, { userId, businessId: bid, country, kind: 'action_reminder', key: `${key}:${userId}`.slice(0, 200), vars: { company: String(biz.data.name ?? ''), title: t.title, body: t.body } });
       if (fresh.length) out.sent++;
     } catch (e) { out.errors++; console.error('subscription reminder', bid, (e as Error).message); }
-  }
+  };
+  for (let i = 0; i < bids.length; i += 10) await Promise.all(bids.slice(i, i + 10).map(one));
   return out;
 }
