@@ -1,4 +1,6 @@
 ## 24 novembre — Deux cahiers complémentaires
+- [x] Bénin : lot A autorisé le 24 novembre à 10 h 08 ; décret 2014-220 et annexes, guide APIEx et AUDCG vérifiés ; projets SARL/SARLU Word/PDF, pas de DSV ni récépissé inventés ; 50 tests ciblés
+- [ ] Bénin : modèles à valider par un juriste, déclaration de régularité/conformité et exigences complémentaires à confirmer ; aucun vrai dossier généré ni dépôt réalisé
 - [x] Cadrage des écarts du code : inclusion entrepreneuriale (CI, 16 OHADA, 37 hors OHADA) et paiements marchands ; contrats et base en production non vérifiés
 - [x] Premier lot du plan approuvé : suivi après création DGI / IDU / CNPS en CI, indépendant du RCCM ; lecture client, décisions équipe, pièces et historique conservés ; 54 tests ciblés et aperçu local FR/EN/PT/ES/AR
 - [ ] Recette sur un vrai dossier immatriculé — aucun dossier à OFFICIAL_PROOF_RECORDED actuellement ; aucune preuve ni étape réelle créée pour les essais
@@ -14,7 +16,8 @@
 - [x] Documents de création comme ceux du CEPICI, sans le logo du CEPICI (place vide)
 - [x] Documents de création au format CEPICI : Sénégal (lot A, premier pays)
 - [x] Lot A : Togo (décrets 2014-119/PR et 2017-142/PR vérifiés)
-- [ ] Lot A, pays OHADA suivants un par un (Bénin, Gabon, Congo vérifiés ; Burkina, Niger à confirmer ; Sénégal : notaire maintenu) (pays en FCFA d'abord ; Guinée, Comores, RD Congo après adaptation de la monnaie ; Guinée-Bissau et Guinée équatoriale à voir pour la langue) — attend l'accord d'Olivier pour le pays suivant
+- [x] Lot A : Bénin (décret 2014-220 lu avec annexes, guide APIEx ; projets préparés le 24 novembre, validation juridique en attente)
+- [ ] Lot A, pays OHADA suivants un par un (Gabon, Congo à revérifier ; Burkina, Niger à confirmer ; Sénégal : notaire maintenu) (pays en FCFA d'abord ; Guinée, Comores, RD Congo après adaptation de la monnaie ; Guinée-Bissau et Guinée équatoriale à voir pour la langue) — attend l'accord d'Olivier pour le pays suivant
 - [ ] Lot B, pays hors OHADA dont la loi a été lue au lot 2
 - [ ] Publication — attend l'accord écrit d'Olivier
 

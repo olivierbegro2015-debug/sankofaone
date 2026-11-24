@@ -6,6 +6,7 @@
 // These are never presented as the form of a national one-stop shop: they are unofficial drafts to validate.
 import { CEPICI_FORM_LABEL, officialFormsForRoute, type CepiciFormKey } from './cepiciForms';
 import { autoActsCountry } from './nationalLaw';
+import { BENIN_CREATION_SOURCES } from './beninCreation';
 
 export const CEPICI_FORMAT_VERSION = 'FORMAT-GUICHET-OHADA-2026-11-23';
 
@@ -34,6 +35,12 @@ export const SARL_NATIONAL_BASIS: Record<string, SarlNationalBasis> = {
     privateDsv: { text: 'art. 6 du Décret n° 2014-119/PR du 19 mai 2014 (déclaration des fondateurs accompagnée d’une déclaration de régularité et de conformité)', url: 'https://www.cfetogo.tg/uploads/modeles/5ce99b1b9fea1.pdf' },
     capital: { text: 'Décret n° 2017-142/PR du 20 décembre 2017 modifiant le décret n° 2014-119/PR', url: 'https://www.cfetogo.tg/uploads/modeles/5ce99b7f8de22.pdf' },
     checkedOn: '2026-11-23',
+  },
+  BJ: {
+    privateDeed: { text: 'Article 2 du décret n° 2014-220 du 26 mars 2014 : statuts SARL unipersonnelle ou pluripersonnelle sous seing privé', url: BENIN_CREATION_SOURCES.decree },
+    privateDsv: null, // Arts. 7-8 require the real deposit receipt, not a Sankofa DSV.
+    capital: { text: 'Article 6 du décret n° 2014-220 du 26 mars 2014 : capital librement déterminé, parts de valeurs nominales égales', url: BENIN_CREATION_SOURCES.decree },
+    checkedOn: '2026-11-24',
   },
 };
 

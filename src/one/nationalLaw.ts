@@ -5,6 +5,7 @@
 // DGAT, CIE/SODECI, articles of the Ivorian OSC ordinance, …) withholds that model for the country instead of
 // presenting Ivorian law as national law. Non-OHADA countries come in a later phase.
 import { COUNTRIES } from './countries';
+import { BENIN_WITHHELD_LIBRARY_STEMS } from './beninCreation';
 
 export const NATIONAL_LAW_VERSION = 'SANKOFA-NATIONAL-ACTS-OHADA-2026-11';
 
@@ -106,5 +107,5 @@ export function contractAvailable(id: string, code: string): boolean {
   if ((WITHHELD.contracts as readonly string[]).includes(id)) return false;
   return !(NATIONAL_LAW[k]!.oapi === false && (WITHHELD.contractsNoOapi as readonly string[]).includes(id));
 }
-export const libraryTemplateAvailable = (stem: string, code: string) => code.toUpperCase() === 'CI' || (autoActsCountry(code) && !(WITHHELD.library as readonly string[]).includes(stem));
+export const libraryTemplateAvailable = (stem: string, code: string) => code.toUpperCase() === 'CI' || (autoActsCountry(code) && !(WITHHELD.library as readonly string[]).includes(stem) && !(code.toUpperCase() === 'BJ' && BENIN_WITHHELD_LIBRARY_STEMS.some(key => key === stem)));
 export const oscTemplateAvailable = (osc: string, code: string) => code.toUpperCase() === 'CI' || (autoActsCountry(code) && !(WITHHELD.osc as readonly string[]).includes(osc));

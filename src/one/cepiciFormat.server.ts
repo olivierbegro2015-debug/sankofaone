@@ -12,6 +12,8 @@ import { docxRules, fillOfficialDocx, formValues, type FormValues } from './cepi
 import type { CepiciFormKey } from './cepiciForms';
 import { sha256Hex as sha } from './hash';
 import { fromBase64, xmlEscape } from './encoding';
+import { beninStatuteParagraphs } from './beninStatutes.server';
+import { beninSwornStatementArticle } from './beninCreation';
 
 const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 export const FORMAT_PREFIX = 'Projet non officiel';
@@ -26,12 +28,13 @@ const line = (label: string, value: string | undefined) => p(`${label} : ${value
 export function sheetParagraphs(key: 'FICHE_PP' | 'FICHE_PM' | 'DSH_OHADA', v: FormValues, code: string): string[] {
   const n = NATIONAL_LAW[code.toUpperCase()];
   const place = v.ville ?? DOTS;
+  const swornArticle = code.toUpperCase() === 'BJ' ? beninSwornStatementArticle(v.formCode) : 47;
   if (key === 'DSH_OHADA') return [
     p('DECLARATION SUR L’HONNEUR', { bold: true, size: 32, center: true }),
-    p('(Article 47 de l’Acte uniforme relatif au Droit commercial général adopté le 15 décembre 2010)', { center: true }),
+    p(`(Article ${swornArticle} de l’Acte uniforme relatif au Droit commercial général adopté le 15 décembre 2010)`, { center: true }),
     line('NOM', v.nom), line('PRENOMS', v.prenoms), line('DE', undefined), line('Et DE', undefined),
     line('DATE DE NAISSANCE', v.naissance), line('NATIONALITE', v.nationalite), line('DOMICILE', v.adresse), line('QUALITE', v.qualite),
-    p('Déclare, conformément à l’article 47 de l’Acte uniforme relatif au Droit commercial général adopté le 15 décembre 2010, au titre du Registre du commerce et du crédit mobilier,', { before: 240 }),
+    p(`Déclare, conformément à l’article ${swornArticle} de l’Acte uniforme relatif au Droit commercial général adopté le 15 décembre 2010, au titre du Registre du commerce et du crédit mobilier,`, { before: 240 }),
     p('N’avoir fait l’objet d’aucune condamnation pénale, ni de sanction professionnelle ou administrative de nature à m’interdire de gérer, administrer ou diriger une société ou l’exercice d’une activité commerciale.'),
     p('M’engage dans un délai de 75 jours à compter de l’immatriculation à fournir mon casier judiciaire ou tout autre document en tenant lieu.'),
     p('Je prends acte de ce qu’à défaut de produire l’extrait du casier judiciaire ou tout document en tenant lieu dans le délai de soixante-quinze (75) jours, il sera procédé au retrait de mon immatriculation et à ma radiation.'),
@@ -83,8 +86,14 @@ function prependParagraph(docx: Uint8Array, para: string): Uint8Array {
 
 /** One document for the country: null when the model still carries Ivorian-only content. */
 export async function buildFormatDocument(key: FormatKey, v: FormValues, code: string): Promise<{ docx: Uint8Array; pdf: Uint8Array } | null> {
+  if (code.toUpperCase() === 'BJ' && key === 'DSV') return null;
   let docx: Uint8Array;
-  if (key === 'FICHE_PP' || key === 'FICHE_PM' || key === 'DSH_OHADA') docx = await sheetDocx(sheetParagraphs(key, v, code));
+  if (code.toUpperCase() === 'BJ' && key.startsWith('STATUTS_SARL')) {
+    const paragraphs = beninStatuteParagraphs(v);
+    if (!paragraphs) return null;
+    docx = await sheetDocx(paragraphs.map(item => p(item.text, { bold: item.heading === true || item.title === true, center: item.title === true, size: item.title ? 30 : 22 })));
+  }
+  else if (key === 'FICHE_PP' || key === 'FICHE_PM' || key === 'DSH_OHADA') docx = await sheetDocx(sheetParagraphs(key, v, code));
   else {
     const { CEPICI_FORM_FILES } = await import('./cepiciForms.data.server');
     const { localizeDocx } = await import('./nationalLaw.server');

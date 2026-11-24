@@ -18,6 +18,7 @@ import type { Business, RecordItem, ResourceKind, Session } from './types';
 import { sha256Hex as sha } from './hash';
 import { fail, now, text, data, ALLOWED_FIELDS, toBusiness, toRecord, toDoc, b64encode } from './engineBase.server';
 import type { Actor, Data, Row } from './engineBase.server';
+import { BENIN_CREATION_VERSION } from './beninCreation';
 
 export function makeEngineContext(db: SupabaseClient<any>, actor: Actor) {
   const q = async <T>(p: PromiseLike<{ data: T; error: any }>): Promise<T> => { const { data, error } = await p; if (error) { console.error('db error', error.message); fail(500, 'INTERNAL_ERROR', 'Une erreur interne empêche cette opération.'); } return data; };
@@ -152,7 +153,7 @@ export function makeEngineContext(db: SupabaseClient<any>, actor: Actor) {
     // documents prepared on the draft are reused as-is when the client then sends the dossier.
     const consents = business.legalForm === ENTREPRENANT_FORM ? [] : ['mandate', 'honourDeclaration', 'transmissionConsent'];
     const keys = (ALLOWED_FIELDS['formalizations'] ?? []).filter(k => k in d && !consents.includes(k)).sort();
-    return sha(JSON.stringify({ country: business.country, legalForm: business.legalForm, title, data: keys.map(k => [k, d[k]]) }));
+    return sha(JSON.stringify({ country: business.country, legalForm: business.legalForm, title, data: keys.map(k => [k, d[k]]), ...(business.country === 'BJ' ? { nationalModelVersion: BENIN_CREATION_VERSION } : {}) }));
   };
   const runTrackedGeneration = async (business: Business, draft: RecordItem, trigger: GenerationTrigger, inputHash: string) => {
     const jobs = await import('./dossierDocuments.server');
