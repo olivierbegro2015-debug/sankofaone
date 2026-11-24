@@ -4,6 +4,7 @@
  * request, a document id stored in a dossier field, or the append-only audit chain. Never from a file name.
  */
 import type { DocumentItem } from './types';
+import { PROCEDURE_CODES, PROCEDURE_LABELS } from './procedureSteps';
 
 export type LinkRole = 'GENERATED' | 'CLIENT_PIECE' | 'DEPOSIT_PROOF' | 'OFFICIAL_PROOF';
 export type LinkSource = 'GENERATION' | 'RECORD_FIELD' | 'AUDIT_BACKFILL' | 'MANUAL' | 'CORRECTION';
@@ -24,7 +25,11 @@ export const FIELD_LABELS: Record<string, string> = {
   authorizationDocumentId: 'Autorisation d’exercer', claimDocumentId: 'Certificat déclaré', mandateDocumentId: 'Mandat', receiptDocumentId: 'Accusé de réception',
   depositDocumentId: 'Récépissé de dépôt', officialDocumentId: 'Preuve officielle',
 };
-export const fieldLabel = (field: string) => FIELD_LABELS[field] ?? field.replace(/DocumentId$/, '');
+const procedureField = (field: string) => field.startsWith('postCreation:') ? PROCEDURE_CODES.find(code => field.split(':')[1] === code) : undefined;
+export const fieldLabel = (field: string) => {
+  const step = procedureField(field);
+  return step ? PROCEDURE_LABELS[step] : FIELD_LABELS[field] ?? field.replace(/DocumentId$/, '');
+};
 export const SOURCE_LABELS: Record<LinkSource, string> = { GENERATION: 'produit pour ce dossier', RECORD_FIELD: 'rattaché dans le dossier', AUDIT_BACKFILL: 'retrouvé dans le journal', MANUAL: 'rattaché par l’équipe', CORRECTION: 'version corrigée après précontrôle' };
 
 export interface DocQuery { page: number; status: string | null; country: string | null; search: string }
@@ -60,6 +65,13 @@ export function groupDossierDocuments(links: DossierLink[], documents: DocumentI
   const byId = new Map(documents.map(d => [d.id, d]));
   const merged = new Map<string, { role: LinkRole; doc: DocumentItem; fields: string[]; sources: LinkSource[]; fieldCurrent: boolean; anyField: boolean }>();
   const rank: Record<LinkRole, number> = { OFFICIAL_PROOF: 3, DEPOSIT_PROOF: 2, CLIENT_PIECE: 1, GENERATED: 0 };
+  const latestProcedurePiece = new Map<string, DossierLink>();
+  for (const link of links) {
+    const step = procedureField(link.field);
+    if (!step || link.source !== 'MANUAL') continue;
+    const previous = latestProcedurePiece.get(step);
+    if (!previous || link.createdAt > previous.createdAt) latestProcedurePiece.set(step, link);
+  }
   for (const l of links) {
     const doc = byId.get(l.documentId);
     if (!doc) continue;
@@ -70,6 +82,8 @@ export function groupDossierDocuments(links: DossierLink[], documents: DocumentI
     if (l.field && !m.fields.includes(l.field)) m.fields.push(l.field);
     if (!m.sources.includes(l.source)) m.sources.push(l.source);
     if (l.field) { m.anyField = true; if (data[l.field] === doc.id) m.fieldCurrent = true; }
+    const step = procedureField(l.field);
+    if (step && l.source === 'MANUAL' && latestProcedurePiece.get(step)?.documentId === doc.id) m.fieldCurrent = true;
     merged.set(key, m);
   }
   const generatedAll = [...merged.values()].filter(m => m.role === 'GENERATED');

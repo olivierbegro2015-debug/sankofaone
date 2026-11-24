@@ -1,0 +1,23 @@
+import { addTranslations } from './appI18n';
+addTranslations({
+  'Après la création': ['After registration', 'Após o registo', 'Después del registro', 'بعد التسجيل'],
+  'DGI · Démarche fiscale': ['DGI · Tax procedure', 'DGI · Procedimento fiscal', 'DGI · Trámite fiscal', 'DGI · إجراء ضريبي'],
+  'IDU · Identifiant unique': ['IDU · Unique identifier', 'IDU · Identificador único', 'IDU · Identificador único', 'IDU · المعرّف الفريد'],
+  'CNPS · Démarche sociale': ['CNPS · Social security procedure', 'CNPS · Procedimento de segurança social', 'CNPS · Trámite de seguridad social', 'CNPS · إجراء الضمان الاجتماعي'],
+  'Applicabilité à confirmer': ['Applicability to confirm', 'Aplicabilidade a confirmar', 'Aplicabilidad por confirmar', 'يجب تأكيد انطباق الإجراء'],
+  'Démarche en cours': ['Procedure in progress', 'Procedimento em curso', 'Trámite en curso', 'الإجراء جارٍ'],
+  'Pièce reçue · à vérifier': ['Document received · awaiting review', 'Documento recebido · por verificar', 'Documento recibido · por verificar', 'تم استلام الوثيقة · بانتظار التحقق'],
+  'Preuve vérifiée par l’équipe': ['Evidence checked by the team', 'Comprovativo verificado pela equipa', 'Prueba verificada por el equipo', 'تحقق الفريق من الإثبات'],
+  'Ne s’applique pas · motif conservé': ['Not applicable · reason recorded', 'Não se aplica · motivo guardado', 'No se aplica · motivo registrado', 'لا ينطبق · تم حفظ السبب'],
+  'Option fiscale demandée': ['Tax assistance requested', 'Assistência fiscal solicitada', 'Ayuda fiscal solicitada', 'تم طلب المساعدة الضريبية'],
+  'Option fiscale non demandée': ['Tax assistance not requested', 'Assistência fiscal não solicitada', 'Ayuda fiscal no solicitada', 'لم تُطلب المساعدة الضريبية'],
+  'Mettre à jour la démarche': ['Update procedure', 'Atualizar o procedimento', 'Actualizar el trámite', 'تحديث الإجراء'],
+  'Source du contrôle': ['Review source', 'Fonte da verificação', 'Fuente de la verificación', 'مصدر التحقق'],
+  'Compte rendu de l’étape': ['Step report', 'Relatório da etapa', 'Informe de la etapa', 'تقرير المرحلة'],
+  'Référence sur la pièce': ['Reference on the document', 'Referência no documento', 'Referencia en el documento', 'المرجع في الوثيقة'],
+  'Date de la pièce': ['Document date', 'Data do documento', 'Fecha del documento', 'تاريخ الوثيقة'],
+  'J’ai vérifié cette pièce auprès de l’autorité émettrice.': ['I checked this document with the issuing authority.', 'Verifiquei este documento junto da autoridade emissora.', 'Verifiqué este documento con la autoridad emisora.', 'تحققت من هذه الوثيقة لدى الجهة المصدرة.'],
+  'Historique · 100 dernières étapes au maximum par démarche': ['History · up to 100 latest steps per procedure', 'Histórico · até às 100 últimas etapas por procedimento', 'Historial · hasta las 100 últimas etapas por trámite', 'السجل · آخر 100 مرحلة كحد أقصى لكل إجراء'],
+  'Aucune preuve vérifiée': ['No verified evidence', 'Sem comprovativo verificado', 'Sin prueba verificada', 'لا يوجد إثبات تم التحقق منه'],
+  'Le suivi n’a pas pu être chargé.': ['Tracking could not be loaded.', 'Não foi possível carregar o acompanhamento.', 'No se pudo cargar el seguimiento.', 'تعذر تحميل المتابعة.'],
+});

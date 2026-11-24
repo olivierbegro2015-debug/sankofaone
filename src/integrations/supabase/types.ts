@@ -3899,6 +3899,95 @@ export type Database = {
           },
         ]
       }
+      formalization_procedure_events: {
+        Row: {
+          actor_id: string
+          actor_name: string
+          authenticity_confirmed: boolean
+          business_id: string
+          checksum: string | null
+          created_at: string
+          document_id: string | null
+          id: string
+          issue_date: string | null
+          note: string
+          previous_event_id: string | null
+          record_id: string
+          reference: string
+          seq: number
+          source: string
+          status: string
+          step: string
+        }
+        Insert: {
+          actor_id: string
+          actor_name: string
+          authenticity_confirmed?: boolean
+          business_id: string
+          checksum?: string | null
+          created_at?: string
+          document_id?: string | null
+          id?: string
+          issue_date?: string | null
+          note: string
+          previous_event_id?: string | null
+          record_id: string
+          reference?: string
+          seq?: never
+          source?: string
+          status: string
+          step: string
+        }
+        Update: {
+          actor_id?: string
+          actor_name?: string
+          authenticity_confirmed?: boolean
+          business_id?: string
+          checksum?: string | null
+          created_at?: string
+          document_id?: string | null
+          id?: string
+          issue_date?: string | null
+          note?: string
+          previous_event_id?: string | null
+          record_id?: string
+          reference?: string
+          seq?: never
+          source?: string
+          status?: string
+          step?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "formalization_procedure_events_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "formalization_procedure_events_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "formalization_procedure_events_previous_event_id_fkey"
+            columns: ["previous_event_id"]
+            isOneToOne: false
+            referencedRelation: "formalization_procedure_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "formalization_procedure_events_record_id_fkey"
+            columns: ["record_id"]
+            isOneToOne: false
+            referencedRelation: "records"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       funnel_events: {
         Row: {
           channel: string

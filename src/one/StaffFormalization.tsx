@@ -21,6 +21,7 @@ import { downloadAdminFile, fetchAdminFile, zipAdminFiles } from './adminFiles';
 import { StateDeskTransmit } from './StateDeskTransmit';
 import { atStateDesk } from './stateDesk';
 import { isDraftLike } from './operatorQueue';
+import { PostCreationSteps } from './PostCreationSteps';
 
 export function StaffFormalization({ item, onRefresh }: { item: AdminReviewItem; onRefresh: () => void }) {
   const country = item.business?.country ?? 'CI';
@@ -222,6 +223,7 @@ export function StaffFormalization({ item, onRefresh }: { item: AdminReviewItem;
       {country === 'CI' && !ent && (() => { const routeId = resolveRoute(String(item.data['legalForm'] ?? item.business?.legalForm ?? ''), (item.data['circuit'] as Circuit) || 'ssp', (item.data['contributionType'] as Contribution) || 'numeraire'); const r = routeId ? LIBRARY_ROUTES[routeId] : undefined; return <div><h4>Pack CEPICI du dossier · {routeId ?? 'parcours à confirmer'}{r ? ` · ${AUTHORITY_LABELS[r.authority] ?? r.authority}` : ''}</h4><CepiciOfficialList routeId={routeId} /><p className="one-journey-note">Les formulaires officiels CEPICI (ou OSC) sont remplis automatiquement avec les données du dossier à l’envoi en revue, en Word et en PDF ; contrôle-les et complète les champs restés vides avant signature et dépôt.</p></div>; })()}
     </details>
     <StateDeskTransmit item={item} onRefresh={onRefresh} />
+    {country === 'CI' && item.status === 'OFFICIAL_PROOF_RECORDED' && <PostCreationSteps record={item} businessId={item.businessId} staff onRefresh={onRefresh} />}
 
     {/* Étape 3 (lot 4) : la décision, avec phrases prêtes et boutons toujours visibles. */}
     {draft ? <p className="one-r-note" role="status">Brouillon : le client n’a pas encore envoyé ce dossier. Aucune décision possible pour l’instant.</p> : item.status === 'OFFICIAL_PROOF_RECORDED' ? <><p>Référence externe : {item.data['officialReference']}</p><p>Vérification : {item.data['officialVerificationNote']} · {item.data['officialRecordedBy']}</p>{item.data['officialAuto'] === true && <p className="one-r-note">{item.data['proofSpotCheck'] === 'PENDING' ? 'Enregistrée automatiquement · revérification par l’équipe demandée (onglet « Automatique »).' : item.data['proofSpotCheck'] === 'DONE' ? `Enregistrée automatiquement · revérifiée par ${String(item.data['proofSpotCheckBy'] ?? '')}.` : 'Enregistrée automatiquement après lecture et contrôle.'}</p>}</> : !canDecide ? null : <form className="one-library-pack" onSubmit={e => { e.preventDefault(); void send(claim ? next ?? '' : item.status === 'IN_REVIEW' ? 'APPROVED' : next ?? ''); }}>

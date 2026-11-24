@@ -46,6 +46,16 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
   };
   if (parts[1] === 'regional-deposit') return (await import('./regionalDeposit.server')).adminRegionalRoutes(ctx, scope, method, parts, body);
   if (parts[1] === 'authority-circuits') return (await import('./authorityRegistry.server')).adminCircuitRoutes(ctx, scope, method, parts, body);
+  if (parts[1] === 'procedures' && parts[2]) {
+    const recordId = text(parts[2], 'Dossier', 40);
+    const row = await q(db.from('records').select('business_id').eq('id', recordId).eq('kind', 'formalizations').maybeSingle()) as { business_id: string } | null;
+    if (!row) fail(404, 'NOT_FOUND', 'Dossier introuvable.');
+    await assertScope(row.business_id);
+    const steps = await import('./procedureSteps.server');
+    if (method === 'GET') return steps.readProcedureBundle(ctx, row.business_id, recordId, true);
+    if (method === 'POST') return steps.appendProcedureEvent(ctx, row.business_id, recordId, body);
+    fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
+  }
   if (parts[1] === 'campaigns') return (await import('./campaigns.server')).adminCampaignRoutes(ctx, scope, method, parts, body);
   if (parts[1] === 'partner-commissions') {
     // Partner commissions: the rate and the payouts are decided by global administrators only.

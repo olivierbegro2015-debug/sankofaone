@@ -13,6 +13,7 @@ import { formalizationOffered } from './serviceLevel';
 import { AUTHORITY_LABELS, LIBRARY_ROUTES, resolveRoute, templateTitle, type Circuit, type Contribution } from './cepiciLibrary';
 import { CEPICI_FORM_LABEL, officialFormsForRoute, privateStemsForRoute } from './cepiciForms';
 import { OSC_CATEGORY_BY_FORM, oscDocuments } from './osc';
+import { PostCreationSteps } from './PostCreationSteps';
 
 type Props = { business: Business; item: RecordItem; documents: DocumentItem[]; onRefresh: () => void; onContinue?: () => void };
 export function FormalizationJourney({ business, item, documents, onContinue }: Props) {
@@ -80,6 +81,7 @@ export function FormalizationJourney({ business, item, documents, onContinue }: 
     {item.data['depositReference'] ? <p><strong>{L("Dépôt effectué :")}</strong> {item.data['depositReference']} · {item.data['depositAuthority']} · {item.data['depositDate']}</p> : <p className="one-journey-note"><LockKeyhole size={16} />{L("Dépôt par un canal habilité, après vérification du mandat et validation du dossier.")}</p>}
     {item.data['officialReference'] ? <><p><strong>{L("Référence de la preuve externe :")}</strong> {item.data['officialReference']} · {item.data['officialDate']}</p><p>Vérification : {item.data['officialRecordedBy']} · {item.data['officialVerificationNote']}</p><p className="one-journey-note">{L("Cette trace atteste du contrôle effectué par l’équipe, pas d’une certification automatique ni d’une réponse directe du registre.")}</p><Button variant="outline" disabled={busy} onClick={() => void download(String(item.data['officialDocumentId']))}><Download />{L("Télécharger la preuve conservée")}</Button></> : <p className="one-journey-note">{L("La preuve émise par l’administration devra être conservée au coffre puis contrôlée auprès de l’émetteur.")}</p>}
     {business.country === 'CI' && <PartnerLinks />}
+    {business.country === 'CI' && item.status === 'OFFICIAL_PROOF_RECORDED' && <PostCreationSteps record={item} businessId={business.id} />}
     {error && <p role="alert" className="one-r-error">{error}</p>}
   </section>;
 }

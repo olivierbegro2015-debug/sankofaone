@@ -1,6 +1,9 @@
 ## 24 novembre — Deux cahiers complémentaires
 - [x] Cadrage des écarts du code : inclusion entrepreneuriale (CI, 16 OHADA, 37 hors OHADA) et paiements marchands ; contrats et base en production non vérifiés
-- [ ] Lots d’implémentation conformes à l’app — après validation du cadrage ; fintech captive hors production, aucune vente ni publication ouverte
+- [x] Premier lot du plan approuvé : suivi après création DGI / IDU / CNPS en CI, indépendant du RCCM ; lecture client, décisions équipe, pièces et historique conservés ; 54 tests ciblés et aperçu local FR/EN/PT/ES/AR
+- [ ] Recette sur un vrai dossier immatriculé — aucun dossier à OFFICIAL_PROOF_RECORDED actuellement ; aucune preuve ni étape réelle créée pour les essais
+- [ ] Suite A à F du plan, un accord avant chaque lot — Bénin, inclusion CI puis livre privé / régimes nationaux, paiements marchands, comptabilité en dernier ; sources, contrats et droits d’ouverture à vérifier
+- [ ] Publication et ouverture de ventes — attendent l’accord écrit d’Olivier ; fintech captive documentaire uniquement
 
 ## 24 novembre — Envois rapides des formulaires publics
 - [x] Parcours connexes vérifiés ; newsletter corrigée et testée sans changer les envois passés ni les permissions

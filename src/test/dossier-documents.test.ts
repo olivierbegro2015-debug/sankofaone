@@ -51,6 +51,15 @@ describe('dossier document rules', () => {
   it('counts distinct documents per role', () => {
     expect(linkCounts([{ documentId: 'a', role: 'GENERATED' }, { documentId: 'a', role: 'GENERATED' }, { documentId: 'b', role: 'CLIENT_PIECE' }, { documentId: 'c', role: 'OFFICIAL_PROOF' }])).toEqual({ generated: 1, pieces: 1, proofs: 1 });
   });
+  it('keeps the latest post-creation source current without rewriting the registration record', () => {
+    const links: DossierLink[] = [
+      { documentId: 'old', role: 'CLIENT_PIECE', source: 'MANUAL', field: 'postCreation:DGI:event-1', createdAt: '2026-11-20' },
+      { documentId: 'new', role: 'CLIENT_PIECE', source: 'MANUAL', field: 'postCreation:DGI:event-2', createdAt: '2026-11-24' },
+    ];
+    const grouped = groupDossierDocuments(links, [doc('old', 'Fiscal source 1', '2026-11-20', 'Entreprise'), doc('new', 'Fiscal source 2', '2026-11-24', 'Entreprise')], {});
+    expect(grouped.clientPieces.map(item => item.doc.id)).toEqual(['new']);
+    expect(grouped.previous.map(item => item.doc.id)).toEqual(['old']);
+  });
 });
 
 // ---- engine endpoints over an in-memory database -------------------------------------------------------

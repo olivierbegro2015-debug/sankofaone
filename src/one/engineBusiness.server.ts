@@ -96,6 +96,10 @@ export async function businessRoutes(ctx: EngineContext, method: string, parts: 
   const business = await businessFor(parts[1]!);
   const bid = business.id;
   const [, , a, b2, c] = parts;
+  if (a === 'formalizations' && b2 && c === 'procedures') {
+    if (method !== 'GET') fail(403, 'FORBIDDEN', 'Seule l’équipe habilitée peut ajouter une étape de démarche.');
+    return (await import('./procedureSteps.server')).readProcedureBundle(ctx, bid, b2);
+  }
   if (a === 'formalizations' && b2 && (c === 'precheck' || c === 'export') && (FEATURES.v52_precheck || FEATURES.v52_portable_dossier)) {
     // V5.2 PreCheck and portable dossier: internal controls and a download; neither changes the dossier status.
     const current = await findRecord(bid, 'formalizations', b2);

@@ -18,9 +18,11 @@ function database(admin: boolean) {
       const filters: ((row: any) => boolean)[] = [];
       let update: any;
       let inserted: any;
+      const orders: { key: string; ascending: boolean }[] = [];
       const query: any = {
-        select: () => query, order: () => query, limit: () => query,
+        select: () => query, order: (key: string, options?: { ascending?: boolean }) => { orders.push({ key, ascending: options?.ascending ?? true }); return query; }, limit: () => query,
         eq: (key: string, value: unknown) => { filters.push(row => row[key] === value); return query; },
+        neq: (key: string, value: unknown) => { filters.push(row => row[key] !== value); return query; },
         in: (key: string, values: unknown[]) => { filters.push(row => values.includes(row[key])); return query; },
         insert: (rows: any) => { inserted = Array.isArray(rows) ? rows : [rows]; return query; },
         upsert: (rows: any) => { inserted = Array.isArray(rows) ? rows : [rows]; return query; },
@@ -31,8 +33,11 @@ function database(admin: boolean) {
       };
       function run() {
         tables[table] ??= [];
-        if (inserted) { if (table === 'document_generation_jobs') inserted.forEach((row: any) => { row.id ??= crypto.randomUUID(); }); if (table === 'records') inserted.forEach((row: any) => { row.revision = 0; }); tables[table].push(...inserted); const result = inserted; inserted = undefined; return result; }
-        const rows = tables[table].filter(row => filters.every(filter => filter(row)));
+        if (inserted) { if (table === 'document_generation_jobs' || table === 'formalization_procedure_events') inserted.forEach((row: any) => { row.id ??= crypto.randomUUID(); row.seq ??= (tables[table]?.length ?? 0) + 1; row.created_at ??= '2026-11-24T10:00:00Z'; }); if (table === 'records') inserted.forEach((row: any) => { row.revision = 0; }); tables[table].push(...inserted); const result = inserted; inserted = undefined; return result; }
+        const rows = tables[table].filter(row => filters.every(filter => filter(row))).sort((a, b) => {
+          for (const order of orders) { if (a[order.key] !== b[order.key]) return (a[order.key] < b[order.key] ? -1 : 1) * (order.ascending ? 1 : -1); }
+          return 0;
+        });
         if (update) rows.forEach(row => Object.assign(row, update));
         return rows;
       }
@@ -102,5 +107,59 @@ describe('Ivorian engine flow with explicitly fictional evidence', () => {
   });
   it.each(['officialReference','depositDocumentId','reviewedBy','nationalValidation'])('rejects client injection of %s', field => {
     expect(() => validateData('formalizations', { [field]: 'forged' })).toThrow();
+  });
+});
+
+describe('Post-registration engine flow with fictional evidence only', () => {
+  const rid = '55555555-5555-4555-8555-555555555555';
+  const route = `/v2/admin/procedures/${rid}`;
+  const verified = { step: 'DGI', status: 'VERIFIED', note: 'TEST contrôle : aucune preuve réelle', source: 'https://www.dgi.gouv.ci/', documentId: docIds[0], reference: 'TEST-FICTIF', issueDate: '2026-11-20', authenticityConfirmed: true, previousEventId: null };
+  beforeEach(() => {
+    tables['records'] = [{ id: rid, business_id: bid, kind: 'formalizations', title: 'TEST enregistré', status: 'OFFICIAL_PROOF_RECORDED', revision: 4, data: { officialReference: 'TEST-RCCM', officialDocumentId: docIds[1], officialChecksum: checksum, dfeRequested: 'oui' }, created_at: '2026-11-20', updated_at: '2026-11-20' }];
+  });
+  it('staff records one fiscal proof and the client reads it without any change to the RCCM', async () => {
+    const original = structuredClone(tables['records']);
+    const staff = createEngine(database(true) as never, actor);
+    const event = await staff.handle('POST', route, verified) as { id: string; status: string };
+    expect(event.status).toBe('VERIFIED');
+    const client = createEngine(database(false) as never, actor);
+    const result = await client.handle('GET', `${path}/${rid}/procedures`, {}) as { enabled: boolean; events: { id: string }[] };
+    expect(result.enabled).toBe(true);
+    expect(result.events.map(e => e.id)).toContain(event.id);
+    expect(tables['records']).toEqual(original);
+    expect(tables['payments'] ?? []).toHaveLength(0);
+  });
+  it('rejects client validation through both entry points', async () => {
+    const client = createEngine(database(false) as never, actor);
+    await expect(client.handle('POST', route, verified)).rejects.toMatchObject({ status: 403 });
+    await expect(client.handle('POST', `${path}/${rid}/procedures`, verified)).rejects.toMatchObject({ status: 403 });
+    expect(tables['formalization_procedure_events'] ?? []).toHaveLength(0);
+  });
+  it('rejects a country administrator outside their country', async () => {
+    tables['admin_scopes'] = [{ user_id: actor.id, scope: 'SN' }];
+    await expect(createEngine(database(true) as never, actor).handle('POST', route, verified)).rejects.toMatchObject({ status: 403 });
+  });
+  it('refuses proofs without authenticity confirmation or with another business’s document', async () => {
+    const staff = createEngine(database(true) as never, actor);
+    await expect(staff.handle('POST', route, { ...verified, authenticityConfirmed: false })).rejects.toMatchObject({ code: 'INVALID_EVIDENCE' });
+    const doc = tables['documents']?.find(d => d.id === docIds[0]);
+    if (!doc) throw new Error('Missing test evidence');
+    doc.business_id = 'other-business';
+    await expect(staff.handle('POST', route, verified)).rejects.toMatchObject({ code: 'INVALID_EVIDENCE' });
+  });
+  it('refuses an altered file', async () => {
+    const doc = tables['documents']?.find(d => d.id === docIds[0]);
+    if (!doc) throw new Error('Missing test evidence');
+    doc.checksum = 'f'.repeat(64);
+    await expect(createEngine(database(true) as never, actor).handle('POST', route, verified)).rejects.toMatchObject({ code: 'INVALID_EVIDENCE' });
+  });
+  it('keeps received evidence unverified and refuses a stale next step', async () => {
+    const staff = createEngine(database(true) as never, actor);
+    const received = await staff.handle('POST', route, { ...verified, status: 'PROOF_RECEIVED', authenticityConfirmed: false }) as { id: string; status: string };
+    expect(received.status).toBe('PROOF_RECEIVED');
+    await expect(staff.handle('POST', route, verified)).rejects.toMatchObject({ code: 'CONCURRENT_UPDATE' });
+    const checked = await staff.handle('POST', route, { ...verified, previousEventId: received.id }) as { status: string };
+    expect(checked.status).toBe('VERIFIED');
+    await expect(staff.handle('POST', route, { ...verified, previousEventId: received.id })).rejects.toMatchObject({ code: 'PROCEDURE_CLOSED' });
   });
 });

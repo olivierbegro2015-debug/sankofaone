@@ -6,6 +6,7 @@ import { request } from '../api';
 import { L } from '../appI18n';
 import type { DocumentItem, RecordItem } from '../types';
 import { RegionalQuoteCard } from '../RegionalQuoteCard';
+import { PostCreationSteps } from '../PostCreationSteps';
 
 
 /** After the deposit: the client adds the certificate received from the authority; it is read and checked automatically. */
@@ -71,6 +72,7 @@ export function DossierTrack({ record, onDocuments, onAdvisor, businessId, onRef
     <ol className="c5-timeline">{steps.map((st, i) => <li key={st.id} className={s[st.id]}><b>{s[st.id] === 'done' ? '✓' : i + 1}</b><div><strong>{st.title}</strong><small>{st.sub}</small></div></li>)}</ol>
     {record.status === 'DEPOSIT_REPORTED' && !record.data['origin'] && businessId && <CertificateUpload record={record} businessId={businessId} {...(onRefresh ? { onRefresh } : {})} />}
     {businessId && !record.data['origin'] && <RegionalQuoteCard businessId={businessId} recordId={record.id} />}
+    {businessId && record.status === 'OFFICIAL_PROOF_RECORDED' && <PostCreationSteps record={record} businessId={businessId} />}
     <div className="c5-actions">{onDocuments && <button className="c5-btn" onClick={onDocuments}><FolderOpen size={16} />{L('Voir mes documents')}</button>}{onAdvisor && <button className="c5-btn secondary" onClick={onAdvisor}><MessageCircle size={16} />{L('Parler à un conseiller')}</button>}</div>
   </section>;
 }
