@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { ACTIVITY_BOOK_ENABLED, MIN_RETENTION_YEARS, bookOffered, correctionFor, entryError, exportBook, integrityChain, purchaseRegister, purchaseRegisterRequired, totals, type CashEntry } from '../one/activityBook';
+import { ACTIVITY_BOOK_ENABLED, MIN_RETENTION_YEARS, bookAccess, bookOffered, correctionFor, entryError, exportBook, integrityChain, purchaseRegister, purchaseRegisterRequired, totals, type CashEntry } from '../one/activityBook';
 
 const base: CashEntry = { id: 'a', operationDate: '2026-11-20', recordedAt: '2026-11-20T09:00:00Z', nature: 'RESOURCE', counterpart: 'Vente au marché', amount: 12000, currency: 'XOF', payment: 'CASH', label: 'Pagnes', author: 'test' };
 
 describe('livre de l’entreprenant (AUDCG art. 31-32)', () => {
   it('reste fermé aux clients tant que les droits ne sont pas décidés', () => expect(ACTIVITY_BOOK_ENABLED).toBe(false));
+  it('est réservé aux abonnés payants', () => {
+    const now = Date.parse('2026-11-24T12:00:00Z');
+    expect(bookAccess([], now)).toBe(false);
+    expect(bookAccess([{ product: 'TPE', status: 'PENDING', created_at: '2026-11-20T00:00:00Z' }], now)).toBe(false);
+    expect(bookAccess([{ product: 'TPE', status: 'PAID', created_at: '2026-11-20T00:00:00Z', paid_at: '2026-11-20T00:00:00Z' }], now)).toBe(true);
+  });
   it('se conserve au moins cinq ans', () => expect(MIN_RETENTION_YEARS).toBe(5));
   it('n’est proposé que dans un État OHADA', () => { expect(bookOffered('BJ')).toBe(true); expect(bookOffered('KE')).toBe(false); expect(entryError({ ...base, currency: 'KES' }, 'KE', '2026-11-24')).toMatch(/OHADA/); });
   it('sépare les recettes en espèces des autres modes', () => {

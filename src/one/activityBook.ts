@@ -2,6 +2,7 @@
 // SYSCOHADA journal. Browser-safe, deterministic. Preparatory only: no access, price, threshold or compliance claim.
 import { COUNTRIES } from './countries';
 import { sha256Hex } from './hash';
+import { activePlan, type PayRow } from './payments';
 
 export const ACTIVITY_BOOK_VERSION = 'ACT-BOOK-AUDCG-31-32-2026-11-24';
 export const ACTIVITY_BOOK_SOURCE = 'AUDCG OHADA du 15 décembre 2010, art. 31 et 32 (page originale lue le 24/11/2026)';
@@ -9,6 +10,9 @@ export const ACTIVITY_BOOK_SOURCE = 'AUDCG OHADA du 15 décembre 2010, art. 31 e
 export const MIN_RETENTION_YEARS = 5;
 /** Not opened to clients: rights and pricing await Olivier's decision. */
 export const ACTIVITY_BOOK_ENABLED = false as const;
+
+/** Paid subscribers only (TPE or PME, confirmed payment within the period; Olivier, 24/11/2026). Admins handled by the engine. */
+export const bookAccess = (payments: readonly PayRow[], now = Date.now()) => activePlan(payments, now) !== null;
 
 export type Nature = 'RESOURCE' | 'USE';
 export type Payment = 'CASH' | 'OTHER';
