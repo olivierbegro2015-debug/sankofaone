@@ -1,3 +1,6 @@
+## 24 novembre — Envois rapides des formulaires publics
+- [x] Parcours connexes vérifiés ; newsletter corrigée et testée sans changer les envois passés ni les permissions
+
 ## 23 novembre (19 h 18) — Lot 5 et documents de création
 - [x] Lot 5 : dépôt physique en région CI préparé (devis, missions, originaux, preuves), vente fermée
 - [ ] Ouverture de la vente du dépôt en région — attend le feu vert d'Olivier, une voie visée et un correspondant validé par ville ; branchement du paiement à faire à ce moment-là

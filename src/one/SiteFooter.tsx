@@ -10,7 +10,7 @@ import './footer.css';
 import { L } from './appI18n';
 import { DataSaverToggle } from './DataSaverToggle';
 import { openCookieSettings } from './CookieConsent';
-import { HONEYPOT_FIELD } from './antiSpam';
+import { HONEYPOT_FIELD, waitForMinimumFillTime } from './antiSpam';
 import './siteToolsTerms';
 
 export function SiteFooter() {
@@ -18,15 +18,27 @@ export function SiteFooter() {
   const [email, setEmail] = useState('');
   const [consent, setConsent] = useState(false);
   const [msg, setMsg] = useState('');
-  // Anti-spam: hidden trap field + time since the form was first touched, both checked by the server.
+  // Anti-spam: wait out a quick submission before sending the elapsed time to the server.
   const [trap, setTrap] = useState('');
   const startedAt = useRef<number | null>(null);
+  const sending = useRef(false);
+  const [busy, setBusy] = useState(false);
   const touch = () => { startedAt.current ??= Date.now(); };
   async function submit(e: FormEvent) {
-    e.preventDefault(); setMsg('');
-    const elapsedMs = startedAt.current === null ? 0 : Date.now() - startedAt.current;
-    try { const r = await subscribe({ data: { email, consent: true, hp: trap, elapsedMs } }); setMsg(r.ok ? L('Merci ! Tu es inscrit(e) à la newsletter.') : L('Inscription impossible pour le moment.')); if (r.ok) setEmail(''); }
+    e.preventDefault();
+    if (sending.current) return;
+    sending.current = true; setBusy(true); setMsg('');
+    startedAt.current ??= Date.now();
+    const start = startedAt.current;
+    try {
+      await waitForMinimumFillTime(start);
+      const elapsedMs = Date.now() - start;
+      const r = await subscribe({ data: { email, consent: true, hp: trap, elapsedMs } });
+      setMsg(r.ok ? L('Merci ! Tu es inscrit(e) à la newsletter.') : L('Inscription impossible pour le moment.'));
+      if (r.ok) setEmail('');
+    }
     catch { setMsg(L('Adresse e-mail invalide.')); }
+    finally { sending.current = false; setBusy(false); }
   }
   return <footer className="sf">
     <div className="sf-grid">
@@ -44,7 +56,7 @@ export function SiteFooter() {
           <div className="sk-hp" aria-hidden="true"><label>Fax<input type="text" name={HONEYPOT_FIELD} tabIndex={-1} autoComplete="off" value={trap} onChange={e => setTrap(e.target.value)} /></label></div>
           <input type="email" required maxLength={254} value={email} onChange={e => setEmail(e.target.value)} placeholder="tu@exemple.ci" aria-label={L('Adresse e-mail')} />
           <label className="sf-consent"><input type="checkbox" required checked={consent} onChange={e => setConsent(e.target.checked)} />{L('J’accepte de recevoir les actualités de Sankofa One.')}</label>
-          <button type="submit">{L('S’inscrire')}</button>
+          <button type="submit" disabled={busy}>{busy ? L('Un instant…') : L('S’inscrire')}</button>
         </form>
         {msg && <p role="status">{msg}</p>}
       </section>
