@@ -23,7 +23,7 @@
 - [x] Documents de création au format CEPICI : Sénégal (lot A, premier pays)
 - [x] Lot A : Togo (décrets 2014-119/PR et 2017-142/PR vérifiés)
 - [x] Lot A : Bénin (décret 2014-220 lu avec annexes, guide APIEx ; projets préparés le 24 novembre, validation juridique en attente)
-- [ ] Lot A, pays OHADA suivants un par un (Gabon, Congo à revérifier ; Burkina : décret 2016-314 et fiche CEFORE vérifiés, modèles attendent la lecture du décret 2014-462 ; Niger à confirmer ; Sénégal : notaire maintenu) (pays en FCFA d'abord ; Guinée, Comores, RD Congo après adaptation de la monnaie ; Guinée-Bissau et Guinée équatoriale à voir pour la langue) — attend l'accord d'Olivier pour le pays suivant
+- [ ] Lot A, pays OHADA suivants un par un (Gabon, Congo à revérifier ; Burkina : décret 2016-314 et fiche CEFORE vérifiés, texte officiel du décret 2014-462 introuvable en ligne le 24 nov. (seul un résumé d’avocat cite une part minimale de 5 000 FCFA), modèles bloqués jusqu’à obtention du texte ; Niger à confirmer ; Sénégal : notaire maintenu) (pays en FCFA d'abord ; Guinée, Comores, RD Congo après adaptation de la monnaie ; Guinée-Bissau et Guinée équatoriale à voir pour la langue) — attend l'accord d'Olivier pour le pays suivant
 - [ ] Lot B, pays hors OHADA dont la loi a été lue au lot 2
 - [ ] Publication — attend l'accord écrit d'Olivier
 
