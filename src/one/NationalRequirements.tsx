@@ -19,6 +19,7 @@ export function NationalRequirements({ country, lang, showFees = true }: { count
   const verified = fees?.status === 'VERIFIED' && fees.fees.length > 0;
   return <section className="c5-national-req">
     <h3 className="c5-panel-title">{w.documents}</h3>
+    {fees?.notice && <p className="c5-note">{L(fees.notice)}</p>}
     {documents.length > 0 && <><ul className="c5-reasons">{documents.map(d => <li className="break-words" key={d}>{L(d)}</li>)}</ul>
       {docsUrl && authority && <p className="c5-note"><a href={docsUrl} target="_blank" rel="noreferrer">{L(authority)}</a></p>}</>}
     {showFees && <>

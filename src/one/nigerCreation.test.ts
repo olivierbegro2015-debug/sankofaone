@@ -5,3 +5,9 @@ describe('Niger', () => {
   it('aucun modèle tant qu’un juriste ne l’a pas validé', () => expect(nigerTemplatesAllowed()).toBe(false));
   it('aucun frais affiché sans publication officielle', () => expect(NATIONAL_FEES['NE']!.fees).toEqual([]));
 });
+describe('Mali', () => {
+  it('avis affiché et aucun frais ni pièce sans source officielle', () => {
+    const m = NATIONAL_FEES['ML']!;
+    expect(m.fees).toEqual([]); expect(m.documents).toEqual([]); expect(m.notice).toBeTruthy();
+  });
+});

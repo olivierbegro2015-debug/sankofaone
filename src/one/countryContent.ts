@@ -17,7 +17,7 @@ export function countryContentStrings(code: string): string[] {
   const out = [
     ...(d ? [d.authority, d.scope, ...d.documents] : []),
     NATIONAL_FORMALIZATION[code]?.authority,
-    ...(NATIONAL_FEES[code] ? [...NATIONAL_FEES[code].documents, ...NATIONAL_FEES[code].fees.flatMap(f => [f.label, f.note])] : []),
+    ...(NATIONAL_FEES[code] ? [...NATIONAL_FEES[code].documents, NATIONAL_FEES[code].notice, ...NATIONAL_FEES[code].fees.flatMap(f => [f.label, f.note])] : []),
     ...local.forms, ...local.steps,
     ...nationalJourneyLabels(code),
     ...receiveDocs(code).flatMap(r => [r.label, r.sub]),
