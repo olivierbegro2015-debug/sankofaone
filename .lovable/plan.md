@@ -4,7 +4,14 @@
 
 Compléter Sankofa One sans reconstruction, à partir des trois cahiers précédents et des deux nouveaux cahiers : inclusion entrepreneuriale et paiements marchands. Un lot à la fois, avec recette et accord avant le suivant.
 
-L’analyse de sécurité rapide n’a rien signalé. L’analyse approfondie est encore en cours : aucune conclusion de sécurité globale n’est annoncée. Deux comparaisons détaillées des nouveaux cahiers avec le code sont également en cours ; leurs résultats préciseront les écarts avant les changements concernés.
+L’analyse de sécurité rapide n’a rien signalé. Les résultats de l’analyse approfondie ne sont pas encore disponibles : aucune conclusion de sécurité globale n’est annoncée. La comparaison des deux nouveaux cahiers avec le code est terminée ; elle ne constitue pas une vérification des contrats prestataires ou de la base en production.
+
+### Écarts identifiés
+- Le livre privé d’activité et les registres d’entreprenant n’existent pas encore comme outils séparés du journal comptable.
+- Le serveur conserve un ancien chemin de création de dossier d’entreprenant CI, alors que l’écran actuel renvoie seulement vers pde.ci. Le nouveau parcours doit bloquer les nouvelles préparations sans toucher aux dossiers historiques.
+- Les nouvelles preuves d’inclusion devront attendre leur validation par l’équipe ; le circuit classique OCR et sa revérification ne sont pas modifiés par ce plan.
+- Les paiements ont déjà prix serveur, références, contrôles et confirmations transactionnelles. Il manque notamment le suivi durable des événements, les devis versionnés et le rapprochement avec les règlements bancaires.
+- Le compte rendu de revérification des paiements peut omettre CinetPay quand JoonaPay répond aussi ; sa correction sera isolée, sans modification de paiement ni d’activation.
 
 ## Déjà conservé
 
@@ -16,7 +23,7 @@ L’analyse de sécurité rapide n’a rien signalé. L’analyse approfondie es
 
 ## Premier lot à réaliser : clôturer le cadrage et le suivi après création
 
-1. Terminer l’inventaire des deux nouveaux cahiers : pour chaque demande, distinguer ce qui existe, ce qui manque et ce qui attend un texte officiel, un contrat ou une décision.
+1. Utiliser l’inventaire terminé pour fixer les critères de recette et les points laissés en attente de texte officiel, de contrat ou de décision.
 2. Lire les résultats de l’analyse approfondie lorsqu’ils arrivent ; vérifier les problèmes annoncés avant toute correction et traiter les corrections bornées séparément.
 3. Réaliser le **lot 6 des trois premiers cahiers** : suivre séparément les démarches après le RCCM, notamment DGI, IDU et CNPS en Côte d’Ivoire, uniquement lorsqu’elles s’appliquent.
 4. Pour chaque démarche, afficher son état, sa preuve disponible ou la raison documentée de non-applicabilité. Une étape signalée ou un fichier déposé ne vaut pas validation officielle.
@@ -34,7 +41,7 @@ Continuer ensuite un pays à la fois, puis les pays hors OHADA avec leurs seuls 
 
 ### B — Inclusion entrepreneuriale : Côte d’Ivoire
 
-Conserver l’accès à `https://pde.ci/`, sans préparation ni dépôt de dossier d’entreprenant par Sankofa. Préparer le retour volontaire avec la preuve nationale et son contrôle, sans considérer la visite du portail comme une déclaration réussie et sans appliquer automatiquement les 20 000 FCFA de création classique.
+Conserver l’accès à `https://pde.ci/`, sans préparation ni dépôt de dossier d’entreprenant par Sankofa. Faire respecter ce refus pour les nouvelles demandes au serveur, sans modifier les dossiers historiques. Préparer le retour volontaire avec la preuve nationale et son contrôle par l’équipe, sans considérer la visite du portail comme une déclaration réussie et sans appliquer automatiquement les 20 000 FCFA de création classique. Ce retour ne doit pas exiger la création préalable d’un dossier Sankofa interdit en CI.
 
 ### C — Inclusion entrepreneuriale : socle séparé
 

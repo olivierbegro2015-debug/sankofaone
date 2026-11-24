@@ -1,5 +1,5 @@
 ## 24 novembre — Deux cahiers complémentaires
-- [ ] Cadrage des écarts : inclusion entrepreneuriale (CI, 16 OHADA, 37 hors OHADA) et paiements marchands
+- [x] Cadrage des écarts du code : inclusion entrepreneuriale (CI, 16 OHADA, 37 hors OHADA) et paiements marchands ; contrats et base en production non vérifiés
 - [ ] Lots d’implémentation conformes à l’app — après validation du cadrage ; fintech captive hors production, aucune vente ni publication ouverte
 
 ## 24 novembre — Envois rapides des formulaires publics
