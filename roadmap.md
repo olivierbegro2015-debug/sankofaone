@@ -1054,3 +1054,5 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Pays OHADA suivant : Gabon (puis Congo, puis Niger), un à la fois ; modèles bloqués tant que les textes officiels ne sont pas lus
 - [x] Modèles d'IA : on garde le modèle actuel pour chaque tâche et les quotas en vigueur ; aucun nouveau fournisseur payant
 - [x] Clôture d'entreprise : seules les majorités fixées par la loi (OHADA ou nationale) pourront s'appliquer ; aucune majorité choisie par Sankofa, lot toujours en attente d'un juriste
+- [x] Gabon : guide officiel ANPI-Gabon (nov. 2026) lu ; frais et pièces officiels affichés et traduits ; capital SARL libre ; statuts privés à faire certifier par le Service juridique de l'ANPI
+- [ ] Gabon : modèles de statuts — attendent la relecture d'un juriste Legalis Africa (gabonTemplatesAllowed = false)
