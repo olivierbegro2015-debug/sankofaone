@@ -6,6 +6,7 @@ import { AUDIO_MAX_MS, AUDIO_MIN_MS, audioKind, NATIVE_COUNTRY } from './nativeV
 import { CORPUS_CLIP_MAX_BYTES, CORPUS_LICENCE, CORPUS_VERSION_RE, clipState, corpusImportError, corpusReviewError, isCorpusLang } from './voiceCorpus';
 import { assertVoiceScope, BUCKET, NativeVoiceError, inlineUrl, type Actor, type Scope } from './nativeVoice.server';
 import { sha256Hex as sha256 } from './hash';
+import { readPages } from './pagedRead';
 
 type Db = SupabaseClient<any>;
 type Row = any; // eslint-disable-line @typescript-eslint/no-explicit-any -- untyped PostgREST rows
@@ -84,11 +85,11 @@ export async function corpusOverview(db: Db, scope: Scope, l: string) {
   assertVoiceScope(scope);
   const lang = corpusLang(l);
   const [clips, licences] = await Promise.all([
-    q<Row[]>(db.from('native_voice_corpus_clips').select('id, created_at, corpus_version, licence, source_path, sentence, contributor_ref, age_bracket, up_votes, down_votes, duration_ms, imported_by, imported_by_name').eq('lang', lang).order('source_path').limit(2000)),
+    readPages<Row>((a, z) => q<Row[]>(db.from('native_voice_corpus_clips').select('id, created_at, corpus_version, licence, source_path, sentence, contributor_ref, age_bracket, up_votes, down_votes, duration_ms, imported_by, imported_by_name').eq('lang', lang).order('source_path').order('id').range(a, z))),
     q<Row[]>(db.from('native_voice_events').select('details, created_at, actor_name').eq('lang', lang).eq('action', 'CORPUS_LICENCE_RECORDED').limit(50)),
   ]);
   const ids = clips.map(c => c.id);
-  const reviews = ids.length ? await q<Row[]>(db.from('native_voice_corpus_reviews').select('*').in('clip_id', ids).order('created_at', { ascending: false }).limit(5000)) : [];
+  const reviews = ids.length ? await readPages<Row>((a, z) => q<Row[]>(db.from('native_voice_corpus_reviews').select('*').in('clip_id', ids).order('created_at', { ascending: false }).order('id').range(a, z))) : [];
   const items = clips.map(c => {
     const mine = reviews.filter(r => r.clip_id === c.id);
     const last = mine.find(r => r.decision === 'SELECTED') ?? mine[0] ?? null;

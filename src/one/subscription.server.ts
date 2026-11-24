@@ -51,7 +51,7 @@ export async function runSubscriptionReminders(db: Db & { rpc?: unknown }, nowMs
   const { notifyUsers } = await import('./notify.server');
   const { sendActivityEmail } = await import('./email/activityEmails.server');
   const since = new Date(nowMs - 120 * 864e5).toISOString();
-  const { data, error } = await db.from('payments').select('business_id').in('product', [...SUBSCRIPTION_PRODUCTS]).eq('status', 'PAID').gte('created_at', since).not('business_id', 'is', null).limit(2000);
+  const { data, error } = await allRows(() => db.from('payments').select('business_id').in('product', [...SUBSCRIPTION_PRODUCTS]).eq('status', 'PAID').gte('created_at', since).not('business_id', 'is', null).order('id'));
   if (error) throw new Error('subscription reminder candidates read failed');
   const bids = [...new Set(((data ?? []) as { business_id: string }[]).map(r => r.business_id))].slice(0, 300);
   const opts = await subscriptionOptions(db);
@@ -59,8 +59,8 @@ export async function runSubscriptionReminders(db: Db & { rpc?: unknown }, nowMs
     out.checked++;
     try {
       const [pays, evs, biz, owners] = await Promise.all([
-        db.from('payments').select('product,status,created_at,paid_at').in('product', [...SUBSCRIPTION_PRODUCTS]).eq('business_id', bid).eq('status', 'PAID'),
-        db.from('subscription_events').select('kind,days,created_at').eq('business_id', bid),
+        allRows(() => db.from('payments').select('product,status,created_at,paid_at').in('product', [...SUBSCRIPTION_PRODUCTS]).eq('business_id', bid).eq('status', 'PAID').order('id')),
+        allRows(() => db.from('subscription_events').select('kind,days,created_at').eq('business_id', bid).order('id')),
         db.from('businesses').select('name,country,is_test').eq('id', bid).maybeSingle(),
         db.from('memberships').select('user_id').eq('business_id', bid).eq('role', 'OWNER'),
       ]);

@@ -8,6 +8,7 @@ import {
 } from './nativeVoice';
 import { envPresent } from './voiceEngines.server';
 import { sha256Hex as sha256 } from './hash';
+import { readPages } from './pagedRead';
 
 type Db = SupabaseClient<any>;
 type Row = any; // eslint-disable-line @typescript-eslint/no-explicit-any -- untyped PostgREST rows
@@ -44,10 +45,10 @@ async function event(db: Db, actor: Actor, action: string, ids: { lang?: string;
 }
 
 async function corpus(db: Db, only?: string) {
-  const f = <T>(table: string, cols = '*') => { const b = db.from(table).select(cols).limit(5000); return q<T[]>(only ? b.eq('lang', only) : b); };
+  const f = <T>(table: string, cols = '*') => readPages<T>((a, z) => { const b = db.from(table).select(cols); return q<T[]>((only ? b.eq('lang', only) : b).order('id').range(a, z)); });
   const [speakers, phrases, recordings, validations] = await Promise.all([
     f<Row>('native_voice_speakers'), f<Row>('native_voice_phrases'), f<Row>('native_voice_recordings'),
-    q<Row[]>(db.from('native_voice_validations').select('*').limit(10000)),
+    readPages<Row>((a, z) => q<Row[]>(db.from('native_voice_validations').select('*').order('id').range(a, z))),
   ]);
   const phraseIds = new Set(phrases.map((p: Row) => p.id));
   return { speakers, phrases, recordings, validations: validations.filter((v: Row) => phraseIds.has(v.phrase_id)) as ValidationRow[] };
@@ -131,7 +132,7 @@ export async function withdrawSpeaker(db: Db, scope: Scope, actor: Actor, speake
   if (sp.withdrawn_at) fail(409, 'ALREADY_WITHDRAWN', 'Le consentement est déjà retiré.');
   const reason = s(b.reason, 500); if (reason.length < 3) fail(400, 'INVALID_INPUT', 'Indique le motif du retrait.');
   await q(db.from('native_voice_speakers').update({ withdrawn_at: now(), withdrawn_by: actor.id, withdrawal_reason: reason }).eq('id', sp.id).select('id'));
-  const recs = await q<Row[]>(db.from('native_voice_recordings').select('id, storage_path, purged_at').eq('speaker_id', sp.id).limit(5000));
+  const recs = await readPages<Row>((a, z) => q<Row[]>(db.from('native_voice_recordings').select('id, storage_path, purged_at').eq('speaker_id', sp.id).order('id').range(a, z)));
   const live = recs.filter(r => !r.purged_at);
   if (live.length) {
     const rm = await db.storage.from(BUCKET).remove(live.map(r => r.storage_path));
@@ -218,7 +219,7 @@ export async function validatePhrase(db: Db, scope: Scope, actor: Actor, phraseI
 
 /** Écoutes d'aperçu par l'équipe dans Djeli, par phrase + enregistrement + révision. */
 async function previewHeardSet(db: Db, code: string) {
-  const rows = await q<Row[]>(db.from('native_voice_events').select('phrase_id, details').eq('lang', code).eq('action', 'DJELI_PREVIEW_PLAYED').order('created_at', { ascending: false }).limit(2000));
+  const rows = await readPages<Row>((a, z) => q<Row[]>(db.from('native_voice_events').select('phrase_id, details').eq('lang', code).eq('action', 'DJELI_PREVIEW_PLAYED').order('created_at', { ascending: false }).order('id').range(a, z)));
   return new Set(rows.map(r => `${r.phrase_id}:${r.details?.recordingId}:${r.details?.revision}`));
 }
 async function phraseContext(db: Db, p: Row) {

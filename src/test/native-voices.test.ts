@@ -152,7 +152,7 @@ function fakeBackend() {
       return matched;
     };
     const q: R = {
-      select: () => q, order: () => q, limit: () => q,
+      select: () => q, order: () => q, limit: () => q, range: () => q,
       eq: (k: string, v: unknown) => { f.push(r => r[k] === v); return q; },
       in: (k: string, vs: unknown[]) => { f.push(r => vs.includes(r[k])); return q; },
       is: (k: string, v: unknown) => { f.push(r => (r[k] ?? null) === v); return q; },
