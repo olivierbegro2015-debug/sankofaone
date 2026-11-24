@@ -110,6 +110,52 @@ describe('Ivorian engine flow with explicitly fictional evidence', () => {
   });
 });
 
+describe('CI entreprenant: external registration only, historical data preserved', () => {
+  const rid = '66666666-6666-4666-8666-666666666666';
+  const legacy = () => {
+    const business = tables['businesses']?.[0];
+    if (!business) throw new Error('Missing fictional business');
+    business.legal_form = 'ENTREPRENANT';
+    tables['records'] = [{ id: rid, business_id: bid, kind: 'formalizations', title: 'TEST historique', status: 'DRAFT', revision: 0, data: { legalForm: 'ENTREPRENANT', origin: 'ENTREPRENANT_DECLARATION' }, created_at: '2026-11-01', updated_at: '2026-11-01' }];
+  };
+  it('rejects a new CI entreprenant business before creating a business, dossier or payment', async () => {
+    const before = structuredClone(tables);
+    await expect(createEngine(database(false) as never, actor).handle('POST', '/v2/businesses', { name: 'TEST', legalForm: 'ENTREPRENANT', activity: 'Couture', city: 'Abidjan', country: 'CI', entreprenant: { country: 'CI', activity: 'Couture', solo: 'ALONE', revenue: 1000, regulated: 'NO' } })).rejects.toMatchObject({ code: 'ENTREPRENANT_REDIRECT_ONLY' });
+    expect(tables['businesses']).toEqual(before['businesses']);
+    expect(tables['records']).toEqual(before['records']);
+    expect(tables['payments'] ?? []).toHaveLength(0);
+    expect(tables['audit']).toEqual(before['audit']);
+  });
+  it('rejects an entreprenant dossier injected into a classic CI business', async () => {
+    await expect(createEngine(database(false) as never, actor).handle('POST', path, { title: 'TEST', data: { legalForm: 'ENTREPRENANT' } })).rejects.toMatchObject({ code: 'ENTREPRENANT_REDIRECT_ONLY' });
+    expect(tables['records']).toHaveLength(0);
+  });
+  it.each(['prepare-documents', 'submission'])('blocks new preparation via %s without rewriting a historical dossier', async action => {
+    legacy();
+    const before = structuredClone(tables['records']);
+    const client = createEngine(database(false) as never, actor);
+    const request = action === 'submission'
+      ? client.handle('PATCH', `${path}/${rid}`, { status: 'IN_REVIEW', data: { mandate: true } })
+      : client.handle('POST', `${path}/${rid}/prepare-documents`, {});
+    await expect(request).rejects.toMatchObject({ code: 'ENTREPRENANT_REDIRECT_ONLY' });
+    expect(tables['records']).toEqual(before);
+    expect(tables['document_generation_jobs'] ?? []).toHaveLength(0);
+    expect(tables['payments'] ?? []).toHaveLength(0);
+  });
+  it('still reads historical dossiers and documents through the member workspace', async () => {
+    legacy();
+    const before = structuredClone(tables['records']);
+    const workspace = await createEngine(database(false) as never, actor).handle('GET', `/v2/businesses/${bid}/workspace`, {}) as { records: { id: string }[]; documents: { id: string }[] };
+    expect(workspace.records.map(record => record.id)).toContain(rid);
+    expect(workspace.documents.map(document => document.id)).toContain(docIds[0]);
+    expect(tables['records']).toEqual(before);
+  });
+  it('does not redirect another country to the Ivorian platform', async () => {
+    await expect(createEngine(database(false) as never, actor).handle('POST', '/v2/businesses', { name: 'TEST', legalForm: 'ENTREPRENANT', activity: 'Couture', city: 'Dakar', country: 'SN' })).rejects.toMatchObject({ code: 'QUALIFICATION_REQUIRED' });
+    expect(tables['records']).toHaveLength(0);
+  });
+});
+
 describe('Post-registration engine flow with fictional evidence only', () => {
   const rid = '55555555-5555-4555-8555-555555555555';
   const route = `/v2/admin/procedures/${rid}`;

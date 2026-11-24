@@ -1,4 +1,6 @@
 ## 24 novembre — Deux cahiers complémentaires
+- [x] Reprise autorisée le 24 novembre à 10 h 21 : lot B1 inclusion CI ; nouveaux dossiers et nouvelles préparations refusés au serveur, anciens dossiers lisibles, 21 tests ciblés ; orientation pde.ci vérifiée avec session existante à 663×529, sans vente ni publication
+- [ ] Lot B2 : retour volontaire avec preuve distincte du RCCM — aucun exemple de carte disponible (réponse d’Olivier à 10 h 24), source/contrôle d’authenticité et droits du profil inclusion à établir avant ouverture ; aucune preuve inventée
 - [x] Bénin : lot A autorisé le 24 novembre à 10 h 08 ; décret 2014-220 et annexes, guide APIEx et AUDCG vérifiés ; projets SARL/SARLU Word/PDF, pas de DSV ni récépissé inventés ; 50 tests ciblés
 - [ ] Bénin : modèles à valider par un juriste, déclaration de régularité/conformité et exigences complémentaires à confirmer ; aucun vrai dossier généré ni dépôt réalisé
 - [x] Cadrage des écarts du code : inclusion entrepreneuriale (CI, 16 OHADA, 37 hors OHADA) et paiements marchands ; contrats et base en production non vérifiés

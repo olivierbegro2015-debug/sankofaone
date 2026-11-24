@@ -7,6 +7,7 @@ import { isRegistrationClaim } from './existingRegistration';
 import { formalizationOffered, GUIDE_ONLY_MESSAGE } from './serviceLevel';
 import { FEATURES } from './featureFlags';
 import { ENTREPRENANT_FORM, ENTREPRENANT_SUMMARY_VERSION, summaryPayload } from './entrepreneurStatus';
+import { redirectOnlyEntreprenant } from './eEntreprenant';
 import { notifyUsers } from './notify.server';
 import { dossierChecks } from './compliance';
 import { seatInputKey, seatPlanBlockers } from './seatPlan';
@@ -284,6 +285,7 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
     // Filled as soon as the details and the ID card are in: the client receives the documents in the vault, ready to sign.
     // Nothing is sent to an authority; review, deposit and official proof keep their own steps.
     const current = await findRecord(bid, kind, b2); owner(business);
+    if (redirectOnlyEntreprenant(business.country) && business.legalForm === ENTREPRENANT_FORM) fail(409, 'ENTREPRENANT_REDIRECT_ONLY', 'En Côte d’Ivoire, inscris-toi sur e-Entreprenant : aucun dossier n’est préparé par Sankofa One.');
     if (current.status !== 'DRAFT') return { ready: true, unchanged: true, created: 0 };
     if (business.legalForm === ENTREPRENANT_FORM || isRegistrationClaim(current)) return { ready: false, created: 0, missing: [] };
     const documents = await q(db.from('documents').select('*').eq('business_id', bid)) as Row[];
@@ -313,6 +315,7 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
     const o = object(body);
     if ('status' in o) fail(400, 'INVALID_INPUT', 'Un nouvel élément commence en brouillon.');
     const title = text(o.title, 'Titre', 160); const fields = validateData(kind, o.data);
+    if (kind === 'formalizations' && redirectOnlyEntreprenant(business.country) && fields['legalForm'] === ENTREPRENANT_FORM) fail(409, 'ENTREPRENANT_REDIRECT_ONLY', 'En Côte d’Ivoire, inscris-toi sur e-Entreprenant : aucun dossier n’est préparé par Sankofa One.');
     await assertLinks(bid, fields);
     if (fields['consent'] === true) owner(business);
     const id = crypto.randomUUID(); const at = now(); const status = ['obligations', 'tickets', 'registry'].includes(kind) ? 'OPEN' : 'DRAFT';
@@ -349,6 +352,7 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
       if (requiresStaffReview(kind, status)) fail(403, 'STAFF_REVIEW_REQUIRED', 'La validation interne est réservée à l’équipe Legalis Africa depuis son espace de revue.');
       if (ownerOnlyStatus(status)) owner(business);
       if (kind === 'formalizations' && status === 'IN_REVIEW') {
+        if (redirectOnlyEntreprenant(business.country) && (business.legalForm === ENTREPRENANT_FORM || fields['legalForm'] === ENTREPRENANT_FORM)) fail(409, 'ENTREPRENANT_REDIRECT_ONLY', 'En Côte d’Ivoire, inscris-toi sur e-Entreprenant : aucun dossier n’est préparé par Sankofa One.');
         if (fields['mandate'] !== true) fail(409, 'CONFIRMATION_REQUIRED', 'Confirme l’exactitude de tes informations avant d’envoyer ton dossier.');
         if (!isRegistrationClaim(current) && !formalizationOffered(business.country)) fail(409, 'COUNTRY_GUIDE_ONLY', GUIDE_ONLY_MESSAGE);
         await deskPaymentGate(bid);

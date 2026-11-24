@@ -7,6 +7,7 @@ import { runPrecheck, type PrecheckResult } from './v52/precheck';
 import { CONFLICTING_STATUSES, referenceKey } from './v52/existingCompany';
 import { EMPTY_TAX_PROFILE, type TaxProfile } from './v52/taxProfile';
 import { ENTREPRENANT_FORM, ENTREPRENANT_ORIGIN } from './entrepreneurStatus';
+import { redirectOnlyEntreprenant } from './eEntreprenant';
 import { alertFor } from './alerts';
 import { staffAlertFor } from './staffAlerts';
 import { alertStaffForAudit } from './staffAlerts.server';
@@ -128,6 +129,7 @@ export function makeEngineContext(db: SupabaseClient<any>, actor: Actor) {
   /** Documents of a formalization dossier: the three families are produced at the same time (journal order kept). */
   const produceFormalizationDocuments = async (business: Business, draft: RecordItem): Promise<{ id: string; action: string }[]> => {
     if (business.legalForm === ENTREPRENANT_FORM) {
+      if (redirectOnlyEntreprenant(business.country)) fail(409, 'ENTREPRENANT_REDIRECT_ONLY', 'Sankofa One ne génère aucun dossier d’entreprenant en Côte d’Ivoire.');
       const { generateEntreprenantSummary } = await import('./documents.server');
       return [{ id: await generateEntreprenantSummary(db, business, draft), action: 'ENTREPRENANT_SUMMARY_GENERATED' }];
     }
