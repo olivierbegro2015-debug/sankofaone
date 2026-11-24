@@ -14,7 +14,7 @@ import './one.css';
 import './africa.css';
 import './welcome.css';
 import logoImage from '@/assets/sankofa-one-logo-bright.webp';
-import { HONEYPOT_FIELD, looksAutomated } from './antiSpam';
+import { HONEYPOT_FIELD, looksAutomated, MIN_FILL_MS, waitForMinimumFillTime } from './antiSpam';
 import './siteTools.css';
 import { COUNTRIES, NATIONAL_FORMALIZATION } from './countries';
 import { flagBand } from './flags';
@@ -136,6 +136,9 @@ export function Welcome({ country }: { country?: string } = {}) {
   const [busy, setBusy] = useState(false);
   const [trap, setTrap] = useState('');
   const formStartedAt = useRef<number | null>(null);
+  useEffect(() => {
+    formStartedAt.current = view === 'login' ? Date.now() : null;
+  }, [view, mode]);
   // Renvois : bloqués pendant l'envoi puis 30 secondes, pour éviter les clics répétés.
   const confirmResend = useResendGuard();
   const otpResend = useResendGuard();
@@ -190,11 +193,15 @@ export function Welcome({ country }: { country?: string } = {}) {
   async function submit(event: FormEvent) {
     event.preventDefault(); setBusy(true); setError(''); setInfo('');
     try {
-      // Anti-spam on account creation, reset and e-mail codes: a robot sees the usual answer but nothing is sent.
-      if (mode !== 'signin' && !(mode === 'otp' && otpSent) && looksAutomated({ honeypot: trap, elapsedMs: formStartedAt.current === null ? 0 : Date.now() - formStartedAt.current })) {
-        if (mode === 'signup') { setSignupSent(true); setInfo(L(SIGNUP_SENT)); }
-        else if (mode === 'reset') setInfo(L('Si un compte existe pour cette adresse, un lien de réinitialisation vient d’être envoyé.'));
-        return;
+      // Keep the trap and minimum delay, but never discard a legitimate autofilled submission.
+      if (mode !== 'signin' && !(mode === 'otp' && otpSent)) {
+        if (looksAutomated({ honeypot: trap, elapsedMs: MIN_FILL_MS })) {
+          if (mode === 'signup') { setSignupSent(true); setInfo(L(SIGNUP_SENT)); }
+          else if (mode === 'reset') setInfo(L('Si un compte existe pour cette adresse, un lien de réinitialisation vient d’être envoyé.'));
+          else setInfo(L('E-mail envoyé : saisis ici le code à 6 chiffres qu’il contient (pense aux spams).'));
+          return;
+        }
+        await waitForMinimumFillTime(formStartedAt.current);
       }
       // Test mode: only the sign-up test may run; sign-in, code, reset and real sign-up calls are all refused here.
       const testPage = testMode || isTestSignupUrl(window.location.search);
@@ -308,7 +315,7 @@ export function Welcome({ country }: { country?: string } = {}) {
         {!testMode && <div className="c5-auth-tabs" role="tablist">{tabs.map(t => <button key={t.id} type="button" role="tab" aria-selected={mode === t.id} className={mode === t.id ? 'on' : ''} onClick={() => switchMode(t.id)}>{t.label}</button>)}</div>}
         {!testMode && mode === 'signin' && <PasskeyLogin onSignedIn={goNext} />}
         {!testMode && (mode === 'signin' || mode === 'signup') && <WaLogin country={selectedCountry} onSignedIn={goNext} />}
-        <form onSubmit={submit} className="c5-auth-form" onFocus={() => { formStartedAt.current ??= Date.now(); }} onPointerDown={() => { formStartedAt.current ??= Date.now(); }}>
+        <form onSubmit={submit} className="c5-auth-form">
           <div className="sk-hp" aria-hidden="true"><label>Fax<input type="text" name={HONEYPOT_FIELD} tabIndex={-1} autoComplete="off" value={trap} onChange={e => setTrap(e.target.value)} /></label></div>
           <h2>{formTitle}</h2>
           <p className="c5-sub">{subheading}</p>
