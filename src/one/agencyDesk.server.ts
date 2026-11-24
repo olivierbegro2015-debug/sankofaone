@@ -5,6 +5,7 @@ import type { InstCtx } from './desk/institution.server';
 import { AGENCY_PROFESSIONS } from './partnerProfessions';
 import { notifyUsers } from './notify.server';
 import { roleUnitError } from './desk/roles';
+import { readPages } from './pagedRead';
 import {
   DESK_INVITE_DAYS, DESK_AGENT_RULES, deskAgentState, deskInviteError, deskRemovalError,
   DESK_FEE, DESK_HANDOVER_DAYS, DESK_MAX_HANDOVER_ATTEMPTS, DESK_PAGE_SIZE, deskEntrepreneurError, deskPage, deskRange, deskReceiptError, deskStage, sameIdNumber, type DeskRole,
@@ -35,7 +36,7 @@ export async function agencyDeskFor(ctx: DeskCtx): Promise<AgencyDesk | null> {
 
 /** Companies a desk account may work on: the desk dossiers it holds that are not yet handed over. */
 export async function deskBusinessIds(ctx: DeskCtx): Promise<Set<string>> {
-  const rows = await ctx.q(ctx.db.from('desk_dossiers').select('business_id').eq('agent_user_id', ctx.actor.id).is('claimed_at', null).limit(5000)) as Row[];
+  const rows = await readPages((a, b) => ctx.q(ctx.db.from('desk_dossiers').select('business_id').eq('agent_user_id', ctx.actor.id).is('claimed_at', null).order('id').range(a, b)) as Promise<Row[]>);
   return new Set(rows.map(r => String(r.business_id)));
 }
 
@@ -237,7 +238,7 @@ export async function agencyDeskApi(ctx: InstCtx, method: string, parts: string[
       const teamId = body.teamId ? str(body.teamId) : null;
       if (teamId) {
         const { teamError } = await import('./desk/roles');
-        const all = await q(db.from('desk_units').select('id, kind, active, parent_id').eq('application_id', appId).limit(2000)) as Row[];
+        const all = await readPages((a, b) => q(db.from('desk_units').select('id, kind, active, parent_id').eq('application_id', appId).order('id').range(a, b)) as Promise<Row[]>);
         const pick = (id: string | null) => { const u = id ? all.find(x => x.id === id) : null; return u ? { id: u.id as string, kind: u.kind, active: Boolean(u.active), parentId: u.parent_id as string | null } : null; };
         const err = teamError(pick(teamId), pick(target.unit_id), all.map(u => ({ id: u.id as string, parentId: u.parent_id as string | null })));
         if (err) fail(400, 'INVALID_INPUT', err);

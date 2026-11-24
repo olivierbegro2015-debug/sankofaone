@@ -5,6 +5,7 @@ import { COUNTRIES } from './countries';
 import { fail, object } from './engineBase.server';
 import type { Business } from './types';
 import type { EngineContext } from './engineContext.server';
+import { readPages } from './pagedRead';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Row = any;
@@ -22,7 +23,7 @@ export async function assertBookAccess(ctx: EngineContext, business: Business) {
 export async function activityBookRoutes(ctx: EngineContext, business: Business, method: string, parts: string[], body: unknown): Promise<unknown> {
   const { db, actor, q } = ctx;
   await assertBookAccess(ctx, business);
-  const load = async () => (await q(db.from('activity_book_entries').select('*').eq('business_id', business.id).order('operation_date').order('recorded_at').limit(5000)) as Row[]).map(toEntry);
+  const load = async () => (await readPages((a, b) => q(db.from('activity_book_entries').select('*').eq('business_id', business.id).order('operation_date').order('recorded_at').order('id').range(a, b)) as Promise<Row[]>)).map(toEntry);
   if (method === 'GET' && !parts[3]) { const rows = chronological(await load()); return { entries: rows, totals: totals(rows), currency: COUNTRIES.find(c => c.code === business.country)?.currency }; }
   if (method === 'GET' && parts[3] === 'export') {
     const u = object(body ?? {}); const today = new Date().toISOString().slice(0, 10);

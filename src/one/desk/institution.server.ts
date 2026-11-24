@@ -21,6 +21,7 @@ import { deskIndicators, indicatorRows, type StatRow, type StatCharge } from './
 import { aidStepApi, aidUsageApi, aidView, chargesWithAid, parseAidPolicy, type AidRights } from './aid.server';
 import { sharingApi, sharingConsentApi, sharingView, type SharingRights } from './sharing.server';
 import { followupPlan, followupCheckError, riskAlerts, FOLLOWUP_STEPS, type FollowupStepId, type Risk } from './followup';
+import { readPages } from '../pagedRead';
 
 type Row = any;
 export type InstCtx = DeskCtx & { checkDossier: (business: Business, record: RecordItem) => Promise<void> };
@@ -35,7 +36,7 @@ const authorityOf = (country: string) => country === 'CI' ? 'le CEPICI' : OHADA_
 
 const toUnit = (r: Row): Unit & { details: CampaignDetails; createdAt: string } => ({ id: r.id, kind: r.kind, parentId: r.parent_id, name: r.name, active: r.active, details: r.details ?? {}, createdAt: r.created_at });
 async function loadUnits(ctx: DeskCtx, app: string) {
-  return ((await ctx.q(ctx.db.from('desk_units').select('*').eq('application_id', app).order('created_at').limit(2000))) as Row[]).map(toUnit);
+  return ((await readPages((a, b) => ctx.q(ctx.db.from('desk_units').select('*').eq('application_id', app).order('created_at').order('id').range(a, b)) as Promise<Row[]>))).map(toUnit);
 }
 async function loadUnit(ctx: DeskCtx, app: string, id: unknown) {
   if (typeof id !== 'string' || !UUID.test(id)) return null;
@@ -158,8 +159,8 @@ async function extrasFor(ctx: DeskCtx, ids: string[]): Promise<Map<string, Extra
   const out = new Map<string, Extras>(ids.map(id => [id, { due: 0, done: {} }]));
   if (!ids.length) return out;
   const [charges, checks] = await Promise.all([
-    ctx.q(ctx.db.from('desk_charges').select('census_id, amount').in('census_id', ids).eq('payer', 'ENTREPRENEUR').eq('status', 'DUE')) as Promise<Row[]>,
-    ctx.q(ctx.db.from('desk_dossier_events').select('census_id, note, created_at').in('census_id', ids).eq('action', 'FOLLOWUP_DONE').limit(5000)) as Promise<Row[]>,
+    readPages((a, b) => ctx.q(ctx.db.from('desk_charges').select('census_id, amount').in('census_id', ids).eq('payer', 'ENTREPRENEUR').eq('status', 'DUE').order('id').range(a, b)) as Promise<Row[]>),
+    readPages((a, b) => ctx.q(ctx.db.from('desk_dossier_events').select('census_id, note, created_at').in('census_id', ids).eq('action', 'FOLLOWUP_DONE').order('id').range(a, b)) as Promise<Row[]>),
   ]);
   for (const c of charges) out.get(c.census_id)!.due += c.amount;
   for (const e of checks) { const step = String(e.note ?? '').split(':')[0] as FollowupStepId; const x = out.get(e.census_id)!; if (FOLLOWUP_STEPS.some(f => f.id === step) && !x.done[step]) x.done[step] = e.created_at; }
@@ -817,7 +818,7 @@ export async function institutionApi(ctx: InstCtx, desk: AgencyDesk, method: str
 
 /** Census rows still open for an agent (reassigned with their dossiers when access is removed). */
 export async function reassignCensus(ctx: DeskCtx, app: string, fromUser: string, toUser: string): Promise<number> {
-  const rows = await ctx.q(ctx.db.from('desk_census').select('id, dossier_id').eq('application_id', app).eq('agent_user_id', fromUser).limit(5000)) as Row[];
+  const rows = await readPages((a, b) => ctx.q(ctx.db.from('desk_census').select('id, dossier_id').eq('application_id', app).eq('agent_user_id', fromUser).order('id').range(a, b)) as Promise<Row[]>);
   if (!rows.length) return 0;
   const claimed = new Set(((rows.some(r => r.dossier_id) ? await ctx.q(ctx.db.from('desk_dossiers').select('id').in('id', rows.filter(r => r.dossier_id).map(r => r.dossier_id)).not('claimed_at', 'is', null)) : []) as Row[]).map(d => d.id));
   const open = rows.filter(r => !r.dossier_id || !claimed.has(r.dossier_id));

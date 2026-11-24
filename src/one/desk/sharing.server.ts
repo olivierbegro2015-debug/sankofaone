@@ -15,6 +15,7 @@ import {
   type AgreementStatus, type Level, type Purpose, type ShareField, type ShareRow,
 } from './sharing';
 import type { Member } from './institution.server';
+import { readPages } from '../pagedRead';
 
 type Row = any;
 const UUID = /^[0-9a-f-]{36}$/i;
@@ -62,7 +63,7 @@ async function consentMap(ctx: DeskCtx, agreementIds: string[], censusId?: strin
 const yesCount = (m?: Map<string, { granted: boolean }>) => [...(m?.values() ?? [])].filter(v => v.granted).length;
 
 async function exportCounts(ctx: DeskCtx, ids: string[]) {
-  const rows = ids.length ? await ctx.q(ctx.db.from('desk_sharing_exports').select('agreement_id, created_at').in('agreement_id', ids).order('seq', { ascending: false }).limit(5000)) as Row[] : [];
+  const rows = ids.length ? await readPages((a, b) => ctx.q(ctx.db.from('desk_sharing_exports').select('agreement_id, created_at').in('agreement_id', ids).order('seq', { ascending: false }).range(a, b)) as Promise<Row[]>) : [];
   const out = new Map<string, { count: number; last: string | null }>();
   for (const r of rows) { const e = out.get(r.agreement_id) ?? { count: 0, last: r.created_at }; e.count++; out.set(r.agreement_id, e); }
   return out;
