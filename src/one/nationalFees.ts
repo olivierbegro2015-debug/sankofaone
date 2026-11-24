@@ -7,6 +7,8 @@ export type FeeTarget = 'EI' | 'SOCIETE' | 'TOUS';
 export type NationalFee = { label: string; appliesTo: FeeTarget; amount: number | null; currency: string; note?: string };
 export type NationalFees = { status: 'VERIFIED' | 'TO_CONFIRM'; url: string; fees: NationalFee[]; documents: string[]; documentsUrl?: string; notice?: string };
 /** Date of the last check of every source below (kept for the team, not shown on the country pages). */
+/** Country notices stay hidden until native speakers have reviewed their translations (owner decision, 24 nov.). */
+export const NOTICES_NATIVE_REVIEWED = false;
 export const NATIONAL_FEES_CHECKED_ON = '2026-11-18';
 
 export const NATIONAL_FEES: Record<string, NationalFees> = {

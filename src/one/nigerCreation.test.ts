@@ -17,3 +17,7 @@ describe('Guinée équatoriale', () => {
     expect(m.fees).toEqual([]); expect(m.documents).toEqual([]); expect(m.notice).toBeTruthy();
   });
 });
+import { NOTICES_NATIVE_REVIEWED } from './nationalFees';
+describe('avis pays', () => {
+  it('masqués tant que les locuteurs natifs ne les ont pas relus', () => expect(NOTICES_NATIVE_REVIEWED).toBe(false));
+});
