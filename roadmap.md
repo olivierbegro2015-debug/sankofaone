@@ -23,6 +23,7 @@
 - [x] Documents de création au format CEPICI : Sénégal (lot A, premier pays)
 - [x] Lot A : Togo (décrets 2014-119/PR et 2017-142/PR vérifiés)
 - [x] Lot A : Bénin (décret 2014-220 lu avec annexes, guide APIEx ; projets préparés le 24 novembre, validation juridique en attente)
+- [x] Guinée équatoriale : avis « pièces et frais non publiés faute de source officielle vérifiable », traduit
 - [x] Mali : avis « pièces et frais non publiés faute de source officielle vérifiable », traduit ; en attente d’une source API-Mali
 - [x] Niger : pièces officielles de la Maison de l’Entreprise affichées et traduites ; frais non publiés sur le site officiel, non affichés ; modèles fermés
 - [x] Congo : décret 2017-41 et pièces ACPCE lus, frais et pièces affichés et traduits, modèles fermés jusqu’à relecture juridique

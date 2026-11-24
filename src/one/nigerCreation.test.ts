@@ -11,3 +11,9 @@ describe('Mali', () => {
     expect(m.fees).toEqual([]); expect(m.documents).toEqual([]); expect(m.notice).toBeTruthy();
   });
 });
+describe('Guinée équatoriale', () => {
+  it('avis affiché et aucun frais ni pièce sans source officielle', () => {
+    const m = NATIONAL_FEES['GQ']!;
+    expect(m.fees).toEqual([]); expect(m.documents).toEqual([]); expect(m.notice).toBeTruthy();
+  });
+});
