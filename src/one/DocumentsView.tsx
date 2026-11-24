@@ -16,7 +16,7 @@ import { getTrackingLink } from './tracking.functions';
 import { getVerificationLink } from './verification.functions';
 import QRCode from 'qrcode';
 import { L, appLocale } from './appI18n';
-import { groupVersions, visibleGroups } from './vault';
+import { categoryCounts, groupVersions, visibleGroups } from './vault';
 import { userErrorText } from './userError';
 import { documentsToSign } from './signQueue';
 import { ShareDialog, SharesList } from './VaultShares';
@@ -109,6 +109,7 @@ export function DocumentsView({ business, documents, records = [], onRefresh }: 
   const signedCount = latestAll.filter(d => statusOf(d) === 'SIGNED').length;
   const officialCount = latestAll.filter(d => statusOf(d) === 'OFFICIAL_VERIFIED').length;
   const categories = ['Tous', ...Array.from(new Set(documents.map(d => d.category))).sort((a, b) => a.localeCompare(b, 'fr'))];
+  const counts = categoryCounts(documents);
   const pick = () => input.current?.click();
 
   return <section className="dv">
@@ -137,7 +138,7 @@ export function DocumentsView({ business, documents, records = [], onRefresh }: 
         <input ref={input} type="file" accept=".pdf,.png,.jpg,.jpeg,.txt" className="aux-visually-hidden" onChange={event => void upload(event.target.files?.[0])} aria-label={L('Importer un document')} disabled={uploading} />
       </div>
       <label className="dv-search"><Search size={17} aria-hidden /><input type="search" placeholder={L('Rechercher par nom, catégorie, mois…')} value={search} onChange={event => setSearch(event.target.value)} aria-label={L('Rechercher un document')} /></label>
-      {documents.length > 0 && <div className="dv-chips" role="group" aria-label={L('Filtrer par catégorie')}>{categories.map(c => <button key={c} type="button" aria-pressed={category === c} className={category === c ? 'on' : ''} onClick={() => { setCategory(c); setSignedOnly(false); }}>{c === 'Tous' ? L('Tous les fichiers') : L(c)} <b>{c === 'Tous' ? documents.length : documents.filter(d => d.category === c).length}</b></button>)}</div>}
+      {documents.length > 0 && <div className="dv-chips" role="group" aria-label={L('Filtrer par catégorie')}>{categories.map(c => <button key={c} type="button" aria-pressed={category === c} className={category === c ? 'on' : ''} onClick={() => { setCategory(c); setSignedOnly(false); }}>{c === 'Tous' ? L('Tous les fichiers') : L(c)} <b>{counts[c] ?? 0}</b></button>)}</div>}
 
       {filtered.length ? <div className="dv-list">{paged.visible.map(document => {
         const Icon = document.mimeType.startsWith('image/') ? FileImage : document.mimeType === 'application/pdf' ? FileText : File;

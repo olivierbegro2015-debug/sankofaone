@@ -31,3 +31,10 @@ describe('coffre documentaire', () => {
     expect(shareState({ ...base, downloadCount: 2 }, at)).toBe('EXHAUSTED');
   });
 });
+
+import { categoryCounts as cc } from './vault';
+import { it as it2, expect as ex2 } from 'vitest';
+it2('compte une seule fois un document à plusieurs versions', () => {
+  const d = (id: string, name: string, version: number, category: string) => ({ id, name, version, category, createdAt: `2026-01-0${version}`, checksum: 'x' });
+  ex2(cc([d('1', 'a.pdf', 1, 'Juridique'), d('2', 'a.pdf', 2, 'Juridique'), d('3', 'b.pdf', 1, 'Fiscal')])).toEqual({ Tous: 2, Juridique: 1, Fiscal: 1 });
+});

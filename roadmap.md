@@ -106,7 +106,7 @@
 - [x] Plan Formalisation / Mes dossiers approuvé (18 nov.)
 - [x] Lot 1 back-office : recherche unique (brouillons, nom/téléphone client), filtre par date
 - [x] Lot 5 Mes dossiers : carte par dossier + « Ce que je dois faire maintenant »
-- [ ] Lots 2, 3, 4 (back-office) et 6 (Mes dossiers) — attendent l'accord d'Olivier
+- [x] Lots 2, 3, 4 (back-office) et 6 (Mes dossiers) — faits (24 nov. : compteurs des catégories sur la dernière version)
 - [ ] Publication — attend l'accord écrit d'Olivier
 
 ## 16 novembre (nuit) — Écarts modifications/documents/contrats + Lot C0 (plan approuvé, un accord par lot)

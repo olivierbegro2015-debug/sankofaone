@@ -51,3 +51,10 @@ export function visibleGroups<T extends VaultDoc>(docs: T[], f: { category: stri
   return groupVersions(docs).filter(g => (!f.signedOnly || isSigned(g.latest))
     && [g.latest, ...g.older].some(d => (f.category === 'Tous' || d.category === f.category) && matchesSearch(d, f.search, label(d.category))));
 }
+
+/** Compteurs des catégories : seulement la dernière version de chaque document (comme la liste affichée). */
+export function categoryCounts<T extends VaultDoc>(docs: T[]): Record<string, number> {
+  const out: Record<string, number> = { Tous: 0 };
+  for (const g of groupVersions(docs)) { out['Tous'] = (out['Tous'] ?? 0) + 1; out[g.latest.category] = (out[g.latest.category] ?? 0) + 1; }
+  return out;
+}
