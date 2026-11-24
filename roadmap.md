@@ -30,7 +30,7 @@
 ## 23 novembre (9 h 10) — Audit sécurité, frais traduits, simulateur en langues traditionnelles
 - [ ] Audit de sécurité approfondi (analyse lancée) puis correction des problèmes non bloquants
 - [ ] Noms de frais dans la langue choisie sur toutes les pages pays, vérifiés dans l'aperçu
-- [x] Simulateur en langue traditionnelle à l’écrit (24 nov.) ; voix coupée tant que locuteurs et droits des moteurs ne sont pas validés
+- [x] Simulateur en langue traditionnelle à l’écrit (24 nov.) ; voix activée à 18 h 38 (enregistrements validés ou moteur aux droits vérifiés seulement, aucun disponible pour l’instant)
 - [ ] « Tes espaces » au lieu de « Vos espaces »
 - [ ] Publication — attend l'accord écrit d'Olivier
 

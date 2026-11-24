@@ -25,8 +25,8 @@ export type SimTrad = {
   catalog: Catalog | null;
 };
 
-/** Voice stays off until native speakers and engine rights are validated (Olivier, 24/11/2026). */
-export const SIM_TRAD_VOICE_ENABLED = false as boolean;
+/** Voice on (Olivier, 24/11/2026 18:38): plays only speaker-validated clips or an engine with verified rights; never a generic synthetic voice. */
+export const SIM_TRAD_VOICE_ENABLED = true as boolean;
 
 const STORE = 'sankofa.simTradLang';
 const memo = new Map<string, Record<string, string>>();
