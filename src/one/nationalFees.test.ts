@@ -6,7 +6,8 @@ describe('frais officiels des organismes par pays', () => {
   it.each(COUNTRIES.map(c => c.code))('%s a une fiche, avec une source officielle si des montants sont donnés', code => {
     const entry = NATIONAL_FEES[code];
     expect(entry).toBeDefined();
-    if (entry!.status === 'VERIFIED') { expect(entry!.fees.length).toBeGreaterThan(0); expect(entry!.url).toMatch(/^https:\/\//); }
+    // Niger: verified official documents, but no fee published by the authority (none shown).
+    if (entry!.status === 'VERIFIED') { expect(entry!.fees.length + (entry!.documents?.length ?? 0)).toBeGreaterThan(0); expect(entry!.url).toMatch(/^https:\/\//); }
     else expect(verifiedFees(code)).toEqual([]);
   });
   it('reprend les montants publiés (Bénin SARL 22 000 FCFA, Côte d’Ivoire EI 10 000 FCFA)', () => {
