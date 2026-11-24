@@ -54,7 +54,7 @@ const homeRedirectMiddleware = createMiddleware().server(async ({ next, request 
   const req = request as Request & { cf?: { country?: string } };
   const target = homeRedirectTarget({
     method: request.method, url: request.url, cookie: request.headers.get("cookie"),
-    secFetchDest: request.headers.get("sec-fetch-dest"), accept: request.headers.get("accept"),
+    secFetchDest: request.headers.get("sec-fetch-dest"), accept: request.headers.get("accept"), userAgent: request.headers.get("user-agent"),
     country: request.headers.get("cf-ipcountry") || req.cf?.country || null,
   });
   if (!target) return next();

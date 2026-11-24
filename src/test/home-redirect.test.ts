@@ -23,5 +23,9 @@ describe('home redirect', () => {
   });
   it('knows the same 54 countries as the app', () => {
     expect([...PLATFORM_COUNTRY_CODES].sort()).toEqual(COUNTRIES.map(c => c.code).sort());
+    it('envoie Google vers la page pays avec photo même sans Accept text/html', () => {
+    expect(homeRedirectTarget({ ...base, accept: '*/*', userAgent: 'Mozilla/5.0 (compatible; Googlebot/2.1)' })).toBe('/pays/sn');
+    expect(homeRedirectTarget({ ...base, method: 'HEAD', userAgent: 'Googlebot' })).toBe('/pays/sn');
   });
+});
 });
