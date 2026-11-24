@@ -1,3 +1,7 @@
+## 24 novembre (19 h 33) — Validation juridique et ouverture des ventes
+- [ ] Olivier : « le juriste Legalis Africa valide tout » — nom du juriste à consigner avant d’activer les modèles
+- [ ] Ouverture des ventes demandée — attend le code secret JoonaPay de confirmation des paiements et un paiement d’essai
+
 ## 24 novembre — Deux cahiers complémentaires
 - [x] Publication demandée par Olivier le 24 novembre à 17 h 52 puis 18 h 01 ; ventes toujours fermées
 - [x] Reprise autorisée à 10 h 26 : lot C1, règles du livre privé (AUDCG art. 31-32 lus sur la page originale) séparées du journal comptable ; corrections par contre-écriture, chaîne d’intégrité, export sans mention de conformité ; fermé aux clients
