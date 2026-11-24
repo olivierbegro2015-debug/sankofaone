@@ -15,7 +15,7 @@ function database(admin: boolean) {
       const filters: ((row: any) => boolean)[] = [];
       let inserted: any[] | undefined, embed = false;
       const query: any = {
-        select: (cols = '*') => { embed = String(cols).includes('businesses('); return query; }, order: () => query, limit: () => query,
+        select: (cols = '*') => { embed = String(cols).includes('businesses('); return query; }, order: () => query, limit: () => query, range: () => query,
         eq: (k: string, v: unknown) => { filters.push(r => r[k] === v); return query; },
         in: (k: string, vs: unknown[]) => { filters.push(r => vs.includes(r[k])); return query; },
         insert: (rows: any) => { inserted = Array.isArray(rows) ? rows : [rows]; return query; },

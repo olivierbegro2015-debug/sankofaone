@@ -20,6 +20,7 @@ import { recordRoutes } from './engineRecords.server';
 import { MAX_FILE_SIZE, LEGAL_FORMS, connectors, fail, now, object, text, data, toBusiness, toRecord, toDoc, toLedger, toAudit, toService, toOrder, toProduct, toAppt, b64decode, b64encode } from './engineBase.server';
 import type { Data, Row } from './engineBase.server';
 import type { EngineContext } from './engineContext.server';
+import { readPages } from './pagedRead';
 
 export async function businessRoutes(ctx: EngineContext, method: string, parts: string[], body: unknown): Promise<unknown> {
   const { db, actor, q, audit, businessesFor, businessFor, owner, findRecord, hasDocument, storePrecheck, toTaxProfile, notifyOwners, scanProof } = ctx;
@@ -440,7 +441,7 @@ export async function businessRoutes(ctx: EngineContext, method: string, parts: 
       q(db.from('document_generation_jobs').select('generator_version, trigger, state, finished_at').eq('business_id', bid).contains('document_ids', [b2]).order('created_at').limit(20)),
       q(db.from('document_reviews').select('decision, document_version, document_checksum, reviewer_id, created_at').eq('business_id', bid).eq('document_id', b2).order('created_at').limit(50)),
       q(db.from('records').select('id, title, status, data').eq('business_id', bid).eq('kind', 'formalizations').limit(100)),
-      q(db.from('document_lineage').select('document_id, parent_document_id, relation').eq('business_id', bid).limit(2000)),
+      readPages((a, b) => q(db.from('document_lineage').select('document_id, parent_document_id, relation').eq('business_id', bid).order('id').range(a, b)) as Promise<Row[]>),
     ]) as Row[][];
     // Walk the version chain both ways (bounded), from the recorded lineage only.
     const up: { id: string; relation: string }[] = [], down: { id: string; relation: string; parentId?: string }[] = [];

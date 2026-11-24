@@ -248,16 +248,25 @@ export async function failedJobCount(db: Db, scope: AdminScope) {
 export async function productionMonitor(db: Db, scope: AdminScope, q: { page: number; filter: 'attention' | 'all'; country: string | null }, now = Date.now()) {
   const { JOB_MONITOR_DAYS, jobDurationMs, jobHealth, needsAttention, productionStats } = await import('./dossierDocuments');
   if (q.country && !scope.global && !scope.countries.includes(q.country)) throw new ScopeError('Ce pays ne fait pas partie de ton périmètre.');
+  const build = () => {
   let query = db.from('document_generation_jobs').select('id, record_id, trigger, state, attempts, error_code, document_ids, requested_by, created_at, started_at, finished_at, updated_at, businesses!inner(name, country), records(title, status)')
     .gte('created_at', new Date(now - JOB_MONITOR_DAYS * 86_400_000).toISOString());
   query = scoped(query, scope, 'businesses.country');
   if (q.country) query = query.eq('businesses.country', q.country);
-  const { data } = await rows(query.order('created_at', { ascending: false }).limit(2000));
+  return query;
+  };
+  // Paged by 1000 (data API ceiling) so jobs beyond the first 1000 are still monitored.
+  const data: Row[] = [];
+  for (let from = 0; from < 50000; from += 1000) {
+    const page = (await rows(build().order('created_at', { ascending: false }).order('id').range(from, from + 999))).data;
+    data.push(...page);
+    if (page.length < 1000) break;
+  }
   const jobs = data.map(j => ({ id: j.id as string, recordId: j.record_id as string, state: j.state, startedAt: j.started_at ?? null, finishedAt: j.finished_at ?? null, updatedAt: j.updated_at, createdAt: j.created_at, raw: j }));
   const items = jobs.map(j => ({ j, health: jobHealth(j, jobs, now) })).filter(x => q.filter === 'all' || needsAttention(x.health));
   const [from, to] = pageRange(q.page);
   return {
-    page: q.page, pageSize: DOC_PAGE_SIZE, total: items.length, windowDays: JOB_MONITOR_DAYS, truncated: data.length >= 2000,
+    page: q.page, pageSize: DOC_PAGE_SIZE, total: items.length, windowDays: JOB_MONITOR_DAYS, truncated: data.length >= 50000,
     kpis: productionStats(jobs, now),
     items: items.slice(from, to + 1).map(({ j, health }) => ({
       id: j.id, recordId: j.recordId, health, state: j.state, trigger: j.raw.trigger, attempts: j.raw.attempts, errorCode: j.raw.error_code ?? null,

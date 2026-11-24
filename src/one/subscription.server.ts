@@ -10,13 +10,26 @@ export async function subscriptionOptions(db: Db): Promise<Omit<SubOptions, 'eve
   return { stack, planChange, ...(grace ? {} : { graceDays: 0 }) };
 }
 
+/** Every row of a query, page by page; a read error is returned as such (never a partial list). */
+async function allRows(build: () => any): Promise<{ data: any[] | null; error: unknown }> {
+  const data: any[] = [];
+  for (let from = 0; from < 50000; from += 1000) {
+    const { data: page, error } = await build().range(from, from + 999);
+    if (error) return { data: null, error };
+    data.push(...(page ?? []));
+    if ((page ?? []).length < 1000) break;
+  }
+  return { data, error: null };
+}
+
 export async function loadSubscription(db: Db, businessId: string, now = Date.now()) {
   const cols = 'product,status,amount,created_at,paid_at';
   const [paid, recent, evs, opts] = await Promise.all([
     // Tous les paiements confirmés comptent pour les droits : de nombreuses tentatives non payées ne doivent jamais les faire disparaître.
-    db.from('payments').select(cols).in('product', [...SUBSCRIPTION_PRODUCTS]).eq('business_id', businessId).eq('status', 'PAID').order('created_at', { ascending: false }).limit(5000),
+    // Lus par pages de 1000 (plafond de l'API) : la date de fin compte toutes les lignes.
+    allRows(() => db.from('payments').select(cols).in('product', [...SUBSCRIPTION_PRODUCTS]).eq('business_id', businessId).eq('status', 'PAID').order('created_at', { ascending: false }).order('id')),
     db.from('payments').select(cols).in('product', [...SUBSCRIPTION_PRODUCTS]).eq('business_id', businessId).order('created_at', { ascending: false }).limit(50), // tentatives récentes (en attente, échouées…)
-    db.from('subscription_events').select('kind,days,created_at').eq('business_id', businessId).order('created_at', { ascending: true }).limit(5000),
+    allRows(() => db.from('subscription_events').select('kind,days,created_at').eq('business_id', businessId).order('created_at', { ascending: true }).order('id')),
     subscriptionOptions(db),
   ]);
   // Lecture impossible (paiements OU pauses/arrêts) : on ne conclut jamais, ni à l'absence d'abonnement, ni à un accès calculé sans les pauses.
