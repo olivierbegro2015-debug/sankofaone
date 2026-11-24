@@ -1,5 +1,6 @@
 ## 24 novembre — Deux cahiers complémentaires
-- [ ] Reprise autorisée à 10 h 26 : lot C, socle privé d’activité séparé du journal comptable ; préparer les règles et l’intégrité sans ouvrir l’accès, afficher les lots restants
+- [x] Reprise autorisée à 10 h 26 : lot C1, règles du livre privé (AUDCG art. 31-32 lus sur la page originale) séparées du journal comptable ; corrections par contre-écriture, chaîne d’intégrité, export sans mention de conformité ; fermé aux clients
+- [ ] Lot C2 : enregistrement en base, écrans et droits du livre — attend la décision d’Olivier sur l’accès (gratuit, abonnés ou autre) ; aucun tarif inventé
 - [x] Reprise autorisée le 24 novembre à 10 h 21 : lot B1 inclusion CI ; nouveaux dossiers et nouvelles préparations refusés au serveur, anciens dossiers lisibles, 21 tests ciblés ; orientation pde.ci vérifiée avec session existante à 663×529, sans vente ni publication
 - [ ] Lot B2 : retour volontaire avec preuve distincte du RCCM — aucun exemple de carte disponible (réponse d’Olivier à 10 h 24), source/contrôle d’authenticité et droits du profil inclusion à établir avant ouverture ; aucune preuve inventée
 - [x] Bénin : lot A autorisé le 24 novembre à 10 h 08 ; décret 2014-220 et annexes, guide APIEx et AUDCG vérifiés ; projets SARL/SARLU Word/PDF, pas de DSV ni récépissé inventés ; 50 tests ciblés
