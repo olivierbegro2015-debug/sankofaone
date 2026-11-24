@@ -1049,3 +1049,8 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] « Tes espaces » : libellé et traductions EN/PT/ES/AR vérifiés
 - [x] Pièces et textes pays traduits d'avance pour les 54 pays et 5 langues (plus d'attente d'un compte connecté)
 - [x] Audit des automatisations : 8 tâches protégées ; envoi des webhooks partenaires et alertes WhatsApp planifié toutes les 10 min (n'était lancé qu'une fois par jour)
+
+## 24 novembre (19 h) — Choix délégués par Olivier (valeurs prudentes, ventes fermées)
+- [x] Pays OHADA suivant : Gabon (puis Congo, puis Niger), un à la fois ; modèles bloqués tant que les textes officiels ne sont pas lus
+- [x] Modèles d'IA : on garde le modèle actuel pour chaque tâche et les quotas en vigueur ; aucun nouveau fournisseur payant
+- [x] Clôture d'entreprise : seules les majorités fixées par la loi (OHADA ou nationale) pourront s'appliquer ; aucune majorité choisie par Sankofa, lot toujours en attente d'un juriste
