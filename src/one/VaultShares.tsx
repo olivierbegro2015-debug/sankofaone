@@ -5,6 +5,7 @@ import { request } from './api';
 import { shareState, SHARE_MAX_DAYS, SHARE_MAX_DOWNLOADS, shareError } from './vault';
 import type { DocumentItem } from './types';
 import { L } from './appI18n';
+import { Button } from '@/components/ui/button';
 
 interface Share { id: string; documentId: string; recipient: string; expiresAt: string; maxDownloads: number; downloadCount: number; revokedAt: string | null; lastAccessAt: string | null }
 const STATES: Record<string, string> = { ACTIVE: 'Actif', EXPIRED: 'Expiré', REVOKED: 'Révoqué', EXHAUSTED: 'Épuisé' };
@@ -41,11 +42,24 @@ export function ShareDialog({ businessId, document, onClose, onCreated }: { busi
 
 export function SharesList({ businessId, documents, refreshKey }: { businessId: string; documents: DocumentItem[]; refreshKey: number }) {
   const [shares, setShares] = useState<Share[]>([]); const [err, setErr] = useState(''); const [tick, setTick] = useState(0);
-  useEffect(() => { request<Share[]>(`/v2/businesses/${businessId}/document-shares`).then(setShares).catch(e => { reportLoadError(e); setShares([]); }); }, [businessId, refreshKey, tick]);
-  if (!shares.length) return null;
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let live = true;
+    setLoading(true); setFailed(false); setShares([]);
+    request<Share[]>(`/v2/businesses/${businessId}/document-shares`).then(rows => {
+      if (live) setShares(rows);
+    }).catch(e => {
+      if (live) { reportLoadError(e); setFailed(true); }
+    }).finally(() => { if (live) setLoading(false); });
+    return () => { live = false; };
+  }, [businessId, refreshKey, tick]);
+  if (!shares.length && !loading && !failed) return null;
   const revoke = async (id: string) => { setErr(''); try { await request(`/v2/businesses/${businessId}/document-shares/${id}/revoke`, { method: 'POST', body: '{}' }); setTick(t => t + 1); } catch (x) { setErr(x instanceof Error ? x.message : L('Révocation impossible.')); } };
   return <div className="aux-panel" style={{ marginTop: 16 }}>
     <h3 style={{ margin: '0 0 8px' }}>{L('Partages sécurisés')}</h3>
+    {loading && <p role="status">{L('Chargement…')}</p>}
+    {failed && <div role="alert" className="aux-feedback aux-error">{L('Chargement impossible.')} <Button type="button" size="sm" variant="outline" onClick={() => setTick(t => t + 1)}>{L('Réessayer')}</Button></div>}
     {err && <div role="alert" className="aux-feedback aux-error">{err}</div>}
     <div className="aux-file-list">{shares.map(s => { const st = shareState(s); const doc = documents.find(d => d.id === s.documentId); return <article key={s.id} className="aux-file"><div className="aux-file-row"><div className="aux-file-icon"><Link2 size={20} /></div><div className="aux-file-info"><strong>{doc?.name ?? L('Document')}{doc ? ` · v${doc.version}` : ''}</strong><span>{s.recipient} <b>·</b> {s.downloadCount}/{s.maxDownloads} {L('téléchargements')} <b>·</b> {L("jusqu’au")} {new Date(s.expiresAt).toLocaleDateString('fr-FR')}</span></div><span className="aux-version">{L(STATES[st] ?? st)}</span>{st === 'ACTIVE' && <button className="aux-button" onClick={() => void revoke(s.id)}>{L('Révoquer')}</button>}</div></article>; })}</div>
   </div>;

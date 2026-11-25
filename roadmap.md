@@ -1,3 +1,7 @@
+## 25 novembre — Lectures du coffre documentaire
+- [x] Listes de partages et signatures : panne identifiable sur place, Réessayer, réponses tardives ignorées ; un raccourci non nul retiré sur la date de signature.
+- [x] 18 tests ciblés réussis ; panne puis récupération vérifiées à l’écran, ordinateur et 635×529, session réelle avec réponses simulées uniquement dans le navigateur ; aucune écriture métier ni publication.
+
 ## 25 novembre — Prochain problème concret : abonnement et changement d’entreprise
 - [x] Essai à l’écran : changement pendant le chargement, réponse/erreur tardive, panne puis Réessayer ; ordinateur et petit écran, session réelle et seconde entreprise simulée uniquement dans le navigateur. Aucun défaut supplémentaire constaté, aucune écriture métier transmise.
 - [x] Empêcher les anciennes réponses de lecture de remplacer l’abonnement de l’entreprise sélectionnée ; réponses tardives et panne reproduites puis corrigées, tests ciblés réussis.

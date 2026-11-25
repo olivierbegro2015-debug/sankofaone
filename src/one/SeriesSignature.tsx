@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { reportLoadError } from './loadError';
 import { Ban, Check, Copy, Plus, RefreshCw, Trash2, Users, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -57,22 +57,36 @@ export function SeriesSignDialog({ businessId, document, onClose, onCreated }: {
 /** Suivi des demandes de signature en série. */
 export function SeriesSignatureList({ businessId, refreshKey }: { businessId: string; refreshKey: number }) {
   const [reqs, setReqs] = useState<Req[]>([]); const [fresh, setFresh] = useState<Record<string, Link>>({}); const [err, setErr] = useState('');
-  const load = useCallback(() => { request<Req[]>(`/v2/businesses/${businessId}/signature-requests`).then(setReqs).catch(e => { reportLoadError(e); setReqs([]); }); }, [businessId]);
-  useEffect(load, [load, refreshKey]);
-  if (!reqs.length) return null;
+  const [tick, setTick] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const load = () => setTick(t => t + 1);
+  useEffect(() => {
+    let live = true;
+    setLoading(true); setFailed(false); setReqs([]);
+    request<Req[]>(`/v2/businesses/${businessId}/signature-requests`).then(rows => {
+      if (live) setReqs(rows);
+    }).catch(e => {
+      if (live) { reportLoadError(e); setFailed(true); }
+    }).finally(() => { if (live) setLoading(false); });
+    return () => { live = false; };
+  }, [businessId, refreshKey, tick]);
+  if (!reqs.length && !loading && !failed) return null;
   const relink = async (id: string, position: number) => { try { const l = await request<Link>(`/v2/businesses/${businessId}/signature-requests/${id}/relink`, { method: 'POST', body: JSON.stringify({ position }) }); setFresh(f => ({ ...f, [`${id}:${position}`]: l })); } catch (x) { setErr(x instanceof Error ? x.message : ''); } };
   const revoke = async (id: string, position: number) => { if (!window.confirm(L('Retirer ce lien ? Il ne marchera plus. Tu pourras en créer un nouveau.'))) return; try { await request(`/v2/businesses/${businessId}/signature-requests/${id}/revoke`, { method: 'POST', body: JSON.stringify({ position }) }); setFresh(f => { const n = { ...f }; delete n[`${id}:${position}`]; return n; }); load(); } catch (x) { setErr(x instanceof Error ? x.message : ''); } };
   const cancel = async (id: string) => { if (!window.confirm(L('Annuler cette demande de signature ?'))) return; try { await request(`/v2/businesses/${businessId}/signature-requests/${id}/cancel`, { method: 'POST', body: '{}' }); load(); } catch (x) { setErr(x instanceof Error ? x.message : ''); } };
   const label: Record<string, string> = { PENDING: 'En cours', COMPLETED: 'Toutes les signatures réunies', CANCELLED: 'Annulée' };
   return <section className="aux-panel" aria-label={L('Signatures en série')} style={{ marginTop: 16, padding: 16 }}>
     <h3 style={{ marginBottom: 8 }}>{L('Signatures en série')}</h3>
+    {loading && <p role="status">{L('Chargement…')}</p>}
+    {failed && <p role="alert" className="text-sm text-destructive">{L('Chargement impossible.')} <Button type="button" size="sm" variant="outline" onClick={load}>{L('Réessayer')}</Button></p>}
     {err && <p role="alert" className="text-sm text-destructive">{err}</p>}
     <ul className="grid gap-3">{reqs.map(r => { const next = r.signers.find(s => s.status === 'WAITING'); return <li key={r.id} className="rounded-md border border-border p-3">
       <div className="flex flex-wrap items-center gap-2"><strong className="flex-1">{r.title}</strong><em className="text-sm">{L(label[r.status] ?? r.status)} · {r.signers.filter(s => s.status === 'SIGNED').length}/{r.signers.length}</em>
         {r.status === 'PENDING' && <Button size="sm" variant="ghost" onClick={() => void cancel(r.id)}><Trash2 />{L('Annuler')}</Button>}</div>
       <ol className="mt-2 grid gap-1 text-sm">{r.signers.map(s => { const f = fresh[`${r.id}:${s.position}`]; return <li key={s.position} className="flex flex-wrap items-center gap-2">
         <span>{s.status === 'SIGNED' ? '✓' : s === next ? '→' : '·'}</span><span className="flex-1">{s.position}. {s.name} <small className="text-muted-foreground">{s.email}</small></span>
-        {s.status === 'SIGNED' ? <small>{L('Signé le')} {new Date(s.signedAt!).toLocaleDateString()}</small> : r.status === 'PENDING' && <>
+        {s.status === 'SIGNED' ? <small>{L('Signé le')} {s.signedAt ? new Date(s.signedAt).toLocaleDateString() : '—'}</small> : r.status === 'PENDING' && <>
           {linkState(s) === 'REVOKED' ? <small className="text-muted-foreground">{L('Lien retiré')}</small> : linkState(s) === 'EXPIRED' ? <small className="text-muted-foreground">{L('Lien expiré')}</small> : s.expiresAt ? <small className="text-muted-foreground">{L('Lien valable jusqu’au')} {new Date(s.expiresAt).toLocaleDateString()}</small> : null}
           {f ? <LinkRow l={f} /> : <Button size="sm" variant="outline" onClick={() => void relink(r.id, s.position)}><RefreshCw />{s === next ? L('Relancer : nouveau lien') : L('Nouveau lien')}</Button>}
           {linkState(s) === 'ACTIVE' && <Button size="sm" variant="ghost" onClick={() => void revoke(r.id, s.position)}><Ban />{L('Retirer le lien')}</Button>}
