@@ -1068,3 +1068,4 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Gabon : guide officiel ANPI-Gabon (nov. 2026) lu ; frais et pièces officiels affichés et traduits ; capital SARL libre ; statuts privés à faire certifier par le Service juridique de l'ANPI
 - [ ] Gabon : modèles de statuts — attendent la relecture d'un juriste Legalis Africa (gabonTemplatesAllowed = false)
 - [x] CI associations : remplacé la loi 60-315 par l’ordonnance 2024 sur les OSC (demande d’Olivier, 25 nov.)
+- [x] Nettoyage lot 1 : raccourcis de type retirés du contrôle des règles (regulatoryRules.ts)

@@ -36,7 +36,7 @@ export type RuleVersion = {
 };
 export type RuleActor = { id: string; countries: 'ALL' | string[]; rights: readonly ReviewerRight[] };
 
-const int = (v: unknown, min: number, max: number) => typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max;
+const int = (v: unknown, min: number, max: number): v is number => typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max;
 const isDay = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && new Date(`${v}T00:00:00Z`).toISOString().slice(0, 10) === v;
 const clean = (v: unknown, max: number) => typeof v === 'string' ? v.trim().slice(0, max) : '';
 
@@ -60,29 +60,33 @@ export const casesPass = (body: RuleBody, cases: readonly RuleCase[]) => cases.l
 export type DraftInput = { body: RuleBody; cases: RuleCase[]; sourceTitle: string; sourceUrl: string | null; effectiveFrom: string; effectiveTo: string | null; aiAssisted: boolean };
 
 /** Contrôle d'un brouillon ; renvoie un message simple ou la valeur nettoyée. */
+type RawObj<K extends string> = { [P in K]?: unknown };
+const obj = <K extends string>(v: unknown): RawObj<K> => (v && typeof v === 'object' ? v : {}) as RawObj<K>;
+type RawCase = { name?: unknown; input?: unknown; expected?: { adopted?: unknown } | null } | null | undefined;
+
 export function parseDraft(raw: unknown): { error: string } | { value: DraftInput } {
-  const o = (raw && typeof raw === 'object' ? raw : {}) as any;
-  const b = (o.body && typeof o.body === 'object' ? o.body : {}) as any;
+  const o = obj<'body' | 'cases' | 'sourceTitle' | 'sourceUrl' | 'effectiveFrom' | 'effectiveTo' | 'aiAssisted'>(raw);
+  const b = obj<'organ' | 'majority' | 'quorum' | 'pieces' | 'deadlineDays'>(o.body);
   const organ = clean(b.organ, 200);
   if (organ.length < 3) return { error: 'Indique l’organe qui décide.' };
   let majority: Majority;
-  const m = (b.majority ?? {}) as any;
+  const m = obj<'type' | 'num' | 'den' | 'base' | 'strict'>(b.majority);
   if (m.type === 'unanimity') majority = { type: 'unanimity' };
   else if (m.type === 'fraction' && int(m.num, 1, 100) && int(m.den, 1, 100) && m.num <= m.den && (m.base === 'capital' || m.base === 'present') && typeof m.strict === 'boolean') majority = { type: 'fraction', num: m.num, den: m.den, base: m.base, strict: m.strict };
   else return { error: 'La majorité est incomplète.' };
   let quorum: Quorum = null;
-  if (b.quorum != null) { const qq = b.quorum as any; if (!int(qq.num, 1, 100) || !int(qq.den, 1, 100) || qq.num > qq.den) return { error: 'Le quorum est incomplet.' }; quorum = { num: qq.num, den: qq.den }; }
+  if (b.quorum != null) { const qq = obj<'num' | 'den'>(b.quorum); if (!int(qq.num, 1, 100) || !int(qq.den, 1, 100) || qq.num > qq.den) return { error: 'Le quorum est incomplet.' }; quorum = { num: qq.num, den: qq.den }; }
   const pieces = Array.isArray(b.pieces) ? b.pieces.map((p: unknown) => clean(p, 200)).filter(Boolean).slice(0, 30) : [];
-  const deadlineDays = b.deadlineDays == null ? null : int(b.deadlineDays, 1, 365) ? b.deadlineDays as number : NaN;
+  const deadlineDays = b.deadlineDays == null ? null : int(b.deadlineDays, 1, 365) ? b.deadlineDays : NaN;
   if (Number.isNaN(deadlineDays)) return { error: 'Le délai doit être un nombre de jours entre 1 et 365.' };
-  const rawCases = Array.isArray(o.cases) ? o.cases.slice(0, 40) : [];
+  const rawCases: RawCase[] = Array.isArray(o.cases) ? (o.cases as RawCase[]).slice(0, 40) : [];
   const cases: RuleCase[] = [];
   for (const c of rawCases) {
-    const i = (c?.input ?? {}) as any;
+    const i = obj<'total' | 'present' | 'votesFor'>(c?.input);
     const name = clean(c?.name, 120);
     if (!name || !int(i.total, 1, 1e9) || !int(i.present, 0, 1e9) || !int(i.votesFor, 0, 1e9) || i.present > i.total || i.votesFor > i.total || typeof c?.expected?.adopted !== 'boolean') return { error: 'Un cas témoin est incomplet (nom, total, présents, voix pour, résultat attendu).' };
     if (majority.type === 'fraction' && majority.base === 'present' && i.votesFor > i.present) return { error: `Cas « ${name} » : plus de voix pour que de présents.` };
-    cases.push({ name, input: { total: i.total, present: i.present, votesFor: i.votesFor }, expected: { adopted: c.expected.adopted } });
+    cases.push({ name, input: { total: i.total, present: i.present, votesFor: i.votesFor }, expected: { adopted: c?.expected?.adopted === true } });
   }
   const sourceTitle = clean(o.sourceTitle, 300);
   if (sourceTitle.length < 3) return { error: 'Indique la source officielle (texte et article).' };
@@ -97,7 +101,7 @@ export function parseDraft(raw: unknown): { error: string } | { value: DraftInpu
 /** JSON à clés triées : la même règle donne toujours la même empreinte. */
 export function canonical(v: unknown): string {
   if (Array.isArray(v)) return `[${v.map(canonical).join(',')}]`;
-  if (v && typeof v === 'object') return `{${Object.keys(v as object).sort().filter(k => (v as any)[k] !== undefined).map(k => `${JSON.stringify(k)}:${canonical((v as any)[k])}`).join(',')}}`;
+  if (v && typeof v === 'object') return `{${Object.keys(v as object).sort().filter(k => (v as Record<string, unknown>)[k] !== undefined).map(k => `${JSON.stringify(k)}:${canonical((v as Record<string, unknown>)[k])}`).join(',')}}`;
   return JSON.stringify(v ?? null);
 }
 export const draftFingerprintInput = (d: DraftInput) => canonical({ body: d.body, cases: d.cases, sourceTitle: d.sourceTitle, sourceUrl: d.sourceUrl, effectiveFrom: d.effectiveFrom, effectiveTo: d.effectiveTo });
