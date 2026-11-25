@@ -140,7 +140,7 @@ function Simulator() {
       <section className="c5-panel" aria-live="polite">
         {q.id === 'country' ? <><CountrySelect label={w.question} value={pageCountry.toLowerCase()} onChange={code => setPageCountry(code.toUpperCase())} /><div className="c5-actions"><button className="c5-btn" onClick={() => { try { sessionStorage.setItem('sankofa.country', pageCountry); } catch { /* ignore */ } updateIntake({ country: pageCountry, ruleset: RULESET_VERSION }); setAnswers(a => ({ ...a, country: pageCountry })); }}>{L('Continuer')} →</button></div></>
         : <div className="c5-opts">{q.a.map(([code, label]) => <button type="button" className="c5-opt" key={code} onClick={() => setAnswers(a => ({ ...a, [q.id]: code }))}>{q.id === 'budget' && countryPack(pageCountry)?.currency !== 'XOF' && code !== 'UNSURE' ? budgetLabel(code) : simA(lang, q.id, code, label)}<TradLine trad={sim.trad} fr={label} /></button>)}</div>}
-        <div className="c5-actions"><button className="c5-btn secondary small" onClick={() => { const prev = QUESTIONS[step - 1]?.id; if (!prev) { setStage(intent === 'ALREADY_OPERATING' ? 'partial' : 'intent'); return; } setAnswers(a => { const n = { ...a }; delete n[prev]; return n; }); }}><ArrowLeft size={15} />{w.prev}</button></div>
+        <div className="c5-actions"><button className="c5-btn secondary small" onClick={() => { const prev = QUESTIONS[step - 1]?.id; if (!prev) { setStage(intent === 'ALREADY_OPERATING' ? 'partial' : 'intent'); return; } setAnswers(a => { const n = { ...a }; delete n[prev]; return n; }); }}><ArrowLeft size={15} />{w.prev}</button>{q.id !== 'country' && <a className="c5-btn secondary small" href={`/djeli?country=${pageCountry}`}><Sparkles size={15} aria-hidden />{L('Demander à Djeli')}</a>}</div>
       </section>
       {(entreprenantOffered(selectedCountry) || autoActsCountry(selectedCountry) || ohada) && <details className="c5-more sim-other"><summary>{L('Tu crées autre chose ? Association, SCI, entreprenant…')}</summary>
         {entreprenantOffered(selectedCountry) && <section className="c5-panel c5-panel-head"><div><h2 className="c5-panel-title">{L('Tu travailles seul(e) ? Le statut d’entreprenant, en 5 questions')}</h2><p className="c5-note">{L('Déclaration d’activité sans frais prévue par l’OHADA. Résultat indicatif, vérifié par un juriste.')}</p></div><a className="c5-btn secondary small" href={`/entreprenant?pays=${selectedCountry}`}>{L('Vérifier')} →</a></section>}
@@ -154,7 +154,7 @@ function Simulator() {
           <h1 id="sim-verdict-title" className="sim-verdict-title">{w.suggested} {ohada ? <em className="sim-code">{result.recommended}</em> : <em>{national.create}</em>}</h1>
           {ohada && recommendedForm && <p className="sim-verdict-name">{L(recommendedForm.name)} · {L(recommendedForm.who)}</p>}
           <ul className="sim-verdict-meta">
-            <li><FlagImage code={selectedCountry} className="sim-verdict-flag" eager />{countryPack(selectedCountry)?.name}</li>
+            {intent && <li>{L('Ta situation')} : {L(INTENTS.find(i => i.id === intent)?.title ?? '')}</li>}<li><FlagImage code={selectedCountry} className="sim-verdict-flag" eager />{countryPack(selectedCountry)?.name}</li>
             <li>{countryPack(selectedCountry)?.currency}</li>
             <li><ShieldCheck size={13} aria-hidden />{L('Conseil, pas une décision officielle')}</li>
             <li>{selectedCountry === 'CI' ? result.rulesetVersion : result.rulesetVersion.replace(/^CI-/, '')}</li>
