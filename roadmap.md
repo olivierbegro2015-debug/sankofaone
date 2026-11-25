@@ -1071,3 +1071,4 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Nettoyage lot 1 : raccourcis de type retirés du contrôle des règles (regulatoryRules.ts)
 - [x] Fondation CI : ordonnance 2024-368 citée ; nettoyage lot 2 (partage et signature typés, contrôles d'absence ajoutés)
 - [x] Nettoyage lot 3 : lecture vocale et import Common Voice typés ; références juridiques des autres structures relues
+- [x] Formalités ONG (ordonnance 2024-368, ministère de l’Intérieur) : libellé validé par Olivier le 25 nov. ; publication demandée

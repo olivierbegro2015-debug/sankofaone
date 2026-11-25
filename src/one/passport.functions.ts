@@ -15,7 +15,7 @@ const tokenSchema = z.object({ token: z.string().regex(/^[0-9a-f]{64}$/) });
 /** Loads the link, refuses anything not ACTIVE, rebuilds the view exactly as approved, and journals the access. */
 async function load(token: string, event: 'VIEW' | 'DOWNLOAD'): Promise<{ answer: Answer; id?: string }> {
   const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
-  const db = supabaseAdmin as any;
+  const db = supabaseAdmin;
   const { data: p } = await db.from('business_passports').select('*').eq('token_hash', await sha(token)).maybeSingle();
   if (!p) return { answer: { ok: false } };
   const { passportState, buildPassport, manifestOf, PASSPORT_VERSION } = await import('./businessPassport');
