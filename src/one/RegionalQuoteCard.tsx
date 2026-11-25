@@ -30,7 +30,7 @@ export function RegionalQuoteCard({ businessId, recordId }: { businessId: string
   }
   return <div className="c5-rows" aria-label={L('Dépôt en région')}>
     {data.quotes.map(q => <div key={q.id}>
-      <div className="c5-row"><span><strong>{q.kind === 'QUOTE' ? `${L('Dépôt en région')} · ${q.pack ? L(data.packs?.[q.pack]?.label ?? q.pack) : ''}` : `${L('Déplacements en plus')} · ${q.extraTrips}`}</strong>{q.pack && data.packs?.[q.pack] ? <small>{L(data.packs[q.pack]!.detail)}</small> : null}</span><span className="c5-badge">{L(q.status === 'SENT' ? 'À accepter' : q.status === 'ACCEPTED' ? 'Accepté' : 'Refusé')}</span></div>
+      <div className="c5-row"><span><strong>{q.kind === 'QUOTE' ? `${L('Dépôt en région')} · ${q.pack ? L(data.packs?.[q.pack]?.label ?? q.pack) : ''}` : `${L('Déplacements en plus')} · ${q.extraTrips}`}</strong>{q.pack && data.packs?.[q.pack] ? <small>{L(data.packs[q.pack]?.detail ?? '')}</small> : null}</span><span className="c5-badge">{L(q.status === 'SENT' ? 'À accepter' : q.status === 'ACCEPTED' ? 'Accepté' : 'Refusé')}</span></div>
       {q.kind === 'QUOTE' && <div className="c5-row"><span>{L('Honoraires Sankofa')}</span><span className="c5-badge">{fcfa(q.base)}</span></div>}
       {q.kind === 'QUOTE' && <div className="c5-row"><span>{L('Supplément dépôt en région')}</span><span className="c5-badge">{fcfa(q.supplement)}</span></div>}
       {q.extra > 0 && <div className="c5-row"><span>{L('Déplacements en plus')}</span><span className="c5-badge">{fcfa(q.extra)}</span></div>}

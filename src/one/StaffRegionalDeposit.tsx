@@ -13,7 +13,7 @@ type Quote = { id: string; kind: 'QUOTE' | 'AMENDMENT'; pack: RegionalPack | nul
 type Mission = { id: string; kind: MissionKind; correspondentId: string; capFcfa: number; spentFcfa: number | null; status: string; proofReference: string; revision: number };
 type State = { city: string; regional: boolean; entreprenant: boolean; salesOpen: boolean; circuitValidated: boolean; correspondents: Corr[]; eligibility: { ok: boolean; reasons: string[] }; quotes: Quote[]; missions: Mission[]; custodyNext: CustodyAction[]; journal: { entity: string; action: string; payload: Record<string, unknown>; at: string; mine: boolean }[] };
 
-const parseLines = (t: string): Line[] => t.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const m = l.match(/^(.*?)[\s:;]+(\d[\d\s.]*)$/); return m ? { label: m[1]!.trim(), amount: Number(m[2]!.replace(/\D/g, '')) } : { label: l, amount: null }; });
+const parseLines = (t: string): Line[] => t.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const m = l.match(/^(.*?)[\s:;]+(\d[\d\s.]*)$/); return m?.[1] !== undefined && m[2] !== undefined ? { label: m[1].trim(), amount: Number(m[2].replace(/\D/g, '')) } : { label: l, amount: null }; });
 
 export function StaffRegionalDeposit({ recordId }: { recordId: string }) {
   const [s, setS] = useState<State | null>(null);
