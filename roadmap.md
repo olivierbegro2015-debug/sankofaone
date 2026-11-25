@@ -1,3 +1,8 @@
+## 25 novembre — Prochain problème concret : abonnement et changement d’entreprise
+- [x] Empêcher les anciennes réponses de lecture de remplacer l’abonnement de l’entreprise sélectionnée ; réponses tardives et panne reproduites puis corrigées, tests ciblés réussis.
+- [x] Relire les autres surfaces des abonnements (offres, droits, paiements, rappels, suivi administratif) ; compte rendu dans docs/subscription-context-review.md.
+- Aucun paiement ni changement des données en ligne ; publication non demandée.
+
 ## 25 novembre (14 h 17) — Audit général, étape 3 (ordre validé : 3, puis raccourcis, puis erreurs cachées)
 - [x] corporateChange.ts : fermeture et fin de fermeture déplacées dans corporateClosure.ts (réexportées), saisies dans corporateChangeInput.ts
 - [x] engineAdmin.server.ts : documents de formalisation déplacés dans engineAdminDocs.server.ts (raccourcis « detail! » retirés)
