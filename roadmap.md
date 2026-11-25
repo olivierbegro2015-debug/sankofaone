@@ -1,3 +1,12 @@
+## 25 novembre (14 h 17) — Audit général, étape 3 (ordre validé : 3, puis raccourcis, puis erreurs cachées)
+- [x] corporateChange.ts : fermeture et fin de fermeture déplacées dans corporateClosure.ts (réexportées), saisies dans corporateChangeInput.ts
+- [x] engineAdmin.server.ts : documents de formalisation déplacés dans engineAdminDocs.server.ts (raccourcis « detail! » retirés)
+- [x] institution.server.ts : back-office des guichets déplacé dans desk/adminDesk.server.ts
+- [x] Vérification complète du code sans erreur ; 231 fichiers / 1 887 tests réussis
+- [ ] Raccourcis techniques : suite par petits lots (écrans clients d'abord)
+- [ ] Erreurs cachées (59 replis silencieux) : revue une par une
+- Publication non demandée.
+
 ## 25 novembre (13 h 29) — Cahier de stabilisation, lot 9
 - [x] Deux assertions non nulles retirées de l’affichage des voies de dépôt (AuthorityRoutes.tsx), sans changer règles ni textes.
 - Publication non demandée.
