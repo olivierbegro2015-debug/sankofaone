@@ -10,7 +10,8 @@ export async function acquire(db: Db, id: JobId, leaseMs: number, resume = false
   const { data: state, error } = await db.from('automation_state').select('paused_reason').eq('id', id).maybeSingle();
   if (error) throw new Error(`automation state read failed: ${error.code}`);
   if (state?.paused_reason && !resume) return { ok: false, skipped: 'PAUSED', paused: state.paused_reason };
-  const { data } = await db.from('automation_state').update({ lease_until: iso(Date.now() + leaseMs), updated_at: iso() }).eq('id', id).or(`lease_until.is.null,lease_until.lt.${iso()}`).select('id');
+  const { data, error: leaseErr } = await db.from('automation_state').update({ lease_until: iso(Date.now() + leaseMs), updated_at: iso() }).eq('id', id).or(`lease_until.is.null,lease_until.lt.${iso()}`).select('id');
+  if (leaseErr) throw new Error(`automation lease failed: ${leaseErr.code}`);
   return data?.length ? { ok: true } : { ok: false, skipped: 'RUNNING' };
 }
 

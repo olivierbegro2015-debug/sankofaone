@@ -99,7 +99,9 @@ export const startWhatsAppChallenge = createServerFn({ method: 'POST' })
     const since = new Date(Date.now() - OTP_WINDOW_MS).toISOString();
     const recent = async (col: string, val: string | null) => {
       if (!val) return [] as number[];
-      const { data: rows } = await db.from('auth_challenges').select('created_at').eq(col, val).gte('created_at', since).limit(50);
+      const { data: rows, error: rErr } = await db.from('auth_challenges').select('created_at').eq(col, val).gte('created_at', since).limit(50);
+      // A failed read never skips the sending limit.
+      if (rErr) throw new Error('Vérification impossible pour le moment. Réessaie.');
       return (rows ?? []).map(r => Date.parse(r.created_at as string));
     };
     const allowed = otpSendAllowed({ user: await recent('user_id', userId), phone: await recent('phone_hash', pHash), ip: await recent('ip_hash', iHash) }, Date.now());
@@ -201,7 +203,8 @@ export const verifyWhatsAppChallenge = createServerFn({ method: 'POST' })
 async function requireGlobalAdmin(context: { supabase: SupabaseClient<Database>; userId: string; claims?: unknown }) {
   const { data: isAdmin, error } = await context.supabase.rpc('has_role', { _user_id: context.userId, _role: 'admin' });
   if (error || isAdmin !== true) throw new Error('Accès réservé à l’administration.');
-  const { data: scopes } = await context.supabase.from('admin_scopes').select('scope').eq('user_id', context.userId);
+  const { data: scopes, error: scopeErr } = await context.supabase.from('admin_scopes').select('scope').eq('user_id', context.userId);
+  if (scopeErr) throw new Error('Vérification impossible pour le moment. Réessaie.');
   const { adminScope } = await import('./adminScope');
   if (!adminScope((scopes ?? []).map((s) => s.scope)).global) throw new Error('Réservé à l’administration globale.');
   // Same rule as the business API: no security setting can change before the second step of this session.

@@ -157,8 +157,9 @@ export async function runLegalWatch(db: Db, opts: { resume?: boolean } = {}): Pr
   if (stateErr) return { ...out, ok: false, skipped: 'STATE_UNREADABLE' };
   if (state?.paused_reason && !opts.resume) return { ...out, ok: false, skipped: 'PAUSED', paused: state.paused_reason };
   // Single flight: take the lease only if it is free or expired.
-  const { data: lease } = await db.from('legal_watch_state').update({ lease_until: new Date(started + LIMITS.leaseMs).toISOString(), paused_reason: null, paused_at: null, updated_at: nowIso() })
+  const { data: lease, error: leaseErr } = await db.from('legal_watch_state').update({ lease_until: new Date(started + LIMITS.leaseMs).toISOString(), paused_reason: null, paused_at: null, updated_at: nowIso() })
     .eq('id', 'main').or(`lease_until.is.null,lease_until.lt.${nowIso()}`).select('id');
+  if (leaseErr) throw new Error(`legal watch lease failed: ${leaseErr.code}`);
   if (!lease?.length) return { ...out, ok: false, skipped: 'RUNNING' };
   const left = () => LIMITS.budgetMs - (Date.now() - started);
   try {
