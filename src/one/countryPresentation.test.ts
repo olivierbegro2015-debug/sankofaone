@@ -56,3 +56,10 @@ describe('National currency and fee boundaries', () => {
     expect(NATIONAL_DOCUMENTS['GH']?.documents).toContain('Incorporation forms / Form 3');
   });
 });
+describe('taux du jour illisible', () => {
+  it('affiche le montant en FCFA au lieu de « … » quand le taux ne peut pas être lu', async () => {
+    const { localTariff, RATES_UNAVAILABLE } = await import('./countryPresentation');
+    expect(localTariff('GH', 20000, 'fr', RATES_UNAVAILABLE)).toBe(`${(20000).toLocaleString('fr-FR')} FCFA`);
+    expect(localTariff('GH', 20000, 'fr', null)).toBe('… GHS');
+  });
+});

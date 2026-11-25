@@ -24,7 +24,7 @@ import { UI_LANGS, isUiLang } from '@/one/i18n';
 import { SIM_WORDS, simQ, simA } from '@/one/simulatorI18n';
 import { countryPack } from '@/one/countries';
 import { CountrySelect } from '@/one/CountrySelect';
-import { canUseIvorianFees, FIXED_PEGS_PER_EUR, localTariff, localThreshold, NATIONAL_WORDS, type Rates } from '@/one/countryPresentation';
+import { canUseIvorianFees, FIXED_PEGS_PER_EUR, RATES_UNAVAILABLE, localTariff, localThreshold, NATIONAL_WORDS, type Rates } from '@/one/countryPresentation';
 import { getRates } from '@/one/exchange.functions';
 import { countryLocal } from '@/one/countryLocal';
 import { NationalRequirements } from '@/one/NationalRequirements';
@@ -116,7 +116,7 @@ function Simulator() {
   const createHref = formHref(result?.recommended);
   const [rates, setRates] = useState<Rates | null>(null);
   const cur = countryPack(pageCountry)?.currency ?? 'XOF';
-  useEffect(() => { if (!FIXED_PEGS_PER_EUR[cur]) void getRates().then(setRates).catch(() => {}); }, [cur]);
+  useEffect(() => { if (!FIXED_PEGS_PER_EUR[cur]) void getRates().then(setRates).catch(() => setRates(RATES_UNAVAILABLE)); }, [cur]);
   /** Budget thresholds (500 000 / 2 000 000 FCFA) in the country's currency; generic wording until the rate loads. */
   const budgetLabel = (code: string) => {
     const lo = localThreshold(pageCountry, 500_000, lang, rates), hi = localThreshold(pageCountry, 2_000_000, lang, rates);

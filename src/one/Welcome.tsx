@@ -30,7 +30,7 @@ import { request } from './api';
 import './testModeTerms';
 import { CountrySelect } from './CountrySelect';
 import { COUNTRY_LANGUAGES, languageName, officialLang } from './simulator';
-import { currencyName, FIXED_PEGS_PER_EUR, localTariff, type Rates } from './countryPresentation';
+import { currencyName, FIXED_PEGS_PER_EUR, RATES_UNAVAILABLE, localTariff, type Rates } from './countryPresentation';
 import { getRates } from './exchange.functions';
 import { NationalRequirements } from './NationalRequirements';
 import { LayoutGrid } from 'lucide-react';
@@ -101,7 +101,7 @@ export function Welcome({ country }: { country?: string } = {}) {
   const selectedCountry = c?.code ?? 'CI';
   const shellCountry = c?.code ?? storedCountry ?? 'CI';
   const [rates, setRates] = useState<Rates | null>(null);
-  useEffect(() => { if (c && !FIXED_PEGS_PER_EUR[c.currency]) void getRates().then(setRates).catch(() => {}); }, [c?.code]);
+  useEffect(() => { if (c && !FIXED_PEGS_PER_EUR[c.currency]) void getRates().then(setRates).catch(() => setRates(RATES_UNAVAILABLE)); }, [c?.code]);
   const ivorian = selectedCountry === 'CI';
   const simHref = `/simulateur?country=${selectedCountry}`;
   useEffect(() => { if (view === 'home') track('landing_viewed', { country: selectedCountry }); }, [view, selectedCountry]);
@@ -385,7 +385,7 @@ export function Welcome({ country }: { country?: string } = {}) {
           {plans.map(p => <article key={p.amount} className="c5-card c5-plan"><h3>{localTariff(selectedCountry, p.amount, lang, rates)}{p.month ? ` ${w.month}` : ''}</h3><p className="c5-plan-title">{p.title}</p><ul>{p.items.map(f => <li key={f}><Check size={14} />{f}</li>)}</ul><div className="c5-card-foot">{p.offre ? <button className="c5-btn small" onClick={() => { if (p.offre) openSignupWithOffer(p.offre); }}>{p.cta}</button> : <a className="c5-btn small" href={p.href}>{p.cta}</a>}</div></article>)}
           <article className="c5-card c5-plan"><h3>{t.quote}</h3><p className="c5-plan-title">{t.ge}</p><ul>{geItems.map(f => <li key={f}><Check size={14} />{f}</li>)}</ul><div className="c5-card-foot"><button className="c5-btn small secondary" onClick={() => openLogin('signup')}>{w.devis}</button></div></article>
         </div>
-        {c && <p className="home-rate">{c.currency} · {(() => { const R = ({ fr: ['Taux fixe officiel', 'Taux indicatif du', 'Chargement du taux…'], en: ['Official fixed rate', 'Indicative rate of', 'Loading rate…'], pt: ['Taxa fixa oficial', 'Taxa indicativa de', 'A carregar a taxa…'], es: ['Tipo fijo oficial', 'Tipo indicativo del', 'Cargando el tipo…'], ar: ['سعر صرف ثابت رسمي', 'سعر استرشادي بتاريخ', 'جارٍ تحميل السعر…'] } as Record<string, string[]>)[lang] ?? []; return FIXED_PEGS_PER_EUR[c.currency] ? R[0] : rates ? `${R[1]} ${new Date(rates.date).toLocaleDateString(lang)}` : R[2]; })()}</p>}
+        {c && <p className="home-rate">{c.currency} · {(() => { const R = ({ fr: ['Taux fixe officiel', 'Taux indicatif du', 'Chargement du taux…', 'Taux du jour indisponible, prix en FCFA'], en: ['Official fixed rate', 'Indicative rate of', 'Loading rate…', 'Daily rate unavailable, prices in FCFA'], pt: ['Taxa fixa oficial', 'Taxa indicativa de', 'A carregar a taxa…', 'Taxa do dia indisponível, preços em FCFA'], es: ['Tipo fijo oficial', 'Tipo indicativo del', 'Cargando el tipo…', 'Tipo del día no disponible, precios en FCFA'], ar: ['سعر صرف ثابت رسمي', 'سعر استرشادي بتاريخ', 'جارٍ تحميل السعر…', 'سعر اليوم غير متاح، الأسعار بالفرنك الأفريقي'] } as Record<string, string[]>)[lang] ?? []; return FIXED_PEGS_PER_EUR[c.currency] ? R[0] : rates?.unavailable ? R[3] : rates ? `${R[1]} ${new Date(rates.date).toLocaleDateString(lang)}` : R[2]; })()}</p>}
         </details>
         {c && <details className="home-more"><summary>{L('Pièces, formes juridiques et organisme du pays')}</summary>
           {c && <section className="c5-panel" aria-label={cName}>

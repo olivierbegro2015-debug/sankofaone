@@ -7,7 +7,7 @@ import { startPayment } from './payments.functions';
 import { PLANS, SUBSCRIPTION_DAYS } from './payments';
 import { L, appLocale, currentAppLang } from './appI18n';
 import { countryPack } from './countries';
-import { FIXED_PEGS_PER_EUR, localTariff, type Rates } from './countryPresentation';
+import { FIXED_PEGS_PER_EUR, RATES_UNAVAILABLE, localTariff, type Rates } from './countryPresentation';
 import { getRates } from './exchange.functions';
 import { trackUx } from './funnelTrack';
 import { SANKOFA_VAT_RATE } from './simulator';
@@ -48,7 +48,7 @@ export function Subscriptions({ country = 'CI', businessId }: { country?: string
   const [rates, setRates] = useState<Rates | null>(null);
   const currency = countryPack(country)?.currency ?? 'XOF';
   useEffect(() => { trackUx('ux_offer_viewed', { country }); }, [country]);
-  useEffect(() => { if (!FIXED_PEGS_PER_EUR[currency]) void getRates().then(setRates).catch(() => {}); }, [currency]);
+  useEffect(() => { if (!FIXED_PEGS_PER_EUR[currency]) void getRates().then(setRates).catch(() => setRates(RATES_UNAVAILABLE)); }, [currency]);
   const local = currency !== 'XOF' && currency !== 'XAF';
   const [state, setState] = useState<SubscriptionState | null>(null);
   // Abonnement de l'entreprise active uniquement, lu sur le serveur (source de vérité).

@@ -12,7 +12,9 @@ export const NATIONAL_WORDS = {
 /** Monnaies arrimées à l'euro par traité (taux officiels fixes) : 1 EUR = 655,957 XOF/XAF. */
 export const XOF_PER_EUR = 655.957;
 export const FIXED_PEGS_PER_EUR: Record<string, number> = { XOF: 655.957, XAF: 655.957, KMF: 491.96775, CVE: 110.265, STN: 24.5 };
-export type Rates = { perEur: Record<string, number>; date: string };
+export type Rates = { perEur: Record<string, number>; date: string; unavailable?: true };
+/** Set when the daily rate could not be read: prices then stay in FCFA instead of « … » forever. */
+export const RATES_UNAVAILABLE: Rates = { perEur: {}, date: '', unavailable: true };
 /** Montant en FCFA converti dans la monnaie du pays : taux fixe officiel si arrimage, sinon taux du jour publié (indicatif). */
 export function convertXof(xofAmount: number, currency: string, rates?: Rates | null) {
   const perEur = FIXED_PEGS_PER_EUR[currency] ?? rates?.perEur[currency];
@@ -29,7 +31,7 @@ export function localTariff(code: string, xofAmount: number, lang: UiLang, rates
   const currency = countryPack(code)?.currency;
   if (!currency || isCfa(currency)) return `${num(xofAmount, lang)} FCFA`;
   const c = convertXof(xofAmount, currency, rates);
-  if (!c) return `… ${currency}`;
+  if (!c) return rates?.unavailable ? `${num(xofAmount, lang)} FCFA` : `… ${currency}`;
   return `${c.fixed ? '' : '≈ '}${num(c.amount, lang)} ${currency}`;
 }
 

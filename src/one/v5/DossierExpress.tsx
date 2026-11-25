@@ -16,7 +16,7 @@ import './plainTerms';
 import { countryName, COUNTRIES } from '../countries';
 import { NATIONAL_WORDS } from '../countryPresentation';
 import { submissionDelay, THIRD_PARTY_NOTE } from '../compliance';
-import { FIXED_PEGS_PER_EUR, localTariff, type Rates } from '../countryPresentation';
+import { FIXED_PEGS_PER_EUR, RATES_UNAVAILABLE, localTariff, type Rates } from '../countryPresentation';
 import { countryPack } from '../countries';
 import { getRates } from '../exchange.functions';
 import { IdentityScan } from '../IdentityScan';
@@ -70,7 +70,7 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
   const [failedSaves, setFailedSaves] = useState(0);
   useEffect(() => { const ev = EXPRESS_STEP_EVENTS[step]; if (ev && (!record || record.status === 'DRAFT')) trackUx(ev, { country: business.country }); }, [step]); // eslint-disable-line react-hooks/exhaustive-deps
   const currency = countryPack(business.country)?.currency ?? 'XOF';
-  useEffect(() => { if (!FIXED_PEGS_PER_EUR[currency]) void getRates().then(setRates).catch(() => {}); }, [currency]);
+  useEffect(() => { if (!FIXED_PEGS_PER_EUR[currency]) void getRates().then(setRates).catch(() => setRates(RATES_UNAVAILABLE)); }, [currency]);
 
   const ent = business.legalForm === ENTREPRENANT_FORM;
   const ci = business.country === 'CI' && !ent;

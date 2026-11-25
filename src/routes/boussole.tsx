@@ -11,7 +11,7 @@ import { publicNav, rememberSection, signedInNav, type C5Nav } from '@/one/v5/Sh
 import { loginHref } from '@/one/loginLink';
 import { EDFE_URL } from '@/one/simulator';
 import { countryPack } from '@/one/countries';
-import { FIXED_PEGS_PER_EUR, localTariff, type Rates } from '@/one/countryPresentation';
+import { FIXED_PEGS_PER_EUR, RATES_UNAVAILABLE, localTariff, type Rates } from '@/one/countryPresentation';
 import { getRates } from '@/one/exchange.functions';
 import { track } from '@/one/funnelTrack';
 import { answer, boussole, nextQuestion, partnerSummary, questionPath, sanitizeAnswers, BOUSSOLE_QUESTIONS, BOUSSOLE_VERSION, SITUATION_LABEL, type BoussoleAnswers, type Cost, type Orientation, type RuleKind } from '@/one/boussole';
@@ -61,7 +61,7 @@ function BoussolePage() {
   const [copied, setCopied] = useState(false);
   useEffect(() => { setSaved(readSaved(country)); setAnswers({}); setConsent(false); }, [country]);
   const currency = countryPack(country)?.currency ?? 'XOF';
-  useEffect(() => { if (!FIXED_PEGS_PER_EUR[currency]) void getRates().then(setRates).catch(() => {}); }, [currency]);
+  useEffect(() => { if (!FIXED_PEGS_PER_EUR[currency]) void getRates().then(setRates).catch(() => setRates(RATES_UNAVAILABLE)); }, [currency]);
 
   const qid = nextQuestion(answers);
   const result = qid ? null : boussole(answers, country);
