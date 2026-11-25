@@ -90,7 +90,7 @@ export const startBookingPayment = createServerFn({ method: 'POST' })
     const transactionId = `SNK${Date.now()}${Math.floor(Math.random() * 1e6)}`;
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
     const { data: reserved, error } = await supabaseAdmin.rpc('prepare_booking_payment', { p_user: context.userId, p_kind: data.kind, p_target: data.targetId, p_transaction: transactionId });
-    if (error) { console.error('booking payment', error.message); return { ok: false as const, message: 'Rien à payer pour cette demande, ou elle n’est plus disponible.' }; }
+    if (error) { console.error('booking payment', error.message); return { ok: false as const, message: /nothing to pay|invalid kind/.test(error.message) ? 'Rien à payer pour cette demande, ou elle n’est plus disponible.' : 'Paiement impossible pour le moment. Rien n’a été payé. Réessaie.' }; }
     const amount = Number((reserved as { amount?: number } | null)?.amount);
     if (!Number.isSafeInteger(amount) || amount <= 0) return { ok: false as const, message: 'Paiement impossible pour le moment.' };
     const label = data.kind === 'APPOINTMENT' ? 'Frais de réservation Sankofa — rendez-vous expert' : 'Frais de réservation Sankofa — prestation partenaire';
@@ -113,7 +113,7 @@ export const startChangePayment = createServerFn({ method: 'POST' })
     if (!(await switchOn(supabaseAdmin as never, 'corporate_changes'))) return { ok: false as const, message: 'Les modifications d’entreprise en ligne ne sont pas encore ouvertes.' };
     const transactionId = `SNK${Date.now()}${Math.floor(Math.random() * 1e6)}`;
     const { data: reserved, error } = await supabaseAdmin.rpc('prepare_corporate_change_payment', { p_user: context.userId, p_change: data.changeId, p_transaction: transactionId });
-    if (error) { console.error('change payment', error.message); return { ok: false as const, message: /not owned/.test(error.message) ? 'Seul le dirigeant, ou le mandataire dont le mandat a été vérifié, peut payer.' : 'Rien à payer pour cette demande pour le moment.' }; }
+    if (error) { console.error('change payment', error.message); return { ok: false as const, message: /not owned/.test(error.message) ? 'Seul le dirigeant, ou le mandataire dont le mandat a été vérifié, peut payer.' : /change not found|change not payable/.test(error.message) ? 'Rien à payer pour cette demande pour le moment.' : 'Paiement impossible pour le moment. Rien n’a été payé. Réessaie.' }; }
     const r = (reserved ?? {}) as { existing?: boolean; transaction?: string; amount?: number };
     const { REPLAY_MESSAGE, replayDecision } = await import('./paymentRequest');
     if (r.existing) {
