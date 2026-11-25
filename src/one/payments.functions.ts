@@ -117,8 +117,9 @@ export const startChangePayment = createServerFn({ method: 'POST' })
     const r = (reserved ?? {}) as { existing?: boolean; transaction?: string; amount?: number };
     const { REPLAY_MESSAGE, replayDecision } = await import('./paymentRequest');
     if (r.existing) {
-      const { data: row } = await supabaseAdmin.from('payments').select('status, provider_payload').eq('transaction_id', String(r.transaction)).eq('user_id', context.userId).maybeSingle();
-      const d = replayDecision(row as never);
+      const { data: row, error: rowErr } = await supabaseAdmin.from('payments').select('status, provider_payload').eq('transaction_id', String(r.transaction)).eq('user_id', context.userId).maybeSingle();
+      // Panne de lecture : on ne prépare pas un second paiement, le client réessaie.
+      const d = rowErr ? { kind: 'pending' as const } : replayDecision(row as never);
       return d.kind === 'link' ? { ok: true as const, url: d.url } : { ok: false as const, message: REPLAY_MESSAGE[d.kind === 'new' ? 'pending' : d.kind] };
     }
     const amount = Number(r.amount);
@@ -141,7 +142,8 @@ export const startEfPayment = createServerFn({ method: 'POST' })
     if (!anyProvider(ready)) return { ok: false as const, message: NO_PROVIDER_MESSAGE };
     const base = process.env['PUBLIC_APP_URL'];
     if (!base || !/^https:\/\/[a-z0-9.-]+$/i.test(base)) return { ok: false as const, message: 'Le paiement Mobile Money sera activé dès la configuration de l’adresse publique du site.' };
-    const { data: profile } = await context.supabase.from('profiles').select('name').eq('id', context.userId).maybeSingle();
+    const { data: profile, error: profileErr } = await context.supabase.from('profiles').select('name').eq('id', context.userId).maybeSingle();
+    if (profileErr) return { ok: false as const, message: 'Vérification impossible pour le moment. Rien n’a été payé. Réessaie.' };
     const actor = { id: context.userId, name: profile?.name || 'Utilisateur', email: String((context.claims as { email?: string })?.email ?? '') };
     const { createEngine, ApiError } = await import('./engine.server');
     const transactionId = `SNK${Date.now()}${Math.floor(Math.random() * 1e6)}`;
@@ -150,8 +152,9 @@ export const startEfPayment = createServerFn({ method: 'POST' })
     catch (e) { return { ok: false as const, message: e instanceof ApiError ? e.message : 'Paiement impossible pour le moment.' }; }
     if (r.existing) {
       const { REPLAY_MESSAGE, replayDecision } = await import('./paymentRequest');
-      const { data: row } = await supabaseAdmin.from('payments').select('status, provider_payload').eq('transaction_id', String(r.transaction)).eq('user_id', context.userId).maybeSingle();
-      const d = replayDecision(row as never);
+      const { data: row, error: rowErr } = await supabaseAdmin.from('payments').select('status, provider_payload').eq('transaction_id', String(r.transaction)).eq('user_id', context.userId).maybeSingle();
+      // Panne de lecture : on ne prépare pas un second paiement, le client réessaie.
+      const d = rowErr ? { kind: 'pending' as const } : replayDecision(row as never);
       return d.kind === 'link' ? { ok: true as const, url: d.url } : { ok: false as const, message: REPLAY_MESSAGE[d.kind === 'new' ? 'pending' : d.kind] };
     }
     const { EF_PRICES } = await import('./financialStatements');
