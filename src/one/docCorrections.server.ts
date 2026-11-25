@@ -70,7 +70,8 @@ async function loadDoc(db: Db, scope: AdminScope, recordId: string, documentId: 
   const linked = detail.links.some(l => l.documentId === documentId && l.role === 'GENERATED');
   if (!doc || !linked) throw new CorrectionError(409, 'NOT_A_DRAFT', 'Seuls les projets produits par Sankofa et rattachés à ce dossier se corrigent ici.');
   if (doc.mimeType !== DOCX) throw new CorrectionError(409, 'NOT_WORD', 'Le précontrôle porte sur la version Word (modifiable) du projet.');
-  const { data: row } = await db.from('documents').select('storage_path').eq('id', doc.id).maybeSingle();
+  const { data: row, error: rowErr } = await db.from('documents').select('storage_path').eq('id', doc.id).maybeSingle();
+  if (rowErr) throw new CorrectionError(500, 'INTERNAL_ERROR', 'Lecture impossible pour le moment. Réessaie.');
   const dl = row ? await db.storage.from('documents').download(row.storage_path) : null;
   if (!dl || dl.error || !dl.data) throw new CorrectionError(502, 'STORAGE', 'Fichier introuvable dans le coffre.');
   return { detail, doc, bytes: new Uint8Array(await dl.data.arrayBuffer()) };
@@ -113,16 +114,20 @@ export async function runPrecheck(db: Db, scope: AdminScope, o: { recordId: stri
 async function loadPrecheck(db: Db, scope: AdminScope, recordId: string, precheckId: string) {
   const detail = await dossierDocumentDetail(db, scope, recordId);
   if (!detail) throw new CorrectionError(404, 'NOT_FOUND', 'Dossier introuvable.');
-  const { data: pc } = await db.from('document_prechecks').select('*').eq('id', precheckId).eq('record_id', recordId).maybeSingle();
+  const { data: pc, error: pcErr } = await db.from('document_prechecks').select('*').eq('id', precheckId).eq('record_id', recordId).maybeSingle();
+  if (pcErr) throw new CorrectionError(500, 'INTERNAL_ERROR', 'Lecture impossible pour le moment. Réessaie.');
   if (!pc) throw new CorrectionError(404, 'NOT_FOUND', 'Précontrôle introuvable.');
-  const { data: dec } = await db.from('document_correction_decisions').select('item_n, decision, comment, decided_by_name, created_at').eq('precheck_id', precheckId).order('created_at');
+  const { data: dec, error: decErr } = await db.from('document_correction_decisions').select('item_n, decision, comment, decided_by_name, created_at').eq('precheck_id', precheckId).order('created_at');
+  // Missing decisions must never look like « nothing accepted ».
+  if (decErr) throw new CorrectionError(500, 'INTERNAL_ERROR', 'Lecture impossible pour le moment. Réessaie.');
   return { detail, pc: pc as Row, items: (pc.items ?? []) as CorrectionItem[], decisions: (dec ?? []) as DecisionRow[] };
 }
 
 /** Décision nominative d'un humain habilité sur une proposition (historique conservé). */
 export async function decideCorrection(db: Db, scope: AdminScope, o: { recordId: string; precheckId: string; item: unknown; decision: unknown; comment: unknown; actorId: string; actorName: string }) {
   const { pc, items } = await loadPrecheck(db, scope, o.recordId, o.precheckId);
-  const { data: done } = await db.from('document_corrections').select('id').eq('precheck_id', o.precheckId).limit(1);
+  const { data: done, error: doneErr } = await db.from('document_corrections').select('id').eq('precheck_id', o.precheckId).limit(1);
+  if (doneErr) throw new CorrectionError(500, 'INTERNAL_ERROR', 'Lecture impossible pour le moment. Réessaie.');
   if ((done ?? []).length) throw new CorrectionError(409, 'ALREADY_APPLIED', 'Une version corrigée existe déjà pour ce précontrôle : lance un nouveau précontrôle sur la nouvelle version.');
   const item = items.find(i => i.n === Number(o.item));
   const err = decisionError(item, o.decision, o.comment);
@@ -142,7 +147,9 @@ export async function applyCorrections(db: Db, scope: AdminScope, o: { recordId:
   const { changed, applied, skipped } = applyAccepted(docxParagraphs(bytes), items, latest);
   if (!applied.length) throw new CorrectionError(409, 'NOTHING_ACCEPTED', 'Aucune proposition acceptée à appliquer.');
   const key = correctionKey(pc.id, applied);
-  const { data: existing } = await db.from('document_corrections').select('*').eq('idempotency_key', key).maybeSingle();
+  const { data: existing, error: exErr } = await db.from('document_corrections').select('*').eq('idempotency_key', key).maybeSingle();
+  // Never produce a duplicate corrected version because the earlier one could not be read.
+  if (exErr) throw new CorrectionError(500, 'INTERNAL_ERROR', 'Lecture impossible pour le moment. Réessaie.');
   if (existing) return { reused: true, businessId: pc.business_id as string, newDocumentIds: existing.new_document_ids as string[], applied, skipped };
   const docx = rewriteDocx(bytes, changed);
   const { docxToPdf } = await import('./docxPdf.server');
