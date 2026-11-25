@@ -65,6 +65,8 @@ function Simulator() {
   // The simulator follows the selected country's official language unless the visitor picked another one for it.
   const { lang, setLang } = useUiLang(undefined, answers.country ?? pageCountry);
   const w = SIM_WORDS[lang];
+  // French typography puts a space before the colon; the other languages do not.
+  const colon = lang === 'fr' ? ' : ' : ': ';
   // V5.1 level 0 — « Aujourd’hui, tu veux… » before the five questions (no personal data, back button kept).
   const [stage, setStage] = useState<Stage>('intent');
   const [intent, setIntent] = useState<Intent | undefined>(undefined);
@@ -162,7 +164,7 @@ function Simulator() {
           <h1 id="sim-verdict-title" className="sim-verdict-title">{w.suggested} {ohada ? <em className="sim-code">{result.recommended}</em> : <em>{national.create}</em>}</h1>
           {ohada && recommendedForm && <p className="sim-verdict-name">{L(recommendedForm.name)} · {L(recommendedForm.who)}</p>}
           <ul className="sim-verdict-meta">
-            {intent && <li>{L('Ta situation')} : {L(INTENTS.find(i => i.id === intent)?.title ?? '')}</li>}<li><FlagImage code={selectedCountry} className="sim-verdict-flag" eager />{countryPack(selectedCountry)?.name}</li>
+            {intent && <li>{L('Ta situation')}{colon}{L(INTENTS.find(i => i.id === intent)?.title ?? '')}</li>}<li><FlagImage code={selectedCountry} className="sim-verdict-flag" eager />{countryPack(selectedCountry)?.name}</li>
             <li>{countryPack(selectedCountry)?.currency}</li>
             <li><ShieldCheck size={13} aria-hidden />{L('Conseil, pas une décision officielle')}</li>
             <li>{selectedCountry === 'CI' ? result.rulesetVersion : result.rulesetVersion.replace(/^CI-/, '')}</li>
@@ -173,7 +175,7 @@ function Simulator() {
       <div className="c5-split sim-result">
         <section className="c5-panel sim-why">
           {ohada && (result.reasons.length > 0 || result.alternative) && <>
-            <div className="sim-block-head"><h2 className="c5-panel-title">{L('Pourquoi ce choix')}</h2>{result.alternative && <span className="sim-alt">{w.alt} : <b>{result.alternative}</b></span>}</div>
+            <div className="sim-block-head"><h2 className="c5-panel-title">{L('Pourquoi ce choix')}</h2>{result.alternative && <span className="sim-alt">{w.alt}{colon}<b>{result.alternative}</b></span>}</div>
             <ul className="sim-reasons">{result.reasons.map(r => <li key={r}><CheckCircle2 size={17} aria-hidden /><span>{r}<TradLine trad={sim.trad} fr={r} /></span></li>)}</ul>
           </>}
           <h2 className="c5-panel-title">{w.stepsT}</h2>
