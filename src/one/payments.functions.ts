@@ -17,7 +17,8 @@ export const startPayment = createServerFn({ method: 'POST' })
     const item = data.product === 'UPGRADE' ? { label: 'Sankofa One — passage TPE → PME (supplément au prorata)', amount: PAYABLE.PME.amount - PAYABLE.TPE.amount } : PAYABLE[data.product];
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
     // Ownership first: nothing about another business (legal form, coverage) is revealed to a non-owner.
-    const { data: owned } = await supabaseAdmin.from('memberships').select('business_id').eq('user_id', context.userId).eq('business_id', data.businessId).eq('role', 'OWNER').maybeSingle();
+    const { data: owned, error: ownErr } = await supabaseAdmin.from('memberships').select('business_id').eq('user_id', context.userId).eq('business_id', data.businessId).eq('role', 'OWNER').maybeSingle();
+    if (ownErr) return { ok: false as const, message: 'Vérification impossible pour le moment. Rien n’a été payé. Réessaie.' };
     if (!owned) return { ok: false as const, message: 'Seul le dirigeant de cette entreprise peut souscrire pour elle.' };
     // Fin de la fermeture : une entreprise radiée ne paie plus rien ; en fermeture, plus de frais de création.
     const stage = (await (await import('./lifeStage.server')).lifeStages(supabaseAdmin as never, [data.businessId]).catch(() => null))?.get(data.businessId);
@@ -29,7 +30,8 @@ export const startPayment = createServerFn({ method: 'POST' })
     // V6.2 : only for the business created from that invitation (LINKED to this business), never for another one.
     if (data.product === 'FORMALISATION') {
       // V5.4 (REC-021) : la déclaration d'entreprenant n'est jamais facturée comme une formalisation.
-      const { data: biz } = await supabaseAdmin.from('businesses').select('legal_form').eq('id', data.businessId).maybeSingle();
+      const { data: biz, error: bizErr } = await supabaseAdmin.from('businesses').select('legal_form').eq('id', data.businessId).maybeSingle();
+      if (bizErr) return { ok: false as const, message: 'Vérification impossible pour le moment. Rien n’a été payé. Réessaie.' };
       const { ENTREPRENANT_FORM } = await import('./entrepreneurStatus');
       if (biz?.legal_form === ENTREPRENANT_FORM) return { ok: false as const, message: 'La préparation de ta déclaration d’entreprenant n’est pas facturée : tu n’as rien à payer.' };
       // V6.3 C-01 : this business only, and only while the partner's agreement is countersigned.
@@ -49,7 +51,8 @@ export const startPayment = createServerFn({ method: 'POST' })
     const { REPLAY_MESSAGE, replayDecision, requestTransactionId } = await import('./paymentRequest');
     const transactionId = data.requestId ? await requestTransactionId(context.userId, data.product, data.businessId, data.requestId) : `SNK${Date.now()}${Math.floor(Math.random() * 1e6)}`;
     const replay = async () => {
-      const { data: row } = await supabaseAdmin.from('payments').select('status, provider_payload').eq('transaction_id', transactionId).eq('user_id', context.userId).maybeSingle();
+      const { data: row, error: rowErr } = await supabaseAdmin.from('payments').select('status, provider_payload').eq('transaction_id', transactionId).eq('user_id', context.userId).maybeSingle();
+      if (rowErr) return { kind: 'pending' as const };
       return replayDecision(row as never);
     };
     if (data.requestId) {
