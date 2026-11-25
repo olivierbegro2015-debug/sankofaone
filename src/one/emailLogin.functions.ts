@@ -38,14 +38,18 @@ export const emailLoginStart = createServerFn({ method: 'POST' })
     const since = new Date(Date.now() - OTP_WINDOW_MS).toISOString();
     const recent = async (col: string, val: string | null) => {
       if (!val) return [] as number[];
-      const { data: r } = await db.from('email_login_challenges').select('created_at').eq(col, val).gte('created_at', since).limit(50);
+      const { data: r, error: rErr } = await db.from('email_login_challenges').select('created_at').eq(col, val).gte('created_at', since).limit(50);
+      if (rErr) return null; // unreadable history: never skip the send limit
       return (r ?? []).map(x => Date.parse(x.created_at as string));
     };
     const emailTimes = await recent('email_hash', eHash);
-    const allowed = otpSendAllowed({ user: emailTimes, phone: emailTimes, ip: await recent('ip_hash', iHash) }, Date.now());
+    const ipTimes = await recent('ip_hash', iHash);
+    if (!emailTimes || !ipTimes) return fail('Envoi impossible pour le moment. Réessaie.');
+    const allowed = otpSendAllowed({ user: emailTimes, phone: emailTimes, ip: ipTimes }, Date.now());
     if (!allowed.ok) return fail(`Par sécurité, patiente ${allowed.waitSeconds} secondes avant de demander un nouveau code.`);
 
-    const { data: found } = await db.rpc('auth_user_id_by_email', { p_email: email });
+    const { data: found, error: foundErr } = await db.rpc('auth_user_id_by_email', { p_email: email });
+    if (foundErr) return fail('Envoi impossible pour le moment. Réessaie.');
     const userId = !isWaEmail(email) && typeof found === 'string' ? found : null;
     // Earlier codes for this address are left untouched: each one only works with the nonce held by the browser that
     // asked for it and expires on its own, so a stranger typing someone's address cannot cancel that person's sign-in.

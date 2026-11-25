@@ -49,7 +49,8 @@ export const waLoginStart = createServerFn({ method: 'POST' })
     const phone = toE164(data.phone, data.country);
     if (!phone) return fail('Numéro invalide. Vérifie l’indicatif du pays.');
     const pHash = await phoneHash(phone);
-    const { data: identity } = await db.from('wa_identities').select('user_id').eq('phone_hash', pHash).maybeSingle();
+    const { data: identity, error: idErr } = await db.from('wa_identities').select('user_id').eq('phone_hash', pHash).maybeSingle();
+    if (idErr) return fail('Vérification impossible. Réessaie.');
     const settings = await loadChannelSettings(db);
     // Les refus qui ne dépendent pas du compte (pays, test, canal coupé) restent affichés. Le plafond mensuel, lui, ne
     // s'applique qu'aux numéros inconnus : il ne doit pas révéler quels numéros ont un compte (même réponse, aucun envoi).
@@ -65,11 +66,14 @@ export const waLoginStart = createServerFn({ method: 'POST' })
     const since = new Date(Date.now() - OTP_WINDOW_MS).toISOString();
     const recent = async (col: string, val: string | null) => {
       if (!val) return [] as number[];
-      const { data: r } = await db.from('wa_login_challenges').select('created_at').eq(col, val).gte('created_at', since).limit(50);
+      const { data: r, error: rErr } = await db.from('wa_login_challenges').select('created_at').eq(col, val).gte('created_at', since).limit(50);
+      if (rErr) return null; // unreadable history: never skip the send limit
       return (r ?? []).map(x => Date.parse(x.created_at as string));
     };
     const phoneTimes = await recent('phone_hash', pHash);
-    const allowed = otpSendAllowed({ user: phoneTimes, phone: phoneTimes, ip: await recent('ip_hash', iHash) }, Date.now());
+    const ipTimes = await recent('ip_hash', iHash);
+    if (!phoneTimes || !ipTimes) return fail('Vérification impossible. Réessaie.');
+    const allowed = otpSendAllowed({ user: phoneTimes, phone: phoneTimes, ip: ipTimes }, Date.now());
     if (!allowed.ok) return fail(`Par sécurité, patiente ${allowed.waitSeconds} secondes avant de demander un nouveau code.`);
 
     // Earlier codes for this number are left untouched: each one only works with the nonce held by the browser that
@@ -112,10 +116,14 @@ export const waLoginVerify = createServerFn({ method: 'POST' })
     const row = (res as { ok: boolean; exhausted: boolean }[] | null)?.[0];
     if (!row) return fail('Code expiré. Demande un nouveau code.');
     if (!row.ok) return fail(row.exhausted ? 'Trop d’essais. Demande un nouveau code.' : 'Code incorrect.');
-    const { data: ch } = await db.from('wa_login_challenges').select('phone_hash').eq('id', data.challengeId).maybeSingle();
-    const { data: identity } = await db.from('wa_identities').select('user_id').eq('phone_hash', ch?.phone_hash ?? '').maybeSingle();
+    const { data: ch, error: chErr } = await db.from('wa_login_challenges').select('phone_hash').eq('id', data.challengeId).maybeSingle();
+    if (chErr || !ch) return fail('Vérification impossible. Réessaie.');
+    const { data: identity, error: idErr } = await db.from('wa_identities').select('user_id').eq('phone_hash', ch.phone_hash).maybeSingle();
+    // A read failure must never be taken for « new number » (that would offer a second account).
+    if (idErr) return fail('Vérification impossible. Réessaie.');
     if (!identity) return { ok: true, status: 'new' };
-    const { data: claimed } = await db.rpc('claim_wa_login_completion', { p_id: data.challengeId, p_nonce_hash: nHash });
+    const { data: claimed, error: claimErr } = await db.rpc('claim_wa_login_completion', { p_id: data.challengeId, p_nonce_hash: nHash });
+    if (claimErr) return fail('Vérification impossible. Réessaie.');
     if (!(claimed as unknown[] | null)?.length) return fail('Code expiré. Demande un nouveau code.');
     const tokenHash = await signInToken(db, identity.user_id);
     if (!tokenHash) return fail('Connexion impossible pour le moment. Réessaie.');
@@ -139,7 +147,8 @@ export const waLoginComplete = createServerFn({ method: 'POST' })
     const { data: claimed, error } = await db.rpc('claim_wa_login_completion', { p_id: data.challengeId, p_nonce_hash: await nonceHash(sha256Hex, data.nonce) });
     const ch = (claimed as { phone_e164: string; phone_hash: string; country: string | null }[] | null)?.[0];
     if (error || !ch) return fail('Code expiré. Recommence avec un nouveau code.');
-    const { data: existing } = await db.from('wa_identities').select('user_id').eq('phone_hash', ch.phone_hash).maybeSingle();
+    const { data: existing, error: exErr } = await db.from('wa_identities').select('user_id').eq('phone_hash', ch.phone_hash).maybeSingle();
+    if (exErr) return fail('Vérification impossible. Recommence avec un nouveau code.');
     if (existing) return fail('Ce numéro a déjà un compte. Reconnecte-toi avec un nouveau code.');
     const name = `${data.firstName} ${data.lastName}`;
     const { data: created, error: createError } = await db.auth.admin.createUser({
