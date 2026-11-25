@@ -19,10 +19,11 @@ export function CampaignSharingPanel({ campaigns }: { campaigns: UnitRow[] }) {
   const [error, setError] = useState('');
   const [done, setDone] = useState('');
   const [busy, setBusy] = useState(false);
-  const load = () => request<SharingList>('/v2/desk/sharing', { fresh: true }).then(setData).catch(() => setData(null));
+  const load = () => request<SharingList>('/v2/desk/sharing', { fresh: true }).then(d => { setData(d); setError(''); }).catch(() => { setData(null); setError(L('Lecture impossible.')); });
   useEffect(() => { void load(); }, [campaigns.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const active = campaigns.filter(c => c.active);
-  if (!data || (!active.length && !data.items.length)) return null;
+  if (!data) return error ? <p role="alert" className="gd-error">{error}</p> : null;
+  if (!active.length && !data.items.length) return null;
   const set = (patch: Partial<ReturnType<typeof empty>>) => setForm(f => ({ ...f, ...patch }));
   const toggle = (f: ShareField) => set({ fields: form.fields.includes(f) ? form.fields.filter(x => x !== f) : [...form.fields, f] });
   async function propose(e: FormEvent) {

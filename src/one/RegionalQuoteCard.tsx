@@ -16,8 +16,10 @@ export function RegionalQuoteCard({ businessId, recordId }: { businessId: string
   const [consent, setConsent] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState('');
-  const load = () => request<Data>(`/v2/businesses/${businessId}/regional-deposit/${recordId}`, { fresh: true }).then(setData).catch(() => setData(null));
+  const [readFailed, setReadFailed] = useState(false);
+  const load = () => request<Data>(`/v2/businesses/${businessId}/regional-deposit/${recordId}`, { fresh: true }).then(d => { setData(d); setReadFailed(false); }).catch(() => { setData(null); setReadFailed(true); });
   useEffect(() => { void load(); }, [businessId, recordId]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (readFailed) return <p role="alert" className="one-error">{L('Lecture impossible.')}</p>;
   if (!data?.open || !data.quotes.length) return null;
 
   async function decide(q: Quote, accept: boolean) {
