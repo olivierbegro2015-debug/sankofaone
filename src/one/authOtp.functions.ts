@@ -206,7 +206,8 @@ export const authChannelAdmin = createServerFn({ method: 'POST' })
   .handler(async ({ context }) => {
     await requireGlobalAdmin(context);
     const { db, loadChannelSettings, whatsappOtpConfigured } = await deps();
-    const { data: usage } = await db.from('message_usage').select('period,country,sent,delivered,failed').eq('provider', 'whatsapp').eq('category', 'authentication').order('period', { ascending: false }).limit(60);
+    const { data: usage, error: usageErr } = await db.from('message_usage').select('period,country,sent,delivered,failed').eq('provider', 'whatsapp').eq('category', 'authentication').order('period', { ascending: false }).limit(60);
+    if (usageErr) throw new Error('Lecture du compteur impossible. Réessaie.');
     return { settings: await loadChannelSettings(db), configured: whatsappOtpConfigured(), usage: usage ?? [] };
   });
 
