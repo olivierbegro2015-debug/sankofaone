@@ -96,7 +96,8 @@ export async function formalizationDocumentRoutes(ctx: EngineContext, scope: Sco
       const business = toBusiness(detail.business, 'OWNER');
       const inputHash = await dossierInputHash(business, record.title, record.data);
       const { GENERATOR_VERSION } = await import('./dossierDocuments');
-      const { data: same } = await db.from('document_generation_jobs').select('id').eq('record_id', record.id).eq('input_hash', inputHash).eq('generator_version', GENERATOR_VERSION).eq('state', 'COMPLETED').limit(1);
+      const { data: same, error: sameErr } = await db.from('document_generation_jobs').select('id').eq('record_id', record.id).eq('input_hash', inputHash).eq('generator_version', GENERATOR_VERSION).eq('state', 'COMPLETED').limit(1);
+      if (sameErr) throw new Error(`generation jobs ${sameErr.code}`);
       if ((same ?? []).length) return { ok: true, unchanged: true, created: 0 };
       const produced = await runTrackedGeneration(business, record, 'REGENERATION', inputHash);
       if (produced.reused) return { ok: true, unchanged: true, created: 0 };

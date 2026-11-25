@@ -8,7 +8,9 @@ export const getTrackingLink = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .validator((d: unknown) => z.object({ documentId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
-    const { data: doc } = await context.supabase.from('documents').select('id').eq('id', data.documentId).maybeSingle();
+    const { data: doc, error } = await context.supabase.from('documents').select('id').eq('id', data.documentId).maybeSingle();
+    // A read failure is not a missing document.
+    if (error) throw new Error('Vérification impossible pour le moment. Réessaie.');
     if (!doc) throw new Error('Document introuvable');
     const { trackingToken, trackingBase } = await import('./trackingToken.server');
     return { url: trackingBase() + await trackingToken(doc.id) };

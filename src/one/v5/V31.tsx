@@ -58,7 +58,7 @@ export function JourneyStrip({ current, compact, country = 'CI', home, guideOnly
     return <li key={s.title} className={state} aria-current={state === 'now' ? 'step' : undefined}>
       {!compact && <span className="v31-journey-num" aria-hidden>{home ? String(i + 1).padStart(2, '0') : state === 'done' || state === 'goal' ? <Check size={16} /> : i + 1}</span>}
       <span className="v31-journey-icon"><s.icon size={compact ? 18 : 24} /></span>
-      <span className="v31-journey-text"><strong>{L(home ? homeSteps[i]!.title : s.title)}</strong><small>{L(details[i]?.sub ?? s.sub)}</small></span>
+      <span className="v31-journey-text"><strong>{L(home ? homeSteps[i]?.title ?? s.title : s.title)}</strong><small>{L(details[i]?.sub ?? s.sub)}</small></span>
     </li>;
   })}</ol>;
 }
@@ -169,7 +169,7 @@ export function AwardBanner() {
 export function DossierProgress({ step, title, onOpen }: { step: number; title: string; onOpen: () => void }) {
   const total = JOURNEY.length, shown = Math.min(total, step + 1);
   return <button type="button" className="v31-progress" onClick={onOpen}>
-    <span><strong>{L('Mon dossier')}</strong><small>{title}</small><small>{step >= total ? L('Entreprise formalisée') : `${L('Étape')} ${shown} ${L('sur')} ${total} · ${L(JOURNEY[Math.min(total - 1, step)]!.title)}`}</small></span>
+    <span><strong>{L('Mon dossier')}</strong><small>{title}</small><small>{step >= total ? L('Entreprise formalisée') : `${L('Étape')} ${shown} ${L('sur')} ${total} · ${L(JOURNEY[Math.min(total - 1, step)]?.title ?? '')}`}</small></span>
     <ArrowRight size={20} />
     <i style={{ ['--v31-pct' as string]: `${Math.round((Math.min(total, step) / total) * 100)}%` }} />
   </button>;

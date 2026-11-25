@@ -25,7 +25,7 @@ export async function recordRoutes(ctx: EngineContext, method: string, parts: st
   const requirePlan = async (key: string) => {
     const { KIND_MODULE, moduleAllowed, companyFormed } = await import('./payments');
     const module = KIND_MODULE[key]; if (!module) return;
-    const { data: staff } = await db.rpc('has_role', { _user_id: actor.id, _role: 'admin' }); if (staff) return; // équipe Legalis Africa : accès sans abonnement
+    const { data: staff, error: staffErr } = await db.rpc('has_role', { _user_id: actor.id, _role: 'admin' }); if (staffErr) throw new Error(`role check ${staffErr.code}`); if (staff) return; // équipe Legalis Africa : accès sans abonnement
     const forms = await q(db.from('records').select('kind,status').eq('business_id', bid).eq('kind', 'formalizations')) as { kind: string; status: string }[];
     if (!companyFormed(forms)) fail(403, 'COMPANY_NOT_FORMED', 'Termine d’abord la création de ton entreprise (immatriculation réalisée) avant d’utiliser ce module.');
     // V5.4 : l'abonnement payé pour une entreprise n'ouvre que cette entreprise (REC-020).
@@ -197,7 +197,8 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
     const { rows, status } = await (await import('./subscription.server')).loadSubscription(db, bid);
     const { switchOn } = await import('./switches.server');
     const pauseOn = await switchOn(db, 'subscription_pause');
-    const { data: staff } = await db.rpc('has_role', { _user_id: actor.id, _role: 'admin' });
+    const { data: staff, error: staffErr } = await db.rpc('has_role', { _user_id: actor.id, _role: 'admin' });
+    if (staffErr) throw new Error(`role check ${staffErr.code}`);
     const pending = rows.find(r => r.status === 'PENDING' && Date.now() - new Date(r.created_at).getTime() < 7 * 864e5);
     return { ...status, businessName: business.name, staffAccess: Boolean(staff), canPause: pauseOn && status.state === 'ACTIVE' && status.pauseDaysLeft > 0, isOwner: business.role === 'OWNER',
       pending: pending ? { product: pending.product, amount: pending.amount, createdAt: pending.created_at } : null,

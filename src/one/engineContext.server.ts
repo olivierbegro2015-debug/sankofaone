@@ -175,7 +175,9 @@ export function makeEngineContext(db: SupabaseClient<any>, actor: Actor) {
   /** Documents already produced for these exact inputs (any trigger), so nothing is produced twice. */
   const completedJobFor = async (recordId: string, inputHash: string) => {
     const { GENERATOR_VERSION } = await import('./dossierDocuments');
-    const { data } = await db.from('document_generation_jobs').select('id, document_ids').eq('record_id', recordId).eq('input_hash', inputHash).eq('generator_version', GENERATOR_VERSION).eq('state', 'COMPLETED').order('created_at', { ascending: false }).limit(1);
+    const { data, error } = await db.from('document_generation_jobs').select('id, document_ids').eq('record_id', recordId).eq('input_hash', inputHash).eq('generator_version', GENERATOR_VERSION).eq('state', 'COMPLETED').order('created_at', { ascending: false }).limit(1);
+    // Unreadable history: stop rather than produce a duplicate version.
+    if (error) throw new Error(`generation jobs ${error.code}`);
     const row = (data ?? [])[0] as Row | undefined;
     return row ? { id: String(row.id), documentIds: ((row.document_ids as string[] | null) ?? []).map(String) } : null;
   };
