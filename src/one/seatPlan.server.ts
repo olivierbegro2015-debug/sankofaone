@@ -196,7 +196,8 @@ async function store(db: SupabaseClient<any>, businessId: string, name: string, 
   const id = crypto.randomUUID(), path = `${businessId}/${id}`;
   const up = await db.storage.from('documents').upload(path, content, { contentType: mime, upsert: false });
   if (up.error) throw new Error(`storage: ${up.error.message}`);
-  const { data: last } = await db.from('documents').select('version').eq('business_id', businessId).eq('name', name).order('version', { ascending: false }).limit(1).maybeSingle();
+  const { data: last, error: lastErr } = await db.from('documents').select('version').eq('business_id', businessId).eq('name', name).order('version', { ascending: false }).limit(1).maybeSingle();
+  if (lastErr) throw new Error(`documents: ${lastErr.message}`);
   const { error } = await db.from('documents').insert({ id, business_id: businessId, name, category: 'Formalisation', mime_type: mime, size: content.length, checksum: await sha(content), version: Number(last?.version ?? 0) + 1, storage_path: path });
   if (error) throw new Error(`documents: ${error.message}`);
   return id;
