@@ -17,9 +17,10 @@ export function CoachPanel({ business, records, documents, journal, onOpen }: { 
   const [error, setError] = useState('');
   const base = `/v2/businesses/${business.id}`;
   const load = useCallback(() => {
-    void request<Ack[]>(`${base}/autopilot`, { fresh: true }).then(setAcks).catch(() => undefined);
-    void request<{ status: string; regime: string | null }>(`${base}/tax-profile`).then(setTax).catch(() => undefined);
-    void request<{ status: string }[]>(`${base}/appointments`).then(setAppts).catch(() => undefined);
+    setError('');
+    void request<Ack[]>(`${base}/autopilot`, { fresh: true }).then(setAcks).catch(() => setError(L('Lecture impossible.')));
+    void request<{ status: string; regime: string | null }>(`${base}/tax-profile`).then(setTax).catch(() => setError(L('Lecture impossible.')));
+    void request<{ status: string }[]>(`${base}/appointments`).then(setAppts).catch(() => setError(L('Lecture impossible.')));
   }, [base]);
   useEffect(() => { load(); }, [load]);
   const plan = useMemo(() => coachPlan({ business, records, documents, journal, taxProfile: tax, appointments: appts }, acks), [business, records, documents, journal, tax, appts, acks]);

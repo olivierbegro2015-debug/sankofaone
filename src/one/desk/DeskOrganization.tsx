@@ -22,7 +22,7 @@ export function DeskOrganization({ profile, units, onChanged }: { profile: DeskP
   const [aid, setAid] = useState<AidForm>(emptyAid());
   const [usage, setUsage] = useState<AidUsage[]>([]);
   const canSeeAid = canCampaigns || profile.actions.includes('stats.view');
-  const loadUsage = () => canSeeAid ? request<AidUsage[]>('/v2/desk/aid', { fresh: true }).then(setUsage).catch(() => setUsage([])) : Promise.resolve();
+  const loadUsage = () => canSeeAid ? request<AidUsage[]>('/v2/desk/aid', { fresh: true }).then(u => { setUsage(u); setError(''); }).catch(() => { setUsage([]); setError(L('Lecture impossible.')); }) : Promise.resolve();
   useEffect(() => { void loadUsage(); }, [units.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);

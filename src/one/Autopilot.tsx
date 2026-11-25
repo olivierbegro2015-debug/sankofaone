@@ -14,7 +14,7 @@ export function AutopilotPanel({ businessId, records, documents, onOpen, onSetti
   const [acks, setAcks] = useState<Ack[]>([]);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
-  const load = useCallback(() => request<Ack[]>(`/v2/businesses/${businessId}/autopilot`, { fresh: true }).then(setAcks).catch(() => undefined), [businessId]);
+  const load = useCallback(() => request<Ack[]>(`/v2/businesses/${businessId}/autopilot`, { fresh: true }).then(acks => { setAcks(acks); setError(''); }).catch(() => setError(L('Lecture impossible.'))), [businessId]);
   useEffect(() => { void load(); }, [load]);
   const tasks = useMemo(() => autopilotTasks({ records, documents }, acks), [records, documents, acks]);
   async function ack(t: Task, action: AckAction) {

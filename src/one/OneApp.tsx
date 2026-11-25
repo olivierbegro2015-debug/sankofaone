@@ -232,7 +232,7 @@ export default function OneApp() {
   // Sign-up confirmed from the e-mail link on the home page: resume the journey that asked for the account (partner, OSC…).
   useEffect(() => { if (!session) return; const n = takeRememberedNext(); if (n && location.pathname === '/') location.href = n; }, [session]);
   // A referral or partner link kept since sign-up is attached right after sign-in, before any first payment.
-  useEffect(() => { if (!session) return; let code: string | null = null; try { code = localStorage.getItem('sankofa-parrain'); } catch { /* storage unavailable */ } if (!code) return; try { localStorage.removeItem('sankofa-parrain'); } catch { /* ignore */ } void import('./referrals.functions').then(m => m.claimReferral({ data: { code: code! } })).catch(() => {}); }, [session?.user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!session) return; let code: string | null = null; try { code = localStorage.getItem('sankofa-parrain'); } catch { /* storage unavailable */ } if (!code) return; const referral = code; try { localStorage.removeItem('sankofa-parrain'); } catch { /* ignore */ } void import('./referrals.functions').then(m => m.claimReferral({ data: { code: referral } })).catch(() => {}); }, [session?.user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (session) void request<NotificationItem[]>('/v2/notifications').then(setNotes).catch(() => {}); }, [session]);
   useEffect(() => { if (session?.isAdmin) void loadAdminView().catch(() => {}); }, [session?.isAdmin]);
   const [notesFailed, setNotesFailed] = useState(false);

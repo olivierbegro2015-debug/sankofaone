@@ -70,7 +70,7 @@ export function AdminChanges() {
   const [error, setError] = useState('');
   const load = useCallback(() => request<{ items: Item[]; templates?: Template[] }>('/v2/admin/changes', { fresh: true }).then(r => { setItems(r.items); setTemplates(r.templates ?? []); setError(''); }).catch(e => setError((e as Error).message)), []);
   useEffect(() => { void load(); }, [load]);
-  const reloadTemplates = useCallback(() => { void request<{ templates?: Template[] }>('/v2/admin/changes', { fresh: true }).then(r => setTemplates(r.templates ?? [])).catch(() => undefined); }, []);
+  const reloadTemplates = useCallback(() => { void request<{ templates?: Template[] }>('/v2/admin/changes', { fresh: true }).then(r => setTemplates(r.templates ?? [])).catch(e => setError((e as Error).message)); }, []);
   return <section className="c5-panel cc" aria-labelledby="ac-title">
     <h2 className="c5-panel-title" id="ac-title"><PenLine size={18} /> {L('Modifications d’entreprise')}</h2>
     {error && <p className="one-r-error" role="alert">{error}</p>}
