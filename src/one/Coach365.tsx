@@ -45,7 +45,7 @@ export function CoachPanel({ business, records, documents, journal, onOpen }: { 
   const ms = plan.measures;
   return <section className="c5-panel c5-coach" aria-label={L('Mon année d’accompagnement')}>
     <div className="c5-panel-head"><div><p className="c5-eyebrow"><Sprout size={13} /> {L('Mon année d’accompagnement')}</p>
-      <h2 className="c5-panel-title">{plan.finished ? L('Ta première année est terminée') : `${L('Trimestre')} ${plan.quarter} · ${L(QUARTERS[plan.quarter - 1]!.title)}`}</h2></div></div>
+      <h2 className="c5-panel-title">{plan.finished ? L('Ta première année est terminée') : `${L('Trimestre')} ${plan.quarter} · ${L(QUARTERS[plan.quarter - 1]?.title ?? '')}`}</h2></div></div>
     <div className="c5-coach-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={ms.percent} aria-label={L('Missions faites')}><span style={{ width: `${ms.percent}%` }} /></div>
     <p className="c5-coach-measures"><span><b>{ms.done}</b>/{ms.total} {L('missions faites')}</span><span><b>{ms.appointments}</b> {L('rendez-vous')}</span><span><b>{ms.piecesDelivered}</b> {L('pièces ajoutées')}</span><span><b>{ms.unhandledAlerts}</b> {L('échéance(s) en retard')}</span></p>
     <ul className="c5-coach-list">{current.map(m => <Row key={m.key} m={m} />)}</ul>

@@ -55,7 +55,7 @@ export function MyDataPanel() {
     <div className="aux-panel aux-padded">
       <div className="aux-section-title"><ListChecks size={20} /><h3>{L('Mes choix')}</h3></div>
       {!summary ? <p className="c5-note">{L('Chargement…')}</p> : <ul className="c5-consents">
-        {summary.consents.map(c => { const def = CONSENTS.find(x => x.id === c.id)!; return <li key={c.id}>
+        {summary.consents.map(c => { const def = CONSENTS.find(x => x.id === c.id); if (!def) return null; return <li key={c.id}>
           <label className="c5-check"><input type="checkbox" checked={c.granted} disabled={busy !== '' || !c.available} onChange={e => void toggle(c.id, e.target.checked)} /> <b>{L(def.title)}</b></label>
           <p className="c5-note">{L(def.detail)}{!c.available ? ` ${L('Relie d’abord ton numéro WhatsApp.')}` : ''}{c.updatedAt ? ` · ${L('modifié le')} ${new Date(c.updatedAt).toLocaleDateString(appLocale())}` : ''}</p>
         </li>; })}

@@ -61,7 +61,7 @@ export function FundingPackPanel({ business, userId, onGenerated }: { business: 
     <div className="fp-docs">{FUNDING_DOCS.map(d => <label key={d.id} className={`fp-doc ${docs.includes(d.id) ? 'on' : ''}`}><input type="checkbox" checked={docs.includes(d.id)} onChange={() => toggle(d.id)} /><span><b>{d.label}</b><small>{L(d.text)}</small><em>{d.formats}</em></span></label>)}</div>
     <GuidedFields onReady={setReady}>
       {FUNDING_FIELDS.map(f => <label key={f.key} className="c5-field"><span>{L(f.label)}{f.kind === 'number' ? ` (${currency})` : ''}{f.required && <b aria-hidden> *</b>}</span>
-        {f.kind === 'select' ? <select required={f.required} value={values[f.key] ?? ''} onChange={e => set(f.key, e.target.value)}><option value="">{L('Choisir')}</option>{f.options!.map(([k, l]) => <option key={k} value={k}>{L(l)}</option>)}</select>
+        {f.kind === 'select' ? <select required={f.required} value={values[f.key] ?? ''} onChange={e => set(f.key, e.target.value)}><option value="">{L('Choisir')}</option>{(f.options ?? []).map(([k, l]) => <option key={k} value={k}>{L(l)}</option>)}</select>
           : f.kind === 'long' ? <textarea required={f.required} rows={3} maxLength={1200} value={values[f.key] ?? ''} onChange={e => set(f.key, e.target.value)} />
           : <input required={f.required} inputMode={f.kind === 'text' ? undefined : 'decimal'} maxLength={f.max ?? 30} value={values[f.key] ?? ''} onChange={e => set(f.key, e.target.value)} />}
       </label>)}

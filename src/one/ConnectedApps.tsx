@@ -25,7 +25,7 @@ export function ConnectedApps({ businessId }: { businessId: string }) {
   useEffect(() => { void load(); }, [businessId]); // eslint-disable-line react-hooks/exhaustive-deps
   async function run(task: () => Promise<void>) { setBusy(true); setError(''); try { await task(); } catch (e) { setError(e instanceof Error ? e.message : L('Action impossible. Réessaie.')); } finally { setBusy(false); } }
   const find = () => run(async () => { const p = await request<Preview>(`${base}/preview/${encodeURIComponent(appId.trim())}`); setPreview(p); setChosen(p.scopes); setConsent(false); });
-  const give = () => run(async () => { await request(base, { method: 'POST', body: JSON.stringify({ app: preview!.publicId, scopes: chosen, consent }) }); setPreview(null); setAppId(''); await load(); });
+  const give = () => run(async () => { if (!preview) return; await request(base, { method: 'POST', body: JSON.stringify({ app: preview.publicId, scopes: chosen, consent }) }); setPreview(null); setAppId(''); await load(); });
   const revoke = (g: Grant) => run(async () => { await request(`${base}/${g.id}`, { method: 'DELETE' }); await load(); });
   return <div className="aux-panel aux-padded">
     <div className="aux-section-title"><Plug size={20} /><h3>{L('Applications connectées')}</h3></div>
