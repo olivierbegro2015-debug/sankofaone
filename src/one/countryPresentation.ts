@@ -27,8 +27,8 @@ const isCfa = (currency?: string) => !currency || currency === 'XOF' || currency
 /** Sankofa amount (set in FCFA) shown in the country's own currency; « … » until the daily rate is loaded. */
 export function localTariff(code: string, xofAmount: number, lang: UiLang, rates?: Rates | null) {
   const currency = countryPack(code)?.currency;
-  if (isCfa(currency)) return `${num(xofAmount, lang)} FCFA`;
-  const c = convertXof(xofAmount, currency!, rates);
+  if (!currency || isCfa(currency)) return `${num(xofAmount, lang)} FCFA`;
+  const c = convertXof(xofAmount, currency, rates);
   if (!c) return `… ${currency}`;
   return `${c.fixed ? '' : '≈ '}${num(c.amount, lang)} ${currency}`;
 }
@@ -42,8 +42,8 @@ export function roundNice(n: number): number {
 /** A FCFA threshold in the country's currency, or null while the rate is unknown. */
 export function localThreshold(code: string, xofAmount: number, lang: UiLang, rates?: Rates | null): string | null {
   const currency = countryPack(code)?.currency;
-  if (isCfa(currency)) return `${num(xofAmount, lang)} FCFA`;
-  const c = convertXof(xofAmount, currency!, rates);
+  if (!currency || isCfa(currency)) return `${num(xofAmount, lang)} FCFA`;
+  const c = convertXof(xofAmount, currency, rates);
   return c ? `${c.fixed ? '' : '≈ '}${num(roundNice(c.amount), lang)} ${currency}` : null;
 }
 

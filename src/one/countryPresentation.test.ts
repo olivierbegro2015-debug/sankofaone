@@ -6,6 +6,10 @@ import { countryLocal } from './countryLocal';
 import { NATIONAL_DOCUMENTS } from './nationalDocuments';
 
 describe('National currency and fee boundaries', () => {
+  it('preserves the FCFA fallback for an unknown country', () => {
+    expect(localTariff('ZZ', 20000, 'en')).toBe('20,000 FCFA');
+    expect(localThreshold('ZZ', 500000, 'en')).toBe('500,000 FCFA');
+  });
   it('keeps national currencies distinct from FCFA', () => {
     expect(countryPack('NG')?.currency).toBe('NGN');
     expect(countryPack('MA')?.currency).toBe('MAD');

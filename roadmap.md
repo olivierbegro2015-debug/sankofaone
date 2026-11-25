@@ -1,3 +1,8 @@
+## 25 novembre (13 h 23) — Nettoyage technique, lot 8
+- [x] Deux assertions non nulles retirées dans countryPresentation.ts, sans changer tarifs, conversions ou affichage ; test du repli existant pour un pays inconnu ajouté, 21 tests réussis, prix et monnaies CI/CM/CD/GH vérifiés sur téléphone dans l’aperçu ; build OK.
+- [x] Erreur de chargement RD Congo des anciens journaux non reproduite dans l’aperçu local : page et prix lus sans erreur ; aucune correction des libellés ni revendication de correction de cette ancienne erreur.
+- Publication non demandée.
+
 ## 25 novembre (13 h 18) — Corrections techniques, lot 7
 - [x] Deux assertions non nulles retirées dans CountrySearchSelect.tsx sans changer les choix ; 21 tests réussis, recherche par nom/indicatif, sélection au clavier, pays récents et retour CI vérifiés sur téléphone et ordinateur dans l’aperçu ; build OK.
 - Publication non demandée pour ce lot.
