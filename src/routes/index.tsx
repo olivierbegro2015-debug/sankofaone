@@ -4,6 +4,7 @@ import logo from '@/assets/sankofa-one-logo-bright.webp';
 import { getVisitorCountry } from '@/one/geo.functions';
 import { COUNTRY_CHOICE_KEY } from '@/one/countryChoice';
 import { COUNTRIES } from '@/one/countries';
+import { TRACKING_PARAM } from '@/lib/homeRedirect';
 
 const OneApp = lazy(() => import('../one/OneApp'));
 
@@ -32,7 +33,7 @@ export const Route = createFileRoute('/')({
 export function homeRedirectScript(geo: string | null): string {
   const code = geo && /^[A-Z]{2}$/.test(geo) ? geo : '';
   const allowed = COUNTRIES.map(x => x.code);
-  return `(function(){try{var l=location;if(window.top!==window||l.pathname!=='/'||l.search||l.hash)return;for(var i=0;i<localStorage.length;i++){if(/^sb-.*-auth-token$/.test(localStorage.key(i)||''))return;}var c='';try{c=localStorage.getItem(${JSON.stringify(COUNTRY_CHOICE_KEY)})||''}catch(e){}if(!/^[A-Z]{2}$/.test(c)||${JSON.stringify(allowed)}.indexOf(c)<0)c=${JSON.stringify(code)};if(!c){try{c=sessionStorage.getItem('sankofa.country')||''}catch(e){}}if(!/^[A-Z]{2}$/.test(c))c='CI';l.replace('/pays/'+c.toLowerCase());}catch(e){}})();`;
+  return `(function(){try{var l=location;if(window.top!==window||l.pathname!=='/'||l.hash)return;var q=l.search.slice(1);if(q&&q.split('&').some(function(p){return !${TRACKING_PARAM}.test(decodeURIComponent(p.split('=')[0]))}))return;for(var i=0;i<localStorage.length;i++){if(/^sb-.*-auth-token$/.test(localStorage.key(i)||''))return;}var c='';try{c=localStorage.getItem(${JSON.stringify(COUNTRY_CHOICE_KEY)})||''}catch(e){}if(!/^[A-Z]{2}$/.test(c)||${JSON.stringify(allowed)}.indexOf(c)<0)c=${JSON.stringify(code)};if(!c){try{c=sessionStorage.getItem('sankofa.country')||''}catch(e){}}if(!/^[A-Z]{2}$/.test(c))c='CI';l.replace('/pays/'+c.toLowerCase()+l.search);}catch(e){}})();`;
 }
 
 function Boot() {

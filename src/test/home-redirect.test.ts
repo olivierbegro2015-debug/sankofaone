@@ -29,3 +29,14 @@ describe('home redirect', () => {
     expect(homeRedirectTarget({ ...base, method: 'HEAD', userAgent: 'Googlebot' })).toBe('/pays/sn');
   });
 });
+
+describe('arrivée depuis Google avec repères de suivi', async () => {
+  const { homeRedirectTarget } = await import('@/lib/homeRedirect');
+  const base = { method: 'GET', cookie: null, secFetchDest: 'document', accept: 'text/html', country: 'CI' };
+  it('gclid / utm : page pays immédiate, repères conservés', () => {
+    expect(homeRedirectTarget({ ...base, url: 'https://www.sankofaone.com/?gclid=abc&utm_source=google' })).toBe('/pays/ci?gclid=abc&utm_source=google');
+  });
+  it('un autre paramètre garde le parcours normal', () => {
+    expect(homeRedirectTarget({ ...base, url: 'https://www.sankofaone.com/?invite=x' })).toBeNull();
+  });
+});
