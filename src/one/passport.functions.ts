@@ -16,7 +16,8 @@ const tokenSchema = z.object({ token: z.string().regex(/^[0-9a-f]{64}$/) });
 async function load(token: string, event: 'VIEW' | 'DOWNLOAD'): Promise<{ answer: Answer; id?: string }> {
   const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
   const db = supabaseAdmin;
-  const { data: p } = await db.from('business_passports').select('*').eq('token_hash', await sha(token)).maybeSingle();
+  const { data: p, error: pErr } = await db.from('business_passports').select('*').eq('token_hash', await sha(token)).maybeSingle();
+  if (pErr) throw new Error('Lecture impossible pour le moment. Réessaie.');
   if (!p) return { answer: { ok: false } };
   const { passportState, buildPassport, manifestOf, PASSPORT_VERSION } = await import('./businessPassport');
   const state = passportState({ expiresAt: p.expires_at, revokedAt: p.revoked_at });

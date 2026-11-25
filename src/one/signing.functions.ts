@@ -17,12 +17,16 @@ async function assertLinkUsable(signer: { status: string; expires_at?: string | 
 async function load(token: string) {
   const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
   const db = supabaseAdmin;
-  const { data: signer } = await db.from('signature_signers').select('*').eq('token_hash', await sha(token)).maybeSingle();
+  const { data: signer, error: e1 } = await db.from('signature_signers').select('*').eq('token_hash', await sha(token)).maybeSingle();
+  if (e1) throw new Error('Lecture impossible pour le moment. Réessaie.');
   if (!signer) return null;
-  const { data: req } = await db.from('signature_requests').select('*').eq('id', signer.request_id).maybeSingle();
+  const { data: req, error: e2 } = await db.from('signature_requests').select('*').eq('id', signer.request_id).maybeSingle();
+  if (e2) throw new Error('Lecture impossible pour le moment. Réessaie.');
   if (!req) return null;
-  const { data: all } = await db.from('signature_signers').select('position, name, status, signed_at').eq('request_id', req.id).order('position');
-  const { data: biz } = await db.from('businesses').select('*').eq('id', req.business_id).maybeSingle();
+  const { data: all, error: e3 } = await db.from('signature_signers').select('position, name, status, signed_at').eq('request_id', req.id).order('position');
+  const { data: biz, error: e4 } = await db.from('businesses').select('*').eq('id', req.business_id).maybeSingle();
+  // Une lecture ratée ne doit jamais faire croire à un lien invalide ni à des signatures manquantes.
+  if (e3 || e4) throw new Error('Lecture impossible pour le moment. Réessaie.');
   if (!biz) return null;
   return { db, signer, req, all: (all ?? []) as { position: number; name: string; status: 'WAITING' | 'SIGNED'; signed_at: string | null }[], biz };
 }
@@ -51,7 +55,8 @@ export const downloadSigningDocument = createServerFn({ method: 'POST' })
     const s = await load(data.token);
     if (!s || s.req.status === 'CANCELLED') throw new Error('Lien de signature invalide.');
     await assertLinkUsable(s.signer);
-    const { data: doc } = await s.db.from('documents').select('name, storage_path').eq('id', s.req.current_document_id).maybeSingle();
+    const { data: doc, error: docErr } = await s.db.from('documents').select('name, storage_path').eq('id', s.req.current_document_id).maybeSingle();
+    if (docErr) throw new Error('Lecture impossible pour le moment. Réessaie.');
     if (!doc) throw new Error('Document introuvable.');
     const dl = await s.db.storage.from('documents').download(doc.storage_path);
     if (dl.error || !dl.data) throw new Error('Document indisponible.');
@@ -72,7 +77,8 @@ export const submitSeriesSignature = createServerFn({ method: 'POST' })
     await assertLinkUsable(s.signer);
     const png = Uint8Array.from(atob(data.signaturePng), c => c.charCodeAt(0));
     if (png.length < 200 || ![137, 80, 78, 71].every((v, i) => png[i] === v)) throw new Error('Trace ta signature avant de valider.');
-    const { data: doc } = await s.db.from('documents').select('*').eq('id', s.req.current_document_id).maybeSingle();
+    const { data: doc, error: docErr } = await s.db.from('documents').select('*').eq('id', s.req.current_document_id).maybeSingle();
+    if (docErr) throw new Error('Lecture impossible pour le moment. Réessaie.');
     if (!doc) throw new Error('Document introuvable.');
     const dl = await s.db.storage.from('documents').download(doc.storage_path);
     if (dl.error || !dl.data) throw new Error('Document indisponible.');

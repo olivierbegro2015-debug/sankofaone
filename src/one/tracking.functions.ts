@@ -22,12 +22,14 @@ export const getTrackingStatus = createServerFn({ method: 'GET' })
     const id = await verifyTrackingToken(data.token);
     if (!id) return { ok: false as const };
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
-    const { data: doc } = await supabaseAdmin.from('documents').select('name, category, version, created_at, checksum, business_id').eq('id', id).maybeSingle();
+    const { data: doc, error: docErr } = await supabaseAdmin.from('documents').select('name, category, version, created_at, checksum, business_id').eq('id', id).maybeSingle();
+    if (docErr) throw new Error('Lecture impossible pour le moment. Réessaie.');
     if (!doc) return { ok: false as const };
-    const [{ data: biz }, { data: rec }] = await Promise.all([
+    const [{ data: biz, error: bizErr }, { data: rec, error: recErr }] = await Promise.all([
       supabaseAdmin.from('businesses').select('name').eq('id', doc.business_id).maybeSingle(),
       supabaseAdmin.from('records').select('status, updated_at').eq('business_id', doc.business_id).eq('kind', 'formalizations').order('updated_at', { ascending: false }).limit(1).maybeSingle(),
     ]);
+    if (bizErr || recErr) throw new Error('Lecture impossible pour le moment. Réessaie.');
     return {
       ok: true as const,
       document: doc.name, category: doc.category, version: doc.version, createdAt: doc.created_at, checksum: doc.checksum.slice(0, 16),
