@@ -135,7 +135,8 @@ export function AdminView() {
   useEffect(() => { try { const t = sessionStorage.getItem('sankofa-bo-tab'); if (t && TAB_IDS.includes(t as TabId)) setTabState(t as TabId); } catch { /* stockage indisponible */ } }, []);
   // Preuves à revérifier et pièces douteuses : badges du menu (réservé aux admins globaux, absent sinon).
   const [auto, setAuto] = useState<{ recheck: number; doubtful: number } | null>(null);
-  const loadAuto = useCallback(() => { request<AutomationData>('/v2/admin/automation').then(d => setAuto({ recheck: d.spotChecks.length, doubtful: d.doubtful?.length ?? 0 })).catch(() => setAuto(null)); }, []);
+  const [autoFailed, setAutoFailed] = useState(false);
+  const loadAuto = useCallback(() => { request<AutomationData>('/v2/admin/automation').then(d => { setAuto({ recheck: d.spotChecks.length, doubtful: d.doubtful?.length ?? 0 }); setAutoFailed(false); }).catch(() => { setAuto(null); setAutoFailed(true); }); }, []);
   useEffect(() => { loadAuto(); }, [loadAuto, tab]);
   const openDossier = (id: string) => { setFilter('ALL'); setQueueCountry(''); setTyped(dossierReference(id)); setExpanded(id); setTab('queue'); };
 
@@ -152,8 +153,8 @@ export function AdminView() {
     </div>
 
     <nav className="bo-nav" aria-label={L('Rubriques')}>
-      <SlideRow><div className="bo-groups">{GROUPS.map(g => { const Icon = g.icon; const n = g.tabs.reduce((a, t) => a + (badges[t.id] ?? 0), 0); return <button key={g.id} type="button" className={g.id === group.id ? 'on' : ''} aria-pressed={g.id === group.id} onClick={() => setTab(g.tabs[0]!.id)}><Icon size={17} /><span>{L(g.label)}</span>{n > 0 && <b className="bo-count">{n}</b>}</button>; })}</div></SlideRow>
-      <SlideRow><div className="bo-tabs" role="tablist" aria-label={L(group.label)}>{group.tabs.map(t => { const Icon = t.icon; const n = badges[t.id] ?? 0; return <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}><Icon size={16} />{L(t.label)}{n > 0 && <b className="bo-count">{n}</b>}</button>; })}</div></SlideRow>
+      <SlideRow><div className="bo-groups">{GROUPS.map(g => { const Icon = g.icon; const n = g.tabs.reduce((a, t) => a + (badges[t.id] ?? 0), 0); return <button key={g.id} type="button" className={g.id === group.id ? 'on' : ''} aria-pressed={g.id === group.id} onClick={() => { const first = g.tabs[0]; if (first) setTab(first.id); }}><Icon size={17} /><span>{L(g.label)}</span>{n > 0 ? <b className="bo-count">{n}</b> : autoFailed && g.tabs.some(t => t.id === 'auto') && <b className="bo-count" title={L('Lecture impossible.')} aria-label={L('Lecture impossible.')}>!</b>}</button>; })}</div></SlideRow>
+      <SlideRow><div className="bo-tabs" role="tablist" aria-label={L(group.label)}>{group.tabs.map(t => { const Icon = t.icon; const n = badges[t.id] ?? 0; return <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}><Icon size={16} />{L(t.label)}{n > 0 ? <b className="bo-count">{n}</b> : autoFailed && t.id === 'auto' && <b className="bo-count" title={L('Lecture impossible.')} aria-label={L('Lecture impossible.')}>!</b>}</button>; })}</div></SlideRow>
     </nav>
     {error && <div className="one-r-error" role="alert">{error}</div>}
     {notice && <div className="one-r-success" role="status"><Check size={16} />{notice}</div>}
