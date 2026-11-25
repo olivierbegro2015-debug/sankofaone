@@ -13,14 +13,18 @@ export function whatsappOtpConfigured(): boolean {
 }
 
 export async function loadChannelSettings(db: Db): Promise<ChannelSettings> {
-  const { data } = await db.from('auth_channel_settings').select('*').eq('channel', 'whatsapp').maybeSingle();
+  const { data, error } = await db.from('auth_channel_settings').select('*').eq('channel', 'whatsapp').maybeSingle();
+  // Ne jamais montrer (ni réenregistrer) les réglages par défaut à la place des vrais.
+  if (error) throw new Error('Lecture des réglages impossible. Réessaie.');
   if (!data) return CHANNEL_DEFAULTS;
   return { enabled: data.enabled, countries: data.countries ?? [], codeTtlSeconds: data.code_ttl_seconds, maxAttempts: data.max_attempts, monthlyMessageCap: data.monthly_message_cap, testMode: data.test_mode, testNumbers: data.test_numbers ?? [] };
 }
 
 export async function sentThisMonth(db: Db): Promise<number> {
   const period = new Date().toISOString().slice(0, 7) + '-01';
-  const { data } = await db.from('message_usage').select('sent').eq('period', period).eq('provider', 'whatsapp').eq('category', 'authentication');
+  const { data, error } = await db.from('message_usage').select('sent').eq('period', period).eq('provider', 'whatsapp').eq('category', 'authentication');
+  // Une lecture ratée ne doit pas compter 0 et dépasser le plafond mensuel.
+  if (error) throw new Error('Lecture du compteur impossible. Réessaie.');
   return (data ?? []).reduce((n: number, r: { sent: number }) => n + r.sent, 0);
 }
 
