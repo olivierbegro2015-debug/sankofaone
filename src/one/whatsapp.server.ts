@@ -171,8 +171,14 @@ async function linkAccount(db: Db, contact: Contact, code: string): Promise<stri
   if (consumeError) throw new Error(`whatsapp link consume failed: ${consumeError.code}`);
   if (!consumed?.length) return 'Ce code a déjà été utilisé. Demande un nouveau code.';
   const { error: unlinkError } = await db.from('whatsapp_contacts').update({ user_id: null, linked_at: null }).eq('user_id', row.user_id).neq('wa_id', contact.wa_id);
-  if (unlinkError) throw new Error(`whatsapp unlink failed: ${unlinkError.code}`);
-  await saveContact(db, contact.wa_id, { user_id: row.user_id, linked_at: new Date().toISOString(), link_attempts: 0, link_locked_until: null });
+  try {
+    if (unlinkError) throw new Error(`whatsapp unlink failed: ${unlinkError.code}`);
+    await saveContact(db, contact.wa_id, { user_id: row.user_id, linked_at: new Date().toISOString(), link_attempts: 0, link_locked_until: null });
+  } catch (e) {
+    // A link that could not be saved gives the code back, so the client's retry is not told « déjà utilisé ».
+    await db.from('whatsapp_link_codes').update({ consumed_at: null }).eq('id', row.id);
+    throw e;
+  }
   return 'Ton numéro WhatsApp est maintenant lié à ton compte Sankofa One. Écris 2 pour suivre tes dossiers.';
 }
 
