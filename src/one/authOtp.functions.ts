@@ -1,4 +1,6 @@
 import { createServerFn } from '@tanstack/react-start';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Database } from '@/integrations/supabase/types';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { CHANGE_NUMBER_WINDOW_MS, OTP_LENGTH, OTP_WINDOW_MS, countryOfPhone, isOtpCode, maskPhone, otpSendAllowed, toE164, whatsappAvailability, type OtpOperation, type Unavailable } from './authOtp';
@@ -185,12 +187,12 @@ export const verifyWhatsAppChallenge = createServerFn({ method: 'POST' })
   });
 
 // Back office: channel settings and monthly volumes. Super admin (global scope) only.
-async function requireGlobalAdmin(context: { supabase: any; userId: string; claims?: unknown }) {
+async function requireGlobalAdmin(context: { supabase: SupabaseClient<Database>; userId: string; claims?: unknown }) {
   const { data: isAdmin, error } = await context.supabase.rpc('has_role', { _user_id: context.userId, _role: 'admin' });
   if (error || isAdmin !== true) throw new Error('Accès réservé à l’administration.');
   const { data: scopes } = await context.supabase.from('admin_scopes').select('scope').eq('user_id', context.userId);
   const { adminScope } = await import('./adminScope');
-  if (!adminScope((scopes ?? []).map((s: { scope: string }) => s.scope)).global) throw new Error('Réservé à l’administration globale.');
+  if (!adminScope((scopes ?? []).map((s) => s.scope)).global) throw new Error('Réservé à l’administration globale.');
   // Same rule as the business API: no security setting can change before the second step of this session.
   const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
   const { secondStepMissing } = await import('./authOtp.server');
