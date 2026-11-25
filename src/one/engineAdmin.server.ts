@@ -44,7 +44,7 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
     for (let from = 0; from < cap; from += 1000) {
       let b = build();
       for (const o of order) b = b.order(o);
-      const page = await q(b.range(from, Math.min(from + 999, cap - 1))) as any[];
+      const page = await q(b.range(from, Math.min(from + 999, cap - 1))) as Row[];
       out.push(...page);
       if (page.length < 1000) break;
     }

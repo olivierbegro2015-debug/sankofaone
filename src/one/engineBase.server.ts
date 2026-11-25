@@ -37,7 +37,7 @@ export const now = () => new Date().toISOString();
 
 export function object(value: unknown, label = "Données"): any {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) fail(400, 'INVALID_INPUT', `${label} invalides.`);
-  return value as any;
+  return value;
 }
 export function text(value: unknown, label: string, max = 200, required = true): string {
   if (value === undefined && !required) return '';

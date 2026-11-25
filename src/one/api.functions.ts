@@ -3,6 +3,9 @@ import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 
 type Input = { method: string; path: string; body?: unknown };
 
+/** Engine replies are plain JSON data (checked at runtime by the serializer). */
+type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
+
 export const sankofaApi = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .validator((input: Input) => {
@@ -30,11 +33,11 @@ export const sankofaApi = createServerFn({ method: 'POST' })
       }
       const actor = { id: context.userId, name: profile?.name || email.split('@')[0] || 'Utilisateur', email };
       const result = await createEngine(supabaseAdmin, actor).handle(data.method, data.path, data.body);
-      return { ok: true as const, result: result as any };
+      return { ok: true as const, result: result as Json };
     } catch (error) {
       const { SecondStepUnavailable } = await import('./authOtp.server');
       if (error instanceof SecondStepUnavailable) return { ok: false as const, status: 503, code: 'SECOND_STEP_UNAVAILABLE', message: error.message };
-      if (error instanceof ApiError) return { ok: false as const, status: error.status, code: error.code, message: error.message, ...(error.details !== undefined ? { details: error.details as any } : {}) };
+      if (error instanceof ApiError) return { ok: false as const, status: error.status, code: error.code, message: error.message, ...(error.details !== undefined ? { details: error.details as Json } : {}) };
       console.error('sankofa api error', error);
       return { ok: false as const, status: 500, message: 'Une erreur interne empêche cette opération.' };
     }
