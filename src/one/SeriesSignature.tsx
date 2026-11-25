@@ -27,8 +27,9 @@ export function SeriesSignDialog({ businessId, document, onClose, onCreated }: {
   const set = (i: number, k: 'name' | 'email', v: string) => setRows(r => r.map((x, j) => j === i ? { ...x, [k]: v } : x));
   async function create() {
     const e = signersError(rows); if (e) return setErr(e);
+    if (!document) return;
     setBusy(true); setErr('');
-    try { const r = await request<{ links: Link[] }>(`/v2/businesses/${businessId}/documents/${document!.id}/sign-requests`, { method: 'POST', body: JSON.stringify({ signers: rows }) }); setLinks(r.links); onCreated(); }
+    try { const r = await request<{ links: Link[] }>(`/v2/businesses/${businessId}/documents/${document.id}/sign-requests`, { method: 'POST', body: JSON.stringify({ signers: rows }) }); setLinks(r.links); onCreated(); }
     catch (x) { setErr(x instanceof Error ? x.message : L('Création impossible.')); } finally { setBusy(false); }
   }
   return <Dialog open={Boolean(document)} onOpenChange={o => { if (!o) onClose(); }}>

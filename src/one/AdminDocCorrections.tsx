@@ -46,13 +46,15 @@ export function DocCorrections({ recordId, doc, canApply, onDone }: { recordId: 
   };
   const decide = async (item: number, decision: Decision, comment: string) => {
     setError('');
-    try { await request(`/v2/admin/formalization-documents/${recordId}/precheck/${pc!.id}/decide`, { method: 'POST', body: JSON.stringify({ item, decision, comment }) }); await load(); }
+    if (!pc) return;
+    try { await request(`/v2/admin/formalization-documents/${recordId}/precheck/${pc.id}/decide`, { method: 'POST', body: JSON.stringify({ item, decision, comment }) }); await load(); }
     catch (e) { setError((e as Error).message); }
   };
   const apply = async () => {
+    if (!pc) return;
     if (!confirm(L('Créer une nouvelle version Word et PDF avec les seules propositions acceptées ? La version actuelle reste conservée.'))) return;
     setBusy('apply'); setError(''); setNotice('');
-    try { const r = await request<{ applied: number[]; skipped: number[] }>(`/v2/admin/formalization-documents/${recordId}/precheck/${pc!.id}/apply`, { method: 'POST', body: JSON.stringify({ confirm: true }) }); setNotice(`${L('Version corrigée créée')} : ${r.applied.length} ${L('corrections appliquées')}${r.skipped.length ? ` · ${r.skipped.length} ${L('ignorées (texte introuvable)')}` : ''}. ${L('Elle doit être relue par une autre personne.')}`); await load(); onDone(); }
+    try { const r = await request<{ applied: number[]; skipped: number[] }>(`/v2/admin/formalization-documents/${recordId}/precheck/${pc.id}/apply`, { method: 'POST', body: JSON.stringify({ confirm: true }) }); setNotice(`${L('Version corrigée créée')} : ${r.applied.length} ${L('corrections appliquées')}${r.skipped.length ? ` · ${r.skipped.length} ${L('ignorées (texte introuvable)')}` : ''}. ${L('Elle doit être relue par une autre personne.')}`); await load(); onDone(); }
     catch (e) { setError((e as Error).message); } finally { setBusy(''); }
   };
   const latest = new Map((pc?.decisions ?? []).map(d => [d.item_n, d]));

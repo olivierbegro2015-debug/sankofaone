@@ -8,10 +8,13 @@ const tokenSchema = z.object({ token: z.string().regex(/^[0-9a-f]{64}$/) });
 async function load(token: string) {
   const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
   const db = supabaseAdmin;
-  const { data: share } = await db.from('document_shares').select('*').eq('token_hash', await sha(token)).maybeSingle();
+  const { data: share, error: shareErr } = await db.from('document_shares').select('*').eq('token_hash', await sha(token)).maybeSingle();
+  // A read failure is not an invalid link.
+  if (shareErr) throw new Error('Vérification impossible pour le moment. Réessaie.');
   if (!share) return null;
-  const { data: doc } = await db.from('documents').select('name, mime_type, size, checksum, storage_path, version').eq('id', share.document_id).maybeSingle();
-  const { data: biz } = await db.from('businesses').select('name').eq('id', share.business_id).maybeSingle();
+  const { data: doc, error: docErr } = await db.from('documents').select('name, mime_type, size, checksum, storage_path, version').eq('id', share.document_id).maybeSingle();
+  const { data: biz, error: bizErr } = await db.from('businesses').select('name').eq('id', share.business_id).maybeSingle();
+  if (docErr || bizErr) throw new Error('Vérification impossible pour le moment. Réessaie.');
   if (!doc) return null;
   const { shareState } = await import('./vault');
   const state = shareState({ expiresAt: share.expires_at, revokedAt: share.revoked_at, downloadCount: share.download_count, maxDownloads: share.max_downloads });
@@ -34,13 +37,15 @@ export const downloadSharedDocument = createServerFn({ method: 'POST' })
     const s = await load(data.token);
     if (!s || s.state !== 'ACTIVE') throw new Error('Ce lien de partage n’est plus valide.');
     // Incrément conditionnel : deux téléchargements simultanés ne dépassent pas la limite.
-    const { data: upd } = await s.db.from('document_shares').update({ download_count: s.share.download_count + 1, last_access_at: new Date().toISOString() }).eq('id', s.share.id).eq('download_count', s.share.download_count).is('revoked_at', null).select('id');
-    if (!upd?.length) throw new Error('Réessaie dans un instant.');
+    const { data: upd, error: updErr } = await s.db.from('document_shares').update({ download_count: s.share.download_count + 1, last_access_at: new Date().toISOString() }).eq('id', s.share.id).eq('download_count', s.share.download_count).is('revoked_at', null).select('id');
+    if (updErr || !upd?.length) throw new Error('Réessaie dans un instant.');
     const dl = await s.db.storage.from('documents').download(s.doc.storage_path);
     if (dl.error || !dl.data) throw new Error('Document indisponible.');
     const bytes = new Uint8Array(await dl.data.arrayBuffer());
     if ((await sha(bytes)) !== s.doc.checksum) throw new Error('Le contrôle d’intégrité du document a échoué.');
-    const { data: prev } = await s.db.from('audit').select('hash').eq('business_id', s.share.business_id).order('seq', { ascending: false }).limit(1).maybeSingle();
+    const { data: prev, error: prevErr } = await s.db.from('audit').select('hash').eq('business_id', s.share.business_id).order('seq', { ascending: false }).limit(1).maybeSingle();
+    // Unreadable journal: never restart the evidence chain from GENESIS.
+    if (prevErr) throw new Error('Réessaie dans un instant.');
     const event = { id: crypto.randomUUID(), businessId: s.share.business_id, actor: `${s.share.recipient} (lien de partage)`, action: 'SHARED_DOCUMENT_DOWNLOADED', targetId: s.share.document_id, createdAt: new Date().toISOString() };
     const previousHash = String(prev?.hash ?? 'GENESIS');
     await s.db.from('audit').insert({ id: event.id, business_id: event.businessId, actor: event.actor, action: event.action, target_id: event.targetId, created_at: event.createdAt, previous_hash: previousHash, hash: await sha(JSON.stringify({ ...event, previousHash })) });

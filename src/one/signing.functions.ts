@@ -88,14 +88,16 @@ export const submitSeriesSignature = createServerFn({ method: 'POST' })
     const business = { id: s.biz.id, name: s.biz.name, country: s.biz.country } as Business;
     // Lot C0 : la signature est réservée avant de produire le PDF signé (un double envoi ne crée pas de version en trop).
     const { SIGN_CLAIM_MS } = await import('./signingFlow');
-    const { data: claimed } = await s.db.from('signature_signers').update({ claimed_at: new Date().toISOString() }).eq('id', s.signer.id).eq('status', 'WAITING').or(`claimed_at.is.null,claimed_at.lt.${new Date(Date.now() - SIGN_CLAIM_MS).toISOString()}`).select('id');
+    const { data: claimed, error: claimErr } = await s.db.from('signature_signers').update({ claimed_at: new Date().toISOString() }).eq('id', s.signer.id).eq('status', 'WAITING').or(`claimed_at.is.null,claimed_at.lt.${new Date(Date.now() - SIGN_CLAIM_MS).toISOString()}`).select('id');
+    if (claimErr) throw new Error('Signature impossible pour le moment. Réessaie.');
     if (!claimed?.length) throw new Error('Ta signature est déjà en cours d’enregistrement. Patiente quelques instants puis actualise la page.');
     const release = () => s.db.from('signature_signers').update({ claimed_at: null }).eq('id', s.signer.id).eq('status', 'WAITING');
     const { signPdf } = await import('./documents.server');
     let signed: Awaited<ReturnType<typeof signPdf>>;
     try { signed = await signPdf(s.db, business, { original: bytes, originalName: doc.name, originalChecksum: doc.checksum, signaturePng: png, signerName: s.signer.name, signerEmail: s.signer.email, signerId: s.signer.id, ip: '', viaLink: true, outName: `${String(s.req.title).replace(/\.pdf$/i, '')} — signatures ${done}/${total}` }); } catch (e) { await release(); throw e; }
     // Mise à jour conditionnelle : empêche une double signature concurrente.
-    const { data: upd } = await s.db.from('signature_signers').update({ status: 'SIGNED', signed_at: signed.signedAt, signed_document_id: signed.id }).eq('id', s.signer.id).eq('status', 'WAITING').select('id');
+    const { data: upd, error: updErr } = await s.db.from('signature_signers').update({ status: 'SIGNED', signed_at: signed.signedAt, signed_document_id: signed.id }).eq('id', s.signer.id).eq('status', 'WAITING').select('id');
+    if (updErr) { await release(); throw new Error('Signature impossible pour le moment. Réessaie.'); }
     if (!upd?.length) throw new Error('Signature déjà enregistrée.');
     const remaining = nextSigner(s.all.map(x => x.position === s.signer.position ? { ...x, status: 'SIGNED' as const } : x));
     // Only a still-pending request on the expected document version moves forward: a cancellation or another
