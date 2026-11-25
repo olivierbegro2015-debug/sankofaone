@@ -26,7 +26,8 @@ async function deps() {
 }
 
 async function activeFactor(db: Awaited<ReturnType<typeof deps>>['db'], userId: string) {
-  const { data } = await db.from('auth_factors').select('id,phone_e164,phone_hash,country,verified_at').eq('user_id', userId).eq('kind', 'whatsapp').eq('status', 'active').maybeSingle();
+  const { data, error } = await db.from('auth_factors').select('id,phone_e164,phone_hash,country,verified_at').eq('user_id', userId).eq('kind', 'whatsapp').eq('status', 'active').maybeSingle();
+  if (error) throw new Error('Lecture impossible. Réessaie.');
   return data;
 }
 

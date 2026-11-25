@@ -244,7 +244,8 @@ export async function generateFormalizationDossier(
   const up = await db.storage.from('documents').upload(storagePath, content, { contentType: 'application/pdf', upsert: false });
   if (up.error) throw new Error(`storage: ${up.error.message}`);
 
-  const { data: last } = await db.from('documents').select('version').eq('business_id', business.id).eq('name', name).order('version', { ascending: false }).limit(1).maybeSingle();
+  const { data: last, error: lastErr } = await db.from('documents').select('version').eq('business_id', business.id).eq('name', name).order('version', { ascending: false }).limit(1).maybeSingle();
+  if (lastErr) throw new Error(`documents: ${lastErr.message}`);
   const { error } = await db.from('documents').insert({
     id,
     business_id: business.id,
