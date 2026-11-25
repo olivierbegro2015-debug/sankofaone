@@ -146,7 +146,9 @@ export async function jobGenerated(db: Db, jobId: string, documentIds: string[])
 export async function jobFailed(db: Db, jobId: string, error: unknown) {
   const raw = error instanceof Error ? error.message : String(error);
   const code = (error as { code?: string })?.code ?? (/timeout/i.test(raw) ? 'TIMEOUT' : /storage|upload/i.test(raw) ? 'STORAGE' : 'GENERATION_ERROR');
-  await db.from('document_generation_jobs').update({ state: 'FAILED', error_code: String(code).slice(0, 60), error_message: raw.replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '[e-mail]').slice(0, 300), finished_at: nowIso(), updated_at: nowIso() }).eq('id', jobId);
+  const { error: markErr } = await db.from('document_generation_jobs').update({ state: 'FAILED', error_code: String(code).slice(0, 60), error_message: raw.replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '[e-mail]').slice(0, 300), finished_at: nowIso(), updated_at: nowIso() }).eq('id', jobId);
+  // The job then stays « en cours » until it is considered stale and retried; the miss is never silent.
+  if (markErr) console.error('generation job failed-mark', markErr.code);
 }
 /** VERIFIED: every produced file is registered in this business vault with its SHA-256. COMPLETED: links and audit written. */
 export async function jobVerifyAndComplete(db: Db, jobId: string, businessId: string, documentIds: string[]) {
