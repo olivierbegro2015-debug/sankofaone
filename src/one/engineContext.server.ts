@@ -22,7 +22,7 @@ import type { Actor, Data, Row } from './engineBase.server';
 import { BENIN_CREATION_VERSION } from './beninCreation';
 
 export function makeEngineContext(db: SupabaseClient<any>, actor: Actor) {
-  const q = async <T>(p: PromiseLike<{ data: T; error: any }>): Promise<T> => { const { data, error } = await p; if (error) { console.error('db error', error.message); fail(500, 'INTERNAL_ERROR', 'Une erreur interne empêche cette opération.'); } return data; };
+  const q = async <T>(p: PromiseLike<{ data: T; error: { message: string } | null }>): Promise<T> => { const { data, error } = await p; if (error) { console.error('db error', error.message); fail(500, 'INTERNAL_ERROR', 'Une erreur interne empêche cette opération.'); } return data; };
   // The audit_chain_serial trigger locks the business, reads the previous hash and computes the chained hash itself,
   // so no prior read is needed; several events go in one ordered insert (each row chains onto the previous one).
   const auditMany = async (businessId: string, events: { action: string; targetId: string }[]) => {

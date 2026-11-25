@@ -12,7 +12,7 @@ export async function syncBusinessFiscal(db: Db, business: { id: string; country
   if (!deadlines.length) return 0;
   const { data: existing, error: readErr } = await db.from('records').select('data').eq('business_id', business.id).eq('kind', 'obligations');
   if (readErr) throw readErr;
-  const have = new Set((existing ?? []).map((r: any) => r.data?.source));
+  const have = new Set((existing ?? []).map((r: { data: { source?: unknown } | null }) => r.data?.source));
   const at = now.toISOString();
   let created = 0;
   for (const d of deadlines.filter(x => !have.has(x.key))) {

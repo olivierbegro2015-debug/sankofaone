@@ -253,7 +253,7 @@ export async function generateFormalizationDossier(
     mime_type: 'application/pdf',
     size: content.length,
     checksum,
-    version: Number((last as any)?.version ?? 0) + 1,
+    version: Number((last as { version?: number | null } | null)?.version ?? 0) + 1,
     storage_path: storagePath,
   });
   if (error) throw new Error(`documents: ${error.message}`);
