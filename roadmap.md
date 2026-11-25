@@ -1,3 +1,7 @@
+## 25 novembre (13 h 29) — Cahier de stabilisation, lot 9
+- [x] Deux assertions non nulles retirées de l’affichage des voies de dépôt (AuthorityRoutes.tsx), sans changer règles ni textes.
+- Publication non demandée.
+
 ## 25 novembre (13 h 23) — Nettoyage technique, lot 8
 - [x] Deux assertions non nulles retirées dans countryPresentation.ts, sans changer tarifs, conversions ou affichage ; test du repli existant pour un pays inconnu ajouté, 21 tests réussis, prix et monnaies CI/CM/CD/GH vérifiés sur téléphone dans l’aperçu ; build OK.
 - [x] Erreur de chargement RD Congo des anciens journaux non reproduite dans l’aperçu local : page et prix lus sans erreur ; aucune correction des libellés ni revendication de correction de cette ancienne erreur.
