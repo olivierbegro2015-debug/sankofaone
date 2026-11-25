@@ -116,7 +116,7 @@ function Simulator() {
   const createHref = formHref(result?.recommended);
   const [rates, setRates] = useState<Rates | null>(null);
   const cur = countryPack(pageCountry)?.currency ?? 'XOF';
-  useEffect(() => { if (!FIXED_PEGS_PER_EUR[cur]) void getRates().then(setRates).catch(() => setRates(RATES_UNAVAILABLE)); }, [cur]);
+  useEffect(() => { if (!FIXED_PEGS_PER_EUR[cur]) void getRates().then(r => setRates(r ?? RATES_UNAVAILABLE)).catch(() => setRates(RATES_UNAVAILABLE)); }, [cur]);
   /** Budget thresholds (500 000 / 2 000 000 FCFA) in the country's currency; generic wording until the rate loads. */
   const budgetLabel = (code: string) => {
     const lo = localThreshold(pageCountry, 500_000, lang, rates), hi = localThreshold(pageCountry, 2_000_000, lang, rates);

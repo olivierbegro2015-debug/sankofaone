@@ -101,7 +101,7 @@ export function Welcome({ country }: { country?: string } = {}) {
   const selectedCountry = c?.code ?? 'CI';
   const shellCountry = c?.code ?? storedCountry ?? 'CI';
   const [rates, setRates] = useState<Rates | null>(null);
-  useEffect(() => { if (c && !FIXED_PEGS_PER_EUR[c.currency]) void getRates().then(setRates).catch(() => setRates(RATES_UNAVAILABLE)); }, [c?.code]);
+  useEffect(() => { if (c && !FIXED_PEGS_PER_EUR[c.currency]) void getRates().then(r => setRates(r ?? RATES_UNAVAILABLE)).catch(() => setRates(RATES_UNAVAILABLE)); }, [c?.code]);
   const ivorian = selectedCountry === 'CI';
   const simHref = `/simulateur?country=${selectedCountry}`;
   useEffect(() => { if (view === 'home') track('landing_viewed', { country: selectedCountry }); }, [view, selectedCountry]);

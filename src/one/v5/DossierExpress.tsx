@@ -70,7 +70,7 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
   const [failedSaves, setFailedSaves] = useState(0);
   useEffect(() => { const ev = EXPRESS_STEP_EVENTS[step]; if (ev && (!record || record.status === 'DRAFT')) trackUx(ev, { country: business.country }); }, [step]); // eslint-disable-line react-hooks/exhaustive-deps
   const currency = countryPack(business.country)?.currency ?? 'XOF';
-  useEffect(() => { if (!FIXED_PEGS_PER_EUR[currency]) void getRates().then(setRates).catch(() => setRates(RATES_UNAVAILABLE)); }, [currency]);
+  useEffect(() => { if (!FIXED_PEGS_PER_EUR[currency]) void getRates().then(r => setRates(r ?? RATES_UNAVAILABLE)).catch(() => setRates(RATES_UNAVAILABLE)); }, [currency]);
 
   const ent = business.legalForm === ENTREPRENANT_FORM;
   const ci = business.country === 'CI' && !ent;

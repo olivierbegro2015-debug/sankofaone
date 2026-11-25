@@ -31,7 +31,7 @@ export function localTariff(code: string, xofAmount: number, lang: UiLang, rates
   const currency = countryPack(code)?.currency;
   if (!currency || isCfa(currency)) return `${num(xofAmount, lang)} FCFA`;
   const c = convertXof(xofAmount, currency, rates);
-  if (!c) return rates?.unavailable ? `${num(xofAmount, lang)} FCFA` : `… ${currency}`;
+  if (!c) return rates ? `${num(xofAmount, lang)} FCFA` : `… ${currency}`;
   return `${c.fixed ? '' : '≈ '}${num(c.amount, lang)} ${currency}`;
 }
 

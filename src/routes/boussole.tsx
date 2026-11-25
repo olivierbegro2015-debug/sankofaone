@@ -61,7 +61,7 @@ function BoussolePage() {
   const [copied, setCopied] = useState(false);
   useEffect(() => { setSaved(readSaved(country)); setAnswers({}); setConsent(false); }, [country]);
   const currency = countryPack(country)?.currency ?? 'XOF';
-  useEffect(() => { if (!FIXED_PEGS_PER_EUR[currency]) void getRates().then(setRates).catch(() => setRates(RATES_UNAVAILABLE)); }, [currency]);
+  useEffect(() => { if (!FIXED_PEGS_PER_EUR[currency]) void getRates().then(r => setRates(r ?? RATES_UNAVAILABLE)).catch(() => setRates(RATES_UNAVAILABLE)); }, [currency]);
 
   const qid = nextQuestion(answers);
   const result = qid ? null : boussole(answers, country);
