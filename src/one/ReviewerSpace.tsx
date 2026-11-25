@@ -25,12 +25,14 @@ function ReviewerDocs() {
   useEffect(() => { void load(); }, [load]);
   const show = (id: string) => request<Detail>(`/v2/review/documents/${id}`, { fresh: true }).then(setOpen).catch(e => setError((e as Error).message));
   const download = async (d: DocumentItem) => {
-    try { const f = await request<{ contentBase64: string; mimeType: string; name: string }>(`/v2/review/documents/${open!.item.id}/file/${d.id}`); saveBlob(new Blob([Uint8Array.from(atob(f.contentBase64), c => c.charCodeAt(0))], { type: f.mimeType }), f.name); }
+    if (!open) return;
+    try { const f = await request<{ contentBase64: string; mimeType: string; name: string }>(`/v2/review/documents/${open.item.id}/file/${d.id}`); saveBlob(new Blob([Uint8Array.from(atob(f.contentBase64), c => c.charCodeAt(0))], { type: f.mimeType }), f.name); }
     catch (e) { setError((e as Error).message); }
   };
   const decide = async (d: DocumentItem, decision: 'APPROVED_INTERNAL' | 'CHANGES_REQUESTED') => {
+    if (!open) return;
     setBusy(true); setError('');
-    try { await request(`/v2/review/documents/${open!.item.id}/review`, { method: 'POST', body: JSON.stringify({ documentId: d.id, decision, comment }) }); setComment(''); await show(open!.item.id); }
+    try { await request(`/v2/review/documents/${open.item.id}/review`, { method: 'POST', body: JSON.stringify({ documentId: d.id, decision, comment }) }); setComment(''); await show(open.item.id); }
     catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   };
   return <section className="c5-panel" aria-labelledby="rvd-title">

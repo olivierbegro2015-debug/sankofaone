@@ -88,7 +88,7 @@ export function DjeliChat({ ref, preferredLang, country, businessId, embedded }:
         const r = await speak({ data: { text: spoken.slice(0, 3000), lang, ...(businessId ? { businessId } : {}) } });
         if (!r.ok) { voiceFailure(); return; }
         audio = r.audio; spokenCache.current.set(key, audio);
-        if (spokenCache.current.size > 8) spokenCache.current.delete(spokenCache.current.keys().next().value!);
+        if (spokenCache.current.size > 8) { const oldest = spokenCache.current.keys().next().value; if (oldest !== undefined) spokenCache.current.delete(oldest); }
       }
       player.current?.pause(); player.current = new Audio(audio);
       // Answer finished: listen again for the next spoken question (browser dictation only).

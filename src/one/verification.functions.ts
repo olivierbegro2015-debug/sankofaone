@@ -79,7 +79,8 @@ export const getVerificationLink = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .validator((d: unknown) => z.object({ documentId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
-    const { data: doc } = await context.supabase.from('documents').select('id').eq('id', data.documentId).maybeSingle();
+    const { data: doc, error: docErr } = await context.supabase.from('documents').select('id').eq('id', data.documentId).maybeSingle();
+    if (docErr) throw new Error(READ_FAILED);
     if (!doc) throw new Error('Document introuvable');
     const { verificationUrl } = await import('./verification.server');
     return { url: await verificationUrl('d', doc.id) };

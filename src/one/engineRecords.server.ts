@@ -88,7 +88,8 @@ export async function recordRoutes(ctx: EngineContext, method: string, parts: st
     const name = `Projet — ${meta!.title} — ${String(values['partie_b_nom'] ?? values['partie_a_nom'] ?? '').slice(0, 60)}`.replace(/ — $/, '').slice(0, 170) + '.docx';
     const up = await db.storage.from('documents').upload(storagePath, content, { contentType: DOCX, upsert: false });
     if (up.error) fail(500, 'INTERNAL_ERROR', 'Le projet n’a pas pu être enregistré.');
-    const { data: last } = await db.from('documents').select('version').eq('business_id', bid).eq('name', name).order('version', { ascending: false }).limit(1).maybeSingle();
+    const { data: last, error: lastErr } = await db.from('documents').select('version').eq('business_id', bid).eq('name', name).order('version', { ascending: false }).limit(1).maybeSingle();
+    if (lastErr) fail(500, 'INTERNAL_ERROR', 'Le projet n’a pas pu être enregistré.');
     await q(db.from('documents').insert({ id, business_id: bid, name, category: 'Contrats', mime_type: DOCX, size: content.length, checksum: await sha(content), version: Number(last?.version ?? 0) + 1, storage_path: storagePath }));
     await audit(bid, 'CONTRACT_DRAFT_GENERATED', id);
     // Version PDF automatique, enregistrée à côté du Word modifiable.
@@ -116,7 +117,8 @@ export async function recordRoutes(ctx: EngineContext, method: string, parts: st
       const id = crypto.randomUUID(); const storagePath = `${bid}/${id}`;
       const up = await db.storage.from('documents').upload(storagePath, f.bytes, { contentType: f.mimeType, upsert: false });
       if (up.error) fail(500, 'INTERNAL_ERROR', 'Le document n’a pas pu être enregistré.');
-      const { data: last } = await db.from('documents').select('version').eq('business_id', bid).eq('name', f.name).order('version', { ascending: false }).limit(1).maybeSingle();
+      const { data: last, error: lastErr } = await db.from('documents').select('version').eq('business_id', bid).eq('name', f.name).order('version', { ascending: false }).limit(1).maybeSingle();
+      if (lastErr) fail(500, 'INTERNAL_ERROR', 'Le document n’a pas pu être enregistré.');
       await q(db.from('documents').insert({ id, business_id: bid, name: f.name, category: 'Financement', mime_type: f.mimeType, size: f.bytes.length, checksum: await sha(f.bytes), version: Number(last?.version ?? 0) + 1, storage_path: storagePath }));
       await audit(bid, 'FUNDING_DOC_GENERATED', id);
       saved.push({ documentId: id, name: f.name, mimeType: f.mimeType, contentBase64: b64encode(f.bytes) });
