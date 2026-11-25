@@ -108,7 +108,7 @@ function Listen({ trad, fr }: { trad: SimTrad; fr: string }) {
   // Voix : enregistrement validé, sinon moteur autorisé pour cette langue ; jamais une voix de synthèse générale.
   const can = SIM_TRAD_VOICE_ENABLED && (Boolean(t?.phraseId) || Boolean(trad.catalog?.caps.tts && t));
   if (!can || failed) return null;
-  const play = async (e: React.MouseEvent) => {
+  const play = async (e: React.SyntheticEvent) => {
     e.stopPropagation(); e.preventDefault();
     try {
       const url = t?.phraseId ? (await clipFor({ data: { phraseId: t.phraseId } })).url : (await speak({ data: { text: t!.text.slice(0, 3000), lang: trad.lang } })).audio;
@@ -116,7 +116,7 @@ function Listen({ trad, fr }: { trad: SimTrad; fr: string }) {
       await new Audio(url).play();
     } catch { setFailed(true); }
   };
-  return <span role="button" tabIndex={0} className="sim-trad-listen" aria-label={`${L('Écouter')} : ${t?.text ?? ''}`} onClick={e => void play(e)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') void play(e as unknown as React.MouseEvent); }}><Play size={13} aria-hidden /></span>;
+  return <span role="button" tabIndex={0} className="sim-trad-listen" aria-label={`${L('Écouter')} : ${t?.text ?? ''}`} onClick={e => void play(e)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') void play(e); }}><Play size={13} aria-hidden /></span>;
 }
 
 /** « Je réponds à voix haute » : dictation (browser or authorized engine), then the matching answer is highlighted to be touched. */

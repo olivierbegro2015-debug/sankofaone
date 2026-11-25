@@ -1070,3 +1070,4 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] CI associations : remplacé la loi 60-315 par l’ordonnance 2024 sur les OSC (demande d’Olivier, 25 nov.)
 - [x] Nettoyage lot 1 : raccourcis de type retirés du contrôle des règles (regulatoryRules.ts)
 - [x] Fondation CI : ordonnance 2024-368 citée ; nettoyage lot 2 (partage et signature typés, contrôles d'absence ajoutés)
+- [x] Nettoyage lot 3 : lecture vocale et import Common Voice typés ; références juridiques des autres structures relues

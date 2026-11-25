@@ -19,9 +19,9 @@ export interface CommonVoiceRow { client_id: string; path: string; sentence_id: 
 export function parseCommonVoiceTsv(text: string): CommonVoiceRow[] {
   const lines = text.replace(/\r/g, '').split('\n').filter(l => l.length);
   const head = (lines.shift() ?? '').split('\t');
-  const need = ['client_id', 'path', 'sentence_id', 'sentence', 'up_votes', 'down_votes', 'age', 'locale'];
+  const need = ['client_id', 'path', 'sentence_id', 'sentence', 'up_votes', 'down_votes', 'age', 'locale'] as const satisfies readonly (keyof CommonVoiceRow)[];
   if (!need.every(c => head.includes(c))) throw new Error('Ce fichier n’est pas un fichier TSV Common Voice (colonnes manquantes).');
-  return lines.map(l => { const cells = l.split('\t'); return Object.fromEntries(need.map(c => [c, cells[head.indexOf(c)] ?? ''])) as unknown as CommonVoiceRow; });
+  return lines.map(l => { const cells = l.split('\t'); return Object.fromEntries(need.map(c => [c, cells[head.indexOf(c)] ?? ''])) as Record<(typeof need)[number], string>; });
 }
 
 export type Exclusion = 'LOCALE' | 'AGE' | 'VOTES' | 'FORMAT';
