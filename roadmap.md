@@ -1054,7 +1054,7 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Comparer les 3 cahiers à l'app et présenter un plan par lots conformes
 - [x] Enregistrer les prix validés du dépôt en région (P1/P2/P3 + 7 000), vente fermée
 - [x] Lot 1 promesse corrigée ; lot 2 financement chiffré
-- [ ] Lots 3 à 6 (choix de l'autorité, registre, dépôt en région, étapes après RCCM), chacun après accord
+- [x] Lots 3 à 6 (choix de l’autorité, registre, dépôt en région, étapes après RCCM) : déjà en place, tests vérifiés le 25 nov. ; vente du dépôt en région toujours fermée
 
 ## 24 novembre (18 h 45) — Finalisation des points faisables
 - [x] « Tes espaces » : libellé et traductions EN/PT/ES/AR vérifiés
@@ -1067,3 +1067,4 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Clôture d'entreprise : seules les majorités fixées par la loi (OHADA ou nationale) pourront s'appliquer ; aucune majorité choisie par Sankofa, lot toujours en attente d'un juriste
 - [x] Gabon : guide officiel ANPI-Gabon (nov. 2026) lu ; frais et pièces officiels affichés et traduits ; capital SARL libre ; statuts privés à faire certifier par le Service juridique de l'ANPI
 - [ ] Gabon : modèles de statuts — attendent la relecture d'un juriste Legalis Africa (gabonTemplatesAllowed = false)
+- [x] CI associations : remplacé la loi 60-315 par l’ordonnance 2024 sur les OSC (demande d’Olivier, 25 nov.)

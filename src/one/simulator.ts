@@ -1,5 +1,5 @@
 // Browser-safe deterministic pre-diagnostic (CDC-SNK-SIM-001). Non-binding; rules await legal approval.
-export const RULESET_VERSION = 'CI-OHADA-2026-5Q-1';
+export const RULESET_VERSION = 'CI-OHADA-2026-5Q-2';
 export const SANKOFA_FORMALIZATION_FEE = 20_000;
 /** TVA appliquée aux honoraires et options Sankofa (taux fixé par le propriétaire). */
 export const SANKOFA_VAT_RATE = 0;
@@ -36,8 +36,8 @@ export const LEGAL_FORMS = [
 export const OTHER_STRUCTURES = [
   { code: 'SCOOPS', name: 'Société coopérative simplifiée (SCOOPS)', who: 'Au moins 5 membres : agriculture, artisanat, commerce', law: 'Acte uniforme OHADA relatif aux sociétés coopératives (2010)' },
   { code: 'COOP-CA', name: 'Coopérative avec conseil d’administration (COOP-CA)', who: 'Au moins 15 membres, organisation plus structurée', law: 'Acte uniforme OHADA relatif aux sociétés coopératives (2010)' },
-  { code: 'ASSOCIATION', name: 'Association', who: 'Projet sans but lucratif : culture, sport, quartier', law: 'Loi ivoirienne n° 60-315 du 21 septembre 1960 relative aux associations' },
-  { code: 'ONG', name: 'ONG', who: 'Association à but humanitaire ou de développement', law: 'Loi n° 60-315 et agrément du ministère de l’Intérieur' },
+  { code: 'ASSOCIATION', name: 'Association', who: 'Projet sans but lucratif : culture, sport, quartier', law: 'Ordonnance n° 2024-368 du 12 juin 2024 relative à l’organisation de la société civile' },
+  { code: 'ONG', name: 'ONG', who: 'Association à but humanitaire ou de développement', law: 'Ordonnance n° 2024-368 du 12 juin 2024 (organisations de la société civile) et formalités auprès du ministère de l’Intérieur' },
   { code: 'FONDATION', name: 'Fondation', who: 'Affecter un patrimoine à une œuvre d’intérêt général', law: 'Régime national des fondations (reconnaissance par l’État)' },
   { code: 'SCI', name: 'Société civile immobilière (SCI)', who: 'Détenir et gérer à plusieurs un bien immobilier', law: 'Droit civil national (hors AUSCGIE) — à confirmer selon le pays' },
   { code: 'GIE', name: 'Groupement d’intérêt économique (GIE)', who: 'Mettre en commun des moyens entre entreprises sans fusionner', law: 'AUSCGIE révisé, art. 869 à 885' },
