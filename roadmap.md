@@ -1,4 +1,5 @@
 ## 25 novembre — Prochain problème concret : abonnement et changement d’entreprise
+- [x] Essai à l’écran : changement pendant le chargement, réponse/erreur tardive, panne puis Réessayer ; ordinateur et petit écran, session réelle et seconde entreprise simulée uniquement dans le navigateur. Aucun défaut supplémentaire constaté, aucune écriture métier transmise.
 - [x] Empêcher les anciennes réponses de lecture de remplacer l’abonnement de l’entreprise sélectionnée ; réponses tardives et panne reproduites puis corrigées, tests ciblés réussis.
 - [x] Relire les autres surfaces des abonnements (offres, droits, paiements, rappels, suivi administratif) ; compte rendu dans docs/subscription-context-review.md.
 - Aucun paiement ni changement des données en ligne ; publication non demandée.

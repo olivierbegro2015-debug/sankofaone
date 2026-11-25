@@ -20,6 +20,10 @@ L’abonnement affiché, ses dates, son historique et ses boutons doivent appart
 ## Vérification et limites
 - Les deux tests de réponses tardives échouaient avant correction et passent après correction.
 - Un troisième test vérifie que l’ancien abonnement disparaît et que les boutons de souscription restent désactivés pendant le chargement de la nouvelle entreprise.
-- Tests des abonnements, rappels et conversions exécutés localement. Aucune connexion multi-entreprises réelle vérifiée à l’écran pour ce lot.
+- Tests des abonnements, rappels et conversions exécutés localement.
+- Essai à l’écran du 25 novembre : session du propriétaire vérifiée ; son compte contient une seule entreprise. Une seconde entreprise et deux abonnements distincts ont donc été simulés uniquement dans les réponses reçues par le navigateur, sans les enregistrer en base.
+- Trois scénarios réussis sur l’aperçu local (1280×1800 et 635×529) : changer de A vers B pendant le chargement, recevoir une réponse A après la lecture de B, recevoir une panne A après la lecture de B, puis panne B suivie d’un clic sur « Réessayer ». Les boutons restent désactivés pendant la lecture ; la formule PME, les dates et l’historique affichés restent ceux de B après la réponse tardive de A.
+- Aucun nouveau défaut constaté dans ces scénarios ; aucun code de l’application modifié pour cet essai. Aucune erreur JavaScript observée et aucune écriture métier transmise par le dispositif d’essai. Les premiers essais dont le format de réponse simulée était incorrect ont été écartés.
+- Limite : deux entreprises réelles avec leurs abonnements réels n’ont pas été testées ; les réponses d’abonnement et d’espace entreprise étaient simulées, la session était réelle.
 - Lecture des fichiers de migration uniquement : aucune inspection ni exécution des fonctions installées en ligne.
 - Aucun paiement, rappel, événement, permission, réglage ou donnée existante modifié. Rien publié.
