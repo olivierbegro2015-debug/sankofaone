@@ -317,7 +317,9 @@ export async function businessRoutes(ctx: EngineContext, method: string, parts: 
     if (!b2 && method === 'GET') return (await q(db.from('expert_appointments').select('*').eq('business_id', bid).order('created_at', { ascending: false }).limit(50)) as Row[]).map(toAppt);
     if (!b2 && method === 'POST') {
       owner(business);
-      const { data: staffBook } = await db.rpc('has_role', { _user_id: actor.id, _role: 'admin' });
+      const { data: staffBook, error: staffBookErr } = await db.rpc('has_role', { _user_id: actor.id, _role: 'admin' });
+      // Unreadable role: stop instead of treating an admin as a client (or the reverse).
+      if (staffBookErr) throw new Error(`role check ${staffBookErr.code}`);
       if (!staffBook) { // équipe Legalis Africa : accès sans abonnement
         const { canBookExpert } = await import('./payments');
         const { status: sub } = await (await import('./subscription.server')).loadSubscription(db, bid);

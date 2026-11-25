@@ -420,5 +420,6 @@ export async function deskOnlyAccount(db: Row, userId: string): Promise<boolean>
   if (r.error) throw new Error('Une erreur interne empêche cette opération.');
   if (!r.data) return false;
   const admin = await db.rpc('has_role', { _user_id: userId, _role: 'admin' });
+  if (admin.error) throw new Error('Une erreur interne empêche cette opération.');
   return !admin.data;
 }

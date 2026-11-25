@@ -79,7 +79,7 @@ export function makeEngineContext(db: SupabaseClient<any>, actor: Actor) {
     if (r.error) { console.error('desk role', r.error.message); fail(500, 'INTERNAL_ERROR', 'Une erreur interne empêche cette opération.'); }
     return (r.data as 'HEAD' | 'AGENT' | null) ?? null;
   })();
-  const actorIsAdmin = async () => { const r = await db.rpc('has_role', { _user_id: actor.id, _role: 'admin' }); return Boolean(r.data); };
+  const actorIsAdmin = async () => { const r = await db.rpc('has_role', { _user_id: actor.id, _role: 'admin' }); if (r.error) throw new Error(`role check ${r.error.code}`); return Boolean(r.data); };
   const deskCtx = () => ({ db, actor, q, fail, audit, notifyOwners, funnelEvent, sha });
   /** Desk dossiers (V6.1): no payment is required before the review; the entrepreneur's share is checked before the deposit. */
   const deskPaymentGate = async (_businessId: string) => {};
@@ -91,11 +91,13 @@ export function makeEngineContext(db: SupabaseClient<any>, actor: Actor) {
   };
 
   async function session(): Promise<Session> {
-    const [{ data: isAdmin }, partner, businesses] = await Promise.all([
+    const [{ data: isAdmin, error: roleErr }, partner, businesses] = await Promise.all([
       db.rpc('has_role', { _user_id: actor.id, _role: 'admin' }),
       q(db.from('partner_applications').select('status').eq('user_id', actor.id).maybeSingle()) as Promise<Row | null>,
       businessesFor(),
     ]);
+    // Unreadable role: no session shown as a plain client to an admin.
+    if (roleErr) throw new Error(`role check ${roleErr.code}`);
     // Un agent de l'État sans candidature partenaire ouvre l'espace partenaire, qui affiche alors le guichet.
     const agent = partner ? null : await q(db.from('state_agents').select('id').eq('user_id', actor.id).eq('active', true).maybeSingle()) as Row | null;
     const desk = await deskRoleOf();

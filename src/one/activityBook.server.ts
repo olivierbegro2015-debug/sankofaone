@@ -13,7 +13,9 @@ const toEntry = (r: Row): CashEntry => ({ id: r.id, operationDate: r.operation_d
 
 export async function assertBookAccess(ctx: EngineContext, business: Business) {
   if (!bookOffered(business.country)) fail(409, 'NOT_OFFERED', 'Ce livre suit l’Acte uniforme OHADA : il n’est pas proposé dans ce pays.');
-  const { data: staff } = await ctx.db.rpc('has_role', { _user_id: ctx.actor.id, _role: 'admin' });
+  const { data: staff, error: staffErr } = await ctx.db.rpc('has_role', { _user_id: ctx.actor.id, _role: 'admin' });
+  // Unreadable role: stop instead of treating an admin as a client (or the reverse).
+  if (staffErr) throw new Error(`role check ${staffErr.code}`);
   if (staff) return;
   const { status } = await (await import('./subscription.server')).loadSubscription(ctx.db, business.id);
   if (status.state === 'PAUSED') fail(402, 'SUBSCRIPTION_PAUSED', 'Ton abonnement est en pause. Reprends-le pour utiliser le livre.');

@@ -26,7 +26,9 @@ export const toVersion = (r: Row): RuleVersion & Record<string, unknown> => ({
 
 /** Second relecteur actif (ou null). */
 export async function reviewerOf(db: Db, userId: string): Promise<{ id: string; countries: string[]; rights: ReviewerRight[] } | null> {
-  const { data } = await db.from('reviewer_designations').select('id, countries, rights').eq('user_id', userId).is('revoked_at', null).maybeSingle();
+  const { data, error } = await db.from('reviewer_designations').select('id, countries, rights').eq('user_id', userId).is('revoked_at', null).maybeSingle();
+  // A read failure is not « not a reviewer ».
+  if (error) throw new Error(`reviewer check ${error.code}`);
   if (!data) return null;
   return { id: data.id, countries: (data.countries ?? []).filter((c: string) => /^[A-Z]{2}$/.test(c)), rights: (data.rights ?? []).filter((r: string) => (REVIEWER_RIGHTS as readonly string[]).includes(r)) as ReviewerRight[] };
 }
@@ -196,7 +198,9 @@ export async function designateReviewer(db: Db, actor: { id: string; name: strin
   const profile = await confirmedProfileByEmail(db as never, email) as Row | null;
   if (!profile) bad(404, 'NO_ACCOUNT', 'Aucun compte Sankofa One avec cette adresse : la personne doit d’abord s’inscrire.');
   if (profile.id === actor.id) bad(409, 'SELF', 'Le second relecteur doit être une autre personne que toi.');
-  const { data: isAdmin } = await db.rpc('has_role', { _user_id: profile.id, _role: 'admin' });
+  const { data: isAdmin, error: isAdminErr } = await db.rpc('has_role', { _user_id: profile.id, _role: 'admin' });
+  // Unreadable role: stop instead of treating an admin as a client (or the reverse).
+  if (isAdminErr) throw new Error(`role check ${isAdminErr.code}`);
   if (isAdmin) bad(409, 'ALREADY_ADMIN', 'Cette personne est déjà administrateur.');
   try {
     const row = await run<Row>(db.from('reviewer_designations').insert({ user_id: profile.id, name: String(profile.name ?? '').slice(0, 160), email: String(profile.email ?? email).slice(0, 254), countries, rights, note: clean(raw.note, 500), designated_by: actor.id }).select('id').single());

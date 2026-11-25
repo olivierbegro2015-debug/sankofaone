@@ -23,7 +23,9 @@ import type { EngineContext } from './engineContext.server';
 
 export async function adminRoutes(ctx: EngineContext, method: string, parts: string[], body: unknown): Promise<unknown> {
   const { db, actor, q, auditMany, audit, findRecord, checkDossier, toTaxProfile, deskSignatureGate, notifyOwners, funnelEvent, dossierInputHash, runTrackedGeneration, scanProof } = ctx;
-  const { data: isAdmin } = await db.rpc('has_role', { _user_id: actor.id, _role: 'admin' });
+  const { data: isAdmin, error: isAdminErr } = await db.rpc('has_role', { _user_id: actor.id, _role: 'admin' });
+  // Unreadable role: stop instead of treating an admin as a client (or the reverse).
+  if (isAdminErr) throw new Error(`role check ${isAdminErr.code}`);
   if (!isAdmin) fail(403, 'FORBIDDEN', 'Accès réservé à l’équipe Legalis Africa.');
   // Rôle vérifié avant toute lecture de table (aucune donnée lue pour un non-administrateur).
   const scopeRows = await q(db.from('admin_scopes').select('scope').eq('user_id', actor.id)) as Row[];

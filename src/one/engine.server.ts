@@ -175,7 +175,9 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
     if (parts[0] === 'test' && parts[1] === 'signup' && method === 'POST') {
       // Account-creation test mode (Legalis Africa team only): same identity checks as a real sign-up and a preview of
       // the profile the trigger would store. No account, no e-mail, no profile, no audit row; the password is never sent.
-      const { data: isAdmin } = await db.rpc('has_role', { _user_id: actor.id, _role: 'admin' });
+      const { data: isAdmin, error: isAdminErr } = await db.rpc('has_role', { _user_id: actor.id, _role: 'admin' });
+      // Unreadable role: stop instead of treating an admin as a client (or the reverse).
+      if (isAdminErr) throw new Error(`role check ${isAdminErr.code}`);
       if (!isAdmin) fail(403, 'FORBIDDEN', 'Le mode test est réservé à l’équipe Legalis Africa.');
       const { signupTestSchema, signupProfilePreview } = await import('./signup');
       const parsed = signupTestSchema.safeParse(object(body));

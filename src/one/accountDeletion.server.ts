@@ -12,7 +12,9 @@ const STEPS: [string, string][] = [
 
 /** Runs (or resumes) the deletion of one account. Returns null on success, else the failed step. */
 export async function runAccountDeletion(db: Db, userId: string, email: string | null): Promise<string | null> {
-  const { data: row } = await db.from('account_deletions').select('attempts, auth_deleted_at').eq('user_id', userId).maybeSingle();
+  const { data: row, error: rowErr } = await db.from('account_deletions').select('attempts, auth_deleted_at').eq('user_id', userId).maybeSingle();
+  // Unreadable request: do not reset the attempt counter; the daily job retries.
+  if (rowErr) return 'request';
   const { error: reqErr } = await db.from('account_deletions').upsert({ user_id: userId, email: email || null, attempts: Number(row?.attempts ?? 0) + 1, last_error: null }, { onConflict: 'user_id' });
   if (reqErr) return 'request';
   const failed = async (step: string) => { await db.from('account_deletions').update({ last_error: step.slice(0, 200) }).eq('user_id', userId); return step; };

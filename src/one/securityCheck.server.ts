@@ -42,7 +42,8 @@ export async function runSecurityCheck(db: Db) {
     if (insErr) throw new Error(`security report insert failed: ${insErr.code}`);
     out = { ok: true, level, findings: findings.length, reportId: rep.id };
     if (level === 'ALERT') {
-      const { data: admins } = await db.from('user_roles').select('user_id').eq('role', 'admin');
+      const { data: admins, error: admErr } = await db.from('user_roles').select('user_id').eq('role', 'admin');
+      if (admErr) throw new Error(`security alert admins ${admErr.code}`);
       const ids = ((admins ?? []) as { user_id: string }[]).map(a => a.user_id);
       const day = new Date().toISOString().slice(0, 10);
       await notifyUsers(db, ids, { title: 'Alerte de sécurité', body: `Le contrôle automatique du ${day} signale ${findings.filter(f => f.level === 'ALERT').length} point(s) à corriger. Ouvre le back-office, onglet « Automatique ».`, dedupeKey: `security:${day}` });

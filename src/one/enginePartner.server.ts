@@ -311,7 +311,9 @@ export async function partnerRoutes(ctx: EngineContext, method: string, parts: s
   if (parts[1] === 'apply-test' && method === 'POST') {
     // Test mode (Legalis Africa team only): runs every check of a real application and builds the agreement
     // in memory, marked « MODE TEST », without saving an application, a file, a notification or an audit row.
-    const { data: isAdmin } = await db.rpc('has_role', { _user_id: actor.id, _role: 'admin' });
+    const { data: isAdmin, error: isAdminErr } = await db.rpc('has_role', { _user_id: actor.id, _role: 'admin' });
+    // Unreadable role: stop instead of treating an admin as a client (or the reverse).
+    if (isAdminErr) throw new Error(`role check ${isAdminErr.code}`);
     if (!isAdmin) fail(403, 'FORBIDDEN', 'Le mode test est réservé à l’équipe Legalis Africa.');
     const fields = applicationFields(body);
     const PC = await import('./partnerContract.server');

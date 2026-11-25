@@ -147,7 +147,8 @@ export async function inboundEvent(db: Db, raw: string, headers: Headers): Promi
     const title = STATUS_LABEL[to];
     try {
       await notifyUsers(db, await ownersOf(db, t.business_id), { businessId: t.business_id, title, body: e.message ? e.message.slice(0, 500) : to === 'REGISTRY_REPORTED' ? 'Le greffe annonce l’inscription ; Legalis Africa la vérifie avant de la confirmer.' : 'Le détail est disponible dans ton registre.', dedupeKey: `etribcom:${delivery}` });
-      const { data: admins } = await db.from('user_roles').select('user_id').eq('role', 'admin').limit(20);
+      const { data: admins, error: admErr } = await db.from('user_roles').select('user_id').eq('role', 'admin').limit(20);
+      if (admErr) throw new Error(`etribcom admins ${admErr.code}`);
       await notifyUsers(db, (admins ?? []).map((a: Row) => String(a.user_id)), { businessId: t.business_id, title: `e-TribCom · ${title}`, body: `Transmission ${t.reference}.`, dedupeKey: `etribcom-staff:${delivery}` });
     } catch (err) { console.error('etribcom notify', (err as Error).message); }
   }

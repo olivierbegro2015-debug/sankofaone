@@ -17,7 +17,9 @@ const view = (r: Row) => ({
 export async function financialStatementRoutes(ctx: EngineContext, business: Business, method: string, parts: string[], body: unknown): Promise<unknown> {
   const { db, actor, q, audit, owner } = ctx;
   const bid = business.id;
-  const { data: staff } = await db.rpc('has_role', { _user_id: actor.id, _role: 'admin' });
+  const { data: staff, error: staffErr } = await db.rpc('has_role', { _user_id: actor.id, _role: 'admin' });
+  // Unreadable role: stop instead of treating an admin as a client (or the reverse).
+  if (staffErr) throw new Error(`role check ${staffErr.code}`);
   const { switchOn } = await import('./switches.server');
   const open = Boolean(staff) || await switchOn(db, 'financial_statements');
   if (method === 'GET' && !parts[3]) {
