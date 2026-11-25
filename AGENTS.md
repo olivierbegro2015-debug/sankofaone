@@ -56,4 +56,3 @@
 - Large above-the-fold images ship a lighter twin (AVIF hero in a <picture> with a react-dom preload, 700w logo via srcSet); the original stays as fallback. Why: faster first screen with the same look.
 - Built HTML loads app code after first paint (src/lib/deferAppScripts.ts via src/server.ts). Why: faster styles on slow networks.
 
-- Simulator orientation (profile × CI/OHADA/non-OHADA → existing module) comes from the pure src/one/orientation.ts; "unsure" never means unregistered. Why: deterministic 360° routing without AI.
