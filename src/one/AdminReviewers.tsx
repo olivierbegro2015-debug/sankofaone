@@ -48,7 +48,7 @@ export function AdminReviewers() {
         <small className="c5-td-sub">{L('Jamais accessible au second relecteur')} : {REVIEWER_NEVER.map(x => L(x)).join(' · ')}.</small>
         <div className="c5-actions"><button className="c5-btn small" disabled={busy || !rights.length}>{L('Désigner')}</button></div>
       </form>}
-      {(items ?? []).filter(r => r.revokedAt).slice(0, 5).map(r => <small key={r.id} className="c5-td-sub">{r.name || r.email} · {L('retiré le')} {new Date(r.revokedAt!).toLocaleDateString(appLocale())}</small>)}
+      {(items ?? []).filter(r => r.revokedAt).slice(0, 5).map(r => <small key={r.id} className="c5-td-sub">{r.name || r.email} · {L('retiré le')} {new Date(r.revokedAt ?? '').toLocaleDateString(appLocale())}</small>)}
     </section>
     <RulesPanel base="/v2/admin/rules" countries={['CI', 'OHADA', ...active.flatMap(r => r.countries).filter(c => c !== 'CI')]} />
   </>;

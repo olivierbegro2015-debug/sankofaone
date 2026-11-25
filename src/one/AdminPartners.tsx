@@ -59,7 +59,7 @@ export function AdminPartners() {
       <div className="pv-list">{items.map(i => { const c = i.contract; const signed = c?.status === 'SIGNED' || c?.status === 'COUNTERSIGNED'; return <article key={i.id} className="pv-item">
         <div><strong>{i.organization}</strong> · {PROFESSION_LABELS[i.profession]} · {countryName(i.country)}<br /><small>{i.name} · {i.email} · {i.phone} · n° {i.registrationNumber}</small>{i.message && <p>{i.message}</p>}
           {c && <p className="pv-contract"><FileSignature size={14} aria-hidden /> Convention : <b>{CONTRACT_STATUS_LABEL[c.status]}</b>{c.signedAt ? ` · signée le ${day(c.signedAt)}${c.signerName ? ` par ${c.signerName}` : ''}` : ''}{c.countersignedAt ? ` · contresignée le ${day(c.countersignedAt)}` : ''}
-            {c.fileId && <button type="button" className="dv-link" onClick={() => void file(c.fileId!)}><Download size={13} aria-hidden /> Télécharger</button>}</p>}</div>
+            {c.fileId && <button type="button" className="dv-link" onClick={() => { if (c.fileId) void file(c.fileId); }}><Download size={13} aria-hidden /> Télécharger</button>}</p>}</div>
         <div className="pv-actions"><span className={`pv-status pv-${i.status.toLowerCase()}`}>{STATUS[i.status]}</span>
           {i.status !== 'APPROVED' && <><label><input type="checkbox" checked={checked[i.id] === true} onChange={e => setChecked({ ...checked, [i.id]: e.target.checked })} /> Inscription ou agrément vérifié</label>
             <Button size="sm" disabled={!signed || busy === i.id} title={signed ? undefined : 'Le partenaire doit d’abord signer sa convention.'} onClick={() => act(i.id, `/v2/admin/partners/${i.id}`, { decision: 'APPROVED', verified: checked[i.id] === true })}>Activer et contresigner</Button></>}

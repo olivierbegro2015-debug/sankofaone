@@ -17,12 +17,15 @@ const STATUS_FR: Record<string, string> = { DRAFT: 'brouillon', IN_REVIEW: 'en r
 
 /** get_dossier_summary + list_missing_documents : lecture avec le client RLS de l'utilisateur (null = pas membre). */
 export async function dossierTool(userDb: Db, businessId: string) {
-  const { data: biz } = await userDb.from('businesses').select('id, name, country, legal_form').eq('id', businessId).maybeSingle();
+  const { data: biz, error: bizErr } = await userDb.from('businesses').select('id, name, country, legal_form').eq('id', businessId).maybeSingle();
+  if (bizErr) throw new Error('Lecture du dossier impossible. Réessaie.');
   if (!biz) return null;
-  const [{ data: recs }, { data: docs }] = await Promise.all([
+  const [{ data: recs, error: recsErr }, { data: docs, error: docsErr }] = await Promise.all([
     userDb.from('records').select('id, kind, title, status, updated_at, data').eq('business_id', businessId).eq('kind', 'formalizations').order('updated_at', { ascending: false }).limit(3),
     userDb.from('documents').select('id, category').eq('business_id', businessId).limit(500),
   ]);
+  // Une lecture ratée ne doit jamais faire croire que des pièces manquent.
+  if (recsErr || docsErr) throw new Error('Lecture du dossier impossible. Réessaie.');
   const { dossierChecks } = await import('./compliance');
   const business = { id: biz.id, name: biz.name, country: biz.country, legalForm: biz.legal_form } as Row;
   const documents = ((docs ?? []) as Row[]).map(d => ({ id: d.id, category: d.category })) as Row[];

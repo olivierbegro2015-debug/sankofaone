@@ -38,8 +38,7 @@ export function LedgerView({ business, entries, documents, onRefresh }: Props) {
     event.preventDefault(); setError(''); setNotice('');
     if (!label.trim()) return setError('Donne un libellé à cette écriture.');
     if (!documentId || !documents.some((document) => document.id === documentId)) return setError('Choisis un justificatif appartenant à cette entreprise.');
-    for (let index = 0; index < normalized.length; index++) {
-      const line = normalized[index]!;
+    for (const [index, line] of normalized.entries()) {
       if (!/^\d{3,8}$/.test(line.account)) return setError(`Ligne ${index + 1} : indique un numéro de compte de 3 à 8 chiffres, à vérifier selon ton plan comptable.`);
       if (!line.label) return setError(`Ligne ${index + 1} : renseigne un libellé.`);
       if (![line.debit, line.credit].every((value) => Number.isSafeInteger(value) && value >= 0 && value <= 1e12) || (line.debit > 0) === (line.credit > 0)) return setError(`Ligne ${index + 1} : saisis un montant entier positif soit au débit, soit au crédit.`);

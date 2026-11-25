@@ -75,7 +75,8 @@ export const whatsappLinkStatus = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<{ linked: boolean; number: string; linkedAt: string | null; operational: boolean }> => {
     const { whatsappConfigured } = await import('./whatsapp.server');
-    const { data } = await context.supabase.from('whatsapp_contacts').select('wa_id,linked_at').eq('user_id', context.userId).maybeSingle();
+    const { data, error } = await context.supabase.from('whatsapp_contacts').select('wa_id,linked_at').eq('user_id', context.userId).maybeSingle();
+    if (error) throw new Error('Lecture impossible. Réessaie.');
     return { linked: Boolean(data), number: data ? maskWa(data.wa_id) : '', linkedAt: data?.linked_at ?? null, operational: whatsappConfigured() };
   });
 

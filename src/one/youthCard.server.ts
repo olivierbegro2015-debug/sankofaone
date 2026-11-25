@@ -12,7 +12,9 @@ const today = () => new Date().toISOString().slice(0, 10);
 const cardHash = (n: string) => sha256Hex(`sankofa-youth-card:${normalizeCardNumber(n)}`);
 
 async function discountsOn(ctx: EngineContext) {
-  const { data } = await ctx.db.from('feature_switches').select('enabled').eq('key', 'youth_card_discounts').maybeSingle();
+  const { data, error } = await ctx.db.from('feature_switches').select('enabled').eq('key', 'youth_card_discounts').maybeSingle();
+  // Ne pas faire payer plein tarif en silence si la lecture échoue.
+  if (error) throw new Error('Lecture impossible. Réessaie.');
   return Boolean(data?.enabled);
 }
 
