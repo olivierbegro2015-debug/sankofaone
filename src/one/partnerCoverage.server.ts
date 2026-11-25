@@ -15,7 +15,7 @@ export async function countersignedPartners(db: Db, partnerIds: string[]): Promi
 export async function partnerCoversFormalization(db: Db, userId: string, businessId: string): Promise<boolean> {
   const { data, error } = await db.from('partner_batch_items').select('user_id, business_id, status, partner_batches!inner(billing, partner_user_id)').eq('user_id', userId).eq('business_id', businessId).eq('status', 'LINKED').eq('partner_batches.billing', 'PARTNER').limit(5);
   if (error) throw new Error(`partner_batch_items: ${error.message}`);
-  const items: CoverageItem[] = ((data ?? []) as any[]).map(r => ({ userId: r.user_id, businessId: r.business_id, status: r.status, billing: r.partner_batches?.billing, partnerUserId: String(r.partner_batches?.partner_user_id ?? '') }));
+  const items: CoverageItem[] = ((data ?? []) as { user_id: string; business_id: string; status: string; partner_batches?: { billing?: string; partner_user_id?: string } | null }[]).map(r => ({ userId: r.user_id, businessId: r.business_id, status: r.status, billing: r.partner_batches?.billing as string, partnerUserId: String(r.partner_batches?.partner_user_id ?? '') }));
   if (!items.length) return false;
   return coveringItem(items, userId, businessId, await countersignedPartners(db, [...new Set(items.map(i => i.partnerUserId))])) !== null;
 }

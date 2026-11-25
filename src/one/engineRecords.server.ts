@@ -107,7 +107,7 @@ export async function recordRoutes(ctx: EngineContext, method: string, parts: st
     const { FUNDING_FIELDS, FUNDING_LANGS, fundingPackError } = await import('./fundingPack');
     const raw = o.values && typeof o.values === 'object' && !Array.isArray(o.values) ? o.values as Record<string, unknown> : {};
     const values = Object.fromEntries(FUNDING_FIELDS.map(f => [f.key, typeof raw[f.key] === 'string' || typeof raw[f.key] === 'number' ? String(raw[f.key]).slice(0, 2000) : ''])) as Record<string, string>;
-    const docs = Array.isArray(o.docs) ? [...new Set(o.docs.filter((d: unknown) => typeof d === 'string'))] as any[] : [];
+    const docs = Array.isArray(o.docs) ? [...new Set(o.docs.filter((d: unknown) => typeof d === 'string'))] as import('./fundingPack').FundingDoc[] : [];
     const err = fundingPackError(values, docs); if (err) fail(400, 'VALIDATION_ERROR', err);
     const lang = FUNDING_LANGS.some(([l]) => l === o.lang) ? o.lang as 'fr' : 'fr';
     const { buildFundingPack } = await import('./fundingPack.server');
