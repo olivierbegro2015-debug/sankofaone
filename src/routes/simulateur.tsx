@@ -31,13 +31,14 @@ import { NationalRequirements } from '@/one/NationalRequirements';
 import { nationalQuote } from '@/one/countryGuide';
 import { autoActsCountry } from '@/one/nationalLaw';
 import { isStructure, structureView, type StructureCode } from '@/one/legalStructures';
+import { orient } from '@/one/orientation';
 import { INTENTS, PARTIAL_OPTIONS, SINCE_OPTIONS, type Intent } from '@/one/intake';
 import { readIntake, track, trackUx, updateIntake } from '@/one/funnelTrack';
 import { useVisitorPrefs } from '@/one/visitorPrefs';
 import { SimTradPicker, TradLine, useSimTrad } from '@/one/SimTradLang';
 
 const INTENT_PARAM: Record<string, Intent> = { exerce: 'ALREADY_OPERATING', creer: 'NEW_ACTIVITY', enregistree: 'ALREADY_REGISTERED' };
-type Stage = 'intent' | 'since' | 'partial' | 'registered' | 'questions';
+type Stage = 'unsure' | 'intent' | 'since' | 'partial' | 'registered' | 'questions';
 
 export const Route = createFileRoute('/simulateur')({
   head: () => ({
@@ -117,7 +118,11 @@ function Simulator() {
     {stage === 'intent' ? <>
       <C5Head eyebrow={L('Test rapide · sans compte')} title={L('Aujourd’hui, tu veux…')} sub={L('Choisis ta situation. Pas besoin de papiers ni de payer.')} />
       <section className="c5-panel"><div className="c5-opts c5-intents">{INTENTS.map(i => <button type="button" key={i.id} className={`c5-opt ${intent === i.id ? 'active' : ''}`} onClick={() => chooseIntent(i.id)}><span>{L(i.title)}<small>{L(i.text)}</small></span></button>)}</div>
-        <div className="c5-actions"><a className="c5-btn secondary small" href={`/boussole?country=${pageCountry}`}><Compass size={15} aria-hidden />{L('Pas sûr ? Trouve ta prochaine étape')}</a></div></section>
+        <div className="c5-actions"><button type="button" className="c5-btn secondary small" onClick={() => setStage('unsure')}><Compass size={15} aria-hidden />{L('Je ne sais pas')}</button></div></section>
+    </> : stage === 'unsure' ? <>
+      <C5Head eyebrow={L('Ta situation')} title={L('Vérifions d’abord ta situation')} sub={L('Pas besoin de papiers ni de payer.')} />
+      <section className="c5-panel"><ul>{orient('UNSURE', pageCountry).reasons.map(r => <li key={r}>{L(r)}</li>)}</ul>
+        <div className="c5-actions"><a className="c5-btn" href={orient('UNSURE', pageCountry).href}><Compass size={16} aria-hidden />{L('Trouve ta prochaine étape')}</a><button type="button" className="c5-btn secondary" onClick={() => setStage('intent')}><ArrowLeft size={15} />{w.prev}</button></div></section>
     </> : stage === 'since' || stage === 'partial' ? <>
       <C5Head eyebrow={`${L('J’ai une activité')} · ${stage === 'since' ? 1 : 2}/2 · ${L('facultatif')}`} title={L(stage === 'since' ? 'Depuis quand as-tu ton activité ?' : 'As-tu déjà un document officiel ?')} sub={L('Ta réponse nous aide à préparer ton dossier.')} />
       <section className="c5-panel" aria-live="polite">
