@@ -32,7 +32,7 @@ const T: Record<string, Row> = {
   'partenaire': r('partner', 'parceiro', 'socio', 'شريكاً'),
   'de Sankofa One': r('of Sankofa One', 'da Sankofa One', 'de Sankofa One', 'لـ Sankofa One'),
   'Informations': r('Information', 'Informações', 'Información', 'معلومات'),
-  'Ordonnance n° 2024-368': r('Ordinance No. 2024-368', 'Decreto-lei n.º 2024-368', 'Ordenanza n.º 2024-368', 'الأمر رقم 2024-368'),
+  'Ordonnance n° 2024-368': r('Ordinance No. 2024-368', 'Ordonnance n.º 2024-368 (ato do Governo com força de lei)', 'Ordenanza n.º 2024-368', 'الأمر رقم 2024-368'),
   'Suivi du dossier': r('File tracking', 'Acompanhamento do processo', 'Seguimiento del expediente', 'تتبع الملف'),
   'Étape en cours': r('Current step', 'Etapa em curso', 'Etapa en curso', 'المرحلة الحالية'),
   'Prochaine étape': r('Next step', 'Próxima etapa', 'Próxima etapa', 'المرحلة التالية'),
