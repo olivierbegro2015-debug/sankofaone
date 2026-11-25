@@ -84,6 +84,14 @@ function Simulator() {
     if (code && countryPack(code)) { setPageCountry(code); return; }
     try { const stored = sessionStorage.getItem('sankofa.country'); if (stored && countryPack(stored)) setPageCountry(stored); } catch { /* ignore */ }
   }, []);
+  // Brouillon du test (sans donnée personnelle) gardé dans l’onglet : un rechargement reprend où on en était.
+  const [draftReady, setDraftReady] = useState(false);
+  useEffect(() => {
+    try { const d = JSON.parse(sessionStorage.getItem('sankofa.sim.draft') ?? 'null') as { stage?: Stage; answers?: Answers } | null;
+      if (d && !new URLSearchParams(window.location.search).get('intention')) { if (d.answers) setAnswers(d.answers); if (d.stage) setStage(d.stage); } } catch { /* ignore */ }
+    setDraftReady(true);
+  }, []);
+  useEffect(() => { if (draftReady) try { sessionStorage.setItem('sankofa.sim.draft', JSON.stringify({ stage, answers })); } catch { /* ignore */ } }, [draftReady, stage, answers]);
   const selectedCountry = answers.country ?? pageCountry;
   useCountryTranslation(selectedCountry, lang);
   const national = NATIONAL_WORDS[lang];
