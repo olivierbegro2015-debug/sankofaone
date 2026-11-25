@@ -43,7 +43,9 @@ export async function alertStaffForAudit(db: Db, businessId: string, actorId: st
     if (!relevant.length) return;
     const staff = await loadStaff(db);
     if (staff.some(s => s.userId === actorId)) return; // the team does not alert itself
-    const { data: biz } = await db.from('businesses').select('name, country, is_test').eq('id', businessId).maybeSingle();
+    const { data: biz, error: bizErr } = await db.from('businesses').select('name, country, is_test').eq('id', businessId).maybeSingle();
+    // Unreadable company: no nameless alert (nor one for a test company); the audit sweep picks it up.
+    if (bizErr) throw new Error(`staff alert business ${bizErr.code}`);
     await notifyStaff(db, staff, auditItems(relevant.map(a => ({ ...a, businesses: biz }))));
   } catch (e) { console.error('staff alert', (e as Error).message); }
 }

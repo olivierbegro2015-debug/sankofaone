@@ -143,6 +143,7 @@ export async function applyAlertStatus(db: Db, messageId: string, status: string
 
 /** A status callback can arrive before the message id is saved: the logged webhook statuses are replayed once the id exists. */
 async function reconcileEarlyStatuses(db: Db, messageId: string) {
-  const { data } = await db.from('whatsapp_events').select('external_id').eq('kind', 'status').like('external_id', `${messageId.replace(/[%_]/g, '')}:%`).limit(10);
+  const { data, error } = await db.from('whatsapp_events').select('external_id').eq('kind', 'status').like('external_id', `${messageId.replace(/[%_]/g, '')}:%`).limit(10);
+  if (error) { console.error('wa early statuses', error.code); return; } // next status callback updates the message
   for (const e of (data ?? []) as Row[]) { const s = String(e.external_id).split(':').pop() ?? ''; try { await applyAlertStatus(db, messageId, s); } catch { /* next callback will retry */ } }
 }

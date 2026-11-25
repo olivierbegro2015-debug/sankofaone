@@ -54,7 +54,9 @@ export async function runFollowups(db: SupabaseClient, now = Date.now()) {
       if (insErr) throw new Error(insErr.message);
       const mine = (inserted ?? []) as Row[];
       if (!mine.length) continue; // another run recorded these milestones
-      const { data: b } = await db.from('businesses').select('id, intake_correlation_id, onboarding_channel, country, initial_intent, is_test').eq('id', id).maybeSingle();
+      const { data: b, error: bErr } = await db.from('businesses').select('id, intake_correlation_id, onboarding_channel, country, initial_intent, is_test').eq('id', id).maybeSingle();
+      // Unreadable company: count no retention event with guessed channel/country/test flag.
+      if (bErr) { sent++; errors++; console.error('followup business', bErr.code); continue; }
       const events = mine.filter(r => r.active && (r.milestone === 'D30' || r.milestone === 'D90')).map(r => ({ correlation_id: (b as Row)?.intake_correlation_id ?? id, event: r.milestone === 'D30' ? 'retention_30d' : 'retention_90d', channel: (b as Row)?.onboarding_channel ?? 'web', country: (b as Row)?.country ?? null, intent: (b as Row)?.initial_intent ?? null, is_test: Boolean((b as Row)?.is_test) }));
       sent++;
       if (events.length) {
