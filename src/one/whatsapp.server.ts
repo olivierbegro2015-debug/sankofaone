@@ -388,6 +388,8 @@ export async function collectWhatsappFacts(db: Db): Promise<import('./whatsappRe
       templates = tpls.ok ? { ok: true, list: (Array.isArray(tpls.json['data']) ? tpls.json['data'] as Record<string, unknown>[] : []).map(t => ({ name: str(t['name']), status: str(t['status']), language: str(t['language']) })) } : tpls;
     }
   }
+  // Une lecture ratée ne doit pas faire croire qu'aucun message n'est arrivé.
+  if (deliveries.error || replies.error) throw new Error('Lecture du journal WhatsApp impossible. Réessaie.');
   const lastDelivery = (deliveries.data?.[0] as { received_at?: string } | undefined)?.received_at ?? null;
   return {
     mode, secrets, phone, subscribedApps, templates, webhookChallenge,

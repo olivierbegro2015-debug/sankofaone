@@ -29,7 +29,7 @@ function Template({ item, onDone, endpoint }: { item: Item; onDone: () => Promis
     catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   };
   return <details className="cc-card" onToggle={e => setOpen((e.target as HTMLDetailsElement).open)}>
-    <summary className="c5-row"><span><b>{L(item.label)}</b><small className={item.validated ? 'c5-review-ok' : 'c5-td-sub'}>{item.validated ? `${L('Validé par')} ${item.last?.reviewerName} · ${new Date(item.last!.createdAt).toLocaleDateString(appLocale())}` : item.last ? `${L('Correction demandée')} : ${item.last.comment}` : L('À valider')} · {L('empreinte')} {item.fingerprint.slice(0, 12)}</small></span></summary>
+    <summary className="c5-row"><span><b>{L(item.label)}</b><small className={item.validated ? 'c5-review-ok' : 'c5-td-sub'}>{item.validated ? `${L('Validé par')} ${item.last?.reviewerName} · ${new Date(item.last?.createdAt ?? '').toLocaleDateString(appLocale())}` : item.last ? `${L('Correction demandée')} : ${item.last.comment}` : L('À valider')} · {L('empreinte')} {item.fingerprint.slice(0, 12)}</small></span></summary>
     {variants.map(v => <div key={v.label} className="cc-sub">
       <p><b>{L(v.label)}</b></p>
       {v.acts.map(a => <div key={a.key}>

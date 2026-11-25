@@ -41,7 +41,8 @@ export const whatsappAdminDiagnostics = createServerFn({ method: 'POST' })
     const { processPendingDeliveries } = await import('./whatsappInbox.server');
     const recovered = await processPendingDeliveries(db, { limit: 20, budgetMs: 4000 }); // admin visit also drains unfinished deliveries
     const [facts, pending] = await Promise.all([collectWhatsappFacts(db), db.from('whatsapp_webhook_events').select('delivery_id', { count: 'exact', head: true }).is('processed_at', null)]);
-    const { data: own } = await db.from('whatsapp_contacts').select('wa_id,last_inbound_at,opted_out_at').eq('user_id', context.userId).maybeSingle();
+    const { data: own, error: ownErr } = await db.from('whatsapp_contacts').select('wa_id,last_inbound_at,opted_out_at').eq('user_id', context.userId).maybeSingle();
+    if (pending.error || ownErr) throw new Error('Lecture impossible. Réessaie.');
     return {
       checkedAt: new Date().toISOString(),
       connected: waConnected(facts),

@@ -77,7 +77,7 @@ export function AdminIntegrations() {
           <td>{i.countries === 'ALL' ? L('Tous') : i.countries.length > 3 ? `${i.countries.length} ${L('pays')}` : i.countries.map(countryName).join(', ')}</td>
           <td>{L(i.purpose)}<br /><small>{L(i.data)}</small></td>
           <td><small>{L(i.prerequisite)}</small></td>
-          <td><span className={`c5-badge ${TONE[states[i.id] ?? 'PLANNED']}`}>{L(INTEGRATION_STATE_LABEL[states[i.id] ?? 'PLANNED'])}</span>{OUTBOUND[i.id] && <><br /><small>{OUTBOUND[i.id]!.ops.map(o => L(o.label)).join(' · ')}</small></>}{OUTBOUND[i.id] && states[i.id] === 'ACTIVE' && <><br /><Button size="sm" variant="outline" type="button" onClick={() => void test(i.id)}>{L('Tester la connexion')}</Button></>}</td>
+          <td><span className={`c5-badge ${TONE[states[i.id] ?? 'PLANNED']}`}>{L(INTEGRATION_STATE_LABEL[states[i.id] ?? 'PLANNED'])}</span>{OUTBOUND[i.id] && <><br /><small>{(OUTBOUND[i.id]?.ops ?? []).map(o => L(o.label)).join(' · ')}</small></>}{OUTBOUND[i.id] && states[i.id] === 'ACTIVE' && <><br /><Button size="sm" variant="outline" type="button" onClick={() => void test(i.id)}>{L('Tester la connexion')}</Button></>}</td>
         </tr>)}</tbody>
       </table></div>
     </section>

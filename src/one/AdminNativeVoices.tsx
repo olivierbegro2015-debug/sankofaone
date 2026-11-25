@@ -220,7 +220,7 @@ function PhraseCard({ p, speakers, canPublish, onChanged }: { p: Phrase; speaker
 function printConsentForm(lang: string, version: string) {
   const w = window.open('', '_blank', 'width=820,height=1000');
   if (!w) return;
-  const esc = (v: string) => v.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+  const esc = (v: string) => v.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] ?? c));
   const rows = CONSENT_FORM_AUTHORISATIONS.map(([, label]) => `<tr><td>${esc(label)}</td><td class="b">☐ Oui</td><td class="b">☐ Non</td></tr>`).join('');
   w.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Consentement voix · ${esc(nativeLangName(lang))}</title><style>
     body{font:14px/1.5 system-ui,sans-serif;margin:2rem;color:#111}h1{font-size:1.25rem;margin:0 0 .25rem}small{color:#555}
