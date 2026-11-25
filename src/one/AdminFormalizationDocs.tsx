@@ -11,7 +11,7 @@ import { CepiciOfficialList } from './CepiciOfficialList';
 import { resolveRoute, type Circuit, type Contribution } from './cepiciLibrary';
 import { ENTREPRENANT_ORIGIN } from './entrepreneurStatus';
 import { dossierChecks } from './compliance';
-import { DOC_PAGE_SIZE, DOSSIER_STATUSES, JOB_HEALTH_LABELS, JOB_LABELS, SLOW_JOB_MS, type JobHealth, REGENERABLE_STATUSES, SOURCE_LABELS, fieldLabel, groupDossierDocuments, pairFormats, approvalStatus, type DocumentReview, type DossierLink, type GenerationJob, type LinkedDocument } from './dossierDocuments';
+import { DOC_PAGE_SIZE, DOSSIER_STATUSES, JOB_HEALTH_LABELS, JOB_LABELS, SLOW_JOB_MS, type JobHealth, REGENERABLE_STATUSES, SOURCE_LABELS, fieldLabel, groupDossierDocuments, pairFormats, approvalStatus, type DocumentReview, type DossierLink, type GenerationJob, type LinkedDocument, jobNeedsRelaunch } from './dossierDocuments';
 import { downloadAdminFile, zipAdminFiles } from './adminFiles';
 import { DocCorrections } from './AdminDocCorrections';
 
@@ -185,7 +185,8 @@ function DossierDetail({ id, onChanged }: { id: string; onChanged: () => void })
       {checks.length ? <ul className="one-journey-checks">{checks.map(c => <li key={c.key}><span>{c.ok ? '✓' : '○'}</span>{c.label}</li>)}</ul> : <p className="one-journey-note">{L('Contrôle du certificat déclaré auprès de l’autorité.')}</p>}
       <h2 className="c5-panel-title">{L('Historique de production')}</h2>
       {jobs.length ? <ul className="one-journey-checks">{jobs.map(j => <li key={j.id}><span>{j.state === 'COMPLETED' ? '✓' : j.state === 'FAILED' ? '!' : '○'}</span>{day(j.createdAt)} · {j.trigger === 'SUBMISSION' ? L('envoi du dossier') : j.trigger === 'PREPARATION' ? L('rempli dès la CNI') : L('nouvelle version')} · {L(JOB_LABELS[j.state])} · {j.documentIds.length} {L('fichiers')}{j.attempts > 1 ? ` · ${j.attempts} ${L('tentatives')}` : ''}{j.errorCode ? ` · ${j.errorCode}` : ''}</li>)}</ul> : <p className="c5-td-sub">{L('Aucune production suivie pour l’instant (fichiers antérieurs retrouvés par leurs liens).')}</p>}
-      {jobs[0]?.state === 'FAILED' && canRegen && <button type="button" className="c5-btn small" disabled={regen} onClick={() => void regenerate()}><RefreshCw size={14} />{L('Relancer la production')}</button>}
+      {jobNeedsRelaunch(jobs[0]) && canRegen && jobs[0]?.state === 'PROCESSING' && <p role="status" className="c5-td-sub">{L('Production restée en cours : elle s’est sans doute interrompue. Tu peux la relancer sans créer de doublon.')}</p>}
+      {jobNeedsRelaunch(jobs[0]) && canRegen && <button type="button" className="c5-btn small" disabled={regen} onClick={() => void regenerate()}><RefreshCw size={14} />{L('Relancer la production')}</button>}
       {routeId && <div className="one-library-pack"><h4>{L('Modèles officiels CEPICI')} · {routeId}</h4><CepiciOfficialList routeId={routeId} /></div>}
     </div>
   </div>;

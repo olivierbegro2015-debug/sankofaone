@@ -284,3 +284,32 @@ describe('pending payment reconciliation', () => {
     expect(await reconcilePendingPayments(database(true) as never)).toBeNull();
   });
 });
+
+import { jobNeedsRelaunch as needsRelaunch, JOB_STALE_MS as STALE } from '@/one/dossierDocuments';
+describe('jobNeedsRelaunch', () => {
+  const now = Date.parse('2026-11-25T12:00:00Z');
+  const at = (ms: number) => new Date(now - ms).toISOString();
+  it('offers relaunch for a production left « en cours » past the stale delay', () => {
+    expect(needsRelaunch({ state: 'PROCESSING', createdAt: at(STALE + 1000), updatedAt: at(STALE + 1000) }, now)).toBe(true);
+  });
+  it('does not offer it while the production may still be running', () => {
+    expect(needsRelaunch({ state: 'PROCESSING', createdAt: at(1000), updatedAt: at(1000) }, now)).toBe(false);
+  });
+  it('offers it after a recorded failure, never after a completed production', () => {
+    expect(needsRelaunch({ state: 'FAILED', createdAt: at(0), updatedAt: at(0) }, now)).toBe(true);
+    expect(needsRelaunch({ state: 'COMPLETED', createdAt: at(STALE * 10), updatedAt: at(STALE * 10) }, now)).toBe(false);
+  });
+});
+
+import { jobHealth as health } from '@/one/dossierDocuments';
+describe('stuck production follow-up', () => {
+  const now = Date.parse('2026-11-25T12:00:00Z');
+  const old = new Date(now - 10 * 60_000).toISOString();
+  const stuck = { id: 'a', recordId: 'r', state: 'PROCESSING' as const, startedAt: old, finishedAt: null, updatedAt: old, createdAt: old };
+  it('stays « bloquée » until a newer production of the dossier completes', () => {
+    expect(health(stuck, [stuck], now)).toBe('STUCK');
+    const later = new Date(now - 60_000).toISOString();
+    const done = { ...stuck, id: 'b', state: 'COMPLETED' as const, createdAt: later, updatedAt: later, startedAt: later, finishedAt: later };
+    expect(health(stuck, [stuck, done], now)).toBe('RESOLVED');
+  });
+});

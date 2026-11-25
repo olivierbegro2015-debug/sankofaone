@@ -117,7 +117,7 @@ export async function listUnlinkedDocuments(db: Db, scope: AdminScope, pageNumbe
   return { page: pageNumber, pageSize: DOC_PAGE_SIZE, total: page.count, items: page.data.map(d => ({ ...toDoc(d), businessName: d.businesses?.name ?? '', country: d.businesses?.country ?? '', candidates: dossiers.filter(r => r.business_id === d.business_id).map(r => ({ id: r.id, title: r.title, status: r.status })) })) };
 }
 
-const toJob = (j: Row): GenerationJob => ({ id: j.id, trigger: j.trigger, state: j.state, attempts: j.attempts, documentIds: j.document_ids ?? [], errorCode: j.error_code ?? null, createdAt: j.created_at, finishedAt: j.finished_at ?? null, requestedBy: j.requested_by ?? null });
+const toJob = (j: Row): GenerationJob => ({ id: j.id, trigger: j.trigger, state: j.state, attempts: j.attempts, documentIds: j.document_ids ?? [], errorCode: j.error_code ?? null, createdAt: j.created_at, finishedAt: j.finished_at ?? null, requestedBy: j.requested_by ?? null, updatedAt: j.updated_at ?? j.created_at });
 const nowIso = () => new Date().toISOString();
 
 /**

@@ -115,7 +115,7 @@ export type JobState = 'PENDING' | 'PROCESSING' | 'GENERATED' | 'VERIFIED' | 'CO
 export const JOB_LABELS: Record<JobState, string> = { PENDING: 'En attente', PROCESSING: 'Production en cours', GENERATED: 'Fichiers produits', VERIFIED: 'Fichiers contrôlés', COMPLETED: 'Terminé', FAILED: 'Échec — à relancer' };
 /** SUBMISSION: dossier sent; REGENERATION: staff new version; PREPARATION: filled on the draft once details + ID card are in. */
 export type GenerationTrigger = 'SUBMISSION' | 'REGENERATION' | 'PREPARATION';
-export interface GenerationJob { id: string; trigger: GenerationTrigger; state: JobState; attempts: number; documentIds: string[]; errorCode: string | null; createdAt: string; finishedAt: string | null; requestedBy: string | null }
+export interface GenerationJob { id: string; trigger: GenerationTrigger; state: JobState; attempts: number; documentIds: string[]; errorCode: string | null; createdAt: string; finishedAt: string | null; requestedBy: string | null; updatedAt?: string }
 /** A PROCESSING job older than this is considered interrupted and may be retried. */
 export const JOB_STALE_MS = 3 * 60_000;
 /** Manual retry of a failed job: not more often than this (simple backoff). */
@@ -214,7 +214,16 @@ export function jobDurationMs(j: Pick<MonitoredJob, 'startedAt' | 'finishedAt'>)
 export function jobHealth(j: MonitoredJob, all: MonitoredJob[], now = Date.now()): JobHealth {
   if (j.state === 'FAILED') return all.some(o => o.recordId === j.recordId && o.state === 'COMPLETED' && o.createdAt > j.createdAt) ? 'RESOLVED' : 'FAILED';
   if (j.state === 'COMPLETED') { const d = jobDurationMs(j); return d !== null && d > SLOW_JOB_MS ? 'SLOW' : 'OK'; }
-  return now - Date.parse(j.updatedAt) > JOB_STALE_MS ? 'STUCK' : 'RUNNING';
+  if (now - Date.parse(j.updatedAt) <= JOB_STALE_MS) return 'RUNNING';
+  // A stuck production is resolved once a newer production of the same dossier completed (relaunch done).
+  return all.some(o => o.recordId === j.recordId && o.state === 'COMPLETED' && o.createdAt > j.createdAt) ? 'RESOLVED' : 'STUCK';
+}
+/** Latest job of a dossier left « en cours » past JOB_STALE_MS (e.g. its failure could not be recorded): the team may relaunch it. */
+export function jobNeedsRelaunch(j: Pick<GenerationJob, 'state' | 'createdAt' | 'updatedAt'> | undefined, now = Date.now()): boolean {
+  if (!j) return false;
+  if (j.state === 'FAILED') return true;
+  if (j.state !== 'PROCESSING') return false;
+  return now - Date.parse(j.updatedAt ?? j.createdAt) > JOB_STALE_MS;
 }
 export const needsAttention = (h: JobHealth) => h === 'FAILED' || h === 'STUCK' || h === 'SLOW';
 
