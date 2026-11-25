@@ -56,7 +56,9 @@ export async function sendActivityEmail(db: Db, input: { userId: string; busines
 
 /** « Dossier reçu » to every owner of the company, once per submission (record + revision). */
 export async function sendDossierReceived(db: Db, business: { id: string; name: string; country: string }, record: { id: string; title: string; revision: number | string }) {
-  const { data: owners } = await db.from('memberships').select('user_id').eq('business_id', business.id).eq('role', 'OWNER');
+  const { data: owners, error } = await db.from('memberships').select('user_id').eq('business_id', business.id).eq('role', 'OWNER');
+  // The dossier is already recorded: report the missed e-mail instead of failing the submission.
+  if (error) { console.error('dossier received owners', error.code); return; }
   for (const o of (owners ?? []) as Row[]) {
     await sendActivityEmail(db, { userId: String(o.user_id), businessId: business.id, country: business.country, kind: 'dossier_received', key: `${receivedKey(record.id, record.revision)}:${o.user_id}`, vars: { company: business.name, dossier: record.title } });
   }

@@ -64,7 +64,8 @@ async function collect(db: Db, scope: WatchScope): Promise<number> {
   }
   let found = 0;
   if (fresh.length) {
-    const { data: known } = await db.from('legal_watch_items').select('url_hash').in('url_hash', fresh.map(f => f.url_hash));
+    const { data: known, error: knownErr } = await db.from('legal_watch_items').select('url_hash').in('url_hash', fresh.map(f => f.url_hash));
+    if (knownErr) throw new Error(`watch known ${knownErr.code}`);
     const seen = new Set(((known ?? []) as Row[]).map(k => k.url_hash));
     const todo = fresh.filter(f => !seen.has(f.url_hash));
     if (todo.length) {
@@ -127,7 +128,9 @@ async function dispatch(db: Db, item: Row): Promise<number> {
   let sent = 0;
   for (let i = 0; i < targets.length; i += 200) {
     const ids = targets.slice(i, i + 200).map(b => b.id);
-    const { data: mem } = await db.from('memberships').select('user_id, business_id').in('business_id', ids).eq('role', 'OWNER');
+    const { data: mem, error: memErr } = await db.from('memberships').select('user_id, business_id').in('business_id', ids).eq('role', 'OWNER');
+    // Unreadable owners: keep the item TO_SEND for the next run instead of marking it sent to nobody.
+    if (memErr) throw new Error(`watch owners ${memErr.code}`);
     const byBiz = new Map<string, string[]>();
     for (const m of (mem ?? []) as Row[]) byBiz.set(m.business_id, [...(byBiz.get(m.business_id) ?? []), String(m.user_id)]);
     for (const [bid, users] of byBiz) {
@@ -149,7 +152,9 @@ export async function runLegalWatch(db: Db, opts: { resume?: boolean } = {}): Pr
   const started = Date.now(); const nowIso = () => new Date().toISOString();
   const out: WatchRun = { ok: true, collected: 0, scopes: [], classified: {}, dispatched: 0, recipients: 0 };
   await db.from('legal_watch_state').upsert({ id: 'main' }, { onConflict: 'id', ignoreDuplicates: true });
-  const { data: state } = await db.from('legal_watch_state').select('*').eq('id', 'main').single();
+  const { data: state, error: stateErr } = await db.from('legal_watch_state').select('*').eq('id', 'main').single();
+  // An unreadable pause must not be taken as « not paused ».
+  if (stateErr) return { ...out, ok: false, skipped: 'STATE_UNREADABLE' };
   if (state?.paused_reason && !opts.resume) return { ...out, ok: false, skipped: 'PAUSED', paused: state.paused_reason };
   // Single flight: take the lease only if it is free or expired.
   const { data: lease } = await db.from('legal_watch_state').update({ lease_until: new Date(started + LIMITS.leaseMs).toISOString(), paused_reason: null, paused_at: null, updated_at: nowIso() })
@@ -158,13 +163,16 @@ export async function runLegalWatch(db: Db, opts: { resume?: boolean } = {}): Pr
   const left = () => LIMITS.budgetMs - (Date.now() - started);
   try {
     // 1. Send what the AI already accepted (oldest first), then 2. classify, then 3. collect new scopes.
-    const { data: toSend } = await db.from('legal_watch_items').select('*').eq('status', 'TO_SEND').order('created_at').limit(LIMITS.dispatch);
+    const { data: toSend, error: toSendErr } = await db.from('legal_watch_items').select('*').eq('status', 'TO_SEND').order('created_at').limit(LIMITS.dispatch);
+    if (toSendErr) throw new Error(`watch to send ${toSendErr.code}`);
     for (const it of (toSend ?? []) as Row[]) { if (left() < 5000) break; out.recipients += await dispatch(db, it); out.dispatched++; }
     // Items stuck in PROCESSING by an interrupted run go back to the queue.
     await db.from('legal_watch_items').update({ status: 'COLLECTED' }).eq('status', 'PROCESSING').lt('updated_at', new Date(Date.now() - 10 * 60_000).toISOString());
-    const { data: queue } = await db.from('legal_watch_items').select('*').eq('status', 'COLLECTED').lt('attempts', LIMITS.attempts).order('created_at').limit(LIMITS.classify);
+    const { data: queue, error: queueErr } = await db.from('legal_watch_items').select('*').eq('status', 'COLLECTED').lt('attempts', LIMITS.attempts).order('created_at').limit(LIMITS.classify);
     for (const it of (queue ?? []) as Row[]) { if (left() < 32_000) break; const s = await classify(db, it); out.classified[s] = (out.classified[s] ?? 0) + 1; }
-    const { data: seen } = await db.from('legal_watch_countries').select('country, last_collected_at');
+    if (queueErr) throw new Error(`watch queue ${queueErr.code}`);
+    const { data: seen, error: seenErr } = await db.from('legal_watch_countries').select('country, last_collected_at');
+    if (seenErr) throw new Error(`watch countries ${seenErr.code}`);
     const last: Record<string, string> = Object.fromEntries(((seen ?? []) as Row[]).map(r => [r.country, r.last_collected_at ?? '']));
     for (let i = 0; i < LIMITS.scopes && left() > 12_000; i++) {
       const scope = nextScope(last); last[scope] = nowIso(); out.scopes.push(scope);
