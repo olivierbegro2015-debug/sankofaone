@@ -42,8 +42,10 @@ export const passkeyStatus = createServerFn({ method: 'POST' })
   .handler(async ({ context }) => {
     const d = await (await import('./passkey.server')).passkeyDeps();
     const rp = rpOf(d);
-    const { data } = await d.db.from('passkey_credentials').select('id,rp_id,credential_id,label,device_type,backed_up,created_at,last_used_at')
+    const { data, error } = await d.db.from('passkey_credentials').select('id,rp_id,credential_id,label,device_type,backed_up,created_at,last_used_at')
       .eq('user_id', context.userId).eq('status', 'active').order('created_at', { ascending: true });
+    // Unreadable list: show an error, never « no passkey ».
+    if (error) throw new Error(`passkey status ${error.code}`);
     return {
       passkeys: (data ?? []).map(p => ({ id: p.id, label: p.label, synced: p.backed_up, createdAt: p.created_at, lastUsedAt: p.last_used_at, credentialId: p.credential_id, thisSite: rp ? p.rp_id === rp.rpID : false })),
       siteSupported: Boolean(rp),
@@ -90,7 +92,8 @@ export const passkeyRegisterVerify = createServerFn({ method: 'POST' })
   .handler(async ({ data, context }) => {
     const d = await (await import('./passkey.server')).passkeyDeps();
     const userId = context.userId;
-    const { data: rows } = await d.db.rpc('consume_passkey_challenge', { _id: data.challengeId, _purpose: 'register' });
+    const { data: rows, error: chErr } = await d.db.rpc('consume_passkey_challenge', { _id: data.challengeId, _purpose: 'register' });
+    if (chErr) return fail('Enregistrement impossible pour le moment. Réessaie.');
     const ch = rows?.[0];
     if (!ch || ch.user_id !== userId || ch.session_id !== (sessionOf(context.claims) ?? null)) return fail('Demande expirée. Recommence.');
     const rp = rpOf(d);
@@ -153,13 +156,16 @@ export const passkeyLoginVerify = createServerFn({ method: 'POST' })
   .validator((v: unknown) => verifySchema.parse(bounded(v)))
   .handler(async ({ data }): Promise<{ ok: true; tokenHash: string; grantId: string; grant: string } | Fail> => {
     const d = await (await import('./passkey.server')).passkeyDeps();
-    const { data: rows } = await d.db.rpc('consume_passkey_challenge', { _id: data.challengeId, _purpose: 'login' });
+    const { data: rows, error: chErr } = await d.db.rpc('consume_passkey_challenge', { _id: data.challengeId, _purpose: 'login' });
+    if (chErr) return fail('Connexion impossible pour le moment. Réessaie.');
     const ch = rows?.[0];
     const rp = rpOf(d);
     if (!ch || !rp || rp.rpID !== ch.rp_id || rp.origin !== ch.origin) return fail('Demande expirée. Recommence.');
     if (!isB64url(data.credential.id)) return fail(LOGIN_FAILED);
-    const { data: cred } = await d.db.from('passkey_credentials').select('id,user_id,public_key,counter,transports')
+    const { data: cred, error: credErr } = await d.db.from('passkey_credentials').select('id,user_id,public_key,counter,transports')
       .eq('rp_id', ch.rp_id).eq('credential_id', data.credential.id).eq('status', 'active').maybeSingle();
+    // A read failure is not an unknown key: no refusal logged, the person retries.
+    if (credErr) return fail('Connexion impossible pour le moment. Réessaie.');
     if (!cred) { await d.securityEvent(d.db, { event: 'passkey_login', result: 'refused', error: 'unknown_credential' }); return fail(LOGIN_FAILED); }
     const handle = (data.credential.response as { userHandle?: unknown }).userHandle;
     if (typeof handle === 'string' && handle) {
@@ -176,14 +182,16 @@ export const passkeyLoginVerify = createServerFn({ method: 'POST' })
     } catch { result = null; }
     if (!result?.verified) { await d.securityEvent(d.db, { userId: cred.user_id, event: 'passkey_login', result: 'refused', error: 'signature' }); return fail(LOGIN_FAILED); }
     await d.db.from('passkey_credentials').update({ counter: result.authenticationInfo.newCounter, last_used_at: new Date().toISOString() }).eq('id', cred.id);
-    const { data: u } = await d.db.auth.admin.getUserById(cred.user_id);
+    const { data: u, error: uErr } = await d.db.auth.admin.getUserById(cred.user_id);
+    if (uErr) return fail('Connexion impossible pour le moment. Réessaie.');
     const email = u.user?.email;
     if (!email) return fail(LOGIN_FAILED);
     const { data: link, error: linkError } = await d.db.auth.admin.generateLink({ type: 'magiclink', email });
     const tokenHash = link?.properties?.hashed_token;
     if (linkError || !tokenHash) return fail('Connexion impossible pour le moment. Réessaie.');
     const grant = randomToken();
-    await d.db.from('passkey_challenges').update({ user_id: cred.user_id, grant_hash: await d.sha256Hex(`passkey-grant:${grant}`) }).eq('id', data.challengeId);
+    const { error: grantErr } = await d.db.from('passkey_challenges').update({ user_id: cred.user_id, grant_hash: await d.sha256Hex(`passkey-grant:${grant}`) }).eq('id', data.challengeId);
+    if (grantErr) return fail('Connexion impossible pour le moment. Réessaie.');
     await d.securityEvent(d.db, { userId: cred.user_id, event: 'passkey_login', result: 'ok' });
     return { ok: true, tokenHash, grantId: data.challengeId, grant };
   });
@@ -197,9 +205,10 @@ export const passkeyClaimSession = createServerFn({ method: 'POST' })
     const session = sessionOf(context.claims);
     if (!session) return fail('Session inconnue.');
     const since = new Date(Date.now() - PASSKEY_GRANT_TTL_MS).toISOString();
-    const { data: rows } = await d.db.from('passkey_challenges').update({ grant_used_at: new Date().toISOString() })
+    const { data: rows, error: claimErr } = await d.db.from('passkey_challenges').update({ grant_used_at: new Date().toISOString() })
       .eq('id', data.grantId).eq('purpose', 'login').eq('user_id', context.userId).eq('grant_hash', await d.sha256Hex(`passkey-grant:${data.grant}`))
       .is('grant_used_at', null).gte('consumed_at', since).select('id');
+    if (claimErr) return fail('Réessaie dans un instant.');
     if (!rows?.length) return fail('Autorisation expirée.');
     const { error } = await d.db.from('sms_verified_sessions').upsert({ session_id: session, user_id: context.userId, verified_at: new Date().toISOString(), channel: 'passkey' });
     if (error) return fail('Réessaie dans un instant.');

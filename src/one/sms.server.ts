@@ -38,11 +38,12 @@ export async function sendSms(to: string, body: string): Promise<void> {
 
 /** True when the user has an active SMS second factor and the current session has not passed it yet. */
 export async function smsStepMissing(admin: SupabaseClient<any>, userId: string, sessionId: string | undefined): Promise<boolean> {
-  const { data: factor } = await admin.from('sms_second_factors').select('enabled').eq('user_id', userId).maybeSingle();
+  const { data: factor, error: fErr } = await admin.from('sms_second_factors').select('enabled').eq('user_id', userId).maybeSingle();
+  if (fErr) return true; // unreadable: never skip the second step
   if (!factor?.enabled) return false;
   if (!sessionId) return true;
-  const { data: verified } = await admin.from('sms_verified_sessions').select('session_id').eq('session_id', sessionId).eq('user_id', userId).maybeSingle();
-  return !verified;
+  const { data: verified, error: vErr } = await admin.from('sms_verified_sessions').select('session_id').eq('session_id', sessionId).eq('user_id', userId).maybeSingle();
+  return Boolean(vErr) || !verified;
 }
 
 export async function hashCode(id: string, code: string): Promise<string> {
