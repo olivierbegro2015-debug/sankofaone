@@ -9,7 +9,9 @@ import { sessionOf } from './sessionClaims';
 export const getRecoveryPref = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<{ enabled: boolean }> => {
-    const { data } = await context.supabase.from('recovery_preferences').select('reminders_enabled').eq('user_id', context.userId).maybeSingle();
+    const { data, error } = await context.supabase.from('recovery_preferences').select('reminders_enabled').eq('user_id', context.userId).maybeSingle();
+    // Unreadable choice: show an error, never « on » by default.
+    if (error) throw new Error(`recovery pref ${error.code}`);
     return { enabled: data?.reminders_enabled !== false };
   });
 

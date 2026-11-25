@@ -8,14 +8,17 @@ export const myReferral = createServerFn({ method: 'GET' })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabase, userId } = context;
-    const [{ data: profile }, { data: rows }, { data: application }] = await Promise.all([
+    const [{ data: profile, error: e1 }, { data: rows, error: e2 }, { data: application, error: e3 }] = await Promise.all([
       supabase.from('profiles').select('referral_code').eq('id', userId).maybeSingle(),
       supabase.from('referrals').select('referrer_id, referred_id, status, created_at, rewarded_at, reward_kind').order('created_at', { ascending: false }).limit(200),
       supabase.from('partner_applications').select('status, profession').eq('user_id', userId).maybeSingle(),
     ]);
     // desk_agents has no user-facing read policy: the caller's own row only, read server-side after authentication.
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
-    const { data: agent } = await supabaseAdmin.from('desk_agents').select('id').eq('user_id', userId).eq('status', 'ACTIVE').limit(1).maybeSingle();
+    const { data: agent, error: e4 } = await supabaseAdmin.from('desk_agents').select('id').eq('user_id', userId).eq('status', 'ACTIVE').limit(1).maybeSingle();
+    // Unreadable data: no « 0 invited » nor a wrong role; the card stays hidden.
+    const readErr = e1 ?? e2 ?? e3 ?? e4;
+    if (readErr) throw new Error(`referral read ${readErr.code}`);
     const role = referrerRole({ activeDeskAgent: Boolean(agent), application: application ?? null });
     const mine = (rows ?? []).filter(r => r.referrer_id === userId);
     const asReferred = (rows ?? []).find(r => r.referred_id === userId) ?? null;
@@ -37,15 +40,20 @@ export const claimReferral = createServerFn({ method: 'POST' })
     const code = normalizeCode(data.code);
     if (!isReferralCode(code)) return { ok: false as const, message: 'Code de parrainage invalide.' };
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
-    const { data: me } = await supabaseAdmin.from('profiles').select('id, created_at, referral_code').eq('id', context.userId).maybeSingle();
+    const RETRY = { ok: false as const, message: 'Vérification impossible pour le moment. Réessaie.' };
+    const { data: me, error: meErr } = await supabaseAdmin.from('profiles').select('id, created_at, referral_code').eq('id', context.userId).maybeSingle();
+    if (meErr) return RETRY;
     if (!me) return { ok: false as const, message: 'Profil introuvable.' };
     if (me.referral_code === code) return { ok: false as const, message: 'Tu ne peux pas utiliser ton propre code.' };
     const { data: authUser, error: authError } = await supabaseAdmin.auth.admin.getUserById(context.userId);
     if (authError || !authUser.user) return { ok: false as const, message: 'Compte introuvable.' };
     if (Date.now() - Date.parse(authUser.user.created_at) > REFERRAL_CLAIM_WINDOW_DAYS * 864e5) return { ok: false as const, message: `Le code doit être saisi dans les ${REFERRAL_CLAIM_WINDOW_DAYS} jours suivant l’inscription.` };
-    const { count } = await supabaseAdmin.from('payments').select('id', { count: 'exact', head: true }).eq('user_id', context.userId).eq('status', 'PAID');
+    const { count, error: payErr } = await supabaseAdmin.from('payments').select('id', { count: 'exact', head: true }).eq('user_id', context.userId).eq('status', 'PAID');
+    // Unreadable payments must not let a paying client claim a first-payment discount.
+    if (payErr) return RETRY;
     if (count) return { ok: false as const, message: 'Le parrainage s’applique avant le premier paiement.' };
-    const { data: referrer } = await supabaseAdmin.from('profiles').select('id').eq('referral_code', code).maybeSingle();
+    const { data: referrer, error: refErr } = await supabaseAdmin.from('profiles').select('id').eq('referral_code', code).maybeSingle();
+    if (refErr) return RETRY;
     if (!referrer) return { ok: false as const, message: 'Code de parrainage inconnu.' };
     const { error } = await supabaseAdmin.from('referrals').insert({ referrer_id: referrer.id, referred_id: context.userId });
     if (error) {

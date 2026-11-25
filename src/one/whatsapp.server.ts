@@ -276,7 +276,8 @@ async function trackOtpDelivery(db: Db, messageId: string, status: string, error
 
 /** A status can arrive before the security-code message id is saved: replays logged statuses once it exists. */
 export async function reconcileOtpStatuses(db: Db, messageId: string): Promise<void> {
-  const { data } = await db.from('whatsapp_events').select('external_id').eq('kind', 'status').like('external_id', `${messageId.replace(/[%_]/g, '')}:%`).limit(10);
+  const { data, error } = await db.from('whatsapp_events').select('external_id').eq('kind', 'status').like('external_id', `${messageId.replace(/[%_]/g, '')}:%`).limit(10);
+  if (error) { console.error('otp early statuses', error.code); return; } // a later status updates the code
   for (const e of (data ?? []) as { external_id: string }[]) {
     const status = e.external_id.split(':').pop() ?? '';
     try { await trackOtpDelivery(db, messageId, status, null); } catch { /* informative only; a later status retries */ }
