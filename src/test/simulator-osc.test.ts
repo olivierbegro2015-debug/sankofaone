@@ -5,5 +5,6 @@ describe('CI associations legal basis', () => {
     const src = JSON.stringify(sim);
     expect(src).not.toContain('60-315');
     expect(src).toContain('2024-368');
+    expect(src).not.toContain('Régime national des fondations');
   });
 });

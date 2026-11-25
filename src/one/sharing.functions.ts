@@ -7,7 +7,7 @@ const tokenSchema = z.object({ token: z.string().regex(/^[0-9a-f]{64}$/) });
 
 async function load(token: string) {
   const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
-  const db = supabaseAdmin as any;
+  const db = supabaseAdmin;
   const { data: share } = await db.from('document_shares').select('*').eq('token_hash', await sha(token)).maybeSingle();
   if (!share) return null;
   const { data: doc } = await db.from('documents').select('name, mime_type, size, checksum, storage_path, version').eq('id', share.document_id).maybeSingle();

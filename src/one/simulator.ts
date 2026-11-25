@@ -1,5 +1,5 @@
 // Browser-safe deterministic pre-diagnostic (CDC-SNK-SIM-001). Non-binding; rules await legal approval.
-export const RULESET_VERSION = 'CI-OHADA-2026-5Q-2';
+export const RULESET_VERSION = 'CI-OHADA-2026-5Q-3';
 export const SANKOFA_FORMALIZATION_FEE = 20_000;
 /** TVA appliquée aux honoraires et options Sankofa (taux fixé par le propriétaire). */
 export const SANKOFA_VAT_RATE = 0;
@@ -38,7 +38,7 @@ export const OTHER_STRUCTURES = [
   { code: 'COOP-CA', name: 'Coopérative avec conseil d’administration (COOP-CA)', who: 'Au moins 15 membres, organisation plus structurée', law: 'Acte uniforme OHADA relatif aux sociétés coopératives (2010)' },
   { code: 'ASSOCIATION', name: 'Association', who: 'Projet sans but lucratif : culture, sport, quartier', law: 'Ordonnance n° 2024-368 du 12 juin 2024 relative à l’organisation de la société civile' },
   { code: 'ONG', name: 'ONG', who: 'Association à but humanitaire ou de développement', law: 'Ordonnance n° 2024-368 du 12 juin 2024 (organisations de la société civile) et formalités auprès du ministère de l’Intérieur' },
-  { code: 'FONDATION', name: 'Fondation', who: 'Affecter un patrimoine à une œuvre d’intérêt général', law: 'Régime national des fondations (reconnaissance par l’État)' },
+  { code: 'FONDATION', name: 'Fondation', who: 'Affecter un patrimoine à une œuvre d’intérêt général', law: 'Ordonnance n° 2024-368 du 12 juin 2024 relative à l’organisation de la société civile (fondations)' },
   { code: 'SCI', name: 'Société civile immobilière (SCI)', who: 'Détenir et gérer à plusieurs un bien immobilier', law: 'Droit civil national (hors AUSCGIE) — à confirmer selon le pays' },
   { code: 'GIE', name: 'Groupement d’intérêt économique (GIE)', who: 'Mettre en commun des moyens entre entreprises sans fusionner', law: 'AUSCGIE révisé, art. 869 à 885' },
   { code: 'SUCCURSALE', name: 'Succursale d’une société', who: 'Ouvrir un établissement autonome d’une société existante', law: 'AUSCGIE révisé, art. 116 à 120' },

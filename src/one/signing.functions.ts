@@ -1,3 +1,4 @@
+import type { Business } from './types';
 import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { sha256Hex as sha } from './hash';
@@ -15,13 +16,14 @@ async function assertLinkUsable(signer: { status: string; expires_at?: string | 
 
 async function load(token: string) {
   const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
-  const db = supabaseAdmin as any;
+  const db = supabaseAdmin;
   const { data: signer } = await db.from('signature_signers').select('*').eq('token_hash', await sha(token)).maybeSingle();
   if (!signer) return null;
   const { data: req } = await db.from('signature_requests').select('*').eq('id', signer.request_id).maybeSingle();
   if (!req) return null;
   const { data: all } = await db.from('signature_signers').select('position, name, status, signed_at').eq('request_id', req.id).order('position');
   const { data: biz } = await db.from('businesses').select('*').eq('id', req.business_id).maybeSingle();
+  if (!biz) return null;
   return { db, signer, req, all: (all ?? []) as { position: number; name: string; status: 'WAITING' | 'SIGNED'; signed_at: string | null }[], biz };
 }
 
@@ -50,6 +52,7 @@ export const downloadSigningDocument = createServerFn({ method: 'POST' })
     if (!s || s.req.status === 'CANCELLED') throw new Error('Lien de signature invalide.');
     await assertLinkUsable(s.signer);
     const { data: doc } = await s.db.from('documents').select('name, storage_path').eq('id', s.req.current_document_id).maybeSingle();
+    if (!doc) throw new Error('Document introuvable.');
     const dl = await s.db.storage.from('documents').download(doc.storage_path);
     if (dl.error || !dl.data) throw new Error('Document indisponible.');
     const bytes = new Uint8Array(await dl.data.arrayBuffer());
@@ -70,12 +73,13 @@ export const submitSeriesSignature = createServerFn({ method: 'POST' })
     const png = Uint8Array.from(atob(data.signaturePng), c => c.charCodeAt(0));
     if (png.length < 200 || ![137, 80, 78, 71].every((v, i) => png[i] === v)) throw new Error('Trace ta signature avant de valider.');
     const { data: doc } = await s.db.from('documents').select('*').eq('id', s.req.current_document_id).maybeSingle();
+    if (!doc) throw new Error('Document introuvable.');
     const dl = await s.db.storage.from('documents').download(doc.storage_path);
     if (dl.error || !dl.data) throw new Error('Document indisponible.');
     const bytes = new Uint8Array(await dl.data.arrayBuffer());
     if ((await sha(bytes)) !== doc.checksum) throw new Error('Le contrôle d’intégrité du document a échoué.');
     const total = s.all.length, done = s.all.filter(x => x.status === 'SIGNED').length + 1;
-    const business = { id: s.biz.id, name: s.biz.name, country: s.biz.country } as any;
+    const business = { id: s.biz.id, name: s.biz.name, country: s.biz.country } as Business;
     // Lot C0 : la signature est réservée avant de produire le PDF signé (un double envoi ne crée pas de version en trop).
     const { SIGN_CLAIM_MS } = await import('./signingFlow');
     const { data: claimed } = await s.db.from('signature_signers').update({ claimed_at: new Date().toISOString() }).eq('id', s.signer.id).eq('status', 'WAITING').or(`claimed_at.is.null,claimed_at.lt.${new Date(Date.now() - SIGN_CLAIM_MS).toISOString()}`).select('id');
