@@ -1,3 +1,7 @@
+## 25 novembre (13 h 18) — Corrections techniques, lot 7
+- [x] Deux assertions non nulles retirées dans CountrySearchSelect.tsx sans changer les choix ; 21 tests réussis, recherche par nom/indicatif, sélection au clavier, pays récents et retour CI vérifiés sur téléphone et ordinateur dans l’aperçu ; build OK.
+- Publication non demandée pour ce lot.
+
 ## 24 novembre (19 h 33) — Validation juridique et ouverture des ventes
 - [x] Validation juridique par BEGRO Olivier (Legalis Africa) consignée pour Gabon, Congo, Niger
 - [ ] 9 modèles CI : à valider un par un par Olivier dans le back-office (validation tracée à son nom)

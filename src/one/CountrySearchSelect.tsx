@@ -78,14 +78,18 @@ export function CountrySearchSelect(props: Single | Multi) {
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
-  const pool = useMemo(() => { const all = scopeCountries(scope); return props.only ? all.filter(c => props.only!.includes(c.code)) : all; }, [scope, props.only]);
+  const pool = useMemo(() => {
+    const all = scopeCountries(scope);
+    const only = props.only;
+    return only ? all.filter(c => only.includes(c.code)) : all;
+  }, [scope, props.only]);
   const alpha = useMemo(() => (open ? sortAlpha(pool, lang) : []), [open, pool, lang]);
 
   const groups = useMemo((): { title: string; list: WorldCountry[] }[] => {
     if (!open) return [];
     if (deferred.trim()) return [{ title: 'Résultats', list: searchCountries(pool, deferred, lang) }];
     const inPool = (c: string) => pool.some(p => p.code === c);
-    const rec = recent.filter(inPool).map(c => findCountry(c)!).filter(Boolean);
+    const rec = recent.filter(inPool).map(c => findCountry(c)).filter((c): c is WorldCountry => Boolean(c));
     const ohada = alpha.filter(c => c.ohada);
     const others = alpha.filter(c => !c.ohada);
     return [
