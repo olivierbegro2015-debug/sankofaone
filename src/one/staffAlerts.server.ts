@@ -73,14 +73,15 @@ async function emailStaff(db: Db, staff: StaffMember[], items: Pending[]) {
   let sent = 0, failed = 0;
   for (const it of items) {
     for (const userId of staffRecipients(staff, it.country)) {
-      if (!emails.has(userId)) { const { data } = await db.auth.admin.getUserById(userId); emails.set(userId, data?.user?.email ?? null); }
+      if (!emails.has(userId)) { const { data, error: uErr } = await db.auth.admin.getUserById(userId); if (uErr) { console.error('staff email address', uErr.status); failed++; continue; } emails.set(userId, data?.user?.email ?? null); }
       const email = emails.get(userId);
       if (!deliverableEmail(email, WA_EMAIL_DOMAIN)) continue;
       const key = `${it.key}:${userId}`.slice(0, 200);
       const { data: ins, error } = await db.from('email_notification_log').upsert({ user_id: userId, kind: 'staff_alert', dedupe_key: key, lang: 'fr' }, { onConflict: 'dedupe_key', ignoreDuplicates: true }).select('id');
       if (error) { console.error('staff email log', error.code); failed++; continue; }
       if (!ins?.length) {
-        const { data: retry } = await db.from('email_notification_log').update({ status: 'PENDING', last_error: null }).eq('dedupe_key', key).eq('status', 'FAILED').select('id');
+        const { data: retry, error: retryErr } = await db.from('email_notification_log').update({ status: 'PENDING', last_error: null }).eq('dedupe_key', key).eq('status', 'FAILED').select('id');
+        if (retryErr) { console.error('staff email retry', retryErr.code); failed++; continue; }
         if (!retry?.length) continue;
       }
       try {
@@ -108,7 +109,9 @@ export async function runStaffAlertSweep(db: Db, opts: { limit?: number } = {}) 
   const items: Pending[] = [];
 
   const a = await cursor(db, 'audit', async () => {
-    const { data } = await db.from('audit').select('seq').order('seq', { ascending: false }).limit(1).maybeSingle();
+    const { data, error } = await db.from('audit').select('seq').order('seq', { ascending: false }).limit(1).maybeSingle();
+    // Unreadable journal: never start from 0 (that would re-alert the whole history).
+    if (error) throw new Error(`staff alert audit start ${error.code}`);
     return { last_seq: Number(data?.seq ?? 0), last_at: new Date().toISOString() };
   });
   if (!a.fresh) {
