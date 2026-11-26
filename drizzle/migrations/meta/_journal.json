@@ -827,6 +827,13 @@
       "when": 1795694041255,
       "tag": "0117_whatsapp_alert_sending_state",
       "breakpoints": true
+    },
+    {
+      "idx": 118,
+      "version": "7",
+      "when": 1795695052938,
+      "tag": "0118_fk_covering_indexes",
+      "breakpoints": true
     }
   ]
 }

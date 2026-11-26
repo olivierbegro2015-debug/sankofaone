@@ -17,6 +17,11 @@ export async function assertBookAccess(ctx: EngineContext, business: Business) {
   // Unreadable role: stop instead of treating an admin as a client (or the reverse).
   if (staffErr) throw new Error(`role check ${staffErr.code}`);
   if (staff) return;
+  // Module Gérer : immatriculation prouvée d'abord, comme les autres outils du module (rules in payments.ts).
+  const { data: forms, error: formsErr } = await ctx.db.from('records').select('kind,status').eq('business_id', business.id).eq('kind', 'formalizations');
+  if (formsErr) throw new Error(`formalization read ${formsErr.code}`);
+  const { companyFormed } = await import('./payments');
+  if (!companyFormed((forms ?? []) as { kind: string; status: string }[])) fail(403, 'COMPANY_NOT_FORMED', 'Termine d’abord la création de ton entreprise (immatriculation réalisée) avant d’utiliser ce module.');
   const { status } = await (await import('./subscription.server')).loadSubscription(ctx.db, business.id);
   if (status.state === 'PAUSED') fail(402, 'SUBSCRIPTION_PAUSED', 'Ton abonnement est en pause. Reprends-le pour utiliser le livre.');
   if (status.plan !== 'TPE' && status.plan !== 'PME') fail(402, 'SUBSCRIPTION_REQUIRED', 'Le livre privé d’activité est réservé aux abonnés TPE ou PME.');

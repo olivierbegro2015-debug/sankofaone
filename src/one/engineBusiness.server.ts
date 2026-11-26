@@ -321,8 +321,12 @@ export async function businessRoutes(ctx: EngineContext, method: string, parts: 
       // Unreadable role: stop instead of treating an admin as a client (or the reverse).
       if (staffBookErr) throw new Error(`role check ${staffBookErr.code}`);
       if (!staffBook) { // équipe Legalis Africa : accès sans abonnement
-        const { canBookExpert } = await import('./payments');
+        const { canBookExpert, companyFormed } = await import('./payments');
+        const { data: forms, error: formsErr } = await db.from('records').select('kind,status').eq('business_id', bid).eq('kind', 'formalizations');
+        if (formsErr) throw new Error(`formalization read ${formsErr.code}`);
+        if (!companyFormed((forms ?? []) as { kind: string; status: string }[])) fail(403, 'COMPANY_NOT_FORMED', 'Termine d’abord la création de ton entreprise (immatriculation réalisée) avant de demander un rendez-vous.');
         const { status: sub } = await (await import('./subscription.server')).loadSubscription(db, bid);
+        if (sub.state === 'PAUSED') fail(402, 'SUBSCRIPTION_PAUSED', 'Ton abonnement est en pause. Reprends-le dans « Mon abonnement » pour demander un rendez-vous.');
         if (!canBookExpert(sub.plan)) fail(402, 'SUBSCRIPTION_REQUIRED', 'Abonne-toi (TPE 5 000 FCFA ou PME 15 000 FCFA) pour demander un rendez-vous avec un expert.');
       }
       const o = object(body);
