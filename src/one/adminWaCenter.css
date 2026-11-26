@@ -19,3 +19,4 @@
 .wac-msg.system { align-self: center; background: none; font-style: italic; }
 .wac-send { display: grid; gap: .4rem; border-top: 1px solid var(--border); padding-top: .6rem; }
 @media (max-width: 760px) { .wac { grid-template-columns: 1fr; } .wac-msg { max-width: 92%; } }
+.wac-send-btns { display: flex; gap: .4rem; justify-content: flex-end; flex-wrap: wrap; }

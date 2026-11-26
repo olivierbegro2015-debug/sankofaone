@@ -7652,10 +7652,15 @@ export type Database = {
           body: string
           created_at: string
           direction: string
+          filename: string | null
           id: string
           kind: string
+          media_id: string | null
           meta_message_id: string | null
+          mime: string | null
+          size_bytes: number | null
           status: string
+          storage_path: string | null
           wa_id: string
         }
         Insert: {
@@ -7664,10 +7669,15 @@ export type Database = {
           body?: string
           created_at?: string
           direction: string
+          filename?: string | null
           id?: string
           kind?: string
+          media_id?: string | null
           meta_message_id?: string | null
+          mime?: string | null
+          size_bytes?: number | null
           status?: string
+          storage_path?: string | null
           wa_id: string
         }
         Update: {
@@ -7676,10 +7686,15 @@ export type Database = {
           body?: string
           created_at?: string
           direction?: string
+          filename?: string | null
           id?: string
           kind?: string
+          media_id?: string | null
           meta_message_id?: string | null
+          mime?: string | null
+          size_bytes?: number | null
           status?: string
+          storage_path?: string | null
           wa_id?: string
         }
         Relationships: []

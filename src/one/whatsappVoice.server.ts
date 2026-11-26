@@ -31,7 +31,7 @@ async function readBounded(res: Response, max: number): Promise<Uint8Array<Array
 }
 
 /** Downloads a WhatsApp media file through the active channel, bounded in size. */
-export async function downloadWhatsAppMedia(mediaId: string): Promise<{ bytes: Uint8Array<ArrayBuffer>; mime: string } | 'too_long' | null> {
+export async function downloadWhatsAppMedia(mediaId: string, maxBytes = VOICE_MAX_BYTES): Promise<{ bytes: Uint8Array<ArrayBuffer>; mime: string } | 'too_long' | null> {
   const mode = waMode();
   const headers: Record<string, string> = mode === 'gateway'
     ? { Authorization: `Bearer ${process.env['LOVABLE_API_KEY']}`, 'X-Connection-Api-Key': process.env['WHATSAPP_API_KEY'] ?? '' }
@@ -42,12 +42,12 @@ export async function downloadWhatsAppMedia(mediaId: string): Promise<{ bytes: U
   if (!info.ok) throw new Error(`media lookup HTTP_${info.status}`);
   const meta = await info.json() as { url?: string; file_size?: number; mime_type?: string };
   if (typeof meta.url !== 'string' || !meta.url.startsWith('https://')) throw new Error('media lookup no url');
-  if (typeof meta.file_size === 'number' && meta.file_size > VOICE_MAX_BYTES) return 'too_long';
+  if (typeof meta.file_size === 'number' && meta.file_size > maxBytes) return 'too_long';
   const file = mode === 'gateway'
     ? await fetch(`${WA_GATEWAY_URL}/media_download`, { headers: { ...headers, 'X-WhatsApp-Media-URL': meta.url }, signal: AbortSignal.timeout(15000) })
     : await fetch(meta.url, { headers, signal: AbortSignal.timeout(15000) });
   if (!file.ok) throw new Error(`media download HTTP_${file.status}`);
-  const bytes = await readBounded(file, VOICE_MAX_BYTES);
+  const bytes = await readBounded(file, maxBytes);
   if (!bytes) return 'too_long';
   return { bytes, mime: (meta.mime_type ?? file.headers.get('content-type') ?? 'audio/ogg').split(';')[0]!.trim() };
 }

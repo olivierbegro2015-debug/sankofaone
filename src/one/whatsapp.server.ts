@@ -261,7 +261,9 @@ async function handleMessage(db: Db, m: IncomingMessage) {
   }
   {
     const { logWhatsAppMessage } = await import('./whatsappMessages.server');
-    await logWhatsAppMessage(db, { wa_id: wa, direction: 'in', author: 'client', kind: String(m.type ?? 'unknown').slice(0, 20), body: input ?? (m.type === 'audio' ? '[message vocal]' : `[${String(m.type ?? 'message').slice(0, 20)}]`), meta_message_id: id });
+    const { inboundMediaRef, mediaLabel } = await import('./whatsappMedia');
+    const ref = inboundMediaRef(m as Record<string, unknown>);
+    await logWhatsAppMessage(db, { wa_id: wa, direction: 'in', author: 'client', kind: String(m.type ?? 'unknown').slice(0, 20), body: input ?? (ref ? (ref.caption ?? mediaLabel(ref.kind)) : `[${String(m.type ?? 'message').slice(0, 20)}]`), meta_message_id: id, ...(ref ? { media_id: ref.mediaId, mime: ref.mime, filename: ref.filename } : {}) });
   }
   // Shown with the answer so the person can see what was understood.
   const heardPrefix = heard ? `🎙️ « ${heard.slice(0, 300)}${heard.length > 300 ? '…' : ''} »\n\n` : '';
