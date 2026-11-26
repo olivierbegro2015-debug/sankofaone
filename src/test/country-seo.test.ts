@@ -4,7 +4,7 @@ import { countryPageMeta } from '@/one/countrySeo';
 describe('country page title in the official language', () => {
   it('French for Côte d’Ivoire, without a wrong « au » preposition', () => {
     const m = countryPageMeta('CI', 'Côte d’Ivoire');
-    expect(m.title).toBe('Sankofa One Côte d’Ivoire — Créer son entreprise');
+    expect(m.title).toBe('Créer une entreprise en Côte d’Ivoire | Sankofa One');
     expect(m.description).not.toMatch(/\bau Côte/);
   });
   it('English for Liberia and Nigeria', () => {

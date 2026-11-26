@@ -1,3 +1,8 @@
+## 26 novembre — Accueil stable et recherches de création en Côte d’Ivoire
+- [ ] Reproduire les tremblements dans Chrome sur le site publié et corriger les causes mesurées.
+- [ ] Améliorer les informations Google de la page Côte d’Ivoire et vérifier les adresses de référence sans changer l’accueil pays.
+- [ ] Vérifier mobile, accès connecté et résultats avant de conclure ; aucune progression de classement garantie.
+
 ## 26 novembre — Stabilité de l’accueil et quatre espaces
 - [x] Supprimer les déplacements au chargement (police, connexion et zone du compte), soigner les quatre boutons sans changer leurs destinations.
 - [x] Chrome 375/635/1280 px : aucun déplacement mesuré après correction, aucun débordement ni erreur ; ouverture Créer vérifiée, 87 tests ciblés réussis. Aucune publication pour cette demande.

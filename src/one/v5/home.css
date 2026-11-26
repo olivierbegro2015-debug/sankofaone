@@ -55,8 +55,9 @@
 .home-action-label { min-width: 0; overflow-wrap: anywhere; }
 .home-actions .v31-cta > svg { flex: none; }
 .home-actions .v31-cta:hover { filter: none; border-color: var(--c5-accent); }
-.home-account { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 18px; min-height: 52px; }
-.home-account > .c5-btn { min-height: 52px; border-radius: 8px; padding: 12px 18px; font-size: 14px; font-weight: 700; line-height: 1.5; letter-spacing: 0; box-shadow: var(--c5-shadow); }
+.home-account { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: 52px 52px; align-items: stretch; gap: 12px; margin: 0 0 18px; min-height: 116px; }
+.home-account > .c5-btn { min-width: 0; min-height: 52px; justify-content: center; border-radius: 8px; padding: 12px 18px; font-size: 14px; font-weight: 700; line-height: 1.5; letter-spacing: 0; box-shadow: var(--c5-shadow); }
+.home-account > .c5-btn:first-child { grid-column: 1 / -1; }
 .home-account > .c5-btn svg { flex: none; }
 .home-account > .c5-btn span { min-width: 0; overflow-wrap: anywhere; }
 .home-account > .c5-btn:hover { filter: none; border-color: var(--c5-accent); }
@@ -65,7 +66,5 @@
   .home-actions { grid-template-columns: 1fr; }
   .home-actions .v31-cta { min-height: 68px; padding: 14px 18px; }
 }
-@media (max-width: 640px) {
-  .home-account > a { flex: 1 1 140px; justify-content: center; }
-}
+@media (max-width: 400px) { .home-account > .c5-btn { padding-inline: 10px; gap: 6px; } }
 @media (prefers-reduced-motion: reduce) { .home-actions .v31-cta { transition: none; } }

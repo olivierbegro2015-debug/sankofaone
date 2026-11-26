@@ -11,8 +11,14 @@ const COPY: Record<string, { tagline: string; desc: (name: string) => string }> 
 };
 
 export function countryPageMeta(code: string, frenchName: string): { lang: string; title: string; description: string } {
+  if (code.toUpperCase() === 'CI') return {
+    lang: 'fr',
+    title: 'Créer une entreprise en Côte d’Ivoire | Sankofa One',
+    description: 'Crée ton entreprise en Côte d’Ivoire : simulateur gratuit, préparation du dossier, statuts et suivi des démarches auprès du CEPICI avec Legalis Africa.',
+  };
   const lang = officialLang(code);
-  const copy = COPY[lang] ?? COPY['fr']!;
+  const copy = COPY[lang] ?? COPY['fr'];
+  if (!copy) return { lang, title: `Sankofa One ${frenchName}`, description: `Sankofa One par Legalis Africa — ${frenchName}.` };
   let name = frenchName;
   if (lang !== 'fr') { try { name = new Intl.DisplayNames([lang], { type: 'region' }).of(code) ?? frenchName; } catch { /* keep French name */ } }
   return { lang, title: `Sankofa One ${name} — ${copy.tagline}`, description: copy.desc(name) };
