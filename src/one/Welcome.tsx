@@ -63,11 +63,11 @@ const PLAN_FEATURES: Record<string, [string[], string[]]> = {
   ar: [['فواتير وعروض أسعار مطابقة ومرقمة تلقائيًا', 'دفتر الصندوق ومتابعة الإيرادات والمصروفات', 'تقويم ضريبي تلقائي مع تذكير بالمواعيد', 'خزنة المستندات والتوقيع الإلكتروني', 'جيلي، المساعد الذكي، بلغتك'], ['كل ما يشمله عرض TPE', 'عقود آلية وفق أوهادا والقانون الإيفواري', 'متابعة التراخيص والرخص والمواعيد القانونية', 'ملفات التمويل وفرص الأعمال', 'مراجعة فريق Legalis Africa للعقود المقدمة']],
 };
 const HOME_UI: Record<string, { q: string; h1: string; h2: string; h3: string; acc: string; sp: string }> = {
-  fr: { q: 'Que veux-tu faire ?', h1: 'Pas encore décidé ? Simulateur gratuit, sans compte', h2: 'Je la gère, je la protège, je la développe', h3: 'Je régularise mon activité', acc: 'Mon compte', sp: 'J’ai choisi : je prépare et je suis mon dossier' },
-  en: { q: 'What do you want to do?', h1: 'Not decided yet? Free simulator, no account', h2: 'I manage, protect and grow it', h3: 'I make my activity official', acc: 'My account', sp: 'I’ve decided: I prepare and follow my file' },
-  pt: { q: 'O que queres fazer?', h1: 'Ainda não decidiste? Simulador gratuito, sem conta', h2: 'Giro-a, protejo-a e desenvolvo-a', h3: 'Regularizo a minha atividade', acc: 'A minha conta', sp: 'Já escolhi: preparo e acompanho o meu processo' },
-  es: { q: '¿Qué quieres hacer?', h1: '¿Aún no lo decides? Simulador gratuito, sin cuenta', h2: 'La gestiono, la protejo y la desarrollo', h3: 'Regularizo mi actividad', acc: 'Mi cuenta', sp: 'Ya elegí: preparo y sigo mi expediente' },
-  ar: { q: 'ماذا تريد أن تفعل؟', h1: 'لم تقرر بعد؟ محاكٍ مجاني دون حساب', h2: 'أديرها وأحميها وأطوّرها', h3: 'أسوّي وضع نشاطي', acc: 'حسابي', sp: 'اخترت: أُعدّ ملفي وأتابعه' },
+  fr: { q: 'Que veux-tu faire ?', h1: 'Pas encore décidé ? Simulateur gratuit, sans compte', h2: 'Je l’ajoute à mon compte avec son RCCM', h3: 'Je régularise mon activité', acc: 'Mon compte', sp: 'Mes dossiers, mes documents et mes outils' },
+  en: { q: 'What do you want to do?', h1: 'Not decided yet? Free simulator, no account', h2: 'I add it to my account with its registration number', h3: 'I make my activity official', acc: 'My account', sp: 'My files, documents and tools' },
+  pt: { q: 'O que queres fazer?', h1: 'Ainda não decidiste? Simulador gratuito, sem conta', h2: 'Adiciono-a à minha conta com o seu registo', h3: 'Regularizo a minha atividade', acc: 'A minha conta', sp: 'Os meus processos, documentos e ferramentas' },
+  es: { q: '¿Qué quieres hacer?', h1: '¿Aún no lo decides? Simulador gratuito, sin cuenta', h2: 'La añado a mi cuenta con su registro', h3: 'Regularizo mi actividad', acc: 'Mi cuenta', sp: 'Mis expedientes, documentos y herramientas' },
+  ar: { q: 'ماذا تريد أن تفعل؟', h1: 'لم تقرر بعد؟ محاكٍ مجاني دون حساب', h2: 'أضيفها إلى حسابي مع رقم سجلها', h3: 'أسوّي وضع نشاطي', acc: 'حسابي', sp: 'ملفاتي ووثائقي وأدواتي' },
 };
 const planFeatures = (lang: string, i: 0 | 1): readonly string[] => PLAN_FEATURES[lang]?.[i] ?? PLANS[i].features;
 
