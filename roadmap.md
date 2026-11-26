@@ -1117,7 +1117,7 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] Revue approfondie traductions + automatismes, corriger les problèmes confirmés
 
 ## 26 nov. 11:53
-- [ ] Montée en charge 250 000 utilisateurs connectés (attend : taille de la base à augmenter par Olivier + essai de charge)
+- [ ] Montée en charge 250 000 utilisateurs connectés (plan prêt : /mnt/documents/plan-montee-en-charge-250000.md ; attend validation budget + essai)
 - [x] WhatsApp : pas de double envoi après panne base + test
 - [x] Veille juridique : tous les destinataires
 - [x] Alertes équipe perdues (curseurs)
