@@ -19,6 +19,8 @@ export function ContractLibraryPanel({ business, onGenerated }: { business: Busi
   const [ready, setReady] = useState(false);
   useEffect(() => { void import('./contractCatalog.data').then(m => { setCatalog(m.CONTRACT_CATALOG); setWarning(m.CONTRACT_CATALOG_WARNING); }); }, []);
   const meta = catalog.find(c => c.id === id);
+  // Un projet déjà rédigé n'est pas recréé par un second clic : toute modification des réponses rouvre le bouton.
+  useEffect(() => { setDone(''); }, [values, features, ack]);
   const filtered = useMemo(() => { const q = query.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase(); return catalog.filter(c => contractAvailable(c.id, business.country)).filter(c => !q || `${c.id} ${c.title}`.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().includes(q)); }, [catalog, query, business.country]);
   if (!autoActsCountry(business.country)) return null;
 
@@ -67,7 +69,7 @@ export function ContractLibraryPanel({ business, onGenerated }: { business: Busi
       </details>
       {meta.review === 'FORMALITES' && <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={ack} onChange={e => setAck(e.target.checked)} />Je comprends que ce contrat exige des formalités (notaire, enregistrement ou publicité) et que le projet n’est pas signable en l’état.</label>}
       <p className="text-xs text-muted-foreground">Annexes à prévoir : {meta.annexes.join(' ; ')}</p>
-      {ready && <div><Button disabled={busy} onClick={() => void generate()}>{busy ? <LoaderCircle size={16} className="animate-spin" /> : null}Confirmer · Word et PDF</Button></div>}
+      {ready && <div><Button disabled={busy || Boolean(done)} onClick={() => void generate()}>{busy ? <LoaderCircle size={16} className="animate-spin" /> : null}Confirmer · Word et PDF</Button></div>}
       {err && <p role="alert" className="text-sm text-destructive">{err}</p>}
       {done && <p role="status" className="text-sm">{done}</p>}
       <p className="flex gap-2 rounded-md border border-border bg-muted p-3 text-xs"><AlertTriangle size={16} className="shrink-0" />{warning}</p>

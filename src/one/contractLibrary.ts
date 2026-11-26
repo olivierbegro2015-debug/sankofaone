@@ -17,7 +17,19 @@ export const REVIEW_LABEL: Record<ContractMeta['review'], string> = {
 export const FEATURE_LABEL: Record<string, string> = { mediation_ohada: 'Médiation préalable (Acte uniforme OHADA relatif à la médiation)' };
 
 const empty = (v: unknown) => v === undefined || v === null || String(v).trim() === '';
-export const fieldLabel = (k: string) => k.replace(/_fcfa$/, ' (FCFA)').replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
+// Libellés lisibles des champs de contrat : parties et dates nommées en clair, accents rétablis sur les autres.
+const PARTY_FIELD: Record<string, string> = { nom: 'Nom', forme: 'Forme juridique', rc: 'N° RCCM', representant: 'Représentant', siege: 'Siège' };
+const ACCENTS: Record<string, string> = { societe: 'société', duree: 'durée', delai: 'délai', preavis: 'préavis', periode: 'période', echeancier: 'échéancier', evenement: 'événement', evenements: 'événements', numero: 'numéro', reference: 'référence', quantite: 'quantité', specifications: 'spécifications', procedure: 'procédure', procedures: 'procédures', frequence: 'fréquence', metier: 'métier', remede: 'remède', categorie: 'catégorie', creances: 'créances', creancier: 'créancier', garanti: 'garanti', debiteur: 'débiteur', decaissement: 'décaissement', decisions: 'décisions', reservees: 'réservées', securite: 'sécurité', reversibilite: 'réversibilité', recette: 'recette', autorisee: 'autorisée', autorise: 'autorisé', cedes: 'cédés', cession: 'cession', identifiees: 'identifiées', identifie: 'identifié', identification: 'identification', precedentes: 'précédentes', envisage: 'envisagé', realisee: 'réalisée', mecanisme: 'mécanisme', mecenat: 'mécénat', redevances: 'redevances', regime: 'régime', regles: 'règles', repartition: 'répartition', reprise: 'reprise', teletravail: 'télétravail', hebdo: 'hebdomadaires', propriete: 'propriété', intellectuelle: 'intellectuelle', financiere: 'financière', reversement: 'reversement', negociation: 'négociation', a: 'à', valorisation: 'valorisation', prestation: 'prestation', presence: 'présence', estimee: 'estimée', livraison: 'livraison', enlevement: 'enlèvement', marchandises: 'marchandises', strategie: 'stratégie', equipements: 'équipements', gages: 'gagés', expiration: 'expiration', ouverture: 'ouverture', confidentialite: 'confidentialité', activite: 'activité', donnees: 'données', strategique: 'stratégique', cdd: 'CDD', oapi: 'OAPI', tva: 'TVA', api: 'API', sla: 'SLA', sav: 'SAV' };
+export const fieldLabel = (k: string) => {
+  const party = /^partie_([ab])_(\w+)$/.exec(k);
+  if (party && PARTY_FIELD[party[2]!]) return `${PARTY_FIELD[party[2]!]} — partie ${party[1]!.toUpperCase()}`;
+  if (k === 'date_effet') return 'Date d’effet';
+  const parts = k.replace(/_fcfa$/, '').split('_').map(w => ACCENTS[w] ?? w);
+  // « date_signature » → « Date de signature » (idem ville, objet, lieu).
+  if (parts.length > 1 && ['date', 'ville', 'objet', 'lieu'].includes(parts[0]!)) parts.splice(1, 0, /^[aeiouéèh]/i.test(parts[1]!) ? 'd’' : 'de');
+  const words = parts.join(' ').replace('d’ ', 'd’');
+  return (words.charAt(0).toUpperCase() + words.slice(1)) + (/_fcfa$/.test(k) ? ' (FCFA)' : '');
+};
 
 /** Contrôle avant génération : aucun champ obligatoire inventé, types vérifiés, règles spécifiques. Renvoie '' si OK. */
 export function contractRequestError(m: ContractMeta, r: ContractRequest): string {

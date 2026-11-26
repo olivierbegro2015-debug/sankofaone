@@ -1,3 +1,4 @@
+import './v5/homeSectionsTerms';
 import '@/one/v5/plainTerms';
 import { takeRememberedNext } from './nextPath';
 import { Suspense, lazy, type ComponentType, startTransition, useCallback, useEffect, useRef, useState } from 'react';
@@ -155,12 +156,13 @@ export default function OneApp() {
   useEffect(() => { const on = () => startDeskDemo('NATIONAL_ADMIN'); addEventListener('one:desk-demo', on); return () => removeEventListener('one:desk-demo', on); }, [startDeskDemo]);
   useEffect(() => () => setDemoRoute(null), []);
   const [plan, setPlan] = useState<ReturnType<typeof activePlan> | undefined>(undefined);
+  const [paused, setPaused] = useState(false);
   // V5.4 : abonnement propre à l'entreprise active, décidé par le serveur (un paiement pour A n'ouvre rien pour B).
   // Lot A (CDC-043) : une lecture échouée n'est jamais prise pour « pas d'abonnement » : l'état reste inconnu et on propose de réessayer.
   const [planFailed, setPlanFailed] = useState(false);
   const [planTry, setPlanTry] = useState(0);
   useEffect(() => { if (session?.user?.id) void sendCampaignAttribution(); }, [session?.user?.id]);
-  useEffect(() => { setPlan(undefined); setPlanFailed(false); if (!session || !activeId) return; let live = true; void request<{ plan: 'TPE' | 'PME' | null }>(`/v2/businesses/${activeId}/subscription`).then(r => { if (live) setPlan(session.isAdmin ? 'PME' : r.plan); }).catch(() => { if (!live) return; if (session.isAdmin) setPlan('PME'); else setPlanFailed(true); }); return () => { live = false; }; }, [session?.user?.id, session?.isAdmin, activeId, planTry]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setPlan(undefined); setPaused(false); setPlanFailed(false); if (!session || !activeId) return; let live = true; void request<{ plan: 'TPE' | 'PME' | null; state?: string }>(`/v2/businesses/${activeId}/subscription`).then(r => { if (!live) return; setPaused(!session.isAdmin && r.state === 'PAUSED'); setPlan(session.isAdmin ? 'PME' : r.plan); }).catch(() => { if (!live) return; if (session.isAdmin) setPlan('PME'); else setPlanFailed(true); }); return () => { live = false; }; }, [session?.user?.id, session?.isAdmin, activeId, planTry]); // eslint-disable-line react-hooks/exhaustive-deps
   const [assistant, setAssistant] = useState(false);
   const [notes, setNotes] = useState<NotificationItem[]>([]);
   const revision = useRef(0);
@@ -384,7 +386,9 @@ export default function OneApp() {
         return <>
           {editing ? <DossierExpress key={`${activeId}-${express === 'new' ? 'new' : target?.id ?? 'new'}`} business={business} record={target} documents={current.documents} lang={lang} contactDefault={session.user.email} onRefresh={refresh} onCreated={id => setExpress(id)} />
           : <>
-            <C5Head eyebrow={L('Dossier express')} title={L(target?.data['origin'] === ENTREPRENANT_ORIGIN ? 'Ta déclaration est préparée' : 'Ton dossier est envoyé')} sub={L('LEGALIS AFRICA vérifie ton dossier. Tu suis tout ici, jusqu’au papier officiel.')} />
+            {target?.status === 'OFFICIAL_PROOF_RECORDED'
+              ? <C5Head eyebrow={L('Dossier express')} title={L('Ton entreprise est créée')} sub={L('La preuve officielle est enregistrée. Tu retrouves tes documents dans ton espace.')} />
+              : <C5Head eyebrow={L('Dossier express')} title={L(target?.data['origin'] === ENTREPRENANT_ORIGIN ? 'Ta déclaration est préparée' : 'Ton dossier est envoyé')} sub={L('LEGALIS AFRICA vérifie ton dossier. Tu suis tout ici, jusqu’au papier officiel.')} />}
             <DossierSteps current={4} />
             <DossierTrack record={target} {...(business ? { businessId: business.id } : {})} onRefresh={refresh} onDocuments={() => go('documents')} onAdvisor={() => go('djeli')} />
             {target?.data['origin'] === ENTREPRENANT_ORIGIN && <EntreprenantFollowup business={business} record={target} onRefresh={refresh} />}
@@ -400,7 +404,7 @@ export default function OneApp() {
         {formed && plan !== undefined && moduleAllowed(plan, space) && <><div className="c5-cards">{intents[space].cards.map(c => <C5Card key={c.title} icon={c.icon} title={c.title} text={c.text} onOpen={c.open} />)}</div>
         <section className="c5-panel"><h2 className="c5-panel-title">{intents[space].panel[0]}</h2>{space === 'manage' && business.country === 'CI' && <TaxPortalLinks />}{space === 'grow' && <a className="c5-btn secondary small" href="https://www.legalisafrica1.com" target="_blank" rel="noopener noreferrer">{L("Assistance juridique, fiscale et comptable · Legalis Africa")} ↗</a>}</section></>}
         {!formed && <section className="c5-panel c5-lock" aria-label={L("Entreprise à créer")}><LockKeyhole size={24} /><h2 className="c5-panel-title">{L(titles[space])}</h2><p className="c5-note">{L("Termine d’abord la création de ton entreprise : ce module s’ouvre dès l’immatriculation réalisée, puis avec un abonnement.")}</p><button className="c5-btn" onClick={() => go('create')}>{L("Continuer ma création")} →</button></section>}
-        {formed && plan !== undefined && !moduleAllowed(plan, space) && <section className="c5-panel c5-lock" aria-label={L("Abonnement requis")}><LockKeyhole size={24} /><h2 className="c5-panel-title">{L(titles[space])}</h2><p className="c5-note">{space === 'manage' ? L("Abonne-toi pour utiliser Gérer : TPE 5 000 FCFA / mois (Gérer) ou PME 15 000 FCFA / mois (Gérer, Sécuriser, Développer).") : plan === 'TPE' ? L("Ton abonnement TPE inclut uniquement Gérer. Passe à l’abonnement PME (15 000 FCFA / mois) pour ce module.") : L("Ce module est inclus dans l’abonnement PME à 15 000 FCFA / mois.")}</p><button className="c5-btn" onClick={() => go('settings')}>{L("Voir les abonnements")} →</button></section>}
+        {formed && plan !== undefined && !moduleAllowed(plan, space) && <section className="c5-panel c5-lock" aria-label={L("Abonnement requis")}><LockKeyhole size={24} /><h2 className="c5-panel-title">{L(titles[space])}</h2><p className="c5-note">{paused ? L("Ton abonnement est en pause. Reprends-le dans « Mon abonnement » pour utiliser ce module.") : space === 'manage' ? L("Abonne-toi pour utiliser Gérer : TPE 5 000 FCFA / mois (Gérer) ou PME 15 000 FCFA / mois (Gérer, Sécuriser, Développer).") : plan === 'TPE' ? L("Ton abonnement TPE inclut uniquement Gérer. Passe à l’abonnement PME (15 000 FCFA / mois) pour ce module.") : L("Ce module est inclus dans l’abonnement PME à 15 000 FCFA / mois.")}</p><button className="c5-btn" onClick={() => go('settings')}>{L(paused ? "Reprendre mon abonnement" : "Voir les abonnements")} →</button></section>}
         {formed && plan === undefined && planFailed && <p className="one-r-error" role="alert">{L('Ton abonnement n’a pas pu être vérifié. Tes droits ne sont pas perdus.')} <button type="button" className="c5-btn secondary small" onClick={() => setPlanTry(n => n + 1)}>{L('Réessayer')}</button></p>}
         {/* États financiers : à l'acte, sans abonnement, pour une entreprise immatriculée. */}
         {space === 'manage' && formed && <FinancialStatementsPanel key={'ef'+activeId} businessId={business.id} country={business.country} isOwner={business.role === 'OWNER'} />}

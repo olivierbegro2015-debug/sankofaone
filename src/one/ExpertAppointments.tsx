@@ -18,8 +18,10 @@ export function ExpertAppointments({ businessId, isOwner, subscribed = true, onS
   const [form, setForm] = useState({ profession: 'avocat', mode: 'visio', topic: '', slots: ['', '', ''] });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const load = () => request<Appointment[]>(`/v2/businesses/${businessId}/appointments`).then(setItems).catch(e => { reportLoadError(e); setItems([]); });
-  useEffect(() => { void load(); }, [businessId]);
+  const [readFailed, setReadFailed] = useState(false);
+  // Une panne de lecture n'est jamais affichée comme « aucun rendez-vous » ; la réponse d'une autre entreprise est ignorée.
+  const load = (forBusiness = businessId) => { setReadFailed(false); return request<Appointment[]>(`/v2/businesses/${forBusiness}/appointments`).then(r => { if (forBusiness === businessId) setItems(r); }).catch(e => { reportLoadError(e); if (forBusiness === businessId) { setItems(null); setReadFailed(true); } }); };
+  useEffect(() => { setItems(null); void load(businessId); }, [businessId]);
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setBusy(true); setError('');
     try {
@@ -32,7 +34,7 @@ export function ExpertAppointments({ businessId, isOwner, subscribed = true, onS
   return <section className="one-panel pv-box">
     <h3><CalendarClock size={22} /> Rendez-vous avec un expert</h3>
     <p>Un avocat, notaire, expert-comptable ou autre professionnel partenaire, validé par Legalis Africa et exerçant dans ton pays, choisit l’un de tes créneaux. Ses honoraires sont indiqués à la confirmation et réglés directement avec lui ; Sankofa perçoit des frais de réservation de 10 % de ces honoraires.</p>
-    {items === null ? <p><LoaderCircle className="animate-spin" size={16} /> Chargement…</p> : items.length > 0 && <ul style={{ display: 'grid', gap: 10, margin: '12px 0' }}>{items.map(a => <li key={a.id} className="one-panel" style={{ padding: 12 }}>
+    {readFailed ? <p role="alert" className="pv-error">Tes rendez-vous n’ont pas pu être lus. Rien n’a été supprimé. <Button size="sm" variant="outline" onClick={() => void load()}>Réessayer</Button></p> : items === null ? <p><LoaderCircle className="animate-spin" size={16} /> Chargement…</p> : items.length > 0 && <ul style={{ display: 'grid', gap: 10, margin: '12px 0' }}>{items.map(a => <li key={a.id} className="one-panel" style={{ padding: 12 }}>
       <strong>{PROFESSION_LABELS[a.profession]} · {APPOINTMENT_MODES[a.mode]}</strong> — <em>{APPOINTMENT_STATUS[a.status]}</em>
       <p style={{ margin: '4px 0' }}>{a.topic}</p>
       {a.scheduledAt ? <p><CheckCircle2 size={14} /> {when(a.scheduledAt)}{a.fee !== null && ` · Honoraires annoncés : ${fcfa(a.fee)}`}</p> : <p><small>Créneaux proposés : {a.slots.map(when).join(' · ')}</small></p>}
@@ -56,9 +58,11 @@ export function ExpertAppointments({ businessId, isOwner, subscribed = true, onS
 export function PartnerAppointments() {
   const [data, setData] = useState<{ open: Appointment[]; mine: Appointment[] } | null>(null);
   const [error, setError] = useState('');
-  const load = () => request<{ open: Appointment[]; mine: Appointment[] }>('/v2/partner/appointments').then(setData).catch(() => setData({ open: [], mine: [] }));
+  const [readFailed, setReadFailed] = useState(false);
+  const load = () => { setReadFailed(false); return request<{ open: Appointment[]; mine: Appointment[] }>('/v2/partner/appointments').then(setData).catch(e => { reportLoadError(e); setReadFailed(true); }); };
   useEffect(() => { void load(); }, []);
   async function act(id: string, action: 'accept' | 'done', body: object = {}) { setError(''); try { await request(`/v2/partner/appointments/${id}/${action}`, { method: 'POST', body: JSON.stringify(body) }); await load(); } catch (err) { setError(err instanceof Error ? err.message : 'Action impossible.'); } }
+  if (readFailed && !data) return <section className="one-panel pv-box"><h3><CalendarClock size={22} /> Demandes de rendez-vous</h3><p role="alert" className="pv-error">Les demandes n’ont pas pu être lues. <Button size="sm" variant="outline" onClick={() => void load()}>Réessayer</Button></p></section>;
   if (!data) return null;
   return <section className="one-panel pv-box">
     <h3><CalendarClock size={22} /> Demandes de rendez-vous</h3>

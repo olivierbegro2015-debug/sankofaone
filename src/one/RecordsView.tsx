@@ -1,3 +1,4 @@
+import './v5/homeSectionsTerms';
 import { AMENDMENTS, amendmentSpec, type AmendmentType } from './amendments';
 import { ETribComRequest } from './ETribComRequest';
 import { useMemo, useState } from 'react';
@@ -105,6 +106,6 @@ export function RecordsView({ kind, business, items, documents, onRefresh, onCre
       })}
       <Pager page={paged.page} total={paged.total} onPage={paged.setPage} />
     </div>}
-    {gateNote[kind] && <div className="one-r-gate"><LockKeyhole size={18} /><p>{gateNote[kind]}</p><span>{L("Connexion requise")}</span></div>}
+    {gateNote[kind] && <div className="one-r-gate"><LockKeyhole size={18} /><p>{gateNote[kind]}</p><span>{L("Démarche officielle à part")}</span></div>}
   </section>;
 }

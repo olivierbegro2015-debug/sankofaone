@@ -2,6 +2,9 @@
 import { addTranslations } from '../appI18n';
 
 addTranslations({
+  'Démarche officielle à part': ['Separate official step', 'Etapa oficial à parte', 'Trámite oficial aparte', 'إجراء رسمي منفصل'],
+  'Ton abonnement est en pause. Reprends-le dans « Mon abonnement » pour utiliser ce module.': ['Your subscription is paused. Resume it in “My subscription” to use this module.', 'A tua assinatura está em pausa. Retoma-a em « A minha assinatura » para usar este módulo.', 'Tu suscripción está en pausa. Reactívala en « Mi suscripción » para usar este módulo.', 'اشتراكك متوقف مؤقتًا. استأنفه من « اشتراكي » لاستخدام هذه الوحدة.'],
+  'Reprendre mon abonnement': ['Resume my subscription', 'Retomar a minha assinatura', 'Reactivar mi suscripción', 'استئناف اشتراكي'],
   '1 heure': ['1 hour', '1 hora', '1 hora', 'ساعة واحدة'],
   '12 heures': ['12 hours', '12 horas', '12 horas', '12 ساعة'],
   'indicatif': ['indicative', 'indicativo', 'indicativo', 'تقريبي'],
@@ -90,4 +93,6 @@ addTranslations({
   "Tu le remets à l’autorité compétente, avec nos explications.": ["You hand it to the competent authority, with our explanations.", "Entregas à autoridade competente, com as nossas explicações.", "Lo entregas a la autoridad competente, con nuestras explicaciones.", "تسلّمه إلى الجهة المختصة مع شروحاتنا."],
   "L’autorité te délivre tes documents officiels.": ["The authority issues your official documents.", "A autoridade emite os teus documentos oficiais.", "La autoridad te expide tus documentos oficiales.", "تصدر لك الجهة المختصة وثائقك الرسمية."],
   "Tu démarres en ligne. SANKOFA ONE te guide pas à pas jusqu’à l’immatriculation.": ["You start online. SANKOFA ONE guides you step by step until registration.", "Começas online. A SANKOFA ONE guia-te passo a passo até ao registo.", "Empiezas en línea. SANKOFA ONE te guía paso a paso hasta la inscripción.", "تبدأ عبر الإنترنت، ويرشدك SANKOFA ONE خطوة بخطوة حتى التسجيل."],
+  "Ton entreprise est créée": ["Your business is registered", "A tua empresa está registada", "Tu empresa está registrada", "تم تسجيل شركتك"],
+  "La preuve officielle est enregistrée. Tu retrouves tes documents dans ton espace.": ["The official proof is recorded. Your documents are in your space.", "A prova oficial está registada. Encontras os teus documentos no teu espaço.", "La prueba oficial está registrada. Encuentras tus documentos en tu espacio.", "تم تسجيل الإثبات الرسمي. تجد وثائقك في مساحتك."],
 });
