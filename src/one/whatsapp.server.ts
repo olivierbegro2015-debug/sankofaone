@@ -146,13 +146,13 @@ async function finishEvent(db: Db, kind: string, externalId: string, outcome: st
   if (error) throw new Error(`whatsapp log update failed: ${error.code}`);
 }
 
-type Contact = { wa_id: string; user_id: string | null; step: string; country: string | null; answers: unknown; handoff_at: string | null; opted_out_at: string | null; link_attempts: number; link_locked_until: string | null };
+type Contact = { wa_id: string; user_id: string | null; step: string; country: string | null; answers: unknown; handoff_at: string | null; handoff_by?: string | null; opted_out_at: string | null; link_attempts: number; link_locked_until: string | null };
 
 async function loadContact(db: Db, wa: string): Promise<Contact> {
-  const { data, error } = await db.from('whatsapp_contacts').select('wa_id,user_id,step,country,answers,handoff_at,opted_out_at,link_attempts,link_locked_until').eq('wa_id', wa).maybeSingle();
+  const { data, error } = await db.from('whatsapp_contacts').select('wa_id,user_id,step,country,answers,handoff_at,handoff_by,opted_out_at,link_attempts,link_locked_until').eq('wa_id', wa).maybeSingle();
   if (error) throw new Error(`whatsapp contact read failed: ${error.code}`);
   if (data) return data as Contact;
-  const { data: created, error: insertError } = await db.from('whatsapp_contacts').upsert({ wa_id: wa }, { onConflict: 'wa_id' }).select('wa_id,user_id,step,country,answers,handoff_at,opted_out_at,link_attempts,link_locked_until').single();
+  const { data: created, error: insertError } = await db.from('whatsapp_contacts').upsert({ wa_id: wa }, { onConflict: 'wa_id' }).select('wa_id,user_id,step,country,answers,handoff_at,handoff_by,opted_out_at,link_attempts,link_locked_until').single();
   if (insertError) throw new Error(`whatsapp contact create failed: ${insertError.code}`);
   return created as Contact;
 }
@@ -203,7 +203,7 @@ async function notifyAdvisors(db: Db, wa: string, linked: boolean) {
   const { data: admins, error } = await db.from('user_roles').select('user_id').eq('role', 'admin').limit(20);
   if (error) throw new Error(`whatsapp admins read failed: ${error.code}`);
   if (!admins?.length) return;
-  const rows = admins.map(a => ({ user_id: a.user_id, title: 'Demande de conseiller sur WhatsApp', body: `Un ${linked ? 'client' : 'visiteur'} (numéro ${maskWa(wa)}) demande à parler à un conseiller. Réponds depuis le compte WhatsApp Business de Sankofa One.` }));
+  const rows = admins.map(a => ({ user_id: a.user_id, title: 'Demande de conseiller sur WhatsApp', body: `Un ${linked ? 'client' : 'visiteur'} (numéro ${maskWa(wa)}) demande à parler à un conseiller. Réponds depuis le back-office : Communications › Conversations WhatsApp.` }));
   const { error: insertError } = await db.from('notifications').insert(rows);
   if (insertError) throw new Error(`whatsapp notify failed: ${insertError.code}`);
 }
@@ -259,6 +259,10 @@ async function handleMessage(db: Db, m: IncomingMessage) {
       if ('text' in r) { input = r.text; heard = r.text; } else voiceReply = r.reply;
     }
   }
+  {
+    const { logWhatsAppMessage } = await import('./whatsappMessages.server');
+    await logWhatsAppMessage(db, { wa_id: wa, direction: 'in', author: 'client', kind: String(m.type ?? 'unknown').slice(0, 20), body: input ?? (m.type === 'audio' ? '[message vocal]' : `[${String(m.type ?? 'message').slice(0, 20)}]`), meta_message_id: id });
+  }
   // Shown with the answer so the person can see what was understood.
   const heardPrefix = heard ? `🎙️ « ${heard.slice(0, 300)}${heard.length > 300 ? '…' : ''} »\n\n` : '';
   if (input === null) turn = { state: normalizeState(contact), replies: [m.type === 'audio' ? (voiceReply ?? VOICE_NOTE_REPLY) : 'Je comprends seulement les messages écrits pour le moment. Écris MENU.'], action: 'none' };
@@ -266,8 +270,9 @@ async function handleMessage(db: Db, m: IncomingMessage) {
 
   const optedOut = Boolean(contact.opted_out_at);
   if (optedOut && turn.action !== 'optin') { await finishEvent(db, 'message', id, 'ignored_opted_out'); return; }
-  if (contact.handoff_at) await saveContact(db, wa, { last_inbound_at: inboundAt });
-  if (contact.handoff_at && !(input && /^\s*(menu|start)\s*$/i.test(input)) && turn.action !== 'optout') { await finishEvent(db, 'message', id, 'handoff_pending'); return; }
+  if (contact.handoff_at) await saveContact(db, wa, { last_inbound_at: inboundAt, closed_at: null });
+  // An advisor who took over from the back-office keeps the conversation until they hand it back (only STOP passes).
+  if (contact.handoff_at && (contact.handoff_by || !(input && /^\s*(menu|start)\s*$/i.test(input))) && turn.action !== 'optout') { await finishEvent(db, 'message', id, 'handoff_pending'); return; }
 
   // Keep the existing guided flow and commands; free-text questions at the menu go to Djeli.
   if (input && normalizeState(contact).step === 'menu' && turn.action === 'none' && !/^\s*(menu|bonjour|salut|hello|aide|0|1)\s*$/i.test(input) && !/^\s*(lier|link)\b/i.test(input)) {
@@ -305,7 +310,7 @@ async function handleMessage(db: Db, m: IncomingMessage) {
   const replies = [...turn.replies];
   const { carryMemory, MEMORY_KEY } = await import('./whatsappMemory');
   const answers = MEMORY_KEY in turn.state.answers ? turn.state.answers : carryMemory(normalizeState(contact).answers, turn.state.answers, turn.action !== 'optout');
-  const patch: Record<string, unknown> = { step: turn.state.step, country: turn.state.country, answers, handoff_at: null, last_inbound_at: inboundAt };
+  const patch: Record<string, unknown> = { step: turn.state.step, country: turn.state.country, answers, handoff_at: null, handoff_by: null, closed_at: null, last_inbound_at: inboundAt };
   if (turn.action === 'optout') patch['opted_out_at'] = new Date().toISOString();
   if (turn.action === 'optin') patch['opted_out_at'] = null;
   if (turn.action === 'link' && turn.linkCode) replies.push(await linkAccount(db, contact, turn.linkCode));

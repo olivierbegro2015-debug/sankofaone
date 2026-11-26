@@ -7531,9 +7531,11 @@ export type Database = {
       whatsapp_contacts: {
         Row: {
           answers: Json
+          closed_at: string | null
           country: string | null
           created_at: string
           handoff_at: string | null
+          handoff_by: string | null
           last_inbound_at: string | null
           link_attempts: number
           link_locked_until: string | null
@@ -7546,9 +7548,11 @@ export type Database = {
         }
         Insert: {
           answers?: Json
+          closed_at?: string | null
           country?: string | null
           created_at?: string
           handoff_at?: string | null
+          handoff_by?: string | null
           last_inbound_at?: string | null
           link_attempts?: number
           link_locked_until?: string | null
@@ -7561,9 +7565,11 @@ export type Database = {
         }
         Update: {
           answers?: Json
+          closed_at?: string | null
           country?: string | null
           created_at?: string
           handoff_at?: string | null
+          handoff_by?: string | null
           last_inbound_at?: string | null
           link_attempts?: number
           link_locked_until?: string | null
@@ -7636,6 +7642,45 @@ export type Database = {
           expires_at?: string
           id?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      whatsapp_messages: {
+        Row: {
+          author: string
+          author_user_id: string | null
+          body: string
+          created_at: string
+          direction: string
+          id: string
+          kind: string
+          meta_message_id: string | null
+          status: string
+          wa_id: string
+        }
+        Insert: {
+          author: string
+          author_user_id?: string | null
+          body?: string
+          created_at?: string
+          direction: string
+          id?: string
+          kind?: string
+          meta_message_id?: string | null
+          status?: string
+          wa_id: string
+        }
+        Update: {
+          author?: string
+          author_user_id?: string | null
+          body?: string
+          created_at?: string
+          direction?: string
+          id?: string
+          kind?: string
+          meta_message_id?: string | null
+          status?: string
+          wa_id?: string
         }
         Relationships: []
       }

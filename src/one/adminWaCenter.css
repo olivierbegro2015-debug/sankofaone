@@ -1,0 +1,21 @@
+.wac { display: grid; grid-template-columns: minmax(240px, 340px) 1fr; gap: 1rem; min-height: 60vh; }
+.wac-list, .wac-thread { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: .75rem; min-width: 0; }
+.wac-list ul, .wac-msgs { list-style: none; margin: 0; padding: 0; }
+.wac-tools { display: flex; gap: .4rem; margin-bottom: .6rem; }
+.wac-tools .c5-input { min-width: 0; }
+.wac-item { display: grid; gap: .15rem; width: 100%; text-align: left; padding: .55rem; border-radius: 8px; border: 1px solid transparent; background: none; color: inherit; cursor: pointer; }
+.wac-item:hover, .wac-item.on { background: var(--muted); border-color: var(--border); }
+.wac-item small { color: var(--muted-foreground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wac-badge { font-size: .72rem; font-weight: 600; padding: .1rem .45rem; border-radius: 999px; background: var(--muted); color: var(--foreground); justify-self: start; }
+.wac-badge.waiting { background: var(--destructive); color: var(--destructive-foreground); }
+.wac-badge.advisor { background: var(--primary); color: var(--primary-foreground); }
+.wac-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; border-bottom: 1px solid var(--border); padding-bottom: .6rem; }
+.wac-actions { display: flex; flex-wrap: wrap; gap: .4rem; }
+.wac-msgs { display: flex; flex-direction: column; gap: .5rem; max-height: 50vh; overflow-y: auto; padding: .6rem 0; }
+.wac-msg { max-width: 80%; padding: .45rem .7rem; border-radius: 10px; background: var(--muted); }
+.wac-msg p { margin: .15rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.wac-msg small { color: var(--muted-foreground); }
+.wac-msg.djeli, .wac-msg.advisor { align-self: flex-end; background: var(--accent); color: var(--accent-foreground); }
+.wac-msg.system { align-self: center; background: none; font-style: italic; }
+.wac-send { display: grid; gap: .4rem; border-top: 1px solid var(--border); padding-top: .6rem; }
+@media (max-width: 760px) { .wac { grid-template-columns: 1fr; } .wac-msg { max-width: 92%; } }

@@ -160,6 +160,12 @@ describe('POST notifications', () => {
     expect((await post(handoff, sign(handoff))).status).toBe(200);
     expect(djeliAnswer).not.toHaveBeenCalled();
     expect(graphCalls).toHaveLength(0);
+    // An advisor who took over from the back-office keeps the conversation even when the client writes MENU.
+    Object.assign(rowsOf('whatsapp_contacts')[0] ?? {}, { handoff_by: 'advisor-1' });
+    const menu = inbound('wamid.handoff.menu', 'MENU');
+    expect((await post(menu, sign(menu))).status).toBe(200);
+    expect(djeliAnswer).not.toHaveBeenCalled();
+    expect(graphCalls).toHaveLength(0);
   });
 
   it('does not repeat an ambiguous generation after its processing lease expires', async () => {
