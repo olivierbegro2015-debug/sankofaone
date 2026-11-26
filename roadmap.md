@@ -1136,3 +1136,4 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] Antivirus VirusTotal choisi ; en attente de la clé d’accès
 - [ ] Bloqués :, fiche SA art. 494 (juriste), CGV annulation (juriste)
 - [x] Objectifs de sauvegarde validés (24 h / 4 h)
+- [ ] Essai de restauration préparé ; à lancer par Olivier (export + base séparée)
