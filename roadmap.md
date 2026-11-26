@@ -1113,3 +1113,5 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 ## 26 novembre — Audit selon tous les cahiers (pendant attente CinetPay)
 - [x] Audit cahiers : FAQ pays information + pays choisi mémorisé corrigés ; suivi anonyme limité par origine côté serveur ; voix en essai indiquée sur l accueil
 - [ ] CinetPay : identifiant du site + cle secrete, puis essai sans activation (attend reponse CinetPay)
+- [x] Suivi anonyme : limite relevée à 600/h par connexion (plafond global inchangé)
+- [ ] Revue approfondie traductions + automatismes, corriger les problèmes confirmés
