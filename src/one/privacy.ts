@@ -1,8 +1,8 @@
 // Browser-safe privacy rules shared by the policy page (/confidentialite) and « Mes données »:
 // policy version, consent purposes, data register and export redaction.
 
-export const PRIVACY_VERSION = '2026-11-22';
-export const PRIVACY_UPDATED = '22 novembre 2026';
+export const PRIVACY_VERSION = '2026-11-26';
+export const PRIVACY_UPDATED = '26 novembre 2026';
 
 export type ConsentPurpose = 'marketing_email' | 'whatsapp_updates' | 'product_research' | 'personalization';
 /** Optional uses only; everything needed to run the service is covered by the contract, not by consent. */
@@ -36,7 +36,8 @@ export const DATA_REGISTER: { data: string; purpose: string; basis: string; rete
   { data: 'Suggestions adaptées : ton choix et la règle appliquée (sans donnée personnelle)', purpose: 'Mettre en premier l’espace utile et proposer une reprise de brouillon', basis: 'Ton consentement, retirable à tout moment dans Mes données', retention: 'Choix : jusqu’à modification ou suppression du compte' },
   { data: 'Mesures de parcours anonymes (étape vue, pays, canal, sans nom ni numéro)', purpose: 'Mesurer si les parcours sont compris et terminés', basis: 'Intérêt légitime (amélioration du service)', retention: 'Tant que le service fonctionne ; seuls des totaux sont consultés, les petits groupes sont masqués' },
   { data: 'Trace technique des réponses de l’assistant (intention, versions du modèle et des règles, sources citées, durée — jamais le texte de tes messages)', purpose: 'Contrôler la qualité, la sécurité et le coût de l’assistant', basis: 'Intérêt légitime (sécurité et qualité du service)', retention: '180 jours' },
-  { data: 'Messages vocaux WhatsApp : référence technique du message (sans le son, qui n’est pas téléchargé) et empreinte du numéro', purpose: 'Te répondre que les messages vocaux ne sont pas encore écoutés et mesurer leur nombre', basis: 'Intérêt légitime (qualité du service)', retention: '30 jours' },
+  { data: 'Messages vocaux WhatsApp d’un numéro relié à ton compte : le son, le temps de le transcrire en texte ; puis la référence technique du message, l’empreinte du numéro et le résultat (compris, non compris, refusé)', purpose: 'Comprendre ta question orale et y faire répondre Djeli ; le texte compris t’est renvoyé avant la réponse pour que tu le vérifies', basis: 'Ta demande : tu envoies le vocal depuis un numéro que tu as relié à ton compte ; STOP arrête tout', retention: 'Son jamais enregistré, effacé dès la fin de la transcription ; référence et empreinte : 30 jours ; texte compris : 90 jours, avec la réponse envoyée' },
+  { data: 'Messages WhatsApp reçus et réponses envoyées (dont le texte compris d’un vocal)', purpose: 'Répondre une seule fois à chaque message, sans envoi en double, et suivre leur remise', basis: 'Contrat', retention: '90 jours' },
   { data: 'Voix des locuteurs volontaires (enregistrements, transcriptions, variante, région, consentement daté et droits d’exploitation)', purpose: 'Faire entendre de vraies voix en langues nationales dans Djeli', basis: 'Consentement écrit ou oral du locuteur, retirable à tout moment', retention: 'Jusqu’au retrait du consentement : les enregistrements sont alors effacés, seule la trace du retrait est conservée' },
   { data: 'Recensement au guichet numérique d’une agence partenaire (nom ou nom d’usage, téléphone s’il y en a un, lieu, activité, réponses du diagnostic, mandat papier, frais, suivi et journal)', purpose: 'Orienter l’entrepreneur, préparer sa formalisation et l’accompagner pendant 12 mois avec l’agence (GUDE-PME…)', basis: 'Information donnée par l’agent avant l’enregistrement, et mandat signé pour les démarches', retention: 'Durée du dossier et de l’accompagnement, puis archivage légal ; le journal du dossier ne peut pas être modifié' },
   { data: 'Recensement gardé hors connexion sur le téléphone de l’agent du guichet (mêmes informations que le recensement, chiffrées avec la phrase secrète de l’agent)', purpose: 'Recenser un entrepreneur quand il n’y a pas de réseau, puis l’enregistrer une seule fois au retour du réseau', basis: 'Information donnée par l’agent avant l’enregistrement', retention: 'Sur ce téléphone seulement, jusqu’à son envoi (effacé dès qu’il est enregistré) ou sa suppression par l’agent' },
@@ -49,8 +50,8 @@ export const DATA_REGISTER: { data: string; purpose: string; basis: string; rete
 /** Service providers that receive data to run the service. */
 export const PROCESSORS: { name: string; role: string }[] = [
   { name: 'Lovable Cloud et Cloudflare', role: 'Hébergement de l’application et des données, et mesure d’audience du site (serveurs pouvant être hors d’Afrique)' },
-  { name: 'Lovable AI Gateway', role: 'Réponses de l’assistant IA et lecture des pièces que tu choisis de scanner' },
-  { name: 'Meta (WhatsApp Business)', role: 'Messages et codes WhatsApp, lorsque tu les actives' },
+  { name: 'Lovable AI Gateway', role: 'Réponses de l’assistant IA, transcription des messages vocaux WhatsApp et lecture des pièces que tu choisis de scanner' },
+  { name: 'Meta (WhatsApp Business)', role: 'Messages et codes WhatsApp, et réception des messages vocaux que tu envoies, lorsque tu les actives' },
   { name: 'Twilio', role: 'Codes SMS, lorsque tu les actives' },
   { name: 'JoonaPay', role: 'Paiement des services' },
   { name: 'Google Maps', role: 'Plan de localisation du siège, lorsque tu le demandes' },

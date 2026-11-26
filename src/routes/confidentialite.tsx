@@ -34,6 +34,9 @@ function Privacy() {
 
     <h2>5. Assistant IA</h2>
     <p>Tes questions sont transmises au fournisseur d’IA pour produire la réponse. Évite d’y écrire des mots de passe, codes ou numéros de carte. Les réponses sont indicatives et ne remplacent pas un professionnel.</p>
+    <p>Si tu relies ton numéro WhatsApp à ton compte, tu peux poser tes questions à Djeli en vocal. Ton message est transcrit en texte par un service d’intelligence artificielle, puis traité comme une question écrite, avec les mêmes limites d’usage. Le son n’est pas conservé. Nous t’envoyons le texte compris avant la réponse : s’il est faux, renvoie ta question par écrit.</p>
+    <p>Nous ne transcrivons pas les vocaux d’un numéro qui n’est pas relié à un compte, ni après un STOP, ni pendant un échange avec un conseiller. Les vocaux de plus de 2 Mo (environ 2 minutes) sont refusés, avec au plus 20 vocaux par jour et par compte. La transcription fonctionne dans la langue officielle du pays (français, anglais, portugais, espagnol ou arabe) ; les langues traditionnelles ne sont pas encore prises en charge.</p>
+    <p>Djeli n’est pas un avocat : ses réponses ne sont pas un conseil juridique et ne lisent pas tes dossiers privés.</p>
 
     <h2>6. Prestataires</h2>
     <ul>{PROCESSORS.map(p => <li key={p.name}><b>{p.name}</b> : {p.role}.</li>)}</ul>

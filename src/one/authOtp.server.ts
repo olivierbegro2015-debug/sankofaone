@@ -98,5 +98,10 @@ export async function purgeSecurityData(db: Db): Promise<{ purged: boolean; fail
     const { error } = table === 'ai_usage' ? await db.from(table).delete().lt('day', before.slice(0, 10)) : await db.from(table).delete().lt('created_at', before);
     if (error) { console.error(`purge ${table} failed: ${error.code}`); failed.push(table); }
   }
+  // WhatsApp replies (including the understood text of a voice note) and processed inbound messages: 90 days.
+  const { error: outboxErr } = await db.from('whatsapp_reply_outbox').delete().lt('created_at', days(90));
+  if (outboxErr) { console.error(`purge whatsapp_reply_outbox failed: ${outboxErr.code}`); failed.push('whatsapp_reply_outbox'); }
+  const { error: inboxErr } = await db.from('whatsapp_webhook_events').delete().lt('received_at', days(90)).not('processed_at', 'is', null);
+  if (inboxErr) { console.error(`purge whatsapp_webhook_events failed: ${inboxErr.code}`); failed.push('whatsapp_webhook_events'); }
   return { purged: failed.length === 0, failed };
 }
