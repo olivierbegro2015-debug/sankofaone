@@ -1,3 +1,6 @@
+## 26 novembre — Accueil Google /pays
+- [ ] Ouvrir /pays directement sur l’accueil avec photo du pays détecté, garder le choix manuel, tester et publier.
+
 ## 26 novembre — Vérification publique et secret CinetPay
 - [x] Correction pays vérifiée sur le site publié : redirection HTTP 302 dès la racine avec gclid/utm conservés, photo chargée, accès direct/Google/apex et rechargement contrôlés ; aucune erreur JavaScript observée.
 - [x] Olivier confirme que STRIPE_TEST_API_KEY contient une clé CinetPay ; configuration et supervision acceptent ce nom historique sans lire ni afficher sa valeur.

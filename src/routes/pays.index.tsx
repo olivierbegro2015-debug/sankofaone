@@ -1,18 +1,29 @@
-import '@/one/v5/plainTerms';
-import { createFileRoute } from '@tanstack/react-router';
-import { useEffect, useState } from 'react';
-import { C5Head, C5Shell, CountryMenu, publicNav } from '@/one/v5/Shell';
-import { L } from '@/one/appI18n';
-import { useUiLang } from '@/one/useUiLang';
-import { SiteFooter } from '@/one/SiteFooter';
+import { createFileRoute, redirect } from '@tanstack/react-router';
+import { createIsomorphicFn } from '@tanstack/react-start';
 import { COUNTRIES } from '@/one/countries';
-import { useUrlCountry } from '@/one/useUrlCountry';
-import { useVisitorPrefs } from '@/one/visitorPrefs';
+import { arrivalCountry, chosenCountry } from '@/one/countryChoice';
+import { getVisitorCountry } from '@/one/geo.functions';
 
-const TITLE = 'Choisis ton pays parmi 54 — Sankofa One';
-const DESCRIPTION = 'Les 54 pays africains sur Sankofa One : droit OHADA ou national, devise et niveau de service réel pour formaliser ton activité.';
+const TITLE = 'Sankofa One — Accueil de ton pays';
+const DESCRIPTION = 'Retrouve Sankofa One dans ton pays pour créer, gérer, sécuriser et développer ton entreprise.';
+
+// Also covers editor previews and client navigation, which skip the HTTP middleware.
+const readArrivalCountry = createIsomorphicFn()
+  .server(async () => {
+    const { getRequest, getCookie } = await import('@tanstack/react-start/server');
+    const req = getRequest() as Request & { cf?: { country?: string } };
+    return arrivalCountry({ chosen: getCookie('sk_country'), detected: req.headers.get('cf-ipcountry') || req.cf?.country }, code => COUNTRIES.some(c => c.code === code));
+  })
+  .client(async () => {
+    const detected = await getVisitorCountry().catch(() => null);
+    return arrivalCountry({ chosen: chosenCountry(), detected }, code => COUNTRIES.some(c => c.code === code));
+  });
 
 export const Route = createFileRoute('/pays/')({
+  beforeLoad: async ({ location }) => {
+    const country = await readArrivalCountry();
+    throw redirect({ href: `/pays/${country.toLowerCase()}${location.searchStr}`, statusCode: 302 });
+  },
   head: () => ({
     meta: [
       { title: TITLE },
@@ -23,22 +34,4 @@ export const Route = createFileRoute('/pays/')({
       { name: 'twitter:card', content: 'summary' },
     ],
   }),
-  component: CountriesPage,
 });
-
-function CountriesPage() {
-  // Pays de l'adresse lu dès le rendu serveur, sinon dernier pays consulté : jamais de passage par la Côte d'Ivoire.
-  const urlCountry = useUrlCountry();
-  const visitor = useVisitorPrefs();
-  const [country, setCountry] = useState(urlCountry ?? visitor.country ?? 'CI');
-  const [storedCountry, setStoredCountry] = useState<string | undefined>(visitor.country);
-  useEffect(() => { if (urlCountry) return; try { const s = sessionStorage.getItem('sankofa.country'); if (s && COUNTRIES.some(c => c.code === s)) { setCountry(s); setStoredCountry(s); } } catch { /* ignore */ } }, []);
-  // Pays connu (adresse ou dernier pays consulté) : sa langue officielle, sauf choix fait pour ce pays.
-  const { lang, setLang } = useUiLang(undefined, urlCountry ?? storedCountry);
-  return <C5Shell active="countries" country={country} onNav={id => publicNav(id, country)} lang={lang} setLang={setLang} footer={<div className="c5-footer-wrap"><SiteFooter /></div>}>
-    <section className="c5-panel">
-      <C5Head eyebrow={L('54 pays africains')} title={L('Dans quel pays veux-tu créer ton entreprise ?')} sub={L('Choisis ton pays : tu arrives directement sur sa page.')} />
-      <div className="c5-actions"><CountryMenu country={country} /></div>
-    </section>
-  </C5Shell>;
-}
