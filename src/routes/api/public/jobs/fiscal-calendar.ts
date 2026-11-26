@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { authenticateCronRequest } from '@/integrations/supabase/cron-auth';
+import { jobResponse, jobStep } from '@/one/jobResponse';
 
 export const Route = createFileRoute('/api/public/jobs/fiscal-calendar')({
   server: {
@@ -9,7 +10,8 @@ export const Route = createFileRoute('/api/public/jobs/fiscal-calendar')({
         if (authFailure) return authFailure;
         const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
         const { runFiscalAutomation } = await import('@/one/fiscal.server');
-        const result = await runFiscalAutomation(supabaseAdmin);
+        const fiscalStep = await jobStep('fiscal automation', () => runFiscalAutomation(supabaseAdmin), null);
+        const result = fiscalStep.value ?? { fiscalErrors: -1 };
         const { runFollowups } = await import('@/one/followup.server');
         const follow = await runFollowups(supabaseAdmin).catch(e => { console.error('followups', e); return { followups: 0, followupErrors: -1 }; });
         const { runDeskReminders } = await import('@/one/desk/reminders.server');
@@ -27,8 +29,9 @@ export const Route = createFileRoute('/api/public/jobs/fiscal-calendar')({
         const { reconcileCinetpayPending } = await import('@/one/cinetpay.server');
         const cinetpay = await reconcileCinetpayPending(supabaseAdmin as never).catch(e => { console.error('cinetpay reconciliation', e); return { errors: -1 }; });
         const { purgeSecurityData } = await import('@/one/authOtp.server');
-        const purge = await purgeSecurityData(supabaseAdmin);
-        return Response.json({ success: purge.failed.length === 0 && submissions.expired >= 0 && result.fiscalErrors === 0 && follow.followupErrors === 0 && deletions.stillFailing === 0 && !('failed' in hooks && hooks.failed === -1) && whatsappAlerts.failed !== -1 && payments?.errors !== -1 && cinetpay?.errors !== -1 && desk.deskReminders !== -1, ...result, ...desk, ...follow, webhooks: hooks, submissions, whatsappAlerts, deletions, payments, cinetpay, purgeFailed: purge.failed });
+        const purge = (await jobStep('security purge', () => purgeSecurityData(supabaseAdmin), { purged: false, failed: ['purge'] })).value;
+        const success = purge.failed.length === 0 && submissions.expired >= 0 && result.fiscalErrors === 0 && follow.followupErrors === 0 && deletions.stillFailing === 0 && !('failed' in hooks && hooks.failed === -1) && whatsappAlerts.failed !== -1 && payments?.errors !== -1 && cinetpay?.errors !== -1 && desk.deskReminders !== -1;
+        return jobResponse(success, { ...result, ...desk, ...follow, webhooks: hooks, submissions, whatsappAlerts, deletions, payments, cinetpay, purgeFailed: purge.failed });
       },
     },
   },

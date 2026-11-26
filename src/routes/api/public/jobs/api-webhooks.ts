@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { authenticateCronRequest } from '@/integrations/supabase/cron-auth';
+import { jobResponse, jobStep } from '@/one/jobResponse';
 
 // Scheduled delivery of signed webhooks to partner applications and of queued WhatsApp alerts (also run by the daily job).
 export const Route = createFileRoute('/api/public/jobs/api-webhooks')({
@@ -10,10 +11,11 @@ export const Route = createFileRoute('/api/public/jobs/api-webhooks')({
         if (authFailure) return authFailure;
         const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
         const { runWebhooks } = await import('@/one/apiClients.server');
-        const hooks = await runWebhooks(supabaseAdmin);
+        const hooksStep = await jobStep('api webhooks', () => runWebhooks(supabaseAdmin), { queued: 0, delivered: 0, failed: -1 });
+        const hooks = hooksStep.value;
         const { dispatchAlerts } = await import('@/one/notify.server');
         const whatsappAlerts = await dispatchAlerts(supabaseAdmin, { budgetMs: 10_000 }).catch(e => { console.error('wa alerts', e); return { sent: 0, failed: -1 }; });
-        return Response.json({ success: whatsappAlerts.failed !== -1, ...hooks, whatsappAlerts });
+        return jobResponse(hooksStep.ok && whatsappAlerts.failed !== -1, { ...hooks, whatsappAlerts });
       },
     },
   },
