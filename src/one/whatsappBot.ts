@@ -48,6 +48,19 @@ export function parseCountry(input: string): string | null {
   return partial.length === 1 ? partial[0]!.code : null;
 }
 
+/** A platform country named anywhere in a free-text question (« créer une SARL au Sénégal »), only when exactly one matches. */
+export function countryMentioned(input: string): string | null {
+  const q = ` ${strip(input).replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ')} `;
+  const hits = COUNTRIES.filter(c => { const n = strip(c.name).replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim(); return n.length >= 4 && q.includes(` ${n} `); });
+  return hits.length === 1 ? hits[0]!.code : null;
+}
+
+/** Platform country of a WhatsApp number from its calling code (digits only, no « + »); null when unknown or shared. */
+export function countryFromWa(wa: string, dial: Record<string, string>): string | null {
+  for (const len of [3, 2, 1]) { const code = dial[wa.slice(0, len)]; if (code && COUNTRIES.some(c => c.code === code)) return code; }
+  return null;
+}
+
 export function parseLinkCode(input: string): string | null {
   const m = /^\s*(?:LIER|LINK)\s+([A-Za-z0-9]{8})\s*$/i.exec(input);
   if (!m) return null;
@@ -101,7 +114,7 @@ export function botTurn(prev: BotState, input: string, publicUrl: string | null 
   const state: BotState = { step: prev.step, country: prev.country, answers: { ...prev.answers } };
   if (word === 'stop' || word === 'arret' || word === 'desabonner') return { state: { ...INITIAL_STATE }, replies: ['C’est noté : tu ne recevras plus de messages de Sankofa One. Écris START pour revenir.'], action: 'optout' };
   if (word === 'start' || word === 'menu' || word === 'bonjour' || word === 'salut' || word === 'hello' || word === 'aide' || word === '0') {
-    return { state: { ...INITIAL_STATE }, replies: [menuText()], action: word === 'start' ? 'optin' : 'none' };
+    return { state: { ...INITIAL_STATE, country: prev.country }, replies: [menuText()], action: word === 'start' ? 'optin' : 'none' };
   }
   const linkCode = parseLinkCode(text);
   if (linkCode) return { state, replies: [], action: 'link', linkCode };
@@ -132,7 +145,7 @@ export function botTurn(prev: BotState, input: string, publicUrl: string | null 
     return { state, replies: [questionText(0)], action: 'none' };
   }
   const index = QUESTION_STEPS.findIndex(q => q.step === state.step);
-  if (index < 0) return { state: { ...INITIAL_STATE }, replies: [menuText()], action: 'none' };
+  if (index < 0) return { state: { ...INITIAL_STATE, country: prev.country }, replies: [menuText()], action: 'none' };
   const q = QUESTIONS.find(x => x.id === QUESTION_STEPS[index]!.id)!;
   const n = Number(word);
   if (!Number.isInteger(n) || n < 1 || n > q.a.length) return { state, replies: [`Réponds avec un chiffre de 1 à ${q.a.length}.\n${questionText(index)}`], action: 'none' };

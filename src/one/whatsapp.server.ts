@@ -271,12 +271,16 @@ async function handleMessage(db: Db, m: IncomingMessage) {
 
   // Keep the existing guided flow and commands; free-text questions at the menu go to Djeli.
   if (input && normalizeState(contact).step === 'menu' && turn.action === 'none' && !/^\s*(menu|bonjour|salut|hello|aide|0|1)\s*$/i.test(input) && !/^\s*(lier|link)\b/i.test(input)) {
-    const { parseCountry } = await import('./whatsappBot');
-    const country = parseCountry(input) ?? normalizeState(contact).country;
+    const { parseCountry, countryMentioned, countryFromWa } = await import('./whatsappBot');
+    // Country is inferred (named in the message, remembered, or the number's calling code), never asked by default.
+    const { WORLD_ROWS } = await import('./countryData');
+    const dial: Record<string, string> = {};
+    for (const row of WORLD_ROWS.split('\n')) { const [iso, code] = row.split('|'); if (iso && code && code !== '1' && code !== '7') dial[code] = iso; }
+    const country = parseCountry(input) ?? countryMentioned(input) ?? normalizeState(contact).country ?? countryFromWa(wa, dial);
     if (parseCountry(input)) {
       turn = { ...turn, state: { ...turn.state, country }, replies: ['Écris ta question à Djeli. Écris MENU pour revenir au menu.'] };
     } else if (!country) {
-      turn = { ...turn, replies: ['Dans quel pays se trouve ton activité ? Écris son nom ou son code, puis ta question à Djeli.'] };
+      turn = { ...turn, replies: ['Pour te répondre selon la bonne loi, écris le nom de ton pays avec ta question (par exemple : « Créer une SARL au Sénégal »).'] };
     } else {
       const { data: generation, error: generationError } = await db.from('whatsapp_events').select('outcome').eq('kind', 'message').eq('external_id', id).maybeSingle();
       if (generationError) throw new Error(`whatsapp generation read failed: ${generationError.code}`);
