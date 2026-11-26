@@ -39,7 +39,7 @@ export function makeEngineContext(db: SupabaseClient<any>, actor: Actor) {
     const rows = await q(db.from('memberships').select('role, businesses(*)').eq('user_id', actor.id)) as Row[];
     const list = rows.filter(r => r.businesses).map(r => toBusiness(r.businesses, r.role)).sort((a, b) => a.name.localeCompare(b.name));
     // Lecture impossible : l'étape reste inconnue (rien n'est affiché), sans bloquer l'espace client.
-    const stages = await (await import('./lifeStage.server')).lifeStages(db, list.map(b => b.id)).catch(() => null);
+    const stages = await (await import('./lifeStage.server')).lifeStages(db, list.map(b => b.id)).catch((e: unknown) => { console.error('life stages', e instanceof Error ? e.message : e); return null; });
     return stages ? list.map(b => { const st = stages.get(b.id); return st ? { ...b, lifeStage: st } : b; }) : list;
   };
   const businessFor = async (businessId: string): Promise<Business> => {
@@ -102,7 +102,8 @@ export function makeEngineContext(db: SupabaseClient<any>, actor: Actor) {
     const agent = partner ? null : await q(db.from('state_agents').select('id').eq('user_id', actor.id).eq('active', true).maybeSingle()) as Row | null;
     const desk = await deskRoleOf();
     // Lot B : second relecteur désigné (espace « Relecture » limité).
-    const reviewer = await (await import('./regulatoryRules.server')).reviewerOf(db, actor.id).catch(() => null);
+    const reviewer = await (await import('./regulatoryRules.server')).reviewerOf(db, actor.id);
+    // Lecture impossible : erreur comme pour le rôle admin, jamais un relecteur montré comme simple client.
     // Only an account with no company, no partner file and no other role can be invited as a desk agent.
     const deskInvite = !desk && !partner && !agent && !isAdmin && businesses.length === 0
       ? await (await import('./agencyDesk.server')).pendingDeskInvite(deskCtx()) : null;
