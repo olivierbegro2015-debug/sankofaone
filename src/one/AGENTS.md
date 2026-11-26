@@ -167,3 +167,4 @@
 
 - Simulator orientation (profile × CI/OHADA/non-OHADA → existing module) comes from the pure src/one/orientation.ts; "unsure" never means unregistered. Why: deterministic 360° routing without AI.
 - WhatsApp voice notes are transcribed only for linked, non-opted-out, non-handoff contacts via src/one/whatsappVoice.server.ts (claim RECEIVED→TRANSCRIBING once, 2 MB bounded download, per-account daily cap `whatsapp_voice`), then routed like written text with the understood text shown in the reply; transcripts are not stored separately. Why: no double billing, no silent misunderstanding, minimal personal data.
+- Djeli's WhatsApp memory is the last few exchanges kept in the contact row (src/one/whatsappMemory.ts), expired after a pause, erased on STOP and by the 90-day purge. Why: follow-up questions without a separate store or cross-user leaks.
