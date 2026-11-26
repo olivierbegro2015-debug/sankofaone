@@ -250,7 +250,7 @@ addTranslations({
   'Je m’inscris': ['Sign up', 'Inscrevo-me', 'Me inscribo', 'أسجّل الآن'],
   'Sankofa One · Ton entreprise en Afrique': ['Sankofa One · Your business in Africa', 'Sankofa One · A tua empresa em África', 'Sankofa One · Tu empresa en África', 'Sankofa One · شركتك في أفريقيا'],
   'Tout pour ton entreprise, au même endroit': ['Everything for your business, in one place', 'Tudo para a tua empresa, no mesmo sítio', 'Todo para tu empresa, en un solo lugar', 'كل ما تحتاجه شركتك في مكان واحد'],
-  'Nos prix': ['Our prices', 'Os nossos preços', 'Nuestros precios', 'أسعارنا'],
+  'Combien ça coûte ?': ['How much does it cost?', 'Quanto custa?', '¿Cuánto cuesta?', 'كم يكلّف ذلك؟'],
   'Tu démarres en ligne. SANKOFA ONE s’occupe des formalités et t’accompagne jusqu’à l’immatriculation.': ['You start online. SANKOFA ONE handles the formalities and supports you until registration.', 'Começas online. A SANKOFA ONE trata das formalidades e acompanha-te até ao registo.', 'Empiezas en línea. SANKOFA ONE se encarga de los trámites y te acompaña hasta la inscripción.', 'تبدأ عبر الإنترنت. تتولى SANKOFA ONE الإجراءات وترافقك حتى التسجيل.'],
   'Lance ta demande': ['Start your request', 'Faz o teu pedido', 'Haz tu solicitud', 'قدّم طلبك'],
   'Renseigne ton projet et ton identité avec CNI ou passeport.': ['Enter your project and your identity with your ID card or passport.', 'Indica o teu projeto e a tua identidade com BI ou passaporte.', 'Indica tu proyecto y tu identidad con DNI o pasaporte.', 'أدخل مشروعك وهويتك ببطاقة التعريف أو جواز السفر.'],
