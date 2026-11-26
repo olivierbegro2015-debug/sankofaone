@@ -85,7 +85,7 @@ export function Welcome({ country }: { country?: string } = {}) {
   const [mode, setMode] = useState<Mode>(testMode ? 'signup' : askedMode ?? 'signin');
   const [view, setView] = useState<'home' | 'login'>(askedMode || testMode ? 'login' : 'home');
   const visitor = useVisitorPrefs();
-  // Compte : les boutons « Je m'inscris » / « Je me connecte » ne s'affichent qu'une fois la session lue (aucun clignotement).
+  // Compte : « Je m'inscris » / « Je me connecte » sont affichés dès le départ, puis seulement masqués (place gardée) si une session existe.
   const [hasSession, setHasSession] = useState<boolean | null>(null);
   useEffect(() => {
     let active = true;
@@ -375,10 +375,9 @@ export function Welcome({ country }: { country?: string } = {}) {
       </nav>
       <div className="home-account" role="group" aria-label={L('Mon compte')} aria-busy={hasSession === null}>
         <a className="c5-btn" href={hasSession === false ? loginHref(shellCountry, 'signin', { next: '/?espace=1' }) : '/?espace=1'}><LayoutGrid size={18} aria-hidden /><span>{L('Accéder à mes espaces')}</span><ArrowRight size={18} aria-hidden /></a>
-        {hasSession === false ? <>
-            <a className="c5-btn" href={loginHref(shellCountry, 'signup')}><UserPlus size={18} aria-hidden /><span>{L('Je m’inscris')}</span></a>
-            <a className="c5-btn secondary" href={loginHref(shellCountry, 'signin')}><LogIn size={18} aria-hidden /><span>{L('Je me connecte')}</span></a>
-          </> : null}
+        {/* Drawn from the first paint so nothing pops in; once a session is seen they are only hidden, their place kept. */}
+        <a className="c5-btn" href={loginHref(shellCountry, 'signup')} style={hasSession ? { visibility: 'hidden' } : undefined} aria-hidden={hasSession || undefined}><UserPlus size={18} aria-hidden /><span>{L('Je m’inscris')}</span></a>
+        <a className="c5-btn secondary" href={loginHref(shellCountry, 'signin')} style={hasSession ? { visibility: 'hidden' } : undefined} aria-hidden={hasSession || undefined}><LogIn size={18} aria-hidden /><span>{L('Je me connecte')}</span></a>
       </div>
 
       {/* 3. Les 4 étapes, selon le niveau de service du pays ; suivi et documents reçus repliés */}

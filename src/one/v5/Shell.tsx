@@ -192,7 +192,8 @@ export function C5Shell({ active, country, onNav, lang, setLang, children, staff
         <span className="c5-install-slot"><InstallAppButton /></span>
         {onAlerts && <button className="c5-iconbtn" aria-label={L('Afficher les notifications')} onClick={onAlerts}><Bell size={17} />{hasAlerts && <i />}</button>}
         <span className="c5-session-slot">
-          {isSignedIn ? <button className="c5-iconbtn" aria-label={L('Se déconnecter')} onClick={logout}><LogOut size={17} /></button> : sessionSeen === undefined && signedIn === undefined ? null : <><a className="c5-pill c5-hide-sm" href={loginHref(country, 'signin')}>{L('Connexion')}</a><a className="c5-iconbtn c5-show-sm" href={loginHref(country, 'signin')} aria-label={L('Connexion')}><LogIn size={17} /></a></>}
+          {/* Connexion is drawn from the first paint and only swapped in place for Déconnexion: an empty slot that fills in later reads as a jumping button. */}
+          {isSignedIn ? <button className="c5-iconbtn" aria-label={L('Se déconnecter')} onClick={logout}><LogOut size={17} /></button> : <><a className="c5-pill c5-hide-sm" href={loginHref(country, 'signin')}>{L('Connexion')}</a><a className="c5-iconbtn c5-show-sm" href={loginHref(country, 'signin')} aria-label={L('Connexion')}><LogIn size={17} /></a></>}
         </span>
       </div>
     </header>
