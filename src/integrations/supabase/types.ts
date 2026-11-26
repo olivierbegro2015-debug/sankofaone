@@ -1822,43 +1822,102 @@ export type Database = {
           },
         ]
       }
+      data_deletion_events: {
+        Row: {
+          action: string
+          actor_id: string
+          created_at: string
+          id: string
+          note: string | null
+          request_id: string
+        }
+        Insert: {
+          action: string
+          actor_id: string
+          created_at?: string
+          id?: string
+          note?: string | null
+          request_id: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string
+          created_at?: string
+          id?: string
+          note?: string | null
+          request_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "data_deletion_events_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "data_deletion_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       data_deletion_requests: {
         Row: {
           channels: string[]
+          closed_at: string | null
+          closed_by: string | null
           created_at: string
           details: string | null
+          due_at: string
           email: string | null
           full_name: string
           id: string
+          identity_method: string | null
+          identity_verified_at: string | null
+          identity_verified_by: string | null
           ip_hash: string | null
           lang: string
           reference: string
+          resolution_note: string | null
+          revision: number
           status: string
           whatsapp: string | null
         }
         Insert: {
           channels?: string[]
+          closed_at?: string | null
+          closed_by?: string | null
           created_at?: string
           details?: string | null
+          due_at?: string
           email?: string | null
           full_name: string
           id?: string
+          identity_method?: string | null
+          identity_verified_at?: string | null
+          identity_verified_by?: string | null
           ip_hash?: string | null
           lang?: string
           reference: string
+          resolution_note?: string | null
+          revision?: number
           status?: string
           whatsapp?: string | null
         }
         Update: {
           channels?: string[]
+          closed_at?: string | null
+          closed_by?: string | null
           created_at?: string
           details?: string | null
+          due_at?: string
           email?: string | null
           full_name?: string
           id?: string
+          identity_method?: string | null
+          identity_verified_at?: string | null
+          identity_verified_by?: string | null
           ip_hash?: string | null
           lang?: string
           reference?: string
+          resolution_note?: string | null
+          revision?: number
           status?: string
           whatsapp?: string | null
         }
