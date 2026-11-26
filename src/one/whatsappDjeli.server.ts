@@ -5,7 +5,7 @@ import { buildAssistantSystemPrompt } from './assistant.functions';
 import { officialLang, languageName } from './simulator';
 import { fixedLang, localizeFixed } from './djeliMessages';
 
-export async function answerWhatsAppDjeli(db: SupabaseClient<any>, userId: string | null, country: string, question: string, messageId: string): Promise<string> {
+export async function answerWhatsAppDjeli(db: SupabaseClient<any>, userId: string | null, country: string, question: string, messageId: string, history: { role: 'user' | 'assistant'; content: string }[] = []): Promise<string> {
   if (!userId) return 'Pour poser ta question à Djeli, lie ce numéro à ton compte : Sankofa One › Paramètres › WhatsApp, puis envoie LIER suivi du code. Tes quotas restent les mêmes sur le site et ici.';
   const lang = fixedLang(officialLang(country), 'fr');
   const { deskOnlyAccount } = await import('./agencyDesk.server');
@@ -14,12 +14,12 @@ export async function answerWhatsAppDjeli(db: SupabaseClient<any>, userId: strin
   const { generateResponse, GatewayError } = await import('@lovable.dev/ai-gateway');
   try {
     const result = await runDjeliTurn(
-      { userId, country, lang, langName: languageName(lang), channel: 'whatsapp', messages: [{ role: 'user', content: question.slice(0, 4000) }] },
+      { userId, country, lang, langName: languageName(lang), channel: 'whatsapp', messages: [...history.slice(-6), { role: 'user', content: question.slice(0, 4000) }] },
       {
         // No businessId is supplied: the orchestrator cannot invoke private dossier tools.
         userDb: db, adminDb: db,
         guard: () => guardAi({ userId }, 'assistant', { requestId: `wa:${messageId}` }),
-        systemPrompt: (l, c) => buildAssistantSystemPrompt(l, c) + '\nCanal WhatsApp : réponds en texte court. Ne propose aucune balise action, fill ou voix. Ne lis aucun dossier privé ; renvoie vers l’espace sécurisé pour cela. Ne prétends pas avoir effectué une action.',
+        systemPrompt: (l, c) => buildAssistantSystemPrompt(l, c) + '\nCanal WhatsApp : réponds en texte court. Ne propose aucune balise action, fill ou voix. Ne lis aucun dossier privé ; renvoie vers l’espace sécurisé pour cela. Ne prétends pas avoir effectué une action. Réponds directement à la question posée ; ne redemande pas une information déjà donnée dans l’historique ; l’utilisateur peut changer de sujet à tout moment.',
         model: async (instructions, input) => {
           const res = await generateResponse({ model: DJELI_MODEL, instructions, input: [{ role: 'user', content: input }], max_output_tokens: 900 }, { signal: AbortSignal.timeout(20_000), maxRetries: 0 });
           return { text: res.output.flatMap(o => o.type === 'message' ? o.content : []).map(c => c.type === 'output_text' ? c.text : '').join('').trim(), inputTokens: res.usage?.input_tokens, outputTokens: res.usage?.output_tokens };
@@ -31,6 +31,6 @@ export async function answerWhatsAppDjeli(db: SupabaseClient<any>, userId: strin
     return [text || localizeFixed('Assistant indisponible, réessaie.', lang), result.notice ? localizeFixed(result.notice, lang) : '', sources].filter(Boolean).join('\n\n').slice(0, 4000);
   } catch (error) {
     console.error('whatsapp djeli', error instanceof GatewayError ? error.httpStatus : error instanceof Error ? error.name : 'unknown');
-    return localizeFixed('Assistant indisponible, réessaie.', lang);
+    return localizeFixed('Djeli est momentanément indisponible. Réessaie dans quelques minutes, ou écris 3 pour parler à un conseiller.', lang);
   }
 }

@@ -59,6 +59,9 @@ const FIXED: Record<string, Tr> = {
   'Assistant momentanément indisponible (crédits).': {
     en: 'Assistant temporarily unavailable (credits).', pt: 'Assistente temporariamente indisponível (créditos).', es: 'Asistente temporalmente no disponible (créditos).', ar: 'المساعد غير متاح مؤقتًا (الرصيد).',
   },
+  'Djeli est momentanément indisponible. Réessaie dans quelques minutes, ou écris 3 pour parler à un conseiller.': {
+    en: 'Djeli is temporarily unavailable. Try again in a few minutes, or type 3 to talk to an advisor.', pt: 'O Djeli está temporariamente indisponível. Tenta novamente daqui a alguns minutos ou escreve 3 para falar com um consultor.', es: 'Djeli no está disponible en este momento. Inténtalo de nuevo en unos minutos o escribe 3 para hablar con un asesor.', ar: 'جيلي غير متاح مؤقتًا. حاول مجددًا بعد بضع دقائق، أو اكتب 3 للتحدث مع مستشار.',
+  },
   'Assistant indisponible, réessaie.': {
     en: 'Assistant unavailable, try again.', pt: 'Assistente indisponível, tenta novamente.', es: 'Asistente no disponible, inténtalo de nuevo.', ar: 'المساعد غير متاح، حاول مجددًا.',
   },

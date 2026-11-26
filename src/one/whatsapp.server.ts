@@ -289,17 +289,23 @@ async function handleMessage(db: Db, m: IncomingMessage) {
         const { error: markError } = await db.from('whatsapp_events').update({ outcome: 'djeli_started' }).eq('kind', 'message').eq('external_id', id);
         if (markError) throw new Error(`whatsapp generation claim failed: ${markError.code}`);
         const { answerWhatsAppDjeli } = await import('./whatsappDjeli.server');
-        answer = await answerWhatsAppDjeli(db, contact.user_id, country, input, id);
+        const { readMemory, memoryMessages } = await import('./whatsappMemory');
+        answer = await answerWhatsAppDjeli(db, contact.user_id, country, input, id, memoryMessages(readMemory(normalizeState(contact).answers)));
       }
       // Persist before contact updates. A crash during inference is not automatically billed again.
       const { queueReply } = await import('./whatsappReplies.server');
       await queueReply(db, id, wa, heardPrefix + answer, inboundAt);
-      turn = { ...turn, state: { ...turn.state, country }, replies: [answer] };
+      const { writeMemory, carryMemory } = await import('./whatsappMemory');
+      // Remember the exchange only when Djeli actually answered a linked account.
+      const kept = carryMemory(normalizeState(contact).answers, turn.state.answers, true);
+      turn = { ...turn, state: { ...turn.state, country, answers: contact.user_id ? writeMemory(kept, input, answer) : kept }, replies: [answer] };
     }
   }
 
   const replies = [...turn.replies];
-  const patch: Record<string, unknown> = { step: turn.state.step, country: turn.state.country, answers: turn.state.answers, handoff_at: null, last_inbound_at: inboundAt };
+  const { carryMemory, MEMORY_KEY } = await import('./whatsappMemory');
+  const answers = MEMORY_KEY in turn.state.answers ? turn.state.answers : carryMemory(normalizeState(contact).answers, turn.state.answers, turn.action !== 'optout');
+  const patch: Record<string, unknown> = { step: turn.state.step, country: turn.state.country, answers, handoff_at: null, last_inbound_at: inboundAt };
   if (turn.action === 'optout') patch['opted_out_at'] = new Date().toISOString();
   if (turn.action === 'optin') patch['opted_out_at'] = null;
   if (turn.action === 'link' && turn.linkCode) replies.push(await linkAccount(db, contact, turn.linkCode));

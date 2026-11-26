@@ -128,7 +128,7 @@ describe('POST notifications', () => {
     expect((await post(body, sign(body))).status).toBe(200);
     expect((await post(body, sign(body))).status).toBe(200);
     expect(djeliAnswer).toHaveBeenCalledTimes(1);
-    expect(djeliAnswer).toHaveBeenCalledWith(fakeDb, 'user-1', 'CI', 'Bonjour, comment créer mon entreprise ?', 'wamid.ai');
+    expect(djeliAnswer).toHaveBeenCalledWith(fakeDb, 'user-1', 'CI', 'Bonjour, comment créer mon entreprise ?', 'wamid.ai', []);
     expect(graphCalls.filter(c => c.body.type === 'text')).toHaveLength(1);
   });
 

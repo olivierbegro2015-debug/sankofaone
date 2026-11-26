@@ -56,3 +56,4 @@
 - Large above-the-fold images ship a lighter twin (AVIF hero in a <picture> with a react-dom preload, 700w logo via srcSet); the original stays as fallback. Why: faster first screen with the same look.
 - Built HTML loads app code after first paint (src/lib/deferAppScripts.ts via src/server.ts). Why: faster styles on slow networks.
 
+- Djeli's WhatsApp memory is the last few exchanges kept in the contact row (src/one/whatsappMemory.ts), expired after a pause, erased on STOP and by the 90-day purge. Why: follow-up questions without a separate store or cross-user leaks.

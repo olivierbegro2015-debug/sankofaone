@@ -103,5 +103,8 @@ export async function purgeSecurityData(db: Db): Promise<{ purged: boolean; fail
   if (outboxErr) { console.error(`purge whatsapp_reply_outbox failed: ${outboxErr.code}`); failed.push('whatsapp_reply_outbox'); }
   const { error: inboxErr } = await db.from('whatsapp_webhook_events').delete().lt('received_at', days(90)).not('processed_at', 'is', null);
   if (inboxErr) { console.error(`purge whatsapp_webhook_events failed: ${inboxErr.code}`); failed.push('whatsapp_webhook_events'); }
+  // Short Djeli conversation memory held on the contact row: erased with the 90-day text retention.
+  const { error: memErr } = await db.from('whatsapp_contacts').update({ answers: {} }).lt('last_inbound_at', days(90));
+  if (memErr) { console.error(`purge whatsapp_contacts memory failed: ${memErr.code}`); failed.push('whatsapp_contacts'); }
   return { purged: failed.length === 0, failed };
 }
