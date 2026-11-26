@@ -1,3 +1,7 @@
+## 26 novembre — Vérification publique et secret CinetPay
+- [x] Correction pays vérifiée sur le site publié : redirection HTTP 302 dès la racine avec gclid/utm conservés, photo chargée, accès direct/Google/apex et rechargement contrôlés ; aucune erreur JavaScript observée.
+- [ ] Clarifier le secret nommé STRIPE_TEST_API_KEY indiqué pour CinetPay ; vérifier seulement les noms configurés, sans lire les valeurs ni activer les paiements.
+
 ## 25 novembre — Lectures du coffre documentaire
 - [x] Listes de partages et signatures : panne identifiable sur place, Réessayer, réponses tardives ignorées ; un raccourci non nul retiré sur la date de signature.
 - [x] 18 tests ciblés réussis ; panne puis récupération vérifiées à l’écran, ordinateur et 635×529, session réelle avec réponses simulées uniquement dans le navigateur ; aucune écriture métier ni publication.
