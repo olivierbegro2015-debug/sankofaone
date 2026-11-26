@@ -96,7 +96,7 @@ addTranslations({
 "Publication du décret n° 2017-409 au Journal officiel non vérifiée : la copie consultée est celle du Ministère des PME.": [
 "Publication of décret n° 2017-409 in the Official Gazette has not been verified: the copy consulted is from the Ministère des PME.",
 "Publicação do décret n° 2017-409 no Jornal Oficial não verificada: a cópia consultada é a do Ministère des PME.",
-"Publicación del décret n° 2017-409 en el Diario Oficial no verificada: la copia consultada es la del Ministère des PME.",
+"Publicación del decreto n.º 2017-409 en el Diario Oficial no verificada: la copia consultada es la del Ministère des PME.",
 "لم يُتحقق من نشر المرسوم رقم 2017-409 في الجريدة الرسمية: النسخة التي جرى الاطلاع عليها هي نسخة Ministère des PME."
 ],
 "Carte de commerçant (décret n° 2024-381) : obligation éventuelle pour l’entreprenant à vérifier sur le texte officiel.": [

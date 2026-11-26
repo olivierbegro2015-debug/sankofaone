@@ -107,6 +107,8 @@ export async function runStaffAlertSweep(db: Db, opts: { limit?: number } = {}) 
   const limit = opts.limit ?? 200;
   const staff = await loadStaff(db);
   const items: Pending[] = [];
+  // Cursors move only once the alerts are durably recorded (deduplicated in-app notices), so a crash never drops events.
+  const cursorSaves: Array<() => Promise<unknown>> = [];
 
   const a = await cursor(db, 'audit', async () => {
     const { data, error } = await db.from('audit').select('seq').order('seq', { ascending: false }).limit(1).maybeSingle();
@@ -122,25 +124,25 @@ export async function runStaffAlertSweep(db: Db, opts: { limit?: number } = {}) 
     const { data: profiles } = staff.length ? await db.from('profiles').select('name').in('id', staff.map(m => m.userId)) : { data: [] };
     const staffNames = new Set(((profiles ?? []) as Row[]).map(r => String(r.name ?? '')).filter(Boolean));
     items.push(...auditItems(rows.filter(r => !staffNames.has(String(r.actor ?? '')))));
-    if (rows.length) await saveCursor(db, 'audit', { last_seq: Number(rows[rows.length - 1].seq) });
+    if (rows.length) cursorSaves.push(() => saveCursor(db, 'audit', { last_seq: Number(rows[rows.length - 1].seq) }));
   }
 
   const p = await cursor(db, 'payments', async () => ({ last_seq: 0, last_at: new Date().toISOString() }));
   if (!p.fresh) {
-    const { data, error } = await db.from('payments').select('id, product, paid_at, businesses(name, country, is_test)').eq('status', 'PAID').gt('paid_at', p.at).order('paid_at', { ascending: true }).limit(limit);
+    const { data, error } = await db.from('payments').select('id, product, paid_at, businesses(name, country, is_test)').eq('status', 'PAID').gte('paid_at', p.at).order('paid_at', { ascending: true }).limit(limit);
     if (error) throw new Error(`payments read failed: ${error.code}`);
     const rows = (data ?? []) as Row[];
     for (const r of rows) if (!r.businesses?.is_test) items.push({ key: paymentAlertKey(String(r.id)), alert: paymentAlert(String(r.product)), body: staffAlertBody(r.businesses?.name, r.businesses?.country), country: r.businesses?.country ?? null });
-    if (rows.length) await saveCursor(db, 'payments', { last_at: String(rows[rows.length - 1].paid_at) });
+    if (rows.length) cursorSaves.push(() => saveCursor(db, 'payments', { last_at: String(rows[rows.length - 1].paid_at) }));
   }
 
   const pa = await cursor(db, 'partners', async () => ({ last_seq: 0, last_at: new Date().toISOString() }));
   if (!pa.fresh) {
-    const { data, error } = await db.from('partner_applications').select('id, organization, country, created_at').gt('created_at', pa.at).order('created_at', { ascending: true }).limit(limit);
+    const { data, error } = await db.from('partner_applications').select('id, organization, country, created_at').gte('created_at', pa.at).order('created_at', { ascending: true }).limit(limit);
     if (error) throw new Error(`partner applications read failed: ${error.code}`);
     const rows = (data ?? []) as Row[];
     for (const r of rows) items.push({ key: partnerAlertKey(String(r.id)), alert: partnerAlert(), body: staffAlertBody(r.organization, r.country), country: r.country ?? null });
-    if (rows.length) await saveCursor(db, 'partners', { last_at: String(rows[rows.length - 1].created_at) });
+    if (rows.length) cursorSaves.push(() => saveCursor(db, 'partners', { last_at: String(rows[rows.length - 1].created_at) }));
   }
 
   // Carte Jeunes (Olivier, 20 nov. 2026) : un paiement remisé en attente depuis plus d'une heure est annulé.
@@ -148,23 +150,24 @@ export async function runStaffAlertSweep(db: Db, opts: { limit?: number } = {}) 
   if (cancelErr) console.error('youth payment cancel', cancelErr.code);
   const rf = await cursor(db, 'refunds', async () => ({ last_seq: 0, last_at: new Date().toISOString() }));
   if (!rf.fresh) {
-    const { data, error } = await db.from('payments').select('id, updated_at, businesses(name, country, is_test)').eq('status', 'REFUND_DUE').gt('updated_at', rf.at).order('updated_at', { ascending: true }).limit(limit);
+    const { data, error } = await db.from('payments').select('id, updated_at, businesses(name, country, is_test)').eq('status', 'REFUND_DUE').gte('updated_at', rf.at).order('updated_at', { ascending: true }).limit(limit);
     if (error) throw new Error(`refunds read failed: ${error.code}`);
     const rows = (data ?? []) as Row[];
     for (const r of rows) if (!r.businesses?.is_test) items.push({ key: refundAlertKey(String(r.id)), alert: refundDueAlert(), body: staffAlertBody(r.businesses?.name, r.businesses?.country), country: r.businesses?.country ?? null });
-    if (rows.length) await saveCursor(db, 'refunds', { last_at: String(rows[rows.length - 1].updated_at) });
+    if (rows.length) cursorSaves.push(() => saveCursor(db, 'refunds', { last_at: String(rows[rows.length - 1].updated_at) }));
   }
 
   const y = await cursor(db, 'youth', async () => ({ last_seq: 0, last_at: new Date().toISOString() }));
   if (!y.fresh) {
-    const { data, error } = await db.from('youth_card_links').select('id, requested_at').eq('status', 'pending').gt('requested_at', y.at).order('requested_at', { ascending: true }).limit(limit);
+    const { data, error } = await db.from('youth_card_links').select('id, requested_at').eq('status', 'pending').gte('requested_at', y.at).order('requested_at', { ascending: true }).limit(limit);
     if (error) throw new Error(`youth card read failed: ${error.code}`);
     const rows = (data ?? []) as Row[];
     for (const r of rows) items.push({ key: youthAlertKey(String(r.id), String(r.requested_at)), alert: youthCardAlert(), body: 'Demande de vérification · CI', country: 'CI' });
-    if (rows.length) await saveCursor(db, 'youth', { last_at: String(rows[rows.length - 1].requested_at) });
+    if (rows.length) cursorSaves.push(() => saveCursor(db, 'youth', { last_at: String(rows[rows.length - 1].requested_at) }));
   }
 
   await notifyStaff(db, staff, items);
+  for (const save of cursorSaves) await save();
   const email = await emailStaff(db, staff, items);
   return { alerts: items.length, ...email };
 }

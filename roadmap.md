@@ -1115,3 +1115,10 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] CinetPay : identifiant du site + cle secrete, puis essai sans activation (attend reponse CinetPay)
 - [x] Suivi anonyme : limite relevée à 600/h par connexion (plafond global inchangé)
 - [ ] Revue approfondie traductions + automatismes, corriger les problèmes confirmés
+
+## 26 nov. 11:53
+- [ ] Montée en charge 250 000 utilisateurs connectés (attend : taille de la base à augmenter par Olivier + essai de charge)
+- [x] WhatsApp : pas de double envoi après panne base + test
+- [x] Veille juridique : tous les destinataires
+- [x] Alertes équipe perdues (curseurs)
+- [x] 22 textes publics : traduction relue + vérif écran

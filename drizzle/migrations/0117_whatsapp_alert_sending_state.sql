@@ -1,0 +1,3 @@
+ALTER TABLE public.whatsapp_alert_outbox DROP CONSTRAINT IF EXISTS whatsapp_alert_outbox_status_check;
+ALTER TABLE public.whatsapp_alert_outbox ADD CONSTRAINT whatsapp_alert_outbox_status_check CHECK (status IN ('PENDING', 'SENDING', 'ACCEPTED', 'FAILED', 'SKIPPED', 'EXPIRED'));
+COMMENT ON COLUMN public.whatsapp_alert_outbox.status IS 'SENDING = claimed for one send attempt; left there when the outcome could not be recorded, never resent automatically.';

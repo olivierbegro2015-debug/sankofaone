@@ -3,6 +3,10 @@
 import { addTranslations } from './appI18n';
 
 addTranslations({
+  // Pièces CI (cepici.ci) : traductions relues le 26 nov. 2026 (non relues par des natifs).
+  "Photocopie de la pièce d’identité du dirigeant": ["Photocopy of the manager’s identity document", "Fotocópia do documento de identidade do gerente", "Fotocopia del documento de identidad del gerente", "نسخة من وثيقة هوية المسيّر"],
+  "Autorisation préalable pour une activité réglementée": ["Prior authorisation for a regulated activity", "Autorização prévia para uma atividade regulamentada", "Autorización previa para una actividad regulada", "ترخيص مسبق لنشاط منظَّم"],
+  "Extrait d’acte de naissance si la pièce d’identité ne comporte pas la filiation": ["Birth certificate extract if the identity document does not show parentage", "Certidão de nascimento se o documento de identidade não indicar a filiação", "Extracto del acta de nacimiento si el documento de identidad no indica la filiación", "مستخرج من شهادة الميلاد إذا لم تتضمن وثيقة الهوية النسب"],
   "certificat négatif OMPIC et statuts préparés": ["OMPIC negative certificate and prepared articles of association", "certificado negativo OMPIC e estatutos preparados", "certificado negativo OMPIC y estatutos preparados", "الشهادة السلبية من OMPIC والنظام الأساسي المُعَدّ"],
   "CEPICI": ["CEPICI", "CEPICI", "CEPICI", "CEPICI"],
   "BCE de l’APIX": ["BCE de l’APIX", "BCE da APIX", "BCE de la APIX", "BCE التابع لـ APIX"],

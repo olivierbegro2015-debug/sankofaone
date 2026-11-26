@@ -100,30 +100,32 @@ export async function dispatchAlerts(db: Db, opts: { limit?: number; budgetMs?: 
   const { data: due, error } = await db.from('whatsapp_alert_outbox').select('*').eq('status', 'PENDING').lte('next_attempt_at', nowIso).order('next_attempt_at', { ascending: true }).limit(opts.limit ?? 50);
   if (error) throw new Error(`wa outbox read failed: ${error.code}`);
   const deadline = Date.now() + (opts.budgetMs ?? 30_000);
-  let sent = 0, failed = 0;
+  let sent = 0, failed = 0, uncertain = 0;
   for (const a of (due ?? []) as Row[]) {
     if (Date.now() > deadline) break;
-    // Lease: compare-and-set on next_attempt_at, so a concurrent run skips this row.
-    const { data: leased, error: leaseErr } = await db.from('whatsapp_alert_outbox').update({ next_attempt_at: new Date(Date.now() + 600_000).toISOString() }).eq('id', a.id).eq('status', 'PENDING').eq('next_attempt_at', a.next_attempt_at).select('id');
-    if (leaseErr) throw new Error(`wa outbox lease failed: ${leaseErr.code}`);
-    if (!leased?.length) continue;
     const ctx = await alertContext(db, a.user_id, a.business_id).catch(() => null);
-    if (!ctx) continue; // lecture en échec : rien n'est envoyé, nouvelle tentative à la fin du bail (10 min)
-    if (!ctx.eligible || !ctx.waId || !ctx.enabled(a.module)) { await db.from('whatsapp_alert_outbox').update({ status: 'SKIPPED', last_error: 'CONSENT_OR_PREFERENCE' }).eq('id', a.id); continue; }
+    if (!ctx) continue; // lecture en échec : rien n'est envoyé, nouvelle tentative au prochain passage
+    if (!ctx.eligible || !ctx.waId || !ctx.enabled(a.module)) { await db.from('whatsapp_alert_outbox').update({ status: 'SKIPPED', last_error: 'CONSENT_OR_PREFERENCE' }).eq('id', a.id).eq('status', 'PENDING'); continue; }
+    // Claim: compare-and-set PENDING -> SENDING. A row left in SENDING (outcome not recorded after a database
+    // failure) is never sent again automatically: an accepted message must not go out twice.
+    const { data: claimed, error: claimErr } = await db.from('whatsapp_alert_outbox').update({ status: 'SENDING' }).eq('id', a.id).eq('status', 'PENDING').eq('next_attempt_at', a.next_attempt_at).select('id');
+    if (claimErr) throw new Error(`wa outbox claim failed: ${claimErr.code}`);
+    if (!claimed?.length) continue;
     const attempts = Number(a.attempts) + 1;
     const r = await sendWhatsAppTemplate(ctx.waId, a.alert_type, a.lang, (a.params ?? []) as string[]);
     if (r.sent) {
       sent++;
       const { error: upd } = await db.from('whatsapp_alert_outbox').update({ status: 'ACCEPTED', attempts, provider_message_id: r.id, delivery_status: 'accepted', sent_at: new Date().toISOString(), last_error: null }).eq('id', a.id);
-      if (upd) console.error('wa outbox accepted update', upd.code);
+      if (upd) { uncertain++; console.error('wa outbox accepted update', upd.code); }
       else await reconcileEarlyStatuses(db, r.id);
       continue;
     }
     failed++;
     const final = attempts >= WA_ALERT_MAX_ATTEMPTS || r.code === 'INVALID_RECIPIENT';
-    await db.from('whatsapp_alert_outbox').update({ status: final ? 'FAILED' : 'PENDING', attempts, last_error: r.code.slice(0, 200), next_attempt_at: new Date(Date.now() + retryDelay(attempts)).toISOString() }).eq('id', a.id);
+    const { error: back } = await db.from('whatsapp_alert_outbox').update({ status: final ? 'FAILED' : 'PENDING', attempts, last_error: r.code.slice(0, 200), next_attempt_at: new Date(Date.now() + retryDelay(attempts)).toISOString() }).eq('id', a.id);
+    if (back) { uncertain++; console.error('wa outbox failure update', back.code); }
   }
-  return { sent, failed, waiting: waiting ?? 0, channel: 'CONNECTED' as const };
+  return { sent, failed, uncertain, waiting: waiting ?? 0, channel: 'CONNECTED' as const };
 }
 
 const RANK: Record<string, number> = { accepted: 1, sent: 2, delivered: 3, read: 4 };

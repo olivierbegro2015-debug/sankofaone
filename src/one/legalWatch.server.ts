@@ -122,9 +122,19 @@ async function classify(db: Db, item: Row): Promise<string> {
 async function dispatch(db: Db, item: Row): Promise<number> {
   const { notifyUsers } = await import('./notify.server');
   const countries = item.country === 'OHADA' ? COUNTRIES.filter(c => c.ohada).map(c => c.code) : [item.country];
-  const { data: biz, error } = await db.from('businesses').select('id, country, legal_form').in('country', countries).limit(LIMITS.recipients);
-  if (error) throw new Error(`watch businesses ${error.code}`);
-  const targets = ((biz ?? []) as Row[]).filter(b => concerns({ country: item.country, legalForms: item.legal_forms ?? [] }, { country: b.country, legalForm: b.legal_form }));
+  // Every company concerned, page by page (keyset on id): no recipient is left out whatever the number of companies.
+  const biz: Row[] = [];
+  for (let last = '';;) {
+    let q = db.from('businesses').select('id, country, legal_form').in('country', countries).order('id').limit(LIMITS.recipients);
+    if (last) q = q.gt('id', last);
+    const { data, error } = await q;
+    if (error) throw new Error(`watch businesses ${error.code}`);
+    const page = (data ?? []) as Row[];
+    biz.push(...page);
+    if (page.length < LIMITS.recipients) break;
+    last = String(page[page.length - 1].id);
+  }
+  const targets = biz.filter(b => concerns({ country: item.country, legalForms: item.legal_forms ?? [] }, { country: b.country, legalForm: b.legal_form }));
   let sent = 0;
   for (let i = 0; i < targets.length; i += 200) {
     const ids = targets.slice(i, i + 200).map(b => b.id);
