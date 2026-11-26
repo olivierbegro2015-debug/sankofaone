@@ -76,19 +76,21 @@ export function PartnersBand() {
 
 export type FaqItem = { q: string; a: string };
 /** FAQ courte : réponses tirées des règles déjà en place (prix serveur, pièces, délais, suivi, preuves, abonnements). */
-export function homeFaq(o: { ivorian: boolean; formalization: string; tpe: string; pme: string; guideOnly?: boolean }): FaqItem[] {
+export function homeFaq(o: { ivorian: boolean; formalization: string; tpe: string; pme: string; guideOnly?: boolean; lang?: string }): FaqItem[] {
+  // French typography puts a space before the colon; the other languages do not.
+  const k = !o.lang || o.lang === 'fr' ? ' : ' : ': ';
   // Information-only countries: never present file preparation, prices or delays as available.
   if (o.guideOnly) return [
     { q: 'Sankofa prépare-t-il mon dossier ici ?', a: L(GUIDE_ONLY_MESSAGE) },
     { q: 'Sankofa est-il une administration ?', a: L('Non. Seule l’autorité officielle du pays immatricule ton entreprise, et Sankofa ne fabrique jamais de document officiel.') },
   ];
   return [
-    { q: 'Combien coûte la création ?', a: `${L('Honoraires Sankofa')} : ${o.formalization}${o.ivorian ? `, ${L('hors frais officiels du CEPICI')}` : `, ${L('hors frais officiels du pays')}`}. ${L('Pas de TVA sur nos honoraires.')}` },
+    { q: 'Combien coûte la création ?', a: `${L('Honoraires Sankofa')}${k}${o.formalization}${o.ivorian ? `, ${L('hors frais officiels du CEPICI')}` : `, ${L('hors frais officiels du pays')}`}. ${L('Pas de TVA sur nos honoraires.')}` },
     { q: 'Quels papiers faut-il ?', a: o.ivorian ? L('Seulement ta carte d’identité ou ton passeport. Sankofa prépare le reste avec toi.') : L('Ta carte d’identité ou ton passeport, et les pièces demandées dans ton pays : tu trouves la liste plus haut, dans le bloc de ton pays.') },
     { q: 'Combien de temps ça prend ?', a: L('Ton dossier est prêt en 1 heure si tu as tous tes papiers, en 12 heures s’il manque des papiers administratifs (siège, statuts), et entre 24 et 72 heures s’il manque des papiers personnels et administratifs. Si une pièce doit venir d’une autre administration, ce délai est indicatif. L’autorité a ensuite ses propres délais.') },
     { q: 'Comment suivre mon dossier ?', a: L('Dans « Mes dossiers » : chaque étape s’affiche, avec des alertes dans l’appli et par e-mail.') },
     { q: 'Sankofa est-il une administration ?', a: L('Non. Sankofa prépare et suit ton dossier. Seule l’autorité officielle du pays immatricule ton entreprise, et Sankofa ne fabrique jamais de document officiel.') },
-    { q: 'À quoi servent les abonnements ?', a: `TPE ${o.tpe} : ${L('Gérer')}. PME ${o.pme} : ${L('Gérer, Sécuriser, Développer')}. ${L('Ils s’ouvrent quand ton entreprise est créée, avec sa preuve officielle.')}` },
+    { q: 'À quoi servent les abonnements ?', a: `TPE ${o.tpe}${k}${L('Gérer')}. PME ${o.pme}${k}${L('Gérer, Sécuriser, Développer')}. ${L('Ils s’ouvrent quand ton entreprise est créée, avec sa preuve officielle.')}` },
   ];
 }
 export function HomeFaq({ items }: { items: FaqItem[] }) {
