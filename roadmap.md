@@ -1,7 +1,10 @@
 ## 26 novembre — Accueil Google /pays
+- [x] WABA fourni enregistré ; lectures Meta 200 : compte accessible, bon numéro présent et application SANKOFA ONE déjà associée. Aucune association recréée.
+- [x] Questions écrites WhatsApp raccordées à l’orchestrateur Djeli : compte lié, quotas partagés, pas de dossiers privés, reprise sans nouvel appel IA, fenêtre originale conservée (marge existante 23 h). 100 tests ciblés passés ; build OK. Pas de publication pour cette demande.
+- [ ] Recette Djeli avec un vrai message WhatsApp : attend publication autorisée et envoi depuis un téléphone lié ; aucun vrai envoi simulé ou fabriqué.
 - [x] Ouvrir /pays sur l’accueil pays : 19 tests passés, photos ML/AO/SN vérifiées en aperçu ; accueil public depuis Google et choix AO vérifiés après publication, aucune erreur observée.
 - [x] Audit WhatsApp : rappel existant déployé HTTPS ; secrets saisis, challenge GET 200, signature invalide 401, jeton accepté et deux autorisations accordées. Abonnement Meta « messages » configuré puis relu actif. 54 tests ciblés passés ; rapport docs/whatsapp-audit-2026-11-26.md.
-- [ ] WhatsApp opérationnel : attend WABA_ID pour vérifier/associer ce compte à l’application et un vrai message entrant. Jeton expirant le 25 janvier 2027, remplacement permanent à prévoir. Le bot actuel est déterministe, branchement IA Djeli et transcription non réalisés ; ne pas les annoncer opérationnels.
+- [ ] WhatsApp opérationnel : WABA et association vérifiés ; attend publication du raccordement Djeli et un vrai message entrant jusqu’à sa réponse. Jeton expirant le 25 janvier 2027, remplacement permanent à prévoir. Transcription vocale non réalisée ; ne pas l’annoncer opérationnelle.
 
 ## 26 novembre — Vérification publique et secret CinetPay
 - [x] Correction pays vérifiée sur le site publié : redirection HTTP 302 dès la racine avec gclid/utm conservés, photo chargée, accès direct/Google/apex et rechargement contrôlés ; aucune erreur JavaScript observée.

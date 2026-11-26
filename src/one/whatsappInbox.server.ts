@@ -40,12 +40,13 @@ async function processRow(db: Db, row: Row): Promise<void> {
 }
 
 /** Stores then processes one verified delivery. Throws when it is not durably stored or processing failed (caller answers 5xx). */
-export async function receiveDelivery(db: Db, deliveryId: string, event: string, payload: unknown, source: 'gateway' | 'meta'): Promise<void> {
+export async function receiveDelivery(db: Db, deliveryId: string, event: string, payload: unknown, source: 'gateway' | 'meta', opts: { storeOnly?: boolean } = {}): Promise<void> {
   const { error: ins } = await db.from('whatsapp_webhook_events').upsert({ delivery_id: deliveryId, event, payload: payload as never, source }, { onConflict: 'delivery_id', ignoreDuplicates: true });
   if (ins) throw new Error(`whatsapp inbox insert failed: ${ins.code}`);
   const { data, error } = await db.from('whatsapp_webhook_events').select(COLS).eq('delivery_id', deliveryId).single();
   if (error || !data) throw new Error(`whatsapp inbox read failed: ${error?.code ?? 'missing'}`);
   const row = data as Row;
+  if (opts.storeOnly) return;
   if (!row.processed_at) await processRow(db, row);
 }
 

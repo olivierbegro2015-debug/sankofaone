@@ -69,6 +69,8 @@ const fakeDb = { from: (t: string) => query(t), rpc: async () => ({ data: null, 
 
 vi.mock('@/integrations/supabase/client.server', () => ({ supabaseAdmin: fakeDb }));
 vi.mock('@/one/notify.server', () => ({ applyAlertStatus: vi.fn(async () => false) }));
+const djeliAnswer = vi.hoisted(() => vi.fn(async () => 'Réponse Djeli contrôlée.'));
+vi.mock('@/one/whatsappDjeli.server', () => ({ answerWhatsAppDjeli: djeliAnswer }));
 
 const SECRET = 'test-app-secret';
 const PHONE_ID = '1234567890';
@@ -90,6 +92,7 @@ let graphCalls: { url: string; body: Row }[] = [];
 beforeEach(() => {
   tables.clear();
   failures.clear();
+  djeliAnswer.mockClear();
   graphCalls = [];
   for (const [k, v] of Object.entries(env)) process.env[k] = v;
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
@@ -116,6 +119,82 @@ describe('GET subscription check', () => {
 });
 
 describe('POST notifications', () => {
+  it('routes a linked user’s written question to Djeli once across duplicate deliveries', async () => {
+    rowsOf('whatsapp_contacts').push({ wa_id: '2250700000000', user_id: 'user-1', step: 'menu', country: 'CI', answers: {} });
+    const body = inbound('wamid.ai', 'Bonjour, comment créer mon entreprise ?');
+    expect((await post(body, sign(body))).status).toBe(200);
+    expect((await post(body, sign(body))).status).toBe(200);
+    expect(djeliAnswer).toHaveBeenCalledTimes(1);
+    expect(djeliAnswer).toHaveBeenCalledWith(fakeDb, 'user-1', 'CI', 'Bonjour, comment créer mon entreprise ?', 'wamid.ai');
+    expect(graphCalls.filter(c => c.body.type === 'text')).toHaveLength(1);
+  });
+
+  it('does not call Djeli or send a response for a message from 24 hours ago', async () => {
+    const p = JSON.parse(inbound('wamid.old.ai', 'Comment créer mon entreprise ?'));
+    p.entry[0].changes[0].value.messages[0].timestamp = String(Math.floor(Date.now() / 1000) - 24 * 3600);
+    const body = JSON.stringify(p);
+    expect((await post(body, sign(body))).status).toBe(200);
+    expect(djeliAnswer).not.toHaveBeenCalled();
+    expect(graphCalls).toHaveLength(0);
+  });
+
+  it('rechecks the original service window immediately before sending a queued AI answer', async () => {
+    const { sendQueuedReply } = await import('@/one/whatsappReplies.server');
+    rowsOf('whatsapp_reply_outbox').push({ message_id: 'wamid.expired.ai', wa_id: '2250700000000', body: 'Réponse tardive', status: 'PENDING', attempts: 0, next_attempt_at: new Date(0).toISOString(), created_at: new Date(Date.now() - 24 * 3600_000).toISOString() });
+    const send = vi.fn(async () => ({ sent: true as const, id: 'never' }));
+    expect(await sendQueuedReply(fakeDb as never, 'wamid.expired.ai', send)).toBe('EXPIRED');
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('does not call Djeli after STOP or during a human handoff', async () => {
+    rowsOf('whatsapp_contacts').push({ wa_id: '2250700000000', user_id: 'user-1', step: 'menu', country: 'CI', answers: {}, opted_out_at: new Date().toISOString() });
+    const body = inbound('wamid.stopped.ai', 'Comment créer mon entreprise ?');
+    expect((await post(body, sign(body))).status).toBe(200);
+    expect(djeliAnswer).not.toHaveBeenCalled();
+    expect(graphCalls).toHaveLength(0);
+    Object.assign(rowsOf('whatsapp_contacts')[0] ?? {}, { opted_out_at: null, handoff_at: new Date().toISOString() });
+    const handoff = inbound('wamid.handoff.ai', 'Comment créer mon entreprise ?');
+    expect((await post(handoff, sign(handoff))).status).toBe(200);
+    expect(djeliAnswer).not.toHaveBeenCalled();
+    expect(graphCalls).toHaveLength(0);
+  });
+
+  it('does not repeat an ambiguous generation after its processing lease expires', async () => {
+    rowsOf('whatsapp_contacts').push({ wa_id: '2250700000000', user_id: 'user-1', step: 'menu', country: 'CI', answers: {} });
+    rowsOf('whatsapp_events').push({ kind: 'message', external_id: 'wamid.ambiguous.ai', outcome: 'djeli_started', processed_at: null, claimed_until: new Date(0).toISOString() });
+    const body = inbound('wamid.ambiguous.ai', 'Comment créer mon entreprise ?');
+    expect((await post(body, sign(body))).status).toBe(200);
+    expect(djeliAnswer).not.toHaveBeenCalled();
+    expect(graphCalls.filter(c => c.body.type === 'text')).toHaveLength(1);
+  });
+
+  it('reuses the persisted answer after a completion failure without calling Djeli again', async () => {
+    rowsOf('whatsapp_events').push({ kind: 'message', external_id: 'wamid.saved.ai', outcome: 'djeli_started', processed_at: null, claimed_until: new Date(0).toISOString() });
+    rowsOf('whatsapp_reply_outbox').push({ message_id: 'wamid.saved.ai', wa_id: '2250700000000', body: 'Réponse conservée', status: 'PENDING', attempts: 0, next_attempt_at: new Date(0).toISOString(), created_at: new Date().toISOString() });
+    const body = inbound('wamid.saved.ai', 'Comment créer mon entreprise ?');
+    expect((await post(body, sign(body))).status).toBe(200);
+    expect(djeliAnswer).not.toHaveBeenCalled();
+    expect(graphCalls.filter(c => c.body.type === 'text')).toHaveLength(1);
+  });
+
+  it('durably acknowledges before a deferred Djeli reply finishes', async () => {
+    rowsOf('whatsapp_contacts').push({ wa_id: '2250700000000', user_id: 'user-1', step: 'menu', country: 'CI', answers: {} });
+    let release: (text: string) => void = () => {};
+    const pending = new Promise<string>(resolve => { release = resolve; });
+    djeliAnswer.mockImplementationOnce(() => pending);
+    const body = inbound('wamid.background', 'Comment créer mon entreprise ?');
+    const work: Promise<unknown>[] = [];
+    const request = new Request('https://www.sankofaone.com/api/public/whatsapp/webhook', { method: 'POST', body, headers: { 'x-hub-signature-256': sign(body) } });
+    Object.defineProperty(request, 'waitUntil', { value: (p: Promise<unknown>) => work.push(p) });
+    expect((await (await handlers()).POST({ request })).status).toBe(200);
+    expect(rowsOf('whatsapp_webhook_events')).toHaveLength(1);
+    expect(work).toHaveLength(1);
+    expect(graphCalls).toHaveLength(0);
+    release('Réponse Djeli après réception.');
+    await Promise.all(work);
+    expect(rowsOf('whatsapp_webhook_events')[0]?.processed_at).not.toBeNull();
+  });
+
   it('rejects a missing or wrong HMAC-SHA256 signature without touching data', async () => {
     const body = inbound('wamid.A', 'bonjour');
     expect((await post(body, null)).status).toBe(401);

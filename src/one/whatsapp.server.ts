@@ -233,6 +233,15 @@ async function handleMessage(db: Db, m: IncomingMessage) {
   const { inboundReplyTime } = await import('./whatsappReplies');
   const inboundAt = inboundReplyTime(m.timestamp);
   if (!inboundAt) { await finishEvent(db, 'message', id, 'window_closed_or_invalid'); return; }
+  // Resume a stored answer, not the AI turn, after a database failure or a duplicate delivery.
+  const { data: queued, error: queuedError } = await db.from('whatsapp_reply_outbox').select('message_id').eq('message_id', id).maybeSingle();
+  if (queuedError) throw new Error(`whatsapp answer read failed: ${queuedError.code}`);
+  if (queued) {
+    const { sendQueuedReply } = await import('./whatsappReplies.server');
+    await finishEvent(db, 'message', id, 'reply_queued');
+    await sendQueuedReply(db, id, sendWhatsAppText);
+    return;
+  }
   const contact = await loadContact(db, wa);
   const input = messageText(m);
   let turn: BotTurn;
@@ -244,6 +253,31 @@ async function handleMessage(db: Db, m: IncomingMessage) {
   if (optedOut && turn.action !== 'optin') { await finishEvent(db, 'message', id, 'ignored_opted_out'); return; }
   if (contact.handoff_at) await saveContact(db, wa, { last_inbound_at: inboundAt });
   if (contact.handoff_at && !(input && /^\s*(menu|start)\s*$/i.test(input)) && turn.action !== 'optout') { await finishEvent(db, 'message', id, 'handoff_pending'); return; }
+
+  // Keep the existing guided flow and commands; free-text questions at the menu go to Djeli.
+  if (input && normalizeState(contact).step === 'menu' && turn.action === 'none' && !/^\s*(menu|bonjour|salut|hello|aide|0|1)\s*$/i.test(input) && !/^\s*(lier|link)\b/i.test(input)) {
+    const { parseCountry } = await import('./whatsappBot');
+    const country = parseCountry(input) ?? normalizeState(contact).country;
+    if (parseCountry(input)) {
+      turn = { ...turn, state: { ...turn.state, country }, replies: ['Écris ta question à Djeli. Écris MENU pour revenir au menu.'] };
+    } else if (!country) {
+      turn = { ...turn, replies: ['Dans quel pays se trouve ton activité ? Écris son nom ou son code, puis ta question à Djeli.'] };
+    } else {
+      const { data: generation, error: generationError } = await db.from('whatsapp_events').select('outcome').eq('kind', 'message').eq('external_id', id).maybeSingle();
+      if (generationError) throw new Error(`whatsapp generation read failed: ${generationError.code}`);
+      let answer = 'La réponse précédente n’a pas pu être conservée. Renvoie ta question pour demander une nouvelle réponse à Djeli.';
+      if (generation?.outcome !== 'djeli_started') {
+        const { error: markError } = await db.from('whatsapp_events').update({ outcome: 'djeli_started' }).eq('kind', 'message').eq('external_id', id);
+        if (markError) throw new Error(`whatsapp generation claim failed: ${markError.code}`);
+        const { answerWhatsAppDjeli } = await import('./whatsappDjeli.server');
+        answer = await answerWhatsAppDjeli(db, contact.user_id, country, input, id);
+      }
+      // Persist before contact updates. A crash during inference is not automatically billed again.
+      const { queueReply } = await import('./whatsappReplies.server');
+      await queueReply(db, id, wa, answer, inboundAt);
+      turn = { ...turn, state: { ...turn.state, country }, replies: [answer] };
+    }
+  }
 
   const replies = [...turn.replies];
   const patch: Record<string, unknown> = { step: turn.state.step, country: turn.state.country, answers: turn.state.answers, handoff_at: null, last_inbound_at: inboundAt };

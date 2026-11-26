@@ -59,11 +59,22 @@ export const Route = createFileRoute('/api/public/whatsapp/webhook')({
         if (!whatsappPayloadSchema.safeParse(payload).success) return new Response('Bad request', { status: 400 });
 
         const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+        // srvx/Nitro attaches waitUntil to the request in the deployed Worker and dev server.
+        const background = 'waitUntil' in request && typeof request.waitUntil === 'function'
+          ? request.waitUntil.bind(request) as (work: Promise<unknown>) => void : null;
         try {
-          await receiveDelivery(supabaseAdmin, deliveryId, event, payload, source);
+          await receiveDelivery(supabaseAdmin, deliveryId, event, payload, source, { storeOnly: Boolean(background) });
         } catch (error) {
           console.error('whatsapp webhook processing failed', error instanceof Error ? error.message : 'unknown');
           return new Response('Retry later', { status: 500 });
+        }
+        if (background) {
+          background((async () => {
+            try { await receiveDelivery(supabaseAdmin, deliveryId, event, payload, source); }
+            catch { console.error('whatsapp background processing pending'); }
+            await processPendingDeliveries(supabaseAdmin, { exclude: deliveryId, budgetMs: 1500 });
+          })());
+          return new Response('EVENT_RECEIVED', { status: 200 });
         }
         // Bounded catch-up of earlier unfinished deliveries (never blocks this acknowledgement on failure).
         try { await processPendingDeliveries(supabaseAdmin, { exclude: deliveryId, budgetMs: 1500 }); } catch { /* retried later */ }
