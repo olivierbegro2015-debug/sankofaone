@@ -9,6 +9,7 @@ export const Route = createFileRoute('/api/public/joonapay-webhook')({
         const secret = process.env['JOONAPAY_WEBHOOK_SECRET'];
         const cfg = joonapayConfig();
         if (!secret || !cfg) return new Response('not configured', { status: 503 });
+        if (Number(request.headers.get('content-length') ?? '0') > 100_000) return new Response('too large', { status: 413 });
         const raw = await request.text();
         if (raw.length > 100_000 || !(await verifyJoonapaySignature(raw, request.headers.get('x-webhook-signature'), secret))) return new Response('invalid signature', { status: 401 });
         let body: { data?: JoonaPayment & { payment_request?: JoonaPayment } } & JoonaPayment;

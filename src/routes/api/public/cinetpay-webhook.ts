@@ -22,6 +22,8 @@ export const Route = createFileRoute('/api/public/cinetpay-webhook')({
         if (!(await verifyCinetpayToken(form, request.headers.get('x-token'), cfg.secret))) return new Response('invalid signature', { status: 401 });
         if (form['cpm_site_id'] !== cfg.siteId) return new Response('unknown site', { status: 400 });
         const tx = String(form['cpm_trans_id'] ?? '');
+        // Only Sankofa transaction ids are re-checked at CinetPay; anything else is acknowledged and ignored.
+        if (!/^SNK(?:\d+|[0-9A-F]{28})$/.test(tx)) return new Response('OK', { status: 200 });
         const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
         const r = await applyCinetpayPayment(supabaseAdmin as never, cfg, tx);
         // Check or database failure: 500 so CinetPay retries; the daily reconciliation also re-checks pending payments.
