@@ -4,7 +4,7 @@ import { useServerFn } from '@tanstack/react-start';
 import { Bot, CircleCheck, FileText, LoaderCircle, Mic, Paperclip, RefreshCw, Send, Square, TriangleAlert, UserRound } from 'lucide-react';
 import { L } from './appI18n';
 import { listConversations, getConversation, actOnConversation, sendAdvisorMessage, openConversationMedia, sendAdvisorFile } from './whatsappCenter.functions';
-import { checkOutbound } from './whatsappMedia';
+import { AV_WARNING, checkOutbound } from './whatsappMedia';
 import { conversationMode, formatWindow, windowLeftMs, type ConvMode } from './whatsappCenter';
 import './adminWaCenter.css';
 
@@ -59,9 +59,14 @@ export function AdminWaCenter() {
     const caption = text.trim() || undefined;
     void run(async () => { await sendFile({ data: { wa, name, mime: file.type, base64: toB64(await file.arrayBuffer()), ...(caption && chk.kind !== 'audio' ? { caption } : {}) } }); if (caption && chk.kind !== 'audio') setText(''); }, 'Fichier envoyé à Meta.');
   };
-  const viewMedia = async (id: string) => {
-    const w = window.open('', '_blank'); setErr(null);
-    try { const { url } = await openMedia({ data: { id } }); if (w) w.location.href = url; else window.location.assign(url); } catch (e) { w?.close(); setErr(e instanceof Error ? e.message : L('Ouverture impossible. Réessaie.')); }
+  const [avAsk, setAvAsk] = useState<{ id: string; av: keyof typeof AV_WARNING } | null>(null);
+  const viewMedia = async (id: string, accept = false) => {
+    setErr(null); setAvAsk(null); setBusy(true);
+    try {
+      const r = await openMedia({ data: { id, accept } });
+      if (r.url) { window.open(r.url, '_blank', 'noopener'); return; }
+      if (r.av === 'malicious') setErr(L(AV_WARNING.malicious)); else if (r.av !== 'clean') setAvAsk({ id, av: r.av });
+    } catch (e) { setErr(e instanceof Error ? e.message : L('Ouverture impossible. Réessaie.')); } finally { setBusy(false); }
   };
   const toggleRec = async (wa: string) => {
     if (recRef.current) { recRef.current.stop(); return; }
@@ -97,6 +102,8 @@ export function AdminWaCenter() {
     </div>
     <div className="wac-thread">
       {err && <p className="c5-error" role="alert"><TriangleAlert size={16} /> {err}</p>}
+      {avAsk && <div className="c5-error" role="alertdialog" aria-label={L('Avertissement antivirus')}><p><TriangleAlert size={16} /> {L(AV_WARNING[avAsk.av])}</p>
+        <button type="button" className="c5-btn small secondary" onClick={() => setAvAsk(null)}>{L('Ne pas ouvrir')}</button> <button type="button" className="c5-btn small" onClick={() => void viewMedia(avAsk.id, true)}>{L('Ouvrir quand même')}</button></div>}
       {ok && <p className="c5-ok" role="status"><CircleCheck size={16} /> {ok}</p>}
       {!c && !err && <p>{L('Choisis une conversation.')}</p>}
       {c && mode && <>
@@ -123,7 +130,6 @@ export function AdminWaCenter() {
             {canRec && <button type="button" className="c5-btn secondary" aria-label={L(recording ? 'Arrêter et envoyer le vocal' : 'Enregistrer un vocal')} disabled={left <= 0 || Boolean(c.opted_out_at) || (busy && !recording)} onClick={() => void toggleRec(c.wa_id)}>{recording ? <Square size={14} /> : <Mic size={14} />}{recording ? ` ${L('Arrêter et envoyer')}` : ''}</button>}
             <button type="submit" className="c5-btn" disabled={left <= 0 || Boolean(c.opted_out_at) || busy || recording || !text.trim()}><Send size={14} /> {L('Envoyer')}</button>
           </div>
-          <small>{L('Les fichiers reçus ne sont pas encore analysés par un antivirus : ouvre-les avec prudence.')}</small>
         </form>
       </>}
     </div>

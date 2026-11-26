@@ -7649,6 +7649,8 @@ export type Database = {
         Row: {
           author: string
           author_user_id: string | null
+          av_checked_at: string | null
+          av_status: string | null
           body: string
           created_at: string
           direction: string
@@ -7658,6 +7660,7 @@ export type Database = {
           media_id: string | null
           meta_message_id: string | null
           mime: string | null
+          sha256: string | null
           size_bytes: number | null
           status: string
           storage_path: string | null
@@ -7666,6 +7669,8 @@ export type Database = {
         Insert: {
           author: string
           author_user_id?: string | null
+          av_checked_at?: string | null
+          av_status?: string | null
           body?: string
           created_at?: string
           direction: string
@@ -7675,6 +7680,7 @@ export type Database = {
           media_id?: string | null
           meta_message_id?: string | null
           mime?: string | null
+          sha256?: string | null
           size_bytes?: number | null
           status?: string
           storage_path?: string | null
@@ -7683,6 +7689,8 @@ export type Database = {
         Update: {
           author?: string
           author_user_id?: string | null
+          av_checked_at?: string | null
+          av_status?: string | null
           body?: string
           created_at?: string
           direction?: string
@@ -7692,6 +7700,7 @@ export type Database = {
           media_id?: string | null
           meta_message_id?: string | null
           mime?: string | null
+          sha256?: string | null
           size_bytes?: number | null
           status?: string
           storage_path?: string | null

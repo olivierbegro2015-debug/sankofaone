@@ -17,3 +17,11 @@ describe('WhatsApp centre files', () => {
   });
   it('refuses browser webm voice recordings', () => { expect(checkOutbound('audio/webm', 1000).ok).toBe(false); });
 });
+
+import { avVerdict } from '@/one/whatsappMedia';
+describe('WhatsApp antivirus verdict', () => {
+  it('blocks a file flagged by one engine', () => { expect(avVerdict({ malicious: 1, harmless: 60 })).toBe('malicious'); });
+  it('flags suspicious files', () => { expect(avVerdict({ suspicious: 2, harmless: 60 })).toBe('suspicious'); });
+  it('accepts a clean report', () => { expect(avVerdict({ harmless: 10, undetected: 50 })).toBe('clean'); });
+  it('treats a missing report as unknown, never clean', () => { expect(avVerdict(null)).toBe('unknown'); expect(avVerdict({})).toBe('unknown'); });
+});

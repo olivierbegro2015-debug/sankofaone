@@ -46,3 +46,18 @@ export function safeFilename(name: string): string {
   const n = name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').trim().slice(0, 120);
   return n || 'fichier';
 }
+
+/** Antivirus outcome for a received file. Only "clean" opens without a warning; "malicious" never opens. */
+export type AvStatus = 'clean' | 'malicious' | 'suspicious' | 'unknown' | 'unavailable';
+export function avVerdict(stats: { malicious?: number; suspicious?: number; harmless?: number; undetected?: number } | null): AvStatus {
+  if (!stats) return 'unknown';
+  if ((stats.malicious ?? 0) > 0) return 'malicious';
+  if ((stats.suspicious ?? 0) > 0) return 'suspicious';
+  return (stats.harmless ?? 0) + (stats.undetected ?? 0) > 0 ? 'clean' : 'unknown';
+}
+export const AV_WARNING: Record<Exclude<AvStatus, 'clean'>, string> = {
+  malicious: 'Fichier dangereux détecté par l’antivirus : ouverture bloquée.',
+  suspicious: 'L’antivirus juge ce fichier suspect. Ne l’ouvre que si tu fais confiance à l’expéditeur.',
+  unknown: 'L’antivirus ne connaît pas ce fichier : il n’a pas pu être confirmé sain. Ouvre-le avec prudence.',
+  unavailable: 'Contrôle antivirus indisponible : ce fichier n’a pas été analysé. Ouvre-le avec prudence.',
+};

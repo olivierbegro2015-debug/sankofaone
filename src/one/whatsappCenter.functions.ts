@@ -111,12 +111,13 @@ const BUCKET = 'whatsapp-media';
 /** Opens a file from the history: inbound files are fetched from Meta once, then kept privately for the 90-day history. */
 export const openConversationMedia = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) => z.object({ id: z.string().uuid() }).parse(i))
+  .inputValidator((i: unknown) => z.object({ id: z.string().uuid(), accept: z.boolean().optional() }).parse(i))
   .handler(async ({ data, context }) => {
     const db = await requireAdmin(context as never);
-    const { data: m, error } = await db.from('whatsapp_messages').select('id,wa_id,media_id,mime,filename,storage_path').eq('id', data.id).maybeSingle();
+    const { data: m, error } = await db.from('whatsapp_messages').select('id,wa_id,direction,media_id,mime,filename,storage_path,sha256,av_status').eq('id', data.id).maybeSingle();
     if (error || !m) throw new Error('Fichier introuvable.');
     let path = m.storage_path;
+    let sha = m.sha256;
     if (!path) {
       if (!m.media_id) throw new Error('Ce message ne contient pas de fichier.');
       const { downloadWhatsAppMedia } = await import('./whatsappVoice.server');
@@ -128,12 +129,25 @@ export const openConversationMedia = createServerFn({ method: 'POST' })
       path = `in/${m.wa_id}/${m.id}/${safeFilename(m.filename ?? 'fichier')}`;
       const { error: upErr } = await db.storage.from(BUCKET).upload(path, file.bytes, { contentType: file.mime, upsert: true });
       if (upErr) throw new Error('Enregistrement du fichier impossible. Réessaie.');
-      const { error: uErr } = await db.from('whatsapp_messages').update({ storage_path: path, size_bytes: file.bytes.byteLength, mime: m.mime ?? file.mime }).eq('id', m.id);
+      sha = await (await import('./whatsappAntivirus.server')).sha256Hex(file.bytes);
+      const { error: uErr } = await db.from('whatsapp_messages').update({ storage_path: path, size_bytes: file.bytes.byteLength, mime: m.mime ?? file.mime, sha256: sha }).eq('id', m.id);
       if (uErr) console.error('whatsapp media path save failed', uErr.code);
+    }
+    // Received files are checked before every opening (a sticky "malicious" never reopens); our own sent files are not.
+    type Av = import('./whatsappMedia').AvStatus;
+    let av: Av = 'clean';
+    if (m.direction === 'in') {
+      if (m.av_status === 'malicious') av = 'malicious';
+      else if (!sha) av = 'unavailable';
+      else av = await (await import('./whatsappAntivirus.server')).scanByHash(sha);
+      const { error: aErr } = await db.from('whatsapp_messages').update({ av_status: av, av_checked_at: new Date().toISOString() }).eq('id', m.id);
+      if (aErr) console.error('whatsapp av status save failed', aErr.code);
+      if (av === 'malicious') return { av, url: null };
+      if (av !== 'clean' && !data.accept) return { av, url: null };
     }
     const { data: signed, error: sErr } = await db.storage.from(BUCKET).createSignedUrl(path, 600);
     if (sErr || !signed) throw new Error('Ouverture impossible. Réessaie.');
-    return { url: signed.signedUrl };
+    return { av, url: signed.signedUrl as string | null };
   });
 
 /** Sends a photo, document or audio file by hand, with the same 24-hour, STOP and single-advisor rules as text. */
