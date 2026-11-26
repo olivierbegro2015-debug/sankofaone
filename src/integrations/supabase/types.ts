@@ -4087,6 +4087,24 @@ export type Database = {
         }
         Relationships: []
       }
+      funnel_rate_buckets: {
+        Row: {
+          hits: number
+          subject: string
+          window_start: string
+        }
+        Insert: {
+          hits?: number
+          subject: string
+          window_start: string
+        }
+        Update: {
+          hits?: number
+          subject?: string
+          window_start?: string
+        }
+        Relationships: []
+      }
       journal: {
         Row: {
           business_id: string
@@ -7968,6 +7986,19 @@ export type Database = {
           _ruleset_version?: string
         }
         Returns: undefined
+      }
+      record_public_funnel_event: {
+        Args: {
+          _channel?: string
+          _correlation_id: string
+          _country?: string
+          _event: string
+          _intent?: string
+          _is_test?: boolean
+          _ruleset_version?: string
+          _subject: string
+        }
+        Returns: boolean
       }
       reserve_ai_usage: {
         Args: { _feature: string; _limit: number; _subject: string }

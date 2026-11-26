@@ -37,10 +37,20 @@ export function track(event: ClientEvent, extra: { country?: string; ruleset?: s
   try {
     const i = readIntake();
     const country = extra.country ?? i.country, ruleset = extra.ruleset ?? i.ruleset;
-    void supabase.rpc('record_funnel_event', {
-      _correlation_id: i.correlationId, _event: event, _channel: i.channel, _is_test: isTest(),
-      ...(country ? { _country: country } : {}), ...(i.intent ? { _intent: i.intent } : {}), ...(ruleset ? { _ruleset_version: ruleset } : {}),
-    }).then(() => {}, () => {});
+    void (async () => {
+      const { data } = await supabase.auth.getSession();
+      if (data.session) {
+        await supabase.rpc('record_funnel_event', {
+          _correlation_id: i.correlationId, _event: event, _channel: i.channel, _is_test: isTest(),
+          ...(country ? { _country: country } : {}), ...(i.intent ? { _intent: i.intent } : {}), ...(ruleset ? { _ruleset_version: ruleset } : {}),
+        });
+        return;
+      }
+      // Visitors without an account: server-side, rate limited per origin.
+      const { recordPublicFunnelEvent } = await import('./funnelPublic.functions');
+      await recordPublicFunnelEvent({ data: { correlationId: i.correlationId, event, channel: i.channel, isTest: isTest(),
+        ...(country ? { country } : {}), ...(i.intent ? { intent: i.intent } : {}), ...(ruleset ? { ruleset } : {}) } });
+    })().then(() => {}, () => {});
   } catch { /* never block */ }
 }
 
