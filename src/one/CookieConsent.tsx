@@ -20,6 +20,16 @@ export function CookieConsent() {
   const [analytics, setAnalytics] = useState(false);
   const [gpc, setGpc] = useState(false);
   const title = useRef<HTMLHeadingElement>(null);
+  // Re-render when the page language settles (stored choice applied after first render), so the banner follows it.
+  const [, setLangTick] = useState('');
+  useEffect(() => {
+    const el = document.documentElement;
+    const mo = new MutationObserver(() => setLangTick(el.lang));
+    mo.observe(el, { attributes: true, attributeFilter: ['lang'] });
+    const on = () => setLangTick(`${el.lang}:${Date.now()}`);
+    addEventListener('sankofa-lang-change', on);
+    return () => { mo.disconnect(); removeEventListener('sankofa-lang-change', on); };
+  }, []);
 
   useEffect(() => {
     setGpc(gpcOn());
