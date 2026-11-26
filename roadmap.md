@@ -1132,3 +1132,5 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] 22 textes publics : traduction relue + vérif écran
 
 - [ ] CDC V2 lot 2 : tests d’accès croisés (client A/B, pays admin, partenaire, guichet)
+- [x] Lot 6 : budget du simulateur en monnaie du pays (déjà fait, vérifié)
+- [ ] Bloqués : antivirus des pièces (choix payant), fiche SA art. 494 (juriste), CGV annulation (juriste), RPO/RTO (choix)
