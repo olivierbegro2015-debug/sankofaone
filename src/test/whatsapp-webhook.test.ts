@@ -71,6 +71,8 @@ vi.mock('@/integrations/supabase/client.server', () => ({ supabaseAdmin: fakeDb 
 vi.mock('@/one/notify.server', () => ({ applyAlertStatus: vi.fn(async () => false) }));
 const djeliAnswer = vi.hoisted(() => vi.fn(async () => 'Réponse Djeli contrôlée.'));
 vi.mock('@/one/whatsappDjeli.server', () => ({ answerWhatsAppDjeli: djeliAnswer }));
+const transcribe = vi.hoisted(() => vi.fn(async (_db: unknown, userId: string | null) => userId ? { text: 'Comment créer une SARL ?' } : { reply: 'Pour que Djeli écoute tes messages vocaux, lie ce numéro à ton compte.' }));
+vi.mock('@/one/whatsappVoice.server', () => ({ transcribeWhatsAppVoice: transcribe }));
 
 const SECRET = 'test-app-secret';
 const PHONE_ID = '1234567890';
@@ -93,6 +95,7 @@ beforeEach(() => {
   tables.clear();
   failures.clear();
   djeliAnswer.mockClear();
+  transcribe.mockClear();
   graphCalls = [];
   for (const [k, v] of Object.entries(env)) process.env[k] = v;
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
@@ -255,12 +258,38 @@ describe('messages vocaux WhatsApp', () => {
     expect((await post(body, sign(body))).status).toBe(200);
     const notes = rowsOf('whatsapp_voice_messages');
     expect(notes).toHaveLength(1);
-    expect(notes[0]).toMatchObject({ message_id: 'wamid.V', media_id: 'media.1', is_voice: true, status: 'UNSUPPORTED' });
+    expect(notes[0]).toMatchObject({ message_id: 'wamid.V', media_id: 'media.1', is_voice: true, status: 'RECEIVED' });
     expect(notes[0]!['wa_hash']).not.toContain('2250700000000');
     const replies = graphCalls.filter(c => c.body.type === 'text');
     expect(replies).toHaveLength(1);
-    expect(String((replies[0]!.body.text as Row).body)).toContain('message vocal');
+    expect(String((replies[0]!.body.text as Row).body)).toContain('lie ce numéro');
+    expect(djeliAnswer).not.toHaveBeenCalled();
     expect(graphCalls.some(c => c.url.includes('media.1'))).toBe(false);
+  });
+});
+
+describe('vocaux transcrits vers Djeli', () => {
+  const voice = (id: string) => JSON.stringify({ object: 'whatsapp_business_account', entry: [{ changes: [{ field: 'messages', value: { metadata: { phone_number_id: PHONE_ID }, messages: [{ id, from: '2250700000000', timestamp: String(Math.floor(Date.now() / 1000)), type: 'audio', audio: { id: 'media.2', mime_type: 'audio/ogg', voice: true } }] } }] }] });
+  it('sends a linked user’s transcribed voice note to Djeli once and shows what was understood', async () => {
+    rowsOf('whatsapp_contacts').push({ wa_id: '2250700000000', user_id: 'user-1', step: 'menu', country: 'CI', answers: {} });
+    const body = voice('wamid.VD');
+    expect((await post(body, sign(body))).status).toBe(200);
+    expect((await post(body, sign(body))).status).toBe(200);
+    expect(transcribe).toHaveBeenCalledTimes(1);
+    expect((transcribe.mock.calls[0] as unknown[])[3]).toBe('media.2');
+    expect((transcribe.mock.calls[0] as unknown[])[4]).toBe('fr');
+    expect(djeliAnswer).toHaveBeenCalledTimes(1);
+    expect((djeliAnswer.mock.calls[0] as unknown[])[3]).toBe('Comment créer une SARL ?');
+    const replies = graphCalls.filter(c => c.body.type === 'text');
+    expect(replies).toHaveLength(1);
+    expect(String((replies[0]!.body.text as Row).body)).toContain('« Comment créer une SARL ? »');
+  });
+  it('never transcribes a voice note from an opted-out number', async () => {
+    rowsOf('whatsapp_contacts').push({ wa_id: '2250700000000', user_id: 'user-1', step: 'menu', country: 'CI', answers: {}, opted_out_at: new Date().toISOString() });
+    const body = voice('wamid.VO');
+    expect((await post(body, sign(body))).status).toBe(200);
+    expect(transcribe).not.toHaveBeenCalled();
+    expect(graphCalls).toHaveLength(0);
   });
 });
 

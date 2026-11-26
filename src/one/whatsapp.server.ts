@@ -221,7 +221,7 @@ export function messageText(m: IncomingMessage): string | null {
 /** Keep a voice reference durably; a storage failure must be retried, not acknowledged as completed. */
 async function recordVoiceNote(db: Db, messageId: string, wa: string, m: IncomingMessage): Promise<void> {
     const a = m.audio ?? {};
-    const { error } = await db.from('whatsapp_voice_messages').insert({ message_id: messageId.slice(0, 200), wa_hash: await sha256Hex(wa), media_id: typeof a.id === 'string' ? a.id.slice(0, 200) : null, mime: typeof a.mime_type === 'string' ? a.mime_type.slice(0, 80) : null, is_voice: a.voice === true, status: 'UNSUPPORTED' });
+    const { error } = await db.from('whatsapp_voice_messages').insert({ message_id: messageId.slice(0, 200), wa_hash: await sha256Hex(wa), media_id: typeof a.id === 'string' ? a.id.slice(0, 200) : null, mime: typeof a.mime_type === 'string' ? a.mime_type.slice(0, 80) : null, is_voice: a.voice === true, status: 'RECEIVED' });
     if (error && error.code !== '23505') throw new Error(`voice note store failed: ${error.code}`);
 }
 
@@ -243,10 +243,25 @@ async function handleMessage(db: Db, m: IncomingMessage) {
     return;
   }
   const contact = await loadContact(db, wa);
-  const input = messageText(m);
+  let input = messageText(m);
   let turn: BotTurn;
-  if (m.type === 'audio') await recordVoiceNote(db, id, wa, m);
-  if (input === null) turn = { state: normalizeState(contact), replies: [m.type === 'audio' ? VOICE_NOTE_REPLY : 'Je comprends seulement les messages écrits pour le moment. Écris MENU.'], action: 'none' };
+  let heard = '';
+  let voiceReply: string | null = null;
+  if (m.type === 'audio') {
+    await recordVoiceNote(db, id, wa, m);
+    // Opted-out numbers and conversations handed to an advisor are never sent to speech recognition.
+    if (!contact.opted_out_at && !contact.handoff_at) {
+      const { transcribeWhatsAppVoice } = await import('./whatsappVoice.server');
+      const { officialLang } = await import('./simulator');
+      const country = normalizeState(contact).country;
+      const mediaId = typeof m.audio?.id === 'string' ? m.audio.id.slice(0, 200) : null;
+      const r = await transcribeWhatsAppVoice(db, contact.user_id, id, mediaId, country ? officialLang(country) : null);
+      if ('text' in r) { input = r.text; heard = r.text; } else voiceReply = r.reply;
+    }
+  }
+  // Shown with the answer so the person can see what was understood.
+  const heardPrefix = heard ? `🎙️ « ${heard.slice(0, 300)}${heard.length > 300 ? '…' : ''} »\n\n` : '';
+  if (input === null) turn = { state: normalizeState(contact), replies: [m.type === 'audio' ? (voiceReply ?? VOICE_NOTE_REPLY) : 'Je comprends seulement les messages écrits pour le moment. Écris MENU.'], action: 'none' };
   else turn = botTurn(normalizeState(contact), input, publicBaseUrl());
 
   const optedOut = Boolean(contact.opted_out_at);
@@ -274,7 +289,7 @@ async function handleMessage(db: Db, m: IncomingMessage) {
       }
       // Persist before contact updates. A crash during inference is not automatically billed again.
       const { queueReply } = await import('./whatsappReplies.server');
-      await queueReply(db, id, wa, answer, inboundAt);
+      await queueReply(db, id, wa, heardPrefix + answer, inboundAt);
       turn = { ...turn, state: { ...turn.state, country }, replies: [answer] };
     }
   }
@@ -291,7 +306,7 @@ async function handleMessage(db: Db, m: IncomingMessage) {
     replies.push('Un conseiller Legalis Africa va te répondre ici, aux heures ouvrables. Écris MENU pour revenir à l’assistant.');
   }
   await saveContact(db, wa, patch);
-  const body = replies.filter(Boolean).join('\n\n');
+  const body = heardPrefix + replies.filter(Boolean).join('\n\n');
   // The reply is stored in the outbox before the turn is marked processed: a retry never re-applies the turn,
   // and a failed send is retried from the outbox instead of being lost.
   const { queueReply, sendQueuedReply } = await import('./whatsappReplies.server');

@@ -13,6 +13,7 @@ export const AI_DAILY_LIMITS = {
   translate_user: 20,   // country-text translation cache misses per signed-in account
   eentreprenant_guide_ip: 20,  // public e-Entreprenant guide, per hashed IP
   eentreprenant_guide: 3000,   // public e-Entreprenant guide, whole platform
+  whatsapp_voice: 20,   // WhatsApp voice notes transcribed for Djeli, per linked account
 } as const;
 export type AiFeature = keyof typeof AI_DAILY_LIMITS;
 

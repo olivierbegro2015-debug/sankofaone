@@ -17,7 +17,7 @@
 - Réception d'un vrai message client et réponse Djeli réelle.
 
 ## Limites connues
-- Vocaux : conservés, non transcrits ; réponse écrite seulement.
+- Vocaux : transcrits (comptes liés, ≤ 2 Mo ≈ 2 min, 20/jour/compte, langues officielles) puis envoyés à Djeli ; non publié au 26 nov. 15 h 30.
 - Multilingue : langues officielles FR/EN/PT/ES/AR ; langues traditionnelles non gérées par WhatsApp.
 - Suppression : vérification d'identité et suppression faites à la main par l'équipe.
 
@@ -26,7 +26,7 @@
 2. Même question renvoyée → une seule réponse.
 3. Téléphone non lié → invitation à lier le compte, aucun crédit IA.
 4. Question en anglais/portugais sur un pays lusophone → bonne langue.
-5. Note vocale → accusé, pas de fausse transcription.
+5. Note vocale (téléphone lié) « Comment créer une SARL en Côte d'Ivoire ? » → réponse qui commence par 🎙️ « texte compris » puis la réponse Djeli ; renvoyer le même vocal → une seule réponse ; note vocale depuis un téléphone non lié → invitation à lier le compte ; vocal de plus de 2 minutes → demande de vocal plus court ; vocal en baoulé → message « je n'ai pas pu comprendre » ou texte approximatif (limite connue).
 6. STOP → plus aucun message ; conseiller → pas de Djeli.
 7. Message > 24 h sans réponse → aucun envoi.
 8. Page /data-deletion → demande → traitement dans l'espace équipe.

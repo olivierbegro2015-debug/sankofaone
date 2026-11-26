@@ -7681,6 +7681,7 @@ export type Database = {
       whatsapp_voice_messages: {
         Row: {
           created_at: string
+          failure_code: string | null
           id: string
           is_voice: boolean
           media_id: string | null
@@ -7691,6 +7692,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          failure_code?: string | null
           id?: string
           is_voice?: boolean
           media_id?: string | null
@@ -7701,6 +7703,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          failure_code?: string | null
           id?: string
           is_voice?: boolean
           media_id?: string | null
