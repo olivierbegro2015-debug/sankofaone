@@ -7,10 +7,16 @@ export const getRouter = () => {
     defaultOptions: { queries: { staleTime: 30_000, refetchOnWindowFocus: false } },
   });
 
+  let firstRender = true;
   const router = createRouter({
     routeTree,
     context: { queryClient },
-    scrollRestoration: true,
+    // The first render after the page arrives never moves the page: the inline restore script already placed it
+    // before the visitor could scroll, and jumping back to the top here fought visitors who scroll while it loads.
+    scrollRestoration: () => {
+      if (firstRender) { firstRender = false; return false; }
+      return true;
+    },
     // Load the next page's code and data as soon as a link is hovered or touched, for near-instant transitions.
     defaultPreload: "intent",
     defaultPreloadDelay: 30,

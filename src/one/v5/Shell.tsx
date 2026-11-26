@@ -188,7 +188,8 @@ export function C5Shell({ active, country, onNav, lang, setLang, children, staff
         <select className="c5-select c5-hide-sm" aria-label={L('Langue / Language')} value={lang} onChange={e => { if (isUiLang(e.target.value)) setLang(e.target.value); }}>{UI_LANGS.map(([c, l]) => <option key={c} value={c}>{l}</option>)}</select>
         <select className="c5-select c5-lang-sm" aria-label={L('Langue / Language')} value={lang} onChange={e => { if (isUiLang(e.target.value)) setLang(e.target.value); }}>{UI_LANGS.map(([c, l]) => <option key={c} value={c} label={c === 'ar' ? 'عربي' : c.toUpperCase()}>{l}</option>)}</select>
         {topExtra}
-        <InstallAppButton />
+        {/* Space kept from the first paint: the install icon appears only once the browser allows it, and must not push the header. */}
+        <span className="c5-install-slot"><InstallAppButton /></span>
         {onAlerts && <button className="c5-iconbtn" aria-label={L('Afficher les notifications')} onClick={onAlerts}><Bell size={17} />{hasAlerts && <i />}</button>}
         <span className="c5-session-slot">
           {isSignedIn ? <button className="c5-iconbtn" aria-label={L('Se déconnecter')} onClick={logout}><LogOut size={17} /></button> : sessionSeen === undefined && signedIn === undefined ? null : <><a className="c5-pill c5-hide-sm" href={loginHref(country, 'signin')}>{L('Connexion')}</a><a className="c5-iconbtn c5-show-sm" href={loginHref(country, 'signin')} aria-label={L('Connexion')}><LogIn size={17} /></a></>}

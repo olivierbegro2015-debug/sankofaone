@@ -290,6 +290,7 @@
   .c5-top > :first-child img { max-width: 100%; height: auto; }
   .c5-top-right { flex: none; gap: 4px; }
   .c5-top-right .c5-iconbtn { flex: none; width: 32px; height: 32px; }
+  .c5-top-right .c5-install-slot { flex-basis: 32px; min-height: 32px; }
   .c5-top-right .c5-country-menu { padding-left: 8px; padding-right: 8px; }
   .c5-plan, .c5-plan ul, .c5-plan li { min-width: 0; }
   .c5-plan li { overflow-wrap: anywhere; }
