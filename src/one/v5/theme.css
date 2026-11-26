@@ -88,6 +88,8 @@
 .c5-brand { display: flex; align-items: center; gap: 10px; background: none; border: 0; padding: 0; cursor: pointer; }
 .c5-brand img { height: 46px; width: auto; max-width: 240px; object-fit: contain; display: block; }
 .c5-top-right { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.c5-session-slot { display: flex; align-items: center; justify-content: flex-end; flex: 0 0 104px; min-height: 38px; }
+@media (max-width: 860px) { .c5-session-slot { flex-basis: 38px; } }
 .c5-pill { display: inline-flex; align-items: center; gap: 7px; border-radius: 999px; padding: 7px 12px; background: var(--c5-canvas); border: 1px solid var(--c5-line); color: var(--c5-ink); font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; }
 .c5-pill svg { flex: none; }
 .c5-select { border: 1px solid var(--c5-line); border-radius: 999px; background: var(--c5-canvas); color: var(--c5-ink); padding: 7px 10px; font: inherit; font-size: 13px; }

@@ -358,19 +358,19 @@ export function Welcome({ country }: { country?: string } = {}) {
         title={<>{L('Crée et gère ton entreprise')}<br /><em>{L('rapidement et facilement')}</em></>}
         tagline={L('Simple · Rapide · Depuis ton téléphone')}
       />
-      {hasSession === true && <div className="home-account" role="group" aria-label={L('Mon compte')}>
-        <a className="c5-btn" href="/?espace=1">{L('Accéder à mes espaces')} →</a>
-      </div>}
       {/* Les trois choix, sous la photo (demande d'Olivier, 20 nov.) ; chacun garde son intention, le pays et la langue. */}
       <nav className="home-actions" aria-label={L('Que veux-tu faire ?')}>
         <CtaLink href={`${simHref}&intention=creer`}>{L('Je crée mon entreprise')}</CtaLink>
         <CtaLink secondary href={`${simHref}&intention=enregistree`}>{L('J’ai déjà une entreprise')}</CtaLink>
         <CtaLink secondary href={`${simHref}&intention=exerce`}>{L('Je travaille déjà et je veux des papiers officiels')}</CtaLink>
       </nav>
-      {hasSession === false && <div className="home-account" role="group" aria-label={L('Mon compte')}>
-        <a className="c5-btn" href={loginHref(shellCountry, 'signup')}>{L('Je m’inscris')}</a>
-        <a className="c5-btn secondary" href={loginHref(shellCountry, 'signin')}>{L('Je me connecte')}</a>
-      </div>}
+      <div className="home-account" role="group" aria-label={L('Mon compte')} aria-busy={hasSession === null}>
+        {hasSession === true ? <a className="c5-btn" href="/?espace=1">{L('Accéder à mes espaces')} <ArrowRight size={18} aria-hidden /></a>
+          : hasSession === false ? <>
+            <a className="c5-btn" href={loginHref(shellCountry, 'signup')}>{L('Je m’inscris')}</a>
+            <a className="c5-btn secondary" href={loginHref(shellCountry, 'signin')}>{L('Je me connecte')}</a>
+          </> : null}
+      </div>
 
       {/* 3. Les 4 étapes, selon le niveau de service du pays ; suivi et documents reçus repliés */}
       <JourneyPath country={selectedCountry} home guideOnly={guideOnly}>

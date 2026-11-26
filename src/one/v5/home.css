@@ -49,7 +49,8 @@
 /* Les trois choix de l'accueil, sous la photo : mêmes boutons, version sur fond clair pour le 2e et le 3e. */
 .home-actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0 10px; }
 .home-actions .v31-cta.secondary { background: var(--c5-paper); color: var(--c5-ink); border: 1px solid var(--c5-line); box-shadow: var(--c5-shadow); }
-.home-account { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 18px; }
+.home-account { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 18px; min-height: 52px; }
+.home-account > a { min-height: 52px; }
 @media (max-width: 640px) {
   .home-actions .v31-cta { width: 100%; justify-content: center; text-align: center; }
   .home-account > a { flex: 1 1 140px; justify-content: center; }

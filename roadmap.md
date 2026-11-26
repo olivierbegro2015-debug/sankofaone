@@ -1,3 +1,7 @@
+## 26 novembre — Stabilité de l’accueil et quatre espaces
+- [x] Supprimer les déplacements au chargement (police, connexion et zone du compte), soigner les quatre boutons sans changer leurs destinations.
+- [x] Chrome 375/635/1280 px : aucun déplacement mesuré après correction, aucun débordement ni erreur ; ouverture Créer vérifiée, 87 tests ciblés réussis. Aucune publication pour cette demande.
+
 ## 26 novembre — Accueil Google /pays
 - [x] WABA fourni enregistré ; lectures Meta 200 : compte accessible, bon numéro présent et application SANKOFA ONE déjà associée. Aucune association recréée.
 - [x] Questions écrites WhatsApp raccordées à l’orchestrateur Djeli : compte lié, quotas partagés, pas de dossiers privés, reprise sans nouvel appel IA, fenêtre originale conservée (marge existante 23 h). 100 tests ciblés passés ; build OK. Pas de publication pour cette demande.

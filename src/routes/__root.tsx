@@ -77,7 +77,8 @@ function canonicalLinks(pathname: string) {
   return href ? [{ rel: "canonical", href }] : [];
 }
 
-const FONT_CSS = "https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap";
+// A slow font must not replace already-painted text and move the page under the user's finger.
+const FONT_CSS = "https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=optional";
 const FONT_LOADER = `(function(){if(document.querySelector('link[rel="stylesheet"][href="${FONT_CSS}"]'))return;var l=document.createElement('link');l.rel='stylesheet';l.href='${FONT_CSS}';document.head.appendChild(l)})()`;
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({

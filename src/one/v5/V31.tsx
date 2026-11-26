@@ -113,10 +113,9 @@ export type Tone = 'orange' | 'blue' | 'violet' | 'green' | 'gold' | 'teal';
 /** Coloured action tile (« Formaliser mon activité », « Gérer mon entreprise »…). */
 export function Tile({ icon: I, title, sub, tone, onOpen, badge }: { icon: Icon; title: string; sub?: string; tone: Tone; onOpen: () => void; badge?: ReactNode }) {
   return <button type="button" className={`v31-tile tone-${tone}`} onClick={onOpen}>
-    <span className="v31-tile-icon"><I size={26} /></span>
-    <strong>{title}</strong>
-    {sub && <small>{sub}</small>}
-    {badge}
+    <span className="v31-tile-icon"><I size={24} aria-hidden /></span>
+    <span className="v31-tile-copy"><strong>{title}</strong>{sub && <small>{sub}</small>}{badge}</span>
+    <ArrowRight className="v31-tile-arrow" size={18} aria-hidden />
   </button>;
 }
 

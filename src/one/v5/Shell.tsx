@@ -190,7 +190,9 @@ export function C5Shell({ active, country, onNav, lang, setLang, children, staff
         {topExtra}
         <InstallAppButton />
         {onAlerts && <button className="c5-iconbtn" aria-label={L('Afficher les notifications')} onClick={onAlerts}><Bell size={17} />{hasAlerts && <i />}</button>}
-        {isSignedIn ? <button className="c5-iconbtn" aria-label={L('Se déconnecter')} onClick={logout}><LogOut size={17} /></button> : sessionSeen === undefined && signedIn === undefined ? null : <><a className="c5-pill c5-hide-sm" href={loginHref(country, 'signin')}>{L('Connexion')}</a><a className="c5-iconbtn c5-show-sm" href={loginHref(country, 'signin')} aria-label={L('Connexion')}><LogIn size={17} /></a></>}
+        <span className="c5-session-slot">
+          {isSignedIn ? <button className="c5-iconbtn" aria-label={L('Se déconnecter')} onClick={logout}><LogOut size={17} /></button> : sessionSeen === undefined && signedIn === undefined ? null : <><a className="c5-pill c5-hide-sm" href={loginHref(country, 'signin')}>{L('Connexion')}</a><a className="c5-iconbtn c5-show-sm" href={loginHref(country, 'signin')} aria-label={L('Connexion')}><LogIn size={17} /></a></>}
+        </span>
       </div>
     </header>
     <div className="c5-body">
