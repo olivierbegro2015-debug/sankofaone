@@ -46,9 +46,9 @@ type Stage = 'unsure' | 'intent' | 'since' | 'partial' | 'registered' | 'questio
 type Draft = {
   stage?: Stage;
   answers?: Answers;
-  intent?: Intent;
-  entryIntent?: Intent;
-  entryCountry?: string;
+  intent?: Intent | undefined;
+  entryIntent?: Intent | undefined;
+  entryCountry?: string | undefined;
 };
 const ENTRY_STAGE: Record<Intent, Stage> = {
   ALREADY_OPERATING: 'since',
