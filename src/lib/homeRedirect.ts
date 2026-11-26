@@ -24,6 +24,8 @@ export function homeRedirectTarget(input: { method: string; url: string; cookie:
   const searchBot = SEARCH_BOTS.test(input.userAgent ?? '');
   if (!searchBot && !(input.accept ?? '').includes('text/html')) return null;
   if (/(?:^|;\s*)sk_auth=1(?:;|$)/.test(input.cookie ?? '')) return null;
-  const c = (input.country ?? '').toUpperCase();
+  // An explicit country choice remembered on this device wins over the detected country.
+  const chosen = /(?:^|;\s*)sk_country=([A-Za-z]{2})(?:;|$)/.exec(input.cookie ?? '')?.[1]?.toUpperCase();
+  const c = chosen && PLATFORM_COUNTRIES.has(chosen) ? chosen : (input.country ?? '').toUpperCase();
   return `/pays/${(PLATFORM_COUNTRIES.has(c) ? c : 'CI').toLowerCase()}${url.search}`;
 }

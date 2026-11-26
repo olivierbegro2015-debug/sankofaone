@@ -40,3 +40,13 @@ describe('arrivée depuis Google avec repères de suivi', async () => {
     expect(homeRedirectTarget({ ...base, url: 'https://www.sankofaone.com/?invite=x' })).toBeNull();
   });
 });
+
+describe('remembered country choice', () => {
+  const base = { method: 'GET', url: 'https://www.sankofaone.com/', secFetchDest: 'document', accept: 'text/html', country: 'CI' };
+  it('chosen SN wins over detected CI', () => {
+    expect(homeRedirectTarget({ ...base, cookie: 'sk_country=SN' })).toBe('/pays/sn');
+  });
+  it('ignores a non-platform choice', () => {
+    expect(homeRedirectTarget({ ...base, cookie: 'sk_country=FR' })).toBe('/pays/ci');
+  });
+});

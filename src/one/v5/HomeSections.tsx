@@ -1,3 +1,4 @@
+import { GUIDE_ONLY_MESSAGE } from '../serviceLevel';
 // Accueil public en 6 blocs (exigence multipays, 20 nov. 2026) : en-tête, bannière, 4 étapes, services du pays, assistant, pied de page.
 // Les promesses suivent le niveau de service du pays. Textes courts, traduits par L() (homeSectionsTerms.ts), couleurs du pays via les jetons --c5-*.
 import type { ReactNode } from 'react';
@@ -75,7 +76,12 @@ export function PartnersBand() {
 
 export type FaqItem = { q: string; a: string };
 /** FAQ courte : réponses tirées des règles déjà en place (prix serveur, pièces, délais, suivi, preuves, abonnements). */
-export function homeFaq(o: { ivorian: boolean; formalization: string; tpe: string; pme: string }): FaqItem[] {
+export function homeFaq(o: { ivorian: boolean; formalization: string; tpe: string; pme: string; guideOnly?: boolean }): FaqItem[] {
+  // Information-only countries: never present file preparation, prices or delays as available.
+  if (o.guideOnly) return [
+    { q: 'Sankofa prépare-t-il mon dossier ici ?', a: L(GUIDE_ONLY_MESSAGE) },
+    { q: 'Sankofa est-il une administration ?', a: L('Non. Seule l’autorité officielle du pays immatricule ton entreprise, et Sankofa ne fabrique jamais de document officiel.') },
+  ];
   return [
     { q: 'Combien coûte la création ?', a: `${L('Honoraires Sankofa')} : ${o.formalization}${o.ivorian ? `, ${L('hors frais officiels du CEPICI')}` : `, ${L('hors frais officiels du pays')}`}. ${L('Pas de TVA sur nos honoraires.')}` },
     { q: 'Quels papiers faut-il ?', a: o.ivorian ? L('Seulement ta carte d’identité ou ton passeport. Sankofa prépare le reste avec toi.') : L('Ta carte d’identité ou ton passeport, et les pièces demandées dans ton pays : tu trouves la liste plus haut, dans le bloc de ton pays.') },

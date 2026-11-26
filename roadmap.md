@@ -1111,5 +1111,5 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Formalités ONG (ordonnance 2024-368, ministère de l’Intérieur) : libellé validé par Olivier le 25 nov. ; publication demandée
 
 ## 26 novembre — Audit selon tous les cahiers (pendant attente CinetPay)
-- [ ] Auditer l application sur les cahiers et corriger les problemes confirmes
+- [x] Audit cahiers : FAQ pays information + pays choisi mémorisé corrigés ; restent suivi anonyme et voix sur accueil
 - [ ] CinetPay : identifiant du site + cle secrete, puis essai sans activation (attend reponse CinetPay)

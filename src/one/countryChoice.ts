@@ -18,6 +18,8 @@ export function rememberCountryChoice(code: string): void {
   const c = valid(code); if (!c) return;
   try { localStorage.setItem(COUNTRY_CHOICE_KEY, c); } catch { /* storage unavailable */ }
   try { sessionStorage.setItem('sankofa.country', c); } catch { /* storage unavailable */ }
+  // Non-sensitive copy for the server redirect of "/" so the choice wins over the detected country.
+  try { document.cookie = `sk_country=${c}; Path=/; Max-Age=31536000; SameSite=Lax; Secure`; } catch { /* no document */ }
 }
 
 export function chosenCountry(): string | null {
