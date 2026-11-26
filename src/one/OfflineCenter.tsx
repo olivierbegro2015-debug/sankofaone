@@ -18,6 +18,7 @@ export function OfflineCenter() {
   const [userId, setUserId] = useState('');
   const [status, setStatus] = useState<VaultStatus>('off');
   const [ops, setOps] = useState<LocalOp[]>([]);
+  const [opsFailed, setOpsFailed] = useState(false);
   const [legacy, setLegacy] = useState<LegacyAction[]>([]);
   const [last, setLast] = useState<string | null>(null);
   const [online, setOnline] = useState(true);
@@ -28,7 +29,9 @@ export function OfflineCenter() {
   const reload = useCallback(async () => {
     const uid = await currentUserId(); setUserId(uid); if (!uid) return;
     const st = await vaultStatus(uid); setStatus(st); setLegacy(legacyActions(uid)); setLast(await lastSyncedAt(uid));
-    setOps(st === 'unlocked' ? await listOps(uid).catch(() => []) : []);
+    let failed = false;
+    setOps(st === 'unlocked' ? await listOps(uid).catch(() => { failed = true; return []; }) : []);
+    setOpsFailed(failed);
   }, []);
   useEffect(() => {
     setOnline(navigator.onLine); void reload();
@@ -56,7 +59,8 @@ export function OfflineCenter() {
         <div><dt>{L('Réseau')}</dt><dd>{online ? L('En ligne') : L('Hors connexion')}</dd></div>
         <div><dt>{L('Coffre')}</dt><dd>{status === 'unsupported' ? L('Indisponible sur ce navigateur') : status === 'off' ? L('Non activé') : status === 'locked' ? L('Verrouillé') : L('Déverrouillé')}</dd></div>
         <div><dt>{L('Dernière synchronisation')}</dt><dd>{last ? fmt(last) : '—'}</dd></div>
-        {status === 'unlocked' && <div><dt>{L('Brouillons en attente')}</dt><dd>{queued}</dd></div>}
+        {status === 'unlocked' && <div><dt>{L('Brouillons en attente')}</dt><dd>{opsFailed ? L('Lecture impossible') : queued}</dd></div>}
+        {status === 'unlocked' && opsFailed && <p className="aux-feedback aux-error" role="alert">{L('Les brouillons de cet appareil n’ont pas pu être lus. Ils ne sont pas effacés : réessaie avant de vider le coffre.')} <button type="button" className="aux-button" onClick={() => void reload()}><RefreshCw size={15} />{L('Réessayer')}</button></p>}
       </dl>
       {error && <p className="aux-feedback aux-error" role="alert">{error}</p>}
       {notice && <p className="aux-feedback aux-success" role="status"><CheckCircle2 size={17} />{notice}</p>}
