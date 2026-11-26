@@ -1,3 +1,7 @@
+## 26 novembre — Contacts par pays
+- [x] Numéros ivoiriens gardés partout, présentés comme l’équipe joignable depuis tous les pays.
+- [ ] Numéros pays par pays : attend les numéros d’Olivier.
+
 ## 26 novembre — Accueil stable et recherches de création en Côte d’Ivoire
 - [x] Déplacement mesuré sur le site publié à 375 px à l’apparition des boutons de connexion ; grille du compte stabilisée et accès aux espaces conservé.
 - [x] « Je m’inscris » et « Je me connecte » toujours visibles sur la page pays, même connecté (demande d'Olivier) ; vérifié dans l'aperçu avec son compte.
