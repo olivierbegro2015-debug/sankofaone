@@ -347,7 +347,8 @@ export default function OneApp() {
     : space === 'partner' && !addingBusiness && !session.isPartner && !session.partnerStatus ? <><C5Head eyebrow={L('Réseau de partenaires')} title={L('Devenir partenaire')} sub={L('Ton espace partenaire s’ouvre quand Legalis Africa a vérifié ton agrément.')} /><div className="c5-actions"><a className="c5-btn" href="/partenaires">{L('Devenir partenaire')} →</a></div></>
     : space === 'partner' && !addingBusiness ? <><C5Head eyebrow={L('Devenir partenaire')} title={L("Espace partenaire")} sub={L(session.isPartner ? "Crée et accompagne les entreprises de tes clients avec Sankofa One." : 'Ton espace s’ouvre entièrement dès que Legalis Africa a vérifié ton agrément.')} /><PartnerView onCreateClient={() => setAddingBusiness(true)} onOpenClient={id => { setActiveId(id); go('home'); }} /></>
     : space === 'admin' && session.isAdmin ? <Suspense fallback={<div className="c5-panel" role="status">{L('Chargement du back-office…')}</div>}><AdminView /></Suspense>
-    : !business || addingBusiness ? <><FirstBusiness onCreated={async id => { setAddingBusiness(false); await loadSession(); setActiveId(id); go('create'); }} />{!business && space === 'settings' && <WhatsAppLinkCard />}</>
+    : !business && !addingBusiness && space === 'settings' ? <><C5Head eyebrow={L('Aide / paramètres')} title={L("Un compte, tes entreprises.")} sub={L("Retrouve ton contexte et l’état des services connectés.")} /><WhatsAppLinkCard /></>
+    : !business || addingBusiness ? <FirstBusiness onCreated={async id => { setAddingBusiness(false); await loadSession(); setActiveId(id); go('create'); }} />
     : !current ? <div className="c5-panel" role="status">{error ? L("Les données ne sont pas disponibles.") : L("Chargement de ton entreprise…")}</div> : <>
       {space === 'home' && (() => {
         const first = (session.user.name || '').trim().split(/\s+/)[0] || '';
