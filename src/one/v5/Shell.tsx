@@ -109,7 +109,7 @@ export const brandHref = (country: string) => /^[A-Za-z]{2}$/.test(country) ? `/
 export function signedInNav(id: C5Nav, country?: string) {
   if (id === 'djeli') { window.location.href = `/djeli${country ? `?country=${country}` : ''}`; return; }
   if (id === 'countries' || id === 'partner') { window.location.href = id === 'countries' ? '/pays' : '/partenaires'; return; }
-  window.location.href = id === 'home' ? '/' : `/#${NAV_SPACE[id]}`;
+  window.location.href = id === 'home' ? '/?espace=1' : `/#${NAV_SPACE[id]}`;
 }
 
 interface ShellProps {

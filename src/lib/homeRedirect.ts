@@ -1,5 +1,5 @@
 // Pure rule: should a request for "/" or "/pays" go immediately to the visitor's country page?
-// Only for anonymous browsers (no session hint cookie), plain "/" with no query, outside editor previews.
+// Every browser, signed in or not (the client space opens from links with a query or hash), plain "/" with no query, outside editor previews.
 const PLATFORM_COUNTRIES = new Set(['CI', 'SN', 'BJ', 'TG', 'BF', 'ML', 'NE', 'GW', 'CM', 'GA', 'CG', 'CD', 'CF', 'TD', 'GQ', 'GN', 'KM', 'MA', 'DZ', 'TN', 'LY', 'EG', 'MR', 'NG', 'GH', 'LR', 'SL', 'GM', 'CV', 'ST', 'KE', 'TZ', 'UG', 'RW', 'BI', 'ET', 'ER', 'DJ', 'SO', 'SS', 'SD', 'AO', 'ZM', 'ZW', 'MW', 'MZ', 'NA', 'BW', 'ZA', 'LS', 'SZ', 'MG', 'MU', 'SC']);
 export const PLATFORM_COUNTRY_CODES: ReadonlySet<string> = PLATFORM_COUNTRIES;
 
@@ -24,7 +24,6 @@ export function homeRedirectTarget(input: { method: string; url: string; cookie:
   // Search engines may fetch "/" with Accept */*: they must still land on the country page with its photo.
   const searchBot = SEARCH_BOTS.test(input.userAgent ?? '');
   if (!searchBot && !(input.accept ?? '').includes('text/html')) return null;
-  if (!countryEntry && /(?:^|;\s*)sk_auth=1(?:;|$)/.test(input.cookie ?? '')) return null;
   // An explicit country choice remembered on this device wins over the detected country.
   const chosen = /(?:^|;\s*)sk_country=([A-Za-z]{2})(?:;|$)/.exec(input.cookie ?? '')?.[1]?.toUpperCase();
   const c = chosen && PLATFORM_COUNTRIES.has(chosen) ? chosen : (input.country ?? '').toUpperCase();

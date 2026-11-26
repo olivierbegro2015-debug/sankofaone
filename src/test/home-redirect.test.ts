@@ -12,8 +12,7 @@ describe('home redirect', () => {
     expect(homeRedirectTarget({ ...base, country: 'FR' })).toBe('/pays/ci');
     expect(homeRedirectTarget({ ...base, country: null })).toBe('/pays/ci');
   });
-  it('never redirects a signed-in browser, a link with parameters, a preview or a non-page request', () => {
-    expect(homeRedirectTarget({ ...base, cookie: 'a=b; sk_auth=1' })).toBeNull();
+  it('never redirects a link with parameters, a preview or a non-page request', () => {
     expect(homeRedirectTarget({ ...base, url: 'https://sankofaone.com/?espace=1' })).toBeNull();
     expect(homeRedirectTarget({ ...base, url: 'https://sankofaone.com/pays/ci' })).toBeNull();
     expect(homeRedirectTarget({ ...base, secFetchDest: 'iframe' })).toBeNull();
@@ -60,9 +59,10 @@ describe('entrée /pays demandée pour Google', () => {
   it('conserve les repères Google et le pays explicitement choisi', () => {
     expect(homeRedirectTarget({ ...base, url: 'https://www.sankofaone.com/pays?gclid=abc&utm_source=google', cookie: 'sk_country=AO' })).toBe('/pays/ao?gclid=abc&utm_source=google');
   });
-  it('ouvre aussi l’accueil pays pour un visiteur connecté sans modifier la racine privée', () => {
+  it('ouvre aussi l’accueil pays pour un visiteur connecté et sur la racine (accueil toujours la page pays)', () => {
     expect(homeRedirectTarget({ ...base, url: 'https://www.sankofaone.com/pays', cookie: 'sk_auth=1', country: 'SN' })).toBe('/pays/sn');
-    expect(homeRedirectTarget({ ...base, cookie: 'sk_auth=1' })).toBeNull();
+    expect(homeRedirectTarget({ ...base, cookie: 'sk_auth=1', country: 'SN' })).toBe('/pays/sn');
+    expect(homeRedirectTarget({ ...base, url: 'https://sankofaone.com/?espace=1', cookie: 'sk_auth=1' })).toBeNull();
   });
   it('utilise CI si la localisation est inconnue et ne crée aucune boucle', () => {
     expect(homeRedirectTarget({ ...base, url: 'https://www.sankofaone.com/pays', country: null })).toBe('/pays/ci');

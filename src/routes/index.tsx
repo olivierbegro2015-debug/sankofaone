@@ -26,14 +26,14 @@ export const Route = createFileRoute('/')({
 });
 
 /**
- * Runs as soon as the page's HTML is read, before the application loads: a visitor without a session
- * (and without a link that targets the client space) is sent straight to their country page.
+ * Runs as soon as the page's HTML is read, before the application loads: every visitor, signed in or not
+ * (unless the link targets the client space with a query or hash) is sent straight to their country page.
  * Framed previews keep their session in the editor, so they use the normal in-app flow instead.
  */
 export function homeRedirectScript(geo: string | null): string {
   const code = geo && /^[A-Z]{2}$/.test(geo) ? geo : '';
   const allowed = COUNTRIES.map(x => x.code);
-  return `(function(){try{var l=location;if(window.top!==window||l.pathname!=='/'||l.hash)return;var q=l.search.slice(1);if(q&&q.split('&').some(function(p){return !${TRACKING_PARAM}.test(decodeURIComponent(p.split('=')[0]))}))return;for(var i=0;i<localStorage.length;i++){if(/^sb-.*-auth-token$/.test(localStorage.key(i)||''))return;}var c='';try{c=localStorage.getItem(${JSON.stringify(COUNTRY_CHOICE_KEY)})||''}catch(e){}if(!/^[A-Z]{2}$/.test(c)||${JSON.stringify(allowed)}.indexOf(c)<0)c=${JSON.stringify(code)};if(!c){try{c=sessionStorage.getItem('sankofa.country')||''}catch(e){}}if(!/^[A-Z]{2}$/.test(c))c='CI';l.replace('/pays/'+c.toLowerCase()+l.search);}catch(e){}})();`;
+  return `(function(){try{var l=location;if(window.top!==window||l.pathname!=='/'||l.hash)return;var q=l.search.slice(1);if(q&&q.split('&').some(function(p){return !${TRACKING_PARAM}.test(decodeURIComponent(p.split('=')[0]))}))return;var c='';try{c=localStorage.getItem(${JSON.stringify(COUNTRY_CHOICE_KEY)})||''}catch(e){}if(!/^[A-Z]{2}$/.test(c)||${JSON.stringify(allowed)}.indexOf(c)<0)c=${JSON.stringify(code)};if(!c){try{c=sessionStorage.getItem('sankofa.country')||''}catch(e){}}if(!/^[A-Z]{2}$/.test(c))c='CI';l.replace('/pays/'+c.toLowerCase()+l.search);}catch(e){}})();`;
 }
 
 function Boot() {
