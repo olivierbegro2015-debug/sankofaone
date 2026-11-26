@@ -413,7 +413,7 @@ export function Welcome({ country }: { country?: string } = {}) {
       </CountryServices>
 
       {/* 5. Assistant du pays, avec ses langues */}
-      <AssistanceBand djeliName={aiLabel(selectedCountry)} onDjeli={() => nav('djeli')} languages={{ official: languageName(officialLang(selectedCountry)), traditional: (COUNTRY_LANGUAGES[selectedCountry] ?? []).map(languageName) }} />
+      <AssistanceBand djeliName={aiLabel(selectedCountry)} onDjeli={() => nav('djeli')} languages={{ official: officialLangLabel(officialLang(selectedCountry), lang), traditional: (COUNTRY_LANGUAGES[selectedCountry] ?? []).map(languageName) }} />
     </>}
   </C5Shell>;
 }
@@ -430,4 +430,13 @@ function frenchAuthError(m: string): string {
   if (/could not be delivered|suppress|bounce/i.test(m)) return 'Les e-mails vers cette adresse ne sont pas distribuables. Vérifie l’adresse ou utilise-en une autre.';
   if (/invalid.*email|email.*invalid/i.test(m)) return 'Adresse e-mail invalide.';
   return m;
+}
+
+/** Official language name written in the page language (e.g. « Anglais » in French, « الإنجليزية » in Arabic). */
+function officialLangLabel(code: string, ui: string): string {
+  try {
+    const n = new Intl.DisplayNames([ui], { type: 'language' }).of(code);
+    if (n && n !== code) return n.charAt(0).toLocaleUpperCase(ui) + n.slice(1);
+  } catch { /* Intl unavailable: fall back to the catalogue name */ }
+  return languageName(code);
 }
