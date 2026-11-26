@@ -1822,6 +1822,48 @@ export type Database = {
           },
         ]
       }
+      data_deletion_requests: {
+        Row: {
+          channels: string[]
+          created_at: string
+          details: string | null
+          email: string | null
+          full_name: string
+          id: string
+          ip_hash: string | null
+          lang: string
+          reference: string
+          status: string
+          whatsapp: string | null
+        }
+        Insert: {
+          channels?: string[]
+          created_at?: string
+          details?: string | null
+          email?: string | null
+          full_name: string
+          id?: string
+          ip_hash?: string | null
+          lang?: string
+          reference: string
+          status?: string
+          whatsapp?: string | null
+        }
+        Update: {
+          channels?: string[]
+          created_at?: string
+          details?: string | null
+          email?: string | null
+          full_name?: string
+          id?: string
+          ip_hash?: string | null
+          lang?: string
+          reference?: string
+          status?: string
+          whatsapp?: string | null
+        }
+        Relationships: []
+      }
       desk_agent_events: {
         Row: {
           action: string
