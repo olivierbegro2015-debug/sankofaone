@@ -56,13 +56,14 @@ export function availabilityText(tier: ServiceTier): { title: string; text: stri
     : { title: 'nous préparons et déposons ton dossier', text: 'Le dépôt se fait en ligne ou au guichet de l’autorité. Tu reçois tes documents officiels dès que l’autorité les délivre.' };
 }
 /** Bloc 4 de l'accueil : ce que Sankofa fait vraiment dans le pays affiché, puis les espaces et les détails à ouvrir. */
-export function CountryServices({ country, countryName, onCountries, children }: { country: string; countryName: string; onCountries: () => void; children?: ReactNode }) {
+// Country switching happens only through the country menu at the top (owner rule).
+const cap = (t: string) => t.charAt(0).toLocaleUpperCase() + t.slice(1);
+export function CountryServices({ country, children }: { country: string; children?: ReactNode }) {
   const a = availabilityText(serviceLevel(country).tier);
   return <section className="v31-block" aria-labelledby="home-availability">
-    <h2 id="home-availability" className="v31-block-title"><span className="v31-block-icon"><MapPinned size={18} /></span>{countryName} : {L(a.title)}</h2>
+    <h2 id="home-availability" className="v31-block-title"><span className="v31-block-icon"><MapPinned size={18} /></span>{cap(L(a.title))}</h2>
     <p className="home-mine">{L(a.text)}</p>
     {children}
-    <button type="button" className="c5-btn secondary small" onClick={onCountries}>{L('Choisir un autre pays')} →</button>
   </section>;
 }
 
@@ -79,6 +80,8 @@ export type FaqItem = { q: string; a: string };
 export function homeFaq(o: { ivorian: boolean; formalization: string; tpe: string; pme: string; guideOnly?: boolean; lang?: string }): FaqItem[] {
   // French typography puts a space before the colon; the other languages do not.
   const k = !o.lang || o.lang === 'fr' ? ' : ' : ': ';
+  // Plan names in the page language (same meaning: very small business / small and medium business).
+  const [nT, nP] = ({ en: ['Micro-business', 'SME'], pt: ['Microempresa', 'PME'], es: ['Microempresa', 'Pyme'], ar: ['المقاولة الصغيرة', 'المؤسسات الصغيرة والمتوسطة'] } as Record<string, [string, string]>)[o.lang ?? 'fr'] ?? ['TPE', 'PME'];
   // Information-only countries: never present file preparation, prices or delays as available.
   if (o.guideOnly) return [
     { q: 'Sankofa prépare-t-il mon dossier ici ?', a: L(GUIDE_ONLY_MESSAGE) },
@@ -90,7 +93,7 @@ export function homeFaq(o: { ivorian: boolean; formalization: string; tpe: strin
     { q: 'Combien de temps ça prend ?', a: L('Ton dossier est prêt en 1 heure si tu as tous tes papiers, en 12 heures s’il manque des papiers administratifs (siège, statuts), et entre 24 et 72 heures s’il manque des papiers personnels et administratifs. Si une pièce doit venir d’une autre administration, ce délai est indicatif. L’autorité a ensuite ses propres délais.') },
     { q: 'Comment suivre mon dossier ?', a: L('Dans « Mes dossiers » : chaque étape s’affiche, avec des alertes dans l’appli et par e-mail.') },
     { q: 'Sankofa est-il une administration ?', a: L('Non. Sankofa prépare et suit ton dossier. Seule l’autorité officielle du pays immatricule ton entreprise, et Sankofa ne fabrique jamais de document officiel.') },
-    { q: 'À quoi servent les abonnements ?', a: `TPE ${o.tpe}${k}${L('Gérer')}. PME ${o.pme}${k}${L('Gérer, Sécuriser, Développer')}. ${L('Ils s’ouvrent quand ton entreprise est créée, avec sa preuve officielle.')}` },
+    { q: 'À quoi servent les abonnements ?', a: `${nT} ${o.tpe}${k}${L('Gérer')}. ${nP} ${o.pme}${k}${L('Gérer, Sécuriser, Développer')}. ${L('Ils s’ouvrent quand ton entreprise est créée, avec sa preuve officielle.')}` },
   ];
 }
 export function HomeFaq({ items }: { items: FaqItem[] }) {

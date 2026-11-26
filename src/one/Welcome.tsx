@@ -405,7 +405,7 @@ export function Welcome({ country }: { country?: string } = {}) {
       </JourneyPath>
 
       {/* 4. Services dans le pays affiché */}
-      <CountryServices country={selectedCountry} countryName={cName || selectedCountry} onCountries={() => nav('countries')}>
+      <CountryServices country={selectedCountry}>
         <SpaceTiles onCreate={() => { window.location.href = `${simHref}&intention=creer`; }} onManage={() => nav('manage')} onSecure={() => nav('secure')} onGrow={() => nav('grow')} />
         <details className="home-more" id="offres"><summary>{L('Nos prix')}</summary>
         <div className="c5-cards">
