@@ -1133,4 +1133,5 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 
 - [ ] CDC V2 lot 2 : tests d’accès croisés (client A/B, pays admin, partenaire, guichet)
 - [x] Lot 6 : budget du simulateur en monnaie du pays (déjà fait, vérifié)
-- [ ] Bloqués : antivirus des pièces (choix payant), fiche SA art. 494 (juriste), CGV annulation (juriste), RPO/RTO (choix)
+- [ ] Bloqués : antivirus des pièces (choix payant), fiche SA art. 494 (juriste), CGV annulation (juriste)
+- [x] Objectifs de sauvegarde validés (24 h / 4 h)
