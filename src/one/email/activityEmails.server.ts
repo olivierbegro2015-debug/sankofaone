@@ -31,8 +31,8 @@ export async function sendActivityEmail(db: Db, input: { userId: string; busines
     const { data: inserted, error: insErr } = await db.from('email_notification_log').upsert({ user_id: input.userId, business_id: input.businessId, kind: input.kind, dedupe_key: input.key, lang }, { onConflict: 'dedupe_key', ignoreDuplicates: true }).select('id');
     if (insErr) throw new Error(`email log insert failed: ${insErr.code}`);
     if (!inserted?.length) {
-      // Already logged: only a FAILED row is taken back (compare-and-set, so concurrent runs do not both send).
-      const { data: retry, error: rErr } = await db.from('email_notification_log').update({ status: 'PENDING', last_error: null }).eq('dedupe_key', input.key).eq('status', 'FAILED').select('id');
+      // Already logged: a FAILED row, or a PENDING one abandoned for 30 min (the provider idempotency key prevents a double send), is taken back (compare-and-set, so concurrent runs do not both send).
+      const { data: retry, error: rErr } = await db.from('email_notification_log').update({ status: 'PENDING', last_error: null }).eq('dedupe_key', input.key).or(`status.eq.FAILED,and(status.eq.PENDING,created_at.lt.${new Date(Date.now() - 30 * 60_000).toISOString()})`).select('id');
       if (rErr) throw new Error(`email log retry failed: ${rErr.code}`);
       if (!retry?.length) return 'ALREADY_SENT';
     }
@@ -69,10 +69,16 @@ export async function runAppointmentReminders(db: Db, opts: { limit?: number; no
   const nowMs = opts.nowMs ?? Date.now();
   const from = new Date(nowMs).toISOString();
   const to = new Date(nowMs + 24 * 3600_000).toISOString();
-  const { data, error } = await db.from('expert_appointments').select('id, business_id, requested_by, status, scheduled_at, mode, topic, country, businesses(name, country)').eq('status', 'CONFIRMED').gt('scheduled_at', from).lte('scheduled_at', to).order('scheduled_at').limit(opts.limit ?? 100);
-  if (error) throw new Error(`appointments read failed: ${error.code}`);
+  // Every appointment of the next 24 h, page by page (already reminded ones are skipped by the e-mail log).
+  const page = opts.limit ?? 100, all: Row[] = [];
+  for (let offset = 0; offset < 5000; offset += page) {
+    const { data, error } = await db.from('expert_appointments').select('id, business_id, requested_by, status, scheduled_at, mode, topic, country, businesses(name, country)').eq('status', 'CONFIRMED').gt('scheduled_at', from).lte('scheduled_at', to).order('scheduled_at').order('id').range(offset, offset + page - 1);
+    if (error) throw new Error(`appointments read failed: ${error.code}`);
+    all.push(...((data ?? []) as Row[]));
+    if ((data ?? []).length < page) break;
+  }
   const counts: Record<string, number> = {};
-  for (const a of (data ?? []) as Row[]) {
+  for (const a of all) {
     if (!reminderDue(a, nowMs)) continue;
     const country = String(a.businesses?.country ?? a.country ?? 'CI');
     const lang = officialUiLang(country);

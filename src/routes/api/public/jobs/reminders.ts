@@ -14,7 +14,8 @@ export const Route = createFileRoute('/api/public/jobs/reminders')({
         // Lot E : rappels d'abonnement, indépendants des rappels de dossier (une erreur ici ne les annule pas).
         const { runSubscriptionReminders } = await import('@/one/subscription.server');
         const subscriptions = await runSubscriptionReminders(supabaseAdmin as never).catch(e => ({ error: (e as Error).message }));
-        return Response.json({ success: true, ...result, subscriptions });
+        const success = result.ok !== false && !(result.errors > 0) && !('error' in subscriptions);
+        return Response.json({ success, ...result, subscriptions }, { status: success ? 200 : 500 });
       },
     },
   },

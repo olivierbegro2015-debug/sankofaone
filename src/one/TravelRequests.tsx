@@ -4,6 +4,7 @@ import { reportLoadError } from './loadError';
 import { CheckCircle2, LoaderCircle, Plane, XCircle } from 'lucide-react';
 import { request } from './api';
 import { L } from './appI18n';
+import './v5/homeSectionsTerms';
 import { COUNTRIES } from './countries';
 import { MAX_TRAVELERS, TRAVEL_CABINS, TRAVEL_STATUS, travelQuoteError, travelRequestError, type TravelCabin, type TravelStatus } from './travel';
 
@@ -107,7 +108,7 @@ function AgencyCard({ t, currency, onQuote, onTicket }: { t: AgencyTravel; curre
       <label>Prix total<input inputMode="numeric" value={q.amount} onChange={e => setQ({ ...q, amount: e.target.value.replace(/[^\d]/g, '') })} /></label>
       <label>Devise<input maxLength={3} value={q.currency} onChange={e => setQ({ ...q, currency: e.target.value.toUpperCase() })} /></label>
       <label>Devis valable jusqu’au<input type="date" min={today()} max={t.departDate} value={q.validUntil} onChange={e => setQ({ ...q, validUntil: e.target.value })} /></label>
-      <label>Message (facultatif)<textarea rows={2} maxLength={1000} value={q.note} onChange={e => setQ({ ...q, note: e.target.value })} placeholder="Compagnie, escales, bagages, conditions d’annulation" /></label>
+      <label>{L('Message (facultatif)')}<textarea rows={2} maxLength={1000} value={q.note} onChange={e => setQ({ ...q, note: e.target.value })} placeholder="Compagnie, escales, bagages, conditions d’annulation" /></label>
       {err && <p role="alert" className="pv-error">{err}</p>}
       <button type="button" className="c5-btn small" onClick={quote}>{t.status === 'QUOTED' ? 'Mettre à jour mon devis' : 'Envoyer mon devis'}</button>
     </div>}

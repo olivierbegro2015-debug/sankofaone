@@ -13,13 +13,13 @@ addTranslations({
 "In Côte d’Ivoire, the declaration is free and submitted to Côte d’Ivoire PME, which issues a declaration certificate (décret n° 2017-409, art. 3 and 4).",
 "Na Costa do Marfim, a declaração é gratuita e é feita junto de Côte d’Ivoire PME, que emite um comprovativo de declaração (décret n° 2017-409, art. 3 e 4).",
 "En Costa de Marfil, la declaración es gratuita y se realiza ante Côte d’Ivoire PME, que expide un certificado de declaración (décret n° 2017-409, art. 3 y 4).",
-"في كوت ديفوار، التصريح مجاني ويُقدَّم لدى Côte d’Ivoire PME، التي تصدر شهادة تصريح (décret n° 2017-409، art. 3 و4)."
+"في كوت ديفوار، التصريح مجاني ويُقدَّم لدى Côte d’Ivoire PME، التي تصدر شهادة تصريح (المرسوم رقم 2017-409، المادة 3 و4)."
 ],
 "Le statut est acquis pour cinq ans, renouvelable (décret n° 2017-409, art. 5).": [
 "The status is granted for five years and is renewable (décret n° 2017-409, art. 5).",
 "O estatuto é adquirido por cinco anos, renovável (décret n° 2017-409, art. 5).",
 "El estatus se adquiere por cinco años, renovables (décret n° 2017-409, art. 5).",
-"تُكتسب الصفة لمدة خمس سنوات قابلة للتجديد (décret n° 2017-409، art. 5)."
+"تُكتسب الصفة لمدة خمس سنوات قابلة للتجديد (المرسوم رقم 2017-409، المادة 5)."
 ],
 "Ton chiffre d’affaires dépasse le plus bas plafond national : selon ton activité, un juriste vérifiera si le statut reste possible.": [
 "Your turnover exceeds the lowest national limit: depending on your activity, a legal expert will check whether you can still qualify for the status.",
@@ -31,7 +31,7 @@ addTranslations({
 "Valid CNI, passport or equivalent identity document (décret n° 2017-409, art. 2; AUDCG art. 63)",
 "CNI, passaporte ou documento equivalente, válido (décret n° 2017-409, art. 2; AUDCG art. 63)",
 "CNI, pasaporte o documento equivalente, vigente (décret n° 2017-409, art. 2; AUDCG art. 63)",
-"CNI أو جواز سفر أو وثيقة تقوم مقامهما، سارية المفعول (décret n° 2017-409، art. 2؛ AUDCG art. 63)"
+"CNI أو جواز سفر أو وثيقة تقوم مقامهما، سارية المفعول (المرسوم رقم 2017-409، المادة 2؛ AUDCG المادة 63)"
 ],
 "Certificat de résidence": [
 "Residence certificate",
@@ -97,13 +97,13 @@ addTranslations({
 "Publication of décret n° 2017-409 in the Official Gazette has not been verified: the copy consulted is from the Ministère des PME.",
 "Publicação do décret n° 2017-409 no Jornal Oficial não verificada: a cópia consultada é a do Ministère des PME.",
 "Publicación del décret n° 2017-409 en el Diario Oficial no verificada: la copia consultada es la del Ministère des PME.",
-"لم يُتحقق من نشر décret n° 2017-409 في الجريدة الرسمية: النسخة التي جرى الاطلاع عليها هي نسخة Ministère des PME."
+"لم يُتحقق من نشر المرسوم رقم 2017-409 في الجريدة الرسمية: النسخة التي جرى الاطلاع عليها هي نسخة Ministère des PME."
 ],
 "Carte de commerçant (décret n° 2024-381) : obligation éventuelle pour l’entreprenant à vérifier sur le texte officiel.": [
 "Trader card (décret n° 2024-381): whether it is required for an entreprenant must be checked against the official text.",
 "Cartão de comerciante (décret n° 2024-381): eventual obrigação para o empreendedor a verificar no texto oficial.",
 "Tarjeta de comerciante (décret n° 2024-381): posible obligación para el entreprenant que debe verificarse en el texto oficial.",
-"بطاقة تاجر (décret n° 2024-381): يجب الرجوع إلى النص الرسمي للتحقق مما إذا كانت إلزامية للمقاول الفردي."
+"بطاقة تاجر (المرسوم رقم 2024-381): يجب الرجوع إلى النص الرسمي للتحقق مما إذا كانت إلزامية للمقاول الفردي."
 ],
 "Les pièces de l’article 63 de l’Acte uniforme réellement demandées par Côte d’Ivoire PME sont à confirmer.": [
 "The documents under article 63 of the Uniform Act actually required by Côte d’Ivoire PME need to be confirmed.",
@@ -391,7 +391,7 @@ addTranslations({
 "The declaration is free (décret n° 2017-409, art. 3). Submit it to Côte d’Ivoire PME with your summary and supporting documents, then add the declaration certificate you receive here.",
 "A declaração é gratuita (décret n° 2017-409, art. 3). Entrega-a junto de Côte d’Ivoire PME com o teu resumo e os teus documentos, e depois adiciona aqui o comprovativo de declaração recebido.",
 "La declaración es gratuita (décret n° 2017-409, art. 3). Preséntala ante Côte d’Ivoire PME con tu resumen y tus documentos, y luego añade aquí el certificado de declaración recibido.",
-"التصريح مجاني (décret n° 2017-409، art. 3). أودعه لدى Côte d’Ivoire PME مع ملخّصك ووثائقك، ثم أضف هنا شهادة التصريح التي استلمتها."
+"التصريح مجاني (المرسوم رقم 2017-409، المادة 3). أودعه لدى Côte d’Ivoire PME مع ملخّصك ووثائقك، ثم أضف هنا شهادة التصريح التي استلمتها."
 ],
 "Enregistrement impossible. Réessaie.": [
 "Couldn't save. Try again.",
@@ -469,7 +469,7 @@ addTranslations({
 "Required by décret n° 2017-409, art. 2.",
 "Exigido pelo décret n° 2017-409, art. 2.",
 "Exigido por el décret n° 2017-409, art. 2.",
-"مطلوب بموجب décret n° 2017-409، art. 2."
+"مطلوب بموجب المرسوم رقم 2017-409، المادة 2."
 ],
 "Pièce lue et rattachée": [
 "Document read and attached",
@@ -763,7 +763,7 @@ addTranslations({
 "Documents specified by the OHADA Uniform Act (art. 62 and 63) and the Ivorian décret n° 2017-409 (art. 2). The list actually required by Côte d’Ivoire PME is still to be confirmed; Sankofa does not verify their authenticity.",
 "Documentos previstos pelo Ato Uniforme OHADA (art. 62 e 63) e pelo décret ivoirien n° 2017-409 (art. 2). A lista efetivamente exigida pela Côte d’Ivoire PME continua por confirmar; a Sankofa não verifica a autenticidade dos documentos.",
 "Documentos previstos por el Acto Uniforme OHADA (art. 62 y 63) y por el décret ivoirien n° 2017-409 (art. 2). La lista de documentos que realmente exige Côte d’Ivoire PME aún está por confirmar; Sankofa no verifica su autenticidad.",
-"الوثائق المنصوص عليها في القانون الموحد OHADA (art. 62 و63) وفي décret n° 2017-409 الإيفواري (art. 2). لا تزال قائمة الوثائق المطلوبة فعليًا من قِبل Côte d’Ivoire PME بحاجة إلى تأكيد؛ ولا تتحقق Sankofa من أصالتها."
+"الوثائق المنصوص عليها في القانون الموحد OHADA (المادة 62 و63) وفي المرسوم رقم 2017-409 الإيفواري (المادة 2). لا تزال قائمة الوثائق المطلوبة فعليًا من قِبل Côte d’Ivoire PME بحاجة إلى تأكيد؛ ولا تتحقق Sankofa من أصالتها."
 ],
 "Confirmer ton dossier n’équivaut ni à un dépôt ni à une immatriculation. Les étapes engageantes sont réalisées seulement par des intervenants habilités.": [
 "Confirming your application does not constitute submission or registration. Legally binding steps are carried out only by authorized parties.",

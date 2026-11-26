@@ -81,7 +81,8 @@ export async function runReminders(db: Db, nowMs = Date.now()) {
         : fillReminder(t.body, { dossier: r.title, count: toSign });
       try {
         const fresh = await notifyUsers(db, owners, { businessId: r.business_id, title: t.title, body, dedupeKey: key, alert: { type: 'dossier_update', params: [r.title, t.action], key } });
-        for (const userId of fresh) await sendActivityEmail(db, { userId, businessId: r.business_id, country: r.businesses?.country ?? 'CI', kind: 'action_reminder', key: `${key}:${userId}`.slice(0, 200), vars: { company: r.businesses?.name ?? '', title: t.title, body } });
+        // E-mail for every owner (its own dedupe key): a failed e-mail is retried even when the in-app notice already exists.
+        for (const userId of owners) if (await sendActivityEmail(db, { userId, businessId: r.business_id, country: r.businesses?.country ?? 'CI', kind: 'action_reminder', key: `${key}:${userId}`.slice(0, 200), vars: { company: r.businesses?.name ?? '', title: t.title, body } }) === 'FAILED') out.errors++;
         if (recovery) for (const u of fresh) lastRecovery.set(u, new Date(nowMs).toISOString());
         if (fresh.length) out.sent++;
       } catch (e) { out.errors++; console.error('reminder', r.id, (e as Error).message); }

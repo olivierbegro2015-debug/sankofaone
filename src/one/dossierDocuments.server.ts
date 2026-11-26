@@ -132,7 +132,7 @@ export async function startGenerationJob(db: Db, o: { businessId: string; record
   if (decision === 'BUSY') return { kind: 'BUSY' as const, job: toJob(existing) };
   if (decision === 'WAIT') return { kind: 'WAIT' as const, job: toJob(existing) };
   if (existing) {
-    const { data: job } = await one(db.from('document_generation_jobs').update({ state: 'PROCESSING', attempts: Number(existing.attempts) + 1, error_code: null, error_message: null, started_at: nowIso(), updated_at: nowIso() }).eq('id', existing.id).eq('state', existing.state).select('*').maybeSingle());
+    const { data: job } = await one(db.from('document_generation_jobs').update({ state: 'PROCESSING', attempts: Number(existing.attempts) + 1, error_code: null, error_message: null, started_at: nowIso(), updated_at: nowIso() }).eq('id', existing.id).eq('state', existing.state).eq('updated_at', existing.updated_at).select('*').maybeSingle());
     if (!job) return { kind: 'BUSY' as const, job: toJob(existing) };
     return { kind: 'RUN' as const, job: toJob(job) };
   }

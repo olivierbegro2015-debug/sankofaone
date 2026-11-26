@@ -13,7 +13,8 @@ export const Route = createFileRoute('/api/public/jobs/activity-emails')({
         try {
           const reminders = await runAppointmentReminders(supabaseAdmin);
           await purgeEmailLog(supabaseAdmin);
-          return Response.json({ success: true, reminders });
+          const success = ((reminders as Record<string, number>)['FAILED'] ?? 0) === 0;
+          return Response.json({ success, reminders }, { status: success ? 200 : 500 });
         } catch (e) {
           console.error('appointment reminders', (e as Error).message);
           return Response.json({ success: false }, { status: 500 });

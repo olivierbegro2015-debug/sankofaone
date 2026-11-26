@@ -1,3 +1,4 @@
+import '@/one/v5/homeSectionsTerms';
 import { useLangRefresh } from '@/one/useUiLang';
 import { createFileRoute } from '@tanstack/react-router';
 import { loginHref } from '@/one/loginLink';

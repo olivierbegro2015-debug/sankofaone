@@ -5,6 +5,7 @@ import { StateDesk } from './StateDesk';
 import { PartnerContractCard } from './PartnerContractCard';
 import type { ContractStatus } from './partnerContract';
 import { L } from './appI18n';
+import './v5/homeSectionsTerms';
 import { SlideRow } from './SlideRow';
 import './partnerSpace.css';
 import './v5/digitalTerms';
@@ -94,7 +95,7 @@ export function PartnerView({ onCreateClient, onOpenClient }: { onCreateClient: 
     <label>Pays d’exercice<CountrySearchSelect kind="operating" label="Pays d’exercice" value={form.country} onChange={country => setForm({ ...form, country })} /></label>
     <label>Numéro d’inscription à l’ordre, d’agrément ou RCCM<input required minLength={2} maxLength={80} value={form.registrationNumber} onChange={set('registrationNumber')} /></label>
     <label>Téléphone<input required minLength={6} maxLength={30} type="tel" value={form.phone} onChange={set('phone')} /></label>
-    <label>Message (facultatif)<textarea maxLength={1000} rows={3} value={form.message} onChange={set('message')} /></label>
+    <label>{L('Message (facultatif)')}<textarea maxLength={1000} rows={3} value={form.message} onChange={set('message')} /></label>
     {error && <p role="alert" className="pv-error">{error}</p>}
     <Button type="submit" disabled={busy}>{busy ? 'Envoi…' : 'Envoyer ma candidature'}</Button>
   </form>;
