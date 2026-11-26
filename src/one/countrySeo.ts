@@ -1,14 +1,43 @@
-// Browser-safe title and description of each /pays/<code> page, written in the country's official language
+// Browser-safe title, description and headline of each /pays/<code> page, written in the country's official language
 // (the language the page itself opens in). Country names come from Intl in that language.
 import { officialLang } from './simulator';
 
-const COPY: Record<string, { tagline: string; desc: (name: string) => string }> = {
-  fr: { tagline: 'Créer son entreprise', desc: n => `Sankofa One ${n} : créer, gérer et développer ton entreprise avec le guichet numérique de l’entrepreneur africain.` },
-  en: { tagline: 'Start your business', desc: n => `Sankofa One ${n}: start, manage and grow your business with the African entrepreneur’s digital desk.` },
-  pt: { tagline: 'Criar a tua empresa', desc: n => `Sankofa One ${n}: cria, gere e desenvolve a tua empresa com o balcão digital do empreendedor africano.` },
-  es: { tagline: 'Crear tu empresa', desc: n => `Sankofa One ${n}: crea, gestiona y desarrolla tu empresa con la ventanilla digital del emprendedor africano.` },
-  ar: { tagline: 'أنشئ شركتك', desc: n => `Sankofa One ${n}: أنشئ شركتك وأدرها وطوّرها مع الشباك الرقمي لرائد الأعمال الأفريقي.` },
+// French preposition before a country name: masculine « au », plural « aux », islands/cities « à », otherwise « en ».
+const FR_AU = new Set(['SN', 'ML', 'NE', 'BJ', 'BF', 'CM', 'CG', 'TD', 'TG', 'MA', 'KE', 'NG', 'GH', 'RW', 'BI', 'BW', 'CV', 'LR', 'MW', 'MZ', 'SD', 'SS', 'ZW', 'LS', 'GA']);
+const FR_AUX = new Set(['KM', 'SC']);
+const FR_A = new Set(['MG', 'MU', 'ST', 'DJ']);
+
+export function frenchIn(code: string, name: string): string {
+  const c = code.toUpperCase();
+  if (FR_AU.has(c)) return `au ${name}`;
+  if (FR_AUX.has(c)) return `aux ${name}`;
+  if (FR_A.has(c)) return `à ${name}`;
+  return `en ${name}`;
+}
+
+/** "in <country>" in the page language. */
+export function inCountry(code: string, name: string, lang: string): string {
+  if (lang === 'en') return `in ${name}`;
+  if (lang === 'pt') return `em ${name}`;
+  if (lang === 'es') return `en ${name}`;
+  if (lang === 'ar') return `في ${name}`;
+  return frenchIn(code, name);
+}
+
+const COPY: Record<string, { title: string; desc: (where: string) => string }> = {
+  fr: { title: 'Créer une entreprise', desc: w => `Crée ton entreprise ${w} : simulateur gratuit, préparation du dossier et suivi des démarches avec Sankofa One.` },
+  en: { title: 'Start a business', desc: w => `Start your business ${w}: free simulator, file preparation and step-by-step follow-up with Sankofa One.` },
+  pt: { title: 'Criar uma empresa', desc: w => `Cria a tua empresa ${w}: simulador gratuito, preparação do processo e acompanhamento dos passos com a Sankofa One.` },
+  es: { title: 'Crear una empresa', desc: w => `Crea tu empresa ${w}: simulador gratuito, preparación del expediente y seguimiento de los trámites con Sankofa One.` },
+  ar: { title: 'إنشاء شركة', desc: w => `أنشئ شركتك ${w}: محاكي مجاني، وإعداد الملف، ومتابعة الإجراءات مع Sankofa One.` },
 };
+
+/** First line of the page headline, e.g. « Crée ton entreprise en Côte d’Ivoire ». */
+export function countryHeadline(code: string, name: string, lang: string): string {
+  const where = inCountry(code, name, lang);
+  const verb = ({ fr: 'Crée ton entreprise', en: 'Start your business', pt: 'Cria a tua empresa', es: 'Crea tu empresa', ar: 'أنشئ شركتك' } as Record<string, string>)[lang] ?? 'Crée ton entreprise';
+  return `${verb} ${where}`;
+}
 
 export function countryPageMeta(code: string, frenchName: string): { lang: string; title: string; description: string } {
   if (code.toUpperCase() === 'CI') return {
@@ -21,5 +50,6 @@ export function countryPageMeta(code: string, frenchName: string): { lang: strin
   if (!copy) return { lang, title: `Sankofa One ${frenchName}`, description: `Sankofa One par Legalis Africa — ${frenchName}.` };
   let name = frenchName;
   if (lang !== 'fr') { try { name = new Intl.DisplayNames([lang], { type: 'region' }).of(code) ?? frenchName; } catch { /* keep French name */ } }
-  return { lang, title: `Sankofa One ${name} — ${copy.tagline}`, description: copy.desc(name) };
+  const where = inCountry(code, name, lang);
+  return { lang, title: `${copy.title} ${where} | Sankofa One`, description: copy.desc(where) };
 }

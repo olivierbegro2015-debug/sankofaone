@@ -29,6 +29,7 @@ import { isTestAddress, isTestSignupUrl, signupSchema, TEST_ADDRESS_ONLY, TEST_N
 import { request } from './api';
 import './testModeTerms';
 import { CountrySelect } from './CountrySelect';
+import { countryHeadline } from './countrySeo';
 import { COUNTRY_LANGUAGES, languageName, officialLang } from './simulator';
 import { currencyName, FIXED_PEGS_PER_EUR, RATES_UNAVAILABLE, localTariff, type Rates } from './countryPresentation';
 import { getRates } from './exchange.functions';
@@ -60,6 +61,13 @@ const PLAN_FEATURES: Record<string, [string[], string[]]> = {
   pt: [['Faturas e orçamentos conformes, numerados automaticamente', 'Livro de caixa e acompanhamento de receitas / despesas', 'Calendário fiscal automático com lembretes de prazos', 'Cofre de documentos e assinatura eletrónica', 'Djeli, o assistente de IA, na sua língua'], ['Tudo o que inclui a oferta TPE', 'Contratos automatizados, OHADA e direito marfinense', 'Acompanhamento de autorizações, licenças e prazos jurídicos', 'Dossiês de financiamento e oportunidades de negócio', 'Revisão pela equipa Legalis Africa dos contratos submetidos']],
   es: [['Facturas y presupuestos conformes, numerados automáticamente', 'Libro de caja y seguimiento de ingresos / gastos', 'Calendario fiscal automático con recordatorios', 'Caja fuerte de documentos y firma electrónica', 'Djeli, el asistente de IA, en su idioma'], ['Todo lo incluido en la oferta TPE', 'Contratos automatizados, OHADA y derecho marfileño', 'Seguimiento de autorizaciones, licencias y plazos jurídicos', 'Expedientes de financiación y oportunidades de negocio', 'Revisión por el equipo Legalis Africa de los contratos enviados']],
   ar: [['فواتير وعروض أسعار مطابقة ومرقمة تلقائيًا', 'دفتر الصندوق ومتابعة الإيرادات والمصروفات', 'تقويم ضريبي تلقائي مع تذكير بالمواعيد', 'خزنة المستندات والتوقيع الإلكتروني', 'جيلي، المساعد الذكي، بلغتك'], ['كل ما يشمله عرض TPE', 'عقود آلية وفق أوهادا والقانون الإيفواري', 'متابعة التراخيص والرخص والمواعيد القانونية', 'ملفات التمويل وفرص الأعمال', 'مراجعة فريق Legalis Africa للعقود المقدمة']],
+};
+const PATHS: Record<string, readonly [string, string, string, string]> = {
+  fr: ['Je ne sais pas encore →', 'Fais le simulateur gratuit', 'J’ai choisi →', 'Je prépare mon dossier'],
+  en: ['Not sure yet →', 'Try the free simulator', 'I’ve decided →', 'I prepare my file'],
+  pt: ['Ainda não sei →', 'Faz o simulador gratuito', 'Já escolhi →', 'Preparo o meu processo'],
+  es: ['Todavía no lo sé →', 'Haz el simulador gratuito', 'Ya elegí →', 'Preparo mi expediente'],
+  ar: ['لم أقرر بعد ←', 'جرّب المحاكي المجاني', 'اخترت ←', 'أُعدّ ملفي'],
 };
 const planFeatures = (lang: string, i: 0 | 1): readonly string[] => PLAN_FEATURES[lang]?.[i] ?? PLANS[i].features;
 
@@ -364,7 +372,7 @@ export function Welcome({ country }: { country?: string } = {}) {
       <HeroV31
         country={selectedCountry}
         eyebrow={c ? `Sankofa One · ${cName}` : L('Sankofa One · Ton entreprise en Afrique')}
-        title={<>{L('Crée et gère ton entreprise')}<br /><em>{L('rapidement et facilement')}</em></>}
+        title={<>{c ? countryHeadline(c.code, cName, lang) : L('Crée et gère ton entreprise')}<br /><em>{L('rapidement et facilement')}</em></>}
         tagline={L('Simple · Rapide · Depuis ton téléphone')}
       />
       {/* Les trois choix, sous la photo (demande d'Olivier, 20 nov.) ; chacun garde son intention, le pays et la langue. */}
@@ -373,6 +381,11 @@ export function Welcome({ country }: { country?: string } = {}) {
         <CtaLink secondary href={`${simHref}&intention=enregistree`}><span className="home-action-icon"><Building2 size={21} aria-hidden /></span><span className="home-action-label">{L('J’ai déjà une entreprise')}</span></CtaLink>
         <CtaLink secondary href={`${simHref}&intention=exerce`}><span className="home-action-icon"><Store size={21} aria-hidden /></span><span className="home-action-label">{L('Je travaille déjà et je veux des papiers officiels')}</span></CtaLink>
       </nav>
+      {/* Two paths, plainly: undecided → free simulator; decided → prepare the real file. */}
+      <div className="home-paths">
+        <a href={`${simHref}&intention=creer`}><strong>{PATHS[lang]?.[0] ?? PATHS['fr']![0]}</strong> <span>{PATHS[lang]?.[1] ?? PATHS['fr']![1]}</span></a>
+        <a href={hasSession === false ? loginHref(shellCountry, 'signin', { next: '/?espace=1' }) : '/?espace=1'}><strong>{PATHS[lang]?.[2] ?? PATHS['fr']![2]}</strong> <span>{PATHS[lang]?.[3] ?? PATHS['fr']![3]}</span></a>
+      </div>
       <div className="home-account" role="group" aria-label={L('Mon compte')} aria-busy={hasSession === null}>
         <a className="c5-btn" href={hasSession === false ? loginHref(shellCountry, 'signin', { next: '/?espace=1' }) : '/?espace=1'}><LayoutGrid size={18} aria-hidden /><span>{L('Accéder à mes espaces')}</span><ArrowRight size={18} aria-hidden /></a>
         {/* Always shown, signed in or not (owner rule), and from the first paint so nothing pops in. */}

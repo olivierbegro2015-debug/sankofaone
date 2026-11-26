@@ -68,3 +68,7 @@
 }
 @media (max-width: 400px) { .home-account > .c5-btn { padding-inline: 10px; gap: 6px; } }
 @media (prefers-reduced-motion: reduce) { .home-actions .v31-cta { transition: none; } }
+.home-paths { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; margin: 0 0 14px; font-size: 14px; line-height: 1.5; }
+.home-paths a { min-width: 0; color: var(--c5-ink); text-decoration: none; }
+.home-paths a span { text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 640px) { .home-paths { grid-template-columns: minmax(0, 1fr); } }
