@@ -1,5 +1,7 @@
 ## 26 novembre — Accueil Google /pays
-- [ ] Ouvrir /pays directement sur l’accueil avec photo du pays détecté, garder le choix manuel, tester et publier.
+- [x] Ouvrir /pays sur l’accueil pays : 19 tests passés, photos ML/AO/SN vérifiées ; publication avec le lot en cours.
+- [x] Audit WhatsApp : rappel existant réellement déployé en HTTPS, GET/POST 503 faute de secrets ; journaux vides. Reprises, corps borné, validation, stockage vocal et fenêtre originale renforcés ; tests ciblés.
+- [ ] WhatsApp opérationnel : attend WHATSAPP_APP_SECRET, WHATSAPP_VERIFY_TOKEN, WHATSAPP_ACCESS_TOKEN et WABA_ID ; vérifier jeton/autorisations/abonnement Meta et vrai message entrant. Le bot actuel est déterministe, branchement IA Djeli et transcription non réalisés ; ne pas les annoncer opérationnels.
 
 ## 26 novembre — Vérification publique et secret CinetPay
 - [x] Correction pays vérifiée sur le site publié : redirection HTTP 302 dès la racine avec gclid/utm conservés, photo chargée, accès direct/Google/apex et rechargement contrôlés ; aucune erreur JavaScript observée.

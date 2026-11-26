@@ -5,6 +5,7 @@ import { createHmac } from 'node:crypto';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Row = { [k: string]: any; kind?: any; external_id?: any; outcome?: any; wa_id?: any; type?: any; status?: any; message_id?: any; text?: any; body?: any; processed_at?: any };
 const tables = new Map<string, Row[]>();
+const failures = new Map<string, string>();
 const rowsOf = (t: string) => { if (!tables.has(t)) tables.set(t, []); return tables.get(t)!; };
 
 // Minimal in-memory stand-in for the admin database client (only what the webhook path uses).
@@ -14,6 +15,8 @@ function query(table: string) {
   let payload: Row | Row[] = {};
   let wantSingle: 'one' | 'maybe' | null = null;
   const run = () => {
+    const failure = failures.get(table);
+    if (failure) return { data: null, error: { code: failure } };
     const rows = rowsOf(table);
     if (op === 'insert') {
       const list = Array.isArray(payload) ? payload : [payload];
@@ -74,7 +77,7 @@ const sign = (body: string, secret = SECRET) => `sha256=${createHmac('sha256', s
 
 const inbound = (id: string, text: string, phoneId = PHONE_ID) => JSON.stringify({
   object: 'whatsapp_business_account',
-  entry: [{ changes: [{ field: 'messages', value: { metadata: { phone_number_id: phoneId }, messages: [{ id, from: '2250700000000', type: 'text', text: { body: text } }] } }] }],
+  entry: [{ changes: [{ field: 'messages', value: { metadata: { phone_number_id: phoneId }, messages: [{ id, from: '2250700000000', timestamp: String(Math.floor(Date.now() / 1000)), type: 'text', text: { body: text } }] } }] }],
 });
 
 async function handlers() {
@@ -86,6 +89,7 @@ const post = async (body: string, signature: string | null) => (await handlers()
 let graphCalls: { url: string; body: Row }[] = [];
 beforeEach(() => {
   tables.clear();
+  failures.clear();
   graphCalls = [];
   for (const [k, v] of Object.entries(env)) process.env[k] = v;
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
@@ -159,8 +163,15 @@ describe('POST notifications', () => {
 });
 
 describe('messages vocaux WhatsApp', () => {
+  it('keeps the delivery unfinished when storing a voice note fails', async () => {
+    failures.set('whatsapp_voice_messages', 'DB_FAILURE');
+    const body = JSON.stringify({ object: 'whatsapp_business_account', entry: [{ changes: [{ field: 'messages', value: { metadata: { phone_number_id: PHONE_ID }, messages: [{ id: 'wamid.voice.failure', from: '2250700000000', timestamp: String(Math.floor(Date.now() / 1000)), type: 'audio', audio: { id: 'media.failure', voice: true } }] } }] }] });
+    expect((await post(body, sign(body))).status).toBe(500);
+    expect(rowsOf('whatsapp_webhook_events')[0]).toMatchObject({ processed_at: null });
+    expect(graphCalls).toHaveLength(0);
+  });
   it('keeps the Meta reference of a voice note, answers once in writing and never downloads the audio', async () => {
-    const body = JSON.stringify({ object: 'whatsapp_business_account', entry: [{ changes: [{ field: 'messages', value: { metadata: { phone_number_id: PHONE_ID }, messages: [{ id: 'wamid.V', from: '2250700000000', type: 'audio', audio: { id: 'media.1', mime_type: 'audio/ogg; codecs=opus', voice: true } }] } }] }] });
+    const body = JSON.stringify({ object: 'whatsapp_business_account', entry: [{ changes: [{ field: 'messages', value: { metadata: { phone_number_id: PHONE_ID }, messages: [{ id: 'wamid.V', from: '2250700000000', timestamp: String(Math.floor(Date.now() / 1000)), type: 'audio', audio: { id: 'media.1', mime_type: 'audio/ogg; codecs=opus', voice: true } }] } }] }] });
     expect((await post(body, sign(body))).status).toBe(200);
     expect((await post(body, sign(body))).status).toBe(200);
     const notes = rowsOf('whatsapp_voice_messages');
@@ -243,7 +254,7 @@ describe('V6.2 : un seul traitement et file des réponses', () => {
   it('un message déjà en cours de traitement ailleurs n’est pas traité une deuxième fois', async () => {
     rowsOf('whatsapp_events').push({ kind: 'message', external_id: 'wamid.L', processed_at: null, claimed_until: new Date(Date.now() + 60_000).toISOString() });
     const body = inbound('wamid.L', 'bonjour');
-    expect((await post(body, sign(body))).status).toBe(200);
+    expect((await post(body, sign(body))).status).toBe(500);
     expect(graphCalls.filter(c => c.body.type === 'text')).toHaveLength(0);
     expect(rowsOf('whatsapp_reply_outbox')).toHaveLength(0);
   });

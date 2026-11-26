@@ -12,7 +12,7 @@ const readArrivalCountry = createIsomorphicFn()
   .server(async () => {
     const { getRequest, getCookie } = await import('@tanstack/react-start/server');
     const req = getRequest() as Request & { cf?: { country?: string } };
-    return arrivalCountry({ chosen: getCookie('sk_country'), detected: req.headers.get('cf-ipcountry') || req.cf?.country }, code => COUNTRIES.some(c => c.code === code));
+    return arrivalCountry({ chosen: getCookie('sk_country') ?? null, detected: req.headers.get('cf-ipcountry') || req.cf?.country || null }, code => COUNTRIES.some(c => c.code === code));
   })
   .client(async () => {
     const detected = await getVisitorCountry().catch(() => null);

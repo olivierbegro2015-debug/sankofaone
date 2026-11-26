@@ -34,7 +34,8 @@ export async function verifyMetaSignature(rawBody: Uint8Array, header: string | 
   if (!m) return false;
   const key = await crypto.subtle.importKey('raw', enc.encode(appSecret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const expected = toHex(await crypto.subtle.sign('HMAC', key, new Uint8Array(rawBody) as Uint8Array<ArrayBuffer>));
-  return safeEqual(expected, m[1]!.toLowerCase());
+  const signature = m[1];
+  return Boolean(signature && safeEqual(expected, signature.toLowerCase()));
 }
 
 export async function sha256Hex(value: string): Promise<string> {
@@ -132,7 +133,12 @@ async function claimEvent(db: Db, kind: 'message' | 'status' | 'error', external
     .eq('kind', kind).eq('external_id', ext).is('processed_at', null)
     .or(`claimed_until.is.null,claimed_until.lt.${new Date().toISOString()}`).select('id').maybeSingle();
   if (claimError) throw new Error(`whatsapp log claim failed: ${claimError.code}`);
-  return Boolean(data);
+  if (data) return true;
+  const { data: existing, error: readError } = await db.from('whatsapp_events').select('processed_at').eq('kind', kind).eq('external_id', ext).maybeSingle();
+  if (readError) throw new Error(`whatsapp log read failed: ${readError.code}`);
+  if (existing?.processed_at) return false;
+  // A sibling worker can still fail: do not mark this delivery complete before it finishes.
+  throw new Error('whatsapp event processing in progress');
 }
 
 async function finishEvent(db: Db, kind: string, externalId: string, outcome: string, errorCode: string | null = null) {
@@ -202,7 +208,7 @@ async function notifyAdvisors(db: Db, wa: string, linked: boolean) {
   if (insertError) throw new Error(`whatsapp notify failed: ${insertError.code}`);
 }
 
-type IncomingMessage = { id?: unknown; from?: unknown; type?: unknown; text?: { body?: unknown }; audio?: { id?: unknown; mime_type?: unknown; voice?: unknown }; button?: { text?: unknown }; interactive?: { button_reply?: { id?: unknown; title?: unknown }; list_reply?: { id?: unknown; title?: unknown } } };
+type IncomingMessage = { id?: unknown; from?: unknown; timestamp?: unknown; type?: unknown; text?: { body?: unknown }; audio?: { id?: unknown; mime_type?: unknown; voice?: unknown }; button?: { text?: unknown }; interactive?: { button_reply?: { id?: unknown; title?: unknown }; list_reply?: { id?: unknown; title?: unknown } } };
 
 export function messageText(m: IncomingMessage): string | null {
   const pick = (v: unknown) => (typeof v === 'string' && v.trim() ? v : null);
@@ -212,13 +218,11 @@ export function messageText(m: IncomingMessage): string | null {
   return null;
 }
 
-/** Message vocal reçu : référence Meta conservée (sans téléchargement), au mieux, sans jamais bloquer la réponse. */
+/** Keep a voice reference durably; a storage failure must be retried, not acknowledged as completed. */
 async function recordVoiceNote(db: Db, messageId: string, wa: string, m: IncomingMessage): Promise<void> {
-  try {
     const a = m.audio ?? {};
     const { error } = await db.from('whatsapp_voice_messages').insert({ message_id: messageId.slice(0, 200), wa_hash: await sha256Hex(wa), media_id: typeof a.id === 'string' ? a.id.slice(0, 200) : null, mime: typeof a.mime_type === 'string' ? a.mime_type.slice(0, 80) : null, is_voice: a.voice === true, status: 'UNSUPPORTED' });
-    if (error && error.code !== '23505') console.error(`voice note store failed: ${error.code}`);
-  } catch { console.error('voice note store failed'); }
+    if (error && error.code !== '23505') throw new Error(`voice note store failed: ${error.code}`);
 }
 
 async function handleMessage(db: Db, m: IncomingMessage) {
@@ -226,6 +230,9 @@ async function handleMessage(db: Db, m: IncomingMessage) {
   const wa = typeof m.from === 'string' && /^[0-9]{6,20}$/.test(m.from) ? m.from : null;
   if (!id || !wa) return;
   if (!(await claimEvent(db, 'message', id, String(m.type ?? 'unknown')))) return;
+  const { inboundReplyTime } = await import('./whatsappReplies');
+  const inboundAt = inboundReplyTime(m.timestamp);
+  if (!inboundAt) { await finishEvent(db, 'message', id, 'window_closed_or_invalid'); return; }
   const contact = await loadContact(db, wa);
   const input = messageText(m);
   let turn: BotTurn;
@@ -235,11 +242,11 @@ async function handleMessage(db: Db, m: IncomingMessage) {
 
   const optedOut = Boolean(contact.opted_out_at);
   if (optedOut && turn.action !== 'optin') { await finishEvent(db, 'message', id, 'ignored_opted_out'); return; }
-  if (contact.handoff_at) await saveContact(db, wa, { last_inbound_at: new Date().toISOString() });
+  if (contact.handoff_at) await saveContact(db, wa, { last_inbound_at: inboundAt });
   if (contact.handoff_at && !(input && /^\s*(menu|start)\s*$/i.test(input)) && turn.action !== 'optout') { await finishEvent(db, 'message', id, 'handoff_pending'); return; }
 
   const replies = [...turn.replies];
-  const patch: Record<string, unknown> = { step: turn.state.step, country: turn.state.country, answers: turn.state.answers, handoff_at: null, last_inbound_at: new Date().toISOString() };
+  const patch: Record<string, unknown> = { step: turn.state.step, country: turn.state.country, answers: turn.state.answers, handoff_at: null, last_inbound_at: inboundAt };
   if (turn.action === 'optout') patch['opted_out_at'] = new Date().toISOString();
   if (turn.action === 'optin') patch['opted_out_at'] = null;
   if (turn.action === 'link' && turn.linkCode) replies.push(await linkAccount(db, contact, turn.linkCode));
@@ -254,7 +261,7 @@ async function handleMessage(db: Db, m: IncomingMessage) {
   // The reply is stored in the outbox before the turn is marked processed: a retry never re-applies the turn,
   // and a failed send is retried from the outbox instead of being lost.
   const { queueReply, sendQueuedReply } = await import('./whatsappReplies.server');
-  if (body) await queueReply(db, id, wa, body);
+  if (body) await queueReply(db, id, wa, body, inboundAt);
   await finishEvent(db, 'message', id, body ? 'reply_queued' : 'no_reply');
   if (!body) return;
   const [status] = await Promise.all([sendQueuedReply(db, id, sendWhatsAppText).catch(() => 'retry_later'), markWhatsAppRead(id)]);

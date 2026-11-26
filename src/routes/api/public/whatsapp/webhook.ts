@@ -38,22 +38,25 @@ export const Route = createFileRoute('/api/public/whatsapp/webhook')({
             if (e instanceof WebhookError && (e.code === 'invalid_json' || e.code === 'invalid_payload')) return new Response('Bad request', { status: 400 });
             return new Response('Invalid signature', { status: 401 });
           }
-          deliveryId = deliveryHeader; event = eventHeader!; source = 'gateway';
+          if (!eventHeader) return new Response('Bad request', { status: 400 });
+          deliveryId = deliveryHeader; event = eventHeader; source = 'gateway';
         } else {
           // Direct Meta Cloud API
           const { verifyMetaSignature, sha256Hex, MAX_WEBHOOK_BYTES } = await import('@/one/whatsapp.server');
           const secret = process.env['WHATSAPP_APP_SECRET'];
           if (!secret) return new Response('Not configured', { status: 503 });
-          const declared = Number(request.headers.get('content-length') ?? '0');
-          if (declared > MAX_WEBHOOK_BYTES) return new Response('Payload too large', { status: 413 });
-          const raw = new Uint8Array(await request.arrayBuffer());
-          if (raw.byteLength > MAX_WEBHOOK_BYTES) return new Response('Payload too large', { status: 413 });
+          const { readWhatsAppBody, WhatsAppBodyTooLarge } = await import('@/one/whatsappRequest');
+          let raw: Uint8Array;
+          try { raw = await readWhatsAppBody(request, MAX_WEBHOOK_BYTES); }
+          catch (error) { return new Response(error instanceof WhatsAppBodyTooLarge ? 'Payload too large' : 'Bad request', { status: error instanceof WhatsAppBodyTooLarge ? 413 : 400 }); }
           if (!(await verifyMetaSignature(raw, request.headers.get('x-hub-signature-256'), secret))) return new Response('Invalid signature', { status: 401 });
           const text = new TextDecoder().decode(raw);
           try { payload = JSON.parse(text); } catch { return new Response('Bad request', { status: 400 }); }
           deliveryId = `meta:${await sha256Hex(text)}`; event = 'meta.webhook'; source = 'meta';
         }
         if (!payload || typeof payload !== 'object') return new Response('Bad request', { status: 400 });
+        const { whatsappPayloadSchema } = await import('@/one/whatsappRequest');
+        if (!whatsappPayloadSchema.safeParse(payload).success) return new Response('Bad request', { status: 400 });
 
         const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
         try {
