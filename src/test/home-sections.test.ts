@@ -19,6 +19,7 @@ describe('accueil réorganisé', () => {
     expect(ci).toHaveLength(6);
     expect(ci[0]?.a).toContain('20 000 FCFA');
     expect(ci[0]?.a).toContain('CEPICI');
+    expect(ci[1]?.a).toContain('d’autres pièces peuvent être demandées');
     expect(ci[5]?.a).toContain('5 000 FCFA');
     expect(ci[5]?.a).toContain('15 000 FCFA');
     const sn = homeFaq({ ivorian: false, formalization: '20 000 FCFA', tpe: '5 000 FCFA / mois', pme: '15 000 FCFA / mois' });

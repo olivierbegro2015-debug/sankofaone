@@ -54,3 +54,6 @@
   .home-actions .v31-cta { width: 100%; justify-content: center; text-align: center; }
   .home-account > a { flex: 1 1 140px; justify-content: center; }
 }
+
+/* Leave anchored content visible below the sticky header. */
+#acces, #offres, #pieces-pays { scroll-margin-block-start: 84px; }

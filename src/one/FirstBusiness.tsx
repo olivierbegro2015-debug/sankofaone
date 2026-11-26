@@ -25,7 +25,7 @@ import './uxLotBTerms';
 
 const FORMS: Record<string, string> = { ENTREPRENANT: 'Statut d’entreprenant (personne seule, déclaration gratuite)', EI: 'Activité individuelle (EI)', SARLU: 'Société, seul associé (SARLU)', SARL: 'Société, plusieurs associés (SARL)', SASU: 'Société par actions, seul associé (SASU)', SAS: 'Société par actions (SAS)', SA: 'Société anonyme (SA)', SCOOPS: 'Coopérative simplifiée (SCOOPS)', 'COOP-CA': 'Coopérative avec conseil (COOP-CA)', ASSOCIATION: 'Association', ONG: 'ONG', FONDATION: 'Fondation', SCI: 'Société civile immobilière (SCI)', GIE: 'Groupement d’intérêt économique (GIE)', SUCCURSALE: 'Succursale d’une société', BUREAU_REP: 'Bureau de représentation (société étrangère)' };
 
-export function FirstBusiness({ onCreated }: { onCreated: (id: string) => Promise<void> }) {
+export function FirstBusiness({ onCreated }: { onCreated: (business: Business) => Promise<void> }) {
   const [error, setError] = useState('');
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -76,7 +76,7 @@ export function FirstBusiness({ onCreated }: { onCreated: (id: string) => Promis
     e.preventDefault(); if (!ready) return; setBusy(true); setError('');
     const fields = Object.fromEntries(new FormData(e.currentTarget));
     // The diagnostic answers (no personal data) travel with the first business; the journey id prevents duplicates.
-    try { const business = await request<Business>('/v2/businesses', { method: 'POST', body: JSON.stringify({ ...fields, legalForm, intake: readIntake(), ...(entreprenant && orientation ? { entreprenant: orientation } : {}) }) }); setUnsaved('first-business', false); clearIntake(); clearOrientation(); try { sessionStorage.removeItem('sankofa.invite'); } catch { /* ignore */ } await onCreated(business.id); }
+    try { const business = await request<Business>('/v2/businesses', { method: 'POST', body: JSON.stringify({ ...fields, legalForm, intake: readIntake(), ...(entreprenant && orientation ? { entreprenant: orientation } : {}) }) }); setUnsaved('first-business', false); clearIntake(); clearOrientation(); try { sessionStorage.removeItem('sankofa.invite'); } catch { /* ignore */ } await onCreated(business); }
     catch (e) { setError(userErrorText(e, L("Création impossible."))); }
     finally { setBusy(false); }
   }} onInput={() => setUnsaved('first-business', true)}>{!registered && <p className="c5-note c5-note-flex"><Sparkles size={15} /> {L('Je ne sais pas quel statut choisir')} · <button type="button" className="c5-link-inline" onClick={() => setGuide(true)}>{L('Guide-moi')}</button></p>}

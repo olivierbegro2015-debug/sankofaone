@@ -3,6 +3,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { ArrowRight, Check, Info, Sparkles, X } from 'lucide-react';
 import { L } from '@/one/appI18n';
 import { aiLabel } from '@/one/djeliPersona';
+import { COMPANY } from '@/one/legal';
 import { PublicShell, usePublicCountry } from '@/one/v5/PublicShell';
 import { AI_DOES, AI_DOES_NOT, AI_GOOD_TO_KNOW } from '@/one/aiScope';
 import '@/one/v5/aiTerms';
@@ -42,7 +43,7 @@ function AssistantScopePage() {
     <section className="c5-panel" aria-labelledby="ai-know">
       <h2 id="ai-know" className="c5-panel-title"><Info size={18} /> {L('Bon à savoir')}</h2>
       <ul className="pg-list">{AI_GOOD_TO_KNOW.map(x => <li key={x}><Info size={15} aria-hidden />{L(x)}</li>)}</ul>
-      <div className="c5-actions"><a className="c5-btn" href="/partenaires">{L('Voir les professionnels partenaires')} →</a></div>
+      <div className="c5-actions"><a className="c5-btn" href={`mailto:${COMPANY.email}`}>{L('Contacter Legalis Africa par e-mail')} →</a></div>
     </section>
   </PublicShell>;
 }

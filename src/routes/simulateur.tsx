@@ -6,7 +6,7 @@ import '@/one/v5/strings';
 import '@/one/v5/plainTerms';
 import { SiteFooter } from '@/one/SiteFooter';
 import { entreprenantOffered } from '@/one/entrepreneurStatus';
-import { createFileRoute, Link } from '@tanstack/react-router';
+import { createFileRoute, useLocation } from '@tanstack/react-router';
 import { useUrlCountry } from '@/one/useUrlCountry';
 import { useEffect, useState } from 'react';
 import { AlertTriangle, ArrowLeft, Compass, Building2, Check, CheckCircle2, Receipt, RotateCcw, ShieldCheck, Sparkles } from 'lucide-react';
@@ -37,8 +37,24 @@ import { readIntake, track, trackUx, updateIntake } from '@/one/funnelTrack';
 import { useVisitorPrefs } from '@/one/visitorPrefs';
 import { SimTradPicker, TradLine, useSimTrad } from '@/one/SimTradLang';
 
-const INTENT_PARAM: Record<string, Intent> = { exerce: 'ALREADY_OPERATING', creer: 'NEW_ACTIVITY', enregistree: 'ALREADY_REGISTERED' };
+const INTENT_PARAM = new Map<string, Intent>([
+  ['exerce', 'ALREADY_OPERATING'],
+  ['creer', 'NEW_ACTIVITY'],
+  ['enregistree', 'ALREADY_REGISTERED'],
+]);
 type Stage = 'unsure' | 'intent' | 'since' | 'partial' | 'registered' | 'questions';
+type Draft = {
+  stage?: Stage;
+  answers?: Answers;
+  intent?: Intent;
+  entryIntent?: Intent;
+  entryCountry?: string;
+};
+const ENTRY_STAGE: Record<Intent, Stage> = {
+  ALREADY_OPERATING: 'since',
+  NEW_ACTIVITY: 'questions',
+  ALREADY_REGISTERED: 'registered',
+};
 
 export const Route = createFileRoute('/simulateur')({
   head: () => ({
@@ -51,15 +67,28 @@ export const Route = createFileRoute('/simulateur')({
       { name: 'twitter:card', content: 'summary' },
     ],
   }),
-  component: Simulator,
+  component: SimulatorRoute,
 });
 
+function recordIntent(intent: Intent) {
+  updateIntake({ intent });
+  track('intent_selected');
+  if (intent === 'NEW_ACTIVITY') track('diagnostic_started');
+}
 
-function Simulator() {
+function SimulatorRoute() {
+  const urlCountry = useUrlCountry();
+  const rawIntent = useLocation({ select: ({ search }) => search.intention });
+  const hasUrlIntent = rawIntent !== undefined && rawIntent !== '';
+  const urlIntent = typeof rawIntent === 'string' ? INTENT_PARAM.get(rawIntent) : undefined;
+  const intentKey = urlIntent ?? (hasUrlIntent ? 'unknown' : 'default');
+  return <Simulator key={`${urlCountry ?? ''}:${intentKey}`} urlCountry={urlCountry} urlIntent={urlIntent} hasUrlIntent={hasUrlIntent} />;
+}
+
+function Simulator({ urlCountry, urlIntent, hasUrlIntent }: { urlCountry?: string; urlIntent?: Intent; hasUrlIntent: boolean }) {
   const [answers, setAnswers] = useState<Answers>({});
   const [rent, setRent] = useState(0);
   // Country from the address on the very first render (server included): no French flash before the official language.
-  const urlCountry = useUrlCountry();
   const visitor = useVisitorPrefs();
   const [pageCountry, setPageCountry] = useState(urlCountry && countryPack(urlCountry) ? urlCountry : visitor.country && countryPack(visitor.country) ? visitor.country : 'CI');
   // The simulator follows the selected country's official language unless the visitor picked another one for it.
@@ -67,33 +96,42 @@ function Simulator() {
   const w = SIM_WORDS[lang];
   // French typography puts a space before the colon; the other languages do not.
   const colon = lang === 'fr' ? ' : ' : ': ';
-  // V5.1 level 0 — « Aujourd’hui, tu veux… » before the five questions (no personal data, back button kept).
-  const [stage, setStage] = useState<Stage>('intent');
-  const [intent, setIntent] = useState<Intent | undefined>(undefined);
+  // A link with a known intent has the same starting screen in the server HTML and after hydration.
+  const [stage, setStage] = useState<Stage>(urlIntent ? ENTRY_STAGE[urlIntent] : 'intent');
+  const [intent, setIntent] = useState<Intent | undefined>(urlIntent);
   const chooseIntent = (i: Intent) => {
-    setIntent(i); updateIntake({ intent: i }); track('intent_selected');
-    if (i === 'ALREADY_OPERATING') setStage('since');
-    else if (i === 'ALREADY_REGISTERED') setStage('registered');
-    else { setStage('questions'); track('diagnostic_started'); }
+    setIntent(i);
+    setStage(ENTRY_STAGE[i]);
+    recordIntent(i);
   };
   useEffect(() => {
-    const p = new URLSearchParams(window.location.search).get('intention');
-    const fromUrl = p ? INTENT_PARAM[p] : undefined;
-    if (fromUrl) chooseIntent(fromUrl); else setIntent(readIntake().intent);
-  }, []);
-  useEffect(() => {
-    const q = new URLSearchParams(window.location.search); const code = (q.get('pays') ?? q.get('country'))?.toUpperCase();
-    if (code && countryPack(code)) { setPageCountry(code); return; }
+    if (urlCountry) return;
     try { const stored = sessionStorage.getItem('sankofa.country'); if (stored && countryPack(stored)) setPageCountry(stored); } catch { /* ignore */ }
-  }, []);
+  }, [urlCountry]);
   // Brouillon du test (sans donnée personnelle) gardé dans l’onglet : un rechargement reprend où on en était.
   const [draftReady, setDraftReady] = useState(false);
   useEffect(() => {
-    try { const d = JSON.parse(sessionStorage.getItem('sankofa.sim.draft') ?? 'null') as { stage?: Stage; answers?: Answers } | null;
-      if (d && !new URLSearchParams(window.location.search).get('intention')) { if (d.answers) setAnswers(d.answers); if (d.stage) setStage(d.stage); } } catch { /* ignore */ }
+    let draft: Draft | null = null;
+    try { draft = JSON.parse(sessionStorage.getItem('sankofa.sim.draft') ?? 'null') as Draft | null; } catch { /* ignore */ }
+    const sameEntry = urlIntent && draft?.entryIntent === urlIntent && draft.entryCountry === urlCountry;
+    const draftCountry = draft?.entryCountry ?? draft?.answers?.country;
+    const canResumeDirect = !hasUrlIntent && (!urlCountry || !draftCountry || draftCountry === urlCountry);
+    if (draft && (sameEntry || canResumeDirect)) {
+      if (draft.answers) setAnswers(draft.answers);
+      if (draft.stage) setStage(draft.stage);
+      const resumedIntent = draft.intent ?? urlIntent;
+      const previousIntent = readIntake().intent;
+      setIntent(resumedIntent ?? previousIntent);
+      if (resumedIntent && resumedIntent !== previousIntent) updateIntake({ intent: resumedIntent });
+    } else if (urlIntent) recordIntent(urlIntent);
+    else setIntent(readIntake().intent);
     setDraftReady(true);
-  }, []);
-  useEffect(() => { if (draftReady) try { sessionStorage.setItem('sankofa.sim.draft', JSON.stringify({ stage, answers })); } catch { /* ignore */ } }, [draftReady, stage, answers]);
+  }, [hasUrlIntent, urlCountry, urlIntent]);
+  useEffect(() => {
+    if (!draftReady) return;
+    const draft: Draft = { stage, answers, intent, entryIntent: urlIntent, entryCountry: urlCountry };
+    try { sessionStorage.setItem('sankofa.sim.draft', JSON.stringify(draft)); } catch { /* ignore */ }
+  }, [draftReady, stage, answers, intent, urlIntent, urlCountry]);
   const selectedCountry = answers.country ?? pageCountry;
   useCountryTranslation(selectedCountry, lang);
   const national = NATIONAL_WORDS[lang];
@@ -140,7 +178,7 @@ function Simulator() {
         <div className="c5-actions"><button className="c5-btn secondary small" onClick={() => setStage(stage === 'since' ? 'intent' : 'since')}><ArrowLeft size={15} />{w.prev}</button><button className="c5-btn secondary small" onClick={() => { if (stage === 'since') setStage('partial'); else { setStage('questions'); track('diagnostic_started'); } }}>{L('Passer')}</button></div>
       </section>
     </> : stage === 'registered' ? <>
-      <C5Head eyebrow={L('Entreprise déjà enregistrée')} title={L('Ajoute ton entreprise')} sub={L('Inscris-toi, ajoute ton entreprise et ton RCCM. L’équipe vérifie, puis c’est prêt.')} />
+      <C5Head eyebrow={L('Entreprise déjà enregistrée')} title={L('Ajoute ton entreprise')} sub={L(ohada ? 'Inscris-toi, ajoute ton entreprise et ton RCCM. L’équipe vérifie, puis c’est prêt.' : 'Inscris-toi, puis ajoute ton entreprise et son numéro d’immatriculation. L’équipe vérifie ton dossier.')} />
       <section className="c5-panel"><div className="c5-actions"><a className="c5-btn" href={createHref}><Building2 size={16} />{L('Ajouter mon entreprise')}</a><button className="c5-btn secondary" onClick={() => setStage('intent')}><ArrowLeft size={15} />{w.prev}</button></div></section>
     </> : !done && q ? <>
       <C5Head eyebrow={`${L('Test rapide · sans compte')} · ${w.question} ${step + 1}/${QUESTIONS.length}`} title={simQ(lang, q.id, q.q)} sub={w.pitch} />

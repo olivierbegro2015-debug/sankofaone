@@ -2,7 +2,8 @@ import { useDomTranslation } from '../domTranslate';
 import { loginHref } from '../loginLink';
 // V5 shell (CDC-SANKOFA-ONE-V5-2026): top bar with the official logo and country menu, colours from the country flag,
 // "Vos espaces" side menu, mobile bottom bar. Navigation only — no business rule here.
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import * as Drawer from '@radix-ui/react-dialog';
 import { ArrowUpRight, Bell, Diamond, FolderOpen, Handshake, Home, Landmark, LayoutGrid, Lock, LogIn, LogOut, Menu, MonitorCog, Plus, Settings, Sparkles, UserRound, X } from 'lucide-react';
 import { FlagImage } from '../FlagImage';
 import logo from '@/assets/sankofa-one-logo-bright.webp';
@@ -37,6 +38,7 @@ const PAGE_LINKS: { id: Exclude<C5Page, 'none'>; label: string; href: string; ic
 ];
 export type C5Theme = 'clarte' | 'tissage' | 'horizon';
 const THEME_KEY = 'sankofa.c5theme';
+const MOBILE_NAV_QUERY = '(max-width: 860px)';
 
 /** Optional V5 themes (Clarté by default, never imposed). Read after hydration. */
 export function useC5Theme(): [C5Theme, (t: C5Theme) => void] {
@@ -78,10 +80,10 @@ export function CountryFlag({ code, className }: { code: string; className?: str
 }
 
 /** Top-bar country menu: flag + name, searchable; choosing a country opens its page directly. */
-export function CountryMenu({ country }: { country: string }) {
+export function CountryMenu({ country, label }: { country: string; label?: string }) {
   // A form with typed answers not yet saved is not left without asking.
   const choose = (code: string) => { if (!code || code.toUpperCase() === country.toUpperCase()) return; if (!confirmLeave(m => window.confirm(L(m)))) return; rememberCountryChoice(code); window.location.href = `/pays/${code.toLowerCase()}`; };
-  return <CountrySearchSelect kind="operating" variant="pill" align="end" label={L('Choisir pays')} value={country} onChange={choose}
+  return <CountrySearchSelect kind="operating" variant="pill" align="end" label={label ?? L('Choisir pays')} value={country} onChange={choose}
     triggerClassName="c5-pill c5-country-menu inline-flex h-auto w-auto items-center gap-2 rounded-full shadow-none" />;
 }
 
@@ -147,6 +149,14 @@ export function C5Shell({ active, country, onNav, lang, setLang, children, staff
   useTypingClass();
   const [theme] = useC5Theme();
   const [open, setOpen] = useState(false);
+  const desktopNavRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const mobile = window.matchMedia(MOBILE_NAV_QUERY);
+    const closeOnDesktop = () => { if (!mobile.matches) setOpen(false); };
+    mobile.addEventListener('change', closeOnDesktop);
+    return () => mobile.removeEventListener('change', closeOnDesktop);
+  }, [open]);
   // Pages that do not pass the session (public pages) still show the right Connexion / Déconnexion control.
   const [sessionSeen, setSessionSeen] = useState<boolean | undefined>(undefined);
   useEffect(() => {
@@ -176,11 +186,35 @@ export function C5Shell({ active, country, onNav, lang, setLang, children, staff
     { id: 'djeli', label: djeliName, icon: Sparkles },
     { id: 'settings', label: L('Profil'), icon: Settings },
   ];
-  return <div className={`c5 c5-shell ${appClass ?? ''}`} data-c5-theme={theme} dir={lang === 'ar' ? 'rtl' : 'ltr'} style={{ ...countryTheme(country), ['--one-kente' as string]: flagBand(country) }}>
+  const sideLabel = deskNav ? L('Guichet numérique') : staff && active === 'backoffice' ? L('Espace staff') : L('Tes espaces');
+  const sideNavigation = <>
+    {deskNav ? <div onClickCapture={() => setOpen(false)}>{deskNav}</div> : <>
+    {!partnerOnly && <>
+    {business}
+    {items.map(n => { const locked = !isSignedIn && isPrivateNav(n.id); return <button key={n.id} className={`c5-link ${active === n.id ? 'active' : ''}`} aria-current={active === n.id ? 'page' : undefined} aria-label={locked ? `${n.label} · ${L('Connecte-toi pour ouvrir')}` : undefined} onClick={() => go(n.id)}><n.icon size={17} />{n.label}{n.id === 'dossiers' && documentsCount ? <span className="c5-count">{documentsCount}</span> : null}{locked && <Lock size={13} className="c5-lock" aria-hidden />}</button>; })}
+    <div className="c5-side-sep" aria-hidden />
+    </>}
+    {/* One « Devenir partenaire » entry: the guided page before applying, the partner space once an application exists. */}
+    {PAGE_LINKS.map(n => n.id === 'partners' && (partner || partnerStatus)
+      ? <button key={n.id} className={`c5-link ${active === 'partner' ? 'active' : ''}`} aria-current={active === 'partner' ? 'page' : undefined} onClick={() => go('partner')}><n.icon size={17} />{L(n.label)}<span className="c5-count">{L(partner || partnerStatus === 'APPROVED' ? 'Actif' : partnerStatus === 'PENDING' ? 'En attente' : 'À revoir')}</span></button>
+      : <a key={n.id} href={n.href} className={`c5-link ${active === n.id ? 'active' : ''}`} aria-current={active === n.id ? 'page' : undefined}><n.icon size={17} />{L(n.label)}</a>)}
+    <div className="c5-side-bottom">
+      <InstallAppButton variant="link" onDone={() => setOpen(false)} />
+      <button className={`c5-link ${active === 'settings' ? 'active' : ''}`} onClick={() => go('settings')}><Settings size={17} />{L('Aide / paramètres')}</button>
+      {/* Admins and super admins: the back-office comes right after « Aide / paramètres ». */}
+      {staff && <button className={`c5-link ${active === 'backoffice' ? 'active' : ''}`} aria-current={active === 'backoffice' ? 'page' : undefined} onClick={() => go('backoffice')}><MonitorCog size={17} />{L('Back-office')}</button>}
+      {isSignedIn ? <button className="c5-link" onClick={() => { setOpen(false); logout(); }}><LogOut size={17} />{L('Se déconnecter')}</button>
+        : <a className="c5-link" href={loginHref(country, 'signin')}><LogIn size={17} />{L('Connexion')}</a>}
+    </div>
+    </>}
+  </>;
+  return <Drawer.Root open={open} onOpenChange={setOpen}><div className={`c5 c5-shell ${appClass ?? ''}`} data-c5-theme={theme} dir={lang === 'ar' ? 'rtl' : 'ltr'} style={{ ...countryTheme(country), ['--one-kente' as string]: flagBand(country) }}>
     <a className="one-skip" href="#c5-content">{L('Aller au contenu')}</a>
     <header className="c5-top">
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <button className="c5-iconbtn c5-menu-btn" aria-label={L('Ouvrir le menu')} onClick={() => setOpen(true)}><Menu size={19} /></button>
+        <Drawer.Trigger asChild>
+          <button type="button" className="c5-iconbtn c5-menu-btn" aria-label={L('Ouvrir le menu')}><Menu size={19} /></button>
+        </Drawer.Trigger>
         <a className="c5-brand" href={brandHref(country)} onClick={() => { try { sessionStorage.setItem('sankofa.country', country.toUpperCase()); } catch { /* ignore */ } }} aria-label={L('Sankofa One, accueil')}><img src={logo} srcSet={`${logo700} 700w, ${logo} 1146w`} sizes="240px" alt="Sankofa One, par Legalis Africa" width={1146} height={226} /></a>
       </div>
       <div className="c5-top-right">
@@ -194,32 +228,26 @@ export function C5Shell({ active, country, onNav, lang, setLang, children, staff
       </div>
     </header>
     <div className="c5-body">
-      <button className={`c5-backdrop ${open ? 'open' : ''}`} aria-label={L('Fermer le menu')} onClick={() => setOpen(false)} tabIndex={open ? 0 : -1} />
-      <aside className={`c5-side ${open ? 'open' : ''}`} aria-label={L('Navigation principale')}>
+      {!open && <aside ref={desktopNavRef} className="c5-side" aria-label={L('Navigation principale')}>
+        <span className="c5-side-label">{sideLabel}</span>
+        {sideNavigation}
+      </aside>}
+      <Drawer.Overlay className="c5-backdrop open" />
+      <Drawer.Content className="c5-side open" aria-modal="true" aria-describedby={undefined}
+        onCloseAutoFocus={event => {
+          if (window.matchMedia(MOBILE_NAV_QUERY).matches) return;
+          event.preventDefault();
+          desktopNavRef.current?.querySelector<HTMLElement>('button, a[href], select')?.focus({ preventScroll: true });
+        }}>
+        <Drawer.Title className="sr-only">{L('Navigation principale')}</Drawer.Title>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span className="c5-side-label">{deskNav ? L('Guichet numérique') : staff && active === 'backoffice' ? L('Espace staff') : L('Tes espaces')}</span>
-          <button className="c5-iconbtn c5-menu-btn" aria-label={L('Fermer le menu')} onClick={() => setOpen(false)}><X size={17} /></button>
+          <span className="c5-side-label">{sideLabel}</span>
+          <Drawer.Close asChild>
+            <button type="button" className="c5-iconbtn c5-menu-btn" aria-label={L('Fermer le menu')}><X size={17} /></button>
+          </Drawer.Close>
         </div>
-        {deskNav ? <div onClickCapture={() => setOpen(false)}>{deskNav}</div> : <>
-        {!partnerOnly && <>
-        {business}
-        {items.map(n => { const locked = !isSignedIn && isPrivateNav(n.id); return <button key={n.id} className={`c5-link ${active === n.id ? 'active' : ''}`} aria-current={active === n.id ? 'page' : undefined} aria-label={locked ? `${n.label} · ${L('Connecte-toi pour ouvrir')}` : undefined} onClick={() => go(n.id)}><n.icon size={17} />{n.label}{n.id === 'dossiers' && documentsCount ? <span className="c5-count">{documentsCount}</span> : null}{locked && <Lock size={13} className="c5-lock" aria-hidden />}</button>; })}
-        <div className="c5-side-sep" aria-hidden />
-        </>}
-        {/* One « Devenir partenaire » entry: the guided page before applying, the partner space once an application exists. */}
-        {PAGE_LINKS.map(n => n.id === 'partners' && (partner || partnerStatus)
-          ? <button key={n.id} className={`c5-link ${active === 'partner' ? 'active' : ''}`} aria-current={active === 'partner' ? 'page' : undefined} onClick={() => go('partner')}><n.icon size={17} />{L(n.label)}<span className="c5-count">{L(partner || partnerStatus === 'APPROVED' ? 'Actif' : partnerStatus === 'PENDING' ? 'En attente' : 'À revoir')}</span></button>
-          : <a key={n.id} href={n.href} className={`c5-link ${active === n.id ? 'active' : ''}`} aria-current={active === n.id ? 'page' : undefined}><n.icon size={17} />{L(n.label)}</a>)}
-        <div className="c5-side-bottom">
-          <InstallAppButton variant="link" onDone={() => setOpen(false)} />
-          <button className={`c5-link ${active === 'settings' ? 'active' : ''}`} onClick={() => go('settings')}><Settings size={17} />{L('Aide / paramètres')}</button>
-          {/* Admins and super admins: the back-office comes right after « Aide / paramètres ». */}
-          {staff && <button className={`c5-link ${active === 'backoffice' ? 'active' : ''}`} aria-current={active === 'backoffice' ? 'page' : undefined} onClick={() => go('backoffice')}><MonitorCog size={17} />{L('Back-office')}</button>}
-          {isSignedIn ? <button className="c5-link" onClick={() => { setOpen(false); logout(); }}><LogOut size={17} />{L('Se déconnecter')}</button>
-            : <a className="c5-link" href={loginHref(country, 'signin')}><LogIn size={17} />{L('Connexion')}</a>}
-        </div>
-        </>}
-      </aside>
+        {sideNavigation}
+      </Drawer.Content>
       <main id="c5-content" className="c5-main" tabIndex={-1}>
         <LoadErrorNotice />
         {children}
@@ -229,7 +257,7 @@ export function C5Shell({ active, country, onNav, lang, setLang, children, staff
     {!deskNav && !partnerOnly && <nav className="c5-bottom" aria-label={L('Navigation mobile')}>
       {bottom.map(n => <button key={n.id} className={`${active === n.id ? 'active' : ''}${n.plus ? ' c5-bottom-plus' : ''}`} aria-current={active === n.id ? 'page' : undefined} onClick={() => go(n.id)}><n.icon size={20} /><span>{n.label}</span></button>)}
     </nav>}
-  </div>;
+  </div></Drawer.Root>;
 }
 
 /** Page header vocabulary: eyebrow + headline + subtitle. */

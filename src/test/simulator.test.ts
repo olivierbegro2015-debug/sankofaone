@@ -24,6 +24,11 @@ describe('pricing', () => {
 describe('simulator rules', () => {
   it('seul + démarrer simplement -> EI', () => expect(simulate({ activity: 'COMMERCE', team: 'ONE', budget: 'LT500K', goal: 'SIMPLE', country: 'CI' }).recommended).toBe('EI'));
   it('seul + protéger -> SARLU', () => expect(simulate({ activity: 'SERVICES', team: 'ONE', budget: '500K2M', goal: 'PROTECT', country: 'CI' }).recommended).toBe('SARLU'));
+  it('affiche les statuts dans les étapes de la société et prépare le dossier de l’entreprise individuelle', () => {
+    const person = { activity: 'COMMERCE', team: 'ONE', budget: 'LT500K', country: 'CI' };
+    expect(simulate({ ...person, goal: 'SIMPLE' }).steps[2]).toBe('On prépare ton dossier');
+    expect(simulate({ ...person, goal: 'PROTECT' }).steps[2]).toContain('les statuts');
+  });
   it('associés -> SARL', () => expect(simulate({ activity: 'SERVICES', team: 'MANY', budget: 'GT2M', goal: 'PARTNERS', country: 'SN' }).recommended).toBe('SARL'));
   it('investisseurs à plusieurs -> SAS', () => expect(simulate({ activity: 'SERVICES', team: 'MANY', budget: 'GT2M', goal: 'INVESTORS', country: 'CI' }).recommended).toBe('SAS'));
   it('autre pays OHADA -> revue humaine', () => expect(simulate({ activity: 'COMMERCE', team: 'ONE', budget: 'UNSURE', goal: 'SIMPLE', country: 'OHADA' }).requiresHumanReview).toBe(true));

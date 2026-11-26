@@ -111,6 +111,7 @@
 .c5-proto { font-size: 11px; color: var(--c5-muted); margin-top: 26px !important; }
 .c5-bottom { display: none; }
 .c5-menu-btn { display: none; }
+.c5-menu-btn:focus-visible { outline: 3px solid var(--c5-a2); outline-offset: 2px; }
 .c5-backdrop { display: none; }
 
 /* ---------- Page vocabulary ---------- */
@@ -215,14 +216,15 @@
   .c5-top-right { gap: 6px; min-width: 0; }
   .c5-rows .c5-row { flex-wrap: wrap; }
   .c5-menu-btn { display: grid; }
-  .c5-side { position: fixed; z-index: 60; top: 0; left: 0; height: 100vh; transform: translateX(-105%); transition: transform .2s ease; box-shadow: 0 10px 40px oklch(0.2 0.04 258 / 25%); }
-  .c5-side.open { transform: none; }
-  .c5-backdrop.open { display: block; position: fixed; inset: 0; z-index: 55; background: oklch(0.2 0.04 258 / 35%); border: 0; }
+  .c5-side:not(.open) { display: none; }
+  .c5-side.open { position: fixed; z-index: 48; top: 0; inset-inline-start: 0; height: 100dvh; box-shadow: 0 10px 40px oklch(0.2 0.04 258 / 25%); }
+  .c5-backdrop.open { display: block; position: fixed; inset: 0; z-index: 47; background: oklch(0.2 0.04 258 / 35%); border: 0; }
   .c5-main { padding: 22px 16px 104px; }
   .c5-bottom { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; z-index: 45; left: 0; right: 0; bottom: 0; padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); background: var(--c5-paper); border-top: 1px solid var(--c5-line); }
   .c5-typing .c5-bottom { display: none; } /* phone keyboard open: the bar never covers the field */
   .c5-bottom button { display: grid; justify-items: center; gap: 3px; border: 0; background: none; color: var(--c5-muted); font: inherit; font-size: 11px; font-weight: 600; padding: 6px 2px; cursor: pointer; }
   .c5-bottom button.active { color: var(--c5-accent); }
+  .c5-bottom button.active > span { color: var(--c5-ink); font-weight: 800; }
   .c5-opts, .c5-form { grid-template-columns: 1fr; }
   .c5-steps { gap: 5px; }
   .c5-steps li, .c5-steps button { font-size: 10.5px; padding: 8px 6px; }
@@ -392,7 +394,7 @@
 .c5 .sf h3 { color: var(--one-cream) !important; letter-spacing: .02em !important; padding-bottom: .35rem !important; border-bottom: 2px solid color-mix(in oklab, var(--one-cream) 45%, transparent) !important; display: inline-block !important; }
 .c5 .sf-social a { color: var(--one-cream) !important; border-color: color-mix(in oklab, var(--one-cream) 70%, transparent) !important; }
 .c5 .sf a:hover { color: var(--one-cream) !important; text-decoration: underline !important; }
-.c5 .sf form button { background: var(--one-cream) !important; color: var(--c5-top) !important; }
+.c5 .sf form button { background: var(--c5-paper) !important; color: var(--c5-ink) !important; }
 .c5 .sf form input[type=email] { border-color: color-mix(in oklab, var(--one-cream) 70%, transparent) !important; }
 
 /* Entreprenant : orientation en 5 questions et suivi séparé (statut Sankofa / canal / justificatif officiel). */

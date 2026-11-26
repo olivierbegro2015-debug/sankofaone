@@ -50,7 +50,6 @@ function DigitalDeskPage() {
   const structures = deskStructures(country);
   // Côte d'Ivoire: the GUDE-PME and the CEPICI each open their own desk.
   const joins = deskAgencies(country).map(p => ({ href: `/partenaires?profession=${p}&pays=${country.toLowerCase()}`, label: p === 'gude_pme' ? 'Le GUDE-PME ouvre son espace' : p === 'cepici' ? 'Le CEPICI ouvre son espace' : 'Mon agence ouvre son espace' }));
-  const join = joins[0]!.href;
   const page = `/pays/${country.toLowerCase()}`;
   return <PublicShell active="digital">
     <section className="pg-hero">
@@ -76,7 +75,9 @@ function DigitalDeskPage() {
     <section className="c5-panel">
       <h2 className="c5-panel-title"><ArrowRight size={18} /> {L('Comment ça marche')}</h2>
       <ol className="pg-timeline">{STEPS.map((s, k) => <li key={s}><span className="pg-date">{k + 1}</span><div><strong>{L(s)}</strong></div></li>)}</ol>
-      <div className="c5-actions"><a className="c5-btn" href={join}>{L('Commencer')} →</a></div>
+      <div className="c5-actions">
+        {joins.map(j => <a key={j.href} className="c5-btn" href={j.href}>{L(j.label)} →</a>)}
+      </div>
     </section>
 
     <section className="c5-panel">
@@ -86,7 +87,7 @@ function DigitalDeskPage() {
         <div><strong>{L(x.name)}</strong><span>{L(x.role)}</span><a href={x.url} target="_blank" rel="noopener noreferrer">{new URL(x.url).hostname} ↗</a></div>
       </li>)}</ul> : <p className="c5-note">{L('Structure à confirmer dans ce pays.')}</p>}
       {desk && !ci && <div className="c5-row"><span>{L('Création en ligne')}</span><span className={`c5-badge${desk.level === 'online' ? '' : ' warm'}`}>{L(DIGITAL_LABEL[desk.level])}</span></div>}
-      {!ci && <div className="c5-actions"><a className="c5-btn secondary" href="/partenaires?profession=administration">{L('Tu représentes l’État ? Proposer une convention')} →</a></div>}
+      {!ci && <div className="c5-actions"><a className="c5-btn secondary" href={`/partenaires?profession=administration&pays=${country.toLowerCase()}`}>{L('Tu représentes l’État ? Proposer une convention')} →</a></div>}
     </section>
 
     <p className="c5-note dd-source">{L('Sankofa One prépare et suit les dossiers. Il n’agit jamais au nom de l’agence ou de l’État, et seule l’administration délivre les documents officiels.')}</p>

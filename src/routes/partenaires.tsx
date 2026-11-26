@@ -1,6 +1,6 @@
 import '@/one/v5/homeSectionsTerms';
 import { useLangRefresh } from '@/one/useUiLang';
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, useLocation } from '@tanstack/react-router';
 import { loginHref } from '@/one/loginLink';
 import { useEffect, useState } from 'react';
 import { AlertTriangle, BadgeCheck, Download, FlaskConical, Banknote, Briefcase, Plane, Users, Calculator, Check, CheckCircle2, Clock3, FileSignature, Gavel, Landmark, Mail, MessageCircle, Scale, ShieldCheck, Store, XCircle, Code, Cpu, KeyRound, Wallet } from 'lucide-react';
@@ -84,16 +84,19 @@ function Partners() {
   useLangRefresh();
   const country = usePublicCountry();
   const signedIn = useSignedIn();
+  // Read the agency from the URL at first render, including on the server.
+  const profession = useLocation({ select: l => (l.search as Record<string, unknown>)['profession'] });
+  const initialProfession = typeof profession === 'string' && Object.hasOwn(PROFESSION_LABELS, profession) ? profession : '';
   const [app, setApp] = useState<Application | undefined>(undefined);
-  const [step, setStep] = useState(1);
-  const [d, setD] = useState<PartnerDraft>({ profession: '', organization: '', country: 'CI', registrationNumber: '', phone: '', message: '' });
+  const [step, setStep] = useState(0);
+  const [d, setD] = useState<PartnerDraft>({ profession: initialProfession, organization: '', country: CI_ONLY_PROFESSIONS.includes(initialProfession) ? 'CI' : country, registrationNumber: '', phone: '', message: '' });
   const [certified, setCertified] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   useEffect(() => { setD(x => x.organization || CI_ONLY_PROFESSIONS.includes(x.profession) ? x : { ...x, country }); }, [country]);
   // « Proposer une convention » from /guichet-numerique opens the flow with the profession already chosen.
   // The choice comes only from the address; it survives sign-up through the ?next= return address.
-  const [preset, setPreset] = useState('');
+  const [preset, setPreset] = useState(initialProfession);
   // Test mode (?test=1, Legalis Africa team only, checked by the server): same steps, nothing is saved.
   const [testMode, setTestMode] = useState(false);
   const [testRun, setTestRun] = useState<TestRun | null>(null);
@@ -103,9 +106,7 @@ function Partners() {
     const qs = new URLSearchParams(window.location.search);
     setTestMode(qs.get('test') === '1');
     setAccountTested(qs.get('compte') === '1');
-    const p = qs.get('profession');
     try { localStorage.removeItem(LEGACY_PRESET_KEY); } catch { /* storage unavailable */ }
-    if (p && PROFESSION_LABELS[p]) { const v = p; setPreset(v); setD(x => x.profession ? x : { ...x, profession: v, country: CI_ONLY_PROFESSIONS.includes(v) ? 'CI' : x.country }); }
   }, []);
   useEffect(() => {
     if (!signedIn) { if (signedIn === false) setApp(null); setStep(0); return; }

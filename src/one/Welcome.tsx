@@ -22,6 +22,7 @@ import { countryLocal, WORDS } from './countryLocal';
 import { countryOffer } from './countryOffer';
 import { PAYABLE, PLANS } from './payments';
 import { SiteFooter } from './SiteFooter';
+import { COMPANY } from './legal';
 import { UI_LANGS, isUiLang, officialUiLang } from './i18n';
 import { useUiLang } from './useUiLang';
 import { rememberReferralFromUrl } from './ReferralCard';
@@ -34,7 +35,7 @@ import { currencyName, FIXED_PEGS_PER_EUR, RATES_UNAVAILABLE, localTariff, type 
 import { getRates } from './exchange.functions';
 import { NationalRequirements } from './NationalRequirements';
 import { LayoutGrid } from 'lucide-react';
-import { C5Head, C5Shell, CountryFlag, isPrivateNav, publicNav, rememberSection, SECTION_KEY, signedInNav, type C5Nav } from './v5/Shell';
+import { C5Head, C5Shell, CountryFlag, CountryMenu, isPrivateNav, publicNav, rememberSection, SECTION_KEY, signedInNav, type C5Nav } from './v5/Shell';
 import { getVisitorCountry } from './geo.functions';
 import { arrivalCountry, chosenCountry } from './countryChoice';
 import { emailLoginStart, emailLoginVerify } from './emailLogin.functions';
@@ -45,6 +46,7 @@ import { track } from './funnelTrack';
 import { userErrorText } from './userError';
 import { useResendGuard } from './cooldown';
 import './uxLotETerms';
+import './uxLotFTerms';
 import { AssistanceBand, CountryServices, HomeFooterLinks, TrackingStrip, homeFaq } from './v5/HomeSections';
 import { aiLabel } from './djeliPersona';
 import { useVisitorPrefs } from './visitorPrefs';
@@ -67,7 +69,7 @@ const planFeatures = (lang: string, i: 0 | 1): readonly string[] => PLAN_FEATURE
 function createQuery(q: URLSearchParams): string {
   const keep = new URLSearchParams();
   const st = q.get('structure'); if (st && /^[A-Z_-]{2,20}$/.test(st)) keep.set('structure', st);
-  const of = q.get('offre'); if (of && /^[A-Z]{2,5}$/.test(of)) keep.set('offre', of);
+  const of = q.get('offre'); if (of === 'TPE' || of === 'PME') keep.set('offre', of);
   const s = keep.toString(); return s ? `/?${s}${keep.has('offre') ? '#settings' : '#create'}` : '';
 }
 
@@ -78,6 +80,7 @@ export function Welcome({ country }: { country?: string } = {}) {
   const pack = c ? NATIONAL_FORMALIZATION[c.code] : undefined;
   // ?mode=… is known during server rendering (unlike #acces): the sign-in form shows at once, without the country page first.
   const searchStr = useLocation({ select: l => l.searchStr });
+  const requestedOffer = new URLSearchParams(searchStr).get('offre');
   const askedMode = (() => { const m = new URLSearchParams(searchStr).get('mode'); return m === 'signup' || m === 'otp' || m === 'signin' ? m as Mode : undefined; })();
   // Account-creation test mode is read from the address from the first render (server included), never set later,
   // so no click can ever reach a real sign-up while the page is in test mode.
@@ -163,8 +166,10 @@ export function Welcome({ country }: { country?: string } = {}) {
 
   /** Sign-up confirmation link: back to the journey that asked for the account (falls back to the site address). */
   function confirmUrl() {
-    const n = new URLSearchParams(window.location.search).get('next');
-    return isSafeNext(n) ? `${window.location.origin}${n}` : window.location.origin;
+    const query = new URLSearchParams(window.location.search);
+    const next = query.get('next');
+    const destination = isSafeNext(next) ? next : createQuery(query);
+    return window.location.origin + destination;
   }
 
   function switchMode(next: Mode) {
@@ -266,8 +271,6 @@ export function Welcome({ country }: { country?: string } = {}) {
 
   const formTitle = mode === 'signup' ? w.hSignup : mode === 'reset' ? w.hReset : mode === 'otp' ? w.hOtp : w.hSignin;
   const openLogin = (m?: Mode) => { if (m) switchMode(m); setView('login'); try { history.replaceState(null, '', `${window.location.pathname}${window.location.search}#acces`); } catch { /* ignore */ } window.scrollTo({ top: 0 }); };
-  // Les boutons TPE / PME gardent l'offre choisie jusqu'après l'inscription (lue par createQuery).
-  const openSignupWithOffer = (offre: 'TPE' | 'PME') => { try { const q = new URLSearchParams(window.location.search); q.set('mode', 'signup'); q.set('offre', offre); history.replaceState(null, '', `${window.location.pathname}?${q.toString()}`); } catch { /* ignore */ } openLogin('signup'); };
   const closeLogin = () => { setView('home'); try { history.replaceState(null, '', window.location.pathname); } catch { /* ignore */ } };
   const nav = (id: C5Nav) => {
     // Logo / Accueil: stay on the current country's page (its official language unless the visitor chose another one for it).
@@ -298,16 +301,17 @@ export function Welcome({ country }: { country?: string } = {}) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [c?.code]);
   const offer = ivorian ? null : countryOffer(selectedCountry, lang);
+  const priceLabel = (amount: number) => localTariff(selectedCountry, amount, lang, rates ?? RATES_UNAVAILABLE);
   const plans = [
-    ...(serviceLevel(selectedCountry).tier === 'INFORMATION' ? [] : [{ amount: PAYABLE.FORMALISATION.amount, title: offer ? offer.feeTitle : t.feeF, items: offer ? offer.fee : t.feeItems.split('|').map(x => x.replace('{m}', w.month)), cta: w.simC, href: simHref, month: false, offre: undefined as 'TPE' | 'PME' | undefined }]),
-    { amount: PAYABLE.TPE.amount, title: t.tpe, items: offer ? offer.tpe : planFeatures(lang, 0), cta: w.sub, href: loginHref(shellCountry, 'signup', { offre: 'TPE' }), month: true, offre: 'TPE' as const },
-    { amount: PAYABLE.PME.amount, title: t.pme, items: offer ? offer.pme : planFeatures(lang, 1), cta: w.sub, href: loginHref(shellCountry, 'signup', { offre: 'PME' }), month: true, offre: 'PME' as const },
+    ...(serviceLevel(selectedCountry).tier === 'INFORMATION' ? [] : [{ amount: PAYABLE.FORMALISATION.amount, title: offer ? offer.feeTitle : t.feeF, items: offer ? offer.fee : t.feeItems.split('|').map(x => x.replace('{m}', w.month)), cta: w.simC, href: `${simHref}&intention=creer`, month: false }]),
+    { amount: PAYABLE.TPE.amount, title: t.tpe, items: offer ? offer.tpe : planFeatures(lang, 0), cta: w.sub, href: loginHref(shellCountry, 'signup', { offre: 'TPE' }), month: true },
+    { amount: PAYABLE.PME.amount, title: t.pme, items: offer ? offer.pme : planFeatures(lang, 1), cta: w.sub, href: loginHref(shellCountry, 'signup', { offre: 'PME' }), month: true },
   ];
   const geItems = offer ? offer.ge : t.geItems.split('|');
   // Exigence multipays : là où Sankofa informe seulement, l'accueil ne promet ni préparation ni dépôt.
   const guideOnly = serviceLevel(selectedCountry).tier === 'INFORMATION';
 
-  return <C5Shell active="home" country={shellCountry} onNav={nav} lang={lang} setLang={setLang} footer={<div className="c5-footer-wrap">{view !== 'login' && <HomeFooterLinks faq={homeFaq({ guideOnly: serviceLevel(selectedCountry).tier === 'INFORMATION', ivorian, formalization: localTariff(selectedCountry, PAYABLE.FORMALISATION.amount, lang, rates), tpe: `${localTariff(selectedCountry, PAYABLE.TPE.amount, lang, rates)} ${w.month}`, pme: `${localTariff(selectedCountry, PAYABLE.PME.amount, lang, rates)} ${w.month}` })} />}<SiteFooter /></div>}>
+  return <C5Shell active="home" country={shellCountry} onNav={nav} lang={lang} setLang={setLang} footer={<div className="c5-footer-wrap">{view !== 'login' && <HomeFooterLinks faq={homeFaq({ guideOnly: serviceLevel(selectedCountry).tier === 'INFORMATION', ivorian, formalization: priceLabel(PAYABLE.FORMALISATION.amount), tpe: `${priceLabel(PAYABLE.TPE.amount)} ${w.month}`, pme: `${priceLabel(PAYABLE.PME.amount)} ${w.month}` })} />}<SiteFooter /></div>}>
     {view === 'login' ? <>
       <C5Head eyebrow={L('ONE ID · Connexion')} title={L('Un seul compte pour toutes tes activités')} sub={L('Crée ou retrouve ton compte pour conserver ton dossier sur tous tes appareils.')} />
       <section className="c5-panel c5-auth" id="acces">
@@ -319,6 +323,7 @@ export function Welcome({ country }: { country?: string } = {}) {
           <div className="sk-hp" aria-hidden="true"><label>Fax<input type="text" name={HONEYPOT_FIELD} tabIndex={-1} autoComplete="off" value={trap} onChange={e => setTrap(e.target.value)} /></label></div>
           <h2>{formTitle}</h2>
           <p className="c5-sub">{subheading}</p>
+          {(requestedOffer === 'TPE' || requestedOffer === 'PME') && (mode === 'signup' || mode === 'signin') && <p className="c5-note">{L('Offre consultée')} · {requestedOffer}</p>}
           {testMode && !testRun && <p><button type="button" className="c5-link-inline" onClick={() => { setFirstName(TEST_SIGNUP.firstName); setLastName(TEST_SIGNUP.lastName); setEmail(TEST_SIGNUP.email); setPassword(TEST_SIGNUP.password); setError(''); }}>{L('Remplir avec des données d’essai')}</button></p>}
           {mode === 'signup' && <div className="c5-form"><label className="c5-field">{({fr:'Prénom',en:'First name',pt:'Nome',es:'Nombre',ar:'الاسم'})[lang]}<input id="w-first" value={firstName} onChange={e => setFirstName(e.target.value)} required maxLength={60} autoComplete="given-name" /></label><label className="c5-field">{({fr:'Nom',en:'Last name',pt:'Apelido',es:'Apellido',ar:'اللقب'})[lang]}<input id="w-last" value={lastName} onChange={e => setLastName(e.target.value)} required maxLength={60} autoComplete="family-name" /></label></div>}
           <div className="c5-form">
@@ -364,6 +369,11 @@ export function Welcome({ country }: { country?: string } = {}) {
         <CtaLink secondary href={`${simHref}&intention=enregistree`}>{L('J’ai déjà une entreprise')}</CtaLink>
         <CtaLink secondary href={`${simHref}&intention=exerce`}>{L('Je travaille déjà et je veux des papiers officiels')}</CtaLink>
       </nav>
+      <p className="c5-note">
+        {L('Tu peux commencer la simulation sans compte, sans pièce et sans paiement.')}{' '}
+        <a className="c5-link-inline" href="#offres">{L('Voir les tarifs')}</a>
+        {c && <>{' · '}<a className="c5-link-inline" href="#pieces-pays">{L('Voir les pièces à prévoir')}</a></>}
+      </p>
       {hasSession === false && <div className="home-account" role="group" aria-label={L('Mon compte')}>
         <a className="c5-btn" href={loginHref(shellCountry, 'signup')}>{L('Je m’inscris')}</a>
         <a className="c5-btn secondary" href={loginHref(shellCountry, 'signin')}>{L('Je me connecte')}</a>
@@ -371,24 +381,26 @@ export function Welcome({ country }: { country?: string } = {}) {
 
       {/* 3. Les 4 étapes, selon le niveau de service du pays ; suivi et documents reçus repliés */}
       <JourneyPath country={selectedCountry} home guideOnly={guideOnly}>
-        <details className="home-more"><summary>{L('Suivre mon dossier et ce que je reçois à la fin')}</summary>
+        {!guideOnly && <details className="home-more"><summary>{L('Suivre mon dossier et ce que je reçois à la fin')}</summary>
           <TrackingStrip />
           <ReceivePanel country={selectedCountry} wide />
-        </details>
+          <div className="c5-actions"><button type="button" className="c5-btn secondary small" onClick={() => nav('dossiers')}>{L('Mes dossiers')}</button></div>
+        </details>}
       </JourneyPath>
 
       {/* 4. Services dans le pays affiché */}
-      <CountryServices country={selectedCountry} countryName={cName || selectedCountry} onCountries={() => nav('countries')}>
+      <CountryServices country={selectedCountry} countryName={cName || selectedCountry} countryPicker={<div className="c5-actions"><span>{L('Choisir un autre pays')}</span><CountryMenu country={selectedCountry} label={L('Choisir un autre pays')} /></div>}>
         <SpaceTiles onCreate={() => { window.location.href = `${simHref}&intention=creer`; }} onManage={() => nav('manage')} onSecure={() => nav('secure')} onGrow={() => nav('grow')} />
-        <details className="home-more" id="offres"><summary>{L('Nos prix')}</summary>
-        <div className="c5-cards">
-          {plans.map(p => <article key={p.amount} className="c5-card c5-plan"><h3>{localTariff(selectedCountry, p.amount, lang, rates)}{p.month ? ` ${w.month}` : ''}</h3><p className="c5-plan-title">{p.title}</p><ul>{p.items.map(f => <li key={f}><Check size={14} />{f}</li>)}</ul><div className="c5-card-foot">{p.offre ? <button className="c5-btn small" onClick={() => { if (p.offre) openSignupWithOffer(p.offre); }}>{p.cta}</button> : <a className="c5-btn small" href={p.href}>{p.cta}</a>}</div></article>)}
-          <article className="c5-card c5-plan"><h3>{t.quote}</h3><p className="c5-plan-title">{t.ge}</p><ul>{geItems.map(f => <li key={f}><Check size={14} />{f}</li>)}</ul><div className="c5-card-foot"><button className="c5-btn small secondary" onClick={() => openLogin('signup')}>{w.devis}</button></div></article>
+        <details className="home-more"><summary>{L('Nos prix')}</summary>
+        <div id="offres" className="c5-cards">
+          {plans.map(p => <article key={p.amount} className="c5-card c5-plan"><h3>{priceLabel(p.amount)}{p.month ? ` ${w.month}` : ''}</h3><p className="c5-plan-title">{p.title}</p><ul>{p.items.map(f => <li key={f}><Check size={14} />{f}</li>)}</ul><div className="c5-card-foot"><a className="c5-btn small" href={p.href}>{p.cta}</a></div></article>)}
+          <article className="c5-card c5-plan"><h3>{t.quote}</h3><p className="c5-plan-title">{t.ge}</p><ul>{geItems.map(f => <li key={f}><Check size={14} />{f}</li>)}</ul><div className="c5-card-foot"><a className="c5-btn small secondary" href={`mailto:${COMPANY.email}?subject=${encodeURIComponent(`Sankofa One · ${w.devis} · ${cName || selectedCountry}`)}`}>{w.devis}</a></div></article>
         </div>
         {c && <p className="home-rate">{c.currency} · {(() => { const R = ({ fr: ['Taux fixe officiel', 'Taux indicatif du', 'Chargement du taux…', 'Taux du jour indisponible, prix en FCFA'], en: ['Official fixed rate', 'Indicative rate of', 'Loading rate…', 'Daily rate unavailable, prices in FCFA'], pt: ['Taxa fixa oficial', 'Taxa indicativa de', 'A carregar a taxa…', 'Taxa do dia indisponível, preços em FCFA'], es: ['Tipo fijo oficial', 'Tipo indicativo del', 'Cargando el tipo…', 'Tipo del día no disponible, precios en FCFA'], ar: ['سعر صرف ثابت رسمي', 'سعر استرشادي بتاريخ', 'جارٍ تحميل السعر…', 'سعر اليوم غير متاح، الأسعار بالفرنك الأفريقي'] } as Record<string, string[]>)[lang] ?? []; return FIXED_PEGS_PER_EUR[c.currency] ? R[0] : rates && !rates.perEur[c.currency] ? R[3] : rates ? `${R[1]} ${new Date(rates.date).toLocaleDateString(lang)}` : R[2]; })()}</p>}
+        {c && c.currency !== 'XOF' && c.currency !== 'XAF' && <p className="c5-note">{L('Tu paies en FCFA. Le prix dans ta monnaie est approximatif.')}</p>}
         </details>
         {c && <details className="home-more"><summary>{L('Pièces, formes juridiques et organisme du pays')}</summary>
-          {c && <section className="c5-panel" aria-label={cName}>
+          {c && <section id="pieces-pays" className="c5-panel" aria-label={cName}>
             <div className="c5-country-head"><CountryFlag code={c.code} className="c5-flag-lg" /><div><p className="c5-eyebrow">Sankofa One</p><h2>{cName}</h2></div><span className="c5-badge">{c.ohada ? t.ohada : t.notOhada}</span></div>
             <div className="c5-rows">
               <div className="c5-row"><span>{t.authority}<small>{pack?.source && <a href={pack.source} target="_blank" rel="noreferrer">{new URL(pack.source).hostname} ↗</a>}</small></span><span className="c5-badge warm">{pack?.authority ? L(pack.authority) : '—'}{!pack?.confirmed && ` · ${t.toConfirm}`}</span></div>

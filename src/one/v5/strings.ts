@@ -24,6 +24,7 @@ addTranslations({
   'Ouvrir': ['Open', 'Abrir', 'Abrir', 'فتح'],
   'Ouvrir le menu': ['Open menu', 'Abrir o menu', 'Abrir el menú', 'فتح القائمة'],
   'Fermer le menu': ['Close menu', 'Fechar o menu', 'Cerrar el menú', 'إغلاق القائمة'],
+  'Connecte-toi pour ouvrir': ['Sign in to open', 'Inicia sessão para abrir', 'Inicia sesión para abrir', 'سجّل الدخول للفتح'],
   'Navigation principale': ['Main navigation', 'Navegação principal', 'Navegación principal', 'التنقل الرئيسي'],
   'Navigation mobile': ['Mobile navigation', 'Navegação móvel', 'Navegación móvil', 'التنقل على الجوال'],
   'Aller au contenu': ['Skip to content', 'Ir para o conteúdo', 'Ir al contenido', 'انتقل إلى المحتوى'],

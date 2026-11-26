@@ -41,6 +41,7 @@ function Boot() {
   return <div className="c5 c5-boot" role="status" aria-label="Sankofa One" style={{ minHeight: '100vh', display: 'grid', placeContent: 'center' }}>
     <script dangerouslySetInnerHTML={{ __html: homeRedirectScript(geo) }} />
     <img src={logo} alt="Sankofa One" width={1146} height={226} style={{ width: 220, height: 'auto' }} />
+    <noscript><p><a href="/pays/ci">Sankofa One Côte d’Ivoire</a></p></noscript>
   </div>;
 }
 

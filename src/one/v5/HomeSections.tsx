@@ -56,13 +56,13 @@ export function availabilityText(tier: ServiceTier): { title: string; text: stri
     : { title: 'nous préparons et déposons ton dossier', text: 'Le dépôt se fait en ligne ou au guichet de l’autorité. Tu reçois tes documents officiels dès que l’autorité les délivre.' };
 }
 /** Bloc 4 de l'accueil : ce que Sankofa fait vraiment dans le pays affiché, puis les espaces et les détails à ouvrir. */
-export function CountryServices({ country, countryName, onCountries, children }: { country: string; countryName: string; onCountries: () => void; children?: ReactNode }) {
+export function CountryServices({ country, countryName, countryPicker, children }: { country: string; countryName: string; countryPicker: ReactNode; children?: ReactNode }) {
   const a = availabilityText(serviceLevel(country).tier);
   return <section className="v31-block" aria-labelledby="home-availability">
     <h2 id="home-availability" className="v31-block-title"><span className="v31-block-icon"><MapPinned size={18} /></span>{countryName} : {L(a.title)}</h2>
     <p className="home-mine">{L(a.text)}</p>
     {children}
-    <button type="button" className="c5-btn secondary small" onClick={onCountries}>{L('Choisir un autre pays')} →</button>
+    {countryPicker}
   </section>;
 }
 
@@ -84,7 +84,7 @@ export function homeFaq(o: { ivorian: boolean; formalization: string; tpe: strin
   ];
   return [
     { q: 'Combien coûte la création ?', a: `${L('Honoraires Sankofa')} : ${o.formalization}${o.ivorian ? `, ${L('hors frais officiels du CEPICI')}` : `, ${L('hors frais officiels du pays')}`}. ${L('Pas de TVA sur nos honoraires.')}` },
-    { q: 'Quels papiers faut-il ?', a: o.ivorian ? L('Seulement ta carte d’identité ou ton passeport. Sankofa prépare le reste avec toi.') : L('Ta carte d’identité ou ton passeport, et les pièces demandées dans ton pays : tu trouves la liste plus haut, dans le bloc de ton pays.') },
+    { q: 'Quels papiers faut-il ?', a: o.ivorian ? L('Pour commencer, prépare ta carte d’identité ou ton passeport. Selon la forme juridique et ton activité, d’autres pièces peuvent être demandées. Consulte la liste dans le bloc de ton pays.') : L('Ta carte d’identité ou ton passeport, et les pièces demandées dans ton pays : tu trouves la liste plus haut, dans le bloc de ton pays.') },
     { q: 'Combien de temps ça prend ?', a: L('Ton dossier est prêt en 1 heure si tu as tous tes papiers, en 12 heures s’il manque des papiers administratifs (siège, statuts), et entre 24 et 72 heures s’il manque des papiers personnels et administratifs. Si une pièce doit venir d’une autre administration, ce délai est indicatif. L’autorité a ensuite ses propres délais.') },
     { q: 'Comment suivre mon dossier ?', a: L('Dans « Mes dossiers » : chaque étape s’affiche, avec des alertes dans l’appli et par e-mail.') },
     { q: 'Sankofa est-il une administration ?', a: L('Non. Sankofa prépare et suit ton dossier. Seule l’autorité officielle du pays immatricule ton entreprise, et Sankofa ne fabrique jamais de document officiel.') },
@@ -105,7 +105,7 @@ export function AssistanceBand({ onDjeli, djeliName, languages }: { onDjeli: () 
   return <section className="v31-block" aria-label={languages ? djeliName : L('Besoin d’aide ?')}>
     {!languages && <h2 className="v31-block-title"><span className="v31-block-icon"><LifeBuoy size={18} /></span>{L('Besoin d’aide ?')}</h2>}
     <div className="home-help">
-      <button type="button" className="home-help-item" onClick={onDjeli} aria-label={`${djeliName} · ${L('Écris ou parle à ton assistant IA')}`}><MessageCircle size={20} /><span><strong>{languages ? L('Écris ou parle à ton assistant IA') : djeliName}</strong><small>{languages ? list : L('Réponses tout de suite, dans ta langue')}</small></span></button>
+      <button type="button" className="home-help-item" onClick={onDjeli}><MessageCircle size={20} /><span><strong>{languages ? L('Écris ou parle à ton assistant IA') : djeliName}</strong><small>{languages ? list : L('Réponses tout de suite, dans ta langue')}</small></span></button>
       <a className="home-help-item" href={COMPANY.whatsapp} target="_blank" rel="noopener noreferrer"><MessageCircle size={20} /><span><strong>WhatsApp</strong><small dir="ltr">{COMPANY.whatsappNumber}</small></span></a>
       <a className="home-help-item" href={COMPANY.phoneHref}><Phone size={20} /><span><strong>{L('Téléphone')}</strong><small dir="ltr">{COMPANY.phone}</small></span></a>
       <a className="home-help-item" href={`mailto:${COMPANY.email}`}><Mail size={20} /><span><strong>{L('E-mail')}</strong><small dir="ltr">{COMPANY.email}</small></span></a>

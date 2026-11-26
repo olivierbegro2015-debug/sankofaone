@@ -3,7 +3,7 @@
 // acts only through confirmed actions, never approves, files, signs, pays or issues official documents.
 export const AI_DOES: readonly string[] = [
   'Il répond à tes questions sur ton entreprise, à l’écrit ou à la voix.',
-  'Il parle la langue officielle de ton pays et des langues de ton pays.',
+  'Il utilise la langue officielle de ton pays. Certaines langues locales sont proposées en version pilote.',
   'Il t’explique les étapes et les papiers demandés dans ton pays.',
   'Il lit ta pièce d’identité et te propose les informations. Tu les vérifies avant de les garder.',
   'Il relit un contrat et te montre les points à surveiller.',

@@ -301,6 +301,7 @@ export default function OneApp() {
   // IA du pays : pays de l'entreprise ouverte, sinon pays consulté par le visiteur (jamais la Côte d'Ivoire par défaut).
   const aiCountry = business?.country ?? visitCountry ?? 'CI';
   const formalization = [...records].filter(r => r.kind === 'formalizations' && !isRegistrationClaim(r)).sort((x, y) => (y.updatedAt ?? '').localeCompare(x.updatedAt ?? ''))[0];
+  const needsRegistrationClaim = !formed && business?.initialIntent === 'ALREADY_REGISTERED';
   const openTool = (k: ResourceKind | 'ledger') => { if (k === 'ledger') { setLedgerOpen(true); } else { setKind(k); setLedgerOpen(false); } setAdvanced(true); setTimeout(() => document.getElementById('c5-advanced')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60); };
   const locked = (s: Space) => (s === 'manage' || s === 'secure' || s === 'grow') && (!formed || (plan !== undefined && !moduleAllowed(plan, s)));
   const alerts = tasks.length > 0 || notesFailed || notes.some(n => !n.readAt);
@@ -346,7 +347,12 @@ export default function OneApp() {
     : space === 'partner' && !addingBusiness && !session.isPartner && !session.partnerStatus ? <><C5Head eyebrow={L('Réseau de partenaires')} title={L('Devenir partenaire')} sub={L('Ton espace partenaire s’ouvre quand Legalis Africa a vérifié ton agrément.')} /><div className="c5-actions"><a className="c5-btn" href="/partenaires">{L('Devenir partenaire')} →</a></div></>
     : space === 'partner' && !addingBusiness ? <><C5Head eyebrow={L('Devenir partenaire')} title={L("Espace partenaire")} sub={L(session.isPartner ? "Crée et accompagne les entreprises de tes clients avec Sankofa One." : 'Ton espace s’ouvre entièrement dès que Legalis Africa a vérifié ton agrément.')} /><PartnerView onCreateClient={() => setAddingBusiness(true)} onOpenClient={id => { setActiveId(id); go('home'); }} /></>
     : space === 'admin' && session.isAdmin ? <Suspense fallback={<div className="c5-panel" role="status">{L('Chargement du back-office…')}</div>}><AdminView /></Suspense>
-    : !business || addingBusiness ? <FirstBusiness onCreated={async id => { setAddingBusiness(false); await loadSession(); setActiveId(id); go('create'); }} />
+    : !business || addingBusiness ? <FirstBusiness onCreated={async added => {
+      setAddingBusiness(false);
+      await loadSession();
+      setActiveId(added.id);
+      go(added.initialIntent === 'ALREADY_REGISTERED' ? 'home' : 'create');
+    }} />
     : !current ? <div className="c5-panel" role="status">{error ? L("Les données ne sont pas disponibles.") : L("Chargement de ton entreprise…")}</div> : <>
       {space === 'home' && (() => {
         const first = (session.user.name || '').trim().split(/\s+/)[0] || '';
@@ -362,7 +368,7 @@ export default function OneApp() {
             <CoachPanel business={business} records={records} documents={current.documents} journal={current.journal ?? []} onOpen={(s, tool) => { go(s); if (tool) setTimeout(() => openTool(tool), 0); }} />
             <AdaptiveSpaces userId={session.user.id} business={business} formalization={formalization} onResume={() => go('create')} onSettings={() => go('settings')}>{order => <SpaceTiles order={order} onCreate={() => go('create')} onManage={() => go('manage')} onSecure={() => go('secure')} onGrow={() => go('grow')} badges={{ manage: lockBadge('manage'), secure: lockBadge('secure'), grow: lockBadge('grow') }} />}</AdaptiveSpaces>
             <div className="c5-actions"><button type="button" className="c5-btn secondary" onClick={() => go('djeli')}><Sparkles size={17} aria-hidden /> {L('Parler à')} {djeliName}</button></div>
-          </> : business.initialIntent === 'ALREADY_REGISTERED' && !formalization ? <>
+          </> : needsRegistrationClaim ? <>
             <LifeStageNotice stage={business.lifeStage} onDocuments={() => go('documents')} />
             <RegistrationClaim business={business} records={records} documents={current.documents} onRefresh={() => void refresh()} onDocuments={() => go('documents')} />
             <div className="c5-guidance-row"><AutopilotPanel businessId={business.id} records={records} documents={current.documents} onOpen={openTask} onSettings={() => go('settings')} /><TrustPassport records={records} documents={current.documents} shareFor={business.role === 'OWNER' ? business.id : undefined} /></div>
@@ -403,7 +409,16 @@ export default function OneApp() {
         {/* Gérer, Sécuriser et Développer : les outils ne s'affichent qu'aux abonnés (l'équipe passe outre via le plan PME de session). */}
         {formed && plan !== undefined && moduleAllowed(plan, space) && <><div className="c5-cards">{intents[space].cards.map(c => <C5Card key={c.title} icon={c.icon} title={c.title} text={c.text} onOpen={c.open} />)}</div>
         <section className="c5-panel"><h2 className="c5-panel-title">{intents[space].panel[0]}</h2>{space === 'manage' && business.country === 'CI' && <TaxPortalLinks />}{space === 'grow' && <a className="c5-btn secondary small" href="https://www.legalisafrica1.com" target="_blank" rel="noopener noreferrer">{L("Assistance juridique, fiscale et comptable · Legalis Africa")} ↗</a>}</section></>}
-        {!formed && <section className="c5-panel c5-lock" aria-label={L("Entreprise à créer")}><LockKeyhole size={24} /><h2 className="c5-panel-title">{L(titles[space])}</h2><p className="c5-note">{L("Termine d’abord la création de ton entreprise : ce module s’ouvre dès l’immatriculation réalisée, puis avec un abonnement.")}</p><button className="c5-btn" onClick={() => go('create')}>{L("Continuer ma création")} →</button></section>}
+        {!formed && <section className="c5-panel c5-lock" aria-label={needsRegistrationClaim ? L('Fais vérifier ton entreprise') : L('Entreprise à créer')}>
+          <LockKeyhole size={24} />
+          <h2 className="c5-panel-title">{L(titles[space])}</h2>
+          <p className="c5-note">{needsRegistrationClaim
+            ? L('Ton entreprise est déjà enregistrée : envoie ton certificat. L’équipe le vérifie avant de confirmer ton entreprise ; aucune nouvelle création n’est faite.')
+            : L('Termine d’abord la création de ton entreprise : ce module s’ouvre dès l’immatriculation réalisée, puis avec un abonnement.')}</p>
+          <button className="c5-btn" onClick={() => go(needsRegistrationClaim ? 'home' : 'create')}>
+            {needsRegistrationClaim ? L('Fais vérifier ton entreprise') : L('Continuer ma création')} →
+          </button>
+        </section>}
         {formed && plan !== undefined && !moduleAllowed(plan, space) && <section className="c5-panel c5-lock" aria-label={L("Abonnement requis")}><LockKeyhole size={24} /><h2 className="c5-panel-title">{L(titles[space])}</h2><p className="c5-note">{paused ? L("Ton abonnement est en pause. Reprends-le dans « Mon abonnement » pour utiliser ce module.") : space === 'manage' ? L("Abonne-toi pour utiliser Gérer : TPE 5 000 FCFA / mois (Gérer) ou PME 15 000 FCFA / mois (Gérer, Sécuriser, Développer).") : plan === 'TPE' ? L("Ton abonnement TPE inclut uniquement Gérer. Passe à l’abonnement PME (15 000 FCFA / mois) pour ce module.") : L("Ce module est inclus dans l’abonnement PME à 15 000 FCFA / mois.")}</p><button className="c5-btn" onClick={() => go('settings')}>{L(paused ? "Reprendre mon abonnement" : "Voir les abonnements")} →</button></section>}
         {formed && plan === undefined && planFailed && <p className="one-r-error" role="alert">{L('Ton abonnement n’a pas pu être vérifié. Tes droits ne sont pas perdus.')} <button type="button" className="c5-btn secondary small" onClick={() => setPlanTry(n => n + 1)}>{L('Réessayer')}</button></p>}
         {/* États financiers : à l'acte, sans abonnement, pour une entreprise immatriculée. */}
