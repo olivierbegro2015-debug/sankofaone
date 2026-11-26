@@ -8,7 +8,7 @@ import { DIGITAL_LABEL, SANKOFA_ROLE, digitalDesk } from './digitalDesk';
 import './v5/digitalTerms';
 import { useEffect, useRef, useState, type ComponentType, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from '@tanstack/react-router';
-import { ArrowRight, Check, FlaskConical, MessageCircle, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Building2, Check, FlaskConical, LogIn, MessageCircle, Rocket, ShieldCheck, Store, UserPlus } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import './one.css';
 import './africa.css';
@@ -360,15 +360,15 @@ export function Welcome({ country }: { country?: string } = {}) {
       />
       {/* Les trois choix, sous la photo (demande d'Olivier, 20 nov.) ; chacun garde son intention, le pays et la langue. */}
       <nav className="home-actions" aria-label={L('Que veux-tu faire ?')}>
-        <CtaLink href={`${simHref}&intention=creer`}>{L('Je crée mon entreprise')}</CtaLink>
-        <CtaLink secondary href={`${simHref}&intention=enregistree`}>{L('J’ai déjà une entreprise')}</CtaLink>
-        <CtaLink secondary href={`${simHref}&intention=exerce`}>{L('Je travaille déjà et je veux des papiers officiels')}</CtaLink>
+        <CtaLink href={`${simHref}&intention=creer`}><span className="home-action-icon"><Rocket size={21} aria-hidden /></span><span className="home-action-label">{L('Je crée mon entreprise')}</span></CtaLink>
+        <CtaLink secondary href={`${simHref}&intention=enregistree`}><span className="home-action-icon"><Building2 size={21} aria-hidden /></span><span className="home-action-label">{L('J’ai déjà une entreprise')}</span></CtaLink>
+        <CtaLink secondary href={`${simHref}&intention=exerce`}><span className="home-action-icon"><Store size={21} aria-hidden /></span><span className="home-action-label">{L('Je travaille déjà et je veux des papiers officiels')}</span></CtaLink>
       </nav>
       <div className="home-account" role="group" aria-label={L('Mon compte')} aria-busy={hasSession === null}>
-        {hasSession === true ? <a className="c5-btn" href="/?espace=1">{L('Accéder à mes espaces')} <ArrowRight size={18} aria-hidden /></a>
+        {hasSession === true ? <a className="c5-btn" href="/?espace=1"><LayoutGrid size={18} aria-hidden /><span>{L('Accéder à mes espaces')}</span><ArrowRight size={18} aria-hidden /></a>
           : hasSession === false ? <>
-            <a className="c5-btn" href={loginHref(shellCountry, 'signup')}>{L('Je m’inscris')}</a>
-            <a className="c5-btn secondary" href={loginHref(shellCountry, 'signin')}>{L('Je me connecte')}</a>
+            <a className="c5-btn" href={loginHref(shellCountry, 'signup')}><UserPlus size={18} aria-hidden /><span>{L('Je m’inscris')}</span></a>
+            <a className="c5-btn secondary" href={loginHref(shellCountry, 'signin')}><LogIn size={18} aria-hidden /><span>{L('Je me connecte')}</span></a>
           </> : null}
       </div>
 
