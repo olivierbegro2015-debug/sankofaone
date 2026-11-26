@@ -62,12 +62,12 @@ const PLAN_FEATURES: Record<string, [string[], string[]]> = {
   es: [['Facturas y presupuestos conformes, numerados automáticamente', 'Libro de caja y seguimiento de ingresos / gastos', 'Calendario fiscal automático con recordatorios', 'Caja fuerte de documentos y firma electrónica', 'Djeli, el asistente de IA, en su idioma'], ['Todo lo incluido en la oferta TPE', 'Contratos automatizados, OHADA y derecho marfileño', 'Seguimiento de autorizaciones, licencias y plazos jurídicos', 'Expedientes de financiación y oportunidades de negocio', 'Revisión por el equipo Legalis Africa de los contratos enviados']],
   ar: [['فواتير وعروض أسعار مطابقة ومرقمة تلقائيًا', 'دفتر الصندوق ومتابعة الإيرادات والمصروفات', 'تقويم ضريبي تلقائي مع تذكير بالمواعيد', 'خزنة المستندات والتوقيع الإلكتروني', 'جيلي، المساعد الذكي، بلغتك'], ['كل ما يشمله عرض TPE', 'عقود آلية وفق أوهادا والقانون الإيفواري', 'متابعة التراخيص والرخص والمواعيد القانونية', 'ملفات التمويل وفرص الأعمال', 'مراجعة فريق Legalis Africa للعقود المقدمة']],
 };
-const PATHS: Record<string, readonly [string, string, string, string]> = {
-  fr: ['Je ne sais pas encore →', 'Fais le simulateur gratuit', 'J’ai choisi →', 'Je prépare mon dossier'],
-  en: ['Not sure yet →', 'Try the free simulator', 'I’ve decided →', 'I prepare my file'],
-  pt: ['Ainda não sei →', 'Faz o simulador gratuito', 'Já escolhi →', 'Preparo o meu processo'],
-  es: ['Todavía no lo sé →', 'Haz el simulador gratuito', 'Ya elegí →', 'Preparo mi expediente'],
-  ar: ['لم أقرر بعد ←', 'جرّب المحاكي المجاني', 'اخترت ←', 'أُعدّ ملفي'],
+const HOME_UI: Record<string, { q: string; h1: string; h2: string; h3: string; acc: string; sp: string }> = {
+  fr: { q: 'Que veux-tu faire ?', h1: 'Pas encore décidé ? Simulateur gratuit, sans compte', h2: 'Je la gère, je la protège, je la développe', h3: 'Je régularise mon activité', acc: 'Mon compte', sp: 'J’ai choisi : je prépare et je suis mon dossier' },
+  en: { q: 'What do you want to do?', h1: 'Not decided yet? Free simulator, no account', h2: 'I manage, protect and grow it', h3: 'I make my activity official', acc: 'My account', sp: 'I’ve decided: I prepare and follow my file' },
+  pt: { q: 'O que queres fazer?', h1: 'Ainda não decidiste? Simulador gratuito, sem conta', h2: 'Giro-a, protejo-a e desenvolvo-a', h3: 'Regularizo a minha atividade', acc: 'A minha conta', sp: 'Já escolhi: preparo e acompanho o meu processo' },
+  es: { q: '¿Qué quieres hacer?', h1: '¿Aún no lo decides? Simulador gratuito, sin cuenta', h2: 'La gestiono, la protejo y la desarrollo', h3: 'Regularizo mi actividad', acc: 'Mi cuenta', sp: 'Ya elegí: preparo y sigo mi expediente' },
+  ar: { q: 'ماذا تريد أن تفعل؟', h1: 'لم تقرر بعد؟ محاكٍ مجاني دون حساب', h2: 'أديرها وأحميها وأطوّرها', h3: 'أسوّي وضع نشاطي', acc: 'حسابي', sp: 'اخترت: أُعدّ ملفي وأتابعه' },
 };
 const planFeatures = (lang: string, i: 0 | 1): readonly string[] => PLAN_FEATURES[lang]?.[i] ?? PLANS[i].features;
 
@@ -112,6 +112,7 @@ export function Welcome({ country }: { country?: string } = {}) {
   setAppLang(lang); // avant tout texte : langue choisie par le visiteur, sinon langue officielle du pays
   useCountryTranslation(c?.code, lang);
   const cName = c ? localCountryName(c.code, c.name) : '';
+  const U = HOME_UI[lang] ?? HOME_UI['fr']!;
   const navigate = useNavigate();
   const w = WORDS[lang];
   const local = c ? countryLocal(c.code, lang) : undefined;
@@ -376,22 +377,24 @@ export function Welcome({ country }: { country?: string } = {}) {
         tagline={L('Simple · Rapide · Depuis ton téléphone')}
       />
       {/* Les trois choix, sous la photo (demande d'Olivier, 20 nov.) ; chacun garde son intention, le pays et la langue. */}
-      <nav className="home-actions" aria-label={L('Que veux-tu faire ?')}>
-        <CtaLink href={`${simHref}&intention=creer`}><span className="home-action-icon"><Rocket size={21} aria-hidden /></span><span className="home-action-label">{L('Je crée mon entreprise')}</span></CtaLink>
-        <CtaLink secondary href={`${simHref}&intention=enregistree`}><span className="home-action-icon"><Building2 size={21} aria-hidden /></span><span className="home-action-label">{L('J’ai déjà une entreprise')}</span></CtaLink>
-        <CtaLink secondary href={`${simHref}&intention=exerce`}><span className="home-action-icon"><Store size={21} aria-hidden /></span><span className="home-action-label">{L('Je travaille déjà et je veux des papiers officiels')}</span></CtaLink>
-      </nav>
-      {/* Two paths, plainly: undecided → free simulator; decided → prepare the real file. */}
-      <div className="home-paths">
-        <a href={`${simHref}&intention=creer`}><strong>{PATHS[lang]?.[0] ?? PATHS['fr']![0]}</strong> <span>{PATHS[lang]?.[1] ?? PATHS['fr']![1]}</span></a>
-        <a href={hasSession === false ? loginHref(shellCountry, 'signin', { next: '/?espace=1' }) : '/?espace=1'}><strong>{PATHS[lang]?.[2] ?? PATHS['fr']![2]}</strong> <span>{PATHS[lang]?.[3] ?? PATHS['fr']![3]}</span></a>
-      </div>
-      <div className="home-account" role="group" aria-label={L('Mon compte')} aria-busy={hasSession === null}>
-        <a className="c5-btn" href={hasSession === false ? loginHref(shellCountry, 'signin', { next: '/?espace=1' }) : '/?espace=1'}><LayoutGrid size={18} aria-hidden /><span>{L('Accéder à mes espaces')}</span><ArrowRight size={18} aria-hidden /></a>
+      {/* Under the photo: 1) what do you want to do (3 choices, each with a hint), 2) my account. Same targets as before. */}
+      <section className="home-choose" aria-labelledby="home-choose-title">
+        <h2 id="home-choose-title" className="home-block-title">{U.q}</h2>
+        <nav className="home-actions" aria-label={U.q}>
+          <CtaLink href={`${simHref}&intention=creer`}><span className="home-action-icon"><Rocket size={21} aria-hidden /></span><span className="home-action-label">{L('Je crée mon entreprise')}<small>{U.h1}</small></span></CtaLink>
+          <CtaLink secondary href={`${simHref}&intention=enregistree`}><span className="home-action-icon"><Building2 size={21} aria-hidden /></span><span className="home-action-label">{L('J’ai déjà une entreprise')}<small>{U.h2}</small></span></CtaLink>
+          <CtaLink secondary href={`${simHref}&intention=exerce`}><span className="home-action-icon"><Store size={21} aria-hidden /></span><span className="home-action-label">{L('Je travaille déjà et je veux des papiers officiels')}<small>{U.h3}</small></span></CtaLink>
+        </nav>
+      </section>
+      <section className="home-account" aria-labelledby="home-account-title" aria-busy={hasSession === null}>
+        <h2 id="home-account-title" className="home-block-title">{U.acc}</h2>
+        <a className="c5-btn home-spaces" href={hasSession === false ? loginHref(shellCountry, 'signin', { next: '/?espace=1' }) : '/?espace=1'}><LayoutGrid size={20} aria-hidden /><span>{L('Accéder à mes espaces')}<small>{U.sp}</small></span><ArrowRight size={18} aria-hidden /></a>
         {/* Always shown, signed in or not (owner rule), and from the first paint so nothing pops in. */}
-        <a className="c5-btn" href={loginHref(shellCountry, 'signup')}><UserPlus size={18} aria-hidden /><span>{L('Je m’inscris')}</span></a>
-        <a className="c5-btn secondary" href={loginHref(shellCountry, 'signin')}><LogIn size={18} aria-hidden /><span>{L('Je me connecte')}</span></a>
-      </div>
+        <div className="home-account-row">
+          <a className="c5-btn secondary" href={loginHref(shellCountry, 'signup')}><UserPlus size={18} aria-hidden /><span>{L('Je m’inscris')}</span></a>
+          <a className="c5-btn secondary" href={loginHref(shellCountry, 'signin')}><LogIn size={18} aria-hidden /><span>{L('Je me connecte')}</span></a>
+        </div>
+      </section>
 
       {/* 3. Les 4 étapes, selon le niveau de service du pays ; suivi et documents reçus repliés */}
       <JourneyPath country={selectedCountry} home guideOnly={guideOnly}>
