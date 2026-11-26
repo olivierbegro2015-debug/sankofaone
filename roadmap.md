@@ -1,7 +1,8 @@
 ## 26 novembre — Accueil stable et recherches de création en Côte d’Ivoire
-- [ ] Reproduire les tremblements dans Chrome sur le site publié et corriger les causes mesurées.
-- [ ] Améliorer les informations Google de la page Côte d’Ivoire et vérifier les adresses de référence sans changer l’accueil pays.
-- [ ] Vérifier mobile, accès connecté et résultats avant de conclure ; aucune progression de classement garantie.
+- [x] Déplacement mesuré sur le site publié à 375 px à l’apparition des boutons de connexion ; grille du compte stabilisée et accès aux espaces conservé.
+- [x] Titres et descriptions Google de la racine et de la page Côte d’Ivoire ciblés sur la création d’entreprise ; photo, textes de la bannière et adresses de référence inchangés.
+- [x] Aperçu Chrome 375/635/1280 px et session réelle : aucun déplacement mesuré, accès aux espaces confirmé ; 13 tests ciblés réussis, compilation OK. Google Search Console : accueil indexé, 12 clics / 80 impressions du 27 octobre au 23 novembre ; aucune progression garantie.
+- Mise en ligne de ces corrections à la prochaine publication autorisée.
 
 ## 26 novembre — Stabilité de l’accueil et quatre espaces
 - [x] Supprimer les déplacements au chargement (police, connexion et zone du compte), soigner les quatre boutons sans changer leurs destinations.
