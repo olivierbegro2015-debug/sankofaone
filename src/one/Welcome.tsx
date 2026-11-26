@@ -358,6 +358,9 @@ export function Welcome({ country }: { country?: string } = {}) {
         title={<>{L('Crée et gère ton entreprise')}<br /><em>{L('rapidement et facilement')}</em></>}
         tagline={L('Simple · Rapide · Depuis ton téléphone')}
       />
+      {hasSession === true && <div className="home-account" role="group" aria-label={L('Mon compte')}>
+        <a className="c5-btn" href="/?espace=1">{L('Accéder à mes espaces')} →</a>
+      </div>}
       {/* Les trois choix, sous la photo (demande d'Olivier, 20 nov.) ; chacun garde son intention, le pays et la langue. */}
       <nav className="home-actions" aria-label={L('Que veux-tu faire ?')}>
         <CtaLink href={`${simHref}&intention=creer`}>{L('Je crée mon entreprise')}</CtaLink>
