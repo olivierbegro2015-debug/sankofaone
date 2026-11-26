@@ -13,10 +13,12 @@ vi.mock('@/one/funnelTrack', () => ({
 
 async function simulatorRouter(query: string) {
   const root = createRootRoute();
+  const component = Route.options.component;
+  if (!component) throw new Error('Route du simulateur sans composant');
   const simulator = createRoute({
     getParentRoute: () => root,
     path: '/simulateur',
-    component: Route.options.component,
+    component,
   });
   const router = createRouter({
     routeTree: root.addChildren([simulator]),

@@ -78,14 +78,14 @@ function recordIntent(intent: Intent) {
 
 function SimulatorRoute() {
   const urlCountry = useUrlCountry();
-  const rawIntent = useLocation({ select: ({ search }) => search.intention });
-  const hasUrlIntent = rawIntent !== undefined && rawIntent !== '';
-  const urlIntent = typeof rawIntent === 'string' ? INTENT_PARAM.get(rawIntent) : undefined;
+  const rawIntent = useLocation({ select: ({ searchStr }) => new URLSearchParams(searchStr).get('intention') });
+  const hasUrlIntent = Boolean(rawIntent);
+  const urlIntent = rawIntent ? INTENT_PARAM.get(rawIntent) : undefined;
   const intentKey = urlIntent ?? (hasUrlIntent ? 'unknown' : 'default');
   return <Simulator key={`${urlCountry ?? ''}:${intentKey}`} urlCountry={urlCountry} urlIntent={urlIntent} hasUrlIntent={hasUrlIntent} />;
 }
 
-function Simulator({ urlCountry, urlIntent, hasUrlIntent }: { urlCountry?: string; urlIntent?: Intent; hasUrlIntent: boolean }) {
+function Simulator({ urlCountry, urlIntent, hasUrlIntent }: { urlCountry: string | undefined; urlIntent: Intent | undefined; hasUrlIntent: boolean }) {
   const [answers, setAnswers] = useState<Answers>({});
   const [rent, setRent] = useState(0);
   // Country from the address on the very first render (server included): no French flash before the official language.
