@@ -87,7 +87,16 @@ export function Welcome({ country }: { country?: string } = {}) {
   const visitor = useVisitorPrefs();
   // Compte : les boutons « Je m'inscris » / « Je me connecte » ne s'affichent qu'une fois la session lue (aucun clignotement).
   const [hasSession, setHasSession] = useState<boolean | null>(null);
-  useEffect(() => { void supabase.auth.getSession().then(({ data }) => setHasSession(Boolean(data.session))).catch(() => setHasSession(false)); }, []);
+  useEffect(() => {
+    let active = true;
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (active) setHasSession(Boolean(session));
+    });
+    void supabase.auth.getSession().then(({ data }) => {
+      if (active) setHasSession(Boolean(data.session));
+    }).catch(() => { if (active) setHasSession(false); });
+    return () => { active = false; subscription.unsubscribe(); };
+  }, []);
   const [storedCountry, setStoredCountry] = useState<string | undefined>(country ? undefined : visitor.country);
   useEffect(() => { try { const s = sessionStorage.getItem('sankofa.country'); if (s && COUNTRIES.some(x => x.code === s)) setStoredCountry(s); } catch { /* ignore */ } }, []);
   useEffect(() => { const sync = () => setView(window.location.hash === '#acces' || (askedMode && !window.location.hash) ? 'login' : 'home'); sync(); window.addEventListener('hashchange', sync); return () => window.removeEventListener('hashchange', sync); }, []);
@@ -365,8 +374,8 @@ export function Welcome({ country }: { country?: string } = {}) {
         <CtaLink secondary href={`${simHref}&intention=exerce`}><span className="home-action-icon"><Store size={21} aria-hidden /></span><span className="home-action-label">{L('Je travaille déjà et je veux des papiers officiels')}</span></CtaLink>
       </nav>
       <div className="home-account" role="group" aria-label={L('Mon compte')} aria-busy={hasSession === null}>
-        {hasSession === true ? <a className="c5-btn" href="/?espace=1"><LayoutGrid size={18} aria-hidden /><span>{L('Accéder à mes espaces')}</span><ArrowRight size={18} aria-hidden /></a>
-          : hasSession === false ? <>
+        <a className="c5-btn" href={hasSession === false ? loginHref(shellCountry, 'signin', { next: '/?espace=1' }) : '/?espace=1'}><LayoutGrid size={18} aria-hidden /><span>{L('Accéder à mes espaces')}</span><ArrowRight size={18} aria-hidden /></a>
+        {hasSession === false ? <>
             <a className="c5-btn" href={loginHref(shellCountry, 'signup')}><UserPlus size={18} aria-hidden /><span>{L('Je m’inscris')}</span></a>
             <a className="c5-btn secondary" href={loginHref(shellCountry, 'signin')}><LogIn size={18} aria-hidden /><span>{L('Je me connecte')}</span></a>
           </> : null}
