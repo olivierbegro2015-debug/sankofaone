@@ -29,11 +29,9 @@ export function syncHomeHint(): void {
   if (typeof document === 'undefined') return;
   const apply = () => { if (hasSession()) setCookie('1', 31536000); else if (document.cookie.includes(`${HOME_HINT_COOKIE}=`)) setCookie('', 0); };
   apply();
-  // A signed-in browser from before the hint existed: if the server redirected it away from "/", go back once.
-  if (document.cookie.includes(`${HOME_REDIRECT_COOKIE}=1`)) {
-    document.cookie = `${HOME_REDIRECT_COOKIE}=; Path=/; Max-Age=0`;
-    if (hasSession() && location.pathname.startsWith('/pays/') && window.top === window) { location.replace('/'); return; }
-  }
+  // The server now sends everyone, signed in or not, from "/" to the country page: never send the browser back to "/"
+  // (that bounced signed-in visitors between "/" and the country page in an endless reload). Only clear the marker.
+  if (document.cookie.includes(`${HOME_REDIRECT_COOKIE}=1`)) document.cookie = `${HOME_REDIRECT_COOKIE}=; Path=/; Max-Age=0`;
   addEventListener('pagehide', apply);
   addEventListener('storage', apply);
 }
