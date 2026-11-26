@@ -1117,7 +1117,7 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] Revue approfondie traductions + automatismes, corriger les problèmes confirmés
 
 ## 26 nov. 11:53
-- [ ] Montée en charge 250 000 utilisateurs connectés (palier 1 planifié, essai 7 déc. ; budget 10 000 FCFA, attend accord le 6 déc. pour agrandir la copie)
+- [ ] Montée en charge 250 000 utilisateurs connectés (palier 1 planifié, essai 7 déc. ; budget 10 000 FCFA, script et déroulé prêts dans loadtest/ ; copie à créer le 4 déc., accord le 6 déc.)
 - [x] WhatsApp : pas de double envoi après panne base + test
 - [x] Veille juridique : tous les destinataires
 - [x] Alertes équipe perdues (curseurs)
