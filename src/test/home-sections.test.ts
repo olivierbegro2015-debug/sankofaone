@@ -7,7 +7,7 @@ import { COUNTRIES } from '@/one/countries';
 describe('accueil réorganisé', () => {
   it('les trois parcours mènent aux intentions réelles du simulateur, dans l’ordre du cahier', () => {
     expect(HOME_JOURNEYS.map(j => [j.title, j.id])).toEqual([
-      ['Formaliser mon activité', 'exerce'], ['Créer mon entreprise', 'creer'], ['Gérer mon entreprise', 'enregistree'],
+      ['Formaliser mon activité', 'exerce'], ['Je crée mon entreprise', 'creer'], ['Gérer mon entreprise', 'enregistree'],
     ]);
   });
   it('chaque pays a un seul niveau de service affiché', () => {

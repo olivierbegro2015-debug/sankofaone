@@ -360,7 +360,7 @@ export function Welcome({ country }: { country?: string } = {}) {
       />
       {/* Les trois choix, sous la photo (demande d'Olivier, 20 nov.) ; chacun garde son intention, le pays et la langue. */}
       <nav className="home-actions" aria-label={L('Que veux-tu faire ?')}>
-        <CtaLink href={`${simHref}&intention=creer`}>{L('Créer mon entreprise')}</CtaLink>
+        <CtaLink href={`${simHref}&intention=creer`}>{L('Je crée mon entreprise')}</CtaLink>
         <CtaLink secondary href={`${simHref}&intention=enregistree`}>{L('J’ai déjà une entreprise')}</CtaLink>
         <CtaLink secondary href={`${simHref}&intention=exerce`}>{L('Je travaille déjà et je veux des papiers officiels')}</CtaLink>
       </nav>

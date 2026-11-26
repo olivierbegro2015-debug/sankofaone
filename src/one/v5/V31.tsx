@@ -122,7 +122,7 @@ export function Tile({ icon: I, title, sub, tone, onOpen, badge }: { icon: Icon;
 
 export function SpaceTiles({ onCreate, onManage, onSecure, onGrow, badges, order }: { onCreate: () => void; onManage: () => void; onSecure: () => void; onGrow: () => void; badges?: Partial<Record<'manage' | 'secure' | 'grow', ReactNode>>; /** SANKOFA ADAPT order; all four tiles always render. */ order?: readonly ('create' | 'manage' | 'secure' | 'grow')[] }) {
   const tiles = {
-    create: <Tile key="create" icon={Rocket} tone="orange" title={L('Créer mon entreprise')} sub={L('Tes papiers officiels en 4 étapes')} onOpen={onCreate} />,
+    create: <Tile key="create" icon={Rocket} tone="orange" title={L('Je crée mon entreprise')} sub={L('Tes papiers officiels en 4 étapes')} onOpen={onCreate} />,
     manage: <Tile key="manage" icon={LineChart} tone="blue" title={L('Gérer mon entreprise')} sub={L('Factures, comptes, impôts')} onOpen={onManage} badge={badges?.manage} />,
     secure: <Tile key="secure" icon={ShieldCheck} tone="violet" title={L('Sécuriser')} sub={L('Contrats et papiers')} onOpen={onSecure} badge={badges?.secure} />,
     grow: <Tile key="grow" icon={TrendingUp} tone="green" title={L('Développer')} sub={L('Trouver de l’argent, grandir')} onOpen={onGrow} badge={badges?.grow} />,

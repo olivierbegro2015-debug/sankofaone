@@ -30,7 +30,7 @@ export function menuText(): string {
   return [
     'Bonjour, ici l’assistant automatique Sankofa One (Legalis Africa).',
     'Réponds avec un chiffre :',
-    '1 · Créer mon entreprise',
+    '1 · Je crée mon entreprise',
     '2 · Suivre mon dossier',
     '3 · Parler à un conseiller',
     'Écris STOP pour ne plus recevoir de messages.',

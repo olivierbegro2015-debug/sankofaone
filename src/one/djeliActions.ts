@@ -1,6 +1,6 @@
 /** Actions Djeli : liste fermée ; chaque action ne s'exécute qu'après un clic de confirmation du client. */
 export const DJELI_ACTIONS = {
-  create: { label: 'Ouvrir « Créer mon entreprise » (formalisation)', href: '/#create' },
+  create: { label: 'Ouvrir « Je crée mon entreprise » (formalisation)', href: '/#create' },
   manage: { label: 'Ouvrir « Gérer » (factures, caisse, échéances)', href: '/#manage' },
   secure: { label: 'Ouvrir « Sécuriser » (contrats, autorisations)', href: '/#secure' },
   grow: { label: 'Ouvrir « Développer » (financement, opportunités)', href: '/#grow' },

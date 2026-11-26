@@ -3,7 +3,7 @@ import { INITIAL_STATE, botTurn, menuText } from './whatsappBot';
 
 describe('WhatsApp formalisation path (V5.1 § 9)', () => {
   it('offers the three intentions in the menu', () => {
-    expect(menuText()).toContain('1 · Créer mon entreprise');
+    expect(menuText()).toContain('1 · Je crée mon entreprise');
     expect(menuText()).toContain('2 · Suivre mon dossier');
     expect(menuText()).toContain('3 · Parler à un conseiller');
   });

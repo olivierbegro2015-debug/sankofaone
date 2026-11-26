@@ -24,6 +24,7 @@ addTranslations({
   'Dossier prêt en 12 heures environ, selon la délivrance des pièces manquantes': ['File ready in about 12 hours, depending on when the missing pieces are issued', 'Processo pronto em cerca de 12 horas, conforme a emissão dos documentos em falta', 'Expediente listo en unas 12 horas, según la expedición de los documentos que faltan', 'الملف جاهز خلال 12 ساعة تقريبًا، حسب إصدار الوثائق الناقصة'],
   '24 à 72 heures': ['24 to 72 hours', '24 a 72 horas', '24 a 72 horas', 'من 24 إلى 72 ساعة'],
   'Formaliser mon activité': ['Formalize my business', 'Formalizar a minha atividade', 'Formalizar mi actividad', 'تسجيل نشاطي رسميًا'],
+  'Je crée mon entreprise': ['I start my business', 'Crio a minha empresa', 'Creo mi empresa', 'أنشئ شركتي'],
   'Créer mon entreprise': ['Create my company', 'Criar a minha empresa', 'Crear mi empresa', 'إنشاء شركتي'],
   'Gérer mon entreprise': ['Manage my company', 'Gerir a minha empresa', 'Gestionar mi empresa', 'إدارة شركتي'],
   'Boutique, atelier, service : tu travailles déjà, sans papiers officiels.': ['Shop, workshop, service: you already work, without official papers.', 'Loja, oficina, serviço: já trabalhas, sem papéis oficiais.', 'Tienda, taller, servicio: ya trabajas, sin papeles oficiales.', 'متجر، ورشة، خدمة: أنت تعمل بالفعل دون أوراق رسمية.'],
