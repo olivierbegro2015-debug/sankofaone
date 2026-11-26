@@ -1130,3 +1130,5 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Veille juridique : tous les destinataires
 - [x] Alertes équipe perdues (curseurs)
 - [x] 22 textes publics : traduction relue + vérif écran
+
+- [ ] CDC V2 lot 2 : tests d’accès croisés (client A/B, pays admin, partenaire, guichet)
