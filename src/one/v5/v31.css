@@ -187,7 +187,7 @@
   .v31-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .v31-tile { min-height: 130px; padding: 16px 10px; }
   .v31-modules { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .v31-platforms { grid-template-columns: 1fr; }
+  .v31-platforms { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .v31-audience ul { grid-template-columns: 1fr; }
   /* bottom bar: central « + » */
   .c5-bottom button.c5-bottom-plus { align-self: start; }

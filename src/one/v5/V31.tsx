@@ -2,7 +2,7 @@
 // Presentation only: every action still goes through the existing V5 flows and server checks.
 import '@/one/v5/plainTerms';
 import type { ReactNode } from 'react';
-import { ArrowRight, Award, Trophy, BadgeCheck, Building2, Check, Globe2, IdCard, LineChart, Monitor, Rocket, Route, ShieldCheck, Smartphone, Store, Target, TrendingUp, Users, MessageCircle } from 'lucide-react';
+import { ArrowRight, Award, Trophy, BadgeCheck, Building2, Check, Globe2, IdCard, LineChart, Monitor, Rocket, Route, ShieldCheck, Smartphone, Store, Mail, Mic, WifiOff, Phone, Target, TrendingUp, Users, MessageCircle } from 'lucide-react';
 import heroImage from '@/assets/v5-hero-entrepreneure.webp';
 import heroImageLite from '@/assets/v5-hero-entrepreneure-lite.webp';
 import heroImageAvif from '@/assets/v5-hero-entrepreneure.avif';
@@ -131,13 +131,24 @@ export function SpaceTiles({ onCreate, onManage, onSecure, onGrow, badges, order
   return <div className="v31-tiles">{keys.map(k => tiles[k])}</div>;
 }
 
+/** Every channel that really exists today (no store app or SMS claimed). */
+const PLATFORM_CHANNELS: [Icon, string, string][] = [
+  [Monitor, 'Ordinateur', 'Complet et professionnel'],
+  [Smartphone, 'Mobile', 'Sur le navigateur, à installer sur ton écran d’accueil'],
+  [MessageCircle, 'WhatsApp', 'Conversationnel, avec un conseiller'],
+  [Mail, 'E-mail', 'Codes de connexion, alertes et suivi de ton dossier'],
+  [Mic, 'Djeli à l’oral', 'L’assistant IA dans les langues de ton pays'],
+  [WifiOff, 'Hors connexion', 'Tes brouillons gardés et chiffrés, envoyés quand le réseau revient'],
+  [Store, 'Guichet', 'Un agent fait la démarche avec toi, au guichet de ton pays'],
+  [Phone, 'Téléphone', 'Un conseiller LEGALIS AFRICA au +225 07 77 34 61 36'],
+  [Users, 'Partenaires', 'Notaires, cabinets, banques et chambres de commerce agréés'],
+];
+
 export function PlatformsPanel() {
   return <section className="v31-block" aria-labelledby="v31-platforms">
     <h2 id="v31-platforms" className="v31-block-title"><span className="v31-block-icon"><Globe2 size={18} /></span>{L('Disponible partout')}</h2>
     <div className="v31-platforms">
-      <div><Monitor size={30} /><strong>{L('Ordinateur')}</strong><small>{L('Complet et professionnel')}</small></div>
-      <div><Smartphone size={30} /><strong>{L('Mobile')}</strong><small>{L('Android et iOS, fluide et simple')}</small></div>
-      <div><MessageCircle size={30} /><strong>WhatsApp</strong><small>{L('Conversationnel, avec un conseiller')}</small></div>
+      {PLATFORM_CHANNELS.map(([I, title, sub]) => <div key={title}><I size={30} /><strong>{L(title)}</strong><small>{L(sub)}</small></div>)}
     </div>
   </section>;
 }

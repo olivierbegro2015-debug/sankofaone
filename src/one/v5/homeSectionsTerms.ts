@@ -2,6 +2,17 @@
 import { addTranslations } from '../appI18n';
 
 addTranslations({
+  'Sur le navigateur, à installer sur ton écran d’accueil': ['In the browser, installable on your home screen', 'No navegador, instalável no teu ecrã inicial', 'En el navegador, instalable en tu pantalla de inicio', 'في المتصفح، ويمكن تثبيته على شاشتك الرئيسية'],
+  'Codes de connexion, alertes et suivi de ton dossier': ['Sign-in codes, alerts and file tracking', 'Códigos de acesso, alertas e acompanhamento do teu processo', 'Códigos de acceso, alertas y seguimiento de tu expediente', 'رموز الدخول والتنبيهات ومتابعة ملفك'],
+  'Djeli à l’oral': ['Djeli by voice', 'Djeli por voz', 'Djeli por voz', 'جيلي بالصوت'],
+  'L’assistant IA dans les langues de ton pays': ['The AI assistant in your country’s languages', 'O assistente de IA nas línguas do teu país', 'El asistente de IA en los idiomas de tu país', 'المساعد الذكي بلغات بلدك'],
+  'Hors connexion': ['Offline', 'Sem ligação', 'Sin conexión', 'دون اتصال'],
+  'Tes brouillons gardés et chiffrés, envoyés quand le réseau revient': ['Your drafts kept encrypted, sent when the network is back', 'Os teus rascunhos guardados e cifrados, enviados quando a rede voltar', 'Tus borradores guardados y cifrados, enviados cuando vuelva la red', 'مسوداتك محفوظة ومشفرة، وتُرسل عند عودة الشبكة'],
+  'Guichet': ['Service desk', 'Balcão', 'Ventanilla', 'الشباك'],
+  'Un agent fait la démarche avec toi, au guichet de ton pays': ['An agent handles the process with you at your country’s desk', 'Um agente faz o procedimento contigo, no balcão do teu país', 'Un agente hace el trámite contigo en la ventanilla de tu país', 'يقوم موظف بالإجراء معك في شباك بلدك'],
+  'Un conseiller LEGALIS AFRICA au +225 07 77 34 61 36': ['A LEGALIS AFRICA adviser at +225 07 77 34 61 36', 'Um conselheiro LEGALIS AFRICA pelo +225 07 77 34 61 36', 'Un asesor de LEGALIS AFRICA al +225 07 77 34 61 36', 'مستشار LEGALIS AFRICA على الرقم ‎+225 07 77 34 61 36'],
+  'Partenaires': ['Partners', 'Parceiros', 'Socios', 'الشركاء'],
+  'Notaires, cabinets, banques et chambres de commerce agréés': ['Approved notaries, firms, banks and chambers of commerce', 'Notários, escritórios, bancos e câmaras de comércio aprovados', 'Notarios, despachos, bancos y cámaras de comercio aprobados', 'موثقون ومكاتب وبنوك وغرف تجارة معتمدة'],
   'Démarche officielle à part': ['Separate official step', 'Etapa oficial à parte', 'Trámite oficial aparte', 'إجراء رسمي منفصل'],
   'Ton abonnement est en pause. Reprends-le dans « Mon abonnement » pour utiliser ce module.': ['Your subscription is paused. Resume it in “My subscription” to use this module.', 'A tua assinatura está em pausa. Retoma-a em « A minha assinatura » para usar este módulo.', 'Tu suscripción está en pausa. Reactívala en « Mi suscripción » para usar este módulo.', 'اشتراكك متوقف مؤقتًا. استأنفه من « اشتراكي » لاستخدام هذه الوحدة.'],
   'Reprendre mon abonnement': ['Resume my subscription', 'Retomar a minha assinatura', 'Reactivar mi suscripción', 'استئناف اشتراكي'],
