@@ -43,6 +43,7 @@ export function SiteFooter() {
   return <footer className="sf">
     <div className="sf-grid">
       <section><h3>{L('Contact')}</h3>
+        <p className="sf-note">{L('Équipe Sankofa One, joignable depuis tous les pays')}</p>
         <a href={COMPANY.phoneHref}><Phone size={16} /><span>{L('Téléphone')}<br /><b>{COMPANY.phone}</b></span></a>
         <a href={COMPANY.whatsapp} target="_blank" rel="noopener noreferrer"><MessageCircle size={16} /><span>{L('WhatsApp Business')}<br /><b>{COMPANY.whatsappNumber}</b></span></a>
         <a href={`mailto:${COMPANY.email}`}><Mail size={16} />{COMPANY.email}</a>

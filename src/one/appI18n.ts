@@ -175,6 +175,7 @@ const T: Record<string, Row> = {
   "Justificatif du coffre requis pour clôturer": r("Vault supporting document required to close", "Comprovativo do cofre necessário para encerrar", "Comprobante de la caja fuerte requerido para cerrar", "مستند إثبات من الخزينة مطلوب للإغلاق"),
   "Choisir une pièce…": r("Choose a document…", "Escolher um documento…", "Elegir un documento…", "اختيار مستند…"),
   "État conservé dans le journal d’activité": r("State saved in activity log", "Estado mantido no registo de atividade", "Estado guardado en el registro de actividad", "تم حفظ الحالة في سجل النشاط"),
+  "Équipe Sankofa One, joignable depuis tous les pays": r("Sankofa One team, reachable from every country", "Equipa Sankofa One, contactável a partir de todos os países", "Equipo Sankofa One, disponible desde todos los países", "فريق Sankofa One، يمكن التواصل معه من جميع البلدان"),
   "Retirer l’intention de partage": r("Withdraw sharing intention", "Retirar intenção de partilha", "Retirar la intención de compartir", "إلغاء نية المشاركة"),
   "Connexion requise": r("Login required", "Início de sessão obrigatório", "Inicio de sesión requerido", "تسجيل الدخول مطلوب"),
   "Fermer": r("Close", "Fechar", "Cerrar", "إغلاق"),
