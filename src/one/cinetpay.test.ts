@@ -31,6 +31,16 @@ describe('CinetPay à côté de JoonaPay (choix d’Olivier, 18 nov. 2026)', () 
     expect(cinetpayConfig({ CINETPAY_API_KEY: 'k', CINETPAY_SITE_ID: '123', CINETPAY_SECRET_KEY: 's' })?.siteId).toBe('123');
   });
   it('description sans caractères refusés', () => { expect(cinetpayDescription('Sankofa One — passage TPE → PME (prorata)')).toBe('Sankofa One passage TPE PME prorata'); });
+  it('utilise le secret au nom historique confirmé comme clé CinetPay par Olivier', () => {
+    expect(cinetpayConfig({ STRIPE_TEST_API_KEY: 'fixture-cinetpay', CINETPAY_SITE_ID: '123', CINETPAY_SECRET_KEY: 'fixture-signing' })?.apikey).toBe('fixture-cinetpay');
+  });
+  it('préfère la clé au nom CinetPay quand les deux noms sont configurés', () => {
+    expect(cinetpayConfig({ CINETPAY_API_KEY: 'fixture-primary', STRIPE_TEST_API_KEY: 'fixture-legacy', CINETPAY_SITE_ID: '123', CINETPAY_SECRET_KEY: 'fixture-signing' })?.apikey).toBe('fixture-primary');
+  });
+  it('la clé au nom historique seule ne suffit pas à démarrer un paiement', () => {
+    expect(cinetpayConfig({ STRIPE_TEST_API_KEY: 'fixture-cinetpay' })).toBeNull();
+    expect(cinetpayConfig({ STRIPE_TEST_API_KEY: 'fixture-cinetpay', CINETPAY_SITE_ID: '123' })).toBeNull();
+  });
   it('vérifie le jeton x-token', async () => {
     const form = { cpm_site_id: '123', cpm_trans_id: 'SNK1', cpm_amount: '5000', cpm_currency: 'XOF' };
     const key = await crypto.subtle.importKey('raw', new TextEncoder().encode('secret'), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
