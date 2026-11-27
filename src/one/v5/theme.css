@@ -483,7 +483,7 @@
 
 /* Module pages: big plain tiles, one word each (owner asked for simpler, more visible screens). */
 .c5-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin: 4px 0 18px; }
-.c5-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 120px; padding: 18px 12px; border: 1px solid var(--c5-line); border-radius: var(--c5-radius); background: var(--c5-paper); color: var(--c5-ink); box-shadow: var(--c5-shadow); font: inherit; font-size: 16px; font-weight: 800; text-align: center; cursor: pointer; }
+.c5-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 120px; padding: 18px 12px; border: 1px solid var(--c5-line); border-radius: var(--c5-radius); background: var(--c5-paper); color: var(--c5-ink); box-shadow: var(--c5-shadow); font: inherit; font-size: 16px; font-weight: 800; text-align: center; line-height: 1.25; overflow-wrap: anywhere; hyphens: auto; cursor: pointer; }
 .c5-tile:hover, .c5-tile:focus-visible { border-color: var(--c5-accent, currentColor); outline: 3px solid color-mix(in oklab, var(--c5-accent, currentColor) 35%, transparent); outline-offset: 2px; }
 .c5-tile-icon { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: color-mix(in oklab, var(--c5-accent, currentColor) 14%, transparent); color: var(--c5-accent, currentColor); }
 .c5-panel-quiet:empty { display: none; }
