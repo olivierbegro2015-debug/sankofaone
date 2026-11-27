@@ -6,7 +6,10 @@ import { COUNTRY_CHOICE_KEY } from '@/one/countryChoice';
 import { COUNTRIES } from '@/one/countries';
 import { TRACKING_PARAM } from '@/lib/homeRedirect';
 
-const OneApp = lazy(() => import('../one/OneApp'));
+const loadOneApp = () => import('../one/OneApp');
+// Start downloading the client space as soon as this module runs in the browser, not after first render.
+if (typeof window !== 'undefined') void loadOneApp();
+const OneApp = lazy(loadOneApp);
 
 export const Route = createFileRoute('/')({
   // Visitor's country from the edge network (no personal data), so anonymous visitors go straight to their country page.
@@ -38,11 +41,23 @@ export function homeRedirectScript(geo: string | null): string {
 
 function Boot() {
   const { geo } = Route.useLoaderData();
-  return <div className="c5 c5-boot" role="status" aria-label="Sankofa One" style={{ minHeight: '100vh', display: 'grid', placeContent: 'center' }}>
+  // Frame of the client space (top bar + menu + content placeholders) shown while its code downloads.
+  return <div className="c5 c5-boot" role="status" aria-label="Sankofa One" aria-busy="true" style={{ minHeight: '100vh', display: 'grid', gridTemplateRows: '64px 1fr' }}>
     <script dangerouslySetInnerHTML={{ __html: homeRedirectScript(geo) }} />
-    <img src={logo} alt="Sankofa One" width={1146} height={226} style={{ width: 220, height: 'auto' }} />
+    <header style={{ display: 'flex', alignItems: 'center', padding: '0 20px', borderBottom: '1px solid rgba(0,0,0,.08)' }}>
+      <img src={logo} alt="Sankofa One" width={1146} height={226} style={{ width: 150, height: 'auto' }} />
+    </header>
+    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,220px) minmax(0,1fr)', gap: 20, padding: 20 }}>
+      <nav aria-hidden="true" style={{ display: 'grid', gap: 12, alignContent: 'start' }}>
+        {[0, 1, 2, 3, 4].map(i => <span key={i} className="c5-skel" style={{ height: 36, borderRadius: 10, background: 'rgba(0,0,0,.06)' }} />)}
+      </nav>
+      <main aria-hidden="true" style={{ display: 'grid', gap: 16, alignContent: 'start' }}>
+        <span style={{ height: 32, width: '55%', borderRadius: 10, background: 'rgba(0,0,0,.08)' }} />
+        {[0, 1, 2].map(i => <span key={i} style={{ height: 96, borderRadius: 14, background: 'rgba(0,0,0,.05)' }} />)}
+      </main>
+    </div>
   </div>;
-}
+}}
 
 /**
  * V6: a returning signed-in visitor's account and first company are requested while the client-space code is still
