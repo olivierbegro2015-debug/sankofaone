@@ -1195,3 +1195,4 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] À valider par Olivier : TVA 0 % sur honoraires (déjà décidé, l'audit demande une revalidation)
 
 - [ ] Audit sécurité : analyse rapide propre (27 nov.), analyse approfondie en cours
+- [x] Burkina : guichet CEFORE (pas CEPICI) — documents vérifiés, statuts SARL ajoutés

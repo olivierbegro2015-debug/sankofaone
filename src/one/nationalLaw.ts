@@ -70,7 +70,9 @@ export function localizeLegalText(text: string, code: string): string {
     .replace(new RegExp(CI_, 'g'), n.name)
     .replace(/\bivoiriennes\b/g, fp).replace(/\bivoirienne\b/g, f).replace(/\bivoiriens\b/g, mp).replace(/\bivoirien\b/g, m)
     .replace(/\bIvoiriennes\b/g, cap(fp)).replace(/\bIvoirienne\b/g, cap(f)).replace(/\bIvoiriens\b/g, cap(mp)).replace(/\bIvoirien\b/g, cap(m))
-    .replace(/\bCEPICI\b/g, n.authority);
+    .replace(/\bCEPICI\b/g, n.authority)
+    // « de la République de … » rewritten for a country without « République » (Burkina Faso) gives « de le … ».
+    .replace(/\bde le (?=[A-ZÉ])/g, 'du ').replace(/\bà le (?=[A-ZÉ])/g, 'au ');
   if (n.currency !== 'FCFA') t = t.replace(/\bFCFA\b/g, n.currency);
   if (!n.oapi) t = t.replace(/Accord de Bangui\/OAPI et /g, '');
   return t;

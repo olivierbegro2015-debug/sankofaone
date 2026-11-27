@@ -30,6 +30,12 @@ export const SARL_NATIONAL_BASIS: Record<string, SarlNationalBasis> = {
     capital: { text: 'Loi n° 2015-07 du 9 avril 2015 portant réglementation du capital de la société à responsabilité limitée', url: 'https://justice.sec.gouv.sn/wp-content/uploads/textes-reglements/OHADA/Loi-n-2015-07-09-du-avril-2015-reglementation-capital-SARL-JO.pdf' },
     checkedOn: '2026-11-23', // APIX guide: notarial constitutive acts retained; no national exemption found.
   },
+  BF: {
+    privateDeed: { text: 'Décret n° 2014-462/PRES/PM/MJ/MICA du 26 mai 2014 (forme des statuts de SARL) ; guide officiel CEFORE/MEBF : « constitution des statuts sous seing privé permise »', url: 'https://www.me.bf/wp-content/uploads/2026/05/M1-Creation-Personne-Morale-010626.pdf' },
+    privateDsv: null, // CEFORE lists « DSV et/ou DRC » without a text read in full allowing a private DSV: the notarial DSV stays.
+    capital: { text: 'Décret n° 2016-314 du 23 mars 2016 modifiant l’article 3 du décret n° 2014-462 : capital de la SARL librement fixé par les associés', url: 'https://www.ohada.com/uploads/actualite/3021/decret-n-2016-314.pdf' },
+    checkedOn: '2026-11-27',
+  },
   TG: {
     privateDeed: { text: 'Décret n° 2014-119/PR du 19 mai 2014 déterminant la forme des statuts et le capital social pour les sociétés à responsabilité limitée (art. 2)', url: 'https://www.cfetogo.tg/uploads/modeles/5ce99b1b9fea1.pdf' },
     privateDsv: { text: 'art. 6 du Décret n° 2014-119/PR du 19 mai 2014 (déclaration des fondateurs accompagnée d’une déclaration de régularité et de conformité)', url: 'https://www.cfetogo.tg/uploads/modeles/5ce99b1b9fea1.pdf' },
