@@ -158,6 +158,13 @@ export function Welcome({ country }: { country?: string } = {}) {
   useEffect(() => {
     formStartedAt.current = view === 'login' ? Date.now() : null;
   }, [view, mode]);
+  useEffect(() => {
+    if (view !== 'login' || hasSession !== false) return;
+    // A same-country link can preserve the home page's scroll position while
+    // the session check is pending; reveal the requested form when it mounts.
+    const frame = requestAnimationFrame(() => document.getElementById('acces')?.scrollIntoView({ block: 'start' }));
+    return () => cancelAnimationFrame(frame);
+  }, [view, hasSession]);
   // Renvois : bloqués pendant l'envoi puis 30 secondes, pour éviter les clics répétés.
   const confirmResend = useResendGuard();
   const otpResend = useResendGuard();
