@@ -1,7 +1,7 @@
 import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
-import { isReferralCode, normalizeCode, REFERRAL_CLAIM_WINDOW_DAYS, referrerRole, type ReferralHistoryItem, type RewardKind } from './referrals';
+import { isReferralCode, normalizeCode, sharesBusiness, REFERRAL_CLAIM_WINDOW_DAYS, referrerRole, type ReferralHistoryItem, type RewardKind } from './referrals';
 
 // The signed-in user's referral code, role (client, partner, desk), history and pending discount.
 export const myReferral = createServerFn({ method: 'GET' })
@@ -55,6 +55,10 @@ export const claimReferral = createServerFn({ method: 'POST' })
     const { data: referrer, error: refErr } = await supabaseAdmin.from('profiles').select('id').eq('referral_code', code).maybeSingle();
     if (refErr) return RETRY;
     if (!referrer) return { ok: false as const, message: 'Code de parrainage inconnu.' };
+    const { data: mems, error: memErr } = await supabaseAdmin.from('memberships').select('user_id, business_id').in('user_id', [referrer.id, context.userId]);
+    if (memErr) return RETRY;
+    const of = (u: string) => (mems ?? []).filter(m => m.user_id === u).map(m => m.business_id as string);
+    if (sharesBusiness(of(referrer.id), of(context.userId))) return { ok: false as const, message: 'Ce code appartient à une personne de ta propre entreprise : il ne donne pas de parrainage.' };
     const { error } = await supabaseAdmin.from('referrals').insert({ referrer_id: referrer.id, referred_id: context.userId });
     if (error) {
       if (error.code === '23505') return { ok: false as const, message: 'Un parrain est déjà enregistré pour ton compte.' };

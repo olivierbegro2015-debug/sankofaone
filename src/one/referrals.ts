@@ -45,3 +45,6 @@ export function historyLabel(item: ReferralHistoryItem): string {
   if (item.rewardKind === 'NONE') return 'A payé : aucun avantage';
   return 'A payé : 1 mois offert';
 }
+
+/** A referral between two accounts that are members of the same business is self-referral in disguise. */
+export const sharesBusiness = (a: string[], b: string[]) => { const set = new Set(a); return b.some(x => set.has(x)); };

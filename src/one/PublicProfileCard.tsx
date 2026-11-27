@@ -20,7 +20,7 @@ export function PublicProfileCard({ business }: { business: Business }) {
   };
   return <section className="aux-panel aux-padded one-settings-card">
     <h3 style={{ display: 'flex', gap: 8, alignItems: 'center' }}><Globe size={18} /> {L('Profil public et QR code')}</h3>
-    <p>{L('Rends ton entreprise visible dans l’annuaire Sankofa One. Seuls le nom, la forme, la ville, l’activité et les informations ci-dessous sont publiés.')}</p>
+    <p>{L('Rends ton entreprise visible dans l’annuaire Sankofa One. Sont publiés : le nom, la forme, le pays, la ville, l’activité, la date de création, le badge de vérification, tes produits actifs (avec prix) et les informations ci-dessous.')}</p>
     <label style={{ display: 'block', marginTop: 8 }}>{L('Présentation courte')}<textarea maxLength={600} rows={3} style={{ width: '100%' }} value={desc} onChange={e => setDesc(e.target.value)} /></label>
     <label style={{ display: 'block', marginTop: 8 }}>{L('Téléphone public (facultatif)')}<input style={{ width: '100%' }} value={phone} onChange={e => setPhone(e.target.value)} /></label>
     <div style={{ display: 'flex', gap: 10, marginTop: 12, flexWrap: 'wrap', alignItems: 'center' }}>
