@@ -177,3 +177,5 @@
 - Scheduled job routes wrap handlers in budgeted() (src/one/jobResponse.ts): past 4 s they continue via waitUntil and answer 202. Why: the scheduler times out at 5 s.
 - Contract/invoice spot checks (spotCheck on an auto-approved record) are closed by staff through admin/review: confirm keeps APPROVED, return sends it back to DRAFT unless already in signature (rule in spotCheck.ts). Why: the team queue had no way to handle them.
 - Djeli's prompt takes Sankofa prices from PAYABLE (payments.ts); outside FCFA it gives only fixed-peg equivalents and otherwise forbids self-conversion (sankofaCurrencyNote, tested over all countries in djeli-all-countries.test.ts). Why: no invented exchange amounts.
+- One-file guided dialogs keep the « À corriger » return note outside GuidedFields so it shows on every step. Why: a note inside a later step was hidden when the form opened.
+- Grid forms (.c5-form, .pv-box) use minmax(0,1fr) tracks and min-width:0 inputs. Why: intrinsic input widths widened phone pages beyond 390 px.

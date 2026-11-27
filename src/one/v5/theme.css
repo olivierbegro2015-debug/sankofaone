@@ -173,7 +173,9 @@
 .c5-opt:hover { border-color: var(--c5-accent); }
 .c5-list { display: grid; gap: 11px; }
 .c5-list .c5-opt { width: 100%; justify-content: space-between; }
-.c5-form { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; }
+.c5-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+.c5-form > * { min-width: 0; }
+.c5-form input, .c5-form select, .c5-form textarea { min-width: 0; max-width: 100%; }
 .c5-field { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--c5-muted); font-weight: 700; min-width: 0; }
 .c5-input, .c5-field input, .c5-field select, .c5-field textarea { background: var(--c5-paper); border: 1px solid var(--c5-line); border-radius: 9px; padding: 12px 13px; font: inherit; font-size: 14px; color: var(--c5-ink); min-height: 45px; width: 100%; }
 .c5-search { width: 100%; background: var(--c5-paper); border: 1px solid var(--c5-line); border-radius: 12px; padding: 14px 16px; font: inherit; font-size: 14px; color: var(--c5-ink); }
@@ -229,7 +231,8 @@
   .c5-typing .c5-bottom { display: none; } /* phone keyboard open: the bar never covers the field */
   .c5-bottom button { display: grid; justify-items: center; gap: 3px; border: 0; background: none; color: var(--c5-muted); font: inherit; font-size: 11px; font-weight: 600; padding: 6px 2px; cursor: pointer; }
   .c5-bottom button.active { color: var(--c5-accent); }
-  .c5-opts, .c5-form { grid-template-columns: 1fr; }
+  .c5-opts { grid-template-columns: 1fr; }
+  .c5-form { grid-template-columns: minmax(0, 1fr); }
   .c5-steps { gap: 5px; }
   .c5-steps li, .c5-steps button { font-size: 10.5px; padding: 8px 6px; }
   .c5-hero { padding: 22px 20px; }
@@ -437,7 +440,11 @@
 .eent-site { align-self: center; font-size: 13px; font-weight: 700; color: var(--c5-muted, var(--c5-ink)); }
 @media (max-width: 400px) {
   .c5-top { padding: 0 10px; }
-  .c5-brand img { max-width: 38vw; }
+  .c5-top-right { gap: 6px; }
+  .c5-top > :first-child { gap: 6px !important; overflow: hidden; }
+  .c5-brand { flex: 0 1 auto; overflow: hidden; }
+  /* Never wider than the room left by the header controls: the logo must not slide under the country flag. */
+  .c5-brand img { max-width: min(38vw, 100%); }
 }
 
 /* F12 Recovery: advisor line in the express dossier (plain text, no tinted box). */
