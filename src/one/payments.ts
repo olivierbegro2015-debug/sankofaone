@@ -237,3 +237,16 @@ export function subscriptionReminderText(m: (typeof REMINDER_OFFSETS)[number], c
   return { title: 'Tes modules sont en pause',
     body: `La période de grâce de ${company} est finie : les modules s’ouvriront de nouveau dès ton prochain paiement confirmé. Tes données restent gardées, rien n’est effacé.` };
 }
+
+/** Paid subscription time already elapsed before `now` (ms), summed over periods. */
+const elapsedCover = (periods: readonly PlanPeriod[], now: number) => periods.reduce((s, p) => s + Math.max(0, Math.min(p.end, now) - p.start), 0);
+
+/**
+ * Parrainage (Olivier, 27 nov. 2026) : quand le premier paiement d'un filleul est remboursé, le mois offert au parrain
+ * est retiré seulement s'il n'a pas encore commencé, c'est-à-dire si l'enlever ne change aucun jour déjà couru.
+ */
+export function referralRewardStarted(rows: readonly (PayRow & { id: string })[], rewardId: string, now = Date.now()): boolean {
+  const reward = rows.find(r => r.id === rewardId);
+  if (!reward || reward.status !== 'PAID') return false;
+  return elapsedCover(planPeriods(rows), now) !== elapsedCover(planPeriods(rows.filter(r => r.id !== rewardId)), now);
+}

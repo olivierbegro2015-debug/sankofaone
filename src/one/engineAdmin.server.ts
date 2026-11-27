@@ -471,6 +471,38 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
     }
     fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
   }
+  if (parts[1] === 'payments' && parts[2] === 'refund' && method === 'POST') {
+    // Remboursement fait hors plateforme, enregistré par un administrateur global. Si c'est le premier paiement d'un filleul,
+    // le mois offert au parrain est retiré s'il n'a pas commencé (Olivier, 27 nov. 2026) ; la trace reste.
+    if (!scope.global) fail(403, 'FORBIDDEN', 'Réservé aux administrateurs globaux.');
+    const o = object(body);
+    const paymentId = text(o.paymentId, 'Paiement', 40);
+    const note = text(o.note, 'Raison', 300);
+    const pay = ((await q(db.from('payments').select('id, user_id, business_id, status, provider, paid_at, created_at').eq('id', paymentId).limit(1))) as Row[])[0];
+    if (!pay) fail(404, 'NOT_FOUND', 'Paiement introuvable.');
+    if (pay.status !== 'PAID' || pay.provider === 'REFERRAL') fail(409, 'CONFLICT', 'Seul un paiement payé (hors mois offert) peut être marqué remboursé.');
+    await q(db.from('payments').update({ status: 'REFUNDED', updated_at: new Date().toISOString() }).eq('id', paymentId).eq('status', 'PAID'));
+    await audit(pay.business_id, 'PAYMENT_REFUNDED', paymentId);
+    let reward: 'NONE' | 'REVOKED' | 'KEPT_STARTED' = 'NONE';
+    const ref = ((await q(db.from('referrals').select('id, referrer_id, status, reward_kind').eq('referred_id', pay.user_id).limit(1))) as Row[])[0];
+    const earlier = ref ? ((await q(db.from('payments').select('id').eq('user_id', pay.user_id).in('status', ['PAID', 'REFUNDED']).neq('provider', 'REFERRAL').lt('paid_at', pay.paid_at ?? pay.created_at).limit(1))) as Row[]) : [];
+    if (ref && ref.status === 'REWARDED' && ref.reward_kind === 'FREE_MONTH' && earlier.length === 0) {
+      const rp = ((await q(db.from('payments').select('id, business_id').eq('provider', 'REFERRAL').eq('transaction_id', 'REF' + String(ref.id).replace(/-/g, '')).limit(1))) as Row[])[0];
+      if (rp) {
+        const rows = (await q(db.from('payments').select('id, product, status, created_at, paid_at, amount').eq('business_id', rp.business_id).eq('status', 'PAID'))) as Row[];
+        const { referralRewardStarted } = await import('./payments');
+        if (referralRewardStarted(rows, rp.id)) reward = 'KEPT_STARTED';
+        else {
+          await q(db.from('payments').update({ status: 'CANCELLED', updated_at: new Date().toISOString() }).eq('id', rp.id).eq('status', 'PAID'));
+          await q(db.from('referrals').update({ status: 'REVOKED', revoked_at: new Date().toISOString() }).eq('id', ref.id).eq('status', 'REWARDED'));
+          await audit(rp.business_id, 'REFERRAL_REWARD_REVOKED', rp.id);
+          try { await notifyUsers(db, [ref.referrer_id], { title: 'Mois offert retiré', body: 'Le paiement de la personne parrainée a été remboursé : le mois offert, pas encore commencé, est retiré.' }); } catch (e) { console.error('referral notify', (e as Error).message); }
+          reward = 'REVOKED';
+        }
+      }
+    }
+    return { ok: true, reward, note };
+  }
   if (parts[1] === 'payments' && parts[2] === 'reconcile' && method === 'POST') {
     if (!scope.global) fail(403, 'FORBIDDEN', 'Réservé aux administrateurs globaux.');
     const { reconcilePendingPayments } = await import('./joonapay.server');

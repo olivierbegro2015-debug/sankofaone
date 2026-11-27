@@ -39,7 +39,7 @@ type SubscriptionState = {
   history: { product: string; status: string; amount?: number; createdAt: string; paidAt?: string | null }[];
 };
 const PRODUCT_LABEL: Record<string, string> = { UPGRADE: 'TPE → PME' };
-const PAY_STATUS: Record<string, string> = { PAID: 'Payé', PENDING: 'En attente de confirmation', FAILED: 'Non abouti', CANCELLED: 'Annulé (en attente plus d’une heure)', REFUND_DUE: 'Reçu après annulation : remboursement en cours' };
+const PAY_STATUS: Record<string, string> = { PAID: 'Payé', PENDING: 'En attente de confirmation', FAILED: 'Non abouti', CANCELLED: 'Annulé (en attente plus d’une heure)', REFUND_DUE: 'Reçu après annulation : remboursement en cours', REFUNDED: 'Remboursé' };
 
 export function Subscriptions({ country = 'CI', businessId }: { country?: string; businessId: string }) {
   // Keep reads, retry IDs, errors and local controls in one business-owned instance.
