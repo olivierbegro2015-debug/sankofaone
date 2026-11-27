@@ -1179,3 +1179,4 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] Effectuer cinq transactions d’essai dans la sandbox CinetPay (demande CinetPay transmise par Olivier), distinctes des tests simulés ; attend accès sandbox et données de test officielles.
 - [x] Boutons sous la photo : choix initial lu dès le premier écran, liens directs ; vérifiés connecté/déconnecté sur ordinateur/téléphone. Formulaires de compte sans écran d’accueil intermédiaire.
 - [x] Formulaire CinetPay ouvert, accès enregistrés sans exposer les valeurs ; test OAuth via le relais non réussi, accès à diagnostiquer avant les cinq transactions.
+- [ ] Connexion sandbox : refus vérifié HTTP 401 « unauthorized » du relais ; aligner CINETPAY_RELAY_TOKEN avec le RELAY_TOKEN actif du VPS, améliorer le diagnostic et retester OAuth seulement. Aucun paiement ni publication.

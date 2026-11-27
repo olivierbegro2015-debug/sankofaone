@@ -32,9 +32,9 @@ export const integrationStatus = createServerFn({ method: 'POST' })
     const why = live.status === 403 ? 'Clé valide mais adresse IP du serveur non autorisée sur la clé JoonaPay' : live.status === 401 ? (/sandbox/i.test(process.env['JOONAPAY_BASE_URL'] ?? '') ? 'Clés JoonaPay refusées sur l’adresse d’essai (sandbox) : vérifie que ce sont des clés d’essai, sinon mets l’adresse de production' : 'Clés JoonaPay refusées (à recréer dans l’espace développeur)') : live.status === 0 ? 'Clés JoonaPay manquantes' : `JoonaPay ne répond pas (code ${live.status})`;
     rows.splice(rows.findIndex(r => r.id === 'pay') + 1, 0, { id: 'pay_live', label: 'Connexion JoonaPay testée', ready: live.ok, needs: live.requestId ? `${why} — référence ${live.requestId}` : why });
     // Vrai test des clés CinetPay (lecture d'une transaction inexistante) ; un paiement réel reste à faire avant d'allumer.
-    const { cinetpayV1Health } = await import('./cinetpayV1.server');
+    const { cinetpayV1Health, cinetpayV1HealthMessage } = await import('./cinetpayV1.server');
     const cp = sandbox ? await cinetpayV1Health() : await cinetpayHealth();
-    const cpWhy = sandbox ? (cp.ok ? 'Connexion sandbox acceptée ; aucun encaissement réel autorisé' : 'Accès sandbox ou relais manquant, refusé ou indisponible') : cp.code === 'MISSING' ? 'Clés CinetPay manquantes' : cp.code === 'NO_ANSWER' ? 'CinetPay ne répond pas' : cp.ok ? `Clés acceptées par CinetPay (code ${cp.code}) — faire un vrai paiement d’essai avant d’allumer` : `Clés CinetPay refusées (code ${cp.code}) : recopier la clé API et l’identifiant du site`;
+    const cpWhy = sandbox ? cinetpayV1HealthMessage(cp.code) : cp.code === 'MISSING' ? 'Clés CinetPay manquantes' : cp.code === 'NO_ANSWER' ? 'CinetPay ne répond pas' : cp.ok ? `Clés acceptées par CinetPay (code ${cp.code}) — faire un vrai paiement d’essai avant d’allumer` : `Clés CinetPay refusées (code ${cp.code}) : recopier la clé API et l’identifiant du site`;
     rows.splice(rows.findIndex(r => r.id === 'cinetpay') + 1, 0, { id: 'cinetpay_live', label: 'Connexion CinetPay testée', ready: cp.ok, needs: cpWhy });
     return rows;
   });

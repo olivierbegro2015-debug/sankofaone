@@ -31,7 +31,7 @@ describe('CinetPay v1 : contrat officiel simulé, aucun appel marchand', () => {
     expect(request?.url).toBe('https://relais.sankofaone.com/v1/oauth/login');
     expect(JSON.parse(String(request?.options?.body))).toEqual({ api_key: 'sk_test_fixture', api_password: 'fixture-password' });
     expect(new Headers(request?.options?.headers).get('X-Relay-Host')).toBe('api.cinetpay.net');
-    expect(request?.options?.redirect).toBe('error');
+    expect(request?.options?.redirect).toBe('manual');
   });
   it('ne prend pas un jeton imbriqué v2 pour une authentification v1', async () => {
     await expect(cinetpayV1Login(config(), mock({ code: 200, status: 'OK', data: { access_token: 'fixture' } }).fetcher)).rejects.toThrow('REFUSED');
@@ -91,5 +91,23 @@ describe('CinetPay v1 : contrat officiel simulé, aucun appel marchand', () => {
   });
   it('le diagnostic ne retourne ni jeton OAuth ni mot de passe', async () => {
     expect(await cinetpayV1Health(env, mock({ code: 200, status: 'OK', access_token: 'fixture-access-token' }).fetcher)).toEqual({ ok: true, code: 'AUTHENTICATED_SANDBOX' });
+  });
+  it('isole le refus de la clé relais sans renvoyer le contenu de réponse', async () => {
+    const fetcher: typeof fetch = async () => Response.json({ error: 'unauthorized', secret: 'fixture-private' }, { status: 401 });
+    expect(await cinetpayV1Health(env, fetcher)).toEqual({ ok: false, code: 'RELAY_UNAUTHORIZED' });
+  });
+  it('refuse une redirection sans suivre une nouvelle destination', async () => {
+    let calls = 0;
+    const fetcher: typeof fetch = async (_url, options) => {
+      calls++;
+      expect(options?.redirect).toBe('manual');
+      return new Response(null, { status: 302, headers: { Location: 'https://example.com' } });
+    };
+    expect(await cinetpayV1Health(env, fetcher)).toEqual({ ok: false, code: 'REDIRECT_REFUSED' });
+    expect(calls).toBe(1);
+  });
+  it('distingue le refus IP CinetPay du refus de clé du relais', async () => {
+    const fetcher: typeof fetch = async () => Response.json({ code: 2011, status: 'NOT_ALLOWED' }, { status: 403 });
+    expect(await cinetpayV1Health(env, fetcher)).toEqual({ ok: false, code: 'IP_NOT_ALLOWED' });
   });
 });

@@ -8,7 +8,7 @@ export type SandboxCustomer = { firstName: string; lastName: string; email: stri
 export const CI_SANDBOX_METHODS = ['OM_CI', 'MTN_CI', 'MOOV_CI', 'WAVE_CI'] as const;
 
 export class CinetpayV1Error extends Error {
-  constructor(public readonly reason: 'MISSING' | 'NETWORK' | 'REFUSED' | 'INVALID_RESPONSE' | 'INVALID_INPUT') {
+  constructor(public readonly reason: 'MISSING' | 'NETWORK' | 'REFUSED' | 'INVALID_RESPONSE' | 'INVALID_INPUT' | 'RELAY_UNAUTHORIZED' | 'RELAY_FORBIDDEN' | 'UPSTREAM_UNREACHABLE' | 'IP_NOT_ALLOWED' | 'REDIRECT_REFUSED') {
     super(`CinetPay sandbox: ${reason}`);
   }
 }
@@ -25,12 +25,20 @@ async function call(cfg: Config, path: string, method: 'GET' | 'POST', token: st
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       ...(body ? { body: JSON.stringify(body) } : {}),
-      redirect: 'error', signal: AbortSignal.timeout(15000),
+      redirect: 'manual', signal: AbortSignal.timeout(15000),
     });
   } catch { throw new CinetpayV1Error('NETWORK'); }
   // Do not log provider bodies: they can contain tokens or customer information.
-  if (!response.ok) throw new CinetpayV1Error('REFUSED');
+  if (response.status >= 300 && response.status < 400) throw new CinetpayV1Error('REDIRECT_REFUSED');
   const json: unknown = await response.json().catch(() => null);
+  if (json && typeof json === 'object' && !Array.isArray(json)) {
+    const data = json as Json;
+    if (response.status === 401 && data['error'] === 'unauthorized') throw new CinetpayV1Error('RELAY_UNAUTHORIZED');
+    if (response.status === 403 && data['error'] === 'forbidden') throw new CinetpayV1Error('RELAY_FORBIDDEN');
+    if (response.status === 502 && data['error'] === 'cinetpay_unreachable') throw new CinetpayV1Error('UPSTREAM_UNREACHABLE');
+    if (data['code'] === 2011 || data['code'] === '2011') throw new CinetpayV1Error('IP_NOT_ALLOWED');
+  }
+  if (!response.ok) throw new CinetpayV1Error('REFUSED');
   if (!json || typeof json !== 'object' || Array.isArray(json)) throw new CinetpayV1Error('INVALID_RESPONSE');
   return json as Json;
 }
@@ -48,6 +56,21 @@ export async function cinetpayV1Health(env: Record<string, string | undefined> =
     await cinetpayV1Login(cfg, fetcher);
     return { ok: true, code: 'AUTHENTICATED_SANDBOX' };
   } catch (error) { return { ok: false, code: error instanceof CinetpayV1Error ? error.reason : 'NETWORK' }; }
+}
+
+export function cinetpayV1HealthMessage(code: string) {
+  switch (code) {
+    case 'AUTHENTICATED_SANDBOX': return 'Connexion sandbox acceptée ; aucun encaissement réel autorisé';
+    case 'RELAY_UNAUTHORIZED': return 'Relais : HTTP 401. La clé partagée de l’application ne correspond pas au RELAY_TOKEN actif sur le VPS. CinetPay n’a pas été contacté.';
+    case 'RELAY_FORBIDDEN': return 'Relais : HTTP 403. Le chemin ou la destination sandbox est refusé par le relais.';
+    case 'UPSTREAM_UNREACHABLE': return 'Relais joignable, mais il ne peut pas joindre CinetPay sandbox (HTTP 502).';
+    case 'IP_NOT_ALLOWED': return 'CinetPay refuse l’adresse IP sortante (code 2011). Faire autoriser l’IPv4 du VPS dans le compte sandbox.';
+    case 'REDIRECT_REFUSED': return 'Redirection du relais refusée : vérifier son adresse HTTPS, sans transmettre les clés à une autre adresse.';
+    case 'MISSING': return 'Réglages sandbox absents ou invalides : environnement, clé de test, mot de passe ou relais HTTPS.';
+    case 'NETWORK': return 'Connexion HTTPS au relais impossible ou délai dépassé.';
+    case 'INVALID_RESPONSE': return 'Réponse sandbox non conforme au format CinetPay v1 attendu.';
+    default: return 'CinetPay a refusé la connexion sandbox ; vérifier les identifiants d’essai. Aucun paiement lancé.';
+  }
 }
 
 export type SandboxInit = { reference: string; amount: number; label: string; customer: SandboxCustomer; base: string; method?: typeof CI_SANDBOX_METHODS[number] };
