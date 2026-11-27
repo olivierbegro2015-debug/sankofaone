@@ -30,6 +30,9 @@ export function latestAssignments(rows: OpsAssignment[]): Map<string, { last: Op
   return m;
 }
 
+/** Start of a dossier's deadline: when it entered its current step, so later edits do not restart the clock. */
+export const dossierSince = (r: { status_changed_at?: string | null; updated_at: string }) => r.status_changed_at ?? r.updated_at;
+
 /** canHold: whether a person may still handle an item of that country (role and country scope today). A recorded owner
  *  who lost that right no longer counts: the backup takes over if still allowed, otherwise the item is unassigned. */
 export function opsItems(sources: OpsSource[], assignments: OpsAssignment[], now = Date.now(), canHold: (userId: string, country: string | null) => boolean = () => true): OpsItem[] {

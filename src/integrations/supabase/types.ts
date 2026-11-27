@@ -5910,6 +5910,7 @@ export type Database = {
           kind: string
           revision: number
           status: string
+          status_changed_at: string | null
           title: string
           updated_at: string
         }
@@ -5921,6 +5922,7 @@ export type Database = {
           kind: string
           revision?: number
           status: string
+          status_changed_at?: string | null
           title: string
           updated_at?: string
         }
@@ -5932,6 +5934,7 @@ export type Database = {
           kind?: string
           revision?: number
           status?: string
+          status_changed_at?: string | null
           title?: string
           updated_at?: string
         }

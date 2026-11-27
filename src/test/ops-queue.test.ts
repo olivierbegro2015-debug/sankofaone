@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { assignmentError, coversItem, opsItems, opsView, parseOpsFilter, securityAnomalies, OPS_SLA_HOURS, type OpsSource } from '../one/opsQueue';
+import { assignmentError, dossierSince, coversItem, opsItems, opsView, parseOpsFilter, securityAnomalies, OPS_SLA_HOURS, type OpsSource } from '../one/opsQueue';
 
 const NOW = Date.parse('2026-11-15T12:00:00Z');
 const h = (n: number) => new Date(NOW + n * 3600_000).toISOString();
@@ -63,5 +63,16 @@ describe('Responsable qui a perdu ses droits', () => {
   it('un responsable toujours autorisé reste en place', () => {
     const [i] = opsItems([src('a', 'dossier', h(-1))], [asg('p', 'sup')], NOW, allowed(['p', 'sup']));
     expect(i!.assignee).toBe('p'); expect(i!.backup).toBe('sup');
+  });
+});
+
+describe('Délai des dossiers', () => {
+  it("part de l'entrée dans l'étape, pas de la dernière modification", () => {
+    const since = dossierSince({ status_changed_at: h(-30), updated_at: h(-1) });
+    const [i] = opsItems([src('a', 'dossier', since)], [], NOW);
+    expect(i!.late).toBe(true);
+  });
+  it('sans date d’étape, reprend la dernière modification', () => {
+    expect(dossierSince({ status_changed_at: null, updated_at: h(-1) })).toBe(h(-1));
   });
 });

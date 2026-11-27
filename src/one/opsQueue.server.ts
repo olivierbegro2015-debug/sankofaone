@@ -5,7 +5,7 @@ import { adminScope } from './adminScope';
 import { BUCKET_LABEL, classify } from './operatorQueue';
 import { jobHealth, type JobState, type MonitoredJob } from './dossierDocuments';
 import { dossierReference } from './v5/track';
-import { coversItem, securityAnomalies, type OpsAssignment, type OpsSource } from './opsQueue';
+import { coversItem, dossierSince, securityAnomalies, type OpsAssignment, type OpsSource } from './opsQueue';
 import type { AdminScope } from './dossierDocuments.server';
 
 type Db = SupabaseClient<any>;
@@ -19,7 +19,7 @@ const scoped = (query: any, scope: AdminScope, col: string) => scope.global ? qu
 export async function opsSources(db: Db, scope: AdminScope, now = Date.now()): Promise<{ sources: OpsSource[]; truncated: boolean }> {
   const since30 = new Date(now - 30 * 24 * H).toISOString();
   const [recs, jobs, pays, appts, events] = await Promise.all([
-    scoped(db.from('records').select('id, kind, status, title, updated_at, data, businesses!inner(country, name)').in('status', ['IN_REVIEW', 'APPROVED', 'PREPARED', 'DEPOSIT_REPORTED']).or('status.eq.IN_REVIEW,kind.eq.formalizations,data->>spotCheck.eq.true'), scope, 'businesses.country').order('updated_at').limit(LIMIT),
+    scoped(db.from('records').select('id, kind, status, title, updated_at, status_changed_at, data, businesses!inner(country, name)').in('status', ['IN_REVIEW', 'APPROVED', 'PREPARED', 'DEPOSIT_REPORTED']).or('status.eq.IN_REVIEW,kind.eq.formalizations,data->>spotCheck.eq.true'), scope, 'businesses.country').order('updated_at').limit(LIMIT),
     scoped(db.from('document_generation_jobs').select('id, record_id, state, started_at, finished_at, updated_at, created_at, businesses!inner(country, name)').gte('created_at', since30), scope, 'businesses.country').order('created_at', { ascending: false }).limit(LIMIT),
     db.from('payments').select('id, product, amount, currency, status, created_at, updated_at, businesses(country, name)').in('status', ['PENDING', 'FAILED']).gte('created_at', since30).order('created_at', { ascending: false }).limit(LIMIT),
     scoped(db.from('expert_appointments').select('id, country, profession, topic, status, created_at').eq('status', 'REQUESTED'), scope, 'country').order('created_at').limit(LIMIT),
@@ -31,7 +31,7 @@ export async function opsSources(db: Db, scope: AdminScope, now = Date.now()): P
   for (const r of recRows) {
     const bucket = classify({ id: r.id, kind: r.kind, status: r.status, updatedAt: r.updated_at, data: r.data ?? {}, business: { country: r.businesses?.country ?? null } }, now);
     if (bucket === 'DONE' || bucket === 'INCOMPLETE') continue;
-    out.push({ key: `dossier:${r.id}`, kind: 'dossier', country: r.businesses?.country ?? null, title: [dossierReference(r.id), r.businesses?.name ?? r.title].filter(Boolean).join(' · '), reason: BUCKET_LABEL[bucket], since: r.updated_at });
+    out.push({ key: `dossier:${r.id}`, kind: 'dossier', country: r.businesses?.country ?? null, title: [dossierReference(r.id), r.businesses?.name ?? r.title].filter(Boolean).join(' · '), reason: BUCKET_LABEL[bucket], since: dossierSince(r) });
   }
   const monitored: MonitoredJob[] = jobRows.map(j => ({ id: j.id, recordId: j.record_id, state: j.state as JobState, startedAt: j.started_at, finishedAt: j.finished_at, updatedAt: j.updated_at, createdAt: j.created_at }));
   jobRows.forEach((j, i) => {
