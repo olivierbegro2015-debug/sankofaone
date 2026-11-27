@@ -1159,3 +1159,9 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 
 - [ ] CinetPay API v1 (api.cinetpay.net) en Sandbox : auth, Orange/MTN/Moov/Wave, webhooks, statuts, idempotence, rapprochement, séparation sandbox/production, aucun encaissement réel sans validation admin — attend les identifiants Sandbox
 - [ ] « J’ai déjà une entreprise » : nom du document d’immatriculation propre à chaque pays (au lieu de RCCM partout)
+
+## 27 novembre — Copie « Test espaces Créer et Gérer », hors connexion, USSD
+- [x] Corrections de la copie intégrées ; « Mon entreprise · Comptabilité » traduit ; liste « Il manque » de l'écran « Je vérifie » en liste.
+- [x] Pages publiques lisibles hors connexion sur le site publié (copie sans compte, mise à jour chaque jour).
+- [x] Menu USSD préparé, désactivé ; attend un code court opérateur.
+- [ ] Reçu obligatoire dans le carnet même en brouillon : attend la réponse d'Olivier. Envoi d'un contrat en relecture non testé.

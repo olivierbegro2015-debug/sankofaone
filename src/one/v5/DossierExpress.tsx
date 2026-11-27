@@ -233,7 +233,7 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
           {!ent && (() => { const d = submissionDelay(data, business.country); return <div className="c5-row"><span>{L('Délai')}<small>{L(d.indicative ? THIRD_PARTY_NOTE : 'Environ, selon tes papiers')}</small></span><span className="c5-badge">{L(d.label)}{d.indicative ? ` · ${L('indicatif')}` : ''}</span></div>; })()}
         </div>
         <PrecheckPanel business={business} record={record} documents={documents} />
-        {blockers.length > 0 && <div className="one-r-error" role="alert"><strong>{L('Il manque :')}</strong> {blockers.map(L).join(' ')}</div>}
+        {blockers.length > 0 && <div className="one-r-error" role="alert"><strong>{L('Il manque :')}</strong><ul>{blockers.map(b => <li key={b}>{L(b)}</li>)}</ul></div>}
         <label className="c5-check"><input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)} required disabled={busy} /><span>{L('Mes informations sont justes. J’accepte que Sankofa One prépare mon dossier et que LEGALIS AFRICA le vérifie.')}</span></label>
         {ent && <>
           <label className="c5-check"><input type="checkbox" checked={honour} onChange={e => setHonour(e.target.checked)} required disabled={busy} /><span>{L('Sur l’honneur : je n’ai pas d’interdiction d’exercer ni de condamnation (OHADA, article 10). J’envoie mon casier judiciaire dans les 75 jours.')}</span></label>
