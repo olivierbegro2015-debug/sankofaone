@@ -1158,3 +1158,4 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] Mesurer et améliorer la vitesse de chargement des pages (signalé le 27 nov.)
 
 - [ ] CinetPay API v1 (api.cinetpay.net) en Sandbox : auth, Orange/MTN/Moov/Wave, webhooks, statuts, idempotence, rapprochement, séparation sandbox/production, aucun encaissement réel sans validation admin — attend les identifiants Sandbox
+- [ ] « J’ai déjà une entreprise » : nom du document d’immatriculation propre à chaque pays (au lieu de RCCM partout)

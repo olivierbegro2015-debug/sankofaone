@@ -20,6 +20,7 @@ import { COUNTRIES, NATIONAL_FORMALIZATION } from './countries';
 import { flagBand } from './flags';
 import { countryLocal, WORDS } from './countryLocal';
 import { countryOffer } from './countryOffer';
+import { addWithRegistration } from './registrationDoc';
 import { PAYABLE, PLANS } from './payments';
 import { SiteFooter } from './SiteFooter';
 import { UI_LANGS, isUiLang, officialUiLang } from './i18n';
@@ -382,7 +383,7 @@ export function Welcome({ country }: { country?: string } = {}) {
         <h2 id="home-choose-title" className="home-block-title">{U.q}</h2>
         <nav className="home-actions" aria-label={U.q}>
           <CtaLink href={`${simHref}&intention=creer`}><span className="home-action-icon"><Rocket size={21} aria-hidden /></span><span className="home-action-label">{L('Je crée mon entreprise')}<small>{U.h1}</small></span></CtaLink>
-          <CtaLink secondary href={`${simHref}&intention=enregistree`}><span className="home-action-icon"><Building2 size={21} aria-hidden /></span><span className="home-action-label">{L('J’ai déjà une entreprise')}<small>{U.h2}</small></span></CtaLink>
+          <CtaLink secondary href={`${simHref}&intention=enregistree`}><span className="home-action-icon"><Building2 size={21} aria-hidden /></span><span className="home-action-label">{L('J’ai déjà une entreprise')}<small>{addWithRegistration(selectedCountry, lang)}</small></span></CtaLink>
           <CtaLink secondary href={`${simHref}&intention=exerce`}><span className="home-action-icon"><Store size={21} aria-hidden /></span><span className="home-action-label">{L('Je travaille déjà et je veux des papiers officiels')}<small>{U.h3}</small></span></CtaLink>
         </nav>
       </section>

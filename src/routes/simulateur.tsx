@@ -23,6 +23,7 @@ import { useUiLang } from '@/one/useUiLang';
 import { UI_LANGS, isUiLang } from '@/one/i18n';
 import { SIM_WORDS, simQ, simA } from '@/one/simulatorI18n';
 import { countryPack } from '@/one/countries';
+import { registeredSub } from '@/one/registrationDoc';
 import { CountrySelect } from '@/one/CountrySelect';
 import { canUseIvorianFees, FIXED_PEGS_PER_EUR, RATES_UNAVAILABLE, localTariff, localThreshold, NATIONAL_WORDS, type Rates } from '@/one/countryPresentation';
 import { getRates } from '@/one/exchange.functions';
@@ -140,7 +141,7 @@ function Simulator() {
         <div className="c5-actions"><button className="c5-btn secondary small" onClick={() => setStage(stage === 'since' ? 'intent' : 'since')}><ArrowLeft size={15} />{w.prev}</button><button className="c5-btn secondary small" onClick={() => { if (stage === 'since') setStage('partial'); else { setStage('questions'); track('diagnostic_started'); } }}>{L('Passer')}</button></div>
       </section>
     </> : stage === 'registered' ? <>
-      <C5Head eyebrow={L('Entreprise déjà enregistrée')} title={L('Ajoute ton entreprise')} sub={L('Inscris-toi, ajoute ton entreprise et ton RCCM. L’équipe vérifie, puis c’est prêt.')} />
+      <C5Head eyebrow={L('Entreprise déjà enregistrée')} title={L('Ajoute ton entreprise')} sub={registeredSub(pageCountry, lang)} />
       <section className="c5-panel"><div className="c5-actions"><a className="c5-btn" href={createHref}><Building2 size={16} />{L('Ajouter mon entreprise')}</a><button className="c5-btn secondary" onClick={() => setStage('intent')}><ArrowLeft size={15} />{w.prev}</button></div></section>
     </> : !done && q ? <>
       <C5Head eyebrow={`${L('Test rapide · sans compte')} · ${w.question} ${step + 1}/${QUESTIONS.length}`} title={simQ(lang, q.id, q.q)} sub={w.pitch} />
