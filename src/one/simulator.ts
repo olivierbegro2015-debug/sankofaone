@@ -1,5 +1,5 @@
 // Browser-safe deterministic pre-diagnostic (CDC-SNK-SIM-001). Non-binding; rules await legal approval.
-export const RULESET_VERSION = 'CI-OHADA-2026-5Q-3';
+export const RULESET_VERSION = 'CI-OHADA-2026-5Q-4';
 export const SANKOFA_FORMALIZATION_FEE = 20_000;
 /** TVA appliquée aux honoraires et options Sankofa (taux fixé par le propriétaire). */
 export const SANKOFA_VAT_RATE = 0;
@@ -52,8 +52,10 @@ export function simulate(a: Answers): SimResult {
   const reasons: string[] = [];
   if (a.goal === 'INVESTORS') { recommended = solo ? 'SASU' : 'SAS'; alternative = solo ? 'SARLU' : 'SARL'; reasons.push('Tu veux accueillir des investisseurs : la SAS offre des statuts souples (AUSCGIE).', 'La responsabilité est limitée à tes apports.'); }
   else if (a.goal === 'SIMPLE' && solo) { recommended = 'EI'; alternative = 'SARLU'; reasons.push('Seul(e) et pour démarrer simplement : l’entreprise individuelle est la plus légère.', 'Attention : tes biens personnels ne sont pas séparés.'); }
+  else if (a.goal === 'PARTNERS' && a.team === 'ONE') { recommended = 'SASU'; alternative = 'SARLU'; reasons.push('Tu es seul(e) aujourd’hui : une société à associé unique suffit pour commencer.', 'La SASU accueille facilement de futurs associés sans changer de forme.'); }
   else if (a.goal === 'PARTNERS' || !solo) { recommended = 'SARL'; alternative = 'SAS'; reasons.push('À plusieurs : la SARL est la forme la plus utilisée dans l’espace OHADA.', 'Chaque associé n’est engagé qu’à hauteur de ses apports.'); }
   else { recommended = 'SARLU'; alternative = 'SASU'; reasons.push('Tu veux protéger ton patrimoine : la SARL unipersonnelle limite ta responsabilité.', 'Tu restes seul(e) maître de ton entreprise.'); }
+  if (a.team === 'UNSURE') { alternative = ({ EI: 'SARL', SARLU: 'SARL', SASU: 'SAS' } as Record<string, string>)[recommended] ?? alternative; reasons.push('Si tu as finalement des associés, choisis plutôt la forme proposée en second : nous te le redemanderons avant de préparer le dossier.'); }
   if (a.team === 'UNSURE') reasons.push('Tu ne sais pas encore si tu seras seul(e) : une forme évolutive te laisse le choix plus tard.');
   else if (a.activity === 'AGRI') reasons.push('Agriculture / élevage : une société coopérative (OHADA) peut aussi être étudiée.');
   else reasons.push('Le budget seul ne fixe ni la forme ni le capital : il sera confirmé avec toi.');
