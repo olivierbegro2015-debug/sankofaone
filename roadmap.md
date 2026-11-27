@@ -1193,8 +1193,8 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] P1 Carnet : totaux du mois (reçu, dépensé, reste) ajoutés, testés (27 nov.) ; saisie vocale non faite (voix natives non validées)
 - [~] P1 Comptabilité : équilibre débit/crédit vérifié par le serveur, grand livre et balance présents ; clôture d'exercice absente, attend règles validées par un comptable
 - [x] États financiers : téléchargement PDF/Excel bloqué pour le client tant qu'un expert-comptable (nom, n° d'Ordre, date) n'a pas certifié la version ; certification saisie par l'équipe seulement (27 nov.)
-- [ ] Règles de clôture/réouverture : projet remis le 27 nov. (regles-cloture-exercice-a-valider.md), attend validation d'un expert-comptable avant construction
-- [ ] P1 Fiscalis · P1 États financiers · P1 Back-office · P1 Performance/hors ligne
+- [ ] Règles de clôture/réouverture : version Word à cocher et viser remise le 27 nov. (regles-cloture-exercice-pour-expert-comptable.docx), attend validation d'un expert-comptable avant construction
+- [x] P1 Fiscalis — régime, identifiant et date d'effet déclarés avec justificatif et vérifiés par l'équipe, jamais déduits de la forme juridique ; échéances indicatives tant que le profil n'est pas vérifié (contrôle 27 nov., rien à corriger) · P1 États financiers · P1 Back-office · P1 Performance/hors ligne
 - [ ] P2 Développement et croissance
 - [ ] À valider par Olivier : TVA 0 % sur honoraires (déjà décidé, l'audit demande une revalidation)
 
