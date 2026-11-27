@@ -43,12 +43,9 @@ export const downloadSharedDocument = createServerFn({ method: 'POST' })
     if (dl.error || !dl.data) throw new Error('Document indisponible.');
     const bytes = new Uint8Array(await dl.data.arrayBuffer());
     if ((await sha(bytes)) !== s.doc.checksum) throw new Error('Le contrôle d’intégrité du document a échoué.');
-    const { data: prev, error: prevErr } = await s.db.from('audit').select('hash').eq('business_id', s.share.business_id).order('seq', { ascending: false }).limit(1).maybeSingle();
-    // Unreadable journal: never restart the evidence chain from GENESIS.
-    if (prevErr) throw new Error('Réessaie dans un instant.');
-    const event = { id: crypto.randomUUID(), businessId: s.share.business_id, actor: `${s.share.recipient} (lien de partage)`, action: 'SHARED_DOCUMENT_DOWNLOADED', targetId: s.share.document_id, createdAt: new Date().toISOString() };
-    const previousHash = String(prev?.hash ?? 'GENESIS');
-    await s.db.from('audit').insert({ id: event.id, business_id: event.businessId, actor: event.actor, action: event.action, target_id: event.targetId, created_at: event.createdAt, previous_hash: previousHash, hash: await sha(JSON.stringify({ ...event, previousHash })) });
+    // The audit_chain_serial trigger chains the hash; an unrecorded access must never deliver the file.
+    const { error: auditErr } = await s.db.from('audit').insert({ id: crypto.randomUUID(), business_id: s.share.business_id, actor: `${s.share.recipient} (lien de partage)`, action: 'SHARED_DOCUMENT_DOWNLOADED', target_id: s.share.document_id, created_at: new Date().toISOString(), previous_hash: 'GENESIS', hash: 'PENDING' });
+    if (auditErr) throw new Error('Réessaie dans un instant.');
     let bin = ''; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
     return { name: s.doc.name as string, mimeType: s.doc.mime_type as string, base64: btoa(bin) };
   });
