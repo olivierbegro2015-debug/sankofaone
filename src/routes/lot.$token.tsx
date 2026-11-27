@@ -41,7 +41,7 @@ function Invite() {
       const a = await request<{ itemId: string; intent: Intent; country: string; activity: string; city: string }>('/v2/partner-invite/accept', { method: 'POST', body: JSON.stringify({ token }) });
       updateIntake({ intent: a.intent, channel: 'partner', batchItem: a.itemId, country: a.country });
       try { sessionStorage.setItem('sankofa.country', a.country); sessionStorage.setItem('sankofa.invite', JSON.stringify({ activity: a.activity, city: a.city })); } catch { /* ignore */ }
-      window.location.href = '/';
+      window.location.href = '/?espace=1';
     } catch (e) { setError(e instanceof Error ? e.message : L('Invitation impossible à accepter.')); }
     finally { setBusy(false); }
   }

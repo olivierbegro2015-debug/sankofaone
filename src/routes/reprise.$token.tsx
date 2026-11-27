@@ -50,7 +50,7 @@ function Reprise() {
         updateIntake({ channel: 'partner', country: a.country, ...(a.campaign ? { campaign: a.campaign } : {}), ...(a.intent ? { intent: a.intent } : {}) });
         try { sessionStorage.setItem('sankofa.country', a.country); sessionStorage.setItem('sankofa.invite', JSON.stringify({ activity: a.activity, city: a.city })); } catch { /* ignore */ }
       }
-      window.location.href = '/';
+      window.location.href = '/?espace=1';
     } catch (e) { setError(e instanceof Error ? e.message : L('Action impossible. Réessaie.')); }
     finally { setBusy(false); }
   }

@@ -38,7 +38,7 @@ function PartnerHandover() {
     setBusy(true); setError('');
     try {
       await request<{ businessId: string }>('/v2/partner-handover/accept', { method: 'POST', body: JSON.stringify({ token, consent: true }) });
-      window.location.href = '/';
+      window.location.href = '/?espace=1';
     } catch (x) { setError(x instanceof Error ? x.message : L('Impossible de récupérer l’entreprise.')); }
     finally { setBusy(false); }
   }

@@ -1,15 +1,15 @@
 /** Actions Djeli : liste fermée ; chaque action ne s'exécute qu'après un clic de confirmation du client. */
 export const DJELI_ACTIONS = {
-  create: { label: 'Ouvrir « Je crée mon entreprise » (formalisation)', href: '/#create' },
-  manage: { label: 'Ouvrir « Gérer » (factures, caisse, échéances)', href: '/#manage' },
-  secure: { label: 'Ouvrir « Sécuriser » (contrats, autorisations)', href: '/#secure' },
-  grow: { label: 'Ouvrir « Développer » (financement, opportunités)', href: '/#grow' },
-  documents: { label: 'Ouvrir mes documents', href: '/#documents' },
-  activity: { label: 'Ouvrir le journal d’activité', href: '/#activity' },
-  support: { label: 'Contacter Legalis Africa', href: '/#support' },
-  settings: { label: 'Ouvrir mes paramètres', href: '/#settings' },
+  create: { label: 'Ouvrir « Je crée mon entreprise » (formalisation)', href: '/?espace=1#create' },
+  manage: { label: 'Ouvrir « Gérer » (factures, caisse, échéances)', href: '/?espace=1#manage' },
+  secure: { label: 'Ouvrir « Sécuriser » (contrats, autorisations)', href: '/?espace=1#secure' },
+  grow: { label: 'Ouvrir « Développer » (financement, opportunités)', href: '/?espace=1#grow' },
+  documents: { label: 'Ouvrir mes documents', href: '/?espace=1#documents' },
+  activity: { label: 'Ouvrir le journal d’activité', href: '/?espace=1#activity' },
+  support: { label: 'Contacter Legalis Africa', href: '/?espace=1#support' },
+  settings: { label: 'Ouvrir mes paramètres', href: '/?espace=1#settings' },
   simulator: { label: 'Lancer le simulateur juridique', href: '/simulateur' },
-  offers: { label: 'Voir les abonnements', href: '/#offres' },
+  offers: { label: 'Voir les abonnements', href: '/?espace=1#offres' },
 } as const;
 export type DjeliActionId = keyof typeof DJELI_ACTIONS;
 

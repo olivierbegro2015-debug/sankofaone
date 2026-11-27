@@ -35,7 +35,7 @@ function Handover() {
     e.preventDefault(); setBusy(true); setError('');
     try {
       const a = await request<{ businessId: string }>('/v2/desk-handover/accept', { method: 'POST', body: JSON.stringify({ token, idNumber }) });
-      if (a.businessId) window.location.href = '/';
+      if (a.businessId) window.location.href = '/?espace=1';
     } catch (x) { setError(x instanceof Error ? x.message : L('Impossible de récupérer l’entreprise.')); }
     finally { setBusy(false); }
   }

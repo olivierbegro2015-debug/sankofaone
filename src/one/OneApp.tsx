@@ -117,7 +117,7 @@ function initialSpace(): Space {
   // Section chosen in the menu before signing in (« Gérer », « Sécuriser »…): opened directly, once.
   let asked: string | null = null;
   try { asked = sessionStorage.getItem(SECTION_KEY); sessionStorage.removeItem(SECTION_KEY); } catch { /* storage unavailable */ }
-  if (asked && Object.hasOwn(titles, asked)) { history.replaceState(null, '', `/#${asked}`); return asked as Space; }
+  if (asked && Object.hasOwn(titles, asked)) { history.replaceState(null, '', `/?espace=1#${asked}`); return asked as Space; }
   return 'home';
 }
 
@@ -281,7 +281,7 @@ export default function OneApp() {
 
   // Partner and state-desk accounts (admins excepted) keep only the lower menu and open on their own space.
   const partnerOnly = partnerOnlyMenu(session);
-  useEffect(() => { if (partnerOnly && !location.hash.slice(1)) { setSpace('partner'); history.replaceState(null, '', '/#partner'); } }, [partnerOnly]);
+  useEffect(() => { if (partnerOnly && !location.hash.slice(1)) { setSpace('partner'); history.replaceState(null, '', '/?espace=1#partner'); } }, [partnerOnly]);
   const navigate = useNavigate();
   async function logout() {
     try {

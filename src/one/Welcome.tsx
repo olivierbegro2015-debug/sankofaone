@@ -141,7 +141,7 @@ export function Welcome({ country }: { country?: string } = {}) {
     if (isTestSignupUrl(window.location.search)) return;
     rememberNext(q.get('next'));
     // Already signed in (e.g. a legal form chosen in Créer): straight to the Créer space, never back to the country page.
-    void supabase.auth.getSession().then(({ data }) => { if (data.session) window.location.href = (isSafeNext(q.get('next')) ? q.get('next') : '') || createQuery(q) || (sessionStorage.getItem(SECTION_KEY) ? '/' : '/#create'); });
+    void supabase.auth.getSession().then(({ data }) => { if (data.session) window.location.href = (isSafeNext(q.get('next')) ? q.get('next') : '') || createQuery(q) || (sessionStorage.getItem(SECTION_KEY) ? '/?espace=1' : '/?espace=1#create'); });
   }, []);
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
