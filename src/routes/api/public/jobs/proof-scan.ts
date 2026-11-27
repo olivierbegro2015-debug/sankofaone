@@ -1,12 +1,12 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { authenticateCronRequest } from '@/integrations/supabase/cron-auth';
-import { jobResponse, jobStep } from '@/one/jobResponse';
+import { jobResponse, jobStep, budgeted } from '@/one/jobResponse';
 
 // Scheduled automatic reading of official proofs waiting on dossiers (bounded, single-flight).
 export const Route = createFileRoute('/api/public/jobs/proof-scan')({
   server: {
     handlers: {
-      POST: async ({ request }) => {
+      POST: budgeted(async ({ request }) => {
         const authFailure = await authenticateCronRequest(request);
         if (authFailure) return authFailure;
         const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
@@ -15,7 +15,7 @@ export const Route = createFileRoute('/api/public/jobs/proof-scan')({
         if (!step.value) return jobResponse(false, {});
         const result = step.value;
         return jobResponse(result.ok || (result as { skipped?: string }).skipped === 'RUNNING', { ...result });
-      },
+      }),
     },
   },
 });

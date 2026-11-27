@@ -174,3 +174,4 @@
 - Saved-field labels in record details come from recordFieldLabel (src/one/recordLabels.ts): a contract uses its own template's labels, company-change labels apply only to registry entries. Why: one global label map showed « Prix de cession » on service contracts.
 - USSD menu is a pure, disabled module (ussd.ts) until an operator short code exists. Why: no fake channel.
 - Public pages offline: the service worker (vite.config.ts) keeps cookie-less copies of allowlisted public pages (not '/'), shown only offline. Why: no private HTML stored.
+- Scheduled job routes wrap handlers in budgeted() (src/one/jobResponse.ts): past 4 s they continue via waitUntil and answer 202. Why: the scheduler times out at 5 s.

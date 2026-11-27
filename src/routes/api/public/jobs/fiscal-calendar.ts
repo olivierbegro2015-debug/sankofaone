@@ -1,11 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { authenticateCronRequest } from '@/integrations/supabase/cron-auth';
-import { jobResponse, jobStep } from '@/one/jobResponse';
+import { jobResponse, jobStep, budgeted } from '@/one/jobResponse';
 
 export const Route = createFileRoute('/api/public/jobs/fiscal-calendar')({
   server: {
     handlers: {
-      POST: async ({ request }) => {
+      POST: budgeted(async ({ request }) => {
         const authFailure = await authenticateCronRequest(request);
         if (authFailure) return authFailure;
         const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
@@ -32,7 +32,7 @@ export const Route = createFileRoute('/api/public/jobs/fiscal-calendar')({
         const purge = (await jobStep('security purge', () => purgeSecurityData(supabaseAdmin), { purged: false, failed: ['purge'] })).value;
         const success = purge.failed.length === 0 && submissions.expired >= 0 && result.fiscalErrors === 0 && follow.followupErrors === 0 && deletions.stillFailing === 0 && !('failed' in hooks && hooks.failed === -1) && whatsappAlerts.failed !== -1 && payments?.errors !== -1 && cinetpay?.errors !== -1 && desk.deskReminders !== -1;
         return jobResponse(success, { ...result, ...desk, ...follow, webhooks: hooks, submissions, whatsappAlerts, deletions, payments, cinetpay, purgeFailed: purge.failed });
-      },
+      }),
     },
   },
 });

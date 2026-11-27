@@ -1,12 +1,12 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { authenticateCronRequest } from '@/integrations/supabase/cron-auth';
-import { jobStep } from '@/one/jobResponse';
+import { jobStep, budgeted } from '@/one/jobResponse';
 
 // Daily automatic client reminders (pieces, signatures, certificate, subscription), each milestone sent once.
 export const Route = createFileRoute('/api/public/jobs/reminders')({
   server: {
     handlers: {
-      POST: async ({ request }) => {
+      POST: budgeted(async ({ request }) => {
         const authFailure = await authenticateCronRequest(request);
         if (authFailure) return authFailure;
         const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
@@ -17,7 +17,7 @@ export const Route = createFileRoute('/api/public/jobs/reminders')({
         const subscriptions = await runSubscriptionReminders(supabaseAdmin as never).catch(e => ({ error: (e as Error).message }));
         const success = result.ok !== false && !(result.errors > 0) && !('error' in subscriptions);
         return Response.json({ success, ...result, subscriptions }, { status: success ? 200 : 500 });
-      },
+      }),
     },
   },
 });
