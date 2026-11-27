@@ -23,18 +23,22 @@ export function libraryData(business: Business, record: RecordItem, actorName: s
   const name = s('companyName') ?? business.name;
   const city = s('city') ?? (business.city || undefined);
   const capital = s('capital') ? Number(s('capital')).toLocaleString('fr-FR') : undefined;
-  const person = { nom_complet: manager, date_naissance: s('idBirthDate'), nationalite: s('idNationality'), adresse: s('address'), qualite: form === 'EI' ? 'Entrepreneur individuel' : form?.startsWith('SAS') ? 'Président' : 'Gérant' };
+  const quality = form === 'EI' ? 'Entrepreneur individuel' : form?.startsWith('SAS') ? 'Président' : 'Gérant';
+  // Les modèles fournis nomment certains champs autrement (fonction, nationalit_, objet_social, montant_fcfa) : mêmes valeurs du dossier, sous les deux noms.
+  const person = { nom_complet: manager, date_naissance: s('idBirthDate'), nationalite: s('idNationality'), nationalit_: s('idNationality'), adresse: s('address'), qualite: quality, fonction: quality };
   const amount = (k: string) => (s(k) && /^\d+$/.test(s(k)!) ? Number(s(k)).toLocaleString('fr-FR') : undefined);
   const day = (k: string) => (s(k) && /^\d{4}-\d{2}-\d{2}$/.test(s(k)!) ? new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${s(k)}T12:00:00Z`)) : undefined);
   const lot = [s('seatLot') && `Lot ${s('seatLot')}`, s('seatIlot') && `Îlot ${s('seatIlot')}`].filter(Boolean).join(', ') || undefined;
   const landlord = s('hasLandlord') === 'oui';
   return {
-    organisation: { denomination: name, forme: LEGAL_FORM_NAMES[form ?? ''] ?? form, objet: s('activity') ?? business.activity, capital_fcfa: capital, sigle: undefined },
+    organisation: { denomination: name, forme: LEGAL_FORM_NAMES[form ?? ''] ?? form, objet: s('activity') ?? business.activity, objet_social: s('activity') ?? business.activity, capital_fcfa: capital, sigle: undefined },
     societe: { denomination: name, forme: LEGAL_FORM_NAMES[form ?? ''] ?? form, objet: s('activity') ?? business.activity, capital_fcfa: capital, siege: s('address'), duree: '99 ans' },
     siege: { adresse_complete: s('address'), commune: s('seatCommune') ?? city, ville: seatCity(s('seatCommune'), city), quartier: s('seatQuartier'), rue: s('seatStreet'), lot: s('seatLot'), ilot: s('seatIlot'), parcelle: undefined, repere: s('seatLandmark'), latitude: s('seatLatitude'), longitude: s('seatLongitude') },
+    capital: { montant_fcfa: capital },
+    declarant: person,
     signataire: person,
     mandant: person, associe_unique: business.country === 'BJ' ? {} : person, president: person, gerant: person, dirigeant: person, fondateur: business.country === 'BJ' ? {} : person,
-    dirigeants: [person], associes: business.country === 'BJ' ? [] : [{ ...person, nature_personne: 'Personne physique' }],
+    dirigeants: [person], associes: business.country === 'BJ' ? [] : [{ ...person, associ_: manager, nature_personne: 'Personne physique' }],
     preneur: { nom: name, forme: form, representant: manager },
     bailleur: landlord ? { nom: s('lessorName'), adresse: s('lessorAddress') } : {},
     bail: landlord ? { date_effet: day('leaseStart'), duree: s('leaseDurationMonths') ? `${s('leaseDurationMonths')} mois` : undefined, loyer_mensuel_fcfa: amount('monthlyRent'), depot_garantie_fcfa: amount('leaseDeposit') } : {},

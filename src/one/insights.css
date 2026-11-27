@@ -31,7 +31,7 @@
 .ins-kpi{background:#fff;border:1px solid var(--one-line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:4px;min-width:0}
 .ins-kpi small{color:var(--one-muted)}.ins-kpi strong{font-size:1.6rem;font-family:var(--one-font-heading);color:var(--one-noir);overflow-wrap:anywhere}
 .ins-kpi strong sub{font-size:.8rem;vertical-align:baseline}.ins-kpi em{font-style:normal;font-size:12px;color:var(--one-terre)}
-.ins-kpi.dark{background:var(--one-noir);border-color:var(--one-or)}.ins-kpi.dark small{color:var(--one-sable)}.ins-kpi.dark strong{color:var(--one-or)}
+.ins-kpi.dark{background:var(--one-noir);border-color:var(--one-or)}.ins-kpi.dark small{color:color-mix(in oklab,var(--one-or) 45%,#fff)}.ins-kpi.dark strong{color:var(--one-or)}
 .ins-nav{display:flex;gap:6px}.ins-nav button{border:1px solid var(--one-line);background:#fff;border-radius:8px;padding:5px 10px;cursor:pointer;display:inline-flex;align-items:center}
 .ins-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
 .ins-cal b{font-size:12px;color:var(--one-muted);padding:6px 0}
