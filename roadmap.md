@@ -1155,3 +1155,4 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] Bloqués :, fiche SA art. 494 (juriste), CGV annulation (juriste)
 - [x] Objectifs de sauvegarde validés (24 h / 4 h)
 - [ ] Essai de restauration préparé ; à lancer par Olivier (export + base séparée)
+- [ ] Mesurer et améliorer la vitesse de chargement des pages (signalé le 27 nov.)
