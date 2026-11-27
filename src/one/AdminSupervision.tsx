@@ -1,6 +1,7 @@
 // Back office → Supervision: integrations really configured, rules to validate, machine translations to review.
 import { useEffect, useState } from 'react';
-import { AlertTriangle, Bot, CheckCircle2, Languages, PlugZap, RefreshCw, ScrollText } from 'lucide-react';
+import { AlertTriangle, Bot, CheckCircle2, Languages, PlugZap, RefreshCw, Undo2, ScrollText } from 'lucide-react';
+import { refundResultMessage } from './refundUi';
 import { request } from './api';
 import { L } from './appI18n';
 import { RULE_SETS, countryIssues, isStale, machineTranslations } from './supervision';
@@ -12,6 +13,30 @@ type AiMonitor = { days: number; truncated: boolean; total: number; outcomes: Re
 const OUTCOME_FR: Record<string, string> = { ANSWERED: 'répondues', REFUSED: 'refusées (règles)', DENIED: 'accès refusé', BUDGET: 'limite quotidienne', ERROR: 'erreurs' };
 const REFUSAL_FR: Record<string, string> = { FAKE_OFFICIAL: 'faux document officiel', OTHER_BUSINESS: 'autre entreprise', INJECTION: 'contournement des règles', SECRET: 'secret technique', ACT_FOR_USER: 'agir à la place du client' };
 const sec = (ms: number | null) => ms === null ? '—' : `${(ms / 1000).toFixed(1)} s`;
+
+/** Enregistre un remboursement fait hors plateforme (administrateurs globaux ; règle du mois offert appliquée par le serveur). */
+function RefundPanel() {
+  const [ref, setRef] = useState('');
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const submit = async () => {
+    if (!window.confirm(L('Marquer ce paiement comme remboursé ? Cette action reste dans l’historique.'))) return;
+    setBusy(true); setMsg('');
+    try { const r = await request<{ reward: 'NONE' | 'REVOKED' | 'KEPT_STARTED' }>('/v2/admin/payments/refund', { method: 'POST', body: JSON.stringify({ transactionId: ref.trim(), note: note.trim() }) }); setMsg(L(refundResultMessage(r.reward))); setRef(''); setNote(''); }
+    catch (e) { setMsg(e instanceof Error ? e.message : L('Enregistrement impossible.')); }
+    finally { setBusy(false); }
+  };
+  return <section className="c5-panel"><div className="aux-section-title"><Undo2 size={20} /><h3>{L('Enregistrer un remboursement')}</h3></div>
+    <p className="c5-note">{L('Le remboursement se fait chez JoonaPay ou CinetPay. Ici, on l’enregistre seulement.')}</p>
+    <form onSubmit={e => { e.preventDefault(); void submit(); }}>
+      <label className="c5-field">{L('Référence du paiement')}<input required minLength={6} maxLength={80} value={ref} onChange={e => setRef(e.target.value)} /></label>
+      <label className="c5-field">{L('Raison')}<input required minLength={3} maxLength={300} value={note} onChange={e => setNote(e.target.value)} /></label>
+      <div className="c5-actions"><button type="submit" className="c5-btn secondary small" disabled={busy}><Undo2 size={14} />{L('Marquer remboursé')}</button></div>
+    </form>
+    {msg && <p className="c5-note" role="status">{msg}</p>}
+  </section>;
+}
 
 /** Assistant IA : trace minimisée sur 30 jours (aucun texte de conversation). */
 function AiPanel() {
@@ -39,10 +64,10 @@ export function AdminSupervision() {
   useEffect(() => { void integrationStatus().then(setIntegrations).catch(e => setError(e instanceof Error ? e.message : L('Accès refusé.'))); }, []);
   const [recon, setRecon] = useState('');
   const [reconBusy, setReconBusy] = useState(false);
-  /** Revérifie chez JoonaPay les paiements restés en attente ; seul un statut confirmé par JoonaPay change la base. */
+  /** Revérifie chez JoonaPay et CinetPay les paiements restés en attente ; seul un statut confirmé par le prestataire change la base. */
   const reconcile = async () => {
     setReconBusy(true); setRecon('');
-    try { const r = await request<{ checked: number; paid: number; failed: number; stillPending: number; withoutReference: number; errors: number }>('/v2/admin/payments/reconcile', { method: 'POST', body: '{}' }); setRecon(`${r.checked} ${L('revérifiés')} · ${r.paid} ${L('payés')} · ${r.failed} ${L('échoués')} · ${r.stillPending} ${L('toujours en attente')} · ${r.withoutReference} ${L('sans référence JoonaPay')}${r.errors ? ` · ${r.errors} ${L('erreurs')}` : ''}`); }
+    try { const r = await request<{ checked: number; paid: number; failed: number; stillPending: number; withoutReference: number; errors: number }>('/v2/admin/payments/reconcile', { method: 'POST', body: '{}' }); setRecon(`${r.checked} ${L('revérifiés')} · ${r.paid} ${L('payés')} · ${r.failed} ${L('échoués')} · ${r.stillPending} ${L('toujours en attente')} · ${r.withoutReference} ${L('sans référence de paiement')}${r.errors ? ` · ${r.errors} ${L('erreurs')}` : ''}`); }
     catch (e) { setRecon(e instanceof Error ? e.message : L('Rapprochement impossible.')); }
     finally { setReconBusy(false); }
   };
@@ -57,6 +82,7 @@ export function AdminSupervision() {
       {recon && <p className="c5-note" role="status">{recon}</p>}
     </section>
     {integrations?.some(i => i.id === 'cinetpay' && i.label === 'CinetPay v1 — essais sandbox') && <CinetpaySandboxPanel />}
+    <RefundPanel />
     <AiPanel />
     <section className="c5-panel"><div className="aux-section-title"><ScrollText size={20} /><h3>{L('Versions des règles')}</h3></div>
       <table className="c5-usage"><tbody>{RULE_SETS.map(r => <tr key={r.id}><td>{L(r.label)}</td><td>{r.checkedOn}</td><td>{isStale(r.checkedOn) ? L('À revoir') : L('À jour')}</td></tr>)}</tbody></table>

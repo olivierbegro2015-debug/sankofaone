@@ -22,7 +22,7 @@ const day = (d: string) => new Date(d).toLocaleDateString(appLocale());
 export const shown = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(`${v}T12:00:00Z`).toLocaleDateString(appLocale()) : L(v);
 
 export function QuoteLines({ lines }: { lines: QuoteLine[] }) {
-  return <div className="cc-quote">{lines.map(l => <div key={l.label} className="c5-row"><span>{L(l.label)}<small>{l.payTo === 'TRIBUNAL' ? L('À régler au tribunal de commerce') : L('À régler à Sankofa (JoonaPay)')}</small></span><b>{money(l.amount)}</b></div>)}</div>;
+  return <div className="cc-quote">{lines.map(l => <div key={l.label} className="c5-row"><span>{L(l.label)}<small>{l.payTo === 'TRIBUNAL' ? L('À régler au tribunal de commerce') : L('À régler à Sankofa (Mobile Money)')}</small></span><b>{money(l.amount)}</b></div>)}</div>;
 }
 
 export function CorporateChanges({ business, isAdmin }: { business: { id: string; name: string; country: string; legalForm: string; activity?: string; role?: string }; isAdmin: boolean }) {

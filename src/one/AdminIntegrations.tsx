@@ -64,7 +64,7 @@ export function AdminIntegrations() {
     {error && <p role="alert" className="c5-error">{error}</p>}
     <section className="c5-panel">
       <h2 className="c5-panel-title">{L('Services extérieurs')}</h2>
-      <p className="c5-note">{L('Chaque administration et partenaire financier a sa connexion prête. Un service passe « Branché » dès que son adresse et sa clé d’accès sont enregistrées côté serveur ; une réponse reçue n’est jamais une preuve officielle. Mobile Money : encaissé par JoonaPay ; pays des opérateurs indicatifs.')}</p>
+      <p className="c5-note">{L('Chaque administration et partenaire financier a sa connexion prête. Un service passe « Branché » dès que son adresse et sa clé d’accès sont enregistrées côté serveur ; une réponse reçue n’est jamais une preuve officielle. Mobile Money : encaissé par JoonaPay ou CinetPay (dès son activation) ; pays des opérateurs indicatifs.')}</p>
       <div className="c5-actions">
         <select value={family} onChange={e => setFamily(e.target.value)} aria-label={L('Famille')}><option value="ALL">{L('Toutes les familles')}</option>{API_FAMILIES.filter(([f]) => f !== 'MOBILE').map(([f, l]) => <option key={f} value={f}>{L(l)}</option>)}</select>
         <CountrySearchSelect kind="filter" label={L('Pays')} allLabel={L('Tous les pays')} value={country} onChange={setCountry} />

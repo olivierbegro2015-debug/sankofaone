@@ -39,7 +39,7 @@ export function AdminDashboard() {
       <div><span>Nouveaux clients (30 j)</span><strong>{d.clients.last30}</strong><small>{d.clients.total} au total</small></div>
       <div><span>Chiffre d’affaires (30 j)</span><strong>{fcfa(d.revenue.last30)}</strong><small>{fcfa(d.revenue.total)} au total</small></div>
       <div><span>Entreprises</span><strong>{d.businesses}</strong><small>{d.businessesByCountry.length} pays</small></div>
-      <div><span>Paiements en attente</span><strong>{d.revenue.pending}</strong><small>Non confirmés par JoonaPay</small></div>
+      <div><span>Paiements en attente</span><strong>{d.revenue.pending}</strong><small>Non confirmés par JoonaPay ou CinetPay</small></div>
     </div>
     <div className="adb-grid">
       <article><h3>6 derniers mois</h3><div className="adb-months">{d.months.map(m => <div key={m.month}><div className="adb-col"><i className="rev" style={{ height: `${(m.revenue / maxRev) * 100}%` }} title={fcfa(m.revenue)} /><i className="cli" style={{ height: `${(m.clients / maxCli) * 100}%` }} title={`${m.clients} clients`} /></div><span>{monthLabel(m.month)}</span></div>)}</div><p className="adb-legend"><i className="rev" /> Chiffre d’affaires <i className="cli" /> Nouveaux clients</p></article>

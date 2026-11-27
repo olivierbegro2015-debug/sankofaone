@@ -54,6 +54,7 @@ export const PROCESSORS: { name: string; role: string }[] = [
   { name: 'Meta (WhatsApp Business)', role: 'Messages et codes WhatsApp, et réception des messages vocaux que tu envoies, lorsque tu les actives' },
   { name: 'Twilio', role: 'Codes SMS, lorsque tu les actives' },
   { name: 'JoonaPay', role: 'Paiement des services' },
+  { name: 'CinetPay', role: 'Paiement des services' },
   { name: 'Google Maps', role: 'Plan de localisation du siège, lorsque tu le demandes' },
 ];
 

@@ -476,9 +476,11 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
     // le mois offert au parrain est retiré s'il n'a pas commencé (Olivier, 27 nov. 2026) ; la trace reste.
     if (!scope.global) fail(403, 'FORBIDDEN', 'Réservé aux administrateurs globaux.');
     const o = object(body);
-    const paymentId = text(o.paymentId, 'Paiement', 40);
+    const reference = text(o.paymentId ?? o.transactionId, 'Référence du paiement', 80).trim();
     const note = text(o.note, 'Raison', 300);
-    const pay = ((await q(db.from('payments').select('id, user_id, business_id, status, provider, paid_at, created_at').eq('id', paymentId).limit(1))) as Row[])[0];
+    const byId = /^[0-9a-f-]{36}$/i.test(reference);
+    const pay = ((await q(db.from('payments').select('id, user_id, business_id, status, provider, paid_at, created_at').eq(byId ? 'id' : 'transaction_id', reference).limit(1))) as Row[])[0];
+    const paymentId = pay ? String(pay.id) : '';
     if (!pay) fail(404, 'NOT_FOUND', 'Paiement introuvable.');
     if (pay.status !== 'PAID' || pay.provider === 'REFERRAL') fail(409, 'CONFLICT', 'Seul un paiement payé (hors mois offert) peut être marqué remboursé.');
     await q(db.from('payments').update({ status: 'REFUNDED', updated_at: new Date().toISOString() }).eq('id', paymentId).eq('status', 'PAID'));
