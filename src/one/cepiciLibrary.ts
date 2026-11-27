@@ -521,7 +521,7 @@ const FORM_ROUTE: Record<string, string> = { EI: 'EI', SASU: 'SASU', SAS: 'SAS',
 /** Parcours de la bibliothèque selon la forme, le circuit (sous seing privé / notarié) et la nature des apports. */
 export function resolveRoute(legalForm: string, circuit: Circuit = 'ssp', contribution: Contribution = 'numeraire'): string | null {
   if (legalForm === 'SARL' || legalForm === 'SARLU') {
-    if (legalForm === 'SARL' && circuit === 'notarie') return 'SARL_NOTARIEE';
+    // Owner rule: no notarised act for any SARL type; SARL and SARLU always use the private-deed (SSP) models.
     return `${legalForm}_SSP_${contribution.toUpperCase()}`;
   }
   return FORM_ROUTE[legalForm] ?? null;

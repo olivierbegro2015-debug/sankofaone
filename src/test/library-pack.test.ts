@@ -10,7 +10,8 @@ const record = { id: 'r', businessId: 'b', kind: 'formalizations', title: 'Créa
 describe('bibliothèque de création', () => {
   it('route selon forme, circuit et apports', () => {
     expect(resolveRoute('SARLU', 'ssp', 'nature')).toBe('SARLU_SSP_NATURE');
-    expect(resolveRoute('SARL', 'notarie')).toBe('SARL_NOTARIEE');
+    expect(resolveRoute('SARL', 'notarie')).toBe('SARL_SSP_NUMERAIRE');
+    expect(resolveRoute('SARLU', 'notarie', 'mixte')).toBe('SARLU_SSP_MIXTE');
     expect(resolveRoute('EI')).toBe('EI');
     for (const r of Object.values(LIBRARY_ROUTES)) for (const id of r.official) expect(CEPICI_OFFICIAL[id]?.url).toMatch(/^https:\/\//);
   });
