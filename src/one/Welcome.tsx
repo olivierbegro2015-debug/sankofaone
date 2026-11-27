@@ -6,7 +6,7 @@ import { PasskeyLogin } from './Passkey';
 import { GUIDE_ONLY_MESSAGE, serviceLevel } from './serviceLevel';
 import { DIGITAL_LABEL, SANKOFA_ROLE, digitalDesk } from './digitalDesk';
 import './v5/digitalTerms';
-import { useEffect, useRef, useState, type ComponentType, type FormEvent } from 'react';
+import { Suspense, useEffect, useRef, useState, type ComponentType, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from '@tanstack/react-router';
 import { ArrowRight, Building2, Check, FlaskConical, LogIn, MessageCircle, Rocket, ShieldCheck, Store, UserPlus } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
@@ -325,7 +325,7 @@ export function Welcome({ country }: { country?: string } = {}) {
   // Exigence multipays : là où Sankofa informe seulement, l'accueil ne promet ni préparation ni dépôt.
   const guideOnly = serviceLevel(selectedCountry).tier === 'INFORMATION';
 
-  return <C5Shell active="home" country={shellCountry} onNav={nav} lang={lang} setLang={setLang} footer={<div className="c5-footer-wrap">{view !== 'login' && <HomeFooterLinks faq={homeFaq({ lang, guideOnly: serviceLevel(selectedCountry).tier === 'INFORMATION', ivorian, formalization: localTariff(selectedCountry, PAYABLE.FORMALISATION.amount, lang, rates), tpe: `${localTariff(selectedCountry, PAYABLE.TPE.amount, lang, rates)} ${w.month}`, pme: `${localTariff(selectedCountry, PAYABLE.PME.amount, lang, rates)} ${w.month}` })} />}<SiteFooter /></div>}>
+  return <C5Shell active="home" country={shellCountry} onNav={nav} lang={lang} setLang={setLang} footer={<div className="c5-footer-wrap">{view !== 'login' && <HomeFooterLinks faq={homeFaq({ lang, guideOnly: serviceLevel(selectedCountry).tier === 'INFORMATION', ivorian, formalization: localTariff(selectedCountry, PAYABLE.FORMALISATION.amount, lang, rates), tpe: `${localTariff(selectedCountry, PAYABLE.TPE.amount, lang, rates)} ${w.month}`, pme: `${localTariff(selectedCountry, PAYABLE.PME.amount, lang, rates)} ${w.month}` })} />}<Suspense fallback={null}><SiteFooter /></Suspense></div>}>
     {view === 'login' ? <>
       <C5Head eyebrow={L('ONE ID · Connexion')} title={L('Un seul compte pour toutes tes activités')} sub={L('Crée ou retrouve ton compte pour conserver ton dossier sur tous tes appareils.')} />
       <section className="c5-panel c5-auth" id="acces">
@@ -397,14 +397,18 @@ export function Welcome({ country }: { country?: string } = {}) {
       </section>
 
       {/* 3. Les 4 étapes, selon le niveau de service du pays ; suivi et documents reçus repliés */}
+      {/* Suspense boundaries: React hydrates these blocks separately and the touched one first, so an early tap answers faster. */}
+      <Suspense fallback={null}>
       <JourneyPath country={selectedCountry} home guideOnly={guideOnly}>
         <details className="home-more"><summary>{L('Suivre mon dossier et ce que je reçois à la fin')}</summary>
           <TrackingStrip />
           <ReceivePanel country={selectedCountry} wide />
         </details>
       </JourneyPath>
+      </Suspense>
 
       {/* 4. Services dans le pays affiché */}
+      <Suspense fallback={null}>
       <CountryServices country={selectedCountry}>
         <SpaceTiles onCreate={() => { window.location.href = `${simHref}&intention=creer`; }} onManage={() => nav('manage')} onSecure={() => nav('secure')} onGrow={() => nav('grow')} />
         <details className="home-more" id="offres"><summary>{L('Combien ça coûte ?')}</summary>
@@ -438,9 +442,10 @@ export function Welcome({ country }: { country?: string } = {}) {
           </section>}
         </details>}
       </CountryServices>
+      </Suspense>
 
       {/* 5. Assistant du pays, avec ses langues */}
-      <AssistanceBand djeliName={aiLabel(selectedCountry)} onDjeli={() => nav('djeli')} languages={{ official: officialLangLabel(officialLang(selectedCountry), lang), traditional: (COUNTRY_LANGUAGES[selectedCountry] ?? []).map(languageName) }} />
+      <Suspense fallback={null}><AssistanceBand djeliName={aiLabel(selectedCountry)} onDjeli={() => nav('djeli')} languages={{ official: officialLangLabel(officialLang(selectedCountry), lang), traditional: (COUNTRY_LANGUAGES[selectedCountry] ?? []).map(languageName) }} /></Suspense>
     </>}
   </C5Shell>;
 }
