@@ -1,4 +1,4 @@
-import { associatesError, parseAssociates, shareAllocation } from './associates';
+import { associatesError, contributionText, parseAssociates, shareAllocation, totalContribution } from './associates';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import PizZip from 'pizzip';
 import type { Business, RecordItem } from './types';
@@ -39,7 +39,7 @@ export function libraryData(business: Business, record: RecordItem, actorName: s
     declarant: person,
     signataire: person,
     mandant: person, associe_unique: business.country === 'BJ' ? {} : person, president: person, gerant: person, dirigeant: person, fondateur: business.country === 'BJ' ? {} : person,
-    dirigeants: [person], associes: business.country === 'BJ' ? [] : (() => { const list = parseAssociates(d['associates']); const sv = Number(s('shareValue')) || undefined; const capN = Number(s('capital')) || undefined; return list && sv && !associatesError(list, capN, sv, form ?? '') ? shareAllocation(list, sv).map(a => ({ nom_complet: a.name, associ_: a.name, adresse: a.address, apport_fcfa: a.contribution.toLocaleString('fr-FR'), nombre_parts: String(a.parts), parts: `${a.from} à ${a.to}`, nature_personne: 'Personne physique' })) : [{ ...person, associ_: manager, nature_personne: 'Personne physique' }]; })(),
+    dirigeants: [person], associes: business.country === 'BJ' ? [] : (() => { const list = parseAssociates(d['associates']); const sv = Number(s('shareValue')) || undefined; const capN = Number(s('capital')) || undefined; return list && sv && !associatesError(list, capN, sv, form ?? '') ? shareAllocation(list, sv).map(a => ({ nom_complet: a.name, associ_: a.name, adresse: a.address, apport_fcfa: totalContribution(a).toLocaleString('fr-FR'), nature_apport: contributionText(a, n => n.toLocaleString('fr-FR')), nombre_parts: String(a.parts), parts: `${a.from} à ${a.to}`, nature_personne: 'Personne physique' })) : [{ ...person, associ_: manager, nature_personne: 'Personne physique' }]; })(),
     preneur: { nom: name, forme: form, representant: manager },
     bailleur: landlord ? { nom: s('lessorName'), adresse: s('lessorAddress') } : {},
     bail: landlord ? { date_effet: day('leaseStart'), duree: s('leaseDurationMonths') ? `${s('leaseDurationMonths')} mois` : undefined, loyer_mensuel_fcfa: amount('monthlyRent'), depot_garantie_fcfa: amount('leaseDeposit') } : {},

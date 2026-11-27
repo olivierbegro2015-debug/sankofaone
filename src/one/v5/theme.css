@@ -489,6 +489,6 @@
 .c5-panel-quiet:empty { display: none; }
 @media (max-width: 480px) { .c5-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .c5-tile { min-height: 104px; font-size: 15px; } }
 .c5-associates { display: grid; gap: 10px; border: 1px solid var(--c5-line); border-radius: var(--c5-radius); padding: 12px; }
-.c5-associate { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 0.8fr) auto auto; gap: 8px; align-items: center; }
+.c5-associate { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(0, 1.2fr) minmax(0, 0.8fr) auto auto; gap: 8px; align-items: center; }
 .c5-associate-parts { font-weight: 700; white-space: nowrap; }
 @media (max-width: 600px) { .c5-associate { grid-template-columns: minmax(0, 1fr) auto; } .c5-associate input { grid-column: 1 / -1; } }

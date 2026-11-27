@@ -108,7 +108,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       await q(db.from('businesses').insert({ id, name: d.companyName, legal_form: d.legalForm, country: row.country, activity: p.activity, city: p.city, status: 'DRAFT', ...intakeColumns(intake, CAPABILITY_VERSION) }));
       await q(db.from('memberships').insert({ user_id: actor.id, business_id: id, role: 'OWNER' }));
       await audit(id, 'BUSINESS_CREATED_DRAFT', id);
-      const fields = validateData('formalizations', { companyName: d.companyName, legalForm: d.legalForm, activity: p.activity, city: p.city, manager: `${person.firstName} ${person.lastName}`.slice(0, 160), contact: person.phone ?? person.email, ...(d.capital ? { capital: d.capital } : {}), ...(d.address ? { address: d.address } : {}) });
+      const fields = validateData('formalizations', { companyName: d.companyName, legalForm: d.legalForm, activity: p.activity, city: p.city, manager: `${person.firstName} ${person.lastName}`.slice(0, 160), contact: person.phone ?? person.email, ...(d.capital ? { capital: d.capital } : {}), ...(d.address ? { address: d.address } : {}) }, undefined, row.country);
       const rid = crypto.randomUUID();
       await q(db.from('records').insert({ id: rid, business_id: id, kind: 'formalizations', title: `Création · ${d.companyName}`.slice(0, 160), status: 'DRAFT', data: fields }));
       await audit(id, 'API_SUBMISSION_ACCEPTED', rid);

@@ -1193,3 +1193,5 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] P1 Carnet informel · P1 Comptabilité/Fiscalis · P1 États financiers · P1 Back-office · P1 Performance/hors ligne
 - [ ] P2 Développement et croissance
 - [ ] À valider par Olivier : TVA 0 % sur honoraires (déjà décidé, l'audit demande une revalidation)
+
+- [ ] Audit sécurité : analyse rapide propre (27 nov.), analyse approfondie en cours

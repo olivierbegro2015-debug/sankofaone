@@ -1,4 +1,4 @@
-import { associatesError, parseAssociates, shareAllocation, type AssociateShare } from './associates';
+import { associatesError, contributionText, parseAssociates, shareAllocation, type AssociateShare } from './associates';
 // Remplissage automatique des formulaires officiels CEPICI (Côte d’Ivoire) avec les seules données du dossier.
 // Le texte officiel n’est jamais réécrit : seules les zones en pointillés prévues pour le déclarant sont complétées ;
 // les cadres réservés au CEPICI / au greffe, les dates de signature et les champs inconnus restent vierges.
@@ -121,7 +121,7 @@ function sarlAssociateRules(v: FormValues): Rule[] {
   const span = (g: AssociateShare[]) => ({ parts: g.reduce((n, a) => n + a.parts, 0), from: g[0]!.from, to: g[g.length - 1]!.to });
   const r: Rule[] = [];
   rows.forEach(g => r.push({ when: /^\s*M…\s*\(indiquer identité et adresse\)\.?\s*$/, once: true, set: ident(g) }));
-  rows.forEach(g => r.push({ when: /^M(?:…|\.){3,}[\s.…]*$/, once: true, set: g.map(a => `M./Mme ${a.name} : ${fr(a.contribution)} F CFA`).join(' ; ') }));
+  rows.forEach(g => r.push({ when: /^M(?:…|\.){3,}[\s.…]*$/, once: true, set: g.map(a => `M./Mme ${a.name} : ${a.inKind ? contributionText(a, fr) : `${fr(a.contribution)} F CFA`}`).join(' ; ') }));
   rows.forEach(g => r.push({ when: /^A M(?:…|\.)/, once: true, set: `A M./Mme ${g.map(a => a.name).join(', ')}` }));
   rows.forEach((g, i) => { const p = span(g); r.push({ when: /parts sociales numérotées/, once: true, blanks: i === 0 || i === 2 ? [String(p.parts)] : [String(p.parts), String(p.from), String(p.to)] }); });
   const empty = SLOTS - rows.length; // lignes inutilisées du modèle : effacées plutôt que laissées en pointillés
@@ -132,7 +132,7 @@ function sarlAssociateRules(v: FormValues): Rule[] {
   if (rows[2]) { const p = span(rows[2]); r.push({ when: /^\s*De\s*(?:…|\.)/, once: true, blanks: [String(p.from), String(p.to)] }); }
   r.push({ when: /parts sociales, ci -contre/, once: true, blanks: [String(total)] });
   [...rows.map(g => String(span(g).parts)), ...Array<string>(SLOTS - rows.length).fill(''), String(total)].forEach(n => r.push({ when: /^\s*(?:…|\.){2,}\s*PARTS\s*$/, once: true, ...(n === '' ? { set: '' } : { blanks: [n] }) }));
-  r.push({ when: /^Les apports en numéraire de/, once: true, blanks: [v.capitalFigure, String(total), fr(sv)], sub: [[/\s*\(indiquer le montant en lettre et en chiffre\)/, v.capitalWords ? ` (${francs(v.capitalWords)})` : undefined]] });
+  if (!list.some(a => a.inKind)) r.push({ when: /^Les apports en numéraire de/, once: true, blanks: [v.capitalFigure, String(total), fr(sv)], sub: [[/\s*\(indiquer le montant en lettre et en chiffre\)/, v.capitalWords ? ` (${francs(v.capitalWords)})` : undefined]] });
   r.push({ when: /^Le capital social est fixé à la somme de F CFA/, once: true, blanks: [v.capitalFigure, String(total), fr(sv), String(total)] });
   return r;
 }

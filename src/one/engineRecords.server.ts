@@ -270,7 +270,7 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
     if (current.status !== 'DRAFT') { await finish('REJECTED', current.revision); fail(409, 'NOT_DRAFT', 'Ce dossier n’est plus un brouillon : il ne peut plus être modifié hors ligne.'); }
     if (current.revision !== command.baseRevision) { await finish('CONFLICT', current.revision); fail(409, 'REVISION_CONFLICT', 'Ce dossier a changé sur le serveur depuis ta préparation hors ligne.', serverView(current)); }
     let fields: Data;
-    try { fields = validateData('formalizations', command.fields, current.data); } catch (e) { await finish('REJECTED', current.revision); throw e; }
+    try { fields = validateData('formalizations', command.fields, current.data, business.country); } catch (e) { await finish('REJECTED', current.revision); throw e; }
     const name = typeof command.fields.companyName === 'string' && command.fields.companyName ? command.fields.companyName : null;
     const row = await q(db.from('records').update({ ...(name ? { title: `Création · ${name}`.slice(0, 160) } : {}), data: fields, updated_at: now() }).eq('id', current.id).eq('business_id', bid).eq('status', 'DRAFT').eq('revision', command.baseRevision).select('*').maybeSingle());
     if (!row) { const latest = await findRecord(bid, 'formalizations', current.id); await finish('CONFLICT', latest.revision); fail(409, 'REVISION_CONFLICT', 'Ce dossier a changé sur le serveur depuis ta préparation hors ligne.', serverView(latest)); }
@@ -334,7 +334,7 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
     if (kind === 'formalizations' && business.legalForm === ENTREPRENANT_FORM) fail(409, 'ENTREPRENANT_DOSSIER_EXISTS', 'Ta déclaration d’entreprenant est déjà dans « Mes démarches ». Pour une modification ou une radiation, contacte LEGALIS AFRICA.');
     const o = object(body);
     if ('status' in o) fail(400, 'INVALID_INPUT', 'Un nouvel élément commence en brouillon.');
-    const title = text(o.title, 'Titre', 160); const fields = validateData(kind, o.data);
+    const title = text(o.title, 'Titre', 160); const fields = validateData(kind, o.data, undefined, business.country);
     if (kind === 'formalizations' && redirectOnlyEntreprenant(business.country) && fields['legalForm'] === ENTREPRENANT_FORM) fail(409, 'ENTREPRENANT_REDIRECT_ONLY', 'En Côte d’Ivoire, inscris-toi sur e-Entreprenant : aucun dossier n’est préparé par Sankofa One.');
     await assertLinks(bid, fields);
     if (fields['consent'] === true) owner(business);
@@ -371,7 +371,7 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
     if (immutable && !isRevocation) fail(409, 'IMMUTABLE', 'Cet élément est figé. Crée un nouveau brouillon pour le modifier.');
     if (current.status === 'IN_REVIEW' && o.data !== undefined) fail(409, 'IMMUTABLE', 'Repasse en brouillon avant de modifier cet élément.');
     const title = o.title === undefined ? current.title : text(o.title, 'Titre', 160);
-    const fields = o.data === undefined ? current.data : validateData(kind, o.data, current.data);
+    const fields = o.data === undefined ? current.data : validateData(kind, o.data, current.data, business.country);
     await assertLinks(bid, fields);
     const status = nextStatus;
     if (isRevocation) { owner(business); fields['consentRevokedAt'] = now(); }

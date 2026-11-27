@@ -1,4 +1,5 @@
-import { associatesError, parseAssociates } from './associates';
+import { associatesError, contributionKind, parseAssociates } from './associates';
+import { regulatedFormError } from './regulatedActivities';
 // Shared building blocks of the Sankofa One engine: input validation, record rules, row mappers and errors.
 import { FNE_FIELDS, fneFieldError } from './eInvoice';
 import { AMENDMENT_KEYS, amendmentError } from './amendments';
@@ -76,7 +77,7 @@ export const ALLOWED_FIELDS: Record<string, readonly string[]> = {
   tickets: ['category', 'message'],
   registry: ['entryType', 'name', 'shares', 'contribution', 'role', 'decisionDate', 'decisionType', 'summary', ...AMENDMENT_KEYS, 'decisionDocumentId', 'statutesDocumentId'],
 };
-export function validateData(kind: ResourceKind, raw: unknown, previous?: Data): Data {
+export function validateData(kind: ResourceKind, raw: unknown, previous?: Data, country = ''): Data {
   const incoming = data(raw);
   const allowed = ALLOWED_FIELDS[kind] ?? [];
   if (Object.keys(incoming).some(k => !allowed.includes(k))) fail(400, 'INVALID_INPUT', 'Champ non autorisé pour ce type de dossier.');
@@ -106,6 +107,11 @@ export function validateData(kind: ResourceKind, raw: unknown, previous?: Data):
     if (result['shareValue'] !== undefined && String(result['shareValue']) !== '' && !/^\d{1,13}$/.test(String(result['shareValue']))) fail(400, 'INVALID_INPUT', 'Valeur d’une part invalide.');
     const err = associatesError(list!, Number(result['capital']) || undefined, Number(result['shareValue']) || undefined, String(result['legalForm'] ?? ''));
     if (err) fail(400, 'INVALID_ASSOCIATES', err);
+    result['contributionType'] = contributionKind(list!); // la nature des apports suit toujours la saisie des associés
+  }
+  if (kind === 'formalizations' && result['activity'] !== undefined && result['legalForm'] !== undefined) {
+    const formErr = regulatedFormError(String(result['activity']), country, String(result['legalForm']));
+    if (formErr) fail(400, 'REGULATED_FORM', formErr);
   }
   if (kind === 'formalizations' && result['capital'] !== undefined && String(result['capital']) !== '' && !/^\d{1,13}$/.test(String(result['capital']))) fail(400, 'INVALID_INPUT', 'Capital invalide.');
   if (kind === 'formalizations' && result['dfeRequested'] !== undefined && !['', 'oui', 'non'].includes(String(result['dfeRequested']))) fail(400, 'INVALID_INPUT', 'Choix DFE invalide.');
