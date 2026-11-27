@@ -318,6 +318,7 @@ export default function OneApp() {
       { icon: FileCheck2, title: L('Contrats'), text: L('Fais un contrat à partir d’un modèle.'), open: () => openTool('contracts') },
       { icon: BookOpen, title: L('Registres de l’entreprise'), text: L('Tes associés et tes décisions.'), open: () => openTool('registry') },
       { icon: ShieldCheck, title: L('Agréments'), text: L('Prépare tes demandes d’autorisation.'), open: () => openTool('permits') },
+      { icon: FolderClosed, title: L('Mon dossier'), text: L('Tous tes papiers au même endroit.'), open: () => go('documents') },
       { icon: Bell, title: L('Mes alertes'), text: L('Nouvelles lois et dates importantes.'), open: () => openTool('obligations') },
     ], panel: [L('Relu par des professionnels'), L('Chaque modèle dit s’il a été relu par un professionnel. Rien n’est dit « validé » sans cette relecture.')] },
     grow: { head: [L('Développer'), L('Fais grandir ton entreprise'), L('Trouver de l’argent, des experts et des clients.')], cards: [
@@ -325,7 +326,6 @@ export default function OneApp() {
       { icon: FileText, title: L('Business plan et pitch'), text: L('Les documents pour présenter ton projet.'), open: () => { openTool('financing'); setTimeout(() => document.getElementById('fp-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120); } },
       { icon: Handshake, title: L('Experts'), text: L('Prends rendez-vous avec un expert vérifié.'), open: () => go('support') },
       { icon: BriefcaseBusiness, title: L('Opportunités'), text: L('Suis tes futurs clients et tes affaires.'), open: () => openTool('opportunities') },
-      { icon: FolderClosed, title: L('Mon dossier'), text: L('Tous tes papiers au même endroit.'), open: () => go('documents') },
     ], panel: [L('Accompagnement Legalis Africa'), L('On t’aide à préparer ta demande. Aucun crédit n’est promis, et rien n’est envoyé à une banque sans ton accord.')] },
   };
   const businessSelect = session.businesses.length > 0 && <label className="c5-field c5-biz">{L('Mon entreprise')}<select value={activeId} onChange={e => { setActiveId(e.target.value); setNotifications(false); }}>{session.businesses.map(b => <option value={b.id} key={b.id}>{b.name}</option>)}</select></label>;
