@@ -182,3 +182,5 @@
 - Grid forms (.c5-form, .pv-box) use minmax(0,1fr) tracks and min-width:0 inputs. Why: intrinsic input widths widened phone pages beyond 390 px.
 - CinetPay v1 sandbox requires HTTPS fixed-IP relay plus test-prefixed credentials; hosted tests reuse deterministic merchant references and never send phone/OTP or direct_pay=true. Why: no dynamic-IP fallback, real debit, duplicate reference or accidental production call.
 - Module pages (Gérer/Sécuriser/Développer) show big title-only tiles (.c5-tiles) with no sub-text; secondary panels sit under « Autres services » (#c5-more). Why: owner wants simple, visible, low-wording screens.
+
+- Invoice numbers come only from the service-only next_invoice_number counter (per business and year, src/one/invoiceNumber.ts) and cannot be edited. Why: audit P0 chronological numbering without gaps or duplicates.
