@@ -1164,4 +1164,5 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Corrections de la copie intégrées ; « Mon entreprise · Comptabilité » traduit ; liste « Il manque » de l'écran « Je vérifie » en liste.
 - [x] Pages publiques lisibles hors connexion sur le site publié (copie sans compte, mise à jour chaque jour).
 - [x] Menu USSD préparé, désactivé ; attend un code court opérateur.
-- [ ] Reçu obligatoire dans le carnet même en brouillon : attend la réponse d'Olivier. Envoi d'un contrat en relecture non testé.
+- [x] Reçu obligatoire dans le carnet même en brouillon : gardé (choix d’Olivier).
+- [ ] Envoi d'un contrat en relecture non testé.
