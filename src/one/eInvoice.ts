@@ -103,11 +103,16 @@ export function toFnePayload(d: Data, ref: string) {
 /** Countries whose official e-invoicing system Sankofa One prepares for (only verified ones). */
 export const fneSupported = (country: string) => country === 'CI';
 
+/** DGI FNE test platform (published by the DGI); it only answers in plain HTTP, so test keys only. */
+export const FNE_TEST_URLS = ['https://54.247.95.108/ws', 'http://54.247.95.108/ws'];
+
 /** Address of a company's FNE API, as shown in its own FNE space: HTTPS on a DGI host only (no other destination). */
 export function fneApiUrl(raw: unknown): string | null {
   if (typeof raw !== 'string' || raw.length > 200) return null;
   let u: URL; try { u = new URL(raw.trim()); } catch { return null; }
   const host = u.hostname.toLowerCase();
+  // Official public test platform of the DGI (FNE-procedureapi, May 2025): exact address only.
+  if (FNE_TEST_URLS.includes(`${u.protocol}//${host}${u.pathname.replace(/\/+$/, '')}`) && !u.username && !u.password && !u.port && !u.search) return `${u.protocol}//${host}${u.pathname.replace(/\/+$/, '')}`;
   if (u.protocol !== 'https:' || u.username || u.password || u.port || !(host === 'dgi.gouv.ci' || host.endsWith('.dgi.gouv.ci'))) return null;
   return `${u.origin}${u.pathname.replace(/\/+$/, '')}`;
 }
