@@ -4,7 +4,7 @@ import { BookOpen, Download, Undo2 } from 'lucide-react';
 import { request } from './api';
 import { reportLoadError } from './loadError';
 import { L } from './appI18n';
-import { ACTIVITY_BOOK_ENABLED, entryError, type CashEntry, type Nature, type Payment } from './activityBook';
+import { ACTIVITY_BOOK_ENABLED, entryError, monthTotals, type CashEntry, type Nature, type Payment } from './activityBook';
 
 type Book = { entries: CashEntry[]; totals: { resourcesCash: number; resourcesOther: number; uses: number; net: number }; currency: string };
 const today = () => new Date().toISOString().slice(0, 10);
@@ -44,6 +44,11 @@ export function ActivityBookPanel({ businessId, country, isOwner }: { businessId
   return <section className="c5-panel" aria-label={L('Livre privé d’activité')}>
     <h2 className="c5-panel-title"><BookOpen size={18} aria-hidden /> {L('Livre privé d’activité')}</h2>
     <p className="c5-note">{L('Note chaque jour l’argent reçu et l’argent dépensé. Ce n’est pas une comptabilité SYSCOHADA.')}</p>
+    {(() => { const m = monthTotals(book.entries, today().slice(0, 7)); return <dl className="c5-chips-row" aria-label={L('Ce mois-ci')}>
+      <div><dt>{L('Reçu ce mois-ci')}</dt><dd>{fmt(m.resourcesCash + m.resourcesOther)}</dd></div>
+      <div><dt>{L('Dépensé ce mois-ci')}</dt><dd>{fmt(m.uses)}</dd></div>
+      <div><dt>{L('Reste ce mois-ci')}</dt><dd>{fmt(m.net)}</dd></div>
+    </dl>; })()}
     <dl className="c5-chips-row">
       <div><dt>{L('Reçu en espèces')}</dt><dd>{fmt(book.totals.resourcesCash)}</dd></div>
       <div><dt>{L('Reçu autrement')}</dt><dd>{fmt(book.totals.resourcesOther)}</dd></div>

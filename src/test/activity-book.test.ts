@@ -50,3 +50,12 @@ describe('livre de l’entreprenant (AUDCG art. 31-32)', () => {
     expect(out.notice).toMatch(/ni une comptabilité SYSCOHADA ni une attestation/);
   });
 });
+import { monthTotals as mt } from '@/one/activityBook';
+describe('totaux du mois (audit 27 nov.)', () => {
+  const e = (id: string, d: string, nature: 'RESOURCE' | 'USE', amount: number, correctsId?: string) => ({ id, operationDate: d, recordedAt: d, nature, counterpart: 'xx', amount, currency: 'XOF', payment: 'CASH' as const, label: 'xx', author: 'a', ...(correctsId ? { correctsId } : {}) });
+  it('ne compte que le mois demandé, correction comprise dans le mois corrigé', () => {
+    const list = [e('1', '2026-11-03', 'RESOURCE', 485000), e('2', '2026-11-10', 'USE', 310000), e('3', '2026-10-30', 'RESOURCE', 99000), e('4', '2026-12-01', 'USE', -310000, '2')];
+    expect(mt(list, '2026-11')).toEqual({ resourcesCash: 485000, resourcesOther: 0, uses: 0, net: 485000 });
+    expect(mt(list, '2026-10').net).toBe(99000);
+  });
+});

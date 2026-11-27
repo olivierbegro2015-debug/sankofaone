@@ -57,6 +57,12 @@ export function totals(entries: CashEntry[]) {
   return t;
 }
 
+/** Same totals restricted to one month (YYYY-MM) of operation date; corrections count in the month they oppose. */
+export function monthTotals(entries: CashEntry[], month: string) {
+  const byId = new Map(entries.map(e => [e.id, e]));
+  return totals(entries.filter(e => (e.correctsId ? byId.get(e.correctsId)?.operationDate ?? e.operationDate : e.operationDate).startsWith(month)));
+}
+
 /** A closed entry is never edited: a correction is a new entry opposing it exactly, once. */
 export function correctionFor(original: CashEntry, id: string, recordedAt: string, author: string, existing: CashEntry[]): CashEntry {
   if (original.correctsId) throw new Error('Une correction ne se corrige pas : enregistre une nouvelle opération.');

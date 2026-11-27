@@ -1190,7 +1190,9 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [~] P0 WhatsApp et Djeli — pays écrit dans une phrase (« En Côte d’Ivoire. ») reconnu au lieu de reposer la question (27 nov., testé) ; reste : recette avec un vrai message après publication
 - [x] P0 Conformité nationale — dossier refusé côté serveur dans les pays « information » ; aucune mention ivoirienne dans les pièces, frais et outils des 53 autres pays (contrôle du 27 nov.)
 - [~] Factures : numéros chronologiques + avoirs faits ; SYSCOHADA simplifié existant ; HT/TTC attend un taux validé par Olivier (aujourd'hui aucune taxe saisie)
-- [ ] P1 Carnet informel · P1 Comptabilité/Fiscalis · P1 États financiers · P1 Back-office · P1 Performance/hors ligne
+- [x] P1 Carnet : totaux du mois (reçu, dépensé, reste) ajoutés, testés (27 nov.) ; saisie vocale non faite (voix natives non validées)
+- [~] P1 Comptabilité : équilibre débit/crédit vérifié par le serveur, grand livre et balance présents ; clôture d'exercice absente, attend règles validées par un comptable
+- [ ] P1 Fiscalis · P1 États financiers · P1 Back-office · P1 Performance/hors ligne
 - [ ] P2 Développement et croissance
 - [ ] À valider par Olivier : TVA 0 % sur honoraires (déjà décidé, l'audit demande une revalidation)
 
