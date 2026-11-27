@@ -41,3 +41,19 @@ export function pickProvider(p: { cinetpayReady: boolean; cinetpaySwitch: boolea
 
 /** CinetPay error codes meaning the API key or site ID were refused (keys to re-copy from the merchant account). */
 export const CINETPAY_AUTH_CODES = ['608', '609', '613'];
+
+/** CinetPay hosts the relay may forward to (essai v1, production v1, current v2 checkout). */
+export const CINETPAY_RELAY_HOSTS = ['api.cinetpay.net', 'api.cinetpay.co', 'api-checkout.cinetpay.com'] as const;
+/**
+ * Where a CinetPay call goes. CinetPay only accepts one fixed IP, so when both relay secrets are set every
+ * CinetPay call goes through the owner's fixed-IP relay; without both, calls go direct (and CinetPay refuses them).
+ */
+export function cinetpayRoute(url: string, env: Record<string, string | undefined>): { url: string; headers: Record<string, string> } | null {
+  const target = new URL(url);
+  if (target.protocol !== 'https:' || !(CINETPAY_RELAY_HOSTS as readonly string[]).includes(target.hostname)) return null;
+  const relay = env['CINETPAY_RELAY_URL']?.trim(), token = env['CINETPAY_RELAY_TOKEN']?.trim();
+  if (!relay || !token) return { url, headers: {} };
+  const base = new URL(relay);
+  if (base.protocol !== 'https:' || token.length < 32) return null;
+  return { url: `${base.origin}${target.pathname}${target.search}`, headers: { 'X-Relay-Token': token, 'X-Relay-Host': target.hostname } };
+}

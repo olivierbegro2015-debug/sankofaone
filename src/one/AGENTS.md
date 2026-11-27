@@ -179,3 +179,4 @@
 - Djeli's prompt takes Sankofa prices from PAYABLE (payments.ts); outside FCFA it gives only fixed-peg equivalents and otherwise forbids self-conversion (sankofaCurrencyNote, tested over all countries in djeli-all-countries.test.ts). Why: no invented exchange amounts.
 - One-file guided dialogs keep the « À corriger » return note outside GuidedFields so it shows on every step. Why: a note inside a later step was hidden when the form opened.
 - Grid forms (.c5-form, .pv-box) use minmax(0,1fr) tracks and min-width:0 inputs. Why: intrinsic input widths widened phone pages beyond 390 px.
+- Payments: every CinetPay call is routed by cinetpayRoute (src/one/cinetpay.ts) through the owner fixed-IP relay when CINETPAY_RELAY_URL/CINETPAY_RELAY_TOKEN are set (relay script delivered in Files). Why: CinetPay v1 whitelists one fixed IP and Cloud egress IPs are shared.

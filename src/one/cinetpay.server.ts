@@ -1,5 +1,5 @@
 // CinetPay helpers (server only). Keys come from env and never leave the server; never trust notification bodies.
-import { CINETPAY_API, CINETPAY_AUTH_CODES, cinetpayAmountOk, cinetpayDescription, cinetpayHmacData, cinetpayStatus, type CinetpayCheck } from './cinetpay';
+import { CINETPAY_API, CINETPAY_AUTH_CODES, cinetpayRoute, cinetpayAmountOk, cinetpayDescription, cinetpayHmacData, cinetpayStatus, type CinetpayCheck } from './cinetpay';
 import { isSankofaTransaction } from './joonapay.server';
 
 const enc = new TextEncoder();
@@ -15,7 +15,9 @@ export function cinetpayConfig(env: Record<string, string | undefined> = process
 export type CinetpayConfig = NonNullable<ReturnType<typeof cinetpayConfig>>;
 
 async function post(path: string, body: unknown, fetcher: typeof fetch) {
-  const res = await fetcher(`${CINETPAY_API}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(10_000) }).catch(() => null);
+  const route = cinetpayRoute(`${CINETPAY_API}${path}`, process.env);
+  if (!route) return { status: -1, json: null as Record<string, unknown> | null };
+  const res = await fetcher(route.url, { method: 'POST', headers: { ...route.headers, 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(10_000) }).catch(() => null);
   if (!res) return { status: -1, json: null as Record<string, unknown> | null };
   return { status: res.status, json: await res.json().catch(() => null) as Record<string, unknown> | null };
 }
