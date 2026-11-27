@@ -883,6 +883,13 @@
       "when": 1795807205452,
       "tag": "0125_fne_direct_sending",
       "breakpoints": true
+    },
+    {
+      "idx": 126,
+      "version": "7",
+      "when": 1795808321306,
+      "tag": "0126_invoice_chronological_numbers",
+      "breakpoints": true
     }
   ]
 }

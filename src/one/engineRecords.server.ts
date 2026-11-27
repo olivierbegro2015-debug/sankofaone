@@ -1,3 +1,4 @@
+import { invoiceReference } from './invoiceNumber';
 // Engine routes of a business that need a subscription (records, journal, contract tools, travel, offline sync, seat plan); reached only through businessRoutes.
 import { generateKoraContract } from './documents.server';
 import { contractError, koraTemplate } from './kora';
@@ -338,7 +339,7 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
     await assertLinks(bid, fields);
     if (fields['consent'] === true) owner(business);
     const id = crypto.randomUUID(); const at = now(); const status = ['obligations', 'tickets', 'registry'].includes(kind) ? 'OPEN' : 'DRAFT';
-    if (kind === 'invoices') fields['reference'] = `FAC-${new Date().getUTCFullYear()}-${id.slice(0, 8).toUpperCase()}`;
+    if (kind === 'invoices') { const year = new Date().getUTCFullYear(); const { data: n, error } = await db.rpc('next_invoice_number', { _business: bid, _year: year }); if (error || typeof n !== 'number') fail(500, 'INVOICE_NUMBER', 'Numéro de facture indisponible, réessaie.'); fields['reference'] = invoiceReference(year, n as number); }
     if (kind === 'financing' && fields['consent'] === true) { fields['consentAt'] = at; fields['consentScope'] = 'LOCAL_PREPARATION_ONLY'; }
     const row = await q(db.from('records').insert({ id, business_id: bid, kind, title, status, data: fields, created_at: at, updated_at: at }).select('*').single());
     await audit(bid, `${kind.toUpperCase()}_CREATED`, id);
@@ -357,6 +358,7 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
     if (officialStatuses.has(nextStatus)) fail(409, 'GATE_CLOSED', 'Ce statut exige une preuve authentique provenant d’un prestataire habilité.');
     const immutable = ['APPROVED', 'DEPOSIT_REPORTED', 'OFFICIAL_PROOF_RECORDED', 'PREPARED', 'REVOKED', 'CLOSED', 'WON', 'LOST'].includes(current.status);
     const d = object(o.data ?? {});
+    if (kind === 'invoices') delete d['reference']; // numéro attribué par le serveur, jamais modifiable
     const isRevocation = kind === 'financing' && current.data['consent'] === true && d.consent === false && Object.keys(d).length === 1 && o.status === undefined && o.title === undefined;
     if (!isRevocation) await requirePlan(kind); // retirer un consentement reste toujours possible, même sans abonnement
     if (immutable && !isRevocation) fail(409, 'IMMUTABLE', 'Cet élément est figé. Crée un nouveau brouillon pour le modifier.');

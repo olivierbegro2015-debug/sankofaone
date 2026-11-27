@@ -12,11 +12,11 @@ export const SUBSCRIPTIONS = [
 ];
 
 export const QUESTIONS = [
+  { id: 'country', q: 'Dans quel pays veux-tu créer ton entreprise ?', a: [['CI', 'Côte d’Ivoire'], ['SN', 'Sénégal'], ['BJ', 'Bénin'], ['TG', 'Togo'], ['OHADA', 'Autre pays OHADA']] },
   { id: 'activity', q: 'Que fais-tu, ou que veux-tu faire ?', a: [['COMMERCE', 'Commerce / Vente'], ['SERVICES', 'Services'], ['AGRI', 'Agriculture / Élevage'], ['CRAFT', 'Artisanat / Fabrication'], ['OTHER', 'Autre']] },
   { id: 'team', q: 'Tu te lances seul ou avec d’autres personnes ?', a: [['ONE', 'Seul(e)'], ['MANY', 'Avec des associés'], ['UNSURE', 'Je ne sais pas encore']] },
   { id: 'budget', q: 'Combien d’argent as-tu pour démarrer ?', a: [['LT500K', 'Moins de 500 000 FCFA'], ['500K2M', '500 000 à 2 millions FCFA'], ['GT2M', 'Plus de 2 millions FCFA'], ['UNSURE', 'Je ne sais pas encore']] },
   { id: 'goal', q: 'Qu’est-ce qui compte le plus pour toi ?', a: [['SIMPLE', 'Démarrer simplement'], ['PROTECT', 'Protéger mes biens personnels'], ['PARTNERS', 'Grandir avec des associés'], ['INVESTORS', 'Faire entrer des investisseurs']] },
-  { id: 'country', q: 'Dans quel pays veux-tu créer ton entreprise ?', a: [['CI', 'Côte d’Ivoire'], ['SN', 'Sénégal'], ['BJ', 'Bénin'], ['TG', 'Togo'], ['OHADA', 'Autre pays OHADA']] },
 ] as const;
 
 export type Answers = Partial<Record<(typeof QUESTIONS)[number]['id'], string>>;

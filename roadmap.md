@@ -1183,12 +1183,13 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] Aligner CINETPAY_RELAY_TOKEN avec le RELAY_TOKEN actif du VPS puis retester OAuth seulement : formulaire de correction refusé par Olivier, valeurs inchangées. Aucun paiement ni publication.
 
 ## Audit fonctionnel du 27 nov. 2026 (12 lots, à traiter un par un)
-- [~] P0 Simulateur universel — associés futurs/incertains corrigés ; reste : pays plus tôt, SA, bail selon le type de siège (à valider par Olivier)
+- [x] P0 Simulateur universel — pays en premier, associés futurs/incertains ; SA réservée à l’orientation experte (inchangé) ; bail et TVA gardés (décision d’Olivier)
 - [ ] P0 Formalisation (plusieurs associés/apports, siège, pièces par pays/forme, mandat)
 - [ ] P0 Paiements (CinetPay, JoonaPay, rapprochement) — attend clé relais et validation
 - [ ] P0 Sécurité (RLS, accès, liens de partage, tests d'intrusion externes)
 - [ ] P0 WhatsApp et Djeli (continuité, erreurs)
 - [ ] P0 Conformité nationale (packs pays, services autorisés)
+- [~] Factures : numéros chronologiques par entreprise faits ; reste avoirs, HT/TTC, SYSCOHADA
 - [ ] P1 Carnet informel · P1 Comptabilité/Fiscalis · P1 États financiers · P1 Back-office · P1 Performance/hors ligne
 - [ ] P2 Développement et croissance
 - [ ] À valider par Olivier : TVA 0 % sur honoraires (déjà décidé, l'audit demande une revalidation)

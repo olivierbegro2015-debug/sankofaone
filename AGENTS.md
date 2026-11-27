@@ -56,3 +56,4 @@
 - Large above-the-fold images ship a lighter twin (AVIF hero in a <picture> with a react-dom preload, 700w logo via srcSet); the original stays as fallback. Why: faster first screen with the same look.
 - Built HTML loads app code after first paint (src/lib/deferAppScripts.ts via src/server.ts). Why: faster styles on slow networks.
 
+- Invoice numbers come only from the service-only next_invoice_number counter (per business and year, src/one/invoiceNumber.ts) and cannot be edited. Why: audit P0 chronological numbering without gaps or duplicates.

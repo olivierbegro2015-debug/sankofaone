@@ -4275,6 +4275,24 @@ export type Database = {
         }
         Relationships: []
       }
+      invoice_counters: {
+        Row: {
+          business_id: string
+          last_number: number
+          year: number
+        }
+        Insert: {
+          business_id: string
+          last_number?: number
+          year: number
+        }
+        Update: {
+          business_id?: string
+          last_number?: number
+          year?: number
+        }
+        Relationships: []
+      }
       journal: {
         Row: {
           business_id: string
@@ -8145,6 +8163,10 @@ export type Database = {
       is_approved_partner: { Args: never; Returns: boolean }
       is_global_admin: { Args: never; Returns: boolean }
       is_member: { Args: { _business: string }; Returns: boolean }
+      next_invoice_number: {
+        Args: { _business: string; _year: number }
+        Returns: number
+      }
       prepare_booking_payment: {
         Args: {
           p_kind: string
