@@ -6,6 +6,8 @@ const enc = new TextEncoder();
 type Db = { from: (t: string) => any; rpc: (fn: string, args: Record<string, unknown>) => any };
 
 export function cinetpayConfig(env: Record<string, string | undefined> = process.env) {
+  // Never send v1 sandbox credentials to the legacy production v2 API.
+  if (env['CINETPAY_ENVIRONMENT'] === 'sandbox' || env['CINETPAY_API_PASSWORD'] || /^sk_(test|live)_/.test(env['CINETPAY_API_KEY'] ?? '')) return null;
   // Owner confirmed this legacy-named secret contains a CinetPay key, not a Stripe credential.
   const apikey = env['CINETPAY_API_KEY'] || env['STRIPE_TEST_API_KEY'], siteId = env['CINETPAY_SITE_ID'], secret = env['CINETPAY_SECRET_KEY'];
   // The secret key signs notifications: without it a payment could never be confirmed, so nothing starts.

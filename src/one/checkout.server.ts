@@ -10,7 +10,8 @@ export const NO_PROVIDER_MESSAGE = 'Le paiement Mobile Money sera activé dès l
 /** Provider readiness for this caller (keys present, CinetPay switch, administrator test). No key value is read out. */
 export async function checkoutReadiness(admin: Db, user: UserDb, userId: string) {
   const [{ joonapayCollectionConfig }, { cinetpayConfig }, { switchOn }] = await Promise.all([import('./joonapay.server'), import('./cinetpay.server'), import('./switches.server')]);
-  const cinetpayReady = Boolean(cinetpayConfig());
+  // v1 sandbox is isolated from real checkout and business entitlement writes.
+  const cinetpayReady = process.env['CINETPAY_ENVIRONMENT'] !== 'sandbox' && Boolean(cinetpayConfig());
   const cinetpaySwitch = cinetpayReady ? await switchOn(admin as never, 'cinetpay_payments') : false;
   let isAdmin = false;
   if (cinetpayReady && !cinetpaySwitch) {
@@ -30,7 +31,9 @@ export async function openCheckout(db: Db, r: Readiness, p: { transactionId: str
   const provider = pickProvider({ ...r, amount: p.amount });
   if (provider === 'cinetpay') {
     const { cinetpayConfig, cinetpayInit, rememberCinetpayReference } = await import('./cinetpay.server');
-    const cfg = cinetpayConfig()!;
+    if (process.env['CINETPAY_ENVIRONMENT'] === 'sandbox') return { ok: false, message: 'Les essais CinetPay restent réservés à l’administration.' };
+    const cfg = cinetpayConfig();
+    if (!cfg) return { ok: false, message: NO_PROVIDER_MESSAGE };
     const init = await cinetpayInit(cfg, p);
     if (!init) return { ok: false, message: 'Le service de paiement n’a pas répondu. Réessaie.' };
     await rememberCinetpayReference(db, p.transactionId, init);
@@ -38,7 +41,8 @@ export async function openCheckout(db: Db, r: Readiness, p: { transactionId: str
   }
   if (provider === 'joonapay') {
     const { joonapayCollectionConfig, rememberJoonapayReference } = await import('./joonapay.server');
-    const cfg = joonapayCollectionConfig()!;
+    const cfg = joonapayCollectionConfig();
+    if (!cfg) return { ok: false, message: NO_PROVIDER_MESSAGE };
     const due = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
     const country = process.env['JOONAPAY_COUNTRY_UUID'];
     const res = await fetch(`${cfg.base}/payments`, {

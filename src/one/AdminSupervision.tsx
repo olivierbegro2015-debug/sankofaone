@@ -5,6 +5,7 @@ import { request } from './api';
 import { L } from './appI18n';
 import { RULE_SETS, countryIssues, isStale, machineTranslations } from './supervision';
 import { integrationStatus } from './supervision.functions';
+import { CinetpaySandboxPanel } from './CinetpaySandboxPanel';
 import type { UiLang } from './i18n';
 
 type AiMonitor = { days: number; truncated: boolean; total: number; outcomes: Record<string, number>; refusals: Record<string, number>; intents: Record<string, number>; sourceCoverage: number | null; uncertain: number; redactions: number; p50Ms: number | null; p95Ms: number | null; tokens: { input: number; output: number }; versions: Record<string, number> };
@@ -55,6 +56,7 @@ export function AdminSupervision() {
       <div className="c5-actions"><button type="button" className="c5-btn secondary small" disabled={reconBusy} onClick={() => void reconcile()}><RefreshCw size={14} />{L('Rapprocher les paiements en attente')}</button></div>
       {recon && <p className="c5-note" role="status">{recon}</p>}
     </section>
+    {integrations?.some(i => i.id === 'cinetpay' && i.label === 'CinetPay v1 — essais sandbox') && <CinetpaySandboxPanel />}
     <AiPanel />
     <section className="c5-panel"><div className="aux-section-title"><ScrollText size={20} /><h3>{L('Versions des règles')}</h3></div>
       <table className="c5-usage"><tbody>{RULE_SETS.map(r => <tr key={r.id}><td>{L(r.label)}</td><td>{r.checkedOn}</td><td>{isStale(r.checkedOn) ? L('À revoir') : L('À jour')}</td></tr>)}</tbody></table>

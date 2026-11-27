@@ -7,6 +7,9 @@ export const Route = createFileRoute('/api/public/cinetpay-webhook')({
     handlers: {
       GET: async () => new Response('OK', { status: 200 }),
       POST: async ({ request }) => {
+        // v1 sandbox notifications cannot authorize real payment finalization.
+        // A v1 notify_token needs a stored per-payment token, not the v2 x-token HMAC.
+        if (process.env['CINETPAY_ENVIRONMENT'] === 'sandbox') return new Response('sandbox settlement disabled', { status: 503 });
         const { cinetpayConfig, verifyCinetpayToken, applyCinetpayPayment } = await import('@/one/cinetpay.server');
         const cfg = cinetpayConfig();
         if (!cfg) return new Response('not configured', { status: 503 });

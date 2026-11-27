@@ -2,6 +2,11 @@
 export const CINETPAY_V1_SANDBOX = 'https://api.cinetpay.net';
 export const CINETPAY_V1_CHECKOUT = 'https://secure.cinetpay.net';
 
+export async function sandboxTestReference(userId: string, batchId: string, index: number) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${userId}:${batchId}:${index}`));
+  return `SNK${Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('').slice(0, 26).toUpperCase()}`;
+}
+
 export function cinetpayV1Config(env: Record<string, string | undefined>) {
   const key = env['CINETPAY_API_KEY']?.trim();
   const password = env['CINETPAY_API_PASSWORD'];

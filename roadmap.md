@@ -1173,5 +1173,7 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] Premier vrai code WhatsApp à essayer par Olivier (Paramètres → Compte).
 
 - [x] Relais CinetPay sandbox installé sur le VPS retenu : HTTPS valide, réponse 401 sans clé, plus de 502 ; aucun DNS modifié.
-- [ ] Adapter l’application à CinetPay v1 sandbox selon les schémas officiels, conserver les paiements réels fermés.
+- [x] Adaptateur CinetPay v1 sandbox : OAuth, création de pages d’essai, lecture GET des statuts, reprise par référence ; 41 tests simulés réussis. Ancien v2 isolé, encaissements sandbox impossibles dans les vrais dossiers.
+- [ ] Finalisation v1 et réception des notifications : attend la preuve indépendante des montants/devises et le stockage dédié des notify_token ; aucun état « payé » ni abonnement ne sera accordé par les essais.
 - [ ] Vérifier le parcours sandbox avec identifiants d’essai et clé partagée du relais ; aucun paiement réel ni publication.
+- [ ] Effectuer cinq transactions d’essai dans la sandbox CinetPay (demande CinetPay transmise par Olivier), distinctes des tests simulés ; attend accès sandbox et données de test officielles.
