@@ -8,10 +8,11 @@ import { request } from './api';
 import { L } from './appI18n';
 import { userErrorText } from './userError';
 import type { Amount, Statements } from './efStatements';
+import { certificationError, NOT_CERTIFIED_MESSAGE } from './efCertification';
 import './efLot3Terms';
 
 export type EfPayment = { amount: number; correctionsIncluded: number; paidAt: string | null; pending: boolean; open: boolean; blocker: string };
-export type EfVersion = { id: string; version: number; regime: string; generatorVersion: string; createdAt: string };
+export type EfVersion = { id: string; version: number; regime: string; generatorVersion: string; createdAt: string; certification?: { expertName: string; orderNumber: string; certifiedOn: string } | null };
 const amount = (v: Amount, firstYear: boolean) => v === null ? L(firstYear ? 'sans objet' : 'non disponible') : Math.round(v / 100) === 0 ? '–' : `${Math.round(v / 100).toLocaleString('fr-FR')}`;
 
 /** Paiement unique du dossier : après les contrôles et des états produits, avant la revue d'un professionnel. */
@@ -37,7 +38,7 @@ export function EfPaymentCard({ businessId, caseId, payment, isOwner }: { busine
   </section>;
 }
 
-export function EfStatementsView({ base, statements, versions, canWrite, ready, firstYear, onDone }: { base: string; statements: Statements | null; versions: EfVersion[]; canWrite: boolean; ready: boolean; firstYear: boolean; onDone: () => void }) {
+export function EfStatementsView({ staff = false, base, statements, versions, canWrite, ready, firstYear, onDone }: { staff?: boolean; base: string; statements: Statements | null; versions: EfVersion[]; canWrite: boolean; ready: boolean; firstYear: boolean; onDone: () => void }) {
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [requestId, setRequestId] = useState(() => crypto.randomUUID());
@@ -85,8 +86,30 @@ export function EfStatementsView({ base, statements, versions, canWrite, ready, 
       {canWrite && (!ready || blocking) && <p className="c5-note">{L('Corrige d’abord les points à corriger : les états ne sont produits que lorsque tout se tient.')}</p>}
     </>}
     {msg && <p className={msg.ok ? 'c5-note' : 'one-r-error'} role={msg.ok ? 'status' : 'alert'}>{msg.text}</p>}
-    {versions.length > 0 && <ul className="pg-list" style={{ marginTop: 10 }}>{versions.map(v => <li key={v.id}><span><strong>{L('Version')} {v.version}</strong> · {new Date(v.createdAt).toLocaleDateString('fr-FR')} · {L('projet non validé')}</span>
-      {' '}<button type="button" className="c5-btn secondary small" disabled={!!busy} onClick={() => void download(v, 'pdf')}>{busy === `${v.id}-pdf` ? <LoaderCircle size={14} className="animate-spin" /> : <Download size={14} />} PDF</button>
-      {' '}<button type="button" className="c5-btn secondary small" disabled={!!busy} onClick={() => void download(v, 'xlsx')}>{busy === `${v.id}-xlsx` ? <LoaderCircle size={14} className="animate-spin" /> : <Download size={14} />} Excel</button></li>)}</ul>}
+    {versions.length > 0 && <ul className="pg-list" style={{ marginTop: 10 }}>{versions.map(v => { const cert = v.certification ?? null; const can = staff || Boolean(cert); return <li key={v.id}><span><strong>{L('Version')} {v.version}</strong> · {new Date(v.createdAt).toLocaleDateString('fr-FR')} · {cert ? `${L('certifiée par')} ${cert.expertName} (${cert.orderNumber}) ${L('le')} ${new Date(cert.certifiedOn).toLocaleDateString('fr-FR')}` : L('à certifier par un expert-comptable')}</span>
+      {can && <>{' '}<button type="button" className="c5-btn secondary small" disabled={!!busy} onClick={() => void download(v, 'pdf')}>{busy === `${v.id}-pdf` ? <LoaderCircle size={14} className="animate-spin" /> : <Download size={14} />} PDF</button>
+      {' '}<button type="button" className="c5-btn secondary small" disabled={!!busy} onClick={() => void download(v, 'xlsx')}>{busy === `${v.id}-xlsx` ? <LoaderCircle size={14} className="animate-spin" /> : <Download size={14} />} Excel</button></>}
+      {!can && <p className="c5-note">{L(NOT_CERTIFIED_MESSAGE)}</p>}
+      {staff && !cert && <CertifyForm base={base} versionId={v.id} onDone={onDone} />}</li>; })}</ul>}
   </section>;
+}
+
+function CertifyForm({ base, versionId, onDone }: { base: string; versionId: string; onDone: () => void }) {
+  const [f, setF] = useState({ expertName: '', orderNumber: '', certifiedOn: '' });
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    const bad = certificationError(f, new Date().toISOString().slice(0, 10)); if (bad) { setErr(L(bad)); return; }
+    setBusy(true); setErr('');
+    try { await request(`${base}/versions/${versionId}/certify`, { method: 'POST', body: JSON.stringify(f) }); onDone(); }
+    catch (x) { setErr(x instanceof Error ? x.message : L('Action impossible.')); } finally { setBusy(false); }
+  }
+  return <form onSubmit={save} className="c5-form" aria-label={L('Enregistrer la certification')}>
+    <label>{L('Expert-comptable')}<input value={f.expertName} onChange={e => setF({ ...f, expertName: e.target.value })} required /></label>
+    <label>{L('N° d’inscription à l’Ordre')}<input value={f.orderNumber} onChange={e => setF({ ...f, orderNumber: e.target.value })} required /></label>
+    <label>{L('Date de certification')}<input type="date" value={f.certifiedOn} onChange={e => setF({ ...f, certifiedOn: e.target.value })} required /></label>
+    {err && <p className="one-r-error" role="alert">{err}</p>}
+    <button type="submit" className="c5-btn small" disabled={busy}>{L('Enregistrer la certification')}</button>
+  </form>;
 }

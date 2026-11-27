@@ -101,6 +101,7 @@ async function caseRoutes(ctx: EngineContext, business: Business, staff: boolean
     const statements = n ? buildStatements({ regime: c.regime as 'SMT' | 'NORMAL', fiscalYear: Number(c.fiscal_year), firstFiscalYear: Boolean(c.first_fiscal_year), n: { lines: n.lines, hasOpening: n.hasOpening }, n1: n1 ? { lines: n1.lines } : null }) : null;
     return { history, latest, checks, summary: efChecksSummary(checks), statements, taxpayerId: (tax?.taxpayer_id as string | null) ?? null, checksVersion: (await import('./efChecks')).EF_CHECKS_VERSION };
   };
+  const certs = async (ids: string[]) => ids.length ? new Map((await q(db.from('financial_statement_certifications').select('version_id, expert_name, order_number, certified_on').in('version_id', ids)) as Row[]).map(r => [String(r.version_id), { expertName: r.expert_name as string, orderNumber: r.order_number as string, certifiedOn: r.certified_on as string }])) : new Map();
   const versionView = (r: Row) => ({ id: r.id as string, version: Number(r.version), regime: r.regime as string, generatorVersion: r.generator_version as string, createdAt: r.created_at as string, pdfSha256: r.pdf_sha256 as string, xlsxSha256: r.xlsx_sha256 as string });
   const VMETA = 'id, version, regime, generator_version, created_at, pdf_sha256, xlsx_sha256';
 
@@ -114,14 +115,16 @@ async function caseRoutes(ctx: EngineContext, business: Business, staff: boolean
     if (!c.paid_at && c.payment_transaction) { const p = await q(db.from('payments').select('status').eq('transaction_id', String(c.payment_transaction)).maybeSingle()) as Row | null; pending = p?.status === 'PENDING'; }
     const payment = { amount: price.amount, correctionsIncluded: Number(c.corrections_included ?? EF_CORRECTIONS_INCLUDED), paidAt: (c.paid_at as string | null) ?? null, pending, open: paymentsOpen,
       blocker: efPaymentBlocker({ isOwner: business.role === 'OWNER', paymentsOpen, status: String(c.status), paid: Boolean(c.paid_at), blocking: x.summary.blocking, versions: versions.length }) };
-    return { payment, case: { ...view(c), firstFiscalYear: Boolean(c.first_fiscal_year) }, sources: x.history.map(h => ({ ...sourceView(h), active: x.latest.get(h.kind as string) === h.id })), checks: x.checks, summary: x.summary, checksVersion: x.checksVersion, open,
-      statements: x.statements, versions: versions.map(versionView) };
+    return { staff: Boolean(staff), payment, case: { ...view(c), firstFiscalYear: Boolean(c.first_fiscal_year) }, sources: x.history.map(h => ({ ...sourceView(h), active: x.latest.get(h.kind as string) === h.id })), checks: x.checks, summary: x.summary, checksVersion: x.checksVersion, open,
+      statements: x.statements, versions: await (async () => { const cm = await certs(versions.map(v => String(v.id))); return versions.map(v => ({ ...versionView(v), certification: cm.get(String(v.id)) ?? null })); })() };
   }
 
   // Lot 3 : téléchargement d'une version (membres de l'entreprise). Fichier lu tel qu'il a été produit.
   if (method === 'GET' && parts[4] === 'versions' && parts[5] && (parts[6] === 'pdf' || parts[6] === 'xlsx')) {
     const v = await q(db.from('financial_statement_versions').select('id, version, pdf_path, xlsx_path').eq('id', String(parts[5]).slice(0, 40)).eq('case_id', caseId).maybeSingle()) as Row | null;
     if (!v) fail(404, 'NOT_FOUND', 'Version introuvable.');
+    const { canDownloadStatements, NOT_CERTIFIED_MESSAGE } = await import('./efCertification');
+    if (!canDownloadStatements({ staff: Boolean(staff), certified: (await certs([String(v!.id)])).size > 0 })) fail(403, 'NOT_CERTIFIED', NOT_CERTIFIED_MESSAGE);
     const path = String(parts[6] === 'pdf' ? v!.pdf_path : v!.xlsx_path);
     const { data, error } = await db.storage.from('documents').download(path);
     if (error || !data) { console.error('ef download', error?.message); fail(500, 'INTERNAL_ERROR', 'Le fichier n’a pas pu être lu. Réessaie.'); }
@@ -132,6 +135,20 @@ async function caseRoutes(ctx: EngineContext, business: Business, staff: boolean
   }
 
   if (method !== 'POST') fail(405, 'METHOD_NOT_ALLOWED', 'Méthode non autorisée.');
+  // Certification by a chartered accountant, recorded by Legalis staff only (append-only).
+  if (parts[4] === 'versions' && parts[5] && parts[6] === 'certify') {
+    if (!staff) fail(403, 'FORBIDDEN', 'Seule l’équipe Legalis Africa enregistre une certification.');
+    const v = await q(db.from('financial_statement_versions').select('id').eq('id', String(parts[5]).slice(0, 40)).eq('case_id', caseId).maybeSingle()) as Row | null;
+    if (!v) fail(404, 'NOT_FOUND', 'Version introuvable.');
+    const o = object(body);
+    const input = { expertName: String(o.expertName ?? '').slice(0, 200), orderNumber: String(o.orderNumber ?? '').slice(0, 60), certifiedOn: String(o.certifiedOn ?? '') };
+    const { certificationError } = await import('./efCertification');
+    const err = certificationError(input, new Date().toISOString().slice(0, 10)); if (err) fail(400, 'INVALID_INPUT', err);
+    if ((await certs([String(v!.id)])).size) fail(409, 'ALREADY_CERTIFIED', 'Cette version est déjà certifiée.');
+    await q(db.from('financial_statement_certifications').insert({ version_id: v!.id, case_id: caseId, business_id: bid, expert_name: input.expertName.trim(), order_number: input.orderNumber.trim(), certified_on: input.certifiedOn, recorded_by: actor.id }));
+    await audit(bid, 'EF_CERTIFIED', String(v!.id));
+    return { ok: true };
+  }
   owner(business);
   if (!open) fail(403, 'FEATURE_OFF', 'Ce service n’est pas encore ouvert.');
   if (c.status === 'ANNULE') fail(409, 'INVALID_STATE', 'Ce dossier est annulé.');

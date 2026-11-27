@@ -128,7 +128,7 @@ export function EfCaseSources({ businessId, caseId, isOwner }: { businessId: str
       <span><strong>{c.code} · {L(c.title)}</strong> — <span aria-hidden>{STATUS_ICON[c.status]}</span> {L(STATUS_LABEL[c.status])}<br />{L(c.message)}
         {c.values && c.values.length > 0 && <><br /><small>{c.values.map(([k, v]) => `${L(k)} : ${v}`).join(' · ')}</small></>}</span>
     </li>)}</ul>
-    <EfStatementsView base={base} statements={d.statements ?? null} versions={d.versions ?? []} canWrite={canWrite} ready={d.summary.ready} firstYear={d.case.firstFiscalYear} onDone={() => void load()} />
+    <EfStatementsView staff={Boolean((d as { staff?: boolean }).staff)} base={base} statements={d.statements ?? null} versions={d.versions ?? []} canWrite={canWrite} ready={d.summary.ready} firstYear={d.case.firstFiscalYear} onDone={() => void load()} />
     {d.payment && <EfPaymentCard businessId={businessId} caseId={caseId} payment={d.payment} isOwner={isOwner} />}
   </div>;
 }
