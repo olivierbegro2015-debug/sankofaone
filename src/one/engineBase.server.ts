@@ -66,7 +66,7 @@ export const validDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.
 export const KORA_KEYS = ['template', ...new Set(KORA_TEMPLATES.flatMap(t => t.fields.map(f => f.key)))];
 export const ALLOWED_FIELDS: Record<string, readonly string[]> = {
   formalizations: ['companyName', 'legalForm', 'manager', 'contact', 'activity', 'address', 'mandate', ...EVIDENCE_FIELDS, 'idDocumentType', 'idNumber', 'idSurname', 'idGivenNames', 'idBirthDate', 'idExpiryDate', 'idNationality', 'domiciliationMonths', 'dfeRequested', 'importExportRequested', 'circuit', 'contributionType', 'capital', 'city', ...LEASE_FIELDS, ...SEAT_FIELDS, ...SEAT_DOC_FIELDS, ...ENTREPRENANT_CLIENT_FIELDS],
-  invoices: ['client', 'description', 'quantity', 'unitPrice', 'currency', ...FNE_FIELDS],
+  invoices: ['client', 'description', 'quantity', 'unitPrice', 'currency', 'creditFor', ...FNE_FIELDS],
   contracts: KORA_KEYS,
   permits: ['sector', 'authority', 'source', 'expiryDate', 'notes'],
   obligations: ['dueDate', 'responsible', 'source', 'proofDocumentId'],

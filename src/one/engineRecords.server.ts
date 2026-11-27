@@ -1,4 +1,4 @@
-import { invoiceReference } from './invoiceNumber';
+import { creditNoteError, invoiceReference } from './invoiceNumber';
 // Engine routes of a business that need a subscription (records, journal, contract tools, travel, offline sync, seat plan); reached only through businessRoutes.
 import { generateKoraContract } from './documents.server';
 import { contractError, koraTemplate } from './kora';
@@ -338,8 +338,15 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
     if (kind === 'formalizations' && redirectOnlyEntreprenant(business.country) && fields['legalForm'] === ENTREPRENANT_FORM) fail(409, 'ENTREPRENANT_REDIRECT_ONLY', 'En Côte d’Ivoire, inscris-toi sur e-Entreprenant : aucun dossier n’est préparé par Sankofa One.');
     await assertLinks(bid, fields);
     if (fields['consent'] === true) owner(business);
+    if (kind === 'invoices' && fields['creditFor'] !== undefined) {
+      const origId = text(fields['creditFor'], 'Facture d’origine', 60);
+      const orig = await findRecord(bid, 'invoices', origId) as unknown as { status: string; data: Record<string, unknown> };
+      const err = creditNoteError({ status: orig.status, amount: Number(orig.data['amount']), isCredit: typeof orig.data['creditFor'] === 'string' }, Number(fields['amount']));
+      if (err) fail(409, 'INVALID_CREDIT_NOTE', err);
+      fields['creditForReference'] = String(orig.data['reference'] ?? '');
+    }
     const id = crypto.randomUUID(); const at = now(); const status = ['obligations', 'tickets', 'registry'].includes(kind) ? 'OPEN' : 'DRAFT';
-    if (kind === 'invoices') { const year = new Date().getUTCFullYear(); const { data: n, error } = await db.rpc('next_invoice_number', { _business: bid, _year: year }); if (error || typeof n !== 'number') fail(500, 'INVOICE_NUMBER', 'Numéro de facture indisponible, réessaie.'); fields['reference'] = invoiceReference(year, n as number); }
+    if (kind === 'invoices') { const year = new Date().getUTCFullYear(); const { data: n, error } = await db.rpc('next_invoice_number', { _business: bid, _year: year }); if (error || typeof n !== 'number') fail(500, 'INVOICE_NUMBER', 'Numéro de facture indisponible, réessaie.'); fields['reference'] = invoiceReference(year, n as number, typeof fields['creditFor'] === 'string'); }
     if (kind === 'financing' && fields['consent'] === true) { fields['consentAt'] = at; fields['consentScope'] = 'LOCAL_PREPARATION_ONLY'; }
     const row = await q(db.from('records').insert({ id, business_id: bid, kind, title, status, data: fields, created_at: at, updated_at: at }).select('*').single());
     await audit(bid, `${kind.toUpperCase()}_CREATED`, id);

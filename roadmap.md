@@ -1189,7 +1189,7 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] P0 Sécurité (RLS, accès, liens de partage, tests d'intrusion externes)
 - [ ] P0 WhatsApp et Djeli (continuité, erreurs)
 - [ ] P0 Conformité nationale (packs pays, services autorisés)
-- [~] Factures : numéros chronologiques par entreprise faits ; reste avoirs, HT/TTC, SYSCOHADA
+- [~] Factures : numéros chronologiques + avoirs faits ; SYSCOHADA simplifié existant ; HT/TTC attend un taux validé par Olivier (aujourd'hui aucune taxe saisie)
 - [ ] P1 Carnet informel · P1 Comptabilité/Fiscalis · P1 États financiers · P1 Back-office · P1 Performance/hors ligne
 - [ ] P2 Développement et croissance
 - [ ] À valider par Olivier : TVA 0 % sur honoraires (déjà décidé, l'audit demande une revalidation)
