@@ -5,7 +5,7 @@ import { createEngine, sha } from '../one/engine.server';
  * Banc d'essai isolé de la relance des productions : base de données simulée en mémoire, générateurs simulés.
  * Aucune donnée du site en ligne n'est lue ni écrite.
  */
-vi.mock('../one/documents.server', () => ({ generateFormalizationDossier: vi.fn(async () => 'generated-pdf'), generateCepiciPack: vi.fn(async () => ['pack-pdf']), generateKoraContract: vi.fn(async () => 'kora-pdf') }));
+vi.mock('../one/documents.server', () => ({ generateMandate: vi.fn(async () => 'mandate-pdf'), generateFormalizationDossier: vi.fn(async () => 'generated-pdf'), generateCepiciPack: vi.fn(async () => ['pack-pdf']), generateKoraContract: vi.fn(async () => 'kora-pdf') }));
 vi.mock('../one/cepiciForms.server', () => ({ generateCepiciOfficialForms: vi.fn(async () => ['pack-pdf']) }));
 vi.mock('../one/oscFormalization.server', () => ({ generateOscFormalization: vi.fn(async () => []) }));
 vi.mock('../one/libraryPack.server', () => ({ generateLibraryPack: vi.fn(async () => ['library-docx']) }));
@@ -72,7 +72,7 @@ beforeEach(async () => {
   tables = {
     businesses: [business], admin_scopes: [{ user_id: staffActor.id, scope: 'ALL' }],
     memberships: [{ user_id: owner.id, business_id: bid, role: 'OWNER', businesses: business }],
-    documents: [...docIds.map(id => ({ id, business_id: bid, category: 'Entreprise', checksum, storage_path: id })), ...['generated-pdf', 'pack-pdf', 'library-docx'].map(id => ({ id, business_id: bid, category: 'Formalisation', checksum: 'c'.repeat(64), storage_path: id }))],
+    documents: [...docIds.map(id => ({ id, business_id: bid, category: 'Entreprise', checksum, storage_path: id })), ...['generated-pdf', 'mandate-pdf', 'pack-pdf', 'library-docx'].map(id => ({ id, business_id: bid, category: 'Formalisation', checksum: 'c'.repeat(64), storage_path: id }))],
     records: [], audit: [], notifications: [],
   };
 });

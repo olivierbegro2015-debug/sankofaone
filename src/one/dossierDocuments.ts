@@ -11,7 +11,7 @@ export type LinkSource = 'GENERATION' | 'RECORD_FIELD' | 'AUDIT_BACKFILL' | 'MAN
 export interface DossierLink { documentId: string; role: LinkRole; source: LinkSource; field: string; createdAt: string }
 
 /** Audit actions that mark a document produced for the dossier being submitted. */
-export const GENERATION_ACTIONS = ['DOCUMENT_CORRECTED', 'FORMALIZATION_DOSSIER_GENERATED', 'CEPICI_DRAFT_GENERATED', 'CEPICI_OFFICIAL_FORM_FILLED', 'OSC_FORM_FILLED', 'LIBRARY_DRAFT_GENERATED', 'NATIONAL_DRAFT_GENERATED', 'ENTREPRENANT_SUMMARY_GENERATED', 'FORMALIZATION_DOCUMENT_REUSED'] as const;
+export const GENERATION_ACTIONS = ['DOCUMENT_CORRECTED', 'FORMALIZATION_DOSSIER_GENERATED', 'CEPICI_DRAFT_GENERATED', 'CEPICI_OFFICIAL_FORM_FILLED', 'OSC_FORM_FILLED', 'LIBRARY_DRAFT_GENERATED', 'NATIONAL_DRAFT_GENERATED', 'ENTREPRENANT_SUMMARY_GENERATED', 'FORMALIZATION_DOCUMENT_REUSED', 'MANDATE_GENERATED'] as const;
 export const isGenerationAction = (action: string) => (GENERATION_ACTIONS as readonly string[]).includes(action);
 
 /** Every state, drafts included: the tab is an inventory, not the review queue. */

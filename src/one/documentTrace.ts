@@ -98,7 +98,7 @@ export function shareState(s: TraceShare, now = new Date()): ShareState {
 export const SHARE_STATE_LABEL: Record<ShareState, string> = { ACTIVE: 'Actif', EXPIRED: 'Expiré', REVOKED: 'Arrêté', USED_UP: 'Limite de téléchargements atteinte' };
 
 export const ACTION_LABEL: Record<string, string> = {
-  FORMALIZATION_DOSSIER_GENERATED: 'Dossier de création', CEPICI_DRAFT_GENERATED: 'Projet CEPICI', CEPICI_OFFICIAL_FORM_FILLED: 'Formulaire officiel CEPICI rempli',
+  FORMALIZATION_DOSSIER_GENERATED: 'Dossier de création', MANDATE_GENERATED: 'Mandat de formalités', CEPICI_DRAFT_GENERATED: 'Projet CEPICI', CEPICI_OFFICIAL_FORM_FILLED: 'Formulaire officiel CEPICI rempli',
   OSC_FORM_FILLED: 'Formulaire OSC rempli', LIBRARY_DRAFT_GENERATED: 'Bibliothèque de contrats', NATIONAL_DRAFT_GENERATED: 'Acte national', ENTREPRENANT_SUMMARY_GENERATED: 'Résumé entreprenant',
   FORMALIZATION_DOCUMENT_REUSED: 'Document repris du dossier', DOCUMENT_CORRECTED: 'Correction après précontrôle',
 };

@@ -3,7 +3,7 @@
 // Values read by AI are proposals the client confirms; the plan is an indicative sketch, never an official survey.
 
 /** Lease details the client types (only when a landlord rents the premises). */
-export const LEASE_FIELDS = ['hasLandlord', 'lessorName', 'lessorAddress', 'lessorPhone', 'lessorIdNumber', 'monthlyRent', 'leaseStart', 'leaseDurationMonths', 'leaseDeposit', 'premisesArea'] as const;
+export const LEASE_FIELDS = ['hasLandlord', 'seatTenure', 'lessorName', 'lessorAddress', 'lessorPhone', 'lessorIdNumber', 'monthlyRent', 'leaseStart', 'leaseDurationMonths', 'leaseDeposit', 'premisesArea'] as const;
 /** Seat location read on the utility bill (then confirmed), plus an optional device position. */
 export const SEAT_FIELDS = ['utilityProvider', 'billHolder', 'billContract', 'seatCommune', 'seatQuartier', 'seatLot', 'seatIlot', 'seatStreet', 'seatLandmark', 'seatDeviceLatitude', 'seatDeviceLongitude'] as const;
 /** Original documents linked to the dossier (must belong to the business). */

@@ -101,6 +101,7 @@ export function SeatLease({ business, record, documents, onRefresh }: { business
       <label className={`c5-check ${landlord === 'non' ? 'on' : ''}`}><input type="radio" name="landlord" checked={landlord === 'non'} onChange={() => chooseLandlord('non')} disabled={Boolean(busy)} /><span>{L('Je ne loue pas : propriétaire, hébergé ou domicilié')}</span></label>
     </div>
 
+    {landlord === 'non' && <div className="c5-choice" role="radiogroup" aria-label={L('Mon local est')}>{([['PROPRIETAIRE', 'Je suis propriétaire'], ['HEBERGE', 'Je suis hébergé(e) gratuitement'], ['DOMICILIE', 'Je suis domicilié(e)']] as const).map(([k, label]) => <label key={k} className={`c5-check ${record.data['seatTenure'] === k ? 'on' : ''}`}><input type="radio" name="seatTenure" checked={record.data['seatTenure'] === k} disabled={Boolean(busy)} onChange={() => void run('tenure', async () => { await request(`/v2/businesses/${business.id}/formalizations/${record.id}`, { method: 'PATCH', body: JSON.stringify({ data: { seatTenure: k }, expectedRevision: record.revision }) }); await onRefresh(); })} /><span>{L(label)}</span></label>)}</div>}
     {landlord === 'oui' && <>
       <div className="c5-seat-block">
         <h4>{L('Mon bail')}</h4>

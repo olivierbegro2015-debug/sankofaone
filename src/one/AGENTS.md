@@ -185,3 +185,4 @@
 
 - Invoice numbers come only from the service-only next_invoice_number counter (per business and year, src/one/invoiceNumber.ts) and cannot be edited. Why: audit P0 chronological numbering without gaps or duplicates.
 - Multi-associate data (associates JSON + shareValue) is validated by src/one/associates.ts on the server and only fills statuts when the split is consistent. Why: no invented or contradictory share allocation in legal acts.
+- Every formalization pack includes a « Mandat de formalités » to LEGALIS AFRICA whose tasks come only from dossier options (src/one/mandate.ts, generateMandate). Why: the mandate must match the real procedure and state its limits.

@@ -5,6 +5,7 @@ import { reconcilePendingPayments } from '../one/joonapay.server';
 
 const gen = vi.hoisted(() => ({ calls: 0, fail: false }));
 vi.mock('../one/documents.server', () => ({
+  generateMandate: vi.fn(async () => `man-${gen.calls}`),
   generateFormalizationDossier: vi.fn(async () => { gen.calls++; if (gen.fail) throw new Error('storage upload failed'); return `pdf-${gen.calls}`; }),
   generateCepiciPack: vi.fn(async () => [`pack-${gen.calls}`]), generateKoraContract: vi.fn(async () => 'kora'),
 }));
@@ -210,15 +211,15 @@ describe('regeneration, failures, reviews and manual links through the engine', 
   beforeEach(() => {
     Object.assign(rec(), { status: 'IN_REVIEW', revision: 2, data: { companyName: 'TEST', legalForm: 'SARL' } });
     // Fichiers que les générateurs simulés « produisent » (ids déterministes), enregistrés avec leur empreinte.
-    for (const n of [1, 2, 3]) for (const [p, name] of [['pdf', 'Dossier — CI 4.pdf'], ['pack', 'Statuts — CI 4.pdf'], ['lib', 'Liste — CI 4.docx']]) tables['documents']!.push({ id: `${p}-${n}`, business_id: 'ci', name, category: 'Formalisation', mime_type: 'application/pdf', version: n + 1, checksum: 'c'.repeat(64), created_at: `2026-11-1${n}` });
+    for (const n of [1, 2, 3]) for (const [p, name] of [['pdf', 'Dossier — CI 4.pdf'], ['man', 'Mandat — CI 4.pdf'], ['pack', 'Statuts — CI 4.pdf'], ['lib', 'Liste — CI 4.docx']]) tables['documents']!.push({ id: `${p}-${n}`, business_id: 'ci', name, category: 'Formalisation', mime_type: 'application/pdf', version: n + 1, checksum: 'c'.repeat(64), created_at: `2026-11-1${n}` });
   });
   it('produces a new version once, then refuses to duplicate for unchanged data', async () => {
     const ci = staff('CI');
     await expect(ci.handle('POST', `/v2/admin/formalization-documents/${uuid(5)}/generation`, {})).rejects.toMatchObject({ code: 'CONFIRMATION_REQUIRED' });
     const first = await ci.handle('POST', `/v2/admin/formalization-documents/${uuid(5)}/generation`, { confirm: true }) as any;
-    expect(first).toMatchObject({ unchanged: false, created: 3 });
-    expect(tables['document_generation_jobs']![0]).toMatchObject({ state: 'COMPLETED', trigger: 'REGENERATION', document_ids: ['pdf-1', 'pack-1', 'lib-1'] });
-    expect(tables['record_documents']!.filter(l => l.record_id === uuid(5) && l.link_source === 'GENERATION')).toHaveLength(3);
+    expect(first).toMatchObject({ unchanged: false, created: 4 });
+    expect(tables['document_generation_jobs']![0]).toMatchObject({ state: 'COMPLETED', trigger: 'REGENERATION', document_ids: ['pdf-1', 'man-1', 'pack-1', 'lib-1'] });
+    expect(tables['record_documents']!.filter(l => l.record_id === uuid(5) && l.link_source === 'GENERATION')).toHaveLength(4);
     const again = await ci.handle('POST', `/v2/admin/formalization-documents/${uuid(5)}/generation`, { confirm: true }) as any;
     expect(again).toMatchObject({ unchanged: true, created: 0 });
     expect(gen.calls).toBe(1);

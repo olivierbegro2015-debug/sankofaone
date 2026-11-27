@@ -1184,7 +1184,7 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 
 ## Audit fonctionnel du 27 nov. 2026 (12 lots, à traiter un par un)
 - [x] P0 Simulateur universel — pays en premier, associés futurs/incertains ; SA réservée à l’orientation experte (inchangé) ; bail et TVA gardés (décision d’Olivier)
-- [~] P0 Formalisation — plusieurs associés, apports et parts faits (statuts SARL CEPICI + modèles SAS/SA) ; reste siège, pièces par pays/forme, mandat
+- [x] P0 Formalisation — associés/parts, type de local (propriétaire/hébergé/domicilié) et pièce adaptée, mandat de formalités généré ; pièces déjà selon pays et forme (vérifié) ; reste : apports en nature/mixtes dans les statuts, pièces selon l'activité réglementée
 - [ ] P0 Paiements (CinetPay, JoonaPay, rapprochement) — attend clé relais et validation
 - [ ] P0 Sécurité (RLS, accès, liens de partage, tests d'intrusion externes)
 - [ ] P0 WhatsApp et Djeli (continuité, erreurs)

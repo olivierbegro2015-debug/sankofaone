@@ -1,3 +1,4 @@
+import { seatProofLabel } from '../mandate';
 // P06–P09 « Dossier express » rules, browser-safe and deterministic.
 // They only describe what the client still has to do; the engine re-checks everything on submission.
 import { evidenceLabels } from '../compliance';
@@ -31,18 +32,18 @@ export function expressPieces(country: string, legalForm: string, data: Record<s
   if (isStructure(legalForm)) {
     const v = structureView(legalForm, country);
     pieces.push({ key: 'constitutionDocumentId', label: legalForm === 'GIE' ? 'Contrat constitutif et actes' : legalForm === 'SCI' ? 'Statuts et autres actes' : 'Décision d’ouverture et actes', status: has('constitutionDocumentId') ? 'PROVIDED' : 'SANKOFA', personal: false, uploadable: true });
-    pieces.push({ key: 'seatDocumentId', label: 'Justificatif du siège / domiciliation', status: has('seatDocumentId') ? 'PROVIDED' : 'TO_CONFIRM', personal: false, uploadable: true });
+    pieces.push({ key: 'seatDocumentId', label: seatProofLabel(data), status: has('seatDocumentId') ? 'PROVIDED' : 'TO_CONFIRM', personal: false, uploadable: true });
     (v?.pieces ?? []).slice(1).forEach((label, i) => pieces.push({ key: `structure:${i}`, label, detail: v?.status === 'CONFIRMED' ? 'Liste publiée par le guichet' : 'À confirmer avec le guichet national', status: 'TO_CONFIRM', personal: false, uploadable: false }));
     return pieces;
   }
   if (country !== 'CI') {
     // Verified national formalities: Sankofa prepares the constitutive acts; the desk may ask for national extras.
     if (legalForm !== 'EI') pieces.push({ key: 'constitutionDocumentId', label: 'Statuts et autres actes', detail: f.acts, status: has('constitutionDocumentId') ? 'PROVIDED' : 'SANKOFA', personal: false, uploadable: true });
-    pieces.push({ key: 'seatDocumentId', label: 'Justificatif du siège / domiciliation', status: has('seatDocumentId') ? 'PROVIDED' : 'TO_CONFIRM', personal: false, uploadable: true });
+    pieces.push({ key: 'seatDocumentId', label: seatProofLabel(data), status: has('seatDocumentId') ? 'PROVIDED' : 'TO_CONFIRM', personal: false, uploadable: true });
     return pieces;
   }
   const domiciled = Number(data['domiciliationMonths'] ?? 0) > 0;
-  pieces.push({ key: 'seatDocumentId', label: 'Justificatif du siège / domiciliation', status: has('seatDocumentId') ? 'PROVIDED' : domiciled ? 'SANKOFA' : 'TO_CONFIRM', personal: false, uploadable: true });
+  pieces.push({ key: 'seatDocumentId', label: seatProofLabel(data), status: has('seatDocumentId') ? 'PROVIDED' : domiciled ? 'SANKOFA' : 'TO_CONFIRM', personal: false, uploadable: true });
   if (legalForm !== 'EI') pieces.push({ key: 'constitutionDocumentId', label: 'Statuts et autres actes', status: has('constitutionDocumentId') ? 'PROVIDED' : 'SANKOFA', personal: false, uploadable: true });
   for (const key of ['criminalRecordDocumentId', 'residenceDocumentId']) pieces.push({ key, label: evidenceLabels[key] ?? key, status: has(key) ? 'PROVIDED' : 'SANKOFA', personal: true, uploadable: true });
   // Local loué : pièce du bailleur (non obligatoire, impossible à préparer à sa place).

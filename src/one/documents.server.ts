@@ -58,6 +58,7 @@ const FIELD_LABELS: Record<string, string> = {
   seatLatitude: 'Latitude du siège',
   seatLongitude: 'Longitude du siège',
   hasLandlord: 'Local loué à un bailleur',
+  seatTenure: 'Occupation du local',
   lessorName: 'Nom du bailleur',
   lessorAddress: 'Adresse du bailleur',
   lessorPhone: 'Téléphone du bailleur',
@@ -81,6 +82,7 @@ const VALUE_LABELS: Record<string, Record<string, string>> = {
   contributionType: { numeraire: 'Apports en numéraire', nature: 'Apports en nature', mixte: 'Apports en numéraire et en nature' },
   maritalStatus: { SINGLE: 'Célibataire', MARRIED: 'Marié(e)', DIVORCED: 'Divorcé(e)', WIDOWED: 'Veuf / veuve' },
   hasLandlord: { oui: 'Oui', non: 'Non' },
+  seatTenure: { PROPRIETAIRE: 'Propriétaire', HEBERGE: 'Hébergé', DOMICILIE: 'Domicilié' },
 };
 
 /** Texte compatible avec la police PDF standard : les caractères non pris en charge sont remplacés, jamais une erreur. */
@@ -388,6 +390,22 @@ export async function generateKoraContract(db: SupabaseClient<any>, business: Bu
 }
 
 /** CEPICI pack (CDC V2, MVP EI / SARL / SAS): drafts generated from the single formalization record. */
+/** Mandat de formalités confié à LEGALIS AFRICA : tâches déduites du dossier, limites écrites, à signer par le dirigeant. */
+export async function generateMandate(db: SupabaseClient<any>, business: Business, record: RecordItem): Promise<string> {
+  const { mandateTasks, MANDATE_LIMITS } = await import('./mandate');
+  const { COMPANY } = await import('./legal');
+  const d = record.data; const form = String(d['legalForm'] ?? business.legalForm);
+  const manager = String(d['manager'] || [d['idGivenNames'], d['idSurname']].filter(Boolean).join(' ') || '…');
+  const name = String(d['companyName'] || business.name);
+  return storeDraftPdf(db, business, { title: record.title, version: 'MANDAT-2026-1', footer: 'Projet préparé par Sankofa One — à signer par le mandant', heading: 'Mandat de formalités', category: 'Formalisation', refs: 'Code civil (mandat), art. 1984 et s. ; AUDCG (OHADA).', signers: [manager, `${COMPANY.manager}, pour ${COMPANY.name}`],
+    sections: [
+      ['Mandant', `${manager}, ${form === 'EI' ? 'entrepreneur individuel' : `futur dirigeant de ${name} (${form}) en formation`}.`],
+      ['Mandataire', `${COMPANY.name}, ${COMPANY.form}, RCCM ${COMPANY.rccm}, ${COMPANY.seat}, représentée par ${COMPANY.manager}.`],
+      ['Objet', mandateTasks(business.country, form, d).map((t, i) => `${i + 1}. ${t}`).join(' ')],
+      ['Limites', MANDATE_LIMITS],
+    ] });
+}
+
 export async function generateCepiciPack(db: SupabaseClient<any>, business: Business, record: RecordItem): Promise<string[]> {
   const d = record.data; const form = String(d['legalForm'] ?? business.legalForm);
   const name = String(d['companyName'] || business.name), manager = String(d['manager'] || '…'), address = String(d['address'] || '…'), activity = String(d['activity'] || business.activity);

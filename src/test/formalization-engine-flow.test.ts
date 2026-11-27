@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createEngine, sha, validateData } from '../one/engine.server';
 
-vi.mock('../one/documents.server', () => ({ generateFormalizationDossier: vi.fn(async () => 'generated-pdf'), generateCepiciPack: vi.fn(async () => ['pack-pdf']), generateKoraContract: vi.fn(async () => 'kora-pdf') }));
+vi.mock('../one/documents.server', () => ({ generateMandate: vi.fn(async () => 'mandate-pdf'), generateFormalizationDossier: vi.fn(async () => 'generated-pdf'), generateCepiciPack: vi.fn(async () => ['pack-pdf']), generateKoraContract: vi.fn(async () => 'kora-pdf') }));
 vi.mock('../one/cepiciForms.server', () => ({ generateCepiciOfficialForms: vi.fn(async () => ['pack-pdf']) }));
 vi.mock('../one/oscFormalization.server', () => ({ generateOscFormalization: vi.fn(async () => []) }));
 vi.mock('../one/libraryPack.server', () => ({ generateLibraryPack: vi.fn(async () => ['library-docx']) }));
@@ -53,7 +53,7 @@ beforeEach(async () => {
   tables = {
     businesses: [business], admin_scopes: [{ user_id: actor.id, scope: 'CI' }], memberships: [{ user_id: actor.id, business_id: bid, role: 'OWNER', businesses: business }],
     // Les générateurs sont simulés : leurs fichiers existent déjà, avec une empreinte (vérifiée avant tout envoi).
-    documents: [...docIds.map(id => ({ id, business_id: bid, category: 'Entreprise', checksum, storage_path: id })), ...['generated-pdf', 'pack-pdf', 'library-docx'].map(id => ({ id, business_id: bid, category: 'Formalisation', checksum: 'c'.repeat(64), storage_path: id }))],
+    documents: [...docIds.map(id => ({ id, business_id: bid, category: 'Entreprise', checksum, storage_path: id })), ...['generated-pdf', 'mandate-pdf', 'pack-pdf', 'library-docx'].map(id => ({ id, business_id: bid, category: 'Formalisation', checksum: 'c'.repeat(64), storage_path: id }))],
     records: [], audit: [], notifications: [],
   };
 });
@@ -68,8 +68,8 @@ describe('Ivorian engine flow with explicitly fictional evidence', () => {
     const submitted = await client.handle('PATCH', `${path}/${created.id}`, { status: 'IN_REVIEW', data: { mandate: true, contact: '+225 07 07 07 07 07' } }) as any;
     expect(submitted.status).toBe('IN_REVIEW');
     // Documents produits à l'envoi : rattachés à ce dossier par un lien enregistré, pas par leur nom.
-    expect(tables['record_documents']?.filter(l => l.record_id === created.id).map(l => l.document_id).sort()).toEqual(['generated-pdf', 'library-docx', 'pack-pdf']);
-    expect(tables['document_generation_jobs']?.[0]).toMatchObject({ trigger: 'SUBMISSION', document_ids: ['generated-pdf', 'pack-pdf', 'library-docx'] });
+    expect(tables['record_documents']?.filter(l => l.record_id === created.id).map(l => l.document_id).sort()).toEqual(['generated-pdf', 'library-docx', 'mandate-pdf', 'pack-pdf']);
+    expect(tables['document_generation_jobs']?.[0]).toMatchObject({ trigger: 'SUBMISSION', document_ids: ['generated-pdf', 'mandate-pdf', 'pack-pdf', 'library-docx'] });
     const review = { businessId: bid, kind: 'formalizations', id: created.id, action: 'APPROVED', note: 'TEST revue - aucune validation réelle', source: 'https://cepici.ci/infos-creation-entreprise' };
     await expect(staff.handle('POST', '/v2/admin/review', review)).rejects.toMatchObject({ code: 'HUMAN_VALIDATION_REQUIRED' });
     const approved = await staff.handle('POST', '/v2/admin/review', { ...review, nationalValidation: true }) as any;
@@ -96,9 +96,9 @@ describe('Ivorian engine flow with explicitly fictional evidence', () => {
     expect(tables['document_generation_jobs'] ?? []).toHaveLength(0);
     await client.handle('PATCH', `${path}/${created.id}`, { data: { manager: 'TEST dirigeant' } });
     const ready = await client.handle('POST', `${path}/${created.id}/prepare-documents`, {}) as any;
-    expect(ready).toMatchObject({ ready: true, unchanged: false, created: 3 });
+    expect(ready).toMatchObject({ ready: true, unchanged: false, created: 4 });
     expect(tables['document_generation_jobs']![0]).toMatchObject({ trigger: 'PREPARATION', state: 'COMPLETED' });
-    expect(tables['record_documents']!.filter(l => l.record_id === created.id)).toHaveLength(3);
+    expect(tables['record_documents']!.filter(l => l.record_id === created.id)).toHaveLength(4);
     expect(tables['notifications']!.some(n => /prêts à signer/.test(n.title))).toBe(true);
     expect(await client.handle('POST', `${path}/${created.id}/prepare-documents`, {})).toMatchObject({ unchanged: true, created: 0 });
     const submitted = await client.handle('PATCH', `${path}/${created.id}`, { status: 'IN_REVIEW', data: { mandate: true } }) as any;

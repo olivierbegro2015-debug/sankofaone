@@ -97,6 +97,7 @@ export function validateData(kind: ResourceKind, raw: unknown, previous?: Data):
   }
   if (['financing', 'opportunities'].includes(kind) && 'amount' in result) positiveInteger(result['amount'], 'Montant', kind === 'opportunities');
   for (const key of ['dueDate', 'expiryDate']) if (result[key] && !validDate(String(result[key]))) fail(400, 'INVALID_INPUT', 'Date d’échéance invalide.');
+  if (kind === 'formalizations' && result['seatTenure'] !== undefined && !['', 'PROPRIETAIRE', 'HEBERGE', 'DOMICILIE'].includes(String(result['seatTenure']))) fail(400, 'INVALID_INPUT', 'Type de local invalide.');
   if (kind === 'formalizations' && result['domiciliationMonths'] !== undefined && !['', '0', '3', '6', '12'].includes(String(result['domiciliationMonths']))) fail(400, 'INVALID_INPUT', 'Durée de domiciliation invalide (3, 6 ou 12 mois).');
   if (kind === 'formalizations' && result['circuit'] !== undefined && !['', 'ssp', 'notarie'].includes(String(result['circuit']))) fail(400, 'INVALID_INPUT', 'Circuit invalide.');
   if (kind === 'formalizations' && result['contributionType'] !== undefined && !['', 'numeraire', 'nature', 'mixte'].includes(String(result['contributionType']))) fail(400, 'INVALID_INPUT', 'Nature des apports invalide.');
