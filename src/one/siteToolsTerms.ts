@@ -3,7 +3,7 @@ import { addTranslations } from './appI18n';
 
 addTranslations({
   'Tes choix sur ce site': ['Your choices on this site', 'As tuas escolhas neste site', 'Tus opciones en este sitio', 'اختياراتك على هذا الموقع'],
-  'Nous comptons les visites sans cookies. Si tu acceptes, nous mesurons aussi les clics.': ['We count visits without cookies. If you accept, we also measure clicks.', 'Contamos as visitas sem cookies. Se aceitares, medimos também os cliques.', 'Contamos las visitas sin cookies. Si aceptas, también medimos los clics.', 'نحسب الزيارات دون ملفات تعريف الارتباط. إذا وافقت، نقيس أيضًا النقرات.'],
+  'Tu acceptes qu’on mesure les clics ?': ['Do you accept that we measure clicks?', 'Aceitas que medamos os cliques?', '¿Aceptas que midamos los clics?', 'هل توافق على قياس النقرات؟'],
   'Politique de confidentialité': ['Privacy policy', 'Política de privacidade', 'Política de privacidad', 'سياسة الخصوصية'],
   'Tout accepter': ['Accept all', 'Aceitar tudo', 'Aceptar todo', 'قبول الكل'],
   'Tout refuser': ['Reject all', 'Recusar tudo', 'Rechazar todo', 'رفض الكل'],

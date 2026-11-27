@@ -51,7 +51,7 @@ export function CookieConsent() {
   return <section className="sk-cookie" role="region" aria-labelledby="sk-cookie-title">
     <h2 id="sk-cookie-title" ref={title} tabIndex={-1}>{settings ? L('Paramètres des cookies') : L('Tes choix sur ce site')}</h2>
     {!settings ? <>
-      <p>{L('Nous comptons les visites sans cookies. Si tu acceptes, nous mesurons aussi les clics.')} <Link to="/confidentialite">{L('Politique de confidentialité')}</Link></p>
+      <p>{L('Tu acceptes qu’on mesure les clics ?')} <Link to="/confidentialite">{L('Politique de confidentialité')}</Link></p>
       <div className="sk-cookie-actions">
         <button type="button" className="sk-cookie-main" onClick={() => all('granted')}>{L('Tout accepter')}</button>
         <button type="button" className="sk-cookie-main" onClick={() => all('denied')}>{L('Tout refuser')}</button>
