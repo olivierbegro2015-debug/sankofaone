@@ -1172,4 +1172,6 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] Code WhatsApp : aucun modèle Authentification approuvé chez Meta (seul sankofa_confirmation_demande, Utilitaire) ; mode essai remis. Attend la création et l’approbation du modèle.
 - [ ] Premier vrai code WhatsApp à essayer par Olivier (Paramètres → Compte).
 
-- CinetPay v1 : appels via un relais à IP fixe (exigence CinetPay) — attend le choix du relais par Olivier et son adresse IP
+- [x] Relais CinetPay sandbox installé sur le VPS retenu : HTTPS valide, réponse 401 sans clé, plus de 502 ; aucun DNS modifié.
+- [ ] Adapter l’application à CinetPay v1 sandbox selon les schémas officiels, conserver les paiements réels fermés.
+- [ ] Vérifier le parcours sandbox avec identifiants d’essai et clé partagée du relais ; aucun paiement réel ni publication.
