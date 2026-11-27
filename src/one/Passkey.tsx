@@ -41,7 +41,7 @@ export function PasskeyLogin({ onSignedIn }: { onSignedIn: () => void }) {
       if (e) throw new Error(L('Connexion impossible pour le moment. Réessaie.'));
       await passkeyClaimSession({ data: { grantId: res.grantId, grant: res.grant } }).catch(() => null);
       onSignedIn();
-    } catch (e) { if (!cancelled(e)) setError(message(e, 'Connexion impossible pour le moment. Réessaie.')); }
+    } catch (e) { setError(cancelled(e) ? L('Empreinte ou visage non reconnu, ou demande annulée. Réessaie ou utilise ton mot de passe.') : message(e, 'Connexion impossible pour le moment. Réessaie.')); }
     finally { setBusy(false); }
   };
   return <div className="c5-passkey-login">
