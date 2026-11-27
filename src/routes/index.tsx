@@ -57,7 +57,7 @@ function Boot() {
       </main>
     </div>
   </div>;
-}}
+}
 
 /**
  * V6: a returning signed-in visitor's account and first company are requested while the client-space code is still
