@@ -25,7 +25,7 @@ export function inCountry(code: string, name: string, lang: string): string {
 }
 
 const COPY: Record<string, { title: string; desc: (where: string) => string }> = {
-  fr: { title: 'Créer une entreprise', desc: w => `Crée ton entreprise ${w} : simulateur gratuit, préparation du dossier et suivi des démarches avec Sankofa One.` },
+  fr: { title: 'Crée ton entreprise', desc: w => `Crée ton entreprise ${w} : simulateur gratuit, préparation du dossier et suivi des démarches avec Sankofa One.` },
   en: { title: 'Start a business', desc: w => `Start your business ${w}: free simulator, file preparation and step-by-step follow-up with Sankofa One.` },
   pt: { title: 'Criar uma empresa', desc: w => `Cria a tua empresa ${w}: simulador gratuito, preparação do processo e acompanhamento dos passos com a Sankofa One.` },
   es: { title: 'Crear una empresa', desc: w => `Crea tu empresa ${w}: simulador gratuito, preparación del expediente y seguimiento de los trámites con Sankofa One.` },
@@ -42,7 +42,7 @@ export function countryHeadline(code: string, name: string, lang: string): strin
 export function countryPageMeta(code: string, frenchName: string): { lang: string; title: string; description: string } {
   if (code.toUpperCase() === 'CI') return {
     lang: 'fr',
-    title: 'Créer une entreprise en Côte d’Ivoire | Sankofa One',
+    title: 'Crée ton entreprise en Côte d’Ivoire | Sankofa One',
     description: 'Crée ton entreprise en Côte d’Ivoire : simulateur gratuit, préparation du dossier, statuts et suivi des démarches auprès du CEPICI avec Legalis Africa.',
   };
   const lang = officialLang(code);

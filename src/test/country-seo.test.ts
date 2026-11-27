@@ -4,13 +4,13 @@ import { countryHeadline, countryPageMeta } from '@/one/countrySeo';
 describe('country page title in the official language', () => {
   it('French for Côte d’Ivoire, without a wrong « au » preposition', () => {
     const m = countryPageMeta('CI', 'Côte d’Ivoire');
-    expect(m.title).toBe('Créer une entreprise en Côte d’Ivoire | Sankofa One');
+    expect(m.title).toBe('Crée ton entreprise en Côte d’Ivoire | Sankofa One');
     expect(m.description).not.toMatch(/\bau Côte/);
   });
   it('French prepositions for Senegal, Comoros, Madagascar', () => {
-    expect(countryPageMeta('SN', 'Sénégal').title).toBe('Créer une entreprise au Sénégal | Sankofa One');
-    expect(countryPageMeta('KM', 'Comores').title).toBe('Créer une entreprise aux Comores | Sankofa One');
-    expect(countryPageMeta('MG', 'Madagascar').title).toBe('Créer une entreprise à Madagascar | Sankofa One');
+    expect(countryPageMeta('SN', 'Sénégal').title).toBe('Crée ton entreprise au Sénégal | Sankofa One');
+    expect(countryPageMeta('KM', 'Comores').title).toBe('Crée ton entreprise aux Comores | Sankofa One');
+    expect(countryPageMeta('MG', 'Madagascar').title).toBe('Crée ton entreprise à Madagascar | Sankofa One');
   });
   it('English for Liberia and Nigeria', () => {
     expect(countryPageMeta('LR', 'Liberia').title).toBe('Start a business in Liberia | Sankofa One');

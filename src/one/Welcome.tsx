@@ -373,7 +373,7 @@ export function Welcome({ country }: { country?: string } = {}) {
       <HeroV31
         country={selectedCountry}
         eyebrow={c ? `Sankofa One · ${cName}` : L('Sankofa One · Ton entreprise en Afrique')}
-        title={<>{c ? countryHeadline(c.code, cName, lang) : L('Crée et gère ton entreprise')}<br /><em>{L('rapidement et facilement')}</em></>}
+        title={<>{c ? countryHeadline(c.code, cName, lang) : L('Crée et gère ton entreprise')}<br /><em>{L('facilement et rapidement')}</em></>}
         tagline={L('Simple · Rapide · Depuis ton téléphone')}
       />
       {/* Les trois choix, sous la photo (demande d'Olivier, 20 nov.) ; chacun garde son intention, le pays et la langue. */}
