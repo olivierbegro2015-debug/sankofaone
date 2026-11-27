@@ -47,7 +47,7 @@ export function compareTasks(a: Task, b: Task): number {
   return bucket(a) - bucket(b) || b.severity - a.severity || (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999') || a.key.localeCompare(b.key);
 }
 
-export function autopilotTasks(ws: { records: RecordItem[]; documents: DocumentItem[] }, acks: readonly Ack[] = [], now = new Date()): Task[] {
+export function autopilotTasks(ws: { records: RecordItem[]; documents: DocumentItem[]; country?: string }, acks: readonly Ack[] = [], now = new Date()): Task[] {
   const out: Task[] = [];
   const { records, documents } = ws;
   const form = records.filter(r => r.kind === 'formalizations').sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
@@ -71,7 +71,7 @@ export function autopilotTasks(ws: { records: RecordItem[]; documents: DocumentI
   }
 
   // 3. Legal calendar: contract ends and the annual accounts (closing date assumed, so estimated).
-  for (const e of legalCalendar(records, now, HORIZON.LEGAL)) {
+  for (const e of legalCalendar(records, now, HORIZON.LEGAL, ws.country)) {
     const estimate = e.source === 'AUSCGIE';
     out.push({ key: `LEGAL:${e.id}`, kind: 'LEGAL', title: e.title, why: when(e.daysLeft), source: e.source === 'AUSCGIE' ? 'Acte uniforme OHADA sur les sociétés (AUSCGIE)' : 'Ton contrat', dueDate: e.date, daysLeft: e.daysLeft, overdue: e.daysLeft < 0, estimate,
       owner: 'YOU', severity: e.daysLeft <= 7 ? 3 : 2, action: { target: 'secure', label: 'Ouvrir' } });

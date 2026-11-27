@@ -1,6 +1,6 @@
 // Engine routes of the partner space (applications, portfolio, batches, marketplace offers, conventions); reached only through createEngine.
 import { portfolioCounts } from './partnerAccess';
-import { canAccept } from './appointments';
+import { acceptanceSlotError, canAccept } from './appointments';
 import { bookingFee } from './payments';
 import { serviceError, MAX_SERVICES_PER_PARTNER } from './marketplace';
 import { countryName, countryPack } from './countries';
@@ -114,7 +114,8 @@ export async function partnerRoutes(ctx: EngineContext, method: string, parts: s
       if (parts[3] === 'accept') {
         if (!canAccept(me, appt)) fail(409, 'NOT_AVAILABLE', 'Cette demande n’est plus disponible pour toi.');
         const slot = String(o.slot ?? '');
-        if (!(appt.preferred_slots as string[]).includes(slot)) fail(400, 'INVALID_INPUT', 'Choisis un des créneaux proposés.');
+        const slotIssue = acceptanceSlotError(slot, appt.preferred_slots as string[], Date.now());
+        if (slotIssue) fail(400, 'INVALID_INPUT', slotIssue);
         const fee = o.fee === undefined || o.fee === '' ? null : Number(o.fee);
         if (fee !== null && (!Number.isInteger(fee) || fee < 0 || fee > 100000000)) fail(400, 'INVALID_INPUT', 'Honoraires invalides.');
         const note = o.note ? text(o.note, 'Message', 1000) : null;

@@ -8,8 +8,13 @@ describe('calendrier juridique', () => {
     expect(ev[0]?.date).toBe('2026-12-01');
   });
   it('rappelle l’approbation des comptes au 30 juin suivant pour une société immatriculée', () => {
-    const ev = legalCalendar([rec({ kind: 'formalizations', status: 'OFFICIAL_PROOF_RECORDED' })] as any, now);
+    const ev = legalCalendar([rec({ kind: 'formalizations', status: 'OFFICIAL_PROOF_RECORDED' })] as any, now, 365, 'CI');
     expect(ev.find(e => e.source === 'AUSCGIE')?.date).toBe('2027-06-30');
+  });
+  it('ne crée aucun rappel AUSCGIE au Ghana ni sans pays connu', () => {
+    const records = [rec({ kind: 'formalizations', status: 'OFFICIAL_PROOF_RECORDED' })];
+    expect(legalCalendar(records, now, 365, 'GH').filter(e => e.source === 'AUSCGIE')).toHaveLength(0);
+    expect(legalCalendar(records, now).filter(e => e.source === 'AUSCGIE')).toHaveLength(0);
   });
 });
 describe('créances', () => {

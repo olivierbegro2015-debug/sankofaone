@@ -1,6 +1,8 @@
 // Signature en série : règles d'ordre partagées (navigateur, moteur, page publique).
 export interface SignerState { position: number; status: 'WAITING' | 'SIGNED' }
 export const MAX_SIGNERS = 10;
+/** A national statute must never be presented as applicable to another country's document. */
+export const signatureJurisdiction = (country: string): 'CI' | 'NATIONAL_UNVERIFIED' => country === 'CI' ? 'CI' : 'NATIONAL_UNVERIFIED';
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function nextSigner<T extends SignerState>(signers: T[]): T | null {

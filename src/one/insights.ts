@@ -2,6 +2,7 @@
 // The readiness score is an internal indicator, never an official compliance certification.
 import type { DocumentItem, LedgerEntry, RecordItem } from './types';
 import { deadlineToConfirm } from './fiscal';
+import { accountingFramework } from './accountingFramework';
 
 export const INSIGHTS_VERSION = 'SANKOFA-INSIGHTS-2026-1';
 const OPEN = (s: string) => !['CLOSED', 'WON', 'LOST', 'REVOKED'].includes(s);
@@ -76,7 +77,7 @@ export function monthlyRevenue(records: RecordItem[], now = new Date()): { month
   for (const r of records) {
     if (!issuedInvoice(r)) continue;
     const slot = out.find(m => m.month === r.createdAt.slice(0, 7));
-    if (slot) slot.total += invoiceAmount(r);
+    if (slot) slot.total += r.data['creditFor'] ? -invoiceAmount(r) : invoiceAmount(r);
   }
   return out;
 }
@@ -99,7 +100,7 @@ export interface LegalEvent { id: string; title: string; date: string; daysLeft:
 const addMonths = (iso: string, m: number) => { const d = new Date(iso.slice(0, 10) + 'T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() + m); return dayKey(d); };
 const ISO = /^\d{4}-\d{2}-\d{2}/;
 
-export function legalCalendar(records: RecordItem[], now = new Date(), horizonDays = 365): LegalEvent[] {
+export function legalCalendar(records: RecordItem[], now = new Date(), horizonDays = 365, country = ''): LegalEvent[] {
   const today = dayKey(now);
   const left = (iso: string) => Math.round((Date.parse(iso) - Date.parse(today)) / 86_400_000);
   const out: LegalEvent[] = [];
@@ -109,7 +110,7 @@ export function legalCalendar(records: RecordItem[], now = new Date(), horizonDa
       : ISO.test(String(r.data['startDate'] ?? '')) && Number(r.data['durationMonths']) > 0 ? addMonths(String(r.data['startDate']), Number(r.data['durationMonths'])) : null;
     if (end) out.push({ id: `end-${r.id}`, title: `Fin ou renouvellement : ${r.title}`, date: end, daysLeft: left(end), source: 'Contrat' });
   }
-  if (records.some(r => r.kind === 'formalizations' && r.status === 'OFFICIAL_PROOF_RECORDED')) {
+  if (accountingFramework(country).framework === 'SYSCOHADA' && records.some(r => r.kind === 'formalizations' && r.status === 'OFFICIAL_PROOF_RECORDED')) {
     // AUSCGIE : comptes approuvés dans les 6 mois suivant la clôture (exercice supposé clos au 31 décembre).
     const y = now.getUTCFullYear();
     const ag = `${today > `${y}-06-30` ? y + 1 : y}-06-30`;
@@ -121,13 +122,19 @@ export function legalCalendar(records: RecordItem[], now = new Date(), horizonDa
 // ---- Créances : factures non soldées et ancienneté ----
 export interface Receivable { id: string; title: string; client: string; amount: number; ageDays: number; overdue: boolean; phone: string; email: string }
 export function receivables(records: RecordItem[], now = new Date(), termDays = 30): { items: Receivable[]; total: number; overdueTotal: number } {
+  const credits = new Map<string, number>();
+  for (const r of records) {
+    const original = r.data['creditFor'];
+    if (issuedInvoice(r) && typeof original === 'string' && original) credits.set(original, (credits.get(original) ?? 0) + invoiceAmount(r));
+  }
   const items = records
-    .filter(r => issuedInvoice(r) && r.status !== 'PAID' && r.data['paid'] !== true)
+    .filter(r => issuedInvoice(r) && !r.data['creditFor'] && r.status !== 'PAID' && r.data['paid'] !== true)
     .map(r => {
       const ageDays = Math.max(0, Math.floor((now.getTime() - Date.parse(r.createdAt)) / 86_400_000));
       const term = Number(r.data['paymentDays']) > 0 ? Number(r.data['paymentDays']) : termDays;
-      return { id: r.id, title: r.title, client: String(r.data['client'] ?? ''), amount: invoiceAmount(r), ageDays, overdue: ageDays > term, phone: String(r.data['fneClientPhone'] ?? ''), email: String(r.data['fneClientEmail'] ?? '') };
+      return { id: r.id, title: r.title, client: String(r.data['client'] ?? ''), amount: Math.max(0, invoiceAmount(r) - (credits.get(r.id) ?? 0)), ageDays, overdue: ageDays > term, phone: String(r.data['fneClientPhone'] ?? ''), email: String(r.data['fneClientEmail'] ?? '') };
     })
+    .filter(r => r.amount > 0)
     .sort((a, b) => b.ageDays - a.ageDays);
   return { items, total: items.reduce((s, i) => s + i.amount, 0), overdueTotal: items.filter(i => i.overdue).reduce((s, i) => s + i.amount, 0) };
 }

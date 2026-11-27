@@ -19,6 +19,7 @@ import { KORA_VERSION, koraTemplate, contractError } from './kora';
 import { KORA_NATIONAL_VERSION, koraNational } from './koraNational';
 import { plainDigits } from './money';
 import { sha256Hex as sha } from './hash';
+import { signatureJurisdiction } from './signingFlow';
 
 const INK = rgb(0.13, 0.11, 0.1);
 const MUTED = rgb(0.45, 0.42, 0.38);
@@ -458,8 +459,13 @@ export async function signPdf(db: SupabaseClient<any>, business: Business, o: { 
   page.drawRectangle({ x: M, y: y - dims.height - 10, width: dims.width + 20, height: dims.height + 20, borderColor: LINE, borderWidth: 1 });
   page.drawImage(img, { x: M + 10, y: y - dims.height, width: dims.width, height: dims.height }); y -= dims.height + 40;
   line(o.viaLink ? 'Le signataire, identifie par son lien personnel a usage unique, a lu le document et consenti a le signer.' : 'Le signataire, authentifié par son compte ONE ID, a lu le document et consenti à le signer.', 9);
-  line('Signature électronique simple - loi n° 2013-546 du 30 juillet 2013 relative aux transactions', 8.5, font, MUTED);
-  line('électroniques (Côte d’Ivoire). Toute modification du document après signature est détectable.', 8.5, font, MUTED);
+  if (signatureJurisdiction(business.country) === 'CI') {
+    line('Signature électronique simple - loi n° 2013-546 du 30 juillet 2013 relative aux transactions', 8.5, font, MUTED);
+    line('électroniques (Côte d’Ivoire). Toute modification du document après signature est détectable.', 8.5, font, MUTED);
+  } else {
+    line('Signature électronique simple. Portée juridique à vérifier selon la loi du pays applicable.', 8.5, font, MUTED);
+    line('Toute modification du document après signature est détectable.', 8.5, font, MUTED);
+  }
   // The new version's id is chosen first so its own verification QR can be printed on the certificate.
   const id = crypto.randomUUID();
   const { verificationUrl, drawVerificationQr } = await import('./verification.server');

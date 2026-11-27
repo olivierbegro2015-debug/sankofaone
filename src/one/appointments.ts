@@ -8,6 +8,14 @@ export const MAX_DAYS_AHEAD = 60;
 
 export type AppointmentRequest = { profession: string; topic: string; mode: string; slots: string[] };
 
+/** Recheck the selected slot when the expert accepts, not only when the client requested it. */
+export function acceptanceSlotError(slot: string, preferred: readonly string[], nowMs: number): string | null {
+  if (!preferred.includes(slot)) return 'Choisis un des créneaux proposés.';
+  const at = Date.parse(slot);
+  if (!Number.isFinite(at) || at <= nowMs) return 'Ce créneau est passé : demande un nouveau créneau au client.';
+  return null;
+}
+
 export function slotError(iso: string, nowMs: number): string | null {
   const t = Date.parse(iso);
   if (!Number.isFinite(t)) return 'Créneau invalide.';

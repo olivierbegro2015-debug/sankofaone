@@ -3,7 +3,7 @@ import { coachAckError, coachPlan, regimeOf, sectorOf } from '@/one/coach365';
 import type { RecordItem } from '@/one/types';
 
 const proof = (officialDate: string): RecordItem => ({ id: 'f', businessId: 'b', kind: 'formalizations', title: 'C', status: 'OFFICIAL_PROOF_RECORDED', data: { officialDate, officialDocumentId: 'p1' }, createdAt: officialDate, updatedAt: `${officialDate}T10:00:00Z` } as unknown as RecordItem);
-const biz = { activity: 'Restaurant maquis', legalForm: 'SARLU' };
+const biz = { activity: 'Restaurant maquis', legalForm: 'SARLU', country: 'CI' };
 
 describe('COACH 365 (F07)', () => {
   it('does not start before the official registration', () => {
@@ -23,7 +23,7 @@ describe('COACH 365 (F07)', () => {
     expect(food.missions.map(m => m.key)).toContain('COACH:permit-food');
     expect(food.missions.map(m => m.key)).toContain('COACH:statements');
     expect(food.missions.map(m => m.key)).toContain('COACH:accounts');
-    const shop = coachPlan({ business: { activity: 'Boutique de tissus', legalForm: 'EI' }, records: [proof('2026-01-01')], documents: [], taxProfile: { status: 'VERIFIED', regime: 'Impôt synthétique' } }, [], now)!;
+    const shop = coachPlan({ business: { activity: 'Boutique de tissus', legalForm: 'EI', country: 'CI' }, records: [proof('2026-01-01')], documents: [], taxProfile: { status: 'VERIFIED', regime: 'Impôt synthétique' } }, [], now)!;
     expect(shop.missions.map(m => m.key)).not.toContain('COACH:permit-food');
     expect(shop.missions.map(m => m.key)).toContain('COACH:sales-total');
     expect(shop.missions.map(m => m.key)).not.toContain('COACH:accounts');
@@ -48,5 +48,12 @@ describe('COACH 365 (F07)', () => {
     expect(p.measures.piecesDelivered).toBe(1);
     expect(p.measures.unhandledAlerts).toBe(1);
     expect(p.measures.total).toBe(p.missions.length);
+  });
+  it('ne propose pas les missions OHADA au Ghana, même avec un régime réel et un code SARL', () => {
+    const plan = coachPlan({ business: { ...biz, country: 'GH' }, records: [proof('2026-01-01')], documents: [], taxProfile: { status: 'VERIFIED', regime: 'Régime réel' } }, [], new Date('2026-11-01T00:00:00Z'));
+    if (!plan) throw new Error('Le coach doit démarrer sur la preuve officielle.');
+    expect(plan.missions.map(m => m.key)).not.toContain('COACH:statements');
+    expect(plan.missions.map(m => m.key)).not.toContain('COACH:accounts');
+    expect(plan.missions.map(m => m.key)).toContain('COACH:sales-total');
   });
 });

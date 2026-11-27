@@ -89,7 +89,7 @@ export function BusinessPilot({ workspace }: { workspace: Workspace }) {
 
 /** Calendrier juridique : fins de contrats et vie sociale (rappels indicatifs). */
 function LegalCalendarCard({ workspace }: { workspace: Workspace }) {
-  const ev = useMemo(() => legalCalendar(workspace.records).slice(0, 4), [workspace]);
+  const ev = useMemo(() => legalCalendar(workspace.records, new Date(), 365, workspace.business.country).slice(0, 4), [workspace]);
   return <section className="ins-card ins-wide">
     <header><div><h2>{L('Calendrier juridique')}</h2><p>{L('Contrats à renouveler et réunions à prévoir')}</p></div></header>
     {ev.length ? <ul className="ins-deadlines">{ev.map(e => { const x = dayMonth(e.date); return <li key={e.id}><span className="ins-date"><b>{x.d}</b>{x.m}</span><span><strong>{L(e.title)}</strong><small>{e.daysLeft < 0 ? L('Date passée') : `${L('Dans')} ${e.daysLeft} ${L('jours')}`}</small></span><em>{e.source}</em></li>; })}</ul>

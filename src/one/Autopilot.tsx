@@ -10,13 +10,13 @@ import './autopilotTerms';
 
 const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
-export function AutopilotPanel({ businessId, records, documents, onOpen, onSettings }: { businessId: string; records: RecordItem[]; documents: DocumentItem[]; onOpen: (t: Task) => void; onSettings: () => void }) {
+export function AutopilotPanel({ businessId, country, records, documents, onOpen, onSettings }: { businessId: string; country: string; records: RecordItem[]; documents: DocumentItem[]; onOpen: (t: Task) => void; onSettings: () => void }) {
   const [acks, setAcks] = useState<Ack[]>([]);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const load = useCallback(() => request<Ack[]>(`/v2/businesses/${businessId}/autopilot`, { fresh: true }).then(acks => { setAcks(acks); setError(''); }).catch(() => setError(L('Lecture impossible.'))), [businessId]);
   useEffect(() => { void load(); }, [load]);
-  const tasks = useMemo(() => autopilotTasks({ records, documents }, acks), [records, documents, acks]);
+  const tasks = useMemo(() => autopilotTasks({ records, documents, country }, acks), [records, documents, country, acks]);
   async function ack(t: Task, action: AckAction) {
     setBusy(t.key); setError('');
     try { await request(`/v2/businesses/${businessId}/autopilot`, { method: 'POST', body: JSON.stringify({ key: t.key, action }) }); setAcks(a => [...a, { key: t.key, action, at: new Date().toISOString() }]); }

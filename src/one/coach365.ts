@@ -7,6 +7,7 @@ import type { DocumentItem, LedgerEntry, RecordItem, Space } from './types';
 import { deadlines, receivables } from './insights';
 import { officialDocumentIds } from './documentStatus';
 import { hiddenKeys, type Ack } from './autopilot';
+import { accountingFramework } from './accountingFramework';
 
 export const COACH_VERSION = 'COACH365-2026-11-15';
 const DAY = 86_400_000;
@@ -48,7 +49,7 @@ export function coachStart(records: RecordItem[]): string | null {
 }
 
 export type CoachInput = {
-  business: { activity: string; legalForm: string };
+  business: { activity: string; legalForm: string; country: string };
   records: RecordItem[]; documents: DocumentItem[]; journal?: LedgerEntry[];
   taxProfile?: { status: string; regime: string | null } | null;
   appointments?: { status: string }[];
@@ -68,6 +69,7 @@ export function coachPlan(input: CoachInput, acks: readonly Ack[] = [], now = ne
   const quarter = (dayOfYear >= 273 ? 4 : dayOfYear >= 182 ? 3 : dayOfYear >= 91 ? 2 : 1) as 1 | 2 | 3 | 4;
   const { records, documents } = input, journal = input.journal ?? [];
   const sector = sectorOf(input.business.activity), regime = regimeOf(input.taxProfile?.regime);
+  const ohada = accountingFramework(input.business.country).framework === 'SYSCOHADA';
   const has = (k: RecordItem['kind']) => records.some(r => r.kind === k);
   const dl = deadlines(records, now);
   const rec = receivables(records, now);
@@ -90,11 +92,11 @@ export function coachPlan(input: CoachInput, acks: readonly Ack[] = [], now = ne
     { id: 'advisor', quarter: 2, title: 'Faire un point avec un conseiller', why: 'Un regard extérieur aide à corriger tôt ce qui bloque.', owner: 'ADVISOR', target: 'support', rule: doneAppointments > 0 },
     { id: 'cash', quarter: 3, title: 'Noter tes entrées et sorties d’argent chaque semaine', why: 'Ta caisse à jour montre ce que tu gagnes vraiment.', owner: 'YOU', target: 'manage', tool: 'ledger', rule: recentCash >= 4 },
     { id: 'receipts', quarter: 3, title: 'Garder tes reçus et justificatifs dans ton coffre', why: 'Ils prouvent tes dépenses en cas de contrôle.', owner: 'YOU', target: 'documents', rule: since >= 5 },
-    regime === 'REAL'
+    regime === 'REAL' && ohada
       ? { id: 'statements', quarter: 3, title: 'Préparer tes états financiers SYSCOHADA avec ton comptable', why: 'Au régime réel, ils sont à déposer chaque année auprès de l’administration fiscale.', owner: 'ADVISOR', target: 'support' }
       : { id: 'sales-total', quarter: 3, title: 'Garder le total de tes ventes chaque mois', why: 'Il sert à calculer ton impôt et à choisir le bon régime.', owner: 'YOU', target: 'manage', tool: 'ledger' },
     { id: 'uptodate', quarter: 4, title: 'Être à jour de toutes tes échéances', why: 'Une entreprise à jour obtient plus facilement un crédit ou un marché.', owner: 'YOU', target: 'manage', tool: 'obligations', rule: has('obligations') && !dl.some(d => d.overdue) },
-    ...(COMPANY_FORMS.test(input.business.legalForm) ? [{ id: 'accounts', quarter: 4 as const, title: 'Préparer l’approbation des comptes de l’année', why: 'Les sociétés OHADA approuvent leurs comptes dans les six mois après la clôture.', owner: 'YOU' as const, target: 'secure' as Space }] : []),
+    ...(ohada && COMPANY_FORMS.test(input.business.legalForm) ? [{ id: 'accounts', quarter: 4 as const, title: 'Préparer l’approbation des comptes de l’année', why: 'Les sociétés OHADA approuvent leurs comptes dans les six mois après la clôture.', owner: 'YOU' as const, target: 'secure' as Space }] : []),
     { id: 'growth', quarter: 4, title: 'Préparer ton dossier de financement', why: 'Tu sauras ce qui manque avant d’aller voir une banque.', owner: 'YOU', target: 'grow', rule: has('financing') },
   ];
   const hidden = hiddenKeys(acks.filter(a => a.action !== 'SNOOZED'), now);

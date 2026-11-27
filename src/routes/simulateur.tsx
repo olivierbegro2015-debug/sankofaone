@@ -181,7 +181,7 @@ function Simulator() {
         <section className="c5-panel sim-why">
           {ohada && (result.reasons.length > 0 || result.alternative) && <>
             <div className="sim-block-head"><h2 className="c5-panel-title">{L('Pourquoi ce choix')}</h2>{result.alternative && <span className="sim-alt">{w.alt}{colon}<b>{result.alternative}</b></span>}</div>
-            <ul className="sim-reasons">{result.reasons.map(r => <li key={r}><CheckCircle2 size={17} aria-hidden /><span>{r}<TradLine trad={sim.trad} fr={r} /></span></li>)}</ul>
+            <ul className="sim-reasons">{result.reasons.map(r => <li key={r}><CheckCircle2 size={17} aria-hidden /><span>{L(r)}<TradLine trad={sim.trad} fr={r} /></span></li>)}</ul>
           </>}
           <h2 className="c5-panel-title">{w.stepsT}</h2>
           <ol className="sim-steps">{(ivorian ? result.steps : ohada && result.recommended === 'EI' ? soleTraderSteps(selectedCountry) : local.steps).map((st, i) => <li key={st}><b>{i + 1}</b><span>{L(st)}<TradLine trad={sim.trad} fr={st} /></span></li>)}</ol>
@@ -211,11 +211,11 @@ function Simulator() {
         </aside>
       </div>
       {ohada && <><h2 className="c5-section-title sim-section-title">{w.others}</h2>
-        <div className="c5-cards sim-forms-grid">{LEGAL_FORMS.map(f => { const on = result?.recommended === f.code; return <article key={f.code} className={`c5-card sim-form ${on ? 'sim-form-on' : ''}`}>{on && <span className="sim-form-flag"><Sparkles size={12} aria-hidden />{L('Suggérée pour toi')}</span>}<span className="c5-badge">{f.code}</span><h3>{f.name}</h3><p className="sim-form-who">{f.who}</p><p className="sim-pro"><Check size={14} aria-hidden /><span>{f.pros}</span></p><p className="sim-con"><AlertTriangle size={14} aria-hidden /><span>{f.cons}</span></p><div className="c5-card-foot"><a className={`c5-btn small ${on ? '' : 'secondary'}`} href={formHref(f.code)}>{w.createShort}</a></div></article>; })}</div></>}
+        <div className="c5-cards sim-forms-grid">{LEGAL_FORMS.map(f => { const on = result?.recommended === f.code; return <article key={f.code} className={`c5-card sim-form ${on ? 'sim-form-on' : ''}`}>{on && <span className="sim-form-flag"><Sparkles size={12} aria-hidden />{L('Suggérée pour toi')}</span>}<span className="c5-badge">{f.code}</span><h3>{L(f.name)}</h3><p className="sim-form-who">{L(f.who)}</p><p className="sim-pro"><Check size={14} aria-hidden /><span>{L(f.pros)}</span></p><p className="sim-con"><AlertTriangle size={14} aria-hidden /><span>{L(f.cons)}</span></p><div className="c5-card-foot"><a className={`c5-btn small ${on ? '' : 'secondary'}`} href={formHref(f.code)}>{w.createShort}</a></div></article>; })}</div></>}
       {ohada && <><h2 className="c5-section-title">{L('SCI, GIE, succursale, bureau de représentation')}</h2>
         <div className="c5-cards">{OTHER_STRUCTURES.filter(f => isStructure(f.code)).map(f => { const v = structureView(f.code as StructureCode, selectedCountry); return <article key={f.code} className="c5-card"><span className="c5-badge">{f.code === 'BUREAU_REP' ? L('Bureau') : f.code}</span><h3>{L(f.name)}</h3><p>{L(f.who)}</p><p>{L(v?.legalBasis ?? f.law)}</p><p className="c5-note">{L(v?.status === 'CONFIRMED' ? 'Parcours publié par le guichet' : 'À confirmer avec le guichet')}</p><div className="c5-card-foot"><a className="c5-btn secondary small" href={formHref(f.code)}>{w.createShort}</a></div></article>; })}</div></>}
       {ivorian && <><h2 className="c5-section-title">{w.nonprofit}</h2>
-        <div className="c5-cards">{OTHER_STRUCTURES.filter(f => !isStructure(f.code)).map(f => <article key={f.code} className="c5-card"><span className="c5-badge">{f.code}</span><h3>{f.name}</h3><p>{f.who}</p><p>{f.law}</p><div className="c5-card-foot"><a className="c5-btn secondary small" href={`${loginHref(selectedCountry, 'signup').split('#')[0]}&structure=${f.code}#acces`}>{w.createShort}</a></div></article>)}</div></>}
+        <div className="c5-cards">{OTHER_STRUCTURES.filter(f => !isStructure(f.code)).map(f => <article key={f.code} className="c5-card"><span className="c5-badge">{f.code}</span><h3>{L(f.name)}</h3><p>{L(f.who)}</p><p>{L(f.law)}</p><div className="c5-card-foot"><a className="c5-btn secondary small" href={`${loginHref(selectedCountry, 'signup').split('#')[0]}&structure=${f.code}#acces`}>{w.createShort}</a></div></article>)}</div></>}
     </>}
   </C5Shell>;
 }

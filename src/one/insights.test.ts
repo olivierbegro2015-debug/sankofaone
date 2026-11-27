@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { deadlines, monthGrid, monthlyRevenue, readinessScore } from './insights';
+import { deadlines, monthGrid, monthlyRevenue, readinessScore, receivables } from './insights';
 import type { DocumentItem, RecordItem } from './types';
 
 const now = new Date('2026-11-04T12:00:00Z');
@@ -27,5 +27,19 @@ describe('insights', () => {
     const g = monthGrid(2026, 10, []);
     expect(g[0]?.date).toBe('2026-10-26');
     expect(g.find(c => c.date === '2026-11-15')?.inMonth).toBe(true);
+  });
+  it('un avoir de 200 réduit à 800 les ventes et la créance d’une facture de 1 000', () => {
+    const rows = [rec({ id: 'invoice', kind: 'invoices', status: 'APPROVED', data: { amount: 1000 } }), rec({ id: 'credit', kind: 'invoices', status: 'APPROVED', data: { amount: 200, creditFor: 'invoice' } })];
+    expect(monthlyRevenue(rows, now)[11]?.total).toBe(800);
+    expect(receivables(rows, now).total).toBe(800);
+    expect(receivables(rows, now).items.map(r => r.id)).toEqual(['invoice']);
+  });
+  it('un avoir brouillon ne réduit pas les ventes ni la créance', () => {
+    const rows = [rec({ id: 'invoice', kind: 'invoices', status: 'APPROVED', data: { amount: 1000 } }), rec({ kind: 'invoices', status: 'DRAFT', data: { amount: 200, creditFor: 'invoice' } })];
+    expect(monthlyRevenue(rows, now)[11]?.total).toBe(1000);
+    expect(receivables(rows, now).total).toBe(1000);
+  });
+  it('une facture entièrement annulée par avoir n’est plus relancée', () => {
+    expect(receivables([rec({ id: 'invoice', kind: 'invoices', status: 'APPROVED', data: { amount: 1000 } }), rec({ kind: 'invoices', status: 'APPROVED', data: { amount: 1000, creditFor: 'invoice' } })], now).items).toEqual([]);
   });
 });

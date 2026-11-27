@@ -1212,3 +1212,9 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Relancer les tests ciblés remboursement/CinetPay/Autopilot/Coach/passeport/partenaires : 57 réussis ; avertissement d’e-mail simulé dans le test partenaire, pas une preuve d’envoi réel.
 - Revue suivante à détailler, dans l’ordre du document : cohérence complète simulateur/Boussole ; formalisation et Sécuriser (structures particulières, signatures, post-création, modifications, registres, veille) ; comptabilité (acomptes, rapprochement, immobilisations, stocks/trésorerie) ; développement (prévisionnels, rendez-vous) ; accompagnement transversal (Autopilot, Coach, passeport, tickets) ; partenaires/guichets et pilotage ; appareils réels/hors ligne. Cette demande porte sur leur inventaire, pas leur construction.
 - Blocages maintenus : accès et essais fournisseurs, visas juridique/comptable, antivirus et société de tests d’intrusion, restauration autorisée sur copie, message WhatsApp réel et droits/approbations, copie et date de l’essai de charge, observations de visiteurs. Aucun statut de connexion suspendue : proposition rejetée par Olivier.
+
+## 27 novembre — Terminer les contrôles des sous-points
+- [ ] Contrôler et tester simulateur/Boussole, formalisation et Sécuriser, puis comptabilité/Fiscalis/états financiers.
+- [ ] Contrôler et tester développement, accompagnement transversal, partenaires/guichets et pilotage.
+- [ ] Contrôler et tester PWA/hors ligne ; distinguer essais automatisés, essais à l’écran et essais externes impossibles ici.
+- [ ] Remettre un bilan actualisé : défauts confirmés, fonctionnalités absentes à construire, accès/validations indispensables et limites des essais.
