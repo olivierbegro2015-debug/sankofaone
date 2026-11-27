@@ -1169,5 +1169,5 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 
 ## 27 novembre — Connexion WhatsApp et empreinte/visage
 - [x] Empreinte/visage : déjà en place (connexion + ajout dans Paramètres), 0 appareil enregistré.
-- [x] Code WhatsApp : modèle whatsapp_partner enregistré, mode essai coupé.
+- [ ] Code WhatsApp : aucun modèle Authentification approuvé chez Meta (seul sankofa_confirmation_demande, Utilitaire) ; mode essai remis. Attend la création et l’approbation du modèle.
 - [ ] Premier vrai code WhatsApp à essayer par Olivier (Paramètres → Compte).
