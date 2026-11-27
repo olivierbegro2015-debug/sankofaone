@@ -3,7 +3,7 @@ import './v5/homeSectionsTerms';
 import '@/one/v5/plainTerms';
 import { takeRememberedNext } from './nextPath';
 import { Suspense, lazy, type ComponentType, startTransition, useCallback, useEffect, useRef, useState } from 'react';
-import { LockKeyhole, Plane, ArrowDownToLine, ArrowRight, Bell, BookOpen, BriefcaseBusiness, Building2, CalendarDays, Check, ChevronDown, ChevronRight, CircleHelp, CirclePlus, Clock3, FileCheck2, FileText, FolderClosed, Handshake, LayoutDashboard, Menu, MessageCircle, Plus, Search, ShieldCheck, Sparkles, TrendingUp, Wallet, X , LogOut } from 'lucide-react';
+import { LockKeyhole, Plane, ArrowDownToLine, ArrowRight, BookOpen, BriefcaseBusiness, Building2, CalendarDays, Check, ChevronDown, ChevronRight, CircleHelp, CirclePlus, Clock3, FileCheck2, FileText, FolderClosed, Handshake, LayoutDashboard, Menu, MessageCircle, Plus, Search, ShieldCheck, Sparkles, TrendingUp, Wallet, X , LogOut } from 'lucide-react';
 import type { Business, NotificationItem, RecordItem, ResourceKind, Session, Space, Workspace } from './types';
 import { KIND_LABELS, STATUS_LABELS } from './types';
 import { request, clearOfflinePrivateData, setDemoRoute } from './api';
@@ -310,8 +310,7 @@ export default function OneApp() {
     manage: { head: [L('Gérer'), L('Ton entreprise au quotidien'), L('Tes factures, tes dépenses et les dates à ne pas oublier.')], cards: [
       { icon: FileText, title: L('Faire une facture'), text: L('Fais une facture et vois si elle est payée.'), open: () => { openTool('invoices'); if (!locked('manage')) openNew('invoices'); } },
       { icon: ArrowDownToLine, title: L('Enregistrer une dépense'), text: L('Ajoute un reçu en photo.'), open: () => openTool('ledger') },
-      { icon: CalendarDays, title: L('Mes échéances'), text: L('Les dates à ne pas oublier.'), open: () => openTool('obligations') },
-      { icon: Bell, title: L('Mes alertes'), text: L('Nouvelles lois et dates importantes.'), open: () => openTool('obligations') },
+      { icon: CalendarDays, title: L('Mes échéances et alertes'), text: L('Les dates à ne pas oublier.'), open: () => openTool('obligations') },
       { icon: Wallet, title: L('Ma trésorerie'), text: L('L’argent qui entre, qui sort, et ce qui reste.'), open: () => openTool('ledger') },
       { icon: Plane, title: L('Billet d’avion pour une mission'), text: L('Demande un prix à une agence de voyages.'), open: () => { const d = document.getElementById('c5-more') as HTMLDetailsElement | null; if (d) d.open = true; setTimeout(() => document.getElementById('c5-travel')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); } },
     ], panel: [L(business && accountingFramework(business.country).framework !== 'SYSCOHADA' ? 'Fiscalis' : 'Fiscalis et SYSCOHADA'), L('Les impôts suivent les règles de ton pays. Rien n’est déclaré sans ton accord.')] },
