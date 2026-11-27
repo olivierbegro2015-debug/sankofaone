@@ -17,7 +17,7 @@ import { CountrySearchSelect } from './CountrySearchSelect';
 
 type Client = { id: string; publicId: string; name: string; family: string; contactEmail: string; countries: string[]; scopes: string[]; keyPrefix: string; agreementReference: string; status: string; createdAt: string; lastUsedAt: string | null; grants: number; webhooks: number; submissions?: Record<string, number> };
 const FAMILY = Object.fromEntries(API_FAMILIES) as Record<string, string>;
-const TONE: Record<IntegrationState, string> = { ACTIVE: '', READY: 'warm', LINK_ONLY: 'warm', PLANNED: 'warm' };
+const TONE: Record<IntegrationState, string> = { ACTIVE: '', TEST: 'warm', READY: 'warm', LINK_ONLY: 'warm', PLANNED: 'warm' };
 
 export function AdminIntegrations() {
   const [states, setStates] = useState<Record<string, IntegrationState>>({});

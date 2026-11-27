@@ -8,9 +8,9 @@ import { NATIONAL_CONFIGS } from './entrepreneurStatus';
 import type { ApiFamily } from './apiAccess';
 import { OUTBOUND } from './outbound';
 
-export type IntegrationState = 'ACTIVE' | 'READY' | 'LINK_ONLY' | 'PLANNED';
+export type IntegrationState = 'ACTIVE' | 'TEST' | 'READY' | 'LINK_ONLY' | 'PLANNED';
 export const INTEGRATION_STATE_LABEL: Record<IntegrationState, string> = {
-  ACTIVE: 'Branché', READY: 'Prêt, identifiants attendus', LINK_ONLY: 'Lien officiel seulement', PLANNED: 'Prévu, accord à signer',
+  ACTIVE: 'Branché', TEST: 'En test (sandbox), aucun encaissement réel', READY: 'Prêt, identifiants attendus', LINK_ONLY: 'Lien officiel seulement', PLANNED: 'Prévu, accord à signer',
 };
 export type Integration = {
   id: string; family: Exclude<ApiFamily, 'MOBILE'>; name: string; countries: string[] | 'ALL';
@@ -23,6 +23,8 @@ export type Integration = {
   prerequisite: string;
   /** Data sent to the service; client data only with the client's consent. */
   data: string;
+  /** Sandbox-only adapter: configured credentials mean « en test », never live. */
+  testOnly?: boolean;
 };
 
 const ci = ['CI'];
@@ -31,6 +33,7 @@ const STATIC: Integration[] = [
   { id: 'EGUFE', family: 'ADMINISTRATION', name: 'e-GUFE (CEPICI, à venir)', countries: ci, purpose: 'Transmission des dossiers complets et réception des actes, une fois le guichet ouvert', url: 'https://www.cepici.ci/actualite-page-details/278', urlConfirmed: true, adapter: false, env: ['EGUFE_MODE', 'EGUFE_API_URL', 'EGUFE_API_KEY'], prerequisite: 'Convention avec le CEPICI, contrat d’interface officiel et habilitation', data: 'Dossier complet et pièces, avec l’accord du client' },
   // Paiement
   { id: 'JOONAPAY', family: 'PAYMENT', name: 'JoonaPay', countries: 'ALL', purpose: 'Encaissement des frais Sankofa (formalisation, abonnements, réservations)', adapter: true, urlConfirmed: false, env: ['JOONAPAY_BASE_URL', 'JOONAPAY_CLIENT_KEY', 'JOONAPAY_SECRET_KEY', 'JOONAPAY_WEBHOOK_SECRET'], prerequisite: 'Compte marchand JoonaPay validé', data: 'Montant fixé par le serveur, référence de paiement' },
+  { id: 'CINETPAY', family: 'PAYMENT', name: 'CinetPay (API v1)', countries: ci, purpose: 'Paiement mobile Orange Money, MTN, Moov et Wave via CinetPay', url: 'https://api.cinetpay.net', urlConfirmed: true, adapter: true, testOnly: true, env: ['CINETPAY_API_KEY', 'CINETPAY_API_PASSWORD', 'CINETPAY_RELAY_URL', 'CINETPAY_RELAY_TOKEN'], prerequisite: 'Relais à adresse IP fixe autorisé chez CinetPay, puis validation expresse d’Olivier avant tout encaissement réel', data: 'Montant fixé par le serveur, référence de paiement' },
   { id: 'ORANGE_MONEY', family: 'PAYMENT', name: 'Orange Money', countries: ['CI', 'SN', 'ML', 'BF', 'GN', 'CM', 'CD', 'MG', 'NE', 'CF', 'BW', 'LR', 'SL', 'GW'], purpose: 'Paiement mobile', url: 'https://developer.orange.com/', urlConfirmed: true, adapter: false, env: ['ORANGE_MONEY_CLIENT_ID', 'ORANGE_MONEY_CLIENT_SECRET', 'ORANGE_MONEY_MERCHANT_KEY'], prerequisite: 'Encaissé dès maintenant via JoonaPay ; branchement direct seulement avec un contrat marchand', data: 'Montant, référence de paiement' },
   { id: 'MTN_MOMO', family: 'PAYMENT', name: 'MTN Mobile Money', countries: ['CI', 'CM', 'BJ', 'CG', 'GN', 'GH', 'UG', 'RW', 'ZM', 'ZA', 'LR', 'SZ', 'GW'], purpose: 'Paiement mobile', url: 'https://momodeveloper.mtn.com/', urlConfirmed: true, adapter: false, env: ['MTN_MOMO_SUBSCRIPTION_KEY', 'MTN_MOMO_API_USER', 'MTN_MOMO_API_KEY'], prerequisite: 'Encaissé dès maintenant via JoonaPay ; branchement direct seulement avec un contrat marchand', data: 'Montant, référence de paiement' },
   { id: 'WAVE', family: 'PAYMENT', name: 'Wave', countries: ['CI', 'SN', 'ML', 'BF', 'UG', 'GM'], purpose: 'Paiement mobile', url: 'https://docs.wave.com/', urlConfirmed: true, adapter: false, env: ['WAVE_API_KEY', 'WAVE_WEBHOOK_SECRET'], prerequisite: 'Compte Wave Business validé', data: 'Montant, référence de paiement' },
@@ -71,7 +74,7 @@ export function integrationState(i: Integration, envPresent: (name: string) => b
   const configured = i.env.length > 0 && i.env.every(envPresent);
   if (i.family === 'ADMINISTRATION') return configured && i.adapter ? 'ACTIVE' : i.adapter ? 'READY' : 'LINK_ONLY';
   if (i.env.length === 0) return i.adapter ? 'ACTIVE' : 'PLANNED';
-  if (configured && i.adapter) return 'ACTIVE';
+  if (configured && i.adapter) return i.testOnly ? 'TEST' : 'ACTIVE';
   return i.adapter ? 'READY' : 'PLANNED';
 }
 export const integrationsFor = (country: string) => INTEGRATIONS.filter(i => i.countries === 'ALL' || i.countries.includes(country));

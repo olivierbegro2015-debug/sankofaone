@@ -55,3 +55,11 @@ describe('API Sankofa One — règles partagées', () => {
     expect(Object.keys(doc.paths)).toContain('/businesses/{id}/documents');
   });
 });
+
+describe('CinetPay dans le catalogue (audit 27 nov.)', () => {
+  it('reste « en test », jamais « branché », même avec tous ses identifiants', () => {
+    const c = INTEGRATIONS.find(i => i.id === 'CINETPAY')!;
+    expect(integrationState(c, () => true)).toBe('TEST');
+    expect(integrationState(c, () => false)).toBe('READY');
+  });
+});
