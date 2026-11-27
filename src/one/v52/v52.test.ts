@@ -12,7 +12,7 @@ import type { DocumentItem, RecordItem } from '../types';
 const doc = (id: string, checksum = `sum-${id}`, category = 'Identité'): DocumentItem => ({ id, businessId: 'b', name: `${id}.pdf`, category, mimeType: 'application/pdf', size: 10, checksum, version: 1, createdAt: '2026-11-01' });
 const rec = (data: Record<string, string | number | boolean>): RecordItem => ({ id: 'r1', businessId: 'b', kind: 'formalizations', title: 'Création · Test', status: 'DRAFT', createdAt: '', updatedAt: '', data });
 const ID = '11111111-1111-1111-1111-111111111111';
-const full = { companyName: 'Awa Services', activity: 'Conseil', address: 'Cocody', manager: 'Awa Koné', legalForm: 'SARLU', identityDocumentId: ID };
+const full = { companyName: 'Awa Services', activity: 'Conseil', address: 'Cocody', manager: 'Awa Koné', legalForm: 'SARLU', capital: '1000000', identityDocumentId: ID };
 
 describe('PreCheck', () => {
   it('AT-02 : une pièce manquante est une anomalie qui dit quoi fournir', () => {
@@ -133,4 +133,13 @@ describe('Dossier portable', () => {
     expect(manifest.files.some((f: { path: string }) => f.path === index[0].path)).toBe(true);
     expect(linkedDocumentIds({ identityDocumentId: ID, other: ID, note: 'x' })).toEqual([ID]);
   });
+});
+import { runPrecheck as rp } from './precheck';
+describe('PreCheck : données des actes et activités réglementées', () => {
+  const rec = (data: Record<string, unknown>) => ({ id: 'r', businessId: 'b', kind: 'formalizations', title: 't', status: 'DRAFT', createdAt: '', updatedAt: '', data: { companyName: 'X', activity: 'Commerce', address: 'A', manager: 'M', legalForm: 'SARL', ...data } }) as never;
+  const ids = (data: Record<string, unknown>, country = 'CI') => rp({ record: rec(data), businessLegalForm: String(data['legalForm'] ?? 'SARL'), country, documents: [] }).anomalies.map(a => a.ruleId);
+  it('SARL sans capital ni associés : signalée avant génération', () => { const r = ids({}); expect(r).toContain('PC-CAPITAL-01'); expect(r).toContain('PC-ASSOC-01'); });
+  it('associés cohérents : plus d’anomalie associés', () => expect(ids({ capital: '1000000', shareValue: '10000', associates: JSON.stringify([{ name: 'Awa', address: 'a', contribution: 600000 }, { name: 'Yao', address: 'b', contribution: 400000 }]) })).not.toContain('PC-ASSOC-01'));
+  it('banque en SARL : bloquée', () => expect(rp({ record: rec({ activity: 'Banque' }), businessLegalForm: 'SARL', country: 'SN', documents: [] }).state).toBe('BLOCKED'));
+  it('pharmacie : pièces réglementées listées', () => expect(ids({ activity: 'Pharmacie' })).toContain('PC-REG-PHARMACIE'));
 });

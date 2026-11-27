@@ -3,9 +3,11 @@
 // it never means the CEPICI or any authority accepted, validated or registered anything (V52-006, AT-03).
 import { expressPieces, linkedDocument, PROJECT_FIELDS, submitBlockers } from '../v5/express';
 import { countryPack } from '../countries';
+import { associatesError, MULTI_ASSOCIATE_FORMS, needsContributionAuditor, parseAssociates } from '../associates';
+import { regulatedRequirements } from '../regulatedActivities';
 import type { DocumentItem, RecordItem } from '../types';
 
-export const PRECHECK_VERSION = 'PRECHECK-2026-11-12';
+export const PRECHECK_VERSION = 'PRECHECK-2026-11-27';
 export type Severity = 'BLOCKER' | 'MAJOR' | 'MINOR' | 'INFO';
 export type PrecheckState = 'DRAFT' | 'INCOMPLETE' | 'REVIEW_REQUIRED' | 'READY_INTERNAL' | 'BLOCKED';
 /** zone: OK = satisfied, FIX = to correct by the client, MANUAL = to be checked by a person. */
@@ -17,7 +19,7 @@ export const STATE_LABEL: Record<PrecheckState, string> = {
 };
 export const SEVERITY_LABEL: Record<Severity, string> = { BLOCKER: 'Bloquant', MAJOR: 'Majeur', MINOR: 'Mineur', INFO: 'Information' };
 /** Shown with every result. */
-export const PRECHECK_NOTICE = 'Ce contrôle est réalisé par SANKOFA. Il ne vaut ni validation, ni acceptation, ni agrément du CEPICI ou d’une autre autorité.';
+export const PRECHECK_NOTICE = 'Ce contrôle est réalisé par SANKOFA. Il ne vaut ni validation, ni acceptation, ni agrément du guichet officiel ou d’une autre autorité.';
 /** Words a PreCheck result must never contain (AT-03). */
 export const FORBIDDEN_WORDING = /valid[ée]+ (par le )?CEPICI|dossier validé CEPICI|dépôt effectué|acte officiel reçu|nom disponible|agréé par|homologu/i;
 
@@ -64,6 +66,22 @@ export function runPrecheck({ record, businessLegalForm, country, documents, act
   const used = new Map<string, string[]>();
   for (const p of pieces) { const doc = linkedDocument(d, p.key, documents); if (doc) used.set(doc.checksum, [...(used.get(doc.checksum) ?? []), p.label]); }
   for (const [, labels] of used) if (labels.length > 1) add({ ruleId: 'PC-DOC-DUPLICATE', severity: 'MINOR', zone: 'FIX', field: 'documents', message: `Le même fichier est utilisé pour : ${labels.join(', ')}.`, fix: 'Vérifie que chaque pièce correspond au bon document. L’original reste conservé.' });
+
+  // Données dont dépendent les actes générés : capital, associés et apports (contrôlées avant toute génération).
+  const form = String(d['legalForm'] ?? businessLegalForm);
+  const capital = Number(d['capital']) || undefined;
+  const company = ['SARL', 'SARLU', 'SAS', 'SASU', 'SA'].includes(form);
+  if (company && !capital) add({ ruleId: 'PC-CAPITAL-01', severity: 'MAJOR', zone: 'FIX', field: 'capital', message: 'Capital non indiqué : les statuts ne peuvent pas être remplis.', fix: 'Indique le montant du capital.', missing: true });
+  if ((MULTI_ASSOCIATE_FORMS as readonly string[]).includes(form)) {
+    const list = parseAssociates(d['associates']);
+    const err = list ? associatesError(list, capital, Number(d['shareValue']) || undefined, form) : 'Ajoute les associés et leurs apports.';
+    if (err) add({ ruleId: 'PC-ASSOC-01', severity: 'MAJOR', zone: 'FIX', field: 'associates', message: `Associés : ${err}`, fix: err, missing: !list });
+    else if (capital && needsContributionAuditor(list!, capital, form)) add({ ruleId: 'PC-ASSOC-AUDITOR', severity: 'MINOR', zone: 'MANUAL', field: 'associates', message: 'Les biens apportés doivent être évalués par un commissaire aux apports.', fix: 'L’équipe t’aide à en désigner un avant la signature des statuts.' });
+  }
+  for (const r of regulatedRequirements(String(d['activity'] ?? ''), country, form)) {
+    if (r.formError) add({ ruleId: `PC-REG-FORM-${r.category}`, severity: 'BLOCKER', zone: 'FIX', field: 'legalForm', message: r.formError, fix: 'Choisis la forme juridique imposée pour cette activité.' });
+    add({ ruleId: `PC-REG-${r.category}`, severity: 'MINOR', zone: 'MANUAL', field: 'activity', message: `Activité réglementée (${r.label}) : pièces en plus.`, fix: r.pieces.join(' ; ') });
+  }
 
   if (!countryPack(country)) add({ ruleId: 'PC-COUNTRY', severity: 'MAJOR', zone: 'MANUAL', field: 'country', message: 'Pays sans règles vérifiées dans Sankofa One.', fix: 'Un juriste vérifie le dossier avant tout envoi.' });
   add({ ruleId: 'PC-NAME-INFO', severity: 'INFO', zone: 'MANUAL', field: 'companyName', message: 'La disponibilité du nom n’est pas vérifiée par Sankofa.', fix: 'Seul le guichet officiel la confirme lors du dépôt.' });

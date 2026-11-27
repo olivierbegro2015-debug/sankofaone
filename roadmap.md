@@ -1184,7 +1184,7 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 
 ## Audit fonctionnel du 27 nov. 2026 (12 lots, à traiter un par un)
 - [x] P0 Simulateur universel — pays en premier, associés futurs/incertains ; SA réservée à l’orientation experte (inchangé) ; bail et TVA gardés (décision d’Olivier)
-- [x] P0 Formalisation — associés/parts, type de local (propriétaire/hébergé/domicilié) et pièce adaptée, mandat de formalités généré ; pièces déjà selon pays et forme (vérifié) ; reste : apports en nature/mixtes dans les statuts, pièces selon l'activité réglementée
+- [x] P0 Formalisation — associés/parts, type de local (propriétaire/hébergé/domicilié) et pièce adaptée, mandat de formalités généré ; pièces déjà selon pays et forme (vérifié) ; apports mixtes dans les statuts, pièces des activités réglementées et contrôle des données avant génération faits (27 nov.)
 - [ ] P0 Paiements (CinetPay, JoonaPay, rapprochement) — attend clé relais et validation
 - [ ] P0 Sécurité (RLS, accès, liens de partage, tests d'intrusion externes)
 - [ ] P0 WhatsApp et Djeli (continuité, erreurs)
@@ -1194,5 +1194,5 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] P2 Développement et croissance
 - [ ] À valider par Olivier : TVA 0 % sur honoraires (déjà décidé, l'audit demande une revalidation)
 
-- [ ] Audit sécurité : analyse rapide propre (27 nov.), analyse approfondie en cours
+- [x] Audit sécurité : analyses rapide et approfondie sans problème (27 nov., 20 h 08) ; tests d'intrusion externes restent à confier à une société indépendante
 - [x] Burkina : guichet CEFORE (pas CEPICI) — documents vérifiés, statuts SARL ajoutés
