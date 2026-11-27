@@ -29,3 +29,14 @@ describe('WhatsApp formalisation path (V5.1 § 9)', () => {
     expect(end.replies[0]).toContain('intention=exerce');
   });
 });
+
+describe('pays écrit dans une phrase (audit 27 nov.)', () => {
+  it('« En Côte d’Ivoire. » passe à la question suivante sans redemander le pays', () => {
+    const t = botTurn({ step: 'q_country', country: null, answers: { intent: 'NEW_ACTIVITY' } }, 'En Côte d’Ivoire.');
+    expect(t.state.country).toBe('CI');
+    expect(t.state.step).toBe('q_activity');
+  });
+  it('« au Sénégal » est reconnu', () => {
+    expect(botTurn({ step: 'q_country', country: null, answers: {} }, 'je veux au Sénégal').state.country).toBe('SN');
+  });
+});

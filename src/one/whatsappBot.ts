@@ -139,7 +139,8 @@ export function botTurn(prev: BotState, input: string, publicUrl: string | null 
   }
   if (word === '3' && state.step === 'q_country') return { state: { ...INITIAL_STATE }, replies: [], action: 'handoff' };
   if (state.step === 'q_country') {
-    const code = parseCountry(text);
+    // « En Côte d’Ivoire. » or « au Sénégal » must not loop on the same question.
+    const code = parseCountry(text) ?? countryMentioned(text);
     if (!code) return { state, replies: ['Je n’ai pas reconnu ce pays. ' + countryQuestion()], action: 'none' };
     state.country = code; state.step = 'q_activity';
     return { state, replies: [questionText(0)], action: 'none' };

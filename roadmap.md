@@ -1187,8 +1187,8 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] P0 Formalisation — associés/parts, type de local (propriétaire/hébergé/domicilié) et pièce adaptée, mandat de formalités généré ; pièces déjà selon pays et forme (vérifié) ; apports mixtes dans les statuts, pièces des activités réglementées et contrôle des données avant génération faits (27 nov.)
 - [ ] P0 Paiements (CinetPay, JoonaPay, rapprochement) — attend clé relais et validation
 - [~] P0 Sécurité — RLS active partout, aucun droit anonyme, liens de partage révocables ; téléchargement par lien refusé si l'accès n'est pas journalisé (27 nov.) ; restent : analyse antivirus (clé VirusTotal) et tests d'intrusion externes
-- [ ] P0 WhatsApp et Djeli (continuité, erreurs)
-- [ ] P0 Conformité nationale (packs pays, services autorisés)
+- [~] P0 WhatsApp et Djeli — pays écrit dans une phrase (« En Côte d’Ivoire. ») reconnu au lieu de reposer la question (27 nov., testé) ; reste : recette avec un vrai message après publication
+- [x] P0 Conformité nationale — dossier refusé côté serveur dans les pays « information » ; aucune mention ivoirienne dans les pièces, frais et outils des 53 autres pays (contrôle du 27 nov.)
 - [~] Factures : numéros chronologiques + avoirs faits ; SYSCOHADA simplifié existant ; HT/TTC attend un taux validé par Olivier (aujourd'hui aucune taxe saisie)
 - [ ] P1 Carnet informel · P1 Comptabilité/Fiscalis · P1 États financiers · P1 Back-office · P1 Performance/hors ligne
 - [ ] P2 Développement et croissance
