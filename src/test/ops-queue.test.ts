@@ -47,3 +47,21 @@ describe('À faire (F09)', () => {
     expect(parseOpsFilter({ kind: 'nope', view: 'x', country: 'ci', page: -3 })).toEqual({ kind: null, view: 'all', country: null, page: 1 });
   });
 });
+
+describe('Responsable qui a perdu ses droits', () => {
+  const asg = (assignee: string, backup: string | null) => ({ itemKey: 'a', assignee, backup, dueAt: h(5), note: 'test', createdBy: 'x', createdAt: h(-1) });
+  const allowed = (ok: string[]) => (u: string) => ok.includes(u);
+  it('le suppléant reprend la tâche', () => {
+    const [i] = opsItems([src('a', 'dossier', h(-1))], [asg('ancien', 'sup')], NOW, allowed(['sup']));
+    expect(i!.assignee).toBe('sup'); expect(i!.backup).toBeNull();
+  });
+  it('sans suppléant valable, la tâche redevient sans responsable', () => {
+    const [i] = opsItems([src('a', 'dossier', h(-1))], [asg('ancien', null)], NOW, allowed([]));
+    expect(i!.assignee).toBeNull();
+    expect(opsView([i!], 'moi').unassigned).toBe(1);
+  });
+  it('un responsable toujours autorisé reste en place', () => {
+    const [i] = opsItems([src('a', 'dossier', h(-1))], [asg('p', 'sup')], NOW, allowed(['p', 'sup']));
+    expect(i!.assignee).toBe('p'); expect(i!.backup).toBe('sup');
+  });
+});

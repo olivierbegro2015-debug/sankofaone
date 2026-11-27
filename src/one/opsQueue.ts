@@ -30,12 +30,16 @@ export function latestAssignments(rows: OpsAssignment[]): Map<string, { last: Op
   return m;
 }
 
-export function opsItems(sources: OpsSource[], assignments: OpsAssignment[], now = Date.now()): OpsItem[] {
+/** canHold: whether a person may still handle an item of that country (role and country scope today). A recorded owner
+ *  who lost that right no longer counts: the backup takes over if still allowed, otherwise the item is unassigned. */
+export function opsItems(sources: OpsSource[], assignments: OpsAssignment[], now = Date.now(), canHold: (userId: string, country: string | null) => boolean = () => true): OpsItem[] {
   const latest = latestAssignments(assignments);
   return sources.map(s => {
     const a = latest.get(s.key);
     const dueAt = a?.last.dueAt ?? new Date(Date.parse(s.since) + OPS_SLA_HOURS[s.kind] * 3600_000).toISOString();
-    return { ...s, assignee: a?.last.assignee ?? null, backup: a?.last.backup ?? null, dueAt, late: Date.parse(dueAt) < now, tab: OPS_TAB[s.kind], history: a?.count ?? 0 };
+    const keep = (u: string | null | undefined) => u && canHold(u, s.country) ? u : null;
+    const owner = keep(a?.last.assignee), backup = keep(a?.last.backup);
+    return { ...s, assignee: owner ?? backup, backup: owner ? backup : null, dueAt, late: Date.parse(dueAt) < now, tab: OPS_TAB[s.kind], history: a?.count ?? 0 };
   }).sort((x, y) => Number(y.late) - Number(x.late) || x.dueAt.localeCompare(y.dueAt) || x.key.localeCompare(y.key));
 }
 

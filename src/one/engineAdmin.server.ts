@@ -321,10 +321,11 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
   const loadOps = async () => {
     // F09 OPERATIONS : « À faire » de l'équipe, dans le périmètre pays de l'administrateur ; lecture seule des données maîtresses.
     const { opsSources, opsAssignments, opsTeam } = await import('./opsQueue.server');
-    const { opsItems } = await import('./opsQueue');
+    const { opsItems, coversItem } = await import('./opsQueue');
     const nowMs = Date.now();
     const [{ sources, truncated }, team] = await Promise.all([opsSources(db, scope, nowMs), opsTeam(db)]);
-    return { items: opsItems(sources, await opsAssignments(db, sources.map(x => x.key)), nowMs), truncated, team };
+    const canHold = (u: string, c: string | null) => team.some(t => t.userId === u && coversItem(t.scope, c));
+    return { items: opsItems(sources, await opsAssignments(db, sources.map(x => x.key)), nowMs, canHold), truncated, team };
   };
   if (parts[1] === 'funnel' && method === 'GET') {
     if (!FEATURES.informal_kpis_v51) fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
