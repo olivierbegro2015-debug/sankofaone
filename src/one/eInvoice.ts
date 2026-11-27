@@ -102,3 +102,25 @@ export function toFnePayload(d: Data, ref: string) {
 
 /** Countries whose official e-invoicing system Sankofa One prepares for (only verified ones). */
 export const fneSupported = (country: string) => country === 'CI';
+
+/** Address of a company's FNE API, as shown in its own FNE space: HTTPS on a DGI host only (no other destination). */
+export function fneApiUrl(raw: unknown): string | null {
+  if (typeof raw !== 'string' || raw.length > 200) return null;
+  let u: URL; try { u = new URL(raw.trim()); } catch { return null; }
+  const host = u.hostname.toLowerCase();
+  if (u.protocol !== 'https:' || u.username || u.password || u.port || !(host === 'dgi.gouv.ci' || host.endsWith('.dgi.gouv.ci'))) return null;
+  return `${u.origin}${u.pathname.replace(/\/+$/, '')}`;
+}
+
+/** Keeps only what the FNE platform issued (official reference and QR verification link); never invents one. */
+export function parseFneResponse(body: unknown): { reference: string; verificationUrl: string | null; warning: string | null } | null {
+  if (!body || typeof body !== 'object') return null;
+  const b = body as Record<string, unknown>;
+  const reference = typeof b['reference'] === 'string' ? b['reference'].trim().slice(0, 80) : '';
+  if (!reference) return null;
+  const token = typeof b['token'] === 'string' ? b['token'].trim() : '';
+  let verificationUrl: string | null = null;
+  try { if (token && new URL(token).protocol === 'https:') verificationUrl = token.slice(0, 500); } catch { /* not a link */ }
+  const warning = b['warning'] === true ? 'Stock de stickers bas sur la plateforme FNE.' : null;
+  return { reference, verificationUrl, warning };
+}

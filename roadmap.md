@@ -305,7 +305,7 @@ D'abord :
 - [x] Connexion par empreinte ou visage (clés d'accès), sans mot de passe ni SMS — 15 nov.
 - [x] QR code de vérification sur chaque document signé + page publique de vérification — 15 nov.
 - [x] Préparation de la facture électronique normalisée FNE (Côte d'Ivoire), sans prétendre à une certification — 15 nov.
-- [ ] Envoi direct des factures à la FNE — attend l'accord de la DGI pour chaque entreprise (clé API)
+- [x] Envoi direct des factures à la FNE avec la clé de chaque entreprise — premier vrai envoi à vérifier avec une clé DGI réelle
 - [ ] Facture électronique des autres pays — attend des sources officielles vérifiées pays par pays
 - [x] Publication des 3 nouveautés — 15 nov.
 Ensuite :

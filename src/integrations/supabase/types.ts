@@ -4063,6 +4063,75 @@ export type Database = {
           },
         ]
       }
+      fne_credentials: {
+        Row: {
+          api_url: string
+          business_id: string
+          key_ciphertext: string
+          key_hint: string
+          updated_at: string
+          updated_by: string
+        }
+        Insert: {
+          api_url: string
+          business_id: string
+          key_ciphertext: string
+          key_hint: string
+          updated_at?: string
+          updated_by: string
+        }
+        Update: {
+          api_url?: string
+          business_id?: string
+          key_ciphertext?: string
+          key_hint?: string
+          updated_at?: string
+          updated_by?: string
+        }
+        Relationships: []
+      }
+      fne_submissions: {
+        Row: {
+          business_id: string
+          created_at: string
+          error_message: string | null
+          fne_reference: string | null
+          http_status: number | null
+          id: string
+          record_id: string
+          sent_by: string
+          status: string
+          verification_url: string | null
+          warning: string | null
+        }
+        Insert: {
+          business_id: string
+          created_at?: string
+          error_message?: string | null
+          fne_reference?: string | null
+          http_status?: number | null
+          id?: string
+          record_id: string
+          sent_by: string
+          status: string
+          verification_url?: string | null
+          warning?: string | null
+        }
+        Update: {
+          business_id?: string
+          created_at?: string
+          error_message?: string | null
+          fne_reference?: string | null
+          http_status?: number | null
+          id?: string
+          record_id?: string
+          sent_by?: string
+          status?: string
+          verification_url?: string | null
+          warning?: string | null
+        }
+        Relationships: []
+      }
       formalization_procedure_events: {
         Row: {
           actor_id: string

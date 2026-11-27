@@ -34,6 +34,21 @@ export async function recordRoutes(ctx: EngineContext, method: string, parts: st
     if (sub.state === 'PAUSED') fail(402, 'SUBSCRIPTION_PAUSED', 'Ton abonnement est en pause. Reprends-le dans « Mon abonnement » pour utiliser ce module.');
     if (!moduleAllowed(sub.plan, module)) fail(402, 'SUBSCRIPTION_REQUIRED', module === 'manage' ? 'Abonne-toi (TPE 5 000 FCFA ou PME 15 000 FCFA) pour utiliser Gérer.' : 'Ce module est inclus dans l’abonnement PME à 15 000 FCFA.');
   };
+  if (a === 'fne') {
+    // FNE (CI) : chaque entreprise utilise sa propre clé DGI ; seul le dirigeant l'enregistre ou envoie une facture.
+    if (business.country !== 'CI') fail(400, 'UNSUPPORTED_COUNTRY', 'La FNE ne concerne que la Côte d’Ivoire.');
+    await requirePlan('invoices');
+    const F = await import('./fne.server');
+    if (!b2 && method === 'GET') return F.fneStatus(db, bid);
+    owner(business);
+    if (b2 === 'credentials' && method === 'PUT') { const r = await F.saveFneCredentials(db, bid, actor.id, (body ?? {}) as Record<string, unknown>); await audit(bid, 'FNE_KEY_SAVED', bid); return r; }
+    if (b2 === 'credentials' && method === 'DELETE') { const r = await F.deleteFneCredentials(db, bid); await audit(bid, 'FNE_KEY_REMOVED', bid); return r; }
+    if (b2 === 'invoices' && c && method === 'POST') {
+      const rec = await findRecord(bid, 'invoices', c) as unknown as { id: string; data: Record<string, unknown> };
+      const r = await F.sendInvoiceToFne(db, bid, actor.id, rec); await audit(bid, 'FNE_INVOICE_SIGNED', rec.id); return r;
+    }
+    fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
+  }
   if (a === 'travel') {
     const T = await import('./travel');
     const today = new Date().toISOString().slice(0, 10);

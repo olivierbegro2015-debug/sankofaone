@@ -1,4 +1,5 @@
-import { useId } from 'react';
+import { useEffect, useId, useState } from 'react';
+import { request } from './api';
 import { CheckCircle2, Circle, Download, ExternalLink, ReceiptText } from 'lucide-react';
 import { L } from './appI18n';
 import { FNE_PAYMENT_METHODS, FNE_SOURCE, FNE_TEMPLATES, FNE_VAT_TYPES, fneReadiness, toFnePayload } from './eInvoice';
@@ -29,7 +30,7 @@ export function FneFields({ values, set, disabled }: { values: Values; set: (key
 }
 
 /** FNE readiness and export of a saved invoice. */
-export function FneCard({ item, businessName }: { item: RecordItem; businessName: string }) {
+export function FneCard({ item, businessName, businessId, isOwner }: { item: RecordItem; businessName: string; businessId: string; isOwner: boolean }) {
   const data = item.data as Values;
   const { ready, checks } = fneReadiness(data);
   const reference = String(data['reference'] ?? item.id);
@@ -46,6 +47,42 @@ export function FneCard({ item, businessName }: { item: RecordItem; businessName
       <button type="button" className="one-r-btn one-r-small" disabled={!ready} onClick={download}><Download size={15} />{L('Télécharger le fichier FNE')}</button>
       <a className="one-r-btn one-r-small" href={FNE_SOURCE.portal} target="_blank" rel="noreferrer"><ExternalLink size={15} />{L('Ouvrir la plateforme FNE de la DGI')}</a>
     </div>
-    <small>{L('Envoi direct depuis Sankofa One : possible seulement après l’accord de la DGI pour ton entreprise.')}</small>
+    <FneDirect item={item} businessId={businessId} isOwner={isOwner} ready={ready} />
+  </div>;
+}
+
+type Sub = { record_id: string; status: string; fne_reference: string | null; verification_url: string | null; error_message: string | null };
+type Status = { configured: boolean; apiUrl: string | null; keyHint: string | null; submissions: Sub[] };
+
+/** Direct sending to the FNE with the company's own DGI key (owner only); the number and QR link come only from the FNE reply. */
+function FneDirect({ item, businessId, isOwner, ready }: { item: RecordItem; businessId: string; isOwner: boolean; ready: boolean }) {
+  const id = useId();
+  const [st, setSt] = useState<Status | null>(null);
+  const [edit, setEdit] = useState(false);
+  const [apiUrl, setApiUrl] = useState(''); const [apiKey, setApiKey] = useState('');
+  const [busy, setBusy] = useState(false); const [msg, setMsg] = useState('');
+  const base = `/v2/businesses/${businessId}/fne`;
+  useEffect(() => { request<Status>(base).then(setSt).catch(e => setMsg(e instanceof Error ? e.message : '')); }, [base]);
+  const run = async (fn: () => Promise<unknown>) => { setBusy(true); setMsg(''); try { await fn(); setSt(await request<Status>(base)); } catch (e) { setMsg(e instanceof Error ? e.message : L('Erreur.')); } finally { setBusy(false); } };
+  if (!st) return msg ? <small>{msg}</small> : null;
+  const signed = st.submissions.find(s => s.record_id === item.id && s.status === 'SIGNED');
+  if (signed) return <div className="one-fne-signed"><CheckCircle2 size={16} /> {L('Certifiée par la FNE')} · <strong>{signed.fne_reference}</strong>{signed.verification_url && <> · <a href={signed.verification_url} target="_blank" rel="noreferrer">{L('Voir le QR de vérification')}</a></>}</div>;
+  return <div className="one-fne-direct">
+    {st.configured && !edit
+      ? <>
+          <button type="button" className="one-r-btn one-r-small" disabled={!ready || !isOwner || busy} onClick={() => run(() => request(`${base}/invoices/${item.id}`, { method: 'POST', body: '{}' }))}><ReceiptText size={15} />{busy ? L('Envoi…') : L('Envoyer à la FNE')}</button>
+          {isOwner && <button type="button" className="one-r-link" onClick={() => setEdit(true)}>{L('Changer la clé FNE')} ({st.keyHint})</button>}
+        </>
+      : isOwner
+        ? <form onSubmit={e => { e.preventDefault(); void run(async () => { await request(`${base}/credentials`, { method: 'PUT', body: JSON.stringify({ apiUrl, apiKey }) }); setApiKey(''); setEdit(false); }); }}>
+            <strong>{L('Ta clé FNE')}</strong>
+            <small>{L('Copie l’adresse et la clé API depuis ton espace sur la plateforme FNE de la DGI. Elles restent chiffrées et ne sont jamais réaffichées.')}</small>
+            <label className="one-r-field" htmlFor={`${id}-u`}><span>{L('Adresse de l’API FNE')}</span><input id={`${id}-u`} type="url" required value={apiUrl} onChange={e => setApiUrl(e.target.value)} placeholder="https://….dgi.gouv.ci/ws" /></label>
+            <label className="one-r-field" htmlFor={`${id}-k`}><span>{L('Clé API FNE')}</span><input id={`${id}-k`} type="password" autoComplete="off" required value={apiKey} onChange={e => setApiKey(e.target.value)} /></label>
+            <button type="submit" className="one-r-btn one-r-small" disabled={busy}>{L('Enregistrer la clé')}</button>
+            {edit && <button type="button" className="one-r-link" onClick={() => setEdit(false)}>{L('Annuler')}</button>}
+          </form>
+        : <small>{L('Le dirigeant doit ajouter la clé FNE de l’entreprise pour l’envoi direct.')}</small>}
+    {msg && <p role="alert">{msg}</p>}
   </div>;
 }
