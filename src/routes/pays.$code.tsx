@@ -1,5 +1,5 @@
 import { Welcome } from '@/one/Welcome';
-import { createFileRoute, Link, notFound } from '@tanstack/react-router';
+import { createFileRoute, Link, notFound, useLocation } from '@tanstack/react-router';
 import { COUNTRIES } from '@/one/countries';
 import { canonicalUrl, organizationJsonLd, shareImageUrl } from '@/lib/seo';
 import { countryPageMeta } from '@/one/countrySeo';
@@ -36,5 +36,6 @@ export const Route = createFileRoute('/pays/$code')({
 
 function CountryPage() {
   const { code } = Route.useLoaderData();
-  return <Welcome country={code} />;
+  const search = useLocation({ select: location => location.searchStr });
+  return <Welcome key={`${code}:${search}`} country={code} />;
 }

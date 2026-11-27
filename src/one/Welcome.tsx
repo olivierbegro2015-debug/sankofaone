@@ -175,7 +175,7 @@ export function Welcome({ country }: { country?: string } = {}) {
     const n = new URLSearchParams(window.location.search).get('next');
     if (isSafeNext(n)) { clearRememberedNext(); window.location.href = n; return; }
     // Page pays autonome : l'espace client vit sur « / » (sans rechargement, le module est déjà préchargé).
-    if (country) { const q = createQuery(new URLSearchParams(window.location.search)); if (q) { window.location.href = q; return; } void navigate({ to: '/', replace: true }); }
+    if (country) { const q = createQuery(new URLSearchParams(window.location.search)); window.location.href = q || '/?espace=1'; }
   }
   // Dès que le formulaire de connexion s'affiche, l'espace client se télécharge en arrière-plan.
   useEffect(() => { if (view === 'login' && country) void import('./OneApp').catch(() => {}); }, [view, country]);
@@ -327,7 +327,7 @@ export function Welcome({ country }: { country?: string } = {}) {
   const guideOnly = serviceLevel(selectedCountry).tier === 'INFORMATION';
 
   return <C5Shell active="home" country={shellCountry} onNav={nav} lang={lang} setLang={setLang} footer={<div className="c5-footer-wrap">{view !== 'login' && <HomeFooterLinks faq={homeFaq({ lang, guideOnly: serviceLevel(selectedCountry).tier === 'INFORMATION', ivorian, formalization: localTariff(selectedCountry, PAYABLE.FORMALISATION.amount, lang, rates), tpe: `${localTariff(selectedCountry, PAYABLE.TPE.amount, lang, rates)} ${w.month}`, pme: `${localTariff(selectedCountry, PAYABLE.PME.amount, lang, rates)} ${w.month}` })} />}<Suspense fallback={null}><SiteFooter /></Suspense></div>}>
-    {view === 'login' ? <>
+    {view === 'login' && askedMode && !testMode && hasSession !== false ? <div className="c5-loading" role="status" aria-label={L('Chargement…')} aria-busy="true" /> : view === 'login' ? <>
       <C5Head eyebrow={L('ONE ID · Connexion')} title={L('Un seul compte pour toutes tes activités')} sub={L('Crée ou retrouve ton compte pour conserver ton dossier sur tous tes appareils.')} />
       <section className="c5-panel c5-auth" id="acces">
         {testMode && <p className="pg-test" role="status"><FlaskConical size={18} aria-hidden /><span><strong>{L('Mode test')}</strong> · {L('Aucun compte n’est créé et aucun e-mail n’est envoyé. Le mot de passe reste sur cet appareil.')}</span></p>}
@@ -382,9 +382,9 @@ export function Welcome({ country }: { country?: string } = {}) {
       <section className="home-choose" aria-labelledby="home-choose-title">
         <h2 id="home-choose-title" className="home-block-title">{U.q}</h2>
         <nav className="home-actions" aria-label={U.q}>
-          <CtaLink href={`${simHref}&intention=creer`}><span className="home-action-icon"><Rocket size={21} aria-hidden /></span><span className="home-action-label">{L('Je crée mon entreprise')}<small>{U.h1}</small></span></CtaLink>
-          <CtaLink secondary href={`${simHref}&intention=enregistree`}><span className="home-action-icon"><Building2 size={21} aria-hidden /></span><span className="home-action-label">{L('J’ai déjà une entreprise')}<small>{addWithRegistration(selectedCountry, lang)}</small></span></CtaLink>
-          <CtaLink secondary href={`${simHref}&intention=exerce`}><span className="home-action-icon"><Store size={21} aria-hidden /></span><span className="home-action-label">{L('Je travaille déjà et je veux des papiers officiels')}<small>{U.h3}</small></span></CtaLink>
+          <CtaLink simulator={{ country: selectedCountry, intention: 'creer' }}><span className="home-action-icon"><Rocket size={21} aria-hidden /></span><span className="home-action-label">{L('Je crée mon entreprise')}<small>{U.h1}</small></span></CtaLink>
+          <CtaLink secondary simulator={{ country: selectedCountry, intention: 'enregistree' }}><span className="home-action-icon"><Building2 size={21} aria-hidden /></span><span className="home-action-label">{L('J’ai déjà une entreprise')}<small>{addWithRegistration(selectedCountry, lang)}</small></span></CtaLink>
+          <CtaLink secondary simulator={{ country: selectedCountry, intention: 'exerce' }}><span className="home-action-icon"><Store size={21} aria-hidden /></span><span className="home-action-label">{L('Je travaille déjà et je veux des papiers officiels')}<small>{U.h3}</small></span></CtaLink>
         </nav>
       </section>
       <section className="home-account" aria-labelledby="home-account-title" aria-busy={hasSession === null}>
@@ -392,8 +392,8 @@ export function Welcome({ country }: { country?: string } = {}) {
         <a className="c5-btn home-spaces" href={hasSession === false ? loginHref(shellCountry, 'signin', { next: '/?espace=1' }) : '/?espace=1'}><LayoutGrid size={20} aria-hidden /><span>{L('Accéder à mes espaces')}<small>{U.sp}</small></span><ArrowRight size={18} aria-hidden /></a>
         {/* Always shown, signed in or not (owner rule), and from the first paint so nothing pops in. */}
         <div className="home-account-row">
-          <a className="c5-btn secondary" href={loginHref(shellCountry, 'signup')}><UserPlus size={18} aria-hidden /><span>{L('Je m’inscris')}</span></a>
-          <a className="c5-btn secondary" href={loginHref(shellCountry, 'signin')}><LogIn size={18} aria-hidden /><span>{L('Je me connecte')}</span></a>
+          <Link className="c5-btn secondary" to="/pays/$code" params={{ code: shellCountry.toLowerCase() }} search={{ mode: 'signup' }} hash="acces"><UserPlus size={18} aria-hidden /><span>{L('Je m’inscris')}</span></Link>
+          <Link className="c5-btn secondary" to="/pays/$code" params={{ code: shellCountry.toLowerCase() }} search={{ mode: 'signin' }} hash="acces"><LogIn size={18} aria-hidden /><span>{L('Je me connecte')}</span></Link>
         </div>
       </section>
 

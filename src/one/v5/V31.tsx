@@ -2,6 +2,8 @@
 // Presentation only: every action still goes through the existing V5 flows and server checks.
 import '@/one/v5/plainTerms';
 import type { ReactNode } from 'react';
+import { Link } from '@tanstack/react-router';
+import type { HomeIntention } from '../simulatorEntry';
 import { ArrowRight, Award, Trophy, BadgeCheck, Building2, Check, Globe2, IdCard, LineChart, Monitor, Rocket, Route, ShieldCheck, Smartphone, Store, Mail, Mic, WifiOff, Phone, Target, TrendingUp, Users, MessageCircle } from 'lucide-react';
 import heroImage from '@/assets/v5-hero-entrepreneure.webp';
 import heroImageLite from '@/assets/v5-hero-entrepreneure-lite.webp';
@@ -99,8 +101,9 @@ export function HeroV31({ eyebrow, title, tagline, actions, country }: { eyebrow
   </section>;
 }
 
-export function CtaLink({ href, onClick, children, secondary }: { href?: string; onClick?: () => void; children: ReactNode; secondary?: boolean }) {
+export function CtaLink({ href, simulator, onClick, children, secondary }: { href?: string; simulator?: { country: string; intention: HomeIntention }; onClick?: () => void; children: ReactNode; secondary?: boolean }) {
   const cls = `v31-cta${secondary ? ' secondary' : ''}`;
+  if (simulator) return <Link className={cls} to="/simulateur" search={simulator} preload="intent">{children} <ArrowRight size={18} /></Link>;
   return href ? <a className={cls} href={href}>{children} <ArrowRight size={18} /></a> : <button type="button" className={cls} onClick={onClick}>{children} <ArrowRight size={18} /></button>;
 }
 

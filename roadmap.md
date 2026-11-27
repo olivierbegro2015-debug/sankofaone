@@ -1177,3 +1177,5 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] Finalisation v1 et réception des notifications : attend la preuve indépendante des montants/devises et le stockage dédié des notify_token ; aucun état « payé » ni abonnement ne sera accordé par les essais.
 - [ ] Vérifier le parcours sandbox avec identifiants d’essai et clé partagée du relais ; aucun paiement réel ni publication.
 - [ ] Effectuer cinq transactions d’essai dans la sandbox CinetPay (demande CinetPay transmise par Olivier), distinctes des tests simulés ; attend accès sandbox et données de test officielles.
+- [ ] Corriger les boutons sous la photo d’accueil : ouvrir directement la bonne page, sans écran intermédiaire inadapté ; vérifier connecté et déconnecté, ordinateur et téléphone, sans publication.
+- [ ] Ouvrir le formulaire sécurisé des accès CinetPay sandbox à la demande d’Olivier ; ne jamais saisir les clés dans la conversation.

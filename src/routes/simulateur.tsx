@@ -6,7 +6,7 @@ import '@/one/v5/strings';
 import '@/one/v5/plainTerms';
 import { SiteFooter } from '@/one/SiteFooter';
 import { entreprenantOffered } from '@/one/entrepreneurStatus';
-import { createFileRoute, Link } from '@tanstack/react-router';
+import { createFileRoute, Link, useLocation } from '@tanstack/react-router';
 import { useUrlCountry } from '@/one/useUrlCountry';
 import { useEffect, useState } from 'react';
 import { AlertTriangle, ArrowLeft, Compass, Building2, Check, CheckCircle2, Receipt, RotateCcw, ShieldCheck, Sparkles } from 'lucide-react';
@@ -37,9 +37,9 @@ import { INTENTS, PARTIAL_OPTIONS, SINCE_OPTIONS, type Intent } from '@/one/inta
 import { readIntake, track, trackUx, updateIntake } from '@/one/funnelTrack';
 import { useVisitorPrefs } from '@/one/visitorPrefs';
 import { SimTradPicker, TradLine, useSimTrad } from '@/one/SimTradLang';
+import { simulatorEntry, stageForIntent, type SimulatorStage } from '@/one/simulatorEntry';
 
-const INTENT_PARAM: Record<string, Intent> = { exerce: 'ALREADY_OPERATING', creer: 'NEW_ACTIVITY', enregistree: 'ALREADY_REGISTERED' };
-type Stage = 'unsure' | 'intent' | 'since' | 'partial' | 'registered' | 'questions';
+type Stage = SimulatorStage;
 
 export const Route = createFileRoute('/simulateur')({
   head: () => ({
@@ -52,11 +52,17 @@ export const Route = createFileRoute('/simulateur')({
       { name: 'twitter:card', content: 'summary' },
     ],
   }),
-  component: Simulator,
+  component: SimulatorPage,
 });
 
+function SimulatorPage() {
+  const search = useLocation({ select: location => location.searchStr });
+  return <Simulator key={search} />;
+}
 
 function Simulator() {
+  const search = useLocation({ select: location => location.searchStr });
+  const entry = simulatorEntry(search);
   const [answers, setAnswers] = useState<Answers>({});
   const [rent, setRent] = useState(0);
   // Country from the address on the very first render (server included): no French flash before the official language.
@@ -69,18 +75,16 @@ function Simulator() {
   // French typography puts a space before the colon; the other languages do not.
   const colon = lang === 'fr' ? ' : ' : ': ';
   // V5.1 level 0 — « Aujourd’hui, tu veux… » before the five questions (no personal data, back button kept).
-  const [stage, setStage] = useState<Stage>('intent');
-  const [intent, setIntent] = useState<Intent | undefined>(undefined);
+  const [stage, setStage] = useState<Stage>(entry.stage);
+  const [intent, setIntent] = useState<Intent | undefined>(entry.intent);
   const chooseIntent = (i: Intent) => {
     setIntent(i); updateIntake({ intent: i }); track('intent_selected');
-    if (i === 'ALREADY_OPERATING') setStage('since');
-    else if (i === 'ALREADY_REGISTERED') setStage('registered');
-    else { setStage('questions'); track('diagnostic_started'); }
+    setStage(stageForIntent(i));
+    if (i === 'NEW_ACTIVITY') track('diagnostic_started');
   };
   useEffect(() => {
-    const p = new URLSearchParams(window.location.search).get('intention');
-    const fromUrl = p ? INTENT_PARAM[p] : undefined;
-    if (fromUrl) chooseIntent(fromUrl); else setIntent(readIntake().intent);
+    if (entry.intent) { updateIntake({ intent: entry.intent }); track('intent_selected'); if (entry.intent === 'NEW_ACTIVITY') track('diagnostic_started'); }
+    else setIntent(readIntake().intent);
   }, []);
   useEffect(() => {
     const q = new URLSearchParams(window.location.search); const code = (q.get('pays') ?? q.get('country'))?.toUpperCase();
