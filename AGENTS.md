@@ -56,4 +56,3 @@
 - Large above-the-fold images ship a lighter twin (AVIF hero in a <picture> with a react-dom preload, 700w logo via srcSet); the original stays as fallback. Why: faster first screen with the same look.
 - Built HTML loads app code after first paint (src/lib/deferAppScripts.ts via src/server.ts). Why: faster styles on slow networks.
 
-- Regulated-activity pieces and form restrictions come from src/one/regulatedActivities.ts (authorities named only from UMOA/COBAC/CIMA texts, otherwise 'to confirm'); the engine refuses a forbidden form. Associates may bring cash and/or in-kind assets (associates.ts); contributionType is derived server-side from them. Why: no invented national documents, consistent apports.
