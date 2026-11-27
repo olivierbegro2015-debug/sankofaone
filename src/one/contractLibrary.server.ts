@@ -1,5 +1,5 @@
 import PizZip from 'pizzip';
-import { fillClause, type ContractMeta, type ContractRequest } from './contractLibrary';
+import { fieldLabel, fillClause, type ContractMeta, type ContractRequest } from './contractLibrary';
 import { CONTRACT_CATALOG_VERSION, CONTRACT_CATALOG_WARNING } from './contractCatalog.data';
 import { CONTRACT_BODIES, CONTRACT_SHELL_B64 } from './contractTemplates.server';
 import { fromBase64 } from './libraryPack.server';
@@ -40,7 +40,7 @@ export function buildContractDocx(m: ContractMeta, r: ContractRequest, country =
   }
   flush();
   const filled = out.map(p => { const t = textOf(p); return ARTICLE.test(t) ? setText(p, t.replace(/^ARTICLE\s+\d+/, `ARTICLE ${++n}`)) : p; });
-  if (missing.size) filled.push(info(`CHAMPS NON RENSEIGNÉS À VÉRIFIER : ${[...missing].join(', ')}`));
+  if (missing.size) filled.push(info(`CHAMPS NON RENSEIGNÉS À VÉRIFIER : ${[...missing].map(fieldLabel).join(", ")}`));
   filled.push(info(`${CONTRACT_CATALOG_WARNING} — Bibliothèque ${CONTRACT_CATALOG_VERSION}, générée par Sankofa One.`));
 
   const zip = new PizZip(localizeDocx(fromBase64(CONTRACT_SHELL_B64), country).content);

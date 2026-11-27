@@ -6,7 +6,9 @@ type Field = { key: string; label: string; type?: 'text' | 'number' | 'date' | '
 type Ctx = { business: { name: string; legalForm: string; city: string; activity: string }; d: Record<string, unknown> };
 export type KoraTemplate = { id: string; label: string; legal: string[]; fields: Field[]; clauses: (c: Ctx) => [string, string][] };
 
-const v = (d: Record<string, unknown>, k: string, fb = '…') => (d[k] === undefined || d[k] === '' ? fb : String(d[k]));
+// ISO dates (YYYY-MM-DD) are written out in French in the contract text (« 1 décembre 2026 »).
+export const frDate = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value)) ? new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(value)) : value;
+const v = (d: Record<string, unknown>, k: string, fb = '…') => (d[k] === undefined || d[k] === '' ? fb : frDate(String(d[k])));
 const money = (d: Record<string, unknown>, k: string) => fcfa(Number(d[k] || 0));
 const common = (c: Ctx): [string, string][] => [
   ['Droit applicable et litiges', 'Le présent contrat est régi par le droit ivoirien et les Actes uniformes OHADA dans leur champ d’application. Les dispositions impératives propres à la matière restent applicables. Les parties recherchent d’abord une solution amiable ; à défaut, le litige relève de la juridiction légalement compétente. Un arbitrage ne peut être prévu que par un accord écrit valide pour la matière concernée.'],
