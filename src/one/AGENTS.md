@@ -184,3 +184,4 @@
 - Module pages (Gérer/Sécuriser/Développer) show big title-only tiles (.c5-tiles) with no sub-text; secondary panels sit under « Autres services » (#c5-more). Why: owner wants simple, visible, low-wording screens.
 
 - Invoice numbers come only from the service-only next_invoice_number counter (per business and year, src/one/invoiceNumber.ts) and cannot be edited. Why: audit P0 chronological numbering without gaps or duplicates.
+- Multi-associate data (associates JSON + shareValue) is validated by src/one/associates.ts on the server and only fills statuts when the split is consistent. Why: no invented or contradictory share allocation in legal acts.

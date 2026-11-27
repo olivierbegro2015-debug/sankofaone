@@ -1,3 +1,4 @@
+import { associatesError, parseAssociates, shareAllocation, type AssociateShare } from './associates';
 // Remplissage automatique des formulaires officiels CEPICI (Côte d’Ivoire) avec les seules données du dossier.
 // Le texte officiel n’est jamais réécrit : seules les zones en pointillés prévues pour le déclarant sont complétées ;
 // les cadres réservés au CEPICI / au greffe, les dates de signature et les champs inconnus restent vierges.
@@ -23,6 +24,7 @@ export type FormValues = {
   nomComplet?: string | undefined; nom?: string | undefined; prenoms?: string | undefined; naissance?: string | undefined; nationalite?: string | undefined; qualite: string;
   telephone?: string | undefined; email?: string | undefined; pieceType?: string | undefined; pieceNumero?: string | undefined; pieceExpiration?: string | undefined;
   unipersonnelle: boolean;
+  associates?: AssociateShare[] | undefined; shareValue?: number | undefined;
 };
 
 const day = (v?: string) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? `${v.slice(8, 10)}/${v.slice(5, 7)}/${v.slice(0, 4)}` : undefined);
@@ -49,6 +51,7 @@ export function formValues(business: Business, record: RecordItem): FormValues {
     telephone: contact && !contact.includes('@') ? contact : undefined, email: contact?.includes('@') ? contact : undefined,
     pieceType: idType === 'PASSEPORT' ? 'passeport' : idType === 'CNI' ? 'carte nationale d’identité' : undefined, pieceNumero: s('idNumber'), pieceExpiration: day(s('idExpiryDate')),
     unipersonnelle: formCode === 'SARLU' || formCode === 'SASU',
+    ...(() => { const list = parseAssociates(d['associates']); const sv = Number(s('shareValue')) || undefined; return list && !associatesError(list, capitalN, sv, formCode) ? { associates: shareAllocation(list, sv!), shareValue: sv } : {}; })(),
   };
 }
 
@@ -105,6 +108,35 @@ export function fillOfficialDocx(bytes: Uint8Array, rules: Rule[]): { content: U
 const francs = (words: string) => `${words}${/(millions?|milliards?)$/.test(words) ? ' de' : ''} francs CFA`;
 const who = (v: FormValues) => (v.nomComplet ? `M./Mme ${v.nomComplet}${v.adresse ? `, demeurant à ${v.adresse}` : ''}` : undefined);
 
+const SLOTS = 4; // le modèle CEPICI prévoit quatre lignes d'associés
+const fr = (n: number) => plainDigits(n);
+/** Remplit les lignes d'associés, d'apports et de parts du modèle SARL pluripersonnelle, seulement avec les valeurs du dossier. */
+function sarlAssociateRules(v: FormValues): Rule[] {
+  const list = v.associates; const sv = v.shareValue;
+  if (!list?.length || !sv) return [];
+  // Au-delà de quatre associés, la dernière ligne les regroupe.
+  const rows = list.length <= SLOTS ? list.map(a => [a]) : [...list.slice(0, SLOTS - 1).map(a => [a]), list.slice(SLOTS - 1)];
+  const ident = (g: AssociateShare[]) => g.map(a => `M./Mme ${a.name}${a.address ? `, demeurant à ${a.address}` : ''}`).join(' ; ');
+  const total = list.reduce((n, a) => n + a.parts, 0);
+  const span = (g: AssociateShare[]) => ({ parts: g.reduce((n, a) => n + a.parts, 0), from: g[0]!.from, to: g[g.length - 1]!.to });
+  const r: Rule[] = [];
+  rows.forEach(g => r.push({ when: /^\s*M…\s*\(indiquer identité et adresse\)\.?\s*$/, once: true, set: ident(g) }));
+  rows.forEach(g => r.push({ when: /^M(?:…|\.){3,}[\s.…]*$/, once: true, set: g.map(a => `M./Mme ${a.name} : ${fr(a.contribution)} F CFA`).join(' ; ') }));
+  rows.forEach(g => r.push({ when: /^A M(?:…|\.)/, once: true, set: `A M./Mme ${g.map(a => a.name).join(', ')}` }));
+  rows.forEach((g, i) => { const p = span(g); r.push({ when: /parts sociales numérotées/, once: true, blanks: i === 0 || i === 2 ? [String(p.parts)] : [String(p.parts), String(p.from), String(p.to)] }); });
+  const empty = SLOTS - rows.length; // lignes inutilisées du modèle : effacées plutôt que laissées en pointillés
+  const clear = (when: RegExp) => { for (let i = 0; i < empty; i++) r.push({ when, once: true, set: '' }); };
+  clear(/^\s*M…\s*\(indiquer identité et adresse\)\.?\s*$/); clear(/^M(?:…|\.){3,}[\s.…]*$/); clear(/^A M(?:…|\.)/); clear(/parts sociales numérotées/);
+  if (!rows[2]) r.push({ when: /^\s*De\s*(?:…|\.)/, once: true, set: '' });
+  if (rows[0]) r.push({ when: /^\s*de 1 à/, once: true, blanks: [String(span(rows[0]).to)] });
+  if (rows[2]) { const p = span(rows[2]); r.push({ when: /^\s*De\s*(?:…|\.)/, once: true, blanks: [String(p.from), String(p.to)] }); }
+  r.push({ when: /parts sociales, ci -contre/, once: true, blanks: [String(total)] });
+  [...rows.map(g => String(span(g).parts)), ...Array<string>(SLOTS - rows.length).fill(''), String(total)].forEach(n => r.push({ when: /^\s*(?:…|\.){2,}\s*PARTS\s*$/, once: true, ...(n === '' ? { set: '' } : { blanks: [n] }) }));
+  r.push({ when: /^Les apports en numéraire de/, once: true, blanks: [v.capitalFigure, String(total), fr(sv)], sub: [[/\s*\(indiquer le montant en lettre et en chiffre\)/, v.capitalWords ? ` (${francs(v.capitalWords)})` : undefined]] });
+  r.push({ when: /^Le capital social est fixé à la somme de F CFA/, once: true, blanks: [v.capitalFigure, String(total), fr(sv), String(total)] });
+  return r;
+}
+
 export function docxRules(key: CepiciFormKey, v: FormValues): Rule[] {
   const uni = v.unipersonnelle;
   if (key === 'LISTE_DIRIGEANT') return [
@@ -141,7 +173,7 @@ export function docxRules(key: CepiciFormKey, v: FormValues): Rule[] {
     ];
   }
   // Statuts types SARL / SARLU (sous seing privé).
-  return [
+  return [...(key === 'STATUTS_SARL_NUMERAIRE' ? sarlAssociateRules(v) : []),
     { when: /\(indiquer la dénomination \)/, blanks: [v.denomination], sub: [[/\s*\(indiquer la dénomination \)/, v.denomination ? ' »' : undefined]] },
     { when: /^\s*M… \(indiquer identité et adresse\)\s*$/, ...(uni ? { set: who(v) } : {}) },
     { when: /La société a pour dénomination/, blanks: [v.denomination, ''], sub: [[/\s*\(Indiquer sa dénomination et éventuellement son sigle\)/, v.denomination ? '' : undefined]] },

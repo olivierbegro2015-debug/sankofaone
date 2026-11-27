@@ -1,3 +1,4 @@
+import { associatesError, parseAssociates } from './associates';
 // Shared building blocks of the Sankofa One engine: input validation, record rules, row mappers and errors.
 import { FNE_FIELDS, fneFieldError } from './eInvoice';
 import { AMENDMENT_KEYS, amendmentError } from './amendments';
@@ -65,7 +66,7 @@ export const validDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.
 
 export const KORA_KEYS = ['template', ...new Set(KORA_TEMPLATES.flatMap(t => t.fields.map(f => f.key)))];
 export const ALLOWED_FIELDS: Record<string, readonly string[]> = {
-  formalizations: ['companyName', 'legalForm', 'manager', 'contact', 'activity', 'address', 'mandate', ...EVIDENCE_FIELDS, 'idDocumentType', 'idNumber', 'idSurname', 'idGivenNames', 'idBirthDate', 'idExpiryDate', 'idNationality', 'domiciliationMonths', 'dfeRequested', 'importExportRequested', 'circuit', 'contributionType', 'capital', 'city', ...LEASE_FIELDS, ...SEAT_FIELDS, ...SEAT_DOC_FIELDS, ...ENTREPRENANT_CLIENT_FIELDS],
+  formalizations: ['companyName', 'legalForm', 'manager', 'contact', 'activity', 'address', 'mandate', ...EVIDENCE_FIELDS, 'idDocumentType', 'idNumber', 'idSurname', 'idGivenNames', 'idBirthDate', 'idExpiryDate', 'idNationality', 'domiciliationMonths', 'dfeRequested', 'importExportRequested', 'circuit', 'contributionType', 'capital', 'city', 'associates', 'shareValue', ...LEASE_FIELDS, ...SEAT_FIELDS, ...SEAT_DOC_FIELDS, ...ENTREPRENANT_CLIENT_FIELDS],
   invoices: ['client', 'description', 'quantity', 'unitPrice', 'currency', 'creditFor', ...FNE_FIELDS],
   contracts: KORA_KEYS,
   permits: ['sector', 'authority', 'source', 'expiryDate', 'notes'],
@@ -99,6 +100,12 @@ export function validateData(kind: ResourceKind, raw: unknown, previous?: Data):
   if (kind === 'formalizations' && result['domiciliationMonths'] !== undefined && !['', '0', '3', '6', '12'].includes(String(result['domiciliationMonths']))) fail(400, 'INVALID_INPUT', 'Durée de domiciliation invalide (3, 6 ou 12 mois).');
   if (kind === 'formalizations' && result['circuit'] !== undefined && !['', 'ssp', 'notarie'].includes(String(result['circuit']))) fail(400, 'INVALID_INPUT', 'Circuit invalide.');
   if (kind === 'formalizations' && result['contributionType'] !== undefined && !['', 'numeraire', 'nature', 'mixte'].includes(String(result['contributionType']))) fail(400, 'INVALID_INPUT', 'Nature des apports invalide.');
+  if (kind === 'formalizations' && result['associates'] !== undefined && String(result['associates']) !== '') {
+    const list = parseAssociates(result['associates']); if (!list) fail(400, 'INVALID_INPUT', 'Liste des associés invalide.');
+    if (result['shareValue'] !== undefined && String(result['shareValue']) !== '' && !/^\d{1,13}$/.test(String(result['shareValue']))) fail(400, 'INVALID_INPUT', 'Valeur d’une part invalide.');
+    const err = associatesError(list!, Number(result['capital']) || undefined, Number(result['shareValue']) || undefined, String(result['legalForm'] ?? ''));
+    if (err) fail(400, 'INVALID_ASSOCIATES', err);
+  }
   if (kind === 'formalizations' && result['capital'] !== undefined && String(result['capital']) !== '' && !/^\d{1,13}$/.test(String(result['capital']))) fail(400, 'INVALID_INPUT', 'Capital invalide.');
   if (kind === 'formalizations' && result['dfeRequested'] !== undefined && !['', 'oui', 'non'].includes(String(result['dfeRequested']))) fail(400, 'INVALID_INPUT', 'Choix DFE invalide.');
   if (kind === 'formalizations' && result['importExportRequested'] !== undefined && !['', 'oui', 'non'].includes(String(result['importExportRequested']))) fail(400, 'INVALID_INPUT', 'Choix code import-export invalide.');

@@ -1,3 +1,5 @@
+import { AssociatesEditor } from './AssociatesEditor';
+import { MULTI_ASSOCIATE_FORMS } from '../associates';
 // P06–P09 « Dossier express » : projet, informations, documents, validation.
 // Every step saves the draft through the engine; submission re-checks the dossier server-side.
 import { setUnsaved, UNSAVED_PROMPT } from '../unsavedWork';
@@ -200,6 +202,7 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
           <label className="c5-field">{L('Code import-export · 30 000 FCFA')}<select value={opt('importExportRequested')} onChange={e => setOptions(o => ({ ...o, importExportRequested: e.target.value }))} disabled={busy}><option value="">{L('Je le ferai moi-même')}</option><option value="oui">{L('Oui, Sankofa s’en occupe')}</option></select></label>
           {!['EI', 'ASSOCIATION', 'ONG', 'FONDATION'].includes(legalForm) && <>
             <label className="c5-field">{L('Capital : argent mis au départ (FCFA)')}<input inputMode="numeric" value={opt('capital')} onChange={e => setOptions(o => ({ ...o, capital: e.target.value.replace(/\D/g, '').slice(0, 13) }))} disabled={busy} /></label>
+            {(MULTI_ASSOCIATE_FORMS as readonly string[]).includes(legalForm) && <AssociatesEditor raw={opt('associates')} shareValue={opt('shareValue')} capital={Number(opt('capital')) || undefined} form={legalForm} disabled={busy} onChange={(associates, shareValue) => setOptions(o => ({ ...o, associates, shareValue }))} />}
             <label className="c5-field">{L('Ville de signature')}<input value={opt('city')} maxLength={80} placeholder="Abidjan" onChange={e => setOptions(o => ({ ...o, city: e.target.value }))} disabled={busy} /></label>
             {(legalForm === 'SARL' || legalForm === 'SARLU') && <label className="c5-field">{L('Ce que les associés apportent')}<select value={opt('contributionType')} onChange={e => setOptions(o => ({ ...o, contributionType: e.target.value }))} disabled={busy}><option value="">{L('De l’argent')}</option><option value="nature">{L('Des biens')}</option><option value="mixte">{L('Les deux')}</option></select></label>}
             {legalForm === 'SARL' && isOhadaCountry(business.country) && <label className="c5-field">{L('Notaire')}<select value={opt('circuit')} onChange={e => setOptions(o => ({ ...o, circuit: e.target.value }))} disabled={busy}><option value="">{L('Sans notaire')}</option><option value="notarie">{L('Chez un notaire')}</option></select></label>}
