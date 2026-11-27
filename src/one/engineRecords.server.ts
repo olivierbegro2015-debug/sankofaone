@@ -391,7 +391,11 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
     let generationJobId: string | null = null;
     const draft = { ...current, title, data: fields, status };
     if (status === 'IN_REVIEW' && current.status !== 'IN_REVIEW') {
-      if (kind === 'contracts') generated.push({ id: await generateKoraContract(db, business, draft), action: 'CONTRACT_GENERATED' });
+      if (kind === 'contracts') {
+        const contractDocumentId = await generateKoraContract(db, business, draft);
+        generated.push({ id: contractDocumentId, action: 'CONTRACT_GENERATED' });
+        fields['contractDocumentId'] = contractDocumentId; // which generated PDF belongs to this contract (checked before a spot-check return)
+      }
       if (kind === 'formalizations') {
         // V6.0 P1 : production suivie (job idempotent) ; une nouvelle tentative réutilise les fichiers déjà produits.
         const entreprenant = business.legalForm === ENTREPRENANT_FORM;
@@ -421,7 +425,7 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
     await audit(bid, isRevocation ? 'FINANCING_CONSENT_REVOKED' : `${kind.toUpperCase()}_${status !== current.status ? status : 'UPDATED'}`, current.id);
     if (finalStatus !== status) await audit(bid, `${kind.toUpperCase()}_AUTO_APPROVED`, current.id);
     if (status !== current.status && status !== 'DRAFT') {
-      await notifyOwners(bid, `« ${title} » : ${statusFr[finalStatus] ?? finalStatus}`, `Le statut de ton dossier a été mis à jour dans ton espace Sankofa One.`, kind === 'formalizations' ? { type: 'dossier_update', params: [title, statusFr[finalStatus] ?? finalStatus], key: `${current.id}:${current.revision}:${finalStatus}` } : undefined);
+      await notifyOwners(bid, `« ${title} » : ${finalStatus !== status ? 'Validé automatiquement' : statusFr[finalStatus] ?? finalStatus}`, `Le statut de ton dossier a été mis à jour dans ton espace Sankofa One.`, kind === 'formalizations' ? { type: 'dossier_update', params: [title, statusFr[finalStatus] ?? finalStatus], key: `${current.id}:${current.revision}:${finalStatus}` } : undefined);
     }
     if (kind === 'contracts' && status === 'IN_REVIEW' && current.status !== 'IN_REVIEW') {
       await auditMany(bid, generated.map(doc => ({ action: doc.action, targetId: doc.id })));

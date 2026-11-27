@@ -1,4 +1,5 @@
 // Engine routes of the Legalis Africa back-office (review queue, proofs, partners, country scope, steering); reached only through createEngine.
+import { isSpotCheckPending } from './spotCheck';
 import { steeringStats } from './adminStats';
 import { financingByCountry, financingRequestStats } from './financingRequests';
 import { countryName } from './countries';
@@ -674,6 +675,25 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
     const action = text(o.action, 'Action', 20);
     if (!['APPROVED', 'DRAFT'].includes(action)) fail(400, 'INVALID_INPUT', 'Action inconnue.');
     const current = await findRecord(adminBusinessId, adminKind, adminRecordId);
+    // Contrôle par sondage d'un contrat ou d'une facture validé automatiquement : l'équipe confirme ou renvoie pour correction.
+    if (isSpotCheckPending(adminKind, current.status, current.data)) {
+      const note = text(o.note, 'Motif de la décision', 2000);
+      const returned = action === 'DRAFT';
+      const docId = current.data['contractDocumentId'];
+      if (returned && typeof docId === 'string') {
+        const { count, error } = await db.from('signature_requests').select('id', { count: 'exact', head: true }).eq('business_id', adminBusinessId).eq('document_id', docId);
+        if (error) fail(500, 'INTERNAL_ERROR', 'Vérification des signatures impossible.');
+        if (count) fail(409, 'ALREADY_SIGNING', 'Ce contrat est déjà en signature : contacte le client au lieu de le renvoyer en brouillon.');
+      }
+      const spotFields: Data = { ...current.data, spotCheck: false, spotCheckResult: returned ? 'RETURNED' : 'CONFIRMED', spotCheckNote: note, spotCheckBy: actor.name, spotCheckAt: now(), ...(returned ? { autoValidated: false, reviewNote: note } : {}) };
+      const spotRow = await q(db.from('records').update({ status: returned ? 'DRAFT' : 'APPROVED', data: spotFields, updated_at: now() }).eq('id', adminRecordId).eq('business_id', adminBusinessId).eq('status', 'APPROVED').eq('revision', current.revision).select('*').maybeSingle());
+      if (!spotRow) fail(409, 'CONCURRENT_UPDATE', 'Ce dossier a changé. Actualise avant de réessayer.');
+      await audit(adminBusinessId, returned ? 'SPOT_CHECK_RETURNED' : 'SPOT_CHECK_CONFIRMED', adminRecordId);
+      await notifyOwners(adminBusinessId,
+        returned ? `« ${current.title} » renvoyé pour correction` : `« ${current.title} » contrôlé par Legalis Africa`,
+        returned ? `Corrections demandées : ${note}` : 'Le contrôle par sondage de ton équipe Legalis Africa est terminé, rien à changer.');
+      return toRecord(spotRow as Row);
+    }
     if (current.status !== 'IN_REVIEW') fail(409, 'INVALID_TRANSITION', 'Ce dossier n’est plus en revue.');
     if (action === 'APPROVED' && isRegistrationClaim(current)) fail(409, 'INVALID_TRANSITION', 'Une immatriculation existante se confirme par le contrôle de preuve, pas par une validation interne.');
     if (!canTransition(adminKind, 'IN_REVIEW', action)) fail(409, 'INVALID_TRANSITION', 'Transition non autorisée pour ce type de dossier.');
