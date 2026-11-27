@@ -3911,6 +3911,42 @@ export type Database = {
           },
         ]
       }
+      financial_statement_certifications: {
+        Row: {
+          business_id: string
+          case_id: string
+          certified_on: string
+          created_at: string
+          expert_name: string
+          id: string
+          order_number: string
+          recorded_by: string
+          version_id: string
+        }
+        Insert: {
+          business_id: string
+          case_id: string
+          certified_on: string
+          created_at?: string
+          expert_name: string
+          id?: string
+          order_number: string
+          recorded_by: string
+          version_id: string
+        }
+        Update: {
+          business_id?: string
+          case_id?: string
+          certified_on?: string
+          created_at?: string
+          expert_name?: string
+          id?: string
+          order_number?: string
+          recorded_by?: string
+          version_id?: string
+        }
+        Relationships: []
+      }
       financial_statement_sources: {
         Row: {
           business_id: string
