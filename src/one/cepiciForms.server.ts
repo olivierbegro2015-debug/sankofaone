@@ -137,6 +137,35 @@ function sarlAssociateRules(v: FormValues): Rule[] {
   return r;
 }
 
+/** Statuts SARL à apports mixtes : identités, apports en numéraire, biens apportés, récapitulatif et parts, seulement avec les valeurs du dossier. */
+function sarlMixedRules(v: FormValues): Rule[] {
+  const list = v.associates; const sv = v.shareValue;
+  if (!list?.length || !sv || list.length > SLOTS) return [];
+  const cashers = list.filter(a => a.contribution > 0); const givers = list.filter(a => a.inKind);
+  const cash = cashers.reduce((n, a) => n + a.contribution, 0); const kind = givers.reduce((n, a) => n + (a.inKind ?? 0), 0);
+  const total = list.reduce((n, a) => n + a.parts, 0);
+  const r: Rule[] = [];
+  const ident = /^\s*M…\s*\(indiquer identité et adresse\)\.?\s*$/;
+  for (let i = 0; i < SLOTS; i++) { const a = list[i]; r.push({ when: ident, once: true, set: a ? `M./Mme ${a.name}${a.address ? `, demeurant à ${a.address}` : ''}` : '' }); }
+  for (let i = 0; i < 2; i++) r.push({ when: /^M(?:…|\.){3,}[\s.…]*$/, once: true, set: i === 0 ? cashers.map(a => `M./Mme ${a.name} : ${fr(a.contribution)} F CFA`).join(' ; ') : '' });
+  r.push({ when: /^Total des apports en numéraire/, once: true, set: `Total des apports en numéraire : ${fr(cash)} F CFA.` });
+  for (let i = 0; i < 3; i++) r.push({ when: /^\s*(?:…|\.)+\s*F\s*CFA\s*$/, once: true, set: '' });
+  r.push({ when: /^Les apports en numéraire de/, once: true, blanks: [fr(cash), String(cash / sv), fr(sv)], sub: [[/\s*\(indiquer le montant en lettre et en chiffre\)/, '']] });
+  for (let i = 0; i < 2; i++) { const a = givers[i]; r.push({ when: /^M \.\.\., en s.obligeant/, once: true, set: a ? `M./Mme ${a.name}, en s’obligeant à toutes les garanties ordinaires et de droit, fait apport à la société de ${a.inKindDescription}, évalué à ${fr(a.inKind ?? 0)} F CFA.` : '' }); }
+  r.push({ when: /^En rémunération de son apport, évalué à/, once: true, set: givers.map(a => `En rémunération de son apport, évalué à ${fr(a.inKind ?? 0)} F CFA, M./Mme ${a.name} se voit attribuer ${(a.inKind ?? 0) / sv} parts sociales.`).join(' ') });
+  r.push({ when: /^- Apports en numéraire/, once: true, set: `- Apports en numéraire : ${fr(cash)} F CFA` });
+  r.push({ when: /^- Apports en nature/, once: true, set: `- Apports en nature : ${fr(kind)} F CFA` });
+  r.push({ when: /^Total des apports/, once: true, set: `Total des apports : ${fr(cash + kind)} F CFA` });
+  r.push({ when: /^Le capital social est fixé à la somme de F CFA/, once: true, blanks: [v.capitalFigure, String(total), fr(sv), String(total)] });
+  const lines = list.map(a => `A M./Mme ${a.name} : ${a.parts} parts sociales numérotées de ${a.from} à ${a.to} inclus, en rémunération de son apport (${contributionText(a, fr)})`).join(' ; ');
+  for (let i = 0; i < SLOTS; i++) r.push({ when: /^A M(?:…|\.)/, once: true, set: i === 0 ? lines : '' });
+  for (let i = 0; i < SLOTS; i++) r.push({ when: /parts sociales numérotées/, once: true, set: '' });
+  r.push({ when: /^\s*de 1 à/, once: true, set: '' }); r.push({ when: /^\s*De\s*(?:…|\.)/, once: true, set: '' });
+  r.push({ when: /parts sociales, ci -contre/, once: true, blanks: [String(total)] });
+  [...Array<string>(SLOTS).fill(''), String(total)].forEach(n => r.push({ when: /^\s*(?:…|\.){2,}\s*PARTS\s*$/, once: true, ...(n === '' ? { set: '' } : { blanks: [n] }) }));
+  return r;
+}
+
 export function docxRules(key: CepiciFormKey, v: FormValues): Rule[] {
   const uni = v.unipersonnelle;
   if (key === 'LISTE_DIRIGEANT') return [
@@ -173,7 +202,7 @@ export function docxRules(key: CepiciFormKey, v: FormValues): Rule[] {
     ];
   }
   // Statuts types SARL / SARLU (sous seing privé).
-  return [...(key === 'STATUTS_SARL_NUMERAIRE' ? sarlAssociateRules(v) : []),
+  return [...(key === 'STATUTS_SARL_NUMERAIRE' ? sarlAssociateRules(v) : key === 'STATUTS_SARL_MIXTE' ? sarlMixedRules(v) : []),
     { when: /\(indiquer la dénomination \)/, blanks: [v.denomination], sub: [[/\s*\(indiquer la dénomination \)/, v.denomination ? ' »' : undefined]] },
     { when: /^\s*M… \(indiquer identité et adresse\)\s*$/, ...(uni ? { set: who(v) } : {}) },
     { when: /La société a pour dénomination/, blanks: [v.denomination, ''], sub: [[/\s*\(Indiquer sa dénomination et éventuellement son sigle\)/, v.denomination ? '' : undefined]] },

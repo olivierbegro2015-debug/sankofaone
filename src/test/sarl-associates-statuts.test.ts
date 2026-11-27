@@ -20,3 +20,14 @@ describe('statuts SARL à plusieurs associés', () => {
     expect(t).not.toContain('Awa Koné');
   });
 });
+describe('statuts SARL à apports mixtes', () => {
+  it('reprend argent, bien, récapitulatif et parts sur l’apport total', async () => {
+    const v = formValues({ name: 'TEST SARL', legalForm: 'SARL', country: 'CI', city: 'Abidjan', activity: 'Commerce' } as never, { data: { legalForm: 'SARL', capital: '1000000', shareValue: '10000', associates: JSON.stringify([{ name: 'Awa Koné', address: 'Cocody', contribution: 400000, inKind: 200000, inKindDescription: 'un ordinateur' }, { name: 'Yao Kouassi', address: 'Yopougon', contribution: 400000 }]) } } as never);
+    const t = new PizZip((await fillCepiciForm('STATUTS_SARL_MIXTE', v)).docx!).file('word/document.xml')!.asText().replace(/<[^>]+>/g, ' ');
+    expect(t).toContain('Total des apports en numéraire : 800 000 F CFA');
+    expect(t).toContain('fait apport à la société de un ordinateur, évalué à 200 000 F CFA');
+    expect(t).toContain('- Apports en nature : 200 000 F CFA');
+    expect(t).toContain('Awa Koné : 60 parts sociales numérotées de 1 à 60 inclus');
+    expect(t).toContain('100 PARTS');
+  });
+});

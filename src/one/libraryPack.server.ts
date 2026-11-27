@@ -35,7 +35,12 @@ export function libraryData(business: Business, record: RecordItem, actorName: s
     organisation: { denomination: name, forme: LEGAL_FORM_NAMES[form ?? ''] ?? form, objet: s('activity') ?? business.activity, objet_social: s('activity') ?? business.activity, capital_fcfa: capital, sigle: undefined },
     societe: { denomination: name, forme: LEGAL_FORM_NAMES[form ?? ''] ?? form, objet: s('activity') ?? business.activity, capital_fcfa: capital, siege: s('address'), duree: '99 ans' },
     siege: { adresse_complete: s('address'), commune: s('seatCommune') ?? city, ville: seatCity(s('seatCommune'), city), quartier: s('seatQuartier'), rue: s('seatStreet'), lot: s('seatLot'), ilot: s('seatIlot'), parcelle: undefined, repere: s('seatLandmark'), latitude: s('seatLatitude'), longitude: s('seatLongitude') },
-    capital: { montant_fcfa: capital },
+    capital: { montant_fcfa: capital, ...(() => { // répartition numéraire / nature, seulement si la liste des associés est cohérente
+      const list = parseAssociates(d['associates']); const sv = Number(s('shareValue')) || undefined; const capN = Number(s('capital')) || undefined;
+      if (!list || associatesError(list, capN, sv, form ?? '')) return {};
+      const fmt = (n: number) => n.toLocaleString('fr-FR');
+      return { numeraire_fcfa: fmt(list.reduce((n, a) => n + a.contribution, 0)), nature_fcfa: fmt(list.reduce((n, a) => n + (a.inKind ?? 0), 0)), autres_apports: 'aucun' };
+    })() },
     declarant: person,
     signataire: person,
     mandant: person, associe_unique: business.country === 'BJ' ? {} : person, president: person, gerant: person, dirigeant: person, fondateur: business.country === 'BJ' ? {} : person,
