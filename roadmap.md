@@ -1198,7 +1198,9 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [~] P1 Back-office — catalogue des connexions : CinetPay ajouté (absent), nouveau statut « En test (sandbox) » qui ne peut jamais passer à « Branché » (27 nov., testé) ; file des dossiers : tâche d'une personne sans droits rendue au suppléant ou « Sans responsable », délai parti de l'entrée dans l'étape (27 nov., testés) ; aucune connexion suspendue (décision d'Olivier)
 - [x] P1 Entreprenant / e-Entreprenant — contrôle 27 nov. : lien depuis le simulateur, déclaration gratuite séparée des prestations, reçu officiel enregistré « non vérifié » jusqu'au contrôle, proposé seulement là où le statut existe ; restent : seuils décret ivoirien / OHADA à faire valider par un juriste, passage entreprenant → EI/société non construit
 - [~] P1 Vitesse / hors ligne — mesure 27 nov. sur le site publié (réseau mobile lent) : contenu affiché en 1,6–2,8 s ; le bandeau cookies arrive vers 6–7 s et compte comme « plus grand élément » ; hors ligne déjà conforme (V5.4) ; restent : tests de charge (essai prévu), mesure réelle après publication
-- [ ] P2 Développement et croissance
+- [ ] Essai de charge palier 1 : script prêt (scripts/load/campagne.k6.js, refuse le site en ligne) ; attend la copie séparée et le 7 déc. (budget 10 000 FCFA)
+- [ ] Vitesse réelle des visiteurs : attend la publication validée par Olivier
+- [ ] P2 Développement et croissance (bankability, CRM, marketplace, fidélisation) — pas encore audité
 - [ ] À valider par Olivier : TVA 0 % sur honoraires (déjà décidé, l'audit demande une revalidation)
 
 - [x] Audit sécurité : analyses rapide et approfondie sans problème (27 nov., 20 h 08) ; tests d'intrusion externes restent à confier à une société indépendante
