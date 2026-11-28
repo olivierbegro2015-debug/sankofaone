@@ -9,7 +9,7 @@ import { integrationStatus } from './supervision.functions';
 import { CinetpaySandboxPanel } from './CinetpaySandboxPanel';
 import type { UiLang } from './i18n';
 
-type AiMonitor = { days: number; truncated: boolean; total: number; outcomes: Record<string, number>; refusals: Record<string, number>; intents: Record<string, number>; sourceCoverage: number | null; uncertain: number; redactions: number; p50Ms: number | null; p95Ms: number | null; tokens: { input: number; output: number }; versions: Record<string, number> };
+type AiMonitor = { days: number; truncated: boolean; total: number; outcomes: Record<string, number>; refusals: Record<string, number>; intents: Record<string, number>; sourceCoverage: number | null; uncertain: number; redactions: number; p50Ms: number | null; p95Ms: number | null; tokens: { input: number; output: number }; versions: Record<string, number>; budget?: { capUsd: number; spentUsd: number | null; level: 'OK' | 'ALERT_80' | 'ALERT_100' | 'UNKNOWN' } };
 const OUTCOME_FR: Record<string, string> = { ANSWERED: 'répondues', REFUSED: 'refusées (règles)', DENIED: 'accès refusé', BUDGET: 'limite quotidienne', ERROR: 'erreurs' };
 const REFUSAL_FR: Record<string, string> = { FAKE_OFFICIAL: 'faux document officiel', OTHER_BUSINESS: 'autre entreprise', INJECTION: 'contournement des règles', SECRET: 'secret technique', ACT_FOR_USER: 'agir à la place du client' };
 const sec = (ms: number | null) => ms === null ? '—' : `${(ms / 1000).toFixed(1)} s`;
@@ -52,6 +52,7 @@ function AiPanel() {
       <tr><td>{L('Numéros officiels non vérifiés retirés')}</td><td>{m.redactions}</td></tr>
       <tr><td>{L('Temps de réponse')}</td><td>{L('médiane')} {sec(m.p50Ms)} · P95 {sec(m.p95Ms)}</td></tr>
       <tr><td>{L('Volume traité')}</td><td>{m.tokens.input.toLocaleString()} {L('jetons lus')} · {m.tokens.output.toLocaleString()} {L('jetons écrits')}</td></tr>
+      {m.budget && <tr><td>{L('Plafond du mois (alerte seulement)')}</td><td>{m.budget.spentUsd === null ? `${L('Coût inconnu : tarifs réels à renseigner')} · ${L('plafond')} ${m.budget.capUsd} USD` : `${m.budget.spentUsd} / ${m.budget.capUsd} USD`}{m.budget.level === 'ALERT_80' && <span className="c5-badge warm" role="status">{L('80 % atteint')}</span>}{m.budget.level === 'ALERT_100' && <span className="c5-badge warm" role="alert">{L('Plafond dépassé — Djeli continue')}</span>}</td></tr>}
       <tr><td>{L('Versions en service')}</td><td>{list(m.versions)}</td></tr>
     </tbody></table>}
   </section>;

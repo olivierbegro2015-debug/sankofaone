@@ -424,7 +424,14 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
     const { aiStats } = await import('./aiMonitor');
     const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
     const rows = await q(db.from('ai_interactions').select('created_at, intent, outcome, refusal, source_ids, uncertainty, redactions, duration_ms, input_tokens, output_tokens, prompt_version, model').gte('created_at', since).order('created_at', { ascending: false }).order('id').limit(1000)) as Row[];
-    return { days: 30, truncated: rows.length >= 1000, ...aiStats(rows) };
+    const { budgetLevel, estimateSpendUsd, DJELI_MONTHLY_CAP_USD } = await import('./djeliBudget');
+    const monthStart = new Date(); monthStart.setUTCDate(1); monthStart.setUTCHours(0, 0, 0, 0);
+    const month = await q(db.from('ai_interactions').select('input_tokens, output_tokens').gte('created_at', monthStart.toISOString()).limit(50000)) as Row[];
+    const mt = month.reduce((a, r) => ({ input: a.input + (Number(r.input_tokens) || 0), output: a.output + (Number(r.output_tokens) || 0) }), { input: 0, output: 0 });
+    const ri = Number(process.env['DJELI_USD_PER_MTOK_INPUT']), ro = Number(process.env['DJELI_USD_PER_MTOK_OUTPUT']);
+    const rates = process.env['DJELI_USD_PER_MTOK_INPUT'] && process.env['DJELI_USD_PER_MTOK_OUTPUT'] && Number.isFinite(ri) && Number.isFinite(ro) ? { inputPerMillion: ri, outputPerMillion: ro } : null;
+    const spentUsd = estimateSpendUsd(mt, rates);
+    return { days: 30, truncated: rows.length >= 1000, ...aiStats(rows), budget: { capUsd: DJELI_MONTHLY_CAP_USD, spentUsd, level: budgetLevel(spentUsd) } };
   }
   if (parts[1] === 'legal-watch') {
     // Watch supervision: country admins see their countries (and OHADA), only global admins run or resume it.
