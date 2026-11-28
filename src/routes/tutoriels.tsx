@@ -4,12 +4,14 @@ import { Button } from '@/components/ui/button';
 import { PublicShell } from '@/one/v5/PublicShell';
 import { L } from '@/one/appI18n';
 import { useLangRefresh } from '@/one/useUiLang';
-import tutorial from '@/assets/tutorials/tutorial.mp4.asset.json';
-import demo from '@/assets/tutorials/demo.mp4.asset.json';
-import guide from '@/assets/tutorials/guide.docx.asset.json';
+import tutorial from '@/assets/tutorials/tutorial-v3.mp4.asset.json';
+import demo from '@/assets/tutorials/demo-v3.mp4.asset.json';
+import guide from '@/assets/tutorials/guide-public-v3.docx.asset.json';
 import poster from '@/assets/tutorials/poster.png.asset.json';
 import '@/one/tutorialTerms';
 import '@/one/tutorials.css';
+import { TutorialCountries } from '@/one/TutorialCountries';
+import diasporaPhoto from '@/assets/tutorials/diaspora-entrepreneur.jpg';
 
 export const Route = createFileRoute('/tutoriels')({
   head: () => ({ meta: [
@@ -32,12 +34,20 @@ function Tutorials() {
       <p>{L('Créer, gérer, sécuriser et développer ton entreprise, sur les différents canaux de Sankofa One.')}</p>
       <p className="tutorial-meta">{L('54 pays prévus, avec un déploiement progressif. La diaspora peut préparer et suivre une création à distance, selon les formalités du pays.')}</p>
     </header>
+    <TutorialCountries />
+    <section className="tutorial-diaspora" aria-label={L('Diaspora africaine')}>
+      <img src={diasporaPhoto} alt={L('Diaspora africaine')} width={1536} height={1024} loading="lazy" />
+      <div className="tutorial-diaspora-copy"><p className="c5-eyebrow">{L('Diaspora africaine')}</p><h2>{L('Ton projet en Afrique. Depuis là où tu vis.')}</h2>
+        <ol><li>{L('Choisis le pays de ton projet')}</li><li>{L('Prépare et envoie tes pièces')}</li><li>{L('Suis ton dossier à distance')}</li></ol>
+        <p>{L('Un relais local si nécessaire. Une preuve officielle vérifiée.')}</p>
+      </div>
+    </section>
     {[
       { title: 'Vidéo du tutoriel', asset: tutorial, label: 'Télécharger la vidéo', name: 'sankofa-one-tutoriel.mp4' },
       { title: 'Version de démonstration', asset: demo, label: 'Télécharger la démonstration', name: 'sankofa-one-demonstration.mp4' },
     ].map(item => <section className="tutorial-section" key={item.name} aria-label={L(item.title)}>
       <h2>{L(item.title)}</h2>
-      <p className="tutorial-meta">{L('Français · 1 min 36 · MP4')} · {L('Données fictives · sans données clients')}</p>
+      <p className="tutorial-meta">{L('Français · 2 min 51 · MP4')} · {L('Données fictives · sans données clients')}</p>
       <video className="tutorial-player" controls playsInline preload="none" poster={poster.url} aria-label={L(item.title)}>
         <source src={item.asset.url} type="video/mp4" />
         <a href={item.asset.url} download={item.name}>{L(item.label)}</a>
@@ -47,8 +57,8 @@ function Tutorials() {
     <section className="tutorial-section tutorial-guide" aria-label={L('Guide complet')}>
       <FileText size={32} aria-hidden />
       <div><h2>{L('Guide complet')}</h2>
-        <p className="tutorial-meta">{L('Français · 23 pages · Word')}</p>
-        <p>{L('Entrepreneurs, diaspora, équipe, agents de guichet et investisseurs.')}</p>
+        <p className="tutorial-meta">{L('Français · 26 pages · Word')}</p>
+        <p>{L('Entrepreneurs, diaspora et agents de guichet.')}</p>
         <Button asChild className="tutorial-download"><a href={guide.url} download="sankofa-one-guide-complet.docx"><Download aria-hidden />{L('Télécharger le guide Word')}</a></Button>
       </div>
     </section>

@@ -13,3 +13,27 @@
 .tutorial-guide > svg { flex: none; color: var(--c5-accent); margin-top: 3px; }
 .tutorial-guide p { line-height: 1.6; max-width: 720px; }
 @media (max-width: 640px) { .tutorial-heading h1 { font-size: 26px; } .tutorial-section h2 { font-size: 21px; } .tutorial-guide { gap: 12px; } }
+.tutorial-atlas-title { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 18px; align-items: center; }
+.tutorial-atlas-controls { display: flex; gap: 10px; align-items: center; color: var(--c5-ink); }
+.tutorial-country-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; margin-top: 24px; }
+.tutorial-country { min-width: 0; border-bottom: 2px solid var(--c5-line); padding-bottom: 16px; }
+.tutorial-country-photo { display: block; aspect-ratio: 16/9; overflow: hidden; }
+.tutorial-country-photo img { width: 100%; height: 100%; object-fit: cover; transition: transform .3s; }
+.tutorial-country-photo:hover img { transform: scale(1.03); }
+.tutorial-country h3 { display: flex; gap: 10px; align-items: center; margin: 14px 0 8px; font-size: 17px; line-height: 1.4; overflow-wrap: anywhere; }
+.tutorial-country h3 > span { flex: none; }
+.tutorial-country-persona { display: flex; align-items: center; gap: 12px; }
+.tutorial-country-persona img { width: 80px; height: 80px; object-fit: contain; }
+.tutorial-country-persona div { min-width: 0; }
+.tutorial-country-persona strong { display: block; overflow-wrap: anywhere; font-size: 14px; }
+.tutorial-country-persona span { display: block; color: var(--c5-muted); font-size: 12px; margin-top: 5px; }
+.tutorial-diaspora { position: relative; margin: 36px 0; min-height: 470px; overflow: hidden; }
+.tutorial-diaspora > img { display: block; width: 100%; height: 470px; object-fit: cover; }
+.tutorial-diaspora-copy { position: absolute; inset: 0 auto 0 0; width: 47%; padding: 30px; color: var(--c5-ink); background: color-mix(in srgb, var(--c5-paper) 90%, transparent); }
+.tutorial-diaspora-copy h2 { font-size: 27px; line-height: 1.3; }
+.tutorial-diaspora-copy ol { padding-inline-start: 24px; line-height: 1.6; }
+.tutorial-diaspora-copy li { margin: 14px 0; }
+.tutorial-diaspora-copy p { line-height: 1.6; font-size: 14px; }
+@media (max-width: 900px) { .tutorial-country-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } .tutorial-diaspora-copy { width: 52%; padding: 20px; } .tutorial-diaspora-copy h2 { font-size: 23px; } }
+@media (max-width: 540px) { .tutorial-country-grid { grid-template-columns: 1fr; } .tutorial-diaspora > img { height: 260px; } .tutorial-diaspora-copy { position: relative; width: 100%; padding: 20px 0; background: var(--c5-paper); } }
+@media (prefers-reduced-motion: reduce) { .tutorial-country-photo img { transition: none; } }

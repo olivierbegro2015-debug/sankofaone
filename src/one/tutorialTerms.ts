@@ -1,6 +1,17 @@
 import { addTranslations } from './appI18n';
 
 addTranslations({
+  'Français · 2 min 51 · MP4': ['French · 2 min 51 · MP4', 'Francês · 2 min 51 · MP4', 'Francés · 2 min 51 · MP4', 'الفرنسية · دقيقتان و51 ثانية · MP4'],
+  'Français · 26 pages · Word': ['French · 26 pages · Word', 'Francês · 26 páginas · Word', 'Francés · 26 páginas · Word', 'الفرنسية · 26 صفحة · Word'],
+  '54 pays, 54 identités': ['54 countries, 54 identities', '54 países, 54 identidades', '54 países, 54 identidades', '54 دولة، 54 هوية'],
+  'Déploiement progressif · Services selon le pays': ['Gradual rollout · Services vary by country', 'Expansão progressiva · Serviços conforme o país', 'Despliegue progresivo · Servicios según el país', 'توسع تدريجي · الخدمات حسب البلد'],
+  'Diaspora africaine': ['African diaspora', 'Diáspora africana', 'Diáspora africana', 'الجالية الإفريقية'],
+  'Ton projet en Afrique. Depuis là où tu vis.': ['Your project in Africa. From wherever you live.', 'O teu projeto em África. A partir de onde vives.', 'Tu proyecto en África. Desde donde vives.', 'مشروعك في إفريقيا. من حيث تعيش.'],
+  'Choisis le pays de ton projet': ['Choose your project country', 'Escolhe o país do teu projeto', 'Elige el país de tu proyecto', 'اختر بلد مشروعك'],
+  'Prépare et envoie tes pièces': ['Prepare and send your documents', 'Prepara e envia os teus documentos', 'Prepara y envía tus documentos', 'جهّز وأرسل وثائقك'],
+  'Suis ton dossier à distance': ['Track your file remotely', 'Acompanha o teu processo à distância', 'Sigue tu expediente a distancia', 'تابع ملفك عن بُعد'],
+  'Un relais local si nécessaire. Une preuve officielle vérifiée.': ['Local support if needed. Verified official evidence.', 'Apoio local se necessário. Comprovativo oficial verificado.', 'Apoyo local si es necesario. Prueba oficial verificada.', 'دعم محلي عند الحاجة. إثبات رسمي تم التحقق منه.'],
+  'Entrepreneurs, diaspora et agents de guichet.': ['Entrepreneurs, diaspora and desk agents.', 'Empreendedores, diáspora e agentes de balcão.', 'Emprendedores, diáspora y agentes de ventanilla.', 'رواد الأعمال والجالية وموظفو الشباك.'],
   'Tutoriels': ['Tutorials', 'Tutoriais', 'Tutoriales', 'أدلة الاستخدام'],
   'Tutoriels Sankofa One': ['Sankofa One tutorials', 'Tutoriais Sankofa One', 'Tutoriales Sankofa One', 'أدلة Sankofa One'],
   'Vidéo du tutoriel': ['Tutorial video', 'Vídeo do tutorial', 'Vídeo del tutorial', 'فيديو الدليل'],
