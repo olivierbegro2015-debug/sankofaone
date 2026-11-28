@@ -26,14 +26,16 @@ import { InstallAppButton } from '../InstallAppCard';
 import { supabase } from '@/integrations/supabase/client';
 import { isPrivateNav, isPublicNav } from './navAccess';
 import { rememberCountryChoice } from '../countryChoice';
+import '../tutorialTerms';
 
 export type C5Nav = 'home' | 'create' | 'manage' | 'secure' | 'grow' | 'djeli' | 'dossiers' | 'countries' | 'backoffice' | 'partner' | 'settings';
 /** Pages reached from the left menu by direct link (public pages, also open to signed-in users). */
-export type C5Page = 'osc' | 'partners' | 'founder' | 'digital' | 'none';
+export type C5Page = 'osc' | 'partners' | 'founder' | 'digital' | 'tutorials' | 'none';
 const PAGE_LINKS: { id: Exclude<C5Page, 'none'>; label: string; href: string; icon: typeof Home }[] = [
   { id: 'partners', label: 'Devenir partenaire', href: '/partenaires', icon: Handshake },
   { id: 'digital', label: 'Guichet numérique', href: '/guichet-numerique', icon: Landmark },
   { id: 'founder', label: 'Le concepteur', href: '/olivier-begro', icon: UserRound },
+  { id: 'tutorials', label: 'Tutoriels', href: '/tutoriels', icon: FolderOpen },
 ];
 export type C5Theme = 'clarte' | 'tissage' | 'horizon';
 const THEME_KEY = 'sankofa.c5theme';

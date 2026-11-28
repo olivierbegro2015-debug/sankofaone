@@ -12,6 +12,7 @@ import { DataSaverToggle } from './DataSaverToggle';
 import { openCookieSettings } from './CookieConsent';
 import { HONEYPOT_FIELD, waitForMinimumFillTime } from './antiSpam';
 import './siteToolsTerms';
+import './tutorialTerms';
 
 export function SiteFooter() {
   const subscribe = useServerFn(subscribeNewsletter);
@@ -62,6 +63,7 @@ export function SiteFooter() {
         {msg && <p role="status">{msg}</p>}
       </section>
       <section><h3>{L('Informations')}</h3>
+        <Link to="/tutoriels">{L('Tutoriels')}</Link>
         <Link to="/mentions-legales">{L('Mentions légales')}</Link>
         <Link to="/annuaire">{L('Annuaire des entreprises')}</Link>
         <Link to="/cgu">{L('Conditions générales d’utilisation')}</Link>

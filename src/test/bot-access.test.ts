@@ -7,6 +7,12 @@ const GPTBOT = 'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; 
 const BROWSER = 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36';
 
 describe('ChatGPT reading agents on public pages', () => {
+  it('allows tutorial reads without allowing writes or training crawlers', () => {
+    expect(botAccess(CHATGPT_USER, 'GET', '/tutoriels')).toBe('allow');
+    expect(botAccess(OAI_SEARCH, 'HEAD', '/tutoriels')).toBe('allow');
+    expect(botAccess(CHATGPT_USER, 'POST', '/tutoriels')).toBe('deny');
+    expect(botAccess(GPTBOT, 'GET', '/tutoriels')).toBe('deny');
+  });
   it.each([CHATGPT_USER, OAI_SEARCH])('may GET the home page and the simulator (%#)', ua => {
     expect(botAccess(ua, 'GET', '/')).toBe('allow');
     expect(botAccess(ua, 'GET', '/simulateur')).toBe('allow');
