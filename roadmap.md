@@ -1218,3 +1218,5 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] Contrôler et tester développement, accompagnement transversal, partenaires/guichets et pilotage.
 - [ ] Contrôler et tester PWA/hors ligne ; distinguer essais automatisés, essais à l’écran et essais externes impossibles ici.
 - [ ] Remettre un bilan actualisé : défauts confirmés, fonctionnalités absentes à construire, accès/validations indispensables et limites des essais.
+
+- [ ] Djeli : tester l’export ZIP baoulé avec un vrai son (en attente de la 1re voix baoulé validée avec accords d’entraînement et d’usage commercial ; lecture seule, script /tmp/browser/voicelive)
