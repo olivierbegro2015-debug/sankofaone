@@ -911,6 +911,13 @@
       "when": 1795812485316,
       "tag": "0129_referral_revoked",
       "breakpoints": true
+    },
+    {
+      "idx": 130,
+      "version": "7",
+      "when": 1795866825384,
+      "tag": "0130_migration",
+      "breakpoints": true
     }
   ]
 }
