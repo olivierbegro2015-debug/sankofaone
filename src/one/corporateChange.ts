@@ -665,6 +665,7 @@ export function summaryLines(type: ChangeType, a: ChangeAnswers, full = false): 
     return [
       ['RCCM', d.rccm],
       ['Raison', DISSOLUTION_REASONS[d.reason]],
+      ['Peut encore payer ses dettes', 'Oui'],
       ['Suite', isTransfer(d) ? `Sans liquidation : tout passe à ${d.ownerName}` : 'Liquidation par un liquidateur'],
       ...(l ? [
         ['Liquidateur', `${l.name}${l.isAssociate ? ' · associé' : ' · non associé'}`],

@@ -299,7 +299,8 @@ export default function OneApp() {
 
   const toNav: Partial<Record<Space, C5Nav>> = { home: 'home', create: 'create', manage: 'manage', secure: 'secure', grow: 'grow', djeli: 'djeli', documents: 'dossiers', countries: 'countries', admin: 'backoffice', settings: 'settings', activity: 'settings', partner: 'partner', support: 'grow' };
   const fromNav: Record<C5Nav, Space> = { home: 'home', create: 'create', manage: 'manage', secure: 'secure', grow: 'grow', djeli: 'djeli', dossiers: 'documents', countries: 'countries', backoffice: 'admin', partner: 'partner', settings: 'settings' };
-  const country = business?.country ?? 'CI';
+  // Without a company yet, keep the country the visitor came from: changing the language never changes it.
+  const country = business?.country ?? visitCountry ?? 'CI';
   // IA du pays : pays de l'entreprise ouverte, sinon pays consulté par le visiteur (jamais la Côte d'Ivoire par défaut).
   const aiCountry = business?.country ?? visitCountry ?? 'CI';
   const formalization = [...records].filter(r => r.kind === 'formalizations' && !isRegistrationClaim(r)).sort((x, y) => (y.updatedAt ?? '').localeCompare(x.updatedAt ?? ''))[0];
