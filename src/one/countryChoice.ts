@@ -25,3 +25,10 @@ export function rememberCountryChoice(code: string): void {
 export function chosenCountry(): string | null {
   try { return valid(localStorage.getItem(COUNTRY_CHOICE_KEY)); } catch { return null; }
 }
+
+/** Page of the country this tab last showed (« / » otherwise), so « Accueil » never jumps to another country. */
+export function lastCountryHome(): string {
+  let c: string | null = null;
+  try { c = valid(sessionStorage.getItem('sankofa.country')); } catch { /* storage unavailable */ }
+  return c ? `/pays/${c.toLowerCase()}` : '/';
+}

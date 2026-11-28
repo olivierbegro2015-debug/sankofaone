@@ -1,3 +1,4 @@
+import { lastCountryHome } from "@/one/countryChoice";
 import { BackButton } from '@/one/BackButton';
 import { canonicalUrl } from "@/lib/seo";
 import { setAppLang, L } from '@/one/appI18n';
@@ -62,6 +63,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
           </button>
           <a
             href="/"
+            onClick={(e) => { const h = lastCountryHome(); if (h !== "/") { e.preventDefault(); window.location.href = h; } }}
             className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
           >
             {L('Retour à l’accueil')}
