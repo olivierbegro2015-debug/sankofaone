@@ -5,7 +5,7 @@ import { L, appLocale } from './appI18n';
 import { SlideRow } from './SlideRow';
 import { request } from './api';
 import {
-  CONSENT_FORM_AUTHORISATIONS, CONSENT_METHOD_LABEL, CONSENT_METHODS, EXPOSURE_LABEL, RIGHTS_LABEL, NATIVE_LANGS, PHRASE_ROLES, PHRASE_STATE_LABEL, REVIEWER_PROFILES, RIGHTS_TYPES, VALIDATION_DECISIONS, VOICE_INTENTS,
+  CONSENT_FORM_AUTHORISATIONS, LANGUAGE_STAGE_LABEL, CONSENT_METHOD_LABEL, CONSENT_METHODS, EXPOSURE_LABEL, RIGHTS_LABEL, NATIVE_LANGS, PHRASE_ROLES, PHRASE_STATE_LABEL, REVIEWER_PROFILES, RIGHTS_TYPES, VALIDATION_DECISIONS, VOICE_INTENTS,
   audioKind, intentLabel, nativeLangName, testJourney, type Exposure, type LanguageDashboard, type PhraseState,
 } from './nativeVoice';
 import { COMPANY } from './legal';
@@ -34,7 +34,7 @@ function Dashboard({ rows, active, onPick }: { rows: LanguageDashboard[]; active
     <thead><tr><th>{L('Langue')}</th><th>{L('Voix enregistrée disponible')}</th><th>{L('Transcription disponible')}</th><th>{L('Génération vocale disponible')}</th><th>{L('Validation requise')}</th></tr></thead>
     <tbody>{rows.map(d => <tr key={d.lang} className={d.lang === active ? 'is-active' : ''}>
       <td data-label={L('Langue')}><button type="button" className="nv-link" onClick={() => onPick(d.lang)}><b>{d.name}</b></button><small className="c5-td-sub">{d.activeSpeakers} {L('locuteurs')} · {d.phrases} {L('phrases')}</small></td>
-      <td data-label={L('Voix enregistrée disponible')}><span className={`c5-badge ${d.voiceAvailable ? 'accent' : 'muted'}`}>{d.voiceAvailable ? `${L('Oui')} · ${d.playableInApp} ${L('pour les clients')}` : L('Non')}</span>{d.staffPreview > 0 && <span className="c5-badge warm">{d.staffPreview} {L('en aperçu équipe')}</span>}<small className="c5-td-sub">{d.intentsCovered}/{d.intentsTotal} {L('intentions couvertes par Djeli')}</small></td>
+      <td data-label={L('Voix enregistrée disponible')}><span className={`c5-badge ${d.stage === 'PRODUCTION' ? 'accent' : d.stage === 'PREPARATION' ? 'muted' : 'warm'}`}>{L(LANGUAGE_STAGE_LABEL[d.stage])}</span><span className={`c5-badge ${d.voiceAvailable ? 'accent' : 'muted'}`}>{d.voiceAvailable ? `${L('Oui')} · ${d.playableInApp} ${L('pour les clients')}` : L('Non')}</span>{d.staffPreview > 0 && <span className="c5-badge warm">{d.staffPreview} {L('en aperçu équipe')}</span>}<small className="c5-td-sub">{d.intentsCovered}/{d.intentsTotal} {L('intentions couvertes par Djeli')}</small></td>
       <td data-label={L('Transcription disponible')}><span className={`c5-badge ${d.transcriptionAvailable ? 'accent' : 'muted'}`}>{d.transcriptionAvailable ? d.asr : L('Non — aucun moteur autorisé')}</span></td>
       <td data-label={L('Génération vocale disponible')}><span className={`c5-badge ${d.generationAvailable ? 'accent' : 'muted'}`}>{d.generationAvailable ? d.tts : L('Non — aucun moteur autorisé')}</span></td>
       <td data-label={L('Validation requise')}><span className={`c5-badge ${d.validationRequired + d.changesRequested ? 'warm' : 'muted'}`}>{d.validationRequired} {L('à valider')}{d.changesRequested ? ` · ${d.changesRequested} ${L('à corriger')}` : ''}</span></td>

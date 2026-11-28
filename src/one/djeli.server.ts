@@ -1,7 +1,7 @@
 // CDC-SKO-2026-02 · IA-1 — Orchestrateur serveur d'un tour de Djeli :
 // routeur déterministe → refus fixes sans appel payant → outils en lecture (RLS de l'utilisateur) → modèle → contrôles → trace.
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { ROUTER_VERSION, REFUSAL_TEXT, routeQuestion, type Route } from './aiRouter';
+import { ROUTER_VERSION, REFUSAL_TEXT, routeConversation, type Route } from './aiRouter';
 import { ANSWER_RULES_VERSION, finalizeAnswer, untrusted, type FinalAnswer } from './aiAnswer';
 import { AI_SOURCES_VERSION, type LegalSource } from './aiSources';
 import { toolContext, type ToolName } from './djeliTools';
@@ -59,7 +59,7 @@ export async function runDjeliTurn(turn: DjeliTurn, deps: DjeliDeps): Promise<Dj
   const now = deps.now ?? Date.now;
   const started = now();
   const question = turn.messages[turn.messages.length - 1]!.content;
-  const route = routeQuestion(question);
+  const route = routeConversation(turn.messages.filter(m => m.role !== 'assistant').map(m => m.content));
   const base = { user_id: turn.userId, business_id: turn.businessId ?? null, channel: turn.channel ?? 'web', feature: 'assistant', lang: turn.lang, intent: route.intent, prompt_version: DJELI_PROMPT_VERSION, rules_version: RULES_VERSION };
   const plain = (text: string, extra: Partial<DjeliResult> = {}): DjeliResult => ({ ok: true, text, sources: [], uncertainty: false, redactions: 0, notice: null, intent: route.intent, refused: false, ...extra });
 

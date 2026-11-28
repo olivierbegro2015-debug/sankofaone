@@ -271,8 +271,19 @@ export function extractVoiceTag(text: string, allowed: readonly string[]): { tex
   return { text: out, intent };
 }
 
+// ——— Statut réel d'une langue (jamais annoncée opérationnelle sans validation) ———
+export type LanguageStage = 'PREPARATION' | 'TEST' | 'VALIDATED' | 'PRODUCTION';
+export const LANGUAGE_STAGE_LABEL: Record<LanguageStage, string> = { PREPARATION: 'En préparation', TEST: 'Disponible en test', VALIDATED: 'Validée linguistiquement', PRODUCTION: 'Disponible en production' };
+/** PRODUCTION exige des voix publiées couvrant toutes les intentions ET un moteur actif avec droits vérifiés. */
+export function languageStage(c: { playable: number; preview: number; validated: number; intentsCovered: number; intentsTotal: number; engine: boolean }): LanguageStage {
+  if (c.playable > 0 && c.engine && c.intentsTotal > 0 && c.intentsCovered >= c.intentsTotal) return 'PRODUCTION';
+  if (c.playable > 0) return 'VALIDATED';
+  if (c.preview > 0 || c.validated > 0) return 'TEST';
+  return 'PREPARATION';
+}
+
 // ——— Tableau de bord par langue ———
-export interface LanguageDashboard { lang: string; name: string; phrases: number; recorded: number; validatedVoices: number; playableInApp: number; staffPreview: number; intentsCovered: number; intentsTotal: number; validationRequired: number; changesRequested: number; speakers: number; activeSpeakers: number; asr: string | null; tts: string | null; voiceAvailable: boolean; transcriptionAvailable: boolean; generationAvailable: boolean }
+export interface LanguageDashboard { lang: string; name: string; phrases: number; recorded: number; validatedVoices: number; playableInApp: number; staffPreview: number; intentsCovered: number; intentsTotal: number; validationRequired: number; changesRequested: number; speakers: number; activeSpeakers: number; asr: string | null; tts: string | null; voiceAvailable: boolean; transcriptionAvailable: boolean; generationAvailable: boolean; stage: LanguageStage }
 export function languageDashboard(lang: string, d: { phrases: PhraseRow[]; recordings: RecordingRow[]; validations: ValidationRow[]; speakers: (SpeakerRow & { lang: string })[]; engines: EngineRow[] }, envPresent: (name: string) => boolean): LanguageDashboard {
   const speakers = d.speakers.filter(s => s.lang === lang);
   const map = new Map(speakers.map(s => [s.id, s]));
@@ -294,6 +305,7 @@ export function languageDashboard(lang: string, d: { phrases: PhraseRow[]; recor
     speakers: speakers.length, activeSpeakers: speakers.filter(s => !s.withdrawn_at).length,
     asr: asr ? `${asr.provider} · ${asr.model}` : null, tts: tts ? `${tts.provider} · ${tts.model}` : null,
     voiceAvailable: playable.length > 0, transcriptionAvailable: Boolean(asr), generationAvailable: Boolean(tts),
+    stage: languageStage({ playable: playable.length, preview: preview.length, validated: st.filter(x => x.s.state === 'VALIDATED').length, intentsCovered: new Set(playable.filter(x => x.p.role === 'DJELI').map(x => x.p.intent)).size, intentsTotal: VOICE_INTENTS.length, engine: Boolean(asr || tts) }),
   };
 }
 

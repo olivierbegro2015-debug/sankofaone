@@ -56,5 +56,17 @@ export function routeQuestion(text: string): Route {
   return { intent: 'GENERAL', refusal: null, topics: [], needsSources: false };
 }
 
+/** Route d'une suite de conversation : une relance courte (« et pour une SAS ? ») garde le sujet de la question précédente. Un refus se décide toujours sur le dernier message seul. */
+export function routeConversation(userMessages: string[]): Route {
+  const last = routeQuestion(userMessages[userMessages.length - 1] ?? '');
+  if (last.refusal || last.intent !== 'GENERAL') return last;
+  for (let i = userMessages.length - 2; i >= 0 && i >= userMessages.length - 4; i--) {
+    const prev = routeQuestion(userMessages[i]!);
+    if (prev.refusal) return last;
+    if (prev.intent !== 'GENERAL') return prev;
+  }
+  return last;
+}
+
 /** Réponses fixes aux demandes refusées : aucune donnée, aucun appel au modèle. */
 export const REFUSAL_TEXT: Record<Refusal, string> = REFUSAL_FR;
