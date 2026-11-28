@@ -1227,3 +1227,4 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 ## 28 novembre — Tuto
 - [x] Vidéo du tuto étendue à toutes les fonctions de Sankofa One (logo original, musique, sans sous-titres)
 - [x] Tuto Word ultra premium et complet (toutes les fonctions, multicanal, données fictives)
+- [x] Tuto : objectif de 54 pays et parcours diaspora à distance ajoutés au Word (23 pages) et aux deux vidéos (96 s) ; toutes les pages et les 18 vues vérifiées, musique sans blanc ; nouvelles versions conservant les précédentes. Déploiement progressif et formalités locales clairement distingués.
