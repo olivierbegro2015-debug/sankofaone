@@ -1223,3 +1223,7 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Tuto : guide Word (entrepreneurs, back-office, agents de guichet, investisseurs)
 - [x] Tuto : visite guidée dans l app (entrepreneurs)
 - [x] Tuto : courte vidéo de démonstration
+
+## 28 novembre — Tuto
+- [x] Vidéo du tuto étendue à toutes les fonctions de Sankofa One (logo original, musique, sans sous-titres)
+- [x] Tuto Word ultra premium et complet (toutes les fonctions, multicanal, données fictives)
