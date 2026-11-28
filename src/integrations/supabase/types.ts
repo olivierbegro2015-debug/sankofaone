@@ -4601,6 +4601,65 @@ export type Database = {
         }
         Relationships: []
       }
+      native_voice_candidates: {
+        Row: {
+          contact: string | null
+          created_at: string
+          created_by: string
+          created_by_name: string
+          dialect: string
+          id: string
+          lang: string
+          notes: string
+          pseudonym: string
+          region: string
+          source: string
+          speaker_id: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          contact?: string | null
+          created_at?: string
+          created_by: string
+          created_by_name?: string
+          dialect?: string
+          id?: string
+          lang: string
+          notes?: string
+          pseudonym: string
+          region?: string
+          source?: string
+          speaker_id?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          contact?: string | null
+          created_at?: string
+          created_by?: string
+          created_by_name?: string
+          dialect?: string
+          id?: string
+          lang?: string
+          notes?: string
+          pseudonym?: string
+          region?: string
+          source?: string
+          speaker_id?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "native_voice_candidates_speaker_id_fkey"
+            columns: ["speaker_id"]
+            isOneToOne: false
+            referencedRelation: "native_voice_speakers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       native_voice_corpus_clips: {
         Row: {
           age_bracket: string

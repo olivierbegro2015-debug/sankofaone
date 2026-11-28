@@ -9,6 +9,7 @@ import {
 import { envPresent } from './voiceEngines.server';
 import { sha256Hex as sha256 } from './hash';
 import { readPages } from './pagedRead';
+import { candidateError, transitionError } from './voiceRecruit';
 
 type Db = SupabaseClient<any>;
 type Row = any; // eslint-disable-line @typescript-eslint/no-explicit-any -- untyped PostgREST rows
@@ -382,7 +383,42 @@ export async function nativeVoiceAdmin(db: Db, scope: Scope, actor: Actor, metho
   if (method === 'POST' && a === 'phrases' && x && y === 'validate') return validatePhrase(db, scope, actor, x, b);
   if (method === 'POST' && a === 'phrases' && x && y === 'publish') return publishPhrase(db, scope, actor, x, b);
   if (method === 'POST' && a === 'phrases' && x && y === 'unpublish') return unpublishPhrase(db, scope, actor, x, b);
+  if (method === 'GET' && a === 'candidates' && x) return listCandidates(db, scope, x);
+  if (method === 'POST' && a === 'candidates' && x && !y) return addCandidate(db, scope, actor, x, b);
+  if (method === 'POST' && a === 'candidates' && x && y === 'step') return moveCandidate(db, scope, actor, x, b);
   if (method === 'POST' && a === 'engines') return saveEngine(db, scope, actor, b);
   if (a === 'corpus') { const { voiceCorpusAdmin } = await import('./voiceCorpus.server'); return voiceCorpusAdmin(db, scope, actor, method, parts.slice(1), body); }
   return fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
+}
+
+/** Recrutement : candidats locuteurs. Aucun effet sur la disponibilité de la langue pour les clients. */
+export async function listCandidates(db: Db, scope: Scope, l: string) {
+  assertVoiceScope(scope);
+  if (!isNativeLang(l)) fail(400, 'INVALID_INPUT', 'Langue non prise en charge.');
+  const rows = await q<Row[]>(db.from('native_voice_candidates').select('id, created_at, updated_at, pseudonym, dialect, region, contact, source, status, notes, speaker_id, created_by_name').eq('lang', l).order('created_at', { ascending: false }).limit(200));
+  return { candidates: rows.map(r => ({ id: r.id, createdAt: r.created_at, updatedAt: r.updated_at, pseudonym: r.pseudonym, dialect: r.dialect, region: r.region, contact: r.contact ?? '', source: r.source, status: r.status, notes: r.notes, speakerId: r.speaker_id, createdByName: r.created_by_name })) };
+}
+export async function addCandidate(db: Db, scope: Scope, actor: Actor, l: string, b: Row) {
+  assertVoiceScope(scope);
+  if (!isNativeLang(l)) fail(400, 'INVALID_INPUT', 'Langue non prise en charge.');
+  const err = candidateError(b); if (err) fail(400, 'INVALID_INPUT', err);
+  const row = await q<Row>(db.from('native_voice_candidates').insert({ lang: l, pseudonym: s(b.pseudonym, 80), dialect: s(b.dialect, 80), region: s(b.region, 80), contact: s(b.contact, 120) || null, source: s(b.source, 120), notes: s(b.notes, 1000), created_by: actor.id, created_by_name: actor.name }).select('id').single());
+  await event(db, actor, 'CANDIDATE_ADDED', { lang: l }, { candidateId: row.id });
+  return { id: row.id as string };
+}
+export async function moveCandidate(db: Db, scope: Scope, actor: Actor, id: string, b: Row) {
+  assertVoiceScope(scope);
+  const c = await q<Row | null>(db.from('native_voice_candidates').select('*').eq('id', id40(id, 'Candidat')).maybeSingle());
+  if (!c) fail(404, 'NOT_FOUND', 'Candidat introuvable.');
+  let speaker = null;
+  if (b.to === 'SIGNED') {
+    const sp = b.speakerId ? await q<Row | null>(db.from('native_voice_speakers').select('*').eq('id', id40(b.speakerId, 'Locuteur')).maybeSingle()) : null;
+    speaker = sp ? { lang: sp.lang, withdrawnAt: sp.withdrawn_at, consentRecord: sp.consent_record, consentStore: sp.consent_store, hasEvidence: !!sp.evidence_path } : null;
+  }
+  const err = transitionError(c!.status, String(b.to), c!.lang, speaker, { nativeSinceChildhood: b.nativeSinceChildhood, adult: b.adult });
+  if (err) fail(409, 'INVALID_STEP', err);
+  const note = s(b.note, 500);
+  await q(db.from('native_voice_candidates').update({ status: b.to, speaker_id: b.to === 'SIGNED' ? b.speakerId : c!.speaker_id, notes: note ? `${c!.notes ? c!.notes + '\n' : ''}${note}`.slice(0, 1000) : c!.notes }).eq('id', c!.id).eq('status', c!.status).select('id'));
+  await event(db, actor, 'CANDIDATE_STEP', { lang: c!.lang, speaker_id: b.to === 'SIGNED' ? b.speakerId : undefined }, { candidateId: c!.id, from: c!.status, to: b.to });
+  return { ok: true };
 }

@@ -11,6 +11,7 @@ import {
 import { COMPANY } from './legal';
 import { isCorpusLang } from './voiceCorpus';
 import { VoiceCorpusPanel } from './AdminVoiceCorpus';
+import { CANDIDATE_STATUS, type CandidateStatus } from './voiceRecruit';
 
 type Engine = { id: string; lang: string; kind: 'ASR' | 'TTS'; provider: string; model: string; endpointEnv: string; keyEnv: string; licence: string; commercialRightsVerified: boolean; rightsEvidence: string; verifiedByName: string; verifiedAt: string | null; enabled: boolean; secretsPresent: boolean };
 type Overview = { version: string; consentVersion: string; canManageEngines: boolean; dashboard: LanguageDashboard[]; engines: Engine[] };
@@ -303,6 +304,7 @@ function LanguageLibrary({ lang, consentVersion, canPublish, onChanged }: { lang
   const list = lib.phrases.filter(p => !p.retiredAt && (!intent || p.intent === intent));
   return <>
     <TestJourney lib={lib} consentVersion={consentVersion} />
+    <RecruitPanel lang={lang} speakers={lib.speakers} onChanged={changed} />
     {isCorpusLang(lang) && <VoiceCorpusPanel lang={lang} onChanged={changed} />}
     <section className="c5-panel"><h3 className="c5-panel-title">{L('Locuteurs et consentements')} · {lib.speakers.length}</h3>
       {lib.speakers.length ? <div role="list" className="c5-fix-list">{lib.speakers.map(s => <SpeakerRow key={s.id} s={s} onChanged={changed} />)}</div> : <p className="c5-note">{L('Aucun locuteur enregistré pour cette langue.')}</p>}
@@ -393,5 +395,71 @@ export function AdminNativeVoices() {
     <SlideRow><div className="c5-auth-tabs" role="tablist" aria-label={L('Bibliothèques')}>{NATIVE_LANGS.map(l => <button key={l.code} role="tab" aria-selected={lang === l.code} className={lang === l.code ? 'on' : ''} onClick={() => setLang(l.code)}>{l.name}</button>)}</div></SlideRow>
     <LanguageLibrary key={lang} lang={lang} consentVersion={data.consentVersion} canPublish={data.canManageEngines} onChanged={() => void load()} />
     {data.canManageEngines && <EnginesPanel engines={data.engines} onSaved={() => void load()} />}
+  </div>;
+}
+
+type Candidate = { id: string; createdAt: string; pseudonym: string; dialect: string; region: string; contact: string; source: string; status: CandidateStatus; notes: string; speakerId: string | null; createdByName: string };
+
+/** Recrutement d'un locuteur natif : candidat → entretien → langue vérifiée → consentement signé (lié au locuteur et à sa preuve). */
+function RecruitPanel({ lang, speakers, onChanged }: { lang: string; speakers: Speaker[]; onChanged: () => void }) {
+  const [list, setList] = useState<Candidate[] | null>(null);
+  const [error, setError] = useState('');
+  const empty = { pseudonym: '', dialect: '', region: '', contact: '', source: '', notes: '' };
+  const [f, setF] = useState(empty);
+  const load = useCallback(() => request<{ candidates: Candidate[] }>(`/v2/admin/native-voices/candidates/${lang}`, { fresh: true }).then(r => setList(r.candidates)).catch(e => setError((e as Error).message)), [lang]);
+  useEffect(() => { setList(null); void load(); }, [load]);
+  const add = async () => { setError(''); try { await request(`/v2/admin/native-voices/candidates/${lang}`, { method: 'POST', body: JSON.stringify(f) }); setF(empty); void load(); } catch (e) { setError((e as Error).message); } };
+  const signedIds = new Set((list ?? []).map(c => c.speakerId).filter(Boolean));
+  const eligible = speakers.filter(s => !s.withdrawnAt && s.hasEvidence && !signedIds.has(s.id));
+  return <section className="c5-panel" aria-label={L('Recruter un locuteur natif')}>
+    <h3 className="c5-panel-title">{L('Recruter un locuteur natif')} · {nativeLangName(lang)}</h3>
+    <p className="c5-note">{L('Recruter ne rend pas la langue disponible aux clients : seules les voix validées puis publiées sont jouées.')}</p>
+    <ol className="nv-steps">
+      <li><div><b>{L('1. Inscrire le candidat')}</b><small className="c5-td-sub">{L('Pseudonyme, variante, région et un contact pour le joindre.')}</small></div></li>
+      <li><div><b>{L('2. Entretien et test de langue')}</b><small className="c5-td-sub">{L('Vérifier qu’il est majeur et parle cette langue depuis l’enfance.')}</small></div></li>
+      <li><div><b>{L('3. Faire signer le formulaire de consentement')}</b><small className="c5-td-sub">{L('Imprimer le formulaire, le lire dans sa langue, enregistrer le consentement plus bas et joindre la page signée.')}</small></div></li>
+      <li><div><b>{L('4. Relier le candidat à son consentement')}</b><small className="c5-td-sub">{L('Le contact est alors effacé de la liste de recrutement.')}</small></div></li>
+    </ol>
+    {error && <p role="alert" className="one-r-error">{error}</p>}
+    {!list ? <p className="c5-note"><LoaderCircle size={14} className="animate-spin" /> {L('Chargement…')}</p>
+      : list.length ? <div role="list" className="c5-fix-list">{list.map(c => <CandidateRow key={c.id} c={c} eligible={eligible} onChanged={() => { void load(); onChanged(); }} />)}</div>
+      : <p className="c5-note">{L('Aucun candidat pour le moment.')}</p>}
+    <details><summary><UserPlus size={16} /> {L('Inscrire un candidat')}</summary>
+      <div className="nv-grid">
+        <label className="c5-field">{L('Pseudonyme du candidat')}<input value={f.pseudonym} maxLength={80} onChange={e => setF({ ...f, pseudonym: e.target.value })} /></label>
+        <label className="c5-field">{L('Variante dialectale')}<input value={f.dialect} maxLength={80} onChange={e => setF({ ...f, dialect: e.target.value })} /></label>
+        <label className="c5-field">{L('Région ou ville')}<input value={f.region} maxLength={80} onChange={e => setF({ ...f, region: e.target.value })} /></label>
+        <label className="c5-field">{L('Contact (téléphone ou e-mail)')}<input value={f.contact} maxLength={120} onChange={e => setF({ ...f, contact: e.target.value })} /></label>
+        <label className="c5-field">{L('Origine du contact')}<input value={f.source} maxLength={120} placeholder={L('ex. association, université, recommandation')} onChange={e => setF({ ...f, source: e.target.value })} /></label>
+      </div>
+      <button type="button" className="c5-btn small" disabled={f.pseudonym.trim().length < 2} onClick={() => void add()}><Check size={14} />{L('Inscrire')}</button>
+    </details>
+  </section>;
+}
+
+function CandidateRow({ c, eligible, onChanged }: { c: Candidate; eligible: Speaker[]; onChanged: () => void }) {
+  const [error, setError] = useState('');
+  const [adult, setAdult] = useState(false);
+  const [native, setNative] = useState(false);
+  const [speakerId, setSpeakerId] = useState('');
+  const move = async (to: CandidateStatus) => { setError(''); try { await request(`/v2/admin/native-voices/candidates/${c.id}/step`, { method: 'POST', body: JSON.stringify({ to, adult, nativeSinceChildhood: native, speakerId: speakerId || undefined }) }); onChanged(); } catch (e) { setError((e as Error).message); } };
+  const open = c.status !== 'SIGNED' && c.status !== 'REFUSED';
+  return <div role="listitem" className="c5-fix">
+    <div className="c5-fix-head"><b>{c.pseudonym}</b><span className={`c5-badge ${c.status === 'SIGNED' ? 'accent' : c.status === 'REFUSED' ? 'muted' : 'warm'}`}>{L(CANDIDATE_STATUS[c.status])}</span></div>
+    <small className="c5-td-sub">{[c.dialect, c.region, c.contact, c.source].filter(Boolean).join(' · ')}{c.createdByName ? ` · ${L('inscrit par')} ${c.createdByName}` : ''}</small>
+    {open && <div className="c5-fix-actions">
+      {c.status === 'TO_CONTACT' && <button type="button" className="c5-btn small secondary" onClick={() => void move('INTERVIEW')}>{L('Entretien prévu')}</button>}
+      {c.status === 'INTERVIEW' && <>
+        <label className="c5-td-sub"><input type="checkbox" checked={adult} onChange={e => setAdult(e.target.checked)} /> {L('Personne majeure')}</label>
+        <label className="c5-td-sub"><input type="checkbox" checked={native} onChange={e => setNative(e.target.checked)} /> {L('Parle cette langue depuis l’enfance')}</label>
+        <button type="button" className="c5-btn small secondary" disabled={!adult || !native} onClick={() => void move('LANGUAGE_OK')}>{L('Langue vérifiée')}</button>
+      </>}
+      {c.status === 'LANGUAGE_OK' && (eligible.length ? <>
+        <select value={speakerId} onChange={e => setSpeakerId(e.target.value)} aria-label={L('Locuteur dont le consentement signé est enregistré')}><option value="">{L('Choisir le consentement enregistré')}</option>{eligible.map(s => <option key={s.id} value={s.id}>{s.pseudonym} · {s.consentDate}</option>)}</select>
+        <button type="button" className="c5-btn small" disabled={!speakerId} onClick={() => void move('SIGNED')}><Check size={14} />{L('Consentement signé')}</button>
+      </> : <small className="c5-td-sub">{L('Enregistre son consentement plus bas et joins la page signée, puis reviens ici.')}</small>)}
+      <button type="button" className="c5-btn small secondary" onClick={() => void move('REFUSED')}><X size={14} />{L('Écarter')}</button>
+    </div>}
+    {error && <p role="alert" className="one-r-error">{error}</p>}
   </div>;
 }
