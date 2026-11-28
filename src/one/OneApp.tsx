@@ -85,6 +85,7 @@ import { journeyStep } from './v5/express';
 import { TRACK_BADGE } from './v5/track';
 import { aiLabel } from './djeliPersona';
 import { ActivityStatusBadge, LifeStageNotice, TrustPassport } from './HomeGuidance';
+import { GuidedTour } from './GuidedTour';
 import { AutopilotPanel } from './Autopilot';
 import { CoachPanel } from './Coach365';
 import type { Task } from './autopilot';
@@ -354,7 +355,7 @@ export default function OneApp() {
         const step = journeyStep(formalization, current.documents);
         const lockBadge = (s: 'manage' | 'secure' | 'grow') => locked(s) ? <span className="c5-badge warm"><LockKeyhole size={11} />{s === 'manage' ? 'TPE · PME' : 'PME'}</span> : null;
         return <>
-          <header className="v31-greet"><h1>{L('Bonjour')}{first ? ` ${first}` : ''},</h1><p>{L('Que souhaites-tu faire ?')} <ActivityStatusBadge records={records} intent={business.initialIntent} stage={business.lifeStage} /></p></header>
+          <header className="v31-greet"><h1>{L('Bonjour')}{first ? ` ${first}` : ''},</h1><p>{L('Que souhaites-tu faire ?')} <ActivityStatusBadge records={records} intent={business.initialIntent} stage={business.lifeStage} /> <GuidedTour /></p></header>
           {formed ? <>
             <LifeStageNotice stage={business.lifeStage} onDocuments={() => go('documents')} />
             {business.lifeStage === 'CLOSED' ? <div className="c5-guidance-row"><TrustPassport records={records} documents={current.documents} shareFor={business.role === 'OWNER' ? business.id : undefined} /></div> : <div className="c5-guidance-row"><AutopilotPanel businessId={business.id} country={business.country} records={records} documents={current.documents} onOpen={openTask} onSettings={() => go('settings')} /><TrustPassport records={records} documents={current.documents} shareFor={business.role === 'OWNER' ? business.id : undefined} /></div>}

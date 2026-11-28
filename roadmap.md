@@ -1220,3 +1220,6 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] Remettre un bilan actualisé : défauts confirmés, fonctionnalités absentes à construire, accès/validations indispensables et limites des essais.
 
 - [ ] Djeli : tester l’export ZIP baoulé avec un vrai son (en attente de la 1re voix baoulé validée avec accords d’entraînement et d’usage commercial ; lecture seule, script /tmp/browser/voicelive)
+- [x] Tuto : guide Word (entrepreneurs, back-office, agents de guichet, investisseurs)
+- [x] Tuto : visite guidée dans l app (entrepreneurs)
+- [x] Tuto : courte vidéo de démonstration
