@@ -63,7 +63,7 @@
 
 ## 24 novembre (19 h 33) — Validation juridique et ouverture des ventes
 - [x] Validation juridique par BEGRO Olivier (Legalis Africa) consignée pour Gabon, Congo, Niger
-- [ ] 9 modèles CI : à valider un par un par Olivier dans le back-office (validation tracée à son nom)
+- [ ] 9 modèles CI : 4 validés par Olivier le 16 nov. et toujours valables (siège, gérant, capital, cession) ; restent nom, activité, réduction, dissolution, clôture dans le back-office
 - [x] Statuts SARL/SARLU Gabon, Congo, Niger préparés (mention « modèle validé, projet non officiel »)
 - [ ] Ouverture des ventes demandée — attend le code secret JoonaPay de confirmation des paiements et un paiement d’essai
 
@@ -105,6 +105,7 @@
 - [ ] Audit de sécurité approfondi (analyse lancée) puis correction des problèmes non bloquants
 - [ ] Noms de frais dans la langue choisie sur toutes les pages pays, vérifiés dans l'aperçu
 - [x] Simulateur en langue traditionnelle à l’écrit (24 nov.) ; voix activée à 18 h 38 (enregistrements validés ou moteur aux droits vérifiés seulement, aucun disponible pour l’instant)
+- [x] Menu public (Accueil, Pays, Partenaires) garde le pays affiché au lieu de renvoyer en Côte d'Ivoire
 - [x] « Tes espaces » au lieu de « Vos espaces »
 - [ ] Publication — attend l'accord écrit d'Olivier
 

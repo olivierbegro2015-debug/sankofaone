@@ -94,9 +94,16 @@ export const SECTION_KEY = 'sankofa.section';
 export { isPrivateNav };
 export function rememberSection(id: C5Nav) { try { sessionStorage.setItem(SECTION_KEY, NAV_SPACE[id]); } catch { /* storage unavailable */ } }
 
+/** Public menu targets keep the country being viewed: « / » and « /pays » would redirect to the detected or remembered country instead. */
+export function publicNavHref(id: C5Nav, country?: string): string {
+  const cc = country && /^[A-Za-z]{2}$/.test(country) ? country.toLowerCase() : null;
+  if (id === 'partner') return cc ? `/partenaires?pays=${cc}` : '/partenaires';
+  return cc ? `/pays/${cc}` : '/';
+}
+
 /** Signed-out navigation targets (public pages); private entries go through sign-in, then straight to their section. */
 export function publicNav(id: C5Nav, country?: string) {
-  if (isPublicNav(id)) { const to: Partial<Record<C5Nav, string>> = { home: '/', countries: '/pays', partner: '/partenaires' }; window.location.href = to[id] ?? '/'; return; }
+  if (isPublicNav(id)) { window.location.href = publicNavHref(id, country); return; }
   // A page may not know yet that the visitor is signed in: check the session before asking to sign in.
   void supabase.auth.getSession().then(({ data }) => {
     if (data.session) { signedInNav(id, country); return; }
@@ -110,7 +117,7 @@ export const brandHref = (country: string) => /^[A-Za-z]{2}$/.test(country) ? `/
 /** Signed-in navigation from a public page: the client space opens directly on the chosen section. */
 export function signedInNav(id: C5Nav, country?: string) {
   if (id === 'djeli') { window.location.href = `/djeli${country ? `?country=${country}` : ''}`; return; }
-  if (id === 'countries' || id === 'partner') { window.location.href = id === 'countries' ? '/pays' : '/partenaires'; return; }
+  if (id === 'countries' || id === 'partner') { window.location.href = publicNavHref(id, country); return; }
   window.location.href = id === 'home' ? '/?espace=1' : `/?espace=1#${NAV_SPACE[id]}`;
 }
 
