@@ -84,6 +84,11 @@ export async function actTemplateRoutes(ctx: EngineContext, countries: readonly 
     const st = await templateState(ctx, t!.country, t!.type);
     if (o.fingerprint !== st.fingerprint) fail(409, 'STALE', 'Le modèle a changé depuis ta lecture : recharge la page et relis-le.');
     const decision = o.decision === 'APPROVED' ? 'APPROVED' : o.decision === 'CHANGES_REQUESTED' ? 'CHANGES_REQUESTED' : fail(400, 'INVALID_INPUT', 'Décision inconnue.');
+    if (decision === 'APPROVED') {
+      const { openLegalQuestions } = await import('./legalReferentialCI');
+      const open = openLegalQuestions(t!.country, t!.type);
+      if (open.length) fail(409, 'LEGAL_QUESTIONS_OPEN', `Validation définitive impossible : questions juridiques encore à confirmer (${open.map(q => q.id).join(', ')}).`);
+    }
     if (decision === 'APPROVED' && o.confirmed !== true) fail(400, 'CONFIRM_REQUIRED', 'Confirme que tu as relu toutes les variantes au regard de l’OHADA et du droit national.');
     const { COMMENT_MAX, checklistAnswer } = await import('./actChecklist');
     const comment = text(o.comment, 'Commentaire', COMMENT_MAX);

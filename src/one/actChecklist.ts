@@ -134,12 +134,12 @@ function opinionsFor(country: string, type: ChangeType): Opinion[] {
       { id: 'o-fiscal', question: 'Le changement d’activité change-t-il le régime ou le code d’activité à l’administration fiscale, et faut-il le signaler au client ?', why: 'Le modèle ne traite que le droit des sociétés.' },
     ],
     REDUCTION: [
-      { id: 'o-minimum', question: `Capital minimum d’une SARL ${inC} : l’art. 311 fixe 1 000 000 FCFA « sauf dispositions nationales contraires ». Quelle règle s’applique aujourd’hui ?`, why: 'Un capital plus bas est seulement signalé à l’équipe.' },
+      ...(country === 'CI' ? [] : [{ id: 'o-minimum', question: `Capital minimum d’une SARL ${inC} : l’art. 311 fixe 1 000 000 FCFA « sauf dispositions nationales contraires ». Quelle règle s’applique aujourd’hui ?`, why: 'Un capital plus bas est seulement signalé à l’équipe.' }]),
       { id: 'o-jal', question: `Quels journaux d’annonces légales sont habilités ${inC}, et le greffe délivre-t-il un certificat de non-opposition ?`, why: 'Le modèle demande une preuve d’absence d’opposition.' },
       { id: 'o-remboursement', question: 'Argent rendu aux associés : un impôt ou une retenue est-il dû sur ce remboursement ?', why: 'Le modèle ne prévoit aucune retenue.' },
     ],
     CLOTURE: [
-      { id: 'o-majorite-cloture', question: 'Décision de clôture d’une SARL : l’art. 217 ne fixe pas la majorité ; le modèle exige au moins 51 % du capital (au-dessus de la majorité en capital de l’art. 235). Confirmes-tu cette règle ?', why: 'Chaque résolution de clôture cite cette majorité.' },
+      { id: 'o-majorite-cloture', question: 'Décision de clôture d’une SARL : l’art. 217 ne fixe pas la majorité ; le modèle exige désormais plus de la moitié du capital (seuil de 51 % supprimé). Quel régime de majorité s’applique à la clôture ?', why: 'Chaque résolution de clôture cite cette majorité.' },
       { id: 'o-radiation', question: `Pièces demandées par le greffe pour la radiation ${inC} (formulaire, attestation fiscale, caisse sociale…) ?`, why: 'La liste montrée au client ne cite que les actes du modèle.' },
       { id: 'o-boni', question: `L’argent partagé en fin de liquidation (surplus) est-il imposé ${inC} (retenue, déclaration) ?`, why: 'Le modèle ne prévoit aucune retenue.' },
     ],

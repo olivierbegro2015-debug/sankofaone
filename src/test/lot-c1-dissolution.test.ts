@@ -9,8 +9,8 @@ import { checklistFor } from '@/one/actChecklist';
 const today = '2026-11-16';
 const sarl = { name: 'TEST SARL', legalForm: 'SARL', country: 'CI', city: 'Abidjan' };
 const sarlu = { ...sarl, legalForm: 'SARLU' };
-const liq = { reason: 'STOPPED', rccm: 'CI-ABJ-2024-B-12345', liquidatorName: 'Awa Traoré', liquidatorAddress: 'Abidjan, Cocody', liquidatorIsAssociate: true, liquidatorPaid: false, correspondence: 'Abidjan, Plateau, rue du Commerce', hasAuditor: false, effectiveDate: '2026-12-01' };
-const tup = { reason: 'STOPPED', soleOwner: 'COMPANY', rccm: 'CI-ABJ-2024-B-12345', ownerName: 'HOLDING EXEMPLE SA', hasAuditor: false, effectiveDate: '2026-12-01' };
+const liq = { canPayDebts: true, reason: 'STOPPED', rccm: 'CI-ABJ-2024-B-12345', liquidatorName: 'Awa Traoré', liquidatorAddress: 'Abidjan, Cocody', liquidatorIsAssociate: true, liquidatorPaid: false, correspondence: 'Abidjan, Plateau, rue du Commerce', hasAuditor: false, effectiveDate: '2026-12-01' };
+const tup = { canPayDebts: true, reason: 'STOPPED', soleOwner: 'COMPANY', rccm: 'CI-ABJ-2024-B-12345', ownerName: 'HOLDING EXEMPLE SA', hasAuditor: false, effectiveDate: '2026-12-01' };
 const value = (r: ReturnType<typeof dissolutionAnswers>) => { if ('error' in r) throw new Error(r.error); return r.value; };
 const text = (acts: ReturnType<typeof actsFor>) => acts.flatMap(a => [a.heading, a.refs, ...a.sections.flat(), ...a.signers]).join('\n');
 

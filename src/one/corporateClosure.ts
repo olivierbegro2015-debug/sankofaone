@@ -28,6 +28,9 @@ export const dissolutionLastStep = (soleOwner: unknown) => soleOwner === 'COMPAN
 export function dissolutionAnswers(input: Record<string, unknown>, today: string, legalForm: string): { error: string; step: number } | { value: DissolutionAnswers } {
   const reason = String(input['reason'] ?? '');
   if (!(reason in DISSOLUTION_REASONS)) return { error: 'Dis-nous pourquoi tu fermes l’entreprise.', step: 0 };
+  // Cessation des paiements : la fermeture amiable est bloquée, orientation vers les procédures collectives OHADA (AUPCAP).
+  if (input['canPayDebts'] === false) return { error: 'L’entreprise ne peut plus payer ses dettes : la fermeture simple n’est pas possible. Il faut une procédure collective devant le tribunal de commerce ; parle à un juriste Legalis Africa.', step: 0 };
+  if (input['canPayDebts'] !== true) return { error: 'Dis-nous si l’entreprise peut encore payer ses dettes.', step: 0 };
   let soleOwner: SoleOwnerKind | null = null;
   if (legalForm === 'SARLU') {
     const k = String(input['soleOwner'] ?? '');
