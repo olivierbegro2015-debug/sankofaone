@@ -277,17 +277,20 @@ export async function exportCorpus(db: Db, scope: Scope, actor: Actor, l: string
   const c = await corpus(db, code);
   const { exportEligible, corpusCsv } = await import('./voiceStudioIo');
   const speakers = new Map((c.speakers as Row[]).map(x => [x.id as string, x]));
-  const items = []; let excluded = 0;
+  const items = []; const files: { name: string; path: string }[] = []; let excluded = 0;
   for (const p of c.phrases as Row[]) {
     if (p.retired_at) continue;
     const st = phraseStatus(p as PhraseRow, c.recordings as RecordingRow[], c.validations, speakers as unknown as Map<string, SpeakerRow>);
     const rec = st.recording as Row | null; if (!rec) continue;
     const sp = speakers.get(rec.speaker_id);
     if (!exportEligible(sp as never, st.state)) { excluded++; continue; }
+    files.push({ name: `audio/${rec.id}.${rec.mime === 'audio/wav' ? 'wav' : 'mp3'}`, path: rec.storage_path as string });
     items.push({ recordingId: rec.id, lang: code, dialect: p.dialect ?? '', intent: p.intent, transcription: p.transcription, translationFr: p.translation_fr, speakerRef: String(sp!.id).slice(0, 8), durationMs: rec.duration_ms ?? null, mime: rec.mime, sha256: rec.sha256 ?? '', rightsType: sp!.rights_type ?? '' });
   }
   await event(db, actor, 'CORPUS_EXPORTED', { lang: code }, { count: items.length, excluded });
-  return { count: items.length, excluded, csv: corpusCsv(items) };
+  // Liens courts créés seulement pour les voix autorisées, après le contrôle du périmètre.
+  const audio = await Promise.all(files.map(async f => ({ name: f.name, url: await signedUrl(db, f.path) })));
+  return { count: items.length, excluded, csv: corpusCsv(items), audio };
 }
 
 export async function signedUrl(db: Db, path: string) {

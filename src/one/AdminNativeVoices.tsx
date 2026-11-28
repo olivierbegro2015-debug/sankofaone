@@ -334,9 +334,12 @@ function StudioIoPanel({ lang, onChanged }: { lang: string; onChanged: () => voi
   const exportCsv = async () => {
     setBusy(true); setMsg('');
     try {
-      const r = await request<{ count: number; excluded: number; csv: string }>(`/v2/admin/native-voices/export/${lang}`, { fresh: true });
-      const url = URL.createObjectURL(new Blob([r.csv], { type: 'text/csv;charset=utf-8' }));
-      const a = document.createElement('a'); a.href = url; a.download = `corpus-${lang}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 30_000);
+      const r = await request<{ count: number; excluded: number; csv: string; audio: { name: string; url: string }[] }>(`/v2/admin/native-voices/export/${lang}`, { fresh: true });
+      const { zipSync, strToU8 } = await import('fflate');
+      const entries: Record<string, Uint8Array> = { 'corpus.csv': strToU8(r.csv) };
+      for (const f of r.audio) { const res = await fetch(f.url); if (!res.ok) throw new Error(L('Un fichier audio n’a pas pu être téléchargé. Réessaie.')); entries[f.name] = new Uint8Array(await res.arrayBuffer()); }
+      const url = URL.createObjectURL(new Blob([zipSync(entries, { level: 0 }) as BlobPart], { type: 'application/zip' }));
+      const a = document.createElement('a'); a.href = url; a.download = `corpus-${lang}.zip`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 30_000);
       setMsg(`${r.count} ${L('voix exportées')} · ${r.excluded} ${L('exclues (non validées ou sans accord d’entraînement et d’usage commercial)')}`);
     } catch (e) { setMsg((e as Error).message); } finally { setBusy(false); }
   };
@@ -344,7 +347,7 @@ function StudioIoPanel({ lang, onChanged }: { lang: string; onChanged: () => voi
     <p className="c5-td-sub">{L('Colonnes : intention, role, variante, transcription, traduction, notes.')}</p>
     <label className="c5-field">{L('Vérifier un fichier CSV, TSV ou JSON')}<input type="file" accept=".csv,.tsv,.json" disabled={busy} onChange={e => { void pick(e.target.files?.[0], true); }} /></label>
     <label className="c5-field">{L('Importer le fichier')}<input type="file" accept=".csv,.tsv,.json" disabled={busy} onChange={e => { void pick(e.target.files?.[0], false); e.target.value = ''; }} /></label>
-    <button type="button" className="c5-btn small" disabled={busy} onClick={() => void exportCsv()}>{L('Exporter le corpus (CSV)')}</button>
+    <button type="button" className="c5-btn small" disabled={busy} onClick={() => void exportCsv()}>{L('Exporter le corpus (CSV + audio)')}</button>
     {msg && <p className="c5-note" role="status">{msg}</p>}
   </section>;
 }
