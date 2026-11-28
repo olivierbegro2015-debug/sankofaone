@@ -309,12 +309,44 @@ function LanguageLibrary({ lang, consentVersion, canPublish, onChanged }: { lang
     </section>
     <SpeakerForm lang={lang} consentVersion={consentVersion} onSaved={changed} />
     <PhraseForm lang={lang} onSaved={changed} />
+    <StudioIoPanel lang={lang} onChanged={changed} />
     <section className="c5-panel"><div className="nv-head"><h3 className="c5-panel-title">{L('Phrases')} · {list.length}</h3>
       <select value={intent} onChange={e => setIntent(e.target.value)} aria-label={L('Filtrer par intention')}><option value="">{L('Toutes les intentions')}</option>{VOICE_INTENTS.map(i => <option key={i.id} value={i.id}>{L(i.label)}</option>)}</select></div>
       {list.length ? <div role="list" className="c5-fix-list">{list.map(p => <PhraseCard key={p.id} p={p} speakers={lib.speakers} canPublish={canPublish} onChanged={changed} />)}</div> : <p className="c5-note">{L('Aucune phrase pour le moment.')}</p>}
     </section>
     {lib.events.length > 0 && <details className="c5-panel"><summary>{L('Journal')} · {lib.events.length}</summary><table className="c5-usage"><tbody>{lib.events.map((e, i) => <tr key={i}><td>{when(e.created_at)}</td><td>{e.action}</td><td>{e.actor_name}</td></tr>)}</tbody></table></details>}
   </>;
+}
+
+function StudioIoPanel({ lang, onChanged }: { lang: string; onChanged: () => void }) {
+  const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false);
+  type R = { created: number; rows: number; errors: { line: number; message: string }[]; duplicates: { line: number; transcription: string }[] };
+  const pick = async (file: File | undefined, dryRun: boolean) => {
+    if (!file) return; setBusy(true); setMsg('');
+    const ext = file.name.toLowerCase().split('.').pop(); const format = ext === 'json' ? 'json' : ext === 'tsv' ? 'tsv' : 'csv';
+    try {
+      const r = await request<R>(`/v2/admin/native-voices/import/${lang}`, { method: 'POST', body: JSON.stringify({ format, text: await file.text(), dryRun }) });
+      const errs = r.errors.slice(0, 5).map(e => `${L('ligne')} ${e.line} : ${L(e.message)}`).join(' · ');
+      setMsg(`${dryRun ? `${r.rows} ${L('phrases prêtes')}` : `${r.created} ${L('phrases ajoutées (à enregistrer puis valider)')}`} · ${r.duplicates.length} ${L('doublons ignorés')} · ${r.errors.length} ${L('lignes refusées')}${errs ? ` — ${errs}` : ''}`);
+      if (!dryRun) onChanged();
+    } catch (e) { setMsg((e as Error).message); } finally { setBusy(false); }
+  };
+  const exportCsv = async () => {
+    setBusy(true); setMsg('');
+    try {
+      const r = await request<{ count: number; excluded: number; csv: string }>(`/v2/admin/native-voices/export/${lang}`, { fresh: true });
+      const url = URL.createObjectURL(new Blob([r.csv], { type: 'text/csv;charset=utf-8' }));
+      const a = document.createElement('a'); a.href = url; a.download = `corpus-${lang}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 30_000);
+      setMsg(`${r.count} ${L('voix exportées')} · ${r.excluded} ${L('exclues (non validées ou sans accord d’entraînement et d’usage commercial)')}`);
+    } catch (e) { setMsg((e as Error).message); } finally { setBusy(false); }
+  };
+  return <section className="c5-panel"><h3 className="c5-panel-title">{L('Importer des phrases ou exporter le corpus')}</h3>
+    <p className="c5-td-sub">{L('Colonnes : intention, role, variante, transcription, traduction, notes.')}</p>
+    <label className="c5-field">{L('Vérifier un fichier CSV, TSV ou JSON')}<input type="file" accept=".csv,.tsv,.json" disabled={busy} onChange={e => { void pick(e.target.files?.[0], true); }} /></label>
+    <label className="c5-field">{L('Importer le fichier')}<input type="file" accept=".csv,.tsv,.json" disabled={busy} onChange={e => { void pick(e.target.files?.[0], false); e.target.value = ''; }} /></label>
+    <button type="button" className="c5-btn small" disabled={busy} onClick={() => void exportCsv()}>{L('Exporter le corpus (CSV)')}</button>
+    {msg && <p className="c5-note" role="status">{msg}</p>}
+  </section>;
 }
 
 function EnginesPanel({ engines, onSaved }: { engines: Engine[]; onSaved: () => void }) {

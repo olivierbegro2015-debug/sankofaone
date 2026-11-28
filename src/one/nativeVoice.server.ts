@@ -195,11 +195,13 @@ export async function addRecording(db: Db, scope: Scope, actor: Actor, phraseId:
   const declared = typeof b.durationMs === 'number' && Number.isFinite(b.durationMs) ? Math.round(b.durationMs) : null;
   const duration = mime === 'audio/wav' ? wavDurationMs(bytes) : declared;
   if (duration !== null && (duration < AUDIO_MIN_MS || duration > AUDIO_MAX_MS)) fail(400, 'INVALID_FILE', 'L’enregistrement doit durer entre 0,3 et 60 secondes.');
+  const checksum = await sha256(bytes);
+  const dup = await q<Row[]>(db.from('native_voice_recordings').select('id, phrase_id').eq('sha256', checksum).is('purged_at', null).limit(1));
+  if (dup.length) fail(409, 'DUPLICATE', 'Ce fichier audio est déjà enregistré dans la bibliothèque (même empreinte).');
   const rid = crypto.randomUUID();
   const path = `${p.lang}/${p.id}/${rid}.${mime === 'audio/wav' ? 'wav' : 'mp3'}`;
   const up = await db.storage.from(BUCKET).upload(path, bytes, { contentType: mime!, upsert: false });
   if (up.error) throw new Error('voice upload failed');
-  const checksum = await sha256(bytes);
   await q(db.from('native_voice_recordings').insert({ id: rid, phrase_id: p.id, phrase_revision: p.revision, speaker_id: sp.id, lang: p.lang, storage_path: path, mime, size_bytes: bytes.length, duration_ms: duration, sha256: checksum, source, uploaded_by: actor.id, uploaded_by_name: actor.name }).select('id'));
   await event(db, actor, 'RECORDING_ADDED', { lang: p.lang, phrase_id: p.id, speaker_id: sp.id, recording_id: rid }, { mime, durationMs: duration, sha256: checksum, source });
   return { id: rid, durationMs: duration, mime };
@@ -252,6 +254,40 @@ export async function unpublishPhrase(db: Db, scope: Scope, actor: Actor, phrase
   await q(db.from('native_voice_phrases').update({ audience: 'STAFF', updated_at: now() }).eq('id', p.id).select('id'));
   await event(db, actor, 'PHRASE_UNPUBLISHED', { lang: p.lang, phrase_id: p.id }, { reason });
   return { ok: true };
+}
+
+export async function importPhrases(db: Db, scope: Scope, actor: Actor, l: string, b: Row) {
+  assertVoiceScope(scope);
+  const code = lang(l);
+  const format = b.format === 'json' || b.format === 'tsv' || b.format === 'csv' ? b.format : fail(400, 'INVALID_INPUT', 'Formats acceptés : CSV, TSV ou JSON.');
+  if (typeof b.text !== 'string' || b.text.length > 500_000) fail(400, 'INVALID_FILE', 'Fichier vide ou trop gros (500 Ko au plus).');
+  const existing = await q<Row[]>(db.from('native_voice_phrases').select('transcription').eq('lang', code).is('retired_at', null).limit(5000));
+  const { parsePhraseImport } = await import('./voiceStudioIo');
+  const r = parsePhraseImport(b.text as string, format as 'csv', code, existing.map(x => String(x.transcription)));
+  if (b.dryRun === true || r.errors.some(e => e.line === 0)) return { created: 0, ...r, rows: r.rows.length };
+  let created = 0;
+  for (const row of r.rows) { await addPhrase(db, scope, actor, { ...row, lang: code }); created++; }
+  await event(db, actor, 'PHRASES_IMPORTED', { lang: code }, { format, created, errors: r.errors.length, duplicates: r.duplicates.length });
+  return { created, errors: r.errors, duplicates: r.duplicates, rows: r.rows.length };
+}
+
+export async function exportCorpus(db: Db, scope: Scope, actor: Actor, l: string) {
+  assertVoiceScope(scope);
+  const code = lang(l);
+  const c = await corpus(db, code);
+  const { exportEligible, corpusCsv } = await import('./voiceStudioIo');
+  const speakers = new Map((c.speakers as Row[]).map(x => [x.id as string, x]));
+  const items = []; let excluded = 0;
+  for (const p of c.phrases as Row[]) {
+    if (p.retired_at) continue;
+    const st = phraseStatus(p as PhraseRow, c.recordings as RecordingRow[], c.validations, speakers as unknown as Map<string, SpeakerRow>);
+    const rec = st.recording as Row | null; if (!rec) continue;
+    const sp = speakers.get(rec.speaker_id);
+    if (!exportEligible(sp as never, st.state)) { excluded++; continue; }
+    items.push({ recordingId: rec.id, lang: code, dialect: p.dialect ?? '', intent: p.intent, transcription: p.transcription, translationFr: p.translation_fr, speakerRef: String(sp!.id).slice(0, 8), durationMs: rec.duration_ms ?? null, mime: rec.mime, sha256: rec.sha256 ?? '', rightsType: sp!.rights_type ?? '' });
+  }
+  await event(db, actor, 'CORPUS_EXPORTED', { lang: code }, { count: items.length, excluded });
+  return { count: items.length, excluded, csv: corpusCsv(items) };
 }
 
 export async function signedUrl(db: Db, path: string) {
@@ -329,6 +365,8 @@ export async function nativeVoiceAdmin(db: Db, scope: Scope, actor: Actor, metho
   const [a, x, y] = parts;
   if (method === 'GET' && !a) return overview(db, scope);
   if (method === 'GET' && a === 'library' && x) return library(db, scope, x);
+  if (method === 'GET' && a === 'export' && x) return exportCorpus(db, scope, actor, x);
+  if (method === 'POST' && a === 'import' && x) return importPhrases(db, scope, actor, x, b);
   if (method === 'GET' && a === 'recordings' && x && y === 'audio') return recordingAudio(db, scope, x);
   if (method === 'GET' && a === 'speakers' && x && y === 'evidence') return evidenceFile(db, scope, x);
   if (method === 'POST' && a === 'speakers' && !x) return addSpeaker(db, scope, actor, b);
