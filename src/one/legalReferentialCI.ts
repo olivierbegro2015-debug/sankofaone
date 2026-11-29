@@ -2,8 +2,9 @@
 // « SANKOFA-CONTROLE-ACTES-2026-11 » v2/v3 transmis par Legalis Africa le 28 nov. 2026.
 // Browser-safe et déterministe. Une règle « À confirmer » bloque la validation définitive du modèle concerné.
 import type { ChangeType } from './corporateChange';
+import { ciQuestionRules } from './legalRulesCI';
 
-export const CI_REFERENTIAL_VERSION = 'SANKOFA-CONTROLE-ACTES-2026-11 v3';
+export const CI_REFERENTIAL_VERSION = 'SANKOFA-CONTROLE-ACTES-2026-11 v4 — avis du 29 novembre';
 export const CI_LEGAL_BASIS = 'AUSCGIE révisé du 30 janvier 2014 ; AUDCG du 15 décembre 2010 ; ordonnance ivoirienne n° 2015-770 du 9 décembre 2015 (abroge l’ordonnance n° 2014-161) ; CGI et Livre de procédures fiscales';
 
 export type RuleStatus = 'CERTAIN' | 'TO_CONFIRM';
@@ -43,7 +44,10 @@ export const CI_MODELS: ChangeType[] = ['NOM', 'ACTIVITE', 'REDUCTION', 'DISSOLU
 /** Questions encore ouvertes pour un modèle ivoirien ; vide = aucune réserve juridique. */
 export function openLegalQuestions(country: string, type: ChangeType): LegalAnswer[] {
   if (country.toUpperCase() !== 'CI') return [];
-  return CI_ANSWERS.filter(a => a.type === type && a.status === 'TO_CONFIRM');
+  return CI_ANSWERS.filter(a => a.type === type && a.status === 'TO_CONFIRM').map(a => {
+    const rules = ciQuestionRules(a.id);
+    return rules.length ? { ...a, answer: rules.map(r => `${r.status} : ${r.text}`).join('\n'), sources: rules.map(r => `${r.source}${r.article ? ` (${r.article})` : ''} — ${r.jurisdiction}, vérifié ${r.checkedOn}`).join('\n') } : a;
+  });
 }
 
 /** Valeur nominale minimale d'une part et capital minimum (null = librement fixé). */

@@ -1,6 +1,7 @@
 // Daily AI budgets reserved atomically in the database before any paid model call (reserve_ai_usage, service role).
 // A refused reservation means no model call; the count is kept even if the call fails, so retries stay bounded.
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { aiAllowed, AI_OFF_MESSAGE } from './aiAvailability.server';
 
 export const AI_DAILY_LIMITS = {
   assistant: 60,        // Djeli messages per account
@@ -19,6 +20,7 @@ export type AiFeature = keyof typeof AI_DAILY_LIMITS;
 
 /** True when one more call fits in today's budget; fails closed on any database error. */
 export async function reserveAi(db: SupabaseClient<any>, subject: string, feature: AiFeature): Promise<boolean> {
+  if (!aiAllowed(feature)) return false;
   const { data, error } = await db.rpc('reserve_ai_usage', { _subject: subject.slice(0, 80), _feature: feature, _limit: AI_DAILY_LIMITS[feature] });
   if (error) { console.error('ai budget', error.code); return false; }
   return data === true;
@@ -30,6 +32,7 @@ import { sessionOf } from './sessionClaims';
 
 /** Signed-in AI helpers: second step completed (when configured) and today's per-account budget. Returns a refusal message or null. */
 export async function guardAi(context: { userId: string; claims?: unknown }, feature: AiFeature, rights: { businessId?: string | null; requestId?: string; /** false : l'appelant note lui-même l'usage (voix mesurée après coup). */ observe?: boolean } = {}): Promise<string | null> {
+  if (!aiAllowed(feature)) return AI_OFF_MESSAGE;
   const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
   const { secondStepMissing } = await import('./authOtp.server');
   if (await secondStepMissing(supabaseAdmin, context.userId, sessionOf(context.claims))) return 'Confirme d’abord ton code de connexion.';

@@ -1,10 +1,12 @@
 ## 29 novembre — Autonomie et publication WhatsApp (17:23 UTC)
-- [ ] Intégrer le fichier Réponses aux 10 questions reçu à 17:26, vérifier chaque règle et conserver les réserves juridiques explicites.
-- [ ] Audit sourcé des dépendances et préparation de migration sans intervention sur la production.
-- [ ] Tester à l’écran les dix menus, langue/pays et DJELI explicite ; corriger l’aperçu obsolète.
-- [ ] Publier les corrections vérifiées après contrôle de sécurité et vérifier la page publique.
+- [x] Avis des 10 questions intégré en sous-règles sourcées avec réserves ; majorité > moitié et réduction hors pertes contrôlées. Relecture visible avec compte Olivier, aucune validation envoyée ; détails et limites dans docs/reponses-juridiques-ci-29-novembre.md.
+- [x] Audit sourcé des dépendances et préparation de migration sans intervention sur la production : docs/autonomie-production.md ; interrupteurs IA et saisie manuelle d’identité ajoutés, secrets de production inchangés.
+- [x] Hostinger existant lu : VPS actif 2 CPU / 8 Go / 100 Go ; aucune connexion SSH, installation ni modification du relais. Capacité disponible et accès à vérifier avant toute utilisation.
+- [x] Dix menus locaux testés à l’écran, EN garde SN, texte libre sans IA, DJELI explicite puis STOP IA ; zéro appel Gateway et aucune écriture métier.
+- [ ] Publication WhatsApp demandée après vérification (commit e9cb7efa) ; à 17:36, le site public affiche encore l’ancien aperçu : disponibilité non confirmée. Les changements juridiques/IA ultérieurs ne sont pas publiés.
 - [ ] Essai réel entrant/sortant : attend message MENU du téléphone d’Olivier ; pas d’envoi à un client tiers.
 - [ ] Autonomie totale : attend infrastructure indépendante, migration sur copie, recette/restauration et validation du basculement ; ne pas annoncer zéro crédit Lovable avec Cloud actuel.
+- [ ] Réception complémentaire du cahier zéro crédit : passerelle multi-fournisseurs, centre de contrôle complet, adaptation SSR indépendante et export/restauration Cloud réels ; attend validation du lot d’hébergement et accès d’export compatibles.
 
 ## 29 novembre — WhatsApp transactionnel (cahier reçu à 17:06 UTC)
 - [x] Inventaire structurel et matrice Web ↔ WhatsApp consignés dans docs/whatsapp-transactional-coverage-2026-11-29.md ; ne constitue pas une parité native complète.

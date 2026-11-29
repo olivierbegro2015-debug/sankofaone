@@ -190,6 +190,8 @@ export function makeEngineContext(db: SupabaseClient<any>, actor: Actor) {
    * otherwise the reading is kept on the dossier for the team. The AI never decides alone: it only reads.
    */
   async function scanProof(businessId: string, recordId: string, documentId: string, trigger: 'CLIENT' | 'STAFF' | 'AUTO') {
+    const { aiAllowed, AI_OFF_MESSAGE } = await import('./aiAvailability.server');
+    if (!aiAllowed('identity_ocr')) fail(503, 'AI_DISABLED', AI_OFF_MESSAGE);
     const P = await import('./proofScan');
     const { NATIONAL_FORMALIZATION } = await import('./countries');
     const { NATIONAL_CONFIGS } = await import('./entrepreneurStatus');

@@ -311,9 +311,18 @@ export async function staffChangeRoutes(ctx: EngineContext, scope: Scope, method
     if (r.status !== 'FILED') fail(409, 'INVALID_STATE', 'La preuve se vérifie après le dépôt.');
     if (o.authenticityChecked !== true) fail(400, 'CONFIRM_REQUIRED', 'Confirme que tu as vérifié l’authenticité de l’extrait officiel.');
     const proof = uuid(o.proofDocumentId, 'Preuve');
-    const note = text(o.note, 'Note de vérification', 300);
+    let note = text(o.note, 'Note de vérification', 300);
     const type = r.change_type as ChangeType;
     const answers = r.answers as ChangeAnswers;
+    if (r.country === 'CI' && type === 'REDUCTION' && (r.answers as { cause?: string }).cause !== 'LOSSES') {
+      const { reductionMayComplete } = await import('./legalRulesCI');
+      const published = String(o.publicationDate ?? '');
+      const today = new Date().toISOString().slice(0, 10);
+      if (!reductionMayComplete('CI', 'SARL', false, published, today, o.oppositionSatisfied === true)) fail(409, 'OPPOSITION_PENDING', 'Réduction non motivée par des pertes : attends 30 jours depuis la publication effective et vérifie que les oppositions sont réglées.');
+      const publicationProof = uuid(o.publicationDocumentId, 'Justificatif de publication');
+      if (!(await ctx.hasDocument(r.business_id, publicationProof))) fail(400, 'INVALID_PROOF', 'Le justificatif de publication doit être dans le coffre de cette entreprise.');
+      note = `${note}\nPublication ${published}, pièce ${publicationProof} ; oppositions vérifiées par ${actor.id}.`.slice(0, 300);
+    }
     let beforeSeat: string | null = null;
     if (type === 'SIEGE') {
       const last = await q(db.from('corporate_events').select('after_value').eq('business_id', r.business_id).eq('field', 'seat').order('created_at', { ascending: false }).limit(1).maybeSingle()) as Row | null;

@@ -56,9 +56,14 @@ function Row({ item, onDone }: { item: Item; onDone: () => Promise<void> }) {
     </div>}
     {item.status === 'FILED' && <div className="cc-step">
       {docSelect('proof', 'Nouvel extrait RCCM officiel (dans le coffre)')}
+      {item.country === 'CI' && item.label === 'Réduire le capital' && <>
+        <label className="cc-field">{L('Date de publication effective de l’annonce légale')}<input type="date" value={f['publication'] ?? ''} onChange={e => set('publication', e.target.value)} /></label>
+        {docSelect('publicationProof', 'Justificatif de publication (dans le coffre)')}
+        <label className="cc-consent"><input type="checkbox" checked={f['opposition'] === 'yes'} onChange={e => set('opposition', e.target.checked ? 'yes' : '')} />{L('J’ai vérifié l’absence d’opposition ou son règlement.')}</label>
+      </>}
       <label className="cc-field">{L('Note de vérification')}<input value={f['note'] ?? ''} onChange={e => set('note', e.target.value)} placeholder={L('Ex. : vérifié sur l’original, cachet et numéro conformes')} /></label>
       <label className="cc-consent"><input type="checkbox" checked={ok} onChange={e => setOk(e.target.checked)} /> {L('J’ai vérifié l’authenticité de cet extrait officiel.')}</label>
-      <div className="c5-actions"><button className="c5-btn small" disabled={busy || !ok || !f['proof'] || !f['note']} onClick={() => void post('apply', { proofDocumentId: f['proof'], note: f['note'], authenticityChecked: ok })}>{L('Mettre la fiche à jour')}</button></div>
+      <div className="c5-actions"><button className="c5-btn small" disabled={busy || !ok || !f['proof'] || !f['note']} onClick={() => void post('apply', { proofDocumentId: f['proof'], note: f['note'], authenticityChecked: ok, publicationDate: f['publication'], publicationDocumentId: f['publicationProof'], oppositionSatisfied: f['opposition'] === 'yes' })}>{L('Mettre la fiche à jour')}</button></div>
     </div>}
     {!closed && <div className="c5-actions"><input aria-label={L('Motif du refus')} placeholder={L('Motif du refus')} value={f['reason'] ?? ''} onChange={e => set('reason', e.target.value)} /><button className="c5-btn secondary small" disabled={busy || !f['reason']} onClick={() => void post('reject', { reason: f['reason'] })}>{L('Refuser')}</button></div>}
   </details>;

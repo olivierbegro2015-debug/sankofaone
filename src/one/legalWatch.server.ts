@@ -18,6 +18,7 @@ const FORM_CODES = LEGAL_FORMS.map(f => f.code);
 class Pause extends Error { constructor(public reason: string) { super(reason); } }
 
 async function firecrawl(path: string, body: unknown): Promise<Row> {
+  if (!(await import('./aiAvailability.server')).aiAllowed('legal_watch')) throw new Pause('Aide IA désactivée : collecte automatique différée');
   const lovable = process.env['LOVABLE_API_KEY']; const key = process.env['FIRECRAWL_API_KEY'];
   if (!lovable || !key) throw new Pause('Connexion de collecte absente');
   const res = await fetch(`${GATEWAY}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${lovable}`, 'X-Connection-Api-Key': key }, body: JSON.stringify(body), signal: AbortSignal.timeout(25_000) });
@@ -29,6 +30,7 @@ async function firecrawl(path: string, body: unknown): Promise<Row> {
 
 /** Runs Sankofa One IA once; GatewayError 402/403/429 pause the watch. */
 async function ai(instructions: string, input: string, maxTokens: number): Promise<string> {
+  if (!(await import('./aiAvailability.server')).aiAllowed('legal_watch')) throw new Pause('Aide IA désactivée : analyse différée');
   const { generateResponse, GatewayError } = await import('@lovable.dev/ai-gateway');
   try {
     const res = await generateResponse({ model: WATCH_MODEL, instructions, input: [{ role: 'user' as const, content: input }], max_output_tokens: maxTokens }, { signal: AbortSignal.timeout(30_000), maxRetries: 1 });

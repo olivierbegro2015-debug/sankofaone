@@ -7,6 +7,8 @@ import { L, appLocale } from './appI18n';
 import { templateVariants } from './actTemplates';
 import { COMMENT_MAX, OPINION_MAX, checklistFor } from './actChecklist';
 import type { ChangeType } from './corporateChange';
+import { openLegalQuestions } from './legalReferentialCI';
+import { ciQuestionRules } from './legalRulesCI';
 
 type Item = { country: string; type: ChangeType; label: string; fingerprint: string; validated: boolean; last: { decision: string; reviewerName: string; comment: string; createdAt: string } | null };
 
@@ -39,6 +41,7 @@ function Template({ item, onDone, endpoint }: { item: Item; onDone: () => Promis
       </div>)}
     </div>)}
     {open && <div className="cc-step">
+      {openLegalQuestions(item.country, item.type).map(q => <details key={q.id} className="cc-sub"><summary>{q.id} · {q.question}</summary>{ciQuestionRules(q.id).map(r => <p key={r.id}><b>{r.status} · {r.jurisdiction}</b><br />{r.text}<br /><small>{r.source}{r.article ? ` — ${r.article}` : ''} · {r.checkedOn}</small></p>)}</details>)}
       {error && <p className="one-r-error" role="alert">{error}</p>}
       <fieldset className="cc-sub">
         <legend><b>{L('Points à vérifier')}</b> ({checked.filter(id => list.points.some(p => p.id === id)).length}/{list.points.length})</legend>
