@@ -1,3 +1,7 @@
+## 29 novembre — Identité SSH reçue (17:50 UTC)
+- [x] Empreinte ED25519 du serveur identique à celle fournie par Olivier ; une tentative SSH avec contrôle strict et clé dédiée, compte sankofa-deploy, refusée. Aucun accès root ni mot de passe essayé, aucune commande exécutée sur le serveur.
+- [ ] Copie d’essai : accès dédié non établi ; l’administrateur doit vérifier le compte et l’installation de la clé publique. Répertoire et ressources non contrôlés par SSH, aucun service modifié.
+
 ## 29 novembre — Menu WhatsApp à sept entrées (17:48 UTC)
 - [x] Regrouper les fonctions existantes sous Créer, Sécuriser, Gérer, Développer, Simulateur, Assistance et DJELI ; 13 tests réussis, sept choix vérifiés à l’écran, SN gardé en EN, DJELI sur demande et STOP IA, aucune erreur ni envoi réel.
 - [x] Demande 17:49 : 32 fonctions conservées ; Créer 5 (CI), Sécuriser 5, Gérer 8, Développer 4, Assistance 8 et Simulateur 2 ; 18 tests réussis et quatre sous-menus/destinations sécurisées vérifiés à l’écran sans envoi ni écriture. Compilation OK.
@@ -5,9 +9,9 @@
 
 ## 29 novembre — Autonomie et publication WhatsApp (17:23 UTC)
 - [x] Demande 17:43 : SSH externe disponible, service SSH du VPS joignable ; clé publique ED25519 dédiée fournie. Privée hors dépôt en mode 600, environnement temporaire non garanti après redémarrage. Aucune connexion authentifiée ni modification serveur.
-- [ ] Copie indépendante sankofa-deploy /opt/sankofa-one : attend clé publique installée et empreinte SSH hôte vérifiée ; aucune modification de relais, IP, services, Meta, DNS ou production.
+- [ ] Copie indépendante sankofa-deploy /opt/sankofa-one : empreinte SSH hôte vérifiée ; accès dédié refusé, installation de la clé publique et compte à vérifier ; aucune modification de relais, IP, services, Meta, DNS ou production.
 - [x] Version courante republiée : dix menus vérifiés sur www.sankofaone.com/whatsapp à 17:45, SN gardé en EN, DJELI explicite puis STOP IA, aucune erreur navigateur. Olivier invité à envoyer MENU.
-- [ ] Accord reçu à 17:45 pour faire installer la clé publique ; installation effective non confirmée. Attendre identité serveur vérifiée avant connexion authentifiée.
+- [ ] Accord reçu à 17:45 pour faire installer la clé publique ; installation effective non confirmée, tentative avec la clé dédiée refusée malgré l’identité serveur vérifiée.
 - [ ] Copie isolée Hostinger autorisée à 17:38 : préparation et contrôle des métriques faits ; Docker Manager indisponible avec le système installé, aucun accès d’administration dédié. Olivier ne peut pas faire préparer cet accès (17:40) : installation bloquée, aucune nouvelle demande d’accès ; préparation locale seulement. Script lecture seule et isolation dans docs/hostinger-copie-isolee.md. Aucun site, DNS, relais ni donnée de production modifié.
 - [x] Avis des 10 questions intégré en sous-règles sourcées avec réserves ; majorité > moitié et réduction hors pertes contrôlées. Relecture visible avec compte Olivier, aucune validation envoyée ; détails et limites dans docs/reponses-juridiques-ci-29-novembre.md.
 - [x] Audit sourcé des dépendances et préparation de migration sans intervention sur la production : docs/autonomie-production.md ; interrupteurs IA et saisie manuelle d’identité ajoutés, secrets de production inchangés.

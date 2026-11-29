@@ -9,6 +9,11 @@
 ## Étape bloquée
 La copie n’est pas déployée. La nouvelle demande d’Olivier à 17:43 autorise la préparation d’une clé ED25519 dédiée pour `sankofa-deploy`, répertoire `/opt/sankofa-one`. Clé publique fournie séparément ; privée créée hors dépôt, protégée en mode 600, jamais exportée. Cet environnement est temporaire : sa conservation après redémarrage n’est pas garantie et il n’est pas un coffre de déploiement permanent. Avant connexion, attendre l’installation de la clé publique par l’administrateur et l’empreinte SSH hôte vérifiée par un canal indépendant. Le script `scripts/hostinger-preflight.sh` reste une préparation locale en lecture seule : il ne lit ni configurations, ni clés, ni données applicatives.
 
+### Vérification du 29 novembre à 17:50 UTC
+- L’empreinte ED25519 relevée sur le réseau correspond exactement à celle fournie par Olivier depuis sa console ; contrôle strict de la clé hôte activé pour le test.
+- Une seule tentative non interactive, avec la clé dédiée et le compte `sankofa-deploy`, a été refusée (`Permission denied`). L’accès n’est donc pas établi : présence du compte, installation de la clé publique et droits restent à vérifier par l’administrateur.
+- Aucun mot de passe essayé, aucun accès root tenté, aucune commande exécutée sur le serveur ; existence et droits de `/opt/sankofa-one` non vérifiés. Aucun déploiement ni changement de services, relais, Meta ou DNS.
+
 ## Isolation à respecter après ouverture de l’accès
 - Répertoire distinct et nom de projet inédit ; vérifier d’abord qu’ils n’existent pas.
 - Aucune réinstallation du VPS pour obtenir Docker Manager ; aucun arrêt de services actuels, modification DNS ou changement au relais CinetPay.
