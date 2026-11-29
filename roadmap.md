@@ -4,6 +4,7 @@
 - [x] Audit sourcé des dépendances et préparation de migration sans intervention sur la production : docs/autonomie-production.md ; interrupteurs IA et saisie manuelle d’identité ajoutés, secrets de production inchangés.
 - [x] Hostinger existant lu : VPS actif 2 CPU / 8 Go / 100 Go ; aucune connexion SSH, installation ni modification du relais. Capacité disponible et accès à vérifier avant toute utilisation.
 - [x] Dix menus locaux testés à l’écran, EN garde SN, texte libre sans IA, DJELI explicite puis STOP IA ; zéro appel Gateway et aucune écriture métier.
+- [x] Vérification générale : 287 fichiers / 2 183 tests réussis ; compilation OK et contrôle de sécurité de base sans constat. Scripts de préparation vérifiés syntaxiquement seulement, pas exécutés sur Hostinger.
 - [ ] Publication WhatsApp demandée après vérification (commit e9cb7efa) ; à 17:36, le site public affiche encore l’ancien aperçu : disponibilité non confirmée. Les changements juridiques/IA ultérieurs ne sont pas publiés.
 - [ ] Essai réel entrant/sortant : attend message MENU du téléphone d’Olivier ; pas d’envoi à un client tiers.
 - [ ] Autonomie totale : attend infrastructure indépendante, migration sur copie, recette/restauration et validation du basculement ; ne pas annoncer zéro crédit Lovable avec Cloud actuel.
