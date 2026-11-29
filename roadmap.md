@@ -1,3 +1,7 @@
+## 29 novembre — Diagnostic SSH en lecture seule (17:52 UTC)
+- [x] Stade identifié : clé dédiée correcte présentée puis refusée, hôte vérifié ; mot de passe et authentification interactive désactivés. Aucune commande distante exécutée ; guide de contrôles console en lecture seule préparé.
+- [ ] Cause exacte : attend résultats des contrôles du compte, empreintes autorisées, droits et journal SSH depuis la console Hostinger ; aucune modification ni installation.
+
 ## 29 novembre — Identité SSH reçue (17:50 UTC)
 - [x] Empreinte ED25519 du serveur identique à celle fournie par Olivier ; une tentative SSH avec contrôle strict et clé dédiée, compte sankofa-deploy, refusée. Aucun accès root ni mot de passe essayé, aucune commande exécutée sur le serveur.
 - [ ] Copie d’essai : accès dédié non établi ; l’administrateur doit vérifier le compte et l’installation de la clé publique. Répertoire et ressources non contrôlés par SSH, aucun service modifié.

@@ -14,6 +14,11 @@ La copie n’est pas déployée. La nouvelle demande d’Olivier à 17:43 autori
 - Une seule tentative non interactive, avec la clé dédiée et le compte `sankofa-deploy`, a été refusée (`Permission denied`). L’accès n’est donc pas établi : présence du compte, installation de la clé publique et droits restent à vérifier par l’administrateur.
 - Aucun mot de passe essayé, aucun accès root tenté, aucune commande exécutée sur le serveur ; existence et droits de `/opt/sankofa-one` non vérifiés. Aucun déploiement ni changement de services, relais, Meta ou DNS.
 
+### Diagnostic du refus à 17:52 UTC
+- Nouvelle tentative limitée à `publickey`, authentification par mot de passe et interactive explicitement désactivées. Le serveur reçoit la clé dédiée mais ne l’accepte pas pour `sankofa-deploy` ; aucun ordre distant exécuté.
+- L’empreinte de la clé utilisée correspond à celle de la clé publique fournie. Ni le réseau, ni une discordance d’identité hôte, ni une confusion entre ces deux clés ne sont en cause dans cet essai.
+- Cause précise non observable sans les journaux et les réglages locaux : compte, emplacement de clé, droits ou restrictions restent à examiner depuis la console existante. Guide de commandes strictement en lecture seule dans `.lovable/reviews/ssh-diagnostic.md`.
+
 ## Isolation à respecter après ouverture de l’accès
 - Répertoire distinct et nom de projet inédit ; vérifier d’abord qu’ils n’existent pas.
 - Aucune réinstallation du VPS pour obtenir Docker Manager ; aucun arrêt de services actuels, modification DNS ou changement au relais CinetPay.
