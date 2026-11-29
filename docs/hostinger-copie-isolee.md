@@ -1,0 +1,23 @@
+# Copie d’essai Hostinger — préparation autorisée le 29 novembre à 17:38 UTC
+
+## Contrôles effectués
+- VPS en fonctionnement, 2 CPU, 8 Go de mémoire, 100 Go disque.
+- Deux relevés de la dernière heure : CPU 0,21–0,23 %, mémoire utilisée environ 0,50 Go, disque utilisé environ 1,72 Go. Ce sont des observations ponctuelles, pas une validation de capacité ou une garantie de charge.
+- Le connecteur Hostinger refuse la liste des projets Docker : le système installé ne prend pas en charge Docker Manager. Cela **ne démontre pas l’absence de Docker** sur le serveur.
+- Aucun accès d’administration dédié disponible dans cet environnement ; aucune commande exécutée sur le VPS, aucune clé ajoutée, aucun port ouvert, aucune réinstallation.
+
+## Étape bloquée
+La copie n’est pas déployée. Un accès d’administration sécurisé est nécessaire pour vérifier les outils et créer le répertoire isolé ; Olivier indique à 17:40 ne pas pouvoir le faire préparer. Aucune nouvelle demande d’accès ni installation tentée. Le script `scripts/hostinger-preflight.sh` reste une préparation locale en lecture seule : il ne lit ni configurations, ni clés, ni données applicatives.
+
+## Isolation à respecter après ouverture de l’accès
+- Répertoire distinct et nom de projet inédit ; vérifier d’abord qu’ils n’existent pas.
+- Aucune réinstallation du VPS pour obtenir Docker Manager ; aucun arrêt de services actuels, modification DNS ou changement au relais CinetPay.
+- Aucun montage de répertoire de production, aucun secret Cloud ou connecteur réel, aucun callback Meta/paiement réel dans l’essai.
+- Base et stockage distincts ; données fictives au départ, puis copie autorisée seulement après sauvegarde/export vérifiés.
+- Aucune exposition publique avant contrôle d’accès et HTTPS ; premier serveur sur interface locale uniquement.
+- Ne pas brancher la copie sur les données de production pour contourner l’absence d’export.
+- Préparer et tester le serveur TanStack SSR complet, pas une simple copie HTML ; sortie de compilation indépendante encore non réceptionnée.
+- Déployer seulement après contrôle des ressources, de l’accès et de la sauvegarde ; vérifier démarrage, connexion, droits, documents et absence d’appels IA avant de déclarer l’autonomie.
+
+## Livrables préparés
+Source exportable sans `.env`, dépendances installées ou sorties de compilation ; exemple de noms de variables ; audit des dépendances et étapes de restauration dans `docs/autonomie-production.md`. L’archive ne contient pas la base réelle, les comptes Auth ni les objets hébergés pointés par les fichiers `.asset.json`.
