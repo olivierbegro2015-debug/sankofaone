@@ -1,3 +1,7 @@
+## 29 novembre — Nouvelle vérification SSH (17:55 UTC)
+- [x] Olivier confirme la présence de la clé ; nouvel essai sankofa-deploy : hôte conforme, clé dédiée présentée mais toujours refusée (255), aucune commande distante exécutée. Mot de passe et authentification interactive désactivés.
+- [ ] Cause exacte : attend le journal SSH de ce compte depuis la console Hostinger ; présence annoncée ne prouve pas que la clé est autorisée pour ce compte. Aucun déploiement ni changement serveur.
+
 ## 29 novembre — Diagnostic SSH en lecture seule (17:52 UTC)
 - [x] Stade identifié : clé dédiée correcte présentée puis refusée, hôte vérifié ; mot de passe et authentification interactive désactivés. Aucune commande distante exécutée ; guide de contrôles console en lecture seule préparé.
 - [ ] Cause exacte : attend résultats des contrôles du compte, empreintes autorisées, droits et journal SSH depuis la console Hostinger ; aucune modification ni installation.
