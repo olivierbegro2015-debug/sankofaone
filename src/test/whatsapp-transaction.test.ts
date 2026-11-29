@@ -12,14 +12,62 @@ describe('WhatsApp transactionnel — cahier 29 novembre', () => {
     expect(turn('Comment créer ma société ?').action).toBe('none');
     expect(readTransaction(turn('Bonjour').state, 1000).mode).toBe('transaction');
   });
-  it('a dix rubriques et chacune mène à un parcours existant', () => {
-    expect(WA_SECTIONS).toHaveLength(10);
+  it('limite les entrées aux quatre modules, simulateur, assistance et Djeli', () => {
+    expect(WA_SECTIONS).toEqual(['formalization', 'legal', 'business', 'funding', 'simulator', 'help', 'djeli']);
     for (const section of WA_SECTIONS) {
       const t = turn(`wa:module:${section}`);
-      expect(readTransaction(t.state, 1000).section).toBe(section);
       expect(t.action).not.toBe('ai');
-      expect(sectionFeatures(section, 'SN').length).toBeGreaterThan(0);
+      if (section === 'djeli') {
+        expect(readTransaction(t.state, 1000).mode).toBe('djeli');
+        expect(transactionTurn(t.state, 'Ma question', base, { now: 1001 }).action).toBe('ai');
+      } else {
+        expect(readTransaction(t.state, 1000).section).toBe(section);
+        expect(readTransaction(t.state, 1000).mode).toBe('transaction');
+        expect(sectionFeatures(section, 'SN').length).toBeGreaterThan(0);
+      }
     }
+  });
+  it('le choix 7 demande Djeli, les six autres restent sans IA', () => {
+    for (let n = 1; n <= 6; n++) {
+      const t = turn(String(n));
+      expect(readTransaction(t.state, 1000).mode).toBe('transaction');
+      expect(t.action).toBe('none');
+    }
+    const on = turn('7');
+    expect(on.action).toBe('none');
+    expect(readTransaction(on.state, 1000).mode).toBe('djeli');
+    const off = transactionTurn(on.state, 'STOP IA', base, { now: 1001 });
+    expect(transactionTurn(off.state, 'Question', base, { now: 1002 }).action).toBe('none');
+  });
+  it('conserve les anciennes conversations et toutes les fonctions regroupées', () => {
+    const expected: Record<string, string> = { tax: 'business', partners: 'funding', files: 'formalization', account: 'help' };
+    for (const [old, section] of Object.entries(expected)) {
+      const state = { ...initial, answers: { _tx: JSON.stringify({ version: 1, lang: 'fr', section: old }) } };
+      expect(readTransaction(state, 1000).section).toBe(section);
+      expect(readTransaction(turn(`wa:module:${old}`).state, 1000).section).toBe(section);
+    }
+    for (const feature of WA_FEATURES) expect(WA_SECTIONS).toContain(feature.section);
+    expect(sectionFeatures('business', 'SN').map(f => f.id)).toContain('statements');
+    expect(sectionFeatures('funding', 'SN').map(f => f.id)).toContain('partner');
+    expect(sectionFeatures('legal', 'SN').map(f => f.id)).toContain('documents');
+    expect(sectionFeatures('help', 'SN').map(f => f.id)).toContain('payments');
+  });
+  it('Créer conserve la création, l’ajout, OSC, e-Entreprenant et les dossiers', () => {
+    expect(sectionFeatures('formalization', 'CI').map(f => f.id)).toEqual(['create', 'registered', 'osc', 'entreprenant', 'dossiers']);
+  });
+  it('Sécuriser conserve les contrats, modifications, registre, autorisations et documents', () => {
+    expect(sectionFeatures('legal', 'CI').map(f => f.id)).toEqual(['contracts', 'changes', 'registry', 'permits', 'documents']);
+  });
+  it('Gérer conserve la gestion, les voyages, la comptabilité et la fiscalité', () => {
+    expect(sectionFeatures('business', 'CI').map(f => f.id)).toEqual(['invoices', 'treasury', 'activity-book', 'travel', 'ledger', 'tax-profile', 'statements', 'fne']);
+  });
+  it('Développer conserve le financement, les opportunités, partenaires et parrainage', () => {
+    expect(sectionFeatures('funding', 'CI').map(f => f.id)).toEqual(['financing', 'opportunities', 'partner', 'profile']);
+  });
+  it('garde les accès transversaux sous Assistance et les deux outils de simulation', () => {
+    expect(sectionFeatures('help', 'CI').map(f => f.id)).toEqual(['experts', 'connections', 'payments', 'businesses', 'security', 'privacy', 'tutorials', 'support']);
+    expect(sectionFeatures('simulator', 'CI').map(f => f.id)).toEqual(['diagnostic', 'compass']);
+    expect(new Set(WA_FEATURES.map(f => f.id)).size).toBe(32);
   });
   it('exige DJELI explicitement et STOP IA ne désabonne pas des démarches', () => {
     const on = turn('DJELI Comment créer ?');

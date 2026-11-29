@@ -1,7 +1,7 @@
 // Deterministic adapter over the existing simulator. Only navigation metadata is stored here.
 import { botTurn, normalizeState, parseCountry, type BotState, type BotTurn } from './whatsappBot';
 import { officialLang } from './simulator';
-import { WA_FEATURES, WA_LANGS, WA_SECTIONS, WA_SECTION_LABELS, sectionFeatures, waFeatureUrl, waLabel, type WaLang, type WaSection } from './whatsappTransactionCatalog';
+import { WA_FEATURES, WA_LANGS, WA_SECTIONS, WA_SECTION_LABELS, resolveWaSection, sectionFeatures, waFeatureUrl, waLabel, type WaLang, type WaSection } from './whatsappTransactionCatalog';
 
 export const TX_KEY = '_tx';
 export const TX_VERSION = 1;
@@ -22,7 +22,7 @@ export function readTransaction(state: BotState, now = Date.now(), workflowId = 
     return { ...fallback, lang: raw.lang as WaLang, workflowId: typeof raw.workflowId === 'string' ? raw.workflowId.slice(0, 200) : workflowId,
       mode: raw.mode === 'djeli' && typeof raw.expiresAt === 'number' && raw.expiresAt > now && raw.expiresAt <= now + TX_AI_TTL_MS ? 'djeli' : 'transaction',
       expiresAt: typeof raw.expiresAt === 'number' ? raw.expiresAt : 0,
-      section: WA_SECTIONS.includes(raw.section as WaSection) ? raw.section as WaSection : null,
+      section: resolveWaSection(raw.section),
       resume: typeof raw.resume === 'string' && normalizeState({ step: raw.resume }).step === raw.resume ? raw.resume as BotState['step'] : null };
   } catch { return fallback; }
 }
@@ -33,7 +33,7 @@ export function transactionMenu(lang: WaLang): string {
 }
 function sectionMenu(tx: Tx, country: string | null): string {
   if (!tx.section) return transactionMenu(tx.lang);
-  return [waLabel(WA_SECTION_LABELS[tx.section], tx.lang), ...sectionFeatures(tx.section, country).map((f, i) => `${i + 1} · ${waLabel(f.labels, tx.lang)}`), ...(tx.section === 'help' ? ['DJELI · ASSISTANCE'] : []), WORDS[tx.lang].choose].join('\n');
+  return [waLabel(WA_SECTION_LABELS[tx.section], tx.lang), ...sectionFeatures(tx.section, country).map((f, i) => `${i + 1} · ${waLabel(f.labels, tx.lang)}`), ...(tx.section === 'help' ? ['ASSISTANCE'] : []), WORDS[tx.lang].choose].join('\n');
 }
 
 /** Buttons/lists use their exact technical ID; never their translated title. */
@@ -116,8 +116,13 @@ export function transactionTurn(prev: BotState, input: string, base: string | nu
     if (turn.state.step === 'menu') tx.resume = null;
     turn.state.answers[TX_KEY] = JSON.stringify(tx); return turn;
   }
-  const section = /^WA:MODULE:/.test(word) ? WA_SECTIONS.find(s => s === word.slice(10).toLowerCase()) : !tx.section ? WA_SECTIONS[Number(word) - 1] : undefined;
-  if (section) { tx.section = section; tx.mode = 'transaction'; return emit([menu()]); }
+  const moduleNames: Record<string, WaSection> = { CREER: 'formalization', SECURISER: 'legal', GERER: 'business', DEVELOPPER: 'funding', SIMULATEUR: 'simulator' };
+  const section = /^WA:MODULE:/.test(word) ? resolveWaSection(word.slice(10).toLowerCase()) : moduleNames[word] ?? (!tx.section ? WA_SECTIONS[Number(word) - 1] : undefined);
+  if (section === 'djeli') {
+    tx.section = null; tx.mode = 'djeli'; tx.expiresAt = now + TX_AI_TTL_MS; tx.resume = state.step;
+    return emit([WORDS[tx.lang].ai]);
+  }
+  if (section) { tx.section = section; tx.mode = 'transaction'; tx.expiresAt = 0; return emit([menu()]); }
   if (word.startsWith('WA:')) return emit([menu()]);
   if (tx.mode === 'djeli') return emit([input], 'ai');
   return emit([menu()]);

@@ -1,3 +1,8 @@
+## 29 novembre — Menu WhatsApp à sept entrées (17:48 UTC)
+- [x] Regrouper les fonctions existantes sous Créer, Sécuriser, Gérer, Développer, Simulateur, Assistance et DJELI ; 13 tests réussis, sept choix vérifiés à l’écran, SN gardé en EN, DJELI sur demande et STOP IA, aucune erreur ni envoi réel.
+- [x] Demande 17:49 : 32 fonctions conservées ; Créer 5 (CI), Sécuriser 5, Gérer 8, Développer 4, Assistance 8 et Simulateur 2 ; 18 tests réussis et quatre sous-menus/destinations sécurisées vérifiés à l’écran sans envoi ni écriture. Compilation OK.
+- Publication non demandée pour cette réorganisation.
+
 ## 29 novembre — Autonomie et publication WhatsApp (17:23 UTC)
 - [x] Demande 17:43 : SSH externe disponible, service SSH du VPS joignable ; clé publique ED25519 dédiée fournie. Privée hors dépôt en mode 600, environnement temporaire non garanti après redémarrage. Aucune connexion authentifiée ni modification serveur.
 - [ ] Copie indépendante sankofa-deploy /opt/sankofa-one : attend clé publique installée et empreinte SSH hôte vérifiée ; aucune modification de relais, IP, services, Meta, DNS ou production.
