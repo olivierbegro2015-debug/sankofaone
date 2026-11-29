@@ -1,3 +1,11 @@
+## 29 novembre — Autonomie et publication WhatsApp (17:23 UTC)
+- [ ] Intégrer le fichier Réponses aux 10 questions reçu à 17:26, vérifier chaque règle et conserver les réserves juridiques explicites.
+- [ ] Audit sourcé des dépendances et préparation de migration sans intervention sur la production.
+- [ ] Tester à l’écran les dix menus, langue/pays et DJELI explicite ; corriger l’aperçu obsolète.
+- [ ] Publier les corrections vérifiées après contrôle de sécurité et vérifier la page publique.
+- [ ] Essai réel entrant/sortant : attend message MENU du téléphone d’Olivier ; pas d’envoi à un client tiers.
+- [ ] Autonomie totale : attend infrastructure indépendante, migration sur copie, recette/restauration et validation du basculement ; ne pas annoncer zéro crédit Lovable avec Cloud actuel.
+
 ## 29 novembre — WhatsApp transactionnel (cahier reçu à 17:06 UTC)
 - [x] Inventaire structurel et matrice Web ↔ WhatsApp consignés dans docs/whatsapp-transactional-coverage-2026-11-29.md ; ne constitue pas une parité native complète.
 - [x] Mode déterministe par défaut, DJELI explicite, STOP IA/AI, commandes et reprise du diagnostic ; tests sans IA.

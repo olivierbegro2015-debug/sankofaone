@@ -9,6 +9,9 @@ import { L } from '@/one/appI18n';
 import { whatsappChannelStatus } from '@/one/whatsapp.functions';
 import { useUrlCountry } from '@/one/useUrlCountry';
 import { useVisitorPrefs } from '@/one/visitorPrefs';
+import { WhatsAppMenuPreview } from '@/one/WhatsAppMenuPreview';
+import { transactionMenu } from '@/one/whatsappTransaction';
+import { loginHref } from '@/one/loginLink';
 
 const TITLE = 'Sankofa One sur WhatsApp Business';
 const DESCRIPTION = 'Sankofa One sur WhatsApp Business : formaliser ton activité, suivre ton dossier et parler à un conseiller depuis ton téléphone.';
@@ -45,29 +48,22 @@ function WhatsAppPreview() {
       <C5Head eyebrow="WhatsApp Business" title={L('Sankofa One sur WhatsApp')} sub={L('Écris « bonjour » et réponds avec un chiffre.')} />
       <div className="c5-chat" aria-label={L('Conversation WhatsApp')}>
         <div className="c5-bubble">{L('Bonjour')}</div>
-        <div className="c5-bubble me">{L('Réponds avec un chiffre :')}<br />1 · {L('Je crée mon entreprise')}<br />2 · {L('Suivre mon dossier')}<br />3 · {L('Parler à un conseiller')}<br /><small>{L('Écris STOP pour ne plus recevoir de messages.')}</small></div>
+        <div className="c5-bubble me whitespace-pre-wrap">{transactionMenu(lang)}</div>
       </div>
       <section className="c5-panel">
-        <div className="c5-actions"><a className="c5-btn" href={href} target="_blank" rel="noopener noreferrer">{L('Ouvrir WhatsApp')} ↗</a><a className="c5-btn secondary" href="/?mode=signin#acces">{L('Reprendre mon dossier en ligne')}</a></div>
+        <div className="c5-actions"><a className="c5-btn" href={href} target="_blank" rel="noopener noreferrer">{L('Ouvrir WhatsApp')} ↗</a><a className="c5-btn secondary" href={loginHref(country)}>{L('Reprendre mon dossier en ligne')}</a></div>
         <p className="c5-note">{L('Pour suivre ton dossier sur WhatsApp, relie d’abord ton numéro dans Paramètres → WhatsApp.')}</p>
       </section>
+      <WhatsAppMenuPreview key={`${country}:${lang}`} country={country} lang={lang} />
     </C5Shell>;
   }
   return <C5Shell active="djeli" country={country} onNav={id => publicNav(id, country)} lang={lang} setLang={setLang} footer={<div className="c5-footer-wrap"><SiteFooter /></div>}>
     <C5Head eyebrow="WhatsApp Business" title={L('Reprends ton dossier depuis WhatsApp')} sub={L('Aperçu du futur parcours. Le canal officiel sera activé seulement après validation du compte WhatsApp Business.')} />
-    <div className="c5-chat" aria-label={L('Aperçu de conversation')}>
-      <span className="c5-badge warm" style={{ justifySelf: 'center' }}>{L('Aperçu — aucun message n’est envoyé')}</span>
-      <div className="c5-bubble">{L('Bonjour, je veux reprendre mon dossier.')}</div>
-      <div className="c5-bubble me">{L('Bienvenue sur Sankofa One. Ton dossier est enregistré. Que souhaites-tu faire ?')}
-        <button className="c5-btn secondary small" disabled>{L('Reprendre mon dossier')}</button>
-        <button className="c5-btn secondary small" disabled>{L('Recevoir mes documents')}</button>
-        <button className="c5-btn secondary small" disabled>{L('Parler à un conseiller')}</button>
-      </div>
-    </div>
+    <WhatsAppMenuPreview key={`${country}:${lang}`} country={country} lang={lang} />
     <section className="c5-panel">
       <h2 className="c5-panel-title">{L('En attendant')}</h2>
       <p className="c5-note">{L('Tu peux déjà écrire à l’équipe Legalis Africa sur son numéro WhatsApp habituel, ou reprendre ton dossier en ligne.')}</p>
-      <div className="c5-actions"><a className="c5-btn" href={COMPANY.whatsapp} target="_blank" rel="noopener noreferrer">{L('Écrire à un conseiller')} ↗</a><a className="c5-btn secondary" href="/?mode=signin#acces">{L('Reprendre mon dossier en ligne')}</a></div>
+      <div className="c5-actions"><a className="c5-btn" href={COMPANY.whatsapp} target="_blank" rel="noopener noreferrer">{L('Écrire à un conseiller')} ↗</a><a className="c5-btn secondary" href={loginHref(country)}>{L('Reprendre mon dossier en ligne')}</a></div>
     </section>
   </C5Shell>;
 }
