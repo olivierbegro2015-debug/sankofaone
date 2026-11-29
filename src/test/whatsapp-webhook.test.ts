@@ -76,6 +76,7 @@ vi.mock('@/one/whatsappVoice.server', () => ({ transcribeWhatsAppVoice: transcri
 
 const SECRET = 'test-app-secret';
 const PHONE_ID = '1234567890';
+const aiAnswers = () => ({ _tx: JSON.stringify({ version: 1, workflowId: 'test', lang: 'fr', mode: 'djeli', expiresAt: Date.now() + 3600_000, section: null, resume: null }) });
 const env = { WHATSAPP_APP_SECRET: SECRET, WHATSAPP_VERIFY_TOKEN: 'verify-me', WHATSAPP_ACCESS_TOKEN: 'tok', WHATSAPP_PHONE_NUMBER_ID: PHONE_ID };
 const sign = (body: string, secret = SECRET) => `sha256=${createHmac('sha256', secret).update(body).digest('hex')}`;
 
@@ -122,13 +123,50 @@ describe('GET subscription check', () => {
 });
 
 describe('POST notifications', () => {
+  it('handles all ten modules with AI and transcription disabled, preserving country and language', async () => {
+    rowsOf('whatsapp_contacts').push({ wa_id: '2250700000000', user_id: 'user-1', step: 'menu', country: 'SN', answers: {} });
+    for (const [index, command] of ['LANGUE EN', 'MENU', '1', 'MENU', '2', 'MENU', '3', 'MENU', '4', 'MENU', '5', 'MENU', '6', 'MENU', '7', 'MENU', '8', 'MENU', '9', 'MENU', '10', 'DOSSIERS', 'FACTURE', 'PAIEMENT', 'Comment créer ?'].entries()) {
+      const body = inbound(`wamid.tx.${index}`, command);
+      expect((await post(body, sign(body))).status).toBe(200);
+    }
+    const contact = rowsOf('whatsapp_contacts')[0];
+    expect(contact?.['country']).toBe('SN');
+    expect(JSON.parse(contact?.['answers']?.['_tx'] ?? 'null')).toMatchObject({ mode: 'transaction', lang: 'en' });
+    expect(djeliAnswer).not.toHaveBeenCalled();
+    expect(transcribe).not.toHaveBeenCalled();
+    expect(rowsOf('whatsapp_reply_outbox')).toHaveLength(25);
+  });
+  it('uses an interactive technical ID and never guesses from a translated title', async () => {
+    const { messageText } = await import('@/one/whatsapp.server');
+    expect(messageText({ type: 'interactive', interactive: { list_reply: { id: 'wa:module:tax', title: 'Anything' } } })).toBe('wa:module:tax');
+    expect(messageText({ type: 'interactive', interactive: { list_reply: { title: 'PAIEMENT' } } })).toBeNull();
+  });
+  it('never reads private dossiers from a linked number when DOSSIERS is requested', async () => {
+    rowsOf('whatsapp_contacts').push({ wa_id: '2250700000000', user_id: 'user-1', step: 'menu', country: 'SN', answers: {} });
+    failures.set('businesses', 'MUST_NOT_READ');
+    failures.set('memberships', 'MUST_NOT_READ');
+    const body = inbound('wamid.tx.private', 'DOSSIERS');
+    expect((await post(body, sign(body))).status).toBe(200);
+    expect(djeliAnswer).not.toHaveBeenCalled();
+    expect(rowsOf('whatsapp_reply_outbox')).toHaveLength(1);
+  });
+  it('turns off AI with STOP IA without opting out, then processes PAIEMENT without AI', async () => {
+    rowsOf('whatsapp_contacts').push({ wa_id: '2250700000000', user_id: 'user-1', step: 'menu', country: 'SN', answers: aiAnswers() });
+    for (const [i, command] of ['STOP IA', 'PAIEMENT'].entries()) {
+      const body = inbound(`wamid.tx.off.${i}`, command);
+      expect((await post(body, sign(body))).status).toBe(200);
+    }
+    expect(rowsOf('whatsapp_contacts')[0]?.['opted_out_at']).toBeUndefined();
+    expect(djeliAnswer).not.toHaveBeenCalled();
+    expect(rowsOf('whatsapp_reply_outbox')).toHaveLength(2);
+  });
   it('routes a linked user’s written question to Djeli once across duplicate deliveries', async () => {
-    rowsOf('whatsapp_contacts').push({ wa_id: '2250700000000', user_id: 'user-1', step: 'menu', country: 'CI', answers: {} });
+    rowsOf('whatsapp_contacts').push({ wa_id: '2250700000000', user_id: 'user-1', step: 'menu', country: 'CI', answers: aiAnswers() });
     const body = inbound('wamid.ai', 'Bonjour, comment créer mon entreprise ?');
     expect((await post(body, sign(body))).status).toBe(200);
     expect((await post(body, sign(body))).status).toBe(200);
     expect(djeliAnswer).toHaveBeenCalledTimes(1);
-    expect(djeliAnswer).toHaveBeenCalledWith(fakeDb, 'user-1', 'CI', 'Bonjour, comment créer mon entreprise ?', 'wamid.ai', []);
+    expect(djeliAnswer).toHaveBeenCalledWith(fakeDb, 'user-1', 'CI', 'Bonjour, comment créer mon entreprise ?', 'wamid.ai', [], 'fr');
     expect(graphCalls.filter(c => c.body.type === 'text')).toHaveLength(1);
   });
 
@@ -169,7 +207,7 @@ describe('POST notifications', () => {
   });
 
   it('does not repeat an ambiguous generation after its processing lease expires', async () => {
-    rowsOf('whatsapp_contacts').push({ wa_id: '2250700000000', user_id: 'user-1', step: 'menu', country: 'CI', answers: {} });
+    rowsOf('whatsapp_contacts').push({ wa_id: '2250700000000', user_id: 'user-1', step: 'menu', country: 'CI', answers: aiAnswers() });
     rowsOf('whatsapp_events').push({ kind: 'message', external_id: 'wamid.ambiguous.ai', outcome: 'djeli_started', processed_at: null, claimed_until: new Date(0).toISOString() });
     const body = inbound('wamid.ambiguous.ai', 'Comment créer mon entreprise ?');
     expect((await post(body, sign(body))).status).toBe(200);
@@ -187,7 +225,7 @@ describe('POST notifications', () => {
   });
 
   it('durably acknowledges before a deferred Djeli reply finishes', async () => {
-    rowsOf('whatsapp_contacts').push({ wa_id: '2250700000000', user_id: 'user-1', step: 'menu', country: 'CI', answers: {} });
+    rowsOf('whatsapp_contacts').push({ wa_id: '2250700000000', user_id: 'user-1', step: 'menu', country: 'CI', answers: aiAnswers() });
     let release: (text: string) => void = () => {};
     const pending = new Promise<string>(resolve => { release = resolve; });
     djeliAnswer.mockImplementationOnce(() => pending);
@@ -219,7 +257,7 @@ describe('POST notifications', () => {
     expect((await post(body, sign(body))).status).toBe(200);
     const replies = graphCalls.filter(c => c.body.type === 'text');
     expect(replies).toHaveLength(1);
-    expect(String((replies[0]!.body.text as Row).body)).toContain('1 · Je crée mon entreprise');
+    expect(JSON.parse(rowsOf('whatsapp_contacts')[0]?.['answers']?.['_tx'] ?? 'null')).toMatchObject({ mode: 'transaction' });
     expect(graphCalls.filter(c => c.body.status === 'read' && c.body.message_id === 'wamid.B')).toHaveLength(1);
     expect(rowsOf('whatsapp_events').filter(e => e.kind === 'message')).toHaveLength(1);
     expect(rowsOf('whatsapp_events')[0]!.outcome).toBe('replied');
@@ -268,7 +306,7 @@ describe('messages vocaux WhatsApp', () => {
     expect(notes[0]!['wa_hash']).not.toContain('2250700000000');
     const replies = graphCalls.filter(c => c.body.type === 'text');
     expect(replies).toHaveLength(1);
-    expect(String((replies[0]!.body.text as Row).body)).toContain('lie ce numéro');
+    expect(transcribe).not.toHaveBeenCalled();
     expect(djeliAnswer).not.toHaveBeenCalled();
     expect(graphCalls.some(c => c.url.includes('media.1'))).toBe(false);
   });
@@ -277,7 +315,7 @@ describe('messages vocaux WhatsApp', () => {
 describe('vocaux transcrits vers Djeli', () => {
   const voice = (id: string) => JSON.stringify({ object: 'whatsapp_business_account', entry: [{ changes: [{ field: 'messages', value: { metadata: { phone_number_id: PHONE_ID }, messages: [{ id, from: '2250700000000', timestamp: String(Math.floor(Date.now() / 1000)), type: 'audio', audio: { id: 'media.2', mime_type: 'audio/ogg', voice: true } }] } }] }] });
   it('sends a linked user’s transcribed voice note to Djeli once and shows what was understood', async () => {
-    rowsOf('whatsapp_contacts').push({ wa_id: '2250700000000', user_id: 'user-1', step: 'menu', country: 'CI', answers: {} });
+    rowsOf('whatsapp_contacts').push({ wa_id: '2250700000000', user_id: 'user-1', step: 'menu', country: 'CI', answers: aiAnswers() });
     const body = voice('wamid.VD');
     expect((await post(body, sign(body))).status).toBe(200);
     expect((await post(body, sign(body))).status).toBe(200);

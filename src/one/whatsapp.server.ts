@@ -4,6 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { botTurn, maskWa, normalizeState, trackingText, LINK_LOCK_MS, LINK_MAX_ATTEMPTS, type BotTurn } from './whatsappBot';
 import { publicBaseUrl } from './publicUrl';
 import { VOICE_NOTE_REPLY, WHATSAPP_AUDIO_MIMES, whatsappAudioPayload } from './nativeVoice';
+import { readTransaction, transactionAiEnabled, transactionTurn, transactionVoiceReply } from './whatsappTransaction';
 
 type Db = SupabaseClient<any>;
 import { graphVersion, waEndpoint, waErrorCode, waMode, waPostMessage } from './whatsappTransport.server';
@@ -185,7 +186,7 @@ async function linkAccount(db: Db, contact: Contact, code: string): Promise<stri
     await db.from('whatsapp_link_codes').update({ consumed_at: null }).eq('id', row.id);
     throw e;
   }
-  return 'Ton numéro WhatsApp est maintenant lié à ton compte Sankofa One. Écris 2 pour suivre tes dossiers.';
+  return 'Ton numéro WhatsApp est maintenant lié à ton compte Sankofa One. Écris DOSSIERS pour ouvrir ton espace sécurisé.';
 }
 
 async function trackFor(db: Db, userId: string | null): Promise<string> {
@@ -214,7 +215,7 @@ export function messageText(m: IncomingMessage): string | null {
   const pick = (v: unknown) => (typeof v === 'string' && v.trim() ? v : null);
   if (m.type === 'text') return pick(m.text?.body);
   if (m.type === 'button') return pick(m.button?.text);
-  if (m.type === 'interactive') return pick(m.interactive?.button_reply?.id) ?? pick(m.interactive?.list_reply?.id) ?? pick(m.interactive?.button_reply?.title) ?? pick(m.interactive?.list_reply?.title);
+  if (m.type === 'interactive') return pick(m.interactive?.button_reply?.id) ?? pick(m.interactive?.list_reply?.id);
   return null;
 }
 
@@ -250,14 +251,14 @@ async function handleMessage(db: Db, m: IncomingMessage) {
   if (m.type === 'audio') {
     await recordVoiceNote(db, id, wa, m);
     // Opted-out numbers and conversations handed to an advisor are never sent to speech recognition.
-    if (!contact.opted_out_at && !contact.handoff_at) {
+    if (!contact.opted_out_at && !contact.handoff_at && transactionAiEnabled(normalizeState(contact))) {
       const { transcribeWhatsAppVoice } = await import('./whatsappVoice.server');
       const { officialLang } = await import('./simulator');
       const country = normalizeState(contact).country;
       const mediaId = typeof m.audio?.id === 'string' ? m.audio.id.slice(0, 200) : null;
-      const r = await transcribeWhatsAppVoice(db, contact.user_id, id, mediaId, country ? officialLang(country) : null);
+      const r = await transcribeWhatsAppVoice(db, contact.user_id, id, mediaId, readTransaction(normalizeState(contact)).lang ?? (country ? officialLang(country) : null));
       if ('text' in r) { input = r.text; heard = r.text; } else voiceReply = r.reply;
-    }
+    } else voiceReply = transactionVoiceReply(normalizeState(contact));
   }
   {
     const { logWhatsAppMessage } = await import('./whatsappMessages.server');
@@ -268,7 +269,7 @@ async function handleMessage(db: Db, m: IncomingMessage) {
   // Shown with the answer so the person can see what was understood.
   const heardPrefix = heard ? `🎙️ « ${heard.slice(0, 300)}${heard.length > 300 ? '…' : ''} »\n\n` : '';
   if (input === null) turn = { state: normalizeState(contact), replies: [m.type === 'audio' ? (voiceReply ?? VOICE_NOTE_REPLY) : 'Je comprends seulement les messages écrits pour le moment. Écris MENU.'], action: 'none' };
-  else turn = botTurn(normalizeState(contact), input, publicBaseUrl());
+  else turn = transactionTurn(normalizeState(contact), input, publicBaseUrl(), { workflowId: id });
 
   const optedOut = Boolean(contact.opted_out_at);
   if (optedOut && turn.action !== 'optin') { await finishEvent(db, 'message', id, 'ignored_opted_out'); return; }
@@ -276,17 +277,16 @@ async function handleMessage(db: Db, m: IncomingMessage) {
   // An advisor who took over from the back-office keeps the conversation until they hand it back (only STOP passes).
   if (contact.handoff_at && (contact.handoff_by || !(input && /^\s*(menu|start)\s*$/i.test(input))) && turn.action !== 'optout') { await finishEvent(db, 'message', id, 'handoff_pending'); return; }
 
-  // Keep the existing guided flow and commands; free-text questions at the menu go to Djeli.
-  if (input && normalizeState(contact).step === 'menu' && turn.action === 'none' && !/^\s*(menu|bonjour|salut|hello|aide|0|1)\s*$/i.test(input) && !/^\s*(lier|link)\b/i.test(input)) {
+  // Only an explicit DJELI request (or its unexpired mode) can reach the model.
+  if (input && turn.action === 'ai') {
+    const question = turn.replies[0] ?? input;
     const { parseCountry, countryMentioned, countryFromWa } = await import('./whatsappBot');
     // Country is inferred (named in the message, remembered, or the number's calling code), never asked by default.
     const { WORLD_ROWS } = await import('./countryData');
     const dial: Record<string, string> = {};
     for (const row of WORLD_ROWS.split('\n')) { const [iso, code] = row.split('|'); if (iso && code && code !== '1' && code !== '7') dial[code] = iso; }
-    const country = parseCountry(input) ?? countryMentioned(input) ?? normalizeState(contact).country ?? countryFromWa(wa, dial);
-    if (parseCountry(input)) {
-      turn = { ...turn, state: { ...turn.state, country }, replies: ['Écris ta question à Djeli. Écris MENU pour revenir au menu.'] };
-    } else if (!country) {
+    const country = turn.state.country ?? parseCountry(question) ?? countryMentioned(question) ?? countryFromWa(wa, dial);
+    if (!country) {
       turn = { ...turn, replies: ['Pour te répondre selon la bonne loi, écris le nom de ton pays avec ta question (par exemple : « Créer une SARL au Sénégal »).'] };
     } else {
       const { data: generation, error: generationError } = await db.from('whatsapp_events').select('outcome').eq('kind', 'message').eq('external_id', id).maybeSingle();
@@ -297,7 +297,7 @@ async function handleMessage(db: Db, m: IncomingMessage) {
         if (markError) throw new Error(`whatsapp generation claim failed: ${markError.code}`);
         const { answerWhatsAppDjeli } = await import('./whatsappDjeli.server');
         const { readMemory, memoryMessages } = await import('./whatsappMemory');
-        answer = await answerWhatsAppDjeli(db, contact.user_id, country, input, id, memoryMessages(readMemory(normalizeState(contact).answers)));
+        answer = await answerWhatsAppDjeli(db, contact.user_id, country, question, id, memoryMessages(readMemory(normalizeState(contact).answers)), readTransaction(turn.state).lang);
       }
       // Persist before contact updates. A crash during inference is not automatically billed again.
       const { queueReply } = await import('./whatsappReplies.server');
@@ -305,7 +305,7 @@ async function handleMessage(db: Db, m: IncomingMessage) {
       const { writeMemory, carryMemory } = await import('./whatsappMemory');
       // Remember the exchange only when Djeli actually answered a linked account.
       const kept = carryMemory(normalizeState(contact).answers, turn.state.answers, true);
-      turn = { ...turn, state: { ...turn.state, country, answers: contact.user_id ? writeMemory(kept, input, answer) : kept }, replies: [answer] };
+      turn = { ...turn, state: { ...turn.state, country, answers: contact.user_id ? writeMemory(kept, question, answer) : kept }, replies: [answer] };
     }
   }
 

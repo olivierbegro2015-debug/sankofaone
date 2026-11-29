@@ -36,17 +36,18 @@ function readByCountry(): Record<string, string> {
  * `country`: the country the page is about (official language unless a choice was made for that country).
  * The translation language is applied before any text of the caller is rendered.
  */
-export function useUiLang(forced?: UiLang, country?: string) {
+export function useUiLang(forced?: UiLang, country?: string, requested?: UiLang) {
   const visitor = useVisitorPrefs();
   const c0 = code(country);
   // First render = what the server sent: the visitor's language for that country (cookie), else its official language.
-  const [lang, setLangState] = useState<UiLang>(forced ?? (c0 ? (visitor.country === c0 && visitor.lang ? visitor.lang : officialUiLang(c0)) : visitor.lang ?? 'fr'));
+  const [lang, setLangState] = useState<UiLang>(forced ?? requested ?? (c0 ? (visitor.country === c0 && visitor.lang ? visitor.lang : officialUiLang(c0)) : visitor.lang ?? 'fr'));
   useEffect(() => {
     if (forced) { setLangState(forced); return; }
+    if (requested) { setLang(requested); return; }
     let s: string | null = null;
     try { s = localStorage.getItem(LANG_KEY); } catch { /* storage unavailable */ }
     setLangState(resolveUiLang(country, s, readByCountry(), visitor.lang));
-  }, [forced, country]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [forced, country, requested]); // eslint-disable-line react-hooks/exhaustive-deps
   // Remember the country page's language for the next server-rendered page.
   useEffect(() => { const c = code(country); if (c && !forced) writeVisitorPrefs(c, lang); }, [country, lang, forced]);
   useEffect(() => {

@@ -1,0 +1,124 @@
+// Deterministic adapter over the existing simulator. Only navigation metadata is stored here.
+import { botTurn, normalizeState, parseCountry, type BotState, type BotTurn } from './whatsappBot';
+import { officialLang } from './simulator';
+import { WA_FEATURES, WA_LANGS, WA_SECTIONS, WA_SECTION_LABELS, sectionFeatures, waFeatureUrl, waLabel, type WaLang, type WaSection } from './whatsappTransactionCatalog';
+
+export const TX_KEY = '_tx';
+export const TX_VERSION = 1;
+export const TX_AI_TTL_MS = 23 * 3600_000;
+type Tx = { version: 1; workflowId: string; lang: WaLang; mode: 'transaction' | 'djeli'; expiresAt: number; section: WaSection | null; resume: BotState['step'] | null };
+const WORDS: Record<WaLang, { menu: string; choose: string; web: string; country: string; ai: string; off: string; voice: string }> = {
+  fr: { menu: 'Sankofa One', choose: 'Réponds avec un chiffre. MENU · RETOUR · CONTINUER · LANGUE · PAYS', web: 'Ouvre ton espace sécurisé. Connecte-toi si nécessaire ; choisis ton entreprise. Les règles et validations habituelles restent obligatoires.', country: 'Écris PAYS suivi du pays choisi (ex. PAYS SN).', ai: 'Djeli est activé à ta demande. Écris ta question. STOP IA revient aux démarches sans IA.', off: 'Djeli est arrêté. Tes démarches restent disponibles.', voice: 'Pour les démarches sans IA, réponds par écrit. Écris DJELI si tu veux demander la transcription de tes vocaux.' },
+  en: { menu: 'Sankofa One', choose: 'Reply with a number. MENU · BACK · CONTINUE · LANGUAGE · COUNTRY', web: 'Open your secure space. Sign in if needed and choose your business. The usual rules and checks still apply.', country: 'Write COUNTRY followed by your chosen country (e.g. COUNTRY SN).', ai: 'Djeli is enabled at your request. Write your question. STOP IA returns to transactions without AI.', off: 'Djeli is off. Your applications remain available.', voice: 'For transactions without AI, reply in writing. Write DJELI to request voice transcription.' },
+  pt: { menu: 'Sankofa One', choose: 'Responde com um número. MENU · VOLTAR · CONTINUAR · IDIOMA · PAIS', web: 'Abre o teu espaço seguro. Entra se necessário e escolhe a tua empresa. As regras e verificações habituais continuam obrigatórias.', country: 'Escreve PAIS seguido do país escolhido (ex. PAIS SN).', ai: 'Djeli foi ativado a teu pedido. Escreve a tua pergunta. STOP IA volta aos processos sem IA.', off: 'Djeli está desligado. Os teus processos continuam disponíveis.', voice: 'Para processos sem IA, responde por escrito. Escreve DJELI para pedir a transcrição de áudio.' },
+  es: { menu: 'Sankofa One', choose: 'Responde con un número. MENU · VOLVER · CONTINUAR · IDIOMA · PAIS', web: 'Abre tu espacio seguro. Inicia sesión si hace falta y elige tu empresa. Las reglas y verificaciones habituales siguen siendo obligatorias.', country: 'Escribe PAIS seguido del país elegido (ej. PAIS SN).', ai: 'Djeli está activado a petición tuya. Escribe tu pregunta. STOP IA vuelve a los trámites sin IA.', off: 'Djeli está desactivado. Tus trámites siguen disponibles.', voice: 'Para trámites sin IA, responde por escrito. Escribe DJELI para pedir la transcripción de audio.' },
+  ar: { menu: 'Sankofa One', choose: 'أرسل رقما. MENU · RETOUR · CONTINUER · LANGUE · PAYS', web: 'افتح مساحتك الآمنة. سجل الدخول عند الحاجة واختر شركتك. تظل القواعد والتحققات المعتادة إلزامية.', country: 'أرسل PAYS ثم رمز البلد الذي اخترته مثل PAYS SN.', ai: 'تم تفعيل جيلي بطلبك. اكتب سؤالك. STOP IA يعود إلى الإجراءات دون ذكاء اصطناعي.', off: 'تم إيقاف جيلي. تظل إجراءاتك متاحة.', voice: 'للإجراءات دون ذكاء اصطناعي، أجب كتابة. أرسل DJELI لطلب تفريغ الرسائل الصوتية.' },
+};
+export function readTransaction(state: BotState, now = Date.now(), workflowId = ''): Tx {
+  const fallback: Tx = { version: 1, workflowId, lang: (WA_LANGS.find(l => l === officialLang(state.country ?? 'CI')) ?? 'fr'), mode: 'transaction', expiresAt: 0, section: null, resume: null };
+  try {
+    const raw = JSON.parse(state.answers[TX_KEY] ?? 'null') as Partial<Tx> | null;
+    if (!raw || raw.version !== TX_VERSION || !WA_LANGS.includes(raw.lang as WaLang)) return fallback;
+    return { ...fallback, lang: raw.lang as WaLang, workflowId: typeof raw.workflowId === 'string' ? raw.workflowId.slice(0, 200) : workflowId,
+      mode: raw.mode === 'djeli' && typeof raw.expiresAt === 'number' && raw.expiresAt > now && raw.expiresAt <= now + TX_AI_TTL_MS ? 'djeli' : 'transaction',
+      expiresAt: typeof raw.expiresAt === 'number' ? raw.expiresAt : 0,
+      section: WA_SECTIONS.includes(raw.section as WaSection) ? raw.section as WaSection : null,
+      resume: typeof raw.resume === 'string' && normalizeState({ step: raw.resume }).step === raw.resume ? raw.resume as BotState['step'] : null };
+  } catch { return fallback; }
+}
+export const transactionAiEnabled = (state: BotState, now = Date.now()) => readTransaction(state, now).mode === 'djeli';
+export const transactionVoiceReply = (state: BotState) => WORDS[readTransaction(state).lang].voice;
+export function transactionMenu(lang: WaLang): string {
+  return [WORDS[lang].menu, ...WA_SECTIONS.map((s, i) => `${i + 1} · ${waLabel(WA_SECTION_LABELS[s], lang)}`), WORDS[lang].choose].join('\n');
+}
+function sectionMenu(tx: Tx, country: string | null): string {
+  if (!tx.section) return transactionMenu(tx.lang);
+  return [waLabel(WA_SECTION_LABELS[tx.section], tx.lang), ...sectionFeatures(tx.section, country).map((f, i) => `${i + 1} · ${waLabel(f.labels, tx.lang)}`), ...(tx.section === 'help' ? ['DJELI · ASSISTANCE'] : []), WORDS[tx.lang].choose].join('\n');
+}
+
+/** Buttons/lists use their exact technical ID; never their translated title. */
+export function transactionTurn(prev: BotState, input: string, base: string | null, opts: { now?: number; workflowId?: string } = {}): BotTurn {
+  const now = opts.now ?? Date.now();
+  const tx = readTransaction(prev, now, opts.workflowId);
+  const state: BotState = { ...prev, answers: { ...prev.answers } };
+  const word = input.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().slice(0, 500);
+  const emit = (replies: string[], action: BotTurn['action'] = 'none'): BotTurn => {
+    state.answers[TX_KEY] = JSON.stringify(tx);
+    return { state, replies, action };
+  };
+  const menu = () => sectionMenu(tx, state.country);
+  if (/^(STOP|ARRET|DESABONNER|START)$/.test(word) || /^(LIER|LINK)\b/.test(word)) {
+    const turn = botTurn(state, input, base);
+    if (turn.action === 'optout') return turn;
+    tx.mode = 'transaction'; tx.section = null;
+    turn.state.answers[TX_KEY] = JSON.stringify(tx);
+    return turn.action === 'optin' ? { ...turn, replies: [transactionMenu(tx.lang)] } : turn;
+  }
+  if (/^(STOP IA|STOP AI|wa:ai:off)$/i.test(word)) { tx.mode = 'transaction'; tx.expiresAt = 0; return emit([WORDS[tx.lang].off, menu()]); }
+  const askAi = /^(DJELI|wa:ai:on)(?:\s+(.+))?$/i.exec(input.trim());
+  if (askAi) { tx.mode = 'djeli'; tx.expiresAt = now + TX_AI_TTL_MS; tx.resume = state.step; state.step = 'menu'; return emit([askAi[2]?.trim() ?? WORDS[tx.lang].ai], askAi[2]?.trim() ? 'ai' : 'none'); }
+  if (/^(LANGUE|LANGUAGE|IDIOMA)(\s+\S+)?$/.test(word) || /^WA:LANG:/.test(word)) {
+    const code = word.startsWith('WA:LANG:') ? word.slice(8).toLowerCase() : word.split(/\s+/)[1]?.toLowerCase();
+    const lang = WA_LANGS.find(l => l === code);
+    if (lang) tx.lang = lang;
+    return emit([lang ? menu() : 'LANGUE FR · LANGUAGE EN · IDIOMA PT · IDIOMA ES · LANGUE AR']);
+  }
+  if (/^(PAYS|COUNTRY|PAIS)(\s+.+)?$/.test(word) || /^WA:COUNTRY:/.test(word)) {
+    const value = word.startsWith('WA:COUNTRY:') ? word.slice(11) : input.trim().replace(/^\S+\s*/, '');
+    const country = parseCountry(value);
+    if (country) { state.country = country; state.step = 'menu'; tx.section = null; tx.resume = null; tx.mode = 'transaction'; state.answers = {}; }
+    return emit([country ? menu() : WORDS[tx.lang].country]);
+  }
+  if (/^(MENU|BONJOUR|SALUT|HELLO|AIDE|0|WA:MENU)$/.test(word)) {
+    if (state.step !== 'menu') tx.resume = state.step;
+    state.step = 'menu'; tx.section = null; tx.mode = 'transaction'; tx.expiresAt = 0;
+    return emit([menu()]);
+  }
+  if (/^(ASSISTANCE|CONSEILLER|SUPPORT|WA:HELP)$/.test(word)) { tx.mode = 'transaction'; return emit([], 'handoff'); }
+  if (/^(RETOUR|BACK|VOLTAR|VOLVER|WA:BACK)$/.test(word)) {
+    tx.mode = 'transaction';
+    const previous: Partial<Record<BotState['step'], BotState['step']>> = { q_country: 'q_intent', q_activity: 'q_country', q_team: 'q_activity', q_budget: 'q_team', q_goal: 'q_budget' };
+    const step = previous[state.step];
+    if (step) {
+      state.step = step;
+      const fields = ['intent', 'country', 'activity', 'team', 'budget', 'goal'];
+      const stages = ['q_intent', 'q_country', 'q_activity', 'q_team', 'q_budget', 'q_goal'];
+      for (const field of fields.slice(stages.indexOf(step))) delete state.answers[field];
+      const turn = botTurn(state, '', base); turn.state.answers[TX_KEY] = JSON.stringify(tx); return turn;
+    }
+    state.step = 'menu'; tx.section = null;
+    return emit([menu()]);
+  }
+  if (/^(CONTINUER|CONTINUE|CONTINUAR|WA:CONTINUE)$/.test(word)) {
+    tx.mode = 'transaction';
+    if (tx.resume && tx.resume !== 'menu' && tx.lang === 'fr') { state.step = tx.resume; const turn = botTurn(state, '', base); turn.state.answers[TX_KEY] = JSON.stringify(tx); return turn; }
+    return emit([menu()]);
+  }
+  const shortcut: Record<string, string> = { DOSSIERS: 'dossiers', FACTURE: 'invoices', INVOICE: 'invoices', PAIEMENT: 'payments', PAYMENT: 'payments' };
+  const featureId = /^WA:FEATURE:/.test(word) ? word.slice(11).toLowerCase() : shortcut[word];
+  const feature = featureId ? WA_FEATURES.find(f => f.id === featureId) : state.step === 'menu' && tx.section ? sectionFeatures(tx.section, state.country)[Number(word) - 1] : undefined;
+  if (feature && !(['osc', 'entreprenant'].includes(feature.id) && state.country !== 'CI')) {
+    tx.mode = 'transaction';
+    if (feature.id === 'diagnostic' && tx.lang === 'fr') {
+      const turn = botTurn({ ...state, step: 'menu' }, '1', base);
+      // The guided simulator asks the country explicitly; preserve the remembered country until that choice.
+      turn.state.country = state.country; turn.state.answers[TX_KEY] = JSON.stringify(tx); return turn;
+    }
+    const url = waFeatureUrl(feature, base, state.country, tx.lang);
+    return emit([url ? `${waLabel(feature.labels, tx.lang)}\n${WORDS[tx.lang].web}\n${url}` : WORDS[tx.lang].country]);
+  }
+  if (state.step !== 'menu') {
+    if (word.startsWith('WA:') && !/^WA:ANSWER:[1-9]$/.test(word)) return emit([menu()]);
+    if (tx.lang !== 'fr') { const diagnostic = WA_FEATURES.find(f => f.id === 'diagnostic'); const url = diagnostic ? waFeatureUrl(diagnostic, base, state.country, tx.lang) : null; return emit([url ?? WORDS[tx.lang].country]); }
+    const answer = /^WA:ANSWER:([1-9])$/.exec(word)?.[1] ?? input;
+    const turn = botTurn(state, answer, base);
+    turn.state.country = turn.state.country ?? state.country;
+    if (turn.state.step === 'menu') tx.resume = null;
+    turn.state.answers[TX_KEY] = JSON.stringify(tx); return turn;
+  }
+  const section = /^WA:MODULE:/.test(word) ? WA_SECTIONS.find(s => s === word.slice(10).toLowerCase()) : !tx.section ? WA_SECTIONS[Number(word) - 1] : undefined;
+  if (section) { tx.section = section; tx.mode = 'transaction'; return emit([menu()]); }
+  if (word.startsWith('WA:')) return emit([menu()]);
+  if (tx.mode === 'djeli') return emit([input], 'ai');
+  return emit([menu()]);
+}

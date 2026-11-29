@@ -9,6 +9,8 @@ import { useUiLang } from '../useUiLang';
 import { C5Shell, publicNav, signedInNav, type C5Nav, type C5Page } from './Shell';
 import './pages.css';
 import { useVisitorPrefs } from '../visitorPrefs';
+import { useLocation } from '@tanstack/react-router';
+import { isUiLang } from '../i18n';
 
 export { useUrlCountry };
 
@@ -34,7 +36,9 @@ export function useSignedIn(): boolean | undefined {
 
 export function PublicShell({ active = 'none', children }: { active?: C5Nav | C5Page; children: ReactNode }) {
   const country = usePublicCountry();
-  const { lang, setLang } = useUiLang(undefined, country);
+  const search = useLocation({ select: location => location.searchStr });
+  const waLang = new URLSearchParams(search).get('wa_lang');
+  const { lang, setLang } = useUiLang(undefined, country, isUiLang(waLang) ? waLang : undefined);
   const signedIn = useSignedIn();
   const onNav = (id: C5Nav) => { if (signedIn) signedInNav(id, country); else publicNav(id, country); };
   return <C5Shell active={active} country={country} onNav={onNav} lang={lang} setLang={setLang} signedIn={signedIn} footer={<div className="c5-footer-wrap"><SiteFooter /></div>}>

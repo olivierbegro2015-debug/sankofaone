@@ -1,0 +1,70 @@
+// Browser-safe catalogue: destinations are existing screens, never privileged action URLs.
+export type WaLang = 'fr' | 'en' | 'pt' | 'es' | 'ar';
+export type WaSection = 'simulator' | 'formalization' | 'legal' | 'business' | 'tax' | 'funding' | 'partners' | 'files' | 'account' | 'help';
+export type WaFeature = { id: string; section: WaSection; labels: readonly [string, string, string, string, string]; destination: string; public?: boolean };
+export const WA_LANGS: readonly WaLang[] = ['fr', 'en', 'pt', 'es', 'ar'];
+export const WA_SECTIONS: readonly WaSection[] = ['simulator', 'formalization', 'legal', 'business', 'tax', 'funding', 'partners', 'files', 'account', 'help'];
+export const WA_SECTION_LABELS: Record<WaSection, WaFeature['labels']> = {
+  simulator: ['Simulateur', 'Simulator', 'Simulador', 'Simulador', 'المحاكي'],
+  formalization: ['Formalisation', 'Business registration', 'Formalização', 'Formalización', 'تأسيس النشاط'],
+  legal: ['Espace juridique', 'Legal space', 'Espaço jurídico', 'Espacio jurídico', 'المساحة القانونية'],
+  business: ['My Business', 'My Business', 'My Business', 'My Business', 'أعمالي'],
+  tax: ['Fiscalité et comptabilité', 'Tax and accounting', 'Fiscalidade e contabilidade', 'Fiscalidad y contabilidad', 'الضرائب والمحاسبة'],
+  funding: ['Financements', 'Funding', 'Financiamento', 'Financiación', 'التمويل'],
+  partners: ['Connexions et partenaires', 'Connections and partners', 'Conexões e parceiros', 'Conexiones y socios', 'الروابط والشركاء'],
+  files: ['Mes démarches', 'My applications', 'Os meus processos', 'Mis trámites', 'إجراءاتي'],
+  account: ['Mon compte', 'My account', 'A minha conta', 'Mi cuenta', 'حسابي'],
+  help: ['Assistance et DJELI', 'Support and DJELI', 'Ajuda e DJELI', 'Asistencia y DJELI', 'المساعدة وجيلي'],
+};
+export const WA_FEATURES: readonly WaFeature[] = [
+  { id: 'diagnostic', section: 'simulator', labels: ['Simuler mon projet', 'Simulate my project', 'Simular o meu projeto', 'Simular mi proyecto', 'محاكاة مشروعي'], destination: '/simulateur', public: true },
+  { id: 'compass', section: 'simulator', labels: ['Boussole', 'Compass', 'Bússola', 'Brújula', 'البوصلة'], destination: '/boussole', public: true },
+  { id: 'create', section: 'formalization', labels: ['Je crée mon entreprise', 'Create my business', 'Criar a minha empresa', 'Crear mi empresa', 'إنشاء شركتي'], destination: 'create' },
+  { id: 'registered', section: 'formalization', labels: ['Ajouter une entreprise créée', 'Add a registered business', 'Adicionar uma empresa registada', 'Añadir una empresa registrada', 'إضافة شركة مسجلة'], destination: 'create' },
+  { id: 'osc', section: 'formalization', labels: ['Association, ONG, fondation (CI)', 'Association, NGO, foundation (CI)', 'Associação, ONG, fundação (CI)', 'Asociación, ONG, fundación (CI)', 'جمعية أو منظمة أو مؤسسة (CI)'], destination: '/osc', public: true },
+  { id: 'entreprenant', section: 'formalization', labels: ['e-Entreprenant (CI)', 'e-Entreprenant (CI)', 'e-Entreprenant (CI)', 'e-Entreprenant (CI)', 'e-Entreprenant (CI)'], destination: '/entreprenant', public: true },
+  { id: 'contracts', section: 'legal', labels: ['Contrats et bibliothèque', 'Contracts and library', 'Contratos e biblioteca', 'Contratos y biblioteca', 'العقود والمكتبة'], destination: 'secure' },
+  { id: 'changes', section: 'legal', labels: ['Modifications d’entreprise', 'Company changes', 'Alterações da empresa', 'Cambios de empresa', 'تعديلات الشركة'], destination: 'secure' },
+  { id: 'registry', section: 'legal', labels: ['Associés et décisions', 'Shareholders and decisions', 'Sócios e decisões', 'Socios y decisiones', 'الشركاء والقرارات'], destination: 'secure' },
+  { id: 'permits', section: 'legal', labels: ['Autorisations et veille', 'Permits and legal watch', 'Autorizações e vigilância jurídica', 'Permisos y vigilancia jurídica', 'التراخيص والمتابعة القانونية'], destination: 'secure' },
+  { id: 'invoices', section: 'business', labels: ['Factures et devis', 'Invoices and quotes', 'Faturas e orçamentos', 'Facturas y presupuestos', 'الفواتير وعروض الأسعار'], destination: 'manage' },
+  { id: 'treasury', section: 'business', labels: ['Trésorerie et indicateurs', 'Cash flow and indicators', 'Tesouraria e indicadores', 'Tesorería e indicadores', 'الخزينة والمؤشرات'], destination: 'manage' },
+  { id: 'activity-book', section: 'business', labels: ['Livre privé d’activité', 'Private activity book', 'Livro privado de atividade', 'Libro privado de actividad', 'سجل النشاط الخاص'], destination: 'manage' },
+  { id: 'travel', section: 'business', labels: ['Voyages professionnels', 'Business travel', 'Viagens profissionais', 'Viajes profesionales', 'رحلات العمل'], destination: 'manage' },
+  { id: 'ledger', section: 'tax', labels: ['Écritures comptables', 'Accounting entries', 'Lançamentos contabilísticos', 'Asientos contables', 'القيود المحاسبية'], destination: 'manage' },
+  { id: 'tax-profile', section: 'tax', labels: ['Régime fiscal et échéances', 'Tax regime and deadlines', 'Regime fiscal e prazos', 'Régimen fiscal y plazos', 'النظام الضريبي والمواعيد'], destination: 'manage' },
+  { id: 'statements', section: 'tax', labels: ['États financiers', 'Financial statements', 'Demonstrações financeiras', 'Estados financieros', 'القوائم المالية'], destination: 'manage' },
+  { id: 'fne', section: 'tax', labels: ['Facture électronique', 'Electronic invoice', 'Fatura eletrónica', 'Factura electrónica', 'الفاتورة الإلكترونية'], destination: 'manage' },
+  { id: 'financing', section: 'funding', labels: ['Dossier de financement', 'Funding application', 'Processo de financiamento', 'Expediente de financiación', 'ملف التمويل'], destination: 'grow' },
+  { id: 'opportunities', section: 'funding', labels: ['Opportunités et trajectoire', 'Opportunities and trajectory', 'Oportunidades e trajetória', 'Oportunidades y trayectoria', 'الفرص والمسار'], destination: 'grow' },
+  { id: 'partner', section: 'partners', labels: ['Devenir partenaire', 'Become a partner', 'Tornar-se parceiro', 'Ser socio', 'كن شريكا'], destination: '/partenaires', public: true },
+  { id: 'experts', section: 'partners', labels: ['Rendez-vous avec un expert', 'Expert appointment', 'Marcar com um especialista', 'Cita con un experto', 'موعد مع خبير'], destination: 'support' },
+  { id: 'connections', section: 'partners', labels: ['Applications connectées', 'Connected applications', 'Aplicações conectadas', 'Aplicaciones conectadas', 'التطبيقات المرتبطة'], destination: 'settings' },
+  { id: 'dossiers', section: 'files', labels: ['Mes dossiers', 'My files', 'Os meus processos', 'Mis expedientes', 'ملفاتي'], destination: 'create' },
+  { id: 'documents', section: 'files', labels: ['Documents et signatures', 'Documents and signatures', 'Documentos e assinaturas', 'Documentos y firmas', 'المستندات والتوقيعات'], destination: 'documents' },
+  { id: 'payments', section: 'files', labels: ['Paiements et abonnements', 'Payments and subscriptions', 'Pagamentos e assinaturas', 'Pagos y suscripciones', 'المدفوعات والاشتراكات'], destination: 'settings' },
+  { id: 'businesses', section: 'account', labels: ['Mes entreprises', 'My businesses', 'As minhas empresas', 'Mis empresas', 'شركاتي'], destination: 'home' },
+  { id: 'security', section: 'account', labels: ['Compte, sécurité et WhatsApp', 'Account, security and WhatsApp', 'Conta, segurança e WhatsApp', 'Cuenta, seguridad y WhatsApp', 'الحساب والأمان وواتساب'], destination: 'settings' },
+  { id: 'privacy', section: 'account', labels: ['Données, consentements et hors connexion', 'Data, consent and offline', 'Dados, consentimentos e sem ligação', 'Datos, consentimiento y sin conexión', 'البيانات والموافقة والعمل دون اتصال'], destination: 'settings' },
+  { id: 'profile', section: 'account', labels: ['Profil public et parrainage', 'Public profile and referrals', 'Perfil público e recomendações', 'Perfil público y referidos', 'الملف العام والإحالات'], destination: 'settings' },
+  { id: 'tutorials', section: 'help', labels: ['Tutoriels', 'Tutorials', 'Tutoriais', 'Tutoriales', 'الدروس'], destination: '/tutoriels', public: true },
+  { id: 'support', section: 'help', labels: ['Mes demandes d’aide', 'My support requests', 'Os meus pedidos de ajuda', 'Mis solicitudes de ayuda', 'طلبات المساعدة'], destination: 'support' },
+];
+export const waLabel = (labels: WaFeature['labels'], lang: WaLang) => labels[WA_LANGS.indexOf(lang)] ?? labels[0];
+export const sectionFeatures = (section: WaSection, country: string | null) => WA_FEATURES.filter(f => f.section === section && (country === 'CI' || !['osc', 'entreprenant'].includes(f.id)));
+
+/** No bearer token or business identifier in chat; the existing Web session enforces membership and second factors. */
+export function waFeatureUrl(feature: WaFeature, base: string | null, country: string | null, lang: WaLang): string | null {
+  if (!base || !country) return null;
+  let origin: URL;
+  try { origin = new URL(base); } catch { return null; }
+  if (origin.protocol !== 'https:' || origin.username || origin.password || origin.search || origin.hash || origin.pathname !== '/') return null;
+  if (!/^[A-Z]{2}$/.test(country)) return null;
+  if (feature.public) {
+    const q = new URLSearchParams({ country, wa_lang: lang });
+    if (feature.id === 'partner') { q.delete('country'); q.set('pays', country.toLowerCase()); }
+    return `${origin.origin}${feature.destination}?${q}`;
+  }
+  const next = `/?espace=1#${feature.destination}`;
+  return `${origin.origin}/pays/${country.toLowerCase()}?${new URLSearchParams({ mode: 'signin', next, wa_lang: lang })}`;
+}

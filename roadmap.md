@@ -1,3 +1,12 @@
+## 29 novembre — WhatsApp transactionnel (cahier reçu à 17:06 UTC)
+- [x] Inventaire structurel et matrice Web ↔ WhatsApp consignés dans docs/whatsapp-transactional-coverage-2026-11-29.md ; ne constitue pas une parité native complète.
+- [x] Mode déterministe par défaut, DJELI explicite, STOP IA/AI, commandes et reprise du diagnostic ; tests sans IA.
+- [x] Dix rubriques en texte et relais vers les espaces Web autorisés ; pays/langue du lien public et destination après connexion vérifiés à l’écran. Dans le compte, le pays reste celui de l’entreprise sélectionnée, pas celui du lien.
+- [ ] WhatsApp Flows natifs : vérifier disponibilité et configuration Meta avant activation.
+- [ ] Réception, livraison et parcours complets : essai réel sur téléphone après publication autorisée ; aucun message d’essai au client.
+- [x] Rapport de couverture et limites rédigé ; aucun réglage Meta modifié, aucune publication ni message réel.
+- [ ] Parité native et synchronisation des brouillons métier : restent à construire ; ne pas confondre liens Web et opérations effectuées dans WhatsApp.
+
 ## 26 novembre — Contacts par pays
 - [x] Numéros ivoiriens gardés partout, présentés comme l’équipe joignable depuis tous les pays.
 - [ ] Numéros pays par pays : attend les numéros d’Olivier.

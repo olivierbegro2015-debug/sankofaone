@@ -6,7 +6,7 @@ import { QUESTIONS, RULESET_VERSION, simulate, type Answers } from './simulator'
 
 export type BotStep = 'menu' | 'q_intent' | 'q_country' | 'q_activity' | 'q_team' | 'q_budget' | 'q_goal';
 export type BotState = { step: BotStep; country: string | null; answers: Record<string, string> };
-export type BotAction = 'none' | 'link' | 'track' | 'handoff' | 'optout' | 'optin';
+export type BotAction = 'none' | 'link' | 'track' | 'handoff' | 'optout' | 'optin' | 'ai';
 export type BotTurn = { state: BotState; replies: string[]; action: BotAction; linkCode?: string };
 
 export const LINK_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -161,7 +161,7 @@ export function normalizeState(raw: { step?: unknown; country?: unknown; answers
   const step = steps.includes(raw?.step as BotStep) ? raw!.step as BotStep : 'menu';
   const country = typeof raw?.country === 'string' && COUNTRIES.some(c => c.code === raw.country) ? raw.country : null;
   const answers: Record<string, string> = {};
-  if (raw?.answers && typeof raw.answers === 'object') for (const [k, v] of Object.entries(raw.answers as Record<string, unknown>)) if (typeof v === 'string' && (v.length <= 20 || (k === '_recent' && v.length <= 4000))) answers[k] = v;
+  if (raw?.answers && typeof raw.answers === 'object') for (const [k, v] of Object.entries(raw.answers as Record<string, unknown>)) if (typeof v === 'string' && (v.length <= 20 || (['_recent', '_tx'].includes(k) && v.length <= 4000))) answers[k] = v;
   return { step, country, answers };
 }
 

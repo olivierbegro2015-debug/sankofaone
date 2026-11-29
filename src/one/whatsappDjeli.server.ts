@@ -5,9 +5,9 @@ import { buildAssistantSystemPrompt } from './assistant.functions';
 import { officialLang, languageName } from './simulator';
 import { fixedLang, localizeFixed } from './djeliMessages';
 
-export async function answerWhatsAppDjeli(db: SupabaseClient<any>, userId: string | null, country: string, question: string, messageId: string, history: { role: 'user' | 'assistant'; content: string }[] = []): Promise<string> {
+export async function answerWhatsAppDjeli(db: SupabaseClient<any>, userId: string | null, country: string, question: string, messageId: string, history: { role: 'user' | 'assistant'; content: string }[] = [], selectedLang?: string): Promise<string> {
   if (!userId) return 'Pour poser ta question à Djeli, lie ce numéro à ton compte : Sankofa One › Paramètres › WhatsApp, puis envoie LIER suivi du code. Tes quotas restent les mêmes sur le site et ici.';
-  const lang = fixedLang(officialLang(country), 'fr');
+  const lang = fixedLang(selectedLang ?? officialLang(country), 'fr');
   const { deskOnlyAccount } = await import('./agencyDesk.server');
   if (await deskOnlyAccount(db, userId)) return localizeFixed('Ouvre ton guichet dans Sankofa One pour continuer.', lang);
   const { guardAi } = await import('./aiBudget.server');
@@ -31,6 +31,6 @@ export async function answerWhatsAppDjeli(db: SupabaseClient<any>, userId: strin
     return [text || localizeFixed('Assistant indisponible, réessaie.', lang), result.notice ? localizeFixed(result.notice, lang) : '', sources].filter(Boolean).join('\n\n').slice(0, 4000);
   } catch (error) {
     console.error('whatsapp djeli', error instanceof GatewayError ? error.httpStatus : error instanceof Error ? error.name : 'unknown');
-    return localizeFixed('Djeli est momentanément indisponible. Réessaie dans quelques minutes, ou écris 3 pour parler à un conseiller.', lang);
+    return localizeFixed('Djeli est momentanément indisponible. Réessaie dans quelques minutes, ou écris ASSISTANCE pour parler à un conseiller.', lang);
   }
 }

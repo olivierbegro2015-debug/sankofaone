@@ -109,7 +109,8 @@ export function Welcome({ country }: { country?: string } = {}) {
   const [storedCountry, setStoredCountry] = useState<string | undefined>(country ? undefined : visitor.country);
   useEffect(() => { try { const s = sessionStorage.getItem('sankofa.country'); if (s && COUNTRIES.some(x => x.code === s)) setStoredCountry(s); } catch { /* ignore */ } }, []);
   useEffect(() => { const sync = () => setView(window.location.hash === '#acces' || (askedMode && !window.location.hash) ? 'login' : 'home'); sync(); window.addEventListener('hashchange', sync); return () => window.removeEventListener('hashchange', sync); }, []);
-  const { lang, setLang, t } = useUiLang(undefined, c?.code);
+  const waLang = new URLSearchParams(searchStr).get('wa_lang');
+  const { lang, setLang, t } = useUiLang(undefined, c?.code, isUiLang(waLang) ? waLang : undefined);
   setAppLang(lang); // avant tout texte : langue choisie par le visiteur, sinon langue officielle du pays
   useCountryTranslation(c?.code, lang);
   const cName = c ? localCountryName(c.code, c.name) : '';

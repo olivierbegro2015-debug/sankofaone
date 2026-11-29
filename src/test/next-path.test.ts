@@ -4,6 +4,13 @@ import { isSafeNext, rememberNext, takeRememberedNext } from '@/one/nextPath';
 const mem = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) }; };
 
 describe('return to the partner journey after sign-up', () => {
+  it('allows only exact client-space destinations for WhatsApp, never privileged or external targets', () => {
+    expect(isSafeNext('/?espace=1#manage')).toBe(true);
+    expect(isSafeNext('/?espace=1#documents')).toBe(true);
+    expect(isSafeNext('/?espace=1#admin')).toBe(false);
+    expect(isSafeNext('/?espace=1#manage&next=https://evil.example')).toBe(false);
+    expect(isSafeNext('/?espace=1#manage/../admin')).toBe(false);
+  });
   it('accepts only the closed list of destinations', () => {
     expect(isSafeNext('/partenaires')).toBe(true);
     expect(isSafeNext('/partenaires?profession=gude_pme')).toBe(true);

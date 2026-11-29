@@ -70,7 +70,8 @@ function Simulator() {
   const visitor = useVisitorPrefs();
   const [pageCountry, setPageCountry] = useState(urlCountry && countryPack(urlCountry) ? urlCountry : visitor.country && countryPack(visitor.country) ? visitor.country : 'CI');
   // The simulator follows the selected country's official language unless the visitor picked another one for it.
-  const { lang, setLang } = useUiLang(undefined, answers.country ?? pageCountry);
+  const waLang = new URLSearchParams(search).get('wa_lang');
+  const { lang, setLang } = useUiLang(undefined, answers.country ?? pageCountry, isUiLang(waLang) ? waLang : undefined);
   const w = SIM_WORDS[lang];
   // French typography puts a space before the colon; the other languages do not.
   const colon = lang === 'fr' ? ' : ' : ': ';

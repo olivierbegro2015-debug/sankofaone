@@ -3,9 +3,11 @@
 const SAFE_NEXT = ['/partenaires', '/osc'];
 const KEY = 'sankofa.next';
 const MAX_AGE_MS = 3 * 24 * 3600 * 1000;
+// Exact internal destinations only: WhatsApp opens the existing authenticated tools, not an arbitrary redirect.
+const CLIENT_SPACE_NEXT = /^\/\?espace=1#(home|create|manage|secure|grow|documents|settings|support)$/;
 
 export const isSafeNext = (n: string | null | undefined): n is string =>
-  typeof n === 'string' && (SAFE_NEXT.includes(n) || /^\/partenaires\?profession=[a-z_]{2,30}(&pays=[a-z]{2})?$/.test(n) || /^\/(lot|reprise|remise|confier)\/[A-Za-z0-9_-]{20,80}$/.test(n));
+  typeof n === 'string' && (SAFE_NEXT.includes(n) || CLIENT_SPACE_NEXT.test(n) || /^\/partenaires\?profession=[a-z_]{2,30}(&pays=[a-z]{2})?$/.test(n) || /^\/(lot|reprise|remise|confier)\/[A-Za-z0-9_-]{20,80}$/.test(n));
 
 /** Kept so the journey resumes even when the confirmation link of the sign-up e-mail lands on the home page. */
 export function rememberNext(n: string | null | undefined, store: Pick<Storage, 'setItem'> = localStorage, now = Date.now()): void {

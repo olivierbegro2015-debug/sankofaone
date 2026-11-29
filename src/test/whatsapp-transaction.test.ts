@@ -1,0 +1,93 @@
+import { describe, expect, it } from 'vitest';
+import { INITIAL_STATE, normalizeState } from '@/one/whatsappBot';
+import { readTransaction, transactionTurn, TX_AI_TTL_MS } from '@/one/whatsappTransaction';
+import { sectionFeatures, WA_FEATURES, WA_SECTIONS, waFeatureUrl } from '@/one/whatsappTransactionCatalog';
+import { COUNTRIES } from '@/one/countries';
+
+const base = 'https://www.sankofaone.com';
+const initial = { ...INITIAL_STATE, country: 'SN', answers: {} };
+const turn = (input: string) => transactionTurn(initial, input, base, { now: 1000, workflowId: 'wamid.1' });
+describe('WhatsApp transactionnel — cahier 29 novembre', () => {
+  it('reste sans IA par défaut même pour une question libre', () => {
+    expect(turn('Comment créer ma société ?').action).toBe('none');
+    expect(readTransaction(turn('Bonjour').state, 1000).mode).toBe('transaction');
+  });
+  it('a dix rubriques et chacune mène à un parcours existant', () => {
+    expect(WA_SECTIONS).toHaveLength(10);
+    for (const section of WA_SECTIONS) {
+      const t = turn(`wa:module:${section}`);
+      expect(readTransaction(t.state, 1000).section).toBe(section);
+      expect(t.action).not.toBe('ai');
+      expect(sectionFeatures(section, 'SN').length).toBeGreaterThan(0);
+    }
+  });
+  it('exige DJELI explicitement et STOP IA ne désabonne pas des démarches', () => {
+    const on = turn('DJELI Comment créer ?');
+    expect(on.action).toBe('ai');
+    const off = transactionTurn(on.state, 'STOP IA', base, { now: 1001 });
+    expect(readTransaction(off.state, 1001).mode).toBe('transaction');
+    expect(off.action).toBe('none');
+    expect(transactionTurn(off.state, 'Comment créer ?', base, { now: 1002 }).action).toBe('none');
+  });
+  it('STOP AI désactive aussi Djeli et un identifiant inconnu ne modifie pas le diagnostic', () => {
+    const off = transactionTurn(turn('DJELI').state, 'STOP AI', base, { now: 1001 });
+    expect(readTransaction(off.state, 1001).mode).toBe('transaction');
+    let state = turn('wa:feature:diagnostic').state;
+    state = transactionTurn(state, '1', base).state;
+    const result = transactionTurn(state, 'wa:country:CI:delete', base);
+    expect(result.state.country).toBe('SN');
+    expect(result.state.step).toBe('q_country');
+    expect(result.action).toBe('none');
+  });
+  it('expire l’autorisation IA sans perdre le pays ni la langue', () => {
+    const on = turn('DJELI');
+    const next = transactionTurn(on.state, 'question', base, { now: 1000 + TX_AI_TTL_MS });
+    expect(next.action).toBe('none');
+    expect(next.state.country).toBe('SN');
+  });
+  it('LANGUE EN garde le Sénégal, seule la commande PAYS modifie le pays', () => {
+    const language = turn('LANGUE EN');
+    expect(language.state.country).toBe('SN');
+    expect(readTransaction(normalizeState(language.state), 1000).lang).toBe('en');
+    expect(transactionTurn(language.state, 'Je veux la Côte d’Ivoire', base).state.country).toBe('SN');
+    expect(transactionTurn(language.state, 'PAYS CI', base).state.country).toBe('CI');
+  });
+  it('reprend le simulateur interrompu sans dupliquer les réponses', () => {
+    let state = turn('wa:feature:diagnostic').state;
+    state = transactionTurn(state, '1', base).state;
+    state = transactionTurn(state, 'SN', base).state;
+    state = transactionTurn(state, '1', base).state;
+    expect(state.step).toBe('q_team');
+    const saved = transactionTurn(state, 'MENU', base).state;
+    const resumed = transactionTurn(normalizeState(saved), 'CONTINUER', base).state;
+    expect(resumed.step).toBe('q_team');
+    expect(resumed.answers['activity']).toBe(state.answers['activity']);
+    expect(resumed.country).toBe('SN');
+    expect(transactionTurn(resumed, 'RETOUR', base).state.step).toBe('q_activity');
+  });
+  it('n’expose ni données privées ni session dans les raccourcis métier', () => {
+    for (const command of ['DOSSIERS', 'FACTURE', 'PAIEMENT']) {
+      const t = turn(command);
+      expect(t.action).toBe('none');
+      const text = t.replies.join('');
+      expect(text).toContain('/pays/sn?mode=signin');
+      expect(text).not.toContain('token=');
+    }
+  });
+  it('ne propose pas OSC/e-Entreprenant ivoiriens dans les 53 autres pays', () => {
+    expect(COUNTRIES).toHaveLength(54);
+    for (const country of COUNTRIES.filter(c => c.code !== 'CI')) {
+      expect(sectionFeatures('formalization', country.code).map(f => f.id)).not.toContain('osc');
+      expect(transactionTurn({ ...initial, country: country.code }, 'wa:feature:entreprenant', base).replies.join('')).not.toContain('/entreprenant');
+    }
+  });
+  it('garde les IDs inconnus hors de l’IA même en mode DJELI', () => {
+    expect(transactionTurn(turn('DJELI').state, 'wa:feature:delete-all', base, { now: 1001 }).action).toBe('none');
+  });
+  it('refuse des bases non HTTPS ou contenant des secrets', () => {
+    const feature = WA_FEATURES.find(f => f.id === 'invoices');
+    if (!feature) throw new Error('Missing invoice feature');
+    expect(waFeatureUrl(feature, 'http://www.sankofaone.com', 'SN', 'en')).toBeNull();
+    expect(waFeatureUrl(feature, 'https://secret@example.com', 'SN', 'en')).toBeNull();
+  });
+});
