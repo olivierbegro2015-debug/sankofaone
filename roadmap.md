@@ -10,7 +10,7 @@
 - [x] Dix menus locaux testés à l’écran, EN garde SN, texte libre sans IA, DJELI explicite puis STOP IA ; zéro appel Gateway et aucune écriture métier.
 - [x] Vérification générale : 287 fichiers / 2 183 tests réussis ; compilation OK et contrôle de sécurité de base sans constat. Scripts de préparation vérifiés syntaxiquement seulement, pas exécutés sur Hostinger.
 - [x] Publication vérifiée à 17:45 après nouvelle demande explicite ; la version courante inclut également les corrections juridiques/IA enregistrées, sans activation de secrets ni ouverture des modèles bloqués.
-- [ ] Essai réel entrant/sortant : attend message MENU du téléphone d’Olivier ; pas d’envoi à un client tiers.
+- [x] Essai réel MENU du téléphone d’Olivier : réception enregistrée le 29 novembre à 17:46, réponse aux dix choix conservée, envoi SENT en une tentative ; callbacks Meta sent puis delivered pour cette même réponse, sans erreur. Lecture/read non confirmée ; aucun envoi manuel à un tiers.
 - [ ] Autonomie totale : attend infrastructure indépendante, migration sur copie, recette/restauration et validation du basculement ; ne pas annoncer zéro crédit Lovable avec Cloud actuel.
 - [ ] Réception complémentaire du cahier zéro crédit : passerelle multi-fournisseurs, centre de contrôle complet, adaptation SSR indépendante et export/restauration Cloud réels ; attend validation du lot d’hébergement et accès d’export compatibles.
 
