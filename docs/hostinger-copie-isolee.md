@@ -16,6 +16,7 @@ La copie n’est pas déployée. La nouvelle demande d’Olivier à 17:43 autori
 
 ### Diagnostic du refus à 17:52 UTC
 - Nouvelle tentative limitée à `publickey`, authentification par mot de passe et interactive explicitement désactivées. Le serveur reçoit la clé dédiée mais ne l’accepte pas pour `sankofa-deploy` ; aucun ordre distant exécuté.
+- Journal serveur relevé par Olivier (29 nov. 17:56) : `Connection closed by invalid user sankofa-deploy`. Cause : le compte `sankofa-deploy` n’existe pas pour sshd (la clé a sans doute été posée sous un autre compte, par exemple root). À vérifier avec `getent passwd sankofa-deploy`, puis créer le compte et y placer la clé ; aucune modification faite par l’assistant.
 - L’empreinte de la clé utilisée correspond à celle de la clé publique fournie. Ni le réseau, ni une discordance d’identité hôte, ni une confusion entre ces deux clés ne sont en cause dans cet essai.
 - Cause précise non observable sans les journaux et les réglages locaux : compte, emplacement de clé, droits ou restrictions restent à examiner depuis la console existante. Guide de commandes strictement en lecture seule dans `.lovable/reviews/ssh-diagnostic.md`.
 
