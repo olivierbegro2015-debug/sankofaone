@@ -4,10 +4,10 @@
 - VPS en fonctionnement, 2 CPU, 8 Go de mémoire, 100 Go disque.
 - Deux relevés de la dernière heure : CPU 0,21–0,23 %, mémoire utilisée environ 0,50 Go, disque utilisé environ 1,72 Go. Ce sont des observations ponctuelles, pas une validation de capacité ou une garantie de charge.
 - Le connecteur Hostinger refuse la liste des projets Docker : le système installé ne prend pas en charge Docker Manager. Cela **ne démontre pas l’absence de Docker** sur le serveur.
-- Aucun accès d’administration dédié disponible dans cet environnement ; aucune commande exécutée sur le VPS, aucune clé ajoutée, aucun port ouvert, aucune réinstallation.
+- SSH externe disponible et service SSH du VPS joignable (contrôle réseau uniquement) ; aucune commande exécutée sur le VPS, aucune clé ajoutée au serveur, aucun port ouvert, aucune réinstallation.
 
 ## Étape bloquée
-La copie n’est pas déployée. Un accès d’administration sécurisé est nécessaire pour vérifier les outils et créer le répertoire isolé ; Olivier indique à 17:40 ne pas pouvoir le faire préparer. Aucune nouvelle demande d’accès ni installation tentée. Le script `scripts/hostinger-preflight.sh` reste une préparation locale en lecture seule : il ne lit ni configurations, ni clés, ni données applicatives.
+La copie n’est pas déployée. La nouvelle demande d’Olivier à 17:43 autorise la préparation d’une clé ED25519 dédiée pour `sankofa-deploy`, répertoire `/opt/sankofa-one`. Clé publique fournie séparément ; privée créée hors dépôt, protégée en mode 600, jamais exportée. Cet environnement est temporaire : sa conservation après redémarrage n’est pas garantie et il n’est pas un coffre de déploiement permanent. Avant connexion, attendre l’installation de la clé publique par l’administrateur et l’empreinte SSH hôte vérifiée par un canal indépendant. Le script `scripts/hostinger-preflight.sh` reste une préparation locale en lecture seule : il ne lit ni configurations, ni clés, ni données applicatives.
 
 ## Isolation à respecter après ouverture de l’accès
 - Répertoire distinct et nom de projet inédit ; vérifier d’abord qu’ils n’existent pas.

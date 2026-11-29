@@ -1,11 +1,15 @@
 ## 29 novembre — Autonomie et publication WhatsApp (17:23 UTC)
+- [x] Demande 17:43 : SSH externe disponible, service SSH du VPS joignable ; clé publique ED25519 dédiée fournie. Privée hors dépôt en mode 600, environnement temporaire non garanti après redémarrage. Aucune connexion authentifiée ni modification serveur.
+- [ ] Copie indépendante sankofa-deploy /opt/sankofa-one : attend clé publique installée et empreinte SSH hôte vérifiée ; aucune modification de relais, IP, services, Meta, DNS ou production.
+- [x] Version courante republiée : dix menus vérifiés sur www.sankofaone.com/whatsapp à 17:45, SN gardé en EN, DJELI explicite puis STOP IA, aucune erreur navigateur. Olivier invité à envoyer MENU.
+- [ ] Accord reçu à 17:45 pour faire installer la clé publique ; installation effective non confirmée. Attendre identité serveur vérifiée avant connexion authentifiée.
 - [ ] Copie isolée Hostinger autorisée à 17:38 : préparation et contrôle des métriques faits ; Docker Manager indisponible avec le système installé, aucun accès d’administration dédié. Olivier ne peut pas faire préparer cet accès (17:40) : installation bloquée, aucune nouvelle demande d’accès ; préparation locale seulement. Script lecture seule et isolation dans docs/hostinger-copie-isolee.md. Aucun site, DNS, relais ni donnée de production modifié.
 - [x] Avis des 10 questions intégré en sous-règles sourcées avec réserves ; majorité > moitié et réduction hors pertes contrôlées. Relecture visible avec compte Olivier, aucune validation envoyée ; détails et limites dans docs/reponses-juridiques-ci-29-novembre.md.
 - [x] Audit sourcé des dépendances et préparation de migration sans intervention sur la production : docs/autonomie-production.md ; interrupteurs IA et saisie manuelle d’identité ajoutés, secrets de production inchangés.
 - [x] Hostinger existant lu : VPS actif 2 CPU / 8 Go / 100 Go ; aucune connexion SSH, installation ni modification du relais. Capacité disponible et accès à vérifier avant toute utilisation.
 - [x] Dix menus locaux testés à l’écran, EN garde SN, texte libre sans IA, DJELI explicite puis STOP IA ; zéro appel Gateway et aucune écriture métier.
 - [x] Vérification générale : 287 fichiers / 2 183 tests réussis ; compilation OK et contrôle de sécurité de base sans constat. Scripts de préparation vérifiés syntaxiquement seulement, pas exécutés sur Hostinger.
-- [ ] Publication WhatsApp demandée après vérification (commit e9cb7efa) ; à 17:36, le site public affiche encore l’ancien aperçu : disponibilité non confirmée. Les changements juridiques/IA ultérieurs ne sont pas publiés.
+- [x] Publication vérifiée à 17:45 après nouvelle demande explicite ; la version courante inclut également les corrections juridiques/IA enregistrées, sans activation de secrets ni ouverture des modèles bloqués.
 - [ ] Essai réel entrant/sortant : attend message MENU du téléphone d’Olivier ; pas d’envoi à un client tiers.
 - [ ] Autonomie totale : attend infrastructure indépendante, migration sur copie, recette/restauration et validation du basculement ; ne pas annoncer zéro crédit Lovable avec Cloud actuel.
 - [ ] Réception complémentaire du cahier zéro crédit : passerelle multi-fournisseurs, centre de contrôle complet, adaptation SSR indépendante et export/restauration Cloud réels ; attend validation du lot d’hébergement et accès d’export compatibles.
