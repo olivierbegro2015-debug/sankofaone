@@ -59,10 +59,12 @@ export async function recordRoutes(ctx: EngineContext, method: string, parts: st
     if (!b2 && method === 'GET') return (await q(db.from('travel_requests').select('*').eq('business_id', bid).order('created_at', { ascending: false }).limit(50)) as Row[]).map(view);
     owner(business);
     if (!b2 && method === 'POST') {
+      const { whatsappExisting } = await import('./whatsappCreation.server');
+      const existing = await whatsappExisting(ctx, 'travel_requests', bid, whatsappCreationId); if (existing) return view(existing);
       const o = object(body);
       const input = { origin: o.origin, destination: o.destination, departDate: o.departDate, returnDate: o.returnDate || undefined, travelers: o.travelers, travelerNames: o.travelerNames, cabin: o.cabin, flexible: o.flexible ?? false, purpose: o.purpose };
       const err = T.travelRequestError(input, today); if (err) fail(400, 'INVALID_INPUT', err);
-      const row = await q(db.from('travel_requests').insert({ business_id: bid, requested_by: actor.id, requested_by_name: actor.name, country: business.country, origin: String(o.origin).trim(), destination: String(o.destination).trim(), depart_date: o.departDate, return_date: input.returnDate ?? null, travelers: o.travelers, traveler_names: String(o.travelerNames).trim(), cabin: o.cabin, flexible: input.flexible === true, purpose: String(o.purpose).trim() }).select('*').single()) as Row;
+      const row = await q(db.from('travel_requests').insert({ ...(whatsappCreationId ? { id: whatsappCreationId } : {}), business_id: bid, requested_by: actor.id, requested_by_name: actor.name, country: business.country, origin: String(o.origin).trim(), destination: String(o.destination).trim(), depart_date: o.departDate, return_date: input.returnDate ?? null, travelers: o.travelers, traveler_names: String(o.travelerNames).trim(), cabin: o.cabin, flexible: input.flexible === true, purpose: String(o.purpose).trim() }).select('*').single()) as Row;
       await audit(bid, 'TRAVEL_REQUESTED', row.id);
       const agencies = await q(db.from('partner_applications').select('user_id').eq('status', 'APPROVED').eq('profession', T.TRAVEL_PROFESSION).eq('country', business.country).limit(50)) as Row[];
       if (agencies.length) { try { await notifyUsers(db, agencies.map(x => String(x.user_id)), { title: 'Nouvelle demande de billet', body: `${row.origin} → ${row.destination}, départ le ${row.depart_date} : envoie ton devis depuis ton espace partenaire.` }); } catch (e) { console.error('notify agencies', (e as Error).message); } }
@@ -186,7 +188,9 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
     { const { accountingFramework } = await import('./accountingFramework'); if (accountingFramework(business.country).framework !== 'SYSCOHADA') fail(409, 'ACCOUNTING_FRAMEWORK_PENDING', 'La comptabilité selon les normes de ce pays est en préparation : le SYSCOHADA ne s’y applique pas.'); }
     const v = validateLedger(object(body));
     if (!(await hasDocument(bid, v.documentId))) fail(400, 'INVALID_PROOF', 'Une pièce source de cette entreprise est obligatoire.');
-    const id = crypto.randomUUID();
+    const { whatsappExisting } = await import('./whatsappCreation.server');
+    const existing = await whatsappExisting(ctx, 'journal', bid, whatsappCreationId); if (existing) return toLedger(existing);
+    const id = whatsappCreationId ?? crypto.randomUUID();
     const row = await q(db.from('journal').insert({ id, business_id: bid, label: v.label, date: v.date, lines: v.lines, document_id: v.documentId, status: 'DRAFT' }).select('*').single());
     await audit(bid, 'JOURNAL_DRAFT_CREATED', id);
     return toLedger(row as Row);

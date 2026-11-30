@@ -27,7 +27,7 @@ export async function assertBookAccess(ctx: EngineContext, business: Business) {
   if (status.plan !== 'TPE' && status.plan !== 'PME') fail(402, 'SUBSCRIPTION_REQUIRED', 'Le livre privé d’activité est réservé aux abonnés TPE ou PME.');
 }
 
-export async function activityBookRoutes(ctx: EngineContext, business: Business, method: string, parts: string[], body: unknown): Promise<unknown> {
+export async function activityBookRoutes(ctx: EngineContext, business: Business, method: string, parts: string[], body: unknown, whatsappCreationId?: string): Promise<unknown> {
   const { db, actor, q } = ctx;
   await assertBookAccess(ctx, business);
   const load = async () => (await readPages((a, b) => q(db.from('activity_book_entries').select('*').eq('business_id', business.id).order('operation_date').order('recorded_at').order('id').range(a, b)) as Promise<Row[]>)).map(toEntry);
@@ -39,10 +39,12 @@ export async function activityBookRoutes(ctx: EngineContext, business: Business,
   if (business.role !== 'OWNER') fail(403, 'FORBIDDEN', 'Seul le dirigeant écrit dans le livre.');
   const today = new Date().toISOString().slice(0, 10);
   if (method === 'POST' && !parts[3]) {
+    const { whatsappExisting } = await import('./whatsappCreation.server');
+    const existing = await whatsappExisting(ctx, 'activity_book_entries', business.id, whatsappCreationId); if (existing) return toEntry(existing);
     const o = object(body);
     const e: CashEntry = { id: '', operationDate: String(o.operationDate ?? ''), recordedAt: '', nature: o.nature, counterpart: String(o.counterpart ?? '').trim(), amount: Number(o.amount), currency: String(o.currency ?? ''), payment: o.payment, label: String(o.label ?? '').trim(), author: actor.name };
     const err = entryError(e, business.country, today); if (err) fail(400, 'INVALID_INPUT', err);
-    const row = await q(db.from('activity_book_entries').insert({ business_id: business.id, operation_date: e.operationDate, nature: e.nature, counterpart: e.counterpart, amount: e.amount, currency: e.currency, payment: e.payment, label: e.label, author_id: actor.id, author_name: actor.name.slice(0, 200) }).select('*').single()) as Row;
+    const row = await q(db.from('activity_book_entries').insert({ ...(whatsappCreationId ? { id: whatsappCreationId } : {}), business_id: business.id, operation_date: e.operationDate, nature: e.nature, counterpart: e.counterpart, amount: e.amount, currency: e.currency, payment: e.payment, label: e.label, author_id: actor.id, author_name: actor.name.slice(0, 200) }).select('*').single()) as Row;
     return toEntry(row);
   }
   if (method === 'POST' && parts[3] && parts[4] === 'correct') {

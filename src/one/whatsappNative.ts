@@ -5,18 +5,20 @@ import { koraCountry } from './koraNational';
 import { koraGlobalIds } from './koraGlobal';
 import { waLabel, type WaFeature, type WaLang } from './whatsappTransactionCatalog';
 import type { Business, ResourceKind } from './types';
+import { ADVANCED_FEATURES, advancedFields, advancedError } from './whatsappAdvanced';
+import type { InboundMediaRef } from './whatsappMedia';
 
 export const WA_DRAFT_KEY = '_waDraft';
-export const WA_DRAFT_MAX = 16000;
+export const WA_DRAFT_MAX = 64000;
 export const WA_DRAFT_TTL = 24 * 3600_000;
 type Values = Record<string, string | number | boolean>;
-type Field = { key: string; label: WaFeature['labels']; type?: 'number' | 'date'; min?: number; choices?: { value: string; label: string }[] };
-export type WaDraft = { version: 1; id: string; userId: string; feature: string; country: string; businessId: string | null; businessName: string; phase: 'business' | 'fields' | 'review' | 'ready'; index: number; values: Values; paused: boolean; expiresAt: number };
-export type WaNativeContext = { userId: string; businesses: Pick<Business, 'id' | 'name' | 'country' | 'legalForm' | 'activity' | 'city'>[]; draftId: string };
+export type Field = { key: string; label: WaFeature['labels']; type?: 'number' | 'date' | 'boolean' | 'media'; min?: number; optional?: boolean; choices?: { value: string; label: string }[] };
+export type WaDraft = { version: 1; id: string; userId: string; feature: string; country: string; businessId: string | null; businessName: string; businessLegalForm?: string; closingTransfer?: boolean; phase: 'business' | 'fields' | 'review' | 'ready'; index: number; values: Values; paused: boolean; expiresAt: number };
+export type WaNativeContext = { userId: string; businesses: (Pick<Business, 'id' | 'name' | 'country' | 'legalForm' | 'activity' | 'city'> & { closingTransfer?: boolean })[]; draftId: string };
 const title: Field = { key: 'title', label: ['Nom du dossier', 'File title', 'Nome do processo', 'Nombre del expediente', 'اسم الملف'] };
 const f = (key: string, label: Field['label'], type?: Field['type'], min = 1): Field => ({ key, label, ...(type ? { type, min } : {}) });
-export const NATIVE_FEATURES = ['create', 'registered', 'contracts', 'invoices', 'financing', 'opportunities', 'support', 'permits', 'registry', 'treasury'] as const;
-export const NATIVE_KINDS: Record<string, ResourceKind> = { contracts: 'contracts', invoices: 'invoices', financing: 'financing', opportunities: 'opportunities', support: 'tickets', permits: 'permits', registry: 'registry', treasury: 'obligations' };
+export const NATIVE_FEATURES = ['create', 'registered', 'contracts', 'invoices', 'financing', 'opportunities', 'support', 'permits', 'registry', 'treasury', ...ADVANCED_FEATURES] as const;
+export const NATIVE_KINDS: Record<string, ResourceKind> = { dossiers: 'formalizations', contracts: 'contracts', invoices: 'invoices', financing: 'financing', opportunities: 'opportunities', support: 'tickets', permits: 'permits', registry: 'registry', treasury: 'obligations' };
 export const nativeText = (lang: WaLang, labels: Field['label']) => waLabel(labels, lang);
 const texts = {
   link: ['Relie d’abord ton numéro à ton compte dans Paramètres → WhatsApp. Ne partage ni mot de passe ni code de connexion ici.', 'Link your number in Settings → WhatsApp first. Do not send a password or sign-in code here.', 'Liga primeiro o número em Definições → WhatsApp. Não envies senhas nem códigos de acesso aqui.', 'Vincula primero tu número en Ajustes → WhatsApp. No envíes contraseñas ni códigos de acceso aquí.', 'اربط رقمك أولا في الإعدادات ← واتساب. لا ترسل كلمة المرور أو رمز الدخول هنا.'],
@@ -32,6 +34,7 @@ const texts = {
 export const waNativeMessage = (key: keyof typeof texts, lang: WaLang) => nativeText(lang, texts[key]);
 
 export function nativeFields(d: WaDraft): Field[] {
+  const advanced = advancedFields(d); if (advanced) return advanced;
   const names = nationalFormOptions(d.country) ?? ['EI', 'SARLU', 'SARL', 'SASU', 'SAS', 'SA'].map(value => ({ code: value, label: formName(value, d.country) }));
   const money = f('amount', ['Montant (FCFA)', 'Amount (FCFA)', 'Montante (FCFA)', 'Importe (FCFA)', 'المبلغ (FCFA)'], 'number');
   const client = f('client', ['Nom du client', 'Client name', 'Nome do cliente', 'Nombre del cliente', 'اسم العميل']);
@@ -59,10 +62,11 @@ export function nativeFields(d: WaDraft): Field[] {
   };
   return fields[d.feature] ?? [];
 }
-export function parseNativeValue(field: Field, input: string): string | number | null {
+export function parseNativeValue(field: Field, input: string): string | number | boolean | null {
   const text = input.trim();
+  if (field.optional && (text === '-' || text === '')) return '';
   if (!text || text.length > (field.key === 'title' ? 160 : field.key === 'name' || field.key === 'city' ? 120 : 500)) return null;
-  if (field.choices) return field.choices[Number(text) - 1]?.value ?? field.choices.find(c => c.value.toUpperCase() === text.toUpperCase())?.value ?? null;
+  if (field.choices) { const value = field.choices[Number(text) - 1]?.value ?? field.choices.find(c => c.value.toUpperCase() === text.toUpperCase())?.value; return value === undefined ? null : field.type === 'boolean' ? value === 'true' : value; }
   if (field.type === 'number') { if (!/^\d{1,13}$/.test(text)) return null; const n = Number(text); return Number.isSafeInteger(n) && n >= (field.min ?? 1) && n <= 1e12 ? n : null; }
   if (field.type === 'date') { const date = new Date(`${text}T12:00:00Z`); if (!/^\d{4}-\d{2}-\d{2}$/.test(text) || !Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== text) return null; }
   return text;
@@ -71,7 +75,7 @@ export function readWaDraft(answers: Record<string, string>, now = Date.now()): 
   try {
     const raw = answers[WA_DRAFT_KEY]; if (!raw || raw.length > WA_DRAFT_MAX) return null;
     const d = JSON.parse(raw) as WaDraft;
-    if (d.version !== 1 || typeof d.id !== 'string' || !/^[0-9a-f-]{36}$/i.test(d.id) || typeof d.userId !== 'string' || typeof d.country !== 'string' || !/^[A-Z]{2}$/.test(d.country) || !NATIVE_FEATURES.some(f => f === d.feature) || !['business', 'fields', 'review', 'ready'].includes(d.phase) || !Number.isInteger(d.index) || d.index < 0 || d.index > 40 || typeof d.expiresAt !== 'number' || d.expiresAt <= now || !d.values || typeof d.values !== 'object' || Array.isArray(d.values) || Object.values(d.values).some(v => !['string', 'number', 'boolean'].includes(typeof v))) return null;
+    if (d.version !== 1 || typeof d.id !== 'string' || !/^[0-9a-f-]{36}$/i.test(d.id) || typeof d.userId !== 'string' || typeof d.country !== 'string' || !/^[A-Z]{2}$/.test(d.country) || !NATIVE_FEATURES.some(f => f === d.feature) || !['business', 'fields', 'review', 'ready'].includes(d.phase) || !Number.isInteger(d.index) || d.index < 0 || d.index > 500 || typeof d.expiresAt !== 'number' || d.expiresAt <= now || !d.values || typeof d.values !== 'object' || Array.isArray(d.values) || Object.values(d.values).some(v => !['string', 'number', 'boolean'].includes(typeof v))) return null;
     return d;
   } catch { return null; }
 }
@@ -86,7 +90,7 @@ export function nativePayload(d: WaDraft): { title: string; data: Values } {
 export function nativePrompt(d: WaDraft, lang: WaLang, businesses: WaNativeContext['businesses']): string {
   if (d.phase === 'business') return [waNativeMessage('business', lang), ...businesses.filter(b => b.country === d.country).map((b, i) => `${i + 1} · ${b.name}`), waNativeMessage('commands', lang)].join('\n');
   const fields = nativeFields(d);
-  if (d.phase === 'review' || d.phase === 'ready') return [d.businessName || d.country, ...fields.map(field => `${nativeText(lang, field.label)} : ${String(d.values[field.key] ?? '')}`), waNativeMessage(d.phase === 'ready' ? 'ready' : 'review', lang)].join('\n');
+  if (d.phase === 'review' || d.phase === 'ready') return [d.businessName || d.country, ...fields.slice(0, 15).map(field => `${nativeText(lang, field.label)} : ${field.type === 'media' ? 'PDF / JPG / PNG' : String(d.values[field.key] ?? '').slice(0, 100)}`), ...(fields.length > 15 ? [nativeText(lang, ['Toutes les réponses sont disponibles dans ton compte.', 'All answers are available in your account.', 'Todas as respostas estão na tua conta.', 'Todas las respuestas están en tu cuenta.', 'جميع الإجابات متاحة في حسابك.'])] : []), waNativeMessage(d.phase === 'ready' ? 'ready' : 'review', lang)].join('\n');
   const field = fields[d.index];
   if (!field) return waNativeMessage('invalid', lang);
   return [`${d.index + 1}/${fields.length} · ${nativeText(lang, field.label)}`, ...(field.choices?.map((c, i) => `${i + 1} · ${c.label}`) ?? []), waNativeMessage('commands', lang)].join('\n');
@@ -109,12 +113,21 @@ export function nativeAnswer(d: WaDraft, input: string, lang: WaLang, context: W
   if (next.phase === 'business') {
     const b = context.businesses.filter(b => b.country === next.country)[Number(input) - 1];
     if (!b) return { draft: next, reply: waNativeMessage('invalid', lang) + '\n' + nativePrompt(next, lang, context.businesses) };
-    next.businessId = b.id; next.businessName = b.name; next.phase = 'fields';
+    next.businessId = b.id; next.businessName = b.name; next.businessLegalForm = b.legalForm; next.closingTransfer = b.closingTransfer ?? false; next.phase = 'fields';
   } else if (next.phase === 'fields') {
     const field = nativeFields(next)[next.index]; const value = field ? parseNativeValue(field, input) : null;
-    if (!field || value === null) return { draft: next, reply: waNativeMessage('invalid', lang) + '\n' + nativePrompt(next, lang, context.businesses) };
+    if (!field || field.type === 'media' || value === null || (field.key === 'subscriberCount' && Number(value) > 20) || (field.key === 'lineCount' && (Number(value) < 2 || Number(value) > 100))) return { draft: next, reply: waNativeMessage('invalid', lang) + '\n' + nativePrompt(next, lang, context.businesses) };
+    if ((field.key === 'canPayDebts' && value === false) || (field.key === 'sameCountry' && value === false) || (field.key === 'outcome' && value === 'DEBTS')) return { draft: next, reply: (lang === 'fr' ? 'Cette démarche simple n’est pas possible dans cette situation. Prends contact avec un juriste Legalis Africa.' : waNativeMessage('invalid', lang)) + '\n' + nativePrompt(next, lang, context.businesses) };
     next.values[field.key] = value; next.index++;
-    if (next.index >= nativeFields(next).length) next.phase = 'review';
+    if (next.index >= nativeFields(next).length) { const err = advancedError(next, new Date().toISOString().slice(0, 10)); if (err) { next.index--; return { draft: next, reply: err + '\n' + nativePrompt(next, lang, context.businesses) }; } next.phase = 'review'; }
   } else if (next.phase === 'review' && ['CONFIRMER', 'CONFIRM', 'CONFIRMAR'].includes(word)) { nativePayload(next); next.phase = 'ready'; }
+  return { draft: next, reply: nativePrompt(next, lang, context.businesses) };
+}
+
+/** Only a verified inbound media message can satisfy an attachment question, never a typed identifier. */
+export function nativeMediaAnswer(d: WaDraft, messageId: string, media: InboundMediaRef, lang: WaLang, context: WaNativeContext): { draft: WaDraft; reply: string } {
+  const current = nativeFields(d)[d.index];
+  if (d.userId !== context.userId || d.paused || d.phase !== 'fields' || current?.type !== 'media' || !['application/pdf', 'image/jpeg', 'image/png'].includes(media.mime ?? '') || !['document', 'image'].includes(media.kind)) return { draft: d, reply: waNativeMessage('invalid', lang) + '\n' + nativePrompt(d, lang, context.businesses) };
+  const next: WaDraft = { ...d, values: { ...d.values, [current.key]: messageId }, index: d.index + 1, phase: 'review' };
   return { draft: next, reply: nativePrompt(next, lang, context.businesses) };
 }

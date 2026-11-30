@@ -55,6 +55,73 @@ beforeEach(() => {
   setDraft(stagedDraft());
 });
 describe('Confirmation WhatsApp par le moteur métier existant', () => {
+  it('un livre conserve une seule recette de 4500 après un échec et une reprise', async () => {
+    setDraft({ ...stagedDraft('activity-book'), values: { operationDate: new Date().toISOString().slice(0, 10), nature: 'RESOURCE', counterpart: 'Client fictif', amount: 4500, payment: 'CASH', label: 'Vente fictive' } });
+    const engine = createEngine(database() as never, actor); failClear = true;
+    await expect(engine.handle('POST', `/v2/wa-drafts/${draftId}/confirm`, { confirmed: true })).rejects.toMatchObject({ status: 500 });
+    const result = await engine.handle('POST', `/v2/wa-drafts/${draftId}/confirm`, { confirmed: true }) as Row;
+    expect(result['amount']).toBe(4500); expect(tables['activity_book_entries']).toHaveLength(1);
+    expect((await engine.handle('GET', `/v2/businesses/${businessId}/activity-book`, {}) as { entries: Row[] }).entries[0]?.['id']).toBe(draftId);
+  });
+  it('refuse une recette sans abonnement payé', async () => {
+    setDraft({ ...stagedDraft('activity-book'), values: { operationDate: new Date().toISOString().slice(0, 10), nature: 'RESOURCE', counterpart: 'Client fictif', amount: 4500, payment: 'CASH', label: 'Vente fictive' } }); tables['payments'] = [];
+    await expect(createEngine(database() as never, actor).handle('POST', `/v2/wa-drafts/${draftId}/confirm`, { confirmed: true })).rejects.toMatchObject({ code: 'SUBSCRIPTION_REQUIRED' });
+    expect(tables['activity_book_entries'] ?? []).toHaveLength(0);
+  });
+  it('un voyage est demandé une seule fois, sans billet ni paiement inventé', async () => {
+    setDraft({ ...stagedDraft('travel'), values: { origin: 'Dakar', destination: 'Abidjan', departDate: new Date().toISOString().slice(0, 10), roundTrip: false, travelers: 1, travelerNames: 'Voyageur fictif', cabin: 'ECONOMY', flexible: false, purpose: 'Mission commerciale fictive' } });
+    const engine = createEngine(database() as never, actor); failClear = true;
+    await expect(engine.handle('POST', `/v2/wa-drafts/${draftId}/confirm`, { confirmed: true })).rejects.toMatchObject({ status: 500 });
+    await engine.handle('POST', `/v2/wa-drafts/${draftId}/confirm`, { confirmed: true });
+    expect(tables['travel_requests']).toHaveLength(1); expect(tables['travel_requests']?.[0]?.['ticket_reference']).toBeUndefined(); expect(tables['travel_requests']?.[0]?.['paid_at']).toBeUndefined();
+    expect((await engine.handle('GET', `/v2/businesses/${businessId}/travel`, {}) as Row[])[0]?.['id']).toBe(draftId);
+  });
+  it('un journal équilibré exige une pièce de cette entreprise et reste DRAFT', async () => {
+    const docId = '44444444-4444-4444-8444-444444444444';
+    setDraft({ ...stagedDraft('ledger'), values: { label: 'Vente fictive', date: new Date().toISOString().slice(0, 10), lineCount: 2, line0Account: '571', line0Label: 'Caisse', line0Side: 'DEBIT', line0Amount: 4500, line1Account: '701', line1Label: 'Ventes', line1Side: 'CREDIT', line1Amount: 4500 } });
+    const engine = createEngine(database() as never, actor);
+    tables['documents'] = [{ id: docId, business_id: 'other-business' }];
+    await expect(engine.handle('POST', `/v2/wa-drafts/${draftId}/confirm`, { confirmed: true, documentId: docId })).rejects.toMatchObject({ code: 'INVALID_PROOF' });
+    tables['documents'] = [{ id: docId, business_id: businessId }];
+    const result = await engine.handle('POST', `/v2/wa-drafts/${draftId}/confirm`, { confirmed: true, documentId: docId }) as Row;
+    expect(result['status']).toBe('DRAFT'); expect(tables['journal']?.[0]?.['document_id']).toBe(docId);
+    expect((await engine.handle('GET', `/v2/businesses/${businessId}/workspace`, {}) as { journal: Row[] }).journal.some(r => r['id'] === draftId)).toBe(true);
+  });
+  it('prépare un dossier en DRAFT sans inventer de preuve officielle ou de mandat', async () => {
+    setDraft({ ...stagedDraft('dossiers'), values: { dossierAction: 'NEW', companyName: 'Entreprise fictive', activity: 'Commerce', address: 'Dakar quartier fictif', city: 'Dakar', manager: 'Dirigeant fictif', contact: 'fixture@example.invalid', capital: 1000000 } });
+    const result = await createEngine(database() as never, actor).handle('POST', `/v2/wa-drafts/${draftId}/confirm`, { confirmed: true }) as { status: string; data: Row };
+    expect(result.status).toBe('DRAFT'); expect(result.data['legalForm']).toBe('SARL'); expect(result.data['mandate']).toBeUndefined(); expect(result.data['officialDocumentId']).toBeUndefined();
+  });
+  it('une demande de modification exige son consentement distinct et respecte la fermeture du service', async () => {
+    setDraft({ ...stagedDraft('changes'), businessLegalForm: 'SARL', values: { changeType: 'NOM', rccm: 'SN-FICTIF-123456', currentName: 'Entreprise fictive', newName: 'Nouveau nom fictif', acronym: '', nameChecked: 'NO', effectiveDate: new Date().toISOString().slice(0, 10) } });
+    const engine = createEngine(database() as never, actor);
+    await expect(engine.handle('POST', `/v2/wa-drafts/${draftId}/confirm`, { confirmed: true })).rejects.toMatchObject({ code: 'CONSENT_REQUIRED' });
+    tables['feature_switches'] = [{ key: 'corporate_changes', enabled: false }]; forgetSwitches();
+    await expect(engine.handle('POST', `/v2/wa-drafts/${draftId}/confirm`, { confirmed: true, sensitiveConfirmed: true })).rejects.toMatchObject({ code: 'FEATURE_OFF' });
+    expect(tables['corporate_change_requests'] ?? []).toHaveLength(0);
+  });
+  it('la confirmation WhatsApp ne marque jamais un paiement payé et conserve la référence de reprise', async () => {
+    setDraft({ ...stagedDraft('payments'), values: { product: 'TPE' } }); const engine = createEngine(database() as never, actor);
+    await expect(engine.handle('POST', `/v2/wa-drafts/${draftId}/confirm`, { confirmed: true, paid: true })).rejects.toMatchObject({ code: 'CONSENT_REQUIRED' });
+    const result = await engine.handle('POST', `/v2/wa-drafts/${draftId}/confirm`, { confirmed: true, sensitiveConfirmed: true, paid: true }) as Row;
+    expect(result).toEqual({ kind: 'payment', product: 'TPE', businessId, requestId: draftId });
+    expect(tables['payments']).toHaveLength(1); expect((await engine.handle('GET', '/v2/wa-drafts', {}) as WaDraft[])[0]?.id).toBe(draftId);
+  });
+  it('un document ne devient pas signé par une confirmation de chat', async () => {
+    const docId = '44444444-4444-4444-8444-444444444444'; tables['documents'] = [{ id: docId, business_id: businessId, name: 'Projet.pdf', mime_type: 'application/pdf' }];
+    setDraft({ ...stagedDraft('documents'), values: { documentAction: 'SIGN', documentName: 'Projet.pdf' } });
+    const result = await createEngine(database() as never, actor).handle('POST', `/v2/wa-drafts/${draftId}/confirm`, { confirmed: true, documentId: docId, signed: true }) as Row;
+    expect(result['kind']).toBe('signature'); expect(tables['documents']).toHaveLength(1); expect(tables['document_lineage'] ?? []).toHaveLength(0);
+  });
+  it('la transmission FNE exige un consentement distinct avant tout appel externe', async () => {
+    setDraft({ ...stagedDraft('fne'), values: { invoiceTitle: 'Facture fictive' } });
+    await expect(createEngine(database() as never, actor).handle('POST', `/v2/wa-drafts/${draftId}/confirm`, { confirmed: true })).rejects.toMatchObject({ code: 'CONSENT_REQUIRED' });
+  });
+  it('fermer la saisie n’est ni un paiement ni une signature', async () => {
+    setDraft({ ...stagedDraft('payments'), values: { product: 'TPE' } }); const engine = createEngine(database() as never, actor);
+    expect(await engine.handle('POST', `/v2/wa-drafts/${draftId}/dismiss`, { confirmed: true })).toEqual({ dismissed: true });
+    expect(await engine.handle('GET', '/v2/wa-drafts', {})).toEqual([]); expect(tables['payments']).toHaveLength(1);
+  });
   it('lit puis enregistre 4500 FCFA en brouillon et retrouve la facture dans le module', async () => {
     const engine = createEngine(database() as never, actor);
     const ready = await engine.handle('GET', '/v2/wa-drafts', {}) as WaDraft[];

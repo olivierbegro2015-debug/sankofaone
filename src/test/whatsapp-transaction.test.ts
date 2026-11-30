@@ -140,7 +140,7 @@ describe('WhatsApp transactionnel — cahier 29 novembre', () => {
       const t = turn(command);
       expect(t.action).toBe('none');
       const text = t.replies.join('');
-      if (command !== 'FACTURE') expect(text).toContain('/pays/sn?mode=signin');
+      expect(text).toContain('Relie d’abord ton numéro');
       expect(t.state.answers['_waDraft']).toBeUndefined();
       expect(text).not.toContain('token=');
     }

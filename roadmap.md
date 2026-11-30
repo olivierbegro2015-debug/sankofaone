@@ -1,3 +1,8 @@
+## 30 novembre — Démarches WhatsApp avancées
+- [ ] Étendre les saisies aux démarches restantes et les relier aux parcours métier existants, sans IA ni modification Meta.
+- [ ] Garder simulateur premier, pays, sous-modules, confirmation sécurisée, droits et absence de paiement/signature/dépôt implicites.
+- [ ] Tester les saisies et confirmations, vérifier à l’écran et préciser les essais externes encore bloqués ; aucune publication demandée.
+
 ## 30 novembre — Tutoriels publics actualisés
 - [x] Vidéo de démonstration retirée de la page publique en préparation ; un seul lecteur vérifié à 517 et 1280 px (fichiers existants conservés).
 - [x] Word public v4 : 29 pages validées et inspectées, dix saisies WhatsApp/confirmations/limites, délais et lecture identité facultative actualisés ; aucune partie back-office/investisseurs ni données privées textuelles/métadonnées.

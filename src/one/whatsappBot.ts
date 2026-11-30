@@ -161,7 +161,7 @@ export function normalizeState(raw: { step?: unknown; country?: unknown; answers
   const step = steps.includes(raw?.step as BotStep) ? raw!.step as BotStep : 'menu';
   const country = typeof raw?.country === 'string' && COUNTRIES.some(c => c.code === raw.country) ? raw.country : null;
   const answers: Record<string, string> = {};
-  if (raw?.answers && typeof raw.answers === 'object') for (const [k, v] of Object.entries(raw.answers as Record<string, unknown>)) if (typeof v === 'string' && (v.length <= 20 || (['_recent', '_tx'].includes(k) && v.length <= 4000) || (k === '_waDraft' && v.length <= 16000))) answers[k] = v;
+  if (raw?.answers && typeof raw.answers === 'object') for (const [k, v] of Object.entries(raw.answers as Record<string, unknown>)) if (typeof v === 'string' && (v.length <= 20 || (['_recent', '_tx'].includes(k) && v.length <= 4000) || (k === '_waDraft' && v.length <= 64000))) answers[k] = v;
   return { step, country, answers };
 }
 

@@ -1,0 +1,80 @@
+import type { EngineContext } from './engineContext.server';
+import type { WaDraft } from './whatsappNative';
+import { advancedBody, advancedError } from './whatsappAdvanced';
+import { fail, b64encode } from './engineBase.server';
+import type { Business } from './types';
+
+export async function executeAdvanced(ctx: EngineContext, d: WaDraft, business: Business, confirmation: Record<string, unknown>, handle: (method: string, path: string, body: unknown) => Promise<unknown>): Promise<{ result: unknown; keep?: boolean } | null> {
+  const base = `/v2/businesses/${business.id}`;
+  const values = advancedBody({ ...d, businessLegalForm: business.legalForm });
+  const err = advancedError({ ...d, businessLegalForm: business.legalForm }, new Date().toISOString().slice(0, 10)); if (err) fail(400, 'INVALID_INPUT', err);
+  const source = async (pdf = false) => {
+    const id = confirmation['documentId'];
+    const doc = typeof id === 'string' ? await ctx.q(ctx.db.from('documents').select('id,name,mime_type,category').eq('id', id).eq('business_id', business.id).maybeSingle()) as { id: string; name: string; mime_type: string; category: string } | null : null;
+    if (!doc || (pdf && doc.mime_type !== 'application/pdf') || (pdf && d.feature === 'documents' && doc.name !== d.values['documentName'])) fail(400, 'INVALID_PROOF', 'Choisis une pièce de cette entreprise correspondant à ta saisie dans ton espace sécurisé.');
+    return doc;
+  };
+  if (d.feature === 'dossiers') {
+    const action = d.values['dossierAction'];
+    const fields = { ...values }; delete fields['dossierAction']; delete fields['recordTitle'];
+    const identity = confirmation['documentId'] ? await source() : null;
+    if (identity?.category === 'Formalisation') fail(400, 'INVALID_PROOF', 'La pièce d’identité doit être un original reçu, pas un projet Sankofa.');
+    if (identity) fields['identityDocumentId'] = identity.id;
+    fields['legalForm'] = business.legalForm;
+    if (action === 'NEW') {
+      const { recordRoutes } = await import('./engineRecords.server');
+      return { result: await recordRoutes(ctx, 'POST', ['businesses', business.id, 'formalizations'], { title: `Création · ${fields['companyName']}`, data: fields }, business, d.id) };
+    }
+    const id = confirmation['recordId'];
+    const current = typeof id === 'string' ? await ctx.findRecord(business.id, 'formalizations', id) : null;
+    if (!current || current.title !== d.values['recordTitle']) fail(400, 'INVALID_INPUT', 'Choisis le dossier correspondant à ta saisie.');
+    if (!Number.isSafeInteger(confirmation['expectedRevision']) || confirmation['expectedRevision'] !== current.revision) fail(409, 'REVISION_CONFLICT', 'Ce dossier a changé. Actualise et vérifie les réponses avant de continuer.');
+    if (action === 'PREPARE') return { result: await handle('POST', `${base}/formalizations/${current.id}/prepare-documents`, {}), keep: true };
+    if (action === 'SUBMIT') {
+      if (confirmation['sensitiveConfirmed'] !== true) fail(400, 'CONSENT_REQUIRED', 'Confirme les informations et confie explicitement le dossier pour contrôle.');
+      return { result: await handle('PATCH', `${base}/formalizations/${current.id}`, { expectedRevision: current.revision, status: 'IN_REVIEW', data: { mandate: true, ...(identity ? { identityDocumentId: identity.id } : {}) } }) };
+    }
+    if (action !== 'UPDATE') fail(400, 'INVALID_INPUT', 'Action dossier inconnue.');
+    return { result: await handle('PATCH', `${base}/formalizations/${current.id}`, { expectedRevision: current.revision, data: fields }), keep: true };
+  }
+  if (d.feature === 'changes') {
+    if (confirmation['sensitiveConfirmed'] !== true) fail(400, 'CONSENT_REQUIRED', 'Confirme ton rôle et confie explicitement la préparation de cette modification.');
+    return { result: await handle('POST', `${base}/changes`, { type: d.values['changeType'], answers: values, consent: true, clientRequestId: d.id, ...(business.role !== 'OWNER' ? { mandate: confirmation['mandate'] } : {}) }) };
+  }
+  if (d.feature === 'statements') return { result: await handle('POST', `${base}/financial-statements`, { ...values, clientRequestId: d.id }) };
+  if (d.feature === 'tax-profile') {
+    const doc = await source();
+    return { result: await handle('POST', `${base}/tax-profile`, { ...values, evidenceDocumentId: doc.id }), keep: true };
+  }
+  if (d.feature === 'payments') {
+    ctx.owner(business);
+    if (confirmation['sensitiveConfirmed'] !== true) fail(400, 'CONSENT_REQUIRED', 'Confirme ton choix avant d’ouvrir le paiement sécurisé.');
+    return { result: { kind: 'payment', product: d.values['product'], businessId: business.id, requestId: d.id }, keep: true };
+  }
+  if (d.feature === 'documents' && d.values['documentAction'] === 'SIGN') {
+    ctx.owner(business); const doc = await source(true);
+    return { result: { kind: 'signature', document: { id: doc.id, name: doc.name }, businessId: business.id, defaultName: ctx.actor.name }, keep: true };
+  }
+  if (d.feature === 'fne') {
+    ctx.owner(business);
+    if (confirmation['sensitiveConfirmed'] !== true) fail(400, 'CONSENT_REQUIRED', 'Confirme séparément l’envoi à la DGI.');
+    const id = confirmation['invoiceId'];
+    const invoice = typeof id === 'string' ? await ctx.findRecord(business.id, 'invoices', id) : null;
+    if (!invoice || invoice.title !== d.values['invoiceTitle']) fail(400, 'INVALID_INPUT', 'Choisis la facture de cette entreprise correspondant à ta saisie.');
+    return { result: await handle('POST', `${base}/fne/invoices/${invoice.id}`, {}) };
+  }
+  if (d.feature === 'documents') {
+    const msg = await ctx.q(ctx.db.from('whatsapp_messages').select('media_id,mime,av_status,created_at').eq('meta_message_id', String(d.values['mediaMessageId'])).eq('wa_id', String(confirmation['_waId'])).eq('direction', 'in').maybeSingle()) as { media_id: string; mime: string; av_status: string; created_at: string } | null;
+    // A link/relink cannot import a file sent before this draft existed.
+    if (!msg || !msg.media_id || new Date(msg.created_at).getTime() < d.expiresAt - 24 * 3600_000 || msg.av_status === 'malicious') fail(400, 'INVALID_PROOF', 'Pièce absente, ancienne ou dangereuse. Renvoie-la pendant cette démarche.');
+    const { downloadWhatsAppMedia } = await import('./whatsappVoice.server');
+    const file = await downloadWhatsAppMedia(msg.media_id, 5 * 1024 * 1024);
+    if (!file || file === 'too_long') fail(400, 'INVALID_FILE', 'La pièce n’est pas disponible ou dépasse 5 Mo.');
+    const { sha256Hex, scanByHash } = await import('./whatsappAntivirus.server');
+    const verdict = await scanByHash(await sha256Hex(file.bytes));
+    if (verdict === 'malicious' || verdict === 'suspicious') fail(400, 'INVALID_FILE', 'Contrôle antivirus : cette pièce est bloquée.');
+    if (verdict !== 'clean' && confirmation['acceptUnscanned'] !== true) fail(409, 'AV_CONFIRMATION_REQUIRED', 'Cette pièce n’a pas pu être confirmée saine. Confirme séparément que tu fais confiance à son origine.');
+    return { result: await handle('POST', `${base}/documents`, { name: d.values['name'], category: 'Pièces reçues', mimeType: file.mime, contentBase64: b64encode(file.bytes) }) };
+  }
+  return null;
+}

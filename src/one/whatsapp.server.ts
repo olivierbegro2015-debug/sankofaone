@@ -269,7 +269,18 @@ async function handleMessage(db: Db, m: IncomingMessage) {
   }
   // Shown with the answer so the person can see what was understood.
   const heardPrefix = heard ? `🎙️ « ${heard.slice(0, 300)}${heard.length > 300 ? '…' : ''} »\n\n` : '';
-  if (input === null) turn = { state: normalizeState(contact), replies: [m.type === 'audio' ? (voiceReply ?? VOICE_NOTE_REPLY) : 'Je comprends seulement les messages écrits pour le moment. Écris MENU.'], action: 'none' };
+  if (input === null) {
+    const state = normalizeState(contact);
+    const { inboundMediaRef } = await import('./whatsappMedia');
+    const { readWaDraft, nativeMediaAnswer, WA_DRAFT_KEY } = await import('./whatsappNative');
+    const draft = readWaDraft(state.answers), media = inboundMediaRef(m as Record<string, unknown>);
+    if (draft && media && contact.user_id === draft.userId && !contact.opted_out_at && !contact.handoff_at) {
+      const native = await (await import('./whatsappNative.server')).nativeContextFor(db, contact.user_id);
+      const result = nativeMediaAnswer(draft, id, media, readTransaction(state).lang, native);
+      state.answers[WA_DRAFT_KEY] = JSON.stringify(result.draft);
+      turn = { state, replies: [result.reply], action: 'none' };
+    } else turn = { state, replies: [m.type === 'audio' ? (voiceReply ?? VOICE_NOTE_REPLY) : 'Pour ajouter une pièce, choisis Sécuriser → Documents et signatures → Ajouter une pièce. Écris MENU.'], action: 'none' };
+  }
   else {
     // A phone link permits guided collection only. Final business writes still require sankofaApi's session and second step.
     const { nativeContextFor } = await import('./whatsappNative.server');
