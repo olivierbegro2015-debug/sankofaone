@@ -1,0 +1,33 @@
+// Deterministic intent recognition, never an authorization or a business write.
+export type WaIntent = { feature: string; values: Record<string, string | number | boolean> };
+export function normalizeWaCommand(input: string): string {
+  return input.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’']/g, ' ').replace(/\s+/g, ' ').toUpperCase();
+}
+const commands: Record<string, string> = {
+  FACTURE: 'invoices', INVOICE: 'invoices', DOSSIERS: 'dossiers', ENTREPRISE: 'dossiers', PAIEMENT: 'payments', PAYMENT: 'payments', FNE: 'fne',
+  CONTRAT: 'contracts', CONTRATS: 'contracts', CONTRACT: 'contracts', DOCUMENTS: 'documents', DOCUMENT: 'documents', SIGNATURE: 'documents',
+  FINANCEMENT: 'financing', FUNDING: 'financing', VOYAGE: 'travel', TRAVEL: 'travel', MODIFICATION: 'changes', MODIFICATIONS: 'changes', REGISTRE: 'registry',
+  COMPTABILITE: 'ledger', ETATS: 'statements', AUTORISATION: 'permits', OPPORTUNITE: 'opportunities',
+  PRODUIT: 'products', PRODUITS: 'products', RENDEZVOUS: 'experts', 'RENDEZ-VOUS': 'experts', EXPERT: 'experts', VERIFICATION: 'registration', REPRENDRE_DOSSIER: 'record-action', CONSULTER: 'overview',
+};
+export function resolveWaIntent(input: string): WaIntent | null {
+  const word = normalizeWaCommand(input);
+  if (word.startsWith('WA:FEATURE:')) return { feature: word.slice(11).toLowerCase(), values: {} };
+  const exact = commands[word]; if (exact) return { feature: exact, values: {} };
+  const views: Record<string, [string, string]> = { SOLDE: ['ACTIVITY', 'CASH'], BENEFICE: ['ACTIVITY', 'CASH'], BALANCE: ['ACTIVITY', 'CASH'], IMPOTS: ['ACTIVITY', 'FISCAL'], ECHEANCES: ['ACTIVITY', 'DEADLINES'], 'MES FACTURES': ['ACTIVITY', 'INVOICES'], 'MES DOCUMENTS': ['FILES', 'DOCUMENTS'], 'MES DOSSIERS': ['FILES', 'FORMALIZATIONS'], ABONNEMENT: ['ACCOUNT', 'SUBSCRIPTION'], EXPORT: ['ACCOUNT', 'EXPORT'], NOTIFICATIONS: ['ACCOUNT', 'NOTIFICATIONS'], CONNEXIONS: ['ACCOUNT', 'CONNECTIONS'], VEILLE: ['FILES', 'WATCH'], 'MES RENDEZ-VOUS': ['SERVICES', 'APPOINTMENTS'], 'MES VOYAGES': ['SERVICES', 'TRAVEL'] };
+  const view = views[word]; if (view) return { feature: 'overview', values: { readGroup: view[0], readView: view[1] } };
+  if (['VENTE', 'RECETTE', 'SALE', 'DEPENSE', 'DEPENSES', 'EXPENSE'].includes(word)) return { feature: 'activity-book', values: { nature: ['DEPENSE', 'DEPENSES', 'EXPENSE'].includes(word) ? 'USE' : 'RESOURCE' } };
+  const sale = /^(?:J AI VENDU|J AI ENCAISSE|VENTE|RECETTE|I SOLD|SALE)(?: POUR| DE| FOR)?\s+([\d\s.,]+)(?:\s*(?:FCFA|F CFA|XOF|XAF))?(?:\s+(AUJOURD HUI|TODAY))?\.?$/.exec(word);
+  const expense = /^(?:J AI DEPENSE|J AI PAYE|DEPENSE|EXPENSE|I SPENT)(?: POUR| DE)?\s+([\d\s.,]+)(?:\s*(?:FCFA|F CFA|XOF|XAF))?(?:\s+(?:POUR|FOR)\s+(.+))?\.?$/.exec(word);
+  const matched = sale ?? expense;
+  if (matched) {
+    const raw = (matched[1] ?? '').trim();
+    // Commas/dots are ambiguous decimal separators: only spaces may group integers.
+    if (!/^\d{1,3}(?: \d{3})+$/.test(raw) && !/^\d{1,12}$/.test(raw)) return null;
+    const amount = Number(raw.replace(/ /g, '')); if (!Number.isSafeInteger(amount) || amount <= 0 || amount > 1e12) return null;
+    const values: WaIntent['values'] = { nature: sale ? 'RESOURCE' : 'USE', amount };
+    if (expense?.[2]) values['label'] = input.trim().slice(0, 500);
+    return { feature: 'activity-book', values };
+  }
+  return null;
+}

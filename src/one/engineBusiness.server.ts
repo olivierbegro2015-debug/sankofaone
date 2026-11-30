@@ -22,7 +22,7 @@ import type { Data, Row } from './engineBase.server';
 import type { EngineContext } from './engineContext.server';
 import { readPages } from './pagedRead';
 
-export async function businessRoutes(ctx: EngineContext, method: string, parts: string[], body: unknown): Promise<unknown> {
+export async function businessRoutes(ctx: EngineContext, method: string, parts: string[], body: unknown, whatsappCreationId?: string): Promise<unknown> {
   const { db, actor, q, audit, businessesFor, businessFor, owner, findRecord, hasDocument, storePrecheck, toTaxProfile, notifyOwners, scanProof } = ctx;
   if (parts.length === 1) {
     if (method === 'GET') return businessesFor();
@@ -297,12 +297,13 @@ export async function businessRoutes(ctx: EngineContext, method: string, parts: 
     if (!b2 && method === 'GET') return list();
     owner(business);
     if (!b2 && method === 'POST') {
+      const existing = await (await import('./whatsappCreation.server')).whatsappExisting(ctx, 'business_products', bid, whatsappCreationId); if (existing) return list();
       const o = object(body);
       const price = o.price === undefined || o.price === '' || o.price === null ? null : Number(o.price);
       const err = productError({ name: String(o.name ?? ''), description: String(o.description ?? ''), price });
       if (err) fail(400, 'INVALID_INPUT', err);
       if ((await list()).length >= MAX_PRODUCTS_PER_BUSINESS) fail(409, 'LIMIT', `Maximum ${MAX_PRODUCTS_PER_BUSINESS} produits.`);
-      await q(db.from('business_products').insert({ business_id: bid, name: String(o.name).trim(), description: String(o.description ?? '').trim() || null, price_fcfa: price }));
+      await q(db.from('business_products').insert({ ...(whatsappCreationId ? { id: whatsappCreationId } : {}), business_id: bid, name: String(o.name).trim(), description: String(o.description ?? '').trim() || null, price_fcfa: price }));
       await audit(bid, 'PRODUCT_PUBLISHED', bid);
       return list();
     }
@@ -333,8 +334,9 @@ export async function businessRoutes(ctx: EngineContext, method: string, parts: 
       const req = { profession: String(o.profession ?? ''), topic: String(o.topic ?? ''), mode: String(o.mode ?? ''), slots: Array.isArray(o.slots) ? (o.slots as unknown[]).map(String) : [] };
       const err = appointmentError(req, Date.now());
       if (err) fail(400, 'INVALID_INPUT', err);
+      const existing = await (await import('./whatsappCreation.server')).whatsappExisting(ctx, 'expert_appointments', bid, whatsappCreationId); if (existing) return toAppt(existing);
       const slots = req.slots.map(s => new Date(s).toISOString());
-      const row = await q(db.from('expert_appointments').insert({ business_id: bid, requested_by: actor.id, country: business.country, profession: req.profession, topic: req.topic.trim(), mode: req.mode, preferred_slots: slots }).select('*').single()) as Row;
+      const row = await q(db.from('expert_appointments').insert({ ...(whatsappCreationId ? { id: whatsappCreationId } : {}), business_id: bid, requested_by: actor.id, country: business.country, profession: req.profession, topic: req.topic.trim(), mode: req.mode, preferred_slots: slots }).select('*').single()) as Row;
       await audit(bid, 'APPOINTMENT_REQUESTED', row.id);
       return toAppt(row);
     }

@@ -27,11 +27,12 @@ import { supabase } from '@/integrations/supabase/client';
 import { isPrivateNav, isPublicNav } from './navAccess';
 import { rememberCountryChoice } from '../countryChoice';
 import '../tutorialTerms';
+import { Link, useNavigate, useRouter } from '@tanstack/react-router';
 
 export type C5Nav = 'home' | 'create' | 'manage' | 'secure' | 'grow' | 'djeli' | 'dossiers' | 'countries' | 'backoffice' | 'partner' | 'settings';
 /** Pages reached from the left menu by direct link (public pages, also open to signed-in users). */
 export type C5Page = 'osc' | 'partners' | 'founder' | 'digital' | 'tutorials' | 'none';
-const PAGE_LINKS: { id: Exclude<C5Page, 'none'>; label: string; href: string; icon: typeof Home }[] = [
+const PAGE_LINKS: { id: Exclude<C5Page, 'none'>; label: string; href: '/partenaires' | '/guichet-numerique' | '/olivier-begro' | '/tutoriels'; icon: typeof Home }[] = [
   { id: 'partners', label: 'Devenir partenaire', href: '/partenaires', icon: Handshake },
   { id: 'digital', label: 'Guichet numérique', href: '/guichet-numerique', icon: Landmark },
   { id: 'founder', label: 'Le concepteur', href: '/olivier-begro', icon: UserRound },
@@ -81,8 +82,9 @@ export function CountryFlag({ code, className }: { code: string; className?: str
 
 /** Top-bar country menu: flag + name, searchable; choosing a country opens its page directly. */
 export function CountryMenu({ country }: { country: string }) {
+  const navigate = useNavigate();
   // A form with typed answers not yet saved is not left without asking.
-  const choose = (code: string) => { if (!code || code.toUpperCase() === country.toUpperCase()) return; if (!confirmLeave(m => window.confirm(L(m)))) return; rememberCountryChoice(code); window.location.href = `/pays/${code.toLowerCase()}`; };
+  const choose = (code: string) => { if (!code || code.toUpperCase() === country.toUpperCase()) return; if (!confirmLeave(m => window.confirm(L(m)))) return; rememberCountryChoice(code); void navigate({ to: '/pays/$code', params: { code: code.toLowerCase() } }); };
   return <CountrySearchSelect kind="operating" variant="pill" align="end" label={L('Choisir pays')} value={country} onChange={choose}
     triggerClassName="c5-pill c5-country-menu inline-flex h-auto w-auto items-center gap-2 rounded-full shadow-none" />;
 }
@@ -102,11 +104,11 @@ export function publicNavHref(id: C5Nav, country?: string): string {
 }
 
 /** Signed-out navigation targets (public pages); private entries go through sign-in, then straight to their section. */
-export function publicNav(id: C5Nav, country?: string) {
-  if (isPublicNav(id)) { window.location.href = publicNavHref(id, country); return; }
+export function publicNav(id: C5Nav, country?: string, navigatePublic?: (href: string) => void) {
+  if (isPublicNav(id)) { const href = publicNavHref(id, country); if (navigatePublic) navigatePublic(href); else window.location.href = href; return; }
   // A page may not know yet that the visitor is signed in: check the session before asking to sign in.
   void supabase.auth.getSession().then(({ data }) => {
-    if (data.session) { signedInNav(id, country); return; }
+    if (data.session) { signedInNav(id, country, navigatePublic); return; }
     rememberSection(id); window.location.href = loginHref(country, 'signin');
   }).catch(() => { rememberSection(id); window.location.href = loginHref(country, 'signin'); });
 }
@@ -115,10 +117,9 @@ export function publicNav(id: C5Nav, country?: string) {
 export const brandHref = (country: string) => /^[A-Za-z]{2}$/.test(country) ? `/pays/${country.toLowerCase()}` : '/pays/ci';
 
 /** Signed-in navigation from a public page: the client space opens directly on the chosen section. */
-export function signedInNav(id: C5Nav, country?: string) {
-  if (id === 'djeli') { window.location.href = `/djeli${country ? `?country=${country}` : ''}`; return; }
-  if (id === 'countries' || id === 'partner') { window.location.href = publicNavHref(id, country); return; }
-  window.location.href = id === 'home' ? '/?espace=1' : `/?espace=1#${NAV_SPACE[id]}`;
+export function signedInNav(id: C5Nav, country?: string, navigateClient?: (href: string) => void) {
+  const href = id === 'djeli' ? `/djeli${country ? `?country=${country}` : ''}` : id === 'countries' || id === 'partner' ? publicNavHref(id, country) : id === 'home' ? '/?espace=1' : `/?espace=1#${NAV_SPACE[id]}`;
+  if (navigateClient) navigateClient(href); else window.location.href = href;
 }
 
 interface ShellProps {
@@ -151,11 +152,17 @@ interface ShellProps {
 }
 
 export function C5Shell({ active, country, onNav, lang, setLang, children, staff, partner, partnerStatus, signedIn, documentsCount, business, topExtra, onLogout, hasAlerts, onAlerts, footer, appClass, deskNav, partnerOnly }: ShellProps) {
+  const router = useRouter();
   setAppLang(lang);
   useDomTranslation(lang);
   useTypingClass();
   const [theme] = useC5Theme();
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open || router.options.defaultPreload === false) return;
+    // Opening the menu is navigation intent. Warm public page code only, never private account operations.
+    for (const page of PAGE_LINKS) void router.preloadRoute({ to: page.href, search: page.id === 'partners' ? { pays: country.toLowerCase() } : { country } }).catch(() => { /* ordinary navigation retains its error/retry path */ });
+  }, [open, country, router]);
   // Pages that do not pass the session (public pages) still show the right Connexion / Déconnexion control.
   const [sessionSeen, setSessionSeen] = useState<boolean | undefined>(undefined);
   useEffect(() => {
@@ -165,6 +172,11 @@ export function C5Shell({ active, country, onNav, lang, setLang, children, staff
     return () => data.subscription.unsubscribe();
   }, [signedIn]);
   const isSignedIn = signedIn ?? sessionSeen ?? false;
+  useEffect(() => {
+    if (!open || !isSignedIn || router.options.defaultPreload === false) return;
+    // Warm the client route's code; its browser loader does not read business data.
+    void router.preloadRoute({ to: '/' }).catch(() => { /* keep the normal navigation retry */ });
+  }, [open, isSignedIn, router]);
   const logout = onLogout ?? (() => { void supabase.auth.signOut().finally(() => { window.location.href = brandHref(country); }); });
   const djeliName = aiLabel(country);
   const go = (id: C5Nav) => { setOpen(false); onNav(id); };
@@ -190,7 +202,7 @@ export function C5Shell({ active, country, onNav, lang, setLang, children, staff
     <header className="c5-top">
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <button className="c5-iconbtn c5-menu-btn" aria-label={L('Ouvrir le menu')} onClick={() => setOpen(true)}><Menu size={19} /></button>
-        <a className="c5-brand" href={brandHref(country)} onClick={() => { try { sessionStorage.setItem('sankofa.country', country.toUpperCase()); } catch { /* ignore */ } }} aria-label={L('Sankofa One, accueil')}><img src={logo} srcSet={`${logo700} 700w, ${logo} 1146w`} sizes="240px" alt="Sankofa One, par Legalis Africa" width={1146} height={226} /></a>
+        <Link className="c5-brand" to="/pays/$code" params={{ code: country.toLowerCase() }} onClick={() => { try { sessionStorage.setItem('sankofa.country', country.toUpperCase()); } catch { /* ignore */ } }} aria-label={L('Sankofa One, accueil')}><img src={logo} srcSet={`${logo700} 700w, ${logo} 1146w`} sizes="240px" alt="Sankofa One, par Legalis Africa" width={1146} height={226} /></Link>
       </div>
       <div className="c5-top-right">
         <CountryMenu country={country} />
@@ -222,7 +234,7 @@ export function C5Shell({ active, country, onNav, lang, setLang, children, staff
         {/* One « Devenir partenaire » entry: the guided page before applying, the partner space once an application exists. */}
         {PAGE_LINKS.map(n => n.id === 'partners' && (partner || partnerStatus)
           ? <button key={n.id} className={`c5-link ${active === 'partner' ? 'active' : ''}`} aria-current={active === 'partner' ? 'page' : undefined} onClick={() => go('partner')}><n.icon size={17} />{L(n.label)}<span className="c5-count">{L(partner || partnerStatus === 'APPROVED' ? 'Actif' : partnerStatus === 'PENDING' ? 'En attente' : 'À revoir')}</span></button>
-          : <a key={n.id} href={n.href} className={`c5-link ${active === n.id ? 'active' : ''}`} aria-current={active === n.id ? 'page' : undefined}><n.icon size={17} />{L(n.label)}</a>)}
+          : <Link key={n.id} to={n.href} search={n.id === 'partners' ? { pays: country.toLowerCase() } : { country }} onClick={() => setOpen(false)} className={`c5-link ${active === n.id ? 'active' : ''}`} aria-current={active === n.id ? 'page' : undefined}><n.icon size={17} />{L(n.label)}</Link>)}
         <div className="c5-side-bottom">
           <InstallAppButton variant="link" onDone={() => setOpen(false)} />
           <button className={`c5-link ${active === 'settings' ? 'active' : ''}`} onClick={() => go('settings')}><Settings size={17} />{L('Aide / paramètres')}</button>

@@ -35,7 +35,7 @@ describe('convention de partenariat', () => {
   it('follows the official language of each country: Portuguese and Arabic where official', () => {
     for (const k of ['AO', 'CV', 'MZ', 'ST', 'GW']) expect(partnerContract({ ...base, country: k }).lang, k).toBe('pt');
     for (const k of ['MA', 'DZ', 'TN', 'MR', 'EG', 'LY', 'SD', 'SO']) expect(partnerContract({ ...base, country: k }).lang, k).toBe('ar');
-    for (const k of ['CI', 'SN', 'TD', 'KM', 'GQ']) expect(partnerContract({ ...base, country: k }).lang, k).toBe('fr');
+    for (const k of ['CI', 'SN', 'TD', 'KM', 'DJ', 'GQ']) expect(partnerContract({ ...base, country: k }).lang, k).toBe('fr');
     expect(partnerContract({ ...base, country: 'NG' }).lang).toBe('en');
   });
   it('Guinea-Bissau (OHADA, Portuguese): Uniform Acts, Bissau-Guinean law, CCJA, mediation act', () => {

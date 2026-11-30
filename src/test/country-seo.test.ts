@@ -7,9 +7,8 @@ describe('country page title in the official language', () => {
     expect(m.title).toBe('Crée ton entreprise en Côte d’Ivoire | Sankofa One');
     expect(m.description).not.toMatch(/\bau Côte/);
   });
-  it('French prepositions for Senegal, Comoros, Madagascar', () => {
+  it('French prepositions for Senegal and Madagascar', () => {
     expect(countryPageMeta('SN', 'Sénégal').title).toBe('Crée ton entreprise au Sénégal | Sankofa One');
-    expect(countryPageMeta('KM', 'Comores').title).toBe('Crée ton entreprise aux Comores | Sankofa One');
     expect(countryPageMeta('MG', 'Madagascar').title).toBe('Crée ton entreprise à Madagascar | Sankofa One');
   });
   it('English for Liberia and Nigeria', () => {

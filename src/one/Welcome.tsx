@@ -299,10 +299,10 @@ export function Welcome({ country }: { country?: string } = {}) {
   const nav = (id: C5Nav) => {
     // Logo / Accueil: stay on the current country's page (its official language unless the visitor chose another one for it).
     if (id === 'home') { closeLogin(); if (c) window.scrollTo({ top: 0, behavior: 'smooth' }); else openCountryHome(); return; }
-    if (id === 'countries') { publicNav(id, shellCountry); return; }
+    if (id === 'countries' || id === 'partner') { publicNav(id, shellCountry, href => { void navigate({ href }); }); return; }
     // Signed in (country page): straight to the chosen section; signed out: sign in here, then that section opens.
     void supabase.auth.getSession().then(({ data }) => {
-      if (data.session) { signedInNav(id, shellCountry); return; }
+      if (data.session) { signedInNav(id, shellCountry, href => { void navigate({ href }); }); return; }
       if (isPrivateNav(id)) { rememberSection(id); openLogin('signin'); return; }
       publicNav(id, shellCountry);
     });

@@ -55,6 +55,57 @@ beforeEach(() => {
   setDraft(stagedDraft());
 });
 describe('Confirmation WhatsApp par le moteur métier existant', () => {
+  it('une consultation lit la facture déjà créée sur le Web sans ajouter de dossier métier', async () => {
+    tables['records']?.push({ id: '99999999-9999-4999-8999-999999999999', business_id: businessId, kind: 'invoices', title: 'Facture du Web fictive', status: 'DRAFT', data: { amount: 25000 } });
+    setDraft({ ...stagedDraft('overview'), values: { readGroup: 'ACTIVITY', readView: 'INVOICES' } });
+    const count = tables['records']?.length;
+    const result = await createEngine(database() as never, actor).handle('POST', `/v2/wa-drafts/${draftId}/confirm`, { confirmed: true }) as { kind: string; rows: { label: string; value: string }[] };
+    expect(result.kind).toBe('wa-read'); expect(result.rows).toEqual([{ label: 'Facture du Web fictive', value: 'DRAFT' }]); expect(tables['records']).toHaveLength(count ?? 0);
+  });
+  it('la lecture du solde reste refusée sans abonnement comme sur le site', async () => {
+    setDraft({ ...stagedDraft('overview'), values: { readGroup: 'ACTIVITY', readView: 'CASH' } }); tables['payments'] = [];
+    await expect(createEngine(database() as never, actor).handle('POST', `/v2/wa-drafts/${draftId}/confirm`, { confirmed: true })).rejects.toMatchObject({ code: 'SUBSCRIPTION_REQUIRED' });
+  });
+  it('une lecture privée est refusée après retrait de l’accès à l’entreprise', async () => {
+    setDraft({ ...stagedDraft('overview'), values: { readGroup: 'FILES', readView: 'DOCUMENTS' } }); tables['memberships'] = [];
+    await expect(createEngine(database() as never, actor).handle('POST', `/v2/wa-drafts/${draftId}/confirm`, { confirmed: true })).rejects.toMatchObject({ status: 403 });
+  });
+  it('un produit ne se publie qu’avec accord distinct et reste unique après reprise', async () => {
+    setDraft({ ...stagedDraft('products'), values: { name: 'Produit fictif', description: 'Description fictive', price: 1500 } }); const engine = createEngine(database() as never, actor);
+    await expect(engine.handle('POST', `/v2/wa-drafts/${draftId}/confirm`, { confirmed: true })).rejects.toMatchObject({ code: 'CONSENT_REQUIRED' });
+    failClear = true;
+    await expect(engine.handle('POST', `/v2/wa-drafts/${draftId}/confirm`, { confirmed: true, sensitiveConfirmed: true })).rejects.toMatchObject({ status: 500 });
+    await engine.handle('POST', `/v2/wa-drafts/${draftId}/confirm`, { confirmed: true, sensitiveConfirmed: true });
+    expect(tables['business_products']).toHaveLength(1); expect(tables['business_products']?.[0]?.['price_fcfa']).toBe(1500);
+    expect((await engine.handle('GET', `/v2/businesses/${businessId}/products`, {}) as Row[])[0]?.['id']).toBe(draftId);
+  });
+  it('le rendez-vous garde une seule demande et ne devient jamais confirmé par le chat', async () => {
+    setDraft({ ...stagedDraft('experts'), values: { appointmentAction: 'REQUEST', profession: 'avocat', topic: 'Conseil juridique fictif', mode: 'visio', slotCount: '1', slot0: new Date(Date.now() + 86400000).toISOString() } });
+    const engine = createEngine(database() as never, actor); failClear = true;
+    await expect(engine.handle('POST', `/v2/wa-drafts/${draftId}/confirm`, { confirmed: true })).rejects.toMatchObject({ status: 500 });
+    await engine.handle('POST', `/v2/wa-drafts/${draftId}/confirm`, { confirmed: true });
+    expect(tables['expert_appointments']).toHaveLength(1); expect(tables['expert_appointments']?.[0]?.['scheduled_at']).toBeUndefined();
+    expect((await engine.handle('GET', `/v2/businesses/${businessId}/appointments`, {}) as Row[])[0]?.['id']).toBe(draftId);
+  });
+  it('demander un expert ne contourne pas l’abonnement requis', async () => {
+    setDraft({ ...stagedDraft('experts'), values: { appointmentAction: 'REQUEST', profession: 'avocat', topic: 'Conseil juridique fictif', mode: 'visio', slotCount: '1', slot0: new Date(Date.now() + 86400000).toISOString() } }); tables['payments'] = [];
+    await expect(createEngine(database() as never, actor).handle('POST', `/v2/wa-drafts/${draftId}/confirm`, { confirmed: true })).rejects.toMatchObject({ code: 'SUBSCRIPTION_REQUIRED' }); expect(tables['expert_appointments'] ?? []).toHaveLength(0);
+  });
+  it('reprendre un dossier exige sa révision réelle, sans autoriser une fausse validation', async () => {
+    const id = '88888888-8888-4888-8888-888888888888';
+    tables['records']?.push({ id, business_id: businessId, kind: 'invoices', title: 'Facture fictive', status: 'IN_REVIEW', revision: 7, data: { quantity: 3, unitPrice: 1500 } });
+    setDraft({ ...stagedDraft('record-action'), values: { recordKind: 'invoices', recordTitle: 'Facture fictive', recordAction: 'DRAFT' } });
+    const engine = createEngine(database() as never, actor);
+    await expect(engine.handle('POST', `/v2/wa-drafts/${draftId}/confirm`, { confirmed: true, recordId: id, expectedRevision: 6 })).rejects.toMatchObject({ code: 'REVISION_CONFLICT' });
+    const result = await engine.handle('POST', `/v2/wa-drafts/${draftId}/confirm`, { confirmed: true, recordId: id, expectedRevision: 7, status: 'APPROVED' }) as Row;
+    expect(result['status']).toBe('DRAFT');
+  });
+  it('la demande de vérification d’immatriculation exige un accord et une pièce de cette entreprise', async () => {
+    setDraft({ ...stagedDraft('registration'), values: { reference: 'SN-FICTIF-123', relation: 'DIRIGEANT' } });
+    const engine = createEngine(database() as never, actor);
+    await expect(engine.handle('POST', `/v2/wa-drafts/${draftId}/confirm`, { confirmed: true })).rejects.toMatchObject({ code: 'CONSENT_REQUIRED' });
+    await expect(engine.handle('POST', `/v2/wa-drafts/${draftId}/confirm`, { confirmed: true, sensitiveConfirmed: true, documentId: 'other-business-proof' })).rejects.toMatchObject({ code: 'INVALID_PROOF' });
+  });
   it('un livre conserve une seule recette de 4500 après un échec et une reprise', async () => {
     setDraft({ ...stagedDraft('activity-book'), values: { operationDate: new Date().toISOString().slice(0, 10), nature: 'RESOURCE', counterpart: 'Client fictif', amount: 4500, payment: 'CASH', label: 'Vente fictive' } });
     const engine = createEngine(database() as never, actor); failClear = true;

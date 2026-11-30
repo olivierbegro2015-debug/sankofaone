@@ -1,3 +1,11 @@
+## 30 novembre 18:41 — Parité WhatsApp, prompt maître
+- [x] Demande 18:49 : mesures et données agrégées ; navigation interne/préchargement, sans rechargement complet. Essai ~0,54 s complet/~0,60 s routeur ne prouve pas un gain de durée universel. Compte réel CI → Créer : document conservé/bon espace, sans écriture métier.
+- [x] Demande 18:50 : Maroc arabe à l’arrivée ; une langue de lien ne devient plus une préférence permanente. Choix volontaires par pays gardés.
+- [x] Extension 19:00 : dix pays arabophones, arabe vérifié avant JavaScript malgré ancien affichage EN/lien FR ; choix manuel gardé au rechargement (accord 19:04). Djibouti/Comores inclus ; conventions existantes préservées, cache arabe des pièces comoriennes réutilisé sans IA.
+- [x] Markdown : matrice des 37 fonctions client et limites agents/admin dans docs/whatsapp-parite-2026-11-30.md ; sept entrées/sous-modules conservés, simulateur premier, pagination ≤10 choix.
+- [x] Commandes naturelles/reprise, produits/rendez-vous/actions dossiers/contrôle immatriculation/lectures sécurisées ajoutés, sans IA ni divulgation privée dans le chat. Huit saisies à 517/1280 px ; lectures/sélections fictives dans une session authentifiée, aucune écriture métier réelle.
+- [ ] Tester les parcours et les droits, inventorier précisément les limites (activation, Flows, services externes, voix, hébergement), sans publication ni modification Meta/VPS/DNS.
+
 ## 30 novembre — Démarches WhatsApp avancées
 - [x] Demande complémentaire 18:29 : FNE préparation/complément sous révision/transmission/suivi, référence seulement issue de la DGI ; e-Impôts via commande et sous-menu CI, mêmes liens officiels que le site. Aucun mot de passe/clé dans le chat. Préparation B2B et confirmation FNE fictive vérifiées à 517/1280 px ; 138 tests ciblés réussis.
 - [x] Dix adaptations avancées ajoutées aux dix saisies existantes : dossier nouveau/complément/préparation/soumission, neuf modifications via règles nationales, livre, voyage, journal, fiscalité, exercice, fichiers/signature, paiement et FNE ; moteur et réglages Meta préservés.

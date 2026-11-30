@@ -6,13 +6,14 @@ import { COUNTRIES } from './countries';
 import { isUiLang, type UiLang } from './i18n';
 
 export const VISITOR_COOKIE = 'sankofa_ui';
-export type VisitorPrefs = { country?: string; lang?: UiLang };
+export type VisitorPrefs = { country?: string; lang?: UiLang; explicit?: boolean };
 
 /** « AO-pt » → { country: 'AO', lang: 'pt' }; anything else is ignored. */
 export function parseVisitorCookie(raw: string | null | undefined): VisitorPrefs {
-  const m = /^([A-Z]{2})-([a-z]{2})$/.exec(raw ?? '');
-  if (!m || !COUNTRIES.some(c => c.code === m[1]) || !isUiLang(m[2])) return {};
-  return { country: m[1]!, lang: m[2] };
+  const m = /^([A-Z]{2})-([a-z]{2})(-u)?$/.exec(raw ?? '');
+  const country = m?.[1], lang = m?.[2];
+  if (!country || !COUNTRIES.some(c => c.code === country) || !isUiLang(lang)) return {};
+  return { country, lang, ...(m?.[3] ? { explicit: true } : {}) };
 }
 
 const fromDocument = () => { try { return document.cookie.split('; ').find(x => x.startsWith(`${VISITOR_COOKIE}=`))?.slice(VISITOR_COOKIE.length + 1); } catch { return undefined; } };
@@ -25,8 +26,8 @@ export const readVisitorPrefs = createIsomorphicFn()
   })
   .client(async (): Promise<VisitorPrefs> => parseVisitorCookie(fromDocument()));
 
-export function writeVisitorPrefs(country: string, lang: UiLang) {
-  const value = `${country.toUpperCase()}-${lang}`;
+export function writeVisitorPrefs(country: string, lang: UiLang, explicit = false) {
+  const value = `${country.toUpperCase()}-${lang}${explicit ? '-u' : ''}`;
   if (!parseVisitorCookie(value).country) return;
   try {
     if (fromDocument() === value) return;

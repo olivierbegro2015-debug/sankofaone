@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { DICTS, isUiLang, officialUiLang, type UiLang } from './i18n';
 import { setAppLang } from './appI18n';
-import { useVisitorPrefs, writeVisitorPrefs } from './visitorPrefs';
+import { useVisitorPrefs, writeVisitorPrefs, type VisitorPrefs } from './visitorPrefs';
 
 const LANG_KEY = 'sankofa-lang';
 const LANG_COUNTRY_KEY = 'sankofa-lang-country';
@@ -9,6 +9,13 @@ const LANG_COUNTRY_KEY = 'sankofa-lang-country';
 const LANG_BY_COUNTRY_KEY = 'sankofa-lang-by-country';
 
 const code = (country?: string) => (country && /^[A-Za-z]{2}$/.test(country) ? country.toUpperCase() : undefined);
+/** An arrival hint/old cookie is not a deliberate language choice for an Arabic-speaking country. */
+export function initialUiLang(forced: UiLang | undefined, country: string | undefined, requested: UiLang | undefined, visitor: VisitorPrefs): UiLang {
+  if (forced) return forced;
+  const c = code(country);
+  if (c && officialUiLang(c) === 'ar') return visitor.country === c && visitor.explicit && visitor.lang ? visitor.lang : 'ar';
+  return requested ?? (c ? visitor.country === c && visitor.lang ? visitor.lang : officialUiLang(c) : visitor.lang ?? 'fr');
+}
 
 /**
  * Language to show.
@@ -40,16 +47,18 @@ export function useUiLang(forced?: UiLang, country?: string, requested?: UiLang)
   const visitor = useVisitorPrefs();
   const c0 = code(country);
   // First render = what the server sent: the visitor's language for that country (cookie), else its official language.
-  const [lang, setLangState] = useState<UiLang>(forced ?? requested ?? (c0 ? (visitor.country === c0 && visitor.lang ? visitor.lang : officialUiLang(c0)) : visitor.lang ?? 'fr'));
+  const linkLang = c0 && officialUiLang(c0) === 'ar' ? undefined : requested;
+  const [lang, setLangState] = useState<UiLang>(initialUiLang(forced, country, requested, visitor));
   useEffect(() => {
     if (forced) { setLangState(forced); return; }
-    if (requested) { setLang(requested); return; }
+    // A link chooses this display, not a permanent country preference. Only the visitor's selector persists it.
+    if (linkLang) { setLangState(linkLang); return; }
     let s: string | null = null;
     try { s = localStorage.getItem(LANG_KEY); } catch { /* storage unavailable */ }
     setLangState(resolveUiLang(country, s, readByCountry(), visitor.lang));
   }, [forced, country, requested]); // eslint-disable-line react-hooks/exhaustive-deps
   // Remember the country page's language for the next server-rendered page.
-  useEffect(() => { const c = code(country); if (c && !forced) writeVisitorPrefs(c, lang); }, [country, lang, forced]);
+  useEffect(() => { const c = code(country); if (c && !forced && !linkLang) { const choice = readByCountry()[c]; writeVisitorPrefs(c, lang, isUiLang(choice) && choice === lang); } }, [country, lang, forced, linkLang]);
   useEffect(() => {
     if (forced) return;
     const sync = (e: Event) => { const l = (e as CustomEvent<string>).detail; if (isUiLang(l)) setLangState(l); };
@@ -62,7 +71,7 @@ export function useUiLang(forced?: UiLang, country?: string, requested?: UiLang)
     const c = code(country);
     if (!forced) try {
       localStorage.setItem(LANG_KEY, l);
-      if (c) { const map = readByCountry(); map[c] = l; localStorage.setItem(LANG_BY_COUNTRY_KEY, JSON.stringify(map)); }
+      if (c) { const map = readByCountry(); map[c] = l; localStorage.setItem(LANG_BY_COUNTRY_KEY, JSON.stringify(map)); writeVisitorPrefs(c, l, true); }
       else if (visitor.country) writeVisitorPrefs(visitor.country, l);
       localStorage.removeItem(LANG_COUNTRY_KEY);
     } catch { /* storage unavailable */ }

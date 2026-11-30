@@ -27,9 +27,11 @@ export async function waDraftRoutes(ctx: EngineContext, method: string, parts: s
     let extras: Record<string, unknown> = {};
     if (draft.businessId) {
       const business = await businessFor(draft.businessId); if (business.country !== draft.country) return [];
-      if (['dossiers', 'ledger', 'tax-profile', 'changes', 'documents'].includes(draft.feature)) extras['documents'] = await q(db.from('documents').select('id,name,mime_type,category').eq('business_id', business.id).order('created_at', { ascending: false }).limit(100));
+      if (['dossiers', 'ledger', 'tax-profile', 'changes', 'documents', 'registration'].includes(draft.feature)) extras['documents'] = await q(db.from('documents').select('id,name,mime_type,category').eq('business_id', business.id).order('created_at', { ascending: false }).limit(100));
       if (draft.feature === 'dossiers' && draft.values['dossierAction'] !== 'NEW') extras['records'] = await q(db.from('records').select('id,title,revision,status').eq('business_id', business.id).eq('kind', 'formalizations').eq('title', String(draft.values['recordTitle'])));
       if (draft.feature === 'fne' && draft.values['fneAction'] !== 'CREATE') extras['invoices'] = await q(db.from('records').select('id,title,revision').eq('business_id', business.id).eq('kind', 'invoices').eq('title', String(draft.values['invoiceTitle'])));
+      if (draft.feature === 'record-action') extras['records'] = await q(db.from('records').select('id,title,revision,status').eq('business_id', business.id).eq('kind', String(draft.values['recordKind'])).eq('title', String(draft.values['recordTitle'])));
+      if (draft.feature === 'experts' && draft.values['appointmentAction'] === 'CANCEL') extras['records'] = (await handle('GET', `/v2/businesses/${business.id}/appointments`, {}) as { id: string; topic: string; status: string }[]).filter(a => a.topic === draft.values['appointmentTopic']).map(a => ({ id: a.id, title: a.topic, status: a.status }));
       extras['role'] = business.role;
     }
     return [{ ...draft, ...nativePayload(draft), ...extras }];

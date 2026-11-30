@@ -32,7 +32,12 @@ const englishName = (code: string) => new RegExp(`^${code}\\|[^|]*\\|[^|]*\\|([^
 const pct = `${Math.round(BOOKING_FEE_RATE * 100)}`;
 
 /** Language of the agreement: the official language of the partner's country (English, Portuguese, Arabic), French otherwise. */
-export const contractLang = (country: string): ContractLang => { const l = officialUiLang(country); return l === 'en' || l === 'pt' || l === 'ar' ? l : 'fr'; };
+export const contractLang = (country: string): ContractLang => {
+  const key = country.toUpperCase();
+  // Keep the existing French agreement in these multilingual countries: changing the arrival UI must not change its fingerprint.
+  const l = key === 'DJ' || key === 'KM' ? 'fr' : officialUiLang(key);
+  return l === 'en' || l === 'pt' || l === 'ar' ? l : 'fr';
+};
 export const contractBasis = (country: string): 'OHADA' | 'NATIONAL' => NATIONAL_LAW[country.toUpperCase()] ? 'OHADA' : 'NATIONAL';
 
 function professionClauseFr(p: string, here: string): string {

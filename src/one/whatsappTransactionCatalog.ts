@@ -4,6 +4,7 @@ export type WaSection = 'formalization' | 'legal' | 'business' | 'funding' | 'si
 export type WaFeature = { id: string; section: WaSection; labels: readonly [string, string, string, string, string]; destination: string; public?: boolean };
 export const WA_LANGS: readonly WaLang[] = ['fr', 'en', 'pt', 'es', 'ar'];
 export const WA_SECTIONS: readonly WaSection[] = ['simulator', 'formalization', 'legal', 'business', 'funding', 'help', 'djeli'];
+export const WA_MENU_PAGE_SIZE = 9; // Nine services + next page: never more than ten list choices.
 export const WA_SECTION_LABELS: Record<WaSection, WaFeature['labels']> = {
   formalization: ['Créer', 'Create', 'Criar', 'Crear', 'إنشاء'],
   legal: ['Sécuriser', 'Secure', 'Proteger', 'Proteger', 'حماية'],
@@ -55,6 +56,10 @@ export const WA_FEATURES: readonly WaFeature[] = [
   { id: 'profile', section: 'funding', labels: ['Profil public et parrainage', 'Public profile and referrals', 'Perfil público e recomendações', 'Perfil público y referidos', 'الملف العام والإحالات'], destination: 'settings' },
   { id: 'tutorials', section: 'help', labels: ['Tutoriels', 'Tutorials', 'Tutoriais', 'Tutoriales', 'الدروس'], destination: '/tutoriels', public: true },
   { id: 'support', section: 'help', labels: ['Mes demandes d’aide', 'My support requests', 'Os meus pedidos de ajuda', 'Mis solicitudes de ayuda', 'طلبات المساعدة'], destination: 'support' },
+  { id: 'registration', section: 'formalization', labels: ['Faire vérifier mon immatriculation', 'Request registration review', 'Verificar o registo', 'Verificar mi registro', 'التحقق من التسجيل'], destination: 'create' },
+  { id: 'record-action', section: 'legal', labels: ['Suivre et reprendre un dossier', 'Manage an existing file', 'Gerir um processo existente', 'Gestionar un expediente', 'إدارة ملف قائم'], destination: 'secure' },
+  { id: 'products', section: 'business', labels: ['Publier un produit ou service', 'Publish a product or service', 'Publicar um produto ou serviço', 'Publicar un producto o servicio', 'نشر منتج أو خدمة'], destination: 'manage' },
+  { id: 'overview', section: 'business', labels: ['Consulter mes informations', 'View my information', 'Consultar informações', 'Consultar mis datos', 'عرض معلوماتي'], destination: 'settings' },
 ];
 export const waLabel = (labels: WaFeature['labels'], lang: WaLang) => labels[WA_LANGS.indexOf(lang)] ?? labels[0];
 export const sectionFeatures = (section: WaSection, country: string | null) => WA_FEATURES.filter(f => f.section === section && (country === 'CI' || !['osc', 'entreprenant', 'tax-portals'].includes(f.id)));

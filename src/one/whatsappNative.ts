@@ -7,6 +7,7 @@ import { waLabel, type WaFeature, type WaLang } from './whatsappTransactionCatal
 import type { Business, ResourceKind } from './types';
 import { ADVANCED_FEATURES, advancedFields, advancedError } from './whatsappAdvanced';
 import type { InboundMediaRef } from './whatsappMedia';
+import { AMENDMENTS, amendmentSpec } from './amendments';
 
 export const WA_DRAFT_KEY = '_waDraft';
 export const WA_DRAFT_MAX = 64000;
@@ -57,8 +58,8 @@ export function nativeFields(d: WaDraft): Field[] {
     support: [title, f('category', ['Sujet', 'Subject', 'Assunto', 'Asunto', 'الموضوع']), f('message', ['Ta demande', 'Your request', 'O teu pedido', 'Tu solicitud', 'طلبك'])],
     permits: [title, f('sector', ['Secteur', 'Sector', 'Setor', 'Sector', 'القطاع']), f('authority', ['Autorité compétente', 'Competent authority', 'Autoridade competente', 'Autoridad competente', 'الجهة المختصة']), f('source', ['Source officielle', 'Official source', 'Fonte oficial', 'Fuente oficial', 'المصدر الرسمي']), notes],
     treasury: [title, f('dueDate', ['Date d’échéance (AAAA-MM-JJ)', 'Due date (YYYY-MM-DD)', 'Data limite (AAAA-MM-DD)', 'Vencimiento (AAAA-MM-DD)', 'تاريخ الاستحقاق (YYYY-MM-DD)'], 'date'), f('responsible', ['Responsable', 'Responsible person', 'Responsável', 'Responsable', 'المسؤول']), f('source', ['Source', 'Source', 'Fonte', 'Fuente', 'المصدر'])],
-    registry: [title, { key: 'entryType', label: ['Type d’inscription', 'Entry type', 'Tipo de inscrição', 'Tipo de inscripción', 'نوع القيد'], choices: [{ value: 'ASSOCIATE', label: 'ASSOCIATE' }, { value: 'DECISION', label: 'DECISION' }] }, f('name', ['Nom ou intitulé', 'Name or title', 'Nome ou título', 'Nombre o título', 'الاسم أو العنوان']),
-      ...(d.values['entryType'] === 'DECISION' ? [f('decisionDate', ['Date (AAAA-MM-JJ)', 'Date (YYYY-MM-DD)', 'Data (AAAA-MM-DD)', 'Fecha (AAAA-MM-DD)', 'التاريخ (YYYY-MM-DD)'], 'date'), f('summary', ['Décision', 'Decision', 'Decisão', 'Decisión', 'القرار'])] : [f('shares', ['Nombre de parts', 'Number of shares', 'Número de quotas', 'Número de participaciones', 'عدد الحصص'], 'number'), f('contribution', ['Apport (FCFA)', 'Contribution (FCFA)', 'Entrada (FCFA)', 'Aportación (FCFA)', 'المساهمة (FCFA)'], 'number', 0), f('role', ['Rôle', 'Role', 'Função', 'Cargo', 'الدور'])])],
+    registry: [title, { key: 'entryType', label: ['Type d’inscription', 'Entry type', 'Tipo de inscrição', 'Tipo de inscripción', 'نوع القيد'], choices: [{ value: 'ASSOCIATE', label: 'Associé' }, { value: 'DECISION', label: 'Décision / procès-verbal' }, ...(koraCountry(d.country) ? [{ value: 'AMENDMENT', label: 'Modification statutaire — préparation' }] : [])] }, f('name', ['Nom ou intitulé', 'Name or title', 'Nome ou título', 'Nombre o título', 'الاسم أو العنوان']),
+      ...(d.values['entryType'] === 'AMENDMENT' ? [{ key: 'amendmentType', label: ['Modification à préparer', 'Amendment to prepare', 'Alteração a preparar', 'Cambio a preparar', 'التعديل المطلوب'], choices: Object.entries(AMENDMENTS).map(([value, a]) => ({ value, label: a.label })) } as Field, ...(amendmentSpec(d.values['amendmentType'])?.fields ?? []).map(field => ({ key: field.key, label: [field.label, field.label, field.label, field.label, field.label] as Field['label'], ...(field.type === 'date' || field.type === 'number' ? { type: field.type } : {}) }))] : d.values['entryType'] === 'DECISION' ? [f('decisionDate', ['Date (AAAA-MM-JJ)', 'Date (YYYY-MM-DD)', 'Data (AAAA-MM-DD)', 'Fecha (AAAA-MM-DD)', 'التاريخ (YYYY-MM-DD)'], 'date'), { key: 'decisionType', label: ['Organe qui décide', 'Decision body', 'Órgão de decisão', 'Órgano de decisión', 'الجهة التي تقرر'], choices: [{ value: 'AGO', label: 'Assemblée générale ordinaire' }, { value: 'AGE', label: 'Assemblée générale extraordinaire' }, { value: 'GERANCE', label: 'Gérance / direction' }, { value: 'ASSOCIE_UNIQUE', label: 'Associé unique' }] } as Field, f('summary', ['Décision', 'Decision', 'Decisão', 'Decisión', 'القرار'])] : [f('shares', ['Nombre de parts', 'Number of shares', 'Número de quotas', 'Número de participaciones', 'عدد الحصص'], 'number'), { ...f('contribution', ['Apport (FCFA, - si aucun)', 'Contribution (FCFA, - if none)', 'Entrada (FCFA, - se nenhuma)', 'Aportación (FCFA, - si no)', 'المساهمة (FCFA، - إن لم توجد)'], 'number', 0), optional: true }, { ...f('role', ['Rôle (- si aucun)', 'Role (- if none)', 'Função (- se nenhuma)', 'Cargo (- si no)', 'الدور (- إن لم يوجد)']), optional: true }])],
   };
   return fields[d.feature] ?? [];
 }
@@ -82,7 +83,7 @@ export function readWaDraft(answers: Record<string, string>, now = Date.now()): 
 export function nativePayload(d: WaDraft): { title: string; data: Values } {
   const fields = nativeFields(d);
   const values: Values = {};
-  for (const field of fields) { const value = d.values[field.key]; const parsed = parseNativeValue(field, String(value ?? '')); if (parsed === null || (field.key === 'subscriberCount' && Number(parsed) > 20) || (field.key === 'lineCount' && (Number(parsed) < 2 || Number(parsed) > 100))) throw new Error('Réponses incomplètes ou invalides.'); values[field.key] = parsed; }
+  for (const field of fields) { const value = d.values[field.key]; const parsed = parseNativeValue(field, String(value ?? '')); if (parsed === null || (field.key === 'subscriberCount' && Number(parsed) > 20) || (field.key === 'lineCount' && (Number(parsed) < 2 || Number(parsed) > 100))) throw new Error('Réponses incomplètes ou invalides.'); if (field.optional && parsed === '') continue; values[field.key] = parsed; }
   const heading = String(values['title'] ?? values['name'] ?? ''); delete values['title'];
   // No consent, mandate, paid, signed or official status inferred from a chat answer.
   return { title: heading, data: values };
@@ -90,7 +91,7 @@ export function nativePayload(d: WaDraft): { title: string; data: Values } {
 export function nativePrompt(d: WaDraft, lang: WaLang, businesses: WaNativeContext['businesses']): string {
   if (d.phase === 'business') return [waNativeMessage('business', lang), ...businesses.filter(b => b.country === d.country).map((b, i) => `${i + 1} · ${b.name}`), waNativeMessage('commands', lang)].join('\n');
   const fields = nativeFields(d);
-  if (d.phase === 'review' || d.phase === 'ready') return [d.businessName || d.country, ...fields.slice(0, 15).map(field => `${nativeText(lang, field.label)} : ${field.type === 'media' ? 'PDF / JPG / PNG' : String(d.values[field.key] ?? '').slice(0, 100)}`), ...(fields.length > 15 ? [nativeText(lang, ['Toutes les réponses sont disponibles dans ton compte.', 'All answers are available in your account.', 'Todas as respostas estão na tua conta.', 'Todas las respuestas están en tu cuenta.', 'جميع الإجابات متاحة في حسابك.'])] : []), waNativeMessage(d.phase === 'ready' ? 'ready' : 'review', lang)].join('\n');
+  if (d.phase === 'review' || d.phase === 'ready') return [d.businessName || d.country, ...fields.slice(0, 15).map(field => `${nativeText(lang, field.label)} : ${field.type === 'media' ? 'PDF / JPG / PNG' : field.choices?.find(c => c.value === String(d.values[field.key]))?.label ?? String(d.values[field.key] ?? '').slice(0, 100)}`), ...(fields.length > 15 ? [nativeText(lang, ['Toutes les réponses sont disponibles dans ton compte.', 'All answers are available in your account.', 'Todas as respostas estão na tua conta.', 'Todas las respuestas están en tu cuenta.', 'جميع الإجابات متاحة في حسابك.'])] : []), waNativeMessage(d.phase === 'ready' ? 'ready' : 'review', lang)].join('\n');
   const field = fields[d.index];
   if (!field) return waNativeMessage('invalid', lang);
   return [`${d.index + 1}/${fields.length} · ${nativeText(lang, field.label)}`, ...(field.choices?.map((c, i) => `${i + 1} · ${c.label}`) ?? []), waNativeMessage('commands', lang)].join('\n');
@@ -119,8 +120,12 @@ export function nativeAnswer(d: WaDraft, input: string, lang: WaLang, context: W
     if (!field || field.type === 'media' || value === null || (field.key === 'subscriberCount' && Number(value) > 20) || (field.key === 'lineCount' && (Number(value) < 2 || Number(value) > 100))) return { draft: next, reply: waNativeMessage('invalid', lang) + '\n' + nativePrompt(next, lang, context.businesses) };
     if ((field.key === 'canPayDebts' && value === false) || (field.key === 'sameCountry' && value === false) || (field.key === 'outcome' && value === 'DEBTS')) return { draft: next, reply: (lang === 'fr' ? 'Cette démarche simple n’est pas possible dans cette situation. Prends contact avec un juriste Legalis Africa.' : waNativeMessage('invalid', lang)) + '\n' + nativePrompt(next, lang, context.businesses) };
     next.values[field.key] = value; next.index++;
-    if (next.index >= nativeFields(next).length) { const err = advancedError(next, new Date().toISOString().slice(0, 10)); if (err) { next.index--; return { draft: next, reply: err + '\n' + nativePrompt(next, lang, context.businesses) }; } next.phase = 'review'; }
   } else if (next.phase === 'review' && ['CONFIRMER', 'CONFIRM', 'CONFIRMAR'].includes(word)) { nativePayload(next); next.phase = 'ready'; }
+  if (next.phase === 'fields') {
+    let field = nativeFields(next)[next.index];
+    while (field && field.type !== 'media' && next.values[field.key] !== undefined && parseNativeValue(field, String(next.values[field.key])) !== null) { next.index++; field = nativeFields(next)[next.index]; }
+    if (!field) { const err = advancedError(next, new Date().toISOString().slice(0, 10)); if (err) { next.index = Math.max(0, nativeFields(next).length - 1); return { draft: next, reply: err + '\n' + nativePrompt(next, lang, context.businesses) }; } next.phase = 'review'; }
+  }
   return { draft: next, reply: nativePrompt(next, lang, context.businesses) };
 }
 

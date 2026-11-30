@@ -68,13 +68,14 @@ const ar: Dict = {
   pilot: "يتطلب أي إجراء رسمي ملفًا معتمدًا وقناة مخوّلة.", start: 'ابدأ في هذا البلد', other: "الواجهة متاحة بخمس لغات.",
 };
 export const DICTS: Record<UiLang, Dict> = { fr, en, pt, es, ar };
-export const isUiLang = (v: unknown): v is UiLang => typeof v === 'string' && v in DICTS;
+export const isUiLang = (v: unknown): v is UiLang => typeof v === 'string' && Object.prototype.hasOwnProperty.call(DICTS, v);
+export const ARABIC_UI_COUNTRIES = ['MA', 'DZ', 'TN', 'LY', 'EG', 'SD', 'MR', 'SO', 'DJ', 'KM'] as const;
 
 /** Official UI language of each country page (French unless the country's official language differs). */
 const OFFICIAL: Partial<Record<string, UiLang>> = {
   NG: 'en', GH: 'en', KE: 'en', ZA: 'en', UG: 'en', TZ: 'en', ZM: 'en', ZW: 'en', MW: 'en', BW: 'en', NA: 'en', LS: 'en', SZ: 'en',
   SL: 'en', LR: 'en', GM: 'en', SS: 'en', ET: 'en', ER: 'en', RW: 'en', MU: 'en', SC: 'en',
-  EG: 'ar', LY: 'ar', TN: 'ar', DZ: 'ar', MA: 'ar', MR: 'ar', SD: 'ar', SO: 'ar',
+  EG: 'ar', LY: 'ar', TN: 'ar', DZ: 'ar', MA: 'ar', MR: 'ar', SD: 'ar', SO: 'ar', DJ: 'ar', KM: 'ar',
   CV: 'pt', AO: 'pt', MZ: 'pt', ST: 'pt', GW: 'pt', GQ: 'es',
 };
 export const officialUiLang = (code: string): UiLang => OFFICIAL[code.toUpperCase()] ?? 'fr';

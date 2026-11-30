@@ -1,4 +1,5 @@
 // Browser-safe deterministic pre-diagnostic (CDC-SNK-SIM-001). Non-binding; rules await legal approval.
+import { ARABIC_UI_COUNTRIES } from './i18n';
 export const RULESET_VERSION = 'CI-OHADA-2026-5Q-4';
 export const SANKOFA_FORMALIZATION_FEE = 20_000;
 /** TVA appliquée aux honoraires et options Sankofa (taux fixé par le propriétaire). */
@@ -152,7 +153,7 @@ const OFFICIAL_BY_LANG: Record<string, string[]> = {
   en: ['NG', 'GH', 'KE', 'UG', 'TZ', 'ZA', 'ZM', 'ZW', 'MW', 'BW', 'NA', 'LS', 'SZ', 'LR', 'SL', 'GM', 'SS', 'ET', 'ER', 'RW', 'MU', 'SC'],
   pt: ['AO', 'MZ', 'GW', 'CV', 'ST'],
   es: ['GQ'],
-  ar: ['MA', 'DZ', 'TN', 'LY', 'EG', 'SD', 'MR', 'SO'],
+  ar: [...ARABIC_UI_COUNTRIES],
 };
 export function officialLang(country: string): string {
   for (const [l, cs] of Object.entries(OFFICIAL_BY_LANG)) if (cs.includes(country)) return l;

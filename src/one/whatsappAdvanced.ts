@@ -6,8 +6,9 @@ import { travelRequestError, TRAVEL_CABINS } from './travel';
 import { efEligibility, efFiscalYearError, SECTOR_LABEL } from './financialStatements';
 import type { Field, WaDraft } from './whatsappNative';
 import { FNE_TEMPLATES, FNE_PAYMENT_METHODS, FNE_VAT_TYPES, fneFieldError, fneReadiness } from './eInvoice';
+import { PARITY_FEATURES, parityFields, parityError } from './whatsappParity';
 
-export const ADVANCED_FEATURES = ['dossiers', 'changes', 'activity-book', 'travel', 'ledger', 'tax-profile', 'statements', 'documents', 'payments', 'fne'] as const;
+export const ADVANCED_FEATURES = ['dossiers', 'changes', 'activity-book', 'travel', 'ledger', 'tax-profile', 'statements', 'documents', 'payments', 'fne', ...PARITY_FEATURES] as const;
 const labels = (fr: string, en = fr, pt = fr, es = fr, ar = fr): Field['label'] => [fr, en, pt, es, ar];
 const field = (key: string, fr: string, type?: Field['type'], min = 1): Field => ({ key, label: labels(fr), ...(type ? { type, min } : {}) });
 const choice = (key: string, fr: string, options: Record<string, string>): Field => ({ key, label: labels(fr), choices: Object.entries(options).map(([value, label]) => ({ value, label })) });
@@ -39,6 +40,7 @@ export function changeFields(d: WaDraft): Field[] {
 }
 
 export function advancedFields(d: WaDraft): Field[] | null {
+  const parity = parityFields(d); if (parity) return parity;
   const v = d.values;
   switch (d.feature) {
     case 'changes': return changeFields(d);
@@ -71,6 +73,7 @@ export function advancedBody(d: WaDraft): Record<string, unknown> {
 }
 
 export function advancedError(d: WaDraft, today: string): string | null {
+  const parity = parityError(d, Date.now()); if (parity) return parity;
   const v = advancedBody(d);
   if (d.feature === 'fne') {
     if (d.country !== 'CI') return 'La FNE de la DGI concerne seulement la Côte d’Ivoire.';

@@ -3,18 +3,51 @@ import type { WaDraft } from './whatsappNative';
 import { advancedBody, advancedError } from './whatsappAdvanced';
 import { fail, b64encode } from './engineBase.server';
 import type { Business } from './types';
+import { parityBody } from './whatsappParity';
 
 export async function executeAdvanced(ctx: EngineContext, d: WaDraft, business: Business, confirmation: Record<string, unknown>, handle: (method: string, path: string, body: unknown) => Promise<unknown>): Promise<{ result: unknown; keep?: boolean } | null> {
   const base = `/v2/businesses/${business.id}`;
   if (d.feature === 'fne' && business.country !== 'CI') fail(400, 'UNSUPPORTED_COUNTRY', 'La FNE de la DGI concerne seulement la Côte d’Ivoire.');
   const values = advancedBody({ ...d, businessLegalForm: business.legalForm });
   const err = advancedError({ ...d, businessLegalForm: business.legalForm }, new Date().toISOString().slice(0, 10)); if (err) fail(400, 'INVALID_INPUT', err);
+  if (d.feature === 'overview') return { result: await (await import('./whatsappParity.server')).readWhatsAppWorkspace(ctx, d, business, handle) };
+  if (d.feature === 'record-action') {
+    const current = typeof confirmation['recordId'] === 'string' ? await ctx.findRecord(business.id, d.values['recordKind'] as import('./types').ResourceKind, confirmation['recordId']) : null;
+    if (!current || current.title !== d.values['recordTitle']) fail(400, 'INVALID_INPUT', 'Choisis le dossier de cette entreprise correspondant à ta saisie.');
+    if (confirmation['expectedRevision'] !== current.revision || !Number.isSafeInteger(confirmation['expectedRevision'])) fail(409, 'REVISION_CONFLICT', 'Ce dossier a changé. Actualise avant de continuer.');
+    const action = String(d.values['recordAction']);
+    const statuses: Record<string, string> = { SUBMIT: 'IN_REVIEW', DRAFT: 'DRAFT', PREPARE: 'PREPARED', PROGRESS: 'IN_PROGRESS', WON: 'WON', LOST: 'LOST', OPEN: 'OPEN' };
+    if (action !== 'RENAME' && action !== 'DRAFT' && confirmation['sensitiveConfirmed'] !== true) fail(400, 'CONSENT_REQUIRED', 'Confirme séparément ce changement de statut.');
+    if (action !== 'RENAME' && !statuses[action]) fail(400, 'INVALID_INPUT', 'Action inconnue.');
+    return { result: await handle('PATCH', `${base}/${String(d.values['recordKind'])}/${current.id}`, { expectedRevision: current.revision, ...(action === 'RENAME' ? { title: d.values['newTitle'] } : { status: statuses[action] }) }) };
+  }
+  if (d.feature === 'products') {
+    if (confirmation['sensitiveConfirmed'] !== true) fail(400, 'CONSENT_REQUIRED', 'Confirme que ce produit peut être publié sur ton profil.');
+    const { businessRoutes } = await import('./engineBusiness.server');
+    return { result: await businessRoutes(ctx, 'POST', ['businesses', business.id, 'products'], parityBody(d), d.id) };
+  }
+  if (d.feature === 'experts') {
+    if (d.values['appointmentAction'] === 'REQUEST') {
+      const { businessRoutes } = await import('./engineBusiness.server');
+      return { result: await businessRoutes(ctx, 'POST', ['businesses', business.id, 'appointments'], parityBody(d), d.id) };
+    }
+    if (confirmation['sensitiveConfirmed'] !== true) fail(400, 'CONSENT_REQUIRED', 'Confirme séparément l’annulation de ce rendez-vous.');
+    const items = await handle('GET', `${base}/appointments`, {}) as { id: string; topic: string }[];
+    const item = items.find(r => r.id === confirmation['recordId'] && r.topic === d.values['appointmentTopic']);
+    if (!item) fail(400, 'INVALID_INPUT', 'Choisis le rendez-vous de cette entreprise correspondant à ta saisie.');
+    return { result: await handle('POST', `${base}/appointments/${item.id}/cancel`, {}) };
+  }
   const source = async (pdf = false) => {
     const id = confirmation['documentId'];
     const doc = typeof id === 'string' ? await ctx.q(ctx.db.from('documents').select('id,name,mime_type,category').eq('id', id).eq('business_id', business.id).maybeSingle()) as { id: string; name: string; mime_type: string; category: string } | null : null;
     if (!doc || (pdf && doc.mime_type !== 'application/pdf') || (pdf && d.feature === 'documents' && doc.name !== d.values['documentName'])) fail(400, 'INVALID_PROOF', 'Choisis une pièce de cette entreprise correspondant à ta saisie dans ton espace sécurisé.');
     return doc;
   };
+  if (d.feature === 'registration') {
+    if (confirmation['sensitiveConfirmed'] !== true) fail(400, 'CONSENT_REQUIRED', 'Confirme que tu demandes la vérification de ce certificat, pas une immatriculation automatique.');
+    const doc = await source();
+    return { result: await handle('POST', `${base}/registration-claim`, { reference: d.values['reference'], relation: d.values['relation'], documentId: doc.id, ...(d.values['relation'] !== 'DIRIGEANT' ? { mandateDocumentId: confirmation['mandateDocumentId'] } : {}) }) };
+  }
   if (d.feature === 'dossiers') {
     const action = d.values['dossierAction'];
     const fields = { ...values }; delete fields['dossierAction']; delete fields['recordTitle'];

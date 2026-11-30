@@ -15,8 +15,10 @@ const readArrivalCountry = createIsomorphicFn()
     return arrivalCountry({ chosen: getCookie('sk_country') ?? null, detected: req.headers.get('cf-ipcountry') || req.cf?.country || null }, code => COUNTRIES.some(c => c.code === code));
   })
   .client(async () => {
+    const chosen = chosenCountry();
+    if (chosen && COUNTRIES.some(c => c.code === chosen)) return chosen;
     const detected = await getVisitorCountry().catch(() => null);
-    return arrivalCountry({ chosen: chosenCountry(), detected }, code => COUNTRIES.some(c => c.code === code));
+    return arrivalCountry({ chosen, detected }, code => COUNTRIES.some(c => c.code === code));
   });
 
 export const Route = createFileRoute('/pays/')({
