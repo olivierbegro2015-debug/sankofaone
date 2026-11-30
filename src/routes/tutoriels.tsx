@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { PublicShell } from '@/one/v5/PublicShell';
 import { L } from '@/one/appI18n';
 import { useLangRefresh } from '@/one/useUiLang';
-import tutorial from '@/assets/tutorials/tutorial-v3.mp4.asset.json';
+import tutorial from '@/assets/tutorials/tutorial-v5.mp4.asset.json';
 import guide from '@/assets/tutorials/guide-public-v4.docx.asset.json';
 import poster from '@/assets/tutorials/poster.png.asset.json';
 import '@/one/tutorialTerms';
