@@ -29,7 +29,7 @@ export async function waDraftRoutes(ctx: EngineContext, method: string, parts: s
       const business = await businessFor(draft.businessId); if (business.country !== draft.country) return [];
       if (['dossiers', 'ledger', 'tax-profile', 'changes', 'documents'].includes(draft.feature)) extras['documents'] = await q(db.from('documents').select('id,name,mime_type,category').eq('business_id', business.id).order('created_at', { ascending: false }).limit(100));
       if (draft.feature === 'dossiers' && draft.values['dossierAction'] !== 'NEW') extras['records'] = await q(db.from('records').select('id,title,revision,status').eq('business_id', business.id).eq('kind', 'formalizations').eq('title', String(draft.values['recordTitle'])));
-      if (draft.feature === 'fne') extras['invoices'] = await q(db.from('records').select('id,title').eq('business_id', business.id).eq('kind', 'invoices').eq('title', String(draft.values['invoiceTitle'])));
+      if (draft.feature === 'fne' && draft.values['fneAction'] !== 'CREATE') extras['invoices'] = await q(db.from('records').select('id,title,revision').eq('business_id', business.id).eq('kind', 'invoices').eq('title', String(draft.values['invoiceTitle'])));
       extras['role'] = business.role;
     }
     return [{ ...draft, ...nativePayload(draft), ...extras }];

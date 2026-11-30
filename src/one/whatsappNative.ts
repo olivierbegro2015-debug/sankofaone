@@ -82,7 +82,7 @@ export function readWaDraft(answers: Record<string, string>, now = Date.now()): 
 export function nativePayload(d: WaDraft): { title: string; data: Values } {
   const fields = nativeFields(d);
   const values: Values = {};
-  for (const field of fields) { const value = d.values[field.key]; const parsed = parseNativeValue(field, String(value ?? '')); if (parsed === null) throw new Error('Réponses incomplètes ou invalides.'); values[field.key] = parsed; }
+  for (const field of fields) { const value = d.values[field.key]; const parsed = parseNativeValue(field, String(value ?? '')); if (parsed === null || (field.key === 'subscriberCount' && Number(parsed) > 20) || (field.key === 'lineCount' && (Number(parsed) < 2 || Number(parsed) > 100))) throw new Error('Réponses incomplètes ou invalides.'); values[field.key] = parsed; }
   const heading = String(values['title'] ?? values['name'] ?? ''); delete values['title'];
   // No consent, mandate, paid, signed or official status inferred from a chat answer.
   return { title: heading, data: values };

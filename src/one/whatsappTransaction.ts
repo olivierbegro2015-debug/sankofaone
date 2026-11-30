@@ -3,10 +3,12 @@ import { botTurn, normalizeState, parseCountry, type BotState, type BotTurn } fr
 import { officialLang } from './simulator';
 import { WA_FEATURES, WA_LANGS, WA_SECTIONS, WA_SECTION_LABELS, resolveWaSection, sectionFeatures, waFeatureUrl, waLabel, type WaLang, type WaSection } from './whatsappTransactionCatalog';
 import { WA_DRAFT_KEY, readWaDraft, startNative, nativeAnswer, nativePrompt, waNativeMessage, NATIVE_FEATURES, type WaNativeContext } from './whatsappNative';
+import { taxPortalLinks } from './taxPortals';
 
 export const TX_KEY = '_tx';
 export const TX_VERSION = 1;
 export const TX_AI_TTL_MS = 23 * 3600_000;
+const FEATURE_SHORTCUTS: Record<string, string> = { DOSSIERS: 'dossiers', FACTURE: 'invoices', INVOICE: 'invoices', PAIEMENT: 'payments', PAYMENT: 'payments', FNE: 'fne' };
 type Tx = { version: 1; workflowId: string; lang: WaLang; mode: 'transaction' | 'djeli'; expiresAt: number; section: WaSection | null; resume: BotState['step'] | null };
 const WORDS: Record<WaLang, { menu: string; choose: string; web: string; country: string; ai: string; off: string; voice: string }> = {
   fr: { menu: 'Sankofa One', choose: 'Réponds avec un chiffre. MENU · RETOUR · CONTINUER · LANGUE · PAYS', web: 'Ouvre ton espace sécurisé. Connecte-toi si nécessaire ; choisis ton entreprise. Les règles et validations habituelles restent obligatoires.', country: 'Écris PAYS suivi du pays choisi (ex. PAYS SN).', ai: 'Djeli est activé à ta demande. Écris ta question. STOP IA revient aux démarches sans IA.', off: 'Djeli est arrêté. Tes démarches restent disponibles.', voice: 'Pour les démarches sans IA, réponds par écrit. Écris DJELI si tu veux demander la transcription de tes vocaux.' },
@@ -42,7 +44,7 @@ export function transactionNeedsNative(state: BotState, input: string): boolean 
   if (readWaDraft(state.answers)) return true;
   const word = input.trim().toUpperCase();
   const tx = readTransaction(state);
-  const id = word.startsWith('WA:FEATURE:') ? word.slice(11).toLowerCase() : ['FACTURE', 'INVOICE'].includes(word) ? 'invoices' : undefined;
+  const id = word.startsWith('WA:FEATURE:') ? word.slice(11).toLowerCase() : FEATURE_SHORTCUTS[word];
   const feature = id ? WA_FEATURES.find(f => f.id === id) : state.step === 'menu' && tx.section ? sectionFeatures(tx.section, state.country)[Number(word) - 1] : undefined;
   return Boolean(feature && NATIVE_FEATURES.some(f => f === feature.id));
 }
@@ -80,6 +82,12 @@ export function transactionTurn(prev: BotState, input: string, base: string | nu
     return turn.action === 'optin' ? { ...turn, replies: [transactionMenu(tx.lang)] } : turn;
   }
   if (/^(STOP IA|STOP AI|wa:ai:off)$/i.test(word)) { tx.mode = 'transaction'; tx.expiresAt = 0; return emit([WORDS[tx.lang].off, menu()]); }
+  const portalReply = () => {
+    tx.mode = 'transaction'; tx.expiresAt = 0;
+    const links = taxPortalLinks(state.country ?? '');
+    return emit([links.length ? links.map(p => `${p.id === 'e-impots' ? 'e-Impôts' : 'FNE — DGI'}\n${p.url}`).join('\n\n') + '\n\n' + waLabel(['Connecte-toi directement sur le portail officiel. Ne partage jamais ton mot de passe ou ta clé fiscale ici.', 'Sign in on the official portal. Never send your password or tax API key here.', 'Entra no portal oficial. Nunca envies a senha ou a chave fiscal aqui.', 'Accede al portal oficial. Nunca envíes tu contraseña ni tu clave fiscal aquí.', 'سجل الدخول على البوابة الرسمية. لا ترسل كلمة المرور أو المفتاح الضريبي هنا.'], tx.lang) : waLabel(['e-Impôts et FNE concernent la Côte d’Ivoire. Aucun portail ivoirien n’est appliqué à ton pays.', 'e-Impôts and FNE are for Côte d’Ivoire, not your selected country.', 'e-Impôts e FNE são da Costa do Marfim, não do país escolhido.', 'e-Impôts y FNE son de Costa de Marfil, no del país elegido.', 'e-Impôts وFNE خاصتان بساحل العاج وليستا للبلد المختار.'], tx.lang)]);
+  };
+  if (/^(E[- ]?IMPOTS|IMPOTS|WA:FEATURE:TAX-PORTALS)$/.test(word)) return portalReply();
   const askAi = /^(DJELI|wa:ai:on)(?:\s+(.+))?$/i.exec(input.trim());
   if (askAi) {
     if (draft && opts.native && draft.userId === opts.native.userId) state.answers[WA_DRAFT_KEY] = JSON.stringify({ ...draft, paused: true });
@@ -135,11 +143,11 @@ export function transactionTurn(prev: BotState, input: string, base: string | nu
     if (tx.resume && tx.resume !== 'menu' && tx.lang === 'fr') { state.step = tx.resume; const turn = botTurn(state, '', base); turn.state.answers[TX_KEY] = JSON.stringify(tx); return turn; }
     return emit([menu()]);
   }
-  const shortcut: Record<string, string> = { DOSSIERS: 'dossiers', FACTURE: 'invoices', INVOICE: 'invoices', PAIEMENT: 'payments', PAYMENT: 'payments' };
-  const featureId = /^WA:FEATURE:/.test(word) ? word.slice(11).toLowerCase() : shortcut[word];
+  const featureId = /^WA:FEATURE:/.test(word) ? word.slice(11).toLowerCase() : FEATURE_SHORTCUTS[word];
   const feature = featureId ? WA_FEATURES.find(f => f.id === featureId) : state.step === 'menu' && tx.section ? sectionFeatures(tx.section, state.country)[Number(word) - 1] : undefined;
   if (feature && !(['osc', 'entreprenant'].includes(feature.id) && state.country !== 'CI')) {
     tx.mode = 'transaction';
+    if (feature.id === 'tax-portals') return portalReply();
     if (feature.id === 'diagnostic') return startDiagnostic();
     if (NATIVE_FEATURES.some(id => id === feature.id)) {
       tx.expiresAt = 0;

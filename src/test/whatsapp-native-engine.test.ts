@@ -92,6 +92,30 @@ describe('Confirmation WhatsApp par le moteur métier existant', () => {
     const result = await createEngine(database() as never, actor).handle('POST', `/v2/wa-drafts/${draftId}/confirm`, { confirmed: true }) as { status: string; data: Row };
     expect(result.status).toBe('DRAFT'); expect(result.data['legalForm']).toBe('SARL'); expect(result.data['mandate']).toBeUndefined(); expect(result.data['officialDocumentId']).toBeUndefined();
   });
+  it('compléter un dossier refuse une ancienne révision puis retrouve les nouvelles réponses', async () => {
+    const rid = '66666666-6666-4666-8666-666666666666';
+    tables['records']?.push({ id: rid, business_id: businessId, kind: 'formalizations', title: 'Dossier fictif', status: 'DRAFT', revision: 7, data: { legalForm: 'SARL', companyName: 'Entreprise fictive' } });
+    setDraft({ ...stagedDraft('dossiers'), values: { dossierAction: 'UPDATE', recordTitle: 'Dossier fictif', companyName: 'Entreprise fictive', activity: 'Commerce', address: 'Dakar quartier fictif', city: 'Dakar', manager: 'Dirigeant fictif', contact: 'fixture@example.invalid', capital: 1000000 } });
+    const engine = createEngine(database() as never, actor);
+    await expect(engine.handle('POST', `/v2/wa-drafts/${draftId}/confirm`, { confirmed: true, recordId: rid, expectedRevision: 6 })).rejects.toMatchObject({ code: 'REVISION_CONFLICT' });
+    const result = await engine.handle('POST', `/v2/wa-drafts/${draftId}/confirm`, { confirmed: true, recordId: rid, expectedRevision: 7 }) as { status: string; data: Row };
+    expect(result.status).toBe('DRAFT'); expect(result.data['address']).toBe('Dakar quartier fictif'); expect(result.data['mandate']).toBeUndefined();
+    const workspace = await engine.handle('GET', `/v2/businesses/${businessId}/workspace`, {}) as { records: { id: string; data: Row }[] };
+    expect(workspace.records.find(r => r.id === rid)?.data['address']).toBe('Dakar quartier fictif');
+  });
+  it('envoyer un dossier pour contrôle refuse sans mandat distinct, sans changer le statut', async () => {
+    const rid = '66666666-6666-4666-8666-666666666666';
+    tables['records']?.push({ id: rid, business_id: businessId, kind: 'formalizations', title: 'Dossier fictif', status: 'DRAFT', revision: 7, data: {} });
+    setDraft({ ...stagedDraft('dossiers'), values: { dossierAction: 'SUBMIT', recordTitle: 'Dossier fictif' } });
+    await expect(createEngine(database() as never, actor).handle('POST', `/v2/wa-drafts/${draftId}/confirm`, { confirmed: true, recordId: rid, expectedRevision: 7 })).rejects.toMatchObject({ code: 'CONSENT_REQUIRED' });
+    expect(tables['records']?.find(r => r['id'] === rid)?.['status']).toBe('DRAFT');
+  });
+  it('la pièce reçue sur un autre numéro ne peut pas entrer dans le coffre', async () => {
+    setDraft({ ...stagedDraft('documents'), values: { documentAction: 'UPLOAD', name: 'Pièce fictive', mediaMessageId: 'message-fictif' } });
+    tables['whatsapp_messages'] = [{ meta_message_id: 'message-fictif', wa_id: 'other-phone', direction: 'in', media_id: 'media-fictif', mime: 'application/pdf', created_at: new Date().toISOString() }];
+    await expect(createEngine(database() as never, actor).handle('POST', `/v2/wa-drafts/${draftId}/confirm`, { confirmed: true, acceptUnscanned: true })).rejects.toMatchObject({ code: 'INVALID_PROOF' });
+    expect(tables['documents'] ?? []).toHaveLength(0);
+  });
   it('une demande de modification exige son consentement distinct et respecte la fermeture du service', async () => {
     setDraft({ ...stagedDraft('changes'), businessLegalForm: 'SARL', values: { changeType: 'NOM', rccm: 'SN-FICTIF-123456', currentName: 'Entreprise fictive', newName: 'Nouveau nom fictif', acronym: '', nameChecked: 'NO', effectiveDate: new Date().toISOString().slice(0, 10) } });
     const engine = createEngine(database() as never, actor);
@@ -114,8 +138,15 @@ describe('Confirmation WhatsApp par le moteur métier existant', () => {
     expect(result['kind']).toBe('signature'); expect(tables['documents']).toHaveLength(1); expect(tables['document_lineage'] ?? []).toHaveLength(0);
   });
   it('la transmission FNE exige un consentement distinct avant tout appel externe', async () => {
-    setDraft({ ...stagedDraft('fne'), values: { invoiceTitle: 'Facture fictive' } });
+    const b = tables['businesses']?.[0]; if (!b) throw new Error('Missing business'); b['country'] = 'CI';
+    setDraft({ ...stagedDraft('fne'), country: 'CI', values: { fneAction: 'SEND', invoiceTitle: 'Facture fictive' } });
     await expect(createEngine(database() as never, actor).handle('POST', `/v2/wa-drafts/${draftId}/confirm`, { confirmed: true })).rejects.toMatchObject({ code: 'CONSENT_REQUIRED' });
+  });
+  it('une facture FNE préparée depuis WhatsApp reste brouillon, sans numéro officiel inventé', async () => {
+    const b = tables['businesses']?.[0]; if (!b) throw new Error('Missing business'); b['country'] = 'CI';
+    setDraft({ ...stagedDraft('fne'), country: 'CI', values: { fneAction: 'CREATE', title: 'Facture FNE fictive', client: 'Client fictif', description: 'Prestation fictive', quantity: 3, unitPrice: 1500, fneTemplate: 'B2C', fnePaymentMethod: 'mobile-money', fneVatType: 'TVAD', fnePointOfSale: 'Boutique fictive', fneEstablishment: 'Siège fictif', fneUnit: 'pièce', fneClientPhone: '', fneClientEmail: '' } });
+    const result = await createEngine(database() as never, actor).handle('POST', `/v2/wa-drafts/${draftId}/confirm`, { confirmed: true }) as { status: string; data: Row };
+    expect(result.status).toBe('DRAFT'); expect(result.data['amount']).toBe(4500); expect(result.data['fneTemplate']).toBe('B2C'); expect(result.data['fne_reference']).toBeUndefined(); expect(tables['fne_submissions'] ?? []).toHaveLength(0);
   });
   it('fermer la saisie n’est ni un paiement ni une signature', async () => {
     setDraft({ ...stagedDraft('payments'), values: { product: 'TPE' } }); const engine = createEngine(database() as never, actor);

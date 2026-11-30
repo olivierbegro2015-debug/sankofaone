@@ -163,12 +163,16 @@ describe('POST notifications', () => {
   });
   it('never reads private dossiers from a linked number when DOSSIERS is requested', async () => {
     rowsOf('whatsapp_contacts').push({ wa_id: '2250700000000', user_id: 'user-1', step: 'menu', country: 'SN', answers: {} });
-    failures.set('businesses', 'MUST_NOT_READ');
-    failures.set('memberships', 'MUST_NOT_READ');
+    rowsOf('memberships').push({ user_id: 'user-1', business_id: '22222222-2222-4222-8222-222222222222' });
+    rowsOf('businesses').push({ id: '22222222-2222-4222-8222-222222222222', name: 'Entreprise fictive', country: 'SN', legal_form: 'SARL', activity: 'Commerce', city: 'Dakar' });
+    failures.set('records', 'MUST_NOT_READ');
+    failures.set('documents', 'MUST_NOT_READ');
     const body = inbound('wamid.tx.private', 'DOSSIERS');
     expect((await post(body, sign(body))).status).toBe(200);
     expect(djeliAnswer).not.toHaveBeenCalled();
     expect(rowsOf('whatsapp_reply_outbox')).toHaveLength(1);
+    const draft = JSON.parse(rowsOf('whatsapp_contacts')[0]?.['answers']?.['_waDraft'] ?? 'null');
+    expect(draft).toMatchObject({ feature: 'dossiers', userId: 'user-1', phase: 'business' });
   });
   it('turns off AI with STOP IA without opting out, then processes PAIEMENT without AI', async () => {
     rowsOf('whatsapp_contacts').push({ wa_id: '2250700000000', user_id: 'user-1', step: 'menu', country: 'SN', answers: aiAnswers() });

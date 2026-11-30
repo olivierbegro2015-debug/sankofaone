@@ -1,7 +1,10 @@
 ## 30 novembre — Démarches WhatsApp avancées
-- [ ] Étendre les saisies aux démarches restantes et les relier aux parcours métier existants, sans IA ni modification Meta.
-- [ ] Garder simulateur premier, pays, sous-modules, confirmation sécurisée, droits et absence de paiement/signature/dépôt implicites.
-- [ ] Tester les saisies et confirmations, vérifier à l’écran et préciser les essais externes encore bloqués ; aucune publication demandée.
+- [x] Demande complémentaire 18:29 : FNE préparation/complément sous révision/transmission/suivi, référence seulement issue de la DGI ; e-Impôts via commande et sous-menu CI, mêmes liens officiels que le site. Aucun mot de passe/clé dans le chat. Préparation B2B et confirmation FNE fictive vérifiées à 517/1280 px ; 138 tests ciblés réussis.
+- [x] Dix adaptations avancées ajoutées aux dix saisies existantes : dossier nouveau/complément/préparation/soumission, neuf modifications via règles nationales, livre, voyage, journal, fiscalité, exercice, fichiers/signature, paiement et FNE ; moteur et réglages Meta préservés.
+- [x] Simulateur premier, 32 sous-modules existants conservés + portails CI, raccourcis DOSSIERS/PAIEMENT corrigés ; pays, droits, abonnement, source, révision et consentements séparés recontrôlés. Paiement/signature jamais confirmés par le chat.
+- [x] Dix nouvelles saisies vérifiées à 517×529 et 1280×1800, dettes bloquées et pays gardé en EN ; session réelle avec confirmations fictives interceptées, source et accords distincts exigés, aucune écriture réelle.
+- [x] Suite générale finale avec FNE/e-Impôts : 291 fichiers / 2 273 tests réussis ; compilation sans erreur.
+- [ ] Recette réelle : attend publication autorisée, téléphone/compte lié et dossier volontaire ; paiements, signature, import de pièces, DGI et agence restent à recetter avec services/habilitations ouverts. Aucune publication pour cette demande.
 
 ## 30 novembre — Tutoriels publics actualisés
 - [x] Vidéo de démonstration retirée de la page publique en préparation ; un seul lecteur vérifié à 517 et 1280 px (fichiers existants conservés).

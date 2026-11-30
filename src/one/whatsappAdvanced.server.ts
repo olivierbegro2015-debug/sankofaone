@@ -6,6 +6,7 @@ import type { Business } from './types';
 
 export async function executeAdvanced(ctx: EngineContext, d: WaDraft, business: Business, confirmation: Record<string, unknown>, handle: (method: string, path: string, body: unknown) => Promise<unknown>): Promise<{ result: unknown; keep?: boolean } | null> {
   const base = `/v2/businesses/${business.id}`;
+  if (d.feature === 'fne' && business.country !== 'CI') fail(400, 'UNSUPPORTED_COUNTRY', 'La FNE de la DGI concerne seulement la Côte d’Ivoire.');
   const values = advancedBody({ ...d, businessLegalForm: business.legalForm });
   const err = advancedError({ ...d, businessLegalForm: business.legalForm }, new Date().toISOString().slice(0, 10)); if (err) fail(400, 'INVALID_INPUT', err);
   const source = async (pdf = false) => {
@@ -29,13 +30,13 @@ export async function executeAdvanced(ctx: EngineContext, d: WaDraft, business: 
     const current = typeof id === 'string' ? await ctx.findRecord(business.id, 'formalizations', id) : null;
     if (!current || current.title !== d.values['recordTitle']) fail(400, 'INVALID_INPUT', 'Choisis le dossier correspondant à ta saisie.');
     if (!Number.isSafeInteger(confirmation['expectedRevision']) || confirmation['expectedRevision'] !== current.revision) fail(409, 'REVISION_CONFLICT', 'Ce dossier a changé. Actualise et vérifie les réponses avant de continuer.');
-    if (action === 'PREPARE') return { result: await handle('POST', `${base}/formalizations/${current.id}/prepare-documents`, {}), keep: true };
+    if (action === 'PREPARE') { const result = await handle('POST', `${base}/formalizations/${current.id}/prepare-documents`, {}) as { ready: boolean }; return { result, keep: !result.ready }; }
     if (action === 'SUBMIT') {
       if (confirmation['sensitiveConfirmed'] !== true) fail(400, 'CONSENT_REQUIRED', 'Confirme les informations et confie explicitement le dossier pour contrôle.');
       return { result: await handle('PATCH', `${base}/formalizations/${current.id}`, { expectedRevision: current.revision, status: 'IN_REVIEW', data: { mandate: true, ...(identity ? { identityDocumentId: identity.id } : {}) } }) };
     }
     if (action !== 'UPDATE') fail(400, 'INVALID_INPUT', 'Action dossier inconnue.');
-    return { result: await handle('PATCH', `${base}/formalizations/${current.id}`, { expectedRevision: current.revision, data: fields }), keep: true };
+    return { result: await handle('PATCH', `${base}/formalizations/${current.id}`, { expectedRevision: current.revision, data: fields }) };
   }
   if (d.feature === 'changes') {
     if (confirmation['sensitiveConfirmed'] !== true) fail(400, 'CONSENT_REQUIRED', 'Confirme ton rôle et confie explicitement la préparation de cette modification.');
@@ -44,7 +45,7 @@ export async function executeAdvanced(ctx: EngineContext, d: WaDraft, business: 
   if (d.feature === 'statements') return { result: await handle('POST', `${base}/financial-statements`, { ...values, clientRequestId: d.id }) };
   if (d.feature === 'tax-profile') {
     const doc = await source();
-    return { result: await handle('POST', `${base}/tax-profile`, { ...values, evidenceDocumentId: doc.id }), keep: true };
+    return { result: await handle('POST', `${base}/tax-profile`, { ...values, evidenceDocumentId: doc.id }) };
   }
   if (d.feature === 'payments') {
     ctx.owner(business);
@@ -56,17 +57,36 @@ export async function executeAdvanced(ctx: EngineContext, d: WaDraft, business: 
     return { result: { kind: 'signature', document: { id: doc.id, name: doc.name }, businessId: business.id, defaultName: ctx.actor.name }, keep: true };
   }
   if (d.feature === 'fne') {
-    ctx.owner(business);
-    if (confirmation['sensitiveConfirmed'] !== true) fail(400, 'CONSENT_REQUIRED', 'Confirme séparément l’envoi à la DGI.');
+    const action = d.values['fneAction'];
+    if (action === 'CREATE') {
+      const { recordRoutes } = await import('./engineRecords.server');
+      const fields = { ...values }; delete fields['fneAction']; delete fields['title'];
+      return { result: await recordRoutes(ctx, 'POST', ['businesses', business.id, 'invoices'], { title: d.values['title'], data: fields }, business, d.id) };
+    }
+    if (action === 'SEND' && confirmation['sensitiveConfirmed'] !== true) fail(400, 'CONSENT_REQUIRED', 'Confirme séparément l’envoi à la DGI.');
     const id = confirmation['invoiceId'];
     const invoice = typeof id === 'string' ? await ctx.findRecord(business.id, 'invoices', id) : null;
     if (!invoice || invoice.title !== d.values['invoiceTitle']) fail(400, 'INVALID_INPUT', 'Choisis la facture de cette entreprise correspondant à ta saisie.');
-    return { result: await handle('POST', `${base}/fne/invoices/${invoice.id}`, {}) };
+    if (action === 'COMPLETE') {
+      if (!Number.isSafeInteger(confirmation['expectedRevision']) || confirmation['expectedRevision'] !== invoice.revision) fail(409, 'REVISION_CONFLICT', 'Cette facture a changé. Actualise et vérifie-la avant de continuer.');
+      const fields = { ...values }; delete fields['fneAction']; delete fields['invoiceTitle'];
+      return { result: await handle('PATCH', `${base}/invoices/${invoice.id}`, { expectedRevision: invoice.revision, data: fields }) };
+    }
+    if (!['SEND', 'STATUS'].includes(String(action))) fail(400, 'INVALID_INPUT', 'Action FNE inconnue.');
+    const status = await handle('GET', `${base}/fne`, {}) as { configured: boolean; submissions: Record<string, unknown>[] };
+    const signed = status.submissions.find(s => s['record_id'] === invoice.id && s['status'] === 'SIGNED');
+    const latest = signed ?? status.submissions.find(s => s['record_id'] === invoice.id);
+    if (action === 'STATUS' || signed) return { result: { kind: 'fne-result', status: String(latest?.['status'] ?? 'NOT_SENT'), reference: latest?.['fne_reference'] ?? null, warning: latest?.['warning'] ?? null, errorMessage: latest?.['error_message'] ?? null } };
+    ctx.owner(business);
+    if (!status.configured) fail(409, 'FNE_NOT_CONFIGURED', 'Le dirigeant doit enregistrer la clé FNE dans l’espace sécurisé. Ne l’envoie jamais sur WhatsApp.');
+    const result = await handle('POST', `${base}/fne/invoices/${invoice.id}`, {}) as { reference: string; warning?: string | null };
+    return { result: { kind: 'fne-result', status: 'SIGNED', reference: result.reference, warning: result.warning ?? null } };
   }
   if (d.feature === 'documents') {
     const msg = await ctx.q(ctx.db.from('whatsapp_messages').select('media_id,mime,av_status,created_at').eq('meta_message_id', String(d.values['mediaMessageId'])).eq('wa_id', String(confirmation['_waId'])).eq('direction', 'in').maybeSingle()) as { media_id: string; mime: string; av_status: string; created_at: string } | null;
     // A link/relink cannot import a file sent before this draft existed.
-    if (!msg || !msg.media_id || new Date(msg.created_at).getTime() < d.expiresAt - 24 * 3600_000 || msg.av_status === 'malicious') fail(400, 'INVALID_PROOF', 'Pièce absente, ancienne ou dangereuse. Renvoie-la pendant cette démarche.');
+    const receivedAt = msg ? new Date(msg.created_at).getTime() : NaN;
+    if (!msg || !msg.media_id || !Number.isFinite(receivedAt) || receivedAt < d.expiresAt - 24 * 3600_000 || receivedAt > d.expiresAt || msg.av_status === 'malicious') fail(400, 'INVALID_PROOF', 'Pièce absente, ancienne ou dangereuse. Renvoie-la pendant cette démarche.');
     const { downloadWhatsAppMedia } = await import('./whatsappVoice.server');
     const file = await downloadWhatsAppMedia(msg.media_id, 5 * 1024 * 1024);
     if (!file || file === 'too_long') fail(400, 'INVALID_FILE', 'La pièce n’est pas disponible ou dépasse 5 Mo.');

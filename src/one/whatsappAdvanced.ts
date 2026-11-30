@@ -5,6 +5,7 @@ import { entryError } from './activityBook';
 import { travelRequestError, TRAVEL_CABINS } from './travel';
 import { efEligibility, efFiscalYearError, SECTOR_LABEL } from './financialStatements';
 import type { Field, WaDraft } from './whatsappNative';
+import { FNE_TEMPLATES, FNE_PAYMENT_METHODS, FNE_VAT_TYPES, fneFieldError, fneReadiness } from './eInvoice';
 
 export const ADVANCED_FEATURES = ['dossiers', 'changes', 'activity-book', 'travel', 'ledger', 'tax-profile', 'statements', 'documents', 'payments', 'fne'] as const;
 const labels = (fr: string, en = fr, pt = fr, es = fr, ar = fr): Field['label'] => [fr, en, pt, es, ar];
@@ -48,7 +49,7 @@ export function advancedFields(d: WaDraft): Field[] | null {
     case 'tax-profile': return [field('taxpayerId', 'Identifiant fiscal reçu de l’administration'), { ...field('regime', 'Régime fiscal (écris - si inconnu)'), optional: true }, { ...field('center', 'Centre fiscal (écris - si inconnu)'), optional: true }, { ...date('effectiveOn', 'Date d’effet (- si inconnue)'), optional: true }];
     case 'statements': return [amount('fiscalYear', 'Année de l’exercice'), choice('sector', 'Activité', SECTOR_LABEL), amount('turnoverHT', 'Chiffre d’affaires annuel HT (FCFA)', 0), yes('optionNormal', 'Choisis-tu le système normal ?')];
     case 'payments': return [choice('product', 'Que souhaites-tu payer ?', { FORMALISATION: 'Formalisation', TPE: 'Abonnement TPE', PME: 'Abonnement PME', UPGRADE: 'Passage TPE → PME' })];
-    case 'fne': return [field('invoiceTitle', 'Nom de la facture à envoyer à la DGI')];
+    case 'fne': return [choice('fneAction', 'Facture normalisée électronique', { CREATE: 'Préparer une facture FNE', COMPLETE: 'Compléter les données FNE d’une facture', SEND: 'Transmettre une facture à la FNE', STATUS: 'Voir le résultat de la FNE' }), ...(v['fneAction'] === 'CREATE' ? [field('title', 'Nom de la facture'), field('client', 'Nom du client'), field('description', 'Description de la prestation'), amount('quantity', 'Quantité'), amount('unitPrice', 'Prix unitaire hors taxes (FCFA)')] : v['fneAction'] ? [field('invoiceTitle', 'Nom exact de la facture')] : []), ...(['CREATE', 'COMPLETE'].includes(String(v['fneAction'])) ? [choice('fneTemplate', 'Type de client', FNE_TEMPLATES), ...(v['fneTemplate'] === 'B2B' ? [field('fneClientNcc', 'NCC du client (7 chiffres et 1 lettre)')] : []), choice('fnePaymentMethod', 'Moyen de règlement', FNE_PAYMENT_METHODS), choice('fneVatType', 'Type de TVA applicable à cette facture', FNE_VAT_TYPES), field('fnePointOfSale', 'Point de vente'), field('fneEstablishment', 'Établissement'), { ...field('fneUnit', 'Unité (- si aucune)'), optional: true }, { ...field('fneClientPhone', 'Téléphone du client (- si aucun)'), optional: true }, { ...field('fneClientEmail', 'E-mail du client (- si aucun)'), optional: true }] : [])];
     case 'documents': return [choice('documentAction', 'Que veux-tu faire ?', { UPLOAD: 'Ajouter une pièce', SIGN: 'Signer un document PDF' }), ...(v['documentAction'] === 'UPLOAD' ? [field('name', 'Nom de la pièce'), { key: 'mediaMessageId', label: labels('Envoie maintenant la pièce en PDF, JPG ou PNG (5 Mo maximum).', 'Send the PDF, JPG or PNG file now (maximum 5 MB).', 'Envia o PDF, JPG ou PNG (máximo 5 MB).', 'Envía el PDF, JPG o PNG (máximo 5 MB).', 'أرسل ملف PDF أو JPG أو PNG الآن (5 ميغابايت كحد أقصى).'), type: 'media' as const }] : v['documentAction'] === 'SIGN' ? [field('documentName', 'Nom du document PDF à signer')] : [])];
     default: return null;
   }
@@ -59,11 +60,11 @@ export function advancedBody(d: WaDraft): Record<string, unknown> {
   if (d.feature === 'changes') {
     delete v['changeType'];
     if (v['mode'] !== 'RESERVES' && d.values['changeType'] === 'CAPITAL') {
-      const subscribers = Array.from({ length: Number(v['subscriberCount'] ?? 0) }, (_, i) => ({ name: v[`subscriber${i}Name`], isAssociate: v[`subscriber${i}Associate`], parts: v[`subscriber${i}Parts`], ...(v['mode'] === 'IN_KIND' ? { contribution: v[`subscriber${i}Contribution`] } : {}) }));
+      const subscribers = Array.from({ length: Math.min(20, Math.max(0, Number(v['subscriberCount'] ?? 0))) }, (_, i) => ({ name: v[`subscriber${i}Name`], isAssociate: v[`subscriber${i}Associate`], parts: v[`subscriber${i}Parts`], ...(v['mode'] === 'IN_KIND' ? { contribution: v[`subscriber${i}Contribution`] } : {}) }));
       return { ...v, subscribers };
     }
   }
-  if (d.feature === 'ledger') return { label: v['label'], date: v['date'], lines: Array.from({ length: Number(v['lineCount']) }, (_, i) => ({ account: v[`line${i}Account`], label: v[`line${i}Label`], debit: v[`line${i}Side`] === 'DEBIT' ? v[`line${i}Amount`] : 0, credit: v[`line${i}Side`] === 'CREDIT' ? v[`line${i}Amount`] : 0 })) };
+  if (d.feature === 'ledger') return { label: v['label'], date: v['date'], lines: Array.from({ length: Math.min(100, Math.max(0, Number(v['lineCount']))) }, (_, i) => ({ account: v[`line${i}Account`], label: v[`line${i}Label`], debit: v[`line${i}Side`] === 'DEBIT' ? v[`line${i}Amount`] : 0, credit: v[`line${i}Side`] === 'CREDIT' ? v[`line${i}Amount`] : 0 })) };
   if (d.feature === 'activity-book') return { ...v, currency: countryPack(d.country)?.currency };
   if (d.feature === 'travel') { delete v['roundTrip']; return v; }
   return v;
@@ -71,6 +72,11 @@ export function advancedBody(d: WaDraft): Record<string, unknown> {
 
 export function advancedError(d: WaDraft, today: string): string | null {
   const v = advancedBody(d);
+  if (d.feature === 'fne') {
+    if (d.country !== 'CI') return 'La FNE de la DGI concerne seulement la Côte d’Ivoire.';
+    const err = fneFieldError(d.values); if (err) return err;
+    if (v['fneAction'] === 'CREATE' && !fneReadiness(d.values).ready) return 'Complète tous les champs obligatoires de la facture FNE.';
+  }
   if (d.feature === 'changes' && d.values['changeType'] !== 'CLOTURE') {
     const checked = answersFor(d.values['changeType'] as import('./corporateChange').ChangeType, v, today, d.businessLegalForm ?? 'SARL');
     return 'error' in checked ? checked.error : null;

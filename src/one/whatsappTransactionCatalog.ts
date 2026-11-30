@@ -40,6 +40,7 @@ export const WA_FEATURES: readonly WaFeature[] = [
   { id: 'tax-profile', section: 'business', labels: ['Régime fiscal et échéances', 'Tax regime and deadlines', 'Regime fiscal e prazos', 'Régimen fiscal y plazos', 'النظام الضريبي والمواعيد'], destination: 'manage' },
   { id: 'statements', section: 'business', labels: ['États financiers', 'Financial statements', 'Demonstrações financeiras', 'Estados financieros', 'القوائم المالية'], destination: 'manage' },
   { id: 'fne', section: 'business', labels: ['Facture électronique', 'Electronic invoice', 'Fatura eletrónica', 'Factura electrónica', 'الفاتورة الإلكترونية'], destination: 'manage' },
+  { id: 'tax-portals', section: 'business', labels: ['e-Impôts et portails fiscaux (CI)', 'e-Impôts and tax portals (CI)', 'e-Impôts e portais fiscais (CI)', 'e-Impôts y portales fiscales (CI)', 'e-Impôts والبوابات الضريبية (CI)'], destination: 'manage', public: true },
   { id: 'financing', section: 'funding', labels: ['Dossier de financement', 'Funding application', 'Processo de financiamento', 'Expediente de financiación', 'ملف التمويل'], destination: 'grow' },
   { id: 'opportunities', section: 'funding', labels: ['Opportunités et trajectoire', 'Opportunities and trajectory', 'Oportunidades e trajetória', 'Oportunidades y trayectoria', 'الفرص والمسار'], destination: 'grow' },
   { id: 'partner', section: 'funding', labels: ['Devenir partenaire', 'Become a partner', 'Tornar-se parceiro', 'Ser socio', 'كن شريكا'], destination: '/partenaires', public: true },
@@ -56,7 +57,7 @@ export const WA_FEATURES: readonly WaFeature[] = [
   { id: 'support', section: 'help', labels: ['Mes demandes d’aide', 'My support requests', 'Os meus pedidos de ajuda', 'Mis solicitudes de ayuda', 'طلبات المساعدة'], destination: 'support' },
 ];
 export const waLabel = (labels: WaFeature['labels'], lang: WaLang) => labels[WA_LANGS.indexOf(lang)] ?? labels[0];
-export const sectionFeatures = (section: WaSection, country: string | null) => WA_FEATURES.filter(f => f.section === section && (country === 'CI' || !['osc', 'entreprenant'].includes(f.id)));
+export const sectionFeatures = (section: WaSection, country: string | null) => WA_FEATURES.filter(f => f.section === section && (country === 'CI' || !['osc', 'entreprenant', 'tax-portals'].includes(f.id)));
 
 /** No bearer token or business identifier in chat; the existing Web session enforces membership and second factors. */
 export function waFeatureUrl(feature: WaFeature, base: string | null, country: string | null, lang: WaLang): string | null {

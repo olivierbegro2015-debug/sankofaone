@@ -29,7 +29,7 @@ describe('Démarches WhatsApp avancées sans IA', () => {
     ['tax-profile', ['1', 'FISCAL-FICTIF', '-', '-', '-']],
     ['statements', ['1', String(new Date(now).getUTCFullYear()), '1', '3000000', '2']],
     ['payments', ['1', '2']],
-    ['fne', ['1', 'Facture fictive']],
+    ['fne', ['1', 'SEND', 'Facture fictive']],
     ['documents', ['1', '2', 'Projet fictif.pdf']],
     ['changes', ['1', 'NOM', 'CI-FICTIF-123456', 'Ancien nom fictif', 'Nouveau nom fictif', '-', '2', today]],
   ] as [string, string[]][])('prépare %s sans exécution ni IA', (feature, answers) => {

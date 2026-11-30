@@ -25,10 +25,11 @@ async function decrypt(blob: string) {
 }
 
 export async function fneStatus(db: SupabaseClient, businessId: string) {
-  const [{ data: c }, { data: subs }] = await Promise.all([
+  const [{ data: c, error: credentialError }, { data: subs, error: submissionError }] = await Promise.all([
     db.from('fne_credentials').select('api_url,key_hint,updated_at').eq('business_id', businessId).maybeSingle(),
     db.from('fne_submissions').select('record_id,status,fne_reference,verification_url,warning,error_message,created_at').eq('business_id', businessId).order('created_at', { ascending: false }).limit(200),
   ]);
+  if (credentialError || submissionError) fail(503, 'FNE_STATUS_UNAVAILABLE', 'Le résultat FNE n’a pas pu être lu. Rien n’a été envoyé. Actualise avant de continuer.');
   return { configured: Boolean(c), apiUrl: c?.api_url ?? null, keyHint: c?.key_hint ?? null, updatedAt: c?.updated_at ?? null, submissions: (subs ?? []) as Row[] };
 }
 
