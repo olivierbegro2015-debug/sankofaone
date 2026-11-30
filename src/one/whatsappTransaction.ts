@@ -37,6 +37,16 @@ function sectionMenu(tx: Tx, country: string | null): string {
   return [waLabel(WA_SECTION_LABELS[tx.section], tx.lang), ...sectionFeatures(tx.section, country).map((f, i) => `${i + 1} · ${waLabel(f.labels, tx.lang)}`), ...(tx.section === 'help' ? ['ASSISTANCE'] : []), WORDS[tx.lang].choose].join('\n');
 }
 
+/** Read the linked business projection only for a native form, not for ordinary navigation. */
+export function transactionNeedsNative(state: BotState, input: string): boolean {
+  if (readWaDraft(state.answers)) return true;
+  const word = input.trim().toUpperCase();
+  const tx = readTransaction(state);
+  const id = word.startsWith('WA:FEATURE:') ? word.slice(11).toLowerCase() : ['FACTURE', 'INVOICE'].includes(word) ? 'invoices' : undefined;
+  const feature = id ? WA_FEATURES.find(f => f.id === id) : state.step === 'menu' && tx.section ? sectionFeatures(tx.section, state.country)[Number(word) - 1] : undefined;
+  return Boolean(feature && NATIVE_FEATURES.some(f => f === feature.id));
+}
+
 /** Buttons/lists use their exact technical ID; never their translated title. */
 export function transactionTurn(prev: BotState, input: string, base: string | null, opts: { now?: number; workflowId?: string; native?: WaNativeContext } = {}): BotTurn {
   const now = opts.now ?? Date.now();

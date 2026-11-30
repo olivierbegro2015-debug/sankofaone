@@ -2,6 +2,7 @@
 - [x] Vidéo de démonstration retirée de la page publique en préparation ; un seul lecteur vérifié à 517 et 1280 px (fichiers existants conservés).
 - [x] Word public v4 : 29 pages validées et inspectées, dix saisies WhatsApp/confirmations/limites, délais et lecture identité facultative actualisés ; aucune partie back-office/investisseurs ni données privées textuelles/métadonnées.
 - [ ] Refaire la vidéo principale : fonctionnalités dont WhatsApp avant l’expansion vers 53 autres pays après la Côte d’Ivoire ; logo original, musique, sans sous-titres.
+- Vidéo v4 rendue et inspectée : retouche de la capture CONFIRMER en français complète demandée (v5 en cours). Publication retenue jusqu’au résultat vidéo et aux tests généraux.
 - [ ] Vérifier les téléchargements, publier et contrôler le site public.
 - [x] Nouveau Word téléchargé en aperçu : HTTP 200, 15 467 864 octets, identique au fichier inspecté ; aucun débordement ni erreur sur téléphone/ordinateur.
 
@@ -10,6 +11,7 @@
 - [x] Réponses liées au numéro/compte ; confirmation par sankofaApi dans Paramètres → WhatsApp, droits/pays/abonnement et IDs stables anti-doublon. Aucune écriture métier via le simple webhook.
 - [x] 83 tests ciblés réussis ; facture fictive 3 × 1500, langue EN/SN, reprise et simulateur premier testés à 517×529 ; compte réel : carte de confirmation et lecture vide réussies, aucune écriture réelle.
 - [x] Confirmation à l’écran dans une session réelle avec réponses fictives interceptées uniquement dans le navigateur : bouton bloqué sans case, actif avec case, résultat affiché après confirmation. Aucune écriture réelle ; recette téléphone liée à une entreprise encore requise.
+- [x] Défaut du test DOSSIERS corrigé : projection des entreprises lue uniquement pour une saisie native, jamais pour la navigation ordinaire ; 87 tests ciblés réussis, dont webhook signé/reliaison sans transfert de saisie et profil existant sans preuve inventée. Suite générale finale en cours.
 - [ ] Parité native restante : dossier complet/pièces, modifications, livres/comptabilité/voyages, paiement/signature et transmissions protégées nécessitent encore leurs adaptations et une recette réelle après publication. Ne pas annoncer tout réalisable dans WhatsApp.
 
 ## 30 novembre — WhatsApp commence par le simulateur

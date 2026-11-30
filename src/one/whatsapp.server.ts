@@ -4,7 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { botTurn, maskWa, normalizeState, trackingText, LINK_LOCK_MS, LINK_MAX_ATTEMPTS, type BotTurn } from './whatsappBot';
 import { publicBaseUrl } from './publicUrl';
 import { VOICE_NOTE_REPLY, WHATSAPP_AUDIO_MIMES, whatsappAudioPayload } from './nativeVoice';
-import { readTransaction, transactionAiEnabled, transactionTurn, transactionVoiceReply } from './whatsappTransaction';
+import { readTransaction, transactionAiEnabled, transactionNeedsNative, transactionTurn, transactionVoiceReply } from './whatsappTransaction';
 
 type Db = SupabaseClient<any>;
 import { graphVersion, waEndpoint, waErrorCode, waMode, waPostMessage } from './whatsappTransport.server';
@@ -273,7 +273,7 @@ async function handleMessage(db: Db, m: IncomingMessage) {
   else {
     // A phone link permits guided collection only. Final business writes still require sankofaApi's session and second step.
     const { nativeContextFor } = await import('./whatsappNative.server');
-    const native = contact.user_id ? await nativeContextFor(db, contact.user_id) : undefined;
+    const native = contact.user_id && !contact.opted_out_at && !contact.handoff_at && transactionNeedsNative(normalizeState(contact), input) ? await nativeContextFor(db, contact.user_id) : undefined;
     turn = transactionTurn(normalizeState(contact), input, publicBaseUrl(), { workflowId: id, ...(native ? { native } : {}) });
   }
 
