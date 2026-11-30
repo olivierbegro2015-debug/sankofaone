@@ -3,15 +3,17 @@ import { Button } from '@/components/ui/button';
 import { INITIAL_STATE, type BotState } from './whatsappBot';
 import { readTransaction, transactionTurn } from './whatsappTransaction';
 import type { WaLang } from './whatsappTransactionCatalog';
+import { defaultCompanyForm } from './countryForms';
 
 /** Local preview of the production state machine: no account, API, model, storage or send. */
 export function WhatsAppMenuPreview({ country, lang }: { country: string; lang: WaLang }) {
   const [state, setState] = useState<BotState>(() => transactionTurn({ ...INITIAL_STATE, country, answers: {} }, `LANGUE ${lang}`, null).state);
   const [reply, setReply] = useState(() => transactionTurn(state, 'MENU', null).replies.join('\n\n'));
   const [input, setInput] = useState('');
+  const [fictitious, setFictitious] = useState(false);
   const tx = readTransaction(state);
   const send = (command: string) => {
-    const turn = transactionTurn(state, command, 'https://www.sankofaone.com');
+    const turn = transactionTurn(state, command, 'https://www.sankofaone.com', fictitious ? { native: { userId: 'preview-fiction', draftId: crypto.randomUUID(), businesses: [{ id: 'preview-business', name: 'Boutique Démo (fictive)', country, legalForm: defaultCompanyForm(country), activity: 'Commerce fictif', city: 'Ville démo' }] } } : {});
     setState(turn.state);
     setReply(turn.action === 'ai'
       ? 'Demande Djeli reconnue — cet aperçu ne génère aucune réponse IA et n’envoie aucun message.'
@@ -20,6 +22,7 @@ export function WhatsAppMenuPreview({ country, lang }: { country: string; lang: 
   };
   return <section className="c5-chat" aria-label="Essai local des menus WhatsApp">
     <span className="c5-badge warm">Aperçu local — aucun envoi</span>
+    <Button type="button" variant="outline" aria-pressed={fictitious} onClick={() => { setFictitious(!fictitious); const reset = transactionTurn({ ...INITIAL_STATE, country, answers: {} }, `LANGUE ${lang}`, null); setState(reset.state); setReply(transactionTurn(reset.state, 'MENU', null).replies.join('\n\n')); setInput(''); }}>{fictitious ? 'Compte fictif activé' : 'Tester avec un compte fictif'}</Button>
     <output aria-label="Pays et langue de la conversation">{state.country ?? '—'} · {tx.lang.toUpperCase()} · {tx.mode === 'djeli' ? 'Djeli demandé' : 'Sans IA'}</output>
     <div className="c5-bubble whitespace-pre-wrap break-words" role="log" aria-live="polite">{reply}</div>
     <form onSubmit={e => { e.preventDefault(); if (input.trim()) send(input); }} className="flex flex-wrap gap-2">

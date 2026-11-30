@@ -19,7 +19,7 @@ import { kinds, officialStatuses, fail, now, object, text, data, positiveInteger
 import type { Data, Row } from './engineBase.server';
 import type { EngineContext } from './engineContext.server';
 
-export async function recordRoutes(ctx: EngineContext, method: string, parts: string[], body: unknown, business: Business): Promise<unknown> {
+export async function recordRoutes(ctx: EngineContext, method: string, parts: string[], body: unknown, business: Business, whatsappCreationId?: string): Promise<unknown> {
   const { db, actor, q, auditMany, audit, owner, findRecord, hasDocument, anyDocument, assertLinks, checkDossier, storePrecheck, deskPaymentGate, notifyOwners, statusFr, dossierInputHash, runTrackedGeneration, completedJobFor } = ctx;
   const bid = business.id;
   const [, , a, b2, c] = parts;
@@ -329,6 +329,15 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
   }
   if (!b2 && method === 'POST') {
     await requirePlan(kind);
+    // Internal WhatsApp confirmation ID, never read from the request body. A retry cannot create a second record.
+    if (whatsappCreationId) {
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(whatsappCreationId)) fail(400, 'INVALID_INPUT', 'Identifiant de saisie invalide.');
+      const existing = await q(db.from('records').select('*').eq('id', whatsappCreationId).maybeSingle()) as Row | null;
+      if (existing) {
+        if (existing.business_id !== bid || existing.kind !== kind) fail(409, 'INVALID_INPUT', 'Cette saisie appartient à une autre démarche.');
+        return toRecord(existing);
+      }
+    }
     // Pays « information seulement » : Sankofa guide, il ne prépare ni ne dépose (même règle que l'accueil).
     if (kind === 'formalizations' && !formalizationOffered(business.country)) fail(409, 'COUNTRY_GUIDE_ONLY', GUIDE_ONLY_MESSAGE);
     if (kind === 'formalizations' && business.legalForm === ENTREPRENANT_FORM) fail(409, 'ENTREPRENANT_DOSSIER_EXISTS', 'Ta déclaration d’entreprenant est déjà dans « Mes démarches ». Pour une modification ou une radiation, contacte LEGALIS AFRICA.');
@@ -345,10 +354,15 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
       if (err) fail(409, 'INVALID_CREDIT_NOTE', err);
       fields['creditForReference'] = String(orig.data['reference'] ?? '');
     }
-    const id = crypto.randomUUID(); const at = now(); const status = ['obligations', 'tickets', 'registry'].includes(kind) ? 'OPEN' : 'DRAFT';
+    const id = whatsappCreationId ?? crypto.randomUUID(); const at = now(); const status = ['obligations', 'tickets', 'registry'].includes(kind) ? 'OPEN' : 'DRAFT';
     if (kind === 'invoices') { const year = new Date().getUTCFullYear(); const { data: n, error } = await db.rpc('next_invoice_number', { _business: bid, _year: year }); if (error || typeof n !== 'number') fail(500, 'INVOICE_NUMBER', 'Numéro de facture indisponible, réessaie.'); fields['reference'] = invoiceReference(year, n as number, typeof fields['creditFor'] === 'string'); }
     if (kind === 'financing' && fields['consent'] === true) { fields['consentAt'] = at; fields['consentScope'] = 'LOCAL_PREPARATION_ONLY'; }
-    const row = await q(db.from('records').insert({ id, business_id: bid, kind, title, status, data: fields, created_at: at, updated_at: at }).select('*').single());
+    const inserted = await db.from('records').insert({ id, business_id: bid, kind, title, status, data: fields, created_at: at, updated_at: at }).select('*').single();
+    if (whatsappCreationId && inserted.error?.code === '23505') {
+      const existing = await q(db.from('records').select('*').eq('id', id).eq('business_id', bid).eq('kind', kind).single()) as Row;
+      return toRecord(existing);
+    }
+    const row = await q(Promise.resolve(inserted));
     await audit(bid, `${kind.toUpperCase()}_CREATED`, id);
     return toRecord(row as Row);
   }

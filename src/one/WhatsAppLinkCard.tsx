@@ -5,6 +5,7 @@ import { MessageCircle } from 'lucide-react';
 import { L, appLocale } from './appI18n';
 import { whatsappChannelStatus, whatsappCreateLinkCode, whatsappLinkStatus, whatsappUnlink } from './whatsapp.functions';
 import { Button } from '@/components/ui/button';
+import { WhatsAppDrafts } from './WhatsAppDrafts';
 
 type Status = { linked: boolean; number: string; linkedAt: string | null; operational: boolean };
 
@@ -34,8 +35,8 @@ export function WhatsAppLinkCard() {
   };
   const message = code ? `LIER ${code.code}` : '';
   return <div className="aux-panel aux-padded" id="whatsapp-link">
-    <div className="aux-section-title"><MessageCircle size={20} /><h3>{L('Djeli sur WhatsApp')}</h3></div>
-    <p className="aux-small-copy">{L('Relie ton numéro WhatsApp à ton compte pour poser tes questions à Djeli, par écrit ou en vocal.')}</p>
+    <div className="aux-section-title"><MessageCircle size={20} /><h3>{L('WhatsApp')}</h3></div>
+    <p className="aux-small-copy">{L('Relie ton numéro pour préparer tes démarches sans IA. Djeli reste disponible à ta demande.')}</p>
     {error && <p role="alert" className="one-error">{error} <button type="button" onClick={() => void refresh()}>{L('Réessayer')}</button></p>}
     {!s && !error && <p role="status" className="aux-small-copy">{L('Chargement…')}</p>}
     {s?.linked && <><p className="aux-body-copy"><strong>{L('Numéro relié')} : {s.number}</strong>{s.linkedAt && <> · {new Date(s.linkedAt).toLocaleDateString(appLocale())}</>}</p><Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void remove()}>{L('Délier ce numéro')}</Button></>}
@@ -49,5 +50,6 @@ export function WhatsAppLinkCard() {
         <Button type="button" variant="outline" onClick={() => void refresh()}>{L('J’ai envoyé le code')}</Button>
       </div>
     </div>}
+    {s?.linked && <WhatsAppDrafts />}
   </div>;
 }

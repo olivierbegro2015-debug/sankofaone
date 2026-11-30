@@ -31,6 +31,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       if (!deskRequestAllowed(method, parts, ids)) fail(403, 'DESK_ONLY', DESK_ONLY_MESSAGE);
     }
     if (parts[0] === 'session' && method === 'GET') return session();
+    if (parts[0] === 'wa-drafts') return (await import('./whatsappNative.server')).waDraftRoutes(ctx, method, parts, body, handle);
     if (parts[0] === 'businesses' && parts[1] && parts[2] === 'api-grants') {
       // Connected applications: only the owner gives or withdraws access to the business data (Sankofa One API).
       const business = await businessFor(parts[1]); owner(business);

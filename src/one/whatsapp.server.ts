@@ -269,7 +269,12 @@ async function handleMessage(db: Db, m: IncomingMessage) {
   // Shown with the answer so the person can see what was understood.
   const heardPrefix = heard ? `🎙️ « ${heard.slice(0, 300)}${heard.length > 300 ? '…' : ''} »\n\n` : '';
   if (input === null) turn = { state: normalizeState(contact), replies: [m.type === 'audio' ? (voiceReply ?? VOICE_NOTE_REPLY) : 'Je comprends seulement les messages écrits pour le moment. Écris MENU.'], action: 'none' };
-  else turn = transactionTurn(normalizeState(contact), input, publicBaseUrl(), { workflowId: id });
+  else {
+    // A phone link permits guided collection only. Final business writes still require sankofaApi's session and second step.
+    const { nativeContextFor } = await import('./whatsappNative.server');
+    const native = contact.user_id ? await nativeContextFor(db, contact.user_id) : undefined;
+    turn = transactionTurn(normalizeState(contact), input, publicBaseUrl(), { workflowId: id, ...(native ? { native } : {}) });
+  }
 
   const optedOut = Boolean(contact.opted_out_at);
   if (optedOut && turn.action !== 'optin') { await finishEvent(db, 'message', id, 'ignored_opted_out'); return; }

@@ -1,3 +1,8 @@
+## 30 novembre — Démarches natives WhatsApp sans IA
+- [ ] Construire la saisie déterministe, reprise/correction/annulation et récapitulatif des démarches client ; simulateur premier, sous-modules conservés.
+- [ ] Relier les réponses au compte vérifié et confirmer via le moteur métier unique, avec contrôles pays/abonnement et anti-doublon.
+- [ ] Tester les règles et le parcours à l’écran ; préciser les opérations natives restant à construire et les essais réels en attente.
+
 ## 30 novembre — WhatsApp commence par le simulateur
 - [x] Simulateur en premier ; choix 1 / SIMULATEUR ouvrent directement le diagnostic FR sans IA ; quatre modules et 32 fonctions conservés.
 - [x] Diagnostic SN complet et retour Créer vérifiés à 516×529 ; 29 tests ciblés réussis, compilation OK, aucun message réel ni publication.

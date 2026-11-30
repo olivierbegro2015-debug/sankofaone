@@ -2,6 +2,7 @@
 import { botTurn, normalizeState, parseCountry, type BotState, type BotTurn } from './whatsappBot';
 import { officialLang } from './simulator';
 import { WA_FEATURES, WA_LANGS, WA_SECTIONS, WA_SECTION_LABELS, resolveWaSection, sectionFeatures, waFeatureUrl, waLabel, type WaLang, type WaSection } from './whatsappTransactionCatalog';
+import { WA_DRAFT_KEY, readWaDraft, startNative, nativeAnswer, nativePrompt, waNativeMessage, NATIVE_FEATURES, type WaNativeContext } from './whatsappNative';
 
 export const TX_KEY = '_tx';
 export const TX_VERSION = 1;
@@ -37,10 +38,12 @@ function sectionMenu(tx: Tx, country: string | null): string {
 }
 
 /** Buttons/lists use their exact technical ID; never their translated title. */
-export function transactionTurn(prev: BotState, input: string, base: string | null, opts: { now?: number; workflowId?: string } = {}): BotTurn {
+export function transactionTurn(prev: BotState, input: string, base: string | null, opts: { now?: number; workflowId?: string; native?: WaNativeContext } = {}): BotTurn {
   const now = opts.now ?? Date.now();
   const tx = readTransaction(prev, now, opts.workflowId);
   const state: BotState = { ...prev, answers: { ...prev.answers } };
+  const draft = readWaDraft(state.answers, now);
+  if (draft && (!opts.native || draft.userId !== opts.native.userId)) delete state.answers[WA_DRAFT_KEY];
   const word = input.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().slice(0, 500);
   const emit = (replies: string[], action: BotTurn['action'] = 'none'): BotTurn => {
     state.answers[TX_KEY] = JSON.stringify(tx);
@@ -73,7 +76,7 @@ export function transactionTurn(prev: BotState, input: string, base: string | nu
     const code = word.startsWith('WA:LANG:') ? word.slice(8).toLowerCase() : word.split(/\s+/)[1]?.toLowerCase();
     const lang = WA_LANGS.find(l => l === code);
     if (lang) tx.lang = lang;
-    return emit([lang ? menu() : 'LANGUE FR · LANGUAGE EN · IDIOMA PT · IDIOMA ES · LANGUE AR']);
+    return emit([lang ? draft && opts.native && draft.userId === opts.native.userId && !draft.paused ? nativePrompt(draft, tx.lang, opts.native.businesses) : menu() : 'LANGUE FR · LANGUAGE EN · IDIOMA PT · IDIOMA ES · LANGUE AR']);
   }
   if (/^(PAYS|COUNTRY|PAIS)(\s+.+)?$/.test(word) || /^WA:COUNTRY:/.test(word)) {
     const value = word.startsWith('WA:COUNTRY:') ? word.slice(11) : input.trim().replace(/^\S+\s*/, '');
@@ -82,11 +85,23 @@ export function transactionTurn(prev: BotState, input: string, base: string | nu
     return emit([country ? menu() : WORDS[tx.lang].country]);
   }
   if (/^(MENU|BONJOUR|SALUT|HELLO|AIDE|0|WA:MENU)$/.test(word)) {
+    if (draft && opts.native && draft.userId === opts.native.userId) state.answers[WA_DRAFT_KEY] = JSON.stringify({ ...draft, paused: true });
     if (state.step !== 'menu') tx.resume = state.step;
     state.step = 'menu'; tx.section = null; tx.mode = 'transaction'; tx.expiresAt = 0;
     return emit([menu()]);
   }
   if (/^(ASSISTANCE|CONSEILLER|SUPPORT|WA:HELP)$/.test(word)) { tx.mode = 'transaction'; return emit([], 'handoff'); }
+  if (/^(ANNULER|CANCEL|CANCELAR)$/.test(word)) { delete state.answers[WA_DRAFT_KEY]; tx.mode = 'transaction'; tx.section = null; return emit([waNativeMessage('cancelled', tx.lang), menu()]); }
+  if (draft && opts.native && draft.userId === opts.native.userId && /^(CONTINUER|CONTINUE|CONTINUAR|WA:CONTINUE)$/.test(word)) {
+    state.answers[WA_DRAFT_KEY] = JSON.stringify({ ...draft, paused: false }); tx.mode = 'transaction'; tx.expiresAt = 0;
+    return emit([nativePrompt(draft, tx.lang, opts.native.businesses)]);
+  }
+  if (draft && opts.native && draft.userId === opts.native.userId && !draft.paused && !word.startsWith('WA:')) {
+    tx.mode = 'transaction'; tx.expiresAt = 0;
+    const result = nativeAnswer(draft, input, tx.lang, opts.native);
+    state.answers[WA_DRAFT_KEY] = JSON.stringify(result.draft);
+    return emit([result.reply]);
+  }
   if (/^(RETOUR|BACK|VOLTAR|VOLVER|WA:BACK)$/.test(word)) {
     tx.mode = 'transaction';
     const previous: Partial<Record<BotState['step'], BotState['step']>> = { q_country: 'q_intent', q_activity: 'q_country', q_team: 'q_activity', q_budget: 'q_team', q_goal: 'q_budget' };
@@ -112,6 +127,16 @@ export function transactionTurn(prev: BotState, input: string, base: string | nu
   if (feature && !(['osc', 'entreprenant'].includes(feature.id) && state.country !== 'CI')) {
     tx.mode = 'transaction';
     if (feature.id === 'diagnostic') return startDiagnostic();
+    if (NATIVE_FEATURES.some(id => id === feature.id)) {
+      tx.expiresAt = 0;
+      if (!opts.native) return emit([waNativeMessage('link', tx.lang)]);
+      if (draft && draft.userId === opts.native.userId) return emit([waNativeMessage('pending', tx.lang)]);
+      if (!state.country) return emit([WORDS[tx.lang].country]);
+      const next = startNative(feature.id, state.country, opts.native, now);
+      if (!next) return emit([waNativeMessage('none', tx.lang)]);
+      state.step = 'menu'; state.answers[WA_DRAFT_KEY] = JSON.stringify(next);
+      return emit([nativePrompt(next, tx.lang, opts.native.businesses)]);
+    }
     const url = waFeatureUrl(feature, base, state.country, tx.lang);
     return emit([url ? `${waLabel(feature.labels, tx.lang)}\n${WORDS[tx.lang].web}\n${url}` : WORDS[tx.lang].country]);
   }
