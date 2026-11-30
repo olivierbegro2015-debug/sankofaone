@@ -1,3 +1,8 @@
+## 30 novembre — WhatsApp commence par le simulateur
+- [x] Simulateur en premier ; choix 1 / SIMULATEUR ouvrent directement le diagnostic FR sans IA ; quatre modules et 32 fonctions conservés.
+- [x] Diagnostic SN complet et retour Créer vérifiés à 516×529 ; 29 tests ciblés réussis, compilation OK, aucun message réel ni publication.
+- [ ] Parité native complète : les formulaires, pièces, signatures et paiements restent actuellement relayés au site ; définir et recetter les adaptations authentifiées sans contourner le moteur métier.
+
 ## 29 novembre — Nouvelle vérification SSH (17:55 UTC)
 - [x] Olivier confirme la présence de la clé ; nouvel essai sankofa-deploy : hôte conforme, clé dédiée présentée mais toujours refusée (255), aucune commande distante exécutée. Mot de passe et authentification interactive désactivés.
 - [ ] Cause exacte : attend le journal SSH de ce compte depuis la console Hostinger ; présence annoncée ne prouve pas que la clé est autorisée pour ce compte. Aucun déploiement ni changement serveur.

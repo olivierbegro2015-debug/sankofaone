@@ -13,7 +13,7 @@ describe('WhatsApp transactionnel — cahier 29 novembre', () => {
     expect(readTransaction(turn('Bonjour').state, 1000).mode).toBe('transaction');
   });
   it('limite les entrées aux quatre modules, simulateur, assistance et Djeli', () => {
-    expect(WA_SECTIONS).toEqual(['formalization', 'legal', 'business', 'funding', 'simulator', 'help', 'djeli']);
+    expect(WA_SECTIONS).toEqual(['simulator', 'formalization', 'legal', 'business', 'funding', 'help', 'djeli']);
     for (const section of WA_SECTIONS) {
       const t = turn(`wa:module:${section}`);
       expect(t.action).not.toBe('ai');
@@ -38,6 +38,28 @@ describe('WhatsApp transactionnel — cahier 29 novembre', () => {
     expect(readTransaction(on.state, 1000).mode).toBe('djeli');
     const off = transactionTurn(on.state, 'STOP IA', base, { now: 1001 });
     expect(transactionTurn(off.state, 'Question', base, { now: 1002 }).action).toBe('none');
+  });
+  it('commence par le simulateur au choix 1, sans appel IA ni lien Web en français', () => {
+    const diagnostic = turn('1');
+    expect(diagnostic.state.step).toBe('q_intent');
+    expect(diagnostic.state.country).toBe('SN');
+    expect(diagnostic.action).toBe('none');
+    expect(readTransaction(diagnostic.state, 1000).mode).toBe('transaction');
+    expect(diagnostic.replies.join('')).not.toContain('https://');
+    expect(turn('SIMULATEUR').state.step).toBe('q_intent');
+  });
+  it('termine le diagnostic puis ouvre Créer au choix 2 sans rester dans le sous-menu simulateur', () => {
+    let result = turn('1');
+    for (const answer of ['2', 'SN', '1', '1', '1', '1']) {
+      result = transactionTurn(normalizeState(result.state), answer, base, { now: 1001 });
+      expect(result.action).toBe('none');
+    }
+    expect(result.state.step).toBe('menu');
+    expect(result.state.country).toBe('SN');
+    expect(readTransaction(result.state, 1001).section).toBeNull();
+    const create = transactionTurn(result.state, '2', base, { now: 1002 });
+    expect(readTransaction(create.state, 1002).section).toBe('formalization');
+    expect(readTransaction(create.state, 1002).mode).toBe('transaction');
   });
   it('conserve les anciennes conversations et toutes les fonctions regroupées', () => {
     const expected: Record<string, string> = { tax: 'business', partners: 'funding', files: 'formalization', account: 'help' };

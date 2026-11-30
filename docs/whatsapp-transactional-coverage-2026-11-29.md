@@ -3,7 +3,15 @@
 ## Portée et méthode
 Inventaire des routes, exports createServerFn, modules serveur, écrans et tables publiques existantes. Ne constitue pas une certification de couverture fonctionnelle : les sous-actions et validations de chaque écran restent à recetter.
 
-## Correspondance des parcours
+## État au 30 novembre — simulateur en premier
+- Menu : Simulateur, Créer, Sécuriser, Gérer, Développer, Assistance, DJELI ; les 32 fonctions restent au catalogue.
+- Le choix 1 et SIMULATEUR ouvrent directement le diagnostic natif français, sans IA. À la fin, le menu principal revient et le choix 2 ouvre Créer. Boussole reste accessible par le sous-menu technique Simulateur.
+- Tests : 29 tests ciblés réussis ; diagnostic SN complet et retour Créer vérifiés dans l’aperçu à 516×529, aucun message envoyé ni donnée métier enregistrée.
+- **Parité native non réalisée** : EN/PT/ES/AR et les opérations métier utilisent encore des liens vers le site. Ajouter des entrées ne permet pas de remplir, déposer, signer ou payer dans WhatsApp.
+- Suite nécessaire : session authentifiée liée au compte et à l’entreprise, brouillons versionnés partagés, formulaires déterministes avec confirmation, pièces contrôlées, autorisations/abonnements du moteur existant, signatures et paiements via les prestataires autorisés ; recette réelle par sous-module. Aucun numéro WhatsApp ne peut remplacer le second facteur ou les contrôles serveur.
+- Aucune publication ni configuration Meta modifiée pour ce lot.
+
+## Correspondance des parcours historiques (numéros avant regroupement)
 | Web existant | WhatsApp prévu | État de ce lot |
 |---|---|---|
 | Simulateur | Menu 1 → diagnostic | Parcours historique natif FR, relais Web pour EN/PT/ES/AR |

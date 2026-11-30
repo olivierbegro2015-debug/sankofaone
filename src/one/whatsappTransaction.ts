@@ -47,6 +47,18 @@ export function transactionTurn(prev: BotState, input: string, base: string | nu
     return { state, replies, action };
   };
   const menu = () => sectionMenu(tx, state.country);
+  const startDiagnostic = (): BotTurn => {
+    tx.section = 'simulator'; tx.mode = 'transaction'; tx.expiresAt = 0;
+    if (tx.lang !== 'fr') {
+      const diagnostic = WA_FEATURES.find(f => f.id === 'diagnostic');
+      const url = diagnostic ? waFeatureUrl(diagnostic, base, state.country, tx.lang) : null;
+      return emit([url ?? WORDS[tx.lang].country]);
+    }
+    const turn = botTurn({ ...state, step: 'menu' }, '1', base);
+    turn.state.country = state.country;
+    turn.state.answers[TX_KEY] = JSON.stringify(tx);
+    return turn;
+  };
   if (/^(STOP|ARRET|DESABONNER|START)$/.test(word) || /^(LIER|LINK)\b/.test(word)) {
     const turn = botTurn(state, input, base);
     if (turn.action === 'optout') return turn;
@@ -99,11 +111,7 @@ export function transactionTurn(prev: BotState, input: string, base: string | nu
   const feature = featureId ? WA_FEATURES.find(f => f.id === featureId) : state.step === 'menu' && tx.section ? sectionFeatures(tx.section, state.country)[Number(word) - 1] : undefined;
   if (feature && !(['osc', 'entreprenant'].includes(feature.id) && state.country !== 'CI')) {
     tx.mode = 'transaction';
-    if (feature.id === 'diagnostic' && tx.lang === 'fr') {
-      const turn = botTurn({ ...state, step: 'menu' }, '1', base);
-      // The guided simulator asks the country explicitly; preserve the remembered country until that choice.
-      turn.state.country = state.country; turn.state.answers[TX_KEY] = JSON.stringify(tx); return turn;
-    }
+    if (feature.id === 'diagnostic') return startDiagnostic();
     const url = waFeatureUrl(feature, base, state.country, tx.lang);
     return emit([url ? `${waLabel(feature.labels, tx.lang)}\n${WORDS[tx.lang].web}\n${url}` : WORDS[tx.lang].country]);
   }
@@ -113,10 +121,14 @@ export function transactionTurn(prev: BotState, input: string, base: string | nu
     const answer = /^WA:ANSWER:([1-9])$/.exec(word)?.[1] ?? input;
     const turn = botTurn(state, answer, base);
     turn.state.country = turn.state.country ?? state.country;
-    if (turn.state.step === 'menu') tx.resume = null;
+    if (turn.state.step === 'menu') {
+      tx.resume = null; tx.section = null;
+      turn.replies.push(transactionMenu(tx.lang));
+    }
     turn.state.answers[TX_KEY] = JSON.stringify(tx); return turn;
   }
   const moduleNames: Record<string, WaSection> = { CREER: 'formalization', SECURISER: 'legal', GERER: 'business', DEVELOPPER: 'funding', SIMULATEUR: 'simulator' };
+  if (word === 'SIMULATEUR' || (!tx.section && word === '1')) return startDiagnostic();
   const section = /^WA:MODULE:/.test(word) ? resolveWaSection(word.slice(10).toLowerCase()) : moduleNames[word] ?? (!tx.section ? WA_SECTIONS[Number(word) - 1] : undefined);
   if (section === 'djeli') {
     tx.section = null; tx.mode = 'djeli'; tx.expiresAt = now + TX_AI_TTL_MS; tx.resume = state.step;

@@ -3,7 +3,7 @@ export type WaLang = 'fr' | 'en' | 'pt' | 'es' | 'ar';
 export type WaSection = 'formalization' | 'legal' | 'business' | 'funding' | 'simulator' | 'help' | 'djeli';
 export type WaFeature = { id: string; section: WaSection; labels: readonly [string, string, string, string, string]; destination: string; public?: boolean };
 export const WA_LANGS: readonly WaLang[] = ['fr', 'en', 'pt', 'es', 'ar'];
-export const WA_SECTIONS: readonly WaSection[] = ['formalization', 'legal', 'business', 'funding', 'simulator', 'help', 'djeli'];
+export const WA_SECTIONS: readonly WaSection[] = ['simulator', 'formalization', 'legal', 'business', 'funding', 'help', 'djeli'];
 export const WA_SECTION_LABELS: Record<WaSection, WaFeature['labels']> = {
   formalization: ['Créer', 'Create', 'Criar', 'Crear', 'إنشاء'],
   legal: ['Sécuriser', 'Secure', 'Proteger', 'Proteger', 'حماية'],
