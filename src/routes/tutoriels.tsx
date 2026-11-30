@@ -5,8 +5,7 @@ import { PublicShell } from '@/one/v5/PublicShell';
 import { L } from '@/one/appI18n';
 import { useLangRefresh } from '@/one/useUiLang';
 import tutorial from '@/assets/tutorials/tutorial-v3.mp4.asset.json';
-import demo from '@/assets/tutorials/demo-v3.mp4.asset.json';
-import guide from '@/assets/tutorials/guide-public-v3.docx.asset.json';
+import guide from '@/assets/tutorials/guide-public-v4.docx.asset.json';
 import poster from '@/assets/tutorials/poster.png.asset.json';
 import '@/one/tutorialTerms';
 import '@/one/tutorials.css';
@@ -15,10 +14,10 @@ import diasporaPhoto from '@/assets/tutorials/diaspora-entrepreneur.jpg';
 
 export const Route = createFileRoute('/tutoriels')({
   head: () => ({ meta: [
-    { title: 'Tutoriels vidéo et guide complet · Sankofa One' },
-    { name: 'description', content: 'Regarde et télécharge les tutoriels Sankofa One : vidéos et guide Word complet, multicanal, 54 pays prévus et création à distance pour la diaspora africaine.' },
-    { property: 'og:title', content: 'Tutoriels Sankofa One : vidéos et guide complet' },
-    { property: 'og:description', content: 'Les parcours entrepreneurs, diaspora, équipe, guichets et investisseurs en vidéos et dans un guide Word téléchargeable.' },
+    { title: 'Tutoriel vidéo et guide WhatsApp sans IA · Sankofa One' },
+    { name: 'description', content: 'Tutoriel public Sankofa One : fonctionnalités, WhatsApp sans IA, Côte d’Ivoire puis expansion progressive vers 53 autres pays et création à distance pour la diaspora.' },
+    { property: 'og:title', content: 'Sankofa One : tutoriel vidéo et guide multicanal' },
+    { property: 'og:description', content: 'Créer, sécuriser, gérer et développer, avec WhatsApp sans IA ; guide public pour entrepreneurs et diaspora, sans parties privées.' },
     { property: 'og:type', content: 'website' },
     { name: 'twitter:card', content: 'summary_large_image' },
   ] }),
@@ -29,22 +28,13 @@ function Tutorials() {
   useLangRefresh();
   return <PublicShell active="tutorials"><div className="tutorial-page">
     <header className="tutorial-heading">
-      <p className="c5-eyebrow">{L('Édition du 28 novembre 2026')}</p>
+      <p className="c5-eyebrow">{L('Édition du 30 novembre 2026')}</p>
       <h1>{L('Tutoriels Sankofa One')}</h1>
       <p>{L('Créer, gérer, sécuriser et développer ton entreprise, sur les différents canaux de Sankofa One.')}</p>
       <p className="tutorial-meta">{L('54 pays prévus, avec un déploiement progressif. La diaspora peut préparer et suivre une création à distance, selon les formalités du pays.')}</p>
     </header>
-    <TutorialCountries />
-    <section className="tutorial-diaspora" aria-label={L('Diaspora africaine')}>
-      <img src={diasporaPhoto} alt={L('Diaspora africaine')} width={1536} height={1024} loading="lazy" />
-      <div className="tutorial-diaspora-copy"><p className="c5-eyebrow">{L('Diaspora africaine')}</p><h2>{L('Ton projet en Afrique. Depuis là où tu vis.')}</h2>
-        <ol><li>{L('Choisis le pays de ton projet')}</li><li>{L('Prépare et envoie tes pièces')}</li><li>{L('Suis ton dossier à distance')}</li></ol>
-        <p>{L('Un relais local si nécessaire. Une preuve officielle vérifiée.')}</p>
-      </div>
-    </section>
     {[
       { title: 'Vidéo du tutoriel', asset: tutorial, label: 'Télécharger la vidéo', name: 'sankofa-one-tutoriel.mp4' },
-      { title: 'Version de démonstration', asset: demo, label: 'Télécharger la démonstration', name: 'sankofa-one-demonstration.mp4' },
     ].map(item => <section className="tutorial-section" key={item.name} aria-label={L(item.title)}>
       <h2>{L(item.title)}</h2>
       <p className="tutorial-meta">{L('Français · 2 min 51 · MP4')} · {L('Données fictives · sans données clients')}</p>
@@ -57,9 +47,17 @@ function Tutorials() {
     <section className="tutorial-section tutorial-guide" aria-label={L('Guide complet')}>
       <FileText size={32} aria-hidden />
       <div><h2>{L('Guide complet')}</h2>
-        <p className="tutorial-meta">{L('Français · 26 pages · Word')}</p>
+        <p className="tutorial-meta">{L('Français · 29 pages · Word')}</p>
         <p>{L('Entrepreneurs, diaspora et agents de guichet.')}</p>
         <Button asChild className="tutorial-download"><a href={guide.url} download="sankofa-one-guide-complet.docx"><Download aria-hidden />{L('Télécharger le guide Word')}</a></Button>
+      </div>
+    </section>
+    <TutorialCountries />
+    <section className="tutorial-diaspora" aria-label={L('Diaspora africaine')}>
+      <img src={diasporaPhoto} alt={L('Diaspora africaine')} width={1536} height={1024} loading="lazy" />
+      <div className="tutorial-diaspora-copy"><p className="c5-eyebrow">{L('Diaspora africaine')}</p><h2>{L('Ton projet en Afrique. Depuis là où tu vis.')}</h2>
+        <ol><li>{L('Choisis le pays de ton projet')}</li><li>{L('Prépare et envoie tes pièces')}</li><li>{L('Suis ton dossier à distance')}</li></ol>
+        <p>{L('Un relais local si nécessaire. Une preuve officielle vérifiée.')}</p>
       </div>
     </section>
   </div></PublicShell>;

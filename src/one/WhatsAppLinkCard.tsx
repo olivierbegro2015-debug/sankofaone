@@ -34,7 +34,7 @@ export function WhatsAppLinkCard() {
     setBusy(false);
   };
   const message = code ? `LIER ${code.code}` : '';
-  return <div className="aux-panel aux-padded" id="whatsapp-link">
+  return <><div className="aux-panel aux-padded" id="whatsapp-link">
     <div className="aux-section-title"><MessageCircle size={20} /><h3>{L('WhatsApp')}</h3></div>
     <p className="aux-small-copy">{L('Relie ton numéro pour préparer tes démarches sans IA. Djeli reste disponible à ta demande.')}</p>
     {error && <p role="alert" className="one-error">{error} <button type="button" onClick={() => void refresh()}>{L('Réessayer')}</button></p>}
@@ -50,6 +50,5 @@ export function WhatsAppLinkCard() {
         <Button type="button" variant="outline" onClick={() => void refresh()}>{L('J’ai envoyé le code')}</Button>
       </div>
     </div>}
-    {s?.linked && <WhatsAppDrafts />}
-  </div>;
+  </div><WhatsAppDrafts /></>;
 }

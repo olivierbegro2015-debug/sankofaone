@@ -1,6 +1,8 @@
 import { addTranslations } from './appI18n';
 
 addTranslations({
+  'Édition du 30 novembre 2026': ['Edition of 30 November 2026', 'Edição de 30 de novembro de 2026', 'Edición del 30 de noviembre de 2026', 'إصدار 30 نوفمبر 2026'],
+  'Français · 29 pages · Word': ['French · 29 pages · Word', 'Francês · 29 páginas · Word', 'Francés · 29 páginas · Word', 'الفرنسية · 29 صفحة · Word'],
   'Français · 2 min 51 · MP4': ['French · 2 min 51 · MP4', 'Francês · 2 min 51 · MP4', 'Francés · 2 min 51 · MP4', 'الفرنسية · دقيقتان و51 ثانية · MP4'],
   'Français · 26 pages · Word': ['French · 26 pages · Word', 'Francês · 26 páginas · Word', 'Francés · 26 páginas · Word', 'الفرنسية · 26 صفحة · Word'],
   '54 pays, 54 identités': ['54 countries, 54 identities', '54 países, 54 identidades', '54 países, 54 identidades', '54 دولة، 54 هوية'],

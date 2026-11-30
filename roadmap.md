@@ -1,7 +1,16 @@
+## 30 novembre — Tutoriels publics actualisés
+- [x] Vidéo de démonstration retirée de la page publique en préparation ; un seul lecteur vérifié à 517 et 1280 px (fichiers existants conservés).
+- [x] Word public v4 : 29 pages validées et inspectées, dix saisies WhatsApp/confirmations/limites, délais et lecture identité facultative actualisés ; aucune partie back-office/investisseurs ni données privées textuelles/métadonnées.
+- [ ] Refaire la vidéo principale : fonctionnalités dont WhatsApp avant l’expansion vers 53 autres pays après la Côte d’Ivoire ; logo original, musique, sans sous-titres.
+- [ ] Vérifier les téléchargements, publier et contrôler le site public.
+- [x] Nouveau Word téléchargé en aperçu : HTTP 200, 15 467 864 octets, identique au fichier inspecté ; aucun débordement ni erreur sur téléphone/ordinateur.
+
 ## 30 novembre — Démarches natives WhatsApp sans IA
-- [ ] Construire la saisie déterministe, reprise/correction/annulation et récapitulatif des démarches client ; simulateur premier, sous-modules conservés.
-- [ ] Relier les réponses au compte vérifié et confirmer via le moteur métier unique, avec contrôles pays/abonnement et anti-doublon.
-- [ ] Tester les règles et le parcours à l’écran ; préciser les opérations natives restant à construire et les essais réels en attente.
+- [x] Dix saisies déterministes (profils création/entreprise existante, contrats, factures brouillons, financement local, opportunités, assistance, agréments, registre, échéances), reprise/correction/annulation/récapitulatif ; simulateur premier et 32 fonctions conservés.
+- [x] Réponses liées au numéro/compte ; confirmation par sankofaApi dans Paramètres → WhatsApp, droits/pays/abonnement et IDs stables anti-doublon. Aucune écriture métier via le simple webhook.
+- [x] 83 tests ciblés réussis ; facture fictive 3 × 1500, langue EN/SN, reprise et simulateur premier testés à 517×529 ; compte réel : carte de confirmation et lecture vide réussies, aucune écriture réelle.
+- [x] Confirmation à l’écran dans une session réelle avec réponses fictives interceptées uniquement dans le navigateur : bouton bloqué sans case, actif avec case, résultat affiché après confirmation. Aucune écriture réelle ; recette téléphone liée à une entreprise encore requise.
+- [ ] Parité native restante : dossier complet/pièces, modifications, livres/comptabilité/voyages, paiement/signature et transmissions protégées nécessitent encore leurs adaptations et une recette réelle après publication. Ne pas annoncer tout réalisable dans WhatsApp.
 
 ## 30 novembre — WhatsApp commence par le simulateur
 - [x] Simulateur en premier ; choix 1 / SIMULATEUR ouvrent directement le diagnostic FR sans IA ; quatre modules et 32 fonctions conservés.

@@ -3,6 +3,14 @@
 ## Portée et méthode
 Inventaire des routes, exports createServerFn, modules serveur, écrans et tables publiques existantes. Ne constitue pas une certification de couverture fonctionnelle : les sous-actions et validations de chaque écran restent à recetter.
 
+## 30 novembre — saisies natives ajoutées
+- Dix saisies WhatsApp sans IA : nouvelle entreprise / ajout déjà créée (profil DRAFT, preuve restant à vérifier), contrats selon pays, facture brouillon, financement local, opportunité, assistance, agrément préparatoire, registre associé/décision, échéance depuis Trésorerie.
+- Le webhook signé charge seulement les entreprises dont le compte lié est membre ; réponses dans `_waDraft`, 24 h, reprise/correction/annulation, reliaison ne transfère pas les réponses. Aucun mot de passe/code de connexion demandé.
+- CONFIRMER dans le chat rend les réponses consultables dans Paramètres → WhatsApp. L’écriture passe ensuite exclusivement par sankofaApi, sa session/second facteur et le moteur existant ; accès/pays/abonnement recontrôlés, consentement et statut officiel non présumés. Un identifiant serveur stable évite un second dossier après échec/reprise.
+- 83 tests ciblés passent, dont confirmation/read-back en base simulée à abonnement TPE payé, refus après retrait de membre, sans abonnement, pays changé, STOP/expiration et reprise après échec ; facture fictive et langue/pays vérifiés à l’écran. Carte de confirmation lue avec compte réel, sans saisie réelle.
+- **Parité native complète toujours non réalisée** : dossier complet et pièces, modifications de société, signatures/paiements, livres/comptabilité/voyages/états et transmissions restent sur les circuits sécurisés du site. EN/PT/ES/AR du simulateur gardent le lien Web. Les intitulés techniques de contrats ne sont pas tous traduits. Aucun réglage Meta modifié.
+- Essai réel d’une nouvelle saisie puis confirmation/read-back après publication : à réaliser avec l’entrepreneur ; ne pas confondre la recette fictive avec une opération réelle.
+
 ## État au 30 novembre — simulateur en premier
 - Menu : Simulateur, Créer, Sécuriser, Gérer, Développer, Assistance, DJELI ; les 32 fonctions restent au catalogue.
 - Le choix 1 et SIMULATEUR ouvrent directement le diagnostic natif français, sans IA. À la fin, le menu principal revient et le choix 2 ouvre Créer. Boussole reste accessible par le sous-menu technique Simulateur.

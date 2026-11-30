@@ -34,6 +34,19 @@ describe('Démarches WhatsApp sans IA', () => {
     expect(d?.phase).toBe('review'); expect(d?.values['quantity']).toBe(5); expect(d?.values['unitPrice']).toBe(2000);
   });
   it('ANNULER efface les réponses en attente', () => { expect(run(['FACTURE', '1', 'Test', 'ANNULER']).state.answers[WA_DRAFT_KEY]).toBeUndefined(); });
+  it('les réponses de liste utilisent leur identifiant sans interpréter le titre', () => {
+    const t = run(['FACTURE', 'wa:answer:1', 'Test', 'Client test', 'Articles', 'wa:answer:3', '1500', 'wa:back', '2000']);
+    expect(readWaDraft(t.state.answers, now)?.values['unitPrice']).toBe(2000);
+  });
+  it('Djeli demandé pendant la saisie la met en pause et STOP IA permet de la reprendre', () => {
+    const t = run(['FACTURE', '1', 'Test']);
+    const on = transactionTurn(t.state, 'DJELI', base, { now, native: context });
+    expect(readWaDraft(on.state.answers, now)?.paused).toBe(true);
+    expect(transactionTurn(on.state, 'Question explicite', base, { now, native: context }).action).toBe('ai');
+    const off = transactionTurn(on.state, 'STOP IA', base, { now, native: context });
+    const back = transactionTurn(off.state, 'CONTINUER', base, { now, native: context });
+    expect(readWaDraft(back.state.answers, now)?.values['title']).toBe('Test'); expect(back.action).toBe('none');
+  });
   it('LANGUE EN ne change ni le Sénégal ni les réponses saisies', () => {
     const t = run(['FACTURE', '1', 'Test', 'LANGUE EN']);
     expect(t.state.country).toBe('SN'); expect(readWaDraft(t.state.answers, now)?.values['title']).toBe('Test'); expect(readTransaction(t.state, now).lang).toBe('en');

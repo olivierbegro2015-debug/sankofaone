@@ -180,7 +180,8 @@ async function linkAccount(db: Db, contact: Contact, code: string): Promise<stri
   const { error: unlinkError } = await db.from('whatsapp_contacts').update({ user_id: null, linked_at: null }).eq('user_id', row.user_id).neq('wa_id', contact.wa_id);
   try {
     if (unlinkError) throw new Error(`whatsapp unlink failed: ${unlinkError.code}`);
-    await saveContact(db, contact.wa_id, { user_id: row.user_id, linked_at: new Date().toISOString(), link_attempts: 0, link_locked_until: null });
+    // Never transfer an unfinished private entry when this phone is linked to a different account.
+    await saveContact(db, contact.wa_id, { user_id: row.user_id, linked_at: new Date().toISOString(), link_attempts: 0, link_locked_until: null, ...(contact.user_id !== row.user_id ? { answers: {}, step: 'menu' } : {}) });
   } catch (e) {
     // A link that could not be saved gives the code back, so the client's retry is not told « déjà utilisé ».
     await db.from('whatsapp_link_codes').update({ consumed_at: null }).eq('id', row.id);
@@ -326,6 +327,11 @@ async function handleMessage(db: Db, m: IncomingMessage) {
     await notifyAdvisors(db, wa, Boolean(contact.user_id));
     patch['handoff_at'] = new Date().toISOString();
     replies.push('Un conseiller Legalis Africa va te répondre ici, aux heures ouvrables. Écris MENU pour revenir à l’assistant.');
+  }
+  if (turn.action === 'link') {
+    // linkAccount already cleared old-account answers. Do not restore them from the pre-link turn below.
+    const { WA_DRAFT_KEY } = await import('./whatsappNative');
+    delete (patch['answers'] as Record<string, string>)[WA_DRAFT_KEY];
   }
   await saveContact(db, wa, patch);
   const body = heardPrefix + replies.filter(Boolean).join('\n\n');

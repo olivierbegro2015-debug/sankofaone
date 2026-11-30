@@ -123,6 +123,26 @@ describe('GET subscription check', () => {
 });
 
 describe('POST notifications', () => {
+  it('collecte une facture par webhook signé sans IA ni écriture métier, puis efface la saisie lors d’une reliaison', async () => {
+    const businessId = '22222222-2222-4222-8222-222222222222';
+    rowsOf('whatsapp_contacts').push({ wa_id: '2250700000000', user_id: 'user-1', step: 'menu', country: 'SN', answers: {}, link_attempts: 0 });
+    rowsOf('memberships').push({ user_id: 'user-1', business_id: businessId });
+    rowsOf('businesses').push({ id: businessId, name: 'Entreprise fictive', country: 'SN', legal_form: 'SARL', activity: 'Commerce', city: 'Dakar' });
+    for (const [i, command] of ['FACTURE', '1', 'Facture fictive', 'Client fictif', 'Articles', '3', '1500', 'CONFIRMER'].entries()) {
+      const body = inbound(`wamid.native.${i}`, command);
+      expect((await post(body, sign(body))).status).toBe(200);
+    }
+    const contact = rowsOf('whatsapp_contacts')[0]; if (!contact) throw new Error('Missing contact fixture');
+    const draft = JSON.parse(contact['answers']['_waDraft']);
+    expect(draft).toMatchObject({ feature: 'invoices', userId: 'user-1', businessId, phase: 'ready', values: { quantity: 3, unitPrice: 1500 } });
+    expect(rowsOf('records')).toHaveLength(0);
+    expect(djeliAnswer).not.toHaveBeenCalled(); expect(transcribe).not.toHaveBeenCalled();
+    const { sha256Hex } = await import('@/one/whatsapp.server');
+    rowsOf('whatsapp_link_codes').push({ id: 'fixture-code', user_id: 'user-2', code_hash: await sha256Hex('wa-link:ABCDEFGH'), expires_at: new Date(Date.now() + 60000).toISOString(), consumed_at: null });
+    const relink = inbound('wamid.native.relink', 'LIER ABCDEFGH');
+    expect((await post(relink, sign(relink))).status).toBe(200);
+    expect(contact['user_id']).toBe('user-2'); expect(contact['answers']['_waDraft']).toBeUndefined();
+  });
   it('handles all ten modules with AI and transcription disabled, preserving country and language', async () => {
     rowsOf('whatsapp_contacts').push({ wa_id: '2250700000000', user_id: 'user-1', step: 'menu', country: 'SN', answers: {} });
     for (const [index, command] of ['LANGUE EN', 'MENU', '1', 'MENU', '2', 'MENU', '3', 'MENU', '4', 'MENU', '5', 'MENU', '6', 'MENU', '7', 'MENU', '8', 'MENU', '9', 'MENU', '10', 'DOSSIERS', 'FACTURE', 'PAIEMENT', 'Comment créer ?'].entries()) {

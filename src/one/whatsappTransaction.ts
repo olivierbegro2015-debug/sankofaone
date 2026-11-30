@@ -43,7 +43,7 @@ export function transactionTurn(prev: BotState, input: string, base: string | nu
   const tx = readTransaction(prev, now, opts.workflowId);
   const state: BotState = { ...prev, answers: { ...prev.answers } };
   const draft = readWaDraft(state.answers, now);
-  if (draft && (!opts.native || draft.userId !== opts.native.userId)) delete state.answers[WA_DRAFT_KEY];
+  if (state.answers[WA_DRAFT_KEY] && (!draft || !opts.native || draft.userId !== opts.native.userId)) delete state.answers[WA_DRAFT_KEY];
   const word = input.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().slice(0, 500);
   const emit = (replies: string[], action: BotTurn['action'] = 'none'): BotTurn => {
     state.answers[TX_KEY] = JSON.stringify(tx);
@@ -71,7 +71,10 @@ export function transactionTurn(prev: BotState, input: string, base: string | nu
   }
   if (/^(STOP IA|STOP AI|wa:ai:off)$/i.test(word)) { tx.mode = 'transaction'; tx.expiresAt = 0; return emit([WORDS[tx.lang].off, menu()]); }
   const askAi = /^(DJELI|wa:ai:on)(?:\s+(.+))?$/i.exec(input.trim());
-  if (askAi) { tx.mode = 'djeli'; tx.expiresAt = now + TX_AI_TTL_MS; tx.resume = state.step; state.step = 'menu'; return emit([askAi[2]?.trim() ?? WORDS[tx.lang].ai], askAi[2]?.trim() ? 'ai' : 'none'); }
+  if (askAi) {
+    if (draft && opts.native && draft.userId === opts.native.userId) state.answers[WA_DRAFT_KEY] = JSON.stringify({ ...draft, paused: true });
+    tx.mode = 'djeli'; tx.expiresAt = now + TX_AI_TTL_MS; tx.resume = state.step; state.step = 'menu'; return emit([askAi[2]?.trim() ?? WORDS[tx.lang].ai], askAi[2]?.trim() ? 'ai' : 'none');
+  }
   if (/^(LANGUE|LANGUAGE|IDIOMA)(\s+\S+)?$/.test(word) || /^WA:LANG:/.test(word)) {
     const code = word.startsWith('WA:LANG:') ? word.slice(8).toLowerCase() : word.split(/\s+/)[1]?.toLowerCase();
     const lang = WA_LANGS.find(l => l === code);
@@ -84,7 +87,7 @@ export function transactionTurn(prev: BotState, input: string, base: string | nu
     if (country) { state.country = country; state.step = 'menu'; tx.section = null; tx.resume = null; tx.mode = 'transaction'; state.answers = {}; }
     return emit([country ? menu() : WORDS[tx.lang].country]);
   }
-  if (/^(MENU|BONJOUR|SALUT|HELLO|AIDE|0|WA:MENU)$/.test(word)) {
+  if (/^(MENU|BONJOUR|SALUT|HELLO|AIDE|0|WA:MENU)$/.test(word) && !(word === '0' && draft && !draft.paused)) {
     if (draft && opts.native && draft.userId === opts.native.userId) state.answers[WA_DRAFT_KEY] = JSON.stringify({ ...draft, paused: true });
     if (state.step !== 'menu') tx.resume = state.step;
     state.step = 'menu'; tx.section = null; tx.mode = 'transaction'; tx.expiresAt = 0;
@@ -96,9 +99,10 @@ export function transactionTurn(prev: BotState, input: string, base: string | nu
     state.answers[WA_DRAFT_KEY] = JSON.stringify({ ...draft, paused: false }); tx.mode = 'transaction'; tx.expiresAt = 0;
     return emit([nativePrompt(draft, tx.lang, opts.native.businesses)]);
   }
-  if (draft && opts.native && draft.userId === opts.native.userId && !draft.paused && !word.startsWith('WA:')) {
+  if (draft && opts.native && draft.userId === opts.native.userId && !draft.paused && (!word.startsWith('WA:') || word === 'WA:BACK' || /^WA:ANSWER:[0-9]+$/.test(word))) {
     tx.mode = 'transaction'; tx.expiresAt = 0;
-    const result = nativeAnswer(draft, input, tx.lang, opts.native);
+    const nativeInput = word === 'WA:BACK' ? 'RETOUR' : /^WA:ANSWER:([0-9]+)$/.exec(word)?.[1] ?? input;
+    const result = nativeAnswer(draft, nativeInput, tx.lang, opts.native);
     state.answers[WA_DRAFT_KEY] = JSON.stringify(result.draft);
     return emit([result.reply]);
   }
