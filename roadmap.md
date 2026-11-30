@@ -2,7 +2,7 @@
 - [x] Vidéo de démonstration retirée de la page publique en préparation ; un seul lecteur vérifié à 517 et 1280 px (fichiers existants conservés).
 - [x] Word public v4 : 29 pages validées et inspectées, dix saisies WhatsApp/confirmations/limites, délais et lecture identité facultative actualisés ; aucune partie back-office/investisseurs ni données privées textuelles/métadonnées.
 - [x] Vidéo v5 : 170,8 s, fonctionnalités et WhatsApp avant CI puis 53 autres pays, diaspora, logo original et musique, sans sous-titres ; capture CONFIRMER française entière. Images/transitions et lecture navigateur vérifiées ; écoute humaine continue non réalisée, fiches pays lisibles ~2,4 s chacune.
-- [ ] Vérifier les téléchargements, publier et contrôler le site public.
+- [x] Publication autorisée effectuée et contrôlée sur www.sankofaone.com/tutoriels : un seul lecteur, aucune démonstration, vidéo v5 lue (170,8 s) ; téléchargements HTTP 200 vidéo 41 449 305 octets / Word 15 467 864 octets. Word sans courriel privé, back-office/investisseurs ni auteur personnel ; écoute humaine continue de la vidéo non réalisée.
 - [x] Nouveau Word téléchargé en aperçu : HTTP 200, 15 467 864 octets, identique au fichier inspecté ; aucun débordement ni erreur sur téléphone/ordinateur.
 - [x] Vidéo v5 téléchargée et lue en aperçu (HTTP 200, 41 449 305 octets, 1920×1080) ; Word/vidéo rangés dans la collection ; 289 fichiers / 2 229 tests réussis, compilation OK.
 
