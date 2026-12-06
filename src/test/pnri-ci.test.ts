@@ -32,3 +32,6 @@ describe('RSTI et CMU (barème CNPS 2025)', () => {
   it('diaspora au plancher : 13 500', () => expect(rstiContribution('diaspora', 0).total).toBe(13500));
   it('CMU : 1 000 par personne', () => expect(cmuMonthly(4)).toBe(4000));
 });
+describe('RSTI base plafonnée (page CNPS Indépendant)', () => {
+  it('la cotisation de base ne dépasse jamais 21 600', () => expect(rstiContribution('liberal', 1_000_000).base).toBe(21600));
+});

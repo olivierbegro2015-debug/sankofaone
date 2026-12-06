@@ -57,7 +57,7 @@ export function maxLoan(monthlySurplus: number, annualRatePct: number, months: n
  * au-delà, retraite complémentaire 9 % sur la part dépassant 180 000. Ivoiriens à l'étranger : 9 % (13 500 sur 150 000).
  * CMU : 1 000 FCFA par mois et par personne. Estimation seulement : la CNPS fixe le montant dû.
  */
-export const RSTI_SOURCE = 'Barème CNPS RSTI au 1er janvier 2025 (arrêté 2020-065/MEPS)';
+export const RSTI_SOURCE = 'barème officiel CNPS (cnps.ci, page Indépendant : base 12 %, de 3 600 à 21 600 FCFA par mois ; complémentaire 9 % au-delà de 180 000 FCFA)';
 export const RSTI_BASE_CEILING = 180_000;
 export const RSTI_CATEGORIES = {
   commercant: ['Commerçants', 30_000], sportif: ['Sportifs', 30_000], artisan: ['Artisans', 45_000],
