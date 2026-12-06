@@ -157,6 +157,9 @@ async function dispatch(db: Db, item: Row): Promise<number> {
   return sent;
 }
 
+/** A paused watch (AI credits/access) retries by itself after this delay. */
+export const WATCH_RETRY_MS = 6 * 3600_000;
+
 export type WatchRun = { ok: boolean; skipped?: string; collected: number; scopes: string[]; classified: Record<string, number>; dispatched: number; recipients: number; paused?: string | null };
 
 /** One bounded watch run. `resume` lifts a previous pause (back-office button only). */
@@ -167,7 +170,9 @@ export async function runLegalWatch(db: Db, opts: { resume?: boolean } = {}): Pr
   const { data: state, error: stateErr } = await db.from('legal_watch_state').select('*').eq('id', 'main').single();
   // An unreadable pause must not be taken as « not paused ».
   if (stateErr) return { ...out, ok: false, skipped: 'STATE_UNREADABLE' };
-  if (state?.paused_reason && !opts.resume) return { ...out, ok: false, skipped: 'PAUSED', paused: state.paused_reason };
+  // Automatic retry: a pause older than WATCH_RETRY_MS is lifted by the scheduled run itself.
+  const retry = !!state?.paused_at && Date.now() - new Date(state.paused_at).getTime() >= WATCH_RETRY_MS;
+  if (state?.paused_reason && !opts.resume && !retry) return { ...out, ok: false, skipped: 'PAUSED', paused: state.paused_reason };
   // Single flight: take the lease only if it is free or expired.
   const { data: lease, error: leaseErr } = await db.from('legal_watch_state').update({ lease_until: new Date(started + LIMITS.leaseMs).toISOString(), paused_reason: null, paused_at: null, updated_at: nowIso() })
     .eq('id', 'main').or(`lease_until.is.null,lease_until.lt.${nowIso()}`).select('id');
