@@ -1,4 +1,4 @@
 - [x] Sécurité : défis d’activation et de connexion protégés ; tests de concurrence, de rejeu et parcours navigateur validés.
 - [x] Suppression des données : aucun compteur réseau exposé ; enregistrement des demandes légitimes vérifié sur téléphone.
-- [ ] Publication : revalider les essais IA locaux et les parcours corrigés, puis publier ws 8.23.1 et les corrections.
+- [x] Publication : essais IA et parcours corrigés validés ; publication de ws 8.23.1 et des corrections demandée.
 - [ ] PNRI CI : 100 exigences — faits : parcours 9 étapes, ITF (PNRI-009 partiel), excédent du jour (027/028/030), capacité de remboursement (078/079), coût de revient et marge (036), maison/commerce (032), crédits clients et dettes (033/034), prévision de caisse (048), stock simplifié (035) ; calculs enregistrables par compte. RSTI/CMU (057/058, barème CNPS 2025). Suivant :, gestion simplifiée liée au compte.
