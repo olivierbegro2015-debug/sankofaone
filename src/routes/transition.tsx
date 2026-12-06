@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { PublicShell, usePublicCountry } from '@/one/v5/PublicShell';
 import { L } from '@/one/appI18n';
 import { useLangRefresh } from '@/one/useUiLang';
-import { ITF_WEIGHTS, PNRI_STEPS, computeItf, dailySurplus, isPnriCountry, maxLoan, monthlyPayment, RSTI_CATEGORIES, RSTI_SOURCE, cmuMonthly, rstiContribution, type ItfPart, type RstiCategory } from '@/one/pnriCi';
+import { ITF_WEIGHTS, PNRI_STEPS, computeItf, dailySurplus, isPnriCountry, maxLoan, monthlyPayment, RSTI_CATEGORIES, RSTI_SOURCE, CMU_SOURCE, cmuMonthly, rstiContribution, type ItfPart, type RstiCategory } from '@/one/pnriCi';
 
 export const Route = createFileRoute('/transition')({
   head: () => ({ meta: [
@@ -66,6 +66,7 @@ function Transition() {
       {rc.complementary > 0 && <><br />{L('Retraite complémentaire')} : {fcfa(rc.complementary)}</>}<br />
       {L('CMU par mois')} : <strong>{fcfa(cmuMonthly(rsti.persons))}</strong></p>
     <p><small>{L('Estimation selon le')} {RSTI_SOURCE}. {L('La CNPS fixe le montant exact.')} <a href="https://www.cnps.ci/independant/" target="_blank" rel="noopener">cnps.ci</a></small></p>
+    <p><small>{L('CMU')} : {CMU_SOURCE}. <a href="https://ipscnam.ci/" target="_blank" rel="noopener">ipscnam.ci</a></small></p>
     <p><Link className="c5-btn" to="/simulateur">{L('Commencer gratuitement')}</Link></p>
   </div></PublicShell>;
 }

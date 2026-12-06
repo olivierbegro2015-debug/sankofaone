@@ -77,5 +77,7 @@ export function rstiContribution(category: RstiCategory, declaredIncome: number)
   return { income, floor, base, complementary, total: base + complementary };
 }
 
+/** Source officielle IPS-CNAM (ipscnam.ci) : « Payer sa cotisation de 1 000 F par personne et par mois ». */
+export const CMU_SOURCE = 'IPS-CNAM (ipscnam.ci) : 1 000 FCFA par personne et par mois';
 export const CMU_MONTHLY_PER_PERSON = 1_000;
 export const cmuMonthly = (persons: number) => Math.max(1, Math.round(Number(persons) || 1)) * CMU_MONTHLY_PER_PERSON;
