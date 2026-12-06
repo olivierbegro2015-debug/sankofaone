@@ -180,6 +180,7 @@ export function C5Shell({ active, country, onNav, lang, setLang, children, staff
   }, [open, isSignedIn, router]);
   const logout = onLogout ?? (() => { void supabase.auth.signOut().finally(() => { window.location.href = brandHref(country); }); });
   const djeliName = aiLabel(country);
+  const offersLink = <Link key="offers" to="/offres" search={{ country }} onClick={() => setOpen(false)} className={`c5-link ${active === 'offers' ? 'active' : ''}`} aria-current={active === 'offers' ? 'page' : undefined}><BadgeCheck size={17} />{L('Nos offres')}</Link>;
   const go = (id: C5Nav) => { setOpen(false); onNav(id); };
   const items: { id: C5Nav; label: string; icon: typeof Home }[] = [
     { id: 'home', label: L('Accueil'), icon: Home },
@@ -229,11 +230,12 @@ export function C5Shell({ active, country, onNav, lang, setLang, children, staff
         {deskNav ? <div onClickCapture={() => setOpen(false)}>{deskNav}</div> : <>
         {!partnerOnly && <>
         {business}
-        {items.map(n => { const locked = !isSignedIn && isPrivateNav(n.id); return <button key={n.id} className={`c5-link ${active === n.id ? 'active' : ''}`} aria-current={active === n.id ? 'page' : undefined} aria-label={locked ? `${n.label} · ${L('Connecte-toi pour ouvrir')}` : undefined} onClick={() => go(n.id)}><n.icon size={17} />{n.label}{n.id === 'dossiers' && documentsCount ? <span className="c5-count">{documentsCount}</span> : null}{locked && <Lock size={13} className="c5-lock" aria-hidden />}</button>; })}
+        {items.map(n => { const locked = !isSignedIn && isPrivateNav(n.id); return <button key={n.id} className={`c5-link ${active === n.id ? 'active' : ''}`} aria-current={active === n.id ? 'page' : undefined} aria-label={locked ? `${n.label} · ${L('Connecte-toi pour ouvrir')}` : undefined} onClick={() => go(n.id)}><n.icon size={17} />{n.label}{n.id === 'dossiers' && documentsCount ? <span className="c5-count">{documentsCount}</span> : null}{locked && <Lock size={13} className="c5-lock" aria-hidden />}</button>; }).flatMap((el, i) => items[i]?.id === 'djeli' ? [el, offersLink] : [el])}
         <div className="c5-side-sep" aria-hidden />
         </>}
         {/* One « Devenir partenaire » entry: the guided page before applying, the partner space once an application exists. */}
-        {PAGE_LINKS.map(n => n.id === 'partners' && (partner || partnerStatus)
+        {!partnerOnly ? null : offersLink}
+        {PAGE_LINKS.filter(n => n.id !== 'offers').map(n => n.id === 'partners' && (partner || partnerStatus)
           ? <button key={n.id} className={`c5-link ${active === 'partner' ? 'active' : ''}`} aria-current={active === 'partner' ? 'page' : undefined} onClick={() => go('partner')}><n.icon size={17} />{L(n.label)}<span className="c5-count">{L(partner || partnerStatus === 'APPROVED' ? 'Actif' : partnerStatus === 'PENDING' ? 'En attente' : 'À revoir')}</span></button>
           : <Link key={n.id} to={n.href} search={n.id === 'partners' ? { pays: country.toLowerCase() } : { country }} onClick={() => setOpen(false)} className={`c5-link ${active === n.id ? 'active' : ''}`} aria-current={active === n.id ? 'page' : undefined}><n.icon size={17} />{L(n.label)}</Link>)}
         <div className="c5-side-bottom">
