@@ -22,3 +22,13 @@ describe('PNRI outils de gestion', () => {
   it('mensualité 1 000 000 à 12 %/an sur 12 mois', () => expect(monthlyPayment(1_000_000, 12, 12)).toBe(88849));
   it('capacité : un tiers de l’excédent mensuel', () => expect(maxLoan(30000, 0, 12)).toBe(120000));
 });
+
+import { rstiContribution, cmuMonthly } from '@/one/pnriCi';
+describe('RSTI et CMU (barème CNPS 2025)', () => {
+  it('commerçant au plancher : 3 600', () => expect(rstiContribution('commercant', 0).total).toBe(3600));
+  it('transporteur au plancher : 9 000', () => expect(rstiContribution('transporteur', 10).total).toBe(9000));
+  it('180 000 de revenu : 21 600', () => expect(rstiContribution('artisan', 180000).total).toBe(21600));
+  it('250 000 : 21 600 + 9 % de 70 000', () => expect(rstiContribution('artisan', 250000)).toMatchObject({ base: 21600, complementary: 6300 }));
+  it('diaspora au plancher : 13 500', () => expect(rstiContribution('diaspora', 0).total).toBe(13500));
+  it('CMU : 1 000 par personne', () => expect(cmuMonthly(4)).toBe(4000));
+});

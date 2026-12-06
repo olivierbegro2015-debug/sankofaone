@@ -1,1 +1,1 @@
-- [ ] PNRI CI : 100 exigences — faits : parcours 9 étapes, ITF (PNRI-009 partiel), excédent du jour (027/028/030), capacité de remboursement (078/079). Suivant : CMU/RSTI (barème officiel à fournir), gestion simplifiée liée au compte.
+- [ ] PNRI CI : 100 exigences — faits : parcours 9 étapes, ITF (PNRI-009 partiel), excédent du jour (027/028/030), capacité de remboursement (078/079). RSTI/CMU (057/058, barème CNPS 2025). Suivant :, gestion simplifiée liée au compte.

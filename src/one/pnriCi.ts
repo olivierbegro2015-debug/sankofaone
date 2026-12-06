@@ -49,3 +49,33 @@ export function maxLoan(monthlySurplus: number, annualRatePct: number, months: n
   const r = Math.max(0, Number(annualRatePct) || 0) / 1200;
   return Math.floor(r === 0 ? m * n : (m * (1 - Math.pow(1 + r, -n))) / r);
 }
+
+/**
+ * PNRI-057/058 — RSTI (CNPS) : barème au 1er janvier 2025.
+ * Sources : ordonnance 2019-636, décret 2020-308, arrêté 2020-065/MEPS du 16 juillet 2020 (revenus planchers),
+ * fiche CNPS RSTI, CLEISS 2025. 12 % (9 % retraite + 3 % autres risques) jusqu'à 180 000 FCFA de revenu ;
+ * au-delà, retraite complémentaire 9 % sur la part dépassant 180 000. Ivoiriens à l'étranger : 9 % (13 500 sur 150 000).
+ * CMU : 1 000 FCFA par mois et par personne. Estimation seulement : la CNPS fixe le montant dû.
+ */
+export const RSTI_SOURCE = 'Barème CNPS RSTI au 1er janvier 2025 (arrêté 2020-065/MEPS)';
+export const RSTI_BASE_CEILING = 180_000;
+export const RSTI_CATEGORIES = {
+  commercant: ['Commerçants', 30_000], sportif: ['Sportifs', 30_000], artisan: ['Artisans', 45_000],
+  artiste: ['Artistes, médias et événementiel', 45_000], agricole: ['Exploitants agricoles', 45_000],
+  religieux: ['Religieux et assimilés', 50_000], minier: ['Exploitants miniers', 50_000], transporteur: ['Transporteurs', 75_000],
+  consultant: ['Consultants', 100_000], liberal: ['Professions libérales et mandataires sociaux', 150_000],
+  diaspora: ['Ivoiriens travaillant à l’étranger', 150_000],
+} as const;
+export type RstiCategory = keyof typeof RSTI_CATEGORIES;
+
+export function rstiContribution(category: RstiCategory, declaredIncome: number) {
+  const floor = RSTI_CATEGORIES[category][1];
+  const income = Math.max(floor, Math.round(Number(declaredIncome) || 0));
+  const rate = category === 'diaspora' ? 0.09 : 0.12;
+  const base = Math.round(Math.min(income, Math.max(floor, RSTI_BASE_CEILING)) * rate);
+  const complementary = Math.round(Math.max(0, income - Math.max(floor, RSTI_BASE_CEILING)) * 0.09);
+  return { income, floor, base, complementary, total: base + complementary };
+}
+
+export const CMU_MONTHLY_PER_PERSON = 1_000;
+export const cmuMonthly = (persons: number) => Math.max(1, Math.round(Number(persons) || 1)) * CMU_MONTHLY_PER_PERSON;

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { PublicShell, usePublicCountry } from '@/one/v5/PublicShell';
 import { L } from '@/one/appI18n';
 import { useLangRefresh } from '@/one/useUiLang';
-import { ITF_WEIGHTS, PNRI_STEPS, computeItf, dailySurplus, isPnriCountry, maxLoan, monthlyPayment, type ItfPart } from '@/one/pnriCi';
+import { ITF_WEIGHTS, PNRI_STEPS, computeItf, dailySurplus, isPnriCountry, maxLoan, monthlyPayment, RSTI_CATEGORIES, RSTI_SOURCE, cmuMonthly, rstiContribution, type ItfPart, type RstiCategory } from '@/one/pnriCi';
 
 export const Route = createFileRoute('/transition')({
   head: () => ({ meta: [
@@ -25,6 +25,8 @@ function Transition() {
   if (!isPnriCountry(country)) return <PublicShell><div className="tutorial-page"><h1>{L('Parcours réservé à la Côte d’Ivoire')}</h1><p><Link to="/simulateur">{L('Faire mon diagnostic')}</Link></p></div></PublicShell>;
   const [day, setDay] = useState({ inn: 0, out: 0 });
   const [loan, setLoan] = useState({ amount: 0, rate: 0, months: 12, surplus: 0 });
+  const [rsti, setRsti] = useState<{ cat: RstiCategory; income: number; persons: number }>({ cat: 'commercant', income: 0, persons: 1 });
+  const rc = rstiContribution(rsti.cat, rsti.income);
   const score = computeItf(p);
   const fcfa = (n: number) => `${n.toLocaleString('fr-FR')} FCFA`;
   const num = (v: string) => Math.max(0, Number(v) || 0);
@@ -53,6 +55,17 @@ function Transition() {
     <p aria-live="polite">{L('Mensualité')} : <strong data-testid="loan-payment">{fcfa(monthlyPayment(loan.amount, loan.rate, loan.months))}</strong><br />
       {L('Montant conseillé au maximum')} : <strong>{fcfa(maxLoan(loan.surplus, loan.rate, loan.months))}</strong></p>
     <p><small>{L('Calcul indicatif : un tiers de ce qu’il te reste chaque mois. La banque décide seule.')}</small></p>
+    <h2>{L('Protéger ma famille : CNPS et CMU')}</h2>
+    <label style={{ display: 'block' }}>{L('Mon métier')}<select value={rsti.cat} onChange={e => setRsti({ ...rsti, cat: e.target.value as RstiCategory })}>
+      {(Object.keys(RSTI_CATEGORIES) as RstiCategory[]).map(k => <option key={k} value={k}>{L(RSTI_CATEGORIES[k][0])}</option>)}
+    </select></label>
+    <label style={{ display: 'block' }}>{L('Revenu que je déclare par mois (FCFA)')}<input inputMode="numeric" value={rsti.income || ''} onChange={e => setRsti({ ...rsti, income: num(e.target.value) })} /></label>
+    <label style={{ display: 'block' }}>{L('Personnes à couvrir par la CMU')}<input inputMode="numeric" value={rsti.persons} onChange={e => setRsti({ ...rsti, persons: Math.min(30, num(e.target.value)) })} /></label>
+    <p aria-live="polite">{L('Revenu minimum de mon métier')} : {fcfa(rc.floor)}<br />
+      {L('Cotisation CNPS (RSTI) par mois')} : <strong data-testid="rsti-total">{fcfa(rc.base)}</strong>
+      {rc.complementary > 0 && <><br />{L('Retraite complémentaire')} : {fcfa(rc.complementary)}</>}<br />
+      {L('CMU par mois')} : <strong>{fcfa(cmuMonthly(rsti.persons))}</strong></p>
+    <p><small>{L('Estimation selon le')} {RSTI_SOURCE}. {L('La CNPS fixe le montant exact.')} <a href="https://www.cnps.ci/independant/" target="_blank" rel="noopener">cnps.ci</a></small></p>
     <p><Link className="c5-btn" to="/simulateur">{L('Commencer gratuitement')}</Link></p>
   </div></PublicShell>;
 }
