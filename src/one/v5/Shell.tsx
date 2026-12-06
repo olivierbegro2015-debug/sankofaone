@@ -255,7 +255,7 @@ export function C5Shell({ active, country, onNav, lang, setLang, children, staff
       </main>
     </div>
     {!deskNav && !partnerOnly && <nav className="c5-bottom" aria-label={L('Navigation mobile')}>
-      {bottom.map(n => <button key={n.id} className={`${active === n.id ? 'active' : ''}${n.plus ? ' c5-bottom-plus' : ''}`} aria-current={active === n.id ? 'page' : undefined} onClick={() => go(n.id)}><n.icon size={20} /><span>{n.label}</span></button>)}
+      {bottom.map(n => <button key={n.id} className={`${active === n.id ? 'active' : ''}${n.plus ? ' c5-bottom-plus' : ''}`} aria-current={active === n.id ? 'page' : undefined} onClick={() => go(n.id)}><n.icon size={20} /><span>{n.label}</span></button>).flatMap((el, i) => bottom[i]?.id === 'djeli' ? [el, <Link key="offers" to="/offres" search={{ country }} className={`c5-bottom-link ${active === 'offers' ? 'active' : ''}`} aria-current={active === 'offers' ? 'page' : undefined}><BadgeCheck size={20} /><span>{L('Nos offres')}</span></Link>] : [el])}
     </nav>}
   </div>;
 }
