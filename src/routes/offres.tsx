@@ -14,7 +14,7 @@ import { COMPANY } from '@/one/legal';
 export const Route = createFileRoute('/offres')({
   head: () => ({ meta: [
     { title: 'Nos offres et abonnements 2027 · Sankofa One' },
-    { name: 'description', content: 'Offres Sankofa One : FREE, TPE 5 000, PME 15 000, BUSINESS PRO 30 000, ENTERPRISE dès 75 000 FCFA par mois. À l’année, tu paies 10 mois.' },
+    { name: 'description', content: 'Offres Sankofa One : FREE, TPE 5 000, PME 15 000, BUSINESS PRO 30 000, ENTERPRISE à partir de 75 000 FCFA par mois. À l’année, tu paies 10 mois.' },
     { property: 'og:title', content: 'Offres Sankofa One 2027' },
     { property: 'og:description', content: 'Choisis ton abonnement au mois ou à l’année, payé par Mobile Money ou carte.' },
   ] }),
@@ -63,7 +63,7 @@ function Offers() {
         const online = PAYABLE_ONLINE.includes(t);
         return <article key={t} className="c5-card c5-plan">
           <p className="c5-plan-title"><strong>{o.name}</strong></p>
-          <h3>{price === null ? L('Sur devis') : price === 0 ? L('Gratuit') : `${o.from ? `${L('Dès')} ` : ''}${isCfaCountry ? `${price.toLocaleString('fr-FR')} FCFA` : fmt(price)}`}{price ? <small> {period === 'annual' ? L('/ an') : L('/ mois')}</small> : null}</h3>
+          <h3>{price === null ? L('Sur devis') : price === 0 ? L('Gratuit') : `${o.from ? `${L('À partir de')} ` : ''}${isCfaCountry ? `${price.toLocaleString('fr-FR')} FCFA` : fmt(price)}`}{price ? <small> {period === 'annual' ? L('/ an') : L('/ mois')}</small> : null}</h3>
           <p>{L(o.target)}</p>
           <ul>{FEATURES[t].map(f => <li key={f}><Check size={14} />{L(f)}</li>)}</ul>
           <div className="c5-card-foot">
@@ -80,7 +80,7 @@ function Offers() {
       <ul className="offers-services-list">
         {(Object.keys(SERVICES_2027) as (keyof typeof SERVICES_2027)[]).map(k => { const sv = SERVICES_2027[k]; return <li key={k}>
           <span>{L(SERVICE_LABELS[k])}</span>
-          <strong>{sv.from ? `${L('Dès')} ` : ''}{isCfaCountry ? `${sv.amount.toLocaleString('fr-FR')} FCFA` : fmt(sv.amount)}</strong>
+          <strong>{sv.from ? `${L('À partir de')} ` : ''}{isCfaCountry ? `${sv.amount.toLocaleString('fr-FR')} FCFA` : fmt(sv.amount)}</strong>
         </li>; })}
       </ul>
       <p className="tutorial-meta">{L('Frais officiels (CEPICI, greffe, impôts), capital et déplacements en plus, affichés à part. Le montant exact de ton dossier s’affiche avant de payer.')}</p>
