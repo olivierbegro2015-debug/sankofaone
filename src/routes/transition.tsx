@@ -23,11 +23,11 @@ const LABELS: Record<ItfPart, string> = {
 };
 
 const BENEFITS = [
-  ['Accéder au crédit', 'Les banques et microfinances demandent souvent des papiers officiels.'],
-  ['Protéger ma famille', 'CNPS pour la retraite et CMU pour la santé.'],
-  ['Travailler avec de grands clients', 'Entreprises et administrations demandent des factures en règle.'],
-  ['Protéger mon nom et mon activité', 'Mon entreprise existe officiellement.'],
-  ['Être accompagné', 'Programmes d’appui, formations et guichets réservés aux entreprises en règle.'],
+  ['Présenter un dossier de crédit plus complet', 'Les banques et microfinances demandent souvent des papiers officiels. Elles décident seules d’accorder ou non un crédit.'],
+  ['Pouvoir s’affilier à la CNPS et à la CMU', 'Une activité déclarée permet de demander l’affiliation. Les droits dépendent des cotisations payées et des règles de chaque organisme.'],
+  ['Répondre à plus de clients', 'Certaines entreprises et administrations exigent un RCCM et des factures en règle. Être en règle ne garantit pas d’obtenir un marché.'],
+  ['Prouver que mon entreprise existe', 'Le RCCM est une preuve officielle de ton activité. Pour protéger un nom ou une marque, un dépôt séparé reste nécessaire.'],
+  ['Être plus facilement accompagné', 'Certains programmes d’appui et formations sont réservés aux entreprises en règle, selon leurs propres conditions.'],
 ] as const;
 
 function Transition() {
@@ -91,9 +91,9 @@ function Transition() {
       <p><Link className="c5-btn secondary" to="/simulateur" search={{ country: 'CI', intention: 'exerce' }}>{L('Faire mon diagnostic gratuit')}</Link></p>
     </>,
     <>
-      <p className="pnri-lead">{L('Être en règle, c’est surtout des portes qui s’ouvrent.')}</p>
+      <p className="pnri-lead">{L('Être en règle peut t’ouvrir des portes. Voici ce que ça change, sans promesse.')}</p>
       <ul className="pnri-benefits">{BENEFITS.map(([t, d]) => <li key={t}><CheckCircle2 size={20} aria-hidden /><span><strong>{L(t)}</strong><small>{L(d)}</small></span></li>)}</ul>
-      <p><small>{L('Chaque avantage dépend de l’organisme concerné : banque, CNPS, client ou administration.')}</small></p>
+      <p><small>{L('Aucun de ces avantages n’est automatique : chaque banque, organisme, client ou programme décide selon ses propres conditions.')}</small></p>
     </>,
     <>
       <p className="pnri-lead">{L('Tu gardes ton activité. Sankofa One prépare tes papiers officiels avec toi, étape par étape.')}</p>
