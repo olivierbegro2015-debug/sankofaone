@@ -1,8 +1,13 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { countryPack } from '@/one/countries';
+import { FIXED_PEGS_PER_EUR, RATES_UNAVAILABLE, localTariff, type Rates } from '@/one/countryPresentation';
+import { getRates } from '@/one/exchange.functions';
+import { chosenCountry } from '@/one/countryChoice';
+
 import { Check } from 'lucide-react';
 import { PublicShell } from '@/one/v5/PublicShell';
-import { L } from '@/one/appI18n';
+import { L, appLang } from '@/one/appI18n';
 import { useLangRefresh } from '@/one/useUiLang';
 import { OFFERS_2027, offerPrice, type Tier2027 } from '@/one/pricing2027';
 import { COMPANY } from '@/one/legal';
@@ -31,7 +36,18 @@ const PAYABLE_ONLINE: readonly Tier2027[] = ['TPE', 'PME'];
 function Offers() {
   useLangRefresh();
   const [period, setPeriod] = useState<'monthly' | 'annual'>('monthly');
-  const fmt = (n: number) => n.toLocaleString('fr-FR');
+  const [country, setCountry] = useState('CI');
+  const [rates, setRates] = useState<Rates | null>(null);
+  useEffect(() => {
+    let c: string | null = null;
+    try { c = sessionStorage.getItem('sankofa.country'); } catch { /* storage unavailable */ }
+    c = (c ?? chosenCountry() ?? 'CI').toUpperCase();
+    const pack = countryPack(c);
+    if (!pack) return;
+    setCountry(c);
+    if (!FIXED_PEGS_PER_EUR[pack.currency] && pack.currency !== 'XOF' && pack.currency !== 'XAF') void getRates().then(r => setRates(r ?? RATES_UNAVAILABLE)).catch(() => setRates(RATES_UNAVAILABLE));
+  }, []);
+  const fmt = (n: number) => localTariff(country, n, appLang(), rates);
   return <PublicShell active="offers"><div className="tutorial-page">
     <header className="tutorial-heading">
       <h1>{L('Nos offres')}</h1>
@@ -47,7 +63,7 @@ function Offers() {
         const online = PAYABLE_ONLINE.includes(t);
         return <article key={t} className="c5-card c5-plan">
           <p className="c5-plan-title"><strong>{o.name}</strong></p>
-          <h3>{price === null ? L('Sur devis') : price === 0 ? L('Gratuit') : `${o.from ? `${L('Dès')} ` : ''}${fmt(price)} FCFA`}{price ? <small> {period === 'annual' ? L('/ an') : L('/ mois')}</small> : null}</h3>
+          <h3>{price === null ? L('Sur devis') : price === 0 ? L('Gratuit') : `${o.from ? `${L('Dès')} ` : ''}${fmt(price)}`}{price ? <small> {period === 'annual' ? L('/ an') : L('/ mois')}</small> : null}</h3>
           <p>{L(o.target)}</p>
           <ul>{FEATURES[t].map(f => <li key={f}><Check size={14} />{L(f)}</li>)}</ul>
           <div className="c5-card-foot">
@@ -58,6 +74,7 @@ function Offers() {
         </article>;
       })}
     </div>
+    {!['XOF', 'XAF'].includes(countryPack(country)?.currency ?? 'XOF') && <p className="tutorial-meta">{L('Prix fixés en FCFA, affichés dans la monnaie du pays')} ({countryPack(country)?.currency}) · {FIXED_PEGS_PER_EUR[countryPack(country)?.currency ?? ''] ? L('Taux fixe officiel') : L('Taux du jour indicatif')}</p>}
     <p className="tutorial-meta">{L('Déjà client ? Ton prix et tes jours payés ne changent pas. Rien n’est prélevé sans ton paiement.')} {L('Les honoraires de création, les frais officiels et les experts sont payés à part.')} <a href="/cgv">{L('Conditions générales de vente')}</a></p>
   </div></PublicShell>;
 }
