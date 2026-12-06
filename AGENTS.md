@@ -56,4 +56,4 @@
 - Above-the-fold images ship a lighter twin (AVIF hero + preload, 700w logo srcSet), original as fallback. Why: speed.
 - App code loads after first paint (src/lib/deferAppScripts.ts). Why: speed.
 - WA shares engine/forms/links. Why: gates.
-- 2027 offers: catalogue in pricing2027.ts; payable annual products TPE_AN/PME_AN in payments.ts + DB price fn. Why: server-owned amounts.
+- 2027 offers: catalogue in pricing2027.ts; payable annual products TPE_AN/PME_AN in payments.ts + DB fn. Why: server amounts.
