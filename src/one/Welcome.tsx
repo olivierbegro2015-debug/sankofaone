@@ -400,6 +400,7 @@ export function Welcome({ country }: { country?: string } = {}) {
         </ol>
         <nav className="home-actions" aria-label={L('Tu travailles dans l’informel ?')}>
           <CtaLink simulator={{ country: selectedCountry, intention: 'exerce' }}><span className="home-action-icon"><Store size={21} aria-hidden /></span><span className="home-action-label">{L('Commencer gratuitement')}<small>{L('Aucun abonnement pour ton diagnostic')}</small></span></CtaLink>
+          <a className="c5-btn secondary" href="/transition">{L('Où en es-tu ?')}</a>
           <a className="c5-btn secondary" href="/djeli">{L('Parler à Djeli')}</a>
           <a className="c5-btn secondary" href={COMPANY.whatsapp} target="_blank" rel="noopener"><MessageCircle size={16} aria-hidden /> WhatsApp</a>
         </nav>

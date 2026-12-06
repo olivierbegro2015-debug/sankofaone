@@ -1,0 +1,1 @@
+- [ ] PNRI CI : rapprocher et implémenter les 100 exigences (docs/cdc-pnri-ci-2027.md) — demandé par Olivier le 6 déc.

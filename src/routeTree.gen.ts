@@ -29,6 +29,7 @@ import { Route as PartenairesRouteImport } from './routes/partenaires'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SimulateurRouteImport } from './routes/simulateur'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as TransitionRouteImport } from './routes/transition'
 import { Route as TutorielsRouteImport } from './routes/tutoriels'
 import { Route as WhatsappRouteImport } from './routes/whatsapp'
 import { Route as ConfierTokenRouteImport } from './routes/confier.$token'
@@ -159,6 +160,11 @@ const SimulateurRoute = SimulateurRouteImport.update({
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TransitionRoute = TransitionRouteImport.update({
+  id: '/transition',
+  path: '/transition',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TutorielsRoute = TutorielsRouteImport.update({
@@ -348,6 +354,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/simulateur': typeof SimulateurRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/transition': typeof TransitionRoute
   '/tutoriels': typeof TutorielsRoute
   '/whatsapp': typeof WhatsappRoute
   '/confier/$token': typeof ConfierTokenRoute
@@ -401,6 +408,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/simulateur': typeof SimulateurRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/transition': typeof TransitionRoute
   '/tutoriels': typeof TutorielsRoute
   '/whatsapp': typeof WhatsappRoute
   '/confier/$token': typeof ConfierTokenRoute
@@ -455,6 +463,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/simulateur': typeof SimulateurRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/transition': typeof TransitionRoute
   '/tutoriels': typeof TutorielsRoute
   '/whatsapp': typeof WhatsappRoute
   '/confier/$token': typeof ConfierTokenRoute
@@ -510,6 +519,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/simulateur'
     | '/sitemap.xml'
+    | '/transition'
     | '/tutoriels'
     | '/whatsapp'
     | '/confier/$token'
@@ -563,6 +573,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/simulateur'
     | '/sitemap.xml'
+    | '/transition'
     | '/tutoriels'
     | '/whatsapp'
     | '/confier/$token'
@@ -616,6 +627,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/simulateur'
     | '/sitemap.xml'
+    | '/transition'
     | '/tutoriels'
     | '/whatsapp'
     | '/confier/$token'
@@ -670,6 +682,7 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   SimulateurRoute: typeof SimulateurRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  TransitionRoute: typeof TransitionRoute
   TutorielsRoute: typeof TutorielsRoute
   WhatsappRoute: typeof WhatsappRoute
   ConfierTokenRoute: typeof ConfierTokenRoute
@@ -843,6 +856,13 @@ declare module '@tanstack/react-router' {
       path: '/sitemap.xml'
       fullPath: '/sitemap.xml'
       preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/transition': {
+      id: '/transition'
+      path: '/transition'
+      fullPath: '/transition'
+      preLoaderRoute: typeof TransitionRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/tutoriels': {
@@ -1086,6 +1106,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   SimulateurRoute: SimulateurRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  TransitionRoute: TransitionRoute,
   TutorielsRoute: TutorielsRoute,
   WhatsappRoute: WhatsappRoute,
   ConfierTokenRoute: ConfierTokenRoute,

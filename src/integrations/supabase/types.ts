@@ -7778,6 +7778,22 @@ export type Database = {
         }
         Relationships: []
       }
+      whatsapp_advisors: {
+        Row: {
+          granted_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          granted_at?: string
+          user_id: string
+        }
+        Update: {
+          granted_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       whatsapp_alert_outbox: {
         Row: {
           alert_type: string

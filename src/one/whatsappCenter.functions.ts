@@ -16,6 +16,15 @@ async function requireAdmin(context: { supabase: { rpc: (fn: 'has_role', args: {
   return supabaseAdmin;
 }
 
+/** Writing to a client is reserved to admins expressly listed as WhatsApp advisors, on top of the global-admin check. */
+async function requireAdvisor(context: never) {
+  const db = await requireAdmin(context);
+  const userId = (context as { userId: string }).userId;
+  const { data, error } = await db.from('whatsapp_advisors').select('user_id').eq('user_id', userId).maybeSingle();
+  if (error || !data) throw new Error('Réservé aux conseillers WhatsApp désignés.');
+  return db;
+}
+
 const WA = z.string().regex(/^[0-9]{6,20}$/);
 
 export const listConversations = createServerFn({ method: 'POST' })
@@ -68,7 +77,7 @@ export const actOnConversation = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .inputValidator((i: unknown) => z.object({ wa: WA, action: z.enum(['take_over', 'reactivate_djeli', 'close']) }).parse(i))
   .handler(async ({ data, context }) => {
-    const db = await requireAdmin(context as never);
+    const db = data.action === 'take_over' ? await requireAdvisor(context as never) : await requireAdmin(context as never);
     const now = new Date().toISOString();
     const patch = data.action === 'take_over' ? { handoff_at: now, handoff_by: context.userId, closed_at: null }
       : data.action === 'reactivate_djeli' ? { handoff_at: null, handoff_by: null, closed_at: null }
@@ -87,7 +96,7 @@ export const sendAdvisorMessage = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .inputValidator((i: unknown) => z.object({ wa: WA, body: z.string().trim().min(1).max(4000) }).parse(i))
   .handler(async ({ data, context }) => {
-    const db = await requireAdmin(context as never);
+    const db = await requireAdvisor(context as never);
     const { data: c, error } = await db.from('whatsapp_contacts').select('last_inbound_at,opted_out_at,handoff_by').eq('wa_id', data.wa).maybeSingle();
     if (error || !c) throw new Error('Conversation introuvable.');
     if (c.opted_out_at) throw new Error('Ce contact a écrit STOP : aucun message ne peut lui être envoyé.');
@@ -156,7 +165,7 @@ export const sendAdvisorFile = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .inputValidator((i: unknown) => z.object({ wa: WA, name: z.string().trim().min(1).max(200), mime: z.string().max(120), base64: z.string().max(11_300_000), caption: z.string().trim().max(1000).optional() }).parse(i))
   .handler(async ({ data, context }) => {
-    const db = await requireAdmin(context as never);
+    const db = await requireAdvisor(context as never);
     const { checkOutbound, safeFilename, mediaLabel } = await import('./whatsappMedia');
     const bytes = Uint8Array.from(atob(data.base64), ch => ch.charCodeAt(0));
     const mime = data.mime.split(';')[0]!.trim().toLowerCase();

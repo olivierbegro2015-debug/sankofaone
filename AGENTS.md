@@ -57,5 +57,5 @@
 - WA shares engine/forms/links. Why: gates.
 - Stock/trademark = registry entryTypes; rules businessTools.ts. Why: audit.
 - 2027 offers: catalogue in pricing2027.ts; payable annual products TPE_AN/PME_AN in payments.ts + DB fn. Why: server amounts.
-- Partner features: partnerServices.ts requests. Why: no fake API.
+- Partner features: partnerServices.ts (no fake API).
 - PNRI: CI only (pnriCi.ts).
