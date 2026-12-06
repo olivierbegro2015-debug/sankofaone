@@ -227,7 +227,10 @@ aside .c5-link.active:hover { background: var(--c5-cta); }
 .pnri-step { padding: 20px; border-radius: 20px; border: 1px solid var(--c5-line); background: var(--c5-paper); box-shadow: var(--c5-shadow); }
 .pnri-step h2 { margin-top: 2px; }
 .pnri-step label { margin: 10px 0; }
-.pnri-step input, .pnri-step select { display: block; width: 100%; margin-top: 4px; }
+.pnri-step input:not([type=range]), .pnri-step select { display: block; width: 100%; margin-top: 4px; min-height: 44px; padding: 10px 12px; font-size: 16px; border: 1px solid var(--c5-line); border-radius: 12px; background: var(--c5-paper); color: var(--c5-ink); box-sizing: border-box; }
+.pnri-step input:focus-visible, .pnri-step select:focus-visible { outline: 2px solid var(--c5-accent); outline-offset: 1px; }
+.pnri-step h2 { margin: 22px 0 6px; padding-top: 14px; border-top: 1px solid var(--c5-line); font-size: 1.1rem; }
+.pnri-step .pnri-lead + h2, .pnri-step .pnri-count + h2 { border-top: 0; padding-top: 0; margin-top: 8px; }
 .pnri-count { margin: 0; font-size: 13px; font-weight: 800; color: var(--c5-accent); text-transform: uppercase; letter-spacing: .04em; }
 .pnri-lead { font-size: 16px; }
 .pnri-benefits { list-style: none; padding: 0; display: grid; gap: 10px; }
@@ -241,3 +244,12 @@ aside .c5-link.active:hover { background: var(--c5-cta); }
 .pnri-mini b { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--c5-accent); color: var(--c5-paper); font-size: 13px; }
 .pnri-nav { display: flex; justify-content: space-between; gap: 10px; margin: 16px 0; }
 .pnri-save { text-align: center; }
+.pnri-choice { display: grid; gap: 12px; margin: 14px 0; }
+@media (min-width: 640px) { .pnri-choice { grid-template-columns: 1fr 1fr; } }
+.pnri-choice-card { display: flex; flex-direction: column; gap: 6px; padding: 16px; border-radius: 16px; border: 2px solid var(--c5-line, #e5e7eb); background: #fff; color: inherit; text-decoration: none; transition: border-color .15s, background .15s; }
+.pnri-choice-card strong { font-size: 1.05rem; line-height: 1.3; }
+.pnri-choice-card small { font-size: .9rem; line-height: 1.5; opacity: .85; }
+.pnri-choice-card span { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--c5-accent); margin-top: 4px; }
+.pnri-choice-card.yes { border-color: var(--c5-accent); }
+.pnri-choice-card:hover, .pnri-choice-card:focus-visible { background: var(--c5-soft); }
+.pnri-step h2#pnri-step-title { border-top: 0; padding-top: 0; margin-top: 2px; font-size: 1.3rem; }

@@ -96,10 +96,20 @@ function Transition() {
       <p><small>{L('Aucun de ces avantages n’est automatique : chaque banque, organisme, client ou programme décide selon ses propres conditions.')}</small></p>
     </>,
     <>
-      <p className="pnri-lead">{L('Tu gardes ton activité. Sankofa One prépare tes papiers officiels avec toi, étape par étape.')}</p>
-      <ol className="pnri-mini">{[L('Tu réponds à quelques questions'), L('On te propose la bonne forme d’entreprise'), L('Ton dossier est préparé et vérifié par l’équipe'), L('Tu reçois la preuve officielle de l’administration')].map((t, i) => <li key={t}><b>{i + 1}</b>{t}</li>)}</ol>
-      <p><Link className="c5-btn" to="/simulateur" search={{ country: 'CI', intention: 'exerce' }}>{L('Je commence ma formalisation')} <ArrowRight size={16} aria-hidden /></Link></p>
-      <p><small>{L('Ton entreprise est immatriculée seulement quand l’administration a délivré la preuve officielle.')}</small></p>
+      <p className="pnri-lead">{L('Tu as vu les avantages. Maintenant, c’est toi qui choisis.')}</p>
+      <div className="pnri-choice" role="group" aria-label={L('Mon choix')}>
+        <Link className="pnri-choice-card yes" to="/simulateur" search={{ country: 'CI', intention: 'exerce' }}>
+          <strong>{L('Oui, je crée mon entreprise')}</strong>
+          <small>{L('Sankofa One prépare ton dossier avec toi. L’équipe le vérifie avant le dépôt.')}</small>
+          <span>{L('Je commence')} <ArrowRight size={16} aria-hidden /></span>
+        </Link>
+        <Link className="pnri-choice-card no" to="/entreprenant">
+          <strong>{L('Pas maintenant')}</strong>
+          <small>{L('Je déclare gratuitement mon activité comme entreprenant sur e-Entreprenant. Je pourrai créer mon entreprise plus tard.')}</small>
+          <span>{L('Aller vers e-Entreprenant')} <ArrowRight size={16} aria-hidden /></span>
+        </Link>
+      </div>
+      <p><small>{L('Dans les deux cas, tu peux continuer le parcours pour mieux gérer ton argent. Ton entreprise est immatriculée seulement quand l’administration a délivré la preuve officielle.')}</small></p>
     </>,
     <>
       <p className="pnri-lead">{L('Calcule ce que coûte la protection de ta famille.')}</p>
