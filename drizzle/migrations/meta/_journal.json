@@ -988,6 +988,13 @@
       "when": 1796589056066,
       "tag": "0140_foreign_subsidiary_fee",
       "breakpoints": true
+    },
+    {
+      "idx": 141,
+      "version": "7",
+      "when": 1796590115699,
+      "tag": "0141_management_saves",
+      "breakpoints": true
     }
   ]
 }

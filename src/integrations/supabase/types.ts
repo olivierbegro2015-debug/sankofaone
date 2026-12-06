@@ -4622,6 +4622,28 @@ export type Database = {
         }
         Relationships: []
       }
+      management_saves: {
+        Row: {
+          data: NonNullable<Json>
+          tool: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          data?: NonNullable<Json>
+          tool: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          data?: NonNullable<Json>
+          tool?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       memberships: {
         Row: {
           business_id: string

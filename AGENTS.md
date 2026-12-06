@@ -59,3 +59,4 @@
 - 2027 offers: catalogue in pricing2027.ts; payable annual products TPE_AN/PME_AN in payments.ts + DB fn. Why: server amounts.
 - Partner features: partnerServices.ts (no fake API).
 - PNRI: CI only; /transition = single 9-step informal→formal stepper (?etape=); step 4: create or decline→/entreprenant.
+- Saved management tools and PNRI follow-up are one row per user and tool in management_saves (allowlist + Zod in src/one/managementTools.ts), written only by managementSave.functions.ts after the second-step check. Why: same rule as Transition saves, no client writes.

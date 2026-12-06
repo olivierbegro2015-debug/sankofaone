@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { PublicShell, usePublicCountry } from '@/one/v5/PublicShell';
 import { L } from '@/one/appI18n';
 import { useLangRefresh } from '@/one/useUiLang';
+import { BankRecHistory, CrmFollowups, Leaves, Payslips, PurchaseOrders, StockMoves } from '@/one/SavedTools';
 import { cnpsCi, compareOffers, itsCi, parseLines, reconcile, type Offer } from '@/one/gestionTools';
 
 export const Route = createFileRoute('/outils-gestion')({
@@ -28,7 +29,7 @@ function Tools() {
   const area = { width: '100%', minHeight: 110, fontFamily: 'monospace' } as const;
   return <PublicShell><div className="tutorial-page">
     <h1>{L('Outils de gestion')}</h1>
-    <p><small>{L('Les calculs se font sur ton téléphone. Rien n’est enregistré.')}</small></p>
+    <p><small>{L('Les calculs se font sur ton téléphone. Connecte-toi pour enregistrer tes registres et les retrouver plus tard.')}</small></p>
 
     <h2>{L('Rapprochement banque ou Mobile Money')}</h2>
     <p>{L('Colle une ligne par opération : date ; montant ; libellé.')}</p>
@@ -37,6 +38,8 @@ function Tools() {
     <p aria-live="polite" data-testid="rec-summary">{rec.matched.length} {L('opérations retrouvées')} · {rec.onlyStatement.length} {L('seulement sur le relevé')} · {rec.onlyBooks.length} {L('seulement dans mon cahier')}</p>
     {rec.onlyStatement.length > 0 && <><h3>{L('À vérifier : sur le relevé, pas dans mon cahier')}</h3><ul>{rec.onlyStatement.map((l, i) => <li key={i}>{l.date} · {fmt(l.amount)} · {l.label}</li>)}</ul></>}
     {rec.onlyBooks.length > 0 && <><h3>{L('À vérifier : dans mon cahier, pas sur le relevé')}</h3><ul>{rec.onlyBooks.map((l, i) => <li key={i}>{l.date} · {fmt(l.amount)} · {l.label}</li>)}</ul></>}
+
+    <BankRecHistory summary={{ matched: rec.matched.length, onlyStatement: rec.onlyStatement.length, onlyBooks: rec.onlyBooks.length, gapAmount: rec.onlyStatement.reduce((a, l) => a + l.amount, 0) - rec.onlyBooks.reduce((a, l) => a + l.amount, 0) }} />
 
     <h2>{L('Comparer des offres de financement')}</h2>
     <p>{L('Saisis les offres reçues de ta banque ou de ta microfinance.')}</p>
@@ -57,6 +60,11 @@ function Tools() {
         {L('CNPS part salarié')} : {fmt(cnps.employee)} FCFA · {L('CNPS part employeur')} : {fmt(cnps.employer)} FCFA<br />
         {L('Salaire net estimé')} : <strong>{fmt(Math.max(0, pay.gross - its.net - cnps.employee - (pay.gross ? 500 : 0)))} FCFA</strong></p>
       <p><small>{L('Barème ITS : ordonnance 2023-719, en vigueur depuis le 1er janvier 2024 (DGI). CNPS : barème 2025, accident du travail compté à 2 %, CMU 500 FCFA retenus au salarié. Estimation : vérifie avec ton comptable.')} <a href="https://www.dgi.gouv.ci/" target="_blank" rel="noopener">dgi.gouv.ci</a></small></p>
+      <Payslips />
+      <Leaves />
     </>}
+    <StockMoves />
+    <PurchaseOrders />
+    <CrmFollowups />
   </div></PublicShell>;
 }

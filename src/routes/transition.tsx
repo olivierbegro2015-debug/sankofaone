@@ -191,6 +191,7 @@ function Transition() {
       {cur > 0 ? <button type="button" className="c5-btn secondary" onClick={() => go(cur)}><ArrowLeft size={16} aria-hidden /> {L('Retour')}</button> : <span />}
       {cur < PNRI_STEPS.length - 1 && <button type="button" className="c5-btn" onClick={() => go(cur + 2)}>{L('Étape suivante')} <ArrowRight size={16} aria-hidden /></button>}
     </div>
+    <p><Link to="/suivi-pnri">{L('Mon suivi PNRI : CMU, CNPS, crédit, formation et parcours femmes, jeunes, artisans')}</Link></p>
     <p className="pnri-save"><button type="button" className="c5-btn secondary" onClick={() => void doSave()}>{L('Enregistrer mes calculs')}</button> <span role="status" data-testid="save-msg">{saveMsg}</span></p>
   </div></PublicShell>;
 }
