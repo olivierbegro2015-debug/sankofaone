@@ -28,7 +28,7 @@ describe('Démarches WhatsApp avancées sans IA', () => {
     const d = readWaDraft(state.answers, now);
     expect(d?.values['product']).toBe('TPE'); expect(d?.values).not.toHaveProperty('amount'); expect(d?.businessId).toBe(context.businesses[0]?.id);
   });
-  it('garde le simulateur comme premier choix', () => { expect(transactionMenu('fr').split('\n')[1]).toBe('1 · Simulateur'); });
+  it('garde le simulateur comme premier choix', () => { expect(transactionMenu('fr').split('\n')[1]).toMatch(/^1 · .*Simulateur/); });
   it.each([
     ['dossiers', ['1', 'NEW', 'Entreprise fictive', 'Commerce', 'Abidjan quartier fictif', 'Abidjan', 'Dirigeant fictif', 'fixture@example.invalid', '1000000']],
     ['activity-book', ['1', today, '1', 'Client fictif', '4500', '1', 'Vente fictive']],

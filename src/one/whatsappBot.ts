@@ -28,12 +28,12 @@ const strip = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').
 
 export function menuText(): string {
   return [
-    'Bonjour, ici l’assistant automatique Sankofa One (Legalis Africa).',
-    'Réponds avec un chiffre :',
+    '👋 Bonjour ! Ici l’assistant Sankofa One (Legalis Africa). Ravi de te voir !',
+    '👉 Envoie simplement le chiffre de ton choix :',
     '1 · Je crée mon entreprise',
     '2 · Suivre mon dossier',
     '3 · Parler à un conseiller',
-    'Écris STOP pour ne plus recevoir de messages.',
+    '🔕 Écris STOP si tu ne veux plus recevoir de messages.',
   ].join('\n');
 }
 

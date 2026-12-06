@@ -33,14 +33,38 @@ export function readTransaction(state: BotState, now = Date.now(), workflowId = 
 }
 export const transactionAiEnabled = (state: BotState, now = Date.now()) => readTransaction(state, now).mode === 'djeli';
 export const transactionVoiceReply = (state: BotState) => WORDS[readTransaction(state).lang].voice;
+const ICON: Record<string, string> = { simulator: '🧭', formalization: '🏗️', legal: '🛡️', business: '📊', funding: '🚀', help: '🤝', djeli: '✨' };
+const HINT: Record<string, Record<WaLang, string>> = {
+  simulator: { fr: 'je découvre quelle entreprise me va, en 2 minutes', en: 'find the right business type in 2 minutes', pt: 'descubro a empresa certa em 2 minutos', es: 'descubro qué empresa me conviene en 2 minutos', ar: 'أكتشف الشكل المناسب في دقيقتين' },
+  formalization: { fr: 'je crée ou je modifie mon entreprise', en: 'create or change my business', pt: 'crio ou altero a minha empresa', es: 'creo o modifico mi empresa', ar: 'أنشئ أو أعدّل شركتي' },
+  legal: { fr: 'contrats, signatures, registres', en: 'contracts, signatures, registers', pt: 'contratos, assinaturas, registos', es: 'contratos, firmas, registros', ar: 'عقود، توقيعات، سجلات' },
+  business: { fr: 'factures, ventes, impôts', en: 'invoices, sales, taxes', pt: 'faturas, vendas, impostos', es: 'facturas, ventas, impuestos', ar: 'فواتير، مبيعات، ضرائب' },
+  funding: { fr: 'financement, marchés, partenaires', en: 'funding, markets, partners', pt: 'financiamento, mercados, parceiros', es: 'financiación, mercados, socios', ar: 'تمويل، أسواق، شركاء' },
+  help: { fr: 'je parle à une vraie personne', en: 'talk to a real person', pt: 'falo com uma pessoa', es: 'hablo con una persona', ar: 'أتحدث مع شخص حقيقي' },
+  djeli: { fr: 'je pose ma question à l’IA', en: 'ask the AI my question', pt: 'faço a minha pergunta à IA', es: 'hago mi pregunta a la IA', ar: 'أطرح سؤالي على الذكاء الاصطناعي' },
+};
+const HELLO: Record<WaLang, [string, string]> = {
+  fr: ['👋 Bonjour et bienvenue sur *Sankofa One* ! Je t’accompagne pas à pas, sans jargon.', '👉 Que veux-tu faire aujourd’hui ? Envoie simplement le chiffre.'],
+  en: ['👋 Hello and welcome to *Sankofa One*! I’ll guide you step by step, no jargon.', '👉 What would you like to do today? Just send the number.'],
+  pt: ['👋 Olá e bem-vindo ao *Sankofa One*! Acompanho-te passo a passo, sem complicações.', '👉 O que queres fazer hoje? Envia só o número.'],
+  es: ['👋 ¡Hola y bienvenido a *Sankofa One*! Te acompaño paso a paso, sin complicaciones.', '👉 ¿Qué quieres hacer hoy? Envía solo el número.'],
+  ar: ['👋 مرحبا بك في *Sankofa One*! أرافقك خطوة بخطوة وبكلمات بسيطة.', '👉 ماذا تريد أن تفعل اليوم؟ أرسل الرقم فقط.'],
+};
+const TIP: Record<WaLang, string> = {
+  fr: '💡 À tout moment : MENU pour revenir ici, RETOUR pour corriger, LANGUE ou PAYS pour changer.',
+  en: '💡 Anytime: MENU to come back here, BACK to fix an answer, LANGUAGE or COUNTRY to switch.',
+  pt: '💡 A qualquer momento: MENU para voltar, VOLTAR para corrigir, IDIOMA ou PAIS para mudar.',
+  es: '💡 En cualquier momento: MENU para volver, VOLVER para corregir, IDIOMA o PAIS para cambiar.',
+  ar: '💡 في أي وقت: MENU للعودة، RETOUR للتصحيح، LANGUE أو PAYS للتغيير.',
+};
 export function transactionMenu(lang: WaLang): string {
-  return [WORDS[lang].menu, ...WA_SECTIONS.map((s, i) => `${i + 1} · ${waLabel(WA_SECTION_LABELS[s], lang)}`), WORDS[lang].choose].join('\n');
+  return [HELLO[lang][0], ...WA_SECTIONS.map((s, i) => `${i + 1} · ${ICON[s] ?? ''} *${waLabel(WA_SECTION_LABELS[s], lang)}* — ${HINT[s]?.[lang] ?? ''}`), HELLO[lang][1], TIP[lang]].join('\n');
 }
 function sectionMenu(tx: Tx, country: string | null): string {
   if (!tx.section) return transactionMenu(tx.lang);
   const features = sectionFeatures(tx.section, country);
   const page = Math.min(tx.page, Math.max(0, Math.ceil(features.length / WA_MENU_PAGE_SIZE) - 1));
-  return [waLabel(WA_SECTION_LABELS[tx.section], tx.lang), ...features.slice(page * WA_MENU_PAGE_SIZE, (page + 1) * WA_MENU_PAGE_SIZE).map((f, i) => `${i + 1} · ${waLabel(f.labels, tx.lang)}`), ...((page + 1) * WA_MENU_PAGE_SIZE < features.length ? [`10 · ${waLabel(['Suite', 'Next', 'Seguinte', 'Siguiente', 'التالي'], tx.lang)}`] : []), ...(tx.section === 'help' ? ['ASSISTANCE'] : []), WORDS[tx.lang].choose].join('\n');
+  return [`${ICON[tx.section] ?? ''} *${waLabel(WA_SECTION_LABELS[tx.section], tx.lang)}* — ${({ fr: 'super choix ! Que veux-tu faire ?', en: 'great choice! What would you like to do?', pt: 'ótima escolha! O que queres fazer?', es: '¡buena elección! ¿Qué quieres hacer?', ar: 'اختيار رائع! ماذا تريد أن تفعل؟' } as Record<WaLang, string>)[tx.lang]}`, ...features.slice(page * WA_MENU_PAGE_SIZE, (page + 1) * WA_MENU_PAGE_SIZE).map((f, i) => `${i + 1} · ${waLabel(f.labels, tx.lang)}`), ...((page + 1) * WA_MENU_PAGE_SIZE < features.length ? [`10 · ${waLabel(['Suite', 'Next', 'Seguinte', 'Siguiente', 'التالي'], tx.lang)}`] : []), ...(tx.section === 'help' ? ['ASSISTANCE'] : []), WORDS[tx.lang].choose].join('\n');
 }
 
 /** Read the linked business projection only for a native form, not for ordinary navigation. */

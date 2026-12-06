@@ -1,2 +1,1 @@
-- Fond des pages en blanc (fait)
-- Lot 60-3 (fait)
+- Aucun lot du CDC-060 restant faisable sans vrais accès officiels
