@@ -51,3 +51,26 @@ export function dueMilestone(kind: ReminderKind, since: string, nowMs: number): 
 
 export const reminderKey = (kind: ReminderKind, recordId: string, milestone: number) => `remind:${kind}:${recordId}:${milestone}`.slice(0, 160);
 export const fillReminder = (s: string, v: { dossier?: string; count?: number }) => s.replace('{dossier}', v.dossier ?? '').replace('{count}', String(v.count ?? 0));
+
+/** Steps waiting on the Legalis team (never on the client): the team is reminded at fixed milestones; nothing is
+ * filed or approved automatically — the notice only points to the pending human action. */
+export type StaffStep = 'review' | 'deposit' | 'proof_check';
+export const STAFF_STEP_DAYS: Record<StaffStep, readonly number[]> = { review: [1, 3, 7], deposit: [2, 5, 10], proof_check: [1, 3, 7] };
+export const STAFF_STEP_TEXT: Record<StaffStep, string> = {
+  review: 'Dossier en attente de contrôle depuis {days} jour(s)',
+  deposit: 'Dossier validé, dépôt en attente depuis {days} jour(s)',
+  proof_check: 'Preuve officielle lue automatiquement, à revérifier depuis {days} jour(s)',
+};
+export function staffStepFor(r: { status: string; origin?: unknown; hasCertificate?: boolean; proofAutoPending?: boolean }): StaffStep | null {
+  if (r.status === 'IN_REVIEW') return 'review';
+  if (r.status === 'APPROVED' && r.origin !== 'ENTREPRENANT_DECLARATION') return 'deposit';
+  if (r.status === 'OFFICIAL_PROOF_RECORDED' && r.proofAutoPending) return 'proof_check';
+  return null;
+}
+export function dueStaffMilestone(step: StaffStep, since: string, nowMs: number): number | null {
+  const days = (nowMs - Date.parse(since)) / 864e5;
+  if (!Number.isFinite(days) || days < 0) return null;
+  const reached = STAFF_STEP_DAYS[step].filter(d => d <= days);
+  return reached.length ? reached[reached.length - 1]! : null;
+}
+export const staffStepKey = (step: StaffStep, recordId: string, milestone: number) => `staff:step:${step}:${recordId}:${milestone}`.slice(0, 160);

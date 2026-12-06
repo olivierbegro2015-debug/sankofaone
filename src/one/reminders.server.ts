@@ -5,7 +5,7 @@ import { acquire, release } from './automation.server';
 import { notifyUsers } from './notify.server';
 import { activePlan } from './payments';
 import { documentsToSign } from './signQueue';
-import { REMINDER_TEXT, dueMilestone, fillReminder, reminderFor, reminderKey } from './reminders';
+import { REMINDER_TEXT, STAFF_STEP_TEXT, dueMilestone, dueStaffMilestone, fillReminder, reminderFor, reminderKey, staffStepFor, staffStepKey } from './reminders';
 import type { DocumentItem, RecordItem } from './types';
 import { recoveryAllowed, recoveryBody } from './recovery';
 import { submitBlockers } from './v5/express';
@@ -21,7 +21,7 @@ const sinceOf = (r: Row): string => String(
   : r.updated_at);
 
 export async function runReminders(db: Db, nowMs = Date.now()) {
-  const out = { ok: true, checked: 0, sent: 0, errors: 0 };
+  const out = { ok: true, checked: 0, sent: 0, staffSent: 0, errors: 0 };
   const lease = await acquire(db, 'reminders', REMINDER_LIMITS.leaseMs);
   if (!lease.ok) return { ...out, ...lease };
   const started = Date.now();
@@ -60,6 +60,23 @@ export async function runReminders(db: Db, nowMs = Date.now()) {
       for (const n of (sent.data ?? []) as Row[]) if (!lastRecovery.has(String(n.user_id))) lastRecovery.set(String(n.user_id), String(n.created_at));
     }
     const { sendActivityEmail } = await import('./email/activityEmails.server');
+    // Steps waiting on the team: escalate at fixed milestones to the staff of the dossier's country (in-app, once each).
+    try {
+      const { loadStaff } = await import('./staffAlerts.server');
+      const { staffRecipients } = await import('./staffAlerts');
+      const staff = await loadStaff(db);
+      for (const r of rows) {
+        const step = staffStepFor({ status: r.status, origin: r.data?.origin, proofAutoPending: r.data?.proofSpotCheck === 'PENDING' });
+        if (!step) continue;
+        const since = step === 'proof_check' ? String(r.data?.officialRecordedAt ?? r.updated_at) : sinceOf(r);
+        const m = dueStaffMilestone(step, since, nowMs);
+        if (m === null) continue;
+        const to = staffRecipients(staff, r.businesses?.country);
+        if (!to.length) continue;
+        const fresh = await notifyUsers(db, to, { title: STAFF_STEP_TEXT[step].replace('{days}', String(m)), body: `${r.businesses?.name ?? r.title ?? ''} (${r.businesses?.country ?? ''}) — action humaine requise dans le back-office.`, dedupeKey: staffStepKey(step, r.id, m) });
+        if (fresh.length) out.staffSent++;
+      }
+    } catch (e) { out.errors++; console.error('staff step reminders', (e as Error).message); }
     for (const r of rows) {
       if (out.sent >= REMINDER_LIMITS.perRun || Date.now() - started > REMINDER_LIMITS.budgetMs) break;
       out.checked++;
