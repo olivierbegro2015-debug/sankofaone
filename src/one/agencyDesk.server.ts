@@ -399,6 +399,9 @@ export async function acceptDeskHandover(ctx: DeskCtx, body: Row): Promise<unkno
   if (!dossier.handover_expires_at || Date.parse(dossier.handover_expires_at) < Date.now()) fail(410, 'EXPIRED', 'Ce lien a expiré. Demande un nouveau lien à ton agent du guichet.');
   if (dossier.handover_attempts >= DESK_MAX_HANDOVER_ATTEMPTS) fail(429, 'LOCKED', 'Trop d’essais. Demande un nouveau lien à ton agent du guichet.');
   if (dossier.agent_user_id === actor.id) fail(409, 'INVALID_STATE', 'Ce lien est destiné à l’entrepreneur, pas à l’agent du guichet.');
+  // Current or former agents of this desk (removed included) can never claim one of its companies.
+  const deskStaff = await q(db.from('desk_agents').select('id').eq('application_id', dossier.application_id).eq('user_id', actor.id).limit(1)) as Row[];
+  if (deskStaff.length) fail(409, 'INVALID_STATE', 'Ce lien est destiné à l’entrepreneur, pas à l’agent du guichet.');
   const record = (await latestFormalizations(ctx, [dossier.business_id])).get(dossier.business_id);
   if (record?.status !== 'OFFICIAL_PROOF_RECORDED') fail(409, 'NOT_READY', 'L’entreprise n’est pas encore créée.');
   if (!sameIdNumber(body.idNumber, record.data?.idNumber)) {

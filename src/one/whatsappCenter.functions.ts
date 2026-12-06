@@ -125,7 +125,8 @@ export const openConversationMedia = createServerFn({ method: 'POST' })
       try { file = await downloadWhatsAppMedia(m.media_id, 16 * 1024 * 1024); } catch { throw new Error('Meta ne fournit plus ce fichier (les fichiers reçus expirent après quelques semaines).'); }
       if (file === 'too_long') throw new Error('Fichier trop lourd (16 Mo au maximum).');
       if (!file) throw new Error('WhatsApp n’est pas configuré.');
-      const { safeFilename } = await import('./whatsappMedia');
+      const { safeFilename, outboundKind } = await import('./whatsappMedia');
+      if (!outboundKind(file.mime)) throw new Error('Type de fichier refusé : seuls les photos, PDF, documents bureautiques, textes et audios sont conservés.');
       path = `in/${m.wa_id}/${m.id}/${safeFilename(m.filename ?? 'fichier')}`;
       const { error: upErr } = await db.storage.from(BUCKET).upload(path, file.bytes, { contentType: file.mime, upsert: true });
       if (upErr) throw new Error('Enregistrement du fichier impossible. Réessaie.');

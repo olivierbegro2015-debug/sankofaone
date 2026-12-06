@@ -60,7 +60,7 @@ export interface ExportItem { recordingId: string; lang: string; dialect: string
 export function exportEligible(sp: { consent_training: boolean; consent_commercial: boolean; withdrawn_at: string | null } | undefined, state: string): boolean {
   return Boolean(sp && state === 'VALIDATED' && sp.consent_training && sp.consent_commercial && !sp.withdrawn_at);
 }
-const cell = (v: unknown) => { const s = String(v ?? ''); return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+const cell = (v: unknown) => { const raw = String(v ?? ''); const s = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw; return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
 export function corpusCsv(items: ExportItem[]): string {
   const cols: (keyof ExportItem)[] = ['recordingId', 'lang', 'dialect', 'intent', 'transcription', 'translationFr', 'speakerRef', 'durationMs', 'mime', 'sha256', 'rightsType'];
   return [cols.join(','), ...items.map(i => cols.map(c => cell(i[c])).join(','))].join('\n');

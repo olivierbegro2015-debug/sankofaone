@@ -152,6 +152,11 @@ export async function stateDeskApi(ctx: DeskCtx, method: string, parts: string[]
     const b64 = typeof body.fileBase64 === 'string' ? body.fileBase64 : '';
     const err = filingActionError({ action, role: desk.role, status: filing.status, actorId: actor.id, proposedBy: filing.proposed_by, note, reference, date, hasPdf: Boolean(b64), confirmed: body.confirmed === true, today: now().slice(0, 10) });
     if (err) fail(409, 'INVALID_STATE', err);
+    // An official never decides on a company they belong to (no self-registration).
+    if (action === 'VALIDATE' || action === 'REJECT' || action === 'PROPOSE') {
+      const own = await q(db.from('memberships').select('user_id').eq('business_id', filing.business_id).eq('user_id', actor.id).limit(1)) as Row[];
+      if (own.length) fail(403, 'CONFLICT_OF_INTEREST', 'Tu ne peux pas traiter le dossier d’une entreprise dont tu es membre.');
+    }
     const to = ACTION_TO[action];
     let patch: Row = { status: to };
     if (action === 'TAKE') patch = { ...patch, assigned_to: actor.id, assigned_name: actor.name };

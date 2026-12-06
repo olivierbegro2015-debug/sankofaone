@@ -946,6 +946,13 @@
       "when": 1796579737374,
       "tag": "0134_annual_subscriptions_2027",
       "breakpoints": true
+    },
+    {
+      "idx": 135,
+      "version": "7",
+      "when": 1796583085569,
+      "tag": "0135_cancel_youth_payments_on_card_revoke",
+      "breakpoints": true
     }
   ]
 }
