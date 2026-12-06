@@ -14,7 +14,7 @@ import { COMPANY } from '@/one/legal';
 export const Route = createFileRoute('/offres')({
   head: () => ({ meta: [
     { title: 'Nos offres et abonnements 2027 · Sankofa One' },
-    { name: 'description', content: 'Abonnements Sankofa One pour gérer ton entreprise : FREE, TPE 5 000, PME 15 000, BUSINESS PRO 30 000 FCFA par mois, ENTREPRISE sur mesure à partir de 75 000 FCFA par mois. La création d’entreprise se paie à part, une seule fois, selon la forme choisie.' },
+    { name: 'description', content: 'Abonnements Sankofa One pour gérer ton entreprise : DÉCOUVERTE (gratuit), TPE 5 000, PME 15 000, PRO 30 000 FCFA par mois, ENTREPRISE sur mesure à partir de 75 000 FCFA par mois. La création d’entreprise se paie à part, une seule fois, selon la forme choisie.' },
     { property: 'og:title', content: 'Offres Sankofa One 2027' },
     { property: 'og:description', content: 'Choisis ton abonnement au mois ou à l’année, payé par Mobile Money ou carte.' },
   ] }),

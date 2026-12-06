@@ -13,10 +13,10 @@ export const annualPrice = (monthly: number) => monthly * ANNUAL_MONTHS_BILLED;
 
 type Offer = { name: string; monthly: number | null; from: boolean; target: string };
 export const OFFERS_2027: Record<Tier2027, Offer> = {
-  FREE: { name: 'FREE', monthly: 0, from: false, target: 'Découverte / informel' },
+  FREE: { name: 'DÉCOUVERTE', monthly: 0, from: false, target: 'Découverte / informel' },
   TPE: { name: 'TPE', monthly: 5_000, from: false, target: 'Commerce, artisan, microentreprise' },
   PME: { name: 'PME', monthly: 15_000, from: false, target: 'Entreprise structurée' },
-  BUSINESS_PRO: { name: 'BUSINESS PRO', monthly: 30_000, from: false, target: 'PME en croissance' },
+  BUSINESS_PRO: { name: 'PRO', monthly: 30_000, from: false, target: 'PME en croissance' },
   ENTERPRISE: { name: 'ENTREPRISE', monthly: 75_000, from: true, target: 'Groupes et multisociétés' },
   INSTITUTION: { name: 'INSTITUTION', monthly: null, from: false, target: 'Banques, États, réseaux (sur devis)' },
 };
