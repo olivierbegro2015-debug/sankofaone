@@ -3,7 +3,7 @@ import { ARABIC_UI_COUNTRIES } from './i18n';
 export const RULESET_VERSION = 'CI-OHADA-2026-5Q-4';
 export const SANKOFA_FORMALIZATION_FEE = 20_000;
 /** Grille 2027 : honoraires de création selon la forme juridique (miroir de prepare_sankofa_payment), hors frais officiels. */
-export const FORMALIZATION_FEES: Record<string, number> = { SARL: 35_000, SARLU: 35_000, SAS: 50_000, SASU: 50_000, GIE: 40_000, SCOOPS: 50_000, 'COOP-CA': 50_000, SA: 150_000 };
+export const FORMALIZATION_FEES: Record<string, number> = { SARL: 35_000, SARLU: 35_000, SAS: 50_000, SASU: 50_000, GIE: 40_000, SCOOPS: 50_000, 'COOP-CA': 50_000, SA: 150_000, SUCCURSALE: 100_000, BUREAU_REP: 150_000 };
 export const formalizationFee = (legalForm?: string | null): number => FORMALIZATION_FEES[String(legalForm ?? '').toUpperCase()] ?? SANKOFA_FORMALIZATION_FEE;
 /** TVA appliquée aux honoraires et options Sankofa (taux fixé par le propriétaire). */
 export const SANKOFA_VAT_RATE = 0;

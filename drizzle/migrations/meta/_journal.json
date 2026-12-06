@@ -974,6 +974,13 @@
       "when": 1796588514882,
       "tag": "0138_formalization_fee_by_legal_form",
       "breakpoints": true
+    },
+    {
+      "idx": 139,
+      "version": "7",
+      "when": 1796588874995,
+      "tag": "0139_branch_foreign_fees",
+      "breakpoints": true
     }
   ]
 }

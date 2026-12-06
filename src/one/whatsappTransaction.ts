@@ -44,8 +44,8 @@ const HINT: Record<string, Record<WaLang, string>> = {
   djeli: { fr: 'je pose ma question à l’IA', en: 'ask the AI my question', pt: 'faço a minha pergunta à IA', es: 'hago mi pregunta a la IA', ar: 'أطرح سؤالي على الذكاء الاصطناعي' },
 };
 const HELLO: Record<WaLang, [string, string]> = {
-  fr: ['👋 Bonjour et bienvenue sur *Sankofa One* ! Je t’accompagne pas à pas, sans jargon.', '👉 Que veux-tu faire aujourd’hui ? Envoie simplement le chiffre.'],
-  en: ['👋 Hello and welcome to *Sankofa One*! I’ll guide you step by step, no jargon.', '👉 What would you like to do today? Just send the number.'],
+  fr: ['👋 Bonjour et bienvenue sur *Sankofa One* ! Je t’accompagne pas à pas.', '👉 Que veux-tu faire aujourd’hui ? Envoie simplement le chiffre.'],
+  en: ['👋 Hello and welcome to *Sankofa One*! I’ll guide you step by step.', '👉 What would you like to do today? Just send the number.'],
   pt: ['👋 Olá e bem-vindo ao *Sankofa One*! Acompanho-te passo a passo, sem complicações.', '👉 O que queres fazer hoje? Envia só o número.'],
   es: ['👋 ¡Hola y bienvenido a *Sankofa One*! Te acompaño paso a paso, sin complicaciones.', '👉 ¿Qué quieres hacer hoy? Envía solo el número.'],
   ar: ['👋 مرحبا بك في *Sankofa One*! أرافقك خطوة بخطوة وبكلمات بسيطة.', '👉 ماذا تريد أن تفعل اليوم؟ أرسل الرقم فقط.'],

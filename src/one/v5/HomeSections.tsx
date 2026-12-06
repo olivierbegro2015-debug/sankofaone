@@ -106,7 +106,7 @@ export function HomeFaq({ items }: { items: FaqItem[] }) {
 export function AssistanceBand({ onDjeli, djeliName, languages }: { onDjeli: () => void; djeliName: string; /** Langue officielle puis langues traditionnelles du pays. */ languages?: { official: string; traditional: string[] } }) {
   // Pas de titre à bouée ni de phrase sur la validation des langues (demande d'Olivier, 20 nov.) : tout est dans la carte de l'assistant.
   // Voice in traditional languages is still a pilot: never present it as available like the official language.
-  const list = languages ? `${languages.official}${languages.traditional.length ? ` · ${languages.traditional.join(', ')} (${L('écrit ; voix en essai')})` : ''}` : '';
+  const list = languages ? `${languages.official}${languages.traditional.length ? ` · ${languages.traditional.join(', ')}` : ''}` : '';
   return <section className="v31-block" aria-label={languages ? djeliName : L('Besoin d’aide ?')}>
     {!languages && <h2 className="v31-block-title"><span className="v31-block-icon"><LifeBuoy size={18} /></span>{L('Besoin d’aide ?')}</h2>}
     <div className="home-help">

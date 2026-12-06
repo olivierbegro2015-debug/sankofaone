@@ -33,7 +33,7 @@ const FEATURES: Record<Tier2027, string[]> = {
 const SERVICE_LABELS: Record<keyof typeof SERVICES_2027, string> = {
   FORM_EI: 'Entreprise individuelle', FORM_SARL: 'SARL / SARLU', FORM_SAS: 'SAS / SASU', FORM_GIE: 'GIE (groupement d’intérêt économique)',
   FORM_COOP: 'Société coopérative', FORM_ASSOC: 'Association, ONG, fondation', FORM_SA: 'SA (société anonyme)', FORM_BRANCH: 'Succursale',
-  FORM_FOREIGN: 'Filiale d’une société étrangère', MOD_SIMPLE: 'Modification simple', MOD_COMPLEX: 'Modification complexe',
+  FORM_FOREIGN: 'Filiale ou bureau d’une société étrangère', MOD_SIMPLE: 'Modification simple', MOD_COMPLEX: 'Modification complexe',
 };
 const PAYABLE_ONLINE: readonly Tier2027[] = ['TPE', 'PME'];
 
