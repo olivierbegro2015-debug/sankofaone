@@ -1,6 +1,6 @@
 import type { EngineContext } from './engineContext.server';
 import type { WaDraft } from './whatsappNative';
-import { advancedBody, advancedError } from './whatsappAdvanced';
+import { advancedBody, advancedError, DOSSIER_PIECE_SLOTS } from './whatsappAdvanced';
 import { fail, b64encode } from './engineBase.server';
 import type { Business } from './types';
 import { parityBody } from './whatsappParity';
@@ -67,6 +67,12 @@ export async function executeAdvanced(ctx: EngineContext, d: WaDraft, business: 
     if (action === 'SUBMIT') {
       if (confirmation['sensitiveConfirmed'] !== true) fail(400, 'CONSENT_REQUIRED', 'Confirme les informations et confie explicitement le dossier pour contrôle.');
       return { result: await handle('PATCH', `${base}/formalizations/${current.id}`, { expectedRevision: current.revision, status: 'IN_REVIEW', data: { mandate: true, ...(identity ? { identityDocumentId: identity.id } : {}) } }) };
+    }
+    if (action === 'ATTACH') {
+      const slot = String(d.values['pieceSlot']);
+      if (!(slot in DOSSIER_PIECE_SLOTS)) fail(400, 'INVALID_INPUT', 'Type de pièce non accepté.');
+      if (!identity) fail(400, 'INVALID_PROOF', 'Choisis dans ton espace sécurisé la pièce reçue à ajouter.');
+      return { result: await handle('PATCH', `${base}/formalizations/${current.id}`, { expectedRevision: current.revision, data: { [slot]: identity.id } }) };
     }
     if (action !== 'UPDATE') fail(400, 'INVALID_INPUT', 'Action dossier inconnue.');
     return { result: await handle('PATCH', `${base}/formalizations/${current.id}`, { expectedRevision: current.revision, data: fields }) };

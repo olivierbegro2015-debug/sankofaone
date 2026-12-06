@@ -161,6 +161,19 @@ describe('Confirmation WhatsApp par le moteur métier existant', () => {
     await expect(createEngine(database() as never, actor).handle('POST', `/v2/wa-drafts/${draftId}/confirm`, { confirmed: true, recordId: rid, expectedRevision: 7 })).rejects.toMatchObject({ code: 'CONSENT_REQUIRED' });
     expect(tables['records']?.find(r => r['id'] === rid)?.['status']).toBe('DRAFT');
   });
+  it('ajoute une pièce reçue au dossier, jamais un projet Sankofa ni une autre entreprise', async () => {
+    const rid = '66666666-6666-4666-8666-666666666666', docId = '44444444-4444-4444-8444-444444444444';
+    tables['records']?.push({ id: rid, business_id: businessId, kind: 'formalizations', title: 'Dossier fictif', status: 'DRAFT', revision: 7, data: {} });
+    setDraft({ ...stagedDraft('dossiers'), values: { dossierAction: 'ATTACH', recordTitle: 'Dossier fictif', pieceSlot: 'residenceDocumentId' } });
+    const engine = createEngine(database() as never, actor);
+    tables['documents'] = [{ id: docId, business_id: businessId, name: 'Projet', mime_type: 'application/pdf', category: 'Formalisation' }];
+    await expect(engine.handle('POST', `/v2/wa-drafts/${draftId}/confirm`, { confirmed: true, recordId: rid, expectedRevision: 7, documentId: docId })).rejects.toMatchObject({ code: 'INVALID_PROOF' });
+    tables['documents'] = [{ id: docId, business_id: 'other-business', name: 'Facture', mime_type: 'application/pdf', category: 'Pièces reçues' }];
+    await expect(engine.handle('POST', `/v2/wa-drafts/${draftId}/confirm`, { confirmed: true, recordId: rid, expectedRevision: 7, documentId: docId })).rejects.toMatchObject({ code: 'INVALID_PROOF' });
+    tables['documents'] = [{ id: docId, business_id: businessId, name: 'Facture', mime_type: 'application/pdf', category: 'Pièces reçues' }];
+    const result = await engine.handle('POST', `/v2/wa-drafts/${draftId}/confirm`, { confirmed: true, recordId: rid, expectedRevision: 7, documentId: docId }) as { status: string; data: Row };
+    expect(result.status).toBe('DRAFT'); expect(result.data['residenceDocumentId']).toBe(docId); expect(result.data['officialDocumentId']).toBeUndefined();
+  });
   it('la pièce reçue sur un autre numéro ne peut pas entrer dans le coffre', async () => {
     setDraft({ ...stagedDraft('documents'), values: { documentAction: 'UPLOAD', name: 'Pièce fictive', mediaMessageId: 'message-fictif' } });
     tables['whatsapp_messages'] = [{ meta_message_id: 'message-fictif', wa_id: 'other-phone', direction: 'in', media_id: 'media-fictif', mime: 'application/pdf', created_at: new Date().toISOString() }];

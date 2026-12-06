@@ -28,7 +28,7 @@
 - [x] 83 tests ciblés réussis ; facture fictive 3 × 1500, langue EN/SN, reprise et simulateur premier testés à 517×529 ; compte réel : carte de confirmation et lecture vide réussies, aucune écriture réelle.
 - [x] Confirmation à l’écran dans une session réelle avec réponses fictives interceptées uniquement dans le navigateur : bouton bloqué sans case, actif avec case, résultat affiché après confirmation. Aucune écriture réelle ; recette téléphone liée à une entreprise encore requise.
 - [x] Défaut du test DOSSIERS corrigé : projection des entreprises lue uniquement pour une saisie native, jamais pour la navigation ordinaire ; 87 tests ciblés réussis, dont webhook signé/reliaison sans transfert de saisie et profil existant sans preuve inventée. Suite générale finale : 2 229 tests réussis.
-- [ ] Parité native restante : dossier complet/pièces, modifications, livres/comptabilité/voyages, paiement/signature et transmissions protégées nécessitent encore leurs adaptations et une recette réelle après publication. Ne pas annoncer tout réalisable dans WhatsApp.
+- [ ] Parité native restante : pièces ajoutables au dossier (7 types, choix dans l’espace sécurisé, testé) ; modifications, livres/comptabilité/voyages, paiement/signature et transmissions protégées nécessitent encore leurs adaptations et une recette réelle après publication. Ne pas annoncer tout réalisable dans WhatsApp.
 
 ## 30 novembre — WhatsApp commence par le simulateur
 - [x] Simulateur en premier ; choix 1 / SIMULATEUR ouvrent directement le diagnostic FR sans IA ; quatre modules et 32 fonctions conservés.
