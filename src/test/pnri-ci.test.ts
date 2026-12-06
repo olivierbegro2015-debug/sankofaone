@@ -56,3 +56,10 @@ describe('PNRI-033/034 crédits clients et dettes', () => {
     expect(creditPosition(30000, 20000, 45000)).toEqual({ net: -25000, afterAll: 5000, shortNow: true });
   });
 });
+
+import { cashForecast } from '@/one/pnriCi';
+describe('PNRI-048 prévision', () => {
+  it('50 000 en caisse, 100 000 entrent, 130 000 sortent : manque au 2e mois', () => {
+    expect(cashForecast(50000, 100000, 130000)).toEqual({ list: [20000, -10000, -40000], firstShortMonth: 2 });
+  });
+});

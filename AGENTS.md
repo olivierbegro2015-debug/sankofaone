@@ -59,3 +59,4 @@
 - 2027 offers: catalogue in pricing2027.ts; payable annual products TPE_AN/PME_AN in payments.ts + DB fn. Why: server amounts.
 - Partner features: partnerServices.ts (no fake API).
 - PNRI: CI only (pnriCi.ts).
+- PNRI Transition saves: one row per user in pnri_transition_saves (CI only), read with own-row RLS, written only by saveTransition after the second-step check. Why: entrepreneurs find their inputs again without client writes.

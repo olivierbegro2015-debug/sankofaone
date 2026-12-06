@@ -100,3 +100,10 @@ export function splitPersonal(cashIn: number, proExpenses: number, personalWithd
 export function creditPosition(caisse: number, owedToMe: number, iOwe: number) {
   return { net: Math.round(owedToMe - iOwe), afterAll: Math.round(caisse + owedToMe - iOwe), shortNow: iOwe > caisse };
 }
+
+/** PNRI-048 : caisse prévue mois par mois avec les entrées et sorties habituelles ; premier mois négatif signalé. */
+export function cashForecast(cash: number, monthlyIn: number, monthlyOut: number, months = 3) {
+  const list = Array.from({ length: months }, (_, i) => Math.round(cash + (i + 1) * (monthlyIn - monthlyOut)));
+  const firstShort = list.findIndex(v => v < 0);
+  return { list, firstShortMonth: firstShort < 0 ? null : firstShort + 1 };
+}

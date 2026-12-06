@@ -5930,6 +5930,28 @@ export type Database = {
         }
         Relationships: []
       }
+      pnri_transition_saves: {
+        Row: {
+          country: string
+          data: NonNullable<Json>
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          country?: string
+          data?: NonNullable<Json>
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          country?: string
+          data?: NonNullable<Json>
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       precheck_runs: {
         Row: {
           anomalies: NonNullable<Json>
