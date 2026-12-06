@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react';
 import { Check, RefreshCw, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { request } from './api';
-import { L } from './appI18n';
+import { L, currentAppLang } from './appI18n';
 import { nativeFields, type WaDraft } from './whatsappNative';
 import { useServerFn } from '@tanstack/react-start';
 import { startPayment } from './payments.functions';
 import { SignatureDialog } from './SignatureDialog';
 import { PAYABLE } from './payments';
+import { chargeNotice } from './countryPresentation';
+import { getRates } from './exchange.functions';
 import type { WaReadResult } from './whatsappParity';
 
 type DraftView = WaDraft & { role?: string; documents?: { id: string; name: string; mime_type: string; category: string }[]; invoices?: { id: string; title: string; revision?: number }[]; records?: { id: string; title: string; revision?: number; status: string }[] };
@@ -43,6 +45,9 @@ export function WhatsAppDrafts() {
       if ('rows' in result) return;
       if (result.ready === false) { setError((result.missing ?? [L('Complète les informations et les pièces de ton dossier.')]).join(' · ')); return; }
       if (result.kind === 'payment' && result.product && result.businessId && result.requestId) {
+        const charged = (PAYABLE as Record<string, { amount: number } | undefined>)[result.product]?.amount;
+        const notice = charged && d.country ? chargeNotice(d.country, charged, currentAppLang(), await getRates().catch(() => null)) : null;
+        if (notice && !window.confirm(notice)) return;
         const checkout = await pay({ data: { product: result.product, businessId: result.businessId, requestId: result.requestId } });
         if (checkout.ok) window.location.assign(checkout.url); else setError(L(checkout.message));
         return;
