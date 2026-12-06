@@ -333,6 +333,19 @@ async function handleMessage(db: Db, m: IncomingMessage) {
   if (turn.action === 'optout') patch['opted_out_at'] = new Date().toISOString();
   if (turn.action === 'optin') patch['opted_out_at'] = null;
   if (turn.action === 'link' && turn.linkCode) replies.push(await linkAccount(db, contact, turn.linkCode));
+  if (turn.action === 'pay' && contact.user_id) {
+    const { readWaDraft, WA_DRAFT_KEY } = await import('./whatsappNative');
+    const draft = readWaDraft(answers);
+    const product = String(draft?.values['product'] ?? '');
+    if (draft && draft.userId === contact.user_id && draft.businessId && ['FORMALISATION', 'TPE', 'PME', 'UPGRADE'].includes(product)) {
+      const { startSankofaPayment } = await import('./paymentStart.server');
+      // No admin privilege through WhatsApp: the role check answers "not admin".
+      const noAdmin = { rpc: async () => ({ data: false, error: null }) };
+      const res = await startSankofaPayment(noAdmin as never, contact.user_id, { product: product as 'TPE', businessId: draft.businessId, requestId: draft.id }).catch(() => ({ ok: false as const, message: 'Paiement impossible pour le moment. Rien n’a été payé.' }));
+      if (res.ok) { delete answers[WA_DRAFT_KEY]; replies.push(`Ton paiement sécurisé est prêt. Le montant est fixé par Sankofa One ; valide-le avec ton code Mobile Money sur la page du prestataire :\n${res.url}\nTu recevras la confirmation ici dès que le paiement est reçu.`); }
+      else replies.push(`${res.message}\nÉcris MENU pour revenir.`);
+    }
+  }
   if (turn.action === 'track') replies.push(await trackFor(db, contact.user_id));
   if (turn.action === 'handoff') {
     await notifyAdvisors(db, wa, Boolean(contact.user_id));

@@ -20,6 +20,14 @@ function run(feature: string, answers: string[]) {
   return { state, draft: readWaDraft(state.answers, now) };
 }
 describe('Démarches WhatsApp avancées sans IA', () => {
+  it('le paiement confirmé dans WhatsApp demande l’ouverture du paiement sécurisé, sans montant saisi', () => {
+    let state: BotState = { ...INITIAL_STATE, country: 'CI', answers: {} };
+    let action = 'none';
+    for (const input of ['wa:feature:payments', '1', '2', 'CONFIRMER']) { const turn = transactionTurn(state, input, null, { now, native: context }); action = turn.action; state = normalizeState(turn.state); }
+    expect(action).toBe('pay');
+    const d = readWaDraft(state.answers, now);
+    expect(d?.values['product']).toBe('TPE'); expect(d?.values).not.toHaveProperty('amount'); expect(d?.businessId).toBe(context.businesses[0]?.id);
+  });
   it('garde le simulateur comme premier choix', () => { expect(transactionMenu('fr').split('\n')[1]).toBe('1 · Simulateur'); });
   it.each([
     ['dossiers', ['1', 'NEW', 'Entreprise fictive', 'Commerce', 'Abidjan quartier fictif', 'Abidjan', 'Dirigeant fictif', 'fixture@example.invalid', '1000000']],
@@ -28,7 +36,6 @@ describe('Démarches WhatsApp avancées sans IA', () => {
     ['ledger', ['1', 'Vente fictive', today, '2', '571', 'Caisse', '1', '4500', '701', 'Ventes', '2', '4500']],
     ['tax-profile', ['1', 'FISCAL-FICTIF', '-', '-', '-']],
     ['statements', ['1', String(new Date(now).getUTCFullYear()), '1', '3000000', '2']],
-    ['payments', ['1', '2']],
     ['fne', ['1', 'SEND', 'Facture fictive']],
     ['documents', ['1', '2', 'Projet fictif.pdf']],
     ['changes', ['1', 'NOM', 'CI-FICTIF-123456', 'Ancien nom fictif', 'Nouveau nom fictif', '-', '2', today]],

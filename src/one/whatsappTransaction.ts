@@ -127,6 +127,8 @@ export function transactionTurn(prev: BotState, input: string, base: string | nu
     const result = nativeAnswer(draft, nativeInput, tx.lang, opts.native);
     state.answers[WA_DRAFT_KEY] = JSON.stringify(result.draft);
     const secure = WA_FEATURES.find(f => f.id === 'security');
+    // Payment opens the provider's checkout here: the operator's PIN authorizes it, the amount stays server-owned.
+    if (result.draft.phase === 'ready' && result.draft.feature === 'payments') return emit([result.reply], 'pay');
     const url = result.draft.phase === 'ready' && secure ? waFeatureUrl(secure, base, state.country, tx.lang) : null;
     return emit([result.reply, ...(url ? [url] : [])]);
   }
