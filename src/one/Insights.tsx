@@ -10,6 +10,8 @@ import './insights.css';
 import { recentMonths, vatDraft } from './taxDrafts';
 import { TaxPortalLinks } from './TaxPortalLinks';
 import { withAiName } from './djeliPersona';
+import { PARTNER_SERVICES, serviceRequestText } from './partnerServices';
+import { COMPANY as SANKOFA_CO } from './legal';
 import { DUNNING_LABELS, TENDER_CHECKS, assemblyCheck, bankReadiness, crmPipeline, licenceAlerts, recentTransfers, hrDeadlines, supplierDebts, dunningStage, searchActivities, stockSummary, tenderDeadlines, tenderEligibility, trademarkAlerts, type TenderKey } from './businessTools';
 
 const dayMonth = (iso: string) => { const d = new Date(iso + 'T00:00:00Z'); return { d: d.getUTCDate(), m: new Intl.DateTimeFormat(appLocale(), { month: 'short', timeZone: 'UTC' }).format(d).replace('.', '').toUpperCase() }; };
@@ -216,6 +218,8 @@ function BusinessToolsCard({ workspace }: { workspace: Workspace }) {
     <h3>{L('Prêt pour un financement ?')} — {bank.score} / 100</h3>
     <p className="ins-empty">{L('Indicateur interne, pas un score de crédit ni une garantie de prêt.')}</p>
     {bank.todo.length ? <ul>{bank.todo.map(t => <li key={t}>{L(t)}</li>)}</ul> : null}
+    <h3>{L('Services avec nos partenaires')}</h3>
+    <ul>{PARTNER_SERVICES.map(x => <li key={x.code}><strong>{L(x.title)}</strong> — {L(x.partner)} · {L('À fournir')} : {x.pieces.map(L).join(', ')} · <a href={`${SANKOFA_CO.whatsapp}?text=${encodeURIComponent(serviceRequestText(x, workspace.business?.name))}`} target="_blank" rel="noopener noreferrer">{L('Je le demande')}</a></li>)}</ul>
     <h3>{L('Trouver mon secteur d’activité')}</h3>
     <input className="one-input" value={q} onChange={e => setQ(e.target.value)} placeholder={L('Ex. restauration, transport…')} aria-label={L('Trouver mon secteur d’activité')} />
     <ul>{searchActivities(q).slice(0, 5).map(([c, l]) => <li key={c}><strong>{c}</strong> — {L(l)}</li>)}</ul>

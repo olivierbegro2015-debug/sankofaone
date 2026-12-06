@@ -230,7 +230,7 @@ export function C5Shell({ active, country, onNav, lang, setLang, children, staff
         {deskNav ? <div onClickCapture={() => setOpen(false)}>{deskNav}</div> : <>
         {!partnerOnly && <>
         {business}
-        {items.map(n => { const locked = !isSignedIn && isPrivateNav(n.id); return <button key={n.id} className={`c5-link ${active === n.id ? 'active' : ''}`} aria-current={active === n.id ? 'page' : undefined} aria-label={locked ? `${n.label} · ${L('Connecte-toi pour ouvrir')}` : undefined} onClick={() => go(n.id)}><n.icon size={17} />{n.label}{n.id === 'dossiers' && documentsCount ? <span className="c5-count">{documentsCount}</span> : null}{locked && <Lock size={13} className="c5-lock" aria-hidden />}</button>; }).flatMap((el, i) => items[i]?.id === 'djeli' ? [el, offersLink] : [el])}
+        {items.map(n => { const locked = !isSignedIn && isPrivateNav(n.id); return <button key={n.id} className={`c5-link ${active === n.id ? 'active' : ''}`} aria-current={active === n.id ? 'page' : undefined} aria-label={locked ? `${n.label} · ${L('Connecte-toi pour ouvrir')}` : undefined} onClick={() => go(n.id)}><n.icon size={17} />{n.label}{n.id === 'dossiers' && documentsCount ? <span className="c5-count">{documentsCount}</span> : null}{locked && <Lock size={13} className="c5-lock" aria-hidden />}</button>; }).flatMap((el, i) => items[i]?.id === 'home' ? [el, offersLink] : [el])}
         <div className="c5-side-sep" aria-hidden />
         </>}
         {/* One « Devenir partenaire » entry: the guided page before applying, the partner space once an application exists. */}
@@ -255,7 +255,7 @@ export function C5Shell({ active, country, onNav, lang, setLang, children, staff
       </main>
     </div>
     {!deskNav && !partnerOnly && <nav className="c5-bottom" aria-label={L('Navigation mobile')}>
-      {bottom.map(n => <button key={n.id} className={`${active === n.id ? 'active' : ''}${n.plus ? ' c5-bottom-plus' : ''}`} aria-current={active === n.id ? 'page' : undefined} onClick={() => go(n.id)}><n.icon size={20} /><span>{n.label}</span></button>).flatMap((el, i) => bottom[i]?.id === 'djeli' ? [el, <Link key="offers" to="/offres" search={{ country }} className={`c5-bottom-link ${active === 'offers' ? 'active' : ''}`} aria-current={active === 'offers' ? 'page' : undefined}><BadgeCheck size={20} /><span>{L('Nos offres')}</span></Link>] : [el])}
+      {bottom.map(n => <button key={n.id} className={`${active === n.id ? 'active' : ''}${n.plus ? ' c5-bottom-plus' : ''}`} aria-current={active === n.id ? 'page' : undefined} onClick={() => go(n.id)}><n.icon size={20} /><span>{n.label}</span></button>).flatMap((el, i) => bottom[i]?.id === 'home' ? [el, <Link key="offers" to="/offres" search={{ country }} className={`c5-bottom-link ${active === 'offers' ? 'active' : ''}`} aria-current={active === 'offers' ? 'page' : undefined}><BadgeCheck size={20} /><span>{L('Nos offres')}</span></Link>] : [el])}
     </nav>}
   </div>;
 }

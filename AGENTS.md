@@ -58,3 +58,4 @@
 - WA shares engine/forms/links. Why: gates.
 - Stock/trademark = registry entryTypes; rules businessTools.ts. Why: audit.
 - 2027 offers: catalogue in pricing2027.ts; payable annual products TPE_AN/PME_AN in payments.ts + DB fn. Why: server amounts.
+- CDC-060 partner features: request flows in partnerServices.ts; no simulated official API. Why: conventions assumed signed.
