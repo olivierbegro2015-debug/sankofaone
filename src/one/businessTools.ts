@@ -73,3 +73,54 @@ export function tenderDeadlines(rows: Row[], now = Date.now(), days = 30) {
     .map(r => ({ id: r.id, name: String(r.data['name'] ?? r.title), buyer: String(r.data['buyer'] ?? ''), deadline: String(r.data['tenderDeadline']), daysLeft: Math.ceil((Date.parse(String(r.data['tenderDeadline']) + 'T23:59:59Z') - now) / DAY) }))
     .filter(t => Number.isFinite(t.daysLeft) && t.daysLeft <= days && t.daysLeft >= -7).sort((a, b) => a.daysLeft - b.daysLeft);
 }
+
+const dLeft = (iso: unknown, now: number) => typeof iso === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(iso) ? Math.ceil((Date.parse(iso + 'T23:59:59Z') - now) / DAY) : NaN;
+
+/** F29 : prospects ouverts, relances dues (date passée ou dans 7 jours) et montant espéré. */
+export function crmPipeline(rows: Row[], now = Date.now()) {
+  const items = rows.filter(r => r.status !== 'ARCHIVED' && r.data['entryType'] === 'PROSPECT');
+  const open = items.filter(r => r.data['crmStage'] === 'NEW' || r.data['crmStage'] === 'QUOTE');
+  const due = open.map(r => ({ id: r.id, name: String(r.data['name'] ?? r.title), date: String(r.data['nextAction'] ?? ''), daysLeft: dLeft(r.data['nextAction'], now) }))
+    .filter(x => Number.isFinite(x.daysLeft) && x.daysLeft <= 7).sort((a, b) => a.daysLeft - b.daysLeft);
+  const sum = (l: Row[]) => l.reduce((t, r) => t + (Number(r.data['dealAmount']) || 0), 0);
+  return { open: open.length, won: items.filter(r => r.data['crmStage'] === 'WON').length, expected: sum(open), due };
+}
+
+/** F24 : dettes fournisseurs (commandes non payées) et échéances proches ou dépassées. */
+export function supplierDebts(rows: Row[], now = Date.now()) {
+  const unpaid = rows.filter(r => r.status !== 'ARCHIVED' && r.data['entryType'] === 'PURCHASE' && r.data['purchaseStage'] !== 'PAID')
+    .map(r => ({ id: r.id, name: String(r.data['name'] ?? r.title), supplier: String(r.data['supplier'] ?? ''), amount: Number(r.data['purchaseAmount']) || 0, stage: String(r.data['purchaseStage']), daysLeft: dLeft(r.data['purchaseDue'], now) }));
+  return { total: unpaid.reduce((t, x) => t + x.amount, 0), due: unpaid.filter(x => Number.isFinite(x.daysLeft) && x.daysLeft <= 15).sort((a, b) => a.daysLeft - b.daysLeft) };
+}
+
+/** F25 : fins de période d'essai et de contrat dans les 30 jours (rappel seulement). */
+export function hrDeadlines(rows: Row[], now = Date.now(), days = 30) {
+  const out: { id: string; name: string; kind: 'TRIAL' | 'END'; date: string; daysLeft: number }[] = [];
+  for (const r of rows) {
+    if (r.status === 'ARCHIVED' || r.data['entryType'] !== 'EMPLOYEE') continue;
+    const name = String(r.data['name'] ?? r.title);
+    for (const [k, kind] of [['trialEnd', 'TRIAL'], ['contractEnd', 'END']] as const) {
+      const n = dLeft(r.data[k], now);
+      if (Number.isFinite(n) && n >= 0 && n <= days) out.push({ id: r.id + k, name, kind, date: String(r.data[k]), daysLeft: n });
+    }
+  }
+  return out.sort((a, b) => a.daysLeft - b.daysLeft);
+}
+
+/** F46 : préparation au financement, score interne expliqué (jamais un score de crédit officiel). */
+export const BANK_CHECKS = [
+  { key: 'registered', label: 'Entreprise immatriculée (preuve officielle enregistrée)', weight: 30 },
+  { key: 'invoices', label: 'Au moins 3 factures enregistrées', weight: 20 },
+  { key: 'paid', label: 'Plus de la moitié des factures payées', weight: 15 },
+  { key: 'noLate', label: 'Aucune facture client en retard de plus de 60 jours', weight: 15 },
+  { key: 'contracts', label: 'Au moins un contrat enregistré', weight: 10 },
+  { key: 'registry', label: 'Registre des associés tenu', weight: 10 },
+] as const;
+export type BankInput = { registered: boolean; invoices: number; paidInvoices: number; maxDaysLate: number; contracts: number; associates: number };
+export function bankReadiness(i: BankInput) {
+  const ok: Record<typeof BANK_CHECKS[number]['key'], boolean> = {
+    registered: i.registered, invoices: i.invoices >= 3, paid: i.invoices > 0 && i.paidInvoices * 2 > i.invoices,
+    noLate: i.maxDaysLate <= 60, contracts: i.contracts >= 1, registry: i.associates >= 1,
+  };
+  return { score: BANK_CHECKS.reduce((t, c) => t + (ok[c.key] ? c.weight : 0), 0), todo: BANK_CHECKS.filter(c => !ok[c.key]).map(c => c.label) };
+}

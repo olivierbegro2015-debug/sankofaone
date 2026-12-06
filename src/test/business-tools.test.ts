@@ -24,3 +24,14 @@ describe('lot 60-2', () => {
     expect(registryExtraError2({ entryType: 'TENDER', tenderDeadline: 'x' })).not.toBeNull();
   });
 });
+
+import { bankReadiness, crmPipeline, hrDeadlines, supplierDebts } from '../one/businessTools';
+describe('lot 60-3', () => {
+  const now = Date.parse('2026-12-06T12:00:00Z');
+  const row = (data: Record<string, unknown>) => ({ id: String(Math.random()), title: '', status: 'OPEN', data });
+  it('CDD sans date de fin refusé', () => { expect(registryExtraError2({ entryType: 'EMPLOYEE', contractType: 'CDD', hireDate: '2026-01-01' })).toBeTruthy(); expect(registryExtraError2({ entryType: 'EMPLOYEE', contractType: 'CDI', hireDate: '2026-01-01' })).toBeNull(); });
+  it('relances prospects dans 7 jours', () => { const r = crmPipeline([row({ entryType: 'PROSPECT', name: 'A', crmStage: 'QUOTE', nextAction: '2026-12-10', dealAmount: 1000 }), row({ entryType: 'PROSPECT', name: 'B', crmStage: 'WON' })], now); expect(r.due.map(d => d.name)).toEqual(['A']); expect(r.expected).toBe(1000); expect(r.won).toBe(1); });
+  it('dettes fournisseurs hors payées', () => { expect(supplierDebts([row({ entryType: 'PURCHASE', purchaseStage: 'PAID', purchaseAmount: 5 }), row({ entryType: 'PURCHASE', purchaseStage: 'RECEIVED', purchaseAmount: 7 })], now).total).toBe(7); });
+  it('fin d’essai dans 30 jours', () => { expect(hrDeadlines([row({ entryType: 'EMPLOYEE', name: 'C', trialEnd: '2026-12-20' })], now)).toHaveLength(1); });
+  it('score financement', () => { expect(bankReadiness({ registered: true, invoices: 4, paidInvoices: 3, maxDaysLate: 0, contracts: 1, associates: 1 }).score).toBe(100); expect(bankReadiness({ registered: false, invoices: 0, paidInvoices: 0, maxDaysLate: 90, contracts: 0, associates: 0 }).score).toBe(0); });
+});

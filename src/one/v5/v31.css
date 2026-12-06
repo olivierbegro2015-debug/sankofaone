@@ -4,7 +4,7 @@
   --c5-ink: oklch(0.25 0.06 262);
   --c5-muted: oklch(0.5 0.03 258);
   --c5-line: oklch(0.91 0.015 80);
-  --c5-canvas: oklch(0.975 0.014 85);
+  --c5-canvas: oklch(1 0 0);
   --c5-paper: oklch(1 0 0);
   --c5-accent: oklch(0.7 0.17 55);
   --c5-on-accent: oklch(1 0 0);

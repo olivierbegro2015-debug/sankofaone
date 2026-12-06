@@ -5,7 +5,7 @@
   --c5-ink: oklch(0.26 0.06 262);
   --c5-muted: oklch(0.55 0.03 255);
   --c5-line: oklch(0.93 0.004 200);
-  --c5-canvas: oklch(0.975 0.008 105);
+  --c5-canvas: oklch(1 0 0);
   --c5-paper: oklch(1 0 0);
   --c5-accent: oklch(0.69 0.11 70);
   --c5-on-accent: oklch(1 0 0);
@@ -59,7 +59,7 @@
   --c5-ink: oklch(0.31 0.03 50);
   --c5-muted: oklch(0.53 0.04 55);
   --c5-line: oklch(0.9 0.03 75);
-  --c5-canvas: oklch(0.97 0.017 85);
+  --c5-canvas: oklch(1 0 0);
   --c5-paper: oklch(0.985 0.012 80);
   --c5-accent: oklch(0.62 0.15 40);
   --c5-a2: oklch(0.43 0.06 180);

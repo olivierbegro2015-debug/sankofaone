@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { recordStatusLabel } from './reviewStatus';
 import { ArrowRight, CheckCircle2, ChevronLeft, ChevronRight, Circle, Clock3 } from 'lucide-react';
-import { capTable, deadlines, invoiceAmount, legalCalendar, monthGrid, monthlyRevenue, readinessScore, receivables, reminderLinks, reminderText, treasury } from './insights';
+import { capTable, issuedInvoice, deadlines, invoiceAmount, legalCalendar, monthGrid, monthlyRevenue, readinessScore, receivables, reminderLinks, reminderText, treasury } from './insights';
 import './v5/plainTerms';
 import { L, appLocale, wholeNumber } from './appI18n';
 import { STATUS_LABELS, type Workspace } from './types';
@@ -10,7 +10,7 @@ import './insights.css';
 import { recentMonths, vatDraft } from './taxDrafts';
 import { TaxPortalLinks } from './TaxPortalLinks';
 import { withAiName } from './djeliPersona';
-import { DUNNING_LABELS, TENDER_CHECKS, dunningStage, searchActivities, stockSummary, tenderDeadlines, tenderEligibility, trademarkAlerts, type TenderKey } from './businessTools';
+import { DUNNING_LABELS, TENDER_CHECKS, bankReadiness, crmPipeline, hrDeadlines, supplierDebts, dunningStage, searchActivities, stockSummary, tenderDeadlines, tenderEligibility, trademarkAlerts, type TenderKey } from './businessTools';
 
 const dayMonth = (iso: string) => { const d = new Date(iso + 'T00:00:00Z'); return { d: d.getUTCDate(), m: new Intl.DateTimeFormat(appLocale(), { month: 'short', timeZone: 'UTC' }).format(d).replace('.', '').toUpperCase() }; };
 
@@ -174,6 +174,11 @@ function BusinessToolsCard({ workspace }: { workspace: Workspace }) {
   const [checks, setChecks] = useState<Partial<Record<TenderKey, boolean>>>({});
   const tender = tenderEligibility({ ...checks, registered: registered || checks.registered === true });
   const [q, setQ] = useState('');
+  const crm = useMemo(() => crmPipeline(reg), [reg]);
+  const debts = useMemo(() => supplierDebts(reg), [reg]);
+  const hr = useMemo(() => hrDeadlines(reg), [reg]);
+  const rec = useMemo(() => receivables(workspace.records), [workspace]);
+  const bank = bankReadiness({ registered, invoices: workspace.records.filter(issuedInvoice).length, paidInvoices: workspace.records.filter(r => issuedInvoice(r) && (r.status === 'PAID' || r.data['paid'] === true)).length, maxDaysLate: Math.max(0, ...rec.items.map(i => i.daysLate)), contracts: workspace.records.filter(r => r.kind === 'contracts').length, associates: reg.filter(r => r.data['entryType'] === 'ASSOCIATE').length });
   return <section className="ins-card ins-wide">
     <header><div><h2>{L('Outils de gestion')}</h2><p>{L('Indicatif, à vérifier avec ton conseil')}</p></div></header>
     <h3>{L('Stocks')}</h3>
@@ -185,6 +190,15 @@ function BusinessToolsCard({ workspace }: { workspace: Workspace }) {
     <h3>{L('Puis-je répondre à un appel d’offres ?')} — {tender.score} %</h3>
     {tenders.length ? <ul>{tenders.map(x => <li key={x.id}><strong>{x.name}</strong>{x.buyer ? ` (${x.buyer})` : ''} — {x.deadline} · {x.daysLeft < 0 ? L('Date limite passée') : `${L('Dans')} ${x.daysLeft} ${L('jours')}`}</li>)}</ul> : <p className="ins-empty">{L('Ajoute tes appels d’offres dans le registre pour suivre leurs dates limites.')}</p>}
     <ul>{TENDER_CHECKS.map(c => <li key={c.key}><label><input type="checkbox" checked={c.key === 'registered' && registered ? true : checks[c.key] === true} disabled={c.key === 'registered' && registered} onChange={e => setChecks(v => ({ ...v, [c.key]: e.target.checked }))} /> {L(c.label)}</label></li>)}</ul>
+    <h3>{L('Prospects et clients')}</h3>
+    {crm.open || crm.won ? <p>{crm.open} {L('en cours')} · {wholeNumber(crm.expected)} FCFA {L('espérés')} · {crm.won} {L('gagnés')}{crm.due.length ? ` · ${L('À relancer')} : ${crm.due.map(d => d.name).join(', ')}` : ''}</p> : <p className="ins-empty">{L('Ajoute tes prospects dans le registre (« Prospect / client »).')}</p>}
+    <h3>{L('Fournisseurs à payer')}</h3>
+    {debts.total ? <p>{L('Total dû')} : <strong>{wholeNumber(debts.total)} FCFA</strong>{debts.due.length ? ` · ${L('Bientôt dû')} : ${debts.due.map(d => `${d.name} (${d.daysLeft < 0 ? L('en retard') : d.daysLeft + ' ' + L('jours')})`).join(', ')}` : ''}</p> : <p className="ins-empty">{L('Aucun achat fournisseur à payer.')}</p>}
+    <h3>{L('Salariés : dates à venir')}</h3>
+    {hr.length ? <ul>{hr.map(h => <li key={h.id}><strong>{h.name}</strong> — {L(h.kind === 'TRIAL' ? 'Fin de la période d’essai' : 'Fin du contrat')} {h.date} · {L('Dans')} {h.daysLeft} {L('jours')}</li>)}</ul> : <p className="ins-empty">{L('Aucune fin d’essai ou de contrat dans les 30 jours.')}</p>}
+    <h3>{L('Prêt pour un financement ?')} — {bank.score} / 100</h3>
+    <p className="ins-empty">{L('Indicateur interne, pas un score de crédit ni une garantie de prêt.')}</p>
+    {bank.todo.length ? <ul>{bank.todo.map(t => <li key={t}>{L(t)}</li>)}</ul> : null}
     <h3>{L('Trouver mon secteur d’activité')}</h3>
     <input className="one-input" value={q} onChange={e => setQ(e.target.value)} placeholder={L('Ex. restauration, transport…')} aria-label={L('Trouver mon secteur d’activité')} />
     <ul>{searchActivities(q).slice(0, 5).map(([c, l]) => <li key={c}><strong>{c}</strong> — {L(l)}</li>)}</ul>

@@ -30,7 +30,7 @@ export function suretiesDueSoon(rows: { data: Record<string, unknown>; status: s
 
 // Lot 60-2 : F20 stocks et F43 marques, inscrits au registre (mêmes droits, audit et abonnement).
 export const TRADEMARK_OFFICES = { OAPI: 'OAPI (pays membres)', ARIPO: 'ARIPO', NATIONAL: 'Office national', WIPO: 'Enregistrement international (OMPI)' } as const;
-export const EXTRA_KEYS_2 = ['stockQty', 'unitCost', 'minQty', 'tmOffice', 'tmNumber', 'filingDate', 'buyer', 'tenderDeadline', 'tenderAmount'] as const;
+export const EXTRA_KEYS_2 = ['stockQty', 'unitCost', 'minQty', 'tmOffice', 'tmNumber', 'filingDate', 'buyer', 'tenderDeadline', 'tenderAmount', 'crmStage', 'nextAction', 'dealAmount', 'supplier', 'purchaseAmount', 'purchaseDue', 'purchaseStage', 'contractType', 'hireDate', 'trialEnd', 'contractEnd'] as const;
 
 /** Contrôles des stocks et des marques ; message d'erreur ou null. */
 export function registryExtraError2(d: Record<string, unknown>): string | null {
@@ -48,5 +48,28 @@ export function registryExtraError2(d: Record<string, unknown>): string | null {
     if (!isDate(d['tenderDeadline'])) return 'Date limite de dépôt invalide.';
     if (d['tenderAmount'] !== undefined && d['tenderAmount'] !== '' && !int(d['tenderAmount'], 0)) return 'Montant estimé invalide.';
   }
+  const optDate = (k: string) => d[k] !== undefined && d[k] !== '' && !isDate(d[k]);
+  if (d['entryType'] === 'PROSPECT') {
+    if (!(String(d['crmStage']) in CRM_STAGES)) return 'Étape commerciale invalide.';
+    if (optDate('nextAction')) return 'Date de relance invalide.';
+    if (d['dealAmount'] !== undefined && d['dealAmount'] !== '' && !int(d['dealAmount'], 0)) return 'Montant espéré invalide.';
+  }
+  if (d['entryType'] === 'PURCHASE') {
+    if (!(String(d['purchaseStage']) in PURCHASE_STAGES)) return 'Étape d’achat invalide.';
+    if (!int(d['purchaseAmount'], 1)) return 'Montant de la commande invalide.';
+    if (optDate('purchaseDue')) return 'Échéance de paiement invalide.';
+  }
+  if (d['entryType'] === 'EMPLOYEE') {
+    if (!(String(d['contractType']) in CONTRACT_TYPES)) return 'Type de contrat invalide.';
+    if (!isDate(d['hireDate'])) return 'Date d’embauche invalide.';
+    if (optDate('trialEnd') || optDate('contractEnd')) return 'Date invalide.';
+    if (d['contractType'] !== 'CDI' && !isDate(d['contractEnd'])) return 'Date de fin du contrat requise.';
+    if (isDate(d['contractEnd']) && String(d['contractEnd']) < String(d['hireDate'])) return 'La fin du contrat précède l’embauche.';
+  }
   return null;
 }
+
+// Lot 60-3 : F29 prospects, F24 achats fournisseurs, F25 salariés (registre interne ; aucune décision RH automatique).
+export const CRM_STAGES = { NEW: 'Nouveau contact', QUOTE: 'Devis envoyé', WON: 'Gagné', LOST: 'Perdu' } as const;
+export const PURCHASE_STAGES = { ORDERED: 'Commandé', RECEIVED: 'Reçu', INVOICED: 'Facture reçue', PAID: 'Payé' } as const;
+export const CONTRACT_TYPES = { CDI: 'CDI', CDD: 'CDD', STAGE: 'Stage', APPRENTI: 'Apprentissage' } as const;
