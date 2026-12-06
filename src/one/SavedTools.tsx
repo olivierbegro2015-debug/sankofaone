@@ -57,7 +57,8 @@ export function Payslips({ company }: { company?: string }) {
         <tr><td>{L('Charges patronales CNPS et CMU')}</td><td style={{ textAlign: 'right' }}>{fmt(r.cnpsEmployer + r.cmuEmployee)}</td></tr>
         <tr><td>{L('Coût total employeur')}</td><td style={{ textAlign: 'right' }}>{fmt(r.employerCost)}</td></tr>
       </tbody></table>
-      <p><small>{L('Bulletin préparé par Sankofa One à partir de tes saisies. Barèmes ITS 2024 et CNPS 2025, accident du travail à 2 %. À vérifier avec ton comptable avant remise au salarié.')}</small></p>
+      <p><small>{L('Bulletin préparé par Sankofa One à partir de tes saisies. Vérifié : barème ITS et réduction pour charges de famille (ordonnance 2023-719), taux et plafonds CNPS 2025, CMU 500 + 500 FCFA, base CNPS au moins égale au SMIG (75 000 FCFA).')}</small></p>
+      <p><small><strong>{L('À confirmer par ton comptable')}</strong> : {L('taux accident du travail de ton secteur (2 % appliqué, de 2 à 5 %) ; CMU du conjoint et des enfants ; indemnités vraiment exonérées d’ITS ; nombre de parts ; taxes patronales sur salaires (contribution employeur, taxe d’apprentissage, formation continue), non comptées ; temps partiel, heures supplémentaires et avantages en nature ; convention collective.')}</small></p>
       <button type="button" className="c5-btn small" onClick={() => window.print()}>{L('Imprimer le bulletin')}</button>
     </article>}
   </Section>;

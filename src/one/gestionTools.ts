@@ -43,8 +43,10 @@ export function itsCi(taxableMonthly: number, parts = 1) {
   return { gross, ricf: Math.min(gross, RICF_CI[String(p)] ?? 0), net: Math.max(0, gross - (RICF_CI[String(p)] ?? 0)) };
 }
 /** CNPS salariés (CLEISS 2025) : retraite 6,3 % salarié / 7,7 % employeur, plafond 3 375 000 ; employeur : PF 5 %, maternité 0,75 %, AT 2 à 5 %, plafond 70 000 ; CMU 1 000/personne (500 + 500). */
+export const CI_SMIG = 75_000;
 export function cnpsCi(grossMonthly: number, atRate = 0.02) {
-  const g = Math.max(0, Math.round(Number(grossMonthly) || 0));
+  const raw = Math.max(0, Math.round(Number(grossMonthly) || 0));
+  const g = raw > 0 ? Math.max(raw, CI_SMIG) : 0; // CLEISS 2025: the contribution base cannot be below the SMIG
   const pension = Math.min(g, 3_375_000), small = Math.min(g, 70_000);
   const at = Math.min(0.05, Math.max(0.02, atRate));
   return { employee: Math.round(pension * 0.063), employer: Math.round(pension * 0.077 + small * (0.05 + 0.0075 + at)) };

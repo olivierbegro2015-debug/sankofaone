@@ -10,6 +10,8 @@ describe('outils de gestion', () => {
   it('ITS : 300 000, 1 part = 26 400 + 12 600 = 39 000', () => expect(itsCi(300000, 1).net).toBe(39000));
   it('ITS : 300 000, 2 parts = 39 000 − 11 000', () => expect(itsCi(300000, 2).net).toBe(28000));
   it('CNPS salarié : 6,3 % retraite', () => expect(cnpsCi(100000).employee).toBe(6300));
+  it('CNPS : base jamais inférieure au SMIG (75 000)', () => { expect(cnpsCi(50000).employee).toBe(4725); expect(cnpsCi(0).employee).toBe(0); });
+  it('ITS : 300 000 bruts, 1 part = 39 000 ; 3 parts = 17 000', () => { expect(itsCi(300000, 1).net).toBe(39000); expect(itsCi(300000, 3).net).toBe(17000); });
   it('comparateur : offre la moins chère en premier', () => {
     const r = compareOffers([{ name: 'A', amount: 1e6, ratePct: 15, months: 12, fees: 0 }, { name: 'B', amount: 1e6, ratePct: 12, months: 12, fees: 10000 }]);
     expect(r[0]!.name).toBe('B');
