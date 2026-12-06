@@ -14,7 +14,7 @@ import { COMPANY } from '@/one/legal';
 export const Route = createFileRoute('/offres')({
   head: () => ({ meta: [
     { title: 'Nos offres et abonnements 2027 · Sankofa One' },
-    { name: 'description', content: 'Offres Sankofa One : FREE, TPE 5 000, PME 15 000, BUSINESS PRO 30 000, ENTERPRISE à partir de 75 000 FCFA par mois. À l’année, tu paies 10 mois.' },
+    { name: 'description', content: 'Abonnements Sankofa One pour gérer ton entreprise : FREE, TPE 5 000, PME 15 000, BUSINESS PRO 30 000 FCFA par mois, ENTERPRISE sur mesure à partir de 75 000 FCFA par mois. La création d’entreprise se paie à part, une seule fois, selon la forme choisie.' },
     { property: 'og:title', content: 'Offres Sankofa One 2027' },
     { property: 'og:description', content: 'Choisis ton abonnement au mois ou à l’année, payé par Mobile Money ou carte.' },
   ] }),
@@ -57,6 +57,8 @@ function Offers() {
         <button type="button" className={`c5-btn small ${period === 'annual' ? '' : 'secondary'}`} aria-pressed={period === 'annual'} onClick={() => setPeriod('annual')}>{L('À l’année')} · {L('2 mois offerts')}</button>
       </div>
     </header>
+    <h2>{L('Abonnements pour gérer mon entreprise')}</h2>
+    <p>{L('Payés chaque mois ou chaque année. La création de ton entreprise se paie à part, une seule fois : voir plus bas.')}</p>
     <div className="c5-grid" style={{ display: 'grid', gap: 16, gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
       {(Object.keys(OFFERS_2027) as Tier2027[]).map(t => {
         const o = OFFERS_2027[t]; const price = offerPrice(t, period);
