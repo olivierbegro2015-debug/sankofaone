@@ -30,7 +30,7 @@ export function suretiesDueSoon(rows: { data: Record<string, unknown>; status: s
 
 // Lot 60-2 : F20 stocks et F43 marques, inscrits au registre (mêmes droits, audit et abonnement).
 export const TRADEMARK_OFFICES = { OAPI: 'OAPI (pays membres)', ARIPO: 'ARIPO', NATIONAL: 'Office national', WIPO: 'Enregistrement international (OMPI)' } as const;
-export const EXTRA_KEYS_2 = ['stockQty', 'unitCost', 'minQty', 'tmOffice', 'tmNumber', 'filingDate'] as const;
+export const EXTRA_KEYS_2 = ['stockQty', 'unitCost', 'minQty', 'tmOffice', 'tmNumber', 'filingDate', 'buyer', 'tenderDeadline', 'tenderAmount'] as const;
 
 /** Contrôles des stocks et des marques ; message d'erreur ou null. */
 export function registryExtraError2(d: Record<string, unknown>): string | null {
@@ -43,6 +43,10 @@ export function registryExtraError2(d: Record<string, unknown>): string | null {
   if (d['entryType'] === 'TRADEMARK') {
     if (!(String(d['tmOffice']) in TRADEMARK_OFFICES)) return 'Office de dépôt invalide.';
     if (!isDate(d['filingDate'])) return 'Date de dépôt invalide.';
+  }
+  if (d['entryType'] === 'TENDER') {
+    if (!isDate(d['tenderDeadline'])) return 'Date limite de dépôt invalide.';
+    if (d['tenderAmount'] !== undefined && d['tenderAmount'] !== '' && !int(d['tenderAmount'], 0)) return 'Montant estimé invalide.';
   }
   return null;
 }

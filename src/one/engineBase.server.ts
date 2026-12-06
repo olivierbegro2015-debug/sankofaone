@@ -124,7 +124,7 @@ export function validateData(kind: ResourceKind, raw: unknown, previous?: Data, 
   if (kind === 'formalizations' && result['maritalStatus'] !== undefined && !['', 'SINGLE', 'MARRIED', 'OTHER'].includes(String(result['maritalStatus']))) fail(400, 'INVALID_INPUT', 'Situation matrimoniale invalide.');
   for (const key of ['honourDeclaration', 'transmissionConsent']) if (kind === 'formalizations' && result[key] !== undefined && typeof result[key] !== 'boolean') fail(400, 'INVALID_INPUT', 'Le consentement doit être explicite.');
   if (kind === 'registry') {
-    if (!['ASSOCIATE', 'DECISION', 'AMENDMENT', 'BENEFICIARY', 'SURETY', 'STOCK', 'TRADEMARK'].includes(String(result['entryType']))) fail(400, 'INVALID_INPUT', 'Type d’inscription invalide.');
+    if (!['ASSOCIATE', 'DECISION', 'AMENDMENT', 'BENEFICIARY', 'SURETY', 'STOCK', 'TRADEMARK', 'TENDER'].includes(String(result['entryType']))) fail(400, 'INVALID_INPUT', 'Type d’inscription invalide.');
     text(result['name'], 'Nom ou intitulé');
     if (result['entryType'] === 'ASSOCIATE') { positiveInteger(result['shares'], 'Nombre de parts'); positiveInteger(result['contribution'] ?? 0, 'Apport', true); }
     if (result['entryType'] === 'AMENDMENT') { const err = amendmentError(result); if (err) fail(400, 'INVALID_INPUT', err); }

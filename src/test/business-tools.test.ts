@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dunningStage, searchActivities, stockSummary, tenderEligibility, trademarkRenewal } from '@/one/businessTools';
+import { tenderDeadlines, dunningStage, searchActivities, stockSummary, tenderEligibility, trademarkRenewal } from '@/one/businessTools';
 import { registryExtraError2 } from '@/one/registryExtras';
 
 describe('lot 60-2', () => {
@@ -17,5 +17,10 @@ describe('lot 60-2', () => {
   it('validates stock and trademark', () => {
     expect(registryExtraError2({ entryType: 'STOCK', stockQty: -1, unitCost: 1 })).not.toBeNull();
     expect(registryExtraError2({ entryType: 'TRADEMARK', tmOffice: 'OAPI', filingDate: '2020-01-01' })).toBeNull();
+  });
+  it('tender deadline within 30 days', () => {
+    const t = tenderDeadlines([{ id: '1', title: 'x', status: 'OPEN', data: { entryType: 'TENDER', name: 'Route', tenderDeadline: '2026-12-16' } }], Date.parse('2026-12-06T12:00:00Z'));
+    expect(t[0]?.daysLeft).toBe(11);
+    expect(registryExtraError2({ entryType: 'TENDER', tenderDeadline: 'x' })).not.toBeNull();
   });
 });

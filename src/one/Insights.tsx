@@ -10,7 +10,7 @@ import './insights.css';
 import { recentMonths, vatDraft } from './taxDrafts';
 import { TaxPortalLinks } from './TaxPortalLinks';
 import { withAiName } from './djeliPersona';
-import { DUNNING_LABELS, TENDER_CHECKS, dunningStage, searchActivities, stockSummary, tenderEligibility, trademarkAlerts, type TenderKey } from './businessTools';
+import { DUNNING_LABELS, TENDER_CHECKS, dunningStage, searchActivities, stockSummary, tenderDeadlines, tenderEligibility, trademarkAlerts, type TenderKey } from './businessTools';
 
 const dayMonth = (iso: string) => { const d = new Date(iso + 'T00:00:00Z'); return { d: d.getUTCDate(), m: new Intl.DateTimeFormat(appLocale(), { month: 'short', timeZone: 'UTC' }).format(d).replace('.', '').toUpperCase() }; };
 
@@ -168,6 +168,7 @@ function BusinessToolsCard({ workspace }: { workspace: Workspace }) {
   const reg = useMemo(() => workspace.records.filter(r => r.kind === 'registry'), [workspace]);
   const stock = useMemo(() => stockSummary(reg), [reg]);
   const marks = useMemo(() => trademarkAlerts(reg), [reg]);
+  const tenders = useMemo(() => tenderDeadlines(reg), [reg]);
   const late = useMemo(() => receivables(workspace.records).items.filter(i => i.overdue), [workspace]);
   const registered = workspace.records.some(r => r.kind === 'formalizations' && r.status === 'OFFICIAL_PROOF_RECORDED');
   const [checks, setChecks] = useState<Partial<Record<TenderKey, boolean>>>({});
@@ -182,6 +183,7 @@ function BusinessToolsCard({ workspace }: { workspace: Workspace }) {
     <h3>{L('Marques à renouveler')}</h3>
     {marks.length ? <ul>{marks.map(m => <li key={m.id}><strong>{m.name}</strong> — {m.dueDate} · {m.state === 'GRACE' ? L('Délai de grâce, renouvelle vite') : `${L('Dans')} ${m.daysLeft} ${L('jours')}`}</li>)}</ul> : <p className="ins-empty">{L('Aucune marque à renouveler dans les 6 mois.')}</p>}
     <h3>{L('Puis-je répondre à un appel d’offres ?')} — {tender.score} %</h3>
+    {tenders.length ? <ul>{tenders.map(x => <li key={x.id}><strong>{x.name}</strong>{x.buyer ? ` (${x.buyer})` : ''} — {x.deadline} · {x.daysLeft < 0 ? L('Date limite passée') : `${L('Dans')} ${x.daysLeft} ${L('jours')}`}</li>)}</ul> : <p className="ins-empty">{L('Ajoute tes appels d’offres dans le registre pour suivre leurs dates limites.')}</p>}
     <ul>{TENDER_CHECKS.map(c => <li key={c.key}><label><input type="checkbox" checked={c.key === 'registered' && registered ? true : checks[c.key] === true} disabled={c.key === 'registered' && registered} onChange={e => setChecks(v => ({ ...v, [c.key]: e.target.checked }))} /> {L(c.label)}</label></li>)}</ul>
     <h3>{L('Trouver mon secteur d’activité')}</h3>
     <input className="one-input" value={q} onChange={e => setQ(e.target.value)} placeholder={L('Ex. restauration, transport…')} aria-label={L('Trouver mon secteur d’activité')} />

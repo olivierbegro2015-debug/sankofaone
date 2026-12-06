@@ -66,3 +66,10 @@ export function searchActivities(q: string) {
   const n = norm(q.trim());
   return n ? ACTIVITY_SECTIONS.filter(([c, l]) => norm(l).includes(n) || norm(c) === n) : ACTIVITY_SECTIONS;
 }
+
+/** F51 : appels d'offres suivis dont la date limite tombe dans `days` jours (ou est passée depuis moins de 7 jours). */
+export function tenderDeadlines(rows: Row[], now = Date.now(), days = 30) {
+  return rows.filter(r => r.status !== 'ARCHIVED' && r.data['entryType'] === 'TENDER' && typeof r.data['tenderDeadline'] === 'string')
+    .map(r => ({ id: r.id, name: String(r.data['name'] ?? r.title), buyer: String(r.data['buyer'] ?? ''), deadline: String(r.data['tenderDeadline']), daysLeft: Math.ceil((Date.parse(String(r.data['tenderDeadline']) + 'T23:59:59Z') - now) / DAY) }))
+    .filter(t => Number.isFinite(t.daysLeft) && t.daysLeft <= days && t.daysLeft >= -7).sort((a, b) => a.daysLeft - b.daysLeft);
+}
