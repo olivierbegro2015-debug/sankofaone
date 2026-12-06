@@ -94,6 +94,14 @@
 .home-path-steps b { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--c5-accent); color: var(--c5-paper); font-size: 13px; }
 .home-path-steps li span { display: flex; flex-direction: column; min-width: 0; }
 .home-path-steps li small { color: var(--c5-muted); font-size: 12.5px; }
-.home-path-help { margin: 12px 0 0; font-size: 14px; }
-.home-path-help { display: flex; flex-wrap: wrap; gap: 14px; }
-.home-path-help a { display: inline-flex; align-items: center; gap: 4px; color: var(--c5-accent); font-weight: 700; }
+.home-path-grid { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.home-path-grid > a.create { background: var(--c5-accent); border-color: var(--c5-accent); color: var(--c5-paper); }
+.home-path-grid > a.create small, .home-path-grid > a.create .home-path-go { color: var(--c5-paper); }
+.home-path-grid > a.create .home-path-badge { background: color-mix(in oklab, var(--c5-paper) 22%, transparent); color: var(--c5-paper); }
+.home-path-help { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-top: 14px; }
+.home-help-btn { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 16px; text-decoration: none; font-weight: 800; font-size: 15.5px; border: 2px solid var(--c5-accent); background: var(--c5-paper); color: var(--c5-ink); box-shadow: var(--c5-shadow); }
+.home-help-btn svg { flex: none; color: var(--c5-accent); }
+.home-help-btn span { display: flex; flex-direction: column; }
+.home-help-btn small { font-weight: 500; font-size: 12.5px; color: var(--c5-muted); }
+.home-help-btn.wa { border-color: #1fa855; }
+.home-help-btn.wa svg { color: #1fa855; }

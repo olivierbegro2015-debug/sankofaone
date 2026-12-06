@@ -393,9 +393,15 @@ export function Welcome({ country }: { country?: string } = {}) {
       {/* Les trois choix, sous la photo (demande d'Olivier, 20 nov.) ; chacun garde son intention, le pays et la langue. */}
       {/* Under the photo: 1) what do you want to do (3 choices, each with a hint), 2) my account. Same targets as before. */}
       {isPnriCountry(selectedCountry) && <section className="home-path" aria-labelledby="home-pnri-title">
-        <h2 id="home-pnri-title" className="home-block-title">{L('Où en est ton activité ?')}</h2>
+        <h2 id="home-pnri-title" className="home-block-title">{U.q}</h2>
         <p className="home-path-lead">{L('Choisis ta situation. Sankofa One t’accompagne à ton rythme.')}</p>
         <div className="home-path-grid">
+          <Link className="home-path-card create" to="/simulateur" search={{ country: selectedCountry, intention: 'creer' }}>
+            <span className="home-path-badge"><Rocket size={22} aria-hidden /></span>
+            <span className="home-path-text"><strong>{L('Je crée mon entreprise')}</strong>
+            <small>{U.h1}</small>
+            <span className="home-path-go">{L('Crée ton entreprise')} <ArrowRight size={16} aria-hidden /></span></span>
+          </Link>
           <a className="home-path-card informal" href="/transition">
             <span className="home-path-badge"><Store size={22} aria-hidden /></span>
             <strong>{L('Je travaille dans l’informel')}</strong>
@@ -403,7 +409,7 @@ export function Welcome({ country }: { country?: string } = {}) {
             <span className="home-path-go">{L('Gérer mon activité')} <ArrowRight size={16} aria-hidden /></span>
           </a>
           <Link className="home-path-card" to="/simulateur" search={{ country: selectedCountry, intention: 'exerce' }}>
-            <span className="home-path-badge"><Rocket size={22} aria-hidden /></span>
+            <span className="home-path-badge"><ShieldCheck size={22} aria-hidden /></span>
             <span className="home-path-text"><strong>{L('Je veux me formaliser')}</strong>
             <small>{L('J’obtiens les papiers officiels de mon activité, étape par étape.')}</small>
             <span className="home-path-go">{L('Commencer gratuitement')} <ArrowRight size={16} aria-hidden /></span></span>
@@ -415,20 +421,23 @@ export function Welcome({ country }: { country?: string } = {}) {
             <span className="home-path-go">{L('Gérer mon entreprise')} <ArrowRight size={16} aria-hidden /></span></span>
           </Link>
         </div>
+        <div className="home-path-help">
+          <a className="home-help-btn djeli" href="/djeli"><MessageCircle size={20} aria-hidden /><span>{L('Parler à Djeli')}<small>{L('Pose ta question, même à l’oral')}</small></span></a>
+          <a className="home-help-btn wa" href={COMPANY.whatsapp} target="_blank" rel="noopener"><MessageCircle size={20} aria-hidden /><span>WhatsApp<small>{L('Écris-nous directement')}</small></span></a>
+        </div>
         <details className="home-path-steps">
           <summary>{L('Voir les 9 étapes vers le formel')}</summary>
           <ol>{PNRI_STEPS.map(([t, h], i) => <li key={t}><b>{i + 1}</b><span><strong>{L(t)}</strong><small>{L(h)}</small></span></li>)}</ol>
         </details>
-        <p className="home-path-help"><a href="/djeli">{L('Parler à Djeli')}</a><a href={COMPANY.whatsapp} target="_blank" rel="noopener"><MessageCircle size={14} aria-hidden /> WhatsApp</a></p>
       </section>}
-      <section className="home-choose" aria-labelledby="home-choose-title">
+      {!isPnriCountry(selectedCountry) && <section className="home-choose" aria-labelledby="home-choose-title">
         <h2 id="home-choose-title" className="home-block-title">{U.q}</h2>
         <nav className="home-actions" aria-label={U.q}>
           <CtaLink simulator={{ country: selectedCountry, intention: 'creer' }}><span className="home-action-icon"><Rocket size={21} aria-hidden /></span><span className="home-action-label">{L('Je crée mon entreprise')}<small>{U.h1}</small></span></CtaLink>
           <CtaLink secondary simulator={{ country: selectedCountry, intention: 'enregistree' }}><span className="home-action-icon"><Building2 size={21} aria-hidden /></span><span className="home-action-label">{L('J’ai déjà une entreprise')}<small>{addWithRegistration(selectedCountry, lang)}</small></span></CtaLink>
           <CtaLink secondary simulator={{ country: selectedCountry, intention: 'exerce' }}><span className="home-action-icon"><Store size={21} aria-hidden /></span><span className="home-action-label">{L('Je travaille déjà et je veux des papiers officiels')}<small>{U.h3}</small></span></CtaLink>
         </nav>
-      </section>
+      </section>}
       <section className="home-account" aria-labelledby="home-account-title" aria-busy={hasSession === null}>
         <h2 id="home-account-title" className="home-block-title">{U.acc}</h2>
         <a className="c5-btn home-spaces" href={hasSession === false ? loginHref(shellCountry, 'signin', { next: '/?espace=1' }) : '/?espace=1'}><LayoutGrid size={20} aria-hidden /><span>{L('Accéder à mes espaces')}<small>{U.sp}</small></span><ArrowRight size={18} aria-hidden /></a>
