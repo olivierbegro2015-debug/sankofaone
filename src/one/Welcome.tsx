@@ -398,9 +398,9 @@ export function Welcome({ country }: { country?: string } = {}) {
         <div className="home-path-grid">
           <div className="home-path-card informal">
             <span className="home-path-badge"><Store size={22} aria-hidden /></span>
-            <strong>{L('Je suis dans l’informel')}</strong>
+            <span className="home-path-text"><strong>{L('Je suis dans l’informel')}</strong>
             <small>{L('Je suis mes ventes, ma caisse et je protège ma famille (CNPS, CMU). Sans papiers pour l’instant.')}</small>
-            <a className="home-path-go" href="/transition">{L('Gérer mon activité')} <ArrowRight size={16} aria-hidden /></a>
+            <a className="home-path-go" href="/transition">{L('Gérer mon activité')} <ArrowRight size={16} aria-hidden /></a></span>
             <details className="home-path-steps">
               <summary>{L('Voir les 9 étapes vers le formel')}</summary>
               <ol>{PNRI_STEPS.map(([t, h], i) => <li key={t}><b>{i + 1}</b><span><strong>{L(t)}</strong><small>{L(h)}</small></span></li>)}</ol>
