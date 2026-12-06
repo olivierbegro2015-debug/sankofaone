@@ -42,3 +42,10 @@ describe('PNRI-036 marge', () => {
     expect(unitMargin(10000, 2000, 12, 1500)).toEqual({ unitCost: 1000, margin: 500, ratePct: 33.3 });
   });
 });
+
+import { splitPersonal } from '@/one/pnriCi';
+describe('PNRI-032 dépenses perso / pro', () => {
+  it('signale quand la maison prend plus que ce que l’activité rapporte', () => {
+    expect(splitPersonal(100000, 60000, 50000)).toEqual({ proResult: 40000, leftInBusiness: -10000, overdrawn: true });
+  });
+});

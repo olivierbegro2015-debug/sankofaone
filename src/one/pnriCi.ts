@@ -89,3 +89,9 @@ export function unitMargin(purchase: number, otherCosts: number, quantity: numbe
   const margin = Math.round(salePrice - unitCost);
   return { unitCost, margin, ratePct: salePrice > 0 ? Math.round((margin / salePrice) * 1000) / 10 : 0 };
 }
+
+/** PNRI-032 : sépare l'argent pris pour la maison de celui de l'activité (indicatif, rien n'est enregistré). */
+export function splitPersonal(cashIn: number, proExpenses: number, personalWithdrawals: number) {
+  const proResult = Math.round(cashIn - proExpenses);
+  return { proResult, leftInBusiness: Math.round(proResult - personalWithdrawals), overdrawn: personalWithdrawals > Math.max(0, proResult) };
+}
