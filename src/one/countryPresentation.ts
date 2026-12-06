@@ -55,3 +55,9 @@ export function currencyName(iso: string, lang: UiLang): string {
   try { return new Intl.DisplayNames([lang === 'ar' ? 'ar' : NUM_LOCALE[lang] ?? 'fr-FR'], { type: 'currency' }).of(iso) ?? iso; } catch { return iso; }
 }
 export const canUseIvorianFees = (code: string) => code === 'CI';
+/** Price actually charged (always FCFA) followed by the country-currency equivalent, e.g. « 5 000 FCFA (≈ 98 GHS) ». */
+export function payableTariff(code: string, xofAmount: number, lang: UiLang, rates?: Rates | null) {
+  const cfa = `${num(xofAmount, lang)} FCFA`;
+  const local = localTariff(code, xofAmount, lang, rates);
+  return local === cfa ? cfa : `${cfa} (${local})`;
+}

@@ -35,7 +35,7 @@ import './testModeTerms';
 import { CountrySelect } from './CountrySelect';
 import { countryHeadline } from './countrySeo';
 import { COUNTRY_LANGUAGES, languageName, officialLang } from './simulator';
-import { currencyName, FIXED_PEGS_PER_EUR, RATES_UNAVAILABLE, localTariff, type Rates } from './countryPresentation';
+import { currencyName, FIXED_PEGS_PER_EUR, RATES_UNAVAILABLE, localTariff, payableTariff, type Rates } from './countryPresentation';
 import { getRates } from './exchange.functions';
 import { NationalRequirements } from './NationalRequirements';
 import { LayoutGrid } from 'lucide-react';
@@ -126,6 +126,8 @@ export function Welcome({ country }: { country?: string } = {}) {
   const [rates, setRates] = useState<Rates | null>(null);
   useEffect(() => { if (c && !FIXED_PEGS_PER_EUR[c.currency]) void getRates().then(r => setRates(r ?? RATES_UNAVAILABLE)).catch(() => setRates(RATES_UNAVAILABLE)); }, [c?.code]);
   const ivorian = selectedCountry === 'CI';
+  // The tab's last shown country page, read by public pages (offers, simulator) to follow the same country.
+  useEffect(() => { if (c) try { sessionStorage.setItem('sankofa.country', c.code); } catch { /* storage unavailable */ } }, [c?.code]);
   const simHref = `/simulateur?country=${selectedCountry}`;
   useEffect(() => { if (view === 'home') track('landing_viewed', { country: selectedCountry }); }, [view, selectedCountry]);
   // « / » after choosing another country: show that country's page instead of Ivorian content under its flag.
@@ -337,7 +339,7 @@ export function Welcome({ country }: { country?: string } = {}) {
   // Exigence multipays : là où Sankofa informe seulement, l'accueil ne promet ni préparation ni dépôt.
   const guideOnly = serviceLevel(selectedCountry).tier === 'INFORMATION';
 
-  return <C5Shell active="home" country={shellCountry} onNav={nav} lang={lang} setLang={setLang} footer={<div className="c5-footer-wrap">{view !== 'login' && <HomeFooterLinks faq={homeFaq({ lang, guideOnly: serviceLevel(selectedCountry).tier === 'INFORMATION', ivorian, formalization: localTariff(selectedCountry, PAYABLE.FORMALISATION.amount, lang, rates), tpe: `${localTariff(selectedCountry, PAYABLE.TPE.amount, lang, rates)} ${w.month}`, pme: `${localTariff(selectedCountry, PAYABLE.PME.amount, lang, rates)} ${w.month}` })} />}<Suspense fallback={null}><SiteFooter /></Suspense></div>}>
+  return <C5Shell active="home" country={shellCountry} onNav={nav} lang={lang} setLang={setLang} footer={<div className="c5-footer-wrap">{view !== 'login' && <HomeFooterLinks faq={homeFaq({ lang, guideOnly: serviceLevel(selectedCountry).tier === 'INFORMATION', ivorian, formalization: payableTariff(selectedCountry, PAYABLE.FORMALISATION.amount, lang, rates), tpe: `${payableTariff(selectedCountry, PAYABLE.TPE.amount, lang, rates)} ${w.month}`, pme: `${payableTariff(selectedCountry, PAYABLE.PME.amount, lang, rates)} ${w.month}` })} />}<Suspense fallback={null}><SiteFooter /></Suspense></div>}>
     {view === 'login' && askedMode && !testMode && hasSession !== false ? <div className="c5-loading" role="status" aria-label={L('Chargement…')} aria-busy="true" /> : view === 'login' ? <>
       <C5Head eyebrow={L('ONE ID · Connexion')} title={L('Un seul compte pour toutes tes activités')} sub={L('Crée ou retrouve ton compte pour conserver ton dossier sur tous tes appareils.')} />
       <section className="c5-panel c5-auth" id="acces">
@@ -437,10 +439,10 @@ export function Welcome({ country }: { country?: string } = {}) {
         <SpaceTiles onCreate={() => { window.location.href = `${simHref}&intention=creer`; }} onManage={() => nav('manage')} onSecure={() => nav('secure')} onGrow={() => nav('grow')} />
         <details className="home-more" id="offres"><summary>{L('Combien ça coûte ?')}</summary>
         <div className="c5-cards">
-          {plans.map(p => <article key={p.amount} className="c5-card c5-plan"><h3>{localTariff(selectedCountry, p.amount, lang, rates)}{p.month ? ` ${w.month}` : ''}</h3><p className="c5-plan-title">{p.title}</p><ul>{p.items.map(f => <li key={f}><Check size={14} />{f}</li>)}</ul><div className="c5-card-foot">{p.offre ? <button className="c5-btn small" onClick={() => { if (p.offre) openSignupWithOffer(p.offre); }}>{p.cta}</button> : <a className="c5-btn small" href={p.href}>{p.cta}</a>}</div></article>)}
-          {(['BUSINESS_PRO', 'ENTERPRISE', 'INSTITUTION'] as const).map(k => { const o = OFFERS_2027[k]; return <article key={k} className="c5-card c5-plan"><h3>{o.monthly === null ? t.quote : `${o.from ? `${L('Dès')} ` : ''}${localTariff(selectedCountry, o.monthly, lang, rates)} ${w.month}`}</h3><p className="c5-plan-title">{o.name}</p><ul>{(k === 'INSTITUTION' ? geItems : [L(o.target)]).map(f => <li key={f}><Check size={14} />{f}</li>)}</ul><div className="c5-card-foot"><a className="c5-btn small secondary" href={`${COMPANY.whatsapp}?text=${encodeURIComponent(`Bonjour, je souhaite l’offre ${o.name} de Sankofa One.`)}`} target="_blank" rel="noopener">{L('Je le demande')}</a></div></article>; })}
+          {plans.map(p => <article key={p.amount} className="c5-card c5-plan"><h3>{payableTariff(selectedCountry, p.amount, lang, rates)}{p.month ? ` ${w.month}` : ''}</h3><p className="c5-plan-title">{p.title}</p><ul>{p.items.map(f => <li key={f}><Check size={14} />{f}</li>)}</ul><div className="c5-card-foot">{p.offre ? <button className="c5-btn small" onClick={() => { if (p.offre) openSignupWithOffer(p.offre); }}>{p.cta}</button> : <a className="c5-btn small" href={p.href}>{p.cta}</a>}</div></article>)}
+          {(['BUSINESS_PRO', 'ENTERPRISE', 'INSTITUTION'] as const).map(k => { const o = OFFERS_2027[k]; return <article key={k} className="c5-card c5-plan"><h3>{o.monthly === null ? t.quote : `${o.from ? `${L('Dès')} ` : ''}${payableTariff(selectedCountry, o.monthly, lang, rates)} ${w.month}`}</h3><p className="c5-plan-title">{o.name}</p><ul>{(k === 'INSTITUTION' ? geItems : [L(o.target)]).map(f => <li key={f}><Check size={14} />{f}</li>)}</ul><div className="c5-card-foot"><a className="c5-btn small secondary" href={`${COMPANY.whatsapp}?text=${encodeURIComponent(`Bonjour, je souhaite l’offre ${o.name} de Sankofa One.`)}`} target="_blank" rel="noopener">{L('Je le demande')}</a></div></article>; })}
         </div>
-        <p className="home-rate">{L('À l’année')} : TPE {localTariff(selectedCountry, annualPrice(PAYABLE.TPE.amount), lang, rates)} · PME {localTariff(selectedCountry, annualPrice(PAYABLE.PME.amount), lang, rates)} ({L('2 mois offerts')}) · <Link to="/offres">{L('Voir toutes les offres')}</Link></p>
+        <p className="home-rate">{L('À l’année')} : TPE {payableTariff(selectedCountry, annualPrice(PAYABLE.TPE.amount), lang, rates)} · PME {payableTariff(selectedCountry, annualPrice(PAYABLE.PME.amount), lang, rates)} ({L('2 mois offerts')}) · <Link to="/offres">{L('Voir toutes les offres')}</Link></p>
         {c && <p className="home-rate">{c.currency} · {(() => { const R = ({ fr: ['Taux fixe officiel', 'Taux indicatif du', 'Chargement du taux…', 'Taux du jour indisponible, prix en FCFA'], en: ['Official fixed rate', 'Indicative rate of', 'Loading rate…', 'Daily rate unavailable, prices in FCFA'], pt: ['Taxa fixa oficial', 'Taxa indicativa de', 'A carregar a taxa…', 'Taxa do dia indisponível, preços em FCFA'], es: ['Tipo fijo oficial', 'Tipo indicativo del', 'Cargando el tipo…', 'Tipo del día no disponible, precios en FCFA'], ar: ['سعر صرف ثابت رسمي', 'سعر استرشادي بتاريخ', 'جارٍ تحميل السعر…', 'سعر اليوم غير متاح، الأسعار بالفرنك الأفريقي'] } as Record<string, string[]>)[lang] ?? []; return FIXED_PEGS_PER_EUR[c.currency] ? R[0] : rates && !rates.perEur[c.currency] ? R[3] : rates ? `${R[1]} ${new Date(rates.date).toLocaleDateString(lang)}` : R[2]; })()}</p>}
         </details>
         {c && <details className="home-more"><summary>{L('Pièces, formes juridiques et organisme du pays')}</summary>

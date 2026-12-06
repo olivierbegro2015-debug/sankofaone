@@ -63,3 +63,11 @@ describe('taux du jour illisible', () => {
     expect(localTariff('GH', 20000, 'fr', null)).toBe('… GHS');
   });
 });
+
+import { payableTariff } from './countryPresentation';
+describe('prix payé affiché', () => {
+  it('FCFA seul en zone CFA, FCFA + équivalent ailleurs', () => {
+    expect(payableTariff('CI', 5000, 'fr')).toMatch(/^5.000 FCFA$/);
+    expect(payableTariff('GH', 5000, 'en', { perEur: { GHS: 13 }, date: 'x' })).toBe('5,000 FCFA (≈ 99 GHS)');
+  });
+});

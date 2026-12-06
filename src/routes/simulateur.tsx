@@ -25,7 +25,7 @@ import { SIM_WORDS, simQ, simA } from '@/one/simulatorI18n';
 import { countryPack } from '@/one/countries';
 import { registeredSub } from '@/one/registrationDoc';
 import { CountrySelect } from '@/one/CountrySelect';
-import { canUseIvorianFees, FIXED_PEGS_PER_EUR, RATES_UNAVAILABLE, localTariff, localThreshold, NATIONAL_WORDS, type Rates } from '@/one/countryPresentation';
+import { canUseIvorianFees, FIXED_PEGS_PER_EUR, RATES_UNAVAILABLE, localTariff, payableTariff, localThreshold, NATIONAL_WORDS, type Rates } from '@/one/countryPresentation';
 import { getRates } from '@/one/exchange.functions';
 import { countryLocal } from '@/one/countryLocal';
 import { NationalRequirements } from '@/one/NationalRequirements';
@@ -205,7 +205,7 @@ function Simulator() {
           {!est && nq && <>
             <h2 className="c5-panel-title sim-fees-title"><Receipt size={18} aria-hidden />{w.fees}</h2>
             <div className="sim-quote"><div className="sim-quote-group"><p className="sim-quote-kind">{L('Frais officiels publiés')}</p>{nq.lines.map(l => <div className="sim-quote-row" key={l.label}><span>{L(l.label)}{l.note ? <small> · {L(l.note)}</small> : null}</span><span className="sim-amount">{l.amount === 'Gratuit' ? L('Gratuit') : L(l.amount)}</span></div>)}</div>
-              <div className="sim-quote-group"><p className="sim-quote-kind">{L('Honoraires Sankofa One')}</p><div className="sim-quote-row"><span>{L('Préparation et dépôt du dossier')}</span><span className="sim-amount">{localTariff(selectedCountry, nq.sankofaFcfa, lang, rates)}</span></div></div></div>
+              <div className="sim-quote-group"><p className="sim-quote-kind">{L('Honoraires Sankofa One')}</p><div className="sim-quote-row"><span>{L('Préparation et dépôt du dossier')}</span><span className="sim-amount">{payableTariff(selectedCountry, nq.sankofaFcfa, lang, rates)}</span></div></div></div>
             <p className="sim-small">{L('Frais de l’organisme selon ta situation : ils ne s’additionnent pas toujours.')} {nq.url && <a href={nq.url} target="_blank" rel="noreferrer">{L('Barème officiel')}</a>}</p>
           </>}
           <div className="sim-cta"><a className="c5-btn" href={createHref}><Building2 size={16} />{L('Je crée mon entreprise')}</a><button className="c5-btn secondary" onClick={() => setAnswers({})}><RotateCcw size={15} />{w.restart}</button></div>

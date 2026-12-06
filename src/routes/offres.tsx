@@ -3,10 +3,9 @@ import { useEffect, useState } from 'react';
 import { countryPack } from '@/one/countries';
 import { FIXED_PEGS_PER_EUR, RATES_UNAVAILABLE, localTariff, type Rates } from '@/one/countryPresentation';
 import { getRates } from '@/one/exchange.functions';
-import { chosenCountry } from '@/one/countryChoice';
 
 import { Check } from 'lucide-react';
-import { PublicShell } from '@/one/v5/PublicShell';
+import { PublicShell, usePublicCountry } from '@/one/v5/PublicShell';
 import { L, appLang } from '@/one/appI18n';
 import { useLangRefresh } from '@/one/useUiLang';
 import { OFFERS_2027, offerPrice, type Tier2027 } from '@/one/pricing2027';
@@ -36,17 +35,12 @@ const PAYABLE_ONLINE: readonly Tier2027[] = ['TPE', 'PME'];
 function Offers() {
   useLangRefresh();
   const [period, setPeriod] = useState<'monthly' | 'annual'>('monthly');
-  const [country, setCountry] = useState('CI');
+  const country = usePublicCountry();
   const [rates, setRates] = useState<Rates | null>(null);
   useEffect(() => {
-    let c: string | null = null;
-    try { c = sessionStorage.getItem('sankofa.country'); } catch { /* storage unavailable */ }
-    c = (c ?? chosenCountry() ?? 'CI').toUpperCase();
-    const pack = countryPack(c);
-    if (!pack) return;
-    setCountry(c);
-    if (!FIXED_PEGS_PER_EUR[pack.currency] && pack.currency !== 'XOF' && pack.currency !== 'XAF') void getRates().then(r => setRates(r ?? RATES_UNAVAILABLE)).catch(() => setRates(RATES_UNAVAILABLE));
-  }, []);
+    const pack = countryPack(country);
+    if (pack && !FIXED_PEGS_PER_EUR[pack.currency] && pack.currency !== 'XOF' && pack.currency !== 'XAF') void getRates().then(r => setRates(r ?? RATES_UNAVAILABLE)).catch(() => setRates(RATES_UNAVAILABLE));
+  }, [country]);
   const isCfaCountry = ['XOF', 'XAF'].includes(countryPack(country)?.currency ?? 'XOF');
   const fmt = (n: number) => localTariff(country, n, appLang(), rates);
   return <PublicShell active="offers"><div className="tutorial-page">

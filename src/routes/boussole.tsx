@@ -11,7 +11,7 @@ import { publicNav, rememberSection, signedInNav, type C5Nav } from '@/one/v5/Sh
 import { loginHref } from '@/one/loginLink';
 import { EDFE_URL } from '@/one/simulator';
 import { countryPack } from '@/one/countries';
-import { FIXED_PEGS_PER_EUR, RATES_UNAVAILABLE, localTariff, type Rates } from '@/one/countryPresentation';
+import { FIXED_PEGS_PER_EUR, RATES_UNAVAILABLE, localTariff, payableTariff, type Rates } from '@/one/countryPresentation';
 import { getRates } from '@/one/exchange.functions';
 import { track } from '@/one/funnelTrack';
 import { answer, boussole, nextQuestion, partnerSummary, questionPath, sanitizeAnswers, BOUSSOLE_QUESTIONS, BOUSSOLE_VERSION, SITUATION_LABEL, type BoussoleAnswers, type Cost, type Orientation, type RuleKind } from '@/one/boussole';
@@ -101,7 +101,7 @@ function BoussolePage() {
     if (c.kind === 'QUOTE') return L('sur devis');
     if (c.local) return `${c.local === 'Gratuit' ? L('Gratuit') : c.local}${c.localNote ? ` · ${L(c.localNote)}` : ''}`;
     if (c.kind === 'TO_CONFIRM' || c.xof == null) return L('à confirmer auprès de l’organisme officiel');
-    return `${c.from ? `${L('à partir de')} ` : ''}${localTariff(country, c.xof, appLang(), rates)}${c.monthly ? ` ${L('par mois')}` : ''}`;
+    return `${c.from ? `${L('à partir de')} ` : ''}${payableTariff(country, c.xof, appLang(), rates)}${c.monthly ? ` ${L('par mois')}` : ''}`;
   };
   const copy = async () => {
     const text = result ? partnerSummary(result, consent, L) : null;
