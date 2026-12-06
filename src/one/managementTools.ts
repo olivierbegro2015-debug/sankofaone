@@ -51,14 +51,18 @@ export function followupsDue(items: Item[], now = Date.now()) {
 }
 
 /** F26 — full payslip (Côte d'Ivoire): taxable base = salary + taxable bonuses; non-taxable allowances are added to net only. */
-export type PayslipInput = { employee: string; month: string; base: number; bonuses: number; allowances: number; parts: number; atRate?: number };
+export type PayslipInput = { employee: string; month: string; base: number; bonuses: number; allowances: number; parts: number; atRate?: number; expat?: boolean };
+/** CGI CI art. 143 and 146: employer tax on salaries 1.2 % (local) or 10.4 % (expatriate); FDFP apprenticeship 0.4 % and continuing training 1.2 %, on taxable gross. */
+export const CI_EMPLOYER_TAX = { local: 0.012, expat: 0.104, apprenticeship: 0.004, training: 0.012 } as const;
 export function payslip(p: PayslipInput) {
   const gross = Math.max(0, Math.round(num(p.base))) + Math.max(0, Math.round(num(p.bonuses)));
   const cnps = cnpsCi(gross, p.atRate ?? 0.02); const its = itsCi(gross, p.parts);
   const allowances = Math.max(0, Math.round(num(p.allowances)));
   const cmu = gross > 0 ? 500 : 0; // CMU: 1 000 FCFA per person, 500 withheld from the employee and 500 paid by the employer
   const net = gross - cnps.employee - its.net - cmu + allowances;
-  return { gross, cnpsEmployee: cnps.employee, its: its.net, ricf: its.ricf, cmuEmployee: cmu, allowances, net, cnpsEmployer: cnps.employer, employerCost: gross + allowances + cnps.employer + cmu };
+  const employerTax = Math.round(gross * (p.expat ? CI_EMPLOYER_TAX.expat : CI_EMPLOYER_TAX.local));
+  const apprenticeship = Math.round(gross * CI_EMPLOYER_TAX.apprenticeship), training = Math.round(gross * CI_EMPLOYER_TAX.training);
+  return { employerTax, apprenticeship, training, gross, cnpsEmployee: cnps.employee, its: its.net, ricf: its.ricf, cmuEmployee: cmu, allowances, net, cnpsEmployer: cnps.employer, employerCost: gross + allowances + cnps.employer + cmu + employerTax + apprenticeship + training };
 }
 
 /** PNRI-008 — optional location: kept only with an explicit reason, rounded to about 100 m. */

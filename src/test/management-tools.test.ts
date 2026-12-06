@@ -47,3 +47,12 @@ describe('suivi PNRI', () => {
     expect(quizScore([...good.slice(0, 3), (good[3]! + 1) % 3, (good[4]! + 1) % 3]).passed).toBe(false);
   });
 });
+
+describe('taxes employeur CI sur le bulletin', () => {
+  it('local 1,2 % + FDFP 0,4 % + 1,2 % sur 250 000 bruts', async () => {
+    const { payslip } = await import('@/one/managementTools');
+    const r = payslip({ employee: 'A', month: '2026-11', base: 200_000, bonuses: 50_000, allowances: 0, parts: 1 });
+    expect([r.employerTax, r.apprenticeship, r.training]).toEqual([3_000, 1_000, 3_000]);
+    expect(payslip({ employee: 'A', month: '2026-11', base: 250_000, bonuses: 0, allowances: 0, parts: 1, expat: true }).employerTax).toBe(26_000);
+  });
+});

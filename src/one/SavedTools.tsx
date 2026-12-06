@@ -7,15 +7,16 @@ import { applyStockMoves, followupsDue, leaveBalance, payslip, purchaseStatus, t
 const fmt = (n: number) => Math.round(n).toLocaleString('fr-FR');
 const n0 = (v: string) => Math.max(0, Number(v.replace(/[\s\u00a0]/g, '').replace(',', '.')) || 0);
 const today = () => new Date().toISOString().slice(0, 10);
+const fieldStyle = { display: 'block', width: '100%', maxWidth: '100%', minWidth: 0, boxSizing: 'border-box' } as const;
 type Field = { key: string; label: string; type?: 'number' | 'date' | 'month' | 'text'; options?: [string, string][] };
 
 function AddForm({ fields, onAdd, cta }: { fields: Field[]; onAdd: (v: Item) => void; cta: string }) {
   const init = () => Object.fromEntries(fields.map(f => [f.key, f.options ? f.options[0]![0] : f.type === 'date' ? today() : ''])) as Record<string, string>;
   const [v, setV] = useState(init);
-  return <form className="c5-card" style={{ padding: 10, margin: '8px 0', display: 'grid', gap: 6 }} onSubmit={e => { e.preventDefault(); onAdd(Object.fromEntries(fields.map(f => [f.key, f.type === 'number' ? n0(v[f.key] ?? '') : (v[f.key] ?? '').slice(0, 300)]))); setV(init()); }}>
-    {fields.map(f => <label key={f.key} style={{ display: 'block' }}>{L(f.label)}{f.options
-      ? <select value={v[f.key]} onChange={e => setV({ ...v, [f.key]: e.target.value })}>{f.options.map(([k, l]) => <option key={k} value={k}>{L(l)}</option>)}</select>
-      : <input required={f.type !== 'number'} type={f.type === 'date' ? 'date' : f.type === 'month' ? 'month' : 'text'} inputMode={f.type === 'number' ? 'decimal' : undefined} value={v[f.key]} onChange={e => setV({ ...v, [f.key]: e.target.value })} />}</label>)}
+  return <form className="c5-card" style={{ padding: 10, margin: '8px 0', display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gap: 6, minWidth: 0 }} onSubmit={e => { e.preventDefault(); onAdd(Object.fromEntries(fields.map(f => [f.key, f.type === 'number' ? n0(v[f.key] ?? '') : (v[f.key] ?? '').slice(0, 300)]))); setV(init()); }}>
+    {fields.map(f => <label key={f.key} style={{ display: 'block', minWidth: 0 }}>{L(f.label)}{f.options
+      ? <select style={fieldStyle} value={v[f.key]} onChange={e => setV({ ...v, [f.key]: e.target.value })}>{f.options.map(([k, l]) => <option key={k} value={k}>{L(l)}</option>)}</select>
+      : <input style={fieldStyle} required={f.type !== 'number'} type={f.type === 'date' ? 'date' : f.type === 'month' ? 'month' : 'text'} inputMode={f.type === 'number' ? 'decimal' : undefined} value={v[f.key]} onChange={e => setV({ ...v, [f.key]: e.target.value })} />}</label>)}
     <button className="c5-btn small">{L(cta)}</button>
   </form>;
 }
@@ -38,9 +39,9 @@ export function BankRecHistory({ summary }: { summary: { matched: number; onlySt
 export function Payslips({ company }: { company?: string }) {
   const s = useManagementSave('payslips'); const [show, setShow] = useState<number | null>(null);
   const add = (v: Item) => void s.persist([...s.items, v]);
-  const slip = show === null ? null : s.items[show]; const r = slip ? payslip({ employee: String(slip['employee']), month: String(slip['month']), base: Number(slip['base']), bonuses: Number(slip['bonuses']), allowances: Number(slip['allowances']), parts: Number(slip['parts']) || 1 }) : null;
+  const slip = show === null ? null : s.items[show]; const r = slip ? payslip({ employee: String(slip['employee']), month: String(slip['month']), base: Number(slip['base']), bonuses: Number(slip['bonuses']), allowances: Number(slip['allowances']), parts: Number(slip['parts']) || 1, expat: slip['expat'] === 'YES' }) : null;
   return <Section title="Bulletins de paie" msg={s.msg} ready={s.ready}>
-    <AddForm cta="Créer le bulletin" onAdd={add} fields={[{ key: 'employee', label: 'Nom du salarié' }, { key: 'job', label: 'Emploi' }, { key: 'month', label: 'Mois', type: 'month' }, { key: 'base', label: 'Salaire de base (FCFA)', type: 'number' }, { key: 'bonuses', label: 'Primes imposables (FCFA)', type: 'number' }, { key: 'allowances', label: 'Indemnités non imposables (FCFA)', type: 'number' }, { key: 'parts', label: 'Nombre de parts', options: ['1', '1.5', '2', '2.5', '3', '3.5', '4', '4.5', '5'].map(p => [p, p.replace('.', ',')]) }]} />
+    <AddForm cta="Créer le bulletin" onAdd={add} fields={[{ key: 'employee', label: 'Nom du salarié' }, { key: 'job', label: 'Emploi' }, { key: 'month', label: 'Mois', type: 'month' }, { key: 'base', label: 'Salaire de base (FCFA)', type: 'number' }, { key: 'bonuses', label: 'Primes imposables (FCFA)', type: 'number' }, { key: 'allowances', label: 'Indemnités non imposables (FCFA)', type: 'number' }, { key: 'parts', label: 'Nombre de parts', options: ['1', '1.5', '2', '2.5', '3', '3.5', '4', '4.5', '5'].map(p => [p, p.replace('.', ',')]) }, { key: 'expat', label: 'Salarié', options: [['NO', 'Personnel local'], ['YES', 'Expatrié']] }]} />
     {s.items.length > 0 && <ul>{s.items.map((i, k) => <li key={k}><button type="button" className="c5-btn small secondary" onClick={() => setShow(k)}>{String(i['month'])} · {String(i['employee'])}</button> {removeBtn(() => { setShow(null); void s.persist(s.items.filter((_, j) => j !== k)); })}</li>)}</ul>}
     {slip && r && <article className="c5-card payslip" style={{ padding: 14 }} data-testid="payslip">
       <h3>{L('Bulletin de paie')} — {String(slip['month'])}</h3>
@@ -53,12 +54,15 @@ export function Payslips({ company }: { company?: string }) {
         <tr><td>{L('ITS (après réduction famille)')}</td><td style={{ textAlign: 'right' }}>− {fmt(r.its)}</td></tr>
         <tr><td>{L('CMU (part salarié)')}</td><td style={{ textAlign: 'right' }}>− {fmt(r.cmuEmployee)}</td></tr>
         <tr><td>{L('Indemnités non imposables')}</td><td style={{ textAlign: 'right' }}>+ {fmt(r.allowances)}</td></tr>
-        <tr><td><strong>{L('Net à payer')}</strong></td><td style={{ textAlign: 'right' }} data-testid="payslip-net"><strong>{fmt(r.net)} FCFA</strong></td></tr>
+        <tr><td><strong>{L('Net à payer')}</strong></td><td style={{ textAlign: 'right', whiteSpace: 'nowrap' }} data-testid="payslip-net"><strong>{fmt(r.net)} FCFA</strong></td></tr>
         <tr><td>{L('Charges patronales CNPS et CMU')}</td><td style={{ textAlign: 'right' }}>{fmt(r.cnpsEmployer + r.cmuEmployee)}</td></tr>
+        <tr><td>{L('Contribution employeur sur salaires')} ({slip['expat'] === 'YES' ? '10,4' : '1,2'} %)</td><td style={{ textAlign: 'right' }}>{fmt(r.employerTax)}</td></tr>
+        <tr><td>{L('Taxe d’apprentissage FDFP (0,4 %)')}</td><td style={{ textAlign: 'right' }}>{fmt(r.apprenticeship)}</td></tr>
+        <tr><td>{L('Formation professionnelle continue FDFP (1,2 %)')}</td><td style={{ textAlign: 'right' }}>{fmt(r.training)}</td></tr>
         <tr><td>{L('Coût total employeur')}</td><td style={{ textAlign: 'right' }}>{fmt(r.employerCost)}</td></tr>
       </tbody></table>
-      <p><small>{L('Bulletin préparé par Sankofa One à partir de tes saisies. Vérifié : barème ITS et réduction pour charges de famille (ordonnance 2023-719), taux et plafonds CNPS 2025, CMU 500 + 500 FCFA, base CNPS au moins égale au SMIG (75 000 FCFA).')}</small></p>
-      <p><small><strong>{L('À confirmer par ton comptable')}</strong> : {L('taux accident du travail de ton secteur (2 % appliqué, de 2 à 5 %) ; CMU du conjoint et des enfants ; indemnités vraiment exonérées d’ITS ; nombre de parts ; taxes patronales sur salaires (contribution employeur, taxe d’apprentissage, formation continue), non comptées ; temps partiel, heures supplémentaires et avantages en nature ; convention collective.')}</small></p>
+      <p><small>{L('Bulletin préparé par Sankofa One à partir de tes saisies. Vérifié : barème ITS et réduction pour charges de famille (ordonnance 2023-719), taux et plafonds CNPS 2025, CMU 500 + 500 FCFA, taxes employeur 1,2 % ou 10,4 % et FDFP 0,4 % + 1,2 % (CGI art. 143 et 146), base CNPS au moins égale au SMIG (75 000 FCFA).')}</small></p>
+      <p><small><strong>{L('À confirmer par ton comptable')}</strong> : {L('taux accident du travail de ton secteur (2 % appliqué, de 2 à 5 %) ; CMU du conjoint et des enfants ; indemnités vraiment exonérées d’ITS ; nombre de parts ; plafond des cotisations familiales et accident du travail (70 000 FCFA appliqué, certaines sources indiquent 75 000) ; exonérations de taxes employeur selon ton régime ; temps partiel, heures supplémentaires et avantages en nature ; convention collective.')}</small></p>
       <button type="button" className="c5-btn small" onClick={() => window.print()}>{L('Imprimer le bulletin')}</button>
     </article>}
   </Section>;
