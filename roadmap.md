@@ -1311,3 +1311,8 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Page publique /tutoriels : lecteurs vidéo et téléchargements MP4/Word hébergés, liens menu et pied de page ; vérifiée sans compte sur ordinateur/téléphone, deux vidéos en lecture, trois fichiers identiques aux versions livrées, 19 tests réussis. Pas de publication dans cette demande.
 - [x] Présentation des 54 pays : drapeaux, noms, portraits IA et photos d’accueil du site dans neuf planches du Word et des deux vidéos ; atlas public paginé (54 identités vérifiées) et diaspora illustrée. Word 26 pages, vidéos 171 s avec musique ; téléchargements vérifiés identiques. Non publié.
 - [x] Word destiné au site : sections back-office et investisseurs retirées, y compris sommaire et couverture ; entrepreneurs, diaspora et agents de guichet conservés ; toutes les pages inspectées.
+
+## 6 déc. — Cahiers 60 fonctionnalités et tarification 2027
+- [x] Code secret WhatsApp (6 chiffres, choisi dans le compte) et lien personnel de signature envoyé dans WhatsApp ; transmission FNE possible avec le code. Tests de règles OK ; essai réel après publication autorisée.
+- [ ] CDC 60 fonctionnalités (F01–F60) : à livrer par lots, chaque fonction après audit de l'existant, Country Pack validé et GATE pour toute intégration externe.
+- [ ] CDC tarification 2027 (FREE, BUSINESS PRO, ENTERPRISE, INSTITUTION, annuels) : rien appliqué ; le document exige la signature des décisions (prix, HT/TTC, quotas, date) avant activation.

@@ -31,6 +31,11 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       if (!deskRequestAllowed(method, parts, ids)) fail(403, 'DESK_ONLY', DESK_ONLY_MESSAGE);
     }
     if (parts[0] === 'session' && method === 'GET') return session();
+    if (parts[0] === 'whatsapp-pin' && parts.length === 1) {
+      const pin = await import('./whatsappPin.server');
+      if (method === 'GET') return { configured: await pin.pinConfigured(db, actor.id) };
+      if (method === 'POST') { const v = (body as Record<string, unknown>)['pin']; const err = await pin.setWaPin(db, actor.id, typeof v === 'string' ? v : ''); if (err) fail(400, 'INVALID_INPUT', err); return { configured: true }; }
+    }
     if (parts[0] === 'wa-drafts') return (await import('./whatsappNative.server')).waDraftRoutes(ctx, method, parts, body, handle);
     if (parts[0] === 'businesses' && parts[1] && parts[2] === 'api-grants') {
       // Connected applications: only the owner gives or withdraws access to the business data (Sankofa One API).

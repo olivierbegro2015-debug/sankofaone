@@ -1,3 +1,4 @@
+import { needsWaPin } from './whatsappPin';
 // Deterministic adapter over the existing simulator. Only navigation metadata is stored here.
 import { botTurn, normalizeState, parseCountry, type BotState, type BotTurn } from './whatsappBot';
 import { officialLang } from './simulator';
@@ -43,6 +44,13 @@ function sectionMenu(tx: Tx, country: string | null): string {
 }
 
 /** Read the linked business projection only for a native form, not for ordinary navigation. */
+const PIN_PROMPT: Record<string, string> = {
+  fr: 'Pour finir ici, envoie ton code secret WhatsApp (6 chiffres), choisi dans ton compte → Paramètres → WhatsApp. Le message sera masqué. Sans code, confirme dans ton compte. ANNULER pour arrêter.',
+  en: 'To finish here, send your WhatsApp secret code (6 digits), chosen in your account → Settings → WhatsApp. The message will be masked. Without a code, confirm in your account. CANCEL to stop.',
+  pt: 'Para terminar aqui, envia o teu código secreto WhatsApp (6 dígitos), escolhido na tua conta → Definições → WhatsApp. A mensagem será ocultada. CANCELAR para parar.',
+  es: 'Para terminar aquí, envía tu código secreto de WhatsApp (6 cifras), elegido en tu cuenta → Ajustes → WhatsApp. El mensaje se ocultará. CANCELAR para parar.',
+  ar: 'للإنهاء هنا، أرسل رمزك السري لواتساب (6 أرقام) الذي اخترته في حسابك ← الإعدادات ← واتساب. ستُخفى الرسالة. ANNULER للإيقاف.',
+};
 export function transactionNeedsNative(state: BotState, input: string): boolean {
   if (readWaDraft(state.answers)) return true;
   const word = normalizeWaCommand(input);
@@ -121,6 +129,11 @@ export function transactionTurn(prev: BotState, input: string, base: string | nu
     return emit([nativePrompt(draft, tx.lang, opts.native.businesses)]);
   }
   const intent = resolveWaIntent(input);
+  // A ready signature or tax transmission waits for the personal secret code; the server verifies it and masks the message.
+  if (draft && opts.native && draft.userId === opts.native.userId && !draft.paused && draft.phase === 'ready' && needsWaPin(draft.feature, draft.values) && /^\d{6}$/.test(input.trim())) {
+    tx.mode = 'transaction'; tx.expiresAt = 0;
+    const turn = emit([], 'pin'); turn.pin = input.trim(); return turn;
+  }
   if (draft && opts.native && draft.userId === opts.native.userId && !draft.paused && (!word.startsWith('WA:') || word === 'WA:BACK' || /^WA:ANSWER:[0-9]+$/.test(word)) && !intent) {
     tx.mode = 'transaction'; tx.expiresAt = 0;
     const nativeInput = word === 'WA:BACK' ? 'RETOUR' : /^WA:ANSWER:([0-9]+)$/.exec(word)?.[1] ?? input;
@@ -129,6 +142,7 @@ export function transactionTurn(prev: BotState, input: string, base: string | nu
     const secure = WA_FEATURES.find(f => f.id === 'security');
     // Payment opens the provider's checkout here: the operator's PIN authorizes it, the amount stays server-owned.
     if (result.draft.phase === 'ready' && result.draft.feature === 'payments') return emit([result.reply], 'pay');
+    if (result.draft.phase === 'ready' && needsWaPin(result.draft.feature, result.draft.values)) return emit([result.reply, PIN_PROMPT[tx.lang] ?? PIN_PROMPT['fr']!]);
     const url = result.draft.phase === 'ready' && secure ? waFeatureUrl(secure, base, state.country, tx.lang) : null;
     return emit([result.reply, ...(url ? [url] : [])]);
   }

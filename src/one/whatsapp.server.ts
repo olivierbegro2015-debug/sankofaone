@@ -346,6 +346,15 @@ async function handleMessage(db: Db, m: IncomingMessage) {
       else replies.push(`${res.message}\nÉcris MENU pour revenir.`);
     }
   }
+  if (turn.action === 'pin' && contact.user_id && turn.pin) {
+    // Mask the code in the stored conversation before anything else.
+    const { error: maskErr } = await db.from('whatsapp_messages').update({ body: '[code secret masqué]' }).eq('meta_message_id', id).eq('direction', 'in');
+    if (maskErr) throw new Error(`whatsapp pin mask failed: ${maskErr.code}`);
+    const { runPinnedAction } = await import('./whatsappSecure.server');
+    const out = await runPinnedAction(db, contact.user_id, answers, turn.pin, publicBaseUrl());
+    if (out.clear) { const { WA_DRAFT_KEY } = await import('./whatsappNative'); delete answers[WA_DRAFT_KEY]; }
+    replies.push(out.reply);
+  }
   if (turn.action === 'track') replies.push(await trackFor(db, contact.user_id));
   if (turn.action === 'handoff') {
     await notifyAdvisors(db, wa, Boolean(contact.user_id));

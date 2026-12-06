@@ -6,6 +6,7 @@ import { L, appLocale } from './appI18n';
 import { whatsappChannelStatus, whatsappCreateLinkCode, whatsappLinkStatus, whatsappUnlink } from './whatsapp.functions';
 import { Button } from '@/components/ui/button';
 import { WhatsAppDrafts } from './WhatsAppDrafts';
+import { WhatsAppPinCard } from './WhatsAppPinCard';
 
 type Status = { linked: boolean; number: string; linkedAt: string | null; operational: boolean };
 
@@ -50,5 +51,5 @@ export function WhatsAppLinkCard() {
         <Button type="button" variant="outline" onClick={() => void refresh()}>{L('J’ai envoyé le code')}</Button>
       </div>
     </div>}
-  </div><WhatsAppDrafts /></>;
+  </div>{s?.linked && <WhatsAppPinCard />}<WhatsAppDrafts /></>;
 }
