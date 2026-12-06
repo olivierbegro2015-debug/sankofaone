@@ -19,6 +19,10 @@ export type StructureSpec = {
   ciSources: Source[];
   notes: string[];
   uncertainties: string[];
+  /** Set only when a Legalis Africa lawyer has validated the piece list (name + ISO date). Without it the list is provisional. */
+  lawyerValidation?: { reviewer: string; date: string } | null;
+  /** The piece list was assembled by Sankofa from general checklists and must be validated by a lawyer before final use. */
+  needsLawyerValidation?: boolean;
 };
 
 const OHADA_ACT: Source = { label: 'Acte uniforme révisé relatif au droit des sociétés commerciales et du GIE (2014)', url: 'https://www.ohada.org/en/commercial-companies-and-economic-interest-groups/' };
@@ -110,6 +114,7 @@ export const STRUCTURES: Record<StructureCode, StructureSpec> = {
     uncertainties: ['Tarif actuel à confirmer', 'Délai réel propre au bureau à confirmer'],
   },
   FILIALE_ETR: {
+    needsLawyerValidation: true, lawyerValidation: null,
     code: 'FILIALE_ETR', name: 'Filiale d’une société étrangère', short: 'Filiale étrangère',
     who: 'Une société étrangère qui crée dans le pays une nouvelle société (SARL, SAS ou SA) dont elle est associée',
     law: 'AUSCGIE révisé (règles de la forme choisie : SARL, SAS ou SA)', ohadaBasis: true,
@@ -205,3 +210,9 @@ function genericPieces(code: StructureCode): string[] {
   if (code === 'FILIALE_ETR') return [id, 'Statuts et preuve d’immatriculation de la société mère', 'Décision de la société mère de créer la filiale', 'Statuts de la filiale', 'Justificatif du siège'];
   return [id, 'Statuts de la société civile', 'Titre de propriété ou bail du bien concerné', 'Justificatif du siège'];
 }
+
+/** Can the piece list be used as a final dossier? Only when no lawyer validation is required or one is recorded. */
+export const piecesListFinal = (code: StructureCode): boolean => {
+  const spec = STRUCTURES[code];
+  return !spec.needsLawyerValidation || Boolean(spec.lawyerValidation?.reviewer && spec.lawyerValidation?.date);
+};

@@ -14,3 +14,10 @@ describe('tarifs succursale et société étrangère', () => {
     expect(sql).toContain("WHEN 'FILIALE_ETR' THEN 150000");
   });
 });
+import { piecesListFinal } from '@/one/legalStructures';
+describe('validation juridique de la liste filiale étrangère', () => {
+  it('reste provisoire tant qu’aucun juriste ne l’a validée', () => {
+    expect(piecesListFinal('FILIALE_ETR')).toBe(false);
+    expect(piecesListFinal('SUCCURSALE')).toBe(true);
+  });
+});
