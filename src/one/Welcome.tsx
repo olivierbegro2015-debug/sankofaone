@@ -396,23 +396,23 @@ export function Welcome({ country }: { country?: string } = {}) {
         <h2 id="home-pnri-title" className="home-block-title">{U.q}</h2>
         <p className="home-path-lead">{L('Choisis ta situation. Sankofa One t’accompagne à ton rythme.')}</p>
         <div className="home-path-grid">
-          <Link className="home-path-card create" to="/simulateur" search={{ country: selectedCountry, intention: 'creer' }}>
-            <span className="home-path-badge"><Rocket size={22} aria-hidden /></span>
-            <span className="home-path-text"><strong>{L('Je crée mon entreprise')}</strong>
-            <small>{U.h1}</small>
-            <span className="home-path-go">{L('Crée ton entreprise')} <ArrowRight size={16} aria-hidden /></span></span>
-          </Link>
           <a className="home-path-card informal" href="/transition">
             <span className="home-path-badge"><Store size={22} aria-hidden /></span>
-            <strong>{L('Je travaille dans l’informel')}</strong>
+            <strong>{L('Je suis dans l’informel')}</strong>
             <small>{L('Je suis mes ventes, ma caisse et je protège ma famille (CNPS, CMU). Sans papiers pour l’instant.')}</small>
             <span className="home-path-go">{L('Gérer mon activité')} <ArrowRight size={16} aria-hidden /></span>
           </a>
           <Link className="home-path-card" to="/simulateur" search={{ country: selectedCountry, intention: 'exerce' }}>
             <span className="home-path-badge"><ShieldCheck size={22} aria-hidden /></span>
-            <span className="home-path-text"><strong>{L('Je veux me formaliser')}</strong>
-            <small>{L('J’obtiens les papiers officiels de mon activité, étape par étape.')}</small>
+            <span className="home-path-text"><strong>{L('Je suis dans l’informel mais je veux créer mon entreprise')}</strong>
+            <small>{L('Je garde mon activité et j’obtiens mes papiers officiels, étape par étape.')}</small>
             <span className="home-path-go">{L('Commencer gratuitement')} <ArrowRight size={16} aria-hidden /></span></span>
+          </Link>
+          <Link className="home-path-card create" to="/simulateur" search={{ country: selectedCountry, intention: 'creer' }}>
+            <span className="home-path-badge"><Rocket size={22} aria-hidden /></span>
+            <span className="home-path-text"><strong>{L('Je crée mon entreprise')}</strong>
+            <small>{U.h1}</small>
+            <span className="home-path-go">{L('Crée ton entreprise')} <ArrowRight size={16} aria-hidden /></span></span>
           </Link>
           <Link className="home-path-card" to="/simulateur" search={{ country: selectedCountry, intention: 'enregistree' }}>
             <span className="home-path-badge"><Building2 size={22} aria-hidden /></span>
