@@ -3,8 +3,8 @@
 // (AUSCGIE révisé 2014), the national one-stop shop is listed and every structure-specific detail stays « à confirmer ».
 // Nothing here is an official form, tariff or registration; official proof is recorded only by staff.
 export const STRUCTURES_VERSION = 'STRUCT-OHADA-2026-11-12';
-export type StructureCode = 'SCI' | 'GIE' | 'SUCCURSALE' | 'BUREAU_REP';
-export const STRUCTURE_CODES: readonly StructureCode[] = ['SCI', 'GIE', 'SUCCURSALE', 'BUREAU_REP'];
+export type StructureCode = 'SCI' | 'GIE' | 'SUCCURSALE' | 'BUREAU_REP' | 'FILIALE_ETR';
+export const STRUCTURE_CODES: readonly StructureCode[] = ['SCI', 'GIE', 'SUCCURSALE', 'BUREAU_REP', 'FILIALE_ETR'];
 export const isStructure = (v: unknown): v is StructureCode => STRUCTURE_CODES.includes(v as StructureCode);
 
 export type Source = { label: string; url: string };
@@ -109,6 +109,24 @@ export const STRUCTURES: Record<StructureCode, StructureSpec> = {
     notes: ['Si le bureau commence une activité commerciale, il doit demander sa transformation en succursale dans les 30 jours (art. 120-5).', 'Aucune autorisation générale du ministère du Commerce n’est indiquée par le CEPICI ; une autorisation de secteur peut rester nécessaire.'],
     uncertainties: ['Tarif actuel à confirmer', 'Délai réel propre au bureau à confirmer'],
   },
+  FILIALE_ETR: {
+    code: 'FILIALE_ETR', name: 'Filiale d’une société étrangère', short: 'Filiale étrangère',
+    who: 'Une société étrangère qui crée dans le pays une nouvelle société (SARL, SAS ou SA) dont elle est associée',
+    law: 'AUSCGIE révisé (règles de la forme choisie : SARL, SAS ou SA)', ohadaBasis: true,
+    personality: 'Société distincte, avec sa propre personnalité juridique, immatriculée au RCCM ; la société mère est associée',
+    ciPieces: [
+      'Pièce d’identité du gérant ou du dirigeant de la filiale',
+      'Statuts et extrait d’immatriculation de la société mère (traduction en français par un traducteur agréé, s’il y a lieu)',
+      'Décision de la société mère de créer la filiale et pouvoir de son représentant',
+      'Statuts de la filiale selon la forme choisie',
+      'Extrait de casier judiciaire du dirigeant ou engagement autorisé',
+      'Bail ou titre de propriété, avec plan de localisation',
+    ],
+    ciFees: ['Frais CEPICI de la forme choisie (SARL, SAS ou SA) selon le capital : à confirmer au dépôt'],
+    ciSources: [{ label: 'CEPICI — guichet unique', url: 'https://www.cepici.gouv.ci' }, OHADA_ACT],
+    notes: ['La filiale suit les règles de sa forme (capital, organes) ; seule la qualité d’associé de la société mère change les pièces.'],
+    uncertainties: ['Liste CEPICI propre à une société mère étrangère à confirmer'],
+  },
 };
 
 /** National one-stop shops of the OHADA states (general entry point; acceptance of each structure stays to confirm except where stated). */
@@ -168,5 +186,6 @@ function genericPieces(code: StructureCode): string[] {
   if (code === 'GIE') return [id, 'Contrat constitutif du GIE (AUSCGIE art. 876)', 'Justificatif du siège', 'Liste des membres et des dirigeants'];
   if (code === 'SUCCURSALE') return [id, 'Statuts et extrait d’immatriculation de la société mère', 'Décision d’ouverture de la succursale', 'Justificatif de l’adresse de la succursale'];
   if (code === 'BUREAU_REP') return [id, 'Statuts et preuve d’immatriculation de la société mère', 'Décision d’ouverture du bureau (objet, représentant, adresse)', 'Justificatif de l’adresse du bureau'];
+  if (code === 'FILIALE_ETR') return [id, 'Statuts et preuve d’immatriculation de la société mère', 'Décision de la société mère de créer la filiale', 'Statuts de la filiale', 'Justificatif du siège'];
   return [id, 'Statuts de la société civile', 'Titre de propriété ou bail du bien concerné', 'Justificatif du siège'];
 }

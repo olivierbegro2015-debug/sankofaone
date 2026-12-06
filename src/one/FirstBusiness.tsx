@@ -23,7 +23,7 @@ import { defaultCompanyForm, formAllowed, nationalFormOptions } from './countryF
 import { userErrorText } from './userError';
 import './uxLotBTerms';
 
-const FORMS: Record<string, string> = { ENTREPRENANT: 'Statut d’entreprenant (personne seule, déclaration gratuite)', EI: 'Activité individuelle (EI)', SARLU: 'Société, seul associé (SARLU)', SARL: 'Société, plusieurs associés (SARL)', SASU: 'Société par actions, seul associé (SASU)', SAS: 'Société par actions (SAS)', SA: 'Société anonyme (SA)', SCOOPS: 'Coopérative simplifiée (SCOOPS)', 'COOP-CA': 'Coopérative avec conseil (COOP-CA)', ASSOCIATION: 'Association', ONG: 'ONG', FONDATION: 'Fondation', SCI: 'Société civile immobilière (SCI)', GIE: 'Groupement d’intérêt économique (GIE)', SUCCURSALE: 'Succursale d’une société', BUREAU_REP: 'Bureau de représentation (société étrangère)' };
+const FORMS: Record<string, string> = { ENTREPRENANT: 'Statut d’entreprenant (personne seule, déclaration gratuite)', EI: 'Activité individuelle (EI)', SARLU: 'Société, seul associé (SARLU)', SARL: 'Société, plusieurs associés (SARL)', SASU: 'Société par actions, seul associé (SASU)', SAS: 'Société par actions (SAS)', SA: 'Société anonyme (SA)', SCOOPS: 'Coopérative simplifiée (SCOOPS)', 'COOP-CA': 'Coopérative avec conseil (COOP-CA)', ASSOCIATION: 'Association', ONG: 'ONG', FONDATION: 'Fondation', SCI: 'Société civile immobilière (SCI)', GIE: 'Groupement d’intérêt économique (GIE)', SUCCURSALE: 'Succursale d’une société', BUREAU_REP: 'Bureau de représentation (société étrangère)', FILIALE_ETR: 'Filiale d’une société étrangère' };
 
 export function FirstBusiness({ onCreated }: { onCreated: (id: string) => Promise<void> }) {
   const [error, setError] = useState('');

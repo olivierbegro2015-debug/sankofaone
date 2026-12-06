@@ -3,7 +3,7 @@ import { ARABIC_UI_COUNTRIES } from './i18n';
 export const RULESET_VERSION = 'CI-OHADA-2026-5Q-4';
 export const SANKOFA_FORMALIZATION_FEE = 20_000;
 /** Grille 2027 : honoraires de création selon la forme juridique (miroir de prepare_sankofa_payment), hors frais officiels. */
-export const FORMALIZATION_FEES: Record<string, number> = { SARL: 35_000, SARLU: 35_000, SAS: 50_000, SASU: 50_000, GIE: 40_000, SCOOPS: 50_000, 'COOP-CA': 50_000, SA: 150_000, SUCCURSALE: 100_000, BUREAU_REP: 150_000 };
+export const FORMALIZATION_FEES: Record<string, number> = { SARL: 35_000, SARLU: 35_000, SAS: 50_000, SASU: 50_000, GIE: 40_000, SCOOPS: 50_000, 'COOP-CA': 50_000, SA: 150_000, SUCCURSALE: 100_000, BUREAU_REP: 150_000, FILIALE_ETR: 150_000 };
 export const formalizationFee = (legalForm?: string | null): number => FORMALIZATION_FEES[String(legalForm ?? '').toUpperCase()] ?? SANKOFA_FORMALIZATION_FEE;
 /** TVA appliquée aux honoraires et options Sankofa (taux fixé par le propriétaire). */
 export const SANKOFA_VAT_RATE = 0;
@@ -47,6 +47,7 @@ export const OTHER_STRUCTURES = [
   { code: 'GIE', name: 'Groupement d’intérêt économique (GIE)', who: 'Mettre en commun des moyens entre entreprises sans fusionner', law: 'AUSCGIE révisé, art. 869 à 885' },
   { code: 'SUCCURSALE', name: 'Succursale d’une société', who: 'Ouvrir un établissement autonome d’une société existante', law: 'AUSCGIE révisé, art. 116 à 120' },
   { code: 'BUREAU_REP', name: 'Bureau de représentation', who: 'Prospecter et représenter une société étrangère, sans vendre', law: 'AUSCGIE révisé, art. 120-1 à 120-5' },
+  { code: 'FILIALE_ETR', name: 'Filiale d’une société étrangère', who: 'Créer une nouvelle société dans le pays avec une société étrangère comme associée', law: 'AUSCGIE révisé (SARL, SAS ou SA)' },
 ] as const;
 
 export function simulate(a: Answers): SimResult {
