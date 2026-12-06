@@ -35,3 +35,14 @@ describe('lot 60-3', () => {
   it('fin d’essai dans 30 jours', () => { expect(hrDeadlines([row({ entryType: 'EMPLOYEE', name: 'C', trialEnd: '2026-12-20' })], now)).toHaveLength(1); });
   it('score financement', () => { expect(bankReadiness({ registered: true, invoices: 4, paidInvoices: 3, maxDaysLate: 0, contracts: 1, associates: 1 }).score).toBe(100); expect(bankReadiness({ registered: false, invoices: 0, paidInvoices: 0, maxDaysLate: 90, contracts: 0, associates: 0 }).score).toBe(0); });
 });
+
+import { assemblyCheck, licenceAlerts } from '../one/businessTools';
+describe('lot 60-4', () => {
+  it('SA AGE : quorum 1/2 puis 1/4, majorité 2/3', () => {
+    expect(assemblyCheck({ form: 'SA', kind: 'AGE', second: false, presentPct: 40, forPct: 40 }).adopted).toBe(false);
+    expect(assemblyCheck({ form: 'SA', kind: 'AGE', second: true, presentPct: 30, forPct: 20 }).adopted).toBe(true);
+  });
+  it('SARL extraordinaire : 3/4 des parts', () => { expect(assemblyCheck({ form: 'SARL', kind: 'AGE', second: false, presentPct: 100, forPct: 74 }).adopted).toBe(false); expect(assemblyCheck({ form: 'SARL', kind: 'AGE', second: false, presentPct: 100, forPct: 75 }).adopted).toBe(true); });
+  it('SARL ordinaire 1re consultation : plus de la moitié des parts', () => { expect(assemblyCheck({ form: 'SARL', kind: 'AGO', second: false, presentPct: 60, forPct: 50 }).adopted).toBe(false); });
+  it('licence expirant dans 90 jours', () => { expect(licenceAlerts([{ id: '1', title: '', status: 'OPEN', data: { entryType: 'LICENCE', name: 'L', licenceExpiry: '2027-01-15' } }], Date.parse('2026-12-06'))).toHaveLength(1); });
+});

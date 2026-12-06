@@ -30,7 +30,7 @@ export function suretiesDueSoon(rows: { data: Record<string, unknown>; status: s
 
 // Lot 60-2 : F20 stocks et F43 marques, inscrits au registre (mêmes droits, audit et abonnement).
 export const TRADEMARK_OFFICES = { OAPI: 'OAPI (pays membres)', ARIPO: 'ARIPO', NATIONAL: 'Office national', WIPO: 'Enregistrement international (OMPI)' } as const;
-export const EXTRA_KEYS_2 = ['stockQty', 'unitCost', 'minQty', 'tmOffice', 'tmNumber', 'filingDate', 'buyer', 'tenderDeadline', 'tenderAmount', 'crmStage', 'nextAction', 'dealAmount', 'supplier', 'purchaseAmount', 'purchaseDue', 'purchaseStage', 'contractType', 'hireDate', 'trialEnd', 'contractEnd'] as const;
+export const EXTRA_KEYS_2 = ['stockQty', 'unitCost', 'minQty', 'tmOffice', 'tmNumber', 'filingDate', 'buyer', 'tenderDeadline', 'tenderAmount', 'crmStage', 'nextAction', 'dealAmount', 'supplier', 'purchaseAmount', 'purchaseDue', 'purchaseStage', 'contractType', 'hireDate', 'trialEnd', 'contractEnd', 'fromHolder', 'toHolder', 'sharesMoved', 'transferDate', 'approvalDate', 'authority', 'licenceNumber', 'licenceExpiry'] as const;
 
 /** Contrôles des stocks et des marques ; message d'erreur ou null. */
 export function registryExtraError2(d: Record<string, unknown>): string | null {
@@ -65,6 +65,17 @@ export function registryExtraError2(d: Record<string, unknown>): string | null {
     if (optDate('trialEnd') || optDate('contractEnd')) return 'Date invalide.';
     if (d['contractType'] !== 'CDI' && !isDate(d['contractEnd'])) return 'Date de fin du contrat requise.';
     if (isDate(d['contractEnd']) && String(d['contractEnd']) < String(d['hireDate'])) return 'La fin du contrat précède l’embauche.';
+  }
+  if (d['entryType'] === 'TRANSFER') {
+    if (!String(d['fromHolder'] ?? '').trim() || !String(d['toHolder'] ?? '').trim()) return 'Cédant et cessionnaire requis.';
+    if (String(d['fromHolder']).trim() === String(d['toHolder']).trim()) return 'Le cédant et le cessionnaire doivent être différents.';
+    if (!int(d['sharesMoved'], 1)) return 'Nombre de titres cédés invalide.';
+    if (!isDate(d['transferDate'])) return 'Date de cession invalide.';
+    if (optDate('approvalDate')) return 'Date d’agrément invalide.';
+  }
+  if (d['entryType'] === 'LICENCE') {
+    if (!String(d['authority'] ?? '').trim()) return 'Autorité de délivrance requise.';
+    if (optDate('licenceExpiry')) return 'Date d’expiration invalide.';
   }
   return null;
 }

@@ -124,3 +124,34 @@ export function bankReadiness(i: BankInput) {
   };
   return { score: BANK_CHECKS.reduce((t, c) => t + (ok[c.key] ? c.weight : 0), 0), todo: BANK_CHECKS.filter(c => !ok[c.key]).map(c => c.label) };
 }
+
+/** F42 : licences et agréments qui expirent dans `days` jours ou sont expirés. */
+export function licenceAlerts(rows: Row[], now = Date.now(), days = 90) {
+  return rows.filter(r => r.status !== 'ARCHIVED' && r.data['entryType'] === 'LICENCE')
+    .map(r => ({ id: r.id, name: String(r.data['name'] ?? r.title), authority: String(r.data['authority'] ?? ''), date: String(r.data['licenceExpiry'] ?? ''), daysLeft: dLeft(r.data['licenceExpiry'], now) }))
+    .filter(x => Number.isFinite(x.daysLeft) && x.daysLeft <= days).sort((a, b) => a.daysLeft - b.daysLeft);
+}
+
+/** F34 : dernières cessions de titres inscrites. */
+export function recentTransfers(rows: Row[]) {
+  return rows.filter(r => r.status !== 'ARCHIVED' && r.data['entryType'] === 'TRANSFER')
+    .map(r => ({ id: r.id, from: String(r.data['fromHolder']), to: String(r.data['toHolder']), shares: Number(r.data['sharesMoved']) || 0, date: String(r.data['transferDate'] ?? '') }))
+    .sort((a, b) => b.date.localeCompare(a.date));
+}
+
+/** F35 : quorum et majorité d'une assemblée (AUSCGIE, règles par défaut ; les statuts peuvent être plus exigeants).
+ * SA : AGO quorum 1/4 sur 1re convocation, aucun sur 2e, majorité des voix exprimées ; AGE quorum 1/2 puis 1/4, majorité 2/3.
+ * SARL : ordinaire = plus de la moitié des parts (1re consultation) puis majorité des votes émis ; extraordinaire = 3/4 des parts. */
+export type AssemblyInput = { form: 'SA' | 'SARL'; kind: 'AGO' | 'AGE'; second: boolean; presentPct: number; forPct: number };
+export function assemblyCheck(i: AssemblyInput) {
+  const p = Math.max(0, Math.min(100, i.presentPct)), f = Math.max(0, Math.min(100, i.forPct));
+  if (i.form === 'SA') {
+    const quorum = i.kind === 'AGO' ? (i.second ? 0 : 25) : (i.second ? 25 : 50);
+    const quorumOk = p >= quorum && p > 0;
+    const forOfVotes = p ? (100 * f) / p : 0;
+    const majorityOk = i.kind === 'AGO' ? forOfVotes > 50 : forOfVotes >= 200 / 3;
+    return { quorum, quorumOk, majorityOk, adopted: quorumOk && majorityOk };
+  }
+  const ok = i.kind === 'AGE' ? f >= 75 : (i.second ? p > 0 && (100 * f) / p > 50 : f > 50);
+  return { quorum: 0, quorumOk: p > 0, majorityOk: ok, adopted: p > 0 && ok };
+}

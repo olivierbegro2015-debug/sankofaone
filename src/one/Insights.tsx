@@ -10,7 +10,7 @@ import './insights.css';
 import { recentMonths, vatDraft } from './taxDrafts';
 import { TaxPortalLinks } from './TaxPortalLinks';
 import { withAiName } from './djeliPersona';
-import { DUNNING_LABELS, TENDER_CHECKS, bankReadiness, crmPipeline, hrDeadlines, supplierDebts, dunningStage, searchActivities, stockSummary, tenderDeadlines, tenderEligibility, trademarkAlerts, type TenderKey } from './businessTools';
+import { DUNNING_LABELS, TENDER_CHECKS, assemblyCheck, bankReadiness, crmPipeline, licenceAlerts, recentTransfers, hrDeadlines, supplierDebts, dunningStage, searchActivities, stockSummary, tenderDeadlines, tenderEligibility, trademarkAlerts, type TenderKey } from './businessTools';
 
 const dayMonth = (iso: string) => { const d = new Date(iso + 'T00:00:00Z'); return { d: d.getUTCDate(), m: new Intl.DateTimeFormat(appLocale(), { month: 'short', timeZone: 'UTC' }).format(d).replace('.', '').toUpperCase() }; };
 
@@ -177,6 +177,10 @@ function BusinessToolsCard({ workspace }: { workspace: Workspace }) {
   const crm = useMemo(() => crmPipeline(reg), [reg]);
   const debts = useMemo(() => supplierDebts(reg), [reg]);
   const hr = useMemo(() => hrDeadlines(reg), [reg]);
+  const lic = useMemo(() => licenceAlerts(reg), [reg]);
+  const moves = useMemo(() => recentTransfers(reg).slice(0, 5), [reg]);
+  const [ag, setAg] = useState<{ form: 'SA' | 'SARL'; kind: 'AGO' | 'AGE'; second: boolean; presentPct: number; forPct: number }>({ form: 'SARL', kind: 'AGO', second: false, presentPct: 100, forPct: 60 });
+  const agr = assemblyCheck(ag);
   const rec = useMemo(() => receivables(workspace.records), [workspace]);
   const bank = bankReadiness({ registered, invoices: workspace.records.filter(issuedInvoice).length, paidInvoices: workspace.records.filter(r => issuedInvoice(r) && (r.status === 'PAID' || r.data['paid'] === true)).length, maxDaysLate: Math.max(0, ...rec.items.map(i => i.daysLate)), contracts: workspace.records.filter(r => r.kind === 'contracts').length, associates: reg.filter(r => r.data['entryType'] === 'ASSOCIATE').length });
   return <section className="ins-card ins-wide">
@@ -196,6 +200,19 @@ function BusinessToolsCard({ workspace }: { workspace: Workspace }) {
     {debts.total ? <p>{L('Total dû')} : <strong>{wholeNumber(debts.total)} FCFA</strong>{debts.due.length ? ` · ${L('Bientôt dû')} : ${debts.due.map(d => `${d.name} (${d.daysLeft < 0 ? L('en retard') : d.daysLeft + ' ' + L('jours')})`).join(', ')}` : ''}</p> : <p className="ins-empty">{L('Aucun achat fournisseur à payer.')}</p>}
     <h3>{L('Salariés : dates à venir')}</h3>
     {hr.length ? <ul>{hr.map(h => <li key={h.id}><strong>{h.name}</strong> — {L(h.kind === 'TRIAL' ? 'Fin de la période d’essai' : 'Fin du contrat')} {h.date} · {L('Dans')} {h.daysLeft} {L('jours')}</li>)}</ul> : <p className="ins-empty">{L('Aucune fin d’essai ou de contrat dans les 30 jours.')}</p>}
+    <h3>{L('Licences et agréments')}</h3>
+    {lic.length ? <ul>{lic.map(x => <li key={x.id}><strong>{x.name}</strong> ({x.authority}) — {x.date} · {x.daysLeft < 0 ? L('Expiré') : `${L('Dans')} ${x.daysLeft} ${L('jours')}`}</li>)}</ul> : <p className="ins-empty">{L('Aucune licence n’expire dans les 3 mois.')}</p>}
+    <h3>{L('Cessions de parts')}</h3>
+    {moves.length ? <ul>{moves.map(m => <li key={m.id}>{m.date} — {m.from} → {m.to} : {wholeNumber(m.shares)} {L('titres')}</li>)}</ul> : <p className="ins-empty">{L('Aucune cession inscrite.')}</p>}
+    <h3>{L('Mon assemblée est-elle valable ?')}</h3>
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+      <select className="one-input" aria-label={L('Forme')} value={ag.form} onChange={e => setAg(v => ({ ...v, form: e.target.value === 'SA' ? 'SA' : 'SARL' }))}><option value="SARL">SARL</option><option value="SA">SA</option></select>
+      <select className="one-input" aria-label={L('Assemblée')} value={ag.kind} onChange={e => setAg(v => ({ ...v, kind: e.target.value === 'AGE' ? 'AGE' : 'AGO' }))}><option value="AGO">{L('Ordinaire')}</option><option value="AGE">{L('Extraordinaire')}</option></select>
+      <label><input type="checkbox" checked={ag.second} onChange={e => setAg(v => ({ ...v, second: e.target.checked }))} /> {L('2e convocation')}</label>
+      <label>{L('Présents (% du capital)')} <input className="one-input" type="number" min={0} max={100} value={ag.presentPct} onChange={e => setAg(v => ({ ...v, presentPct: Number(e.target.value) }))} /></label>
+      <label>{L('Votes pour (% du capital)')} <input className="one-input" type="number" min={0} max={100} value={ag.forPct} onChange={e => setAg(v => ({ ...v, forPct: Number(e.target.value) }))} /></label>
+    </div>
+    <p><strong>{agr.adopted ? L('Résolution adoptée') : L('Résolution non adoptée')}</strong> · {L('Quorum')} {agr.quorumOk ? '✓' : '✗'} · {L('Majorité')} {agr.majorityOk ? '✓' : '✗'} — {L('Règles OHADA par défaut ; tes statuts peuvent exiger plus.')}</p>
     <h3>{L('Prêt pour un financement ?')} — {bank.score} / 100</h3>
     <p className="ins-empty">{L('Indicateur interne, pas un score de crédit ni une garantie de prêt.')}</p>
     {bank.todo.length ? <ul>{bank.todo.map(t => <li key={t}>{L(t)}</li>)}</ul> : null}
