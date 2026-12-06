@@ -56,5 +56,5 @@
 - Above-the-fold images ship a lighter twin (AVIF hero + preload, 700w logo srcSet), original as fallback. Why: speed.
 - App code loads after first paint (src/lib/deferAppScripts.ts). Why: speed.
 - WA shares engine/forms/links. Why: gates.
+- Stock/trademark = registry entryTypes; rules businessTools.ts. Why: audit.
 - 2027 offers: catalogue in pricing2027.ts; payable annual products TPE_AN/PME_AN in payments.ts + DB fn. Why: server amounts.
-- Lot 60-2: stocks and trademarks are registry entryTypes STOCK/TRADEMARK (validated by registryExtraError2); dunning stages, trademark renewals, tender checklist and ISIC nomenclature are pure rules in src/one/businessTools.ts. Why: reuse record permissions/audit, indicative only.
