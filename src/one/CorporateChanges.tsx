@@ -5,9 +5,10 @@ import { PenLine } from 'lucide-react';
 import { request } from './api';
 import { L, appLang, appLocale } from './appI18n';
 import { countryPack } from './countries';
-import { FIXED_PEGS_PER_EUR, RATES_UNAVAILABLE, payableTariff, type Rates } from './countryPresentation';
+import { FIXED_PEGS_PER_EUR, RATES_UNAVAILABLE, payableTariff, chargeNotice, type Rates } from './countryPresentation';
 import { getRates } from './exchange.functions';
 import { startChangePayment } from './payments.functions';
+import { PAYABLE } from './payments';
 import { CLOSING_OUTCOMES, DEBTS_REASON, OPPOSITIONS, closingLastStep, stageAllows, type ClosingOutcome, type DissolutionFacts, type LifeStage, type Oppositions, DISSOLUTION_REASONS, SOLE_OWNER_KIND, dissolutionLastStep, type DissolutionReason, type SoleOwnerKind, OHADA_SARL_MIN_CAPITAL, REDUCTION_CAUSES, REDUCTION_METHODS, type ReductionCause, type ReductionMethod, ACTIVITY_MODES, BUYER_KIND, CAPITAL_MODES, NAME_CHECK, REGULATED_HINT, REGULATED_LABEL, type ActivityMode, type NameCheck, type Regulated, CLAUSE_LABEL, PAYMENT_TERMS, cessionNeedsApproval, CHANGE_LABEL, CHANGE_TYPES, DEPARTURE_LABEL, FIELD_LABEL, ID_TYPES, IN_KIND_AUDITOR_THRESHOLD, MANAGER_MODES, MAX_SUBSCRIBERS, openTypesFor, changeCountryName, PREMISES_LABEL, RESERVE_SOURCES, REVOCATION_WARNING, STATUTES_LABEL, answersFor, diagnose, documentsFor, fcfa, quote, summaryLines, type CapitalMode, type ChangeType, type Departure, type IdType, type InStatutes, type ManagerMode, type QuoteLine, type ReserveSource, type BuyerKind, type ClauseAnswer, type PaymentTerms } from './corporateChange';
 import { CountrySearchSelect } from './CountrySearchSelect';
 import './corporate.css';
@@ -87,6 +88,8 @@ export function CorporateChanges({ business, isAdmin }: { business: { id: string
     catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   };
   const payNow = async (c: Change) => {
+    const notice = chargeNotice(business.country, PAYABLE.MODIFICATION.amount, appLang(), null);
+    if (notice && !window.confirm(notice)) return;
     setBusy(true); setError('');
     try { const r = await pay({ data: { changeId: c.id } }); if (r.ok) location.assign(r.url); else setError(L(r.message)); }
     catch (e) { setError((e as Error).message); } finally { setBusy(false); }

@@ -60,3 +60,14 @@ export function payableTariff(code: string, xofAmount: number, lang: UiLang, rat
   // Owner decision (6 Dec 2026): outside the CFA zones, prices show only the national currency, never FCFA.
   return localTariff(code, xofAmount, lang, rates);
 }
+
+/**
+ * Outside the CFA zones the displayed price is a local-currency estimate while the checkout charges FCFA:
+ * the exact charged amount and currency must be shown before the payer is sent to checkout. Null in CFA zones.
+ */
+export function chargeNotice(code: string, xofAmount: number, lang: UiLang, rates?: Rates | null): string | null {
+  const currency = countryPack(code)?.currency;
+  if (!currency || isCfa(currency)) return null;
+  const local = localTariff(code, xofAmount, lang, rates);
+  return `Montant réellement demandé au paiement : ${num(xofAmount, lang)} XOF (franc CFA, FCFA)${local.startsWith('…') ? '' : ` — environ ${local.replace(/^≈ /, '')} au taux indicatif`}. Ta banque ou ton opérateur Mobile Money peut appliquer son propre taux de change et des frais. Continuer ?`;
+}

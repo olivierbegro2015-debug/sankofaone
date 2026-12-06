@@ -4,11 +4,12 @@ import { useServerFn } from '@tanstack/react-start';
 import { Check, Loader2, Sparkles } from 'lucide-react';
 import { request } from './api';
 import { startPayment } from './payments.functions';
+import { PAYABLE } from './payments';
 import { PLANS, SUBSCRIPTION_DAYS } from './payments';
 import { annualPrice } from './pricing2027';
 import { L, appLocale, currentAppLang } from './appI18n';
 import { countryPack } from './countries';
-import { FIXED_PEGS_PER_EUR, RATES_UNAVAILABLE, localTariff, type Rates } from './countryPresentation';
+import { FIXED_PEGS_PER_EUR, RATES_UNAVAILABLE, localTariff, chargeNotice, type Rates } from './countryPresentation';
 import { getRates } from './exchange.functions';
 import { trackUx } from './funnelTrack';
 import { SANKOFA_VAT_RATE } from './simulator';
@@ -83,6 +84,9 @@ function BusinessSubscriptions({ country, businessId }: { country: string; busin
   }
   async function subscribe(product: 'TPE' | 'PME' | 'TPE_AN' | 'PME_AN' | 'UPGRADE') {
     if (typeof navigator !== 'undefined' && !navigator.onLine) { setMsg(L('Pas d’Internet : rien n’a été payé. Réessaie plus tard.')); return; }
+    const charged = product === 'UPGRADE' ? state?.upgrade?.amount : PAYABLE[product].amount;
+    const notice = charged ? chargeNotice(country, charged, currentAppLang(), rates) : null;
+    if (notice && !window.confirm(notice)) return;
     setBusy(product); setMsg('');
     const requestId = attempts.current[product] ??= crypto.randomUUID();
     try { const r = await pay({ data: { product, businessId, requestId } }); if (r.ok) window.location.href = r.url; else { delete attempts.current[product]; setMsg(L(r.message)); } }
