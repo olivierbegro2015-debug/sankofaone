@@ -11,7 +11,7 @@ import { Link, useLocation, useNavigate } from '@tanstack/react-router';
 import { OFFERS_2027, annualPrice } from './pricing2027';
 import { COMPANY } from './legal';
 import { PNRI_STEPS, isPnriCountry } from './pnriCi';
-import { ArrowRight, Building2, Check, FlaskConical, LogIn, MessageCircle, Rocket, ShieldCheck, Store, UserPlus } from 'lucide-react';
+import { ArrowRight, Building2, Check, FlaskConical, LogIn, MessageCircle, Rocket, Store, UserPlus } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import './one.css';
 import './africa.css';
@@ -399,19 +399,13 @@ export function Welcome({ country }: { country?: string } = {}) {
           <div className="home-path-card informal">
             <span className="home-path-badge"><Store size={22} aria-hidden /></span>
             <span className="home-path-text"><strong>{L('Je suis dans l’informel')}</strong>
-            <small>{L('Je suis mes ventes, ma caisse et je protège ma famille (CNPS, CMU). Sans papiers pour l’instant.')}</small>
-            <a className="home-path-go" href="/transition">{L('Gérer mon activité')} <ArrowRight size={16} aria-hidden /></a></span>
+            <small>{L('Je découvre les avantages d’être en règle et je me formalise à mon rythme, en 9 étapes simples.')}</small>
+            <a className="home-path-go" href="/transition">{L('Je commence mon parcours')} <ArrowRight size={16} aria-hidden /></a></span>
             <details className="home-path-steps">
               <summary>{L('Voir les 9 étapes vers le formel')}</summary>
-              <ol>{PNRI_STEPS.map(([t, h], i) => <li key={t}><b>{i + 1}</b><span><strong>{L(t)}</strong><small>{L(h)}</small></span></li>)}</ol>
+              <ol>{PNRI_STEPS.map(([t, h], i) => <li key={t}><a href={`/transition?etape=${i + 1}`}><b>{i + 1}</b><span><strong>{L(t)}</strong><small>{L(h)}</small></span></a></li>)}</ol>
             </details>
           </div>
-          <Link className="home-path-card" to="/simulateur" search={{ country: selectedCountry, intention: 'exerce' }}>
-            <span className="home-path-badge"><ShieldCheck size={22} aria-hidden /></span>
-            <span className="home-path-text"><strong>{L('Je suis dans l’informel mais je veux créer mon entreprise')}</strong>
-            <small>{L('Je garde mon activité et j’obtiens mes papiers officiels, étape par étape.')}</small>
-            <span className="home-path-go">{L('Commencer gratuitement')} <ArrowRight size={16} aria-hidden /></span></span>
-          </Link>
           <Link className="home-path-card create" to="/simulateur" search={{ country: selectedCountry, intention: 'creer' }}>
             <span className="home-path-badge"><Rocket size={22} aria-hidden /></span>
             <span className="home-path-text"><strong>{L('Je crée mon entreprise')}</strong>

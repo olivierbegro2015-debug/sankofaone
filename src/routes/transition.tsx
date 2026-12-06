@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { ArrowLeft, ArrowRight, CheckCircle2, MessageCircle } from 'lucide-react';
 import { useServerFn } from '@tanstack/react-start';
 import { loadTransition, saveTransition } from '@/one/pnriSave.functions';
 import { PublicShell, usePublicCountry } from '@/one/v5/PublicShell';
@@ -12,6 +13,7 @@ export const Route = createFileRoute('/transition')({
     { title: 'Passer de l’informel au formel · Sankofa One Côte d’Ivoire' },
     { name: 'description', content: 'Parcours en 9 étapes et indice de transition vers la formalité pour les entrepreneurs de Côte d’Ivoire.' },
   ] }),
+  validateSearch: (search: Record<string, unknown>): { etape?: number } => { const n = Number(search['etape']); return Number.isFinite(n) && n >= 1 ? { etape: Math.floor(n) } : {}; },
   component: Transition,
 });
 
@@ -20,8 +22,18 @@ const LABELS: Record<ItfPart, string> = {
   fiscal: 'Conformité fiscale', social: 'Protection sociale', formation: 'Formation', financement: 'Préparation financière',
 };
 
+const BENEFITS = [
+  ['Accéder au crédit', 'Les banques et microfinances demandent souvent des papiers officiels.'],
+  ['Protéger ma famille', 'CNPS pour la retraite et CMU pour la santé.'],
+  ['Travailler avec de grands clients', 'Entreprises et administrations demandent des factures en règle.'],
+  ['Protéger mon nom et mon activité', 'Mon entreprise existe officiellement.'],
+  ['Être accompagné', 'Programmes d’appui, formations et guichets réservés aux entreprises en règle.'],
+] as const;
+
 function Transition() {
   useLangRefresh();
+  const { etape = 1 } = Route.useSearch();
+  const navigate = Route.useNavigate();
   const country = usePublicCountry();
   const [p, setP] = useState<Record<ItfPart, number>>({ identification: 0, formalisation: 0, gestion: 0, fiscal: 0, social: 0, formation: 0, financement: 0 });
   const [day, setDay] = useState({ inn: 0, out: 0 });
@@ -57,11 +69,18 @@ function Transition() {
   const score = computeItf(p);
   const fcfa = (n: number) => `${n.toLocaleString('fr-FR')} FCFA`;
   const num = (v: string) => Math.max(0, Number(v) || 0);
-  return <PublicShell><div className="tutorial-page">
-    <h1>{L('Passer de l’informel au formel')}</h1>
-    <ol style={{ display: 'grid', gap: 8, gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', padding: 0, listStyle: 'none' }}>
-      {PNRI_STEPS.map(([t, h], i) => <li key={t} className="c5-card" style={{ padding: 10 }}><strong>{i + 1}. {L(t)}</strong><br /><small>{L(h)}</small></li>)}
-    </ol>
+  const go = (n: number) => { void navigate({ search: { etape: n }, replace: true }); if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  const steps: ReactNode[] = [
+    <>
+      <p className="pnri-lead">{L('Dis-nous ce que tu fais et regarde ce qu’il te reste chaque jour. Pas besoin de papiers.')}</p>
+    <h2>{L('Mon activité aujourd’hui')}</h2>
+    <label style={{ display: 'block' }}>{L('J’ai encaissé (FCFA)')}<input inputMode="numeric" value={day.inn || ''} onChange={e => setDay({ ...day, inn: num(e.target.value) })} /></label>
+    <label style={{ display: 'block' }}>{L('J’ai dépensé (FCFA)')}<input inputMode="numeric" value={day.out || ''} onChange={e => setDay({ ...day, out: num(e.target.value) })} /></label>
+    <p aria-live="polite">{L('Excédent de trésorerie du jour')} : <strong data-testid="day-surplus">{fcfa(dailySurplus(day.inn, day.out))}</strong></p>
+    <p><small>{L('Ce chiffre n’est pas forcément ton bénéfice.')}</small></p>
+    </>,
+    <>
+      <p className="pnri-lead">{L('Bouge les curseurs pour voir où tu en es. Tu avances à ton rythme.')}</p>
     <h2>{L('Où en es-tu ?')}</h2>
     <p aria-live="polite"><strong data-testid="itf-score">{String(score).replace('.', ',')} / 100</strong></p>
     {(Object.keys(ITF_WEIGHTS) as ItfPart[]).map(k => <label key={k} style={{ display: 'block', margin: '10px 0' }}>
@@ -69,11 +88,36 @@ function Transition() {
       <input type="range" min={0} max={100} step={10} value={p[k] * 100} onChange={e => setP({ ...p, [k]: Number(e.target.value) / 100 })} style={{ width: '100%' }} />
     </label>)}
     <p><small>{L('Indice interne d’essai : ce n’est ni une preuve officielle, ni une note de crédit, ni un motif d’exclusion.')}</small></p>
-    <h2>{L('Mon activité aujourd’hui')}</h2>
-    <label style={{ display: 'block' }}>{L('J’ai encaissé (FCFA)')}<input inputMode="numeric" value={day.inn || ''} onChange={e => setDay({ ...day, inn: num(e.target.value) })} /></label>
-    <label style={{ display: 'block' }}>{L('J’ai dépensé (FCFA)')}<input inputMode="numeric" value={day.out || ''} onChange={e => setDay({ ...day, out: num(e.target.value) })} /></label>
-    <p aria-live="polite">{L('Excédent de trésorerie du jour')} : <strong data-testid="day-surplus">{fcfa(dailySurplus(day.inn, day.out))}</strong></p>
-    <p><small>{L('Ce chiffre n’est pas forcément ton bénéfice. Rien n’est enregistré sur cette page.')}</small></p>
+      <p><Link className="c5-btn secondary" to="/simulateur" search={{ country: 'CI', intention: 'exerce' }}>{L('Faire mon diagnostic gratuit')}</Link></p>
+    </>,
+    <>
+      <p className="pnri-lead">{L('Être en règle, c’est surtout des portes qui s’ouvrent.')}</p>
+      <ul className="pnri-benefits">{BENEFITS.map(([t, d]) => <li key={t}><CheckCircle2 size={20} aria-hidden /><span><strong>{L(t)}</strong><small>{L(d)}</small></span></li>)}</ul>
+      <p><small>{L('Chaque avantage dépend de l’organisme concerné : banque, CNPS, client ou administration.')}</small></p>
+    </>,
+    <>
+      <p className="pnri-lead">{L('Tu gardes ton activité. Sankofa One prépare tes papiers officiels avec toi, étape par étape.')}</p>
+      <ol className="pnri-mini">{[L('Tu réponds à quelques questions'), L('On te propose la bonne forme d’entreprise'), L('Ton dossier est préparé et vérifié par l’équipe'), L('Tu reçois la preuve officielle de l’administration')].map((t, i) => <li key={t}><b>{i + 1}</b>{t}</li>)}</ol>
+      <p><Link className="c5-btn" to="/simulateur" search={{ country: 'CI', intention: 'exerce' }}>{L('Je commence ma formalisation')} <ArrowRight size={16} aria-hidden /></Link></p>
+      <p><small>{L('Ton entreprise est immatriculée seulement quand l’administration a délivré la preuve officielle.')}</small></p>
+    </>,
+    <>
+      <p className="pnri-lead">{L('Calcule ce que coûte la protection de ta famille.')}</p>
+    <h2>{L('Protéger ma famille : CNPS et CMU')}</h2>
+    <label style={{ display: 'block' }}>{L('Mon métier')}<select value={rsti.cat} onChange={e => setRsti({ ...rsti, cat: e.target.value as RstiCategory })}>
+      {(Object.keys(RSTI_CATEGORIES) as RstiCategory[]).map(k => <option key={k} value={k}>{L(RSTI_CATEGORIES[k][0])}</option>)}
+    </select></label>
+    <label style={{ display: 'block' }}>{L('Revenu que je déclare par mois (FCFA)')}<input inputMode="numeric" value={rsti.income || ''} onChange={e => setRsti({ ...rsti, income: num(e.target.value) })} /></label>
+    <label style={{ display: 'block' }}>{L('Personnes à couvrir par la CMU')}<input inputMode="numeric" value={rsti.persons} onChange={e => setRsti({ ...rsti, persons: Math.min(30, num(e.target.value)) })} /></label>
+    <p aria-live="polite">{L('Revenu minimum de mon métier')} : {fcfa(rc.floor)}<br />
+      {L('Cotisation CNPS (RSTI) par mois')} : <strong data-testid="rsti-total">{fcfa(rc.base)}</strong>
+      {rc.complementary > 0 && <><br />{L('Retraite complémentaire')} : {fcfa(rc.complementary)}</>}<br />
+      {L('CMU par mois')} : <strong>{fcfa(cmuMonthly(rsti.persons))}</strong></p>
+    <p><small>{L('Estimation selon le')} {RSTI_SOURCE}. {L('La CNPS fixe le montant exact.')} <a href="https://www.cnps.ci/independant/" target="_blank" rel="noopener">cnps.ci</a></small></p>
+    <p><small>{L('CMU')} : {CMU_SOURCE}. <a href="https://ipscnam.ci/" target="_blank" rel="noopener">ipscnam.ci</a></small></p>
+    </>,
+    <>
+      <p className="pnri-lead">{L('Des calculs simples pour savoir où va ton argent.')}</p>
     <h2>{L('Combien je gagne sur chaque vente ?')}</h2>
     <label style={{ display: 'block' }}>{L('Prix d’achat du lot (FCFA)')}<input inputMode="numeric" value={mg.buy || ''} onChange={e => setMg({ ...mg, buy: num(e.target.value) })} /></label>
     <label style={{ display: 'block' }}>{L('Autres frais du lot : transport, emballage (FCFA)')}<input inputMode="numeric" value={mg.other || ''} onChange={e => setMg({ ...mg, other: num(e.target.value) })} /></label>
@@ -100,6 +144,14 @@ function Transition() {
     <label style={{ display: 'block' }}>{L('Pièces vendues par jour')}<input inputMode="numeric" value={st.perDay || ''} onChange={e => setSt({ ...st, perDay: num(e.target.value) })} /></label>
     <label style={{ display: 'block' }}>{L('Jours pour recevoir une commande')}<input inputMode="numeric" value={st.lead || ''} onChange={e => setSt({ ...st, lead: Math.min(365, num(e.target.value)) })} /></label>
     <p aria-live="polite" data-testid="stock">{str.daysLeft === null ? L('Indique tes ventes par jour.') : <>{L('Le stock tient environ')} <strong>{str.daysLeft} {L('jours')}</strong>. {L('Commande quand il reste')} {str.reorderAt} {L('pièces')}.{str.orderNow && <><br /><strong>{L('Commande maintenant pour ne pas manquer.')}</strong></>}</>}</p>
+      <p><Link className="c5-btn secondary" to="/outils-gestion">{L('Plus d’outils de gestion')}</Link></p>
+    </>,
+    <>
+      <p className="pnri-lead">{L('Apprends en posant tes questions, même à l’oral et dans ta langue.')}</p>
+      <p><a className="c5-btn" href="/djeli"><MessageCircle size={16} aria-hidden /> {L('Parler à Djeli')}</a></p>
+    </>,
+    <>
+      <p className="pnri-lead">{L('Vérifie qu’un crédit est supportable avant d’aller à la banque.')}</p>
     <h2>{L('Puis-je rembourser un crédit ?')}</h2>
     <label style={{ display: 'block' }}>{L('Ce qu’il me reste chaque mois (FCFA)')}<input inputMode="numeric" value={loan.surplus || ''} onChange={e => setLoan({ ...loan, surplus: num(e.target.value) })} /></label>
     <label style={{ display: 'block' }}>{L('Montant voulu (FCFA)')}<input inputMode="numeric" value={loan.amount || ''} onChange={e => setLoan({ ...loan, amount: num(e.target.value) })} /></label>
@@ -108,20 +160,27 @@ function Transition() {
     <p aria-live="polite">{L('Mensualité')} : <strong data-testid="loan-payment">{fcfa(monthlyPayment(loan.amount, loan.rate, loan.months))}</strong><br />
       {L('Montant conseillé au maximum')} : <strong>{fcfa(maxLoan(loan.surplus, loan.rate, loan.months))}</strong></p>
     <p><small>{L('Calcul indicatif : un tiers de ce qu’il te reste chaque mois. La banque décide seule.')}</small></p>
-    <h2>{L('Protéger ma famille : CNPS et CMU')}</h2>
-    <label style={{ display: 'block' }}>{L('Mon métier')}<select value={rsti.cat} onChange={e => setRsti({ ...rsti, cat: e.target.value as RstiCategory })}>
-      {(Object.keys(RSTI_CATEGORIES) as RstiCategory[]).map(k => <option key={k} value={k}>{L(RSTI_CATEGORIES[k][0])}</option>)}
-    </select></label>
-    <label style={{ display: 'block' }}>{L('Revenu que je déclare par mois (FCFA)')}<input inputMode="numeric" value={rsti.income || ''} onChange={e => setRsti({ ...rsti, income: num(e.target.value) })} /></label>
-    <label style={{ display: 'block' }}>{L('Personnes à couvrir par la CMU')}<input inputMode="numeric" value={rsti.persons} onChange={e => setRsti({ ...rsti, persons: Math.min(30, num(e.target.value)) })} /></label>
-    <p aria-live="polite">{L('Revenu minimum de mon métier')} : {fcfa(rc.floor)}<br />
-      {L('Cotisation CNPS (RSTI) par mois')} : <strong data-testid="rsti-total">{fcfa(rc.base)}</strong>
-      {rc.complementary > 0 && <><br />{L('Retraite complémentaire')} : {fcfa(rc.complementary)}</>}<br />
-      {L('CMU par mois')} : <strong>{fcfa(cmuMonthly(rsti.persons))}</strong></p>
-    <p><small>{L('Estimation selon le')} {RSTI_SOURCE}. {L('La CNPS fixe le montant exact.')} <a href="https://www.cnps.ci/independant/" target="_blank" rel="noopener">cnps.ci</a></small></p>
-    <p><small>{L('CMU')} : {CMU_SOURCE}. <a href="https://ipscnam.ci/" target="_blank" rel="noopener">ipscnam.ci</a></small></p>
-    <p><button type="button" className="c5-btn" onClick={() => void doSave()}>{L('Enregistrer mes calculs')}</button> <span role="status" data-testid="save-msg">{saveMsg}</span></p>
-    <p><Link className="c5-btn secondary" to="/outils-gestion">{L('Outils de gestion')}</Link></p>
-    <p><Link className="c5-btn" to="/simulateur">{L('Commencer gratuitement')}</Link></p>
+    </>,
+    <>
+      <p className="pnri-lead">{L('Une fois en règle, tu gères tes factures, tes impôts et ton équipe dans Sankofa One.')}</p>
+      <p><Link className="c5-btn" to="/simulateur" search={{ country: 'CI', intention: 'enregistree' }}>{L('J’ai déjà mon entreprise')}</Link> <Link className="c5-btn secondary" to="/offres">{L('Voir les offres')}</Link></p>
+    </>,
+  ];
+  const cur = Math.min(PNRI_STEPS.length - 1, Math.max(0, etape - 1));
+  return <PublicShell><div className="tutorial-page pnri">
+    <h1>{L('Passer de l’informel au formel')}</h1>
+    <p className="pnri-intro">{L('9 étapes simples pour découvrir les avantages d’être en règle et te formaliser à ton rythme.')}</p>
+    <div className="pnri-progress" aria-hidden><span style={{ width: `${((cur + 1) / PNRI_STEPS.length) * 100}%` }} /></div>
+    <nav className="pnri-chips" aria-label={L('Étapes')}>{PNRI_STEPS.map(([t], i) => <button type="button" key={t} aria-current={i === cur ? 'step' : undefined} className={i === cur ? 'on' : i < cur ? 'done' : ''} onClick={() => go(i + 1)} title={L(t)}>{i < cur ? <CheckCircle2 size={14} aria-hidden /> : i + 1}</button>)}</nav>
+    <section className="pnri-step" aria-labelledby="pnri-step-title">
+      <p className="pnri-count">{L('Étape')} {cur + 1} / {PNRI_STEPS.length}</p>
+      <h2 id="pnri-step-title">{L(PNRI_STEPS[cur]?.[0] ?? "")}</h2>
+      {steps[cur]}
+    </section>
+    <div className="pnri-nav">
+      {cur > 0 ? <button type="button" className="c5-btn secondary" onClick={() => go(cur)}><ArrowLeft size={16} aria-hidden /> {L('Retour')}</button> : <span />}
+      {cur < PNRI_STEPS.length - 1 && <button type="button" className="c5-btn" onClick={() => go(cur + 2)}>{L('Étape suivante')} <ArrowRight size={16} aria-hidden /></button>}
+    </div>
+    <p className="pnri-save"><button type="button" className="c5-btn secondary" onClick={() => void doSave()}>{L('Enregistrer mes calculs')}</button> <span role="status" data-testid="save-msg">{saveMsg}</span></p>
   </div></PublicShell>;
 }

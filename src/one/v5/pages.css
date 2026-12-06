@@ -215,3 +215,28 @@ aside .c5-link.active:hover { background: var(--c5-cta); }
 .pg-test { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 14px; padding: 10px 12px; border: 2px dashed var(--c5-gold); border-radius: 12px; font-size: 14px; color: var(--c5-ink); }
 .pg-test svg { flex: none; margin-top: 1px; color: var(--c5-accent); }
 .pg-test-result { margin: 14px 0; padding: 12px 14px; border: 1px solid var(--c5-line); border-radius: 12px; display: grid; gap: 10px; }
+
+/* Parcours PNRI guidé (Côte d'Ivoire) */
+.pnri-intro { color: var(--c5-muted); margin: 0 0 14px; }
+.pnri-progress { height: 8px; border-radius: 99px; background: var(--c5-soft); overflow: hidden; }
+.pnri-progress span { display: block; height: 100%; background: var(--c5-accent); transition: width .25s; }
+.pnri-chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 12px 0 16px; }
+.pnri-chips button { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--c5-line); background: var(--c5-paper); color: var(--c5-ink); font-weight: 800; display: grid; place-items: center; cursor: pointer; }
+.pnri-chips button.done { background: var(--c5-soft); color: var(--c5-accent); border-color: var(--c5-accent); }
+.pnri-chips button.on { background: var(--c5-accent); color: var(--c5-paper); border-color: var(--c5-accent); }
+.pnri-step { padding: 20px; border-radius: 20px; border: 1px solid var(--c5-line); background: var(--c5-paper); box-shadow: var(--c5-shadow); }
+.pnri-step h2 { margin-top: 2px; }
+.pnri-step label { margin: 10px 0; }
+.pnri-step input, .pnri-step select { display: block; width: 100%; margin-top: 4px; }
+.pnri-count { margin: 0; font-size: 13px; font-weight: 800; color: var(--c5-accent); text-transform: uppercase; letter-spacing: .04em; }
+.pnri-lead { font-size: 16px; }
+.pnri-benefits { list-style: none; padding: 0; display: grid; gap: 10px; }
+.pnri-benefits li { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border-radius: 14px; background: var(--c5-soft); }
+.pnri-benefits svg { flex: none; color: var(--c5-accent); margin-top: 2px; }
+.pnri-benefits span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pnri-benefits small { color: var(--c5-muted); }
+.pnri-mini { list-style: none; padding: 0; display: grid; gap: 8px; }
+.pnri-mini li { display: flex; gap: 10px; align-items: center; }
+.pnri-mini b { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--c5-accent); color: var(--c5-paper); font-size: 13px; }
+.pnri-nav { display: flex; justify-content: space-between; gap: 10px; margin: 16px 0; }
+.pnri-save { text-align: center; }

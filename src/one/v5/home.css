@@ -127,3 +127,4 @@
 .home-path-grid > .home-path-card:is(:focus-visible, :focus-within, :active, .is-pressed) .home-path-steps b { background: var(--c5-paper); color: var(--c5-accent); }
 .home-path-grid > .home-path-card:has(.home-path-steps[open]) { grid-column: 1 / -1; }
 .home-path-card .home-path-steps[open] ol { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.home-path-steps li > a { display: flex; gap: 10px; align-items: flex-start; color: inherit; text-decoration: none; width: 100%; }
