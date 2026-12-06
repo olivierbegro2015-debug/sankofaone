@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { PublicShell, usePublicCountry } from '@/one/v5/PublicShell';
 import { L } from '@/one/appI18n';
 import { useLangRefresh } from '@/one/useUiLang';
-import { ITF_WEIGHTS, PNRI_STEPS, computeItf, dailySurplus, unitMargin, splitPersonal, isPnriCountry, maxLoan, monthlyPayment, RSTI_CATEGORIES, RSTI_SOURCE, CMU_SOURCE, cmuMonthly, rstiContribution, type ItfPart, type RstiCategory } from '@/one/pnriCi';
+import { ITF_WEIGHTS, PNRI_STEPS, computeItf, dailySurplus, unitMargin, splitPersonal, creditPosition, isPnriCountry, maxLoan, monthlyPayment, RSTI_CATEGORIES, RSTI_SOURCE, CMU_SOURCE, cmuMonthly, rstiContribution, type ItfPart, type RstiCategory } from '@/one/pnriCi';
 
 export const Route = createFileRoute('/transition')({
   head: () => ({ meta: [
@@ -31,6 +31,8 @@ function Transition() {
   const um = unitMargin(mg.buy, mg.other, mg.qty, mg.price);
   const [sp, setSp] = useState({ inn: 0, pro: 0, home: 0 });
   const spr = splitPersonal(sp.inn, sp.pro, sp.home);
+  const [cr, setCr] = useState({ cash: 0, owed: 0, owe: 0 });
+  const crp = creditPosition(cr.cash, cr.owed, cr.owe);
   const score = computeItf(p);
   const fcfa = (n: number) => `${n.toLocaleString('fr-FR')} FCFA`;
   const num = (v: string) => Math.max(0, Number(v) || 0);
@@ -62,6 +64,11 @@ function Transition() {
     <label style={{ display: 'block' }}>{L('Dépenses du commerce (FCFA)')}<input inputMode="numeric" value={sp.pro || ''} onChange={e => setSp({ ...sp, pro: num(e.target.value) })} /></label>
     <label style={{ display: 'block' }}>{L('Argent pris pour la maison (FCFA)')}<input inputMode="numeric" value={sp.home || ''} onChange={e => setSp({ ...sp, home: num(e.target.value) })} /></label>
     <p aria-live="polite">{L('Reste dans le commerce')} : <strong data-testid="left-business">{(spr.leftInBusiness < 0 ? '−' : '') + fcfa(Math.abs(spr.leftInBusiness))}</strong>{spr.overdrawn && <><br />{L('La maison prend plus que ce que le commerce rapporte.')}</>}</p>
+    <h2>{L('Ce qu’on me doit et ce que je dois')}</h2>
+    <label style={{ display: 'block' }}>{L('Argent en caisse aujourd’hui (FCFA)')}<input inputMode="numeric" value={cr.cash || ''} onChange={e => setCr({ ...cr, cash: num(e.target.value) })} /></label>
+    <label style={{ display: 'block' }}>{L('Mes clients me doivent (FCFA)')}<input inputMode="numeric" value={cr.owed || ''} onChange={e => setCr({ ...cr, owed: num(e.target.value) })} /></label>
+    <label style={{ display: 'block' }}>{L('Je dois à mes fournisseurs (FCFA)')}<input inputMode="numeric" value={cr.owe || ''} onChange={e => setCr({ ...cr, owe: num(e.target.value) })} /></label>
+    <p aria-live="polite">{L('Quand tout le monde aura payé')} : <strong data-testid="after-all">{(crp.afterAll < 0 ? '−' : '') + fcfa(Math.abs(crp.afterAll))}</strong>{crp.shortNow && <><br />{L('La caisse ne suffit pas pour payer tous les fournisseurs aujourd’hui.')}</>}</p>
     <h2>{L('Puis-je rembourser un crédit ?')}</h2>
     <label style={{ display: 'block' }}>{L('Ce qu’il me reste chaque mois (FCFA)')}<input inputMode="numeric" value={loan.surplus || ''} onChange={e => setLoan({ ...loan, surplus: num(e.target.value) })} /></label>
     <label style={{ display: 'block' }}>{L('Montant voulu (FCFA)')}<input inputMode="numeric" value={loan.amount || ''} onChange={e => setLoan({ ...loan, amount: num(e.target.value) })} /></label>

@@ -95,3 +95,8 @@ export function splitPersonal(cashIn: number, proExpenses: number, personalWithd
   const proResult = Math.round(cashIn - proExpenses);
   return { proResult, leftInBusiness: Math.round(proResult - personalWithdrawals), overdrawn: personalWithdrawals > Math.max(0, proResult) };
 }
+
+/** PNRI-033/034 : ce que les clients me doivent et ce que je dois aux fournisseurs (indicatif, rien n'est enregistré). */
+export function creditPosition(caisse: number, owedToMe: number, iOwe: number) {
+  return { net: Math.round(owedToMe - iOwe), afterAll: Math.round(caisse + owedToMe - iOwe), shortNow: iOwe > caisse };
+}

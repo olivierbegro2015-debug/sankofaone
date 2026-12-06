@@ -49,3 +49,10 @@ describe('PNRI-032 dépenses perso / pro', () => {
     expect(splitPersonal(100000, 60000, 50000)).toEqual({ proResult: 40000, leftInBusiness: -10000, overdrawn: true });
   });
 });
+
+import { creditPosition } from '@/one/pnriCi';
+describe('PNRI-033/034 crédits clients et dettes', () => {
+  it('30 000 en caisse, clients doivent 20 000, je dois 45 000', () => {
+    expect(creditPosition(30000, 20000, 45000)).toEqual({ net: -25000, afterAll: 5000, shortNow: true });
+  });
+});
