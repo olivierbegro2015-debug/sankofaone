@@ -107,3 +107,11 @@ export function cashForecast(cash: number, monthlyIn: number, monthlyOut: number
   const firstShort = list.findIndex(v => v < 0);
   return { list, firstShortMonth: firstShort < 0 ? null : firstShort + 1 };
 }
+
+/** PNRI-035 : stock simplifié — jours restants et seuil de commande (indicatif). */
+export function stockStatus(inStock: number, soldPerDay: number, deliveryDays: number) {
+  const q = Math.max(0, Math.floor(Number(inStock) || 0)), d = Math.max(0, Number(soldPerDay) || 0), lead = Math.max(0, Math.floor(Number(deliveryDays) || 0));
+  const daysLeft = d > 0 ? Math.floor(q / d) : null;
+  const reorderAt = Math.ceil(d * lead);
+  return { daysLeft, reorderAt, orderNow: d > 0 && q <= reorderAt };
+}

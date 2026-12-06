@@ -396,12 +396,16 @@ export function Welcome({ country }: { country?: string } = {}) {
         <h2 id="home-pnri-title" className="home-block-title">{U.q}</h2>
         <p className="home-path-lead">{L('Choisis ta situation. Sankofa One t’accompagne à ton rythme.')}</p>
         <div className="home-path-grid">
-          <a className="home-path-card informal" href="/transition">
+          <div className="home-path-card informal">
             <span className="home-path-badge"><Store size={22} aria-hidden /></span>
             <strong>{L('Je suis dans l’informel')}</strong>
             <small>{L('Je suis mes ventes, ma caisse et je protège ma famille (CNPS, CMU). Sans papiers pour l’instant.')}</small>
-            <span className="home-path-go">{L('Gérer mon activité')} <ArrowRight size={16} aria-hidden /></span>
-          </a>
+            <a className="home-path-go" href="/transition">{L('Gérer mon activité')} <ArrowRight size={16} aria-hidden /></a>
+            <details className="home-path-steps">
+              <summary>{L('Voir les 9 étapes vers le formel')}</summary>
+              <ol>{PNRI_STEPS.map(([t, h], i) => <li key={t}><b>{i + 1}</b><span><strong>{L(t)}</strong><small>{L(h)}</small></span></li>)}</ol>
+            </details>
+          </div>
           <Link className="home-path-card" to="/simulateur" search={{ country: selectedCountry, intention: 'exerce' }}>
             <span className="home-path-badge"><ShieldCheck size={22} aria-hidden /></span>
             <span className="home-path-text"><strong>{L('Je suis dans l’informel mais je veux créer mon entreprise')}</strong>
@@ -425,10 +429,6 @@ export function Welcome({ country }: { country?: string } = {}) {
           <a className="home-help-btn djeli" href="/djeli"><MessageCircle size={20} aria-hidden /><span>{L('Parler à Djeli')}<small>{L('Pose ta question, même à l’oral')}</small></span></a>
           <a className="home-help-btn wa" href={COMPANY.whatsapp} target="_blank" rel="noopener"><MessageCircle size={20} aria-hidden /><span>WhatsApp<small>{L('Écris-nous directement')}</small></span></a>
         </div>
-        <details className="home-path-steps">
-          <summary>{L('Voir les 9 étapes vers le formel')}</summary>
-          <ol>{PNRI_STEPS.map(([t, h], i) => <li key={t}><b>{i + 1}</b><span><strong>{L(t)}</strong><small>{L(h)}</small></span></li>)}</ol>
-        </details>
       </section>}
       {!isPnriCountry(selectedCountry) && <section className="home-choose" aria-labelledby="home-choose-title">
         <h2 id="home-choose-title" className="home-block-title">{U.q}</h2>

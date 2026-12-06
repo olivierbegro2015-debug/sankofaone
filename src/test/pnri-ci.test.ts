@@ -63,3 +63,11 @@ describe('PNRI-048 prévision', () => {
     expect(cashForecast(50000, 100000, 130000)).toEqual({ list: [20000, -10000, -40000], firstShortMonth: 2 });
   });
 });
+
+import { stockStatus } from '@/one/pnriCi';
+describe('stock simplifié (PNRI-035)', () => {
+  it('40 pièces, 5 vendues par jour, 3 jours de livraison', () => {
+    expect(stockStatus(40, 5, 3)).toEqual({ daysLeft: 8, reorderAt: 15, orderNow: false });
+    expect(stockStatus(12, 5, 3).orderNow).toBe(true);
+  });
+});

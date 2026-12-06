@@ -5,7 +5,7 @@ import { loadTransition, saveTransition } from '@/one/pnriSave.functions';
 import { PublicShell, usePublicCountry } from '@/one/v5/PublicShell';
 import { L } from '@/one/appI18n';
 import { useLangRefresh } from '@/one/useUiLang';
-import { ITF_WEIGHTS, PNRI_STEPS, computeItf, dailySurplus, unitMargin, splitPersonal, creditPosition, cashForecast, isPnriCountry, maxLoan, monthlyPayment, RSTI_CATEGORIES, RSTI_SOURCE, CMU_SOURCE, cmuMonthly, rstiContribution, type ItfPart, type RstiCategory } from '@/one/pnriCi';
+import { ITF_WEIGHTS, PNRI_STEPS, computeItf, dailySurplus, unitMargin, splitPersonal, creditPosition, cashForecast, stockStatus, isPnriCountry, maxLoan, monthlyPayment, RSTI_CATEGORIES, RSTI_SOURCE, CMU_SOURCE, cmuMonthly, rstiContribution, type ItfPart, type RstiCategory } from '@/one/pnriCi';
 
 export const Route = createFileRoute('/transition')({
   head: () => ({ meta: [
@@ -36,6 +36,8 @@ function Transition() {
   const crp = creditPosition(cr.cash, cr.owed, cr.owe);
   const [fc, setFc] = useState({ cash: 0, inn: 0, out: 0 });
   const fcr = cashForecast(fc.cash, fc.inn, fc.out);
+  const [st, setSt] = useState({ qty: 0, perDay: 0, lead: 0 });
+  const str = stockStatus(st.qty, st.perDay, st.lead);
   const load = useServerFn(loadTransition), save = useServerFn(saveTransition);
   const [saveMsg, setSaveMsg] = useState('');
   useEffect(() => { void load().then(r => {
@@ -43,12 +45,12 @@ function Transition() {
     setP(v => ({ ...v, ...r.data!.itf }));
     if (g['day']) setDay(v => ({ ...v, ...g['day'] })); if (g['loan']) setLoan(v => ({ ...v, ...g['loan'] }));
     if (g['rsti']) setRsti(v => ({ ...v, ...g['rsti'] } as typeof v)); if (g['mg']) setMg(v => ({ ...v, ...g['mg'] }));
-    if (g['sp']) setSp(v => ({ ...v, ...g['sp'] })); if (g['cr']) setCr(v => ({ ...v, ...g['cr'] })); if (g['fc']) setFc(v => ({ ...v, ...g['fc'] }));
+    if (g['sp']) setSp(v => ({ ...v, ...g['sp'] })); if (g['cr']) setCr(v => ({ ...v, ...g['cr'] })); if (g['fc']) setFc(v => ({ ...v, ...g['fc'] })); if (g['st']) setSt(v => ({ ...v, ...g['st'] }));
     if (r.updatedAt) setSaveMsg(`${L('Mes calculs retrouvés du')} ${new Date(r.updatedAt).toLocaleDateString('fr-FR')}`);
   }).catch(() => undefined); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const doSave = async () => {
     setSaveMsg('');
-    try { const r = await save({ data: { itf: p, groups: { day, loan, rsti, mg, sp, cr, fc } } }); setSaveMsg(r.ok ? L('Mes calculs sont enregistrés.') : L(r.message ?? 'Enregistrement impossible. Réessaie.')); }
+    try { const r = await save({ data: { itf: p, groups: { day, loan, rsti, mg, sp, cr, fc, st } } }); setSaveMsg(r.ok ? L('Mes calculs sont enregistrés.') : L(r.message ?? 'Enregistrement impossible. Réessaie.')); }
     catch { setSaveMsg(L('Connecte-toi pour enregistrer tes calculs.')); }
   };
   if (!isPnriCountry(country)) return <PublicShell><div className="tutorial-page"><h1>{L('Parcours réservé à la Côte d’Ivoire')}</h1><p><Link to="/simulateur">{L('Faire mon diagnostic')}</Link></p></div></PublicShell>;
@@ -93,6 +95,11 @@ function Transition() {
     <label style={{ display: 'block' }}>{L('Ce qui entre d’habitude par mois (FCFA)')}<input inputMode="numeric" value={fc.inn || ''} onChange={e => setFc({ ...fc, inn: num(e.target.value) })} /></label>
     <label style={{ display: 'block' }}>{L('Ce qui sort d’habitude par mois (FCFA)')}<input inputMode="numeric" value={fc.out || ''} onChange={e => setFc({ ...fc, out: num(e.target.value) })} /></label>
     <p aria-live="polite" data-testid="forecast">{fcr.list.map((v, i) => <span key={i}>{L('Mois')} {i + 1} : {(v < 0 ? '−' : '') + fcfa(Math.abs(v))}<br /></span>)}{fcr.firstShortMonth && <strong>{L('Attention : la caisse manque au mois')} {fcr.firstShortMonth}.</strong>}</p>
+    <h2>{L('Mon stock')}</h2>
+    <label style={{ display: 'block' }}>{L('Pièces en stock')}<input inputMode="numeric" value={st.qty || ''} onChange={e => setSt({ ...st, qty: num(e.target.value) })} /></label>
+    <label style={{ display: 'block' }}>{L('Pièces vendues par jour')}<input inputMode="numeric" value={st.perDay || ''} onChange={e => setSt({ ...st, perDay: num(e.target.value) })} /></label>
+    <label style={{ display: 'block' }}>{L('Jours pour recevoir une commande')}<input inputMode="numeric" value={st.lead || ''} onChange={e => setSt({ ...st, lead: Math.min(365, num(e.target.value)) })} /></label>
+    <p aria-live="polite" data-testid="stock">{str.daysLeft === null ? L('Indique tes ventes par jour.') : <>{L('Le stock tient environ')} <strong>{str.daysLeft} {L('jours')}</strong>. {L('Commande quand il reste')} {str.reorderAt} {L('pièces')}.{str.orderNow && <><br /><strong>{L('Commande maintenant pour ne pas manquer.')}</strong></>}</>}</p>
     <h2>{L('Puis-je rembourser un crédit ?')}</h2>
     <label style={{ display: 'block' }}>{L('Ce qu’il me reste chaque mois (FCFA)')}<input inputMode="numeric" value={loan.surplus || ''} onChange={e => setLoan({ ...loan, surplus: num(e.target.value) })} /></label>
     <label style={{ display: 'block' }}>{L('Montant voulu (FCFA)')}<input inputMode="numeric" value={loan.amount || ''} onChange={e => setLoan({ ...loan, amount: num(e.target.value) })} /></label>
