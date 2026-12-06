@@ -152,7 +152,7 @@ export function VatDraftCard({ workspace }: { workspace: Workspace }) {
       </> : <li><Circle size={16} /><strong>{L('Aucun taux de TVA validé pour ce pays')}</strong><span>{L('Seul le chiffre d’affaires est préparé.')}</span><b /></li>}
     </ul>
     <p className="ins-note">{L('Ce n’est qu’un brouillon. Vérifie d’abord quel impôt tu paies. Seule la déclaration sur le site officiel compte.')}</p>
-    {workspace.business.country === 'CI' && <TaxPortalLinks />}
+    <TaxPortalLinks country={workspace.business.country} />
   </div>;
 }
 

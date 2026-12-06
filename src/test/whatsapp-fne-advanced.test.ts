@@ -28,7 +28,7 @@ describe('WhatsApp : FNE et portails fiscaux officiels', () => {
   });
   it('ne présente pas e-Impôts CI comme le portail du Sénégal et ne change pas le pays', () => {
     const t = transactionTurn({ ...INITIAL_STATE, country: 'SN', answers: {} }, 'EIMPOTS', null);
-    expect(t.state.country).toBe('SN'); expect(t.replies.join('')).not.toContain('https://e-impots.gouv.ci'); expect(taxPortalLinks('SN')).toEqual([]);
+    expect(t.state.country).toBe('SN'); expect(t.replies.join('')).not.toContain('https://e-impots.gouv.ci'); expect(taxPortalLinks('SN')[0]?.url).toBe('https://www.dgid.sn');
   });
   it('l’entrée du sous-menu utilise les mêmes liens officiels', () => {
     const t = transactionTurn({ ...INITIAL_STATE, country: 'CI', answers: {} }, 'wa:feature:tax-portals', null);
