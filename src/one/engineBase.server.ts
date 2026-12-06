@@ -1,3 +1,4 @@
+import { EXTRA_KEYS, registryExtraError } from './registryExtras';
 import { associatesError, contributionKind, parseAssociates } from './associates';
 import { regulatedFormError } from './regulatedActivities';
 // Shared building blocks of the Sankofa One engine: input validation, record rules, row mappers and errors.
@@ -75,7 +76,7 @@ export const ALLOWED_FIELDS: Record<string, readonly string[]> = {
   financing: ['amount', 'purpose', 'consent'],
   opportunities: ['client', 'amount', 'notes'],
   tickets: ['category', 'message'],
-  registry: ['entryType', 'name', 'shares', 'contribution', 'role', 'decisionDate', 'decisionType', 'summary', ...AMENDMENT_KEYS, 'decisionDocumentId', 'statutesDocumentId'],
+  registry: ['entryType', 'name', 'shares', 'contribution', 'role', 'decisionDate', 'decisionType', 'summary', ...AMENDMENT_KEYS, 'decisionDocumentId', 'statutesDocumentId', ...EXTRA_KEYS],
 };
 export function validateData(kind: ResourceKind, raw: unknown, previous?: Data, country = ''): Data {
   const incoming = data(raw);
@@ -123,10 +124,11 @@ export function validateData(kind: ResourceKind, raw: unknown, previous?: Data, 
   if (kind === 'formalizations' && result['maritalStatus'] !== undefined && !['', 'SINGLE', 'MARRIED', 'OTHER'].includes(String(result['maritalStatus']))) fail(400, 'INVALID_INPUT', 'Situation matrimoniale invalide.');
   for (const key of ['honourDeclaration', 'transmissionConsent']) if (kind === 'formalizations' && result[key] !== undefined && typeof result[key] !== 'boolean') fail(400, 'INVALID_INPUT', 'Le consentement doit être explicite.');
   if (kind === 'registry') {
-    if (!['ASSOCIATE', 'DECISION', 'AMENDMENT'].includes(String(result['entryType']))) fail(400, 'INVALID_INPUT', 'Type d’inscription invalide.');
+    if (!['ASSOCIATE', 'DECISION', 'AMENDMENT', 'BENEFICIARY', 'SURETY'].includes(String(result['entryType']))) fail(400, 'INVALID_INPUT', 'Type d’inscription invalide.');
     text(result['name'], 'Nom ou intitulé');
     if (result['entryType'] === 'ASSOCIATE') { positiveInteger(result['shares'], 'Nombre de parts'); positiveInteger(result['contribution'] ?? 0, 'Apport', true); }
     if (result['entryType'] === 'AMENDMENT') { const err = amendmentError(result); if (err) fail(400, 'INVALID_INPUT', err); }
+    { const err = registryExtraError(result); if (err) fail(400, 'INVALID_INPUT', err); }
     if (result['entryType'] === 'DECISION' && !validDate(String(result['decisionDate'] ?? ''))) fail(400, 'INVALID_INPUT', 'Date de décision invalide.');
   }
   if ('consent' in result && typeof result['consent'] !== 'boolean') fail(400, 'INVALID_INPUT', 'Le consentement doit être explicite.');

@@ -1318,4 +1318,4 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [ ] CDC tarification 2027 (FREE, BUSINESS PRO, ENTERPRISE, INSTITUTION, annuels) : rien appliqué ; le document exige la signature des décisions (prix, HT/TTC, quotas, date) avant activation.
 - Offres 2027 appliquées ; BUSINESS PRO et ENTERPRISE payables en ligne quand leurs fonctions dédiées existeront (décision d’Olivier).
 - Paiement JoonaPay : attend la clé secrète du webhook (JOONAPAY_WEBHOOK_SECRET) transmise par JoonaPay.
-- 60 fonctionnalités (CDC-EXT-060) : inventaire en cours, puis construction par lots de celles qui manquent.
+- 60 fonctions, lot 1 fait (F33 bénéficiaires effectifs, F41 sûretés). Lot 2 : F20 stocks, F40 recouvrement amiable, F52 éligibilité appels d'offres, F43 alertes marques, F03 nomenclature. Fonctions dépendant d'un tiers (F06, F12, F13, F21, F22, F26, F47, F54, F55) : attendent conventions/sources officielles.
