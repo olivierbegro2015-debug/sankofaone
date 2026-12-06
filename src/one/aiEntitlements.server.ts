@@ -21,7 +21,7 @@ export async function rightsContext(db: SupabaseClient<any>, userId: string, bus
   ]);
   if (forms.error || pay.error) throw new Error('rights read failed');
   const proof = ((forms.data ?? []) as { status: string; updated_at: string }[]).find(f => f.status === 'OFFICIAL_PROOF_RECORDED') ?? null;
-  let paidAt = ((pay.data ?? [])[0] as { paid_at: string | null; created_at: string } | undefined);
+  const paidAt = ((pay.data ?? [])[0] as { paid_at: string | null; created_at: string } | undefined);
   let paid = paidAt ? (paidAt.paid_at ?? paidAt.created_at) : null;
   if (!paid) {
     const { partnerCoversFormalization } = await import('./partnerCoverage.server');

@@ -49,7 +49,7 @@ function Passport() {
       {p.history && <div><strong>{L('Étapes du dossier')}</strong>
         {p.history.length ? <ul className="c5-trust-list">{p.history.map((h, i) => <li key={i}><span>{L(h.label)}</span><span className="c5-trust-level">{date(h.date)}</span></li>)}</ul> : <p className="c5-note">{L('Aucune étape datée.')}</p>}</div>}
       <p className="c5-note" style={{ display: 'flex', gap: 6, alignItems: 'flex-start' }}><ShieldCheck size={15} /> {L('Partagé avec')} {r.recipient}{r.reason ? ` · ${L(REASON_LABEL[r.reason])}` : ''} · {L('jusqu’au')} {date(r.expiresAt)}</p>
-      <Export token={Route.useParams().token} />
+      <Export />
       <p className="sim-small">{L('Empreinte du contenu partagé (SHA-256)')} : <code style={{ overflowWrap: 'anywhere' }}>{r.fingerprint}</code></p>
       <p className="sim-small">{L(PASSPORT_NOTICE)}</p>
     </section>
@@ -57,7 +57,8 @@ function Passport() {
 }
 
 /** Download of the same content as a PDF with its manifest; refused once the link is stopped or expired. */
-function Export({ token }: { token: string }) {
+function Export() {
+  const { token } = Route.useParams();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   async function run() {
