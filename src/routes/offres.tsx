@@ -8,7 +8,7 @@ import { Check } from 'lucide-react';
 import { PublicShell, usePublicCountry } from '@/one/v5/PublicShell';
 import { L, appLang } from '@/one/appI18n';
 import { useLangRefresh } from '@/one/useUiLang';
-import { OFFERS_2027, offerPrice, type Tier2027 } from '@/one/pricing2027';
+import { OFFERS_2027, SERVICES_2027, offerPrice, type Tier2027 } from '@/one/pricing2027';
 import { COMPANY } from '@/one/legal';
 
 export const Route = createFileRoute('/offres')({
@@ -30,6 +30,11 @@ const FEATURES: Record<Tier2027, string[]> = {
   INSTITUTION: ['Banques, États, réseaux', 'Comptes bénéficiaires', 'Contrat spécifique'],
 };
 // Payables en ligne aujourd'hui : TPE et PME (mois ou année). Les autres se font sur demande.
+const SERVICE_LABELS: Record<keyof typeof SERVICES_2027, string> = {
+  FORM_EI: 'Entreprise individuelle', FORM_SARL: 'SARL / SARLU', FORM_SAS: 'SAS / SASU', FORM_GIE: 'GIE (groupement d’intérêt économique)',
+  FORM_COOP: 'Société coopérative', FORM_ASSOC: 'Association, ONG, fondation', FORM_SA: 'SA (société anonyme)', FORM_BRANCH: 'Succursale',
+  FORM_FOREIGN: 'Filiale d’une société étrangère', MOD_SIMPLE: 'Modification simple', MOD_COMPLEX: 'Modification complexe',
+};
 const PAYABLE_ONLINE: readonly Tier2027[] = ['TPE', 'PME'];
 
 function Offers() {
@@ -69,6 +74,18 @@ function Offers() {
         </article>;
       })}
     </div>
+    <section className="offers-services" aria-labelledby="offers-services-title">
+      <h2 id="offers-services-title">{L('Créer ou modifier mon entreprise')}</h2>
+      <p>{L('Honoraires Sankofa One selon le type d’entreprise, payés une seule fois.')}</p>
+      <ul className="offers-services-list">
+        {(Object.keys(SERVICES_2027) as (keyof typeof SERVICES_2027)[]).map(k => { const sv = SERVICES_2027[k]; return <li key={k}>
+          <span>{L(SERVICE_LABELS[k])}</span>
+          <strong>{sv.from ? `${L('Dès')} ` : ''}{isCfaCountry ? `${sv.amount.toLocaleString('fr-FR')} FCFA` : fmt(sv.amount)}</strong>
+        </li>; })}
+      </ul>
+      <p className="tutorial-meta">{L('Frais officiels (CEPICI, greffe, impôts), capital et déplacements en plus, affichés à part. Le montant exact de ton dossier s’affiche avant de payer.')}</p>
+      <p><a className="c5-btn small" href="/simulateur">{L('Je trouve ma forme d’entreprise')}</a></p>
+    </section>
     {!['XOF', 'XAF'].includes(countryPack(country)?.currency ?? 'XOF') && <p className="tutorial-meta">{L('Prix affichés dans ta monnaie')} ({countryPack(country)?.currency}) · {FIXED_PEGS_PER_EUR[countryPack(country)?.currency ?? ''] ? L('Taux fixe officiel') : L('Taux du jour indicatif')}</p>}
     <p className="tutorial-meta">{L('Déjà client ? Ton prix et tes jours payés ne changent pas. Rien n’est prélevé sans ton paiement.')} {L('Les honoraires de création, les frais officiels et les experts sont payés à part.')} <a href="/cgv">{L('Conditions générales de vente')}</a></p>
   </div></PublicShell>;

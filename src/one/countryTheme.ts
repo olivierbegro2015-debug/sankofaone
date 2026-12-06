@@ -24,6 +24,10 @@ const IVORIAN_ORANGE: Record<string, string> = {
   '--c5-top': 'color-mix(in oklch, #F77F00 84%, black)',
   '--c5-gold': 'oklch(0.95 0.08 92)',
   '--c5-hero-cta': 'linear-gradient(95deg, #ffffff, oklch(0.96 0.03 80))',
+  // Soft orange tints read as pink: use warm ivory and a light flag-green glow instead.
+  '--c5-soft': 'oklch(0.97 0.03 88)',
+  '--c5-glow': 'color-mix(in oklch, #009E60 9%, white)',
+  '--tone-orange-bg': 'oklch(0.97 0.03 88)',
   '--c5-hero-cta-ink': 'color-mix(in oklch, #F77F00 70%, black)',
 };
 

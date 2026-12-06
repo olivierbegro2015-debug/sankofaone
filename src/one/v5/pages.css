@@ -253,3 +253,9 @@ aside .c5-link.active:hover { background: var(--c5-cta); }
 .pnri-choice-card.yes { border-color: var(--c5-accent); }
 .pnri-choice-card:hover, .pnri-choice-card:focus-visible { background: var(--c5-soft); }
 .pnri-step h2#pnri-step-title { border-top: 0; padding-top: 0; margin-top: 2px; font-size: 1.3rem; }
+.offers-services { margin-top: 28px; padding: 20px; border-radius: 20px; border: 1px solid var(--c5-line); background: var(--c5-paper); }
+.offers-services h2 { margin: 0 0 4px; }
+.offers-services-list { list-style: none; padding: 0; margin: 14px 0; display: grid; gap: 0; }
+.offers-services-list li { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 12px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid var(--c5-line); }
+.offers-services-list li:last-child { border-bottom: 0; }
+.offers-services-list strong { color: var(--c5-accent); white-space: nowrap; }

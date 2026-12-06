@@ -6,6 +6,7 @@ import { WA_FEATURES, WA_LANGS, WA_SECTIONS, WA_SECTION_LABELS, WA_MENU_PAGE_SIZ
 import { WA_DRAFT_KEY, readWaDraft, startNative, nativeAnswer, nativePrompt, waNativeMessage, NATIVE_FEATURES, type WaNativeContext } from './whatsappNative';
 import { taxPortalLinks } from './taxPortals';
 import { normalizeWaCommand, resolveWaIntent } from './whatsappIntent';
+import { PNRI_KEY, readPnri, resumePnri, pnriTurn, type PnriTurn } from './whatsappPnri';
 
 export const TX_KEY = '_tx';
 export const TX_VERSION = 1;
@@ -141,6 +142,7 @@ export function transactionTurn(prev: BotState, input: string, base: string | nu
   }
   if (/^(MENU|ACCUEIL|BONJOUR|SALUT|HELLO|AIDE|0|WA:MENU)$/.test(word) && !(word === '0' && draft && !draft.paused)) {
     if (draft && opts.native && draft.userId === opts.native.userId) state.answers[WA_DRAFT_KEY] = JSON.stringify({ ...draft, paused: true });
+    { const pn = readPnri(state.answers[PNRI_KEY]); if (pn) state.answers[PNRI_KEY] = JSON.stringify({ ...pn, paused: true }); }
     if (state.step !== 'menu') tx.resume = state.step;
     state.step = 'menu'; tx.section = null; tx.page = 0; tx.mode = 'transaction'; tx.expiresAt = 0;
     return emit([menu()]);
@@ -151,6 +153,19 @@ export function transactionTurn(prev: BotState, input: string, base: string | nu
     state.answers[WA_DRAFT_KEY] = JSON.stringify({ ...draft, paused: false }); tx.mode = 'transaction'; tx.expiresAt = 0;
     return emit([nativePrompt(draft, tx.lang, opts.native.businesses)]);
   }
+  const pnriEmit = (t: PnriTurn): BotTurn => {
+    if (t.data) state.answers[PNRI_KEY] = JSON.stringify(t.data); else delete state.answers[PNRI_KEY];
+    if (t.exit === 'create') {
+      delete state.answers[PNRI_KEY];
+      const next = transactionTurn({ ...state, answers: { ...state.answers, [TX_KEY]: JSON.stringify(tx) } }, 'wa:feature:create', base, opts);
+      return { ...next, replies: [...t.replies, ...next.replies] };
+    }
+    tx.mode = 'transaction'; tx.expiresAt = 0;
+    return emit(t.replies);
+  };
+  const pnri = state.country === 'CI' ? readPnri(state.answers[PNRI_KEY]) : null;
+  if (pnri && !pnri.paused && !(draft && !draft.paused) && !/^(DJELI|WA:AI:ON)\b/.test(word)) return pnriEmit(pnriTurn(pnri, input));
+  if (state.country === 'CI' && /^(PNRI|INFORMEL|TRANSITION|ETAPES|SUIVI)$/.test(word)) return pnriEmit(resumePnri(pnri));
   const intent = resolveWaIntent(input);
   // A ready signature or tax transmission waits for the personal secret code; the server verifies it and masks the message.
   if (draft && opts.native && draft.userId === opts.native.userId && !draft.paused && draft.phase === 'ready' && needsWaPin(draft.feature, draft.values) && /^\d{6}$/.test(input.trim())) {
@@ -198,6 +213,7 @@ export function transactionTurn(prev: BotState, input: string, base: string | nu
   if (feature && !(['osc', 'entreprenant', 'transition'].includes(feature.id) && state.country !== 'CI')) {
     tx.mode = 'transaction';
     if (feature.id === 'tax-portals') return portalReply();
+    if (feature.id === 'transition') return pnriEmit(resumePnri(readPnri(state.answers[PNRI_KEY])));
     if (feature.id === 'diagnostic') return startDiagnostic();
     if (NATIVE_FEATURES.some(id => id === feature.id)) {
       tx.expiresAt = 0;
