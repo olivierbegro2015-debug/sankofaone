@@ -56,3 +56,4 @@
 - Large above-the-fold images ship a lighter twin (AVIF hero in a <picture> with a react-dom preload, 700w logo via srcSet); the original stays as fallback. Why: faster first screen with the same look.
 - Built HTML loads app code after first paint (src/lib/deferAppScripts.ts via src/server.ts). Why: faster styles on slow networks.
 - WA shares engine/forms/links. Why: gates.
+- 2027 offers live only in src/one/pricing2027.ts behind PRICING_2027_LIVE (false); payments still use payments.ts. Why: prepared, not sold, until Olivier approves in writing.
