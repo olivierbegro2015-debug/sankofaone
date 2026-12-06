@@ -27,3 +27,22 @@ export function suretiesDueSoon(rows: { data: Record<string, unknown>; status: s
   return rows.filter(r => r.status === 'OPEN' && r.data['entryType'] === 'SURETY' && isDate(r.data['expiryDate'])
     && Date.parse(String(r.data['expiryDate'])) - now <= days * 864e5 && Date.parse(String(r.data['expiryDate'])) >= now - 864e5);
 }
+
+// Lot 60-2 : F20 stocks et F43 marques, inscrits au registre (mêmes droits, audit et abonnement).
+export const TRADEMARK_OFFICES = { OAPI: 'OAPI (pays membres)', ARIPO: 'ARIPO', NATIONAL: 'Office national', WIPO: 'Enregistrement international (OMPI)' } as const;
+export const EXTRA_KEYS_2 = ['stockQty', 'unitCost', 'minQty', 'tmOffice', 'tmNumber', 'filingDate'] as const;
+
+/** Contrôles des stocks et des marques ; message d'erreur ou null. */
+export function registryExtraError2(d: Record<string, unknown>): string | null {
+  const int = (v: unknown, min: number) => { const n = Number(v); return Number.isSafeInteger(n) && n >= min; };
+  if (d['entryType'] === 'STOCK') {
+    if (!int(d['stockQty'], 0)) return 'Quantité en stock invalide.';
+    if (!int(d['unitCost'], 0)) return 'Coût unitaire invalide.';
+    if (d['minQty'] !== undefined && d['minQty'] !== '' && !int(d['minQty'], 0)) return 'Seuil d’alerte invalide.';
+  }
+  if (d['entryType'] === 'TRADEMARK') {
+    if (!(String(d['tmOffice']) in TRADEMARK_OFFICES)) return 'Office de dépôt invalide.';
+    if (!isDate(d['filingDate'])) return 'Date de dépôt invalide.';
+  }
+  return null;
+}

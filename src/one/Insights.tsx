@@ -10,6 +10,7 @@ import './insights.css';
 import { recentMonths, vatDraft } from './taxDrafts';
 import { TaxPortalLinks } from './TaxPortalLinks';
 import { withAiName } from './djeliPersona';
+import { DUNNING_LABELS, TENDER_CHECKS, dunningStage, searchActivities, stockSummary, tenderEligibility, trademarkAlerts, type TenderKey } from './businessTools';
 
 const dayMonth = (iso: string) => { const d = new Date(iso + 'T00:00:00Z'); return { d: d.getUTCDate(), m: new Intl.DateTimeFormat(appLocale(), { month: 'short', timeZone: 'UTC' }).format(d).replace('.', '').toUpperCase() }; };
 
@@ -38,6 +39,7 @@ export function DashboardInsights({ workspace, onDeadlines, onDjeli }: { workspa
         : <p className="ins-empty">{L('Aucune échéance dans les 60 prochains jours.')}</p>}
     </section>
     <LegalCalendarCard workspace={workspace} />
+    <BusinessToolsCard workspace={workspace} />
   </div>;
 }
 
@@ -159,4 +161,30 @@ export function CapTable({ workspace }: { workspace: Workspace }) {
   return <div className="ins-card"><header><div><h2>{L('Répartition du capital')}</h2><p>{wholeNumber(c.total)} {L('parts')}</p></div></header>
     <ul className="ins-invoices">{c.rows.map(r => <li key={r.id}><Circle size={16} /><strong>{r.name}</strong><span>{r.role}</span><b>{wholeNumber(r.shares)} {L('parts')}</b><em className="ok">{r.pct} %</em></li>)}</ul>
   </div>;
+}
+
+/** Lot 60-2 : stocks, recouvrement amiable, marques, appels d’offres et nomenclature. */
+function BusinessToolsCard({ workspace }: { workspace: Workspace }) {
+  const reg = useMemo(() => workspace.records.filter(r => r.kind === 'registry'), [workspace]);
+  const stock = useMemo(() => stockSummary(reg), [reg]);
+  const marks = useMemo(() => trademarkAlerts(reg), [reg]);
+  const late = useMemo(() => receivables(workspace.records).items.filter(i => i.overdue), [workspace]);
+  const registered = workspace.records.some(r => r.kind === 'formalizations' && r.status === 'OFFICIAL_PROOF_RECORDED');
+  const [checks, setChecks] = useState<Partial<Record<TenderKey, boolean>>>({});
+  const tender = tenderEligibility({ ...checks, registered: registered || checks.registered === true });
+  const [q, setQ] = useState('');
+  return <section className="ins-card ins-wide">
+    <header><div><h2>{L('Outils de gestion')}</h2><p>{L('Indicatif, à vérifier avec ton conseil')}</p></div></header>
+    <h3>{L('Stocks')}</h3>
+    {stock.items.length ? <p>{L('Valeur du stock')} : <strong>{wholeNumber(stock.totalValue)} FCFA</strong>{stock.low.length ? ` · ${L('Sous le seuil')} : ${stock.low.map(i => i.name).join(', ')}` : ''}</p> : <p className="ins-empty">{L('Ajoute tes articles dans le registre (« Article en stock »).')}</p>}
+    <h3>{L('Factures impayées')}</h3>
+    {late.length ? <ul>{late.slice(0, 5).map(i => <li key={i.id}><strong>{i.title}</strong> — {wholeNumber(i.amount)} FCFA · {L(DUNNING_LABELS[dunningStage(i.daysLate)])}</li>)}</ul> : <p className="ins-empty">{L('Aucune facture en retard.')}</p>}
+    <h3>{L('Marques à renouveler')}</h3>
+    {marks.length ? <ul>{marks.map(m => <li key={m.id}><strong>{m.name}</strong> — {m.dueDate} · {m.state === 'GRACE' ? L('Délai de grâce, renouvelle vite') : `${L('Dans')} ${m.daysLeft} ${L('jours')}`}</li>)}</ul> : <p className="ins-empty">{L('Aucune marque à renouveler dans les 6 mois.')}</p>}
+    <h3>{L('Puis-je répondre à un appel d’offres ?')} — {tender.score} %</h3>
+    <ul>{TENDER_CHECKS.map(c => <li key={c.key}><label><input type="checkbox" checked={c.key === 'registered' && registered ? true : checks[c.key] === true} disabled={c.key === 'registered' && registered} onChange={e => setChecks(v => ({ ...v, [c.key]: e.target.checked }))} /> {L(c.label)}</label></li>)}</ul>
+    <h3>{L('Trouver mon secteur d’activité')}</h3>
+    <input className="one-input" value={q} onChange={e => setQ(e.target.value)} placeholder={L('Ex. restauration, transport…')} aria-label={L('Trouver mon secteur d’activité')} />
+    <ul>{searchActivities(q).slice(0, 5).map(([c, l]) => <li key={c}><strong>{c}</strong> — {L(l)}</li>)}</ul>
+  </section>;
 }

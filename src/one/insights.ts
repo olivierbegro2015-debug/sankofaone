@@ -120,7 +120,7 @@ export function legalCalendar(records: RecordItem[], now = new Date(), horizonDa
 }
 
 // ---- Créances : factures non soldées et ancienneté ----
-export interface Receivable { id: string; title: string; client: string; amount: number; ageDays: number; overdue: boolean; phone: string; email: string }
+export interface Receivable { id: string; title: string; client: string; amount: number; ageDays: number; daysLate: number; overdue: boolean; phone: string; email: string }
 export function receivables(records: RecordItem[], now = new Date(), termDays = 30): { items: Receivable[]; total: number; overdueTotal: number } {
   const credits = new Map<string, number>();
   for (const r of records) {
@@ -132,7 +132,7 @@ export function receivables(records: RecordItem[], now = new Date(), termDays = 
     .map(r => {
       const ageDays = Math.max(0, Math.floor((now.getTime() - Date.parse(r.createdAt)) / 86_400_000));
       const term = Number(r.data['paymentDays']) > 0 ? Number(r.data['paymentDays']) : termDays;
-      return { id: r.id, title: r.title, client: String(r.data['client'] ?? ''), amount: Math.max(0, invoiceAmount(r) - (credits.get(r.id) ?? 0)), ageDays, overdue: ageDays > term, phone: String(r.data['fneClientPhone'] ?? ''), email: String(r.data['fneClientEmail'] ?? '') };
+      return { id: r.id, title: r.title, client: String(r.data['client'] ?? ''), amount: Math.max(0, invoiceAmount(r) - (credits.get(r.id) ?? 0)), ageDays, daysLate: ageDays - term, overdue: ageDays > term, phone: String(r.data['fneClientPhone'] ?? ''), email: String(r.data['fneClientEmail'] ?? '') };
     })
     .filter(r => r.amount > 0)
     .sort((a, b) => b.ageDays - a.ageDays);
