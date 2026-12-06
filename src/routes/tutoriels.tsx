@@ -4,9 +4,9 @@ import { Button } from '@/components/ui/button';
 import { PublicShell } from '@/one/v5/PublicShell';
 import { L } from '@/one/appI18n';
 import { useLangRefresh } from '@/one/useUiLang';
-import tutorial from '@/assets/tutorials/tutorial-v5.mp4.asset.json';
+import tutorial from '@/assets/tutorials/tutorial-2026-12-06.mp4.asset.json';
 import guide from '@/assets/tutorials/guide-public-complet-2026-12-06.docx.asset.json';
-import poster from '@/assets/tutorials/poster.webp.asset.json';
+import poster from '@/assets/tutorials/poster-2026-12-06.webp.asset.json';
 import '@/one/tutorialTerms';
 import '@/one/tutorials.css';
 import { TutorialCountries } from '@/one/TutorialCountries';
@@ -37,7 +37,7 @@ function Tutorials() {
       { title: 'Vidéo du tutoriel', asset: tutorial, label: 'Télécharger la vidéo', name: 'sankofa-one-tutoriel.mp4' },
     ].map(item => <section className="tutorial-section" key={item.name} aria-label={L(item.title)}>
       <h2>{L(item.title)}</h2>
-      <p className="tutorial-meta">{L('Français · 2 min 51 · MP4')} · {L('Données fictives · sans données clients')}</p>
+      <p className="tutorial-meta">{L('Français · 2 min 59 · MP4')} · {L('Musique et textes à l’écran · sans narration')} · {L('Données fictives · sans données clients')}</p>
       <video className="tutorial-player" controls playsInline preload="none" poster={poster.url} aria-label={L(item.title)}>
         <source src={item.asset.url} type="video/mp4" />
         <a href={item.asset.url} download={item.name}>{L(item.label)}</a>
