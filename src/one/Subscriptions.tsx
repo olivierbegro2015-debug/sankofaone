@@ -5,6 +5,7 @@ import { Check, Loader2, Sparkles } from 'lucide-react';
 import { request } from './api';
 import { startPayment } from './payments.functions';
 import { PLANS, SUBSCRIPTION_DAYS } from './payments';
+import { annualPrice } from './pricing2027';
 import { L, appLocale, currentAppLang } from './appI18n';
 import { countryPack } from './countries';
 import { FIXED_PEGS_PER_EUR, RATES_UNAVAILABLE, localTariff, type Rates } from './countryPresentation';
@@ -38,7 +39,7 @@ type SubscriptionState = {
   pending?: { product: string; amount: number; createdAt: string } | null;
   history: { product: string; status: string; amount?: number; createdAt: string; paidAt?: string | null }[];
 };
-const PRODUCT_LABEL: Record<string, string> = { UPGRADE: 'TPE → PME' };
+const PRODUCT_LABEL: Record<string, string> = { UPGRADE: 'TPE → PME', TPE_AN: 'TPE — 1 an', PME_AN: 'PME — 1 an' };
 const PAY_STATUS: Record<string, string> = { PAID: 'Payé', PENDING: 'En attente de confirmation', FAILED: 'Non abouti', CANCELLED: 'Annulé (en attente plus d’une heure)', REFUND_DUE: 'Reçu après annulation : remboursement en cours', REFUNDED: 'Remboursé' };
 
 export function Subscriptions({ country = 'CI', businessId }: { country?: string; businessId: string }) {
@@ -70,7 +71,7 @@ function BusinessSubscriptions({ country, businessId }: { country: string; busin
 
   // One request ID per checkout attempt: kept when the answer is lost (the retry resumes the same payment),
   // dropped when the server answered, so the next click is a new attempt.
-  const attempts = useRef<Partial<Record<'TPE' | 'PME' | 'UPGRADE', string>>>({});
+  const attempts = useRef<Partial<Record<'TPE' | 'PME' | 'TPE_AN' | 'PME_AN' | 'UPGRADE', string>>>({});
   const [pauseDays, setPauseDays] = useState(7);
   // Lot E : pause, reprise, arrêt et reprise des renouvellements — décidés et enregistrés par le serveur.
   async function act(kind: 'pause' | 'resume' | 'stop' | 'restart') {
@@ -80,7 +81,7 @@ function BusinessSubscriptions({ country, businessId }: { country: string; busin
     catch (e) { setMsg(e instanceof Error ? L(e.message) : L('Rien n’a changé. Réessaie.')); }
     finally { setBusy(null); }
   }
-  async function subscribe(product: 'TPE' | 'PME' | 'UPGRADE') {
+  async function subscribe(product: 'TPE' | 'PME' | 'TPE_AN' | 'PME_AN' | 'UPGRADE') {
     if (typeof navigator !== 'undefined' && !navigator.onLine) { setMsg(L('Pas d’Internet : rien n’a été payé. Réessaie plus tard.')); return; }
     setBusy(product); setMsg('');
     const requestId = attempts.current[product] ??= crypto.randomUUID();
@@ -123,6 +124,7 @@ function BusinessSubscriptions({ country, businessId }: { country: string; busin
       <em>{p.spaces}</em><p>{p.audience}</p>
       <ul>{planFeatures(p.features, country).map(f => <li key={f}><Check size={15} />{L(f)}</li>)}</ul>
       <button className="one-button primary" disabled={!!busy || !known} onClick={() => void subscribe(p.id)}>{busy === p.id ? <Loader2 size={16} className="spin" /> : null}{active === p.id || state?.pausedPlan === p.id ? L("Renouveler") : `${L('Souscrire à l’offre')} ${p.name}`}</button>
+      <button className="one-button" disabled={!!busy || !known} onClick={() => void subscribe(p.id === 'TPE' ? 'TPE_AN' : 'PME_AN')}>{busy === `${p.id}_AN` ? <Loader2 size={16} className="spin" /> : null}{L('Payer 1 an')} — {annualPrice(p.amount).toLocaleString(appLocale())} FCFA <small>({L('2 mois offerts')})</small></button>
     </article>)}</div>
     {msg && <div className="one-error" role="alert">{msg}</div>}
     {known && state.history.length > 0 && <details className="one-plans-history"><summary>{L('Historique des paiements')}</summary><ul>

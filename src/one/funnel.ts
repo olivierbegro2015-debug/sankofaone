@@ -42,7 +42,7 @@ export function funnelReport(input: { events: FunnelEvent[]; businesses: FunnelB
   const paidBusinesses = (f: (p: FunnelPayment) => boolean) => new Set(input.payments.filter(p => p.status === 'PAID' && f(p))
     .flatMap(p => p.business_id ? [p.business_id] : p.user_id ? byUser.get(p.user_id) ?? [] : []).filter(b => live.has(b)));
   const paid = paidBusinesses(p => p.product === 'FORMALISATION');
-  const subscribed = paidBusinesses(p => p.product === 'TPE' || p.product === 'PME');
+  const subscribed = paidBusinesses(p => ['TPE', 'PME', 'TPE_AN', 'PME_AN'].includes(p.product));
   const fu = (input.followups ?? []).filter(f => live.has(f.business_id));
   const d30 = fu.filter(f => f.milestone === 'D30'), d90 = fu.filter(f => f.milestone === 'D90');
   const diagnostics = uniq('diagnostic_completed');

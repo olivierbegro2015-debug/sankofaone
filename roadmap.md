@@ -1316,4 +1316,4 @@ Objectif : plateforme complète et prête pour la production (pas de migration /
 - [x] Code secret WhatsApp (6 chiffres, choisi dans le compte) et lien personnel de signature envoyé dans WhatsApp ; transmission FNE possible avec le code. Tests de règles OK ; essai réel après publication autorisée.
 - [ ] CDC 60 fonctionnalités (F01–F60) : à livrer par lots, chaque fonction après audit de l'existant, Country Pack validé et GATE pour toute intégration externe.
 - [ ] CDC tarification 2027 (FREE, BUSINESS PRO, ENTERPRISE, INSTITUTION, annuels) : rien appliqué ; le document exige la signature des décisions (prix, HT/TTC, quotas, date) avant activation.
-- Offres 2027 préparées (src/one/pricing2027.ts) : attendent l'accord écrit d'Olivier pour être affichées/vendues.
+- Offres 2027 appliquées ; BUSINESS PRO et ENTERPRISE payables en ligne quand leurs fonctions dédiées existeront (décision d’Olivier).

@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { PAYABLE } from './payments';
 
-export type StartPaymentInput = { product: 'FORMALISATION' | 'TPE' | 'PME' | 'UPGRADE'; businessId: string; requestId?: string | undefined };
+export type StartPaymentInput = { product: 'FORMALISATION' | 'TPE' | 'PME' | 'TPE_AN' | 'PME_AN' | 'UPGRADE'; businessId: string; requestId?: string | undefined };
 /** Shared by the web checkout and WhatsApp: ownership, amount and idempotency are decided here, never by the caller. */
 export async function startSankofaPayment(user: SupabaseClient<any>, userId: string, data: StartPaymentInput) {
     const { checkoutReadiness, anyProvider, openCheckout, NO_PROVIDER_MESSAGE } = await import('./checkout.server');

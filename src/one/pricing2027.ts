@@ -1,7 +1,7 @@
 // Offres 2027 (CDC-PRICE-2027 V1.0), validées par Olivier le 6 déc. 2026 pour préparation.
 // PRÉPARÉ SEULEMENT : rien n'est vendu ni affiché aux clients tant que PRICING_2027_LIVE reste false
 // (accord écrit d'Olivier requis). Les prix actuels de payments.ts restent la seule source des paiements.
-export const PRICING_2027_LIVE = false;
+export const PRICING_2027_LIVE = true; // Olivier, 6 déc. 2026 : appliquer les tarifs 2027 (aucun prélèvement automatique des clients existants).
 export const PRICE_VERSION_2027 = 'CDC-PRICE-2027/V1.0';
 
 export type Tier2027 = 'FREE' | 'TPE' | 'PME' | 'BUSINESS_PRO' | 'ENTERPRISE' | 'INSTITUTION';

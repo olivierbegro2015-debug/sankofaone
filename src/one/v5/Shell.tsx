@@ -3,7 +3,7 @@ import { loginHref } from '../loginLink';
 // V5 shell (CDC-SANKOFA-ONE-V5-2026): top bar with the official logo and country menu, colours from the country flag,
 // "Vos espaces" side menu, mobile bottom bar. Navigation only — no business rule here.
 import { useEffect, useState, type ReactNode } from 'react';
-import { ArrowUpRight, Bell, Diamond, FolderOpen, Handshake, Home, Landmark, LayoutGrid, Lock, LogIn, LogOut, Menu, MonitorCog, Plus, Settings, Sparkles, UserRound, X } from 'lucide-react';
+import { ArrowUpRight, BadgeCheck, Bell, Diamond, FolderOpen, Handshake, Home, Landmark, LayoutGrid, Lock, LogIn, LogOut, Menu, MonitorCog, Plus, Settings, Sparkles, UserRound, X } from 'lucide-react';
 import { FlagImage } from '../FlagImage';
 import logo from '@/assets/sankofa-one-logo-bright.webp';
 import logo700 from '@/assets/sankofa-one-logo-bright-700.webp';
@@ -31,11 +31,12 @@ import { Link, useNavigate, useRouter } from '@tanstack/react-router';
 
 export type C5Nav = 'home' | 'create' | 'manage' | 'secure' | 'grow' | 'djeli' | 'dossiers' | 'countries' | 'backoffice' | 'partner' | 'settings';
 /** Pages reached from the left menu by direct link (public pages, also open to signed-in users). */
-export type C5Page = 'osc' | 'partners' | 'founder' | 'digital' | 'tutorials' | 'none';
-const PAGE_LINKS: { id: Exclude<C5Page, 'none'>; label: string; href: '/partenaires' | '/guichet-numerique' | '/olivier-begro' | '/tutoriels'; icon: typeof Home }[] = [
+export type C5Page = 'osc' | 'partners' | 'founder' | 'digital' | 'tutorials' | 'offers' | 'none';
+const PAGE_LINKS: { id: Exclude<C5Page, 'none'>; label: string; href: '/partenaires' | '/guichet-numerique' | '/olivier-begro' | '/tutoriels' | '/offres'; icon: typeof Home }[] = [
   { id: 'partners', label: 'Devenir partenaire', href: '/partenaires', icon: Handshake },
   { id: 'digital', label: 'Guichet numérique', href: '/guichet-numerique', icon: Landmark },
   { id: 'founder', label: 'Le concepteur', href: '/olivier-begro', icon: UserRound },
+  { id: 'offers', label: 'Nos offres', href: '/offres', icon: BadgeCheck },
   { id: 'tutorials', label: 'Tutoriels', href: '/tutoriels', icon: FolderOpen },
 ];
 export type C5Theme = 'clarte' | 'tissage' | 'horizon';

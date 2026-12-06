@@ -22,6 +22,7 @@ import { Route as DjeliRouteImport } from './routes/djeli'
 import { Route as EntreprenantRouteImport } from './routes/entreprenant'
 import { Route as GuichetNumeriqueRouteImport } from './routes/guichet-numerique'
 import { Route as MentionsLegalesRouteImport } from './routes/mentions-legales'
+import { Route as OffresRouteImport } from './routes/offres'
 import { Route as OlivierBegroRouteImport } from './routes/olivier-begro'
 import { Route as OscRouteImport } from './routes/osc'
 import { Route as PartenairesRouteImport } from './routes/partenaires'
@@ -123,6 +124,11 @@ const GuichetNumeriqueRoute = GuichetNumeriqueRouteImport.update({
 const MentionsLegalesRoute = MentionsLegalesRouteImport.update({
   id: '/mentions-legales',
   path: '/mentions-legales',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OffresRoute = OffresRouteImport.update({
+  id: '/offres',
+  path: '/offres',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OlivierBegroRoute = OlivierBegroRouteImport.update({
@@ -335,6 +341,7 @@ export interface FileRoutesByFullPath {
   '/entreprenant': typeof EntreprenantRoute
   '/guichet-numerique': typeof GuichetNumeriqueRoute
   '/mentions-legales': typeof MentionsLegalesRoute
+  '/offres': typeof OffresRoute
   '/olivier-begro': typeof OlivierBegroRoute
   '/osc': typeof OscRoute
   '/partenaires': typeof PartenairesRoute
@@ -387,6 +394,7 @@ export interface FileRoutesByTo {
   '/entreprenant': typeof EntreprenantRoute
   '/guichet-numerique': typeof GuichetNumeriqueRoute
   '/mentions-legales': typeof MentionsLegalesRoute
+  '/offres': typeof OffresRoute
   '/olivier-begro': typeof OlivierBegroRoute
   '/osc': typeof OscRoute
   '/partenaires': typeof PartenairesRoute
@@ -440,6 +448,7 @@ export interface FileRoutesById {
   '/entreprenant': typeof EntreprenantRoute
   '/guichet-numerique': typeof GuichetNumeriqueRoute
   '/mentions-legales': typeof MentionsLegalesRoute
+  '/offres': typeof OffresRoute
   '/olivier-begro': typeof OlivierBegroRoute
   '/osc': typeof OscRoute
   '/partenaires': typeof PartenairesRoute
@@ -494,6 +503,7 @@ export interface FileRouteTypes {
     | '/entreprenant'
     | '/guichet-numerique'
     | '/mentions-legales'
+    | '/offres'
     | '/olivier-begro'
     | '/osc'
     | '/partenaires'
@@ -546,6 +556,7 @@ export interface FileRouteTypes {
     | '/entreprenant'
     | '/guichet-numerique'
     | '/mentions-legales'
+    | '/offres'
     | '/olivier-begro'
     | '/osc'
     | '/partenaires'
@@ -598,6 +609,7 @@ export interface FileRouteTypes {
     | '/entreprenant'
     | '/guichet-numerique'
     | '/mentions-legales'
+    | '/offres'
     | '/olivier-begro'
     | '/osc'
     | '/partenaires'
@@ -651,6 +663,7 @@ export interface RootRouteChildren {
   EntreprenantRoute: typeof EntreprenantRoute
   GuichetNumeriqueRoute: typeof GuichetNumeriqueRoute
   MentionsLegalesRoute: typeof MentionsLegalesRoute
+  OffresRoute: typeof OffresRoute
   OlivierBegroRoute: typeof OlivierBegroRoute
   OscRoute: typeof OscRoute
   PartenairesRoute: typeof PartenairesRoute
@@ -781,6 +794,13 @@ declare module '@tanstack/react-router' {
       path: '/mentions-legales'
       fullPath: '/mentions-legales'
       preLoaderRoute: typeof MentionsLegalesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/offres': {
+      id: '/offres'
+      path: '/offres'
+      fullPath: '/offres'
+      preLoaderRoute: typeof OffresRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/olivier-begro': {
@@ -1059,6 +1079,7 @@ const rootRouteChildren: RootRouteChildren = {
   EntreprenantRoute: EntreprenantRoute,
   GuichetNumeriqueRoute: GuichetNumeriqueRoute,
   MentionsLegalesRoute: MentionsLegalesRoute,
+  OffresRoute: OffresRoute,
   OlivierBegroRoute: OlivierBegroRoute,
   OscRoute: OscRoute,
   PartenairesRoute: PartenairesRoute,

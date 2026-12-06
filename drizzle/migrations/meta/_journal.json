@@ -939,6 +939,13 @@
       "when": 1796578915506,
       "tag": "0133_migration",
       "breakpoints": true
+    },
+    {
+      "idx": 134,
+      "version": "7",
+      "when": 1796579737374,
+      "tag": "0134_annual_subscriptions_2027",
+      "breakpoints": true
     }
   ]
 }

@@ -45,7 +45,7 @@ export async function runFollowups(db: SupabaseClient, now = Date.now()) {
       if (oErr) throw new Error(oErr.message);
       const own = ((owners ?? []) as Row[]).map(o => String(o.user_id));
       // A failed payment lookup must not send a « subscribe » message to a paying client.
-      const { data: pays, error: pErr } = own.length ? await db.from('payments').select('user_id, product, status, created_at, paid_at').in('user_id', own).in('product', ['TPE', 'PME', 'UPGRADE']).eq('status', 'PAID') : { data: [], error: null };
+      const { data: pays, error: pErr } = own.length ? await db.from('payments').select('user_id, product, status, created_at, paid_at').in('user_id', own).in('product', ['TPE', 'PME', 'TPE_AN', 'PME_AN', 'UPGRADE']).eq('status', 'PAID') : { data: [], error: null };
       if (pErr) throw new Error(pErr.message);
       const hasPlan = Boolean(activePlan(((pays ?? []) as Row[]) as { product: string; status: string; created_at: string }[], now));
       const msg = followupMessage(last.milestone as Milestone, last.active, hasPlan);

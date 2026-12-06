@@ -5,7 +5,7 @@ import { PAYABLE } from './payments';
 
 export const startPayment = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
-  .validator((d: unknown) => z.object({ product: z.enum(['FORMALISATION', 'TPE', 'PME', 'UPGRADE']), businessId: z.string().uuid(), requestId: z.string().uuid().optional() }).parse(d))
+  .validator((d: unknown) => z.object({ product: z.enum(['FORMALISATION', 'TPE', 'PME', 'TPE_AN', 'PME_AN', 'UPGRADE']), businessId: z.string().uuid(), requestId: z.string().uuid().optional() }).parse(d))
   .handler(async ({ data, context }) => (await import('./paymentStart.server')).startSankofaPayment(context.supabase as never, context.userId, data));
 
 // Frais de réservation (rendez-vous expert, commande de prestation) : montant calculé en base, jamais par le navigateur.

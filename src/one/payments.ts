@@ -3,6 +3,9 @@ export const PAYABLE = {
   FORMALISATION: { amount: 20_000, label: 'Honoraires de formalisation Sankofa (hors frais officiels du guichet)' },
   TPE: { amount: 5_000, label: 'Abonnement Sankofa One TPE — 1 mois' },
   PME: { amount: 15_000, label: 'Abonnement Sankofa One PME — 1 mois' },
+  // Offres 2027 (validées par Olivier le 6 déc. 2026) : l'année = 10 mois payés pour 12 mois d'accès.
+  TPE_AN: { amount: 50_000, label: 'Abonnement Sankofa One TPE — 1 an' },
+  PME_AN: { amount: 150_000, label: 'Abonnement Sankofa One PME — 1 an' },
   MODIFICATION: { amount: 20_000, label: 'Honoraires Sankofa — modification d’entreprise (hors frais du tribunal de commerce)' },
 } as const;
 export type PayableProduct = keyof typeof PAYABLE;
@@ -24,13 +27,19 @@ export const PLAN_MODULES: Record<PlanId, readonly ModuleId[]> = { TPE: ['manage
 export const KIND_MODULE: Record<string, ModuleId> = { invoices: 'manage', obligations: 'manage', journal: 'manage', travel: 'manage', carnet: 'manage', contracts: 'secure', permits: 'secure', registry: 'secure', financing: 'grow', opportunities: 'grow' };
 /** Paiement d'abonnement : la période court à partir de sa confirmation (paid_at), à défaut de sa création. */
 export type PayRow = { product: string; status: string; created_at: string; paid_at?: string | null; amount?: number | null };
-export type PlanPeriod = { product: PlanId; start: number; end: number };
+export type PlanPeriod = { product: PlanId; start: number; end: number; annual?: boolean };
 const DAY_MS = 864e5;
 const confirmedAt = (p: PayRow) => new Date(p.paid_at ?? p.created_at).getTime();
 
 // Lot E (cahier CDC-SO-RETENTION-2026.11, règles choisies par Olivier le 15 nov. 2026).
 /** Paiements qui comptent pour l'abonnement : TPE, PME et le supplément de passage TPE → PME. */
-export const SUBSCRIPTION_PRODUCTS = ['TPE', 'PME', 'UPGRADE'] as const;
+export const SUBSCRIPTION_PRODUCTS = ['TPE', 'PME', 'TPE_AN', 'PME_AN', 'UPGRADE'] as const;
+/** Abonnement annuel : 12 périodes de 30 jours. */
+export const ANNUAL_DAYS = 12 * 30;
+/** Formule et durée données par un produit payé (hors UPGRADE). */
+export const productPlan = (product: string): { plan: PlanId; days: number } | null =>
+  product === 'TPE' ? { plan: 'TPE', days: 30 } : product === 'PME' ? { plan: 'PME', days: 30 }
+  : product === 'TPE_AN' ? { plan: 'TPE', days: ANNUAL_DAYS } : product === 'PME_AN' ? { plan: 'PME', days: ANNUAL_DAYS } : null;
 /** Après la fin, l'accès reste ouvert 3 jours (grâce). */
 export const GRACE_DAYS = 3;
 /** Pause : 30 jours au plus sur 365 jours glissants ; les jours restants sont gelés pendant la pause. */
@@ -108,7 +117,6 @@ export function planPeriods(rows: readonly PayRow[], opts: boolean | SubOptions 
     .map(p => ({ product: p.product, t: confirmedAt(p) })).filter(p => Number.isFinite(p.t)).sort((a, b) => a.t - b.t)
     .map(p => ({ product: p.product, a: active(p.t) }));
   const out: PlanPeriod[] = [];
-  const DUR = SUBSCRIPTION_DAYS * DAY_MS;
   for (const p of pays) {
     if (p.product === 'UPGRADE') {
       if (!o.planChange) continue;
@@ -117,7 +125,10 @@ export function planPeriods(rows: readonly PayRow[], opts: boolean | SubOptions 
       if (x) { out.push({ product: 'PME', start: p.a, end: x.end }); x.end = p.a; }
       continue;
     }
-    const product = p.product as PlanId;
+    const pp = productPlan(p.product);
+    if (!pp) continue;
+    const product = pp.plan;
+    const DUR = pp.days * DAY_MS;
     const liveEnd = (kinds: readonly PlanId[]) => out.filter(x => kinds.includes(x.product) && x.end + grace >= p.a).reduce((m, x) => Math.max(m, x.end), -Infinity);
     let start = p.a;
     // Période en cours ou en grâce : la nouvelle commence à sa fin (pendant la grâce, à l'ancienne fin).
@@ -126,7 +137,7 @@ export function planPeriods(rows: readonly PayRow[], opts: boolean | SubOptions 
       // Un PME payé passe avant les jours TPE déjà prévus après lui : ceux-ci sont décalés de 30 jours.
       for (const x of out) if (x.product === 'TPE' && x.start >= start) { x.start += DUR; x.end += DUR; }
     }
-    out.push({ product, start, end: start + DUR });
+    out.push(pp.days === ANNUAL_DAYS ? { product, start, end: start + DUR, annual: true } : { product, start, end: start + DUR });
   }
   return out.map(x => ({ ...x }));
 }
@@ -187,7 +198,7 @@ export function subscriptionStatus(rows: readonly PayRow[], now = Date.now(), op
   if (next) for (const x of periods.filter(y => y.product === next.product).sort((a, b) => a.start - b.start)) if (x.start === nextEnd) nextEnd = x.end;
   const daysLeft = state === 'GRACE' ? 0 : Math.ceil((end - an) / DAY_MS);
   const plan = pausedNow ? null : cur.product;
-  const upgradeDays = cur.product === 'TPE' && state === 'ACTIVE' && !pausedNow && o.planChange ? Math.ceil((cur.end - an) / DAY_MS) : 0;
+  const upgradeDays = cur.product === 'TPE' && !cur.annual && state === 'ACTIVE' && !pausedNow && o.planChange ? Math.ceil((cur.end - an) / DAY_MS) : 0;
   return {
     plan, startedAt: wall(start), expiresAt: wall(end), daysLeft,
     state: pausedNow ? 'PAUSED' : state,

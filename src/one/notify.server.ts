@@ -49,7 +49,7 @@ export async function alertContext(db: Db, userId: string, businessId: string | 
     db.from('user_consents').select('granted').eq('user_id', userId).eq('purpose', 'whatsapp_updates').maybeSingle(),
     db.from('whatsapp_alert_prefs').select('module, enabled').eq('user_id', userId),
     // Abonnement de CETTE entreprise (comme les modules), quel que soit le membre qui l'a payé ; sans entreprise : aucun module payant.
-    businessId ? db.from('payments').select('product, status, created_at, paid_at').eq('business_id', businessId).in('product', ['TPE', 'PME', 'UPGRADE']).eq('status', 'PAID') : Promise.resolve({ data: [] }),
+    businessId ? db.from('payments').select('product, status, created_at, paid_at').eq('business_id', businessId).in('product', ['TPE', 'PME', 'TPE_AN', 'PME_AN', 'UPGRADE']).eq('status', 'PAID') : Promise.resolve({ data: [] }),
     businessId ? db.from('businesses').select('country').eq('id', businessId).maybeSingle() : Promise.resolve({ data: null }),
     businessId ? db.from('records').select('kind, status').eq('business_id', businessId).eq('kind', 'formalizations').eq('status', 'OFFICIAL_PROOF_RECORDED').limit(1) : Promise.resolve({ data: [] }),
   ]);

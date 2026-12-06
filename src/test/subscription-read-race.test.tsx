@@ -32,7 +32,7 @@ describe('subscription reads stay attached to the selected business', () => {
     view.rerender(<Subscriptions businessId="current-business" />);
     expect(screen.queryByText('Old business')).toBeNull();
     const buttons = screen.getAllByRole('button');
-    expect(buttons.length).toBe(2);
+    expect(buttons.length).toBe(4);
     for (const button of buttons) expect(button.hasAttribute('disabled')).toBe(true);
     await act(async () => current.resolve(subscription('Current business', 'PME')));
     expect(screen.getByText('Current business')).toBeTruthy();
