@@ -3,7 +3,7 @@ import { useServerFn } from '@tanstack/react-start';
 import { useEffect, useState } from 'react';
 import { LegalPage } from '@/one/LegalPage';
 import { COMPANY } from '@/one/legal';
-import { HONEYPOT_FIELD } from '@/one/antiSpam';
+import { HONEYPOT_FIELD, waitForMinimumFillTime } from '@/one/antiSpam';
 import { requestDataDeletion } from '@/one/dataDeletion.functions';
 
 const TITLE = 'Suppression des données personnelles · Data deletion · Sankofa One';
@@ -29,7 +29,7 @@ const T = {
     scope: 'Données à supprimer', ch: { account: 'Compte Sankofa One', whatsapp: 'Conversations et numéro WhatsApp', djeli: 'Questions posées à Djeli', newsletter: 'Lettre d’information' },
     details: 'Précisions (facultatif)', send: 'Envoyer ma demande', sending: 'Envoi…',
     ok: 'Demande enregistrée. Ta référence :', okNext: 'Garde-la. Nous te contacterons sur le canal indiqué pour confirmer ton identité avant toute suppression.',
-    err: 'La demande n’a pas pu être enregistrée. Réessaie ou écris à', rate: 'Trop de demandes depuis cette connexion. Réessaie dans une heure ou écris à',
+    err: 'La demande n’a pas pu être enregistrée. Réessaie ou écris à',
     h4: '4. Vérification de ton identité', s4: 'Pour éviter qu’une autre personne efface tes données, nous t’envoyons un message sur l’e-mail ou le numéro WhatsApp du compte. Tu confirmes depuis ce canal. Si nécessaire, nous pouvons demander une pièce d’identité, qui n’est pas conservée après la vérification.',
     h5: '5. Délais et suivi', s5: 'Chaque demande reçoit une référence et est enregistrée avec sa date. Nous répondons dans un délai maximal d’un mois après la vérification de ton identité.',
     h6: '6. Ce qui doit être conservé', s6: 'Certaines pièces doivent être gardées par obligation légale : pièces comptables et paiements 10 ans (Acte uniforme OHADA relatif au droit comptable, art. 24), documents signés, dossiers de formalisation et journal d’actions non modifiable. Elles sont archivées, sans accès depuis ton compte, puis effacées à la fin du délai.',
@@ -44,7 +44,7 @@ const T = {
     scope: 'Data to delete', ch: { account: 'Sankofa One account', whatsapp: 'WhatsApp conversations and number', djeli: 'Questions asked to Djeli', newsletter: 'Newsletter' },
     details: 'Details (optional)', send: 'Send my request', sending: 'Sending…',
     ok: 'Request recorded. Your reference:', okNext: 'Keep it. We will contact you on the channel given to confirm your identity before deleting anything.',
-    err: 'The request could not be recorded. Try again or write to', rate: 'Too many requests from this connection. Try again in an hour or write to',
+    err: 'The request could not be recorded. Try again or write to',
     h4: '4. Identity check', s4: 'To stop someone else from erasing your data, we send a message to the account’s e-mail or WhatsApp number. You confirm from that channel. If needed we may ask for an ID document, which is not kept after the check.',
     h5: '5. Timing and tracking', s5: 'Every request gets a reference and is logged with its date. We answer within one month at most after your identity is confirmed.',
     h6: '6. What must be kept', s6: 'Some records must be kept by law: accounting records and payments for 10 years (OHADA Uniform Act on accounting law, art. 24), signed documents, formalisation files and the tamper-proof activity log. They are archived with no access from your account, then erased when the period ends.',
@@ -61,15 +61,16 @@ function DataDeletion() {
   const [startedAt] = useState(() => Date.now());
   const [f, setF] = useState({ fullName: '', email: '', whatsapp: '', details: '', hp: '' });
   const [chs, setChs] = useState<Ch[]>(['account', 'whatsapp', 'djeli']);
-  const [state, setState] = useState<{ k: 'idle' | 'busy' | 'need' | 'err' | 'rate' } | { k: 'ok'; ref: string }>({ k: 'idle' });
+  const [state, setState] = useState<{ k: 'idle' | 'busy' | 'need' | 'err' } | { k: 'ok'; ref: string }>({ k: 'idle' });
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!f.email.trim() && !f.whatsapp.trim()) return setState({ k: 'need' });
     setState({ k: 'busy' });
     try {
+      await waitForMinimumFillTime(startedAt);
       const r = await send({ data: { ...f, channels: chs.length ? chs : ['account'], lang, elapsedMs: Date.now() - startedAt } });
-      setState(r.ok ? { k: 'ok', ref: r.reference } : { k: r.reason === 'rate' ? 'rate' : 'err' });
+      setState(r.ok ? { k: 'ok', ref: r.reference } : { k: 'err' });
     } catch { setState({ k: 'err' }); }
   }
   const mail = <a href={`mailto:${COMPANY.email}`}>{COMPANY.email}</a>;
@@ -97,7 +98,6 @@ function DataDeletion() {
       <input type="text" name={HONEYPOT_FIELD} tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: 'absolute', left: '-9999px' }} value={f.hp} onChange={e => setF({ ...f, hp: e.target.value })} />
       {state.k === 'need' && <p role="alert">{t.need}</p>}
       {state.k === 'err' && <p role="alert">{t.err} {mail}.</p>}
-      {state.k === 'rate' && <p role="alert">{t.rate} {mail}.</p>}
       <button className="c5-btn c5-btn-primary" type="submit" disabled={state.k === 'busy'}>{state.k === 'busy' ? t.sending : t.send}</button>
     </form>}
     <h2>{t.h4}</h2><p>{t.s4}</p>

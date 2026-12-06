@@ -92,10 +92,14 @@ export const passkeyRegisterVerify = createServerFn({ method: 'POST' })
   .handler(async ({ data, context }) => {
     const d = await (await import('./passkey.server')).passkeyDeps();
     const userId = context.userId;
-    const { data: rows, error: chErr } = await d.db.rpc('consume_passkey_challenge', { _id: data.challengeId, _purpose: 'register' });
+    const session = sessionOf(context.claims) ?? null;
+    let lookup = d.db.from('passkey_challenges').select('id,challenge,user_id,rp_id,origin,session_id')
+      .eq('id', data.challengeId).eq('purpose', 'register').eq('user_id', userId)
+      .is('consumed_at', null).gt('expires_at', new Date().toISOString());
+    lookup = session === null ? lookup.is('session_id', null) : lookup.eq('session_id', session);
+    const { data: ch, error: chErr } = await lookup.maybeSingle();
     if (chErr) return fail('Enregistrement impossible pour le moment. Réessaie.');
-    const ch = rows?.[0];
-    if (!ch || ch.user_id !== userId || ch.session_id !== (sessionOf(context.claims) ?? null)) return fail('Demande expirée. Recommence.');
+    if (!ch || ch.user_id !== userId || ch.session_id !== session) return fail('Demande expirée. Recommence.');
     const rp = rpOf(d);
     if (!rp || rp.rpID !== ch.rp_id || rp.origin !== ch.origin) return fail('Demande expirée. Recommence.');
     let result;
@@ -108,6 +112,15 @@ export const passkeyRegisterVerify = createServerFn({ method: 'POST' })
     }
     const { credential, credentialDeviceType, credentialBackedUp } = result.registrationInfo;
     if (!isB64url(credential.id)) return fail('Ton appareil n’a pas confirmé. Réessaie.');
+    // Mutate only after owner/session/origin and cryptographic proof are verified.
+    // Atomic compare-and-set: concurrent valid responses can win at most once.
+    let consume = d.db.from('passkey_challenges').update({ consumed_at: new Date().toISOString() })
+      .eq('id', ch.id).eq('purpose', 'register').eq('user_id', userId).eq('challenge', ch.challenge)
+      .is('consumed_at', null).gt('expires_at', new Date().toISOString());
+    consume = session === null ? consume.is('session_id', null) : consume.eq('session_id', session);
+    const { data: consumed, error: consumeErr } = await consume.select('id');
+    if (consumeErr) return fail('Enregistrement impossible pour le moment. Réessaie.');
+    if (!consumed?.length) return fail('Demande expirée. Recommence.');
     const { error } = await d.db.from('passkey_credentials').insert({
       user_id: userId, rp_id: ch.rp_id, credential_id: credential.id, public_key: d.isoBase64URL.fromBuffer(credential.publicKey),
       counter: credential.counter, transports: (credential.transports ?? []).slice(0, 8), device_type: credentialDeviceType, backed_up: credentialBackedUp,
@@ -156,9 +169,10 @@ export const passkeyLoginVerify = createServerFn({ method: 'POST' })
   .validator((v: unknown) => verifySchema.parse(bounded(v)))
   .handler(async ({ data }): Promise<{ ok: true; tokenHash: string; grantId: string; grant: string } | Fail> => {
     const d = await (await import('./passkey.server')).passkeyDeps();
-    const { data: rows, error: chErr } = await d.db.rpc('consume_passkey_challenge', { _id: data.challengeId, _purpose: 'login' });
+    const { data: ch, error: chErr } = await d.db.from('passkey_challenges')
+      .select('id,challenge,user_id,rp_id,origin,session_id').eq('id', data.challengeId).eq('purpose', 'login')
+      .is('consumed_at', null).gt('expires_at', new Date().toISOString()).maybeSingle();
     if (chErr) return fail('Connexion impossible pour le moment. Réessaie.');
-    const ch = rows?.[0];
     const rp = rpOf(d);
     if (!ch || !rp || rp.rpID !== ch.rp_id || rp.origin !== ch.origin) return fail('Demande expirée. Recommence.');
     if (!isB64url(data.credential.id)) return fail(LOGIN_FAILED);
@@ -181,6 +195,12 @@ export const passkeyLoginVerify = createServerFn({ method: 'POST' })
       });
     } catch { result = null; }
     if (!result?.verified) { await d.securityEvent(d.db, { userId: cred.user_id, event: 'passkey_login', result: 'refused', error: 'signature' }); return fail(LOGIN_FAILED); }
+    // A forged response must not burn someone else's login attempt.
+    const { data: consumed, error: consumeErr } = await d.db.from('passkey_challenges')
+      .update({ consumed_at: new Date().toISOString() }).eq('id', ch.id).eq('purpose', 'login')
+      .eq('challenge', ch.challenge).is('consumed_at', null).gt('expires_at', new Date().toISOString()).select('id');
+    if (consumeErr) return fail('Connexion impossible pour le moment. Réessaie.');
+    if (!consumed?.length) return fail('Demande expirée. Recommence.');
     await d.db.from('passkey_credentials').update({ counter: result.authenticationInfo.newCounter, last_used_at: new Date().toISOString() }).eq('id', cred.id);
     const { data: u, error: uErr } = await d.db.auth.admin.getUserById(cred.user_id);
     if (uErr) return fail('Connexion impossible pour le moment. Réessaie.');

@@ -30,9 +30,8 @@ export const requestDataDeletion = createServerFn({ method: 'POST' })
     const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('sk-del:' + ip));
     const ipHash = Array.from(new Uint8Array(digest), x => x.toString(16).padStart(2, '0')).join('').slice(0, 32);
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
-    const since = new Date(Date.now() - 3600_000).toISOString();
-    const { count } = await supabaseAdmin.from('data_deletion_requests').select('id', { count: 'exact', head: true }).eq('ip_hash', ipHash).gte('created_at', since);
-    if ((count ?? 0) >= 5) return { ok: false as const, reason: 'rate' as const };
+    // Never expose activity on a shared network through private request counts.
+    // Legitimate requests remain recorded; the existing honeypot/minimum-fill guard stays above.
     const { error } = await supabaseAdmin.from('data_deletion_requests').insert({
       reference, full_name: data.fullName, email: data.email || null, whatsapp: data.whatsapp ? data.whatsapp.replace(/\s/g, '') : null,
       channels: data.channels, details: data.details || null, lang: data.lang, ip_hash: ipHash,
