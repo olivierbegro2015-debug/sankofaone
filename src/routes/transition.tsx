@@ -12,6 +12,10 @@ export const Route = createFileRoute('/transition')({
   head: () => ({ meta: [
     { title: 'Passer de l’informel au formel · Sankofa One Côte d’Ivoire' },
     { name: 'description', content: 'Parcours en 9 étapes et indice de transition vers la formalité pour les entrepreneurs de Côte d’Ivoire.' },
+    { property: 'og:title', content: 'Transition vers le formel · Sankofa One Côte d’Ivoire' },
+    { property: 'og:description', content: 'Neuf étapes pour préparer la transition de ton activité en Côte d’Ivoire, avec des indicateurs internes.' },
+    { property: 'og:type', content: 'website' },
+    { name: 'twitter:card', content: 'summary' },
   ] }),
   validateSearch: (search: Record<string, unknown>): { etape?: number } => { const n = Number(search['etape']); return Number.isFinite(n) && n >= 1 ? { etape: Math.floor(n) } : {}; },
   component: Transition,

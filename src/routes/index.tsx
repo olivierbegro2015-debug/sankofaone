@@ -7,8 +7,7 @@ import { COUNTRIES } from '@/one/countries';
 import { TRACKING_PARAM } from '@/lib/homeRedirect';
 
 const loadOneApp = () => import('../one/OneApp');
-// Start downloading the client space as soon as this module runs in the browser, not after first render.
-if (typeof window !== 'undefined') void loadOneApp();
+// Route configuration is imported on every page. Only rendering Index may download the client space.
 const OneApp = lazy(loadOneApp);
 
 export const Route = createFileRoute('/')({

@@ -10,6 +10,10 @@ export const Route = createFileRoute('/outils-gestion')({
   head: () => ({ meta: [
     { title: 'Outils de gestion · Sankofa One' },
     { name: 'description', content: 'Rapprochement bancaire et Mobile Money, comparateur de financements et calcul de paie en Côte d’Ivoire.' },
+    { property: 'og:title', content: 'Outils de gestion · Sankofa One' },
+    { property: 'og:description', content: 'Rapprochement bancaire et Mobile Money, comparateur de financements et calcul de paie en Côte d’Ivoire.' },
+    { property: 'og:type', content: 'website' },
+    { name: 'twitter:card', content: 'summary' },
   ] }),
   component: Tools,
 });

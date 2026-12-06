@@ -5,15 +5,15 @@ import { PublicShell } from '@/one/v5/PublicShell';
 import { L } from '@/one/appI18n';
 import { useLangRefresh } from '@/one/useUiLang';
 import tutorial from '@/assets/tutorials/tutorial-v5.mp4.asset.json';
-import guide from '@/assets/tutorials/guide-public-v4.docx.asset.json';
-import poster from '@/assets/tutorials/poster.png.asset.json';
+import guide from '@/assets/tutorials/guide-public-complet-2026-12-06.docx.asset.json';
+import poster from '@/assets/tutorials/poster.webp.asset.json';
 import '@/one/tutorialTerms';
 import '@/one/tutorials.css';
 import { TutorialCountries } from '@/one/TutorialCountries';
 import diasporaPhoto from '@/assets/tutorials/diaspora-entrepreneur.jpg';
 
 export const Route = createFileRoute('/tutoriels')({
-  head: () => ({ meta: [
+  head: () => ({ links: [{ rel: 'preload', as: 'image', href: poster.url, fetchpriority: 'high' }], meta: [
     { title: 'Tutoriel vidéo et guide WhatsApp sans IA · Sankofa One' },
     { name: 'description', content: 'Tutoriel public Sankofa One : fonctionnalités, WhatsApp sans IA, Côte d’Ivoire puis expansion progressive vers 53 autres pays et création à distance pour la diaspora.' },
     { property: 'og:title', content: 'Sankofa One : tutoriel vidéo et guide multicanal' },
@@ -28,7 +28,7 @@ function Tutorials() {
   useLangRefresh();
   return <PublicShell active="tutorials"><div className="tutorial-page">
     <header className="tutorial-heading">
-      <p className="c5-eyebrow">{L('Édition du 30 novembre 2026')}</p>
+      <p className="c5-eyebrow">{L('Édition du 6 décembre 2026')}</p>
       <h1>{L('Tutoriels Sankofa One')}</h1>
       <p>{L('Créer, gérer, sécuriser et développer ton entreprise, sur les différents canaux de Sankofa One.')}</p>
       <p className="tutorial-meta">{L('54 pays prévus, avec un déploiement progressif. La diaspora peut préparer et suivre une création à distance, selon les formalités du pays.')}</p>
@@ -47,7 +47,7 @@ function Tutorials() {
     <section className="tutorial-section tutorial-guide" aria-label={L('Guide complet')}>
       <FileText size={32} aria-hidden />
       <div><h2>{L('Guide complet')}</h2>
-        <p className="tutorial-meta">{L('Français · 29 pages · Word')}</p>
+        <p className="tutorial-meta">{L('Français · 17 pages · Word')}</p>
         <p>{L('Entrepreneurs, diaspora et agents de guichet.')}</p>
         <Button asChild className="tutorial-download"><a href={guide.url} download="sankofa-one-guide-complet.docx"><Download aria-hidden />{L('Télécharger le guide Word')}</a></Button>
       </div>

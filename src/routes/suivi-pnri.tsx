@@ -11,6 +11,10 @@ export const Route = createFileRoute('/suivi-pnri')({
   head: () => ({ meta: [
     { title: 'Mon suivi PNRI · Sankofa One' },
     { name: 'description', content: 'Suivi CMU et CNPS, remboursement après un financement, évaluation et parcours ciblés, en Côte d’Ivoire.' },
+    { property: 'og:title', content: 'Mon suivi PNRI · Sankofa One' },
+    { property: 'og:description', content: 'Suivi social, remboursement et formation pour les entrepreneurs de Côte d’Ivoire.' },
+    { property: 'og:type', content: 'website' },
+    { name: 'twitter:card', content: 'summary' },
     { name: 'robots', content: 'noindex' },
   ] }),
   component: Suivi,
