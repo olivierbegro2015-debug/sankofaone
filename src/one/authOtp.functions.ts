@@ -67,6 +67,7 @@ export const startWhatsAppChallenge = createServerFn({ method: 'POST' })
 
     // Which number receives the code, and what must already be proven for this operation.
     let phone: string | null;
+    let phoneInUse = false;
     if (op === 'enroll' || op === 'change_new') {
       phone = toE164(data.phone ?? '', data.country ?? 'CI');
       if (!phone) return { ok: false, message: 'Numéro invalide. Vérifie l’indicatif du pays.' };
@@ -83,7 +84,8 @@ export const startWhatsAppChallenge = createServerFn({ method: 'POST' })
       const { data: taken, error: takenErr } = await db.from('auth_factors').select('user_id').eq('phone_hash', await phoneHash(phone)).eq('status', 'active').neq('user_id', userId).limit(1);
       // A failed read never skips the one-account-per-number check.
       if (takenErr) return { ok: false, message: 'Vérification impossible pour le moment. Réessaie.' };
-      if (taken?.length) { await securityEvent(db, { userId, event: `${op}_start`, result: 'refused', error: 'phone_in_use' }); return { ok: false, message: 'Ce numéro ne peut pas être utilisé pour ce compte. Contacte l’assistance.' }; }
+      // A number already used elsewhere gets the same answer as a normal send (no enumeration): no code is sent, so it can never be verified.
+      if (taken?.length) { phoneInUse = true; await securityEvent(db, { userId, event: `${op}_start`, result: 'refused', error: 'phone_in_use' }); }
     } else {
       if (!factor) return { ok: false, message: 'Le code WhatsApp n’est pas activé sur ton compte.' };
       phone = factor.phone_e164!;
@@ -115,6 +117,7 @@ export const startWhatsAppChallenge = createServerFn({ method: 'POST' })
     const country = countryOfPhone(phone);
     const { error } = await db.from('auth_challenges').insert({ id, user_id: userId, operation: op, session_id: session, phone_e164: phone, phone_hash: pHash, ip_hash: iHash, country, code_hash: await otpHash(id, code), max_attempts: settings.maxAttempts, expires_at: expiresAt });
     if (error) { console.error('challenge insert', error.code); return { ok: false, message: 'Le code n’a pas pu être préparé. Réessaie.' }; }
+    if (phoneInUse) { await db.from('auth_challenges').update({ delivery_status: 'failed', delivery_error: 'phone_in_use' }).eq('id', id); return { ok: true, challengeId: id, phone: maskPhone(phone), expiresAt }; }
     const sent = await sendWhatsAppOtp(phone, code, data.lang ?? 'fr');
     if (!sent.ok) {
       await db.from('auth_challenges').update({ consumed_at: new Date().toISOString(), delivery_status: 'failed', delivery_error: sent.code }).eq('id', id);

@@ -392,18 +392,34 @@ export function Welcome({ country }: { country?: string } = {}) {
       />
       {/* Les trois choix, sous la photo (demande d'Olivier, 20 nov.) ; chacun garde son intention, le pays et la langue. */}
       {/* Under the photo: 1) what do you want to do (3 choices, each with a hint), 2) my account. Same targets as before. */}
-      {isPnriCountry(selectedCountry) && <section className="home-choose" aria-labelledby="home-pnri-title">
-        <h2 id="home-pnri-title" className="home-block-title">{L('Tu travailles dans l’informel ?')}</h2>
-        <p>{L('Développe ton activité, protège ta famille et trouve de nouvelles opportunités.')}</p>
-        <ol className="home-pnri-steps" style={{ display: 'grid', gap: 8, gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', padding: 0, listStyle: 'none' }}>
-          {PNRI_STEPS.map(([t, h], i) => <li key={t} className="c5-card" style={{ padding: 10 }}><strong>{i + 1}. {L(t)}</strong><br /><small>{L(h)}</small></li>)}
-        </ol>
-        <nav className="home-actions" aria-label={L('Tu travailles dans l’informel ?')}>
-          <CtaLink simulator={{ country: selectedCountry, intention: 'exerce' }}><span className="home-action-icon"><Store size={21} aria-hidden /></span><span className="home-action-label">{L('Commencer gratuitement')}<small>{L('Aucun abonnement pour ton diagnostic')}</small></span></CtaLink>
-          <a className="c5-btn secondary" href="/transition">{L('Où en es-tu ?')}</a>
-          <a className="c5-btn secondary" href="/djeli">{L('Parler à Djeli')}</a>
-          <a className="c5-btn secondary" href={COMPANY.whatsapp} target="_blank" rel="noopener"><MessageCircle size={16} aria-hidden /> WhatsApp</a>
-        </nav>
+      {isPnriCountry(selectedCountry) && <section className="home-path" aria-labelledby="home-pnri-title">
+        <h2 id="home-pnri-title" className="home-block-title">{L('Où en est ton activité ?')}</h2>
+        <p className="home-path-lead">{L('Choisis ta situation. Sankofa One t’accompagne à ton rythme.')}</p>
+        <div className="home-path-grid">
+          <a className="home-path-card informal" href="/transition">
+            <span className="home-path-badge"><Store size={22} aria-hidden /></span>
+            <strong>{L('Je travaille dans l’informel')}</strong>
+            <small>{L('Je suis mes ventes, ma caisse et je protège ma famille (CNPS, CMU). Sans papiers pour l’instant.')}</small>
+            <span className="home-path-go">{L('Gérer mon activité')} <ArrowRight size={16} aria-hidden /></span>
+          </a>
+          <Link className="home-path-card" to="/simulateur" search={{ country: selectedCountry, intention: 'exerce' }}>
+            <span className="home-path-badge"><Rocket size={22} aria-hidden /></span>
+            <span className="home-path-text"><strong>{L('Je veux me formaliser')}</strong>
+            <small>{L('J’obtiens les papiers officiels de mon activité, étape par étape.')}</small>
+            <span className="home-path-go">{L('Commencer gratuitement')} <ArrowRight size={16} aria-hidden /></span></span>
+          </Link>
+          <Link className="home-path-card" to="/simulateur" search={{ country: selectedCountry, intention: 'enregistree' }}>
+            <span className="home-path-badge"><Building2 size={22} aria-hidden /></span>
+            <span className="home-path-text"><strong>{L('J’ai déjà mon entreprise')}</strong>
+            <small>{L('Je gère mes factures, mes impôts et mon équipe.')}</small>
+            <span className="home-path-go">{L('Gérer mon entreprise')} <ArrowRight size={16} aria-hidden /></span></span>
+          </Link>
+        </div>
+        <details className="home-path-steps">
+          <summary>{L('Voir les 9 étapes vers le formel')}</summary>
+          <ol>{PNRI_STEPS.map(([t, h], i) => <li key={t}><b>{i + 1}</b><span><strong>{L(t)}</strong><small>{L(h)}</small></span></li>)}</ol>
+        </details>
+        <p className="home-path-help"><a href="/djeli">{L('Parler à Djeli')}</a><a href={COMPANY.whatsapp} target="_blank" rel="noopener"><MessageCircle size={14} aria-hidden /> WhatsApp</a></p>
       </section>}
       <section className="home-choose" aria-labelledby="home-choose-title">
         <h2 id="home-choose-title" className="home-block-title">{U.q}</h2>

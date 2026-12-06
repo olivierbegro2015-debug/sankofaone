@@ -155,7 +155,7 @@ export const openConversationMedia = createServerFn({ method: 'POST' })
       if (av === 'malicious') return { av, url: null };
       if (av !== 'clean' && !data.accept) return { av, url: null };
     }
-    const { data: signed, error: sErr } = await db.storage.from(BUCKET).createSignedUrl(path, 600);
+    const { data: signed, error: sErr } = await db.storage.from(BUCKET).createSignedUrl(path, 60);
     if (sErr || !signed) throw new Error('Ouverture impossible. Réessaie.');
     return { av, url: signed.signedUrl as string | null };
   });

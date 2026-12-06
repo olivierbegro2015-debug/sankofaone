@@ -74,3 +74,26 @@
 .home-account .home-block-title { margin-bottom: 0; }
 .home-account .home-spaces { display: grid; grid-template-columns: 20px minmax(0, 1fr) 18px; align-items: center; justify-content: stretch; text-align: start; min-height: 64px; }
 .home-account-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+
+/* Parcours informel / formalisation / gestion (CI) */
+.home-path { margin: 22px 0; padding: 22px; border-radius: 22px; background: linear-gradient(160deg, var(--c5-soft), var(--c5-paper)); border: 1px solid var(--c5-line); }
+.home-path-lead { margin: 4px 0 16px; color: var(--c5-muted); }
+.home-path-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.home-path-grid > a { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 18px; min-height: 170px; border-radius: 18px; border: 1px solid var(--c5-line); background: var(--c5-paper); color: var(--c5-ink); text-decoration: none; text-align: left; box-shadow: var(--c5-shadow); transition: transform .15s, border-color .15s; }
+.home-path-grid > a:hover { transform: translateY(-2px); border-color: var(--c5-accent); }
+.home-path-grid > a.informal { border: 2px solid var(--c5-accent); }
+.home-path-text { display: flex; flex-direction: column; gap: 6px; }
+.home-path-grid strong { font-family: var(--one-font-heading); font-size: 16.5px; font-weight: 800; }
+.home-path-grid small { color: var(--c5-muted); font-size: 13px; line-height: 1.45; white-space: normal; }
+.home-path-badge { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: var(--c5-soft); color: var(--c5-accent); }
+.home-path-go { margin-top: auto; display: inline-flex; align-items: center; gap: 6px; font-weight: 800; color: var(--c5-accent); font-size: 14px; }
+.home-path-steps { margin-top: 14px; }
+.home-path-steps summary { cursor: pointer; font-weight: 800; color: var(--c5-ink); }
+.home-path-steps ol { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.home-path-steps li { display: flex; gap: 10px; align-items: flex-start; padding: 10px; border-radius: 12px; background: var(--c5-paper); }
+.home-path-steps b { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--c5-accent); color: var(--c5-paper); font-size: 13px; }
+.home-path-steps li span { display: flex; flex-direction: column; min-width: 0; }
+.home-path-steps li small { color: var(--c5-muted); font-size: 12.5px; }
+.home-path-help { margin: 12px 0 0; font-size: 14px; }
+.home-path-help { display: flex; flex-wrap: wrap; gap: 14px; }
+.home-path-help a { display: inline-flex; align-items: center; gap: 4px; color: var(--c5-accent); font-weight: 700; }
