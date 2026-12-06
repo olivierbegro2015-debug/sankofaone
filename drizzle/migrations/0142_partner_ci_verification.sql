@@ -1,0 +1,2 @@
+ALTER TABLE public.partner_applications ADD COLUMN verification jsonb;
+COMMENT ON COLUMN public.partner_applications.verification IS 'Server-owned registration verification bound to application fields; invalidated on resubmission. Not an official certification.';

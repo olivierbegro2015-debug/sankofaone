@@ -14,11 +14,12 @@ import { canBringClients, clientStage, CLIENT_STAGE_LABEL, HANDOVER_DAYS, type C
 import { fail, now, object, text, data, toService, toOrder, toAppt, b64decode, b64encode } from './engineBase.server';
 import type { Row } from './engineBase.server';
 import type { EngineContext } from './engineContext.server';
+import { currentPartnerVerification } from './partnerVerification';
 
 export async function partnerRoutes(ctx: EngineContext, method: string, parts: string[], body: unknown): Promise<unknown> {
   const { db, actor, q, audit, businessesFor, notifyOwners, newToken } = ctx;
   const PROFESSIONS = ['notaire', 'avocat', 'conseiller_juridique', 'cabinet_juridique_fiscal_comptable', 'commissaire_justice', 'expert_comptable', 'cabinet_gestion', 'marketplace', 'courtier_assurance', 'banque', 'agence_voyage', 'fenacci', 'ucci', 'gude_pme', 'cepici', 'administration', 'agence_pme', 'editeur_logiciel', 'services_numeriques', 'prestataire_confiance', 'fintech', 'carte_jeunes'];
-  const shape = (r: Row | null) => r ? { id: r.id, profession: r.profession, organization: r.organization, country: r.country, registrationNumber: r.registration_number, phone: r.phone, message: r.message, status: r.status, reviewNote: r.review_note, reviewedAt: r.reviewed_at, createdAt: r.created_at } : null;
+  const shape = (r: Row | null) => r ? { id: r.id, profession: r.profession, organization: r.organization, country: r.country, registrationNumber: r.registration_number, phone: r.phone, message: r.message, status: r.status, reviewNote: r.review_note, reviewedAt: r.reviewed_at, createdAt: r.created_at, verification: currentPartnerVerification(r, r.verification) ? { checkedOn: r.verification.checkedOn, recordedAt: r.verification.recordedAt } : null } : null;
   if (parts[1] === 'me' && method === 'GET') return shape(await q(db.from('partner_applications').select('*').eq('user_id', actor.id).maybeSingle()) as Row | null);
   if (parts[1] === 'services' || parts[1] === 'orders') {
     const me = await q(db.from('partner_applications').select('status, profession, country, organization').eq('user_id', actor.id).maybeSingle()) as Row | null;
@@ -302,7 +303,7 @@ export async function partnerRoutes(ctx: EngineContext, method: string, parts: s
     const fields = applicationFields(body);
     const existing = await q(db.from('partner_applications').select('status').eq('user_id', actor.id).maybeSingle()) as Row | null;
     if (existing?.status === 'APPROVED') fail(409, 'ALREADY_APPROVED', 'Ton accès partenaire est déjà actif.');
-    const row = { user_id: actor.id, ...fields, status: 'PENDING', review_note: null, reviewed_by: null, reviewed_at: null, updated_at: now() };
+    const row = { user_id: actor.id, ...fields, status: 'PENDING', review_note: null, reviewed_by: null, reviewed_at: null, verification: null, updated_at: now() };
     const saved = await q(db.from('partner_applications').upsert(row, { onConflict: 'user_id' }).select('*').single()) as Row;
     // The partnership agreement is produced right away; the partner space retries if this step fails.
     try { const { ensureContract } = await import('./partnerContract.server'); await ensureContract(db, saved, actor); }

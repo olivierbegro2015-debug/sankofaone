@@ -31,7 +31,7 @@ import { userErrorText } from './userError';
 import './uxLotDTerms';
 export { PROFESSION_LABELS };
 
-type Application = { profession: string; organization: string; country: string; registrationNumber: string; phone: string; message: string | null; status: 'PENDING' | 'APPROVED' | 'REJECTED'; reviewNote: string | null } | null;
+type Application = { profession: string; organization: string; country: string; registrationNumber: string; phone: string; message: string | null; status: 'PENDING' | 'APPROVED' | 'REJECTED'; reviewNote: string | null; verification?: { checkedOn: string; recordedAt: string } | null } | null;
 
 export function PartnerView({ onCreateClient, onOpenClient }: { onCreateClient: () => void; onOpenClient?: (id: string) => void }) {
   const [app, setApp] = useState<Application | undefined>(undefined);
@@ -64,7 +64,7 @@ export function PartnerView({ onCreateClient, onOpenClient }: { onCreateClient: 
       { title: L('Compte créé'), state: 'done' },
       { title: L('Candidature envoyée'), state: 'done' },
       { title: L('Convention signée'), state: signed ? 'done' : pending ? 'now' : '' },
-      { title: L('Vérification de ton agrément'), state: !pending ? 'ko' : signed ? 'now' : '' },
+      { title: L('Vérification de ton agrément'), state: app.verification ? 'done' : !pending ? 'ko' : signed ? 'now' : '' },
       { title: L('Espace partenaire ouvert'), state: '' },
     ];
     return <section className="pw" aria-label={L('Espace partenaire')}>
@@ -74,6 +74,7 @@ export function PartnerView({ onCreateClient, onOpenClient }: { onCreateClient: 
           <p>{L(PROFESSION_LABELS[app.profession] ?? app.profession)} · {app.organization} · {COUNTRIES.find(c => c.code === app.country)?.name ?? app.country} · n° {app.registrationNumber}</p></div>
       </div>
       <PartnerContractCard onStatus={setContract} />
+      {app.country === 'CI' && app.verification && <p className="pw-text">{L('Contrôle de l’inscription ou de l’agrément enregistré')} · {app.verification.checkedOn}</p>}
       <ol className="pw-steps five">{steps.map((st, i) => <li key={st.title} className={st.state}><b>{st.state === 'done' ? <BadgeCheck size={15} /> : st.state === 'ko' ? <XCircle size={15} /> : i + 1}</b><span>{st.title}</span></li>)}</ol>
       <p className="pw-text">{pending ? (signed ? L('Legalis Africa vérifie ton inscription à l’ordre ou ton agrément, puis contresigne ta convention : ton espace complet s’ouvre aussitôt et tu es prévenu.') : L('Signe ta convention de partenariat : Legalis Africa vérifie ensuite ton agrément et contresigne pour ouvrir ton espace complet.')) : (app.reviewNote || L('Contacte Legalis Africa pour en savoir plus.'))}</p>
       <h4 className="pw-sub">{L('Dans ton espace, dès la validation')}</h4>
@@ -123,6 +124,7 @@ function PartnerHome({ app, onCreateClient, onOpenClient }: { app: NonNullable<A
   const [tab, setTab] = useState(tabs[0]?.id ?? 'prestations');
   const country = COUNTRIES.find(c => c.code === app.country)?.name;
   return <div className="ps">
+    {app.country === 'CI' && <div className="c5-actions"><Button variant="outline" onClick={() => setTab('prestations')}><Store size={16} />{L('Publier ma première prestation')}</Button></div>}
     <section className="ps-card" aria-labelledby="ps-title">
       <span className="ps-badge" aria-hidden><BadgeCheck size={26} /></span>
       <div className="ps-id">

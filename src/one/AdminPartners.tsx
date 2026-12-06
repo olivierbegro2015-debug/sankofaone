@@ -9,15 +9,18 @@ import './agencyDesk.css';
 import { CONTRACT_STATUS_LABEL, type ContractStatus } from './partnerContract';
 import { Button } from '@/components/ui/button';
 import { AdminPartnerCommissions } from './AdminPartnerCommissions';
+import { PartnerCiVerification } from './PartnerCiVerification';
+import { currentPartnerVerification } from './partnerVerification';
 
 type Contract = { status: ContractStatus; fileId: string | null; signedAt: string | null; signerName: string | null; countersignedAt: string | null };
-type Item = { id: string; name: string; email: string; profession: string; organization: string; country: string; registrationNumber: string; phone: string; message: string | null; status: string; createdAt: string; contract?: Contract };
+type Item = { id: string; name: string; email: string; profession: string; organization: string; country: string; registrationNumber: string; phone: string; message: string | null; status: string; createdAt: string; contract?: Contract; verification?: unknown };
 const STATUS: Record<string, string> = { PENDING: 'À vérifier', APPROVED: 'Actif', REJECTED: 'Refusé' };
 const day = (iso: string | null) => iso ? new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium' }).format(new Date(iso)) : '';
 
 export function AdminPartners() {
   const [items, setItems] = useState<Item[] | null>(null);
   const [checked, setChecked] = useState<Record<string, boolean>>({});
+  const [ciOnly, setCiOnly] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState('');
   const load = useCallback(() => { request<Item[]>('/v2/admin/partners').then(setItems).catch(e => { setItems([]); setError(e instanceof Error ? e.message : 'Chargement impossible.'); }); }, []);
@@ -52,17 +55,19 @@ export function AdminPartners() {
   </div>;
   return <><section className="one-panel pv-box">
     <h3>Partenaires professionnels</h3>
+    <label className="flex gap-2 text-sm"><input type="checkbox" checked={ciOnly} onChange={e => setCiOnly(e.target.checked)} />Côte d’Ivoire seulement</label>
     <p><button type="button" className="c5-btn small" onClick={() => openDemo('agence_voyage', 'CI')}><FlaskConical size={15} aria-hidden />Visiter un espace partenaire en mode test</button></p>
     <p className="pv-test-links">Tester l’inscription d’une agence, sans rien enregistrer : <a href="/partenaires?profession=gude_pme&pays=ci&test=1">GUDE-PME (Côte d’Ivoire)</a> · <a href="/partenaires?profession=cepici&pays=ci&test=1">CEPICI (Côte d’Ivoire)</a> · <a href="/partenaires?profession=agence_pme&pays=sn&test=1">Agence d’un autre pays</a> · <a href="/pays/ci?mode=signup&test=1">Création d’un compte seul</a></p>
     {error && <p role="alert" className="pv-error">{error}</p>}
-    {items === null ? <p>Chargement…</p> : items.length === 0 ? <p>Aucune candidature pour le moment.</p> :
-      <div className="pv-list">{items.map(i => { const c = i.contract; const signed = c?.status === 'SIGNED' || c?.status === 'COUNTERSIGNED'; return <article key={i.id} className="pv-item">
+    {items === null ? <p>Chargement…</p> : items.filter(i => !ciOnly || i.country === 'CI').length === 0 ? <p>{ciOnly ? 'Aucune candidature en Côte d’Ivoire pour le moment.' : 'Aucune candidature pour le moment.'} <a href="/partenaires?pays=ci">Ouvrir le parcours partenaire</a></p> :
+      <div className="pv-list">{items.filter(i => !ciOnly || i.country === 'CI').map(i => { const c = i.contract; const signed = c?.status === 'SIGNED' || c?.status === 'COUNTERSIGNED'; const identity = { ...i, registration_number: i.registrationNumber }; const verified = i.country === 'CI' ? Boolean(currentPartnerVerification(identity, i.verification)) : checked[i.id] === true; return <article key={i.id} className="pv-item">
         <div><strong>{i.organization}</strong> · {PROFESSION_LABELS[i.profession]} · {countryName(i.country)}<br /><small>{i.name} · {i.email} · {i.phone} · n° {i.registrationNumber}</small>{i.message && <p>{i.message}</p>}
           {c && <p className="pv-contract"><FileSignature size={14} aria-hidden /> Convention : <b>{CONTRACT_STATUS_LABEL[c.status]}</b>{c.signedAt ? ` · signée le ${day(c.signedAt)}${c.signerName ? ` par ${c.signerName}` : ''}` : ''}{c.countersignedAt ? ` · contresignée le ${day(c.countersignedAt)}` : ''}
             {c.fileId && <button type="button" className="dv-link" onClick={() => { if (c.fileId) void file(c.fileId); }}><Download size={13} aria-hidden /> Télécharger</button>}</p>}</div>
+        <PartnerCiVerification key={`${i.id}:${JSON.stringify(i.verification)}`} app={identity} busy={busy === i.id} onSaved={load} />
         <div className="pv-actions"><span className={`pv-status pv-${i.status.toLowerCase()}`}>{STATUS[i.status]}</span>
-          {i.status !== 'APPROVED' && <><label><input type="checkbox" checked={checked[i.id] === true} onChange={e => setChecked({ ...checked, [i.id]: e.target.checked })} /> Inscription ou agrément vérifié</label>
-            <Button size="sm" disabled={!signed || busy === i.id} title={signed ? undefined : 'Le partenaire doit d’abord signer sa convention.'} onClick={() => act(i.id, `/v2/admin/partners/${i.id}`, { decision: 'APPROVED', verified: checked[i.id] === true })}>Activer et contresigner</Button></>}
+          {i.status !== 'APPROVED' && <>{i.country !== 'CI' && <label><input type="checkbox" checked={checked[i.id] === true} onChange={e => setChecked({ ...checked, [i.id]: e.target.checked })} /> Inscription ou agrément vérifié</label>}
+            <Button size="sm" disabled={!signed || !verified || busy === i.id} title={signed ? undefined : 'Le partenaire doit d’abord signer sa convention.'} onClick={() => act(i.id, `/v2/admin/partners/${i.id}`, { decision: 'APPROVED', verified })}>Activer et contresigner</Button></>}
           {i.status === 'APPROVED' && c?.status === 'SIGNED' && <Button size="sm" disabled={busy === i.id} onClick={() => act(i.id, `/v2/admin/partners/${i.id}/countersign`)}>Contresigner la convention</Button>}
           {i.status !== 'REJECTED' && <Button size="sm" variant="outline" disabled={busy === i.id} onClick={() => act(i.id, `/v2/admin/partners/${i.id}`, { decision: 'REJECTED' })}>{i.status === 'APPROVED' ? 'Retirer l’accès' : 'Refuser'}</Button>}
         </div>

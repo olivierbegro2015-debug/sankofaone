@@ -5406,6 +5406,7 @@ export type Database = {
           status: string
           updated_at: string
           user_id: string
+          verification: Json | null
         }
         ComputedFields: never
         Insert: {
@@ -5423,6 +5424,7 @@ export type Database = {
           status?: string
           updated_at?: string
           user_id: string
+          verification?: Json | null
         }
         Update: {
           country?: string
@@ -5439,6 +5441,7 @@ export type Database = {
           status?: string
           updated_at?: string
           user_id?: string
+          verification?: Json | null
         }
         Relationships: []
       }

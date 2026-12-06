@@ -9,3 +9,5 @@
 - [ ] Paiements de bout en bout : bloqués par la configuration du compte de paiement ; encaissement, retour, webhook, activation et remboursement non testés.
 - [ ] Dépôts officiels : bloqués par un dossier authentique complet, les habilitations et l’autorisation de déposer ; aucune validation ni preuve inventée.
 - [ ] Services partenaires de bout en bout : bloqués par un partenaire CI vérifié et une prestation active ; commande, acceptation, livraison, billet et réponse bancaire non testés.
+- [x] Parcours CI ajouté : source, organisme, date et résultat du contrôle enregistrés séparément ; activation réservée aux administrateurs globaux après contrôle lié à la candidature et convention signée ; filtre CI, suivi candidat et accès aux prestations. Tests serveur/formulaire et contrôle navigateur d’Olivier réalisés ; aucun candidat fictif activé. Non publié.
+- [ ] Premier essai réel du parcours CI : attend le justificatif d’inscription ou d’agrément d’un partenaire réel et sa candidature ; l’activation n’a pas été exécutée sur un compte d’essai.

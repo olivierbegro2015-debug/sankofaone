@@ -1,0 +1,30 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { beforeEach, expect, it, vi } from 'vitest';
+import { PartnerCiVerification } from '@/one/PartnerCiVerification';
+const request = vi.hoisted(() => vi.fn());
+vi.mock('@/one/api', () => ({ request }));
+const app = { id: 'candidate-ci', country: 'CI', profession: 'editeur_logiciel', organization: 'Entreprise exemple', registration_number: 'EXEMPLE NON OFFICIEL', status: 'PENDING' };
+beforeEach(() => { request.mockReset(); });
+it('enregistre uniquement le contrôle confirmé, pas une activation', async () => {
+  request.mockResolvedValue({ ok: true }); const saved = vi.fn();
+  render(<PartnerCiVerification app={app} busy={false} onSaved={saved} />);
+  fireEvent.change(screen.getByLabelText('Organisme ou registre consulté'), { target: { value: 'Registre exemple' } });
+  fireEvent.change(screen.getByLabelText('Source du contrôle : lien ou référence du justificatif'), { target: { value: 'Référence exemple' } });
+  fireEvent.change(screen.getByLabelText('Date du contrôle'), { target: { value: '2026-12-05' } });
+  fireEvent.change(screen.getByLabelText('Résultat du contrôle'), { target: { value: 'Vérification de test uniquement' } });
+  expect(request).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('checkbox'));
+  fireEvent.click(screen.getByRole('button', { name: 'Enregistrer le contrôle' }));
+  await waitFor(() => expect(saved).toHaveBeenCalledOnce());
+  expect(request).toHaveBeenCalledWith('/v2/admin/partners/candidate-ci/verify', { method: 'POST', body: JSON.stringify({ issuer: 'Registre exemple', source: 'Référence exemple', checkedOn: '2026-12-05', note: 'Vérification de test uniquement', confirmed: true }) });
+  expect(request).toHaveBeenCalledOnce();
+});
+it('une erreur d’enregistrement ne déclenche pas le succès', async () => {
+  request.mockRejectedValue(new Error('Indisponible')); const saved = vi.fn();
+  render(<PartnerCiVerification app={app} busy={false} onSaved={saved} />);
+  fireEvent.click(screen.getByRole('checkbox'));
+  fireEvent.submit(screen.getByRole('button', { name: 'Enregistrer le contrôle' }).closest('form') ?? document.body);
+  await waitFor(() => expect(request).toHaveBeenCalledOnce());
+  await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy());
+  expect(saved).not.toHaveBeenCalled();
+});

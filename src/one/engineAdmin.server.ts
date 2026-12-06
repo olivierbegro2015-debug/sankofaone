@@ -21,6 +21,7 @@ import { sha256Hex as sha } from './hash';
 import { kinds, fail, correctionCall, now, object, text, data, validDate, canTransition, toBusiness, toRecord, toDoc, b64encode } from './engineBase.server';
 import type { Data, Row } from './engineBase.server';
 import type { EngineContext } from './engineContext.server';
+import { verificationInput, verificationDateValid, partnerIdentityKey, partnerActivationError, currentPartnerVerification } from './partnerVerification';
 
 export async function adminRoutes(ctx: EngineContext, method: string, parts: string[], body: unknown): Promise<unknown> {
   const { db, actor, q, auditMany, audit, findRecord, checkDossier, toTaxProfile, deskSignatureGate, notifyOwners, funnelEvent, dossierInputHash, runTrackedGeneration, scanProof } = ctx;
@@ -126,7 +127,7 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
       const p = profiles.find(x => x.id === r.user_id);
       const person = { id: r.user_id, name: p?.name ?? '', email: p?.email ?? '' };
       const st = await PC.stateOf(contracts.filter(c => c.user_id === r.user_id), r, person);
-      return { id: r.id, name: p?.name ?? '', email: p?.email ?? '', profession: r.profession, organization: r.organization, country: r.country, registrationNumber: r.registration_number, phone: r.phone, message: r.message, status: r.status, reviewNote: r.review_note, createdAt: r.created_at,
+      return { id: r.id, name: p?.name ?? '', email: p?.email ?? '', profession: r.profession, organization: r.organization, country: r.country, registrationNumber: r.registration_number, phone: r.phone, message: r.message, status: r.status, reviewNote: r.review_note, createdAt: r.created_at, verification: currentPartnerVerification(r, r.verification),
         contract: { status: st.status, fileId: (st.countersigned ?? st.signed ?? st.draft)?.id ?? null, signedAt: st.signed?.signed_at ?? null, signerName: st.signed?.signer_name ?? null, countersignedAt: st.countersigned?.signed_at ?? null } };
     }));
   }
@@ -134,6 +135,17 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
     if (!scope.global) fail(403, 'FORBIDDEN', 'Réservé aux administrateurs globaux.');
     const app = await q(db.from('partner_applications').select('*').eq('id', text(parts[2], 'Candidature', 40)).maybeSingle()) as Row | null;
     if (!app) fail(404, 'NOT_FOUND', 'Candidature introuvable.');
+    if (parts[3] === 'verify') {
+      if (app.country !== 'CI' || app.status === 'APPROVED') fail(409, 'INVALID_STATE', 'Ce contrôle concerne une candidature ivoirienne à vérifier.');
+      const parsed = verificationInput.safeParse(body);
+      if (!parsed.success) fail(400, 'INVALID_INPUT', 'Indique l’organisme, la source, la date et le résultat, puis confirme le contrôle.');
+      const at = now();
+      if (!verificationDateValid(parsed.data.checkedOn, at.slice(0, 10))) fail(400, 'INVALID_INPUT', 'La date du contrôle doit être valide et ne peut pas être dans le futur.');
+      const verification = { ...parsed.data, identity: partnerIdentityKey(app), checkedBy: actor.id, recordedAt: at };
+      const saved = await q(db.from('partner_applications').update({ verification, updated_at: at }).eq('id', app.id).eq('updated_at', app.updated_at).eq('status', app.status).select('id').maybeSingle());
+      if (!saved) fail(409, 'CONCURRENT_UPDATE', 'La candidature a changé. Actualise avant de recommencer le contrôle.');
+      return { ok: true, verification };
+    }
     const profile = await q(db.from('profiles').select('id, name, email').eq('id', app.user_id).maybeSingle()) as Row | null;
     const person = { id: app.user_id, name: profile?.name ?? '', email: profile?.email ?? '' };
     const PC = await import('./partnerContract.server');
@@ -141,15 +153,17 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
       try { await PC.countersign(db, app, person, actor); }
       catch (e) { if ((e as { code?: string }).code === 'CONTRACT_NOT_SIGNED') fail(409, 'CONTRACT_NOT_SIGNED', (e as Error).message); throw e; }
     };
-    if (parts[3] === 'countersign') { await countersign(); return { ok: true }; }
-    const b = body as Record<string, unknown>;
+    if (parts[3] === 'countersign') { const blocked = partnerActivationError(app, app.verification); if (blocked) fail(409, 'VERIFICATION_REQUIRED', blocked); await countersign(); return { ok: true }; }
+    const b = object(body);
     const decision = String(b['decision'] ?? '');
     if (!['APPROVED', 'REJECTED'].includes(decision)) fail(400, 'INVALID_INPUT', 'Décision invalide.');
     if (b['verified'] !== true && decision === 'APPROVED') fail(400, 'INVALID_INPUT', 'Confirme avoir vérifié l’inscription à l’ordre ou l’agrément.');
+    if (decision === 'APPROVED') { const blocked = partnerActivationError(app, app.verification); if (blocked) fail(409, 'VERIFICATION_REQUIRED', blocked); }
     const note = b['note'] ? text(b['note'], 'Note', 500, false) : null;
     // Activation = Legalis Africa's countersignature of the agreement the partner has signed.
     if (decision === 'APPROVED') await countersign();
-    await q(db.from('partner_applications').update({ status: decision, review_note: note, reviewed_by: actor.id, reviewed_at: now(), updated_at: now() }).eq('id', app.id));
+    const saved = await q(db.from('partner_applications').update({ status: decision, review_note: note, reviewed_by: actor.id, reviewed_at: now(), updated_at: now() }).eq('id', app.id).eq('updated_at', app.updated_at).eq('status', app.status).select('id').maybeSingle());
+    if (!saved) fail(409, 'CONCURRENT_UPDATE', 'La candidature a changé. Actualise avant de décider.');
     if (decision === 'APPROVED') { try { await notifyUsers(db, [String(app.user_id)], { title: 'Accès partenaire activé', body: 'Ta convention de partenariat est signée par les deux parties : retrouve-la dans ton espace partenaire.' }); } catch (e) { console.error('partner approved notify', (e as Error).message); } }
     return { ok: true };
   }
