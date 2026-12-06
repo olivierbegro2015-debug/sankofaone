@@ -12,7 +12,7 @@ type Db = SupabaseClient<any>;
 type Row = any;
 export const WATCH_MODEL = 'openai/gpt-6-astra';
 const GATEWAY = 'https://connector-gateway.lovable.dev/firecrawl/v2';
-const LIMITS = { scopes: 2, classify: 3, dispatch: 2, perSearch: 10, attempts: 3, recipients: 3000, budgetMs: 40_000, leaseMs: 120_000, pageChars: 12_000 };
+const LIMITS = { scopes: 1, classify: 3, dispatch: 2, perSearch: 10, attempts: 3, recipients: 3000, budgetMs: 25_000, leaseMs: 120_000, pageChars: 12_000 };
 const FORM_CODES = LEGAL_FORMS.map(f => f.code);
 
 class Pause extends Error { constructor(public reason: string) { super(reason); } }
