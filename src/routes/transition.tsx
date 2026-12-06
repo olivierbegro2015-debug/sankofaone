@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { PublicShell, usePublicCountry } from '@/one/v5/PublicShell';
 import { L } from '@/one/appI18n';
 import { useLangRefresh } from '@/one/useUiLang';
-import { ITF_WEIGHTS, PNRI_STEPS, computeItf, isPnriCountry, type ItfPart } from '@/one/pnriCi';
+import { ITF_WEIGHTS, PNRI_STEPS, computeItf, dailySurplus, isPnriCountry, maxLoan, monthlyPayment, type ItfPart } from '@/one/pnriCi';
 
 export const Route = createFileRoute('/transition')({
   head: () => ({ meta: [
@@ -23,7 +23,11 @@ function Transition() {
   const country = usePublicCountry();
   const [p, setP] = useState<Record<ItfPart, number>>({ identification: 0, formalisation: 0, gestion: 0, fiscal: 0, social: 0, formation: 0, financement: 0 });
   if (!isPnriCountry(country)) return <PublicShell><div className="tutorial-page"><h1>{L('Parcours réservé à la Côte d’Ivoire')}</h1><p><Link to="/simulateur">{L('Faire mon diagnostic')}</Link></p></div></PublicShell>;
+  const [day, setDay] = useState({ inn: 0, out: 0 });
+  const [loan, setLoan] = useState({ amount: 0, rate: 0, months: 12, surplus: 0 });
   const score = computeItf(p);
+  const fcfa = (n: number) => `${n.toLocaleString('fr-FR')} FCFA`;
+  const num = (v: string) => Math.max(0, Number(v) || 0);
   return <PublicShell><div className="tutorial-page">
     <h1>{L('Passer de l’informel au formel')}</h1>
     <ol style={{ display: 'grid', gap: 8, gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', padding: 0, listStyle: 'none' }}>
@@ -36,6 +40,19 @@ function Transition() {
       <input type="range" min={0} max={100} step={10} value={p[k] * 100} onChange={e => setP({ ...p, [k]: Number(e.target.value) / 100 })} style={{ width: '100%' }} />
     </label>)}
     <p><small>{L('Indice interne d’essai : ce n’est ni une preuve officielle, ni une note de crédit, ni un motif d’exclusion.')}</small></p>
+    <h2>{L('Mon activité aujourd’hui')}</h2>
+    <label style={{ display: 'block' }}>{L('J’ai encaissé (FCFA)')}<input inputMode="numeric" value={day.inn || ''} onChange={e => setDay({ ...day, inn: num(e.target.value) })} /></label>
+    <label style={{ display: 'block' }}>{L('J’ai dépensé (FCFA)')}<input inputMode="numeric" value={day.out || ''} onChange={e => setDay({ ...day, out: num(e.target.value) })} /></label>
+    <p aria-live="polite">{L('Excédent de trésorerie du jour')} : <strong data-testid="day-surplus">{fcfa(dailySurplus(day.inn, day.out))}</strong></p>
+    <p><small>{L('Ce chiffre n’est pas forcément ton bénéfice. Rien n’est enregistré sur cette page.')}</small></p>
+    <h2>{L('Puis-je rembourser un crédit ?')}</h2>
+    <label style={{ display: 'block' }}>{L('Ce qu’il me reste chaque mois (FCFA)')}<input inputMode="numeric" value={loan.surplus || ''} onChange={e => setLoan({ ...loan, surplus: num(e.target.value) })} /></label>
+    <label style={{ display: 'block' }}>{L('Montant voulu (FCFA)')}<input inputMode="numeric" value={loan.amount || ''} onChange={e => setLoan({ ...loan, amount: num(e.target.value) })} /></label>
+    <label style={{ display: 'block' }}>{L('Taux annoncé par la banque (% par an)')}<input inputMode="decimal" value={loan.rate || ''} onChange={e => setLoan({ ...loan, rate: num(e.target.value.replace(',', '.')) })} /></label>
+    <label style={{ display: 'block' }}>{L('Durée (mois)')}<input inputMode="numeric" value={loan.months} onChange={e => setLoan({ ...loan, months: Math.min(120, num(e.target.value)) })} /></label>
+    <p aria-live="polite">{L('Mensualité')} : <strong data-testid="loan-payment">{fcfa(monthlyPayment(loan.amount, loan.rate, loan.months))}</strong><br />
+      {L('Montant conseillé au maximum')} : <strong>{fcfa(maxLoan(loan.surplus, loan.rate, loan.months))}</strong></p>
+    <p><small>{L('Calcul indicatif : un tiers de ce qu’il te reste chaque mois. La banque décide seule.')}</small></p>
     <p><Link className="c5-btn" to="/simulateur">{L('Commencer gratuitement')}</Link></p>
   </div></PublicShell>;
 }

@@ -1,1 +1,1 @@
-- [ ] PNRI CI : rapprocher et implémenter les 100 exigences (docs/cdc-pnri-ci-2027.md) — demandé par Olivier le 6 déc.
+- [ ] PNRI CI : 100 exigences — faits : parcours 9 étapes, ITF (PNRI-009 partiel), excédent du jour (027/028/030), capacité de remboursement (078/079). Suivant : CMU/RSTI (barème officiel à fournir), gestion simplifiée liée au compte.

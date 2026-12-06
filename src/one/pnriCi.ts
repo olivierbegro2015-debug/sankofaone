@@ -29,3 +29,23 @@ export function computeItf(progress: Partial<Record<ItfPart, number>>): number {
   }
   return Math.round(total * 2) / 2;
 }
+
+/** PNRI-027/028/030 — excédent de trésorerie du jour (jamais présenté comme bénéfice comptable). */
+export function dailySurplus(cashIn: number, cashOut: number): number {
+  const v = (x: number) => Math.max(0, Math.round(Number(x) || 0));
+  return v(cashIn) - v(cashOut);
+}
+
+/** PNRI-078/079 — mensualité constante (taux annuel saisi par l'utilisateur, en %). */
+export function monthlyPayment(principal: number, annualRatePct: number, months: number): number {
+  const P = Math.max(0, Number(principal) || 0), n = Math.max(1, Math.round(Number(months) || 1));
+  const r = Math.max(0, Number(annualRatePct) || 0) / 1200;
+  return Math.round(r === 0 ? P / n : (P * r) / (1 - Math.pow(1 + r, -n)));
+}
+
+/** Montant maximal empruntable si la mensualité ne dépasse pas `share` (défaut 1/3) de l'excédent mensuel. */
+export function maxLoan(monthlySurplus: number, annualRatePct: number, months: number, share = 1 / 3): number {
+  const m = Math.max(0, Number(monthlySurplus) || 0) * share, n = Math.max(1, Math.round(Number(months) || 1));
+  const r = Math.max(0, Number(annualRatePct) || 0) / 1200;
+  return Math.floor(r === 0 ? m * n : (m * (1 - Math.pow(1 + r, -n))) / r);
+}
