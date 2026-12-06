@@ -33,7 +33,6 @@ export function readTransaction(state: BotState, now = Date.now(), workflowId = 
 }
 export const transactionAiEnabled = (state: BotState, now = Date.now()) => readTransaction(state, now).mode === 'djeli';
 export const transactionVoiceReply = (state: BotState) => WORDS[readTransaction(state).lang].voice;
-const ICON: Record<string, string> = { simulator: '🧭', formalization: '🏗️', legal: '🛡️', business: '📊', funding: '🚀', help: '🤝', djeli: '✨' };
 const HINT: Record<string, Record<WaLang, string>> = {
   simulator: { fr: 'je découvre quelle entreprise me va, en 2 minutes', en: 'find the right business type in 2 minutes', pt: 'descubro a empresa certa em 2 minutos', es: 'descubro qué empresa me conviene en 2 minutos', ar: 'أكتشف الشكل المناسب في دقيقتين' },
   formalization: { fr: 'je crée ou je modifie mon entreprise', en: 'create or change my business', pt: 'crio ou altero a minha empresa', es: 'creo o modifico mi empresa', ar: 'أنشئ أو أعدّل شركتي' },
@@ -58,13 +57,13 @@ const TIP: Record<WaLang, string> = {
   ar: '💡 في أي وقت: MENU للعودة، RETOUR للتصحيح، LANGUE أو PAYS للتغيير.',
 };
 export function transactionMenu(lang: WaLang): string {
-  return [HELLO[lang][0], ...WA_SECTIONS.map((s, i) => `${i + 1} · ${ICON[s] ?? ''} *${waLabel(WA_SECTION_LABELS[s], lang)}* — ${HINT[s]?.[lang] ?? ''}`), HELLO[lang][1], TIP[lang]].join('\n');
+  return [HELLO[lang][0], ...WA_SECTIONS.map((s, i) => `${i + 1} · *${waLabel(WA_SECTION_LABELS[s], lang)}* — ${HINT[s]?.[lang] ?? ''}`), HELLO[lang][1], TIP[lang]].join('\n');
 }
 function sectionMenu(tx: Tx, country: string | null): string {
   if (!tx.section) return transactionMenu(tx.lang);
   const features = sectionFeatures(tx.section, country);
   const page = Math.min(tx.page, Math.max(0, Math.ceil(features.length / WA_MENU_PAGE_SIZE) - 1));
-  return [`${ICON[tx.section] ?? ''} *${waLabel(WA_SECTION_LABELS[tx.section], tx.lang)}* — ${({ fr: 'super choix ! Que veux-tu faire ?', en: 'great choice! What would you like to do?', pt: 'ótima escolha! O que queres fazer?', es: '¡buena elección! ¿Qué quieres hacer?', ar: 'اختيار رائع! ماذا تريد أن تفعل؟' } as Record<WaLang, string>)[tx.lang]}`, ...features.slice(page * WA_MENU_PAGE_SIZE, (page + 1) * WA_MENU_PAGE_SIZE).map((f, i) => `${i + 1} · ${waLabel(f.labels, tx.lang)}`), ...((page + 1) * WA_MENU_PAGE_SIZE < features.length ? [`10 · ${waLabel(['Suite', 'Next', 'Seguinte', 'Siguiente', 'التالي'], tx.lang)}`] : []), ...(tx.section === 'help' ? ['ASSISTANCE'] : []), WORDS[tx.lang].choose].join('\n');
+  return [`*${waLabel(WA_SECTION_LABELS[tx.section], tx.lang)}* — ${({ fr: 'super choix ! Que veux-tu faire ?', en: 'great choice! What would you like to do?', pt: 'ótima escolha! O que queres fazer?', es: '¡buena elección! ¿Qué quieres hacer?', ar: 'اختيار رائع! ماذا تريد أن تفعل؟' } as Record<WaLang, string>)[tx.lang]}`, ...features.slice(page * WA_MENU_PAGE_SIZE, (page + 1) * WA_MENU_PAGE_SIZE).map((f, i) => `${i + 1} · ${waLabel(f.labels, tx.lang)}`), ...((page + 1) * WA_MENU_PAGE_SIZE < features.length ? [`10 · ${waLabel(['Suite', 'Next', 'Seguinte', 'Siguiente', 'التالي'], tx.lang)}`] : []), ...(tx.section === 'help' ? ['ASSISTANCE'] : []), WORDS[tx.lang].choose].join('\n');
 }
 
 /** Read the linked business projection only for a native form, not for ordinary navigation. */
@@ -196,7 +195,7 @@ export function transactionTurn(prev: BotState, input: string, base: string | nu
   }
   const featureId = intent?.feature;
   const feature = featureId ? WA_FEATURES.find(f => f.id === featureId) : state.step === 'menu' && tx.section && Number(word) <= WA_MENU_PAGE_SIZE ? sectionFeatures(tx.section, state.country)[tx.page * WA_MENU_PAGE_SIZE + Number(word) - 1] : undefined;
-  if (feature && !(['osc', 'entreprenant'].includes(feature.id) && state.country !== 'CI')) {
+  if (feature && !(['osc', 'entreprenant', 'transition'].includes(feature.id) && state.country !== 'CI')) {
     tx.mode = 'transaction';
     if (feature.id === 'tax-portals') return portalReply();
     if (feature.id === 'diagnostic') return startDiagnostic();

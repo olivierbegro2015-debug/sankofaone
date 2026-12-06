@@ -60,9 +60,12 @@ export const WA_FEATURES: readonly WaFeature[] = [
   { id: 'record-action', section: 'legal', labels: ['Suivre et reprendre un dossier', 'Manage an existing file', 'Gerir um processo existente', 'Gestionar un expediente', 'إدارة ملف قائم'], destination: 'secure' },
   { id: 'products', section: 'business', labels: ['Publier un produit ou service', 'Publish a product or service', 'Publicar um produto ou serviço', 'Publicar un producto o servicio', 'نشر منتج أو خدمة'], destination: 'manage' },
   { id: 'overview', section: 'business', labels: ['Consulter mes informations', 'View my information', 'Consultar informações', 'Consultar mis datos', 'عرض معلوماتي'], destination: 'settings' },
+  { id: 'transition', section: 'formalization', labels: ['De l’informel au formel (CI)', 'From informal to formal (CI)', 'Do informal ao formal (CI)', 'De lo informal a lo formal (CI)', 'من غير الرسمي إلى الرسمي (CI)'], destination: '/transition', public: true },
+  { id: 'business-tools', section: 'business', labels: ['Outils de gestion', 'Business tools', 'Ferramentas de gestão', 'Herramientas de gestión', 'أدوات الإدارة'], destination: '/outils-gestion', public: true },
+  { id: 'offers', section: 'help', labels: ['Nos offres', 'Our offers', 'As nossas ofertas', 'Nuestras ofertas', 'عروضنا'], destination: '/offres', public: true },
 ];
 export const waLabel = (labels: WaFeature['labels'], lang: WaLang) => labels[WA_LANGS.indexOf(lang)] ?? labels[0];
-export const sectionFeatures = (section: WaSection, country: string | null) => WA_FEATURES.filter(f => f.section === section && (country === 'CI' || !['osc', 'entreprenant', 'tax-portals'].includes(f.id)));
+export const sectionFeatures = (section: WaSection, country: string | null) => WA_FEATURES.filter(f => f.section === section && (country === 'CI' || !['osc', 'entreprenant', 'tax-portals', 'transition'].includes(f.id)));
 
 /** No bearer token or business identifier in chat; the existing Web session enforces membership and second factors. */
 export function waFeatureUrl(feature: WaFeature, base: string | null, country: string | null, lang: WaLang): string | null {
