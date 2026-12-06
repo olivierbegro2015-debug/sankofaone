@@ -10,6 +10,7 @@ import { Suspense, useEffect, useRef, useState, type ComponentType, type FormEve
 import { Link, useLocation, useNavigate } from '@tanstack/react-router';
 import { OFFERS_2027, annualPrice } from './pricing2027';
 import { COMPANY } from './legal';
+import { PNRI_STEPS, isPnriCountry } from './pnriCi';
 import { ArrowRight, Building2, Check, FlaskConical, LogIn, MessageCircle, Rocket, ShieldCheck, Store, UserPlus } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import './one.css';
@@ -389,6 +390,18 @@ export function Welcome({ country }: { country?: string } = {}) {
       />
       {/* Les trois choix, sous la photo (demande d'Olivier, 20 nov.) ; chacun garde son intention, le pays et la langue. */}
       {/* Under the photo: 1) what do you want to do (3 choices, each with a hint), 2) my account. Same targets as before. */}
+      {isPnriCountry(selectedCountry) && <section className="home-choose" aria-labelledby="home-pnri-title">
+        <h2 id="home-pnri-title" className="home-block-title">{L('Tu travailles dans l’informel ?')}</h2>
+        <p>{L('Développe ton activité, protège ta famille et trouve de nouvelles opportunités.')}</p>
+        <ol className="home-pnri-steps" style={{ display: 'grid', gap: 8, gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', padding: 0, listStyle: 'none' }}>
+          {PNRI_STEPS.map(([t, h], i) => <li key={t} className="c5-card" style={{ padding: 10 }}><strong>{i + 1}. {L(t)}</strong><br /><small>{L(h)}</small></li>)}
+        </ol>
+        <nav className="home-actions" aria-label={L('Tu travailles dans l’informel ?')}>
+          <CtaLink simulator={{ country: selectedCountry, intention: 'exerce' }}><span className="home-action-icon"><Store size={21} aria-hidden /></span><span className="home-action-label">{L('Commencer gratuitement')}<small>{L('Aucun abonnement pour ton diagnostic')}</small></span></CtaLink>
+          <a className="c5-btn secondary" href="/djeli">{L('Parler à Djeli')}</a>
+          <a className="c5-btn secondary" href={COMPANY.whatsapp} target="_blank" rel="noopener"><MessageCircle size={16} aria-hidden /> WhatsApp</a>
+        </nav>
+      </section>}
       <section className="home-choose" aria-labelledby="home-choose-title">
         <h2 id="home-choose-title" className="home-block-title">{U.q}</h2>
         <nav className="home-actions" aria-label={U.q}>

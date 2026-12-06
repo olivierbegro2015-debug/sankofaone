@@ -53,9 +53,9 @@
 - Public forms that work without an account (newsletter, sign-up, reset, e-mail code) use the honeypot + minimum fill time rule in src/one/antiSpam.ts; server functions re-check it and answer a robot like a person without storing anything. Why: stop automated spam without revealing the trap.
 - HTTPS is enforced by the hosting and again by httpsRedirectTarget (src/lib/httpsRedirect.ts, production hosts, x-forwarded-proto only) plus HSTS and upgrade-insecure-requests. Why: no loop in preview, no plain-http page.
 - Country share image: public/og/<code>.jpg via shareImageUrl (seo.ts). Why: matches page hero.
-- Above-fold images: AVIF/700w twin + fallback. Why: speed.
-- deferAppScripts.ts loads app after paint. Why: speed.
+- Speed: above-fold AVIF/700w twin; deferAppScripts.ts after paint.
 - WA shares engine/forms/links. Why: gates.
 - Stock/trademark = registry entryTypes; rules businessTools.ts. Why: audit.
 - 2027 offers: catalogue in pricing2027.ts; payable annual products TPE_AN/PME_AN in payments.ts + DB fn. Why: server amounts.
 - Partner features: partnerServices.ts requests. Why: no fake API.
+- PNRI: CI only (pnriCi.ts).
