@@ -395,7 +395,7 @@ export function Welcome({ country }: { country?: string } = {}) {
       {isPnriCountry(selectedCountry) && <section className="home-path" aria-labelledby="home-pnri-title">
         <h2 id="home-pnri-title" className="home-block-title">{U.q}</h2>
         <p className="home-path-lead">{L('Choisis ta situation. Sankofa One t’accompagne à ton rythme.')}</p>
-        <div className="home-path-grid">
+        <div className="home-path-grid" onPointerDown={e => { if (e.pointerType === 'mouse') return; const c = (e.target as HTMLElement).closest('.home-path-card'); e.currentTarget.querySelectorAll('.is-pressed').forEach(n => { if (n !== c) n.classList.remove('is-pressed'); }); c?.classList.add('is-pressed'); }} onPointerCancel={e => e.currentTarget.querySelectorAll('.is-pressed').forEach(n => n.classList.remove('is-pressed'))}>
           <div className="home-path-card informal">
             <span className="home-path-badge"><Store size={22} aria-hidden /></span>
             <span className="home-path-text"><strong>{L('Je suis dans l’informel')}</strong>

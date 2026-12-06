@@ -80,8 +80,8 @@
 .home-path-lead { margin: 4px 0 16px; color: var(--c5-muted); }
 .home-path-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
 .home-path-grid > a, .home-path-grid > .home-path-card { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 18px; min-height: 170px; border-radius: 18px; border: 1px solid var(--c5-line); background: var(--c5-paper); color: var(--c5-ink); text-decoration: none; text-align: left; box-shadow: var(--c5-shadow); transition: transform .15s, border-color .15s; }
-.home-path-grid > a:hover { transform: translateY(-2px); border-color: var(--c5-accent); }
-.home-path-grid > .home-path-card.informal:hover { transform: translateY(-2px); border-color: var(--c5-accent); }
+@media (hover: hover) { .home-path-grid > a:hover { transform: translateY(-2px); border-color: var(--c5-accent); } }
+@media (hover: hover) { .home-path-grid > .home-path-card.informal:hover { transform: translateY(-2px); border-color: var(--c5-accent); } }
 .home-path-card .home-path-steps { margin-top: 8px; width: 100%; }
 .home-path-card .home-path-steps summary { font-size: 13px; color: var(--c5-muted); }
 .home-path-card .home-path-steps ol { grid-template-columns: 1fr; }
@@ -110,13 +110,20 @@
 .home-help-btn.wa { border-color: #1fa855; }
 .home-help-btn.wa svg { color: #1fa855; }
 
+@media (hover: hover) {
+.home-path-grid > .home-path-card:hover { background: var(--c5-accent); border-color: var(--c5-accent); color: var(--c5-paper); }
+.home-path-grid > .home-path-card:hover :is(small, .home-path-go, .home-path-steps summary, .home-path-steps li small) { color: var(--c5-paper); }
+.home-path-grid > .home-path-card:hover .home-path-badge { background: color-mix(in oklab, var(--c5-paper) 22%, transparent); color: var(--c5-paper); }
+.home-path-grid > .home-path-card:hover .home-path-steps li { background: color-mix(in oklab, var(--c5-paper) 16%, transparent); }
+.home-path-grid > .home-path-card:hover .home-path-steps b { background: var(--c5-paper); color: var(--c5-accent); }
+}
 /* Cartes blanches, orange (couleur du pays) au survol, au focus ou au toucher */
 .home-path-grid > .home-path-card { transition: transform .15s, background-color .15s, border-color .15s, color .15s; }
-.home-path-grid > .home-path-card:is(:hover, :focus-visible, :focus-within, :active) { background: var(--c5-accent); border-color: var(--c5-accent); color: var(--c5-paper); }
-.home-path-grid > .home-path-card:is(:hover, :focus-visible, :focus-within, :active) :is(small, .home-path-go, .home-path-steps summary) { color: var(--c5-paper); }
-.home-path-grid > .home-path-card:is(:hover, :focus-visible, :focus-within, :active) .home-path-badge { background: color-mix(in oklab, var(--c5-paper) 22%, transparent); color: var(--c5-paper); }
-.home-path-grid > .home-path-card:is(:hover, :focus-visible, :focus-within, :active) .home-path-steps li { background: color-mix(in oklab, var(--c5-paper) 16%, transparent); }
-.home-path-grid > .home-path-card:is(:hover, :focus-visible, :focus-within, :active) .home-path-steps li small { color: var(--c5-paper); }
-.home-path-grid > .home-path-card:is(:hover, :focus-visible, :focus-within, :active) .home-path-steps b { background: var(--c5-paper); color: var(--c5-accent); }
+.home-path-grid > .home-path-card:is(:focus-visible, :focus-within, :active, .is-pressed) { background: var(--c5-accent); border-color: var(--c5-accent); color: var(--c5-paper); }
+.home-path-grid > .home-path-card:is(:focus-visible, :focus-within, :active, .is-pressed) :is(small, .home-path-go, .home-path-steps summary) { color: var(--c5-paper); }
+.home-path-grid > .home-path-card:is(:focus-visible, :focus-within, :active, .is-pressed) .home-path-badge { background: color-mix(in oklab, var(--c5-paper) 22%, transparent); color: var(--c5-paper); }
+.home-path-grid > .home-path-card:is(:focus-visible, :focus-within, :active, .is-pressed) .home-path-steps li { background: color-mix(in oklab, var(--c5-paper) 16%, transparent); }
+.home-path-grid > .home-path-card:is(:focus-visible, :focus-within, :active, .is-pressed) .home-path-steps li small { color: var(--c5-paper); }
+.home-path-grid > .home-path-card:is(:focus-visible, :focus-within, :active, .is-pressed) .home-path-steps b { background: var(--c5-paper); color: var(--c5-accent); }
 .home-path-grid > .home-path-card:has(.home-path-steps[open]) { grid-column: 1 / -1; }
 .home-path-card .home-path-steps[open] ol { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
