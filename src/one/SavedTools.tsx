@@ -20,15 +20,15 @@ function AddForm({ fields, onAdd, cta }: { fields: Field[]; onAdd: (v: Item) => 
   </form>;
 }
 
-function Section({ title, msg, children }: { title: string; msg: string; children: ReactNode }) {
-  return <section aria-label={L(title)} style={{ margin: '24px 0' }}><h2>{L(title)}</h2>{children}{msg && <p role="status"><small>{msg}</small></p>}</section>;
+function Section({ title, msg, ready, children }: { title: string; msg: string; ready: boolean; children: ReactNode }) {
+  return <section aria-label={L(title)} aria-busy={!ready} style={{ margin: '24px 0' }}><h2>{L(title)}</h2><fieldset disabled={!ready} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>{children}</fieldset>{msg && <p role="status"><small>{msg}</small></p>}</section>;
 }
 const removeBtn = (onClick: () => void) => <button type="button" className="c5-btn small secondary" onClick={onClick} aria-label={L('Supprimer')}>×</button>;
 
 /** F21/F22 — keeps a dated summary of each reconciliation done on the page. */
 export function BankRecHistory({ summary }: { summary: { matched: number; onlyStatement: number; onlyBooks: number; gapAmount: number } }) {
   const s = useManagementSave('bank_rec');
-  return <Section title="Mes rapprochements enregistrés" msg={s.msg}>
+  return <Section title="Mes rapprochements enregistrés" msg={s.msg} ready={s.ready}>
     <button type="button" className="c5-btn small" disabled={summary.matched + summary.onlyStatement + summary.onlyBooks === 0} onClick={() => void s.persist([...s.items, { date: today(), ...summary }])}>{L('Enregistrer ce rapprochement')}</button>
     {s.items.length > 0 && <ul data-testid="rec-history">{[...s.items].reverse().map((i, k) => <li key={k}>{String(i['date'])} · {fmt(Number(i['matched']))} {L('retrouvées')} · {fmt(Number(i['onlyStatement']) + Number(i['onlyBooks']))} {L('à vérifier')} · {L('écart')} {fmt(Number(i['gapAmount']))} FCFA</li>)}</ul>}
   </Section>;
@@ -39,7 +39,7 @@ export function Payslips({ company }: { company?: string }) {
   const s = useManagementSave('payslips'); const [show, setShow] = useState<number | null>(null);
   const add = (v: Item) => void s.persist([...s.items, v]);
   const slip = show === null ? null : s.items[show]; const r = slip ? payslip({ employee: String(slip['employee']), month: String(slip['month']), base: Number(slip['base']), bonuses: Number(slip['bonuses']), allowances: Number(slip['allowances']), parts: Number(slip['parts']) || 1 }) : null;
-  return <Section title="Bulletins de paie" msg={s.msg}>
+  return <Section title="Bulletins de paie" msg={s.msg} ready={s.ready}>
     <AddForm cta="Créer le bulletin" onAdd={add} fields={[{ key: 'employee', label: 'Nom du salarié' }, { key: 'job', label: 'Emploi' }, { key: 'month', label: 'Mois', type: 'month' }, { key: 'base', label: 'Salaire de base (FCFA)', type: 'number' }, { key: 'bonuses', label: 'Primes imposables (FCFA)', type: 'number' }, { key: 'allowances', label: 'Indemnités non imposables (FCFA)', type: 'number' }, { key: 'parts', label: 'Nombre de parts', options: ['1', '1.5', '2', '2.5', '3', '3.5', '4', '4.5', '5'].map(p => [p, p.replace('.', ',')]) }]} />
     {s.items.length > 0 && <ul>{s.items.map((i, k) => <li key={k}><button type="button" className="c5-btn small secondary" onClick={() => setShow(k)}>{String(i['month'])} · {String(i['employee'])}</button> {removeBtn(() => { setShow(null); void s.persist(s.items.filter((_, j) => j !== k)); })}</li>)}</ul>}
     {slip && r && <article className="c5-card payslip" style={{ padding: 14 }} data-testid="payslip">
@@ -70,7 +70,7 @@ export function StockMoves() {
   const res = applyStockMoves(moves);
   const add = (v: Item) => { const next = [...moves, { item: String(v['item']).trim(), kind: String(v['kind']) as StockMove['kind'], qty: Number(v['qty']), date: String(v['date']) }];
     if (applyStockMoves(next).refused.length > res.refused.length) { setErr(L('Sortie refusée : il n’y a pas assez de stock.')); return; } setErr(''); void s.persist([...s.items, v]); };
-  return <Section title="Stock : entrées, sorties et inventaires" msg={s.msg}>
+  return <Section title="Stock : entrées, sorties et inventaires" msg={s.msg} ready={s.ready}>
     <AddForm cta="Ajouter le mouvement" onAdd={add} fields={[{ key: 'item', label: 'Article' }, { key: 'kind', label: 'Mouvement', options: [['IN', 'Entrée'], ['OUT', 'Sortie'], ['COUNT', 'Inventaire (quantité comptée)']] }, { key: 'qty', label: 'Quantité', type: 'number' }, { key: 'date', label: 'Date', type: 'date' }]} />
     {err && <p role="alert" className="c5-note">{err}</p>}
     <ul data-testid="stock-list">{Object.entries(res.stock).map(([k, q]) => <li key={k}>{k} : <strong>{fmt(q)}</strong></li>)}</ul>
@@ -82,7 +82,7 @@ export function StockMoves() {
 export function PurchaseOrders() {
   const s = useManagementSave('purchase_orders'); const st = purchaseStatus(s.items);
   const STAGES: [string, string][] = [['ORDERED', 'Commandé'], ['RECEIVED', 'Reçu'], ['PAID', 'Payé']];
-  return <Section title="Achats et commandes fournisseurs" msg={s.msg}>
+  return <Section title="Achats et commandes fournisseurs" msg={s.msg} ready={s.ready}>
     <AddForm cta="Ajouter la commande" onAdd={v => void s.persist([...s.items, v])} fields={[{ key: 'supplier', label: 'Fournisseur' }, { key: 'what', label: 'Ce qui est commandé' }, { key: 'amount', label: 'Montant (FCFA)', type: 'number' }, { key: 'dueDate', label: 'À payer avant le', type: 'date' }, { key: 'stage', label: 'Étape', options: STAGES }]} />
     <ul data-testid="po-list">{st.map((p, k) => <li key={k}>{p.supplier} · {String(s.items[k]!['what'] ?? '')} · {fmt(p.amount)} FCFA · <select aria-label={L('Étape')} value={p.stage} onChange={e => void s.persist(s.items.map((x, j) => j === k ? { ...x, stage: e.target.value } : x))}>{STAGES.map(([v, l]) => <option key={v} value={v}>{L(l)}</option>)}</select>{p.overdue && <strong> · {L('En retard')}</strong>} {removeBtn(() => void s.persist(s.items.filter((_, j) => j !== k)))}</li>)}</ul>
     <p>{L('Reste à payer')} : <strong>{fmt(st.filter(p => p.stage !== 'PAID').reduce((a, p) => a + p.amount, 0))} FCFA</strong></p>
@@ -92,7 +92,7 @@ export function PurchaseOrders() {
 /** F25 — leave and absences per employee. */
 export function Leaves() {
   const s = useManagementSave('leaves');
-  return <Section title="Congés et absences" msg={s.msg}>
+  return <Section title="Congés et absences" msg={s.msg} ready={s.ready}>
     <AddForm cta="Ajouter le salarié" onAdd={v => void s.persist([...s.items, v])} fields={[{ key: 'employee', label: 'Nom du salarié' }, { key: 'months', label: 'Mois travaillés depuis le dernier congé', type: 'number' }, { key: 'taken', label: 'Jours de congé déjà pris', type: 'number' }, { key: 'absences', label: 'Jours d’absence', type: 'number' }]} />
     <ul data-testid="leave-list">{s.items.map((i, k) => { const b = leaveBalance(Number(i['months']), Number(i['taken'])); return <li key={k}>{String(i['employee'])} : {L('acquis')} {String(b.earned).replace('.', ',')} · {L('pris')} {b.taken} · <strong>{L('reste')} {String(b.left).replace('.', ',')} {L('jours')}</strong> · {L('absences')} {Number(i['absences']) || 0} {removeBtn(() => void s.persist(s.items.filter((_, j) => j !== k)))}</li>; })}</ul>
     <p><small>{L('Calcul indicatif : 2,2 jours ouvrables par mois de travail (Code du travail de Côte d’Ivoire). La convention collective ou le contrat peut prévoir plus.')}</small></p>
@@ -102,7 +102,7 @@ export function Leaves() {
 /** F29 — client follow-ups. */
 export function CrmFollowups() {
   const s = useManagementSave('crm_followups'); const due = followupsDue(s.items);
-  return <Section title="Clients à relancer" msg={s.msg}>
+  return <Section title="Clients à relancer" msg={s.msg} ready={s.ready}>
     <AddForm cta="Ajouter la relance" onAdd={v => void s.persist([...s.items, { ...v, done: false }])} fields={[{ key: 'name', label: 'Client ou prospect' }, { key: 'phone', label: 'Téléphone ou e-mail' }, { key: 'about', label: 'Sujet' }, { key: 'next', label: 'Relancer le', type: 'date' }]} />
     {due.length > 0 && <p role="status"><strong>{due.length} {L('relance(s) à faire aujourd’hui ou en retard')}</strong></p>}
     <ul data-testid="crm-list">{s.items.map((i, k) => <li key={k}><label><input type="checkbox" checked={i['done'] === true} onChange={e => void s.persist(s.items.map((x, j) => j === k ? { ...x, done: e.target.checked } : x))} /> {String(i['name'])} · {String(i['about'] ?? '')} · {L('le')} {String(i['next'])}</label> {removeBtn(() => void s.persist(s.items.filter((_, j) => j !== k)))}</li>)}</ul>
