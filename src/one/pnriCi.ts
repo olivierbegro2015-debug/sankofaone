@@ -81,3 +81,11 @@ export function rstiContribution(category: RstiCategory, declaredIncome: number)
 export const CMU_SOURCE = 'IPS-CNAM (ipscnam.ci) : 1 000 FCFA par personne et par mois';
 export const CMU_MONTHLY_PER_PERSON = 1_000;
 export const cmuMonthly = (persons: number) => Math.max(1, Math.round(Number(persons) || 1)) * CMU_MONTHLY_PER_PERSON;
+
+/** PNRI-036 : coût de revient unitaire, marge unitaire et taux de marge sur le prix de vente (indicatif). */
+export function unitMargin(purchase: number, otherCosts: number, quantity: number, salePrice: number) {
+  const q = Math.max(1, Math.floor(quantity));
+  const unitCost = Math.round((Math.max(0, purchase) + Math.max(0, otherCosts)) / q);
+  const margin = Math.round(salePrice - unitCost);
+  return { unitCost, margin, ratePct: salePrice > 0 ? Math.round((margin / salePrice) * 1000) / 10 : 0 };
+}

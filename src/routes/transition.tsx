@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { PublicShell, usePublicCountry } from '@/one/v5/PublicShell';
 import { L } from '@/one/appI18n';
 import { useLangRefresh } from '@/one/useUiLang';
-import { ITF_WEIGHTS, PNRI_STEPS, computeItf, dailySurplus, isPnriCountry, maxLoan, monthlyPayment, RSTI_CATEGORIES, RSTI_SOURCE, CMU_SOURCE, cmuMonthly, rstiContribution, type ItfPart, type RstiCategory } from '@/one/pnriCi';
+import { ITF_WEIGHTS, PNRI_STEPS, computeItf, dailySurplus, unitMargin, isPnriCountry, maxLoan, monthlyPayment, RSTI_CATEGORIES, RSTI_SOURCE, CMU_SOURCE, cmuMonthly, rstiContribution, type ItfPart, type RstiCategory } from '@/one/pnriCi';
 
 export const Route = createFileRoute('/transition')({
   head: () => ({ meta: [
@@ -27,6 +27,8 @@ function Transition() {
   const [loan, setLoan] = useState({ amount: 0, rate: 0, months: 12, surplus: 0 });
   const [rsti, setRsti] = useState<{ cat: RstiCategory; income: number; persons: number }>({ cat: 'commercant', income: 0, persons: 1 });
   const rc = rstiContribution(rsti.cat, rsti.income);
+  const [mg, setMg] = useState({ buy: 0, other: 0, qty: 1, price: 0 });
+  const um = unitMargin(mg.buy, mg.other, mg.qty, mg.price);
   const score = computeItf(p);
   const fcfa = (n: number) => `${n.toLocaleString('fr-FR')} FCFA`;
   const num = (v: string) => Math.max(0, Number(v) || 0);
@@ -47,6 +49,12 @@ function Transition() {
     <label style={{ display: 'block' }}>{L('J’ai dépensé (FCFA)')}<input inputMode="numeric" value={day.out || ''} onChange={e => setDay({ ...day, out: num(e.target.value) })} /></label>
     <p aria-live="polite">{L('Excédent de trésorerie du jour')} : <strong data-testid="day-surplus">{fcfa(dailySurplus(day.inn, day.out))}</strong></p>
     <p><small>{L('Ce chiffre n’est pas forcément ton bénéfice. Rien n’est enregistré sur cette page.')}</small></p>
+    <h2>{L('Combien je gagne sur chaque vente ?')}</h2>
+    <label style={{ display: 'block' }}>{L('Prix d’achat du lot (FCFA)')}<input inputMode="numeric" value={mg.buy || ''} onChange={e => setMg({ ...mg, buy: num(e.target.value) })} /></label>
+    <label style={{ display: 'block' }}>{L('Autres frais du lot : transport, emballage (FCFA)')}<input inputMode="numeric" value={mg.other || ''} onChange={e => setMg({ ...mg, other: num(e.target.value) })} /></label>
+    <label style={{ display: 'block' }}>{L('Nombre de pièces du lot')}<input inputMode="numeric" value={mg.qty} onChange={e => setMg({ ...mg, qty: num(e.target.value) })} /></label>
+    <label style={{ display: 'block' }}>{L('Prix de vente d’une pièce (FCFA)')}<input inputMode="numeric" value={mg.price || ''} onChange={e => setMg({ ...mg, price: num(e.target.value) })} /></label>
+    <p aria-live="polite">{L('Coût d’une pièce')} : {fcfa(um.unitCost)}<br />{L('Je gagne par pièce')} : <strong data-testid="unit-margin">{fcfa(um.margin)}</strong> ({String(um.ratePct).replace('.', ',')} %)</p>
     <h2>{L('Puis-je rembourser un crédit ?')}</h2>
     <label style={{ display: 'block' }}>{L('Ce qu’il me reste chaque mois (FCFA)')}<input inputMode="numeric" value={loan.surplus || ''} onChange={e => setLoan({ ...loan, surplus: num(e.target.value) })} /></label>
     <label style={{ display: 'block' }}>{L('Montant voulu (FCFA)')}<input inputMode="numeric" value={loan.amount || ''} onChange={e => setLoan({ ...loan, amount: num(e.target.value) })} /></label>

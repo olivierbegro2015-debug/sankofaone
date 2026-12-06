@@ -35,3 +35,10 @@ describe('RSTI et CMU (barème CNPS 2025)', () => {
 describe('RSTI base plafonnée (page CNPS Indépendant)', () => {
   it('la cotisation de base ne dépasse jamais 21 600', () => expect(rstiContribution('liberal', 1_000_000).base).toBe(21600));
 });
+
+import { unitMargin } from '@/one/pnriCi';
+describe('PNRI-036 marge', () => {
+  it('10 000 d’achat + 2 000 de frais pour 12 pièces vendues 1 500', () => {
+    expect(unitMargin(10000, 2000, 12, 1500)).toEqual({ unitCost: 1000, margin: 500, ratePct: 33.3 });
+  });
+});
