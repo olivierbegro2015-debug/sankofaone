@@ -52,9 +52,9 @@
 - Cookie consent: answers only through src/lib/consent.ts (skill module, unchanged) with the Consent Mode defaults script first in the root head (src/lib/consentDefaults.ts); the banner (src/one/CookieConsent.tsx) offers only the analytics purpose, reopened from the footer. Why: Lovable's visitor measurement is the only tracker and must follow the visitor's choice.
 - Public forms that work without an account (newsletter, sign-up, reset, e-mail code) use the honeypot + minimum fill time rule in src/one/antiSpam.ts; server functions re-check it and answer a robot like a person without storing anything. Why: stop automated spam without revealing the trap.
 - HTTPS is enforced by the hosting and again by httpsRedirectTarget (src/lib/httpsRedirect.ts, production hosts, x-forwarded-proto only) plus HSTS and upgrade-insecure-requests. Why: no loop in preview, no plain-http page.
-- Country pages' share image is public/og/<code>.jpg (1200x630 copy of the hero the page shows) via shareImageUrl in src/lib/seo.ts. Why: social previews show the same photo as the page.
+- Country share image: public/og/<code>.jpg via shareImageUrl (seo.ts). Why: matches page hero.
 - Above-fold images: AVIF/700w twin + fallback. Why: speed.
-- App code loads after first paint (src/lib/deferAppScripts.ts). Why: speed.
+- deferAppScripts.ts loads app after paint. Why: speed.
 - WA shares engine/forms/links. Why: gates.
 - Stock/trademark = registry entryTypes; rules businessTools.ts. Why: audit.
 - 2027 offers: catalogue in pricing2027.ts; payable annual products TPE_AN/PME_AN in payments.ts + DB fn. Why: server amounts.
