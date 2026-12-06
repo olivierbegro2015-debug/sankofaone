@@ -58,4 +58,4 @@
 - Stock/trademark = registry entryTypes; rules businessTools.ts. Why: audit.
 - 2027 offers: catalogue in pricing2027.ts; payable annual products TPE_AN/PME_AN in payments.ts + DB fn. Why: server amounts.
 - Partner features: partnerServices.ts (no fake API).
-- PNRI: CI only (pnriCi.ts); /transition is the single informal→formal journey (9-step stepper, ?etape=), home informal card links into it; saves via saveTransition only.
+- PNRI: CI only; /transition = single 9-step informal→formal stepper (?etape=); saveTransition only.
