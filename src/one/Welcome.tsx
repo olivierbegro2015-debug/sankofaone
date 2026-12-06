@@ -8,6 +8,8 @@ import { DIGITAL_LABEL, SANKOFA_ROLE, digitalDesk } from './digitalDesk';
 import './v5/digitalTerms';
 import { Suspense, useEffect, useRef, useState, type ComponentType, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from '@tanstack/react-router';
+import { OFFERS_2027, annualPrice } from './pricing2027';
+import { COMPANY } from './legal';
 import { ArrowRight, Building2, Check, FlaskConical, LogIn, MessageCircle, Rocket, ShieldCheck, Store, UserPlus } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import './one.css';
@@ -423,8 +425,9 @@ export function Welcome({ country }: { country?: string } = {}) {
         <details className="home-more" id="offres"><summary>{L('Combien ça coûte ?')}</summary>
         <div className="c5-cards">
           {plans.map(p => <article key={p.amount} className="c5-card c5-plan"><h3>{localTariff(selectedCountry, p.amount, lang, rates)}{p.month ? ` ${w.month}` : ''}</h3><p className="c5-plan-title">{p.title}</p><ul>{p.items.map(f => <li key={f}><Check size={14} />{f}</li>)}</ul><div className="c5-card-foot">{p.offre ? <button className="c5-btn small" onClick={() => { if (p.offre) openSignupWithOffer(p.offre); }}>{p.cta}</button> : <a className="c5-btn small" href={p.href}>{p.cta}</a>}</div></article>)}
-          <article className="c5-card c5-plan"><h3>{t.quote}</h3><p className="c5-plan-title">{t.ge}</p><ul>{geItems.map(f => <li key={f}><Check size={14} />{f}</li>)}</ul><div className="c5-card-foot"><button className="c5-btn small secondary" onClick={() => openLogin('signup')}>{w.devis}</button></div></article>
+          {(['BUSINESS_PRO', 'ENTERPRISE', 'INSTITUTION'] as const).map(k => { const o = OFFERS_2027[k]; return <article key={k} className="c5-card c5-plan"><h3>{o.monthly === null ? t.quote : `${o.from ? `${L('Dès')} ` : ''}${localTariff(selectedCountry, o.monthly, lang, rates)} ${w.month}`}</h3><p className="c5-plan-title">{o.name}</p><ul>{(k === 'INSTITUTION' ? geItems : [L(o.target)]).map(f => <li key={f}><Check size={14} />{f}</li>)}</ul><div className="c5-card-foot"><a className="c5-btn small secondary" href={`${COMPANY.whatsapp}?text=${encodeURIComponent(`Bonjour, je souhaite l’offre ${o.name} de Sankofa One.`)}`} target="_blank" rel="noopener">{L('Je le demande')}</a></div></article>; })}
         </div>
+        <p className="home-rate">{L('À l’année')} : TPE {localTariff(selectedCountry, annualPrice(PAYABLE.TPE.amount), lang, rates)} · PME {localTariff(selectedCountry, annualPrice(PAYABLE.PME.amount), lang, rates)} ({L('2 mois offerts')}) · <Link to="/offres">{L('Voir toutes les offres')}</Link></p>
         {c && <p className="home-rate">{c.currency} · {(() => { const R = ({ fr: ['Taux fixe officiel', 'Taux indicatif du', 'Chargement du taux…', 'Taux du jour indisponible, prix en FCFA'], en: ['Official fixed rate', 'Indicative rate of', 'Loading rate…', 'Daily rate unavailable, prices in FCFA'], pt: ['Taxa fixa oficial', 'Taxa indicativa de', 'A carregar a taxa…', 'Taxa do dia indisponível, preços em FCFA'], es: ['Tipo fijo oficial', 'Tipo indicativo del', 'Cargando el tipo…', 'Tipo del día no disponible, precios en FCFA'], ar: ['سعر صرف ثابت رسمي', 'سعر استرشادي بتاريخ', 'جارٍ تحميل السعر…', 'سعر اليوم غير متاح، الأسعار بالفرنك الأفريقي'] } as Record<string, string[]>)[lang] ?? []; return FIXED_PEGS_PER_EUR[c.currency] ? R[0] : rates && !rates.perEur[c.currency] ? R[3] : rates ? `${R[1]} ${new Date(rates.date).toLocaleDateString(lang)}` : R[2]; })()}</p>}
         </details>
         {c && <details className="home-more"><summary>{L('Pièces, formes juridiques et organisme du pays')}</summary>
