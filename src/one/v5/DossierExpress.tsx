@@ -23,7 +23,7 @@ import { countryPack } from '../countries';
 import { getRates } from '../exchange.functions';
 import { IdentityScan } from '../IdentityScan';
 import { NationalRequirements } from '../NationalRequirements';
-import { DOMICILIATION_DURATIONS, EDFE_URL, SANKOFA_FORMALIZATION_FEE, SANKOFA_VAT_RATE, sankofaVat } from '../simulator';
+import { DOMICILIATION_DURATIONS, EDFE_URL, formalizationFee, SANKOFA_VAT_RATE, sankofaVat } from '../simulator';
 import type { UiLang } from '../i18n';
 import type { Business, DocumentItem, RecordItem } from '../types';
 import { SeatLease } from './SeatLease';
@@ -228,9 +228,9 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
             <div className="c5-row"><span>{L('Déclaration d’activité')}<small>{L('Acte uniforme OHADA, art. 62')}</small></span><span className="c5-badge">{L('Sans frais')}</span></div>
             <div className="c5-row"><span>{L('Préparation par Sankofa One')}<small>{L('Récapitulatif et liste des pièces')}</small></span><span className="c5-badge">{L('Non facturée')}</span></div>
             <div className="c5-row"><span>{L('Prestations facultatives')}<small>{L('Accompagnement, comptabilité, abonnement')}</small></span><span className="c5-badge">{L('Séparées, prix annoncé avant')}</span></div>
-          </> : <div className="c5-row"><span>{L('Prix Sankofa')}<small>{L('Sans les frais officiels')}</small></span><span className="c5-badge">{payableTariff(business.country, SANKOFA_FORMALIZATION_FEE, lang, rates)}</span></div>}
+          </> : <div className="c5-row"><span>{L('Prix Sankofa')}<small>{L('Sans les frais officiels')}</small></span><span className="c5-badge">{payableTariff(business.country, formalizationFee(legalForm), lang, rates)}</span></div>}
           {extras.map(([label, amount]) => <div key={label} className="c5-row"><span>{L(label)}<small>{L('Option choisie')}</small></span><span className="c5-badge">{payableTariff(business.country, amount, lang, rates)}</span></div>)}
-          {!ent && <div className="c5-row"><span>{L('TVA sur le prix Sankofa')}<small>{L('Taux appliqué')} : {SANKOFA_VAT_RATE * 100} %</small></span><span className="c5-badge">{payableTariff(business.country, sankofaVat(SANKOFA_FORMALIZATION_FEE + extras.reduce((sum, [, amount]) => sum + amount, 0)), lang, rates)}</span></div>}
+          {!ent && <div className="c5-row"><span>{L('TVA sur le prix Sankofa')}<small>{L('Taux appliqué')} : {SANKOFA_VAT_RATE * 100} %</small></span><span className="c5-badge">{payableTariff(business.country, sankofaVat(formalizationFee(legalForm) + extras.reduce((sum, [, amount]) => sum + amount, 0)), lang, rates)}</span></div>}
           {!ent && <div className="c5-row"><span>{L('Frais officiels')}<small>{ci ? L('Payés à part au CEPICI') : L('Payés à part, au tarif du pays')}</small></span><span className="c5-badge warm">{L('À confirmer')}</span></div>}
           {ci && !ent && <AuthorityRoutes country={business.country} city={seatCity(str('seatCommune'), business.city)} legalForm={legalForm} />}
           {!ent && (() => { const d = submissionDelay(data, business.country); return <div className="c5-row"><span>{L('Délai')}<small>{L(d.indicative ? THIRD_PARTY_NOTE : 'Environ, selon tes papiers')}</small></span><span className="c5-badge">{L(d.label)}{d.indicative ? ` · ${L('indicatif')}` : ''}</span></div>; })()}

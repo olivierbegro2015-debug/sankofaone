@@ -18,7 +18,7 @@ describe('Boussole — business cases (F08)', () => {
     expect(r.situation).toBe('CREATING');
     expect(ids(r)[0]).toBe('create');
     expect(ids(r)).not.toContain('entreprenant');
-    expect(r.orientations[0]!.costs.map(c => c.xof)).toEqual([20_000, 15_000, 33_000]);
+    expect(r.orientations[0]!.costs.map(c => c.xof)).toEqual([35_000, 15_000, 33_000]);
   });
   it('Senegal, alone: entreprenant offered under OHADA law, without the Ivorian decree or pde.ci', () => {
     const r = boussole({ stage: 'IDEA', team: 'ONE', special: 'NONE' }, 'SN')!;

@@ -192,7 +192,7 @@ describe('Confirmation WhatsApp par le moteur métier existant', () => {
     setDraft({ ...stagedDraft('payments'), values: { product: 'TPE' } }); const engine = createEngine(database() as never, actor);
     await expect(engine.handle('POST', `/v2/wa-drafts/${draftId}/confirm`, { confirmed: true, paid: true })).rejects.toMatchObject({ code: 'CONSENT_REQUIRED' });
     const result = await engine.handle('POST', `/v2/wa-drafts/${draftId}/confirm`, { confirmed: true, sensitiveConfirmed: true, paid: true }) as Row;
-    expect(result).toEqual({ kind: 'payment', product: 'TPE', businessId, requestId: draftId });
+    expect(result).toEqual({ kind: 'payment', product: 'TPE', businessId, requestId: draftId, legalForm: 'SARL' });
     expect(tables['payments']).toHaveLength(1); expect((await engine.handle('GET', '/v2/wa-drafts', {}) as WaDraft[])[0]?.id).toBe(draftId);
   });
   it('un document ne devient pas signé par une confirmation de chat', async () => {

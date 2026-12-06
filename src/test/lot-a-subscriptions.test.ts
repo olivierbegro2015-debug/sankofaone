@@ -1,5 +1,6 @@
 // Lot A (audit F13–F22, 15 nov. 2026) : paiements et abonnements fiables. Règles fixées par Olivier :
 // abonnements de 30 jours, TPE 5 000 (Gérer), PME 15 000 (Gérer, Sécuriser, Développer), renouvellement anticipé sans perte de jours.
+import { FORMALIZATION_FEES } from '@/one/payments';
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { activePlan, moduleAccess, moduleAllowed, PAYABLE, PLANS, subscriptionStatus } from '@/one/payments';
@@ -109,7 +110,10 @@ describe('Un seul endroit pour les prix', () => {
     const files = readdirSync('drizzle/migrations').filter(f => f.endsWith('.sql')).sort();
     const last = files.filter(f => /FUNCTION public\.prepare_sankofa_payment/.test(readFileSync(`drizzle/migrations/${f}`, 'utf8'))).pop()!;
     const sql = readFileSync(`drizzle/migrations/${last}`, 'utf8');
-    for (const [product, item] of Object.entries(PAYABLE)) expect(sql).toContain(`WHEN '${product}' THEN ${item.amount}`);
+    for (const [product, item] of Object.entries(PAYABLE)) if (product !== 'FORMALISATION') expect(sql).toContain(`WHEN '${product}' THEN ${item.amount}`);
+    // Création : un montant par forme juridique, identique à formalizationFee().
+    for (const [form, amount] of Object.entries(FORMALIZATION_FEES)) expect(sql).toContain(`WHEN '${form}' THEN ${amount}`);
+    expect(sql).toContain(`ELSE ${PAYABLE.FORMALISATION.amount} END FROM public.businesses`);
   });
 });
 

@@ -2,6 +2,9 @@
 import { ARABIC_UI_COUNTRIES } from './i18n';
 export const RULESET_VERSION = 'CI-OHADA-2026-5Q-4';
 export const SANKOFA_FORMALIZATION_FEE = 20_000;
+/** Grille 2027 : honoraires de création selon la forme juridique (miroir de prepare_sankofa_payment), hors frais officiels. */
+export const FORMALIZATION_FEES: Record<string, number> = { SARL: 35_000, SARLU: 35_000, SAS: 50_000, SASU: 50_000, GIE: 40_000, SCOOPS: 50_000, 'COOP-CA': 50_000, SA: 150_000 };
+export const formalizationFee = (legalForm?: string | null): number => FORMALIZATION_FEES[String(legalForm ?? '').toUpperCase()] ?? SANKOFA_FORMALIZATION_FEE;
 /** TVA appliquée aux honoraires et options Sankofa (taux fixé par le propriétaire). */
 export const SANKOFA_VAT_RATE = 0;
 export const sankofaVat = (amount: number) => Math.round(amount * SANKOFA_VAT_RATE);
@@ -94,8 +97,8 @@ export function quote(form: string, opts: { monthlyRent?: number; leaseMonths?: 
   lines.push({ label: 'Enregistrement du bail (2,5 % des loyers annuels, minimum 25 000 FCFA)', amount: bail.registration, kind: 'REGLEMENTAIRE' });
   lines.push({ label: 'Timbres du bail', amount: bail.stamps, kind: 'REGLEMENTAIRE' });
   if (opts.importExport) lines.push({ label: 'Code import-export', amount: 30_000, kind: 'CONDITIONNEL' });
-  lines.push({ label: 'Honoraires Sankofa (hors frais réglementaires)', amount: SANKOFA_FORMALIZATION_FEE, kind: 'HONORAIRES' });
-  lines.push({ label: SANKOFA_VAT_LABEL, amount: sankofaVat(SANKOFA_FORMALIZATION_FEE), kind: 'HONORAIRES' });
+  lines.push({ label: 'Honoraires Sankofa (hors frais réglementaires)', amount: formalizationFee(form), kind: 'HONORAIRES' });
+  lines.push({ label: SANKOFA_VAT_LABEL, amount: sankofaVat(formalizationFee(form)), kind: 'HONORAIRES' });
   return { lines, total: lines.reduce((s, l) => s + l.amount, 0), version: QUOTE_VERSION };
 }
 /** V5.1 § 7 — transparent quote: official fees, conditional fees and Sankofa fees are shown apart. */

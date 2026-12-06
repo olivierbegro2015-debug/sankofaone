@@ -86,7 +86,8 @@ export function resumePnri(d: PnriData | null): PnriTurn {
   if (!d) return startPnri();
   d.paused = false;
   if (d.phase === 'name' || d.phase === 'activity' || d.phase === 'commune') { d.phase = 'name'; return { data: d, replies: startPnri().replies }; }
-  const t = enterStep(d, d.step);
+  const next = d.done.includes(d.step) ? ([1, 2, 3, 4, 5, 6, 7, 8, 9].find(n => !d.done.includes(n)) ?? 9) : d.step;
+  const t = enterStep(d, next);
   return { data: t.data, replies: [`Content de te revoir${d.name ? `, ${d.name}` : ''} ! On reprend.`, tracking(d), ...t.replies] };
 }
 

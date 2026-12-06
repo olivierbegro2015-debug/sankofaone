@@ -28,6 +28,7 @@ describe('Parcours PNRI dans WhatsApp (CI)', () => {
   it('MENU met en pause, PNRI reprend avec le suivi', () => {
     const { state, out } = run(['PNRI', 'Awa', 'pagnes', 'Abobo', 'SUIVANT', 'MENU', 'PNRI']);
     expect(out.at(-1)!.join('')).toContain('On reprend');
+    expect(out.at(-1)!.join('')).toContain('Étape 1/9');
     expect(readPnri(state.answers[PNRI_KEY])?.paused).toBe(false);
   });
   it('hors Côte d’Ivoire, aucun parcours PNRI', () => {

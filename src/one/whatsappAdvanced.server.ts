@@ -89,7 +89,7 @@ export async function executeAdvanced(ctx: EngineContext, d: WaDraft, business: 
   if (d.feature === 'payments') {
     ctx.owner(business);
     if (confirmation['sensitiveConfirmed'] !== true) fail(400, 'CONSENT_REQUIRED', 'Confirme ton choix avant d’ouvrir le paiement sécurisé.');
-    return { result: { kind: 'payment', product: d.values['product'], businessId: business.id, requestId: d.id }, keep: true };
+    return { result: { kind: 'payment', product: d.values['product'], businessId: business.id, requestId: d.id, legalForm: business.legalForm ?? null }, keep: true };
   }
   if (d.feature === 'documents' && d.values['documentAction'] === 'SIGN') {
     ctx.owner(business); const doc = await source(true);

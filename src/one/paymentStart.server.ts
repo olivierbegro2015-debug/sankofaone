@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { PAYABLE } from './payments';
+import { PAYABLE, formalizationFee } from './payments';
 
 export type StartPaymentInput = { product: 'FORMALISATION' | 'TPE' | 'PME' | 'TPE_AN' | 'PME_AN' | 'UPGRADE'; businessId: string; requestId?: string | undefined };
 /** Shared by the web checkout and WhatsApp: ownership, amount and idempotency are decided here, never by the caller. */
@@ -35,6 +35,11 @@ export async function startSankofaPayment(user: SupabaseClient<any>, userId: str
       const { partnerCoversFormalization } = await import('./partnerCoverage.server');
       if (await partnerCoversFormalization(supabaseAdmin as never, userId, data.businessId)) return { ok: false as const, message: 'Tes honoraires de formalisation sont pris en charge par ton partenaire : tu n’as rien à payer.' };
     }
+    let cap: number = item.amount;
+    if (data.product === 'FORMALISATION') {
+      const { data: f } = await supabaseAdmin.from('businesses').select('legal_form').eq('id', data.businessId).maybeSingle();
+      cap = formalizationFee((f as { legal_form?: string } | null)?.legal_form);
+    }
     let upgradeAmount = 0;
     if (data.product === 'UPGRADE') {
       // Montant calculé ici, au vu des jours TPE restants lus en base ; jamais envoyé par le navigateur.
@@ -69,6 +74,6 @@ export async function startSankofaPayment(user: SupabaseClient<any>, userId: str
     }
     if (error) { console.error('payment insert', error.message); return { ok: false as const, message: /business not owned/.test(error.message) ? 'Seul le dirigeant de cette entreprise peut souscrire pour elle.' : 'Paiement impossible pour le moment.' }; }
     const amount = Number((reserved as { amount?: number } | null)?.amount);
-    if (!Number.isSafeInteger(amount) || amount <= 0 || amount > item.amount) return { ok: false as const, message: 'Paiement impossible pour le moment.' };
-    return openCheckout(adminDb as never, ready, { transactionId, amount, label: item.label, base, hash: '' });
+    if (!Number.isSafeInteger(amount) || amount <= 0 || amount > cap) return { ok: false as const, message: 'Paiement impossible pour le moment.' };
+    return openCheckout(adminDb as never, ready, { transactionId, amount, label: data.product === 'FORMALISATION' ? `Honoraires de création Sankofa (${cap.toLocaleString('fr-FR')} FCFA, hors frais officiels)` : item.label, base, hash: '' });
   }

@@ -10,6 +10,8 @@ export const PAYABLE = {
 } as const;
 export type PayableProduct = keyof typeof PAYABLE;
 
+export { FORMALIZATION_FEES, formalizationFee } from './simulator';
+
 // Contenu des abonnements mensuels (affiché sur l'accueil et dans l'espace client).
 export const PLANS = [
   { id: 'TPE', name: 'TPE', amount: PAYABLE.TPE.amount, spaces: 'Espace Gérer', audience: 'Entrepreneurs individuels et très petites entreprises',

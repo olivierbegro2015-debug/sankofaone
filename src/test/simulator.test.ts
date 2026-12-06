@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { simulate, quote, leaseFees, SANKOFA_FORMALIZATION_FEE, SANKOFA_VAT_RATE, sankofaVat, SUBSCRIPTIONS } from '../one/simulator';
 
 describe('pricing', () => {
-  it('Sankofa formalization fee is 20 000 FCFA, separate from CEPICI', () => {
+  it('Sankofa formalization fee depends on the legal form (SARL 35 000), separate from CEPICI', () => {
     expect(SANKOFA_FORMALIZATION_FEE).toBe(20_000);
     const q = quote('SARL');
-    expect(q.lines.find(l => l.kind === 'HONORAIRES')?.amount).toBe(20_000);
+    expect(q.lines.find(l => l.kind === 'HONORAIRES')?.amount).toBe(35_000);
     expect(q.lines.find(l => l.kind === 'REGLEMENTAIRE')?.amount).toBe(15_000);
-    expect(q.total).toBe(68_000);
+    expect(q.total).toBe(83_000);
   });
   it('EI CEPICI base fee is 10 000 FCFA', () => expect(quote('EI').total).toBe(63_000));
   it('subscriptions: TPE 5 000, PME 15 000, large on quote', () => {
@@ -36,7 +36,7 @@ describe('bail obligatoire', () => {
   it('loyers annuels sur 12 mois : 100 000/mois → 1 200 000, enregistrement 30 000', () => {
     const q = quote('SARL', { monthlyRent: 100_000 });
     expect(q.lines.find(l => l.label.startsWith('Enregistrement du bail'))?.amount).toBe(30_000);
-    expect(q.total).toBe(15_000 + 30_000 + 8_000 + 20_000);
+    expect(q.total).toBe(15_000 + 30_000 + 8_000 + 35_000);
   });
 });
 
@@ -45,7 +45,7 @@ describe('TVA sur les honoraires Sankofa', () => {
   it('la ligne TVA apparaît dans le devis à 0 FCFA sans changer le total', () => {
     const q = quote('SARL');
     expect(q.lines.find(l => l.label.startsWith('TVA'))?.amount).toBe(0);
-    expect(q.total).toBe(68_000);
+    expect(q.total).toBe(83_000);
   });
   it('20 000 FCFA d’honoraires donnent 0 FCFA de TVA', () => expect(sankofaVat(20_000)).toBe(0));
 });

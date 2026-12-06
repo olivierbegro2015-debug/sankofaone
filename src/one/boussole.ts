@@ -6,7 +6,7 @@
 import { countryPack } from './countries';
 import { countryCapability, CAPABILITY_VERSION } from './countryCapability';
 import { serviceLevel } from './serviceLevel';
-import { cepiciBaseFee, leaseFees, SANKOFA_FORMALIZATION_FEE } from './simulator';
+import { cepiciBaseFee, leaseFees, SANKOFA_FORMALIZATION_FEE, formalizationFee } from './simulator';
 import { PAYABLE } from './payments';
 import { NATIONAL_FEES_CHECKED_ON, feeAmount } from './nationalFees';
 import { feesFor } from './countryGuide';
@@ -147,7 +147,7 @@ function nationalCosts(country: string, team: Team | undefined): Cost[] {
 }
 
 function creationCosts(country: string, team: Team | undefined): Cost[] {
-  const sankofa: Cost = { label: 'Honoraires Sankofa One', kind: 'SANKOFA', xof: SANKOFA_FORMALIZATION_FEE };
+  const sankofa: Cost = { label: 'Honoraires Sankofa One', kind: 'SANKOFA', xof: team === 'MANY' ? formalizationFee('SARL') : SANKOFA_FORMALIZATION_FEE };
   if (country !== 'CI') return [sankofa, ...nationalCosts(country, team)];
   const lease = leaseFees(0);
   return [sankofa,
