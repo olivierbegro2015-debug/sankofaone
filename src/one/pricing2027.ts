@@ -17,7 +17,7 @@ export const OFFERS_2027: Record<Tier2027, Offer> = {
   TPE: { name: 'TPE', monthly: 5_000, from: false, target: 'Commerce, artisan, microentreprise' },
   PME: { name: 'PME', monthly: 15_000, from: false, target: 'Entreprise structurée' },
   BUSINESS_PRO: { name: 'BUSINESS PRO', monthly: 30_000, from: false, target: 'PME en croissance' },
-  ENTERPRISE: { name: 'ENTERPRISE', monthly: 75_000, from: true, target: 'Groupes et multisociétés' },
+  ENTERPRISE: { name: 'ENTREPRISE', monthly: 75_000, from: true, target: 'Groupes et multisociétés' },
   INSTITUTION: { name: 'INSTITUTION', monthly: null, from: false, target: 'Banques, États, réseaux (sur devis)' },
 };
 
