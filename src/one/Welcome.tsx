@@ -1,12 +1,10 @@
 import { clearRememberedNext, isSafeNext, rememberNext } from './nextPath';
 import { countryLoginRedirect, loginHref } from './loginLink';
 import { PasswordInput } from '@/one/PasswordInput';
-import { WaLogin } from './WaLogin';
-import { PasskeyLogin } from './Passkey';
 import { GUIDE_ONLY_MESSAGE, serviceLevel } from './serviceLevel';
 import { DIGITAL_LABEL, SANKOFA_ROLE, digitalDesk } from './digitalDesk';
 import './v5/digitalTerms';
-import { useEffect, useRef, useState, type ComponentType, type FormEvent } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type ComponentType, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from '@tanstack/react-router';
 import { OFFERS_2027, annualPrice } from './pricing2027';
 import { COMPANY } from './legal';
@@ -28,7 +26,7 @@ import { PAYABLE, PLANS } from './payments';
 import { SiteFooter } from './SiteFooter';
 import { UI_LANGS, isUiLang, officialUiLang } from './i18n';
 import { useUiLang } from './useUiLang';
-import { rememberReferralFromUrl } from './ReferralCard';
+import { rememberReferralFromUrl } from './referralArrival';
 import { isTestAddress, isTestSignupUrl, signupSchema, TEST_ADDRESS_ONLY, TEST_NO_REAL_SIGNUP, TEST_SIGNUP } from './signup';
 import { request } from './api';
 import './testModeTerms';
@@ -55,6 +53,9 @@ import { aiLabel } from './djeliPersona';
 import { useVisitorPrefs } from './visitorPrefs';
 
 const AUTH_FALLBACK = 'Connexion impossible pour le moment. Réessaie.';
+// Optional sign-in methods do not belong in the public home page's initial download.
+const PasskeyLogin = lazy(() => import('./Passkey').then(m => ({ default: m.PasskeyLogin })));
+const WaLogin = lazy(() => import('./WaLogin').then(m => ({ default: m.WaLogin })));
 
 
 type Mode = 'signin' | 'signup' | 'reset' | 'otp';
@@ -345,8 +346,8 @@ export function Welcome({ country }: { country?: string } = {}) {
       <section className="c5-panel c5-auth" id="acces">
         {testMode && <p className="pg-test" role="status"><FlaskConical size={18} aria-hidden /><span><strong>{L('Mode test')}</strong> · {L('Aucun compte n’est créé et aucun e-mail n’est envoyé. Le mot de passe reste sur cet appareil.')}</span></p>}
         {!testMode && <div className="c5-auth-tabs" role="tablist">{tabs.map(t => <button key={t.id} type="button" role="tab" aria-selected={mode === t.id} className={mode === t.id ? 'on' : ''} onClick={() => switchMode(t.id)}>{t.label}</button>)}</div>}
-        {!testMode && mode === 'signin' && <PasskeyLogin onSignedIn={goNext} />}
-        {!testMode && (mode === 'signin' || mode === 'signup') && <WaLogin country={selectedCountry} onSignedIn={goNext} />}
+        {!testMode && mode === 'signin' && <Suspense fallback={null}><PasskeyLogin onSignedIn={goNext} /></Suspense>}
+        {!testMode && (mode === 'signin' || mode === 'signup') && <Suspense fallback={null}><WaLogin country={selectedCountry} onSignedIn={goNext} /></Suspense>}
         <form onSubmit={submit} className="c5-auth-form">
           <div className="sk-hp" aria-hidden="true"><label>Fax<input type="text" name={HONEYPOT_FIELD} tabIndex={-1} autoComplete="off" value={trap} onChange={e => setTrap(e.target.value)} /></label></div>
           <h2>{formTitle}</h2>

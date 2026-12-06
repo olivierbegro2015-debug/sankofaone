@@ -8,15 +8,8 @@ import { L } from './appI18n';
 import { Button } from '@/components/ui/button';
 import './uxLotFTerms';
 import './referralLot3Terms';
-
-const KEY = 'sankofa-parrain';
-
-/** Remember a ?parrain=CODE link until the visitor is signed in. */
-export function rememberReferralFromUrl() {
-  if (typeof window === 'undefined') return;
-  const code = new URLSearchParams(window.location.search).get('parrain');
-  if (code) localStorage.setItem(KEY, code.slice(0, 20));
-}
+import { REFERRAL_STORAGE_KEY as KEY } from './referralArrival';
+export { rememberReferralFromUrl } from './referralArrival';
 
 const day = (iso: string) => { try { return new Date(iso).toLocaleDateString(); } catch { return iso.slice(0, 10); } };
 

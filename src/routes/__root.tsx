@@ -26,6 +26,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { CONSENT_DEFAULTS_SCRIPT } from "../lib/consentDefaults";
 import { NotFoundPage } from '@/one/NotFoundPage';
 import { CookieConsent } from '@/one/CookieConsent';
+import { BRAND_FONT_CSS as FONT_CSS, BRAND_FONT_LOADER as FONT_LOADER } from '@/one/fontLoading';
 
 function NotFoundComponent() {
   const { lang } = useUiLang();
@@ -80,12 +81,13 @@ function canonicalLinks(pathname: string) {
 }
 
 // A slow font must not replace already-painted text and move the page under the user's finger.
-const FONT_CSS = "https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=optional";
-const FONT_LOADER = `(function(){if(document.querySelector('link[rel="stylesheet"][href="${FONT_CSS}"]'))return;var l=document.createElement('link');l.rel='stylesheet';l.href='${FONT_CSS}';document.head.appendChild(l)})()`;
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   // Last country/language of the visitor (cookie), so pages without a country in the address render in that language at once.
-  beforeLoad: async () => ({ visitor: await readVisitorPrefs(), lite: await readDataSaver() }),
+  beforeLoad: async () => {
+    const [visitor, lite] = await Promise.all([readVisitorPrefs(), readDataSaver()]);
+    return { visitor, lite };
+  },
   head: ({ matches }) => ({
     // First script of the page: Google Consent Mode defaults, before any measurement (cookie banner).
     scripts: [{ children: CONSENT_DEFAULTS_SCRIPT }],

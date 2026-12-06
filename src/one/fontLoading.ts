@@ -1,0 +1,3 @@
+// Browser-safe head script: download the brand font without holding up page paint.
+export const BRAND_FONT_CSS = 'https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=optional';
+export const BRAND_FONT_LOADER = `(function(){if(document.querySelector('link[rel="stylesheet"][href="${BRAND_FONT_CSS}"]'))return;var l=document.createElement('link');l.rel='stylesheet';l.media='print';l.onload=function(){l.media='all'};l.href='${BRAND_FONT_CSS}';document.head.appendChild(l)})()`;
