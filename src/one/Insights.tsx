@@ -153,6 +153,7 @@ export function VatDraftCard({ workspace }: { workspace: Workspace }) {
     </ul>
     <p className="ins-note">{L('Ce n’est qu’un brouillon. Vérifie d’abord quel impôt tu paies. Seule la déclaration sur le site officiel compte.')}</p>
     <TaxPortalLinks country={workspace.business.country} />
+    <p><a className="c5-btn secondary" href="/outils-gestion">{L('Outils de gestion : rapprochement, financements, paie')}</a></p>
   </div>;
 }
 

@@ -57,17 +57,17 @@ describe('National currency and fee boundaries', () => {
   });
 });
 describe('taux du jour illisible', () => {
-  it('affiche le montant en FCFA au lieu de « … » quand le taux ne peut pas être lu', async () => {
+  it('hors zone FCFA, jamais de FCFA même si le taux ne peut pas être lu', async () => {
     const { localTariff, RATES_UNAVAILABLE } = await import('./countryPresentation');
-    expect(localTariff('GH', 20000, 'fr', RATES_UNAVAILABLE)).toBe(`${(20000).toLocaleString('fr-FR')} FCFA`);
+    expect(localTariff('GH', 20000, 'fr', RATES_UNAVAILABLE)).toBe('… GHS');
     expect(localTariff('GH', 20000, 'fr', null)).toBe('… GHS');
   });
 });
 
 import { payableTariff } from './countryPresentation';
 describe('prix payé affiché', () => {
-  it('FCFA seul en zone CFA, FCFA + équivalent ailleurs', () => {
+  it('FCFA en zone CFA, monnaie nationale seule ailleurs', () => {
     expect(payableTariff('CI', 5000, 'fr')).toMatch(/^5.000 FCFA$/);
-    expect(payableTariff('GH', 5000, 'en', { perEur: { GHS: 13 }, date: 'x' })).toBe('5,000 FCFA (≈ 99 GHS)');
+    expect(payableTariff('GH', 5000, 'en', { perEur: { GHS: 13 }, date: 'x' })).toBe('≈ 99 GHS');
   });
 });

@@ -199,7 +199,7 @@ function Simulator() {
             <label className="c5-field sim-rent" htmlFor="sim-rent">{L('Loyer du local, par mois')}<input id="sim-rent" type="number" min={0} max={1e12} step={1000} value={rent || ''} placeholder="Ex. 100 000" onChange={e => setRent(Math.min(1e12, Math.max(0, Number(e.target.value) || 0)))} /></label>
             <div className="sim-quote">{(['REGLEMENTAIRE', 'CONDITIONNEL', 'HONORAIRES'] as const).filter(k => est.lines.some(l => l.kind === k)).map(k => <div key={k} className="sim-quote-group"><p className="sim-quote-kind">{L(QUOTE_KIND_LABEL[k])}</p>{est.lines.filter(l => l.kind === k).map(l => <div className="sim-quote-row" key={l.label}><span>{L(l.label)}</span><span className="sim-amount">{fcfa(l.amount)}</span></div>)}</div>)}</div>
             <div className="sim-total"><span>{w.total}</span><strong>{fcfa(est.total)}</strong></div>
-            <p className="sim-small">{L('Prix approximatif en FCFA, valable')} {QUOTE_VALIDITY_DAYS} {L('jours')}</p>
+            <p className="sim-small">{['XOF', 'XAF'].includes(countryPack(selectedCountry)?.currency ?? 'XOF') ? L('Prix approximatif en FCFA, valable') : L('Prix approximatif, valable')} {QUOTE_VALIDITY_DAYS} {L('jours')}</p>
             <p className="sim-small"><b>{L('Non inclus')} :</b> {QUOTE_EXCLUSIONS.map(x => L(x)).join(' · ')}</p>
           </>}
           {!est && nq && <>

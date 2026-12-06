@@ -3,7 +3,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useServerFn } from '@tanstack/react-start';
 import { PenLine } from 'lucide-react';
 import { request } from './api';
-import { L, appLocale } from './appI18n';
+import { L, appLang, appLocale } from './appI18n';
+import { countryPack } from './countries';
+import { FIXED_PEGS_PER_EUR, RATES_UNAVAILABLE, payableTariff, type Rates } from './countryPresentation';
+import { getRates } from './exchange.functions';
 import { startChangePayment } from './payments.functions';
 import { CLOSING_OUTCOMES, DEBTS_REASON, OPPOSITIONS, closingLastStep, stageAllows, type ClosingOutcome, type DissolutionFacts, type LifeStage, type Oppositions, DISSOLUTION_REASONS, SOLE_OWNER_KIND, dissolutionLastStep, type DissolutionReason, type SoleOwnerKind, OHADA_SARL_MIN_CAPITAL, REDUCTION_CAUSES, REDUCTION_METHODS, type ReductionCause, type ReductionMethod, ACTIVITY_MODES, BUYER_KIND, CAPITAL_MODES, NAME_CHECK, REGULATED_HINT, REGULATED_LABEL, type ActivityMode, type NameCheck, type Regulated, CLAUSE_LABEL, PAYMENT_TERMS, cessionNeedsApproval, CHANGE_LABEL, CHANGE_TYPES, DEPARTURE_LABEL, FIELD_LABEL, ID_TYPES, IN_KIND_AUDITOR_THRESHOLD, MANAGER_MODES, MAX_SUBSCRIBERS, openTypesFor, changeCountryName, PREMISES_LABEL, RESERVE_SOURCES, REVOCATION_WARNING, STATUTES_LABEL, answersFor, diagnose, documentsFor, fcfa, quote, summaryLines, type CapitalMode, type ChangeType, type Departure, type IdType, type InStatutes, type ManagerMode, type QuoteLine, type ReserveSource, type BuyerKind, type ClauseAnswer, type PaymentTerms } from './corporateChange';
 import { CountrySearchSelect } from './CountrySearchSelect';
@@ -16,16 +19,26 @@ type Event = { id: string; field: string; before: string | null; after: string; 
 type Doc = { id: string; name: string; createdAt: string };
 type Data = { enabled: boolean; fee: number; closing?: { stage: LifeStage; dissolution: DissolutionFacts | null }; role?: string; registered?: boolean; items: Change[]; events: Event[]; documents: Doc[] };
 
-const money = (n: number | null) => n === null ? L('Connus avec l’ordre de recette du tribunal') : `${n.toLocaleString('fr-FR')} FCFA`;
+type Fmt = (n: number) => string;
+const cfaFmt: Fmt = n => `${n.toLocaleString('fr-FR')} FCFA`;
+const money = (n: number | null, f: Fmt = cfaFmt) => n === null ? L('Connus avec l’ordre de recette du tribunal') : f(n);
+/** Prices in the business country's currency (never FCFA outside the CFA zones). */
+function usePriceFmt(country: string): Fmt {
+  const [rates, setRates] = useState<Rates | null>(null);
+  const currency = countryPack(country)?.currency ?? 'XOF';
+  useEffect(() => { if (currency !== 'XOF' && currency !== 'XAF' && !FIXED_PEGS_PER_EUR[currency]) void getRates().then(r => setRates(r ?? RATES_UNAVAILABLE)).catch(() => setRates(RATES_UNAVAILABLE)); }, [currency]);
+  return n => payableTariff(country, n, appLang(), rates);
+}
 const day = (d: string) => new Date(d).toLocaleDateString(appLocale());
 /** Valeur d'un résumé : date lisible, sinon libellé traduit si c'est un libellé fixe. */
 export const shown = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(`${v}T12:00:00Z`).toLocaleDateString(appLocale()) : L(v);
 
-export function QuoteLines({ lines }: { lines: QuoteLine[] }) {
-  return <div className="cc-quote">{lines.map(l => <div key={l.label} className="c5-row"><span>{L(l.label)}<small>{l.payTo === 'TRIBUNAL' ? L('À régler au tribunal de commerce') : L('À régler à Sankofa (Mobile Money)')}</small></span><b>{money(l.amount)}</b></div>)}</div>;
+export function QuoteLines({ lines, fmt }: { lines: QuoteLine[]; fmt?: Fmt }) {
+  return <div className="cc-quote">{lines.map(l => <div key={l.label} className="c5-row"><span>{L(l.label)}<small>{l.payTo === 'TRIBUNAL' ? L('À régler au tribunal de commerce') : L('À régler à Sankofa (Mobile Money)')}</small></span><b>{money(l.amount, fmt)}</b></div>)}</div>;
 }
 
 export function CorporateChanges({ business, isAdmin }: { business: { id: string; name: string; country: string; legalForm: string; activity?: string; role?: string }; isAdmin: boolean }) {
+  const priceFmt = usePriceFmt(business.country);
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -91,13 +104,13 @@ export function CorporateChanges({ business, isAdmin }: { business: { id: string
     {data.items.map(c => <article key={c.id} className="cc-card">
       <div className="c5-row"><span><b>{L(c.label)}</b><small>{L('Demandé le')} {day(c.createdAt)} · {L(c.statusLabel)}</small></span></div>
       <p className="c5-note">{c.summary.filter(([k]) => k !== 'RCCM').map(([k, v]) => `${L(k)} : ${shown(v)}`).join(' · ')}</p>
-      <QuoteLines lines={c.quote.lines} />
+      <QuoteLines lines={c.quote.lines} fmt={priceFmt} />
       {c.registryFeeReference && <p className="c5-note">{L('Ordre de recette')} : {c.registryFeeReference}</p>}
       {c.actsDocumentIds.length > 0 && <p className="c5-note">{L('Tes actes en projet (PDF et Word)')} : {data.documents.filter(d => c.actsDocumentIds.includes(d.id) && d.name.endsWith('.pdf')).map(d => d.name.replace(/\.pdf$/, '')).join(' · ') || L('dans tes documents, rubrique Modifications')}</p>}
       <p className="cc-next">{L(c.next)}</p>
       {(owner || (mandatary && c.requesterRole === 'MANDATARY' && c.mandateChecked)) && <div className="c5-actions">
         {c.requesterRole === 'MANDATARY' && <span className="c5-note">{L('Demande sur mandat de')} {c.mandatorName} · {L(c.mandateChecked ? 'mandat vérifié' : 'mandat en cours de vérification')}</span>}
-        {c.payable && <button className="c5-btn small" disabled={busy} onClick={() => void payNow(c)}>{L('Payer')} {c.quote.sankofaTotal.toLocaleString('fr-FR')} FCFA</button>}
+        {c.payable && <button className="c5-btn small" disabled={busy} onClick={() => void payNow(c)}>{L('Payer')} {priceFmt(c.quote.sankofaTotal)}</button>}
         {c.paymentStatus === 'PENDING' && <span className="c5-note">{L('Paiement en attente de confirmation.')}</span>}
         {c.status === 'QUOTED' && c.paid && !c.actsDocumentIds.length && <button className="c5-btn small" disabled={busy} onClick={() => void act(c, 'acts')}>{L('Préparer mes actes')}</button>}
         {['QUOTED', 'ACTS_DRAFTED'].includes(c.status) && <>
@@ -404,7 +417,7 @@ export function CorporateChanges({ business, isAdmin }: { business: { id: string
       <p className="cc-step-n">{L('Étape')} {total} / {total}</p>
       <div className="c5-row"><span>{L('Entreprise')}<small>{business.name}</small></span></div>
       {summaryLines(type, check.value, true).map(([k, v]) => <div key={k} className="c5-row"><span>{L(k)}<small>{shown(v)}</small></span></div>)}
-      <QuoteLines lines={quote({ sankofaFee: data.fee, registryFee: null, country: business.country }).lines} />
+      <QuoteLines lines={quote({ sankofaFee: data.fee, registryFee: null, country: business.country }).lines} fmt={priceFmt} />
       <p className="c5-note">{L('Pièces pour le dépôt')} : {documentsFor(type, check.value, business.legalForm, business.country).map(d => L(d)).join(' · ')}</p>
       <label className="cc-consent"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} /> {L(mandatary ? 'J’agis sur mandat du dirigeant et je confie à Sankofa la préparation et le suivi de cette modification.' : 'Je suis le gérant et je confie à Sankofa la préparation et le suivi de cette modification.')}</label>
       <div className="c5-actions"><button className="c5-btn secondary" onClick={() => setStep(total - 2)}>{L('Retour')}</button><button className="c5-btn" disabled={busy || !consent} onClick={() => void send()}>{L('Envoyer ma demande')}</button></div>

@@ -67,6 +67,7 @@ function Transition() {
       {L('CMU par mois')} : <strong>{fcfa(cmuMonthly(rsti.persons))}</strong></p>
     <p><small>{L('Estimation selon le')} {RSTI_SOURCE}. {L('La CNPS fixe le montant exact.')} <a href="https://www.cnps.ci/independant/" target="_blank" rel="noopener">cnps.ci</a></small></p>
     <p><small>{L('CMU')} : {CMU_SOURCE}. <a href="https://ipscnam.ci/" target="_blank" rel="noopener">ipscnam.ci</a></small></p>
+    <p><Link className="c5-btn secondary" to="/outils-gestion">{L('Outils de gestion')}</Link></p>
     <p><Link className="c5-btn" to="/simulateur">{L('Commencer gratuitement')}</Link></p>
   </div></PublicShell>;
 }

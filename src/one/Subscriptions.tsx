@@ -108,7 +108,7 @@ function BusinessSubscriptions({ country, businessId }: { country: string; busin
     </dl>}
     {known && <p>{active ? `${L('Si tu renouvelles avant la fin, les')} ${SUBSCRIPTION_DAYS} ${L('nouveaux jours s’ajoutent après le')} ${until}.` : L("Choisis ton offre. Paiement par Mobile Money ou carte, sans engagement, renouvelable chaque mois.")}</p>}
     {known && state.isOwner !== false && <div className="c5-actions" style={{ flexWrap: 'wrap' }}>
-      {state.upgrade && <button type="button" className="one-button primary" disabled={!!busy} onClick={() => void subscribe('UPGRADE')}>{busy === 'UPGRADE' ? <Loader2 size={16} className="spin" /> : null}{L('Passer à PME')} — {state.upgrade.amount.toLocaleString(appLocale())} FCFA <small>({state.upgrade.daysLeft} {L('jours restants')})</small></button>}
+      {state.upgrade && <button type="button" className="one-button primary" disabled={!!busy} onClick={() => void subscribe('UPGRADE')}>{busy === 'UPGRADE' ? <Loader2 size={16} className="spin" /> : null}{L('Passer à PME')} — {local ? localTariff(country, state.upgrade.amount, currentAppLang(), rates) : `${(state.upgrade.amount).toLocaleString(appLocale())} FCFA`} <small>({state.upgrade.daysLeft} {L('jours restants')})</small></button>}
       {state.canPause && <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
         <label>{L('Pause de')} <input type="number" min={1} max={state.pauseDaysLeft} value={pauseDays} onChange={e => setPauseDays(Math.max(1, Math.min(state.pauseDaysLeft ?? 1, Number(e.target.value) || 1)))} style={{ width: 64 }} /> {L('jours')}</label>
         <button type="button" className="c5-btn secondary small" disabled={!!busy} onClick={() => void act('pause')}>{L('Mettre en pause')}</button>
@@ -118,13 +118,13 @@ function BusinessSubscriptions({ country, businessId }: { country: string; busin
       {active && !state.stopped && <button type="button" className="c5-btn secondary small" disabled={!!busy} onClick={() => void act('stop')}>{L('Arrêter le renouvellement')}</button>}
       {state.stopped && <button type="button" className="c5-btn small" disabled={!!busy} onClick={() => void act('restart')}>{L('Reprendre le renouvellement')}</button>}
     </div>}
-    <p className="one-plans-note">{L('Ton abonnement s’ouvre dès que tu as payé.')} {L('TVA')} : {SANKOFA_VAT_RATE * 100} %.{local ? ` ${L('Tu paies en FCFA. Le prix dans ta monnaie est approximatif.')}` : ''}</p>
+    <p className="one-plans-note">{L('Ton abonnement s’ouvre dès que tu as payé.')} {L('TVA')} : {SANKOFA_VAT_RATE * 100} %.{local ? ` ${L('Prix affichés dans ta monnaie')}.` : ''}</p>
     <div className="one-plans-grid">{PLANS.map(p => <article key={p.id} className={active === p.id ? 'on' : ''}>
-      <header><strong>{p.name}</strong><span>{p.amount.toLocaleString(appLocale())} FCFA<small> {L("/ mois")}</small>{local && <small className="one-plans-local">{localTariff(country, p.amount, currentAppLang(), rates)}</small>}</span></header>
+      <header><strong>{p.name}</strong><span>{local ? localTariff(country, p.amount, currentAppLang(), rates) : `${(p.amount).toLocaleString(appLocale())} FCFA`}<small> {L("/ mois")}</small></span></header>
       <em>{p.spaces}</em><p>{p.audience}</p>
       <ul>{planFeatures(p.features, country).map(f => <li key={f}><Check size={15} />{L(f)}</li>)}</ul>
       <button className="one-button primary" disabled={!!busy || !known} onClick={() => void subscribe(p.id)}>{busy === p.id ? <Loader2 size={16} className="spin" /> : null}{active === p.id || state?.pausedPlan === p.id ? L("Renouveler") : `${L('Souscrire à l’offre')} ${p.name}`}</button>
-      <button className="one-button" disabled={!!busy || !known} onClick={() => void subscribe(p.id === 'TPE' ? 'TPE_AN' : 'PME_AN')}>{busy === `${p.id}_AN` ? <Loader2 size={16} className="spin" /> : null}{L('Payer 1 an')} — {annualPrice(p.amount).toLocaleString(appLocale())} FCFA <small>({L('2 mois offerts')})</small></button>
+      <button className="one-button" disabled={!!busy || !known} onClick={() => void subscribe(p.id === 'TPE' ? 'TPE_AN' : 'PME_AN')}>{busy === `${p.id}_AN` ? <Loader2 size={16} className="spin" /> : null}{L('Payer 1 an')} — {local ? localTariff(country, annualPrice(p.amount), currentAppLang(), rates) : `${(annualPrice(p.amount)).toLocaleString(appLocale())} FCFA`} <small>({L('2 mois offerts')})</small></button>
     </article>)}</div>
     {msg && <div className="one-error" role="alert">{msg}</div>}
     {known && state.history.length > 0 && <details className="one-plans-history"><summary>{L('Historique des paiements')}</summary><ul>

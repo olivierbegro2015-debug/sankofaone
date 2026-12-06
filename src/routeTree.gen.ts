@@ -25,6 +25,7 @@ import { Route as MentionsLegalesRouteImport } from './routes/mentions-legales'
 import { Route as OffresRouteImport } from './routes/offres'
 import { Route as OlivierBegroRouteImport } from './routes/olivier-begro'
 import { Route as OscRouteImport } from './routes/osc'
+import { Route as OutilsGestionRouteImport } from './routes/outils-gestion'
 import { Route as PartenairesRouteImport } from './routes/partenaires'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SimulateurRouteImport } from './routes/simulateur'
@@ -140,6 +141,11 @@ const OlivierBegroRoute = OlivierBegroRouteImport.update({
 const OscRoute = OscRouteImport.update({
   id: '/osc',
   path: '/osc',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OutilsGestionRoute = OutilsGestionRouteImport.update({
+  id: '/outils-gestion',
+  path: '/outils-gestion',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PartenairesRoute = PartenairesRouteImport.update({
@@ -350,6 +356,7 @@ export interface FileRoutesByFullPath {
   '/offres': typeof OffresRoute
   '/olivier-begro': typeof OlivierBegroRoute
   '/osc': typeof OscRoute
+  '/outils-gestion': typeof OutilsGestionRoute
   '/partenaires': typeof PartenairesRoute
   '/reset-password': typeof ResetPasswordRoute
   '/simulateur': typeof SimulateurRoute
@@ -404,6 +411,7 @@ export interface FileRoutesByTo {
   '/offres': typeof OffresRoute
   '/olivier-begro': typeof OlivierBegroRoute
   '/osc': typeof OscRoute
+  '/outils-gestion': typeof OutilsGestionRoute
   '/partenaires': typeof PartenairesRoute
   '/reset-password': typeof ResetPasswordRoute
   '/simulateur': typeof SimulateurRoute
@@ -459,6 +467,7 @@ export interface FileRoutesById {
   '/offres': typeof OffresRoute
   '/olivier-begro': typeof OlivierBegroRoute
   '/osc': typeof OscRoute
+  '/outils-gestion': typeof OutilsGestionRoute
   '/partenaires': typeof PartenairesRoute
   '/reset-password': typeof ResetPasswordRoute
   '/simulateur': typeof SimulateurRoute
@@ -515,6 +524,7 @@ export interface FileRouteTypes {
     | '/offres'
     | '/olivier-begro'
     | '/osc'
+    | '/outils-gestion'
     | '/partenaires'
     | '/reset-password'
     | '/simulateur'
@@ -569,6 +579,7 @@ export interface FileRouteTypes {
     | '/offres'
     | '/olivier-begro'
     | '/osc'
+    | '/outils-gestion'
     | '/partenaires'
     | '/reset-password'
     | '/simulateur'
@@ -623,6 +634,7 @@ export interface FileRouteTypes {
     | '/offres'
     | '/olivier-begro'
     | '/osc'
+    | '/outils-gestion'
     | '/partenaires'
     | '/reset-password'
     | '/simulateur'
@@ -678,6 +690,7 @@ export interface RootRouteChildren {
   OffresRoute: typeof OffresRoute
   OlivierBegroRoute: typeof OlivierBegroRoute
   OscRoute: typeof OscRoute
+  OutilsGestionRoute: typeof OutilsGestionRoute
   PartenairesRoute: typeof PartenairesRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SimulateurRoute: typeof SimulateurRoute
@@ -828,6 +841,13 @@ declare module '@tanstack/react-router' {
       path: '/osc'
       fullPath: '/osc'
       preLoaderRoute: typeof OscRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/outils-gestion': {
+      id: '/outils-gestion'
+      path: '/outils-gestion'
+      fullPath: '/outils-gestion'
+      preLoaderRoute: typeof OutilsGestionRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/partenaires': {
@@ -1102,6 +1122,7 @@ const rootRouteChildren: RootRouteChildren = {
   OffresRoute: OffresRoute,
   OlivierBegroRoute: OlivierBegroRoute,
   OscRoute: OscRoute,
+  OutilsGestionRoute: OutilsGestionRoute,
   PartenairesRoute: PartenairesRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SimulateurRoute: SimulateurRoute,

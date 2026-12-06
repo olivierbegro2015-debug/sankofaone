@@ -31,7 +31,7 @@ export function localTariff(code: string, xofAmount: number, lang: UiLang, rates
   const currency = countryPack(code)?.currency;
   if (!currency || isCfa(currency)) return `${num(xofAmount, lang)} FCFA`;
   const c = convertXof(xofAmount, currency, rates);
-  if (!c) return rates ? `${num(xofAmount, lang)} FCFA` : `… ${currency}`;
+  if (!c) return `… ${currency}`;
   return `${c.fixed ? '' : '≈ '}${num(c.amount, lang)} ${currency}`;
 }
 
@@ -57,7 +57,6 @@ export function currencyName(iso: string, lang: UiLang): string {
 export const canUseIvorianFees = (code: string) => code === 'CI';
 /** Price actually charged (always FCFA) followed by the country-currency equivalent, e.g. « 5 000 FCFA (≈ 98 GHS) ». */
 export function payableTariff(code: string, xofAmount: number, lang: UiLang, rates?: Rates | null) {
-  const cfa = `${num(xofAmount, lang)} FCFA`;
-  const local = localTariff(code, xofAmount, lang, rates);
-  return local === cfa ? cfa : `${cfa} (${local})`;
+  // Owner decision (6 Dec 2026): outside the CFA zones, prices show only the national currency, never FCFA.
+  return localTariff(code, xofAmount, lang, rates);
 }
