@@ -8,7 +8,7 @@ import { useServerFn } from '@tanstack/react-start';
 import { startPayment } from './payments.functions';
 import { SignatureDialog } from './SignatureDialog';
 import { PAYABLE } from './payments';
-import { chargeNotice } from './countryPresentation';
+import { chargeNoticeLocalOnly, localTariff, type Rates } from './countryPresentation';
 import { getRates } from './exchange.functions';
 import type { WaReadResult } from './whatsappParity';
 
@@ -20,6 +20,8 @@ const needsRecord = (d: WaDraft) => d.feature === 'record-action' || (d.feature 
 export function WhatsAppDrafts() {
   const [drafts, setDrafts] = useState<DraftView[]>([]);
   const pay = useServerFn(startPayment);
+  const [rates, setRates] = useState<Rates | null>(null);
+  useEffect(() => { void getRates().then(setRates).catch(() => undefined); }, []);
   const [sensitiveConfirmed, setSensitiveConfirmed] = useState(false);
   const [documentId, setDocumentId] = useState('');
   const [invoiceId, setInvoiceId] = useState('');
@@ -46,7 +48,7 @@ export function WhatsAppDrafts() {
       if (result.ready === false) { setError((result.missing ?? [L('Complète les informations et les pièces de ton dossier.')]).join(' · ')); return; }
       if (result.kind === 'payment' && result.product && result.businessId && result.requestId) {
         const charged = (PAYABLE as Record<string, { amount: number } | undefined>)[result.product]?.amount;
-        const notice = charged && d.country ? chargeNotice(d.country, charged, currentAppLang(), await getRates().catch(() => null)) : null;
+        const notice = charged && d.country ? chargeNoticeLocalOnly(d.country, charged, currentAppLang(), rates) : null;
         if (notice && !window.confirm(notice)) return;
         const checkout = await pay({ data: { product: result.product, businessId: result.businessId, requestId: result.requestId } });
         if (checkout.ok) window.location.assign(checkout.url); else setError(L(checkout.message));
@@ -73,7 +75,7 @@ export function WhatsAppDrafts() {
       {d.feature === 'registration' && d.values['relation'] !== 'DIRIGEANT' && <label className="grid gap-2 my-4">{L('Mandat ou délégation signée')}<select className="c5-input w-full" value={mandateId} disabled={busy} onChange={e => setMandateId(e.target.value)}><option value="">{L('Choisir une pièce')}</option>{d.documents?.filter(doc => doc.category !== 'Formalisation' && doc.id !== documentId).map(doc => <option key={doc.id} value={doc.id}>{doc.name}</option>)}</select></label>}
       {d.feature === 'fne' && d.values['fneAction'] !== 'CREATE' && <label className="grid gap-2 my-4">{L('Facture de cette entreprise')}<select className="c5-input min-w-0 w-full" value={invoiceId} disabled={busy} onChange={e => setInvoiceId(e.target.value)}><option value="">{L('Choisir une facture')}</option>{d.invoices?.map(i => <option key={i.id} value={i.id}>{i.title}</option>)}</select></label>}
       {d.feature === 'changes' && d.role !== 'OWNER' && <fieldset className="grid gap-2 my-4"><legend>{L('Procuration ou mandat officiel')}</legend><label>{L('Nom du dirigeant')}<input className="c5-input w-full" value={mandatorName} disabled={busy} onChange={e => setMandatorName(e.target.value)} maxLength={160} /></label><select className="c5-input w-full" aria-label={L('Pièce du mandat')} value={mandateId} disabled={busy} onChange={e => setMandateId(e.target.value)}><option value="">{L('Choisir une pièce')}</option>{d.documents?.map(doc => <option key={doc.id} value={doc.id}>{doc.name}</option>)}</select></fieldset>}
-      {d.feature === 'payments' && <p>{d.values['product'] === 'UPGRADE' ? L('Le supplément sera calculé selon les jours payés restants.') : `${PAYABLE[d.values['product'] as 'FORMALISATION' | 'TPE' | 'PME']?.amount.toLocaleString()} FCFA`}</p>}
+      {d.feature === 'payments' && <p>{d.values['product'] === 'UPGRADE' ? L('Le supplément sera calculé selon les jours payés restants.') : localTariff(d.country, PAYABLE[d.values['product'] as 'FORMALISATION' | 'TPE' | 'PME']?.amount ?? 0, currentAppLang(), rates)}</p>}
       {needsSensitiveConsent(d) && <label className="flex items-start gap-2 my-4"><input type="checkbox" checked={sensitiveConfirmed} disabled={busy} onChange={e => setSensitiveConfirmed(e.target.checked)} /><span>{L(d.feature === 'products' ? 'Je demande la publication de ce produit ou service sur mon profil.' : d.feature === 'registration' ? 'Je demande la vérification du certificat et de ma qualité. Je ne valide pas moi-même l’immatriculation.' : d.feature === 'record-action' ? 'Je confirme ce changement de statut. Aucune opération officielle n’est déclarée par cette confirmation.' : d.feature === 'experts' ? 'Je demande l’annulation du rendez-vous sélectionné.' : d.feature === 'changes' ? 'Je confirme être le dirigeant ou agir sur mandat officiel et je confie la préparation de cette modification à Legalis Africa.' : d.feature === 'dossiers' ? 'Je confirme les informations et confie explicitement mon dossier à Legalis Africa pour contrôle.' : d.feature === 'fne' ? 'Je demande explicitement l’envoi de cette facture à la DGI. Cet envoi utilise la clé de mon entreprise.' : 'Je confirme cette offre et souhaite ouvrir le paiement sécurisé. Aucun paiement n’est confirmé par WhatsApp.')}</span></label>}
       {d.feature === 'documents' && d.values['documentAction'] === 'UPLOAD' && <label className="flex items-start gap-2 my-4"><input type="checkbox" checked={acceptUnscanned} disabled={busy} onChange={e => setAcceptUnscanned(e.target.checked)} /><span>{L('Si l’antivirus ne peut pas confirmer cette pièce saine, je confirme connaître son origine et demande son ajout. Une pièce dangereuse ou suspecte reste bloquée.')}</span></label>}
       <label className="flex items-start gap-2 my-4"><input type="checkbox" checked={confirmed} disabled={busy} onChange={e => setConfirmed(e.target.checked)} /><span>{L(d.feature === 'overview' ? 'Je demande cette consultation dans mon espace sécurisé.' : 'Je confirme l’exactitude de ces réponses et demande leur enregistrement.')}</span></label>

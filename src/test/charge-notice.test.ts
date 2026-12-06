@@ -11,3 +11,11 @@ describe('montant réellement demandé hors zone FCFA', () => {
     expect(n).toMatch(/5\s000/);
   });
 });
+
+import { chargeNoticeLocalOnly } from '@/one/countryPresentation';
+describe('WhatsApp hors zone FCFA', () => {
+  it('ne mentionne jamais le FCFA', () => {
+    const n = chargeNoticeLocalOnly('GH', 5000, 'fr', null)!;
+    expect(n).not.toMatch(/FCFA|XOF/);
+  });
+});
