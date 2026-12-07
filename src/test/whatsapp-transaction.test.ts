@@ -75,21 +75,21 @@ describe('WhatsApp transactionnel — cahier 29 novembre', () => {
     expect(sectionFeatures('help', 'SN').map(f => f.id)).toContain('payments');
   });
   it('Créer conserve la création, l’ajout, OSC, e-Entreprenant et les dossiers', () => {
-    expect(sectionFeatures('formalization', 'CI').map(f => f.id)).toEqual(['create', 'registered', 'osc', 'entreprenant', 'dossiers', 'registration', 'transition']);
+    expect(sectionFeatures('formalization', 'CI').map(f => f.id)).toEqual(['create', 'registered', 'osc', 'entreprenant', 'dossiers', 'registration', 'transition', 'pnri-followup']);
   });
   it('Sécuriser conserve les contrats, modifications, registre, autorisations et documents', () => {
     expect(sectionFeatures('legal', 'CI').map(f => f.id)).toEqual(['contracts', 'changes', 'registry', 'permits', 'documents', 'record-action']);
   });
   it('Gérer conserve la gestion, les voyages, la comptabilité et la fiscalité', () => {
-    expect(sectionFeatures('business', 'CI').map(f => f.id)).toEqual(['invoices', 'treasury', 'activity-book', 'travel', 'ledger', 'tax-profile', 'statements', 'fne', 'tax-portals', 'products', 'overview', 'business-tools']);
+    expect(sectionFeatures('business', 'CI').map(f => f.id)).toEqual(['invoices', 'treasury', 'activity-book', 'travel', 'ledger', 'tax-profile', 'statements', 'fne', 'tax-portals', 'products', 'overview', 'business-tools', 'bank-reconciliation', 'payroll', 'stock', 'purchases', 'leave', 'client-followups']);
   });
   it('Développer conserve le financement, les opportunités, partenaires et parrainage', () => {
-    expect(sectionFeatures('funding', 'CI').map(f => f.id)).toEqual(['financing', 'opportunities', 'partner', 'profile']);
+    expect(sectionFeatures('funding', 'CI').map(f => f.id)).toEqual(['financing', 'opportunities', 'partner', 'profile', 'compare-funding']);
   });
   it('garde les accès transversaux sous Assistance et les deux outils de simulation', () => {
     expect(sectionFeatures('help', 'CI').map(f => f.id)).toEqual(['experts', 'connections', 'payments', 'businesses', 'security', 'privacy', 'tutorials', 'support', 'offers']);
     expect(sectionFeatures('simulator', 'CI').map(f => f.id)).toEqual(['diagnostic', 'compass']);
-    expect(new Set(WA_FEATURES.map(f => f.id)).size).toBe(40);
+    expect(new Set(WA_FEATURES.map(f => f.id)).size).toBe(48);
   });
   it('exige DJELI explicitement et STOP IA ne désabonne pas des démarches', () => {
     const on = turn('DJELI Comment créer ?');

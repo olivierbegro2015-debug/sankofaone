@@ -14,7 +14,7 @@ import { transactionMenu } from '@/one/whatsappTransaction';
 import { loginHref } from '@/one/loginLink';
 
 const TITLE = 'Sankofa One sur WhatsApp Business';
-const DESCRIPTION = 'Sankofa One sur WhatsApp Business : formaliser ton activité, suivre ton dossier et parler à un conseiller depuis ton téléphone.';
+const DESCRIPTION = 'Sankofa One sur WhatsApp Business : retrouve les menus Créer, Sécuriser, Gérer et Développer, les outils de gestion et les accès au site sécurisé.';
 
 export const Route = createFileRoute('/whatsapp')({
   head: () => ({

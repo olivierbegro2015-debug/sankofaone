@@ -382,6 +382,27 @@ describe('Lovable WhatsApp Business connection (no Meta keys)', () => {
   it('rejects a delivery without a delivery id', async () => {
     expect((await gwPost(inbound('wamid.G0', 'bonjour'), { delivery: '' })).status).toBe(400);
   });
+  it('reçoit la recherche signée puis ouvre le stock sans IA, écritures métier ni rejeu de réponse', async () => {
+    rowsOf('whatsapp_contacts').push({ wa_id: '2250700000000', user_id: 'user-search', step: 'menu', country: 'CI', answers: {} });
+    const commands = ['FONCTIONS', 'RECHERCHE stock', 'OUVRIR stock'];
+    for (const [index, command] of commands.entries()) {
+      const body = inbound(`wamid.search.${index}`, command);
+      const delivery = `dlv-search-${index}`;
+      expect((await gwPost(body, { delivery })).status).toBe(200);
+      expect((await gwPost(body, { delivery })).status).toBe(200);
+    }
+    const replies = graphCalls.filter(c => c.body.type === 'text');
+    expect(replies).toHaveLength(3);
+    const last = replies[2];
+    if (!last) throw new Error('Réponse stock absente');
+    expect(String(last.body['text']?.['body'])).toContain('/outils-gestion?country=CI&wa_lang=fr#stock');
+    expect(last.url).toBe('https://connector-gateway.lovable.dev/whatsapp/messages');
+    expect(rowsOf('whatsapp_webhook_events')).toHaveLength(3);
+    expect(rowsOf('whatsapp_webhook_events').every(row => row['processed_at'] !== null)).toBe(true);
+    expect(rowsOf('records')).toHaveLength(0);
+    expect(rowsOf('payments')).toHaveLength(0);
+    expect(djeliAnswer).not.toHaveBeenCalled();
+  });
   it('stores the delivery, replies once through the gateway, and a retried delivery is not re-processed', async () => {
     const body = inbound('wamid.G1', 'bonjour');
     expect((await gwPost(body, { delivery: 'dlv-G1' })).status).toBe(200);

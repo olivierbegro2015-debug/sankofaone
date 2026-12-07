@@ -2,7 +2,7 @@ import { needsWaPin } from './whatsappPin';
 // Deterministic adapter over the existing simulator. Only navigation metadata is stored here.
 import { botTurn, normalizeState, parseCountry, type BotState, type BotTurn } from './whatsappBot';
 import { officialLang } from './simulator';
-import { WA_FEATURES, WA_LANGS, WA_SECTIONS, WA_SECTION_LABELS, WA_MENU_PAGE_SIZE, resolveWaSection, sectionFeatures, waFeatureUrl, waLabel, type WaLang, type WaSection } from './whatsappTransactionCatalog';
+import { WA_FEATURES, WA_LANGS, WA_SECTIONS, WA_SECTION_LABELS, WA_MENU_PAGE_SIZE, availableWaFeatures, searchWaFeatures, resolveWaSection, sectionFeatures, waFeatureUrl, waLabel, type WaFeature, type WaLang, type WaSection } from './whatsappTransactionCatalog';
 import { WA_DRAFT_KEY, readWaDraft, startNative, nativeAnswer, nativePrompt, waNativeMessage, NATIVE_FEATURES, type WaNativeContext } from './whatsappNative';
 import { taxPortalLinks } from './taxPortals';
 import { normalizeWaCommand, resolveWaIntent } from './whatsappIntent';
@@ -58,13 +58,37 @@ const TIP: Record<WaLang, string> = {
   ar: '💡 في أي وقت: MENU للعودة، RETOUR للتصحيح، LANGUE أو PAYS للتغيير.',
 };
 export function transactionMenu(lang: WaLang): string {
-  return [HELLO[lang][0], ...WA_SECTIONS.map((s, i) => `${i + 1} · *${waLabel(WA_SECTION_LABELS[s], lang)}* — ${HINT[s]?.[lang] ?? ''}`), HELLO[lang][1], TIP[lang]].join('\n');
+  return [HELLO[lang][0], ...WA_SECTIONS.map((s, i) => `${i + 1} · *${waLabel(WA_SECTION_LABELS[s], lang)}* — ${HINT[s]?.[lang] ?? ''}`), HELLO[lang][1], TIP[lang], discoveryText(lang)].join('\n');
+}
+const DISCOVERY: Record<WaLang, string> = {
+  fr: '🔎 FONCTIONS : tous les menus · RECHERCHE suivi du besoin (ex. RECHERCHE stock).',
+  en: '🔎 FEATURES: all menus · SEARCH followed by your need (e.g. SEARCH stock).',
+  pt: '🔎 FUNCOES: todos os menus · PESQUISA seguida da necessidade (ex. PESQUISA stock).',
+  es: '🔎 FUNCIONES: todos los menús · BUSCAR seguido de tu necesidad (ej. BUSCAR stock).',
+  ar: '🔎 وظائف: كل القوائم · بحث ثم حاجتك (مثال: بحث المخزون).',
+};
+const discoveryText = (lang: WaLang) => DISCOVERY[lang];
+export function waFeatureAccess(feature: WaFeature, lang: WaLang): 'chat' | 'guided' | 'web' {
+  if (feature.id === 'transition' || (feature.id === 'diagnostic' && lang === 'fr')) return 'chat';
+  return NATIVE_FEATURES.some(id => id === feature.id) ? 'guided' : 'web';
+}
+function accessLabel(feature: WaFeature, lang: WaLang): string {
+  const labels = { chat: ['WhatsApp', 'WhatsApp', 'WhatsApp', 'WhatsApp', 'واتساب'], guided: ['Saisie WhatsApp', 'WhatsApp form', 'Formulário WhatsApp', 'Formulario WhatsApp', 'إدخال عبر واتساب'], web: ['Site sécurisé', 'Secure website', 'Site seguro', 'Sitio seguro', 'الموقع الآمن'] } as const;
+  return waLabel(labels[waFeatureAccess(feature, lang)], lang);
+}
+export function transactionChoices(state: BotState): { command: string; label: string }[] {
+  const tx = readTransaction(state);
+  const draft = readWaDraft(state.answers);
+  if (state.step !== 'menu' || (draft && !draft.paused) || (readPnri(state.answers[PNRI_KEY]) && !readPnri(state.answers[PNRI_KEY])?.paused)) return [];
+  if (!tx.section) return WA_SECTIONS.map((section, i) => ({ command: String(i + 1), label: waLabel(WA_SECTION_LABELS[section], tx.lang) }));
+  return sectionFeatures(tx.section, state.country).slice(tx.page * WA_MENU_PAGE_SIZE, (tx.page + 1) * WA_MENU_PAGE_SIZE).map((feature, i) => ({ command: String(i + 1), label: waLabel(feature.labels, tx.lang) }));
 }
 function sectionMenu(tx: Tx, country: string | null): string {
   if (!tx.section) return transactionMenu(tx.lang);
   const features = sectionFeatures(tx.section, country);
-  const page = Math.min(tx.page, Math.max(0, Math.ceil(features.length / WA_MENU_PAGE_SIZE) - 1));
-  return [`*${waLabel(WA_SECTION_LABELS[tx.section], tx.lang)}* — ${({ fr: 'super choix ! Que veux-tu faire ?', en: 'great choice! What would you like to do?', pt: 'ótima escolha! O que queres fazer?', es: '¡buena elección! ¿Qué quieres hacer?', ar: 'اختيار رائع! ماذا تريد أن تفعل؟' } as Record<WaLang, string>)[tx.lang]}`, ...features.slice(page * WA_MENU_PAGE_SIZE, (page + 1) * WA_MENU_PAGE_SIZE).map((f, i) => `${i + 1} · ${waLabel(f.labels, tx.lang)}`), ...((page + 1) * WA_MENU_PAGE_SIZE < features.length ? [`10 · ${waLabel(['Suite', 'Next', 'Seguinte', 'Siguiente', 'التالي'], tx.lang)}`] : []), ...(tx.section === 'help' ? ['ASSISTANCE'] : []), WORDS[tx.lang].choose].join('\n');
+  const pages = Math.max(1, Math.ceil(features.length / WA_MENU_PAGE_SIZE));
+  const page = Math.min(tx.page, pages - 1);
+  return [`*${waLabel(WA_SECTION_LABELS[tx.section], tx.lang)}* · ${page + 1}/${pages}`, ...features.slice(page * WA_MENU_PAGE_SIZE, (page + 1) * WA_MENU_PAGE_SIZE).map((f, i) => `${i + 1} · ${waLabel(f.labels, tx.lang)} — ${accessLabel(f, tx.lang)}`), ...((page + 1) * WA_MENU_PAGE_SIZE < features.length ? [`10 · ${waLabel(['Suite', 'Next', 'Seguinte', 'Siguiente', 'التالي'], tx.lang)} (${page + 2}/${pages})`] : []), ...(tx.section === 'help' ? ['ASSISTANCE'] : []), WORDS[tx.lang].choose, discoveryText(tx.lang)].join('\n');
 }
 
 /** Read the linked business projection only for a native form, not for ordinary navigation. */
@@ -80,7 +104,7 @@ export function transactionNeedsNative(state: BotState, input: string): boolean 
   const word = normalizeWaCommand(input);
   const tx = readTransaction(state);
   const id = resolveWaIntent(input)?.feature;
-  const feature = id ? WA_FEATURES.find(f => f.id === id) : state.step === 'menu' && tx.section && Number(word) <= WA_MENU_PAGE_SIZE ? sectionFeatures(tx.section, state.country)[tx.page * WA_MENU_PAGE_SIZE + Number(word) - 1] : undefined;
+  const feature = id ? availableWaFeatures(state.country).find(f => f.id === id) : state.step === 'menu' && tx.section && Number(word) <= WA_MENU_PAGE_SIZE ? sectionFeatures(tx.section, state.country)[tx.page * WA_MENU_PAGE_SIZE + Number(word) - 1] : undefined;
   return Boolean(feature && NATIVE_FEATURES.some(f => f === feature.id));
 }
 
@@ -147,6 +171,21 @@ export function transactionTurn(prev: BotState, input: string, base: string | nu
     state.step = 'menu'; tx.section = null; tx.page = 0; tx.mode = 'transaction'; tx.expiresAt = 0;
     return emit([menu()]);
   }
+  const search = /^(?:RECHERCHE|SEARCH|PESQUISA|BUSCAR|بحث)(?:\s+(.+))?$/.exec(word);
+  if (/^(FONCTIONS|FEATURES|FUNCOES|FUNCIONES|وظائف)$/.test(word) || search) {
+    if (draft && opts.native && draft.userId === opts.native.userId) state.answers[WA_DRAFT_KEY] = JSON.stringify({ ...draft, paused: true });
+    const pn = readPnri(state.answers[PNRI_KEY]);
+    if (pn) state.answers[PNRI_KEY] = JSON.stringify({ ...pn, paused: true });
+    if (state.step !== 'menu') tx.resume = state.step;
+    state.step = 'menu'; tx.section = null; tx.page = 0; tx.mode = 'transaction'; tx.expiresAt = 0;
+    if (search) {
+      const matches = searchWaFeatures(search[1] ?? '', state.country);
+      const none = waLabel(['Aucun résultat. Essaie un autre mot.', 'No result. Try another word.', 'Sem resultado. Tenta outra palavra.', 'Sin resultados. Prueba otra palabra.', 'لا توجد نتائج. جرب كلمة أخرى.'], tx.lang);
+      const open = waLabel(['OUVRIR', 'OPEN', 'ABRIR', 'ABRIR', 'افتح'], tx.lang);
+      return emit([...(matches.length ? matches.slice(0, WA_MENU_PAGE_SIZE).map(f => `${waLabel(f.labels, tx.lang)} — ${accessLabel(f, tx.lang)}\n${open} ${f.id}`) : [none]), ...(matches.length > WA_MENU_PAGE_SIZE ? [waLabel(['Précise ta recherche pour voir les autres résultats.', 'Narrow your search to see other results.', 'Especifica a pesquisa para ver outros resultados.', 'Precisa tu búsqueda para ver otros resultados.', 'حدد بحثك لعرض نتائج أخرى.'], tx.lang)] : []), discoveryText(tx.lang)]);
+    }
+    return emit([transactionMenu(tx.lang), ...WA_SECTIONS.filter(s => s !== 'djeli').map((s, i) => `${i + 1} · ${waLabel(WA_SECTION_LABELS[s], tx.lang)} · ${sectionFeatures(s, state.country).length}`)]);
+  }
   if (/^(ASSISTANCE|CONSEILLER|SUPPORT|WA:HELP)$/.test(word)) { tx.mode = 'transaction'; return emit([], 'handoff'); }
   if (/^(ANNULER|CANCEL|CANCELAR)$/.test(word)) { delete state.answers[WA_DRAFT_KEY]; tx.mode = 'transaction'; tx.section = null; return emit([waNativeMessage('cancelled', tx.lang), menu()]); }
   if (draft && opts.native && draft.userId === opts.native.userId && /^(CONTINUER|REPRENDRE|RESUME|CONTINUE|CONTINUAR|WA:CONTINUE)$/.test(word)) {
@@ -180,7 +219,7 @@ export function transactionTurn(prev: BotState, input: string, base: string | nu
     const secure = WA_FEATURES.find(f => f.id === 'security');
     // Payment opens the provider's checkout here: the operator's PIN authorizes it, the amount stays server-owned.
     if (result.draft.phase === 'ready' && result.draft.feature === 'payments') return emit([result.reply], 'pay');
-    if (result.draft.phase === 'ready' && needsWaPin(result.draft.feature, result.draft.values)) return emit([result.reply, PIN_PROMPT[tx.lang] ?? PIN_PROMPT['fr']!]);
+    if (result.draft.phase === 'ready' && needsWaPin(result.draft.feature, result.draft.values)) return emit([result.reply, PIN_PROMPT[tx.lang] ?? PIN_PROMPT['fr'] ?? '']);
     const url = result.draft.phase === 'ready' && secure ? waFeatureUrl(secure, base, state.country, tx.lang) : null;
     return emit([result.reply, ...(url ? [url] : [])]);
   }
@@ -209,7 +248,7 @@ export function transactionTurn(prev: BotState, input: string, base: string | nu
     return emit([menu()]);
   }
   const featureId = intent?.feature;
-  const feature = featureId ? WA_FEATURES.find(f => f.id === featureId) : state.step === 'menu' && tx.section && Number(word) <= WA_MENU_PAGE_SIZE ? sectionFeatures(tx.section, state.country)[tx.page * WA_MENU_PAGE_SIZE + Number(word) - 1] : undefined;
+  const feature = featureId ? availableWaFeatures(state.country).find(f => f.id === featureId) : state.step === 'menu' && tx.section && Number(word) <= WA_MENU_PAGE_SIZE ? sectionFeatures(tx.section, state.country)[tx.page * WA_MENU_PAGE_SIZE + Number(word) - 1] : undefined;
   if (feature && !(['osc', 'entreprenant', 'transition'].includes(feature.id) && state.country !== 'CI')) {
     tx.mode = 'transaction';
     if (feature.id === 'tax-portals') return portalReply();

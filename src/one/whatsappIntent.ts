@@ -9,10 +9,13 @@ const commands: Record<string, string> = {
   FINANCEMENT: 'financing', FUNDING: 'financing', VOYAGE: 'travel', TRAVEL: 'travel', MODIFICATION: 'changes', MODIFICATIONS: 'changes', REGISTRE: 'registry',
   COMPTABILITE: 'ledger', ETATS: 'statements', AUTORISATION: 'permits', OPPORTUNITE: 'opportunities',
   PRODUIT: 'products', PRODUITS: 'products', RENDEZVOUS: 'experts', 'RENDEZ-VOUS': 'experts', EXPERT: 'experts', VERIFICATION: 'registration', REPRENDRE_DOSSIER: 'record-action', CONSULTER: 'overview',
+  PAIE: 'payroll', PAYROLL: 'payroll', STOCK: 'stock', ACHATS: 'purchases', CONGES: 'leave', CLIENTS: 'client-followups', RAPPROCHEMENT: 'bank-reconciliation', TUTORIELS: 'tutorials', OFFRES: 'offers', 'SUIVI PNRI': 'pnri-followup',
 };
 export function resolveWaIntent(input: string): WaIntent | null {
   const word = normalizeWaCommand(input);
   if (word.startsWith('WA:FEATURE:')) return { feature: word.slice(11).toLowerCase(), values: {} };
+  const open = /^(?:OUVRIR|OPEN|ABRIR|افتح)\s+([A-Z0-9-]+)$/i.exec(word);
+  if (open?.[1]) return { feature: open[1].toLowerCase(), values: {} };
   const exact = commands[word]; if (exact) return { feature: exact, values: {} };
   const views: Record<string, [string, string]> = { SOLDE: ['ACTIVITY', 'CASH'], BENEFICE: ['ACTIVITY', 'CASH'], BALANCE: ['ACTIVITY', 'CASH'], IMPOTS: ['ACTIVITY', 'FISCAL'], ECHEANCES: ['ACTIVITY', 'DEADLINES'], 'MES FACTURES': ['ACTIVITY', 'INVOICES'], 'MES DOCUMENTS': ['FILES', 'DOCUMENTS'], 'MES DOSSIERS': ['FILES', 'FORMALIZATIONS'], ABONNEMENT: ['ACCOUNT', 'SUBSCRIPTION'], EXPORT: ['ACCOUNT', 'EXPORT'], NOTIFICATIONS: ['ACCOUNT', 'NOTIFICATIONS'], CONNEXIONS: ['ACCOUNT', 'CONNECTIONS'], VEILLE: ['FILES', 'WATCH'], 'MES RENDEZ-VOUS': ['SERVICES', 'APPOINTMENTS'], 'MES VOYAGES': ['SERVICES', 'TRAVEL'] };
   const view = views[word]; if (view) return { feature: 'overview', values: { readGroup: view[0], readView: view[1] } };

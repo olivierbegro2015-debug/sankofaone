@@ -35,7 +35,7 @@ function Tools() {
     <h1>{L('Outils de gestion')}</h1>
     <p><small>{L('Les calculs se font sur ton téléphone. Connecte-toi pour enregistrer tes registres et les retrouver plus tard.')}</small></p>
 
-    <h2>{L('Rapprochement banque ou Mobile Money')}</h2>
+    <h2 id="rapprochement" className="scroll-mt-24">{L('Rapprochement banque ou Mobile Money')}</h2>
     <p>{L('Colle une ligne par opération : date ; montant ; libellé.')}</p>
     <label style={{ display: 'block' }}>{L('Relevé de la banque ou du Mobile Money')}<textarea style={area} value={st} onChange={e => setSt(e.target.value)} placeholder="02/03/2026;15000;Orange Money" /></label>
     <label style={{ display: 'block' }}>{L('Mon cahier (ventes et dépenses)')}<textarea style={area} value={bk} onChange={e => setBk(e.target.value)} placeholder="01/03/2026;15000;Vente" /></label>
@@ -45,7 +45,7 @@ function Tools() {
 
     <BankRecHistory summary={{ matched: rec.matched.length, onlyStatement: rec.onlyStatement.length, onlyBooks: rec.onlyBooks.length, gapAmount: rec.onlyStatement.reduce((a, l) => a + l.amount, 0) - rec.onlyBooks.reduce((a, l) => a + l.amount, 0) }} />
 
-    <h2>{L('Comparer des offres de financement')}</h2>
+    <h2 id="financement" className="scroll-mt-24">{L('Comparer des offres de financement')}</h2>
     <p>{L('Saisis les offres reçues de ta banque ou de ta microfinance.')}</p>
     {offers.map((o, i) => <fieldset key={i} className="c5-card" style={{ padding: 10, margin: '8px 0' }}>
       <legend>{o.name}</legend>
@@ -64,11 +64,11 @@ function Tools() {
         {L('CNPS part salarié')} : {fmt(cnps.employee)} FCFA · {L('CNPS part employeur')} : {fmt(cnps.employer)} FCFA<br />
         {L('Salaire net estimé')} : <strong>{fmt(Math.max(0, pay.gross - its.net - cnps.employee - (pay.gross ? 500 : 0)))} FCFA</strong></p>
       <p><small>{L('Barème ITS : ordonnance 2023-719, en vigueur depuis le 1er janvier 2024 (DGI). CNPS : barème 2025, accident du travail compté à 2 %, CMU 500 FCFA retenus au salarié. Estimation : vérifie avec ton comptable.')} <a href="https://www.dgi.gouv.ci/" target="_blank" rel="noopener">dgi.gouv.ci</a></small></p>
-      <Payslips />
-      <Leaves />
+      <div id="paie" className="scroll-mt-24"><Payslips /></div>
+      <div id="conges" className="scroll-mt-24"><Leaves /></div>
     </>}
-    <StockMoves />
-    <PurchaseOrders />
-    <CrmFollowups />
+    <div id="stock" className="scroll-mt-24"><StockMoves /></div>
+    <div id="achats" className="scroll-mt-24"><PurchaseOrders /></div>
+    <div id="clients" className="scroll-mt-24"><CrmFollowups /></div>
   </div></PublicShell>;
 }

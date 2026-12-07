@@ -1,7 +1,7 @@
 // Browser-safe catalogue: destinations are existing screens, never privileged action URLs.
 export type WaLang = 'fr' | 'en' | 'pt' | 'es' | 'ar';
 export type WaSection = 'formalization' | 'legal' | 'business' | 'funding' | 'simulator' | 'help' | 'djeli';
-export type WaFeature = { id: string; section: WaSection; labels: readonly [string, string, string, string, string]; destination: string; public?: boolean };
+export type WaFeature = { id: string; section: WaSection; labels: readonly [string, string, string, string, string]; destination: string; public?: boolean; anchor?: string; ciOnly?: boolean };
 export const WA_LANGS: readonly WaLang[] = ['fr', 'en', 'pt', 'es', 'ar'];
 export const WA_SECTIONS: readonly WaSection[] = ['simulator', 'formalization', 'legal', 'business', 'funding', 'help', 'djeli'];
 export const WA_MENU_PAGE_SIZE = 9; // Nine services + next page: never more than ten list choices.
@@ -63,9 +63,24 @@ export const WA_FEATURES: readonly WaFeature[] = [
   { id: 'transition', section: 'formalization', labels: ['De l’informel au formel (CI)', 'From informal to formal (CI)', 'Do informal ao formal (CI)', 'De lo informal a lo formal (CI)', 'من غير الرسمي إلى الرسمي (CI)'], destination: '/transition', public: true },
   { id: 'business-tools', section: 'business', labels: ['Outils de gestion', 'Business tools', 'Ferramentas de gestão', 'Herramientas de gestión', 'أدوات الإدارة'], destination: '/outils-gestion', public: true },
   { id: 'offers', section: 'help', labels: ['Nos offres', 'Our offers', 'As nossas ofertas', 'Nuestras ofertas', 'عروضنا'], destination: '/offres', public: true },
+  { id: 'bank-reconciliation', section: 'business', labels: ['Rapprochement banque et Mobile Money', 'Bank and Mobile Money reconciliation', 'Conciliação bancária e Mobile Money', 'Conciliación bancaria y Mobile Money', 'مطابقة البنك وMobile Money'], destination: '/outils-gestion', anchor: 'rapprochement', public: true },
+  { id: 'payroll', section: 'business', labels: ['Bulletins de paie (CI)', 'Payslips (CI)', 'Recibos de salário (CI)', 'Nóminas (CI)', 'كشوف الرواتب (CI)'], destination: '/outils-gestion', anchor: 'paie', public: true, ciOnly: true },
+  { id: 'stock', section: 'business', labels: ['Stock et inventaires', 'Stock and inventory', 'Stock e inventários', 'Existencias e inventarios', 'المخزون والجرد'], destination: '/outils-gestion', anchor: 'stock', public: true },
+  { id: 'purchases', section: 'business', labels: ['Achats et fournisseurs', 'Purchases and suppliers', 'Compras e fornecedores', 'Compras y proveedores', 'المشتريات والموردون'], destination: '/outils-gestion', anchor: 'achats', public: true },
+  { id: 'leave', section: 'business', labels: ['Congés et absences (CI)', 'Leave and absences (CI)', 'Férias e ausências (CI)', 'Vacaciones y ausencias (CI)', 'الإجازات والغياب (CI)'], destination: '/outils-gestion', anchor: 'conges', public: true, ciOnly: true },
+  { id: 'client-followups', section: 'business', labels: ['Clients et relances', 'Clients and follow-ups', 'Clientes e acompanhamento', 'Clientes y seguimiento', 'العملاء والمتابعة'], destination: '/outils-gestion', anchor: 'clients', public: true },
+  { id: 'compare-funding', section: 'funding', labels: ['Comparer les offres de financement', 'Compare funding offers', 'Comparar ofertas de financiamento', 'Comparar ofertas de financiación', 'مقارنة عروض التمويل'], destination: '/outils-gestion', anchor: 'financement', public: true },
+  { id: 'pnri-followup', section: 'formalization', labels: ['Suivi social, crédit et formation PNRI (CI)', 'PNRI social, loan and training follow-up (CI)', 'Acompanhamento social, crédito e formação PNRI (CI)', 'Seguimiento social, crédito y formación PNRI (CI)', 'متابعة الحماية الاجتماعية والقرض والتدريب PNRI (CI)'], destination: '/suivi-pnri', public: true, ciOnly: true },
 ];
 export const waLabel = (labels: WaFeature['labels'], lang: WaLang) => labels[WA_LANGS.indexOf(lang)] ?? labels[0];
-export const sectionFeatures = (section: WaSection, country: string | null) => WA_FEATURES.filter(f => f.section === section && (country === 'CI' || !['osc', 'entreprenant', 'tax-portals', 'transition'].includes(f.id)));
+export const availableWaFeatures = (country: string | null) => WA_FEATURES.filter(f => country === 'CI' || (!f.ciOnly && !['osc', 'entreprenant', 'tax-portals', 'transition'].includes(f.id)));
+export const sectionFeatures = (section: WaSection, country: string | null) => availableWaFeatures(country).filter(f => f.section === section);
+export function searchWaFeatures(query: string, country: string | null): WaFeature[] {
+  const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const words = normalize(query.trim().slice(0, 80)).split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  return availableWaFeatures(country).filter(f => words.every(word => normalize([f.id, ...f.labels].join(' ')).includes(word)));
+}
 
 /** No bearer token or business identifier in chat; the existing Web session enforces membership and second factors. */
 export function waFeatureUrl(feature: WaFeature, base: string | null, country: string | null, lang: WaLang): string | null {
@@ -77,7 +92,7 @@ export function waFeatureUrl(feature: WaFeature, base: string | null, country: s
   if (feature.public) {
     const q = new URLSearchParams({ country, wa_lang: lang });
     if (feature.id === 'partner') { q.delete('country'); q.set('pays', country.toLowerCase()); }
-    return `${origin.origin}${feature.destination}?${q}`;
+    return `${origin.origin}${feature.destination}?${q}${feature.anchor ? `#${encodeURIComponent(feature.anchor)}` : ''}`;
   }
   const next = `/?espace=1#${feature.destination}`;
   return `${origin.origin}/pays/${country.toLowerCase()}?${new URLSearchParams({ mode: 'signin', next, wa_lang: lang })}`;
