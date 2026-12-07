@@ -28,10 +28,12 @@ export const Route = createFileRoute('/api/public/jobs/fiscal-calendar')({
         const payments = await reconcilePendingPayments(supabaseAdmin as never).catch(e => { console.error('payment reconciliation', e); return { errors: -1 }; });
         const { reconcileCinetpayPending } = await import('@/one/cinetpay.server');
         const cinetpay = await reconcileCinetpayPending(supabaseAdmin as never).catch(e => { console.error('cinetpay reconciliation', e); return { errors: -1 }; });
+        const { reconcileWavePending } = await import('@/one/wave.server');
+        const wave = await reconcileWavePending(supabaseAdmin as never).catch(e => { console.error('wave reconciliation', e); return { errors: -1 }; });
         const { purgeSecurityData } = await import('@/one/authOtp.server');
         const purge = (await jobStep('security purge', () => purgeSecurityData(supabaseAdmin), { purged: false, failed: ['purge'] })).value;
-        const success = purge.failed.length === 0 && submissions.expired >= 0 && result.fiscalErrors === 0 && follow.followupErrors === 0 && deletions.stillFailing === 0 && !('failed' in hooks && hooks.failed === -1) && whatsappAlerts.failed !== -1 && payments?.errors !== -1 && cinetpay?.errors !== -1 && desk.deskReminders !== -1;
-        return jobResponse(success, { ...result, ...desk, ...follow, webhooks: hooks, submissions, whatsappAlerts, deletions, payments, cinetpay, purgeFailed: purge.failed });
+        const success = purge.failed.length === 0 && submissions.expired >= 0 && result.fiscalErrors === 0 && follow.followupErrors === 0 && deletions.stillFailing === 0 && !('failed' in hooks && hooks.failed === -1) && whatsappAlerts.failed !== -1 && payments?.errors !== -1 && cinetpay?.errors !== -1 && wave?.errors !== -1 && desk.deskReminders !== -1;
+        return jobResponse(success, { ...result, ...desk, ...follow, webhooks: hooks, submissions, whatsappAlerts, deletions, payments, cinetpay, wave, purgeFailed: purge.failed });
       }),
     },
   },

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useServerFn } from '@tanstack/react-start';
 import { Check, Loader2, Sparkles } from 'lucide-react';
 import { request } from './api';
-import { startPayment } from './payments.functions';
+import { refreshMyPayments, startPayment } from './payments.functions';
 import { PAYABLE } from './payments';
 import { PLANS, SUBSCRIPTION_DAYS } from './payments';
 import { annualPrice } from './pricing2027';
@@ -64,6 +64,17 @@ function BusinessSubscriptions({ country, businessId }: { country: string; busin
   const [loadFailed, setLoadFailed] = useState(false);
   const loadState = () => request<SubscriptionState>(`/v2/businesses/${businessId}/subscription`).then(r => { setLoadFailed(false); setState(r); }).catch(() => setLoadFailed(true));
   useEffect(() => { setState(null); void loadState(); }, [businessId]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A pending payment is re-checked once with the payment service, then on demand, in case its confirmation was missed.
+  const refresh = useServerFn(refreshMyPayments);
+  const [checking, setChecking] = useState(false);
+  const checkedOnce = useRef(false);
+  const checkPending = async () => {
+    setChecking(true);
+    try { const r = await refresh({ data: { businessId } }); if (r.checked > 0) await loadState(); }
+    catch { /* the pending line stays; the daily check also runs */ }
+    finally { setChecking(false); }
+  };
+  useEffect(() => { if (state?.pending && !checkedOnce.current) { checkedOnce.current = true; void checkPending(); } }, [state?.pending]); // eslint-disable-line react-hooks/exhaustive-deps
   // Lot A : formule, début, fin et jours restants viennent du serveur (périodes enchaînées, aucun jour payé perdu).
   const active = state?.plan ?? null;
   const day = (iso?: string | null) => iso ? new Date(iso).toLocaleDateString(appLocale()) : '';
@@ -108,7 +119,7 @@ function BusinessSubscriptions({ country, businessId }: { country: string; busin
       {state.state === 'PAUSED' && <div><dt>{L('En pause')}</dt><dd>{state.pausedPlan} · {L('jusqu’au')} {day(state.pausedUntil)} · {L('nouvelle fin')} : {until}</dd></div>}
       {state.nextPlan && <div><dt>{L('Ensuite')}</dt><dd>{state.nextPlan.plan} {L('du')} {day(state.nextPlan.startsAt)} {L('au')} {day(state.nextPlan.expiresAt)}</dd></div>}
       {state.stopped && <div><dt>{L('Renouvellement')}</dt><dd>{L('Arrêté : tu ne reçois plus de rappels. Tes données restent gardées.')}</dd></div>}
-      {state.pending && <div><dt>{L('Paiement en cours')}</dt><dd>{state.pending.product} · {state.pending.amount.toLocaleString(appLocale())} FCFA · {L('En attente de confirmation')} ({day(state.pending.createdAt)})</dd></div>}
+      {state.pending && <div><dt>{L('Paiement en cours')}</dt><dd>{state.pending.product} · {state.pending.amount.toLocaleString(appLocale())} FCFA · {L('En attente de confirmation')} ({day(state.pending.createdAt)}) <button type="button" className="c5-btn secondary small" disabled={checking} onClick={() => void checkPending()}>{checking ? <Loader2 size={14} className="spin" /> : null}{L('Vérifier mon paiement')}</button></dd></div>}
     </dl>}
     {known && <p>{active ? `${L('Si tu renouvelles avant la fin, les')} ${SUBSCRIPTION_DAYS} ${L('nouveaux jours s’ajoutent après le')} ${until}.` : L("Choisis ton offre. Paiement par Mobile Money ou carte, sans engagement, renouvelable chaque mois.")}</p>}
     {known && state.isOwner !== false && <div className="c5-actions" style={{ flexWrap: 'wrap' }}>

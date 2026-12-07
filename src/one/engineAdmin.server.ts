@@ -532,8 +532,13 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
     const { reconcileCinetpayPending } = await import('./cinetpay.server');
     const r = await reconcilePendingPayments(db);
     const c = await reconcileCinetpayPending(db as never);
-    if (r === null && c === null) fail(503, 'INTEGRATION_INACTIVE', 'Clés JoonaPay et CinetPay non configurées : aucun rapprochement possible.');
-    return r ?? { checked: 0, paid: 0, failed: 0, stillPending: 0, withoutReference: 0, errors: 0, ...(c ? { cinetpay: c } : {}) };
+    const { reconcileWavePending } = await import('./wave.server');
+    const w = await reconcileWavePending(db as never);
+    if (r === null && c === null && w === null) fail(503, 'INTEGRATION_INACTIVE', 'Clés JoonaPay, CinetPay et Wave non configurées : aucun rapprochement possible.');
+    // Totals add every provider so the back-office line counts Wave and CinetPay payments too.
+    const parts = [r, c, w].filter(Boolean) as { checked: number; paid: number; failed: number; stillPending: number; withoutReference?: number; errors: number }[];
+    const sum = (k: 'checked' | 'paid' | 'failed' | 'stillPending' | 'errors') => parts.reduce((n, x) => n + x[k], 0);
+    return { checked: sum('checked'), paid: sum('paid'), failed: sum('failed'), stillPending: sum('stillPending'), withoutReference: parts.reduce((n, x) => n + (x.withoutReference ?? 0), 0), errors: sum('errors'), ...(c ? { cinetpay: c } : {}), ...(w ? { wave: w } : {}) };
   }
   if (parts[1] === 'ops' && !parts[2] && method === 'GET') {
     const { opsView, parseOpsFilter, coversItem } = await import('./opsQueue');

@@ -22,7 +22,7 @@ export function AdminWaveGuide() {
     <ol className="grid gap-3 list-decimal pl-5">
       <li>{L('Dans le portail Wave Business, ouvre « Développeurs » › « Clés API » et crée une clé avec l’accès « Checkout ». Ne la colle jamais dans une conversation, un e-mail ou une capture.')}</li>
       <li>{L('Dans les secrets du projet (Paramètres du projet › Secrets), ajoute WAVE_API_KEY et colle la clé. Elle reste chiffrée et n’est jamais affichée ici.')} — WAVE_API_KEY : {badge(st?.apiKey)}</li>
-      <li>{L('Dans Wave, ouvre « Développeurs » › « Webhooks », ajoute cette adresse, choisis la signature par secret partagé et coche les événements checkout.session.completed et checkout.session.payment_failed :')}
+      <li>{L('Dans Wave, ouvre « Développeurs » › « Webhooks », ajoute cette adresse, choisis « Signing secret » (ou « Shared secret », les deux sont acceptés) et coche les événements checkout.session.completed et checkout.session.payment_failed :')}
         <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] gap-2 items-center"><code className="min-w-0 break-all">{WEBHOOK_URL}</code><Button type="button" size="sm" variant="outline" onClick={() => void copyUrl()}>{copied ? <Check size={14} /> : <Copy size={14} />} {L('Copier')}</Button></div></li>
       <li>{L('Wave affiche alors le secret de signature (il commence par « wave_ »). Ajoute-le dans les secrets du projet sous le nom WAVE_WEBHOOK_SECRET.')} — WAVE_WEBHOOK_SECRET : {badge(st?.webhookSecret)}</li>
       <li>{L('Fais un paiement d’essai administrateur, vérifie qu’il passe à « payé », puis ouvre l’interrupteur « Paiements Wave Business ».')}</li>

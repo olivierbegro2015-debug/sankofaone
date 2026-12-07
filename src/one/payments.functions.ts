@@ -8,6 +8,12 @@ export const startPayment = createServerFn({ method: 'POST' })
   .validator((d: unknown) => z.object({ product: z.enum(['FORMALISATION', 'TPE', 'PME', 'TPE_AN', 'PME_AN', 'UPGRADE']), businessId: z.string().uuid(), requestId: z.string().uuid().optional() }).parse(d))
   .handler(async ({ data, context }) => (await import('./paymentStart.server')).startSankofaPayment(context.supabase as never, context.userId, data));
 
+// Re-checks the caller's own pending payments for this business with the payment provider (missed webhook).
+export const refreshMyPayments = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .validator((d: unknown) => z.object({ businessId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => (await import('./paymentRefresh.server')).refreshOwnPendingPayments(context.userId, data.businessId));
+
 // Frais de réservation (rendez-vous expert, commande de prestation) : montant calculé en base, jamais par le navigateur.
 export const startBookingPayment = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])

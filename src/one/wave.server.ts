@@ -26,6 +26,17 @@ export async function verifyWaveSignature(raw: string, header: string | null, se
   return p.v1.some(v => same(v, expected));
 }
 
+/**
+ * Wave offers two webhook security modes: a signing secret (Wave-Signature HMAC) or a shared secret sent as
+ * "Authorization: Bearer <secret>". Either one must match WAVE_WEBHOOK_SECRET; the session is re-fetched from Wave anyway.
+ */
+export async function verifyWaveWebhook(raw: string, headers: { get(name: string): string | null }, secret: string, nowMs = Date.now()) {
+  if (await verifyWaveSignature(raw, headers.get('wave-signature'), secret, nowMs)) return true;
+  const auth = headers.get('authorization')?.trim() ?? '';
+  const m = /^Bearer\s+(\S{8,512})$/i.exec(auth);
+  return Boolean(m?.[1] && same(m[1], secret));
+}
+
 export async function waveInit(cfg: NonNullable<ReturnType<typeof waveConfig>>, p: { transactionId: string; amount: number; base: string; hash: string }, fetcher: typeof fetch = fetch) {
   const res = await fetcher(`${WAVE_API}/checkout/sessions`, {
     method: 'POST', headers: { ...cfg.headers, 'Idempotency-Key': p.transactionId }, signal: AbortSignal.timeout(10000),
@@ -38,7 +49,10 @@ export async function waveInit(cfg: NonNullable<ReturnType<typeof waveConfig>>, 
 
 export async function rememberWaveReference(db: Db, transactionId: string, init: { id: string; url: string }) {
   const { error } = await db.from('payments').update({ provider: 'wave', provider_payload: { wave_session_id: init.id, payment_link: init.url } }).eq('transaction_id', transactionId).eq('status', 'PENDING');
-  if (error) console.error('wave reference', error.code ?? error.message);
+  if (!error) return;
+  // One retry: without the session id the pending payment can only be confirmed by Wave's webhook.
+  const retry = await db.from('payments').update({ provider: 'wave', provider_payload: { wave_session_id: init.id, payment_link: init.url } }).eq('transaction_id', transactionId).eq('status', 'PENDING');
+  if (retry.error) console.error('wave reference', retry.error.code ?? retry.error.message);
 }
 
 /** Re-fetches the checkout session from Wave and finalizes with Wave's amount/currency/status only. */
@@ -57,4 +71,29 @@ export async function applyWavePayment(db: Db, cfg: NonNullable<ReturnType<typeo
   const { error } = await db.rpc('finalize_sankofa_payment', { p_transaction: tx, p_status: status, p_amount: Number(s.amount) || 0, p_currency: s.currency ?? '', p_payload: s as never });
   if (error) { console.error('payment finalization failed', error.code); return 'PERSISTENCE_FAILED' as const; }
   return status;
+}
+
+/** Re-checks one pending Wave payment through its stored session id (owner refresh and reconciliation). */
+export async function applyWaveTransaction(db: Db, cfg: NonNullable<ReturnType<typeof waveConfig>>, row: { transaction_id: string; provider_payload?: { wave_session_id?: string } | null }, fetcher: typeof fetch = fetch) {
+  const sid = row.provider_payload?.wave_session_id;
+  if (!sid) return 'NO_REFERENCE' as const;
+  const r = await applyWavePayment(db, cfg, sid, fetcher);
+  return r;
+}
+
+/** Re-checks Wave payments still pending (10 min to 7 days old) in case a webhook was missed; only Wave's answer changes the base. */
+export async function reconcileWavePending(db: Db, fetcher: typeof fetch = fetch, nowMs = Date.now()) {
+  const cfg = waveConfig();
+  if (!cfg) return null;
+  const { data, error } = await db.from('payments').select('transaction_id, provider_payload').eq('status', 'PENDING').eq('provider', 'wave')
+    .gte('created_at', new Date(nowMs - 7 * 864e5).toISOString()).lte('created_at', new Date(nowMs - 10 * 60_000).toISOString()).order('created_at', { ascending: true }).limit(50);
+  if (error) throw new Error(error.message);
+  const out = { checked: 0, paid: 0, failed: 0, stillPending: 0, withoutReference: 0, errors: 0 };
+  for (const row of (data ?? []) as { transaction_id: string; provider_payload?: { wave_session_id?: string } | null }[]) {
+    const r = await applyWaveTransaction(db, cfg, row, fetcher);
+    if (r === 'NO_REFERENCE') { out.withoutReference++; continue; }
+    out.checked++;
+    if (r === 'PAID') out.paid++; else if (r === 'FAILED') out.failed++; else if (r === 'PENDING' || r === 'IGNORED') out.stillPending++; else out.errors++;
+  }
+  return out;
 }

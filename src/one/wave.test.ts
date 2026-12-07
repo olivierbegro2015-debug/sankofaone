@@ -27,3 +27,25 @@ describe('Wave Business', () => {
     expect(parseWaveSignature('nope')).toBeNull();
   });
 });
+
+describe('Wave : confirmation et rapprochement', () => {
+  it('accepte le secret partagé en en-tête Authorization, refuse un faux', async () => {
+    const { verifyWaveWebhook } = await import('./wave.server');
+    const h = (o: Record<string, string>) => ({ get: (n: string) => o[n.toLowerCase()] ?? null });
+    expect(await verifyWaveWebhook('{}', h({ authorization: 'Bearer wave_sn_WHS_secret123' }), 'wave_sn_WHS_secret123')).toBe(true);
+    expect(await verifyWaveWebhook('{}', h({ authorization: 'Bearer wave_sn_WHS_other123' }), 'wave_sn_WHS_secret123')).toBe(false);
+    expect(await verifyWaveWebhook('{}', h({}), 'wave_sn_WHS_secret123')).toBe(false);
+  });
+  it('un paiement Wave en attente est revérifié et payé seulement si Wave confirme le montant réservé', async () => {
+    const { reconcileWavePending } = await import('./wave.server');
+    process.env['WAVE_API_KEY'] = 'wave_ci_prod_x'; process.env['WAVE_WEBHOOK_SECRET'] = 'wave_sn_WHS_x';
+    const rpc: unknown[] = [];
+    const rows = [{ transaction_id: 'SNK' + 'A'.repeat(28), provider_payload: { wave_session_id: 'cos-1' } }, { transaction_id: 'SNK1', provider_payload: null }];
+    const chain = (result: unknown) => { const c: any = new Proxy({}, { get: (_t, k) => k === 'then' ? (r: (v: unknown) => void) => r(result) : k === 'maybeSingle' ? async () => ({ data: { amount: 5000 }, error: null }) : () => c }); return c; };
+    const db = { from: () => chain({ data: rows, error: null }), rpc: async (_f: string, a: unknown) => { rpc.push(a); return { error: null }; } };
+    const fetcher = (async () => new Response(JSON.stringify({ id: 'cos-1', amount: '5000', currency: 'XOF', client_reference: rows[0]!.transaction_id, payment_status: 'succeeded' }))) as unknown as typeof fetch;
+    const out = await reconcileWavePending(db as never, fetcher);
+    expect(out).toMatchObject({ checked: 1, paid: 1, withoutReference: 1 });
+    expect(rpc[0]).toMatchObject({ p_status: 'PAID', p_amount: 5000, p_currency: 'XOF' });
+  });
+});

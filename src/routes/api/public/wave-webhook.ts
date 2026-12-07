@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { applyWavePayment, verifyWaveSignature, waveConfig } from '@/one/wave.server';
+import { applyWavePayment, verifyWaveWebhook, waveConfig } from '@/one/wave.server';
 
-// Wave Business webhook: verify Wave-Signature first, then re-fetch the session from Wave before any update.
+// Wave Business webhook: verify Wave-Signature (or the shared-secret bearer) first, then re-fetch the session from Wave before any update.
 export const Route = createFileRoute('/api/public/wave-webhook')({
   server: {
     handlers: {
@@ -10,7 +10,7 @@ export const Route = createFileRoute('/api/public/wave-webhook')({
         if (!cfg) return new Response('not configured', { status: 503 });
         if (Number(request.headers.get('content-length') ?? '0') > 100_000) return new Response('too large', { status: 413 });
         const raw = await request.text();
-        if (raw.length > 100_000 || !(await verifyWaveSignature(raw, request.headers.get('wave-signature'), cfg.secret))) return new Response('invalid signature', { status: 401 });
+        if (raw.length > 100_000 || !(await verifyWaveWebhook(raw, request.headers, cfg.secret))) return new Response('invalid signature', { status: 401 });
         let body: { type?: string; data?: { id?: string } };
         try { body = JSON.parse(raw); } catch { return new Response('bad request', { status: 400 }); }
         if (!String(body.type ?? '').startsWith('checkout.session.') || !body.data?.id) return new Response('ok');
