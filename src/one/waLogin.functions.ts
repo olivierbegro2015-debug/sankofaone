@@ -49,13 +49,11 @@ export const waLoginStart = createServerFn({ method: 'POST' })
     const phone = toE164(data.phone, data.country);
     if (!phone) return fail('Numéro invalide. Vérifie l’indicatif du pays.');
     const pHash = await phoneHash(phone);
-    const { data: identity, error: idErr } = await db.from('wa_identities').select('user_id').eq('phone_hash', pHash).maybeSingle();
-    if (idErr) return fail('Vérification impossible. Réessaie.');
     const settings = await loadChannelSettings(db);
-    // Les refus qui ne dépendent pas du compte (pays, test, canal coupé) restent affichés. Le plafond mensuel, lui, ne
-    // s'applique qu'aux numéros inconnus : il ne doit pas révéler quels numéros ont un compte (même réponse, aucun envoi).
+    // Aucune lecture du compte lié avant que le code soit prouvé : chaque numéro suit exactement le même chemin
+    // (mêmes refus, même plafond mensuel, même réponse), donc rien ne révèle si un numéro a un compte.
     const avail = whatsappAvailability(settings, { configured: whatsappOtpConfigured(), phone, sentThisMonth: 0, essential: true });
-    const withheld = !identity && !whatsappAvailability(settings, { configured: whatsappOtpConfigured(), phone, sentThisMonth: await sentThisMonth(db), essential: false }).ok;
+    const withheld = !whatsappAvailability(settings, { configured: whatsappOtpConfigured(), phone, sentThisMonth: await sentThisMonth(db), essential: false }).ok;
     if (!avail.ok) {
       await securityEvent(db, { subject: pHash, event: 'wa_login_start', result: 'refused', error: avail.reason });
       return fail(avail.reason === 'country' ? 'La connexion par WhatsApp n’est pas encore ouverte dans ce pays. Utilise ton e-mail.' : avail.reason === 'test_mode' ? 'La connexion par WhatsApp est en phase de test. Utilise ton e-mail.' : 'La connexion par WhatsApp n’est pas encore disponible. Utilise ton e-mail.');
