@@ -45,6 +45,7 @@ const ContractReviewPanel = lazyNamed(MODULE_LOADERS.contractReview, 'ContractRe
 const ContractLibraryPanel = lazyNamed(MODULE_LOADERS.contractLibrary, 'ContractLibraryPanel');
 const TaxProfileCard = lazyNamed(MODULE_LOADERS.taxProfile, 'TaxProfileCard');
 const BusinessPilot = lazyNamed(MODULE_LOADERS.insights, 'BusinessPilot');
+const BusinessAnalysisCard = lazyNamed(() => import('./BusinessAnalysisCard'), 'BusinessAnalysisCard');
 const CapTable = lazyNamed(MODULE_LOADERS.insights, 'CapTable');
 const FiscalCalendar = lazyNamed(MODULE_LOADERS.insights, 'FiscalCalendar');
 const LegalWatchPanel = lazyNamed(MODULE_LOADERS.legalWatch, 'LegalWatchPanel');
@@ -409,6 +410,7 @@ export default function OneApp() {
         {!formed && <section className="c5-panel c5-lock" aria-label={L("Entreprise à créer")}><LockKeyhole size={24} /><h2 className="c5-panel-title">{L(titles[space])}</h2><p className="c5-note">{L("Termine d’abord la création de ton entreprise : ce module s’ouvre dès l’immatriculation réalisée, puis avec un abonnement.")}</p><button className="c5-btn" onClick={() => go('create')}>{L("Continuer ma création")} →</button></section>}
         {formed && plan !== undefined && !moduleAllowed(plan, space) && <section className="c5-panel c5-lock" aria-label={L("Abonnement requis")}><LockKeyhole size={24} /><h2 className="c5-panel-title">{L(titles[space])}</h2><p className="c5-note">{paused ? L("Ton abonnement est en pause. Reprends-le dans « Mon abonnement » pour utiliser ce module.") : space === 'manage' ? L("Abonne-toi pour utiliser Gérer : TPE 5 000 FCFA / mois (Gérer) ou PME 15 000 FCFA / mois (Gérer, Sécuriser, Développer).") : plan === 'TPE' ? L("Ton abonnement TPE inclut uniquement Gérer. Passe à l’abonnement PME (15 000 FCFA / mois) pour ce module.") : L("Ce module est inclus dans l’abonnement PME à 15 000 FCFA / mois.")}</p><button className="c5-btn" onClick={() => go('settings')}>{L(paused ? "Reprendre mon abonnement" : "Voir les abonnements")} →</button></section>}
         {formed && plan === undefined && planFailed && <p className="one-r-error" role="alert">{L('Ton abonnement n’a pas pu être vérifié. Tes droits ne sont pas perdus.')} <button type="button" className="c5-btn secondary small" onClick={() => setPlanTry(n => n + 1)}>{L('Réessayer')}</button></p>}
+        {space === 'manage' && formed && moduleAllowed(plan ?? null, space) && <BusinessAnalysisCard workspace={current} />}
         {space === 'manage' && formed && <details className="c5-advanced" id="c5-more"><summary>{L('Autres services')}</summary>
         {/* États financiers : à l'acte, sans abonnement, pour une entreprise immatriculée. */}
         {space === 'manage' && formed && <FinancialStatementsPanel key={'ef'+activeId} businessId={business.id} country={business.country} isOwner={business.role === 'OWNER'} />}
