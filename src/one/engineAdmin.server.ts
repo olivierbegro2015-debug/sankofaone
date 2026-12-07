@@ -178,6 +178,10 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
     const o = object(body);
     const row = await q(db.from('tax_profiles').select('*').eq('business_id', businessId).maybeSingle()) as Row | null;
     if (!row) fail(404, 'NOT_FOUND', 'Profil fiscal introuvable.');
+    // Quatre yeux : ni le déposant ni un membre de l'entreprise ne peut décider de son propre profil fiscal.
+    const { data: selfMember, error: memErr } = await db.from('memberships').select('user_id').eq('business_id', businessId).eq('user_id', actor.id).maybeSingle();
+    if (memErr) fail(500, 'CHECK_FAILED', 'Vérification impossible. Réessaie.');
+    if (selfMember || row.submitted_by === actor.id) fail(403, 'SELF_REVIEW', 'Tu ne peux pas vérifier le profil fiscal d’une entreprise dont tu es membre. Un autre administrateur doit le faire.');
     const err = taxReviewError(row.status, o);
     if (err) fail(409, 'INVALID_REVIEW', err);
     const decision = o.decision as 'VALIDATED' | 'TO_REVIEW';

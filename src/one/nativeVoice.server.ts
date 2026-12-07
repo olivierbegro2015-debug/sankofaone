@@ -360,7 +360,8 @@ export async function djeliClip(db: Db, phraseId: string, staff: Actor | null = 
   // Trace de l'écoute d'aperçu : étape « Écoutée dans Djeli » du parcours de test, liée au son et à la révision exacts.
   if (exposure === 'STAFF_PREVIEW' && staff) await event(db, staff, 'DJELI_PREVIEW_PLAYED', { lang: p.lang, phrase_id: p.id, recording_id: rec.id }, { recordingId: rec.id, revision: p.revision });
   const preview = exposure === 'STAFF_PREVIEW';
-  return { url: preview ? await inlineUrl(db, rec.storage_path, rec.mime as string) : await signedUrl(db, rec.storage_path), mime: rec.mime as string, preview };
+  // Son embarqué dans la réponse, jamais un lien de stockage réutilisable : un extrait retiré n'est plus servible dès son retrait.
+  return { url: await inlineUrl(db, rec.storage_path, rec.mime as string), mime: rec.mime as string, preview };
 }
 
 /** Routeur des appels engine `admin/native-voices/...`. */

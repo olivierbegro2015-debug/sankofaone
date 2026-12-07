@@ -19,6 +19,18 @@ import { kinds, officialStatuses, fail, now, object, text, data, positiveInteger
 import type { Data, Row } from './engineBase.server';
 import type { EngineContext } from './engineContext.server';
 
+/** Le livre privé (journal) n'est lisible que si l'entreprise y a droit : abonnement payé actif, entreprise formée, ou équipe. */
+export async function journalReadable(ctx: EngineContext, bid: string): Promise<boolean> {
+  const { db, actor, q } = ctx;
+  const { KIND_MODULE, moduleAllowed, companyFormed } = await import('./payments');
+  const module = KIND_MODULE['journal']; if (!module) return true;
+  const { data: staff, error } = await db.rpc('has_role', { _user_id: actor.id, _role: 'admin' }); if (error) throw new Error(`role check ${error.code}`); if (staff) return true;
+  const forms = await q(db.from('records').select('kind,status').eq('business_id', bid).eq('kind', 'formalizations')) as { kind: string; status: string }[];
+  if (!companyFormed(forms)) return false;
+  const { status: sub } = await (await import('./subscription.server')).loadSubscription(db, bid);
+  return sub.state !== 'PAUSED' && moduleAllowed(sub.plan, module);
+}
+
 export async function recordRoutes(ctx: EngineContext, method: string, parts: string[], body: unknown, business: Business, whatsappCreationId?: string): Promise<unknown> {
   const { db, actor, q, auditMany, audit, owner, findRecord, hasDocument, anyDocument, assertLinks, checkDossier, storePrecheck, deskPaymentGate, notifyOwners, statusFr, dossierInputHash, runTrackedGeneration, completedJobFor } = ctx;
   const bid = business.id;

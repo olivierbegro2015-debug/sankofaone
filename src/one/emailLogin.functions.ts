@@ -24,7 +24,9 @@ function randomNonce(): string {
 }
 
 const emailSchema = z.string().trim().toLowerCase().email().max(254);
-const startSchema = z.object({ email: emailSchema });
+const startSchema = z.object({ email: emailSchema, hp: z.string().max(200).optional(), elapsedMs: z.number().optional() });
+/** Au plus ce nombre de codes envoyés à une même adresse par 24 h, quel que soit le demandeur. */
+export const EMAIL_CODES_PER_DAY = 5;
 
 export const emailLoginStart = createServerFn({ method: 'POST' })
   .validator((d: unknown) => startSchema.parse(d))
@@ -48,7 +50,13 @@ export const emailLoginStart = createServerFn({ method: 'POST' })
     const allowed = otpSendAllowed({ user: emailTimes, phone: emailTimes, ip: ipTimes }, Date.now());
     if (!allowed.ok) return fail(`Par sécurité, patiente ${allowed.waitSeconds} secondes avant de demander un nouveau code.`);
 
-    const { data: found, error: foundErr } = await db.rpc('auth_user_id_by_email', { p_email: email });
+    // Robot (piège ou envoi instantané) ou adresse déjà servie 5 fois en 24 h : même réponse qu'une vraie demande, aucun e-mail.
+    const { looksAutomated } = await import('./antiSpam');
+    const daySince = new Date(Date.now() - 24 * 3600_000).toISOString();
+    const { count: dayCount, error: dayErr } = await db.from('email_login_challenges').select('id', { count: 'exact', head: true }).eq('email_hash', eHash).gte('created_at', daySince);
+    if (dayErr) return fail('Envoi impossible pour le moment. Réessaie.');
+    const silent = looksAutomated({ honeypot: data.hp, elapsedMs: data.elapsedMs }) || (dayCount ?? 0) >= EMAIL_CODES_PER_DAY;
+    const { data: found, error: foundErr } = silent ? { data: null, error: null } : await db.rpc('auth_user_id_by_email', { p_email: email });
     if (foundErr) return fail('Envoi impossible pour le moment. Réessaie.');
     const userId = !isWaEmail(email) && typeof found === 'string' ? found : null;
     // Earlier codes for this address are left untouched: each one only works with the nonce held by the browser that

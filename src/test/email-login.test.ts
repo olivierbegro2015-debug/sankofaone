@@ -16,7 +16,7 @@ function query(table: string) {
     if (op === 'insert') { if (table === 'email_login_challenges') challenges.push({ attempts: 0, max_attempts: 5, consumed_at: null, created_at: new Date().toISOString(), ...payload }); return { data: [payload], error: null }; }
     const matched = rows().filter(r => filters.every(f => f(r)));
     if (op === 'update') matched.forEach(r => Object.assign(r, payload));
-    return { data: matched, error: null };
+    return { data: matched, error: null, count: matched.length };
   };
   const b: Record<string, unknown> = {
     select: () => b, limit: () => b,
@@ -72,7 +72,7 @@ beforeEach(() => { challenges = []; sent.length = 0; process.env['LOVABLE_API_KE
 
 describe('e-mail sign-in code', () => {
   it('sends a 6-digit code (not 8) and exchanges it once for a sign-in token', async () => {
-    const start = await call(emailLoginStart, { email: ' Awa@Exemple.ci ' });
+    const start = await call(emailLoginStart, { email: ' Awa@Exemple.ci ', elapsedMs: 5000 });
     expect(start.ok).toBe(true);
     expect(sent).toHaveLength(1);
     const codes = sent[0]!.text.match(/\b\d{6,8}\b/g) ?? [];
@@ -85,28 +85,47 @@ describe('e-mail sign-in code', () => {
   });
 
   it('refuses an 8-digit code', async () => {
-    const start = await call(emailLoginStart, { email: 'awa@exemple.ci' });
+    const start = await call(emailLoginStart, { email: 'awa@exemple.ci', elapsedMs: 5000 });
     const res = await call(emailLoginVerify, { challengeId: start.challengeId, nonce: start.nonce, code: '12345678' });
     expect(res).toEqual({ ok: false, message: 'Indique le code à 6 chiffres reçu par e-mail.' });
   });
 
   it('answers the same for an unknown address but sends nothing', async () => {
-    const start = await call(emailLoginStart, { email: 'inconnu@exemple.ci' });
+    const start = await call(emailLoginStart, { email: 'inconnu@exemple.ci', elapsedMs: 5000 });
     expect(start.ok).toBe(true);
     expect(sent).toHaveLength(0);
   });
 
+  it('a robot (trap filled or instant send) gets the same answer and no e-mail', async () => {
+    expect((await call(emailLoginStart, { email: 'awa@exemple.ci', hp: 'x', elapsedMs: 5000 })).ok).toBe(true);
+    challenges = [];
+    expect((await call(emailLoginStart, { email: 'awa@exemple.ci', elapsedMs: 100 })).ok).toBe(true);
+    expect(sent).toHaveLength(0);
+  });
+
+  it('sends at most 5 codes a day to the same address, answering the same afterwards', async () => {
+    const old = new Date(Date.now() - 2 * 3600_000).toISOString();
+    for (let i = 0; i < 5; i++) challenges.push({ id: `old${i}`, email_hash: undefined, created_at: old, consumed_at: old, attempts: 0, max_attempts: 5 });
+    const first = await call(emailLoginStart, { email: 'awa@exemple.ci', elapsedMs: 5000 });
+    const hash = challenges.at(-1)!['email_hash']; challenges.slice(0, 5).forEach(c => { c['email_hash'] = hash; });
+    sent.length = 0; challenges.pop();
+    void first;
+    const res = await call(emailLoginStart, { email: 'awa@exemple.ci', elapsedMs: 5000 });
+    expect(res.ok).toBe(true);
+    expect(sent).toHaveLength(0);
+  });
+
   it('makes the visitor wait 30 seconds before a new code', async () => {
-    await call(emailLoginStart, { email: 'awa@exemple.ci' });
-    const second = await call(emailLoginStart, { email: 'awa@exemple.ci' });
+    await call(emailLoginStart, { email: 'awa@exemple.ci', elapsedMs: 5000 });
+    const second = await call(emailLoginStart, { email: 'awa@exemple.ci', elapsedMs: 5000 });
     expect(second.ok).toBe(false);
   });
 
   it('a new request for the same address does not cancel the code already received', async () => {
-    const first = await call(emailLoginStart, { email: 'awa@exemple.ci' });
+    const first = await call(emailLoginStart, { email: 'awa@exemple.ci', elapsedMs: 5000 });
     const firstCode = sent[0]!.text.match(/\b\d{6}\b/)![0];
     challenges[0]!['created_at'] = new Date(Date.now() - 60_000).toISOString();
-    const stranger = await call(emailLoginStart, { email: 'awa@exemple.ci' });
+    const stranger = await call(emailLoginStart, { email: 'awa@exemple.ci', elapsedMs: 5000 });
     expect(stranger.ok).toBe(true);
     const res = await call(emailLoginVerify, { challengeId: first.challengeId, nonce: first.nonce, code: firstCode });
     expect(res).toEqual({ ok: true, tokenHash: 'one-time-hash' });

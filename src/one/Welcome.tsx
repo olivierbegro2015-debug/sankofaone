@@ -213,7 +213,8 @@ export function Welcome({ country }: { country?: string } = {}) {
   }
 
   async function sendOtp() {
-    const res = await emailLoginStart({ data: { email: email.trim() } });
+    await waitForMinimumFillTime(formStartedAt.current);
+    const res = await emailLoginStart({ data: { email: email.trim(), hp: trap, elapsedMs: formStartedAt.current === null ? MIN_FILL_MS : Date.now() - formStartedAt.current } });
     if (!res.ok) throw new Error(L(res.message));
     setChallenge({ id: res.challengeId, nonce: res.nonce });
     setCode('');

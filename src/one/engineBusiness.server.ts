@@ -245,9 +245,10 @@ export async function businessRoutes(ctx: EngineContext, method: string, parts: 
   if (a === 'workspace' && method === 'GET') {
     // V6 : colonnes utiles seulement ; le journal d'activité n'est plus envoyé ici (lecture page par page via /activity).
     const { RECORD_COLUMNS, DOCUMENT_COLUMNS, JOURNAL_COLUMNS } = await import('./workspacePaging');
+    const canJournal = await (await import('./engineRecords.server')).journalReadable(ctx, bid);
     const [records, journal, documents] = await Promise.all([
       q(db.from('records').select(RECORD_COLUMNS).eq('business_id', bid).order('updated_at', { ascending: false })),
-      q(db.from('journal').select(JOURNAL_COLUMNS).eq('business_id', bid).order('date', { ascending: false }).order('created_at', { ascending: false })),
+      !canJournal ? Promise.resolve([]) : q(db.from('journal').select(JOURNAL_COLUMNS).eq('business_id', bid).order('date', { ascending: false }).order('created_at', { ascending: false })),
       q(db.from('documents').select(DOCUMENT_COLUMNS).eq('business_id', bid).order('created_at', { ascending: false })),
     ]);
     return { business, records: (records as Row[]).map(toRecord), journal: (journal as Row[]).map(toLedger), documents: (documents as Row[]).map(toDoc), audit: [], connectors };
@@ -400,9 +401,10 @@ export async function businessRoutes(ctx: EngineContext, method: string, parts: 
     owner(business);
     const exportedAt = now();
     await audit(bid, 'EVIDENCE_MANIFEST_EXPORTED', bid);
+    const canJournal = await (await import('./engineRecords.server')).journalReadable(ctx, bid);
     const [records, journal, documents, events] = await Promise.all([
       q(db.from('records').select('*').eq('business_id', bid).order('id')),
-      q(db.from('journal').select('*').eq('business_id', bid).order('id')),
+      !canJournal ? Promise.resolve([]) : q(db.from('journal').select('*').eq('business_id', bid).order('id')),
       q(db.from('documents').select('*').eq('business_id', bid).order('id')),
       q(db.from('audit').select('*').eq('business_id', bid).order('seq')),
     ]);

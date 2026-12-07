@@ -208,7 +208,7 @@ describe('parcours serveur : locuteur → phrase → enregistrement → validati
     await expect(publishPhrase(db, global, collector, ph.id, {})).rejects.toThrow(/Confirme/);
     await publishPhrase(db, global, collector, ph.id, { confirmListened: true });
     expect((await djeliCatalog(db, 'bci')).phrases).toEqual([expect.objectContaining({ id: ph.id, preview: false })]);
-    expect((await djeliClip(db, ph.id))?.url).toContain('signed.example');
+    const clipUrl = (await djeliClip(db, ph.id))?.url ?? ''; expect(clipUrl.startsWith('data:audio')).toBe(true); expect(clipUrl).not.toContain('signed.example'); // aucun lien réutilisable après retrait
     ov = await overview(db, ci, () => false);
     expect(ov.dashboard.find(d => d.lang === 'bci')).toMatchObject({ voiceAvailable: true, playableInApp: 1, staffPreview: 0, intentsCovered: 1 });
 
