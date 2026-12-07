@@ -33,4 +33,4 @@
 - [ ] Corriger les erreurs restantes et renforcer la sécurité : analyse rapide propre, aucune erreur dans l’aperçu ; 2 485 tests (un test adapté) ; analyse approfondie en cours.
 
 - [x] PNRI : auto-recensement du secteur informel (site + WhatsApp RECENSER + tableau du guichet + 3 rappels max) ; non publié
-- [ ] Analyse de données de toute l’application à compléter (à préciser avec Olivier)
+- [x] Analyse de données : back-office (11 séries 12 mois, parts, conversion, CSV), entrepreneurs (recettes/dépenses/marge/estimation/clients), guichets (tendances mensuelles) ; non publié, non vu connecté. Femmes/jeunes impossibles : non collectés au recensement.

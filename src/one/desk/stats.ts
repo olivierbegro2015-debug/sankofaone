@@ -2,6 +2,7 @@
 // Inputs are light projections of the census rows and charges in the viewer's scope; outputs hold no personal data.
 import { FLOW, isLate, type FlowStatus } from './flow';
 import { ABANDON_REASONS, SECTORS } from './census';
+import { monthSeries } from '../dataAnalytics';
 
 export type StatRow = {
   status: string; statusAt: string; createdAt: string; regionId: string | null; siteId: string | null; campaignId: string | null;
@@ -80,6 +81,12 @@ export function deskIndicators(all: readonly StatRow[], charges: readonly StatCh
     followed: { months3: followed(90), months6: followed(180), months12: followed(365) },
     abandoned: { total: count(r => Boolean(r.abandonedAt)), reasons },
     anomalies: { duplicates, suspected: count(r => r.duplicateSuspects > 0) },
+    trend: {
+      census: monthSeries(rows, r => r.createdAt, 12, new Date(now)),
+      opened: monthSeries(rows, r => at(r, 'DOSSIER_OUVERT'), 12, new Date(now)),
+      registered: monthSeries(rows, r => at(r, 'IMMATRICULATION_CONFIRMEE'), 12, new Date(now)),
+      abandoned: monthSeries(rows, r => r.abandonedAt, 12, new Date(now)),
+    },
   };
 }
 export type DeskIndicators = ReturnType<typeof deskIndicators>;

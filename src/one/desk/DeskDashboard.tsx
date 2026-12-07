@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react';
 import { BarChart3, Download, LoaderCircle } from 'lucide-react';
 import { request } from '../api';
+import { SeriesCard } from '../DataAnalysisCharts';
+import '../dataAnalysis.css';
 import { useServerFn } from '@tanstack/react-start';
 import { INCOME_BANDS } from '../selfCensus';
 import { listSelfCensusForDesk, type SelfCensusDesk } from '../selfCensus.functions';
@@ -56,6 +58,7 @@ export function DeskDashboard({ profile, units }: { profile: DeskProfile; units:
         <Kpi label="Taux de transformation" value={`${k.conversionPercent} %`} />
         <Kpi label="Dossiers en retard" value={k.late} warn={k.late > 0} />
       </div>
+      {k.trend && <div className="da-grid"><SeriesCard title="Recensements par mois" series={k.trend.census} /><SeriesCard title="Dossiers ouverts par mois" series={k.trend.opened} /><SeriesCard title="Immatriculations par mois" series={k.trend.registered} /><SeriesCard title="Abandons par mois" series={k.trend.abandoned} /></div>}
       <section className="c5-panel" style={{ display: 'grid', gap: 8 }}><h2 className="c5-panel-title"><BarChart3 size={17} /> {L('Dossiers par étape')}</h2>
         <ul className="gd-bars">{FLOW.map(f => { const n = k.byStatus[f.id]; const max = Math.max(1, ...Object.values(k.byStatus)); return <li key={f.id}><span>{L(f.label)}</span><i style={{ width: `${(n / max) * 100}%` }} /><b>{n}</b></li>; })}</ul>
       </section>

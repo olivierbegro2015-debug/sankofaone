@@ -1,4 +1,5 @@
 import { AdminDashboard } from './AdminDashboard';
+import { AdminDataAnalysis } from './AdminDataAnalysis';
 import './adminDashboard.css';
 import { L, appLocale } from './appI18n';
 import { SlideRow } from './SlideRow';
@@ -229,6 +230,7 @@ export function AdminView() {
 
     {tab === 'stats' && <>
       <AdminDashboard />
+      <AdminDataAnalysis />
       {overview && <div className="c5-cards c5-counters">
         <div className="c5-card c5-counter"><span><Building2 size={15} /> {L('Entreprises')}</span><strong>{overview.businesses}</strong></div>
         <div className="c5-card c5-counter"><span><Users size={15} /> {L('Comptes clients')}</span><strong>{overview.users}</strong></div>

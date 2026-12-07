@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { recordStatusLabel } from './reviewStatus';
 import { ArrowRight, CheckCircle2, ChevronLeft, ChevronRight, Circle, Clock3 } from 'lucide-react';
+import { BusinessAnalysisCard } from './BusinessAnalysisCard';
 import { capTable, issuedInvoice, deadlines, invoiceAmount, legalCalendar, monthGrid, monthlyRevenue, readinessScore, receivables, reminderLinks, reminderText, treasury } from './insights';
 import './v5/plainTerms';
 import { L, appLocale, wholeNumber } from './appI18n';
@@ -86,6 +87,7 @@ export function BusinessPilot({ workspace }: { workspace: Workspace }) {
       <header><div><h2>{L('Évolution de ton activité')}</h2><p>{L('Montants facturés sur 12 mois')}</p></div></header>
       <div className="ins-bars">{months.map(m => <div key={m.month} title={`${m.month} · ${wholeNumber(m.total)} FCFA`}><span style={{ height: `${Math.max(3, (m.total / max) * 100)}%` }} /><small>{new Intl.DateTimeFormat(appLocale(), { month: 'narrow', timeZone: 'UTC' }).format(new Date(m.month + '-01T00:00:00Z'))}</small></div>)}</div>
     </div>
+    <BusinessAnalysisCard workspace={workspace} />
     <ReceivablesCard workspace={workspace} />
     {invoices.length > 0 && <div className="ins-card"><header><h2>{L('Factures récentes')}</h2></header><ul className="ins-invoices">{[...invoices].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 5).map(r => <li key={r.id}><Clock3 size={16} /><strong>{r.title}</strong><span>{String(r.data['client'] || '')}</span><b>{wholeNumber(invoiceAmount(r))} FCFA</b><em className={r.status === 'APPROVED' ? 'ok' : ''}>{L(recordStatusLabel(r))}</em></li>)}</ul></div>}
   </section>;
