@@ -116,6 +116,20 @@ export function transactionTurn(prev: BotState, input: string, base: string | nu
   const draft = readWaDraft(state.answers, now);
   if (state.answers[WA_DRAFT_KEY] && (!draft || !opts.native || draft.userId !== opts.native.userId)) delete state.answers[WA_DRAFT_KEY];
   const word = input.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().slice(0, 500);
+  const intent = resolveWaIntent(input);
+  const moduleNames: Record<string, WaSection> = { CREER: 'formalization', SECURISER: 'legal', GERER: 'business', DEVELOPPER: 'funding', SIMULATEUR: 'simulator' };
+  const explicitModule = /^WA:MODULE:/.test(word) ? resolveWaSection(word.slice(10).toLowerCase()) : moduleNames[word];
+  // Navigation is never a form answer. Keep unfinished work paused, without committing it.
+  const navigating = Boolean(intent || explicitModule || /^(DJELI|WA:AI:ON)(?:\s|$)/.test(word));
+  if (navigating) {
+    if (draft && opts.native && draft.userId === opts.native.userId) {
+      draft.paused = true;
+      state.answers[WA_DRAFT_KEY] = JSON.stringify(draft);
+    }
+    const pendingPnri = readPnri(state.answers[PNRI_KEY]);
+    if (pendingPnri) state.answers[PNRI_KEY] = JSON.stringify({ ...pendingPnri, paused: true });
+    if (explicitModule) state.step = 'menu';
+  }
   const emit = (replies: string[], action: BotTurn['action'] = 'none'): BotTurn => {
     state.answers[TX_KEY] = JSON.stringify(tx);
     return { state, replies, action };
@@ -187,7 +201,7 @@ export function transactionTurn(prev: BotState, input: string, base: string | nu
     return emit([transactionMenu(tx.lang), ...WA_SECTIONS.filter(s => s !== 'djeli').map((s, i) => `${i + 1} · ${waLabel(WA_SECTION_LABELS[s], tx.lang)} · ${sectionFeatures(s, state.country).length}`)]);
   }
   if (/^(ASSISTANCE|CONSEILLER|SUPPORT|WA:HELP)$/.test(word)) { tx.mode = 'transaction'; return emit([], 'handoff'); }
-  if (/^(ANNULER|CANCEL|CANCELAR)$/.test(word)) { delete state.answers[WA_DRAFT_KEY]; tx.mode = 'transaction'; tx.section = null; return emit([waNativeMessage('cancelled', tx.lang), menu()]); }
+  if (/^(ANNULER|CANCEL|CANCELAR)$/.test(word)) { delete state.answers[WA_DRAFT_KEY]; delete state.answers[PNRI_KEY]; state.step = 'menu'; tx.mode = 'transaction'; tx.section = null; tx.page = 0; tx.resume = null; return emit([waNativeMessage('cancelled', tx.lang), menu()]); }
   if (draft && opts.native && draft.userId === opts.native.userId && /^(CONTINUER|REPRENDRE|RESUME|CONTINUE|CONTINUAR|WA:CONTINUE)$/.test(word)) {
     state.answers[WA_DRAFT_KEY] = JSON.stringify({ ...draft, paused: false }); tx.mode = 'transaction'; tx.expiresAt = 0;
     return emit([nativePrompt(draft, tx.lang, opts.native.businesses)]);
@@ -203,9 +217,9 @@ export function transactionTurn(prev: BotState, input: string, base: string | nu
     return emit(t.replies);
   };
   const pnri = state.country === 'CI' ? readPnri(state.answers[PNRI_KEY]) : null;
+  if (pnri?.paused && /^(CONTINUER|REPRENDRE|RESUME|CONTINUE|CONTINUAR|WA:CONTINUE)$/.test(word)) return pnriEmit(resumePnri(pnri));
   if (pnri && !pnri.paused && !(draft && !draft.paused) && !/^(DJELI|WA:AI:ON)\b/.test(word)) return pnriEmit(pnriTurn(pnri, input));
   if (state.country === 'CI' && /^(PNRI|INFORMEL|TRANSITION|ETAPES|SUIVI)$/.test(word)) return pnriEmit(resumePnri(pnri));
-  const intent = resolveWaIntent(input);
   // A ready signature or tax transmission waits for the personal secret code; the server verifies it and masks the message.
   if (draft && opts.native && draft.userId === opts.native.userId && !draft.paused && draft.phase === 'ready' && needsWaPin(draft.feature, draft.values) && /^\d{6}$/.test(input.trim())) {
     tx.mode = 'transaction'; tx.expiresAt = 0;
@@ -256,7 +270,11 @@ export function transactionTurn(prev: BotState, input: string, base: string | nu
     if (feature.id === 'diagnostic') return startDiagnostic();
     if (NATIVE_FEATURES.some(id => id === feature.id)) {
       tx.expiresAt = 0;
-      if (!opts.native) return emit([waNativeMessage('link', tx.lang)]);
+      if (!opts.native) {
+        const security = WA_FEATURES.find(f => f.id === 'security');
+        const accountUrl = security ? waFeatureUrl(security, base, state.country, tx.lang) : null;
+        return emit([waNativeMessage('link', tx.lang), ...(accountUrl ? [accountUrl] : [])]);
+      }
       if (draft && draft.userId === opts.native.userId) return emit([waNativeMessage('pending', tx.lang)]);
       if (!state.country) return emit([WORDS[tx.lang].country]);
       const next = startNative(feature.id, state.country, opts.native, now);
@@ -280,9 +298,8 @@ export function transactionTurn(prev: BotState, input: string, base: string | nu
     }
     turn.state.answers[TX_KEY] = JSON.stringify(tx); return turn;
   }
-  const moduleNames: Record<string, WaSection> = { CREER: 'formalization', SECURISER: 'legal', GERER: 'business', DEVELOPPER: 'funding', SIMULATEUR: 'simulator' };
   if (word === 'SIMULATEUR' || (!tx.section && word === '1')) return startDiagnostic();
-  const section = /^WA:MODULE:/.test(word) ? resolveWaSection(word.slice(10).toLowerCase()) : moduleNames[word] ?? (!tx.section ? WA_SECTIONS[Number(word) - 1] : undefined);
+  const section = explicitModule ?? (!tx.section ? WA_SECTIONS[Number(word) - 1] : undefined);
   if (section === 'djeli') {
     tx.section = null; tx.mode = 'djeli'; tx.expiresAt = now + TX_AI_TTL_MS; tx.resume = state.step;
     return emit([WORDS[tx.lang].ai]);

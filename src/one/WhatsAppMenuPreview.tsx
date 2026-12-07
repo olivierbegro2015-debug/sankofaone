@@ -24,7 +24,7 @@ export function WhatsAppMenuPreview({ country, lang }: { country: string; lang: 
     <span className="c5-badge warm">Aperçu local — aucun envoi</span>
     <Button type="button" variant="outline" aria-pressed={fictitious} onClick={() => { setFictitious(!fictitious); const reset = transactionTurn({ ...INITIAL_STATE, country, answers: {} }, `LANGUE ${lang}`, null); setState(reset.state); setReply(transactionTurn(reset.state, 'MENU', null).replies.join('\n\n')); setInput(''); }}>{fictitious ? 'Compte fictif activé' : 'Tester avec un compte fictif'}</Button>
     <output aria-label="Pays et langue de la conversation">{state.country ?? '—'} · {tx.lang.toUpperCase()} · {tx.mode === 'djeli' ? 'Djeli demandé' : 'Sans IA'}</output>
-    <div className="c5-bubble whitespace-pre-wrap break-words" role="log" aria-live="polite">{reply}</div>
+    <div className="c5-bubble whitespace-pre-wrap break-words" role="log" aria-live="polite">{reply.split(/(https:\/\/[^\s]+)/g).map((part, index) => part.startsWith('https://') ? <a key={index} className="underline text-primary" href={part}>{part}</a> : part)}</div>
     <div className="flex flex-wrap gap-2" role="group" aria-label={waLabel(['Choix WhatsApp', 'WhatsApp choices', 'Escolhas WhatsApp', 'Opciones WhatsApp', 'خيارات واتساب'], tx.lang)}>
       {transactionChoices(state).map(choice => <Button key={choice.command} type="button" variant="outline" onClick={() => send(choice.command)}>{choice.command} · {choice.label}</Button>)}
       {tx.section && (tx.page + 1) * WA_MENU_PAGE_SIZE < sectionFeatures(tx.section, state.country).length && <Button type="button" variant="outline" onClick={() => send('SUITE')}>{waLabel(['Suite', 'Next', 'Seguinte', 'Siguiente', 'التالي'], tx.lang)} →</Button>}

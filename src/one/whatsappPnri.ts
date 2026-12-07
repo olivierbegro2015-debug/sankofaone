@@ -85,7 +85,14 @@ export function startPnri(): PnriTurn {
 export function resumePnri(d: PnriData | null): PnriTurn {
   if (!d) return startPnri();
   d.paused = false;
-  if (d.phase === 'name' || d.phase === 'activity' || d.phase === 'commune') { d.phase = 'name'; return { data: d, replies: startPnri().replies }; }
+  if (d.phase === 'name') return { data: d, replies: startPnri().replies };
+  if (d.phase === 'activity') return { data: d, replies: [`Enchanté ${d.name} ! Que fais-tu comme activité ? (ex. vente de pagnes, couture, maquis)`] };
+  if (d.phase === 'commune') return { data: d, replies: ['Dans quelle ville ou commune travailles-tu ?'] };
+  if (d.phase === 'ask') {
+    const question = d.ask ? ASKS[d.ask]?.[d.nums.length] : undefined;
+    const title = PNRI_STEPS[d.step - 1]?.[0] ?? '';
+    return { data: d, replies: [`Content de te revoir${d.name ? `, ${d.name}` : ''} ! On reprend.`, tracking(d), ...(question ? [`*Étape ${d.step}/9 · ${title}*\n${question}`] : stepText(d))] };
+  }
   const next = d.done.includes(d.step) ? ([1, 2, 3, 4, 5, 6, 7, 8, 9].find(n => !d.done.includes(n)) ?? 9) : d.step;
   const t = enterStep(d, next);
   return { data: t.data, replies: [`Content de te revoir${d.name ? `, ${d.name}` : ''} ! On reprend.`, tracking(d), ...t.replies] };

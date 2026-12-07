@@ -3,10 +3,54 @@ import { INITIAL_STATE, normalizeState } from '@/one/whatsappBot';
 import { readTransaction, transactionTurn, waFeatureAccess } from '@/one/whatsappTransaction';
 import { availableWaFeatures, searchWaFeatures, sectionFeatures, WA_LANGS, WA_MENU_PAGE_SIZE, WA_SECTIONS, waFeatureUrl } from '@/one/whatsappTransactionCatalog';
 import { resolveWaIntent } from '@/one/whatsappIntent';
+import { PNRI_KEY, readPnri } from '@/one/whatsappPnri';
+import { readWaDraft } from '@/one/whatsappNative';
 
 const base = 'https://www.sankofaone.com';
 const initial = { ...INITIAL_STATE, country: 'CI', answers: {} };
 describe('Accès à toutes les fonctions WhatsApp existantes', () => {
+  it('ouvre stock depuis PNRI sans enregistrer la commande comme prénom et permet de reprendre', () => {
+    const started = transactionTurn(initial, 'PNRI', base).state;
+    const opened = transactionTurn(started, 'OUVRIR stock', base);
+    expect(opened.replies.join('\n')).toContain('/outils-gestion?country=CI&wa_lang=fr#stock');
+    expect(readPnri(opened.state.answers[PNRI_KEY])?.paused).toBe(true);
+    expect(readPnri(opened.state.answers[PNRI_KEY])).toEqual({ ...readPnri(started.answers[PNRI_KEY]), paused: true });
+    const resumed = transactionTurn(opened.state, 'CONTINUER', base);
+    expect(readPnri(resumed.state.answers[PNRI_KEY])?.paused).toBe(false);
+  });
+  it('change de module pendant PNRI puis annule sans conserver une saisie active', () => {
+    const started = transactionTurn(initial, 'PNRI', base).state;
+    const module = transactionTurn(started, 'GERER', base);
+    expect(readTransaction(module.state).section).toBe('business');
+    expect(readPnri(module.state.answers[PNRI_KEY])?.paused).toBe(true);
+    const cancelled = transactionTurn(module.state, 'ANNULER', base);
+    expect(cancelled.state.answers[PNRI_KEY]).toBeUndefined();
+    expect(readTransaction(cancelled.state).section).toBeNull();
+  });
+  it('change de module pendant une facture sans remplacer une réponse ni lancer une écriture', () => {
+    const native = { userId: 'fiction', draftId: '11111111-1111-4111-8111-111111111111', businesses: [{ id: '22222222-2222-4222-8222-222222222222', name: 'Fiction', country: 'CI', legalForm: 'EI', activity: 'Commerce', city: 'Abidjan' }] };
+    const started = transactionTurn(initial, 'OUVRIR invoices', base, { native }).state;
+    const before = readWaDraft(started.answers);
+    expect(before).not.toBeNull();
+    const module = transactionTurn(started, 'GERER', base, { native });
+    expect(module.action).toBe('none');
+    expect(readTransaction(module.state).section).toBe('business');
+    expect(readWaDraft(module.state.answers)).toEqual({ ...before, paused: true });
+    const resumed = transactionTurn(module.state, 'CONTINUER', base, { native });
+    expect(readWaDraft(resumed.state.answers)?.paused).toBe(false);
+  });
+  it('reprend PNRI à la question en attente sans perdre les réponses déjà saisies', () => {
+    let state = transactionTurn(initial, 'PNRI', base).state;
+    for (const answer of ['Awa', 'Couture', 'Abidjan', '25000']) state = transactionTurn(state, answer, base).state;
+    const before = readPnri(state.answers[PNRI_KEY]);
+    expect(before?.nums).toEqual([25000]);
+    state = transactionTurn(state, 'OUVRIR stock', base).state;
+    const resumed = transactionTurn(state, 'CONTINUER', base);
+    expect(readPnri(resumed.state.answers[PNRI_KEY])).toEqual({ ...before, paused: false });
+    const result = transactionTurn(resumed.state, '10000', base);
+    expect(readPnri(result.state.answers[PNRI_KEY])?.done).toContain(1);
+    expect(result.replies.join('\n')).toContain('15 000 FCFA');
+  });
   it('permet de choisir chaque fonction sur toutes les pages de chaque module dans les cinq langues', () => {
     for (const lang of WA_LANGS) {
       const language = transactionTurn(initial, `LANGUE ${lang}`, base).state;
@@ -65,6 +109,9 @@ describe('Accès à toutes les fonctions WhatsApp existantes', () => {
   it('OUVRIR conserve la liaison obligatoire pour une saisie et ne donne pas de privilège', () => {
     expect(transactionTurn(initial, 'OUVRIR invoices', base).state.answers['_waDraft']).toBeUndefined();
     expect(transactionTurn(initial, 'OUVRIR invoices', base).action).toBe('none');
+    const accountLink = new URL(transactionTurn(initial, 'OUVRIR invoices', base).replies.at(-1) ?? '');
+    expect(accountLink.pathname).toBe('/pays/ci');
+    expect(accountLink.searchParams.get('next')).toBe('/?espace=1#settings');
     expect(transactionTurn(initial, 'OUVRIR delete-all', base).action).toBe('none');
     const invoice = availableWaFeatures('CI').find(f => f.id === 'invoices');
     if (!invoice) throw new Error('Missing invoice');
