@@ -199,3 +199,5 @@
 - The legal watch pause after an AI credit/access failure lifts itself after WATCH_RETRY_MS (legalWatch.server.ts). Why: owner wants maximum automation; the next scheduled run retries without a human.
 
 - Legalis Africa (e-DFE) links via admin/api-clients/legalis-setup: fixed scopes, one active key, secrets copy-only, optional team_alerts. Why: no exposed key.
+
+- Pending payments of every provider (Wave included) are re-checked by the daily job, the back-office reconcile button and the owner's « Vérifier mon paiement » (paymentRefresh.server.ts). Why: a missed webhook must not leave a paid subscription waiting.
