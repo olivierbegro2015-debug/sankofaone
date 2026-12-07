@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({ request: vi.fn() }));
 vi.mock('@/one/api', () => ({ request: mocks.request }));
 vi.mock('@tanstack/react-start', () => ({ useServerFn: () => vi.fn() }));
-vi.mock('@/one/payments.functions', () => ({ startPayment: vi.fn() }));
+vi.mock('@/one/payments.functions', () => ({ startPayment: vi.fn(), refreshMyPayments: vi.fn() }));
 vi.mock('@/one/exchange.functions', () => ({ getRates: vi.fn() }));
 vi.mock('@/one/funnelTrack', () => ({ trackUx: vi.fn() }));
 

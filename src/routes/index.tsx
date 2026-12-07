@@ -1,7 +1,6 @@
 import { createFileRoute, ClientOnly } from '@tanstack/react-router';
 import { lazy, Suspense, useEffect } from 'react';
-import logo from '@/assets/sankofa-one-logo-bright.webp';
-import { countryTheme } from '@/one/countryTheme';
+import { BootScreen } from '@/one/v5/BootScreen';
 import { getVisitorCountry } from '@/one/geo.functions';
 import { COUNTRY_CHOICE_KEY } from '@/one/countryChoice';
 import { COUNTRIES } from '@/one/countries';
@@ -41,23 +40,8 @@ export function homeRedirectScript(geo: string | null): string {
 
 function Boot() {
   const { geo } = Route.useLoaderData();
-  // Frame of the client space (top bar + menu + content placeholders) shown while its code downloads.
-  return <div className="c5 c5-boot" role="status" aria-label="Sankofa One" aria-busy="true" style={{ minHeight: '100vh', display: 'grid', gridTemplateRows: '64px 1fr', placeContent: 'stretch', justifyItems: 'stretch' }}>
-    <script dangerouslySetInnerHTML={{ __html: homeRedirectScript(geo) }} />
-    {/* Same dark country band and logo size as the real top bar, so the logo does not jump or vanish on white. */}
-    <header style={{ ...countryTheme(geo && /^[A-Z]{2}$/.test(geo) ? geo : 'CI'), display: 'flex', alignItems: 'center', padding: '0 20px', background: 'var(--c5-top)' }}>
-      <img src={logo} alt="Sankofa One, par Legalis Africa" width={1146} height={226} style={{ height: 40, width: 'auto', maxWidth: '60vw' }} />
-    </header>
-    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,220px) minmax(0,1fr)', gap: 20, padding: 20 }}>
-      <nav aria-hidden="true" style={{ display: 'grid', gap: 12, alignContent: 'start' }}>
-        {[0, 1, 2, 3, 4].map(i => <span key={i} className="c5-skel" style={{ height: 36, borderRadius: 10, background: 'rgba(0,0,0,.06)' }} />)}
-      </nav>
-      <main aria-hidden="true" style={{ display: 'grid', gap: 16, alignContent: 'start' }}>
-        <span style={{ height: 32, width: '55%', borderRadius: 10, background: 'rgba(0,0,0,.08)' }} />
-        {[0, 1, 2].map(i => <span key={i} style={{ height: 96, borderRadius: 14, background: 'rgba(0,0,0,.05)' }} />)}
-      </main>
-    </div>
-  </div>;
+  // Same frame as the client space while its code downloads (top bar + menu placeholders), never a logo-only page.
+  return <><script dangerouslySetInnerHTML={{ __html: homeRedirectScript(geo) }} /><BootScreen country={geo} /></>;
 }
 
 /**

@@ -29,5 +29,5 @@
 - [x] Liaison Legalis Africa / e-DFE : procédure guidée au back-office (Intégrations), 3 voies ; attend la création réelle de la clé par Olivier et l’adresse e-DFE.
 - [ ] Créer la clé Legalis Africa au back-office (adresse e-DFE pré-remplie) et la coller dans e-DFE ; e-DFE doit accepter les envois signés à son adresse.
 - [x] Wave : chaque paiement client enregistré, confirmé (webhook signé ou secret partagé, revérification quotidienne et depuis « Mon abonnement ») et rattaché au bon abonnement.
-- [x] Logos Sankofa One : écrans de chargement avec logo or sur le bandeau du pays (plus de logo or sur blanc) ; attend la précision d’Olivier sur ce qu’il voit.
-- [ ] Corriger les erreurs restantes et renforcer la sécurité : analyse rapide propre, aucune erreur dans l’aperçu ; analyse approfondie et tests complets en cours.
+- [x] Logos Sankofa One : plus de page logo entre deux pages ; le chargement garde le bandeau du haut et le menu, seul le contenu se remplit (vérifié connecté, ordinateur et téléphone).
+- [ ] Corriger les erreurs restantes et renforcer la sécurité : analyse rapide propre, aucune erreur dans l’aperçu ; 2 485 tests (un test adapté) ; analyse approfondie en cours.
