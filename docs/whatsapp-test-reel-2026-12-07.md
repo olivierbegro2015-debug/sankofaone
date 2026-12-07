@@ -15,3 +15,18 @@
 
 ## Limites restantes
 Les autres fonctions attendent leurs essais en conversation réelle. L’accès à la page stock n’établit pas une saisie native complète dans WhatsApp, ni une validation des paiements, dépôts ou prestations partenaires.
+
+## Contrôle demandé à 08:53 UTC
+- Aucune nouvelle commande cliente dans les échanges consultés depuis RECHERCHE stock.
+- Les réponses au menu, à Créer, au début de saisie et à la recherche ont toutes été acceptées en un essai, sans erreur. Leurs callbacks corrélés confirment la lecture ; ceux de la recherche confirment également delivered. Aucun échec Meta observé pour ces réponses.
+- Le contact de cette conversation est lié à un compte, en Côte d’Ivoire, au menu, sans STOP ni transfert conseiller. Cette liaison ne vaut pas authentification, abonnement ou autorisation d’écriture.
+- Le test réel nécessite les commandes émises par Olivier : ne pas simuler des messages entrants ni agir comme son téléphone.
+
+| Prochaine commande | Vérification attendue | État |
+| --- | --- | --- |
+| OUVRIR tutorials | Réponse réelle, livraison, ouverture de Tutoriels | Attend le téléphone |
+| OUVRIR invoices | Réponse réelle et accès aux factures avec les contrôles de compte existants | Attend le téléphone |
+| OUVRIR documents | Réponse réelle et accès aux documents, sans signer | Attend le téléphone |
+| OUVRIR partner | Réponse réelle et ouverture de la candidature partenaire, sans activation | Attend le téléphone |
+
+Une question demande ces quatre essais séparés et le résultat des clics. Aucun blocage nouveau démontré et aucune modification de code effectuée à ce stade ; les autres accès ne sont pas déclarés validés.
