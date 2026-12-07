@@ -61,6 +61,11 @@ export const SWITCHES = {
     off: 'Coupé : seuls les administrateurs paient par CinetPay pour l’essayer ; les clients restent sur JoonaPay. À allumer seulement après un vrai paiement d’essai réussi.',
     default: false,
   },
+  wave_payments: {
+    label: 'Paiements Wave Business (avant CinetPay et JoonaPay)',
+    off: 'Coupé : seuls les administrateurs paient par Wave pour l’essayer. À allumer seulement après un vrai paiement d’essai réussi.',
+    default: false,
+  },
   youth_card_discounts: {
     label: 'Remises Carte Jeunes CIV : formalisation −25 % une fois, TPE/PME −20 % sur 3 mois (carte vérifiée par un opérateur)',
     off: 'Coupé : les cartes peuvent être demandées et vérifiées, mais aucun prix ne change.',
