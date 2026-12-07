@@ -10,7 +10,7 @@ export function SeriesCard({ title, series, unit = '' }: { title: string; series
   const total = series.reduce((s, x) => s + x.value, 0); const g = growth(series);
   return <div className="da-card">
     <header><h3>{L(title)}</h3><strong>{fmt(total)}{unit && <sub> {unit}</sub>}</strong>{g !== null && <em className={g >= 0 ? 'up' : 'down'}>{g >= 0 ? '+' : ''}{String(g).replace('.', ',')} %</em>}</header>
-    <div className="da-bars" role="img" aria-label={`${L(title)} : ${series.map(s => `${mon(s.month)} ${fmt(s.value)}`).join(', ')}`}>
+    <div className="da-bars" style={{ gridTemplateColumns: `repeat(${Math.max(1, series.length)}, minmax(0, 1fr))` }} role="img" aria-label={`${L(title)} : ${series.map(s => `${mon(s.month)} ${fmt(s.value)}`).join(', ')}`}>
       {series.map(s => <div key={s.month} title={`${s.month} · ${fmt(s.value)}`}><i><span style={{ height: `${Math.max(2, (Math.abs(s.value) / max) * 100)}%` }} className={s.value < 0 ? 'neg' : ''} /></i><small>{mon(s.month).slice(0, 1)}</small></div>)}
     </div>
   </div>;
