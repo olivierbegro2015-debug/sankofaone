@@ -80,7 +80,9 @@ export type Scope = { kind: 'ALL' } | { kind: 'REGION'; id: string } | { kind: '
 /** What a member sees: the intake agent only their own dossiers, the others their unit (or the whole desk). */
 export function scopeFor(m: { role: InstitutionRole; userId: string; unit: Pick<Unit, 'id' | 'kind'> | null }): Scope {
   if (m.role === 'INTAKE_AGENT') return { kind: 'OWN', userId: m.userId };
-  if (m.role === 'NATIONAL_ADMIN' || !m.unit) return { kind: 'ALL' };
+  if (m.role === 'NATIONAL_ADMIN') return { kind: 'ALL' };
+  // A manager or supervisor without a region/site never falls back to the whole desk: only their own dossiers.
+  if (!m.unit) return ROLE_UNIT[m.role] === 'OPTIONAL' ? { kind: 'ALL' } : { kind: 'OWN', userId: m.userId };
   return m.unit.kind === 'SITE' ? { kind: 'SITE', id: m.unit.id } : { kind: 'REGION', id: m.unit.id };
 }
 export function inScope(scope: Scope, row: { regionId: string | null; siteId: string | null; agentUserId: string }): boolean {

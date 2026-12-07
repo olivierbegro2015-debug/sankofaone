@@ -25,6 +25,10 @@ describe('rôles et périmètres', () => {
     expect(deskCan('AUDITOR', 'census.create')).toBe(false);
     expect(deskCan('AUDITOR', 'dossier.hold')).toBe(false);
   });
+  it('a manager or supervisor without region or site sees only their own dossiers', () => {
+    for (const role of ['REGIONAL_MANAGER', 'SITE_MANAGER', 'FIELD_SUPERVISOR'] as const) expect(scopeFor({ role, userId: 'u1', unit: null })).toEqual({ kind: 'OWN', userId: 'u1' });
+    expect(scopeFor({ role: 'AUDITOR', userId: 'u1', unit: null })).toEqual({ kind: 'ALL' });
+  });
   it('un responsable régional voit seulement sa région', () => {
     const s = scopeFor({ role: 'REGIONAL_MANAGER', userId: 'u1', unit: { id: 'r1', kind: 'REGION' } });
     expect(inScope(s, { regionId: 'r1', siteId: null, agentUserId: 'x' })).toBe(true);
