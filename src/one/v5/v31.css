@@ -147,7 +147,7 @@
 
 /* ---------- Greeting & progress ---------- */
 .v31-greet h1 { margin: 0; font-family: var(--one-font-heading); font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 800; color: var(--c5-ink); letter-spacing: -0.02em; }
-.v31-greet p { margin: 4px 0 0; font-size: 16px; color: var(--c5-muted); font-weight: 600; }
+.v31-greet p, .v31-greet .v31-greet-sub { margin: 4px 0 0; font-size: 16px; color: var(--c5-muted); font-weight: 600; }
 .v31-progress { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 18px 20px 24px; border-radius: 16px; border: 1px solid var(--c5-line); background: var(--tone-blue-bg); color: var(--c5-ink); font: inherit; text-align: left; cursor: pointer; }
 .v31-progress span { display: grid; gap: 2px; }
 .v31-progress strong { font-size: 16px; font-weight: 800; }
