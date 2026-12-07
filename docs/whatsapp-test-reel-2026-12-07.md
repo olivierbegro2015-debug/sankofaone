@@ -30,3 +30,5 @@ Les autres fonctions attendent leurs essais en conversation réelle. L’accès 
 | OUVRIR partner | Réponse réelle et ouverture de la candidature partenaire, sans activation | Attend le téléphone |
 
 Une question demande ces quatre essais séparés et le résultat des clics. Aucun blocage nouveau démontré et aucune modification de code effectuée à ce stade ; les autres accès ne sont pas déclarés validés.
+## 09:07 UTC — Confirmation d'Olivier
+Olivier indique que les liens Tutoriels, factures, documents et partenaires s'ouvrent tous. Aucune nouvelle livraison WhatsApp enregistrée après 08:46 UTC, toutes traitées sans erreur.
