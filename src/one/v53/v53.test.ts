@@ -24,6 +24,11 @@ describe('SANKOFA ADAPT', () => {
     expect(a.order[0]).toBe('manage');
     expect([...a.order].sort()).toEqual([...NEUTRAL_ORDER].sort());
   });
+  it('a creation draft in progress outranks a declared existing company', () => {
+    const a = adapt({ ...base, intent: 'ALREADY_REGISTERED', formStatus: 'DRAFT' });
+    expect(a.ruleId).not.toBe('P3_EXISTING');
+    expect(a.order[0]).toBe('create');
+  });
   it('official proof outranks the declared intent', () => {
     expect(adapt({ ...base, intent: 'NEW_ACTIVITY', officialProof: true }).ruleId).toBe('P2_PROOF');
   });

@@ -62,7 +62,8 @@ export function adapt(i: AdaptInput): AdaptOutput {
   // Priority 2 — verified status.
   if (i.officialProof) return { ...base, ruleId: 'P2_PROOF', order: front('manage'), hint: 'Ton entreprise est immatriculée : Gérer passe en premier.', reason: 'La preuve officielle de ton immatriculation est enregistrée par l’équipe.', resume: false };
   // Priority 3 — explicit, self-declared need.
-  if (i.intent === 'ALREADY_REGISTERED') return { ...base, ruleId: 'P3_EXISTING', order: front('manage'), hint: 'Découvre Gérer avant de compléter tes justificatifs.', reason: 'Tu as indiqué que ton entreprise existe déjà. Les modules s’ouvrent après vérification de ton certificat.', resume: false };
+  // A creation dossier in progress wins over the situation declared at sign-up.
+  if (i.intent === 'ALREADY_REGISTERED' && !i.formStatus) return { ...base, ruleId: 'P3_EXISTING', order: front('manage'), hint: 'Découvre Gérer avant de compléter tes justificatifs.', reason: 'Tu as indiqué que ton entreprise existe déjà. Les modules s’ouvrent après vérification de ton certificat.', resume: false };
   if (i.intent === 'ALREADY_OPERATING' || i.intent === 'NEW_ACTIVITY' || i.formStatus) {
     return { ...base, ruleId: resume ? 'P4_RESUME' : 'P3_CREATE', order: front('create'), hint: resume ? 'Tu peux reprendre ton dossier là où tu t’es arrêté.' : 'Formaliser ton activité passe en premier.', reason: resume ? 'Ton brouillon n’a pas bougé depuis quelques jours. Rien n’est perdu : il est enregistré.' : 'Tu as indiqué vouloir formaliser ton activité.', resume };
   }
