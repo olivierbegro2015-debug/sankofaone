@@ -107,6 +107,10 @@ function SelfCensusPanel() {
     <ul className="gd-docs">{d.byPath.map(([k, n]) => <li key={k}><span>{L(k)}</span><b>{n}</b></li>)}</ul>
     <ul className="gd-docs">{d.byIncome.map(([k, n]) => <li key={k}><span>{L(INCOME_LABEL[k] ?? '—')}</span><b>{n}</b></li>)}</ul>
     <ul className="gd-docs">{d.byCommune.map(([k, n]) => <li key={k}><span>{k}</span><b>{n}</b></li>)}</ul>
+    <div className="gd-grid">
+      <section><h3>{L('Par sexe')} · {d.demographics.consented} {L('accord(s)')}</h3><ul className="gd-docs">{d.demographics.bySex.map(([k, n]) => <li key={k}><span>{L(k)}</span><b>{n}</b></li>)}<li><span>{L('Non renseigné')}</span><b>{d.demographics.sexUnanswered}</b></li></ul></section>
+      <section><h3>{L('Par tranche d’âge')}</h3><ul className="gd-docs">{d.demographics.byAge.map(([k, n]) => <li key={k}><span>{L(k)}</span><b>{n}</b></li>)}<li><span>{L('Non renseigné')}</span><b>{d.demographics.ageUnanswered}</b></li></ul></section>
+    </div>
     {d.shared.length > 0 && <ul className="gd-docs">{d.shared.map((r, i) => <li key={i}><span>{r.firstName} · {r.activity} · {r.commune}</span><small>{L(r.path)} · {r.channel === 'WEB' ? L('site') : 'WhatsApp'} · {new Date(r.at).toLocaleDateString('fr-FR')}</small></li>)}</ul>}
     <p className="gd-note">{L('Fiches déclarées par les entrepreneurs eux-mêmes : à confirmer au guichet. Seules les personnes qui ont dit oui apparaissent nominativement.')}</p>
   </section>;

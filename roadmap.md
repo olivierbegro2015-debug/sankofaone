@@ -33,4 +33,6 @@
 - [ ] Corriger les erreurs restantes et renforcer la sécurité : analyse rapide propre, aucune erreur dans l’aperçu ; 2 485 tests (un test adapté) ; analyse approfondie en cours.
 
 - [x] PNRI : auto-recensement du secteur informel (site + WhatsApp RECENSER + tableau du guichet + 3 rappels max) ; non publié
-- [x] Analyse de données : back-office (11 séries 12 mois, parts, conversion, CSV), entrepreneurs (recettes/dépenses/marge/estimation/clients), guichets (tendances mensuelles) ; non publié, non vu connecté. Femmes/jeunes impossibles : non collectés au recensement.
+- [x] Analyse de données : back-office (11 séries 12 mois, parts, conversion, CSV), entrepreneurs (recettes/dépenses/marge/estimation/clients), guichets (tendances mensuelles) ; non publié. Répartitions facultatives sexe/âge ajoutées aux auto-recensements PNRI avec accord séparé ; aucune définition automatique de « jeune » ni droit à une aide déduit.
+
+- [x] Recensement : sexe et tranche d’âge facultatifs sur site et WhatsApp, accord séparé daté, retrait effaçant les réponses, totaux calculés sur toute la population CI sans réponses individuelles transmises au guichet. 81 tests réussis ; téléphones 360/390 px, enregistrement et retrait réels sur compte temporaire, rechargements et guichet vérifiés. Fiche fictive supprimée ; aucune donnée réelle modifiée. Non publié.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeSelfCensus, orientSelfCensus, reminderDue, selfCensusError, waCensusAnswer, type WaCensus } from '@/one/selfCensus';
+import { normalizeSelfCensus, orientSelfCensus, reminderDue, selfCensusError, waCensusAnswer, censusDemographics, type WaCensus } from '@/one/selfCensus';
 
 const base = { firstName: 'Awa', activity: 'vente de pagnes', commune: 'Abobo', since: 'Y1_3', income: 'LT50', helpers: 0, hasIdCard: true, consentInfo: true };
 describe('auto-recensement PNRI', () => {
@@ -17,10 +17,71 @@ describe('auto-recensement PNRI', () => {
   it('WhatsApp : parcours complet et refus d’accord', () => {
     let c: WaCensus | null = { i: 0, values: { firstName: 'Awa', activity: 'couture', commune: 'Yopougon' } };
     let last;
-    for (const a of ['2', '1', '0', '1', '1', '2', '1']) { last = waCensusAnswer(c!, a); c = last.census; }
-    expect(last!.done?.consentShare).toBe(true);
+    for (const a of ['2', '1', '0', '1', '1', '2', '1', '2']) { if (!c) throw new Error('Parcours terminé trop tôt'); last = waCensusAnswer(c, a); c = last.census; }
+    expect(last?.done?.consentShare).toBe(true);
     let d: WaCensus | null = { i: 4, values: {} };
     const no = waCensusAnswer(d, '2'); d = no.census;
     expect(d).toBeNull(); expect(no.done).toBeUndefined();
+  });
+});
+
+describe('questions démographiques facultatives', () => {
+  it('recense sans réponse ni accord démographique', () => {
+    const v = normalizeSelfCensus(base);
+    expect(selfCensusError(v)).toBe('');
+    expect(v.consentDemographics).toBe(false);
+    expect(v.sex).toBe(''); expect(v.ageBand).toBe('');
+  });
+  it('efface sexe et âge sans oui explicite, même si la fiche est partagée', () => {
+    for (const consentDemographics of [false, undefined, 'true', 1]) {
+      const v = normalizeSelfCensus({ ...base, consentShare: true, consentDemographics, sex: 'FEMALE', ageBand: 'A25_34' });
+      expect(v.sex).toBe(''); expect(v.ageBand).toBe('');
+    }
+  });
+  it('accepte une seule réponse ou aucune après accord', () => {
+    for (const answers of [{}, { sex: 'FEMALE' }, { ageBand: 'A25_34' }]) {
+      expect(selfCensusError(normalizeSelfCensus({ ...base, ...answers, consentDemographics: true }))).toBe('');
+    }
+  });
+  it('rejette les catégories inventées et les dates de naissance', () => {
+    expect(selfCensusError(normalizeSelfCensus({ ...base, consentDemographics: true, sex: 'inventé' }))).not.toBe('');
+    expect(selfCensusError(normalizeSelfCensus({ ...base, consentDemographics: true, ageBand: '1990-12-01' }))).not.toBe('');
+  });
+  it('les réponses ne changent jamais l’orientation', () => {
+    expect(orientSelfCensus(normalizeSelfCensus({ ...base, consentDemographics: true, sex: 'FEMALE', ageBand: 'LT18' })))
+      .toEqual(orientSelfCensus(normalizeSelfCensus(base)));
+  });
+  it('compte seulement les réponses consenties, sans identité ni croisement', () => {
+    const stats = censusDemographics([
+      { consent_demographics: true, sex: 'FEMALE', age_band: 'A25_34' },
+      { consent_demographics: true, sex: 'MALE', age_band: null },
+      { consent_demographics: false, sex: 'FEMALE', age_band: 'A25_34' },
+      { consent_demographics: true, sex: null, age_band: 'A18_24' },
+    ]);
+    expect(stats.consented).toBe(3);
+    expect(stats.bySex).toEqual([['Femme', 1], ['Homme', 1], ['Autre', 0]]);
+    expect(stats.byAge.find(([name]) => name === '25 à 34 ans')?.[1]).toBe(1);
+    expect(stats.sexUnanswered).toBe(2); expect(stats.ageUnanswered).toBe(2);
+    expect(Object.keys(stats).sort()).toEqual(['ageUnanswered', 'byAge', 'bySex', 'consented', 'sexUnanswered']);
+  });
+  it('WhatsApp : oui, deux réponses puis enregistrement', () => {
+    let c: WaCensus | null = { i: 7, values: { ...base, consentShare: false } };
+    let result;
+    for (const answer of ['1', '1', '3']) {
+      if (!c) throw new Error('Fin prématurée'); result = waCensusAnswer(c, answer); c = result.census;
+    }
+    expect(result?.done?.sex).toBe('FEMALE'); expect(result?.done?.ageBand).toBe('A25_34');
+    expect(result?.done?.consentDemographics).toBe(true); expect(c).toBeNull();
+  });
+  it('WhatsApp : refuser l’accord saute les deux questions et efface les réponses précédentes', () => {
+    const result = waCensusAnswer({ i: 7, values: { ...base, sex: 'FEMALE', ageBand: 'A25_34' } }, '2');
+    expect(result.census).toBeNull(); expect(result.done?.sex).toBe(''); expect(result.done?.ageBand).toBe('');
+    expect(result.done?.consentDemographics).toBe(false);
+  });
+  it('WhatsApp : préférer ne pas répondre reste possible pour chaque question', () => {
+    const sex = waCensusAnswer({ i: 8, values: { ...base, consentDemographics: true } }, '4');
+    if (!sex.census) throw new Error('Question âge absente');
+    const age = waCensusAnswer(sex.census, '7');
+    expect(age.done?.sex).toBe(''); expect(age.done?.ageBand).toBe('');
   });
 });

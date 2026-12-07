@@ -4393,19 +4393,23 @@ export type Database = {
       }
       informal_self_census: {
         Row: {
+          age_band: string | null
           answers: NonNullable<Json>
           channel: string
           commune: string
+          consent_demographics: boolean
           consent_info: boolean
           consent_reminders: boolean
           consent_share: boolean
           country: string
           created_at: string
+          demographics_consented_at: string | null
           id: string
           info_version: string
           last_reminder_at: string | null
           orientation: NonNullable<Json>
           reminders_sent: number
+          sex: string | null
           status: string
           updated_at: string
           user_id: string | null
@@ -4413,38 +4417,46 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          age_band?: string | null
           answers?: NonNullable<Json>
           channel?: string
           commune?: string
+          consent_demographics?: boolean
           consent_info?: boolean
           consent_reminders?: boolean
           consent_share?: boolean
           country?: string
           created_at?: string
+          demographics_consented_at?: string | null
           id?: string
           info_version?: string
           last_reminder_at?: string | null
           orientation?: NonNullable<Json>
           reminders_sent?: number
+          sex?: string | null
           status?: string
           updated_at?: string
           user_id?: string | null
           wa_id?: string | null
         }
         Update: {
+          age_band?: string | null
           answers?: NonNullable<Json>
           channel?: string
           commune?: string
+          consent_demographics?: boolean
           consent_info?: boolean
           consent_reminders?: boolean
           consent_share?: boolean
           country?: string
           created_at?: string
+          demographics_consented_at?: string | null
           id?: string
           info_version?: string
           last_reminder_at?: string | null
           orientation?: NonNullable<Json>
           reminders_sent?: number
+          sex?: string | null
           status?: string
           updated_at?: string
           user_id?: string | null
@@ -8689,6 +8701,10 @@ export type Database = {
       }
       second_step_ok: { Args: Record<PropertyKey, never>; Returns: boolean }
       security_self_check: { Args: Record<PropertyKey, never>; Returns: Json }
+      self_census_demographic_totals: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
     }
     Enums: {
       app_role: "admin" | "client"

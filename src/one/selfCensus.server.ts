@@ -1,19 +1,40 @@
 // Server-only: stores PNRI self-census rows (admin client, after the caller was checked) and runs the reminders.
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { SELF_CENSUS_INFO_VERSION, orientSelfCensus, reminderDue, type SelfCensusInput } from './selfCensus';
+import { SELF_CENSUS_INFO_VERSION, normalizeSelfCensus, selfCensusError, orientSelfCensus, reminderDue, type SelfCensusInput } from './selfCensus';
 
 type Db = SupabaseClient<any>;
 
+/** An active agent must still belong to an approved Ivorian agency. */
+export async function censusDeskInCI(db: Db, userId: string): Promise<boolean> {
+  const own = await db.from('partner_applications').select('id').eq('user_id', userId).eq('status', 'APPROVED').eq('country', 'CI').in('profession', ['gude_pme', 'cepici', 'agence_pme']).maybeSingle();
+  if (own.error) throw new Error('Vérification du guichet impossible.');
+  if (own.data) return true;
+  const agent = await db.from('desk_agents').select('application_id').eq('user_id', userId).eq('active', true).maybeSingle();
+  if (agent.error) throw new Error('Vérification du guichet impossible.');
+  if (!agent.data) return false;
+  const parent = await db.from('partner_applications').select('id').eq('id', agent.data.application_id).eq('status', 'APPROVED').eq('country', 'CI').in('profession', ['gude_pme', 'cepici', 'agence_pme']).maybeSingle();
+  if (parent.error) throw new Error('Vérification du guichet impossible.');
+  return Boolean(parent.data);
+}
+
 export async function saveSelfCensus(db: Db, owner: { userId: string | null; waId: string | null }, v: SelfCensusInput, channel: 'WEB' | 'WHATSAPP') {
+  v = normalizeSelfCensus(v);
+  const invalid = selfCensusError(v);
+  if (invalid) throw new Error(invalid);
+  if (!owner.userId && !owner.waId) throw new Error('Census owner required');
   const row = {
     user_id: owner.userId, wa_id: owner.userId ? null : owner.waId, country: 'CI', channel, commune: v.commune,
     answers: { firstName: v.firstName, activity: v.activity, since: v.since, income: v.income, helpers: v.helpers, hasIdCard: v.hasIdCard },
     orientation: orientSelfCensus(v), consent_info: v.consentInfo, consent_reminders: v.consentReminders, consent_share: v.consentShare,
+    consent_demographics: v.consentDemographics,
+    demographics_consented_at: v.consentDemographics ? new Date().toISOString() : null,
+    sex: v.consentDemographics && v.sex ? v.sex : null,
+    age_band: v.consentDemographics && v.ageBand ? v.ageBand : null,
     info_version: SELF_CENSUS_INFO_VERSION, updated_at: new Date().toISOString(),
   };
   const existing = owner.userId
     ? await db.from('informal_self_census').select('id').eq('user_id', owner.userId).maybeSingle()
-    : await db.from('informal_self_census').select('id').eq('wa_id', owner.waId!).is('user_id', null).maybeSingle();
+    : await db.from('informal_self_census').select('id').eq('wa_id', owner.waId ?? '').is('user_id', null).maybeSingle();
   if (existing.error) throw new Error(`self census read: ${existing.error.code}`);
   const res = existing.data
     ? await db.from('informal_self_census').update(row).eq('id', existing.data.id)

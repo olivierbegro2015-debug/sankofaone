@@ -1,0 +1,4 @@
+ALTER TABLE public.informal_self_census ADD COLUMN consent_demographics boolean NOT NULL DEFAULT false, ADD COLUMN demographics_consented_at timestamptz, ADD COLUMN sex text, ADD COLUMN age_band text;
+ALTER TABLE public.informal_self_census ADD CONSTRAINT self_census_sex_allowed CHECK (sex IS NULL OR sex IN ('FEMALE','MALE','OTHER')), ADD CONSTRAINT self_census_age_allowed CHECK (age_band IS NULL OR age_band IN ('LT18','A18_24','A25_34','A35_44','A45_59','A60_PLUS')), ADD CONSTRAINT self_census_demographics_consent CHECK ((consent_demographics AND demographics_consented_at IS NOT NULL) OR (NOT consent_demographics AND sex IS NULL AND age_band IS NULL AND demographics_consented_at IS NULL));
+COMMENT ON COLUMN public.informal_self_census.sex IS 'Optional, explicit demographic consent required; never included in individual desk responses.';
+COMMENT ON COLUMN public.informal_self_census.age_band IS 'Optional age band, no birth date; aggregate desk statistics only.';

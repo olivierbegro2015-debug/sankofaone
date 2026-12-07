@@ -14,14 +14,33 @@ export const SINCE_CHOICES = [
   { id: 'LT1', label: 'Moins d’un an' }, { id: 'Y1_3', label: 'De 1 à 3 ans' }, { id: 'GT3', label: 'Plus de 3 ans' },
 ] as const;
 export type Since = (typeof SINCE_CHOICES)[number]['id'];
+export const SEX_CHOICES = [{ id: 'FEMALE', label: 'Femme' }, { id: 'MALE', label: 'Homme' }, { id: 'OTHER', label: 'Autre' }] as const;
+export const AGE_BANDS = [
+  { id: 'LT18', label: 'Moins de 18 ans' }, { id: 'A18_24', label: '18 à 24 ans' },
+  { id: 'A25_34', label: '25 à 34 ans' }, { id: 'A35_44', label: '35 à 44 ans' },
+  { id: 'A45_59', label: '45 à 59 ans' }, { id: 'A60_PLUS', label: '60 ans et plus' },
+] as const;
+export const DEMOGRAPHICS_CONSENT_TEXT = 'J’accepte que mon sexe et ma tranche d’âge soient enregistrés uniquement pour les statistiques par groupe du guichet. Je peux ne pas répondre ou retirer mon accord ici, sans changer mon accompagnement.';
+
+/** Only consented categories; no individual demographic answers in desk responses. */
+export function censusDemographics(rows: { consent_demographics: boolean; sex: string | null; age_band: string | null }[]) {
+  const agreed = rows.filter(r => r.consent_demographics === true);
+  const bySex: [string, number][] = SEX_CHOICES.map(c => [c.label, agreed.filter(r => r.sex === c.id).length]);
+  const byAge: [string, number][] = AGE_BANDS.map(c => [c.label, agreed.filter(r => r.age_band === c.id).length]);
+  return { consented: agreed.length, bySex, byAge,
+    sexUnanswered: rows.length - bySex.reduce((n, [, v]) => n + v, 0),
+    ageUnanswered: rows.length - byAge.reduce((n, [, v]) => n + v, 0) };
+}
 
 export type SelfCensusInput = {
   firstName: string; activity: string; commune: string; since: Since; income: IncomeBand; helpers: number; hasIdCard: boolean;
   consentInfo: boolean; consentReminders: boolean; consentShare: boolean;
+  consentDemographics: boolean; sex: string; ageBand: string;
 };
 export type SelfCensusOrientation = { paths: OrientationPath[]; labels: string[]; regulated: boolean; note: string };
 
 const str = (v: unknown) => (typeof v === 'string' ? v : '').replace(/[<>*_~`]/g, '').replace(/\s+/g, ' ').trim();
+const category = (v: unknown) => typeof v === 'string' ? v.trim() : '';
 
 /** Normalizes untrusted input (web form, WhatsApp state) into a SelfCensusInput; invalid values stay invalid for selfCensusError. */
 export function normalizeSelfCensus(o: Record<string, unknown>): SelfCensusInput {
@@ -31,6 +50,9 @@ export function normalizeSelfCensus(o: Record<string, unknown>): SelfCensusInput
     since: o['since'] as Since, income: o['income'] as IncomeBand,
     helpers: Number.isFinite(helpers) ? Math.floor(helpers) : -1, hasIdCard: o['hasIdCard'] === true,
     consentInfo: o['consentInfo'] === true, consentReminders: o['consentReminders'] === true, consentShare: o['consentShare'] === true,
+    consentDemographics: o['consentDemographics'] === true,
+    sex: o['consentDemographics'] === true ? category(o['sex']) : '',
+    ageBand: o['consentDemographics'] === true ? category(o['ageBand']) : '',
   };
 }
 
@@ -42,6 +64,8 @@ export function selfCensusError(v: SelfCensusInput): string {
   if (!INCOME_BANDS.some(c => c.id === v.income)) return 'Choisis ce que tu gagnes à peu près chaque mois.';
   if (!(v.helpers >= 0 && v.helpers <= 500)) return 'Indique combien de personnes t’aident (0 si tu es seul).';
   if (!v.consentInfo) return 'Confirme que tu acceptes que ces informations soient notées pour t’orienter.';
+  if (v.sex && !SEX_CHOICES.some(c => c.id === v.sex)) return 'Choisis un sexe proposé ou ne réponds pas.';
+  if (v.ageBand && !AGE_BANDS.some(c => c.id === v.ageBand)) return 'Choisis une tranche d’âge proposée ou ne réponds pas.';
   return '';
 }
 
@@ -80,6 +104,9 @@ export const WA_CENSUS_QUESTIONS = [
   'Tes réponses servent seulement à t’orienter vers la bonne démarche et à compter les activités informelles (chiffres globaux). Tu es d’accord ? 1 · Oui  2 · Non',
   'Veux-tu recevoir jusqu’à 3 rappels pour avancer ? 1 · Oui  2 · Non',
   'Acceptes-tu que le guichet GUDE-PME voie ta fiche pour t’aider ? 1 · Oui  2 · Non',
+  `${DEMOGRAPHICS_CONSENT_TEXT}\n1 · Oui  2 · Non`,
+  'Sexe (facultatif) :\n1 · Femme\n2 · Homme\n3 · Autre\n4 · Je préfère ne pas répondre',
+  'Tranche d’âge (facultative) :\n1 · Moins de 18 ans\n2 · 18 à 24 ans\n3 · 25 à 34 ans\n4 · 35 à 44 ans\n5 · 45 à 59 ans\n6 · 60 ans et plus\n7 · Je préfère ne pas répondre',
 ] as const;
 
 /** One answer of the WhatsApp census. Returns the next question, an error, a refusal (done=false, cancelled) or a complete input. */
@@ -91,15 +118,20 @@ export function waCensusAnswer(c: WaCensus, input: string): { census: WaCensus |
     case 0: { const m = { '1': 'LT1', '2': 'Y1_3', '3': 'GT3' }[w]; if (!m) return { census: c, reply: 'Réponds 1, 2 ou 3.' }; v['since'] = m; break; }
     case 1: { const m = { '1': 'LT50', '2': 'B50_150', '3': 'B150_500', '4': 'GT500' }[w]; if (!m) return { census: c, reply: 'Réponds 1, 2, 3 ou 4.' }; v['income'] = m; break; }
     case 2: { const n = Number(w.replace(/[^\d]/g, '')); if (!/\d/.test(w) || n > 500) return { census: c, reply: 'Écris seulement un nombre (0 si tu es seul).' }; v['helpers'] = n; break; }
+    case 8: { if (!/^[1-4]$/.test(w)) return { census: c, reply: 'Réponds 1, 2, 3 ou 4.' }; v['sex'] = w === '4' ? '' : SEX_CHOICES[Number(w) - 1]?.id ?? ''; break; }
+    case 9: { if (!/^[1-7]$/.test(w)) return { census: c, reply: 'Réponds de 1 à 7.' }; v['ageBand'] = w === '7' ? '' : AGE_BANDS[Number(w) - 1]?.id ?? ''; break; }
     default: {
       const b = yn(); if (b === null) return { census: c, reply: 'Réponds 1 (oui) ou 2 (non).' };
-      const key = ['hasIdCard', 'consentInfo', 'consentReminders', 'consentShare'][c.i - 3]!;
+      const key = ['hasIdCard', 'consentInfo', 'consentReminders', 'consentShare', 'consentDemographics'][c.i - 3];
+      if (!key) return { census: null, reply: 'Écris RECENSER pour recommencer.' };
       if (key === 'consentInfo' && !b) return { census: null, reply: 'D’accord, rien n’est enregistré. Tu peux continuer le parcours (SUIVANT).' };
       v[key] = b;
+      if (key === 'consentDemographics' && !b) { v['sex'] = ''; v['ageBand'] = ''; }
     }
   }
-  const next = { i: c.i + 1, values: v };
-  if (next.i < WA_CENSUS_QUESTIONS.length) return { census: next, reply: WA_CENSUS_QUESTIONS[next.i]! };
+  const next = { i: c.i === 7 && v['consentDemographics'] !== true ? WA_CENSUS_QUESTIONS.length : c.i + 1, values: v };
+  const question = WA_CENSUS_QUESTIONS[next.i];
+  if (question) return { census: next, reply: question };
   const input2 = normalizeSelfCensus(v);
   const err = selfCensusError(input2);
   if (err) return { census: null, reply: `${err} Écris RECENSER pour recommencer.` };

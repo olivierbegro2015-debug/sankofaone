@@ -1023,6 +1023,20 @@
       "when": 1796651512542,
       "tag": "0145_informal_self_census",
       "breakpoints": true
+    },
+    {
+      "idx": 146,
+      "version": "7",
+      "when": 1796654890608,
+      "tag": "0146_self_census_optional_demographics",
+      "breakpoints": true
+    },
+    {
+      "idx": 147,
+      "version": "7",
+      "when": 1796655225445,
+      "tag": "0147_self_census_demographic_totals",
+      "breakpoints": true
     }
   ]
 }
