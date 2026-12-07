@@ -12,7 +12,8 @@ export function ActivityStatusBadge({ records, intent, stage }: { records: Recor
   if (stage === 'CLOSED' || stage === 'DISSOLVED') return <span className="c5-badge warm c5-activity-status">{L(stage === 'CLOSED' ? 'Entreprise fermée' : 'Entreprise en fermeture')}</span>;
   const s = activityStatus(records);
   // P06: the self-declared situation is shown as such; only a recorded official proof says « immatriculée ».
-  const declared = intentBadge(intent, s === 'REGISTERED');
+  // A creation dossier in progress shows its real stage, not the situation declared at sign-up.
+  const declared = s === 'FORMALIZING' ? null : intentBadge(intent, s === 'REGISTERED');
   return <span className={`c5-badge ${s === 'REGISTERED' ? '' : 'warm'} c5-activity-status`}>{L(declared ?? ACTIVITY_STATUS_LABEL[s])}</span>;
 }
 
