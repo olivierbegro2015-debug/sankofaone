@@ -281,7 +281,7 @@ export function transactionTurn(prev: BotState, input: string, base: string | nu
         return emit([waNativeMessage('link', tx.lang), ...(accountUrl ? [accountUrl] : [])]);
       }
       if (draft && draft.userId === opts.native.userId) {
-        if (draft.feature === feature.id) return emit([waNativeMessage('pending', tx.lang)]);
+        if (draft.feature === feature.id) return emit([waLabel([`⏸️ Tu avais déjà commencé « ${draftLabel(draft.feature, 'fr')} ». Envoie CONTINUER pour la reprendre, ou ANNULER pour repartir de zéro.`, `⏸️ You already started « ${draftLabel(draft.feature, 'en')} ». Send CONTINUE to resume it, or CANCEL to start over.`, `⏸️ Já começaste « ${draftLabel(draft.feature, 'pt')} ». Envia CONTINUAR para retomar, ou CANCELAR para recomeçar.`, `⏸️ Ya empezaste « ${draftLabel(draft.feature, 'es')} ». Envía CONTINUAR para retomarla, o CANCELAR para empezar de nuevo.`, `⏸️ لقد بدأت « ${draftLabel(draft.feature, 'ar')} ». أرسل CONTINUER للمتابعة أو ANNULER للبدء من جديد.`], tx.lang)]);
         // One unsent entry at a time: name the paused one so CONTINUER is never mistaken for the new choice.
         const started = draftLabel(draft.feature, tx.lang);
         const wanted = waLabel(feature.labels, tx.lang);
