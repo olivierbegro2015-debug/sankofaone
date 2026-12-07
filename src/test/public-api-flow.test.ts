@@ -158,3 +158,22 @@ describe('API Sankofa One pour les applications partenaires', () => {
     expect(await hostIsPublic('nowhere.example.com', (async () => Response.json({})) as never)).toBe(false);
   });
 });
+
+describe('Liaison guidée Legalis Africa (e-DFE)', () => {
+  const setup = (body: Record<string, unknown>) => createEngine(database(true) as never, staff).handle('POST', '/v2/admin/api-clients/legalis-setup', body) as Promise<any>;
+  it('exige la référence de convention', async () => {
+    await expect(setup({ agreementReference: '' })).rejects.toMatchObject({ code: 'INVALID_INPUT' });
+  });
+  it('crée une seule clé active, ne garde que son empreinte, et active les alertes équipe', async () => {
+    const r = await setup({ agreementReference: 'CONV-LEGALIS-01', teamAlerts: true });
+    expect(r.apiKey).toMatch(/^sk1_/);
+    expect(r.client.scopes).toEqual(['catalog:read', 'dossiers:read', 'documents:read', 'webhooks:manage', 'leads:write', 'dossiers:write']);
+    const row = tables['api_clients']!.find(c => c.id === r.client.id);
+    expect(row.team_alerts).toBe(true);
+    expect(JSON.stringify(row)).not.toContain(r.apiKey);
+    await expect(setup({ agreementReference: 'CONV-LEGALIS-02' })).rejects.toMatchObject({ code: 'ALREADY_EXISTS' });
+  });
+  it('refuse une adresse de réception non sécurisée', async () => {
+    await expect(setup({ agreementReference: 'CONV-LEGALIS-01', webhookUrl: 'http://edfe.example.com/hook' })).rejects.toMatchObject({ code: 'INVALID_URL' });
+  });
+});

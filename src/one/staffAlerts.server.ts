@@ -171,3 +171,13 @@ export async function runStaffAlertSweep(db: Db, opts: { limit?: number } = {}) 
   const email = await emailStaff(db, staff, items);
   return { alerts: items.length, ...email };
 }
+
+/** Alerts the team at once (in-app + e-mail) for one item, deduplicated by key. Never throws. */
+export async function alertStaffNow(db: Db, item: { key: string; title: string; body: string; country: string | null }) {
+  try {
+    const staff = await loadStaff(db);
+    const it: Pending = { key: item.key, alert: { title: item.title, priority: 'NORMAL' as StaffAlert['priority'] }, body: item.body, country: item.country };
+    await notifyStaff(db, staff, [it]);
+    await emailStaff(db, staff, [it]);
+  } catch (e) { console.error('staff alert now', (e as Error).message); }
+}

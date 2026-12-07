@@ -1,0 +1,2 @@
+ALTER TABLE public.api_clients ADD COLUMN IF NOT EXISTS team_alerts boolean NOT NULL DEFAULT false;
+COMMENT ON COLUMN public.api_clients.team_alerts IS 'When true, every event queued for this application also alerts the back-office team (in-app + e-mail).';

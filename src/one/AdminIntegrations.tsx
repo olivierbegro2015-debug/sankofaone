@@ -14,6 +14,7 @@ import { AdminSwitches } from './AdminSwitches';
 import { AdminSubscriptions } from './AdminSubscriptions';
 import { OUTBOUND } from './outbound';
 import { CountrySearchSelect } from './CountrySearchSelect';
+import { AdminLegalisLink } from './AdminLegalisLink';
 
 type Client = { id: string; publicId: string; name: string; family: string; contactEmail: string; countries: string[]; scopes: string[]; keyPrefix: string; agreementReference: string; status: string; createdAt: string; lastUsedAt: string | null; grants: number; webhooks: number; submissions?: Record<string, number> };
 const FAMILY = Object.fromEntries(API_FAMILIES) as Record<string, string>;
@@ -95,6 +96,7 @@ export function AdminIntegrations() {
       </form>}
     </section>
 
+    <AdminLegalisLink onCreated={load} />
     <section className="c5-panel">
       <h2 className="c5-panel-title">{L('Applications partenaires (API Sankofa One)')}</h2>
       <p className="c5-note">{L('Adresse de l’API')} : <code>{API_BASE_PATH}</code> · <a href="/developpeurs" target="_blank" rel="noreferrer">{L('documentation')}</a>. {L('Une application ne lit les données d’une entreprise qu’après l’accord de son dirigeant dans « Mon compte › Entreprises ».')}</p>

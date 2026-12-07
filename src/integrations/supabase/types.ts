@@ -548,6 +548,7 @@ export type Database = {
           revoked_at: string | null
           scopes: string[]
           status: string
+          team_alerts: boolean
         }
         ComputedFields: never
         Insert: {
@@ -567,6 +568,7 @@ export type Database = {
           revoked_at?: string | null
           scopes: string[]
           status?: string
+          team_alerts?: boolean
         }
         Update: {
           agreement_reference?: string | null
@@ -585,6 +587,7 @@ export type Database = {
           revoked_at?: string | null
           scopes?: string[]
           status?: string
+          team_alerts?: boolean
         }
         Relationships: []
       }

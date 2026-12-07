@@ -197,3 +197,5 @@
 - Saved management tools and the PNRI follow-up are one row per user and tool in management_saves (allowlist + Zod in managementTools.ts), written only by managementSave.functions.ts after the second-step check. Why: no client writes.
 - Team-side formality steps (review, deposit, proof re-check) are escalated to country staff by the daily reminders job via staffStepFor/dueStaffMilestone (src/one/reminders.ts); notices only point to a human action, never file or approve. Why: automate follow-up without automating decisions.
 - The legal watch pause after an AI credit/access failure lifts itself after WATCH_RETRY_MS (legalWatch.server.ts). Why: owner wants maximum automation; the next scheduled run retries without a human.
+
+- Legalis Africa (e-DFE) links via admin/api-clients/legalis-setup: fixed scopes, one active key, secrets copy-only, optional team_alerts. Why: no exposed key.

@@ -15,6 +15,8 @@ const ALNUM = 'abcdefghijklmnopqrstuvwxyz0123456789';
 const randomChars = (n: number, alphabet = ALNUM) => { const b = crypto.getRandomValues(new Uint8Array(n)); return [...b].map(x => alphabet[x % alphabet.length]).join(''); };
 const randomSecret = (n = 48) => randomChars(n, 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789');
 export const hashKey = (key: string) => sha(key);
+export const LEGALIS_APP_NAME = 'Legalis Africa (e-DFE)';
+export const LEGALIS_SCOPES = ['catalog:read', 'dossiers:read', 'documents:read', 'webhooks:manage', 'leads:write', 'dossiers:write'] as const;
 
 export const toClient = (r: Row) => ({ id: r.id, publicId: r.public_id, name: r.name, family: r.family, contactEmail: r.contact_email ?? '', countries: r.countries ?? [], scopes: r.scopes ?? [], keyPrefix: r.key_prefix, agreementReference: r.agreement_reference ?? '', status: r.status, createdAt: r.created_at, lastUsedAt: r.last_used_at ?? null, revokedAt: r.revoked_at ?? null });
 
@@ -42,6 +44,22 @@ export async function adminApiClients(db: Db, actorId: string, method: string, i
     const { submissionCounts } = await import('./apiSubmissions.server');
     const subs = await submissionCounts(db, ids);
     return rows.map(r => ({ ...toClient(r), grants: grants.filter(g => g.client_id === r.id).length, webhooks: hooks.filter(h => h.client_id === r.id).length, submissions: subs[r.id] ?? {} }));
+  }
+  if (method === 'POST' && id === 'legalis-setup') {
+    // Guided Legalis Africa (e-DFE) link: fixed name, family and scopes; key and signing secret returned once, never stored in clear.
+    const agreement = String(body.agreementReference ?? '').trim().slice(0, 160);
+    if (agreement.length < 3) fail(400, 'INVALID_INPUT', 'Indique la référence de la convention Legalis Africa.');
+    const contact = String(body.contactEmail ?? '').trim();
+    if (contact && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contact)) fail(400, 'INVALID_INPUT', 'E-mail de contact invalide.');
+    const url = String(body.webhookUrl ?? '').trim();
+    if (url) { const err = webhookUrlError(url); if (err) fail(400, 'INVALID_URL', err); }
+    const existing = await all(db.from('api_clients').select('id').eq('name', LEGALIS_APP_NAME).eq('status', 'ACTIVE'));
+    if (existing.length) fail(409, 'ALREADY_EXISTS', 'Une clé Legalis Africa est déjà active : révoque-la d’abord pour en créer une nouvelle.');
+    const prefix = randomChars(8);
+    const key = `sk1_${prefix}_${randomSecret(48)}`;
+    const row = await q(db.from('api_clients').insert({ public_id: `app_${randomChars(10)}`, name: LEGALIS_APP_NAME, family: 'PARTNER', contact_email: contact || null, countries: [], scopes: [...LEGALIS_SCOPES], key_prefix: prefix, key_hash: await hashKey(key), agreement_reference: agreement, team_alerts: body.teamAlerts === true, created_by: actorId }).select('*').single());
+    const webhook = url ? await clientWebhooks(db, row, 'POST', undefined, { url, events: WEBHOOK_EVENTS.map(e => e.id) }) as Row : null;
+    return { client: toClient(row), apiKey: key, webhook: webhook ? { url: webhook.url, secret: webhook.secret } : null, teamAlerts: row.team_alerts === true };
   }
   if (method === 'POST' && !id) {
     const name = String(body.name ?? '').trim();
@@ -155,7 +173,15 @@ export async function runWebhooks(db: Db, fetcher: typeof fetch = fetch, limit =
       const { error } = await db.from('api_webhook_deliveries').insert({ webhook_id: w.id, audit_seq: a.seq, event, business_id: a.business_id, payload });
       // Only an already-queued event (unique conflict) is skipped; any other failure stops here so nothing is lost.
       if (error && error.code !== '23505') { console.error('webhook queue', error.code); break; }
-      if (!error) queued++;
+      if (!error) {
+        queued++;
+        if (client.team_alerts) {
+          const { alertStaffNow } = await import('./staffAlerts.server');
+          const biz = await q(db.from('businesses').select('name, country').eq('id', a.business_id).maybeSingle());
+          const label = WEBHOOK_EVENTS.find(e => e.id === event)?.label ?? event;
+          await alertStaffNow(db, { key: `apihook:${w.id}:${a.seq}`, title: `${client.name} : ${label}`, body: [biz?.name ?? 'Entreprise', biz?.country].filter(Boolean).join(' · '), country: biz?.country ?? null });
+        }
+      }
       cursor = Math.max(cursor, Number(a.seq));
     }
     if (cursor !== Number(w.last_seq)) await q(db.from('api_webhooks').update({ last_seq: cursor }).eq('id', w.id));
