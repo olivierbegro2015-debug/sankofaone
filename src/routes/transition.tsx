@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { ArrowLeft, ArrowRight, CheckCircle2, MessageCircle } from 'lucide-react';
 import { useServerFn } from '@tanstack/react-start';
 import { loadTransition, saveTransition } from '@/one/pnriSave.functions';
+import { SelfCensusCard } from '@/one/SelfCensusCard';
 import { PublicShell, usePublicCountry } from '@/one/v5/PublicShell';
 import { L } from '@/one/appI18n';
 import { useLangRefresh } from '@/one/useUiLang';
@@ -82,6 +83,7 @@ function Transition() {
     <label style={{ display: 'block' }}>{L('J’ai dépensé (FCFA)')}<input inputMode="numeric" value={day.out || ''} onChange={e => setDay({ ...day, out: num(e.target.value) })} /></label>
     <p aria-live="polite">{L('Excédent de trésorerie du jour')} : <strong data-testid="day-surplus">{fcfa(dailySurplus(day.inn, day.out))}</strong></p>
     <p><small>{L('Ce chiffre n’est pas forcément ton bénéfice.')}</small></p>
+    <SelfCensusCard />
     </>,
     <>
       <p className="pnri-lead">{L('Bouge les curseurs pour voir où tu en es. Tu avances à ton rythme.')}</p>

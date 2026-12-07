@@ -1,12 +1,13 @@
 // PNRI (Côte d'Ivoire only): the 9-step informal → formal journey run entirely in the WhatsApp chat.
 // Pure and deterministic: progress lives in the contact's conversation state; calculations reuse pnriCi.ts.
 import { PNRI_STEPS, dailySurplus, unitMargin, cmuMonthly, maxLoan } from './pnriCi';
+import { WA_CENSUS_QUESTIONS, waCensusAnswer, type SelfCensusInput, type WaCensus } from './selfCensus';
 
 export const PNRI_KEY = '_pnri';
 export const E_ENTREPRENANT_URL = 'https://pde.ci/';
 type Phase = 'name' | 'activity' | 'commune' | 'step' | 'ask';
-export type PnriData = { v: 1; phase: Phase; step: number; ask: string | null; nums: number[]; name: string; activity: string; commune: string; done: number[]; paused?: boolean };
-export type PnriTurn = { data: PnriData | null; replies: string[]; exit?: 'create' | 'menu' };
+export type PnriData = { v: 1; phase: Phase; step: number; ask: string | null; nums: number[]; name: string; activity: string; commune: string; done: number[]; paused?: boolean; census?: WaCensus | null };
+export type PnriTurn = { data: PnriData | null; replies: string[]; exit?: 'create' | 'menu'; census?: SelfCensusInput };
 
 const fcfa = (n: number) => `${Math.round(n).toLocaleString('fr-FR').replace(/\u202f|\u00a0/g, ' ')} FCFA`;
 const num = (s: string) => { const d = s.replace(/[^\d]/g, ''); return d ? Number(d.slice(0, 12)) : NaN; };
@@ -19,6 +20,7 @@ export function readPnri(raw: string | undefined): PnriData | null {
     return { v: 1, phase: (['name', 'activity', 'commune', 'step', 'ask'] as Phase[]).includes(d.phase as Phase) ? d.phase as Phase : 'step', step: d.step, ask: typeof d.ask === 'string' ? d.ask : null,
       nums: Array.isArray(d.nums) ? d.nums.filter(n => typeof n === 'number').slice(0, 4) : [], name: clean(String(d.name ?? '')), activity: clean(String(d.activity ?? '')), commune: clean(String(d.commune ?? '')),
       paused: d.paused === true,
+      census: d.census && typeof d.census === 'object' && typeof d.census.i === 'number' && d.census.values && typeof d.census.values === 'object' ? { i: d.census.i, values: d.census.values } : null,
       done: Array.isArray(d.done) ? [...new Set(d.done.filter(n => Number.isInteger(n) && n >= 1 && n <= 9))] : [] };
   } catch { return null; }
 }
@@ -39,7 +41,7 @@ function stepText(d: PnriData): string[] {
   const head = `*Étape ${d.step}/9 · ${title}*\n${sub}`;
   const body: Record<number, string> = {
     1: 'Regardons ce qu’il te reste chaque jour. Pas besoin de papiers.',
-    2: `Tu fais : ${d.activity || 'ton activité'}${d.commune ? `, à ${d.commune}` : ''}. Être informel n’est pas une faute : c’est un point de départ. Les étapes suivantes te montrent ce qui change si tu te mets en règle.`,
+    2: `Pour être compté et orienté, écris *RECENSER* (2 minutes, gratuit).\n\nTu fais : ${d.activity || 'ton activité'}${d.commune ? `, à ${d.commune}` : ''}. Être informel n’est pas une faute : c’est un point de départ. Les étapes suivantes te montrent ce qui change si tu te mets en règle.`,
     3: ['Ce que ça peut changer (rien n’est automatique) :',
       '1 · Un dossier de crédit plus complet : la banque décide seule.',
       '2 · Pouvoir t’affilier à la CNPS et à la CMU, selon tes cotisations.',
@@ -107,6 +109,16 @@ export function pnriTurn(d: PnriData, input: string): PnriTurn {
   const text = input.trim();
   const word = text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
   if (/^(ETAPES|SUIVI|MON SUIVI)$/.test(word)) return { data: d, replies: [tracking(d)] };
+  if (d.census) {
+    const r = waCensusAnswer(d.census, text);
+    d.census = r.census;
+    if (r.done) { if (!d.done.includes(1)) d.done.push(1); return { data: d, replies: [r.reply], census: r.done }; }
+    return { data: d, replies: [r.reply] };
+  }
+  if (/^(RECENSER|RECENSEMENT|WA:PNRI:CENSUS)$/.test(word) && d.phase !== 'name' && d.phase !== 'activity' && d.phase !== 'commune') {
+    d.census = { i: 0, values: { firstName: d.name, activity: d.activity, commune: d.commune } };
+    return { data: d, replies: [`*Recensement de mon activité* (auto-déclaration, CI)\n${d.activity} à ${d.commune}.\n\n${WA_CENSUS_QUESTIONS[0]}`] };
+  }
   const jump = /^(?:ETAPE|WA:PNRI:)\s*([1-9])$/.exec(word);
   if (jump && d.phase !== 'name' && d.phase !== 'activity' && d.phase !== 'commune') return enterStep(d, Number(jump[1]));
   if (d.phase === 'name') {
@@ -124,7 +136,7 @@ export function pnriTurn(d: PnriData, input: string): PnriTurn {
     const c = clean(text); if (c.length < 2) return { data: d, replies: ['Écris le nom de ta ville ou commune.'] };
     d.commune = c;
     const t = enterStep(d, 1);
-    return { data: t.data, replies: [`C’est noté, ${d.name} : ${d.activity} à ${c}. Ton inscription au parcours est faite ✅\nÀ tout moment : ETAPES pour ton suivi.`, ...t.replies] };
+    return { data: t.data, replies: [`C’est noté, ${d.name} : ${d.activity} à ${c}. Ton inscription au parcours est faite ✅\nÀ tout moment : ETAPES pour ton suivi, RECENSER pour recenser ton activité.`, ...t.replies] };
   }
   if (d.phase === 'ask' && d.ask === 'choice') {
     if (/^(1|OUI|WA:PNRI:YES)$/.test(word)) { if (!d.done.includes(4)) d.done.push(4); d.phase = 'step'; d.ask = null; return { data: d, replies: ['Super choix ! On prépare ton dossier de création ici. Ton entreprise sera immatriculée seulement quand l’administration aura délivré la preuve officielle.'], exit: 'create' }; }

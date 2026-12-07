@@ -6,6 +6,7 @@ import { WA_FEATURES, WA_LANGS, WA_SECTIONS, WA_SECTION_LABELS, WA_MENU_PAGE_SIZ
 import { WA_DRAFT_KEY, readWaDraft, startNative, nativeAnswer, nativePrompt, waNativeMessage, NATIVE_FEATURES, type WaNativeContext } from './whatsappNative';
 import { taxPortalLinks } from './taxPortals';
 import { normalizeWaCommand, resolveWaIntent } from './whatsappIntent';
+export const SELF_CENSUS_KEY = '_selfcensus';
 import { PNRI_KEY, readPnri, resumePnri, pnriTurn, type PnriTurn } from './whatsappPnri';
 
 export const TX_KEY = '_tx';
@@ -219,6 +220,7 @@ export function transactionTurn(prev: BotState, input: string, base: string | nu
       return { ...next, replies: [...t.replies, ...next.replies] };
     }
     tx.mode = 'transaction'; tx.expiresAt = 0;
+    if (t.census) { state.answers[SELF_CENSUS_KEY] = JSON.stringify(t.census); return emit(t.replies, 'census'); }
     return emit(t.replies);
   };
   const pnri = state.country === 'CI' ? readPnri(state.answers[PNRI_KEY]) : null;

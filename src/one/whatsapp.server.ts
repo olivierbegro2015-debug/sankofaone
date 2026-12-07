@@ -355,6 +355,13 @@ async function handleMessage(db: Db, m: IncomingMessage) {
     if (out.clear) { const { WA_DRAFT_KEY } = await import('./whatsappNative'); delete answers[WA_DRAFT_KEY]; }
     replies.push(out.reply);
   }
+  if (turn.action === 'census') {
+    const { SELF_CENSUS_KEY } = await import('./whatsappTransaction');
+    const { normalizeSelfCensus, selfCensusError } = await import('./selfCensus');
+    let v = null; try { v = normalizeSelfCensus(JSON.parse(answers[SELF_CENSUS_KEY] ?? '{}')); } catch { v = null; }
+    delete answers[SELF_CENSUS_KEY];
+    if (v && !selfCensusError(v)) { const { saveSelfCensus } = await import('./selfCensus.server'); await saveSelfCensus(db, { userId: contact.user_id, waId: wa }, v, 'WHATSAPP'); }
+  }
   if (turn.action === 'track') replies.push(await trackFor(db, contact.user_id));
   if (turn.action === 'handoff') {
     await notifyAdvisors(db, wa, Boolean(contact.user_id));

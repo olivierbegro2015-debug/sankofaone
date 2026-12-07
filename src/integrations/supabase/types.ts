@@ -4391,6 +4391,67 @@ export type Database = {
         }
         Relationships: []
       }
+      informal_self_census: {
+        Row: {
+          answers: NonNullable<Json>
+          channel: string
+          commune: string
+          consent_info: boolean
+          consent_reminders: boolean
+          consent_share: boolean
+          country: string
+          created_at: string
+          id: string
+          info_version: string
+          last_reminder_at: string | null
+          orientation: NonNullable<Json>
+          reminders_sent: number
+          status: string
+          updated_at: string
+          user_id: string | null
+          wa_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          answers?: NonNullable<Json>
+          channel?: string
+          commune?: string
+          consent_info?: boolean
+          consent_reminders?: boolean
+          consent_share?: boolean
+          country?: string
+          created_at?: string
+          id?: string
+          info_version?: string
+          last_reminder_at?: string | null
+          orientation?: NonNullable<Json>
+          reminders_sent?: number
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+          wa_id?: string | null
+        }
+        Update: {
+          answers?: NonNullable<Json>
+          channel?: string
+          commune?: string
+          consent_info?: boolean
+          consent_reminders?: boolean
+          consent_share?: boolean
+          country?: string
+          created_at?: string
+          id?: string
+          info_version?: string
+          last_reminder_at?: string | null
+          orientation?: NonNullable<Json>
+          reminders_sent?: number
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+          wa_id?: string | null
+        }
+        Relationships: []
+      }
       invoice_counters: {
         Row: {
           business_id: string

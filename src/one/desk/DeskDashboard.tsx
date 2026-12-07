@@ -3,6 +3,9 @@
 import { useEffect, useState } from 'react';
 import { BarChart3, Download, LoaderCircle } from 'lucide-react';
 import { request } from '../api';
+import { useServerFn } from '@tanstack/react-start';
+import { INCOME_BANDS } from '../selfCensus';
+import { listSelfCensusForDesk, type SelfCensusDesk } from '../selfCensus.functions';
 import { L } from '../appI18n';
 import { fcfa } from '../money';
 import { C5Head } from '../v5/Shell';
@@ -86,7 +89,24 @@ export function DeskDashboard({ profile, units }: { profile: DeskProfile; units:
       </div>
       <p className="gd-note">{L('« En retard » compare chaque dossier à des repères internes du guichet ; ce ne sont pas des délais officiels.')}</p>
     </>}
+    <SelfCensusPanel />
   </>;
+}
+
+const INCOME_LABEL = Object.fromEntries(INCOME_BANDS.map(b => [b.id, b.label]));
+function SelfCensusPanel() {
+  const list = useServerFn(listSelfCensusForDesk);
+  const [d, setD] = useState<SelfCensusDesk | null>(null);
+  useEffect(() => { void list().then(setD).catch(() => undefined); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!d) return null;
+  return <section className="c5-panel" data-testid="self-census-panel"><h2 className="c5-panel-title">{L('Auto-recensements du secteur informel (PNRI)')}</h2>
+    <div className="gd-kpis"><Kpi label="Auto-déclarés" value={d.total} /><Kpi label="Par le site" value={d.web} /><Kpi label="Par WhatsApp" value={d.whatsapp} /><Kpi label="Fiches partagées" value={d.shared.length} /></div>
+    <ul className="gd-docs">{d.byPath.map(([k, n]) => <li key={k}><span>{L(k)}</span><b>{n}</b></li>)}</ul>
+    <ul className="gd-docs">{d.byIncome.map(([k, n]) => <li key={k}><span>{L(INCOME_LABEL[k] ?? '—')}</span><b>{n}</b></li>)}</ul>
+    <ul className="gd-docs">{d.byCommune.map(([k, n]) => <li key={k}><span>{k}</span><b>{n}</b></li>)}</ul>
+    {d.shared.length > 0 && <ul className="gd-docs">{d.shared.map((r, i) => <li key={i}><span>{r.firstName} · {r.activity} · {r.commune}</span><small>{L(r.path)} · {r.channel === 'WEB' ? L('site') : 'WhatsApp'} · {new Date(r.at).toLocaleDateString('fr-FR')}</small></li>)}</ul>}
+    <p className="gd-note">{L('Fiches déclarées par les entrepreneurs eux-mêmes : à confirmer au guichet. Seules les personnes qui ont dit oui apparaissent nominativement.')}</p>
+  </section>;
 }
 
 function Kpi({ label, value, warn }: { label: string; value: number | string; warn?: boolean }) {

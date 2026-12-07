@@ -259,3 +259,9 @@ aside .c5-link.active:hover { background: var(--c5-cta); }
 .offers-services-list li { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 12px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid var(--c5-line); }
 .offers-services-list li:last-child { border-bottom: 0; }
 .offers-services-list strong { color: var(--c5-accent); white-space: nowrap; }
+.pnri-census { margin-top: 20px; padding: 16px; border: 1px solid var(--one-line, #e5dccb); border-radius: 12px; display: grid; gap: 10px; }
+.pnri-census h3 { display: flex; align-items: center; gap: 8px; margin: 0; }
+.pnri-census-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 10px; }
+.pnri-census-grid label { display: grid; gap: 4px; min-width: 0; }
+.pnri-census-check { display: flex; gap: 8px; align-items: flex-start; }
+.pnri-census-path, .pnri-census-done { margin: 0; }

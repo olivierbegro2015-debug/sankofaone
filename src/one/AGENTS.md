@@ -201,3 +201,5 @@
 - Legalis Africa (e-DFE) links via admin/api-clients/legalis-setup: fixed scopes, one active key, secrets copy-only, optional team_alerts. Why: no exposed key.
 
 - Pending payments of every provider (Wave included) are re-checked by the daily job, the back-office reconcile button and the owner's « Vérifier mon paiement » (paymentRefresh.server.ts). Why: a missed webhook must not leave a paid subscription waiting.
+
+- PNRI self-census (CI only): rules in src/one/selfCensus.ts (orientation reuses desk/census.ts), stored in informal_self_census via selfCensus.functions.ts (web) or the WhatsApp RECENSER sub-flow (action 'census'); desk sees counts, names only with consent_share; up to 3 in-app reminders via the daily reminders job only with consent. Why: self-declared, never a legal status.

@@ -31,3 +31,6 @@
 - [x] Wave : chaque paiement client enregistré, confirmé (webhook signé ou secret partagé, revérification quotidienne et depuis « Mon abonnement ») et rattaché au bon abonnement.
 - [x] Logos Sankofa One : plus de page logo entre deux pages ; le chargement garde le bandeau du haut et le menu, seul le contenu se remplit (vérifié connecté, ordinateur et téléphone).
 - [ ] Corriger les erreurs restantes et renforcer la sécurité : analyse rapide propre, aucune erreur dans l’aperçu ; 2 485 tests (un test adapté) ; analyse approfondie en cours.
+
+- [x] PNRI : auto-recensement du secteur informel (site + WhatsApp RECENSER + tableau du guichet + 3 rappels max) ; non publié
+- [ ] Analyse de données de toute l’application à compléter (à préciser avec Olivier)
